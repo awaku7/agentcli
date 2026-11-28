@@ -205,17 +205,28 @@ class WebRoom:
         if store is None or not self.session_id:
             return
         try:
-            from ..util_message import _format_cwd_system_content
+            from ..util_message import (
+                _format_cwd_system_content,
+                _insert_cwd_system_message,
+            )
 
             content = _format_cwd_system_content(event="cd", path=self.base_dir)
         except Exception:
             return
+        marker = {"role": "system", "content": content}
         try:
             store.append_message(self.session_id, "system", content)
         except Exception:
             pass
         try:
-            self.messages.append({"role": "system", "content": content})
+            self.messages.append(marker)
+        except Exception:
+            pass
+        # The model history is what a later history rewrite persists
+        # from; without the marker there, the rewrite would restore
+        # the original directory as the session's final workdir.
+        try:
+            _insert_cwd_system_message(self.history, marker)
         except Exception:
             pass
 

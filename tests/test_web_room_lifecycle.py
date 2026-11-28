@@ -897,3 +897,28 @@ def test_room_persist_cwd_marker_updates_session_final_workdir(tmp_path):
         room.persist_cwd_marker(None)
     finally:
         store.close()
+
+
+def test_room_persist_cwd_marker_also_lands_in_model_history(tmp_path):
+    from uagent.web_impl.rooms import WebRoom
+
+    store = SessionStore(tmp_path / "sessions.sqlite3")
+    try:
+        session = store.create_session(
+            project="proj", project_path=str(tmp_path), entry_point="web"
+        )
+        room = WebRoom("room-history")
+        room.session_id = session.session_id
+        room.base_dir = str(tmp_path)
+        room.history = [
+            {"role": "system", "content": "instructions"},
+            {"role": "user", "content": "hi"},
+        ]
+        room.persist_cwd_marker(store)
+        contents = [m.get("content", "") for m in room.history]
+        assert any(c.startswith("[CWD] ") for c in contents)
+        # Inserted with the system block, before the conversation turns.
+        assert contents[1].startswith("[CWD] ")
+        assert contents[2] == "hi"
+    finally:
+        store.close()
