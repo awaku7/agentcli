@@ -1250,6 +1250,8 @@ class SessionStore(
             # session to other readers. Reserve the write lock before assigning
             # source sequence numbers, and keep the import atomic.
             self._connection.execute("BEGIN IMMEDIATE")
+            recorded_workdir = ""
+            metadata_project_path = ""
             with source.open("r", encoding="utf-8", errors="replace") as handle:
                 for line in handle:
                     try:
@@ -1258,6 +1260,15 @@ class SessionStore(
                         continue
                     if not isinstance(message, dict):
                         continue
+                    # System messages and metadata records are not
+                    # imported as conversation messages, but they carry
+                    # the conversation's recorded workdir.
+                    if message.get("type") == "session_metadata":
+                        metadata_project_path = str(message.get("project_path") or "")
+                    if message.get("role") == "system":
+                        found = cwd_path_from_content(message.get("content"))
+                        if found:
+                            recorded_workdir = found
                     role = message.get("role")
                     if role not in {"user", "assistant", "tool"}:
                         continue
@@ -1265,6 +1276,17 @@ class SessionStore(
                     self._append_message_unlocked(
                         session.session_id, str(role), content, payload=message
                     )
+            imported_workdir = recorded_workdir or metadata_project_path
+            if imported_workdir:
+                self._execute(
+                    "UPDATE sessions SET final_workdir = ?, "
+                    "final_workdir_key = ? WHERE session_id = ?",
+                    (
+                        imported_workdir,
+                        normalize_workdir_key(imported_workdir),
+                        session.session_id,
+                    ),
+                )
             self._execute(
                 "INSERT INTO legacy_imports(source_path, session_id) VALUES (?, ?)",
                 (source_key, session.session_id),
@@ -1390,6 +1412,31 @@ class SessionStore(
         self._require_session(session_id)
         try:
             self._connection.execute("BEGIN IMMEDIATE")
+            # A [CWD] marker can exist only in the stored history: the
+            # change_workdir tool logs its marker without inserting it
+            # into the in-memory conversation. Rewriting from that
+            # conversation alone would revert the session's final
+            # workdir, so carry the stored newest marker over when the
+            # replacement does not contain it.
+            stored_marker: dict[str, Any] | None = None
+            stored_rows = self._execute(
+                "SELECT role, content FROM messages WHERE session_id = ? "
+                "ORDER BY message_id",
+                (session_id,),
+            ).fetchall()
+            for row in stored_rows:
+                if row["role"] == "system" and cwd_path_from_content(row["content"]):
+                    stored_marker = {
+                        "role": "system",
+                        "content": row["content"],
+                    }
+            if stored_marker is not None and not any(
+                isinstance(m, dict)
+                and m.get("role") == "system"
+                and m.get("content") == stored_marker["content"]
+                for m in messages
+            ):
+                messages = [*messages, stored_marker]
             self._execute(
                 "UPDATE session_items SET availability = 'unavailable' "
                 "WHERE session_id = ? AND item_kind = 'message' "

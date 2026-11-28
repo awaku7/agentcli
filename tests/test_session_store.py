@@ -792,3 +792,53 @@ def test_final_workdir_backfilled_on_reopen(tmp_path):
         assert rows[0]["final_workdir"] == "/work/moved"
     finally:
         reopened.close()
+
+
+def test_import_jsonl_resolves_recorded_workdir(tmp_path):
+    store = SessionStore(tmp_path / "sessions.sqlite3")
+    try:
+        log = tmp_path / "scheck_log_20260102_000000.jsonl"
+        records = [
+            {
+                "role": "system",
+                "content": '[CWD] {"event": "cd", "path": "/work/imported"}',
+            },
+            {"role": "user", "content": "hello"},
+            {"role": "assistant", "content": "hi"},
+            {"type": "session_metadata", "project_path": "/work/meta"},
+        ]
+        log.write_text("\n".join(json.dumps(r) for r in records), encoding="utf-8")
+        session = store.import_jsonl(log)
+        assert session is not None
+        in_recorded = store.list_sessions(workdir="/work/imported")
+        assert [s["session_id"] for s in in_recorded] == [session.session_id]
+        in_logs_dir = store.list_sessions(workdir=str(tmp_path))
+        assert in_logs_dir == []
+    finally:
+        store.close()
+
+
+def test_replace_messages_preserves_stored_only_cwd_marker(tmp_path):
+    store = SessionStore(tmp_path / "sessions.sqlite3")
+    try:
+        session = store.create_session(
+            project="demo", project_path="/work/a", entry_point="test"
+        )
+        store.append_message(
+            session.session_id,
+            "system",
+            '[CWD] {"event": "cd", "path": "/work/b"}',
+        )
+        history = [
+            {
+                "role": "system",
+                "content": '[CWD] {"event": "start", "path": "/work/a"}',
+            },
+            {"role": "user", "content": "hi"},
+            {"role": "assistant", "content": "hello"},
+        ]
+        store.replace_messages(session.session_id, history)
+        in_b = store.list_sessions(workdir="/work/b")
+        assert [s["session_id"] for s in in_b] == [session.session_id]
+    finally:
+        store.close()
