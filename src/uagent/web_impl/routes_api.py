@@ -1869,6 +1869,7 @@ async def api_command(req: Request):
         try:
             with guard_room_session_command(room, "load"):
                 room.set_base_dir(_cd_arg or ".")
+            room.persist_cwd_marker(getattr(core, "session_store", None))
             return {"ok": True, "command": "cd", "workdir": room.base_dir}
         except RoomSessionBusyError as _cd_e:
             return JSONResponse(status_code=409, content={"error": str(_cd_e)})

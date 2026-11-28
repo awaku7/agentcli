@@ -383,6 +383,19 @@ def shrink_messages(
     )
 
     new_messages = system_msgs + trimmed_others
+    # Preserve the newest [CWD] marker: final-workdir resolution takes
+    # the LAST marker in the history, and a marker sitting after user
+    # turns (tool-recorded or room-recorded) falls into the trimmed
+    # region. Dropping it would silently revert the session to an
+    # older directory.
+    from ..runtime.session_store import cwd_path_from_content
+
+    last_marker: dict[str, Any] | None = None
+    for m in messages:
+        if m.get("role") == "system" and cwd_path_from_content(m.get("content")):
+            last_marker = m
+    if last_marker is not None and all(m is not last_marker for m in new_messages):
+        new_messages.append(last_marker)
     return new_messages
 
 

@@ -264,6 +264,9 @@ async def websocket_endpoint(websocket: WebSocket):
                         try:
                             with guard_room_session_command(room, "load"):
                                 room.set_base_dir(_cd_arg or ".")
+                            room.persist_cwd_marker(
+                                getattr(core, "session_store", None)
+                            )
                         except Exception as _cd_e:
                             room.add_message(
                                 {

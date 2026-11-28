@@ -195,6 +195,42 @@ class WebRoom:
             % {"old": old, "new": resolved}
         )
 
+    def persist_cwd_marker(self, store: Any) -> None:
+        """Record the current base_dir as this session's final workdir.
+
+        Appends the same ``[CWD]`` system marker a CLI ``:cd`` logs, so
+        the session store's final-workdir index follows Web directory
+        changes too. Best effort: without a store or a durable session
+        there is nothing to persist to.
+        """
+        if store is None or not self.session_id:
+            return
+        try:
+            from ..util_message import _format_cwd_system_content
+
+            content = _format_cwd_system_content(event="cd", path=self.base_dir)
+        except Exception:
+            return
+        marker = {"role": "system", "content": content}
+        try:
+            store.append_message(self.session_id, "system", content)
+        except Exception:
+            pass
+        try:
+            self.messages.append(marker)
+        except Exception:
+            pass
+        # The model history is what a later history rewrite persists
+        # from; without the marker there, the rewrite would restore
+        # the original directory as the session's final workdir. The
+        # marker goes last: final-workdir resolution takes the LAST
+        # marker in the history, and a loaded history can already
+        # carry older markers after user turns.
+        try:
+            self.history.append(marker)
+        except Exception:
+            pass
+
     async def connect(self, websocket: WebSocket, connection_context: Any = None):
         set_thread_lang(getattr(self, "lang", "en"))
         try:
