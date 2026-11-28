@@ -499,7 +499,10 @@ def emit_tool_result_tree_line(name: str, status: str, summary: str) -> None:
     try:
         from ..runtime.tool_result_display import bound_display_text
 
-        text = bound_display_text(f"{status}: {summary}" if summary else status)
+        # Mask the summary on its own first: prefixing the status would
+        # move a leading header (e.g. a scheme-less Authorization value)
+        # away from the line start the mask patterns anchor to.
+        text = f"{status}: {bound_display_text(summary)}" if summary else status
         with _TRACE_LOCK:
             _spinner_stop_quietly()
             nest = False

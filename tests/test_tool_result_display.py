@@ -1238,3 +1238,21 @@ def test_generic_action_details_sanitize_url_query_values() -> None:
         {"urls": ["https://hooks.test/x?token=abc123secret"]},
     )
     assert "abc123secret" not in "; ".join(listed)
+
+
+def test_tree_result_line_masks_schemeless_authorization_header(monkeypatch) -> None:
+    from uagent import core, tools as tools_pkg
+
+    lines: list[str] = []
+    monkeypatch.setattr(core, "_is_web", False, raising=False)
+    monkeypatch.setattr(core, "IS_GUI", False, raising=False)
+    monkeypatch.setattr(tools_pkg._trace, "_spinner_stop_quietly", lambda: None)
+    monkeypatch.setattr(
+        tools_pkg._trace, "_emit_trace_line", lambda line: lines.append(line)
+    )
+    tools_pkg._trace._PENDING_TRACES.clear()
+
+    secret = "abcdef0123456789abcdef0123456789"
+    tools_pkg.emit_tool_result_tree_line("probe", "success", f"Authorization: {secret}")
+    assert lines and secret not in lines[0]
+    assert lines[0].startswith("└ probe: success: ")
