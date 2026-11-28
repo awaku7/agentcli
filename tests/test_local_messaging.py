@@ -459,3 +459,47 @@ def test_runtime_tracks_unconsumed_peer_messages(tmp_path) -> None:
     runtime._unconsumed_peer_ids.add("m2")
     runtime.decide_message("m2", accepted=True)
     assert not runtime.has_unconsumed_peer_message()
+
+
+def test_cli_peer_resume_restores_auto_pilot_state() -> None:
+    import threading
+    from types import SimpleNamespace
+
+    from uagent import core as core_module
+    from uagent.cli_impl.main import (
+        _enqueue_local_peer_resume,
+        _interrupt_for_local_peer,
+    )
+
+    def _fake_core(**overrides):
+        state = {
+            "human_ask_lock": threading.Lock(),
+            "human_ask_active": False,
+            "input_prompt_active": False,
+            "status_busy": True,
+            "auto_pilot_active": True,
+            "event_queue": queue.Queue(),
+        }
+        state.update(overrides)
+        return SimpleNamespace(**state)
+
+    try:
+        # Interrupting an auto-pilot round snapshots the mode, and the
+        # resume event carries the restore flag exactly once.
+        fake = _fake_core()
+        assert _interrupt_for_local_peer(fake) is True
+        assert fake._local_peer_resume_auto_pilot is True
+        assert _enqueue_local_peer_resume(fake) is True
+        resume = fake.event_queue.get_nowait()
+        assert resume["resume_auto_pilot"] is True
+        assert _enqueue_local_peer_resume(fake) is False
+
+        # Without auto-pilot, the resume event carries no flag.
+        plain = _fake_core(auto_pilot_active=False)
+        assert _interrupt_for_local_peer(plain) is True
+        assert plain._local_peer_resume_auto_pilot is False
+        assert _enqueue_local_peer_resume(plain) is True
+        assert "resume_auto_pilot" not in plain.event_queue.get_nowait()
+    finally:
+        core_module.interrupt_requested = False
+        core_module.auto_pilot_exit_requested = False

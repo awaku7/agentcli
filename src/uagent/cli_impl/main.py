@@ -160,6 +160,12 @@ def _interrupt_for_local_peer(core_obj: Any, runtime: Any = None) -> bool:
     except Exception:
         return False
     core_obj._local_peer_resume_pending = True
+    # The interrupt also stops an active auto-pilot loop (its exit
+    # request is what makes the loop return). Remember it was running
+    # so the resume turn can re-enter it instead of ending the goal.
+    core_obj._local_peer_resume_auto_pilot = bool(
+        getattr(core_obj, "auto_pilot_active", False)
+    )
     _request_turn_interrupt()
     return True
 
@@ -189,17 +195,19 @@ def _enqueue_local_peer_resume(core_obj: Any) -> bool:
     if not getattr(core_obj, "_local_peer_resume_pending", False):
         return False
     core_obj._local_peer_resume_pending = False
-    core_obj.event_queue.put(
-        {
-            "kind": "user",
-            "src": "local_messaging_resume",
-            "text": _(
-                "[LOCAL] (automatic) A local peer message interrupted the "
-                "previous work and has been handled. Continue the previous "
-                "work from where it stopped, using the conversation history."
-            ),
-        }
-    )
+    event: dict[str, Any] = {
+        "kind": "user",
+        "src": "local_messaging_resume",
+        "text": _(
+            "[LOCAL] (automatic) A local peer message interrupted the "
+            "previous work and has been handled. Continue the previous "
+            "work from where it stopped, using the conversation history."
+        ),
+    }
+    if getattr(core_obj, "_local_peer_resume_auto_pilot", False):
+        core_obj._local_peer_resume_auto_pilot = False
+        event["resume_auto_pilot"] = True
+    core_obj.event_queue.put(event)
     return True
 
 
@@ -1496,6 +1504,11 @@ def main() -> int:
                     if not first_llm_started:
                         first_llm_started = True
                         _startup_timing_mark("first_llm_started")
+                    if ev.get("resume_auto_pilot"):
+                        # A peer message suspended auto-pilot; restoring
+                        # the flag makes the post-turn block below
+                        # re-enter its loop after this resume round.
+                        core.auto_pilot_active = True
                     with lifecycle_execution() as lifecycle:
                         try:
                             _run_llm_event(
