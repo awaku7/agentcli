@@ -917,8 +917,24 @@ def test_room_persist_cwd_marker_also_lands_in_model_history(tmp_path):
         room.persist_cwd_marker(store)
         contents = [m.get("content", "") for m in room.history]
         assert any(c.startswith("[CWD] ") for c in contents)
-        # Inserted with the system block, before the conversation turns.
-        assert contents[1].startswith("[CWD] ")
-        assert contents[2] == "hi"
+        # Appended last: final-workdir resolution takes the LAST marker,
+        # so the newest :cd must stay authoritative over older markers
+        # a loaded history may carry after user turns.
+        assert contents[-1].startswith("[CWD] ")
+
+        from uagent.runtime.session_store import final_workdir_from_messages
+
+        room.history = [
+            {"role": "system", "content": "instructions"},
+            {"role": "user", "content": "hi"},
+            {
+                "role": "system",
+                "content": '[CWD] {"event": "cd", "path": "/work/b"}',
+            },
+            {"role": "assistant", "content": "done"},
+        ]
+        room.base_dir = "/work/c"
+        room.persist_cwd_marker(store)
+        assert final_workdir_from_messages(room.history) == "/work/c"
     finally:
         store.close()

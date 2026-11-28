@@ -205,10 +205,7 @@ class WebRoom:
         if store is None or not self.session_id:
             return
         try:
-            from ..util_message import (
-                _format_cwd_system_content,
-                _insert_cwd_system_message,
-            )
+            from ..util_message import _format_cwd_system_content
 
             content = _format_cwd_system_content(event="cd", path=self.base_dir)
         except Exception:
@@ -224,9 +221,12 @@ class WebRoom:
             pass
         # The model history is what a later history rewrite persists
         # from; without the marker there, the rewrite would restore
-        # the original directory as the session's final workdir.
+        # the original directory as the session's final workdir. The
+        # marker goes last: final-workdir resolution takes the LAST
+        # marker in the history, and a loaded history can already
+        # carry older markers after user turns.
         try:
-            _insert_cwd_system_message(self.history, marker)
+            self.history.append(marker)
         except Exception:
             pass
 

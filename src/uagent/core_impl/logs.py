@@ -171,7 +171,10 @@ def log_final_workdir(path: str) -> str:
 
     workdir = ""
     try:
-        with open(path, encoding="utf-8") as handle:
+        # errors="replace": one damaged log must not abort the scan —
+        # a strict decode raises UnicodeDecodeError mid-iteration,
+        # which is not an OSError and would kill the whole listing.
+        with open(path, encoding="utf-8", errors="replace") as handle:
             for line in handle:
                 if '"[CWD] ' not in line:
                     continue

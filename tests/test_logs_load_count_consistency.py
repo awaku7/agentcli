@@ -239,3 +239,14 @@ def test_log_view_is_kept_per_owner(tmp_path, monkeypatch):
     )
     assert ucore.last_log_view(room_b) == []
     assert ucore.last_log_view(room_a) == [str(fa)]
+
+
+def test_log_final_workdir_tolerates_invalid_utf8(tmp_path):
+    from uagent.core_impl.logs import log_final_workdir
+
+    bad = tmp_path / "scheck_log_20260103_000000.jsonl"
+    bad.write_bytes(
+        b'{"role": "user", "content": "ok"}\n\xff\xfe broken bytes\n'
+        b'{"role": "system", "content": "[CWD] {\\"event\\": \\"cd\\", \\"path\\": \\"/work/x\\"}"}\n'
+    )
+    assert log_final_workdir(str(bad)) == "/work/x"
