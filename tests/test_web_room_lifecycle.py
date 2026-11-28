@@ -858,3 +858,42 @@ def test_room_cleanup_callback_failure_preserves_private_room_binding(tmp_path):
 
     assert policy.private_room_owner("private-room") == "alice"
     memory.close()
+
+
+def test_room_persist_cwd_marker_updates_session_final_workdir(tmp_path):
+    from uagent.web_impl.rooms import WebRoom
+
+    store = SessionStore(tmp_path / "sessions.sqlite3")
+    try:
+        dir_a = tmp_path / "a"
+        dir_b = tmp_path / "b"
+        dir_a.mkdir()
+        dir_b.mkdir()
+        session = store.create_session(
+            project="proj", project_path=str(dir_a), entry_point="web"
+        )
+        store.append_message(session.session_id, "user", "hello")
+        assert [
+            row["session_id"]
+            for row in store.list_sessions(limit=10, workdir=str(dir_a))
+        ] == [session.session_id]
+
+        room = WebRoom("room-cwd")
+        room.session_id = session.session_id
+        room.base_dir = str(dir_b)
+        room.persist_cwd_marker(store)
+
+        # The session now files under its final directory, not the original.
+        assert store.list_sessions(limit=10, workdir=str(dir_a)) == []
+        assert [
+            row["session_id"]
+            for row in store.list_sessions(limit=10, workdir=str(dir_b))
+        ] == [session.session_id]
+        assert room.messages[-1]["content"].startswith("[CWD] ")
+
+        # Without a session or a store the call is a no-op.
+        idle = WebRoom("room-idle")
+        idle.persist_cwd_marker(store)
+        room.persist_cwd_marker(None)
+    finally:
+        store.close()
