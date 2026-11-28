@@ -842,3 +842,39 @@ def test_replace_messages_preserves_stored_only_cwd_marker(tmp_path):
         assert [s["session_id"] for s in in_b] == [session.session_id]
     finally:
         store.close()
+
+
+def test_replace_messages_keeps_stored_marker_authoritative_over_ordering(
+    tmp_path,
+):
+    store = SessionStore(tmp_path / "sessions.sqlite3")
+    try:
+        session = store.create_session(
+            project="demo", project_path="/work/a", entry_point="test"
+        )
+        # Stored history: :cd to /work/c was logged last.
+        store.append_message(
+            session.session_id,
+            "system",
+            '[CWD] {"event": "cd", "path": "/work/c"}',
+        )
+        # Replacement history carries the /work/c marker in its leading
+        # system block but an older /work/b marker after a user turn;
+        # last-marker resolution would pick /work/b.
+        history = [
+            {
+                "role": "system",
+                "content": '[CWD] {"event": "cd", "path": "/work/c"}',
+            },
+            {"role": "user", "content": "hi"},
+            {
+                "role": "system",
+                "content": '[CWD] {"event": "cd", "path": "/work/b"}',
+            },
+            {"role": "assistant", "content": "hello"},
+        ]
+        store.replace_messages(session.session_id, history)
+        in_c = store.list_sessions(workdir="/work/c")
+        assert [s["session_id"] for s in in_c] == [session.session_id]
+    finally:
+        store.close()

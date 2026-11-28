@@ -1412,12 +1412,14 @@ class SessionStore(
         self._require_session(session_id)
         try:
             self._connection.execute("BEGIN IMMEDIATE")
-            # A [CWD] marker can exist only in the stored history: the
-            # change_workdir tool logs its marker without inserting it
-            # into the in-memory conversation. Rewriting from that
-            # conversation alone would revert the session's final
-            # workdir, so carry the stored newest marker over when the
-            # replacement does not contain it.
+            # The stored newest [CWD] marker is authoritative, but a
+            # rewrite can lose or demote it: the change_workdir tool
+            # logs its marker without inserting it into the in-memory
+            # conversation, and :cd inserts its marker into the leading
+            # system block, ahead of older markers a loaded history
+            # carries after user turns. Final-workdir resolution takes
+            # the LAST marker, so re-append the stored marker whenever
+            # the replacement's last marker is not already that marker.
             stored_marker: dict[str, Any] | None = None
             stored_rows = self._execute(
                 "SELECT role, content FROM messages WHERE session_id = ? "
@@ -1430,13 +1432,17 @@ class SessionStore(
                         "role": "system",
                         "content": row["content"],
                     }
-            if stored_marker is not None and not any(
-                isinstance(m, dict)
-                and m.get("role") == "system"
-                and m.get("content") == stored_marker["content"]
-                for m in messages
-            ):
-                messages = [*messages, stored_marker]
+            if stored_marker is not None:
+                replacement_last: str | None = None
+                for m in messages:
+                    if (
+                        isinstance(m, dict)
+                        and m.get("role") == "system"
+                        and cwd_path_from_content(m.get("content"))
+                    ):
+                        replacement_last = str(m.get("content") or "")
+                if replacement_last != stored_marker["content"]:
+                    messages = [*messages, stored_marker]
             self._execute(
                 "UPDATE session_items SET availability = 'unavailable' "
                 "WHERE session_id = ? AND item_kind = 'message' "
