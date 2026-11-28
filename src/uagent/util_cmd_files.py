@@ -339,7 +339,9 @@ def _handle_cmd_logs(arg: str, *, core: Any, tr: Any) -> bool:
         view = getattr(core, "last_log_view", None)
         if callable(view):
             try:
-                files = view()
+                from .util_cmd_session import _session_selection_owner
+
+                files = view(_session_selection_owner(core))
             except Exception:
                 files = None
         if files is None:
@@ -372,10 +374,13 @@ def _handle_cmd_logs(arg: str, *, core: Any, tr: Any) -> bool:
         print(result)
         return True
 
+    from .util_cmd_session import _session_selection_owner
+
     core.list_logs(
         limit=limit,
         show_all=show_all,
         workdir=None if global_scope else _logs_scope_workdir(core),
+        view_owner=_session_selection_owner(core),
     )
     return True
 

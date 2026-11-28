@@ -2068,7 +2068,7 @@ def _handle_cmd_load(
     files = None
     if use_last_displayed_view:
         try:
-            files = core.last_log_view()
+            files = core.last_log_view(_session_selection_owner(core))
         except Exception:
             files = None
     if files is None:

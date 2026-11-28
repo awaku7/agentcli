@@ -119,14 +119,33 @@ _LOG_WORKDIR_CACHE: dict[str, tuple[float, int, str]] = {}
 _LAST_LOG_VIEW: list[str] | None = None
 
 
-def last_log_view() -> list[str] | None:
+def _record_log_view(view: list[str], view_owner: Any = None) -> None:
+    """Record the displayed listing on its owner (or globally).
+
+    Web rooms share one process, so a room's listing lives on the room
+    itself — another room's :logs must not replace the rows this room
+    saw. Non-Web callers keep the module-global fallback.
+    """
+    global _LAST_LOG_VIEW
+    if view_owner is not None:
+        view_owner._last_log_view = list(view)
+    else:
+        _LAST_LOG_VIEW = list(view)
+
+
+def last_log_view(view_owner: Any = None) -> list[str] | None:
     """Return the files shown by the most recent :logs listing.
 
     ``None`` means no listing has been shown yet; an empty list is a
     real listing that happened to show nothing. Index resolution must
     preserve the empty listing instead of falling back to every log.
+    With a ``view_owner`` (a bound Web room), only that owner's listing
+    counts — never another room's.
     """
 
+    if view_owner is not None:
+        view = getattr(view_owner, "_last_log_view", None)
+        return None if view is None else list(view)
     return None if _LAST_LOG_VIEW is None else list(_LAST_LOG_VIEW)
 
 
@@ -393,7 +412,11 @@ def guess_topics_from_content(content: str) -> set[str]:
 
 
 def list_logs(
-    *, limit: int = 10, show_all: bool = False, workdir: str | None = None
+    *,
+    limit: int = 10,
+    show_all: bool = False,
+    workdir: str | None = None,
+    view_owner: Any = None,
 ) -> list[str]:
     """Display a list of logs.
 
@@ -413,12 +436,10 @@ def list_logs(
     after filtering, and logs with an unknown workdir are excluded.
     """
 
-    global _LAST_LOG_VIEW
-
     files = find_log_files(exclude_current=True)
     if not files:
         print(_("No log files found."))
-        _LAST_LOG_VIEW = []
+        _record_log_view([], view_owner)
         return []
 
     if workdir is not None:
@@ -438,14 +459,14 @@ def list_logs(
                     "Use :logs --global to list all workdirs."
                 )
             )
-            _LAST_LOG_VIEW = []
+            _record_log_view([], view_owner)
             return []
 
     if show_all or limit <= 0:
         view = files
     else:
         view = files[:limit]
-    _LAST_LOG_VIEW = list(view)
+    _record_log_view(view, view_owner)
 
     def _shorten(s: str, n: int) -> str:
         s = " ".join((s or "").strip().splitlines())

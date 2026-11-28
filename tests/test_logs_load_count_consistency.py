@@ -170,7 +170,7 @@ def test_load_index_preserves_empty_displayed_view(tmp_path, monkeypatch, capsys
     loaded: list[str] = []
     core = SimpleNamespace(
         session_store=None,
-        last_log_view=lambda: [],
+        last_log_view=lambda owner=None: [],
         find_log_files=lambda exclude_current=True: [str(unrelated)],
         load_conversation_from_log=lambda path: loaded.append(path) or [],
     )
@@ -195,7 +195,7 @@ def test_load_index_ignores_displayed_view_when_opted_out(tmp_path, monkeypatch)
     loaded: list[str] = []
     core = SimpleNamespace(
         session_store=None,
-        last_log_view=lambda: [str(older)],
+        last_log_view=lambda owner=None: [str(older)],
         find_log_files=lambda exclude_current=True: [str(newest), str(older)],
         load_conversation_from_log=lambda path: loaded.append(path)
         or [{"role": "user", "content": "hi"}],
@@ -211,3 +211,31 @@ def test_load_index_ignores_displayed_view_when_opted_out(tmp_path, monkeypatch)
         use_last_displayed_view=False,
     )
     assert loaded == [str(newest)]
+
+
+def test_log_view_is_kept_per_owner(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    log_dir = tmp_path / "logs"
+    log_dir.mkdir()
+    monkeypatch.setattr(ucore, "BASE_LOG_DIR", str(log_dir))
+    monkeypatch.setattr(ucore, "LOG_FILE", str(log_dir / "current_session.jsonl"))
+
+    fa = log_dir / "scheck_log_20260102_000000.jsonl"
+    _write_log(fa, [{"role": "user", "content": "hi"}])
+    room_a = SimpleNamespace()
+    room_b = SimpleNamespace()
+
+    view = ucore.list_logs(limit=10, show_all=True, view_owner=room_a)
+    assert view == [str(fa)]
+    # The listing belongs to room A only; room B has shown nothing.
+    assert ucore.last_log_view(room_a) == [str(fa)]
+    assert ucore.last_log_view(room_b) is None
+
+    # Room B's own (empty) listing does not disturb room A's view.
+    assert (
+        ucore.list_logs(limit=10, show_all=True, workdir="/none", view_owner=room_b)
+        == []
+    )
+    assert ucore.last_log_view(room_b) == []
+    assert ucore.last_log_view(room_a) == [str(fa)]
