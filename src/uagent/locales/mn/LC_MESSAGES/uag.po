@@ -5407,3 +5407,15 @@ msgstr "Хөтчийг нээлээ."
 #: src/uagent/cli_impl/stdin_loop.py:905
 msgid "Input cancelled (will be sent as a reply to human_ask)."
 msgstr "Оруулахыг цуцалсан (human_ask руу хариу илгээх болно)."
+
+msgid "[logs] No sessions found for this workdir. Use :logs --global to list all workdirs."
+msgstr "[логууд] Энэ workdir-д зориулсан сесс олдсонгүй. Бүх workdir-г харахын тулд :logs --global ашиглана уу."
+
+msgid "[logs] workdir: %(path)s"
+msgstr "[logs] workdir: %(path)s"
+
+msgid "[logs] all workdirs"
+msgstr "[логууд] бүх workdir"
+
+msgid "[LOCAL] (automatic) A local peer message interrupted the previous work and has been handled. Continue the previous work from where it stopped, using the conversation history."
+msgstr "[LOCAL] (автомат) Орон нутгийн үе тэнгийн мессеж өмнөх ажлыг тасалдуулж, боловсруулагдсан. Ярианы түүхийг ашиглан өмнөх ажлыг зогссон газраас нь үргэлжлүүлнэ үү."

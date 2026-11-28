@@ -5317,3 +5317,15 @@ msgstr "เปิดเบราว์เซอร์แล้ว"
 #: src/uagent/cli_impl/stdin_loop.py:905
 msgid "Input cancelled (will be sent as a reply to human_ask)."
 msgstr "อินพุตถูกยกเลิก (จะถูกส่งเป็นการตอบกลับ human_ask)"
+
+msgid "[logs] No sessions found for this workdir. Use :logs --global to list all workdirs."
+msgstr "[บันทึก] ไม่พบเซสชันสำหรับ workdir นี้ ใช้ :logs --global เพื่อแสดง workdir ทั้งหมด"
+
+msgid "[logs] workdir: %(path)s"
+msgstr "[logs] workdir: %(path)s"
+
+msgid "[logs] all workdirs"
+msgstr "[บันทึก] workdir ทั้งหมด"
+
+msgid "[LOCAL] (automatic) A local peer message interrupted the previous work and has been handled. Continue the previous work from where it stopped, using the conversation history."
+msgstr "[LOCAL] (อัตโนมัติ) ข้อความจากเพียร์ในเครื่องขัดจังหวะงานก่อนหน้าและจัดการเรียบร้อยแล้ว ทำงานก่อนหน้าต่อจากจุดที่หยุด โดยใช้ประวัติการสนทนา"

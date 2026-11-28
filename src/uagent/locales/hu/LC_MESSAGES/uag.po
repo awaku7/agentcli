@@ -5424,3 +5424,15 @@ msgstr "A böngésző megnyílt."
 #: src/uagent/cli_impl/stdin_loop.py:905
 msgid "Input cancelled (will be sent as a reply to human_ask)."
 msgstr "A bevitel megszakítva (válaszként lesz elküldve a human_ask címre)."
+
+msgid "[logs] No sessions found for this workdir. Use :logs --global to list all workdirs."
+msgstr "[naplók] Nem találhatók munkamenetek ehhez a workdir mappához. Az összes workdir listázásához használja a :logs --global parancsot."
+
+msgid "[logs] workdir: %(path)s"
+msgstr "[logs] workdir: %(path)s"
+
+msgid "[logs] all workdirs"
+msgstr "[naplók] összes workdir"
+
+msgid "[LOCAL] (automatic) A local peer message interrupted the previous work and has been handled. Continue the previous work from where it stopped, using the conversation history."
+msgstr "[LOCAL] (automatikus) Egy helyi társ üzenete megszakította az előző munkát, és a feldolgozása megtörtént. Folytassa az előző munkát onnan, ahol abbamaradt, a beszélgetési előzmények alapján."

@@ -5077,3 +5077,15 @@ msgstr "Nettlesaren vart opna."
 #: src/uagent/cli_impl/stdin_loop.py:905
 msgid "Input cancelled (will be sent as a reply to human_ask)."
 msgstr "Inndata avbroten (blir send som svar til human_ask)."
+
+msgid "[logs] No sessions found for this workdir. Use :logs --global to list all workdirs."
+msgstr "[logger] Ingen økter funne for denne workdir. Bruk :logs --global for å liste alle workdir."
+
+msgid "[logs] workdir: %(path)s"
+msgstr "[logs] workdir: %(path)s"
+
+msgid "[logs] all workdirs"
+msgstr "[logger] alle workdir"
+
+msgid "[LOCAL] (automatic) A local peer message interrupted the previous work and has been handled. Continue the previous work from where it stopped, using the conversation history."
+msgstr "[LOCAL] (automatisk) Ei melding frå ein lokal motpart avbraut det førre arbeidet og er handsama. Hald fram med det førre arbeidet der det stoppa, ved hjelp av samtalehistorikken."

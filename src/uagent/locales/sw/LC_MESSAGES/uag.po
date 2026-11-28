@@ -5263,3 +5263,15 @@ msgstr "Kivinjari kimefunguliwa."
 #: src/uagent/cli_impl/stdin_loop.py:905
 msgid "Input cancelled (will be sent as a reply to human_ask)."
 msgstr "Ingizo limeghairiwa (itatumwa kama jibu kwa human_ask)."
+
+msgid "[logs] No sessions found for this workdir. Use :logs --global to list all workdirs."
+msgstr "[logi] Hakuna vipindi vilivyopatikana kwa workdir hii. Tumia :logs --global kuorodhesha workdir zote."
+
+msgid "[logs] workdir: %(path)s"
+msgstr "[logs] workdir: %(path)s"
+
+msgid "[logs] all workdirs"
+msgstr "[logi] workdir zote"
+
+msgid "[LOCAL] (automatic) A local peer message interrupted the previous work and has been handled. Continue the previous work from where it stopped, using the conversation history."
+msgstr "[LOCAL] (kiotomatiki) Ujumbe kutoka kwa rika wa karibu ulikatiza kazi iliyotangulia na umeshughulikiwa. Endelea na kazi iliyotangulia kutoka iliposimama, ukitumia historia ya mazungumzo."

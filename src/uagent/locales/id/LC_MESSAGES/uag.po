@@ -5221,3 +5221,15 @@ msgstr "Browser telah dibuka."
 #: src/uagent/cli_impl/stdin_loop.py:905
 msgid "Input cancelled (will be sent as a reply to human_ask)."
 msgstr "Input dibatalkan (akan dikirim sebagai balasan ke human_ask)."
+
+msgid "[logs] No sessions found for this workdir. Use :logs --global to list all workdirs."
+msgstr "[logs] Tidak ada sesi ditemukan untuk workdir ini. Gunakan :logs --global untuk menampilkan semua workdir."
+
+msgid "[logs] workdir: %(path)s"
+msgstr "[logs] workdir: %(path)s"
+
+msgid "[logs] all workdirs"
+msgstr "[logs] semua workdir"
+
+msgid "[LOCAL] (automatic) A local peer message interrupted the previous work and has been handled. Continue the previous work from where it stopped, using the conversation history."
+msgstr "[LOCAL] (otomatis) Pesan dari rekan lokal menyela pekerjaan sebelumnya dan telah ditangani. Lanjutkan pekerjaan sebelumnya dari titik berhentinya, menggunakan riwayat percakapan."

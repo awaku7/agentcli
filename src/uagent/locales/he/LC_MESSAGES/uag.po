@@ -5258,3 +5258,15 @@ msgstr "הדפדפן נפתח."
 #: src/uagent/cli_impl/stdin_loop.py:905
 msgid "Input cancelled (will be sent as a reply to human_ask)."
 msgstr "הקלט בוטל (יישלח כתשובה ל-human_ask)."
+
+msgid "[logs] No sessions found for this workdir. Use :logs --global to list all workdirs."
+msgstr "[logs] לא נמצאו הפעלות עבור workdir זה. השתמשו ב-:logs --global כדי להציג את כל ה-workdirs."
+
+msgid "[logs] workdir: %(path)s"
+msgstr "[logs] workdir: %(path)s"
+
+msgid "[logs] all workdirs"
+msgstr "[logs] כל ה-workdirs"
+
+msgid "[LOCAL] (automatic) A local peer message interrupted the previous work and has been handled. Continue the previous work from where it stopped, using the conversation history."
+msgstr "[LOCAL] (אוטומטי) הודעה מעמית מקומי קטעה את העבודה הקודמת וטופלה. המשיכו את העבודה הקודמת מהמקום שבו נעצרה, באמצעות היסטוריית השיחה."

@@ -5352,3 +5352,15 @@ msgstr "Webbläsaren öppnades."
 #: src/uagent/cli_impl/stdin_loop.py:905
 msgid "Input cancelled (will be sent as a reply to human_ask)."
 msgstr "Inmatningen avbröts (kommer att skickas som ett svar till human_ask)."
+
+msgid "[logs] No sessions found for this workdir. Use :logs --global to list all workdirs."
+msgstr "[loggar] Inga sessioner hittades för denna workdir. Använd :logs --global för att lista alla workdir."
+
+msgid "[logs] workdir: %(path)s"
+msgstr "[logs] workdir: %(path)s"
+
+msgid "[logs] all workdirs"
+msgstr "[loggar] alla workdir"
+
+msgid "[LOCAL] (automatic) A local peer message interrupted the previous work and has been handled. Continue the previous work from where it stopped, using the conversation history."
+msgstr "[LOCAL] (automatiskt) Ett meddelande från en lokal peer avbröt det föregående arbetet och har hanterats. Fortsätt det föregående arbetet där det stoppade, med hjälp av konversationshistoriken."

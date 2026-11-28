@@ -5452,3 +5452,15 @@ msgstr "Se abrió el navegador."
 #: src/uagent/cli_impl/stdin_loop.py:905
 msgid "Input cancelled (will be sent as a reply to human_ask)."
 msgstr "Entrada cancelada (se enviará como respuesta a human_ask)."
+
+msgid "[logs] No sessions found for this workdir. Use :logs --global to list all workdirs."
+msgstr "[registros] No se encontraron sesiones para este workdir. Use :logs --global para listar todos los workdirs."
+
+msgid "[logs] workdir: %(path)s"
+msgstr "[logs] workdir: %(path)s"
+
+msgid "[logs] all workdirs"
+msgstr "[registros] todos los workdirs"
+
+msgid "[LOCAL] (automatic) A local peer message interrupted the previous work and has been handled. Continue the previous work from where it stopped, using the conversation history."
+msgstr "[LOCAL] (automático) Un mensaje de un par local interrumpió el trabajo anterior y ya se procesó. Continúe el trabajo anterior desde donde se detuvo, usando el historial de la conversación."

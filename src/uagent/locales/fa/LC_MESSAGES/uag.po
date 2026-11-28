@@ -5306,3 +5306,15 @@ msgstr "مرورگر باز شد."
 #: src/uagent/cli_impl/stdin_loop.py:905
 msgid "Input cancelled (will be sent as a reply to human_ask)."
 msgstr "ورودی لغو شد (به عنوان پاسخ به human_ask ارسال خواهد شد)."
+
+msgid "[logs] No sessions found for this workdir. Use :logs --global to list all workdirs."
+msgstr "[logs] هیچ نشستی برای این workdir یافت نشد. برای فهرست کردن همه workdirها از :logs --global استفاده کنید."
+
+msgid "[logs] workdir: %(path)s"
+msgstr "[logs] workdir: %(path)s"
+
+msgid "[logs] all workdirs"
+msgstr "[logs] همه workdirها"
+
+msgid "[LOCAL] (automatic) A local peer message interrupted the previous work and has been handled. Continue the previous work from where it stopped, using the conversation history."
+msgstr "[LOCAL] (خودکار) پیامی از یک همتای محلی کار قبلی را قطع کرد و پردازش شد. کار قبلی را با استفاده از سابقه گفتگو از همان جایی که متوقف شد ادامه دهید."

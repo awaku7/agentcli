@@ -5394,3 +5394,15 @@ msgstr "Selain avattiin."
 #: src/uagent/cli_impl/stdin_loop.py:905
 msgid "Input cancelled (will be sent as a reply to human_ask)."
 msgstr "Syöte peruutettu (lähetetään vastauksena human_ask-työkalulle)."
+
+msgid "[logs] No sessions found for this workdir. Use :logs --global to list all workdirs."
+msgstr "[lokit] Istuntoja ei löytynyt tälle workdir-hakemistolle. Näytä kaikki workdir-hakemistot komennolla :logs --global."
+
+msgid "[logs] workdir: %(path)s"
+msgstr "[logs] workdir: %(path)s"
+
+msgid "[logs] all workdirs"
+msgstr "[lokit] kaikki workdir-hakemistot"
+
+msgid "[LOCAL] (automatic) A local peer message interrupted the previous work and has been handled. Continue the previous work from where it stopped, using the conversation history."
+msgstr "[LOCAL] (automaattinen) Paikallisen vertaisen viesti keskeytti edellisen työn ja se on käsitelty. Jatka edellistä työtä siitä, mihin se jäi, käyttäen keskusteluhistoriaa."

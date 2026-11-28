@@ -5387,3 +5387,15 @@ msgstr "Prohlížeč byl otevřen."
 #: src/uagent/cli_impl/stdin_loop.py:905
 msgid "Input cancelled (will be sent as a reply to human_ask)."
 msgstr "Zadání bylo zrušeno (bude odesláno jako odpověď uživateli human_ask)."
+
+msgid "[logs] No sessions found for this workdir. Use :logs --global to list all workdirs."
+msgstr "[protokoly] Pro tento workdir nebyly nalezeny žádné relace. Pro výpis všech workdir použijte :logs --global."
+
+msgid "[logs] workdir: %(path)s"
+msgstr "[logs] workdir: %(path)s"
+
+msgid "[logs] all workdirs"
+msgstr "[protokoly] všechny workdir"
+
+msgid "[LOCAL] (automatic) A local peer message interrupted the previous work and has been handled. Continue the previous work from where it stopped, using the conversation history."
+msgstr "[LOCAL] (automaticky) Zpráva od místního peera přerušila předchozí práci a byla zpracována. Pokračujte v předchozí práci tam, kde se zastavila, s použitím historie konverzace."

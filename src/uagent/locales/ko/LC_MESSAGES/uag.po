@@ -5164,3 +5164,15 @@ msgstr "브라우저를 열었습니다."
 #: src/uagent/cli_impl/stdin_loop.py:905
 msgid "Input cancelled (will be sent as a reply to human_ask)."
 msgstr "입력이 취소되었습니다(human_ask에 대한 응답으로 전송됩니다)."
+
+msgid "[logs] No sessions found for this workdir. Use :logs --global to list all workdirs."
+msgstr "[로그] 이 workdir에 대한 세션이 없습니다. 모든 workdir를 보려면 :logs --global 을 사용하세요."
+
+msgid "[logs] workdir: %(path)s"
+msgstr "[logs] workdir: %(path)s"
+
+msgid "[logs] all workdirs"
+msgstr "[로그] 모든 workdir"
+
+msgid "[LOCAL] (automatic) A local peer message interrupted the previous work and has been handled. Continue the previous work from where it stopped, using the conversation history."
+msgstr "[LOCAL] (자동) 로컬 피어 메시지가 이전 작업을 중단했고 처리가 끝났습니다. 대화 기록을 이용해 이전 작업을 중단된 지점부터 계속하세요."
