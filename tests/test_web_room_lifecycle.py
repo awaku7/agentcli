@@ -938,3 +938,25 @@ def test_room_persist_cwd_marker_also_lands_in_model_history(tmp_path):
         assert final_workdir_from_messages(room.history) == "/work/c"
     finally:
         store.close()
+
+
+def test_shrink_preserves_newest_cwd_marker(tmp_path):
+    from uagent.core_impl.history import shrink_messages
+    from uagent.runtime.session_store import final_workdir_from_messages
+
+    history = [
+        {
+            "role": "system",
+            "content": '[CWD] {"event": "cd", "path": "/work/a"}',
+        },
+        {"role": "user", "content": "one"},
+        {"role": "assistant", "content": "two"},
+        {
+            "role": "system",
+            "content": '[CWD] {"event": "cd", "path": "/work/b"}',
+        },
+        {"role": "user", "content": "three"},
+        {"role": "assistant", "content": "four"},
+    ]
+    shrunk = shrink_messages(history, keep_last=2)
+    assert final_workdir_from_messages(shrunk) == "/work/b"
