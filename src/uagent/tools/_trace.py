@@ -168,6 +168,29 @@ _GENERIC_CONTENT_ARG_KEYS = frozenset(
 )
 
 
+_URL_IN_TEXT_RE = re.compile(r"https?://[^\s\"'<>]+", re.IGNORECASE)
+
+
+def _sanitize_urls_in_text(text: str) -> str:
+    """Replace URLs in a display string with their safe preview form.
+
+    Generic secret masking cannot know which query keys are sensitive
+    (OAuth codes, signed-URL signatures, emails), so every URL shown in
+    an action detail goes through the same sanitization the tools'
+    own describers use: credentials, query values, and fragments are
+    suppressed.
+    """
+    from .i18n_helper import safe_display_url
+
+    def _sub(match: re.Match[str]) -> str:
+        try:
+            return safe_display_url(match.group(0))
+        except Exception:
+            return match.group(0)
+
+    return _URL_IN_TEXT_RE.sub(_sub, text)
+
+
 def _format_generic_action_value(
     key: str, value: Any, parameter_schema: dict[str, Any]
 ) -> str:
@@ -205,7 +228,7 @@ def _format_generic_action_value(
         suffix = f" ({', '.join(kinds)})" if kinds else ""
         rendered = f"<{len(value)} steps>{suffix}"
     elif isinstance(value, str):
-        compact = " ".join(value.split())
+        compact = _sanitize_urls_in_text(" ".join(value.split()))
         if len(compact) > 80:
             compact = compact[:77] + "..."
         rendered = json.dumps(compact, ensure_ascii=False)
@@ -213,7 +236,10 @@ def _format_generic_action_value(
         if any(isinstance(item, dict) for item in value):
             rendered = f"<{len(value)} items>"
         else:
-            preview = value[:3]
+            preview = [
+                _sanitize_urls_in_text(item) if isinstance(item, str) else item
+                for item in value[:3]
+            ]
             rendered = json.dumps(preview, ensure_ascii=False, separators=(",", ":"))
             if len(value) > len(preview):
                 rendered += f" (+{len(value) - len(preview)} more)"

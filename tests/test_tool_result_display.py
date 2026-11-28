@@ -1217,3 +1217,24 @@ def test_bound_display_text_masks_multiline_authorization_header() -> None:
 
     cookie = bound_display_text("ok\nCookie: session=supersecretvalue\nbody")
     assert "supersecretvalue" not in cookie
+
+
+def test_generic_action_details_sanitize_url_query_values() -> None:
+    from uagent.tools._trace import _generic_action_details
+
+    details = _generic_action_details(
+        "http_request",
+        {
+            "url": "https://example.test/cb?code=my-private-oauth-code&email=person@example.test"
+        },
+    )
+    joined = "; ".join(details)
+    assert "my-private-oauth-code" not in joined
+    assert "person@example.test" not in joined
+    assert "example.test" in joined
+
+    listed = _generic_action_details(
+        "webhook",
+        {"urls": ["https://hooks.test/x?token=abc123secret"]},
+    )
+    assert "abc123secret" not in "; ".join(listed)
