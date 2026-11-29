@@ -2987,7 +2987,7 @@ msgstr "[sessions] JSONL ログが見つかりません。"
 #: src/uagent/util_cmd_session.py:1039
 #, python-format
 msgid "[sessions] JSONL imported: %(count)d"
-msgstr ""
+msgstr "[sessions] JSONL を %(count)d 件取り込みました"
 
 #: src/uagent/util_cmd_session.py:1041
 #, python-format
@@ -3043,7 +3043,7 @@ msgstr "[sessions] 削除に失敗しました: "
 
 #: src/uagent/util_cmd_session.py:1140
 msgid "[sessions] Database vacuum completed."
-msgstr ""
+msgstr "[sessions] データベースの vacuum が終わりました。"
 
 #: src/uagent/util_cmd_session.py:1142
 #, python-format
@@ -3075,11 +3075,11 @@ msgstr "[読み込み] 利用可能な SQLite セッションがありません�
 
 #: src/uagent/util_cmd_session.py:1214
 msgid "[load] Select a session (newest first):"
-msgstr ""
+msgstr "[読み込み] セッションを選んでください（新しい順）:"
 
 #: src/uagent/util_cmd_session.py:1227
 msgid "[load] Usage: :load <index|session_id>"
-msgstr ""
+msgstr "[読み込み] 使い方: :load <index|session_id>"
 
 #: src/uagent/util_cmd_session.py:1250
 #, python-format
@@ -3093,13 +3093,13 @@ msgstr "[セッション警告] この実行ではセッションの保存を無
 
 #: src/uagent/util_cmd_session.py:1269
 msgid "[load] SQLite session loaded"
-msgstr ""
+msgstr "[読み込み] SQLite セッションを読み込みました"
 
 #: src/uagent/util_cmd_session.py:1282
 msgid ""
 "[load] Conversation loaded into the current context; you can continue by "
 "entering a message."
-msgstr ""
+msgstr "[読み込み] 会話を今のコンテキストに読み込みました。メッセージを入力すれば続けられます。"
 
 #: src/uagent/util_cmd_session.py:1291
 msgid ":load <index|path>"
@@ -3405,7 +3405,7 @@ msgstr "スキルのリスト/適用/インストール"
 
 #: src/uagent/util_help.py:44
 msgid "Search/manage opt-in SQLite sessions"
-msgstr ""
+msgstr "オプトインの SQLite セッションを検索・管理"
 
 #: src/uagent/util_help.py:46
 msgid "Manage plugins"
@@ -3596,11 +3596,11 @@ msgid ""
 ":skills enable <name> --yes  Enable a reviewed skill.\n"
 ":skills apm list|use|dir  Manage APM skills.\n"
 ":skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
-msgstr ""
+msgstr "組み込み: list/find/active/clear（status/show は active の別名、search/grep は find の別名）。\n:skills list <keyword>  キーワード（名前・説明）でスキルを絞り込む。\n:skills find <keyword>  絞り込み付きの list と同じ。\n:skills install <source> [name]  スキルを入れる。\n:skills uninstall <name>  入れたスキルを消す。\n:skills review <name>  スキルを検証して確認する。\n:skills enable <name> --yes  確認済みのスキルを有効にする。\n:skills apm list|use|dir  APM スキルを管理する。\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
 
 #: src/uagent/util_help.py:211
 msgid "Search and manage opt-in SQLite sessions"
-msgstr ""
+msgstr "オプトインの SQLite セッションを検索して管理"
 
 #: src/uagent/util_help.py:218
 msgid ""
@@ -3612,7 +3612,7 @@ msgid ""
 ":sessions vacuum           Reclaim unused SQLite pages.\n"
 ":sessions pdf <id> [path]  Export a session with pdf_export.\n"
 ":sessions import <path>    Import a legacy JSONL log."
-msgstr ""
+msgstr "セッションの保存は UAGENT_SESSION_STORE=1 のオプトインです。\n:sessions list             保存されたセッションの一覧。\n:sessions load <id>       保存されたセッションを読み込む。\n:sessions search <query>  保存されたメッセージを検索。\n:sessions delete <id> --yes  セッションを1つ消す。\n:sessions vacuum           使われていない SQLite ページを回収。\n:sessions pdf <id> [path]  pdf_export でセッションを出す。\n:sessions import <path>    昔の JSONL ログを取り込む。"
 
 #: src/uagent/util_help.py:232
 msgid ""

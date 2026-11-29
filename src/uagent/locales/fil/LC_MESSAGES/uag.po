@@ -5165,3 +5165,168 @@ msgstr "[mga log] lahat ng workdir"
 
 msgid "[LOCAL] (automatic) A local peer message interrupted the previous work and has been handled. Continue the previous work from where it stopped, using the conversation history."
 msgstr "[LOCAL] (awtomatiko) Isang mensahe mula sa lokal na peer ang nakainterrupt sa nakaraang trabaho at naproseso na. Ipagpatuloy ang nakaraang trabaho kung saan ito tumigil, gamit ang history ng pag-uusap."
+
+msgid "UAG Nostr remote pairing"
+msgstr "Pagpapares ng UAG Nostr nang malayuan"
+
+msgid "Authorize this device for full control of this UAG CLI session?\n\nPhone public key:\n%(pubkey)s\n\nOnly approve a key displayed by a phone you control. Existing Sandbox and confirmation policies still apply.\n\nThe Nostr remote feature is experimental."
+msgstr "Pahintulutan ang device na ito para sa buong kontrol ng UAG CLI session na ito?\n\nPampublikong key ng telepono:\n%(pubkey)s\n\nAprubahan lamang ang key na ipinakita ng teleponong kontrolado mo. Nalalapat pa rin ang umiiral na mga patakaran ng Sandbox at kumpirmasyon.\n\nEksperimental ang tampok na remote ng Nostr."
+
+msgid "[INFO] Migrated envsec key to OS keyring; legacy key file retained."
+msgstr "[INFO] Nailipat ang envsec key sa OS keyring; pinanatili ang legacy key file."
+
+msgid "Input was not sent because the active prompt changed while you were typing. Please enter it again at the current prompt."
+msgstr "Hindi naipadala ang input dahil nagbago ang aktibong prompt habang nagta-type ka. Pakilagay itong muli sa kasalukuyang prompt."
+
+msgid "Multiline input cannot be submitted while a response or another prompt is active. Please try again when idle."
+msgstr "Hindi maisumite ang multiline na input habang may aktibong tugon o ibang prompt. Pakisubukan muli kapag walang ginagawa."
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance restored for this route."
+msgstr "[System Prompt] Muling binuo para sa %(provider)s/%(model)s: ibinalik ang gabay ng tool_catalog para sa rutang ito."
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance removed (native tool search)."
+msgstr "[System Prompt] Muling binuo para sa %(provider)s/%(model)s: inalis ang gabay ng tool_catalog (native na paghahanap ng tool)."
+
+msgid "[WARN] Management tool call '%(name)s' repeated %(n)d times; aborting to prevent loop."
+msgstr "[WARN] Ang tawag sa management tool na '%(name)s' ay naulit nang %(n)d beses; kinakansela upang maiwasan ang loop."
+
+msgid "[WARN] Tool call '%(name)s' repeated %(n)d times with the same arguments; aborting to prevent loop."
+msgstr "[WARN] Ang tawag sa tool na '%(name)s' ay naulit nang %(n)d beses gamit ang parehong mga argumento; kinakansela upang maiwasan ang loop."
+
+msgid "[WARN] Tool-call cycle %(cycle)s repeated 3 times across %(n)d rounds; aborting."
+msgstr "[WARN] Ang cycle ng tawag sa tool na %(cycle)s ay naulit nang 3 beses sa loob ng %(n)d round; kinakansela."
+
+msgid "[WARN] Tool '%(name)s' appeared in %(n)d consecutive rounds; aborting."
+msgstr "[WARN] Ang tool na '%(name)s' ay lumitaw sa %(n)d magkakasunod na round; kinakansela."
+
+msgid "llama.cpp top_k (optional)"
+msgstr "llama.cpp top_k (opsyonal)"
+
+msgid "llama.cpp min_p (optional)"
+msgstr "llama.cpp min_p (opsyonal)"
+
+msgid "llama.cpp repeat_penalty (optional)"
+msgstr "llama.cpp repeat_penalty (opsyonal)"
+
+msgid "[AUTO] Stopped."
+msgstr "[AUTO] Huminto."
+
+msgid "\n[AUTO:sentinel] %(judgment)s"
+msgstr "\n[AUTO:sentinel] %(judgment)s"
+
+msgid "[sessions] Usage: :sessions import <jsonl_path> [project]"
+msgstr "[sessions] Paggamit: :sessions import <jsonl_path> [project]"
+
+msgid "[sessions] No JSONL logs found."
+msgstr "[sessions] Walang nakitang JSONL log."
+
+msgid "[sessions] JSONL imported: %(count)d"
+msgstr "[sessions] Na-import ang JSONL: %(count)d"
+
+msgid "[sessions] Import failed: "
+msgstr "[sessions] Nabigo ang pag-import: "
+
+msgid "[sessions] Session is already active."
+msgstr "[sessions] Aktibo na ang session."
+
+msgid "[sessions] Session has no messages."
+msgstr "[sessions] Walang mga mensahe ang session."
+
+msgid "[sessions] Load failed: "
+msgstr "[sessions] Nabigo ang pag-load: "
+
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
+msgstr "[sessions] Paggamit: :sessions pdf <session_id> [output.pdf]"
+
+msgid "[sessions] PDF export failed: "
+msgstr "[sessions] Nabigo ang pag-export ng PDF: "
+
+msgid "[sessions] Usage: :sessions delete <session_id> --yes"
+msgstr "[sessions] Paggamit: :sessions delete <session_id> --yes"
+
+msgid "[sessions] Cannot delete the active session."
+msgstr "[sessions] Hindi matanggal ang aktibong session."
+
+msgid "[sessions] Session deleted."
+msgstr "[sessions] Natanggal ang session."
+
+msgid "[sessions] Delete failed: "
+msgstr "[sessions] Nabigo ang pagtanggal: "
+
+msgid "[sessions] Database vacuum completed."
+msgstr "[sessions] Tapos na ang vacuum ng database."
+
+msgid "[sessions] Vacuum failed: "
+msgstr "[sessions] Nabigo ang vacuum: "
+
+msgid "[sessions] Search failed: "
+msgstr "[sessions] Nabigo ang paghahanap: "
+
+msgid "[sessions] No matching sessions."
+msgstr "[sessions] Walang tumutugmang session."
+
+msgid "[sessions] Matches: "
+msgstr "[sessions] Mga tugma: "
+
+msgid "[load error] SQLite session listing failed: %(error)s"
+msgstr "[load error] Nabigo ang paglilista ng SQLite session: %(error)s"
+
+msgid "[load] No SQLite sessions available."
+msgstr "[load] Walang available na SQLite session."
+
+msgid "[load] Select a session (newest first):"
+msgstr "[load] Pumili ng session (pinakabago muna):"
+
+msgid "[load] Usage: :load <index|session_id>"
+msgstr "[load] Paggamit: :load <index|session_id>"
+
+msgid "[load warn] Failed to update SQLite session recency: %(error)s"
+msgstr "[load warn] Nabigong i-update ang pagiging bago ng SQLite session: %(error)s"
+
+msgid "[load] SQLite session loaded"
+msgstr "[load] Na-load ang SQLite session"
+
+msgid "[load] Conversation loaded into the current context; you can continue by entering a message."
+msgstr "[load] Na-load ang pag-uusap sa kasalukuyang konteksto; maaari kang magpatuloy sa pamamagitan ng paglalagay ng mensahe."
+
+msgid "Search/manage opt-in SQLite sessions"
+msgstr "Maghanap/mamahala ng mga opt-in na SQLite session"
+
+msgid "Lists sessions from the current workdir, newest first. --global lists all workdirs; all lifts the count limit."
+msgstr "Naglilista ng mga session mula sa kasalukuyang workdir, pinakabago muna. Inililista ng --global ang lahat ng workdir; inaalis ng all ang limitasyon sa bilang."
+
+msgid "Built-in: list/find/active/clear (status/show are aliases for active; search/grep are aliases for find).\n:skills list <keyword>  Filter skills by keyword (name/description).\n:skills find <keyword>  Same as list with filter.\n:skills install <source> [name]  Install a skill.\n:skills uninstall <name>  Uninstall an installed skill.\n:skills review <name>  Validate and review a skill.\n:skills enable <name> --yes  Enable a reviewed skill.\n:skills apm list|use|dir  Manage APM skills.\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+msgstr "Built-in: list/find/active/clear (ang status/show ay mga alias ng active; ang search/grep ay mga alias ng find).\n:skills list <keyword>  Salain ang mga skill ayon sa keyword (pangalan/deskripsyon).\n:skills find <keyword>  Katulad ng list na may pansala.\n:skills install <source> [name]  Mag-install ng skill.\n:skills uninstall <name>  I-uninstall ang naka-install na skill.\n:skills review <name>  I-validate at suriin ang isang skill.\n:skills enable <name> --yes  Paganahin ang nasuring skill.\n:skills apm list|use|dir  Pamahalaan ang mga APM skill.\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+
+msgid "Search and manage opt-in SQLite sessions"
+msgstr "Maghanap at mamahala ng mga opt-in na SQLite session"
+
+msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
+msgstr "Ang pagtitiyaga ng session ay opt-in sa pamamagitan ng UAGENT_SESSION_STORE=1.\n:sessions list             Ilista ang mga nakaimbak na session.\n:sessions load <id>       Mag-load ng nakaimbak na session.\n:sessions search <query>  Maghanap ng mga nakaimbak na mensahe.\n:sessions delete <id> --yes  Magtanggal ng isang session.\n:sessions vacuum           Bawiin ang mga hindi nagamit na pahina ng SQLite.\n:sessions pdf <id> [path]  I-export ang session gamit ang pdf_export.\n:sessions import <path>    Mag-import ng legacy na JSONL log."
+
+msgid "Press F12 to interrupt the current LLM response and stop auto-pilot."
+msgstr "Pindutin ang F12 upang maputol ang kasalukuyang tugon ng LLM at ihinto ang auto-pilot."
+
+msgid "Failed to attach video: %(path)s (%(etype)s: %(err)s)"
+msgstr "Nabigong ilakip ang video: %(path)s (%(etype)s: %(err)s)"
+
+msgid "## Dangerous operation policy (delete_file)\n- For deletion using the delete_file tool, do NOT ask for confirmation before preview.\n- Always run delete_file with dry_run=true first to get the list of deletion candidates.\n- Show the candidates to the user and ask confirmation via human_ask exactly once.\n- Only when the user explicitly replies \"y\" or \"yes\" (or equivalent explicit approval), run delete_file again with the same parameters, dry_run=false, and confirmed=true.\n- If there are zero candidates, do not ask; just report that nothing will be deleted.\n"
+msgstr "## Patakaran sa mapanganib na operasyon (delete_file)\n- Para sa pagtanggal gamit ang tool na delete_file, HUWAG humingi ng kumpirmasyon bago ang preview.\n- Palaging patakbuhin muna ang delete_file na may dry_run=true upang makuha ang listahan ng mga kandidatong tatanggalin.\n- Ipakita ang mga kandidato sa user at humingi ng kumpirmasyon sa pamamagitan ng human_ask nang eksaktong isang beses.\n- Lamang kapag tahasang sumagot ang user ng \"y\" o \"yes\" (o katumbas na tahasang pag-apruba), patakbuhin muli ang delete_file gamit ang parehong mga parameter, dry_run=false, at confirmed=true.\n- Kung walang kandidato, huwag magtanong; iulat lamang na walang tatanggalin.\n"
+
+msgid " (queued)"
+msgstr " (nakapila)"
+
+msgid "Interrupt the current response and send this message now?  Enter/y: interrupt   n: queue"
+msgstr "Putulin ang kasalukuyang tugon at ipadala ang mensaheng ito ngayon?  Enter/y: putulin   n: ipila"
+
+msgid "The interrupt confirmation was cancelled, so the message was queued."
+msgstr "Nakansela ang kumpirmasyon ng pagputol, kaya naipila ang mensahe."
+
+msgid "A Nostr DM arrived from an unregistered device (%(npub)s). Register this device and process the message? Answer yes or no."
+msgstr "May dumating na Nostr DM mula sa hindi rehistradong device (%(npub)s). Irehistro ang device na ito at iproseso ang mensahe? Sumagot ng yes o no."
+
+msgid "[bitchat] Skipped a room-bound device message: device rooms are handled by the CLI."
+msgstr "[bitchat] Nilaktawan ang mensahe ng device na nakatali sa room: ang mga room ng device ay hinahawakan ng CLI."
+
+msgid "Session switching is not available inside a device room."
+msgstr "Hindi available ang paglipat ng session sa loob ng room ng device."

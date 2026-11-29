@@ -5158,3 +5158,168 @@ msgstr "[logs] 所有 workdir"
 
 msgid "[LOCAL] (automatic) A local peer message interrupted the previous work and has been handled. Continue the previous work from where it stopped, using the conversation history."
 msgstr "[LOCAL]（自动）一条本地对等消息打断了之前的工作并已处理完毕。请利用对话历史，从中断处继续之前的工作。"
+
+msgid "UAG Nostr remote pairing"
+msgstr "UAG Nostr 远程配对"
+
+msgid "Authorize this device for full control of this UAG CLI session?\n\nPhone public key:\n%(pubkey)s\n\nOnly approve a key displayed by a phone you control. Existing Sandbox and confirmation policies still apply.\n\nThe Nostr remote feature is experimental."
+msgstr "授权此设备完全控制当前 UAG CLI 会话？\n\n手机公钥：\n%(pubkey)s\n\n请仅批准您自己控制的手机上显示的密钥。现有的 Sandbox 和确认策略仍然适用。\n\nNostr 远程功能尚处于实验阶段。"
+
+msgid "[INFO] Migrated envsec key to OS keyring; legacy key file retained."
+msgstr "[INFO] 已将 envsec 密钥迁移到操作系统钥匙串；旧密钥文件已保留。"
+
+msgid "Input was not sent because the active prompt changed while you were typing. Please enter it again at the current prompt."
+msgstr "由于您输入时活动提示发生了变化，输入未发送。请在当前提示下重新输入。"
+
+msgid "Multiline input cannot be submitted while a response or another prompt is active. Please try again when idle."
+msgstr "在响应进行中或另一个提示处于活动状态时，无法提交多行输入。请在空闲时重试。"
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance restored for this route."
+msgstr "[System Prompt] 已为 %(provider)s/%(model)s 重新构建：此路由已恢复 tool_catalog 指引。"
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance removed (native tool search)."
+msgstr "[System Prompt] 已为 %(provider)s/%(model)s 重新构建：已移除 tool_catalog 指引（原生工具搜索）。"
+
+msgid "[WARN] Management tool call '%(name)s' repeated %(n)d times; aborting to prevent loop."
+msgstr "[WARN] 管理工具调用 '%(name)s' 已重复 %(n)d 次；为防止循环，正在中止。"
+
+msgid "[WARN] Tool call '%(name)s' repeated %(n)d times with the same arguments; aborting to prevent loop."
+msgstr "[WARN] 工具调用 '%(name)s' 以相同参数重复了 %(n)d 次；为防止循环，正在中止。"
+
+msgid "[WARN] Tool-call cycle %(cycle)s repeated 3 times across %(n)d rounds; aborting."
+msgstr "[WARN] 工具调用循环 %(cycle)s 在 %(n)d 轮中重复了 3 次；正在中止。"
+
+msgid "[WARN] Tool '%(name)s' appeared in %(n)d consecutive rounds; aborting."
+msgstr "[WARN] 工具 '%(name)s' 连续出现了 %(n)d 轮；正在中止。"
+
+msgid "llama.cpp top_k (optional)"
+msgstr "llama.cpp top_k（可选）"
+
+msgid "llama.cpp min_p (optional)"
+msgstr "llama.cpp min_p（可选）"
+
+msgid "llama.cpp repeat_penalty (optional)"
+msgstr "llama.cpp repeat_penalty（可选）"
+
+msgid "[AUTO] Stopped."
+msgstr "[AUTO] 已停止。"
+
+msgid "\n[AUTO:sentinel] %(judgment)s"
+msgstr "\n[AUTO:sentinel] %(judgment)s"
+
+msgid "[sessions] Usage: :sessions import <jsonl_path> [project]"
+msgstr "[sessions] 用法：:sessions import <jsonl_path> [project]"
+
+msgid "[sessions] No JSONL logs found."
+msgstr "[sessions] 未找到 JSONL 日志。"
+
+msgid "[sessions] JSONL imported: %(count)d"
+msgstr "[sessions] 已导入 JSONL：%(count)d"
+
+msgid "[sessions] Import failed: "
+msgstr "[sessions] 导入失败： "
+
+msgid "[sessions] Session is already active."
+msgstr "[sessions] 会话已处于活动状态。"
+
+msgid "[sessions] Session has no messages."
+msgstr "[sessions] 会话没有消息。"
+
+msgid "[sessions] Load failed: "
+msgstr "[sessions] 加载失败： "
+
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
+msgstr "[sessions] 用法：:sessions pdf <session_id> [output.pdf]"
+
+msgid "[sessions] PDF export failed: "
+msgstr "[sessions] PDF 导出失败： "
+
+msgid "[sessions] Usage: :sessions delete <session_id> --yes"
+msgstr "[sessions] 用法：:sessions delete <session_id> --yes"
+
+msgid "[sessions] Cannot delete the active session."
+msgstr "[sessions] 无法删除活动会话。"
+
+msgid "[sessions] Session deleted."
+msgstr "[sessions] 会话已删除。"
+
+msgid "[sessions] Delete failed: "
+msgstr "[sessions] 删除失败： "
+
+msgid "[sessions] Database vacuum completed."
+msgstr "[sessions] 数据库 vacuum 已完成。"
+
+msgid "[sessions] Vacuum failed: "
+msgstr "[sessions] Vacuum 失败： "
+
+msgid "[sessions] Search failed: "
+msgstr "[sessions] 搜索失败： "
+
+msgid "[sessions] No matching sessions."
+msgstr "[sessions] 没有匹配的会话。"
+
+msgid "[sessions] Matches: "
+msgstr "[sessions] 匹配项： "
+
+msgid "[load error] SQLite session listing failed: %(error)s"
+msgstr "[加载错误] SQLite 会话列表获取失败：%(error)s"
+
+msgid "[load] No SQLite sessions available."
+msgstr "[加载] 没有可用的 SQLite 会话。"
+
+msgid "[load] Select a session (newest first):"
+msgstr "[加载] 选择一个会话（最新在前）："
+
+msgid "[load] Usage: :load <index|session_id>"
+msgstr "[加载] 用法：:load <index|session_id>"
+
+msgid "[load warn] Failed to update SQLite session recency: %(error)s"
+msgstr "[加载警告] 无法更新 SQLite 会话的最近使用信息：%(error)s"
+
+msgid "[load] SQLite session loaded"
+msgstr "[加载] 已加载 SQLite 会话"
+
+msgid "[load] Conversation loaded into the current context; you can continue by entering a message."
+msgstr "[加载] 对话已加载到当前上下文；输入消息即可继续。"
+
+msgid "Search/manage opt-in SQLite sessions"
+msgstr "搜索/管理可选启用的 SQLite 会话"
+
+msgid "Lists sessions from the current workdir, newest first. --global lists all workdirs; all lifts the count limit."
+msgstr "列出当前 workdir 的会话，最新在前。--global 列出所有 workdir；all 取消数量限制。"
+
+msgid "Built-in: list/find/active/clear (status/show are aliases for active; search/grep are aliases for find).\n:skills list <keyword>  Filter skills by keyword (name/description).\n:skills find <keyword>  Same as list with filter.\n:skills install <source> [name]  Install a skill.\n:skills uninstall <name>  Uninstall an installed skill.\n:skills review <name>  Validate and review a skill.\n:skills enable <name> --yes  Enable a reviewed skill.\n:skills apm list|use|dir  Manage APM skills.\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+msgstr "内置：list/find/active/clear（status/show 是 active 的别名；search/grep 是 find 的别名）。\n:skills list <keyword>  按关键字筛选技能（名称/描述）。\n:skills find <keyword>  与带筛选的 list 相同。\n:skills install <source> [name]  安装技能。\n:skills uninstall <name>  卸载已安装的技能。\n:skills review <name>  验证并审查技能。\n:skills enable <name> --yes  启用已审查的技能。\n:skills apm list|use|dir  管理 APM 技能。\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+
+msgid "Search and manage opt-in SQLite sessions"
+msgstr "搜索和管理可选启用的 SQLite 会话"
+
+msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
+msgstr "会话持久化通过 UAGENT_SESSION_STORE=1 选择启用。\n:sessions list             列出已存储的会话。\n:sessions load <id>       加载已存储的会话。\n:sessions search <query>  搜索已持久化的消息。\n:sessions delete <id> --yes  删除一个会话。\n:sessions vacuum           回收未使用的 SQLite 页。\n:sessions pdf <id> [path]  使用 pdf_export 导出会话。\n:sessions import <path>    导入旧版 JSONL 日志。"
+
+msgid "Press F12 to interrupt the current LLM response and stop auto-pilot."
+msgstr "按 F12 可中断当前 LLM 响应并停止自动驾驶。"
+
+msgid "Failed to attach video: %(path)s (%(etype)s: %(err)s)"
+msgstr "附加视频失败：%(path)s (%(etype)s: %(err)s)"
+
+msgid "## Dangerous operation policy (delete_file)\n- For deletion using the delete_file tool, do NOT ask for confirmation before preview.\n- Always run delete_file with dry_run=true first to get the list of deletion candidates.\n- Show the candidates to the user and ask confirmation via human_ask exactly once.\n- Only when the user explicitly replies \"y\" or \"yes\" (or equivalent explicit approval), run delete_file again with the same parameters, dry_run=false, and confirmed=true.\n- If there are zero candidates, do not ask; just report that nothing will be deleted.\n"
+msgstr "## 危险操作政策（delete_file）\n- 使用 delete_file 工具删除时，不要在预览前要求确认。\n- 始终先以 dry_run=true 运行 delete_file，获取删除候选列表。\n- 将候选列表展示给用户，并通过 human_ask 确认恰好一次。\n- 仅当用户明确回复 \"y\" 或 \"yes\"（或等效的明确批准）时，才以相同参数、dry_run=false、confirmed=true 再次运行 delete_file。\n- 如果候选为零，不要询问；只需报告不会删除任何内容。\n"
+
+msgid " (queued)"
+msgstr " （排队中）"
+
+msgid "Interrupt the current response and send this message now?  Enter/y: interrupt   n: queue"
+msgstr "中断当前响应并立即发送此消息？  Enter/y：中断   n：排队"
+
+msgid "The interrupt confirmation was cancelled, so the message was queued."
+msgstr "由于中断确认已取消，消息已排队。"
+
+msgid "A Nostr DM arrived from an unregistered device (%(npub)s). Register this device and process the message? Answer yes or no."
+msgstr "收到来自未注册设备（%(npub)s）的 Nostr DM。注册此设备并处理该消息？请回答 yes 或 no。"
+
+msgid "[bitchat] Skipped a room-bound device message: device rooms are handled by the CLI."
+msgstr "[bitchat] 已跳过一条发往房间的设备消息：设备房间由 CLI 处理。"
+
+msgid "Session switching is not available inside a device room."
+msgstr "在设备房间内无法切换会话。"

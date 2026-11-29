@@ -5362,3 +5362,168 @@ msgstr "[লগ] সব workdir"
 
 msgid "[LOCAL] (automatic) A local peer message interrupted the previous work and has been handled. Continue the previous work from where it stopped, using the conversation history."
 msgstr "[LOCAL] (স্বয়ংক্রিয়) একটি স্থানীয় পিয়ার বার্তা পূর্ববর্তী কাজে বিঘ্ন ঘটিয়েছে এবং তা সম্পন্ন হয়েছে। কথোপকথনের ইতিহাস ব্যবহার করে পূর্ববর্তী কাজটি যেখানে থেমেছিল সেখান থেকে চালিয়ে যান।"
+
+msgid "UAG Nostr remote pairing"
+msgstr "UAG Nostr রিমোট পেয়ারিং"
+
+msgid "Authorize this device for full control of this UAG CLI session?\n\nPhone public key:\n%(pubkey)s\n\nOnly approve a key displayed by a phone you control. Existing Sandbox and confirmation policies still apply.\n\nThe Nostr remote feature is experimental."
+msgstr "এই UAG CLI সেশনের সম্পূর্ণ নিয়ন্ত্রণের জন্য এই ডিভাইসটিকে অনুমোদন করবেন?\n\nফোনের পাবলিক কী:\n%(pubkey)s\n\nশুধুমাত্র আপনার নিয়ন্ত্রণাধীন ফোনে প্রদর্শিত কী অনুমোদন করুন। বিদ্যমান Sandbox এবং নিশ্চিতকরণ নীতিগুলি তবুও প্রযোজ্য।\n\nNostr রিমোট ফিচারটি পরীক্ষামূলক।"
+
+msgid "[INFO] Migrated envsec key to OS keyring; legacy key file retained."
+msgstr "[INFO] envsec কী OS কিরিং-এ স্থানান্তরিত হয়েছে; লিগ্যাসি কী ফাইল রাখা হয়েছে।"
+
+msgid "Input was not sent because the active prompt changed while you were typing. Please enter it again at the current prompt."
+msgstr "ইনপুট পাঠানো হয়নি কারণ আপনি টাইপ করার সময় সক্রিয় প্রম্পট পরিবর্তিত হয়েছে। অনুগ্রহ করে বর্তমান প্রম্পটে এটি আবার লিখুন।"
+
+msgid "Multiline input cannot be submitted while a response or another prompt is active. Please try again when idle."
+msgstr "কোনো প্রতিক্রিয়া বা অন্য প্রম্পট সক্রিয় থাকাকালীন বহু-লাইনের ইনপুট জমা দেওয়া যাবে না। নিষ্ক্রিয় হলে আবার চেষ্টা করুন।"
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance restored for this route."
+msgstr "[System Prompt] %(provider)s/%(model)s-এর জন্য পুনর্নির্মিত: এই রুটের জন্য tool_catalog নির্দেশনা পুনরুদ্ধার করা হয়েছে।"
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance removed (native tool search)."
+msgstr "[System Prompt] %(provider)s/%(model)s-এর জন্য পুনর্নির্মিত: tool_catalog নির্দেশনা সরানো হয়েছে (নেটিভ টুল অনুসন্ধান)।"
+
+msgid "[WARN] Management tool call '%(name)s' repeated %(n)d times; aborting to prevent loop."
+msgstr "[WARN] ম্যানেজমেন্ট টুল কল '%(name)s' %(n)d বার পুনরাবৃত্তি হয়েছে; লুপ রোধ করতে বাতিল করা হচ্ছে।"
+
+msgid "[WARN] Tool call '%(name)s' repeated %(n)d times with the same arguments; aborting to prevent loop."
+msgstr "[WARN] টুল কল '%(name)s' একই আর্গুমেন্টসহ %(n)d বার পুনরাবৃত্তি হয়েছে; লুপ রোধ করতে বাতিল করা হচ্ছে।"
+
+msgid "[WARN] Tool-call cycle %(cycle)s repeated 3 times across %(n)d rounds; aborting."
+msgstr "[WARN] টুল-কল চক্র %(cycle)s %(n)d রাউন্ড জুড়ে 3 বার পুনরাবৃত্তি হয়েছে; বাতিল করা হচ্ছে।"
+
+msgid "[WARN] Tool '%(name)s' appeared in %(n)d consecutive rounds; aborting."
+msgstr "[WARN] টুল '%(name)s' টানা %(n)d রাউন্ডে এসেছে; বাতিল করা হচ্ছে।"
+
+msgid "llama.cpp top_k (optional)"
+msgstr "llama.cpp top_k (ঐচ্ছিক)"
+
+msgid "llama.cpp min_p (optional)"
+msgstr "llama.cpp min_p (ঐচ্ছিক)"
+
+msgid "llama.cpp repeat_penalty (optional)"
+msgstr "llama.cpp repeat_penalty (ঐচ্ছিক)"
+
+msgid "[AUTO] Stopped."
+msgstr "[AUTO] বন্ধ হয়েছে।"
+
+msgid "\n[AUTO:sentinel] %(judgment)s"
+msgstr "\n[AUTO:sentinel] %(judgment)s"
+
+msgid "[sessions] Usage: :sessions import <jsonl_path> [project]"
+msgstr "[sessions] ব্যবহার: :sessions import <jsonl_path> [project]"
+
+msgid "[sessions] No JSONL logs found."
+msgstr "[sessions] কোনো JSONL লগ পাওয়া যায়নি।"
+
+msgid "[sessions] JSONL imported: %(count)d"
+msgstr "[sessions] JSONL আমদানি হয়েছে: %(count)d"
+
+msgid "[sessions] Import failed: "
+msgstr "[sessions] আমদানি ব্যর্থ: "
+
+msgid "[sessions] Session is already active."
+msgstr "[sessions] সেশন ইতিমধ্যে সক্রিয়।"
+
+msgid "[sessions] Session has no messages."
+msgstr "[sessions] সেশনে কোনো বার্তা নেই।"
+
+msgid "[sessions] Load failed: "
+msgstr "[sessions] লোড ব্যর্থ: "
+
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
+msgstr "[sessions] ব্যবহার: :sessions pdf <session_id> [output.pdf]"
+
+msgid "[sessions] PDF export failed: "
+msgstr "[sessions] PDF রপ্তানি ব্যর্থ: "
+
+msgid "[sessions] Usage: :sessions delete <session_id> --yes"
+msgstr "[sessions] ব্যবহার: :sessions delete <session_id> --yes"
+
+msgid "[sessions] Cannot delete the active session."
+msgstr "[sessions] সক্রিয় সেশন মোছা যাবে না।"
+
+msgid "[sessions] Session deleted."
+msgstr "[sessions] সেশন মোছা হয়েছে।"
+
+msgid "[sessions] Delete failed: "
+msgstr "[sessions] মোছা ব্যর্থ: "
+
+msgid "[sessions] Database vacuum completed."
+msgstr "[sessions] ডেটাবেস ভ্যাকুয়াম সম্পন্ন হয়েছে।"
+
+msgid "[sessions] Vacuum failed: "
+msgstr "[sessions] ভ্যাকুয়াম ব্যর্থ: "
+
+msgid "[sessions] Search failed: "
+msgstr "[sessions] অনুসন্ধান ব্যর্থ: "
+
+msgid "[sessions] No matching sessions."
+msgstr "[sessions] কোনো মিলে যাওয়া সেশন নেই।"
+
+msgid "[sessions] Matches: "
+msgstr "[sessions] মিল: "
+
+msgid "[load error] SQLite session listing failed: %(error)s"
+msgstr "[load error] SQLite সেশন তালিকা ব্যর্থ: %(error)s"
+
+msgid "[load] No SQLite sessions available."
+msgstr "[load] কোনো SQLite সেশন উপলব্ধ নেই।"
+
+msgid "[load] Select a session (newest first):"
+msgstr "[load] একটি সেশন নির্বাচন করুন (নতুনটি আগে):"
+
+msgid "[load] Usage: :load <index|session_id>"
+msgstr "[load] ব্যবহার: :load <index|session_id>"
+
+msgid "[load warn] Failed to update SQLite session recency: %(error)s"
+msgstr "[load warn] SQLite সেশনের সাম্প্রতিকতা আপডেট করতে ব্যর্থ: %(error)s"
+
+msgid "[load] SQLite session loaded"
+msgstr "[load] SQLite সেশন লোড হয়েছে"
+
+msgid "[load] Conversation loaded into the current context; you can continue by entering a message."
+msgstr "[load] কথোপকথন বর্তমান প্রসঙ্গে লোড হয়েছে; আপনি একটি বার্তা লিখে চালিয়ে যেতে পারেন।"
+
+msgid "Search/manage opt-in SQLite sessions"
+msgstr "অপ্ট-ইন SQLite সেশন অনুসন্ধান/পরিচালনা করুন"
+
+msgid "Lists sessions from the current workdir, newest first. --global lists all workdirs; all lifts the count limit."
+msgstr "বর্তমান workdir থেকে সেশনগুলি তালিকাভুক্ত করে, নতুনটি আগে। --global সব workdir তালিকাভুক্ত করে; all গণনার সীমা তুলে দেয়।"
+
+msgid "Built-in: list/find/active/clear (status/show are aliases for active; search/grep are aliases for find).\n:skills list <keyword>  Filter skills by keyword (name/description).\n:skills find <keyword>  Same as list with filter.\n:skills install <source> [name]  Install a skill.\n:skills uninstall <name>  Uninstall an installed skill.\n:skills review <name>  Validate and review a skill.\n:skills enable <name> --yes  Enable a reviewed skill.\n:skills apm list|use|dir  Manage APM skills.\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+msgstr "অন্তর্নির্মিত: list/find/active/clear (status/show হলো active-এর উপনাম; search/grep হলো find-এর উপনাম)।\n:skills list <keyword>  কীওয়ার্ড দিয়ে স্কিল ফিল্টার করুন (নাম/বিবরণ)।\n:skills find <keyword>  ফিল্টারসহ list-এর মতোই।\n:skills install <source> [name]  একটি স্কিল ইনস্টল করুন।\n:skills uninstall <name>  ইনস্টল করা স্কিল আনইনস্টল করুন।\n:skills review <name>  একটি স্কিল যাচাই ও পর্যালোচনা করুন।\n:skills enable <name> --yes  পর্যালোচিত স্কিল সক্রিয় করুন।\n:skills apm list|use|dir  APM স্কিল পরিচালনা করুন।\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+
+msgid "Search and manage opt-in SQLite sessions"
+msgstr "অপ্ট-ইন SQLite সেশন অনুসন্ধান ও পরিচালনা করুন"
+
+msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
+msgstr "সেশনের স্থায়িত্ব UAGENT_SESSION_STORE=1-এর মাধ্যমে অপ্ট-ইন।\n:sessions list             সংরক্ষিত সেশনগুলির তালিকা।\n:sessions load <id>       একটি সংরক্ষিত সেশন লোড করুন।\n:sessions search <query>  সংরক্ষিত বার্তা অনুসন্ধান করুন।\n:sessions delete <id> --yes  একটি সেশন মুছুন।\n:sessions vacuum           অব্যবহৃত SQLite পৃষ্ঠা পুনরুদ্ধার করুন।\n:sessions pdf <id> [path]  pdf_export দিয়ে একটি সেশন রপ্তানি করুন।\n:sessions import <path>    একটি লিগ্যাসি JSONL লগ আমদানি করুন।"
+
+msgid "Press F12 to interrupt the current LLM response and stop auto-pilot."
+msgstr "বর্তমান LLM প্রতিক্রিয়ায় বাধা দিতে এবং অটো-পাইলট বন্ধ করতে F12 চাপুন।"
+
+msgid "Failed to attach video: %(path)s (%(etype)s: %(err)s)"
+msgstr "ভিডিও সংযুক্ত করতে ব্যর্থ: %(path)s (%(etype)s: %(err)s)"
+
+msgid "## Dangerous operation policy (delete_file)\n- For deletion using the delete_file tool, do NOT ask for confirmation before preview.\n- Always run delete_file with dry_run=true first to get the list of deletion candidates.\n- Show the candidates to the user and ask confirmation via human_ask exactly once.\n- Only when the user explicitly replies \"y\" or \"yes\" (or equivalent explicit approval), run delete_file again with the same parameters, dry_run=false, and confirmed=true.\n- If there are zero candidates, do not ask; just report that nothing will be deleted.\n"
+msgstr "## বিপজ্জনক অপারেশন নীতি (delete_file)\n- delete_file টুল দিয়ে মোছার ক্ষেত্রে, প্রিভিউয়ের আগে নিশ্চিতকরণ চাইবেন না।\n- মোছার প্রার্থীদের তালিকা পেতে সর্বদা প্রথমে dry_run=true দিয়ে delete_file চালান।\n- প্রার্থীদের ব্যবহারকারীকে দেখান এবং human_ask দিয়ে ঠিক একবার নিশ্চিতকরণ চান।\n- শুধুমাত্র যখন ব্যবহারকারী স্পষ্টভাবে \"y\" বা \"yes\" (বা সমতুল্য স্পষ্ট অনুমোদন) উত্তর দেন, তখনই একই প্যারামিটারসহ dry_run=false এবং confirmed=true দিয়ে delete_file আবার চালান।\n- প্রার্থী শূন্য হলে, জিজ্ঞাসা করবেন না; শুধু জানান যে কিছুই মোছা হবে না।\n"
+
+msgid " (queued)"
+msgstr " (সারিতে)"
+
+msgid "Interrupt the current response and send this message now?  Enter/y: interrupt   n: queue"
+msgstr "বর্তমান প্রতিক্রিয়ায় বাধা দিয়ে এই বার্তাটি এখনই পাঠাবেন?  Enter/y: বাধা দিন   n: সারিতে রাখুন"
+
+msgid "The interrupt confirmation was cancelled, so the message was queued."
+msgstr "বাধার নিশ্চিতকরণ বাতিল করা হয়েছে, তাই বার্তাটি সারিতে রাখা হয়েছে।"
+
+msgid "A Nostr DM arrived from an unregistered device (%(npub)s). Register this device and process the message? Answer yes or no."
+msgstr "একটি অনিবন্ধিত ডিভাইস (%(npub)s) থেকে একটি Nostr DM এসেছে। এই ডিভাইসটি নিবন্ধন করে বার্তাটি প্রক্রিয়া করবেন? yes বা no উত্তর দিন।"
+
+msgid "[bitchat] Skipped a room-bound device message: device rooms are handled by the CLI."
+msgstr "[bitchat] একটি রুম-বাউন্ড ডিভাইস বার্তা এড়িয়ে যাওয়া হয়েছে: ডিভাইস রুমগুলি CLI দ্বারা পরিচালিত হয়।"
+
+msgid "Session switching is not available inside a device room."
+msgstr "ডিভাইস রুমের ভিতরে সেশন বদলানো যায় না।"

@@ -5317,3 +5317,168 @@ msgstr "[سجلات] جميع workdirs"
 
 msgid "[LOCAL] (automatic) A local peer message interrupted the previous work and has been handled. Continue the previous work from where it stopped, using the conversation history."
 msgstr "[LOCAL] (تلقائي) قاطعت رسالة من نظير محلي العمل السابق وتمت معالجتها. تابع العمل السابق من حيث توقف، باستخدام سجل المحادثة."
+
+msgid "UAG Nostr remote pairing"
+msgstr "إقران UAG Nostr عن بُعد"
+
+msgid "Authorize this device for full control of this UAG CLI session?\n\nPhone public key:\n%(pubkey)s\n\nOnly approve a key displayed by a phone you control. Existing Sandbox and confirmation policies still apply.\n\nThe Nostr remote feature is experimental."
+msgstr "هل تمنح هذا الجهاز التحكم الكامل في جلسة UAG CLI هذه؟\n\nالمفتاح العام للهاتف:\n%(pubkey)s\n\nلا توافق إلا على مفتاح يعرضه هاتف تتحكم فيه. تظل سياسات Sandbox والتأكيد الحالية سارية.\n\nميزة Nostr عن بُعد تجريبية."
+
+msgid "[INFO] Migrated envsec key to OS keyring; legacy key file retained."
+msgstr "[INFO] تم ترحيل مفتاح envsec إلى مخزن مفاتيح نظام التشغيل؛ وتم الاحتفاظ بملف المفتاح القديم."
+
+msgid "Input was not sent because the active prompt changed while you were typing. Please enter it again at the current prompt."
+msgstr "لم يتم إرسال الإدخال لأن المطالبة النشطة تغيرت أثناء الكتابة. يرجى إدخاله مرة أخرى في المطالبة الحالية."
+
+msgid "Multiline input cannot be submitted while a response or another prompt is active. Please try again when idle."
+msgstr "لا يمكن إرسال إدخال متعدد الأسطر أثناء نشاط رد أو مطالبة أخرى. يرجى المحاولة مرة أخرى عند الخمول."
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance restored for this route."
+msgstr "[System Prompt] أعيد بناؤه لـ %(provider)s/%(model)s: تمت استعادة إرشادات tool_catalog لهذا المسار."
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance removed (native tool search)."
+msgstr "[System Prompt] أعيد بناؤه لـ %(provider)s/%(model)s: أزيلت إرشادات tool_catalog (بحث الأدوات الأصلي)."
+
+msgid "[WARN] Management tool call '%(name)s' repeated %(n)d times; aborting to prevent loop."
+msgstr "[تحذير] تكررت مكالمة أداة الإدارة '%(name)s' %(n)d مرات؛ يتم الإيقاف لمنع التكرار."
+
+msgid "[WARN] Tool call '%(name)s' repeated %(n)d times with the same arguments; aborting to prevent loop."
+msgstr "[تحذير] تكررت مكالمة الأداة '%(name)s' %(n)d مرات بنفس الوسائط؛ يتم الإيقاف لمنع التكرار."
+
+msgid "[WARN] Tool-call cycle %(cycle)s repeated 3 times across %(n)d rounds; aborting."
+msgstr "[تحذير] تكررت دورة مكالمات الأدوات %(cycle)s 3 مرات عبر %(n)d جولات؛ يتم الإيقاف."
+
+msgid "[WARN] Tool '%(name)s' appeared in %(n)d consecutive rounds; aborting."
+msgstr "[تحذير] ظهرت الأداة '%(name)s' في %(n)d جولات متتالية؛ يتم الإيقاف."
+
+msgid "llama.cpp top_k (optional)"
+msgstr "llama.cpp top_k (اختياري)"
+
+msgid "llama.cpp min_p (optional)"
+msgstr "llama.cpp min_p (اختياري)"
+
+msgid "llama.cpp repeat_penalty (optional)"
+msgstr "llama.cpp repeat_penalty (اختياري)"
+
+msgid "[AUTO] Stopped."
+msgstr "[AUTO] توقف."
+
+msgid "\n[AUTO:sentinel] %(judgment)s"
+msgstr "\n[AUTO:sentinel] %(judgment)s"
+
+msgid "[sessions] Usage: :sessions import <jsonl_path> [project]"
+msgstr "[sessions] الاستخدام: :sessions import <jsonl_path> [project]"
+
+msgid "[sessions] No JSONL logs found."
+msgstr "[sessions] لم يتم العثور على سجلات JSONL."
+
+msgid "[sessions] JSONL imported: %(count)d"
+msgstr "[sessions] تم استيراد JSONL: %(count)d"
+
+msgid "[sessions] Import failed: "
+msgstr "[sessions] فشل الاستيراد: "
+
+msgid "[sessions] Session is already active."
+msgstr "[sessions] الجلسة نشطة بالفعل."
+
+msgid "[sessions] Session has no messages."
+msgstr "[sessions] الجلسة لا تحتوي على رسائل."
+
+msgid "[sessions] Load failed: "
+msgstr "[sessions] فشل التحميل: "
+
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
+msgstr "[sessions] الاستخدام: :sessions pdf <session_id> [output.pdf]"
+
+msgid "[sessions] PDF export failed: "
+msgstr "[sessions] فشل تصدير PDF: "
+
+msgid "[sessions] Usage: :sessions delete <session_id> --yes"
+msgstr "[sessions] الاستخدام: :sessions delete <session_id> --yes"
+
+msgid "[sessions] Cannot delete the active session."
+msgstr "[sessions] لا يمكن حذف الجلسة النشطة."
+
+msgid "[sessions] Session deleted."
+msgstr "[sessions] تم حذف الجلسة."
+
+msgid "[sessions] Delete failed: "
+msgstr "[sessions] فشل الحذف: "
+
+msgid "[sessions] Database vacuum completed."
+msgstr "[sessions] اكتمل تنظيف قاعدة البيانات (vacuum)."
+
+msgid "[sessions] Vacuum failed: "
+msgstr "[sessions] فشل الـ vacuum: "
+
+msgid "[sessions] Search failed: "
+msgstr "[sessions] فشل البحث: "
+
+msgid "[sessions] No matching sessions."
+msgstr "[sessions] لا توجد جلسات مطابقة."
+
+msgid "[sessions] Matches: "
+msgstr "[sessions] التطابقات: "
+
+msgid "[load error] SQLite session listing failed: %(error)s"
+msgstr "[خطأ التحميل] فشل سرد جلسات SQLite: %(error)s"
+
+msgid "[load] No SQLite sessions available."
+msgstr "[تحميل] لا توجد جلسات SQLite متاحة."
+
+msgid "[load] Select a session (newest first):"
+msgstr "[تحميل] اختر جلسة (الأحدث أولاً):"
+
+msgid "[load] Usage: :load <index|session_id>"
+msgstr "[تحميل] الاستخدام: :load <index|session_id>"
+
+msgid "[load warn] Failed to update SQLite session recency: %(error)s"
+msgstr "[تحذير التحميل] فشل تحديث حداثة جلسة SQLite: %(error)s"
+
+msgid "[load] SQLite session loaded"
+msgstr "[تحميل] تم تحميل جلسة SQLite"
+
+msgid "[load] Conversation loaded into the current context; you can continue by entering a message."
+msgstr "[تحميل] تم تحميل المحادثة في السياق الحالي؛ يمكنك المتابعة بإدخال رسالة."
+
+msgid "Search/manage opt-in SQLite sessions"
+msgstr "بحث/إدارة جلسات SQLite الاختيارية"
+
+msgid "Lists sessions from the current workdir, newest first. --global lists all workdirs; all lifts the count limit."
+msgstr "يسرد الجلسات من workdir الحالي، الأحدث أولاً. --global يسرد جميع workdir؛ و all يرفع حد العدد."
+
+msgid "Built-in: list/find/active/clear (status/show are aliases for active; search/grep are aliases for find).\n:skills list <keyword>  Filter skills by keyword (name/description).\n:skills find <keyword>  Same as list with filter.\n:skills install <source> [name]  Install a skill.\n:skills uninstall <name>  Uninstall an installed skill.\n:skills review <name>  Validate and review a skill.\n:skills enable <name> --yes  Enable a reviewed skill.\n:skills apm list|use|dir  Manage APM skills.\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+msgstr "مدمج: list/find/active/clear (status/show أسماء بديلة لـ active؛ search/grep أسماء بديلة لـ find).\n:skills list <keyword>  تصفية المهارات حسب الكلمة المفتاحية (الاسم/الوصف).\n:skills find <keyword>  مثل list مع التصفية.\n:skills install <source> [name]  تثبيت مهارة.\n:skills uninstall <name>  إلغاء تثبيت مهارة مثبّتة.\n:skills review <name>  التحقق من مهارة ومراجعتها.\n:skills enable <name> --yes  تفعيل مهارة تمت مراجعتها.\n:skills apm list|use|dir  إدارة مهارات APM.\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+
+msgid "Search and manage opt-in SQLite sessions"
+msgstr "بحث وإدارة جلسات SQLite الاختيارية"
+
+msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
+msgstr "حفظ الجلسات اختياري عبر UAGENT_SESSION_STORE=1.\n:sessions list             سرد الجلسات المحفوظة.\n:sessions load <id>       تحميل جلسة محفوظة.\n:sessions search <query>  البحث في الرسائل المحفوظة.\n:sessions delete <id> --yes  حذف جلسة واحدة.\n:sessions vacuum           استعادة صفحات SQLite غير المستخدمة.\n:sessions pdf <id> [path]  تصدير جلسة باستخدام pdf_export.\n:sessions import <path>    استيراد سجل JSONL قديم."
+
+msgid "Press F12 to interrupt the current LLM response and stop auto-pilot."
+msgstr "اضغط F12 لمقاطعة رد LLM الحالي وإيقاف الطيار الآلي."
+
+msgid "Failed to attach video: %(path)s (%(etype)s: %(err)s)"
+msgstr "فشل إرفاق الفيديو: %(path)s (%(etype)s: %(err)s)"
+
+msgid "## Dangerous operation policy (delete_file)\n- For deletion using the delete_file tool, do NOT ask for confirmation before preview.\n- Always run delete_file with dry_run=true first to get the list of deletion candidates.\n- Show the candidates to the user and ask confirmation via human_ask exactly once.\n- Only when the user explicitly replies \"y\" or \"yes\" (or equivalent explicit approval), run delete_file again with the same parameters, dry_run=false, and confirmed=true.\n- If there are zero candidates, do not ask; just report that nothing will be deleted.\n"
+msgstr "## سياسة العمليات الخطرة (delete_file)\n- للحذف باستخدام أداة delete_file، لا تطلب التأكيد قبل المعاينة.\n- شغّل دائمًا delete_file أولاً مع dry_run=true للحصول على قائمة مرشحي الحذف.\n- اعرض المرشحين على المستخدم واطلب التأكيد عبر human_ask مرة واحدة بالضبط.\n- فقط عندما يرد المستخدم صراحة بـ \"y\" أو \"yes\" (أو موافقة صريحة مكافئة)، شغّل delete_file مرة أخرى بنفس المعلمات، مع dry_run=false و confirmed=true.\n- إذا لم يكن هناك مرشحون، فلا تسأل؛ اكتفِ بالإبلاغ أنه لن يتم حذف شيء.\n"
+
+msgid " (queued)"
+msgstr " (في الانتظار)"
+
+msgid "Interrupt the current response and send this message now?  Enter/y: interrupt   n: queue"
+msgstr "هل تتم مقاطعة الرد الحالي وإرسال هذه الرسالة الآن؟  Enter/y: مقاطعة   n: انتظار"
+
+msgid "The interrupt confirmation was cancelled, so the message was queued."
+msgstr "أُلغي تأكيد المقاطعة، لذا وُضعت الرسالة في قائمة الانتظار."
+
+msgid "A Nostr DM arrived from an unregistered device (%(npub)s). Register this device and process the message? Answer yes or no."
+msgstr "وصلت رسالة DM عبر Nostr من جهاز غير مسجل (%(npub)s). هل يتم تسجيل هذا الجهاز ومعالجة الرسالة؟ أجب بـ yes أو no."
+
+msgid "[bitchat] Skipped a room-bound device message: device rooms are handled by the CLI."
+msgstr "[bitchat] تم تخطي رسالة جهاز مرتبطة بغرفة: غرف الأجهزة تُدار بواسطة CLI."
+
+msgid "Session switching is not available inside a device room."
+msgstr "تبديل الجلسات غير متاح داخل غرفة الجهاز."

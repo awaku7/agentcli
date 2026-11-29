@@ -5318,3 +5318,168 @@ msgstr "[logs] همه workdirها"
 
 msgid "[LOCAL] (automatic) A local peer message interrupted the previous work and has been handled. Continue the previous work from where it stopped, using the conversation history."
 msgstr "[LOCAL] (خودکار) پیامی از یک همتای محلی کار قبلی را قطع کرد و پردازش شد. کار قبلی را با استفاده از سابقه گفتگو از همان جایی که متوقف شد ادامه دهید."
+
+msgid "UAG Nostr remote pairing"
+msgstr "جفت‌سازی از راه دور UAG Nostr"
+
+msgid "Authorize this device for full control of this UAG CLI session?\n\nPhone public key:\n%(pubkey)s\n\nOnly approve a key displayed by a phone you control. Existing Sandbox and confirmation policies still apply.\n\nThe Nostr remote feature is experimental."
+msgstr "به این دستگاه کنترل کامل این نشست UAG CLI داده شود؟\n\nکلید عمومی تلفن:\n%(pubkey)s\n\nفقط کلیدی را تأیید کنید که تلفنی تحت کنترل شما نمایش می‌دهد. سیاست‌های موجود Sandbox و تأیید همچنان اعمال می‌شوند.\n\nقابلیت راه دور Nostr آزمایشی است."
+
+msgid "[INFO] Migrated envsec key to OS keyring; legacy key file retained."
+msgstr "[INFO] کلید envsec به حلقه‌کلید سیستم‌عامل منتقل شد؛ فایل کلید قدیمی حفظ شد."
+
+msgid "Input was not sent because the active prompt changed while you were typing. Please enter it again at the current prompt."
+msgstr "ورودی ارسال نشد زیرا هنگام تایپ، اعلان فعال تغییر کرد. لطفاً آن را در اعلان فعلی دوباره وارد کنید."
+
+msgid "Multiline input cannot be submitted while a response or another prompt is active. Please try again when idle."
+msgstr "هنگامی که یک پاسخ یا اعلان دیگری فعال است، ورودی چندخطی قابل ارسال نیست. لطفاً در حالت بیکار دوباره تلاش کنید."
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance restored for this route."
+msgstr "[System Prompt] برای %(provider)s/%(model)s بازسازی شد: راهنمای tool_catalog برای این مسیر بازیابی شد."
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance removed (native tool search)."
+msgstr "[System Prompt] برای %(provider)s/%(model)s بازسازی شد: راهنمای tool_catalog حذف شد (جستجوی بومی ابزار)."
+
+msgid "[WARN] Management tool call '%(name)s' repeated %(n)d times; aborting to prevent loop."
+msgstr "[هشدار] فراخوانی ابزار مدیریت '%(name)s' %(n)d بار تکرار شد؛ برای جلوگیری از حلقه متوقف می‌شود."
+
+msgid "[WARN] Tool call '%(name)s' repeated %(n)d times with the same arguments; aborting to prevent loop."
+msgstr "[هشدار] فراخوانی ابزار '%(name)s' با همان آرگومان‌ها %(n)d بار تکرار شد؛ برای جلوگیری از حلقه متوقف می‌شود."
+
+msgid "[WARN] Tool-call cycle %(cycle)s repeated 3 times across %(n)d rounds; aborting."
+msgstr "[هشدار] چرخه فراخوانی ابزار %(cycle)s در %(n)d دور 3 بار تکرار شد؛ متوقف می‌شود."
+
+msgid "[WARN] Tool '%(name)s' appeared in %(n)d consecutive rounds; aborting."
+msgstr "[هشدار] ابزار '%(name)s' در %(n)d دور متوالی ظاهر شد؛ متوقف می‌شود."
+
+msgid "llama.cpp top_k (optional)"
+msgstr "llama.cpp top_k (اختیاری)"
+
+msgid "llama.cpp min_p (optional)"
+msgstr "llama.cpp min_p (اختیاری)"
+
+msgid "llama.cpp repeat_penalty (optional)"
+msgstr "llama.cpp repeat_penalty (اختیاری)"
+
+msgid "[AUTO] Stopped."
+msgstr "[AUTO] متوقف شد."
+
+msgid "\n[AUTO:sentinel] %(judgment)s"
+msgstr "\n[AUTO:sentinel] %(judgment)s"
+
+msgid "[sessions] Usage: :sessions import <jsonl_path> [project]"
+msgstr "[sessions] کاربرد: :sessions import <jsonl_path> [project]"
+
+msgid "[sessions] No JSONL logs found."
+msgstr "[sessions] هیچ گزارش JSONL یافت نشد."
+
+msgid "[sessions] JSONL imported: %(count)d"
+msgstr "[sessions] JSONL وارد شد: %(count)d"
+
+msgid "[sessions] Import failed: "
+msgstr "[sessions] وارد کردن ناموفق بود: "
+
+msgid "[sessions] Session is already active."
+msgstr "[sessions] نشست از قبل فعال است."
+
+msgid "[sessions] Session has no messages."
+msgstr "[sessions] نشست هیچ پیامی ندارد."
+
+msgid "[sessions] Load failed: "
+msgstr "[sessions] بارگیری ناموفق بود: "
+
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
+msgstr "[sessions] کاربرد: :sessions pdf <session_id> [output.pdf]"
+
+msgid "[sessions] PDF export failed: "
+msgstr "[sessions] خروجی PDF ناموفق بود: "
+
+msgid "[sessions] Usage: :sessions delete <session_id> --yes"
+msgstr "[sessions] کاربرد: :sessions delete <session_id> --yes"
+
+msgid "[sessions] Cannot delete the active session."
+msgstr "[sessions] نشست فعال قابل حذف نیست."
+
+msgid "[sessions] Session deleted."
+msgstr "[sessions] نشست حذف شد."
+
+msgid "[sessions] Delete failed: "
+msgstr "[sessions] حذف ناموفق بود: "
+
+msgid "[sessions] Database vacuum completed."
+msgstr "[sessions] پاک‌سازی (vacuum) پایگاه داده کامل شد."
+
+msgid "[sessions] Vacuum failed: "
+msgstr "[sessions] vacuum ناموفق بود: "
+
+msgid "[sessions] Search failed: "
+msgstr "[sessions] جستجو ناموفق بود: "
+
+msgid "[sessions] No matching sessions."
+msgstr "[sessions] هیچ نشست منطبقی وجود ندارد."
+
+msgid "[sessions] Matches: "
+msgstr "[sessions] منطبق‌ها: "
+
+msgid "[load error] SQLite session listing failed: %(error)s"
+msgstr "[خطای بارگیری] فهرست کردن نشست‌های SQLite ناموفق بود: %(error)s"
+
+msgid "[load] No SQLite sessions available."
+msgstr "[بارگیری] هیچ نشست SQLite در دسترس نیست."
+
+msgid "[load] Select a session (newest first):"
+msgstr "[بارگیری] یک نشست را انتخاب کنید (جدیدترین اول):"
+
+msgid "[load] Usage: :load <index|session_id>"
+msgstr "[بارگیری] کاربرد: :load <index|session_id>"
+
+msgid "[load warn] Failed to update SQLite session recency: %(error)s"
+msgstr "[اخطار بارگیری] به‌روزرسانی تازگی نشست SQLite ناموفق بود: %(error)s"
+
+msgid "[load] SQLite session loaded"
+msgstr "[بارگیری] نشست SQLite بارگیری شد"
+
+msgid "[load] Conversation loaded into the current context; you can continue by entering a message."
+msgstr "[بارگیری] گفتگو در زمینه فعلی بارگیری شد؛ می‌توانید با وارد کردن یک پیام ادامه دهید."
+
+msgid "Search/manage opt-in SQLite sessions"
+msgstr "جستجو/مدیریت نشست‌های اختیاری SQLite"
+
+msgid "Lists sessions from the current workdir, newest first. --global lists all workdirs; all lifts the count limit."
+msgstr "نشست‌ها را از workdir فعلی، جدیدترین اول، فهرست می‌کند. --global همه workdirها را فهرست می‌کند؛ all حد تعداد را برمی‌دارد."
+
+msgid "Built-in: list/find/active/clear (status/show are aliases for active; search/grep are aliases for find).\n:skills list <keyword>  Filter skills by keyword (name/description).\n:skills find <keyword>  Same as list with filter.\n:skills install <source> [name]  Install a skill.\n:skills uninstall <name>  Uninstall an installed skill.\n:skills review <name>  Validate and review a skill.\n:skills enable <name> --yes  Enable a reviewed skill.\n:skills apm list|use|dir  Manage APM skills.\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+msgstr "داخلی: list/find/active/clear (status/show نام‌های مستعار active هستند؛ search/grep نام‌های مستعار find هستند).\n:skills list <keyword>  مهارت‌ها را بر اساس کلمه کلیدی پالایش کن (نام/توضیح).\n:skills find <keyword>  همان list همراه با پالایش.\n:skills install <source> [name]  یک مهارت نصب کن.\n:skills uninstall <name>  یک مهارت نصب‌شده را حذف کن.\n:skills review <name>  یک مهارت را اعتبارسنجی و بررسی کن.\n:skills enable <name> --yes  یک مهارت بررسی‌شده را فعال کن.\n:skills apm list|use|dir  مهارت‌های APM را مدیریت کن.\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+
+msgid "Search and manage opt-in SQLite sessions"
+msgstr "جستجو و مدیریت نشست‌های اختیاری SQLite"
+
+msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
+msgstr "ماندگاری نشست از طریق UAGENT_SESSION_STORE=1 اختیاری است.\n:sessions list             نشست‌های ذخیره‌شده را فهرست کن.\n:sessions load <id>       یک نشست ذخیره‌شده را بارگیری کن.\n:sessions search <query>  در پیام‌های ماندگار جستجو کن.\n:sessions delete <id> --yes  یک نشست را حذف کن.\n:sessions vacuum           صفحات بلااستفاده SQLite را بازیابی کن.\n:sessions pdf <id> [path]  یک نشست را با pdf_export خروجی بگیر.\n:sessions import <path>    یک گزارش قدیمی JSONL را وارد کن."
+
+msgid "Press F12 to interrupt the current LLM response and stop auto-pilot."
+msgstr "برای قطع پاسخ فعلی LLM و توقف خلبان خودکار F12 را فشار دهید."
+
+msgid "Failed to attach video: %(path)s (%(etype)s: %(err)s)"
+msgstr "پیوست ویدیو ناموفق بود: %(path)s (%(etype)s: %(err)s)"
+
+msgid "## Dangerous operation policy (delete_file)\n- For deletion using the delete_file tool, do NOT ask for confirmation before preview.\n- Always run delete_file with dry_run=true first to get the list of deletion candidates.\n- Show the candidates to the user and ask confirmation via human_ask exactly once.\n- Only when the user explicitly replies \"y\" or \"yes\" (or equivalent explicit approval), run delete_file again with the same parameters, dry_run=false, and confirmed=true.\n- If there are zero candidates, do not ask; just report that nothing will be deleted.\n"
+msgstr "## سیاست عملیات خطرناک (delete_file)\n- برای حذف با ابزار delete_file، قبل از پیش‌نمایش تأیید نخواهید.\n- همیشه ابتدا delete_file را با dry_run=true اجرا کنید تا فهرست نامزدهای حذف را بگیرید.\n- نامزدها را به کاربر نشان دهید و دقیقاً یک بار از طریق human_ask تأیید بخواهید.\n- فقط وقتی کاربر صراحتاً \"y\" یا \"yes\" (یا تأیید صریح معادل) پاسخ داد، delete_file را دوباره با همان پارامترها، dry_run=false و confirmed=true اجرا کنید.\n- اگر نامزدی وجود ندارد، نپرسید؛ فقط گزارش دهید که چیزی حذف نخواهد شد.\n"
+
+msgid " (queued)"
+msgstr " (در صف)"
+
+msgid "Interrupt the current response and send this message now?  Enter/y: interrupt   n: queue"
+msgstr "پاسخ فعلی قطع شود و این پیام اکنون ارسال شود؟  Enter/y: قطع   n: صف"
+
+msgid "The interrupt confirmation was cancelled, so the message was queued."
+msgstr "تأیید قطع لغو شد، بنابراین پیام در صف قرار گرفت."
+
+msgid "A Nostr DM arrived from an unregistered device (%(npub)s). Register this device and process the message? Answer yes or no."
+msgstr "یک DM از Nostr از دستگاهی ثبت‌نشده (%(npub)s) رسید. این دستگاه ثبت و پیام پردازش شود؟ با yes یا no پاسخ دهید."
+
+msgid "[bitchat] Skipped a room-bound device message: device rooms are handled by the CLI."
+msgstr "[bitchat] یک پیام دستگاهِ وابسته به اتاق رد شد: اتاق‌های دستگاه توسط CLI مدیریت می‌شوند."
+
+msgid "Session switching is not available inside a device room."
+msgstr "تعویض نشست در داخل اتاق دستگاه در دسترس نیست."

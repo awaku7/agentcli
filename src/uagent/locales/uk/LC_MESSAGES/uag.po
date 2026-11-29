@@ -5439,3 +5439,168 @@ msgstr "[журнали] всі workdir"
 
 msgid "[LOCAL] (automatic) A local peer message interrupted the previous work and has been handled. Continue the previous work from where it stopped, using the conversation history."
 msgstr "[LOCAL] (автоматично) Повідомлення від локального піра перервало попередню роботу й було оброблено. Продовжіть попередню роботу з того місця, де вона зупинилася, використовуючи історію розмови."
+
+msgid "UAG Nostr remote pairing"
+msgstr "Віддалене сполучення UAG Nostr"
+
+msgid "Authorize this device for full control of this UAG CLI session?\n\nPhone public key:\n%(pubkey)s\n\nOnly approve a key displayed by a phone you control. Existing Sandbox and confirmation policies still apply.\n\nThe Nostr remote feature is experimental."
+msgstr "Надати цьому пристрою повний контроль над цим сеансом UAG CLI?\n\nПублічний ключ телефона:\n%(pubkey)s\n\nСхвалюйте лише ключ, показаний телефоном, який ви контролюєте. Існуючі політики пісочниці та підтверджень і надалі застосовуються.\n\nФункція віддаленого доступу Nostr є експериментальною."
+
+msgid "[INFO] Migrated envsec key to OS keyring; legacy key file retained."
+msgstr "[INFO] Ключ envsec переміщено до системного сховища ключів ОС; попередній файл ключа збережено."
+
+msgid "Input was not sent because the active prompt changed while you were typing. Please enter it again at the current prompt."
+msgstr "Введені дані не надіслано, оскільки активний запит змінився під час введення. Введіть їх ще раз у поточному запиті."
+
+msgid "Multiline input cannot be submitted while a response or another prompt is active. Please try again when idle."
+msgstr "Багаторядкові дані не можна надіслати, поки активна відповідь або інший запит. Спробуйте ще раз у стані очікування."
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance restored for this route."
+msgstr "[Системний промпт] Перебудовано для %(provider)s/%(model)s: вказівки tool_catalog відновлено для цього маршруту."
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance removed (native tool search)."
+msgstr "[Системний промпт] Перебудовано для %(provider)s/%(model)s: вказівки tool_catalog видалено (рідний пошук інструментів)."
+
+msgid "[WARN] Management tool call '%(name)s' repeated %(n)d times; aborting to prevent loop."
+msgstr "[WARN] Виклик інструмента керування '%(name)s' повторився %(n)d разів; перериваю, щоб запобігти циклу."
+
+msgid "[WARN] Tool call '%(name)s' repeated %(n)d times with the same arguments; aborting to prevent loop."
+msgstr "[WARN] Виклик інструмента '%(name)s' повторився %(n)d разів з однаковими аргументами; перериваю, щоб запобігти циклу."
+
+msgid "[WARN] Tool-call cycle %(cycle)s repeated 3 times across %(n)d rounds; aborting."
+msgstr "[WARN] Цикл викликів інструментів %(cycle)s повторився 3 рази протягом %(n)d раундів; перериваю."
+
+msgid "[WARN] Tool '%(name)s' appeared in %(n)d consecutive rounds; aborting."
+msgstr "[WARN] Інструмент '%(name)s' з'являвся у %(n)d раундах поспіль; перериваю."
+
+msgid "llama.cpp top_k (optional)"
+msgstr "llama.cpp top_k (необов'язково)"
+
+msgid "llama.cpp min_p (optional)"
+msgstr "llama.cpp min_p (необов'язково)"
+
+msgid "llama.cpp repeat_penalty (optional)"
+msgstr "llama.cpp repeat_penalty (необов'язково)"
+
+msgid "[AUTO] Stopped."
+msgstr "[AUTO] Зупинено."
+
+msgid "\n[AUTO:sentinel] %(judgment)s"
+msgstr "\n[AUTO:sentinel] %(judgment)s"
+
+msgid "[sessions] Usage: :sessions import <jsonl_path> [project]"
+msgstr "[sessions] Використання: :sessions import <jsonl_path> [project]"
+
+msgid "[sessions] No JSONL logs found."
+msgstr "[sessions] Журналів JSONL не знайдено."
+
+msgid "[sessions] JSONL imported: %(count)d"
+msgstr "[sessions] Імпортовано JSONL: %(count)d"
+
+msgid "[sessions] Import failed: "
+msgstr "[sessions] Не вдалося імпортувати: "
+
+msgid "[sessions] Session is already active."
+msgstr "[sessions] Сеанс уже активний."
+
+msgid "[sessions] Session has no messages."
+msgstr "[sessions] Сеанс не містить повідомлень."
+
+msgid "[sessions] Load failed: "
+msgstr "[sessions] Не вдалося завантажити: "
+
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
+msgstr "[sessions] Використання: :sessions pdf <session_id> [output.pdf]"
+
+msgid "[sessions] PDF export failed: "
+msgstr "[sessions] Не вдалося експортувати PDF: "
+
+msgid "[sessions] Usage: :sessions delete <session_id> --yes"
+msgstr "[sessions] Використання: :sessions delete <session_id> --yes"
+
+msgid "[sessions] Cannot delete the active session."
+msgstr "[sessions] Не можна видалити активний сеанс."
+
+msgid "[sessions] Session deleted."
+msgstr "[sessions] Сеанс видалено."
+
+msgid "[sessions] Delete failed: "
+msgstr "[sessions] Не вдалося видалити: "
+
+msgid "[sessions] Database vacuum completed."
+msgstr "[sessions] Очищення бази даних (vacuum) завершено."
+
+msgid "[sessions] Vacuum failed: "
+msgstr "[sessions] Не вдалося виконати vacuum: "
+
+msgid "[sessions] Search failed: "
+msgstr "[sessions] Не вдалося виконати пошук: "
+
+msgid "[sessions] No matching sessions."
+msgstr "[sessions] Немає відповідних сеансів."
+
+msgid "[sessions] Matches: "
+msgstr "[sessions] Збіги: "
+
+msgid "[load error] SQLite session listing failed: %(error)s"
+msgstr "[помилка завантаження] Не вдалося отримати список сеансів SQLite: %(error)s"
+
+msgid "[load] No SQLite sessions available."
+msgstr "[завантаження] Немає доступних сеансів SQLite."
+
+msgid "[load] Select a session (newest first):"
+msgstr "[завантаження] Виберіть сеанс (спочатку найновіші):"
+
+msgid "[load] Usage: :load <index|session_id>"
+msgstr "[завантаження] Використання: :load <index|session_id>"
+
+msgid "[load warn] Failed to update SQLite session recency: %(error)s"
+msgstr "[попередження завантаження] Не вдалося оновити дані про останнє використання сеансу SQLite: %(error)s"
+
+msgid "[load] SQLite session loaded"
+msgstr "[завантаження] Сеанс SQLite завантажено"
+
+msgid "[load] Conversation loaded into the current context; you can continue by entering a message."
+msgstr "[завантаження] Розмову завантажено в поточний контекст; можете продовжити, ввівши повідомлення."
+
+msgid "Search/manage opt-in SQLite sessions"
+msgstr "Пошук/керування необов'язковими сеансами SQLite"
+
+msgid "Lists sessions from the current workdir, newest first. --global lists all workdirs; all lifts the count limit."
+msgstr "Показує сеанси з поточного workdir, спочатку найновіші. --global показує всі workdir; all знімає обмеження кількості."
+
+msgid "Built-in: list/find/active/clear (status/show are aliases for active; search/grep are aliases for find).\n:skills list <keyword>  Filter skills by keyword (name/description).\n:skills find <keyword>  Same as list with filter.\n:skills install <source> [name]  Install a skill.\n:skills uninstall <name>  Uninstall an installed skill.\n:skills review <name>  Validate and review a skill.\n:skills enable <name> --yes  Enable a reviewed skill.\n:skills apm list|use|dir  Manage APM skills.\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+msgstr "Вбудовані: list/find/active/clear (status/show — псевдоніми active; search/grep — псевдоніми find).\n:skills list <keyword>  Фільтрування навичок за ключовим словом (назва/опис).\n:skills find <keyword>  Те саме, що list із фільтром.\n:skills install <source> [name]  Встановлення навички.\n:skills uninstall <name>  Видалення встановленої навички.\n:skills review <name>  Перевірка та огляд навички.\n:skills enable <name> --yes  Увімкнення перевіреної навички.\n:skills apm list|use|dir  Керування навичками APM.\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+
+msgid "Search and manage opt-in SQLite sessions"
+msgstr "Пошук і керування необов'язковими сеансами SQLite"
+
+msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
+msgstr "Збереження сеансів є необов'язковим і вмикається через UAGENT_SESSION_STORE=1.\n:sessions list             Список збережених сеансів.\n:sessions load <id>       Завантаження збереженого сеансу.\n:sessions search <query>  Пошук у збережених повідомленнях.\n:sessions delete <id> --yes  Видалення одного сеансу.\n:sessions vacuum           Звільнення невикористаних сторінок SQLite.\n:sessions pdf <id> [path]  Експорт сеансу за допомогою pdf_export.\n:sessions import <path>    Імпорт застарілого журналу JSONL."
+
+msgid "Press F12 to interrupt the current LLM response and stop auto-pilot."
+msgstr "Натисніть F12, щоб перервати поточну відповідь LLM і зупинити автопілот."
+
+msgid "Failed to attach video: %(path)s (%(etype)s: %(err)s)"
+msgstr "Не вдалося вкласти відео: %(path)s (%(etype)s: %(err)s)"
+
+msgid "## Dangerous operation policy (delete_file)\n- For deletion using the delete_file tool, do NOT ask for confirmation before preview.\n- Always run delete_file with dry_run=true first to get the list of deletion candidates.\n- Show the candidates to the user and ask confirmation via human_ask exactly once.\n- Only when the user explicitly replies \"y\" or \"yes\" (or equivalent explicit approval), run delete_file again with the same parameters, dry_run=false, and confirmed=true.\n- If there are zero candidates, do not ask; just report that nothing will be deleted.\n"
+msgstr "## Політика небезпечних операцій (delete_file)\n- Для видалення інструментом delete_file НЕ запитуйте підтвердження перед попереднім переглядом.\n- Завжди спочатку запускайте delete_file із dry_run=true, щоб отримати список кандидатів на видалення.\n- Покажіть кандидатів користувачу та запитайте підтвердження через human_ask рівно один раз.\n- Лише коли користувач явно відповість \"y\" або \"yes\" (або еквівалентним явним схваленням), запустіть delete_file знову з тими самими параметрами, dry_run=false та confirmed=true.\n- Якщо кандидатів нуль, не запитуйте; лише повідомте, що нічого не буде видалено.\n"
+
+msgid " (queued)"
+msgstr " (у черзі)"
+
+msgid "Interrupt the current response and send this message now?  Enter/y: interrupt   n: queue"
+msgstr "Перервати поточну відповідь і надіслати це повідомлення зараз?  Enter/y: перервати   n: у чергу"
+
+msgid "The interrupt confirmation was cancelled, so the message was queued."
+msgstr "Підтвердження переривання було скасовано, тож повідомлення поставлено в чергу."
+
+msgid "A Nostr DM arrived from an unregistered device (%(npub)s). Register this device and process the message? Answer yes or no."
+msgstr "Надійшло DM Nostr від незареєстрованого пристрою (%(npub)s). Зареєструвати цей пристрій і обробити повідомлення? Відповідайте yes або no."
+
+msgid "[bitchat] Skipped a room-bound device message: device rooms are handled by the CLI."
+msgstr "[bitchat] Пропущено повідомлення пристрою, прив'язаного до room: room пристроїв обробляє CLI."
+
+msgid "Session switching is not available inside a device room."
+msgstr "Перемикання сеансів недоступне всередині room пристрою."

@@ -5419,3 +5419,168 @@ msgstr "[логууд] бүх workdir"
 
 msgid "[LOCAL] (automatic) A local peer message interrupted the previous work and has been handled. Continue the previous work from where it stopped, using the conversation history."
 msgstr "[LOCAL] (автомат) Орон нутгийн үе тэнгийн мессеж өмнөх ажлыг тасалдуулж, боловсруулагдсан. Ярианы түүхийг ашиглан өмнөх ажлыг зогссон газраас нь үргэлжлүүлнэ үү."
+
+msgid "UAG Nostr remote pairing"
+msgstr "UAG Nostr алсын хослолт"
+
+msgid "Authorize this device for full control of this UAG CLI session?\n\nPhone public key:\n%(pubkey)s\n\nOnly approve a key displayed by a phone you control. Existing Sandbox and confirmation policies still apply.\n\nThe Nostr remote feature is experimental."
+msgstr "Энэ төхөөрөмжид одоогийн UAG CLI сессийг бүрэн хянах эрх олгох уу?\n\nУтасны нийтийн түлхүүр:\n%(pubkey)s\n\nЗөвхөн өөрийн удирддаг утсан дээр харагдаж буй түлхүүрийг зөвшөөрнө үү. Одоо байгаа Sandbox болон баталгаажуулалтын бодлогууд хэвээр үйлчилнэ.\n\nNostr алсын функц нь туршилтын шатанд байна."
+
+msgid "[INFO] Migrated envsec key to OS keyring; legacy key file retained."
+msgstr "[INFO] envsec түлхүүрийг үйлдлийн системийн түлхүүрийн санд шилжүүллээ; хуучин түлхүүрийн файл хадгалагдсан."
+
+msgid "Input was not sent because the active prompt changed while you were typing. Please enter it again at the current prompt."
+msgstr "Та бичиж байх үед идэвхтэй сануулга өөрчлөгдсөн тул оролтыг илгээгээгүй. Одоогийн сануулгад дахин оруулна уу."
+
+msgid "Multiline input cannot be submitted while a response or another prompt is active. Please try again when idle."
+msgstr "Хариулт явагдаж байх эсвэл өөр сануулга идэвхтэй байх үед олон мөрт оролтыг илгээх боломжгүй. Сул зогсолтын үед дахин оролдоно уу."
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance restored for this route."
+msgstr "[System Prompt] %(provider)s/%(model)s-д зориулж дахин бүтээв: энэ чиглэлд tool_catalog удирдамжийг сэргээв."
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance removed (native tool search)."
+msgstr "[System Prompt] %(provider)s/%(model)s-д зориулж дахин бүтээв: tool_catalog удирдамжийг арилгав (уугуул хэрэгсэл хайлт)."
+
+msgid "[WARN] Management tool call '%(name)s' repeated %(n)d times; aborting to prevent loop."
+msgstr "[WARN] Удирдлагын хэрэгслийн дуудлага '%(name)s' %(n)d удаа давтагдсан; давталтаас сэргийлж зогсоож байна."
+
+msgid "[WARN] Tool call '%(name)s' repeated %(n)d times with the same arguments; aborting to prevent loop."
+msgstr "[WARN] Хэрэгслийн дуудлага '%(name)s' ижил аргументтайгаар %(n)d удаа давтагдсан; давталтаас сэргийлж зогсоож байна."
+
+msgid "[WARN] Tool-call cycle %(cycle)s repeated 3 times across %(n)d rounds; aborting."
+msgstr "[WARN] Хэрэгслийн дуудлагын мөчлөг %(cycle)s нь %(n)d тойргийн турш 3 удаа давтагдсан; зогсоож байна."
+
+msgid "[WARN] Tool '%(name)s' appeared in %(n)d consecutive rounds; aborting."
+msgstr "[WARN] Хэрэгсэл '%(name)s' %(n)d тойрог дараалан гарсан; зогсоож байна."
+
+msgid "llama.cpp top_k (optional)"
+msgstr "llama.cpp top_k (заавал биш)"
+
+msgid "llama.cpp min_p (optional)"
+msgstr "llama.cpp min_p (заавал биш)"
+
+msgid "llama.cpp repeat_penalty (optional)"
+msgstr "llama.cpp repeat_penalty (заавал биш)"
+
+msgid "[AUTO] Stopped."
+msgstr "[AUTO] Зогссон."
+
+msgid "\n[AUTO:sentinel] %(judgment)s"
+msgstr "\n[AUTO:sentinel] %(judgment)s"
+
+msgid "[sessions] Usage: :sessions import <jsonl_path> [project]"
+msgstr "[sessions] Хэрэглээ: :sessions import <jsonl_path> [project]"
+
+msgid "[sessions] No JSONL logs found."
+msgstr "[sessions] JSONL бүртгэл олдсонгүй."
+
+msgid "[sessions] JSONL imported: %(count)d"
+msgstr "[sessions] JSONL импортлогдлоо: %(count)d"
+
+msgid "[sessions] Import failed: "
+msgstr "[sessions] Импорт амжилтгүй боллоо: "
+
+msgid "[sessions] Session is already active."
+msgstr "[sessions] Сесс аль хэдийн идэвхтэй байна."
+
+msgid "[sessions] Session has no messages."
+msgstr "[sessions] Сесст мессеж алга."
+
+msgid "[sessions] Load failed: "
+msgstr "[sessions] Ачаалж чадсангүй: "
+
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
+msgstr "[sessions] Хэрэглээ: :sessions pdf <session_id> [output.pdf]"
+
+msgid "[sessions] PDF export failed: "
+msgstr "[sessions] PDF экспорт амжилтгүй боллоо: "
+
+msgid "[sessions] Usage: :sessions delete <session_id> --yes"
+msgstr "[sessions] Хэрэглээ: :sessions delete <session_id> --yes"
+
+msgid "[sessions] Cannot delete the active session."
+msgstr "[sessions] Идэвхтэй сессийг устгах боломжгүй."
+
+msgid "[sessions] Session deleted."
+msgstr "[sessions] Сесс устгагдлаа."
+
+msgid "[sessions] Delete failed: "
+msgstr "[sessions] Устгаж чадсангүй: "
+
+msgid "[sessions] Database vacuum completed."
+msgstr "[sessions] Өгөгдлийн сангийн vacuum дууслаа."
+
+msgid "[sessions] Vacuum failed: "
+msgstr "[sessions] Vacuum амжилтгүй боллоо: "
+
+msgid "[sessions] Search failed: "
+msgstr "[sessions] Хайлт амжилтгүй боллоо: "
+
+msgid "[sessions] No matching sessions."
+msgstr "[sessions] Тохирох сесс алга."
+
+msgid "[sessions] Matches: "
+msgstr "[sessions] Тохирсон: "
+
+msgid "[load error] SQLite session listing failed: %(error)s"
+msgstr "[ачааллын алдаа] SQLite сессийн жагсаалтыг авч чадсангүй: %(error)s"
+
+msgid "[load] No SQLite sessions available."
+msgstr "[ачаалах] Боломжтой SQLite сесс алга."
+
+msgid "[load] Select a session (newest first):"
+msgstr "[ачаалах] Сесс сонгоно уу (хамгийн сүүлийнх нь эхэнд):"
+
+msgid "[load] Usage: :load <index|session_id>"
+msgstr "[ачаалах] Хэрэглээ: :load <index|session_id>"
+
+msgid "[load warn] Failed to update SQLite session recency: %(error)s"
+msgstr "[ачааллын анхааруулга] SQLite сессийн сүүлд ашигласан мэдээллийг шинэчилж чадсангүй: %(error)s"
+
+msgid "[load] SQLite session loaded"
+msgstr "[ачаалах] SQLite сесс ачаалагдлаа"
+
+msgid "[load] Conversation loaded into the current context; you can continue by entering a message."
+msgstr "[ачаалах] Яриаг одоогийн контекстэд ачааллаа; мессеж оруулан үргэлжлүүлэх боломжтой."
+
+msgid "Search/manage opt-in SQLite sessions"
+msgstr "Сонголтоор идэвхжүүлдэг SQLite сессүүдийг хайх/удирдах"
+
+msgid "Lists sessions from the current workdir, newest first. --global lists all workdirs; all lifts the count limit."
+msgstr "Одоогийн workdir-ийн сессүүдийг хамгийн сүүлийнхээс нь эхлэн жагсаана. --global нь бүх workdir-г жагсаана; all нь тооны хязгаарыг арилгана."
+
+msgid "Built-in: list/find/active/clear (status/show are aliases for active; search/grep are aliases for find).\n:skills list <keyword>  Filter skills by keyword (name/description).\n:skills find <keyword>  Same as list with filter.\n:skills install <source> [name]  Install a skill.\n:skills uninstall <name>  Uninstall an installed skill.\n:skills review <name>  Validate and review a skill.\n:skills enable <name> --yes  Enable a reviewed skill.\n:skills apm list|use|dir  Manage APM skills.\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+msgstr "Баригдсан: list/find/active/clear (status/show нь active-ийн өөр нэр; search/grep нь find-ийн өөр нэр).\n:skills list <keyword>  Скиллийг түлхүүр үгээр шүүх (нэр/тайлбар).\n:skills find <keyword>  Шүүлтүүртэй list-тэй ижил.\n:skills install <source> [name]  Скилл суулгах.\n:skills uninstall <name>  Суулгасан скиллийг устгах.\n:skills review <name>  Скиллийг шалгаж хянах.\n:skills enable <name> --yes  Хянагдсан скиллийг идэвхжүүлэх.\n:skills apm list|use|dir  APM скиллийг удирдах.\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+
+msgid "Search and manage opt-in SQLite sessions"
+msgstr "Сонголтоор идэвхжүүлдэг SQLite сессүүдийг хайх ба удирдах"
+
+msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
+msgstr "Сессийн хадгалалт нь UAGENT_SESSION_STORE=1-ээр сонголтоор идэвхждэг.\n:sessions list             Хадгалагдсан сессүүдийг жагсаах.\n:sessions load <id>       Хадгалагдсан сессийг ачаалах.\n:sessions search <query>  Хадгалагдсан мессежүүдийг хайх.\n:sessions delete <id> --yes  Нэг сесс устгах.\n:sessions vacuum           Ашиглагдаагүй SQLite хуудсыг чөлөөлөх.\n:sessions pdf <id> [path]  Сессийг pdf_export-оор экспортлох.\n:sessions import <path>    Хуучин JSONL бүртгэлийг импортлох."
+
+msgid "Press F12 to interrupt the current LLM response and stop auto-pilot."
+msgstr "Одоогийн LLM хариултыг тасалж, автомат нисгэгчийг зогсоохын тулд F12 дарна уу."
+
+msgid "Failed to attach video: %(path)s (%(etype)s: %(err)s)"
+msgstr "Видео хавсаргаж чадсангүй: %(path)s (%(etype)s: %(err)s)"
+
+msgid "## Dangerous operation policy (delete_file)\n- For deletion using the delete_file tool, do NOT ask for confirmation before preview.\n- Always run delete_file with dry_run=true first to get the list of deletion candidates.\n- Show the candidates to the user and ask confirmation via human_ask exactly once.\n- Only when the user explicitly replies \"y\" or \"yes\" (or equivalent explicit approval), run delete_file again with the same parameters, dry_run=false, and confirmed=true.\n- If there are zero candidates, do not ask; just report that nothing will be deleted.\n"
+msgstr "## Аюултай үйлдлийн бодлого (delete_file)\n- delete_file хэрэгслээр устгахдаа урьдчилан харахаасаа өмнө баталгаажуулалт бүү асуу.\n- Эхлээд үргэлж dry_run=true-тайгаар delete_file-г ажиллуулж устгах нэр дэвшигчдийн жагсаалтыг ав.\n- Нэр дэвшигчдийг хэрэглэгчид үзүүлж, human_ask-аар яг нэг удаа баталгаажуулалт асуу.\n- Зөвхөн хэрэглэгч тодорхой \"y\" эсвэл \"yes\" (эсвэл түүнтэй дүйцэх тодорхой зөвшөөрөл) гэж хариулсан үед л ижил параметрүүдээр, dry_run=false, confirmed=true-тайгаар delete_file-г дахин ажиллуул.\n- Нэр дэвшигч байхгүй бол бүү асуу; юу ч устгагдахгүй гэж мэдээлэхэд л хангалттай.\n"
+
+msgid " (queued)"
+msgstr " (дараалалд орсон)"
+
+msgid "Interrupt the current response and send this message now?  Enter/y: interrupt   n: queue"
+msgstr "Одоогийн хариултыг тасалж, энэ мессежийг одоо илгээх үү?  Enter/y: таслах   n: дараалалд оруулах"
+
+msgid "The interrupt confirmation was cancelled, so the message was queued."
+msgstr "Таслах баталгаажуулалт цуцлагдсан тул мессеж дараалалд орлоо."
+
+msgid "A Nostr DM arrived from an unregistered device (%(npub)s). Register this device and process the message? Answer yes or no."
+msgstr "Бүртгэгдээгүй төхөөрөмжөөс (%(npub)s) Nostr DM ирлээ. Энэ төхөөрөмжийг бүртгэж, мессежийг боловсруулах уу? yes эсвэл no гэж хариулна уу."
+
+msgid "[bitchat] Skipped a room-bound device message: device rooms are handled by the CLI."
+msgstr "[bitchat] Өрөөнд зориулагдсан төхөөрөмжийн мессежийг алгаслаа: төхөөрөмжийн өрөөг CLI хариуцдаг."
+
+msgid "Session switching is not available inside a device room."
+msgstr "Төхөөрөмжийн өрөөн дотор сесс солих боломжгүй."

@@ -5399,3 +5399,168 @@ msgstr "[protokoly] všechny workdir"
 
 msgid "[LOCAL] (automatic) A local peer message interrupted the previous work and has been handled. Continue the previous work from where it stopped, using the conversation history."
 msgstr "[LOCAL] (automaticky) Zpráva od místního peera přerušila předchozí práci a byla zpracována. Pokračujte v předchozí práci tam, kde se zastavila, s použitím historie konverzace."
+
+msgid "UAG Nostr remote pairing"
+msgstr "UAG Nostr vzdálené párování"
+
+msgid "Authorize this device for full control of this UAG CLI session?\n\nPhone public key:\n%(pubkey)s\n\nOnly approve a key displayed by a phone you control. Existing Sandbox and confirmation policies still apply.\n\nThe Nostr remote feature is experimental."
+msgstr "Autorizovat toto zařízení k plnému ovládání této relace UAG CLI?\n\nVeřejný klíč telefonu:\n%(pubkey)s\n\nSchvalujte pouze klíč zobrazený telefonem, který máte pod kontrolou. Stávající zásady sandboxu a potvrzování stále platí.\n\nFunkce Nostr remote je experimentální."
+
+msgid "[INFO] Migrated envsec key to OS keyring; legacy key file retained."
+msgstr "[INFO] Klíč envsec byl migrován do systémové klíčenky OS; původní soubor klíče byl zachován."
+
+msgid "Input was not sent because the active prompt changed while you were typing. Please enter it again at the current prompt."
+msgstr "Vstup nebyl odeslán, protože se aktivní výzva během psaní změnila. Zadejte jej prosím znovu u aktuální výzvy."
+
+msgid "Multiline input cannot be submitted while a response or another prompt is active. Please try again when idle."
+msgstr "Víceřádkový vstup nelze odeslat, dokud je aktivní odpověď nebo jiná výzva. Zkuste to prosím znovu v nečinném stavu."
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance restored for this route."
+msgstr "[Systémový prompt] Znovu sestaveno pro %(provider)s/%(model)s: pokyny tool_catalog pro tuto trasu obnoveny."
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance removed (native tool search)."
+msgstr "[Systémový prompt] Znovu sestaveno pro %(provider)s/%(model)s: pokyny tool_catalog odstraněny (nativní vyhledávání nástrojů)."
+
+msgid "[WARN] Management tool call '%(name)s' repeated %(n)d times; aborting to prevent loop."
+msgstr "[WARN] Volání nástroje pro správu '%(name)s' se opakovalo %(n)dkrát; přerušuji, abych zabránil zacyklení."
+
+msgid "[WARN] Tool call '%(name)s' repeated %(n)d times with the same arguments; aborting to prevent loop."
+msgstr "[WARN] Volání nástroje '%(name)s' se opakovalo %(n)dkrát se stejnými argumenty; přerušuji, abych zabránil zacyklení."
+
+msgid "[WARN] Tool-call cycle %(cycle)s repeated 3 times across %(n)d rounds; aborting."
+msgstr "[WARN] Cyklus volání nástrojů %(cycle)s se opakoval 3krát během %(n)d kol; přerušuji."
+
+msgid "[WARN] Tool '%(name)s' appeared in %(n)d consecutive rounds; aborting."
+msgstr "[WARN] Nástroj '%(name)s' se objevil v %(n)d po sobě jdoucích kolech; přerušuji."
+
+msgid "llama.cpp top_k (optional)"
+msgstr "llama.cpp top_k (volitelné)"
+
+msgid "llama.cpp min_p (optional)"
+msgstr "llama.cpp min_p (volitelné)"
+
+msgid "llama.cpp repeat_penalty (optional)"
+msgstr "llama.cpp repeat_penalty (volitelné)"
+
+msgid "[AUTO] Stopped."
+msgstr "[AUTO] Zastaveno."
+
+msgid "\n[AUTO:sentinel] %(judgment)s"
+msgstr "\n[AUTO:sentinel] %(judgment)s"
+
+msgid "[sessions] Usage: :sessions import <jsonl_path> [project]"
+msgstr "[sessions] Použití: :sessions import <jsonl_path> [project]"
+
+msgid "[sessions] No JSONL logs found."
+msgstr "[sessions] Nebyly nalezeny žádné protokoly JSONL."
+
+msgid "[sessions] JSONL imported: %(count)d"
+msgstr "[sessions] JSONL importováno: %(count)d"
+
+msgid "[sessions] Import failed: "
+msgstr "[sessions] Import se nezdařil: "
+
+msgid "[sessions] Session is already active."
+msgstr "[sessions] Relace je již aktivní."
+
+msgid "[sessions] Session has no messages."
+msgstr "[sessions] Relace neobsahuje žádné zprávy."
+
+msgid "[sessions] Load failed: "
+msgstr "[sessions] Načtení se nezdařilo: "
+
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
+msgstr "[sessions] Použití: :sessions pdf <session_id> [output.pdf]"
+
+msgid "[sessions] PDF export failed: "
+msgstr "[sessions] Export do PDF se nezdařil: "
+
+msgid "[sessions] Usage: :sessions delete <session_id> --yes"
+msgstr "[sessions] Použití: :sessions delete <session_id> --yes"
+
+msgid "[sessions] Cannot delete the active session."
+msgstr "[sessions] Aktivní relaci nelze odstranit."
+
+msgid "[sessions] Session deleted."
+msgstr "[sessions] Relace byla odstraněna."
+
+msgid "[sessions] Delete failed: "
+msgstr "[sessions] Odstranění se nezdařilo: "
+
+msgid "[sessions] Database vacuum completed."
+msgstr "[sessions] Vysátí (vacuum) databáze bylo dokončeno."
+
+msgid "[sessions] Vacuum failed: "
+msgstr "[sessions] Vysátí (vacuum) se nezdařilo: "
+
+msgid "[sessions] Search failed: "
+msgstr "[sessions] Hledání se nezdařilo: "
+
+msgid "[sessions] No matching sessions."
+msgstr "[sessions] Žádné odpovídající relace."
+
+msgid "[sessions] Matches: "
+msgstr "[sessions] Shody: "
+
+msgid "[load error] SQLite session listing failed: %(error)s"
+msgstr "[chyba načtení] Výpis relací SQLite se nezdařil: %(error)s"
+
+msgid "[load] No SQLite sessions available."
+msgstr "[načíst] Nejsou k dispozici žádné relace SQLite."
+
+msgid "[load] Select a session (newest first):"
+msgstr "[načíst] Vyberte relaci (nejnovější první):"
+
+msgid "[load] Usage: :load <index|session_id>"
+msgstr "[načíst] Použití: :load <index|session_id>"
+
+msgid "[load warn] Failed to update SQLite session recency: %(error)s"
+msgstr "[varování načtení] Aktualizace údaje o posledním použití relace SQLite se nezdařila: %(error)s"
+
+msgid "[load] SQLite session loaded"
+msgstr "[načíst] Relace SQLite byla načtena"
+
+msgid "[load] Conversation loaded into the current context; you can continue by entering a message."
+msgstr "[načíst] Konverzace byla načtena do aktuálního kontextu; můžete pokračovat zadáním zprávy."
+
+msgid "Search/manage opt-in SQLite sessions"
+msgstr "Hledání/správa volitelných relací SQLite"
+
+msgid "Lists sessions from the current workdir, newest first. --global lists all workdirs; all lifts the count limit."
+msgstr "Zobrazí relace z aktuálního workdir, nejnovější první. --global zobrazí všechny workdir; all zruší limit počtu."
+
+msgid "Built-in: list/find/active/clear (status/show are aliases for active; search/grep are aliases for find).\n:skills list <keyword>  Filter skills by keyword (name/description).\n:skills find <keyword>  Same as list with filter.\n:skills install <source> [name]  Install a skill.\n:skills uninstall <name>  Uninstall an installed skill.\n:skills review <name>  Validate and review a skill.\n:skills enable <name> --yes  Enable a reviewed skill.\n:skills apm list|use|dir  Manage APM skills.\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+msgstr "Vestavěné: list/find/active/clear (status/show jsou aliasy pro active; search/grep jsou aliasy pro find).\n:skills list <keyword>  Filtrování dovedností podle klíčového slova (název/popis).\n:skills find <keyword>  Totéž co list s filtrem.\n:skills install <source> [name]  Instalace dovednosti.\n:skills uninstall <name>  Odinstalace nainstalované dovednosti.\n:skills review <name>  Ověření a kontrola dovednosti.\n:skills enable <name> --yes  Povolení zkontrolované dovednosti.\n:skills apm list|use|dir  Správa dovedností APM.\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+
+msgid "Search and manage opt-in SQLite sessions"
+msgstr "Vyhledávání a správa volitelných relací SQLite"
+
+msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
+msgstr "Ukládání relací je volitelné pomocí UAGENT_SESSION_STORE=1.\n:sessions list             Výpis uložených relací.\n:sessions load <id>       Načtení uložené relace.\n:sessions search <query>  Hledání v uložených zprávách.\n:sessions delete <id> --yes  Odstranění jedné relace.\n:sessions vacuum           Uvolnění nevyužitých stránek SQLite.\n:sessions pdf <id> [path]  Export relace pomocí pdf_export.\n:sessions import <path>    Import staršího protokolu JSONL."
+
+msgid "Press F12 to interrupt the current LLM response and stop auto-pilot."
+msgstr "Stisknutím F12 přerušíte aktuální odpověď LLM a zastavíte autopilota."
+
+msgid "Failed to attach video: %(path)s (%(etype)s: %(err)s)"
+msgstr "Připojení videa se nezdařilo: %(path)s (%(etype)s: %(err)s)"
+
+msgid "## Dangerous operation policy (delete_file)\n- For deletion using the delete_file tool, do NOT ask for confirmation before preview.\n- Always run delete_file with dry_run=true first to get the list of deletion candidates.\n- Show the candidates to the user and ask confirmation via human_ask exactly once.\n- Only when the user explicitly replies \"y\" or \"yes\" (or equivalent explicit approval), run delete_file again with the same parameters, dry_run=false, and confirmed=true.\n- If there are zero candidates, do not ask; just report that nothing will be deleted.\n"
+msgstr "## Zásady nebezpečných operací (delete_file)\n- Při mazání nástrojem delete_file NEŽÁDEJTE před náhledem o potvrzení.\n- Vždy nejprve spusťte delete_file s dry_run=true, abyste získali seznam kandidátů na smazání.\n- Ukažte kandidáty uživateli a požádejte o potvrzení pomocí human_ask přesně jednou.\n- Pouze když uživatel výslovně odpoví \"y\" nebo \"yes\" (nebo rovnocenným výslovným souhlasem), spusťte delete_file znovu se stejnými parametry, dry_run=false a confirmed=true.\n- Pokud je kandidátů nula, neptejte se; pouze oznamte, že nebude nic smazáno.\n"
+
+msgid " (queued)"
+msgstr " (ve frontě)"
+
+msgid "Interrupt the current response and send this message now?  Enter/y: interrupt   n: queue"
+msgstr "Přerušit aktuální odpověď a odeslat tuto zprávu hned?  Enter/y: přerušit   n: zařadit do fronty"
+
+msgid "The interrupt confirmation was cancelled, so the message was queued."
+msgstr "Potvrzení přerušení bylo zrušeno, takže zpráva byla zařazena do fronty."
+
+msgid "A Nostr DM arrived from an unregistered device (%(npub)s). Register this device and process the message? Answer yes or no."
+msgstr "Z neregistrovaného zařízení (%(npub)s) dorazila Nostr DM. Zaregistrovat toto zařízení a zprávu zpracovat? Odpovězte yes nebo no."
+
+msgid "[bitchat] Skipped a room-bound device message: device rooms are handled by the CLI."
+msgstr "[bitchat] Zpráva zařízení vázaného na room byla přeskočena: roomy zařízení zpracovává CLI."
+
+msgid "Session switching is not available inside a device room."
+msgstr "Přepínání relací není uvnitř roomu zařízení k dispozici."
