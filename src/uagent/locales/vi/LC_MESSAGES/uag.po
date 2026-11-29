@@ -5377,3 +5377,9 @@ msgstr "[bitchat] Đã bỏ qua tin nhắn của thiết bị gắn với phòng
 
 msgid "Session switching is not available inside a device room."
 msgstr "Không thể chuyển đổi phiên bên trong phòng thiết bị."
+
+msgid "Reasoning"
+msgstr "Suy luận"
+
+msgid "Reasoning (%(lines)d lines)"
+msgstr "Suy luận (%(lines)d dòng)"

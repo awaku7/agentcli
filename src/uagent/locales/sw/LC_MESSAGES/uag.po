@@ -5440,3 +5440,9 @@ msgstr "[bitchat] Imeruka ujumbe wa kifaa kilichofungwa na chumba: vyumba vya vi
 
 msgid "Session switching is not available inside a device room."
 msgstr "Kubadilisha vipindi hakupatikani ndani ya chumba cha kifaa."
+
+msgid "Reasoning"
+msgstr "Hoja"
+
+msgid "Reasoning (%(lines)d lines)"
+msgstr "Hoja (%(lines)d mistari)"

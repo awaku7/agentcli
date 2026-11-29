@@ -2627,3 +2627,57 @@ def test_view_ctrl_c_at_confirmation_queues_instead_of_cancelling():
             assert ctrl_c_calls == []
         finally:
             view.stop()
+
+
+def test_view_reasoning_frame_collapses_and_toggles():
+    from prompt_toolkit.input import create_pipe_input
+    from prompt_toolkit.output import DummyOutput
+
+    document = dc.OutputDocument()
+    with create_pipe_input() as pipe:
+        view = ConsoleView(pt_input=pipe, pt_output=DummyOutput(), document=document)
+        view.start()
+        try:
+            view.set_status("[STATE] BUSY", busy=True)
+            reasoning = "".join(f"thought {i}\n" for i in range(1, 11))
+            document.append("reasoning", reasoning)
+            # While the turn runs, the tail reasoning shows as a
+            # frame holding only its last 8 lines.
+            assert _wait_for(lambda: "┌ Reasoning" in view._output_text)
+            assert "│ thought 10" in view._output_text
+            assert "│ thought 3" in view._output_text
+            assert "│ thought 2" not in view._output_text
+            # A following segment finalizes it: one collapsed line.
+            document.append("answer", "done\n")
+            assert _wait_for(lambda: "▸ Reasoning (10 lines)" in view._output_text)
+            assert "thought 5" not in view._output_text
+            assert 0 in view._reasoning_headers.values()
+            # Clicking the header (the toggle the click handler
+            # calls) expands the full text under the header.
+            view.toggle_reasoning(0)
+            assert _wait_for(lambda: "▾ Reasoning (10 lines)" in view._output_text)
+            assert "thought 5" in view._output_text
+            view.toggle_reasoning(0)
+            assert _wait_for(lambda: "▸ Reasoning (10 lines)" in view._output_text)
+            assert "thought 5" not in view._output_text
+        finally:
+            view.stop()
+
+
+def test_view_reasoning_collapses_when_turn_ends_without_new_segment():
+    from prompt_toolkit.input import create_pipe_input
+    from prompt_toolkit.output import DummyOutput
+
+    document = dc.OutputDocument()
+    with create_pipe_input() as pipe:
+        view = ConsoleView(pt_input=pipe, pt_output=DummyOutput(), document=document)
+        view.start()
+        try:
+            view.set_status("[STATE] BUSY", busy=True)
+            document.append("reasoning", "one\ntwo\nthree\n")
+            assert _wait_for(lambda: "┌ Reasoning" in view._output_text)
+            view.set_status("[STATE] IDLE", busy=False)
+            assert _wait_for(lambda: "▸ Reasoning (3 lines)" in view._output_text)
+            assert "┌ Reasoning" not in view._output_text
+        finally:
+            view.stop()

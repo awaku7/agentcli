@@ -5398,3 +5398,9 @@ msgstr "[bitchat] Melewati pesan perangkat terikat ruang: ruang perangkat ditang
 
 msgid "Session switching is not available inside a device room."
 msgstr "Peralihan sesi tidak tersedia di dalam ruang perangkat."
+
+msgid "Reasoning"
+msgstr "Penalaran"
+
+msgid "Reasoning (%(lines)d lines)"
+msgstr "Penalaran (%(lines)d baris)"

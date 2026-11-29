@@ -312,10 +312,10 @@ class _OutputLexer:
         self._view = view
 
     def invalidation_hash(self) -> int:
-        # prompt_toolkit keys its fragment cache on this; the
-        # projected ranges change exactly when the projection
-        # version does.
-        return self._view._proj_version
+        # prompt_toolkit keys its fragment cache on this; the stamp
+        # changes exactly when the projection output does (document
+        # changes, busy flips and reasoning expand/collapse toggles).
+        return self._view._proj_stamp
 
     def lex_document(self, document: Any):
         text = document.text
@@ -629,6 +629,17 @@ def _status_styles() -> dict[str, str]:
     return {"status.busy": "ansiyellow", "status.idle": "ansigreen"}
 
 
+# How many lines of a still-streaming reasoning segment the live
+# frame shows (its most recent lines).
+_REASONING_FRAME_LINES = 8
+
+
+def _reasoning_line_count(text: str) -> int:
+    """Content lines in a reasoning segment (trailing newline aside)."""
+    stripped = text.rstrip("\n")
+    return stripped.count("\n") + 1 if stripped else 0
+
+
 def _kind_style(kind: str) -> str:
     """The view's own colour for a segment kind.
 
@@ -685,6 +696,16 @@ class ConsoleView:
         self._proj_epoch = -1
         self._proj_seg_count = 0
         self._proj_prefix_len = 0
+        self._proj_stamp = 0
+        self._proj_force_tail = False
+        self._proj_force_full = False
+        # Reasoning display state: segment indexes the user expanded
+        # by clicking their collapsed header, and the projected line
+        # number of every reasoning header (for click hit-testing).
+        # Both are projection-local; an epoch change rebuilds the
+        # document view and resets them.
+        self._expanded_reasoning: set[int] = set()
+        self._reasoning_headers: dict[int, int] = {}
         self._lexer = _OutputLexer(self)
         # The text of a message submitted during generation, while
         # its interrupt confirmation is unanswered (see _submit).
@@ -1005,6 +1026,49 @@ class ConsoleView:
     def _on_document_change(self) -> None:
         self._call_on_loop(self._project_document)
 
+    def _segment_display_text(
+        self, index: int, segment: Any, *, is_last: bool
+    ) -> tuple[str, bool]:
+        """Projected text for one segment, and whether its first
+        line is a reasoning header (a click target).
+
+        Non-reasoning segments project verbatim.  A reasoning
+        segment projects as a framed tail while it is still the
+        streaming tail of a busy turn, and as one collapsed header
+        line once finalized — unless the user expanded it by
+        clicking the header, in which case the header stays and the
+        full text follows.  The document itself is never changed;
+        this is rendering only.
+        """
+        text = segment.text
+        if segment.kind != "reasoning":
+            return text, False
+        lines = _reasoning_line_count(text)
+        if is_last and self._status_busy:
+            body = text.rstrip("\n").split("\n") if lines else []
+            framed = ["┌ " + _("Reasoning")]
+            framed.extend("│ " + line for line in body[-_REASONING_FRAME_LINES:])
+            framed.append("└")
+            display = "\n".join(framed)
+            if text.endswith("\n"):
+                display += "\n"
+            return display, False
+        if lines <= 1:
+            return text, False
+        label = _("Reasoning (%(lines)d lines)", lines=lines)
+        if index in self._expanded_reasoning:
+            return "▾ " + label + "\n" + text, True
+        return "▸ " + label + "\n", True
+
+    def toggle_reasoning(self, segment_index: int) -> None:
+        """Expand or re-collapse one finalized reasoning segment."""
+        if segment_index in self._expanded_reasoning:
+            self._expanded_reasoning.discard(segment_index)
+        else:
+            self._expanded_reasoning.add(segment_index)
+        self._proj_force_full = True
+        self._call_on_loop(self._project_document)
+
     def _project_document(self) -> None:
         """Bring the output buffer in line with the output document.
 
@@ -1019,27 +1083,56 @@ class ConsoleView:
         if document is None:
             return
         segments, version, epoch = document.snapshot()
-        if version == self._proj_version:
+        force_full = self._proj_force_full
+        force_tail = self._proj_force_tail
+        self._proj_force_full = False
+        self._proj_force_tail = False
+        if version == self._proj_version and not force_full and not force_tail:
             return
-        if epoch != self._proj_epoch or self._proj_seg_count > len(segments):
+        if (
+            epoch != self._proj_epoch
+            or self._proj_seg_count > len(segments)
+            or force_full
+        ):
             start = 0
             text = ""
             ranges: list[tuple[int, int, str]] = []
             prefix_len = 0
+            if epoch != self._proj_epoch:
+                self._expanded_reasoning.clear()
+            self._reasoning_headers = {}
         else:
             start = max(0, self._proj_seg_count - 1)
             text = self._output_text[: self._proj_prefix_len]
             ranges = [r for r in self._style_ranges if r[1] <= self._proj_prefix_len]
             prefix_len = self._proj_prefix_len
+            self._reasoning_headers = {
+                line: idx
+                for line, idx in self._reasoning_headers.items()
+                if idx < start
+            }
         for index in range(start, len(segments)):
             segment = segments[index]
             seg_start = len(text)
-            text += segment.text
+            display, is_header = self._segment_display_text(
+                index, segment, is_last=index == len(segments) - 1
+            )
+            if is_header:
+                # The header must start on its own line to be a
+                # stable click target, even when the previous
+                # segment did not end with a newline.
+                if text and not text.endswith("\n"):
+                    display = "\n" + display
+                header_line = text.count("\n") + (
+                    0 if not text or text.endswith("\n") else 1
+                )
+                self._reasoning_headers[header_line] = index
+            text += display
             if index == len(segments) - 1:
                 prefix_len = seg_start
             style = _kind_style(segment.kind)
-            if style and segment.text:
-                entry = (seg_start, seg_start + len(segment.text), style)
+            if style and display:
+                entry = (seg_start, seg_start + len(display), style)
                 if ranges and ranges[-1][1] == entry[0] and ranges[-1][2] == style:
                     ranges[-1] = (ranges[-1][0], entry[1], style)
                 else:
@@ -1050,6 +1143,7 @@ class ConsoleView:
         self._proj_epoch = epoch
         self._proj_seg_count = len(segments)
         self._proj_prefix_len = prefix_len if segments else 0
+        self._proj_stamp += 1
         self._output_buffer.set_document(
             self._Document(text, cursor_position=len(text)),
             bypass_readonly=True,
@@ -1070,6 +1164,12 @@ class ConsoleView:
             self._status_text = text
             self._status_busy = bool(busy)
         self._resolve_confirmation_on_idle(was_busy, busy)
+        if was_busy != bool(busy):
+            # A busy flip finalizes (or reopens) the tail reasoning
+            # segment's live frame even when the document itself did
+            # not change.
+            self._proj_force_tail = True
+            self._call_on_loop(self._project_document)
         self._invalidate()
 
     def set_usage(
@@ -1149,6 +1249,9 @@ class ConsoleView:
             was_busy = self._status_busy
             self._status_busy = bool(busy)
         self._resolve_confirmation_on_idle(was_busy, busy)
+        if was_busy != bool(busy):
+            self._proj_force_tail = True
+            self._call_on_loop(self._project_document)
         self._invalidate()
 
     def _resolve_confirmation_on_idle(self, was_busy: bool, busy: bool) -> None:
@@ -2270,6 +2373,10 @@ class ConsoleView:
                 )
                 if mouse_event.event_type == MouseEventType.MOUSE_DOWN:
                     self._stop_edge_scroll()
+                    self._down_row_col = (
+                        mouse_event.position.y,
+                        mouse_event.position.x,
+                    )
                     view._input_buffer.exit_selection()
                     buffer.exit_selection()
                     buffer.cursor_position = index
@@ -2306,6 +2413,18 @@ class ConsoleView:
                             _copy_selection(buffer, get_app().clipboard)
                         except Exception:
                             pass
+                    elif getattr(self, "_down_row_col", None) == (
+                        mouse_event.position.y,
+                        mouse_event.position.x,
+                    ):
+                        # A click (press and release on one cell,
+                        # no drag): toggle a reasoning header on
+                        # this row, if one is projected there.
+                        segment_index = view._reasoning_headers.get(
+                            mouse_event.position.y
+                        )
+                        if segment_index is not None:
+                            view.toggle_reasoning(segment_index)
                 else:
                     return NotImplemented
                 return None

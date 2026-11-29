@@ -5323,3 +5323,9 @@ msgstr "[bitchat] 已跳过一条发往房间的设备消息：设备房间由 C
 
 msgid "Session switching is not available inside a device room."
 msgstr "在设备房间内无法切换会话。"
+
+msgid "Reasoning"
+msgstr "推理"
+
+msgid "Reasoning (%(lines)d lines)"
+msgstr "推理 (%(lines)d 行)"

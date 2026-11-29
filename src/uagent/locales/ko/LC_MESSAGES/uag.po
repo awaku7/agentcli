@@ -5341,3 +5341,9 @@ msgstr "[bitchat] 룸 전용 기기 메시지를 건너뛰었습니다: 기기 �
 
 msgid "Session switching is not available inside a device room."
 msgstr "기기 룸 안에서는 세션을 전환할 수 없습니다."
+
+msgid "Reasoning"
+msgstr "추론"
+
+msgid "Reasoning (%(lines)d lines)"
+msgstr "추론 (%(lines)d 줄)"

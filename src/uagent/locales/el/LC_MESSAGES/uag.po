@@ -5644,3 +5644,9 @@ msgstr "[bitchat] Παραλείφθηκε μήνυμα συσκευής δεσ�
 
 msgid "Session switching is not available inside a device room."
 msgstr "Η εναλλαγή συνεδρίας δεν είναι διαθέσιμη μέσα σε δωμάτιο συσκευής."
+
+msgid "Reasoning"
+msgstr "Συλλογισμός"
+
+msgid "Reasoning (%(lines)d lines)"
+msgstr "Συλλογισμός (%(lines)d γραμμές)"

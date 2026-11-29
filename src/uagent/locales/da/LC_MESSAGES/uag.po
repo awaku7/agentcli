@@ -5253,3 +5253,9 @@ msgstr "[bitchat] Sprang en enhedsbesked til et rum over: enhedsrum håndteres a
 
 msgid "Session switching is not available inside a device room."
 msgstr "Sessionsskift er ikke tilgængeligt i et enhedsrum."
+
+msgid "Reasoning"
+msgstr "Ræsonnement"
+
+msgid "Reasoning (%(lines)d lines)"
+msgstr "Ræsonnement (%(lines)d linjer)"

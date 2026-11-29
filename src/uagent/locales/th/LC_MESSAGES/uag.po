@@ -5494,3 +5494,9 @@ msgstr "[bitchat] ข้ามข้อความของอุปกรณ�
 
 msgid "Session switching is not available inside a device room."
 msgstr "ไม่สามารถสลับเซสชันภายในห้องของอุปกรณ์ได้"
+
+msgid "Reasoning"
+msgstr "การใช้เหตุผล"
+
+msgid "Reasoning (%(lines)d lines)"
+msgstr "การใช้เหตุผล (%(lines)d บรรทัด)"

@@ -5526,3 +5526,9 @@ msgstr "[bitchat] रूम-बाउंड डिवाइस संदेश �
 
 msgid "Session switching is not available inside a device room."
 msgstr "डिवाइस रूम के अंदर सत्र स्विचिंग उपलब्ध नहीं है।"
+
+msgid "Reasoning"
+msgstr "तर्क"
+
+msgid "Reasoning (%(lines)d lines)"
+msgstr "तर्क (%(lines)d पंक्तियाँ)"

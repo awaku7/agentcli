@@ -5584,3 +5584,9 @@ msgstr "[bitchat] Өрөөнд зориулагдсан төхөөрөмжийн
 
 msgid "Session switching is not available inside a device room."
 msgstr "Төхөөрөмжийн өрөөн дотор сесс солих боломжгүй."
+
+msgid "Reasoning"
+msgstr "Үндэслэл"
+
+msgid "Reasoning (%(lines)d lines)"
+msgstr "Үндэслэл (%(lines)d мөр)"

@@ -5629,3 +5629,9 @@ msgstr "[bitchat] Un message d’appareil lié à un salon a été ignoré : les
 
 msgid "Session switching is not available inside a device room."
 msgstr "Le changement de session n’est pas disponible dans un salon d’appareil."
+
+msgid "Reasoning"
+msgstr "Raisonnement"
+
+msgid "Reasoning (%(lines)d lines)"
+msgstr "Raisonnement (%(lines)d lignes)"

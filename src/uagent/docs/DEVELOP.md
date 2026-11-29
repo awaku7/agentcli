@@ -799,6 +799,15 @@ bumps the epoch so the view rebuilds. A bookmark invalidated by a
 mid-document change (trimming, a snapshot replacement) falls back to the
 standalone appended line, as does plain print, which cannot insert.
 
+Reasoning in the console view is rendered by the projection, never by
+changing the document: while a reasoning segment is the streaming tail
+of a busy turn it shows as a small frame holding its last 8 lines; once
+finalized (a following segment arrives, or the turn goes idle) it
+collapses to a single header line with its line count. Clicking the
+header expands the full text under it, and clicking again re-collapses;
+the expansion state is view-local and resets when the document epoch
+changes.
+
 The trace line's timestamp is opt-in: it is omitted by default and shown
 only with `UAGENT_TOOL_TRACE_TIMESTAMP=1`.
 

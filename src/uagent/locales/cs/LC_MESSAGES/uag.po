@@ -5564,3 +5564,9 @@ msgstr "[bitchat] Zpráva zařízení vázaného na room byla přeskočena: room
 
 msgid "Session switching is not available inside a device room."
 msgstr "Přepínání relací není uvnitř roomu zařízení k dispozici."
+
+msgid "Reasoning"
+msgstr "Úvaha"
+
+msgid "Reasoning (%(lines)d lines)"
+msgstr "Úvaha (%(lines)d řádků)"
