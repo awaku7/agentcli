@@ -537,6 +537,16 @@ def default_confirmation_callback(
     from .human_ask_tool import confirmation_short_answer_hint
 
     confirmation_message += "\n" + confirmation_short_answer_hint(include_all=allow_all)
+    # human_ask resolves 1-based numeric replies against this ordered list.
+    # Keep the session-wide grant last so an accidental "1" only means yes.
+    confirmation_choices = [
+        str(_tool_("confirm.reply_yes", default="yes")).strip(),
+        str(_tool_("confirm.reply_no", default="no")).strip(),
+    ]
+    if allow_all:
+        confirmation_choices.append(
+            str(_tool_("confirm.reply_all", default="all")).strip()
+        )
     # Web human_ask is routed through its authenticated Room UI wrapper.
     # Calling human_ask_tool directly would wait on an unused CLI queue.
     try:
@@ -551,6 +561,7 @@ def default_confirmation_callback(
         request = {
             "message": confirmation_message,
             "is_password": False,
+            "choices": confirmation_choices,
             "confirmation": allow_all,
             "_confirmation_hint_in_message": allow_all,
             "_auto_pilot_tool": tool_name,

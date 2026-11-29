@@ -580,6 +580,7 @@ Key modules:
 - Core state + UI integration: `src/uagent/core.py`
 - CLI UI loop: `src/uagent/cli.py`
   - Standard input loop, `:cd` / `:ls` / `:cp` / `:mv` / `:head` / `:tail` / `:auto`, and startup-time workdir initialization (mode A initializes the workdir inside `main()`).
+  - Side-effect confirmations use localized `human_ask` choices: `1` = yes, `2` = no, and `3` = allow this tool for the session when that option is available.
   - `:head <path> [n]` prints the first n lines (default 20), and `:tail <path> [n]` prints the last n lines (default 20).
   - `:cp` / `:mv` are treated as safe file operations inside the workdir.
 - Full-screen CLI renderer: `src/uagent/cli_impl/console_view.py`

@@ -185,6 +185,51 @@ def test_confirmation_prompt_shows_only_canonical_shortcuts(monkeypatch, languag
         "  - y = " + expected[0] + " / n = " + expected[1] + " / all = " + expected[2]
     )
     assert expected_hint in message
+    assert seen[0]["choices"] == list(expected)
+
+
+@pytest.mark.parametrize(
+    "reply_index,expected_result",
+    [("1", True), ("2", False), ("3", True)],
+)
+def test_confirmation_accepts_numbered_choices(
+    monkeypatch, reply_index, expected_result
+):
+    from uagent import core
+    from uagent.tools import human_ask_tool, tool_policy
+
+    monkeypatch.setattr(core, "_is_web", False, raising=False)
+    monkeypatch.delenv("UAGENT_CONFIRM_TOOLS", raising=False)
+    monkeypatch.setenv("UAGENT_LANG", "ja")
+    seen = []
+
+    def _answer(request):
+        seen.append(request)
+        reply = human_ask_tool.resolve_choice_reply(
+            reply_index, request.get("choices", [])
+        )
+        return json.dumps({"user_reply": reply, "cancelled": False})
+
+    monkeypatch.setattr("uagent.tools.human_ask_tool.run_tool", _answer)
+    turn = TurnContext(
+        principal_id="local-user",
+        room_id="",
+        project_id="project",
+        session_id="numbered-confirm-" + reply_index,
+        entry_point="cli",
+        authenticated=True,
+        authn_kind="local",
+    )
+    tool_policy.reset_confirmation_grants()
+    try:
+        with bind_turn_context(turn):
+            result = tool_policy.default_confirmation_callback(
+                "delete_file", {}, tool_policy.policy_for("delete_file")
+            )
+        assert result is expected_result
+        assert seen[0]["choices"] == ["はい", "いいえ", "全て"]
+    finally:
+        tool_policy.reset_confirmation_grants()
 
 
 @pytest.mark.parametrize(
