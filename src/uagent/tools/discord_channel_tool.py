@@ -416,15 +416,8 @@ def run_tool(args: dict[str, Any]) -> str:
 
 
 def describe(args: dict[str, Any]) -> str:
-    """Show the Discord action and destination without echoing message text."""
-
-    args = args or {}
-    action = str(args.get("action") or "<unknown action>")
-    purpose = str(_("tool.description", default="Interact with a Discord channel."))
-    return (
-        f"{purpose} (action={action}; channel={args.get('channel_id') or '<missing>'}; "
-        f"wait={args.get('wait_s', DEFAULT_WAIT_S)}s)."
-    )
+    """Localized pre-execution action line for UAGENT_SHOW_TOOL_RESULTS=2."""
+    return str(_("describe.action", default="Interact with a Discord channel."))
 
 
 TOOL_DESCRIBER = describe

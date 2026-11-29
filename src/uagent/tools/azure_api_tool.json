@@ -14,7 +14,8 @@
     "param.api_version": "Azure API الإصدار.",
     "param.parameters": "كائن JSON يحتوي على معلمات الاستعلام.",
     "param.body": "نص طلب JSON اختياري.",
-    "param.confirm_write": "مطلوب صحيح للعمليات غير GET."
+    "param.confirm_write": "مطلوب صحيح للعمليات غير GET.",
+    "describe.action": "استدعاء Azure Resource Manager API."
   },
   "bn": {
     "tool.description": "জেনেরিক Azure রিসোর্স ম্যানেজার REST API টুল। এটি প্রদানকারীদের তালিকা করতে পারে, প্রদানকারীর ক্রিয়াকলাপগুলিকে তালিকাভুক্ত করতে পারে এবং Azure API গুলিকে কল করতে পারে৷ Non-GET অপারেশনের জন্য confirm_write=true প্রয়োজন।",
@@ -31,7 +32,8 @@
     "param.api_version": "Azure API সংস্করণ।",
     "param.parameters": "JSON বস্তুতে ক্যোয়ারী প্যারামিটার রয়েছে।",
     "param.body": "ঐচ্ছিক JSON অনুরোধের মূল অংশ।",
-    "param.confirm_write": "নন-GET অপারেশনের জন্য সত্য প্রয়োজন।"
+    "param.confirm_write": "নন-GET অপারেশনের জন্য সত্য প্রয়োজন।",
+    "describe.action": "Azure Resource Manager API কল করুন."
   },
   "cs": {
     "tool.description": "Obecný nástroj Azure Resource Manager REST API. Může vypisovat poskytovatele, vypisovat operace poskytovatelů a volat Azure API. Operace bez GET vyžadují potvrdit_zápis=true.",
@@ -48,7 +50,8 @@
     "param.api_version": "Verze Azure API.",
     "param.parameters": "JSON objekt obsahující parametry dotazu.",
     "param.body": "Volitelné tělo požadavku JSON.",
-    "param.confirm_write": "Vyžadováno true pro operace bez GET."
+    "param.confirm_write": "Vyžadováno true pro operace bez GET.",
+    "describe.action": "Zavolat Azure Resource Manager API."
   },
   "da": {
     "tool.description": "Generisk Azure Resource Manager REST API værktøj. Det kan liste udbydere, liste udbyderoperationer og kalde Azure API'er. Ikke-GET-operationer kræver confirm_write=true.",
@@ -65,7 +68,8 @@
     "param.api_version": "Azure API-version.",
     "param.parameters": "JSON objekt, der indeholder forespørgselsparametre.",
     "param.body": "Valgfri JSON anmodningstekst.",
-    "param.confirm_write": "Påkrævet sand for ikke-GET-operationer."
+    "param.confirm_write": "Påkrævet sand for ikke-GET-operationer.",
+    "describe.action": "Kald Azure Resource Manager API."
   },
   "de": {
     "tool.description": "Generisches Azure Resource Manager REST API-Tool. Es kann Anbieter auflisten, Anbietervorgänge auflisten und Azure-APIs aufrufen. Nicht-GET-Vorgänge erfordern bestätigen_write=true.",
@@ -82,7 +86,8 @@
     "param.api_version": "Azure API Version.",
     "param.parameters": "JSON-Objekt, das Abfrageparameter enthält.",
     "param.body": "Optionaler JSON-Anfragetext.",
-    "param.confirm_write": "Erforderlich „true“ für Nicht-GET-Vorgänge."
+    "param.confirm_write": "Erforderlich „true“ für Nicht-GET-Vorgänge.",
+    "describe.action": "Die Azure Resource Manager API aufrufen."
   },
   "el": {
     "tool.description": "Γενικό εργαλείο Azure Resource Manager REST API. Μπορεί να απαριθμήσει παρόχους, λειτουργίες παρόχων λίστας και να καλέσει Azure API. Οι λειτουργίες που δεν είναι GET απαιτούν confirm_write=true.",
@@ -99,7 +104,8 @@
     "param.api_version": "Azure API έκδοση.",
     "param.parameters": "JSON αντικείμενο που περιέχει παραμέτρους ερωτήματος.",
     "param.body": "Προαιρετικό JSON σώμα αιτήματος.",
-    "param.confirm_write": "Απαιτείται αληθές για λειτουργίες εκτός GET."
+    "param.confirm_write": "Απαιτείται αληθές για λειτουργίες εκτός GET.",
+    "describe.action": "Κλήση του Azure Resource Manager API."
   },
   "es": {
     "tool.description": "Herramienta genérica Azure Resource Manager REST API. Puede enumerar proveedores, enumerar operaciones de proveedores y llamar a Azure API. Las operaciones que no son GET requieren confirm_write=true.",
@@ -116,7 +122,8 @@
     "param.api_version": "Versión Azure API.",
     "param.parameters": "Objeto JSON que contiene parámetros de consulta.",
     "param.body": "Cuerpo de solicitud JSON opcional.",
-    "param.confirm_write": "Obligatorio verdadero para operaciones que no son GET."
+    "param.confirm_write": "Obligatorio verdadero para operaciones que no son GET.",
+    "describe.action": "Llamar a la API de Azure Resource Manager."
   },
   "fa": {
     "tool.description": "ابزار عمومی Azure Resource Manager REST API. می‌تواند ارائه‌دهندگان را فهرست کند، عملیات ارائه‌دهنده را فهرست کند و Azure API را فراخوانی کند. عملیات غیر GET نیاز به confirm_write=true دارد.",
@@ -133,7 +140,8 @@
     "param.api_version": "Azure API نسخه.",
     "param.parameters": "JSON شی حاوی پارامترهای پرس و جو.",
     "param.body": "متن درخواست JSON اختیاری.",
-    "param.confirm_write": "برای عملیات غیر GET لازم است."
+    "param.confirm_write": "برای عملیات غیر GET لازم است.",
+    "describe.action": "فراخوانی Azure Resource Manager API."
   },
   "fi": {
     "tool.description": "Yleinen Azure Resource Manager REST API -työkalu. Se voi luetella palveluntarjoajia, luetteloida tarjoajien toimintoja ja kutsua Azure API:ta. Muut kuin GET-toiminnot edellyttävät vahvistus_write=true.",
@@ -150,7 +158,8 @@
     "param.api_version": "Azure API versio.",
     "param.parameters": "JSON objekti, joka sisältää kyselyparametreja.",
     "param.body": "Valinnainen JSON-pyynnön runko.",
-    "param.confirm_write": "Pakollinen tosi muille kuin GET-toiminnoille."
+    "param.confirm_write": "Pakollinen tosi muille kuin GET-toiminnoille.",
+    "describe.action": "Kutsu Azure Resource Manager API:a."
   },
   "fil": {
     "tool.description": "Generic na Azure Resource Manager REST API tool. Maaari itong maglista ng mga provider, maglista ng mga pagpapatakbo ng provider, at tumawag ng Azure na mga API. Ang mga non-GET na operasyon ay nangangailangan ng confirm_write=true.",
@@ -167,7 +176,8 @@
     "param.api_version": "Azure API na bersyon.",
     "param.parameters": "JSON object na naglalaman ng mga parameter ng query.",
     "param.body": "Opsyonal na JSON na katawan ng kahilingan.",
-    "param.confirm_write": "Kinakailangang true para sa mga non-GET na pagpapatakbo."
+    "param.confirm_write": "Kinakailangang true para sa mga non-GET na pagpapatakbo.",
+    "describe.action": "Tumawag ng Azure Resource Manager API."
   },
   "fr": {
     "tool.description": "Outil générique Azure Resource Manager REST API. Il peut répertorier les fournisseurs, répertorier les opérations des fournisseurs et appeler les API Azure. Les opérations non-GET nécessitent confirm_write=true.",
@@ -184,7 +194,8 @@
     "param.api_version": "Version Azure API.",
     "param.parameters": "Objet JSON contenant les paramètres de requête.",
     "param.body": "Corps de requête JSON facultatif.",
-    "param.confirm_write": "Requis vrai pour les opérations non-GET."
+    "param.confirm_write": "Requis vrai pour les opérations non-GET.",
+    "describe.action": "Appeler l'API Azure Resource Manager."
   },
   "he": {
     "tool.description": "כלי Azure משאבים REST API כללי. זה יכול לרשום ספקים, לרשום פעולות של ספקים ולהתקשר ל-Azure ממשקי API. פעולות שאינן GET דורשות confirm_write=true.",
@@ -201,7 +212,8 @@
     "param.api_version": "Azure גרסה API.",
     "param.parameters": "JSON אובייקט המכיל פרמטרים של שאילתה.",
     "param.body": "גוף הבקשה JSON אופציונלי.",
-    "param.confirm_write": "נדרש נכון עבור פעולות שאינן GET."
+    "param.confirm_write": "נדרש נכון עבור פעולות שאינן GET.",
+    "describe.action": "קריאה ל-Azure Resource Manager API."
   },
   "hi": {
     "tool.description": "जेनेरिक Azure रिसोर्स मैनेजर REST API टूल। यह प्रदाताओं को सूचीबद्ध कर सकता है, प्रदाता संचालन को सूचीबद्ध कर सकता है और Azure एपीआई को कॉल कर सकता है। गैर-जीईटी परिचालनों के लिए कन्फ़र्म_राइट = सत्य की आवश्यकता होती है।",
@@ -218,7 +230,8 @@
     "param.api_version": "Azure API संस्करण.",
     "param.parameters": "JSON ऑब्जेक्ट जिसमें क्वेरी पैरामीटर हैं।",
     "param.body": "वैकल्पिक JSON अनुरोध निकाय.",
-    "param.confirm_write": "गैर-GET परिचालनों के लिए सत्य आवश्यक है।"
+    "param.confirm_write": "गैर-GET परिचालनों के लिए सत्य आवश्यक है।",
+    "describe.action": "Azure Resource Manager API को कॉल करें."
   },
   "hu": {
     "tool.description": "Általános Azure Resource Manager REST API eszköz. Kilistázhatja a szolgáltatókat, felsorolhatja a szolgáltatói műveleteket, és meghívhat Azure API-kat. A nem GET műveletekhez megerősítés_write=true szükséges.",
@@ -235,7 +248,8 @@
     "param.api_version": "Azure API verzió.",
     "param.parameters": "JSON objektum, amely lekérdezési paramétereket tartalmaz.",
     "param.body": "Nem kötelező JSON kérelem törzse.",
-    "param.confirm_write": "Kötelező igaz a nem GET műveletekhez."
+    "param.confirm_write": "Kötelező igaz a nem GET műveletekhez.",
+    "describe.action": "Az Azure Resource Manager API meghívása."
   },
   "id": {
     "tool.description": "Alat generik Azure Resource Manager REST API. Itu dapat mencantumkan penyedia, mencantumkan operasi penyedia, dan memanggil Azure API. Operasi non-GET memerlukan konfirmasi_write=true.",
@@ -252,7 +266,8 @@
     "param.api_version": "Azure API versi.",
     "param.parameters": "JSON objek yang berisi parameter kueri.",
     "param.body": "Isi permintaan JSON opsional.",
-    "param.confirm_write": "Diperlukan true untuk operasi non-GET."
+    "param.confirm_write": "Diperlukan true untuk operasi non-GET.",
+    "describe.action": "Panggil Azure Resource Manager API."
   },
   "it": {
     "tool.description": "Strumento generico Azure Resource Manager REST API. Può elencare i provider, elencare le operazioni dei provider e chiamare le API Azure. Le operazioni non GET richiedono confirm_write=true.",
@@ -269,7 +284,8 @@
     "param.api_version": "Azure API versione.",
     "param.parameters": "Oggetto JSON contenente parametri di query.",
     "param.body": "Corpo della richiesta JSON facoltativo.",
-    "param.confirm_write": "Richiesto true per le operazioni non GET."
+    "param.confirm_write": "Richiesto true per le operazioni non GET.",
+    "describe.action": "Chiamare l'API Azure Resource Manager."
   },
   "ja": {
     "tool.description": "汎用 Azure リソース マネージャー REST API ツール。プロバイダーの一覧表示、プロバイダーの操作の一覧表示、Azure API の呼び出しが可能です。非 GET 操作には、confirm_write=true が必要です。",
@@ -286,7 +302,8 @@
     "param.api_version": "Azure API バージョン。",
     "param.parameters": "クエリパラメータを含むJSONオブジェクト。",
     "param.body": "オプションの JSON リクエスト本文。",
-    "param.confirm_write": "非 GET 操作の場合は true が必要です。"
+    "param.confirm_write": "非 GET 操作の場合は true が必要です。",
+    "describe.action": "Azure Resource Manager APIを呼び出します。"
   },
   "ko": {
     "tool.description": "일반 Azure 리소스 관리자 REST API 도구. 공급자를 나열하고, 공급자 작업을 나열하고, Azure API를 호출할 수 있습니다. GET이 아닌 작업에는 verify_write=true가 필요합니다.",
@@ -303,7 +320,8 @@
     "param.api_version": "Azure API 버전입니다.",
     "param.parameters": "쿼리 매개변수가 포함된 JSON 개체입니다.",
     "param.body": "선택적 JSON 요청 본문.",
-    "param.confirm_write": "GET 이외의 작업에는 true가 필요합니다."
+    "param.confirm_write": "GET 이외의 작업에는 true가 필요합니다.",
+    "describe.action": "Azure Resource Manager API를 호출합니다."
   },
   "mn": {
     "tool.description": "Ерөнхий Azure Нөөцийн менежер REST API хэрэгсэл. Энэ нь үйлчилгээ үзүүлэгчдийг жагсааж, үйлчилгээ үзүүлэгчийн үйл ажиллагааг жагсааж, Azure API-г дуудаж болно. GET бус үйлдлүүд нь confirm_write=true шаарддаг.",
@@ -320,7 +338,8 @@
     "param.api_version": "Azure API хувилбар.",
     "param.parameters": "Асуулгын параметрүүдийг агуулсан JSON объект.",
     "param.body": "Нэмэлт JSON хүсэлтийн үндсэн хэсэг.",
-    "param.confirm_write": "GET бус үйлдлийн хувьд үнэн байх шаардлагатай."
+    "param.confirm_write": "GET бус үйлдлийн хувьд үнэн байх шаардлагатай.",
+    "describe.action": "Azure Resource Manager API-г дуудах."
   },
   "mr": {
     "tool.description": "जेनेरिक Azure संसाधन व्यवस्थापक REST API साधन. हे प्रदाते सूचीबद्ध करू शकते, प्रदाता ऑपरेशन्स सूचीबद्ध करू शकते आणि Azure API ला कॉल करू शकते. Non-GET ऑपरेशन्ससाठी confirm_write=true आवश्यक आहे.",
@@ -337,7 +356,8 @@
     "param.api_version": "Azure API आवृत्ती.",
     "param.parameters": "JSON ऑब्जेक्टमध्ये क्वेरी पॅरामीटर्स आहेत.",
     "param.body": "पर्यायी JSON विनंती मुख्य भाग.",
-    "param.confirm_write": "गैर-GET ऑपरेशन्ससाठी सत्य आवश्यक आहे."
+    "param.confirm_write": "गैर-GET ऑपरेशन्ससाठी सत्य आवश्यक आहे.",
+    "describe.action": "Azure Resource Manager API कॉल करा."
   },
   "ms": {
     "tool.description": "Alat Azure Generik Pengurus Sumber REST API. Ia boleh menyenaraikan pembekal, menyenaraikan operasi pembekal dan memanggil Azure API. Operasi bukan GET memerlukan confirm_write=true.",
@@ -354,7 +374,8 @@
     "param.api_version": "Azure API versi.",
     "param.parameters": "JSON objek yang mengandungi parameter pertanyaan.",
     "param.body": "Badan permintaan JSON pilihan.",
-    "param.confirm_write": "Diperlukan benar untuk operasi bukan GET."
+    "param.confirm_write": "Diperlukan benar untuk operasi bukan GET.",
+    "describe.action": "Panggil Azure Resource Manager API."
   },
   "nb": {
     "tool.description": "Generisk Azure Resource Manager REST API-verktøy. Den kan liste leverandører, liste leverandøroperasjoner og kalle Azure APIer. Ikke-GET-operasjoner krever confirm_write=true.",
@@ -371,7 +392,8 @@
     "param.api_version": "Azure API versjon.",
     "param.parameters": "JSON objekt som inneholder spørringsparametere.",
     "param.body": "Valgfri JSON forespørselstekst.",
-    "param.confirm_write": "Påkrevd sant for ikke-GET-operasjoner."
+    "param.confirm_write": "Påkrevd sant for ikke-GET-operasjoner.",
+    "describe.action": "Kall Azure Resource Manager API."
   },
   "nl": {
     "tool.description": "Generieke Azure Resource Manager REST API-tool. Het kan providers weergeven, providerbewerkingen vermelden en Azure API's aanroepen. Voor niet-GET-bewerkingen is confirm_write=true vereist.",
@@ -388,7 +410,8 @@
     "param.api_version": "Azure API versie.",
     "param.parameters": "JSON object met queryparameters.",
     "param.body": "Optionele JSON verzoektekst.",
-    "param.confirm_write": "Vereist waar voor niet-GET-bewerkingen."
+    "param.confirm_write": "Vereist waar voor niet-GET-bewerkingen.",
+    "describe.action": "De Azure Resource Manager API aanroepen."
   },
   "nn": {
     "tool.description": "Generisk Azure Resource Manager REST API-verktøy. Det kan liste leverandører, liste leverandør operasjoner, og ringe Azure APIer. Ikke-GET-operasjoner krever confirm_write=true.",
@@ -405,7 +428,8 @@
     "param.api_version": "Azure API-versjon.",
     "param.parameters": "JSON-objekt som inneholder spørringsparametere.",
     "param.body": "Valgfritt JSON forespørselslegeme.",
-    "param.confirm_write": "Obligatorisk sant for ikke-GET-operasjoner."
+    "param.confirm_write": "Obligatorisk sant for ikke-GET-operasjoner.",
+    "describe.action": "Kall Azure Resource Manager API."
   },
   "pl": {
     "tool.description": "Ogólne narzędzie Azure Menedżera zasobów REST API. Może wyświetlać listę dostawców, wyświetlać operacje dostawców i wywoływać interfejsy API Azure. Operacje inne niż GET wymagają potwierdzenia_write=true.",
@@ -422,7 +446,8 @@
     "param.api_version": "Wersja Azure API.",
     "param.parameters": "Obiekt JSON zawierający parametry zapytania.",
     "param.body": "Opcjonalna treść żądania JSON.",
-    "param.confirm_write": "Wymagane dla operacji innych niż GET."
+    "param.confirm_write": "Wymagane dla operacji innych niż GET.",
+    "describe.action": "Wywołaj Azure Resource Manager API."
   },
   "pt": {
     "tool.description": "Ferramenta genérica Azure Resource Manager REST API. Ele pode listar provedores, listar operações de provedores e chamar APIs Azure. Operações não GET requerem confirm_write=true.",
@@ -439,7 +464,8 @@
     "param.api_version": "Versão Azure API.",
     "param.parameters": "Objeto JSON contendo parâmetros de consulta.",
     "param.body": "Corpo da solicitação JSON opcional.",
-    "param.confirm_write": "Obrigatório como verdadeiro para operações não GET."
+    "param.confirm_write": "Obrigatório como verdadeiro para operações não GET.",
+    "describe.action": "Chamar a API do Azure Resource Manager."
   },
   "pt_BR": {
     "tool.description": "Ferramenta genérica Azure Resource Manager REST API. Ele pode listar provedores, listar operações de provedores e chamar APIs Azure. Operações não GET requerem confirm_write=true.",
@@ -456,7 +482,8 @@
     "param.api_version": "Versão Azure API.",
     "param.parameters": "Objeto JSON contendo parâmetros de consulta.",
     "param.body": "Corpo da solicitação JSON opcional.",
-    "param.confirm_write": "Obrigatório como verdadeiro para operações não GET."
+    "param.confirm_write": "Obrigatório como verdadeiro para operações não GET.",
+    "describe.action": "Chamar a API do Azure Resource Manager."
   },
   "ro": {
     "tool.description": "Instrument generic Azure Manager de resurse REST API. Poate enumera furnizorii, poate enumera operațiunile furnizorilor și poate apela Azure API-uri. Operațiile non-GET necesită confirm_write=true.",
@@ -473,7 +500,8 @@
     "param.api_version": "Versiunea Azure API.",
     "param.parameters": "JSON obiect care conține parametri de interogare.",
     "param.body": "JSON corp de solicitare opțional.",
-    "param.confirm_write": "Obligatoriu true pentru operațiuni non-GET."
+    "param.confirm_write": "Obligatoriu true pentru operațiuni non-GET.",
+    "describe.action": "Apelează Azure Resource Manager API."
   },
   "ru": {
     "tool.description": "Универсальный инструмент Azure Resource Manager REST API. Он может перечислять поставщиков, перечислять операции поставщиков и вызывать API Azure. Для операций, отличных от GET, требуется submit_write=true.",
@@ -490,7 +518,8 @@
     "param.api_version": "Azure API версия.",
     "param.parameters": "JSON объект, содержащий параметры запроса.",
     "param.body": "Необязательное тело запроса JSON.",
-    "param.confirm_write": "Требуется true для операций, отличных от GET."
+    "param.confirm_write": "Требуется true для операций, отличных от GET.",
+    "describe.action": "Вызвать Azure Resource Manager API."
   },
   "sv": {
     "tool.description": "Generiskt Azure Resource Manager REST API verktyg. Den kan lista leverantörer, lista leverantörsoperationer och anropa Azure API:er. Icke-GET-operationer kräver confirm_write=true.",
@@ -507,7 +536,8 @@
     "param.api_version": "Azure API-version.",
     "param.parameters": "JSON objekt som innehåller frågeparametrar.",
     "param.body": "Valfri JSON begärandetext.",
-    "param.confirm_write": "Krävs sant för icke-GET-operationer."
+    "param.confirm_write": "Krävs sant för icke-GET-operationer.",
+    "describe.action": "Anropa Azure Resource Manager API."
   },
   "sw": {
     "tool.description": "Zana ya Kidhibiti Rasilimali Azure REST API ya jumla. Inaweza kuorodhesha watoa huduma, kuorodhesha shughuli za watoa huduma, na kupiga simu Azure API. Shughuli zisizo za GET zinahitaji confirm_write=true.",
@@ -524,7 +554,8 @@
     "param.api_version": "Azure API toleo.",
     "param.parameters": "JSON kipengee kilicho na vigezo vya hoja.",
     "param.body": "Mwili wa ombi JSON wa hiari.",
-    "param.confirm_write": "Inahitajika kwa shughuli zisizo za GET."
+    "param.confirm_write": "Inahitajika kwa shughuli zisizo za GET.",
+    "describe.action": "Ite Azure Resource Manager API."
   },
   "th": {
     "tool.description": "เครื่องมือทั่วไป Azure ตัวจัดการทรัพยากร REST API สามารถแสดงรายการผู้ให้บริการ แสดงรายการการดำเนินการของผู้ให้บริการ และเรียกใช้ Azure API การดำเนินการที่ไม่ใช่ GET จำเป็นต้องมีการยืนยัน_write=true",
@@ -541,7 +572,8 @@
     "param.api_version": "Azure API เวอร์ชัน",
     "param.parameters": "JSON วัตถุที่มีพารามิเตอร์การค้นหา",
     "param.body": "เนื้อหาคำขอ JSON ที่ไม่บังคับ",
-    "param.confirm_write": "จำเป็นจริงสำหรับการดำเนินการที่ไม่ใช่ GET"
+    "param.confirm_write": "จำเป็นจริงสำหรับการดำเนินการที่ไม่ใช่ GET",
+    "describe.action": "เรียก Azure Resource Manager API."
   },
   "tr": {
     "tool.description": "Genel Azure Kaynak Yöneticisi REST API aracı. Sağlayıcıları listeleyebilir, sağlayıcı işlemlerini listeleyebilir ve Azure API'lerini çağırabilir. GET dışı işlemler için onay_yaz=true gerekir.",
@@ -558,7 +590,8 @@
     "param.api_version": "Azure API sürümü.",
     "param.parameters": "Sorgu parametrelerini içeren JSON nesnesi.",
     "param.body": "İsteğe bağlı JSON istek gövdesi.",
-    "param.confirm_write": "GET dışı işlemler için gerekli true."
+    "param.confirm_write": "GET dışı işlemler için gerekli true.",
+    "describe.action": "Azure Resource Manager API çağır."
   },
   "uk": {
     "tool.description": "Загальний інструмент Azure Resource Manager REST API. Він може перераховувати постачальників, перелічувати операції постачальників і викликати Azure API. Операції, відмінні від GET, вимагають confirm_write=true.",
@@ -575,7 +608,8 @@
     "param.api_version": "Версія Azure API.",
     "param.parameters": "Об’єкт JSON, що містить параметри запиту.",
     "param.body": "Додаткове тіло запиту JSON.",
-    "param.confirm_write": "Обов’язкове значення true для операцій без GET."
+    "param.confirm_write": "Обов’язкове значення true для операцій без GET.",
+    "describe.action": "Викликати Azure Resource Manager API."
   },
   "vi": {
     "tool.description": "Công cụ REST API chung của Trình quản lý tài nguyên. Nó có thể liệt kê các nhà cung cấp, liệt kê các hoạt động của nhà cung cấp và gọi các API Azure. Hoạt động không GET yêu cầu confirm_write=true.",
@@ -592,7 +626,8 @@
     "param.api_version": "Phiên bản Azure API.",
     "param.parameters": "Đối tượng JSON chứa tham số truy vấn.",
     "param.body": "Nội dung yêu cầu JSON tùy chọn.",
-    "param.confirm_write": "Bắt buộc đúng đối với các hoạt động không GET."
+    "param.confirm_write": "Bắt buộc đúng đối với các hoạt động không GET.",
+    "describe.action": "Gọi Azure Resource Manager API."
   },
   "zh_CN": {
     "tool.description": "通用 Azure 资源管理器 REST API 工具。它可以列出提供程序、列出提供程序操作并调用 Azure API。非GET操作需要confirm_write=true。",
@@ -609,7 +644,8 @@
     "param.api_version": "Azure API 版本。",
     "param.parameters": "JSON 包含查询参数的对象。",
     "param.body": "可选 JSON 请求正文。",
-    "param.confirm_write": "对于非 GET 操作，必需为 true。"
+    "param.confirm_write": "对于非 GET 操作，必需为 true。",
+    "describe.action": "调用 Azure Resource Manager API。"
   },
   "zh_TW": {
     "tool.description": "通用 Azure 資源管理器 REST API 工具。它可以列出提供者、列出提供者操作並呼叫 Azure API。非GET操作需要confirm_write=true。",
@@ -626,6 +662,7 @@
     "param.api_version": "Azure API 版本。",
     "param.parameters": "JSON 包含查詢參數的物件。",
     "param.body": "可選 JSON 請求正文。",
-    "param.confirm_write": "對於非 GET 操作，必需為 true。"
+    "param.confirm_write": "對於非 GET 操作，必需為 true。",
+    "describe.action": "呼叫 Azure Resource Manager API。"
   }
 }

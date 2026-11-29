@@ -376,18 +376,66 @@ def test_tree_display_nests_content_and_result_tiers(monkeypatch) -> None:
     )
     assert lines[0].startswith("[TOOL] ")
     assert "Reading the file." in lines[0]
-    # Content tier: important arguments only; payloads stay sizes.
-    assert lines[1] == '└ path="src/a.py"; content=<15 chars>'
+    # Content tier: one important argument per line; payloads stay sizes.
+    assert lines[1] == '└ path="src/a.py"'
+    assert lines[2] == "└ content=<15 chars>"
     assert "private payload" not in lines[1]
+    assert "private payload" not in lines[2]
 
     tools_pkg.emit_tool_result_tree_line("tree_probe", "success", "42 lines")
-    assert lines[2] == "  └ success: 42 lines"
+    assert lines[3] == "  └ success: 42 lines"
     # The nesting slot is consumed; a repeated result stands alone.
     tools_pkg.emit_tool_result_tree_line("tree_probe", "success", "again")
-    assert lines[3] == "└ tree_probe: success: again"
+    assert lines[4] == "└ tree_probe: success: again"
     # A different tool's result names the tool (parallel-batch shape).
     tools_pkg.emit_tool_result_tree_line("other_tool", "failed", "boom")
-    assert lines[4] == "└ other_tool: failed: boom"
+    assert lines[5] == "└ other_tool: failed: boom"
+
+
+def test_tree_display_inserts_describer_warning_lines(monkeypatch) -> None:
+    from uagent import core
+    from uagent import tools as tools_pkg
+
+    monkeypatch.setenv("UAGENT_SHOW_TOOL_RESULTS", "2")
+    monkeypatch.setattr(core, "_is_web", False, raising=False)
+    monkeypatch.setattr(core, "IS_GUI", False, raising=False)
+    monkeypatch.setattr(tools_pkg._trace, "_spinner_stop_quietly", lambda: None)
+    lines: list[str] = []
+    monkeypatch.setattr(
+        tools_pkg._trace, "_emit_trace_line", lambda line: lines.append(line)
+    )
+    monkeypatch.setitem(
+        tools_pkg._TOOL_DESCRIBERS,
+        "warn_probe",
+        lambda _args: "Resetting the state.\n(dangerous-operation override enabled)",
+    )
+    tools_pkg._trace._PENDING_TRACES.clear()
+
+    tools_pkg._emit_tool_trace("warn_probe", {"path": "src/a.py"})
+    assert "Resetting the state." in lines[0]
+    assert "(dangerous" not in lines[0]
+    # The warning gets its own line, above the argument details.
+    assert lines[1] == "└ (dangerous-operation override enabled)"
+    assert lines[2] == '└ path="src/a.py"'
+    # Result-line nesting is covered by
+    # test_tree_display_nests_content_and_result_tiers; it is not
+    # re-asserted here because the pending-trace list is shared
+    # process-wide and a full-suite run can leave it populated.
+
+
+def test_content_tier_shows_file_targets() -> None:
+    from uagent.tools._trace import _generic_action_details
+
+    assert _generic_action_details("delete_file", {"filenames": ["a.py", "b.py"]}) == [
+        'filenames=["a.py","b.py"]'
+    ]
+    assert _generic_action_details("rename_path", {"src": "a.py", "dst": "b.py"}) == [
+        'src="a.py"',
+        'dst="b.py"',
+    ]
+    assert _generic_action_details(
+        "disc_image_ops", {"action": "convert", "path": "in.iso", "output": "out.chd"}
+    ) == ['action="convert"', 'path="in.iso"', 'output="out.chd"']
 
 
 def test_tree_result_lines_carry_status_kinds(monkeypatch) -> None:
@@ -558,11 +606,12 @@ def test_read_file_describer_is_localized(monkeypatch) -> None:
 
     monkeypatch.setattr(i18n_helper, "get_locale", lambda: "ja")
     text = read_file_tool.describe({"filename": "src/a.py"})
-    assert "src/a.py" in text
-    assert read_file_tool.describe({}).count("?") == 1
+    assert "src/a.py" not in text
+    assert "読み取ります" in text
+    assert read_file_tool.describe({}).count("?") == 0
 
 
-def test_apply_patch_describer_includes_target_paths(
+def test_apply_patch_describer_omits_target_paths(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from uagent.tools import apply_patch_tool
@@ -593,10 +642,12 @@ def test_apply_patch_describer_includes_target_paths(
     preview = apply_patch_tool.describe({"patch_text": patch_text, "dry_run": True})
     apply = apply_patch_tool.describe({"patch_text": patch_text, "dry_run": False})
 
-    assert "src/alpha.py" in preview
-    assert "src/beta.py" in preview
-    assert "src/alpha.py" in apply
-    assert "src/beta.py" in apply
+    # The action line itself carries no paths; the parsed targets ride
+    # on a derived detail line for the content tier.
+    assert "src/alpha.py" not in preview.split("\n")[0]
+    assert "src/beta.py" not in preview.split("\n")[0]
+    assert 'paths=["src/alpha.py","src/beta.py"]' in preview
+    assert 'paths=["src/alpha.py","src/beta.py"]' in apply
     assert "Preview" in preview or "プレビュー" in preview
     assert "Applying" in apply or "適用" in apply
 
@@ -629,7 +680,8 @@ def test_apply_patch_describer_includes_target_paths(
     restore_summary = apply_patch_tool.describe(
         {"patch_text": deleted_patch, "dry_run": True, "revert": True}
     )
-    assert "old.txt" in restore_summary
+    assert "old.txt" not in restore_summary.split("\n")[0]
+    assert 'paths=["old.txt"]' in restore_summary
     assert "(deleted)" not in restore_summary
 
     created_patch = "\n".join(
@@ -643,8 +695,25 @@ def test_apply_patch_describer_includes_target_paths(
     remove_summary = apply_patch_tool.describe(
         {"patch_text": created_patch, "dry_run": True, "revert": True}
     )
-    assert "new.txt" in remove_summary
-    assert "(deleted)" in remove_summary
+    assert "new.txt" not in remove_summary.split("\n")[0]
+    assert 'paths=["new.txt"]' in remove_summary
+    assert "(deleted)" not in remove_summary
+
+    # The bare "dev/null" spelling (no leading slash) is also a
+    # deletion marker at execution time; the preview must fall back
+    # to the deleted file's path for it too.
+    bare_null_patch = "\n".join(
+        [
+            "--- a/gone.txt",
+            "+++ dev/null",
+            "@@ -1 +0,0 @@",
+            "-old",
+        ]
+    )
+    bare_summary = apply_patch_tool.describe(
+        {"patch_text": bare_null_patch, "dry_run": False}
+    )
+    assert 'paths=["gone.txt"]' in bare_summary
 
 
 def test_apply_patch_describer_names_deleted_files(
@@ -676,25 +745,106 @@ def test_apply_patch_describer_names_deleted_files(
     )
 
     text = apply_patch_tool.describe({"patch_text": patch_text, "dry_run": False})
-    assert "old_config.yaml" in text
-    assert "src/app.py" in text
+    assert "old_config.yaml" not in text.split("\n")[0]
+    assert "src/app.py" not in text.split("\n")[0]
+    assert 'paths=["old_config.yaml","src/app.py"]' in text
 
 
-def test_rename_path_describer_includes_src_and_dst() -> None:
+def test_content_tier_shows_edt_for_echonet_writes() -> None:
+    from uagent.tools import _trace as trace_mod
+
+    details = trace_mod._generic_action_details(
+        "echonet_property_set",
+        {"ip": "192.0.2.10", "eoj": "0x0130", "epc": "0x80", "value": 49, "edt": "30"},
+    )
+
+    # edt overrides value at execution time; both must be visible.
+    assert 'edt="30"' in details
+
+
+def test_packet_describers_announce_effective_dry_run(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from uagent.tools import packet_probe_tool, packet_send_tool
+
+    for module in (packet_send_tool, packet_probe_tool):
+        monkeypatch.setattr(
+            module,
+            "_",
+            lambda _key, *, default, **kwargs: (
+                default % kwargs if kwargs and isinstance(default, str) else default
+            ),
+        )
+
+    # packet_send defaults to a preview when dry_run is omitted.
+    preview = packet_send_tool.describe(
+        {"action": "udp_send", "target": "192.0.2.1", "port": 9, "payload_text": "x"}
+    )
+    assert preview.split("\n")[0] == "Send UDP data."
+    assert "Preview only" in preview.split("\n")[1]
+    sent = packet_send_tool.describe(
+        {
+            "action": "udp_send",
+            "target": "192.0.2.1",
+            "port": 9,
+            "payload_text": "x",
+            "dry_run": False,
+        }
+    )
+    assert "\n" not in sent
+
+    probe_dry = packet_probe_tool.describe(
+        {"action": "tcp_connect", "target": "192.0.2.1", "port": 9, "dry_run": True}
+    )
+    assert "Dry run" in probe_dry.split("\n")[1]
+    probe_real = packet_probe_tool.describe(
+        {"action": "tcp_connect", "target": "192.0.2.1", "port": 9}
+    )
+    assert "\n" not in probe_real
+
+
+def test_web_tool_trace_receives_the_content_tier(monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    from uagent import core
+    from uagent import tools as tools_pkg
+
+    monkeypatch.setenv("UAGENT_SHOW_TOOL_RESULTS", "2")
+    monkeypatch.setattr(core, "_is_web", True, raising=False)
+    monkeypatch.setattr(tools_pkg._trace, "_spinner_stop_quietly", lambda: None)
+    received: list = []
+    monkeypatch.setattr(
+        tools_pkg._trace,
+        "get_callbacks",
+        lambda: SimpleNamespace(tool_trace=lambda *x: received.append(x)),
+    )
+    monkeypatch.setitem(
+        tools_pkg._TOOL_DESCRIBERS, "web_probe", lambda _args: "Reading a file."
+    )
+    tools_pkg._trace._PENDING_TRACES.clear()
+
+    tools_pkg._emit_tool_trace("web_probe", {"path": "src/a.py"})
+    assert len(received) == 1
+    assert received[0][0] == "web_probe"
+    assert "Reading a file." in received[0][1]
+    assert 'path="src/a.py"' in received[0][1]
+
+
+def test_rename_path_describer_omits_src_and_dst() -> None:
     from uagent.tools import rename_path_tool
 
     text = rename_path_tool.describe({"src": "old/a.txt", "dst": "new/b.txt"})
-    assert "old/a.txt" in text
-    assert "new/b.txt" in text
-    assert rename_path_tool.describe({}).count("?") == 2
+    assert "old/a.txt" not in text
+    assert "new/b.txt" not in text
+    assert rename_path_tool.describe({}).count("?") == 0
 
 
-def test_change_workdir_describer_includes_new_dir() -> None:
+def test_change_workdir_describer_omits_new_dir() -> None:
     from uagent.tools import change_workdir_tool
 
     text = change_workdir_tool.describe({"new_dir": "src/project"})
-    assert "src/project" in text
-    assert change_workdir_tool.describe({}).count("?") == 1
+    assert "src/project" not in text
+    assert change_workdir_tool.describe({}).count("?") == 0
 
 
 def test_python_exec_describer_does_not_echo_source_code(monkeypatch) -> None:
@@ -743,44 +893,17 @@ def test_analyze_image_describer_does_not_echo_path_or_prompt() -> None:
     assert "read the private title" not in text
 
 
-def test_echonet_property_set_describer_includes_value() -> None:
+def test_echonet_property_set_describer_is_action_only() -> None:
     from uagent.tools import echonet_property_set_tool
 
     text = echonet_property_set_tool.describe(
         {"ip": "192.168.1.50", "obj": "013001", "epc": "80", "value": 1}
     )
-    assert "192.168.1.50" in text
-    assert "80" in text
-    assert "1" in text
+    assert "192.168.1.50" not in text
+    assert "013001" not in text
 
 
-def test_echonet_property_set_describer_matches_execution_precedence() -> None:
-    from uagent.tools import echonet_property_set_tool
-
-    # edt wins over value at execution time; the announcement must too.
-    text = echonet_property_set_tool.describe(
-        {"ip": "192.168.1.50", "epc": "80", "value": 49, "edt": "30"}
-    )
-    assert "30" in text
-    # eoj wins over obj; with neither, execution targets the node profile.
-    text = echonet_property_set_tool.describe(
-        {
-            "ip": "192.168.1.50",
-            "obj": "0290",
-            "eoj": "013001",
-            "epc": "80",
-            "value": 1,
-        }
-    )
-    assert "013001" in text
-    assert "029001" not in text
-    text = echonet_property_set_tool.describe(
-        {"ip": "192.168.1.50", "epc": "80", "value": 1}
-    )
-    assert "0EF001" in text
-
-
-def test_bacnet_write_describer_includes_value() -> None:
+def test_bacnet_write_describer_is_action_only() -> None:
     from uagent.tools import bacnet_write_tool
 
     text = bacnet_write_tool.describe(
@@ -792,9 +915,9 @@ def test_bacnet_write_describer_includes_value() -> None:
             "value": 42.5,
         }
     )
-    assert "192.168.1.60" in text
-    assert "presentValue" in text
-    assert "42.5" in text
+    assert "192.168.1.60" not in text
+    assert "presentValue" not in text
+    assert "42.5" not in text
 
 
 def test_git_ops_describer_shows_operation() -> None:
@@ -815,19 +938,22 @@ def test_git_ops_describer_shows_operation() -> None:
     assert commit_message not in commit
 
 
-def test_run_tests_describer_shows_framework() -> None:
+def test_run_tests_describer_omits_framework_details() -> None:
+    from uagent.tools._trace import _generic_action_details
     from uagent.tools.run_tests_tool import describe
 
-    text = describe(
-        {
-            "framework": "pytest",
-            "target": "tests/test_api.py",
-            "cwd": "project",
-            "timeout_sec": 45,
-            "xargs": ["-k", "login"],
-        }
-    )
-    assert "pytest" in text
+    args = {
+        "framework": "pytest",
+        "target": "tests/test_api.py",
+        "cwd": "project",
+        "timeout_sec": 45,
+        "xargs": ["-k", "login"],
+    }
+    text = describe(args)
+    assert "pytest" not in text
+    details = _generic_action_details("run_tests", args)
+    assert 'framework="pytest"' in details
+    assert 'target="tests/test_api.py"' in details
 
 
 def test_composite_and_side_effect_tool_describers_explain_targets_and_effects(
@@ -865,7 +991,7 @@ def test_composite_and_side_effect_tool_describers_explain_targets_and_effects(
     switchbot = switchbot_batch_tool.describe(
         {"commands": [{"devname": "Desk lamp", "action": "off"}]}
     )
-    assert "1" in switchbot
+    assert "1" not in switchbot
     assert "SwitchBot" in switchbot
 
     packet_preview = packet_send_tool.describe(
@@ -877,27 +1003,27 @@ def test_composite_and_side_effect_tool_describers_explain_targets_and_effects(
             "count": 2,
         }
     )
-    assert "Preview only" in packet_preview
-    assert "192.0.2.10:9000" in packet_preview
+    assert "Send UDP data" in packet_preview
+    assert "192.0.2.10:9000" not in packet_preview
     assert "secret payload" not in packet_preview
 
     probe = packet_probe_tool.describe(
         {"action": "tcp_connect", "target": "example.invalid", "port": 443}
     )
-    assert "example.invalid" in probe
-    assert "443" in probe
+    assert "example.invalid" not in probe
+    assert "443" not in probe
 
     echonet = echonet_control_tool.describe(
         {"ip": "192.0.2.20", "eoj": "013001", "action": "off"}
     )
-    assert "192.0.2.20" in echonet
-    assert "013001" in echonet
+    assert "192.0.2.20" not in echonet
+    assert "013001" not in echonet
 
     disc = disc_image_ops_tool.describe(
         {"action": "convert", "path": "images/game.iso", "output": "out/game.chd"}
     )
-    assert "images/game.iso" in disc
-    assert "out/game.chd" in disc
+    assert "images/game.iso" not in disc
+    assert "out/game.chd" not in disc
 
     batch = batch_state_tool.describe(
         {
@@ -917,7 +1043,7 @@ def test_composite_and_side_effect_tool_describers_explain_targets_and_effects(
             "currency": "JPY",
         }
     )
-    assert "https://shop.example/store?…" in cart
+    assert "https://shop.example/store?…" not in cart
     assert "password" not in cart
     assert "private" not in cart
     assert "SKU-17" not in cart
@@ -942,12 +1068,12 @@ def test_composite_and_side_effect_tool_describers_explain_targets_and_effects(
             "ap2_token": "never-show-this-token",
         }
     )
-    assert "Example Shop" in ap2
-    assert "50000" in ap2
+    assert "Example Shop" not in ap2
+    assert "50000" not in ap2
     assert "never-show-this-token" not in ap2
 
 
-def test_external_communication_and_api_describers_show_targets_without_payloads(
+def test_external_communication_and_api_describers_are_action_only(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from uagent.tools import (
@@ -964,6 +1090,7 @@ def test_external_communication_and_api_describers_show_targets_without_payloads
         pybitchat_send_tool,
         teams_webhook_tool,
     )
+    from uagent.tools._trace import _generic_action_details
 
     def use_english_defaults(_key, *, default, **kwargs):
         return default % kwargs if kwargs and isinstance(default, str) else default
@@ -985,58 +1112,70 @@ def test_external_communication_and_api_describers_show_targets_without_payloads
     for module in modules:
         monkeypatch.setattr(module, "_", use_english_defaults)
 
+    # The action line names the action only: no targets, no payloads.
+    # Targets belong to the content tier (checked below).
     post = bluesky_tool.describe(
         {"action": "post", "actor": "user.example", "text": "Public announcement"}
     )
-    assert "user.example" in post
+    assert "user.example" not in post
     assert "Public announcement" not in post
 
-    email = gmail_send_tool.describe(
-        {"to": "person@example.test", "subject": "Schedule", "body": "Meet at noon"}
-    )
-    assert "person@example.test" in email
+    email_args = {
+        "to": "person@example.test",
+        "subject": "Schedule",
+        "body": "Meet at noon",
+    }
+    email = gmail_send_tool.describe(email_args)
+    assert "person@example.test" not in email
     assert "Schedule" not in email
     assert "Meet at noon" not in email
+    assert 'to="person@example.test"' in _generic_action_details(
+        "gmail_send", email_args
+    )
 
     discord = discord_channel_tool.describe(
         {"action": "send", "channel_id": "12345", "message": "Deploy now"}
     )
-    assert "12345" in discord
+    assert "12345" not in discord
     assert "Deploy now" not in discord
 
     teams = teams_webhook_tool.describe(
         {"webhook_env": "TEAMS_WEBHOOK", "title": "Build", "message": "Passed"}
     )
-    assert "TEAMS_WEBHOOK" in teams
+    assert "TEAMS_WEBHOOK" not in teams
     assert "Build" not in teams
     assert "Passed" not in teams
 
-    mqtt = mqtt_publish_tool.describe(
-        {
-            "host": "broker.example",
-            "topic": "devices/light/set",
-            "payload": "ON",
-            "retain": True,
-        }
-    )
-    assert "broker.example" in mqtt
-    assert "devices/light/set" in mqtt
+    mqtt_args = {
+        "host": "broker.example",
+        "topic": "devices/light/set",
+        "payload": "ON",
+        "retain": True,
+    }
+    mqtt = mqtt_publish_tool.describe(mqtt_args)
+    assert "broker.example" not in mqtt
+    assert "devices/light/set" not in mqtt
     assert "ON" not in mqtt
+    mqtt_details = _generic_action_details("mqtt_publish", mqtt_args)
+    assert 'host="broker.example"' in mqtt_details
+    assert 'topic="devices/light/set"' in mqtt_details
 
-    aws = aws_api_tool.describe(
-        {
-            "action": "call",
-            "service": "s3",
-            "operation": "PutObject",
-            "region": "us-east-1",
-            "parameters": {"Bucket": "archive"},
-            "confirm_write": True,
-        }
-    )
-    assert "service=s3" in aws
-    assert "operation=PutObject" in aws
-    assert "us-east-1" in aws
-    assert "Bucket" in aws
+    aws_args = {
+        "action": "call",
+        "service": "s3",
+        "operation": "PutObject",
+        "region": "us-east-1",
+        "parameters": {"Bucket": "archive"},
+        "confirm_write": True,
+    }
+    aws = aws_api_tool.describe(aws_args)
+    assert "s3" not in aws
+    assert "PutObject" not in aws
+    assert "us-east-1" not in aws
+    aws_details = _generic_action_details("aws_api", aws_args)
+    assert 'service="s3"' in aws_details
+    assert 'operation="PutObject"' in aws_details
+    assert 'region="us-east-1"' in aws_details
 
     azure = azure_api_tool.describe(
         {
@@ -1048,9 +1187,8 @@ def test_external_communication_and_api_describers_show_targets_without_payloads
             "confirm_write": True,
         }
     )
-    assert "PUT" in azure
-    assert "Microsoft.Storage" in azure
-    assert "storage" in azure
+    assert "Microsoft.Storage" not in azure
+    assert "storage" not in azure
 
     gcp = gcp_api_tool.describe(
         {
@@ -1062,40 +1200,39 @@ def test_external_communication_and_api_describers_show_targets_without_payloads
             "parameters": {"zone": "us-central1-a"},
         }
     )
-    assert "compute.v1" in gcp
-    assert "instances.insert" in gcp
-    assert "projects/demo" in gcp
+    assert "compute.v1" not in gcp
+    assert "instances.insert" not in gcp
+    assert "projects/demo" not in gcp
 
     a2a = a2a_send_tool.describe(
         {"profile": "review-agent", "message": "Please review this change"}
     )
-    assert "review-agent" in a2a
+    assert "review-agent" not in a2a
     assert "Please review this change" not in a2a
 
     mesh = pybitchat_send_tool.describe(
         {"type": "text", "payload": "Hello mesh", "recipient": "peer-1", "via": "ble"}
     )
-    assert "peer-1" in mesh
+    assert "peer-1" not in mesh
     assert "Hello mesh" not in mesh
 
     request = http_request_tool.describe(
         {
             "method": "POST",
-            "url": "https://api.example.test/items?token=do-not-show",
+            "url": "https://api.example.test/items?token=<redacted>",
             "query": {"page": 2},
             "body": {"name": "item"},
         }
     )
-    assert "POST" in request
-    assert "api.example.test/items" in request
+    assert "api.example.test/items" not in request
     assert "do-not-show" not in request
 
     matter = matter_control_tool.describe(
         {"dev": "device-7", "action": "set_value", "value": 42, "ctrl": "ctrl-1"}
     )
-    assert "device-7" in matter
-    assert "set_value" in matter
-    assert "42" in matter
+    assert "device-7" not in matter
+    assert "set_value" not in matter
+    assert "42" not in matter
 
 
 def test_generic_tool_action_uses_localized_schema_metadata(

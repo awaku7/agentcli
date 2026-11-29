@@ -59,7 +59,7 @@
       "管理対象ファイルを削除"
     ],
     "describe.danger_note": "（危険操作の実行が許可されています）",
-    "describe.summary": "%(action)s%(warning)s。"
+    "describe.summary": "%(action)s。"
   },
   "es": {
     "tool.description": "Ejecute comandos Git con restricciones de seguridad. Algunas operaciones o caracteres especiales en los argumentos pueden estar restringidos por motivos de seguridad.",
@@ -121,7 +121,7 @@
       "Eliminar archivos rastreados"
     ],
     "describe.danger_note": " (anulación de operación peligrosa habilitada)",
-    "describe.summary": "%(action)s%(warning)s."
+    "describe.summary": "%(action)s."
   },
   "fr": {
     "tool.description": "Exécutez les commandes Git avec des restrictions axées sur la sécurité. Certaines opérations ou caractères spéciaux dans les arguments peuvent être restreints pour des raisons de sécurité.",
@@ -183,7 +183,7 @@
       "Supprimer les fichiers suivis"
     ],
     "describe.danger_note": " (annulation des opérations dangereuses activée)",
-    "describe.summary": "%(action)s%(warning)s."
+    "describe.summary": "%(action)s."
   },
   "ko": {
     "tool.description": "안전 우선 제한 사항을 적용하여 Git 명령을 실행하세요. 인수의 일부 작업이나 특수 문자는 보안을 위해 제한될 수 있습니다.",
@@ -245,7 +245,7 @@
       "추적 파일 제거"
     ],
     "describe.danger_note": " (위험한 작업 무시 활성화됨)",
-    "describe.summary": "%(action)s%(warning)s."
+    "describe.summary": "%(action)s."
   },
   "de": {
     "tool.description": "Führen Sie Git-Befehle mit Sicherheitseinschränkungen aus. Einige Vorgänge oder Sonderzeichen in Argumenten können aus Sicherheitsgründen eingeschränkt sein.",
@@ -307,7 +307,7 @@
       "Verfolgte Dateien entfernen"
     ],
     "describe.danger_note": " (Überschreibung gefährlicher Vorgänge aktiviert)",
-    "describe.summary": "%(action)s%(warning)s."
+    "describe.summary": "%(action)s."
   },
   "it": {
     "tool.description": "Esegui comandi Git con restrizioni che mettono la sicurezza al primo posto. Alcune operazioni o caratteri speciali negli argomenti potrebbero essere limitati per motivi di sicurezza.",
@@ -369,7 +369,7 @@
       "Rimuovi file tracciati"
     ],
     "describe.danger_note": " (esclusione operazione pericolosa abilitata)",
-    "describe.summary": "%(action)s%(warning)s."
+    "describe.summary": "%(action)s."
   },
   "ru": {
     "tool.description": "Выполняйте команды Git с ограничениями безопасности. Некоторые операции или специальные символы в аргументах могут быть ограничены в целях безопасности.",
@@ -431,7 +431,7 @@
       "Удалить отслеживаемые файлы"
     ],
     "describe.danger_note": " (включено отключение опасной операции)",
-    "describe.summary": "%(action)s%(warning)s."
+    "describe.summary": "%(action)s."
   },
   "pt_BR": {
     "tool.description": "Execute comandos do Git com restrições de segurança. Algumas operações ou caracteres especiais em argumentos podem ser restritos por questões de segurança.",
@@ -493,7 +493,7 @@
       "Remover arquivos rastreados"
     ],
     "describe.danger_note": " (substituição de operação perigosa habilitada)",
-    "describe.summary": "%(action)s%(warning)s."
+    "describe.summary": "%(action)s."
   },
   "pt": {
     "tool.description": "Execute comandos do Git com restrições de segurança. Algumas operações ou caracteres especiais em argumentos podem ser restritos por questões de segurança.",
@@ -555,7 +555,7 @@
       "Remover arquivos rastreados"
     ],
     "describe.danger_note": " (substituição de operação perigosa habilitada)",
-    "describe.summary": "%(action)s%(warning)s."
+    "describe.summary": "%(action)s."
   },
   "id": {
     "tool.description": "Jalankan perintah Git dengan batasan yang mengutamakan keselamatan. Beberapa operasi atau karakter khusus dalam argumen mungkin dibatasi demi keamanan.",
@@ -617,7 +617,7 @@
       "Hapus file yang dilacak"
     ],
     "describe.danger_note": " (pengabaian operasi berbahaya diaktifkan)",
-    "describe.summary": "%(action)s%(warning)s."
+    "describe.summary": "%(action)s."
   },
   "vi": {
     "tool.description": "Chạy các lệnh Git với các hạn chế ưu tiên an toàn. Một số thao tác hoặc ký tự đặc biệt trong các đối số có thể bị hạn chế vì lý do bảo mật.",
@@ -679,7 +679,7 @@
       "Xóa các tệp được theo dõi"
     ],
     "describe.danger_note": " (đã bật ghi đè hoạt động nguy hiểm)",
-    "describe.summary": "%(action)s%(warning)s."
+    "describe.summary": "%(action)s."
   },
   "pl": {
     "tool.description": "Uruchamiaj polecenia Git z ograniczeniami związanymi przede wszystkim z bezpieczeństwem. Niektóre operacje lub znaki specjalne w argumentach mogą być ograniczone ze względów bezpieczeństwa.",
@@ -741,7 +741,7 @@
       "Usuń śledzone pliki"
     ],
     "describe.danger_note": " (włączono obejście niebezpiecznej operacji)",
-    "describe.summary": "%(action)s%(warning)s."
+    "describe.summary": "%(action)s."
   },
   "hi": {
     "tool.description": "सुरक्षा-प्रथम प्रतिबंधों के साथ Git कमांड चलाएँ। कुछ ऑपरेशन या विशेष वर्ण अवरुद्ध हो सकते हैं. यदि कोई आदेश अस्वीकार कर दिया जाता है तो उपयोगकर्ता से परामर्श लें।",
@@ -803,7 +803,7 @@
       "ट्रैक की गई फ़ाइलें हटाएं"
     ],
     "describe.danger_note": " (खतरनाक-ऑपरेशन ओवरराइड सक्षम)",
-    "describe.summary": "%(action)s%(warning)s."
+    "describe.summary": "%(action)s."
   },
   "ar": {
     "tool.description": "قم بتشغيل أوامر Git مع قيود السلامة أولاً. قد يتم تقييد بعض العمليات أو الأحرف الخاصة في الوسائط لأسباب تتعلق بالأمان.",
@@ -865,7 +865,7 @@
       "إزالة الملفات المتعقبة"
     ],
     "describe.danger_note": " (تم تمكين تجاوز العملية الخطيرة)",
-    "describe.summary": "%(action)s%(warning)s."
+    "describe.summary": "%(action)s."
   },
   "sv": {
     "tool.description": "Kör Git-kommandon med säkerhetsbegränsningar. Vissa operationer eller specialtecken i argument kan vara begränsade av säkerhetsskäl.",
@@ -927,7 +927,7 @@
       "Remove tracked files"
     ],
     "describe.danger_note": " (Åsidosättande av farliga operationer har aktiverats)",
-    "describe.summary": "%(action)s%(warning)s."
+    "describe.summary": "%(action)s."
   },
   "sw": {
     "tool.description": "Endesha amri za Git kwa vizuizi vya usalama kwanza. Baadhi ya shughuli au vibambo maalum katika mabishano vinaweza kuzuiwa kwa usalama.",
@@ -989,7 +989,7 @@
       "Remove tracked files"
     ],
     "describe.danger_note": " (ubatilifu wa utendakazi hatari umewashwa)",
-    "describe.summary": "%(action)s%(warning)s."
+    "describe.summary": "%(action)s."
   },
   "nb": {
     "tool.description": "Kjør Git-kommandoer med sikkerhetsbegrensninger. Noen operasjoner eller spesialtegn i argumenter kan være begrenset for sikkerheten.",
@@ -1051,7 +1051,7 @@
       "Remove tracked files"
     ],
     "describe.danger_note": " (overstyring av farlige operasjoner aktivert)",
-    "describe.summary": "%(action)s%(warning)s."
+    "describe.summary": "%(action)s."
   },
   "nl": {
     "tool.description": "Voer Git-opdrachten uit met beperkingen waarbij de veiligheid voorop staat. Sommige bewerkingen of speciale tekens in argumenten kunnen om veiligheidsredenen beperkt zijn.",
@@ -1113,7 +1113,7 @@
       "Verwijder bijgehouden bestanden"
     ],
     "describe.danger_note": " (override gevaarlijke werking ingeschakeld)",
-    "describe.summary": "%(action)s%(warning)s."
+    "describe.summary": "%(action)s."
   },
   "fi": {
     "tool.description": "Suorita Git-komentoja turvallisuuden ensisijaisina rajoituksin. Joitakin argumenttien toimintoja tai erikoismerkkejä voidaan rajoittaa turvallisuuden vuoksi.",
@@ -1175,7 +1175,7 @@
       "Remove tracked files"
     ],
     "describe.danger_note": " (vaarallisen toiminnan ohitus käytössä)",
-    "describe.summary": "%(action)s%(warning)s."
+    "describe.summary": "%(action)s."
   },
   "cs": {
     "tool.description": "Spouštějte příkazy Git s omezeními na prvním místě. Některé operace nebo speciální znaky v argumentech mohou být z bezpečnostních důvodů omezeny.",
@@ -1237,7 +1237,7 @@
       "Remove tracked files"
     ],
     "describe.danger_note": " (přepsání nebezpečné operace povoleno)",
-    "describe.summary": "%(action)s%(warning)s."
+    "describe.summary": "%(action)s."
   },
   "uk": {
     "tool.description": "Виконуйте команди Git з обмеженнями безпеки. Деякі операції або спеціальні символи в аргументах можуть бути обмежені з міркувань безпеки.",
@@ -1299,7 +1299,7 @@
       "Видалити відстежувані файли"
     ],
     "describe.danger_note": " (увімкнено перевизначення небезпечної операції)",
-    "describe.summary": "%(action)s%(warning)s."
+    "describe.summary": "%(action)s."
   },
   "tr": {
     "tool.description": "Git komutlarını önce güvenlik kısıtlamalarıyla çalıştırın. Bağımsız değişkenlerdeki bazı işlemler veya özel karakterler güvenlik nedeniyle kısıtlanabilir.",
@@ -1361,7 +1361,7 @@
       "İzlenen dosyaları kaldır"
     ],
     "describe.danger_note": " (tehlikeli işlemi geçersiz kılma etkin)",
-    "describe.summary": "%(action)s%(warning)s."
+    "describe.summary": "%(action)s."
   },
   "th": {
     "tool.description": "เรียกใช้คำสั่ง Git โดยมีข้อจำกัดด้านความปลอดภัยเป็นอันดับแรก การดำเนินการบางอย่างหรืออักขระพิเศษในอาร์กิวเมนต์อาจถูกจำกัดเพื่อความปลอดภัย",
@@ -1423,7 +1423,7 @@
       "ลบไฟล์ที่ติดตาม"
     ],
     "describe.danger_note": " (เปิดใช้งานการแทนที่การดำเนินการที่เป็นอันตราย)",
-    "describe.summary": "%(action)s%(warning)s."
+    "describe.summary": "%(action)s."
   },
   "zh_CN": {
     "tool.description": "在安全第一的限制下运行 Git 命令。为了安全起见，参数中的某些操作或特殊字符可能受到限制。",
@@ -1485,7 +1485,7 @@
       "删除跟踪文件"
     ],
     "describe.danger_note": " （危险操作超越启用）",
-    "describe.summary": "%(action)s%(warning)s。"
+    "describe.summary": "%(action)s."
   },
   "zh_TW": {
     "tool.description": "在安全第一的限制下執行 Git 指令。為了安全起見，參數中的某些操作或特殊字元可能受到限制。 ",
@@ -1547,7 +1547,7 @@
       "Remove tracked files"
     ],
     "describe.danger_note": " （危險操作超越啟用）",
-    "describe.summary": "%(action)s%(warning)s。"
+    "describe.summary": "%(action)s."
   },
   "bn": {
     "tool.description": "নিরাপত্তা-প্রথম বিধিনিষেধ সহ গিট কমান্ড চালান। আর্গুমেন্টে কিছু অপারেশন বা বিশেষ অক্ষর নিরাপত্তার জন্য সীমাবদ্ধ হতে পারে।",
@@ -1609,7 +1609,7 @@
       "Remove tracked files"
     ],
     "describe.danger_note": " (বিপজ্জনক-অপারেশন ওভাররাইড সক্ষম)",
-    "describe.summary": "%(action)s%(warning)s."
+    "describe.summary": "%(action)s."
   },
   "fa": {
     "tool.description": "فرمان‌های Git را با محدودیت‌های ایمنی اجرا کنید. برخی از عملیات یا نویسه‌های خاص در آرگومان‌ها ممکن است برای امنیت محدود شده باشند.",
@@ -1671,7 +1671,7 @@
       "Remove tracked files"
     ],
     "describe.danger_note": " (لغو عملیات خطرناک فعال است)",
-    "describe.summary": "%(action)s%(warning)s."
+    "describe.summary": "%(action)s."
   },
   "mn": {
     "tool.description": "Git командуудыг аюулгүй байдлын нэгдүгээрт хязгаарлалттайгаар ажиллуул. Аюулгүй байдлын үүднээс зарим үйлдэл эсвэл аргумент дахь тусгай тэмдэгтүүдийг хязгаарласан байж магадгүй.",
@@ -1733,7 +1733,7 @@
       "Remove tracked files"
     ],
     "describe.danger_note": " (аюултай үйлдлийг хүчингүй болгохыг идэвхжүүлсэн)",
-    "describe.summary": "%(action)s%(warning)s."
+    "describe.summary": "%(action)s."
   },
   "mr": {
     "tool.description": "सुरक्षा-प्रथम निर्बंधांसह Git कमांड चालवा. सुरक्षेसाठी आर्ग्युमेंटमधील काही ऑपरेशन्स किंवा विशेष वर्ण प्रतिबंधित केले जाऊ शकतात.",
@@ -1795,7 +1795,7 @@
       "Remove tracked files"
     ],
     "describe.danger_note": " (धोकादायक-ऑपरेशन ओव्हरराइड सक्षम)",
-    "describe.summary": "%(action)s%(warning)s."
+    "describe.summary": "%(action)s."
   },
   "el": {
     "tool.description": "Εκτέλεση εντολών Git με περιορισμούς πρώτα από την ασφάλεια. Ορισμένες λειτουργίες ή ειδικοί χαρακτήρες σε ορίσματα ενδέχεται να περιορίζονται για λόγους ασφάλειας.",
@@ -1857,7 +1857,7 @@
       "Remove tracked files"
     ],
     "describe.danger_note": " (Ενεργοποιήθηκε η παράκαμψη επικίνδυνης λειτουργίας)",
-    "describe.summary": "%(action)s%(warning)s."
+    "describe.summary": "%(action)s."
   },
   "he": {
     "tool.description": "הפעל פקודות Git עם הגבלות של Safety-first. פעולות מסוימות או תווים מיוחדים בארגומנטים עשויים להיות מוגבלים מטעמי אבטחה.",
@@ -1919,7 +1919,7 @@
       "Remove tracked files"
     ],
     "describe.danger_note": " (עקיפה של פעולה מסוכנת מופעלת)",
-    "describe.summary": "%(action)s%(warning)s."
+    "describe.summary": "%(action)s."
   },
   "hu": {
     "tool.description": "Futtassa a Git-parancsokat a biztonság előtti korlátozásokkal. Egyes műveletek vagy speciális karakterek az argumentumokban a biztonság kedvéért korlátozva lehetnek.",
@@ -1981,7 +1981,7 @@
       "Remove tracked files"
     ],
     "describe.danger_note": " (veszélyes működés felülbírálása engedélyezve)",
-    "describe.summary": "%(action)s%(warning)s."
+    "describe.summary": "%(action)s."
   },
   "ro": {
     "tool.description": "Rulați comenzile Git cu restricții de siguranță. Unele operațiuni sau caractere speciale din argumente pot fi restricționate din motive de securitate.",
@@ -2043,7 +2043,7 @@
       "Eliminați fișierele urmărite"
     ],
     "describe.danger_note": " (Anularea operațiunilor periculoase este activată)",
-    "describe.summary": "%(action)s%(warning)s."
+    "describe.summary": "%(action)s."
   },
   "fil": {
     "tool.description": "Patakbuhin ang mga utos ng Git na may mga paghihigpit sa kaligtasan. Ang ilang mga operasyon o mga espesyal na character sa mga argumento ay maaaring paghigpitan para sa seguridad.",
@@ -2105,7 +2105,7 @@
       "Alisin ang mga sinusubaybayang file"
     ],
     "describe.danger_note": " (pinagana ang pag-override sa mapanganib na operasyon)",
-    "describe.summary": "%(action)s%(warning)s."
+    "describe.summary": "%(action)s."
   },
   "ms": {
     "tool.description": "Jalankan arahan Git dengan sekatan mengutamakan keselamatan. Sesetengah operasi atau aksara khas dalam hujah mungkin dihadkan untuk keselamatan.",
@@ -2167,7 +2167,7 @@
       "Alih keluar fail yang dijejaki"
     ],
     "describe.danger_note": " (penggantian operasi berbahaya didayakan)",
-    "describe.summary": "%(action)s%(warning)s."
+    "describe.summary": "%(action)s."
   },
   "da": {
     "tool.description": "Kør Git-kommandoer med sikkerheds-først-begrænsninger. Nogle operationer eller specialtegn i argumenter kan være begrænset af sikkerhedsmæssige årsager.",
@@ -2229,7 +2229,7 @@
       "Remove tracked files"
     ],
     "describe.danger_note": " (tilsidesættelse af farlig drift aktiveret)",
-    "describe.summary": "%(action)s%(warning)s."
+    "describe.summary": "%(action)s."
   },
   "nn": {
     "tool.description": "Kjør Git-kommandoer med sikkerhetsbegrensninger. Noen operasjoner eller spesialtegn i argumenter kan være begrenset for sikkerheten.",
@@ -2291,6 +2291,6 @@
       "Remove tracked files"
     ],
     "describe.danger_note": "FARLIG OPERASJON! ",
-    "describe.summary": "%(action)s%(warning)s."
+    "describe.summary": "%(action)s."
   }
 }

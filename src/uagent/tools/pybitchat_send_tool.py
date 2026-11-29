@@ -134,15 +134,8 @@ def run_tool(args: dict[str, Any]) -> str:
 
 
 def describe(args: dict[str, Any]) -> str:
-    """Summarize the mesh destination without echoing the message payload."""
-
-    args = args or {}
-    recipient = str(args.get("recipient") or "broadcast")
-    purpose = str(_("tool.description", default="Send a message over pybitchat."))
-    return (
-        f"{purpose} (type={args.get('type') or '<unknown>'}; via={args.get('via') or 'ble'}; "
-        f"recipient={recipient}; plain={bool(args.get('plain', False))})."
-    )
+    """Localized pre-execution action line for UAGENT_SHOW_TOOL_RESULTS=2."""
+    return str(_("describe.action", default="Send a message over pybitchat."))
 
 
 TOOL_DESCRIBER = describe

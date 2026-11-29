@@ -12,7 +12,8 @@
       "bitchat send",
       "pybitchat_send",
       "メッセージ送信"
-    ]
+    ],
+    "describe.action": "pybitchatでメッセージを送信します。"
   },
   "fil": {
     "tool.description": "Magpadala ng text message o mag-anunsyo sa pybitchat BLE Mesh. Dapat na tumatakbo ang node (pybitchat_subscribe action=start).",
@@ -27,7 +28,8 @@
       "bitchat send",
       "pybitchat_send",
       "magpadala ng mensahe"
-    ]
+    ],
+    "describe.action": "Magpadala ng mensahe sa pamamagitan ng pybitchat."
   },
   "ms": {
     "tool.description": "Hantar mesej teks atau umumkan melalui pybitchat BLE Mesh. Nod mesti berjalan (pybitchat_subscribe action=start).",
@@ -42,7 +44,8 @@
       "bitchat send",
       "pybitchat_send",
       "hantar mesej"
-    ]
+    ],
+    "describe.action": "Hantar mesej melalui pybitchat."
   },
   "da": {
     "tool.description": "Send en tekstbesked eller forkynd over pybitchat BLE Mesh. Noden skal køre (pybitchat_subscribe action=start).",
@@ -57,7 +60,8 @@
       "bitchat send",
       "pybitchat_send",
       "send besked"
-    ]
+    ],
+    "describe.action": "Send en besked via pybitchat."
   },
   "nn": {
     "tool.description": "Send en tekstmelding eller kunngjør over pybitchat BLE Mesh. Noden må kjøre (pybitchat_subscribe action=start).",
@@ -72,7 +76,8 @@
       "bitchat send",
       "pybitchat_send",
       "send melding"
-    ]
+    ],
+    "describe.action": "Send ei melding via pybitchat."
   },
   "ar": {
     "tool.description": "أرسل رسالة نصية أو أعلن عبر pybitchat BLE Mesh. يجب أن تكون العقدة قيد التشغيل (إجراء pybitchat_subscribe=start).",
@@ -87,7 +92,8 @@
       "bitchat send",
       "pybitchat_send",
       "إرسال رسالة"
-    ]
+    ],
+    "describe.action": "إرسال رسالة عبر pybitchat."
   },
   "bn": {
     "tool.description": "একটি পাঠ্য বার্তা পাঠান বা pybitchat BLE মেশের মাধ্যমে ঘোষণা করুন৷ নোড অবশ্যই চলমান থাকবে (pybitchat_subscribe action=start)।",
@@ -102,7 +108,8 @@
       "bitchat send",
       "pybitchat_send",
       "বার্তা পাঠান"
-    ]
+    ],
+    "describe.action": "pybitchat-এ বার্তা পাঠান."
   },
   "cs": {
     "tool.description": "Pošlete textovou zprávu nebo oznamte přes pybitchat BLE Mesh. Uzel musí být spuštěn (pybitchat_subscribe action=start).",
@@ -117,7 +124,8 @@
       "bitchat send",
       "pybitchat_send",
       "odeslat zprávu"
-    ]
+    ],
+    "describe.action": "Odeslat zprávu přes pybitchat."
   },
   "de": {
     "tool.description": "Senden Sie eine Textnachricht oder kündigen Sie über das pybitchat BLE Mesh an. Der Knoten muss ausgeführt werden (pybitchat_subscribe action=start).",
@@ -132,7 +140,8 @@
       "bitchat send",
       "pybitchat_send",
       "Nachricht senden"
-    ]
+    ],
+    "describe.action": "Eine Nachricht über pybitchat senden."
   },
   "el": {
     "tool.description": "Στείλτε ένα μήνυμα κειμένου ή ανακοινώστε μέσω του pybitchat BLE Mesh. Ο κόμβος πρέπει να εκτελείται (pybitchat_subscribe action=start).",
@@ -147,7 +156,8 @@
       "bitchat send",
       "pybitchat_send",
       "αποστολή μηνύματος"
-    ]
+    ],
+    "describe.action": "Αποστολή μηνύματος μέσω pybitchat."
   },
   "es": {
     "tool.description": "Envíe un mensaje de texto o anuncie a través de pybitchat BLE Mesh. El nodo debe estar ejecutándose (pybitchat_subscribe action=start).",
@@ -162,7 +172,8 @@
       "bitchat send",
       "pybitchat_send",
       "enviar mensaje"
-    ]
+    ],
+    "describe.action": "Enviar un mensaje por pybitchat."
   },
   "fa": {
     "tool.description": "یک پیام متنی ارسال کنید یا از طریق pybitchat BLE Mesh اعلام کنید. گره باید در حال اجرا باشد (pybitchat_subscribe action=start).",
@@ -177,7 +188,8 @@
       "bitchat send",
       "pybitchat_send",
       "ارسال پیام"
-    ]
+    ],
+    "describe.action": "ارسال پیام از طریق pybitchat."
   },
   "fi": {
     "tool.description": "Lähetä tekstiviesti tai ilmoita pybitchat BLE Meshin kautta. Solmun on oltava käynnissä (pybitchat_subscribe action=start).",
@@ -192,7 +204,8 @@
       "bitchat send",
       "pybitchat_send",
       "lähetä viesti"
-    ]
+    ],
+    "describe.action": "Lähetä viesti pybitchatin kautta."
   },
   "fr": {
     "tool.description": "Envoyez un message texte ou annoncez via le pybitchat BLE Mesh. Le nœud doit être en cours d'exécution (pybitchat_subscribe action=start).",
@@ -207,7 +220,8 @@
       "bitchat send",
       "pybitchat_send",
       "envoyer un message"
-    ]
+    ],
+    "describe.action": "Envoyer un message via pybitchat."
   },
   "he": {
     "tool.description": "שלח הודעת טקסט או הכרזה דרך pybitchat BLE Mesh. הצומת חייב לפעול (pybitchat_subscribe action=start).",
@@ -222,7 +236,8 @@
       "bitchat send",
       "pybitchat_send",
       "שליחת הודעה"
-    ]
+    ],
+    "describe.action": "שליחת הודעה דרך pybitchat."
   },
   "hi": {
     "tool.description": "एक टेक्स्ट संदेश भेजें या पाइबिटचैट बीएलई मेश पर घोषणा करें। नोड अवश्य चलना चाहिए (pybitchat_subscribe क्रिया=प्रारंभ)।",
@@ -237,7 +252,8 @@
       "bitchat send",
       "pybitchat_send",
       "संदेश भेजें"
-    ]
+    ],
+    "describe.action": "pybitchat पर संदेश भेजें."
   },
   "hu": {
     "tool.description": "Küldjön szöveges üzenetet vagy jelentse be a pybitchat BLE Mesh-en keresztül. A csomópontnak futnia kell (pybitchat_subscribe action=start).",
@@ -252,7 +268,8 @@
       "bitchat send",
       "pybitchat_send",
       "üzenet küldése"
-    ]
+    ],
+    "describe.action": "Üzenet küldése pybitchat segítségével."
   },
   "id": {
     "tool.description": "Kirim pesan teks atau umumkan melalui pybitchat BLE Mesh. Node harus berjalan (pybitchat_subscribe action=start).",
@@ -267,7 +284,8 @@
       "bitchat send",
       "pybitchat_send",
       "kirim pesan"
-    ]
+    ],
+    "describe.action": "Kirim pesan melalui pybitchat."
   },
   "it": {
     "tool.description": "Invia un messaggio di testo o annuncia tramite BLE Mesh pybitchat. Il nodo deve essere in esecuzione (pybitchat_subscribe action=start).",
@@ -282,7 +300,8 @@
       "bitchat send",
       "pybitchat_send",
       "invia messaggio"
-    ]
+    ],
+    "describe.action": "Inviare un messaggio tramite pybitchat."
   },
   "ko": {
     "tool.description": "문자 메시지를 보내거나 pybitchat BLE Mesh를 통해 공지하세요. 노드가 실행 중이어야 합니다(pybitchat_subscribe action=start).",
@@ -297,7 +316,8 @@
       "bitchat send",
       "pybitchat_send",
       "메시지 보내기"
-    ]
+    ],
+    "describe.action": "pybitchat으로 메시지를 보냅니다."
   },
   "mn": {
     "tool.description": "Pybitchat BLE Mesh дээр мессеж илгээх эсвэл зарлах. Зангилаа ажиллаж байх ёстой (pybitchat_subscribe action=start).",
@@ -312,7 +332,8 @@
       "bitchat send",
       "pybitchat_send",
       "мессеж илгээх"
-    ]
+    ],
+    "describe.action": "pybitchat-аар мессеж илгээх."
   },
   "mr": {
     "tool.description": "एक मजकूर संदेश पाठवा किंवा pybitchat BLE Mesh वर घोषणा करा. नोड चालू असणे आवश्यक आहे (pybitchat_subscribe action=start).",
@@ -327,7 +348,8 @@
       "bitchat send",
       "pybitchat_send",
       "संदेश पाठवा"
-    ]
+    ],
+    "describe.action": "pybitchat वर संदेश पाठवा."
   },
   "nb": {
     "tool.description": "Send en tekstmelding eller kunngjør over pybitchat BLE Mesh. Noden må kjøre (pybitchat_subscribe action=start).",
@@ -342,7 +364,8 @@
       "bitchat send",
       "pybitchat_send",
       "send melding"
-    ]
+    ],
+    "describe.action": "Send en melding via pybitchat."
   },
   "nl": {
     "tool.description": "Stuur een sms-bericht of kondig het aan via de pybitchat BLE Mesh. Het knooppunt moet actief zijn (pybitchat_subscribe action=start).",
@@ -357,7 +380,8 @@
       "bitchat send",
       "pybitchat_send",
       "bericht verzenden"
-    ]
+    ],
+    "describe.action": "Een bericht via pybitchat verzenden."
   },
   "pl": {
     "tool.description": "Wyślij wiadomość tekstową lub ogłoś za pośrednictwem pybitchat BLE Mesh. Węzeł musi być uruchomiony (akcja pybitchat_subscribe=start).",
@@ -372,7 +396,8 @@
       "bitchat send",
       "pybitchat_send",
       "wyślij wiadomość"
-    ]
+    ],
+    "describe.action": "Wyślij wiadomość przez pybitchat."
   },
   "pt": {
     "tool.description": "Envie uma mensagem de texto ou anuncie pelo pybitchat BLE Mesh. O nó deve estar em execução (pybitchat_subscribe action=start).",
@@ -387,7 +412,8 @@
       "bitchat send",
       "pybitchat_send",
       "enviar mensagem"
-    ]
+    ],
+    "describe.action": "Enviar uma mensagem pelo pybitchat."
   },
   "pt_BR": {
     "tool.description": "Envie uma mensagem de texto ou anuncie pelo pybitchat BLE Mesh. O nó deve estar em execução (pybitchat_subscribe action=start).",
@@ -402,7 +428,8 @@
       "bitchat send",
       "pybitchat_send",
       "enviar mensagem"
-    ]
+    ],
+    "describe.action": "Enviar uma mensagem pelo pybitchat."
   },
   "ro": {
     "tool.description": "Trimiteți un mesaj text sau anunțați prin pybitchat BLE Mesh. Nodul trebuie să ruleze (pybitchat_subscribe action=start).",
@@ -417,7 +444,8 @@
       "bitchat send",
       "pybitchat_send",
       "trimite mesaj"
-    ]
+    ],
+    "describe.action": "Trimite un mesaj prin pybitchat."
   },
   "ru": {
     "tool.description": "Отправьте текстовое сообщение или объявите через pybitchat BLE Mesh. Узел должен быть запущен (pybitchat_subscribe action=start).",
@@ -432,7 +460,8 @@
       "bitchat send",
       "pybitchat_send",
       "отправить сообщение"
-    ]
+    ],
+    "describe.action": "Отправить сообщение через pybitchat."
   },
   "sv": {
     "tool.description": "Skicka ett textmeddelande eller meddela över pybitchat BLE Mesh. Noden måste vara igång (pybitchat_subscribe action=start).",
@@ -447,7 +476,8 @@
       "bitchat send",
       "pybitchat_send",
       "skicka meddelande"
-    ]
+    ],
+    "describe.action": "Skicka ett meddelande via pybitchat."
   },
   "sw": {
     "tool.description": "Tuma ujumbe mfupi wa maandishi au tangaza kupitia pybitchat BLE Mesh. Nodi lazima iwe inaendeshwa (pybitchat_subscribe action=start).",
@@ -462,7 +492,8 @@
       "bitchat send",
       "pybitchat_send",
       "tuma ujumbe"
-    ]
+    ],
+    "describe.action": "Tuma ujumbe kupitia pybitchat."
   },
   "th": {
     "tool.description": "ส่งข้อความหรือประกาศผ่าน pybitchat BLE Mesh โหนดจะต้องทำงานอยู่ (pybitchat_subscribe action=start)",
@@ -477,7 +508,8 @@
       "bitchat send",
       "pybitchat_send",
       "ส่งข้อความ"
-    ]
+    ],
+    "describe.action": "ส่งข้อความผ่าน pybitchat."
   },
   "tr": {
     "tool.description": "Bir kısa mesaj gönderin veya pybitchat BLE Mesh üzerinden duyuru yapın. Düğümün çalışıyor olması gerekir (pybitchat_subscribe action=start).",
@@ -492,7 +524,8 @@
       "bitchat send",
       "pybitchat_send",
       "mesaj gönder"
-    ]
+    ],
+    "describe.action": "pybitchat üzerinden mesaj gönder."
   },
   "uk": {
     "tool.description": "Надішліть текстове повідомлення або оголосите через pybitchat BLE Mesh. Вузол має бути запущеним (pybitchat_subscribe action=start).",
@@ -507,7 +540,8 @@
       "bitchat send",
       "pybitchat_send",
       "надіслати повідомлення"
-    ]
+    ],
+    "describe.action": "Надіслати повідомлення через pybitchat."
   },
   "vi": {
     "tool.description": "Gửi tin nhắn văn bản hoặc thông báo qua pybitchat BLE Mesh. Nút phải đang chạy (pybitchat_subscribe action=start).",
@@ -522,7 +556,8 @@
       "bitchat send",
       "pybitchat_send",
       "gửi tin nhắn"
-    ]
+    ],
+    "describe.action": "Gửi tin nhắn qua pybitchat."
   },
   "zh_CN": {
     "tool.description": "通过 pybitchat BLE Mesh 发送短信或公告。该节点必须正在运行（pybitchat_subscribe action=start）。",
@@ -537,7 +572,8 @@
       "bitchat send",
       "pybitchat_send",
       "发送消息"
-    ]
+    ],
+    "describe.action": "通过 pybitchat 发送消息。"
   },
   "zh_TW": {
     "tool.description": "透過 pybitchat BLE Mesh 發送簡訊或公告。該節點必須正在運行（pybitchat_subscribe action=start）。",
@@ -552,6 +588,7 @@
       "bitchat send",
       "pybitchat_send",
       "傳送訊息"
-    ]
+    ],
+    "describe.action": "透過 pybitchat 傳送訊息。"
   }
 }

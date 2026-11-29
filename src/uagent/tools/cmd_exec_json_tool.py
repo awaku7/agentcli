@@ -280,11 +280,7 @@ def run_tool(args: dict[str, Any]) -> str:
 
 def describe(args: dict[str, Any]) -> str:
     """Localized pre-execution action line for UAGENT_SHOW_TOOL_RESULTS=2."""
-    command = str((args or {}).get("command") or "").strip()
-    short_command = " ".join(command.split())[:80]
-    return _("describe.exec", default="Running: %(command)s") % {
-        "command": short_command or "?"
-    }
+    return _("describe.exec", default="Running a command.")
 
 
 TOOL_DESCRIBER = describe

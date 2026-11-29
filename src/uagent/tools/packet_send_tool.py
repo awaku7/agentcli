@@ -189,42 +189,25 @@ def describe(args: dict[str, Any]) -> str:
         labels = _SEND_ACTION_LABELS_EN
     method = dict(zip(_SEND_ACTIONS, labels)).get(action, action or "Send network data")
 
+    summary = str(
+        _(
+            "describe.summary",
+            default="%(method)s.",
+            method=method,
+        )
+    )
+    # Execution defaults dry_run to true (preview only); that effective
+    # status is not an explicitly supplied argument, so announce it as
+    # an extra line to keep previews distinguishable from transmissions.
     dry_run = args.get("dry_run", True)
-    is_dry_run = bool(dry_run) if dry_run is not None else True
-    if is_dry_run:
-        intent = str(
+    if dry_run is None or bool(dry_run):
+        summary += "\n" + str(
             _(
                 "param.dry_run.description",
                 default="Preview only; no data will be sent.",
             )
         )
-    else:
-        intent = str(
-            _(
-                "tool.description",
-                default="Send bounded TCP/UDP data.",
-            )
-        )
-    payload = args.get("payload", "")
-    if isinstance(payload, str):
-        payload_bytes = len(payload.encode("utf-8"))
-    elif isinstance(payload, (bytes, bytearray)):
-        payload_bytes = len(payload)
-    else:
-        payload_bytes = 0
-
-    return str(
-        _(
-            "describe.summary",
-            default="%(intent)s: %(method)s to %(target)s:%(port)s.",
-            intent=intent,
-            method=method,
-            target=str(args.get("target") or "<unknown target>"),
-            port=args.get("port", "?"),
-            count=args.get("count", 1),
-            payload_bytes=payload_bytes,
-        )
-    )
+    return summary
 
 
 TOOL_DESCRIBER = describe

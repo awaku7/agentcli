@@ -1491,9 +1491,11 @@ def get_tool_describer(tool_name: str) -> Optional[Callable[..., Any]]:
 def build_tool_description(tool_name: str, args: Any) -> str:
     """Return the tool-owned localized action line for ``args``, or ``""``.
 
-    The text is flattened, secret-masked, and bounded here, so callers can print
-    it unchanged. An empty string means "no describer" and the caller must fall
-    back to the classic ``name=... args=...`` trace.
+    The text is secret-masked and bounded here (line breaks between
+    the action sentence and any warning lines are kept), so callers
+    can print it unchanged. An empty string means "no describer" and
+    the caller must fall back to the classic ``name=... args=...``
+    trace.
     """
 
     describer = get_tool_describer(tool_name)
@@ -1507,9 +1509,9 @@ def build_tool_description(tool_name: str, args: Any) -> str:
         return ""
     if text is None:
         return ""
-    from ..runtime.tool_result_display import bound_display_text
+    from ..runtime.tool_result_display import bound_display_lines
 
-    return bound_display_text(text)
+    return bound_display_lines(text)
 
 
 def run_tool(name: str, args: dict[str, Any]) -> str:

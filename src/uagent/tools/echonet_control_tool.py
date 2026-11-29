@@ -820,41 +820,11 @@ def describe(args: dict[str, Any]) -> str:
         action, action or "Control device"
     )
 
-    ip = str(args.get("ip") or "<unknown IP>")
-    eoj = str(args.get("eoj") or "").strip()
-    object_code = str(args.get("obj") or "").strip()
-    if eoj:
-        target = str(
-            _(
-                "describe.target_eoj",
-                default="%(ip)s (EOJ %(eoj)s)",
-                ip=ip,
-                eoj=eoj,
-            )
-        )
-    elif object_code:
-        target = f"{ip} ({object_code})"
-    else:
-        target = str(
-            _(
-                "describe.target_default",
-                default="%(ip)s (default node profile)",
-                ip=ip,
-            )
-        )
-    value = args.get("value")
-    value_text = (
-        str(_("describe.value", default="; value %(value)s", value=value))
-        if value is not None
-        else ""
-    )
     return str(
         _(
             "describe.summary",
-            default="%(action)s on %(target)s%(value)s.",
+            default="%(action)s.",
             action=action_label,
-            target=target,
-            value=value_text,
         )
     )
 

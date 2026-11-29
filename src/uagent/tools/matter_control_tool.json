@@ -26,7 +26,8 @@
     "err.value_required": "مطلوب قيمة رقمية (0-100) للإجراء \"{action}\".",
     "param.bridge.description": "معرف الجسر (اختياري).",
     "param.ctrl.description": "معرف وحدة التحكم (اختياري).",
-    "param.dry_run.description": "إذا كان صحيحًا، فقم بالتحقق من صحة الأمر دون وضعه في قائمة الانتظار. الافتراضي: خطأ."
+    "param.dry_run.description": "إذا كان صحيحًا، فقم بالتحقق من صحة الأمر دون وضعه في قائمة الانتظار. الافتراضي: خطأ.",
+    "describe.action": "التحكم في جهاز Matter."
   },
   "bn": {
     "tool.description": "একটি ম্যাটার ডিভাইস নিয়ন্ত্রণ করুন (চালু/বন্ধ/খোলা/বন্ধ/লক/আনলক/সেট_মান)।",
@@ -55,7 +56,8 @@
     "err.value_required": "'{action}' অ্যাকশনের জন্য একটি সাংখ্যিক মান (0-100) প্রয়োজন৷",
     "param.bridge.description": "সেতু আইডি (ঐচ্ছিক)।",
     "param.ctrl.description": "কন্ট্রোলার আইডি (ঐচ্ছিক)।",
-    "param.dry_run.description": "যদি সত্য হয়, কমান্ডটি সারিবদ্ধ না করে যাচাই করুন। ডিফল্ট: মিথ্যা।"
+    "param.dry_run.description": "যদি সত্য হয়, কমান্ডটি সারিবদ্ধ না করে যাচাই করুন। ডিফল্ট: মিথ্যা।",
+    "describe.action": "Matter ডিভাইস নিয়ন্ত্রণ করুন."
   },
   "cs": {
     "tool.description": "Ovládejte zařízení Matter (on/off/open/close/lock/unlock/set_value).",
@@ -84,7 +86,8 @@
     "err.value_required": "Pro akci „{action}“ je vyžadována číselná hodnota (0–100).",
     "param.bridge.description": "ID mostu (volitelné).",
     "param.ctrl.description": "ID ovladače (volitelné).",
-    "param.dry_run.description": "Pokud je true, ověřte příkaz bez jeho zařazení do fronty. Výchozí: false."
+    "param.dry_run.description": "Pokud je true, ověřte příkaz bez jeho zařazení do fronty. Výchozí: false.",
+    "describe.action": "Ovládat zařízení Matter."
   },
   "de": {
     "tool.description": "Steuern Sie ein Matter-Gerät (ein/aus/öffnen/schließen/sperren/entsperren/Wert festlegen).",
@@ -113,7 +116,8 @@
     "err.value_required": "Für die Aktion „{action}“ ist ein numerischer Wert (0-100) erforderlich.",
     "param.bridge.description": "Bridge-ID (optional).",
     "param.ctrl.description": "Controller-ID (optional).",
-    "param.dry_run.description": "Wenn „true“, validieren Sie den Befehl, ohne ihn in die Warteschlange zu stellen. Standard: false."
+    "param.dry_run.description": "Wenn „true“, validieren Sie den Befehl, ohne ihn in die Warteschlange zu stellen. Standard: false.",
+    "describe.action": "Ein Matter-Gerät steuern."
   },
   "es": {
     "tool.description": "Controlar un dispositivo Matter (encender/apagar/abrir/cerrar/bloquear/desbloquear/establecer valor).",
@@ -142,7 +146,8 @@
     "err.action_required": "Se requiere una acción válida: {allowed}",
     "err.unsupported_device": "El tipo de dispositivo '{device_type}' no admite ninguna acción de control.",
     "err.value_required": "Se requiere un valor numérico (0-100) para la acción '{action}'.",
-    "param.dry_run.description": "Si es verdadero, valide el comando sin ponerlo en cola. Valor predeterminado: falso."
+    "param.dry_run.description": "Si es verdadero, valide el comando sin ponerlo en cola. Valor predeterminado: falso.",
+    "describe.action": "Controlar un dispositivo Matter."
   },
   "fa": {
     "tool.description": "یک دستگاه Matter را کنترل کنید (روشن/خاموش/باز/بستن/قفل/بازکردن قفل/ست_مقدار).",
@@ -171,7 +176,8 @@
     "err.value_required": "یک مقدار عددی (0-100) برای عمل \"{action}\" مورد نیاز است.",
     "param.bridge.description": "شناسه پل (اختیاری).",
     "param.ctrl.description": "شناسه کنترلر (اختیاری).",
-    "param.dry_run.description": "اگر درست است، فرمان را بدون قرار دادن در صف تأیید کنید. پیش فرض: نادرست."
+    "param.dry_run.description": "اگر درست است، فرمان را بدون قرار دادن در صف تأیید کنید. پیش فرض: نادرست.",
+    "describe.action": "کنترل یک دستگاه Matter."
   },
   "fi": {
     "tool.description": "Ohjaa Matter-laitetta (päällä/pois/avaa/sulje/lukitus/avaa/set_value).",
@@ -200,7 +206,8 @@
     "err.value_required": "Toimintoon '{action}' vaaditaan numeerinen arvo (0-100).",
     "param.bridge.description": "Bridge ID (valinnainen).",
     "param.ctrl.description": "Ohjaimen tunnus (valinnainen).",
-    "param.dry_run.description": "Jos totta, vahvista komento asettamatta sitä jonoon. Oletus: false."
+    "param.dry_run.description": "Jos totta, vahvista komento asettamatta sitä jonoon. Oletus: false.",
+    "describe.action": "Ohjaa Matter-laitetta."
   },
   "fr": {
     "tool.description": "Contrôlez un appareil Matter (on/off/open/close/lock/unlock/set_value).",
@@ -229,7 +236,8 @@
       "matière",
       "MATIÈRE",
       "marche/arrêt/ouverture/fermeture/niveau"
-    ]
+    ],
+    "describe.action": "Contrôler un appareil Matter."
   },
   "hi": {
     "tool.description": "मैटर डिवाइस को नियंत्रित करें (चालू/बंद/खुला/बंद/लॉक/अनलॉक/सेट_वैल्यू)।",
@@ -258,7 +266,8 @@
     "err.value_required": "'{action}' क्रिया के लिए एक संख्यात्मक मान (0-100) आवश्यक है।",
     "param.bridge.description": "ब्रिज आईडी (वैकल्पिक)।",
     "param.ctrl.description": "नियंत्रक आईडी (वैकल्पिक).",
-    "param.dry_run.description": "यदि सत्य है, तो आदेश को कतारबद्ध किए बिना सत्यापित करें। डिफ़ॉल्ट: ग़लत."
+    "param.dry_run.description": "यदि सत्य है, तो आदेश को कतारबद्ध किए बिना सत्यापित करें। डिफ़ॉल्ट: ग़लत.",
+    "describe.action": "Matter डिवाइस को नियंत्रित करें."
   },
   "id": {
     "tool.description": "Kontrol perangkat Matter (hidup/mati/buka/tutup/kunci/buka kunci/set_value).",
@@ -287,7 +296,8 @@
     "err.value_required": "Nilai numerik (0-100) diperlukan untuk tindakan '{action}'.",
     "param.bridge.description": "ID Jembatan (opsional).",
     "param.ctrl.description": "ID Pengontrol (opsional).",
-    "param.dry_run.description": "Jika benar, validasi perintah tanpa mengantrinya. Bawaan: salah."
+    "param.dry_run.description": "Jika benar, validasi perintah tanpa mengantrinya. Bawaan: salah.",
+    "describe.action": "Kontrol perangkat Matter."
   },
   "it": {
     "tool.description": "Controlla un dispositivo dell'argomento (on/off/open/close/lock/unlock/set_value).",
@@ -316,7 +326,8 @@
     "err.value_required": "Per l'azione '{action}' è richiesto un valore numerico (0-100).",
     "param.bridge.description": "ID ponte (facoltativo).",
     "param.ctrl.description": "ID del controller (facoltativo).",
-    "param.dry_run.description": "Se vero, convalida il comando senza metterlo in coda. Predefinito: falso."
+    "param.dry_run.description": "Se vero, convalida il comando senza metterlo in coda. Predefinito: falso.",
+    "describe.action": "Controllare un dispositivo Matter."
   },
   "ja": {
     "tool.description": "Matter デバイスを制御します (オン/オフ/オープン/クローズ/ロック/ロック解除/set_value)。",
@@ -345,7 +356,8 @@
       "問題",
       "問題",
       "オン/オフ/オープン/クローズ/レベル"
-    ]
+    ],
+    "describe.action": "Matterデバイスを操作します。"
   },
   "ko": {
     "tool.description": "Matter 장치를 제어합니다(켜기/끄기/열기/닫기/잠금/잠금 해제/설정_값).",
@@ -374,7 +386,8 @@
     "err.value_required": "'{action}' 작업에는 숫자 값(0-100)이 필요합니다.",
     "param.bridge.description": "브리지 ID(선택 사항).",
     "param.ctrl.description": "컨트롤러 ID(선택 사항).",
-    "param.dry_run.description": "true인 경우 대기열에 넣지 않고 명령의 유효성을 검사합니다. 기본값: 거짓."
+    "param.dry_run.description": "true인 경우 대기열에 넣지 않고 명령의 유효성을 검사합니다. 기본값: 거짓.",
+    "describe.action": "Matter 기기를 제어합니다."
   },
   "mn": {
     "tool.description": "Асуудлын төхөөрөмжийг удирдах (асаах/унтраах/нээх/хаах/түгжих/түгжээг тайлах/утга тохируулах).",
@@ -403,7 +416,8 @@
     "err.value_required": "'{action}' үйлдэлд тоон утга (0-100) шаардлагатай.",
     "param.bridge.description": "Bridge ID (заавал биш).",
     "param.ctrl.description": "Хянагчийн ID (заавал биш).",
-    "param.dry_run.description": "Хэрэв үнэн бол тушаалыг дараалалд оруулахгүйгээр баталгаажуулна уу. Өгөгдмөл: худал."
+    "param.dry_run.description": "Хэрэв үнэн бол тушаалыг дараалалд оруулахгүйгээр баталгаажуулна уу. Өгөгдмөл: худал.",
+    "describe.action": "Matter төхөөрөмжийг удирдах."
   },
   "mr": {
     "tool.description": "मॅटर डिव्हाइस नियंत्रित करा (चालू/बंद/ओपन/बंद/लॉक/अनलॉक/सेट_व्हॅल्यू).",
@@ -432,7 +446,8 @@
     "err.value_required": "'{action}' क्रियेसाठी अंकीय मूल्य (0-100) आवश्यक आहे.",
     "param.bridge.description": "ब्रिज आयडी (पर्यायी).",
     "param.ctrl.description": "कंट्रोलर आयडी (पर्यायी).",
-    "param.dry_run.description": "खरे असल्यास, आदेश रांगेत न ठेवता प्रमाणित करा. डीफॉल्ट: असत्य."
+    "param.dry_run.description": "खरे असल्यास, आदेश रांगेत न ठेवता प्रमाणित करा. डीफॉल्ट: असत्य.",
+    "describe.action": "Matter डिव्हाइस नियंत्रित करा."
   },
   "el": {
     "tool.description": "Ελέγξτε μια συσκευή Matter (on/off/open/close/lock/unlock/set_value).",
@@ -461,7 +476,8 @@
     "err.value_required": "Απαιτείται μια αριθμητική τιμή (0-100) για την ενέργεια \"{action}\".",
     "param.bridge.description": "Bridge ID (προαιρετικό).",
     "param.ctrl.description": "Αναγνωριστικό ελεγκτή (προαιρετικό).",
-    "param.dry_run.description": "Εάν είναι αληθές, επικυρώστε την εντολή χωρίς να την βάλετε στην ουρά. Προεπιλογή: ψευδής."
+    "param.dry_run.description": "Εάν είναι αληθές, επικυρώστε την εντολή χωρίς να την βάλετε στην ουρά. Προεπιλογή: ψευδής.",
+    "describe.action": "Έλεγχος συσκευής Matter."
   },
   "he": {
     "tool.description": "שליטה במכשיר Matter (הפעלה/כיבוי/פתיחה/סגור/נעילה/ביטול נעילה/set_value).",
@@ -490,7 +506,8 @@
     "err.value_required": "ערך מספרי (0-100) נדרש לפעולה '{action}'.",
     "param.bridge.description": "מזהה גשר (אופציונלי).",
     "param.ctrl.description": "מזהה בקר (אופציונלי).",
-    "param.dry_run.description": "אם נכון, אמת את הפקודה מבלי להעמיד אותה בתור. ברירת מחדל: שקר."
+    "param.dry_run.description": "אם נכון, אמת את הפקודה מבלי להעמיד אותה בתור. ברירת מחדל: שקר.",
+    "describe.action": "שליטה בהתקן Matter."
   },
   "hu": {
     "tool.description": "Egy Matter eszköz vezérlése (be/ki/nyitás/bezárás/zár/felold/beállított_érték).",
@@ -519,7 +536,8 @@
     "err.value_required": "A '{action}' művelethez numerikus érték (0-100) szükséges.",
     "param.bridge.description": "Hídazonosító (opcionális).",
     "param.ctrl.description": "Vezérlőazonosító (opcionális).",
-    "param.dry_run.description": "Ha igaz, érvényesítse a parancsot sorba állítás nélkül. Alapértelmezés: false."
+    "param.dry_run.description": "Ha igaz, érvényesítse a parancsot sorba állítás nélkül. Alapértelmezés: false.",
+    "describe.action": "Matter eszköz vezérlése."
   },
   "ro": {
     "tool.description": "Controlați un dispozitiv Matter (pornit/oprit/deschidere/închidere/blocare/deblocare/set_value).",
@@ -548,7 +566,8 @@
     "err.value_required": "Este necesară o valoare numerică (0-100) pentru acțiunea „{action}”.",
     "param.bridge.description": "ID pod (opțional).",
     "param.ctrl.description": "ID controler (opțional).",
-    "param.dry_run.description": "Dacă este adevărat, validați comanda fără a o pune în coadă. Implicit: false."
+    "param.dry_run.description": "Dacă este adevărat, validați comanda fără a o pune în coadă. Implicit: false.",
+    "describe.action": "Controlează un dispozitiv Matter."
   },
   "nb": {
     "tool.description": "Kontroller en Matter-enhet (på/av/åpne/lukk/lås/lås opp/sett_verdi).",
@@ -577,7 +596,8 @@
     "err.value_required": "En numerisk verdi (0-100) kreves for handlingen '{action}'.",
     "param.bridge.description": "Bro-ID (valgfritt).",
     "param.ctrl.description": "Kontroller-ID (valgfritt).",
-    "param.dry_run.description": "Hvis sant, valider kommandoen uten å sette den i kø. Standard: usant."
+    "param.dry_run.description": "Hvis sant, valider kommandoen uten å sette den i kø. Standard: usant.",
+    "describe.action": "Styr en Matter-enhet."
   },
   "nl": {
     "tool.description": "Bedien een Matter-apparaat (aan/uit/open/sluiten/vergrendelen/ontgrendelen/set_value).",
@@ -606,7 +626,8 @@
     "err.value_required": "Voor actie '{action}' is een numerieke waarde (0-100) vereist.",
     "param.bridge.description": "Bridge-ID (optioneel).",
     "param.ctrl.description": "Controller-ID (optioneel).",
-    "param.dry_run.description": "Als dit waar is, valideert u de opdracht zonder deze in de wachtrij te plaatsen. Standaard: onwaar."
+    "param.dry_run.description": "Als dit waar is, valideert u de opdracht zonder deze in de wachtrij te plaatsen. Standaard: onwaar.",
+    "describe.action": "Een Matter-apparaat bedienen."
   },
   "pl": {
     "tool.description": "Kontroluj urządzenie Matter (włącz/wyłącz/otwórz/zamknij/zablokuj/odblokuj/ustaw wartość).",
@@ -635,7 +656,8 @@
     "err.value_required": "Dla akcji „{action}” wymagana jest wartość liczbowa (0–100).",
     "param.bridge.description": "Identyfikator mostu (opcjonalnie).",
     "param.ctrl.description": "Identyfikator kontrolera (opcjonalnie).",
-    "param.dry_run.description": "Jeśli ma wartość true, zatwierdź polecenie bez umieszczania go w kolejce. Wartość domyślna: fałsz."
+    "param.dry_run.description": "Jeśli ma wartość true, zatwierdź polecenie bez umieszczania go w kolejce. Wartość domyślna: fałsz.",
+    "describe.action": "Steruj urządzeniem Matter."
   },
   "pt": {
     "tool.description": "Controle um dispositivo Matter (ligar/desligar/abrir/fechar/bloquear/desbloquear/set_value).",
@@ -664,7 +686,8 @@
     "err.value_required": "Um valor numérico (0-100) é necessário para a ação '{action}'.",
     "param.bridge.description": "ID da ponte (opcional).",
     "param.ctrl.description": "ID do controlador (opcional).",
-    "param.dry_run.description": "Se for verdade, valide o comando sem colocá-lo na fila. Padrão: falso."
+    "param.dry_run.description": "Se for verdade, valide o comando sem colocá-lo na fila. Padrão: falso.",
+    "describe.action": "Controlar um dispositivo Matter."
   },
   "pt_BR": {
     "tool.description": "Controle um dispositivo Matter (ligar/desligar/abrir/fechar/bloquear/desbloquear/set_value).",
@@ -693,7 +716,8 @@
     "err.value_required": "Um valor numérico (0-100) é necessário para a ação '{action}'.",
     "param.bridge.description": "ID da ponte (opcional).",
     "param.ctrl.description": "ID do controlador (opcional).",
-    "param.dry_run.description": "Se for verdade, valide o comando sem colocá-lo na fila. Padrão: falso."
+    "param.dry_run.description": "Se for verdade, valide o comando sem colocá-lo na fila. Padrão: falso.",
+    "describe.action": "Controlar um dispositivo Matter."
   },
   "ru": {
     "tool.description": "Управляйте устройством Материи (вкл/выкл/открытие/закрытие/блокировка/разблокировка/установка_значения).",
@@ -722,7 +746,8 @@
     "err.value_required": "Для действия «{action}» требуется числовое значение (0–100).",
     "param.bridge.description": "Идентификатор моста (необязательно).",
     "param.ctrl.description": "Идентификатор контроллера (необязательно).",
-    "param.dry_run.description": "Если это правда, подтвердите команду, не ставя ее в очередь. По умолчанию: ложь."
+    "param.dry_run.description": "Если это правда, подтвердите команду, не ставя ее в очередь. По умолчанию: ложь.",
+    "describe.action": "Управлять устройством Matter."
   },
   "sv": {
     "tool.description": "Styr en Matter-enhet (på/av/öppna/stäng/lås/lås upp/set_värde).",
@@ -751,7 +776,8 @@
     "err.value_required": "Ett numeriskt värde (0-100) krävs för åtgärden '{action}'.",
     "param.bridge.description": "Bridge ID (valfritt).",
     "param.ctrl.description": "Controller-ID (valfritt).",
-    "param.dry_run.description": "Om sant, validera kommandot utan att köa det. Standard: falskt."
+    "param.dry_run.description": "Om sant, validera kommandot utan att köa det. Standard: falskt.",
+    "describe.action": "Styr en Matter-enhet."
   },
   "sw": {
     "tool.description": "Dhibiti kifaa cha Matter (kuwasha/kuzima/fungua/funga/funga/fungua/weka_thamani).",
@@ -780,7 +806,8 @@
     "err.value_required": "Thamani ya nambari (0-100) inahitajika kwa kitendo cha '{action}'.",
     "param.bridge.description": "Kitambulisho cha daraja (si lazima).",
     "param.ctrl.description": "Kitambulisho cha Kidhibiti (si lazima).",
-    "param.dry_run.description": "Ikiwa ni kweli, thibitisha amri bila kuiweka kwenye foleni. Chaguomsingi: si kweli."
+    "param.dry_run.description": "Ikiwa ni kweli, thibitisha amri bila kuiweka kwenye foleni. Chaguomsingi: si kweli.",
+    "describe.action": "Dhibiti kifaa cha Matter."
   },
   "th": {
     "tool.description": "ควบคุมอุปกรณ์ Matter (เปิด/ปิด/เปิด/ปิด/ล็อค/ปลดล็อค/set_value)",
@@ -809,7 +836,8 @@
     "err.value_required": "ต้องใช้ค่าตัวเลข (0-100) สำหรับการดำเนินการ '{action}'",
     "param.bridge.description": "รหัสบริดจ์ (ไม่บังคับ)",
     "param.ctrl.description": "รหัสตัวควบคุม (ไม่บังคับ)",
-    "param.dry_run.description": "หากเป็นจริง ให้ตรวจสอบคำสั่งโดยไม่ต้องเข้าคิว ค่าเริ่มต้น: เท็จ"
+    "param.dry_run.description": "หากเป็นจริง ให้ตรวจสอบคำสั่งโดยไม่ต้องเข้าคิว ค่าเริ่มต้น: เท็จ",
+    "describe.action": "ควบคุมอุปกรณ์ Matter."
   },
   "tr": {
     "tool.description": "Bir Matter cihazını kontrol edin (açık/kapalı/açık/kapalı/kilitleme/kilidini açma/ayar_değeri).",
@@ -838,7 +866,8 @@
     "err.value_required": "'{action}' eylemi için sayısal bir değer (0-100) gereklidir.",
     "param.bridge.description": "Köprü Kimliği (isteğe bağlı).",
     "param.ctrl.description": "Denetleyici Kimliği (isteğe bağlı).",
-    "param.dry_run.description": "Doğruysa, komutu sıraya koymadan doğrulayın. Varsayılan: yanlış."
+    "param.dry_run.description": "Doğruysa, komutu sıraya koymadan doğrulayın. Varsayılan: yanlış.",
+    "describe.action": "Bir Matter cihazını kontrol et."
   },
   "uk": {
     "tool.description": "Керуйте пристроєм Matter (увімкнення/вимкнення/відкриття/закриття/блокування/розблокування/set_value).",
@@ -867,7 +896,8 @@
     "err.value_required": "Для дії \"{action}\" потрібне числове значення (0-100).",
     "param.bridge.description": "Bridge ID (опціонально).",
     "param.ctrl.description": "ID контролера (необов'язково).",
-    "param.dry_run.description": "Якщо істина, перевірте команду, не ставлячи її в чергу. Типове значення: false."
+    "param.dry_run.description": "Якщо істина, перевірте команду, не ставлячи її в чергу. Типове значення: false.",
+    "describe.action": "Керувати пристроєм Matter."
   },
   "vi": {
     "tool.description": "Điều khiển thiết bị Matter (bật/tắt/mở/đóng/khóa/mở khóa/set_value).",
@@ -896,7 +926,8 @@
     "err.value_required": "Giá trị số (0-100) là bắt buộc cho hành động '{action}'.",
     "param.bridge.description": "ID cầu (tùy chọn).",
     "param.ctrl.description": "ID bộ điều khiển (tùy chọn).",
-    "param.dry_run.description": "Nếu đúng, xác thực lệnh mà không cần xếp hàng. Mặc định: sai."
+    "param.dry_run.description": "Nếu đúng, xác thực lệnh mà không cần xếp hàng. Mặc định: sai.",
+    "describe.action": "Điều khiển thiết bị Matter."
   },
   "zh_CN": {
     "tool.description": "控制 Matter 设备（开/关/打开/关闭/锁定/解锁/设置值）。",
@@ -925,7 +956,8 @@
     "err.value_required": "操作“{action}”需要一个数值 (0-100)。",
     "param.bridge.description": "网桥 ID（可选）。",
     "param.ctrl.description": "控制器 ID（可选）。",
-    "param.dry_run.description": "如果为 true，则验证命令而不对其进行排队。默认值：假。"
+    "param.dry_run.description": "如果为 true，则验证命令而不对其进行排队。默认值：假。",
+    "describe.action": "控制 Matter 设备。"
   },
   "zh_TW": {
     "tool.description": "控制 Matter 裝置（開/關/開啟/關閉/鎖定/解鎖/設定值）。",
@@ -954,7 +986,8 @@
     "err.value_required": "操作「{action}」需要一個數值 (0-100)。",
     "param.bridge.description": "網橋 ID（可選）。",
     "param.ctrl.description": "控制器 ID（可選）。",
-    "param.dry_run.description": "如果為 true，則驗證命令而不對其進行排隊。預設值：假。"
+    "param.dry_run.description": "如果為 true，則驗證命令而不對其進行排隊。預設值：假。",
+    "describe.action": "控制 Matter 裝置。"
   },
   "fil": {
     "tool.description": "Kontrolin ang isang Matter device (on/off/open/close/lock/unlock/set_value).",
@@ -983,7 +1016,8 @@
       "matter",
       "MATTER",
       "on/off/open/close/lock/unlock/set_value"
-    ]
+    ],
+    "describe.action": "Kontrolin ang Matter device."
   },
   "ms": {
     "tool.description": "Kawal peranti Matter (hidup/mati/buka/tutup/kunci/buka kunci/set_value).",
@@ -1012,7 +1046,8 @@
       "jirim",
       "MATTER",
       "hidup/mati/buka/tutup/kunci/buka kunci/set_nilai"
-    ]
+    ],
+    "describe.action": "Kawal peranti Matter."
   },
   "da": {
     "tool.description": "Styr en Matter-enhed (til/fra/åbn/luk/lås/lås op/sæt_værdi).",
@@ -1041,7 +1076,8 @@
       "matter",
       "MATTER",
       "on/off/open/close/lock/unlock/set_value"
-    ]
+    ],
+    "describe.action": "Styr en Matter-enhed."
   },
   "nn": {
     "tool.description": "Kontroller en Matter-enhet (på/av/åpne/lukk/lås/lås opp/sett_verdi).",
@@ -1070,6 +1106,7 @@
       "matter",
       "MATTER",
       "på/av/åpne/lukke/låse/låse opp/sette_verdi"
-    ]
+    ],
+    "describe.action": "Styr ei Matter-eining."
   }
 }

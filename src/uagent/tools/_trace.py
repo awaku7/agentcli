@@ -52,7 +52,7 @@ def _localized_tool_action(name: str, args: dict[str, Any]) -> str:
         return ""
     try:
         from ..runtime.tool_result_display import (
-            bound_display_text,
+            bound_display_lines,
             tool_result_display_mode,
         )
 
@@ -63,7 +63,7 @@ def _localized_tool_action(name: str, args: dict[str, Any]) -> str:
         return ""
     if text is None:
         return ""
-    return bound_display_text(text)
+    return bound_display_lines(text)
 
 
 _GENERIC_ACTION_ARG_KEYS = (
@@ -71,13 +71,17 @@ _GENERIC_ACTION_ARG_KEYS = (
     "operation",
     "mode",
     "filename",
+    "filenames",
     "path",
     "paths",
     "file_path",
     "input_path",
     "output_path",
+    "output",
     "source_path",
     "target_path",
+    "src",
+    "dst",
     "pcap_path",
     "zip_path",
     "location",
@@ -110,6 +114,7 @@ _GENERIC_ACTION_ARG_KEYS = (
     "ctrl",
     "task_id",
     "value",
+    "edt",
     "selector",
     "method",
     "type",
@@ -134,6 +139,42 @@ _GENERIC_ACTION_ARG_KEYS = (
     "actions",
     "files",
     "targets",
+    "business_url",
+    "cart_id",
+    "checkout_id",
+    "mandate_id",
+    "merchant_name",
+    "currency",
+    "amount",
+    "max_amount",
+    "batch_id",
+    "new_dir",
+    "dir",
+    "file",
+    "framework",
+    "cwd",
+    "timeout_sec",
+    "xargs",
+    "args",
+    "channel_id",
+    "topic",
+    "qos",
+    "to",
+    "cc",
+    "bcc",
+    "service",
+    "region",
+    "resource",
+    "provider",
+    "api",
+    "version",
+    "memory_id",
+    "property_name",
+    "path_type",
+    "via",
+    "profile",
+    "wait_s",
+    "webhook_env",
     "body",
     "code",
     "commands",
@@ -148,6 +189,16 @@ _GENERIC_ACTION_ARG_KEYS = (
     "script",
     "text",
     "texts",
+    "dry_run",
+    "revert",
+    "overwrite",
+    "deep",
+    "confirm_write",
+    "allow_danger",
+    "allow_elevation",
+    "retain",
+    "return_immediately",
+    "plain",
 )
 
 _GENERIC_CONTENT_ARG_KEYS = frozenset(
@@ -283,12 +334,16 @@ def _tool_function_spec_for_action(name: str) -> dict[str, Any]:
     return {}
 
 
-def _generic_action_details(name: str, args: dict[str, Any]) -> list[str]:
+def _generic_action_details(
+    name: str, args: dict[str, Any], *, limit: int | None = None
+) -> list[str]:
     """Return the formatted important-argument summaries for a tool call.
 
     Shared by the generic action sentence and the tree display's content
     tier. Free-form payloads are represented by their size, not printed
-    verbatim, and values are secret-masked before formatting.
+    verbatim, and values are secret-masked before formatting. ``limit``
+    caps the list for one-line summaries; the content tier passes no
+    limit and shows every important argument, one per line.
     """
 
     try:
@@ -328,13 +383,13 @@ def _generic_action_details(name: str, args: dict[str, Any]) -> list[str]:
     details: list[str] = []
     for key in ordered_keys:
         value = safe_args.get(key)
-        if value is None or value == "":
+        if value is None or value == "" or value is False:
             continue
         parameter = properties.get(key)
         if not isinstance(parameter, dict):
             parameter = {}
         details.append(_format_generic_action_value(key, value, parameter))
-        if len(details) >= 3:
+        if limit is not None and len(details) >= limit:
             break
     return details
 
@@ -347,7 +402,7 @@ def _generic_tool_action(name: str, args: dict[str, Any]) -> str:
     Free-form payloads are represented by their size, not printed verbatim.
     """
 
-    summary = "; ".join(_generic_action_details(name, args)) or name
+    summary = "; ".join(_generic_action_details(name, args, limit=3)) or name
     return str(
         _(
             "trace.generic_action",
@@ -376,7 +431,9 @@ def tool_action_sentence(name: str, args: dict[str, Any]) -> str:
 
     text = build_tool_description(name, args)
     if text:
-        return text
+        # Remote progress feeds carry the action sentence only; any
+        # extra describer lines (warnings) stay on the local display.
+        return text.split("\n", 1)[0]
     try:
         from ..runtime.tool_result_display import bound_display_text
 
@@ -538,6 +595,12 @@ def _emit_tool_trace(name: str, args: dict[str, Any]) -> None:
     try:
         localized = _localized_tool_action(name, args)
         body = _tool_trace_body(name, args)
+        # A describer may add extra lines after the action sentence
+        # (warnings, derived details); they are inserted as their own
+        # lines under the action line.
+        extra_lines: list[str] = []
+        if localized and "\n" in body:
+            body, *extra_lines = body.split("\n")
 
         # The timestamp is opt-in (UAGENT_TOOL_TRACE_TIMESTAMP);
         # by default the trace line is just the prefix and body.
@@ -567,15 +630,28 @@ def _emit_tool_trace(name: str, args: dict[str, Any]) -> None:
                 from .. import core as _core
 
                 if bool(getattr(_core, "_is_web", False)):
-                    # Web already has room-scoped message delivery. Reuse the
-                    # same masked/localized text as CLI without exposing raw
-                    # tool results or writing trace data to model history.
+                    # Web already has room-scoped message delivery. Reuse
+                    # the same masked/localized text as CLI without exposing
+                    # raw tool results or writing trace data to model
+                    # history. The content tier (extra lines and argument
+                    # details) is part of that text, as on the CLI.
                     try:
-                        from ..runtime.tool_result_display import bound_display_text
+                        from ..runtime.tool_result_display import (
+                            bound_display_lines,
+                            bound_display_text,
+                        )
 
                         sink = getattr(get_callbacks(), "tool_trace", None)
                         if sink is not None:
-                            sink(name, bound_display_text(body))
+                            if localized:
+                                tier_lines = [
+                                    body,
+                                    *extra_lines,
+                                    *_generic_action_details(name, args),
+                                ]
+                                sink(name, bound_display_lines("\n".join(tier_lines)))
+                            else:
+                                sink(name, bound_display_text(body))
                     except Exception:
                         pass
                     return
@@ -598,12 +674,14 @@ def _emit_tool_trace(name: str, args: dict[str, Any]) -> None:
                     # without limit when a result line never arrives.
                     del _PENDING_TRACES[:-64]
                     if localized:
-                        # Content tier: the important arguments, under
-                        # the describer's action sentence. Tools without
-                        # a describer already carry them in the sentence.
-                        details = _generic_action_details(name, args)
-                        if details:
-                            _emit_trace_line("└ " + "; ".join(details))
+                        for extra in extra_lines:
+                            _emit_trace_line("└ " + extra)
+                        # Content tier: the important arguments, one per
+                        # line under the describer's action sentence.
+                        # Tools without a describer already carry them
+                        # in the sentence.
+                        for detail in _generic_action_details(name, args):
+                            _emit_trace_line("└ " + detail)
             except Exception:
                 print(f"{trace_prefix}{ts_prefix}{body}", flush=True)
     except Exception:

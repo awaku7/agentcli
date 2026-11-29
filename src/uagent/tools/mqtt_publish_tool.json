@@ -21,7 +21,8 @@
       "رسالة",
       "موضوع",
       "يتصل"
-    ]
+    ],
+    "describe.action": "نشر رسالة MQTT."
   },
   "bn": {
     "tool.description": "একটি MQTT বিষয়ে একটি বার্তা প্রকাশ করুন। সংযোগ করে, প্রকাশ করে এবং সংযোগ বিচ্ছিন্ন করে।",
@@ -45,7 +46,8 @@
       "বার্তা",
       "বিষয়",
       "সংযোগ করে"
-    ]
+    ],
+    "describe.action": "MQTT বার্তা প্রকাশ করুন."
   },
   "cs": {
     "tool.description": "Publikování zprávy k tématu MQTT. Připojuje, publikuje a odpojuje.",
@@ -69,7 +71,8 @@
       "zpráva",
       "téma",
       "připojí"
-    ]
+    ],
+    "describe.action": "Publikovat zprávu MQTT."
   },
   "de": {
     "tool.description": "Veröffentlichen Sie eine Nachricht zu einem MQTT-Thema. Verbindet, veröffentlicht und trennt die Verbindung.",
@@ -93,7 +96,8 @@
       "Nachricht",
       "Thema",
       "verbindet"
-    ]
+    ],
+    "describe.action": "Eine MQTT-Nachricht veröffentlichen."
   },
   "el": {
     "tool.description": "Δημοσιεύστε ένα μήνυμα σε ένα θέμα MQTT. Συνδέει, δημοσιεύει και αποσυνδέει.",
@@ -117,7 +121,8 @@
       "μήνυμα",
       "θέμα",
       "συνδέει"
-    ]
+    ],
+    "describe.action": "Δημοσίευση μηνύματος MQTT."
   },
   "es": {
     "tool.description": "Publicar un mensaje en un tema MQTT. Conecta, publica y desconecta.",
@@ -141,7 +146,8 @@
       "mensaje",
       "tema",
       "conecta"
-    ]
+    ],
+    "describe.action": "Publicar un mensaje MQTT."
   },
   "fa": {
     "tool.description": "یک پیام به موضوع MQTT منتشر کنید. وصل می کند، منتشر می کند و قطع می کند.",
@@ -165,7 +171,8 @@
       "پیام",
       "موضوع",
       "متصل می‌شود"
-    ]
+    ],
+    "describe.action": "انتشار یک پیام MQTT."
   },
   "fi": {
     "tool.description": "Julkaise viesti MQTT-aiheeseen. Yhdistää, julkaisee ja katkaisee yhteyden.",
@@ -189,7 +196,8 @@
       "viesti",
       "aihe",
       "yhdistää"
-    ]
+    ],
+    "describe.action": "Julkaise MQTT-viesti."
   },
   "fr": {
     "tool.description": "Publiez un message dans un sujet MQTT. Se connecte, publie et se déconnecte.",
@@ -213,7 +221,8 @@
       "messages",
       "sujet",
       "se connecte"
-    ]
+    ],
+    "describe.action": "Publier un message MQTT."
   },
   "he": {
     "tool.description": "פרסם הודעה לנושא MQTT. מתחבר, מפרסם ומתנתק.",
@@ -237,7 +246,8 @@
       "הודעה",
       "נושא",
       "מתחבר"
-    ]
+    ],
+    "describe.action": "פרסום הודעת MQTT."
   },
   "hi": {
     "tool.description": "किसी MQTT विषय पर एक संदेश प्रकाशित करें. जोड़ता है, प्रकाशित करता है और विच्छेदित करता है।",
@@ -261,7 +271,8 @@
       "संदेश",
       "विषय",
       "कनेक्ट करता है"
-    ]
+    ],
+    "describe.action": "MQTT संदेश प्रकाशित करें."
   },
   "hu": {
     "tool.description": "Üzenet közzététele egy MQTT témában. Csatlakozik, közzéteszi és leválasztja.",
@@ -285,7 +296,8 @@
       "üzenet",
       "téma",
       "csatlakozik"
-    ]
+    ],
+    "describe.action": "MQTT üzenet közzététele."
   },
   "id": {
     "tool.description": "Publikasikan pesan ke topik MQTT. Menghubungkan, menerbitkan, dan memutuskan sambungan.",
@@ -309,7 +321,8 @@
       "pesan",
       "topik",
       "menghubungkan"
-    ]
+    ],
+    "describe.action": "Terbitkan pesan MQTT."
   },
   "it": {
     "tool.description": "Pubblica un messaggio su un argomento MQTT. Connette, pubblica e disconnette.",
@@ -333,7 +346,8 @@
       "messaggio",
       "argomento",
       "si collega"
-    ]
+    ],
+    "describe.action": "Pubblicare un messaggio MQTT."
   },
   "ja": {
     "tool.description": "MQTT トピックにメッセージをパブリッシュします。接続、公開、切断します。",
@@ -357,7 +371,8 @@
       "メッセージ",
       "トピック",
       "接続します"
-    ]
+    ],
+    "describe.action": "MQTTメッセージを送信します。"
   },
   "ko": {
     "tool.description": "MQTT 주제에 메시지를 게시합니다. 연결하고, 게시하고, 연결을 끊습니다.",
@@ -381,7 +396,8 @@
       "메시지",
       "주제",
       "연결하다"
-    ]
+    ],
+    "describe.action": "MQTT 메시지를 발행합니다."
   },
   "mn": {
     "tool.description": "MQTT сэдэвт мессеж нийтлэх. Холбох, нийтлэх, салгах.",
@@ -405,7 +421,8 @@
       "мессеж",
       "сэдэв",
       "холбогддог"
-    ]
+    ],
+    "describe.action": "MQTT мессеж нийтлэх."
   },
   "mr": {
     "tool.description": "MQTT विषयावर संदेश प्रकाशित करा. कनेक्ट करते, प्रकाशित करते आणि डिस्कनेक्ट करते.",
@@ -429,7 +446,8 @@
       "संदेश",
       "विषय",
       "कनेक्ट करते"
-    ]
+    ],
+    "describe.action": "MQTT संदेश प्रकाशित करा."
   },
   "nb": {
     "tool.description": "Publiser en melding til et MQTT-emne. Kobler til, publiserer og kobler fra.",
@@ -453,7 +471,8 @@
       "melding",
       "emne",
       "kobler til"
-    ]
+    ],
+    "describe.action": "Publiser en MQTT-melding."
   },
   "nl": {
     "tool.description": "Publiceer een bericht naar een MQTT-onderwerp. Verbindt, publiceert en verbreekt de verbinding.",
@@ -477,7 +496,8 @@
       "bericht",
       "onderwerp",
       "verbindt"
-    ]
+    ],
+    "describe.action": "Een MQTT-bericht publiceren."
   },
   "pl": {
     "tool.description": "Opublikuj wiadomość w temacie MQTT. Łączy, publikuje i rozłącza.",
@@ -501,7 +521,8 @@
       "wiadomość",
       "temat",
       "łączy"
-    ]
+    ],
+    "describe.action": "Opublikuj wiadomość MQTT."
   },
   "pt": {
     "tool.description": "Publique uma mensagem em um tópico MQTT. Conecta, publica e desconecta.",
@@ -525,7 +546,8 @@
       "mensagem",
       "tópico",
       "liga"
-    ]
+    ],
+    "describe.action": "Publicar uma mensagem MQTT."
   },
   "pt_BR": {
     "tool.description": "Publique uma mensagem em um tópico MQTT. Conecta, publica e desconecta.",
@@ -549,7 +571,8 @@
       "mensagem",
       "tópico",
       "conecta"
-    ]
+    ],
+    "describe.action": "Publicar uma mensagem MQTT."
   },
   "ro": {
     "tool.description": "Publicați un mesaj la un subiect MQTT. Conectează, publică și deconectează.",
@@ -573,7 +596,8 @@
       "mesaj",
       "subiect",
       "conectează"
-    ]
+    ],
+    "describe.action": "Publică un mesaj MQTT."
   },
   "ru": {
     "tool.description": "Опубликуйте сообщение в теме MQTT. Подключается, публикуется и отключается.",
@@ -597,7 +621,8 @@
       "сообщение",
       "тема",
       "подключается"
-    ]
+    ],
+    "describe.action": "Опубликовать сообщение MQTT."
   },
   "sv": {
     "tool.description": "Publicera ett meddelande till ett MQTT-ämne. Ansluter, publicerar och kopplar bort.",
@@ -621,7 +646,8 @@
       "meddelande",
       "ämne",
       "ansluter"
-    ]
+    ],
+    "describe.action": "Publicera ett MQTT-meddelande."
   },
   "sw": {
     "tool.description": "Chapisha ujumbe kwa mada ya MQTT. Huunganisha, kuchapisha na kutenganisha.",
@@ -645,7 +671,8 @@
       "ujumbe",
       "mada",
       "huunganisha"
-    ]
+    ],
+    "describe.action": "Chapisha ujumbe wa MQTT."
   },
   "th": {
     "tool.description": "เผยแพร่ข้อความไปยังหัวข้อ MQTT เชื่อมต่อ เผยแพร่ และยกเลิกการเชื่อมต่อ",
@@ -669,7 +696,8 @@
       "ข้อความ",
       "หัวข้อ",
       "เชื่อมต่อ"
-    ]
+    ],
+    "describe.action": "เผยแพร่ข้อความ MQTT."
   },
   "tr": {
     "tool.description": "Bir MQTT konusuna mesaj yayınlayın. Bağlanır, yayınlar ve bağlantıyı keser.",
@@ -693,7 +721,8 @@
       "mesaj",
       "konu",
       "bağlanır"
-    ]
+    ],
+    "describe.action": "Bir MQTT mesajı yayınla."
   },
   "uk": {
     "tool.description": "Опублікуйте повідомлення в темі MQTT. Підключає, публікує та відключає.",
@@ -717,7 +746,8 @@
       "повідомлення",
       "тема",
       "підключається"
-    ]
+    ],
+    "describe.action": "Опублікувати повідомлення MQTT."
   },
   "vi": {
     "tool.description": "Xuất bản tin nhắn đến một chủ đề MQTT. Kết nối, xuất bản và ngắt kết nối.",
@@ -741,7 +771,8 @@
       "tin nhắn",
       "chủ đề",
       "kết nối"
-    ]
+    ],
+    "describe.action": "Xuất bản tin nhắn MQTT."
   },
   "zh_CN": {
     "tool.description": "向 MQTT 主题发布消息。连接、发布和断开连接。",
@@ -765,7 +796,8 @@
       "消息",
       "主题",
       "连接"
-    ]
+    ],
+    "describe.action": "发布 MQTT 消息。"
   },
   "zh_TW": {
     "tool.description": "向 MQTT 主題發布訊息。連接、發布和斷開連接。",
@@ -789,7 +821,8 @@
       "訊息",
       "主題",
       "連線"
-    ]
+    ],
+    "describe.action": "發佈 MQTT 訊息。"
   },
   "fil": {
     "tool.description": "Mag-publish ng mensahe sa isang paksa ng MQTT. Kumokonekta, naglalathala, at nagdidiskonekta.",
@@ -813,7 +846,8 @@
       "message",
       "topic",
       "nag-uugnay"
-    ]
+    ],
+    "describe.action": "Mag-publish ng MQTT message."
   },
   "ms": {
     "tool.description": "Terbitkan mesej kepada topik MQTT. Menyambung, menerbitkan dan memutuskan sambungan.",
@@ -837,7 +871,8 @@
       "mesej",
       "topik",
       "bersambung"
-    ]
+    ],
+    "describe.action": "Terbitkan mesej MQTT."
   },
   "da": {
     "tool.description": "Udgiv en besked til et MQTT-emne. Opretter forbindelse, udgiver og afbryder.",
@@ -861,7 +896,8 @@
       "message",
       "topic",
       "connects"
-    ]
+    ],
+    "describe.action": "Publicer en MQTT-besked."
   },
   "nn": {
     "tool.description": "Publiser en melding til et MQTT-emne. Kobler til, publiserer og kobler frå.",
@@ -885,6 +921,7 @@
       "message",
       "topic",
       "connects"
-    ]
+    ],
+    "describe.action": "Publiser ei MQTT-melding."
   }
 }

@@ -660,16 +660,8 @@ def run_tool(args: dict[str, Any]) -> str:
 
 
 def describe(args: dict[str, Any]) -> str:
-    """Summarize the Matter device, selected control action, and value."""
-
-    args = args or {}
-    purpose = str(_("tool.description", default="Control a Matter device."))
-    return (
-        f"{purpose} (device={args.get('dev') or '<missing>'}; "
-        f"action={args.get('action') or '<unknown>'}; value={args.get('value', '<not set>')}; "
-        f"controller={args.get('ctrl') or '<default>'}; bridge={args.get('bridge') or '<default>'}; "
-        f"dry_run={bool(args.get('dry_run', False))})."
-    )
+    """Localized pre-execution action line for UAGENT_SHOW_TOOL_RESULTS=2."""
+    return str(_("describe.action", default="Control a Matter device."))
 
 
 TOOL_DESCRIBER = describe

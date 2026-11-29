@@ -14,7 +14,7 @@
     "describe.line_item": "%(item_id)s × %(quantity)s%(variant)s",
     "describe.variant": " (البديل: %(variant_id)s)",
     "describe.no_items": "لم يتم تحديد أي عناصر",
-    "describe.summary": "%(action)s في %(business_url)s."
+    "describe.summary": "%(action)s."
   },
   "bn": {
     "tool.description": "UCP এর মাধ্যমে একটি শপিং কার্ট তৈরি করুন, পুনরুদ্ধার করুন বা আপডেট করুন। একটি নতুন কার্ট তৈরি করতে mode='create', পুনরুদ্ধার করতে mode='get', অথবা লাইন আইটেমগুলি সংশোধন করতে mode='update' ব্যবহার করুন।",
@@ -31,7 +31,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s%(variant)s",
     "describe.variant": " (ভেরিয়েন্ট: %(variant_id)s)",
     "describe.no_items": "কোন লাইন আইটেম নির্দিষ্ট",
-    "describe.summary": "%(business_url)s-এ %(action)s."
+    "describe.summary": "%(action)s."
   },
   "cs": {
     "tool.description": "Vytvořte, načtěte nebo aktualizujte nákupní košík prostřednictvím UCP. Použijte mode='create' k vytvoření nového košíku, mode='get' k načtení nebo mode='update' k úpravě řádkových položek.",
@@ -48,7 +48,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s%(variant)s",
     "describe.variant": " (varianta: %(variant_id)s)",
     "describe.no_items": "nebyly zadány žádné řádkové položky",
-    "describe.summary": "%(action)s na %(business_url)s."
+    "describe.summary": "%(action)s."
   },
   "da": {
     "tool.description": "Opret, hent eller opdater en indkøbskurv via UCP. Brug mode='create' til at oprette en ny indkøbskurv, mode='get' for at hente, eller mode='update' til at ændre linjeposter.",
@@ -65,7 +65,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s%(variant)s",
     "describe.variant": " (variant: %(variant_id)s)",
     "describe.no_items": "ingen linjeposter angivet",
-    "describe.summary": "%(action)s på %(business_url)s."
+    "describe.summary": "%(action)s."
   },
   "de": {
     "tool.description": "Erstellen, Abrufen oder Aktualisieren eines Warenkorbs über UCP. Verwenden Sie mode='create', um einen neuen Warenkorb zu erstellen, mode='get' zum Abrufen oder mode='update', um Einzelposten zu ändern.",
@@ -82,7 +82,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s%(variant)s",
     "describe.variant": " (Variante: %(variant_id)s)",
     "describe.no_items": "Keine Einzelposten angegeben",
-    "describe.summary": "%(action)s bei %(business_url)s."
+    "describe.summary": "%(action)s."
   },
   "el": {
     "tool.description": "Δημιουργήστε, ανακτήστε ή ενημερώστε ένα καλάθι αγορών μέσω UCP. Χρησιμοποιήστε mode='create' για να δημιουργήσετε ένα νέο καλάθι, mode='get' για ανάκτηση ή mode='update' για να τροποποιήσετε στοιχεία γραμμής.",
@@ -99,7 +99,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s%(variant)s",
     "describe.variant": " (παραλλαγή: %(variant_id)s)",
     "describe.no_items": "δεν έχουν καθοριστεί στοιχεία γραμμής",
-    "describe.summary": "%(action)s στο %(business_url)s."
+    "describe.summary": "%(action)s."
   },
   "es": {
     "tool.description": "Cree, recupere o actualice un carrito de compras a través de UCP. Utilice mode='create' para crear un nuevo carrito, mode='get' para recuperarlo o mode='update' para modificar líneas de pedido.",
@@ -116,7 +116,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s%(variant)s",
     "describe.variant": " (variante: %(variant_id)s)",
     "describe.no_items": "no se han especificado líneas de pedido",
-    "describe.summary": "%(action)s en %(business_url)s."
+    "describe.summary": "%(action)s."
   },
   "fa": {
     "tool.description": "یک سبد خرید از طریق UCP ایجاد، بازیابی یا به روز کنید. از mode='create' برای ایجاد یک سبد خرید جدید، mode='get' برای بازیابی، یا mode='update' برای اصلاح موارد خط استفاده کنید.",
@@ -133,7 +133,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s%(variant)s",
     "describe.variant": " (نوع: %(variant_id)s)",
     "describe.no_items": "هیچ مورد خطی مشخص نشده است",
-    "describe.summary": "%(action)s در %(business_url)s."
+    "describe.summary": "%(action)s."
   },
   "fi": {
     "tool.description": "Luo, nouda tai päivitä ostoskori UCP:n kautta. Käytä mode='create' uuden ostoskorin luomiseen, mode='get' noutamiseen tai mode='update' rivikohtien muokkaamiseen.",
@@ -150,7 +150,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s%(variant)s",
     "describe.variant": " (muunnelma: %(variant_id)s)",
     "describe.no_items": "rivikohtia ei ole määritetty",
-    "describe.summary": "%(action)s osoitteessa %(business_url)s."
+    "describe.summary": "%(action)s."
   },
   "fil": {
     "tool.description": "Gumawa, kumuha, o mag-update ng shopping cart sa pamamagitan ng UCP. Gamitin ang mode='create' para gumawa ng bagong cart, mode='get' to retrieve, o mode='update' para baguhin ang line item.",
@@ -167,7 +167,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s%(variant)s",
     "describe.variant": " (variant: %(variant_id)s)",
     "describe.no_items": "walang tinukoy na line item",
-    "describe.summary": "%(action)s sa %(business_url)s."
+    "describe.summary": "%(action)s."
   },
   "fr": {
     "tool.description": "Créez, récupérez ou mettez à jour un panier via UCP. Utilisez mode='create' pour créer un nouveau panier, mode='get' pour le récupérer ou mode='update' pour modifier les éléments de campagne.",
@@ -184,7 +184,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s%(variant)s",
     "describe.variant": "(variante : %(variant_id)s)",
     "describe.no_items": "aucun élément de campagne spécifié",
-    "describe.summary": "%(action)s sur %(business_url)s."
+    "describe.summary": "%(action)s."
   },
   "he": {
     "tool.description": "צור, אחזר או עדכן עגלת קניות באמצעות UCP. השתמש ב-mode='create' כדי ליצור עגלה חדשה, ב-mode='get' כדי לאחזר, או ב-mode='update' כדי לשנות פריטים.",
@@ -201,7 +201,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s%(variant)s",
     "describe.variant": " (גרסה: %(variant_id)s)",
     "describe.no_items": "לא צוינו פריטים",
-    "describe.summary": "%(action)s ב-%(business_url)s."
+    "describe.summary": "%(action)s."
   },
   "hi": {
     "tool.description": "यूसीपी के माध्यम से शॉपिंग कार्ट बनाएं, पुनः प्राप्त करें या अपडेट करें। नया कार्ट बनाने के लिए mode='create', पुनर्प्राप्त करने के लिए mode='get', या पंक्ति वस्तुओं को संशोधित करने के लिए mode='update' का उपयोग करें।",
@@ -218,7 +218,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s%(variant)s",
     "describe.variant": " (वेरिएंट: %(variant_id)s)",
     "describe.no_items": "कोई पंक्ति वस्तु निर्दिष्ट नहीं",
-    "describe.summary": "%(business_url)s पर %(action)s."
+    "describe.summary": "%(action)s."
   },
   "hu": {
     "tool.description": "Bevásárlókosár létrehozása, visszakeresése vagy frissítése UCP-n keresztül. A mode='create' használatával új kosarat hozhat létre, a mode='get'-et lekérheti, vagy a mode='update'-t a sorok módosításához.",
@@ -235,7 +235,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s%(variant)s",
     "describe.variant": " (változat: %(variant_id)s)",
     "describe.no_items": "nincsenek megadva sorok",
-    "describe.summary": "%(action)s itt: %(business_url)s."
+    "describe.summary": "%(action)s."
   },
   "id": {
     "tool.description": "Membuat, mengambil, atau memperbarui keranjang belanja melalui UCP. Gunakan mode='buat' untuk membuat keranjang baru, mode='dapatkan' untuk mengambil, atau mode='perbarui' untuk mengubah item baris.",
@@ -252,7 +252,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s%(variant)s",
     "describe.variant": " (varian: %(variant_id)s)",
     "describe.no_items": "tidak ada item baris yang ditentukan",
-    "describe.summary": "%(action)s di %(business_url)s."
+    "describe.summary": "%(action)s."
   },
   "it": {
     "tool.description": "Crea, recupera o aggiorna un carrello degli acquisti tramite UCP. Utilizza mode='create' per creare un nuovo carrello, mode='get' per recuperare o mode='update' per modificare gli elementi pubblicitari.",
@@ -269,7 +269,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s%(variant)s",
     "describe.variant": " (variante: %(variant_id)s)",
     "describe.no_items": "nessun elemento pubblicitario specificato",
-    "describe.summary": "%(action)s su %(business_url)s."
+    "describe.summary": "%(action)s."
   },
   "ja": {
     "tool.description": "UCP 経由でショッピング カートを作成、取得、または更新します。新しいカートを作成するには mode='create' を使用し、取得するには mode='get' を、品目を変更するには mode='update' を使用します。",
@@ -286,7 +286,7 @@
     "describe.line_item": "%(item_id)s × %(quantity)s%(variant)s",
     "describe.variant": "（バリエーション: %(variant_id)s）",
     "describe.no_items": "商品は指定されていません",
-    "describe.summary": "%(business_url)sで%(action)sします。"
+    "describe.summary": "%(action)sします。"
   },
   "ko": {
     "tool.description": "UCP를 통해 장바구니를 생성, 검색 또는 업데이트합니다. 새 장바구니를 만들려면 mode='create'를 사용하고, 검색하려면 mode='get'을 사용하고, 광고 항목을 수정하려면 mode='update'를 사용하세요.",
@@ -303,7 +303,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s%(variant)s",
     "describe.variant": " (변형: %(variant_id)s)",
     "describe.no_items": "지정된 광고 항목이 없습니다.",
-    "describe.summary": "%(business_url)s에서 %(action)s."
+    "describe.summary": "%(action)s."
   },
   "mn": {
     "tool.description": "UCP-ээр дамжуулан сагс үүсгэх, татах, шинэчлэх боломжтой. Шинэ тэрэг үүсгэхийн тулд mode='create', авахын тулд mode='get', мөрийн зүйлийг өөрчлөхийн тулд mode='update'-г ашиглана уу.",
@@ -320,7 +320,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s%(variant)s",
     "describe.variant": " (хувилбар: %(variant_id)s)",
     "describe.no_items": "тодорхой мөрийн зүйл байхгүй",
-    "describe.summary": "%(business_url)s дээр %(action)s."
+    "describe.summary": "%(action)s."
   },
   "mr": {
     "tool.description": "UCP द्वारे शॉपिंग कार्ट तयार करा, पुनर्प्राप्त करा किंवा अपडेट करा. नवीन कार्ट तयार करण्यासाठी mode='create' वापरा, retrieve करण्यासाठी mode='get' किंवा line आयटम सुधारण्यासाठी mode='update' वापरा.",
@@ -337,7 +337,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s%(variant)s",
     "describe.variant": " (प्रकार: %(variant_id)s)",
     "describe.no_items": "कोणतीही लाइन आयटम निर्दिष्ट नाहीत",
-    "describe.summary": "%(business_url)s वर %(action)s."
+    "describe.summary": "%(action)s."
   },
   "ms": {
     "tool.description": "Buat, dapatkan semula atau kemas kini troli beli-belah melalui UCP. Gunakan mod='create' untuk membuat troli baharu, mod='get' untuk mendapatkan semula atau mod='kemas kini' untuk mengubah suai item baris.",
@@ -354,7 +354,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s%(variant)s",
     "describe.variant": " (varian: %(variant_id)s)",
     "describe.no_items": "tiada item baris dinyatakan",
-    "describe.summary": "%(action)s di %(business_url)s."
+    "describe.summary": "%(action)s."
   },
   "nb": {
     "tool.description": "Opprett, hent eller oppdater en handlekurv via UCP. Bruk mode='create' for å opprette en ny handlekurv, mode='get' for å hente, eller mode='update' for å endre ordrelinjer.",
@@ -371,7 +371,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s%(variant)s",
     "describe.variant": " (variant: %(variant_id)s)",
     "describe.no_items": "ingen artikler spesifisert",
-    "describe.summary": "%(action)s på %(business_url)s."
+    "describe.summary": "%(action)s."
   },
   "nl": {
     "tool.description": "Maak, haal of update een winkelwagentje via UCP. Gebruik mode='create' om een ​​nieuw winkelwagentje te maken, mode='get' om op te halen, of mode='update' om regelitems te wijzigen.",
@@ -388,7 +388,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s%(variant)s",
     "describe.variant": " (variant: %(variant_id)s)",
     "describe.no_items": "er zijn geen regelitems opgegeven",
-    "describe.summary": "%(action)s op %(business_url)s."
+    "describe.summary": "%(action)s."
   },
   "nn": {
     "tool.description": "Opprett, hent eller oppdater en handlekurv via UCP. Bruk mode='create' for å lage en ny handlekurv, mode='get' for å hente, eller mode='update' for å endre linjeelementer.",
@@ -405,7 +405,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s%(variant)s",
     "describe.variant": " (variant: %(variant_id)s)",
     "describe.no_items": "Varelinje(r)",
-    "describe.summary": "%(action)s på %(business_url)s."
+    "describe.summary": "%(action)s."
   },
   "pl": {
     "tool.description": "Utwórz, pobierz lub zaktualizuj koszyk za pośrednictwem UCP. Użyj mode='create', aby utworzyć nowy koszyk, mode='get', aby pobrać, lub mode='update, aby zmodyfikować elementy zamówienia.",
@@ -422,7 +422,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s%(variant)s",
     "describe.variant": " (wariant: %(variant_id)s)",
     "describe.no_items": "nie określono żadnych elementów zamówienia",
-    "describe.summary": "%(action)s w %(business_url)s."
+    "describe.summary": "%(action)s."
   },
   "pt": {
     "tool.description": "Crie, recupere ou atualize um carrinho de compras via UCP. Use mode='create' para criar um novo carrinho, mode='get' para recuperar ou mode='update' para modificar itens de linha.",
@@ -439,7 +439,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s%(variant)s",
     "describe.variant": " (variante: %(variant_id)s)",
     "describe.no_items": "nenhum item de linha especificado",
-    "describe.summary": "%(action)s em %(business_url)s."
+    "describe.summary": "%(action)s."
   },
   "pt_BR": {
     "tool.description": "Crie, recupere ou atualize um carrinho de compras via UCP. Use mode='create' para criar um novo carrinho, mode='get' para recuperar ou mode='update' para modificar itens de linha.",
@@ -456,7 +456,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s%(variant)s",
     "describe.variant": " (variante: %(variant_id)s)",
     "describe.no_items": "nenhum item de linha especificado",
-    "describe.summary": "%(action)s em %(business_url)s."
+    "describe.summary": "%(action)s."
   },
   "ro": {
     "tool.description": "Creați, preluați sau actualizați un coș de cumpărături prin UCP. Utilizați mode='create' pentru a crea un coș nou, mode='get' pentru a prelua sau mode='update' pentru a modifica elementele rând.",
@@ -473,7 +473,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s%(variant)s",
     "describe.variant": " (varianta: %(variant_id)s)",
     "describe.no_items": "nu sunt specificate elemente rând",
-    "describe.summary": "%(action)s la %(business_url)s."
+    "describe.summary": "%(action)s."
   },
   "ru": {
     "tool.description": "Создайте, получите или обновите корзину покупок через UCP. Используйте mode='create' для создания новой корзины, mode='get' для получения или mode='update' для изменения позиций.",
@@ -490,7 +490,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s%(variant)s",
     "describe.variant": " (вариант: %(variant_id)s)",
     "describe.no_items": "позиции не указаны",
-    "describe.summary": "%(action)s на %(business_url)s."
+    "describe.summary": "%(action)s."
   },
   "sv": {
     "tool.description": "Skapa, hämta eller uppdatera en kundvagn via UCP. Använd mode='create' för att skapa en ny kundvagn, mode='get' för att hämta eller mode='update' för att ändra rader.",
@@ -507,7 +507,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s%(variant)s",
     "describe.variant": " (variant: %(variant_id)s)",
     "describe.no_items": "inga rader angivna",
-    "describe.summary": "%(action)s på %(business_url)s."
+    "describe.summary": "%(action)s."
   },
   "sw": {
     "tool.description": "Unda, rudisha, au usasishe rukwama ya ununuzi kupitia UCP. Tumia modi='unda' kuunda rukwama mpya, modi='pata' kupata, au modi='sasisha' ili kurekebisha vipengee vya laini.",
@@ -524,7 +524,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s%(variant)s",
     "describe.variant": " (kibadala: %(variant_id)s)",
     "describe.no_items": "hakuna vipengee vya mstari vilivyobainishwa",
-    "describe.summary": "%(action)s katika %(business_url)s."
+    "describe.summary": "%(action)s."
   },
   "th": {
     "tool.description": "สร้าง ดึงข้อมูล หรืออัปเดตตะกร้าสินค้าผ่าน UCP ใช้ mode='create' เพื่อสร้างรถเข็นใหม่ mode='get' เพื่อดึงข้อมูล หรือใช้ mode='update' เพื่อแก้ไขรายการสินค้า",
@@ -541,7 +541,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s%(variant)s",
     "describe.variant": " (ตัวแปร: %(variant_id)s)",
     "describe.no_items": "ไม่ได้ระบุรายการบรรทัด",
-    "describe.summary": "%(action)s ที่ %(business_url)s."
+    "describe.summary": "%(action)s."
   },
   "tr": {
     "tool.description": "UCP aracılığıyla bir alışveriş sepeti oluşturun, alın veya güncelleyin. Yeni bir sepet oluşturmak için mode='create', almak için mode='get' veya satır öğelerini değiştirmek için mode='update' kullanın.",
@@ -558,7 +558,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s%(variant)s",
     "describe.variant": " (varyant: %(variant_id)s)",
     "describe.no_items": "satır öğesi belirtilmedi",
-    "describe.summary": "%(business_url)s üzerinde %(action)s."
+    "describe.summary": "%(action)s."
   },
   "uk": {
     "tool.description": "Створіть, отримайте або оновіть кошик для покупок через UCP. Використовуйте mode='create', щоб створити новий кошик, mode='get', щоб отримати, або mode='update', щоб змінити рядки-позиції.",
@@ -575,7 +575,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s%(variant)s",
     "describe.variant": " (варіант: %(variant_id)s)",
     "describe.no_items": "не вказано рядків",
-    "describe.summary": "%(action)s на %(business_url)s."
+    "describe.summary": "%(action)s."
   },
   "vi": {
     "tool.description": "Tạo, truy xuất hoặc cập nhật giỏ hàng qua UCP. Sử dụng mode='create' để tạo giỏ hàng mới, mode='get' để truy xuất hoặc mode='update' để sửa đổi chi tiết đơn hàng.",
@@ -592,7 +592,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s%(variant)s",
     "describe.variant": " (biến thể: %(variant_id)s)",
     "describe.no_items": "không có mục hàng nào được chỉ định",
-    "describe.summary": "%(action)s tại %(business_url)s."
+    "describe.summary": "%(action)s."
   },
   "zh_CN": {
     "tool.description": "通过 UCP 创建、检索或更新购物车。使用 mode='create' 创建新购物车，使用 mode='get' 进行检索，或使用 mode='update' 修改订单项。",
@@ -609,7 +609,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s%(variant)s",
     "describe.variant": "（变体：%(variant_id)s）",
     "describe.no_items": "未指定行项目",
-    "describe.summary": "在 %(business_url)s 执行%(action)s。"
+    "describe.summary": "%(action)s。"
   },
   "zh_TW": {
     "tool.description": "透過 UCP 建立、檢索或更新購物車。使用 mode='create' 建立新購物車，使用 mode='get' 進行檢索，或使用 mode='update' 修改訂單項目。",
@@ -626,6 +626,6 @@
     "describe.line_item": "%(item_id)s x %(quantity)s%(variant)s",
     "describe.variant": "（變體：%(variant_id)s）",
     "describe.no_items": "未指定行項目",
-    "describe.summary": "在 %(business_url)s 執行%(action)s。"
+    "describe.summary": "%(action)s。"
   }
 }

@@ -282,18 +282,8 @@ def run_tool(args: dict[str, Any]) -> str:
 
 
 def describe(args: dict[str, Any]) -> str:
-    action = str((args or {}).get("action") or "list").strip().lower()
-    recipient = str((args or {}).get("recipient") or "").strip()
-    purpose = str(
-        _(
-            "tool.description",
-            default="Use the local UAG messaging endpoint.",
-        )
-    )
-    details = [f"action={action}"]
-    if recipient:
-        details.append(f"recipient={recipient}")
-    return f"{purpose} ({'; '.join(details)})."
+    """Localized pre-execution action line for UAGENT_SHOW_TOOL_RESULTS=2."""
+    return str(_("describe.action", default="Use the local UAG messaging endpoint."))
 
 
 TOOL_DESCRIBER = describe

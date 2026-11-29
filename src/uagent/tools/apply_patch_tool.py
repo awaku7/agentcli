@@ -834,18 +834,6 @@ def describe(args: dict[str, Any]) -> str:
             )
         )
 
-    entries: list[str] = []
-    for patch in patches:
-        patch_is_deletion = patch.target_path in {"/dev/null", "dev/null"}
-        patch_is_creation = patch.source_path in {"/dev/null", "dev/null"}
-        is_deletion = patch_is_deletion if not revert else patch_is_creation
-        target = patch.source_path if patch_is_deletion else patch.target_path
-        if is_deletion:
-            entries.append(f"{target} {_('describe.deleted', default='(deleted)')}")
-        elif target:
-            entries.append(target)
-    paths = list(dict.fromkeys(entries))
-    hunk_count = sum(len(patch.hunks) for patch in patches)
     if revert:
         reverse_action = str(_("describe.reverse", default="Reversing patch"))
         if bool(dry_run):
@@ -861,25 +849,29 @@ def describe(args: dict[str, Any]) -> str:
             )
         else:
             action = reverse_action
-    if paths:
-        shown_paths = ", ".join(paths[:3])
-        return str(
-            _(
-                "describe.summary",
-                default="%(action)s: %(paths)s.",
-                action=action,
-                paths=shown_paths,
-                files=len(paths),
-                hunks=hunk_count,
-            )
-        )
-    return str(
+    summary = str(
         _(
-            "describe.unknown_target",
-            default="%(action)s (the target file could not be identified from the patch).",
+            "describe.summary",
+            default="%(action)s.",
             action=action,
         )
     )
+    # The target paths live inside patch_text, so the generic content
+    # tier cannot show them; pass them as a derived detail line.
+    paths: list[str] = []
+    for patch in patches:
+        path = patch.target_path
+        if not path or path in {"/dev/null", "dev/null"}:
+            path = patch.source_path
+        if path and path not in {"/dev/null", "dev/null"} and path not in paths:
+            paths.append(path)
+    if paths:
+        preview = paths[:3]
+        rendered = json.dumps(preview, ensure_ascii=False, separators=(",", ":"))
+        if len(paths) > len(preview):
+            rendered += f" (+{len(paths) - len(preview)} more)"
+        summary += f"\npaths={rendered}"
+    return summary
 
 
 TOOL_DESCRIBER = describe

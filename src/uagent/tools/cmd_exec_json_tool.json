@@ -7,7 +7,7 @@
     "describe.write": "%(path)s を書き込みます",
     "describe.preview": "パッチをプレビューします",
     "describe.apply": "パッチを適用します",
-    "describe.exec": "実行します: %(command)s",
+    "describe.exec": "コマンドを実行します。",
     "param.command.description": "OS シェルに渡すコマンド文字列。Windows では cmd.exe /c を使います。",
     "tool.description": "最終手段としてシェルコマンドを実行し、JSON 結果を返します。より安全または適切なツールがない場合にのみ使用してください。",
     "x_search_terms": [
@@ -37,7 +37,7 @@
     "describe.write": "Escribiendo %(path)s",
     "describe.preview": "Previsualizando parche",
     "describe.apply": "Aplicando parche",
-    "describe.exec": "Ejecutando: %(command)s",
+    "describe.exec": "Ejecutar un comando.",
     "param.command.description": "Cadena de comando que se pasa al shell del sistema.",
     "tool.description": "Como último recurso, ejecuta un comando de shell y devuelve un resultado JSON.",
     "x_search_terms": [
@@ -67,7 +67,7 @@
     "describe.write": "Écriture de %(path)s",
     "describe.preview": "Aperçu du patch",
     "describe.apply": "Application du patch",
-    "describe.exec": "Exécution : %(command)s",
+    "describe.exec": "Exécuter une commande.",
     "param.command.description": "Chaîne de commande transmise au shell du système.Sous Windows, cmd.",
     "tool.description": "En dernier recours, exécute une commande shell et renvoie un résultat JSON.",
     "x_search_terms": [
@@ -97,7 +97,7 @@
     "describe.write": "%(path)s 쓰는 중",
     "describe.preview": "패치 미리보기 중",
     "describe.apply": "패치 적용 중",
-    "describe.exec": "실행 중: %(command)s",
+    "describe.exec": "명령을 실행합니다.",
     "param.command.description": "시스템 셸에 전달되는 명령 문자열입니다. Windows에서는 cmd.exe /c를 사용합니다.",
     "tool.description": "최후의 수단으로 쉘 명령을 실행하고 JSON 결과를 반환합니다. 더 안전하거나 더 구체적인 도구를 사용할 수 없는 경우에만 사용하세요(예: MCP 통합).",
     "x_search_terms": [
@@ -127,7 +127,7 @@
     "describe.write": "Schreiben von %(path)s",
     "describe.preview": "Patch-Vorschau",
     "describe.apply": "Patch anwenden",
-    "describe.exec": "Ausführen: %(command)s",
+    "describe.exec": "Einen Befehl ausführen.",
     "param.command.description": "Befehlszeichenfolge, die an die System-Shell übergeben wird.",
     "tool.description": "Führt als letzter Ausweg einen Shell-Befehl aus und gibt ein JSON-Ergebnis zurück.",
     "x_search_terms": [
@@ -157,7 +157,7 @@
     "describe.write": "Scrittura di %(path)s",
     "describe.preview": "Anteprima della patch",
     "describe.apply": "Applicazione della patch",
-    "describe.exec": "Esecuzione: %(command)s",
+    "describe.exec": "Eseguire un comando.",
     "param.command.description": "Stringa di comando passata alla shell di sistema.",
     "tool.description": "Come ultima risorsa, esegue un comando di shell e restituisce un risultato JSON.",
     "x_search_terms": [
@@ -187,7 +187,7 @@
     "describe.write": "Запись %(path)s",
     "describe.preview": "Предпросмотр патча",
     "describe.apply": "Применение патча",
-    "describe.exec": "Запуск: %(command)s",
+    "describe.exec": "Выполнение команды.",
     "param.command.description": "Строка команды, передаваемая системной оболочке.",
     "tool.description": "В крайнем случае выполняет команду оболочки и возвращает результат в формате JSON.",
     "x_search_terms": [
@@ -217,7 +217,7 @@
     "describe.write": "Gravando %(path)s",
     "describe.preview": "Pré-visualizando patch",
     "describe.apply": "Aplicando patch",
-    "describe.exec": "Executando: %(command)s",
+    "describe.exec": "Executar um comando.",
     "param.command.description": "Cadeia de comandos passada para o shell do sistema.",
     "tool.description": "Como último recurso, executa um comando de shell e retorna um resultado em JSON.",
     "x_search_terms": [
@@ -247,7 +247,7 @@
     "describe.write": "A escrever %(path)s",
     "describe.preview": "A pré-visualizar patch",
     "describe.apply": "A aplicar patch",
-    "describe.exec": "A executar: %(command)s",
+    "describe.exec": "Executar um comando.",
     "param.command.description": "Cadeia de comandos passada para o shell do sistema.",
     "tool.description": "Como último recurso, execute um comando shell e retorne um resultado JSON.",
     "x_search_terms": [
@@ -277,7 +277,7 @@
     "describe.write": "Menulis %(path)s",
     "describe.preview": "Pratinjau patch",
     "describe.apply": "Menerapkan patch",
-    "describe.exec": "Menjalankan: %(command)s",
+    "describe.exec": "Menjalankan perintah.",
     "param.command.description": "String perintah yang diteruskan ke shell sistem.",
     "tool.description": "Sebagai upaya terakhir, jalankan perintah shell dan kembalikan hasil JSON.",
     "x_search_terms": [
@@ -307,7 +307,7 @@
     "describe.write": "Đang ghi %(path)s",
     "describe.preview": "Đang xem trước patch",
     "describe.apply": "Đang áp dụng patch",
-    "describe.exec": "Đang chạy: %(command)s",
+    "describe.exec": "Chạy lệnh.",
     "param.command.description": "Chuỗi lệnh được truyền đến shell hệ thống. Trên Windows, dùng cmd.exe /c.",
     "tool.description": "Phương án cuối cùng là thực thi lệnh shell và trả về kết quả JSON.",
     "x_search_terms": [
@@ -337,7 +337,7 @@
     "describe.write": "Zapis %(path)s",
     "describe.preview": "Podgląd patcha",
     "describe.apply": "Zastosowanie patcha",
-    "describe.exec": "Wykonywanie: %(command)s",
+    "describe.exec": "Uruchamianie polecenia.",
     "param.command.description": "Ciąg polecenia przekazywany do powłoki systemowej.",
     "tool.description": "W ostateczności wykonaj polecenie powłoki i zwróć wynik JSON.",
     "x_search_terms": [
@@ -367,7 +367,7 @@
     "describe.write": "%(path)s लिखा जा रहा है",
     "describe.preview": "पैच का पूर्वावलोकन",
     "describe.apply": "पैच लागू किया जा रहा है",
-    "describe.exec": "चलाया जा रहा है: %(command)s",
+    "describe.exec": "कमांड चलाएं.",
     "param.command.description": "सिस्टम शेल को दी जाने वाली कमांड स्ट्रिंग। Windows पर cmd.",
     "tool.description": "अंतिम उपाय के रूप में, एक शेल कमांड निष्पादित करें और JSON परिणाम लौटाएं। केवल तभी उपयोग करें जब कोई सुरक्षित या अधिक विशिष्ट उपकरण उपलब्ध न हो (जैसे।",
     "x_search_terms": [
@@ -397,7 +397,7 @@
     "describe.write": "كتابة %(path)s",
     "describe.preview": "معاينة الرقعة",
     "describe.apply": "تطبيق الرقعة",
-    "describe.exec": "تنفيذ: %(command)s",
+    "describe.exec": "تشغيل أمر.",
     "param.command.description": "سلسلة الأوامر التي تُمرَّر إلى غلاف النظام. في Windows يُستخدم cmd.exe /c.",
     "tool.description": "كحل أخير، قم بتنفيذ أمر shell وإرجاع نتيجة JSON. استخدم فقط في حالة عدم توفر أداة أكثر أمانًا أو أكثر تحديدًا (على سبيل المثال، تكامل MCP).",
     "x_search_terms": [
@@ -427,7 +427,7 @@
     "describe.write": "Skriver %(path)s",
     "describe.preview": "Förhandsgranskar patch",
     "describe.apply": "Tillämpar patch",
-    "describe.exec": "Kör: %(command)s",
+    "describe.exec": "Kör ett kommando.",
     "param.command.description": "Kommandosträng som skickas till systemets skal. I Windows används cmd.exe /c.",
     "tool.description": "Kör ett shell-kommando som sista utväg och returnera ett JSON-resultat.",
     "x_search_terms": [
@@ -457,7 +457,7 @@
     "describe.write": "Inaandika %(path)s",
     "describe.preview": "Inaonyesha kiraka",
     "describe.apply": "Inatumia kiraka",
-    "describe.exec": "Inaendesha: %(command)s",
+    "describe.exec": "Kuendesha amri.",
     "param.command.description": "Mfuatano wa amri unaopitishwa kwa ganda la mfumo.",
     "tool.description": "Kama suluhisho la mwisho, tekeleza amri ya shell na urudishe matokeo ya JSON.",
     "x_search_terms": [
@@ -487,7 +487,7 @@
     "describe.write": "Skriver %(path)s",
     "describe.preview": "Forhåndsviser patch",
     "describe.apply": "Bruker patch",
-    "describe.exec": "Kjører: %(command)s",
+    "describe.exec": "Kjør en kommando.",
     "param.command.description": "Kommandostreng som sendes til systemskallet. På Windows brukes cmd.exe /c.",
     "tool.description": "Kjør en shell-kommando som siste utvei og returner et JSON-resultat.",
     "x_search_terms": [
@@ -517,7 +517,7 @@
     "describe.write": "Schrijven van %(path)s",
     "describe.preview": "Patch bekijken",
     "describe.apply": "Patch toepassen",
-    "describe.exec": "Uitvoeren: %(command)s",
+    "describe.exec": "Een opdracht uitvoeren.",
     "param.command.description": "Opdrachtregel die naar de systeem-shell wordt doorgegeven.",
     "tool.description": "Voer als laatste redmiddel een shell-opdracht uit en geef een JSON-resultaat terug.",
     "x_search_terms": [
@@ -547,7 +547,7 @@
     "describe.write": "Kirjoitetaan %(path)s",
     "describe.preview": "Esikatsellaan patchia",
     "describe.apply": "Käytetään patchia",
-    "describe.exec": "Suoritetaan: %(command)s",
+    "describe.exec": "Suorita komento.",
     "param.command.description": "Komentorivi, joka välitetään järjestelmän komentotulkille.",
     "tool.description": "Suorita viimeisenä keinona shell-komento ja palauta JSON-tulos.",
     "x_search_terms": [
@@ -577,7 +577,7 @@
     "describe.write": "Zápis %(path)s",
     "describe.preview": "Náhled patche",
     "describe.apply": "Aplikace patche",
-    "describe.exec": "Provádění: %(command)s",
+    "describe.exec": "Spuštění příkazu.",
     "param.command.description": "Řetězec příkazu předávaný systémovému shellu.",
     "tool.description": "Jako poslední možnost spustí shellový příkaz a vrátí JSON výsledek.",
     "x_search_terms": [
@@ -607,7 +607,7 @@
     "describe.write": "Запис %(path)s",
     "describe.preview": "Попередній перегляд патча",
     "describe.apply": "Застосування патча",
-    "describe.exec": "Запуск: %(command)s",
+    "describe.exec": "Виконання команди.",
     "param.command.description": "Рядок команди, що передається системній оболонці.",
     "tool.description": "Як крайній захід, виконує команду shell і повертає JSON-результат.",
     "x_search_terms": [
@@ -637,7 +637,7 @@
     "describe.write": "%(path)s yazılıyor",
     "describe.preview": "Yama önizleniyor",
     "describe.apply": "Yama uygulanıyor",
-    "describe.exec": "Çalıştırılıyor: %(command)s",
+    "describe.exec": "Bir komut çalıştırma.",
     "param.command.description": "Sistem kabuğuna iletilen komut dizisi. Windows’ta cmd.exe /c kullanılır.",
     "tool.description": "Son çare olarak, bir kabuk komutu yürütün ve JSON sonucunu döndürün.",
     "x_search_terms": [
@@ -667,7 +667,7 @@
     "describe.write": "กำลังเขียน %(path)s",
     "describe.preview": "กำลังดูตัวอย่างแพตช์",
     "describe.apply": "กำลังใช้แพตช์",
-    "describe.exec": "กำลังเรียกใช้: %(command)s",
+    "describe.exec": "เรียกใช้คำสั่ง.",
     "param.command.description": "สตริงคำสั่งที่ส่งไปยังเชลล์ของระบบ บน Windows ใช้ cmd.exe /c",
     "tool.description": "เป็นทางเลือกสุดท้าย ให้ดำเนินการคำสั่งเชลล์และส่งกลับผลลัพธ์ JSON ใช้เฉพาะเมื่อไม่มีเครื่องมือที่ปลอดภัยกว่าหรือเฉพาะเจาะจงกว่านี้เท่านั้น (เช่น",
     "x_search_terms": [
@@ -697,7 +697,7 @@
     "describe.write": "正在写入 %(path)s",
     "describe.preview": "正在预览补丁",
     "describe.apply": "正在应用补丁",
-    "describe.exec": "正在执行：%(command)s",
+    "describe.exec": "运行命令。",
     "param.command.description": "传递给系统 shell 的命令字符串。Windows 上使用 cmd.exe /c。",
     "tool.description": "作为最后手段，执行 shell 命令并返回 JSON 结果。仅当没有更安全或更具体的工具可用时使用（例如 MCP 集成）。",
     "x_search_terms": [
@@ -727,7 +727,7 @@
     "describe.write": "正在寫入 %(path)s",
     "describe.preview": "正在預覽修補",
     "describe.apply": "正在套用修補",
-    "describe.exec": "正在執行：%(command)s",
+    "describe.exec": "執行命令。",
     "param.command.description": "傳遞給系統 shell 的命令字串。Windows 會使用 cmd.exe /c。",
     "tool.description": "作為最後手段，執行 shell 指令並傳回 JSON 結果。僅在沒有更安全或更具體的工具可用時使用（例如 MCP 整合）。",
     "x_search_terms": [
@@ -757,7 +757,7 @@
     "describe.write": "%(path)s লেখা হচ্ছে",
     "describe.preview": "প্যাচের পূর্বরূপ দেখানো হচ্ছে",
     "describe.apply": "প্যাচ প্রয়োগ করা হচ্ছে",
-    "describe.exec": "চালানো হচ্ছে: %(command)s",
+    "describe.exec": "কমান্ড চালান.",
     "param.command.description": "OS shell-এ পাঠানোর কমান্ড স্ট্রিং। Windows-এ cmd.exe /c ব্যবহার করা হয়।",
     "tool.description": "একটি শেষ অবলম্বন হিসাবে, একটি শেল কমান্ড চালান এবং একটি JSON ফলাফল প্রদান করুন। শুধুমাত্র তখনই ব্যবহার করুন যখন কোনো নিরাপদ বা আরও নির্দিষ্ট টুল উপলব্ধ না থাকে (যেমন",
     "x_search_terms": [
@@ -787,7 +787,7 @@
     "describe.write": "نوشتن %(path)s",
     "describe.preview": "پیش‌نمایش وصله",
     "describe.apply": "اعمال وصله",
-    "describe.exec": "اجرا: %(command)s",
+    "describe.exec": "اجرای یک دستور.",
     "param.command.description": "رشتهٔ فرمانی که به پوستهٔ سیستم داده می‌شود.در ویندوز از cmd.",
     "tool.description": "به‌عنوان آخرین راه‌حل، یک فرمان shell اجرا می‌کند و نتیجه را به‌صورت JSON برمی‌گرداند.",
     "x_search_terms": [
@@ -817,7 +817,7 @@
     "describe.write": "%(path)s-д бичиж байна",
     "describe.preview": "Патчийн урьдчилан харах",
     "describe.apply": "Патч хэрэглэж байна",
-    "describe.exec": "Ажиллуулж байна: %(command)s",
+    "describe.exec": "Тушаал ажиллуулах.",
     "param.command.description": "Системийн shell-д дамжуулах командын мөр. Windows дээр cmd.exe /c ашиглана.",
     "tool.description": "Хамгийн сүүлчийн арга болгон shell команд ажиллуулж JSON үр дүнг буцаана.",
     "x_search_terms": [
@@ -847,7 +847,7 @@
     "describe.write": "%(path)s लिहिले जात आहे",
     "describe.preview": "पॅचचे पूर्वावलोकन",
     "describe.apply": "पॅच लागू होत आहे",
-    "describe.exec": "चालवले जात आहे: %(command)s",
+    "describe.exec": "कमांड चालवा.",
     "param.command.description": "OS shell ला दिलेली कमांड स्ट्रिंग. Windows वर cmd.exe /c वापरले जाते.",
     "tool.description": "शेवटचा उपाय म्हणून शेल कमांड चालवा आणि JSON निकाल परत करा. अधिक सुरक्षित किंवा अधिक विशिष्ट साधन उपलब्ध नसल्यासच वापरा (उदा. MCP एकत्रीकरण).",
     "x_search_terms": [
@@ -877,7 +877,7 @@
     "describe.write": "Εγγραφή %(path)s",
     "describe.preview": "Προεπισκόπηση patch",
     "describe.apply": "Εφαρμογή patch",
-    "describe.exec": "Εκτέλεση: %(command)s",
+    "describe.exec": "Εκτέλεση εντολής.",
     "param.command.description": "Η συμβολοσειρά εντολών πέρασε στο κέλυφος του λειτουργικού συστήματος. Στα Windows χρησιμοποιείται το cmd.exe /c.",
     "tool.description": "Ως έσχατη λύση, εκτελέστε μια εντολή φλοιού και επιστρέψτε ένα αποτέλεσμα JSON. Χρησιμοποιήστε μόνο όταν δεν διατίθεται ασφαλέστερο ή πιο συγκεκριμένο εργαλείο (π.",
     "x_search_terms": [
@@ -907,7 +907,7 @@
     "describe.write": "כותב את %(path)s",
     "describe.preview": "תצוגה מקדימה של patch",
     "describe.apply": "מחיל patch",
-    "describe.exec": "מריץ: %(command)s",
+    "describe.exec": "הרצת פקודה.",
     "param.command.description": "מחרוזת הפקודה הועברה למעטפת מערכת ההפעלה. ב-Windows, נעשה שימוש ב-cmd.exe /c.",
     "tool.description": "כמוצא אחרון, בצע פקודת מעטפת והחזר תוצאת JSON. השתמש רק כאשר אין כלי בטוח או ספציפי יותר זמין (למשל.",
     "x_search_terms": [
@@ -937,7 +937,7 @@
     "describe.write": "%(path)s írása",
     "describe.preview": "Patch előnézete",
     "describe.apply": "Patch alkalmazása",
-    "describe.exec": "Végrehajtás: %(command)s",
+    "describe.exec": "Parancs futtatása.",
     "param.command.description": "A parancssor átkerült az operációs rendszer parancsértelmezőjébe. Windows rendszeren a cmd.exe /c fájl használatos.",
     "tool.description": "Végső megoldásként hajtson végre egy shell parancsot, és adjon vissza egy JSON eredményt. Csak akkor használja, ha nem áll rendelkezésre biztonságosabb vagy specifikusabb eszköz (pl.",
     "x_search_terms": [
@@ -967,7 +967,7 @@
     "describe.write": "Scriere %(path)s",
     "describe.preview": "Previzualizare patch",
     "describe.apply": "Aplicare patch",
-    "describe.exec": "Executare: %(command)s",
+    "describe.exec": "Rularea unei comenzi.",
     "param.command.description": "Șirul de comandă a fost transmis shell-ului sistemului de operare. Pe Windows, se folosește cmd.exe /c.",
     "tool.description": "Ca ultimă soluție, executați o comandă shell și returnați un rezultat JSON. Utilizați numai atunci când nu este disponibil un instrument mai sigur sau mai specific (de ex.",
     "x_search_terms": [
@@ -997,7 +997,7 @@
     "describe.write": "Isinusulat ang %(path)s",
     "describe.preview": "Sinusuri ang patch",
     "describe.apply": "Inilalapat ang patch",
-    "describe.exec": "Pinapatakbo: %(command)s",
+    "describe.exec": "Nagpapatakbo ng command.",
     "param.command.description": "Naipasa ang command string sa OS shell. Sa Windows, ginagamit ang cmd.exe /c.",
     "tool.description": "Bilang huling paraan, magsagawa ng shell command at magbalik ng JSON resulta. Gamitin lang kapag walang available na mas ligtas o mas partikular na tool (hal.",
     "x_search_terms": [
@@ -1027,7 +1027,7 @@
     "describe.write": "Menulis %(path)s",
     "describe.preview": "Pratonton tampalan",
     "describe.apply": "Menggunakan tampalan",
-    "describe.exec": "Menjalankan: %(command)s",
+    "describe.exec": "Menjalankan arahan.",
     "param.command.description": "Rentetan arahan dihantar ke shell OS. Pada Windows, cmd.exe /c digunakan.",
     "tool.description": "Sebagai pilihan terakhir, laksanakan arahan shell dan kembalikan hasil JSON. Gunakan hanya apabila tiada alat yang lebih selamat atau lebih khusus tersedia (cth.",
     "x_search_terms": [
@@ -1057,7 +1057,7 @@
     "describe.write": "Skriver %(path)s",
     "describe.preview": "Viser patch",
     "describe.apply": "Anvender patch",
-    "describe.exec": "Kører: %(command)s",
+    "describe.exec": "Kør en kommando.",
     "param.command.description": "Kommandostreng overført til OS-skallen. På Windows bruges cmd.exe /c.",
     "tool.description": "Som en sidste udvej skal du udføre en shell-kommando og returnere et JSON-resultat. Brug kun, når der ikke er noget mere sikkert eller mere specifikt værktøj tilgængeligt (f.",
     "x_search_terms": [
@@ -1087,7 +1087,7 @@
     "describe.write": "Skriv %(path)s",
     "describe.preview": "Førehandsvising av patch",
     "describe.apply": "Brukar patch",
-    "describe.exec": "Køyrer: %(command)s",
+    "describe.exec": "Køyr ein kommando.",
     "param.command.description": "Kommandostrengen ble sendt til OS-skallet. På Windows vert brukt cmd.exe /c.",
     "tool.description": "Som en siste utvei, utfør en shell-kommando og returner et JSON-resultat. Bruk kun når det ikke er noe sikrere eller mer spesifikt verktøy tilgjengeleg (f.",
     "x_search_terms": [

@@ -1,6 +1,6 @@
 {
   "ja": {
-    "describe.read": "%(path)s を読み取ります",
+    "describe.read": "ファイルを読み取ります",
     "describe.grep": "%(path)s で %(pattern)s を検索します",
     "describe.dry_run": "削除対象を列挙します: %(path)s",
     "describe.delete": "%(path)s を削除します",
@@ -39,7 +39,7 @@
     "err.page_requires_maxl": "[read_file error] page を指定する場合は maxl も必要です"
   },
   "es": {
-    "describe.read": "Leyendo %(path)s",
+    "describe.read": "Leyendo un archivo",
     "describe.grep": "Buscando %(pattern)s en %(path)s",
     "describe.dry_run": "Enumerando objetivos de eliminación: %(path)s",
     "describe.delete": "Eliminando %(path)s",
@@ -78,7 +78,7 @@
     "err.page_requires_maxl": "[error de lectura de archivo] page requiere maxl"
   },
   "fr": {
-    "describe.read": "Lecture de %(path)s",
+    "describe.read": "Lecture d'un fichier",
     "describe.grep": "Recherche de %(pattern)s dans %(path)s",
     "describe.dry_run": "Liste des cibles de suppression : %(path)s",
     "describe.delete": "Suppression de %(path)s",
@@ -117,7 +117,7 @@
     "err.page_requires_maxl": "[erreur read_file] page nécessite maxl"
   },
   "ko": {
-    "describe.read": "%(path)s 읽는 중",
+    "describe.read": "파일을 읽습니다",
     "describe.grep": "%(path)s에서 %(pattern)s 검색 중",
     "describe.dry_run": "삭제 대상 나열 중: %(path)s",
     "describe.delete": "%(path)s 삭제 중",
@@ -156,7 +156,7 @@
     "err.page_requires_maxl": "[read_file 오류] page를 사용하려면 maxl이 필요합니다."
   },
   "de": {
-    "describe.read": "Lesen von %(path)s",
+    "describe.read": "Datei lesen",
     "describe.grep": "Suche nach %(pattern)s in %(path)s",
     "describe.dry_run": "Löschkandidaten auflisten: %(path)s",
     "describe.delete": "%(path)s löschen",
@@ -195,7 +195,7 @@
     "err.page_requires_maxl": "[Fehler beim Lesen der Datei] page erfordert maxl"
   },
   "it": {
-    "describe.read": "Lettura di %(path)s",
+    "describe.read": "Lettura di un file",
     "describe.grep": "Ricerca di %(pattern)s in %(path)s",
     "describe.dry_run": "Elenco dei bersagli di eliminazione: %(path)s",
     "describe.delete": "Eliminazione di %(path)s",
@@ -234,7 +234,7 @@
     "err.page_requires_maxl": "[errore read_file] page richiede maxl"
   },
   "ru": {
-    "describe.read": "Чтение %(path)s",
+    "describe.read": "Чтение файла",
     "describe.grep": "Поиск %(pattern)s в %(path)s",
     "describe.dry_run": "Перечисление целей удаления: %(path)s",
     "describe.delete": "Удаление %(path)s",
@@ -273,7 +273,7 @@
     "err.page_requires_maxl": "[ошибка чтения файла] для page требуется maxl"
   },
   "pt_BR": {
-    "describe.read": "Lendo %(path)s",
+    "describe.read": "Lendo um arquivo",
     "describe.grep": "Buscando %(pattern)s em %(path)s",
     "describe.dry_run": "Listando alvos de exclusão: %(path)s",
     "describe.delete": "Excluindo %(path)s",
@@ -312,7 +312,7 @@
     "err.page_requires_maxl": "[erro de leitura de arquivo] page requer maxl"
   },
   "pt": {
-    "describe.read": "A ler %(path)s",
+    "describe.read": "Lendo um arquivo",
     "describe.grep": "A procurar %(pattern)s em %(path)s",
     "describe.dry_run": "A listar alvos de eliminação: %(path)s",
     "describe.delete": "A eliminar %(path)s",
@@ -351,7 +351,7 @@
     "err.page_requires_maxl": "[erro de leitura de ficheiro] page requer maxl"
   },
   "id": {
-    "describe.read": "Membaca %(path)s",
+    "describe.read": "Membaca file",
     "describe.grep": "Mencari %(pattern)s di %(path)s",
     "describe.dry_run": "Mendaftar target penghapusan: %(path)s",
     "describe.delete": "Menghapus %(path)s",
@@ -390,7 +390,7 @@
     "err.page_requires_maxl": "[kesalahan read_file] page memerlukan maxl"
   },
   "vi": {
-    "describe.read": "Đang đọc %(path)s",
+    "describe.read": "Đọc tệp",
     "describe.grep": "Đang tìm %(pattern)s trong %(path)s",
     "describe.dry_run": "Đang liệt kê mục tiêu xóa: %(path)s",
     "describe.delete": "Đang xóa %(path)s",
@@ -429,7 +429,7 @@
     "err.page_requires_maxl": "[lỗi read_file] page yêu cầu maxl"
   },
   "pl": {
-    "describe.read": "Odczyt %(path)s",
+    "describe.read": "Odczytywanie pliku",
     "describe.grep": "Wyszukiwanie %(pattern)s w %(path)s",
     "describe.dry_run": "Wyliczanie celów usunięcia: %(path)s",
     "describe.delete": "Usuwanie %(path)s",
@@ -468,7 +468,7 @@
     "err.page_requires_maxl": "[błąd read_file] page wymaga parametru maxl"
   },
   "hi": {
-    "describe.read": "%(path)s पढ़ा जा रहा है",
+    "describe.read": "फ़ाइल पढ़ना",
     "describe.grep": "%(path)s में %(pattern)s खोजा जा रहा है",
     "describe.dry_run": "हटाने के लक्ष्य सूचीबद्ध किए जा रहे हैं: %(path)s",
     "describe.delete": "%(path)s हटाया जा रहा है",
@@ -507,7 +507,7 @@
     "err.page_requires_maxl": "[read_file त्रुटि] page के लिए maxl आवश्यक है"
   },
   "ar": {
-    "describe.read": "قراءة %(path)s",
+    "describe.read": "قراءة ملف",
     "describe.grep": "البحث عن %(pattern)s في %(path)s",
     "describe.dry_run": "إدراج أهداف الحذف: %(path)s",
     "describe.delete": "حذف %(path)s",
@@ -546,7 +546,7 @@
     "err.page_requires_maxl": "[خطأ في read_file] تتطلب page وجود maxl"
   },
   "sv": {
-    "describe.read": "Läser %(path)s",
+    "describe.read": "Läser en fil",
     "describe.grep": "Söker efter %(pattern)s i %(path)s",
     "describe.dry_run": "Listar borttagningsobjekt: %(path)s",
     "describe.delete": "Tar bort %(path)s",
@@ -585,7 +585,7 @@
     "err.page_requires_maxl": "[read_file-fel] page kräver maxl"
   },
   "sw": {
-    "describe.read": "Inasoma %(path)s",
+    "describe.read": "Kusoma faili",
     "describe.grep": "Inatafuta %(pattern)s katika %(path)s",
     "describe.dry_run": "Inaorodhesha walengwa wa kufuta: %(path)s",
     "describe.delete": "Inafuta %(path)s",
@@ -624,7 +624,7 @@
     "err.page_requires_maxl": "[hitilafu ya read_file] page inahitaji maxl"
   },
   "nb": {
-    "describe.read": "Leser %(path)s",
+    "describe.read": "Leser en fil",
     "describe.grep": "Søker etter %(pattern)s i %(path)s",
     "describe.dry_run": "Viser slettemål: %(path)s",
     "describe.delete": "Sletter %(path)s",
@@ -663,7 +663,7 @@
     "err.page_requires_maxl": "[read_file-feil] page krever maxl"
   },
   "nl": {
-    "describe.read": "Lezen van %(path)s",
+    "describe.read": "Een bestand lezen",
     "describe.grep": "Zoeken naar %(pattern)s in %(path)s",
     "describe.dry_run": "Verwijderdoelen opsommen: %(path)s",
     "describe.delete": "Verwijderen van %(path)s",
@@ -702,7 +702,7 @@
     "err.page_requires_maxl": "[leesbestandsfout] page vereist maxl"
   },
   "fi": {
-    "describe.read": "Luetaan %(path)s",
+    "describe.read": "Luetaan tiedostoa",
     "describe.grep": "Haetaan %(pattern)s kohteesta %(path)s",
     "describe.dry_run": "Listataan poistokohteet: %(path)s",
     "describe.delete": "Poistetaan %(path)s",
@@ -741,7 +741,7 @@
     "err.page_requires_maxl": "[read_file-virhe] page vaatii maxl-parametrin"
   },
   "cs": {
-    "describe.read": "Čtení %(path)s",
+    "describe.read": "Čtení souboru",
     "describe.grep": "Hledání %(pattern)s v %(path)s",
     "describe.dry_run": "Výpis cílů smazání: %(path)s",
     "describe.delete": "Mazání %(path)s",
@@ -780,7 +780,7 @@
     "err.page_requires_maxl": "[chyba čtení souboru] page vyžaduje maxl"
   },
   "uk": {
-    "describe.read": "Читання %(path)s",
+    "describe.read": "Читання файлу",
     "describe.grep": "Пошук %(pattern)s у %(path)s",
     "describe.dry_run": "Перелік цілей видалення: %(path)s",
     "describe.delete": "Видалення %(path)s",
@@ -819,7 +819,7 @@
     "err.page_requires_maxl": "[помилка читання файлу] для page потрібен maxl"
   },
   "tr": {
-    "describe.read": "%(path)s okunuyor",
+    "describe.read": "Dosya okunuyor",
     "describe.grep": "%(path)s içinde %(pattern)s aranıyor",
     "describe.dry_run": "Silme hedefleri listeleniyor: %(path)s",
     "describe.delete": "%(path)s siliniyor",
@@ -858,7 +858,7 @@
     "err.page_requires_maxl": "[read_file hatası] page için maxl gerekir"
   },
   "th": {
-    "describe.read": "กำลังอ่าน %(path)s",
+    "describe.read": "อ่านไฟล์",
     "describe.grep": "กำลังค้นหา %(pattern)s ใน %(path)s",
     "describe.dry_run": "กำลังแสดงรายการที่จะลบ: %(path)s",
     "describe.delete": "กำลังลบ %(path)s",
@@ -897,7 +897,7 @@
     "err.page_requires_maxl": "[ข้อผิดพลาด read_file] page ต้องใช้ maxl"
   },
   "zh_CN": {
-    "describe.read": "正在读取 %(path)s",
+    "describe.read": "读取文件",
     "describe.grep": "正在 %(path)s 中搜索 %(pattern)s",
     "describe.dry_run": "正在列出待删除项：%(path)s",
     "describe.delete": "正在删除 %(path)s",
@@ -936,7 +936,7 @@
     "err.page_requires_maxl": "[读取文件错误] page 需要 maxl"
   },
   "zh_TW": {
-    "describe.read": "正在讀取 %(path)s",
+    "describe.read": "讀取檔案",
     "describe.grep": "正在 %(path)s 中搜尋 %(pattern)s",
     "describe.dry_run": "正在列出待刪除項目：%(path)s",
     "describe.delete": "正在刪除 %(path)s",
@@ -975,7 +975,7 @@
     "err.page_requires_maxl": "[讀取檔案錯誤] page 需要 maxl"
   },
   "bn": {
-    "describe.read": "%(path)s পড়া হচ্ছে",
+    "describe.read": "ফাইল পড়া",
     "describe.grep": "%(path)s-এ %(pattern)s খোঁজা হচ্ছে",
     "describe.dry_run": "মুছে ফেলার লক্ষ্য তালিকাভুক্ত করা হচ্ছে: %(path)s",
     "describe.delete": "%(path)s মুছে ফেলা হচ্ছে",
@@ -1014,7 +1014,7 @@
     "err.page_requires_maxl": "[read_file ত্রুটি] page-এর জন্য maxl প্রয়োজন"
   },
   "fa": {
-    "describe.read": "خواندن %(path)s",
+    "describe.read": "خواندن فایل",
     "describe.grep": "جستجوی %(pattern)s در %(path)s",
     "describe.dry_run": "فهرست اهداف حذف: %(path)s",
     "describe.delete": "حذف %(path)s",
@@ -1053,7 +1053,7 @@
     "err.page_requires_maxl": "[خطای read_file] page به maxl نیاز دارد"
   },
   "mn": {
-    "describe.read": "%(path)s-г уншиж байна",
+    "describe.read": "Файл унших",
     "describe.grep": "%(path)s-с %(pattern)s хайж байна",
     "describe.dry_run": "Устгах зорилтуудыг жагсааж байна: %(path)s",
     "describe.delete": "%(path)s-г устгаж байна",
@@ -1092,7 +1092,7 @@
     "err.page_requires_maxl": "[унших файлын алдаа] page-д maxl шаардлагатай"
   },
   "mr": {
-    "describe.read": "%(path)s वाचले जात आहे",
+    "describe.read": "फाइल वाचणे",
     "describe.grep": "%(path)s मध्ये %(pattern)s शोधले जात आहे",
     "describe.dry_run": "हटवण्याची लक्ष्ये सूचीबद्ध होत आहेत: %(path)s",
     "describe.delete": "%(path)s हटवले जात आहे",
@@ -1131,7 +1131,7 @@
     "err.page_requires_maxl": "[read_file त्रुटी] page साठी maxl आवश्यक आहे"
   },
   "el": {
-    "describe.read": "Ανάγνωση %(path)s",
+    "describe.read": "Ανάγνωση αρχείου",
     "describe.grep": "Αναζήτηση %(pattern)s στο %(path)s",
     "describe.dry_run": "Καταγραφή στόχων διαγραφής: %(path)s",
     "describe.delete": "Διαγραφή %(path)s",
@@ -1170,7 +1170,7 @@
     "err.page_requires_maxl": "[σφάλμα read_file] το page απαιτεί maxl"
   },
   "he": {
-    "describe.read": "קורא את %(path)s",
+    "describe.read": "קריאת קובץ",
     "describe.grep": "מחפש %(pattern)s בתוך %(path)s",
     "describe.dry_run": "מציג יעדי מחיקה: %(path)s",
     "describe.delete": "מוחק את %(path)s",
@@ -1209,7 +1209,7 @@
     "err.page_requires_maxl": "[שגיאת read_file] page דורש maxl"
   },
   "hu": {
-    "describe.read": "%(path)s olvasása",
+    "describe.read": "Fájl olvasása",
     "describe.grep": "%(pattern)s keresése itt: %(path)s",
     "describe.dry_run": "Törlési célok listázása: %(path)s",
     "describe.delete": "%(path)s törlése",
@@ -1248,7 +1248,7 @@
     "err.page_requires_maxl": "[read_file hiba] A page használatához maxl szükséges"
   },
   "ro": {
-    "describe.read": "Citire %(path)s",
+    "describe.read": "Citirea unui fișier",
     "describe.grep": "Căutare %(pattern)s în %(path)s",
     "describe.dry_run": "Listare ținte de ștergere: %(path)s",
     "describe.delete": "Ștergere %(path)s",
@@ -1287,7 +1287,7 @@
     "err.page_requires_maxl": "[eroare read_file] page necesită maxl"
   },
   "fil": {
-    "describe.read": "Binabasa ang %(path)s",
+    "describe.read": "Nagbabasa ng file",
     "describe.grep": "Hinahanap ang %(pattern)s sa %(path)s",
     "describe.dry_run": "Inililista ang mga target na buburahin: %(path)s",
     "describe.delete": "Binubura ang %(path)s",
@@ -1326,7 +1326,7 @@
     "err.page_requires_maxl": "[read_file error] page ay nangangailangan ng maxl"
   },
   "ms": {
-    "describe.read": "Membaca %(path)s",
+    "describe.read": "Membaca fail",
     "describe.grep": "Mencari %(pattern)s dalam %(path)s",
     "describe.dry_run": "Menyenaraikan sasaran pemadaman: %(path)s",
     "describe.delete": "Memadam %(path)s",
@@ -1365,7 +1365,7 @@
     "err.page_requires_maxl": "Halaman [read_file error] memerlukan maxl"
   },
   "da": {
-    "describe.read": "Læser %(path)s",
+    "describe.read": "Læser en fil",
     "describe.grep": "Søger efter %(pattern)s i %(path)s",
     "describe.dry_run": "Viser sletteemner: %(path)s",
     "describe.delete": "Sletter %(path)s",
@@ -1404,7 +1404,7 @@
     "err.page_requires_maxl": "[read_file error] side kræver maxl"
   },
   "nn": {
-    "describe.read": "Les %(path)s",
+    "describe.read": "Les ei fil",
     "describe.grep": "Søkjer etter %(pattern)s i %(path)s",
     "describe.dry_run": "Viser slettemål: %(path)s",
     "describe.delete": "Slettar %(path)s",

@@ -18,7 +18,8 @@
     "err.invalid_action": "action は %(action_list)s、%(action_send)s、またはA2A専用の %(action_inbox)s です。",
     "err.failed": "ローカルメッセージ操作に失敗しました。",
     "err.inbox_unavailable": "inbox の取得は、有効化されたA2Aタスクでのみ利用できます。",
-    "err.a2a_task_required": "inbox の取得には、認証済みのA2Aタスクコンテキストが必要です。"
+    "err.a2a_task_required": "inbox の取得には、認証済みのA2Aタスクコンテキストが必要です。",
+    "describe.action": "ローカルUAGのメッセージ機能を使います。"
   },
   "es": {
     "tool.description": "Enumere los pares UAG locales participantes o envíe un mensaje de texto dirigido. El punto final actual debe estar participando. La recuperación explícita de la bandeja de entrada solo es compatible con una tarea A2A habilitada.",
@@ -38,7 +39,8 @@
     "err.invalid_action": "La acción debe ser %(action_list)s, %(action_send)s o %(action_inbox)s (solo A2A).",
     "err.failed": "Error en la operación del mensaje local.",
     "err.inbox_unavailable": "La recuperación de la bandeja de entrada está disponible solo para A2A tareas habilitadas explícitamente.",
-    "err.a2a_task_required": "La recuperación de la bandeja de entrada requiere un contexto de tarea A2A autenticado."
+    "err.a2a_task_required": "La recuperación de la bandeja de entrada requiere un contexto de tarea A2A autenticado.",
+    "describe.action": "Usar el endpoint local de mensajería de UAG."
   },
   "ar": {
     "tool.description": "قم بإدراج أقران UAG المحليين المشاركين أو أرسل رسالة نصية مستهدفة. يجب أن تكون نقطة النهاية الحالية مشاركة. لا يتم دعم استرداد البريد الوارد الصريح إلا من خلال مهمة A2A التي تم تمكينها.",
@@ -58,7 +60,8 @@
     "err.invalid_action": "يجب أن يكون الإجراء %(action_list)s أو %(action_send)s أو %(action_inbox)s (A2A فقط).",
     "err.failed": "فشلت عملية الرسالة المحلية.",
     "err.inbox_unavailable": "يتوفر استرداد البريد الوارد فقط للمهام A2A التي تم تمكينها بشكل صريح.",
-    "err.a2a_task_required": "يتطلب استرداد البريد الوارد سياق مهمة A2A مصادق عليه."
+    "err.a2a_task_required": "يتطلب استرداد البريد الوارد سياق مهمة A2A مصادق عليه.",
+    "describe.action": "استخدام نقطة نهاية المراسلة المحلية UAG."
   },
   "bn": {
     "tool.description": "অংশগ্রহণকারী স্থানীয় UAG সহকর্মীদের তালিকা করুন বা একটি লক্ষ্যযুক্ত পাঠ্য বার্তা পাঠান। বর্তমান শেষ বিন্দু অংশগ্রহণ করা আবশ্যক. স্পষ্ট ইনবক্স পুনরুদ্ধার শুধুমাত্র একটি সক্ষম A2A টাস্ক দ্বারা সমর্থিত।",
@@ -78,7 +81,8 @@
     "err.invalid_action": "অ্যাকশন অবশ্যই %(action_list)s, %(action_send)s, বা %(action_inbox)s (শুধুমাত্র A2A) হতে হবে।",
     "err.failed": "স্থানীয় বার্তা অপারেশন ব্যর্থ হয়েছে.",
     "err.inbox_unavailable": "ইনবক্স পুনরুদ্ধার শুধুমাত্র স্পষ্টভাবে সক্ষম A2Aটি কার্যের জন্য উপলব্ধ।",
-    "err.a2a_task_required": "ইনবক্স পুনরুদ্ধারের জন্য একটি প্রমাণীকৃত A2A টাস্ক প্রসঙ্গ প্রয়োজন৷"
+    "err.a2a_task_required": "ইনবক্স পুনরুদ্ধারের জন্য একটি প্রমাণীকৃত A2A টাস্ক প্রসঙ্গ প্রয়োজন৷",
+    "describe.action": "স্থানীয় UAG মেসেজিং এন্ডপয়েন্ট ব্যবহার করুন."
   },
   "cs": {
     "tool.description": "Vypište zúčastněné místní partnery UAG nebo pošlete cílenou textovou zprávu. Účastnit se musí aktuální koncový bod. Explicitní načítání doručené pošty je podporováno pouze povolenou úlohou A2A.",
@@ -98,7 +102,8 @@
     "err.invalid_action": "Akce musí být %(action_list)s, %(action_send)s nebo %(action_inbox)s (pouze A2A).",
     "err.failed": "Operace místní zprávy se nezdařila.",
     "err.inbox_unavailable": "Načítání doručené pošty je dostupné pouze pro explicitně povolené A2A úkoly.",
-    "err.a2a_task_required": "Načítání doručené pošty vyžaduje ověřený kontext úlohy A2A."
+    "err.a2a_task_required": "Načítání doručené pošty vyžaduje ověřený kontext úlohy A2A.",
+    "describe.action": "Použít místní koncový bod zpráv UAG."
   },
   "da": {
     "tool.description": "Angiv deltagende lokale UAG-kammerater, eller send en målrettet tekstbesked. Det aktuelle slutpunkt skal deltage. Eksplicit hentning af indbakke understøttes kun af en aktiveret A2A-opgave.",
@@ -118,7 +123,8 @@
     "err.invalid_action": "Handlingen skal være %(action_list)s, %(action_send)s eller %(action_inbox)s (kun A2A).",
     "err.failed": "Lokal beskedhandling mislykkedes.",
     "err.inbox_unavailable": "Indbakkehentning er kun tilgængelig for eksplicit aktiverede A2A opgaver.",
-    "err.a2a_task_required": "Indbakkehentning kræver en godkendt A2A opgavekontekst."
+    "err.a2a_task_required": "Indbakkehentning kræver en godkendt A2A opgavekontekst.",
+    "describe.action": "Brug det lokale UAG-beskedendepunkt."
   },
   "de": {
     "tool.description": "Listen Sie die teilnehmenden lokalen UAG-Kollegen auf oder senden Sie eine gezielte Textnachricht. Der aktuelle Endpunkt muss teilnehmen. Der explizite Abruf des Posteingangs wird nur von einer aktivierten A2A-Aufgabe unterstützt.",
@@ -138,7 +144,8 @@
     "err.invalid_action": "Die Aktion muss %(action_list)s, %(action_send)s oder %(action_inbox)s (nur A2A) sein.",
     "err.failed": "Der lokale Nachrichtenvorgang ist fehlgeschlagen.",
     "err.inbox_unavailable": "Der Posteingangsabruf ist nur für explizit aktivierte A2A-Aufgaben verfügbar.",
-    "err.a2a_task_required": "Für den Posteingangsabruf ist ein authentifizierter A2A-Aufgabenkontext erforderlich."
+    "err.a2a_task_required": "Für den Posteingangsabruf ist ein authentifizierter A2A-Aufgabenkontext erforderlich.",
+    "describe.action": "Den lokalen UAG-Nachrichtenendpunkt verwenden."
   },
   "el": {
     "tool.description": "Καταχωρίστε τους συμμετέχοντες τοπικούς ομοτίμους UAG ή στείλτε ένα στοχευμένο μήνυμα κειμένου. Το τρέχον τελικό σημείο πρέπει να συμμετέχει. Η ρητή ανάκτηση εισερχομένων υποστηρίζεται μόνο από μια ενεργοποιημένη εργασία A2A.",
@@ -158,7 +165,8 @@
     "err.invalid_action": "Η ενέργεια πρέπει να είναι %(action_list)s, %(action_send)s ή %(action_inbox)s (μόνο A2A).",
     "err.failed": "Η λειτουργία τοπικού μηνύματος απέτυχε.",
     "err.inbox_unavailable": "Η ανάκτηση εισερχομένων είναι διαθέσιμη μόνο για ρητά ενεργοποιημένες A2A εργασίες.",
-    "err.a2a_task_required": "Η ανάκτηση εισερχομένων απαιτεί ένα πιστοποιημένο περιβάλλον εργασίας A2A."
+    "err.a2a_task_required": "Η ανάκτηση εισερχομένων απαιτεί ένα πιστοποιημένο περιβάλλον εργασίας A2A.",
+    "describe.action": "Χρήση του τοπικού τελικού σημείου μηνυμάτων UAG."
   },
   "fa": {
     "tool.description": "همتایان UAG محلی شرکت کننده را فهرست کنید یا یک پیام متنی هدفمند ارسال کنید. نقطه پایان فعلی باید مشارکت داشته باشد. بازیابی صریح صندوق ورودی فقط توسط یک کار فعال A2A پشتیبانی می شود.",
@@ -178,7 +186,8 @@
     "err.invalid_action": "اقدام باید %(action_list)s، %(action_send)s، یا %(action_inbox)s (فقط A2A) باشد.",
     "err.failed": "عملیات پیام محلی ناموفق بود.",
     "err.inbox_unavailable": "بازیابی صندوق ورودی فقط برای وظایف A2A که به‌صراحت فعال شده‌اند در دسترس است.",
-    "err.a2a_task_required": "بازیابی صندوق ورودی به یک زمینه کاری A2A احراز هویت شده نیاز دارد."
+    "err.a2a_task_required": "بازیابی صندوق ورودی به یک زمینه کاری A2A احراز هویت شده نیاز دارد.",
+    "describe.action": "استفاده از نقطه پایانی محلی پیام‌رسانی UAG."
   },
   "fi": {
     "tool.description": "Listaa osallistuvat paikalliset UAG-vertaisyritykset tai lähetä kohdennettu tekstiviesti. Nykyisen päätepisteen on oltava mukana. Vain käytössä oleva A2A-tehtävä tukee nimenomaista postilaatikon hakua.",
@@ -198,7 +207,8 @@
     "err.invalid_action": "Toiminnon on oltava %(action_list)s, %(action_send)s tai %(action_inbox)s (vain A2A).",
     "err.failed": "Paikallinen viestitoiminto epäonnistui.",
     "err.inbox_unavailable": "Saapuneet-kansion haku on käytettävissä vain eksplisiittisesti käytössä oleville A2A tehtävälle.",
-    "err.a2a_task_required": "Saapuneet-kansion haku edellyttää todennettua tehtäväkontekstia A2A."
+    "err.a2a_task_required": "Saapuneet-kansion haku edellyttää todennettua tehtäväkontekstia A2A.",
+    "describe.action": "Käytä paikallista UAG-viestipäätepistettä."
   },
   "fil": {
     "tool.description": "Maglista ng mga kalahok na lokal na kapantay ng UAG o magpadala ng naka-target na text message. Ang kasalukuyang endpoint ay dapat na kalahok. Ang tahasang pagkuha ng inbox ay sinusuportahan lamang ng isang pinaganang A2A na gawain.",
@@ -218,7 +228,8 @@
     "err.invalid_action": "Ang aksyon ay dapat %(action_list)s, %(action_send)s, o %(action_inbox)s (A2A lang).",
     "err.failed": "Nabigo ang pagpapatakbo ng lokal na mensahe.",
     "err.inbox_unavailable": "Available lang ang pagkuha ng inbox sa tahasang pinaganang A2A na gawain.",
-    "err.a2a_task_required": "Ang pagkuha ng inbox ay nangangailangan ng isang napatotohanang A2A na konteksto ng gawain."
+    "err.a2a_task_required": "Ang pagkuha ng inbox ay nangangailangan ng isang napatotohanang A2A na konteksto ng gawain.",
+    "describe.action": "Gamitin ang lokal na UAG messaging endpoint."
   },
   "fr": {
     "tool.description": "Répertoriez les pairs UAG locaux participants ou envoyez un message texte ciblé. Le point de terminaison actuel doit participer. La récupération explicite de la boîte de réception est prise en charge uniquement par une tâche A2A activée.",
@@ -238,7 +249,8 @@
     "err.invalid_action": "L'action doit être %(action_list)s, %(action_send)s ou %(action_inbox)s (A2A uniquement).",
     "err.failed": "L'opération de message local a échoué.",
     "err.inbox_unavailable": "La récupération de la boîte de réception est disponible uniquement pour les tâches A2A explicitement activées.",
-    "err.a2a_task_required": "La récupération de la boîte de réception nécessite un contexte de tâche A2A authentifié."
+    "err.a2a_task_required": "La récupération de la boîte de réception nécessite un contexte de tâche A2A authentifié.",
+    "describe.action": "Utiliser le point de terminaison de messagerie UAG local."
   },
   "he": {
     "tool.description": "רשום עמיתים מקומיים ל-UAG המשתתפים או שלח הודעת טקסט ממוקדת. נקודת הקצה הנוכחית חייבת להיות משתתפת. אחזור מפורש של תיבת דואר נכנס נתמך רק על ידי משימה A2A מופעלת.",
@@ -258,7 +270,8 @@
     "err.invalid_action": "הפעולה חייבת להיות %(action_list)s, %(action_send)s או %(action_inbox)s (A2A בלבד).",
     "err.failed": "פעולת ההודעה המקומית נכשלה.",
     "err.inbox_unavailable": "אחזור תיבת הדואר הנכנס זמינה רק למשימות A2A שהופעלו במפורש.",
-    "err.a2a_task_required": "אחזור תיבת הדואר הנכנס דורש הקשר מטלות מאומת של A2A."
+    "err.a2a_task_required": "אחזור תיבת הדואר הנכנס דורש הקשר מטלות מאומת של A2A.",
+    "describe.action": "שימוש בנקודת הקצה המקומית להודעות UAG."
   },
   "hi": {
     "tool.description": "भाग लेने वाले स्थानीय यूएजी साथियों की सूची बनाएं या एक लक्षित पाठ संदेश भेजें। वर्तमान समापन बिंदु को भाग लेना चाहिए। स्पष्ट इनबॉक्स पुनर्प्राप्ति केवल सक्षम A2A कार्य द्वारा समर्थित है।",
@@ -278,7 +291,8 @@
     "err.invalid_action": "कार्रवाई %(action_list)s, %(action_send)s, या %(action_inbox)s (केवल A2A) होनी चाहिए।",
     "err.failed": "स्थानीय संदेश कार्रवाई विफल रही.",
     "err.inbox_unavailable": "इनबॉक्स पुनर्प्राप्ति केवल स्पष्ट रूप से सक्षम A2A कार्यों के लिए उपलब्ध है।",
-    "err.a2a_task_required": "इनबॉक्स पुनर्प्राप्ति के लिए प्रमाणित A2A कार्य संदर्भ की आवश्यकता होती है।"
+    "err.a2a_task_required": "इनबॉक्स पुनर्प्राप्ति के लिए प्रमाणित A2A कार्य संदर्भ की आवश्यकता होती है।",
+    "describe.action": "स्थानीय UAG मैसेजिंग एंडपॉइंट का उपयोग करें."
   },
   "hu": {
     "tool.description": "Sorolja fel a résztvevő helyi UAG-társakat, vagy küldjön célzott szöveges üzenetet. Az aktuális végpontnak részt kell vennie. Az explicit beérkező levelek lekérését csak egy engedélyezett A2A feladat támogatja.",
@@ -298,7 +312,8 @@
     "err.invalid_action": "A műveletnek %(action_list)s, %(action_send)s vagy %(action_inbox)s (csak A2A) értékűnek kell lennie.",
     "err.failed": "A helyi üzenetkezelés nem sikerült.",
     "err.inbox_unavailable": "A beérkező levelek lekérése csak kifejezetten engedélyezett A2A feladat esetén érhető el.",
-    "err.a2a_task_required": "A beérkező levelek lekéréséhez hitelesített A2A feladatkörnyezet szükséges."
+    "err.a2a_task_required": "A beérkező levelek lekéréséhez hitelesített A2A feladatkörnyezet szükséges.",
+    "describe.action": "A helyi UAG üzenetkezelő végpont használata."
   },
   "id": {
     "tool.description": "Buat daftar rekan UAG lokal yang berpartisipasi atau kirim pesan teks yang ditargetkan. Titik akhir saat ini harus berpartisipasi. Pengambilan kotak masuk secara eksplisit hanya didukung oleh tugas A2A yang diaktifkan.",
@@ -318,7 +333,8 @@
     "err.invalid_action": "Tindakan harus berupa %(action_list)s, %(action_send)s, atau %(action_inbox)s (khusus A2A).",
     "err.failed": "Operasi pesan lokal gagal.",
     "err.inbox_unavailable": "Pengambilan kotak masuk hanya tersedia untuk tugas A2A yang diaktifkan secara eksplisit.",
-    "err.a2a_task_required": "Pengambilan kotak masuk memerlukan konteks tugas A2A yang diautentikasi."
+    "err.a2a_task_required": "Pengambilan kotak masuk memerlukan konteks tugas A2A yang diautentikasi.",
+    "describe.action": "Gunakan endpoint perpesanan UAG lokal."
   },
   "it": {
     "tool.description": "Elenca i peer UAG locali partecipanti o invia un messaggio di testo mirato. L'endpoint corrente deve partecipare. Il recupero esplicito della posta in arrivo è supportato solo da un'attività A2A abilitata.",
@@ -338,7 +354,8 @@
     "err.invalid_action": "L'azione deve essere %(action_list)s, %(action_send)s o %(action_inbox)s (solo A2A).",
     "err.failed": "L'operazione di messaggio locale non è riuscita.",
     "err.inbox_unavailable": "Il recupero della posta in arrivo è disponibile solo per le attività A2A esplicitamente abilitate.",
-    "err.a2a_task_required": "Il recupero della posta in arrivo richiede un contesto di attività A2A autenticato."
+    "err.a2a_task_required": "Il recupero della posta in arrivo richiede un contesto di attività A2A autenticato.",
+    "describe.action": "Usare l'endpoint locale di messaggistica UAG."
   },
   "ko": {
     "tool.description": "참여하는 로컬 UAG 피어를 나열하거나 대상 문자 메시지를 보냅니다. 현재 엔드포인트가 참여하고 있어야 합니다. 명시적인 받은 편지함 검색은 활성화된 A2A 작업에서만 지원됩니다.",
@@ -358,7 +375,8 @@
     "err.invalid_action": "작업은 %(action_list)s, %(action_send)s 또는 %(action_inbox)s(A2A만 해당)여야 합니다.",
     "err.failed": "로컬 메시지 작업이 실패했습니다.",
     "err.inbox_unavailable": "받은 편지함 검색은 명시적으로 활성화된 A2A 작업에만 사용할 수 있습니다.",
-    "err.a2a_task_required": "받은 편지함을 검색하려면 인증된 A2A 작업 컨텍스트가 필요합니다."
+    "err.a2a_task_required": "받은 편지함을 검색하려면 인증된 A2A 작업 컨텍스트가 필요합니다.",
+    "describe.action": "로컬 UAG 메시징 엔드포인트를 사용합니다."
   },
   "mn": {
     "tool.description": "Оролцогч орон нутгийн UAG үе тэнгийнхний жагсаалтыг гаргах эсвэл зорилтот мессеж илгээх. Одоогийн эцсийн цэг оролцож байх ёстой. Илт ирсэн имэйлийг зөвхөн идэвхжүүлсэн A2A даалгавраар дэмжинэ.",
@@ -378,7 +396,8 @@
     "err.invalid_action": "Үйлдэл нь %(action_list)s, %(action_send)s эсвэл %(action_inbox)s (зөвхөн A2A) байх ёстой.",
     "err.failed": "Орон нутгийн мессежийн ажиллагаа амжилтгүй боллоо.",
     "err.inbox_unavailable": "Ирсэн имэйлийг зөвхөн тодорхой идэвхжүүлсэн A2A ажилд ашиглах боломжтой.",
-    "err.a2a_task_required": "Ирсэн имэйлийг сэргээхэд баталгаажуулсан A2A ажлын контекст шаардлагатай."
+    "err.a2a_task_required": "Ирсэн имэйлийг сэргээхэд баталгаажуулсан A2A ажлын контекст шаардлагатай.",
+    "describe.action": "Орон нутгийн UAG мессежийн төгсгөлийн цэгийг ашиглах."
   },
   "mr": {
     "tool.description": "सहभागी स्थानिक UAG समवयस्कांची यादी करा किंवा लक्ष्यित मजकूर संदेश पाठवा. वर्तमान एंडपॉइंट सहभागी असणे आवश्यक आहे. स्पष्ट इनबॉक्स पुनर्प्राप्ती केवळ सक्षम केलेल्या A2A कार्याद्वारे समर्थित आहे.",
@@ -398,7 +417,8 @@
     "err.invalid_action": "क्रिया %(action_list)s, %(action_send)s, किंवा %(action_inbox)s (फक्त A2A) असणे आवश्यक आहे.",
     "err.failed": "स्थानिक संदेश ऑपरेशन अयशस्वी.",
     "err.inbox_unavailable": "इनबॉक्स पुनर्प्राप्ती केवळ स्पष्टपणे सक्षम केलेल्या A2A कार्यांसाठी उपलब्ध आहे.",
-    "err.a2a_task_required": "इनबॉक्स पुनर्प्राप्तीसाठी प्रमाणीकृत A2A कार्य संदर्भ आवश्यक आहे."
+    "err.a2a_task_required": "इनबॉक्स पुनर्प्राप्तीसाठी प्रमाणीकृत A2A कार्य संदर्भ आवश्यक आहे.",
+    "describe.action": "स्थानिक UAG मेसेजिंग एंडपॉइंट वापरा."
   },
   "ms": {
     "tool.description": "Senaraikan rakan UAG tempatan yang mengambil bahagian atau hantar mesej teks yang disasarkan. Titik akhir semasa mesti mengambil bahagian. Pendapatan peti masuk eksplisit hanya disokong oleh tugasan A2A yang didayakan.",
@@ -418,7 +438,8 @@
     "err.invalid_action": "Tindakan mestilah %(action_list)s, %(action_send)s atau %(action_inbox)s (A2A sahaja).",
     "err.failed": "Operasi mesej setempat gagal.",
     "err.inbox_unavailable": "Pendapatan peti masuk hanya tersedia untuk A2A tugasan yang didayakan secara eksplisit.",
-    "err.a2a_task_required": "Pendapatan peti masuk memerlukan konteks tugasan A2A yang disahkan."
+    "err.a2a_task_required": "Pendapatan peti masuk memerlukan konteks tugasan A2A yang disahkan.",
+    "describe.action": "Gunakan titik akhir pemesejan UAG setempat."
   },
   "nb": {
     "tool.description": "List opp deltakende lokale UAG-kolleger eller send en målrettet tekstmelding. Det gjeldende endepunktet må delta. Eksplisitt innbokshenting støttes bare av en aktivert A2A-oppgave.",
@@ -438,7 +459,8 @@
     "err.invalid_action": "Handlingen må være %(action_list)s, %(action_send)s eller %(action_inbox)s (kun A2A).",
     "err.failed": "Lokal meldingsoperasjon mislyktes.",
     "err.inbox_unavailable": "Innbokshenting er kun tilgjengelig for eksplisitt aktiverte A2A oppgaver.",
-    "err.a2a_task_required": "Innbokshenting krever en autentisert A2A oppgavekontekst."
+    "err.a2a_task_required": "Innbokshenting krever en autentisert A2A oppgavekontekst.",
+    "describe.action": "Bruk det lokale UAG-meldingsendepunktet."
   },
   "nl": {
     "tool.description": "Maak een lijst van deelnemende lokale UAG-collega's of stuur een gericht sms-bericht. Het huidige eindpunt moet deelnemen. Het expliciet ophalen van het Postvak IN wordt alleen ondersteund door een ingeschakelde taak A2A.",
@@ -458,7 +480,8 @@
     "err.invalid_action": "Actie moet %(action_list)s, %(action_send)s of %(action_inbox)s zijn (alleen A2A).",
     "err.failed": "Lokale berichtbewerking is mislukt.",
     "err.inbox_unavailable": "Het ophalen van Postvak IN is alleen beschikbaar voor expliciet ingeschakelde A2A-taken.",
-    "err.a2a_task_required": "Voor het ophalen van Postvak IN is een geverifieerde taakcontext van A2A vereist."
+    "err.a2a_task_required": "Voor het ophalen van Postvak IN is een geverifieerde taakcontext van A2A vereist.",
+    "describe.action": "Het lokale UAG-berichtenendpoint gebruiken."
   },
   "nn": {
     "tool.description": "Vis deltakande lokale UAG-peers eller send ei målretta tekstmelding. Det gjeldande endepunktet må delta. Eksplisitt henting av innboksen blir berre støtta av ei aktivert A2A-oppgåve.",
@@ -478,7 +501,8 @@
     "err.invalid_action": "Handlinga må vere %(action_list)s, %(action_send)s eller %(action_inbox)s (berre A2A).",
     "err.failed": "Den lokale meldingsoperasjonen mislukkast.",
     "err.inbox_unavailable": "Det er berre mogleg å hente innboksen for uttrykkeleg aktiverte A2A-oppgåver.",
-    "err.a2a_task_required": "Henting av innboks krev ein autentisert A2A-oppgåvekontekst."
+    "err.a2a_task_required": "Henting av innboks krev ein autentisert A2A-oppgåvekontekst.",
+    "describe.action": "Bruk det lokale UAG-meldingsendepunktet."
   },
   "pl": {
     "tool.description": "Wyświetl listę uczestniczących lokalnych partnerów UAG lub wyślij ukierunkowaną wiadomość tekstową. Bieżący punkt końcowy musi uczestniczyć. Jawne pobieranie skrzynki odbiorczej jest obsługiwane tylko przez włączone zadanie A2A.",
@@ -498,7 +522,8 @@
     "err.invalid_action": "Akcja musi mieć wartość %(action_list)s, %(action_send)s lub %(action_inbox)s (tylko A2A).",
     "err.failed": "Operacja na wiadomościach lokalnych nie powiodła się.",
     "err.inbox_unavailable": "Pobieranie skrzynki odbiorczej jest dostępne tylko dla zadań A2A, które zostały jawnie włączone.",
-    "err.a2a_task_required": "Pobieranie skrzynki odbiorczej wymaga uwierzytelnionego kontekstu zadania A2A."
+    "err.a2a_task_required": "Pobieranie skrzynki odbiorczej wymaga uwierzytelnionego kontekstu zadania A2A.",
+    "describe.action": "Użyj lokalnego punktu końcowego wiadomości UAG."
   },
   "pt": {
     "tool.description": "Liste os pares locais participantes do UAG ou envie uma mensagem de texto direcionada. O endpoint atual deve estar participando. A recuperação explícita da caixa de entrada é suportada apenas por uma tarefa A2A habilitada.",
@@ -518,7 +543,8 @@
     "err.invalid_action": "A ação deve ser %(action_list)s, %(action_send)s ou %(action_inbox)s (somente A2A).",
     "err.failed": "A operação de mensagem local falhou.",
     "err.inbox_unavailable": "A recuperação da caixa de entrada está disponível apenas para tarefas A2A explicitamente habilitadas.",
-    "err.a2a_task_required": "A recuperação da caixa de entrada requer um contexto de tarefa A2A autenticado."
+    "err.a2a_task_required": "A recuperação da caixa de entrada requer um contexto de tarefa A2A autenticado.",
+    "describe.action": "Usar o endpoint local de mensagens da UAG."
   },
   "pt_BR": {
     "tool.description": "Liste os pares locais participantes do UAG ou envie uma mensagem de texto direcionada. O endpoint atual deve estar participando. A recuperação explícita da caixa de entrada é suportada apenas por uma tarefa A2A habilitada.",
@@ -538,7 +564,8 @@
     "err.invalid_action": "A ação deve ser %(action_list)s, %(action_send)s ou %(action_inbox)s (somente A2A).",
     "err.failed": "A operação de mensagem local falhou.",
     "err.inbox_unavailable": "A recuperação da caixa de entrada está disponível apenas para tarefas A2A explicitamente habilitadas.",
-    "err.a2a_task_required": "A recuperação da caixa de entrada requer um contexto de tarefa A2A autenticado."
+    "err.a2a_task_required": "A recuperação da caixa de entrada requer um contexto de tarefa A2A autenticado.",
+    "describe.action": "Usar o endpoint local de mensagens do UAG."
   },
   "ro": {
     "tool.description": "Listați colegii UAG locali participanți sau trimiteți un mesaj text vizat. Punctul final actual trebuie să participe. Preluarea explicită a căsuței primite este acceptată numai de o sarcină A2A activată.",
@@ -558,7 +585,8 @@
     "err.invalid_action": "Acțiunea trebuie să fie %(action_list)s, %(action_send)s sau %(action_inbox)s (numai A2A).",
     "err.failed": "Operarea mesajelor locale a eșuat.",
     "err.inbox_unavailable": "Preluarea Mesaje primite este disponibilă numai pentru A2A sarcini activate în mod explicit.",
-    "err.a2a_task_required": "Preluarea căsuței primite necesită un context de activitate A2A autentificat."
+    "err.a2a_task_required": "Preluarea căsuței primite necesită un context de activitate A2A autentificat.",
+    "describe.action": "Folosește punctul local de mesagerie UAG."
   },
   "ru": {
     "tool.description": "Перечислите участвующие локальные узлы UAG или отправьте целевое текстовое сообщение. Текущая конечная точка должна участвовать. Явное извлечение входящих сообщений поддерживается только включенной задачей A2A.",
@@ -578,7 +606,8 @@
     "err.invalid_action": "Действие должно быть %(action_list)s, %(action_send)s или %(action_inbox)s (только A2A).",
     "err.failed": "Не удалось выполнить операцию локального сообщения.",
     "err.inbox_unavailable": "Извлечение входящих сообщений доступно только для явно включенных задач A2A.",
-    "err.a2a_task_required": "Для получения входящих сообщений требуется проверенный контекст задачи A2A."
+    "err.a2a_task_required": "Для получения входящих сообщений требуется проверенный контекст задачи A2A.",
+    "describe.action": "Использовать локальную конечную точку обмена сообщениями UAG."
   },
   "sv": {
     "tool.description": "Lista deltagande lokala UAG-kamrater eller skicka ett riktat textmeddelande. Den aktuella slutpunkten måste delta. Explicit inkorgshämtning stöds endast av en aktiverad A2A-uppgift.",
@@ -598,7 +627,8 @@
     "err.invalid_action": "Åtgärden måste vara %(action_list)s, %(action_send)s eller %(action_inbox)s (endast A2A).",
     "err.failed": "Lokal meddelandeåtgärd misslyckades.",
     "err.inbox_unavailable": "Inkorgshämtning är endast tillgänglig för explicit aktiverade A2A uppgifter.",
-    "err.a2a_task_required": "Inkorgshämtning kräver en autentiserad A2A uppgiftskontext."
+    "err.a2a_task_required": "Inkorgshämtning kräver en autentiserad A2A uppgiftskontext.",
+    "describe.action": "Använd den lokala UAG-meddelandeendpointen."
   },
   "sw": {
     "tool.description": "Orodhesha wenzao wa eneo la UAG wanaoshiriki au tuma ujumbe wa maandishi unaolengwa. Mwisho wa sasa lazima uwe unashiriki. Urejeshaji wa kikasha pokezi hutumika tu na kazi A2A iliyowezeshwa.",
@@ -618,7 +648,8 @@
     "err.invalid_action": "Kitendo lazima kiwe %(action_list)s, %(action_send)s, au %(action_inbox)s (A2A pekee).",
     "err.failed": "Uendeshaji wa ujumbe wa ndani haukufaulu.",
     "err.inbox_unavailable": "Urejeshaji wa kisanduku pokezi unapatikana tu kwa kuwasha kwa uwazi kazi A2A.",
-    "err.a2a_task_required": "Urejeshaji wa kikasha unahitaji muktadha wa kazi A2A uliothibitishwa."
+    "err.a2a_task_required": "Urejeshaji wa kikasha unahitaji muktadha wa kazi A2A uliothibitishwa.",
+    "describe.action": "Tumia ncha ya ujumbe ya UAG ya ndani."
   },
   "th": {
     "tool.description": "แสดงรายการเพื่อน UAG ในพื้นที่ที่เข้าร่วมหรือส่งข้อความตัวอักษรที่กำหนดเป้าหมาย ปลายทางปัจจุบันจะต้องเข้าร่วม การเรียกค้นกล่องจดหมายที่ชัดเจนได้รับการสนับสนุนโดยงาน A2A ที่เปิดใช้งานเท่านั้น",
@@ -638,7 +669,8 @@
     "err.invalid_action": "การดำเนินการต้องเป็น %(action_list)s, %(action_send)s หรือ %(action_inbox)s (A2A เท่านั้น)",
     "err.failed": "การดำเนินการข้อความในเครื่องล้มเหลว",
     "err.inbox_unavailable": "การเรียกข้อมูลกล่องจดหมายใช้ได้กับงาน A2A ที่เปิดใช้งานอย่างชัดเจนเท่านั้น",
-    "err.a2a_task_required": "การดึงกล่องจดหมายต้องใช้บริบทงาน A2A ที่ได้รับการตรวจสอบสิทธิ์"
+    "err.a2a_task_required": "การดึงกล่องจดหมายต้องใช้บริบทงาน A2A ที่ได้รับการตรวจสอบสิทธิ์",
+    "describe.action": "ใช้ปลายทางการส่งข้อความ UAG ภายในเครื่อง."
   },
   "tr": {
     "tool.description": "Katılımcı yerel UAG akranlarını listeleyin veya hedeflenen bir kısa mesaj gönderin. Geçerli uç nokta katılıyor olmalıdır. Açık gelen kutusu alımı yalnızca etkinleştirilmiş bir A2A görevi tarafından desteklenir.",
@@ -658,7 +690,8 @@
     "err.invalid_action": "İşlem %(action_list)s, %(action_send)s veya %(action_inbox)s (yalnızca A2A) olmalıdır.",
     "err.failed": "Yerel mesaj işlemi başarısız oldu.",
     "err.inbox_unavailable": "Gelen kutusu alımı yalnızca açıkça etkinleştirilen A2A görev için kullanılabilir.",
-    "err.a2a_task_required": "Gelen kutusunun alınması, kimliği doğrulanmış bir A2A görev bağlamı gerektirir."
+    "err.a2a_task_required": "Gelen kutusunun alınması, kimliği doğrulanmış bir A2A görev bağlamı gerektirir.",
+    "describe.action": "Yerel UAG mesajlaşma uç noktasını kullan."
   },
   "uk": {
     "tool.description": "Перелічіть місцевих партнерів UAG, які беруть участь, або надішліть цільове текстове повідомлення. Поточна кінцева точка має брати участь. Явне отримання вхідних повідомлень підтримується лише ввімкненим завданням A2A.",
@@ -678,7 +711,8 @@
     "err.invalid_action": "Дія має бути %(action_list)s, %(action_send)s або %(action_inbox)s (лише A2A).",
     "err.failed": "Помилка операції з локальним повідомленням.",
     "err.inbox_unavailable": "Отримання папки «Вхідні» доступне лише для явно ввімкнених завдань A2A.",
-    "err.a2a_task_required": "Для отримання вхідних потрібен автентифікований контекст завдання A2A."
+    "err.a2a_task_required": "Для отримання вхідних потрібен автентифікований контекст завдання A2A.",
+    "describe.action": "Використати локальну кінцеву точку обміну повідомленнями UAG."
   },
   "vi": {
     "tool.description": "Liệt kê các đồng nghiệp UAG địa phương tham gia hoặc gửi tin nhắn văn bản được nhắm mục tiêu. Điểm cuối hiện tại phải tham gia. Truy xuất hộp thư đến rõ ràng chỉ được hỗ trợ bởi tác vụ A2A đã bật.",
@@ -698,7 +732,8 @@
     "err.invalid_action": "Hành động phải là %(action_list)s, %(action_send)s hoặc %(action_inbox)s (chỉ A2A).",
     "err.failed": "Thao tác tin nhắn cục bộ không thành công.",
     "err.inbox_unavailable": "Truy xuất hộp thư đến chỉ khả dụng đối với các tác vụ A2A được bật rõ ràng.",
-    "err.a2a_task_required": "Việc truy xuất hộp thư đến yêu cầu bối cảnh tác vụ A2A đã được xác thực."
+    "err.a2a_task_required": "Việc truy xuất hộp thư đến yêu cầu bối cảnh tác vụ A2A đã được xác thực.",
+    "describe.action": "Sử dụng điểm cuối nhắn tin UAG cục bộ."
   },
   "zh_CN": {
     "tool.description": "列出参与的本地 UAG 对等方或发送有针对性的文本消息。当前端点必须正在参与。仅启用的 A2A 任务支持显式收件箱检索。",
@@ -718,7 +753,8 @@
     "err.invalid_action": "操作必须是 %(action_list)s、%(action_send)s 或 %(action_inbox)s（仅限 A2A）。",
     "err.failed": "本地消息操作失败。",
     "err.inbox_unavailable": "收件箱检索仅适用于显式启用的 A2A 任务。",
-    "err.a2a_task_required": "收件箱检索需要经过身份验证的 A2A 任务上下文。"
+    "err.a2a_task_required": "收件箱检索需要经过身份验证的 A2A 任务上下文。",
+    "describe.action": "使用本地 UAG 消息端点。"
   },
   "zh_TW": {
     "tool.description": "列出參與的本地 UAG 對等方或發送有針對性的文字訊息。當前端點必須正在參與。僅啟用的 A2A 任務支援明確收件匣檢索。",
@@ -738,6 +774,7 @@
     "err.invalid_action": "操作必須是 %(action_list)s、%(action_send)s 或 %(action_inbox)s（僅限 A2A）。",
     "err.failed": "本地訊息操作失敗。",
     "err.inbox_unavailable": "收件匣檢索僅適用於明確啟用的 A2A 任務。",
-    "err.a2a_task_required": "收件匣檢索需要經過驗證的 A2A 任務上下文。"
+    "err.a2a_task_required": "收件匣檢索需要經過驗證的 A2A 任務上下文。",
+    "describe.action": "使用本機 UAG 訊息端點。"
   }
 }

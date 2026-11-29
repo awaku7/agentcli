@@ -94,13 +94,6 @@ def run_tool(args: dict[str, Any]) -> str:
 
 def describe(args: dict[str, Any]) -> str:
     """Localized pre-execution action line for UAGENT_SHOW_TOOL_RESULTS=2."""
-    memory_id = str((args or {}).get("memory_id") or "").strip()
-    if memory_id:
-        return _(
-            "describe.delete_with_id",
-            default="Forgetting long-term memory %(memory_id)s",
-            memory_id=memory_id,
-        )
     return _("describe.delete", default="Forgetting long-term memory")
 
 

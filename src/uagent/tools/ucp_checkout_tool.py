@@ -5,7 +5,7 @@ Manage checkout sessions via UCP — create, get, update, complete, and poll.
 
 from __future__ import annotations
 
-from .i18n_helper import make_tool_translator, safe_display_url
+from .i18n_helper import make_tool_translator
 
 _ = make_tool_translator(__file__)
 
@@ -481,29 +481,6 @@ def describe(args: dict[str, Any]) -> str:
         labels = _CHECKOUT_MODE_LABELS_EN
     action = dict(zip(_CHECKOUT_MODES, labels)).get(mode, mode)
 
-    item_parts = []
-    line_items = args.get("line_items")
-    if isinstance(line_items, list):
-        for item in line_items[:4]:
-            if isinstance(item, dict):
-                item_parts.append(
-                    str(
-                        _(
-                            "describe.line_item",
-                            default="%(item_id)s x %(quantity)s",
-                            item_id=str(item.get("item_id") or "<unknown item>"),
-                            quantity=item.get("quantity", "?"),
-                        )
-                    )
-                )
-    if isinstance(line_items, list) and len(line_items) > 4:
-        item_parts.append("...")
-    items = "; ".join(item_parts) or str(
-        _("describe.no_items", default="no direct line items")
-    )
-    checkout_id = str(args.get("checkout_id") or "")
-    cart_id = str(args.get("cart_id") or "")
-    currency = str(args.get("currency") or "")
     warning = (
         str(
             _(
@@ -514,20 +491,17 @@ def describe(args: dict[str, Any]) -> str:
         if mode == "complete"
         else ""
     )
-    return str(
+    summary = str(
         _(
             "describe.summary",
-            default="%(action)s at %(business_url)s.%(warning)s",
+            default="%(action)s.",
             action=action,
-            business_url=safe_display_url(args.get("business_url"))
-            or "<unknown business>",
-            checkout_id=checkout_id or "<not specified>",
-            cart_id=cart_id or "<not specified>",
-            items=items,
-            currency=currency or "<default>",
-            warning=warning,
         )
     )
+    if warning.strip():
+        # Warnings go on their own line under the action line.
+        summary += "\n" + warning.strip()
+    return summary
 
 
 TOOL_DESCRIBER = describe

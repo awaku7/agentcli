@@ -612,7 +612,7 @@ def describe(args: dict[str, Any]) -> str:
     return str(
         _(
             "describe.summary",
-            default="Send %(count)s SwitchBot command(s).",
+            default="Send SwitchBot command(s).",
             count=len(commands),
             commands="; ".join(entries),
         )
