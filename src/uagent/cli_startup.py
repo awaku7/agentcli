@@ -525,12 +525,20 @@ def run_cli_startup(
             )
             core.set_status(False, "")
 
+            # Defer the instruction selection to the console view —
+            # unless startup itself is about to run a turn (a startup
+            # file or an injected message), because those turns run
+            # here, before any UI exists, and must already see the
+            # selected instructions.
+            defer_instructions = not (
+                initial_file_arg or inject_message or non_interactive
+            )
             messages = build_initial_messages(
                 core=core,
                 role_prompt=role_prompt,
                 provider=provider,
                 depname=depname,
-                defer_instruction_prompt=True,
+                defer_instruction_prompt=defer_instructions,
             )
             _startup_timing_mark("messages")
             checkpoint("initial_messages_ready")
