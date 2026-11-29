@@ -77,6 +77,16 @@ def _console_view_ctrl_c() -> None:
             "notice",
             "\n[INFO] " + _("Received Ctrl+C. Starting shutdown...") + "\n",
         )
+    try:
+        from ..runtime import runtime_instructions as _instructions
+
+        if _instructions.has_pending_instructions():
+            # The exit must not wait for the deferred selection:
+            # abandon it so the main loop's first-turn gate opens
+            # and the queued :exit can run.
+            _instructions.resolve_pending_instructions(None)
+    except Exception:
+        pass
     core.event_queue.put({"kind": "command", "text": ":exit"})
 
 
@@ -367,13 +377,60 @@ def stdin_loop(*, hook_runner=None) -> None:
     try:
         _stdin_loop_impl(hook_runner=hook_runner)
     finally:
+        # Never leave a deferred instruction selection unresolved:
+        # the main loop waits for it before the first turn.
+        try:
+            from ..runtime import runtime_instructions as _instructions
+
+            if _instructions.has_pending_instructions():
+                _instructions.resolve_pending_instructions(None)
+        except Exception:
+            pass
         # The view is a separate daemon thread owning the terminal;
         # every exit path (shutdown, EOF, error) must stop it so the
         # terminal's raw mode and alternate screen are restored.
         _stop_console_view()
 
 
+def _resolve_deferred_instruction_prompt() -> None:
+    """Ask the deferred instruction-file selection inside the view.
+
+    Startup only discovered the files (see runtime_instructions);
+    the console view is the first surface able to present the
+    choice, so the loop asks here, before reading its first regular
+    line. The main loop waits for this resolution before running
+    the first turn. Any failure or EOF resolves as "load none",
+    matching the old startup prompt.
+    """
+    from ..runtime import runtime_instructions as _instructions
+
+    if not _instructions.has_pending_instructions():
+        return
+    answer: str | None = None
+    try:
+        question = _instructions.pending_question_text()
+        view = _get_console_view()
+        if view is not None:
+            if not view.running:
+                view.start()
+            from ..runtime import display_channel
+
+            display_channel.post_segment("notice", question + "\n")
+            line, _pending = _read_line_from_view(view, "> ")
+            answer = line
+        else:
+            print(question)
+            answer = input("> ")
+    except (EOFError, KeyboardInterrupt):
+        answer = None
+    except Exception:
+        answer = None
+    finally:
+        _instructions.resolve_pending_instructions(answer)
+
+
 def _stdin_loop_impl(*, hook_runner=None) -> None:
+    _resolve_deferred_instruction_prompt()
     user_multiline_active = False
     user_lines: list[str] = []
     _last_ha_reply_mono = 0.0

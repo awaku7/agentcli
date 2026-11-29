@@ -258,6 +258,7 @@ def build_initial_messages(
     provider: str | None = None,
     depname: str | None = None,
     use_responses_api: bool | None = None,
+    defer_instruction_prompt: bool = False,
 ) -> list[dict[str, Any]]:
     messages: list[dict[str, Any]] = []
 
@@ -300,10 +301,12 @@ def build_initial_messages(
 
     # --- Load project instruction files (CLAUDE.md / AGENTS.md) ---
     try:
-        from .runtime.runtime_instructions import load_project_instruction_files
+        from .runtime import runtime_instructions as _instructions
 
         _timing_started = time.perf_counter()
-        instructions = load_project_instruction_files()
+        instructions = _instructions.load_project_instruction_files(
+            defer_prompt=defer_instruction_prompt
+        )
         _startup_timing_detail(
             "messages.instructions", time.perf_counter() - _timing_started
         )
@@ -311,6 +314,10 @@ def build_initial_messages(
             msg = {"role": "system", "content": instr}
             messages.append(msg)
             core.log_message(msg)
+        if _instructions.has_pending_instructions():
+            # Deferred: the host asks once its UI is up and inserts
+            # the chosen files at this position before the first turn.
+            _instructions.note_pending_insert_index(len(messages))
     except Exception:
         pass
 

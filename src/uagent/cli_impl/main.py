@@ -802,6 +802,24 @@ def _resolve_realtime_sandbox_mode() -> str:
     return resolve_sandbox_mode()
 
 
+def _apply_deferred_instructions(messages) -> None:
+    """Insert instruction files whose selection was deferred at startup.
+
+    The stdin loop presents the choice inside the console view once
+    it is up; this waits for that resolution so no turn runs before
+    the chosen files are part of the history.
+    """
+    try:
+        from ..runtime import runtime_instructions as _instructions
+
+        if not _instructions.deferred_selection_expected():
+            return
+        _instructions.wait_for_resolved_contents()
+        _instructions.apply_resolved_instructions(messages, core=core)
+    except Exception:
+        pass
+
+
 def main() -> int:
     _CLI_SHUTDOWN.clear()
     from ..runtime.logging_setup import bind_event_context
@@ -1139,6 +1157,7 @@ def main() -> int:
 
     running = True
     first_event_received = False
+    instructions_gate_done = False
     first_llm_started = False
     first_llm_completed = False
     try:
@@ -1240,6 +1259,9 @@ def main() -> int:
             if not first_event_received:
                 first_event_received = True
                 _startup_timing_mark("first_event_received")
+            if not instructions_gate_done:
+                instructions_gate_done = True
+                _apply_deferred_instructions(messages)
             remote_request_event = None
             remote_execution_outcome = "completed"
             remote_message_start = len(messages)
