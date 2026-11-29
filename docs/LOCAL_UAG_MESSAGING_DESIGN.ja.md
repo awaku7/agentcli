@@ -56,7 +56,6 @@ Status: **CLI/GUI/Web/A2A の初期対応を実装済み。** Web は認証 prin
 - A2A は既定では参加しない。`UAGENT_LOCAL_MESSAGING_A2A=on` も明示された場合だけ endpoint を登録し、受信は task からの明示的 inbox 呼び出しに限る。
 - `UAGENT_LOCAL_MESSAGING=off` の場合は endpoint と poller を起動せず、Tool からも送受信できない。再び `on` に戻すにはプロセスを再起動する。
 - 既存 `process_registry` は UAG Admin 向け登録として維持し、メッセージ本文やタスク状態は登録しない。
-- `all` はこの opt-out 設定の代わりではなく、受信 endpoint の実行中だけ同じ送信元の確認を省略する。
 
 利用者はCLIコマンドで状態を切り替えず、自然文でpeer一覧や送信を依頼し、LLMが `local_messaging` Tool を使う。既存の process registry は新機能の認証・認可には使わない。
 
@@ -64,7 +63,7 @@ Status: **CLI/GUI/Web/A2A の初期対応を実装済み。** Web は認証 prin
 
 - 別マシンへの配送、インターネット中継、BLE/Nostr の再利用。
 - 会話履歴やセッション状態の共有。
-- 受信したメッセージによる、実行中の LLM/tool 呼び出しの強制中断。
+- 実行中の同期的な tool 呼び出しそのものの強制終了。受信時の割り込みはラウンド単位の協調的なものに限る（§8）。
 - ファイルや大容量添付の転送。
 - プロセスの起動・停止・制御。
 - Web/A2A の認証境界を迂回したユーザー間メッセージ。
@@ -84,8 +83,6 @@ Status: **CLI/GUI/Web/A2A の初期対応を実装済み。** Web は認証 prin
                                                   typed event queue
                                                                │
                                                   frontend adapter
-                                                               │
-                                                    human confirmation
                                                                │
                                                 accepted message -> turn
 ```
@@ -136,11 +133,11 @@ Web 対応時は `principal_id` / `room_id` 等の認証・配送スコープを
 | `recipient_endpoint_id` | 配送先 endpoint |
 | `body` | UTF-8 テキスト。信頼されない入力として扱う |
 | `created_at` / `expires_at` | 作成時刻と有効期限 |
-| `status` | `pending` / `claimed` / `accepted` / `rejected` / `expired` / `failed` |
+| `status` | `pending` / `claimed` / `accepted` / `rejected` / `expired` / `failed`（`rejected` は確認フロー廃止後は使われない） |
 | `claim_owner` / `claim_until` | 重複確認・処理を避ける短期 claim |
-| `decided_at` | 確認結果の時刻 |
+| `decided_at` | 受理の時刻 |
 
-送信時に message row を commit してから成功を返す。受信側は宛先を限定して pending item を短期 claim し、UI へ渡す。受信側の承認/拒否を DB に反映する。CLAIM lease は 60 秒で、受信確認中は poller が更新する。message の既定 TTL は 1 時間、terminal/expired row は期限後 7 日で削除する。配信保証は at-least-once とし、同じ message ID の二重 turn を受信側で抑止する。
+送信時に message row を commit してから成功を返す。受信側は宛先を限定して pending item を短期 claim し、UI へ渡す。受信側の受理を DB に反映する（受理は常に行われ、拒否のフローはない）。CLAIM lease は 60 秒で、受信処理中は poller が更新する。message の既定 TTL は 1 時間、terminal/expired row は期限後 7 日で削除する。配信保証は at-least-once とし、同じ message ID の二重 turn を受信側で抑止する。
 
 初期版では本文サイズに上限を設け、添付は含めない。保持期間後の削除/expiry 処理を行う。配送先プロセスが終了した場合、メッセージを新しいプロセスへ自動転送しない。再起動後のプロセスは異なる process key であり、誤って別会話へ届けてはならない。
 
@@ -198,8 +195,8 @@ Tool は送信依頼を SQLite へ記録するだけで、宛先選定を曖昧�
 
 ## 13. 実装フェーズ案
 
-1. **CLI/GUI**: 対話起動時に自動参加。`UAGENT_LOCAL_MESSAGING=off` で opt-out。イベントキューと既存 `human_ask` の `y/n/all` を利用。
-1. **Web**: 初回接続時にprivate room endpointを自動作成。principal/room/project scoped routing、既存WebSocket確認UI、OIDC/room再検証を利用。共通設定が `off` なら参加しない。
+1. **CLI/GUI**: 対話起動時に自動参加。`UAGENT_LOCAL_MESSAGING=off` で opt-out。イベントキューへ入れ、確認なしで会話 turn として処理する。
+1. **Web**: 初回接続時にprivate room endpointを自動作成。principal/room/project scoped routing、OIDC/room再検証を利用し、確認なしで対象 room の worker へ渡す。共通設定が `off` なら参加しない。
 1. **A2A**: `UAGENT_LOCAL_MESSAGING_A2A=on` の明示的な管理者設定が必要（共通設定 `off` も尊重）。自動受信せず、認証済みtaskからの明示的な `inbox` pull のみ。
 
 全フェーズで同じ mailbox schema と message state machine を使い、frontend 間で別の配送実装を複製しない。
@@ -209,10 +206,10 @@ Tool は送信依頼を SQLite へ記録するだけで、宛先選定を曖昧�
 - 複数の CLI が同一 state directory で登録され、各プロセスを別々に識別できる。
 - 新規起動/正常終了を既存プロセスが検知し、PID 再利用や stale record を誤認しない。
 - 送信先以外にメッセージが漏れず、並行 poller による重複 turn が抑止される。
-- `y`/`n`/`all` が仕様どおりで、`all` は送信元ごと・実行中 UI endpoint のみに有効。
-- UI が処理中のメッセージはキューで保留され、安全なターン境界で処理される。
-- 外部メッセージ本文が system instruction として扱われず、`all` が ToolPolicy を迂回しない。
-- GUI の確認操作はGUI worker/UI経路、Webの確認は宛先private room/principal/projectに限定される。
+- 受信メッセージは全ホストで確認なしに受理され、送信元ラベル付きの user turn として投入される。
+- CLI が処理中のメッセージは安全な区切りで割り込んで処理され、その後に自動の再開ターンで前の作業が続く。`human_ask` や入力待ちの間は割り込まない。
+- 外部メッセージ本文が system instruction として扱われず、受信が ToolPolicy を迂回しない。
+- GUI の受信はGUI worker/UI経路、Webの受信は宛先private room/principal/projectに限定される。
 - OIDC の失効/room 権限変更後に Web の古い宛先へ配信・取り込みしない。
 - A2A endpoint は両管理者フラグなしでは作られず、taskの明示的なinbox呼び出しなしでは受信しない。
 - mailbox の利用不能が通常の UAG 起動・会話を妨げない。
