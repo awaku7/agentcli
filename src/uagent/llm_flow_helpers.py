@@ -1044,11 +1044,15 @@ def _execute_tool_calls(
                                 core=core,
                             )
                     else:
-                        tool_result = tools.run_tool(
-                            name,
-                            parsed_args,
-                            display_call_id=str(tc.get("id") or "") or None,
-                        )
+                        _display_id = str(tc.get("id") or "") or None
+                        if _display_id and tools.run_tool_accepts_display_id():
+                            tool_result = tools.run_tool(
+                                name,
+                                parsed_args,
+                                display_call_id=_display_id,
+                            )
+                        else:
+                            tool_result = tools.run_tool(name, parsed_args)
 
                     # Fire PostToolUse hook
                     _fire_tool_hooks("PostToolUse", name)

@@ -6,6 +6,7 @@ from ..env_utils import env_get
 import sys
 import json
 import importlib.util
+import inspect
 from importlib import import_module, reload
 from pkgutil import iter_modules
 from typing import Any, Callable, Optional
@@ -1323,6 +1324,22 @@ def is_parallel_safe(tool_name: str, args: dict[str, Any] | None = None) -> bool
     return False
 
 
+def run_tool_accepts_display_id() -> bool:
+    """Whether the current ``run_tool`` accepts ``display_call_id``.
+
+    Test doubles and embedding shims replace ``run_tool`` with
+    narrower callables; callers that pass the display correlation id
+    check here first and fall back to the plain two-argument call.
+    """
+    try:
+        params = inspect.signature(run_tool).parameters
+    except (TypeError, ValueError):
+        return False
+    return "display_call_id" in params or any(
+        param.kind is inspect.Parameter.VAR_KEYWORD for param in params.values()
+    )
+
+
 def run_tools_parallel(
     calls: list[tuple[str, dict[str, Any]]],
     *,
@@ -1343,8 +1360,11 @@ def run_tools_parallel(
 
     from ..runtime.identity_context import submit_with_current_context
 
+    use_display_ids = bool(display_call_ids) and run_tool_accepts_display_id()
     for idx, (name, args) in enumerate(calls):
-        call_id = display_call_ids[idx] if display_call_ids else None
+        call_id = (
+            display_call_ids[idx] if use_display_ids and display_call_ids else None
+        )
         if call_id:
             future = submit_with_current_context(
                 _PARALLEL_TOOL_EXECUTOR,
