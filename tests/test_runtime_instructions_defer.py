@@ -1,0 +1,190 @@
+"""Deferred instruction-file selection (issue #529).
+
+Hosts whose UI is not up when the initial messages are built (CLI
+startup, GUI worker init) discover the candidates at build time and
+resolve the choice later. These tests pin the stash / resolve /
+insert contract and that non-interactive loads never defer.
+"""
+
+from __future__ import annotations
+
+import sys
+
+import pytest
+
+from uagent.runtime import runtime_instructions as ri
+
+
+class _Tty:
+    def isatty(self) -> bool:
+        return True
+
+
+class _NoTty:
+    def isatty(self) -> bool:
+        return False
+
+
+class _FakeCore:
+    SYSTEM_PROMPT = "SYS"
+
+    def __init__(self) -> None:
+        self.logged: list = []
+
+    def log_message(self, msg) -> None:
+        self.logged.append(msg)
+
+
+@pytest.fixture(autouse=True)
+def _reset_state(monkeypatch):
+    saved = (
+        ri._pending_candidates,
+        ri._pending_workdir,
+        ri._pending_insert_index,
+        ri._deferral_armed,
+        list(ri._resolved_contents),
+        set(ri._loaded_paths),
+    )
+    ri._pending_candidates = None
+    ri._pending_workdir = ""
+    ri._pending_insert_index = None
+    ri._deferral_armed = False
+    ri._resolved_contents = []
+    ri._resolution_event.clear()
+    ri._loaded_paths = set()
+    for name in (
+        "UAGENT_LOAD_INSTRUCTIONS",
+        "UAGENT_INSTRUCTIONS_SKIP_PROMPT",
+        "UAGENT_NON_INTERACTIVE",
+        "UAGENT_GUI_MODE",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    from uagent import core as _core
+
+    monkeypatch.setattr(_core, "_is_web", False, raising=False)
+    yield
+    (
+        ri._pending_candidates,
+        ri._pending_workdir,
+        ri._pending_insert_index,
+        ri._deferral_armed,
+        ri._resolved_contents,
+        ri._loaded_paths,
+    ) = saved
+    ri._resolution_event.clear()
+
+
+@pytest.fixture()
+def workdir(tmp_path):
+    (tmp_path / "AGENTS.md").write_text("agents body\n", encoding="utf-8")
+    (tmp_path / "CLAUDE.md").write_text("claude body\n", encoding="utf-8")
+    return tmp_path
+
+
+def test_defer_stashes_candidates_and_returns_nothing(monkeypatch, workdir):
+    monkeypatch.setattr(sys, "stdin", _Tty())
+    assert (
+        ri.load_project_instruction_files(workdir=str(workdir), defer_prompt=True) == []
+    )
+    assert ri.has_pending_instructions()
+    assert ri.deferred_selection_expected()
+    question = ri.pending_question_text()
+    assert "AGENTS.md" in question
+    assert "CLAUDE.md" in question
+
+
+def test_resolve_with_numbers_inserts_at_recorded_index(monkeypatch, workdir):
+    monkeypatch.setattr(sys, "stdin", _Tty())
+    ri.load_project_instruction_files(workdir=str(workdir), defer_prompt=True)
+    ri.note_pending_insert_index(1)
+    ri.resolve_pending_instructions("1")
+    contents = ri.wait_for_resolved_contents()
+    assert len(contents) == 1
+    core = _FakeCore()
+    messages = [{"role": "system", "content": "SYS"}, {"role": "user", "content": "hi"}]
+    assert ri.apply_resolved_instructions(messages, core=core) == 1
+    assert messages[1]["content"] == contents[0]
+    assert messages[2]["content"] == "hi"
+    assert core.logged == [messages[1]]
+
+
+def test_resolve_all_and_skip(monkeypatch, workdir):
+    monkeypatch.setattr(sys, "stdin", _Tty())
+    ri.load_project_instruction_files(workdir=str(workdir), defer_prompt=True)
+    ri.resolve_pending_instructions("all")
+    contents = ri.wait_for_resolved_contents()
+    assert len(contents) == 2
+    assert any("agents body" in c for c in contents)
+    assert any("claude body" in c for c in contents)
+
+
+def test_resolve_without_answer_loads_nothing(monkeypatch, workdir):
+    monkeypatch.setattr(sys, "stdin", _Tty())
+    ri.load_project_instruction_files(workdir=str(workdir), defer_prompt=True)
+    ri.resolve_pending_instructions(None)
+    assert ri.wait_for_resolved_contents() == []
+    assert not ri.has_pending_instructions()
+
+
+def test_non_interactive_load_never_defers(monkeypatch, workdir):
+    monkeypatch.setattr(sys, "stdin", _NoTty())
+    contents = ri.load_project_instruction_files(
+        workdir=str(workdir), defer_prompt=True
+    )
+    assert len(contents) == 2
+    assert not ri.has_pending_instructions()
+    assert not ri.deferred_selection_expected()
+
+
+def test_gui_defers_and_resolves_via_prompt(monkeypatch, workdir):
+    monkeypatch.setenv("UAGENT_GUI_MODE", "1")
+    assert (
+        ri.load_project_instruction_files(workdir=str(workdir), defer_prompt=True) == []
+    )
+    assert ri.has_pending_instructions()
+    ri.note_pending_insert_index(0)
+    monkeypatch.setattr(
+        ri,
+        "_prompt_user_web",
+        lambda candidates, workdir: [candidates[0]],
+    )
+    core = _FakeCore()
+    messages = [{"role": "system", "content": "SYS"}]
+    assert ri.resolve_pending_instructions_via_prompt(messages, core=core) == 1
+    assert len(messages) == 2
+    assert messages[0]["role"] == "system"
+    assert "body" in messages[0]["content"]
+
+
+def test_second_build_does_not_reuse_first_answer(monkeypatch, workdir):
+    monkeypatch.setattr(sys, "stdin", _Tty())
+    ri.load_project_instruction_files(workdir=str(workdir), defer_prompt=True)
+    ri.resolve_pending_instructions("all")
+    assert len(ri.wait_for_resolved_contents()) == 2
+    # A second build in the same process stashes a fresh selection;
+    # the resolved contents must reset instead of replaying.
+    ri.load_project_instruction_files(workdir=str(workdir), defer_prompt=True)
+    assert ri.has_pending_instructions()
+    ri.resolve_pending_instructions("n")
+    assert ri.wait_for_resolved_contents() == []
+
+
+def test_build_initial_messages_defers_and_keeps_position(monkeypatch, workdir):
+    from uagent.util_message import build_initial_messages
+
+    monkeypatch.setattr(sys, "stdin", _Tty())
+    monkeypatch.chdir(workdir)
+    core = _FakeCore()
+    messages = build_initial_messages(core=core, defer_instruction_prompt=True)
+    assert ri.has_pending_instructions()
+    # Nothing loaded yet: only the base system prompt (+ cwd note).
+    assert all("agents body" not in str(m.get("content")) for m in messages)
+    ri.resolve_pending_instructions("all")
+    inserted = ri.apply_resolved_instructions(messages, core=core)
+    assert inserted == 2
+    contents = [str(m.get("content")) for m in messages]
+    agents_at = next(i for i, c in enumerate(contents) if "agents body" in c)
+    # The instructions sit right after the base system prompt,
+    # before anything appended later (cwd note, memory, ...).
+    assert contents[0] == "SYS"
+    assert agents_at in (1, 2)

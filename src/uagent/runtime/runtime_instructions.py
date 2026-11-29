@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import threading
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -18,6 +19,20 @@ from ..i18n import _
 # Tracks absolute paths of instruction files already loaded in this session.
 # Used by reload_instruction_files() to skip duplicates after workdir changes.
 _loaded_paths: set[str] = set()
+
+# Deferred selection state. Some hosts build their initial messages
+# before their UI can present the selection prompt (the CLI builds
+# them during startup, before the console view exists; the GUI worker
+# builds them before the window's ask machinery is live). Those hosts
+# pass defer_prompt=True: discovery happens at build time, the
+# candidates wait here, and the host resolves the choice once its UI
+# is up — before the first turn runs.
+_pending_candidates: list[InstructionCandidate] | None = None
+_pending_workdir: str = ""
+_pending_insert_index: int | None = None
+_deferral_armed = False
+_resolved_contents: list[str] = []
+_resolution_event = threading.Event()
 
 # Host-provided ask hook: Web/GUI registers a callable(message: str) -> str JSON.
 # Avoid importing uagent.web from here (circular import during bootstrap).
@@ -268,6 +283,124 @@ def _parse_selection_answer(
     return selected
 
 
+def _build_contents(selected: list[InstructionCandidate], workdir: str) -> list[str]:
+    """Format selected candidates as system-message contents."""
+    contents: list[str] = []
+    for c in selected:
+        header = _("[Project instructions from %(file)s]") % {
+            "file": os.path.relpath(c.path, workdir)
+        }
+        content_block = f"--- {header} ---\n{c.content}"
+        # Truncate to 100KB per file
+        if len(content_block) > 100_000:
+            content_block = content_block[:100_000] + "\n...[truncated at 100KB]"
+        contents.append(content_block)
+        _loaded_paths.add(c.path)
+    return contents
+
+
+def _selection_question(candidates: list[InstructionCandidate], *, workdir: str) -> str:
+    """The selection prompt text shared by every host's ask path."""
+    lines = _format_candidate_lines(candidates, workdir=workdir)
+    return "\n".join(
+        [
+            _("[INFO] Project instruction files found:"),
+            *lines,
+            _(
+                "Load which files? Enter numbers (e.g. '1 2'), 'all' to load all, or 'n' to skip:"
+            ),
+        ]
+    )
+
+
+def has_pending_instructions() -> bool:
+    """True when a deferred selection is waiting for the host's UI."""
+    return _pending_candidates is not None
+
+
+def deferred_selection_expected() -> bool:
+    """True when a selection was deferred at build time (asked or not)."""
+    return _deferral_armed
+
+
+def note_pending_insert_index(index: int) -> None:
+    """Record where the deferred contents belong in the message list."""
+    global _pending_insert_index
+    _pending_insert_index = index
+
+
+def pending_question_text() -> str:
+    """The selection question for the pending candidates."""
+    if _pending_candidates is None:
+        return ""
+    return _selection_question(_pending_candidates, workdir=_pending_workdir)
+
+
+def resolve_pending_instructions(answer: str | None) -> None:
+    """Resolve the deferred selection from a plain-text answer.
+
+    Used by hosts that read the answer themselves (the CLI reads one
+    line through its console view). A missing or empty answer loads
+    nothing, matching the old prompt's EOF behaviour.
+    """
+    global _pending_candidates, _resolved_contents
+    candidates = _pending_candidates
+    _pending_candidates = None
+    if candidates is None:
+        _resolution_event.set()
+        return
+    selected = _parse_selection_answer(answer or "", candidates)
+    if selected:
+        try:
+            print(
+                _("[INFO] Loading %(n)d project instruction file(s).")
+                % {"n": len(selected)}
+            )
+        except Exception:
+            pass
+    _resolved_contents = _build_contents(selected, _pending_workdir)
+    _resolution_event.set()
+
+
+def resolve_pending_instructions_via_prompt(messages: list, *, core: Any) -> int:
+    """Resolve the deferred selection through the human_ask prompt.
+
+    Used by hosts whose ask machinery answers on another thread (the
+    GUI window). Returns the number of messages inserted.
+    """
+    global _pending_candidates, _resolved_contents
+    candidates = _pending_candidates
+    if candidates is None:
+        return 0
+    _pending_candidates = None
+    selected = _prompt_user_web(candidates, workdir=_pending_workdir)
+    _resolved_contents = _build_contents(selected, _pending_workdir)
+    _resolution_event.set()
+    return apply_resolved_instructions(messages, core=core)
+
+
+def wait_for_resolved_contents() -> list[str]:
+    """Block until the deferred selection is resolved; return contents."""
+    _resolution_event.wait()
+    return list(_resolved_contents)
+
+
+def apply_resolved_instructions(messages: list, *, core: Any) -> int:
+    """Insert the resolved instruction messages at the recorded index."""
+    if not _resolved_contents:
+        return 0
+    index = _pending_insert_index
+    if index is None or index > len(messages):
+        index = len(messages)
+    new_messages = [
+        {"role": "system", "content": content} for content in _resolved_contents
+    ]
+    messages[index:index] = new_messages
+    for msg in new_messages:
+        core.log_message(msg)
+    return len(new_messages)
+
+
 def _prompt_user(candidates: list[InstructionCandidate]) -> list[InstructionCandidate]:
     """Ask the user which instruction files to load (CLI stdin).
 
@@ -302,16 +435,7 @@ def _prompt_user_web(
     if not candidates:
         return []
 
-    lines = _format_candidate_lines(candidates, workdir=workdir)
-    message = "\n".join(
-        [
-            _("[INFO] Project instruction files found:"),
-            *lines,
-            _(
-                "Load which files? Enter numbers (e.g. '1 2'), 'all' to load all, or 'n' to skip:"
-            ),
-        ]
-    )
+    message = _selection_question(candidates, workdir=workdir)
 
     # Prefer host-registered ask hook (Web modal). Avoid importing uagent.web
     # here — that circular import silently falls back and returns empty.
@@ -401,11 +525,19 @@ def _sandbox_workspace_root() -> str | None:
 def load_project_instruction_files(
     *,
     workdir: str | None = None,
+    defer_prompt: bool = False,
 ) -> list[str]:
     """Discover and load project instruction files.
 
     Returns a list of content strings to inject as system messages.
+
+    With ``defer_prompt``, an interactive host's selection prompt is
+    not shown here: the candidates are stashed (see
+    ``has_pending_instructions``) and the host resolves the choice
+    once its UI is up. Non-interactive and prompt-skipped loads are
+    never deferred — they resolve immediately, as before.
     """
+    global _pending_candidates, _pending_workdir, _deferral_armed, _resolved_contents
     # Non-interactive runs are deliberately independent of repository-local instructions.
     if _is_non_interactive_mode():
         return []
@@ -452,6 +584,16 @@ def load_project_instruction_files(
 
     if skip_prompt:
         selected = candidates
+    elif defer_prompt and not is_web and (is_gui or is_interactive):
+        # Interactive CLI / GUI: the host asks once its UI is up.
+        # Reset the resolution state so a second build in the same
+        # process never sees the previous session's answer.
+        _pending_candidates = candidates
+        _pending_workdir = workdir
+        _deferral_armed = True
+        _resolved_contents = []
+        _resolution_event.clear()
+        return []
     elif is_web or is_gui:
         selected = _prompt_user_web(candidates, workdir=workdir)
     elif is_interactive:
@@ -463,19 +605,7 @@ def load_project_instruction_files(
     if not selected:
         return []
 
-    contents: list[str] = []
-    for c in selected:
-        header = _("[Project instructions from %(file)s]") % {
-            "file": os.path.relpath(c.path, workdir)
-        }
-        content_block = f"--- {header} ---\n{c.content}"
-        # Truncate to 100KB per file
-        if len(content_block) > 100_000:
-            content_block = content_block[:100_000] + "\n...[truncated at 100KB]"
-        contents.append(content_block)
-        _loaded_paths.add(c.path)
-
-    return contents
+    return _build_contents(selected, workdir)
 
 
 def reload_instruction_files(
@@ -510,15 +640,4 @@ def reload_instruction_files(
     if not new_candidates:
         return []
 
-    contents: list[str] = []
-    for c in new_candidates:
-        header = _("[Project instructions from %(file)s]") % {
-            "file": os.path.relpath(c.path, workdir)
-        }
-        content_block = f"--- {header} ---\n{c.content}"
-        if len(content_block) > 100_000:
-            content_block = content_block[:100_000] + "\n...[truncated at 100KB]"
-        contents.append(content_block)
-        _loaded_paths.add(c.path)
-
-    return contents
+    return _build_contents(new_candidates, workdir)

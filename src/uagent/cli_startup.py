@@ -526,7 +526,11 @@ def run_cli_startup(
             core.set_status(False, "")
 
             messages = build_initial_messages(
-                core=core, role_prompt=role_prompt, provider=provider, depname=depname
+                core=core,
+                role_prompt=role_prompt,
+                provider=provider,
+                depname=depname,
+                defer_instruction_prompt=True,
             )
             _startup_timing_mark("messages")
             checkpoint("initial_messages_ready")

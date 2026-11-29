@@ -285,7 +285,9 @@ class ScheckWorker(QtCore.QObject):
                 if raw_fb:
                     print("[INFO] " + _("OpenRouter fallback models enabled."))
 
-            self.messages = build_initial_messages(core=core)
+            self.messages = build_initial_messages(
+                core=core, defer_instruction_prompt=True
+            )
             history_entries = []
             for msg in self.messages:
                 if msg.get("role") != "user":
@@ -325,6 +327,19 @@ class ScheckWorker(QtCore.QObject):
                     )
                     % {"err": e}
                 )
+
+            # The instruction-file selection was deferred while the
+            # initial messages were built; the window is up now, so
+            # ask through its human_ask dialog before the first turn.
+            try:
+                from ..runtime import runtime_instructions as _instructions
+
+                if _instructions.has_pending_instructions():
+                    _instructions.resolve_pending_instructions_via_prompt(
+                        self.messages, core=core
+                    )
+            except Exception:
+                pass
 
             from ..scheduler import (
                 SchedulerRunStore,
