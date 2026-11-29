@@ -668,6 +668,23 @@ def _emit_trace_line(line: str, kind: str = "tool") -> None:
         print(line, flush=True)
 
 
+def note_tool_finished(call_id: str | None) -> None:
+    """Record when the call behind a pending trace actually finished.
+
+    Result lines are rendered later (a parallel batch renders after
+    every call completes, and prefetched results render after other
+    calls run), so the elapsed suffix must measure to this moment,
+    not to rendering time.
+    """
+    if not call_id:
+        return
+    with _TRACE_LOCK:
+        for entry in reversed(_PENDING_TRACES):
+            if entry.get("call_id") == call_id:
+                entry["finished"] = time.monotonic()
+                return
+
+
 def emit_tool_result_tree_line(
     name: str, status: str, summary: str, *, call_id: str | None = None
 ) -> None:
@@ -712,7 +729,11 @@ def emit_tool_result_tree_line(
                 text += f" ({matched['counts']})"
             started = matched.get("started")
             if isinstance(started, (int, float)):
-                elapsed = time.monotonic() - started
+                finished = matched.get("finished")
+                end = (
+                    finished if isinstance(finished, (int, float)) else time.monotonic()
+                )
+                elapsed = end - started
                 if elapsed >= 1.0:
                     text += f" ({elapsed:.1f}s)"
             inserted = False

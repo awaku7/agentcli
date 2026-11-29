@@ -469,6 +469,22 @@ def test_result_line_shows_change_counts_and_elapsed(monkeypatch) -> None:
     result_lines = [line for _kind, line in posted if "success" in line]
     assert result_lines == ["  └ success: done (+1 -1) (2.5s)"]
 
+    # A call that finished quickly but whose result line renders late
+    # (parallel batch, prefetch) shows its own duration, not the wait.
+    tools_pkg._emit_tool_trace(
+        "apply_patch", {"patch_text": patch_text}, call_id="slow-render"
+    )
+    for entry in tools_pkg._trace._PENDING_TRACES:
+        if entry.get("call_id") == "slow-render":
+            entry["started"] = time_module.monotonic() - 10.0
+            entry["finished"] = entry["started"] + 2.5
+    tools_pkg.emit_tool_result_tree_line(
+        "apply_patch", "success", "done", call_id="slow-render"
+    )
+    rendered = [line for _kind, line in posted if "success" in line]
+    assert rendered and "(2.5s)" in rendered[-1]
+    assert "(10.0s)" not in rendered[-1]
+
     # A fast failed call shows neither counts nor elapsed.
     posted.clear()
     tools_pkg._emit_tool_trace("apply_patch", {"patch_text": patch_text})

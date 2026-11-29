@@ -810,7 +810,9 @@ kind), above the argument details. Result lines are green on success and
 red on failure (`tool_success` / `tool_failure`); a successful
 write/patch result also shows its line-change counts (`+N -M`) derived
 from the call arguments, and any result whose call took at least one
-second shows its elapsed time (`(2.5s)`). With `UAGENT_TOOL_ARGS=full`
+second shows its elapsed time (`(2.5s)`), measured to when the call
+itself finished rather than when the result line is rendered. With
+`UAGENT_TOOL_ARGS=full`
 the content tier shows argument values in full instead of the bounded
 summaries; values stay secret-masked either way.
 

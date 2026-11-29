@@ -257,6 +257,7 @@ from ._trace import (  # noqa: E402,F401
     _should_emit_tool_trace,
     _tool_trace_body,
     emit_tool_result_tree_line,
+    note_tool_finished,
     tool_action_sentence,
 )
 
@@ -1537,7 +1538,7 @@ def build_tool_description(tool_name: str, args: Any) -> str:
     return bound_display_lines(text)
 
 
-def run_tool(
+def _run_tool_impl(
     name: str, args: dict[str, Any], *, display_call_id: str | None = None
 ) -> str:
     """Entry point for executing a tool_call.
@@ -1937,6 +1938,23 @@ def run_tool(
 
     # Otherwise do not touch status
     return _run_with_confirmation()
+
+
+def run_tool(
+    name: str, args: dict[str, Any], *, display_call_id: str | None = None
+) -> str:
+    """Execute one tool call (see ``_run_tool_impl``).
+
+    The wrapper records the moment execution actually finishes on
+    the pending display trace, so the result line's elapsed suffix
+    measures the call itself even when the line is rendered later
+    (parallel batches, prefetched results).
+    """
+    try:
+        return _run_tool_impl(name, args, display_call_id=display_call_id)
+    finally:
+        if display_call_id:
+            note_tool_finished(display_call_id)
 
 
 # Lazy initialization: tools are loaded on first use
