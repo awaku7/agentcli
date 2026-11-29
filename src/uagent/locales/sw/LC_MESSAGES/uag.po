@@ -5275,3 +5275,168 @@ msgstr "[logi] workdir zote"
 
 msgid "[LOCAL] (automatic) A local peer message interrupted the previous work and has been handled. Continue the previous work from where it stopped, using the conversation history."
 msgstr "[LOCAL] (kiotomatiki) Ujumbe kutoka kwa rika wa karibu ulikatiza kazi iliyotangulia na umeshughulikiwa. Endelea na kazi iliyotangulia kutoka iliposimama, ukitumia historia ya mazungumzo."
+
+msgid "UAG Nostr remote pairing"
+msgstr "Uoanishaji wa mbali wa UAG Nostr"
+
+msgid "Authorize this device for full control of this UAG CLI session?\n\nPhone public key:\n%(pubkey)s\n\nOnly approve a key displayed by a phone you control. Existing Sandbox and confirmation policies still apply.\n\nThe Nostr remote feature is experimental."
+msgstr "Idhinisha kifaa hiki kwa udhibiti kamili wa kipindi hiki cha UAG CLI?\n\nUfunguo wa umma wa simu:\n%(pubkey)s\n\nIdhinisha tu ufunguo unaoonyeshwa na simu unayoidhibiti. Sera zilizopo za Sandbox na uthibitishaji bado zinatumika.\n\nKipengele cha mbali cha Nostr ni cha majaribio."
+
+msgid "[INFO] Migrated envsec key to OS keyring; legacy key file retained."
+msgstr "[INFO] Ufunguo wa envsec umehamishiwa kwenye OS keyring; faili ya ufunguo wa zamani imehifadhiwa."
+
+msgid "Input was not sent because the active prompt changed while you were typing. Please enter it again at the current prompt."
+msgstr "Ingizo halikutumwa kwa sababu kidokezo kinachotumika kilibadilika wakati ulikuwa ukiandika. Tafadhali liingize tena kwenye kidokezo cha sasa."
+
+msgid "Multiline input cannot be submitted while a response or another prompt is active. Please try again when idle."
+msgstr "Ingizo la mistari mingi haliwezi kuwasilishwa wakati jibu au kidokezo kingine kinatumika. Tafadhali jaribu tena wakati hakuna kinachoendelea."
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance restored for this route."
+msgstr "[System Prompt] Imejengwa upya kwa %(provider)s/%(model)s: mwongozo wa tool_catalog umerejeshwa kwa njia hii."
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance removed (native tool search)."
+msgstr "[System Prompt] Imejengwa upya kwa %(provider)s/%(model)s: mwongozo wa tool_catalog umeondolewa (utafutaji asilia wa zana)."
+
+msgid "[WARN] Management tool call '%(name)s' repeated %(n)d times; aborting to prevent loop."
+msgstr "[WARN] Simu ya zana ya usimamizi '%(name)s' imerudiwa mara %(n)d; inasitishwa ili kuzuia kitanzi."
+
+msgid "[WARN] Tool call '%(name)s' repeated %(n)d times with the same arguments; aborting to prevent loop."
+msgstr "[WARN] Simu ya zana '%(name)s' imerudiwa mara %(n)d kwa hoja zile zile; inasitishwa ili kuzuia kitanzi."
+
+msgid "[WARN] Tool-call cycle %(cycle)s repeated 3 times across %(n)d rounds; aborting."
+msgstr "[WARN] Mzunguko wa simu za zana %(cycle)s umerudiwa mara 3 katika raundi %(n)d; inasitishwa."
+
+msgid "[WARN] Tool '%(name)s' appeared in %(n)d consecutive rounds; aborting."
+msgstr "[WARN] Zana '%(name)s' imetokea katika raundi %(n)d mfululizo; inasitishwa."
+
+msgid "llama.cpp top_k (optional)"
+msgstr "llama.cpp top_k (hiari)"
+
+msgid "llama.cpp min_p (optional)"
+msgstr "llama.cpp min_p (hiari)"
+
+msgid "llama.cpp repeat_penalty (optional)"
+msgstr "llama.cpp repeat_penalty (hiari)"
+
+msgid "[AUTO] Stopped."
+msgstr "[AUTO] Imesimama."
+
+msgid "\n[AUTO:sentinel] %(judgment)s"
+msgstr "\n[AUTO:sentinel] %(judgment)s"
+
+msgid "[sessions] Usage: :sessions import <jsonl_path> [project]"
+msgstr "[sessions] Matumizi: :sessions import <jsonl_path> [project]"
+
+msgid "[sessions] No JSONL logs found."
+msgstr "[sessions] Hakuna kumbukumbu za JSONL zilizopatikana."
+
+msgid "[sessions] JSONL imported: %(count)d"
+msgstr "[sessions] JSONL imeingizwa: %(count)d"
+
+msgid "[sessions] Import failed: "
+msgstr "[sessions] Uingizaji umeshindwa: "
+
+msgid "[sessions] Session is already active."
+msgstr "[sessions] Kipindi tayari kinatumika."
+
+msgid "[sessions] Session has no messages."
+msgstr "[sessions] Kipindi hakina ujumbe."
+
+msgid "[sessions] Load failed: "
+msgstr "[sessions] Upakiaji umeshindwa: "
+
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
+msgstr "[sessions] Matumizi: :sessions pdf <session_id> [output.pdf]"
+
+msgid "[sessions] PDF export failed: "
+msgstr "[sessions] Usafirishaji wa PDF umeshindwa: "
+
+msgid "[sessions] Usage: :sessions delete <session_id> --yes"
+msgstr "[sessions] Matumizi: :sessions delete <session_id> --yes"
+
+msgid "[sessions] Cannot delete the active session."
+msgstr "[sessions] Haiwezi kufuta kipindi kinachotumika."
+
+msgid "[sessions] Session deleted."
+msgstr "[sessions] Kipindi kimefutwa."
+
+msgid "[sessions] Delete failed: "
+msgstr "[sessions] Ufutaji umeshindwa: "
+
+msgid "[sessions] Database vacuum completed."
+msgstr "[sessions] Vacuum ya hifadhidata imekamilika."
+
+msgid "[sessions] Vacuum failed: "
+msgstr "[sessions] Vacuum imeshindwa: "
+
+msgid "[sessions] Search failed: "
+msgstr "[sessions] Utafutaji umeshindwa: "
+
+msgid "[sessions] No matching sessions."
+msgstr "[sessions] Hakuna vipindi vinavyolingana."
+
+msgid "[sessions] Matches: "
+msgstr "[sessions] Vinavyolingana: "
+
+msgid "[load error] SQLite session listing failed: %(error)s"
+msgstr "[load error] Uorodheshaji wa vipindi vya SQLite umeshindwa: %(error)s"
+
+msgid "[load] No SQLite sessions available."
+msgstr "[load] Hakuna vipindi vya SQLite vinavyopatikana."
+
+msgid "[load] Select a session (newest first):"
+msgstr "[load] Chagua kipindi (kipya zaidi kwanza):"
+
+msgid "[load] Usage: :load <index|session_id>"
+msgstr "[load] Matumizi: :load <index|session_id>"
+
+msgid "[load warn] Failed to update SQLite session recency: %(error)s"
+msgstr "[load warn] Imeshindwa kusasisha upya wa kipindi cha SQLite: %(error)s"
+
+msgid "[load] SQLite session loaded"
+msgstr "[load] Kipindi cha SQLite kimepakiwa"
+
+msgid "[load] Conversation loaded into the current context; you can continue by entering a message."
+msgstr "[load] Mazungumzo yamepakiwa kwenye muktadha wa sasa; unaweza kuendelea kwa kuingiza ujumbe."
+
+msgid "Search/manage opt-in SQLite sessions"
+msgstr "Tafuta/dhibiti vipindi vya SQLite vya hiari"
+
+msgid "Lists sessions from the current workdir, newest first. --global lists all workdirs; all lifts the count limit."
+msgstr "Huorodhesha vipindi kutoka workdir ya sasa, kipya zaidi kwanza. --global huorodhesha workdir zote; all huondoa kikomo cha idadi."
+
+msgid "Built-in: list/find/active/clear (status/show are aliases for active; search/grep are aliases for find).\n:skills list <keyword>  Filter skills by keyword (name/description).\n:skills find <keyword>  Same as list with filter.\n:skills install <source> [name]  Install a skill.\n:skills uninstall <name>  Uninstall an installed skill.\n:skills review <name>  Validate and review a skill.\n:skills enable <name> --yes  Enable a reviewed skill.\n:skills apm list|use|dir  Manage APM skills.\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+msgstr "Ya ndani: list/find/active/clear (status/show ni lakabu za active; search/grep ni lakabu za find).\n:skills list <keyword>  Chuja ujuzi kwa neno muhimu (jina/maelezo).\n:skills find <keyword>  Sawa na list yenye kichujio.\n:skills install <source> [name]  Sakinisha ujuzi.\n:skills uninstall <name>  Ondoa ujuzi uliosakinishwa.\n:skills review <name>  Thibitisha na ukague ujuzi.\n:skills enable <name> --yes  Washa ujuzi uliokaguliwa.\n:skills apm list|use|dir  Dhibiti ujuzi wa APM.\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+
+msgid "Search and manage opt-in SQLite sessions"
+msgstr "Tafuta na udhibiti vipindi vya SQLite vya hiari"
+
+msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
+msgstr "Udumu wa kipindi ni wa hiari kupitia UAGENT_SESSION_STORE=1.\n:sessions list             Orodhesha vipindi vilivyohifadhiwa.\n:sessions load <id>       Pakia kipindi kilichohifadhiwa.\n:sessions search <query>  Tafuta ujumbe uliohifadhiwa.\n:sessions delete <id> --yes  Futa kipindi kimoja.\n:sessions vacuum           Rejesha kurasa za SQLite zisizotumika.\n:sessions pdf <id> [path]  Safirisha kipindi kwa pdf_export.\n:sessions import <path>    Ingiza kumbukumbu ya zamani ya JSONL."
+
+msgid "Press F12 to interrupt the current LLM response and stop auto-pilot."
+msgstr "Bonyeza F12 kukatiza jibu la sasa la LLM na kusimamisha auto-pilot."
+
+msgid "Failed to attach video: %(path)s (%(etype)s: %(err)s)"
+msgstr "Imeshindwa kuambatisha video: %(path)s (%(etype)s: %(err)s)"
+
+msgid "## Dangerous operation policy (delete_file)\n- For deletion using the delete_file tool, do NOT ask for confirmation before preview.\n- Always run delete_file with dry_run=true first to get the list of deletion candidates.\n- Show the candidates to the user and ask confirmation via human_ask exactly once.\n- Only when the user explicitly replies \"y\" or \"yes\" (or equivalent explicit approval), run delete_file again with the same parameters, dry_run=false, and confirmed=true.\n- If there are zero candidates, do not ask; just report that nothing will be deleted.\n"
+msgstr "## Sera ya operesheni hatari (delete_file)\n- Kwa ufutaji kwa kutumia zana ya delete_file, USIULIZE uthibitisho kabla ya onyesho la kukagua.\n- Daima endesha delete_file kwa dry_run=true kwanza ili kupata orodha ya wagombea wa kufutwa.\n- Waonyeshe wagombea mtumiaji na uulize uthibitisho kupitia human_ask mara moja tu.\n- Ni pale tu mtumiaji anapojibu waziwazi \"y\" au \"yes\" (au idhini wazi inayolingana), endesha delete_file tena kwa vigezo vile vile, dry_run=false, na confirmed=true.\n- Ikiwa hakuna wagombea, usiulize; ripoti tu kwamba hakuna kitakachofutwa.\n"
+
+msgid " (queued)"
+msgstr " (kwenye foleni)"
+
+msgid "Interrupt the current response and send this message now?  Enter/y: interrupt   n: queue"
+msgstr "Katiza jibu la sasa na utume ujumbe huu sasa?  Enter/y: katiza   n: foleni"
+
+msgid "The interrupt confirmation was cancelled, so the message was queued."
+msgstr "Uthibitisho wa kukatiza ulighairiwa, kwa hiyo ujumbe uliwekwa kwenye foleni."
+
+msgid "A Nostr DM arrived from an unregistered device (%(npub)s). Register this device and process the message? Answer yes or no."
+msgstr "Nostr DM imefika kutoka kifaa kisichosajiliwa (%(npub)s). Sajili kifaa hiki na uchakate ujumbe? Jibu yes au no."
+
+msgid "[bitchat] Skipped a room-bound device message: device rooms are handled by the CLI."
+msgstr "[bitchat] Imeruka ujumbe wa kifaa kilichofungwa na chumba: vyumba vya vifaa vinashughulikiwa na CLI."
+
+msgid "Session switching is not available inside a device room."
+msgstr "Kubadilisha vipindi hakupatikani ndani ya chumba cha kifaa."

@@ -5176,3 +5176,168 @@ msgstr "[로그] 모든 workdir"
 
 msgid "[LOCAL] (automatic) A local peer message interrupted the previous work and has been handled. Continue the previous work from where it stopped, using the conversation history."
 msgstr "[LOCAL] (자동) 로컬 피어 메시지가 이전 작업을 중단했고 처리가 끝났습니다. 대화 기록을 이용해 이전 작업을 중단된 지점부터 계속하세요."
+
+msgid "UAG Nostr remote pairing"
+msgstr "UAG Nostr 원격 페어링"
+
+msgid "Authorize this device for full control of this UAG CLI session?\n\nPhone public key:\n%(pubkey)s\n\nOnly approve a key displayed by a phone you control. Existing Sandbox and confirmation policies still apply.\n\nThe Nostr remote feature is experimental."
+msgstr "이 기기에 현재 UAG CLI 세션을 완전히 제어할 권한을 부여할까요?\n\n휴대폰 공개 키:\n%(pubkey)s\n\n본인이 관리하는 휴대폰에 표시된 키인지 확인한 후에만 승인하세요. 기존 Sandbox 및 확인 정책은 계속 적용됩니다.\n\nNostr 원격 기능은 실험 단계입니다."
+
+msgid "[INFO] Migrated envsec key to OS keyring; legacy key file retained."
+msgstr "[INFO] envsec 키를 OS 키링으로 마이그레이션했습니다. 기존 키 파일은 유지됩니다."
+
+msgid "Input was not sent because the active prompt changed while you were typing. Please enter it again at the current prompt."
+msgstr "입력하는 동안 활성 프롬프트가 변경되어 입력이 전송되지 않았습니다. 현재 프롬프트에 다시 입력해 주세요."
+
+msgid "Multiline input cannot be submitted while a response or another prompt is active. Please try again when idle."
+msgstr "응답 중이거나 다른 프롬프트가 활성화된 동안에는 여러 줄 입력을 제출할 수 없습니다. 유휴 상태가 되면 다시 시도해 주세요."
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance restored for this route."
+msgstr "[System Prompt] %(provider)s/%(model)s용으로 다시 빌드했습니다: 이 경로에서는 tool_catalog 안내를 복원했습니다."
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance removed (native tool search)."
+msgstr "[System Prompt] %(provider)s/%(model)s용으로 다시 빌드했습니다: tool_catalog 안내를 제거했습니다(네이티브 도구 검색)."
+
+msgid "[WARN] Management tool call '%(name)s' repeated %(n)d times; aborting to prevent loop."
+msgstr "[WARN] 관리 도구 호출 '%(name)s'이(가) %(n)d번 반복되어 루프 방지를 위해 중단합니다."
+
+msgid "[WARN] Tool call '%(name)s' repeated %(n)d times with the same arguments; aborting to prevent loop."
+msgstr "[WARN] 도구 호출 '%(name)s'이(가) 같은 인수로 %(n)d번 반복되어 루프 방지를 위해 중단합니다."
+
+msgid "[WARN] Tool-call cycle %(cycle)s repeated 3 times across %(n)d rounds; aborting."
+msgstr "[WARN] 도구 호출 사이클 %(cycle)s이(가) %(n)d라운드에 걸쳐 3번 반복되어 중단합니다."
+
+msgid "[WARN] Tool '%(name)s' appeared in %(n)d consecutive rounds; aborting."
+msgstr "[WARN] 도구 '%(name)s'이(가) %(n)d라운드 연속으로 나타나 중단합니다."
+
+msgid "llama.cpp top_k (optional)"
+msgstr "llama.cpp top_k (선택 사항)"
+
+msgid "llama.cpp min_p (optional)"
+msgstr "llama.cpp min_p (선택 사항)"
+
+msgid "llama.cpp repeat_penalty (optional)"
+msgstr "llama.cpp repeat_penalty (선택 사항)"
+
+msgid "[AUTO] Stopped."
+msgstr "[AUTO] 중지되었습니다."
+
+msgid "\n[AUTO:sentinel] %(judgment)s"
+msgstr "\n[AUTO:sentinel] %(judgment)s"
+
+msgid "[sessions] Usage: :sessions import <jsonl_path> [project]"
+msgstr "[sessions] 사용법: :sessions import <jsonl_path> [project]"
+
+msgid "[sessions] No JSONL logs found."
+msgstr "[sessions] JSONL 로그를 찾을 수 없습니다."
+
+msgid "[sessions] JSONL imported: %(count)d"
+msgstr "[sessions] JSONL 가져오기 완료: %(count)d"
+
+msgid "[sessions] Import failed: "
+msgstr "[sessions] 가져오기 실패: "
+
+msgid "[sessions] Session is already active."
+msgstr "[sessions] 세션이 이미 활성화되어 있습니다."
+
+msgid "[sessions] Session has no messages."
+msgstr "[sessions] 세션에 메시지가 없습니다."
+
+msgid "[sessions] Load failed: "
+msgstr "[sessions] 로드 실패: "
+
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
+msgstr "[sessions] 사용법: :sessions pdf <session_id> [output.pdf]"
+
+msgid "[sessions] PDF export failed: "
+msgstr "[sessions] PDF 내보내기 실패: "
+
+msgid "[sessions] Usage: :sessions delete <session_id> --yes"
+msgstr "[sessions] 사용법: :sessions delete <session_id> --yes"
+
+msgid "[sessions] Cannot delete the active session."
+msgstr "[sessions] 활성 세션은 삭제할 수 없습니다."
+
+msgid "[sessions] Session deleted."
+msgstr "[sessions] 세션이 삭제되었습니다."
+
+msgid "[sessions] Delete failed: "
+msgstr "[sessions] 삭제 실패: "
+
+msgid "[sessions] Database vacuum completed."
+msgstr "[sessions] 데이터베이스 vacuum이 완료되었습니다."
+
+msgid "[sessions] Vacuum failed: "
+msgstr "[sessions] Vacuum 실패: "
+
+msgid "[sessions] Search failed: "
+msgstr "[sessions] 검색 실패: "
+
+msgid "[sessions] No matching sessions."
+msgstr "[sessions] 일치하는 세션이 없습니다."
+
+msgid "[sessions] Matches: "
+msgstr "[sessions] 일치 항목: "
+
+msgid "[load error] SQLite session listing failed: %(error)s"
+msgstr "[로드 오류] SQLite 세션 목록 조회 실패: %(error)s"
+
+msgid "[load] No SQLite sessions available."
+msgstr "[로드] 사용 가능한 SQLite 세션이 없습니다."
+
+msgid "[load] Select a session (newest first):"
+msgstr "[로드] 세션을 선택하세요(최신순):"
+
+msgid "[load] Usage: :load <index|session_id>"
+msgstr "[로드] 사용법: :load <index|session_id>"
+
+msgid "[load warn] Failed to update SQLite session recency: %(error)s"
+msgstr "[로드 경고] SQLite 세션의 최근 사용 정보를 업데이트하지 못했습니다: %(error)s"
+
+msgid "[load] SQLite session loaded"
+msgstr "[로드] SQLite 세션을 로드했습니다"
+
+msgid "[load] Conversation loaded into the current context; you can continue by entering a message."
+msgstr "[로드] 대화를 현재 컨텍스트에 로드했습니다. 메시지를 입력하면 계속할 수 있습니다."
+
+msgid "Search/manage opt-in SQLite sessions"
+msgstr "옵트인 SQLite 세션 검색/관리"
+
+msgid "Lists sessions from the current workdir, newest first. --global lists all workdirs; all lifts the count limit."
+msgstr "현재 workdir의 세션을 최신순으로 표시합니다. --global은 모든 workdir를 표시하고, all은 개수 제한을 해제합니다."
+
+msgid "Built-in: list/find/active/clear (status/show are aliases for active; search/grep are aliases for find).\n:skills list <keyword>  Filter skills by keyword (name/description).\n:skills find <keyword>  Same as list with filter.\n:skills install <source> [name]  Install a skill.\n:skills uninstall <name>  Uninstall an installed skill.\n:skills review <name>  Validate and review a skill.\n:skills enable <name> --yes  Enable a reviewed skill.\n:skills apm list|use|dir  Manage APM skills.\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+msgstr "기본 제공: list/find/active/clear (status/show는 active의 별칭이고, search/grep은 find의 별칭입니다).\n:skills list <keyword>  키워드로 스킬 필터링(이름/설명).\n:skills find <keyword>  필터가 있는 list와 동일.\n:skills install <source> [name]  스킬 설치.\n:skills uninstall <name>  설치된 스킬 제거.\n:skills review <name>  스킬 검증 및 검토.\n:skills enable <name> --yes  검토된 스킬 활성화.\n:skills apm list|use|dir  APM 스킬 관리.\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+
+msgid "Search and manage opt-in SQLite sessions"
+msgstr "옵트인 SQLite 세션 검색 및 관리"
+
+msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
+msgstr "세션 저장은 UAGENT_SESSION_STORE=1을 통한 옵트인 방식입니다.\n:sessions list             저장된 세션 목록.\n:sessions load <id>       저장된 세션 로드.\n:sessions search <query>  저장된 메시지 검색.\n:sessions delete <id> --yes  세션 하나 삭제.\n:sessions vacuum           사용되지 않는 SQLite 페이지 회수.\n:sessions pdf <id> [path]  pdf_export로 세션 내보내기.\n:sessions import <path>    레거시 JSONL 로그 가져오기."
+
+msgid "Press F12 to interrupt the current LLM response and stop auto-pilot."
+msgstr "F12를 누르면 현재 LLM 응답을 중단하고 자동 조종을 중지합니다."
+
+msgid "Failed to attach video: %(path)s (%(etype)s: %(err)s)"
+msgstr "동영상 첨부 실패: %(path)s (%(etype)s: %(err)s)"
+
+msgid "## Dangerous operation policy (delete_file)\n- For deletion using the delete_file tool, do NOT ask for confirmation before preview.\n- Always run delete_file with dry_run=true first to get the list of deletion candidates.\n- Show the candidates to the user and ask confirmation via human_ask exactly once.\n- Only when the user explicitly replies \"y\" or \"yes\" (or equivalent explicit approval), run delete_file again with the same parameters, dry_run=false, and confirmed=true.\n- If there are zero candidates, do not ask; just report that nothing will be deleted.\n"
+msgstr "## 위험한 작업 정책(delete_file)\n- delete_file 도구로 삭제할 때는 미리보기 전에 확인을 요청하지 마세요.\n- 항상 먼저 dry_run=true로 delete_file을 실행해 삭제 후보 목록을 가져오세요.\n- 후보를 사용자에게 표시하고 human_ask로 정확히 한 번만 확인하세요.\n- 사용자가 명시적으로 \"y\" 또는 \"yes\"(또는 그에 상응하는 명시적 승인)로 답한 경우에만, 같은 매개변수로 dry_run=false, confirmed=true로 delete_file을 다시 실행하세요.\n- 후보가 0개이면 묻지 말고 삭제할 항목이 없다고만 보고하세요.\n"
+
+msgid " (queued)"
+msgstr " (전송 대기 중)"
+
+msgid "Interrupt the current response and send this message now?  Enter/y: interrupt   n: queue"
+msgstr "현재 응답을 중단하고 이 메시지를 지금 보낼까요?  Enter/y: 중단   n: 대기열"
+
+msgid "The interrupt confirmation was cancelled, so the message was queued."
+msgstr "중단 확인이 취소되어 메시지가 대기열에 들어갔습니다."
+
+msgid "A Nostr DM arrived from an unregistered device (%(npub)s). Register this device and process the message? Answer yes or no."
+msgstr "등록되지 않은 기기(%(npub)s)에서 Nostr DM이 도착했습니다. 이 기기를 등록하고 메시지를 처리할까요? yes 또는 no로 답해 주세요."
+
+msgid "[bitchat] Skipped a room-bound device message: device rooms are handled by the CLI."
+msgstr "[bitchat] 룸 전용 기기 메시지를 건너뛰었습니다: 기기 룸은 CLI에서 처리합니다."
+
+msgid "Session switching is not available inside a device room."
+msgstr "기기 룸 안에서는 세션을 전환할 수 없습니다."

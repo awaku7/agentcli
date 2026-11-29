@@ -5212,3 +5212,168 @@ msgstr "[logs] tất cả workdir"
 
 msgid "[LOCAL] (automatic) A local peer message interrupted the previous work and has been handled. Continue the previous work from where it stopped, using the conversation history."
 msgstr "[LOCAL] (tự động) Một tin nhắn từ peer cục bộ đã ngắt công việc trước đó và đã được xử lý. Tiếp tục công việc trước đó từ nơi đã dừng, sử dụng lịch sử cuộc trò chuyện."
+
+msgid "UAG Nostr remote pairing"
+msgstr "Ghép nối từ xa UAG Nostr"
+
+msgid "Authorize this device for full control of this UAG CLI session?\n\nPhone public key:\n%(pubkey)s\n\nOnly approve a key displayed by a phone you control. Existing Sandbox and confirmation policies still apply.\n\nThe Nostr remote feature is experimental."
+msgstr "Ủy quyền cho thiết bị này toàn quyền kiểm soát phiên UAG CLI này?\n\nKhóa công khai của điện thoại:\n%(pubkey)s\n\nChỉ phê duyệt khóa được hiển thị bởi điện thoại bạn kiểm soát. Các chính sách Sandbox và xác nhận hiện có vẫn áp dụng.\n\nTính năng từ xa Nostr đang thử nghiệm."
+
+msgid "[INFO] Migrated envsec key to OS keyring; legacy key file retained."
+msgstr "[INFO] Đã di chuyển khóa envsec sang OS keyring; tệp khóa cũ vẫn được giữ lại."
+
+msgid "Input was not sent because the active prompt changed while you were typing. Please enter it again at the current prompt."
+msgstr "Thông tin nhập chưa được gửi vì dấu nhắc đang hoạt động đã thay đổi trong khi bạn đang nhập. Vui lòng nhập lại tại dấu nhắc hiện tại."
+
+msgid "Multiline input cannot be submitted while a response or another prompt is active. Please try again when idle."
+msgstr "Không thể gửi thông tin nhập nhiều dòng khi một phản hồi hoặc dấu nhắc khác đang hoạt động. Vui lòng thử lại khi rảnh."
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance restored for this route."
+msgstr "[System Prompt] Đã xây dựng lại cho %(provider)s/%(model)s: khôi phục hướng dẫn tool_catalog cho tuyến này."
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance removed (native tool search)."
+msgstr "[System Prompt] Đã xây dựng lại cho %(provider)s/%(model)s: đã loại bỏ hướng dẫn tool_catalog (tìm kiếm công cụ gốc)."
+
+msgid "[WARN] Management tool call '%(name)s' repeated %(n)d times; aborting to prevent loop."
+msgstr "[WARN] Lệnh gọi công cụ quản lý '%(name)s' lặp lại %(n)d lần; đang hủy để ngăn vòng lặp."
+
+msgid "[WARN] Tool call '%(name)s' repeated %(n)d times with the same arguments; aborting to prevent loop."
+msgstr "[WARN] Lệnh gọi công cụ '%(name)s' lặp lại %(n)d lần với cùng đối số; đang hủy để ngăn vòng lặp."
+
+msgid "[WARN] Tool-call cycle %(cycle)s repeated 3 times across %(n)d rounds; aborting."
+msgstr "[WARN] Chu kỳ gọi công cụ %(cycle)s lặp lại 3 lần trong %(n)d vòng; đang hủy."
+
+msgid "[WARN] Tool '%(name)s' appeared in %(n)d consecutive rounds; aborting."
+msgstr "[WARN] Công cụ '%(name)s' xuất hiện trong %(n)d vòng liên tiếp; đang hủy."
+
+msgid "llama.cpp top_k (optional)"
+msgstr "llama.cpp top_k (tùy chọn)"
+
+msgid "llama.cpp min_p (optional)"
+msgstr "llama.cpp min_p (tùy chọn)"
+
+msgid "llama.cpp repeat_penalty (optional)"
+msgstr "llama.cpp repeat_penalty (tùy chọn)"
+
+msgid "[AUTO] Stopped."
+msgstr "[AUTO] Đã dừng."
+
+msgid "\n[AUTO:sentinel] %(judgment)s"
+msgstr "\n[AUTO:sentinel] %(judgment)s"
+
+msgid "[sessions] Usage: :sessions import <jsonl_path> [project]"
+msgstr "[sessions] Cách dùng: :sessions import <jsonl_path> [project]"
+
+msgid "[sessions] No JSONL logs found."
+msgstr "[sessions] Không tìm thấy nhật ký JSONL."
+
+msgid "[sessions] JSONL imported: %(count)d"
+msgstr "[sessions] Đã nhập JSONL: %(count)d"
+
+msgid "[sessions] Import failed: "
+msgstr "[sessions] Nhập thất bại: "
+
+msgid "[sessions] Session is already active."
+msgstr "[sessions] Phiên đã đang hoạt động."
+
+msgid "[sessions] Session has no messages."
+msgstr "[sessions] Phiên không có tin nhắn."
+
+msgid "[sessions] Load failed: "
+msgstr "[sessions] Tải thất bại: "
+
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
+msgstr "[sessions] Cách dùng: :sessions pdf <session_id> [output.pdf]"
+
+msgid "[sessions] PDF export failed: "
+msgstr "[sessions] Xuất PDF thất bại: "
+
+msgid "[sessions] Usage: :sessions delete <session_id> --yes"
+msgstr "[sessions] Cách dùng: :sessions delete <session_id> --yes"
+
+msgid "[sessions] Cannot delete the active session."
+msgstr "[sessions] Không thể xóa phiên đang hoạt động."
+
+msgid "[sessions] Session deleted."
+msgstr "[sessions] Đã xóa phiên."
+
+msgid "[sessions] Delete failed: "
+msgstr "[sessions] Xóa thất bại: "
+
+msgid "[sessions] Database vacuum completed."
+msgstr "[sessions] Vacuum cơ sở dữ liệu đã hoàn tất."
+
+msgid "[sessions] Vacuum failed: "
+msgstr "[sessions] Vacuum thất bại: "
+
+msgid "[sessions] Search failed: "
+msgstr "[sessions] Tìm kiếm thất bại: "
+
+msgid "[sessions] No matching sessions."
+msgstr "[sessions] Không có phiên khớp."
+
+msgid "[sessions] Matches: "
+msgstr "[sessions] Kết quả khớp: "
+
+msgid "[load error] SQLite session listing failed: %(error)s"
+msgstr "[load error] Liệt kê phiên SQLite thất bại: %(error)s"
+
+msgid "[load] No SQLite sessions available."
+msgstr "[load] Không có phiên SQLite nào khả dụng."
+
+msgid "[load] Select a session (newest first):"
+msgstr "[load] Chọn một phiên (mới nhất trước):"
+
+msgid "[load] Usage: :load <index|session_id>"
+msgstr "[load] Cách dùng: :load <index|session_id>"
+
+msgid "[load warn] Failed to update SQLite session recency: %(error)s"
+msgstr "[load warn] Không thể cập nhật độ mới của phiên SQLite: %(error)s"
+
+msgid "[load] SQLite session loaded"
+msgstr "[load] Đã tải phiên SQLite"
+
+msgid "[load] Conversation loaded into the current context; you can continue by entering a message."
+msgstr "[load] Cuộc trò chuyện đã được tải vào ngữ cảnh hiện tại; bạn có thể tiếp tục bằng cách nhập tin nhắn."
+
+msgid "Search/manage opt-in SQLite sessions"
+msgstr "Tìm kiếm/quản lý các phiên SQLite tùy chọn tham gia"
+
+msgid "Lists sessions from the current workdir, newest first. --global lists all workdirs; all lifts the count limit."
+msgstr "Liệt kê các phiên từ workdir hiện tại, mới nhất trước. --global liệt kê mọi workdir; all loại bỏ giới hạn số lượng."
+
+msgid "Built-in: list/find/active/clear (status/show are aliases for active; search/grep are aliases for find).\n:skills list <keyword>  Filter skills by keyword (name/description).\n:skills find <keyword>  Same as list with filter.\n:skills install <source> [name]  Install a skill.\n:skills uninstall <name>  Uninstall an installed skill.\n:skills review <name>  Validate and review a skill.\n:skills enable <name> --yes  Enable a reviewed skill.\n:skills apm list|use|dir  Manage APM skills.\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+msgstr "Tích hợp sẵn: list/find/active/clear (status/show là bí danh của active; search/grep là bí danh của find).\n:skills list <keyword>  Lọc kỹ năng theo từ khóa (tên/mô tả).\n:skills find <keyword>  Giống list kèm bộ lọc.\n:skills install <source> [name]  Cài đặt một kỹ năng.\n:skills uninstall <name>  Gỡ cài đặt một kỹ năng đã cài.\n:skills review <name>  Xác thực và xem xét một kỹ năng.\n:skills enable <name> --yes  Bật một kỹ năng đã xem xét.\n:skills apm list|use|dir  Quản lý kỹ năng APM.\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+
+msgid "Search and manage opt-in SQLite sessions"
+msgstr "Tìm kiếm và quản lý các phiên SQLite tùy chọn tham gia"
+
+msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
+msgstr "Tính bền vững của phiên là tùy chọn tham gia qua UAGENT_SESSION_STORE=1.\n:sessions list             Liệt kê các phiên đã lưu.\n:sessions load <id>       Tải một phiên đã lưu.\n:sessions search <query>  Tìm kiếm tin nhắn đã lưu.\n:sessions delete <id> --yes  Xóa một phiên.\n:sessions vacuum           Thu hồi các trang SQLite không dùng.\n:sessions pdf <id> [path]  Xuất một phiên bằng pdf_export.\n:sessions import <path>    Nhập một nhật ký JSONL cũ."
+
+msgid "Press F12 to interrupt the current LLM response and stop auto-pilot."
+msgstr "Nhấn F12 để ngắt phản hồi LLM hiện tại và dừng chế độ tự lái."
+
+msgid "Failed to attach video: %(path)s (%(etype)s: %(err)s)"
+msgstr "Không thể đính kèm video: %(path)s (%(etype)s: %(err)s)"
+
+msgid "## Dangerous operation policy (delete_file)\n- For deletion using the delete_file tool, do NOT ask for confirmation before preview.\n- Always run delete_file with dry_run=true first to get the list of deletion candidates.\n- Show the candidates to the user and ask confirmation via human_ask exactly once.\n- Only when the user explicitly replies \"y\" or \"yes\" (or equivalent explicit approval), run delete_file again with the same parameters, dry_run=false, and confirmed=true.\n- If there are zero candidates, do not ask; just report that nothing will be deleted.\n"
+msgstr "## Chính sách thao tác nguy hiểm (delete_file)\n- Đối với việc xóa bằng công cụ delete_file, KHÔNG hỏi xác nhận trước khi xem trước.\n- Luôn chạy delete_file với dry_run=true trước để lấy danh sách ứng viên xóa.\n- Hiển thị các ứng viên cho người dùng và hỏi xác nhận qua human_ask đúng một lần.\n- Chỉ khi người dùng trả lời rõ ràng \"y\" hoặc \"yes\" (hoặc phê duyệt rõ ràng tương đương), mới chạy lại delete_file với cùng tham số, dry_run=false và confirmed=true.\n- Nếu không có ứng viên nào, đừng hỏi; chỉ cần báo cáo rằng sẽ không có gì bị xóa.\n"
+
+msgid " (queued)"
+msgstr " (đã xếp hàng)"
+
+msgid "Interrupt the current response and send this message now?  Enter/y: interrupt   n: queue"
+msgstr "Ngắt phản hồi hiện tại và gửi tin nhắn này ngay bây giờ?  Enter/y: ngắt   n: xếp hàng"
+
+msgid "The interrupt confirmation was cancelled, so the message was queued."
+msgstr "Xác nhận ngắt đã bị hủy, vì vậy tin nhắn đã được xếp hàng."
+
+msgid "A Nostr DM arrived from an unregistered device (%(npub)s). Register this device and process the message? Answer yes or no."
+msgstr "Một Nostr DM đã đến từ thiết bị chưa đăng ký (%(npub)s). Đăng ký thiết bị này và xử lý tin nhắn? Trả lời yes hoặc no."
+
+msgid "[bitchat] Skipped a room-bound device message: device rooms are handled by the CLI."
+msgstr "[bitchat] Đã bỏ qua tin nhắn của thiết bị gắn với phòng: phòng thiết bị do CLI xử lý."
+
+msgid "Session switching is not available inside a device room."
+msgstr "Không thể chuyển đổi phiên bên trong phòng thiết bị."

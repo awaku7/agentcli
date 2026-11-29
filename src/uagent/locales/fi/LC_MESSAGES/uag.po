@@ -5406,3 +5406,168 @@ msgstr "[lokit] kaikki workdir-hakemistot"
 
 msgid "[LOCAL] (automatic) A local peer message interrupted the previous work and has been handled. Continue the previous work from where it stopped, using the conversation history."
 msgstr "[LOCAL] (automaattinen) Paikallisen vertaisen viesti keskeytti edellisen työn ja se on käsitelty. Jatka edellistä työtä siitä, mihin se jäi, käyttäen keskusteluhistoriaa."
+
+msgid "UAG Nostr remote pairing"
+msgstr "UAG Nostr -etäparitus"
+
+msgid "Authorize this device for full control of this UAG CLI session?\n\nPhone public key:\n%(pubkey)s\n\nOnly approve a key displayed by a phone you control. Existing Sandbox and confirmation policies still apply.\n\nThe Nostr remote feature is experimental."
+msgstr "Valtuutetaanko tämä laite hallitsemaan tätä UAG CLI -istuntoa täysin?\n\nPuhelimen julkinen avain:\n%(pubkey)s\n\nHyväksy vain avain, jonka näyttää hallinnassasi oleva puhelin. Nykyiset Sandbox- ja vahvistuskäytännöt ovat edelleen voimassa.\n\nNostr-etäominaisuus on kokeellinen."
+
+msgid "[INFO] Migrated envsec key to OS keyring; legacy key file retained."
+msgstr "[INFO] envsec-avain siirretty käyttöjärjestelmän avainnippuun; vanha avaintiedosto säilytetty."
+
+msgid "Input was not sent because the active prompt changed while you were typing. Please enter it again at the current prompt."
+msgstr "Syötettä ei lähetetty, koska aktiivinen kehote vaihtui kirjoittamisen aikana. Anna se uudelleen nykyisessä kehotteessa."
+
+msgid "Multiline input cannot be submitted while a response or another prompt is active. Please try again when idle."
+msgstr "Monirivistä syötettä ei voi lähettää, kun vastaus tai toinen kehote on aktiivinen. Yritä uudelleen, kun järjestelmä on vapaa."
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance restored for this route."
+msgstr "[System Prompt] Rakennettu uudelleen reitille %(provider)s/%(model)s: tool_catalog-ohjeistus palautettu tälle reitille."
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance removed (native tool search)."
+msgstr "[System Prompt] Rakennettu uudelleen reitille %(provider)s/%(model)s: tool_catalog-ohjeistus poistettu (natiivi työkaluhaku)."
+
+msgid "[WARN] Management tool call '%(name)s' repeated %(n)d times; aborting to prevent loop."
+msgstr "[VAROITUS] Hallintatyökalun kutsu '%(name)s' toistettu %(n)d kertaa; keskeytetään silmukan estämiseksi."
+
+msgid "[WARN] Tool call '%(name)s' repeated %(n)d times with the same arguments; aborting to prevent loop."
+msgstr "[VAROITUS] Työkalukutsu '%(name)s' toistettu %(n)d kertaa samoilla argumenteilla; keskeytetään silmukan estämiseksi."
+
+msgid "[WARN] Tool-call cycle %(cycle)s repeated 3 times across %(n)d rounds; aborting."
+msgstr "[VAROITUS] Työkalukutsujen sykli %(cycle)s toistettu 3 kertaa %(n)d kierroksen aikana; keskeytetään."
+
+msgid "[WARN] Tool '%(name)s' appeared in %(n)d consecutive rounds; aborting."
+msgstr "[VAROITUS] Työkalu '%(name)s' esiintyi %(n)d peräkkäisellä kierroksella; keskeytetään."
+
+msgid "llama.cpp top_k (optional)"
+msgstr "llama.cpp top_k (valinnainen)"
+
+msgid "llama.cpp min_p (optional)"
+msgstr "llama.cpp min_p (valinnainen)"
+
+msgid "llama.cpp repeat_penalty (optional)"
+msgstr "llama.cpp repeat_penalty (valinnainen)"
+
+msgid "[AUTO] Stopped."
+msgstr "[AUTO] Pysäytetty."
+
+msgid "\n[AUTO:sentinel] %(judgment)s"
+msgstr "\n[AUTO:sentinel] %(judgment)s"
+
+msgid "[sessions] Usage: :sessions import <jsonl_path> [project]"
+msgstr "[sessions] Käyttö: :sessions import <jsonl_path> [project]"
+
+msgid "[sessions] No JSONL logs found."
+msgstr "[sessions] JSONL-lokeja ei löytynyt."
+
+msgid "[sessions] JSONL imported: %(count)d"
+msgstr "[sessions] JSONL tuotu: %(count)d"
+
+msgid "[sessions] Import failed: "
+msgstr "[sessions] Tuonti epäonnistui: "
+
+msgid "[sessions] Session is already active."
+msgstr "[sessions] Istunto on jo aktiivinen."
+
+msgid "[sessions] Session has no messages."
+msgstr "[sessions] Istunnossa ei ole viestejä."
+
+msgid "[sessions] Load failed: "
+msgstr "[sessions] Lataus epäonnistui: "
+
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
+msgstr "[sessions] Käyttö: :sessions pdf <session_id> [output.pdf]"
+
+msgid "[sessions] PDF export failed: "
+msgstr "[sessions] PDF-vienti epäonnistui: "
+
+msgid "[sessions] Usage: :sessions delete <session_id> --yes"
+msgstr "[sessions] Käyttö: :sessions delete <session_id> --yes"
+
+msgid "[sessions] Cannot delete the active session."
+msgstr "[sessions] Aktiivista istuntoa ei voi poistaa."
+
+msgid "[sessions] Session deleted."
+msgstr "[sessions] Istunto poistettu."
+
+msgid "[sessions] Delete failed: "
+msgstr "[sessions] Poisto epäonnistui: "
+
+msgid "[sessions] Database vacuum completed."
+msgstr "[sessions] Tietokannan vacuum suoritettu."
+
+msgid "[sessions] Vacuum failed: "
+msgstr "[sessions] Vacuum epäonnistui: "
+
+msgid "[sessions] Search failed: "
+msgstr "[sessions] Haku epäonnistui: "
+
+msgid "[sessions] No matching sessions."
+msgstr "[sessions] Ei vastaavia istuntoja."
+
+msgid "[sessions] Matches: "
+msgstr "[sessions] Vastaavuudet: "
+
+msgid "[load error] SQLite session listing failed: %(error)s"
+msgstr "[latausvirhe] SQLite-istuntojen listaus epäonnistui: %(error)s"
+
+msgid "[load] No SQLite sessions available."
+msgstr "[load] Ei saatavilla olevia SQLite-istuntoja."
+
+msgid "[load] Select a session (newest first):"
+msgstr "[load] Valitse istunto (uusin ensin):"
+
+msgid "[load] Usage: :load <index|session_id>"
+msgstr "[load] Käyttö: :load <index|session_id>"
+
+msgid "[load warn] Failed to update SQLite session recency: %(error)s"
+msgstr "[latausvaroitus] SQLite-istunnon viimeisimmän käytön päivitys epäonnistui: %(error)s"
+
+msgid "[load] SQLite session loaded"
+msgstr "[load] SQLite-istunto ladattu"
+
+msgid "[load] Conversation loaded into the current context; you can continue by entering a message."
+msgstr "[load] Keskustelu ladattu nykyiseen kontekstiin; voit jatkaa kirjoittamalla viestin."
+
+msgid "Search/manage opt-in SQLite sessions"
+msgstr "Hae/hallitse opt-in SQLite-istuntoja"
+
+msgid "Lists sessions from the current workdir, newest first. --global lists all workdirs; all lifts the count limit."
+msgstr "Listaa istunnot nykyisestä workdir-hakemistosta, uusin ensin. --global listaa kaikki workdir-hakemistot; all poistaa määrärajan."
+
+msgid "Built-in: list/find/active/clear (status/show are aliases for active; search/grep are aliases for find).\n:skills list <keyword>  Filter skills by keyword (name/description).\n:skills find <keyword>  Same as list with filter.\n:skills install <source> [name]  Install a skill.\n:skills uninstall <name>  Uninstall an installed skill.\n:skills review <name>  Validate and review a skill.\n:skills enable <name> --yes  Enable a reviewed skill.\n:skills apm list|use|dir  Manage APM skills.\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+msgstr "Sisäänrakennettu: list/find/active/clear (status/show ovat aliaksia komennolle active; search/grep ovat aliaksia komennolle find).\n:skills list <keyword>  Suodata taitoja avainsanalla (nimi/kuvaus).\n:skills find <keyword>  Sama kuin list suodattimella.\n:skills install <source> [name]  Asenna taito.\n:skills uninstall <name>  Poista asennettu taito.\n:skills review <name>  Vahvista ja tarkista taito.\n:skills enable <name> --yes  Ota tarkistettu taito käyttöön.\n:skills apm list|use|dir  Hallitse APM-taitoja.\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+
+msgid "Search and manage opt-in SQLite sessions"
+msgstr "Hae ja hallitse opt-in SQLite-istuntoja"
+
+msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
+msgstr "Istuntojen tallennus on opt-in asetuksella UAGENT_SESSION_STORE=1.\n:sessions list             Listaa tallennetut istunnot.\n:sessions load <id>       Lataa tallennettu istunto.\n:sessions search <query>  Hae tallennetuista viesteistä.\n:sessions delete <id> --yes  Poista yksi istunto.\n:sessions vacuum           Vapauta käyttämättömät SQLite-sivut.\n:sessions pdf <id> [path]  Vie istunto pdf_export-toiminnolla.\n:sessions import <path>    Tuo vanha JSONL-loki."
+
+msgid "Press F12 to interrupt the current LLM response and stop auto-pilot."
+msgstr "Keskeytä nykyinen LLM-vastaus ja pysäytä automaattiohjaus painamalla F12."
+
+msgid "Failed to attach video: %(path)s (%(etype)s: %(err)s)"
+msgstr "Videon liittäminen epäonnistui: %(path)s (%(etype)s: %(err)s)"
+
+msgid "## Dangerous operation policy (delete_file)\n- For deletion using the delete_file tool, do NOT ask for confirmation before preview.\n- Always run delete_file with dry_run=true first to get the list of deletion candidates.\n- Show the candidates to the user and ask confirmation via human_ask exactly once.\n- Only when the user explicitly replies \"y\" or \"yes\" (or equivalent explicit approval), run delete_file again with the same parameters, dry_run=false, and confirmed=true.\n- If there are zero candidates, do not ask; just report that nothing will be deleted.\n"
+msgstr "## Vaarallisten toimintojen käytäntö (delete_file)\n- Kun poistat delete_file-työkalulla, ÄLÄ pyydä vahvistusta ennen esikatselua.\n- Suorita delete_file aina ensin asetuksella dry_run=true saadaksesi poistoehdokkaiden luettelon.\n- Näytä ehdokkaat käyttäjälle ja pyydä vahvistus human_ask-toiminnolla täsmälleen kerran.\n- Suorita delete_file uudelleen samoilla parametreilla, dry_run=false ja confirmed=true, vain kun käyttäjä vastaa nimenomaisesti \"y\" tai \"yes\" (tai vastaava nimenomainen hyväksyntä).\n- Jos ehdokkaita on nolla, älä kysy; ilmoita vain, ettei mitään poisteta.\n"
+
+msgid " (queued)"
+msgstr " (jonossa)"
+
+msgid "Interrupt the current response and send this message now?  Enter/y: interrupt   n: queue"
+msgstr "Keskeytetäänkö nykyinen vastaus ja lähetetään tämä viesti nyt?  Enter/y: keskeytä   n: jono"
+
+msgid "The interrupt confirmation was cancelled, so the message was queued."
+msgstr "Keskeytyksen vahvistus peruutettiin, joten viesti asetettiin jonoon."
+
+msgid "A Nostr DM arrived from an unregistered device (%(npub)s). Register this device and process the message? Answer yes or no."
+msgstr "Nostr-yksityisviesti saapui rekisteröimättömästä laitteesta (%(npub)s). Rekisteröidäänkö tämä laite ja käsitelläänkö viesti? Vastaa yes tai no."
+
+msgid "[bitchat] Skipped a room-bound device message: device rooms are handled by the CLI."
+msgstr "[bitchat] Ohitettiin huoneeseen sidottu laiteviesti: laitehuoneet käsitellään CLI:ssä."
+
+msgid "Session switching is not available inside a device room."
+msgstr "Istunnon vaihtaminen ei ole käytettävissä laitehuoneessa."

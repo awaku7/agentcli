@@ -5404,3 +5404,168 @@ msgstr "[günlükler] tüm workdir'ler"
 
 msgid "[LOCAL] (automatic) A local peer message interrupted the previous work and has been handled. Continue the previous work from where it stopped, using the conversation history."
 msgstr "[LOCAL] (otomatik) Yerel bir eşten gelen mesaj önceki çalışmayı kesintiye uğrattı ve işlendi. Konuşma geçmişini kullanarak önceki çalışmaya kaldığı yerden devam edin."
+
+msgid "UAG Nostr remote pairing"
+msgstr "UAG Nostr uzak eşleştirme"
+
+msgid "Authorize this device for full control of this UAG CLI session?\n\nPhone public key:\n%(pubkey)s\n\nOnly approve a key displayed by a phone you control. Existing Sandbox and confirmation policies still apply.\n\nThe Nostr remote feature is experimental."
+msgstr "Bu cihaza bu UAG CLI oturumu üzerinde tam kontrol yetkisi verilsin mi?\n\nTelefon genel anahtarı:\n%(pubkey)s\n\nYalnızca kontrolünüzdeki bir telefonun gösterdiği anahtarı onaylayın. Mevcut Sandbox ve onay politikaları geçerliliğini korur.\n\nNostr uzak özelliği deneyseldir."
+
+msgid "[INFO] Migrated envsec key to OS keyring; legacy key file retained."
+msgstr "[INFO] envsec anahtarı işletim sistemi anahtarlığına taşındı; eski anahtar dosyası korundu."
+
+msgid "Input was not sent because the active prompt changed while you were typing. Please enter it again at the current prompt."
+msgstr "Etkin istem siz yazarken değiştiği için giriş gönderilmedi. Lütfen geçerli isteme yeniden girin."
+
+msgid "Multiline input cannot be submitted while a response or another prompt is active. Please try again when idle."
+msgstr "Bir yanıt veya başka bir istem etkinken çok satırlı giriş gönderilemez. Lütfen boşta olduğunda tekrar deneyin."
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance restored for this route."
+msgstr "[System Prompt] %(provider)s/%(model)s için yeniden oluşturuldu: bu rota için tool_catalog kılavuzu geri yüklendi."
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance removed (native tool search)."
+msgstr "[System Prompt] %(provider)s/%(model)s için yeniden oluşturuldu: tool_catalog kılavuzu kaldırıldı (yerel araç arama)."
+
+msgid "[WARN] Management tool call '%(name)s' repeated %(n)d times; aborting to prevent loop."
+msgstr "[WARN] Yönetim aracı çağrısı '%(name)s' %(n)d kez tekrarlandı; döngüyü önlemek için durduruluyor."
+
+msgid "[WARN] Tool call '%(name)s' repeated %(n)d times with the same arguments; aborting to prevent loop."
+msgstr "[WARN] Araç çağrısı '%(name)s' aynı argümanlarla %(n)d kez tekrarlandı; döngüyü önlemek için durduruluyor."
+
+msgid "[WARN] Tool-call cycle %(cycle)s repeated 3 times across %(n)d rounds; aborting."
+msgstr "[WARN] Araç çağrısı döngüsü %(cycle)s, %(n)d tur boyunca 3 kez tekrarlandı; durduruluyor."
+
+msgid "[WARN] Tool '%(name)s' appeared in %(n)d consecutive rounds; aborting."
+msgstr "[WARN] '%(name)s' aracı art arda %(n)d turda göründü; durduruluyor."
+
+msgid "llama.cpp top_k (optional)"
+msgstr "llama.cpp top_k (isteğe bağlı)"
+
+msgid "llama.cpp min_p (optional)"
+msgstr "llama.cpp min_p (isteğe bağlı)"
+
+msgid "llama.cpp repeat_penalty (optional)"
+msgstr "llama.cpp repeat_penalty (isteğe bağlı)"
+
+msgid "[AUTO] Stopped."
+msgstr "[AUTO] Durduruldu."
+
+msgid "\n[AUTO:sentinel] %(judgment)s"
+msgstr "\n[AUTO:sentinel] %(judgment)s"
+
+msgid "[sessions] Usage: :sessions import <jsonl_path> [project]"
+msgstr "[sessions] Kullanım: :sessions import <jsonl_path> [project]"
+
+msgid "[sessions] No JSONL logs found."
+msgstr "[sessions] JSONL günlüğü bulunamadı."
+
+msgid "[sessions] JSONL imported: %(count)d"
+msgstr "[sessions] JSONL içe aktarıldı: %(count)d"
+
+msgid "[sessions] Import failed: "
+msgstr "[sessions] İçe aktarma başarısız oldu: "
+
+msgid "[sessions] Session is already active."
+msgstr "[sessions] Oturum zaten etkin."
+
+msgid "[sessions] Session has no messages."
+msgstr "[sessions] Oturumda mesaj yok."
+
+msgid "[sessions] Load failed: "
+msgstr "[sessions] Yükleme başarısız oldu: "
+
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
+msgstr "[sessions] Kullanım: :sessions pdf <session_id> [output.pdf]"
+
+msgid "[sessions] PDF export failed: "
+msgstr "[sessions] PDF dışa aktarma başarısız oldu: "
+
+msgid "[sessions] Usage: :sessions delete <session_id> --yes"
+msgstr "[sessions] Kullanım: :sessions delete <session_id> --yes"
+
+msgid "[sessions] Cannot delete the active session."
+msgstr "[sessions] Etkin oturum silinemez."
+
+msgid "[sessions] Session deleted."
+msgstr "[sessions] Oturum silindi."
+
+msgid "[sessions] Delete failed: "
+msgstr "[sessions] Silme başarısız oldu: "
+
+msgid "[sessions] Database vacuum completed."
+msgstr "[sessions] Veritabanı vacuum işlemi tamamlandı."
+
+msgid "[sessions] Vacuum failed: "
+msgstr "[sessions] Vacuum başarısız oldu: "
+
+msgid "[sessions] Search failed: "
+msgstr "[sessions] Arama başarısız oldu: "
+
+msgid "[sessions] No matching sessions."
+msgstr "[sessions] Eşleşen oturum yok."
+
+msgid "[sessions] Matches: "
+msgstr "[sessions] Eşleşmeler: "
+
+msgid "[load error] SQLite session listing failed: %(error)s"
+msgstr "[yükleme hatası] SQLite oturumları listelenemedi: %(error)s"
+
+msgid "[load] No SQLite sessions available."
+msgstr "[load] Kullanılabilir SQLite oturumu yok."
+
+msgid "[load] Select a session (newest first):"
+msgstr "[load] Bir oturum seçin (en yeni önce):"
+
+msgid "[load] Usage: :load <index|session_id>"
+msgstr "[load] Kullanım: :load <index|session_id>"
+
+msgid "[load warn] Failed to update SQLite session recency: %(error)s"
+msgstr "[yükleme uyarısı] SQLite oturumunun son kullanım bilgisi güncellenemedi: %(error)s"
+
+msgid "[load] SQLite session loaded"
+msgstr "[load] SQLite oturumu yüklendi"
+
+msgid "[load] Conversation loaded into the current context; you can continue by entering a message."
+msgstr "[load] Konuşma geçerli bağlama yüklendi; bir mesaj girerek devam edebilirsiniz."
+
+msgid "Search/manage opt-in SQLite sessions"
+msgstr "İsteğe bağlı SQLite oturumlarını ara/yönet"
+
+msgid "Lists sessions from the current workdir, newest first. --global lists all workdirs; all lifts the count limit."
+msgstr "Oturumları geçerli workdir içinden, en yeni önce listeler. --global tüm workdir'leri listeler; all sayı sınırını kaldırır."
+
+msgid "Built-in: list/find/active/clear (status/show are aliases for active; search/grep are aliases for find).\n:skills list <keyword>  Filter skills by keyword (name/description).\n:skills find <keyword>  Same as list with filter.\n:skills install <source> [name]  Install a skill.\n:skills uninstall <name>  Uninstall an installed skill.\n:skills review <name>  Validate and review a skill.\n:skills enable <name> --yes  Enable a reviewed skill.\n:skills apm list|use|dir  Manage APM skills.\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+msgstr "Yerleşik: list/find/active/clear (status/show, active için takma addır; search/grep, find için takma addır).\n:skills list <keyword>  Becerileri anahtar kelimeye göre filtrele (ad/açıklama).\n:skills find <keyword>  Filtreli list ile aynı.\n:skills install <source> [name]  Bir beceri kur.\n:skills uninstall <name>  Kurulu bir beceriyi kaldır.\n:skills review <name>  Bir beceriyi doğrula ve incele.\n:skills enable <name> --yes  İncelenmiş bir beceriyi etkinleştir.\n:skills apm list|use|dir  APM becerilerini yönet.\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+
+msgid "Search and manage opt-in SQLite sessions"
+msgstr "İsteğe bağlı SQLite oturumlarını ara ve yönet"
+
+msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
+msgstr "Oturum kalıcılığı UAGENT_SESSION_STORE=1 ile isteğe bağlıdır.\n:sessions list             Kayıtlı oturumları listele.\n:sessions load <id>       Kayıtlı bir oturumu yükle.\n:sessions search <query>  Kalıcı mesajlarda ara.\n:sessions delete <id> --yes  Bir oturumu sil.\n:sessions vacuum           Kullanılmayan SQLite sayfalarını geri kazan.\n:sessions pdf <id> [path]  Bir oturumu pdf_export ile dışa aktar.\n:sessions import <path>    Eski bir JSONL günlüğünü içe aktar."
+
+msgid "Press F12 to interrupt the current LLM response and stop auto-pilot."
+msgstr "Geçerli LLM yanıtını kesmek ve otomatik pilotu durdurmak için F12'ye basın."
+
+msgid "Failed to attach video: %(path)s (%(etype)s: %(err)s)"
+msgstr "Video eklenemedi: %(path)s (%(etype)s: %(err)s)"
+
+msgid "## Dangerous operation policy (delete_file)\n- For deletion using the delete_file tool, do NOT ask for confirmation before preview.\n- Always run delete_file with dry_run=true first to get the list of deletion candidates.\n- Show the candidates to the user and ask confirmation via human_ask exactly once.\n- Only when the user explicitly replies \"y\" or \"yes\" (or equivalent explicit approval), run delete_file again with the same parameters, dry_run=false, and confirmed=true.\n- If there are zero candidates, do not ask; just report that nothing will be deleted.\n"
+msgstr "## Tehlikeli işlem politikası (delete_file)\n- delete_file aracıyla silme işleminde, önizlemeden önce onay İSTEMEYİN.\n- Silme adaylarının listesini almak için her zaman önce delete_file aracını dry_run=true ile çalıştırın.\n- Adayları kullanıcıya gösterin ve human_ask ile tam bir kez onay isteyin.\n- Yalnızca kullanıcı açıkça \"y\" veya \"yes\" (ya da eşdeğer açık onay) yanıtını verdiğinde, delete_file aracını aynı parametrelerle, dry_run=false ve confirmed=true olarak yeniden çalıştırın.\n- Aday yoksa sormayın; yalnızca hiçbir şeyin silinmeyeceğini bildirin.\n"
+
+msgid " (queued)"
+msgstr " (kuyrukta)"
+
+msgid "Interrupt the current response and send this message now?  Enter/y: interrupt   n: queue"
+msgstr "Geçerli yanıt kesilip bu mesaj şimdi gönderilsin mi?  Enter/y: kes   n: kuyruğa al"
+
+msgid "The interrupt confirmation was cancelled, so the message was queued."
+msgstr "Kesme onayı iptal edildi, bu yüzden mesaj kuyruğa alındı."
+
+msgid "A Nostr DM arrived from an unregistered device (%(npub)s). Register this device and process the message? Answer yes or no."
+msgstr "Kayıtlı olmayan bir cihazdan (%(npub)s) bir Nostr DM'i geldi. Bu cihaz kaydedilip mesaj işlensin mi? yes veya no olarak yanıtlayın."
+
+msgid "[bitchat] Skipped a room-bound device message: device rooms are handled by the CLI."
+msgstr "[bitchat] Odaya bağlı bir cihaz mesajı atlandı: cihaz odaları CLI tarafından işlenir."
+
+msgid "Session switching is not available inside a device room."
+msgstr "Bir cihaz odasının içinde oturum değiştirme kullanılamaz."

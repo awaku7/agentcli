@@ -5233,3 +5233,168 @@ msgstr "[logs] semua workdir"
 
 msgid "[LOCAL] (automatic) A local peer message interrupted the previous work and has been handled. Continue the previous work from where it stopped, using the conversation history."
 msgstr "[LOCAL] (otomatis) Pesan dari rekan lokal menyela pekerjaan sebelumnya dan telah ditangani. Lanjutkan pekerjaan sebelumnya dari titik berhentinya, menggunakan riwayat percakapan."
+
+msgid "UAG Nostr remote pairing"
+msgstr "Pemasangan jarak jauh UAG Nostr"
+
+msgid "Authorize this device for full control of this UAG CLI session?\n\nPhone public key:\n%(pubkey)s\n\nOnly approve a key displayed by a phone you control. Existing Sandbox and confirmation policies still apply.\n\nThe Nostr remote feature is experimental."
+msgstr "Otorisasi perangkat ini untuk kontrol penuh atas sesi UAG CLI ini?\n\nKunci publik ponsel:\n%(pubkey)s\n\nHanya setujui kunci yang ditampilkan oleh ponsel yang Anda kendalikan. Kebijakan Sandbox dan konfirmasi yang ada tetap berlaku.\n\nFitur jarak jauh Nostr masih eksperimental."
+
+msgid "[INFO] Migrated envsec key to OS keyring; legacy key file retained."
+msgstr "[INFO] Kunci envsec dimigrasikan ke OS keyring; file kunci lama dipertahankan."
+
+msgid "Input was not sent because the active prompt changed while you were typing. Please enter it again at the current prompt."
+msgstr "Masukan tidak terkirim karena prompt aktif berubah saat Anda mengetik. Silakan masukkan lagi pada prompt saat ini."
+
+msgid "Multiline input cannot be submitted while a response or another prompt is active. Please try again when idle."
+msgstr "Masukan multibaris tidak dapat dikirim saat respons atau prompt lain aktif. Silakan coba lagi saat tidak aktif."
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance restored for this route."
+msgstr "[System Prompt] Dibangun ulang untuk %(provider)s/%(model)s: panduan tool_catalog dipulihkan untuk rute ini."
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance removed (native tool search)."
+msgstr "[System Prompt] Dibangun ulang untuk %(provider)s/%(model)s: panduan tool_catalog dihapus (pencarian alat bawaan)."
+
+msgid "[WARN] Management tool call '%(name)s' repeated %(n)d times; aborting to prevent loop."
+msgstr "[WARN] Panggilan alat manajemen '%(name)s' diulang %(n)d kali; membatalkan untuk mencegah loop."
+
+msgid "[WARN] Tool call '%(name)s' repeated %(n)d times with the same arguments; aborting to prevent loop."
+msgstr "[WARN] Panggilan alat '%(name)s' diulang %(n)d kali dengan argumen yang sama; membatalkan untuk mencegah loop."
+
+msgid "[WARN] Tool-call cycle %(cycle)s repeated 3 times across %(n)d rounds; aborting."
+msgstr "[WARN] Siklus panggilan alat %(cycle)s diulang 3 kali dalam %(n)d putaran; membatalkan."
+
+msgid "[WARN] Tool '%(name)s' appeared in %(n)d consecutive rounds; aborting."
+msgstr "[WARN] Alat '%(name)s' muncul dalam %(n)d putaran berturut-turut; membatalkan."
+
+msgid "llama.cpp top_k (optional)"
+msgstr "llama.cpp top_k (opsional)"
+
+msgid "llama.cpp min_p (optional)"
+msgstr "llama.cpp min_p (opsional)"
+
+msgid "llama.cpp repeat_penalty (optional)"
+msgstr "llama.cpp repeat_penalty (opsional)"
+
+msgid "[AUTO] Stopped."
+msgstr "[AUTO] Berhenti."
+
+msgid "\n[AUTO:sentinel] %(judgment)s"
+msgstr "\n[AUTO:sentinel] %(judgment)s"
+
+msgid "[sessions] Usage: :sessions import <jsonl_path> [project]"
+msgstr "[sessions] Penggunaan: :sessions import <jsonl_path> [project]"
+
+msgid "[sessions] No JSONL logs found."
+msgstr "[sessions] Tidak ada log JSONL ditemukan."
+
+msgid "[sessions] JSONL imported: %(count)d"
+msgstr "[sessions] JSONL diimpor: %(count)d"
+
+msgid "[sessions] Import failed: "
+msgstr "[sessions] Impor gagal: "
+
+msgid "[sessions] Session is already active."
+msgstr "[sessions] Sesi sudah aktif."
+
+msgid "[sessions] Session has no messages."
+msgstr "[sessions] Sesi tidak memiliki pesan."
+
+msgid "[sessions] Load failed: "
+msgstr "[sessions] Pemuatan gagal: "
+
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
+msgstr "[sessions] Penggunaan: :sessions pdf <session_id> [output.pdf]"
+
+msgid "[sessions] PDF export failed: "
+msgstr "[sessions] Ekspor PDF gagal: "
+
+msgid "[sessions] Usage: :sessions delete <session_id> --yes"
+msgstr "[sessions] Penggunaan: :sessions delete <session_id> --yes"
+
+msgid "[sessions] Cannot delete the active session."
+msgstr "[sessions] Tidak dapat menghapus sesi yang aktif."
+
+msgid "[sessions] Session deleted."
+msgstr "[sessions] Sesi dihapus."
+
+msgid "[sessions] Delete failed: "
+msgstr "[sessions] Penghapusan gagal: "
+
+msgid "[sessions] Database vacuum completed."
+msgstr "[sessions] Vacuum basis data selesai."
+
+msgid "[sessions] Vacuum failed: "
+msgstr "[sessions] Vacuum gagal: "
+
+msgid "[sessions] Search failed: "
+msgstr "[sessions] Pencarian gagal: "
+
+msgid "[sessions] No matching sessions."
+msgstr "[sessions] Tidak ada sesi yang cocok."
+
+msgid "[sessions] Matches: "
+msgstr "[sessions] Kecocokan: "
+
+msgid "[load error] SQLite session listing failed: %(error)s"
+msgstr "[load error] Daftar sesi SQLite gagal: %(error)s"
+
+msgid "[load] No SQLite sessions available."
+msgstr "[load] Tidak ada sesi SQLite yang tersedia."
+
+msgid "[load] Select a session (newest first):"
+msgstr "[load] Pilih sesi (terbaru dulu):"
+
+msgid "[load] Usage: :load <index|session_id>"
+msgstr "[load] Penggunaan: :load <index|session_id>"
+
+msgid "[load warn] Failed to update SQLite session recency: %(error)s"
+msgstr "[load warn] Gagal memperbarui keterkinian sesi SQLite: %(error)s"
+
+msgid "[load] SQLite session loaded"
+msgstr "[load] Sesi SQLite dimuat"
+
+msgid "[load] Conversation loaded into the current context; you can continue by entering a message."
+msgstr "[load] Percakapan dimuat ke konteks saat ini; Anda dapat melanjutkan dengan memasukkan pesan."
+
+msgid "Search/manage opt-in SQLite sessions"
+msgstr "Cari/kelola sesi SQLite opt-in"
+
+msgid "Lists sessions from the current workdir, newest first. --global lists all workdirs; all lifts the count limit."
+msgstr "Mendaftar sesi dari workdir saat ini, terbaru dulu. --global mendaftar semua workdir; all menghapus batas jumlah."
+
+msgid "Built-in: list/find/active/clear (status/show are aliases for active; search/grep are aliases for find).\n:skills list <keyword>  Filter skills by keyword (name/description).\n:skills find <keyword>  Same as list with filter.\n:skills install <source> [name]  Install a skill.\n:skills uninstall <name>  Uninstall an installed skill.\n:skills review <name>  Validate and review a skill.\n:skills enable <name> --yes  Enable a reviewed skill.\n:skills apm list|use|dir  Manage APM skills.\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+msgstr "Bawaan: list/find/active/clear (status/show adalah alias untuk active; search/grep adalah alias untuk find).\n:skills list <keyword>  Saring keterampilan berdasarkan kata kunci (nama/deskripsi).\n:skills find <keyword>  Sama seperti list dengan saringan.\n:skills install <source> [name]  Pasang keterampilan.\n:skills uninstall <name>  Copot keterampilan yang terpasang.\n:skills review <name>  Validasi dan tinjau keterampilan.\n:skills enable <name> --yes  Aktifkan keterampilan yang telah ditinjau.\n:skills apm list|use|dir  Kelola keterampilan APM.\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+
+msgid "Search and manage opt-in SQLite sessions"
+msgstr "Cari dan kelola sesi SQLite opt-in"
+
+msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
+msgstr "Persistensi sesi bersifat opt-in melalui UAGENT_SESSION_STORE=1.\n:sessions list             Daftar sesi tersimpan.\n:sessions load <id>       Muat sesi tersimpan.\n:sessions search <query>  Cari pesan yang tersimpan.\n:sessions delete <id> --yes  Hapus satu sesi.\n:sessions vacuum           Reklamasi halaman SQLite yang tidak terpakai.\n:sessions pdf <id> [path]  Ekspor sesi dengan pdf_export.\n:sessions import <path>    Impor log JSONL lama."
+
+msgid "Press F12 to interrupt the current LLM response and stop auto-pilot."
+msgstr "Tekan F12 untuk menghentikan respons LLM saat ini dan menghentikan auto-pilot."
+
+msgid "Failed to attach video: %(path)s (%(etype)s: %(err)s)"
+msgstr "Gagal melampirkan video: %(path)s (%(etype)s: %(err)s)"
+
+msgid "## Dangerous operation policy (delete_file)\n- For deletion using the delete_file tool, do NOT ask for confirmation before preview.\n- Always run delete_file with dry_run=true first to get the list of deletion candidates.\n- Show the candidates to the user and ask confirmation via human_ask exactly once.\n- Only when the user explicitly replies \"y\" or \"yes\" (or equivalent explicit approval), run delete_file again with the same parameters, dry_run=false, and confirmed=true.\n- If there are zero candidates, do not ask; just report that nothing will be deleted.\n"
+msgstr "## Kebijakan operasi berbahaya (delete_file)\n- Untuk penghapusan menggunakan alat delete_file, JANGAN minta konfirmasi sebelum pratinjau.\n- Selalu jalankan delete_file dengan dry_run=true terlebih dahulu untuk mendapatkan daftar kandidat penghapusan.\n- Tampilkan kandidat kepada pengguna dan minta konfirmasi melalui human_ask tepat satu kali.\n- Hanya ketika pengguna secara eksplisit membalas \"y\" atau \"yes\" (atau persetujuan eksplisit yang setara), jalankan delete_file lagi dengan parameter yang sama, dry_run=false, dan confirmed=true.\n- Jika tidak ada kandidat, jangan bertanya; cukup laporkan bahwa tidak ada yang akan dihapus.\n"
+
+msgid " (queued)"
+msgstr " (dalam antrean)"
+
+msgid "Interrupt the current response and send this message now?  Enter/y: interrupt   n: queue"
+msgstr "Hentikan respons saat ini dan kirim pesan ini sekarang?  Enter/y: hentikan   n: antrekan"
+
+msgid "The interrupt confirmation was cancelled, so the message was queued."
+msgstr "Konfirmasi penghentian dibatalkan, jadi pesan diantrekan."
+
+msgid "A Nostr DM arrived from an unregistered device (%(npub)s). Register this device and process the message? Answer yes or no."
+msgstr "Sebuah Nostr DM tiba dari perangkat yang belum terdaftar (%(npub)s). Daftarkan perangkat ini dan proses pesannya? Jawab yes atau no."
+
+msgid "[bitchat] Skipped a room-bound device message: device rooms are handled by the CLI."
+msgstr "[bitchat] Melewati pesan perangkat terikat ruang: ruang perangkat ditangani oleh CLI."
+
+msgid "Session switching is not available inside a device room."
+msgstr "Peralihan sesi tidak tersedia di dalam ruang perangkat."

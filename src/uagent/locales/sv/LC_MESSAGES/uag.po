@@ -5364,3 +5364,168 @@ msgstr "[loggar] alla workdir"
 
 msgid "[LOCAL] (automatic) A local peer message interrupted the previous work and has been handled. Continue the previous work from where it stopped, using the conversation history."
 msgstr "[LOCAL] (automatiskt) Ett meddelande från en lokal peer avbröt det föregående arbetet och har hanterats. Fortsätt det föregående arbetet där det stoppade, med hjälp av konversationshistoriken."
+
+msgid "UAG Nostr remote pairing"
+msgstr "UAG Nostr-fjärrparning"
+
+msgid "Authorize this device for full control of this UAG CLI session?\n\nPhone public key:\n%(pubkey)s\n\nOnly approve a key displayed by a phone you control. Existing Sandbox and confirmation policies still apply.\n\nThe Nostr remote feature is experimental."
+msgstr "Auktorisera den här enheten för full kontroll över denna UAG CLI-session?\n\nTelefonens publika nyckel:\n%(pubkey)s\n\nGodkänn endast en nyckel som visas av en telefon som du kontrollerar. Befintliga Sandbox- och bekräftelsepolicyer gäller fortfarande.\n\nNostr-fjärrfunktionen är experimentell."
+
+msgid "[INFO] Migrated envsec key to OS keyring; legacy key file retained."
+msgstr "[INFO] envsec-nyckel migrerad till OS-nyckelring; gammal nyckelfil behållen."
+
+msgid "Input was not sent because the active prompt changed while you were typing. Please enter it again at the current prompt."
+msgstr "Inmatningen skickades inte eftersom den aktiva prompten ändrades medan du skrev. Ange den igen vid den aktuella prompten."
+
+msgid "Multiline input cannot be submitted while a response or another prompt is active. Please try again when idle."
+msgstr "Flerradig inmatning kan inte skickas medan ett svar eller en annan prompt är aktiv. Försök igen när systemet är inaktivt."
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance restored for this route."
+msgstr "[System Prompt] Återuppbyggd för %(provider)s/%(model)s: tool_catalog-vägledning återställd för denna rutt."
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance removed (native tool search)."
+msgstr "[System Prompt] Återuppbyggd för %(provider)s/%(model)s: tool_catalog-vägledning borttagen (inbyggd verktygssökning)."
+
+msgid "[WARN] Management tool call '%(name)s' repeated %(n)d times; aborting to prevent loop."
+msgstr "[VARNING] Anrop av hanteringsverktyg '%(name)s' upprepat %(n)d gånger; avbryter för att förhindra loop."
+
+msgid "[WARN] Tool call '%(name)s' repeated %(n)d times with the same arguments; aborting to prevent loop."
+msgstr "[VARNING] Verktygsanrop '%(name)s' upprepat %(n)d gånger med samma argument; avbryter för att förhindra loop."
+
+msgid "[WARN] Tool-call cycle %(cycle)s repeated 3 times across %(n)d rounds; aborting."
+msgstr "[VARNING] Verktygsanropscykel %(cycle)s upprepad 3 gånger över %(n)d rundor; avbryter."
+
+msgid "[WARN] Tool '%(name)s' appeared in %(n)d consecutive rounds; aborting."
+msgstr "[VARNING] Verktyget '%(name)s' dök upp i %(n)d på varandra följande rundor; avbryter."
+
+msgid "llama.cpp top_k (optional)"
+msgstr "llama.cpp top_k (valfri)"
+
+msgid "llama.cpp min_p (optional)"
+msgstr "llama.cpp min_p (valfri)"
+
+msgid "llama.cpp repeat_penalty (optional)"
+msgstr "llama.cpp repeat_penalty (valfri)"
+
+msgid "[AUTO] Stopped."
+msgstr "[AUTO] Stoppad."
+
+msgid "\n[AUTO:sentinel] %(judgment)s"
+msgstr "\n[AUTO:sentinel] %(judgment)s"
+
+msgid "[sessions] Usage: :sessions import <jsonl_path> [project]"
+msgstr "[sessions] Användning: :sessions import <jsonl_path> [project]"
+
+msgid "[sessions] No JSONL logs found."
+msgstr "[sessions] Inga JSONL-loggar hittades."
+
+msgid "[sessions] JSONL imported: %(count)d"
+msgstr "[sessions] JSONL importerad: %(count)d"
+
+msgid "[sessions] Import failed: "
+msgstr "[sessions] Importen misslyckades: "
+
+msgid "[sessions] Session is already active."
+msgstr "[sessions] Sessionen är redan aktiv."
+
+msgid "[sessions] Session has no messages."
+msgstr "[sessions] Sessionen har inga meddelanden."
+
+msgid "[sessions] Load failed: "
+msgstr "[sessions] Inläsningen misslyckades: "
+
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
+msgstr "[sessions] Användning: :sessions pdf <session_id> [output.pdf]"
+
+msgid "[sessions] PDF export failed: "
+msgstr "[sessions] PDF-exporten misslyckades: "
+
+msgid "[sessions] Usage: :sessions delete <session_id> --yes"
+msgstr "[sessions] Användning: :sessions delete <session_id> --yes"
+
+msgid "[sessions] Cannot delete the active session."
+msgstr "[sessions] Kan inte ta bort den aktiva sessionen."
+
+msgid "[sessions] Session deleted."
+msgstr "[sessions] Sessionen borttagen."
+
+msgid "[sessions] Delete failed: "
+msgstr "[sessions] Borttagningen misslyckades: "
+
+msgid "[sessions] Database vacuum completed."
+msgstr "[sessions] Databasvakuum slutfört."
+
+msgid "[sessions] Vacuum failed: "
+msgstr "[sessions] Vakuum misslyckades: "
+
+msgid "[sessions] Search failed: "
+msgstr "[sessions] Sökningen misslyckades: "
+
+msgid "[sessions] No matching sessions."
+msgstr "[sessions] Inga matchande sessioner."
+
+msgid "[sessions] Matches: "
+msgstr "[sessions] Träffar: "
+
+msgid "[load error] SQLite session listing failed: %(error)s"
+msgstr "[laddningsfel] SQLite-sessionslistning misslyckades: %(error)s"
+
+msgid "[load] No SQLite sessions available."
+msgstr "[ladda] Inga SQLite-sessioner tillgängliga."
+
+msgid "[load] Select a session (newest first):"
+msgstr "[ladda] Välj en session (nyaste först):"
+
+msgid "[load] Usage: :load <index|session_id>"
+msgstr "[ladda] Användning: :load <index|session_id>"
+
+msgid "[load warn] Failed to update SQLite session recency: %(error)s"
+msgstr "[ladda varning] Det gick inte att uppdatera SQLite-sessionens aktualitet: %(error)s"
+
+msgid "[load] SQLite session loaded"
+msgstr "[ladda] SQLite-session inladdad"
+
+msgid "[load] Conversation loaded into the current context; you can continue by entering a message."
+msgstr "[ladda] Konversationen har laddats in i den aktuella kontexten; du kan fortsätta genom att skriva ett meddelande."
+
+msgid "Search/manage opt-in SQLite sessions"
+msgstr "Sök/hantera opt-in SQLite-sessioner"
+
+msgid "Lists sessions from the current workdir, newest first. --global lists all workdirs; all lifts the count limit."
+msgstr "Listar sessioner från aktuell workdir, nyaste först. --global listar alla workdirs; all tar bort antalsgränsen."
+
+msgid "Built-in: list/find/active/clear (status/show are aliases for active; search/grep are aliases for find).\n:skills list <keyword>  Filter skills by keyword (name/description).\n:skills find <keyword>  Same as list with filter.\n:skills install <source> [name]  Install a skill.\n:skills uninstall <name>  Uninstall an installed skill.\n:skills review <name>  Validate and review a skill.\n:skills enable <name> --yes  Enable a reviewed skill.\n:skills apm list|use|dir  Manage APM skills.\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+msgstr "Inbyggd: list/find/active/clear (status/show är alias för active; search/grep är alias för find).\n:skills list <keyword>  Filtrera färdigheter efter nyckelord (namn/beskrivning).\n:skills find <keyword>  Samma som list med filter.\n:skills install <source> [name]  Installera en färdighet.\n:skills uninstall <name>  Avinstallera en installerad färdighet.\n:skills review <name>  Validera och granska en färdighet.\n:skills enable <name> --yes  Aktivera en granskad färdighet.\n:skills apm list|use|dir  Hantera APM-färdigheter.\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+
+msgid "Search and manage opt-in SQLite sessions"
+msgstr "Sök och hantera opt-in SQLite-sessioner"
+
+msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
+msgstr "Sessionslagring är opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             Lista lagrade sessioner.\n:sessions load <id>       Ladda en lagrad session.\n:sessions search <query>  Sök i lagrade meddelanden.\n:sessions delete <id> --yes  Ta bort en session.\n:sessions vacuum           Frigör oanvända SQLite-sidor.\n:sessions pdf <id> [path]  Exportera en session med pdf_export.\n:sessions import <path>    Importera en äldre JSONL-logg."
+
+msgid "Press F12 to interrupt the current LLM response and stop auto-pilot."
+msgstr "Tryck på F12 för att avbryta det aktuella LLM-svaret och stoppa autopiloten."
+
+msgid "Failed to attach video: %(path)s (%(etype)s: %(err)s)"
+msgstr "Det gick inte att bifoga video: %(path)s (%(etype)s: %(err)s)"
+
+msgid "## Dangerous operation policy (delete_file)\n- For deletion using the delete_file tool, do NOT ask for confirmation before preview.\n- Always run delete_file with dry_run=true first to get the list of deletion candidates.\n- Show the candidates to the user and ask confirmation via human_ask exactly once.\n- Only when the user explicitly replies \"y\" or \"yes\" (or equivalent explicit approval), run delete_file again with the same parameters, dry_run=false, and confirmed=true.\n- If there are zero candidates, do not ask; just report that nothing will be deleted.\n"
+msgstr "## Policy för farliga åtgärder (delete_file)\n- Be INTE om bekräftelse före förhandsvisningen vid borttagning med delete_file-verktyget.\n- Kör alltid delete_file med dry_run=true först för att få listan över borttagningskandidater.\n- Visa kandidaterna för användaren och be om bekräftelse via human_ask exakt en gång.\n- Kör endast delete_file igen med samma parametrar, dry_run=false och confirmed=true när användaren uttryckligen svarar \"y\" eller \"yes\" (eller motsvarande uttryckliga godkännande).\n- Om det finns noll kandidater, fråga inte; rapportera bara att ingenting kommer att tas bort.\n"
+
+msgid " (queued)"
+msgstr " (köad)"
+
+msgid "Interrupt the current response and send this message now?  Enter/y: interrupt   n: queue"
+msgstr "Avbryt det aktuella svaret och skicka detta meddelande nu?  Enter/y: avbryt   n: kö"
+
+msgid "The interrupt confirmation was cancelled, so the message was queued."
+msgstr "Bekräftelsen av avbrottet avbröts, så meddelandet köades."
+
+msgid "A Nostr DM arrived from an unregistered device (%(npub)s). Register this device and process the message? Answer yes or no."
+msgstr "Ett Nostr-DM anlände från en oregistrerad enhet (%(npub)s). Registrera den här enheten och bearbeta meddelandet? Svara yes eller no."
+
+msgid "[bitchat] Skipped a room-bound device message: device rooms are handled by the CLI."
+msgstr "[bitchat] Hoppade över ett enhetsmeddelande bundet till ett rum: enhetsrum hanteras av CLI."
+
+msgid "Session switching is not available inside a device room."
+msgstr "Sessionsbyte är inte tillgängligt i ett enhetsrum."

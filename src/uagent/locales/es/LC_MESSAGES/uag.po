@@ -5464,3 +5464,168 @@ msgstr "[registros] todos los workdirs"
 
 msgid "[LOCAL] (automatic) A local peer message interrupted the previous work and has been handled. Continue the previous work from where it stopped, using the conversation history."
 msgstr "[LOCAL] (automático) Un mensaje de un par local interrumpió el trabajo anterior y ya se procesó. Continúe el trabajo anterior desde donde se detuvo, usando el historial de la conversación."
+
+msgid "UAG Nostr remote pairing"
+msgstr "Emparejamiento remoto de UAG Nostr"
+
+msgid "Authorize this device for full control of this UAG CLI session?\n\nPhone public key:\n%(pubkey)s\n\nOnly approve a key displayed by a phone you control. Existing Sandbox and confirmation policies still apply.\n\nThe Nostr remote feature is experimental."
+msgstr "¿Autorizar este dispositivo para el control total de esta sesión de UAG CLI?\n\nClave pública del teléfono:\n%(pubkey)s\n\nApruebe solo una clave mostrada por un teléfono que usted controle. Las políticas de Sandbox y de confirmación existentes siguen aplicándose.\n\nLa función remota de Nostr es experimental."
+
+msgid "[INFO] Migrated envsec key to OS keyring; legacy key file retained."
+msgstr "[INFO] Clave de envsec migrada al llavero del sistema operativo; se conservó el archivo de clave heredado."
+
+msgid "Input was not sent because the active prompt changed while you were typing. Please enter it again at the current prompt."
+msgstr "La entrada no se envió porque el prompt activo cambió mientras escribía. Introdúzcala de nuevo en el prompt actual."
+
+msgid "Multiline input cannot be submitted while a response or another prompt is active. Please try again when idle."
+msgstr "La entrada multilínea no se puede enviar mientras una respuesta u otro prompt esté activo. Inténtelo de nuevo cuando esté inactivo."
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance restored for this route."
+msgstr "[System Prompt] Reconstruido para %(provider)s/%(model)s: se restauró la guía de tool_catalog para esta ruta."
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance removed (native tool search)."
+msgstr "[System Prompt] Reconstruido para %(provider)s/%(model)s: se eliminó la guía de tool_catalog (búsqueda de herramientas nativa)."
+
+msgid "[WARN] Management tool call '%(name)s' repeated %(n)d times; aborting to prevent loop."
+msgstr "[WARN] La llamada a la herramienta de gestión '%(name)s' se repitió %(n)d veces; cancelando para evitar un bucle."
+
+msgid "[WARN] Tool call '%(name)s' repeated %(n)d times with the same arguments; aborting to prevent loop."
+msgstr "[WARN] La llamada a la herramienta '%(name)s' se repitió %(n)d veces con los mismos argumentos; cancelando para evitar un bucle."
+
+msgid "[WARN] Tool-call cycle %(cycle)s repeated 3 times across %(n)d rounds; aborting."
+msgstr "[WARN] El ciclo de llamadas a herramientas %(cycle)s se repitió 3 veces en %(n)d rondas; cancelando."
+
+msgid "[WARN] Tool '%(name)s' appeared in %(n)d consecutive rounds; aborting."
+msgstr "[WARN] La herramienta '%(name)s' apareció en %(n)d rondas consecutivas; cancelando."
+
+msgid "llama.cpp top_k (optional)"
+msgstr "llama.cpp top_k (opcional)"
+
+msgid "llama.cpp min_p (optional)"
+msgstr "llama.cpp min_p (opcional)"
+
+msgid "llama.cpp repeat_penalty (optional)"
+msgstr "llama.cpp repeat_penalty (opcional)"
+
+msgid "[AUTO] Stopped."
+msgstr "[AUTO] Detenido."
+
+msgid "\n[AUTO:sentinel] %(judgment)s"
+msgstr "\n[AUTO:sentinel] %(judgment)s"
+
+msgid "[sessions] Usage: :sessions import <jsonl_path> [project]"
+msgstr "[sessions] Uso: :sessions import <jsonl_path> [project]"
+
+msgid "[sessions] No JSONL logs found."
+msgstr "[sessions] No se encontraron registros JSONL."
+
+msgid "[sessions] JSONL imported: %(count)d"
+msgstr "[sessions] JSONL importado: %(count)d"
+
+msgid "[sessions] Import failed: "
+msgstr "[sessions] Error de importación: "
+
+msgid "[sessions] Session is already active."
+msgstr "[sessions] La sesión ya está activa."
+
+msgid "[sessions] Session has no messages."
+msgstr "[sessions] La sesión no tiene mensajes."
+
+msgid "[sessions] Load failed: "
+msgstr "[sessions] Error de carga: "
+
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
+msgstr "[sessions] Uso: :sessions pdf <session_id> [output.pdf]"
+
+msgid "[sessions] PDF export failed: "
+msgstr "[sessions] Error de exportación PDF: "
+
+msgid "[sessions] Usage: :sessions delete <session_id> --yes"
+msgstr "[sessions] Uso: :sessions delete <session_id> --yes"
+
+msgid "[sessions] Cannot delete the active session."
+msgstr "[sessions] No se puede eliminar la sesión activa."
+
+msgid "[sessions] Session deleted."
+msgstr "[sessions] Sesión eliminada."
+
+msgid "[sessions] Delete failed: "
+msgstr "[sessions] Error de eliminación: "
+
+msgid "[sessions] Database vacuum completed."
+msgstr "[sessions] Vacuum de la base de datos completado."
+
+msgid "[sessions] Vacuum failed: "
+msgstr "[sessions] Error de vacuum: "
+
+msgid "[sessions] Search failed: "
+msgstr "[sessions] Error de búsqueda: "
+
+msgid "[sessions] No matching sessions."
+msgstr "[sessions] No hay sesiones coincidentes."
+
+msgid "[sessions] Matches: "
+msgstr "[sessions] Coincidencias: "
+
+msgid "[load error] SQLite session listing failed: %(error)s"
+msgstr "[error de carga] Error al listar las sesiones SQLite: %(error)s"
+
+msgid "[load] No SQLite sessions available."
+msgstr "[cargar] No hay sesiones SQLite disponibles."
+
+msgid "[load] Select a session (newest first):"
+msgstr "[cargar] Seleccione una sesión (la más reciente primero):"
+
+msgid "[load] Usage: :load <index|session_id>"
+msgstr "[cargar] Uso: :load <index|session_id>"
+
+msgid "[load warn] Failed to update SQLite session recency: %(error)s"
+msgstr "[load warn] Error al actualizar la recencia de la sesión SQLite: %(error)s"
+
+msgid "[load] SQLite session loaded"
+msgstr "[cargar] Sesión SQLite cargada"
+
+msgid "[load] Conversation loaded into the current context; you can continue by entering a message."
+msgstr "[cargar] Conversación cargada en el contexto actual; puede continuar introduciendo un mensaje."
+
+msgid "Search/manage opt-in SQLite sessions"
+msgstr "Buscar/gestionar sesiones SQLite opcionales"
+
+msgid "Lists sessions from the current workdir, newest first. --global lists all workdirs; all lifts the count limit."
+msgstr "Lista las sesiones del workdir actual, las más recientes primero. --global lista todos los workdirs; all levanta el límite de cantidad."
+
+msgid "Built-in: list/find/active/clear (status/show are aliases for active; search/grep are aliases for find).\n:skills list <keyword>  Filter skills by keyword (name/description).\n:skills find <keyword>  Same as list with filter.\n:skills install <source> [name]  Install a skill.\n:skills uninstall <name>  Uninstall an installed skill.\n:skills review <name>  Validate and review a skill.\n:skills enable <name> --yes  Enable a reviewed skill.\n:skills apm list|use|dir  Manage APM skills.\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+msgstr "Integrado: list/find/active/clear (status/show son alias de active; search/grep son alias de find).\n:skills list <keyword>  Filtrar skills por palabra clave (nombre/descripción).\n:skills find <keyword>  Igual que list con filtro.\n:skills install <source> [name]  Instalar un skill.\n:skills uninstall <name>  Desinstalar un skill instalado.\n:skills review <name>  Validar y revisar un skill.\n:skills enable <name> --yes  Activar un skill revisado.\n:skills apm list|use|dir  Gestionar skills APM.\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+
+msgid "Search and manage opt-in SQLite sessions"
+msgstr "Buscar y gestionar sesiones SQLite opcionales"
+
+msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
+msgstr "La persistencia de sesiones es opcional mediante UAGENT_SESSION_STORE=1.\n:sessions list             Listar las sesiones almacenadas.\n:sessions load <id>       Cargar una sesión almacenada.\n:sessions search <query>  Buscar en los mensajes persistidos.\n:sessions delete <id> --yes  Eliminar una sesión.\n:sessions vacuum           Recuperar páginas SQLite no utilizadas.\n:sessions pdf <id> [path]  Exportar una sesión con pdf_export.\n:sessions import <path>    Importar un registro JSONL heredado."
+
+msgid "Press F12 to interrupt the current LLM response and stop auto-pilot."
+msgstr "Pulse F12 para interrumpir la respuesta actual del LLM y detener el piloto automático."
+
+msgid "Failed to attach video: %(path)s (%(etype)s: %(err)s)"
+msgstr "Error al adjuntar el video: %(path)s (%(etype)s: %(err)s)"
+
+msgid "## Dangerous operation policy (delete_file)\n- For deletion using the delete_file tool, do NOT ask for confirmation before preview.\n- Always run delete_file with dry_run=true first to get the list of deletion candidates.\n- Show the candidates to the user and ask confirmation via human_ask exactly once.\n- Only when the user explicitly replies \"y\" or \"yes\" (or equivalent explicit approval), run delete_file again with the same parameters, dry_run=false, and confirmed=true.\n- If there are zero candidates, do not ask; just report that nothing will be deleted.\n"
+msgstr "## Política de operaciones peligrosas (delete_file)\n- Para la eliminación con la herramienta delete_file, NO pida confirmación antes de la vista previa.\n- Ejecute siempre primero delete_file con dry_run=true para obtener la lista de candidatos a eliminar.\n- Muestre los candidatos al usuario y pida confirmación mediante human_ask exactamente una vez.\n- Solo cuando el usuario responda explícitamente \"y\" o \"yes\" (o una aprobación explícita equivalente), ejecute de nuevo delete_file con los mismos parámetros, dry_run=false y confirmed=true.\n- Si no hay candidatos, no pregunte; informe simplemente de que no se eliminará nada.\n"
+
+msgid " (queued)"
+msgstr " (en cola)"
+
+msgid "Interrupt the current response and send this message now?  Enter/y: interrupt   n: queue"
+msgstr "¿Interrumpir la respuesta actual y enviar este mensaje ahora?  Enter/y: interrumpir   n: cola"
+
+msgid "The interrupt confirmation was cancelled, so the message was queued."
+msgstr "La confirmación de interrupción se canceló, por lo que el mensaje se puso en cola."
+
+msgid "A Nostr DM arrived from an unregistered device (%(npub)s). Register this device and process the message? Answer yes or no."
+msgstr "Llegó un DM de Nostr de un dispositivo no registrado (%(npub)s). ¿Registrar este dispositivo y procesar el mensaje? Responda yes o no."
+
+msgid "[bitchat] Skipped a room-bound device message: device rooms are handled by the CLI."
+msgstr "[bitchat] Se omitió un mensaje de un dispositivo vinculado a una sala: las salas de dispositivos las gestiona la CLI."
+
+msgid "Session switching is not available inside a device room."
+msgstr "El cambio de sesión no está disponible dentro de una sala de dispositivo."

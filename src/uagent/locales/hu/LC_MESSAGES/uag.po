@@ -5436,3 +5436,168 @@ msgstr "[naplók] összes workdir"
 
 msgid "[LOCAL] (automatic) A local peer message interrupted the previous work and has been handled. Continue the previous work from where it stopped, using the conversation history."
 msgstr "[LOCAL] (automatikus) Egy helyi társ üzenete megszakította az előző munkát, és a feldolgozása megtörtént. Folytassa az előző munkát onnan, ahol abbamaradt, a beszélgetési előzmények alapján."
+
+msgid "UAG Nostr remote pairing"
+msgstr "UAG Nostr távoli párosítás"
+
+msgid "Authorize this device for full control of this UAG CLI session?\n\nPhone public key:\n%(pubkey)s\n\nOnly approve a key displayed by a phone you control. Existing Sandbox and confirmation policies still apply.\n\nThe Nostr remote feature is experimental."
+msgstr "Engedélyezi ennek az eszköznek a teljes irányítást a jelenlegi UAG CLI-munkamenet felett?\n\nA telefon nyilvános kulcsa:\n%(pubkey)s\n\nCsak olyan kulcsot hagyjon jóvá, amelyet egy Ön által felügyelt telefon jelenít meg. A meglévő sandbox- és megerősítési szabályok továbbra is érvényesek.\n\nA Nostr távoli funkció kísérleti."
+
+msgid "[INFO] Migrated envsec key to OS keyring; legacy key file retained."
+msgstr "[INFO] Az envsec kulcs átkerült az OS kulcstartójába; a korábbi kulcsfájl megmaradt."
+
+msgid "Input was not sent because the active prompt changed while you were typing. Please enter it again at the current prompt."
+msgstr "A bevitel nem került elküldésre, mert az aktív kérdés gépelés közben megváltozott. Adja meg újra az aktuális kérdésnél."
+
+msgid "Multiline input cannot be submitted while a response or another prompt is active. Please try again when idle."
+msgstr "Többsoros bevitel nem küldhető el, amíg válasz vagy másik kérdés aktív. Próbálja újra üresjáratban."
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance restored for this route."
+msgstr "[Rendszerprompt] Újraépítve %(provider)s/%(model)s számára: a tool_catalog útmutató visszaállítva ehhez az útvonalhoz."
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance removed (native tool search)."
+msgstr "[Rendszerprompt] Újraépítve %(provider)s/%(model)s számára: a tool_catalog útmutató eltávolítva (natív eszközkeresés)."
+
+msgid "[WARN] Management tool call '%(name)s' repeated %(n)d times; aborting to prevent loop."
+msgstr "[WARN] A(z) '%(name)s' kezelőeszköz hívása %(n)d alkalommal ismétlődött; a ciklus elkerülése érdekében megszakítom."
+
+msgid "[WARN] Tool call '%(name)s' repeated %(n)d times with the same arguments; aborting to prevent loop."
+msgstr "[WARN] A(z) '%(name)s' eszköz hívása %(n)d alkalommal ismétlődött ugyanazokkal az argumentumokkal; a ciklus elkerülése érdekében megszakítom."
+
+msgid "[WARN] Tool-call cycle %(cycle)s repeated 3 times across %(n)d rounds; aborting."
+msgstr "[WARN] A(z) %(cycle)s eszközhívási ciklus 3 alkalommal ismétlődött %(n)d körön át; megszakítom."
+
+msgid "[WARN] Tool '%(name)s' appeared in %(n)d consecutive rounds; aborting."
+msgstr "[WARN] A(z) '%(name)s' eszköz %(n)d egymást követő körben jelent meg; megszakítom."
+
+msgid "llama.cpp top_k (optional)"
+msgstr "llama.cpp top_k (opcionális)"
+
+msgid "llama.cpp min_p (optional)"
+msgstr "llama.cpp min_p (opcionális)"
+
+msgid "llama.cpp repeat_penalty (optional)"
+msgstr "llama.cpp repeat_penalty (opcionális)"
+
+msgid "[AUTO] Stopped."
+msgstr "[AUTO] Leállítva."
+
+msgid "\n[AUTO:sentinel] %(judgment)s"
+msgstr "\n[AUTO:sentinel] %(judgment)s"
+
+msgid "[sessions] Usage: :sessions import <jsonl_path> [project]"
+msgstr "[sessions] Használat: :sessions import <jsonl_path> [project]"
+
+msgid "[sessions] No JSONL logs found."
+msgstr "[sessions] Nem találhatók JSONL-naplók."
+
+msgid "[sessions] JSONL imported: %(count)d"
+msgstr "[sessions] JSONL importálva: %(count)d"
+
+msgid "[sessions] Import failed: "
+msgstr "[sessions] Az importálás sikertelen: "
+
+msgid "[sessions] Session is already active."
+msgstr "[sessions] A munkamenet már aktív."
+
+msgid "[sessions] Session has no messages."
+msgstr "[sessions] A munkamenet nem tartalmaz üzeneteket."
+
+msgid "[sessions] Load failed: "
+msgstr "[sessions] A betöltés sikertelen: "
+
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
+msgstr "[sessions] Használat: :sessions pdf <session_id> [output.pdf]"
+
+msgid "[sessions] PDF export failed: "
+msgstr "[sessions] A PDF-exportálás sikertelen: "
+
+msgid "[sessions] Usage: :sessions delete <session_id> --yes"
+msgstr "[sessions] Használat: :sessions delete <session_id> --yes"
+
+msgid "[sessions] Cannot delete the active session."
+msgstr "[sessions] Az aktív munkamenet nem törölhető."
+
+msgid "[sessions] Session deleted."
+msgstr "[sessions] A munkamenet törölve."
+
+msgid "[sessions] Delete failed: "
+msgstr "[sessions] A törlés sikertelen: "
+
+msgid "[sessions] Database vacuum completed."
+msgstr "[sessions] Az adatbázis vacuum művelete befejeződött."
+
+msgid "[sessions] Vacuum failed: "
+msgstr "[sessions] A vacuum sikertelen: "
+
+msgid "[sessions] Search failed: "
+msgstr "[sessions] A keresés sikertelen: "
+
+msgid "[sessions] No matching sessions."
+msgstr "[sessions] Nincsenek egyező munkamenetek."
+
+msgid "[sessions] Matches: "
+msgstr "[sessions] Egyezések: "
+
+msgid "[load error] SQLite session listing failed: %(error)s"
+msgstr "[load error] Az SQLite-munkamenetek listázása sikertelen: %(error)s"
+
+msgid "[load] No SQLite sessions available."
+msgstr "[load] Nem érhetők el SQLite-munkamenetek."
+
+msgid "[load] Select a session (newest first):"
+msgstr "[load] Válasszon munkamenetet (legújabb elöl):"
+
+msgid "[load] Usage: :load <index|session_id>"
+msgstr "[load] Használat: :load <index|session_id>"
+
+msgid "[load warn] Failed to update SQLite session recency: %(error)s"
+msgstr "[load warn] Az SQLite-munkamenet legutóbbi használatának frissítése sikertelen: %(error)s"
+
+msgid "[load] SQLite session loaded"
+msgstr "[load] SQLite-munkamenet betöltve"
+
+msgid "[load] Conversation loaded into the current context; you can continue by entering a message."
+msgstr "[load] A beszélgetés betöltődött az aktuális kontextusba; üzenet beírásával folytathatja."
+
+msgid "Search/manage opt-in SQLite sessions"
+msgstr "Opcionális SQLite-munkamenetek keresése/kezelése"
+
+msgid "Lists sessions from the current workdir, newest first. --global lists all workdirs; all lifts the count limit."
+msgstr "Az aktuális workdir munkameneteit listázza, legújabb elöl. A --global az összes workdir-t listázza; az all feloldja a darabszámkorlátot."
+
+msgid "Built-in: list/find/active/clear (status/show are aliases for active; search/grep are aliases for find).\n:skills list <keyword>  Filter skills by keyword (name/description).\n:skills find <keyword>  Same as list with filter.\n:skills install <source> [name]  Install a skill.\n:skills uninstall <name>  Uninstall an installed skill.\n:skills review <name>  Validate and review a skill.\n:skills enable <name> --yes  Enable a reviewed skill.\n:skills apm list|use|dir  Manage APM skills.\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+msgstr "Beépített: list/find/active/clear (a status/show az active álnevei; a search/grep a find álnevei).\n:skills list <keyword>  Készségek szűrése kulcsszó alapján (név/leírás).\n:skills find <keyword>  Ugyanaz, mint a list szűrővel.\n:skills install <source> [name]  Készség telepítése.\n:skills uninstall <name>  Telepített készség eltávolítása.\n:skills review <name>  Készség ellenőrzése és áttekintése.\n:skills enable <name> --yes  Ellenőrzött készség engedélyezése.\n:skills apm list|use|dir  APM-készségek kezelése.\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+
+msgid "Search and manage opt-in SQLite sessions"
+msgstr "Opcionális SQLite-munkamenetek keresése és kezelése"
+
+msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
+msgstr "A munkamenetek megőrzése opcionális, az UAGENT_SESSION_STORE=1 beállítással kapcsolható be.\n:sessions list             A tárolt munkamenetek listázása.\n:sessions load <id>       Tárolt munkamenet betöltése.\n:sessions search <query>  Keresés a megőrzött üzenetek között.\n:sessions delete <id> --yes  Egy munkamenet törlése.\n:sessions vacuum           A fel nem használt SQLite-oldalak visszaigénylése.\n:sessions pdf <id> [path]  Munkamenet exportálása a pdf_export segítségével.\n:sessions import <path>    Örökölt JSONL-napló importálása."
+
+msgid "Press F12 to interrupt the current LLM response and stop auto-pilot."
+msgstr "Nyomja meg az F12 billentyűt az aktuális LLM-válasz megszakításához és az autopilot leállításához."
+
+msgid "Failed to attach video: %(path)s (%(etype)s: %(err)s)"
+msgstr "A videó csatolása sikertelen: %(path)s (%(etype)s: %(err)s)"
+
+msgid "## Dangerous operation policy (delete_file)\n- For deletion using the delete_file tool, do NOT ask for confirmation before preview.\n- Always run delete_file with dry_run=true first to get the list of deletion candidates.\n- Show the candidates to the user and ask confirmation via human_ask exactly once.\n- Only when the user explicitly replies \"y\" or \"yes\" (or equivalent explicit approval), run delete_file again with the same parameters, dry_run=false, and confirmed=true.\n- If there are zero candidates, do not ask; just report that nothing will be deleted.\n"
+msgstr "## Veszélyes műveletek szabályzata (delete_file)\n- A delete_file eszközzel történő törlés esetén NE kérjen megerősítést az előnézet előtt.\n- Először mindig futtassa a delete_file eszközt dry_run=true beállítással a törlési jelöltek listájának lekéréséhez.\n- Mutassa meg a jelölteket a felhasználónak, és kérjen megerősítést a human_ask segítségével pontosan egyszer.\n- Csak akkor futtassa újra a delete_file eszközt ugyanazokkal a paraméterekkel, dry_run=false és confirmed=true beállítással, ha a felhasználó kifejezetten \"y\" vagy \"yes\" választ ad (vagy ezzel egyenértékű kifejezett jóváhagyást).\n- Ha nulla jelölt van, ne kérdezzen; csak jelentse, hogy semmi sem lesz törölve.\n"
+
+msgid " (queued)"
+msgstr " (sorban áll)"
+
+msgid "Interrupt the current response and send this message now?  Enter/y: interrupt   n: queue"
+msgstr "Megszakítja az aktuális választ, és elküldi ezt az üzenetet most?  Enter/y: megszakítás   n: sorba állítás"
+
+msgid "The interrupt confirmation was cancelled, so the message was queued."
+msgstr "A megszakítás megerősítését visszavonták, ezért az üzenet sorba került."
+
+msgid "A Nostr DM arrived from an unregistered device (%(npub)s). Register this device and process the message? Answer yes or no."
+msgstr "Nostr DM érkezett egy nem regisztrált eszköztől (%(npub)s). Regisztrálja ezt az eszközt, és feldolgozza az üzenetet? Válaszoljon yes vagy no válasszal."
+
+msgid "[bitchat] Skipped a room-bound device message: device rooms are handled by the CLI."
+msgstr "[bitchat] Egy roomhoz kötött eszköz üzenete kihagyva: az eszközök roomjait a CLI kezeli."
+
+msgid "Session switching is not available inside a device room."
+msgstr "Az eszköz roomján belül a munkamenet-váltás nem érhető el."

@@ -5270,3 +5270,168 @@ msgstr "[logs] כל ה-workdirs"
 
 msgid "[LOCAL] (automatic) A local peer message interrupted the previous work and has been handled. Continue the previous work from where it stopped, using the conversation history."
 msgstr "[LOCAL] (אוטומטי) הודעה מעמית מקומי קטעה את העבודה הקודמת וטופלה. המשיכו את העבודה הקודמת מהמקום שבו נעצרה, באמצעות היסטוריית השיחה."
+
+msgid "UAG Nostr remote pairing"
+msgstr "שיוך מרוחק של UAG Nostr"
+
+msgid "Authorize this device for full control of this UAG CLI session?\n\nPhone public key:\n%(pubkey)s\n\nOnly approve a key displayed by a phone you control. Existing Sandbox and confirmation policies still apply.\n\nThe Nostr remote feature is experimental."
+msgstr "להעניק למכשיר זה שליטה מלאה בסשן UAG CLI זה?\n\nמפתח ציבורי של הטלפון:\n%(pubkey)s\n\nאשרו רק מפתח שמוצג על ידי טלפון שבשליטתכם. מדיניות ה-Sandbox והאישור הקיימת ממשיכה לחול.\n\nתכונת ההפעלה המרוחקת של Nostr היא ניסיונית."
+
+msgid "[INFO] Migrated envsec key to OS keyring; legacy key file retained."
+msgstr "[INFO] מפתח envsec הועבר למחזיק המפתחות של מערכת ההפעלה; קובץ המפתח הישן נשמר."
+
+msgid "Input was not sent because the active prompt changed while you were typing. Please enter it again at the current prompt."
+msgstr "הקלט לא נשלח כי ההנחיה הפעילה השתנתה בזמן ההקלדה. נא להזין אותו שוב בהנחיה הנוכחית."
+
+msgid "Multiline input cannot be submitted while a response or another prompt is active. Please try again when idle."
+msgstr "לא ניתן לשלוח קלט רב-שורות בזמן שתגובה או הנחיה אחרת פעילה. נא לנסות שוב במצב המתנה."
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance restored for this route."
+msgstr "[System Prompt] נבנה מחדש עבור %(provider)s/%(model)s: ההנחיות של tool_catalog שוחזרו עבור נתיב זה."
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance removed (native tool search)."
+msgstr "[System Prompt] נבנה מחדש עבור %(provider)s/%(model)s: ההנחיות של tool_catalog הוסרו (חיפוש כלים מובנה)."
+
+msgid "[WARN] Management tool call '%(name)s' repeated %(n)d times; aborting to prevent loop."
+msgstr "[אזהרה] קריאת כלי הניהול '%(name)s' חזרה %(n)d פעמים; מבטל כדי למנוע לולאה."
+
+msgid "[WARN] Tool call '%(name)s' repeated %(n)d times with the same arguments; aborting to prevent loop."
+msgstr "[אזהרה] קריאת הכלי '%(name)s' חזרה %(n)d פעמים עם אותם ארגומנטים; מבטל כדי למנוע לולאה."
+
+msgid "[WARN] Tool-call cycle %(cycle)s repeated 3 times across %(n)d rounds; aborting."
+msgstr "[אזהרה] מחזור קריאות הכלים %(cycle)s חזר 3 פעמים לאורך %(n)d סיבובים; מבטל."
+
+msgid "[WARN] Tool '%(name)s' appeared in %(n)d consecutive rounds; aborting."
+msgstr "[אזהרה] הכלי '%(name)s' הופיע ב-%(n)d סיבובים רצופים; מבטל."
+
+msgid "llama.cpp top_k (optional)"
+msgstr "llama.cpp top_k (אופציונלי)"
+
+msgid "llama.cpp min_p (optional)"
+msgstr "llama.cpp min_p (אופציונלי)"
+
+msgid "llama.cpp repeat_penalty (optional)"
+msgstr "llama.cpp repeat_penalty (אופציונלי)"
+
+msgid "[AUTO] Stopped."
+msgstr "[AUTO] הופסק."
+
+msgid "\n[AUTO:sentinel] %(judgment)s"
+msgstr "\n[AUTO:sentinel] %(judgment)s"
+
+msgid "[sessions] Usage: :sessions import <jsonl_path> [project]"
+msgstr "[sessions] שימוש: :sessions import <jsonl_path> [project]"
+
+msgid "[sessions] No JSONL logs found."
+msgstr "[sessions] לא נמצאו יומני JSONL."
+
+msgid "[sessions] JSONL imported: %(count)d"
+msgstr "[sessions] JSONL יובא: %(count)d"
+
+msgid "[sessions] Import failed: "
+msgstr "[sessions] הייבוא נכשל: "
+
+msgid "[sessions] Session is already active."
+msgstr "[sessions] הסשן כבר פעיל."
+
+msgid "[sessions] Session has no messages."
+msgstr "[sessions] לסשן אין הודעות."
+
+msgid "[sessions] Load failed: "
+msgstr "[sessions] הטעינה נכשלה: "
+
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
+msgstr "[sessions] שימוש: :sessions pdf <session_id> [output.pdf]"
+
+msgid "[sessions] PDF export failed: "
+msgstr "[sessions] ייצוא ה-PDF נכשל: "
+
+msgid "[sessions] Usage: :sessions delete <session_id> --yes"
+msgstr "[sessions] שימוש: :sessions delete <session_id> --yes"
+
+msgid "[sessions] Cannot delete the active session."
+msgstr "[sessions] לא ניתן למחוק את הסשן הפעיל."
+
+msgid "[sessions] Session deleted."
+msgstr "[sessions] הסשן נמחק."
+
+msgid "[sessions] Delete failed: "
+msgstr "[sessions] המחיקה נכשלה: "
+
+msgid "[sessions] Database vacuum completed."
+msgstr "[sessions] ניקוי (vacuum) מסד הנתונים הושלם."
+
+msgid "[sessions] Vacuum failed: "
+msgstr "[sessions] ה-vacuum נכשל: "
+
+msgid "[sessions] Search failed: "
+msgstr "[sessions] החיפוש נכשל: "
+
+msgid "[sessions] No matching sessions."
+msgstr "[sessions] אין סשנים תואמים."
+
+msgid "[sessions] Matches: "
+msgstr "[sessions] התאמות: "
+
+msgid "[load error] SQLite session listing failed: %(error)s"
+msgstr "[שגיאת טעינה] רישום סשני SQLite נכשל: %(error)s"
+
+msgid "[load] No SQLite sessions available."
+msgstr "[טעינה] אין סשני SQLite זמינים."
+
+msgid "[load] Select a session (newest first):"
+msgstr "[טעינה] בחר סשן (החדש ראשון):"
+
+msgid "[load] Usage: :load <index|session_id>"
+msgstr "[טעינה] שימוש: :load <index|session_id>"
+
+msgid "[load warn] Failed to update SQLite session recency: %(error)s"
+msgstr "[טען אזהרה] עדכון מועד השימוש האחרון של סשן SQLite נכשל: %(error)s"
+
+msgid "[load] SQLite session loaded"
+msgstr "[טעינה] סשן SQLite נטען"
+
+msgid "[load] Conversation loaded into the current context; you can continue by entering a message."
+msgstr "[טעינה] השיחה נטענה להקשר הנוכחי; ניתן להמשיך על ידי הזנת הודעה."
+
+msgid "Search/manage opt-in SQLite sessions"
+msgstr "חיפוש/ניהול סשני SQLite אופציונליים"
+
+msgid "Lists sessions from the current workdir, newest first. --global lists all workdirs; all lifts the count limit."
+msgstr "מציג סשנים מה-workdir הנוכחי, החדש ראשון. --global מציג את כל ה-workdir; all מסיר את מגבלת הכמות."
+
+msgid "Built-in: list/find/active/clear (status/show are aliases for active; search/grep are aliases for find).\n:skills list <keyword>  Filter skills by keyword (name/description).\n:skills find <keyword>  Same as list with filter.\n:skills install <source> [name]  Install a skill.\n:skills uninstall <name>  Uninstall an installed skill.\n:skills review <name>  Validate and review a skill.\n:skills enable <name> --yes  Enable a reviewed skill.\n:skills apm list|use|dir  Manage APM skills.\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+msgstr "מובנה: list/find/active/clear (status/show הם כינויים של active; search/grep הם כינויים של find).\n:skills list <keyword>  סינון כישורים לפי מילת מפתח (שם/תיאור).\n:skills find <keyword>  זהה ל-list עם סינון.\n:skills install <source> [name]  התקנת כישור.\n:skills uninstall <name>  הסרת כישור מותקן.\n:skills review <name>  אימות ובדיקת כישור.\n:skills enable <name> --yes  הפעלת כישור שנבדק.\n:skills apm list|use|dir  ניהול כישורי APM.\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+
+msgid "Search and manage opt-in SQLite sessions"
+msgstr "חיפוש וניהול סשני SQLite אופציונליים"
+
+msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
+msgstr "שמירת סשנים היא אופציונלית באמצעות UAGENT_SESSION_STORE=1.\n:sessions list             רשימת סשנים שמורים.\n:sessions load <id>       טעינת סשן שמור.\n:sessions search <query>  חיפוש בהודעות שמורות.\n:sessions delete <id> --yes  מחיקת סשן אחד.\n:sessions vacuum           שחרור דפי SQLite שאינם בשימוש.\n:sessions pdf <id> [path]  ייצוא סשן באמצעות pdf_export.\n:sessions import <path>    ייבוא יומן JSONL ישן."
+
+msgid "Press F12 to interrupt the current LLM response and stop auto-pilot."
+msgstr "לחץ על F12 כדי לקטוע את תגובת ה-LLM הנוכחית ולעצור את הטייס האוטומטי."
+
+msgid "Failed to attach video: %(path)s (%(etype)s: %(err)s)"
+msgstr "צירוף הווידאו נכשל: %(path)s (%(etype)s: %(err)s)"
+
+msgid "## Dangerous operation policy (delete_file)\n- For deletion using the delete_file tool, do NOT ask for confirmation before preview.\n- Always run delete_file with dry_run=true first to get the list of deletion candidates.\n- Show the candidates to the user and ask confirmation via human_ask exactly once.\n- Only when the user explicitly replies \"y\" or \"yes\" (or equivalent explicit approval), run delete_file again with the same parameters, dry_run=false, and confirmed=true.\n- If there are zero candidates, do not ask; just report that nothing will be deleted.\n"
+msgstr "## מדיניות פעולה מסוכנת (delete_file)\n- למחיקה באמצעות הכלי delete_file, אל תבקשו אישור לפני התצוגה המקדימה.\n- הריצו תמיד תחילה את delete_file עם dry_run=true כדי לקבל את רשימת מועמדי המחיקה.\n- הציגו את המועמדים למשתמש ובקשו אישור באמצעות human_ask בדיוק פעם אחת.\n- רק כאשר המשתמש משיב במפורש \"y\" או \"yes\" (או אישור מפורש שווה ערך), הריצו שוב את delete_file עם אותם פרמטרים, dry_run=false ו-confirmed=true.\n- אם אין מועמדים, אל תשאלו; רק דווחו ששום דבר לא יימחק.\n"
+
+msgid " (queued)"
+msgstr " (בתור)"
+
+msgid "Interrupt the current response and send this message now?  Enter/y: interrupt   n: queue"
+msgstr "לקטוע את התגובה הנוכחית ולשלוח הודעה זו כעת?  Enter/y: קטיעה   n: תור"
+
+msgid "The interrupt confirmation was cancelled, so the message was queued."
+msgstr "אישור הקטיעה בוטל, ולכן ההודעה נכנסה לתור."
+
+msgid "A Nostr DM arrived from an unregistered device (%(npub)s). Register this device and process the message? Answer yes or no."
+msgstr "התקבלה הודעת DM של Nostr ממכשיר לא רשום (%(npub)s). לרשום מכשיר זה ולעבד את ההודעה? ענו yes או no."
+
+msgid "[bitchat] Skipped a room-bound device message: device rooms are handled by the CLI."
+msgstr "[bitchat] דולגה הודעת מכשיר המיועדת לחדר: חדרי מכשירים מטופלים על ידי ה-CLI."
+
+msgid "Session switching is not available inside a device room."
+msgstr "החלפת סשנים אינה זמינה בתוך חדר מכשיר."

@@ -5329,3 +5329,168 @@ msgstr "[บันทึก] workdir ทั้งหมด"
 
 msgid "[LOCAL] (automatic) A local peer message interrupted the previous work and has been handled. Continue the previous work from where it stopped, using the conversation history."
 msgstr "[LOCAL] (อัตโนมัติ) ข้อความจากเพียร์ในเครื่องขัดจังหวะงานก่อนหน้าและจัดการเรียบร้อยแล้ว ทำงานก่อนหน้าต่อจากจุดที่หยุด โดยใช้ประวัติการสนทนา"
+
+msgid "UAG Nostr remote pairing"
+msgstr "การจับคู่ระยะไกล UAG Nostr"
+
+msgid "Authorize this device for full control of this UAG CLI session?\n\nPhone public key:\n%(pubkey)s\n\nOnly approve a key displayed by a phone you control. Existing Sandbox and confirmation policies still apply.\n\nThe Nostr remote feature is experimental."
+msgstr "อนุญาตให้อุปกรณ์นี้ควบคุมเซสชัน UAG CLI นี้ได้อย่างเต็มที่หรือไม่?\n\nกุญแจสาธารณะของโทรศัพท์:\n%(pubkey)s\n\nอนุมัติเฉพาะกุญแจที่แสดงโดยโทรศัพท์ที่คุณควบคุมเท่านั้น นโยบาย Sandbox และการยืนยันที่มีอยู่ยังคงมีผล\n\nฟีเจอร์ระยะไกลของ Nostr ยังอยู่ในขั้นทดลอง"
+
+msgid "[INFO] Migrated envsec key to OS keyring; legacy key file retained."
+msgstr "[INFO] ย้ายคีย์ envsec ไปยัง OS keyring แล้ว; ไฟล์คีย์เดิมยังคงเก็บไว้"
+
+msgid "Input was not sent because the active prompt changed while you were typing. Please enter it again at the current prompt."
+msgstr "ไม่ได้ส่งข้อมูลเข้า เนื่องจากพรอมป์ที่ใช้งานอยู่เปลี่ยนไปขณะที่คุณกำลังพิมพ์ โปรดป้อนอีกครั้งที่พรอมป์ปัจจุบัน"
+
+msgid "Multiline input cannot be submitted while a response or another prompt is active. Please try again when idle."
+msgstr "ไม่สามารถส่งข้อมูลเข้าหลายบรรทัดได้ในขณะที่มีการตอบกลับหรือพรอมป์อื่นทำงานอยู่ โปรดลองอีกครั้งเมื่อว่าง"
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance restored for this route."
+msgstr "[System Prompt] สร้างใหม่สำหรับ %(provider)s/%(model)s: คืนค่าคำแนะนำ tool_catalog สำหรับเส้นทางนี้"
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance removed (native tool search)."
+msgstr "[System Prompt] สร้างใหม่สำหรับ %(provider)s/%(model)s: ลบคำแนะนำ tool_catalog (การค้นหาเครื่องมือแบบเนทีฟ)"
+
+msgid "[WARN] Management tool call '%(name)s' repeated %(n)d times; aborting to prevent loop."
+msgstr "[WARN] การเรียกเครื่องมือจัดการ '%(name)s' ซ้ำ %(n)d ครั้ง; กำลังยกเลิกเพื่อป้องกันการวนซ้ำ"
+
+msgid "[WARN] Tool call '%(name)s' repeated %(n)d times with the same arguments; aborting to prevent loop."
+msgstr "[WARN] การเรียกเครื่องมือ '%(name)s' ซ้ำ %(n)d ครั้งด้วยอาร์กิวเมนต์เดียวกัน; กำลังยกเลิกเพื่อป้องกันการวนซ้ำ"
+
+msgid "[WARN] Tool-call cycle %(cycle)s repeated 3 times across %(n)d rounds; aborting."
+msgstr "[WARN] วงจรการเรียกเครื่องมือ %(cycle)s ซ้ำ 3 ครั้งใน %(n)d รอบ; กำลังยกเลิก"
+
+msgid "[WARN] Tool '%(name)s' appeared in %(n)d consecutive rounds; aborting."
+msgstr "[WARN] เครื่องมือ '%(name)s' ปรากฏใน %(n)d รอบติดต่อกัน; กำลังยกเลิก"
+
+msgid "llama.cpp top_k (optional)"
+msgstr "llama.cpp top_k (ไม่บังคับ)"
+
+msgid "llama.cpp min_p (optional)"
+msgstr "llama.cpp min_p (ไม่บังคับ)"
+
+msgid "llama.cpp repeat_penalty (optional)"
+msgstr "llama.cpp repeat_penalty (ไม่บังคับ)"
+
+msgid "[AUTO] Stopped."
+msgstr "[AUTO] หยุดแล้ว"
+
+msgid "\n[AUTO:sentinel] %(judgment)s"
+msgstr "\n[AUTO:sentinel] %(judgment)s"
+
+msgid "[sessions] Usage: :sessions import <jsonl_path> [project]"
+msgstr "[sessions] วิธีใช้: :sessions import <jsonl_path> [project]"
+
+msgid "[sessions] No JSONL logs found."
+msgstr "[sessions] ไม่พบบันทึก JSONL"
+
+msgid "[sessions] JSONL imported: %(count)d"
+msgstr "[sessions] นำเข้า JSONL แล้ว: %(count)d"
+
+msgid "[sessions] Import failed: "
+msgstr "[sessions] นำเข้าล้มเหลว: "
+
+msgid "[sessions] Session is already active."
+msgstr "[sessions] เซสชันใช้งานอยู่แล้ว"
+
+msgid "[sessions] Session has no messages."
+msgstr "[sessions] เซสชันไม่มีข้อความ"
+
+msgid "[sessions] Load failed: "
+msgstr "[sessions] โหลดล้มเหลว: "
+
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
+msgstr "[sessions] วิธีใช้: :sessions pdf <session_id> [output.pdf]"
+
+msgid "[sessions] PDF export failed: "
+msgstr "[sessions] ส่งออก PDF ล้มเหลว: "
+
+msgid "[sessions] Usage: :sessions delete <session_id> --yes"
+msgstr "[sessions] วิธีใช้: :sessions delete <session_id> --yes"
+
+msgid "[sessions] Cannot delete the active session."
+msgstr "[sessions] ไม่สามารถลบเซสชันที่ใช้งานอยู่ได้"
+
+msgid "[sessions] Session deleted."
+msgstr "[sessions] ลบเซสชันแล้ว"
+
+msgid "[sessions] Delete failed: "
+msgstr "[sessions] ลบล้มเหลว: "
+
+msgid "[sessions] Database vacuum completed."
+msgstr "[sessions] การ vacuum ฐานข้อมูลเสร็จสมบูรณ์"
+
+msgid "[sessions] Vacuum failed: "
+msgstr "[sessions] Vacuum ล้มเหลว: "
+
+msgid "[sessions] Search failed: "
+msgstr "[sessions] ค้นหาล้มเหลว: "
+
+msgid "[sessions] No matching sessions."
+msgstr "[sessions] ไม่มีเซสชันที่ตรงกัน"
+
+msgid "[sessions] Matches: "
+msgstr "[sessions] รายการที่ตรงกัน: "
+
+msgid "[load error] SQLite session listing failed: %(error)s"
+msgstr "[load error] การแสดงรายการเซสชัน SQLite ล้มเหลว: %(error)s"
+
+msgid "[load] No SQLite sessions available."
+msgstr "[load] ไม่มีเซสชัน SQLite ที่ใช้ได้"
+
+msgid "[load] Select a session (newest first):"
+msgstr "[load] เลือกเซสชัน (ใหม่สุดก่อน):"
+
+msgid "[load] Usage: :load <index|session_id>"
+msgstr "[load] วิธีใช้: :load <index|session_id>"
+
+msgid "[load warn] Failed to update SQLite session recency: %(error)s"
+msgstr "[load warn] อัปเดตความล่าสุดของเซสชัน SQLite ไม่สำเร็จ: %(error)s"
+
+msgid "[load] SQLite session loaded"
+msgstr "[load] โหลดเซสชัน SQLite แล้ว"
+
+msgid "[load] Conversation loaded into the current context; you can continue by entering a message."
+msgstr "[load] โหลดบทสนทนาเข้าสู่บริบทปัจจุบันแล้ว; คุณสามารถดำเนินการต่อโดยป้อนข้อความ"
+
+msgid "Search/manage opt-in SQLite sessions"
+msgstr "ค้นหา/จัดการเซสชัน SQLite แบบเลือกเข้าร่วม"
+
+msgid "Lists sessions from the current workdir, newest first. --global lists all workdirs; all lifts the count limit."
+msgstr "แสดงรายการเซสชันจาก workdir ปัจจุบัน ใหม่สุดก่อน --global แสดง workdir ทั้งหมด; all ยกเลิกขีดจำกัดจำนวน"
+
+msgid "Built-in: list/find/active/clear (status/show are aliases for active; search/grep are aliases for find).\n:skills list <keyword>  Filter skills by keyword (name/description).\n:skills find <keyword>  Same as list with filter.\n:skills install <source> [name]  Install a skill.\n:skills uninstall <name>  Uninstall an installed skill.\n:skills review <name>  Validate and review a skill.\n:skills enable <name> --yes  Enable a reviewed skill.\n:skills apm list|use|dir  Manage APM skills.\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+msgstr "ในตัว: list/find/active/clear (status/show เป็นนามแฝงของ active; search/grep เป็นนามแฝงของ find)\n:skills list <keyword>  กรองทักษะตามคำสำคัญ (ชื่อ/คำอธิบาย)\n:skills find <keyword>  เหมือน list พร้อมตัวกรอง\n:skills install <source> [name]  ติดตั้งทักษะ\n:skills uninstall <name>  ถอนการติดตั้งทักษะที่ติดตั้งไว้\n:skills review <name>  ตรวจสอบและทบทวนทักษะ\n:skills enable <name> --yes  เปิดใช้ทักษะที่ผ่านการทบทวน\n:skills apm list|use|dir  จัดการทักษะ APM\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+
+msgid "Search and manage opt-in SQLite sessions"
+msgstr "ค้นหาและจัดการเซสชัน SQLite แบบเลือกเข้าร่วม"
+
+msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
+msgstr "การคงอยู่ของเซสชันเป็นแบบเลือกเข้าร่วมผ่าน UAGENT_SESSION_STORE=1\n:sessions list             แสดงรายการเซสชันที่จัดเก็บ\n:sessions load <id>       โหลดเซสชันที่จัดเก็บ\n:sessions search <query>  ค้นหาข้อความที่บันทึกไว้\n:sessions delete <id> --yes  ลบเซสชันหนึ่งรายการ\n:sessions vacuum           เรียกคืนเพจ SQLite ที่ไม่ได้ใช้\n:sessions pdf <id> [path]  ส่งออกเซสชันด้วย pdf_export\n:sessions import <path>    นำเข้าบันทึก JSONL รุ่นเก่า"
+
+msgid "Press F12 to interrupt the current LLM response and stop auto-pilot."
+msgstr "กด F12 เพื่อขัดจังหวะการตอบกลับของ LLM ปัจจุบันและหยุดระบบขับอัตโนมัติ"
+
+msgid "Failed to attach video: %(path)s (%(etype)s: %(err)s)"
+msgstr "แนบวิดีโอไม่สำเร็จ: %(path)s (%(etype)s: %(err)s)"
+
+msgid "## Dangerous operation policy (delete_file)\n- For deletion using the delete_file tool, do NOT ask for confirmation before preview.\n- Always run delete_file with dry_run=true first to get the list of deletion candidates.\n- Show the candidates to the user and ask confirmation via human_ask exactly once.\n- Only when the user explicitly replies \"y\" or \"yes\" (or equivalent explicit approval), run delete_file again with the same parameters, dry_run=false, and confirmed=true.\n- If there are zero candidates, do not ask; just report that nothing will be deleted.\n"
+msgstr "## นโยบายการดำเนินการที่อันตราย (delete_file)\n- สำหรับการลบโดยใช้เครื่องมือ delete_file ห้ามขอการยืนยันก่อนแสดงตัวอย่าง\n- เรียกใช้ delete_file ด้วย dry_run=true ก่อนเสมอเพื่อรับรายการตัวเลือกที่จะลบ\n- แสดงตัวเลือกให้ผู้ใช้เห็นและขอการยืนยันผ่าน human_ask เพียงครั้งเดียว\n- เฉพาะเมื่อผู้ใช้ตอบอย่างชัดเจนว่า \"y\" หรือ \"yes\" (หรือการอนุมัติที่ชัดเจนเทียบเท่า) เท่านั้น จึงเรียกใช้ delete_file อีกครั้งด้วยพารามิเตอร์เดิม dry_run=false และ confirmed=true\n- หากไม่มีตัวเลือกเลย ไม่ต้องถาม; เพียงรายงานว่าจะไม่มีการลบใดๆ\n"
+
+msgid " (queued)"
+msgstr " (อยู่ในคิว)"
+
+msgid "Interrupt the current response and send this message now?  Enter/y: interrupt   n: queue"
+msgstr "ขัดจังหวะการตอบกลับปัจจุบันและส่งข้อความนี้ตอนนี้หรือไม่?  Enter/y: ขัดจังหวะ   n: เข้าคิว"
+
+msgid "The interrupt confirmation was cancelled, so the message was queued."
+msgstr "การยืนยันการขัดจังหวะถูกยกเลิก ข้อความจึงถูกเข้าคิว"
+
+msgid "A Nostr DM arrived from an unregistered device (%(npub)s). Register this device and process the message? Answer yes or no."
+msgstr "มี Nostr DM มาจากอุปกรณ์ที่ไม่ได้ลงทะเบียน (%(npub)s) ลงทะเบียนอุปกรณ์นี้และประมวลผลข้อความหรือไม่? ตอบ yes หรือ no"
+
+msgid "[bitchat] Skipped a room-bound device message: device rooms are handled by the CLI."
+msgstr "[bitchat] ข้ามข้อความของอุปกรณ์ที่ผูกกับห้อง: ห้องของอุปกรณ์จัดการโดย CLI"
+
+msgid "Session switching is not available inside a device room."
+msgstr "ไม่สามารถสลับเซสชันภายในห้องของอุปกรณ์ได้"

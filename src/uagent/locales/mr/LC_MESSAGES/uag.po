@@ -5333,3 +5333,168 @@ msgstr "[लॉग] सर्व workdir"
 
 msgid "[LOCAL] (automatic) A local peer message interrupted the previous work and has been handled. Continue the previous work from where it stopped, using the conversation history."
 msgstr "[LOCAL] (स्वयंचलित) स्थानिक पीअर संदेशाने मागील कामात व्यत्यय आणला आणि ते हाताळले गेले आहे. संभाषण इतिहास वापरून मागील काम जिथे थांबले होते तिथून पुढे सुरू करा."
+
+msgid "UAG Nostr remote pairing"
+msgstr "UAG Nostr रिमोट पेअरिंग"
+
+msgid "Authorize this device for full control of this UAG CLI session?\n\nPhone public key:\n%(pubkey)s\n\nOnly approve a key displayed by a phone you control. Existing Sandbox and confirmation policies still apply.\n\nThe Nostr remote feature is experimental."
+msgstr "या UAG CLI सत्राच्या पूर्ण नियंत्रणासाठी या डिव्हाइसला अधिकृत करायचे?\n\nफोन सार्वजनिक की:\n%(pubkey)s\n\nफक्त तुमच्या नियंत्रणाखालील फोनवर दाखवलेली की मंजूर करा. विद्यमान Sandbox आणि पुष्टीकरण धोरणे तरीही लागू होतात.\n\nNostr रिमोट वैशिष्ट्य प्रायोगिक आहे."
+
+msgid "[INFO] Migrated envsec key to OS keyring; legacy key file retained."
+msgstr "[INFO] envsec की OS कीरिंगमध्ये स्थलांतरित झाली; जुनी की फाइल ठेवली आहे."
+
+msgid "Input was not sent because the active prompt changed while you were typing. Please enter it again at the current prompt."
+msgstr "इनपुट पाठवले गेले नाही कारण तुम्ही टाइप करत असताना सक्रिय प्रॉम्प्ट बदलला. कृपया वर्तमान प्रॉम्प्टवर ते पुन्हा प्रविष्ट करा."
+
+msgid "Multiline input cannot be submitted while a response or another prompt is active. Please try again when idle."
+msgstr "प्रतिसाद किंवा दुसरा प्रॉम्प्ट सक्रिय असताना बहु-ओळी इनपुट सबमिट करता येत नाही. निष्क्रिय असताना पुन्हा प्रयत्न करा."
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance restored for this route."
+msgstr "[System Prompt] %(provider)s/%(model)s साठी पुन्हा तयार केले: या मार्गासाठी tool_catalog मार्गदर्शन पुनर्संचयित केले."
+
+msgid "[System Prompt] Rebuilt for %(provider)s/%(model)s: tool_catalog guidance removed (native tool search)."
+msgstr "[System Prompt] %(provider)s/%(model)s साठी पुन्हा तयार केले: tool_catalog मार्गदर्शन काढले (मूळ साधन शोध)."
+
+msgid "[WARN] Management tool call '%(name)s' repeated %(n)d times; aborting to prevent loop."
+msgstr "[WARN] व्यवस्थापन साधन कॉल '%(name)s' %(n)d वेळा पुनरावृत्ती झाला; लूप टाळण्यासाठी रद्द करत आहे."
+
+msgid "[WARN] Tool call '%(name)s' repeated %(n)d times with the same arguments; aborting to prevent loop."
+msgstr "[WARN] साधन कॉल '%(name)s' त्याच आर्ग्युमेंटसह %(n)d वेळा पुनरावृत्ती झाला; लूप टाळण्यासाठी रद्द करत आहे."
+
+msgid "[WARN] Tool-call cycle %(cycle)s repeated 3 times across %(n)d rounds; aborting."
+msgstr "[WARN] साधन-कॉल चक्र %(cycle)s %(n)d फेऱ्यांमध्ये 3 वेळा पुनरावृत्ती झाले; रद्द करत आहे."
+
+msgid "[WARN] Tool '%(name)s' appeared in %(n)d consecutive rounds; aborting."
+msgstr "[WARN] साधन '%(name)s' सलग %(n)d फेऱ्यांमध्ये आले; रद्द करत आहे."
+
+msgid "llama.cpp top_k (optional)"
+msgstr "llama.cpp top_k (पर्यायी)"
+
+msgid "llama.cpp min_p (optional)"
+msgstr "llama.cpp min_p (पर्यायी)"
+
+msgid "llama.cpp repeat_penalty (optional)"
+msgstr "llama.cpp repeat_penalty (पर्यायी)"
+
+msgid "[AUTO] Stopped."
+msgstr "[AUTO] थांबले."
+
+msgid "\n[AUTO:sentinel] %(judgment)s"
+msgstr "\n[AUTO:sentinel] %(judgment)s"
+
+msgid "[sessions] Usage: :sessions import <jsonl_path> [project]"
+msgstr "[sessions] वापर: :sessions import <jsonl_path> [project]"
+
+msgid "[sessions] No JSONL logs found."
+msgstr "[sessions] कोणतेही JSONL लॉग सापडले नाहीत."
+
+msgid "[sessions] JSONL imported: %(count)d"
+msgstr "[sessions] JSONL आयात झाले: %(count)d"
+
+msgid "[sessions] Import failed: "
+msgstr "[sessions] आयात अयशस्वी: "
+
+msgid "[sessions] Session is already active."
+msgstr "[sessions] सत्र आधीच सक्रिय आहे."
+
+msgid "[sessions] Session has no messages."
+msgstr "[sessions] सत्रात कोणतेही संदेश नाहीत."
+
+msgid "[sessions] Load failed: "
+msgstr "[sessions] लोड अयशस्वी: "
+
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
+msgstr "[sessions] वापर: :sessions pdf <session_id> [output.pdf]"
+
+msgid "[sessions] PDF export failed: "
+msgstr "[sessions] PDF निर्यात अयशस्वी: "
+
+msgid "[sessions] Usage: :sessions delete <session_id> --yes"
+msgstr "[sessions] वापर: :sessions delete <session_id> --yes"
+
+msgid "[sessions] Cannot delete the active session."
+msgstr "[sessions] सक्रिय सत्र हटवता येत नाही."
+
+msgid "[sessions] Session deleted."
+msgstr "[sessions] सत्र हटवले."
+
+msgid "[sessions] Delete failed: "
+msgstr "[sessions] हटवणे अयशस्वी: "
+
+msgid "[sessions] Database vacuum completed."
+msgstr "[sessions] डेटाबेस व्हॅक्यूम पूर्ण झाले."
+
+msgid "[sessions] Vacuum failed: "
+msgstr "[sessions] व्हॅक्यूम अयशस्वी: "
+
+msgid "[sessions] Search failed: "
+msgstr "[sessions] शोध अयशस्वी: "
+
+msgid "[sessions] No matching sessions."
+msgstr "[sessions] जुळणारी सत्रे नाहीत."
+
+msgid "[sessions] Matches: "
+msgstr "[sessions] जुळण्या: "
+
+msgid "[load error] SQLite session listing failed: %(error)s"
+msgstr "[load error] SQLite सत्र यादी अयशस्वी: %(error)s"
+
+msgid "[load] No SQLite sessions available."
+msgstr "[load] कोणतीही SQLite सत्रे उपलब्ध नाहीत."
+
+msgid "[load] Select a session (newest first):"
+msgstr "[load] एक सत्र निवडा (सर्वात नवीन आधी):"
+
+msgid "[load] Usage: :load <index|session_id>"
+msgstr "[load] वापर: :load <index|session_id>"
+
+msgid "[load warn] Failed to update SQLite session recency: %(error)s"
+msgstr "[load warn] SQLite सत्राची अलीकडील माहिती अद्यतनित करण्यात अयशस्वी: %(error)s"
+
+msgid "[load] SQLite session loaded"
+msgstr "[load] SQLite सत्र लोड झाले"
+
+msgid "[load] Conversation loaded into the current context; you can continue by entering a message."
+msgstr "[load] संभाषण वर्तमान संदर्भात लोड झाले आहे; तुम्ही संदेश प्रविष्ट करून पुढे सुरू ठेवू शकता."
+
+msgid "Search/manage opt-in SQLite sessions"
+msgstr "पर्यायी SQLite सत्रे शोधा/व्यवस्थापित करा"
+
+msgid "Lists sessions from the current workdir, newest first. --global lists all workdirs; all lifts the count limit."
+msgstr "वर्तमान workdir मधील सत्रांची यादी, सर्वात नवीन आधी. --global सर्व workdir सूचीबद्ध करते; all संख्या मर्यादा उठवते."
+
+msgid "Built-in: list/find/active/clear (status/show are aliases for active; search/grep are aliases for find).\n:skills list <keyword>  Filter skills by keyword (name/description).\n:skills find <keyword>  Same as list with filter.\n:skills install <source> [name]  Install a skill.\n:skills uninstall <name>  Uninstall an installed skill.\n:skills review <name>  Validate and review a skill.\n:skills enable <name> --yes  Enable a reviewed skill.\n:skills apm list|use|dir  Manage APM skills.\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+msgstr "अंगभूत: list/find/active/clear (status/show हे active चे उपनाव आहेत; search/grep हे find चे उपनाव आहेत).\n:skills list <keyword>  कीवर्डने कौशल्ये गाळा (नाव/वर्णन).\n:skills find <keyword>  गाळणीसह list प्रमाणेच.\n:skills install <source> [name]  कौशल्य स्थापित करा.\n:skills uninstall <name>  स्थापित कौशल्य काढा.\n:skills review <name>  कौशल्याची पडताळणी व पुनरावलोकन करा.\n:skills enable <name> --yes  पुनरावलोकन केलेले कौशल्य सक्षम करा.\n:skills apm list|use|dir  APM कौशल्ये व्यवस्थापित करा.\n:skills mp_search [query] [--page N] [--limit N] [--sort recent|stars|name] [--source skillsmp|clawhub]."
+
+msgid "Search and manage opt-in SQLite sessions"
+msgstr "पर्यायी SQLite सत्रे शोधा आणि व्यवस्थापित करा"
+
+msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
+msgstr "सत्र टिकाऊपणा UAGENT_SESSION_STORE=1 द्वारे पर्यायी आहे.\n:sessions list             साठवलेल्या सत्रांची यादी.\n:sessions load <id>       साठवलेले सत्र लोड करा.\n:sessions search <query>  साठवलेले संदेश शोधा.\n:sessions delete <id> --yes  एक सत्र हटवा.\n:sessions vacuum           न वापरलेली SQLite पाने परत मिळवा.\n:sessions pdf <id> [path]  pdf_export सह सत्र निर्यात करा.\n:sessions import <path>    जुना JSONL लॉग आयात करा."
+
+msgid "Press F12 to interrupt the current LLM response and stop auto-pilot."
+msgstr "वर्तमान LLM प्रतिसादात व्यत्यय आणण्यासाठी आणि ऑटो-पायलट थांबवण्यासाठी F12 दाबा."
+
+msgid "Failed to attach video: %(path)s (%(etype)s: %(err)s)"
+msgstr "व्हिडिओ जोडण्यात अयशस्वी: %(path)s (%(etype)s: %(err)s)"
+
+msgid "## Dangerous operation policy (delete_file)\n- For deletion using the delete_file tool, do NOT ask for confirmation before preview.\n- Always run delete_file with dry_run=true first to get the list of deletion candidates.\n- Show the candidates to the user and ask confirmation via human_ask exactly once.\n- Only when the user explicitly replies \"y\" or \"yes\" (or equivalent explicit approval), run delete_file again with the same parameters, dry_run=false, and confirmed=true.\n- If there are zero candidates, do not ask; just report that nothing will be deleted.\n"
+msgstr "## धोकादायक कृती धोरण (delete_file)\n- delete_file साधनाने हटवण्यासाठी, पूर्वावलोकनापूर्वी पुष्टीकरण मागू नका.\n- हटवण्याच्या उमेदवारांची यादी मिळवण्यासाठी नेहमी प्रथम dry_run=true सह delete_file चालवा.\n- उमेदवार वापरकर्त्याला दाखवा आणि human_ask द्वारे नेमके एकदाच पुष्टीकरण विचारा.\n- फक्त जेव्हा वापरकर्ता स्पष्टपणे \"y\" किंवा \"yes\" (किंवा समतुल्य स्पष्ट मंजुरी) उत्तर देतो, तेव्हाच त्याच पॅरामीटर्ससह dry_run=false आणि confirmed=true करून delete_file पुन्हा चालवा.\n- उमेदवार शून्य असल्यास, विचारू नका; फक्त कळवा की काहीही हटवले जाणार नाही.\n"
+
+msgid " (queued)"
+msgstr " (रांगेत)"
+
+msgid "Interrupt the current response and send this message now?  Enter/y: interrupt   n: queue"
+msgstr "वर्तमान प्रतिसादात व्यत्यय आणून हा संदेश आत्ताच पाठवायचा?  Enter/y: व्यत्यय आणा   n: रांगेत ठेवा"
+
+msgid "The interrupt confirmation was cancelled, so the message was queued."
+msgstr "व्यत्ययाची पुष्टीकरण रद्द झाली, त्यामुळे संदेश रांगेत ठेवला गेला."
+
+msgid "A Nostr DM arrived from an unregistered device (%(npub)s). Register this device and process the message? Answer yes or no."
+msgstr "नोंदणी नसलेल्या डिव्हाइसकडून (%(npub)s) Nostr DM आला आहे. हे डिव्हाइस नोंदवून संदेशावर प्रक्रिया करायची? yes किंवा no उत्तर द्या."
+
+msgid "[bitchat] Skipped a room-bound device message: device rooms are handled by the CLI."
+msgstr "[bitchat] रूम-बद्ध डिव्हाइस संदेश वगळला: डिव्हाइस रूम CLI द्वारे हाताळले जातात."
+
+msgid "Session switching is not available inside a device room."
+msgstr "डिव्हाइस रूममध्ये सत्र बदलणे उपलब्ध नाही."
