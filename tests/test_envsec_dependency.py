@@ -77,6 +77,37 @@ def test_session_secret_is_not_saved_or_compared(tmp_path: Path, monkeypatch) ->
     assert sec_path.read_bytes() == before
 
 
+def test_sync_update_preserves_stored_runtime_only_keys(
+    tmp_path: Path, monkeypatch
+) -> None:
+    # A runtime-only key the user already persisted (here: session store
+    # disabled) must survive a sync rewrite triggered by another key.
+    from uag_envsec import ensure_key_file
+
+    from uagent.envsec_util import encrypt_env_document
+
+    monkeypatch.setattr(runtime_env, "get_startup_workdir", lambda: tmp_path)
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("UAGENT_ENVSEC_KEY_BACKEND", "file")
+    ensure_key_file()
+
+    sec_path = tmp_path / ".env.sec"
+    sec_path.write_text(
+        encrypt_env_document("UAGENT_KEEP=1\nUAGENT_SESSION_STORE=0\n"),
+        encoding="utf-8",
+    )
+
+    offered = runtime_env._maybe_offer_envsec_sync(
+        context="web",
+        env_snapshot={"UAGENT_KEEP": "2"},
+    )
+    assert offered is True
+    assert runtime_env._read_envsec_plaintext(sec_path) == (
+        "UAGENT_KEEP=2\nUAGENT_SESSION_STORE=0\n"
+    )
+
+
 def test_encrypt_env_document_falls_back_for_trailing_backslash(
     tmp_path: Path, monkeypatch
 ) -> None:

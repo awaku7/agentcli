@@ -13,8 +13,11 @@ from ..envsec_util import encrypt_env_document
 from ..i18n import _
 from .runtime_workdir import get_startup_workdir
 
-# Runtime-only flags that should not be treated as persistent startup config
-# or written into .env.sec. UAGENT_SESSION_SECRET is minted fresh on every
+# Runtime-only flags that the live environment must not contribute to
+# .env.sec: they are never diffed and never newly written. A value already
+# stored in .env.sec is still honoured at load and preserved across sync
+# rewrites (see the include_runtime_only call sites below).
+# UAGENT_SESSION_SECRET is minted fresh on every
 # launch, so counting it in the sync comparison would re-ask forever. The
 # launch-mode flags are set from command-line arguments for one run; if one
 # were saved, later launches without the flag would silently adopt it from
@@ -99,10 +102,15 @@ def _parse_uagent_env_text(text: str) -> dict[str, str]:
 def _build_uagent_env_text(
     env: Mapping[str, str] | None = None,
     prefix: str = "UAGENT_",
+    *,
+    include_runtime_only: bool = False,
 ) -> str:
     source = os.environ if env is None else env
     keys = sorted(
-        k for k in source if k.startswith(prefix) and k not in _RUNTIME_ONLY_UAGENT_KEYS
+        k
+        for k in source
+        if k.startswith(prefix)
+        and (include_runtime_only or k not in _RUNTIME_ONLY_UAGENT_KEYS)
     )
     if not keys:
         return ""
@@ -255,7 +263,12 @@ def _maybe_offer_envsec_sync(
                 ensure_key_file()
                 merged_values = dict(sec_values)
                 merged_values.update(snapshot)
-                plaintext = _build_uagent_env_text(merged_values)
+                # The snapshot side is already filtered, so keeping
+                # runtime-only keys here only preserves ones the file
+                # already carries (e.g. a persisted session-store choice).
+                plaintext = _build_uagent_env_text(
+                    merged_values, include_runtime_only=True
+                )
                 _write_text_atomic(sec_path, encrypt_env_document(plaintext))
                 print(
                     _("Updated .env.sec: %(path)s", path=sec_path),
@@ -276,7 +289,8 @@ def _maybe_offer_envsec_sync(
             ensure_key_file()
             merged_values = dict(sec_values)
             merged_values.update(snapshot)
-            plaintext = _build_uagent_env_text(merged_values)
+            # Same preservation as the auto-update branch above.
+            plaintext = _build_uagent_env_text(merged_values, include_runtime_only=True)
             _write_text_atomic(sec_path, encrypt_env_document(plaintext))
             print(_("Updated .env.sec: %(path)s", path=sec_path), file=sys.__stderr__)
             return True
