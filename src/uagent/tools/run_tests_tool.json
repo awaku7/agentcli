@@ -32,7 +32,7 @@
     "describe.current_directory": "現在の作業ディレクトリ",
     "describe.extra_args": "追加引数: %(args)s",
     "describe.pythonpath": "追加の PYTHONPATH: %(path)s",
-    "describe.summary": "%(framework)sでテストを実行します（対象: %(target)s、実行場所: %(cwd)s、タイムアウト: %(timeout)s秒%(options)s）。"
+    "describe.summary": "%(framework)sでテストを実行します。"
   },
   "es": {
     "tool.description": "Ejecuta pruebas (detección automática de pytest/unittest/npm).",
@@ -67,7 +67,7 @@
     "describe.current_directory": "directorio de trabajo actual",
     "describe.extra_args": "argumentos adicionales: %(args)s",
     "describe.pythonpath": "PYTHONPATH: %(path)s",
-    "describe.summary": "Ejecute pruebas (marco: %(framework)s; destino: %(target)s; directorio de trabajo: %(cwd)s; tiempo de espera: %(timeout)s segundos%(options)s)."
+    "describe.summary": "Ejecutar pruebas con %(framework)s."
   },
   "fr": {
     "tool.description": "Exécute les tests (détection automatique de pytest/unittest/npm).",
@@ -102,7 +102,7 @@
     "describe.current_directory": "répertoire de travail actuel",
     "describe.extra_args": "arguments supplémentaires : %(args)s",
     "describe.pythonpath": "PYTHONPATH : %(path)s",
-    "describe.summary": "Exécutez des tests (framework : %(framework)s ; cible : %(target)s ; répertoire de travail : %(cwd)s ; délai d'attente : %(timeout)s secondes%(options)s)."
+    "describe.summary": "Exécuter les tests avec %(framework)s."
   },
   "ko": {
     "tool.description": "테스트를 실행합니다(pytest/unittest/npm 자동 감지). extra_args의 셸 메타문자를 거부합니다.",
@@ -137,7 +137,7 @@
     "describe.current_directory": "현재 작업 디렉토리",
     "describe.extra_args": "추가 인수: %(args)s",
     "describe.pythonpath": "파이썬 경로: %(path)s",
-    "describe.summary": "테스트를 실행합니다(프레임워크: %(framework)s, 대상: %(target)s, 작업 디렉터리: %(cwd)s, 시간 초과: %(timeout)s초%(options)s)."
+    "describe.summary": "%(framework)s로 테스트를 실행합니다."
   },
   "de": {
     "tool.description": "Tests ausführen (pytest/unittest/npm automatisch erkennen).",
@@ -172,7 +172,7 @@
     "describe.current_directory": "aktuelles Arbeitsverzeichnis",
     "describe.extra_args": "zusätzliche Argumente: %(args)s",
     "describe.pythonpath": "PYTHONPATH: %(path)s",
-    "describe.summary": "Führen Sie Tests aus (Framework: %(framework)s; Ziel: %(target)s; Arbeitsverzeichnis: %(cwd)s; Zeitüberschreitung: %(timeout)s Sekunden%(options)s)."
+    "describe.summary": "Tests mit %(framework)s ausführen."
   },
   "it": {
     "tool.description": "Esegue i test (rilevamento automatico di pytest/unittest/npm).",
@@ -207,7 +207,7 @@
     "describe.current_directory": "directory di lavoro corrente",
     "describe.extra_args": "argomenti aggiuntivi: %(args)s",
     "describe.pythonpath": "PYTHONPATH: %(path)s",
-    "describe.summary": "Esegui test (framework: %(framework)s; destinazione: %(target)s; directory di lavoro: %(cwd)s; timeout: %(timeout)s secondi%(options)s)."
+    "describe.summary": "Eseguire i test con %(framework)s."
   },
   "ru": {
     "tool.description": "Запускает тесты (автоопределение pytest/unittest/npm).",
@@ -242,7 +242,7 @@
     "describe.current_directory": "текущий рабочий каталог",
     "describe.extra_args": "дополнительные аргументы: %(args)s",
     "describe.pythonpath": "ПИТОНПУТЬ: %(path)s",
-    "describe.summary": "Запустите тесты (платформа: %(framework)s; цель: %(target)s; рабочий каталог: %(cwd)s; время ожидания: %(timeout)s секунды%(options)s)."
+    "describe.summary": "Запуск тестов с помощью %(framework)s."
   },
   "pt_BR": {
     "tool.description": "Executa testes (detecção automática de pytest/unittest/npm).",
@@ -277,7 +277,7 @@
     "describe.current_directory": "diretório de trabalho atual",
     "describe.extra_args": "argumentos extras: %(args)s",
     "describe.pythonpath": "PYTHONPATH: %(path)s",
-    "describe.summary": "Execute testes (estrutura: %(framework)s; destino: %(target)s; diretório de trabalho: %(cwd)s; tempo limite: %(timeout)s segundos%(options)s)."
+    "describe.summary": "Executar testes com %(framework)s."
   },
   "pt": {
     "tool.description": "Execute testes (detecção automática de pytest/unittest/npm).",
@@ -312,7 +312,7 @@
     "describe.current_directory": "diretório de trabalho atual",
     "describe.extra_args": "argumentos extras: %(args)s",
     "describe.pythonpath": "PYTHONPATH: %(path)s",
-    "describe.summary": "Execute testes (estrutura: %(framework)s; destino: %(target)s; diretório de trabalho: %(cwd)s; tempo limite: %(timeout)s segundos%(options)s)."
+    "describe.summary": "Executar testes com %(framework)s."
   },
   "id": {
     "tool.description": "Jalankan tes (auto-detect pytest/unittest/npm). Tolak metakarakter shell di extra_args.",
@@ -347,7 +347,7 @@
     "describe.current_directory": "direktori kerja saat ini",
     "describe.extra_args": "argumen tambahan: %(args)s",
     "describe.pythonpath": "JALUR PYTHON: %(path)s",
-    "describe.summary": "Jalankan pengujian (kerangka kerja: %(framework)s; target: %(target)s; direktori kerja: %(cwd)s; batas waktu: %(timeout)s detik%(options)s)."
+    "describe.summary": "Jalankan pengujian dengan %(framework)s."
   },
   "vi": {
     "tool.description": "Chạy thử nghiệm (tự động phát hiện pytest/unittest/npm).",
@@ -382,7 +382,7 @@
     "describe.current_directory": "thư mục làm việc hiện tại",
     "describe.extra_args": "đối số bổ sung: %(args)s",
     "describe.pythonpath": "PYTHONPATH: %(path)s",
-    "describe.summary": "Chạy thử nghiệm (khung: %(framework)s; đích: %(target)s; thư mục làm việc: %(cwd)s; thời gian chờ: %(timeout)s giây%(options)s)."
+    "describe.summary": "Chạy kiểm thử bằng %(framework)s."
   },
   "pl": {
     "tool.description": "Uruchom testy (automatyczne wykrywanie pytest/unittest/npm).",
@@ -417,7 +417,7 @@
     "describe.current_directory": "bieżący katalog roboczy",
     "describe.extra_args": "dodatkowe argumenty: %(args)s",
     "describe.pythonpath": "PYTHONPATH: %(path)s",
-    "describe.summary": "Uruchom testy (framework: %(framework)s; cel: %(target)s; katalog roboczy: %(cwd)s; limit czasu: %(timeout)s sekundy%(options)s)."
+    "describe.summary": "Uruchom testy za pomocą %(framework)s."
   },
   "hi": {
     "tool.description": "लक्ष्य (पाइटेस्ट पथ, यूनिटेस्ट प्रारंभ निर्देशिका, एनपीएम स्क्रिप्ट, आदि)। यदि शून्य है, तो डिफ़ॉल्ट का उपयोग किया जाता है अतिरिक्त_args.",
@@ -452,7 +452,7 @@
     "describe.current_directory": "वर्तमान कार्यशील निर्देशिका",
     "describe.extra_args": "अतिरिक्त तर्क: %(args)s",
     "describe.pythonpath": "पायथनपैथ: %(path)s",
-    "describe.summary": "परीक्षण चलाएँ (फ़्रेमवर्क: %(framework)s; लक्ष्य: %(target)s; कार्यशील निर्देशिका: %(cwd)s; समयबाह्य: %(timeout)s सेकंड%(options)s)।"
+    "describe.summary": "%(framework)s के साथ परीक्षण चलाएँ."
   },
   "ar": {
     "tool.description": "شغّل الاختبارات (اكتشاف تلقائي لـ pytest/unittest/npm). ارفض أحرف shell الخاصة في extra_args.",
@@ -487,7 +487,7 @@
     "describe.current_directory": "دليل العمل الحالي",
     "describe.extra_args": "الوسائط الإضافية: %(args)s",
     "describe.pythonpath": "بايثونباث: %(path)s",
-    "describe.summary": "تشغيل الاختبارات (الإطار: %(framework)s؛ الهدف: %(target)s؛ دليل العمل: %(cwd)s؛ المهلة: %(timeout)s ثانية%(options)s)."
+    "describe.summary": "تشغيل الاختبارات باستخدام %(framework)s."
   },
   "sv": {
     "tool.description": "Kör tester (auto-detektera pytest/unittest/npm). Avvisa shell-metatecken i extra_args.",
@@ -522,7 +522,7 @@
     "describe.current_directory": "nuvarande arbetskatalog",
     "describe.extra_args": "extra argument: %(args)s",
     "describe.pythonpath": "PYTHONPATH: %(path)s",
-    "describe.summary": "Kör tester (ramverk: %(framework)s; mål: %(target)s; arbetskatalog: %(cwd)s; timeout: %(timeout)s sekunder%(options)s)."
+    "describe.summary": "Kör tester med %(framework)s."
   },
   "sw": {
     "tool.description": "Endesha majaribio (gundua pytest/unittest/npm kiotomatiki).",
@@ -557,7 +557,7 @@
     "describe.current_directory": "saraka ya kazi ya sasa",
     "describe.extra_args": "hoja za ziada: %(args)s",
     "describe.pythonpath": "PYTHONPATH: %(path)s",
-    "describe.summary": "Tekeleza majaribio (mfumo: %(framework)s; lengwa: %(target)s; saraka ya kufanya kazi: %(cwd)s; muda umeisha: %(timeout)s sekunde%(options)s)."
+    "describe.summary": "Endesha majaribio kwa %(framework)s."
   },
   "nb": {
     "tool.description": "Kjør tester (auto-detektér pytest/unittest/npm). Avvis skallmetategn i extra_args.",
@@ -592,7 +592,7 @@
     "describe.current_directory": "gjeldende arbeidskatalog",
     "describe.extra_args": "ekstra argumenter: %(args)s",
     "describe.pythonpath": "PYTHONPATH: %(path)s",
-    "describe.summary": "Kjør tester (rammeverk: %(framework)s; mål: %(target)s; arbeidskatalog: %(cwd)s; tidsavbrudd: %(timeout)s sekunder%(options)s)."
+    "describe.summary": "Kjør tester med %(framework)s."
   },
   "nl": {
     "tool.description": "Tests uitvoeren (pytest/unittest/npm automatisch detecteren).",
@@ -627,7 +627,7 @@
     "describe.current_directory": "huidige werkmap",
     "describe.extra_args": "extra argumenten: %(args)s",
     "describe.pythonpath": "PYTHONPATH: %(path)s",
-    "describe.summary": "Voer tests uit (framework: %(framework)s; doel: %(target)s; werkmap: %(cwd)s; time-out: %(timeout)s seconden%(options)s)."
+    "describe.summary": "Tests uitvoeren met %(framework)s."
   },
   "fi": {
     "tool.description": "Aja testit (pytest/unittest/npm automaattitunnistuksella).",
@@ -662,7 +662,7 @@
     "describe.current_directory": "nykyinen työhakemisto",
     "describe.extra_args": "lisäargumentteja: %(args)s",
     "describe.pythonpath": "PYTHONPATH: %(path)s",
-    "describe.summary": "Suorita testit (kehys: %(framework)s; kohde: %(target)s; työhakemisto: %(cwd)s; aikakatkaisu: %(timeout)s sekuntia%(options)s)."
+    "describe.summary": "Aja testit %(framework)s-kehyksellä."
   },
   "cs": {
     "tool.description": "Spouští testy (automatická detekce pytest/unittest/npm). Odmítá shell metaznaky v extra_args.",
@@ -697,7 +697,7 @@
     "describe.current_directory": "aktuální pracovní adresář",
     "describe.extra_args": "další argumenty: %(args)s",
     "describe.pythonpath": "PYTHONPATH: %(path)s",
-    "describe.summary": "Spusťte testy (rámec: %(framework)s; cíl: %(target)s; pracovní adresář: %(cwd)s; časový limit: %(timeout)s sekund%(options)s)."
+    "describe.summary": "Spustit testy pomocí %(framework)s."
   },
   "uk": {
     "tool.description": "Запускає тести (автовизначення pytest/unittest/npm). Відхиляє метасимволи shell у extra_args.",
@@ -732,7 +732,7 @@
     "describe.current_directory": "поточний робочий каталог",
     "describe.extra_args": "додаткові аргументи: %(args)s",
     "describe.pythonpath": "PYTHONPATH: %(path)s",
-    "describe.summary": "Виконайте тести (фреймворк: %(framework)s; ціль: %(target)s; робочий каталог: %(cwd)s; час очікування: %(timeout)s секунд%(options)s)."
+    "describe.summary": "Запуск тестів за допомогою %(framework)s."
   },
   "tr": {
     "tool.description": "Testleri çalıştırın (pytest/unittest/npm'yi otomatik olarak algıla).",
@@ -767,7 +767,7 @@
     "describe.current_directory": "mevcut çalışma dizini",
     "describe.extra_args": "ekstra argümanlar: %(args)s",
     "describe.pythonpath": "PYTHONPATH: %(path)s",
-    "describe.summary": "Testleri çalıştırın (çerçeve: %(framework)s; hedef: %(target)s; çalışma dizini: %(cwd)s; zaman aşımı: %(timeout)s saniye%(options)s)."
+    "describe.summary": "%(framework)s ile testleri çalıştır."
   },
   "th": {
     "tool.description": "รันการทดสอบ (ตรวจจับ pytest/unittest/npm อัตโนมัติ) ปฏิเสธเมตาอักขระของเชลล์ใน extra_args",
@@ -802,7 +802,7 @@
     "describe.current_directory": "ไดเร็กทอรีการทำงานปัจจุบัน",
     "describe.extra_args": "อาร์กิวเมนต์เพิ่มเติม: %(args)s",
     "describe.pythonpath": "ไพธอนพาธ: %(path)s",
-    "describe.summary": "ทำการทดสอบ (กรอบงาน: %(framework)s; เป้าหมาย: %(target)s; ไดเรกทอรีการทำงาน: %(cwd)s; หมดเวลา: %(timeout)s วินาที%(options)s)"
+    "describe.summary": "เรียกใช้การทดสอบด้วย %(framework)s."
   },
   "zh_CN": {
     "tool.description": "运行测试（自动检测 pytest/unittest/npm）。拒绝 extra_args 中的 shell 元字符。",
@@ -837,7 +837,7 @@
     "describe.current_directory": "当前工作目录",
     "describe.extra_args": "额外参数：%(args)s",
     "describe.pythonpath": "Python 路径：%(path)s",
-    "describe.summary": "运行测试（框架：%(framework)s；目标：%(target)s；工作目录：%(cwd)s；超时：%(timeout)s 秒%(options)s）。"
+    "describe.summary": "使用 %(framework)s 运行测试。"
   },
   "zh_TW": {
     "tool.description": "執行測試（自動偵測 pytest/unittest/npm）。拒絕 extra_args 中的 shell 元字元。",
@@ -872,7 +872,7 @@
     "describe.current_directory": "目前工作目錄",
     "describe.extra_args": "額外參數：%(args)s",
     "describe.pythonpath": "Python 路徑：%(path)s",
-    "describe.summary": "執行測試（框架：%(framework)s；目標：%(target)s；工作目錄：%(cwd)s；逾時：%(timeout)s 秒%(options)s）。"
+    "describe.summary": "使用 %(framework)s 執行測試。"
   },
   "bn": {
     "tool.description": "পরীক্ষা চালান (স্বয়ংক্রিয়ভাবে সনাক্ত করুন pytest/unittest/npm)। অতিরিক্ত_আর্গে শেল মেটাক্যারেক্টার প্রত্যাখ্যান করুন।",
@@ -907,7 +907,7 @@
     "describe.current_directory": "বর্তমান কাজের ডিরেক্টরি",
     "describe.extra_args": "অতিরিক্ত আর্গুমেন্ট: %(args)s",
     "describe.pythonpath": "পাইথনপথ: %(path)s",
-    "describe.summary": "পরীক্ষা চালান (ফ্রেমওয়ার্ক: %(framework)s; লক্ষ্য: %(target)s; কাজের ডিরেক্টরি: %(cwd)s; সময়সীমা: %(timeout)s সেকেন্ড%(options)s)।"
+    "describe.summary": "%(framework)s দিয়ে টেস্ট চালান."
   },
   "fa": {
     "tool.description": "تست‌ها را اجرا کنید (pytest/unittest/npm را خودکار تشخیص می‌دهد).",
@@ -942,7 +942,7 @@
     "describe.current_directory": "فهرست کار فعلی",
     "describe.extra_args": "آرگومان های اضافی: %(args)s",
     "describe.pythonpath": "PYTHONPATH: %(path)s",
-    "describe.summary": "آزمایش‌ها را اجرا کنید (چارچوب: %(framework)s؛ هدف: %(target)s؛ دایرکتوری کاری: %(cwd)s؛ مهلت زمانی: %(timeout)s ثانیه%(options)s)."
+    "describe.summary": "اجرای تست‌ها با %(framework)s."
   },
   "mn": {
     "tool.description": "Тест ажиллуулна (pytest/unittest/npm-ийг автоматаар танина).",
@@ -977,7 +977,7 @@
     "describe.current_directory": "одоогийн ажлын лавлах",
     "describe.extra_args": "нэмэлт аргументууд: %(args)s",
     "describe.pythonpath": "PYTHONPATH: %(path)s",
-    "describe.summary": "Туршилтуудыг ажиллуул (хүрээ: %(framework)s; зорилтот: %(target)s; ажлын лавлах: %(cwd)s; завсарлага: %(timeout)s секунд%(options)s)."
+    "describe.summary": "%(framework)s ашиглан тестүүдийг ажиллуулна."
   },
   "mr": {
     "tool.description": "चाचण्या चालवा (pytest/unittest/npm आपोआप ओळखते). extra_args मधील shell metacharacter नाकारते.",
@@ -1012,7 +1012,7 @@
     "describe.current_directory": "वर्तमान कार्यरत निर्देशिका",
     "describe.extra_args": "अतिरिक्त युक्तिवाद: %(args)s",
     "describe.pythonpath": "पायथॉनपथ: %(path)s",
-    "describe.summary": "चाचण्या चालवा (फ्रेमवर्क: %(framework)s; लक्ष्य: %(target)s; कार्यरत निर्देशिका: %(cwd)s; कालबाह्य: %(timeout)s सेकंद%(options)s)."
+    "describe.summary": "%(framework)s सह चाचण्या चालवा."
   },
   "el": {
     "tool.description": "Εκτελέστε δοκιμές (αυτόματος εντοπισμός pytest/unittest/npm). Απόρριψη μεταχαρακτήρες κελύφους στο extra_args.",
@@ -1047,7 +1047,7 @@
     "describe.current_directory": "τρέχον κατάλογο εργασίας",
     "describe.extra_args": "επιπλέον ορίσματα: %(args)s",
     "describe.pythonpath": "PYTHONPATH: %(path)s",
-    "describe.summary": "Εκτέλεση δοκιμών (πλαίσιο: %(framework)s, στόχος: %(target)s, κατάλογος εργασίας: %(cwd)s, χρονικό όριο: %(timeout)s δευτερόλεπτα%(options)s)."
+    "describe.summary": "Εκτέλεση δοκιμών με %(framework)s."
   },
   "he": {
     "tool.description": "הפעל בדיקות (זיהוי אוטומטי של pytest/unittest/npm). דחה מטא-תווים של מעטפת ב-extra_args.",
@@ -1082,7 +1082,7 @@
     "describe.current_directory": "ספריית העבודה הנוכחית",
     "describe.extra_args": "ארגומנטים נוספים: %(args)s",
     "describe.pythonpath": "PYTHONPATH: %(path)s",
-    "describe.summary": "הפעל בדיקות (מסגרת: %(framework)s; יעד: %(target)s; ספריית עבודה: %(cwd)s; פסק זמן: %(timeout)s שניות%(options)s)."
+    "describe.summary": "הפעל בדיקות עם %(framework)s."
   },
   "hu": {
     "tool.description": "Futtasson teszteket (auto-detect pytest/unittest/npm). A shell metakaraktereinek elutasítása az extra_args-ban.",
@@ -1117,7 +1117,7 @@
     "describe.current_directory": "aktuális munkakönyvtár",
     "describe.extra_args": "extra argumentumok: %(args)s",
     "describe.pythonpath": "PYTHONPATH: %(path)s",
-    "describe.summary": "Futtasson teszteket (keretrendszer: %(framework)s; cél: %(target)s; munkakönyvtár: %(cwd)s; időtúllépés: %(timeout)s másodperc%(options)s)."
+    "describe.summary": "Tesztek futtatása %(framework)s használatával."
   },
   "ro": {
     "tool.description": "Rulați teste (detectează automat pytest/unittest/npm). Respinge metacaracterele shell în extra_args.",
@@ -1152,7 +1152,7 @@
     "describe.current_directory": "directorul de lucru curent",
     "describe.extra_args": "argumente suplimentare: %(args)s",
     "describe.pythonpath": "PYTHONPATH: %(path)s",
-    "describe.summary": "Rulați teste (cadru: %(framework)s; țintă: %(target)s; director de lucru: %(cwd)s; timeout: %(timeout)s secunde%(options)s)."
+    "describe.summary": "Rulați teste cu %(framework)s."
   },
   "fil": {
     "tool.description": "Magpatakbo ng mga pagsubok (auto-detect pytest/unittest/npm). Tanggihan ang mga metacharacter ng shell sa extra_args.",
@@ -1187,7 +1187,7 @@
     "describe.current_directory": "kasalukuyang gumaganang direktoryo",
     "describe.extra_args": "mga karagdagang argumento: %(args)s",
     "describe.pythonpath": "PYTHONPATH: %(path)s",
-    "describe.summary": "Magpatakbo ng mga pagsubok (framework: %(framework)s; target: %(target)s; working directory: %(cwd)s; timeout: %(timeout)s segundo%(options)s)."
+    "describe.summary": "Patakbuhin ang mga pagsubok gamit ang %(framework)s."
   },
   "ms": {
     "tool.description": "Jalankan ujian (auto-kesan pytest/unittest/npm). Tolak metakarakter shell dalam extra_args.",
@@ -1222,7 +1222,7 @@
     "describe.current_directory": "direktori kerja semasa",
     "describe.extra_args": "hujah tambahan: %(args)s",
     "describe.pythonpath": "PYTHONPATH: %(path)s",
-    "describe.summary": "Jalankan ujian (rangka: %(framework)s; sasaran: %(target)s; direktori kerja: %(cwd)s; tamat masa: %(timeout)s saat%(options)s)."
+    "describe.summary": "Jalankan ujian dengan %(framework)s."
   },
   "da": {
     "tool.description": "Kør test (auto-detekter pytest/unittest/npm). Afvis shell-metategn i extra_args.",
@@ -1257,7 +1257,7 @@
     "describe.current_directory": "nuværende arbejdsmappe",
     "describe.extra_args": "ekstra argumenter: %(args)s",
     "describe.pythonpath": "PYTHONPATH: %(path)s",
-    "describe.summary": "Kør test (ramme: %(framework)s; mål: %(target)s; arbejdsmappe: %(cwd)s; timeout: %(timeout)s sekunder%(options)s)."
+    "describe.summary": "Kør tests med %(framework)s."
   },
   "nn": {
     "tool.description": "Kjør tester (auto-detect pytest/unittest/npm). Avvis skall-metategn i extra_args.",
@@ -1292,6 +1292,6 @@
     "describe.current_directory": "gjeldande arbeidskatalog",
     "describe.extra_args": "Ekstra argument: %(args)s",
     "describe.pythonpath": "PYTHONPATH: %(path)s",
-    "describe.summary": "Køyr testar (rammeverk: %(framework)s; mål: %(target)s; arbeidskatalog: %(cwd)s; tidsavbrot: %(timeout)s sekund%(options)s)."
+    "describe.summary": "Køyr testar med %(framework)s."
   }
 }

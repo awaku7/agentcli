@@ -650,9 +650,6 @@ print('not shown')"""
     assert "password" not in text
     assert "print" not in text
     assert "temporary script" in text
-    assert "Standard input is closed" in text
-    assert "timeout" in text
-    assert "standard output/error are returned" in text
 
 
 def test_python_exec_describer_translations_do_not_include_code_preview() -> None:
@@ -675,8 +672,6 @@ def test_python_exec_describer_translations_do_not_include_code_preview() -> Non
         assert "describe.python_multi" not in messages, locale
         assert "%(code)s" not in description, locale
         assert "冒頭プレビュー" not in description, locale
-    assert "標準入力" in translations["ja"]["describe.python"]
-    assert "タイムアウト" in translations["ja"]["describe.python"]
 
 
 def test_analyze_image_describer_does_not_echo_path_or_prompt() -> None:
@@ -743,28 +738,25 @@ def test_bacnet_write_describer_includes_value() -> None:
     assert "42.5" in text
 
 
-def test_git_ops_describer_shows_operation_and_arguments() -> None:
+def test_git_ops_describer_shows_operation() -> None:
     from uagent.tools.git_ops_tool import describe
 
     text = describe({"command": "add", "args": ["src/app.py"]})
-    assert "git add" in text
-    assert "src/app.py" in text
+    assert "Stage changes" in text
+    assert "src/app.py" not in text
 
     dangerous = describe({"command": "reset", "args": ["--hard"], "allow_danger": True})
-    assert "reset" in dangerous
-    assert "--hard" in dangerous
+    assert "Reset" in dangerous
+    assert "dangerous" in dangerous
+    assert "--hard" not in dangerous
 
     commit_message = "feature: improve local search"
     commit = describe({"command": "commit", "args": ["-m", commit_message]})
     assert "commit" in commit
-    assert commit_message in commit
-    inline = describe({"command": "commit", "args": [f"--message={commit_message}"]})
-    assert commit_message in inline
-    tag = describe({"command": "tag", "args": ["-m", commit_message]})
-    assert commit_message in tag
+    assert commit_message not in commit
 
 
-def test_run_tests_describer_shows_framework_target_and_timeout() -> None:
+def test_run_tests_describer_shows_framework() -> None:
     from uagent.tools.run_tests_tool import describe
 
     text = describe(
@@ -777,10 +769,6 @@ def test_run_tests_describer_shows_framework_target_and_timeout() -> None:
         }
     )
     assert "pytest" in text
-    assert "tests/test_api.py" in text
-    assert "project" in text
-    assert "45" in text
-    assert "-k login" in text
 
 
 def test_composite_and_side_effect_tool_describers_explain_targets_and_effects(
@@ -818,8 +806,8 @@ def test_composite_and_side_effect_tool_describers_explain_targets_and_effects(
     switchbot = switchbot_batch_tool.describe(
         {"commands": [{"devname": "Desk lamp", "action": "off"}]}
     )
-    assert "Desk lamp" in switchbot
-    assert "Turn off" in switchbot
+    assert "1" in switchbot
+    assert "SwitchBot" in switchbot
 
     packet_preview = packet_send_tool.describe(
         {
@@ -832,7 +820,6 @@ def test_composite_and_side_effect_tool_describers_explain_targets_and_effects(
     )
     assert "Preview only" in packet_preview
     assert "192.0.2.10:9000" in packet_preview
-    assert "2 send(s)" in packet_preview
     assert "secret payload" not in packet_preview
 
     probe = packet_probe_tool.describe(
@@ -860,8 +847,8 @@ def test_composite_and_side_effect_tool_describers_explain_targets_and_effects(
             "targets": [{"dir": "src", "files": ["a.py", "b.py"]}],
         }
     )
-    assert "release-1" in batch
-    assert "a.py" in batch
+    assert "release-1" not in batch
+    assert "a.py" not in batch
 
     cart = ucp_cart_tool.describe(
         {
@@ -874,8 +861,7 @@ def test_composite_and_side_effect_tool_describers_explain_targets_and_effects(
     assert "https://shop.example/store?…" in cart
     assert "password" not in cart
     assert "private" not in cart
-    assert "SKU-17" in cart
-    assert "2" in cart
+    assert "SKU-17" not in cart
 
     checkout = ucp_checkout_tool.describe(
         {
@@ -885,7 +871,7 @@ def test_composite_and_side_effect_tool_describers_explain_targets_and_effects(
             "currency": "JPY",
         }
     )
-    assert "checkout-9" in checkout
+    assert "checkout-9" not in checkout
     assert "trigger payment" in checkout
 
     ap2 = ucp_ap2_tool.describe(

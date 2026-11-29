@@ -153,11 +153,7 @@ def describe(_args: dict[str, Any]) -> str:
     return str(
         _(
             "describe.python",
-            default=(
-                "Run Python code as a temporary script. Standard input is "
-                "closed, a timeout applies, and standard output/error are "
-                "returned."
-            ),
+            default="Run Python code as a temporary script.",
         )
     )
 

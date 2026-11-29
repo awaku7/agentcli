@@ -31,7 +31,7 @@
     "describe.command": "%(device)s: %(action)s%(details)s",
     "describe.unknown_device": "جهاز غير معروف",
     "describe.no_commands": "لا أوامر",
-    "describe.summary": "أرسل %(count)s أمر (أوامر) SwitchBot: %(commands)s."
+    "describe.summary": "إرسال %(count)s من أوامر SwitchBot."
   },
   "bn": {
     "tool.description": "একাধিক SwitchBot Cloud কমান্ড ক্রমানুসারে কার্যকর করুন।",
@@ -65,7 +65,7 @@
     "describe.command": "%(device)s: %(action)s%(details)s",
     "describe.unknown_device": "অজানা ডিভাইস",
     "describe.no_commands": "কোন আদেশ নেই",
-    "describe.summary": "%(count)s SwitchBot কমান্ড পাঠান: %(commands)s।"
+    "describe.summary": "%(count)sটি SwitchBot কমান্ড পাঠান."
   },
   "cs": {
     "tool.description": "Proveďte sekvenčně několik příkazů SwitchBot Cloud.",
@@ -99,7 +99,7 @@
     "describe.command": "%(device)s: %(action)s%(details)s",
     "describe.unknown_device": "neznámé zařízení",
     "describe.no_commands": "žádné příkazy",
-    "describe.summary": "Odeslat příkaz(y) %(count)s SwitchBot: %(commands)s."
+    "describe.summary": "Odeslat %(count)s příkaz(ů) SwitchBot."
   },
   "de": {
     "tool.description": "Batch-Befehle für SwitchBot-Geräte ausführen.",
@@ -133,7 +133,7 @@
     "describe.command": "%(device)s: %(action)s%(details)s",
     "describe.unknown_device": "unbekanntes Gerät",
     "describe.no_commands": "keine Befehle",
-    "describe.summary": "Senden Sie %(count)s SwitchBot-Befehl(e): %(commands)s."
+    "describe.summary": "%(count)s SwitchBot-Befehl(e) senden."
   },
   "es": {
     "tool.description": "Ejecutar múltiples comandos de SwitchBot Cloud en secuencia.",
@@ -167,7 +167,7 @@
     "describe.command": "%(device)s: %(action)s%(details)s",
     "describe.unknown_device": "dispositivo desconocido",
     "describe.no_commands": "sin comandos",
-    "describe.summary": "Envíe %(count)s comando(s) SwitchBot: %(commands)s."
+    "describe.summary": "Enviar %(count)s comando(s) de SwitchBot."
   },
   "fa": {
     "tool.description": "هر یک از ۸۴ رشته انگلیسی زیر را به فارسی ترجمه کنید. جداکننده '",
@@ -201,7 +201,7 @@
     "describe.command": "%(device)s: %(action)s%(details)s",
     "describe.unknown_device": "دستگاه ناشناخته",
     "describe.no_commands": "بدون دستور",
-    "describe.summary": "ارسال %(count)s دستور(های) SwitchBot: %(commands)s."
+    "describe.summary": "ارسال %(count)s فرمان SwitchBot."
   },
   "fi": {
     "tool.description": "Suorita useita SwitchBot Cloud -komentoja peräkkäin.",
@@ -235,7 +235,7 @@
     "describe.command": "%(device)s: %(action)s%(details)s",
     "describe.unknown_device": "tuntematon laite",
     "describe.no_commands": "ei käskyjä",
-    "describe.summary": "Lähetä %(count)s SwitchBot-komento(t): %(commands)s."
+    "describe.summary": "Lähetä %(count)s SwitchBot-komento(a)."
   },
   "fr": {
     "tool.description": "Exécute plusieurs commandes SwitchBot Cloud en séquence.",
@@ -269,7 +269,7 @@
     "describe.command": "%(device)s : %(action)s%(details)s",
     "describe.unknown_device": "appareil inconnu",
     "describe.no_commands": "pas de commandes",
-    "describe.summary": "Envoyez la ou les commandes SwitchBot %(count)s : %(commands)s."
+    "describe.summary": "Envoyer %(count)s commande(s) SwitchBot."
   },
   "hi": {
     "tool.description": "क्रम में कई SwitchBot Cloud कमांड निष्पादित करें।",
@@ -303,7 +303,7 @@
     "describe.command": "%(device)s: %(action)s%(details)s",
     "describe.unknown_device": "अज्ञात उपकरण",
     "describe.no_commands": "कोई आदेश नहीं",
-    "describe.summary": "%(count)s स्विचबॉट कमांड भेजें: %(commands)s."
+    "describe.summary": "%(count)s SwitchBot कमांड भेजें."
   },
   "id": {
     "tool.description": "Jalankan beberapa perintah SwitchBot Cloud secara berurutan.",
@@ -337,7 +337,7 @@
     "describe.command": "%(device)s: %(action)s%(details)s",
     "describe.unknown_device": "perangkat yang tidak dikenal",
     "describe.no_commands": "tidak ada perintah",
-    "describe.summary": "Kirim %(count)s perintah SwitchBot: %(commands)s."
+    "describe.summary": "Kirim %(count)s perintah SwitchBot."
   },
   "it": {
     "tool.description": "Esegui più comandi SwitchBot Cloud in sequenza.",
@@ -371,7 +371,7 @@
     "describe.command": "%(device)s: %(action)s%(details)s",
     "describe.unknown_device": "dispositivo sconosciuto",
     "describe.no_commands": "nessun comando",
-    "describe.summary": "Invia %(count)s comandi SwitchBot: %(commands)s."
+    "describe.summary": "Inviare %(count)s comandi SwitchBot."
   },
   "ja": {
     "tool.description": "SwitchBotデバイス用のバッチコマンドを実行します。",
@@ -405,7 +405,7 @@
     "describe.command": "デバイス %(device)s：%(action)s%(details)s",
     "describe.unknown_device": "不明なデバイス",
     "describe.no_commands": "コマンドが指定されていません",
-    "describe.summary": "SwitchBotの操作を%(count)s件実行します: %(commands)s。"
+    "describe.summary": "SwitchBotの操作を%(count)s件実行します。"
   },
   "ko": {
     "tool.description": "여러 SwitchBot Cloud 명령을 순차적으로 실행합니다.",
@@ -439,7 +439,7 @@
     "describe.command": "%(device)s: %(action)s%(details)s",
     "describe.unknown_device": "알 수 없는 장치",
     "describe.no_commands": "명령 없음",
-    "describe.summary": "%(count)s SwitchBot 명령 보내기: %(commands)s."
+    "describe.summary": "SwitchBot 명령 %(count)s개를 보냅니다."
   },
   "mn": {
     "tool.description": "Эдгээр 84 англи мөрийг монгол хэл рүү орчуулна уу. Орчуулгын хооронд '",
@@ -473,7 +473,7 @@
     "describe.command": "%(device)s: %(action)s%(details)s",
     "describe.unknown_device": "үл мэдэгдэх төхөөрөмж",
     "describe.no_commands": "тушаал байхгүй",
-    "describe.summary": "%(count)s SwitchBot командыг илгээх: %(commands)s."
+    "describe.summary": "SwitchBot-ын %(count)s командыг илгээнэ."
   },
   "mr": {
     "tool.description": "येथे ८४ इंग्रजी स्ट्रिंग्सचे मराठी भाषांतर दिले आहे. प्रत्येक भाषांतर '",
@@ -507,7 +507,7 @@
     "describe.command": "%(device)s: %(action)s%(details)s",
     "describe.unknown_device": "अज्ञात उपकरण",
     "describe.no_commands": "आदेश नाहीत",
-    "describe.summary": "%(count)s स्विचबॉट आदेश पाठवा: %(commands)s."
+    "describe.summary": "%(count)s SwitchBot आदेश पाठवा."
   },
   "el": {
     "tool.description": "Εκτέλεση πολλαπλών εντολών SwitchBot Cloud σε ακολουθία.",
@@ -541,7 +541,7 @@
     "describe.command": "%(device)s: %(action)s%(details)s",
     "describe.unknown_device": "άγνωστη συσκευή",
     "describe.no_commands": "χωρίς εντολές",
-    "describe.summary": "Αποστολή %(count)s εντολών SwitchBot: %(commands)s."
+    "describe.summary": "Αποστολή %(count)s εντολής/εντολών SwitchBot."
   },
   "he": {
     "tool.description": "בצע מספר פקודות SwitchBot Cloud ברצף.",
@@ -575,7 +575,7 @@
     "describe.command": "%(device)s: %(action)s%(details)s",
     "describe.unknown_device": "מכשיר לא ידוע",
     "describe.no_commands": "ללא פקודות",
-    "describe.summary": "שלח %(count)s פקודות SwitchBot: %(commands)s."
+    "describe.summary": "שלח %(count)s פקודות SwitchBot."
   },
   "hu": {
     "tool.description": "Több SwitchBot Cloud parancs végrehajtása egymás után.",
@@ -609,7 +609,7 @@
     "describe.command": "%(device)s: %(action)s%(details)s",
     "describe.unknown_device": "ismeretlen eszköz",
     "describe.no_commands": "nincsenek parancsok",
-    "describe.summary": "%(count)s SwitchBot parancs(ok) küldése: %(commands)s."
+    "describe.summary": "%(count)s SwitchBot-parancs küldése."
   },
   "ro": {
     "tool.description": "Execută mai multe comenzi SwitchBot Cloud în succesiune.",
@@ -643,7 +643,7 @@
     "describe.command": "%(device)s: %(action)s%(details)s",
     "describe.unknown_device": "dispozitiv necunoscut",
     "describe.no_commands": "fara comenzi",
-    "describe.summary": "Trimiteți %(count)s comenzi SwitchBot: %(commands)s."
+    "describe.summary": "Trimiteți %(count)s comandă/comenzi SwitchBot."
   },
   "nb": {
     "tool.description": "Utfør flere SwitchBot Cloud-kommandoer i sekvens.",
@@ -677,7 +677,7 @@
     "describe.command": "%(device)s: %(action)s%(details)s",
     "describe.unknown_device": "ukjent enhet",
     "describe.no_commands": "ingen kommandoer",
-    "describe.summary": "Send %(count)s SwitchBot-kommando(r): %(commands)s."
+    "describe.summary": "Send %(count)s SwitchBot-kommando(er)."
   },
   "nl": {
     "tool.description": "Voer meerdere SwitchBot Cloud-opdrachten in volgorde uit.",
@@ -711,7 +711,7 @@
     "describe.command": "%(device)s: %(action)s%(details)s",
     "describe.unknown_device": "onbekend apparaat",
     "describe.no_commands": "geen commando's",
-    "describe.summary": "Verzend %(count)s SwitchBot-opdracht(en): %(commands)s."
+    "describe.summary": "%(count)s SwitchBot-opdracht(en) verzenden."
   },
   "pl": {
     "tool.description": "Wykonaj sekwencyjnie wiele poleceń SwitchBot Cloud.",
@@ -745,7 +745,7 @@
     "describe.command": "%(device)s: %(action)s%(details)s",
     "describe.unknown_device": "nieznane urządzenie",
     "describe.no_commands": "żadnych poleceń",
-    "describe.summary": "Wyślij %(count)s Polecenia SwitchBota: %(commands)s."
+    "describe.summary": "Wyślij %(count)s poleceń SwitchBot."
   },
   "pt": {
     "tool.description": "Execute múltiplos comandos SwitchBot Cloud em sequência.",
@@ -779,7 +779,7 @@
     "describe.command": "%(device)s: %(action)s%(details)s",
     "describe.unknown_device": "dispositivo desconhecido",
     "describe.no_commands": "sem comandos",
-    "describe.summary": "Envie %(count)s comando(s) SwitchBot: %(commands)s."
+    "describe.summary": "Enviar %(count)s comando(s) SwitchBot."
   },
   "pt_BR": {
     "tool.description": "Execute vários comandos do SwitchBot Cloud em sequência.",
@@ -813,7 +813,7 @@
     "describe.command": "%(device)s: %(action)s%(details)s",
     "describe.unknown_device": "dispositivo desconhecido",
     "describe.no_commands": "sem comandos",
-    "describe.summary": "Envie %(count)s comando(s) SwitchBot: %(commands)s."
+    "describe.summary": "Enviar %(count)s comando(s) SwitchBot."
   },
   "ru": {
     "tool.description": "Выполнить несколько команд SwitchBot Cloud последовательно.",
@@ -847,7 +847,7 @@
     "describe.command": "%(device)s: %(action)s%(details)s",
     "describe.unknown_device": "неизвестное устройство",
     "describe.no_commands": "нет команд",
-    "describe.summary": "Отправьте %(count)s команды SwitchBot: %(commands)s."
+    "describe.summary": "Отправить %(count)s команд(ы) SwitchBot."
   },
   "sv": {
     "tool.description": "Utför flera SwitchBot Cloud-kommandon i sekvens.",
@@ -881,7 +881,7 @@
     "describe.command": "%(device)s: %(action)s%(details)s",
     "describe.unknown_device": "okänd enhet",
     "describe.no_commands": "inga kommandon",
-    "describe.summary": "Skicka %(count)s SwitchBot-kommandon: %(commands)s."
+    "describe.summary": "Skicka %(count)s SwitchBot-kommando(n)."
   },
   "sw": {
     "tool.description": "Tekeleza amri nyingi za SwitchBot Cloud kwa mfuatano.",
@@ -915,7 +915,7 @@
     "describe.command": "%(device)s: %(action)s%(details)s",
     "describe.unknown_device": "kifaa kisichojulikana",
     "describe.no_commands": "hakuna amri",
-    "describe.summary": "Tuma %(count)s amri za SwitchBot: %(commands)s."
+    "describe.summary": "Tuma amri %(count)s za SwitchBot."
   },
   "th": {
     "tool.description": "ดำเนินการคำสั่งแบบกลุ่มสำหรับอุปกรณ์ SwitchBot",
@@ -949,7 +949,7 @@
     "describe.command": "%(device)s: %(action)s%(details)s",
     "describe.unknown_device": "อุปกรณ์ที่ไม่รู้จัก",
     "describe.no_commands": "ไม่มีคำสั่ง",
-    "describe.summary": "ส่งคำสั่ง %(count)s SwitchBot: %(commands)s"
+    "describe.summary": "ส่งคำสั่ง SwitchBot %(count)s รายการ."
   },
   "tr": {
     "tool.description": "Sırayla birden fazla SwitchBot Cloud komutunu yürüt.",
@@ -983,7 +983,7 @@
     "describe.command": "%(device)s: %(action)s%(details)s",
     "describe.unknown_device": "bilinmeyen cihaz",
     "describe.no_commands": "komut yok",
-    "describe.summary": "%(count)s SwitchBot komutlarını gönder: %(commands)s."
+    "describe.summary": "%(count)s SwitchBot komutu gönder."
   },
   "uk": {
     "tool.description": "Виконати кілька команд SwitchBot Cloud послідовно.",
@@ -1017,7 +1017,7 @@
     "describe.command": "%(device)s: %(action)s%(details)s",
     "describe.unknown_device": "невідомий пристрій",
     "describe.no_commands": "немає команд",
-    "describe.summary": "Надіслати %(count)s команд SwitchBot: %(commands)s."
+    "describe.summary": "Надіслати %(count)s команд(и) SwitchBot."
   },
   "vi": {
     "tool.description": "Thực hiện nhiều lệnh SwitchBot Cloud theo trình tự.",
@@ -1051,7 +1051,7 @@
     "describe.command": "%(device)s: %(action)s%(details)s",
     "describe.unknown_device": "thiết bị không xác định",
     "describe.no_commands": "không có lệnh",
-    "describe.summary": "Gửi %(count)s lệnh SwitchBot: %(commands)s."
+    "describe.summary": "Gửi %(count)s lệnh SwitchBot."
   },
   "zh_CN": {
     "tool.description": "依次执行多个SwitchBot云命令。",
@@ -1085,7 +1085,7 @@
     "describe.command": "%(device)s：%(action)s%(details)s",
     "describe.unknown_device": "未知设备",
     "describe.no_commands": "没有命令",
-    "describe.summary": "发送 %(count)s SwitchBot 命令：%(commands)s。"
+    "describe.summary": "发送 %(count)s 条 SwitchBot 命令。"
   },
   "zh_TW": {
     "tool.description": "依序執行多個 SwitchBot 雲端指令。",
@@ -1119,7 +1119,7 @@
     "describe.command": "%(device)s：%(action)s%(details)s",
     "describe.unknown_device": "未知設備",
     "describe.no_commands": "沒有命令",
-    "describe.summary": "發送 %(count)s SwitchBot 指令：%(commands)s。"
+    "describe.summary": "傳送 %(count)s 則 SwitchBot 指令。"
   },
   "fil": {
     "tool.description": "Magsagawa ng maraming utos ng SwitchBot Cloud nang magkakasunod.",
@@ -1153,7 +1153,7 @@
     "describe.command": "%(device)s: %(action)s%(details)s",
     "describe.unknown_device": "hindi kilalang device",
     "describe.no_commands": "walang utos",
-    "describe.summary": "Magpadala ng %(count)s (mga) command ng SwitchBot: %(commands)s."
+    "describe.summary": "Magpadala ng %(count)s utos sa SwitchBot."
   },
   "ms": {
     "tool.description": "Laksanakan berbilang arahan SwitchBot Cloud dalam urutan.",
@@ -1187,7 +1187,7 @@
     "describe.command": "%(device)s: %(action)s%(details)s",
     "describe.unknown_device": "peranti tidak diketahui",
     "describe.no_commands": "tiada arahan",
-    "describe.summary": "Hantar %(count)s arahan SwitchBot: %(commands)s."
+    "describe.summary": "Hantar %(count)s arahan SwitchBot."
   },
   "da": {
     "tool.description": "Udfør flere SwitchBot Cloud-kommandoer i rækkefølge.",
@@ -1221,7 +1221,7 @@
     "describe.command": "%(device)s: %(action)s%(details)s",
     "describe.unknown_device": "ukendt enhed",
     "describe.no_commands": "ingen kommandoer",
-    "describe.summary": "Send %(count)s SwitchBot-kommando(r): %(commands)s."
+    "describe.summary": "Send %(count)s SwitchBot-kommando(er)."
   },
   "nn": {
     "tool.description": "Utfør flere SwitchBot Cloud-kommandoer i rekkefølge.",
@@ -1255,6 +1255,6 @@
     "describe.command": "%(device)s: %(action)s%(details)s",
     "describe.unknown_device": "Ukjend eining",
     "describe.no_commands": "Ingen kommando oppgjevenNAME OF TRANSLATORS",
-    "describe.summary": "Send %(count)s SwitchBot command(s): %(commands)s."
+    "describe.summary": "Send %(count)s SwitchBot-kommando(ar)."
   }
 }

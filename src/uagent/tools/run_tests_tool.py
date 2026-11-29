@@ -443,10 +443,7 @@ def describe(args: dict[str, Any]) -> str:
     return str(
         _(
             "describe.summary",
-            default=(
-                "Run tests (framework: %(framework)s; target: %(target)s; "
-                "working directory: %(cwd)s; timeout: %(timeout)s seconds%(options)s)."
-            ),
+            default="Run tests with %(framework)s.",
             framework=framework_label,
             target=target,
             cwd=cwd,

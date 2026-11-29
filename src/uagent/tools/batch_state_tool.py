@@ -1011,7 +1011,7 @@ def describe(args: dict[str, Any]) -> str:
     return str(
         _(
             "describe.summary",
-            default="%(action)s (batch: %(batch_id)s; files: %(targets)s).",
+            default="%(action)s.",
             action=action_label,
             batch_id=batch_id or "<unspecified>",
             targets=target_text,
