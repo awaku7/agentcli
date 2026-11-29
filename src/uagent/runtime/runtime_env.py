@@ -55,6 +55,11 @@ def _format_env_value(value: str) -> str:
 
 
 def _unescape_env_value(value: str) -> str:
+    if len(value) >= 2 and value[0] == "'" and value[-1] == "'":
+        # Single-quoted values are literal under dotenv semantics (which
+        # is how startup loads the file); keep the content as-is so a
+        # hand-written quoted value round-trips unchanged.
+        return value[1:-1]
     if len(value) >= 2 and value[0] == '"' and value[-1] == '"':
         inner = value[1:-1]
         out: list[str] = []
@@ -180,7 +185,20 @@ def save_uagent_envsec(*, env: Mapping[str, str] | None = None) -> Path:
     sec_path = Path(get_startup_workdir()) / ".env.sec"
     snapshot = _snapshot_uagent_env(env)
     ensure_key_file()
-    plaintext = _build_uagent_env_text(snapshot)
+    # The save replaces the file with the current values, but runtime-only
+    # keys already stored in the file (e.g. a persisted session-store
+    # choice) must survive: the live environment cannot contribute them,
+    # so without this they would silently vanish on every save.
+    merged = dict(snapshot)
+    if sec_path.exists():
+        try:
+            stored = _parse_uagent_env_text(_read_envsec_plaintext(sec_path))
+        except Exception:
+            stored = {}
+        for key, value in stored.items():
+            if key in _RUNTIME_ONLY_UAGENT_KEYS and key not in merged:
+                merged[key] = value
+    plaintext = _build_uagent_env_text(merged, include_runtime_only=True)
     _write_text_atomic(sec_path, encrypt_env_document(plaintext))
     return sec_path
 
