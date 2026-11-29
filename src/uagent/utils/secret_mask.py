@@ -211,7 +211,9 @@ def _mask_inline_secrets(text: str) -> str:
     return text
 
 
-def _mask_browser_action(action: dict[str, Any]) -> dict[str, Any]:
+def _mask_browser_action(
+    action: dict[str, Any], *, truncate: bool = True
+) -> dict[str, Any]:
     """Mask secret-bearing fields inside a single browser action dict."""
     out = dict(action)
     a_type = str(out.get("type") or "").lower()
@@ -234,7 +236,12 @@ def _mask_browser_action(action: dict[str, Any]) -> dict[str, Any]:
     for k in list(out.keys()):
         if looks_like_secret_key(str(k)):
             out[k] = mask_value(out[k])
-    return out
+
+    # Every remaining field still needs the general recursive masking:
+    # an evaluate action's expression, or a nested payload, can carry
+    # inline secrets the targeted handling above does not look at.
+    # The wholesale masks applied above are idempotent under it.
+    return {k: mask_args(v, truncate=truncate) for k, v in out.items()}
 
 
 def mask_args(args: Any, *, truncate: bool = True) -> Any:
@@ -259,7 +266,9 @@ def mask_args(args: Any, *, truncate: bool = True) -> Any:
                 masked_actions: list[Any] = []
                 for item in v:
                     if isinstance(item, dict):
-                        masked_actions.append(_mask_browser_action(item))
+                        masked_actions.append(
+                            _mask_browser_action(item, truncate=truncate)
+                        )
                     else:
                         masked_actions.append(mask_args(item, truncate=truncate))
                 out[k] = masked_actions

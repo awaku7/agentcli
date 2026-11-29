@@ -513,6 +513,22 @@ def test_full_args_mode_shows_values_in_full(monkeypatch) -> None:
     assert "private-oauth-code" not in args_line
     assert "frag" not in args_line
 
+    # Browser action payloads are recursively masked in full mode:
+    # an evaluate expression carrying an inline key must not print it.
+    browser_full = _generic_action_details(
+        "browser_playwright",
+        {
+            "actions": [
+                {
+                    "type": "evaluate",
+                    "expression": "const api_key='sk-live-1234567890';",
+                }
+            ]
+        },
+    )
+    actions_line = next(line for line in browser_full if line.startswith("actions="))
+    assert "sk-live-1234567890" not in actions_line
+
 
 def test_parallel_results_insert_under_their_own_calls(monkeypatch) -> None:
     import time as time_module
