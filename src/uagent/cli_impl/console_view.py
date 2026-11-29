@@ -7,9 +7,9 @@ The status line can also show the latest provider-reported token usage
 without adding a transcript line.  The layout follows Claude Code's CLI.
 The input line carries no prompt
 text, only the cursor; the current working-directory name stays on the
-left of the upper rule and a localized clock sits on its right,
-independent of whether the CLI is idle, busy, or awaiting a human_ask
-reply.  The output area is a projection
+left of the upper rule and a localized clock sits on its right.
+While a human_ask reply is open, the ask's prompt replaces the
+working-directory name on the left; the clock stays.  The output area is a projection
 of the shared output document (``runtime.display_channel``): the
 view subscribes to the document and re-projects its tail as new
 segments arrive, colouring each segment by its kind — colour is
@@ -1930,7 +1930,18 @@ class ConsoleView:
         return text
 
     def _rule_label(self) -> str:
-        """Return the current working-directory name for the upper rule."""
+        """The upper rule's left label.
+
+        While a human_ask reply is open, the rule carries the ask's
+        prompt ("[REPLY]", "[PASSWORD]", ...) instead, so the input
+        row says what it is answering. Otherwise it shows the
+        current working-directory name. The clock stays on the
+        right either way (see _upper_rule_fragments).
+        """
+        with self._state_lock:
+            reply_label = self._reply_label
+        if reply_label is not None:
+            return self._trim_rule_label(reply_label)
         try:
             cwd = os.getcwd()
         except (OSError, UnicodeError):

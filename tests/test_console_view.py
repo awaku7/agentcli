@@ -1625,6 +1625,38 @@ def test_view_rule_shows_working_directory_and_localized_clock(monkeypatch):
             view.stop()
 
 
+def test_view_rule_shows_reply_label_while_answering(monkeypatch):
+    from prompt_toolkit.input import create_pipe_input
+    from prompt_toolkit.output import DummyOutput
+
+    document = dc.OutputDocument()
+    monkeypatch.setattr(
+        console_view,
+        "_localized_datetime_label",
+        lambda **_kwargs: "11/29/2026 6:05 PM",
+    )
+    with create_pipe_input() as pipe:
+        view = ConsoleView(pt_input=pipe, pt_output=DummyOutput(), document=document)
+        view.start()
+        try:
+            assert _wait_for(lambda: view._app is not None and view.running)
+            cwd_name = Path.cwd().name or str(Path.cwd())
+            assert view._rule_label() == cwd_name
+            view.begin_reply("[PASSWORD] > ", is_password=True)
+            try:
+                # The ask's prompt replaces the directory name on the
+                # left; the clock stays on the right.
+                assert view._rule_label() == "[PASSWORD]"
+                upper = "".join(text for _style, text in view._upper_rule_fragments())
+                assert upper.startswith("── [PASSWORD] ")
+                assert upper.endswith(" 11/29/2026 6:05 PM")
+            finally:
+                view.end_reply()
+            assert view._rule_label() == cwd_name
+        finally:
+            view.stop()
+
+
 def test_view_wheel_over_the_input_scrolls_the_output():
     from prompt_toolkit.input import create_pipe_input
     from prompt_toolkit.output import DummyOutput
@@ -2171,7 +2203,7 @@ def test_view_reply_mode_delivers_the_answer_and_restores_the_draft():
             view.begin_reply("[REPLY] > ")
             assert _wait_for(lambda: view._reply_armed)
             assert view._input_buffer.text == ""
-            assert view._rule_label() == (Path.cwd().name or str(Path.cwd()))
+            assert view._rule_label() == "[REPLY]"
             pipe.send_text("yes please\r")
             assert view.wait_reply(abort=lambda: False) == "yes please"
             assert _wait_for(lambda: view._input_buffer.text == "my draft")
@@ -2205,7 +2237,7 @@ def test_view_password_reply_is_masked_and_never_recorded():
         try:
             view.begin_reply("[PASSWORD] > ", is_password=True)
             assert _wait_for(lambda: view._reply_armed)
-            assert view._rule_label() == (Path.cwd().name or str(Path.cwd()))
+            assert view._rule_label() == "[PASSWORD]"
             pipe.send_text("s3cret")
             assert _wait_for(lambda: view._input_buffer.text == "s3cret")
             control = None
