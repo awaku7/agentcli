@@ -14,8 +14,24 @@ from ..i18n import _
 from .runtime_workdir import get_startup_workdir
 
 # Runtime-only flags that should not be treated as persistent startup config
-# or written into .env.sec.
-_RUNTIME_ONLY_UAGENT_KEYS = {"UAGENT_GUI_MODE", "UAGENT_KEYRING_TIMEOUT"}
+# or written into .env.sec. UAGENT_SESSION_SECRET is minted fresh on every
+# launch, so counting it in the sync comparison would re-ask forever. The
+# launch-mode flags are set from command-line arguments for one run; if one
+# were saved, later launches without the flag would silently adopt it from
+# .env.sec.
+_RUNTIME_ONLY_UAGENT_KEYS = {
+    "UAGENT_A2A_HOST",
+    "UAGENT_A2A_PORT",
+    "UAGENT_COMPUTER_USE",
+    "UAGENT_EMBEDDED",
+    "UAGENT_GUI_MODE",
+    "UAGENT_INJECT_MODE",
+    "UAGENT_KEYRING_TIMEOUT",
+    "UAGENT_NON_INTERACTIVE",
+    "UAGENT_SESSION_SECRET",
+    "UAGENT_SESSION_STORE",
+    "UAGENT_SESSION_STORE_PATH",
+}
 
 
 def _format_env_value(value: str) -> str:

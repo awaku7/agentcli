@@ -44,6 +44,39 @@ def test_save_uagent_envsec_writes_values_only_format(
     )
 
 
+def test_session_secret_is_not_saved_or_compared(tmp_path: Path, monkeypatch) -> None:
+    # UAGENT_SESSION_SECRET is minted fresh on every launch; persisting it
+    # or counting it in the sync comparison makes the startup prompt
+    # reappear forever, because the next launch's secret always differs.
+    monkeypatch.setattr(runtime_env, "get_startup_workdir", lambda: tmp_path)
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("UAGENT_ENVSEC_KEY_BACKEND", "file")
+
+    sec_path = runtime_env.save_uagent_envsec(
+        env={
+            "UAGENT_KEEP": "1",
+            "UAGENT_SESSION_SECRET": "launch-one",
+            "UAGENT_EMBEDDED": "1",
+            "UAGENT_A2A_PORT": "8765",
+        }
+    )
+    assert runtime_env._read_envsec_plaintext(sec_path) == "UAGENT_KEEP=1\n"
+
+    before = sec_path.read_bytes()
+    offered = runtime_env._maybe_offer_envsec_sync(
+        context="cli",
+        env_snapshot={
+            "UAGENT_KEEP": "1",
+            "UAGENT_SESSION_SECRET": "launch-two",
+            "UAGENT_EMBEDDED": "1",
+            "UAGENT_A2A_PORT": "9999",
+        },
+    )
+    assert offered is False
+    assert sec_path.read_bytes() == before
+
+
 def test_encrypt_env_document_falls_back_for_trailing_backslash(
     tmp_path: Path, monkeypatch
 ) -> None:
