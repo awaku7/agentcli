@@ -491,6 +491,28 @@ def test_full_args_mode_shows_values_in_full(monkeypatch) -> None:
     assert "x" * 200 in content_line
     assert "chars>" not in content_line
 
+    # A payload longer than the masker's 300-char display truncation
+    # still arrives whole in full mode.
+    long_content = "y" * 1000
+    long_full = _generic_action_details(
+        "create_file", {"path": "src/b.py", "content": long_content}
+    )
+    long_line = next(line for line in long_full if line.startswith("content="))
+    assert "y" * 1000 in long_line
+    assert "truncated" not in long_line
+
+    # URLs nested inside list arguments are sanitized in full mode too.
+    url_full = _generic_action_details(
+        "git_ops",
+        {
+            "command": "push",
+            "args": ["https://example.com/callback?code=private-oauth-code#frag"],
+        },
+    )
+    args_line = next(line for line in url_full if line.startswith("args="))
+    assert "private-oauth-code" not in args_line
+    assert "frag" not in args_line
+
 
 def test_parallel_results_insert_under_their_own_calls(monkeypatch) -> None:
     import time as time_module

@@ -318,6 +318,20 @@ def _sanitize_urls_in_text(text: str) -> str:
     return _URL_IN_TEXT_RE.sub(_sub, text)
 
 
+def _sanitize_urls_deep(value: Any) -> Any:
+    """Apply URL sanitization to every string inside a container."""
+    if isinstance(value, str):
+        return _sanitize_urls_in_text(value)
+    if isinstance(value, list):
+        return [_sanitize_urls_deep(item) for item in value]
+    if isinstance(value, dict):
+        return {
+            _sanitize_urls_in_text(str(key)): _sanitize_urls_deep(item)
+            for key, item in value.items()
+        }
+    return value
+
+
 def _format_generic_action_value(
     key: str, value: Any, parameter_schema: dict[str, Any]
 ) -> str:
@@ -331,13 +345,11 @@ def _format_generic_action_value(
         full = False
     if full:
         # Full display: the whole (already secret-masked) value, with
-        # URLs still sanitized. json.dumps keeps it on one line.
-        if isinstance(value, str):
-            rendered = json.dumps(_sanitize_urls_in_text(value), ensure_ascii=False)
-        elif isinstance(value, (list, dict)):
-            rendered = json.dumps(value, ensure_ascii=False, separators=(",", ":"))
-        else:
-            rendered = json.dumps(value, ensure_ascii=False)
+        # URLs still sanitized — including inside lists and dicts.
+        # json.dumps keeps it on one line.
+        rendered = json.dumps(
+            _sanitize_urls_deep(value), ensure_ascii=False, separators=(",", ":")
+        )
         return f"{key}={rendered}"
 
     description = parameter_schema.get("description")
@@ -438,7 +450,15 @@ def _generic_action_details(
     """
 
     try:
-        safe_args = _mask_args(args or {})
+        from ..runtime.tool_result_display import tool_args_full_enabled
+
+        full = tool_args_full_enabled()
+    except Exception:
+        full = False
+    try:
+        # Full display needs the values whole: mask_args would
+        # otherwise truncate long strings as a display-size guard.
+        safe_args = _mask_args(args or {}, truncate=not full)
     except Exception:
         safe_args = {}
     if not isinstance(safe_args, dict):

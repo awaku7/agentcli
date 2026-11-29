@@ -237,13 +237,17 @@ def _mask_browser_action(action: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-def mask_args(args: Any) -> Any:
+def mask_args(args: Any, *, truncate: bool = True) -> Any:
     """Recursively walk arguments and mask secret values.
 
     Also understands browser_playwright-style ``actions`` lists:
     if an action is ``fill``/``keyboard_type`` and its selector looks
     password-related, the ``value`` is masked even though the key is
     just ``value``.
+
+    ``truncate=False`` keeps long strings whole (still secret-masked);
+    the default truncation is a display-size guard for bounded views,
+    and callers that render values in full opt out of it.
     """
     if isinstance(args, dict):
         out: dict[str, Any] = {}
@@ -257,16 +261,16 @@ def mask_args(args: Any) -> Any:
                     if isinstance(item, dict):
                         masked_actions.append(_mask_browser_action(item))
                     else:
-                        masked_actions.append(mask_args(item))
+                        masked_actions.append(mask_args(item, truncate=truncate))
                 out[k] = masked_actions
             else:
-                out[k] = mask_args(v)
+                out[k] = mask_args(v, truncate=truncate)
         return out
     if isinstance(args, list):
-        return [mask_args(item) for item in args]
+        return [mask_args(item, truncate=truncate) for item in args]
     if isinstance(args, str):
         args = _mask_inline_secrets(args)
-        if len(args) > 300:
+        if truncate and len(args) > 300:
             return args[:20] + "...(truncated)..." + args[-20:]
     return args
 

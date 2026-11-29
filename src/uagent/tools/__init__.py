@@ -1792,7 +1792,10 @@ def run_tool(
     # the user can see what a side-effecting call is about to do. Keeping this
     # in the common dispatcher also covers serial and parallel execution.
     if _should_emit_tool_trace(name):
-        _emit_tool_trace(name, args, call_id=display_call_id)
+        if display_call_id:
+            _emit_tool_trace(name, args, call_id=display_call_id)
+        else:
+            _emit_tool_trace(name, args)
     _emit_remote_tool_progress(name, args)
 
     try:
