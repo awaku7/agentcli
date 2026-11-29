@@ -171,6 +171,7 @@ _GENERIC_ACTION_ARG_KEYS = (
     "via",
     "profile",
     "wait_s",
+    "webhook_env",
     "body",
     "code",
     "commands",

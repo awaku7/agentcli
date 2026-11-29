@@ -216,7 +216,7 @@ def describe(args: dict[str, Any]) -> str:
     return str(
         _(
             "describe.summary",
-            default="%(intent)s: %(method)s to %(target)s:%(port)s.",
+            default="%(intent)s: %(method)s.",
             intent=intent,
             method=method,
             target=str(args.get("target") or "<unknown target>"),

@@ -22,7 +22,8 @@
     "param.webhook_env.description": "Teams の webhook URL を格納した環境変数名。",
     "param.timeout_s.description": "タイムアウト。",
     "err.missing_message": "'message' がありません。",
-    "err.exception": "例外"
+    "err.exception": "例外",
+    "describe.action": "Teamsにメッセージを投稿します。"
   },
   "es": {
     "tool.description": "Publicar un mensaje o una carga útil JSON compatible con webhook en una URL de webhook entrante de Microsoft Teams almacenada en una variable de entorno.",
@@ -47,7 +48,8 @@
     "param.webhook_env.description": "Nombre de la variable de entorno que almacena la URL del webhook de Teams.",
     "param.timeout_s.description": "Tiempo de espera.",
     "err.missing_message": "Falta 'message'.",
-    "err.exception": "Excepción"
+    "err.exception": "Excepción",
+    "describe.action": "Publicar un mensaje en Teams."
   },
   "fr": {
     "tool.description": "Publier un message ou une charge utile JSON prise en charge par un webhook sur une URL de webhook entrant Microsoft Teams stockée dans une variable d'environnement.",
@@ -72,7 +74,8 @@
     "param.webhook_env.description": "Nom de la variable d'environnement qui stocke l'URL du webhook Teams.",
     "param.timeout_s.description": "Délai d'expiration.",
     "err.missing_message": "\"message\" manquant.",
-    "err.exception": "Exception"
+    "err.exception": "Exception",
+    "describe.action": "Publier un message sur Teams."
   },
   "ko": {
     "tool.description": "환경 변수에 저장된 Microsoft Teams Incoming Webhook URL로 메시지 또는 webhook에서 지원하는 JSON 페이로드를 전송합니다.",
@@ -97,7 +100,8 @@
     "param.webhook_env.description": "Teams webhook URL이 저장된 환경 변수 이름입니다.",
     "param.timeout_s.description": "타임아웃.",
     "err.missing_message": "'message'가 없습니다.",
-    "err.exception": "예외"
+    "err.exception": "예외",
+    "describe.action": "Teams에 메시지를 게시합니다."
   },
   "de": {
     "tool.description": "Veröffentlichen Sie eine Nachricht oder eine Webhook-unterstützte JSON-Nutzlast an eine eingehende Webhook-URL von Microsoft Teams, die in einer Umgebungsvariablen gespeichert ist.",
@@ -122,7 +126,8 @@
     "param.webhook_env.description": "Name der Umgebungsvariable, die die Teams-Webhook-URL speichert.",
     "param.timeout_s.description": "Zeitüberschreitung.",
     "err.missing_message": "'message' fehlt.",
-    "err.exception": "Ausnahme"
+    "err.exception": "Ausnahme",
+    "describe.action": "Eine Nachricht an Teams posten."
   },
   "it": {
     "tool.description": "Pubblica un messaggio o un payload JSON supportato dal webhook su un URL del webhook in entrata di Microsoft Teams archiviato in una variabile di ambiente.",
@@ -147,7 +152,8 @@
     "param.webhook_env.description": "Nome della variabile di ambiente che memorizza l'URL del webhook di Teams.",
     "param.timeout_s.description": "Tempo scaduto.",
     "err.missing_message": "Manca 'message'.",
-    "err.exception": "Eccezione"
+    "err.exception": "Eccezione",
+    "describe.action": "Pubblicare un messaggio su Teams."
   },
   "ru": {
     "tool.description": "Публикует сообщение или JSON-данные, поддерживаемые webhook, в URL Microsoft Teams Incoming Webhook, хранящийся в переменной окружения.",
@@ -172,7 +178,8 @@
     "param.webhook_env.description": "Имя переменной окружения, хранящей URL webhook Teams.",
     "param.timeout_s.description": "Тайм-аут.",
     "err.missing_message": "Отсутствует «сообщение».",
-    "err.exception": "Исключение"
+    "err.exception": "Исключение",
+    "describe.action": "Опубликовать сообщение в Teams."
   },
   "pt_BR": {
     "tool.description": "Poste uma mensagem ou carga útil JSON compatível com webhook em uma URL de webhook de entrada do Microsoft Teams armazenada em uma variável de ambiente.",
@@ -197,7 +204,8 @@
     "param.webhook_env.description": "Nome da variável de ambiente que armazena a URL do webhook do Teams.",
     "param.timeout_s.description": "Tempo limite.",
     "err.missing_message": "Falta 'message'.",
-    "err.exception": "Exceção"
+    "err.exception": "Exceção",
+    "describe.action": "Postar uma mensagem no Teams."
   },
   "pt": {
     "tool.description": "Poste uma mensagem ou carga útil JSON compatível com webhook em uma URL de webhook de entrada do Microsoft Teams armazenada em uma variável de ambiente.",
@@ -222,7 +230,8 @@
     "param.webhook_env.description": "Nome da variável de ambiente que armazena a URL do webhook do Teams.",
     "param.timeout_s.description": "Tempo limite.",
     "err.missing_message": "Falta 'mensagem'.",
-    "err.exception": "Exceção"
+    "err.exception": "Exceção",
+    "describe.action": "Postar uma mensagem no Teams."
   },
   "id": {
     "tool.description": "Kirim pesan atau payload JSON yang didukung webhook ke Microsoft Teams Incoming Webhook URL yang disimpan di variabel lingkungan.",
@@ -247,7 +256,8 @@
     "param.webhook_env.description": "Nama variabel lingkungan yang menyimpan URL webhook Teams.",
     "param.timeout_s.description": "Waktu habis.",
     "err.missing_message": "'Pesan' tidak ada.",
-    "err.exception": "Pengecualian"
+    "err.exception": "Pengecualian",
+    "describe.action": "Kirim pesan ke Teams."
   },
   "vi": {
     "tool.description": "Đăng thông báo hoặc tải trọng JSON được webhook hỗ trợ lên URL Webhook đến của Microsoft Teams được lưu trữ trong một biến môi trường.",
@@ -272,7 +282,8 @@
     "param.webhook_env.description": "Tên biến môi trường lưu trữ URL webhook của Teams.",
     "param.timeout_s.description": "Hết giờ.",
     "err.missing_message": "Thiếu 'message'.",
-    "err.exception": "Ngoại lệ"
+    "err.exception": "Ngoại lệ",
+    "describe.action": "Đăng tin nhắn lên Teams."
   },
   "pl": {
     "tool.description": "Opublikuj wiadomość lub ładunek JSON obsługiwany przez webhook pod adresem URL przychodzącego webhooka Microsoft Teams przechowywanym w zmiennej środowiskowej.",
@@ -297,7 +308,8 @@
     "param.webhook_env.description": "Nazwa zmiennej środowiskowej przechowującej adres URL elementu webhook aplikacji Teams.",
     "param.timeout_s.description": "Przekroczono limit czasu.",
     "err.missing_message": "Brakująca „wiadomość”.",
-    "err.exception": "Wyjątek"
+    "err.exception": "Wyjątek",
+    "describe.action": "Opublikuj wiadomość w Teams."
   },
   "hi": {
     "tool.description": "एक पर्यावरण चर में संग्रहीत Microsoft Teams इनकमिंग वेबहुक URL पर एक संदेश या वेबहुक-समर्थित JSON पेलोड पोस्ट करें।",
@@ -322,7 +334,8 @@
     "param.webhook_env.description": "पर्यावरण चर नाम जो टीम्स वेबहुक यूआरएल को संग्रहीत करता है।",
     "param.timeout_s.description": "JSON स्ट्रिंग या ऑब्जेक्ट के रूप में कच्चा वेबहुक पेलोड। यदि प्रदान किया गया है, तो इसे इस प्रकार भेजा जाता है।",
     "err.missing_message": "'संदेश' गुम है.",
-    "err.exception": "अपवाद"
+    "err.exception": "अपवाद",
+    "describe.action": "Teams पर संदेश पोस्ट करें."
   },
   "ar": {
     "tool.description": "انشر رسالة أو حمولة JSON مدعومة بخطاف الويب إلى عنوان URL الوارد لـ Webhook الخاص بـ Microsoft Teams والمخزن في متغير بيئة.",
@@ -347,7 +360,8 @@
     "param.webhook_env.description": "اسم متغير البيئة الذي يخزن عنوان URL للخطاف على الويب الخاص بـ Teams.",
     "param.timeout_s.description": "المهلة.",
     "err.missing_message": "\"رسالة\" مفقودة.",
-    "err.exception": "استثناء"
+    "err.exception": "استثناء",
+    "describe.action": "نشر رسالة في Teams."
   },
   "sv": {
     "tool.description": "Lägg upp ett meddelande eller en webhook-stödd JSON-nyttolast till en Microsoft Teams Incoming Webhook-URL lagrad i en miljövariabel.",
@@ -372,7 +386,8 @@
     "param.webhook_env.description": "Namnet på miljövariabeln som lagrar Teams-webhook-URL:en.",
     "param.timeout_s.description": "Tidsgräns.",
     "err.missing_message": "'message' saknas.",
-    "err.exception": "Undantag"
+    "err.exception": "Undantag",
+    "describe.action": "Lägg upp ett meddelande på Teams."
   },
   "sw": {
     "tool.description": "Chapisha ujumbe au upakiaji wa malipo wa JSON unaotumika kwenye mtandao kwa URL ya Timu za Microsoft zinazoingia kwenye mazingira ya Webhook.",
@@ -397,7 +412,8 @@
     "param.webhook_env.description": "Jina tofauti la mazingira ambalo huhifadhi URL za wavuti za Timu.",
     "param.timeout_s.description": "Muda umekwisha.",
     "err.missing_message": "'Ujumbe' unaokosekana.",
-    "err.exception": "Hitilafu"
+    "err.exception": "Hitilafu",
+    "describe.action": "Chapisha ujumbe kwenye Teams."
   },
   "nb": {
     "tool.description": "Publiser en melding eller en JSON-payload som støttes av webhook, til en Microsoft Teams Incoming Webhook-URL lagret i en miljøvariabel.",
@@ -422,7 +438,8 @@
     "param.webhook_env.description": "Navnet på miljøvariabelen som lagrer Teams-webhook-URL-en.",
     "param.timeout_s.description": "Tidsavbrudd.",
     "err.missing_message": "'message' mangler.",
-    "err.exception": "Unntak"
+    "err.exception": "Unntak",
+    "describe.action": "Legg ut en melding på Teams."
   },
   "nl": {
     "tool.description": "Plaats een bericht of een door webhook ondersteunde JSON-payload naar een inkomende webhook-URL van Microsoft Teams die is opgeslagen in een omgevingsvariabele.",
@@ -447,7 +464,8 @@
     "param.webhook_env.description": "Naam van omgevingsvariabele waarin de Teams-webhook-URL wordt opgeslagen.",
     "param.timeout_s.description": "Time-out.",
     "err.missing_message": "Ontbrekend 'bericht'.",
-    "err.exception": "Uitzondering"
+    "err.exception": "Uitzondering",
+    "describe.action": "Een bericht op Teams plaatsen."
   },
   "fi": {
     "tool.description": "Lähetä viesti tai webhookia tukeva JSON-lataus Microsoft Teams Incoming Webhook -osoitteeseen, joka on tallennettu ympäristömuuttujaan.",
@@ -472,7 +490,8 @@
     "param.webhook_env.description": "Ympäristömuuttujan nimi, johon Teams-webhook-URL on tallennettu.",
     "param.timeout_s.description": "Aikakatkaisu.",
     "err.missing_message": "'message' puuttuu.",
-    "err.exception": "Poikkeus"
+    "err.exception": "Poikkeus",
+    "describe.action": "Julkaise viesti Teamsissa."
   },
   "cs": {
     "tool.description": "Odešle zprávu nebo JSON payload podporovaný webhookem na URL Microsoft Teams Incoming Webhook uloženou v proměnné prostředí.",
@@ -497,7 +516,8 @@
     "param.webhook_env.description": "Název proměnné prostředí, která ukládá URL webhooku Teams.",
     "param.timeout_s.description": "Časový limit.",
     "err.missing_message": "Chybí 'message'.",
-    "err.exception": "Výjimka"
+    "err.exception": "Výjimka",
+    "describe.action": "Odeslat zprávu do Teams."
   },
   "uk": {
     "tool.description": "Опублікуйте повідомлення або корисне навантаження JSON, що підтримується веб-хук, до URL-адреси вхідного веб-хуку Microsoft Teams, що зберігається у змінній середовища.",
@@ -522,7 +542,8 @@
     "param.webhook_env.description": "Назва змінної середовища, що зберігає URL webhook Teams.",
     "param.timeout_s.description": "Час очікування.",
     "err.missing_message": "Відсутнє 'message'.",
-    "err.exception": "Виняток"
+    "err.exception": "Виняток",
+    "describe.action": "Опублікувати повідомлення в Teams."
   },
   "tr": {
     "tool.description": "Bir mesajı veya webhook destekli JSON yükünü, bir ortam değişkeninde saklanan Microsoft Teams Incoming Webhook URL'sine gönderir.",
@@ -547,7 +568,8 @@
     "param.webhook_env.description": "Teams webhook URL'sini saklayan ortam değişkeninin adı.",
     "param.timeout_s.description": "Zaman aşımı.",
     "err.missing_message": "'message' eksik.",
-    "err.exception": "İstisna"
+    "err.exception": "İstisna",
+    "describe.action": "Teams'e mesaj gönder."
   },
   "th": {
     "tool.description": "ส่งข้อความหรือ JSON payload ที่รองรับ webhook ไปยัง URL ของ Microsoft Teams Incoming Webhook ที่เก็บไว้ในตัวแปรสภาพแวดล้อม",
@@ -572,7 +594,8 @@
     "param.webhook_env.description": "ชื่อตัวแปรสภาพแวดล้อมที่เก็บ URL ของ Teams webhook",
     "param.timeout_s.description": "หมดเวลา",
     "err.missing_message": "ไม่มี 'message'.",
-    "err.exception": "ข้อยกเว้น"
+    "err.exception": "ข้อยกเว้น",
+    "describe.action": "โพสต์ข้อความไปยัง Teams."
   },
   "zh_CN": {
     "tool.description": "将消息或 webhook 支持的 JSON 负载发送到存储在环境变量中的 Microsoft Teams Incoming Webhook URL。",
@@ -597,7 +620,8 @@
     "param.webhook_env.description": "存储 Teams webhook URL 的环境变量名。",
     "param.timeout_s.description": "超时。",
     "err.missing_message": "缺少 'message'。",
-    "err.exception": "异常"
+    "err.exception": "异常",
+    "describe.action": "向 Teams 发布消息。"
   },
   "zh_TW": {
     "tool.description": "將訊息或 webhook 支援的 JSON 載荷傳送到儲存在環境變數中的 Microsoft Teams Incoming Webhook URL。",
@@ -622,7 +646,8 @@
     "param.webhook_env.description": "儲存 Teams webhook URL 的環境變數名稱。",
     "param.timeout_s.description": "請求逾時秒數。",
     "err.missing_message": "缺少 'message'。",
-    "err.exception": "例外"
+    "err.exception": "例外",
+    "describe.action": "向 Teams 張貼訊息。"
   },
   "bn": {
     "tool.description": "পরিবেশ চলকে সংরক্ষিত Microsoft Teams Incoming Webhook URL-এ একটি বার্তা বা webhook-সমর্থিত JSON payload পাঠায়.",
@@ -647,7 +672,8 @@
     "param.webhook_env.description": "Teams webhook URL যে পরিবেশ চলকে রাখা আছে তার নাম।",
     "param.timeout_s.description": "সময়সীমা।",
     "err.missing_message": "অনুপস্থিত 'বার্তা'।",
-    "err.exception": "ব্যতিক্রম"
+    "err.exception": "ব্যতিক্রম",
+    "describe.action": "Teams-এ বার্তা পোস্ট করুন."
   },
   "fa": {
     "tool.description": "یک پیام یا payload JSON پشتیبانی‌شده توسط webhook را به URL وبهوک ورودی Microsoft Teams که در یک متغیر محیطی ذخیره شده است ارسال می‌کند.",
@@ -672,7 +698,8 @@
     "param.webhook_env.description": "نام متغیر محیطی که URL وبهوک Teams را نگه می‌دارد.",
     "param.timeout_s.description": "تایم اوت.",
     "err.missing_message": "«پیام» وجود ندارد.",
-    "err.exception": "استثناء"
+    "err.exception": "استثناء",
+    "describe.action": "ارسال پیام در Teams."
   },
   "mn": {
     "tool.description": "Орчны хувьсагчид хадгалсан Microsoft Teams Incoming Webhook URL руу мессеж эсвэл webhook дэмждэг JSON payload илгээнэ.",
@@ -697,7 +724,8 @@
     "param.webhook_env.description": "Teams webhook URL-ийг хадгалсан орчны хувьсагчийн нэр.",
     "param.timeout_s.description": "Хугацаа дууссан.",
     "err.missing_message": "'message' алга.",
-    "err.exception": "Үл хамаарах зүйл"
+    "err.exception": "Үл хамаарах зүйл",
+    "describe.action": "Teams рүү мессеж нийтлэх."
   },
   "mr": {
     "tool.description": "पर्यावरण चलामध्ये साठवलेल्या Microsoft Teams Incoming Webhook URL वर संदेश किंवा webhook-समर्थित JSON payload पोस्ट करते.",
@@ -722,7 +750,8 @@
     "param.webhook_env.description": "Teams webhook URL साठवणाऱ्या पर्यावरण चलाचे नाव.",
     "param.timeout_s.description": "कालबाह्य.",
     "err.missing_message": "'संदेश' गहाळ आहे.",
-    "err.exception": "अपवाद"
+    "err.exception": "अपवाद",
+    "describe.action": "Teams वर संदेश पोस्ट करा."
   },
   "el": {
     "tool.description": "Δημοσιεύστε ένα μήνυμα ή ένα ωφέλιμο φορτίο JSON που υποστηρίζεται από webhook σε μια διεύθυνση URL του Microsoft Teams Incoming Webhook που είναι αποθηκευμένη σε μια μεταβλητή περιβάλλοντος.",
@@ -747,7 +776,8 @@
     "param.webhook_env.description": "Όνομα μεταβλητής περιβάλλοντος που αποθηκεύει τη διεύθυνση URL του webhook Teams.",
     "param.timeout_s.description": "Εργαλείο εικονικής μορφής για την εγγραφή εντολών ελέγχου εργαλείων.",
     "err.missing_message": "Η διαμόρφωση δεν βρέθηκε. Εκτελέστε πρώτα το action=init.",
-    "err.exception": "Αποστολή μηνύματος σε προφίλ διακομιστή A2A. Χρησιμοποιήστε μόνο όταν κανένα τοπικό εργαλείο δεν μπορεί να αντικαταστήσει."
+    "err.exception": "Αποστολή μηνύματος σε προφίλ διακομιστή A2A. Χρησιμοποιήστε μόνο όταν κανένα τοπικό εργαλείο δεν μπορεί να αντικαταστήσει.",
+    "describe.action": "Δημοσίευση μηνύματος στο Teams."
   },
   "he": {
     "tool.description": "פרסם הודעה או מטען JSON נתמך ב-webhook לכתובת URL של Microsoft Teams Incoming Webhook המאוחסנת במשתנה סביבה.",
@@ -772,7 +802,8 @@
     "param.webhook_env.description": "שם משתנה סביבה המאחסן את כתובת האתר של Teams webhook.",
     "param.timeout_s.description": "כלי דמה לרישום פקודות שליטה בכלים.",
     "err.missing_message": "התצורה לא נמצאה. הפעל קודם את action=init.",
-    "err.exception": "שלח הודעה לפרופיל שרת A2A. השתמש רק כאשר אין כלי מקומי שיכול להחליף."
+    "err.exception": "שלח הודעה לפרופיל שרת A2A. השתמש רק כאשר אין כלי מקומי שיכול להחליף.",
+    "describe.action": "פרסום הודעה ב-Teams."
   },
   "hu": {
     "tool.description": "Üzenet vagy webhook által támogatott JSON-tartalom közzététele egy környezeti változóban tárolt Microsoft Teams bejövő webhook URL-címére.",
@@ -797,7 +828,8 @@
     "param.webhook_env.description": "A Teams webhook URL-jét tároló környezeti változó neve.",
     "param.timeout_s.description": "Dummy eszköz az eszközök vezérlőparancsok regisztrálásához.",
     "err.missing_message": "A konfiguráció nem található. Először futtassa az action=init parancsot.",
-    "err.exception": "Üzenet küldése egy A2A szerverprofilnak. Csak akkor használja, ha semmilyen helyi eszköz nem helyettesítheti."
+    "err.exception": "Üzenet küldése egy A2A szerverprofilnak. Csak akkor használja, ha semmilyen helyi eszköz nem helyettesítheti.",
+    "describe.action": "Üzenet közzététele a Teams felületén."
   },
   "ro": {
     "tool.description": "Postați un mesaj sau o încărcare utilă JSON acceptată de webhook la o adresă URL a Microsoft Teams Incoming Webhook stocată într-o variabilă de mediu.",
@@ -822,7 +854,8 @@
     "param.webhook_env.description": "Numele variabilei de mediu care stochează adresa URL a webhook-ului Teams.",
     "param.timeout_s.description": "Pauză.",
     "err.missing_message": "Configurația nu a fost găsită. Rulați mai întâi action=init.",
-    "err.exception": "Trimiteți un mesaj către un profil de server A2A. Utilizați numai atunci când niciun instrument local nu poate înlocui."
+    "err.exception": "Trimiteți un mesaj către un profil de server A2A. Utilizați numai atunci când niciun instrument local nu poate înlocui.",
+    "describe.action": "Postează un mesaj în Teams."
   },
   "fil": {
     "tool.description": "Mag-post ng mensahe o JSON payload na suportado ng webhook sa isang Microsoft Teams Incoming Webhook URL na nakaimbak sa isang environment variable.",
@@ -847,7 +880,8 @@
     "param.webhook_env.description": "Pangalan ng variable ng kapaligiran na nag-iimbak ng URL ng webhook ng Teams.",
     "param.timeout_s.description": "Tagal bago mag-timeout.",
     "err.missing_message": "Nawawala ang 'mensahe'.",
-    "err.exception": "Exception"
+    "err.exception": "Exception",
+    "describe.action": "Mag-post ng mensahe sa Teams."
   },
   "ms": {
     "tool.description": "Siarkan mesej atau muatan JSON yang disokong webhook ke URL Webhook Masuk Microsoft Teams yang disimpan dalam pembolehubah persekitaran.",
@@ -872,7 +906,8 @@
     "param.webhook_env.description": "Nama pembolehubah persekitaran yang menyimpan URL webhook Pasukan.",
     "param.timeout_s.description": "tamat masa.",
     "err.missing_message": "Tiada 'mesej'.",
-    "err.exception": "Pengecualian"
+    "err.exception": "Pengecualian",
+    "describe.action": "Siarkan mesej ke Teams."
   },
   "da": {
     "tool.description": "Send en besked eller webhook-understøttet JSON nyttelast til en Microsoft Teams Incoming Webhook-URL gemt i en miljøvariabel.",
@@ -897,7 +932,8 @@
     "param.webhook_env.description": "Navn på miljøvariabel, der gemmer Teams webhook-URL.",
     "param.timeout_s.description": "Tidsgrænse.",
     "err.missing_message": "Mangler 'besked'.",
-    "err.exception": "Undtagelse"
+    "err.exception": "Undtagelse",
+    "describe.action": "Slå en besked op på Teams."
   },
   "nn": {
     "tool.description": "Legg ut en melding eller webhook-støttet JSON nyttelast til en Microsoft Teams Incoming Webhook URL lagret i en miljøvariabel.",
@@ -922,6 +958,7 @@
     "param.webhook_env.description": "Namn på miljøvariabel som lagrer Teams webhook-URL.",
     "param.timeout_s.description": "Tidsavbrudd.",
     "err.missing_message": "Mangler 'melding'.",
-    "err.exception": "Unntak"
+    "err.exception": "Unntak",
+    "describe.action": "Legg ut ei melding på Teams."
   }
 }

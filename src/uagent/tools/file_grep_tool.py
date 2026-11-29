@@ -568,11 +568,10 @@ def run_tool(args: dict[str, Any]) -> str:
 
 def describe(args: dict[str, Any]) -> str:
     """Localized pre-execution action line for UAGENT_SHOW_TOOL_RESULTS=2."""
-    pattern = str((args or {}).get("pattern") or "").strip()
     return _(
         "describe.grep",
-        default="Searching for %(pattern)s",
-    ) % {"pattern": pattern or "?"}
+        default="Search file contents.",
+    )
 
 
 TOOL_DESCRIBER = describe

@@ -37,7 +37,7 @@
     "describe.target_eoj": "%(ip)s (EOJ %(eoj)s)",
     "describe.target_default": "%(ip)s (ملف تعريف العقدة الافتراضي)",
     "describe.value": "; القيمة %(value)s",
-    "describe.summary": "%(action)s على %(target)s%(value)s.",
+    "describe.summary": "%(action)s.",
     "err.unsupported_device": "خطأ: فئة الجهاز '{target}' غير مدعومة حتى الآن.",
     "err.value_required": "حقل القيمة مطلوب لقيمة set_value.",
     "err.unknown_action": "خطأ: إجراء غير معروف '{action}'."
@@ -80,7 +80,7 @@
     "describe.target_eoj": "%(ip)s (EOJ %(eoj)s)",
     "describe.target_default": "%(ip)s (ডিফল্ট নোড প্রোফাইল)",
     "describe.value": "; মান %(value)s",
-    "describe.summary": "%(action)s %(target)s%(value)s এ।",
+    "describe.summary": "%(action)s.",
     "err.unsupported_device": "ত্রুটি: ডিভাইস ক্লাস '{target}' এখনও সমর্থিত নয়৷",
     "err.value_required": "set_value-এর জন্য মান ক্ষেত্র প্রয়োজন।",
     "err.unknown_action": "ত্রুটি: অজানা ক্রিয়া '{action}'৷"
@@ -123,7 +123,7 @@
     "describe.target_eoj": "%(ip)s (EOJ %(eoj)s)",
     "describe.target_default": "%(ip)s (výchozí profil uzlu)",
     "describe.value": "; hodnota %(value)s",
-    "describe.summary": "%(action)s dne %(target)s%(value)s.",
+    "describe.summary": "%(action)s.",
     "err.unsupported_device": "Chyba: Třída zařízení '{target}' zatím není podporována.",
     "err.value_required": "Pole hodnoty je povinné pro set_value.",
     "err.unknown_action": "Chyba: Neznámá akce {action}."
@@ -166,7 +166,7 @@
     "describe.target_eoj": "%(ip)s (EOJ %(eoj)s)",
     "describe.target_default": "%(ip)s (Standardknotenprofil)",
     "describe.value": "; Wert %(value)s",
-    "describe.summary": "%(action)s am %(target)s%(value)s.",
+    "describe.summary": "%(action)s.",
     "err.unsupported_device": "Fehler: Geräteklasse „{target}“ wird noch nicht unterstützt.",
     "err.value_required": "Das Wertfeld ist für set_value erforderlich.",
     "err.unknown_action": "Fehler: Unbekannte Aktion „{action}“."
@@ -209,7 +209,7 @@
     "describe.target_eoj": "%(ip)s (EOJ %(eoj)s)",
     "describe.target_default": "%(ip)s (perfil de nodo predeterminado)",
     "describe.value": "; valor %(value)s",
-    "describe.summary": "%(action)s el %(target)s%(value)s.",
+    "describe.summary": "%(action)s.",
     "err.unsupported_device": "Error: la clase de dispositivo '{target}' aún no es compatible.",
     "err.value_required": "El campo de valor es obligatorio para set_value.",
     "err.unknown_action": "Error: Acción desconocida '{action}'."
@@ -252,7 +252,7 @@
     "describe.target_eoj": "%(ip)s (EOJ %(eoj)s)",
     "describe.target_default": "%(ip)s (نمایه گره پیش فرض)",
     "describe.value": "; مقدار %(value)s",
-    "describe.summary": "%(action)s در %(target)s%(value)s.",
+    "describe.summary": "%(action)s.",
     "err.unsupported_device": "خطا: کلاس دستگاه \"{target}\" هنوز پشتیبانی نمی شود.",
     "err.value_required": "فیلد مقدار برای set_value لازم است.",
     "err.unknown_action": "خطا: عملکرد ناشناخته \"{action}\"."
@@ -295,7 +295,7 @@
     "describe.target_eoj": "%(ip)s (EUVL %(eoj)s)",
     "describe.target_default": "%(ip)s (oletussolmuprofiili)",
     "describe.value": "; arvo %(value)s",
-    "describe.summary": "%(action)s %(target)s%(value)s.",
+    "describe.summary": "%(action)s.",
     "err.unsupported_device": "Virhe: laiteluokkaa '{target}' ei vielä tueta.",
     "err.value_required": "Arvokenttä on pakollinen arvolle set_value.",
     "err.unknown_action": "Virhe: Tuntematon toiminto '{action}'."
@@ -338,7 +338,7 @@
     "describe.target_eoj": "%(ip)s (EOJ %(eoj)s)",
     "describe.target_default": "%(ip)s (profil de nœud par défaut)",
     "describe.value": "; valeur %(value)s",
-    "describe.summary": "%(action)s le %(target)s%(value)s.",
+    "describe.summary": "%(action)s.",
     "err.unsupported_device": "Erreur : la classe d'appareil « {target} » n'est pas encore prise en charge.",
     "err.value_required": "Le champ valeur est obligatoire pour set_value.",
     "err.unknown_action": "Erreur : action inconnue '{action}'."
@@ -381,7 +381,7 @@
     "describe.target_eoj": "%(ip)s (EOJ %(eoj)s)",
     "describe.target_default": "%(ip)s (डिफ़ॉल्ट नोड प्रोफ़ाइल)",
     "describe.value": "; मान %(value)s",
-    "describe.summary": "%(action)s पर %(target)s%(value)s.",
+    "describe.summary": "%(action)s.",
     "err.unsupported_device": "त्रुटि: डिवाइस क्लास '{target}' अभी तक समर्थित नहीं है।",
     "err.value_required": "set_value के लिए मान फ़ील्ड आवश्यक है।",
     "err.unknown_action": "त्रुटि: अज्ञात क्रिया '{action}'।"
@@ -424,7 +424,7 @@
     "describe.target_eoj": "%(ip)s (EOJ %(eoj)s)",
     "describe.target_default": "%(ip)s (profil simpul default)",
     "describe.value": "; nilai %(value)s",
-    "describe.summary": "%(action)s pada %(target)s%(value)s.",
+    "describe.summary": "%(action)s.",
     "err.unsupported_device": "Kesalahan: Kelas perangkat '{target}' belum didukung.",
     "err.value_required": "Bidang nilai wajib diisi untuk set_value.",
     "err.unknown_action": "Kesalahan: Tindakan tidak diketahui '{action}'."
@@ -467,7 +467,7 @@
     "describe.target_eoj": "%(ip)s (EOJ %(eoj)s)",
     "describe.target_default": "%(ip)s (profilo nodo predefinito)",
     "describe.value": "; valore %(value)s",
-    "describe.summary": "%(action)s il %(target)s%(value)s.",
+    "describe.summary": "%(action)s.",
     "err.unsupported_device": "Errore: la classe del dispositivo \"{target}\" non è ancora supportata.",
     "err.value_required": "Il campo valore è obbligatorio per set_value.",
     "err.unknown_action": "Errore: azione sconosciuta '{action}'."
@@ -510,7 +510,7 @@
     "describe.target_eoj": "%(ip)s（EOJ %(eoj)s）",
     "describe.target_default": "%(ip)s（ノードプロファイルの既定オブジェクト）",
     "describe.value": "、値 %(value)s",
-    "describe.summary": "%(target)sに%(action)sします%(value)s。",
+    "describe.summary": "%(action)sします。",
     "err.unsupported_device": "エラー: デバイスクラス '{target}' はまだサポートされていません。",
     "err.value_required": "set_value には value フィールドが必要です。",
     "err.unknown_action": "エラー: 不明なアクション '{action}'。"
@@ -553,7 +553,7 @@
     "describe.target_eoj": "%(ip)s(EOJ %(eoj)s)",
     "describe.target_default": "%(ip)s(기본 노드 프로필)",
     "describe.value": "; 값 %(value)s",
-    "describe.summary": "%(target)s%(value)s의 %(action)s입니다.",
+    "describe.summary": "%(action)s.",
     "err.unsupported_device": "오류: 장치 클래스 '{target}'은(는) 아직 지원되지 않습니다.",
     "err.value_required": "set_value에는 값 필드가 필요합니다.",
     "err.unknown_action": "오류: 알 수 없는 작업 '{action}'."
@@ -596,7 +596,7 @@
     "describe.target_eoj": "%(ip)s (EOJ %(eoj)s)",
     "describe.target_default": "%(ip)s (өгөгдмөл зангилааны профайл)",
     "describe.value": "; утга %(value)s",
-    "describe.summary": "%(target)s%(value)s дээр %(action)s.",
+    "describe.summary": "%(action)s.",
     "err.unsupported_device": "Алдаа: '{target}' төхөөрөмжийн анги хараахан дэмжигдээгүй байна.",
     "err.value_required": "Тодорхой_утгад утгын талбар шаардлагатай.",
     "err.unknown_action": "Алдаа: Үл мэдэгдэх үйлдэл '{action}'."
@@ -639,7 +639,7 @@
     "describe.target_eoj": "%(ip)s (EOJ %(eoj)s)",
     "describe.target_default": "%(ip)s (डीफॉल्ट नोड प्रोफाइल)",
     "describe.value": "; मूल्य %(value)s",
-    "describe.summary": "%(target)s%(value)s रोजी %(action)s.",
+    "describe.summary": "%(action)s.",
     "err.unsupported_device": "त्रुटी: डिव्हाइस वर्ग '{target}' अद्याप समर्थित नाही.",
     "err.value_required": "set_value साठी मूल्य फील्ड आवश्यक आहे.",
     "err.unknown_action": "त्रुटी: अज्ञात क्रिया '{action}'."
@@ -682,7 +682,7 @@
     "describe.target_eoj": "%(ip)s (EOJ %(eoj)s)",
     "describe.target_default": "%(ip)s (προεπιλεγμένο προφίλ κόμβου)",
     "describe.value": "; τιμή %(value)s",
-    "describe.summary": "%(action)s στις %(target)s%(value)s.",
+    "describe.summary": "%(action)s.",
     "err.unsupported_device": "Σφάλμα: Η κατηγορία συσκευής \"{target}\" δεν υποστηρίζεται ακόμη.",
     "err.value_required": "Το πεδίο τιμής απαιτείται για το set_value.",
     "err.unknown_action": "Σφάλμα: Άγνωστη ενέργεια \"{action}\"."
@@ -725,7 +725,7 @@
     "describe.target_eoj": "%(ip)s (EOJ %(eoj)s)",
     "describe.target_default": "%(ip)s (פרופיל צומת ברירת מחדל)",
     "describe.value": "; ערך %(value)s",
-    "describe.summary": "%(action)s ב-%(target)s%(value)s.",
+    "describe.summary": "%(action)s.",
     "err.unsupported_device": "שגיאה: מחלקת המכשיר '{target}' אינה נתמכת עדיין.",
     "err.value_required": "שדה הערך נדרש עבור set_value.",
     "err.unknown_action": "שגיאה: פעולה לא ידועה '{action}'."
@@ -768,7 +768,7 @@
     "describe.target_eoj": "%(ip)s (EOJ %(eoj)s)",
     "describe.target_default": "%(ip)s (alapértelmezett csomópontprofil)",
     "describe.value": "; érték %(value)s",
-    "describe.summary": "%(action)s, %(target)s%(value)s.",
+    "describe.summary": "%(action)s.",
     "err.unsupported_device": "Hiba: A „{target}” eszközosztály még nem támogatott.",
     "err.value_required": "Az érték mező kitöltése kötelező a set_value esetén.",
     "err.unknown_action": "Hiba: Ismeretlen művelet „{action}”."
@@ -811,7 +811,7 @@
     "describe.target_eoj": "%(ip)s (EOJ %(eoj)s)",
     "describe.target_default": "%(ip)s (profil de nod implicit)",
     "describe.value": "; valoarea %(value)s",
-    "describe.summary": "%(action)s pe %(target)s%(value)s.",
+    "describe.summary": "%(action)s.",
     "err.unsupported_device": "Eroare: clasa de dispozitiv „{target}” nu este încă acceptată.",
     "err.value_required": "Câmpul valoare este obligatoriu pentru set_value.",
     "err.unknown_action": "Eroare: acțiune necunoscută „{action}”."
@@ -854,7 +854,7 @@
     "describe.target_eoj": "%(ip)s (EOJ %(eoj)s)",
     "describe.target_default": "%(ip)s (standard nodeprofil)",
     "describe.value": "; verdi %(value)s",
-    "describe.summary": "%(action)s på %(target)s%(value)s.",
+    "describe.summary": "%(action)s.",
     "err.unsupported_device": "Feil: Enhetsklassen '{target}' støttes ikke ennå.",
     "err.value_required": "Verdifeltet er obligatorisk for set_value.",
     "err.unknown_action": "Feil: Ukjent handling '{action}'."
@@ -897,7 +897,7 @@
     "describe.target_eoj": "%(ip)s (EOJ %(eoj)s)",
     "describe.target_default": "%(ip)s (standaard knooppuntprofiel)",
     "describe.value": "; waarde %(value)s",
-    "describe.summary": "%(action)s op %(target)s%(value)s.",
+    "describe.summary": "%(action)s.",
     "err.unsupported_device": "Fout: Apparaatklasse '{target}' wordt nog niet ondersteund.",
     "err.value_required": "Het waardeveld is vereist voor set_value.",
     "err.unknown_action": "Fout: onbekende actie '{action}'."
@@ -940,7 +940,7 @@
     "describe.target_eoj": "%(ip)s (EOJ %(eoj)s)",
     "describe.target_default": "%(ip)s (domyślny profil węzła)",
     "describe.value": "; wartość %(value)s",
-    "describe.summary": "%(action)s w dniu %(target)s%(value)s.",
+    "describe.summary": "%(action)s.",
     "err.unsupported_device": "Błąd: klasa urządzenia „{target}” nie jest jeszcze obsługiwana.",
     "err.value_required": "Pole wartości jest wymagane dla set_value.",
     "err.unknown_action": "Błąd: nieznane działanie „{action}”."
@@ -983,7 +983,7 @@
     "describe.target_eoj": "%(ip)s (EOJ %(eoj)s)",
     "describe.target_default": "%(ip)s (perfil de nó padrão)",
     "describe.value": "; valor %(value)s",
-    "describe.summary": "%(action)s em %(target)s%(value)s.",
+    "describe.summary": "%(action)s.",
     "err.unsupported_device": "Erro: a classe de dispositivo '{target}' ainda não é compatível.",
     "err.value_required": "O campo de valor é obrigatório para set_value.",
     "err.unknown_action": "Erro: Ação desconhecida '{action}'."
@@ -1026,7 +1026,7 @@
     "describe.target_eoj": "%(ip)s (EOJ %(eoj)s)",
     "describe.target_default": "%(ip)s (perfil de nó padrão)",
     "describe.value": "; valor %(value)s",
-    "describe.summary": "%(action)s em %(target)s%(value)s.",
+    "describe.summary": "%(action)s.",
     "err.unsupported_device": "Erro: a classe de dispositivo '{target}' ainda não é compatível.",
     "err.value_required": "O campo de valor é obrigatório para set_value.",
     "err.unknown_action": "Erro: Ação desconhecida '{action}'."
@@ -1069,7 +1069,7 @@
     "describe.target_eoj": "%(ip)s (EOJ %(eoj)s)",
     "describe.target_default": "%(ip)s (профиль узла по умолчанию)",
     "describe.value": "; значение %(value)s",
-    "describe.summary": "%(action)s %(target)s%(value)s.",
+    "describe.summary": "%(action)s.",
     "err.unsupported_device": "Ошибка: класс устройства «{target}» еще не поддерживается.",
     "err.value_required": "Поле значения является обязательным для set_value.",
     "err.unknown_action": "Ошибка: неизвестное действие «{action}»."
@@ -1112,7 +1112,7 @@
     "describe.target_eoj": "%(ip)s (EOJ %(eoj)s)",
     "describe.target_default": "%(ip)s (standardnodprofil)",
     "describe.value": "; värde %(value)s",
-    "describe.summary": "%(action)s på %(target)s%(value)s.",
+    "describe.summary": "%(action)s.",
     "err.unsupported_device": "Fel: Enhetsklassen '{target}' stöds inte ännu.",
     "err.value_required": "Värdefältet krävs för set_value.",
     "err.unknown_action": "Fel: Okänd åtgärd '{action}'."
@@ -1155,7 +1155,7 @@
     "describe.target_eoj": "%(ip)s (EOJ %(eoj)s)",
     "describe.target_default": "%(ip)s (wasifu wa nodi chaguomsingi)",
     "describe.value": "; thamani %(value)s",
-    "describe.summary": "%(action)s kwenye %(target)s%(value)s.",
+    "describe.summary": "%(action)s.",
     "err.unsupported_device": "Hitilafu: Daraja la kifaa '{target}' bado halitumiki.",
     "err.value_required": "Sehemu ya thamani inahitajika kwa set_value.",
     "err.unknown_action": "Hitilafu: Kitendo '{action}' kisichojulikana."
@@ -1198,7 +1198,7 @@
     "describe.target_eoj": "%(ip)s (อีโอเจ %(eoj)s)",
     "describe.target_default": "%(ip)s (โปรไฟล์โหนดเริ่มต้น)",
     "describe.value": "; ค่า%(value)s",
-    "describe.summary": "%(action)s เมื่อ %(target)s%(value)s",
+    "describe.summary": "%(action)s.",
     "err.unsupported_device": "ข้อผิดพลาด: ยังไม่รองรับคลาสอุปกรณ์ '{target}'",
     "err.value_required": "ต้องระบุฟิลด์ค่าสำหรับ set_value",
     "err.unknown_action": "ข้อผิดพลาด: การกระทำที่ไม่รู้จัก '{action}'"
@@ -1241,7 +1241,7 @@
     "describe.target_eoj": "%(ip)s (EOJ %(eoj)s)",
     "describe.target_default": "%(ip)s (varsayılan düğüm profili)",
     "describe.value": "; değer %(value)s",
-    "describe.summary": "%(action)s, %(target)s%(value)s.",
+    "describe.summary": "%(action)s.",
     "err.unsupported_device": "Hata: '{target}' cihaz sınıfı henüz desteklenmiyor.",
     "err.value_required": "set_value için değer alanı gereklidir.",
     "err.unknown_action": "Hata: Bilinmeyen eylem '{action}'."
@@ -1284,7 +1284,7 @@
     "describe.target_eoj": "%(ip)s (EOJ %(eoj)s)",
     "describe.target_default": "%(ip)s (профіль вузла за замовчуванням)",
     "describe.value": "; значення %(value)s",
-    "describe.summary": "%(action)s %(target)s%(value)s.",
+    "describe.summary": "%(action)s.",
     "err.unsupported_device": "Помилка: клас пристрою \"{target}\" ще не підтримується.",
     "err.value_required": "Поле значення є обов’язковим для параметра set_value.",
     "err.unknown_action": "Помилка: невідома дія \"{action}\"."
@@ -1327,7 +1327,7 @@
     "describe.target_eoj": "%(ip)s (EOJ %(eoj)s)",
     "describe.target_default": "%(ip)s (cấu hình nút mặc định)",
     "describe.value": "; giá trị %(value)s",
-    "describe.summary": "%(action)s trên %(target)s%(value)s.",
+    "describe.summary": "%(action)s.",
     "err.unsupported_device": "Lỗi: Loại thiết bị '{target}' chưa được hỗ trợ.",
     "err.value_required": "Trường giá trị là bắt buộc cho set_value.",
     "err.unknown_action": "Lỗi: Hành động không xác định '{action}'."
@@ -1370,7 +1370,7 @@
     "describe.target_eoj": "%(ip)s (EOJ %(eoj)s)",
     "describe.target_default": "%(ip)s（默认节点配置文件）",
     "describe.value": ";值 %(value)s",
-    "describe.summary": "%(action)s 于 %(target)s%(value)s。",
+    "describe.summary": "%(action)s。",
     "err.unsupported_device": "错误：尚不支持设备类“{target}”。",
     "err.value_required": "set_value 需要 value 字段。",
     "err.unknown_action": "错误：未知操作“{action}”。"
@@ -1413,7 +1413,7 @@
     "describe.target_eoj": "%(ip)s (EOJ %(eoj)s)",
     "describe.target_default": "%(ip)s（預設節點設定檔）",
     "describe.value": ";值 %(value)s",
-    "describe.summary": "%(action)s 於 %(target)s%(value)s。",
+    "describe.summary": "%(action)s。",
     "err.unsupported_device": "錯誤：尚不支援設備類別“{target}”。",
     "err.value_required": "set_value 需要 value 欄位。",
     "err.unknown_action": "錯誤：未知操作“{action}”。"
@@ -1456,7 +1456,7 @@
     "describe.target_eoj": "%(ip)s (EOJ %(eoj)s)",
     "describe.target_default": "%(ip)s (default na profile ng node)",
     "describe.value": "; halaga %(value)s",
-    "describe.summary": "%(action)s sa %(target)s%(value)s.",
+    "describe.summary": "%(action)s.",
     "err.unsupported_device": "Error: Ang klase ng device na '{target}' ay hindi pa sinusuportahan.",
     "err.value_required": "Kinakailangan ang field ng value para sa set_value.",
     "err.unknown_action": "Error: Hindi kilalang aksyon '{action}'."
@@ -1499,7 +1499,7 @@
     "describe.target_eoj": "%(ip)s (EOJ %(eoj)s)",
     "describe.target_default": "%(ip)s (profil nod lalai)",
     "describe.value": "; nilai %(value)s",
-    "describe.summary": "%(action)s pada %(target)s%(value)s.",
+    "describe.summary": "%(action)s.",
     "err.unsupported_device": "Ralat: Kelas peranti '{target}' belum disokong lagi.",
     "err.value_required": "Medan nilai diperlukan untuk set_value.",
     "err.unknown_action": "Ralat: Tindakan tidak diketahui '{action}'."
@@ -1542,7 +1542,7 @@
     "describe.target_eoj": "%(ip)s (EOJ %(eoj)s)",
     "describe.target_default": "%(ip)s (standard nodeprofil)",
     "describe.value": "; værdi %(value)s",
-    "describe.summary": "%(action)s på %(target)s%(value)s.",
+    "describe.summary": "%(action)s.",
     "err.unsupported_device": "Fejl: Enhedsklassen '{target}' er ikke understøttet endnu.",
     "err.value_required": "Værdifeltet er påkrævet for sæt_værdi.",
     "err.unknown_action": "Fejl: Ukendt handling '{action}'."
@@ -1585,7 +1585,7 @@
     "describe.target_eoj": "%(ip)s (EOJ %(eoj)s)",
     "describe.target_default": "%(ip)s (default node profile)",
     "describe.value": "; value %(value)s",
-    "describe.summary": "%(action)s on %(target)s%(value)s.",
+    "describe.summary": "%(action)s.",
     "err.unsupported_device": "Feil: Enhetsklassen '{target}' støttes ikke ennå.",
     "err.value_required": "Verdifeltet er obligatorisk for set_value.",
     "err.unknown_action": "Feil: Ukjend handling '{action}'."

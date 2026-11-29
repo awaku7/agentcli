@@ -25,7 +25,8 @@
     "param.timeout.description": "مهلة الطلب بالثواني.",
     "param.max_bytes.description": "الحد الأقصى لحجم الاستجابة بالبايت.",
     "param.ssl.description": "التحقق من TLS شهادة.",
-    "param.parse_json.description": "تحليل استجابة JSON إلى response_json عندما يكون ذلك ممكنًا."
+    "param.parse_json.description": "تحليل استجابة JSON إلى response_json عندما يكون ذلك ممكنًا.",
+    "describe.action": "إرسال طلب HTTP."
   },
   "bn": {
     "tool.description": "REST বা HTTP API-তে HTTP অনুরোধ পাঠায় এবং status, headers ও response body ফেরত দেয়। JSON, form ও text request body সমর্থন করে। GET/HEAD/OPTIONS অনুরোধ read-only; write method ডিফল্টভাবে serial থাকে।",
@@ -53,7 +54,8 @@
     "param.timeout.description": "অনুরোধের timeout সেকেন্ডে।",
     "param.max_bytes.description": "Response-এর সর্বোচ্চ আকার bytes-এ।",
     "param.ssl.description": "TLS certificate যাচাই করুন।",
-    "param.parse_json.description": "সম্ভব হলে JSON response-কে response_json হিসেবে parse করুন।"
+    "param.parse_json.description": "সম্ভব হলে JSON response-কে response_json হিসেবে parse করুন।",
+    "describe.action": "HTTP অনুরোধ পাঠান."
   },
   "cs": {
     "tool.description": "Odeslat požadavek HTTP na REST nebo HTTP API a vrátit stav, záhlaví a tělo odpovědi. Podporuje JSON, formuláře a textové požadavky. Požadavky GET/HEAD/OPTIONS jsou pouze pro čtení; metody zápisu zůstávají ve výchozím nastavení sériové.",
@@ -81,7 +83,8 @@
     "param.timeout.description": "Časový limit požadavku v sekundách.",
     "param.max_bytes.description": "Maximální velikost odpovědi v bajtech.",
     "param.ssl.description": "Ověřit certifikáty TLS.",
-    "param.parse_json.description": "Pokud je to možné, analyzujte odpověď JSON do response_json."
+    "param.parse_json.description": "Pokud je to možné, analyzujte odpověď JSON do response_json.",
+    "describe.action": "Odeslat požadavek HTTP."
   },
   "da": {
     "tool.description": "Send en HTTP-anmodning til en REST eller HTTP API og returner status, overskrifter og svartekst. Understøtter JSON, formular- og tekstanmodningstekster. GET/HEAD/OPTIONS anmodninger er skrivebeskyttet; skrivemetoder forbliver serielle som standard.",
@@ -109,7 +112,8 @@
     "param.timeout.description": "Anmod om timeout i sekunder.",
     "param.max_bytes.description": "Maksimal svarstørrelse i bytes.",
     "param.ssl.description": "Kontrollér TLS-certifikater.",
-    "param.parse_json.description": "Parse et JSON-svar i response_json, når det er muligt."
+    "param.parse_json.description": "Parse et JSON-svar i response_json, når det er muligt.",
+    "describe.action": "Send en HTTP-anmodning."
   },
   "de": {
     "tool.description": "Senden Sie eine HTTP-Anfrage an einen REST oder HTTP API und geben Sie den Status, die Header und den Antworttext zurück. Unterstützt JSON-, Formular- und Textanfragetexte. GET/HEAD/OPTIONS Anfragen sind schreibgeschützt; Schreibmethoden bleiben standardmäßig seriell.",
@@ -137,7 +141,8 @@
     "param.timeout.description": "Anfrage-Timeout in Sekunden.",
     "param.max_bytes.description": "Maximale Antwortgröße in Bytes.",
     "param.ssl.description": "Überprüfen Sie TLS-Zertifikate.",
-    "param.parse_json.description": "Parsen Sie eine JSON-Antwort in response_json, wenn möglich."
+    "param.parse_json.description": "Parsen Sie eine JSON-Antwort in response_json, wenn möglich.",
+    "describe.action": "Eine HTTP-Anfrage senden."
   },
   "el": {
     "tool.description": "Στείλτε ένα αίτημα HTTP σε REST ή HTTP API και επιστρέψτε την κατάσταση, τις κεφαλίδες και το σώμα απάντησης.",
@@ -165,7 +170,8 @@
     "param.timeout.description": "Αίτημα λήξης χρόνου σε δευτερόλεπτα.",
     "param.max_bytes.description": "Μέγιστο μέγεθος απόκρισης σε byte.",
     "param.ssl.description": "Επαληθεύστε τα πιστοποιητικά TLS.",
-    "param.parse_json.description": "Αναλύστε μια απάντηση JSON σε response_json όταν είναι δυνατόν."
+    "param.parse_json.description": "Αναλύστε μια απάντηση JSON σε response_json όταν είναι δυνατόν.",
+    "describe.action": "Αποστολή αιτήματος HTTP."
   },
   "es": {
     "tool.description": "Envíe una solicitud HTTP a REST o HTTP API y devuelva el estado, los encabezados y el cuerpo de la respuesta. Admite cuerpos de solicitud de texto, formularios y JSON. Las solicitudes GET/HEAD/OPTIONS son de solo lectura; Los métodos de escritura permanecen en serie de forma predeterminada.",
@@ -193,7 +199,8 @@
       "DELETE API",
       "HTTP cliente",
       "Postman"
-    ]
+    ],
+    "describe.action": "Enviar una solicitud HTTP."
   },
   "fa": {
     "tool.description": "یک درخواست HTTP را به یک REST یا HTTP API ارسال کنید و وضعیت، هدرها و بدنه پاسخ را برگردانید.",
@@ -221,7 +228,8 @@
     "param.timeout.description": "درخواست زمان در ثانیه. گواهینامه‌ها. DELETE API، HTTP مشتری، Postman",
     "param.max_bytes.description": "حداکثر اندازهٔ response بر حسب bytes.",
     "param.ssl.description": "گواهی‌های TLS را بررسی کنید.",
-    "param.parse_json.description": "در صورت امکان response نوع JSON را در response_json parse کنید."
+    "param.parse_json.description": "در صورت امکان response نوع JSON را در response_json parse کنید.",
+    "describe.action": "ارسال یک درخواست HTTP."
   },
   "fi": {
     "tool.description": "Lähetä HTTP-pyyntö numeroon REST tai HTTP API ja palauta tila, otsikot ja vastauksen teksti. Tukee JSON-, lomake- ja tekstipyyntötekstejä. GET/HEAD/OPTIONS pyynnöt ovat vain luku -tilassa; kirjoitusmenetelmät pysyvät oletusarvoisesti sarjamuotoisina.",
@@ -249,7 +257,8 @@
     "param.timeout.description": "Pyydä aikakatkaisua sekunneissa.",
     "param.max_bytes.description": "Vastauksen enimmäiskoko tavuina.",
     "param.ssl.description": "Tarkista TLS-varmenteet.",
-    "param.parse_json.description": "Järjestele JSON-vastaus kohteeseen response_json, kun mahdollista."
+    "param.parse_json.description": "Järjestele JSON-vastaus kohteeseen response_json, kun mahdollista.",
+    "describe.action": "Lähetä HTTP-pyyntö."
   },
   "fil": {
     "tool.description": "Magpadala ng HTTP na kahilingan sa isang REST o HTTP API at ibalik ang status, mga header, at katawan ng tugon. Sinusuportahan ang JSON, form, at text request body. Ang mga kahilingan sa GET/HEAD/OPTIONS ay read-only; mananatiling serial ang mga paraan ng pagsulat bilang default.",
@@ -279,7 +288,8 @@
     "param.timeout.description": "Humiling ng timeout sa ilang segundo.",
     "param.max_bytes.description": "Pinakamataas na laki ng tugon sa bytes.",
     "param.ssl.description": "I-verify ang mga TLS certificate.",
-    "param.parse_json.description": "Mag-parse ng JSON na tugon sa response_json kapag posible."
+    "param.parse_json.description": "Mag-parse ng JSON na tugon sa response_json kapag posible.",
+    "describe.action": "Magpadala ng HTTP request."
   },
   "fr": {
     "tool.description": "Envoyez une requête HTTP à un REST ou HTTP API et renvoyez le statut, les en-têtes et le corps de la réponse. Prend en charge les corps de requête JSON, de formulaire et de texte. Les requêtes GET/HEAD/OPTIONS sont en lecture seule ; les méthodes d'écriture restent en série par défaut.",
@@ -307,7 +317,8 @@
       "DELETE API",
       "HTTP client",
       "Postman"
-    ]
+    ],
+    "describe.action": "Envoyer une requête HTTP."
   },
   "he": {
     "tool.description": "שלח בקשה של HTTP ל-REST או HTTP API והחזר את הסטטוס, הכותרות וגוף התגובה.",
@@ -335,7 +346,8 @@
     "param.timeout.description": "בקש פסק זמן תוך שניות.",
     "param.max_bytes.description": "גודל תגובה מקסימלי ב-bytes.",
     "param.ssl.description": "אמת אישורי TLS.",
-    "param.parse_json.description": "נתח תגובה JSON ל-response_json כשאפשר."
+    "param.parse_json.description": "נתח תגובה JSON ל-response_json כשאפשר.",
+    "describe.action": "שליחת בקשת HTTP."
   },
   "hi": {
     "tool.description": "REST या HTTP API को HTTP अनुरोध भेजता है और status, headers तथा response body लौटाता है। JSON, form और text request body समर्थित हैं। GET/HEAD/OPTIONS अनुरोध read-only हैं; write method डिफ़ॉल्ट रूप से serial रहते हैं।",
@@ -363,7 +375,8 @@
     "param.timeout.description": "अनुरोध timeout सेकंड में।",
     "param.max_bytes.description": "Response का अधिकतम आकार bytes में।",
     "param.ssl.description": "TLS certificate सत्यापित करें।",
-    "param.parse_json.description": "संभव होने पर JSON response को response_json में parse करें।"
+    "param.parse_json.description": "संभव होने पर JSON response को response_json में parse करें।",
+    "describe.action": "HTTP अनुरोध भेजें."
   },
   "hu": {
     "tool.description": "Küldjön egy HTTP kérést egy REST vagy HTTP API címre, és adja vissza az állapotot, a fejléceket és a válasz törzsét. Támogatja a JSON, űrlap- és szöveges kérések törzseit. A GET/HEAD/OPTIONS kérések csak olvashatók; az írási metódusok alapértelmezés szerint soros maradnak.",
@@ -391,7 +404,8 @@
     "param.timeout.description": "Időtúllépés kérése másodpercben.",
     "param.max_bytes.description": "Maximális válaszméret bájtban.",
     "param.ssl.description": "Ellenőrizze a TLS-tanúsítványokat.",
-    "param.parse_json.description": "Ha lehetséges, elemezze a JSON választ a response_json fájlba."
+    "param.parse_json.description": "Ha lehetséges, elemezze a JSON választ a response_json fájlba.",
+    "describe.action": "HTTP kérés küldése."
   },
   "id": {
     "tool.description": "Kirim permintaan HTTP ke REST atau HTTP API dan kembalikan status, header, dan isi respons. Mendukung JSON, formulir, dan badan permintaan teks. GET/HEAD/OPTIONS permintaan bersifat hanya baca; metode penulisan tetap serial secara default.",
@@ -419,7 +433,8 @@
       "DELETE API",
       "HTTP klien",
       "Postman"
-    ]
+    ],
+    "describe.action": "Kirim permintaan HTTP."
   },
   "it": {
     "tool.description": "Invia una richiesta HTTP a REST o HTTP API e restituisce lo stato, le intestazioni e il corpo della risposta. Supporta JSON, moduli e corpi di richieste di testo. Le richieste GET/HEAD/OPTIONS sono di sola lettura; i metodi di scrittura rimangono seriali per impostazione predefinita.",
@@ -447,7 +462,8 @@
       "DELETE API",
       "HTTP client",
       "Postman"
-    ]
+    ],
+    "describe.action": "Inviare una richiesta HTTP."
   },
   "ja": {
     "tool.description": "指定URLにHTTPリクエストを送り、応答のステータス・ヘッダー・本文を返します。JSON・フォーム・テキスト形式の本文を送信できます。",
@@ -475,7 +491,8 @@
     "param.timeout.description": "リクエストのタイムアウト秒数。",
     "param.max_bytes.description": "レスポンスの最大サイズ（バイト）。",
     "param.ssl.description": "TLS証明書を検証します。",
-    "param.parse_json.description": "可能な場合、JSONレスポンスを response_json として解析します。"
+    "param.parse_json.description": "可能な場合、JSONレスポンスを response_json として解析します。",
+    "describe.action": "HTTPリクエストを送信します。"
   },
   "ko": {
     "tool.description": "HTTP 요청을 REST 또는 HTTP API로 보내고 상태, 헤더 및 응답 본문을 반환합니다. JSON, 양식 및 텍스트 요청 본문을 지원합니다. GET/HEAD/OPTIONS 요청은 읽기 전용입니다. 쓰기 메소드는 기본적으로 직렬로 유지됩니다.",
@@ -503,7 +520,8 @@
       "DELETE API",
       "HTTP 클라이언트",
       "Postman"
-    ]
+    ],
+    "describe.action": "HTTP 요청을 보냅니다."
   },
   "mn": {
     "tool.description": "REST эсвэл HTTP API руу HTTP хүсэлт илгээж, статус, толгой хэсэг болон хариултын хэсгийг буцаана уу.",
@@ -531,7 +549,8 @@
     "param.timeout.description": "Хүсэлтийн хугацаа секундээр.",
     "param.max_bytes.description": "Байт дахь хариултын дээд хэмжээ.",
     "param.ssl.description": "TLS гэрчилгээг шалгана.",
-    "param.parse_json.description": "Боломжтой бол JSON хариултыг response_json болгон задлан шинжилнэ үү."
+    "param.parse_json.description": "Боломжтой бол JSON хариултыг response_json болгон задлан шинжилнэ үү.",
+    "describe.action": "HTTP хүсэлт илгээх."
   },
   "mr": {
     "tool.description": "REST किंवा HTTP API कडे HTTP विनंती पाठवते आणि status, headers व response body परत करते. JSON, form आणि text request body समर्थित आहेत. GET/HEAD/OPTIONS विनंत्या read-only आहेत; write method डीफॉल्टने serial राहतात.",
@@ -559,7 +578,8 @@
     "param.timeout.description": "विनंत्या कालबाह्य सेकंदात.",
     "param.max_bytes.description": "बाइट्समध्ये कमाल प्रतिसाद आकार.",
     "param.ssl.description": "TLS प्रमाणपत्रांची पडताळणी करा.",
-    "param.parse_json.description": "शक्य असल्यास JSON response चे response_json मध्ये parse करा."
+    "param.parse_json.description": "शक्य असल्यास JSON response चे response_json मध्ये parse करा.",
+    "describe.action": "HTTP विनंती पाठवा."
   },
   "ms": {
     "tool.description": "Hantar permintaan HTTP ke REST atau HTTP API dan kembalikan status, pengepala dan badan respons. Menyokong JSON, borang dan badan permintaan teks. Permintaan GET/HEAD/OPTIONS adalah baca sahaja; kaedah tulis kekal bersiri secara lalai.",
@@ -587,7 +607,8 @@
     "param.timeout.description": "Minta tamat masa dalam beberapa saat.",
     "param.max_bytes.description": "Saiz tindak balas maksimum dalam bait.",
     "param.ssl.description": "Sahkan sijil TLS.",
-    "param.parse_json.description": "Menghuraikan respons JSON ke dalam response_json apabila boleh."
+    "param.parse_json.description": "Menghuraikan respons JSON ke dalam response_json apabila boleh.",
+    "describe.action": "Hantar permintaan HTTP."
   },
   "nb": {
     "tool.description": "Send en HTTP-forespørsel til en REST eller HTTP API og returner status, overskrifter og svartekst. Støtter JSON, skjema- og tekstforespørselstekster. GET/HEAD/OPTIONS forespørsler er skrivebeskyttet; skrivemetoder forblir serielle som standard.",
@@ -615,7 +636,8 @@
     "param.timeout.description": "Be om tidsavbrudd på sekunder.",
     "param.max_bytes.description": "Maksimal svarstørrelse i bytes.",
     "param.ssl.description": "Bekreft TLS-sertifikater.",
-    "param.parse_json.description": "Parse et JSON-svar til response_json når det er mulig."
+    "param.parse_json.description": "Parse et JSON-svar til response_json når det er mulig.",
+    "describe.action": "Send en HTTP-forespørsel."
   },
   "nl": {
     "tool.description": "Verzend een HTTP-verzoek naar een REST of HTTP API en retourneer de status, headers en antwoordtekst. Ondersteunt JSON, formulier- en tekstverzoekteksten. GET/HEAD/OPTIONS verzoeken zijn alleen-lezen; schrijfmethoden blijven standaard serieel.",
@@ -643,7 +665,8 @@
     "param.timeout.description": "Time-out aanvragen in seconden.",
     "param.max_bytes.description": "Maximale responsgrootte in bytes.",
     "param.ssl.description": "Verifieer TLS certificaten.",
-    "param.parse_json.description": "Parse een JSON antwoord in response_json wanneer mogelijk."
+    "param.parse_json.description": "Parse een JSON antwoord in response_json wanneer mogelijk.",
+    "describe.action": "Een HTTP-verzoek verzenden."
   },
   "nn": {
     "tool.description": "Send ein HTTP-førespurnad til eit REST- eller HTTP-API og returner status, hovud og svartekst. Støttar JSON-, skjema- og tekstførespurnader. GET/HEAD/OPTIONS er skriveverna; skrivemetodar blir som standard køyrde sekvensielt.",
@@ -671,7 +694,8 @@
     "param.timeout.description": "Tidsavbrot for førespurnaden i sekund.",
     "param.max_bytes.description": "Maksimal storleik på svaret i byte.",
     "param.ssl.description": "Kontroller TLS-sertifikat.",
-    "param.parse_json.description": "Analyser eit JSON-svar til response_json når det er mogleg."
+    "param.parse_json.description": "Analyser eit JSON-svar til response_json når det er mogleg.",
+    "describe.action": "Send ein HTTP-førespurnad."
   },
   "pl": {
     "tool.description": "Wysyła żądanie HTTP do interfejsu REST lub HTTP API i zwraca status, headers oraz response body. Obsługuje body żądań JSON, form i text. Żądania GET/HEAD/OPTIONS są read-only; metody zapisu domyślnie pozostają wykonywane serial.",
@@ -699,7 +723,8 @@
     "param.timeout.description": "Limit czasu żądania w sekundach.",
     "param.max_bytes.description": "Maksymalny rozmiar odpowiedzi w bajtach.",
     "param.ssl.description": "Zweryfikuj certyfikaty TLS.",
-    "param.parse_json.description": "Przeanalizuj odpowiedź JSON w response_json, jeśli to możliwe."
+    "param.parse_json.description": "Przeanalizuj odpowiedź JSON w response_json, jeśli to możliwe.",
+    "describe.action": "Wyślij żądanie HTTP."
   },
   "pt": {
     "tool.description": "Envie uma solicitação HTTP para um REST ou HTTP API e retorne o status, os cabeçalhos e o corpo da resposta.",
@@ -727,7 +752,8 @@
     "param.timeout.description": "Tempo limite da solicitação em segundos.",
     "param.max_bytes.description": "Tamanho máximo da resposta em bytes.",
     "param.ssl.description": "Verifique os certificados TLS.",
-    "param.parse_json.description": "Analise uma resposta JSON em response_json quando possível."
+    "param.parse_json.description": "Analise uma resposta JSON em response_json quando possível.",
+    "describe.action": "Enviar uma requisição HTTP."
   },
   "pt_BR": {
     "tool.description": "Envie uma solicitação HTTP para REST ou HTTP API e retorne o status, os cabeçalhos e o corpo da resposta. Suporta corpos de solicitação JSON, formulário e texto. As solicitações GET/HEAD/OPTIONS são somente leitura; os métodos de gravação permanecem seriais por padrão.",
@@ -755,7 +781,8 @@
     "param.timeout.description": "Tempo limite da solicitação em segundos.",
     "param.max_bytes.description": "Tamanho máximo da resposta em bytes.",
     "param.ssl.description": "Verifique os certificados TLS.",
-    "param.parse_json.description": "Analise uma resposta JSON em response_json quando possível."
+    "param.parse_json.description": "Analise uma resposta JSON em response_json quando possível.",
+    "describe.action": "Enviar uma requisição HTTP."
   },
   "ro": {
     "tool.description": "Trimiteți o solicitare HTTP către un REST sau HTTP API și returnați starea, anteturile și corpul răspunsului.",
@@ -783,7 +810,8 @@
     "param.timeout.description": "Solicitare timeout în secunde.",
     "param.max_bytes.description": "Dimensiunea maximă a răspunsului în octeți.",
     "param.ssl.description": "Verifică certificatele TLS.",
-    "param.parse_json.description": "Analizați un răspuns JSON în response_json atunci când este posibil."
+    "param.parse_json.description": "Analizați un răspuns JSON în response_json atunci când este posibil.",
+    "describe.action": "Trimite o solicitare HTTP."
   },
   "ru": {
     "tool.description": "Отправьте запрос HTTP на REST или HTTP API и верните статус, заголовки и тело ответа. Поддерживает JSON, формы и текстовые запросы. Запросы GET/HEAD/OPTIONS доступны только для чтения; методы записи по умолчанию остаются последовательными.",
@@ -811,7 +839,8 @@
       "DELETE API",
       "HTTP клиент",
       "Postman"
-    ]
+    ],
+    "describe.action": "Отправить запрос HTTP."
   },
   "sv": {
     "tool.description": "Skicka en HTTP-förfrågan till en REST eller HTTP API och returnera status, rubriker och svarstext. Stöder JSON, formulär och textbegäran. GET/HEAD/OPTIONS förfrågningar är skrivskyddade; skrivmetoder förblir seriella som standard.",
@@ -839,7 +868,8 @@
     "param.timeout.description": "Begär timeout på sekunder.",
     "param.max_bytes.description": "Maximal svarsstorlek i bytes.",
     "param.ssl.description": "Verifiera TLS-certifikat.",
-    "param.parse_json.description": "Parse ett JSON-svar till response_json när det är möjligt."
+    "param.parse_json.description": "Parse ett JSON-svar till response_json när det är möjligt.",
+    "describe.action": "Skicka en HTTP-begäran."
   },
   "sw": {
     "tool.description": "Tuma ombi HTTP kwa REST au HTTP API na urejeshe hali, vichwa na mwili wa majibu.",
@@ -867,7 +897,8 @@
     "param.timeout.description": "Timeout ya ombi kwa sekunde.",
     "param.max_bytes.description": "Ukubwa wa juu wa response kwa bytes.",
     "param.ssl.description": "Thibitisha vyeti vya TLS.",
-    "param.parse_json.description": "Ikiwezekana, parse response ya JSON kuwa response_json."
+    "param.parse_json.description": "Ikiwezekana, parse response ya JSON kuwa response_json.",
+    "describe.action": "Tuma ombi la HTTP."
   },
   "th": {
     "tool.description": "ส่งคำขอ HTTP ไปยัง REST หรือ HTTP API และส่งคืนสถานะ ส่วนหัว และเนื้อหาการตอบกลับ",
@@ -895,7 +926,8 @@
     "param.timeout.description": "คำขอหมดเวลาเป็นวินาที",
     "param.max_bytes.description": "ขนาดการตอบสนองสูงสุดเป็นไบต์",
     "param.ssl.description": "ตรวจสอบใบรับรอง TLS",
-    "param.parse_json.description": "แยกวิเคราะห์การตอบสนอง JSON เป็น response_json เมื่อ เป็นไปได้"
+    "param.parse_json.description": "แยกวิเคราะห์การตอบสนอง JSON เป็น response_json เมื่อ เป็นไปได้",
+    "describe.action": "ส่งคำขอ HTTP."
   },
   "tr": {
     "tool.description": "Bir REST veya HTTP API'e bir HTTP isteği gönderin ve durumu, başlıkları ve yanıt metnini döndürün. JSON, form ve metin istek gövdelerini destekler. GET/HEAD/OPTIONS istekleri salt okunurdur; yazma yöntemleri varsayılan olarak seri kalır.",
@@ -923,7 +955,8 @@
     "param.timeout.description": "Saniye olarak zaman aşımı isteği.",
     "param.max_bytes.description": "Bayt cinsinden maksimum yanıt boyutu.",
     "param.ssl.description": "TLS sertifikalarını doğrulayın.",
-    "param.parse_json.description": "Ayrıştır Mümkün olduğunda response_json'e JSON yanıtı."
+    "param.parse_json.description": "Ayrıştır Mümkün olduğunda response_json'e JSON yanıtı.",
+    "describe.action": "Bir HTTP isteği gönder."
   },
   "uk": {
     "tool.description": "Надішліть запит HTTP до REST або HTTP API і поверніть статус, заголовки та тіло відповіді. Підтримує JSON, форми та тіла текстових запитів. GET/HEAD/OPTIONS запити лише для читання; методи запису залишаються послідовними за замовчуванням.",
@@ -951,7 +984,8 @@
     "param.timeout.description": "Час очікування запиту в секундах.",
     "param.max_bytes.description": "Максимальний розмір відповіді в байтах.",
     "param.ssl.description": "Перевірити TLS сертифікати.",
-    "param.parse_json.description": "Проаналізуйте відповідь JSON на response_json, якщо це можливо."
+    "param.parse_json.description": "Проаналізуйте відповідь JSON на response_json, якщо це можливо.",
+    "describe.action": "Надіслати запит HTTP."
   },
   "vi": {
     "tool.description": "Gửi yêu cầu HTTP tới REST hoặc HTTP API và trả về trạng thái, tiêu đề và nội dung phản hồi. Hỗ trợ JSON, nội dung yêu cầu biểu mẫu và văn bản. Yêu cầu GET/HEAD/OPTIONS ở dạng chỉ đọc; các phương thức ghi vẫn giữ nguyên theo mặc định.",
@@ -979,7 +1013,8 @@
       "DELETE API",
       "HTTP khách hàng",
       "Postman"
-    ]
+    ],
+    "describe.action": "Gửi yêu cầu HTTP."
   },
   "zh_CN": {
     "tool.description": "将 HTTP 请求发送到 REST 或 HTTP API 并返回状态、标头和响应正文。支持 JSON、表单和文本请求正文。 GET/HEAD/OPTIONS 请求是只读的；默认情况下，写入方法保持串行。",
@@ -1007,7 +1042,8 @@
     "param.timeout.description": "请求超时（以秒为单位）。",
     "param.max_bytes.description": "最大响应大小（以字节为单位）。",
     "param.ssl.description": "验证 TLS 证书。",
-    "param.parse_json.description": "尽可能将 JSON 响应解析为 response_json。"
+    "param.parse_json.description": "尽可能将 JSON 响应解析为 response_json。",
+    "describe.action": "发送 HTTP 请求。"
   },
   "zh_TW": {
     "tool.description": "將 HTTP 請求傳送到 REST 或 HTTP API 並傳回狀態、標頭和回應正文。支援 JSON、表單和文字請求正文。 GET/HEAD/OPTIONS 請求是唯讀的；預設情況下，寫入方法保持串列。",
@@ -1035,6 +1071,7 @@
     "param.timeout.description": "請求逾時（以秒為單位）。",
     "param.max_bytes.description": "最大回應大小（以位元組為單位）。",
     "param.ssl.description": "驗證 TLS 憑證。",
-    "param.parse_json.description": "盡可能將 JSON 回應解析為 response_json。"
+    "param.parse_json.description": "盡可能將 JSON 回應解析為 response_json。",
+    "describe.action": "傳送 HTTP 請求。"
   }
 }

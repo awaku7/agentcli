@@ -21,7 +21,7 @@
     "describe.mandate": "التفويض: %(id)s",
     "describe.checkout": "الخروج: %(id)s",
     "describe.amount": "حد المبلغ/الدفع: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s (%(details)s)."
+    "describe.summary": "%(action)s."
   },
   "bn": {
     "tool.description": "AP2 এর জন্য অর্থপ্রদান আদেশ এবং টোকেন পরিচালনা করুন: ম্যান্ডেট তৈরি করুন/তালিকাভুক্ত করুন, অর্থপ্রদান সম্পাদন করুন বা টোকেন যাচাই করুন৷ সৃষ্টির জন্য ব্যবহারকারীর অনুমোদন প্রয়োজন; এক্সিকিউশন ucp_checkout টুলের জন্য একটি স্বাক্ষরিত টোকেন প্রদান করে।",
@@ -45,7 +45,7 @@
     "describe.mandate": "আদেশ: %(id)s",
     "describe.checkout": "চেকআউট: %(id)s",
     "describe.amount": "পরিমাণ সীমা/প্রদান: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s (%(details)s)।"
+    "describe.summary": "%(action)s."
   },
   "cs": {
     "tool.description": "Správa platebních zmocnění a tokenů pro AP2: vytváření/sestavování zmocnění, provádění plateb nebo ověřování tokenů. Vytvoření vyžaduje souhlas uživatele; provedení vrátí podepsaný token pro nástroj ucp_checkout.",
@@ -69,7 +69,7 @@
     "describe.mandate": "mandát: %(id)s",
     "describe.checkout": "pokladna: %(id)s",
     "describe.amount": "limit částky/platba: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s (%(details)s)."
+    "describe.summary": "%(action)s."
   },
   "da": {
     "tool.description": "Administrer betalingsmandater og tokens for AP2: opret/liste mandater, udfør betalinger eller bekræft tokens. Oprettelse kræver brugergodkendelse; udførelse returnerer et signeret token for værktøjet ucp_checkout.",
@@ -93,7 +93,7 @@
     "describe.mandate": "mandat: %(id)s",
     "describe.checkout": "kassen: %(id)s",
     "describe.amount": "beløbsgrænse/betaling: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s (%(details)s)."
+    "describe.summary": "%(action)s."
   },
   "de": {
     "tool.description": "Zahlungsmandate und Tokens für AP2 verwalten: Mandate erstellen/auflisten, Zahlungen ausführen oder Tokens überprüfen. Die Erstellung erfordert die Zustimmung des Benutzers. Die Ausführung gibt ein signiertes Token für das ucp_checkout-Tool zurück.",
@@ -117,7 +117,7 @@
     "describe.mandate": "Mandat: %(id)s",
     "describe.checkout": "Kasse: %(id)s",
     "describe.amount": "Betragslimit/Zahlung: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s (%(details)s)."
+    "describe.summary": "%(action)s."
   },
   "el": {
     "tool.description": "Διαχείριση εντολών και token πληρωμών AP2: δημιουργία/λίστα, πληρωμή ή επαλήθευση. Η δημιουργία απαιτεί έγκριση χρήστη· η πληρωμή επιστρέφει υπογεγραμμένο token για το ucp_checkout.",
@@ -141,7 +141,7 @@
     "describe.mandate": "εντολή: %(id)s",
     "describe.checkout": "ταμείο: %(id)s",
     "describe.amount": "όριο ποσού/πληρωμή: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s (%(details)s)."
+    "describe.summary": "%(action)s."
   },
   "es": {
     "tool.description": "Administrar mandatos de pago y tokens para AP2: crear/enumerar mandatos, ejecutar pagos o verificar tokens. La creación requiere la aprobación del usuario; la ejecución devuelve un token firmado para la herramienta ucp_checkout.",
@@ -165,7 +165,7 @@
     "describe.mandate": "mandato: %(id)s",
     "describe.checkout": "pago: %(id)s",
     "describe.amount": "límite de monto/pago: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s (%(details)s)."
+    "describe.summary": "%(action)s."
   },
   "fa": {
     "tool.description": "دستورات و نشانه‌های پرداخت را برای AP2 مدیریت کنید: دستورات را ایجاد/لیست کنید، پرداخت‌ها را اجرا کنید یا نشانه‌ها را تأیید کنید. ایجاد نیاز به تایید کاربر دارد. execution یک نشانه امضا شده برای ابزار ucp_checkout برمی گرداند.",
@@ -189,7 +189,7 @@
     "describe.mandate": "مأموریت: %(id)s",
     "describe.checkout": "تسویه حساب: %(id)s",
     "describe.amount": "محدودیت مبلغ/پرداخت: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s (%(details)s)."
+    "describe.summary": "%(action)s."
   },
   "fi": {
     "tool.description": "Hallinnoi AP2:n maksuvaltuuksia ja tunnuksia: luo/listaa valtuutuksia, suorita maksuja tai vahvista tunnuksia. Luominen vaatii käyttäjän hyväksynnän; suoritus palauttaa allekirjoitetun tunnuksen työkalulle ucp_checkout.",
@@ -213,7 +213,7 @@
     "describe.mandate": "mandaatti: %(id)s",
     "describe.checkout": "kassa: %(id)s",
     "describe.amount": "summarajoitus/maksu: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s (%(details)s)."
+    "describe.summary": "%(action)s."
   },
   "fil": {
     "tool.description": "Pamahalaan ang AP2 payment mandate at token: gumawa/listahan, magbayad, o mag-verify. Kailangan ang pag-apruba ng user sa paggawa; nagbabalik ang execution ng signed token para sa ucp_checkout.",
@@ -237,7 +237,7 @@
     "describe.mandate": "utos: %(id)s",
     "describe.checkout": "checkout: %(id)s",
     "describe.amount": "limitasyon sa halaga/bayad: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s (%(details)s)."
+    "describe.summary": "%(action)s."
   },
   "fr": {
     "tool.description": "Gérez les mandats de paiement et les jetons pour AP2 : créez/répertoriez les mandats, exécutez les paiements ou vérifiez les jetons. La création nécessite l'approbation de l'utilisateur ; l'exécution renvoie un jeton signé pour l'outil ucp_checkout.",
@@ -261,7 +261,7 @@
     "describe.mandate": "mandat : %(id)s",
     "describe.checkout": "paiement : %(id)s",
     "describe.amount": "montant limite/paiement : %(amount)s %(currency)s",
-    "describe.summary": "%(action)s (%(details)s)."
+    "describe.summary": "%(action)s."
   },
   "he": {
     "tool.description": "נהל פקודות תשלום ואסימונים עבור AP2: צור/רשום פקודות, ביצוע תשלומים או אימות אסימונים. יצירה דורשת אישור משתמש; ביצוע מחזיר אסימון חתום עבור הכלי ucp_checkout.",
@@ -285,7 +285,7 @@
     "describe.mandate": "מנדט: %(id)s",
     "describe.checkout": "קופה: %(id)s",
     "describe.amount": "מגבלת סכום/תשלום: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s (%(details)s)."
+    "describe.summary": "%(action)s."
   },
   "hi": {
     "tool.description": "AP2 के लिए भुगतान अधिदेश और टोकन प्रबंधित करें: अधिदेश बनाएं/सूचीबद्ध करें, भुगतान निष्पादित करें, या टोकन सत्यापित करें। निर्माण के लिए उपयोगकर्ता की स्वीकृति की आवश्यकता होती है; निष्पादन ucp_checkout टूल के लिए एक हस्ताक्षरित टोकन लौटाता है।",
@@ -309,7 +309,7 @@
     "describe.mandate": "अधिदेश: %(id)s",
     "describe.checkout": "चेकआउट: %(id)s",
     "describe.amount": "राशि सीमा/भुगतान: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s (%(details)s)."
+    "describe.summary": "%(action)s."
   },
   "hu": {
     "tool.description": "AP2 fizetési megbízások és tokenek kezelése: létrehozás/listázás, fizetés vagy ellenőrzés. A létrehozáshoz felhasználói jóváhagyás kell; a fizetés aláírt tokent ad vissza a ucp_checkout számára.",
@@ -333,7 +333,7 @@
     "describe.mandate": "megbízás: %(id)s",
     "describe.checkout": "fizetés: %(id)s",
     "describe.amount": "összeghatár/befizetés: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s (%(details)s)."
+    "describe.summary": "%(action)s."
   },
   "id": {
     "tool.description": "Kelola mandat pembayaran dan token untuk AP2: membuat/mendaftar mandat, melaksanakan pembayaran, atau memverifikasi token. Pembuatan memerlukan persetujuan pengguna; eksekusi mengembalikan token yang ditandatangani untuk alat ucp_checkout.",
@@ -357,7 +357,7 @@
     "describe.mandate": "amanat: %(id)s",
     "describe.checkout": "pembayaran: %(id)s",
     "describe.amount": "batas jumlah/pembayaran: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s (%(details)s)."
+    "describe.summary": "%(action)s."
   },
   "it": {
     "tool.description": "Gestisci mandati di pagamento e token per AP2: crea/elenca mandati, esegui pagamenti o verifica token. La creazione richiede l'approvazione dell'utente; l'esecuzione restituisce un token firmato per lo strumento ucp_checkout.",
@@ -381,7 +381,7 @@
     "describe.mandate": "mandato: %(id)s",
     "describe.checkout": "pagamento: %(id)s",
     "describe.amount": "limite di importo/pagamento: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s (%(details)s)."
+    "describe.summary": "%(action)s."
   },
   "ja": {
     "tool.description": "AP2の支払いmandateとトークンを管理します。作成・一覧・決済実行・検証に対応。作成にはユーザー承認が必要で、実行結果の署名付きトークンはucp_checkoutで使います。",
@@ -405,7 +405,7 @@
     "describe.mandate": "委任ID: %(id)s",
     "describe.checkout": "チェックアウトID: %(id)s",
     "describe.amount": "金額上限／支払額: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s（%(details)s）。"
+    "describe.summary": "%(action)s。"
   },
   "ko": {
     "tool.description": "AP2에 대한 지불 명령 및 토큰 관리: 명령 생성/나열, 지불 실행 또는 토큰 확인. 생성하려면 사용자 승인이 필요합니다. 실행은 ucp_checkout 도구에 대해 서명된 토큰을 반환합니다.",
@@ -429,7 +429,7 @@
     "describe.mandate": "위임장: %(id)s",
     "describe.checkout": "결제: %(id)s",
     "describe.amount": "금액 한도/지불: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s(%(details)s)."
+    "describe.summary": "%(action)s."
   },
   "mn": {
     "tool.description": "AP2-д зориулсан төлбөрийн мандат болон жетоныг удирдах: мандат үүсгэх/жагсаах, төлбөр гүйцэтгэх эсвэл жетон шалгах. Үүсгэхийн тулд хэрэглэгчийн зөвшөөрөл шаардлагатай; гүйцэтгэл нь ucp_checkout хэрэгсэлд гарын үсэг зурсан токеныг буцаана.",
@@ -453,7 +453,7 @@
     "describe.mandate": "бүрэн эрх: %(id)s",
     "describe.checkout": "тооцоо: %(id)s",
     "describe.amount": "үнийн хязгаар/төлбөр: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s (%(details)s)."
+    "describe.summary": "%(action)s."
   },
   "mr": {
     "tool.description": "AP2 साठी पेमेंट आदेश आणि टोकन व्यवस्थापित करा: आदेश तयार करा/सूचीबद्ध करा, पेमेंट कार्यान्वित करा किंवा टोकन सत्यापित करा. निर्मितीसाठी वापरकर्त्याची मंजुरी आवश्यक आहे; अंमलबजावणी ucp_checkout साधनासाठी स्वाक्षरी केलेले टोकन परत करते.",
@@ -477,7 +477,7 @@
     "describe.mandate": "आदेश: %(id)s",
     "describe.checkout": "चेकआउट: %(id)s",
     "describe.amount": "रक्कम मर्यादा/पेमेंट: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s (%(details)s)."
+    "describe.summary": "%(action)s."
   },
   "ms": {
     "tool.description": "Urus mandat pembayaran dan token untuk AP2: buat/senarai mandat, laksanakan pembayaran atau sahkan token. Penciptaan memerlukan kelulusan pengguna; pelaksanaan mengembalikan token yang ditandatangani untuk alat ucp_checkout.",
@@ -501,7 +501,7 @@
     "describe.mandate": "mandat: %(id)s",
     "describe.checkout": "daftar keluar: %(id)s",
     "describe.amount": "had amaun/bayaran: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s (%(details)s)."
+    "describe.summary": "%(action)s."
   },
   "nb": {
     "tool.description": "Administrer betalingsmandater og tokens for AP2: opprette/liste fullmakter, utfør betalinger eller verifiser tokens. Oppretting krever brukergodkjenning; utførelse returnerer et signert token for ucp_checkout-verktøyet.",
@@ -525,7 +525,7 @@
     "describe.mandate": "fullmakt: %(id)s",
     "describe.checkout": "utsjekking: %(id)s",
     "describe.amount": "beløpsgrense/betaling: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s (%(details)s)."
+    "describe.summary": "%(action)s."
   },
   "nl": {
     "tool.description": "Beheer betalingsmandaten en tokens voor AP2: maak/vermeld mandaten, voer betalingen uit of verifieer tokens. Voor het maken is goedkeuring van de gebruiker vereist; uitvoering retourneert een ondertekend token voor de tool ucp_checkout.",
@@ -549,7 +549,7 @@
     "describe.mandate": "mandaat: %(id)s",
     "describe.checkout": "afrekenen: %(id)s",
     "describe.amount": "bedraglimiet/betaling: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s (%(details)s)."
+    "describe.summary": "%(action)s."
   },
   "nn": {
     "tool.description": "Administrer betalingsmandat og token for AP2: opprett eller list mandat, utfør betalingar eller verifiser token. Oppretting krev godkjenning frå brukaren; utføring returnerer eit signert token for verktøyet ucp_checkout.",
@@ -573,7 +573,7 @@
     "describe.mandate": "mandate: %(id)s",
     "describe.checkout": "checkout: %(id)s",
     "describe.amount": "amount limit/payment: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s (%(details)s)."
+    "describe.summary": "%(action)s."
   },
   "pl": {
     "tool.description": "Zarządzaj upoważnieniami do płatności i tokenami dla AP2: twórz/listuj upoważnienia, realizuj płatności lub weryfikuj tokeny. Tworzenie wymaga zgody użytkownika; wykonanie zwraca podpisany token dla narzędzia ucp_checkout.",
@@ -597,7 +597,7 @@
     "describe.mandate": "mandat: %(id)s",
     "describe.checkout": "kasa: %(id)s",
     "describe.amount": "limit kwoty/płatności: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s (%(details)s)."
+    "describe.summary": "%(action)s."
   },
   "pt": {
     "tool.description": "Gerencie mandatos de pagamento e tokens para AP2: crie/liste mandatos, execute pagamentos ou verifique tokens. A criação requer aprovação do usuário; a execução retorna um token assinado para a ferramenta ucp_checkout.",
@@ -621,7 +621,7 @@
     "describe.mandate": "mandato: %(id)s",
     "describe.checkout": "finalização da compra: %(id)s",
     "describe.amount": "limite de valor/pagamento: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s (%(details)s)."
+    "describe.summary": "%(action)s."
   },
   "pt_BR": {
     "tool.description": "Gerencie mandatos de pagamento e tokens para AP2: crie/liste mandatos, execute pagamentos ou verifique tokens. A criação requer aprovação do usuário; a execução retorna um token assinado para a ferramenta ucp_checkout.",
@@ -645,7 +645,7 @@
     "describe.mandate": "mandato: %(id)s",
     "describe.checkout": "finalização da compra: %(id)s",
     "describe.amount": "limite de valor/pagamento: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s (%(details)s)."
+    "describe.summary": "%(action)s."
   },
   "ro": {
     "tool.description": "Gestionați mandatele de plată și simbolurile pentru AP2: creați/listați mandate, executați plăți sau verificați simbolurile. Crearea necesită aprobarea utilizatorului; execuția returnează un token semnat pentru instrumentul ucp_checkout.",
@@ -669,7 +669,7 @@
     "describe.mandate": "mandat: %(id)s",
     "describe.checkout": "finalizare: %(id)s",
     "describe.amount": "limită de sumă/plată: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s (%(details)s)."
+    "describe.summary": "%(action)s."
   },
   "ru": {
     "tool.description": "Управляйте платежными поручениями и токенами для AP2: создавайте/перечисляйте поручения, выполняйте платежи или проверяйте токены. Для создания требуется одобрение пользователя; выполнение возвращает подписанный токен для инструмента ucp_checkout.",
@@ -693,7 +693,7 @@
     "describe.mandate": "мандат: %(id)s",
     "describe.checkout": "оформление заказа: %(id)s",
     "describe.amount": "лимит суммы/платежа: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s (%(details)s)."
+    "describe.summary": "%(action)s."
   },
   "sv": {
     "tool.description": "Hantera betalningsmandat och tokens för AP2: skapa/lista medgivanden, utför betalningar eller verifiera tokens. Skapandet kräver användargodkännande; exekvering returnerar en signerad token för verktyget ucp_checkout.",
@@ -717,7 +717,7 @@
     "describe.mandate": "fullmakt: %(id)s",
     "describe.checkout": "kassan: %(id)s",
     "describe.amount": "beloppsgräns/betalning: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s (%(details)s)."
+    "describe.summary": "%(action)s."
   },
   "sw": {
     "tool.description": "Dhibiti mamlaka ya malipo na tokeni za AP2: kuunda/orodhesha mamlaka, tekeleza malipo au uthibitishe tokeni. Uumbaji unahitaji idhini ya mtumiaji; utekelezaji hurejesha tokeni iliyotiwa saini kwa zana ya ucp_checkout.",
@@ -741,7 +741,7 @@
     "describe.mandate": "mamlaka: %(id)s",
     "describe.checkout": "lipa: %(id)s",
     "describe.amount": "kiasi kikomo/malipo: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s (%(details)s)."
+    "describe.summary": "%(action)s."
   },
   "th": {
     "tool.description": "จัดการอาณัติการชำระเงินและโทเค็นสำหรับ AP2: สร้าง/แสดงรายการอาณัติ ดำเนินการชำระเงิน หรือตรวจสอบโทเค็น การสร้างต้องได้รับอนุมัติจากผู้ใช้ การดำเนินการส่งคืนโทเค็นที่ลงนามแล้วสำหรับเครื่องมือ ucp_checkout",
@@ -765,7 +765,7 @@
     "describe.mandate": "คำสั่ง: %(id)s",
     "describe.checkout": "ชำระเงิน: %(id)s",
     "describe.amount": "วงเงิน/การชำระเงิน: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s (%(details)s)"
+    "describe.summary": "%(action)s."
   },
   "tr": {
     "tool.description": "AP2 için ödeme talimatlarını ve jetonlarını yönetin: talimatlar oluşturun/listeleyin, ödemeleri gerçekleştirin veya jetonları doğrulayın. Oluşturma, kullanıcının onayını gerektirir; yürütme, ucp_checkout aracı için imzalı bir belirteç döndürür.",
@@ -789,7 +789,7 @@
     "describe.mandate": "yetki: %(id)s",
     "describe.checkout": "ödeme: %(id)s",
     "describe.amount": "tutar sınırı/ödeme: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s (%(details)s)."
+    "describe.summary": "%(action)s."
   },
   "uk": {
     "tool.description": "Керуйте платіжними дорученнями та токенами для AP2: створюйте/перераховуйте доручення, виконуйте платежі або перевіряйте токени. Створення вимагає схвалення користувача; виконання повертає підписаний маркер для інструмента ucp_checkout.",
@@ -813,7 +813,7 @@
     "describe.mandate": "мандат: %(id)s",
     "describe.checkout": "виписка: %(id)s",
     "describe.amount": "обмеження суми/платіж: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s (%(details)s)."
+    "describe.summary": "%(action)s."
   },
   "vi": {
     "tool.description": "Quản lý ủy quyền thanh toán và mã thông báo cho AP2: tạo/liệt kê các ủy quyền, thực hiện thanh toán hoặc xác minh mã thông báo. Việc tạo cần có sự chấp thuận của người dùng; quá trình thực thi trả về mã thông báo đã ký cho công cụ ucp_checkout.",
@@ -837,7 +837,7 @@
     "describe.mandate": "ủy quyền: %(id)s",
     "describe.checkout": "thanh toán: %(id)s",
     "describe.amount": "giới hạn số tiền/thanh toán: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s (%(details)s)."
+    "describe.summary": "%(action)s."
   },
   "zh_CN": {
     "tool.description": "管理 AP2 的付款授权和令牌：创建/列出授权、执行付款或验证令牌。创建需要用户批准；执行返回 ucp_checkout 工具的签名令牌。",
@@ -861,7 +861,7 @@
     "describe.mandate": "授权：%(id)s",
     "describe.checkout": "结帐：%(id)s",
     "describe.amount": "金额限制/付款：%(amount)s %(currency)s",
-    "describe.summary": "%(action)s (%(details)s)。"
+    "describe.summary": "%(action)s。"
   },
   "zh_TW": {
     "tool.description": "管理 AP2 的付款授權和令牌：建立/列出授權、執行付款或驗證令牌。建立需要使用者批准；執行返回 ucp_checkout 工具的簽名令牌。",
@@ -885,6 +885,6 @@
     "describe.mandate": "授權：%(id)s",
     "describe.checkout": "結帳：%(id)s",
     "describe.amount": "金額限制/付款：%(amount)s %(currency)s",
-    "describe.summary": "%(action)s (%(details)s)。"
+    "describe.summary": "%(action)s。"
   }
 }

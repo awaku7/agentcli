@@ -876,13 +876,8 @@ def run_tool(args: dict[str, Any]) -> str:
 
 
 def describe(args: dict[str, Any]) -> str:
-    """Show the Bluesky operation and destination without echoing post/query text."""
-
-    args = args or {}
-    action = str(args.get("action") or "<unknown action>")
-    actor = str(args.get("actor") or "current account")
-    purpose = str(_("tool.description", default="Use Bluesky."))
-    return f"{purpose} (action={action}; actor={actor})."
+    """Localized pre-execution action line for UAGENT_SHOW_TOOL_RESULTS=2."""
+    return str(_("describe.action", default="Use Bluesky."))
 
 
 TOOL_DESCRIBER = describe

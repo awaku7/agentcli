@@ -17,7 +17,8 @@
     "param.message.description": "送信するユーザーメッセージ。",
     "param.return_immediately.description": "true の場合、タスク作成後すぐに返します。",
     "err.missing_message": "'message'がありません。",
-    "err.exception": "例外"
+    "err.exception": "例外",
+    "describe.action": "A2Aプロファイルにメッセージを送信します。"
   },
   "es": {
     "tool.description": "Envía un mensaje a un perfil de servidor A2A (a2a://name o nombre de perfil).",
@@ -37,7 +38,8 @@
     "param.message.description": "Mensaje de usuario a enviar.",
     "param.return_immediately.description": "Si es verdadero, regresa inmediatamente después de la creación de la tarea.",
     "err.missing_message": "Falta 'message'.",
-    "err.exception": "Excepción"
+    "err.exception": "Excepción",
+    "describe.action": "Enviar un mensaje a un perfil A2A."
   },
   "fr": {
     "tool.description": "Envoyez un message à un profil de serveur A2A (a2a://name ou nom de profil).",
@@ -57,7 +59,8 @@
     "param.message.description": "Message utilisateur à envoyer.",
     "param.return_immediately.description": "Si vrai, revenez juste après la création de la tâche.",
     "err.missing_message": "'message' manquant.",
-    "err.exception": "Exception"
+    "err.exception": "Exception",
+    "describe.action": "Envoyer un message à un profil A2A."
   },
   "ko": {
     "tool.description": "A2A 서버 프로필(a2a://name 또는 프로필 이름)로 메시지를 전송합니다. 로컬 도구로 대체할 수 없는 경우에만 사용하세요.",
@@ -77,7 +80,8 @@
     "param.message.description": "전송할 사용자 메시지.",
     "param.return_immediately.description": "true이면 작업 생성 직후 반환합니다.",
     "err.missing_message": "'message'가 없습니다.",
-    "err.exception": "예외"
+    "err.exception": "예외",
+    "describe.action": "A2A 프로필에 메시지를 보냅니다."
   },
   "de": {
     "tool.description": "Senden Sie eine Nachricht an ein A2A-Serverprofil (a2a://name oder Profilname).",
@@ -97,7 +101,8 @@
     "param.message.description": "Zu sendende Benutzernachricht.",
     "param.return_immediately.description": "Wenn wahr, kehren Sie direkt nach der Aufgabenerstellung zurück.",
     "err.missing_message": "'message' fehlt.",
-    "err.exception": "Ausnahme"
+    "err.exception": "Ausnahme",
+    "describe.action": "Eine Nachricht an ein A2A-Profil senden."
   },
   "it": {
     "tool.description": "Invia un messaggio a un profilo server A2A (a2a://nome o nome profilo).",
@@ -117,7 +122,8 @@
     "param.message.description": "Messaggio utente da inviare.",
     "param.return_immediately.description": "Se vero, ritorna subito dopo la creazione dell'attività.",
     "err.missing_message": "Manca 'message'.",
-    "err.exception": "Eccezione"
+    "err.exception": "Eccezione",
+    "describe.action": "Inviare un messaggio a un profilo A2A."
   },
   "ru": {
     "tool.description": "Отправьте сообщение в профиль сервера A2A (a2a://name или имя профиля).",
@@ -137,7 +143,8 @@
     "param.message.description": "Сообщение пользователя для отправки.",
     "param.return_immediately.description": "Если true, вернуться сразу после создания задачи.",
     "err.missing_message": "Отсутствует «сообщение».",
-    "err.exception": "Исключение"
+    "err.exception": "Исключение",
+    "describe.action": "Отправить сообщение в профиль A2A."
   },
   "pt_BR": {
     "tool.description": "Envie uma mensagem para um perfil de servidor A2A (a2a://nome ou nome do perfil).",
@@ -157,7 +164,8 @@
     "param.message.description": "Mensagem do usuário a ser enviada.",
     "param.return_immediately.description": "Se verdadeiro, retorna logo após a criação da tarefa.",
     "err.missing_message": "Falta 'message'.",
-    "err.exception": "Exceção"
+    "err.exception": "Exceção",
+    "describe.action": "Enviar uma mensagem para um perfil A2A."
   },
   "pt": {
     "tool.description": "Envie uma mensagem para um perfil de servidor A2A (a2a://name ou nome do perfil).",
@@ -177,7 +185,8 @@
     "param.message.description": "Mensagem do usuário a ser enviada.",
     "param.return_immediately.description": "Se verdadeiro, retorna logo após a criação da tarefa.",
     "err.missing_message": "Falta 'message'.",
-    "err.exception": "Exceção"
+    "err.exception": "Exceção",
+    "describe.action": "Enviar uma mensagem para um perfil A2A."
   },
   "id": {
     "tool.description": "Kirim pesan ke profil server A2A (a2a://name atau nama profil).",
@@ -197,7 +206,8 @@
     "param.message.description": "Pesan pengguna yang akan dikirim.",
     "param.return_immediately.description": "Jika benar, kembalikan segera setelah pembuatan tugas.",
     "err.missing_message": "'Pesan' tidak ada.",
-    "err.exception": "Pengecualian"
+    "err.exception": "Pengecualian",
+    "describe.action": "Kirim pesan ke profil A2A."
   },
   "vi": {
     "tool.description": "Gửi tin nhắn đến hồ sơ máy chủ A2A (a2a://name hoặc tên hồ sơ).",
@@ -217,7 +227,8 @@
     "param.message.description": "Tin nhắn người dùng cần gửi.",
     "param.return_immediately.description": "Nếu đúng, hãy quay lại ngay sau khi tạo nhiệm vụ.",
     "err.missing_message": "Thiếu 'tin nhắn'.",
-    "err.exception": "Ngoại lệ"
+    "err.exception": "Ngoại lệ",
+    "describe.action": "Gửi tin nhắn tới hồ sơ A2A."
   },
   "pl": {
     "tool.description": "Wyślij wiadomość do profilu serwera A2A (a2a://name lub nazwa profilu).",
@@ -237,7 +248,8 @@
     "param.message.description": "Wiadomość użytkownika do wysłania.",
     "param.return_immediately.description": "Jeśli prawda, wróć zaraz po utworzeniu zadania.",
     "err.missing_message": "Brakuje 'message'.",
-    "err.exception": "Wyjątek"
+    "err.exception": "Wyjątek",
+    "describe.action": "Wyślij wiadomość do profilu A2A."
   },
   "hi": {
     "tool.description": "A2A सर्वर प्रोफ़ाइल पर एक संदेश भेजें। केवल तभी उपयोग करें जब कोई स्थानीय उपकरण स्थानापन्न न कर सके।",
@@ -257,7 +269,8 @@
     "param.message.description": "उपयोगकर्ता को भेजने के लिए संदेश।",
     "param.return_immediately.description": "यदि सत्य है, तो कार्य निर्माण के तुरंत बाद वापस लौटें।",
     "err.missing_message": "'message' गुम है।",
-    "err.exception": "अपवाद"
+    "err.exception": "अपवाद",
+    "describe.action": "A2A प्रोफ़ाइल को संदेश भेजें."
   },
   "ar": {
     "tool.description": "أرسل رسالة إلى ملف تعريف خادم A2A (a2a://name أو اسم الملف الشخصي).",
@@ -277,7 +290,8 @@
     "param.message.description": "رسالة المستخدم لإرسالها.",
     "param.return_immediately.description": "إذا كانت true، فارجع مباشرة بعد إنشاء المهمة.",
     "err.missing_message": "\"الرسالة\" مفقودة.",
-    "err.exception": "استثناء"
+    "err.exception": "استثناء",
+    "describe.action": "إرسال رسالة إلى ملف تعريف A2A."
   },
   "sv": {
     "tool.description": "Skicka ett meddelande till en A2A-serverprofil (a2a://name eller profilnamn).",
@@ -297,7 +311,8 @@
     "param.message.description": "Användarmeddelande att skicka.",
     "param.return_immediately.description": "Om sant, återvänd direkt efter att uppgiften skapats.",
     "err.missing_message": "Saknar 'message'.",
-    "err.exception": "Undantag"
+    "err.exception": "Undantag",
+    "describe.action": "Skicka ett meddelande till en A2A-profil."
   },
   "sw": {
     "tool.description": "Tuma ujumbe kwa profaili ya seva ya A2A (a2a://name au jina la profaili).",
@@ -317,7 +332,8 @@
     "param.message.description": "Ujumbe wa mtumiaji wa kutuma.",
     "param.return_immediately.description": "Ikiwa ni kweli, rudi mara baada ya kuunda jukumu.",
     "err.missing_message": "'Ujumbe' unaokosekana.",
-    "err.exception": "Hitilafu"
+    "err.exception": "Hitilafu",
+    "describe.action": "Tuma ujumbe kwa wasifu wa A2A."
   },
   "nb": {
     "tool.description": "Send en melding til en A2A-serverprofil (a2a://name eller profilnavn).",
@@ -337,7 +353,8 @@
     "param.message.description": "Brukermelding å sende.",
     "param.return_immediately.description": "Hvis sant, returner rett etter at oppgaven er opprettet.",
     "err.missing_message": "Mangler 'message'.",
-    "err.exception": "Unntak"
+    "err.exception": "Unntak",
+    "describe.action": "Send en melding til en A2A-profil."
   },
   "nl": {
     "tool.description": "Stuur een bericht naar een A2A-serverprofiel (a2a://name of profielnaam).",
@@ -357,7 +374,8 @@
     "param.message.description": "Gebruikersbericht om te verzenden.",
     "param.return_immediately.description": "Indien waar, ga dan direct terug nadat de taak is gemaakt.",
     "err.missing_message": "Ontbrekend 'bericht'.",
-    "err.exception": "Uitzondering"
+    "err.exception": "Uitzondering",
+    "describe.action": "Een bericht naar een A2A-profiel verzenden."
   },
   "fi": {
     "tool.description": "Lähetä viesti A2A-palvelinprofiiliin (a2a://name tai profiilin nimi).",
@@ -377,7 +395,8 @@
     "param.message.description": "Lähetettävä käyttäjäviesti.",
     "param.return_immediately.description": "Jos tosi, palaa heti tehtävän luomisen jälkeen.",
     "err.missing_message": "Puuttuva 'message'.",
-    "err.exception": "Poikkeus"
+    "err.exception": "Poikkeus",
+    "describe.action": "Lähetä viesti A2A-profiiliin."
   },
   "cs": {
     "tool.description": "Odešle zprávu do profilu serveru A2A (a2a://name nebo název profilu).",
@@ -397,7 +416,8 @@
     "param.message.description": "Uživatelská zpráva k odeslání.",
     "param.return_immediately.description": "Je-li true, vraťte se hned po vytvoření úlohy.",
     "err.missing_message": "Chybí 'message'.",
-    "err.exception": "Výjimka"
+    "err.exception": "Výjimka",
+    "describe.action": "Odeslat zprávu na profil A2A."
   },
   "uk": {
     "tool.description": "Надсилає повідомлення до профілю сервера A2A (a2a://name або назва профілю).",
@@ -417,7 +437,8 @@
     "param.message.description": "Повідомлення користувача для надсилання.",
     "param.return_immediately.description": "Якщо true, повертається відразу після створення завдання.",
     "err.missing_message": "Відсутнє 'message'.",
-    "err.exception": "Виняток"
+    "err.exception": "Виняток",
+    "describe.action": "Надіслати повідомлення до профілю A2A."
   },
   "tr": {
     "tool.description": "Bir A2A sunucu profiline (a2a://name veya profil adı) mesaj gönderin.",
@@ -437,7 +458,8 @@
     "param.message.description": "Gönderilecek kullanıcı mesajı.",
     "param.return_immediately.description": "Doğruysa, görev oluşturulduktan hemen sonra geri dönün.",
     "err.missing_message": "'Mesaj' eksik.",
-    "err.exception": "İstisna"
+    "err.exception": "İstisna",
+    "describe.action": "Bir A2A profiline mesaj gönder."
   },
   "th": {
     "tool.description": "ส่งข้อความไปยังโปรไฟล์เซิร์ฟเวอร์ A2A (a2a://name หรือชื่อโปรไฟล์).",
@@ -457,7 +479,8 @@
     "param.message.description": "ข้อความผู้ใช้ที่จะส่ง.",
     "param.return_immediately.description": "ถ้าเป็น true จะส่งคืนทันทีหลังสร้างงาน.",
     "err.missing_message": "ขาด 'message'.",
-    "err.exception": "ข้อยกเว้น"
+    "err.exception": "ข้อยกเว้น",
+    "describe.action": "ส่งข้อความไปยังโปรไฟล์ A2A."
   },
   "zh_CN": {
     "tool.description": "向 A2A 服务器配置文件（a2a://name 或配置名）发送消息。 仅在本地工具无法替代该任务时使用。",
@@ -477,7 +500,8 @@
     "param.message.description": "要发送的用户消息。",
     "param.return_immediately.description": "若为 true，则在创建任务后立即返回。",
     "err.missing_message": "缺少 'message'。",
-    "err.exception": "异常"
+    "err.exception": "异常",
+    "describe.action": "向 A2A 资料发送消息。"
   },
   "zh_TW": {
     "tool.description": "傳送訊息到 A2A 伺服器設定檔（a2a://name 或設定檔名稱）。 僅在本機工具無法取代該任務時使用。",
@@ -497,7 +521,8 @@
     "param.message.description": "要傳送的使用者訊息。",
     "param.return_immediately.description": "若為 true，建立任務後立即回傳。",
     "err.missing_message": "缺少 'message'。",
-    "err.exception": "例外"
+    "err.exception": "例外",
+    "describe.action": "向 A2A 資料傳送訊息。"
   },
   "bn": {
     "tool.description": "একটি A2A সার্ভার প্রোফাইলে একটি বার্তা পাঠান৷ শুধুমাত্র তখনই ব্যবহার করুন যখন কোনো স্থানীয় টুল প্রতিস্থাপন করতে পারে না।",
@@ -517,7 +542,8 @@
     "param.message.description": "পাঠাতে ব্যবহারকারীর বার্তা।",
     "param.return_immediately.description": "true হলে, কাজ তৈরি হওয়ার পরই ফিরে আসে।",
     "err.missing_message": "অনুপস্থিত 'বার্তা'।",
-    "err.exception": "ব্যতিক্রম"
+    "err.exception": "ব্যতিক্রম",
+    "describe.action": "A2A প্রোফাইলে বার্তা পাঠান."
   },
   "fa": {
     "tool.description": "به یک پروفایل سرور A2A (a2a://name یا نام پروفایل) پیام می‌فرستد.",
@@ -537,7 +563,8 @@
     "param.message.description": "پیام کاربر برای ارسال.",
     "param.return_immediately.description": "اگر درست است، بلافاصله پس از ایجاد کار برگردید.",
     "err.missing_message": "«پیام» وجود ندارد.",
-    "err.exception": "استثنا"
+    "err.exception": "استثنا",
+    "describe.action": "ارسال پیام به یک پروفایل A2A."
   },
   "mn": {
     "tool.description": "A2A серверийн профайлд (a2a://name эсвэл профайлын нэр) мессеж илгээнэ.",
@@ -557,7 +584,8 @@
     "param.message.description": "Хэрэглэгчийн илгээх мессеж.",
     "param.return_immediately.description": "Хэрэв үнэн бол ажил үүсгэсний дараа шууд буцна уу.",
     "err.missing_message": "\"мессеж\" дутуу байна.",
-    "err.exception": "Алдаа"
+    "err.exception": "Алдаа",
+    "describe.action": "A2A профайл руу мессеж илгээх."
   },
   "mr": {
     "tool.description": "A2A सर्व्हर प्रोफाइलला (a2a://name किंवा प्रोफाइलचे नाव) संदेश पाठवतो.",
@@ -577,7 +605,8 @@
     "param.message.description": "पाठविण्यासाठी वापरकर्ता संदेश.",
     "param.return_immediately.description": "सत्य असल्यास, कार्य तयार केल्यानंतर लगेच परत या.",
     "err.missing_message": "'संदेश' गहाळ आहे.",
-    "err.exception": "अपवाद"
+    "err.exception": "अपवाद",
+    "describe.action": "A2A प्रोफाइलला संदेश पाठवा."
   },
   "el": {
     "tool.description": "Στείλτε ένα μήνυμα σε ένα προφίλ διακομιστή A2A. Χρησιμοποιήστε μόνο όταν κανένα τοπικό εργαλείο δεν μπορεί να αντικαταστήσει.",
@@ -597,7 +626,8 @@
     "param.message.description": "Μήνυμα χρήστη για αποστολή.",
     "param.return_immediately.description": "Εάν ισχύει, επιστρέψτε αμέσως μετά τη δημιουργία της εργασίας.",
     "err.missing_message": "Λείπει το 'μήνυμα'.",
-    "err.exception": "Εξαίρεση"
+    "err.exception": "Εξαίρεση",
+    "describe.action": "Αποστολή μηνύματος σε προφίλ A2A."
   },
   "he": {
     "tool.description": "שלח הודעה לפרופיל שרת A2A. השתמש רק כאשר אין כלי מקומי שיכול להחליף.",
@@ -617,7 +647,8 @@
     "param.message.description": "הודעת משתמש לשלוח.",
     "param.return_immediately.description": "אם זה נכון, חזור מיד לאחר יצירת המשימה.",
     "err.missing_message": "חסר 'הודעה'.",
-    "err.exception": "חֲרִיגָה"
+    "err.exception": "חֲרִיגָה",
+    "describe.action": "שליחת הודעה לפרופיל A2A."
   },
   "hu": {
     "tool.description": "Üzenet küldése egy A2A szerverprofilnak. Csak akkor használja, ha semmilyen helyi eszköz nem helyettesítheti.",
@@ -637,7 +668,8 @@
     "param.message.description": "Elküldendő felhasználói üzenet.",
     "param.return_immediately.description": "Ha igaz, térjen vissza közvetlenül a feladat létrehozása után.",
     "err.missing_message": "Hiányzik az \"üzenet\".",
-    "err.exception": "Kivétel"
+    "err.exception": "Kivétel",
+    "describe.action": "Üzenet küldése egy A2A profilnak."
   },
   "ro": {
     "tool.description": "Trimiteți un mesaj către un profil de server A2A. Utilizați numai atunci când niciun instrument local nu poate înlocui.",
@@ -657,7 +689,8 @@
     "param.message.description": "Mesaj utilizator de trimis.",
     "param.return_immediately.description": "Dacă este adevărat, reveniți imediat după crearea sarcinii.",
     "err.missing_message": "Lipsește „mesaj”.",
-    "err.exception": "Excepţie"
+    "err.exception": "Excepţie",
+    "describe.action": "Trimite un mesaj către un profil A2A."
   },
   "fil": {
     "tool.description": "Magpadala ng mensahe sa isang A2A server profile. Gamitin lamang kapag walang lokal na tool ang maaaring palitan.",
@@ -677,7 +710,8 @@
     "param.message.description": "Mensahe ng user na ipapadala.",
     "param.return_immediately.description": "Kung totoo, bumalik kaagad pagkatapos gumawa ng gawain.",
     "err.missing_message": "Nawawala ang 'mensahe'.",
-    "err.exception": "Exception"
+    "err.exception": "Exception",
+    "describe.action": "Magpadala ng mensahe sa A2A profile."
   },
   "ms": {
     "tool.description": "Hantar mesej ke profil pelayan A2A. Gunakan hanya apabila tiada alat tempatan boleh menggantikan.",
@@ -697,7 +731,8 @@
     "param.message.description": "Mesej pengguna untuk dihantar.",
     "param.return_immediately.description": "Jika benar, kembali sejurus selepas membuat tugasan.",
     "err.missing_message": "Tiada 'mesej'.",
-    "err.exception": "Pengecualian"
+    "err.exception": "Pengecualian",
+    "describe.action": "Hantar mesej ke profil A2A."
   },
   "da": {
     "tool.description": "Send en besked til en A2A-serverprofil. Brug kun, når intet lokalt værktøj kan erstatte.",
@@ -717,7 +752,8 @@
     "param.message.description": "Brugerbesked at sende.",
     "param.return_immediately.description": "Hvis det er sandt, skal du returnere lige efter opgaveoprettelse.",
     "err.missing_message": "Mangler 'besked'.",
-    "err.exception": "Undtagelse"
+    "err.exception": "Undtagelse",
+    "describe.action": "Send en besked til en A2A-profil."
   },
   "nn": {
     "tool.description": "Send en melding til en A2A-serverprofil. Bruk kun når ingen lokalt verktøy kan erstatte.",
@@ -737,6 +773,7 @@
     "param.message.description": "Brukermelding å sende.",
     "param.return_immediately.description": "Hvis sant, returner rett etter at oppgaven er opprettet.",
     "err.missing_message": "Mangler 'melding'.",
-    "err.exception": "Unntak"
+    "err.exception": "Unntak",
+    "describe.action": "Send ei melding til ein A2A-profil."
   }
 }

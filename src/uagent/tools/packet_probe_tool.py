@@ -225,28 +225,12 @@ def describe(args: dict[str, Any]) -> str:
                 default="Probe a network target.",
             )
         )
-    details = []
-    if args.get("port") is not None:
-        details.append(
-            str(
-                _(
-                    "describe.port",
-                    default="port %(port)s",
-                    port=args.get("port"),
-                )
-            )
-        )
-    if args.get("allow_elevation") is True:
-        details.append(str(_("describe.elevation", default="elevation allowed")))
-    suffix = f" ({'; '.join(details)})" if details else ""
     return str(
         _(
             "describe.summary",
-            default="%(action)s: %(method)s to %(target)s%(suffix)s.",
+            default="%(action)s: %(method)s.",
             action=action_text,
             method=method,
-            target=str(args.get("target") or "<unknown target>"),
-            suffix=suffix,
         )
     )
 

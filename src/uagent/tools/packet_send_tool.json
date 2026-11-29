@@ -11,7 +11,7 @@
       "إرسال بيانات UDP",
       " إرسال بيانات TCP"
     ],
-    "describe.summary": "%(intent)s: %(method)s إلى %(target)s:%(port)s.",
+    "describe.summary": "%(intent)s: %(method)s.",
     "param.action.description": "إرسال الإجراء.",
     "param.target.description": "المضيف المستهدف أو عنوان IP.",
     "param.port.description": "المنفذ المستهدف.",
@@ -32,7 +32,7 @@
       "UDP ডেটা পাঠান",
       "TCP ডেটা পাঠান"
     ],
-    "describe.summary": "%(intent)s: %(method)s, %(target)s:%(port)s-এ.",
+    "describe.summary": "%(intent)s: %(method)s.",
     "param.action.description": "কর্ম পাঠান।",
     "param.target.description": "লক্ষ্য হোস্ট বা আইপি ঠিকানা.",
     "param.port.description": "টার্গেট পোর্ট।",
@@ -53,7 +53,7 @@
       "Odeslat data UDP",
       "Poslat data TCP"
     ],
-    "describe.summary": "%(intent)s: %(method)s na %(target)s:%(port)s.",
+    "describe.summary": "%(intent)s: %(method)s.",
     "param.action.description": "Odeslat akci.",
     "param.target.description": "Cílový hostitel nebo IP adresa.",
     "param.port.description": "Cílový port.",
@@ -74,7 +74,7 @@
       "Send UDP-data",
       "Send TCP-data"
     ],
-    "describe.summary": "%(intent)s: %(method)s til %(target)s:%(port)s.",
+    "describe.summary": "%(intent)s: %(method)s.",
     "param.action.description": "Send handling.",
     "param.target.description": "Målvært eller IP-adresse.",
     "param.port.description": "Målhavn.",
@@ -95,7 +95,7 @@
       "UDP-Daten senden",
       "TCP-Daten senden"
     ],
-    "describe.summary": "%(intent)s: %(method)s an %(target)s:%(port)s.",
+    "describe.summary": "%(intent)s: %(method)s.",
     "param.action.description": "Aktion senden.",
     "param.target.description": "Zielhost oder IP-Adresse.",
     "param.port.description": "Zielport.",
@@ -116,7 +116,7 @@
       "Αποστολή δεδομένων UDP",
       "Αποστολή δεδομένων TCP"
     ],
-    "describe.summary": "%(intent)s: %(method)s προς %(target)s:%(port)s.",
+    "describe.summary": "%(intent)s: %(method)s.",
     "param.action.description": "Αποστολή ενέργειας.",
     "param.target.description": "Στόχευση κεντρικού υπολογιστή ή διεύθυνση IP.",
     "param.port.description": "Θύρα-στόχος.",
@@ -137,7 +137,7 @@
       "Enviar datos UDP",
       "Enviar datos TCP"
     ],
-    "describe.summary": "%(intent)s: %(method)s a %(target)s:%(port)s.",
+    "describe.summary": "%(intent)s: %(method)s.",
     "param.action.description": "Enviar acción.",
     "param.target.description": "Host de destino o dirección IP.",
     "param.port.description": "Puerto de destino.",
@@ -158,7 +158,7 @@
       "ارسال داده‌های UDP",
       "ارسال داده‌های TCP"
     ],
-    "describe.summary": "%(intent)s: %(method)s به %(target)s:%(port)s.",
+    "describe.summary": "%(intent)s: %(method)s.",
     "param.action.description": "اقدام را ارسال کنید.",
     "param.target.description": "میزبان یا آدرس IP مورد نظر.",
     "param.port.description": "پورت هدف",
@@ -179,7 +179,7 @@
       "Lähetä UDP-tiedot",
       "Lähetä TCP-tiedot"
     ],
-    "describe.summary": "%(intent)s: %(method)s kohteeseen %(target)s:%(port)s.",
+    "describe.summary": "%(intent)s: %(method)s.",
     "param.action.description": "Lähetä toiminta.",
     "param.target.description": "Kohdeisäntä- tai IP-osoite.",
     "param.port.description": "Kohdeportti.",
@@ -200,7 +200,7 @@
       "Magpadala ng data ng UDP",
       "Magpadala ng data ng TCP"
     ],
-    "describe.summary": "%(intent)s: %(method)s papunta sa %(target)s:%(port)s.",
+    "describe.summary": "%(intent)s: %(method)s.",
     "param.action.description": "Magpadala ng aksyon.",
     "param.target.description": "Target na host o IP address.",
     "param.port.description": "Target na port.",
@@ -221,7 +221,7 @@
       "Envoyer des données UDP",
       "Envoyer des données TCP"
     ],
-    "describe.summary": "%(intent)s : %(method)s vers %(target)s:%(port)s.",
+    "describe.summary": "%(intent)s: %(method)s.",
     "param.action.description": "Envoyez une action.",
     "param.target.description": "Hôte cible ou adresse IP.",
     "param.port.description": "Port cible.",
@@ -242,7 +242,7 @@
       "שלח נתוני UDP",
       "שלח נתוני TCP"
     ],
-    "describe.summary": "%(intent)s: %(method)s אל %(target)s:%(port)s.",
+    "describe.summary": "%(intent)s: %(method)s.",
     "param.action.description": "שלח פעולה.",
     "param.target.description": "מארח יעד או כתובת IP.",
     "param.port.description": "נמל יעד.",
@@ -263,7 +263,7 @@
       "यूडीपी डेटा भेजें",
       "टीसीपी डेटा भेजें"
     ],
-    "describe.summary": "%(intent)s: %(method)s, %(target)s:%(port)s पर.",
+    "describe.summary": "%(intent)s: %(method)s.",
     "param.action.description": "कार्रवाई भेजें.",
     "param.target.description": "लक्ष्य होस्ट या आईपी पता.",
     "param.port.description": "लक्ष्य बंदरगाह.",
@@ -284,7 +284,7 @@
       "UDP-adatok küldése",
       "TCP-adatok küldése"
     ],
-    "describe.summary": "%(intent)s: %(method)s ide: %(target)s:%(port)s.",
+    "describe.summary": "%(intent)s: %(method)s.",
     "param.action.description": "Művelet küldése.",
     "param.target.description": "Cél gazdagép vagy IP-cím.",
     "param.port.description": "Cél port.",
@@ -305,7 +305,7 @@
       "Kirim data UDP",
       "Kirim data TCP"
     ],
-    "describe.summary": "%(intent)s: %(method)s ke %(target)s:%(port)s.",
+    "describe.summary": "%(intent)s: %(method)s.",
     "param.action.description": "Kirim tindakan.",
     "param.target.description": "Host target atau alamat IP.",
     "param.port.description": "Pelabuhan sasaran.",
@@ -326,7 +326,7 @@
       "Invia dati UDP",
       "Invia dati TCP"
     ],
-    "describe.summary": "%(intent)s: %(method)s a %(target)s:%(port)s.",
+    "describe.summary": "%(intent)s: %(method)s.",
     "param.action.description": "Invia azione.",
     "param.target.description": "Host o indirizzo IP di destinazione.",
     "param.port.description": "Porta di destinazione.",
@@ -347,7 +347,7 @@
       "UDPデータを送信",
       "TCPデータを送信"
     ],
-    "describe.summary": "%(intent)s：%(method)s、宛先 %(target)s:%(port)s。",
+    "describe.summary": "%(intent)s：%(method)s。",
     "param.action.description": "アクションを送信します。",
     "param.target.description": "ターゲットのホストまたは IP アドレス。",
     "param.port.description": "ターゲットポート。",
@@ -368,7 +368,7 @@
       "UDP 데이터 보내기",
       "TCP 데이터 보내기"
     ],
-    "describe.summary": "%(intent)s: %(method)s, %(target)s:%(port)s로 전송.",
+    "describe.summary": "%(intent)s: %(method)s.",
     "param.action.description": "조치를 보냅니다.",
     "param.target.description": "대상 호스트 또는 IP 주소.",
     "param.port.description": "대상 포트.",
@@ -389,7 +389,7 @@
       "UDP өгөгдөл илгээх",
       "TCP өгөгдөл илгээх"
     ],
-    "describe.summary": "%(intent)s: %(method)s, %(target)s:%(port)s руу.",
+    "describe.summary": "%(intent)s: %(method)s.",
     "param.action.description": "Үйлдэл илгээх.",
     "param.target.description": "Зорилтот хост эсвэл IP хаяг.",
     "param.port.description": "Зорилтот порт.",
@@ -410,7 +410,7 @@
       "UDP डेटा पाठवा",
       "TCP डेटा पाठवा"
     ],
-    "describe.summary": "%(intent)s: %(method)s, %(target)s:%(port)s वर.",
+    "describe.summary": "%(intent)s: %(method)s.",
     "param.action.description": "कारवाई पाठवा.",
     "param.target.description": "लक्ष्य होस्ट किंवा IP पत्ता.",
     "param.port.description": "लक्ष्य बंदर.",
@@ -431,7 +431,7 @@
       "Hantar data UDP",
       "Hantar data TCP"
     ],
-    "describe.summary": "%(intent)s: %(method)s ke %(target)s:%(port)s.",
+    "describe.summary": "%(intent)s: %(method)s.",
     "param.action.description": "Hantar tindakan.",
     "param.target.description": "Hos sasaran atau alamat IP.",
     "param.port.description": "Pelabuhan sasaran.",
@@ -452,7 +452,7 @@
       "Send UDP-data",
       "Send TCP-data"
     ],
-    "describe.summary": "%(intent)s: %(method)s til %(target)s:%(port)s.",
+    "describe.summary": "%(intent)s: %(method)s.",
     "param.action.description": "Send handling.",
     "param.target.description": "Målvert eller IP-adresse.",
     "param.port.description": "Målport.",
@@ -473,7 +473,7 @@
       "UDP-gegevens verzenden",
       "TCP-gegevens verzenden"
     ],
-    "describe.summary": "%(intent)s: %(method)s naar %(target)s:%(port)s.",
+    "describe.summary": "%(intent)s: %(method)s.",
     "param.action.description": "Actie verzenden.",
     "param.target.description": "Doelhost of IP-adres.",
     "param.port.description": "Doelpoort.",
@@ -494,7 +494,7 @@
       "Send UDP data",
       "Send TCP data"
     ],
-    "describe.summary": "%(intent)s: %(method)s til %(target)s:%(port)s.",
+    "describe.summary": "%(intent)s: %(method)s.",
     "param.action.description": "Send handling.",
     "param.target.description": "Målvert eller IP-adresse.",
     "param.port.description": "Målport.",
@@ -515,7 +515,7 @@
       "Wyślij dane UDP ",
       "Wyślij dane TCP"
     ],
-    "describe.summary": "%(intent)s: %(method)s do %(target)s:%(port)s.",
+    "describe.summary": "%(intent)s: %(method)s.",
     "param.action.description": "Wyślij akcję.",
     "param.target.description": "Docelowy host lub adres IP.",
     "param.port.description": "Port docelowy.",
@@ -536,7 +536,7 @@
       "Enviar dados UDP",
       "Enviar dados TCP"
     ],
-    "describe.summary": "%(intent)s: %(method)s para %(target)s:%(port)s.",
+    "describe.summary": "%(intent)s: %(method)s.",
     "param.action.description": "Envie ação.",
     "param.target.description": "Host de destino ou endereço IP.",
     "param.port.description": "Porta de destino.",
@@ -557,7 +557,7 @@
       "Enviar dados UDP",
       "Enviar dados TCP"
     ],
-    "describe.summary": "%(intent)s: %(method)s para %(target)s:%(port)s.",
+    "describe.summary": "%(intent)s: %(method)s.",
     "param.action.description": "Envie ação.",
     "param.target.description": "Host de destino ou endereço IP.",
     "param.port.description": "Porta de destino.",
@@ -578,7 +578,7 @@
       "Trimiteți date UDP",
       "Trimiteți date TCP"
     ],
-    "describe.summary": "%(intent)s: %(method)s către %(target)s:%(port)s.",
+    "describe.summary": "%(intent)s: %(method)s.",
     "param.action.description": "Trimiteți acțiune.",
     "param.target.description": "Gazdă țintă sau adresa IP.",
     "param.port.description": "Port țintă.",
@@ -599,7 +599,7 @@
       "Отправка данных UDP",
       "Отправка данных TCP"
     ],
-    "describe.summary": "%(intent)s: %(method)s на %(target)s:%(port)s.",
+    "describe.summary": "%(intent)s: %(method)s.",
     "param.action.description": "Отправить действие.",
     "param.target.description": "Целевой хост или IP-адрес.",
     "param.port.description": "Целевой порт.",
@@ -620,7 +620,7 @@
       "Skicka UDP-data",
       "Skicka TCP-data"
     ],
-    "describe.summary": "%(intent)s: %(method)s till %(target)s:%(port)s.",
+    "describe.summary": "%(intent)s: %(method)s.",
     "param.action.description": "Skicka åtgärd.",
     "param.target.description": "Målvärd eller IP-adress.",
     "param.port.description": "Målhamn.",
@@ -641,7 +641,7 @@
       "Tuma data ya UDP",
       "Tuma data ya TCP"
     ],
-    "describe.summary": "%(intent)s: %(method)s kwenda %(target)s:%(port)s.",
+    "describe.summary": "%(intent)s: %(method)s.",
     "param.action.description": "Tuma kitendo.",
     "param.target.description": "Mpangishi lengwa au anwani ya IP.",
     "param.port.description": "Bandari inayolengwa.",
@@ -662,7 +662,7 @@
       "ส่งข้อมูล UDP",
       "ส่งข้อมูล TCP"
     ],
-    "describe.summary": "%(intent)s: %(method)s ไปยัง %(target)s:%(port)s.",
+    "describe.summary": "%(intent)s: %(method)s.",
     "param.action.description": "ส่งการดำเนินการ",
     "param.target.description": "โฮสต์เป้าหมายหรือที่อยู่ IP",
     "param.port.description": "พอร์ตเป้าหมาย",
@@ -683,7 +683,7 @@
       "UDP verilerini gönder",
       "TCP verilerini gönder"
     ],
-    "describe.summary": "%(intent)s: %(method)s ile %(target)s:%(port)s hedefine.",
+    "describe.summary": "%(intent)s: %(method)s.",
     "param.action.description": "Eylem gönder.",
     "param.target.description": "Hedef ana bilgisayar veya IP adresi.",
     "param.port.description": "Hedef bağlantı noktası.",
@@ -704,7 +704,7 @@
       "Надсилати дані UDP",
       "Надсилати дані TCP"
     ],
-    "describe.summary": "%(intent)s: %(method)s на %(target)s:%(port)s.",
+    "describe.summary": "%(intent)s: %(method)s.",
     "param.action.description": "Надіслати дію.",
     "param.target.description": "Цільовий хост або IP-адреса.",
     "param.port.description": "Цільовий порт.",
@@ -725,7 +725,7 @@
       "Gửi dữ liệu UDP",
       "Gửi dữ liệu TCP"
     ],
-    "describe.summary": "%(intent)s: %(method)s tới %(target)s:%(port)s.",
+    "describe.summary": "%(intent)s: %(method)s.",
     "param.action.description": "Gửi hành động.",
     "param.target.description": "Địa chỉ máy chủ hoặc IP mục tiêu.",
     "param.port.description": "Cổng mục tiêu.",
@@ -746,7 +746,7 @@
       "发送UDP数据",
       "发送TCP数据"
     ],
-    "describe.summary": "%(intent)s：%(method)s，发送到 %(target)s:%(port)s。",
+    "describe.summary": "%(intent)s：%(method)s。",
     "param.action.description": "发送动作。",
     "param.target.description": "目标主机或IP地址。",
     "param.port.description": "目标端口。",
@@ -767,7 +767,7 @@
       "發送UDP數據",
       "發送TCP數據"
     ],
-    "describe.summary": "%(intent)s：%(method)s，傳送到 %(target)s:%(port)s。",
+    "describe.summary": "%(intent)s：%(method)s。",
     "param.action.description": "發送動作。",
     "param.target.description": "目標主機或IP位址。",
     "param.port.description": "目標連接埠。",

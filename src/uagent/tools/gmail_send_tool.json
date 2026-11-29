@@ -21,7 +21,8 @@
     "err.recipients_refused": "تم رفض المستلم (المستلمين): {detail}",
     "err.server_disconnected": "تم قطع اتصال خادم SMTP بشكل غير متوقع.",
     "err.smtp_error": "خطأ SMTP: {detail}",
-    "msg.sent": "تم إرسال البريد الإلكتروني إلى {count} من المستلمين."
+    "msg.sent": "تم إرسال البريد الإلكتروني إلى {count} من المستلمين.",
+    "describe.action": "إرسال بريد إلكتروني."
   },
   "bn": {
     "tool.description": "অ্যাপ পাসওয়ার্ড ব্যবহার করে Gmail SMTP এর মাধ্যমে একটি ইমেল পাঠান। ",
@@ -45,7 +46,8 @@
     "err.recipients_refused": "প্রাপক(রা) প্রত্যাখ্যান করেছেন: {detail}",
     "err.server_disconnected": "SMTP সার্ভার অপ্রত্যাশিতভাবে সংযোগ বিচ্ছিন্ন হয়েছে৷",
     "err.smtp_error": "SMTP ত্রুটি: {detail}",
-    "msg.sent": "{count} প্রাপককে ইমেল পাঠানো হয়েছে।"
+    "msg.sent": "{count} প্রাপককে ইমেল পাঠানো হয়েছে।",
+    "describe.action": "ইমেল পাঠান."
   },
   "cs": {
     "tool.description": "Odešlete e-mail přes Gmail SMTP pomocí hesla aplikace. ",
@@ -69,7 +71,8 @@
     "err.recipients_refused": "Příjemci odmítnutí: {detail}",
     "err.server_disconnected": "Server SMTP byl neočekávaně odpojen.",
     "err.smtp_error": "Chyba SMTP: {detail}",
-    "msg.sent": "E-mail byl odeslán {count} příjemcům."
+    "msg.sent": "E-mail byl odeslán {count} příjemcům.",
+    "describe.action": "Odeslat e-mail."
   },
   "de": {
     "tool.description": "Senden Sie eine E-Mail über Gmail SMTP mit dem App-Passwort. ",
@@ -93,7 +96,8 @@
     "err.recipients_refused": "Empfänger abgelehnt: {detail}",
     "err.server_disconnected": "Der SMTP-Server wurde unerwartet getrennt.",
     "err.smtp_error": "SMTP-Fehler: {detail}",
-    "msg.sent": "E-Mail an {count} Empfänger gesendet."
+    "msg.sent": "E-Mail an {count} Empfänger gesendet.",
+    "describe.action": "Eine E-Mail senden."
   },
   "el": {
     "tool.description": "Στείλτε ένα email μέσω Gmail SMTP χρησιμοποιώντας τον κωδικό εφαρμογής. ",
@@ -117,7 +121,8 @@
     "err.recipients_refused": "Οι παραλήπτες αρνήθηκαν: {detail}",
     "err.server_disconnected": "Ο διακομιστής SMTP αποσυνδέθηκε απροσδόκητα.",
     "err.smtp_error": "Σφάλμα SMTP: {detail}",
-    "msg.sent": "Το email στάλθηκε σε {count} παραλήπτες."
+    "msg.sent": "Το email στάλθηκε σε {count} παραλήπτες.",
+    "describe.action": "Αποστολή email."
   },
   "es": {
     "tool.description": "Envíe un correo electrónico a través de Gmail SMTP utilizando la contraseña de la aplicación. ",
@@ -141,7 +146,8 @@
     "err.recipients_refused": "Destinatarios rechazados: {detail}",
     "err.server_disconnected": "El servidor SMTP se desconectó inesperadamente.",
     "err.smtp_error": "Error SMTP: {detail}",
-    "msg.sent": "Correo electrónico enviado a {count} destinatario(s)."
+    "msg.sent": "Correo electrónico enviado a {count} destinatario(s).",
+    "describe.action": "Enviar un correo electrónico."
   },
   "fa": {
     "tool.description": "با استفاده از رمز عبور برنامه از طریق Gmail SMTP ایمیل ارسال کنید. ",
@@ -165,7 +171,8 @@
     "err.recipients_refused": "گیرنده(های) قبول نکردند: {detail}",
     "err.server_disconnected": "سرور SMTP به طور غیرمنتظره ای قطع شد.",
     "err.smtp_error": "خطای SMTP: {detail}",
-    "msg.sent": "ایمیل به {count} گیرنده(های) ارسال شد."
+    "msg.sent": "ایمیل به {count} گیرنده(های) ارسال شد.",
+    "describe.action": "ارسال یک ایمیل."
   },
   "fi": {
     "tool.description": "Lähetä sähköposti Gmail SMTP:n kautta sovelluksen salasanalla. ",
@@ -189,7 +196,8 @@
     "err.recipients_refused": "Vastaanottaja(t) hylätty: {detail}",
     "err.server_disconnected": "SMTP-palvelimen yhteys katkesi odottamatta.",
     "err.smtp_error": "SMTP-virhe: {detail}",
-    "msg.sent": "Sähköposti lähetetty {count} vastaanottajalle."
+    "msg.sent": "Sähköposti lähetetty {count} vastaanottajalle.",
+    "describe.action": "Lähetä sähköposti."
   },
   "fr": {
     "tool.description": "Envoyez un e-mail via Gmail SMTP en utilisant le mot de passe de l'application. ",
@@ -213,7 +221,8 @@
     "err.recipients_refused": "Destinataire(s) refusé(s) : {detail}",
     "err.server_disconnected": "Le serveur SMTP s'est déconnecté de manière inattendue.",
     "err.smtp_error": "Erreur SMTP : {detail}",
-    "msg.sent": "E-mail envoyé à {count} destinataire(s)."
+    "msg.sent": "E-mail envoyé à {count} destinataire(s).",
+    "describe.action": "Envoyer un e-mail."
   },
   "he": {
     "tool.description": "שלח אימייל דרך Gmail SMTP באמצעות סיסמת אפליקציה. ",
@@ -237,7 +246,8 @@
     "err.recipients_refused": "נמענים סירבו: {detail}",
     "err.server_disconnected": "שרת SMTP נותק באופן בלתי צפוי.",
     "err.smtp_error": "שגיאת SMTP: {detail}",
-    "msg.sent": "אימייל נשלח אל {count} נמענים."
+    "msg.sent": "אימייל נשלח אל {count} נמענים.",
+    "describe.action": "שליחת דוא״ל."
   },
   "hi": {
     "tool.description": "ऐप पासवर्ड का उपयोग करके जीमेल एसएमटीपी के माध्यम से एक ईमेल भेजें। ",
@@ -261,7 +271,8 @@
     "err.recipients_refused": "प्राप्तकर्ता(ओं) ने इनकार कर दिया: {detail}",
     "err.server_disconnected": "एसएमटीपी सर्वर अप्रत्याशित रूप से डिस्कनेक्ट हो गया।",
     "err.smtp_error": "एसएमटीपी त्रुटि: {detail}",
-    "msg.sent": "ईमेल {count} प्राप्तकर्ताओं को भेजा गया।"
+    "msg.sent": "ईमेल {count} प्राप्तकर्ताओं को भेजा गया।",
+    "describe.action": "ईमेल भेजें."
   },
   "hu": {
     "tool.description": "E-mail küldése a Gmail SMTP-n keresztül az alkalmazásjelszó használatával. ",
@@ -285,7 +296,8 @@
     "err.recipients_refused": "Elutasított címzett(ek): {detail}",
     "err.server_disconnected": "Az SMTP-kiszolgáló váratlanul megszakadt.",
     "err.smtp_error": "SMTP hiba: {detail}",
-    "msg.sent": "E-mail elküldve {count} címzettnek."
+    "msg.sent": "E-mail elküldve {count} címzettnek.",
+    "describe.action": "E-mail küldése."
   },
   "id": {
     "tool.description": "Kirim email melalui SMTP Gmail menggunakan Kata Sandi Aplikasi. ",
@@ -309,7 +321,8 @@
     "err.recipients_refused": "Penerima yang ditolak: {detail}",
     "err.server_disconnected": "Server SMTP terputus secara tidak terduga.",
     "err.smtp_error": "Kesalahan SMTP: {detail}",
-    "msg.sent": "Email dikirim ke {count} penerima."
+    "msg.sent": "Email dikirim ke {count} penerima.",
+    "describe.action": "Kirim email."
   },
   "it": {
     "tool.description": "Invia un'e-mail tramite Gmail SMTP utilizzando la password dell'app. ",
@@ -333,7 +346,8 @@
     "err.recipients_refused": "Destinatario/i rifiutato/i: {detail}",
     "err.server_disconnected": "Il server SMTP si è disconnesso inaspettatamente.",
     "err.smtp_error": "Errore SMTP: {detail}",
-    "msg.sent": "Email inviata a {count} destinatari."
+    "msg.sent": "Email inviata a {count} destinatari.",
+    "describe.action": "Inviare un'email."
   },
   "ja": {
     "tool.description": "アプリパスワードを使用して、Gmail SMTP 経由でメールを送信します。UAGENT_GMAIL_ADDRESS および UAGENT_GMAIL_APP_PASSWORD 環境変数が必要です。",
@@ -357,7 +371,8 @@
     "err.recipients_refused": "受信者が拒否しました: {detail}",
     "err.server_disconnected": "SMTP サーバーが予期せず切断されました。",
     "err.smtp_error": "SMTP エラー: {detail}",
-    "msg.sent": "電子メールは {count} 人の受信者に送信されました。"
+    "msg.sent": "電子メールは {count} 人の受信者に送信されました。",
+    "describe.action": "メールを送信します。"
   },
   "ko": {
     "tool.description": "앱 비밀번호를 사용하여 Gmail SMTP를 통해 이메일을 보냅니다. ",
@@ -381,7 +396,8 @@
     "err.recipients_refused": "수신자가 거부했습니다: {detail}",
     "err.server_disconnected": "SMTP 서버 연결이 예기치 않게 끊어졌습니다.",
     "err.smtp_error": "SMTP 오류: {detail}",
-    "msg.sent": "{count} 수신자에게 이메일이 전송되었습니다."
+    "msg.sent": "{count} 수신자에게 이메일이 전송되었습니다.",
+    "describe.action": "이메일을 보냅니다."
   },
   "mn": {
     "tool.description": "App Password ашиглан Gmail SMTP-ээр имэйл илгээнэ үү. ",
@@ -405,7 +421,8 @@
     "err.recipients_refused": "Хүлээн авагч(ууд) татгалзсан: {detail}",
     "err.server_disconnected": "SMTP сервер гэнэт салсан.",
     "err.smtp_error": "SMTP алдаа: {detail}",
-    "msg.sent": "{count} хүлээн авагчид имэйл илгээсэн."
+    "msg.sent": "{count} хүлээн авагчид имэйл илгээсэн.",
+    "describe.action": "Имэйл илгээх."
   },
   "mr": {
     "tool.description": "ॲप पासवर्ड वापरून Gmail SMTP द्वारे ईमेल पाठवा. ",
@@ -429,7 +446,8 @@
     "err.recipients_refused": "प्राप्तकर्त्यांनी नकार दिला: {detail}",
     "err.server_disconnected": "SMTP सर्व्हर अनपेक्षितपणे डिस्कनेक्ट झाला.",
     "err.smtp_error": "SMTP त्रुटी: {detail}",
-    "msg.sent": "{count} प्राप्तकर्त्यांना ईमेल पाठवला."
+    "msg.sent": "{count} प्राप्तकर्त्यांना ईमेल पाठवला.",
+    "describe.action": "ईमेल पाठवा."
   },
   "nb": {
     "tool.description": "Send en e-post via Gmail SMTP med app-passord. ",
@@ -453,7 +471,8 @@
     "err.recipients_refused": "Mottaker(e) nektet: {detail}",
     "err.server_disconnected": "SMTP-serveren koblet fra uventet.",
     "err.smtp_error": "SMTP-feil: {detail}",
-    "msg.sent": "E-post sendt til {count} mottaker(e)."
+    "msg.sent": "E-post sendt til {count} mottaker(e).",
+    "describe.action": "Send en e-post."
   },
   "nl": {
     "tool.description": "Stuur een e-mail via Gmail SMTP met app-wachtwoord. ",
@@ -477,7 +496,8 @@
     "err.recipients_refused": "Ontvanger(s) geweigerd: {detail}",
     "err.server_disconnected": "SMTP-server is onverwacht ontkoppeld.",
     "err.smtp_error": "SMTP-fout: {detail}",
-    "msg.sent": "E-mail verzonden naar {count} ontvanger(s)."
+    "msg.sent": "E-mail verzonden naar {count} ontvanger(s).",
+    "describe.action": "Een e-mail verzenden."
   },
   "pl": {
     "tool.description": "Wyślij e-mail przez Gmail SMTP, używając hasła do aplikacji. ",
@@ -501,7 +521,8 @@
     "err.recipients_refused": "Odbiorcy odmówili: {detail}",
     "err.server_disconnected": "Serwer SMTP nieoczekiwanie został rozłączony.",
     "err.smtp_error": "Błąd SMTP: {detail}",
-    "msg.sent": "E-mail wysłany do {count} odbiorców."
+    "msg.sent": "E-mail wysłany do {count} odbiorców.",
+    "describe.action": "Wyślij e-mail."
   },
   "pt": {
     "tool.description": "Envie um e-mail via SMTP do Gmail usando a senha do aplicativo. ",
@@ -525,7 +546,8 @@
     "err.recipients_refused": "Destinatário(s) recusado(s): {detail}",
     "err.server_disconnected": "O servidor SMTP foi desconectado inesperadamente.",
     "err.smtp_error": "Erro SMTP: {detail}",
-    "msg.sent": "E-mail enviado para {count} destinatário(s)."
+    "msg.sent": "E-mail enviado para {count} destinatário(s).",
+    "describe.action": "Enviar um e-mail."
   },
   "pt_BR": {
     "tool.description": "Envie um e-mail via SMTP do Gmail usando a senha do aplicativo. ",
@@ -549,7 +571,8 @@
     "err.recipients_refused": "Destinatário(s) recusado(s): {detail}",
     "err.server_disconnected": "O servidor SMTP foi desconectado inesperadamente.",
     "err.smtp_error": "Erro SMTP: {detail}",
-    "msg.sent": "E-mail enviado para {count} destinatário(s)."
+    "msg.sent": "E-mail enviado para {count} destinatário(s).",
+    "describe.action": "Enviar um e-mail."
   },
   "ro": {
     "tool.description": "Trimiteți un e-mail prin Gmail SMTP folosind Parola aplicației. ",
@@ -573,7 +596,8 @@
     "err.recipients_refused": "Destinatari refuzați: {detail}",
     "err.server_disconnected": "Serverul SMTP a fost deconectat în mod neașteptat.",
     "err.smtp_error": "Eroare SMTP: {detail}",
-    "msg.sent": "E-mail trimis către {count} destinatar(i)."
+    "msg.sent": "E-mail trimis către {count} destinatar(i).",
+    "describe.action": "Trimite un e-mail."
   },
   "ru": {
     "tool.description": "Отправьте электронное письмо через Gmail SMTP, используя пароль приложения. ",
@@ -597,7 +621,8 @@
     "err.recipients_refused": "Получатели отказались: {detail}",
     "err.server_disconnected": "SMTP-сервер неожиданно отключился.",
     "err.smtp_error": "Ошибка SMTP: {detail}",
-    "msg.sent": "Электронное письмо отправлено получателям {count}."
+    "msg.sent": "Электронное письмо отправлено получателям {count}.",
+    "describe.action": "Отправить электронное письмо."
   },
   "sv": {
     "tool.description": "Skicka ett e-postmeddelande via Gmail SMTP med applösenord. ",
@@ -621,7 +646,8 @@
     "err.recipients_refused": "Mottagare som vägrades: {detail}",
     "err.server_disconnected": "SMTP-servern kopplades från oväntat.",
     "err.smtp_error": "SMTP-fel: {detail}",
-    "msg.sent": "E-post skickat till {count} mottagare."
+    "msg.sent": "E-post skickat till {count} mottagare.",
+    "describe.action": "Skicka ett e-postmeddelande."
   },
   "sw": {
     "tool.description": "Tuma barua pepe kupitia SMTP ya Gmail ukitumia Nenosiri la Programu. ",
@@ -645,7 +671,8 @@
     "err.recipients_refused": "Wapokeaji walikataa: {detail}",
     "err.server_disconnected": "Seva ya SMTP imekatwa bila kutarajiwa.",
     "err.smtp_error": "Hitilafu ya SMTP: {detail}",
-    "msg.sent": "Barua pepe imetumwa kwa {count} wapokeaji."
+    "msg.sent": "Barua pepe imetumwa kwa {count} wapokeaji.",
+    "describe.action": "Tuma barua pepe."
   },
   "th": {
     "tool.description": "ส่งอีเมลผ่าน Gmail SMTP โดยใช้รหัสผ่านสำหรับแอป ",
@@ -669,7 +696,8 @@
     "err.recipients_refused": "ผู้รับปฏิเสธ: {detail}",
     "err.server_disconnected": "เซิร์ฟเวอร์ SMTP ตัดการเชื่อมต่อโดยไม่คาดคิด",
     "err.smtp_error": "ข้อผิดพลาด SMTP: {detail}",
-    "msg.sent": "ส่งอีเมลถึงผู้รับ {count} ราย"
+    "msg.sent": "ส่งอีเมลถึงผู้รับ {count} ราย",
+    "describe.action": "ส่งอีเมล."
   },
   "tr": {
     "tool.description": "Uygulama Şifresini kullanarak Gmail SMTP aracılığıyla bir e-posta gönderin. ",
@@ -693,7 +721,8 @@
     "err.recipients_refused": "Alıcı(lar) reddetti: {detail}",
     "err.server_disconnected": "SMTP sunucusunun bağlantısı beklenmedik bir şekilde kesildi.",
     "err.smtp_error": "SMTP hatası: {detail}",
-    "msg.sent": "E-posta {count} alıcıya gönderildi."
+    "msg.sent": "E-posta {count} alıcıya gönderildi.",
+    "describe.action": "Bir e-posta gönder."
   },
   "uk": {
     "tool.description": "Надішліть електронний лист через Gmail SMTP за допомогою пароля програми. ",
@@ -717,7 +746,8 @@
     "err.recipients_refused": "Одержувач(и) відмовлено: {detail}",
     "err.server_disconnected": "Сервер SMTP неочікувано відключено.",
     "err.smtp_error": "Помилка SMTP: {detail}",
-    "msg.sent": "Електронний лист надіслано {count} одержувачам."
+    "msg.sent": "Електронний лист надіслано {count} одержувачам.",
+    "describe.action": "Надіслати електронний лист."
   },
   "vi": {
     "tool.description": "Gửi email qua Gmail SMTP bằng Mật khẩu ứng dụng. ",
@@ -741,7 +771,8 @@
     "err.recipients_refused": "(Những) người nhận đã từ chối: {detail}",
     "err.server_disconnected": "Máy chủ SMTP bị ngắt kết nối bất ngờ.",
     "err.smtp_error": "Lỗi SMTP: {detail}",
-    "msg.sent": "Email đã được gửi tới {count} người nhận."
+    "msg.sent": "Email đã được gửi tới {count} người nhận.",
+    "describe.action": "Gửi email."
   },
   "zh_CN": {
     "tool.description": "使用应用程序密码通过 Gmail SMTP 发送电子邮件。",
@@ -765,7 +796,8 @@
     "err.recipients_refused": "收件人拒绝：{detail}",
     "err.server_disconnected": "SMTP 服务器意外断开。",
     "err.smtp_error": "SMTP 错误：{detail}",
-    "msg.sent": "电子邮件已发送至 {count} 收件人。"
+    "msg.sent": "电子邮件已发送至 {count} 收件人。",
+    "describe.action": "发送电子邮件。"
   },
   "zh_TW": {
     "tool.description": "使用應用程式密碼透過 Gmail SMTP 發送電子郵件。需要 UAGENT_GMAIL_ADDRESS 和 UAGENT_GMAIL_APP_PASSWORD 環境變數。",
@@ -789,7 +821,8 @@
     "err.recipients_refused": "收件者拒絕：{detail}",
     "err.server_disconnected": "SMTP 伺服器意外斷開。",
     "err.smtp_error": "SMTP 錯誤：{detail}",
-    "msg.sent": "電子郵件已傳送至 {count} 收件者。"
+    "msg.sent": "電子郵件已傳送至 {count} 收件者。",
+    "describe.action": "傳送電子郵件。"
   },
   "fil": {
     "tool.description": "Magpadala ng email sa pamamagitan ng Gmail SMTP gamit ang Password ng App. Nangangailangan ng mga variable ng kapaligiran ng UAGENT_GMAIL_ADDRESS at UAGENT_GMAIL_APP_PASSWORD.",
@@ -813,7 +846,8 @@
     "err.recipients_refused": "Tumanggi ang (mga) tatanggap: {detail}",
     "err.server_disconnected": "Hindi inaasahang nadiskonekta ang SMTP server.",
     "err.smtp_error": "Error sa SMTP: {detail}",
-    "msg.sent": "Ipinadala ang email sa {count} (mga) tatanggap."
+    "msg.sent": "Ipinadala ang email sa {count} (mga) tatanggap.",
+    "describe.action": "Magpadala ng email."
   },
   "ms": {
     "tool.description": "Hantar e-mel melalui Gmail SMTP menggunakan Kata Laluan Apl. Memerlukan pembolehubah persekitaran UAGENT_GMAIL_ADDRESS dan UAGENT_GMAIL_APP_PASSWORD.",
@@ -837,7 +871,8 @@
     "err.recipients_refused": "Penerima menolak: {detail}",
     "err.server_disconnected": "Pelayan SMTP terputus secara tidak dijangka.",
     "err.smtp_error": "Ralat SMTP: {detail}",
-    "msg.sent": "E-mel dihantar kepada {count} penerima."
+    "msg.sent": "E-mel dihantar kepada {count} penerima.",
+    "describe.action": "Hantar e-mel."
   },
   "da": {
     "tool.description": "Send en e-mail via Gmail SMTP ved hjælp af app-adgangskode. Kræver UAGENT_GMAIL_ADDRESS og UAGENT_GMAIL_APP_PASSWORD miljøvariabler.",
@@ -861,7 +896,8 @@
     "err.recipients_refused": "Modtager(e) afviste: {detail}",
     "err.server_disconnected": "SMTP-serveren blev uventet afbrudt.",
     "err.smtp_error": "SMTP-fejl: {detail}",
-    "msg.sent": "E-mail sendt til {count} modtager(e)."
+    "msg.sent": "E-mail sendt til {count} modtager(e).",
+    "describe.action": "Send en e-mail."
   },
   "nn": {
     "tool.description": "Send en e-post via Gmail SMTP med app-passord. Krever UAGENT_GMAIL_ADDRESS og UAGENT_GMAIL_APP_PASSWORD miljøvariabler.",
@@ -885,6 +921,7 @@
     "err.recipients_refused": "Mottaker(e) nektet: {detail}",
     "err.server_disconnected": "SMTP-serveren koblet frå uventet.",
     "err.smtp_error": "SMTP-feil: {detail}",
-    "msg.sent": "E-post sendt til {count} mottaker(e)."
+    "msg.sent": "E-post sendt til {count} mottaker(e).",
+    "describe.action": "Send ein e-post."
   }
 }
