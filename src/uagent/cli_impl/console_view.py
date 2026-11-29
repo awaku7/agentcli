@@ -706,6 +706,7 @@ class ConsoleView:
         # document view and resets them.
         self._expanded_reasoning: set[int] = set()
         self._reasoning_headers: dict[int, int] = {}
+        self._toggle_segment: int | None = None
         self._lexer = _OutputLexer(self)
         # The text of a message submitted during generation, while
         # its interrupt confirmation is unanswered (see _submit).
@@ -1066,6 +1067,7 @@ class ConsoleView:
             self._expanded_reasoning.discard(segment_index)
         else:
             self._expanded_reasoning.add(segment_index)
+        self._toggle_segment = segment_index
         self._proj_force_full = True
         self._call_on_loop(self._project_document)
 
@@ -1087,6 +1089,8 @@ class ConsoleView:
         force_tail = self._proj_force_tail
         self._proj_force_full = False
         self._proj_force_tail = False
+        toggle_target = self._toggle_segment if force_full else None
+        self._toggle_segment = None
         if version == self._proj_version and not force_full and not force_tail:
             return
         if (
@@ -1111,6 +1115,7 @@ class ConsoleView:
                 for line, idx in self._reasoning_headers.items()
                 if idx < start
             }
+        toggle_offset: int | None = None
         for index in range(start, len(segments)):
             segment = segments[index]
             seg_start = len(text)
@@ -1127,6 +1132,10 @@ class ConsoleView:
                     0 if not text or text.endswith("\n") else 1
                 )
                 self._reasoning_headers[header_line] = index
+            if index == toggle_target:
+                # A toggle keeps the clicked header in view instead
+                # of following the tail like streaming updates do.
+                toggle_offset = seg_start + (1 if display.startswith("\n") else 0)
             text += display
             if index == len(segments) - 1:
                 prefix_len = seg_start
@@ -1145,7 +1154,12 @@ class ConsoleView:
         self._proj_prefix_len = prefix_len if segments else 0
         self._proj_stamp += 1
         self._output_buffer.set_document(
-            self._Document(text, cursor_position=len(text)),
+            self._Document(
+                text,
+                cursor_position=(
+                    toggle_offset if toggle_offset is not None else len(text)
+                ),
+            ),
             bypass_readonly=True,
         )
 

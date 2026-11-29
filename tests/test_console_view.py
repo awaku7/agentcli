@@ -2681,3 +2681,30 @@ def test_view_reasoning_collapses_when_turn_ends_without_new_segment():
             assert "┌ Reasoning" not in view._output_text
         finally:
             view.stop()
+
+
+def test_view_reasoning_toggle_keeps_viewport_on_the_header():
+    from prompt_toolkit.input import create_pipe_input
+    from prompt_toolkit.output import DummyOutput
+
+    document = dc.OutputDocument()
+    document.append("reasoning", "one\ntwo\nthree\n")
+    for i in range(100):
+        document.append("answer", f"answer {i}\n")
+    with create_pipe_input() as pipe:
+        view = ConsoleView(pt_input=pipe, pt_output=DummyOutput(), document=document)
+        view.start()
+        try:
+            assert _wait_for(lambda: "▸ Reasoning (3 lines)" in view._output_text)
+            # The user scrolls back to the top and expands the
+            # reasoning: the view must stay on the header instead of
+            # jumping to the end of the transcript.
+            view._output_buffer.cursor_position = 0
+            view.toggle_reasoning(0)
+            assert _wait_for(lambda: "▾ Reasoning (3 lines)" in view._output_text)
+            assert view._output_buffer.cursor_position == 0
+            view.toggle_reasoning(0)
+            assert _wait_for(lambda: "▸ Reasoning (3 lines)" in view._output_text)
+            assert view._output_buffer.cursor_position == 0
+        finally:
+            view.stop()
