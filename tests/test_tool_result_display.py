@@ -129,6 +129,50 @@ def test_fullscreen_cli_tool_trace_omits_redundant_tool_prefix(monkeypatch) -> N
     assert not re.search(r"\d{4}-\d{2}-\d{2}", lines[0])
 
 
+def test_full_python_exec_trace_emits_source_as_highlightable_segment(monkeypatch):
+    from types import SimpleNamespace
+
+    from uagent import core
+    from uagent.cli_impl import console_view
+    from uagent.tools import _trace as tools
+
+    emitted: list[tuple[str, str]] = []
+    code = "print('hello')\\nprint('world')"
+    monkeypatch.setattr(core, "_is_web", False, raising=False)
+    monkeypatch.setattr(core, "IS_GUI", False, raising=False)
+    monkeypatch.setattr(console_view, "active_view", lambda: object())
+    monkeypatch.setattr(tools, "_spinner_stop_quietly", lambda: None)
+    monkeypatch.setattr(tools, "_localized_tool_action", lambda *_: "Run Python code")
+    monkeypatch.setattr(tools, "_generic_action_details", lambda *_: ['code="..."'])
+    monkeypatch.setattr(tools, "_mask_args", lambda args, **_kwargs: args)
+    monkeypatch.setattr(
+        tools,
+        "_emit_trace_line",
+        lambda line, kind="tool": emitted.append((line, kind)),
+    )
+    monkeypatch.setattr(
+        tools, "get_callbacks", lambda: SimpleNamespace(tool_trace=None)
+    )
+    monkeypatch.setattr(tools, "_PENDING_TRACES", [])
+    monkeypatch.setenv("UAGENT_TOOL_ARGS", "full")
+
+    tools._emit_tool_trace("python_exec", {"code": code})
+
+    assert ("└ code:", "tool") in emitted
+    assert (
+        "    print('hello')\n    print('world')",
+        "tool_code",
+    ) in emitted
+
+
+def test_python_exec_display_preserves_string_escape_sequences():
+    from uagent.tools._trace import _expand_escaped_python_newlines
+
+    code = "print('hello\\nworld')"
+
+    assert _expand_escaped_python_newlines(code) == code
+
+
 def test_host_tool_result_display_is_enabled_for_gui_and_web(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

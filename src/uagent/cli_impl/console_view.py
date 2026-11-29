@@ -69,13 +69,17 @@ into the input.
 
 from __future__ import annotations
 
+import builtins
 import collections
 import io
+import keyword
 import os
 import queue
 import sys
 import threading
 import time
+import token
+import tokenize
 from datetime import datetime
 from typing import Any, Callable, Mapping
 
@@ -696,6 +700,56 @@ def _kind_style(kind: str) -> str:
     return ""
 
 
+def _python_code_style_ranges(text: str, offset: int) -> list[tuple[int, int, str]]:
+    """Return syntax-colour spans for a Python snippet using stdlib tokenize."""
+    if env_get("NO_COLOR") or env_get("UAGENT_NO_COLOR"):
+        return []
+
+    line_starts = [0]
+    for index, char in enumerate(text):
+        if char == "\n":
+            line_starts.append(index + 1)
+
+    def absolute_position(row: int, column: int) -> int:
+        line_index = row - 1
+        if line_index >= len(line_starts):
+            return offset + len(text)
+        return offset + line_starts[line_index] + column
+
+    spans: list[tuple[int, int, str]] = []
+    try:
+        for item in tokenize.generate_tokens(io.StringIO(text).readline):
+            style = ""
+            if item.type == token.NAME:
+                if keyword.iskeyword(item.string):
+                    style = "ansimagenta"
+                elif item.string in builtins.__dict__:
+                    style = "ansiyellow"
+                else:
+                    style = "ansicyan"
+            elif item.type == token.STRING or item.type in {
+                getattr(token, "FSTRING_START", -1),
+                getattr(token, "FSTRING_MIDDLE", -1),
+                getattr(token, "FSTRING_END", -1),
+            }:
+                style = "ansigreen"
+            elif item.type == token.NUMBER:
+                style = "ansiblue"
+            elif item.type == token.COMMENT:
+                style = "ansibrightblack"
+            elif item.type in {token.OP, token.ERRORTOKEN}:
+                style = "ansired"
+            if style and item.string:
+                start = absolute_position(*item.start)
+                end = absolute_position(*item.end)
+                if end > start:
+                    spans.append((start, end, style))
+    except (tokenize.TokenError, IndentationError, SyntaxError):
+        # Keep spans emitted before incomplete or malformed source.
+        pass
+    return spans
+
+
 class ConsoleView:
     """Owns the full-screen terminal layout while it is running."""
 
@@ -1174,13 +1228,16 @@ class ConsoleView:
             text += display
             if index == len(segments) - 1:
                 prefix_len = seg_start
-            style = _kind_style(segment.kind)
-            if style and display:
-                entry = (seg_start, seg_start + len(display), style)
-                if ranges and ranges[-1][1] == entry[0] and ranges[-1][2] == style:
-                    ranges[-1] = (ranges[-1][0], entry[1], style)
-                else:
-                    ranges.append(entry)
+            if segment.kind == "tool_code" and display:
+                ranges.extend(_python_code_style_ranges(display, seg_start))
+            else:
+                style = _kind_style(segment.kind)
+                if style and display:
+                    entry = (seg_start, seg_start + len(display), style)
+                    if ranges and ranges[-1][1] == entry[0] and ranges[-1][2] == style:
+                        ranges[-1] = (ranges[-1][0], entry[1], style)
+                    else:
+                        ranges.append(entry)
         self._output_text = text
         self._style_ranges = ranges
         self._proj_version = version

@@ -621,6 +621,23 @@ def _tool_trace_body(name: str, args: dict[str, Any]) -> str:
     return f"name={name} args={arg_str}"
 
 
+def _expand_escaped_python_newlines(code: str) -> str:
+    """Render serialized ``\\n`` separators as line breaks when unambiguous."""
+    if "\n" in code or "\\n" not in code:
+        return code
+
+    expanded = code.replace("\\r\\n", "\n").replace("\\n", "\n")
+    try:
+        compile(code, "<python_exec display>", "exec")
+    except (SyntaxError, ValueError):
+        try:
+            compile(expanded, "<python_exec display>", "exec")
+        except (SyntaxError, ValueError):
+            return code
+        return expanded
+    return code
+
+
 def _should_emit_tool_trace(name: str) -> bool:
     """Return whether the tool's trace is enabled by its registered spec."""
     # Read from the package at call time so patches on
@@ -912,8 +929,36 @@ def _emit_tool_trace(
                         # line under the describer's action sentence.
                         # Tools without a describer already carry them
                         # in the sentence.
-                        for detail in _generic_action_details(name, args):
-                            _emit_trace_line("└ " + detail)
+                        details = _generic_action_details(name, args)
+                        full_python_code = None
+                        if name == "python_exec":
+                            try:
+                                from ..runtime.tool_result_display import (
+                                    tool_args_full_enabled,
+                                )
+
+                                if tool_args_full_enabled():
+                                    safe_args = _mask_args(args or {}, truncate=False)
+                                    code = safe_args.get("code")
+                                    if isinstance(code, str):
+                                        full_python_code = (
+                                            _expand_escaped_python_newlines(code)
+                                        )
+                            except Exception:
+                                pass
+                        for detail in details:
+                            if full_python_code is not None and detail.startswith(
+                                "code="
+                            ):
+                                _emit_trace_line("└ code:")
+                                code_lines = full_python_code.splitlines()
+                                if code_lines:
+                                    display_code = "\n".join(
+                                        "    " + line for line in code_lines
+                                    )
+                                    _emit_trace_line(display_code, "tool_code")
+                            else:
+                                _emit_trace_line("└ " + detail)
                     # With the console view rendering the document, the
                     # result line can later be inserted back under this
                     # block; bookmark where the block ends. Plain print

@@ -46,6 +46,21 @@ def _queued_marker() -> str:
     return _(" (queued)")
 
 
+def test_python_code_syntax_colors_respect_no_color(monkeypatch):
+    code = "def greet(name):\n    # comment\n    return f'hi {name}'\n"
+    monkeypatch.setattr(console_view, "env_get", lambda _name: "")
+
+    spans = console_view._python_code_style_ranges(code, 12)
+
+    assert any(style == "ansimagenta" for _start, _end, style in spans)
+    assert any(style == "ansigreen" for _start, _end, style in spans)
+    assert any(style == "ansibrightblack" for _start, _end, style in spans)
+    assert all(start >= 12 and end <= 12 + len(code) for start, end, _ in spans)
+
+    monkeypatch.setattr(console_view, "env_get", lambda _name: "1")
+    assert console_view._python_code_style_ranges(code, 12) == []
+
+
 def test_stream_proxy_does_not_import_during_interpreter_finalization(monkeypatch):
     proxy = console_view._ViewStreamProxy(object(), "output")
     monkeypatch.setattr(console_view.sys, "is_finalizing", lambda: True)

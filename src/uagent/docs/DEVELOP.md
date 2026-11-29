@@ -588,6 +588,7 @@ Key modules:
 - Full-screen CLI renderer: `src/uagent/cli_impl/console_view.py`
   - The upper rule keeps the current working-directory name on the left and shows the local date/time on the right, formatted according to the active UI locale.
   - Full-screen CLI tool traces use a local `[HH:MM:SS]` prefix instead of `[TOOL]`, while preserving the localized action, content, and result.
+  - With `UAGENT_TOOL_ARGS=full`, `python_exec` source is shown in a separate syntax-coloured code segment; `NO_COLOR` disables highlighting.
   - The bottom status line shows the latest provider-reported token usage by
     default; `UAGENT_SHOW_USAGE=0` hides it. This is separate from `:tokens`,
     which remains a local estimate.
