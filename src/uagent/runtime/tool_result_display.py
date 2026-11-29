@@ -100,8 +100,9 @@ def bound_display_lines(text: Any, *, max_chars: int = DEFAULT_MAX_CHARS) -> str
     """Mask and bound a display text line by line, keeping line breaks.
 
     A tool describer may return extra lines after the action sentence
-    (currently used for warnings); each line is masked and bounded on
-    its own and empty lines are dropped.
+    (warnings, or details derived from the arguments such as patch
+    target paths); each line is masked and bounded on its own and
+    empty lines are dropped.
     """
 
     lines = [

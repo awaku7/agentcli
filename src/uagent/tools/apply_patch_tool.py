@@ -849,13 +849,29 @@ def describe(args: dict[str, Any]) -> str:
             )
         else:
             action = reverse_action
-    return str(
+    summary = str(
         _(
             "describe.summary",
             default="%(action)s.",
             action=action,
         )
     )
+    # The target paths live inside patch_text, so the generic content
+    # tier cannot show them; pass them as a derived detail line.
+    paths: list[str] = []
+    for patch in patches:
+        path = patch.target_path
+        if not path or path == "/dev/null":
+            path = patch.source_path
+        if path and path != "/dev/null" and path not in paths:
+            paths.append(path)
+    if paths:
+        preview = paths[:3]
+        rendered = json.dumps(preview, ensure_ascii=False, separators=(",", ":"))
+        if len(paths) > len(preview):
+            rendered += f" (+{len(paths) - len(preview)} more)"
+        summary += f"\npaths={rendered}"
+    return summary
 
 
 TOOL_DESCRIBER = describe

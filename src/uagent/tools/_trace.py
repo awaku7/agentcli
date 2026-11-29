@@ -114,6 +114,7 @@ _GENERIC_ACTION_ARG_KEYS = (
     "ctrl",
     "task_id",
     "value",
+    "edt",
     "selector",
     "method",
     "type",
@@ -580,8 +581,9 @@ def _emit_tool_trace(name: str, args: dict[str, Any]) -> None:
     try:
         localized = _localized_tool_action(name, args)
         body = _tool_trace_body(name, args)
-        # A describer may add warning lines after the action sentence;
-        # they are inserted as their own lines under the action line.
+        # A describer may add extra lines after the action sentence
+        # (warnings, derived details); they are inserted as their own
+        # lines under the action line.
         extra_lines: list[str] = []
         if localized and "\n" in body:
             body, *extra_lines = body.split("\n")
@@ -614,15 +616,28 @@ def _emit_tool_trace(name: str, args: dict[str, Any]) -> None:
                 from .. import core as _core
 
                 if bool(getattr(_core, "_is_web", False)):
-                    # Web already has room-scoped message delivery. Reuse the
-                    # same masked/localized text as CLI without exposing raw
-                    # tool results or writing trace data to model history.
+                    # Web already has room-scoped message delivery. Reuse
+                    # the same masked/localized text as CLI without exposing
+                    # raw tool results or writing trace data to model
+                    # history. The content tier (extra lines and argument
+                    # details) is part of that text, as on the CLI.
                     try:
-                        from ..runtime.tool_result_display import bound_display_text
+                        from ..runtime.tool_result_display import (
+                            bound_display_lines,
+                            bound_display_text,
+                        )
 
                         sink = getattr(get_callbacks(), "tool_trace", None)
                         if sink is not None:
-                            sink(name, bound_display_text(body))
+                            if localized:
+                                tier_lines = [
+                                    body,
+                                    *extra_lines,
+                                    *_generic_action_details(name, args),
+                                ]
+                                sink(name, bound_display_lines("\n".join(tier_lines)))
+                            else:
+                                sink(name, bound_display_text(body))
                     except Exception:
                         pass
                     return

@@ -578,10 +578,12 @@ def test_apply_patch_describer_omits_target_paths(
     preview = apply_patch_tool.describe({"patch_text": patch_text, "dry_run": True})
     apply = apply_patch_tool.describe({"patch_text": patch_text, "dry_run": False})
 
-    assert "src/alpha.py" not in preview
-    assert "src/beta.py" not in preview
-    assert "src/alpha.py" not in apply
-    assert "src/beta.py" not in apply
+    # The action line itself carries no paths; the parsed targets ride
+    # on a derived detail line for the content tier.
+    assert "src/alpha.py" not in preview.split("\n")[0]
+    assert "src/beta.py" not in preview.split("\n")[0]
+    assert 'paths=["src/alpha.py","src/beta.py"]' in preview
+    assert 'paths=["src/alpha.py","src/beta.py"]' in apply
     assert "Preview" in preview or "プレビュー" in preview
     assert "Applying" in apply or "適用" in apply
 
@@ -614,7 +616,8 @@ def test_apply_patch_describer_omits_target_paths(
     restore_summary = apply_patch_tool.describe(
         {"patch_text": deleted_patch, "dry_run": True, "revert": True}
     )
-    assert "old.txt" not in restore_summary
+    assert "old.txt" not in restore_summary.split("\n")[0]
+    assert 'paths=["old.txt"]' in restore_summary
     assert "(deleted)" not in restore_summary
 
     created_patch = "\n".join(
@@ -628,7 +631,8 @@ def test_apply_patch_describer_omits_target_paths(
     remove_summary = apply_patch_tool.describe(
         {"patch_text": created_patch, "dry_run": True, "revert": True}
     )
-    assert "new.txt" not in remove_summary
+    assert "new.txt" not in remove_summary.split("\n")[0]
+    assert 'paths=["new.txt"]' in remove_summary
     assert "(deleted)" not in remove_summary
 
 
@@ -661,8 +665,89 @@ def test_apply_patch_describer_names_deleted_files(
     )
 
     text = apply_patch_tool.describe({"patch_text": patch_text, "dry_run": False})
-    assert "old_config.yaml" not in text
-    assert "src/app.py" not in text
+    assert "old_config.yaml" not in text.split("\n")[0]
+    assert "src/app.py" not in text.split("\n")[0]
+    assert 'paths=["old_config.yaml","src/app.py"]' in text
+
+
+def test_content_tier_shows_edt_for_echonet_writes() -> None:
+    from uagent.tools import _trace as trace_mod
+
+    details = trace_mod._generic_action_details(
+        "echonet_property_set",
+        {"ip": "192.0.2.10", "eoj": "0x0130", "epc": "0x80", "value": 49, "edt": "30"},
+    )
+
+    # edt overrides value at execution time; both must be visible.
+    assert 'edt="30"' in details
+
+
+def test_packet_describers_announce_effective_dry_run(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from uagent.tools import packet_probe_tool, packet_send_tool
+
+    for module in (packet_send_tool, packet_probe_tool):
+        monkeypatch.setattr(
+            module,
+            "_",
+            lambda _key, *, default, **kwargs: (
+                default % kwargs if kwargs and isinstance(default, str) else default
+            ),
+        )
+
+    # packet_send defaults to a preview when dry_run is omitted.
+    preview = packet_send_tool.describe(
+        {"action": "udp_send", "target": "192.0.2.1", "port": 9, "payload_text": "x"}
+    )
+    assert preview.split("\n")[0] == "Send UDP data."
+    assert "Preview only" in preview.split("\n")[1]
+    sent = packet_send_tool.describe(
+        {
+            "action": "udp_send",
+            "target": "192.0.2.1",
+            "port": 9,
+            "payload_text": "x",
+            "dry_run": False,
+        }
+    )
+    assert "\n" not in sent
+
+    probe_dry = packet_probe_tool.describe(
+        {"action": "tcp_connect", "target": "192.0.2.1", "port": 9, "dry_run": True}
+    )
+    assert "Dry run" in probe_dry.split("\n")[1]
+    probe_real = packet_probe_tool.describe(
+        {"action": "tcp_connect", "target": "192.0.2.1", "port": 9}
+    )
+    assert "\n" not in probe_real
+
+
+def test_web_tool_trace_receives_the_content_tier(monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    from uagent import core
+    from uagent import tools as tools_pkg
+
+    monkeypatch.setenv("UAGENT_SHOW_TOOL_RESULTS", "2")
+    monkeypatch.setattr(core, "_is_web", True, raising=False)
+    monkeypatch.setattr(tools_pkg._trace, "_spinner_stop_quietly", lambda: None)
+    received: list = []
+    monkeypatch.setattr(
+        tools_pkg._trace,
+        "get_callbacks",
+        lambda: SimpleNamespace(tool_trace=lambda *x: received.append(x)),
+    )
+    monkeypatch.setitem(
+        tools_pkg._TOOL_DESCRIBERS, "web_probe", lambda _args: "Reading a file."
+    )
+    tools_pkg._trace._PENDING_TRACES.clear()
+
+    tools_pkg._emit_tool_trace("web_probe", {"path": "src/a.py"})
+    assert len(received) == 1
+    assert received[0][0] == "web_probe"
+    assert "Reading a file." in received[0][1]
+    assert 'path="src/a.py"' in received[0][1]
 
 
 def test_rename_path_describer_omits_src_and_dst() -> None:
