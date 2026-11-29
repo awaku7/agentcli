@@ -736,13 +736,6 @@ def describe(args: dict[str, Any]) -> str:
     action_label = dict(zip(_DISC_ACTIONS, labels)).get(
         action, action or "Operate on disc image"
     )
-    path = str(args.get("path") or "<unknown input>")
-    output = str(args.get("output") or "").strip()
-    output_text = (
-        str(_("describe.output", default="; output: %(path)s", path=output))
-        if output and action in {"extract", "convert"}
-        else ""
-    )
     details = []
     if action in {"list", "extract"} and args.get("path_type"):
         details.append(
@@ -762,10 +755,8 @@ def describe(args: dict[str, Any]) -> str:
     return str(
         _(
             "describe.summary",
-            default="%(action)s: %(path)s%(output)s%(details)s.",
+            default="%(action)s%(details)s.",
             action=action_label,
-            path=path,
-            output=output_text,
             details=suffix,
         )
     )

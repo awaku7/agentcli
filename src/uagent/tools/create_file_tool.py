@@ -170,8 +170,7 @@ def run_tool(args: dict[str, Any]) -> str:
 
 def describe(args: dict[str, Any]) -> str:
     """Localized pre-execution action line for UAGENT_SHOW_TOOL_RESULTS=2."""
-    target = str((args or {}).get("filename") or (args or {}).get("path") or "").strip()
-    return _("describe.write", default="Writing %(path)s") % {"path": target or "?"}
+    return _("describe.write", default="Writing a file")
 
 
 TOOL_DESCRIBER = describe

@@ -386,6 +386,21 @@ def test_tree_display_nests_content_and_result_tiers(monkeypatch) -> None:
     assert lines[4] == "└ other_tool: failed: boom"
 
 
+def test_content_tier_shows_file_targets() -> None:
+    from uagent.tools._trace import _generic_action_details
+
+    assert _generic_action_details("delete_file", {"filenames": ["a.py", "b.py"]}) == [
+        'filenames=["a.py","b.py"]'
+    ]
+    assert _generic_action_details("rename_path", {"src": "a.py", "dst": "b.py"}) == [
+        'src="a.py"',
+        'dst="b.py"',
+    ]
+    assert _generic_action_details(
+        "disc_image_ops", {"action": "convert", "path": "in.iso", "output": "out.chd"}
+    ) == ['action="convert"', 'path="in.iso"', 'output="out.chd"']
+
+
 def test_tree_display_has_no_content_tier_without_describer(monkeypatch) -> None:
     from uagent import core, tools as tools_pkg
 
@@ -499,11 +514,12 @@ def test_read_file_describer_is_localized(monkeypatch) -> None:
 
     monkeypatch.setattr(i18n_helper, "get_locale", lambda: "ja")
     text = read_file_tool.describe({"filename": "src/a.py"})
-    assert "src/a.py" in text
-    assert read_file_tool.describe({}).count("?") == 1
+    assert "src/a.py" not in text
+    assert "読み取ります" in text
+    assert read_file_tool.describe({}).count("?") == 0
 
 
-def test_apply_patch_describer_includes_target_paths(
+def test_apply_patch_describer_omits_target_paths(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from uagent.tools import apply_patch_tool
@@ -534,10 +550,10 @@ def test_apply_patch_describer_includes_target_paths(
     preview = apply_patch_tool.describe({"patch_text": patch_text, "dry_run": True})
     apply = apply_patch_tool.describe({"patch_text": patch_text, "dry_run": False})
 
-    assert "src/alpha.py" in preview
-    assert "src/beta.py" in preview
-    assert "src/alpha.py" in apply
-    assert "src/beta.py" in apply
+    assert "src/alpha.py" not in preview
+    assert "src/beta.py" not in preview
+    assert "src/alpha.py" not in apply
+    assert "src/beta.py" not in apply
     assert "Preview" in preview or "プレビュー" in preview
     assert "Applying" in apply or "適用" in apply
 
@@ -570,7 +586,7 @@ def test_apply_patch_describer_includes_target_paths(
     restore_summary = apply_patch_tool.describe(
         {"patch_text": deleted_patch, "dry_run": True, "revert": True}
     )
-    assert "old.txt" in restore_summary
+    assert "old.txt" not in restore_summary
     assert "(deleted)" not in restore_summary
 
     created_patch = "\n".join(
@@ -584,8 +600,8 @@ def test_apply_patch_describer_includes_target_paths(
     remove_summary = apply_patch_tool.describe(
         {"patch_text": created_patch, "dry_run": True, "revert": True}
     )
-    assert "new.txt" in remove_summary
-    assert "(deleted)" in remove_summary
+    assert "new.txt" not in remove_summary
+    assert "(deleted)" not in remove_summary
 
 
 def test_apply_patch_describer_names_deleted_files(
@@ -617,17 +633,17 @@ def test_apply_patch_describer_names_deleted_files(
     )
 
     text = apply_patch_tool.describe({"patch_text": patch_text, "dry_run": False})
-    assert "old_config.yaml" in text
-    assert "src/app.py" in text
+    assert "old_config.yaml" not in text
+    assert "src/app.py" not in text
 
 
-def test_rename_path_describer_includes_src_and_dst() -> None:
+def test_rename_path_describer_omits_src_and_dst() -> None:
     from uagent.tools import rename_path_tool
 
     text = rename_path_tool.describe({"src": "old/a.txt", "dst": "new/b.txt"})
-    assert "old/a.txt" in text
-    assert "new/b.txt" in text
-    assert rename_path_tool.describe({}).count("?") == 2
+    assert "old/a.txt" not in text
+    assert "new/b.txt" not in text
+    assert rename_path_tool.describe({}).count("?") == 0
 
 
 def test_change_workdir_describer_includes_new_dir() -> None:
@@ -837,8 +853,8 @@ def test_composite_and_side_effect_tool_describers_explain_targets_and_effects(
     disc = disc_image_ops_tool.describe(
         {"action": "convert", "path": "images/game.iso", "output": "out/game.chd"}
     )
-    assert "images/game.iso" in disc
-    assert "out/game.chd" in disc
+    assert "images/game.iso" not in disc
+    assert "out/game.chd" not in disc
 
     batch = batch_state_tool.describe(
         {
