@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.8.3] - 2026-11-29
+
+### Added
+
+- Add an exchange-rate tool that compares reference rates from Frankfurter and ExchangeRate-API Open Access, including provider timestamps and converted amounts.
+- Show a localized clock and working-directory label in the full-screen CLI, and use concise timestamped tool traces.
+- Add numbered localized choices to side-effect confirmations.
+- Let `file_exists` check an ordered list of paths and return consistent JSON results.
+- Defer CLI instruction-file selection until the UI is ready, while allowing Ctrl+C to exit the pending prompt.
+
+### Fixed
+
+- Clarify that forecast input must be a file path or DataFrame JSON, not raw CSV text, and return invalid-input errors without a traceback.
+- Preserve immediate startup turns when deferring instruction-file selection.
+
 ## [0.8.2] - 2026-11-28
 
 ### Changed
