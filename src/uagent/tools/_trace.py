@@ -127,6 +127,8 @@ _GENERIC_ACTION_ARG_KEYS = (
     "index",
     "section",
     "depth",
+    "start_line",
+    "maxl",
     "limit",
     "count",
     "actions",
