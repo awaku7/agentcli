@@ -69,6 +69,10 @@ class DataTooSmallError(ValueError):
         super().__init__(f"need >= {min_rows} rows, got {actual}")
 
 
+class DataInputError(ValueError):
+    """Raised when the supplied CSV or DataFrame JSON cannot be loaded."""
+
+
 class MissingRateHighError(ValueError):
     def __init__(self, rate: float):
         self.rate = rate
@@ -289,7 +293,7 @@ def _read_csv(path: str) -> pd.DataFrame:
                     return df
         except Exception:
             continue
-    raise ValueError(_("error.csv_read_failed", default="CSV read failed"))
+    raise DataInputError(_("error.csv_read_failed", default="CSV read failed"))
 
 
 def load_data(data: str) -> pd.DataFrame:
@@ -308,8 +312,16 @@ def load_data(data: str) -> pd.DataFrame:
                 parsed["data"], index=parsed["index"], columns=parsed["columns"]
             )
         return pd.DataFrame(parsed)
-    except (json.JSONDecodeError, TypeError) as e:
-        raise ValueError(f"Cannot parse data: {e}")
+    except (json.JSONDecodeError, TypeError, ValueError) as e:
+        raise DataInputError(
+            _(
+                "param.data.description",
+                default=(
+                    "Use a CSV file path or a DataFrame JSON string; "
+                    "raw CSV text is not accepted."
+                ),
+            )
+        ) from e
 
 
 # ── Date Parsing ──────────────────────────────────────────────────────
@@ -2231,6 +2243,8 @@ def run_tool(args: dict[str, Any]) -> str:
             },
             ensure_ascii=False,
         )
+    except DataInputError as e:
+        return json.dumps({"error": str(e)}, ensure_ascii=False)
     except DataTooSmallError as e:
         return json.dumps(
             {

@@ -155,6 +155,44 @@ def test_load_data_json(sample_json_str, sample_df):
     assert len(df) == 50
 
 
+def test_load_data_raw_csv_raises_data_input_error():
+    """Raw CSV text gets a user-facing input error, not a JSON traceback."""
+    sys.path.insert(0, str(Path(__file__).parents[2] / "src"))
+    from uagent.tools.forecast_tool import DataInputError, load_data
+
+    with pytest.raises(DataInputError) as exc_info:
+        load_data("date,value\n2026-01-01,10\n2026-01-02,11")
+
+    assert "CSV" in str(exc_info.value)
+    assert "DataFrame" in str(exc_info.value)
+
+
+def test_run_tool_raw_csv_returns_input_error_without_traceback(monkeypatch, caplog):
+    """Invalid data input is returned cleanly and is not logged as a crash."""
+    sys.path.insert(0, str(Path(__file__).parents[2] / "src"))
+    from uagent.tools import forecast_tool
+
+    monkeypatch.setattr(
+        forecast_tool,
+        "_run_with_timeout",
+        lambda func, timeout_sec, **kwargs: func(),
+    )
+    result = json.loads(
+        forecast_tool.run_tool(
+            {
+                "data": "date,value\n2026-01-01,10\n2026-01-02,11",
+                "date_column": "date",
+                "value_column": "value",
+                "horizon": 1,
+            }
+        )
+    )
+
+    assert "error" in result
+    assert "CSV" in result["error"]
+    assert "Forecast execution failed" not in caplog.text
+
+
 def test_load_data_csv(sample_csv_path):
     """load_data() detects file path and reads CSV."""
     sys.path.insert(0, str(Path(__file__).parents[2] / "src"))
