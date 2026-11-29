@@ -372,18 +372,20 @@ def test_tree_display_nests_content_and_result_tiers(monkeypatch) -> None:
     )
     assert lines[0].startswith("[TOOL] ")
     assert "Reading the file." in lines[0]
-    # Content tier: important arguments only; payloads stay sizes.
-    assert lines[1] == '└ path="src/a.py"; content=<15 chars>'
+    # Content tier: one important argument per line; payloads stay sizes.
+    assert lines[1] == '└ path="src/a.py"'
+    assert lines[2] == "└ content=<15 chars>"
     assert "private payload" not in lines[1]
+    assert "private payload" not in lines[2]
 
     tools_pkg.emit_tool_result_tree_line("tree_probe", "success", "42 lines")
-    assert lines[2] == "  └ success: 42 lines"
+    assert lines[3] == "  └ success: 42 lines"
     # The nesting slot is consumed; a repeated result stands alone.
     tools_pkg.emit_tool_result_tree_line("tree_probe", "success", "again")
-    assert lines[3] == "└ tree_probe: success: again"
+    assert lines[4] == "└ tree_probe: success: again"
     # A different tool's result names the tool (parallel-batch shape).
     tools_pkg.emit_tool_result_tree_line("other_tool", "failed", "boom")
-    assert lines[4] == "└ other_tool: failed: boom"
+    assert lines[5] == "└ other_tool: failed: boom"
 
 
 def test_content_tier_shows_file_targets() -> None:

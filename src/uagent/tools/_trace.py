@@ -136,6 +136,41 @@ _GENERIC_ACTION_ARG_KEYS = (
     "actions",
     "files",
     "targets",
+    "business_url",
+    "cart_id",
+    "checkout_id",
+    "mandate_id",
+    "merchant_name",
+    "currency",
+    "amount",
+    "max_amount",
+    "batch_id",
+    "new_dir",
+    "dir",
+    "file",
+    "framework",
+    "cwd",
+    "timeout_sec",
+    "xargs",
+    "args",
+    "channel_id",
+    "topic",
+    "qos",
+    "to",
+    "cc",
+    "bcc",
+    "service",
+    "region",
+    "resource",
+    "provider",
+    "api",
+    "version",
+    "memory_id",
+    "property_name",
+    "path_type",
+    "via",
+    "profile",
+    "wait_s",
     "body",
     "code",
     "commands",
@@ -150,6 +185,16 @@ _GENERIC_ACTION_ARG_KEYS = (
     "script",
     "text",
     "texts",
+    "dry_run",
+    "revert",
+    "overwrite",
+    "deep",
+    "confirm_write",
+    "allow_danger",
+    "allow_elevation",
+    "retain",
+    "return_immediately",
+    "plain",
 )
 
 _GENERIC_CONTENT_ARG_KEYS = frozenset(
@@ -285,12 +330,16 @@ def _tool_function_spec_for_action(name: str) -> dict[str, Any]:
     return {}
 
 
-def _generic_action_details(name: str, args: dict[str, Any]) -> list[str]:
+def _generic_action_details(
+    name: str, args: dict[str, Any], *, limit: int | None = None
+) -> list[str]:
     """Return the formatted important-argument summaries for a tool call.
 
     Shared by the generic action sentence and the tree display's content
     tier. Free-form payloads are represented by their size, not printed
-    verbatim, and values are secret-masked before formatting.
+    verbatim, and values are secret-masked before formatting. ``limit``
+    caps the list for one-line summaries; the content tier passes no
+    limit and shows every important argument, one per line.
     """
 
     try:
@@ -330,13 +379,13 @@ def _generic_action_details(name: str, args: dict[str, Any]) -> list[str]:
     details: list[str] = []
     for key in ordered_keys:
         value = safe_args.get(key)
-        if value is None or value == "":
+        if value is None or value == "" or value is False:
             continue
         parameter = properties.get(key)
         if not isinstance(parameter, dict):
             parameter = {}
         details.append(_format_generic_action_value(key, value, parameter))
-        if len(details) >= 3:
+        if limit is not None and len(details) >= limit:
             break
     return details
 
@@ -349,7 +398,7 @@ def _generic_tool_action(name: str, args: dict[str, Any]) -> str:
     Free-form payloads are represented by their size, not printed verbatim.
     """
 
-    summary = "; ".join(_generic_action_details(name, args)) or name
+    summary = "; ".join(_generic_action_details(name, args, limit=3)) or name
     return str(
         _(
             "trace.generic_action",
@@ -588,12 +637,12 @@ def _emit_tool_trace(name: str, args: dict[str, Any]) -> None:
                     # without limit when a result line never arrives.
                     del _PENDING_TRACES[:-64]
                     if localized:
-                        # Content tier: the important arguments, under
-                        # the describer's action sentence. Tools without
-                        # a describer already carry them in the sentence.
-                        details = _generic_action_details(name, args)
-                        if details:
-                            _emit_trace_line("└ " + "; ".join(details))
+                        # Content tier: the important arguments, one per
+                        # line under the describer's action sentence.
+                        # Tools without a describer already carry them
+                        # in the sentence.
+                        for detail in _generic_action_details(name, args):
+                            _emit_trace_line("└ " + detail)
             except Exception:
                 print(f"{trace_prefix}{ts_prefix}{body}", flush=True)
     except Exception:
