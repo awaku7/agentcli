@@ -188,3 +188,28 @@ def test_build_initial_messages_defers_and_keeps_position(monkeypatch, workdir):
     # before anything appended later (cwd note, memory, ...).
     assert contents[0] == "SYS"
     assert agents_at in (1, 2)
+
+
+def test_ctrl_c_at_instruction_prompt_resolves_and_queues_exit(monkeypatch, workdir):
+    import queue
+
+    from uagent import core as _core
+    from uagent.cli_impl import stdin_loop
+    from uagent.runtime import display_channel
+
+    monkeypatch.setattr(sys, "stdin", _Tty())
+    ri.load_project_instruction_files(workdir=str(workdir), defer_prompt=True)
+    assert ri.has_pending_instructions()
+
+    monkeypatch.setattr(stdin_loop, "_console_view", object())
+    monkeypatch.setattr(_core, "status_busy", False, raising=False)
+    monkeypatch.setattr(_core, "human_ask_active", False, raising=False)
+    events: queue.Queue = queue.Queue()
+    monkeypatch.setattr(_core, "event_queue", events)
+    monkeypatch.setattr(display_channel, "post_segment", lambda *a, **k: None)
+
+    stdin_loop._console_view_ctrl_c()
+
+    assert not ri.has_pending_instructions()
+    assert ri.wait_for_resolved_contents() == []
+    assert events.get_nowait() == {"kind": "command", "text": ":exit"}

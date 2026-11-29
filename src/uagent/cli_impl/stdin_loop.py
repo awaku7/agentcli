@@ -77,6 +77,16 @@ def _console_view_ctrl_c() -> None:
             "notice",
             "\n[INFO] " + _("Received Ctrl+C. Starting shutdown...") + "\n",
         )
+    try:
+        from ..runtime import runtime_instructions as _instructions
+
+        if _instructions.has_pending_instructions():
+            # The exit must not wait for the deferred selection:
+            # abandon it so the main loop's first-turn gate opens
+            # and the queued :exit can run.
+            _instructions.resolve_pending_instructions(None)
+    except Exception:
+        pass
     core.event_queue.put({"kind": "command", "text": ":exit"})
 
 
