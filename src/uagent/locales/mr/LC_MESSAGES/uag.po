@@ -5498,3 +5498,9 @@ msgstr "[bitchat] रूम-बद्ध डिव्हाइस संदे�
 
 msgid "Session switching is not available inside a device room."
 msgstr "डिव्हाइस रूममध्ये सत्र बदलणे उपलब्ध नाही."
+
+msgid "Reasoning"
+msgstr "तर्क"
+
+msgid "Reasoning (%(lines)d lines)"
+msgstr "तर्क (%(lines)d ओळी)"

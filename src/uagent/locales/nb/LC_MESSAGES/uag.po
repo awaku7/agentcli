@@ -5519,3 +5519,9 @@ msgstr "[bitchat] Hoppet over en enhetsmelding til et rom: enhetsrom håndteres 
 
 msgid "Session switching is not available inside a device room."
 msgstr "Øktbytte er ikke tilgjengelig i et enhetsrom."
+
+msgid "Reasoning"
+msgstr "Resonnering"
+
+msgid "Reasoning (%(lines)d lines)"
+msgstr "Resonnering (%(lines)d linjer)"

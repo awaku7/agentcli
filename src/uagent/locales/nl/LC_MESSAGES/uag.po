@@ -5578,3 +5578,9 @@ msgstr "[bitchat] Een apparaatbericht voor een room overgeslagen: apparaat-rooms
 
 msgid "Session switching is not available inside a device room."
 msgstr "Sessies wisselen is niet beschikbaar in een apparaat-room."
+
+msgid "Reasoning"
+msgstr "Redenering"
+
+msgid "Reasoning (%(lines)d lines)"
+msgstr "Redenering (%(lines)d regels)"

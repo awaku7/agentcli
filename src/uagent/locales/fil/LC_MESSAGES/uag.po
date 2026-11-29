@@ -5330,3 +5330,9 @@ msgstr "[bitchat] Nilaktawan ang mensahe ng device na nakatali sa room: ang mga 
 
 msgid "Session switching is not available inside a device room."
 msgstr "Hindi available ang paglipat ng session sa loob ng room ng device."
+
+msgid "Reasoning"
+msgstr "Pangangatwiran"
+
+msgid "Reasoning (%(lines)d lines)"
+msgstr "Pangangatwiran (%(lines)d linya)"

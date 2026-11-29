@@ -5601,3 +5601,9 @@ msgstr "[bitchat] Egy roomhoz kötött eszköz üzenete kihagyva: az eszközök 
 
 msgid "Session switching is not available inside a device room."
 msgstr "Az eszköz roomján belül a munkamenet-váltás nem érhető el."
+
+msgid "Reasoning"
+msgstr "Gondolkodás"
+
+msgid "Reasoning (%(lines)d lines)"
+msgstr "Gondolkodás (%(lines)d sor)"

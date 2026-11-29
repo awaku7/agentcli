@@ -5611,3 +5611,9 @@ msgstr "[bitchat] Pominięto wiadomość urządzenia przypisanego do room: roomy
 
 msgid "Session switching is not available inside a device room."
 msgstr "Przełączanie sesji nie jest dostępne wewnątrz roomu urządzenia."
+
+msgid "Reasoning"
+msgstr "Rozumowanie"
+
+msgid "Reasoning (%(lines)d lines)"
+msgstr "Rozumowanie (%(lines)d wierszy)"

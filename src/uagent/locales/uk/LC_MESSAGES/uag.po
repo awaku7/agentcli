@@ -5604,3 +5604,9 @@ msgstr "[bitchat] Пропущено повідомлення пристрою, 
 
 msgid "Session switching is not available inside a device room."
 msgstr "Перемикання сеансів недоступне всередині room пристрою."
+
+msgid "Reasoning"
+msgstr "Міркування"
+
+msgid "Reasoning (%(lines)d lines)"
+msgstr "Міркування (%(lines)d рядків)"

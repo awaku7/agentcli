@@ -5435,3 +5435,9 @@ msgstr "[bitchat] דולגה הודעת מכשיר המיועדת לחדר: חד
 
 msgid "Session switching is not available inside a device room."
 msgstr "החלפת סשנים אינה זמינה בתוך חדר מכשיר."
+
+msgid "Reasoning"
+msgstr "הנמקה"
+
+msgid "Reasoning (%(lines)d lines)"
+msgstr "הנמקה (%(lines)d שורות)"

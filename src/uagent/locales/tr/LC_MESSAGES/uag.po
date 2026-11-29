@@ -5569,3 +5569,9 @@ msgstr "[bitchat] Odaya bağlı bir cihaz mesajı atlandı: cihaz odaları CLI t
 
 msgid "Session switching is not available inside a device room."
 msgstr "Bir cihaz odasının içinde oturum değiştirme kullanılamaz."
+
+msgid "Reasoning"
+msgstr "Akıl yürütme"
+
+msgid "Reasoning (%(lines)d lines)"
+msgstr "Akıl yürütme (%(lines)d satır)"
