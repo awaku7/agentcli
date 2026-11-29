@@ -395,6 +395,7 @@ def test_tree_display_inserts_describer_warning_lines(monkeypatch) -> None:
     monkeypatch.setenv("UAGENT_SHOW_TOOL_RESULTS", "2")
     monkeypatch.setattr(core, "_is_web", False, raising=False)
     monkeypatch.setattr(core, "IS_GUI", False, raising=False)
+    monkeypatch.setattr(tools_pkg._trace, "_spinner_stop_quietly", lambda: None)
     lines: list[str] = []
     monkeypatch.setattr(
         tools_pkg._trace, "_emit_trace_line", lambda line: lines.append(line)
