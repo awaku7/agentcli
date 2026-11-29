@@ -389,9 +389,12 @@ def test_tree_display_nests_content_and_result_tiers(monkeypatch) -> None:
 
 
 def test_tree_display_inserts_describer_warning_lines(monkeypatch) -> None:
+    from uagent import core
     from uagent import tools as tools_pkg
 
     monkeypatch.setenv("UAGENT_SHOW_TOOL_RESULTS", "2")
+    monkeypatch.setattr(core, "_is_web", False, raising=False)
+    monkeypatch.setattr(core, "IS_GUI", False, raising=False)
     lines: list[str] = []
     monkeypatch.setattr(
         tools_pkg._trace, "_emit_trace_line", lambda line: lines.append(line)

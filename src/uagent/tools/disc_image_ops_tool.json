@@ -37,7 +37,6 @@
       "イメージを展開",
       "イメージ形式を変換"
     ],
-    "describe.output": "、出力先: %(path)s",
     "describe.path_type": "パス形式: %(path_type)s",
     "describe.deep": "全ファイルを読み取って検証",
     "describe.overwrite": "既存出力の上書きを許可",
@@ -81,7 +80,6 @@
       "Extraer el contenido de la imagen",
       "Convertir formato de imagen"
     ],
-    "describe.output": "; salida: %(path)s",
     "describe.path_type": "tipo de ruta: %(path_type)s",
     "describe.deep": "verificación profunda",
     "describe.overwrite": "sobrescribir permitido",
@@ -125,7 +123,6 @@
       "Extraire le contenu de l'image",
       "Convertir le format de l'image"
     ],
-    "describe.output": "; sortie : %(path)s",
     "describe.path_type": "type de chemin : %(path_type)s",
     "describe.deep": "vérification approfondie",
     "describe.overwrite": "écrasement autorisé",
@@ -169,7 +166,6 @@
       "Bildinhalte extrahieren",
       "Bildformat konvertieren"
     ],
-    "describe.output": "; Ausgabe: %(path)s",
     "describe.path_type": "Pfadtyp: %(path_type)s",
     "describe.deep": "tiefe Überprüfung",
     "describe.overwrite": "Überschreiben erlaubt",
@@ -213,7 +209,6 @@
       "Estrai i contenuti dell'immagine",
       "Converti il formato dell'immagine"
     ],
-    "describe.output": "; uscita: %(path)s",
     "describe.path_type": "tipo di percorso: %(path_type)s",
     "describe.deep": "verifica profonda",
     "describe.overwrite": "sovrascrittura consentita",
@@ -257,7 +252,6 @@
       "Extraia o conteúdo da imagem",
       "Converta o formato da imagem"
     ],
-    "describe.output": "; saída: %(path)s",
     "describe.path_type": "tipo de caminho: %(path_type)s",
     "describe.deep": "verificação profunda",
     "describe.overwrite": "substituição permitida",
@@ -301,7 +295,6 @@
       "Extraia o conteúdo da imagem",
       "Converta o formato da imagem"
     ],
-    "describe.output": "; saída: %(path)s",
     "describe.path_type": "tipo de caminho: %(path_type)s",
     "describe.deep": "verificação profunda",
     "describe.overwrite": "substituição permitida",
@@ -345,7 +338,6 @@
       "Extraheer afbeeldingsinhoud",
       "Converteer afbeeldingsformaat"
     ],
-    "describe.output": "; uitvoer: %(path)s",
     "describe.path_type": "padtype: %(path_type)s",
     "describe.deep": "diepgaande verificatie",
     "describe.overwrite": "overschrijven toegestaan",
@@ -389,7 +381,6 @@
       "Extrahera bildinnehåll",
       "Konvertera bildformat"
     ],
-    "describe.output": "; utdata: %(path)s",
     "describe.path_type": "sökvägstyp: %(path_type)s",
     "describe.deep": "djup verifiering",
     "describe.overwrite": "överskrivning tillåten",
@@ -433,7 +424,6 @@
       "Udtræk billedindhold",
       "Konverter billedformat"
     ],
-    "describe.output": "; output: %(path)s",
     "describe.path_type": "stitype: %(path_type)s",
     "describe.deep": "dyb verifikation",
     "describe.overwrite": "overskrivning tilladt",
@@ -477,7 +467,6 @@
       " Trekk ut bildeinnhold",
       "Konverter bildeformat"
     ],
-    "describe.output": "; utgang: %(path)s",
     "describe.path_type": "banetype: %(path_type)s",
     "describe.deep": "dyp verifisering",
     "describe.overwrite": "overskriving tillatt",
@@ -521,7 +510,6 @@
       "Extract image contents",
       "Convert image format"
     ],
-    "describe.output": "; output: %(path)s",
     "describe.path_type": "path type: %(path_type)s",
     "describe.deep": "Djup",
     "describe.overwrite": "Overskriv alt",
@@ -565,7 +553,6 @@
       "Pura kuvan sisältö",
       "Muunna kuvamuoto"
     ],
-    "describe.output": "; lähtö: %(path)s",
     "describe.path_type": "polun tyyppi: %(path_type)s",
     "describe.deep": "syvä vahvistus",
     "describe.overwrite": "päällekirjoitus sallittu",
@@ -609,7 +596,6 @@
       "Wyodrębnij zawartość obrazu",
       "Konwertuj format obrazu"
     ],
-    "describe.output": "; wyjście: %(path)s",
     "describe.path_type": "typ ścieżki: %(path_type)s",
     "describe.deep": "głęboka weryfikacja",
     "describe.overwrite": "nadpisywanie dozwolone",
@@ -653,7 +639,6 @@
       "Rozbalit obsah obrázku",
       "Převést formát obrázku"
     ],
-    "describe.output": "; výstup: %(path)s",
     "describe.path_type": "typ cesty: %(path_type)s",
     "describe.deep": "hluboké ověření",
     "describe.overwrite": "přepsání povoleno",
@@ -697,7 +682,6 @@
       "Extrageți conținutul imaginii",
       "Convertiți formatul imaginii"
     ],
-    "describe.output": "; ieșire: %(path)s",
     "describe.path_type": "tip cale: %(path_type)s",
     "describe.deep": "verificare profundă",
     "describe.overwrite": "suprascrie permisă",
@@ -741,7 +725,6 @@
       "Képtartalom kibontása",
       "Képformátum konvertálása"
     ],
-    "describe.output": "; kimenet: %(path)s",
     "describe.path_type": "útvonal típusa: %(path_type)s",
     "describe.deep": "mély ellenőrzés",
     "describe.overwrite": "felülírás megengedett",
@@ -785,7 +768,6 @@
       "Εξαγωγή περιεχομένων εικόνας",
       "Μετατροπή μορφής εικόνας"
     ],
-    "describe.output": "; έξοδος: %(path)s",
     "describe.path_type": "τύπος διαδρομής: %(path_type)s",
     "describe.deep": "βαθιά επαλήθευση",
     "describe.overwrite": "επιτρέπεται η αντικατάσταση",
@@ -829,7 +811,6 @@
       "Извлечение содержимого изображения",
       "Преобразование формата изображения"
     ],
-    "describe.output": "; вывод: %(path)s",
     "describe.path_type": "тип пути: %(path_type)s",
     "describe.deep": "глубокая проверка",
     "describe.overwrite": "перезапись разрешена",
@@ -873,7 +854,6 @@
       "Вилучення вмісту зображення",
       "Перетворення формату зображення"
     ],
-    "describe.output": "; вихід: %(path)s",
     "describe.path_type": "тип шляху: %(path_type)s",
     "describe.deep": "глибока перевірка",
     "describe.overwrite": "дозволено перезапис",
@@ -917,7 +897,6 @@
       " استخراج محتويات الصورة ",
       " تحويل تنسيق الصورة"
     ],
-    "describe.output": "; الإخراج: %(path)s",
     "describe.path_type": "نوع المسار: %(path_type)s",
     "describe.deep": "التحقق العميق",
     "describe.overwrite": "الكتابة الفوقية مسموح بها",
@@ -961,7 +940,6 @@
       "ছবির বিষয়বস্তু বের করুন",
       "চিত্র বিন্যাস রূপান্তর করুন"
     ],
-    "describe.output": "; আউটপুট: %(path)s",
     "describe.path_type": "পথের ধরন: %(path_type)s",
     "describe.deep": "গভীর যাচাই",
     "describe.overwrite": "ওভাররাইট অনুমোদিত",
@@ -1005,7 +983,6 @@
       "استخراج محتویات تصویر",
       "تبدیل فرمت تصویر"
     ],
-    "describe.output": "; خروجی: %(path)s",
     "describe.path_type": "نوع مسیر: %(path_type)s",
     "describe.deep": "تایید عمیق",
     "describe.overwrite": "بازنویسی مجاز است",
@@ -1049,7 +1026,6 @@
       "I-extract ang mga nilalaman ng larawan",
       "I-convert ang format ng larawan"
     ],
-    "describe.output": "; output: %(path)s",
     "describe.path_type": "uri ng landas: %(path_type)s",
     "describe.deep": "malalim na pagpapatunay",
     "describe.overwrite": "pinapayagan ang overwrite",
@@ -1093,7 +1069,6 @@
       "חלץ תוכן תמונה",
       "המר פורמט תמונה"
     ],
-    "describe.output": "; פלט: %(path)s",
     "describe.path_type": "סוג נתיב: %(path_type)s",
     "describe.deep": "אימות עמוק",
     "describe.overwrite": "מותר להחליף",
@@ -1137,7 +1112,6 @@
       " छवि सामग्री निकालें",
       " छवि प्रारूप परिवर्तित करें"
     ],
-    "describe.output": "; आउटपुट: %(path)s",
     "describe.path_type": "पथ प्रकार: %(path_type)s",
     "describe.deep": "गहन सत्यापन",
     "describe.overwrite": "अधिलेखित करने की अनुमति है",
@@ -1181,7 +1155,6 @@
       "Ekstrak konten gambar",
       "Konversi format gambar"
     ],
-    "describe.output": "; keluaran: %(path)s",
     "describe.path_type": "jenis jalur: %(path_type)s",
     "describe.deep": "verifikasi mendalam",
     "describe.overwrite": "diperbolehkan menimpa",
@@ -1225,7 +1198,6 @@
       "이미지 콘텐츠 추출",
       "이미지 형식 변환"
     ],
-    "describe.output": "; 출력: %(path)s",
     "describe.path_type": "경로 유형: %(path_type)s",
     "describe.deep": "심층 검증",
     "describe.overwrite": "덮어쓰기 허용됨",
@@ -1269,7 +1241,6 @@
       "Зургийн агуулгыг задлах",
       "Зургийн форматыг хөрвүүлэх"
     ],
-    "describe.output": "; гаралт: %(path)s",
     "describe.path_type": "замын төрөл: %(path_type)s",
     "describe.deep": "гүнзгий баталгаажуулалт",
     "describe.overwrite": "дарж бичихийг зөвшөөрнө",
@@ -1313,7 +1284,6 @@
       "प्रतिमा सामग्री काढा",
       "इमेज फॉरमॅटमध्ये रूपांतरित करा"
     ],
-    "describe.output": "; आउटपुट: %(path)s",
     "describe.path_type": "पथ प्रकार: %(path_type)s",
     "describe.deep": "खोल पडताळणी",
     "describe.overwrite": "अधिलिखित करण्याची परवानगी आहे",
@@ -1357,7 +1327,6 @@
       "Ekstrak kandungan imej",
       "Tukar format imej"
     ],
-    "describe.output": "; keluaran: %(path)s",
     "describe.path_type": "jenis laluan: %(path_type)s",
     "describe.deep": "pengesahan yang mendalam",
     "describe.overwrite": "timpa dibenarkan",
@@ -1401,7 +1370,6 @@
       "Toa maudhui ya picha",
       "Badilisha umbizo la picha"
     ],
-    "describe.output": "; pato: %(path)s",
     "describe.path_type": "aina ya njia: %(path_type)s",
     "describe.deep": "uthibitishaji wa kina",
     "describe.overwrite": "kubatilisha kuruhusiwa",
@@ -1445,7 +1413,6 @@
       "แยกเนื้อหาภาพ",
       "แปลงรูปแบบภาพ"
     ],
-    "describe.output": "; เอาท์พุต: %(path)s",
     "describe.path_type": "ประเภทเส้นทาง: %(path_type)s",
     "describe.deep": "การตรวจสอบเชิงลึก",
     "describe.overwrite": "อนุญาตให้เขียนทับ",
@@ -1489,7 +1456,6 @@
       "Görüntü içeriğini çıkarın",
       "Görüntü formatını dönüştürün"
     ],
-    "describe.output": "; çıktı: %(path)s",
     "describe.path_type": "yol türü: %(path_type)s",
     "describe.deep": "derin doğrulama",
     "describe.overwrite": "üzerine yazmaya izin verildi",
@@ -1533,7 +1499,6 @@
       "Trích xuất nội dung hình ảnh",
       "Chuyển đổi định dạng hình ảnh"
     ],
-    "describe.output": "; đầu ra: %(path)s",
     "describe.path_type": "loại đường dẫn: %(path_type)s",
     "describe.deep": "xác minh sâu",
     "describe.overwrite": "cho phép ghi đè",
@@ -1577,7 +1542,6 @@
       "提取图像内容",
       "转换图像格式"
     ],
-    "describe.output": ";输出：%(path)s",
     "describe.path_type": "路径类型：%(path_type)s",
     "describe.deep": "深度验证",
     "describe.overwrite": "允许覆盖",
@@ -1621,7 +1585,6 @@
       "擷取影像內容",
       "轉換影像格式"
     ],
-    "describe.output": ";輸出：%(path)s",
     "describe.path_type": "路徑類型：%(path_type)s",
     "describe.deep": "深度驗證",
     "describe.overwrite": "允許覆蓋",
