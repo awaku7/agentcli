@@ -646,6 +646,8 @@ def _kind_style(kind: str) -> str:
         return "ansigreen"
     if kind == "tool_failure":
         return "ansired"
+    if kind == "tool_warning":
+        return "ansiyellow"
     return ""
 
 

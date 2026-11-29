@@ -875,7 +875,9 @@ def _execute_tool_calls(
 
         if to_run:
             core.set_status(True, "tool:parallel")
-            parallel_results = tools.run_tools_parallel(to_run)
+            parallel_results = tools.run_tools_parallel(
+                to_run, display_call_ids=_parallel_tc_ids
+            )
             for (name, pargs, result), orig_idx in zip(parallel_results, run_indices):
                 tc_id = _parallel_tc_ids[orig_idx]
                 _prefetched[tc_id] = result
@@ -1042,7 +1044,15 @@ def _execute_tool_calls(
                                 core=core,
                             )
                     else:
-                        tool_result = tools.run_tool(name, parsed_args)
+                        _display_id = str(tc.get("id") or "") or None
+                        if _display_id and tools.run_tool_accepts_display_id():
+                            tool_result = tools.run_tool(
+                                name,
+                                parsed_args,
+                                display_call_id=_display_id,
+                            )
+                        else:
+                            tool_result = tools.run_tool(name, parsed_args)
 
                     # Fire PostToolUse hook
                     _fire_tool_hooks("PostToolUse", name)
@@ -1257,7 +1267,10 @@ def _execute_tool_calls(
                 from .tools._trace import emit_tool_result_tree_line
 
                 emit_tool_result_tree_line(
-                    name, result_status, str(result_record.summary or "")
+                    name,
+                    result_status,
+                    str(result_record.summary or ""),
+                    call_id=str(tc.get("id") or "") or None,
                 )
             except Exception:
                 pass

@@ -6,6 +6,7 @@ from ..env_utils import env_get
 import sys
 import json
 import importlib.util
+import inspect
 from importlib import import_module, reload
 from pkgutil import iter_modules
 from typing import Any, Callable, Optional
@@ -200,6 +201,11 @@ def _register_tool_describer(mod: Any, tool_name: str) -> None:
         _TOOL_DESCRIBERS.pop(tool_name, None)
     else:
         _TOOL_DESCRIBERS[tool_name] = describer
+    warning = getattr(mod, "TOOL_WARNING", None)
+    if callable(warning):
+        _TOOL_WARNINGS[tool_name] = warning
+    else:
+        _TOOL_WARNINGS.pop(tool_name, None)
 
 
 # Runners
@@ -208,6 +214,11 @@ _RUNNERS: dict[str, Callable[[dict[str, Any]], str]] = {}
 # Per-tool localized pre-execution describers (UAGENT_SHOW_TOOL_RESULTS=2).
 # key: tool_name, value: callable(args) -> str
 _TOOL_DESCRIBERS: dict[str, Callable[..., Any]] = {}
+
+# Per-tool warning providers: callable(args) -> str, "" when the call
+# carries no warning. Warnings are displayed on their own line in the
+# warning colour, separate from the action sentence.
+_TOOL_WARNINGS: dict[str, Callable[..., Any]] = {}
 
 # Tools that set Busy status labels
 # key: tool_name, value: status_label (e.g. "tool:cmd_exec")
@@ -247,6 +258,7 @@ from ._trace import (  # noqa: E402,F401
     _should_emit_tool_trace,
     _tool_trace_body,
     emit_tool_result_tree_line,
+    note_tool_finished,
     tool_action_sentence,
 )
 
@@ -744,6 +756,7 @@ def _register_from_manifest(short_name: str, entry: dict[str, Any]) -> bool:
         _RUNNERS[tool_name] = _LazyRunner(module_name, tool_name)
         _TOOL_TRACE_FLAGS[tool_name] = _get_tool_emit_trace(spec)
         _TOOL_DESCRIBERS.pop(tool_name, None)
+        _TOOL_WARNINGS.pop(tool_name, None)
         _MANIFEST_VIEWS[short_name] = specs
     return True
 
@@ -1311,13 +1324,34 @@ def is_parallel_safe(tool_name: str, args: dict[str, Any] | None = None) -> bool
     return False
 
 
+def run_tool_accepts_display_id() -> bool:
+    """Whether the current ``run_tool`` accepts ``display_call_id``.
+
+    Test doubles and embedding shims replace ``run_tool`` with
+    narrower callables; callers that pass the display correlation id
+    check here first and fall back to the plain two-argument call.
+    """
+    try:
+        params = inspect.signature(run_tool).parameters
+    except (TypeError, ValueError):
+        return False
+    return "display_call_id" in params or any(
+        param.kind is inspect.Parameter.VAR_KEYWORD for param in params.values()
+    )
+
+
 def run_tools_parallel(
     calls: list[tuple[str, dict[str, Any]]],
+    *,
+    display_call_ids: list[str] | None = None,
 ) -> list[tuple[str, dict[str, Any], str]]:
     """Execute multiple tool calls in parallel using a thread pool.
 
     Args:
         calls: List of (tool_name, args) tuples.
+        display_call_ids: Optional per-call correlation ids, parallel
+            to ``calls``, used only to place each result line under
+            its own call in the tree display.
 
     Returns:
         List of (tool_name, args, result) tuples in the same order as input.
@@ -1326,10 +1360,20 @@ def run_tools_parallel(
 
     from ..runtime.identity_context import submit_with_current_context
 
+    use_display_ids = bool(display_call_ids) and run_tool_accepts_display_id()
     for idx, (name, args) in enumerate(calls):
-        future = submit_with_current_context(
-            _PARALLEL_TOOL_EXECUTOR, run_tool, name, args
+        call_id = (
+            display_call_ids[idx] if use_display_ids and display_call_ids else None
         )
+        if call_id:
+            future = submit_with_current_context(
+                _PARALLEL_TOOL_EXECUTOR,
+                lambda n=name, a=args, c=call_id: run_tool(n, a, display_call_id=c),
+            )
+        else:
+            future = submit_with_current_context(
+                _PARALLEL_TOOL_EXECUTOR, run_tool, name, args
+            )
         future_map[future] = (idx, name, args)
 
     results: list[tuple[str, dict[str, Any], str] | None] = [None] * len(calls)
@@ -1514,8 +1558,15 @@ def build_tool_description(tool_name: str, args: Any) -> str:
     return bound_display_lines(text)
 
 
-def run_tool(name: str, args: dict[str, Any]) -> str:
-    """Entry point for executing a tool_call."""
+def _run_tool_impl(
+    name: str, args: dict[str, Any], *, display_call_id: str | None = None
+) -> str:
+    """Entry point for executing a tool_call.
+
+    ``display_call_id`` only correlates the trace line with its
+    result line in the tree display; execution uses its own internal
+    call id regardless.
+    """
     # Every ingress is routed before plugin loading, so rejected remote tools
     # cannot trigger lazy-import side effects. This stage has no sandbox backend.
     from ..runtime.execution_broker import (
@@ -1762,7 +1813,10 @@ def run_tool(name: str, args: dict[str, Any]) -> str:
     # the user can see what a side-effecting call is about to do. Keeping this
     # in the common dispatcher also covers serial and parallel execution.
     if _should_emit_tool_trace(name):
-        _emit_tool_trace(name, args)
+        if display_call_id:
+            _emit_tool_trace(name, args, call_id=display_call_id)
+        else:
+            _emit_tool_trace(name, args)
     _emit_remote_tool_progress(name, args)
 
     try:
@@ -1904,6 +1958,23 @@ def run_tool(name: str, args: dict[str, Any]) -> str:
 
     # Otherwise do not touch status
     return _run_with_confirmation()
+
+
+def run_tool(
+    name: str, args: dict[str, Any], *, display_call_id: str | None = None
+) -> str:
+    """Execute one tool call (see ``_run_tool_impl``).
+
+    The wrapper records the moment execution actually finishes on
+    the pending display trace, so the result line's elapsed suffix
+    measures the call itself even when the line is rendered later
+    (parallel batches, prefetched results).
+    """
+    try:
+        return _run_tool_impl(name, args, display_call_id=display_call_id)
+    finally:
+        if display_call_id:
+            note_tool_finished(display_call_id)
 
 
 # Lazy initialization: tools are loaded on first use

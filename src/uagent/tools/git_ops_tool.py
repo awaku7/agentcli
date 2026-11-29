@@ -601,16 +601,6 @@ def describe(args: dict[str, Any]) -> str:
     action = dict(zip(_GIT_COMMANDS, translated_labels)).get(
         command, "Run a Git command"
     )
-    warning = ""
-    if args.get("allow_danger") is True and command in {
-        "push",
-        "reset",
-        "restore",
-        "rm",
-    }:
-        warning = str(
-            _("describe.danger_note", default=" (dangerous-operation override enabled)")
-        )
     summary = str(
         _(
             "describe.summary",
@@ -618,10 +608,24 @@ def describe(args: dict[str, Any]) -> str:
             action=action,
         )
     )
-    if warning.strip():
-        # Warnings go on their own line under the action line.
-        summary += "\n" + warning.strip()
     return summary
 
 
+def describe_warning(args: dict[str, Any]) -> str:
+    """Warning line for dangerous operations run with the override."""
+    args = args or {}
+    command = str(args.get("command") or "").strip()
+    if args.get("allow_danger") is True and command in {
+        "push",
+        "reset",
+        "restore",
+        "rm",
+    }:
+        return str(
+            _("describe.danger_note", default=" (dangerous-operation override enabled)")
+        ).strip()
+    return ""
+
+
 TOOL_DESCRIBER = describe
+TOOL_WARNING = describe_warning

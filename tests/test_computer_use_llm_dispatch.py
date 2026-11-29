@@ -120,7 +120,7 @@ def test_responses_continuation_does_not_append_next_action_user_message(monkeyp
     )
     monkeypatch.setattr(
         "uagent.llm_flow_helpers.tools.run_tool",
-        lambda name, args: json.dumps(
+        lambda name, args, **_kwargs: json.dumps(
             {
                 "ok": True,
                 "data": {

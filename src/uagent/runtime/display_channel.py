@@ -347,6 +347,67 @@ class OutputDocument:
                 pass
         return True
 
+    def position(self) -> tuple[int, int]:
+        """(epoch, total chars) — a bookmark for :meth:`insert_line_at`.
+
+        Appends move the total but not the epoch; any mid-document
+        change (trimming, snapshot replacement, a pending-user
+        resolve) bumps the epoch and so invalidates bookmarks taken
+        before it.
+        """
+        with self._lock:
+            return self._epoch, self._total
+
+    def insert_line_at(
+        self, offset: int, kind: str, text: str, *, epoch: int
+    ) -> tuple[int, int] | None:
+        """Insert one complete line at a char ``offset`` in the document.
+
+        Used to place a line back under the block it belongs to (a
+        tool result under its own call) instead of at the tail.
+        ``epoch`` must be the epoch from :meth:`position` when the
+        offset was taken; a mismatch means the document changed
+        mid-way and the caller should fall back to appending.
+        Returns ``(new_epoch, inserted_chars)`` on success, else None:
+        a stale epoch, an out-of-range offset, an insertion inside
+        the active snapshot region, or one splitting a pending user
+        segment all refuse.
+        """
+        if not text:
+            return None
+        with self._lock:
+            if epoch != self._epoch:
+                return None
+            payload = self._normalize_lines(self._strip_escapes_locked(text))
+            if not payload:
+                return None
+            if not payload.endswith("\n"):
+                payload += "\n"
+            if offset < 0 or offset > self._total:
+                return None
+            span = self._snapshot_span
+            if span is not None and span[0] < offset < span[1]:
+                return None
+            pos = 0
+            for segment in self._segments:
+                seg_end = pos + len(segment.text)
+                if pos < offset < seg_end and id(segment) in self._pending_users:
+                    return None
+                pos = seg_end
+            self._replace_range_locked(offset, offset, kind, payload)
+            if span is not None and offset <= span[0]:
+                self._snapshot_span = (span[0] + len(payload), span[1] + len(payload))
+            self._version += 1
+            self._epoch += 1
+            subscribers = list(self._subscribers)
+            result = (self._epoch, len(payload))
+        for fn in subscribers:
+            try:
+                fn()
+            except Exception:
+                pass
+        return result
+
     def replace_last_lines(
         self, count: int, text: str, *, kind: str = "answer"
     ) -> None:

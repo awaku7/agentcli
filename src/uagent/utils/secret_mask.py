@@ -211,7 +211,9 @@ def _mask_inline_secrets(text: str) -> str:
     return text
 
 
-def _mask_browser_action(action: dict[str, Any]) -> dict[str, Any]:
+def _mask_browser_action(
+    action: dict[str, Any], *, truncate: bool = True
+) -> dict[str, Any]:
     """Mask secret-bearing fields inside a single browser action dict."""
     out = dict(action)
     a_type = str(out.get("type") or "").lower()
@@ -234,16 +236,25 @@ def _mask_browser_action(action: dict[str, Any]) -> dict[str, Any]:
     for k in list(out.keys()):
         if looks_like_secret_key(str(k)):
             out[k] = mask_value(out[k])
-    return out
+
+    # Every remaining field still needs the general recursive masking:
+    # an evaluate action's expression, or a nested payload, can carry
+    # inline secrets the targeted handling above does not look at.
+    # The wholesale masks applied above are idempotent under it.
+    return {k: mask_args(v, truncate=truncate) for k, v in out.items()}
 
 
-def mask_args(args: Any) -> Any:
+def mask_args(args: Any, *, truncate: bool = True) -> Any:
     """Recursively walk arguments and mask secret values.
 
     Also understands browser_playwright-style ``actions`` lists:
     if an action is ``fill``/``keyboard_type`` and its selector looks
     password-related, the ``value`` is masked even though the key is
     just ``value``.
+
+    ``truncate=False`` keeps long strings whole (still secret-masked);
+    the default truncation is a display-size guard for bounded views,
+    and callers that render values in full opt out of it.
     """
     if isinstance(args, dict):
         out: dict[str, Any] = {}
@@ -255,18 +266,20 @@ def mask_args(args: Any) -> Any:
                 masked_actions: list[Any] = []
                 for item in v:
                     if isinstance(item, dict):
-                        masked_actions.append(_mask_browser_action(item))
+                        masked_actions.append(
+                            _mask_browser_action(item, truncate=truncate)
+                        )
                     else:
-                        masked_actions.append(mask_args(item))
+                        masked_actions.append(mask_args(item, truncate=truncate))
                 out[k] = masked_actions
             else:
-                out[k] = mask_args(v)
+                out[k] = mask_args(v, truncate=truncate)
         return out
     if isinstance(args, list):
-        return [mask_args(item) for item in args]
+        return [mask_args(item, truncate=truncate) for item in args]
     if isinstance(args, str):
         args = _mask_inline_secrets(args)
-        if len(args) > 300:
+        if truncate and len(args) > 300:
             return args[:20] + "...(truncated)..." + args[-20:]
     return args
 

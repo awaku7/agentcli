@@ -39,7 +39,8 @@ def test_tool_failure_is_not_persisted_as_completed(monkeypatch, tmp_path) -> No
         ]
     )
     monkeypatch.setattr(
-        "uagent.llm_flow_helpers.tools.run_tool", lambda name, args: next(results)
+        "uagent.llm_flow_helpers.tools.run_tool",
+        lambda name, args, **_kwargs: next(results),
     )
     core = SimpleNamespace(
         log_message=lambda message: None,
@@ -107,7 +108,7 @@ def test_read_file_contents_do_not_control_agent_step_status(
     monkeypatch.setattr(read_file_tool, "sync_file", None)
     monkeypatch.setattr(
         "uagent.llm_flow_helpers.tools.run_tool",
-        lambda name, args: read_file_tool.run_tool(args),
+        lambda name, args, **_kwargs: read_file_tool.run_tool(args),
     )
 
     core = SimpleNamespace(
@@ -216,7 +217,7 @@ def test_fetched_payload_is_not_treated_as_tool_status(monkeypatch, tmp_path) ->
     )
     monkeypatch.setattr(
         "uagent.llm_flow_helpers.tools.run_tool",
-        lambda name, args: fetch_url_tool.run_tool(args),
+        lambda name, args, **_kwargs: fetch_url_tool.run_tool(args),
     )
     core = SimpleNamespace(
         log_message=lambda message: None,
@@ -281,7 +282,7 @@ def test_localized_location_error_is_marked_failed(monkeypatch, tmp_path) -> Non
     monkeypatch.setattr(current_location_tool, "_get_location", raise_location_error)
     monkeypatch.setattr(
         "uagent.llm_flow_helpers.tools.run_tool",
-        lambda name, args: current_location_tool.run_tool(args),
+        lambda name, args, **_kwargs: current_location_tool.run_tool(args),
     )
     core = SimpleNamespace(
         log_message=lambda message: None,
@@ -334,7 +335,8 @@ def test_cancelled_human_ask_result_is_persisted_as_failed(monkeypatch, tmp_path
         )
     )
     monkeypatch.setattr(
-        "uagent.llm_flow_helpers.tools.run_tool", lambda name, args: next(results)
+        "uagent.llm_flow_helpers.tools.run_tool",
+        lambda name, args, **_kwargs: next(results),
     )
     core = SimpleNamespace(
         log_message=lambda message: None,
@@ -387,7 +389,8 @@ def test_successful_vision_payload_is_not_marked_failed(monkeypatch, tmp_path):
         )
     )
     monkeypatch.setattr(
-        "uagent.llm_flow_helpers.tools.run_tool", lambda name, args: next(outputs)
+        "uagent.llm_flow_helpers.tools.run_tool",
+        lambda name, args, **_kwargs: next(outputs),
     )
     core = SimpleNamespace(
         log_message=lambda message: None,
@@ -452,7 +455,7 @@ def test_command_success_stdout_does_not_fail(monkeypatch, tmp_path) -> None:
     )
     monkeypatch.setattr(
         "uagent.llm_flow_helpers.tools.run_tool",
-        lambda name, args: (
+        lambda name, args, **_kwargs: (
             pwsh_exec_tool.run_tool(args)
             if name == "pwsh_exec"
             else python_exec_tool.run_tool(args)
