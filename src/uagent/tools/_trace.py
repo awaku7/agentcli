@@ -462,13 +462,15 @@ def _should_emit_tool_trace(name: str) -> bool:
     return _TOOL_TRACE_FLAGS.get(name, True)
 
 
-def _emit_trace_line(line: str) -> None:
+def _emit_trace_line(line: str, kind: str = "tool") -> None:
     """Show one tool trace line, typed as tool output.
 
     The line always gathers into the shared output document under
-    the "tool" kind. When the console view is active it renders the
-    line from the document; otherwise the line is printed exactly
-    as before.
+    its kind. When the console view is active it renders the line
+    from the document and colours it by kind; otherwise the line is
+    printed exactly as before, except that result lines carry the
+    legacy ANSI wrap — green on success, red on failure — mirroring
+    how the legacy terminal coloured reasoning.
     """
     view = None
     try:
@@ -480,10 +482,19 @@ def _emit_trace_line(line: str) -> None:
     try:
         from ..runtime import display_channel
 
-        display_channel.post_segment("tool", line + "\n")
+        display_channel.post_segment(kind, line + "\n")
     except Exception:
         pass
     if view is None:
+        if kind in ("tool_success", "tool_failure"):
+            try:
+                from ..reasoning_display import _reasoning_ansi_enabled
+
+                if _reasoning_ansi_enabled():
+                    code = "32" if kind == "tool_success" else "31"
+                    line = f"\x1b[{code}m{line}\x1b[0m"
+            except Exception:
+                pass
         print(line, flush=True)
 
 
@@ -503,6 +514,7 @@ def emit_tool_result_tree_line(name: str, status: str, summary: str) -> None:
         # move a leading header (e.g. a scheme-less Authorization value)
         # away from the line start the mask patterns anchor to.
         text = f"{status}: {bound_display_text(summary)}" if summary else status
+        kind = "tool_success" if status == "success" else "tool_failure"
         with _TRACE_LOCK:
             _spinner_stop_quietly()
             nest = False
@@ -512,9 +524,9 @@ def emit_tool_result_tree_line(name: str, status: str, summary: str) -> None:
                     del _PENDING_TRACES[index]
                     break
             if nest:
-                _emit_trace_line(f"  └ {text}")
+                _emit_trace_line(f"  └ {text}", kind)
             else:
-                _emit_trace_line(f"└ {name}: {text}")
+                _emit_trace_line(f"└ {name}: {text}", kind)
     except Exception:
         return
 

@@ -79,7 +79,9 @@ def test_tool_trace_line_timestamp_opt_in(monkeypatch) -> None:
     monkeypatch.setattr(core, "_is_web", False, raising=False)
     monkeypatch.setattr(core, "IS_GUI", False, raising=False)
     monkeypatch.setattr(tools, "_spinner_stop_quietly", lambda: None)
-    monkeypatch.setattr(tools, "_emit_trace_line", lines.append)
+    monkeypatch.setattr(
+        tools, "_emit_trace_line", lambda line, kind="tool": lines.append(line)
+    )
     monkeypatch.setattr(
         tools, "get_callbacks", lambda: SimpleNamespace(tool_trace=None)
     )
@@ -358,7 +360,9 @@ def test_tree_display_nests_content_and_result_tiers(monkeypatch) -> None:
     monkeypatch.setattr(core, "IS_GUI", False, raising=False)
     monkeypatch.setattr(tools_pkg._trace, "_spinner_stop_quietly", lambda: None)
     monkeypatch.setattr(
-        tools_pkg._trace, "_emit_trace_line", lambda line: lines.append(line)
+        tools_pkg._trace,
+        "_emit_trace_line",
+        lambda line, kind="tool": lines.append(line),
     )
     monkeypatch.setitem(
         tools_pkg._TOOL_DESCRIBERS,
@@ -386,6 +390,47 @@ def test_tree_display_nests_content_and_result_tiers(monkeypatch) -> None:
     assert lines[4] == "└ other_tool: failed: boom"
 
 
+def test_tree_result_lines_carry_status_kinds(monkeypatch) -> None:
+    from uagent import core, tools as tools_pkg
+
+    posted: list[tuple[str, str]] = []
+    monkeypatch.setenv("UAGENT_SHOW_TOOL_RESULTS", "2")
+    monkeypatch.setattr(core, "_is_web", False, raising=False)
+    monkeypatch.setattr(core, "IS_GUI", False, raising=False)
+    monkeypatch.setattr(tools_pkg._trace, "_spinner_stop_quietly", lambda: None)
+    monkeypatch.setattr(
+        tools_pkg._trace,
+        "_emit_trace_line",
+        lambda line, kind="tool": posted.append((kind, line)),
+    )
+    tools_pkg._trace._PENDING_TRACES.clear()
+
+    tools_pkg.emit_tool_result_tree_line("probe", "success", "done")
+    tools_pkg.emit_tool_result_tree_line("probe", "failed", "boom")
+    tools_pkg.emit_tool_result_tree_line("probe", "timeout", "slow")
+    tools_pkg.emit_tool_result_tree_line("probe", "cancelled", "stopped")
+
+    assert [kind for kind, _line in posted] == [
+        "tool_success",
+        "tool_failure",
+        "tool_failure",
+        "tool_failure",
+    ]
+
+
+def test_kind_style_colours_tool_results(monkeypatch) -> None:
+    from uagent.cli_impl.console_view import _kind_style
+
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.delenv("UAGENT_NO_COLOR", raising=False)
+    assert _kind_style("tool_success") == "ansigreen"
+    assert _kind_style("tool_failure") == "ansired"
+    assert _kind_style("tool") == ""
+    monkeypatch.setenv("NO_COLOR", "1")
+    assert _kind_style("tool_success") == ""
+    assert _kind_style("tool_failure") == ""
+
+
 def test_tree_display_has_no_content_tier_without_describer(monkeypatch) -> None:
     from uagent import core, tools as tools_pkg
 
@@ -395,7 +440,9 @@ def test_tree_display_has_no_content_tier_without_describer(monkeypatch) -> None
     monkeypatch.setattr(core, "IS_GUI", False, raising=False)
     monkeypatch.setattr(tools_pkg._trace, "_spinner_stop_quietly", lambda: None)
     monkeypatch.setattr(
-        tools_pkg._trace, "_emit_trace_line", lambda line: lines.append(line)
+        tools_pkg._trace,
+        "_emit_trace_line",
+        lambda line, kind="tool": lines.append(line),
     )
 
     tools_pkg._emit_tool_trace("mystery", {"path": "src/a.py"})
@@ -1174,7 +1221,9 @@ def test_tree_display_never_nests_parallel_same_tool_results(monkeypatch) -> Non
     monkeypatch.setattr(core, "IS_GUI", False, raising=False)
     monkeypatch.setattr(tools_pkg._trace, "_spinner_stop_quietly", lambda: None)
     monkeypatch.setattr(
-        tools_pkg._trace, "_emit_trace_line", lambda line: lines.append(line)
+        tools_pkg._trace,
+        "_emit_trace_line",
+        lambda line, kind="tool": lines.append(line),
     )
     monkeypatch.setitem(
         tools_pkg._TOOL_DESCRIBERS,
@@ -1247,7 +1296,9 @@ def test_tree_result_line_masks_schemeless_authorization_header(monkeypatch) -> 
     monkeypatch.setattr(core, "IS_GUI", False, raising=False)
     monkeypatch.setattr(tools_pkg._trace, "_spinner_stop_quietly", lambda: None)
     monkeypatch.setattr(
-        tools_pkg._trace, "_emit_trace_line", lambda line: lines.append(line)
+        tools_pkg._trace,
+        "_emit_trace_line",
+        lambda line, kind="tool": lines.append(line),
     )
     tools_pkg._trace._PENDING_TRACES.clear()
 
