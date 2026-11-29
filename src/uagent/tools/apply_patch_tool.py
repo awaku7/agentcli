@@ -861,9 +861,9 @@ def describe(args: dict[str, Any]) -> str:
     paths: list[str] = []
     for patch in patches:
         path = patch.target_path
-        if not path or path == "/dev/null":
+        if not path or path in {"/dev/null", "dev/null"}:
             path = patch.source_path
-        if path and path != "/dev/null" and path not in paths:
+        if path and path not in {"/dev/null", "dev/null"} and path not in paths:
             paths.append(path)
     if paths:
         preview = paths[:3]

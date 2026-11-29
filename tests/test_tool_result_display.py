@@ -640,6 +640,22 @@ def test_apply_patch_describer_omits_target_paths(
     assert 'paths=["new.txt"]' in remove_summary
     assert "(deleted)" not in remove_summary
 
+    # The bare "dev/null" spelling (no leading slash) is also a
+    # deletion marker at execution time; the preview must fall back
+    # to the deleted file's path for it too.
+    bare_null_patch = "\n".join(
+        [
+            "--- a/gone.txt",
+            "+++ dev/null",
+            "@@ -1 +0,0 @@",
+            "-old",
+        ]
+    )
+    bare_summary = apply_patch_tool.describe(
+        {"patch_text": bare_null_patch, "dry_run": False}
+    )
+    assert 'paths=["gone.txt"]' in bare_summary
+
 
 def test_apply_patch_describer_names_deleted_files(
     monkeypatch: pytest.MonkeyPatch,
