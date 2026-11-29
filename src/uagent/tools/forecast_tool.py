@@ -104,7 +104,10 @@ TOOL_SPEC: dict[str, Any] = {
                     "type": "string",
                     "description": _(
                         "param.data.description",
-                        default="CSV file path or DataFrame JSON string with columns/rows structure",
+                        default=(
+                            "Use a CSV file path or a DataFrame JSON string; "
+                            "raw CSV text is not accepted."
+                        ),
                     ),
                 },
                 "date_column": {

@@ -1,7 +1,7 @@
 {
   "ja": {
     "tool.forecast.description": "時系列予測を実行します。将来の予測、傾向分析、売上予測、または数値予測のタスクについて質問された場合にこれを使用します。",
-    "param.data.description": "CSV ファイルのパスまたは列/行構造を含む DataFrame JSON 文字列",
+    "param.data.description": "CSV ファイル パスまたは DataFrame JSON 文字列を使用します。生の CSV テキストは受け入れられません。",
     "param.date_column.description": "日付/時刻列名",
     "param.value_column.description": "予測対象の列名",
     "param.target_columns.description": "TimesFM-3のネイティブな多変量予測用の追加対象列（任意）。value_column は自動的に含まれます。",
@@ -46,7 +46,7 @@
   },
   "fil": {
     "tool.forecast.description": "Isagawa ang pagtataya ng serye ng oras. Gamitin ito kapag tinanong tungkol sa mga hula sa hinaharap, pagsusuri sa trend, mga pagtataya sa benta, o anumang gawain sa pagtataya ng numero.",
-    "param.data.description": "CSV file path o DataFrame JSON string na may mga column/rows structure",
+    "param.data.description": "Gumamit ng isang CSV file path o isang DataFrame JSON string; hindi tinatanggap ang raw CSV text.",
     "param.date_column.description": "Pangalan ng column ng petsa/oras",
     "param.value_column.description": "Pangalan ng target na column para sa pagtataya",
     "param.target_columns.description": "Mga karagdagang target column para sa native na multivariate forecasting ng TimesFM-3 (opsyonal). Awtomatikong isinasama ang value_column.",
@@ -91,7 +91,7 @@
   },
   "ms": {
     "tool.forecast.description": "Laksanakan ramalan siri masa. Gunakan ini apabila ditanya tentang ramalan masa depan, analisis aliran, ramalan jualan atau sebarang tugas ramalan berangka.",
-    "param.data.description": "Laluan fail CSV atau rentetan DataFrame JSON dengan struktur lajur/baris",
+    "param.data.description": "Gunakan laluan fail CSV atau rentetan DataFrame JSON; teks CSV mentah tidak diterima.",
     "param.date_column.description": "Nama lajur tarikh/masa",
     "param.value_column.description": "Nama lajur sasaran untuk ramalan",
     "param.target_columns.description": "Lajur sasaran tambahan untuk ramalan multivariat asli TimesFM-3 (pilihan). value_column disertakan secara automatik.",
@@ -136,7 +136,7 @@
   },
   "da": {
     "tool.forecast.description": "Udfør tidsserieprognoser. Brug dette, når du bliver spurgt om fremtidige forudsigelser, trendanalyse, salgsprognoser eller enhver numerisk prognoseopgave.",
-    "param.data.description": "CSV-filsti eller DataFrame JSON-streng med kolonne-/rækkestruktur",
+    "param.data.description": "Brug en CSV-filsti eller en DataFrame JSON-streng; rå CSV-tekst accepteres ikke.",
     "param.date_column.description": "Dato/tid kolonnenavn",
     "param.value_column.description": "Navn på målkolonne for prognoser",
     "param.target_columns.description": "Valgfrie ekstra målkolonner til TimesFM-3s native multivariate prognoser. value_column inkluderes automatisk.",
@@ -181,7 +181,7 @@
   },
   "nn": {
     "tool.forecast.description": "Utfør tidsserieprognoser. Bruk dette når du blir spurt om fremtidige spådommer, trendanalyse, salgsprognoser eller en kva som helst numerisk prognoseoppgave.",
-    "param.data.description": "CSV-filbane eller DataFrame JSON-streng med kolonner/rader-struktur",
+    "param.data.description": "Bruk ei CSV-filbane eller ein DataFrame JSON-streng; rå CSV-tekst kan ikkje sendast direkte.",
     "param.date_column.description": "Dato/klokkeslett kolonnenavn",
     "param.value_column.description": "Namn på målkolonne for prognoser",
     "param.target_columns.description": "Valfrie ekstra målkolonnar for TimesFM-3 si native multivariate prognosar. value_column blir inkludert automatisk.",
@@ -226,7 +226,7 @@
   },
   "ar": {
     "tool.forecast.description": "تنفيذ التنبؤ بالسلاسل الزمنية. استخدم هذا عند سؤالك عن التنبؤات المستقبلية، أو تحليل الاتجاه، أو توقعات المبيعات، أو أي مهمة تنبؤ رقمية.",
-    "param.data.description": "مسار ملف CSV أو سلسلة DataFrame JSON مع بنية الأعمدة/الصفوف",
+    "param.data.description": "استخدم مسار ملف CSV أو سلسلة DataFrame JSON؛ لا يتم قبول نص CSV الخام.",
     "param.date_column.description": "اسم عمود التاريخ/الوقت",
     "param.value_column.description": "اسم العمود المستهدف للتنبؤ",
     "param.target_columns.description": "أعمدة هدف إضافية اختيارية للتنبؤ متعدد المتغيرات الأصلي في TimesFM-3. يتم تضمين value_column تلقائيًا.",
@@ -271,7 +271,7 @@
   },
   "bn": {
     "tool.forecast.description": "সময় সিরিজের পূর্বাভাস কার্যকর করুন। ভবিষ্যত ভবিষ্যদ্বাণী, প্রবণতা বিশ্লেষণ, বিক্রয় পূর্বাভাস, বা কোনো সংখ্যাসূচক পূর্বাভাস কাজ সম্পর্কে জিজ্ঞাসা করা হলে এটি ব্যবহার করুন।",
-    "param.data.description": "কলাম/সারি গঠন সহ CSV ফাইল পাথ বা DataFrame JSON স্ট্রিং",
+    "param.data.description": "একটি CSV ফাইল পাথ বা একটি DataFrame JSON স্ট্রিং ব্যবহার করুন; কাঁচা CSV পাঠ্য গ্রহণ করা হয় না।",
     "param.date_column.description": "তারিখ/সময় কলামের নাম",
     "param.value_column.description": "পূর্বাভাসের জন্য লক্ষ্য কলামের নাম",
     "param.target_columns.description": "TimesFM-3-এর নেটিভ মাল্টিভেরিয়েট পূর্বাভাসের জন্য ঐচ্ছিক অতিরিক্ত টার্গেট কলাম। value_column স্বয়ংক্রিয়ভাবে অন্তর্ভুক্ত হয়।",
@@ -316,7 +316,7 @@
   },
   "cs": {
     "tool.forecast.description": "Proveďte prognózu časových řad. Použijte to, když se vás zeptáte na budoucí předpovědi, analýzu trendů, předpovědi prodeje nebo jakýkoli numerický předpovědní úkol.",
-    "param.data.description": "Cesta k souboru CSV nebo řetězec DataFrame JSON se strukturou sloupců/řádků",
+    "param.data.description": "Použijte cestu k souboru CSV nebo řetězec DataFrame JSON; nezpracovaný text CSV není akceptován.",
     "param.date_column.description": "Název sloupce Datum/čas",
     "param.value_column.description": "Název cílového sloupce pro prognózu",
     "param.target_columns.description": "Volitelné další cílové sloupce pro nativní vícerozměrné prognózování TimesFM-3. Sloupec value_column je zahrnut automaticky.",
@@ -361,7 +361,7 @@
   },
   "de": {
     "tool.forecast.description": "Führen Sie Zeitreihenprognosen aus. Verwenden Sie diese Option, wenn Sie nach Zukunftsprognosen, Trendanalysen, Verkaufsprognosen oder anderen numerischen Prognoseaufgaben gefragt werden.",
-    "param.data.description": "CSV-Dateipfad oder DataFrame-Zeichenfolge JSON mit Spalten-/Zeilenstruktur",
+    "param.data.description": "Verwenden Sie einen CSV-Dateipfad oder eine DataFrame-Zeichenfolge JSON. Roher CSV-Text wird nicht akzeptiert.",
     "param.date_column.description": "Name der Datums-/Uhrzeitspalte",
     "param.value_column.description": "Zielspaltenname für die Prognose",
     "param.target_columns.description": "Optionale zusätzliche Zielspalten für die native multivariate Prognose mit TimesFM-3. value_column wird automatisch eingeschlossen.",
@@ -406,7 +406,7 @@
   },
   "el": {
     "tool.forecast.description": "Εκτελέστε πρόβλεψη χρονοσειρών. Χρησιμοποιήστε το όταν ρωτάτε για μελλοντικές προβλέψεις, ανάλυση τάσεων, προβλέψεις πωλήσεων ή οποιαδήποτε εργασία αριθμητικής πρόβλεψης.",
-    "param.data.description": "Διαδρομή αρχείου CSV ή συμβολοσειρά DataFrame JSON με δομή στηλών/γραμμών",
+    "param.data.description": "Χρησιμοποιήστε μια διαδρομή αρχείου CSV ή μια συμβολοσειρά DataFrame JSON. Το ακατέργαστο κείμενο CSV δεν γίνεται αποδεκτό.",
     "param.date_column.description": "Όνομα στήλης ημερομηνίας/ώρας",
     "param.value_column.description": "Όνομα στήλης στόχου για πρόβλεψη",
     "param.target_columns.description": "Προαιρετικές πρόσθετες στήλες στόχου για εγγενή πολυμεταβλητή πρόβλεψη του TimesFM-3. Η value_column συμπεριλαμβάνεται αυτόματα.",
@@ -451,7 +451,7 @@
   },
   "es": {
     "tool.forecast.description": "Ejecutar pronósticos de series de tiempo. Úselo cuando se le pregunte sobre predicciones futuras, análisis de tendencias, pronósticos de ventas o cualquier tarea de pronóstico numérico.",
-    "param.data.description": "Ruta del archivo CSV o cadena DataFrame JSON con estructura de columnas/filas",
+    "param.data.description": "Utilice una ruta de archivo CSV o una cadena DataFrame JSON; No se acepta texto CSV sin formato.",
     "param.date_column.description": "Nombre de la columna de fecha/hora",
     "param.value_column.description": "Nombre de la columna de destino para la previsión",
     "param.target_columns.description": "Columnas objetivo adicionales opcionales para la predicción multivariante nativa de TimesFM-3. value_column se incluye automáticamente.",
@@ -496,7 +496,7 @@
   },
   "fa": {
     "tool.forecast.description": "اجرای پیش بینی سری های زمانی هنگامی که در مورد پیش‌بینی‌های آینده، تحلیل روند، پیش‌بینی فروش یا هر کار پیش‌بینی عددی سؤال می‌شود، از آن استفاده کنید.",
-    "param.data.description": "مسیر فایل CSV یا رشته DataFrame JSON با ساختار ستون/ردیف",
+    "param.data.description": "از یک مسیر فایل CSV یا یک رشته DataFrame JSON استفاده کنید. متن CSV خام پذیرفته نمی شود.",
     "param.date_column.description": "نام ستون تاریخ/زمان",
     "param.value_column.description": "نام ستون هدف برای پیش بینی",
     "param.target_columns.description": "ستون‌های هدف اضافی اختیاری برای پیش‌بینی چندمتغیره بومی TimesFM-3. value_column به‌طور خودکار گنجانده می‌شود.",
@@ -541,7 +541,7 @@
   },
   "fi": {
     "tool.forecast.description": "Suorita aikasarjaennustus. Käytä tätä, kun sinulta kysytään tulevaisuuden ennusteista, trendianalyysistä, myyntiennusteista tai mistä tahansa numeerisesta ennustetehtävästä.",
-    "param.data.description": "CSV-tiedostopolku tai DataFrame JSON -merkkijono sarake-/rivirakenteella",
+    "param.data.description": "Käytä CSV-tiedostopolkua tai DataFrame JSON -merkkijonoa; raakaa CSV-tekstiä ei hyväksytä.",
     "param.date_column.description": "Päivämäärä/aika sarakkeen nimi",
     "param.value_column.description": "Kohdesarakkeen nimi ennustamista varten",
     "param.target_columns.description": "Valinnaiset ylimääräiset kohdesarakkeet TimesFM-3:n natiiviin monimuuttujaennustamiseen. value_column sisällytetään automaattisesti.",
@@ -586,7 +586,7 @@
   },
   "fr": {
     "tool.forecast.description": "Exécuter des prévisions de séries chronologiques. Utilisez-le lorsque vous êtes interrogé sur les prévisions futures, l'analyse des tendances, les prévisions de ventes ou toute tâche de prévision numérique.",
-    "param.data.description": "Chemin du fichier CSV ou chaîne DataFrame JSON avec structure colonnes/lignes",
+    "param.data.description": "Utilisez un chemin de fichier CSV ou une chaîne DataFrame JSON ; Le texte CSV brut n’est pas accepté.",
     "param.date_column.description": "Nom de la colonne date/heure",
     "param.value_column.description": "Nom de la colonne cible pour les prévisions",
     "param.target_columns.description": "Colonnes cibles supplémentaires facultatives pour la prévision multivariée native de TimesFM-3. value_column est inclus automatiquement.",
@@ -631,7 +631,7 @@
   },
   "he": {
     "tool.forecast.description": "ביצוע חיזוי סדרות זמן. השתמש בזה כששואלים אותך לגבי תחזיות עתידיות, ניתוח מגמות, תחזיות מכירות או כל משימת חיזוי מספרית.",
-    "param.data.description": "נתיב קובץ CSV או מחרוזת DataFrame JSON עם מבנה עמודות/שורות",
+    "param.data.description": "השתמש בנתיב קובץ CSV או במחרוזת DataFrame JSON; טקסט CSV גולמי אינו מתקבל.",
     "param.date_column.description": "שם העמודה תאריך/שעה",
     "param.value_column.description": "שם עמודת יעד עבור חיזוי",
     "param.target_columns.description": "עמודות יעד נוספות אופציונליות לחיזוי רב-משתני מקורי של TimesFM-3. value_column נכלל אוטומטית.",
@@ -676,7 +676,7 @@
   },
   "hi": {
     "tool.forecast.description": "समय श्रृंखला पूर्वानुमान निष्पादित करें. भविष्य की भविष्यवाणियों, प्रवृत्ति विश्लेषण, बिक्री पूर्वानुमान, या किसी संख्यात्मक पूर्वानुमान कार्य के बारे में पूछे जाने पर इसका उपयोग करें।",
-    "param.data.description": "कॉलम/पंक्तियों की संरचना के साथ CSV फ़ाइल पथ या डेटाफ़्रेम JSON स्ट्रिंग",
+    "param.data.description": "CSV फ़ाइल पथ या डेटाफ़्रेम JSON स्ट्रिंग का उपयोग करें; कच्चा CSV पाठ स्वीकार नहीं किया जाता है.",
     "param.date_column.description": "दिनांक/समय स्तंभ का नाम",
     "param.value_column.description": "पूर्वानुमान के लिए लक्ष्य स्तंभ नाम",
     "param.target_columns.description": "TimesFM-3 के मूल बहुचर पूर्वानुमान के लिए वैकल्पिक अतिरिक्त लक्ष्य कॉलम। value_column अपने-आप शामिल किया जाता है।",
@@ -721,7 +721,7 @@
   },
   "hu": {
     "tool.forecast.description": "Idősoros előrejelzés végrehajtása. Használja ezt, ha jövőbeli előrejelzésekről, trendelemzésről, értékesítési előrejelzésekről vagy bármilyen numerikus előrejelzési feladatról kérdezik.",
-    "param.data.description": "CSV-fájl elérési útja vagy DataFrame JSON karakterlánc oszlopok/sorok szerkezettel",
+    "param.data.description": "Használjon CSV-fájl elérési utat vagy DataFrame JSON karakterláncot; nyers CSV-szöveg nem fogadható el.",
     "param.date_column.description": "Dátum/idő oszlop neve",
     "param.value_column.description": "Céloszlop neve az előrejelzéshez",
     "param.target_columns.description": "Opcionális további céloszlopok a TimesFM-3 natív többváltozós előrejelzéséhez. A value_column automatikusan bekerül.",
@@ -766,7 +766,7 @@
   },
   "id": {
     "tool.forecast.description": "Jalankan perkiraan deret waktu. Gunakan ini ketika ditanya tentang prediksi masa depan, analisis tren, perkiraan penjualan, atau tugas perkiraan numerik apa pun.",
-    "param.data.description": "Jalur file CSV atau string DataFrame JSON dengan struktur kolom/baris",
+    "param.data.description": "Gunakan jalur file CSV atau string DataFrame JSON; teks CSV mentah tidak diterima.",
     "param.date_column.description": "Nama kolom tanggal/waktu",
     "param.value_column.description": "Nama kolom target untuk perkiraan",
     "param.target_columns.description": "Kolom target tambahan opsional untuk prakiraan multivariat native TimesFM-3. value_column disertakan secara otomatis.",
@@ -811,7 +811,7 @@
   },
   "it": {
     "tool.forecast.description": "Eseguire previsioni di serie temporali. Utilizzalo quando ti viene chiesto informazioni su previsioni future, analisi delle tendenze, previsioni di vendita o qualsiasi attività di previsione numerica.",
-    "param.data.description": "Percorso del file CSV o stringa DataFrame JSON con struttura a colonne/righe",
+    "param.data.description": "Utilizza un percorso file CSV o una stringa DataFrame JSON; il testo CSV non elaborato non è accettato.",
     "param.date_column.description": "Nome della colonna data/ora",
     "param.value_column.description": "Nome della colonna di destinazione per la previsione",
     "param.target_columns.description": "Colonne obiettivo aggiuntive opzionali per le previsioni multivariate native di TimesFM-3. value_column viene incluso automaticamente.",
@@ -856,7 +856,7 @@
   },
   "ko": {
     "tool.forecast.description": "시계열 예측을 실행합니다. 미래 예측, 추세 분석, 판매 예측 또는 수치 예측 작업에 대해 질문을 받을 때 이를 사용하세요.",
-    "param.data.description": "열/행 구조가 포함된 CSV 파일 경로 또는 DataFrame JSON 문자열",
+    "param.data.description": "CSV 파일 경로 또는 DataFrame JSON 문자열을 사용하세요. 원시 CSV 텍스트는 허용되지 않습니다.",
     "param.date_column.description": "날짜/시간 열 이름",
     "param.value_column.description": "예측 대상 열 이름",
     "param.target_columns.description": "TimesFM-3 네이티브 다변량 예측을 위한 선택적 추가 대상 열입니다. value_column은 자동으로 포함됩니다.",
@@ -901,7 +901,7 @@
   },
   "mn": {
     "tool.forecast.description": "Хугацааны цувралын таамаглалыг гүйцэтгэх. Ирээдүйн таамаглал, чиг хандлагын дүн шинжилгээ, борлуулалтын таамаглал эсвэл аливаа тоон таамаглалын талаар асуухад үүнийг ашиглана уу.",
-    "param.data.description": "CSV файлын зам эсвэл багана/мөр бүтэцтэй DataFrame JSON мөр",
+    "param.data.description": "CSV файлын зам эсвэл DataFrame JSON мөр ашиглах; түүхий CSV текстийг хүлээн авахгүй.",
     "param.date_column.description": "Огноо/цаг баганын нэр",
     "param.value_column.description": "Урьдчилан таамаглах зорилтот баганын нэр",
     "param.target_columns.description": "TimesFM-3-ийн төрөлх олон хувьсагчийн таамаглалд ашиглах нэмэлт зорилтот баганууд (заавал биш). value_column автоматаар орно.",
@@ -946,7 +946,7 @@
   },
   "mr": {
     "tool.forecast.description": "वेळ मालिका अंदाज कार्यान्वित करा. भविष्यातील अंदाज, कल विश्लेषण, विक्री अंदाज किंवा कोणत्याही संख्यात्मक अंदाज कार्याबद्दल विचारल्यावर याचा वापर करा.",
-    "param.data.description": "स्तंभ/पंक्ती संरचनेसह CSV फाइल पथ किंवा DataFrame JSON स्ट्रिंग",
+    "param.data.description": "CSV फाइल पथ किंवा DataFrame JSON स्ट्रिंग वापरा; कच्चा CSV मजकूर स्वीकारला जात नाही.",
     "param.date_column.description": "तारीख/वेळ स्तंभाचे नाव",
     "param.value_column.description": "अंदाजासाठी लक्ष्य स्तंभ नाव",
     "param.target_columns.description": "TimesFM-3 च्या मूळ बहुविध अंदाजासाठी पर्यायी अतिरिक्त लक्ष्य स्तंभ. value_column आपोआप समाविष्ट केला जातो.",
@@ -991,7 +991,7 @@
   },
   "nb": {
     "tool.forecast.description": "Utfør tidsserieprognoser. Bruk dette når du blir spurt om fremtidige spådommer, trendanalyse, salgsprognoser eller en hvilken som helst numerisk prognoseoppgave.",
-    "param.data.description": "CSV-filbane eller DataFrame JSON-streng med kolonner/rader-struktur",
+    "param.data.description": "Bruk en CSV-filbane eller en DataFrame JSON-streng; rå CSV-tekst godtas ikke.",
     "param.date_column.description": "Dato/klokkeslett kolonnenavn",
     "param.value_column.description": "Navn på målkolonne for prognoser",
     "param.target_columns.description": "Valgfrie ekstra målkolonner for TimesFM-3s innebygde multivariate prognoser. value_column inkluderes automatisk.",
@@ -1036,7 +1036,7 @@
   },
   "nl": {
     "tool.forecast.description": "Voer tijdreeksprognoses uit. Gebruik dit wanneer u wordt gevraagd naar toekomstige voorspellingen, trendanalyses, verkoopprognoses of welke numerieke voorspellingstaak dan ook.",
-    "param.data.description": "CSV-bestandspad of DataFrame JSON-tekenreeks met kolommen/rijenstructuur",
+    "param.data.description": "Gebruik een CSV-bestandspad of een DataFrame JSON-tekenreeks; onbewerkte CSV-tekst wordt niet geaccepteerd.",
     "param.date_column.description": "Kolomnaam van datum/tijd",
     "param.value_column.description": "Doelkolomnaam voor prognoses",
     "param.target_columns.description": "Optionele extra doelkolommen voor de native multivariate voorspelling van TimesFM-3. value_column wordt automatisch opgenomen.",
@@ -1081,7 +1081,7 @@
   },
   "pl": {
     "tool.forecast.description": "Wykonaj prognozowanie szeregów czasowych. Użyj tej opcji, gdy zostaniesz zapytany o przyszłe przewidywania, analizę trendów, prognozę sprzedaży lub dowolne zadanie prognozowania numerycznego.",
-    "param.data.description": "Ścieżka pliku CSV lub ciąg DataFrame JSON ze strukturą kolumn/wierszy",
+    "param.data.description": "Użyj ścieżki pliku CSV lub ciągu DataFrame JSON; surowy tekst CSV nie jest akceptowany.",
     "param.date_column.description": "Nazwa kolumny daty/godziny",
     "param.value_column.description": "Nazwa kolumny docelowej na potrzeby prognozowania",
     "param.target_columns.description": "Opcjonalne dodatkowe kolumny docelowe dla natywnego prognozowania wielowymiarowego TimesFM-3. value_column jest dołączana automatycznie.",
@@ -1126,7 +1126,7 @@
   },
   "pt": {
     "tool.forecast.description": "Executar previsão de série temporal. Use-o quando questionado sobre previsões futuras, análises de tendências, previsões de vendas ou qualquer tarefa de previsão numérica.",
-    "param.data.description": "Caminho do arquivo CSV ou string DataFrame JSON com estrutura de colunas/linhas",
+    "param.data.description": "Use um caminho de arquivo CSV ou uma string DataFrame JSON; texto CSV bruto não é aceito.",
     "param.date_column.description": "Nome da coluna de data/hora",
     "param.value_column.description": "Nome da coluna de destino para previsão",
     "param.target_columns.description": "Colunas-alvo adicionais opcionais para a previsão multivariada nativa do TimesFM-3. value_column é incluída automaticamente.",
@@ -1171,7 +1171,7 @@
   },
   "pt_BR": {
     "tool.forecast.description": "Executar previsão de série temporal. Use-o quando questionado sobre previsões futuras, análises de tendências, previsões de vendas ou qualquer tarefa de previsão numérica.",
-    "param.data.description": "Caminho do arquivo CSV ou string DataFrame JSON com estrutura de colunas/linhas",
+    "param.data.description": "Use um caminho de arquivo CSV ou uma string DataFrame JSON; texto CSV bruto não é aceito.",
     "param.date_column.description": "Nome da coluna de data/hora",
     "param.value_column.description": "Nome da coluna de destino para previsão",
     "param.target_columns.description": "Colunas-alvo adicionais opcionais para a previsão multivariada nativa do TimesFM-3. value_column é incluída automaticamente.",
@@ -1216,7 +1216,7 @@
   },
   "ro": {
     "tool.forecast.description": "Efectuați prognoza serii temporale. Utilizați acest lucru atunci când sunteți întrebat despre previziuni viitoare, analiza tendințelor, prognozele vânzărilor sau orice sarcină de prognoză numerică.",
-    "param.data.description": "Calea fișierului CSV sau șirul DataFrame JSON cu structură de coloane/rânduri",
+    "param.data.description": "Utilizați o cale de fișier CSV sau un șir DataFrame JSON; textul CSV brut nu este acceptat.",
     "param.date_column.description": "Numele coloanei data/ora",
     "param.value_column.description": "Numele coloanei țintă pentru prognoză",
     "param.target_columns.description": "Coloane țintă suplimentare opționale pentru prognoza multivariată nativă TimesFM-3. value_column este inclusă automat.",
@@ -1261,7 +1261,7 @@
   },
   "ru": {
     "tool.forecast.description": "Выполнение прогнозирования временных рядов. Используйте это, когда вас спрашивают о прогнозах на будущее, анализе тенденций, прогнозах продаж или любой задаче численного прогнозирования.",
-    "param.data.description": "Путь к файлу CSV или строка DataFrame JSON со структурой столбцов/строк",
+    "param.data.description": "Используйте путь к файлу CSV или строку DataFrame JSON; необработанный текст CSV не принимается.",
     "param.date_column.description": "Имя столбца даты/времени",
     "param.value_column.description": "Имя целевого столбца для прогнозирования",
     "param.target_columns.description": "Необязательные дополнительные целевые столбцы для встроенного многомерного прогнозирования TimesFM-3. value_column включается автоматически.",
@@ -1306,7 +1306,7 @@
   },
   "sv": {
     "tool.forecast.description": "Utför tidsserieprognoser. Använd detta när du frågas om framtida förutsägelser, trendanalys, försäljningsprognoser eller någon numerisk prognosuppgift.",
-    "param.data.description": "CSV-filsökväg eller DataFrame JSON-sträng med kolumner/radstruktur",
+    "param.data.description": "Använd en CSV-filsökväg eller en DataFrame JSON-sträng; rå CSV-text accepteras inte.",
     "param.date_column.description": "Datum/tid kolumnnamn",
     "param.value_column.description": "Målkolumnsnamn för prognoser",
     "param.target_columns.description": "Valfria extra målkolumner för TimesFM-3:s inbyggda multivariata prognoser. value_column inkluderas automatiskt.",
@@ -1351,7 +1351,7 @@
   },
   "sw": {
     "tool.forecast.description": "Tekeleza utabiri wa mfululizo wa saa. Tumia hii unapoulizwa kuhusu ubashiri wa siku zijazo, uchanganuzi wa mwenendo, utabiri wa mauzo, au kazi yoyote ya utabiri wa nambari.",
-    "param.data.description": "Njia ya faili ya CSV au mfuatano wa DataFrame JSON wenye muundo wa safuwima/safu",
+    "param.data.description": "Tumia njia ya faili ya CSV au mfuatano wa DataFrame JSON; Maandishi ghafi ya CSV hayakubaliwi.",
     "param.date_column.description": "Jina la safu wima ya tarehe/saa",
     "param.value_column.description": "Jina la safu wima inayolengwa kwa utabiri",
     "param.target_columns.description": "Safu za ziada za malengo (si lazima) kwa utabiri wa asili wa TimesFM-3 wa vigeu vingi. value_column hujumuishwa kiotomatiki.",
@@ -1396,7 +1396,7 @@
   },
   "th": {
     "tool.forecast.description": "ดำเนินการพยากรณ์อนุกรมเวลา ใช้สิ่งนี้เมื่อถามเกี่ยวกับการคาดการณ์ในอนาคต การวิเคราะห์แนวโน้ม การคาดการณ์การขาย หรืองานการคาดการณ์เชิงตัวเลขใดๆ",
-    "param.data.description": "เส้นทางไฟล์ CSV หรือสตริง DataFrame JSON พร้อมโครงสร้างคอลัมน์/แถว",
+    "param.data.description": "ใช้เส้นทางไฟล์ CSV หรือสตริง DataFrame JSON ไม่ยอมรับข้อความ CSV แบบดิบ",
     "param.date_column.description": "ชื่อคอลัมน์วันที่/เวลา",
     "param.value_column.description": "ชื่อคอลัมน์เป้าหมายสำหรับการคาดการณ์",
     "param.target_columns.description": "คอลัมน์เป้าหมายเพิ่มเติมสำหรับการพยากรณ์หลายตัวแปรแบบเนทีฟของ TimesFM-3 (ไม่บังคับ) โดยจะรวม value_column ให้อัตโนมัติ",
@@ -1441,7 +1441,7 @@
   },
   "tr": {
     "tool.forecast.description": "Zaman serisi tahminini yürütün. Gelecek tahminleri, trend analizi, satış tahminleri veya herhangi bir sayısal tahmin görevi hakkında soru sorulduğunda bunu kullanın.",
-    "param.data.description": "Sütunlar/satırlar yapısına sahip CSV dosya yolu veya DataFrame JSON dizesi",
+    "param.data.description": "Bir CSV dosya yolu veya DataFrame JSON dizesi kullanın; ham CSV metni kabul edilmez.",
     "param.date_column.description": "Tarih/saat sütunu adı",
     "param.value_column.description": "Tahmin için hedef sütun adı",
     "param.target_columns.description": "TimesFM-3 yerel çok değişkenli tahmini için isteğe bağlı ek hedef sütunları. value_column otomatik olarak dahil edilir.",
@@ -1486,7 +1486,7 @@
   },
   "uk": {
     "tool.forecast.description": "Виконати прогнозування часових рядів. Використовуйте це, коли вас запитають про майбутні прогнози, аналіз тенденцій, прогнози продажів або будь-яке завдання чисельного прогнозування.",
-    "param.data.description": "Шлях до файлу CSV або рядок DataFrame JSON зі структурою стовпців/рядків",
+    "param.data.description": "Використовуйте шлях до файлу CSV або рядок DataFrame JSON; необроблений текст CSV не приймається.",
     "param.date_column.description": "Назва стовпця дати/часу",
     "param.value_column.description": "Назва цільового стовпця для прогнозування",
     "param.target_columns.description": "Необов’язкові додаткові цільові стовпці для вбудованого багатовимірного прогнозування TimesFM-3. value_column додається автоматично.",
@@ -1531,7 +1531,7 @@
   },
   "vi": {
     "tool.forecast.description": "Thực hiện dự báo chuỗi thời gian. Hãy sử dụng thông tin này khi được hỏi về dự đoán trong tương lai, phân tích xu hướng, dự báo doanh số hoặc bất kỳ nhiệm vụ dự báo số nào.",
-    "param.data.description": "Đường dẫn tệp CSV hoặc chuỗi DataFrame JSON có cấu trúc cột/hàng",
+    "param.data.description": "Sử dụng đường dẫn tệp CSV hoặc chuỗi DataFrame JSON; văn bản CSV thô không được chấp nhận.",
     "param.date_column.description": "Tên cột ngày/giờ",
     "param.value_column.description": "Tên cột mục tiêu để dự báo",
     "param.target_columns.description": "Các cột mục tiêu bổ sung tùy chọn cho dự báo đa biến gốc của TimesFM-3. value_column được tự động thêm vào.",
@@ -1576,7 +1576,7 @@
   },
   "zh_CN": {
     "tool.forecast.description": "执行时间序列预测。当被问及未来预测、趋势分析、销售预测或任何数值预测任务时，请使用此选项。",
-    "param.data.description": "具有列/行结构的 CSV 文件路径或 DataFrame JSON 字符串",
+    "param.data.description": "使用 CSV 文件路径或 DataFrame JSON 字符串；不接受原始 CSV 文本。",
     "param.date_column.description": "日期/时间列名称",
     "param.value_column.description": "预测的目标列名称",
     "param.target_columns.description": "用于 TimesFM-3 原生多变量预测的可选附加目标列。系统会自动包含 value_column。",
@@ -1621,7 +1621,7 @@
   },
   "zh_TW": {
     "tool.forecast.description": "執行時間序列預測。當被問及未來預測、趨勢分析、銷售預測或任何數值預測任務時，請使用此選項。",
-    "param.data.description": "具有列/行結構的 CSV 檔案路徑或 DataFrame JSON 字串",
+    "param.data.description": "使用 CSV 檔案路徑或 DataFrame JSON 字串；不接受原始 CSV 文字。",
     "param.date_column.description": "日期/時間列名稱",
     "param.value_column.description": "預測的目標列名稱",
     "param.target_columns.description": "用於 TimesFM-3 原生多變量預測的選用額外目標欄位。系統會自動包含 value_column。",

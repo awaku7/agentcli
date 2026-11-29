@@ -64,7 +64,8 @@ def test_i18n_keys_exist():
     """Python English defaults and the Japanese catalog contain critical keys."""
     root = Path(__file__).parents[2]
     source_path = root / "src/uagent/tools/forecast_tool.py"
-    tree = ast.parse(source_path.read_text(encoding="utf-8"))
+    source_text = source_path.read_text(encoding="utf-8")
+    tree = ast.parse(source_text)
     english_keys = {
         node.args[0].value
         for node in ast.walk(tree)
@@ -92,8 +93,17 @@ def test_i18n_keys_exist():
         "error.all_models_failed",
     }
     assert critical_keys <= english_keys
+    assert "raw CSV text is not accepted" in source_text
     assert "en" not in data
     assert "tool.forecast.description" in ja
+    assert "CSV テキストは受け入れられません" in ja["param.data.description"]
+    english_data_description = (
+        "Use a CSV file path or a DataFrame JSON string; "
+        "raw CSV text is not accepted."
+    )
+    for locale, catalog in data.items():
+        if isinstance(catalog, dict) and "param.data.description" in catalog:
+            assert catalog["param.data.description"] != english_data_description, locale
 
 
 # ── Cycle 3: CSV read ─────────────────────────────────────────────────
