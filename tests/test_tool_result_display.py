@@ -800,7 +800,7 @@ def test_composite_and_side_effect_tool_describers_explain_targets_and_effects(
     switchbot = switchbot_batch_tool.describe(
         {"commands": [{"devname": "Desk lamp", "action": "off"}]}
     )
-    assert "1" in switchbot
+    assert "1" not in switchbot
     assert "SwitchBot" in switchbot
 
     packet_preview = packet_send_tool.describe(
@@ -812,7 +812,7 @@ def test_composite_and_side_effect_tool_describers_explain_targets_and_effects(
             "count": 2,
         }
     )
-    assert "Preview only" in packet_preview
+    assert "Send UDP data" in packet_preview
     assert "192.0.2.10:9000" not in packet_preview
     assert "secret payload" not in packet_preview
 

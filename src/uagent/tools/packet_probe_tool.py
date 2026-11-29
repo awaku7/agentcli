@@ -210,26 +210,10 @@ def describe(args: dict[str, Any]) -> str:
         labels = _PROBE_ACTION_LABELS_EN
     method = dict(zip(_PROBE_ACTIONS, labels)).get(action, action or "Network probe")
 
-    dry_run = bool(args.get("dry_run", False))
-    if dry_run:
-        action_text = str(
-            _(
-                "param.dry_run.description",
-                default="Dry run: no packet will be sent.",
-            )
-        )
-    else:
-        action_text = str(
-            _(
-                "tool.description",
-                default="Probe a network target.",
-            )
-        )
     return str(
         _(
             "describe.summary",
-            default="%(action)s: %(method)s.",
-            action=action_text,
+            default="%(method)s.",
             method=method,
         )
     )
