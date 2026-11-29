@@ -1000,6 +1000,14 @@ def test_web_tool_trace_receives_the_content_tier(monkeypatch) -> None:
     assert "Reading a file." in received[0][1]
     assert 'path="src/a.py"' in received[0][1]
 
+    # Full-args mode reaches the Web sink whole as well: the composed
+    # tier text is masked but not length-bounded per line.
+    monkeypatch.setenv("UAGENT_TOOL_ARGS", "full")
+    received.clear()
+    tools_pkg._emit_tool_trace("web_probe", {"path": "src/a.py", "content": "z" * 1000})
+    assert len(received) == 1
+    assert "z" * 1000 in received[0][1]
+
 
 def test_rename_path_describer_omits_src_and_dst() -> None:
     from uagent.tools import rename_path_tool

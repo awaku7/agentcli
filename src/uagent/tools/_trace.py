@@ -804,6 +804,7 @@ def _emit_tool_trace(
                         from ..runtime.tool_result_display import (
                             bound_display_lines,
                             bound_display_text,
+                            tool_args_full_enabled,
                         )
 
                         sink = getattr(get_callbacks(), "tool_trace", None)
@@ -815,7 +816,22 @@ def _emit_tool_trace(
                                     *extra_lines,
                                     *_generic_action_details(name, args),
                                 ]
-                                sink(name, bound_display_lines("\n".join(tier_lines)))
+                                if tool_args_full_enabled():
+                                    # Full mode: masking still applies,
+                                    # the per-line length bound does not,
+                                    # matching the CLI content tier.
+                                    sink(
+                                        name,
+                                        bound_display_lines(
+                                            "\n".join(tier_lines),
+                                            max_chars=100_000,
+                                        ),
+                                    )
+                                else:
+                                    sink(
+                                        name,
+                                        bound_display_lines("\n".join(tier_lines)),
+                                    )
                             else:
                                 sink(name, bound_display_text(body))
                     except Exception:
