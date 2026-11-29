@@ -1025,6 +1025,39 @@ def test_web_tool_trace_receives_the_content_tier(monkeypatch) -> None:
     assert "z" * 1000 in received[0][1]
 
 
+def test_result_with_unknown_call_id_keeps_other_traces(monkeypatch) -> None:
+    from uagent import core
+    from uagent import tools as tools_pkg
+
+    monkeypatch.setenv("UAGENT_SHOW_TOOL_RESULTS", "2")
+    monkeypatch.setattr(core, "_is_web", False, raising=False)
+    monkeypatch.setattr(core, "IS_GUI", False, raising=False)
+    monkeypatch.setattr(tools_pkg._trace, "_spinner_stop_quietly", lambda: None)
+    posted: list[tuple[str, str]] = []
+    monkeypatch.setattr(
+        tools_pkg._trace,
+        "_emit_trace_line",
+        lambda line, kind="tool": posted.append((kind, line)),
+    )
+    tools_pkg._trace._PENDING_TRACES.clear()
+
+    tools_pkg._emit_tool_trace("read_file", {"path": "src/good.py"}, call_id="good")
+    # A malformed sibling call renders its argument error first; its
+    # id has no trace, and it must not consume the valid call's entry.
+    tools_pkg.emit_tool_result_tree_line(
+        "read_file", "failed", "bad args", call_id="malformed"
+    )
+    assert len(tools_pkg._trace._PENDING_TRACES) == 1
+    standalone = [line for _kind, line in posted if "failed" in line]
+    assert standalone and standalone[-1].startswith("└ read_file: failed")
+
+    tools_pkg.emit_tool_result_tree_line(
+        "read_file", "success", "read ok", call_id="good"
+    )
+    nested = [line for _kind, line in posted if "success" in line]
+    assert nested == ["  └ success: read ok"]
+
+
 def test_rename_path_describer_omits_src_and_dst() -> None:
     from uagent.tools import rename_path_tool
 

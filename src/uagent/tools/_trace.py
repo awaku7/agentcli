@@ -716,7 +716,11 @@ def emit_tool_result_tree_line(
                     if pending.get("call_id") == call_id:
                         match_index = index
                         break
-            if match_index < 0:
+            if match_index < 0 and not call_id:
+                # Name matching is only a fallback for callers that
+                # supplied no correlation id. With an explicit id, an
+                # unmatched result (e.g. a malformed call that never
+                # traced) must not consume another call's trace.
                 for index, pending in enumerate(_PENDING_TRACES):
                     if pending["name"] == name:
                         match_index = index
