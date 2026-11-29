@@ -601,24 +601,6 @@ def describe(args: dict[str, Any]) -> str:
     action = dict(zip(_GIT_COMMANDS, translated_labels)).get(
         command, "Run a Git command"
     )
-    command_args = args.get("args") or []
-    if not isinstance(command_args, list):
-        command_args = [command_args]
-
-    rendered_args = []
-    for value in command_args[:5]:
-        item = str(value).strip()
-        # Avoid exposing credentials embedded in an HTTP(S) remote URL.
-        item = re.sub(
-            r"(?i)(https?://)[^/@ ]+@", lambda match: match.group(1) + "***@", item
-        )
-        rendered_args.append(json.dumps(item, ensure_ascii=False))
-    command_line = " ".join(["git", command or "<unknown>", *rendered_args])
-    if len(command_args) > 5:
-        command_line += " ..."
-    if len(command_line) > 180:
-        command_line = command_line[:177] + "..."
-
     warning = ""
     if args.get("allow_danger") is True and command in {
         "push",
@@ -629,15 +611,17 @@ def describe(args: dict[str, Any]) -> str:
         warning = str(
             _("describe.danger_note", default=" (dangerous-operation override enabled)")
         )
-    return str(
+    summary = str(
         _(
             "describe.summary",
-            default="%(action)s%(warning)s.",
+            default="%(action)s.",
             action=action,
-            command_line=command_line,
-            warning=warning,
         )
     )
+    if warning.strip():
+        # Warnings go on their own line under the action line.
+        summary += "\n" + warning.strip()
+    return summary
 
 
 TOOL_DESCRIBER = describe

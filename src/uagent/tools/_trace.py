@@ -52,7 +52,7 @@ def _localized_tool_action(name: str, args: dict[str, Any]) -> str:
         return ""
     try:
         from ..runtime.tool_result_display import (
-            bound_display_text,
+            bound_display_lines,
             tool_result_display_mode,
         )
 
@@ -63,7 +63,7 @@ def _localized_tool_action(name: str, args: dict[str, Any]) -> str:
         return ""
     if text is None:
         return ""
-    return bound_display_text(text)
+    return bound_display_lines(text)
 
 
 _GENERIC_ACTION_ARG_KEYS = (
@@ -428,7 +428,9 @@ def tool_action_sentence(name: str, args: dict[str, Any]) -> str:
 
     text = build_tool_description(name, args)
     if text:
-        return text
+        # Remote progress feeds carry the action sentence only; any
+        # extra describer lines (warnings) stay on the local display.
+        return text.split("\n", 1)[0]
     try:
         from ..runtime.tool_result_display import bound_display_text
 
@@ -578,6 +580,11 @@ def _emit_tool_trace(name: str, args: dict[str, Any]) -> None:
     try:
         localized = _localized_tool_action(name, args)
         body = _tool_trace_body(name, args)
+        # A describer may add warning lines after the action sentence;
+        # they are inserted as their own lines under the action line.
+        extra_lines: list[str] = []
+        if localized and "\n" in body:
+            body, *extra_lines = body.split("\n")
 
         # The timestamp is opt-in (UAGENT_TOOL_TRACE_TIMESTAMP);
         # by default the trace line is just the prefix and body.
@@ -638,6 +645,8 @@ def _emit_tool_trace(name: str, args: dict[str, Any]) -> None:
                     # without limit when a result line never arrives.
                     del _PENDING_TRACES[:-64]
                     if localized:
+                        for extra in extra_lines:
+                            _emit_trace_line("└ " + extra)
                         # Content tier: the important arguments, one per
                         # line under the describer's action sentence.
                         # Tools without a describer already carry them

@@ -388,6 +388,32 @@ def test_tree_display_nests_content_and_result_tiers(monkeypatch) -> None:
     assert lines[5] == "└ other_tool: failed: boom"
 
 
+def test_tree_display_inserts_describer_warning_lines(monkeypatch) -> None:
+    from uagent import tools as tools_pkg
+
+    monkeypatch.setenv("UAGENT_SHOW_TOOL_RESULTS", "2")
+    lines: list[str] = []
+    monkeypatch.setattr(
+        tools_pkg._trace, "_emit_trace_line", lambda line: lines.append(line)
+    )
+    monkeypatch.setitem(
+        tools_pkg._TOOL_DESCRIBERS,
+        "warn_probe",
+        lambda _args: "Resetting the state.\n(dangerous-operation override enabled)",
+    )
+    tools_pkg._trace._PENDING_TRACES.clear()
+
+    tools_pkg._emit_tool_trace("warn_probe", {"path": "src/a.py"})
+    assert "Resetting the state." in lines[0]
+    assert "(dangerous" not in lines[0]
+    # The warning gets its own line, above the argument details.
+    assert lines[1] == "└ (dangerous-operation override enabled)"
+    assert lines[2] == '└ path="src/a.py"'
+
+    tools_pkg.emit_tool_result_tree_line("warn_probe", "success", "done")
+    assert lines[3] == "  └ success: done"
+
+
 def test_content_tier_shows_file_targets() -> None:
     from uagent.tools._trace import _generic_action_details
 

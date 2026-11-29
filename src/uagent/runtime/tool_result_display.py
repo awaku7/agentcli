@@ -94,3 +94,18 @@ def bound_display_text(text: Any, *, max_chars: int = DEFAULT_MAX_CHARS) -> str:
     masked = _mask_inline_secrets(str("" if text is None else text))
     flat = " ".join(masked.split())
     return _mask_inline_secrets(flat)[:max_chars]
+
+
+def bound_display_lines(text: Any, *, max_chars: int = DEFAULT_MAX_CHARS) -> str:
+    """Mask and bound a display text line by line, keeping line breaks.
+
+    A tool describer may return extra lines after the action sentence
+    (currently used for warnings); each line is masked and bounded on
+    its own and empty lines are dropped.
+    """
+
+    lines = [
+        bound_display_text(line, max_chars=max_chars)
+        for line in str("" if text is None else text).splitlines()
+    ]
+    return "\n".join(line for line in lines if line)

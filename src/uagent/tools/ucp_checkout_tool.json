@@ -30,7 +30,7 @@
     "describe.line_item": "%(item_id)s × %(quantity)s",
     "describe.no_items": "لا يوجد بنود مباشرة",
     "describe.payment_warning": " قد يؤدي هذا إلى وضع/إنهاء الطلب وبدء الدفع.",
-    "describe.summary": "%(action)s.%(warning)s"
+    "describe.summary": "%(action)s."
   },
   "bn": {
     "tool.description": "UCP চেকআউট পরিচালনা করুন: তৈরি করুন, পুনরুদ্ধার করুন, আপডেট করুন, সম্পূর্ণ করুন বা পোল করুন৷ যদি অর্থপ্রদানের প্রবাহ continue_url লিঙ্কটি ফেরত দেয়, ব্যবহারকারীকে অবশ্যই এটি খুলতে হবে; পোল পরে।",
@@ -63,7 +63,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s",
     "describe.no_items": "কোন সরাসরি লাইন আইটেম",
     "describe.payment_warning": " এটি একটি অর্ডার স্থাপন/চূড়ান্ত করতে পারে এবং পেমেন্ট ট্রিগার করতে পারে।",
-    "describe.summary": "%(action)s.%(warning)s"
+    "describe.summary": "%(action)s."
   },
   "cs": {
     "tool.description": "Správa pokladen UCP: vytvoření, načtení, aktualizace, dokončení nebo dotazování. Pokud platební tok vrátí odkaz continue_url, uživatel jej musí otevřít; anketa následně.",
@@ -96,7 +96,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s",
     "describe.no_items": "žádné přímé řádkové položky",
     "describe.payment_warning": " To může zadat/dokončit objednávku a spustit platbu.",
-    "describe.summary": "%(action)s.%(warning)s"
+    "describe.summary": "%(action)s."
   },
   "da": {
     "tool.description": "Administrer UCP-udbetalinger: Opret, hent, opdater, fuldfør eller afstemning. Hvis betalingsstrømmen returnerer linket continue_url, skal brugeren åbne det; afstemning bagefter.",
@@ -129,7 +129,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s",
     "describe.no_items": "ingen direkte linjeposter",
     "describe.payment_warning": " Dette kan placere/afslutte en ordre og udløse betaling.",
-    "describe.summary": "%(action)s.%(warning)s"
+    "describe.summary": "%(action)s."
   },
   "de": {
     "tool.description": "UCP-Checkouts verwalten: erstellen, abrufen, aktualisieren, abschließen oder abfragen. Wenn der Zahlungsfluss den Link continue_url zurückgibt, muss der Benutzer ihn öffnen; Umfrage danach.",
@@ -162,7 +162,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s",
     "describe.no_items": "Keine direkten Werbebuchungen",
     "describe.payment_warning": " Dadurch kann eine Bestellung aufgegeben/abgeschlossen und die Zahlung ausgelöst werden.",
-    "describe.summary": "%(action)s.%(warning)s"
+    "describe.summary": "%(action)s."
   },
   "el": {
     "tool.description": "Διαχείριση ολοκλήρωσης αγοράς UCP: δημιουργία, ανάκτηση, ενημέρωση, ολοκλήρωση ή δημοσκόπηση. Εάν η ροή πληρωμής επιστρέψει τον σύνδεσμο continue_url, ο χρήστης πρέπει να τον ανοίξει. δημοσκόπηση μετά.",
@@ -195,7 +195,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s",
     "describe.no_items": "δεν υπάρχουν στοιχεία απευθείας γραμμής",
     "describe.payment_warning": " Αυτό μπορεί να τοποθετήσει/οριστικοποιήσει μια παραγγελία και να ενεργοποιήσει την πληρωμή.",
-    "describe.summary": "%(action)s.%(warning)s"
+    "describe.summary": "%(action)s."
   },
   "es": {
     "tool.description": "Administrar pagos de UCP: crear, recuperar, actualizar, completar o sondear. Si el flujo de pago devuelve el enlace continue_url, el usuario deberá abrirlo; encuesta después.",
@@ -228,7 +228,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s",
     "describe.no_items": "sin líneas de pedido directas",
     "describe.payment_warning": " Esto puede realizar/finalizar un pedido y activar el pago.",
-    "describe.summary": "%(action)s.%(warning)s"
+    "describe.summary": "%(action)s."
   },
   "fa": {
     "tool.description": "تسویه حساب های UCP را مدیریت کنید: ایجاد، بازیابی، به روز رسانی، تکمیل یا نظرسنجی. اگر جریان پرداخت پیوند continue_url را برگرداند، کاربر باید آن را باز کند. نظرسنجی بعد",
@@ -261,7 +261,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s",
     "describe.no_items": "بدون موارد خط مستقیم",
     "describe.payment_warning": " این ممکن است سفارش را انجام دهد/ نهایی کند و پرداخت را آغاز کند.",
-    "describe.summary": "%(action)s.%(warning)s"
+    "describe.summary": "%(action)s."
   },
   "fi": {
     "tool.description": "Hallitse UCP-maksuja: luo, hae, päivitä, täydennä tai tee kysely. Jos maksuvirta palauttaa linkin continue_url, käyttäjän on avattava se; kyselyn jälkeen.",
@@ -294,7 +294,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s",
     "describe.no_items": "ei suoria rivikohtia",
     "describe.payment_warning": " Tämä voi tehdä / viimeistellä tilauksen ja käynnistää maksun.",
-    "describe.summary": "%(action)s.%(warning)s"
+    "describe.summary": "%(action)s."
   },
   "fil": {
     "tool.description": "Pamahalaan ang mga pag-checkout ng UCP: gumawa, kunin, i-update, kumpletuhin, o poll. Kung ibabalik ng daloy ng pagbabayad ang link na continue_url, dapat itong buksan ng user; poll pagkatapos.",
@@ -327,7 +327,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s",
     "describe.no_items": "walang direktang line item",
     "describe.payment_warning": " Ito ay maaaring maglagay/magtapos ng isang order at mag-trigger ng pagbabayad.",
-    "describe.summary": "%(action)s.%(warning)s"
+    "describe.summary": "%(action)s."
   },
   "fr": {
     "tool.description": "Gérer les extractions UCP : créer, récupérer, mettre à jour, compléter ou interroger. Si le flux de paiement renvoie le lien continue_url, l'utilisateur doit l'ouvrir ; sondage par la suite.",
@@ -360,7 +360,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s",
     "describe.no_items": "aucun élément de campagne direct",
     "describe.payment_warning": " Cela peut passer/finaliser une commande et déclencher le paiement.",
-    "describe.summary": "%(action)s.%(warning)s"
+    "describe.summary": "%(action)s."
   },
   "he": {
     "tool.description": "נהל תשלומים של UCP: צור, אחזר, עדכן, השלם או סקר. אם תזרים התשלום מחזיר את הקישור continue_url, המשתמש חייב לפתוח אותו; סקר לאחר מכן.",
@@ -393,7 +393,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s",
     "describe.no_items": "אין פריטים ישירים",
     "describe.payment_warning": " זה עשוי לבצע/לסיים הזמנה ולהפעיל תשלום.",
-    "describe.summary": "%(action)s.%(warning)s"
+    "describe.summary": "%(action)s."
   },
   "hi": {
     "tool.description": "यूसीपी चेकआउट प्रबंधित करें: बनाएं, पुनः प्राप्त करें, अद्यतन करें, पूर्ण करें, या मतदान करें। यदि भुगतान प्रवाह लिंक continue_url लौटाता है, तो उपयोगकर्ता को इसे खोलना होगा; बाद में मतदान.",
@@ -426,7 +426,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s",
     "describe.no_items": "कोई सीधी लाइन आइटम नहीं",
     "describe.payment_warning": " यह ऑर्डर दे सकता है/अंतिम रूप दे सकता है और भुगतान शुरू कर सकता है।",
-    "describe.summary": "%(action)s.%(warning)s"
+    "describe.summary": "%(action)s."
   },
   "hu": {
     "tool.description": "UCP-pénztárak kezelése: létrehozás, visszakeresés, frissítés, befejezés vagy szavazás. Ha a fizetési folyamat a continue_url hivatkozást adja vissza, a felhasználónak meg kell nyitnia azt; szavazás utána.",
@@ -459,7 +459,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s",
     "describe.no_items": "nincs közvetlen sor",
     "describe.payment_warning": " Ez feladhat/véglegesíthet egy rendelést, és fizetést válthat ki.",
-    "describe.summary": "%(action)s.%(warning)s"
+    "describe.summary": "%(action)s."
   },
   "id": {
     "tool.description": "Kelola pembayaran UCP: buat, ambil, perbarui, selesaikan, atau jajak pendapat. Jika aliran pembayaran mengembalikan tautan continue_url, pengguna harus membukanya; jajak pendapat sesudahnya.",
@@ -492,7 +492,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s",
     "describe.no_items": "tidak ada item baris langsung",
     "describe.payment_warning": " Ini dapat menempatkan/menyelesaikan pesanan dan memicu pembayaran.",
-    "describe.summary": "%(action)s.%(warning)s"
+    "describe.summary": "%(action)s."
   },
   "it": {
     "tool.description": "Gestisci i checkout UCP: crea, recupera, aggiorna, completa o esegui sondaggi. Se il flusso di pagamento restituisce il collegamento continue_url, l'utente deve aprirlo; sondaggio dopo.",
@@ -525,7 +525,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s",
     "describe.no_items": "nessun elemento pubblicitario diretto",
     "describe.payment_warning": " Ciò potrebbe effettuare/finalizzare un ordine e attivare il pagamento.",
-    "describe.summary": "%(action)s.%(warning)s"
+    "describe.summary": "%(action)s."
   },
   "ja": {
     "tool.description": "UCPチェックアウトを作成・取得・更新・確定・ポーリングします。決済時にcontinue_urlが返った場合はユーザーが開き、その後pollで完了を確認します。",
@@ -558,7 +558,7 @@
     "describe.line_item": "%(item_id)s × %(quantity)s",
     "describe.no_items": "商品明細は指定されていません",
     "describe.payment_warning": " 支払いが実行される可能性があります。",
-    "describe.summary": "%(action)sします。%(warning)s"
+    "describe.summary": "%(action)sします。"
   },
   "ko": {
     "tool.description": "UCP 체크아웃 관리: 생성, 검색, 업데이트, 완료 또는 폴링. 결제 흐름에서 continue_url 링크를 반환하는 경우 사용자는 해당 링크를 열어야 합니다. 나중에 여론조사하세요.",
@@ -591,7 +591,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s",
     "describe.no_items": "직접 광고 항목 없음",
     "describe.payment_warning": " 이로 인해 주문이 이루어지거나 완료되고 결제가 실행될 수 있습니다.",
-    "describe.summary": "%(action)s.%(warning)s"
+    "describe.summary": "%(action)s."
   },
   "mn": {
     "tool.description": "UCP тооцоог удирдах: үүсгэх, авах, шинэчлэх, дуусгах, санал асуулга хийх. Хэрэв төлбөрийн урсгал continue_url холбоосыг буцаавал хэрэглэгч үүнийг нээх ёстой; дараа нь санал асуулга.",
@@ -624,7 +624,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s",
     "describe.no_items": "шууд мөрийн зүйл байхгүй",
     "describe.payment_warning": " Энэ нь захиалга хийж/эцэслэж, төлбөрийг өдөөж болно.",
-    "describe.summary": "%(action)s.%(warning)s"
+    "describe.summary": "%(action)s."
   },
   "mr": {
     "tool.description": "UCP चेकआउट व्यवस्थापित करा: तयार करा, पुनर्प्राप्त करा, अपडेट करा, पूर्ण करा किंवा मतदान करा. जर देयक प्रवाह continue_url लिंक परत करत असेल, तर वापरकर्त्याने तो उघडणे आवश्यक आहे; नंतर मतदान.",
@@ -657,7 +657,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s",
     "describe.no_items": "थेट लाइन आयटम नाहीत",
     "describe.payment_warning": " हे ऑर्डर देऊ शकते/अंतिम करू शकते आणि पेमेंट ट्रिगर करू शकते.",
-    "describe.summary": "%(action)s.%(warning)s"
+    "describe.summary": "%(action)s."
   },
   "ms": {
     "tool.description": "Urus pembayaran UCP: buat, dapatkan semula, kemas kini, lengkapkan atau tinjauan pendapat. Jika aliran pembayaran mengembalikan pautan continue_url, pengguna mesti membukanya; undian selepas itu.",
@@ -690,7 +690,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s",
     "describe.no_items": "tiada item baris langsung",
     "describe.payment_warning": " Ini mungkin membuat/memuktamadkan pesanan dan mencetuskan pembayaran.",
-    "describe.summary": "%(action)s.%(warning)s"
+    "describe.summary": "%(action)s."
   },
   "nb": {
     "tool.description": "Administrer UCP-utsjekker: opprett, hent, oppdater, fullfør eller avstemning. Hvis betalingsflyten returnerer koblingen continue_url, må brukeren åpne den; avstemning etterpå.",
@@ -723,7 +723,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s",
     "describe.no_items": "ingen direkte artikler",
     "describe.payment_warning": " Dette kan legge inn/fullføre en bestilling og utløse betaling.",
-    "describe.summary": "%(action)s.%(warning)s"
+    "describe.summary": "%(action)s."
   },
   "nl": {
     "tool.description": "Beheer UCP-afrekeningen: aanmaken, ophalen, bijwerken, voltooien of peilen. Als de betalingsstroom de link continue_url retourneert, moet de gebruiker deze openen; daarna peilen.",
@@ -756,7 +756,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s",
     "describe.no_items": "geen directe regelitems",
     "describe.payment_warning": " Hierdoor kan een bestelling worden geplaatst/afgerond en de betaling worden geactiveerd.",
-    "describe.summary": "%(action)s.%(warning)s"
+    "describe.summary": "%(action)s."
   },
   "nn": {
     "tool.description": "Administrer UCP-utsjekkingar: opprett, hent, oppdater, fullfør eller spør etter status. Dersom betalingsflyten returnerer lenkja continue_url, må brukaren opne henne; spør etter status etterpå.",
@@ -789,7 +789,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s",
     "describe.no_items": "Direktelinje",
     "describe.payment_warning": "Jeg har nylig mottatt en ordre og ønsker å melde fra om en feil.",
-    "describe.summary": "%(action)s.%(warning)s"
+    "describe.summary": "%(action)s."
   },
   "pl": {
     "tool.description": "Zarządzaj kasami UCP: twórz, pobieraj, aktualizuj, kompletuj lub sonduj. Jeśli przepływ płatności zwróci link continue_url, użytkownik musi go otworzyć; ankieta później.",
@@ -822,7 +822,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s",
     "describe.no_items": "brak bezpośrednich elementów zamówienia",
     "describe.payment_warning": " Może to spowodować złożenie/sfinalizowanie zamówienia i uruchomienie płatności.",
-    "describe.summary": "%(action)s.%(warning)s"
+    "describe.summary": "%(action)s."
   },
   "pt": {
     "tool.description": "Gerenciar checkouts UCP: criar, recuperar, atualizar, concluir ou pesquisar. Caso o fluxo de pagamento retorne o link continue_url, o usuário deverá abri-lo; enquete depois.",
@@ -855,7 +855,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s",
     "describe.no_items": "nenhum item de linha direto",
     "describe.payment_warning": " Isso pode fazer/finalizar um pedido e acionar o pagamento.",
-    "describe.summary": "%(action)s.%(warning)s"
+    "describe.summary": "%(action)s."
   },
   "pt_BR": {
     "tool.description": "Gerenciar checkouts UCP: criar, recuperar, atualizar, concluir ou pesquisar. Caso o fluxo de pagamento retorne o link continue_url, o usuário deverá abri-lo; enquete depois.",
@@ -888,7 +888,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s",
     "describe.no_items": "nenhum item de linha direto",
     "describe.payment_warning": " Isso pode fazer/finalizar um pedido e acionar o pagamento.",
-    "describe.summary": "%(action)s.%(warning)s"
+    "describe.summary": "%(action)s."
   },
   "ro": {
     "tool.description": "Gestionați plățile UCP: creați, preluați, actualizați, completați sau sondaj. Dacă fluxul de plată returnează linkul continue_url, utilizatorul trebuie să îl deschidă; sondaj după aceea.",
@@ -921,7 +921,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s",
     "describe.no_items": "fără elemente rând directe",
     "describe.payment_warning": " Acest lucru poate plasa/finaliza o comandă și poate declanșa plata.",
-    "describe.summary": "%(action)s.%(warning)s"
+    "describe.summary": "%(action)s."
   },
   "ru": {
     "tool.description": "Управляйте проверками UCP: создавайте, получайте, обновляйте, завершайте или опрашивайте. Если поток платежей возвращает ссылку continue_url, пользователь должен открыть ее; опрос потом.",
@@ -954,7 +954,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s",
     "describe.no_items": "нет прямых позиций",
     "describe.payment_warning": " Это может привести к размещению/завершению заказа и инициированию оплаты.",
-    "describe.summary": "%(action)s.%(warning)s"
+    "describe.summary": "%(action)s."
   },
   "sv": {
     "tool.description": "Hantera UCP-utcheckningar: skapa, hämta, uppdatera, slutföra eller omrösta. Om betalningsflödet returnerar länken continue_url måste användaren öppna den; omröstning efteråt.",
@@ -987,7 +987,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s",
     "describe.no_items": "inga direkta artiklar",
     "describe.payment_warning": " Detta kan göra/slutföra en beställning och utlösa betalning.",
-    "describe.summary": "%(action)s.%(warning)s"
+    "describe.summary": "%(action)s."
   },
   "sw": {
     "tool.description": "Dhibiti malipo ya UCP: unda, rudisha, sasisha, kamilisha au piga kura. Mtiririko wa malipo ukirejesha kiungo continue_url, ni lazima mtumiaji akifungue; uchaguzi baadaye.",
@@ -1020,7 +1020,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s",
     "describe.no_items": "hakuna vitu vya mstari wa moja kwa moja",
     "describe.payment_warning": " Hii inaweza kuweka/kukamilisha agizo na kuanzisha malipo.",
-    "describe.summary": "%(action)s.%(warning)s"
+    "describe.summary": "%(action)s."
   },
   "th": {
     "tool.description": "จัดการการชำระเงิน UCP: สร้าง ดึงข้อมูล อัปเดต ดำเนินการให้เสร็จสิ้น หรือสำรวจความคิดเห็น หากขั้นตอนการชำระเงินส่งคืนลิงก์ continue_url ผู้ใช้จะต้องเปิดลิงก์ดังกล่าว สำรวจความคิดเห็นในภายหลัง",
@@ -1053,7 +1053,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s",
     "describe.no_items": "ไม่มีรายการโฆษณาโดยตรง",
     "describe.payment_warning": " สิ่งนี้อาจวาง/สรุปคำสั่งซื้อและทริกเกอร์การชำระเงิน",
-    "describe.summary": "%(action)s.%(warning)s"
+    "describe.summary": "%(action)s."
   },
   "tr": {
     "tool.description": "UCP kontrollerini yönetin: oluşturun, alın, güncelleyin, tamamlayın veya yoklayın. Ödeme akışı continue_url bağlantısını döndürürse kullanıcının bu bağlantıyı açması gerekir; sonrasında anket yapın.",
@@ -1086,7 +1086,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s",
     "describe.no_items": "doğrudan satır öğesi yok",
     "describe.payment_warning": " Bu, bir sipariş verebilir/sonlandırabilir ve ödemeyi tetikleyebilir.",
-    "describe.summary": "%(action)s.%(warning)s"
+    "describe.summary": "%(action)s."
   },
   "uk": {
     "tool.description": "Керуйте перевірками UCP: створюйте, витягуйте, оновлюйте, завершуйте чи опитуйте. Якщо потік платежу повертає посилання continue_url, користувач повинен відкрити його; опитування потім.",
@@ -1119,7 +1119,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s",
     "describe.no_items": "немає прямих позицій",
     "describe.payment_warning": " Це може розмістити/завершити замовлення та ініціювати платіж.",
-    "describe.summary": "%(action)s.%(warning)s"
+    "describe.summary": "%(action)s."
   },
   "vi": {
     "tool.description": "Quản lý thanh toán UCP: tạo, truy xuất, cập nhật, hoàn thành hoặc thăm dò ý kiến. Nếu luồng thanh toán trả về liên kết continue_url, người dùng phải mở liên kết đó; thăm dò ý kiến ​​sau đó.",
@@ -1152,7 +1152,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s",
     "describe.no_items": "không có mục hàng trực tiếp",
     "describe.payment_warning": " Điều này có thể đặt/hoàn tất đơn hàng và kích hoạt thanh toán.",
-    "describe.summary": "%(action)s.%(warning)s"
+    "describe.summary": "%(action)s."
   },
   "zh_CN": {
     "tool.description": "管理 UCP 签出：创建、检索、更新、完成或轮询。如果支付流程返回链接continue_url，则用户必须打开它；之后进行民意调查。",
@@ -1185,7 +1185,7 @@
     "describe.line_item": "%(item_id)s x %(quantity)s",
     "describe.no_items": "没有直接订单项",
     "describe.payment_warning": " 这可能会下订单/完成订单并触发付款。",
-    "describe.summary": "%(action)s。%(warning)s"
+    "describe.summary": "%(action)s."
   },
   "zh_TW": {
     "tool.description": "管理 UCP 簽出：建立、檢索、更新、完成或輪詢。如果支付流程返回連結continue_url，則使用者必須打開它；之後進行民意調查。",
@@ -1218,6 +1218,6 @@
     "describe.line_item": "%(item_id)s x %(quantity)s",
     "describe.no_items": "沒有直接訂單項",
     "describe.payment_warning": " 這可能會下訂單/完成訂單並觸發付款。",
-    "describe.summary": "%(action)s。%(warning)s"
+    "describe.summary": "%(action)s."
   }
 }
