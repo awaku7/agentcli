@@ -588,3 +588,34 @@ def test_document_pending_user_never_merges_with_previous():
         "User> first\n",
         "User> second (queued)\n",
     ]
+
+
+def test_insert_line_at_places_line_mid_document():
+    doc = dc.OutputDocument()
+    doc.append("tool", "[TOOL] first\n")
+    epoch, end_first = doc.position()
+    doc.append("tool", "[TOOL] second\n")
+
+    outcome = doc.insert_line_at(
+        end_first, "tool_success", "  └ success: done\n", epoch=epoch
+    )
+    assert outcome is not None
+    new_epoch, inserted = outcome
+    assert new_epoch != epoch
+    assert inserted == len("  └ success: done\n")
+    text = "".join(segment.text for segment in doc.snapshot()[0])
+    assert text == "[TOOL] first\n  └ success: done\n[TOOL] second\n"
+
+
+def test_insert_line_at_refuses_stale_epoch_and_bad_offsets():
+    doc = dc.OutputDocument()
+    doc.append("tool", "[TOOL] first\n")
+    epoch, total = doc.position()
+    # A mid-document change (here: a pending-user resolve pattern is
+    # any epoch bump; simulate by inserting once) invalidates the
+    # bookmark.
+    assert doc.insert_line_at(total, "tool", "x\n", epoch=epoch) is not None
+    assert doc.insert_line_at(total, "tool", "y\n", epoch=epoch) is None
+    epoch2, total2 = doc.position()
+    assert doc.insert_line_at(total2 + 10, "tool", "z\n", epoch=epoch2) is None
+    assert doc.insert_line_at(-1, "tool", "z\n", epoch=epoch2) is None

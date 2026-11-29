@@ -217,14 +217,21 @@ def describe(args: dict[str, Any]) -> str:
             method=method,
         )
     )
+    return summary
+
+
+def describe_warning(args: dict[str, Any]) -> str:
+    """Dry-run notice: with dry_run set, no packet will be sent."""
+    args = args or {}
     if args.get("dry_run") is True:
-        summary += "\n" + str(
+        return str(
             _(
                 "param.dry_run.description",
                 default="Dry run: no packet will be sent.",
             )
         )
-    return summary
+    return ""
 
 
 TOOL_DESCRIBER = describe
+TOOL_WARNING = describe_warning

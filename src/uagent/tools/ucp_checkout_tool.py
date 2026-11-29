@@ -481,16 +481,6 @@ def describe(args: dict[str, Any]) -> str:
         labels = _CHECKOUT_MODE_LABELS_EN
     action = dict(zip(_CHECKOUT_MODES, labels)).get(mode, mode)
 
-    warning = (
-        str(
-            _(
-                "describe.payment_warning",
-                default=" This may place/finalize an order and trigger payment.",
-            )
-        )
-        if mode == "complete"
-        else ""
-    )
     summary = str(
         _(
             "describe.summary",
@@ -498,10 +488,21 @@ def describe(args: dict[str, Any]) -> str:
             action=action,
         )
     )
-    if warning.strip():
-        # Warnings go on their own line under the action line.
-        summary += "\n" + warning.strip()
     return summary
 
 
+def describe_warning(args: dict[str, Any]) -> str:
+    """Warning line for checkouts that place an order and charge."""
+    args = args or {}
+    if str(args.get("mode") or "create") != "complete":
+        return ""
+    return str(
+        _(
+            "describe.payment_warning",
+            default=" This may place/finalize an order and trigger payment.",
+        )
+    ).strip()
+
+
 TOOL_DESCRIBER = describe
+TOOL_WARNING = describe_warning

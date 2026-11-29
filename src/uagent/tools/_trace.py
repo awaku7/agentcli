@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from datetime import datetime
 from pathlib import Path
 from threading import Lock
@@ -64,6 +65,79 @@ def _localized_tool_action(name: str, args: dict[str, Any]) -> str:
     if text is None:
         return ""
     return bound_display_lines(text)
+
+
+def _tool_warning_lines(name: str, args: dict[str, Any]) -> list[str]:
+    """Return the tool's warning lines for this call, or an empty list.
+
+    Warnings come from the tool's own ``TOOL_WARNING`` provider, are
+    masked and bounded like the action sentence, and are displayed on
+    their own lines in the warning colour.
+    """
+    from . import _TOOL_WARNINGS
+
+    provider = _TOOL_WARNINGS.get(name)
+    if not callable(provider):
+        return []
+    try:
+        from ..runtime.tool_result_display import (
+            bound_display_lines,
+            tool_result_display_mode,
+        )
+
+        if tool_result_display_mode() < 2:
+            return []
+        text = provider(dict(args or {}))
+    except Exception:
+        return []
+    if not text:
+        return []
+    bounded = bound_display_lines(text)
+    return [line for line in bounded.split("\n") if line]
+
+
+def _format_change_counts(added: int, deleted: int) -> str:
+    if added and deleted:
+        return f"+{added} -{deleted}"
+    if added:
+        return f"+{added}"
+    if deleted:
+        return f"-{deleted}"
+    return ""
+
+
+def _tool_change_counts(name: str, args: dict[str, Any]) -> str:
+    """Line-change counts for write-style tools, derived from the args.
+
+    Display-only: computed from the patch text or written content at
+    trace time, so the result line can show them next to the outcome.
+    """
+    try:
+        if name == "apply_patch":
+            patch_text = str((args or {}).get("patch_text") or "")
+            if not patch_text:
+                return ""
+            from .apply_patch_tool import _parse_patch
+
+            added = deleted = 0
+            for patch in _parse_patch(patch_text):
+                for hunk in patch.hunks:
+                    for line in hunk.lines:
+                        if line.startswith("+") and not line.startswith("+++"):
+                            added += 1
+                        elif line.startswith("-") and not line.startswith("---"):
+                            deleted += 1
+            if (args or {}).get("revert"):
+                added, deleted = deleted, added
+            return _format_change_counts(added, deleted)
+        if name == "create_file":
+            content = str((args or {}).get("content") or "")
+            if not content:
+                return ""
+            return _format_change_counts(len(content.splitlines()), 0)
+    except Exception:
+        return ""
+    return ""
 
 
 _GENERIC_ACTION_ARG_KEYS = (
@@ -248,6 +322,23 @@ def _format_generic_action_value(
     key: str, value: Any, parameter_schema: dict[str, Any]
 ) -> str:
     """Format a schema-described argument without dumping free-form payloads."""
+
+    try:
+        from ..runtime.tool_result_display import tool_args_full_enabled
+
+        full = tool_args_full_enabled()
+    except Exception:
+        full = False
+    if full:
+        # Full display: the whole (already secret-masked) value, with
+        # URLs still sanitized. json.dumps keeps it on one line.
+        if isinstance(value, str):
+            rendered = json.dumps(_sanitize_urls_in_text(value), ensure_ascii=False)
+        elif isinstance(value, (list, dict)):
+            rendered = json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+        else:
+            rendered = json.dumps(value, ensure_ascii=False)
+        return f"{key}={rendered}"
 
     description = parameter_schema.get("description")
     description = " ".join(description.split()) if isinstance(description, str) else ""
@@ -545,26 +636,30 @@ def _emit_trace_line(line: str, kind: str = "tool") -> None:
     except Exception:
         pass
     if view is None:
-        if kind in ("tool_success", "tool_failure"):
+        ansi_codes = {"tool_success": "32", "tool_failure": "31", "tool_warning": "33"}
+        if kind in ansi_codes:
             try:
                 from ..reasoning_display import _reasoning_ansi_enabled
 
                 if _reasoning_ansi_enabled():
-                    code = "32" if kind == "tool_success" else "31"
-                    line = f"\x1b[{code}m{line}\x1b[0m"
+                    line = f"\x1b[{ansi_codes[kind]}m{line}\x1b[0m"
             except Exception:
                 pass
         print(line, flush=True)
 
 
-def emit_tool_result_tree_line(name: str, status: str, summary: str) -> None:
+def emit_tool_result_tree_line(
+    name: str, status: str, summary: str, *, call_id: str | None = None
+) -> None:
     """Print one tool result as the result tier of the tree display.
 
-    The line nests under its own call (``  └ ...``) only when that call
-    is the sole outstanding trace. Otherwise — notably for parallel
-    batches, whose traces are all emitted before any result in an order
-    that need not match the calls — the line stands on its own and
-    names the tool, so a result is never attributed to the wrong call.
+    The line nests under its own call (``  └ ...``) when that call
+    can be identified: with the console view active, the result is
+    inserted into the output document at the end of its own call's
+    block — for parallel batches too, whose results are otherwise
+    appended standalone naming the tool (``└ <name>: ...``), because
+    plain print cannot insert and a batch's traces are all emitted
+    before any of its results.
     """
     try:
         from ..runtime.tool_result_display import bound_display_text
@@ -577,11 +672,57 @@ def emit_tool_result_tree_line(name: str, status: str, summary: str) -> None:
         with _TRACE_LOCK:
             _spinner_stop_quietly()
             nest = False
-            for index, pending in enumerate(_PENDING_TRACES):
-                if pending["name"] == name:
-                    nest = bool(pending["nestable"])
-                    del _PENDING_TRACES[index]
-                    break
+            matched: dict[str, Any] = {}
+            match_index = -1
+            if call_id:
+                for index, pending in enumerate(_PENDING_TRACES):
+                    if pending.get("call_id") == call_id:
+                        match_index = index
+                        break
+            if match_index < 0:
+                for index, pending in enumerate(_PENDING_TRACES):
+                    if pending["name"] == name:
+                        match_index = index
+                        break
+            if match_index >= 0:
+                matched = _PENDING_TRACES[match_index]
+                nest = bool(matched["nestable"])
+                del _PENDING_TRACES[match_index]
+            if status == "success" and matched.get("counts"):
+                text += f" ({matched['counts']})"
+            started = matched.get("started")
+            if isinstance(started, (int, float)):
+                elapsed = time.monotonic() - started
+                if elapsed >= 1.0:
+                    text += f" ({elapsed:.1f}s)"
+            inserted = False
+            doc_end = matched.get("doc_end")
+            doc_epoch = matched.get("doc_epoch")
+            if doc_end is not None and doc_epoch is not None:
+                try:
+                    from ..runtime import display_channel
+
+                    outcome = display_channel.default_document().insert_line_at(
+                        doc_end, kind, f"  └ {text}\n", epoch=doc_epoch
+                    )
+                except Exception:
+                    outcome = None
+                if outcome is not None:
+                    new_epoch, inserted_chars = outcome
+                    inserted = True
+                    # The insertion moved the document epoch on; carry
+                    # the sibling bookmarks taken at the same epoch
+                    # over, shifting the ones below the insertion.
+                    for other in _PENDING_TRACES:
+                        if (
+                            other.get("doc_epoch") == doc_epoch
+                            and other.get("doc_end") is not None
+                        ):
+                            other["doc_epoch"] = new_epoch
+                            if other["doc_end"] > doc_end:
+                                other["doc_end"] += inserted_chars
+            if inserted:
+                return
             if nest:
                 _emit_trace_line(f"  └ {text}", kind)
             else:
@@ -590,17 +731,21 @@ def emit_tool_result_tree_line(name: str, status: str, summary: str) -> None:
         return
 
 
-def _emit_tool_trace(name: str, args: dict[str, Any]) -> None:
+def _emit_tool_trace(
+    name: str, args: dict[str, Any], *, call_id: str | None = None
+) -> None:
     """Print the pre-execution tool trace, localized in mode 2."""
     try:
         localized = _localized_tool_action(name, args)
         body = _tool_trace_body(name, args)
         # A describer may add extra lines after the action sentence
-        # (warnings, derived details); they are inserted as their own
-        # lines under the action line.
+        # (derived details); they are inserted as their own lines
+        # under the action line. Warning lines come from the tool's
+        # warning provider and are inserted above them.
         extra_lines: list[str] = []
         if localized and "\n" in body:
             body, *extra_lines = body.split("\n")
+        warning_lines = _tool_warning_lines(name, args) if localized else []
 
         # The timestamp is opt-in (UAGENT_TOOL_TRACE_TIMESTAMP);
         # by default the trace line is just the prefix and body.
@@ -646,6 +791,7 @@ def _emit_tool_trace(name: str, args: dict[str, Any]) -> None:
                             if localized:
                                 tier_lines = [
                                     body,
+                                    *warning_lines,
                                     *extra_lines,
                                     *_generic_action_details(name, args),
                                 ]
@@ -659,6 +805,15 @@ def _emit_tool_trace(name: str, args: dict[str, Any]) -> None:
                     return
                 with _core.print_lock:
                     _emit_trace_line(f"{trace_prefix}{ts_prefix}{body}")
+                    pending_entry = {
+                        "name": name,
+                        "nestable": not _PENDING_TRACES,
+                        "started": time.monotonic(),
+                        "counts": _tool_change_counts(name, args),
+                        "call_id": call_id or "",
+                        "doc_epoch": None,
+                        "doc_end": None,
+                    }
                     if _PENDING_TRACES:
                         # A trace emitted while another is outstanding
                         # belongs to a batch; no result in the batch may
@@ -666,14 +821,15 @@ def _emit_tool_trace(name: str, args: dict[str, Any]) -> None:
                         # call order.
                         for pending in _PENDING_TRACES:
                             pending["nestable"] = False
-                        _PENDING_TRACES.append({"name": name, "nestable": False})
-                    else:
-                        _PENDING_TRACES.append({"name": name, "nestable": True})
+                        pending_entry["nestable"] = False
+                    _PENDING_TRACES.append(pending_entry)
                     # Results are only consumed in the tree display mode;
                     # bound the backlog so other modes cannot grow it
                     # without limit when a result line never arrives.
                     del _PENDING_TRACES[:-64]
                     if localized:
+                        for warning in warning_lines:
+                            _emit_trace_line("└ " + warning, "tool_warning")
                         for extra in extra_lines:
                             _emit_trace_line("└ " + extra)
                         # Content tier: the important arguments, one per
@@ -682,6 +838,21 @@ def _emit_tool_trace(name: str, args: dict[str, Any]) -> None:
                         # in the sentence.
                         for detail in _generic_action_details(name, args):
                             _emit_trace_line("└ " + detail)
+                    # With the console view rendering the document, the
+                    # result line can later be inserted back under this
+                    # block; bookmark where the block ends. Plain print
+                    # cannot insert, so no bookmark is taken there.
+                    try:
+                        from ..cli_impl.console_view import active_view
+
+                        if active_view() is not None:
+                            from ..runtime import display_channel
+
+                            epoch, total = display_channel.default_document().position()
+                            pending_entry["doc_epoch"] = epoch
+                            pending_entry["doc_end"] = total
+                    except Exception:
+                        pass
             except Exception:
                 print(f"{trace_prefix}{ts_prefix}{body}", flush=True)
     except Exception:

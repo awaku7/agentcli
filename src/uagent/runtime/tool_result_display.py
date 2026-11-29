@@ -80,6 +80,18 @@ def tool_trace_timestamp_enabled() -> bool:
     return raw in _TRUE_VALUES
 
 
+def tool_args_full_enabled() -> bool:
+    """Whether the content tier shows argument values in full.
+
+    Opt-in via ``UAGENT_TOOL_ARGS=full``; values stay secret-masked,
+    only the length bounds are lifted. Unset or any other value keeps
+    the bounded summaries.
+    """
+
+    raw = str(env_get("UAGENT_TOOL_ARGS", "") or "").strip().lower()
+    return raw == "full"
+
+
 def bound_display_text(text: Any, *, max_chars: int = DEFAULT_MAX_CHARS) -> str:
     """Secret-mask, flatten, and bound one display line.
 

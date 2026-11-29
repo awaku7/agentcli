@@ -392,7 +392,7 @@ def test_tree_display_nests_content_and_result_tiers(monkeypatch) -> None:
     assert lines[5] == "└ other_tool: failed: boom"
 
 
-def test_tree_display_inserts_describer_warning_lines(monkeypatch) -> None:
+def test_tree_display_inserts_warning_lines_in_warning_kind(monkeypatch) -> None:
     from uagent import core
     from uagent import tools as tools_pkg
 
@@ -400,27 +400,165 @@ def test_tree_display_inserts_describer_warning_lines(monkeypatch) -> None:
     monkeypatch.setattr(core, "_is_web", False, raising=False)
     monkeypatch.setattr(core, "IS_GUI", False, raising=False)
     monkeypatch.setattr(tools_pkg._trace, "_spinner_stop_quietly", lambda: None)
-    lines: list[str] = []
+    posted: list[tuple[str, str]] = []
     monkeypatch.setattr(
-        tools_pkg._trace, "_emit_trace_line", lambda line: lines.append(line)
+        tools_pkg._trace,
+        "_emit_trace_line",
+        lambda line, kind="tool": posted.append((kind, line)),
     )
     monkeypatch.setitem(
         tools_pkg._TOOL_DESCRIBERS,
         "warn_probe",
-        lambda _args: "Resetting the state.\n(dangerous-operation override enabled)",
+        lambda _args: "Resetting the state.",
+    )
+    monkeypatch.setitem(
+        tools_pkg._TOOL_WARNINGS,
+        "warn_probe",
+        lambda _args: "(dangerous-operation override enabled)",
     )
     tools_pkg._trace._PENDING_TRACES.clear()
 
     tools_pkg._emit_tool_trace("warn_probe", {"path": "src/a.py"})
-    assert "Resetting the state." in lines[0]
-    assert "(dangerous" not in lines[0]
-    # The warning gets its own line, above the argument details.
-    assert lines[1] == "└ (dangerous-operation override enabled)"
-    assert lines[2] == '└ path="src/a.py"'
-    # Result-line nesting is covered by
-    # test_tree_display_nests_content_and_result_tiers; it is not
-    # re-asserted here because the pending-trace list is shared
-    # process-wide and a full-suite run can leave it populated.
+    assert "Resetting the state." in posted[0][1]
+    # The warning gets its own line in the warning kind, above the
+    # argument details.
+    assert posted[1] == ("tool_warning", "└ (dangerous-operation override enabled)")
+    assert posted[2] == ("tool", '└ path="src/a.py"')
+
+    from uagent.cli_impl.console_view import _kind_style
+
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.delenv("UAGENT_NO_COLOR", raising=False)
+    assert _kind_style("tool_warning") == "ansiyellow"
+
+
+def test_result_line_shows_change_counts_and_elapsed(monkeypatch) -> None:
+    import time as time_module
+
+    from uagent import core
+    from uagent import tools as tools_pkg
+
+    monkeypatch.setenv("UAGENT_SHOW_TOOL_RESULTS", "2")
+    monkeypatch.setattr(core, "_is_web", False, raising=False)
+    monkeypatch.setattr(core, "IS_GUI", False, raising=False)
+    monkeypatch.setattr(tools_pkg._trace, "_spinner_stop_quietly", lambda: None)
+    posted: list[tuple[str, str]] = []
+    monkeypatch.setattr(
+        tools_pkg._trace,
+        "_emit_trace_line",
+        lambda line, kind="tool": posted.append((kind, line)),
+    )
+    monkeypatch.setitem(
+        tools_pkg._TOOL_DESCRIBERS, "apply_patch", lambda _args: "Applying the patch."
+    )
+    tools_pkg._trace._PENDING_TRACES.clear()
+
+    patch_text = "\n".join(
+        [
+            "--- a/src/a.py",
+            "+++ b/src/a.py",
+            "@@ -1 +1 @@",
+            "-old",
+            "+new",
+        ]
+    )
+    tools_pkg._emit_tool_trace("apply_patch", {"patch_text": patch_text})
+    # Pretend the call took 2.5 seconds.
+    tools_pkg._trace._PENDING_TRACES[-1]["started"] = time_module.monotonic() - 2.5
+    tools_pkg.emit_tool_result_tree_line("apply_patch", "success", "done")
+    result_lines = [line for _kind, line in posted if "success" in line]
+    assert result_lines == ["  └ success: done (+1 -1) (2.5s)"]
+
+    # A fast failed call shows neither counts nor elapsed.
+    posted.clear()
+    tools_pkg._emit_tool_trace("apply_patch", {"patch_text": patch_text})
+    tools_pkg.emit_tool_result_tree_line("apply_patch", "failed", "boom")
+    result_lines = [line for _kind, line in posted if "failed" in line]
+    assert result_lines == ["  └ failed: boom"]
+
+
+def test_full_args_mode_shows_values_in_full(monkeypatch) -> None:
+    from uagent.tools._trace import _generic_action_details
+
+    content = "line one\n" + ("x" * 200)
+    args = {"path": "src/a.py", "content": content}
+    bounded = _generic_action_details("create_file", args)
+    assert any("<209 chars>" in line for line in bounded)
+
+    monkeypatch.setenv("UAGENT_TOOL_ARGS", "full")
+    full = _generic_action_details("create_file", args)
+    content_line = next(line for line in full if line.startswith("content="))
+    assert "x" * 200 in content_line
+    assert "chars>" not in content_line
+
+
+def test_parallel_results_insert_under_their_own_calls(monkeypatch) -> None:
+    import time as time_module
+
+    from uagent import tools as tools_pkg
+    from uagent.runtime import display_channel
+
+    doc = display_channel.OutputDocument()
+    monkeypatch.setattr(display_channel, "default_document", lambda: doc)
+    monkeypatch.setattr(tools_pkg._trace, "_spinner_stop_quietly", lambda: None)
+    posted: list[tuple[str, str]] = []
+    monkeypatch.setattr(
+        tools_pkg._trace,
+        "_emit_trace_line",
+        lambda line, kind="tool": posted.append((kind, line)),
+    )
+
+    # Two same-name calls in one batch: their blocks land in the
+    # document, each bookmarked at its end.
+    doc.append("tool", '[TOOL] Reading a file\n└ path="a.py"\n')
+    epoch_a, end_a = doc.position()
+    doc.append("tool", '[TOOL] Reading a file\n└ path="b.py"\n')
+    epoch_b, end_b = doc.position()
+    assert epoch_a == epoch_b
+    tools_pkg._trace._PENDING_TRACES.clear()
+    for call_id, epoch, end in (("a", epoch_a, end_a), ("b", epoch_b, end_b)):
+        tools_pkg._trace._PENDING_TRACES.append(
+            {
+                "name": "read_file",
+                "nestable": False,
+                "started": time_module.monotonic(),
+                "counts": "",
+                "call_id": call_id,
+                "doc_epoch": epoch,
+                "doc_end": end,
+            }
+        )
+
+    # Results arrive out of order (b first); each is inserted under
+    # its own call instead of being appended at the tail.
+    tools_pkg.emit_tool_result_tree_line("read_file", "success", "read b", call_id="b")
+    tools_pkg.emit_tool_result_tree_line("read_file", "success", "read a", call_id="a")
+    assert posted == []
+    text = "".join(segment.text for segment in doc.snapshot()[0])
+    assert text == (
+        "[TOOL] Reading a file\n"
+        '└ path="a.py"\n'
+        "  └ success: read a\n"
+        "[TOOL] Reading a file\n"
+        '└ path="b.py"\n'
+        "  └ success: read b\n"
+    )
+
+    # A bookmark gone stale (epoch moved on) falls back to the
+    # standalone appended line.
+    tools_pkg._trace._PENDING_TRACES.append(
+        {
+            "name": "read_file",
+            "nestable": False,
+            "started": time_module.monotonic(),
+            "counts": "",
+            "call_id": "c",
+            "doc_epoch": 999,
+            "doc_end": end_a,
+        }
+    )
+    tools_pkg.emit_tool_result_tree_line("read_file", "success", "read c", call_id="c")
+    assert posted == [("tool_success", "└ read_file: success: read c")]
 
 
 def test_content_tier_shows_file_targets() -> None:
@@ -776,31 +914,26 @@ def test_packet_describers_announce_effective_dry_run(
             ),
         )
 
-    # packet_send defaults to a preview when dry_run is omitted.
-    preview = packet_send_tool.describe(
-        {"action": "udp_send", "target": "192.0.2.1", "port": 9, "payload_text": "x"}
-    )
-    assert preview.split("\n")[0] == "Send UDP data."
-    assert "Preview only" in preview.split("\n")[1]
-    sent = packet_send_tool.describe(
-        {
-            "action": "udp_send",
-            "target": "192.0.2.1",
-            "port": 9,
-            "payload_text": "x",
-            "dry_run": False,
-        }
-    )
-    assert "\n" not in sent
+    # packet_send defaults to a preview when dry_run is omitted; the
+    # preview notice now comes from the warning provider.
+    preview_args = {
+        "action": "udp_send",
+        "target": "192.0.2.1",
+        "port": 9,
+        "payload_text": "x",
+    }
+    preview = packet_send_tool.describe(preview_args)
+    assert preview == "Send UDP data."
+    assert "Preview only" in packet_send_tool.describe_warning(preview_args)
+    sent_args = {**preview_args, "dry_run": False}
+    assert packet_send_tool.describe(sent_args) == "Send UDP data."
+    assert packet_send_tool.describe_warning(sent_args) == ""
 
-    probe_dry = packet_probe_tool.describe(
-        {"action": "tcp_connect", "target": "192.0.2.1", "port": 9, "dry_run": True}
+    probe_args = {"action": "tcp_connect", "target": "192.0.2.1", "port": 9}
+    assert "Dry run" in packet_probe_tool.describe_warning(
+        {**probe_args, "dry_run": True}
     )
-    assert "Dry run" in probe_dry.split("\n")[1]
-    probe_real = packet_probe_tool.describe(
-        {"action": "tcp_connect", "target": "192.0.2.1", "port": 9}
-    )
-    assert "\n" not in probe_real
+    assert packet_probe_tool.describe_warning(probe_args) == ""
 
 
 def test_web_tool_trace_receives_the_content_tier(monkeypatch) -> None:
@@ -929,8 +1062,15 @@ def test_git_ops_describer_shows_operation() -> None:
 
     dangerous = describe({"command": "reset", "args": ["--hard"], "allow_danger": True})
     assert "Reset" in dangerous
-    assert "dangerous" in dangerous
+    assert "dangerous" not in dangerous
     assert "--hard" not in dangerous
+
+    from uagent.tools.git_ops_tool import describe_warning
+
+    assert "dangerous" in describe_warning(
+        {"command": "reset", "args": ["--hard"], "allow_danger": True}
+    )
+    assert describe_warning({"command": "add", "args": ["x"]}) == ""
 
     commit_message = "feature: improve local search"
     commit = describe({"command": "commit", "args": ["-m", commit_message]})
@@ -1057,7 +1197,9 @@ def test_composite_and_side_effect_tool_describers_explain_targets_and_effects(
         }
     )
     assert "checkout-9" not in checkout
-    assert "trigger payment" in checkout
+    assert "trigger payment" not in checkout
+    assert "trigger payment" in ucp_checkout_tool.describe_warning({"mode": "complete"})
+    assert ucp_checkout_tool.describe_warning({"mode": "create"}) == ""
 
     ap2 = ucp_ap2_tool.describe(
         {

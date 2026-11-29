@@ -196,18 +196,23 @@ def describe(args: dict[str, Any]) -> str:
             method=method,
         )
     )
-    # Execution defaults dry_run to true (preview only); that effective
-    # status is not an explicitly supplied argument, so announce it as
-    # an extra line to keep previews distinguishable from transmissions.
+    return summary
+
+
+def describe_warning(args: dict[str, Any]) -> str:
+    """Preview notice: execution defaults dry_run to true, so an
+    omitted flag means nothing is transmitted."""
+    args = args or {}
     dry_run = args.get("dry_run", True)
     if dry_run is None or bool(dry_run):
-        summary += "\n" + str(
+        return str(
             _(
                 "param.dry_run.description",
                 default="Preview only; no data will be sent.",
             )
         )
-    return summary
+    return ""
 
 
 TOOL_DESCRIBER = describe
+TOOL_WARNING = describe_warning

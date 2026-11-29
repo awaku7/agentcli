@@ -790,8 +790,29 @@ otherwise as a standalone line naming the tool (the parallel-batch shape).
 Mode `0` restores the classic `[TOOL] 2025-... name=<tool> args=<masked-json>`
 trace; mode `1` adds a bounded result summary after execution.
 
+With the console view active, a parallel batch's result lines are instead
+inserted into the output document at the end of their own call's block, so
+every result nests under its call: the trace records a document bookmark
+(epoch + char offset) per call, results are matched to calls by the LLM
+tool-call id, and `OutputDocument.insert_line_at` splices the line in and
+bumps the epoch so the view rebuilds. A bookmark invalidated by a
+mid-document change (trimming, a snapshot replacement) falls back to the
+standalone appended line, as does plain print, which cannot insert.
+
 The trace line's timestamp is opt-in: it is omitted by default and shown
 only with `UAGENT_TOOL_TRACE_TIMESTAMP=1`.
+
+A tool may also expose a `TOOL_WARNING` callable returning a warning line
+for the call ("" when there is none) — e.g. a dangerous git operation run
+with the override, or a checkout that charges. Warnings are shown on
+their own line under the action line, in yellow (`tool_warning` segment
+kind), above the argument details. Result lines are green on success and
+red on failure (`tool_success` / `tool_failure`); a successful
+write/patch result also shows its line-change counts (`+N -M`) derived
+from the call arguments, and any result whose call took at least one
+second shows its elapsed time (`(2.5s)`). With `UAGENT_TOOL_ARGS=full`
+the content tier shows argument values in full instead of the bounded
+summaries; values stay secret-masked either way.
 
 A tool may suppress its trace using the extended flag:
 
