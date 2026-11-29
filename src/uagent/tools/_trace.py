@@ -792,24 +792,39 @@ def _emit_tool_trace(
             body, *extra_lines = body.split("\n")
         warning_lines = _tool_warning_lines(name, args) if localized else []
 
-        # The timestamp is opt-in (UAGENT_TOOL_TRACE_TIMESTAMP);
-        # by default the trace line is just the prefix and body.
+        # Legacy displays include a full timestamp only when requested.
         try:
             from ..runtime.tool_result_display import tool_trace_timestamp_enabled
 
             show_ts = tool_trace_timestamp_enabled()
         except Exception:
             show_ts = False
-        ts_prefix = datetime.now().strftime("%Y-%m-%d %H:%M:%S ") if show_ts else ""
         try:
             from .context import get_active_sub_agent
 
             active_sub_agent = get_active_sub_agent()
         except Exception:
             active_sub_agent = None
-        trace_prefix = (
-            f"[SUB-AGENT: {active_sub_agent}] " if active_sub_agent else "[TOOL] "
-        )
+        try:
+            from ..cli_impl.console_view import active_view
+
+            console_view_active = active_view() is not None
+        except Exception:
+            console_view_active = False
+        now = datetime.now()
+        if console_view_active:
+            # The full-screen view already styles typed tool segments and
+            # shows the localized action; use a compact clock instead of
+            # the generic [TOOL] tag (or the opt-in long timestamp).
+            trace_prefix = now.strftime("[%H:%M:%S] ")
+            if active_sub_agent:
+                trace_prefix += f"[SUB-AGENT: {active_sub_agent}] "
+            ts_prefix = ""
+        else:
+            ts_prefix = now.strftime("%Y-%m-%d %H:%M:%S ") if show_ts else ""
+            trace_prefix = (
+                f"[SUB-AGENT: {active_sub_agent}] " if active_sub_agent else "[TOOL] "
+            )
         with _TRACE_LOCK:
             # Clear the spinner line first (no-op when disabled).
             _spinner_stop_quietly()

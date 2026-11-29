@@ -99,6 +99,36 @@ def test_tool_trace_line_timestamp_opt_in(monkeypatch) -> None:
     assert re.match(r"\[TOOL\] \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} ", lines[0])
 
 
+def test_fullscreen_cli_tool_trace_omits_redundant_tool_prefix(monkeypatch) -> None:
+    import re
+    from types import SimpleNamespace
+
+    from uagent import core
+    from uagent.cli_impl import console_view
+    from uagent.tools import _trace as tools
+
+    lines: list[str] = []
+    monkeypatch.setattr(core, "_is_web", False, raising=False)
+    monkeypatch.setattr(core, "IS_GUI", False, raising=False)
+    monkeypatch.setenv("UAGENT_TOOL_TRACE_TIMESTAMP", "1")
+    monkeypatch.setattr(console_view, "active_view", lambda: object())
+    monkeypatch.setattr(tools, "_spinner_stop_quietly", lambda: None)
+    monkeypatch.setattr(
+        tools, "_emit_trace_line", lambda line, kind="tool": lines.append(line)
+    )
+    monkeypatch.setattr(
+        tools, "get_callbacks", lambda: SimpleNamespace(tool_trace=None)
+    )
+
+    tools._emit_tool_trace("probe", {})
+
+    assert len(lines) == 1
+    assert "probe" in lines[0]
+    assert not lines[0].startswith("[TOOL]")
+    assert re.match(r"^\[\d{2}:\d{2}:\d{2}\] ", lines[0])
+    assert not re.search(r"\d{4}-\d{2}-\d{2}", lines[0])
+
+
 def test_host_tool_result_display_is_enabled_for_gui_and_web(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

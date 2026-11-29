@@ -6,8 +6,10 @@ output area above a fixed bottom region — spinner line, rule, the
 The status line can also show the latest provider-reported token usage
 without adding a transcript line.  The layout follows Claude Code's CLI.
 The input line carries no prompt
-text, only the cursor; the prompt's identifying text (the working
-directory at idle) rides inside the upper rule instead.  The output area is a projection
+text, only the cursor; the current working-directory name stays on the
+left of the upper rule and a localized clock sits on its right,
+independent of whether the CLI is idle, busy, or awaiting a human_ask
+reply.  The output area is a projection
 of the shared output document (``runtime.display_channel``): the
 view subscribes to the document and re-projects its tail as new
 segments arrive, colouring each segment by its kind — colour is
@@ -69,15 +71,17 @@ from __future__ import annotations
 
 import collections
 import io
+import os
 import queue
 import sys
 import threading
 import time
+from datetime import datetime
 from typing import Any, Callable, Mapping
 
 
 from ..env_utils import env_get
-from ..i18n import _
+from ..i18n import _, get_locale
 
 _EOF = object()
 # A reply wait ended by Ctrl+C inside the view (see wait_reply).
@@ -89,6 +93,36 @@ _PREFIX_MAX_WIDTH = 24
 
 _active_lock = threading.Lock()
 _active_view: "ConsoleView | None" = None
+
+
+def _localized_datetime_label(
+    now: datetime | None = None, language: str | None = None
+) -> str:
+    """Format local date/time using the active UI language's common style."""
+    current = now or datetime.now().astimezone()
+    language = language or get_locale()
+    year, month, day = current.year, current.month, current.day
+    hour, minute = current.hour, current.minute
+
+    if language == "en":
+        hour12 = hour % 12 or 12
+        period = "AM" if hour < 12 else "PM"
+        return f"{month:02d}/{day:02d}/{year} {hour12}:{minute:02d} {period}"
+    if language == "ja":
+        return f"{year}年{month}月{day}日 {hour:02d}:{minute:02d}"
+    if language in {"zh_CN", "zh_TW"}:
+        return f"{year}年{month}月{day}日 {hour:02d}:{minute:02d}"
+    if language == "ko":
+        return f"{year}년 {month:02d}월 {day:02d}일 {hour:02d}:{minute:02d}"
+    if language == "th":
+        return f"{day:02d}/{month:02d}/{year + 543} {hour:02d}:{minute:02d}"
+    if language == "hu":
+        return f"{year}.{month:02d}.{day:02d}. {hour:02d}:{minute:02d}"
+    if language == "sv":
+        return f"{year}-{month:02d}-{day:02d} {hour:02d}:{minute:02d}"
+    if language in {"cs", "de", "fi", "pl", "ru", "uk"}:
+        return f"{day:02d}.{month:02d}.{year} {hour:02d}:{minute:02d}"
+    return f"{day:02d}/{month:02d}/{year} {hour:02d}:{minute:02d}"
 
 
 def active_view() -> "ConsoleView | None":
@@ -681,6 +715,7 @@ class ConsoleView:
         from prompt_toolkit.document import Document
         from prompt_toolkit.filters import Condition
 
+        self._date_locale = get_locale()
         self._Document = Document
         self._output_buffer = Buffer(read_only=True)
         self._output_window: Any = None
@@ -1838,30 +1873,25 @@ class ConsoleView:
         return text
 
     def _rule_label(self) -> str:
-        """The prompt's identifying text, carried by the upper rule.
-
-        The prompt string ("UAGEXE> ", "[BUSY:LLM] > ") loses its
-        trailing ">" — what remains names where the user is (the
-        working directory at idle), which is all the rule shows.
-        The input line itself carries no prompt, just the cursor.
-        While a human_ask reply is open, the rule carries the
-        ask's prompt ("[REPLY]", "[PASSWORD]", ...) instead, so
-        the input row says what it is answering.
-        """
-        with self._state_lock:
-            reply_label = self._reply_label
-            text = self._prompt_text
-        if reply_label is not None:
-            return self._trim_rule_label(reply_label)
-        return self._trim_rule_label(text)
+        """Return the current working-directory name for the upper rule."""
+        try:
+            cwd = os.getcwd()
+        except (OSError, UnicodeError):
+            cwd = "?"
+        label = os.path.basename(os.path.normpath(cwd)) or cwd
+        return self._trim_rule_label(label)
 
     def _upper_rule_fragments(self) -> list[tuple[str, str]]:
-        return self._make_rule_fragments(self._rule_label())
+        return self._make_rule_fragments(
+            self._rule_label(), _localized_datetime_label(language=self._date_locale)
+        )
 
     def _lower_rule_fragments(self) -> list[tuple[str, str]]:
         return self._make_rule_fragments("")
 
-    def _make_rule_fragments(self, label: str) -> list[tuple[str, str]]:
+    def _make_rule_fragments(
+        self, label: str, right_label: str = ""
+    ) -> list[tuple[str, str]]:
         from prompt_toolkit.utils import get_cwidth
 
         width = 80
@@ -1873,6 +1903,11 @@ class ConsoleView:
                 pass
         if label:
             head = f"── {label} "
+            if right_label:
+                tail = f" {right_label}"
+                fill = width - get_cwidth(head) - get_cwidth(tail)
+                if fill >= 1:
+                    return [("class:rule", head + "─" * fill + tail)]
             fill = max(0, width - get_cwidth(head))
             return [("class:rule", head + "─" * fill)]
         return [("class:rule", "─" * width)]

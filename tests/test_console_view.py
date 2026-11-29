@@ -11,6 +11,7 @@ from __future__ import annotations
 
 
 import time
+from pathlib import Path
 
 import pytest
 
@@ -132,6 +133,24 @@ def test_view_submits_lines_and_projects_document():
             assert len(status) == 2
         finally:
             view.stop()
+
+
+@pytest.mark.parametrize(
+    ("language", "expected"),
+    [
+        ("en", "11/29/2026 6:05 PM"),
+        ("ja", "2026年11月29日 18:05"),
+        ("de", "29.11.2026 18:05"),
+        ("zh_CN", "2026年11月29日 18:05"),
+    ],
+)
+def test_datetime_label_uses_language_format(monkeypatch, language, expected):
+    from datetime import datetime
+
+    monkeypatch.setattr(console_view, "get_locale", lambda: language)
+    now = datetime(2026, 11, 29, 18, 5)
+
+    assert console_view._localized_datetime_label(now) == expected
 
 
 def test_view_ignores_blank_enter_while_busy():
@@ -1559,12 +1578,17 @@ def test_view_submit_racing_the_turn_end_never_wedges_the_confirmation():
             view.stop()
 
 
-def test_view_rule_carries_the_prompt_label_not_the_input_line():
+def test_view_rule_shows_working_directory_and_localized_clock(monkeypatch):
     from prompt_toolkit.input import create_pipe_input
     from prompt_toolkit.output import DummyOutput
     from prompt_toolkit.utils import get_cwidth
 
     document = dc.OutputDocument()
+    monkeypatch.setattr(
+        console_view,
+        "_localized_datetime_label",
+        lambda **_kwargs: "11/29/2026 6:05 PM",
+    )
     with create_pipe_input() as pipe:
         view = ConsoleView(pt_input=pipe, pt_output=DummyOutput(), document=document)
         view.start()
@@ -1572,10 +1596,13 @@ def test_view_rule_carries_the_prompt_label_not_the_input_line():
             assert _wait_for(lambda: view._app is not None and view.running)
             view.set_prompt_text("UAGEXE> ")
             upper = "".join(text for _style, text in view._upper_rule_fragments())
-            # The where-am-I label rides inside the upper rule; the
-            # trailing ">" of the prompt string is dropped.
-            assert upper.startswith("── UAGEXE ")
+            cwd_name = Path.cwd().name or str(Path.cwd())
+            # The location stays visible even when the input prompt changes.
+            assert upper.startswith(f"── {cwd_name} ")
+            assert upper.endswith(" 11/29/2026 6:05 PM")
             assert get_cwidth(upper) == 80
+            view.set_prompt_text("[BUSY:LLM] > ")
+            assert view._rule_label() == cwd_name
             lower = "".join(text for _style, text in view._lower_rule_fragments())
             assert set(lower) == {"─"}
             assert get_cwidth(lower) == 80
@@ -2129,7 +2156,7 @@ def test_view_reply_mode_delivers_the_answer_and_restores_the_draft():
             view.begin_reply("[REPLY] > ")
             assert _wait_for(lambda: view._reply_armed)
             assert view._input_buffer.text == ""
-            assert view._rule_label() == "[REPLY]"
+            assert view._rule_label() == (Path.cwd().name or str(Path.cwd()))
             pipe.send_text("yes please\r")
             assert view.wait_reply(abort=lambda: False) == "yes please"
             assert _wait_for(lambda: view._input_buffer.text == "my draft")
@@ -2163,7 +2190,7 @@ def test_view_password_reply_is_masked_and_never_recorded():
         try:
             view.begin_reply("[PASSWORD] > ", is_password=True)
             assert _wait_for(lambda: view._reply_armed)
-            assert view._rule_label() == "[PASSWORD]"
+            assert view._rule_label() == (Path.cwd().name or str(Path.cwd()))
             pipe.send_text("s3cret")
             assert _wait_for(lambda: view._input_buffer.text == "s3cret")
             control = None

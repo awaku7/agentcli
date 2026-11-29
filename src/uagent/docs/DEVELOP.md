@@ -583,6 +583,8 @@ Key modules:
   - `:head <path> [n]` prints the first n lines (default 20), and `:tail <path> [n]` prints the last n lines (default 20).
   - `:cp` / `:mv` are treated as safe file operations inside the workdir.
 - Full-screen CLI renderer: `src/uagent/cli_impl/console_view.py`
+  - The upper rule keeps the current working-directory name on the left and shows the local date/time on the right, formatted according to the active UI locale.
+  - Full-screen CLI tool traces use a local `[HH:MM:SS]` prefix instead of `[TOOL]`, while preserving the localized action, content, and result.
   - The bottom status line shows the latest provider-reported token usage by
     default; `UAGENT_SHOW_USAGE=0` hides it. This is separate from `:tokens`,
     which remains a local estimate.
