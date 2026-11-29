@@ -108,6 +108,8 @@ SEGMENT_KINDS = (
     "reasoning",
     "notice",
     "tool",
+    "tool_success",
+    "tool_failure",
     "user",
     "output",
     "debug",

@@ -634,14 +634,19 @@ def _kind_style(kind: str) -> str:
 
     Typed output carries no colour decision of its own; the view
     decides by kind — reasoning is gray, as the legacy terminal's
-    ANSI 90m wrap made it.  The existing NO_COLOR policy turns
+    ANSI 90m wrap made it, and tool results are green on success
+    and red on failure.  The existing NO_COLOR policy turns
     kind colours off as well.
     """
-    if kind != "reasoning":
-        return ""
     if env_get("NO_COLOR") or env_get("UAGENT_NO_COLOR"):
         return ""
-    return "ansibrightblack"
+    if kind == "reasoning":
+        return "ansibrightblack"
+    if kind == "tool_success":
+        return "ansigreen"
+    if kind == "tool_failure":
+        return "ansired"
+    return ""
 
 
 class ConsoleView:
