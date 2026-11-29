@@ -55,6 +55,11 @@ def _format_env_value(value: str) -> str:
 
 
 def _unescape_env_value(value: str) -> str:
+    if len(value) >= 2 and value[0] == "'" and value[-1] == "'":
+        # Single-quoted values are literal under dotenv semantics (which
+        # is how startup loads the file); keep the content as-is so a
+        # hand-written quoted value round-trips unchanged.
+        return value[1:-1]
     if len(value) >= 2 and value[0] == '"' and value[-1] == '"':
         inner = value[1:-1]
         out: list[str] = []

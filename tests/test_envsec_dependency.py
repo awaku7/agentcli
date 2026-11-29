@@ -136,6 +136,33 @@ def test_save_preserves_stored_runtime_only_keys(tmp_path: Path, monkeypatch) ->
     )
 
 
+def test_save_preserves_single_quoted_stored_path(tmp_path: Path, monkeypatch) -> None:
+    # A hand-written .env.sec may single-quote values; startup loads
+    # them with dotenv semantics, so a save must recover the bare value
+    # instead of re-wrapping the quotes into the path itself.
+    from uag_envsec import ensure_key_file
+
+    from uagent.envsec_util import encrypt_env_document
+
+    monkeypatch.setattr(runtime_env, "get_startup_workdir", lambda: tmp_path)
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("UAGENT_ENVSEC_KEY_BACKEND", "file")
+    ensure_key_file()
+
+    sec_path = tmp_path / ".env.sec"
+    sec_path.write_text(
+        encrypt_env_document("UAGENT_SESSION_STORE_PATH='/tmp/my sessions.sqlite3'\n"),
+        encoding="utf-8",
+    )
+
+    runtime_env.save_uagent_envsec(env={"UAGENT_KEEP": "1"})
+    parsed = runtime_env._parse_uagent_env_text(
+        runtime_env._read_envsec_plaintext(sec_path)
+    )
+    assert parsed["UAGENT_SESSION_STORE_PATH"] == "/tmp/my sessions.sqlite3"
+
+
 def test_encrypt_env_document_falls_back_for_trailing_backslash(
     tmp_path: Path, monkeypatch
 ) -> None:
