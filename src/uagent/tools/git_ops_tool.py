@@ -632,7 +632,7 @@ def describe(args: dict[str, Any]) -> str:
     return str(
         _(
             "describe.summary",
-            default="%(action)s: %(command_line)s%(warning)s.",
+            default="%(action)s%(warning)s.",
             action=action,
             command_line=command_line,
             warning=warning,

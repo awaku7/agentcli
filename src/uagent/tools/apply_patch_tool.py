@@ -866,7 +866,7 @@ def describe(args: dict[str, Any]) -> str:
         return str(
             _(
                 "describe.summary",
-                default="%(action)s: %(paths)s (%(files)s files, %(hunks)s hunks).",
+                default="%(action)s: %(paths)s.",
                 action=action,
                 paths=shown_paths,
                 files=len(paths),

@@ -41,7 +41,7 @@
       "バッチタスク一覧を取得"
     ],
     "describe.no_targets": "対象ファイルは指定されていません",
-    "describe.summary": "%(action)s（バッチID: %(batch_id)s、対象ファイル: %(targets)s）。",
+    "describe.summary": "%(action)s。",
     "err.batch_exists": "",
     "err.exception": "",
     "err.unknown_action": ""
@@ -88,7 +88,7 @@
       "Enumerar tareas por lotes"
     ],
     "describe.no_targets": "no se han especificado destinos de archivos",
-    "describe.summary": "%(action)s (lote: %(batch_id)s; archivos: %(targets)s).",
+    "describe.summary": "%(action)s.",
     "err.batch_exists": "",
     "err.exception": "",
     "err.unknown_action": ""
@@ -135,7 +135,7 @@
       "Liste des tâches par lots"
     ],
     "describe.no_targets": "aucune cible de fichier spécifiée",
-    "describe.summary": "%(action)s (lot : %(batch_id)s ; fichiers : %(targets)s).",
+    "describe.summary": "%(action)s.",
     "err.batch_exists": "",
     "err.exception": "",
     "err.unknown_action": ""
@@ -182,7 +182,7 @@
       "일괄 작업 나열"
     ],
     "describe.no_targets": "지정된 파일 대상이 없습니다.",
-    "describe.summary": "%(action)s(배치: %(batch_id)s, 파일: %(targets)s).",
+    "describe.summary": "%(action)s.",
     "err.batch_exists": "",
     "err.exception": "",
     "err.unknown_action": ""
@@ -229,7 +229,7 @@
       "Batch-Aufgaben auflisten"
     ],
     "describe.no_targets": "Keine Dateiziele angegeben",
-    "describe.summary": "%(action)s (Stapel: %(batch_id)s; Dateien: %(targets)s).",
+    "describe.summary": "%(action)s.",
     "err.batch_exists": "",
     "err.exception": "",
     "err.unknown_action": ""
@@ -276,7 +276,7 @@
       "Elenca attività batch"
     ],
     "describe.no_targets": "nessuna destinazione file specificata",
-    "describe.summary": "%(action)s (lotto: %(batch_id)s; file: %(targets)s).",
+    "describe.summary": "%(action)s.",
     "err.batch_exists": "",
     "err.exception": "",
     "err.unknown_action": ""
@@ -323,7 +323,7 @@
       "Составить список пакетных задач"
     ],
     "describe.no_targets": "целевые файлы не указаны",
-    "describe.summary": "%(action)s (пакет: %(batch_id)s; файлы: %(targets)s).",
+    "describe.summary": "%(action)s.",
     "err.batch_exists": "",
     "err.exception": "",
     "err.unknown_action": ""
@@ -370,7 +370,7 @@
       "Listar tarefas em lote"
     ],
     "describe.no_targets": "nenhum destino de arquivo especificado",
-    "describe.summary": "%(action)s (lote: %(batch_id)s; arquivos: %(targets)s).",
+    "describe.summary": "%(action)s.",
     "err.batch_exists": "",
     "err.exception": "",
     "err.unknown_action": ""
@@ -417,7 +417,7 @@
       "Listar tarefas em lote"
     ],
     "describe.no_targets": "nenhum destino de arquivo especificado",
-    "describe.summary": "%(action)s (lote: %(batch_id)s; arquivos: %(targets)s).",
+    "describe.summary": "%(action)s.",
     "err.batch_exists": "",
     "err.exception": "",
     "err.unknown_action": ""
@@ -464,7 +464,7 @@
       "Daftar tugas batch"
     ],
     "describe.no_targets": "tidak ada target file yang ditentukan",
-    "describe.summary": "%(action)s (kumpulan: %(batch_id)s; file: %(targets)s).",
+    "describe.summary": "%(action)s.",
     "err.batch_exists": "",
     "err.exception": "",
     "err.unknown_action": ""
@@ -511,7 +511,7 @@
       "ব্যাচের কাজগুলি তালিকাভুক্ত করুন"
     ],
     "describe.no_targets": "কোনো ফাইল লক্ষ্য নির্দিষ্ট করা হয়নি",
-    "describe.summary": "%(action)s (ব্যাচ: %(batch_id)s; ফাইল: %(targets)s)।",
+    "describe.summary": "%(action)s.",
     "err.batch_exists": "",
     "err.exception": "",
     "err.unknown_action": ""
@@ -558,7 +558,7 @@
       "لیست وظایف دسته‌ای"
     ],
     "describe.no_targets": "هیچ هدف فایلی مشخص نشده است",
-    "describe.summary": "%(action)s (دسته ای: %(batch_id)s؛ فایل ها: %(targets)s).",
+    "describe.summary": "%(action)s.",
     "err.batch_exists": "",
     "err.exception": "",
     "err.unknown_action": ""
@@ -605,7 +605,7 @@
       "Багц даалгавруудыг жагсаах"
     ],
     "describe.no_targets": "файлын зорилтыг заагаагүй байна",
-    "describe.summary": "%(action)s (багц: %(batch_id)s; файлууд: %(targets)s).",
+    "describe.summary": "%(action)s.",
     "err.batch_exists": "",
     "err.exception": "",
     "err.unknown_action": ""
@@ -652,7 +652,7 @@
       "बॅच टास्कची यादी करा"
     ],
     "describe.no_targets": "कोणतेही फाइल लक्ष्य निर्दिष्ट केलेले नाहीत",
-    "describe.summary": "%(action)s (बॅच: %(batch_id)s; फाइल्स: %(targets)s).",
+    "describe.summary": "%(action)s.",
     "err.batch_exists": "",
     "err.exception": "",
     "err.unknown_action": ""
@@ -699,7 +699,7 @@
       "Λίστα εργασιών δέσμης"
     ],
     "describe.no_targets": "δεν έχουν καθοριστεί στόχοι αρχείων",
-    "describe.summary": "%(action)s (παρτίδα: %(batch_id)s, αρχεία: %(targets)s).",
+    "describe.summary": "%(action)s.",
     "err.batch_exists": "",
     "err.exception": "",
     "err.unknown_action": ""
@@ -746,7 +746,7 @@
       "רשום משימות אצווה"
     ],
     "describe.no_targets": "לא צוינו יעדי קבצים",
-    "describe.summary": "%(action)s (אצווה: %(batch_id)s; קבצים: %(targets)s).",
+    "describe.summary": "%(action)s.",
     "err.batch_exists": "",
     "err.exception": "",
     "err.unknown_action": ""
@@ -793,7 +793,7 @@
       "Kötegelt feladatok listázása"
     ],
     "describe.no_targets": "nincsenek megadva fájlcélok",
-    "describe.summary": "%(action)s (köteg: %(batch_id)s; fájlok: %(targets)s).",
+    "describe.summary": "%(action)s.",
     "err.batch_exists": "",
     "err.exception": "",
     "err.unknown_action": ""
@@ -840,7 +840,7 @@
       "Enumerați sarcinile lot"
     ],
     "describe.no_targets": "nu sunt specificate ținte de fișiere",
-    "describe.summary": "%(action)s (lot: %(batch_id)s; fișiere: %(targets)s).",
+    "describe.summary": "%(action)s.",
     "err.batch_exists": "",
     "err.exception": "",
     "err.unknown_action": ""
@@ -887,7 +887,7 @@
       "Liệt kê các tác vụ hàng loạt"
     ],
     "describe.no_targets": "không có mục tiêu tập tin nào được chỉ định",
-    "describe.summary": "%(action)s (đợt: %(batch_id)s; tệp: %(targets)s).",
+    "describe.summary": "%(action)s.",
     "err.batch_exists": "",
     "err.exception": "",
     "err.unknown_action": ""
@@ -934,7 +934,7 @@
       "Wyświetl listę zadań wsadowych"
     ],
     "describe.no_targets": "nie określono celów pliku",
-    "describe.summary": "%(action)s (partia: %(batch_id)s; pliki: %(targets)s).",
+    "describe.summary": "%(action)s.",
     "err.batch_exists": "",
     "err.exception": "",
     "err.unknown_action": ""
@@ -981,7 +981,7 @@
       "बैच कार्यों की सूची बनाएं"
     ],
     "describe.no_targets": "कोई फ़ाइल लक्ष्य निर्दिष्ट नहीं",
-    "describe.summary": "%(action)s (बैच: %(batch_id)s; फ़ाइलें: %(targets)s)।",
+    "describe.summary": "%(action)s.",
     "err.batch_exists": "",
     "err.exception": "",
     "err.unknown_action": ""
@@ -1028,7 +1028,7 @@
       " قائمة المهام الدفعية"
     ],
     "describe.no_targets": "لم يتم تحديد أهداف الملف",
-    "describe.summary": "%(action)s (الدفعة: %(batch_id)s؛ الملفات: %(targets)s).",
+    "describe.summary": "%(action)s.",
     "err.batch_exists": "",
     "err.exception": "",
     "err.unknown_action": ""
@@ -1075,7 +1075,7 @@
       "Lista batchuppgifter"
     ],
     "describe.no_targets": "inga filmål specificerade",
-    "describe.summary": "%(action)s (batch: %(batch_id)s; filer: %(targets)s).",
+    "describe.summary": "%(action)s.",
     "err.batch_exists": "",
     "err.exception": "",
     "err.unknown_action": ""
@@ -1122,7 +1122,7 @@
       "Orodhesha kazi za kundi"
     ],
     "describe.no_targets": "hakuna shabaha za faili zilizobainishwa",
-    "describe.summary": "%(action)s (bendi: %(batch_id)s; faili: %(targets)s).",
+    "describe.summary": "%(action)s.",
     "err.batch_exists": "",
     "err.exception": "",
     "err.unknown_action": ""
@@ -1169,7 +1169,7 @@
       "List batchoppgaver"
     ],
     "describe.no_targets": "ingen filmål angitt",
-    "describe.summary": "%(action)s (batch: %(batch_id)s; filer: %(targets)s).",
+    "describe.summary": "%(action)s.",
     "err.batch_exists": "",
     "err.exception": "",
     "err.unknown_action": ""
@@ -1216,7 +1216,7 @@
       "Batchtaken weergeven"
     ],
     "describe.no_targets": "geen bestandsdoelen gespecificeerd",
-    "describe.summary": "%(action)s (batch: %(batch_id)s; bestanden: %(targets)s).",
+    "describe.summary": "%(action)s.",
     "err.batch_exists": "",
     "err.exception": "",
     "err.unknown_action": ""
@@ -1263,7 +1263,7 @@
       "Lista erätehtävät"
     ],
     "describe.no_targets": "tiedostokohteita ei ole määritetty",
-    "describe.summary": "%(action)s (erä: %(batch_id)s; tiedostot: %(targets)s).",
+    "describe.summary": "%(action)s.",
     "err.batch_exists": "",
     "err.exception": "",
     "err.unknown_action": ""
@@ -1310,7 +1310,7 @@
       "Vypsat seznam dávkových úloh"
     ],
     "describe.no_targets": "nebyly zadány žádné cíle souborů",
-    "describe.summary": "%(action)s (dávka: %(batch_id)s; soubory: %(targets)s).",
+    "describe.summary": "%(action)s.",
     "err.batch_exists": "",
     "err.exception": "",
     "err.unknown_action": ""
@@ -1357,7 +1357,7 @@
       "Список пакетних завдань"
     ],
     "describe.no_targets": "цільові файли не вказано",
-    "describe.summary": "%(action)s (пакет: %(batch_id)s; файли: %(targets)s).",
+    "describe.summary": "%(action)s.",
     "err.batch_exists": "",
     "err.exception": "",
     "err.unknown_action": ""
@@ -1404,7 +1404,7 @@
       "Toplu görevleri listeleyin"
     ],
     "describe.no_targets": "dosya hedefi belirtilmedi",
-    "describe.summary": "%(action)s (toplu iş: %(batch_id)s; dosyalar: %(targets)s).",
+    "describe.summary": "%(action)s.",
     "err.batch_exists": "",
     "err.exception": "",
     "err.unknown_action": ""
@@ -1451,7 +1451,7 @@
       "แสดงรายการงานแบตช์"
     ],
     "describe.no_targets": "ไม่ได้ระบุเป้าหมายไฟล์",
-    "describe.summary": "%(action)s (ชุด: %(batch_id)s; ไฟล์: %(targets)s)",
+    "describe.summary": "%(action)s.",
     "err.batch_exists": "",
     "err.exception": "",
     "err.unknown_action": ""
@@ -1498,7 +1498,7 @@
       "列出批处理任务"
     ],
     "describe.no_targets": "未指定文件目标",
-    "describe.summary": "%(action)s（批次：%(batch_id)s；文件：%(targets)s）。",
+    "describe.summary": "%(action)s。",
     "err.batch_exists": "",
     "err.exception": "",
     "err.unknown_action": ""
@@ -1545,7 +1545,7 @@
       "列出批次任務"
     ],
     "describe.no_targets": "未指定文件目標",
-    "describe.summary": "%(action)s（批次：%(batch_id)s；檔案：%(targets)s）。",
+    "describe.summary": "%(action)s。",
     "err.batch_exists": "",
     "err.exception": "",
     "err.unknown_action": ""
@@ -1592,7 +1592,7 @@
       "Ilista ang mga gawain sa batch"
     ],
     "describe.no_targets": "walang tinukoy na mga target ng file",
-    "describe.summary": "%(action)s (batch: %(batch_id)s; mga file: %(targets)s).",
+    "describe.summary": "%(action)s.",
     "err.batch_exists": "",
     "err.exception": "",
     "err.unknown_action": ""
@@ -1639,7 +1639,7 @@
       "Senaraikan tugas kelompok"
     ],
     "describe.no_targets": "tiada sasaran fail ditentukan",
-    "describe.summary": "%(action)s (kelompok: %(batch_id)s; fail: %(targets)s).",
+    "describe.summary": "%(action)s.",
     "err.batch_exists": "",
     "err.exception": "",
     "err.unknown_action": ""
@@ -1686,7 +1686,7 @@
       "List batchopgaver"
     ],
     "describe.no_targets": "ingen filmål angivet",
-    "describe.summary": "%(action)s (batch: %(batch_id)s; filer: %(targets)s).",
+    "describe.summary": "%(action)s.",
     "err.batch_exists": "",
     "err.exception": "",
     "err.unknown_action": ""
@@ -1733,7 +1733,7 @@
       "List batch tasks"
     ],
     "describe.no_targets": "Inga fil er oppgjeven.",
-    "describe.summary": "%(action)s (batch: %(batch_id)s; files: %(targets)s).",
+    "describe.summary": "%(action)s.",
     "err.batch_exists": "",
     "err.exception": "",
     "err.unknown_action": ""

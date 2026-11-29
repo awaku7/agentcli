@@ -271,10 +271,7 @@ def describe(args: dict[str, Any]) -> str:
     return str(
         _(
             "describe.summary",
-            default=(
-                "%(action)s at %(business_url)s (cart: %(cart_id)s; "
-                "items: %(items)s; currency: %(currency)s)."
-            ),
+            default="%(action)s at %(business_url)s.",
             action=action,
             business_url=safe_display_url(args.get("business_url"))
             or "<unknown business>",
