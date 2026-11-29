@@ -5153,3 +5153,15 @@ msgstr "Nabuksan ang browser."
 #: src/uagent/cli_impl/stdin_loop.py:905
 msgid "Input cancelled (will be sent as a reply to human_ask)."
 msgstr "Kinansela ang input (ipapadala bilang tugon sa human_ask)."
+
+msgid "[logs] No sessions found for this workdir. Use :logs --global to list all workdirs."
+msgstr "[mga log] Walang nahanap na session para sa workdir na ito. Gamitin ang :logs --global para ilista ang lahat ng workdir."
+
+msgid "[logs] workdir: %(path)s"
+msgstr "[logs] workdir: %(path)s"
+
+msgid "[logs] all workdirs"
+msgstr "[mga log] lahat ng workdir"
+
+msgid "[LOCAL] (automatic) A local peer message interrupted the previous work and has been handled. Continue the previous work from where it stopped, using the conversation history."
+msgstr "[LOCAL] (awtomatiko) Isang mensahe mula sa lokal na peer ang nakainterrupt sa nakaraang trabaho at naproseso na. Ipagpatuloy ang nakaraang trabaho kung saan ito tumigil, gamit ang history ng pag-uusap."

@@ -5430,3 +5430,15 @@ msgstr "Browserul a fost deschis."
 #: src/uagent/cli_impl/stdin_loop.py:905
 msgid "Input cancelled (will be sent as a reply to human_ask)."
 msgstr "Intrarea a fost anulată (va fi trimisă ca răspuns la human_ask)."
+
+msgid "[logs] No sessions found for this workdir. Use :logs --global to list all workdirs."
+msgstr "[jurnal] Nu s-au găsit sesiuni pentru acest workdir. Folosiți :logs --global pentru a lista toate workdir-urile."
+
+msgid "[logs] workdir: %(path)s"
+msgstr "[logs] workdir: %(path)s"
+
+msgid "[logs] all workdirs"
+msgstr "[jurnal] toate workdir-urile"
+
+msgid "[LOCAL] (automatic) A local peer message interrupted the previous work and has been handled. Continue the previous work from where it stopped, using the conversation history."
+msgstr "[LOCAL] (automat) Un mesaj de la un partener local a întrerupt activitatea anterioară și a fost procesat. Continuați activitatea anterioară de unde s-a oprit, folosind istoricul conversației."

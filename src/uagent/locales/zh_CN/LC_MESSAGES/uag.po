@@ -5146,3 +5146,15 @@ msgstr "已打开浏览器。"
 #: src/uagent/cli_impl/stdin_loop.py:905
 msgid "Input cancelled (will be sent as a reply to human_ask)."
 msgstr "输入已取消（将作为回复发送至 human_ask）。"
+
+msgid "[logs] No sessions found for this workdir. Use :logs --global to list all workdirs."
+msgstr "[logs] 未找到此 workdir 的会话。使用 :logs --global 列出所有 workdir。"
+
+msgid "[logs] workdir: %(path)s"
+msgstr "[logs] workdir: %(path)s"
+
+msgid "[logs] all workdirs"
+msgstr "[logs] 所有 workdir"
+
+msgid "[LOCAL] (automatic) A local peer message interrupted the previous work and has been handled. Continue the previous work from where it stopped, using the conversation history."
+msgstr "[LOCAL]（自动）一条本地对等消息打断了之前的工作并已处理完毕。请利用对话历史，从中断处继续之前的工作。"

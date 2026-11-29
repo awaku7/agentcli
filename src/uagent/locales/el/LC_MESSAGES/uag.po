@@ -5467,3 +5467,15 @@ msgstr "Το πρόγραμμα περιήγησης άνοιξε."
 #: src/uagent/cli_impl/stdin_loop.py:905
 msgid "Input cancelled (will be sent as a reply to human_ask)."
 msgstr "Η εισαγωγή ακυρώθηκε (θα σταλεί ως απάντηση στο human_ask)."
+
+msgid "[logs] No sessions found for this workdir. Use :logs --global to list all workdirs."
+msgstr "[καταγραφή] Δεν βρέθηκαν περίοδοι λειτουργίας για αυτό το workdir. Χρησιμοποιήστε :logs --global για να εμφανίσετε όλα τα workdir."
+
+msgid "[logs] workdir: %(path)s"
+msgstr "[logs] workdir: %(path)s"
+
+msgid "[logs] all workdirs"
+msgstr "[καταγραφή] όλα τα workdir"
+
+msgid "[LOCAL] (automatic) A local peer message interrupted the previous work and has been handled. Continue the previous work from where it stopped, using the conversation history."
+msgstr "[LOCAL] (αυτόματα) Ένα μήνυμα από τοπικό ομότιμο διέκοψε την προηγούμενη εργασία και διεκπεραιώθηκε. Συνεχίστε την προηγούμενη εργασία από το σημείο που σταμάτησε, χρησιμοποιώντας το ιστορικό συνομιλίας."
