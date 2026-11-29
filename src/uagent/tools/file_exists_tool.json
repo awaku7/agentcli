@@ -1,8 +1,6 @@
 {
   "ja": {
-    "err.path_empty": "[file_exists error] path が空です",
-    "param.path.description": "存在確認したいファイルまたはディレクトリのパス（~ も使用可）。",
-    "tool.description": "指定したパスにファイルまたはディレクトリが存在するかどうかを確認し、あれば種別・サイズ・更新日時を返します。",
+    "tool.description": "1 つ以上のパスが既存のファイルまたはディレクトリを識別しているかどうかを確認し、それぞれのメタデータを返します。",
     "x_search_terms": [
       "ファイルが存在します",
       "ファイルを確認します",
@@ -14,12 +12,13 @@
       "ファイルが見つかりました",
       "パスを確認します",
       "パスが存在します"
-    ]
+    ],
+    "param.paths.description": "チェックするファイルまたはディレクトリのパスの必須配列。単一パスには 1 項目の配列を使用します。結果は入力順序を保持します。",
+    "err.path_empty": "[file_exists error] path が空です",
+    "err.paths_invalid": "空ではないパス、または空ではないパスのリストを指定します。"
   },
   "es": {
-    "err.path_empty": "[error de archivo_existe] está vacío.",
-    "param.path.description": "Ruta del archivo o directorio para verificar su existencia (admite ~).",
-    "tool.description": "Comprueba si existe un archivo o directorio en la ruta especificada y, si existe, devuelve su tipo, tamaño y hora de modificación.",
+    "tool.description": "Comprueba si una o más rutas identifican archivos o directorios existentes y devuelve metadatos para cada uno.",
     "x_search_terms": [
       "el archivo existe",
       "comprobar archivo",
@@ -31,12 +30,13 @@
       "archivo encontrado",
       "comprobar ruta",
       "existe ruta"
-    ]
+    ],
+    "param.paths.description": "Conjunto requerido de rutas de archivos o directorios para verificar. Utilice una matriz de un elemento para una única ruta. Los resultados conservan el orden de entrada.",
+    "err.path_empty": "[error de archivo_existe] está vacío.",
+    "err.paths_invalid": "Proporcione una ruta que no esté vacía o una lista de rutas que no estén vacías."
   },
   "fr": {
-    "err.path_empty": "[erreur file_exists] est vide",
-    "param.path.description": "Chemin du fichier ou du répertoire dont l'existence est vérifiée (prend en charge ~).",
-    "tool.description": "Vérifie si un fichier ou un répertoire existe au chemin spécifié et, le cas échéant, renvoie son type, sa taille et son heure de modification.",
+    "tool.description": "Vérifie si un ou plusieurs chemins identifient les fichiers ou répertoires existants et renvoie des métadonnées pour chacun.",
     "x_search_terms": [
       "le fichier existe",
       "vérifier le fichier",
@@ -48,12 +48,13 @@
       "le fichier trouvé",
       "vérifier le chemin",
       "le chemin existe"
-    ]
+    ],
+    "param.paths.description": "Tableau requis de chemins de fichiers ou de répertoires à vérifier. Utilisez un tableau à un élément pour un seul chemin. Les résultats préservent l’ordre de saisie.",
+    "err.path_empty": "[erreur file_exists] est vide",
+    "err.paths_invalid": "Fournissez un chemin non vide ou une liste de chemins non vides."
   },
   "ko": {
-    "err.path_empty": "[file_exists 오류] 경로가 비어 있습니다.",
-    "param.path.description": "존재 여부를 확인할 파일 또는 디렉토리의 경로(~도 사용 가능).",
-    "tool.description": "지정된 경로에 파일이나 디렉터리가 있는지 확인하고, 존재하면 유형, 크기, 수정 시간을 반환합니다.",
+    "tool.description": "하나 이상의 경로가 기존 파일이나 디렉터리를 식별하는지 확인하고 각각에 대한 메타데이터를 반환합니다.",
     "x_search_terms": [
       "파일 존재",
       "파일 확인",
@@ -65,12 +66,13 @@
       "파일 발견",
       "경로 확인",
       "경로 존재"
-    ]
+    ],
+    "param.paths.description": "확인할 파일 또는 디렉터리 경로의 필수 배열입니다. 단일 경로에는 단일 항목 배열을 사용합니다. 결과는 입력 순서를 유지합니다.",
+    "err.path_empty": "[file_exists 오류] 경로가 비어 있습니다.",
+    "err.paths_invalid": "비어 있지 않은 경로 또는 비어 있지 않은 경로 목록을 제공하십시오."
   },
   "de": {
-    "err.path_empty": "[file_exists error] Pfad ist leer",
-    "param.path.description": "[file_exists] Pfad ist leer.",
-    "tool.description": "Prüft, ob eine Datei oder ein Verzeichnis am angegebenen Pfad vorhanden ist, und gibt, falls ja, Typ, Größe und Änderungszeit zurück.",
+    "tool.description": "Überprüft, ob ein oder mehrere Pfade vorhandene Dateien oder Verzeichnisse identifizieren und gibt jeweils Metadaten zurück.",
     "x_search_terms": [
       "Datei vorhanden",
       "Datei prüfen",
@@ -82,12 +84,13 @@
       "Datei gefunden",
       "Pfad prüfen",
       "Pfad existiert"
-    ]
+    ],
+    "param.paths.description": "Erforderliches Array von zu überprüfenden Datei- oder Verzeichnispfaden. Verwenden Sie ein Ein-Element-Array für einen einzelnen Pfad. Die Ergebnisse behalten die Eingabereihenfolge bei.",
+    "err.path_empty": "[file_exists error] Pfad ist leer",
+    "err.paths_invalid": "Geben Sie einen nicht leeren Pfad oder eine Liste nicht leerer Pfade an."
   },
   "it": {
-    "err.path_empty": "Il percorso [file_exists error] è vuoto",
-    "param.path.description": "Il percorso massimo da restituire (applicato dopo la decodifica/estrazione). file o directory di cui verificare l'esistenza (supporta ~).",
-    "tool.description": "Controlla se esiste un file o una directory nel percorso specificato e, in caso affermativo, restituisce tipo, dimensione e ora di modifica.",
+    "tool.description": "Controlla se uno o più percorsi identificano file o directory esistenti e restituisce metadati per ciascuno.",
     "x_search_terms": [
       "il file esiste",
       "controlla file",
@@ -99,12 +102,13 @@
       "file trovato",
       "controlla percorso",
       "il percorso esiste"
-    ]
+    ],
+    "param.paths.description": "Array obbligatorio di percorsi di file o directory da controllare. Utilizza una matrice a un elemento per un singolo percorso. I risultati preservano l'ordine di input.",
+    "err.path_empty": "Il percorso [file_exists error] è vuoto",
+    "err.paths_invalid": "Fornire un percorso non vuoto o un elenco di percorsi non vuoti."
   },
   "ru": {
-    "err.path_empty": "[ошибка file_exists] путь пуст",
-    "param.path.description": "Путь к файлу или каталогу, существование которого необходимо проверить (поддерживает ~).",
-    "tool.description": "Проверяет, существует ли файл или каталог по указанному пути, и, если да, возвращает его тип, размер и время изменения.",
+    "tool.description": "Проверяет, идентифицируют ли один или несколько путей существующие файлы или каталоги, и возвращает метаданные для каждого.",
     "x_search_terms": [
       "файл существует",
       "проверить файл",
@@ -116,12 +120,13 @@
       "файл найден",
       "проверить путь",
       "путь существует"
-    ]
+    ],
+    "param.paths.description": "Требуемый массив путей к файлам или каталогам для проверки. Используйте массив из одного элемента для одного пути. Результаты сохраняют порядок ввода.",
+    "err.path_empty": "[ошибка file_exists] путь пуст",
+    "err.paths_invalid": "Укажите непустой путь или список непустых путей."
   },
   "pt_BR": {
-    "err.path_empty": "[erro_existe] caminho está vazio",
-    "param.path.description": "Caminho do arquivo ou diretório a ser verificado (suporta ~).",
-    "tool.description": "Verifica se um arquivo ou diretório existe no caminho especificado e, se existir, retorna seu tipo, tamanho e hora de modificação.",
+    "tool.description": "Verifica se um ou mais caminhos identificam arquivos ou diretórios existentes e retorna metadados para cada um.",
     "x_search_terms": [
       "arquivo existe",
       "verificar arquivo",
@@ -133,12 +138,13 @@
       "arquivo encontrado",
       "verificar caminho",
       "caminho existe"
-    ]
+    ],
+    "param.paths.description": "Matriz necessária de caminhos de arquivos ou diretórios a serem verificados. Use uma matriz de um item para um único caminho. Os resultados preservam a ordem de entrada.",
+    "err.path_empty": "[erro_existe] caminho está vazio",
+    "err.paths_invalid": "Forneça um caminho não vazio ou uma lista de caminhos não vazios."
   },
   "pt": {
-    "err.path_empty": "[erro_existe] caminho está vazio",
-    "param.path.description": "Caminho do arquivo ou diretório a ser verificado (suporta ~).",
-    "tool.description": "Verifica se um arquivo ou diretório existe no caminho especificado e, se existir, retorna seu tipo, tamanho e hora de modificação.",
+    "tool.description": "Verifica se um ou mais caminhos identificam arquivos ou diretórios existentes e retorna metadados para cada um.",
     "x_search_terms": [
       "arquivo existe",
       "verificar arquivo",
@@ -150,12 +156,13 @@
       "arquivo encontrado",
       "verificar caminho",
       "caminho existe"
-    ]
+    ],
+    "param.paths.description": "Matriz necessária de caminhos de arquivos ou diretórios a serem verificados. Use uma matriz de um item para um único caminho. Os resultados preservam a ordem de entrada.",
+    "err.path_empty": "[erro_existe] caminho está vazio",
+    "err.paths_invalid": "Forneça um caminho não vazio ou uma lista de caminhos não vazios."
   },
   "id": {
-    "err.path_empty": "[file_exists error] path kosong",
-    "param.path.description": "Jalur file atau direktori untuk diperiksa keberadaannya (mendukung ~).",
-    "tool.description": "Periksa apakah file atau direktori ada di jalur yang ditentukan dan, jika ada, kembalikan jenis, ukuran, serta waktu modifikasinya.",
+    "tool.description": "Memeriksa apakah satu atau lebih jalur mengidentifikasi file atau direktori yang ada dan mengembalikan metadata untuk masing-masing jalur.",
     "x_search_terms": [
       "file ada",
       "periksa berkas",
@@ -167,12 +174,13 @@
       "berkas ditemukan",
       "periksa jalur",
       "jalur ada"
-    ]
+    ],
+    "param.paths.description": "Array jalur file atau direktori yang diperlukan untuk diperiksa. Gunakan array satu item untuk satu jalur. Hasil mempertahankan urutan masukan.",
+    "err.path_empty": "[file_exists error] path kosong",
+    "err.paths_invalid": "Berikan jalur yang tidak kosong atau daftar jalur yang tidak kosong."
   },
   "vi": {
-    "err.path_empty": "[lỗi file_exists] đường dẫn trống",
-    "param.path.description": "Con trỏ JSON RFC 6901 tùy chọn (ví dụ: /items/0/title) được sử dụng khi trích xuất=json.",
-    "tool.description": "Kiểm tra xem tệp hoặc thư mục có tồn tại ở đường dẫn đã chỉ định hay không và, nếu có, trả về loại, kích thước và thời gian sửa đổi.",
+    "tool.description": "Kiểm tra xem một hoặc nhiều đường dẫn có xác định được tệp hoặc thư mục hiện có hay không và trả về siêu dữ liệu cho từng đường dẫn.",
     "x_search_terms": [
       "tệp tồn tại",
       "kiểm tra tập tin",
@@ -184,12 +192,13 @@
       "tìm thấy tập tin",
       "kiểm tra đường dẫn",
       "đường dẫn tồn tại"
-    ]
+    ],
+    "param.paths.description": "Cần kiểm tra mảng đường dẫn tệp hoặc thư mục. Sử dụng mảng một mục cho một đường dẫn. Kết quả giữ nguyên thứ tự đầu vào.",
+    "err.path_empty": "[lỗi file_exists] đường dẫn trống",
+    "err.paths_invalid": "Cung cấp đường dẫn không trống hoặc danh sách đường dẫn không trống."
   },
   "pl": {
-    "err.path_empty": "[błąd_pliku] ścieżka jest pusta",
-    "param.path.description": "Ścieżka pliku lub katalogu do sprawdzenia pod kątem istnienia (obsługuje",
-    "tool.description": "Sprawdza, czy plik lub katalog istnieje pod podaną ścieżką i, jeśli tak, zwraca jego typ, rozmiar oraz czas modyfikacji.",
+    "tool.description": "Sprawdza, czy jedna lub więcej ścieżek identyfikuje istniejące pliki lub katalogi i zwraca metadane dla każdej z nich.",
     "x_search_terms": [
       "plik istnieje",
       "sprawdź plik",
@@ -201,12 +210,13 @@
       "plik znaleziony",
       "sprawdź ścieżkę",
       "ścieżka istnieje"
-    ]
+    ],
+    "param.paths.description": "Wymagana tablica ścieżek plików lub katalogów do sprawdzenia. Użyj tablicy jednoelementowej dla pojedynczej ścieżki. Wyniki zachowują kolejność wprowadzania.",
+    "err.path_empty": "[błąd_pliku] ścieżka jest pusta",
+    "err.paths_invalid": "Podaj niepustą ścieżkę lub listę niepustych ścieżek."
   },
   "hi": {
-    "err.path_empty": "[file_exists त्रुटि] पथ खाली है",
-    "param.path.description": "जांचने के लिए फ़ाइल या निर्देशिका का पथ अस्तित्व के लिए (~)",
-    "tool.description": "जाँचता है कि कोई फ़ाइल या निर्देशिका निर्दिष्ट पथ पर मौजूद है या नहीं, और यदि मौजूद है, तो उसका प्रकार, आकार और संशोधन समय लौटाता है।",
+    "tool.description": "जाँचता है कि क्या एक या अधिक पथ मौजूदा फ़ाइलों या निर्देशिकाओं की पहचान करते हैं और प्रत्येक के लिए मेटाडेटा लौटाते हैं।",
     "x_search_terms": [
       "फ़ाइल मौजूद है",
       "फ़ाइल जाँचें",
@@ -218,12 +228,13 @@
       "फ़ाइल मिली है",
       "पथ जाँचें",
       "पथ मौजूद है"
-    ]
+    ],
+    "param.paths.description": "जांचने के लिए फ़ाइल या निर्देशिका पथों की आवश्यक सरणी। एकल पथ के लिए एक-आइटम सरणी का उपयोग करें। परिणाम इनपुट क्रम को सुरक्षित रखते हैं।",
+    "err.path_empty": "[file_exists त्रुटि] पथ खाली है",
+    "err.paths_invalid": "एक गैर-रिक्त पथ या गैर-रिक्त पथों की सूची प्रदान करें।"
   },
   "ar": {
-    "err.path_empty": "[خطأ file_exists] المسار فارغ",
-    "param.path.description": "مسار الملف أو الدليل الذي تريد التحقق من وجوده (يمكن أيضًا استخدام ~).",
-    "tool.description": "يتحقق مما إذا كان ملف أو دليل موجودًا في المسار المحدد، وإذا كان موجودًا فَيُرجِع نوعه وحجمه ووقت التعديل.",
+    "tool.description": "يتحقق مما إذا كان مسار واحد أو أكثر يحدد الملفات أو الدلائل الموجودة ويعيد البيانات التعريفية لكل منها.",
     "x_search_terms": [
       "الملف موجود",
       "التحقق من الملف",
@@ -235,12 +246,13 @@
       "تم العثور على الملف",
       "التحقق من المسار",
       "المسار موجود"
-    ]
+    ],
+    "param.paths.description": "مطلوب مجموعة من مسارات الملفات أو الدليل للتحقق. استخدم مصفوفة مكونة من عنصر واحد لمسار واحد. النتائج تحافظ على ترتيب الإدخال.",
+    "err.path_empty": "[خطأ file_exists] المسار فارغ",
+    "err.paths_invalid": "قم بتوفير مسار غير فارغ أو قائمة المسارات غير الفارغة."
   },
   "sv": {
-    "err.path_empty": "[file_exists error] sökvägen är tom",
-    "param.path.description": "Sökväg till filen eller katalogen för att kontrollera existens (stöder ~).",
-    "tool.description": "Kontrollerar om en fil eller katalog finns på den angivna sökvägen och returnerar, om så är fallet, typ, storlek och ändringstid.",
+    "tool.description": "Kontrollerar om en eller flera sökvägar identifierar befintliga filer eller kataloger och returnerar metadata för varje.",
     "x_search_terms": [
       "fil finns",
       "kontrollera fil",
@@ -252,12 +264,13 @@
       "fil hittades",
       "kontrollera sökväg",
       "sökväg finns"
-    ]
+    ],
+    "param.paths.description": "Krävd uppsättning fil- eller katalogsökvägar att kontrollera. Använd en array med ett objekt för en enda sökväg. Resultaten bevarar inmatningsordningen.",
+    "err.path_empty": "[file_exists error] sökvägen är tom",
+    "err.paths_invalid": "Ange en icke-tom sökväg eller en lista över icke-tomma sökvägar."
   },
   "sw": {
-    "err.path_empty": "[file_exists error] path iko tupu",
-    "param.path.description": "Njia ya faili au saraka ya kuangalia kuwepo (inaauni ~).",
-    "tool.description": "Hukagua kama faili au saraka ipo katika njia iliyobainishwa na, ikiwa ipo, hurudisha aina yake, ukubwa na muda wa mwisho kubadilishwa.",
+    "tool.description": "Hukagua ikiwa njia moja au zaidi hutambua faili au saraka zilizopo na kurejesha metadata kwa kila moja.",
     "x_search_terms": [
       "faili lipo",
       "angalia faili",
@@ -269,12 +282,13 @@
       "faili limepatikana",
       "angalia njia",
       "njia ipo"
-    ]
+    ],
+    "param.paths.description": "Safu zinazohitajika za faili au njia za saraka ili kukagua. Tumia safu ya kipengee kimoja kwa njia moja. Matokeo huhifadhi mpangilio wa uingizaji.",
+    "err.path_empty": "[file_exists error] path iko tupu",
+    "err.paths_invalid": "Toa njia isiyo tupu au orodha ya njia zisizo tupu."
   },
   "nb": {
-    "err.path_empty": "[file_exists error] stien er tom",
-    "param.path.description": "Banen til filen eller katalogen for å se etter eksistens (støtter ~).",
-    "tool.description": "Sjekker om en fil eller katalog finnes på den angitte stien og returnerer, hvis den gjør det, type, størrelse og endringstid.",
+    "tool.description": "Sjekker om en eller flere stier identifiserer eksisterende filer eller kataloger og returnerer metadata for hver.",
     "x_search_terms": [
       "fil finnes",
       "sjekk fil",
@@ -286,12 +300,13 @@
       "fil funnet",
       "sjekk bane",
       "sti finnes"
-    ]
+    ],
+    "param.paths.description": "Nødvendig rekke fil- eller katalogbaner for å sjekke. Bruk en ett-element-array for en enkelt bane. Resultatene beholder inndatarekkefølgen.",
+    "err.path_empty": "[file_exists error] stien er tom",
+    "err.paths_invalid": "Oppgi en ikke-tom bane eller en liste over ikke-tomme baner."
   },
   "nl": {
-    "err.path_empty": "[file_exists fout] pad is leeg",
-    "param.path.description": "Pad van het bestand of de map die moet worden gecontroleerd op bestaan ​​(ondersteunt ~).",
-    "tool.description": "Controleert of een bestand of map bestaat op het opgegeven pad en geeft, als dat zo is, het type, de grootte en de wijzigingstijd terug.",
+    "tool.description": "Controleert of een of meer paden bestaande bestanden of mappen identificeren en retourneert metagegevens voor elk pad.",
     "x_search_terms": [
       "bestand bestaat",
       "controleer bestand",
@@ -303,12 +318,13 @@
       "bestand gevonden",
       "controleer pad",
       "pad bestaat"
-    ]
+    ],
+    "param.paths.description": "Vereiste reeks bestands- of mappaden om te controleren. Gebruik een array van één item voor één pad. Resultaten behouden de invoervolgorde.",
+    "err.path_empty": "[file_exists fout] pad is leeg",
+    "err.paths_invalid": "Geef een niet-leeg pad of een lijst met niet-lege paden op."
   },
   "fi": {
-    "err.path_empty": "[file_exists-virhe] polku on tyhjä",
-    "param.path.description": "Tarkistettavan tiedoston tai hakemiston polku (~ voidaan myös käyttää).",
-    "tool.description": "Tarkistaa, onko tiedosto tai hakemisto olemassa annetussa polussa, ja palauttaa tarvittaessa sen tyypin, koon ja muokkausajan.",
+    "tool.description": "Tarkistaa, tunnistaako yksi tai useampi polku olemassa olevat tiedostot tai hakemistot ja palauttaa metatiedot kullekin.",
     "x_search_terms": [
       "tiedosto on olemassa",
       "tarkista tiedosto",
@@ -320,12 +336,13 @@
       "tiedosto löytynyt",
       "tarkista polku",
       "polku olemassa"
-    ]
+    ],
+    "param.paths.description": "Vaadittu joukko tiedosto- tai hakemistopolkuja tarkistettavaksi. Käytä yhden kohteen taulukkoa yhdelle polulle. Tulokset säilyttävät syöttöjärjestyksen.",
+    "err.path_empty": "[file_exists-virhe] polku on tyhjä",
+    "err.paths_invalid": "Anna ei-tyhjä polku tai luettelo ei-tyhjistä poluista."
   },
   "cs": {
-    "err.path_empty": "[file_exists chyba] cesta je prázdná",
-    "param.path.description": "Cesta k souboru nebo adresáři pro kontrolu existence (podporuje ~).",
-    "tool.description": "Zkontroluje, zda soubor nebo adresář na zadané cestě existuje, a pokud ano, vrátí jeho typ, velikost a čas změny.",
+    "tool.description": "Zkontroluje, zda jedna nebo více cest identifikuje existující soubory nebo adresáře, a pro každý vrátí metadata.",
     "x_search_terms": [
       "soubor existuje",
       "zkontrolovat soubor",
@@ -337,12 +354,13 @@
       "soubor nalezen",
       "zkontrolovat cestu",
       "cesta existuje"
-    ]
+    ],
+    "param.paths.description": "Požadované pole cest k souborům nebo adresářům ke kontrole. Použijte pole jedné položky pro jednu cestu. Výsledky zachovávají pořadí zadávání.",
+    "err.path_empty": "[file_exists chyba] cesta je prázdná",
+    "err.paths_invalid": "Zadejte neprázdnou cestu nebo seznam neprázdných cest."
   },
   "uk": {
-    "err.path_empty": "[file_exists помилка] шлях порожній",
-    "param.path.description": "Шлях до файлу або каталогу для перевірки існування (підтримує ~).",
-    "tool.description": "Перевіряє, чи існує файл або каталог за вказаним шляхом, і, якщо так, повертає його тип, розмір і час зміни.",
+    "tool.description": "Перевіряє, чи ідентифікує один або кілька шляхів існуючі файли чи каталоги, і повертає метадані для кожного.",
     "x_search_terms": [
       "файл існує",
       "перевірити файл",
@@ -354,12 +372,13 @@
       "файл знайдено",
       "перевірити шлях",
       "шлях існує"
-    ]
+    ],
+    "param.paths.description": "Необхідний масив шляхів до файлів або каталогів для перевірки. Використовуйте масив з одного елемента для одного шляху. Результати зберігають порядок введення.",
+    "err.path_empty": "[file_exists помилка] шлях порожній",
+    "err.paths_invalid": "Укажіть непорожній шлях або список непорожніх шляхів."
   },
   "tr": {
-    "err.path_empty": "[file_exists error] yolu boş",
-    "param.path.description": "Varlığı kontrol edilecek dosya veya dizinin yolu (~ destekler).",
-    "tool.description": "Belirtilen yolda bir dosya veya dizinin bulunup bulunmadığını kontrol eder ve varsa türünü, boyutunu ve değiştirilme zamanını döndürür.",
+    "tool.description": "Bir veya daha fazla yolun mevcut dosyaları veya dizinleri tanımlayıp tanımlamadığını kontrol eder ve her biri için meta verileri döndürür.",
     "x_search_terms": [
       "dosya mevcut",
       "dosyayı kontrol edin",
@@ -371,12 +390,13 @@
       "dosya bulundu",
       "yolu kontrol edin",
       "yol var"
-    ]
+    ],
+    "param.paths.description": "Kontrol edilecek gerekli dosya veya dizin yolu dizisi. Tek bir yol için tek öğeli bir dizi kullanın. Sonuçlar giriş sırasını korur.",
+    "err.path_empty": "[file_exists error] yolu boş",
+    "err.paths_invalid": "Boş olmayan bir yol veya boş olmayan yolların bir listesini sağlayın."
   },
   "th": {
-    "err.path_empty": "[file_exists error] พาธว่างเปล่า",
-    "param.path.description": "เส้นทางของไฟล์หรือไดเร็กทอรีเพื่อตรวจสอบการมีอยู่ (รองรับ ~)",
-    "tool.description": "ตรวจสอบว่าไฟล์หรือไดเรกทอรีมีอยู่ในพาธที่ระบุหรือไม่ และหากมี จะส่งคืนชนิด ขนาด และเวลาแก้ไข",
+    "tool.description": "ตรวจสอบว่าอย่างน้อยหนึ่งเส้นทางระบุไฟล์หรือไดเร็กทอรีที่มีอยู่และส่งคืนข้อมูลเมตาสำหรับแต่ละพาธ",
     "x_search_terms": [
       "มีไฟล์อยู่",
       "ตรวจสอบไฟล์",
@@ -388,12 +408,13 @@
       "พบไฟล์",
       "เส้นทางตรวจสอบ",
       "มีเส้นทางอยู่"
-    ]
+    ],
+    "param.paths.description": "อาร์เรย์ของไฟล์หรือเส้นทางไดเรกทอรีที่จำเป็นในการตรวจสอบ ใช้อาร์เรย์รายการเดียวสำหรับเส้นทางเดียว ผลลัพธ์จะรักษาลำดับอินพุต",
+    "err.path_empty": "[file_exists error] พาธว่างเปล่า",
+    "err.paths_invalid": "ระบุเส้นทางที่ไม่ว่างเปล่าหรือรายการเส้นทางที่ไม่ว่างเปล่า"
   },
   "zh_CN": {
-    "err.path_empty": "[file_exists 错误] 路径为空",
-    "param.path.description": "要检查是否存在的文件或目录的路径（也可以使用 ~）。",
-    "tool.description": "检查指定路径下是否存在文件或目录，如果存在，则返回其类型、大小和修改时间。",
+    "tool.description": "检查一个或多个路径是否标识现有文件或目录并返回每个路径的元数据。",
     "x_search_terms": [
       "文件存在",
       "检查文件",
@@ -405,12 +426,13 @@
       "文件找到",
       "检查路径",
       "路径存在"
-    ]
+    ],
+    "param.paths.description": "要检查的所需文件或目录路径数组。对单个路径使用一项数组。结果保留输入顺序。",
+    "err.path_empty": "[file_exists 错误] 路径为空",
+    "err.paths_invalid": "提供非空路径或非空路径列表。"
   },
   "zh_TW": {
-    "err.path_empty": "[file_exists 錯誤] 路徑為空",
-    "param.path.description": "要檢查是否存在的檔案或目錄的路徑（也可以使用 ~）。",
-    "tool.description": "檢查指定路徑下是否存在檔案或目錄，若存在則傳回其類型、大小和修改時間。",
+    "tool.description": "檢查一個或多個路徑是否標識現有檔案或目錄並傳回每個路徑的元資料。",
     "x_search_terms": [
       "文件存在",
       "檢查文件",
@@ -422,12 +444,13 @@
       "文件找到",
       "檢查路徑",
       "路徑存在"
-    ]
+    ],
+    "param.paths.description": "要檢查的所需檔案或目錄路徑陣列。對單一路徑使用一項陣列。結果保留輸入順序。",
+    "err.path_empty": "[file_exists 錯誤] 路徑為空",
+    "err.paths_invalid": "提供非空路徑或非空路徑清單。"
   },
   "bn": {
-    "err.path_empty": "[file_exists error] path ফাঁকা",
-    "param.path.description": "অস্তিত্ব পরীক্ষা করার জন্য ফাইল বা ডিরেক্টরির পাথ (~ সমর্থন করে)।",
-    "tool.description": "নির্দিষ্ট পথে কোনো ফাইল বা ডিরেক্টরি আছে কি না পরীক্ষা করে, থাকলে তার ধরন, আকার এবং পরিবর্তনের সময় ফেরত দেয়।",
+    "tool.description": "এক বা একাধিক পাথ বিদ্যমান ফাইল বা ডিরেক্টরি সনাক্ত করে কিনা তা পরীক্ষা করে এবং প্রতিটির জন্য মেটাডেটা প্রদান করে।",
     "x_search_terms": [
       "ফাইল বিদ্যমান",
       "ফাইল চেক করুন",
@@ -439,12 +462,13 @@
       "ফাইল পাওয়া গেছে",
       "চেক পাথ",
       "পথ বিদ্যমান"
-    ]
+    ],
+    "param.paths.description": "পরীক্ষা করার জন্য ফাইল বা ডিরেক্টরি পাথের প্রয়োজনীয় অ্যারে। একটি একক পথের জন্য একটি এক-আইটেম অ্যারে ব্যবহার করুন। ফলাফল ইনপুট অর্ডার সংরক্ষণ করে.",
+    "err.path_empty": "[file_exists error] path ফাঁকা",
+    "err.paths_invalid": "একটি অ-খালি পথ বা অ-খালি পথের একটি তালিকা প্রদান করুন।"
   },
   "fa": {
-    "err.path_empty": "[خطای file_exists] مسیر خالی است",
-    "param.path.description": "مسیر فایل یا دایرکتوری برای بررسی وجود (~ پشتیبانی می کند).",
-    "tool.description": "بررسی می‌کند که آیا یک فایل یا پوشه در مسیر مشخص‌شده وجود دارد یا نه و اگر وجود داشته باشد، نوع، اندازه و زمان تغییر آن را برمی‌گرداند.",
+    "tool.description": "بررسی می‌کند که آیا یک یا چند مسیر فایل‌ها یا دایرکتوری‌های موجود را شناسایی می‌کنند و برای هر کدام متادیتا را برمی‌گرداند.",
     "x_search_terms": [
       "فایل موجود است. بررسی فایل",
       "فایل چک",
@@ -456,12 +480,13 @@
       "فایل پیدا شد",
       "مسیر را بررسی کنید",
       "مسیر وجود دارد"
-    ]
+    ],
+    "param.paths.description": "آرایه مورد نیاز مسیرهای فایل یا دایرکتوری برای بررسی. از یک آرایه تک موردی برای یک مسیر استفاده کنید. نتایج نظم ورودی را حفظ می کند.",
+    "err.path_empty": "[خطای file_exists] مسیر خالی است",
+    "err.paths_invalid": "یک مسیر غیر خالی یا لیستی از مسیرهای غیر خالی ارائه کنید."
   },
   "mn": {
-    "err.path_empty": "[file_exists error] зам хоосон байна",
-    "param.path.description": "Байгаа эсэхийг шалгах файл эсвэл лавлах зам (~ дэмждэг).",
-    "tool.description": "Заасан зам дээр файл эсвэл директор байгаа эсэхийг шалгаж, байвал төрлийг, хэмжээг нь, өөрчлөгдсөн цагийг нь буцаана.",
+    "tool.description": "Нэг буюу хэд хэдэн зам нь одоо байгаа файлууд эсвэл сангуудыг тодорхойлох эсэхийг шалгаж, тус бүрийн мета өгөгдлийг буцаана.",
     "x_search_terms": [
       "файл байгаа",
       "файлыг шалгах",
@@ -473,12 +498,13 @@
       "файл олдсон",
       "замыг шалгах",
       "зам байгаа"
-    ]
+    ],
+    "param.paths.description": "Шалгах шаардлагатай файл эсвэл лавлах замуудын массив. Нэг замд нэг зүйлийн массивыг ашиглана уу. Үр дүн нь оролтын дарааллыг хадгалдаг.",
+    "err.path_empty": "[file_exists error] зам хоосон байна",
+    "err.paths_invalid": "Хоосон бус зам эсвэл хоосон бус замуудын жагсаалтыг өгнө үү."
   },
   "mr": {
-    "err.path_empty": "[file_exists error] मार्ग रिकामा आहे",
-    "param.path.description": "अस्तित्व तपासायचा फाइल किंवा निर्देशिकेचा मार्ग (~ देखील वापरता येतो).",
-    "tool.description": "निर्दिष्ट मार्गावर फाइल किंवा निर्देशिका अस्तित्वात आहे का ते तपासते आणि असल्यास तिचा प्रकार, आकार आणि बदलाची वेळ परत करते.",
+    "tool.description": "एक किंवा अधिक पथ विद्यमान फायली किंवा निर्देशिका ओळखतात की नाही ते तपासते आणि प्रत्येकासाठी मेटाडेटा परत करते.",
     "x_search_terms": [
       "फाइल अस्तित्वात आहे",
       "फाइल तपासा",
@@ -490,12 +516,13 @@
       "फाइल सापडली आहे",
       "पथ तपासा",
       "पथ अस्तित्वात आहे"
-    ]
+    ],
+    "param.paths.description": "तपासण्यासाठी फाइल किंवा निर्देशिका पथांचा आवश्यक ॲरे. एका मार्गासाठी एक-आयटम ॲरे वापरा. परिणाम इनपुट ऑर्डर जतन करतात.",
+    "err.path_empty": "[file_exists error] मार्ग रिकामा आहे",
+    "err.paths_invalid": "रिक्त नसलेले पथ किंवा रिक्त नसलेल्या पथांची सूची प्रदान करा."
   },
   "el": {
-    "err.path_empty": "Η διαδρομή [file_exists error] είναι κενή",
-    "param.path.description": "Η διαδρομή του αρχείου ή του καταλόγου για έλεγχο ύπαρξης (υποστηρίζει ~).",
-    "tool.description": "Ελέγχει εάν ένα αρχείο ή κατάλογος υπάρχει στην καθορισμένη διαδρομή και, εάν υπάρχει, επιστρέφει τον τύπο, το μέγεθος και τον χρόνο τροποποίησης.",
+    "tool.description": "Ελέγχει εάν μία ή περισσότερες διαδρομές προσδιορίζουν υπάρχοντα αρχεία ή καταλόγους και επιστρέφει μεταδεδομένα για καθένα.",
     "x_search_terms": [
       "υπάρχει αρχείο",
       "αρχείο ελέγχου",
@@ -507,12 +534,13 @@
       "βρέθηκε αρχείο",
       "έλεγχος διαδρομής",
       "μονοπάτι υπάρχει"
-    ]
+    ],
+    "param.paths.description": "Απαιτούμενος πίνακας διαδρομών αρχείων ή καταλόγου για έλεγχο. Χρησιμοποιήστε έναν πίνακα ενός στοιχείου για ένα μονοπάτι. Τα αποτελέσματα διατηρούν τη σειρά εισαγωγής.",
+    "err.path_empty": "Η διαδρομή [file_exists error] είναι κενή",
+    "err.paths_invalid": "Παρέχετε μια μη κενή διαδρομή ή μια λίστα με μη κενά μονοπάτια."
   },
   "he": {
-    "err.path_empty": "[file_exists error] הנתיב ריק",
-    "param.path.description": "הנתיב של הקובץ או הספרייה לבדיקת קיומם (תומך ב-~).",
-    "tool.description": "בודק אם קובץ או ספרייה קיימים בנתיב שצוין, ואם כן, מחזיר את הסוג, הגודל וזמן השינוי שלו.",
+    "tool.description": "בודק אם נתיב אחד או יותר מזהה קבצים או ספריות קיימים ומחזיר מטא נתונים עבור כל אחד מהם.",
     "x_search_terms": [
       "הקובץ קיים",
       "בדוק קובץ",
@@ -524,12 +552,13 @@
       "נמצא קובץ",
       "בדוק נתיב",
       "נתיב קיים"
-    ]
+    ],
+    "param.paths.description": "מערך נדרש של נתיבי קבצים או ספריה לבדיקה. השתמש במערך של פריט אחד עבור נתיב בודד. התוצאות משמרות את סדר הקלט.",
+    "err.path_empty": "[file_exists error] הנתיב ריק",
+    "err.paths_invalid": "ספק נתיב לא ריק או רשימה של נתיבים לא ריקים."
   },
   "hu": {
-    "err.path_empty": "A fájl vagy könyvtár elérési útja a létezés ellenőrzéséhez (a ~-t támogatja).",
-    "param.path.description": "Ellenőrzi, hogy létezik-e fájl vagy könyvtár a megadott elérési úton, és ha igen, visszaadja annak típusát, méretét és módosítási idejét.",
-    "tool.description": "Ellenőrzi, hogy létezik-e fájl vagy könyvtár a megadott elérési úton, és ha igen, visszaadja annak típusát, méretét és módosítási idejét.",
+    "tool.description": "Ellenőrzi, hogy egy vagy több elérési út azonosítja-e a meglévő fájlokat vagy könyvtárakat, és mindegyikhez metaadatokat ad vissza.",
     "x_search_terms": [
       "fájl létezik",
       "ellenőrizze a fájlt",
@@ -541,12 +570,13 @@
       "fájl található",
       "ellenőrizze az útvonalat",
       "út létezik"
-    ]
+    ],
+    "param.paths.description": "Az ellenőrzéshez szükséges fájl- vagy könyvtárútvonalak tömbje. Használjon egyelemes tömböt egyetlen elérési úthoz. Az eredmények megőrzik a beviteli sorrendet.",
+    "err.path_empty": "A fájl vagy könyvtár elérési útja a létezés ellenőrzéséhez (a ~-t támogatja).",
+    "err.paths_invalid": "Adjon meg egy nem üres elérési utat vagy egy listát a nem üres útvonalakról."
   },
   "ro": {
-    "err.path_empty": "[file_exists error] calea este goală",
-    "param.path.description": "Calea fișierului sau a directorului pentru a verifica existența (suportă ~).",
-    "tool.description": "Verifică dacă un fișier sau un director există la calea specificată și, dacă există, returnează tipul, dimensiunea și timpul de modificare.",
+    "tool.description": "Verifică dacă una sau mai multe căi identifică fișierele sau directoarele existente și returnează metadate pentru fiecare.",
     "x_search_terms": [
       "fișierul există",
       "verifică fișierul",
@@ -558,12 +588,13 @@
       "fișier găsit",
       "verifica calea",
       "calea exista"
-    ]
+    ],
+    "param.paths.description": "Matrice necesară de căi de fișiere sau directoare de verificat. Utilizați o matrice cu un singur articol pentru o singură cale. Rezultatele păstrează ordinea de introducere.",
+    "err.path_empty": "[file_exists error] calea este goală",
+    "err.paths_invalid": "Furnizați o cale nevide sau o listă de căi nevide."
   },
   "fil": {
-    "err.path_empty": "[file_exists error] ang path ay walang laman",
-    "param.path.description": "Path ng file o direktoryo upang suriin kung may (sumusuporta sa ~).",
-    "tool.description": "Sinusuri kung mayroong isang file o direktoryo sa tinukoy na landas at, kung mayroon ito, ibabalik ang uri, laki, at oras ng pagbabago nito.",
+    "tool.description": "Sinusuri kung ang isa o higit pang mga path ay tumutukoy sa mga kasalukuyang file o direktoryo at nagbabalik ng metadata para sa bawat isa.",
     "x_search_terms": [
       "umiiral ang file",
       "suriin ang file",
@@ -575,12 +606,13 @@
       "nahanap ang file",
       "suri ang path",
       "mayroon na ang landas"
-    ]
+    ],
+    "param.paths.description": "Kinakailangang hanay ng mga path ng file o direktoryo upang suriin. Gumamit ng isang array ng isang item para sa isang path. Pinapanatili ng mga resulta ang pagkakasunud-sunod ng pag-input.",
+    "err.path_empty": "[file_exists error] ang path ay walang laman",
+    "err.paths_invalid": "Magbigay ng hindi walang laman na landas o isang listahan ng mga hindi walang laman na landas."
   },
   "ms": {
-    "err.path_empty": "[file_exists error] laluan kosong",
-    "param.path.description": "Laluan fail atau direktori untuk menyemak kewujudan (menyokong ~).",
-    "tool.description": "Semak sama ada fail atau direktori wujud pada laluan yang ditentukan dan, jika ada, mengembalikan jenis, saiz dan masa pengubahsuaiannya.",
+    "tool.description": "Menyemak sama ada satu atau lebih laluan mengenal pasti fail atau direktori sedia ada dan mengembalikan metadata untuk setiap satu.",
     "x_search_terms": [
       "fail wujud",
       "semak fail",
@@ -592,12 +624,13 @@
       "fail ditemui",
       "semak laluan",
       "laluan wujud"
-    ]
+    ],
+    "param.paths.description": "Tatasusunan fail atau laluan direktori yang diperlukan untuk diperiksa. Gunakan tatasusunan satu item untuk satu laluan. Keputusan mengekalkan susunan input.",
+    "err.path_empty": "[file_exists error] laluan kosong",
+    "err.paths_invalid": "Sediakan laluan bukan kosong atau senarai laluan bukan kosong."
   },
   "da": {
-    "err.path_empty": "Stien til [fil_eksisterer fejl] er tom",
-    "param.path.description": "Stien til filen eller mappen for at kontrollere eksistensen (understøtter ~).",
-    "tool.description": "Kontrollerer, om en fil eller et bibliotek findes på den angivne sti, og hvis det gør, returnerer dens type, størrelse og ændringstid.",
+    "tool.description": "Kontrollerer, om en eller flere stier identificerer eksisterende filer eller mapper og returnerer metadata for hver.",
     "x_search_terms": [
       "fil findes",
       "kontroller fil",
@@ -609,12 +642,13 @@
       "fil fundet",
       "kontroller sti",
       "sti findes"
-    ]
+    ],
+    "param.paths.description": "Påkrævet matrix af fil- eller mappestier for at kontrollere. Brug et array med ét element til en enkelt sti. Resultater bevarer inputrækkefølgen.",
+    "err.path_empty": "Stien til [fil_eksisterer fejl] er tom",
+    "err.paths_invalid": "Angiv en ikke-tom sti eller en liste over ikke-tomme stier."
   },
   "nn": {
-    "err.path_empty": "[fil_eksisterer feil] banen er tom",
-    "param.path.description": "Banen til filen eller katalogen for å se etter eksistens (støtter ~).",
-    "tool.description": "Sjekker om en fil eller katalog eksisterer på den angitte banen, og hvis den gjør det, returnerer dens type, størrelse og endringstid.",
+    "tool.description": "Kontrollerer om éi eller fleire baner viser til eksisterande filer eller katalogar, og returnerer metadata for kvar.",
     "x_search_terms": [
       "fil finnes",
       "sjekk fil",
@@ -626,6 +660,9 @@
       "fil funnet",
       "sjekk bane",
       "sti finnes"
-    ]
+    ],
+    "param.paths.description": "Obligatorisk liste over fil- eller katalogbaner som skal kontrollerast. Bruk ei liste med eitt element for éi bane. Resultata følgjer same rekkjefølgje som inndata.",
+    "err.path_empty": "[fil_eksisterer feil] banen er tom",
+    "err.paths_invalid": "Oppgi ei ikkje-tom bane eller ei liste med ikkje-tomme baner."
   }
 }

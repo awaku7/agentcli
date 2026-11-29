@@ -1,6 +1,7 @@
 # tools/file_exists.py
 from __future__ import annotations
 
+import json
 import os
 import time
 from typing import Any, Optional
@@ -22,7 +23,7 @@ TOOL_SPEC: dict[str, Any] = {
         "name": "file_exists",
         "description": _(
             "tool.description",
-            default="Checks if a file or directory exists at the specified path and returns type, size, timestamps (created/modified/accessed), and owner/group where av...",
+            default="Checks whether one or more paths identify existing files or directories and returns metadata for each.",
         ),
         "x_search_terms": _(
             "x_search_terms",
@@ -49,16 +50,18 @@ TOOL_SPEC: dict[str, Any] = {
         ],
         "parameters": {
             "type": "object",
+            "additionalProperties": False,
             "properties": {
-                "path": {
-                    "type": "string",
+                "paths": {
+                    "type": "array",
+                    "items": {"type": "string"},
                     "description": _(
-                        "param.path.description",
-                        default="Path of the file or directory to check for existence (supports ~).",
+                        "param.paths.description",
+                        default="Required array of file or directory paths to check. Use a one-item array for a single path. Results preserve the input order.",
                     ),
-                }
+                },
             },
-            "required": ["path"],
+            "required": ["paths"],
         },
     },
 }
@@ -119,48 +122,104 @@ def _resolve_owner_group(path: str, st: os.stat_result) -> tuple[str, str]:
         return "unknown", "unknown"
 
 
+def _inspect_path(expanded: str) -> dict[str, Any]:
+    if not os.path.exists(expanded):
+        return {"path": expanded, "exists": False}
+
+    is_dir = os.path.isdir(expanded)
+    st = os.stat(expanded)
+    mtime = _fmt_ts(st.st_mtime)
+    atime = _fmt_ts(st.st_atime)
+    ctime = _fmt_ts(st.st_ctime)
+
+    birthtime_val: Optional[float] = getattr(st, "st_birthtime", None)
+    created_time_best_effort = (
+        _fmt_ts(birthtime_val) if birthtime_val is not None else ctime
+    )
+    created_time_basis = (
+        "birthtime"
+        if birthtime_val is not None
+        else ("ctime" if os.name == "nt" else "ctime(metadata-change-time)")
+    )
+    owner, group = _resolve_owner_group(expanded, st)
+    size_str = "n/a (directory)" if is_dir else f"{st.st_size} bytes"
+    return {
+        "path": expanded,
+        "exists": True,
+        "is_dir": is_dir,
+        "size": size_str,
+        "created_time": created_time_best_effort,
+        "created_time_basis": created_time_basis,
+        "mtime": mtime,
+        "atime": atime,
+        "ctime": ctime,
+        "owner": owner,
+        "group": group,
+    }
+
+
 def run_tool(args: dict[str, Any]) -> str:
-    expanded = get_path(args, "path", "")
-    if not expanded:
-        return _("err.path_empty", default="[file_exists error] path is empty")
-
-    try:
-        if not os.path.exists(expanded):
-            return f"[file_exists]\npath={expanded}\nexists=False"
-
-        is_dir = os.path.isdir(expanded)
-        st = os.stat(expanded)
-
-        mtime = _fmt_ts(st.st_mtime)
-        atime = _fmt_ts(st.st_atime)
-        ctime = _fmt_ts(st.st_ctime)
-
-        birthtime_val: Optional[float] = getattr(st, "st_birthtime", None)
-        created_time_best_effort = (
-            _fmt_ts(birthtime_val) if birthtime_val is not None else ctime
+    raw_paths = args.get("paths")
+    if raw_paths is None or raw_paths == []:
+        return json.dumps(
+            {
+                "ok": False,
+                "error": _(
+                    "err.path_empty", default="[file_exists error] path is empty"
+                ),
+            },
+            ensure_ascii=False,
         )
-        created_time_basis = (
-            "birthtime"
-            if birthtime_val is not None
-            else ("ctime" if os.name == "nt" else "ctime(metadata-change-time)")
+    if not isinstance(raw_paths, list):
+        return json.dumps(
+            {
+                "ok": False,
+                "error": _(
+                    "err.paths_invalid",
+                    default="Provide a list of non-empty paths.",
+                ),
+            },
+            ensure_ascii=False,
         )
 
-        owner, group = _resolve_owner_group(expanded, st)
-        size_str = "n/a (directory)" if is_dir else f"{st.st_size} bytes"
-
-        return (
-            "[file_exists]\n"
-            f"path={expanded}\n"
-            "exists=True\n"
-            f"is_dir={is_dir}\n"
-            f"size={size_str}\n"
-            f"created_time={created_time_best_effort}\n"
-            f"created_time_basis={created_time_basis}\n"
-            f"mtime={mtime}\n"
-            f"atime={atime}\n"
-            f"ctime={ctime}\n"
-            f"owner={owner}\n"
-            f"group={group}"
+    if all(isinstance(path, str) and path.strip() for path in raw_paths):
+        items = [path.strip() for path in raw_paths]
+    else:
+        return json.dumps(
+            {
+                "ok": False,
+                "error": _(
+                    "err.paths_invalid",
+                    default="Provide a list of non-empty paths.",
+                ),
+            },
+            ensure_ascii=False,
         )
-    except Exception as e:
-        return f"[file_exists error] {type(e).__name__}: {e}"
+
+    expanded_paths = [get_path({"path": path}, "path", "") for path in items]
+    if any(not path for path in expanded_paths):
+        return json.dumps(
+            {
+                "ok": False,
+                "error": _(
+                    "err.path_empty", default="[file_exists error] path is empty"
+                ),
+            },
+            ensure_ascii=False,
+        )
+
+    results: list[dict[str, Any]] = []
+    for path in expanded_paths:
+        try:
+            results.append(_inspect_path(path))
+        except Exception as e:
+            results.append({"path": path, "error": f"{type(e).__name__}: {e}"})
+    return json.dumps(
+        {
+            "ok": True,
+            "results": results,
+            "count": len(results),
+            "existing_count": sum(1 for result in results if result.get("exists")),
+        },
+        ensure_ascii=False,
+    )

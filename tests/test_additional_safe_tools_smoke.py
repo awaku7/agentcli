@@ -61,9 +61,97 @@ def test_file_exists(repo_tmp_path: Path) -> None:
     p = repo_tmp_path / "z.txt"
     p.write_text("x", encoding="utf-8")
 
-    out = run_tool({"path": str(p)})
-    assert isinstance(out, str)
-    assert "exists" in out.lower() or "true" in out.lower()
+    result = json.loads(run_tool({"paths": [str(p)]}))
+    assert result["ok"] is True
+    assert result["results"][0]["exists"] is True
+
+
+def test_file_exists_tool_spec_supports_paths_array() -> None:
+    from uagent.tools.file_exists_tool import TOOL_SPEC
+
+    parameters = TOOL_SPEC["function"]["parameters"]
+    assert parameters["required"] == ["paths"]
+    assert "path" not in parameters["properties"]
+    assert parameters["properties"]["paths"]["type"] == "array"
+    assert parameters["properties"]["paths"]["items"]["type"] == "string"
+
+
+def test_file_exists_multiple_paths_preserves_order_and_metadata(
+    repo_tmp_path: Path,
+) -> None:
+    from uagent.tools.file_exists_tool import run_tool
+
+    file_path = repo_tmp_path / "present.txt"
+    dir_path = repo_tmp_path / "folder"
+    missing_path = repo_tmp_path / "missing.txt"
+    file_path.write_text("x", encoding="utf-8")
+    dir_path.mkdir()
+
+    result = json.loads(
+        run_tool(
+            {
+                "paths": [str(file_path), str(missing_path), str(dir_path)],
+            }
+        )
+    )
+
+    assert result["ok"] is True
+    assert result["count"] == 3
+    assert result["existing_count"] == 2
+    assert [item["path"] for item in result["results"]] == [
+        str(file_path),
+        str(missing_path),
+        str(dir_path),
+    ]
+    assert result["results"][0]["exists"] is True
+    assert result["results"][0]["is_dir"] is False
+    assert result["results"][0]["size"] == "1 bytes"
+    assert result["results"][1] == {"path": str(missing_path), "exists": False}
+    assert result["results"][2]["exists"] is True
+    assert result["results"][2]["is_dir"] is True
+
+
+def test_file_exists_single_item_paths_uses_same_json_shape(
+    repo_tmp_path: Path,
+) -> None:
+    from uagent.tools.file_exists_tool import run_tool
+
+    path = repo_tmp_path / "single.txt"
+    path.write_text("x", encoding="utf-8")
+    result = json.loads(run_tool({"paths": [str(path)]}))
+
+    assert result["ok"] is True
+    assert result["count"] == 1
+    assert result["existing_count"] == 1
+    assert result["results"][0]["path"] == str(path)
+    assert result["results"][0]["exists"] is True
+
+
+@pytest.mark.parametrize(
+    "paths,expected_error",
+    [
+        ([], "[file_exists error] path is empty"),
+        ("not-a-list", "Provide a list of non-empty paths."),
+        (["ok.txt", ""], "Provide a list of non-empty paths."),
+        (["ok.txt", 1], "Provide a list of non-empty paths."),
+    ],
+)
+def test_file_exists_rejects_invalid_paths_list(
+    monkeypatch, paths, expected_error
+) -> None:
+    from uagent.tools import file_exists_tool
+
+    monkeypatch.setattr(file_exists_tool, "_", lambda _key, default, **_kwargs: default)
+    result = json.loads(file_exists_tool.run_tool({"paths": paths}))
+    assert result == {"ok": False, "error": expected_error}
+
+
+def test_file_exists_requires_plural_paths_argument():
+    from uagent.tools import file_exists_tool
+
+    result = json.loads(file_exists_tool.run_tool({"path": "legacy.txt"}))
+    assert result["ok"] is False
+    assert "error" in result
 
 
 def test_create_file(repo_tmp_path: Path) -> None:

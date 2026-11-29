@@ -57,17 +57,18 @@ def test_file_exists_metadata_smoke(repo_tmp_path: Path) -> None:
     p = repo_tmp_path / "meta.txt"
     p.write_text("x", encoding="utf-8")
 
-    out = run_tool({"path": str(p)})
-    assert isinstance(out, str)
-    assert out.startswith("[file_exists]\n")
-    assert "exists=True" in out
-    assert "is_dir=False" in out
-    assert "created_time=" in out
-    assert "mtime=" in out
-    assert "atime=" in out
-    assert "ctime=" in out
-    assert "owner=" in out
-    assert "group=" in out
+    result = json.loads(run_tool({"paths": [str(p)]}))
+    assert result["ok"] is True
+    assert result["count"] == 1
+    metadata = result["results"][0]
+    assert metadata["exists"] is True
+    assert metadata["is_dir"] is False
+    assert metadata["created_time"]
+    assert metadata["mtime"]
+    assert metadata["atime"]
+    assert metadata["ctime"]
+    assert "owner" in metadata
+    assert "group" in metadata
 
 
 def test_get_env_mask_and_unmask(monkeypatch) -> None:

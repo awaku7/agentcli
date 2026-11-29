@@ -579,6 +579,7 @@ Key modules:
 
 - Core state + UI integration: `src/uagent/core.py`
 - Exchange-rate lookup: `src/uagent/tools/exchange_rate_tool.py` queries Frankfurter and ExchangeRate-API Open Access concurrently, returns each available daily reference rate, and marks provider data as external content.
+- File existence tool: `src/uagent/tools/file_exists_tool.py` requires an ordered `paths` array (use a one-item array for one path) and always returns per-path metadata as JSON.
 - CLI UI loop: `src/uagent/cli.py`
   - Standard input loop, `:cd` / `:ls` / `:cp` / `:mv` / `:head` / `:tail` / `:auto`, and startup-time workdir initialization (mode A initializes the workdir inside `main()`).
   - Side-effect confirmations use localized `human_ask` choices: `1` = yes, `2` = no, and `3` = allow this tool for the session when that option is available.
