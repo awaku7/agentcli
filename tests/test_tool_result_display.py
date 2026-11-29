@@ -429,6 +429,8 @@ def test_kind_style_colours_tool_results(monkeypatch) -> None:
     monkeypatch.setenv("NO_COLOR", "1")
     assert _kind_style("tool_success") == ""
     assert _kind_style("tool_failure") == ""
+
+
 def test_content_tier_shows_read_range_for_partial_reads() -> None:
     from uagent.tools._trace import _generic_action_details
 
