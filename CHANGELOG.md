@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.8.4] - 2026-11-30
+
+### Added
+
+- Echo `human_ask` replies in the full-screen CLI transcript and syntax-highlight `python_exec` source traces.
+
+### Changed
+
+- Keep `llmcapa` capability-catalog loading off the CLI startup path and pin the memory project before the session-end consolidation scan.
+- Keep `.env.sec` synchronization non-interactive at startup; preserve runtime-only `UAGENT_*` values across synchronization rewrites and `:env save`, and parse stored single-quoted values with dotenv semantics.
+- Improve full-screen CLI prompts and rendering: keep pip auto-install output from overwriting the spinner or console, resume the console after multiline `human_ask` replies, display the reply prompt on the upper rule, and allow Esc to cancel busy-time interrupt confirmation.
+
+### Fixed
+
+- Keep local-peer status inquiries out of agent turns and avoid shadowing the CLI translation function.
+
 ## [0.8.3] - 2026-11-29
 
 ### Added
