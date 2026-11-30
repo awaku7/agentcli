@@ -712,6 +712,22 @@ def deepseek_chat_with_tools(
 
     Returns ``(ok, client, assistant_text, reasoning_content, tool_calls_list)``.
     """
+
+    def _record_request_error(exc: BaseException) -> None:
+        try:
+            from ..runtime.llm_error_log import record_llm_error
+
+            record_llm_error(
+                core=core,
+                provider=provider,
+                model=depname,
+                error=exc,
+                messages=call_messages,
+            )
+        except Exception:
+            # Diagnostics must never interfere with provider error handling.
+            pass
+
     retry_coordinator = retry_coordinator or RoundRetryCoordinator(max_retries_429)
     retry_coordinator.expose_budget(core)
     attempt_429 = 0
@@ -839,6 +855,7 @@ def deepseek_chat_with_tools(
                 )
                 _maybe_print_certifi_where(e)
                 print(repr(e))
+                _record_request_error(e)
                 return False, client, "", "", []
 
             err = str(e)
@@ -847,6 +864,7 @@ def deepseek_chat_with_tools(
                 print(f"[{_label} Error] " + _("Input exceeds the context window."))
                 _maybe_print_certifi_where(e)
                 print(repr(e))
+                _record_request_error(e)
                 return False, client, "", "", []
             # 400 BadRequest
             if is_openai_error(e, "BadRequestError"):
@@ -905,16 +923,19 @@ def deepseek_chat_with_tools(
                     f"[{_label} Error] "
                     + _("Error code: %(code)d - %(err)s") % {"code": 400, "err": e}
                 )
+                _record_request_error(e)
                 return False, client, "", "", []
             if is_openai_error(e, "APIConnectionError"):
                 print(f"[{_label} Error] " + _("Connection error"))
                 _maybe_print_certifi_where(e)
                 print(repr(e))
+                _record_request_error(e)
                 return False, client, "", "", []
             if isinstance(e, URLError):
                 print(_("[Network Error]"))
                 _maybe_print_certifi_where(e)
                 print(repr(e))
+                _record_request_error(e)
                 return False, client, "", "", []
 
             print(
@@ -923,6 +944,7 @@ def deepseek_chat_with_tools(
             )
             _maybe_print_certifi_where(e)
             print(repr(e))
+            _record_request_error(e)
             return False, client, "", "", []
 
 

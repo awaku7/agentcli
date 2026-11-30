@@ -243,6 +243,22 @@ def pfn_chat_with_tools(
     streaming is not documented, so tool-enabled rounds use a complete
     response for reliable ``message.tool_calls`` parsing.
     """
+
+    def _record_request_error(exc: BaseException) -> None:
+        try:
+            from ..runtime.llm_error_log import record_llm_error
+
+            record_llm_error(
+                core=core,
+                provider="pfn",
+                model=depname,
+                error=exc,
+                messages=call_messages,
+            )
+        except Exception:
+            # Diagnostics must never interfere with provider error handling.
+            pass
+
     retry_coordinator = retry_coordinator or RoundRetryCoordinator(max_retries_429)
     retry_coordinator.expose_budget(core)
 
@@ -333,4 +349,5 @@ def pfn_chat_with_tools(
                 continue
             _maybe_print_certifi_where(exc)
             print(f"[PFN Error] {exc!r}")
+            _record_request_error(exc)
             return False, client, "", "", []

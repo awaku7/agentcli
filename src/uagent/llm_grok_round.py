@@ -126,6 +126,22 @@ def _call_grok_round(
 
     Returns (ok, client, assistant_text, tool_calls_list).
     """
+
+    def _record_request_error(exc: BaseException) -> None:
+        try:
+            from .runtime.llm_error_log import record_llm_error
+
+            record_llm_error(
+                core=core,
+                provider=provider,
+                model=depname,
+                error=exc,
+                messages=call_messages,
+            )
+        except Exception:
+            # Diagnostics must never interfere with provider error handling.
+            pass
+
     retry_coordinator = RoundRetryCoordinator(max_retries_429)
     retry_coordinator.expose_budget(core)
     attempt_429 = 0
@@ -313,6 +329,7 @@ def _call_grok_round(
                 if status_code == grpc.StatusCode.INVALID_ARGUMENT:
                     print("[GROK Error] " + _("400 InvalidArgument"))
                     print("[GROK Error] " + str(e))
+                    _record_request_error(e)
                     return False, client, "", []
                 elif status_code == grpc.StatusCode.RESOURCE_EXHAUSTED:
                     attempt_429, new_client, action = retry_coordinator.rate_limit_step(
@@ -337,10 +354,12 @@ def _call_grok_round(
                         )
                         _maybe_print_certifi_where(e)
                         print(repr(e))
+                        _record_request_error(e)
                         return False, client, "", []
                     print("[GROK Error] " + _("Rate limit error."))
                     _maybe_print_certifi_where(e)
                     print(repr(e))
+                    _record_request_error(e)
                     return False, client, "", []
                 elif status_code == grpc.StatusCode.UNAVAILABLE:
                     from .providers.util_providers import (
@@ -365,11 +384,13 @@ def _call_grok_round(
                     print("[GROK Error] " + _("Unavailable"))
                     _maybe_print_certifi_where(e)
                     print(repr(e))
+                    _record_request_error(e)
                     return False, client, "", []
                 elif status_code == grpc.StatusCode.DEADLINE_EXCEEDED:
                     print("[GROK Error] " + _("Deadline exceeded"))
                     _maybe_print_certifi_where(e)
                     print(repr(e))
+                    _record_request_error(e)
                     return False, client, "", []
                 else:
                     print(
@@ -378,12 +399,14 @@ def _call_grok_round(
                     )
                     _maybe_print_certifi_where(e)
                     print(repr(e))
+                    _record_request_error(e)
                     return False, client, "", []
 
             if isinstance(e, URLError):
                 print("[GROK Error] " + _("Network error"))
                 _maybe_print_certifi_where(e)
                 print(repr(e))
+                _record_request_error(e)
                 return False, client, "", []
 
             attempt_429, new_client, action = retry_coordinator.rate_limit_step(
@@ -407,6 +430,7 @@ def _call_grok_round(
                 )
                 _maybe_print_certifi_where(e)
                 print(repr(e))
+                _record_request_error(e)
                 return False, client, "", []
             import traceback
 
@@ -414,6 +438,7 @@ def _call_grok_round(
             traceback.print_exc()
             _maybe_print_certifi_where(e)
             print(repr(e))
+            _record_request_error(e)
             return False, client, "", []
 
     # Ensure assistant_text ends with newline for clean display

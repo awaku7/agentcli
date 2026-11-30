@@ -148,6 +148,43 @@ def test_record_llm_error_skips_when_session_writes_are_disabled(
     store.close()
 
 
+def test_deepseek_round_records_terminal_failure(tmp_path) -> None:
+    from uagent.providers.llm_deepseek import deepseek_chat_with_tools
+
+    store, session_id, core = _core_with_store(tmp_path)
+
+    def _create(**_kwargs):
+        raise RuntimeError("provider exploded")
+
+    client = SimpleNamespace(
+        chat=SimpleNamespace(completions=SimpleNamespace(create=_create))
+    )
+
+    ok, _client, _text, _reasoning, _calls = deepseek_chat_with_tools(
+        client,
+        "deepseek-chat",
+        [{"role": "user", "content": "hello"}],
+        core=core,
+        make_client_fn=lambda c: (None, client),
+        call_maybe_thread_fn=lambda fn: fn(),
+        send_tools_this_round=False,
+        max_retries_429=0,
+        retry_base=0.01,
+        retry_cap=0.01,
+        stream=False,
+    )
+
+    assert ok is False
+    events = store.list_llm_error_events(session_id)
+    assert len(events) == 1
+    event = events[0]
+    assert event["provider"] == "deepseek"
+    assert event["model"] == "deepseek-chat"
+    assert event["error_type"] == "RuntimeError"
+    assert "provider exploded" in event["error"]
+    store.close()
+
+
 def test_llm_error_events_are_deleted_with_the_session(tmp_path) -> None:
     store, session_id, core = _core_with_store(tmp_path)
     llm_error_log.record_llm_error(
