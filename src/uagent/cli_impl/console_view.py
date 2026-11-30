@@ -1719,6 +1719,26 @@ class ConsoleView:
             pass
         self._invalidate()
 
+    def echo_reply(self, text: str) -> None:
+        """Record a submitted human_ask reply in the output document.
+
+        The question sits in the document, so the answer belongs
+        there too: without an echo it vanishes from the screen the
+        moment it is submitted.  The line carries the reply label
+        (or "[REPLY]" once reply mode has closed) and the "user"
+        kind, like a submitted message.  Only call this for answers
+        that may be shown — a password reply is never echoed.
+        """
+        if self._document is None:
+            return
+        with self._state_lock:
+            label = self._reply_label
+        prefix = self._trim_rule_label(label) if label else "[REPLY]"
+        try:
+            self._document.append("user", f"{prefix} {text}\n")
+        except Exception:
+            pass
+
     def _finish_reply(self, item: Any) -> None:
         """End reply mode from a key binding and hand over ``item``.
 

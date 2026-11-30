@@ -206,6 +206,27 @@ def _read_line_from_view(view, prompt: str):
     )
 
 
+def _echo_reply_to_view(text: str) -> None:
+    """Record a finalized human_ask reply in the console view.
+
+    The question sits in the view's output document, so the answer
+    belongs there too — without an echo it vanishes from the screen
+    the moment it is submitted.  A no-op when no view exists (the
+    legacy terminal already shows the typed line).  Password
+    replies never reach this helper: the callers exclude them.
+    """
+    view = _console_view
+    if view is None:
+        return
+    echo = getattr(view, "echo_reply", None)
+    if echo is None:
+        return
+    try:
+        echo(text)
+    except Exception:
+        pass
+
+
 def _read_reply_from_view(view, prompt: str, *, is_password: bool, reply_job_id):
     """Read one human_ask reply line through the console view.
 
@@ -1079,6 +1100,9 @@ def _stdin_loop_impl(*, hook_runner=None) -> None:
                         should_wait_completion = True
                     else:
                         _set_reply_status("replying_multi")
+                        # Echo before the put, so the answer is on
+                        # screen before the waiting tool resumes.
+                        _echo_reply_to_view(text)
                         with core.human_ask_lock:
                             if core.human_ask_queue:
                                 core.human_ask_queue.put(text)
@@ -1097,6 +1121,11 @@ def _stdin_loop_impl(*, hook_runner=None) -> None:
 
                 else:
                     _set_reply_status("replying")
+                    if not is_ha_password:
+                        # Echo before the put, so the answer is on
+                        # screen before the waiting tool resumes.
+                        # Passwords are never echoed.
+                        _echo_reply_to_view(line)
                     with core.human_ask_lock:
                         if core.human_ask_queue:
                             core.human_ask_queue.put(line)
@@ -1130,6 +1159,8 @@ def _stdin_loop_impl(*, hook_runner=None) -> None:
                             text = chr(10).join(core.human_ask_lines).strip()
                             core.human_ask_lines.clear()
                             core.human_ask_multiline_active = False
+                        _echo_reply_to_view(text)
+                        with core.human_ask_lock:
                             if core.human_ask_queue:
                                 core.human_ask_queue.put(text)
                         _set_reply_status("replying_multi")

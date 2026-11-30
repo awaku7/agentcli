@@ -2214,6 +2214,27 @@ def test_view_reply_mode_delivers_the_answer_and_restores_the_draft():
             view.stop()
 
 
+def test_view_echo_reply_records_the_answer_next_to_the_question():
+    from prompt_toolkit.input import create_pipe_input
+    from prompt_toolkit.output import DummyOutput
+
+    from uagent.runtime.display_channel import OutputDocument
+
+    document = OutputDocument()
+    document.append("output", "Proceed with the thing?\n")
+    with create_pipe_input() as pipe:
+        view = ConsoleView(pt_input=pipe, pt_output=DummyOutput(), document=document)
+        view.start()
+        try:
+            view.echo_reply("yes please")
+            segments, _version, _epoch = document.snapshot()
+            assert any(
+                s.kind == "user" and s.text == "[REPLY] yes please\n" for s in segments
+            )
+        finally:
+            view.stop()
+
+
 def test_view_password_reply_is_masked_and_never_recorded():
     # A password reply renders as asterisks, is delivered to the
     # waiter, and leaves no trace in the document or the history.
