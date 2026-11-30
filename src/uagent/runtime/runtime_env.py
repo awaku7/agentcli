@@ -205,7 +205,6 @@ def save_uagent_envsec(*, env: Mapping[str, str] | None = None) -> Path:
 
 def _maybe_offer_envsec_sync(
     *,
-    context: str,
     env_snapshot: Mapping[str, str] | None = None,
 ) -> bool:
     sec_path = Path(get_startup_workdir()) / ".env.sec"
@@ -237,137 +236,42 @@ def _maybe_offer_envsec_sync(
         if not diff_keys:
             return False
 
-        non_interactive = os.environ.get(
-            "UAGENT_NON_INTERACTIVE", ""
-        ).strip().lower() in (
-            "1",
-            "true",
-            "yes",
-            "on",
-        )
-        interactive = (
-            not non_interactive
-            and context == "cli"
-            and bool(getattr(sys.stdin, "isatty", lambda: False)())
-        )
-        if interactive:
-            prompt = _(
-                "[INFO] .env.sec content does not match the current startup UAGENT_* environment variables. [y] Update .env.sec with current values / [s] Use .env.sec values (apply to session) / [N] Skip: "
-            )
-            try:
-                sys.__stdout__.write(prompt)
-                sys.__stdout__.flush()
-            except Exception:
-                pass
-            try:
-                answer = input().strip().lower()
-            except EOFError:
-                answer = ""
-            if answer in ("s", "sec", "use", "envsec"):
-                # Apply .env.sec values to the current environment
-                for key, value in sec_values.items():
-                    if value is not None:
-                        os.environ[key] = value
-                print(
-                    _("[INFO] Applied .env.sec values to the current session."),
-                    file=sys.__stderr__,
-                )
-                return True
-            if answer not in ("y", "yes"):
-                return False
-        else:
-            # GUI/Web/A2A/VSCode: auto-update .env.sec with current values
-            try:
-                ensure_key_file()
-                merged_values = dict(sec_values)
-                merged_values.update(snapshot)
-                # The snapshot side is already filtered, so keeping
-                # runtime-only keys here only preserves ones the file
-                # already carries (e.g. a persisted session-store choice).
-                plaintext = _build_uagent_env_text(
-                    merged_values, include_runtime_only=True
-                )
-                _write_text_atomic(sec_path, encrypt_env_document(plaintext))
-                print(
-                    _("Updated .env.sec: %(path)s", path=sec_path),
-                    file=sys.__stderr__,
-                )
-                return True
-            except Exception as e:
-                print(
-                    _(
-                        "[WARN] Failed to update .env.sec: %(err)s",
-                        err=describe_error(e),
-                    ),
-                    file=sys.__stderr__,
-                )
-                return False
-
+        # No prompt on any surface: the current values win, exactly as
+        # answering "y" did when the CLI used to ask.
         try:
             ensure_key_file()
             merged_values = dict(sec_values)
             merged_values.update(snapshot)
-            # Same preservation as the auto-update branch above.
+            # The snapshot side is already filtered, so keeping
+            # runtime-only keys here only preserves ones the file
+            # already carries (e.g. a persisted session-store choice).
             plaintext = _build_uagent_env_text(merged_values, include_runtime_only=True)
             _write_text_atomic(sec_path, encrypt_env_document(plaintext))
-            print(_("Updated .env.sec: %(path)s", path=sec_path), file=sys.__stderr__)
-            return True
-        except Exception as e:
             print(
-                _("[WARN] Failed to update .env.sec: %(err)s", err=describe_error(e)),
-                file=sys.__stderr__,
-            )
-            return False
-
-    non_interactive = os.environ.get("UAGENT_NON_INTERACTIVE", "").strip().lower() in (
-        "1",
-        "true",
-        "yes",
-        "on",
-    )
-    interactive = (
-        not non_interactive
-        and context == "cli"
-        and bool(getattr(sys.stdin, "isatty", lambda: False)())
-    )
-    if interactive:
-        prompt = _(
-            "[INFO] .env.sec is missing. Create it from the current startup UAGENT_* environment variables? [y/N] "
-        )
-        try:
-            sys.__stdout__.write(prompt)
-            sys.__stdout__.flush()
-        except Exception:
-            pass
-        try:
-            answer = input().strip().lower()
-        except EOFError:
-            answer = ""
-        if answer not in ("y", "yes"):
-            return False
-    else:
-        # GUI/Web/A2A/VSCode: auto-create .env.sec from current env vars
-        try:
-            ensure_key_file()
-            plaintext = _build_uagent_env_text(snapshot)
-            _write_text_atomic(sec_path, encrypt_env_document(plaintext))
-            print(
-                _("Created .env.sec: %(path)s", path=sec_path),
+                _("Updated .env.sec: %(path)s", path=sec_path),
                 file=sys.__stderr__,
             )
             return True
         except Exception as e:
             print(
-                _("[WARN] Failed to create .env.sec: %(err)s", err=e),
+                _(
+                    "[WARN] Failed to update .env.sec: %(err)s",
+                    err=describe_error(e),
+                ),
                 file=sys.__stderr__,
             )
             return False
 
+    # .env.sec is missing: create it from the current values, again
+    # without asking (the old CLI prompt's "y").
     try:
         ensure_key_file()
         plaintext = _build_uagent_env_text(snapshot)
         _write_text_atomic(sec_path, encrypt_env_document(plaintext))
-        print(_("Created .env.sec: %(path)s", path=sec_path), file=sys.__stderr__)
+        print(
+            _("Created .env.sec: %(path)s", path=sec_path),
+            file=sys.__stderr__,
+        )
         return True
     except Exception as e:
         print(
@@ -397,7 +301,6 @@ def validate_or_exit_startup_env(*, context: str) -> None:
         from .runtime_init import get_startup_uagent_env_snapshot
 
         _maybe_offer_envsec_sync(
-            context=context,
             env_snapshot=get_startup_uagent_env_snapshot(),
         )
     except Exception as e:

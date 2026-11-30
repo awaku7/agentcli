@@ -682,7 +682,7 @@ Implementation notes:
 - The load order is `.env` first, then `.env.sec` decrypted with `.uagent.key` if present.
 - Startup still loads these files early, but CLI startup can re-run the loader after workdir selection so a newly created `.env.sec` can take effect without restarting.
 - Treat this as startup-sensitive behavior: avoid relying on late mutations of cwd or secret files after import unless the reload path is used intentionally.
-- If the `.env.sec` sync prompt appears and the user answers `n`/`N`, the startup `UAGENT_*` snapshot is restored for the session and `.env.sec` is left unchanged.
+- Startup `.env.sec` sync never prompts: on mismatch the file is updated with the current `UAGENT_*` values, and a missing `.env.sec` is created from them.
 
 Documentation:
 
