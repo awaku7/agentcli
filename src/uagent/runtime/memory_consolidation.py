@@ -375,12 +375,44 @@ def run_startup_consolidation(
     A newer session with too few turns to consolidate, or one
     already covered, must not hide an older conversation whose
     startup pass failed: the scan continues past such rows instead
-    of stopping at the first one. Everything here is best-effort
-    and off the foreground path beyond a few store reads.
+    of stopping at the first one. Everything here is best-effort.
+
+    The scan runs on a daemon thread: the store reads are only "a
+    few" on a healthy disk, but on a slow one they take seconds to
+    minutes, and a session-store attach must not stall startup on
+    them. If the process exits before the scan finishes, nothing is
+    recorded and the next startup retries the same session. The
+    destination memory project is captured before the thread starts
+    for the same reason: a workdir switch while the scan is still
+    running must not redirect the previous session's notes into the
+    new workspace's memory.
     """
     try:
         if not consolidation_enabled() or store is None:
             return
+    except Exception:
+        return
+    project = ""
+    try:
+        from .memory_scope import resolve_memory_project
+
+        project = resolve_memory_project()
+    except Exception:
+        project = ""
+    thread = threading.Thread(
+        target=_run_startup_consolidation_scan,
+        args=(core, store),
+        kwargs={"current_session_id": current_session_id, "project": project},
+        name="uag-startup-consolidation",
+        daemon=True,
+    )
+    thread.start()
+
+
+def _run_startup_consolidation_scan(
+    core: Any, store: Any, *, current_session_id: str = "", project: str = ""
+) -> None:
+    try:
         # Filter candidates by the current session's stored project —
         # the workspace identifier the session rows actually carry.
         # resolve_memory_project() is the *destination* namespace for
@@ -396,6 +428,8 @@ def run_startup_consolidation(
                 session_project = str(current_row.get("project") or "")
         except Exception:
             session_project = ""
+        if not session_project:
+            session_project = project
         if not session_project:
             try:
                 from .memory_scope import resolve_memory_project
@@ -435,7 +469,9 @@ def run_startup_consolidation(
                 continue
             if _session_is_covered(sid, messages):
                 continue
-            run_session_end_consolidation(messages, core, session_id=sid)
+            run_session_end_consolidation(
+                messages, core, session_id=sid, project=project or None
+            )
             return
     except Exception:
         pass

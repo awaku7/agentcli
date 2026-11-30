@@ -241,3 +241,36 @@ def test_startup_banner_shows_google_and_anthropic_api_mode(
     )
 
     assert f"LLM API mode = {expected}" in banner
+
+
+def test_startup_banner_without_llmcapa_checks_skips_catalog_lookups(monkeypatch):
+    import uagent.llmcapa_util as llmcapa_util
+
+    monkeypatch.setattr(
+        settings, "_current_settings", settings.DecisionSettings("none", "cli")
+    )
+    monkeypatch.setenv("UAGENT_PROVIDER", "openai")
+    monkeypatch.setattr(runtime_banner, "_", lambda text: text)
+    monkeypatch.setattr(runtime_banner, "_startup_optional_model_infos", lambda: [])
+
+    calls = []
+    monkeypatch.setattr(
+        llmcapa_util,
+        "provider_allows_responses_api",
+        lambda *args, **kwargs: calls.append("responses") or True,
+    )
+    monkeypatch.setattr(
+        llmcapa_util,
+        "deprecated_model_warning",
+        lambda *args, **kwargs: calls.append("deprecation") or "deprecated",
+    )
+
+    banner = runtime_banner.build_startup_banner(
+        core=SimpleNamespace(),
+        workdir="workspace",
+        workdir_source="cli",
+        llmcapa_checks=False,
+    )
+
+    assert banner.startswith("[INFO] workdir = workspace (source: cli)")
+    assert calls == []

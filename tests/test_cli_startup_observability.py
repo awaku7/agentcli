@@ -2,7 +2,11 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 
-from uagent.cli_startup import _call_cli_startup_turn, _log_startup_file_message
+from uagent.cli_startup import (
+    _call_cli_startup_turn,
+    _log_startup_file_message,
+    _start_deferred_deprecation_warning,
+)
 from uagent.runtime.observability.content_runtime import capture_logged_message
 
 
@@ -195,3 +199,47 @@ def test_cli_startup_plugin_activation_is_disabled_for_sandbox(monkeypatch) -> N
     cli_startup._load_cli_startup_plugins(sandbox_enabled=False)
 
     assert activations == [False, True]
+
+
+def test_deferred_deprecation_warning_posts_notice(monkeypatch):
+    from uagent import llmcapa_util
+    from uagent.runtime import display_channel
+
+    monkeypatch.setattr(llmcapa_util, "current_model", lambda provider: "old-model")
+    monkeypatch.setattr(
+        llmcapa_util,
+        "deprecated_model_warning",
+        lambda model, provider: "model is deprecated",
+    )
+    posted = []
+    monkeypatch.setattr(
+        display_channel,
+        "post_notice",
+        lambda text, *, source: posted.append((text, source)),
+    )
+
+    thread = _start_deferred_deprecation_warning("openai")
+    thread.join(timeout=5)
+
+    assert posted == [("[WARN] model is deprecated", "startup")]
+
+
+def test_deferred_deprecation_warning_stays_silent_without_warning(monkeypatch):
+    from uagent import llmcapa_util
+    from uagent.runtime import display_channel
+
+    monkeypatch.setattr(llmcapa_util, "current_model", lambda provider: "model")
+    monkeypatch.setattr(
+        llmcapa_util, "deprecated_model_warning", lambda model, provider: None
+    )
+    posted = []
+    monkeypatch.setattr(
+        display_channel,
+        "post_notice",
+        lambda text, *, source: posted.append((text, source)),
+    )
+
+    thread = _start_deferred_deprecation_warning("openai")
+    thread.join(timeout=5)
+
+    assert posted == []

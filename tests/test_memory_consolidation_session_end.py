@@ -725,3 +725,43 @@ def test_switch_hook_falls_back_to_log_session_id(
     messages = _messages(2)
     util_cmd_session._consolidate_outgoing_session(messages, core=_Core())
     assert seen == [(len(messages), "20261115_001234")]
+
+
+def test_startup_consolidation_pins_the_project_captured_at_attach(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime import memory_consolidation, memory_scope
+
+    _use_jsonl(monkeypatch, repo_tmp_path)
+
+    # The resolution at attach time (before the scan thread starts)
+    # wins. A later resolution — e.g. after the user switches workdir
+    # while a slow scan is still running — must not redirect the
+    # previous session's notes into the new workspace's memory.
+    resolutions = iter(["proj-a", "proj-b"])
+    monkeypatch.setattr(
+        memory_scope,
+        "resolve_memory_project",
+        lambda: next(resolutions, "proj-b"),
+    )
+
+    projects: list[str] = []
+
+    def _fake_worker(messages, core, owner="", project=""):  # noqa: ANN001, ANN202
+        projects.append(project)
+        return True
+
+    monkeypatch.setattr(memory_consolidation, "_consolidation_worker", _fake_worker)
+
+    store = _FakeStore(
+        [_row("current"), _row("prev")],
+        {"prev": _messages(2)},
+    )
+    memory_consolidation.run_startup_consolidation(
+        None, store, current_session_id="current"
+    )
+    for _ in range(60):
+        if projects:
+            break
+        time.sleep(0.05)
+    assert projects == ["proj-a"]

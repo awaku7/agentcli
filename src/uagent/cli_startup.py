@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import subprocess
 import sys
+import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -69,6 +70,37 @@ def _preload_laya_torch_for_startup(
     """Never import host-side Laya dependencies during a sandboxed startup."""
     if not sandbox_enabled:
         preload(decision_settings)
+
+
+def _start_deferred_deprecation_warning(provider: str) -> threading.Thread:
+    """Surface the llmcapa deprecation warning off the startup path.
+
+    The CLI banner is built without the catalog-backed checks (the first
+    catalog load parses the whole bundled catalog), so the deprecation
+    warning for the current model is computed on a daemon thread and
+    posted as a notice once it is ready. Best-effort: any failure is
+    dropped silently, exactly like the banner's own fallback.
+    """
+
+    def _run() -> None:
+        try:
+            from .llmcapa_util import current_model, deprecated_model_warning
+
+            warn = deprecated_model_warning(current_model(provider), provider)
+            if not warn:
+                return
+            try:
+                from .runtime.display_channel import post_notice
+
+                post_notice("[WARN] " + warn, source="startup")
+            except Exception:
+                print("[WARN] " + warn, file=sys.stderr, flush=True)
+        except Exception:
+            pass
+
+    thread = threading.Thread(target=_run, name="uag-deprecation-warning", daemon=True)
+    thread.start()
+    return thread
 
 
 def _preload_provider_sdk(sdk_module: str) -> bool:
@@ -463,6 +495,7 @@ def run_cli_startup(
                 core=core,
                 workdir=decision.chosen_expanded,
                 workdir_source=decision.chosen_source,
+                llmcapa_checks=False,
             )
 
             _startup_timing_mark("banner")
@@ -497,6 +530,11 @@ def run_cli_startup(
 
             if banner:
                 print(banner, end="")
+
+            try:
+                _start_deferred_deprecation_warning(provider)
+            except Exception:
+                pass
 
             print(
                 "[INFO] "
