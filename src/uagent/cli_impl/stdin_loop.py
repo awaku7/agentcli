@@ -1054,8 +1054,22 @@ def _stdin_loop_impl(*, hook_runner=None) -> None:
                     # that served the reply in place must yield the
                     # terminal first (a no-op when the legacy reply
                     # path already suspended it).
-                    _suspend_console_view()
-                    text = _multiline_editor()
+                    suspended_view = _console_view
+                    view_was_suspended = _suspend_console_view()
+                    try:
+                        text = _multiline_editor()
+                    finally:
+                        # Resume the view as soon as the editor
+                        # closes, like the normal prompt's editor
+                        # path: the next read may be another reply,
+                        # and reply reads never restart a suspended
+                        # view, so without this the display stays in
+                        # the legacy mode after a multiline reply.
+                        if view_was_suspended and suspended_view is not None:
+                            try:
+                                suspended_view.start()
+                            except Exception:
+                                pass
                     if text is None:
                         _set_reply_status("replying_cancel")
                         with core.human_ask_lock:

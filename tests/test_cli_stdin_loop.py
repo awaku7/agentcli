@@ -398,6 +398,62 @@ def test_reply_is_served_by_a_running_view_in_place(monkeypatch, capsys) -> None
     assert events.get_nowait() == {"kind": "user", "text": "hello"}
 
 
+class _EditorReplyView(_LifecycleView):
+    """View whose reply line is the ``f`` editor request."""
+
+    def wait_reply(self, *, abort):
+        return "f"
+
+
+def test_reply_editor_resumes_the_view(monkeypatch) -> None:
+    # Regression: a human_ask reply of "f" suspends the view for the
+    # multiline editor but never resumed it, so the display stayed in
+    # the legacy mode after the reply (and a following ask fell back
+    # to the legacy [REPLY] prompt, since reply reads never restart a
+    # suspended view).  The editor path now resumes the view as soon
+    # as the editor closes, like the normal prompt's "f" path.
+    view = _EditorReplyView()
+    monkeypatch.setattr(stdin_loop, "_console_view", view)
+    fake_stdin = _FakeStdin(["hello\n"])
+    events: Queue = Queue()
+    ask_queue: Queue = Queue()
+    monkeypatch.setattr(core, "event_queue", events)
+    monkeypatch.setattr(core, "status_busy", False)
+    monkeypatch.setattr(core, "set_status", lambda _busy, _label="": None)
+    monkeypatch.setattr(core, "human_ask_message", "Proceed with the thing?")
+    _patch_common(monkeypatch, fake_stdin)
+    original_queue = core.human_ask_queue
+    with core.human_ask_lock:
+        core.human_ask_active = True
+        core.human_ask_is_password = False
+        core.human_ask_queue = ask_queue
+        core.human_ask_job_id = None
+        core.human_ask_prompt = ""
+        core.human_ask_multiline_active = False
+    monkeypatch.setattr(stdin_loop, "_can_use_textarea", lambda: True)
+
+    def fake_editor() -> str:
+        # The tool side consuming the reply clears the ask flag.
+        with core.human_ask_lock:
+            core.human_ask_active = False
+        return "multi\nreply"
+
+    monkeypatch.setattr(stdin_loop, "_multiline_editor", fake_editor)
+
+    stdin_loop._CLI_SHUTDOWN.clear()
+    try:
+        stdin_loop.stdin_loop()
+    finally:
+        stdin_loop._CLI_SHUTDOWN.clear()
+        with core.human_ask_lock:
+            core.human_ask_active = False
+            core.human_ask_queue = original_queue
+
+    assert ask_queue.get_nowait() == "multi\nreply"
+    assert view.suspend_calls == 1
+    assert view.start_calls == 1
+
+
 def test_password_reply_is_served_by_a_running_view_masked(monkeypatch) -> None:
     view = _LifecycleView()
     monkeypatch.setattr(stdin_loop, "_console_view", view)
