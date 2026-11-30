@@ -41,6 +41,13 @@ matching the SQLite selection-state behavior above.
 Run `tests/test_session_sqlite_commands.py` and `tests/test_session_search_command.py`
 when changing selection behavior.
 
+Terminal LLM request failures in the shared OpenAI-compatible round path
+(including vLLM) are appended to `<log-dir>/llm_errors.jsonl`. Records include
+the session, provider/model, exception type/status, a redacted error message,
+and message-role ordering diagnostics; prompt and response contents are not
+included. The default log directory is `~/.uag/logs` and can be overridden with
+`UAGENT_LOG_DIR`.
+
 Web workers reserve their own room before waiting for the process-wide worker
 lock. The waiting room reports `busy=true`, `label=QUEUED`; it becomes `BUSY`
 when execution starts and `IDLE` on completion. A second submission to that same
