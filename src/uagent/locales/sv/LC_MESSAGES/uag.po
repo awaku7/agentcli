@@ -5535,3 +5535,6 @@ msgstr "Resonemang"
 
 msgid "Reasoning (%(lines)d lines)"
 msgstr "Resonemang (%(lines)d rader)"
+
+msgid "Esc: cancel"
+msgstr "Esc: avbryt"

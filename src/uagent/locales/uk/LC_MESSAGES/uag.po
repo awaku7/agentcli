@@ -5610,3 +5610,6 @@ msgstr "Міркування"
 
 msgid "Reasoning (%(lines)d lines)"
 msgstr "Міркування (%(lines)d рядків)"
+
+msgid "Esc: cancel"
+msgstr "Esc: скасувати"

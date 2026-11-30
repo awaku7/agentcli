@@ -5650,3 +5650,6 @@ msgstr "Συλλογισμός"
 
 msgid "Reasoning (%(lines)d lines)"
 msgstr "Συλλογισμός (%(lines)d γραμμές)"
+
+msgid "Esc: cancel"
+msgstr "Esc: ακύρωση"

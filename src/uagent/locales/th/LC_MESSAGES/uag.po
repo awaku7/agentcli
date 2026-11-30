@@ -5500,3 +5500,6 @@ msgstr "การใช้เหตุผล"
 
 msgid "Reasoning (%(lines)d lines)"
 msgstr "การใช้เหตุผล (%(lines)d บรรทัด)"
+
+msgid "Esc: cancel"
+msgstr "Esc: ยกเลิก"

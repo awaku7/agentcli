@@ -5577,3 +5577,6 @@ msgstr "Päättely"
 
 msgid "Reasoning (%(lines)d lines)"
 msgstr "Päättely (%(lines)d riviä)"
+
+msgid "Esc: cancel"
+msgstr "Esc: peruuta"

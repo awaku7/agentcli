@@ -5504,3 +5504,6 @@ msgstr "तर्क"
 
 msgid "Reasoning (%(lines)d lines)"
 msgstr "तर्क (%(lines)d ओळी)"
+
+msgid "Esc: cancel"
+msgstr "Esc: रद्द करा"

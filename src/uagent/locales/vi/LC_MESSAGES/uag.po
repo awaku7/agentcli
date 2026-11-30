@@ -5383,3 +5383,6 @@ msgstr "Suy luận"
 
 msgid "Reasoning (%(lines)d lines)"
 msgstr "Suy luận (%(lines)d dòng)"
+
+msgid "Esc: cancel"
+msgstr "Esc: Hủy"

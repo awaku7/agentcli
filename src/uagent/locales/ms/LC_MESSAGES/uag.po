@@ -5267,3 +5267,6 @@ msgstr "Penaakulan"
 
 msgid "Reasoning (%(lines)d lines)"
 msgstr "Penaakulan (%(lines)d baris)"
+
+msgid "Esc: cancel"
+msgstr "Esc: Batal"

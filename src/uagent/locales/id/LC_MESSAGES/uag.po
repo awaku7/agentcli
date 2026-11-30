@@ -5404,3 +5404,6 @@ msgstr "Penalaran"
 
 msgid "Reasoning (%(lines)d lines)"
 msgstr "Penalaran (%(lines)d baris)"
+
+msgid "Esc: cancel"
+msgstr "Esc: Batal"

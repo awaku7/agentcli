@@ -5584,3 +5584,6 @@ msgstr "Redenering"
 
 msgid "Reasoning (%(lines)d lines)"
 msgstr "Redenering (%(lines)d regels)"
+
+msgid "Esc: cancel"
+msgstr "Esc: annuleren"

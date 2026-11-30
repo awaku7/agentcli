@@ -5533,3 +5533,6 @@ msgstr "যুক্তি"
 
 msgid "Reasoning (%(lines)d lines)"
 msgstr "যুক্তি (%(lines)d লাইন)"
+
+msgid "Esc: cancel"
+msgstr "Esc: বাতিল"

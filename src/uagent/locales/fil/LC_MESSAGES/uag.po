@@ -5336,3 +5336,6 @@ msgstr "Pangangatwiran"
 
 msgid "Reasoning (%(lines)d lines)"
 msgstr "Pangangatwiran (%(lines)d linya)"
+
+msgid "Esc: cancel"
+msgstr "Esc: Kanselahin"

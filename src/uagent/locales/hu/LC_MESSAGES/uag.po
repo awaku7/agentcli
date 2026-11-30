@@ -5607,3 +5607,6 @@ msgstr "Gondolkodás"
 
 msgid "Reasoning (%(lines)d lines)"
 msgstr "Gondolkodás (%(lines)d sor)"
+
+msgid "Esc: cancel"
+msgstr "Esc: mégse"

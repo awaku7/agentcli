@@ -5622,3 +5622,6 @@ msgstr "Рассуждение"
 
 msgid "Reasoning (%(lines)d lines)"
 msgstr "Рассуждение (%(lines)d строк)"
+
+msgid "Esc: cancel"
+msgstr "Esc: отмена"
