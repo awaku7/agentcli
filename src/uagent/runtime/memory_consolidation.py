@@ -381,17 +381,28 @@ def run_startup_consolidation(
     few" on a healthy disk, but on a slow one they take seconds to
     minutes, and a session-store attach must not stall startup on
     them. If the process exits before the scan finishes, nothing is
-    recorded and the next startup retries the same session.
+    recorded and the next startup retries the same session. The
+    destination memory project is captured before the thread starts
+    for the same reason: a workdir switch while the scan is still
+    running must not redirect the previous session's notes into the
+    new workspace's memory.
     """
     try:
         if not consolidation_enabled() or store is None:
             return
     except Exception:
         return
+    project = ""
+    try:
+        from .memory_scope import resolve_memory_project
+
+        project = resolve_memory_project()
+    except Exception:
+        project = ""
     thread = threading.Thread(
         target=_run_startup_consolidation_scan,
         args=(core, store),
-        kwargs={"current_session_id": current_session_id},
+        kwargs={"current_session_id": current_session_id, "project": project},
         name="uag-startup-consolidation",
         daemon=True,
     )
@@ -399,7 +410,7 @@ def run_startup_consolidation(
 
 
 def _run_startup_consolidation_scan(
-    core: Any, store: Any, *, current_session_id: str = ""
+    core: Any, store: Any, *, current_session_id: str = "", project: str = ""
 ) -> None:
     try:
         # Filter candidates by the current session's stored project —
@@ -417,6 +428,8 @@ def _run_startup_consolidation_scan(
                 session_project = str(current_row.get("project") or "")
         except Exception:
             session_project = ""
+        if not session_project:
+            session_project = project
         if not session_project:
             try:
                 from .memory_scope import resolve_memory_project
@@ -456,7 +469,9 @@ def _run_startup_consolidation_scan(
                 continue
             if _session_is_covered(sid, messages):
                 continue
-            run_session_end_consolidation(messages, core, session_id=sid)
+            run_session_end_consolidation(
+                messages, core, session_id=sid, project=project or None
+            )
             return
     except Exception:
         pass
