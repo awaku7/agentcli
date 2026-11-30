@@ -198,11 +198,21 @@ def test_runtime_reports_new_peers_and_answers_inquiries_without_enqueuing_them(
         assert reply is not None
         assert reply["message_kind"] == "status"
         assert reply["body"] == "receiver task purpose"
-        with store._connect() as connection:
-            request = connection.execute(
-                "SELECT status FROM messages WHERE message_id=?", (message_id,)
-            ).fetchone()
-        assert request["status"] == "accepted"
+        # The runtime sends the reply first and marks the request
+        # accepted right after, so the status can still read
+        # "claimed" at the moment the reply appears; wait for the
+        # transition instead of asserting a single read.
+        status = None
+        deadline = time.monotonic() + 3
+        while time.monotonic() < deadline and status != "accepted":
+            with store._connect() as connection:
+                request = connection.execute(
+                    "SELECT status FROM messages WHERE message_id=?", (message_id,)
+                ).fetchone()
+            status = request["status"]
+            if status != "accepted":
+                time.sleep(0.05)
+        assert status == "accepted"
         assert all(
             event.get("kind") != "local_message_received"
             for event in list(events.queue)
