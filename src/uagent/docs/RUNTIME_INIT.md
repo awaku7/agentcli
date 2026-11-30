@@ -20,10 +20,10 @@ What it covers (shared across CLI/Web/GUI):
 
 Design policy:
 
-- `runtime_init.py` is a compatibility/re-export layer and does not own most display behavior. Startup helpers can still print warnings and `.env.sec` sync messages to stderr, and may prompt during interactive CLI startup; UI code handles the startup banner and other presentation.
+- `runtime_init.py` is a compatibility/re-export layer and does not own most display behavior. Startup helpers can still print warnings and `.env.sec` sync messages to stderr; UI code handles the startup banner and other presentation.
 - Startup environment loading is best-effort. For `UAGENT_*`, pre-existing process environment values have highest priority, followed by `.env.sec`, `.env`, and application defaults. For other variables, `.env` is loaded with `override=False`, then values from `.env.sec` override it.
 - If `.uagent.key` exists in the current working directory, it is used to decrypt `.env.sec`.
-- If the `.env.sec` sync prompt appears later and the user declines (`n` / `N`), the startup `UAGENT_*` snapshot is restored for the session and `.env.sec` is not updated.
+- The startup `UAGENT_*` snapshot is restored after dotenv loading, so `.env.sec` values never override explicitly pre-existing process values.
 
 ______________________________________________________________________
 
@@ -44,8 +44,7 @@ Notes:
 
 - `.env.sec` is decrypted via `uag_envsec.decrypt_text`.
 - If `.uagent.key` exists in the current working directory, it is used as the key file.
-- `.env.sec` synchronization is checked during startup environment validation. On mismatch, an interactive CLI asks whether to update the file (`y`), apply `.env.sec` values to the current session (`s`), or leave it unchanged (`N`).
-- When input cannot be requested (for example, non-interactive startup), the current `UAGENT_*` snapshot is merged into `.env.sec` and written. If `.env.sec` is absent, non-interactive startup creates it from the snapshot.
+- `.env.sec` synchronization is checked during startup environment validation. Startup never prompts about it: on mismatch, the current `UAGENT_*` snapshot is merged into `.env.sec` and written; if `.env.sec` is absent, it is created from the snapshot.
 - If decryption fails, a warning is printed to stderr:
   - `[WARN] Failed to decrypt .env.sec: ...`
 

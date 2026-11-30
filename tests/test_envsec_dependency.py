@@ -65,7 +65,6 @@ def test_session_secret_is_not_saved_or_compared(tmp_path: Path, monkeypatch) ->
 
     before = sec_path.read_bytes()
     offered = runtime_env._maybe_offer_envsec_sync(
-        context="cli",
         env_snapshot={
             "UAGENT_KEEP": "1",
             "UAGENT_SESSION_SECRET": "launch-two",
@@ -99,7 +98,6 @@ def test_sync_update_preserves_stored_runtime_only_keys(
     )
 
     offered = runtime_env._maybe_offer_envsec_sync(
-        context="web",
         env_snapshot={"UAGENT_KEEP": "2"},
     )
     assert offered is True
@@ -221,3 +219,54 @@ def test_startup_decrypt_warning_names_error_type(
     load_dotenv_custom()
     err = capsys.readouterr().err
     assert "Failed to decrypt .env.sec: InvalidTag" in err
+
+
+def test_sync_updates_mismatch_without_prompting(tmp_path: Path, monkeypatch) -> None:
+    # Startup never asks about .env.sec anymore: a mismatch is updated
+    # with the current values, exactly as answering "y" used to do.
+    from uag_envsec import ensure_key_file
+
+    from uagent.envsec_util import encrypt_env_document
+
+    monkeypatch.setattr(runtime_env, "get_startup_workdir", lambda: tmp_path)
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("UAGENT_ENVSEC_KEY_BACKEND", "file")
+    ensure_key_file()
+
+    def _no_input(*args, **kwargs):
+        raise AssertionError("startup must not prompt for .env.sec sync")
+
+    monkeypatch.setattr("builtins.input", _no_input)
+
+    sec_path = tmp_path / ".env.sec"
+    sec_path.write_text(encrypt_env_document("UAGENT_KEEP=1\n"), encoding="utf-8")
+
+    offered = runtime_env._maybe_offer_envsec_sync(
+        env_snapshot={"UAGENT_KEEP": "2"},
+    )
+    assert offered is True
+    assert runtime_env._read_envsec_plaintext(sec_path) == "UAGENT_KEEP=2\n"
+
+
+def test_sync_creates_missing_envsec_without_prompting(
+    tmp_path: Path, monkeypatch
+) -> None:
+    # A missing .env.sec is created from the current values without
+    # asking (the old CLI prompt's "y").
+    monkeypatch.setattr(runtime_env, "get_startup_workdir", lambda: tmp_path)
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("UAGENT_ENVSEC_KEY_BACKEND", "file")
+
+    def _no_input(*args, **kwargs):
+        raise AssertionError("startup must not prompt for .env.sec sync")
+
+    monkeypatch.setattr("builtins.input", _no_input)
+
+    offered = runtime_env._maybe_offer_envsec_sync(
+        env_snapshot={"UAGENT_KEEP": "1"},
+    )
+    assert offered is True
+    sec_path = tmp_path / ".env.sec"
+    assert runtime_env._read_envsec_plaintext(sec_path) == "UAGENT_KEEP=1\n"
