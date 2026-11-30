@@ -653,6 +653,7 @@ class SubAgentRunner:
             "completion_tokens": 0,
             "total_tokens": 0,
         }
+        self._usage_by_model: Dict[tuple[str, str], Dict[str, int]] = {}
         self._usage_lock = Lock()
 
     def discard_pending_handoff_result(self, dispatch: SubAgentDispatch) -> bool:
@@ -719,14 +720,32 @@ class SubAgentRunner:
     # Cost tracking
     # ------------------------------------------------------------------
 
-    def _accumulate_usage(self, usage: Dict[str, int]) -> None:
+    def _accumulate_usage(
+        self,
+        usage: Dict[str, int],
+        *,
+        provider: str = "",
+        model_name: str = "",
+    ) -> None:
         with self._usage_lock:
             for k in ("prompt_tokens", "completion_tokens", "total_tokens"):
                 self._total_usage[k] += int(usage.get(k, 0) or 0)
+            key = (str(provider or ""), str(model_name or ""))
+            bucket = self._usage_by_model.setdefault(
+                key,
+                {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
+            )
+            for k in ("prompt_tokens", "completion_tokens", "total_tokens"):
+                bucket[k] += int(usage.get(k, 0) or 0)
 
     def get_total_usage(self) -> Dict[str, int]:
         with self._usage_lock:
             return dict(self._total_usage)
+
+    def get_usage_by_model(self) -> Dict[tuple[str, str], Dict[str, int]]:
+        """Cumulative usage split by (provider, model)."""
+        with self._usage_lock:
+            return {key: dict(bucket) for key, bucket in self._usage_by_model.items()}
 
     def get_total_cost_estimate(
         self,
@@ -734,19 +753,62 @@ class SubAgentRunner:
         provider: str | None = None,
         model_name: str | None = None,
     ) -> Dict[str, Any] | None:
-        """Estimate cumulative cost from tracked usage via llmcapa pricing."""
-        usage = self.get_total_usage()
+        """Estimate cumulative cost from tracked usage via llmcapa pricing.
+
+        Each model's usage is priced at that model's rates: with
+        ``model_name``, only that model's usage is priced; without it,
+        every model's subtotal is priced separately and summed, so a
+        multi-model history is never priced as a single model.
+        """
         try:
             from uagent.llmcapa_util import estimate_cost
-
-            return estimate_cost(
-                int(usage.get("prompt_tokens", 0) or 0),
-                int(usage.get("completion_tokens", 0) or 0),
-                model_name,
-                provider,
-            )
         except Exception:
             return None
+        by_model = self.get_usage_by_model()
+        selected = [
+            (key, bucket)
+            for key, bucket in by_model.items()
+            if (not model_name or key[1] == model_name)
+            and (not provider or key[0] == provider)
+        ]
+        if not selected:
+            if model_name or provider:
+                # A filter was given but no usage bucket matches it:
+                # that model has no usage, so there is no cost to
+                # report. Falling back to the cumulative totals would
+                # price other models' usage at this model's rates.
+                return None
+            usage = self.get_total_usage()
+            try:
+                return estimate_cost(
+                    int(usage.get("prompt_tokens", 0) or 0),
+                    int(usage.get("completion_tokens", 0) or 0),
+                    model_name,
+                    provider,
+                )
+            except Exception:
+                return None
+        estimates: list[Dict[str, Any]] = []
+        for (bucket_provider, bucket_model), bucket in selected:
+            try:
+                est = estimate_cost(
+                    int(bucket.get("prompt_tokens", 0) or 0),
+                    int(bucket.get("completion_tokens", 0) or 0),
+                    bucket_model or model_name,
+                    bucket_provider or provider,
+                )
+            except Exception:
+                est = None
+            if est:
+                estimates.append(est)
+        if not estimates:
+            return None
+        if len(estimates) == 1:
+            return estimates[0]
+        return {
+            "cost": sum(float(est.get("cost") or 0) for est in estimates),
+            "currency": estimates[0].get("currency", "USD"),
+        }
 
     @staticmethod
     def _usage_with_cost(
@@ -776,6 +838,7 @@ class SubAgentRunner:
         with self._usage_lock:
             for k in self._total_usage:
                 self._total_usage[k] = 0
+            self._usage_by_model.clear()
 
     # ------------------------------------------------------------------
     # Persistent log
@@ -1424,10 +1487,14 @@ class SubAgentRunner:
                 meta = response.usage_metadata
                 pt = getattr(meta, "prompt_token_count", 0) or 0
                 ct = getattr(meta, "candidates_token_count", 0) or 0
+                # Thoughts tokens are generated output but are not part of
+                # candidates_token_count; the reported total includes them.
+                thoughts = getattr(meta, "thoughts_token_count", 0) or 0
+                reported_total = getattr(meta, "total_token_count", 0) or 0
                 usage = {
                     "prompt_tokens": pt,
-                    "completion_tokens": ct,
-                    "total_tokens": pt + ct,
+                    "completion_tokens": ct + thoughts,
+                    "total_tokens": reported_total or (pt + ct + thoughts),
                 }
             return (response.text or "", usage)
 
@@ -1445,6 +1512,10 @@ class SubAgentRunner:
             usage: Dict[str, int] = {}
             if hasattr(response, "usage") and response.usage:
                 it = getattr(response.usage, "input_tokens", 0) or 0
+                # Cache reads/creations are input tokens billed separately;
+                # input_tokens alone excludes them.
+                it += getattr(response.usage, "cache_read_input_tokens", 0) or 0
+                it += getattr(response.usage, "cache_creation_input_tokens", 0) or 0
                 ot = getattr(response.usage, "output_tokens", 0) or 0
                 usage = {
                     "prompt_tokens": it,
@@ -2092,7 +2163,7 @@ class SubAgentRunner:
         raw_output = strip_sentinel(latest_raw) if completion_sentinel else latest_raw
         executed_agent_rounds = 1 + int(outcome.followup_rounds)
 
-        self._accumulate_usage(total_usage)
+        self._accumulate_usage(total_usage, provider=provider, model_name=model_name)
         llm_usage = self._usage_with_cost(
             total_usage,
             provider=provider,

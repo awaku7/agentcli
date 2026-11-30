@@ -1,0 +1,113 @@
+from __future__ import annotations
+
+import sys
+from types import SimpleNamespace
+
+from uagent.tools.sub_agent_tool import SubAgentRunner
+
+
+def _usage(prompt: int, completion: int) -> dict[str, int]:
+    return {
+        "prompt_tokens": prompt,
+        "completion_tokens": completion,
+        "total_tokens": prompt + completion,
+    }
+
+
+def test_usage_accumulates_per_model_and_in_total() -> None:
+    runner = SubAgentRunner()
+    runner._accumulate_usage(_usage(10, 5), provider="openai", model_name="model-a")
+    runner._accumulate_usage(_usage(3, 2), provider="openai", model_name="model-a")
+    runner._accumulate_usage(_usage(100, 50), provider="claude", model_name="model-b")
+
+    assert runner.get_total_usage() == _usage(113, 57)
+    by_model = runner.get_usage_by_model()
+    assert by_model[("openai", "model-a")] == _usage(13, 7)
+    assert by_model[("claude", "model-b")] == _usage(100, 50)
+
+    runner.reset_usage()
+    assert runner.get_total_usage() == _usage(0, 0)
+    assert runner.get_usage_by_model() == {}
+
+
+def test_cost_estimate_prices_each_model_at_its_own_rates(monkeypatch) -> None:
+    def fake_estimate_cost(prompt, completion, model_name, provider):
+        rate = 10 if model_name == "model-a" else 1
+        return {"cost": (prompt + completion) * rate, "currency": "USD"}
+
+    monkeypatch.setattr("uagent.llmcapa_util.estimate_cost", fake_estimate_cost)
+    runner = SubAgentRunner()
+    runner._accumulate_usage(_usage(10, 5), provider="openai", model_name="model-a")
+    runner._accumulate_usage(_usage(100, 50), provider="claude", model_name="model-b")
+
+    total = runner.get_total_cost_estimate()
+    assert total == {"cost": 15 * 10 + 150 * 1, "currency": "USD"}
+
+    only_a = runner.get_total_cost_estimate(model_name="model-a")
+    assert only_a == {"cost": 15 * 10, "currency": "USD"}
+
+    # A filter that matches no bucket must not price other models'
+    # usage at the requested model's rates.
+    assert runner.get_total_cost_estimate(model_name="model-unused") is None
+    assert runner.get_total_cost_estimate(provider="unused-provider") is None
+    assert (
+        runner.get_total_cost_estimate(provider="claude", model_name="model-a") is None
+    )
+
+
+def test_gemini_single_round_counts_thoughts_tokens(monkeypatch) -> None:
+    class _Config:
+        def __init__(self, **kwargs):
+            self.kwargs = kwargs
+
+    types_module = SimpleNamespace(
+        GenerateContentConfig=_Config,
+        AutomaticFunctionCallingConfig=None,
+    )
+    genai_module = SimpleNamespace(types=types_module)
+    google_module = SimpleNamespace(genai=genai_module)
+    monkeypatch.setitem(sys.modules, "google", google_module)
+    monkeypatch.setitem(sys.modules, "google.genai", genai_module)
+    monkeypatch.setitem(sys.modules, "google.genai.types", types_module)
+
+    runner = SubAgentRunner()
+    response = SimpleNamespace(
+        text="ok",
+        usage_metadata=SimpleNamespace(
+            prompt_token_count=10,
+            candidates_token_count=5,
+            thoughts_token_count=3,
+            total_token_count=18,
+        ),
+    )
+    client = SimpleNamespace(
+        models=SimpleNamespace(generate_content=lambda **kwargs: response)
+    )
+
+    text, usage = runner._call_llm_single_round(
+        "gemini", client, "gemini-test", "sys", "user", 0
+    )
+
+    assert text == "ok"
+    assert usage == {"prompt_tokens": 10, "completion_tokens": 8, "total_tokens": 18}
+
+
+def test_claude_single_round_counts_cache_tokens() -> None:
+    runner = SubAgentRunner()
+    response = SimpleNamespace(
+        content=[SimpleNamespace(text="ok")],
+        usage=SimpleNamespace(
+            input_tokens=10,
+            output_tokens=5,
+            cache_read_input_tokens=100,
+            cache_creation_input_tokens=20,
+        ),
+    )
+    client = SimpleNamespace(messages=SimpleNamespace(create=lambda **kwargs: response))
+
+    text, usage = runner._call_llm_single_round(
+        "claude", client, "claude-test", "sys", "user", 0
+    )
+
+    assert text == "ok"
+    assert usage == {"prompt_tokens": 130, "completion_tokens": 5, "total_tokens": 135}
