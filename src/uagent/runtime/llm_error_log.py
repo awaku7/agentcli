@@ -52,10 +52,15 @@ def _message_role_diagnostics(messages: Any) -> dict[str, Any]:
 
 
 def _redacted_error_text(error: BaseException) -> str:
-    # Mask the complete exception text before truncating it. Cutting
-    # first can split a quoted secret so the masker no longer
-    # recognizes it, and the unmasked tail would be stored as-is.
-    text = str(error).replace("\r", " ").replace("\n", " ")
+    # Mask the complete exception text before changing its shape or
+    # truncating it. The masker's header patterns anchor on line
+    # boundaries, so flattening newlines first would let a credential
+    # followed by more text pass through in plaintext; cutting first
+    # can likewise split a quoted secret so the masker no longer
+    # recognizes it. Mask again after flattening to catch anything
+    # the joined lines make recognizable, and truncate last.
+    text = str(mask_args(str(error), truncate=False))
+    text = text.replace("\r", " ").replace("\n", " ")
     text = re.sub(r"\s+", " ", text).strip()
     return str(mask_args(text, truncate=False))[:1000]
 

@@ -84,6 +84,35 @@ def test_record_llm_error_masks_long_quoted_secret_before_truncating(
     store.close()
 
 
+def test_record_llm_error_masks_authorization_header_before_flattening(
+    tmp_path,
+) -> None:
+    store, session_id, core = _core_with_store(tmp_path)
+    # The masker recognizes the header credential only at a line
+    # boundary: flattening the newlines before masking would persist
+    # the token in plaintext.
+    token = "abc123" + "def456tokenXYZ"
+    error = _BadRequestError(
+        "Authentication failed\nAuthorization: Bearer "
+        + token
+        + "\nUpstream rejected request"
+    )
+
+    llm_error_log.record_llm_error(
+        core=core,
+        provider="openai",
+        model="gpt-test",
+        error=error,
+        messages=[{"role": "user", "content": "not stored"}],
+    )
+
+    events = store.list_llm_error_events(session_id)
+    assert len(events) == 1
+    assert token not in events[0]["error"]
+    assert "\n" not in events[0]["error"]
+    store.close()
+
+
 def test_record_llm_error_without_a_store_is_a_noop() -> None:
     llm_error_log.record_llm_error(
         core=None,
