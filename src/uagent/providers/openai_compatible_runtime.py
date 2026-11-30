@@ -281,6 +281,12 @@ class OpenAICompatibleRuntime:
                 or deepseek_tool_search_enabled
             ),
         )
+        if self._provider == "vllm" and self._transport != "responses":
+            # Some hosted vLLM gateways require every system message to be
+            # consolidated at the beginning of the Chat Completions history.
+            from .llm_llama_cpp import normalize_llama_cpp_messages
+
+            messages = normalize_llama_cpp_messages(messages)
         if self._provider == "sarashina" and self._transport != "responses":
             messages = sanitize_sarashina_messages(messages)
         tool_specs = plan.tool_specs
