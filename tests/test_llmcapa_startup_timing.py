@@ -52,3 +52,44 @@ def test_capability_miss_during_catalog_load_is_not_cached(monkeypatch):
         assert calls["n"] == calls_after_hit
     finally:
         llmcapa_util._get_capability_cached.cache_clear()
+
+
+def test_concurrent_capability_lookups_share_one_catalog_load(monkeypatch):
+    """Two threads missing the cache together must not each pay the load.
+
+    The first llmcapa lookup parses the whole bundled catalog. Before
+    the lookups were serialized, the startup banner and a background
+    worker could miss at the same time and each run a full load (tens
+    of seconds on a slow disk), racing the load itself.
+    """
+    import threading
+    import time
+
+    capability = SimpleNamespace()
+    calls = {"n": 0}
+
+    def slow_get(*_args, **_kwargs):
+        calls["n"] += 1
+        time.sleep(0.25)
+        return capability
+
+    stub = SimpleNamespace(get=slow_get)
+    monkeypatch.setitem(sys.modules, "llmcapa", stub)
+    llmcapa_util._get_capability_cached.cache_clear()
+    barrier = threading.Barrier(2)
+    results = []
+
+    def lookup():
+        barrier.wait()
+        results.append(llmcapa_util.get_capability("test-model", "openai"))
+
+    threads = [threading.Thread(target=lookup) for _ in range(2)]
+    try:
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        assert results == [capability, capability]
+        assert calls["n"] == 1
+    finally:
+        llmcapa_util._get_capability_cached.cache_clear()

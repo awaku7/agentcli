@@ -318,8 +318,18 @@ def _decision_model_info() -> tuple[str, str]:
     return provider, model or default_models[provider]
 
 
-def build_startup_banner(*, core: Any, workdir: str, workdir_source: str) -> str:
-    """Build startup info lines as a single text block."""
+def build_startup_banner(
+    *, core: Any, workdir: str, workdir_source: str, llmcapa_checks: bool = True
+) -> str:
+    """Build startup info lines as a single text block.
+
+    With ``llmcapa_checks`` False, the two catalog-backed lookups (the
+    per-model Responses verdict and the deprecation warning) are skipped:
+    the first catalog load parses the whole bundled catalog and must not
+    sit on a startup path that has to reach the prompt quickly. The
+    Responses verdict then uses the static provider set, and the caller
+    surfaces the deprecation warning separately once startup is done.
+    """
 
     lines: list[str] = []
 
@@ -659,15 +669,18 @@ def build_startup_banner(*, core: Any, workdir: str, workdir_source: str) -> str
                     from ..providers.llm_lmstudio import responses_endpoint_available
 
                     _responses_supported = responses_endpoint_available(core)
-            else:
+            elif llmcapa_checks:
                 with measure_detail("banner.llmcapa.responses_support"):
                     _responses_supported = provider_allows_responses_api(
                         provider, _banner_model
                     )
-            with measure_detail("banner.llmcapa.deprecation"):
-                _dep_warn = deprecated_model_warning(_banner_model, provider)
-                if _dep_warn:
-                    lines.append("[WARN] " + _dep_warn)
+            else:
+                _responses_supported = provider in RESPONSES_PROVIDERS
+            if llmcapa_checks:
+                with measure_detail("banner.llmcapa.deprecation"):
+                    _dep_warn = deprecated_model_warning(_banner_model, provider)
+                    if _dep_warn:
+                        lines.append("[WARN] " + _dep_warn)
         except Exception:
             _responses_supported = provider in RESPONSES_PROVIDERS
 

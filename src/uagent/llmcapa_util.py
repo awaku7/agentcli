@@ -8,6 +8,7 @@ shrink thresholds, max-token clamping, and :model display.
 from __future__ import annotations
 
 import json
+import threading
 from functools import lru_cache
 from typing import Any
 from urllib.parse import quote, urlsplit, urlunsplit
@@ -188,6 +189,7 @@ def _lookup_capability(
 
 _capability_cache: dict[tuple[str, str, bool], Any] = {}
 _CAPABILITY_CACHE_MAXSIZE = 256
+_lookup_lock = threading.Lock()
 
 
 def _get_capability_cached(
@@ -202,16 +204,26 @@ def _get_capability_cached(
     the model as unknown. Misses are therefore looked up again on the
     next call; once the catalog is loaded they are cheap in-memory
     lookups.
+
+    Cache misses are serialized on ``_lookup_lock``: the first catalog
+    load parses the whole bundled catalog, and two threads missing at
+    the same time (e.g. the startup banner and a background worker)
+    must not each pay it — or race the load and observe the transient
+    miss above. A caller that arrives mid-load waits for it and then
+    reuses the loaded catalog.
     """
     key = (model_id, provider_key, scoped_only)
     if key in _capability_cache:
         return _capability_cache[key]
-    result = _lookup_capability(model_id, provider_key, scoped_only)
-    if result is not None:
-        if len(_capability_cache) >= _CAPABILITY_CACHE_MAXSIZE:
-            _capability_cache.clear()
-        _capability_cache[key] = result
-    return result
+    with _lookup_lock:
+        if key in _capability_cache:
+            return _capability_cache[key]
+        result = _lookup_capability(model_id, provider_key, scoped_only)
+        if result is not None:
+            if len(_capability_cache) >= _CAPABILITY_CACHE_MAXSIZE:
+                _capability_cache.clear()
+            _capability_cache[key] = result
+        return result
 
 
 def _clear_capability_cache() -> None:

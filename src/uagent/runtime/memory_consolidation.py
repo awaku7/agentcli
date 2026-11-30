@@ -375,12 +375,33 @@ def run_startup_consolidation(
     A newer session with too few turns to consolidate, or one
     already covered, must not hide an older conversation whose
     startup pass failed: the scan continues past such rows instead
-    of stopping at the first one. Everything here is best-effort
-    and off the foreground path beyond a few store reads.
+    of stopping at the first one. Everything here is best-effort.
+
+    The scan runs on a daemon thread: the store reads are only "a
+    few" on a healthy disk, but on a slow one they take seconds to
+    minutes, and a session-store attach must not stall startup on
+    them. If the process exits before the scan finishes, nothing is
+    recorded and the next startup retries the same session.
     """
     try:
         if not consolidation_enabled() or store is None:
             return
+    except Exception:
+        return
+    thread = threading.Thread(
+        target=_run_startup_consolidation_scan,
+        args=(core, store),
+        kwargs={"current_session_id": current_session_id},
+        name="uag-startup-consolidation",
+        daemon=True,
+    )
+    thread.start()
+
+
+def _run_startup_consolidation_scan(
+    core: Any, store: Any, *, current_session_id: str = ""
+) -> None:
+    try:
         # Filter candidates by the current session's stored project —
         # the workspace identifier the session rows actually carry.
         # resolve_memory_project() is the *destination* namespace for
