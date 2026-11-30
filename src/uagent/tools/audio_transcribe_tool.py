@@ -491,6 +491,22 @@ def _meta_transcribe(*, path: str, model: str, language: str = "") -> dict[str, 
     return {**payload, "text": str(text).strip()}
 
 
+def _record_tool_error(exc: BaseException, *, provider: str, model: str) -> None:
+    try:
+        from ..runtime.llm_error_log import record_tool_error
+
+        record_tool_error(provider=provider, model=model, error=exc)
+    except Exception:
+        # Diagnostics must never interfere with tool error handling.
+        pass
+    try:
+        from ..runtime.observability.runtime import mark_active_tool_span_failed
+
+        mark_active_tool_span_failed(type(exc).__name__)
+    except Exception:
+        pass
+
+
 def run_tool(args: dict[str, Any]) -> str:
     raw_path = get_path(args, "path", "")
     remote_url = get_str(args, "url", "")
@@ -571,6 +587,7 @@ def run_tool(args: dict[str, Any]) -> str:
                 itn_format=itn_format,
             )
         except Exception as exc:
+            _record_tool_error(exc, provider=provider, model=model)
             return make_response(
                 False,
                 _(
@@ -603,6 +620,7 @@ def run_tool(args: dict[str, Any]) -> str:
         try:
             payload = _meta_transcribe(path=safe_path, model=model, language=language)
         except Exception as exc:
+            _record_tool_error(exc, provider=provider, model=model)
             return make_response(
                 False,
                 _(
@@ -637,6 +655,7 @@ def run_tool(args: dict[str, Any]) -> str:
                 api_key = env_get("UAGENT_GEMINI_API_KEY")
                 client = genai.Client(api_key=api_key)
         except Exception as e:
+            _record_tool_error(e, provider=provider, model=model)
             return make_response(
                 False, f"Failed to initialize Gemini/VertexAI client: {e}"
             )
@@ -686,6 +705,7 @@ def run_tool(args: dict[str, Any]) -> str:
             resp_language = language
             duration = None
         except Exception as exc:
+            _record_tool_error(exc, provider=provider, model=model)
             return make_response(
                 False,
                 _(
@@ -700,6 +720,7 @@ def run_tool(args: dict[str, Any]) -> str:
         try:
             client = _make_client(provider)
         except Exception as exc:
+            _record_tool_error(exc, provider=provider, model=model)
             return make_response(False, str(exc))
 
         transcribe_kwargs: dict[str, Any] = {
@@ -718,6 +739,7 @@ def run_tool(args: dict[str, Any]) -> str:
                 transcribe_kwargs["file"] = fin
                 resp = client.audio.transcriptions.create(**transcribe_kwargs)
         except Exception as exc:
+            _record_tool_error(exc, provider=provider, model=model)
             return make_response(
                 False,
                 _(

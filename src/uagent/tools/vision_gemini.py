@@ -37,6 +37,22 @@ def _img_env(
     return default
 
 
+def _record_tool_error(exc: BaseException, *, provider: str, model: str) -> None:
+    try:
+        from ..runtime.llm_error_log import record_tool_error
+
+        record_tool_error(provider=provider, model=model, error=exc)
+    except Exception:
+        # Diagnostics must never interfere with tool error handling.
+        pass
+    try:
+        from ..runtime.observability.runtime import mark_active_tool_span_failed
+
+        mark_active_tool_span_failed(type(exc).__name__)
+    except Exception:
+        pass
+
+
 def analyze_image_gemini(
     provider: str,
     image_path: str,
@@ -156,6 +172,7 @@ def analyze_image_gemini(
             or _("result.no_description", default="[No description generated]")
         )
     except Exception as e:
+        _record_tool_error(e, provider=provider, model=model_name)
         return _(
             "err.analysis", default="Error during image analysis: {error}", error=e
         )

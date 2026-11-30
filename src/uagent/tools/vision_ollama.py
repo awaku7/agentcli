@@ -64,6 +64,18 @@ def _ollama_base_url() -> str:
     return base_url.rstrip("/")
 
 
+def _record_tool_error(exc: BaseException, *, provider: str, model: str) -> None:
+    # No span marking here: the failure re-raises to the centralized
+    # tool runner, whose tool.failed event marks the execute_tool span.
+    try:
+        from ..runtime.llm_error_log import record_tool_error
+
+        record_tool_error(provider=provider, model=model, error=exc)
+    except Exception:
+        # Diagnostics must never interfere with tool error handling.
+        pass
+
+
 def analyze_image_ollama(*, image_path: str, prompt: str | None) -> str:
     """Analyze an image using Ollama native chat API."""
 
@@ -130,6 +142,7 @@ def analyze_image_ollama(*, image_path: str, prompt: str | None) -> str:
             timeout=timeout_sec,
         )
     except Exception as e:
+        _record_tool_error(e, provider="ollama", model=model)
         raise RuntimeError(
             _(
                 "err.request_failed",
@@ -154,6 +167,7 @@ def analyze_image_ollama(*, image_path: str, prompt: str | None) -> str:
     try:
         data = resp.json()
     except Exception as e:
+        _record_tool_error(e, provider="ollama", model=model)
         raise RuntimeError(
             _(
                 "err.invalid_json",

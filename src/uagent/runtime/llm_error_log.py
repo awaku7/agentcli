@@ -6,6 +6,11 @@ deleted together with the session. Prompt and response contents are
 deliberately excluded. Role ordering is retained to help diagnose
 request-shape errors such as misplaced system messages. Recording is
 best-effort and must never interrupt the LLM flow.
+
+Media tools (image generation/editing, vision analysis, speech
+synthesis, transcription) have no core; they record through
+``record_tool_error``, which reaches the same table via the session
+store carried on the process-wide tool callbacks.
 """
 
 from __future__ import annotations
@@ -65,6 +70,29 @@ def _redacted_error_text(error: BaseException) -> str:
     return str(mask_args(text, truncate=False))[:1000]
 
 
+def _write_error_event(
+    store: Any,
+    session_id: Any,
+    *,
+    provider: str,
+    model: str,
+    error: BaseException,
+    messages: Any,
+) -> None:
+    status_code = getattr(error, "status_code", None)
+    if status_code is not None and not isinstance(status_code, (int, float, str)):
+        status_code = str(status_code)[:80]
+    store.record_llm_error_event(
+        str(session_id),
+        provider=str(provider)[:80],
+        model=str(model)[:160],
+        error_type=type(error).__name__[:160],
+        status_code=None if status_code is None else str(status_code)[:80],
+        error=_redacted_error_text(error),
+        **_message_role_diagnostics(messages),
+    )
+
+
 def record_llm_error(
     *,
     core: Any,
@@ -91,20 +119,51 @@ def record_llm_error(
         )
         if not session_id:
             return
-        status_code = getattr(error, "status_code", None)
-        if status_code is not None and not isinstance(status_code, (int, float, str)):
-            status_code = str(status_code)[:80]
-        store.record_llm_error_event(
-            str(session_id),
-            provider=str(provider)[:80],
-            model=str(model)[:160],
-            error_type=type(error).__name__[:160],
-            status_code=None if status_code is None else str(status_code)[:80],
-            error=_redacted_error_text(error),
-            **_message_role_diagnostics(messages),
+        _write_error_event(
+            store,
+            session_id,
+            provider=provider,
+            model=model,
+            error=error,
+            messages=messages,
         )
     except Exception:
         return
 
 
-__all__ = ["record_llm_error"]
+def record_tool_error(
+    *,
+    provider: str,
+    model: str,
+    error: BaseException,
+) -> None:
+    """Record a redacted media-tool failure via the tool callbacks.
+
+    Tools have no core; the session store and session id arrive through
+    the process-wide tool callbacks set by ``session_store_attach``.
+    Without them nothing is recorded. Message diagnostics are empty:
+    tool calls have no conversation message list.
+    """
+    try:
+        # Imported lazily: llm_error_log must not import tools.context
+        # at module level (the tools package imports runtime modules).
+        from ..tools.context import get_callbacks
+
+        callbacks = get_callbacks()
+        store = getattr(callbacks, "session_store", None)
+        session_id = getattr(callbacks, "session_id", None)
+        if store is None or not session_id:
+            return
+        _write_error_event(
+            store,
+            session_id,
+            provider=provider,
+            model=model,
+            error=error,
+            messages=None,
+        )
+    except Exception:
+        return
+
+
+__all__ = ["record_llm_error", "record_tool_error"]
