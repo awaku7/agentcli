@@ -323,6 +323,10 @@ class _LifecycleView:
         self.stop_calls = 0
         self.reply_begins: list = []
         self.reply_ends = 0
+        self.reply_echoes: list = []
+
+    def echo_reply(self, text) -> None:
+        self.reply_echoes.append(text)
 
     def start(self) -> None:
         self.start_calls += 1
@@ -387,6 +391,9 @@ def test_reply_is_served_by_a_running_view_in_place(monkeypatch, capsys) -> None
             core.human_ask_queue = original_queue
 
     assert ask_queue.get_nowait() == "answer"
+    # The answer is echoed into the view's document, next to the
+    # question, so it stays on screen after it is submitted.
+    assert view.reply_echoes == ["answer"]
     # The running view answered in place: it was never suspended,
     # the legacy reply prompt never ran, and the question (which
     # lives in the view's document) was not replayed anywhere.
@@ -452,6 +459,8 @@ def test_reply_editor_resumes_the_view(monkeypatch) -> None:
     assert ask_queue.get_nowait() == "multi\nreply"
     assert view.suspend_calls == 1
     assert view.start_calls == 1
+    # The editor's answer is echoed into the view's document too.
+    assert view.reply_echoes == ["multi\nreply"]
 
 
 def test_password_reply_is_served_by_a_running_view_masked(monkeypatch) -> None:
