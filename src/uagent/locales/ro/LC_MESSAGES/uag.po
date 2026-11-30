@@ -5613,3 +5613,6 @@ msgstr "Raționament"
 
 msgid "Reasoning (%(lines)d lines)"
 msgstr "Raționament (%(lines)d linii)"
+
+msgid "Esc: cancel"
+msgstr "Esc: anulează"

@@ -5570,3 +5570,6 @@ msgstr "Úvaha"
 
 msgid "Reasoning (%(lines)d lines)"
 msgstr "Úvaha (%(lines)d řádků)"
+
+msgid "Esc: cancel"
+msgstr "Esc: zrušit"

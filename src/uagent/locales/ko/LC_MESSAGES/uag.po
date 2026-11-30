@@ -5347,3 +5347,6 @@ msgstr "추론"
 
 msgid "Reasoning (%(lines)d lines)"
 msgstr "추론 (%(lines)d 줄)"
+
+msgid "Esc: cancel"
+msgstr "Esc: 취소"

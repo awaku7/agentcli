@@ -5575,3 +5575,6 @@ msgstr "Akıl yürütme"
 
 msgid "Reasoning (%(lines)d lines)"
 msgstr "Akıl yürütme (%(lines)d satır)"
+
+msgid "Esc: cancel"
+msgstr "Esc: iptal"

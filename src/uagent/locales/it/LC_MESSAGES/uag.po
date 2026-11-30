@@ -5627,3 +5627,6 @@ msgstr "Ragionamento"
 
 msgid "Reasoning (%(lines)d lines)"
 msgstr "Ragionamento (%(lines)d righe)"
+
+msgid "Esc: cancel"
+msgstr "Esc: annulla"

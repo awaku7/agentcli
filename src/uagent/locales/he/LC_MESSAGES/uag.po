@@ -5441,3 +5441,6 @@ msgstr "הנמקה"
 
 msgid "Reasoning (%(lines)d lines)"
 msgstr "הנמקה (%(lines)d שורות)"
+
+msgid "Esc: cancel"
+msgstr "Esc: ביטול"

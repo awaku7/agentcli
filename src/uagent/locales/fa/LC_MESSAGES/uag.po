@@ -5489,3 +5489,6 @@ msgstr "استدلال"
 
 msgid "Reasoning (%(lines)d lines)"
 msgstr "استدلال (%(lines)d خط)"
+
+msgid "Esc: cancel"
+msgstr "Esc: لغو"

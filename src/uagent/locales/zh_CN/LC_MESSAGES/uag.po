@@ -5329,3 +5329,6 @@ msgstr "推理"
 
 msgid "Reasoning (%(lines)d lines)"
 msgstr "推理 (%(lines)d 行)"
+
+msgid "Esc: cancel"
+msgstr "Esc: 取消"

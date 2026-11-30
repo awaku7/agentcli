@@ -5590,3 +5590,6 @@ msgstr "Үндэслэл"
 
 msgid "Reasoning (%(lines)d lines)"
 msgstr "Үндэслэл (%(lines)d мөр)"
+
+msgid "Esc: cancel"
+msgstr "Esc: Цуцлах"

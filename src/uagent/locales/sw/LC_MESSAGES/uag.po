@@ -5446,3 +5446,6 @@ msgstr "Hoja"
 
 msgid "Reasoning (%(lines)d lines)"
 msgstr "Hoja (%(lines)d mistari)"
+
+msgid "Esc: cancel"
+msgstr "Esc: Ghairi"

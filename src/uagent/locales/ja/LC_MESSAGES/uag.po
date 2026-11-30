@@ -5882,3 +5882,6 @@ msgstr "思考"
 
 msgid "Reasoning (%(lines)d lines)"
 msgstr "思考（%(lines)d行）"
+
+msgid "Esc: cancel"
+msgstr "Esc: キャンセル"

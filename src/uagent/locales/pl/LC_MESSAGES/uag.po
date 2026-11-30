@@ -5617,3 +5617,6 @@ msgstr "Rozumowanie"
 
 msgid "Reasoning (%(lines)d lines)"
 msgstr "Rozumowanie (%(lines)d wierszy)"
+
+msgid "Esc: cancel"
+msgstr "Esc: anuluj"

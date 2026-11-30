@@ -1281,6 +1281,33 @@ def test_view_message_during_generation_queues_after_no():
             view.stop()
 
 
+def test_view_message_during_generation_escape_cancels():
+    from prompt_toolkit.input import create_pipe_input
+
+    document = dc.OutputDocument()
+    with create_pipe_input() as pipe:
+        view = _busy_view(pipe, document)
+        try:
+            pipe.send_text("draft message\r")
+            assert _wait_for(lambda: view._confirm_text == "draft message")
+            pipe.send_text("\x1b")
+            # Esc cancels the question: nothing is queued, echoed or
+            # interrupted, and the message is back in the input
+            # buffer, editable — submitting it again reopens the
+            # confirmation with the same text.
+            assert _wait_for(lambda: view._confirm_text is None)
+            assert view._submissions.empty()
+            assert view._priority.empty()
+            assert "draft message" not in _document_text(document)
+            assert view._input_buffer.text == "draft message"
+            pipe.send_text("\r")
+            assert _wait_for(lambda: view._confirm_text == "draft message")
+            pipe.send_text("\x1b")
+            assert _wait_for(lambda: view._confirm_text is None)
+        finally:
+            view.stop()
+
+
 def test_view_message_during_generation_enter_interrupts():
     from prompt_toolkit.input import create_pipe_input
 

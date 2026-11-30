@@ -51,8 +51,9 @@ Input during generation (stage 2b, second half): the input area
 stays live while a turn runs.  A message submitted while busy opens
 an interrupt confirmation on its own line above the input area —
 Enter/y interrupts the turn and sends the message next, n queues
-it.  Commands (``:``-prefixed) skip the question and queue
-directly.  Queued lines dispatch in FIFO order once the turn ends;
+it, and Esc cancels the question, returning the message to the
+input area unsent.  Commands (``:``-prefixed) skip the question
+and queue directly.  Queued lines dispatch in FIFO order once the turn ends;
 their document echo carries a pending marker until the moment they
 are dispatched.  The confirmation never interrupts by default: a
 human_ask preempting it (the view suspends) or the turn simply
@@ -1762,6 +1763,18 @@ class ConsoleView:
             self._finish_confirmation(text, interrupt=interrupt)
             self._reset_input_buffer()
 
+    def _cancel_confirmation(self) -> None:
+        """Cancel the open confirmation, returning the text to the input.
+
+        Nothing is sent or queued.  The message stays in the input
+        buffer, which becomes editable again as soon as the
+        confirmation closes (the buffer's read-only state is keyed
+        on a confirmation being open), so the user can keep editing
+        the message or submit it again later.
+        """
+        if self._take_confirmation() is not None:
+            self._invalidate()
+
     def _finish_confirmation(self, text: str, *, interrupt: bool) -> None:
         """Carry out a decided (or defaulted) confirmation outcome.
 
@@ -1836,7 +1849,9 @@ class ConsoleView:
                     "Interrupt the current response and send this "
                     "message now?  Enter/y: interrupt   n: queue"
                 ),
-            )
+            ),
+            ("class:confirm", "   "),
+            ("class:confirm", _("Esc: cancel")),
         ]
 
     # -- internals ------------------------------------------------------
@@ -2210,9 +2225,12 @@ class ConsoleView:
 
         @bindings.add("n", filter=confirming)
         @bindings.add("N", filter=confirming)
-        @bindings.add("escape", filter=confirming)
         def _confirm_queue(event: Any) -> None:
             self._resolve_confirmation(interrupt=False)
+
+        @bindings.add("escape", filter=confirming)
+        def _confirm_cancel(event: Any) -> None:
+            self._cancel_confirmation()
 
         @bindings.add("pageup")
         def _page_up(event: Any) -> None:

@@ -5631,3 +5631,6 @@ msgstr "Überlegung"
 
 msgid "Reasoning (%(lines)d lines)"
 msgstr "Überlegung (%(lines)d Zeilen)"
+
+msgid "Esc: cancel"
+msgstr "Esc: Abbrechen"

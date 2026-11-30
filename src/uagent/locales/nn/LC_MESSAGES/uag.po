@@ -5260,3 +5260,6 @@ msgstr "Resonnering"
 
 msgid "Reasoning (%(lines)d lines)"
 msgstr "Resonnering (%(lines)d linjer)"
+
+msgid "Esc: cancel"
+msgstr "Esc: avbryt"
