@@ -1,6 +1,6 @@
 {
   "ja": {
-    "tool.description": "参加中のローカルUAG endpointを一覧表示するか、指定したendpointへテキストメッセージを送信します。A2Aでは明示的なinbox取得も可能です。",
+    "tool.description": "参加中のローカルUAG endpointと公開済みの作業状況を一覧表示するか、指定endpointへ状況照会を送信します。受信本文は会話へ取り込まず、受信側が公開した作業状況だけを返信します。A2Aでは明示的に状況返信を取得できます。",
     "tool.status_sharing_description": "作業状況の共有では、action='list' のときにこの endpoint の現在の workdir と任意の purpose もメタデータとして公開します。human_ask は使いません。",
     "x_search_terms": [
       "ローカルUAG",
@@ -9,9 +9,9 @@
       "UAG間メッセージ",
       "ローカルメッセージ送信"
     ],
-    "param.action.description": "操作: %(action_list)s で参加中peerを一覧表示、%(action_send)s でメッセージ送信、A2Aのみ %(action_inbox)s でこのendpointのinboxを明示的に取得します。",
+    "param.action.description": "操作: %(action_list)s で参加中peerを一覧表示、%(action_send)s で公開済み作業状況を照会、A2Aのみ %(action_inbox)s で状況返信を明示的に取得します。",
     "param.recipient.description": "送信（%(action_send)s）時はpeer一覧にある宛先endpoint_idを指定します。",
-    "param.message.description": "選択したpeerへ送るテキスト。%(action_send)s 時に必須です。",
+    "param.message.description": "peerへの任意の短い状況照会。本文は受信側の会話へ取り込まれず、返信内容は公開済みの作業状況に限られます。",
     "param.purpose.description": "action='list' のときに、同じスコープのローカル UAG peer へ公開する、いまのタスクの短い要約（任意）。プロンプト全文や、関係のない情報・私的な情報は入れないでください。",
     "err.disabled": "このendpointはローカルメッセージに参加していません。UAGENT_LOCAL_MESSAGING設定を確認してプロセスを再起動してください。",
     "err.missing_recipient": "peer一覧にある endpoint_id を指定してください。",

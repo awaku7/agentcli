@@ -16,7 +16,6 @@ from .. import tools
 from ..runtime import runtime_init as _runtime_init
 from ..runtime.execution import lifecycle_execution
 from ..runtime.local_messaging import (
-    accept_incoming_message,
     local_messaging_enabled,
     safe_message_preview,
     start_host_local_messaging,
@@ -467,22 +466,24 @@ class ScheckWorker(QtCore.QObject):
                             )
                         continue
 
-                    if kind == "local_message_received":
-                        _runtime = getattr(core, "_local_messaging_runtime", None)
+                    if kind == "local_status_received":
                         _message = (
                             ev.get("message")
                             if isinstance(ev.get("message"), dict)
                             else {}
                         )
-
-                        _accepted_event = accept_incoming_message(_runtime, _message)
-                        if _accepted_event is None:
-                            print(
-                                _("[LOCAL] Incoming message was rejected or expired.")
-                            )
-                            continue
-                        ev = _accepted_event
-                        kind = ev["kind"]
+                        print(
+                            _("[LOCAL] Status from %(sender)s: %(status)s")
+                            % {
+                                "sender": safe_message_preview(
+                                    str(_message.get("sender_endpoint_id") or "peer")
+                                ),
+                                "status": safe_message_preview(
+                                    str(_message.get("body") or "")
+                                ),
+                            }
+                        )
+                        continue
 
                     if kind == "command":
                         command_text = ev.get("text", "")

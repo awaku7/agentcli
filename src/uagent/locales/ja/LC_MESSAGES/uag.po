@@ -752,6 +752,11 @@ msgstr "[LOCAL] 現在オンラインの他のUAGピアはいません。"
 msgid "[LOCAL] Available UAG peers:"
 msgstr "[LOCAL] 利用可能なUAGピア:"
 
+
+#: src/uagent/cli_impl/main.py
+#, python-format
+msgid "[LOCAL] Status from %(sender)s: %(status)s"
+msgstr "[LOCAL] %(sender)s の作業状況: %(status)s"
 #: src/uagent/cli_impl/main.py
 msgid "[LOCAL] Incoming message was rejected or expired."
 msgstr "[LOCAL] 受信メッセージは拒否されたか、有効期限切れです。"

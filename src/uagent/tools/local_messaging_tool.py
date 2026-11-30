@@ -3,7 +3,13 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from ..runtime.local_messaging import external_message_text, local_endpoint_is_active
+from ..runtime.local_messaging import (
+    MESSAGE_KIND_REQUEST,
+    MESSAGE_KIND_STATUS,
+    answer_status_request,
+    external_message_text,
+    local_endpoint_is_active,
+)
 from .arg_util import get_str
 from .context import get_callbacks
 from .i18n_helper import make_tool_translator
@@ -48,14 +54,12 @@ TOOL_SPEC: dict[str, Any] = {
         "description": _(
             "tool.description",
             default=(
-                "List participating local UAG peers with their shared workdir and "
-                "purpose, optionally publishing this endpoint's short current purpose "
-                "(max 500 characters), or send a targeted text message. Work-status "
-                "metadata is shared directly with same-scope peers without a "
-                "human_ask confirmation; arbitrary incoming messages retain their "
-                "existing confirmation behavior. The current endpoint must be "
-                "participating. Explicit inbox retrieval is supported only by an "
-                "enabled A2A task."
+                "List participating local UAG peers and their published status, "
+                "optionally publishing this endpoint's short current task purpose "
+                "(max 500 characters), or ask a peer for its status. Incoming request "
+                "text is never added to the conversation; the peer replies only with "
+                "its explicitly published purpose. The current endpoint must be "
+                "participating. A2A tasks may explicitly retrieve status replies."
             ),
         )
         + " "
@@ -90,9 +94,9 @@ TOOL_SPEC: dict[str, Any] = {
                     "description": _(
                         "param.action.description",
                         default=(
-                            "Action: %(action_list)s participating peers, %(action_send)s a "
-                            "message, or (A2A only) %(action_inbox)s to explicitly retrieve "
-                            "messages from this endpoint's inbox."
+                            "Action: %(action_list)s participating peers, %(action_send)s "
+                            "a peer for its published status, or (A2A only) %(action_inbox)s "
+                            "to explicitly retrieve status replies."
                         ),
                         action_list="list",
                         action_send="send",
@@ -127,8 +131,9 @@ TOOL_SPEC: dict[str, Any] = {
                     "description": _(
                         "param.message.description",
                         default=(
-                            "Text to send to the selected peer; required for "
-                            "%(action_send)s."
+                            "Optional brief question sent to the selected peer. Its text "
+                            "is not injected into the peer's conversation; the peer "
+                            "returns only its published task purpose."
                         ),
                         action_send="send",
                     ),
@@ -196,7 +201,10 @@ def run_tool(args: dict[str, Any]) -> str:
                 )
             if action == "send":
                 recipient = get_str(args, "recipient", "").strip()
-                message = get_str(args, "message", "")
+                message = (
+                    get_str(args, "message", "").strip()
+                    or "Please share your current task status."
+                )
                 if not recipient:
                     return _json_error(
                         "MISSING_RECIPIENT",
@@ -207,7 +215,9 @@ def run_tool(args: dict[str, Any]) -> str:
                     )
                 message_id = store.send_message(endpoint_id, recipient, message)
                 return _json_ok(
-                    status="pending", message_id=message_id, recipient=recipient
+                    status="status_request_pending",
+                    message_id=message_id,
+                    recipient=recipient,
                 )
             if action == "inbox":
                 if str(getattr(runtime, "entrypoint", "")) != "a2a":
@@ -239,6 +249,17 @@ def run_tool(args: dict[str, Any]) -> str:
                     message_id = str(message.get("message_id") or "")
                     if not message_id:
                         continue
+                    message_kind = str(
+                        message.get("message_kind") or MESSAGE_KIND_REQUEST
+                    )
+                    if message_kind != MESSAGE_KIND_STATUS:
+                        answer_status_request(
+                            store,
+                            endpoint_id,
+                            str(getattr(runtime, "purpose", "") or ""),
+                            message,
+                        )
+                        continue
                     if not store.decide_message(endpoint_id, message_id, accepted=True):
                         continue
                     sender = str(message.get("sender_endpoint_id") or "")
@@ -247,7 +268,7 @@ def run_tool(args: dict[str, Any]) -> str:
                             "message_id": message_id,
                             "sender_endpoint_id": sender,
                             "created_at": float(message.get("created_at") or 0),
-                            "message": external_message_text(
+                            "status": external_message_text(
                                 sender, str(message.get("body") or "")
                             ),
                         }
