@@ -220,7 +220,7 @@ Importing UAG by itself does not install OTel. Exporter/dependency/bootstrap fai
 
 Observability configuration is server/process controlled. Browser payloads, A2A messages, tool arguments, prompts, responses, memory content, artifacts, and file contents cannot enable tracing or content capture on their own.
 
-`UAGENT_OTEL_CAPTURE_CONTENT` defaults to OFF. The OTel adapter applies a metadata allow/filter boundary before exporter submission. Authentication/session secrets and raw identity/scope fields remain excluded even when content capture is enabled.
+`UAGENT_OTEL_CAPTURE_CONTENT` defaults to OFF. The OTel adapter applies a metadata allow/filter boundary before exporter submission. Authentication/session secrets and personal identity claims (OIDC subject, display name, email, groups) remain excluded even when content capture is enabled. Opaque scope identifiers (session, room, project, and principal IDs) are ordinary correlation metadata and may be exported, for example as `gen_ai.conversation.id`.
 
 **GenAI semconv 1.44 content (breaking change):** The adapter does not export the
 old UAG-specific content event. Reviewed `user_input` and `assistant_output`
@@ -321,8 +321,7 @@ See `DEVELOP_OBSERVABILITY_PHASE4C.md` for the focused implementation/operator n
 Never export raw values such as:
 
 - Authorization/Cookie values, access/refresh/ID/session tokens, client secrets;
-- `principal_id`, OIDC subject/display name/groups;
-- room/project/session identifiers by default;
+- OIDC subject/display name/groups and email addresses;
 - prompt/response/reasoning/tool-result/memory/artifact/file bodies by default, except the explicitly enabled and reviewed Phase 4A content categories above;
 - Memory/retrieval queries, Decision Log reasons, item IDs, memory IDs, or references.
 

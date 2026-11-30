@@ -146,6 +146,73 @@ def test_chat_span_end_records_genai_metrics() -> None:
     assert [value for value, _ in op_output] == [30]
 
 
+# Instrument names defined by semantic-conventions-genai v0.1.0.
+_V010_METRIC_NAMES = frozenset(
+    {
+        "gen_ai.client.operation.duration",
+        "gen_ai.client.inference.duration",
+        "gen_ai.client.embeddings.duration",
+        "gen_ai.client.invoke_agent.duration",
+        "gen_ai.client.inference.time_to_first_chunk",
+        "gen_ai.client.inference.time_per_output_chunk",
+        "gen_ai.server.request.duration",
+        "gen_ai.server.time_per_output_token",
+        "gen_ai.server.time_to_first_token",
+        "gen_ai.invoke_agent.duration",
+        "gen_ai.invoke_agent.inference_calls",
+        "gen_ai.invoke_agent.tool_calls",
+        "gen_ai.execute_tool.duration",
+        "gen_ai.retrieval.duration",
+        "gen_ai.client.inference.usage.input_tokens",
+        "gen_ai.client.inference.usage.output_tokens",
+        "gen_ai.client.inference.usage.cache_read.input_tokens",
+        "gen_ai.client.inference.usage.cache_write.input_tokens",
+        "gen_ai.client.inference.usage.reasoning.output_tokens",
+        "gen_ai.client.inference.operation.input_tokens",
+        "gen_ai.client.inference.operation.output_tokens",
+        "gen_ai.client.embeddings.operation.input_tokens",
+    }
+)
+
+
+def test_emitted_metric_names_exist_in_pinned_conventions() -> None:
+    meter = FakeMeter()
+    backend = _backend(meter)
+    with backend.start_span("invoke_agent", attributes={"uag.agent.name": "uag"}):
+        with backend.start_span(
+            "chat",
+            attributes={"uag.llm.provider": "openai", "uag.llm.model": "gpt-x"},
+        ) as span:
+            span.set_attribute("uag.tokens.reported.input", 120)
+            span.set_attribute("uag.tokens.reported.output", 30)
+            span.set_attribute("gen_ai.usage.cache_read.input_tokens", 40)
+            span.set_attribute("gen_ai.usage.cache_write.input_tokens", 10)
+            span.set_attribute("gen_ai.usage.reasoning.output_tokens", 5)
+        with backend.start_span(
+            "execute_tool", attributes={"uag.tool.name": "run_shell"}
+        ):
+            pass
+
+    recorded = set(meter.counters) | set(meter.histograms)
+    assert recorded <= _V010_METRIC_NAMES
+    # The lock is only meaningful if every instrument family UAG emits
+    # today was actually exercised above.
+    assert recorded == {
+        "gen_ai.client.inference.usage.input_tokens",
+        "gen_ai.client.inference.usage.output_tokens",
+        "gen_ai.client.inference.usage.cache_read.input_tokens",
+        "gen_ai.client.inference.usage.cache_write.input_tokens",
+        "gen_ai.client.inference.usage.reasoning.output_tokens",
+        "gen_ai.client.inference.duration",
+        "gen_ai.client.inference.operation.input_tokens",
+        "gen_ai.client.inference.operation.output_tokens",
+        "gen_ai.execute_tool.duration",
+        "gen_ai.invoke_agent.duration",
+        "gen_ai.invoke_agent.inference_calls",
+        "gen_ai.invoke_agent.tool_calls",
+    }
+
+
 def test_tool_span_records_execute_tool_duration() -> None:
     meter = FakeMeter()
     backend = _backend(meter)

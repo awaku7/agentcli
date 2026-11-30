@@ -1,9 +1,20 @@
-"""OpenTelemetry-specific semantic mapping for UAG operations."""
+"""OpenTelemetry-specific semantic mapping for UAG operations.
+
+The standard names and values produced here target the OpenTelemetry
+GenAI semantic conventions as released in
+``open-telemetry/semantic-conventions-genai`` **v0.1.0** (see
+``GENAI_SEMCONV_VERSION``). The conventions remain in Development
+status, so when a future release renames something, this module and
+its pin are the single place to update.
+"""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Any, Mapping
+
+# The semantic-conventions-genai release this mapping targets.
+GENAI_SEMCONV_VERSION = "0.1.0"
 
 # Project internal aliases to standard OTel attributes only at the adapter boundary.
 _STANDARD_ATTRIBUTE_ALIASES = {
@@ -134,4 +145,4 @@ def map_span(
     return MappedSpan(op, mapped)
 
 
-__all__ = ["MappedSpan", "map_attributes", "map_span"]
+__all__ = ["GENAI_SEMCONV_VERSION", "MappedSpan", "map_attributes", "map_span"]

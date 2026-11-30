@@ -115,6 +115,10 @@ def apply_turn_context_to_current_agent_span(turn_context: TurnContext) -> None:
     try:
         observability_span.set_attribute("uag.entry_point", turn_context.entry_point)
         observability_span.set_attribute("uag.auth.kind", turn_context.authn_kind)
+        if turn_context.session_id:
+            observability_span.set_attribute(
+                "gen_ai.conversation.id", turn_context.session_id
+            )
     except Exception:
         pass
     correlation_state = _CURRENT_AGENT_CORRELATION_STATE.get()
@@ -153,6 +157,10 @@ def lifecycle_execution(
     if effective_turn_context is not None:
         span_attributes["uag.entry_point"] = effective_turn_context.entry_point
         span_attributes["uag.auth.kind"] = effective_turn_context.authn_kind
+        if effective_turn_context.session_id:
+            span_attributes["gen_ai.conversation.id"] = (
+                effective_turn_context.session_id
+            )
     backend = get_observability_backend()
     is_web_root = bool(
         effective_turn_context is not None

@@ -424,6 +424,31 @@ def test_phase4b_attaches_once_to_canonical_agent_span(monkeypatch) -> None:
     assert backend.spans[0].attributes["uag.agent.lifecycle_status"] == "completed"
 
 
+def test_conversation_id_attached_at_span_start_and_on_late_resolution(
+    monkeypatch,
+) -> None:
+    backend = _Backend()
+    turn = TurnContext.from_identity(
+        IdentityContext("local", True, "local"),
+        session_id="session-late",
+        entry_point="cli",
+    )
+    monkeypatch.setattr(
+        "uagent.runtime.observability.bootstrap.get_observability_backend",
+        lambda: backend,
+    )
+
+    # Web shape: the turn is known when the span opens.
+    with lifecycle_execution(turn_context=turn):
+        pass
+    assert backend.initial_attributes[0]["gen_ai.conversation.id"] == "session-late"
+
+    # CLI/A2A shape: the span opens first and the turn is resolved inside.
+    with lifecycle_execution():
+        apply_turn_context_to_current_agent_span(turn)
+    assert backend.spans[1].attributes["gen_ai.conversation.id"] == "session-late"
+
+
 def test_phase4b_late_turn_resolution_attempt_is_terminal(monkeypatch) -> None:
     backend = _Backend()
     turn = TurnContext.from_identity(

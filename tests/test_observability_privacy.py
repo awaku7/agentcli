@@ -5,13 +5,11 @@ from uagent.runtime.observability.privacy import sanitize_attributes
 from uagent.runtime.observability.semantic_mapping import map_span
 
 
-def test_privacy_filter_excludes_identity_secrets_and_content_by_default() -> None:
+def test_privacy_filter_excludes_secrets_and_content_by_default() -> None:
     safe = sanitize_attributes(
         {
             "uag.tool.name": "read_file",
             "authorization": "Bearer secret",
-            "session_id": "session-1",
-            "principal_id": "user-A",
             "gen_ai.input.messages.content": "private prompt",
             "uag.status": "ok",
         }
@@ -20,7 +18,30 @@ def test_privacy_filter_excludes_identity_secrets_and_content_by_default() -> No
     assert safe == {"uag.tool.name": "read_file", "uag.status": "ok"}
 
 
-def test_capture_content_never_allows_identity_or_secret_fields() -> None:
+def test_scope_identifiers_are_exported() -> None:
+    # Session/room/project/principal identifiers are ordinary correlation
+    # metadata (for example gen_ai.conversation.id); the privacy filter
+    # blocks credentials and personal identity claims, not opaque IDs.
+    safe = sanitize_attributes(
+        {
+            "session_id": "session-1",
+            "principal_id": "user-A",
+            "room_id": "shared",
+            "project_id": "project-1",
+            "gen_ai.conversation.id": "session-1",
+        }
+    )
+
+    assert safe == {
+        "session_id": "session-1",
+        "principal_id": "user-A",
+        "room_id": "shared",
+        "project_id": "project-1",
+        "gen_ai.conversation.id": "session-1",
+    }
+
+
+def test_capture_content_never_allows_secret_fields() -> None:
     safe = sanitize_attributes(
         {
             "uag.content": "operator-enabled content",
@@ -30,7 +51,7 @@ def test_capture_content_never_allows_identity_or_secret_fields() -> None:
         capture_content=True,
     )
 
-    assert safe == {"uag.content": "operator-enabled content"}
+    assert safe == {"uag.content": "operator-enabled content", "room_id": "shared"}
 
 
 def test_token_usage_metrics_are_preserved_while_credentials_are_blocked() -> None:

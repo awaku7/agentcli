@@ -121,6 +121,56 @@ def test_registered_legacy_provider_emits_chat_span_and_token_metrics(
     assert span.status[-1] == ("ok", None)
 
 
+def test_fallback_chat_span_carries_conversation_id(monkeypatch) -> None:
+    from uagent.runtime.identity_context import (
+        IdentityContext,
+        TurnContext,
+        bind_turn_context,
+    )
+
+    backend = _install_backend(monkeypatch)
+    core = SimpleNamespace(_last_responses_usage=None)
+    turn = TurnContext(
+        principal_id="local",
+        room_id="room-1",
+        project_id="demo",
+        session_id="session-xyz",
+        entry_point="cli",
+        authenticated=True,
+        authn_kind="local",
+    )
+    identity = IdentityContext(
+        principal_id="local", authenticated=True, authn_kind="local"
+    )
+    with bind_turn_context(turn, identity_context=identity):
+        with observability_runtime.fallback_chat_span(
+            provider="openai",
+            model="gpt-test",
+            request_input=[{"role": "user", "content": "hello"}],
+            core=core,
+        ):
+            pass
+
+    assert backend.spans[0]["attributes"]["gen_ai.conversation.id"] == "session-xyz"
+
+
+def test_fallback_chat_span_without_turn_context_has_no_conversation_id(
+    monkeypatch,
+) -> None:
+    backend = _install_backend(monkeypatch)
+    core = SimpleNamespace(_last_responses_usage=None)
+
+    with observability_runtime.fallback_chat_span(
+        provider="openai",
+        model="gpt-test",
+        request_input=[{"role": "user", "content": "hello"}],
+        core=core,
+    ):
+        pass
+
+    assert "gen_ai.conversation.id" not in backend.spans[0]["attributes"]
+
+
 def test_fallback_usage_uses_current_response_even_when_smaller(monkeypatch) -> None:
     backend = _install_backend(monkeypatch)
     core = SimpleNamespace(

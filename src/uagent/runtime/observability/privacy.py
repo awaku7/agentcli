@@ -10,14 +10,10 @@ _ALWAYS_BLOCKED_FRAGMENTS = (
     "password",
     "secret",
     "client_secret",
-    "principal_id",
     "subject",
     "display_name",
     "email",
     "group",
-    "room_id",
-    "project_id",
-    "session_id",
 )
 _CONTENT_FRAGMENTS = (
     "content",
