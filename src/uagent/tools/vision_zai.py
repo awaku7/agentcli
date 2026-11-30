@@ -130,6 +130,22 @@ def _get_zai_vision_client_and_model():
     return client, model
 
 
+def _record_tool_error(exc: BaseException, *, provider: str, model: str) -> None:
+    try:
+        from ..runtime.llm_error_log import record_tool_error
+
+        record_tool_error(provider=provider, model=model, error=exc)
+    except Exception:
+        # Diagnostics must never interfere with tool error handling.
+        pass
+    try:
+        from ..runtime.observability.runtime import mark_active_tool_span_failed
+
+        mark_active_tool_span_failed(type(exc).__name__)
+    except Exception:
+        pass
+
+
 def analyze_image_zai(*, image_path: str, prompt: str | None) -> str:
     """Analyze an image using Z.AI (GLM-4.6V) via chat completions."""
     client, model = _get_zai_vision_client_and_model()
@@ -172,6 +188,7 @@ def analyze_image_zai(*, image_path: str, prompt: str | None) -> str:
             (content or "").strip() or _("warn.empty", default="[WARN] empty response")
         )
     except Exception as e:
+        _record_tool_error(e, provider="zai", model=model)
         err = str(e)
         if "image" in err.lower() or "vision" in err.lower():
             return json.dumps(

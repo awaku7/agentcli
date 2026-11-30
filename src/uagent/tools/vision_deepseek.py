@@ -56,6 +56,22 @@ def _get_deepseek_client():
     return OpenAI(api_key=api_key, base_url=base_url)
 
 
+def _record_tool_error(exc: BaseException, *, provider: str, model: str) -> None:
+    try:
+        from ..runtime.llm_error_log import record_tool_error
+
+        record_tool_error(provider=provider, model=model, error=exc)
+    except Exception:
+        # Diagnostics must never interfere with tool error handling.
+        pass
+    try:
+        from ..runtime.observability.runtime import mark_active_tool_span_failed
+
+        mark_active_tool_span_failed(type(exc).__name__)
+    except Exception:
+        pass
+
+
 def analyze_image_deepseek(*, image_path: str, prompt: str | None) -> str:
     client = _get_deepseek_client()
     model = (
@@ -123,6 +139,7 @@ def analyze_image_deepseek(*, image_path: str, prompt: str | None) -> str:
             (content or "").strip() or _("warn.empty", default="[WARN] empty response")
         )
     except Exception as e:
+        _record_tool_error(e, provider="deepseek", model=model)
         err = str(e)
         if "image_url" in err or "image" in err.lower():
             return json.dumps(

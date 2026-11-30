@@ -365,6 +365,22 @@ def _mime_for_format(fmt: str) -> str:
     return f"audio/{f}"
 
 
+def _record_tool_error(exc: BaseException, *, provider: str, model: str) -> None:
+    try:
+        from ..runtime.llm_error_log import record_tool_error
+
+        record_tool_error(provider=provider, model=model, error=exc)
+    except Exception:
+        # Diagnostics must never interfere with tool error handling.
+        pass
+    try:
+        from ..runtime.observability.runtime import mark_active_tool_span_failed
+
+        mark_active_tool_span_failed(type(exc).__name__)
+    except Exception:
+        pass
+
+
 def run_tool(args: dict[str, Any]) -> str:
     text = get_str(args, "text", "")
     output_path = get_str(args, "output_path", "")
@@ -430,6 +446,7 @@ def run_tool(args: dict[str, Any]) -> str:
             )
             Path(safe_out).write_bytes(audio)
         except Exception as exc:
+            _record_tool_error(exc, provider=provider, model=model)
             return make_response(
                 False,
                 _(
@@ -521,6 +538,7 @@ def run_tool(args: dict[str, Any]) -> str:
             with open(safe_out, "wb") as f:
                 f.write(resp.audio_content)
         except Exception as exc:
+            _record_tool_error(exc, provider=provider, model=model)
             return make_response(
                 False,
                 _(
@@ -544,6 +562,7 @@ def run_tool(args: dict[str, Any]) -> str:
         try:
             client = _make_client(provider)
         except Exception as exc:
+            _record_tool_error(exc, provider=provider, model=model)
             return make_response(False, str(exc))
 
         speech_kwargs: dict[str, Any] = {
@@ -561,6 +580,7 @@ def run_tool(args: dict[str, Any]) -> str:
             resp = client.audio.speech.create(**speech_kwargs)
             resp.write_to_file(safe_out)
         except Exception as exc:
+            _record_tool_error(exc, provider=provider, model=model)
             return make_response(
                 False,
                 _(

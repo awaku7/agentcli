@@ -435,6 +435,33 @@ def capture_trusted_tool_result(tool_name: str, result: object) -> bool:
     )
 
 
+def mark_active_tool_span_failed(error_type: str = "") -> None:
+    """Mark the active execute_tool span failed for a returned tool failure.
+
+    The centralized runner only observes raised exceptions, so a tool
+    that converts a provider failure into a failure result calls this at
+    the failure point to give its span the same error status the
+    ``tool.failed`` event path produces. Only the exception type name
+    is recorded, never the exception message. No-op when no tool span
+    is active (observability disabled or outside a tool call).
+    """
+
+    try:
+        active_stack = _ACTIVE_TOOL_SPANS.get()
+        if not active_stack:
+            return
+        active = active_stack[-1]
+        active.failed = True
+        active.span.set_attribute("uag.status", "error")
+        error_type = str(error_type or "").strip()
+        if error_type:
+            active.span.set_attribute("uag.error.type", error_type)
+        active.span.set_status("error", error_type or None)
+        active.span.add_event("tool.failed")
+    except Exception:
+        pass
+
+
 def abandon_active_tool_span() -> None:
     """Best-effort cleanup for an unexpected runner path with no terminal event."""
 
@@ -480,6 +507,7 @@ __all__ = [
     "capture_trusted_tool_arguments",
     "capture_trusted_tool_result",
     "fallback_chat_span",
+    "mark_active_tool_span_failed",
     "provider_sdk_diagnostic_span",
     "start_pending_tool_span",
 ]
