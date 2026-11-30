@@ -1174,7 +1174,7 @@ def _call_openai_azure_round(
                     resolved_temp = min(1.0, max(0.5, resolved_temp))
 
                 chat_messages = _normalize_chat_image_content(call_messages)
-                if provider == "llama_cpp":
+                if provider in {"llama_cpp", "vllm"}:
                     chat_messages = normalize_llama_cpp_messages(chat_messages)
                 if provider == "sarashina":
                     from .providers.openai_projection_policy import (

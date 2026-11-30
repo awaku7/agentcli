@@ -42,11 +42,18 @@ Run `tests/test_session_sqlite_commands.py` and `tests/test_session_search_comma
 when changing selection behavior.
 
 Terminal LLM request failures in the shared OpenAI-compatible round path
-(including vLLM) are appended to `<log-dir>/llm_errors.jsonl`. Records include
-the session, provider/model, exception type/status, a redacted error message,
-and message-role ordering diagnostics; prompt and response contents are not
-included. The default log directory is `~/.uag/logs` and can be overridden with
-`UAGENT_LOG_DIR`.
+(including vLLM) and in the dedicated provider round paths (Claude,
+Gemini, DeepSeek-family, Z.AI, Vercel, Together, Novita, PFN, Grok) are
+recorded in the session store's `llm_error_events` table. Terminal
+failures of the media tools — image generation and editing, vision
+analysis backends, and the audio speech/transcription tools — are
+recorded in the same table via `record_tool_error`, which reaches the
+session store through the tool callbacks instead of a core; those
+records carry no message diagnostics. Records include the provider/model, exception type/status, a
+redacted error message, and message-role ordering diagnostics; prompt and
+response contents are not included. The events are diagnosis-only: they
+live outside the message stream, session loading never returns them, and
+they are deleted together with the session.
 
 Web workers reserve their own room before waiting for the process-wide worker
 lock. The waiting room reports `busy=true`, `label=QUEUED`; it becomes `BUSY`

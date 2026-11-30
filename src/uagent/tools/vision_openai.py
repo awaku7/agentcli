@@ -83,6 +83,18 @@ def _img_env(provider: str, mode: str, name: str, *, default: str = "") -> str:
     return value
 
 
+def _record_tool_error(exc: BaseException, *, provider: str, model: str) -> None:
+    # No span marking here: the exception re-raises to the centralized
+    # tool runner, whose tool.failed event marks the execute_tool span.
+    try:
+        from ..runtime.llm_error_log import record_tool_error
+
+        record_tool_error(provider=provider, model=model, error=exc)
+    except Exception:
+        # Diagnostics must never interfere with tool error handling.
+        pass
+
+
 def analyze_image_openai(
     *,
     provider: str,
@@ -227,20 +239,24 @@ def analyze_image_openai(
     except Exception:
         max_tokens = 1024
 
-    resp = client.chat.completions.create(
-        model=model,
-        messages=[
-            {
-                "role": "user",
-                "content": [
-                    {"type": "text", "text": text},
-                    {"type": "image_url", "image_url": {"url": data_url}},
-                ],
-            }
-        ],
-        max_tokens=max_tokens,
-        temperature=0.0,
-    )
+    try:
+        resp = client.chat.completions.create(
+            model=model,
+            messages=[
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": text},
+                        {"type": "image_url", "image_url": {"url": data_url}},
+                    ],
+                }
+            ],
+            max_tokens=max_tokens,
+            temperature=0.0,
+        )
+    except Exception as e:
+        _record_tool_error(e, provider=provider_l, model=model)
+        raise
 
     out: Any = None
     try:

@@ -408,6 +408,21 @@ def vercel_chat_with_tools(
     callbacks: StreamCallbacks | None = None,
     retry_coordinator: RoundRetryCoordinator | None = None,
 ) -> tuple[bool, Any, str, str, list[dict[str, Any]]]:
+    def _record_request_error(exc: BaseException) -> None:
+        try:
+            from ..runtime.llm_error_log import record_llm_error
+
+            record_llm_error(
+                core=core,
+                provider="vercel",
+                model=depname,
+                error=exc,
+                messages=call_messages,
+            )
+        except Exception:
+            # Diagnostics must never interfere with provider error handling.
+            pass
+
     retry_coordinator = retry_coordinator or RoundRetryCoordinator(max_retries_429)
     retry_coordinator.expose_budget(core)
     attempt_429 = 0
@@ -511,6 +526,7 @@ def vercel_chat_with_tools(
                 )
                 _maybe_print_certifi_where(e)
                 print(repr(e))
+                _record_request_error(e)
                 return False, client, "", "", []
 
             err = str(e)
@@ -518,6 +534,7 @@ def vercel_chat_with_tools(
                 print(f"[{_LABEL} Error] " + _("Input exceeds the context window."))
                 _maybe_print_certifi_where(e)
                 print(repr(e))
+                _record_request_error(e)
                 return False, client, "", "", []
 
             if is_openai_error(e, "BadRequestError"):
@@ -538,18 +555,21 @@ def vercel_chat_with_tools(
                     f"[{_LABEL} Error] "
                     + _("Error code: %(code)d - %(err)s") % {"code": 400, "err": e}
                 )
+                _record_request_error(e)
                 return False, client, "", "", []
 
             if is_openai_error(e, "APIConnectionError"):
                 print(f"[{_LABEL} Error] " + _("Connection error"))
                 _maybe_print_certifi_where(e)
                 print(repr(e))
+                _record_request_error(e)
                 return False, client, "", "", []
 
             if isinstance(e, URLError):
                 print(_("[Network Error]"))
                 _maybe_print_certifi_where(e)
                 print(repr(e))
+                _record_request_error(e)
                 return False, client, "", "", []
 
             print(
@@ -558,4 +578,5 @@ def vercel_chat_with_tools(
             )
             _maybe_print_certifi_where(e)
             print(repr(e))
+            _record_request_error(e)
             return False, client, "", "", []

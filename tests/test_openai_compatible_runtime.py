@@ -99,6 +99,40 @@ def test_chat_runtime_projects_and_normalizes_events() -> None:
     assert client.chat.completions.calls[0]["model"] == "gpt-test"
 
 
+def test_vllm_chat_runtime_puts_all_system_messages_at_the_front() -> None:
+    plan = build_context_plan(
+        workspace_id="test-workspace",
+        messages=[
+            {"role": "user", "content": "question"},
+            {"role": "system", "content": "base prompt"},
+            {"role": "assistant", "content": "previous answer"},
+            {"role": "system", "content": "late memory context"},
+        ],
+        policy={"provider": "vllm", "model": "qwen3.8:flash-next"},
+        key_provider=DeterministicTestWorkspaceKeyProvider(),
+    )
+    runtime = OpenAICompatibleRuntime(
+        client=_Client(),
+        provider="vllm",
+        model="qwen3.8:flash-next",
+        identifiers=_identifiers(),
+    )
+    factory = RoundIdentityFactory(
+        "test-workspace", DeterministicTestWorkspaceKeyProvider()
+    )
+
+    request = runtime.serialize(runtime.project(plan, {"identity_factory": factory}))
+
+    assert [message["role"] for message in request.payload["messages"]] == [
+        "system",
+        "user",
+        "assistant",
+    ]
+    assert request.payload["messages"][0]["content"] == (
+        "base prompt\n\nlate memory context"
+    )
+
+
 @pytest.mark.parametrize("provider", ["openai", "nvidia", "moonshot", "lmstudio"])
 def test_chat_runtime_normalizes_tool_call_fragments(provider: str) -> None:
     first = SimpleNamespace(

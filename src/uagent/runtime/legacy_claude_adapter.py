@@ -42,6 +42,21 @@ def _call_claude_round(
     retry_coordinator: RoundRetryCoordinator | None = None,
     capability_resolver: CapabilityResolverPort | None = None,
 ) -> Any:
+    def _record_request_error(exc: BaseException) -> None:
+        try:
+            from .llm_error_log import record_llm_error
+
+            record_llm_error(
+                core=core,
+                provider=provider,
+                model=depname,
+                error=exc,
+                messages=call_messages,
+            )
+        except Exception:
+            # Diagnostics must never interfere with provider error handling.
+            pass
+
     retry_coordinator = retry_coordinator or RoundRetryCoordinator(max_retries_429)
     retry_coordinator.expose_budget(core)
     attempt_429 = 0
@@ -138,10 +153,12 @@ def _call_claude_round(
                 )
                 _maybe_print_certifi_where(e)
                 print(exception_text(e))
+                _record_request_error(e)
                 return False, client, "", []
             print(_("[Claude Error] An error occurred while generating a response."))
             _maybe_print_certifi_where(e)
             print(exception_text(e))
+            _record_request_error(e)
             return False, client, "", []
 
     return True, client, assistant_text, tool_calls_list

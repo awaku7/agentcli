@@ -673,6 +673,22 @@ def _run_meta_img2img(
     return b64_list[:n]
 
 
+def _record_tool_error(exc: BaseException, *, provider: str, model: str) -> None:
+    try:
+        from ..runtime.llm_error_log import record_tool_error
+
+        record_tool_error(provider=provider, model=model, error=exc)
+    except Exception:
+        # Diagnostics must never interfere with tool error handling.
+        pass
+    try:
+        from ..runtime.observability.runtime import mark_active_tool_span_failed
+
+        mark_active_tool_span_failed(type(exc).__name__)
+    except Exception:
+        pass
+
+
 def run_tool(args: dict[str, Any]) -> str:
     cb = get_callbacks()
 
@@ -916,6 +932,7 @@ def run_tool(args: dict[str, Any]) -> str:
                     _download_to_png(url, out_path)
                     saved.append(out_path)
     except Exception as e:
+        _record_tool_error(e, provider=provider, model=image_model)
         return _msg(
             "err.gen_fail",
             "[img2img] Image edit failed.\nprovider={provider} model={model} size={size} n={n}\n{err}",

@@ -338,6 +338,20 @@ class SessionStore(
                     reference TEXT,
                     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
                 );
+                CREATE TABLE IF NOT EXISTS llm_error_events (
+                    event_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    session_id TEXT NOT NULL REFERENCES sessions(session_id) ON DELETE CASCADE,
+                    provider TEXT,
+                    model TEXT,
+                    error_type TEXT,
+                    status_code TEXT,
+                    error TEXT,
+                    message_count INTEGER NOT NULL DEFAULT 0,
+                    message_roles TEXT NOT NULL DEFAULT '[]',
+                    system_positions TEXT NOT NULL DEFAULT '[]',
+                    system_after_non_system INTEGER NOT NULL DEFAULT 0,
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                );
                 CREATE TABLE IF NOT EXISTS legacy_imports (
                     source_path TEXT PRIMARY KEY,
                     session_id TEXT NOT NULL REFERENCES sessions(session_id) ON DELETE CASCADE,
@@ -361,6 +375,8 @@ class SessionStore(
                     ON policy_decisions(session_id, decision_id);
                 CREATE INDEX IF NOT EXISTS idx_context_decisions_session_id
                     ON context_decisions(session_id, decision_id);
+                CREATE INDEX IF NOT EXISTS idx_llm_error_events_session_id
+                    ON llm_error_events(session_id, event_id);
                 """)
             # Tool identity tables live outside the block above so the versioned
             # migration can rebuild them from the same definitions.
@@ -808,6 +824,81 @@ class SessionStore(
             except sqlite3.Error:
                 pass
             raise
+
+    @_db_locked
+    def record_llm_error_event(
+        self,
+        session_id: str,
+        *,
+        provider: str,
+        model: str,
+        error_type: str,
+        status_code: str | None,
+        error: str,
+        message_count: int,
+        message_roles: list[str],
+        system_positions: list[int],
+        system_after_non_system: bool,
+    ) -> int:
+        """Append a diagnosis-only LLM request failure to one session.
+
+        Error events live outside the message stream: session loading
+        never returns them, and they are deleted with the session.
+        """
+        self._require_session(session_id)
+        try:
+            self._connection.execute("BEGIN IMMEDIATE")
+            cursor = self._execute(
+                "INSERT INTO llm_error_events("
+                "session_id, provider, model, error_type, status_code, error, "
+                "message_count, message_roles, system_positions, "
+                "system_after_non_system"
+                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    session_id,
+                    provider,
+                    model,
+                    error_type,
+                    status_code,
+                    error,
+                    int(message_count),
+                    json.dumps(message_roles, ensure_ascii=False),
+                    json.dumps(system_positions),
+                    1 if system_after_non_system else 0,
+                ),
+            )
+            event_id = int(cursor.lastrowid)
+            self._connection.execute("COMMIT")
+            return event_id
+        except Exception:
+            try:
+                self._connection.execute("ROLLBACK")
+            except sqlite3.Error:
+                pass
+            raise
+
+    @_db_locked
+    def list_llm_error_events(self, session_id: str) -> list[dict[str, Any]]:
+        """Return the diagnosis-only LLM error events recorded for a session."""
+        self._require_session(session_id)
+        rows = self._execute(
+            "SELECT event_id, provider, model, error_type, status_code, error, "
+            "message_count, message_roles, system_positions, "
+            "system_after_non_system, created_at "
+            "FROM llm_error_events WHERE session_id = ? ORDER BY event_id",
+            (session_id,),
+        ).fetchall()
+        events: list[dict[str, Any]] = []
+        for row in rows:
+            event = dict(row)
+            for key in ("message_roles", "system_positions"):
+                try:
+                    event[key] = json.loads(event[key] or "[]")
+                except (TypeError, ValueError):
+                    event[key] = []
+            event["system_after_non_system"] = bool(event["system_after_non_system"])
+            events.append(event)
+        return events
 
     @_db_locked
     def get_session_item_watermark(self, session_id: str) -> int:

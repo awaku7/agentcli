@@ -398,6 +398,7 @@ def run_agent_worker(
     _orig_log_message = None
     _orig_active_session_id = None
     _had_active_session_id = False
+    _private_callback_state = None
     _room_session_runtime = None
     # Bind the trusted startup profile for the entire Turn, including hooks,
     # tool loading checks and direct Computer Use dispatch.
@@ -453,6 +454,23 @@ def run_agent_worker(
             # A private Web room owns a separate durable session identity. The
             # process-wide worker lock makes this compatibility binding safe.
             core._session_store_active_id = turn_context.session_id
+            # Tool callbacks are process-wide too: bind them to the
+            # private session (as bind_room_session_runtime does for
+            # public rooms) so callback-based consumers such as
+            # record_tool_error do not record under the startup
+            # session. Restored in the finally block below.
+            try:
+                from ..tools.context import get_callbacks
+
+                _callbacks = get_callbacks()
+                _private_callback_state = (
+                    _callbacks.session_id,
+                    _callbacks.session_store,
+                )
+                _callbacks.session_id = turn_context.session_id
+                _callbacks.session_store = session_store
+            except Exception:
+                _private_callback_state = None
         elif getattr(room, "session_id", None):
             _room_session_runtime = bind_room_session_runtime(core, room)
             _room_session_runtime.__enter__()
@@ -1065,6 +1083,17 @@ def run_agent_worker(
                     delattr(core, "_session_store_active_id")
             except Exception:
                 pass
+            if _private_callback_state is not None:
+                try:
+                    from ..tools.context import get_callbacks
+
+                    _callbacks = get_callbacks()
+                    (
+                        _callbacks.session_id,
+                        _callbacks.session_store,
+                    ) = _private_callback_state
+                except Exception:
+                    pass
 
         if _room_session_runtime is not None:
             _room_session_runtime.__exit__(None, None, None)
