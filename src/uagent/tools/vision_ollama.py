@@ -156,12 +156,17 @@ def analyze_image_ollama(*, image_path: str, prompt: str | None) -> str:
             body = resp.text[:4000]
         except Exception:
             body = ""
-        raise RuntimeError(
+        # requests does not raise for HTTP errors, so record here:
+        # the exception/recorded event carry the response status.
+        http_error = RuntimeError(
             _(
                 "err.http_error",
                 default="Ollama API error: HTTP {status} {body}",
             ).format(status=resp.status_code, body=body)
         )
+        http_error.status_code = resp.status_code  # type: ignore[attr-defined]
+        _record_tool_error(http_error, provider="ollama", model=model)
+        raise http_error
 
     data: dict[str, Any]
     try:

@@ -330,6 +330,49 @@ def test_audio_speech_tool_failure_records_event(tmp_path, monkeypatch) -> None:
     store.close()
 
 
+def test_vision_ollama_http_error_records_event(tmp_path, monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    from uagent.tools import vision_ollama
+    from uagent.tools.context import ToolCallbacks, get_callbacks, init_callbacks
+
+    store, session_id, _core = _core_with_store(tmp_path)
+    image = tmp_path / "img.png"
+    image.write_bytes(b"fake-png")
+
+    monkeypatch.setenv("UAGENT_PROVIDER", "ollama")
+    monkeypatch.setenv("UAGENT_OLLAMA_DEPNAME", "test-vision-model")
+    monkeypatch.setattr(
+        "uagent.llmcapa_util.check_vision_support",
+        lambda model, provider: None,
+    )
+    monkeypatch.setattr(
+        vision_ollama.requests,
+        "post",
+        lambda *args, **kwargs: SimpleNamespace(
+            status_code=404, text="model not found"
+        ),
+    )
+
+    previous = get_callbacks()
+    init_callbacks(ToolCallbacks(session_store=store, session_id=session_id))
+    try:
+        with pytest.raises(RuntimeError, match="HTTP 404"):
+            vision_ollama.analyze_image_ollama(image_path=str(image), prompt="describe")
+    finally:
+        init_callbacks(previous)
+
+    events = store.list_llm_error_events(session_id)
+    assert len(events) == 1
+    event = events[0]
+    assert event["provider"] == "ollama"
+    assert event["model"] == "test-vision-model"
+    assert event["error_type"] == "RuntimeError"
+    assert event["status_code"] == "404"
+    assert "HTTP 404" in event["error"]
+    store.close()
+
+
 def test_mark_active_tool_span_failed_marks_span_without_message() -> None:
     from uagent.runtime.observability import runtime as obs_runtime
 
