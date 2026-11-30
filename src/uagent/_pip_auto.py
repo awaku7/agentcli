@@ -169,14 +169,75 @@ def _install_allowed(package_name: str) -> bool:
 
 
 def _policy_message(label: str, mode: str) -> None:
-    print(
+    _status(
         _(
             "Automatic installation is disabled for %(label)s (policy: %(mode)s).",
             default="Automatic installation is disabled for %(label)s (policy: %(mode)s).",
         )
-        % {"label": label, "mode": mode},
-        file=sys.stderr,
+        % {"label": label, "mode": mode}
     )
+
+
+def _display_active() -> bool:
+    """Whether a coordinated display (console view / spinner) owns output."""
+    try:
+        from .runtime.display_channel import _active_console_view, stream_relay
+
+        if _active_console_view() is not None or stream_relay() is not None:
+            return True
+    except Exception:
+        pass
+    try:
+        from .runtime import spinner
+
+        return spinner.is_running()
+    except Exception:
+        return False
+
+
+def _status(message: str) -> None:
+    """Show an install status line without fighting the spinner or view.
+
+    While a turn's display is active, the line goes through the display
+    channel, which stops the spinner before printing (or appends to the
+    console view's document); otherwise it prints to stderr as before.
+    """
+    if _display_active():
+        try:
+            from .runtime.display_channel import post_notice
+
+            post_notice(message, source="auto-install")
+            return
+        except Exception:
+            pass
+    print(message, file=sys.stderr)
+
+
+def _run_captured(argv: list[str], *, timeout: int) -> tuple[int | None, str]:
+    """Run an installer command with its output captured, not inherited.
+
+    pip and playwright draw progress bars with carriage returns on the
+    terminal; inheriting stderr lets them scribble over the spinner or
+    the console view. The caller surfaces a bounded tail on failure.
+    """
+    try:
+        result = subprocess.run(
+            argv,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            errors="replace",
+            timeout=timeout,
+        )
+        output = result.stdout if isinstance(result.stdout, str) else ""
+        return result.returncode, output
+    except Exception:
+        return None, ""
+
+
+def _output_tail(output: str) -> str:
+    lines = [line for line in output.splitlines() if line.strip()]
+    return "\n".join(lines[-20:])[-1000:]
 
 
 def _confirm_install(label: str) -> bool:
@@ -266,22 +327,21 @@ def auto_install(package_name: str, module_name: str | None = None) -> bool:
     if not _may_install(package_name):
         return False
 
-    # Attempt pip install
-    try:
-        subprocess.run(
-            [sys.executable, "-m", "pip", "install", package_name],
-            stdout=sys.stderr,
-            stderr=sys.stderr,
-            timeout=120,
-        )
-    except Exception:
-        return False
+    # Attempt pip install (output captured: pip's progress bars would
+    # otherwise overwrite the spinner / console view mid-turn)
+    _code, output = _run_captured(
+        [sys.executable, "-m", "pip", "install", package_name],
+        timeout=120,
+    )
 
     # Verify after install
     try:
         __import__(target)
         return True
     except ImportError:
+        tail = _output_tail(output)
+        if tail:
+            _status(tail)
         return False
 
 
@@ -323,20 +383,15 @@ def install_with_status(
         except ImportError:
             return install_with_status("pygments", "pygments", display_name="pygments")
 
-    def _run_pip(*args: str) -> bool:
+    def _run_pip(*args: str) -> tuple[bool, str]:
         full_pkg = package_name
         if version_spec:
             full_pkg = f"{package_name}{version_spec}"
-        try:
-            result = subprocess.run(
-                [sys.executable, "-m", "pip", "install", *args, full_pkg],
-                stdout=sys.stderr,
-                stderr=sys.stderr,
-                timeout=120,
-            )
-            return result.returncode == 0
-        except Exception:
-            return False
+        code, output = _run_captured(
+            [sys.executable, "-m", "pip", "install", *args, full_pkg],
+            timeout=120,
+        )
+        return code == 0, output
 
     def _check_version() -> bool:
         if not version_spec:
@@ -380,24 +435,23 @@ def install_with_status(
         return False
 
     # Try installing
-    print(_("Installing %(label)s...") % {"label": label}, file=sys.stderr)
-    _run_pip()
+    _status(_("Installing %(label)s...") % {"label": label})
+    _ok, output = _run_pip()
     if _verify(fresh=True):
-        print(
-            _("%(label)s installed successfully.") % {"label": label}, file=sys.stderr
-        )
+        _status(_("%(label)s installed successfully.") % {"label": label})
         return _ensure_pytest_companion()
 
     # One more try with --force-reinstall (e.g. stale/corrupted installation)
-    print(_("Retrying with --force-reinstall..."), file=sys.stderr)
-    _run_pip("--force-reinstall")
+    _status(_("Retrying with --force-reinstall..."))
+    _ok, output = _run_pip("--force-reinstall")
     if _verify(fresh=True):
-        print(
-            _("%(label)s installed successfully.") % {"label": label}, file=sys.stderr
-        )
+        _status(_("%(label)s installed successfully.") % {"label": label})
         return _ensure_pytest_companion()
 
-    print(_("Failed to install %(label)s.") % {"label": label}, file=sys.stderr)
+    _status(_("Failed to install %(label)s.") % {"label": label})
+    tail = _output_tail(output)
+    if tail:
+        _status(tail)
     return False
 
 
@@ -421,18 +475,18 @@ def install_playwright_with_chromium() -> bool:
         except ImportError:
             return False
 
-    # Ensure Chromium browser binary is installed
-    import subprocess
-    import sys
-
-    try:
-        subprocess.run(
-            [sys.executable, "-m", "playwright", "install", "chromium"],
-            stdout=sys.stderr,
-            stderr=sys.stderr,
-            timeout=300,
-        )
-    except Exception:
+    # Ensure Chromium browser binary is installed (output captured for
+    # the same reason as pip's: its progress bars own the terminal
+    # otherwise). A failed download now reports False instead of
+    # claiming success and letting the browser launch fail later.
+    code, output = _run_captured(
+        [sys.executable, "-m", "playwright", "install", "chromium"],
+        timeout=300,
+    )
+    if code != 0:
+        tail = _output_tail(output)
+        if tail:
+            _status(tail)
         return False
 
     return True
