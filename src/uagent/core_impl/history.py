@@ -1479,7 +1479,14 @@ def compress_history_with_llm(
                     file=sys.stderr,
                 )
 
+            call_started = time.monotonic()
             summary_content, error = _summarize_with_llm(summary_messages)
+            _debug_summary(
+                "summary_llm_call",
+                chunk_index=chunk_index,
+                duration_ms=int((time.monotonic() - call_started) * 1000),
+                error_type=type(error).__name__ if error is not None else "",
+            )
             if error is not None:
                 return None, error
             if summary_content is None:
@@ -1539,7 +1546,14 @@ def compress_history_with_llm(
                 def _generate_structured_text(
                     prompt_messages: list[dict[str, str]],
                 ) -> str:
+                    call_started = time.monotonic()
                     content, error = _summarize_with_llm(prompt_messages)
+                    _debug_summary(
+                        "summary_llm_call",
+                        structured=True,
+                        duration_ms=int((time.monotonic() - call_started) * 1000),
+                        error_type=type(error).__name__ if error is not None else "",
+                    )
                     if error is not None:
                         raise error
                     if content is None:
