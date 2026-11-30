@@ -495,6 +495,22 @@ def _call_openai_azure_round(
     round_count: int = 1,
 ) -> Any:
     error_prefix = f"[{provider_error_label(provider)} Error] "
+
+    def _record_request_error(exc: BaseException) -> None:
+        try:
+            from .runtime.llm_error_log import record_llm_error
+
+            record_llm_error(
+                core=core,
+                provider=provider,
+                model=depname,
+                error=exc,
+                messages=call_messages,
+            )
+        except Exception:
+            # Diagnostics must never interfere with provider error handling.
+            pass
+
     # Final boundary guard: the SDK serializes the complete request after
     # prompt() has returned. Remove any surrogate that escaped the UI layer.
     call_messages = _normalize_surrogates(call_messages)
@@ -1551,6 +1567,7 @@ def _call_openai_azure_round(
                 "context window" in str(e).lower()
                 or "exceeds the context" in str(e).lower()
             ):
+                _record_request_error(e)
                 print(error_prefix + _t("Input exceeds the context window."))
                 _maybe_print_certifi_where(e)
                 print(exception_text(e))
@@ -1710,8 +1727,10 @@ def _call_openai_azure_round(
                     if _retry_without_previous_response_id(e):
                         continue
                     stop_round_spinner()
+                    _record_request_error(e)
                     return False, client, "", "", []
                 stop_round_spinner()
+                _record_request_error(e)
                 print(error_prefix + _("400 BadRequest"))
                 print(
                     error_prefix
@@ -1730,6 +1749,7 @@ def _call_openai_azure_round(
 
                 if is_ssl_cert_error(e):
                     if not _authorize_retry("client_recreate", "ssl verification"):
+                        _record_request_error(e)
                         return False, client, "", "", []
                     print(
                         error_prefix
@@ -1747,12 +1767,14 @@ def _call_openai_azure_round(
                 print(error_prefix + _t("Connection error"))
                 _maybe_print_certifi_where(e)
                 print(exception_text(e))
+                _record_request_error(e)
                 return False, client, "", "", []
             if isinstance(e, URLError):
                 stop_round_spinner()
                 print(_("[Network Error]"))
                 _maybe_print_certifi_where(e)
                 print(exception_text(e))
+                _record_request_error(e)
                 return False, client, "", "", []
             attempt_429, new_client, action = retry_coordinator.rate_limit_step(
                 exception=e,
@@ -1779,12 +1801,14 @@ def _call_openai_azure_round(
                 )
                 _maybe_print_certifi_where(e)
                 print(exception_text(e))
+                _record_request_error(e)
                 return False, client, "", "", []
             stop_round_spinner()
             print(
                 "[LLM Error] " + _t("Unexpected exception.") + " " + exception_text(e)
             )
             _maybe_print_certifi_where(e)
+            _record_request_error(e)
             return False, client, "", "", []
 
     try:
@@ -1907,6 +1931,7 @@ def _call_openai_azure_round(
                 )
 
     except Exception as e:
+        _record_request_error(e)
         print("[ERROR] " + _("Error while parsing response: %(err)s") % {"err": e})
         traceback.print_exc()
         return False, client, "", "", []

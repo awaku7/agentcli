@@ -1,0 +1,105 @@
+"""Diagnosis-only recording of terminal LLM request failures.
+
+Records land in the session store, in a dedicated table outside the
+message stream: session loading never returns them, and they are
+deleted together with the session. Prompt and response contents are
+deliberately excluded. Role ordering is retained to help diagnose
+request-shape errors such as misplaced system messages. Recording is
+best-effort and must never interrupt the LLM flow.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Any
+
+from ..utils.secret_mask import mask_args
+
+
+def _message_role_diagnostics(messages: Any) -> dict[str, Any]:
+    if not isinstance(messages, (list, tuple)):
+        return {
+            "message_count": 0,
+            "message_roles": [],
+            "system_positions": [],
+            "system_after_non_system": False,
+        }
+
+    roles: list[str] = []
+    system_positions: list[int] = []
+    non_system_seen = False
+    system_after_non_system = False
+    for index, message in enumerate(messages):
+        if not isinstance(message, dict):
+            role = "unknown"
+        else:
+            role = str(message.get("role") or "unknown")[:32]
+        roles.append(role)
+        if role == "system":
+            if len(system_positions) < 100:
+                system_positions.append(index)
+            if non_system_seen:
+                system_after_non_system = True
+        else:
+            non_system_seen = True
+
+    return {
+        "message_count": len(roles),
+        "message_roles": roles[-256:],
+        "system_positions": system_positions,
+        "system_after_non_system": system_after_non_system,
+    }
+
+
+def _redacted_error_text(error: BaseException) -> str:
+    # Mask the complete exception text before truncating it. Cutting
+    # first can split a quoted secret so the masker no longer
+    # recognizes it, and the unmasked tail would be stored as-is.
+    text = str(error).replace("\r", " ").replace("\n", " ")
+    text = re.sub(r"\s+", " ", text).strip()
+    return str(mask_args(text, truncate=False))[:1000]
+
+
+def record_llm_error(
+    *,
+    core: Any,
+    provider: str,
+    model: str,
+    error: BaseException,
+    messages: Any,
+) -> None:
+    """Record a redacted LLM failure on the session attached to ``core``.
+
+    Without an attached session store (or with session persistence
+    degraded for this run) nothing is recorded.
+    """
+    try:
+        if core is None:
+            return
+        if getattr(core, "_session_store_write_disabled", False):
+            return
+        store = getattr(core, "session_store", None)
+        if store is None:
+            return
+        session_id = getattr(core, "_session_store_active_id", None) or getattr(
+            core, "session_id", None
+        )
+        if not session_id:
+            return
+        status_code = getattr(error, "status_code", None)
+        if status_code is not None and not isinstance(status_code, (int, float, str)):
+            status_code = str(status_code)[:80]
+        store.record_llm_error_event(
+            str(session_id),
+            provider=str(provider)[:80],
+            model=str(model)[:160],
+            error_type=type(error).__name__[:160],
+            status_code=None if status_code is None else str(status_code)[:80],
+            error=_redacted_error_text(error),
+            **_message_role_diagnostics(messages),
+        )
+    except Exception:
+        return
+
+
+__all__ = ["record_llm_error"]
