@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from types import SimpleNamespace
 from pathlib import Path
 
 from uagent.cli_impl import main as cli_main
@@ -25,26 +24,25 @@ def test_other_cli_local_peer_notices_have_japanese_translations() -> None:
     try:
         translated = [
             _("[LOCAL] Available UAG peers:"),
-            _("[LOCAL] Incoming message was rejected or expired."),
+            _("[LOCAL] Status from %(sender)s: %(status)s")
+            % {"sender": "peer", "status": "作業中"},
             _("[LOCAL] Local messaging could not start: %(error)s"),
             _("[LOCAL] Another UAG peer is online: %(endpoint)s (pid=%(pid)s)"),
             _("[LOCAL] Local messaging shutdown failed: %(error)s"),
             _("[LOCAL] Web messaging event failed: %(error_type)s."),
             _("[LOCAL] Another UAG peer is online: %(entrypoint)s (PID %(pid)s)."),
-            _("[LOCAL] Could not start the accepted message turn: %(error_type)s."),
         ]
     finally:
         reset_contextvar_locale(token)
 
     assert translated == [
         "[LOCAL] 利用可能なUAGピア:",
-        "[LOCAL] 受信メッセージは拒否されたか、有効期限切れです。",
+        "[LOCAL] peer の作業状況: 作業中",
         "[LOCAL] ローカルメッセージングを開始できませんでした: %(error)s",
         "[LOCAL] 別のUAGピアがオンラインです: %(endpoint)s (pid=%(pid)s)",
         "[LOCAL] ローカルメッセージングの停止に失敗しました: %(error)s",
         "[LOCAL] Webメッセージングのイベントでエラーが発生しました: %(error_type)s。",
         "[LOCAL] 別のUAGピアがオンラインです: %(entrypoint)s (PID %(pid)s)。",
-        "[LOCAL] 受信したメッセージのターンを開始できませんでした: %(error_type)s。",
     ]
 
 
@@ -53,13 +51,11 @@ def test_local_peer_notices_are_translated_in_all_shipped_locales() -> None:
     msgids = [
         "[LOCAL] No other participating UAG peers are currently online.",
         "[LOCAL] Available UAG peers:",
-        "[LOCAL] Incoming message was rejected or expired.",
         "[LOCAL] Local messaging could not start: %(error)s",
         "[LOCAL] Another UAG peer is online: %(endpoint)s (pid=%(pid)s)",
         "[LOCAL] Local messaging shutdown failed: %(error)s",
         "[LOCAL] Web messaging event failed: %(error_type)s.",
         "[LOCAL] Another UAG peer is online: %(entrypoint)s (PID %(pid)s).",
-        "[LOCAL] Could not start the accepted message turn: %(error_type)s.",
     ]
 
     for locale_dir in locales_dir.iterdir():
@@ -75,22 +71,6 @@ def test_local_peer_notices_are_translated_in_all_shipped_locales() -> None:
             locale_dir.name,
             translated,
         )
-
-
-def test_rejected_incoming_local_message_notice_is_translated(
-    monkeypatch, capsys
-) -> None:
-    monkeypatch.setattr(cli_main, "accept_incoming_message", lambda *_args: None)
-    token = set_contextvar_locale("ja")
-    try:
-        result = cli_main._accept_cli_local_message(SimpleNamespace(), None, {})
-    finally:
-        reset_contextvar_locale(token)
-
-    assert result is None
-    assert capsys.readouterr().out.strip() == (
-        "[LOCAL] 受信メッセージは拒否されたか、有効期限切れです。"
-    )
 
 
 def test_local_messaging_tool_a2a_errors_use_japanese_catalog(monkeypatch) -> None:

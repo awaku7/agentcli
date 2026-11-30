@@ -5,47 +5,19 @@ from __future__ import annotations
 import atexit
 import queue
 import threading
-import time
 from typing import Any
 from uuid import uuid4
 
 from ..i18n import _
 from ..runtime.local_messaging import (
     LocalMessageRuntime,
-    accept_incoming_message,
     current_process_key,
+    external_message_text,
     local_messaging_enabled,
     safe_message_preview,
     start_host_local_messaging,
     stop_host_local_messaging,
 )
-from ..runtime.identity_context import (
-    IdentityConfigurationError,
-    IdentityResolutionError,
-)
-
-
-def _connection_for_principal(room: Any, principal_id: str) -> Any | None:
-    lock = getattr(room, "_lifecycle_lock", None)
-    if lock is None:
-        connections = tuple(getattr(room, "_connection_contexts", {}).values())
-        active = bool(getattr(room, "active_connections", []))
-    else:
-        with lock:
-            connections = tuple(getattr(room, "_connection_contexts", {}).values())
-            active = bool(getattr(room, "active_connections", []))
-    if not active:
-        return None
-    for connection in connections:
-        identity = getattr(connection, "identity", None)
-        if (
-            identity is not None
-            and bool(getattr(identity, "authenticated", False))
-            and str(getattr(identity, "principal_id", "")) == principal_id
-            and str(getattr(connection, "room_id", "")) == str(room.room_id)
-        ):
-            return connection
-    return None
 
 
 def _room_project_scope(room: Any, connection: Any) -> str:
@@ -167,83 +139,24 @@ class WebLocalMessagingAdapter:
                 }
             )
             return
-        if kind != "local_message_received":
+        if kind != "local_status_received":
             return
         message = event.get("message")
-        if not isinstance(message, dict) or self.runtime is None:
+        if not isinstance(message, dict):
             return
-        # Do not interrupt a user turn or contend for its human_ask slot.
-        # The runtime renews this message's claim while it remains inflight.
         while not self._stop.is_set() and self.room.worker_lock.locked():
-            time.sleep(0.1)
+            self._stop.wait(0.1)
         if self._stop.is_set():
             return
-        connection = _connection_for_principal(self.room, self.principal_id)
-        if connection is None:
-            self.runtime.decide_message(
-                str(message.get("message_id") or ""), accepted=False
-            )
-            return
-        try:
-            connection.validate_authentication_configuration()
-            connection.validate_room_access(touch_activity=False)
-            current_turn = connection.make_turn(
-                project_path=str(self.room.base_dir),
-                session_id=str(self.room.session_id or ""),
-            )
-            if (
-                not self.room.private_session
-                or current_turn.project_id != self.project_id
-            ):
-                raise IdentityResolutionError("Web room binding changed")
-        except (IdentityConfigurationError, IdentityResolutionError):
-            self.runtime.decide_message(
-                str(message.get("message_id") or ""), accepted=False
-            )
-            return
-
-        accepted = accept_incoming_message(self.runtime, message)
-        if accepted is None:
-            return
-        if self._stop.is_set():
-            return
-        connection = _connection_for_principal(self.room, self.principal_id)
-        if connection is None:
-            return
-        try:
-            connection.validate_authentication_configuration()
-            turn = connection.make_turn(
-                project_path=str(self.room.base_dir),
-                session_id=str(self.room.session_id or ""),
-            )
-            identity = connection.revalidate_identity()
-            if turn.project_id != self.project_id:
-                return
-        except (IdentityConfigurationError, IdentityResolutionError):
-            return
-        from .agent_worker import run_agent_worker
-
-        try:
-            run_agent_worker(
-                self.room,
-                accepted["text"],
-                None,
-                project_path=str(self.room.base_dir),
-                turn_context=turn,
-                identity_context=identity,
-            )
-        except Exception as exc:
-            self.room.add_message(
-                {
-                    "role": "assistant",
-                    "content": (
-                        _(
-                            "[LOCAL] Could not start the accepted message turn: %(error_type)s."
-                        )
-                        % {"error_type": type(exc).__name__}
-                    ),
-                }
-            )
+        self.room.add_message(
+            {
+                "role": "assistant",
+                "content": external_message_text(
+                    str(message.get("sender_endpoint_id") or "peer"),
+                    str(message.get("body") or ""),
+                ),
+            }
+        )
 
 
 def start_web_local_messaging(

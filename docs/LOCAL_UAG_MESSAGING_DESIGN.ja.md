@@ -1,6 +1,6 @@
 # 同一ユーザー内 UAG プロセス間プレゼンス・メッセージング設計
 
-Status: **CLI/GUI/Web/A2A の初期対応を実装済み。** Web は認証 principal・private room・project 単位、A2A は管理者 opt-in と明示的 inbox pull に限定する。受信は全ホストで確認なしの全自動取り込み（Issue #509 で方針変更。CLI では実行中ラウンドへの割り込みと自動再開を含む）。実プロバイダーを使う複数プロセス間の手動 UI smoke test は未実施。
+Status: **CLI/GUI/Web/A2A の初期対応を実装済み。** Web は認証 principal・private room・project 単位、A2A は管理者 opt-in と明示的 inbox pull に限定する。受信 request 本文は会話へ渡さず、明示的に公開された作業状況だけを返信する。複数プロセス間の手動 UI smoke test は未実施。
 
 ## 1. 目的
 
@@ -9,7 +9,7 @@ Status: **CLI/GUI/Web/A2A の初期対応を実装済み。** Web は認証 prin
 - 新しい UAG が起動したとき、既存の UAG を一覧表示できる。
 - 既存の UAG は後から起動した UAG を検知できる。
 - 送信先を指定してメッセージを送れる。
-- 受信内容は確認なしで自動的に会話へ取り込む（送信元は表示と履歴で分かる形にする）。実行中のラウンドがある場合は割り込んで処理し、終わったら自動で前の作業を再開する。
+- 受信した request 本文を会話に取り込まず、endpoint が明示的に公開した作業状況だけを送信元へ返信する。返信を受け取った側は UI 通知として表示し、LLM turn にしない。
 - 既存のプロセス登録、イベントキュー、認証・認可の仕組みを活用する。
 
 本設計はローカルの複数 UAG プロセスを対象とする。現行のプロセス登録簿や A2A を、そのままメッセージング機能とみなすものではない。
@@ -19,8 +19,8 @@ Status: **CLI/GUI/Web/A2A の初期対応を実装済み。** Web は認証 prin
 | 既存機能 | 現状 | 本設計での利用 |
 |---|---|---|
 | `runtime/process_registry.py` | CLI/GUI/Web/A2A がユーザー専用状態ディレクトリへ自己登録する。記録は `instance_id`、entrypoint、PID、プロセス生成時刻など。 | UAG Admin 監視向けに現行どおり維持する。メッセージ機能の宛先一覧・認可には使わない。 |
-| `core.event_queue` | CLI の入力やバックグラウンドイベントをメインループへ渡す。 | CLI の受信通知をフォアグラウンド処理へ渡す。GUI/Web は各 UI のイベント機構へ渡す。 |
-| `human_ask` | ホスト UI に人間への確認を依頼する既存ツール。 | 受信取り込みでは使わない（Issue #509 で確認を廃止）。 |
+| `core.event_queue` | CLI の入力やバックグラウンドイベントをメインループへ渡す。 | CLI の status reply を UI 通知として渡す。request本文はイベントキューへ入れない。GUI/Web は各 UI の通知機構を使う。 |
+| `human_ask` | ホスト UI に人間への確認を依頼する既存ツール。 | ピアの status request/reply はエージェント turn にせず、この機能を経由しない。 |
 | Web identity / room policy | Web は複数の認証済みユーザー、room、project を扱える。OIDC と trusted proxy 経由の企業認証構成がある。 | Web の送受信先を process だけでなく principal/room に束縛する。 |
 | A2A | 別プロセスの HTTP エンドポイントで、Bearer 認証とタスク実行を行う。 | A2A は対話 UI と別の受信アダプターとして扱う。ローカル同一ユーザーであることだけを認可に使わない。 |
 
@@ -44,12 +44,12 @@ Status: **CLI/GUI/Web/A2A の初期対応を実装済み。** Web は認証 prin
 
 - 同じ OS ユーザー、同じローカル UAG state directory を使うプロセス間の存在確認とテキストメッセージ。
 - Web の場合は、OS ユーザー境界に加えて既存の Web principal/room/project 認可を維持する。
-- CLI/GUI/Web の受信内容を確認なしで自動的に会話へ投入する。
+- CLI/GUI/Web は request 本文を会話へ投入せず、現在の作業状況を返信する。
 - ユーザーの明示的な指示に応じた送信 Tool。
 
 ### 既定参加 / オプトアウト方針
 
-同一OSユーザー内での自然な peer 発見を優先し、`UAGENT_LOCAL_MESSAGING` は既定で `on` とする。参加したくない UAG では `UAGENT_LOCAL_MESSAGING=off` を設定して再起動する。受信メッセージは承認を挟まず自動で会話へ入る。メールボックスは運ぶ仕組みであり認可の境界ではない、という位置づけに基づく（Issue #509）。
+同一OSユーザー内での自然な peer 発見を優先し、`UAGENT_LOCAL_MESSAGING` は既定で `on` とする。参加したくない UAG では `UAGENT_LOCAL_MESSAGING=off` を設定して再起動する。受信 request の本文は会話に入れず、明示的に共有された `purpose` を返信する。メールボックスは運ぶ仕組みであり認可の境界ではない。
 
 - CLI/GUI は対話実行時に自動で endpoint を登録する。非対話 CLI は登録しない。
 - Web は認証済み private room の初回接続時に自動登録し、principal/room/project の範囲に限定する。公開 room は対象外。
@@ -63,7 +63,7 @@ Status: **CLI/GUI/Web/A2A の初期対応を実装済み。** Web は認証 prin
 
 - 別マシンへの配送、インターネット中継、BLE/Nostr の再利用。
 - 会話履歴やセッション状態の共有。
-- 実行中の同期的な tool 呼び出しそのものの強制終了。受信時の割り込みはラウンド単位の協調的なものに限る（§8）。
+- 受信 request を使った LLM 間の自由な会話・命令実行。request は公開済み status の返信に限定する。
 - ファイルや大容量添付の転送。
 - プロセスの起動・停止・制御。
 - Web/A2A の認証境界を迂回したユーザー間メッセージ。
@@ -80,14 +80,14 @@ Status: **CLI/GUI/Web/A2A の初期対応を実装済み。** Web は認証 prin
 │ UAG endpoint A│───────▶│ local message DB   │◀───────│ UAG endpoint B │
 └───────────────┘        │ SQLite mailbox     │        └───────┬────────┘
                          └────────────────────┘                │
-                                                  typed event queue
+                                              status reply notification
                                                                │
                                                   frontend adapter
                                                                │
-                                                accepted message -> turn
+                                             UI-only status notice
 ```
 
-SQLite は参加 endpoint の登録/heartbeat とメッセージの耐久化・複数プロセス間の排他に使う。endpoint の PID と process creation time は `psutil` で照合し、既存 `process_registry` は UAG Admin 向けに維持する。初期版はローカル DB の短周期ポーリングとし、ソケット・ポート・常駐サーバーを追加しない。受信ポーラーは DB を確認して型付きイベントを UI 側へ enqueue するだけで、LLM、`human_ask`、UI を直接操作しない。
+SQLite は参加 endpoint の登録/heartbeat とメッセージの耐久化・複数プロセス間の排他に使う。endpoint の PID と process creation time は `psutil` で照合し、既存 `process_registry` は UAG Admin 向けに維持する。初期版はローカル DB の短周期ポーリングとし、ソケット・ポート・常駐サーバーを追加しない。受信ポーラーは request 本文を読み取って会話へ渡さず、公開済みの `purpose` を status reply として送る。受信した status reply は型付き UI 通知として表示し、LLM turn にしない。
 
 ## 6. プロセス発見と状態表示
 
@@ -141,38 +141,30 @@ Web 対応時は `principal_id` / `room_id` 等の認証・配送スコープを
 
 初期版では本文サイズに上限を設け、添付は含めない。保持期間後の削除/expiry 処理を行う。配送先プロセスが終了した場合、メッセージを新しいプロセスへ自動転送しない。再起動後のプロセスは異なる process key であり、誤って別会話へ届けてはならない。
 
-## 8. 受信・承認フロー
+## 8. 受信・応答フロー
 
 1. 参加中 endpoint の各ホストはバックグラウンド poller を起動し、`endpoints` の heartbeat と自分宛て inbox を確認する。
-1. メッセージを検知したら、`local_message_received` などの型付きイベントをホストのイベントキューへ入れる。
-1. poller は確認 UI を開かず、LLM を起動せず、イベントの表示状態を自分で決めない。
-1. フォアグラウンド側がイベントを処理し、確認なしで受理する。送信元ラベル付き user turn として会話へ投入する。本文は明示的に外部コンテンツとして区別し、system/developer 指示へ昇格させない。
-1. CLI では、現在の LLM/tool 処理中に届いたメッセージは監視スレッドが検知してラウンドへ割り込み、ピアのターンを処理したあと、自動の再開ターンを差して前の作業を続ける。割り込みは `human_ask` や入力プロンプトが使われている間は行わない。
-
-### 確認フローの廃止（Issue #509）
-
-初期版では `human_ask` による `y / n / all` 確認と送信元単位の grant があったが、同一マシン・同一ユーザーのピアに対しては運ぶ仕組みと認可を分ける位置づけと合わず、Issue #509 の方針で全ホストとも確認なしの自動取り込みに変更した。取り込み確認の廃止は、通常の ToolPolicy、Tool 確認、Enterprise Policy には影響しない。
+1. `request` を受信した場合、本文を会話・LLM・UIイベントへ渡さず、endpoint が明示的に公開している `purpose`（作業状況）だけを `status` メッセージとして送信元へ返し、request を受理済みにする。
+1. `status` を受信した場合、`local_status_received` イベントとして UI に表示する。user turn や Tool 呼び出しにはせず、受信側のエージェント処理を開始しない。
+1. ピアの request/status による実行中ラウンドへの割り込み・自動再開は行わない。`purpose` が未設定なら、その旨を返す。会話本文からタスク概要を推測して公開しない。
+1. A2A は引き続き明示的な inbox Tool 呼び出しでのみ受信するが、request 本文は返さず、status reply のみを返す。
 
 ## 9. エントリポイント別アダプター
 
 | エントリポイント | 受信通知・確認 | 宛先/認可 |
 |---|---|---|
-| CLI | `core.event_queue` へ enqueue。メインループで確認なしに会話 turn として処理。実行中は割り込み＋自動再開。 | process key。 |
-| GUI | GUI worker のイベントキューへ渡し、確認なしに会話 turn として処理。 | process key。 |
-| Web | 対象 private room 専用の受信スレッドで確認なしに受理し、その room の worker へ渡す。 | 認証 principal・room・project の完全一致が必要。OIDC/AD等の既存 connection identity を再検証する。公開roomとWebプロセス全体へのbroadcastは禁止。 |
-| A2A | 非対話サービスのため人間向け `human_ask` は使用しない。認証済み task が `local_messaging(action=inbox)` を明示的に呼び出した場合だけ受信し、未信頼データとして返す。自動 inbox listener は持たない。 | 管理者の `UAGENT_LOCAL_MESSAGING=on` と `UAGENT_LOCAL_MESSAGING_A2A=on` の両方が必要。さらにA2A Bearer認証、task context、ToolPolicyを維持する。 |
-
-### A2A の初期方針
-
-A2A endpoint は既定で無効とする。両管理者設定が有効な場合でも、バックグラウンドで自動受信・会話投入は行わない。認証済み A2A task が `local_messaging(action=inbox)` を呼んだ時点で初めて inbox item を claim し、明示的な Tool 結果として未信頼マーカー付きで返す。A2A endpoint はCLI/GUIと同じローカルOSユーザーのメッセージ領域を使うため、管理者がA2A連携を有効化した場合、認証済みA2A taskはopt-in済みCLI/GUI peerを一覧・宛先指定できる。CLI/GUI/Web 側は受信時に人間の確認を行わない（Issue #509）。A2A 側の受信は従来どおり明示的な inbox 呼び出しに限る。
+| CLI | `request` は作業状況だけを自動返信し、本文は会話に入れない。`status` はUI通知として表示する。実行中のラウンドは中断しない。 | process key。 |
+| GUI | CLI と同じ status-only 応答・通知を行い、受信本文で会話 turn を開始しない。 | process key。 |
+| Web | status reply を対象 private room のUIに表示する。request本文は room worker に渡さない。 | 認証 principal・room・project の完全一致が必要。OIDC/AD等の既存 connection identity を再検証する。公開roomとWebプロセス全体へのbroadcastは禁止。 |
+| A2A | 自動 inbox listener は持たず、認証済みtaskの明示的な `local_messaging(action=inbox)` のみ。request本文は返さず、status reply のみを未信頼データとして返す。 | 管理者の `UAGENT_LOCAL_MESSAGING=on` と `UAGENT_LOCAL_MESSAGING_A2A=on` の両方が必要。さらにA2A Bearer認証、task context、ToolPolicyを維持する。 |
 
 ## 10. 送信 API / Tool 案
 
-- `local_messaging(action=list, purpose=...)`: 到達可能な参加 endpoint と共有済みの workdir/purpose を一覧表示する。`purpose` を指定した場合は現在のendpoint情報として共有する。Webではprincipal/room/projectの範囲内に限定し、状態共有に `human_ask` は使わない。会話本文や秘密情報は返さない。
-- `local_messaging(action=send)`: 一覧の `endpoint_id` を指定してテキストを送る。message ID と配送受付状態を返す。
-- `local_messaging(action=inbox)`: A2A専用。管理者opt-in済みA2A endpointに対し、現在の認証済みtaskが明示的に受信内容を取得する。
+- `local_messaging(action=list, purpose=...)`: 到達可能な参加 endpoint と共有済みの workdir/purpose を一覧表示する。`purpose` を指定した場合は現在のendpoint情報として共有する。Webではprincipal/room/projectの範囲内に限定する。会話本文や秘密情報は返さない。
+- `local_messaging(action=send)`: 一覧の `endpoint_id` を指定して status inquiry を送る。受信側は本文を処理せず、公開済みの `purpose` のみを status reply として返す。message ID と配送受付状態を返す。
+- `local_messaging(action=inbox)`: A2A専用。管理者opt-in済みA2A endpointに対し、現在の認証済みtaskが明示的に status reply のみを取得する。通常の request 本文は返さず、受信側の公開済み status を返信する。
 
-Tool は送信依頼を SQLite へ記録するだけで、宛先選定を曖昧にして broadcast しない。受信確認は Tool 実行とは独立して poller が行う。ユーザーが明示していない自動返信や、相互に agent を起動し続ける無限往復を防ぐため、返信はメッセージ ID/送信元を示し、通常の ToolPolicy を維持する。
+Tool は送信依頼を SQLite へ記録するだけで、宛先選定を曖昧にして broadcast しない。`request` と `status` を型で区別し、status reply が新しい reply を誘発しないようにする。受信本文は会話 turn にせず、UI通知またはA2Aの明示的なstatus結果として扱う。
 
 ## 11. セキュリティ・プライバシー
 
@@ -180,7 +172,7 @@ Tool は送信依頼を SQLite へ記録するだけで、宛先選定を曖昧�
 - デフォルト state directory の ACL/permissions を維持し、別 OS ユーザーからの読み取り/書き込みを許さない。手動で異なる OS ユーザー間に `UAGENT_STATE_DIR` を共有する構成は非対応とする。
 - process registry は発見情報であり、認証・認可トークンではない。PID、`instance_id`、ファイル名を秘密として扱わない。
 - Web はローカル DB にアクセスできることを Web user の認可根拠にしない。送受信は `principal_id`、room、project membership と session validity に束縛する。
-- 受信本文は信頼しない。コマンド、秘密情報、system instruction として特別扱いせず、通常のコンテンツ安全対策を適用する。
+- 受信 request 本文は信頼せず、会話・LLM・UIイベントへ渡さない。返信には会話内容を推測せず、明示的に公開された `purpose` のみを使う。受信 status もUI上の情報として扱い、指示として実行しない。
 - ログに本文を不用意に残さず、監査には message ID、送受信 endpoint、判定、時刻などの最小メタデータを使う。
 - DB が壊れている/権限が不正/書き込み不能な場合、メッセージ機能を停止し、UAG 本体の対話は継続する。
 
@@ -195,9 +187,9 @@ Tool は送信依頼を SQLite へ記録するだけで、宛先選定を曖昧�
 
 ## 13. 実装フェーズ案
 
-1. **CLI/GUI**: 対話起動時に自動参加。`UAGENT_LOCAL_MESSAGING=off` で opt-out。イベントキューへ入れ、確認なしで会話 turn として処理する。
-1. **Web**: 初回接続時にprivate room endpointを自動作成。principal/room/project scoped routing、OIDC/room再検証を利用し、確認なしで対象 room の worker へ渡す。共通設定が `off` なら参加しない。
-1. **A2A**: `UAGENT_LOCAL_MESSAGING_A2A=on` の明示的な管理者設定が必要（共通設定 `off` も尊重）。自動受信せず、認証済みtaskからの明示的な `inbox` pull のみ。
+1. **CLI/GUI**: 対話起動時に自動参加。`UAGENT_LOCAL_MESSAGING=off` で opt-out。request本文は会話 turn にせず、公開済みstatusを返信する。受信statusはUI通知として表示する。
+1. **Web**: 初回接続時にprivate room endpointを自動作成。principal/room/project scoped routing、OIDC/room再検証を利用し、request本文をroom workerへ渡さない。status replyは対象roomにだけ表示する。共通設定が `off` なら参加しない。
+1. **A2A**: `UAGENT_LOCAL_MESSAGING_A2A=on` の明示的な管理者設定が必要（共通設定 `off` も尊重）。自動受信せず、認証済みtaskからの明示的な `inbox` pull ではstatus replyだけを返す。
 
 全フェーズで同じ mailbox schema と message state machine を使い、frontend 間で別の配送実装を複製しない。
 
@@ -205,13 +197,14 @@ Tool は送信依頼を SQLite へ記録するだけで、宛先選定を曖昧�
 
 - 複数の CLI が同一 state directory で登録され、各プロセスを別々に識別できる。
 - 新規起動/正常終了を既存プロセスが検知し、PID 再利用や stale record を誤認しない。
-- 送信先以外にメッセージが漏れず、並行 poller による重複 turn が抑止される。
-- 受信メッセージは全ホストで確認なしに受理され、送信元ラベル付きの user turn として投入される。
-- CLI が処理中のメッセージは安全な区切りで割り込んで処理され、その後に自動の再開ターンで前の作業が続く。`human_ask` や入力待ちの間は割り込まない。
-- 外部メッセージ本文が system instruction として扱われず、受信が ToolPolicy を迂回しない。
-- GUI の受信はGUI worker/UI経路、Webの受信は宛先private room/principal/projectに限定される。
-- OIDC の失効/room 権限変更後に Web の古い宛先へ配信・取り込みしない。
-- A2A endpoint は両管理者フラグなしでは作られず、taskの明示的なinbox呼び出しなしでは受信しない。
+- 送信先以外にメッセージが漏れず、並行 poller による重複 response が抑止される。
+- `request` 本文がCLI/GUI/Web/A2Aのエージェント会話に入らず、明示的に公開された `purpose` だけが返信される。
+- `status` reply はUI通知として表示され、request/status の往復が無限に続かない。
+- request/status の到着が実行中のラウンドを中断せず、自動再開 turn も生成しない。
+- status 未設定時は未設定と明示し、会話本文からタスク内容を推定しない。
+- Webのstatus通知は宛先private room/principal/projectに限定される。
+- OIDC の失効/room 権限変更後に Web の古い宛先へ配信・表示しない。
+- A2A endpoint は両管理者フラグなしでは作られず、明示的な inbox 呼び出しでも request 本文を返さない。
 - mailbox の利用不能が通常の UAG 起動・会話を妨げない。
 
 ## 15. 関連資料

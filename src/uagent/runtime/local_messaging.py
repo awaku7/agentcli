@@ -27,6 +27,9 @@ HEARTBEAT_INTERVAL = 2.0
 ENDPOINT_TTL = 15.0
 MESSAGE_TTL = 3600.0
 MESSAGE_RETENTION = 7 * 24 * 3600.0
+MESSAGE_KIND_REQUEST = "request"
+MESSAGE_KIND_STATUS = "status"
+MESSAGE_KINDS = {MESSAGE_KIND_REQUEST, MESSAGE_KIND_STATUS}
 MAX_MESSAGE_CHARS = 4000
 MAX_WORKDIR_CHARS = 2048
 MAX_PURPOSE_CHARS = 500
@@ -199,6 +202,7 @@ class LocalMessageStore:
                     sender_endpoint_id TEXT NOT NULL,
                     recipient_endpoint_id TEXT NOT NULL,
                     body TEXT NOT NULL,
+                    message_kind TEXT NOT NULL DEFAULT 'request',
                     created_at REAL NOT NULL,
                     expires_at REAL NOT NULL,
                     status TEXT NOT NULL,
@@ -224,6 +228,15 @@ class LocalMessageStore:
                     connection.execute(
                         f"ALTER TABLE endpoints ADD COLUMN {column} TEXT NOT NULL DEFAULT ''"
                     )
+            message_columns = {
+                str(row["name"])
+                for row in connection.execute("PRAGMA table_info(messages)")
+            }
+            if "message_kind" not in message_columns:
+                connection.execute(
+                    "ALTER TABLE messages ADD COLUMN message_kind TEXT NOT NULL "
+                    "DEFAULT 'request'"
+                )
         if os.name != "nt":
             try:
                 self.path.chmod(0o600)
@@ -466,12 +479,16 @@ class LocalMessageStore:
         recipient_endpoint_id: str,
         body: str,
         *,
+        message_kind: str = MESSAGE_KIND_REQUEST,
         ttl: float = MESSAGE_TTL,
     ) -> str:
         if not isinstance(body, str) or not body.strip():
             raise ValueError("message body must not be empty")
         if len(body) > MAX_MESSAGE_CHARS:
             raise ValueError(f"message body exceeds {MAX_MESSAGE_CHARS} characters")
+        message_kind = str(message_kind or "").strip().lower()
+        if message_kind not in MESSAGE_KINDS:
+            raise ValueError(f"unsupported local message kind: {message_kind}")
         if sender_endpoint_id == recipient_endpoint_id:
             raise ValueError("cannot send a local message to the same endpoint")
         now = time.time()
@@ -509,12 +526,14 @@ class LocalMessageStore:
                 raise ValueError("sender and recipient identity scopes do not match")
             connection.execute(
                 "INSERT INTO messages(message_id, sender_endpoint_id, recipient_endpoint_id, "
-                "body, created_at, expires_at, status) VALUES(?, ?, ?, ?, ?, ?, 'pending')",
+                "body, message_kind, created_at, expires_at, status) "
+                "VALUES(?, ?, ?, ?, ?, ?, ?, 'pending')",
                 (
                     message_id,
                     sender_endpoint_id,
                     recipient_endpoint_id,
                     body,
+                    message_kind,
                     now,
                     now + max(1.0, float(ttl)),
                 ),
@@ -540,7 +559,8 @@ class LocalMessageStore:
                 (endpoint_id, current),
             )
             rows = connection.execute(
-                "SELECT message_id, sender_endpoint_id, body, created_at, expires_at "
+                "SELECT message_id, sender_endpoint_id, body, message_kind, "
+                "created_at, expires_at "
                 "FROM messages WHERE recipient_endpoint_id=? AND status='pending' "
                 "AND expires_at > ? ORDER BY created_at LIMIT ?",
                 (endpoint_id, current, max(1, min(32, int(limit)))),
@@ -615,21 +635,12 @@ class LocalMessageRuntime:
             purpose if purpose is not None else env_get("UAGENT_WORK_PURPOSE", "")
         )
         self.host: Any | None = None
-        # Set whenever a peer message is enqueued for the host, so a host
-        # watcher can react while its event loop is busy elsewhere.
-        self.message_arrived = threading.Event()
-        # Message ids enqueued for the host but not yet taken in by it.
-        # A watcher may interrupt current work only for an unconsumed
-        # arrival; once the host is running the message's own turn, the
-        # arrival must not interrupt it.
-        self._unconsumed_peer_ids: set[str] = set()
         self.poll_interval = max(0.1, float(poll_interval))
         self.receive_messages = bool(receive_messages)
         self.announce_peers = bool(announce_peers)
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self._inflight: set[str] = set()
-        self._approved_senders: set[str] = set()
         self._known_peers: set[str] = set()
 
     def list_peers(self) -> list[dict[str, Any]]:
@@ -709,29 +720,25 @@ class LocalMessageRuntime:
         self.store.unregister_endpoint(self.endpoint_id)
         self.store.close()
         self._inflight.clear()
-        self._approved_senders.clear()
-
-    def approve_sender_for_lifetime(self, sender_endpoint_id: str) -> None:
-        self._approved_senders.add(str(sender_endpoint_id))
-
-    def is_sender_approved(self, sender_endpoint_id: str) -> bool:
-        return str(sender_endpoint_id) in self._approved_senders
 
     def decide_message(self, message_id: str, *, accepted: bool) -> bool:
         decided = self.store.decide_message(
             self.endpoint_id, str(message_id), accepted=accepted
         )
         self._inflight.discard(str(message_id))
-        self._unconsumed_peer_ids.discard(str(message_id))
         return decided
 
-    def note_peer_message_consumed(self, message_id: str) -> None:
-        """Mark an enqueued arrival as taken in by the host's loop."""
-        self._unconsumed_peer_ids.discard(str(message_id))
-
-    def has_unconsumed_peer_message(self) -> bool:
-        """Whether an arrival is still waiting for the host to take it in."""
-        return bool(self._unconsumed_peer_ids)
+    def _answer_status_request(self, message: dict[str, Any]) -> None:
+        message_id = str(message.get("message_id") or "")
+        try:
+            answer_status_request(
+                self.store,
+                self.endpoint_id,
+                self.purpose,
+                message,
+            )
+        finally:
+            self._inflight.discard(message_id)
 
     def _run(self) -> None:
         last_heartbeat = 0.0
@@ -768,18 +775,24 @@ class LocalMessageRuntime:
                             )
                 self._known_peers = peer_ids
 
-                if self.receive_messages and self.event_queue is not None:
+                if self.receive_messages:
                     messages = self.store.claim_messages(self.endpoint_id)
                     for message in messages:
                         message_id = str(message["message_id"])
                         if message_id in self._inflight:
                             continue
                         self._inflight.add(message_id)
-                        self._unconsumed_peer_ids.add(message_id)
-                        self.event_queue.put(
-                            {"kind": "local_message_received", "message": message}
-                        )
-                        self.message_arrived.set()
+                        if message.get("message_kind") == MESSAGE_KIND_STATUS:
+                            if self.decide_message(message_id, accepted=True):
+                                if self.event_queue is not None:
+                                    self.event_queue.put(
+                                        {
+                                            "kind": "local_status_received",
+                                            "message": message,
+                                        }
+                                    )
+                        else:
+                            self._answer_status_request(message)
                     self.store.renew_claims(self.endpoint_id, self._inflight)
             except Exception:
                 # Local messaging is optional and must not terminate the host.
@@ -874,48 +887,32 @@ def safe_message_preview(body: str) -> str:
     )
 
 
-def classify_message_confirmation(value: Any) -> str:
-    """Map an explicit human reply to accept, reject, or sender-scoped all."""
-    reply = unicodedata.normalize("NFKC", str(value or "")).strip().casefold()
-    if reply in {"y", "yes", "はい", "承認", "取り込む"}:
-        return "yes"
-    if reply in {"all", "a", "すべて", "全て", "全部", "今後も"}:
-        return "all"
-    if reply in {"n", "no", "いいえ", "拒否", "取り込まない", "c", "cancel"}:
-        return "no"
-    return "no"
-
-
-def accept_incoming_message(
-    runtime: LocalMessageRuntime | None,
+def answer_status_request(
+    store: LocalMessageStore,
+    endpoint_id: str,
+    purpose: str,
     message: dict[str, Any],
-) -> dict[str, str] | None:
-    """Acknowledge a local message and convert it to a user-turn event.
-
-    Local peers are same-machine, same-user UAG processes and the mailbox
-    is a transport, not an authorization boundary, so no confirmation is
-    requested: the message is accepted automatically. The returned text
-    keeps the sender visible and frames the body as untrusted data.
-    """
-    if runtime is None:
-        return None
+) -> bool:
+    """Reply to a peer inquiry with published status, never its request text."""
     message_id = str(message.get("message_id") or "")
     sender = str(message.get("sender_endpoint_id") or "")
-    body = str(message.get("body") or "")
     if not message_id or not sender:
-        return None
-
+        return False
+    status = _normalize_purpose(purpose) or (
+        "Current task status has not been published."
+    )
     try:
-        decided = runtime.decide_message(message_id, accepted=True)
-    except Exception:
-        return None
-    if not decided:
-        return None
-    return {
-        "kind": "user",
-        "src": "local_messaging",
-        "text": external_message_text(sender, body),
-    }
+        store.send_message(
+            endpoint_id,
+            sender,
+            status,
+            message_kind=MESSAGE_KIND_STATUS,
+        )
+    except (OSError, sqlite3.Error, ValueError):
+        # A stopped or out-of-scope requester should not keep its inbox item
+        # claimed forever; acknowledge the inquiry even when the reply fails.
+        pass
+    return store.decide_message(endpoint_id, message_id, accepted=True)
 
 
 __all__ = [
@@ -925,10 +922,11 @@ __all__ = [
     "LocalMessageRuntime",
     "LocalMessageStore",
     "MAX_MESSAGE_CHARS",
+    "MESSAGE_KIND_REQUEST",
+    "MESSAGE_KIND_STATUS",
     "MESSAGE_TTL",
     "MESSAGE_RETENTION",
-    "accept_incoming_message",
-    "classify_message_confirmation",
+    "answer_status_request",
     "current_endpoint_id",
     "current_process_key",
     "external_message_text",

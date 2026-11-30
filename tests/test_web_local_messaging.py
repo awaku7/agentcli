@@ -103,7 +103,9 @@ def test_web_endpoint_is_scoped_to_authenticated_private_room(monkeypatch, tmp_p
         store.close()
 
 
-def test_web_inbox_turn_is_bound_to_confirmed_private_room(monkeypatch, tmp_path):
+def test_web_peer_status_is_displayed_without_starting_agent_turn(
+    monkeypatch, tmp_path
+):
     identity = SimpleNamespace(principal_id="alice", authenticated=True)
     connection = _Connection()
     connection.identity = identity
@@ -137,7 +139,6 @@ def test_web_inbox_turn_is_bound_to_confirmed_private_room(monkeypatch, tmp_path
     runtime.start()
     adapter = WebLocalMessagingAdapter(room, "alice", "project-a")
     adapter.runtime = runtime
-    runtime.approve_sender_for_lifetime("web:sender")
     sender_process = psutil.Process()
     store.register_endpoint(
         "web:sender",
@@ -148,21 +149,42 @@ def test_web_inbox_turn_is_bound_to_confirmed_private_room(monkeypatch, tmp_path
         room_id="private-room",
         project_id="project-a",
     )
-    message_id = store.send_message("web:sender", runtime.endpoint_id, "approved")
-    message = store.claim_messages(runtime.endpoint_id)[0]
-    assert message["message_id"] == message_id
     calls = []
     monkeypatch.setattr(
         "uagent.web_impl.agent_worker.run_agent_worker",
         lambda *args, **kwargs: calls.append((args, kwargs)),
     )
+    shown = []
+    room.add_message = shown.append
 
     try:
-        adapter._handle_event({"kind": "local_message_received", "message": message})
-        assert len(calls) == 1
-        assert calls[0][0][1].startswith("Message from local UAG endpoint web:sender.")
-        assert calls[0][1]["turn_context"].project_id == "project-a"
-        assert calls[0][1]["identity_context"] is identity
+        adapter._handle_event(
+            {
+                "kind": "local_status_received",
+                "message": {
+                    "sender_endpoint_id": "web:sender",
+                    "body": "Checking status sharing",
+                },
+            }
+        )
+        assert calls == []
+        assert len(shown) == 1
+        assert shown[0]["role"] == "assistant"
+        assert shown[0]["content"].startswith(
+            "Message from local UAG endpoint web:sender."
+        )
+        assert "Checking status sharing" in shown[0]["content"]
+        assert "---BEGIN_UAGENT_EXTERNAL_CONTENT---" in shown[0]["content"]
+        adapter._handle_event(
+            {
+                "kind": "local_message_received",
+                "message": {
+                    "sender_endpoint_id": "web:sender",
+                    "body": "Do not inject this request.",
+                },
+            }
+        )
+        assert calls == []
     finally:
         runtime.stop()
         store.unregister_endpoint("web:sender")
