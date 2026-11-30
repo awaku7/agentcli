@@ -111,6 +111,27 @@ def test_retry_round_opens_one_chat_span_for_all_attempts(backend, monkeypatch) 
     assert chats[0]["exc_type"] is None
 
 
+def test_exhausted_retry_round_marks_chat_span_error(backend, monkeypatch) -> None:
+    runner = SubAgentRunner()
+
+    def always_fail(*args):
+        raise RuntimeError("provider down")
+
+    monkeypatch.setattr(runner, "_call_llm_single_round", always_fail)
+    monkeypatch.setattr(runner, "_wait_for_retry", lambda seconds: None)
+
+    raw, retries, usage = runner._call_with_retry(
+        "openai", object(), "gpt-test", "sys", "user", 0, 1, "text"
+    )
+
+    assert '"status": "error"' in raw
+    assert retries == 1
+    chats = _chat_calls(backend)
+    assert len(chats) == 1
+    assert chats[0]["statuses"] == [("error", "llm call failed after retries")]
+    assert chats[0]["exc_type"] is None
+
+
 def test_native_openai_round_opens_chat_span_with_usage(backend) -> None:
     runner = SubAgentRunner()
     response = SimpleNamespace(

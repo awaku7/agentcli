@@ -2447,7 +2447,7 @@ class SubAgentRunner:
         # One chat span covers the whole logical round, retries included;
         # the accumulated usage is attached when the round settles.
         with _sub_agent_chat_span(provider, model_name) as span:
-            raw, total_retries, total_usage = self._call_with_retry_inner(
+            raw, total_retries, total_usage, failed = self._call_with_retry_inner(
                 provider,
                 client,
                 model_name,
@@ -2458,6 +2458,14 @@ class SubAgentRunner:
                 response_mode,
             )
             _record_sub_agent_span_usage(span, total_usage)
+            if failed and span is not None:
+                # The inner call converts exhausted retries into an error
+                # result instead of raising; mark the span explicitly so a
+                # failed round does not read as a successful call.
+                try:
+                    span.set_status("error", "llm call failed after retries")
+                except Exception:
+                    pass
             return raw, total_retries, total_usage
 
     def _call_with_retry_inner(
@@ -2470,7 +2478,7 @@ class SubAgentRunner:
         timeout: int,
         max_retries: int,
         response_mode: str,
-    ) -> tuple[str, int, Dict[str, int]]:
+    ) -> tuple[str, int, Dict[str, int], bool]:
         last_error = ""
         total_retries = 0
         total_usage: Dict[str, int] = {
@@ -2501,7 +2509,7 @@ class SubAgentRunner:
                             system_prompt += "\n\n[The previous output was not valid JSON. Output valid JSON only.]"
                             self._wait_for_retry(1)
                             continue
-                return raw, total_retries, total_usage
+                return raw, total_retries, total_usage, False
             except Exception as exc:
                 last_error = str(exc)
                 if attempt < max_retries:
@@ -2515,6 +2523,7 @@ class SubAgentRunner:
             ),
             total_retries,
             total_usage,
+            True,
         )
 
     @staticmethod
