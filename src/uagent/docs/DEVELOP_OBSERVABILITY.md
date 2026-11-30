@@ -414,6 +414,15 @@ absent; no token or monetary estimate is fabricated. Returned image-generation
 errors mark the Tool span as ERROR, even if the runner returns an error string.
 The instrumentation is best-effort and does not change Tool return values.
 
+`img2img` and `audio_transcribe` do not run under the image-generation
+observation above, but record provider-reported usage on their own Tool spans
+through the same normalization (`record_active_tool_response_usage`): Gemini
+`usage_metadata` and OpenAI/Azure response `usage` when the model returns it
+(e.g. the gpt-4o transcription family; Whisper reports none). Calls within one
+tool run accumulate. Providers billed per image/second/character that report
+no token usage (Grok/Z.ai image generation, text-to-speech) leave the usage
+attributes absent by design.
+
 Grok SDK protobuf usage uses `prompt_tokens`/`completion_tokens`; only present
 protobuf fields are admitted so default zeros do not become reported usage.
 A Grok batch shares one request's usage across image wrappers and is counted once.

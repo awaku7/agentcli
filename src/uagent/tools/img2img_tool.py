@@ -529,6 +529,7 @@ def _run_gemini_img2img(
         except Exception:
             raise
 
+        _record_response_usage(resp, field="usage_metadata")
         candidates = getattr(resp, "candidates", None) or []
         for candidate in candidates:
             content = getattr(candidate, "content", None)
@@ -604,6 +605,7 @@ def _run_meta_img2img(
                 input=prompt,
                 tools=[{"type": "image_generation"}],
             )
+            _record_response_usage(response)
             output = getattr(response, "output", None) or []
             if isinstance(output, dict):
                 output = [output]
@@ -667,10 +669,23 @@ def _run_meta_img2img(
         edit_kwargs["image"] = image_fp
         response = client.images.edit(**edit_kwargs)
 
+    _record_response_usage(response)
     b64_list, _url_list, _items = _extract_image_items(response)
     if not b64_list:
         raise RuntimeError("Meta image edit returned no image data")
     return b64_list[:n]
+
+
+def _record_response_usage(response: Any, *, field: str = "usage") -> None:
+    try:
+        from ..runtime.observability.image_generation import (
+            record_active_tool_response_usage,
+        )
+
+        record_active_tool_response_usage(response, field=field)
+    except Exception:
+        # Diagnostics must never interfere with tool execution.
+        pass
 
 
 def _record_tool_error(exc: BaseException, *, provider: str, model: str) -> None:
@@ -918,6 +933,7 @@ def run_tool(args: dict[str, Any]) -> str:
                 else:
                     resp = client.images.edit(**gen_kwargs)
 
+            _record_response_usage(resp)
             b64_list, url_list, _items = _extract_image_items(resp)
             if b64_list:
                 saved.extend(_save_many(outdir, file_prefix, ts, b64_list, save_format))

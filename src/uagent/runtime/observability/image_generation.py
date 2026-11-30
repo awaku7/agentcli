@@ -157,42 +157,44 @@ def record_image_request(**values: object) -> None:
         pass
 
 
-def record_image_usage(usage: object) -> None:
-    state = _CURRENT.get()
-    if state is None or usage is None:
-        return
-    try:
-        if not isinstance(usage, dict):
-            listed = getattr(usage, "ListFields", None)
-            dump = getattr(usage, "model_dump", None)
-            if callable(listed):
-                # Protobuf scalar getters return zero even when unreported.
-                usage = {descriptor.name: value for descriptor, value in listed()}
-            elif callable(dump):
-                usage = dump()
-            else:
-                usage = {
-                    key: getattr(usage, key, None)
-                    for key in (
-                        "input_tokens",
-                        "output_tokens",
-                        "prompt_token_count",
-                        "candidates_token_count",
-                        "prompt_tokens",
-                        "completion_tokens",
-                    )
-                }
-        if type(usage) is not dict:
-            return
-        for name, aliases in {
-            "input_tokens": ("input_tokens", "prompt_token_count", "prompt_tokens"),
-            "output_tokens": (
-                "output_tokens",
-                "candidates_token_count",
-                "completion_tokens",
-            ),
-        }.items():
-            value = next(
+def _token_usage_pair(usage: object) -> tuple[int | None, int | None]:
+    """Normalize a provider usage value to (input_tokens, output_tokens).
+
+    Accepts SDK model objects, protobuf messages, and plain dicts in the
+    OpenAI / Gemini / chat-completions shapes. A side is None when the
+    provider did not report it.
+    """
+    if usage is None:
+        return None, None
+    if not isinstance(usage, dict):
+        listed = getattr(usage, "ListFields", None)
+        dump = getattr(usage, "model_dump", None)
+        if callable(listed):
+            # Protobuf scalar getters return zero even when unreported.
+            usage = {descriptor.name: value for descriptor, value in listed()}
+        elif callable(dump):
+            usage = dump()
+        else:
+            usage = {
+                key: getattr(usage, key, None)
+                for key in (
+                    "input_tokens",
+                    "output_tokens",
+                    "prompt_token_count",
+                    "candidates_token_count",
+                    "prompt_tokens",
+                    "completion_tokens",
+                )
+            }
+    if type(usage) is not dict:
+        return None, None
+    pair: list[int | None] = []
+    for aliases in (
+        ("input_tokens", "prompt_token_count", "prompt_tokens"),
+        ("output_tokens", "candidates_token_count", "completion_tokens"),
+    ):
+        pair.append(
+            next(
                 (
                     usage[k]
                     for k in aliases
@@ -200,11 +202,85 @@ def record_image_usage(usage: object) -> None:
                 ),
                 None,
             )
-            if type(value) is int and 0 <= value <= 10**12:
-                total = state.usage.get(name, 0) + value
-                if total <= 10**12:
-                    state.usage[name] = total
-                    state.active.span.set_attribute("gen_ai.usage." + name, total)
+        )
+    return pair[0], pair[1]
+
+
+def record_image_usage(usage: object) -> None:
+    state = _CURRENT.get()
+    if state is None or usage is None:
+        return
+    try:
+        input_tokens, output_tokens = _token_usage_pair(usage)
+        for name, value in (
+            ("input_tokens", input_tokens),
+            ("output_tokens", output_tokens),
+        ):
+            if value is None:
+                continue
+            total = state.usage.get(name, 0) + value
+            if total <= 10**12:
+                state.usage[name] = total
+                state.active.span.set_attribute("gen_ai.usage." + name, total)
+    except Exception:
+        pass
+
+
+class _ActiveToolUsage:
+    __slots__ = ("active", "usage")
+
+    def __init__(self, active: object) -> None:
+        self.active = active
+        self.usage: dict[str, int] = {}
+
+
+_ACTIVE_TOOL_USAGE: ContextVar[_ActiveToolUsage | None] = ContextVar(
+    "uag_active_tool_usage", default=None
+)
+
+
+def record_active_tool_response_usage(
+    response: object, *, field: str = "usage"
+) -> None:
+    """Record provider-reported token usage on the active tool span.
+
+    For media tools that do not run under ``observe_image_generation``
+    (img2img, audio transcription). Following the GenAI conventions,
+    usage is recorded only when the provider reports it: never
+    estimated and never zero-filled, so providers that do not report
+    token usage leave the attributes absent. Calls within one tool run
+    accumulate (for example, img2img issues one provider call per
+    requested image).
+    """
+    try:
+        usage = (
+            response.get(field)
+            if type(response) is dict
+            else getattr(response, field, None)
+        )
+        input_tokens, output_tokens = _token_usage_pair(usage)
+        if input_tokens is None and output_tokens is None:
+            return
+        from .runtime import _ACTIVE_TOOL_SPANS
+
+        stack = _ACTIVE_TOOL_SPANS.get()
+        if not stack:
+            return
+        active = stack[-1]
+        state = _ACTIVE_TOOL_USAGE.get()
+        if state is None or state.active is not active:
+            state = _ActiveToolUsage(active)
+            _ACTIVE_TOOL_USAGE.set(state)
+        for name, value in (
+            ("input_tokens", input_tokens),
+            ("output_tokens", output_tokens),
+        ):
+            if value is None:
+                continue
+            total = state.usage.get(name, 0) + value
+            if 0 < total <= 10**12:
+                state.usage[name] = total
+                active.span.set_attribute("gen_ai.usage." + name, total)
     except Exception:
         pass
 

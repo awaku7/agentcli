@@ -491,6 +491,18 @@ def _meta_transcribe(*, path: str, model: str, language: str = "") -> dict[str, 
     return {**payload, "text": str(text).strip()}
 
 
+def _record_response_usage(response: Any, *, field: str = "usage") -> None:
+    try:
+        from ..runtime.observability.image_generation import (
+            record_active_tool_response_usage,
+        )
+
+        record_active_tool_response_usage(response, field=field)
+    except Exception:
+        # Diagnostics must never interfere with tool execution.
+        pass
+
+
 def _record_tool_error(exc: BaseException, *, provider: str, model: str) -> None:
     try:
         from ..runtime.llm_error_log import record_tool_error
@@ -701,6 +713,7 @@ def run_tool(args: dict[str, Any]) -> str:
                     else None
                 ),
             )
+            _record_response_usage(resp, field="usage_metadata")
             text = resp.text or ""
             resp_language = language
             duration = None
@@ -738,6 +751,7 @@ def run_tool(args: dict[str, Any]) -> str:
             with transcribe_kwargs["file"] as fin:
                 transcribe_kwargs["file"] = fin
                 resp = client.audio.transcriptions.create(**transcribe_kwargs)
+            _record_response_usage(resp)
         except Exception as exc:
             _record_tool_error(exc, provider=provider, model=model)
             return make_response(
