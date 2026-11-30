@@ -34,6 +34,21 @@ def _call_gemini_round(
     gemini_chat_fn: Any = None,
     retry_coordinator: RoundRetryCoordinator | None = None,
 ) -> Any:
+    def _record_request_error(exc: BaseException) -> None:
+        try:
+            from .llm_error_log import record_llm_error
+
+            record_llm_error(
+                core=core,
+                provider=provider,
+                model=depname,
+                error=exc,
+                messages=call_messages,
+            )
+        except Exception:
+            # Diagnostics must never interfere with provider error handling.
+            pass
+
     retry_coordinator = retry_coordinator or RoundRetryCoordinator(max_retries_429)
     retry_coordinator.expose_budget(core)
     attempt_429 = 0
@@ -151,6 +166,7 @@ def _call_gemini_round(
                         ),
                         flush=True,
                     )
+                    _record_request_error(e)
                     return False, client, "", [], {}
             attempt_429, new_client, action = retry_coordinator.rate_limit_step(
                 exception=e,
@@ -174,6 +190,7 @@ def _call_gemini_round(
                 )
                 _maybe_print_certifi_where(e)
                 print(str(e))
+                _record_request_error(e)
                 return False, client, "", [], {}
             msg = str(e)
             if (
@@ -202,6 +219,7 @@ def _call_gemini_round(
             print(_("[Gemini Error] An error occurred while generating a response."))
             _maybe_print_certifi_where(e)
             print(str(e))
+            _record_request_error(e)
             return False, client, "", [], {}
 
     return True, client, assistant_text, tool_calls_list, gemini_content_dump

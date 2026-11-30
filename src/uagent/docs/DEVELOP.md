@@ -42,8 +42,9 @@ Run `tests/test_session_sqlite_commands.py` and `tests/test_session_search_comma
 when changing selection behavior.
 
 Terminal LLM request failures in the shared OpenAI-compatible round path
-(including vLLM) are recorded in the session store's `llm_error_events`
-table. Records include the provider/model, exception type/status, a
+(including vLLM) and in the dedicated provider round paths (Claude,
+Gemini, DeepSeek-family, Z.AI, Vercel, Together, Novita, PFN, Grok) are
+recorded in the session store's `llm_error_events` table. Records include the provider/model, exception type/status, a
 redacted error message, and message-role ordering diagnostics; prompt and
 response contents are not included. The events are diagnosis-only: they
 live outside the message stream, session loading never returns them, and
