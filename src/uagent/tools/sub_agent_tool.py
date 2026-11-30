@@ -710,6 +710,12 @@ class SubAgentRunner:
             and (not provider or key[0] == provider)
         ]
         if not selected:
+            if model_name or provider:
+                # A filter was given but no usage bucket matches it:
+                # that model has no usage, so there is no cost to
+                # report. Falling back to the cumulative totals would
+                # price other models' usage at this model's rates.
+                return None
             usage = self.get_total_usage()
             try:
                 return estimate_cost(

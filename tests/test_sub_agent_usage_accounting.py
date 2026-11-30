@@ -46,6 +46,14 @@ def test_cost_estimate_prices_each_model_at_its_own_rates(monkeypatch) -> None:
     only_a = runner.get_total_cost_estimate(model_name="model-a")
     assert only_a == {"cost": 15 * 10, "currency": "USD"}
 
+    # A filter that matches no bucket must not price other models'
+    # usage at the requested model's rates.
+    assert runner.get_total_cost_estimate(model_name="model-unused") is None
+    assert runner.get_total_cost_estimate(provider="unused-provider") is None
+    assert (
+        runner.get_total_cost_estimate(provider="claude", model_name="model-a") is None
+    )
+
 
 def test_gemini_single_round_counts_thoughts_tokens(monkeypatch) -> None:
     class _Config:
