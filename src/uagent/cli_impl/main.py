@@ -993,7 +993,7 @@ def main() -> int:
     set_llm_event_queue(core.event_queue)
     if not UAGENT_NON_INTERACTIVE and local_messaging_enabled():
         try:
-            _, _local_peers = _start_cli_local_messaging(core)
+            _local_runtime, _local_peers = _start_cli_local_messaging(core)
             _print_local_message_peers(_local_peers)
         except Exception as exc:
             log_event("local_messaging.start_failed", error_type=type(exc).__name__)
