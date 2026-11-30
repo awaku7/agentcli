@@ -1,3 +1,13 @@
+## [0.8.5] - 2026-11-30
+
+### Added
+
+- Persist redacted LLM request errors in the session store across provider-specific request paths, and record image and audio tool failures.
+
+### Fixed
+
+- Mask LLM error text before flattening newlines, associate media-tool errors with the correct private Web session, and treat Ollama vision HTTP errors as tool failures.
+
 # Changelog
 
 ## [0.8.4] - 2026-11-30
