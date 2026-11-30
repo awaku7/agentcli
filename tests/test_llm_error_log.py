@@ -218,6 +218,50 @@ def test_record_tool_error_persists_redacted_event(tmp_path) -> None:
     store.close()
 
 
+def test_record_tool_error_uses_private_web_turn_session(tmp_path) -> None:
+    from uagent.runtime.identity_context import (
+        IdentityContext,
+        TurnContext,
+        bind_turn_context,
+    )
+    from uagent.tools.context import ToolCallbacks, get_callbacks, init_callbacks
+
+    store, startup_id, _core = _core_with_store(tmp_path)
+    private = store.create_session(project="private", entry_point="web")
+    previous = get_callbacks()
+    # Callbacks still carry the startup session, as in a private Web
+    # room turn before the worker binding is applied.
+    init_callbacks(ToolCallbacks(session_store=store, session_id=startup_id))
+    turn = TurnContext(
+        principal_id="local",
+        room_id="private-room",
+        project_id="demo",
+        session_id=private.session_id,
+        entry_point="web",
+        authenticated=True,
+        authn_kind="local",
+        private_session=True,
+    )
+    identity = IdentityContext(
+        principal_id="local", authenticated=True, authn_kind="local"
+    )
+    try:
+        with bind_turn_context(turn, identity_context=identity):
+            llm_error_log.record_tool_error(
+                provider="grok",
+                model="grok-tts",
+                error=RuntimeError("tts exploded"),
+            )
+    finally:
+        init_callbacks(previous)
+
+    assert store.list_llm_error_events(startup_id) == []
+    events = store.list_llm_error_events(private.session_id)
+    assert len(events) == 1
+    assert events[0]["error_type"] == "RuntimeError"
+    store.close()
+
+
 def test_record_tool_error_without_a_store_or_session_is_a_noop(
     tmp_path,
 ) -> None:

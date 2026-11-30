@@ -152,6 +152,22 @@ def record_tool_error(
         callbacks = get_callbacks()
         store = getattr(callbacks, "session_store", None)
         session_id = getattr(callbacks, "session_id", None)
+        # A private Web room turn only rebinds the core's active
+        # session id; the process-wide callbacks still carry the
+        # startup session. The bound turn context is the active
+        # private session's identity, so prefer it there.
+        try:
+            from .identity_context import get_current_turn_context
+
+            turn = get_current_turn_context()
+            if (
+                turn is not None
+                and getattr(turn, "private_session", False)
+                and getattr(turn, "session_id", None)
+            ):
+                session_id = turn.session_id
+        except Exception:
+            pass
         if store is None or not session_id:
             return
         _write_error_event(
