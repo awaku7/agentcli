@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 import re
+import sys
 from pathlib import Path
 from dataclasses import dataclass, field
 from enum import Enum
@@ -119,6 +120,67 @@ def _print_sub_agent_judge_event(message: str) -> None:
 
     stop_quietly()
     print(message, flush=True)
+
+
+@contextmanager
+def _sub_agent_chat_span(provider: str, model: str):
+    """Open a best-effort ``chat`` span for one sub-agent LLM round.
+
+    Sub-agent rounds call provider SDKs directly, bypassing the round
+    orchestrator that owns the canonical chat span on the main path, so
+    without this they are invisible in traces and in the parent agent
+    span's inference counts. The span parents under the active
+    ``invoke_agent`` span opened by ``set_active_sub_agent``. Retries
+    inside one logical round stay inside the one span. Observability
+    failures never break the LLM call.
+    """
+    span = None
+    span_manager = None
+    try:
+        from ..runtime.observability.bootstrap import get_observability_backend
+        from ..runtime.observability.runtime import current_conversation_id
+
+        attributes: Dict[str, Any] = {
+            "uag.llm.provider": str(provider or "").strip(),
+            "uag.llm.model": str(model or "").strip(),
+        }
+        conversation_id = current_conversation_id()
+        if conversation_id:
+            attributes["gen_ai.conversation.id"] = conversation_id
+        span_manager = get_observability_backend().start_span(
+            "chat", attributes=attributes
+        )
+        span = span_manager.__enter__()
+    except Exception:
+        span = None
+        span_manager = None
+    try:
+        yield span
+    except BaseException:
+        if span_manager is not None:
+            span_manager.__exit__(*sys.exc_info())
+        raise
+    else:
+        if span_manager is not None:
+            span_manager.__exit__(None, None, None)
+
+
+def _record_sub_agent_span_usage(span: Any, usage: Dict[str, int]) -> None:
+    """Attach a sub-agent round's token usage to its chat span."""
+    if span is None or not usage:
+        return
+    try:
+        input_tokens = int(usage.get("prompt_tokens") or 0)
+        output_tokens = int(usage.get("completion_tokens") or 0)
+    except (TypeError, ValueError):
+        return
+    try:
+        if input_tokens:
+            span.set_attribute("uag.tokens.reported.input", input_tokens)
+        if output_tokens:
+            span.set_attribute("uag.tokens.reported.output", output_tokens)
+    except Exception:
+        pass
 
 
 # ---------------------------------------------------------------------------
@@ -1123,17 +1185,19 @@ class SubAgentRunner:
                 pass
         if timeout > 0:
             kwargs["timeout"] = timeout
-        response = client.responses.create(**kwargs)
-        text, _reasoning, calls, _response_id, _items = parse_responses_response(
-            response
-        )
-        usage_obj = getattr(response, "usage", None)
-        usage = {
-            "prompt_tokens": getattr(usage_obj, "input_tokens", 0) or 0,
-            "completion_tokens": getattr(usage_obj, "output_tokens", 0) or 0,
-            "total_tokens": getattr(usage_obj, "total_tokens", 0) or 0,
-        }
-        return text or "", calls, usage
+        with _sub_agent_chat_span(provider, model_name) as span:
+            response = client.responses.create(**kwargs)
+            text, _reasoning, calls, _response_id, _items = parse_responses_response(
+                response
+            )
+            usage_obj = getattr(response, "usage", None)
+            usage = {
+                "prompt_tokens": getattr(usage_obj, "input_tokens", 0) or 0,
+                "completion_tokens": getattr(usage_obj, "output_tokens", 0) or 0,
+                "total_tokens": getattr(usage_obj, "total_tokens", 0) or 0,
+            }
+            _record_sub_agent_span_usage(span, usage)
+            return text or "", calls, usage
 
     def _call_openai_with_tools(
         self,
@@ -1162,28 +1226,30 @@ class SubAgentRunner:
             kwargs["temperature"] = 0.2
         if timeout > 0:
             kwargs["timeout"] = timeout
-        response = client.chat.completions.create(**kwargs)
-        message = response.choices[0].message
-        calls: list[dict[str, Any]] = []
-        for call in getattr(message, "tool_calls", None) or []:
-            fn = getattr(call, "function", None)
-            calls.append(
-                {
-                    "id": getattr(call, "id", ""),
-                    "type": "function",
-                    "function": {
-                        "name": getattr(fn, "name", ""),
-                        "arguments": getattr(fn, "arguments", "{}"),
-                    },
-                }
-            )
-        usage_obj = getattr(response, "usage", None)
-        usage = {
-            "prompt_tokens": getattr(usage_obj, "prompt_tokens", 0) or 0,
-            "completion_tokens": getattr(usage_obj, "completion_tokens", 0) or 0,
-            "total_tokens": getattr(usage_obj, "total_tokens", 0) or 0,
-        }
-        return getattr(message, "content", None) or "", calls, usage
+        with _sub_agent_chat_span(provider, model_name) as span:
+            response = client.chat.completions.create(**kwargs)
+            message = response.choices[0].message
+            calls: list[dict[str, Any]] = []
+            for call in getattr(message, "tool_calls", None) or []:
+                fn = getattr(call, "function", None)
+                calls.append(
+                    {
+                        "id": getattr(call, "id", ""),
+                        "type": "function",
+                        "function": {
+                            "name": getattr(fn, "name", ""),
+                            "arguments": getattr(fn, "arguments", "{}"),
+                        },
+                    }
+                )
+            usage_obj = getattr(response, "usage", None)
+            usage = {
+                "prompt_tokens": getattr(usage_obj, "prompt_tokens", 0) or 0,
+                "completion_tokens": getattr(usage_obj, "completion_tokens", 0) or 0,
+                "total_tokens": getattr(usage_obj, "total_tokens", 0) or 0,
+            }
+            _record_sub_agent_span_usage(span, usage)
+            return getattr(message, "content", None) or "", calls, usage
 
     # ------------------------------------------------------------------
     # Prompt building
@@ -2378,6 +2444,41 @@ class SubAgentRunner:
         max_retries: int,
         response_mode: str,
     ) -> tuple[str, int, Dict[str, int]]:
+        # One chat span covers the whole logical round, retries included;
+        # the accumulated usage is attached when the round settles.
+        with _sub_agent_chat_span(provider, model_name) as span:
+            raw, total_retries, total_usage, failed = self._call_with_retry_inner(
+                provider,
+                client,
+                model_name,
+                system_prompt,
+                user_prompt,
+                timeout,
+                max_retries,
+                response_mode,
+            )
+            _record_sub_agent_span_usage(span, total_usage)
+            if failed and span is not None:
+                # The inner call converts exhausted retries into an error
+                # result instead of raising; mark the span explicitly so a
+                # failed round does not read as a successful call.
+                try:
+                    span.set_status("error", "llm call failed after retries")
+                except Exception:
+                    pass
+            return raw, total_retries, total_usage
+
+    def _call_with_retry_inner(
+        self,
+        provider: str,
+        client: Any,
+        model_name: str,
+        system_prompt: str,
+        user_prompt: str,
+        timeout: int,
+        max_retries: int,
+        response_mode: str,
+    ) -> tuple[str, int, Dict[str, int], bool]:
         last_error = ""
         total_retries = 0
         total_usage: Dict[str, int] = {
@@ -2408,7 +2509,7 @@ class SubAgentRunner:
                             system_prompt += "\n\n[The previous output was not valid JSON. Output valid JSON only.]"
                             self._wait_for_retry(1)
                             continue
-                return raw, total_retries, total_usage
+                return raw, total_retries, total_usage, False
             except Exception as exc:
                 last_error = str(exc)
                 if attempt < max_retries:
@@ -2422,6 +2523,7 @@ class SubAgentRunner:
             ),
             total_retries,
             total_usage,
+            True,
         )
 
     @staticmethod
