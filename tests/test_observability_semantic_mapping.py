@@ -1,6 +1,59 @@
 from __future__ import annotations
 
-from uagent.runtime.observability.semantic_mapping import map_attributes, map_span
+from uagent.runtime.observability.semantic_mapping import (
+    GENAI_SEMCONV_VERSION,
+    _GENAI_PROVIDER_NAMES,
+    map_attributes,
+    map_span,
+)
+
+# Well-known values of the semantic-conventions-genai v0.1.0 registry.
+_V010_PROVIDER_NAMES = frozenset(
+    {
+        "openai",
+        "gcp.gen_ai",
+        "gcp.vertex_ai",
+        "gcp.gemini",
+        "anthropic",
+        "cohere",
+        "azure.ai.inference",
+        "azure.ai.openai",
+        "ibm.watsonx.ai",
+        "aws.bedrock",
+        "perplexity",
+        "x_ai",
+        "deepseek",
+        "groq",
+        "mistral",
+        "moonshot_ai",
+        "ollama",
+    }
+)
+_V010_OPERATION_NAMES = frozenset(
+    {
+        "chat",
+        "generate_content",
+        "realtime_inference",
+        "user_speech",
+        "text_completion",
+        "embeddings",
+        "retrieval",
+        "fetch_response",
+        "create_agent",
+        "invoke_agent",
+        "execute_tool",
+        "invoke_workflow",
+        "invoke_runner",
+        "plan",
+        "search_memory",
+        "create_memory",
+        "update_memory",
+        "upsert_memory",
+        "delete_memory",
+        "create_memory_store",
+        "delete_memory_store",
+    }
+)
 
 
 def test_genai_provider_names_use_well_known_semconv_values() -> None:
@@ -139,3 +192,23 @@ def test_standard_cache_subset_and_uag_context_estimates_coexist() -> None:
         "gen_ai.usage.cache_read.input_tokens": 75,
         "uag.tokens.context.tools": 30,
     }
+
+
+def test_semconv_version_pin() -> None:
+    assert GENAI_SEMCONV_VERSION == "0.1.0"
+
+
+def test_genai_provider_values_exist_in_pinned_registry() -> None:
+    for value in _GENAI_PROVIDER_NAMES.values():
+        assert value in _V010_PROVIDER_NAMES
+
+
+def test_mapped_operation_names_exist_in_pinned_registry() -> None:
+    cases = {
+        "invoke_agent": {"uag.agent.name": "uag"},
+        "chat": {"uag.llm.provider": "openai", "uag.llm.model": "test-model"},
+        "execute_tool": {"uag.tool.name": "run_shell"},
+    }
+    for operation, attributes in cases.items():
+        mapped = map_span(operation, attributes)
+        assert mapped.attributes["gen_ai.operation.name"] in _V010_OPERATION_NAMES

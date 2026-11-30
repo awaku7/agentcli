@@ -26,6 +26,7 @@ from .observability.api import ObservabilitySpan
 from .observability.bootstrap import get_observability_backend
 from .observability.runtime import (
     canonical_chat_diagnostic_scope,
+    current_conversation_id,
     provider_sdk_diagnostic_span,
 )
 
@@ -74,12 +75,16 @@ class RoundOrchestrator:
             # model-aware canonical span on successful rounds while still recording
             # preparation failures as a short error chat span.
             try:
+                preparation_attributes = {
+                    "uag.llm.provider": provider,
+                    "uag.llm.phase": "prepare",
+                }
+                conversation_id = current_conversation_id()
+                if conversation_id:
+                    preparation_attributes["gen_ai.conversation.id"] = conversation_id
                 with backend.start_span(
                     "chat",
-                    attributes={
-                        "uag.llm.provider": provider,
-                        "uag.llm.phase": "prepare",
-                    },
+                    attributes=preparation_attributes,
                 ) as preparation_span:
                     preparation_span.set_attribute("uag.status", "failed")
                     preparation_span.record_exception(exc)
@@ -88,12 +93,16 @@ class RoundOrchestrator:
                 pass
             raise
 
+        chat_attributes = {
+            "uag.llm.provider": request.provider,
+            "uag.llm.model": request.model,
+        }
+        conversation_id = current_conversation_id()
+        if conversation_id:
+            chat_attributes["gen_ai.conversation.id"] = conversation_id
         with backend.start_span(
             "chat",
-            attributes={
-                "uag.llm.provider": request.provider,
-                "uag.llm.model": request.model,
-            },
+            attributes=chat_attributes,
         ) as observability_span:
             with canonical_chat_diagnostic_scope(
                 observability_span,

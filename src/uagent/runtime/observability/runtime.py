@@ -185,6 +185,27 @@ def provider_sdk_diagnostic_span(provider: object) -> Iterator[_ProviderSdkDiagn
             pass
 
 
+def current_conversation_id() -> str:
+    """Return the bound turn's session id for GenAI conversation correlation.
+
+    ``gen_ai.conversation.id`` is the conventions' join key between the
+    spans of one conversation. The id comes from the bound turn context,
+    so a span always names the session its turn actually runs in (for
+    example a private Web room's session, not the startup session).
+    Returns "" when no turn context is bound.
+    """
+
+    try:
+        from ..identity_context import get_current_turn_context
+
+        turn = get_current_turn_context()
+    except Exception:
+        return ""
+    if turn is None:
+        return ""
+    return str(turn.session_id or "").strip()
+
+
 @contextmanager
 def fallback_chat_span(
     *,
@@ -208,6 +229,9 @@ def fallback_chat_span(
         "uag.llm.provider": str(provider or "").strip(),
         "uag.llm.model": str(model or "").strip(),
     }
+    conversation_id = current_conversation_id()
+    if conversation_id:
+        attributes["gen_ai.conversation.id"] = conversation_id
     usage_before_raw = getattr(core, "_last_responses_usage", None)
     with backend.start_span("chat", attributes=attributes) as span:
         with canonical_chat_diagnostic_scope(span, backend, provider):
@@ -506,6 +530,7 @@ __all__ = [
     "canonical_chat_diagnostic_scope",
     "capture_trusted_tool_arguments",
     "capture_trusted_tool_result",
+    "current_conversation_id",
     "fallback_chat_span",
     "mark_active_tool_span_failed",
     "provider_sdk_diagnostic_span",
