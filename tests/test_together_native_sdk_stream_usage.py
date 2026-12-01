@@ -89,4 +89,6 @@ def test_together_stream_usage_passes_through_real_sdk_http_body(monkeypatch) ->
         "input_tokens": 90,
         "output_tokens": 25,
         "total_tokens": 115,
+        "response_id": "together-test",
+        "response_model": "test-model",
     }

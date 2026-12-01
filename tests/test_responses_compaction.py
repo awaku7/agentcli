@@ -150,6 +150,7 @@ def test_parse_responses_stream_records_usage_after_created_event() -> None:
         "input_tokens": 321,
         "output_tokens": 45,
         "total_tokens": 366,
+        "response_id": "resp_usage_1",
     }
 
 

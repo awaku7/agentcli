@@ -1154,11 +1154,11 @@ def parse_responses_response(
     if core is not None:
         try:
             setattr(core, "_last_responses_output_items", output_items)
-            setattr(
-                core,
-                "_last_responses_usage",
-                responses_usage_to_dict(getattr(resp, "usage", None)),
-            )
+            usage_snapshot = responses_usage_to_dict(getattr(resp, "usage", None))
+            from ..runtime.observability.runtime import response_metadata_snapshot
+
+            usage_snapshot.update(response_metadata_snapshot(resp))
+            setattr(core, "_last_responses_usage", usage_snapshot)
         except Exception:
             pass
     return assistant_text, reasoning_content, tool_calls_list, response_id, output_items
@@ -1336,13 +1336,15 @@ def parse_responses_stream(
                         _stream_response_id = rid
                     try:
                         if core is not None:
-                            setattr(
-                                core,
-                                "_last_responses_usage",
-                                responses_usage_to_dict(
-                                    getattr(ev_resp, "usage", None)
-                                ),
+                            usage_snapshot = responses_usage_to_dict(
+                                getattr(ev_resp, "usage", None)
                             )
+                            from ..runtime.observability.runtime import (
+                                response_metadata_snapshot,
+                            )
+
+                            usage_snapshot.update(response_metadata_snapshot(ev_resp))
+                            setattr(core, "_last_responses_usage", usage_snapshot)
                     except Exception:
                         pass
 

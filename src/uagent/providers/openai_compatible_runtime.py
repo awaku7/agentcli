@@ -669,14 +669,15 @@ class OpenAICompatibleRuntime:
                 },
             )
         yield from self._complete_tools(tool_calls)
-        yield self._event(
-            "ResponseCompleted",
-            _terminal_usage(
-                _mapping_value(response, "usage"),
-                responses=False,
-                provider=self._provider,
-            ),
+        data = _terminal_usage(
+            _mapping_value(response, "usage"),
+            responses=False,
+            provider=self._provider,
         )
+        from ..runtime.observability.runtime import response_metadata_snapshot
+
+        data.update(response_metadata_snapshot(response))
+        yield self._event("ResponseCompleted", data)
 
     def _responses_response_events(
         self,
@@ -760,6 +761,9 @@ class OpenAICompatibleRuntime:
                 provider=self._provider,
             )
         )
+        from ..runtime.observability.runtime import response_metadata_snapshot
+
+        data.update(response_metadata_snapshot(response))
         if preserve_output_items:
             output_items = _serializable_responses_output_items(response)
             if output_items is not None:
@@ -780,8 +784,11 @@ class OpenAICompatibleRuntime:
     def _chat_events(
         self, stream: Any, cancellation: CancellationToken
     ) -> Iterator[StreamEvent]:
+        from ..runtime.observability.runtime import response_metadata_snapshot
+
         tool_calls: dict[int, dict[str, str]] = {}
         usage: dict[str, int] = {}
+        metadata: dict[str, Any] = {}
         if cancellation.is_cancelled():
             yield self._event("ResponseCancelled", {"reason": "cancelled"})
             return
@@ -796,6 +803,9 @@ class OpenAICompatibleRuntime:
             )
             if reported:
                 usage = reported
+            chunk_metadata = response_metadata_snapshot(chunk)
+            if chunk_metadata:
+                metadata.update(chunk_metadata)
             choices = getattr(chunk, "choices", None) or []
             delta = getattr(choices[0], "delta", None) if choices else None
             if delta is None:
@@ -832,7 +842,9 @@ class OpenAICompatibleRuntime:
                     },
                 )
         yield from self._complete_tools(tool_calls)
-        yield self._event("ResponseCompleted", {"usage": usage} if usage else {})
+        data = {"usage": usage} if usage else {}
+        data.update(metadata)
+        yield self._event("ResponseCompleted", data)
 
     def _responses_events(
         self,
@@ -1058,6 +1070,12 @@ class OpenAICompatibleRuntime:
                         provider=self._provider,
                     )
                 )
+                if response is not None:
+                    from ..runtime.observability.runtime import (
+                        response_metadata_snapshot,
+                    )
+
+                    data.update(response_metadata_snapshot(response))
                 if preserve_output_items:
                     output_items = _serializable_responses_output_items(response)
                     if output_items is not None:

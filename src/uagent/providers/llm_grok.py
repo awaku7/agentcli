@@ -510,6 +510,7 @@ def parse_xai_stream(
     reasoning_started = False
     saw_reasoning = False
     latest_usage: dict[str, int] = {}
+    latest_metadata: dict[str, Any] = {}
     stream_complete = True
 
     def observe_response(response: Any) -> None:
@@ -517,6 +518,11 @@ def parse_xai_stream(
         from ..runtime.telemetry import xai_usage_to_dict
 
         latest_usage = xai_usage_to_dict(getattr(response, "usage", None))
+        from ..runtime.observability.runtime import response_metadata_snapshot
+
+        metadata = response_metadata_snapshot(response)
+        if metadata:
+            latest_metadata.update(metadata)
 
     def _print_delta(s: str) -> None:
         if callable(callbacks.on_delta):
@@ -570,7 +576,9 @@ def parse_xai_stream(
 
     if stream_complete and latest_usage and core is not None:
         try:
-            core._last_responses_usage = latest_usage
+            merged_usage = dict(latest_usage)
+            merged_usage.update(latest_metadata)
+            core._last_responses_usage = merged_usage
         except (AttributeError, TypeError):
             pass
 

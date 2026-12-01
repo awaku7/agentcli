@@ -1161,6 +1161,9 @@ def claude_chat_with_tools(
 
         measured = anthropic_usage_to_dict(getattr(response, "usage", None))
         if measured:
+            from ..runtime.observability.runtime import response_metadata_snapshot
+
+            measured.update(response_metadata_snapshot(response))
             try:
                 core._last_responses_usage = measured
             except (AttributeError, TypeError):

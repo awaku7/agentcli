@@ -101,13 +101,19 @@ def capture_vllm_responses_usage(stream: Any, *, provider: str, sink: list[Any])
     return _events()
 
 
-def publish_vllm_legacy_usage(core: Any, usage: Any, *, responses: bool) -> None:
+def publish_vllm_legacy_usage(
+    core: Any, usage: Any, *, responses: bool, response: Any = None
+) -> None:
     """Publish a fresh measured snapshot only after a successful legacy round."""
     if core is None:
         return
     measured = vllm_usage_to_dict(usage, responses=responses)
     if not measured:
         return
+    if response is not None:
+        from ..runtime.observability.runtime import response_metadata_snapshot
+
+        measured.update(response_metadata_snapshot(response))
     try:
         core._last_responses_usage = measured
     except (AttributeError, TypeError):

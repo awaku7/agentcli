@@ -535,10 +535,13 @@ def parse_deepseek_stream(
     ``reasoning_content`` deltas are accumulated but NOT printed to stdout
     (they are internal CoT; only the final content is shown).
     """
+    from ..runtime.observability.runtime import response_metadata_snapshot
+
     text_parts: list[str] = []
     reasoning_parts: list[str] = []
     tool_calls_acc: dict[int, dict[str, Any]] = {}
     latest_usage: dict[str, int] = {}
+    latest_metadata: dict[str, Any] = {}
     stream_failed = False
     is_web = bool(getattr(core, "_is_web", False)) if core else False
     callbacks = callbacks or StreamCallbacks()
@@ -555,6 +558,9 @@ def parse_deepseek_stream(
                 reported = usage_normalizer(getattr(chunk, "usage", None))
                 if reported:
                     latest_usage = reported
+                chunk_metadata = response_metadata_snapshot(chunk)
+                if chunk_metadata:
+                    latest_metadata.update(chunk_metadata)
             if not chunk.choices:
                 continue
             delta = chunk.choices[0].delta
@@ -639,7 +645,9 @@ def parse_deepseek_stream(
         stream_failed = True
     # The caller publishes this only after its waiting function returns.
     if usage_sink is not None and not stream_failed and latest_usage:
-        usage_sink.append(latest_usage)
+        merged_usage = dict(latest_usage)
+        merged_usage.update(latest_metadata)
+        usage_sink.append(merged_usage)
 
     # Web UI: signal stream end
     if is_web and core is not None:
@@ -825,6 +833,11 @@ def deepseek_chat_with_tools(
                 if provider in {"deepseek", "mimo"} and core is not None:
                     measured = deepseek_chat_usage_to_dict(getattr(resp, "usage", None))
                     if measured:
+                        from ..runtime.observability.runtime import (
+                            response_metadata_snapshot,
+                        )
+
+                        measured.update(response_metadata_snapshot(resp))
                         try:
                             core._last_responses_usage = measured
                         except (AttributeError, TypeError):

@@ -116,6 +116,11 @@ because OTel span status cannot otherwise distinguish them.
 Other standard projections include `gen_ai.provider.name`,
 `gen_ai.request.model`, `gen_ai.agent.name`, `gen_ai.tool.name`,
 and `error.type`. Span status and timestamps express outcome and duration.
+Chat spans also carry the provider-reported response metadata
+`gen_ai.response.model`, `gen_ai.response.id`, and
+`gen_ai.response.finish_reasons` when the provider returned them;
+like usage, absent values are omitted rather than inferred (the
+Responses shape reports no finish reasons).
 UAG-specific context decisions and tool side-effect classification keep
 their `uag.*` names.
 

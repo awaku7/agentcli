@@ -1947,7 +1947,12 @@ def _call_openai_azure_round(
             raw_usage = getattr(resp, "usage", None)
         # A missing/aborted response must not relabel old usage as fresh.
         if raw_usage is not legacy_usage_before:
-            publish_vllm_legacy_usage(core, raw_usage, responses=use_responses_api)
+            publish_vllm_legacy_usage(
+                core,
+                raw_usage,
+                responses=use_responses_api,
+                response=None if use_responses_api else resp,
+            )
 
     if not use_responses_api and provider != "vllm":
         # All other OpenAI-compatible Chat fallbacks share this response path.
@@ -1957,6 +1962,10 @@ def _call_openai_azure_round(
         measured_usage = _reported_usage(
             getattr(resp, "usage", None), responses=False, provider=provider
         )
+        if measured_usage:
+            from .runtime.observability.runtime import response_metadata_snapshot
+
+            measured_usage.update(response_metadata_snapshot(resp))
         if measured_usage and core is not None:
             try:
                 core._last_responses_usage = measured_usage

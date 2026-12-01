@@ -527,7 +527,7 @@ def _read_response(
     return assistant_text, tool_calls, content_dump
 
 
-def _record_usage(core: Any, usage: Any) -> None:
+def _record_usage(core: Any, usage: Any, response: Any = None) -> None:
     if core is None or usage is None:
         return
     mapping = {
@@ -537,11 +537,15 @@ def _record_usage(core: Any, usage: Any) -> None:
         "cache_read_input_tokens": "total_cached_tokens",
         "reasoning_output_tokens": "total_thought_tokens",
     }
-    measured: dict[str, int] = {}
+    measured: dict[str, Any] = {}
     for output_name, usage_name in mapping.items():
         value = _get(usage, usage_name)
         if isinstance(value, (int, float)) and value >= 0:
             measured[output_name] = int(value)
+    if measured and response is not None:
+        from ..runtime.observability.runtime import response_metadata_snapshot
+
+        measured.update(response_metadata_snapshot(response))
     if measured:
         try:
             core._last_responses_usage = measured
@@ -909,7 +913,7 @@ def gemini_interactions_chat_with_tools(
                 except Exception:
                     pass
 
-    _record_usage(core, _get(response, "usage"))
+    _record_usage(core, _get(response, "usage"), response)
     if stream:
         try:
             if core is not None and bool(getattr(core, "_is_web", False)):

@@ -15,7 +15,7 @@ from uagent.runtime.round_orchestrator import RoundOrchestrator
 class _Runtime:
     def project(self, plan, session):
         return ProviderProjection(
-            plan.plan_id, "projection", "fake", "model", "chat", plan.messages
+            plan.plan_id, "projection", "fake", "model", "responses", plan.messages
         )
 
     def serialize(self, projection):

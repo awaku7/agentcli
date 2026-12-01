@@ -326,6 +326,12 @@ def pfn_chat_with_tools(
                 from .openai_compatible_runtime import _reported_usage
 
                 measured_usage = _reported_usage(_value(resp, "usage"), responses=False)
+                from ..runtime.observability.runtime import (
+                    response_metadata_snapshot,
+                )
+
+                if measured_usage:
+                    measured_usage.update(response_metadata_snapshot(resp))
                 if measured_usage and core is not None:
                     try:
                         core._last_responses_usage = measured_usage
