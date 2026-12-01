@@ -18,6 +18,9 @@ class _FakeSpan:
     def set_attribute(self, key: str, value: Any) -> None:
         self.call["attributes"][key] = value
 
+    def set_status(self, status: str, description: str | None = None) -> None:
+        self.call["status"] = (status, description)
+
 
 class _FakeSpanManager:
     def __init__(self, call: dict[str, Any]) -> None:
@@ -161,6 +164,7 @@ def test_openai_translation_failure_records_error_and_returns_original(
     chats = _chat_calls(backend)
     assert len(chats) == 1
     assert chats[0]["attributes"]["uag.error.type"] == "RuntimeError"
+    assert chats[0]["status"] == ("error", "RuntimeError")
     events = core.session_store.events
     assert len(events) == 1
     assert events[0]["session_id"] == "sess-1"
@@ -188,6 +192,7 @@ def test_openai_translation_failure_without_core_still_returns_original(
     assert out == "こんにちは世界"
     assert "RuntimeError" in diag
     assert _chat_calls(backend)[0]["attributes"]["uag.error.type"] == "RuntimeError"
+    assert _chat_calls(backend)[0]["status"] == ("error", "RuntimeError")
 
 
 def test_openai_translation_empty_response_is_not_an_error_event(

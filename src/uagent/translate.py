@@ -312,6 +312,13 @@ def _record_translation_failure(
             span.set_attribute("uag.error.type", type(error).__name__)
         except Exception:
             pass
+        try:
+            # The provider exception is caught inside the span, so the
+            # backend never sees it; mark the span failed explicitly or
+            # its duration metric carries no error dimension.
+            span.set_status("error", type(error).__name__)
+        except Exception:
+            pass
     try:
         from .runtime.llm_error_log import record_llm_error
 
