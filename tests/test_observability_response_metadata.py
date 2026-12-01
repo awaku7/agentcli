@@ -49,10 +49,12 @@ def test_extractor_responses_shape_has_no_finish_reasons() -> None:
 def test_extractor_reads_gemini_shape() -> None:
     response = SimpleNamespace(
         model_version="gemini-3-pro",
+        response_id="gemini-resp-1",
         candidates=[SimpleNamespace(finish_reason="STOP")],
     )
     assert response_metadata_attributes(response) == {
         "uag.llm.response_model": "gemini-3-pro",
+        "uag.llm.response_id": "gemini-resp-1",
         "uag.llm.finish_reasons": ["STOP"],
     }
 

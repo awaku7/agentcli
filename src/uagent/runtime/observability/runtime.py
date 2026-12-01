@@ -227,7 +227,9 @@ def response_metadata_attributes(response: Any) -> dict[str, Any]:
     model = _field(response, "model") or _field(response, "model_version")
     if isinstance(model, str) and model.strip():
         attributes["uag.llm.response_model"] = model.strip()
-    response_id = _field(response, "id")
+    # Gemini generate-content responses name the identifier
+    # ``response_id`` instead of ``id``.
+    response_id = _field(response, "id") or _field(response, "response_id")
     if isinstance(response_id, str) and response_id.strip():
         attributes["uag.llm.response_id"] = response_id.strip()
     choices = _field(response, "choices")
