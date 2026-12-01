@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import shutil
+import sys as _sys
 from pathlib import Path
 from typing import Iterable
 
@@ -45,6 +46,37 @@ def tool_modules() -> list[object]:
 @pytest.fixture(scope="session")
 def tool_modules_with_spec(tool_modules: list[object]) -> list[object]:
     return [m for m in tool_modules if isinstance(getattr(m, "TOOL_SPEC", None), dict)]
+
+
+OTEL_WATCH_HISTORY = []
+
+
+def _spankind_ids():
+    ids = {}
+    api = _sys.modules.get("opentelemetry.trace")
+    if api is not None:
+        ids["api"] = id(getattr(api, "SpanKind", None))
+    enc = _sys.modules.get(
+        "opentelemetry.exporter.otlp.proto.common._internal.trace_encoder"
+    )
+    if enc is not None:
+        kind_map = getattr(enc, "_SPAN_KIND_MAP", None)
+        if kind_map:
+            ids["encoder"] = id(type(next(iter(kind_map))))
+    sdk = _sys.modules.get("opentelemetry.sdk.trace")
+    if sdk is not None:
+        ids["sdk"] = id(getattr(sdk, "SpanKind", None))
+    return ids
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_call(item):
+    before = _spankind_ids()
+    result = yield
+    after = _spankind_ids()
+    if before != after:
+        OTEL_WATCH_HISTORY.append((item.nodeid, before, after))
+    return result
 
 
 @pytest.fixture()

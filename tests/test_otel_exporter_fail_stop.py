@@ -177,6 +177,53 @@ def test_paired_backend_recovers_after_import_without_restart(monkeypatch):
             with backend.start_span("chat", root=True):
                 pass
             assert backend._provider.force_flush()
+        # DIAGNOSTIC probe (diag/otel-encode-failure)
+        import traceback as _tb
+
+        try:
+            import sys as _sys
+
+            _cf = next(
+                (
+                    m
+                    for m in list(_sys.modules.values())
+                    if getattr(m, "__file__", "")
+                    and getattr(m, "__file__", "").endswith("tests/conftest.py")
+                ),
+                None,
+            )
+            print(
+                "OTEL-WATCH history:",
+                getattr(_cf, "OTEL_WATCH_HISTORY", "missing"),
+            )
+            print("OTEL-WATCH ids now:", _cf._spankind_ids())
+        except Exception:
+            _tb.print_exc()
+        try:
+            from opentelemetry.exporter.otlp.proto.common._internal.trace_encoder import (
+                _SPAN_KIND_MAP as _kind_map,
+            )
+            from opentelemetry.exporter.otlp.proto.common.trace_encoder import (
+                encode_spans as _encode_spans,
+            )
+            from opentelemetry.sdk.trace import TracerProvider as _TP
+
+            _provider = _TP()
+            _tracer = _provider.get_tracer("probe")
+            with _tracer.start_as_current_span("probe") as _span:
+                pass
+            print("OTEL-PROBE span kind class:", id(type(_span.kind)))
+            print(
+                "OTEL-PROBE map key class:",
+                id(type(next(iter(_kind_map)))),
+            )
+            try:
+                _encode_spans([_span])
+                print("OTEL-PROBE encode ok")
+            except Exception:
+                _tb.print_exc()
+        except Exception:
+            _tb.print_exc()
         # First batch fails; second is dropped during cooldown; next two arrive.
         assert len(received) == 3
         for path, authorization, body in received:
