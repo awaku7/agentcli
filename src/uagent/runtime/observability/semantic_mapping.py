@@ -20,6 +20,9 @@ GENAI_SEMCONV_VERSION = "0.1.0"
 _STANDARD_ATTRIBUTE_ALIASES = {
     "uag.agent.name": "gen_ai.agent.name",
     "uag.llm.model": "gen_ai.request.model",
+    "uag.llm.response_model": "gen_ai.response.model",
+    "uag.llm.response_id": "gen_ai.response.id",
+    "uag.llm.finish_reasons": "gen_ai.response.finish_reasons",
     "uag.tool.name": "gen_ai.tool.name",
     "uag.tokens.reported.input": "gen_ai.usage.input_tokens",
     "uag.tokens.reported.output": "gen_ai.usage.output_tokens",
