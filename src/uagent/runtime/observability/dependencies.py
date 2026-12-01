@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import importlib
+import sys
 import threading
 from dataclasses import dataclass
 from typing import Callable
@@ -60,6 +62,22 @@ def ensure_otel_dependencies(
             installer = install_with_status
 
         for dependency in OTEL_DEPENDENCIES:
+            if _already_loaded(dependency.module_name):
+                # A module that is already loaded cannot be swapped safely:
+                # reinstalling a different version mid-process and
+                # re-importing it forks its classes, so modules loaded
+                # earlier keep the old class objects while later imports
+                # bind the new ones (e.g. the OTLP encoder's SpanKind map
+                # no longer matches the SDK's spans and every encode
+                # raises KeyError). Keep the loaded copy for this process;
+                # the pinned set is enforced on the next process start,
+                # before anything imports it.
+                try:
+                    importlib.import_module(dependency.module_name)
+                except Exception:
+                    _CACHED_RESULT = False
+                    return False
+                continue
             ok = installer(
                 dependency.package_name,
                 dependency.module_name,
@@ -72,6 +90,17 @@ def ensure_otel_dependencies(
 
         _CACHED_RESULT = True
         return True
+
+
+def _already_loaded(module_name: str) -> bool:
+    """True when the module (or a submodule of it) is already imported."""
+
+    prefix = module_name + "."
+    # Snapshot first: another thread may be importing concurrently, and
+    # iterating the live sys.modules dict can raise RuntimeError.
+    return any(
+        name == module_name or name.startswith(prefix) for name in list(sys.modules)
+    )
 
 
 def _reset_dependency_state_for_tests() -> None:
