@@ -183,6 +183,19 @@ def _record_sub_agent_span_usage(span: Any, usage: Dict[str, int]) -> None:
         pass
 
 
+def _record_sub_agent_span_response(span: Any, response: Any) -> None:
+    """Attach a sub-agent round's response metadata to its chat span."""
+    if span is None or response is None:
+        return
+    try:
+        from ..runtime.observability.runtime import response_metadata_attributes
+
+        for key, value in response_metadata_attributes(response).items():
+            span.set_attribute(key, value)
+    except Exception:
+        pass
+
+
 # ---------------------------------------------------------------------------
 # Enums / Data classes
 # ---------------------------------------------------------------------------
@@ -1260,6 +1273,7 @@ class SubAgentRunner:
                 "total_tokens": getattr(usage_obj, "total_tokens", 0) or 0,
             }
             _record_sub_agent_span_usage(span, usage)
+            _record_sub_agent_span_response(span, response)
             return text or "", calls, usage
 
     def _call_openai_with_tools(
@@ -1312,6 +1326,7 @@ class SubAgentRunner:
                 "total_tokens": getattr(usage_obj, "total_tokens", 0) or 0,
             }
             _record_sub_agent_span_usage(span, usage)
+            _record_sub_agent_span_response(span, response)
             return getattr(message, "content", None) or "", calls, usage
 
     # ------------------------------------------------------------------

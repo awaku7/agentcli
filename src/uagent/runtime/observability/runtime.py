@@ -206,6 +206,69 @@ def current_conversation_id() -> str:
     return str(turn.session_id or "").strip()
 
 
+def response_metadata_attributes(response: Any) -> dict[str, Any]:
+    """Extract GenAI response metadata from a provider API response.
+
+    Accepts SDK objects or plain mappings in the Chat Completions shape
+    (``choices[].finish_reason``), the Responses shape, or the Gemini
+    shape (``model_version``, ``candidates[].finish_reason``). Only values
+    the provider actually reported are returned, under the internal
+    ``uag.llm.*`` names the semantic mapping exports as
+    ``gen_ai.response.*``. Per the conventions, nothing is synthesized:
+    a shape with no finish reasons (e.g. Responses) yields none.
+    """
+
+    def _field(value: Any, name: str) -> Any:
+        if isinstance(value, Mapping):
+            return value.get(name)
+        return getattr(value, name, None)
+
+    attributes: dict[str, Any] = {}
+    model = _field(response, "model") or _field(response, "model_version")
+    if isinstance(model, str) and model.strip():
+        attributes["uag.llm.response_model"] = model.strip()
+    response_id = _field(response, "id")
+    if isinstance(response_id, str) and response_id.strip():
+        attributes["uag.llm.response_id"] = response_id.strip()
+    choices = _field(response, "choices")
+    if not isinstance(choices, (list, tuple)):
+        choices = _field(response, "candidates")
+    if isinstance(choices, (list, tuple)):
+        reasons: list[str] = []
+        for choice in choices:
+            reason = _field(choice, "finish_reason")
+            if isinstance(reason, str) and reason.strip():
+                reasons.append(reason.strip())
+        if reasons:
+            attributes["uag.llm.finish_reasons"] = reasons
+    else:
+        # Shapes without per-choice reasons (e.g. Anthropic) report a
+        # single stop reason for the whole response.
+        stop_reason = _field(response, "stop_reason")
+        if isinstance(stop_reason, str) and stop_reason.strip():
+            attributes["uag.llm.finish_reasons"] = [stop_reason.strip()]
+    return attributes
+
+
+def response_metadata_snapshot(response: Any) -> dict[str, Any]:
+    """Snapshot-dict form of :func:`response_metadata_attributes`.
+
+    Provider usage snapshots (``core._last_responses_usage``) carry the
+    metadata under these short keys; ``fallback_chat_span`` exports them
+    as span attributes alongside the usage counts.
+    """
+
+    names = {
+        "uag.llm.response_model": "response_model",
+        "uag.llm.response_id": "response_id",
+        "uag.llm.finish_reasons": "finish_reasons",
+    }
+    return {
+        names[key]: value
+        for key, value in response_metadata_attributes(response).items()
+    }
+
+
 @contextmanager
 def fallback_chat_span(
     *,
@@ -293,6 +356,21 @@ def fallback_chat_span(
                                     span.set_attribute(
                                         attribute_name, max(0, int(value))
                                     )
+                            metadata_names = {
+                                "response_model": "uag.llm.response_model",
+                                "response_id": "uag.llm.response_id",
+                                "finish_reasons": "uag.llm.finish_reasons",
+                            }
+                            for key, attribute_name in metadata_names.items():
+                                value = usage_after_raw.get(key)
+                                if key == "finish_reasons":
+                                    if isinstance(value, (list, tuple)) and value:
+                                        span.set_attribute(
+                                            attribute_name,
+                                            [str(reason) for reason in value],
+                                        )
+                                elif isinstance(value, str) and value.strip():
+                                    span.set_attribute(attribute_name, value.strip())
                             reasoning = usage_after_raw.get("reasoning_output_tokens")
                             total_output = usage_after_raw.get("output_tokens")
                             if (

@@ -371,6 +371,12 @@ def zai_chat_with_tools(
                     parse_deepseek_response(resp)
                 )
                 measured = zai_chat_usage_to_dict(getattr(resp, "usage", None))
+                if measured:
+                    from ..runtime.observability.runtime import (
+                        response_metadata_snapshot,
+                    )
+
+                    measured.update(response_metadata_snapshot(resp))
                 if measured and core is not None:
                     try:
                         core._last_responses_usage = measured

@@ -204,10 +204,13 @@ def _parse_together_stream(
 
     Returns ``(assistant_text, reasoning_content, tool_calls_list)``.
     """
+    from ..runtime.observability.runtime import response_metadata_snapshot
+
     text_parts: list[str] = []
     reasoning_parts: list[str] = []
     tool_calls_acc: dict[int, dict[str, Any]] = {}
     latest_usage: dict[str, int] = {}
+    latest_metadata: dict[str, Any] = {}
     stream_failed = False
     is_web = bool(getattr(core, "_is_web", False)) if core else False
     callbacks = callbacks or StreamCallbacks()
@@ -224,6 +227,9 @@ def _parse_together_stream(
                 reported = together_chat_usage_to_dict(getattr(chunk, "usage", None))
                 if reported:
                     latest_usage = reported
+                chunk_metadata = response_metadata_snapshot(chunk)
+                if chunk_metadata:
+                    latest_metadata.update(chunk_metadata)
             if not chunk.choices:
                 continue
             delta = chunk.choices[0].delta
@@ -303,7 +309,9 @@ def _parse_together_stream(
     # The owning request publishes usage only after its waiting call returns;
     # abandoned worker threads must never mutate shared core state.
     if usage_sink is not None and not stream_failed and latest_usage:
-        usage_sink.append(latest_usage)
+        merged_usage = dict(latest_usage)
+        merged_usage.update(latest_metadata)
+        usage_sink.append(merged_usage)
 
     if is_web and core is not None:
         try:
@@ -538,6 +546,12 @@ def together_chat_with_tools(
                     _parse_together_response(resp)
                 )
                 measured = together_chat_usage_to_dict(getattr(resp, "usage", None))
+                if measured:
+                    from ..runtime.observability.runtime import (
+                        response_metadata_snapshot,
+                    )
+
+                    measured.update(response_metadata_snapshot(resp))
                 if measured and core is not None:
                     try:
                         core._last_responses_usage = measured

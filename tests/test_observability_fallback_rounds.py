@@ -1029,12 +1029,13 @@ def test_lmstudio_native_sdk_respond_stats_reach_fallback_otel(
         record["span"] for record in backend.spans if record["operation"] == "chat"
     )
     if kind in {"valid", "partial"}:
-        expected = {"input_tokens": 31}
+        expected = {"input_tokens": 31, "finish_reasons": ["stop"]}
         if kind == "valid":
             expected.update(output_tokens=9, total_tokens=40)
         assert core._last_responses_usage == expected
         assert core._last_responses_usage is not previous
         assert span.attributes["uag.tokens.reported.input"] == 31
+        assert span.attributes["uag.llm.finish_reasons"] == ["stop"]
         if kind == "valid":
             assert span.attributes["uag.tokens.reported.output"] == 9
             assert span.attributes["uag.tokens.reported.total"] == 40
@@ -1122,6 +1123,7 @@ def test_lmstudio_sdk_stream_legacy_routes_and_reports_usage(
             "input_tokens": 20,
             "output_tokens": 7,
             "total_tokens": 27,
+            "finish_reasons": ["stop"],
         }
         assert span.attributes["uag.tokens.reported.input"] == 20
         assert span.attributes["uag.tokens.reported.output"] == 7

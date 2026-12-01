@@ -221,10 +221,13 @@ def _parse_novita_stream(
     Returns ``(assistant_text, reasoning_content, tool_calls_list)``.
     ``reasoning_content`` deltas are accumulated but NOT printed to stdout.
     """
+    from ..runtime.observability.runtime import response_metadata_snapshot
+
     text_parts: list[str] = []
     reasoning_parts: list[str] = []
     tool_calls_acc: dict[int, dict[str, Any]] = {}
     last_usage: dict[str, int] = {}
+    latest_metadata: dict[str, Any] = {}
     stream_failed = False
     is_web = bool(getattr(core, "_is_web", False)) if core else False
     callbacks = callbacks or StreamCallbacks()
@@ -241,6 +244,9 @@ def _parse_novita_stream(
                 reported = novita_chat_usage_to_dict(getattr(chunk, "usage", None))
                 if reported:
                     last_usage = reported
+                chunk_metadata = response_metadata_snapshot(chunk)
+                if chunk_metadata:
+                    latest_metadata.update(chunk_metadata)
             if not chunk.choices:
                 continue
             delta = chunk.choices[0].delta
@@ -360,7 +366,9 @@ def _parse_novita_stream(
         stream_failed = True
     # The owner, not a worker thread, publishes the completed request's usage.
     if usage_sink is not None and not stream_failed and last_usage:
-        usage_sink.append(last_usage)
+        merged_usage = dict(last_usage)
+        merged_usage.update(latest_metadata)
+        usage_sink.append(merged_usage)
 
     return "".join(text_parts), "".join(reasoning_parts), tool_calls_list
 
@@ -550,9 +558,14 @@ def novita_chat_with_tools(
                 assistant_text, reasoning_content, tool_calls_list = (
                     _parse_novita_response(resp)
                 )
-                publish_novita_usage(
-                    core, novita_chat_usage_to_dict(getattr(resp, "usage", None))
-                )
+                measured = novita_chat_usage_to_dict(getattr(resp, "usage", None))
+                if measured:
+                    from ..runtime.observability.runtime import (
+                        response_metadata_snapshot,
+                    )
+
+                    measured.update(response_metadata_snapshot(resp))
+                publish_novita_usage(core, measured)
 
             return True, client, assistant_text, reasoning_content, tool_calls_list
 

@@ -261,6 +261,25 @@ class RoundOrchestrator:
         for key, attribute_name in reported_names.items():
             if key in usage_delta:
                 observability_span.set_attribute(attribute_name, usage_delta[key])
+        # Response metadata the runtime reported on the terminal event
+        # (gen_ai.response.* at export). Absent keys stay absent: the
+        # conventions record what the provider reported, nothing inferred.
+        response_id_value = terminal.data.get("response_id")
+        if isinstance(response_id_value, str) and response_id_value.strip():
+            observability_span.set_attribute(
+                "uag.llm.response_id", response_id_value.strip()
+            )
+        response_model_value = terminal.data.get("response_model")
+        if isinstance(response_model_value, str) and response_model_value.strip():
+            observability_span.set_attribute(
+                "uag.llm.response_model", response_model_value.strip()
+            )
+        finish_reasons_value = terminal.data.get("finish_reasons")
+        if isinstance(finish_reasons_value, (list, tuple)) and finish_reasons_value:
+            observability_span.set_attribute(
+                "uag.llm.finish_reasons",
+                [str(reason) for reason in finish_reasons_value],
+            )
         # Reasoning tokens are part of output, not an additional usage total.
         if status == "completed" and isinstance(reported_usage, Mapping):
             reasoning = reported_usage.get("reasoning_output_tokens")

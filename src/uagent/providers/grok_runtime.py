@@ -49,10 +49,16 @@ class GrokGrpcProviderRuntime(OpenAICompatibleRuntime):
 
         yield self._event("ResponseStarted", {"stream_mode": "delta"})
         latest_usage: dict[str, int] = {}
+        latest_metadata: dict[str, Any] = {}
 
         def observe_response(response: Any) -> None:
             nonlocal latest_usage
             latest_usage = xai_usage_to_dict(getattr(response, "usage", None))
+            from ..runtime.observability.runtime import response_metadata_snapshot
+
+            metadata = response_metadata_snapshot(response)
+            if metadata:
+                latest_metadata.update(metadata)
 
         try:
             if cancellation.is_cancelled():
@@ -117,9 +123,9 @@ class GrokGrpcProviderRuntime(OpenAICompatibleRuntime):
                 normalized, tool_events = self._normalize_tool_calls(tool_calls)
                 yield from tool_events
                 yield from self._complete_tools(normalized)
-            yield self._event(
-                "ResponseCompleted", {"usage": latest_usage} if latest_usage else {}
-            )
+            terminal_data = {"usage": latest_usage} if latest_usage else {}
+            terminal_data.update(latest_metadata)
+            yield self._event("ResponseCompleted", terminal_data)
         except Exception as exc:
             yield self._event(
                 "ResponseFailed",

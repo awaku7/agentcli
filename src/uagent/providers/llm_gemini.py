@@ -1351,12 +1351,16 @@ def gemini_chat_with_tools(
     tool_calls_list: list[dict[str, Any]] = []
     gemini_content_dump: dict[str, Any] = {}
 
-    def _record_usage(usage: Any) -> None:
+    def _record_usage(usage: Any, response: Any = None) -> None:
         if core is None:
             return
         from ..runtime.telemetry import gemini_usage_to_dict
 
         measured = gemini_usage_to_dict(usage)
+        if measured and response is not None:
+            from ..runtime.observability.runtime import response_metadata_snapshot
+
+            measured.update(response_metadata_snapshot(response))
         if measured:
             try:
                 core._last_responses_usage = measured
@@ -1542,6 +1546,7 @@ def gemini_chat_with_tools(
 
         text_so_far = ""
         latest_usage = None
+        latest_response = None
         stream_complete = True
         try:
             from .util_providers import iter_vertexai_stream_with_region_fallback
@@ -1576,6 +1581,7 @@ def gemini_chat_with_tools(
                 if usage is not None:
                     # Streaming metadata is cumulative; never sum chunks.
                     latest_usage = usage
+                    latest_response = response
                 (
                     chunk_text,
                     chunk_tool_calls,
@@ -1676,7 +1682,7 @@ def gemini_chat_with_tools(
                 pass
 
         if stream_complete:
-            _record_usage(latest_usage)
+            _record_usage(latest_usage, latest_response)
         return assistant_content, tool_calls_list, gemini_content_dump
 
     _request_started = time.monotonic()
@@ -1735,5 +1741,5 @@ def gemini_chat_with_tools(
             unique_tcs.append(tc)
     tool_calls_list = unique_tcs
 
-    _record_usage(getattr(response, "usage_metadata", None))
+    _record_usage(getattr(response, "usage_metadata", None), response)
     return assistant_content, tool_calls_list, gemini_content_dump

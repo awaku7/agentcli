@@ -72,12 +72,19 @@ class PfnProviderRuntime(OpenAICompatibleRuntime):
                 stream=use_stream,
             )
             measured_usage: dict[str, int] = {}
+            response_metadata: dict[str, Any] = {}
             if use_stream:
+                from ..runtime.observability.runtime import (
+                    response_metadata_snapshot,
+                )
 
                 def chunks_with_usage() -> Iterator[Any]:
                     nonlocal measured_usage
                     try:
                         for chunk in response:
+                            chunk_metadata = response_metadata_snapshot(chunk)
+                            if chunk_metadata:
+                                response_metadata.update(chunk_metadata)
                             if not (_value(chunk, "choices") or []):
                                 terminal = _reported_usage(
                                     _value(chunk, "usage"), responses=False
@@ -110,6 +117,11 @@ class PfnProviderRuntime(OpenAICompatibleRuntime):
                 measured_usage = _reported_usage(
                     _value(response, "usage"), responses=False
                 )
+                from ..runtime.observability.runtime import (
+                    response_metadata_snapshot,
+                )
+
+                response_metadata.update(response_metadata_snapshot(response))
                 text, calls = parse_pfn_response(response)
                 if text:
                     yield self._event("TextDelta", {"text": text})
@@ -136,10 +148,9 @@ class PfnProviderRuntime(OpenAICompatibleRuntime):
                         },
                     )
                 yield from self._complete_tools(normalized)
-            yield self._event(
-                "ResponseCompleted",
-                {"usage": measured_usage} if measured_usage else {},
-            )
+            terminal_data = {"usage": measured_usage} if measured_usage else {}
+            terminal_data.update(response_metadata)
+            yield self._event("ResponseCompleted", terminal_data)
         except Exception as exc:
             yield self._event(
                 "ResponseFailed",
