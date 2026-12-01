@@ -190,9 +190,7 @@ def test_orchestrator_sets_response_metadata_from_terminal_data(
 
         def serialize(self, projection):
             return SerializedRequest(
-                RoundIdentifiers(
-                    "turn", "round", "attempt", "request", "stream", 0
-                ),
+                RoundIdentifiers("turn", "round", "attempt", "request", "stream", 0),
                 projection.plan_id,
                 projection.projection_id,
                 "fake",
@@ -249,12 +247,15 @@ def test_orchestrator_sets_response_metadata_from_terminal_data(
     )
     registry = ProviderRuntimeRegistry()
     registry.register("fake", _Runtime())
-    RoundOrchestrator(registry).run(
+    orchestrated = RoundOrchestrator(registry).run(
         ContextPlan("plan", ({"role": "user", "content": "hi"},)),
         provider="fake",
         session={},
         cancellation=_Cancellation(),
     )
+    # The chat response ID is telemetry only: it must not become a
+    # Responses continuation update.
+    assert orchestrated.result.continuation_update == {}
     assert span.attributes["uag.llm.response_id"] == "chatcmpl-77"
     assert span.attributes["uag.llm.response_model"] == "fake-model-2026"
     assert span.attributes["uag.llm.finish_reasons"] == ["stop"]

@@ -175,8 +175,13 @@ class RoundOrchestrator:
         status = status_by_event[terminal.type]
         continuation_update = {}
         if terminal.type == "ResponseCompleted":
+            # Only a Responses-transport ID can continue a server-side
+            # conversation. Chat Completions IDs also reach the terminal
+            # event as telemetry (uag.llm.response_id on the span), and
+            # treating one as a continuation ID would suppress local
+            # compaction on later rounds.
             response_id = terminal.data.get("response_id")
-            if response_id:
+            if response_id and getattr(projection, "transport", None) == "responses":
                 continuation_update["response_id"] = str(response_id)
         recovery_hint = dict(session.get("recovery_hint") or {})
         plan_telemetry = dict(plan.telemetry or {})

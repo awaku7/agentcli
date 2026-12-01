@@ -61,7 +61,7 @@ class _Runtime:
             "projection",
             "fake",
             "resolved-model",
-            "chat",
+            "responses",
             plan.messages,
         )
 
