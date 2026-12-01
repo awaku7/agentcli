@@ -1,3 +1,15 @@
+## [0.8.6] - 2026-12-01
+
+### Added
+
+- Add automatic `llmcapa` dependency-floor repair across CLI, GUI, and Web entry points.
+- Report elapsed time for session summarization and record per-model subagent usage and OpenTelemetry spans.
+- Record media usage in session histories.
+
+### Fixed
+
+- Route GUI repair confirmation through a dialog and run Web repair on the real console streams.
+
 ## [0.8.5] - 2026-11-30
 
 ### Added
