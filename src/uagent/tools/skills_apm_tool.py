@@ -1,8 +1,15 @@
 # tools/skills_apm_tool.py
 """skills_apm_tool for browsing and using APM-installed skills.
 
-APM (Agent Package Manager) by Microsoft installs skills to:
-  <project-root>/apm_modules/<package>/.apm/skills/<skill-name>/SKILL.md
+APM (Agent Package Manager) by Microsoft materializes packages under
+<project-root>/apm_modules/ and each package carries its skills at
+<package-dir>/.apm/skills/<skill-name>/SKILL.md. The package directory
+depends on the dependency kind (see APM's build_materialization_path):
+  apm_modules/<alias>/                     aliased dependency
+  apm_modules/<owner>/<repo>/              git dependency
+  apm_modules/<org>/<project>/<repo>/      Azure DevOps git dependency
+  apm_modules/_local/<name>/               local dependency
+  apm_modules/_local/<hash>/<name>/        transitive local dependency
 
 This tool discovers and activates those skills.
 """
@@ -31,6 +38,49 @@ def _get_apm_dir() -> str:
     return os.getcwd()
 
 
+# Deepest package placement APM uses below apm_modules/:
+# _local/<hash>/<name> and <org>/<project>/<repo>.
+_APM_PACKAGE_MAX_DEPTH = 3
+
+
+def _iter_apm_packages(apm_modules: str) -> list[tuple[str, str]]:
+    """List (package_name, package_dir) pairs installed under apm_modules/.
+
+    A directory counts as a package when it has a .apm/skills/ subtree;
+    the package name is its path relative to apm_modules/ (for example
+    "owner/repo" for a git dependency, the form APM itself uses).
+    The walk stops at a package directory: skills bundled inside a
+    package are content, not separate packages.
+    """
+    packages: list[tuple[str, str]] = []
+
+    def walk(dir_path: str, rel_parts: list[str]) -> None:
+        if os.path.isdir(os.path.join(dir_path, ".apm", "skills")):
+            packages.append(("/".join(rel_parts), dir_path))
+            return
+        if len(rel_parts) >= _APM_PACKAGE_MAX_DEPTH:
+            return
+        try:
+            entries = sorted(os.listdir(dir_path))
+        except PermissionError:
+            return
+        for entry in entries:
+            entry_dir = os.path.join(dir_path, entry)
+            if os.path.isdir(entry_dir):
+                walk(entry_dir, rel_parts + [entry])
+
+    try:
+        top_entries = sorted(os.listdir(apm_modules))
+    except PermissionError:
+        return packages
+    for entry in top_entries:
+        entry_dir = os.path.join(apm_modules, entry)
+        if os.path.isdir(entry_dir):
+            walk(entry_dir, [entry])
+    packages.sort(key=lambda item: item[0])
+    return packages
+
+
 def _scan_apm_skills(apm_root: str) -> list[dict[str, Any]]:
     """Scan apm_modules/ for SKILL.md files and return info dicts."""
     results: list[dict[str, Any]] = []
@@ -38,15 +88,8 @@ def _scan_apm_skills(apm_root: str) -> list[dict[str, Any]]:
     if not os.path.isdir(apm_modules):
         return results
 
-    try:
-        pkg_entries = sorted(os.listdir(apm_modules))
-    except PermissionError:
-        return results
-
-    for pkg_name in pkg_entries:
-        skills_dir = os.path.join(apm_modules, pkg_name, ".apm", "skills")
-        if not os.path.isdir(skills_dir):
-            continue
+    for pkg_name, pkg_dir in _iter_apm_packages(apm_modules):
+        skills_dir = os.path.join(pkg_dir, ".apm", "skills")
         try:
             skill_names = sorted(os.listdir(skills_dir))
         except PermissionError:

@@ -1004,12 +1004,19 @@ See `TOOL_FLOW.md` for full details.
 
 ### 3.10 APM (Agent Package Manager) skill integration
 
-Microsoft [APM](https://github.com/microsoft/apm) (`apm install`) installs skills to:
+Microsoft [APM](https://github.com/microsoft/apm) (`apm install`) materializes
+packages under `apm_modules/`; each package carries its skills at
+`<package-dir>/.apm/skills/<skill-name>/SKILL.md`. The package directory
+depends on the dependency kind:
 
 ```
 <project-root>/
   apm_modules/
-    <package>/
+    <alias>/                    aliased dependency
+    <owner>/<repo>/             git dependency
+    <org>/<project>/<repo>/     Azure DevOps git dependency
+    _local/<name>/              local dependency
+    _local/<hash>/<name>/       transitive local dependency
       .apm/
         skills/
           <skill-name>/
@@ -1023,7 +1030,7 @@ discovers and activates those skills without requiring APM CLI integration.
 
 | Command | Description |
 |---|---|
-| `:skills apm list` | Scan `apm_modules/*/.apm/skills/` for SKILL.md and list them |
+| `:skills apm list` | Scan `apm_modules/` package directories for `.apm/skills/` SKILL.md files and list them |
 | `:skills apm use <name\|#>` | Load and activate an APM skill (injects `[SKILL]` system message) |
 | `:skills apm dir` | Show current APM project root (default: workdir) |
 | `:skills apm dir <path>` | Set APM project root directory |

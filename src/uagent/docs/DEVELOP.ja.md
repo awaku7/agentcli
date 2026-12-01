@@ -367,7 +367,7 @@ Mermaid形式のプロジェクト構造図:
 
 ### 3.10 APMスキル連携
 
-Microsoft APMが作成した `apm_modules/*/.apm/skills/*/SKILL.md` を `:skills apm list/use/dir/help` から検出・有効化できる。APMのインストール自体はユーザーが行い、uagは生成済みファイルを読み込むだけである。
+Microsoft APMが `apm_modules/` 以下に配置したパッケージ（依存の種類により `<alias>/`、git依存は `<owner>/<repo>/`、Azure DevOpsは `<org>/<project>/<repo>/`、ローカル依存は `_local/` 以下）の `.apm/skills/*/SKILL.md` を `:skills apm list/use/dir/help` から検出・有効化できる。APMのインストール自体はユーザーが行い、uagは生成済みファイルを読み込むだけである。
 
 ### 6.1 実行時のプロセス終了方針
 
