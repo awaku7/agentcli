@@ -46,7 +46,9 @@ def _patch_round_preamble(monkeypatch, llm) -> None:
     )
     monkeypatch.setattr(llm, "_record_round_context_plan", lambda **_: None)
     monkeypatch.setattr(llm, "_reconcile_system_prompt_for_route", lambda *a, **k: None)
-    monkeypatch.setattr(llm, "_apply_semantic_message_transforms", lambda msgs, _: msgs)
+    monkeypatch.setattr(
+        llm, "_apply_semantic_message_transforms", lambda msgs, _, **_kw: msgs
+    )
     monkeypatch.setattr(llm, "project_messages_for_provider", lambda msgs, **_: msgs)
     monkeypatch.setattr(llm, "_begin_responses_runtime", lambda **_: None)
     monkeypatch.setattr(

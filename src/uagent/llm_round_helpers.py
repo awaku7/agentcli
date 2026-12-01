@@ -358,6 +358,7 @@ def _translate_assistant_if_needed(
     use_responses_api: bool,
     stream_responses: bool,
     stream_output_rendered: bool = True,
+    core: Any = None,
 ) -> str:
     # Translate assistant output (if enabled; avoid responses+streaming double output)
     if (
@@ -371,6 +372,7 @@ def _translate_assistant_if_needed(
             direction="from_llm",
             src_lang="",
             cfg=tr_cfg,
+            core=core,
         )
         if diag:
             # Non-fatal: keep original output and show diagnostics.

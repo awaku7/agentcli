@@ -5,6 +5,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
+from functools import partial
 import hashlib
 import json
 import os
@@ -438,14 +439,16 @@ def _record_round_context_plan(
 
 
 def _apply_semantic_message_transforms(
-    call_messages: list[dict[str, Any]], tr_cfg: Any
+    call_messages: list[dict[str, Any]], tr_cfg: Any, core: Any = None
 ) -> list[dict[str, Any]]:
     """Apply provider-neutral transforms before provider message projection."""
     translator = None
     if tr_cfg is not None:
 
         def translator(text: str) -> str:
-            return translate_text(text, direction="to_llm", src_lang="", cfg=tr_cfg)[0]
+            return translate_text(
+                text, direction="to_llm", src_lang="", cfg=tr_cfg, core=core
+            )[0]
 
     try:
         result = MessageTransformPipeline().apply(call_messages, translator=translator)
@@ -745,7 +748,9 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
         depname=ctx.depname,
         use_responses_api=ctx.use_responses_api,
     )
-    call_messages = _apply_semantic_message_transforms(call_messages, tr_cfg)
+    call_messages = _apply_semantic_message_transforms(
+        call_messages, tr_cfg, core=ctx.core
+    )
     call_messages = project_messages_for_provider(
         call_messages,
         provider=ctx.provider,
@@ -904,7 +909,9 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
             "retry_cap": retry_cap,
             "judgment_mode": ctx.judgment_mode,
             "inject_stop_prompt_fn": _inject_stop_prompt,
-            "translate_assistant_fn": _translate_assistant_if_needed,
+            "translate_assistant_fn": partial(
+                _translate_assistant_if_needed, core=ctx.core
+            ),
             "should_keep_assistant_message_fn": _should_keep_assistant_message,
             "append_assistant_message_fn": _append_assistant_message,
             "handle_empty_no_tool_fn": _handle_openai_empty_no_tool,
@@ -961,6 +968,7 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
                 use_responses_api=ctx.use_responses_api,
                 stream_responses=ctx.stream_responses,
                 stream_output_rendered=False,
+                core=ctx.core,
             )
             # Store the final answer in the conversation like the legacy path
             # does; without this the next turn never sees the reply.
