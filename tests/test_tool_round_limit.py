@@ -41,7 +41,9 @@ def test_round_limit_clears_responses_continuation_before_break(monkeypatch) -> 
             )
         ),
     )
-    monkeypatch.setattr(llm, "_apply_semantic_message_transforms", lambda msgs, _: msgs)
+    monkeypatch.setattr(
+        llm, "_apply_semantic_message_transforms", lambda msgs, _, **_kw: msgs
+    )
     monkeypatch.setattr(llm, "project_messages_for_provider", lambda msgs, **_: msgs)
     monkeypatch.setattr(llm, "_begin_responses_runtime", lambda **_: None)
     monkeypatch.setattr(

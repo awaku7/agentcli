@@ -30,6 +30,8 @@ Notes:
 from __future__ import annotations
 
 import re
+import sys
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any, Optional
 
@@ -185,8 +187,166 @@ def _translation_prompts(src_lang: str, dst_lang: str, text: str) -> tuple[str, 
     return system, user
 
 
+@contextmanager
+def _translation_chat_span(cfg: TranslateConfig):
+    """Open a best-effort ``chat`` span for one translation call.
+
+    Translation calls provider SDKs directly, bypassing the round
+    orchestrator that owns the canonical chat span, so without this
+    they are invisible in traces. Observability failures never break
+    the translation call.
+    """
+    span = None
+    span_manager = None
+    try:
+        from .runtime.observability.bootstrap import get_observability_backend
+        from .runtime.observability.runtime import current_conversation_id
+
+        attributes: dict[str, Any] = {
+            "uag.llm.provider": str(cfg.provider or "").strip(),
+            "uag.llm.model": str(cfg.depname or "").strip(),
+        }
+        conversation_id = current_conversation_id()
+        if conversation_id:
+            attributes["gen_ai.conversation.id"] = conversation_id
+        span_manager = get_observability_backend().start_span(
+            "chat", attributes=attributes
+        )
+        span = span_manager.__enter__()
+    except Exception:
+        span = None
+        span_manager = None
+    try:
+        yield span
+    except BaseException:
+        if span_manager is not None:
+            span_manager.__exit__(*sys.exc_info())
+        raise
+    else:
+        if span_manager is not None:
+            span_manager.__exit__(None, None, None)
+
+
+def _translation_response_attributes(response: Any) -> dict[str, Any]:
+    """Extract reported response metadata in internal ``uag.llm.*`` names.
+
+    Mirrors the response shapes the three translation providers
+    return: Chat Completions (``choices[].finish_reason``), Gemini
+    (``model_version``, ``response_id``, ``candidates[].finish_reason``)
+    and Claude (top-level ``stop_reason``). Only values the provider
+    actually reported are returned.
+    """
+
+    def _field(value: Any, name: str) -> Any:
+        if isinstance(value, dict):
+            return value.get(name)
+        return getattr(value, name, None)
+
+    attributes: dict[str, Any] = {}
+    model = _field(response, "model") or _field(response, "model_version")
+    if isinstance(model, str) and model.strip():
+        attributes["uag.llm.response_model"] = model.strip()
+    response_id = _field(response, "id") or _field(response, "response_id")
+    if isinstance(response_id, str) and response_id.strip():
+        attributes["uag.llm.response_id"] = response_id.strip()
+    choices = _field(response, "choices")
+    if not isinstance(choices, (list, tuple)):
+        choices = _field(response, "candidates")
+    if isinstance(choices, (list, tuple)):
+        reasons: list[str] = []
+        for choice in choices:
+            reason = _field(choice, "finish_reason")
+            if isinstance(reason, str) and reason.strip():
+                reasons.append(reason.strip())
+        if reasons:
+            attributes["uag.llm.finish_reasons"] = reasons
+    else:
+        stop_reason = _field(response, "stop_reason")
+        if isinstance(stop_reason, str) and stop_reason.strip():
+            attributes["uag.llm.finish_reasons"] = [stop_reason.strip()]
+    return attributes
+
+
+def _record_translation_span(
+    span: Any,
+    response: Any,
+    *,
+    input_tokens: int = 0,
+    output_tokens: int = 0,
+) -> None:
+    """Attach a translation response's reported usage and metadata.
+
+    Only values the provider actually reported are recorded; the
+    counts stay on this span and never enter the conversation's own
+    usage accounting.
+    """
+    if span is None:
+        return
+    try:
+        if input_tokens:
+            span.set_attribute("uag.tokens.reported.input", int(input_tokens))
+        if output_tokens:
+            span.set_attribute("uag.tokens.reported.output", int(output_tokens))
+        for key, value in _translation_response_attributes(response).items():
+            span.set_attribute(key, value)
+    except Exception:
+        pass
+
+
+def _record_translation_failure(
+    span: Any,
+    *,
+    core: Any,
+    cfg: TranslateConfig,
+    error: BaseException,
+    messages: Any,
+) -> None:
+    """Mark the span failed and record the error for diagnosis.
+
+    Recording is best-effort (``record_llm_error`` swallows its own
+    failures and no-ops without an attached session); the caller still
+    returns the original text exactly as before.
+    """
+    if span is not None:
+        try:
+            span.set_attribute("uag.error.type", type(error).__name__)
+        except Exception:
+            pass
+        try:
+            # The provider exception is caught inside the span, so the
+            # backend never sees it; mark the span failed explicitly or
+            # its duration metric carries no error dimension.
+            span.set_status("error", type(error).__name__)
+        except Exception:
+            pass
+    try:
+        from .runtime.llm_error_log import record_llm_error
+
+        record_llm_error(
+            core=core,
+            provider=cfg.provider,
+            model=cfg.depname,
+            error=error,
+            messages=messages,
+        )
+    except Exception:
+        pass
+
+
+def _usage_int(usage: Any, name: str) -> int:
+    try:
+        return int(getattr(usage, name, 0) or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
 def _translate_openai_compat(
-    text: str, *, src_lang: str, dst_lang: str, cfg: TranslateConfig
+    text: str,
+    *,
+    src_lang: str,
+    dst_lang: str,
+    cfg: TranslateConfig,
+    core: Any = None,
 ) -> tuple[str, str]:
     try:
         from openai import OpenAI  # lazy
@@ -197,39 +357,52 @@ def _translate_openai_compat(
     if not cfg.depname:
         return text, "UAGENT_TRANSLATE_DEPNAME is not set (skip translation)."
 
-    try:
-        kwargs: dict[str, Any] = {}
-        if cfg.api_key:
-            kwargs["api_key"] = cfg.api_key
-        if cfg.base_url:
-            kwargs["base_url"] = cfg.base_url
-
-        client = OpenAI(**kwargs)
-        system, user = _translation_prompts(src_lang, dst_lang, text)
-
-        max_tokens = 4096
+    request_messages: list[dict[str, Any]] = []
+    with _translation_chat_span(cfg) as span:
         try:
-            from .llmcapa_util import clamp_max_tokens
+            kwargs: dict[str, Any] = {}
+            if cfg.api_key:
+                kwargs["api_key"] = cfg.api_key
+            if cfg.base_url:
+                kwargs["base_url"] = cfg.base_url
 
-            max_tokens = clamp_max_tokens(max_tokens, cfg.depname, cfg.provider)
-        except Exception:
-            pass
-
-        resp = client.chat.completions.create(
-            model=cfg.depname,
-            messages=[
+            client = OpenAI(**kwargs)
+            system, user = _translation_prompts(src_lang, dst_lang, text)
+            request_messages = [
                 {"role": "system", "content": system},
                 {"role": "user", "content": user},
-            ],
-            temperature=0,
-            max_tokens=max_tokens,
-        )
-        out = (resp.choices[0].message.content or "").strip()
-        if not out:
-            return text, "translation model returned empty text"
-        return out, ""
-    except Exception as e:
-        return text, f"openai_compat translate error: {type(e).__name__}: {e}"
+            ]
+
+            max_tokens = 4096
+            try:
+                from .llmcapa_util import clamp_max_tokens
+
+                max_tokens = clamp_max_tokens(max_tokens, cfg.depname, cfg.provider)
+            except Exception:
+                pass
+
+            resp = client.chat.completions.create(
+                model=cfg.depname,
+                messages=request_messages,
+                temperature=0,
+                max_tokens=max_tokens,
+            )
+            usage = getattr(resp, "usage", None)
+            _record_translation_span(
+                span,
+                resp,
+                input_tokens=_usage_int(usage, "prompt_tokens"),
+                output_tokens=_usage_int(usage, "completion_tokens"),
+            )
+            out = (resp.choices[0].message.content or "").strip()
+            if not out:
+                return text, "translation model returned empty text"
+            return out, ""
+        except Exception as e:
+            _record_translation_failure(
+                span, core=core, cfg=cfg, error=e, messages=request_messages
+            )
+            return text, f"openai_compat translate error: {type(e).__name__}: {e}"
 
 
 def _extract_gemini_text(resp: Any) -> str:
@@ -255,7 +428,12 @@ def _extract_gemini_text(resp: Any) -> str:
 
 
 def _translate_gemini(
-    text: str, *, src_lang: str, dst_lang: str, cfg: TranslateConfig
+    text: str,
+    *,
+    src_lang: str,
+    dst_lang: str,
+    cfg: TranslateConfig,
+    core: Any = None,
 ) -> tuple[str, str]:
     try:
         from google import genai  # lazy
@@ -268,80 +446,99 @@ def _translate_gemini(
     if not cfg.depname:
         return text, "UAGENT_TRANSLATE_DEPNAME is not set (skip translation)."
 
-    try:
-        kwargs: dict[str, Any] = {}
-        if cfg.api_key:
-            kwargs["api_key"] = cfg.api_key
-        client = genai.Client(**kwargs)
+    request_messages: list[dict[str, Any]] = []
+    with _translation_chat_span(cfg) as span:
+        try:
+            kwargs: dict[str, Any] = {}
+            if cfg.api_key:
+                kwargs["api_key"] = cfg.api_key
+            client = genai.Client(**kwargs)
 
-        system, user = _translation_prompts(src_lang, dst_lang, text)
-        prompt = f"{system}\n\n{user}"
+            system, user = _translation_prompts(src_lang, dst_lang, text)
+            prompt = f"{system}\n\n{user}"
+            request_messages = [{"role": "user", "content": prompt}]
 
-        gen_config: Any = None
-        if gemini_types is not None:
-            try:
-                max_out = 4096
+            gen_config: Any = None
+            if gemini_types is not None:
                 try:
-                    from .llmcapa_util import clamp_max_tokens
+                    max_out = 4096
+                    try:
+                        from .llmcapa_util import clamp_max_tokens
 
-                    max_out = clamp_max_tokens(
-                        max_out, cfg.depname, cfg.provider or "gemini"
-                    )
-                except Exception:
-                    pass
-                gen_config = gemini_types.GenerateContentConfig(
-                    temperature=0,
-                    max_output_tokens=max_out,
-                    automatic_function_calling=gemini_types.AutomaticFunctionCallingConfig(
-                        disable=True
-                    ),
-                )
-            except Exception:
-                try:
+                        max_out = clamp_max_tokens(
+                            max_out, cfg.depname, cfg.provider or "gemini"
+                        )
+                    except Exception:
+                        pass
                     gen_config = gemini_types.GenerateContentConfig(
                         temperature=0,
+                        max_output_tokens=max_out,
                         automatic_function_calling=gemini_types.AutomaticFunctionCallingConfig(
                             disable=True
                         ),
                     )
                 except Exception:
-                    gen_config = None
+                    try:
+                        gen_config = gemini_types.GenerateContentConfig(
+                            temperature=0,
+                            automatic_function_calling=gemini_types.AutomaticFunctionCallingConfig(
+                                disable=True
+                            ),
+                        )
+                    except Exception:
+                        gen_config = None
 
-        try:
-            if gen_config is not None:
-                resp = client.models.generate_content(
-                    model=cfg.depname,
-                    contents=prompt,
-                    config=gen_config,
-                )
-            else:
-                resp = client.models.generate_content(
-                    model=cfg.depname,
-                    contents=prompt,
-                )
-        except TypeError:
-            if gen_config is not None:
-                resp = client.models.generate_content(
-                    model=cfg.depname,
-                    contents=[{"role": "user", "parts": [{"text": prompt}]}],
-                    config=gen_config,
-                )
-            else:
-                resp = client.models.generate_content(
-                    model=cfg.depname,
-                    contents=[{"role": "user", "parts": [{"text": prompt}]}],
-                )
+            try:
+                if gen_config is not None:
+                    resp = client.models.generate_content(
+                        model=cfg.depname,
+                        contents=prompt,
+                        config=gen_config,
+                    )
+                else:
+                    resp = client.models.generate_content(
+                        model=cfg.depname,
+                        contents=prompt,
+                    )
+            except TypeError:
+                if gen_config is not None:
+                    resp = client.models.generate_content(
+                        model=cfg.depname,
+                        contents=[{"role": "user", "parts": [{"text": prompt}]}],
+                        config=gen_config,
+                    )
+                else:
+                    resp = client.models.generate_content(
+                        model=cfg.depname,
+                        contents=[{"role": "user", "parts": [{"text": prompt}]}],
+                    )
 
-        out = _extract_gemini_text(resp)
-        if not out:
-            return text, "translation model returned empty text"
-        return out, ""
-    except Exception as e:
-        return text, f"gemini translate error: {type(e).__name__}: {e}"
+            usage = getattr(resp, "usage_metadata", None)
+            _record_translation_span(
+                span,
+                resp,
+                input_tokens=_usage_int(usage, "prompt_token_count"),
+                output_tokens=_usage_int(usage, "candidates_token_count")
+                + _usage_int(usage, "thoughts_token_count"),
+            )
+            out = _extract_gemini_text(resp)
+            if not out:
+                return text, "translation model returned empty text"
+            return out, ""
+        except Exception as e:
+            _record_translation_failure(
+                span, core=core, cfg=cfg, error=e, messages=request_messages
+            )
+            return text, f"gemini translate error: {type(e).__name__}: {e}"
 
 
 def _translate_claude(
-    text: str, *, src_lang: str, dst_lang: str, cfg: TranslateConfig
+    text: str,
+    *,
+    src_lang: str,
+    dst_lang: str,
+    cfg: TranslateConfig,
+    core: Any = None,
 ) -> tuple[str, str]:
     try:
         from anthropic import Anthropic  # lazy
@@ -352,56 +549,71 @@ def _translate_claude(
     if not cfg.depname:
         return text, "UAGENT_TRANSLATE_DEPNAME is not set (skip translation)."
 
-    try:
-        kwargs: dict[str, Any] = {}
-        if cfg.api_key:
-            kwargs["api_key"] = cfg.api_key
-        client = Anthropic(**kwargs)
-
-        system, user = _translation_prompts(src_lang, dst_lang, text)
-        max_tokens = 4096
+    request_messages: list[dict[str, Any]] = []
+    with _translation_chat_span(cfg) as span:
         try:
-            from .llmcapa_util import clamp_max_tokens
+            kwargs: dict[str, Any] = {}
+            if cfg.api_key:
+                kwargs["api_key"] = cfg.api_key
+            client = Anthropic(**kwargs)
 
-            max_tokens = clamp_max_tokens(
-                max_tokens, cfg.depname, cfg.provider or "claude"
+            system, user = _translation_prompts(src_lang, dst_lang, text)
+            request_messages = [{"role": "user", "content": user}]
+            max_tokens = 4096
+            try:
+                from .llmcapa_util import clamp_max_tokens
+
+                max_tokens = clamp_max_tokens(
+                    max_tokens, cfg.depname, cfg.provider or "claude"
+                )
+            except Exception:
+                pass
+
+            response = client.messages.create(
+                model=cfg.depname,
+                max_tokens=max_tokens,
+                temperature=0,
+                system=system,
+                messages=request_messages,
             )
-        except Exception:
-            pass
+            usage = getattr(response, "usage", None)
+            _record_translation_span(
+                span,
+                response,
+                input_tokens=_usage_int(usage, "input_tokens")
+                + _usage_int(usage, "cache_read_input_tokens")
+                + _usage_int(usage, "cache_creation_input_tokens"),
+                output_tokens=_usage_int(usage, "output_tokens"),
+            )
 
-        response = client.messages.create(
-            model=cfg.depname,
-            max_tokens=max_tokens,
-            temperature=0,
-            system=system,
-            messages=[{"role": "user", "content": user}],
-        )
+            parts_out: list[str] = []
+            content = getattr(response, "content", None)
+            if content:
+                for block in content:
+                    btype = (
+                        block.get("type")
+                        if isinstance(block, dict)
+                        else getattr(block, "type", None)
+                    )
+                    if btype != "text":
+                        continue
+                    txt = (
+                        block.get("text")
+                        if isinstance(block, dict)
+                        else getattr(block, "text", None)
+                    )
+                    if isinstance(txt, str) and txt.strip():
+                        parts_out.append(txt)
 
-        parts_out: list[str] = []
-        content = getattr(response, "content", None)
-        if content:
-            for block in content:
-                btype = (
-                    block.get("type")
-                    if isinstance(block, dict)
-                    else getattr(block, "type", None)
-                )
-                if btype != "text":
-                    continue
-                txt = (
-                    block.get("text")
-                    if isinstance(block, dict)
-                    else getattr(block, "text", None)
-                )
-                if isinstance(txt, str) and txt.strip():
-                    parts_out.append(txt)
-
-        out = "".join(parts_out).strip()
-        if not out:
-            return text, "translation model returned empty text"
-        return out, ""
-    except Exception as e:
-        return text, f"claude translate error: {type(e).__name__}: {e}"
+            out = "".join(parts_out).strip()
+            if not out:
+                return text, "translation model returned empty text"
+            return out, ""
+        except Exception as e:
+            _record_translation_failure(
+                span, core=core, cfg=cfg, error=e, messages=request_messages
+            )
+            return text, f"claude translate error: {type(e).__name__}: {e}"
 
 
 def translate_text(
@@ -410,6 +622,7 @@ def translate_text(
     direction: str,
     src_lang: str,
     cfg: Optional[TranslateConfig] = None,
+    core: Any = None,
 ) -> tuple[str, str]:
     """Translate text in one direction.
 
@@ -419,6 +632,12 @@ def translate_text(
 
     Returns: (translated_text, diagnostic_message)
     - diagnostic_message is '' on success or when translation is skipped.
+
+    Each provider call is observed with a chat span (reported usage and
+    response metadata only; nothing enters the conversation's usage
+    accounting), and a provider failure is recorded for diagnosis when
+    ``core`` carries an attached session. Neither changes the returned
+    text: failures still return the original text.
     """
 
     cfg = cfg or load_translate_config()
@@ -443,12 +662,16 @@ def translate_text(
 
     if cfg.provider in ("openai", "azure", "openrouter", "openai_compat"):
         return _translate_openai_compat(
-            text, src_lang=src_lang, dst_lang=dst_lang, cfg=cfg
+            text, src_lang=src_lang, dst_lang=dst_lang, cfg=cfg, core=core
         )
     if cfg.provider == "gemini":
-        return _translate_gemini(text, src_lang=src_lang, dst_lang=dst_lang, cfg=cfg)
+        return _translate_gemini(
+            text, src_lang=src_lang, dst_lang=dst_lang, cfg=cfg, core=core
+        )
     if cfg.provider == "claude":
-        return _translate_claude(text, src_lang=src_lang, dst_lang=dst_lang, cfg=cfg)
+        return _translate_claude(
+            text, src_lang=src_lang, dst_lang=dst_lang, cfg=cfg, core=core
+        )
 
     return (
         text,

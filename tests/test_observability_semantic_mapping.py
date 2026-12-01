@@ -147,6 +147,21 @@ def test_dynamic_metadata_maps_to_standard_usage_errors_and_span_status() -> Non
     }
 
 
+def test_response_metadata_maps_to_standard_genai_attributes() -> None:
+    mapped = map_attributes(
+        {
+            "uag.llm.response_model": "gpt-x",
+            "uag.llm.response_id": "chatcmpl-1",
+            "uag.llm.finish_reasons": ["stop"],
+        }
+    )
+    assert mapped == {
+        "gen_ai.response.model": "gpt-x",
+        "gen_ai.response.id": "chatcmpl-1",
+        "gen_ai.response.finish_reasons": ["stop"],
+    }
+
+
 def test_explicit_standard_attributes_take_precedence() -> None:
     mapped = map_attributes(
         {

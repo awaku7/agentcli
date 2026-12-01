@@ -174,7 +174,7 @@ def _drive_round_to_dispatch(monkeypatch, messages, *, transform=None):
     monkeypatch.setattr(
         llm,
         "_apply_semantic_message_transforms",
-        transform if transform is not None else (lambda msgs, _: msgs),
+        transform if transform is not None else (lambda msgs, _, **_kw: msgs),
     )
     monkeypatch.setattr(llm, "project_messages_for_provider", lambda msgs, **_: msgs)
     monkeypatch.setattr(llm, "_begin_responses_runtime", lambda **_: None)
@@ -231,7 +231,7 @@ def test_reconcile_runs_before_semantic_translation(monkeypatch, capsys):
     entry carries the reconciled text (plus the translation marker).
     """
 
-    def translating_transform(msgs, _cfg):
+    def translating_transform(msgs, _cfg, **_kw):
         return [
             (
                 {**message, "content": message["content"] + " [T]"}
