@@ -240,8 +240,15 @@ def _output_tail(output: str) -> str:
     return "\n".join(lines[-20:])[-1000:]
 
 
+def _stream_isatty(stream) -> bool:
+    try:
+        return bool(stream.isatty())
+    except Exception:
+        return False
+
+
 def _confirm_install(label: str) -> bool:
-    if not sys.stdin.isatty() or not sys.stderr.isatty():
+    if not _stream_isatty(sys.stdin) or not _stream_isatty(sys.stderr):
         _policy_message(label, "prompt-noninteractive")
         return False
     prompt = _(
@@ -277,6 +284,7 @@ def _may_install(
     *,
     display_name: str | None = None,
     policy_override: str | None = None,
+    confirm_install=None,
 ) -> bool:
     label = display_name or package_name
     policy = policy_override if policy_override is not None else _install_policy()
@@ -287,6 +295,11 @@ def _may_install(
         _policy_message(label, "not-allowlisted")
         return False
     if policy == "prompt":
+        if confirm_install is not None:
+            try:
+                return bool(confirm_install(label))
+            except Exception:
+                return False
         return _confirm_install(label)
     return True
 
@@ -351,6 +364,7 @@ def install_with_status(
     display_name: str | None = None,
     verify_submodule: str | None = None,
     version_spec: str | None = None,
+    confirm_install=None,
 ) -> bool:
     """Auto-install a package with progress messages.
 
@@ -366,6 +380,10 @@ def install_with_status(
         version_spec: PEP 440 version requirement (e.g. ">=0.5.0,<1"). If set, the
                       installed version is checked via importlib.metadata and reinstall
                       is triggered if it does not satisfy the requirement.
+        confirm_install: Optional callable replacing the terminal prompt under
+                      the "prompt" policy; called with the display label and
+                      returns whether to install. Entry points whose console
+                      streams cannot prompt (e.g. the GUI) supply their own.
 
     Returns:
         True if all imports succeed after the attempt, False otherwise.
@@ -431,7 +449,9 @@ def install_with_status(
     if _verify():
         return _ensure_pytest_companion()
 
-    if not _may_install(package_name, display_name=label):
+    if not _may_install(
+        package_name, display_name=label, confirm_install=confirm_install
+    ):
         return False
 
     # Try installing

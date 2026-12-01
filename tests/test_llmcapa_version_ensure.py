@@ -46,7 +46,26 @@ def test_old_version_installs_with_spec(monkeypatch) -> None:
     _stub_version(monkeypatch, "0.6.4")
 
     assert llmcapa_util.ensure_llmcapa_version()
-    assert calls == [("llmcapa", {"version_spec": llmcapa_util.LLMCAPA_VERSION_SPEC})]
+    assert calls == [
+        (
+            "llmcapa",
+            {
+                "version_spec": llmcapa_util.LLMCAPA_VERSION_SPEC,
+                "confirm_install": None,
+            },
+        )
+    ]
+
+
+def test_confirm_callback_is_forwarded_to_installer(monkeypatch) -> None:
+    calls = _stub_install(monkeypatch)
+    _stub_version(monkeypatch, "0.6.4")
+
+    def confirm(label):
+        return True
+
+    assert llmcapa_util.ensure_llmcapa_version(confirm_install=confirm)
+    assert calls[0][1]["confirm_install"] is confirm
 
 
 def test_old_version_reports_install_failure(monkeypatch) -> None:
@@ -118,3 +137,17 @@ def test_web_ensure_runs_on_real_console_streams() -> None:
     package_dir = Path(uagent.__file__).resolve().parent
     text = (package_dir / "web_impl/init.py").read_text(encoding="utf-8")
     assert "with _real_console_streams():\n            ensure_llmcapa_version()" in text
+
+
+def test_gui_ensure_uses_dialog_confirmation() -> None:
+    # GUI startup has replaced stdout/stderr with RedirectToLog, which
+    # has no isatty(): the installer's terminal prompt raises / declines
+    # without ever being seen, so the prompt policy silently skips the
+    # repair. The GUI call must pass its QMessageBox confirmation as the
+    # installer's confirm callback.
+    import uagent
+
+    package_dir = Path(uagent.__file__).resolve().parent
+    text = (package_dir / "scheckgui_impl/main.py").read_text(encoding="utf-8")
+    assert "ensure_llmcapa_version(confirm_install=_confirm_llmcapa_install)" in text
+    assert "QtWidgets.QMessageBox.question" in text

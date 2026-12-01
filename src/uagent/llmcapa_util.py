@@ -26,7 +26,7 @@ from .runtime.startup_timing import measure_detail
 LLMCAPA_VERSION_SPEC = ">=0.6.6"
 
 
-def ensure_llmcapa_version() -> bool:
+def ensure_llmcapa_version(confirm_install=None) -> bool:
     """Bring a stale or missing llmcapa install up to the required version.
 
     Returns True when the installed llmcapa satisfies LLMCAPA_VERSION_SPEC,
@@ -36,6 +36,12 @@ def ensure_llmcapa_version() -> bool:
     the shared auto-installer, which applies the UAGENT_AUTO_INSTALL
     policy and reports the outcome; on failure this returns False and
     startup continues with whatever llmcapa is present, exactly as before.
+
+    ``confirm_install`` lets an entry point whose console streams cannot
+    prompt (the GUI, whose streams are redirected to its log buffer)
+    supply its own confirmation for the prompt policy: it is called with
+    the package label and returns whether to install. Other entry points
+    leave it None and the installer's terminal prompt applies.
     """
     try:
         from importlib.metadata import PackageNotFoundError, version
@@ -54,7 +60,13 @@ def ensure_llmcapa_version() -> bool:
     try:
         from ._pip_auto import install_with_status
 
-        return bool(install_with_status("llmcapa", version_spec=LLMCAPA_VERSION_SPEC))
+        return bool(
+            install_with_status(
+                "llmcapa",
+                version_spec=LLMCAPA_VERSION_SPEC,
+                confirm_install=confirm_install,
+            )
+        )
     except Exception:
         return False
 
