@@ -96,7 +96,11 @@ def _already_loaded(module_name: str) -> bool:
     """True when the module (or a submodule of it) is already imported."""
 
     prefix = module_name + "."
-    return any(name == module_name or name.startswith(prefix) for name in sys.modules)
+    # Snapshot first: another thread may be importing concurrently, and
+    # iterating the live sys.modules dict can raise RuntimeError.
+    return any(
+        name == module_name or name.startswith(prefix) for name in list(sys.modules)
+    )
 
 
 def _reset_dependency_state_for_tests() -> None:

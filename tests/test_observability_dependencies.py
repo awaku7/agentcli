@@ -24,7 +24,7 @@ def _unload_otel_modules(monkeypatch):
 
     for name in [
         name
-        for name in sys.modules
+        for name in list(sys.modules)
         if name == "opentelemetry" or name.startswith("opentelemetry.")
     ]:
         monkeypatch.delitem(sys.modules, name, raising=False)
