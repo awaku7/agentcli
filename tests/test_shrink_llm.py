@@ -1149,6 +1149,22 @@ def test_session_summary_debug_is_opt_in_and_does_not_log_content(
     assert "user-0 fact-0" not in debug_output
 
 
+def test_session_summary_debug_reports_llm_call_duration(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+):
+    monkeypatch.setenv("UAGENT_SESSION_SUMMARY_DEBUG", "1")
+    core.compress_history_with_llm(
+        client=_FakeClient(["A concise summary"]),
+        depname="gpt-test",
+        messages=_make_dialog(2),
+        keep_last=1,
+        emit_log=False,
+    )
+    debug_output = capsys.readouterr().err
+    assert '"event": "summary_llm_call"' in debug_output
+    assert '"duration_ms":' in debug_output
+
+
 def test_session_summary_debug_reports_responses_output_shape(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ):

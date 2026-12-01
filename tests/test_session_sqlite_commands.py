@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import re
 from types import SimpleNamespace
 
 import pytest
@@ -446,6 +447,39 @@ def test_sessions_summarize_replaces_stale_summary(monkeypatch, tmp_path):
     run_summarize()
     assert compress_calls == [(len(db.list_messages(session.session_id)), 0)]
     assert db.get_session_summary(session.session_id) == "Updated summary"
+    db.close()
+
+
+def test_sessions_summarize_reports_elapsed_time(monkeypatch, tmp_path, capsys):
+    monkeypatch.setenv("UAGENT_SESSION_BACKEND", "sqlite")
+    db = SessionStore(tmp_path / "sessions.sqlite3")
+    session = db.create_session(project="agentcli", entry_point="cli")
+    db.append_message(session.session_id, "user", "first question")
+    db.append_message(session.session_id, "assistant", "first answer")
+
+    core = SimpleNamespace(session_store=db, session_id=session.session_id)
+
+    def fake_compress(client, depname, messages, keep_last=1, emit_log=True):
+        return [
+            {
+                "role": "system",
+                "content": "Summary of the conversation so far:\nTimed summary",
+            }
+        ]
+
+    core.compress_history_with_llm = fake_compress
+
+    assert _handle_cmd_sessions(
+        f"summarize {session.session_id}",
+        messages_ref=[],
+        client=object(),
+        depname="test-model",
+        core=core,
+        tr=lambda text, **_: text,
+    )
+    out = capsys.readouterr().out
+    assert re.search(r"saved \(\d+\.\ds\)", out)
+    assert re.search(r"Complete: 1 summarized, 0 skipped, 0 failed \(\d+\.\ds\)", out)
     db.close()
 
 

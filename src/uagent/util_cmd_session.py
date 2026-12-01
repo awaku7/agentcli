@@ -14,6 +14,7 @@ import os
 import re
 import sys
 import tempfile
+import time
 import unicodedata
 from typing import Any
 
@@ -1502,6 +1503,7 @@ def _handle_cmd_sessions(
         print(
             _("[sessions] Summarizing %(count)d session(s)...") % {"count": len(rows)}
         )
+        command_started = time.monotonic()
         done = skipped = failed = 0
         interrupted = False
         for index, row in enumerate(rows, start=1):
@@ -1522,6 +1524,7 @@ def _handle_cmd_sessions(
                     )
                     skipped += 1
                     continue
+            session_started = time.monotonic()
             try:
                 # Summarize every stored message in the selected session. The
                 # shared compressor handles long histories in token-budgeted
@@ -1648,6 +1651,7 @@ def _handle_cmd_sessions(
                 print(
                     _("[%(index)d/%(total)d] %(id)s  saved")
                     % {"index": index, "total": len(rows), "id": sid}
+                    + f" ({time.monotonic() - session_started:.1f}s)"
                 )
                 done += 1
             except KeyboardInterrupt:
@@ -1657,6 +1661,7 @@ def _handle_cmd_sessions(
                 print(
                     _("[%(index)d/%(total)d] %(id)s  interrupted (Ctrl+C)")
                     % {"index": index, "total": len(rows), "id": sid}
+                    + f" ({time.monotonic() - session_started:.1f}s)"
                 )
                 interrupted = True
                 break
@@ -1670,6 +1675,7 @@ def _handle_cmd_sessions(
                 print(
                     _("[%(index)d/%(total)d] %(id)s  failed: %(error)s")
                     % {"index": index, "total": len(rows), "id": sid, "error": exc}
+                    + f" ({time.monotonic() - session_started:.1f}s)"
                 )
                 failed += 1
         if interrupted:
@@ -1678,6 +1684,7 @@ def _handle_cmd_sessions(
                     "[sessions] Interrupted: %(done)d summarized, %(skipped)d skipped, %(failed)d failed"
                 )
                 % {"done": done, "skipped": skipped, "failed": failed}
+                + f" ({time.monotonic() - command_started:.1f}s)"
             )
         else:
             print(
@@ -1685,6 +1692,7 @@ def _handle_cmd_sessions(
                     "[sessions] Complete: %(done)d summarized, %(skipped)d skipped, %(failed)d failed"
                 )
                 % {"done": done, "skipped": skipped, "failed": failed}
+                + f" ({time.monotonic() - command_started:.1f}s)"
             )
         return True
     if command == "import":
