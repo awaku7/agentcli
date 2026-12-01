@@ -681,6 +681,18 @@ def main():
         )
         # Fail-fast env validation (aggregate missing vars)
         _runtime_init.validate_or_exit_startup_env(context="web")
+        # Repair a stale llmcapa before the banner's catalog-backed
+        # checks read it (see llmcapa_util.ensure_llmcapa_version). The
+        # Web sandbox isolates tool execution per turn; capability
+        # lookups stay in this host process, so there is no sandbox
+        # skip here. Run it on the real console streams: with
+        # UAGENT_AUTO_INSTALL=prompt the installer asks via input(),
+        # whose prompt never reaches the terminal through the Web
+        # capture streams (see _real_console_streams).
+        from ..llmcapa_util import ensure_llmcapa_version
+
+        with _real_console_streams():
+            ensure_llmcapa_version()
         banner = _runtime_init.build_startup_banner(
             core=core,
             workdir=decision.chosen_expanded,

@@ -28,6 +28,26 @@ from .theme import _GUI_STYLESHEET, _is_high_contrast
 from .widgets import RedirectToLog
 
 
+def _confirm_llmcapa_install(label: str) -> bool:
+    """Ask about the llmcapa repair with a GUI dialog.
+
+    GUI startup redirects stdout/stderr to the log buffer, and
+    RedirectToLog has no isatty(), so the installer's terminal prompt
+    can never be answered here: the prompt policy silently skips the
+    repair. A message box is the GUI's usable prompt; its answer is
+    passed to the installer through ensure_llmcapa_version's confirm
+    callback.
+    """
+    answer = QtWidgets.QMessageBox.question(
+        None,
+        _("Update llmcapa?"),
+        _("Install %(package)s now?") % {"package": label},
+        QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.No,
+        QtWidgets.QMessageBox.No,
+    )
+    return answer == QtWidgets.QMessageBox.Yes
+
+
 def main():
     from ..runtime.logging_setup import bind_event_context
 
@@ -157,6 +177,12 @@ def main():
 
     configure_decision_settings(cli_provider=getattr(args, "decision_provider", None))
     _runtime_init.validate_or_exit_startup_env(context="gui")
+    if sandbox_mode == "off":
+        # Repair a stale llmcapa before the first capability lookup
+        # (see llmcapa_util.ensure_llmcapa_version).
+        from ..llmcapa_util import ensure_llmcapa_version
+
+        ensure_llmcapa_version(confirm_install=_confirm_llmcapa_install)
 
     # Initialize runtime tools_enabled flag.
     # Priority: --use-tool / --no-use-tool CLI arg > UAGENT_USE_TOOL env var > default ON.

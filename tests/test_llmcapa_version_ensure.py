@@ -1,0 +1,153 @@
+from __future__ import annotations
+
+import importlib.metadata
+from pathlib import Path
+
+from uagent import _pip_auto, llmcapa_util
+
+
+def _stub_install(monkeypatch, *, result=True):
+    calls = []
+
+    def fake_install(package_name, **kwargs):
+        calls.append((package_name, kwargs))
+        return result
+
+    monkeypatch.setattr(_pip_auto, "install_with_status", fake_install)
+    return calls
+
+
+def _stub_version(monkeypatch, version_text):
+    def fake_version(name):
+        assert name == "llmcapa"
+        return version_text
+
+    monkeypatch.setattr(importlib.metadata, "version", fake_version)
+
+
+def test_current_version_skips_install(monkeypatch) -> None:
+    calls = _stub_install(monkeypatch)
+    _stub_version(monkeypatch, "0.6.6")
+
+    assert llmcapa_util.ensure_llmcapa_version()
+    assert calls == []
+
+
+def test_newer_version_skips_install(monkeypatch) -> None:
+    calls = _stub_install(monkeypatch)
+    _stub_version(monkeypatch, "0.7.1")
+
+    assert llmcapa_util.ensure_llmcapa_version()
+    assert calls == []
+
+
+def test_old_version_installs_with_spec(monkeypatch) -> None:
+    calls = _stub_install(monkeypatch)
+    _stub_version(monkeypatch, "0.6.4")
+
+    assert llmcapa_util.ensure_llmcapa_version()
+    assert calls == [
+        (
+            "llmcapa",
+            {
+                "version_spec": llmcapa_util.LLMCAPA_VERSION_SPEC,
+                "confirm_install": None,
+            },
+        )
+    ]
+
+
+def test_confirm_callback_is_forwarded_to_installer(monkeypatch) -> None:
+    calls = _stub_install(monkeypatch)
+    _stub_version(monkeypatch, "0.6.4")
+
+    def confirm(label):
+        return True
+
+    assert llmcapa_util.ensure_llmcapa_version(confirm_install=confirm)
+    assert calls[0][1]["confirm_install"] is confirm
+
+
+def test_old_version_reports_install_failure(monkeypatch) -> None:
+    calls = _stub_install(monkeypatch, result=False)
+    _stub_version(monkeypatch, "0.6.4")
+
+    assert not llmcapa_util.ensure_llmcapa_version()
+    assert len(calls) == 1
+
+
+def test_missing_package_installs(monkeypatch) -> None:
+    calls = _stub_install(monkeypatch)
+
+    def fake_version(name):
+        raise importlib.metadata.PackageNotFoundError("llmcapa")
+
+    monkeypatch.setattr(importlib.metadata, "version", fake_version)
+
+    assert llmcapa_util.ensure_llmcapa_version()
+    assert len(calls) == 1
+
+
+def test_install_error_never_raises(monkeypatch) -> None:
+    def broken_install(package_name, **kwargs):
+        raise RuntimeError("pip exploded")
+
+    monkeypatch.setattr(_pip_auto, "install_with_status", broken_install)
+    _stub_version(monkeypatch, "0.6.4")
+
+    assert not llmcapa_util.ensure_llmcapa_version()
+
+
+def test_version_spec_matches_pyproject() -> None:
+    pyproject = Path(__file__).resolve().parents[1] / "pyproject.toml"
+    text = pyproject.read_text(encoding="utf-8")
+    assert f'"llmcapa{llmcapa_util.LLMCAPA_VERSION_SPEC}"' in text
+
+
+def test_every_entry_point_ensures_after_env_validation() -> None:
+    # AGENTS.md: entry points share consistent behavior. Each startup
+    # path validates the environment first, then repairs llmcapa before
+    # its first capability lookup.
+    import uagent
+
+    package_dir = Path(uagent.__file__).resolve().parent
+    entry_points = [
+        "cli_startup.py",
+        "web_impl/init.py",
+        "scheckgui_impl/main.py",
+        "a2a/server.py",
+    ]
+    for relative in entry_points:
+        text = (package_dir / relative).read_text(encoding="utf-8")
+        assert "validate_or_exit_startup_env" in text, relative
+        assert "ensure_llmcapa_version" in text, relative
+        assert text.index("validate_or_exit_startup_env") < text.rindex(
+            "ensure_llmcapa_version"
+        ), relative
+
+
+def test_web_ensure_runs_on_real_console_streams() -> None:
+    # Web startup has replaced stdout/stderr with capture streams whose
+    # console mirror is off and which forward only complete lines, so a
+    # prompt-mode install question from ensure_llmcapa_version() would
+    # be invisible while input() blocks. The call must run inside
+    # _real_console_streams(), like sandbox initialization does.
+    import uagent
+
+    package_dir = Path(uagent.__file__).resolve().parent
+    text = (package_dir / "web_impl/init.py").read_text(encoding="utf-8")
+    assert "with _real_console_streams():\n            ensure_llmcapa_version()" in text
+
+
+def test_gui_ensure_uses_dialog_confirmation() -> None:
+    # GUI startup has replaced stdout/stderr with RedirectToLog, which
+    # has no isatty(): the installer's terminal prompt raises / declines
+    # without ever being seen, so the prompt policy silently skips the
+    # repair. The GUI call must pass its QMessageBox confirmation as the
+    # installer's confirm callback.
+    import uagent
+
+    package_dir = Path(uagent.__file__).resolve().parent
+    text = (package_dir / "scheckgui_impl/main.py").read_text(encoding="utf-8")
+    assert "ensure_llmcapa_version(confirm_install=_confirm_llmcapa_install)" in text
+    assert "QtWidgets.QMessageBox.question" in text

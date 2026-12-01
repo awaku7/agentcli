@@ -484,6 +484,18 @@ def run_cli_startup(
             _startup_timing_mark("env")
             checkpoint("decision_preload_complete")
 
+            if not sandbox_enabled:
+                # Repair a stale llmcapa before anything imports it: an
+                # install older than the dependency floor cannot parse the
+                # current catalog format and fails every lookup. When the
+                # install is current this is one metadata read; the update
+                # itself goes through the shared auto-installer and never
+                # blocks startup on failure.
+                from .llmcapa_util import ensure_llmcapa_version
+
+                with measure_detail("llmcapa.version_ensure"):
+                    ensure_llmcapa_version()
+
             # Pre-import the selected SDK while independent startup assets and
             # plugins are prepared. The worker never constructs a client or
             # invokes the installer; the normal foreground path does both.

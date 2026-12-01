@@ -18,6 +18,59 @@ from .env_utils import env_get
 from .i18n import _
 from .runtime.startup_timing import measure_detail
 
+# The oldest llmcapa release this build of uag can use. llmcapa's catalog
+# data moved to master-referenced records; readers older than 0.6.6 cannot
+# parse the current catalogs and fail every lookup, so the floor is the
+# first release whose reader matches the mastered data. Keep in sync with
+# the llmcapa requirement in pyproject.toml (a test pins the two together).
+LLMCAPA_VERSION_SPEC = ">=0.6.6"
+
+
+def ensure_llmcapa_version(confirm_install=None) -> bool:
+    """Bring a stale or missing llmcapa install up to the required version.
+
+    Returns True when the installed llmcapa satisfies LLMCAPA_VERSION_SPEC,
+    including after a successful update. The check itself is a single
+    distribution-metadata read and never imports llmcapa, so a current
+    install costs startup nothing. A stale or missing install is handed to
+    the shared auto-installer, which applies the UAGENT_AUTO_INSTALL
+    policy and reports the outcome; on failure this returns False and
+    startup continues with whatever llmcapa is present, exactly as before.
+
+    ``confirm_install`` lets an entry point whose console streams cannot
+    prompt (the GUI, whose streams are redirected to its log buffer)
+    supply its own confirmation for the prompt policy: it is called with
+    the package label and returns whether to install. Other entry points
+    leave it None and the installer's terminal prompt applies.
+    """
+    try:
+        from importlib.metadata import PackageNotFoundError, version
+
+        try:
+            installed = version("llmcapa")
+        except PackageNotFoundError:
+            installed = None
+        if installed is not None:
+            from ._pip_auto import _version_satisfies
+
+            if _version_satisfies(installed, LLMCAPA_VERSION_SPEC):
+                return True
+    except Exception:
+        pass
+    try:
+        from ._pip_auto import install_with_status
+
+        return bool(
+            install_with_status(
+                "llmcapa",
+                version_spec=LLMCAPA_VERSION_SPEC,
+                confirm_install=confirm_install,
+            )
+        )
+    except Exception:
+        return False
+
+
 # uag provider key -> ordered llmcapa provider candidates.
 # llmcapa already accepts some aliases (gemini/grok/bedrock/...), but we keep
 # an explicit list so lookups stay stable across llmcapa versions.
