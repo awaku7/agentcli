@@ -681,6 +681,14 @@ def main():
         )
         # Fail-fast env validation (aggregate missing vars)
         _runtime_init.validate_or_exit_startup_env(context="web")
+        # Repair a stale llmcapa before the banner's catalog-backed
+        # checks read it (see llmcapa_util.ensure_llmcapa_version). The
+        # Web sandbox isolates tool execution per turn; capability
+        # lookups stay in this host process, so there is no sandbox
+        # skip here.
+        from ..llmcapa_util import ensure_llmcapa_version
+
+        ensure_llmcapa_version()
         banner = _runtime_init.build_startup_banner(
             core=core,
             workdir=decision.chosen_expanded,

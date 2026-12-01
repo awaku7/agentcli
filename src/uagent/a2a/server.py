@@ -905,6 +905,12 @@ def main(argv: Optional[list[str]] = None) -> None:
     configure_decision_settings(cli_provider=getattr(args, "decision_provider", None))
     validate_or_exit_startup_env(context="a2a")
 
+    # Repair a stale llmcapa before the first capability lookup
+    # (see llmcapa_util.ensure_llmcapa_version).
+    from ..llmcapa_util import ensure_llmcapa_version
+
+    ensure_llmcapa_version()
+
     # Initialize runtime tools_enabled flag.
     # Priority: --use-tool / --no-use-tool CLI arg > UAGENT_USE_TOOL env var > default ON.
     from .. import core as _core_module

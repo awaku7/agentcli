@@ -83,3 +83,25 @@ def test_version_spec_matches_pyproject() -> None:
     pyproject = Path(__file__).resolve().parents[1] / "pyproject.toml"
     text = pyproject.read_text(encoding="utf-8")
     assert f'"llmcapa{llmcapa_util.LLMCAPA_VERSION_SPEC}"' in text
+
+
+def test_every_entry_point_ensures_after_env_validation() -> None:
+    # AGENTS.md: entry points share consistent behavior. Each startup
+    # path validates the environment first, then repairs llmcapa before
+    # its first capability lookup.
+    import uagent
+
+    package_dir = Path(uagent.__file__).resolve().parent
+    entry_points = [
+        "cli_startup.py",
+        "web_impl/init.py",
+        "scheckgui_impl/main.py",
+        "a2a/server.py",
+    ]
+    for relative in entry_points:
+        text = (package_dir / relative).read_text(encoding="utf-8")
+        assert "validate_or_exit_startup_env" in text, relative
+        assert "ensure_llmcapa_version" in text, relative
+        assert text.index("validate_or_exit_startup_env") < text.rindex(
+            "ensure_llmcapa_version"
+        ), relative
