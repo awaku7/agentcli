@@ -105,3 +105,16 @@ def test_every_entry_point_ensures_after_env_validation() -> None:
         assert text.index("validate_or_exit_startup_env") < text.rindex(
             "ensure_llmcapa_version"
         ), relative
+
+
+def test_web_ensure_runs_on_real_console_streams() -> None:
+    # Web startup has replaced stdout/stderr with capture streams whose
+    # console mirror is off and which forward only complete lines, so a
+    # prompt-mode install question from ensure_llmcapa_version() would
+    # be invisible while input() blocks. The call must run inside
+    # _real_console_streams(), like sandbox initialization does.
+    import uagent
+
+    package_dir = Path(uagent.__file__).resolve().parent
+    text = (package_dir / "web_impl/init.py").read_text(encoding="utf-8")
+    assert "with _real_console_streams():\n            ensure_llmcapa_version()" in text
