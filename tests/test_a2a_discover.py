@@ -180,6 +180,29 @@ def test_card_base_url_prefers_the_interface_url() -> None:
     assert discover.card_base_url(bare, url) == "http://192.168.1.20:8765"
 
 
+def test_card_base_url_reconciles_a_loopback_declaration() -> None:
+    # A wildcard-bound server declares a loopback hint; fetched over
+    # the LAN, the registration must keep the reachable LAN origin.
+    card = _card()
+    card["supportedInterfaces"][0]["url"] = "http://127.0.0.1:8765"
+    url = "http://192.168.1.20:8765/.well-known/agent-card.json"
+    assert discover.card_base_url(card, url) == "http://192.168.1.20:8765"
+
+
+def test_card_base_url_keeps_loopback_for_a_local_fetch() -> None:
+    card = _card()
+    card["supportedInterfaces"][0]["url"] = "http://127.0.0.1:8765"
+    url = "http://127.0.0.1:8765/.well-known/agent-card.json"
+    assert discover.card_base_url(card, url) == "http://127.0.0.1:8765"
+
+
+def test_card_base_url_keeps_a_public_declaration() -> None:
+    card = _card()
+    card["supportedInterfaces"][0]["url"] = "https://agents.example.com"
+    url = "http://192.168.1.20:8765/.well-known/agent-card.json"
+    assert discover.card_base_url(card, url) == "https://agents.example.com"
+
+
 # ---------------------------------------------------------------------------
 # Bounded card fetch against a local HTTP server
 # ---------------------------------------------------------------------------
@@ -236,6 +259,51 @@ def test_fetch_card_rejects_non_json(card_server) -> None:
     url = card_server(b"<html>not a card</html>")
     with pytest.raises(discover.CardError):
         discover.fetch_card(url)
+
+
+class _DripHandler(BaseHTTPRequestHandler):
+    """Serves its body a few bytes at a time, each within any
+    per-operation timeout, so only an overall deadline can stop it."""
+
+    body = b""
+
+    def do_GET(self) -> None:  # noqa: N802 (http.server API)
+        import time as _time
+
+        body = type(self).body
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        for offset in range(0, len(body), 16):
+            try:
+                self.wfile.write(body[offset : offset + 16])
+                self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError):
+                return
+            _time.sleep(0.25)
+
+    def log_message(self, format: str, *args: object) -> None:
+        pass
+
+
+def test_fetch_card_enforces_an_overall_deadline() -> None:
+    import time as _time
+
+    handler = type("H", (_DripHandler,), {"body": b"x" * 480})
+    server = HTTPServer(("127.0.0.1", 0), handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        url = f"http://127.0.0.1:{server.server_address[1]}/card"
+        started = _time.monotonic()
+        with pytest.raises(discover.CardError):
+            discover.fetch_card(url, timeout_s=1.0)
+        # The drip would take ~7.5s; the deadline must cut it near 1s.
+        assert _time.monotonic() - started < 5.0
+    finally:
+        server.shutdown()
+        server.server_close()
 
 
 def test_evaluate_url_runs_the_full_check(card_server) -> None:

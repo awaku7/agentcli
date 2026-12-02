@@ -321,6 +321,10 @@ def fetch_card(
     """
     import httpx
 
+    # The per-operation timeout alone does not bound the fetch: a
+    # responder can trickle chunks, each within the timeout, for as
+    # long as it likes. Enforce an overall deadline as well.
+    deadline = time.monotonic() + max(0.1, float(timeout_s))
     try:
         with httpx.Client(
             trust_env=False, timeout=float(timeout_s), follow_redirects=False
@@ -331,6 +335,8 @@ def fetch_card(
                 chunks: list[bytes] = []
                 total = 0
                 for chunk in response.iter_bytes():
+                    if time.monotonic() > deadline:
+                        raise CardError("card fetch failed: timed out")
                     total += len(chunk)
                     if total > max_bytes:
                         raise CardError("card fetch failed: response too large")
@@ -393,19 +399,45 @@ def verify_card(card: dict, *, expected_uuid: Optional[str] = None) -> str:
     return agent_uuid
 
 
+_LOOPBACK_OR_WILDCARD_HOSTS = {"", "127.0.0.1", "::1", "localhost", "0.0.0.0", "::"}
+
+
 def card_base_url(card: dict, card_url: str) -> str:
-    """The agent's base URL: the card's interface URL, else the card's."""
+    """The agent's base URL: the card's interface URL, reconciled.
+
+    A server bound to a wildcard address declares a loopback hint
+    in its card (it cannot know which interface a given client
+    used). When the card was in fact fetched from a reachable
+    non-loopback address, that origin wins: registering the
+    declared loopback would point this client at its own machine.
+    A deliberately declared public URL is kept as is.
+    """
+    fetched = urlparse(card_url)
+    fetched_origin = (
+        f"{fetched.scheme}://{fetched.netloc}"
+        if fetched.scheme and fetched.netloc
+        else ""
+    )
+    declared: Optional[str] = None
     interfaces = card.get("supportedInterfaces")
     if isinstance(interfaces, list):
         for interface in interfaces:
             if isinstance(interface, dict):
                 url = interface.get("url")
                 if isinstance(url, str) and url.strip():
-                    return url.strip().rstrip("/")
-    parsed = urlparse(card_url)
-    if parsed.scheme and parsed.netloc:
-        return f"{parsed.scheme}://{parsed.netloc}"
-    return card_url.rstrip("/")
+                    declared = url.strip().rstrip("/")
+                    break
+    if declared is None:
+        return fetched_origin or card_url.rstrip("/")
+    declared_host = (urlparse(declared).hostname or "").lower()
+    fetched_host = (fetched.hostname or "").lower()
+    if (
+        declared_host in _LOOPBACK_OR_WILDCARD_HOSTS
+        and fetched_host not in _LOOPBACK_OR_WILDCARD_HOSTS
+        and fetched_origin
+    ):
+        return fetched_origin
+    return declared
 
 
 def card_fingerprint(raw: bytes) -> str:
