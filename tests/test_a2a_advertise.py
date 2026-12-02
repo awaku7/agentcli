@@ -158,6 +158,37 @@ def test_select_endpoints_specific_bind_host_wins() -> None:
     assert select_endpoints(endpoints, bind_host="0.0.0.0") == endpoints
 
 
+def test_select_endpoints_restrictions_intersect_with_bind_host() -> None:
+    endpoints = [LAN, LOOPBACK]
+    # Bound to the LAN address but discovery restricted to loopback:
+    # the intersection is empty and nothing is announced.
+    assert (
+        select_endpoints(endpoints, interfaces=["lo"], bind_host="192.168.1.20") == []
+    )
+    assert (
+        select_endpoints(endpoints, subnets=["127.0.0.0/8"], bind_host="192.168.1.20")
+        == []
+    )
+    assert select_endpoints(
+        endpoints, subnets=["192.168.1.0/24"], bind_host="192.168.1.20"
+    ) == [LAN]
+
+
+def test_select_endpoints_filters_to_the_listener_family() -> None:
+    v6 = Endpoint("eth0", "fe80::20", socket.AF_INET6, 3)
+    endpoints = [LAN, v6]
+    # An IPv4-only HTTP listener must not advertise IPv6 card URLs.
+    assert select_endpoints(endpoints, bind_host="0.0.0.0") == [LAN]
+    assert select_endpoints(endpoints, bind_host="::") == [v6]
+    # A public base URL is reachable independently of the listener.
+    assert (
+        select_endpoints(
+            endpoints, bind_host="0.0.0.0", public_base_url="https://a.example"
+        )
+        == endpoints
+    )
+
+
 def test_pick_listen_port_returns_requested_when_free() -> None:
     probe = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     probe.bind(("127.0.0.1", 0))
