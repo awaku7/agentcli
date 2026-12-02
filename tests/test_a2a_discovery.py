@@ -659,80 +659,122 @@ def test_get_subscribe_reaches_sse_route_not_generic_task_route(
     assert task_id in body
 
 
+_LIVE_SUBSCRIBE_SERVER = """
+import sys
+import time
+
+import uvicorn
+
+from uagent.a2a import server as a2a_server
+from uagent.a2a.server import build_app
+from uagent.auth import Credential, CredentialKind, InMemoryCredentialStore
+
+
+def _run_once(*, user_text, task_id):
+    time.sleep(2.0)
+    return ({"role": "assistant", "content": f"echo: {user_text}"}, None)
+
+
+a2a_server.run_once = _run_once
+store = InMemoryCredentialStore()
+store.set(
+    Credential(name="a2a/default", kind=CredentialKind.A2A, secret=sys.argv[2])
+)
+app = build_app(credential_store=store, sandbox_required=False)
+uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]), log_level="error")
+"""
+
+
 def test_subscribe_emits_standard_updates_after_initial_snapshot(
-    state_dir: Path, monkeypatch
+    state_dir: Path, tmp_path: Path
 ) -> None:
     import json
-    import threading
+    import os
+    import socket
+    import subprocess
+    import sys
     import time
 
     import httpx
-    import uvicorn
-
-    from uagent.a2a import server as a2a_server
-
-    started = threading.Event()
-    release = threading.Event()
-
-    def _run_once(*, user_text, task_id):
-        started.set()
-        release.wait(timeout=10)
-        return ({"role": "assistant", "content": f"echo: {user_text}"}, None)
-
-    monkeypatch.setattr(a2a_server, "run_once", _run_once)
-    app = build_app(credential_store=_store(), sandbox_required=False)
-    headers = {"Authorization": "Bearer stored-token"}
 
     # This needs a live server, not TestClient: TestClient cancels a
     # polling SSE stream after its first chunk (its transport reports
     # a disconnect), so a subscribe-while-running transition can
     # never be observed through it — the old snapshot-only loop and
-    # the fixed loop look identical there. Serve the app with
-    # uvicorn on an ephemeral loopback port instead.
-    server = uvicorn.Server(
-        uvicorn.Config(app, host="127.0.0.1", port=0, log_level="error")
-    )
-    thread = threading.Thread(target=server.run, daemon=True)
-    thread.start()
-    try:
-        for _ in range(100):
-            if server.started:
-                break
-            time.sleep(0.05)
-        assert server.started
-        port = server.servers[0].sockets[0].getsockname()[1]
+    # the fixed loop look identical there. Serve the app with uvicorn
+    # on an ephemeral loopback port instead.
+    #
+    # The server runs in a subprocess, not a thread in this process:
+    # an in-process uvicorn applies its logging configuration to the
+    # whole test process and leaves event-loop state behind, which
+    # corrupted pytest's captured stderr for the rest of the suite —
+    # CI then failed in capture cleanup ("I/O operation on closed
+    # file") even though every test had passed.
+    script = tmp_path / "live_subscribe_server.py"
+    script.write_text(_LIVE_SUBSCRIBE_SERVER, encoding="utf-8")
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    src_dir = str(Path(__file__).resolve().parents[1] / "src")
+    env = dict(os.environ)
+    env["PYTHONPATH"] = src_dir + os.pathsep + env.get("PYTHONPATH", "")
+    headers = {"Authorization": "Bearer stored-token"}
+    log_path = tmp_path / "live_subscribe_server.log"
+    with log_path.open("wb") as log:
+        proc = subprocess.Popen(
+            [sys.executable, str(script), str(port), "stored-token"],
+            stdout=log,
+            stderr=subprocess.STDOUT,
+            env=env,
+        )
+        try:
+            with httpx.Client(
+                base_url=f"http://127.0.0.1:{port}", timeout=15, trust_env=False
+            ) as client:
+                deadline = time.monotonic() + 20
+                while True:
+                    try:
+                        card = client.get("/.well-known/agent-card.json")
+                        if card.status_code == 200:
+                            break
+                    except httpx.TransportError:
+                        pass
+                    if time.monotonic() > deadline:
+                        raise AssertionError(
+                            "live subscribe server did not start; log:\n"
+                            + log_path.read_text(encoding="utf-8", errors="replace")
+                        )
+                    time.sleep(0.1)
 
-        with httpx.Client(
-            base_url=f"http://127.0.0.1:{port}", timeout=15, trust_env=False
-        ) as client:
-            response = client.post(
-                "/message:send",
-                json={
-                    "message": {
-                        "messageId": "msg-1",
-                        "role": "ROLE_USER",
-                        "parts": [{"text": "hello"}],
+                response = client.post(
+                    "/message:send",
+                    json={
+                        "message": {
+                            "messageId": "msg-1",
+                            "role": "ROLE_USER",
+                            "parts": [{"text": "hello"}],
+                        },
+                        "configuration": {"returnImmediately": True},
                     },
-                    "configuration": {"returnImmediately": True},
-                },
-                headers=headers,
-            )
-            assert response.status_code == 200
-            task_id = response.json()["task"]["id"]
-            assert started.wait(timeout=5)
+                    headers=headers,
+                )
+                assert response.status_code == 200
+                task_id = response.json()["task"]["id"]
 
-            with client.stream(
-                "POST", f"/tasks/{task_id}:subscribe", headers=headers
-            ) as subscribed:
-                assert subscribed.status_code == 200
-                # Let the running task finish while the subscription
-                # is open.
-                release.set()
-                body = "".join(subscribed.iter_text())
-    finally:
-        release.set()
-        server.should_exit = True
-        thread.join(timeout=5)
+                # The task finishes while the subscription is open
+                # (the server's run_once takes about two seconds).
+                with client.stream(
+                    "POST", f"/tasks/{task_id}:subscribe", headers=headers
+                ) as subscribed:
+                    assert subscribed.status_code == 200
+                    body = "".join(subscribed.iter_text())
+        finally:
+            proc.terminate()
+            try:
+                proc.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait(timeout=10)
 
     events = [
         json.loads(line[len("data: ") :])
