@@ -167,7 +167,7 @@ class A2AClient:
         import json
 
         with self._client.stream(
-            "GET", f"/tasks/{task_id}:subscribe", headers=self._auth_headers()
+            "POST", f"/tasks/{task_id}:subscribe", headers=self._auth_headers()
         ) as response:
             response.raise_for_status()
             data: list[str] = []

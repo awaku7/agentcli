@@ -576,7 +576,7 @@ def test_get_subscribe_reaches_sse_route_not_generic_task_route(
     assert response.status_code == 200
     task_id = response.json()["task"]["id"]
 
-    # The standard GET binding must reach subscribe_task: the generic
+    # The GET alias must reach subscribe_task: the generic
     # /tasks/{task_id} route must not swallow the ":subscribe" suffix
     # as part of the task ID.
     with client.stream(
@@ -586,6 +586,51 @@ def test_get_subscribe_reaches_sse_route_not_generic_task_route(
         assert subscribed.headers["content-type"].startswith("text/event-stream")
         body = "".join(subscribed.iter_text())
     assert task_id in body
+
+
+def test_client_subscribe_uses_post_per_standard_binding(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import httpx
+
+    from uagent.a2a.client import A2AClient
+
+    # httpx.Client reads proxy settings from the environment; keep the
+    # recorded request independent of the machine running the test.
+    for name in (
+        "HTTP_PROXY",
+        "HTTPS_PROXY",
+        "http_proxy",
+        "https_proxy",
+        "NO_PROXY",
+        "no_proxy",
+    ):
+        monkeypatch.delenv(name, raising=False)
+
+    seen: list[tuple[str, str]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append((request.method, request.url.path))
+        return httpx.Response(
+            200,
+            headers={"content-type": "text/event-stream"},
+            text='data: {"task": {"id": "t-1"}}\n\n',
+        )
+
+    client = A2AClient(base_url="http://a2a.example", token="<redacted>")
+    client._client = httpx.Client(
+        base_url="http://a2a.example", transport=httpx.MockTransport(handler)
+    )
+    try:
+        events = list(client.subscribe_task("t-1"))
+    finally:
+        client.close()
+
+    # The A2A 1.0 HTTP binding defines SubscribeToTask as
+    # POST /tasks/{id}:subscribe; a GET would 405 on standard servers
+    # and on pre-upgrade UAG servers, which only accept POST.
+    assert seen == [("POST", "/tasks/t-1:subscribe")]
+    assert events == [{"task": {"id": "t-1"}}]
 
 
 def test_legacy_content_message_is_converted_not_dropped(

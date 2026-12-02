@@ -729,7 +729,7 @@ def build_app(
         _auth: Any = Depends(require_bearer_auth),
     ):
         # SSE: StreamResponse task events, polled until terminal.
-        # (The standard binding is GET; POST stays as an alias.)
+        # (The standard binding is POST; GET stays as an alias.)
         if not store.get(task_id):
             raise A2AHttpError(
                 status_code=404, code="NOT_FOUND", message="Task not found"
