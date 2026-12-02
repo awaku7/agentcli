@@ -189,6 +189,75 @@ def test_select_endpoints_filters_to_the_listener_family() -> None:
     )
 
 
+def _fake_getaddrinfo(mapping: dict[str, list[tuple[int, str]]]):
+    def fake(host, port, *args, **kwargs):
+        if host not in mapping:
+            raise OSError("name not known")
+        infos = []
+        for family, address in mapping[host]:
+            if family == socket.AF_INET6:
+                infos.append((family, socket.SOCK_STREAM, 6, "", (address, 0, 0, 0)))
+            else:
+                infos.append((family, socket.SOCK_STREAM, 6, "", (address, 0)))
+        return infos
+
+    return fake
+
+
+def test_select_endpoints_resolves_a_hostname_bind(monkeypatch) -> None:
+    v6_loopback = Endpoint("lo", "::1", socket.AF_INET6, 1)
+    endpoints = [LAN, LOOPBACK, v6_loopback]
+    monkeypatch.setattr(
+        socket,
+        "getaddrinfo",
+        _fake_getaddrinfo(
+            {"localhost": [(socket.AF_INET, "127.0.0.1"), (socket.AF_INET6, "::1")]}
+        ),
+    )
+    # ``localhost`` serves on loopback only: the LAN endpoint the
+    # listener does not serve must not be announced.
+    assert select_endpoints(endpoints, bind_host="localhost") == [
+        LOOPBACK,
+        v6_loopback,
+    ]
+    # The discovery restrictions still apply on top of the
+    # resolved addresses.
+    assert select_endpoints(endpoints, interfaces=["eth0"], bind_host="localhost") == []
+    assert select_endpoints(
+        endpoints, subnets=["127.0.0.0/8"], bind_host="localhost"
+    ) == [LOOPBACK]
+
+
+def test_select_endpoints_hostname_bind_single_family(monkeypatch) -> None:
+    v6 = Endpoint("eth0", "fe80::20", socket.AF_INET6, 3)
+    monkeypatch.setattr(
+        socket,
+        "getaddrinfo",
+        _fake_getaddrinfo({"myhost": [(socket.AF_INET, "192.168.1.20")]}),
+    )
+    assert select_endpoints([LAN, v6], bind_host="myhost") == [LAN]
+
+
+def test_select_endpoints_hostname_bind_not_enumerated(monkeypatch) -> None:
+    monkeypatch.setattr(
+        socket,
+        "getaddrinfo",
+        _fake_getaddrinfo({"otherhost": [(socket.AF_INET, "10.0.0.5")]}),
+    )
+    # The resolved address was not enumerated (e.g. an address the
+    # POSIX enumeration missed): it is announced as itself.
+    assert select_endpoints([LAN, LOOPBACK], bind_host="otherhost") == [
+        Endpoint(None, "10.0.0.5", socket.AF_INET)
+    ]
+
+
+def test_select_endpoints_unresolvable_hostname_announces_nowhere(
+    monkeypatch,
+) -> None:
+    monkeypatch.setattr(socket, "getaddrinfo", _fake_getaddrinfo({}))
+    assert select_endpoints([LAN, LOOPBACK], bind_host="no-such-host") == []
+
+
 def test_pick_listen_port_returns_requested_when_free() -> None:
     probe = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     probe.bind(("127.0.0.1", 0))
@@ -350,6 +419,35 @@ def test_resolve_endpoint_falls_back_when_an_interface_is_unmapped() -> None:
     unmapped = Endpoint(None, "192.168.1.20", socket.AF_INET)
     advertiser = _resolver([unmapped], {})
     assert advertiser._resolve_endpoint(socket.AF_INET, 9, "192.168.1.50") == unmapped
+
+
+def test_advertiser_with_port_zero_announces_nowhere() -> None:
+    # --port 0 lets the OS assign the HTTP port at bind time, after
+    # the advertiser starts: announcing port 0 would point clients
+    # at a port nothing serves, so nothing is announced.
+    advertiser = SsdpAdvertiser(
+        IDENTITY,
+        agent_port=0,
+        ssdp_port=_free_udp_port(),
+        endpoint_provider=lambda: [LOOPBACK],
+    )
+    assert advertiser.start() == 0
+    assert advertiser.endpoints == []
+    advertiser.stop()
+
+
+def test_advertiser_with_port_zero_still_announces_a_public_base_url() -> None:
+    # A public base URL pins the advertised address, so the
+    # (unknown) local port never appears in a LOCATION.
+    advertiser = SsdpAdvertiser(
+        IDENTITY,
+        agent_port=0,
+        public_base_url="https://agent.example.com",
+        ssdp_port=_free_udp_port(),
+        endpoint_provider=lambda: [LOOPBACK],
+    )
+    assert advertiser.start() == 1
+    advertiser.stop()
 
 
 def test_advertiser_start_stop_is_clean() -> None:

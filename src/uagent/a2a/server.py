@@ -1328,37 +1328,52 @@ def main(argv: Optional[list[str]] = None) -> None:
     # when it stops.  Advertisement failures never block the server.
     advertiser = None
     if identity is not None and advertise_enabled():
-        try:
-            from .advertise import SsdpAdvertiser
-
-            advertiser = SsdpAdvertiser(
-                identity,
-                agent_port=int(args.port),
-                bind_host=str(args.host),
-                public_base_url=public_base_url,
-                version=_UAG_VERSION,
-                interfaces=advertise_interfaces(),
-                subnets=advertise_subnets(),
+        if int(args.port) <= 0 and not public_base_url:
+            # Uvicorn binds an OS-assigned ephemeral port for
+            # --port 0, which the advertiser cannot know when it
+            # starts; announcing port 0 would point clients
+            # nowhere, so advertisement is skipped instead.  A
+            # public base URL pins the advertised address and is
+            # unaffected.
+            print(
+                "[a2a] SSDP advertisement skipped: --port 0 lets "
+                "the OS assign the port, so there is no fixed "
+                "port to announce (configure a public base URL "
+                "to advertise anyway)",
+                file=sys.stderr,
             )
-            announced = advertiser.start()
-            if announced:
-                print(
-                    f"[a2a] SSDP advertisement on ({announced} interface(s))",
-                    file=sys.stderr,
+        else:
+            try:
+                from .advertise import SsdpAdvertiser
+
+                advertiser = SsdpAdvertiser(
+                    identity,
+                    agent_port=int(args.port),
+                    bind_host=str(args.host),
+                    public_base_url=public_base_url,
+                    version=_UAG_VERSION,
+                    interfaces=advertise_interfaces(),
+                    subnets=advertise_subnets(),
                 )
-            else:
+                announced = advertiser.start()
+                if announced:
+                    print(
+                        f"[a2a] SSDP advertisement on ({announced} interface(s))",
+                        file=sys.stderr,
+                    )
+                else:
+                    print(
+                        "[a2a] SSDP advertisement found no usable interface",
+                        file=sys.stderr,
+                    )
+                    advertiser = None
+            except Exception as exc:
                 print(
-                    "[a2a] SSDP advertisement found no usable interface",
+                    f"[a2a] SSDP advertisement unavailable: "
+                    f"{type(exc).__name__}: {exc}",
                     file=sys.stderr,
                 )
                 advertiser = None
-        except Exception as exc:
-            print(
-                f"[a2a] SSDP advertisement unavailable: "
-                f"{type(exc).__name__}: {exc}",
-                file=sys.stderr,
-            )
-            advertiser = None
 
     from ..runtime.process_registry import tracked_process
 

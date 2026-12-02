@@ -32,6 +32,10 @@ Design notes:
   subnets, and the advertised set is intersected with the HTTP
   listener's address family so clients are never pointed at a
   port nothing listens on.
+- A hostname bind (e.g. ``localhost``) is resolved to its numeric
+  addresses before the same filters apply.  Port zero is never
+  announced without a public base URL: the OS assigns the actual
+  port only when the HTTP socket binds, after advertising starts.
 - Advertisement failures never take the server down: an interface
   that cannot be bound or joined is skipped, and the loop keeps
   the remaining interfaces announcing.
@@ -320,6 +324,34 @@ def _enumerate_posix(endpoints: list[Endpoint], names: list[str], add) -> None:
     _ = endpoints
 
 
+def _resolve_bind_addresses(host: str) -> list[tuple[int, str, int]]:
+    """Resolve a hostname bind (e.g. ``localhost``) to numeric
+    ``(family, address, scope_id)`` entries; empty when it does
+    not resolve."""
+    try:
+        infos = socket.getaddrinfo(host, None)
+    except OSError:
+        return []
+    resolved: list[tuple[int, str, int]] = []
+    seen: set[tuple[int, str]] = set()
+    for family, _type, _proto, _canon, sockaddr in infos:
+        if family not in (socket.AF_INET, socket.AF_INET6) or not sockaddr:
+            continue
+        address = str(sockaddr[0]).split("%", 1)[0]
+        try:
+            ipaddress.ip_address(address)
+        except ValueError:
+            continue
+        if (family, address) in seen:
+            continue
+        seen.add((family, address))
+        scope = (
+            int(sockaddr[3]) if family == socket.AF_INET6 and len(sockaddr) > 3 else 0
+        )
+        resolved.append((family, address, scope))
+    return resolved
+
+
 def _listener_family(bind_host: str, public_base_url: str) -> Optional[int]:
     """The address family the HTTP listener confines us to, if any.
 
@@ -338,6 +370,12 @@ def _listener_family(bind_host: str, public_base_url: str) -> Optional[int]:
     try:
         address = ipaddress.ip_address(host)
     except ValueError:
+        # A hostname bind confines the listener only when every
+        # resolved address shares one family (``localhost`` may
+        # resolve to both, and then neither family is excluded).
+        families = {family for family, _addr, _scope in _resolve_bind_addresses(host)}
+        if len(families) == 1:
+            return families.pop()
         return None
     return socket.AF_INET6 if address.version == 6 else socket.AF_INET
 
@@ -367,9 +405,29 @@ def select_endpoints(
             try:
                 address = ipaddress.ip_address(host)
             except ValueError:
-                return []
-            family = socket.AF_INET6 if address.version == 6 else socket.AF_INET
-            selected = [Endpoint(None, host, family)]
+                address = None
+            if address is not None:
+                family = socket.AF_INET6 if address.version == 6 else socket.AF_INET
+                selected = [Endpoint(None, host, family)]
+            else:
+                # A hostname bind (e.g. ``localhost``): the listener
+                # serves the addresses the name resolves to, so
+                # select those -- the enumerated numeric endpoints
+                # when they cover them, the resolved addresses
+                # themselves otherwise.  An unresolvable name
+                # announces nowhere.
+                resolved = _resolve_bind_addresses(host)
+                if not resolved:
+                    return []
+                resolved_addresses = {addr for _fam, addr, _scope in resolved}
+                matched = [ep for ep in selected if ep.address in resolved_addresses]
+                if matched:
+                    selected = matched
+                else:
+                    selected = [
+                        Endpoint(None, addr, family, scope)
+                        for family, addr, scope in resolved
+                    ]
     family = _listener_family(bind_host, public_base_url)
     if family is not None:
         selected = [ep for ep in selected if ep.family == family]
@@ -443,6 +501,14 @@ class SsdpAdvertiser:
     def start(self) -> int:
         """Open the receivers and start announcing; returns the
         number of endpoints being announced (0 when none usable)."""
+        if self._agent_port <= 0 and not (self._public_base_url or "").strip():
+            # Port zero means the OS assigns the HTTP port at bind
+            # time, after the advertiser starts: every LOCATION
+            # would announce port 0, which no client can use.  A
+            # public base URL pins the advertised address instead,
+            # so it is unaffected.
+            self._endpoints = []
+            return 0
         self._endpoints = self._select_current()
         self._open_receivers()
         if not self._receivers:
