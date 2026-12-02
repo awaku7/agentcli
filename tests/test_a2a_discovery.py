@@ -734,6 +734,57 @@ def test_client_list_tasks_follows_server_page_tokens(
     assert body["totalSize"] == 5
 
 
+def test_client_list_tasks_applies_offset_once_against_upgraded_server(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import httpx
+
+    from uagent.a2a.client import A2AClient
+
+    _clear_proxy_env(monkeypatch)
+
+    all_tasks = [{"id": f"t-{i}"} for i in range(5)]
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        # The upgraded UAG server in this PR: standard paging fields
+        # are always reported, pageToken wins when present, and the
+        # legacy offset is honored whenever no pageToken is sent.
+        params = request.url.params
+        page_size = int(params.get("pageSize", "0") or 0)
+        legacy_limit = int(params.get("limit", "0") or 0)
+        legacy_offset = int(params.get("offset", "0") or 0)
+        token = params.get("pageToken", "")
+        effective_limit = page_size or legacy_limit or 50
+        effective_offset = int(token) if token else legacy_offset
+        page = all_tasks[effective_offset : effective_offset + effective_limit]
+        next_offset = effective_offset + len(page)
+        return httpx.Response(
+            200,
+            json={
+                "tasks": page,
+                "nextPageToken": (
+                    str(next_offset) if next_offset < len(all_tasks) else ""
+                ),
+                "pageSize": effective_limit,
+                "totalSize": len(all_tasks),
+            },
+        )
+
+    client = A2AClient(base_url="http://a2a.example", token="<redacted>")
+    client._client = httpx.Client(
+        base_url="http://a2a.example", transport=httpx.MockTransport(handler)
+    )
+    try:
+        body = client.list_tasks(limit=2, offset=1)
+    finally:
+        client.close()
+
+    # The offset is applied once, not once on the server and again
+    # in the client's skip logic.
+    assert [t["id"] for t in body["tasks"]] == ["t-1", "t-2"]
+    assert body["totalSize"] == 5
+
+
 def test_client_list_tasks_against_legacy_server(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

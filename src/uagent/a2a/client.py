@@ -110,22 +110,32 @@ class A2AClient:
         # "0". Send no token for the first page, follow the returned
         # nextPageToken values opaquely, and skip/take client-side so
         # the offset-based signature keeps working against servers
-        # with opaque cursors. The legacy limit/offset parameters ride
-        # along for pre-standard UAG servers, which ignore the
-        # standard fields, apply limit/offset themselves and report
-        # no paging fields back.
+        # with opaque cursors.
+        #
+        # The offset must be applied exactly once. The upgraded UAG
+        # server honors the legacy offset parameter whenever no
+        # pageToken is present, so sending the requested offset along
+        # with the standard fields would make it skip once on the
+        # server and again here. The first request therefore carries
+        # neutral legacy parameters (the whole offset+limit window
+        # starting at 0): a standard server ignores them, the
+        # upgraded server starts at 0, and a pre-standard server —
+        # which applies limit/offset itself and reports no paging
+        # fields back — is detected from that first response and
+        # re-asked once with the exact limit/offset, whose response
+        # is then returned as-is.
         collected: list[Any] = []
         skip = offset
         token = ""
         next_token = ""
         total_size: Optional[int] = None
+        first = True
         while True:
             want = skip + (limit - len(collected))
-            params: dict[str, Any] = {
-                "pageSize": max(1, want),
-                "limit": limit,
-                "offset": offset,
-            }
+            params: dict[str, Any] = {"pageSize": max(1, want)}
+            if first:
+                params["limit"] = offset + limit
+                params["offset"] = 0
             if token:
                 params["pageToken"] = token
             r = self._client.get("/tasks", params=params, headers=self._auth_headers())
@@ -133,14 +143,23 @@ class A2AClient:
             body = r.json()
             tasks = body.get("tasks") or []
             next_token = str(body.get("nextPageToken") or "")
-            if (
+            if first and (
                 not next_token
                 and not body.get("pageSize")
                 and not body.get("totalSize")
             ):
-                # Pre-standard server: this page already is the
-                # requested limit/offset slice.
-                return body
+                # Pre-standard server: the probe above applied the
+                # neutral window, not the requested slice. Ask again
+                # with the exact legacy parameters and return that
+                # response untouched, as the old client did.
+                r = self._client.get(
+                    "/tasks",
+                    params={"limit": limit, "offset": offset},
+                    headers=self._auth_headers(),
+                )
+                r.raise_for_status()
+                return r.json()
+            first = False
             if isinstance(body.get("totalSize"), int):
                 total_size = body["totalSize"]
             usable = tasks[skip:]
