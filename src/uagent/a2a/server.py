@@ -1115,6 +1115,70 @@ def build_app(
     return app
 
 
+def _listen_addresses(host: str) -> list[tuple[int, tuple]]:
+    """Every (family, sockaddr) the HTTP server will bind for ``host``.
+
+    A hostname such as ``localhost`` can resolve to several
+    addresses (typically both 127.0.0.1 and ::1), and uvicorn binds
+    them all, so a port is only free when it is free on every one
+    of them.  An unresolvable host yields an empty list and the
+    caller falls back to probing the name directly.
+    """
+    import socket as _socket
+
+    try:
+        infos = _socket.getaddrinfo(host, None, 0, _socket.SOCK_STREAM)
+    except OSError:
+        return []
+    targets: list[tuple[int, tuple]] = []
+    seen: set[tuple] = set()
+    for family, _type, _proto, _canon, sockaddr in infos:
+        key = (family, sockaddr)
+        if key in seen:
+            continue
+        seen.add(key)
+        targets.append((family, sockaddr))
+    return targets
+
+
+def _port_free_everywhere(
+    targets: list[tuple[int, tuple]], host: str, port: int
+) -> bool:
+    """Probe-bind ``port`` on every address in ``targets`` at once."""
+    import socket as _socket
+
+    probes: list[_socket.socket] = []
+    try:
+        if targets:
+            bind_list = []
+            for family, sockaddr in targets:
+                if family == _socket.AF_INET6:
+                    bind_list.append(
+                        (family, (sockaddr[0], port, sockaddr[2], sockaddr[3]))
+                    )
+                else:
+                    bind_list.append((family, (sockaddr[0], port)))
+        else:
+            family = _socket.AF_INET6 if ":" in host else _socket.AF_INET
+            bind_list = [(family, (host, port))]
+        for family, address in bind_list:
+            probe = _socket.socket(family, _socket.SOCK_STREAM)
+            probes.append(probe)
+            probe.setsockopt(_socket.SOL_SOCKET, _socket.SO_REUSEADDR, 1)
+            if family == _socket.AF_INET6:
+                try:
+                    probe.setsockopt(_socket.IPPROTO_IPV6, _socket.IPV6_V6ONLY, 1)
+                except OSError:
+                    pass
+            probe.bind(address)
+        return True
+    except OSError:
+        return False
+    finally:
+        for probe in probes:
+            probe.close()
+
+
 def _pick_listen_port(host: str, port: int) -> int:
     """Return a port the server can bind, starting from ``port``.
 
@@ -1126,21 +1190,12 @@ def _pick_listen_port(host: str, port: int) -> int:
     it.  If no port in the scanned range is free, the requested
     port is returned and the bind error surfaces as before.
     """
-    import socket as _socket
-
     if port <= 0:
         return port
-    family = _socket.AF_INET6 if ":" in host else _socket.AF_INET
+    targets = _listen_addresses(host)
     for candidate in range(port, port + 100):
-        probe = _socket.socket(family, _socket.SOCK_STREAM)
-        try:
-            probe.setsockopt(_socket.SOL_SOCKET, _socket.SO_REUSEADDR, 1)
-            probe.bind((host, candidate))
+        if _port_free_everywhere(targets, host, candidate):
             return candidate
-        except OSError:
-            continue
-        finally:
-            probe.close()
     return port
 
 

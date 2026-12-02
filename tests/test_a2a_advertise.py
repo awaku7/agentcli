@@ -339,6 +339,34 @@ def test_pick_listen_port_moves_past_a_busy_port() -> None:
         blocker.close()
 
 
+def _localhost_families() -> set[int]:
+    try:
+        infos = socket.getaddrinfo("localhost", None, 0, socket.SOCK_STREAM)
+    except OSError:
+        return set()
+    return {family for family, *_rest, _sockaddr in infos}
+
+
+@pytest.mark.skipif(
+    socket.AF_INET6 not in _localhost_families()
+    or socket.AF_INET not in _localhost_families(),
+    reason="localhost does not resolve to both families here",
+)
+def test_pick_listen_port_checks_every_localhost_address() -> None:
+    # Occupy the port on IPv6 loopback only: a probe of just the
+    # IPv4 address would wrongly accept it, and the server (which
+    # binds both) would then fail to start.
+    blocker = socket.socket(socket.AF_INET6, socket.SOCK_STREAM)
+    blocker.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 1)
+    blocker.bind(("::1", 0))
+    blocker.listen(1)
+    busy_port = blocker.getsockname()[1]
+    try:
+        assert _pick_listen_port("localhost", busy_port) == busy_port + 1
+    finally:
+        blocker.close()
+
+
 def _free_udp_port() -> int:
     probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     probe.bind(("127.0.0.1", 0))
