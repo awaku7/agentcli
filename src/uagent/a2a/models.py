@@ -5,12 +5,12 @@ from contextvars import ContextVar
 from typing import Any, Optional
 
 try:
-    from pydantic import BaseModel, Field
+    from pydantic import BaseModel, Field, model_serializer
 except ImportError:
     from .._pip_auto import install_with_status as _install_pd
 
     _install_pd("pydantic")
-    from pydantic import BaseModel, Field
+    from pydantic import BaseModel, Field, model_serializer
 
 
 _A2A_INPUT_CONTENT_IS_EXACT_TEXT: ContextVar[bool] = ContextVar(
@@ -41,6 +41,11 @@ def _normalize_role(value: Any) -> str:
     return _ROLE_ALIASES.get(str(value or ""), ROLE_USER)
 
 
+# The content fields of a Part, in the priority order text_content()
+# flattens them: the first non-None field is the part's content.
+_PART_CONTENT_FIELDS = ("text", "data", "raw", "url")
+
+
 class Part(BaseModel):
     """One content part of a Message (A2A 1.0 Part).
 
@@ -56,6 +61,29 @@ class Part(BaseModel):
     metadata: Optional[dict[str, Any]] = None
 
     model_config = {"extra": "allow"}
+
+    @model_serializer(mode="wrap")
+    def _serialize_part(self, handler: Any) -> dict[str, Any]:
+        out = handler(self)
+        # The content fields share a oneof in the A2A schema, and
+        # ``data`` is a google.protobuf.Value, for which a JSON null
+        # is a present value rather than an unset field: a text part
+        # serialized with ``"data": null`` alongside its text parses
+        # back as a data part and loses the text. Emit only the
+        # active content field. An explicitly supplied ``data: null``
+        # is a real JSON-null value, not an absent field, so it is
+        # kept when no other content field is active.
+        active = next(
+            (name for name in _PART_CONTENT_FIELDS if getattr(self, name) is not None),
+            None,
+        )
+        for name in _PART_CONTENT_FIELDS:
+            if name == active:
+                continue
+            if name == "data" and active is None and "data" in self.model_fields_set:
+                continue
+            out.pop(name, None)
+        return out
 
 
 def _parts_from_legacy_content(content: Any) -> list[Part]:
@@ -311,6 +339,16 @@ def task_to_model(
     )
     artifacts: list[Artifact] = []
     if output_message is not None:
+        # Engine outputs carry only role/content, but the A2A Message
+        # contract requires a server message to name its context and,
+        # when a task was created, its task. Attach the containing
+        # task's identifiers instead of leaving both null, so clients
+        # can associate the returned agent message with the correct
+        # interaction (including on later task retrieval).
+        if output_message.contextId is None:
+            output_message.contextId = context_id
+        if output_message.taskId is None:
+            output_message.taskId = rec.id
         history.append(output_message)
         if include_artifacts:
             # The engine's result is a task output, not just a history

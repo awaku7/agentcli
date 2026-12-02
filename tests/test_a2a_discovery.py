@@ -222,6 +222,110 @@ def test_standard_message_round_trip(state_dir: Path, monkeypatch) -> None:
     assert any(t["id"] == task["id"] for t in body["tasks"])
 
 
+def test_serialized_parts_carry_only_the_active_content_field(
+    state_dir: Path, monkeypatch
+) -> None:
+    from uagent.a2a import server as a2a_server
+    from uagent.a2a.models import Part
+
+    # The content fields share a oneof and ``data`` is a
+    # google.protobuf.Value, whose JSON null is a present value: a
+    # text part serialized with "data": null alongside its text
+    # parses back as a data part and loses the text.
+    text_dump = Part(text="hello").model_dump()
+    assert text_dump["text"] == "hello"
+    assert "data" not in text_dump
+    assert "raw" not in text_dump
+    assert "url" not in text_dump
+    data_dump = Part(data={"k": 1}).model_dump()
+    assert data_dump["data"] == {"k": 1}
+    assert "text" not in data_dump
+    # An explicitly supplied JSON null is a real data value, not an
+    # absent field, so it survives serialization.
+    null_data_dump = Part.model_validate({"data": None}).model_dump()
+    assert "data" in null_data_dump and null_data_dump["data"] is None
+    assert "text" not in null_data_dump
+
+    monkeypatch.setattr(
+        a2a_server,
+        "run_once",
+        lambda *, user_text, task_id: (
+            {"role": "assistant", "content": f"echo: {user_text}"},
+            None,
+        ),
+    )
+    app = build_app(credential_store=_store(), sandbox_required=False)
+    client = TestClient(app)
+    headers = {"Authorization": "Bearer stored-token"}
+
+    response = client.post(
+        "/message:send",
+        json={
+            "message": {
+                "messageId": "msg-1",
+                "role": "ROLE_USER",
+                "parts": [{"text": "hello"}],
+            }
+        },
+        headers=headers,
+    )
+    assert response.status_code == 200
+    task = response.json()["task"]
+    content_fields = {"text", "data", "raw", "url"}
+    for message in task["history"]:
+        for part in message["parts"]:
+            assert set(part) & content_fields == {"text"}
+    (artifact,) = task["artifacts"]
+    assert set(artifact["parts"][0]) & content_fields == {"text"}
+
+
+def test_output_message_carries_task_and_context_ids(
+    state_dir: Path, monkeypatch
+) -> None:
+    from uagent.a2a import server as a2a_server
+
+    monkeypatch.setattr(
+        a2a_server,
+        "run_once",
+        lambda *, user_text, task_id: (
+            {"role": "assistant", "content": f"echo: {user_text}"},
+            None,
+        ),
+    )
+    app = build_app(credential_store=_store(), sandbox_required=False)
+    client = TestClient(app)
+    headers = {"Authorization": "Bearer stored-token"}
+
+    response = client.post(
+        "/message:send",
+        json={
+            "message": {
+                "messageId": "msg-1",
+                "role": "ROLE_USER",
+                "contextId": "ctx-a",
+                "parts": [{"text": "hello"}],
+            }
+        },
+        headers=headers,
+    )
+    assert response.status_code == 200
+    task = response.json()["task"]
+    assert task["contextId"] == "ctx-a"
+    # Engine outputs carry only role/content; the returned agent
+    # message must still name its context and its task.
+    agent_message = task["history"][1]
+    assert agent_message["role"] == "ROLE_AGENT"
+    assert agent_message["contextId"] == "ctx-a"
+    assert agent_message["taskId"] == task["id"]
+
+    # The identifiers survive later task retrieval too.
+    fetched = client.get(f"/tasks/{task['id']}", headers=headers)
+    assert fetched.status_code == 200
+    fetched_agent_message = fetched.json()["history"][1]
+    assert fetched_agent_message["contextId"] == "ctx-a"
+    assert fetched_agent_message["taskId"] == task["id"]
+
+
 def test_completed_task_publishes_output_as_artifact(
     state_dir: Path, monkeypatch
 ) -> None:
