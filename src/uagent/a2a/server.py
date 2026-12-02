@@ -1236,8 +1236,12 @@ def _print_confirmation_code(host: str, port: int) -> None:
         from .discover import card_fingerprint, confirmation_code, fetch_card
 
         fetch_host = host
-        if fetch_host in ("", "0.0.0.0", "::"):
+        if fetch_host in ("", "0.0.0.0"):
             fetch_host = "127.0.0.1"
+        elif fetch_host == "::":
+            # An IPv6 wildcard listener may be IPv6-only; the IPv4
+            # loopback would never reach it.
+            fetch_host = "[::1]"
         elif ":" in fetch_host and not fetch_host.startswith("["):
             fetch_host = f"[{fetch_host}]"
         url = f"http://{fetch_host}:{port}{CARD_PATH}"

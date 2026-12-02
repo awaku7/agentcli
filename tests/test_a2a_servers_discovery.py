@@ -219,3 +219,68 @@ def test_discover_reports_a_hint_when_nothing_is_found(
     assert result["ok"] is True
     assert result["candidates"] == []
     assert "1900" in result["hint"]
+
+
+def test_store_a2a_credential_initializes_the_secrets_backend(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Regression: with the default file-backed credential store, a
+    # fresh state directory has no secrets key yet, so store.set()
+    # raised FileNotFoundError (and in a fresh process with an
+    # existing key, NameError from the unloaded crypto globals).
+    # _store_a2a_credential must initialize the backend first.
+    from uagent.auth.credential_store import PersistentCredentialStore
+    from uagent.tools import secrets_tool
+
+    store = PersistentCredentialStore(tmp_path / "credentials.json")
+    monkeypatch.setattr(
+        "uagent.auth.credential_store.get_default_credential_store",
+        lambda: store,
+    )
+    monkeypatch.setattr(secrets_tool, "get_state_dir", lambda: tmp_path)
+
+    a2a_servers_tool._store_a2a_credential("a2a/uagent", "secret-token")
+
+    assert (tmp_path / "uagent_secret_key").exists()
+    credential = store.get("a2a/uagent")
+    assert credential is not None
+    assert credential.secret == "secret-token"
+
+
+def _confirmation_fetch_url(
+    monkeypatch: pytest.MonkeyPatch, host: str, port: int
+) -> str:
+    import time
+
+    from uagent.a2a import discover as _discover
+    from uagent.a2a import server as _server
+
+    seen: list[str] = []
+
+    def fake_fetch(url: str, timeout_s: float = 2.0):
+        seen.append(url)
+        return b"{}", {}
+
+    monkeypatch.setattr(_discover, "fetch_card", fake_fetch)
+    _server._print_confirmation_code(host, port)
+    deadline = time.monotonic() + 5.0
+    while not seen and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert seen, "confirmation code fetch never ran"
+    return seen[0]
+
+
+def test_confirmation_code_fetch_uses_ipv6_loopback_for_ipv6_wildcard(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Regression: mapping "::" to 127.0.0.1 never reaches an
+    # IPv6-only wildcard listener, so no code was printed.
+    url = _confirmation_fetch_url(monkeypatch, "::", 8765)
+    assert url.startswith("http://[::1]:8765/")
+
+
+def test_confirmation_code_fetch_uses_ipv4_loopback_for_ipv4_wildcard(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    url = _confirmation_fetch_url(monkeypatch, "0.0.0.0", 8765)
+    assert url.startswith("http://127.0.0.1:8765/")

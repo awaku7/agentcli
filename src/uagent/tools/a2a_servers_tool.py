@@ -115,10 +115,20 @@ def _store_a2a_credential(name: str, secret: str) -> None:
     from ..auth.credential_store import (
         Credential,
         CredentialKind,
+        PersistentCredentialStore,
         get_default_credential_store,
     )
 
     store = get_default_credential_store()
+    if isinstance(store, PersistentCredentialStore):
+        # The file-backed store encrypts through secrets_tool, whose
+        # crypto backend loads lazily and whose key is created on
+        # demand: in a fresh state directory store.set() raises
+        # FileNotFoundError, and in a fresh process with an existing
+        # key it raises NameError from the unloaded crypto globals.
+        # Run the secrets init first (never overwrites an existing
+        # key), as the `add` action's retry path does.
+        secrets_tool.run_tool({"action": "init", "overwrite": False})
     store.set(Credential(name=name, kind=CredentialKind.A2A, secret=secret))
 
 
