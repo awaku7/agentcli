@@ -90,18 +90,29 @@ def test_agent_card_is_standard_shape(state_dir: Path) -> None:
     assert response.status_code == 200
     card = response.json()
 
-    # Protocol version and implementation version are distinct fields.
-    assert card["protocolVersion"] == "1.0"
+    # The implementation version is present; the protocol version
+    # lives in supportedInterfaces (A2A 1.0 has no top-level
+    # protocolVersion, url, or preferredTransport fields).
     assert card["version"]
     assert card["name"] == "uagent"
     assert card["provider"]["organization"] == "UAG Project"
+    assert "protocolVersion" not in card
+    assert "url" not in card
+    assert "preferredTransport" not in card
 
-    # Authentication is declared the standard way.
+    # Authentication is declared the standard way: each scheme is a
+    # typed wrapper and requirement scopes are StringList objects.
     assert card["securitySchemes"]["bearer"] == {
-        "type": "http",
-        "scheme": "bearer",
+        "httpAuthSecurityScheme": {"scheme": "bearer"},
     }
-    assert card["securityRequirements"] == [{"schemes": {"bearer": []}}]
+    assert card["securityRequirements"] == [{"schemes": {"bearer": {"list": []}}}]
+
+    # The advertised interface names its protocol binding the
+    # standard way and carries the protocol version.
+    (interface,) = card["supportedInterfaces"]
+    assert interface["protocolBinding"] == "HTTP+JSON"
+    assert interface["protocolVersion"] == "1.0"
+    assert interface["url"].startswith("http")
 
     # The discovery extension is declared with the persisted UUID.
     extensions = card["capabilities"]["extensions"]
@@ -121,6 +132,30 @@ def test_agent_card_is_standard_shape(state_dir: Path) -> None:
     assert "authentication" not in card
 
 
+def test_agent_card_survives_identity_persistence_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from uagent.a2a import server as a2a_server
+
+    def _fail() -> None:
+        raise OSError("state directory is read-only")
+
+    monkeypatch.setattr(a2a_server, "load_or_create_identity", _fail)
+    app = build_app(credential_store=_store(), sandbox_required=False)
+    client = TestClient(app)
+
+    first = client.get("/.well-known/agent-card.json")
+    assert first.status_code == 200
+    second = client.get("/.well-known/agent-card.json")
+    assert second.status_code == 200
+    # The fallback identity is retained for the process lifetime, so
+    # repeated card requests advertise the same agent UUID.
+    first_uuid = first.json()["capabilities"]["extensions"][0]["params"]["agentUuid"]
+    second_uuid = second.json()["capabilities"]["extensions"][0]["params"]["agentUuid"]
+    assert UUID(first_uuid).version == 4
+    assert first_uuid == second_uuid
+
+
 def test_extended_agent_card_matches_public_card(state_dir: Path) -> None:
     app = build_app(credential_store=_store(), sandbox_required=False)
     client = TestClient(app)
@@ -135,3 +170,81 @@ def test_extended_agent_card_matches_public_card(state_dir: Path) -> None:
     assert response.status_code == 200
     public = client.get("/.well-known/agent-card.json").json()
     assert response.json() == public
+
+
+def test_standard_message_round_trip(state_dir: Path, monkeypatch) -> None:
+    from uagent.a2a import server as a2a_server
+
+    monkeypatch.setattr(
+        a2a_server,
+        "run_once",
+        lambda *, user_text, task_id: (
+            {"role": "assistant", "content": f"echo: {user_text}"},
+            None,
+        ),
+    )
+    app = build_app(credential_store=_store(), sandbox_required=False)
+    client = TestClient(app)
+    headers = {"Authorization": "Bearer stored-token"}
+
+    response = client.post(
+        "/message:send",
+        json={
+            "message": {
+                "messageId": "msg-1",
+                "role": "ROLE_USER",
+                "parts": [{"text": "hello"}],
+            }
+        },
+        headers=headers,
+    )
+    assert response.status_code == 200
+    task = response.json()["task"]
+    assert task["status"]["state"] == "TASK_STATE_COMPLETED"
+    history = task["history"]
+    assert history[0]["messageId"] == "msg-1"
+    assert history[0]["parts"][0]["text"] == "hello"
+    assert history[1]["role"] == "ROLE_AGENT"
+    assert history[1]["parts"][0]["text"] == "echo: hello"
+
+    # GetTask returns the task itself, not a wrapper.
+    fetched = client.get(f"/tasks/{task['id']}", headers=headers)
+    assert fetched.status_code == 200
+    assert fetched.json()["id"] == task["id"]
+    assert fetched.json()["status"]["state"] == "TASK_STATE_COMPLETED"
+
+    # ListTasks carries the standard paging fields.
+    listed = client.get("/tasks", headers=headers)
+    assert listed.status_code == 200
+    body = listed.json()
+    assert body["totalSize"] >= 1
+    assert body["pageSize"] >= 1
+    assert any(t["id"] == task["id"] for t in body["tasks"])
+
+
+def test_task_model_converts_pre_standard_records() -> None:
+    from types import SimpleNamespace
+
+    from uagent.a2a.models import task_to_model
+
+    rec = SimpleNamespace(
+        id="t-1",
+        status="SUCCEEDED",
+        created_at="2026-01-01T00:00:00Z",
+        updated_at="2026-01-01T00:01:00Z",
+        input_message={"role": "user", "content": "old input"},
+        output_message={
+            "role": "assistant",
+            "content": "old output",
+            "background_jobs": [{"job_id": "j-1"}],
+        },
+        error=None,
+    )
+    task = task_to_model(rec)
+    assert task.status.state == "TASK_STATE_COMPLETED"
+    assert task.history[0].role == "ROLE_USER"
+    assert task.history[0].parts[0].text == "old input"
+    assert task.history[1].role == "ROLE_AGENT"
+    assert task.history[1].parts[0].text == "old output"
+    # Non-standard stored keys move to metadata.
+    assert task.history[1].metadata == {"background_jobs": [{"job_id": "j-1"}]}

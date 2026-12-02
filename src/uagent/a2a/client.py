@@ -48,6 +48,7 @@ class A2AClient:
             )
             or ""
         )
+        self.timeout_sec = float(timeout_sec)
         self._client = httpx.Client(base_url=self.base_url, timeout=timeout_sec)
 
     def close(self) -> None:
@@ -79,9 +80,15 @@ class A2AClient:
     def send_message(
         self, *, text: str, return_immediately: bool = False
     ) -> dict[str, Any]:
+        from uuid import uuid4
+
         payload = {
-            "message": {"role": "user", "content": text},
-            "returnImmediately": bool(return_immediately),
+            "message": {
+                "messageId": str(uuid4()),
+                "role": "ROLE_USER",
+                "parts": [{"text": text}],
+            },
+            "configuration": {"returnImmediately": bool(return_immediately)},
         }
         r = self._client.post(
             "/message:send", json=payload, headers=self._auth_headers()
@@ -97,11 +104,40 @@ class A2AClient:
     def list_tasks(self, *, limit: int = 100, offset: int = 0) -> dict[str, Any]:
         r = self._client.get(
             "/tasks",
-            params={"limit": int(limit), "offset": int(offset)},
+            params={"pageSize": int(limit), "pageToken": str(int(offset))},
             headers=self._auth_headers(),
         )
         r.raise_for_status()
         return r.json()
+
+    def poll_task(self, *, task_id: str, interval_ms: int = 500) -> dict[str, Any]:
+        """Poll a task until it reaches a terminal state."""
+        import time
+
+        terminal = {
+            "TASK_STATE_COMPLETED",
+            "TASK_STATE_FAILED",
+            "TASK_STATE_CANCELED",
+            "TASK_STATE_REJECTED",
+            # Legacy internal spellings, for older servers.
+            "SUCCEEDED",
+            "FAILED",
+            "CANCELLED",
+        }
+        deadline = time.monotonic() + max(1.0, self.timeout_sec)
+        while True:
+            task = self.get_task(task_id)
+            status = task.get("status")
+            state = (
+                str(status.get("state") or "")
+                if isinstance(status, dict)
+                else str(status or "")
+            )
+            if state in terminal:
+                return task
+            if time.monotonic() >= deadline:
+                raise TimeoutError(f"A2A task polling timed out: {task_id}")
+            time.sleep(max(0.05, interval_ms / 1000.0))
 
     def cancel_task(self, task_id: str) -> dict[str, Any]:
         r = self._client.post(f"/tasks/{task_id}:cancel", headers=self._auth_headers())
@@ -131,7 +167,7 @@ class A2AClient:
         import json
 
         with self._client.stream(
-            "POST", f"/tasks/{task_id}:subscribe", headers=self._auth_headers()
+            "GET", f"/tasks/{task_id}:subscribe", headers=self._auth_headers()
         ) as response:
             response.raise_for_status()
             data: list[str] = []

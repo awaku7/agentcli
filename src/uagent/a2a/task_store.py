@@ -57,6 +57,8 @@ class TaskStore(Protocol):
 
     def list(self, *, limit: int = 100, offset: int = 0) -> list[TaskRecord]: ...
 
+    def count(self) -> int: ...
+
     def update(self, task_id: str, **kwargs: Any) -> Optional[TaskRecord]: ...
 
     def transition(
@@ -98,6 +100,10 @@ class InMemoryTaskStore:
         with self._lock:
             ids = self._order[offset : offset + limit]
             return [self._tasks[i] for i in ids if i in self._tasks]
+
+    def count(self) -> int:
+        with self._lock:
+            return len(self._tasks)
 
     def update(self, task_id: str, **kwargs: Any) -> Optional[TaskRecord]:
         with self._lock:
@@ -281,6 +287,11 @@ class SQLiteTaskStore:
                 (max(0, int(limit)), max(0, int(offset))),
             ).fetchall()
             return [self._record(row) for row in rows]
+
+    def count(self) -> int:
+        with self._lock, self._connect() as conn:
+            row = conn.execute("SELECT COUNT(*) AS n FROM tasks").fetchone()
+            return int(row["n"]) if row is not None else 0
 
     def update(self, task_id: str, **kwargs: Any) -> Optional[TaskRecord]:
         if "status" in kwargs:
