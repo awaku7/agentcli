@@ -1,0 +1,290 @@
+"""Tests for the SSDP advertiser (UPnP discovery extension, stage 2).
+
+Message-shape tests use the example values from Appendix A of
+draft-ukawa-a2a-upnp-discovery so the wire format stays aligned
+with the specification.  The socket-level test runs on loopback
+UDP only; no multicast traffic leaves the machine.
+"""
+
+from __future__ import annotations
+
+import socket
+import time
+
+import pytest
+
+from uagent.a2a.advertise import (
+    Endpoint,
+    SsdpAdvertiser,
+    build_notify,
+    build_search_response,
+    card_url_for,
+    enumerate_endpoints,
+    parse_search,
+    select_endpoints,
+    server_field,
+)
+from uagent.a2a.discovery import AgentIdentity
+from uagent.a2a.server import _pick_listen_port
+
+IDENTITY = AgentIdentity(agent_uuid="3f6b2c90-6f5f-4c1e-9d3a-2b7f0a1c8e55", boot_id=7)
+LAN = Endpoint("eth0", "192.168.1.20", socket.AF_INET)
+LOOPBACK = Endpoint("lo", "127.0.0.1", socket.AF_INET)
+
+
+def _headers(raw: bytes) -> tuple[str, dict[str, str]]:
+    lines = raw.decode("utf-8").split("\r\n")
+    headers: dict[str, str] = {}
+    for line in lines[1:]:
+        if not line:
+            break
+        name, _, value = line.partition(":")
+        headers[name.strip().lower()] = value.strip()
+    return lines[0], headers
+
+
+def test_alive_notify_matches_spec_example() -> None:
+    raw = build_notify(
+        IDENTITY, LAN, nts="ssdp:alive", agent_port=8765, server=server_field("0.9.0")
+    )
+    first, headers = _headers(raw)
+    assert first == "NOTIFY * HTTP/1.1"
+    assert headers["host"] == "239.255.255.250:1900"
+    assert headers["cache-control"] == "max-age=1800"
+    assert headers["location"] == "http://192.168.1.20:8765/.well-known/agent-card.json"
+    assert headers["nt"] == "urn:ukawa.biz:service:a2a-agent:1"
+    assert headers["nts"] == "ssdp:alive"
+    assert headers["server"].endswith("UPnP/2.0 uagent/0.9.0")
+    assert headers["usn"] == (
+        "uuid:3f6b2c90-6f5f-4c1e-9d3a-2b7f0a1c8e55"
+        "::urn:ukawa.biz:service:a2a-agent:1"
+    )
+    assert headers["bootid.upnp.org"] == "7"
+
+
+def test_byebye_notify_omits_location_and_cache_control() -> None:
+    raw = build_notify(
+        IDENTITY, LAN, nts="ssdp:byebye", agent_port=8765, server=server_field("0.9.0")
+    )
+    first, headers = _headers(raw)
+    assert first == "NOTIFY * HTTP/1.1"
+    assert headers["nts"] == "ssdp:byebye"
+    assert "location" not in headers
+    assert "cache-control" not in headers
+
+
+def test_search_response_matches_spec_example() -> None:
+    raw = build_search_response(
+        IDENTITY,
+        LAN,
+        agent_port=8765,
+        server=server_field("0.9.0"),
+        date="Wed, 02 Dec 2026 03:12:44 GMT",
+    )
+    first, headers = _headers(raw)
+    assert first == "HTTP/1.1 200 OK"
+    assert headers["cache-control"] == "max-age=1800"
+    assert headers["date"] == "Wed, 02 Dec 2026 03:12:44 GMT"
+    assert headers["ext"] == ""
+    assert headers["location"] == "http://192.168.1.20:8765/.well-known/agent-card.json"
+    assert headers["st"] == "urn:ukawa.biz:service:a2a-agent:1"
+    assert headers["usn"].startswith("uuid:3f6b2c90-")
+    assert headers["bootid.upnp.org"] == "7"
+
+
+def test_card_url_uses_public_base_url_when_configured() -> None:
+    url = card_url_for(LAN, 8765, "https://agent.example.com/base/")
+    assert url == "https://agent.example.com/base/.well-known/agent-card.json"
+
+
+def test_card_url_brackets_ipv6_addresses() -> None:
+    endpoint = Endpoint("eth0", "fe80::1", socket.AF_INET6, 3)
+    assert card_url_for(endpoint, 8765) == (
+        "http://[fe80::1]:8765/.well-known/agent-card.json"
+    )
+
+
+def _search_packet(st: str, mx: str | None = "2") -> bytes:
+    lines = [
+        "M-SEARCH * HTTP/1.1",
+        "HOST: 239.255.255.250:1900",
+        'MAN: "ssdp:discover"',
+    ]
+    if mx is not None:
+        lines.append(f"MX: {mx}")
+    lines += [f"ST: {st}", "", ""]
+    return "\r\n".join(lines).encode("utf-8")
+
+
+def test_parse_search_accepts_service_type_and_ssdp_all() -> None:
+    assert parse_search(_search_packet("urn:ukawa.biz:service:a2a-agent:1")) == 2.0
+    assert parse_search(_search_packet("ssdp:all")) == 2.0
+
+
+def test_parse_search_rejects_other_traffic() -> None:
+    assert parse_search(_search_packet("urn:example:other:1")) is None
+    assert parse_search(b"NOTIFY * HTTP/1.1\r\n\r\n") is None
+    assert parse_search(b"\x00\x01garbage") is None
+
+
+def test_parse_search_caps_mx_and_defaults() -> None:
+    assert parse_search(_search_packet("ssdp:all", mx="60")) == 5.0
+    assert parse_search(_search_packet("ssdp:all", mx=None)) == 1.0
+    assert parse_search(_search_packet("ssdp:all", mx="junk")) == 1.0
+
+
+def test_enumerate_endpoints_always_includes_loopback() -> None:
+    endpoints = enumerate_endpoints()
+    addresses = {ep.address for ep in endpoints}
+    assert "127.0.0.1" in addresses
+    assert all(not ep.address.startswith("0.") for ep in endpoints)
+
+
+def test_select_endpoints_defaults_keep_everything() -> None:
+    endpoints = [LAN, LOOPBACK]
+    assert select_endpoints(endpoints) == endpoints
+
+
+def test_select_endpoints_honors_interface_and_subnet_restrictions() -> None:
+    endpoints = [LAN, LOOPBACK]
+    assert select_endpoints(endpoints, interfaces=["lo"]) == [LOOPBACK]
+    assert select_endpoints(endpoints, subnets=["192.168.1.0/24"]) == [LAN]
+    assert select_endpoints(endpoints, subnets=["127.0.0.0/8"]) == [LOOPBACK]
+
+
+def test_select_endpoints_specific_bind_host_wins() -> None:
+    endpoints = [LAN, LOOPBACK]
+    assert select_endpoints(endpoints, bind_host="192.168.1.20") == [LAN]
+    assert select_endpoints(endpoints, bind_host="0.0.0.0") == endpoints
+
+
+def test_pick_listen_port_returns_requested_when_free() -> None:
+    probe = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    probe.bind(("127.0.0.1", 0))
+    free_port = probe.getsockname()[1]
+    probe.close()
+    assert _pick_listen_port("127.0.0.1", free_port) == free_port
+
+
+def test_pick_listen_port_moves_past_a_busy_port() -> None:
+    blocker = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    blocker.bind(("127.0.0.1", 0))
+    blocker.listen(1)
+    busy_port = blocker.getsockname()[1]
+    try:
+        assert _pick_listen_port("127.0.0.1", busy_port) == busy_port + 1
+    finally:
+        blocker.close()
+
+
+def _free_udp_port() -> int:
+    probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    probe.bind(("127.0.0.1", 0))
+    port = probe.getsockname()[1]
+    probe.close()
+    return port
+
+
+def _udp_loopback_available() -> bool:
+    """Some sandboxes block UDP sends entirely (EPERM on sendto)."""
+    server = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    client = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        server.bind(("127.0.0.1", 0))
+        server.settimeout(2)
+        client.sendto(b"probe", ("127.0.0.1", server.getsockname()[1]))
+        server.recvfrom(64)
+        return True
+    except OSError:
+        return False
+    finally:
+        server.close()
+        client.close()
+
+
+requires_udp = pytest.mark.skipif(
+    not _udp_loopback_available(), reason="UDP loopback is blocked here"
+)
+
+
+def _loopback_advertiser(ssdp_port: int, **kwargs) -> SsdpAdvertiser:
+    return SsdpAdvertiser(
+        IDENTITY,
+        agent_port=8765,
+        ssdp_port=ssdp_port,
+        endpoint_provider=lambda: [LOOPBACK],
+        **kwargs,
+    )
+
+
+@requires_udp
+def test_advertiser_answers_search_on_loopback() -> None:
+    ssdp_port = _free_udp_port()
+    advertiser = _loopback_advertiser(ssdp_port)
+    assert advertiser.start() == 1
+    try:
+        client = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        client.settimeout(5)
+        try:
+            client.sendto(
+                _search_packet("urn:ukawa.biz:service:a2a-agent:1", mx="0"),
+                ("127.0.0.1", ssdp_port),
+            )
+            raw, _sender = client.recvfrom(65535)
+        finally:
+            client.close()
+    finally:
+        advertiser.stop()
+    first, headers = _headers(raw)
+    assert first == "HTTP/1.1 200 OK"
+    assert headers["st"] == "urn:ukawa.biz:service:a2a-agent:1"
+    assert headers["location"] == ("http://127.0.0.1:8765/.well-known/agent-card.json")
+    assert headers["bootid.upnp.org"] == "7"
+
+
+def test_advertiser_with_restrictive_subnets_announces_nowhere() -> None:
+    # The only endpoint is loopback, which is outside 10.0.0.0/8:
+    # the restriction is honored and nothing is announced.
+    advertiser = _loopback_advertiser(_free_udp_port(), subnets=["10.0.0.0/8"])
+    assert advertiser.start() == 0
+    advertiser.stop()
+
+
+def test_sender_subnet_match() -> None:
+    from uagent.a2a.advertise import _address_in_networks, _parse_networks
+
+    networks = _parse_networks(["10.0.0.0/8", "not-a-network"])
+    assert _address_in_networks("10.1.2.3", networks)
+    assert not _address_in_networks("127.0.0.1", networks)
+    assert not _address_in_networks("junk", networks)
+
+
+@requires_udp
+def test_advertiser_answers_search_from_an_allowed_subnet() -> None:
+    ssdp_port = _free_udp_port()
+    advertiser = _loopback_advertiser(ssdp_port, subnets=["127.0.0.0/8"])
+    assert advertiser.start() == 1
+    try:
+        client = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        client.settimeout(5)
+        try:
+            client.sendto(
+                _search_packet("urn:ukawa.biz:service:a2a-agent:1", mx="0"),
+                ("127.0.0.1", ssdp_port),
+            )
+            raw, _sender = client.recvfrom(65535)
+        finally:
+            client.close()
+    finally:
+        advertiser.stop()
+    _first, headers = _headers(raw)
+    assert headers["st"] == "urn:ukawa.biz:service:a2a-agent:1"
+
+
+def test_advertiser_start_stop_is_clean() -> None:
+    advertiser = _loopback_advertiser(_free_udp_port())
+    assert advertiser.start() == 1
+    started = time.monotonic()
+    advertiser.stop()
+    assert time.monotonic() - started < 5
+    assert advertiser.endpoints == []

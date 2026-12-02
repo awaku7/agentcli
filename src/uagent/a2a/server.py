@@ -53,6 +53,9 @@ from .discovery import (
     EXTENSION_URI,
     SSDP_SERVICE_TYPE,
     AgentIdentity,
+    advertise_enabled,
+    advertise_interfaces,
+    advertise_subnets,
     load_or_create_identity,
     note_agent_start,
 )
@@ -1112,6 +1115,35 @@ def build_app(
     return app
 
 
+def _pick_listen_port(host: str, port: int) -> int:
+    """Return a port the server can bind, starting from ``port``.
+
+    When the requested port is already in use, the next free port
+    is used instead, so a second server on the same machine still
+    comes up (and advertises the port it actually bound).  Callers
+    skip this when a public base URL is configured: that URL pins
+    the advertised address, so silently moving ports would break
+    it.  If no port in the scanned range is free, the requested
+    port is returned and the bind error surfaces as before.
+    """
+    import socket as _socket
+
+    if port <= 0:
+        return port
+    family = _socket.AF_INET6 if ":" in host else _socket.AF_INET
+    for candidate in range(port, port + 100):
+        probe = _socket.socket(family, _socket.SOCK_STREAM)
+        try:
+            probe.setsockopt(_socket.SOL_SOCKET, _socket.SO_REUSEADDR, 1)
+            probe.bind((host, candidate))
+            return candidate
+        except OSError:
+            continue
+        finally:
+            probe.close()
+    return port
+
+
 def main(argv: Optional[list[str]] = None) -> None:
     import sys
 
@@ -1225,9 +1257,30 @@ def main(argv: Optional[list[str]] = None) -> None:
     configure_decision_settings(cli_provider=getattr(args, "decision_provider", None))
     validate_or_exit_startup_env(context="a2a")
 
+    # Port fallback: when the requested port is taken and no public
+    # base URL pins the advertised address, move to the next free
+    # port so a second server on this machine still starts.  The
+    # Agent Card URL and the SSDP announcements follow the actual
+    # port through the synced environment variable.
+    public_base_url = (env_get("UAGENT_A2A_PUBLIC_BASE_URL", "") or "").strip()
+    if not public_base_url:
+        chosen_port = _pick_listen_port(str(args.host), int(args.port))
+        if chosen_port != int(args.port):
+            print(
+                f"[a2a] port {int(args.port)} is in use; "
+                f"using {chosen_port} instead",
+                file=sys.stderr,
+            )
+            args.port = chosen_port
+            try:
+                os.environ["UAGENT_A2A_PORT"] = str(chosen_port)
+            except Exception:
+                pass
+
     # Record this server start for the discovery extension: the agent
     # UUID persists across starts, the boot ID increases (see
     # a2a/discovery.py). Failures here must not block the server.
+    identity: AgentIdentity | None = None
     try:
         identity = note_agent_start()
         print(
@@ -1269,12 +1322,57 @@ def main(argv: Optional[list[str]] = None) -> None:
         recover_tasks=True,
         sandbox_required=bool(_core_module.tools_enabled),
     )
+
+    # SSDP advertisement (opt-in): announce this agent on the local
+    # network while the server runs, and withdraw the announcement
+    # when it stops.  Advertisement failures never block the server.
+    advertiser = None
+    if identity is not None and advertise_enabled():
+        try:
+            from .advertise import SsdpAdvertiser
+
+            advertiser = SsdpAdvertiser(
+                identity,
+                agent_port=int(args.port),
+                bind_host=str(args.host),
+                public_base_url=public_base_url,
+                version=_UAG_VERSION,
+                interfaces=advertise_interfaces(),
+                subnets=advertise_subnets(),
+            )
+            announced = advertiser.start()
+            if announced:
+                print(
+                    f"[a2a] SSDP advertisement on ({announced} interface(s))",
+                    file=sys.stderr,
+                )
+            else:
+                print(
+                    "[a2a] SSDP advertisement found no usable interface",
+                    file=sys.stderr,
+                )
+                advertiser = None
+        except Exception as exc:
+            print(
+                f"[a2a] SSDP advertisement unavailable: "
+                f"{type(exc).__name__}: {exc}",
+                file=sys.stderr,
+            )
+            advertiser = None
+
     from ..runtime.process_registry import tracked_process
 
-    with tracked_process("a2a"):
-        uvicorn.run(
-            app, host=str(args.host), port=int(args.port), reload=bool(args.reload)
-        )
+    try:
+        with tracked_process("a2a"):
+            uvicorn.run(
+                app,
+                host=str(args.host),
+                port=int(args.port),
+                reload=bool(args.reload),
+            )
+    finally:
+        if advertiser is not None:
+            advertiser.stop()
 
 
 if __name__ == "__main__":

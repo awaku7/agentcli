@@ -581,7 +581,7 @@ All entry points (CLI/GUI/Web/A2A) accept the following common options unless no
 | `--decision-provider <none|auto|typesafe|openrouter|openai|google|laya>` | CLI, GUI, Web, A2A | Select the dedicated decision-provider backend. `auto` routes catalogued models from llmcapa protocol metadata. Priority: CLI arg > `UAGENT_DECISION_PROVIDER` > `none`. Provider adapters are loaded lazily by the decision registry; `uag_setup` configures the same setting. | `decision/settings.py`, `decision/catalog.py`, `setup_cli.py`, and entry-point parsers |
 | `--inject-message` / `-M <text>` | CLI | Inject a message into the LLM at startup and exit after completion. Implies `--non-interactive`. Used by OS-level scheduled timers. | `util_tools.py:parse_startup_args()`, `cli_startup.py` |
 | `--host` | A2A only | Bind address (default: `0.0.0.0`, overridable by `UAGENT_A2A_HOST`). | `a2a/server.py` |
-| `--port` | A2A only | Bind port (default: `8765`, overridable by `UAGENT_A2A_PORT`). | `a2a/server.py` |
+| `--port` | A2A only | Bind port (default: `8765`, overridable by `UAGENT_A2A_PORT`). If the port is in use and no `UAGENT_A2A_PUBLIC_BASE_URL` is set, the next free port is used instead and the change is printed at startup; the Agent Card and SSDP announcements follow the actual port. | `a2a/server.py` |
 | `--reload` | A2A only | Enable hot reload (overridable by `UAGENT_A2A_RELOAD`). | `a2a/server.py`
 
 ______________________________________________________________________
