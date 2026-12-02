@@ -222,6 +222,115 @@ def test_standard_message_round_trip(state_dir: Path, monkeypatch) -> None:
     assert any(t["id"] == task["id"] for t in body["tasks"])
 
 
+def test_legacy_content_message_is_converted_not_dropped(
+    state_dir: Path, monkeypatch
+) -> None:
+    from uagent.a2a import server as a2a_server
+
+    seen: list[str] = []
+
+    def _run_once(*, user_text, task_id):
+        seen.append(user_text)
+        return ({"role": "assistant", "content": f"echo: {user_text}"}, None)
+
+    monkeypatch.setattr(a2a_server, "run_once", _run_once)
+    app = build_app(credential_store=_store(), sandbox_required=False)
+    client = TestClient(app)
+    headers = {"Authorization": "Bearer stored-token"}
+
+    # Pre-standard UAG clients send {role, content} with no parts.
+    response = client.post(
+        "/message:send",
+        json={"message": {"role": "user", "content": "legacy hello"}},
+        headers=headers,
+    )
+    assert response.status_code == 200
+    # The legacy body reaches the engine instead of an empty string.
+    assert seen == ["legacy hello"]
+    task = response.json()["task"]
+    assert task["history"][0]["parts"][0]["text"] == "legacy hello"
+
+
+def test_message_with_unknown_task_id_is_rejected(state_dir: Path, monkeypatch) -> None:
+    from uagent.a2a import server as a2a_server
+
+    seen: list[str] = []
+
+    def _run_once(*, user_text, task_id):
+        seen.append(user_text)
+        return ({"role": "assistant", "content": "should not run"}, None)
+
+    monkeypatch.setattr(a2a_server, "run_once", _run_once)
+    app = build_app(credential_store=_store(), sandbox_required=False)
+    client = TestClient(app)
+    headers = {"Authorization": "Bearer stored-token"}
+
+    response = client.post(
+        "/message:send",
+        json={
+            "message": {
+                "messageId": "msg-1",
+                "role": "ROLE_USER",
+                "taskId": "no-such-task",
+                "parts": [{"text": "hello"}],
+            }
+        },
+        headers=headers,
+    )
+    assert response.status_code == 404
+    assert seen == []
+
+
+def test_message_with_existing_task_id_is_rejected_not_overwritten(
+    state_dir: Path, monkeypatch
+) -> None:
+    from uagent.a2a import server as a2a_server
+
+    monkeypatch.setattr(
+        a2a_server,
+        "run_once",
+        lambda *, user_text, task_id: (
+            {"role": "assistant", "content": f"echo: {user_text}"},
+            None,
+        ),
+    )
+    app = build_app(credential_store=_store(), sandbox_required=False)
+    client = TestClient(app)
+    headers = {"Authorization": "Bearer stored-token"}
+
+    first = client.post(
+        "/message:send",
+        json={
+            "message": {
+                "messageId": "msg-1",
+                "role": "ROLE_USER",
+                "parts": [{"text": "hello"}],
+            }
+        },
+        headers=headers,
+    )
+    assert first.status_code == 200
+    existing_id = first.json()["task"]["id"]
+
+    # Addressing the existing task is rejected explicitly instead of
+    # silently creating an unrelated new task under a fresh ID.
+    second = client.post(
+        "/message:send",
+        json={
+            "message": {
+                "messageId": "msg-2",
+                "role": "ROLE_USER",
+                "taskId": existing_id,
+                "parts": [{"text": "follow up"}],
+            }
+        },
+        headers=headers,
+    )
+    assert second.status_code == 400
+    listed = client.get("/tasks", headers=headers)
+    assert listed.json()["totalSize"] == 1
+
+
 def test_task_model_converts_pre_standard_records() -> None:
     from types import SimpleNamespace
 

@@ -382,6 +382,31 @@ def build_app(
                 card_identity = AgentIdentity(agent_uuid=str(uuid4()), boot_id=0)
         return card_identity.agent_uuid
 
+    def _validate_supplied_task_id(req: SendMessageRequest) -> None:
+        # A message carrying taskId addresses an existing task (A2A
+        # 1.0 task identifier semantics). This server always creates a
+        # new task per message and does not support continuing an
+        # existing one, so a supplied reference must be rejected
+        # explicitly instead of being silently overwritten with a new
+        # task ID: unknown references are TaskNotFound, known ones are
+        # an explicit unsupported-continuation error.
+        supplied = (req.message.taskId or "").strip()
+        if not supplied:
+            return
+        if store.get(supplied) is None:
+            raise A2AHttpError(
+                status_code=404, code="NOT_FOUND", message="Task not found"
+            )
+        raise A2AHttpError(
+            status_code=400,
+            code="INVALID_ARGUMENT",
+            message=(
+                "message.taskId addresses an existing task, but task "
+                "continuation is not supported; send a new message "
+                "without taskId"
+            ),
+        )
+
     def _agent_card_payload() -> dict[str, Any]:
         # Standard A2A 1.0 Agent Card (see the UPnP discovery
         # extension draft, Section 4): the protocol version lives in
@@ -555,6 +580,7 @@ def build_app(
         request: Request,
         _auth: Any = Depends(require_bearer_auth),
     ) -> SendMessageResponse:
+        _validate_supplied_task_id(req)
         user_text = req.message.text_content()
         task_id = str(uuid4())
         if not req.message.messageId:
@@ -597,6 +623,7 @@ def build_app(
         _auth: dict[str, str] = Depends(require_bearer_auth),
     ):
         # SSE stream of StreamResponse objects (task / statusUpdate).
+        _validate_supplied_task_id(req)
         user_text = req.message.text_content()
         task_id = str(uuid4())
         if not req.message.messageId:

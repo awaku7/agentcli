@@ -58,6 +58,14 @@ class Part(BaseModel):
     model_config = {"extra": "allow"}
 
 
+def _parts_from_legacy_content(content: Any) -> list[Part]:
+    if isinstance(content, str):
+        return [Part(text=content)]
+    if content is None:
+        return []
+    return [Part(data=content)]
+
+
 class A2AMessage(BaseModel):
     """An A2A 1.0 Message."""
 
@@ -74,6 +82,16 @@ class A2AMessage(BaseModel):
 
     def model_post_init(self, __context: Any) -> None:
         self.role = _normalize_role(self.role)
+        # Pre-standard UAG clients sent the message body in a flat
+        # ``content`` field instead of ``parts``. Convert it here, in
+        # one place, so every consumer (message:send, message:stream)
+        # sees the standard shape; without this the extra field is
+        # silently ignored and the request executes with empty input.
+        # Standard messages that already carry parts are untouched.
+        if not self.parts:
+            extra = self.model_extra or {}
+            if "content" in extra:
+                self.parts = _parts_from_legacy_content(extra.get("content"))
         # Preserve request provenance before server.py flattens the
         # parts for the existing engine contract. Only a message made
         # of exactly one text part arrived as exact plain text;
@@ -160,14 +178,6 @@ _TASK_STATE_BY_INTERNAL = {
     "FAILED": "TASK_STATE_FAILED",
     "CANCELLED": "TASK_STATE_CANCELED",
 }
-
-
-def _parts_from_legacy_content(content: Any) -> list[Part]:
-    if isinstance(content, str):
-        return [Part(text=content)]
-    if content is None:
-        return []
-    return [Part(data=content)]
 
 
 def message_from_stored(
