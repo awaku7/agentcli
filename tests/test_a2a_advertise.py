@@ -347,6 +347,23 @@ def _localhost_families() -> set[int]:
     return {family for family, *_rest, _sockaddr in infos}
 
 
+def _ipv6_loopback_bindable() -> bool:
+    """Resolution alone is not enough: on IPv4-only systems localhost
+    still resolves to ::1, but creating an AF_INET6 socket raises
+    EAFNOSUPPORT or binding ::1 raises EADDRNOTAVAIL."""
+    try:
+        probe = socket.socket(socket.AF_INET6, socket.SOCK_STREAM)
+    except OSError:
+        return False
+    try:
+        probe.bind(("::1", 0))
+        return True
+    except OSError:
+        return False
+    finally:
+        probe.close()
+
+
 def test_port_probe_skips_unsupported_address_families(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -405,8 +422,10 @@ def test_port_probe_skips_addresses_not_assigned_locally() -> None:
 
 @pytest.mark.skipif(
     socket.AF_INET6 not in _localhost_families()
-    or socket.AF_INET not in _localhost_families(),
-    reason="localhost does not resolve to both families here",
+    or socket.AF_INET not in _localhost_families()
+    or not _ipv6_loopback_bindable(),
+    reason="localhost does not resolve to both families here, "
+    "or IPv6 loopback binding is unavailable",
 )
 def test_pick_listen_port_checks_every_localhost_address() -> None:
     # Occupy the port on IPv6 loopback only: a probe of just the
