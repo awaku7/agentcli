@@ -18,6 +18,7 @@ from ..auth import (
 )
 from ..env_utils import env_get
 from ..runtime.observability.bootstrap import get_observability_backend
+from .discovery import A2A_PROTOCOL_VERSION
 
 
 def _norm(v: str) -> str:
@@ -99,13 +100,25 @@ class A2AClient:
             pass
         return headers
 
+    def _standard_headers(self) -> dict[str, str]:
+        # The A2A versioning contract requires the client to name
+        # the protocol version it speaks; a server that does not
+        # see the header must treat the request as version 0.3 and
+        # can reject or misread the 1.0 payloads sent below. The
+        # explicit legacy fallback requests keep the plain auth
+        # headers, so pre-upgrade servers see exactly the requests
+        # the old client sent.
+        headers = self._auth_headers()
+        headers["A2A-Version"] = A2A_PROTOCOL_VERSION
+        return headers
+
     def get_agent_card(self) -> dict[str, Any]:
         r = self._client.get("/.well-known/agent-card.json")
         r.raise_for_status()
         return r.json()
 
     def get_extended_agent_card(self) -> dict[str, Any]:
-        r = self._client.get("/extendedAgentCard", headers=self._auth_headers())
+        r = self._client.get("/extendedAgentCard", headers=self._standard_headers())
         r.raise_for_status()
         return r.json()
 
@@ -123,7 +136,7 @@ class A2AClient:
             "configuration": {"returnImmediately": bool(return_immediately)},
         }
         r = self._client.post(
-            "/message:send", json=payload, headers=self._auth_headers()
+            "/message:send", json=payload, headers=self._standard_headers()
         )
         if r.status_code == 422 and _requires_legacy_message_content(r):
             # Pre-upgrade UAG server: its request model requires the
@@ -146,7 +159,7 @@ class A2AClient:
         return r.json()
 
     def get_task(self, task_id: str) -> dict[str, Any]:
-        r = self._client.get(f"/tasks/{task_id}", headers=self._auth_headers())
+        r = self._client.get(f"/tasks/{task_id}", headers=self._standard_headers())
         r.raise_for_status()
         return r.json()
 
@@ -192,7 +205,9 @@ class A2AClient:
                 params["offset"] = 0
             if token:
                 params["pageToken"] = token
-            r = self._client.get("/tasks", params=params, headers=self._auth_headers())
+            r = self._client.get(
+                "/tasks", params=params, headers=self._standard_headers()
+            )
             r.raise_for_status()
             body = r.json()
             tasks = body.get("tasks") or []
@@ -275,13 +290,15 @@ class A2AClient:
             time.sleep(max(0.05, interval_ms / 1000.0))
 
     def cancel_task(self, task_id: str) -> dict[str, Any]:
-        r = self._client.post(f"/tasks/{task_id}:cancel", headers=self._auth_headers())
+        r = self._client.post(
+            f"/tasks/{task_id}:cancel", headers=self._standard_headers()
+        )
         r.raise_for_status()
         return r.json()
 
     def get_checkpoint(self, task_id: str) -> dict[str, Any]:
         r = self._client.get(
-            f"/tasks/{task_id}/checkpoint", headers=self._auth_headers()
+            f"/tasks/{task_id}/checkpoint", headers=self._standard_headers()
         )
         r.raise_for_status()
         return r.json()
@@ -292,7 +309,7 @@ class A2AClient:
         r = self._client.post(
             f"/tasks/{task_id}/checkpoint",
             json={"checkpoint": checkpoint},
-            headers=self._auth_headers(),
+            headers=self._standard_headers(),
         )
         r.raise_for_status()
         return r.json()
@@ -302,7 +319,7 @@ class A2AClient:
         import json
 
         with self._client.stream(
-            "POST", f"/tasks/{task_id}:subscribe", headers=self._auth_headers()
+            "POST", f"/tasks/{task_id}:subscribe", headers=self._standard_headers()
         ) as response:
             response.raise_for_status()
             data: list[str] = []

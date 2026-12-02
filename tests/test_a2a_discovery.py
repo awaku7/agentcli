@@ -1139,6 +1139,81 @@ def test_client_send_message_does_not_retry_other_422(
     assert len(seen) == 1
 
 
+def test_client_sends_a2a_version_on_standard_requests(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import httpx
+
+    from uagent.a2a.client import A2AClient
+
+    _clear_proxy_env(monkeypatch)
+
+    seen: list[tuple[str, str, str | None]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        import json as _json
+
+        seen.append(
+            (request.method, request.url.path, request.headers.get("a2a-version"))
+        )
+        if request.url.path == "/message:send":
+            payload = _json.loads(request.content)
+            if "content" not in (payload.get("message") or {}):
+                # Pre-upgrade server rejecting the standard payload,
+                # so the legacy resend runs as well.
+                return httpx.Response(
+                    422,
+                    json={
+                        "detail": [
+                            {
+                                "type": "missing",
+                                "loc": ["body", "message", "content"],
+                                "msg": "Field required",
+                            }
+                        ]
+                    },
+                )
+            return httpx.Response(
+                200, json={"task": {"id": "t-1", "status": "SUCCEEDED"}}
+            )
+        if request.url.path == "/tasks":
+            return httpx.Response(
+                200,
+                json={
+                    "tasks": [],
+                    "nextPageToken": "",
+                    "pageSize": 50,
+                    "totalSize": 0,
+                },
+            )
+        return httpx.Response(200, json={"id": "t-1"})
+
+    client = A2AClient(base_url="http://a2a.example", token="test-token")
+    client._client = httpx.Client(
+        base_url="http://a2a.example", transport=httpx.MockTransport(handler)
+    )
+    try:
+        client.send_message(text="hello")
+        client.get_task("t-1")
+        client.list_tasks(limit=5)
+        client.cancel_task("t-1")
+    finally:
+        client.close()
+
+    # Every standard operation names the protocol version; without
+    # the header a version-aware server must read the request as
+    # 0.3 and can reject or misread the 1.0 payload. Only the
+    # legacy resend omits it, so the fallback stays identical to
+    # the old client's request.
+    assert seen == [
+        ("POST", "/message:send", "1.0"),
+        ("POST", "/message:send", None),
+        ("GET", "/tasks/t-1", "1.0"),
+        ("GET", "/tasks", "1.0"),
+        ("POST", "/tasks/t-1:cancel", "1.0"),
+    ]
+
+
 def _clear_proxy_env(monkeypatch: pytest.MonkeyPatch) -> None:
     # httpx.Client reads proxy settings from the environment; keep
     # recorded requests independent of the machine running the test.
