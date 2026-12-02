@@ -203,6 +203,24 @@ _TASK_STATE_BY_INTERNAL = {
     "CANCELLED": "TASK_STATE_CANCELED",
 }
 
+# Every TaskState in the A2A 1.0 specification (section 4.1.3).
+_TASK_STATES = {
+    "TASK_STATE_UNSPECIFIED",
+    "TASK_STATE_SUBMITTED",
+    "TASK_STATE_WORKING",
+    "TASK_STATE_COMPLETED",
+    "TASK_STATE_FAILED",
+    "TASK_STATE_CANCELED",
+    "TASK_STATE_INPUT_REQUIRED",
+    "TASK_STATE_REJECTED",
+    "TASK_STATE_AUTH_REQUIRED",
+}
+
+
+def is_known_task_state(state: str) -> bool:
+    """Whether a value is a TaskState from the A2A 1.0 specification."""
+    return state in _TASK_STATES
+
 
 def message_from_stored(
     stored: Any, *, fallback_id: str, default_role: str

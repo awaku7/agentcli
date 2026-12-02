@@ -309,6 +309,142 @@ def test_history_length_limits_send_response_only(state_dir: Path, monkeypatch) 
     assert len(fetched.json()["history"]) == 2
 
 
+def test_history_length_applies_to_task_retrieval(state_dir: Path, monkeypatch) -> None:
+    from uagent.a2a import server as a2a_server
+
+    monkeypatch.setattr(
+        a2a_server,
+        "run_once",
+        lambda *, user_text, task_id: (
+            {"role": "assistant", "content": f"echo: {user_text}"},
+            None,
+        ),
+    )
+    app = build_app(credential_store=_store(), sandbox_required=False)
+    client = TestClient(app)
+    headers = {"Authorization": "Bearer stored-token"}
+
+    response = client.post(
+        "/message:send",
+        json={
+            "message": {
+                "messageId": "msg-1",
+                "role": "ROLE_USER",
+                "parts": [{"text": "hello"}],
+            }
+        },
+        headers=headers,
+    )
+    assert response.status_code == 200
+    task_id = response.json()["task"]["id"]
+
+    # GetTask honors historyLength just like the message handlers.
+    fetched = client.get(
+        f"/tasks/{task_id}", params={"historyLength": 0}, headers=headers
+    )
+    assert fetched.status_code == 200
+    assert fetched.json()["history"] == []
+    # Artifacts are never trimmed by the history limit.
+    assert fetched.json()["artifacts"][0]["parts"][0]["text"] == "echo: hello"
+
+    fetched = client.get(
+        f"/tasks/{task_id}", params={"historyLength": 1}, headers=headers
+    )
+    assert len(fetched.json()["history"]) == 1
+    assert fetched.json()["history"][0]["role"] == "ROLE_AGENT"
+
+    # ListTasks applies the limit to each returned task.
+    listed = client.get("/tasks", params={"historyLength": 0}, headers=headers)
+    assert listed.status_code == 200
+    (listed_task,) = listed.json()["tasks"]
+    assert listed_task["history"] == []
+    assert listed_task["artifacts"][0]["parts"][0]["text"] == "echo: hello"
+
+
+def test_list_tasks_filters_before_pagination(state_dir: Path, monkeypatch) -> None:
+    from uagent.a2a import server as a2a_server
+
+    def _run_once(*, user_text: str, task_id: str):
+        if user_text == "fail":
+            return None, {"code": "INTERNAL", "message": "boom"}
+        return {"role": "assistant", "content": f"echo: {user_text}"}, None
+
+    monkeypatch.setattr(a2a_server, "run_once", _run_once)
+    app = build_app(credential_store=_store(), sandbox_required=False)
+    client = TestClient(app)
+    headers = {"Authorization": "Bearer stored-token"}
+
+    def _send(text: str, context_id: str) -> str:
+        response = client.post(
+            "/message:send",
+            json={
+                "message": {
+                    "messageId": f"msg-{text}-{context_id}",
+                    "contextId": context_id,
+                    "role": "ROLE_USER",
+                    "parts": [{"text": text}],
+                }
+            },
+            headers=headers,
+        )
+        assert response.status_code == 200
+        return response.json()["task"]["id"]
+
+    completed_a = _send("hello", "ctx-a")
+    failed_b = _send("fail", "ctx-b")
+    completed_b = _send("world", "ctx-b")
+
+    # contextId narrows the collection, and totalSize follows it.
+    listed = client.get("/tasks", params={"contextId": "ctx-a"}, headers=headers)
+    body = listed.json()
+    assert [t["id"] for t in body["tasks"]] == [completed_a]
+    assert body["totalSize"] == 1
+
+    # status matches the standard state clients see in the response.
+    listed = client.get(
+        "/tasks", params={"status": "TASK_STATE_FAILED"}, headers=headers
+    )
+    body = listed.json()
+    assert [t["id"] for t in body["tasks"]] == [failed_b]
+    assert body["totalSize"] == 1
+
+    # Combined filters intersect, and paging walks the filtered set.
+    listed = client.get(
+        "/tasks",
+        params={"contextId": "ctx-b", "status": "TASK_STATE_COMPLETED"},
+        headers=headers,
+    )
+    body = listed.json()
+    assert [t["id"] for t in body["tasks"]] == [completed_b]
+    assert body["totalSize"] == 1
+
+    listed = client.get(
+        "/tasks",
+        params={"status": "TASK_STATE_COMPLETED", "pageSize": 1},
+        headers=headers,
+    )
+    body = listed.json()
+    assert body["totalSize"] == 2
+    assert len(body["tasks"]) == 1
+    assert body["nextPageToken"] != ""
+    listed = client.get(
+        "/tasks",
+        params={
+            "status": "TASK_STATE_COMPLETED",
+            "pageSize": 1,
+            "pageToken": body["nextPageToken"],
+        },
+        headers=headers,
+    )
+    body = listed.json()
+    assert len(body["tasks"]) == 1
+    assert body["nextPageToken"] == ""
+
+    # An unknown status is rejected instead of silently ignored.
+    listed = client.get("/tasks", params={"status": "DONE"}, headers=headers)
+    assert listed.status_code == 400
+
+
 def test_history_length_limits_stream_response(state_dir: Path, monkeypatch) -> None:
     import json
 

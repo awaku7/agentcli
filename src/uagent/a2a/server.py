@@ -61,6 +61,7 @@ from .models import (
     ListTasksResponse,
     SendMessageRequest,
     SendMessageResponse,
+    is_known_task_state,
     task_to_model,
 )
 from .task_store import (
@@ -756,6 +757,7 @@ def build_app(
     @app.get("/tasks/{task_id}")
     async def get_task(
         task_id: str,
+        historyLength: Optional[int] = None,
         _auth: Any = Depends(require_bearer_auth),
     ):
         rec = store.get(task_id)
@@ -763,7 +765,7 @@ def build_app(
             raise A2AHttpError(
                 status_code=404, code="NOT_FOUND", message="Task not found"
             )
-        return task_to_model(rec).model_dump()
+        return task_to_model(rec, history_length=historyLength).model_dump()
 
     @app.get("/tasks/{task_id}/checkpoint")
     async def get_checkpoint(task_id: str, _auth: Any = Depends(require_bearer_auth)):
@@ -892,6 +894,9 @@ def build_app(
         pageToken: str = "",
         limit: int = 0,
         offset: int = 0,
+        contextId: str = "",
+        status: str = "",
+        historyLength: Optional[int] = None,
         _auth: Any = Depends(require_bearer_auth),
     ) -> ListTasksResponse:
         # Standard paging is pageSize/pageToken; limit/offset are
@@ -908,11 +913,51 @@ def build_app(
                     code="INVALID_ARGUMENT",
                     message="pageToken is not valid",
                 )
+        if status and not is_known_task_state(status):
+            raise A2AHttpError(
+                status_code=400,
+                code="INVALID_ARGUMENT",
+                message="status is not a valid TaskState",
+            )
+        # The standard contextId/status filters apply to the whole
+        # collection before paging: the page, totalSize and
+        # nextPageToken all describe the filtered result, not the
+        # full store. Filtering compares the standard task shape the
+        # response carries, so it cannot drift from what clients see.
+        # TASK_STATE_UNSPECIFIED filters nothing out.
+        status_filter = status if status != "TASK_STATE_UNSPECIFIED" else ""
+        if contextId or status_filter:
+            tasks = []
+            fetch_offset = 0
+            while True:
+                batch = store.list(limit=1000, offset=fetch_offset)
+                # The history limit only trims each task's history;
+                # contextId and status are unaffected, so one
+                # conversion serves both filtering and the response.
+                tasks.extend(
+                    task_to_model(t, history_length=historyLength) for t in batch
+                )
+                fetch_offset += len(batch)
+                if len(batch) < 1000:
+                    break
+            if contextId:
+                tasks = [t for t in tasks if t.contextId == contextId]
+            if status_filter:
+                tasks = [t for t in tasks if t.status.state == status_filter]
+            total = len(tasks)
+            items = tasks[effective_offset : effective_offset + effective_limit]
+            next_offset = effective_offset + len(items)
+            return ListTasksResponse(
+                tasks=items,
+                nextPageToken=str(next_offset) if next_offset < total else "",
+                pageSize=effective_limit,
+                totalSize=total,
+            )
         items = store.list(limit=effective_limit, offset=effective_offset)
         total = store.count()
         next_offset = effective_offset + len(items)
         return ListTasksResponse(
-            tasks=[task_to_model(t) for t in items],
+            tasks=[task_to_model(t, history_length=historyLength) for t in items],
             nextPageToken=str(next_offset) if next_offset < total else "",
             pageSize=effective_limit,
             totalSize=total,
