@@ -1,0 +1,221 @@
+"""Tests for the a2a_servers tool's discover/register actions.
+
+UPnP discovery extension Sections 7-8: registration stores the
+agent UUID, the card URL and fingerprint, and only a credential
+reference (the token itself goes to the credential store);
+conflicts and fingerprint changes are surfaced, never merged.
+"""
+
+from __future__ import annotations
+
+import json
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+
+import pytest
+
+from uagent.a2a.discovery import EXTENSION_URI, SSDP_SERVICE_TYPE
+from uagent.auth.credential_store import InMemoryCredentialStore
+from uagent.tools import a2a_servers_tool
+
+EXAMPLE_UUID = "3f6b2c90-6f5f-4c1e-9d3a-2b7f0a1c8e55"
+
+
+def _card(base_url: str, *, version: str = "0.9.0", uuid: str = EXAMPLE_UUID) -> dict:
+    return {
+        "name": "uagent",
+        "description": "uagent A2A server",
+        "version": version,
+        "supportedInterfaces": [
+            {
+                "url": base_url,
+                "protocolBinding": "HTTP+JSON",
+                "protocolVersion": "1.0",
+            }
+        ],
+        "capabilities": {
+            "streaming": True,
+            "extensions": [
+                {
+                    "uri": EXTENSION_URI,
+                    "required": False,
+                    "params": {
+                        "serviceType": SSDP_SERVICE_TYPE,
+                        "agentUuid": uuid,
+                    },
+                }
+            ],
+        },
+        "skills": [{"id": "general", "name": "General assistance"}],
+    }
+
+
+class _CardHandler(BaseHTTPRequestHandler):
+    body = b""
+
+    def do_GET(self) -> None:  # noqa: N802 (http.server API)
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(type(self).body)))
+        self.end_headers()
+        self.wfile.write(type(self).body)
+
+    def log_message(self, format: str, *args: object) -> None:
+        pass
+
+
+@pytest.fixture()
+def tool_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    store = InMemoryCredentialStore()
+    monkeypatch.setattr(a2a_servers_tool, "get_state_dir", lambda: tmp_path)
+    monkeypatch.setattr(
+        "uagent.auth.credential_store.get_default_credential_store",
+        lambda: store,
+    )
+    server = HTTPServer(("127.0.0.1", 0), _CardHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base_url = f"http://127.0.0.1:{server.server_address[1]}"
+    _CardHandler.body = json.dumps(_card(base_url)).encode()
+    yield base_url, store, tmp_path
+    server.shutdown()
+    server.server_close()
+
+
+def _run(args: dict) -> dict:
+    return json.loads(a2a_servers_tool.run_tool(args))
+
+
+def _registry(tmp_path: Path) -> dict:
+    return json.loads((tmp_path / "a2a" / "a2a_servers.json").read_text())
+
+
+def test_register_stores_a_credential_reference_only(tool_env) -> None:
+    base_url, store, tmp_path = tool_env
+    result = _run(
+        {
+            "action": "register",
+            "card_url": base_url + "/.well-known/agent-card.json",
+            "token": "secret-token",
+        }
+    )
+    assert result["ok"] is True
+    assert result["action"] == "created"
+    assert result["name"] == "uagent"
+    assert result["credential_name"] == "a2a/uagent"
+    assert result["confirmation_code"]
+
+    entry = _registry(tmp_path)["servers"][0]
+    assert entry["agent_uuid"] == EXAMPLE_UUID
+    assert entry["card_fingerprint"] == result["fingerprint"]
+    assert entry["token"] is None
+    assert "secret-token" not in json.dumps(entry)
+
+    credential = store.get("a2a/uagent")
+    assert credential is not None
+    assert credential.secret == "secret-token"
+
+    profile = a2a_servers_tool.resolve_profile("uagent")
+    assert profile["token"] == "secret-token"
+    assert profile["base_url"] == base_url
+
+
+def test_register_accepts_a_base_url(tool_env) -> None:
+    base_url, _store, _tmp = tool_env
+    result = _run({"action": "register", "base_url": base_url})
+    assert result["ok"] is True
+    assert result["action"] == "created"
+
+
+def test_reregister_updates_instead_of_duplicating(tool_env) -> None:
+    base_url, _store, tmp_path = tool_env
+    first = _run({"action": "register", "base_url": base_url})
+    second = _run({"action": "register", "base_url": base_url})
+    assert first["action"] == "created"
+    assert second["action"] == "updated"
+    assert len(_registry(tmp_path)["servers"]) == 1
+
+
+def test_register_derives_a_name_on_collision(tool_env) -> None:
+    base_url, _store, _tmp = tool_env
+    added = _run(
+        {
+            "action": "add",
+            "name": "uagent",
+            "base_url": "http://192.0.2.10:8765",
+        }
+    )
+    assert added["ok"] is True
+    result = _run({"action": "register", "base_url": base_url})
+    assert result["ok"] is True
+    assert result["name"] == f"uagent-{EXAMPLE_UUID[:8]}"
+
+
+def test_register_surfaces_a_fingerprint_change(tool_env) -> None:
+    base_url, _store, _tmp = tool_env
+    assert _run({"action": "register", "base_url": base_url})["ok"] is True
+    _CardHandler.body = json.dumps(_card(base_url, version="0.9.1")).encode()
+    refused = _run({"action": "register", "base_url": base_url})
+    assert refused["ok"] is False
+    assert refused["confirmation_code"]
+    accepted = _run(
+        {
+            "action": "register",
+            "base_url": base_url,
+            "accept_changed_fingerprint": True,
+        }
+    )
+    assert accepted["ok"] is True
+    assert accepted["action"] == "updated"
+
+
+def test_register_conflicts_for_the_same_uuid_elsewhere(tool_env) -> None:
+    base_url, _store, _tmp = tool_env
+    assert _run({"action": "register", "base_url": base_url})["ok"] is True
+    other_base = "http://192.0.2.20:8765"
+    _CardHandler.body = json.dumps(_card(other_base, version="0.9.1")).encode()
+    result = _run({"action": "register", "base_url": base_url})
+    assert result["ok"] is False
+
+
+def test_register_rejects_an_unreachable_card(tool_env) -> None:
+    _base_url, _store, _tmp = tool_env
+    result = _run(
+        {
+            "action": "register",
+            "card_url": "http://127.0.0.1:1/.well-known/agent-card.json",
+        }
+    )
+    assert result["ok"] is False
+
+
+def test_discover_cross_references_the_registry(
+    tool_env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    base_url, _store, _tmp = tool_env
+    assert _run({"action": "register", "base_url": base_url})["ok"] is True
+
+    from uagent.a2a import discover as _discover
+
+    candidate = _discover.evaluate_url(base_url + "/.well-known/agent-card.json")
+    # The tool imports discover lazily; patch the module attribute.
+    monkeypatch.setattr(_discover, "collect_candidates", lambda **kw: [candidate])
+    result = _run({"action": "discover"})
+    assert result["ok"] is True
+    assert len(result["candidates"]) == 1
+    found = result["candidates"][0]
+    assert found["registered_name"] == "uagent"
+    assert found["fingerprint_matches"] is True
+
+
+def test_discover_reports_a_hint_when_nothing_is_found(
+    tool_env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.a2a import discover as _discover
+
+    monkeypatch.setattr(_discover, "collect_candidates", lambda **kw: [])
+    result = _run({"action": "discover"})
+    assert result["ok"] is True
+    assert result["candidates"] == []
+    assert "1900" in result["hint"]

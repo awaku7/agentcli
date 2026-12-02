@@ -583,6 +583,7 @@ All entry points (CLI/GUI/Web/A2A) accept the following common options unless no
 | `--host` | A2A only | Bind address (default: `0.0.0.0`, overridable by `UAGENT_A2A_HOST`). | `a2a/server.py` |
 | `--port` | A2A only | Bind port (default: `8765`, overridable by `UAGENT_A2A_PORT`). If the port is in use and no `UAGENT_A2A_PUBLIC_BASE_URL` is set, the next free port is used instead and the change is printed at startup; the Agent Card and SSDP announcements follow the actual port. | `a2a/server.py` |
 | `--reload` | A2A only | Enable hot reload (overridable by `UAGENT_A2A_RELOAD`). | `a2a/server.py`
+| UPnP discovery extension | A2A + CLI tools | The server advertises itself over SSDP only when `UAGENT_A2A_DISCOVERY_ADVERTISE` is enabled (optionally restricted by `UAGENT_A2A_DISCOVERY_INTERFACES` / `UAGENT_A2A_DISCOVERY_SUBNETS`), prints its `agent_uuid`/`boot_id` and the card confirmation code at startup, and declares the extension in its Agent Card. Clients use the `a2a_servers` tool's `discover`/`register` actions: cards are fetched unauthenticated and verified (extension + UUID), registrations store the card fingerprint and only a credential reference (`a2a/<name>` in the credential store), and fingerprint changes or UUID conflicts are surfaced instead of merged. | `a2a/discovery.py`, `a2a/advertise.py`, `a2a/discover.py`, `tools/a2a_servers_tool.py` |
 
 ______________________________________________________________________
 
