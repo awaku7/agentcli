@@ -767,6 +767,105 @@ def test_client_poll_unwraps_legacy_task_envelope(
     assert task == {"task": {"id": "t-1", "status": "SUCCEEDED"}}
 
 
+def test_client_send_message_falls_back_to_legacy_content(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import httpx
+
+    from uagent.a2a.client import A2AClient
+
+    _clear_proxy_env(monkeypatch)
+
+    seen: list[dict] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        import json as _json
+
+        payload = _json.loads(request.content)
+        seen.append(payload)
+        message = payload.get("message") or {}
+        if "content" not in message:
+            # Pre-upgrade server: its A2AMessage requires the flat
+            # content field, so FastAPI rejects the standard parts
+            # payload with this 422 before any task is created.
+            return httpx.Response(
+                422,
+                json={
+                    "detail": [
+                        {
+                            "type": "missing",
+                            "loc": ["body", "message", "content"],
+                            "msg": "Field required",
+                        }
+                    ]
+                },
+            )
+        return httpx.Response(200, json={"task": {"id": "t-1", "status": "SUCCEEDED"}})
+
+    client = A2AClient(base_url="http://a2a.example", token="<redacted>")
+    client._client = httpx.Client(
+        base_url="http://a2a.example", transport=httpx.MockTransport(handler)
+    )
+    try:
+        body = client.send_message(text="hello", return_immediately=True)
+    finally:
+        client.close()
+
+    assert body == {"task": {"id": "t-1", "status": "SUCCEEDED"}}
+    # First the standard payload, then exactly one legacy resend
+    # carrying the flat content and the top-level flag the old
+    # request model understands.
+    assert len(seen) == 2
+    assert seen[0]["message"]["parts"] == [{"text": "hello"}]
+    assert seen[1] == {
+        "message": {"role": "user", "content": "hello"},
+        "returnImmediately": True,
+    }
+
+
+def test_client_send_message_does_not_retry_other_422(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import httpx
+
+    from uagent.a2a.client import A2AClient
+
+    _clear_proxy_env(monkeypatch)
+
+    seen: list[dict] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        import json as _json
+
+        seen.append(_json.loads(request.content))
+        return httpx.Response(
+            422,
+            json={
+                "detail": [
+                    {
+                        "type": "missing",
+                        "loc": ["body", "message", "role"],
+                        "msg": "Field required",
+                    }
+                ]
+            },
+        )
+
+    client = A2AClient(base_url="http://a2a.example", token="<redacted>")
+    client._client = httpx.Client(
+        base_url="http://a2a.example", transport=httpx.MockTransport(handler)
+    )
+    try:
+        with pytest.raises(httpx.HTTPStatusError):
+            client.send_message(text="hello")
+    finally:
+        client.close()
+
+    # A 422 that does not name message.content is a real request
+    # error, not the legacy-server signal: no legacy resend.
+    assert len(seen) == 1
+
+
 def _clear_proxy_env(monkeypatch: pytest.MonkeyPatch) -> None:
     # httpx.Client reads proxy settings from the environment; keep
     # recorded requests independent of the machine running the test.

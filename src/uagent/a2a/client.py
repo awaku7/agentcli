@@ -24,6 +24,38 @@ def _norm(v: str) -> str:
     return (v or "").strip()
 
 
+def _requires_legacy_message_content(response: Any) -> bool:
+    """Whether a 422 is the pre-upgrade server requiring message.content.
+
+    The legacy request model reports the missing field in the
+    FastAPI validation detail as a ``missing`` entry whose location
+    ends in ``message.content``; the standard model has no such
+    field and can never produce that entry.
+    """
+    try:
+        body = response.json()
+    except Exception:
+        return False
+    detail = body.get("detail") if isinstance(body, dict) else None
+    if not isinstance(detail, list):
+        return False
+    for entry in detail:
+        if not isinstance(entry, dict):
+            continue
+        loc = entry.get("loc") or []
+        if (
+            len(loc) >= 2
+            and loc[-2] == "message"
+            and loc[-1] == "content"
+            and (
+                entry.get("type") == "missing"
+                or "field required" in str(entry.get("msg") or "").lower()
+            )
+        ):
+            return True
+    return False
+
+
 class A2AClient:
     def __init__(
         self,
@@ -93,6 +125,23 @@ class A2AClient:
         r = self._client.post(
             "/message:send", json=payload, headers=self._auth_headers()
         )
+        if r.status_code == 422 and _requires_legacy_message_content(r):
+            # Pre-upgrade UAG server: its request model requires the
+            # flat message.content field and the top-level
+            # returnImmediately flag, so the standard payload is
+            # rejected with a 422 naming message.content as missing
+            # before any task is created. Resend once in the legacy
+            # shape — validation ran before the handler, so no task
+            # exists yet and the retry cannot duplicate one. A 422
+            # for any other field is a real request error and is
+            # raised below, not retried.
+            legacy_payload = {
+                "message": {"role": "user", "content": text},
+                "returnImmediately": bool(return_immediately),
+            }
+            r = self._client.post(
+                "/message:send", json=legacy_payload, headers=self._auth_headers()
+            )
         r.raise_for_status()
         return r.json()
 
