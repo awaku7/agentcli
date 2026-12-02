@@ -403,7 +403,11 @@ _LOOPBACK_OR_WILDCARD_HOSTS = {"", "127.0.0.1", "::1", "localhost", "0.0.0.0", "
 
 
 def card_base_url(card: dict, card_url: str) -> str:
-    """The agent's base URL: the card's interface URL, reconciled.
+    """The agent's base URL: the card's HTTP+JSON interface URL, reconciled.
+
+    Only an interface declaring the ``HTTP+JSON`` protocol binding
+    is usable by this client; a card that lists interfaces but none
+    with that binding is rejected with :class:`CardError`.
 
     A server bound to a wildcard address declares a loopback hint
     in its card (it cannot know which interface a given client
@@ -421,12 +425,24 @@ def card_base_url(card: dict, card_url: str) -> str:
     declared: Optional[str] = None
     interfaces = card.get("supportedInterfaces")
     if isinstance(interfaces, list):
+        saw_interface_url = False
         for interface in interfaces:
             if isinstance(interface, dict):
                 url = interface.get("url")
                 if isinstance(url, str) and url.strip():
-                    declared = url.strip().rstrip("/")
-                    break
+                    saw_interface_url = True
+                    binding = interface.get("protocolBinding")
+                    if (
+                        isinstance(binding, str)
+                        and binding.strip().lower() == "http+json"
+                    ):
+                        declared = url.strip().rstrip("/")
+                        break
+        if declared is None and saw_interface_url:
+            # The client speaks HTTP+JSON only; registering the
+            # first listed interface of another binding (gRPC,
+            # JSON-RPC, ...) would store an endpoint it cannot use.
+            raise CardError("card does not declare an HTTP+JSON interface")
     if declared is None:
         return fetched_origin or card_url.rstrip("/")
     declared_host = (urlparse(declared).hostname or "").lower()
@@ -522,10 +538,10 @@ def evaluate_candidate(agent: DiscoveredAgent) -> Candidate:
         try:
             raw, card = fetch_card(location)
             verify_card(card, expected_uuid=agent.agent_uuid)
+            return _candidate_from_card(agent, location, raw, card)
         except CardError as exc:
             last_error = str(exc)
             continue
-        return _candidate_from_card(agent, location, raw, card)
     return Candidate(
         agent_uuid=agent.agent_uuid,
         locations=list(agent.locations),

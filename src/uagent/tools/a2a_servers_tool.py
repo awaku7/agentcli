@@ -89,7 +89,14 @@ def resolve_profile(name_or_uri: Optional[str]) -> dict[str, Any]:
     # Decrypt token if present in enc_v1 form.
     tok = out.get("token")
     if isinstance(tok, dict) and isinstance(tok.get("enc_v1"), str):
-        out["token"] = decrypt_from_b64(tok["enc_v1"])
+        try:
+            out["token"] = decrypt_from_b64(tok["enc_v1"])
+        except (FileNotFoundError, NameError, ValueError):
+            # Same lazy-backend issue as the credential-reference
+            # path below: in a fresh process the crypto globals are
+            # not loaded yet. Initialize and retry once.
+            secrets_tool.run_tool({"action": "init", "overwrite": False})
+            out["token"] = decrypt_from_b64(tok["enc_v1"])
 
     # Discovered profiles hold only a credential reference; resolve
     # it through the credential store (no environment fallback: the
@@ -119,6 +126,18 @@ def resolve_profile(name_or_uri: Optional[str]) -> dict[str, Any]:
                 )
             if secret:
                 out["token"] = secret
+            else:
+                # Fail closed: an explicit credential reference that
+                # cannot be resolved (deleted, unavailable, or denied
+                # by policy) must not fall through with no token --
+                # downstream, A2AClient would then substitute its own
+                # default credential (a2a/default or the
+                # UAGENT_A2A_TOKEN environment value) and send that
+                # agent's token to this profile's endpoint.
+                raise ValueError(
+                    f"Credential '{credential_name}' for profile "
+                    f"'{name}' could not be resolved"
+                )
 
     return out
 

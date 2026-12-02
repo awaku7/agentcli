@@ -274,6 +274,80 @@ def test_resolve_profile_initializes_the_secrets_backend_on_read(
     assert init_calls and init_calls[0].get("action") == "init"
 
 
+def _write_registry(tmp_path: Path, entry: dict) -> None:
+    cfg_dir = tmp_path / "a2a"
+    cfg_dir.mkdir(parents=True, exist_ok=True)
+    (cfg_dir / "a2a_servers.json").write_text(
+        json.dumps({"version": 1, "default": entry["name"], "servers": [entry]})
+    )
+
+
+def test_resolve_profile_fails_closed_for_an_unresolvable_credential(
+    tool_env,
+) -> None:
+    # Regression (P1): a profile with an explicit credential
+    # reference whose credential is missing must not resolve to a
+    # token-less profile -- a2a_send would then let A2AClient
+    # substitute its default credential (a2a/default or
+    # UAGENT_A2A_TOKEN) and send another agent's token to this
+    # profile's endpoint.
+    _base_url, _store, tmp_path = tool_env
+    _write_registry(
+        tmp_path,
+        {
+            "name": "uagent",
+            "base_url": "http://127.0.0.1:8765",
+            "token": None,
+            "credential_name": "a2a/uagent",
+        },
+    )
+    with pytest.raises(ValueError, match="could not be resolved"):
+        a2a_servers_tool.resolve_profile("uagent")
+
+
+def test_resolve_profile_initializes_the_backend_for_enc_v1_tokens(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Regression: the enc_v1 token form (written by the `add`
+    # action) decrypts directly through secrets_tool, so a fresh
+    # process hit the same unloaded-crypto NameError as the
+    # credential-reference path. resolve_profile must init and
+    # retry there too.
+    from uagent.tools import secrets_tool
+
+    monkeypatch.setattr(a2a_servers_tool, "get_state_dir", lambda: tmp_path)
+    _write_registry(
+        tmp_path,
+        {
+            "name": "uagent",
+            "base_url": "http://127.0.0.1:8765",
+            "token": {"enc_v1": "ciphertext"},
+        },
+    )
+
+    calls = {"n": 0}
+    init_calls: list[dict] = []
+
+    def flaky_decrypt(enc_b64: str) -> str:
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise NameError("name 'HKDF' is not defined")
+        assert enc_b64 == "ciphertext"
+        return "legacy-token"
+
+    monkeypatch.setattr(a2a_servers_tool, "decrypt_from_b64", flaky_decrypt)
+    monkeypatch.setattr(
+        secrets_tool,
+        "run_tool",
+        lambda args: init_calls.append(args) or "{}",
+    )
+
+    profile = a2a_servers_tool.resolve_profile("uagent")
+    assert profile["token"] == "legacy-token"
+    assert calls["n"] == 2
+    assert init_calls and init_calls[0].get("action") == "init"
+
+
 def test_discover_reports_a_hint_when_nothing_is_found(
     tool_env, monkeypatch: pytest.MonkeyPatch
 ) -> None:

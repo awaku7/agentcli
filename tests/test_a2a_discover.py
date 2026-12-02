@@ -203,6 +203,44 @@ def test_card_base_url_keeps_a_public_declaration() -> None:
     assert discover.card_base_url(card, url) == "https://agents.example.com"
 
 
+def test_card_base_url_selects_the_http_json_interface() -> None:
+    # Regression: the first listed interface may use another
+    # binding (gRPC, JSON-RPC); the HTTP+JSON client must register
+    # the HTTP+JSON interface, not the first URL in the list.
+    card = _card()
+    card["supportedInterfaces"] = [
+        {
+            "url": "http://192.168.1.20:50051",
+            "protocolBinding": "gRPC",
+            "protocolVersion": "1.0",
+        },
+        {
+            "url": "http://192.168.1.20:8765",
+            "protocolBinding": "HTTP+JSON",
+            "protocolVersion": "1.0",
+        },
+    ]
+    url = "http://192.168.1.20:8765/.well-known/agent-card.json"
+    assert discover.card_base_url(card, url) == "http://192.168.1.20:8765"
+
+
+def test_card_base_url_rejects_a_card_without_http_json() -> None:
+    # A card whose interfaces are all other bindings offers no
+    # endpoint this client can use; reject it instead of
+    # registering an unusable base URL.
+    card = _card()
+    card["supportedInterfaces"] = [
+        {
+            "url": "http://192.168.1.20:50051",
+            "protocolBinding": "gRPC",
+            "protocolVersion": "1.0",
+        }
+    ]
+    url = "http://192.168.1.20:8765/.well-known/agent-card.json"
+    with pytest.raises(discover.CardError):
+        discover.card_base_url(card, url)
+
+
 # ---------------------------------------------------------------------------
 # Bounded card fetch against a local HTTP server
 # ---------------------------------------------------------------------------
