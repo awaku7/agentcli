@@ -347,6 +347,35 @@ def _localhost_families() -> set[int]:
     return {family for family, *_rest, _sockaddr in infos}
 
 
+def test_port_probe_skips_addresses_not_assigned_locally() -> None:
+    from uagent.a2a.server import _port_free_everywhere
+
+    # 192.0.2.0/24 is TEST-NET-1: resolvable in a hosts file but
+    # never assigned to an interface.  The server skips such
+    # addresses, so the probe must too -- requiring a bind there
+    # would reject every port.
+    targets = [
+        (socket.AF_INET, ("192.0.2.123", 0)),
+        (socket.AF_INET, ("127.0.0.1", 0)),
+    ]
+    probe = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    probe.bind(("127.0.0.1", 0))
+    free_port = probe.getsockname()[1]
+    probe.close()
+    assert _port_free_everywhere(targets, "example", free_port)
+    blocker = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    blocker.bind(("127.0.0.1", free_port))
+    blocker.listen(1)
+    try:
+        assert not _port_free_everywhere(targets, "example", free_port)
+    finally:
+        blocker.close()
+    # Nothing local at all: not free (the server could not bind).
+    assert not _port_free_everywhere(
+        [(socket.AF_INET, ("192.0.2.123", 0))], "example", free_port
+    )
+
+
 @pytest.mark.skipif(
     socket.AF_INET6 not in _localhost_families()
     or socket.AF_INET not in _localhost_families(),

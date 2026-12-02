@@ -1144,23 +1144,32 @@ def _listen_addresses(host: str) -> list[tuple[int, tuple]]:
 def _port_free_everywhere(
     targets: list[tuple[int, tuple]], host: str, port: int
 ) -> bool:
-    """Probe-bind ``port`` on every address in ``targets`` at once."""
+    """Probe-bind ``port`` on every local address in ``targets``.
+
+    A resolved address that is not assigned to this machine fails
+    with EADDRNOTAVAIL; the HTTP server skips those and serves on
+    the rest, so the probe skips them too.  The port counts as
+    free only when at least one local address binds and every
+    local address is free.
+    """
+    import errno as _errno
     import socket as _socket
 
+    if targets:
+        bind_list = []
+        for family, sockaddr in targets:
+            if family == _socket.AF_INET6:
+                bind_list.append(
+                    (family, (sockaddr[0], port, sockaddr[2], sockaddr[3]))
+                )
+            else:
+                bind_list.append((family, (sockaddr[0], port)))
+    else:
+        family = _socket.AF_INET6 if ":" in host else _socket.AF_INET
+        bind_list = [(family, (host, port))]
     probes: list[_socket.socket] = []
+    bound = 0
     try:
-        if targets:
-            bind_list = []
-            for family, sockaddr in targets:
-                if family == _socket.AF_INET6:
-                    bind_list.append(
-                        (family, (sockaddr[0], port, sockaddr[2], sockaddr[3]))
-                    )
-                else:
-                    bind_list.append((family, (sockaddr[0], port)))
-        else:
-            family = _socket.AF_INET6 if ":" in host else _socket.AF_INET
-            bind_list = [(family, (host, port))]
         for family, address in bind_list:
             probe = _socket.socket(family, _socket.SOCK_STREAM)
             probes.append(probe)
@@ -1170,10 +1179,14 @@ def _port_free_everywhere(
                     probe.setsockopt(_socket.IPPROTO_IPV6, _socket.IPV6_V6ONLY, 1)
                 except OSError:
                     pass
-            probe.bind(address)
-        return True
-    except OSError:
-        return False
+            try:
+                probe.bind(address)
+            except OSError as exc:
+                if exc.errno == _errno.EADDRNOTAVAIL:
+                    continue
+                return False
+            bound += 1
+        return bound > 0
     finally:
         for probe in probes:
             probe.close()
