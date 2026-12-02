@@ -222,6 +222,49 @@ def test_standard_message_round_trip(state_dir: Path, monkeypatch) -> None:
     assert any(t["id"] == task["id"] for t in body["tasks"])
 
 
+def test_get_subscribe_reaches_sse_route_not_generic_task_route(
+    state_dir: Path, monkeypatch
+) -> None:
+    from uagent.a2a import server as a2a_server
+
+    monkeypatch.setattr(
+        a2a_server,
+        "run_once",
+        lambda *, user_text, task_id: (
+            {"role": "assistant", "content": f"echo: {user_text}"},
+            None,
+        ),
+    )
+    app = build_app(credential_store=_store(), sandbox_required=False)
+    client = TestClient(app)
+    headers = {"Authorization": "Bearer stored-token"}
+
+    response = client.post(
+        "/message:send",
+        json={
+            "message": {
+                "messageId": "msg-1",
+                "role": "ROLE_USER",
+                "parts": [{"text": "hello"}],
+            }
+        },
+        headers=headers,
+    )
+    assert response.status_code == 200
+    task_id = response.json()["task"]["id"]
+
+    # The standard GET binding must reach subscribe_task: the generic
+    # /tasks/{task_id} route must not swallow the ":subscribe" suffix
+    # as part of the task ID.
+    with client.stream(
+        "GET", f"/tasks/{task_id}:subscribe", headers=headers
+    ) as subscribed:
+        assert subscribed.status_code == 200
+        assert subscribed.headers["content-type"].startswith("text/event-stream")
+        body = "".join(subscribed.iter_text())
+    assert task_id in body
+
+
 def test_legacy_content_message_is_converted_not_dropped(
     state_dir: Path, monkeypatch
 ) -> None:

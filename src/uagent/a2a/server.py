@@ -696,6 +696,41 @@ def build_app(
 
         return StreamingResponse(gen(), media_type="text/event-stream")
 
+    # NOTE: the ":subscribe" route must be registered before the generic
+    # /tasks/{task_id} route, or Starlette matches the suffix as part of
+    # the task ID and subscription requests 404 instead of streaming.
+    @app.get("/tasks/{task_id}:subscribe")
+    @app.post("/tasks/{task_id}:subscribe")
+    async def subscribe_task(
+        task_id: str,
+        _auth: Any = Depends(require_bearer_auth),
+    ):
+        # SSE: StreamResponse task events, polled until terminal.
+        # (The standard binding is GET; POST stays as an alias.)
+        if not store.get(task_id):
+            raise A2AHttpError(
+                status_code=404, code="NOT_FOUND", message="Task not found"
+            )
+
+        async def gen() -> AsyncIterator[bytes]:
+            def _emit(obj: dict[str, Any]) -> bytes:
+                return ("data: " + json.dumps(obj, ensure_ascii=False) + "\n\n").encode(
+                    "utf-8"
+                )
+
+            terminal = {"SUCCEEDED", "FAILED", "CANCELLED"}
+            while True:
+                rec = store.get(task_id)
+                if not rec:
+                    return
+
+                yield _emit({"task": task_to_model(rec).model_dump()})
+                if rec.status in terminal:
+                    return
+                await asyncio.sleep(0.25)
+
+        return StreamingResponse(gen(), media_type="text/event-stream")
+
     @app.get("/tasks/{task_id}")
     async def get_task(
         task_id: str,
@@ -905,38 +940,6 @@ def build_app(
             )
         rec2 = store.get(task_id)
         return task_to_model(rec2).model_dump()  # type: ignore[arg-type]
-
-    @app.get("/tasks/{task_id}:subscribe")
-    @app.post("/tasks/{task_id}:subscribe")
-    async def subscribe_task(
-        task_id: str,
-        _auth: Any = Depends(require_bearer_auth),
-    ):
-        # SSE: StreamResponse task events, polled until terminal.
-        # (The standard binding is GET; POST stays as an alias.)
-        if not store.get(task_id):
-            raise A2AHttpError(
-                status_code=404, code="NOT_FOUND", message="Task not found"
-            )
-
-        async def gen() -> AsyncIterator[bytes]:
-            def _emit(obj: dict[str, Any]) -> bytes:
-                return ("data: " + json.dumps(obj, ensure_ascii=False) + "\n\n").encode(
-                    "utf-8"
-                )
-
-            terminal = {"SUCCEEDED", "FAILED", "CANCELLED"}
-            while True:
-                rec = store.get(task_id)
-                if not rec:
-                    return
-
-                yield _emit({"task": task_to_model(rec).model_dump()})
-                if rec.status in terminal:
-                    return
-                await asyncio.sleep(0.25)
-
-        return StreamingResponse(gen(), media_type="text/event-stream")
 
     shutdown_callback = _shutdown_job_manager
     return app
