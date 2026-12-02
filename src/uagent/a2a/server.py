@@ -742,14 +742,70 @@ def build_app(
                 )
 
             terminal = {"SUCCEEDED", "FAILED", "CANCELLED"}
+            first = True
+            last_status: dict[str, Any] | None = None
+            sent_artifact_ids: set[str] = set()
             while True:
                 rec = store.get(task_id)
                 if not rec:
                     return
 
-                yield _emit({"task": task_to_model(rec).model_dump()})
+                model = task_to_model(rec)
+                if first:
+                    # The subscription contract opens with one Task
+                    # snapshot; everything after it is delivered as
+                    # status/artifact updates, not more snapshots.
+                    yield _emit({"task": model.model_dump()})
+                    first = False
+                    last_status = model.status.model_dump()
+                    sent_artifact_ids = {a.artifactId for a in model.artifacts}
+                    if rec.status in terminal:
+                        return
+                    await asyncio.sleep(0.25)
+                    continue
+
+                status_dump = model.status.model_dump()
+                new_artifacts = [
+                    a for a in model.artifacts if a.artifactId not in sent_artifact_ids
+                ]
+                # Deliver new artifacts BEFORE the status update, as
+                # /message:stream does: a standard client may stop
+                # processing at the terminal status, so the result
+                # must not wait for an event sent after it.
+                for artifact in new_artifacts:
+                    sent_artifact_ids.add(artifact.artifactId)
+                    yield _emit(
+                        {
+                            "artifactUpdate": {
+                                "taskId": task_id,
+                                "contextId": model.contextId or "",
+                                "artifact": artifact.model_dump(),
+                                "lastChunk": True,
+                            }
+                        }
+                    )
                 if rec.status in terminal:
+                    yield _emit(
+                        {
+                            "statusUpdate": {
+                                "taskId": task_id,
+                                "contextId": model.contextId or "",
+                                "status": status_dump,
+                            }
+                        }
+                    )
                     return
+                if status_dump != last_status:
+                    last_status = status_dump
+                    yield _emit(
+                        {
+                            "statusUpdate": {
+                                "taskId": task_id,
+                                "contextId": model.contextId or "",
+                                "status": status_dump,
+                            }
+                        }
+                    )
                 await asyncio.sleep(0.25)
 
         return StreamingResponse(gen(), media_type="text/event-stream")

@@ -588,6 +588,102 @@ def test_get_subscribe_reaches_sse_route_not_generic_task_route(
     assert task_id in body
 
 
+def test_subscribe_emits_standard_updates_after_initial_snapshot(
+    state_dir: Path, monkeypatch
+) -> None:
+    import json
+    import threading
+    import time
+
+    import httpx
+    import uvicorn
+
+    from uagent.a2a import server as a2a_server
+
+    started = threading.Event()
+    release = threading.Event()
+
+    def _run_once(*, user_text, task_id):
+        started.set()
+        release.wait(timeout=10)
+        return ({"role": "assistant", "content": f"echo: {user_text}"}, None)
+
+    monkeypatch.setattr(a2a_server, "run_once", _run_once)
+    app = build_app(credential_store=_store(), sandbox_required=False)
+    headers = {"Authorization": "Bearer stored-token"}
+
+    # This needs a live server, not TestClient: TestClient cancels a
+    # polling SSE stream after its first chunk (its transport reports
+    # a disconnect), so a subscribe-while-running transition can
+    # never be observed through it — the old snapshot-only loop and
+    # the fixed loop look identical there. Serve the app with
+    # uvicorn on an ephemeral loopback port instead.
+    server = uvicorn.Server(
+        uvicorn.Config(app, host="127.0.0.1", port=0, log_level="error")
+    )
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    try:
+        for _ in range(100):
+            if server.started:
+                break
+            time.sleep(0.05)
+        assert server.started
+        port = server.servers[0].sockets[0].getsockname()[1]
+
+        with httpx.Client(
+            base_url=f"http://127.0.0.1:{port}", timeout=15, trust_env=False
+        ) as client:
+            response = client.post(
+                "/message:send",
+                json={
+                    "message": {
+                        "messageId": "msg-1",
+                        "role": "ROLE_USER",
+                        "parts": [{"text": "hello"}],
+                    },
+                    "configuration": {"returnImmediately": True},
+                },
+                headers=headers,
+            )
+            assert response.status_code == 200
+            task_id = response.json()["task"]["id"]
+            assert started.wait(timeout=5)
+
+            with client.stream(
+                "POST", f"/tasks/{task_id}:subscribe", headers=headers
+            ) as subscribed:
+                assert subscribed.status_code == 200
+                # Let the running task finish while the subscription
+                # is open.
+                release.set()
+                body = "".join(subscribed.iter_text())
+    finally:
+        release.set()
+        server.should_exit = True
+        thread.join(timeout=5)
+
+    events = [
+        json.loads(line[len("data: ") :])
+        for line in body.splitlines()
+        if line.startswith("data: ")
+    ]
+    kinds = [next(iter(event)) for event in events]
+    # The subscription contract: an initial Task snapshot, then
+    # status/artifact updates only — never repeated task snapshots.
+    # The artifact arrives before the terminal status update, as in
+    # /message:stream.
+    assert kinds[0] == "task"
+    assert kinds.count("task") == 1
+    assert kinds[-1] == "statusUpdate"
+    assert events[-1]["statusUpdate"]["status"]["state"] == "TASK_STATE_COMPLETED"
+    artifact_at = kinds.index("artifactUpdate")
+    assert artifact_at < len(kinds) - 1
+    update = events[artifact_at]["artifactUpdate"]
+    assert update["artifact"]["parts"][0]["text"] == "echo: hello"
+    assert update["lastChunk"] is True
+
+
 def test_client_subscribe_uses_post_per_standard_binding(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -783,6 +879,62 @@ def test_client_list_tasks_applies_offset_once_against_upgraded_server(
     # in the client's skip logic.
     assert [t["id"] for t in body["tasks"]] == ["t-1", "t-2"]
     assert body["totalSize"] == 5
+
+
+def test_client_list_tasks_caps_page_size_at_standard_maximum(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import httpx
+
+    from uagent.a2a.client import A2AClient
+
+    _clear_proxy_env(monkeypatch)
+
+    all_tasks = [{"id": f"t-{i}"} for i in range(105)]
+    seen_page_sizes: list[int] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        # A remote server that validates the standard page-size
+        # limit: pageSize above 100 is a 400, per the A2A ListTasks
+        # contract. pageToken is the numeric continuation this
+        # server issues, as in the upgraded-server test above.
+        params = request.url.params
+        page_size = int(params.get("pageSize", "0") or 0)
+        seen_page_sizes.append(page_size)
+        if page_size > 100:
+            return httpx.Response(400, json={"error": "pageSize too large"})
+        token = params.get("pageToken", "")
+        start = int(token) if token else 0
+        page = all_tasks[start : start + page_size]
+        next_offset = start + len(page)
+        return httpx.Response(
+            200,
+            json={
+                "tasks": page,
+                "nextPageToken": (
+                    str(next_offset) if next_offset < len(all_tasks) else ""
+                ),
+                "pageSize": page_size,
+                "totalSize": len(all_tasks),
+            },
+        )
+
+    client = A2AClient(base_url="http://a2a.example", token="<redacted>")
+    client._client = httpx.Client(
+        base_url="http://a2a.example", transport=httpx.MockTransport(handler)
+    )
+    try:
+        body = client.list_tasks(limit=100, offset=1)
+    finally:
+        client.close()
+
+    # No request may exceed the standard maximum, and the capped
+    # first page is followed via the server token to complete the
+    # offset+limit window.
+    assert seen_page_sizes
+    assert max(seen_page_sizes) <= 100
+    assert [t["id"] for t in body["tasks"]] == [f"t-{i}" for i in range(1, 101)]
+    assert body["totalSize"] == 105
 
 
 def test_client_list_tasks_against_legacy_server(

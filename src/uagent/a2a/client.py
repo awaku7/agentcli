@@ -132,7 +132,12 @@ class A2AClient:
         first = True
         while True:
             want = skip + (limit - len(collected))
-            params: dict[str, Any] = {"pageSize": max(1, want)}
+            # The standard contract caps pageSize at 100: a server
+            # that validates the limit rejects a larger request
+            # outright (limit=100, offset=1 would otherwise ask for
+            # 101). Cap each request and let the token-following loop
+            # fetch the rest of the skip/take window on later pages.
+            params: dict[str, Any] = {"pageSize": min(100, max(1, want))}
             if first:
                 params["limit"] = offset + limit
                 params["offset"] = 0
