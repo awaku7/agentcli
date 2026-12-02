@@ -238,6 +238,21 @@ def is_known_task_state(state: str) -> bool:
     return state in _TASK_STATES
 
 
+def internal_statuses_for_task_state(state: str) -> tuple[str, ...]:
+    """Internal task statuses whose standard state is ``state``.
+
+    More than one internal status can share a standard state (both
+    IN_PROGRESS and CANCEL_REQUESTED are TASK_STATE_WORKING), and a
+    standard state with no entry here is one no stored task can be
+    in, so filtering by it matches nothing.
+    """
+    return tuple(
+        internal
+        for internal, standard in _TASK_STATE_BY_INTERNAL.items()
+        if standard == state
+    )
+
+
 def message_from_stored(
     stored: Any, *, fallback_id: str, default_role: str
 ) -> Optional[A2AMessage]:

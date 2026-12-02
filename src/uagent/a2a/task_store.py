@@ -49,6 +49,80 @@ class TaskRuntime:
     lifecycle: AgentLifecycle = field(default_factory=AgentLifecycle)
 
 
+def _parse_timestamp(value: str | None) -> datetime | None:
+    """Parse an ISO 8601 timestamp; a naive value is read as UTC."""
+    text = (value or "").strip()
+    if not text:
+        return None
+    if text.endswith(("Z", "z")):
+        text = text[:-1] + "+00:00"
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed
+
+
+@dataclass
+class _ListEntry:
+    """The lightweight fields a listing query filters and orders by."""
+
+    id: str
+    status: str
+    updated_at: str
+    context_id: Any = None
+
+
+def _entry_context_id(input_message: Any) -> Any:
+    if isinstance(input_message, dict):
+        return input_message.get("contextId")
+    return None
+
+
+def _select_page(
+    entries: list[_ListEntry],
+    *,
+    limit: int,
+    offset: int,
+    context_id: str,
+    internal_statuses: tuple[str, ...] | None,
+    status_after: datetime | None,
+) -> tuple[list[str], int]:
+    """Filter, order and page listing entries; page ids plus total.
+
+    Filtering compares the same values the standard task shape
+    carries: the stored status (the caller passes the internal
+    statuses matching the requested standard state), the input
+    message's contextId and the status timestamp (updated_at).
+    Ordering is by status timestamp, most recently updated first;
+    the sort is stable, so entries sharing a timestamp keep the
+    store's creation order, and an entry whose timestamp cannot be
+    read sorts as the oldest and never passes a status_after filter.
+    """
+    selected: list[_ListEntry] = []
+    for entry in entries:
+        if internal_statuses is not None and entry.status not in internal_statuses:
+            continue
+        if context_id and entry.context_id != context_id:
+            continue
+        if status_after is not None:
+            parsed = _parse_timestamp(entry.updated_at)
+            if parsed is None or parsed < status_after:
+                continue
+        selected.append(entry)
+    selected.sort(
+        key=lambda entry: _parse_timestamp(entry.updated_at)
+        or datetime.min.replace(tzinfo=timezone.utc),
+        reverse=True,
+    )
+    total = len(selected)
+    start = max(0, int(offset))
+    page = selected[start : start + max(0, int(limit))]
+    return [entry.id for entry in page], total
+
+
 @runtime_checkable
 class TaskStore(Protocol):
     def create(self, rec: TaskRecord) -> None: ...
@@ -56,6 +130,16 @@ class TaskStore(Protocol):
     def get(self, task_id: str) -> Optional[TaskRecord]: ...
 
     def list(self, *, limit: int = 100, offset: int = 0) -> list[TaskRecord]: ...
+
+    def list_page(
+        self,
+        *,
+        limit: int = 100,
+        offset: int = 0,
+        context_id: str = "",
+        internal_statuses: tuple[str, ...] | None = None,
+        status_after: datetime | None = None,
+    ) -> tuple[list[TaskRecord], int]: ...
 
     def count(self) -> int: ...
 
@@ -100,6 +184,36 @@ class InMemoryTaskStore:
         with self._lock:
             ids = self._order[offset : offset + limit]
             return [self._tasks[i] for i in ids if i in self._tasks]
+
+    def list_page(
+        self,
+        *,
+        limit: int = 100,
+        offset: int = 0,
+        context_id: str = "",
+        internal_statuses: tuple[str, ...] | None = None,
+        status_after: datetime | None = None,
+    ) -> tuple[list[TaskRecord], int]:
+        with self._lock:
+            entries = [
+                _ListEntry(
+                    id=rec.id,
+                    status=rec.status,
+                    updated_at=rec.updated_at,
+                    context_id=_entry_context_id(rec.input_message),
+                )
+                for task_id in self._order
+                if (rec := self._tasks.get(task_id)) is not None
+            ]
+            ids, total = _select_page(
+                entries,
+                limit=limit,
+                offset=offset,
+                context_id=context_id,
+                internal_statuses=internal_statuses,
+                status_after=status_after,
+            )
+            return [self._tasks[i] for i in ids if i in self._tasks], total
 
     def count(self) -> int:
         with self._lock:
@@ -287,6 +401,51 @@ class SQLiteTaskStore:
                 (max(0, int(limit)), max(0, int(offset))),
             ).fetchall()
             return [self._record(row) for row in rows]
+
+    def list_page(
+        self,
+        *,
+        limit: int = 100,
+        offset: int = 0,
+        context_id: str = "",
+        internal_statuses: tuple[str, ...] | None = None,
+        status_after: datetime | None = None,
+    ) -> tuple[list[TaskRecord], int]:
+        with self._lock, self._connect() as conn:
+            # Only the fields the listing filters and orders by are
+            # read for the whole collection (the contextId is pulled
+            # out of the input message inside SQLite); the stored
+            # payloads are loaded solely for the requested page.
+            rows = conn.execute(
+                "SELECT id, status, updated_at, "
+                "json_extract(input_message, '$.contextId') AS context_id "
+                "FROM tasks ORDER BY created_at, id"
+            ).fetchall()
+            entries = [
+                _ListEntry(
+                    id=str(row["id"]),
+                    status=str(row["status"]),
+                    updated_at=str(row["updated_at"]),
+                    context_id=row["context_id"],
+                )
+                for row in rows
+            ]
+            ids, total = _select_page(
+                entries,
+                limit=limit,
+                offset=offset,
+                context_id=context_id,
+                internal_statuses=internal_statuses,
+                status_after=status_after,
+            )
+            if not ids:
+                return [], total
+            placeholders = ", ".join("?" for _ in ids)
+            page_rows = conn.execute(
+                f"SELECT * FROM tasks WHERE id IN ({placeholders})", ids
+            ).fetchall()
+            by_id = {str(row["id"]): self._record(row) for row in page_rows}
+            return [by_id[task_id] for task_id in ids if task_id in by_id], total
 
     def count(self) -> int:
         with self._lock, self._connect() as conn:

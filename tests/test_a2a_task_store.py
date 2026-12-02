@@ -2,7 +2,12 @@ from __future__ import annotations
 
 import asyncio
 
-from uagent.a2a.task_store import InMemoryTaskStore, TaskRecord, TaskStatus
+from uagent.a2a.task_store import (
+    InMemoryTaskStore,
+    SQLiteTaskStore,
+    TaskRecord,
+    TaskStatus,
+)
 
 
 def test_task_store_allows_only_documented_transitions() -> None:
@@ -25,6 +30,86 @@ def test_late_worker_completion_cannot_overwrite_cancel() -> None:
         store.transition("t2", "IN_PROGRESS", "FAILED", error={"code": "late"}) is None
     )
     assert store.get("t2").status == "CANCELLED"
+
+
+def test_list_page_filters_orders_and_counts_before_paging(tmp_path) -> None:
+    from datetime import datetime, timezone
+
+    stores = [
+        InMemoryTaskStore(),
+        SQLiteTaskStore(str(tmp_path / "tasks.db")),
+    ]
+    for store in stores:
+        store.create(
+            TaskRecord(
+                id="old",
+                created_at="2026-01-01T00:00:00Z",
+                updated_at="2020-01-01T00:00:00Z",
+                status="SUCCEEDED",
+                input_message={"contextId": "ctx-a"},
+                output_message={"content": "old output"},
+            )
+        )
+        store.create(
+            TaskRecord(
+                id="failed",
+                created_at="2026-01-02T00:00:00Z",
+                updated_at="2026-06-01T00:00:00Z",
+                status="FAILED",
+                input_message={"contextId": "ctx-b"},
+            )
+        )
+        store.create(
+            TaskRecord(
+                id="boundary",
+                created_at="2026-01-03T00:00:00Z",
+                updated_at="2026-01-01T00:00:00Z",
+                status="SUCCEEDED",
+                input_message={"contextId": "ctx-b"},
+            )
+        )
+        store.create(
+            TaskRecord(
+                id="working",
+                created_at="2026-01-04T00:00:00Z",
+                updated_at="2026-03-01T00:00:00Z",
+                status="CANCEL_REQUESTED",
+                input_message={"contextId": "ctx-a"},
+            )
+        )
+
+        # No filters: newest status timestamp first, total is the
+        # whole collection, and the page holds only its own records.
+        page, total = store.list_page(limit=2, offset=0)
+        assert [rec.id for rec in page] == ["failed", "working"]
+        assert total == 4
+        page, total = store.list_page(limit=2, offset=2)
+        assert [rec.id for rec in page] == ["boundary", "old"]
+        assert total == 4
+
+        # Status and context filters apply before paging and counting.
+        page, total = store.list_page(
+            limit=1, offset=0, internal_statuses=("SUCCEEDED",)
+        )
+        assert [rec.id for rec in page] == ["boundary"]
+        assert total == 2
+        page, total = store.list_page(limit=10, offset=0, context_id="ctx-a")
+        assert [rec.id for rec in page] == ["working", "old"]
+        assert total == 2
+
+        # The status_after boundary is inclusive.
+        page, total = store.list_page(
+            limit=10,
+            offset=0,
+            status_after=datetime(2026, 1, 1, tzinfo=timezone.utc),
+        )
+        assert [rec.id for rec in page] == ["failed", "working", "boundary"]
+        assert total == 3
+
+        # A status no stored task can be in matches nothing.
+        page, total = store.list_page(limit=10, offset=0, internal_statuses=())
+        assert page == []
+        assert total == 0
 
 
 def test_runtime_handle_is_stored_without_being_api_data() -> None:
