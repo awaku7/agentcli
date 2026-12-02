@@ -628,7 +628,8 @@ def build_app(
         request: Request,
         _auth: dict[str, str] = Depends(require_bearer_auth),
     ):
-        # SSE stream of StreamResponse objects (task / statusUpdate).
+        # SSE stream of StreamResponse objects (task / statusUpdate /
+        # artifactUpdate).
         _validate_supplied_task_id(req)
         user_text = req.message.text_content()
         task_id = str(uuid4())
@@ -689,6 +690,22 @@ def build_app(
                     return
 
                 final = task_to_model(r, history_length=req.history_length())
+                # Deliver the result as artifact updates BEFORE the
+                # terminal status update: a standard client may stop
+                # processing once it sees the terminal state and the
+                # stream closes there, so the answer must not wait for
+                # a Task snapshot sent after it.
+                for artifact in final.artifacts:
+                    yield _emit(
+                        {
+                            "artifactUpdate": {
+                                "taskId": task_id,
+                                "contextId": final.contextId or "",
+                                "artifact": artifact.model_dump(),
+                                "lastChunk": True,
+                            }
+                        }
+                    )
                 yield _emit(
                     {
                         "statusUpdate": {
@@ -698,7 +715,6 @@ def build_app(
                         }
                     }
                 )
-                yield _emit({"task": final.model_dump()})
 
         return StreamingResponse(gen(), media_type="text/event-stream")
 

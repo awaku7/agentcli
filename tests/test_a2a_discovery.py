@@ -347,9 +347,66 @@ def test_history_length_limits_stream_response(state_dir: Path, monkeypatch) -> 
         if line.startswith("data: ")
     ]
     tasks = [event["task"] for event in events if "task" in event]
-    assert tasks[-1]["history"] and len(tasks[-1]["history"]) == 1
-    assert tasks[-1]["history"][0]["role"] == "ROLE_AGENT"
-    assert tasks[-1]["artifacts"][0]["parts"][0]["text"] == "echo: hello"
+    # The initial Task snapshot honors the limit (input message only).
+    assert tasks[0]["history"] and len(tasks[0]["history"]) == 1
+    assert tasks[0]["history"][0]["role"] == "ROLE_USER"
+    # The result arrives as an artifact update, which the limit never
+    # trims, so it stays retrievable even in the streamed response.
+    updates = [event["artifactUpdate"] for event in events if "artifactUpdate" in event]
+    assert updates[-1]["artifact"]["parts"][0]["text"] == "echo: hello"
+
+
+def test_stream_emits_artifact_update_before_terminal_status(
+    state_dir: Path, monkeypatch
+) -> None:
+    import json
+
+    from uagent.a2a import server as a2a_server
+
+    monkeypatch.setattr(
+        a2a_server,
+        "run_once",
+        lambda *, user_text, task_id: (
+            {"role": "assistant", "content": f"echo: {user_text}"},
+            None,
+        ),
+    )
+    app = build_app(credential_store=_store(), sandbox_required=False)
+    client = TestClient(app)
+    headers = {"Authorization": "Bearer stored-token"}
+
+    with client.stream(
+        "POST",
+        "/message:stream",
+        json={
+            "message": {
+                "messageId": "msg-1",
+                "role": "ROLE_USER",
+                "parts": [{"text": "hello"}],
+            }
+        },
+        headers=headers,
+    ) as response:
+        assert response.status_code == 200
+        body = "".join(response.iter_text())
+    events = [
+        json.loads(line[len("data: ") :])
+        for line in body.splitlines()
+        if line.startswith("data: ")
+    ]
+    kinds = [next(iter(event)) for event in events]
+    # A standard client may stop at the terminal status update and the
+    # stream closes there, so the artifact must arrive before it and
+    # no Task snapshot may follow it.
+    assert kinds[0] == "task"
+    assert kinds[-1] == "statusUpdate"
+    assert events[-1]["statusUpdate"]["status"]["state"] == "TASK_STATE_COMPLETED"
+    artifact_at = kinds.index("artifactUpdate")
+    assert artifact_at < len(kinds) - 1
+    update = events[artifact_at]["artifactUpdate"]
+    assert update["artifact"]["artifactId"].endswith(":artifact")
+    assert update["artifact"]["parts"][0]["text"] == "echo: hello"
+    assert update["lastChunk"] is True
 
 
 def test_get_subscribe_reaches_sse_route_not_generic_task_route(
