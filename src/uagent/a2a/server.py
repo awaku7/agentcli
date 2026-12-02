@@ -1008,65 +1008,59 @@ def build_app(
         # task shape the response carries, so it cannot drift from
         # what clients see. TASK_STATE_UNSPECIFIED filters nothing out.
         status_filter = status if status != "TASK_STATE_UNSPECIFIED" else ""
-        if contextId or status_filter or status_after is not None:
-            tasks = []
-            fetch_offset = 0
-            while True:
-                batch = store.list(limit=1000, offset=fetch_offset)
-                # The history limit only trims each task's history;
-                # contextId and status are unaffected, so one
-                # conversion serves both filtering and the response.
-                # includeArtifacts defaults to false in the standard
-                # ListTasks contract, so status-only polling does not
-                # download every task's output artifacts.
-                tasks.extend(
-                    task_to_model(
-                        t,
-                        history_length=historyLength,
-                        include_artifacts=includeArtifacts,
-                    )
-                    for t in batch
-                )
-                fetch_offset += len(batch)
-                if len(batch) < 1000:
-                    break
-            if contextId:
-                tasks = [t for t in tasks if t.contextId == contextId]
-            if status_filter:
-                tasks = [t for t in tasks if t.status.state == status_filter]
-            if status_after is not None:
-                # The standard ListTasks contract counts tasks whose
-                # status timestamp is at or after the given instant;
-                # a task whose timestamp cannot be read was not
-                # updated at or after it either.
-                tasks = [
-                    t
-                    for t in tasks
-                    if (task_ts := _parse_status_timestamp(t.status.timestamp or ""))
-                    is not None
-                    and task_ts >= status_after
-                ]
-            total = len(tasks)
-            items = tasks[effective_offset : effective_offset + effective_limit]
-            next_offset = effective_offset + len(items)
-            return ListTasksResponse(
-                tasks=items,
-                nextPageToken=str(next_offset) if next_offset < total else "",
-                pageSize=effective_limit,
-                totalSize=total,
-            )
-        items = store.list(limit=effective_limit, offset=effective_offset)
-        total = store.count()
-        next_offset = effective_offset + len(items)
-        return ListTasksResponse(
-            tasks=[
+        tasks = []
+        fetch_offset = 0
+        while True:
+            batch = store.list(limit=1000, offset=fetch_offset)
+            # The history limit only trims each task's history;
+            # contextId and status are unaffected, so one
+            # conversion serves both filtering and the response.
+            # includeArtifacts defaults to false in the standard
+            # ListTasks contract, so status-only polling does not
+            # download every task's output artifacts.
+            tasks.extend(
                 task_to_model(
                     t,
                     history_length=historyLength,
                     include_artifacts=includeArtifacts,
                 )
-                for t in items
-            ],
+                for t in batch
+            )
+            fetch_offset += len(batch)
+            if len(batch) < 1000:
+                break
+        if contextId:
+            tasks = [t for t in tasks if t.contextId == contextId]
+        if status_filter:
+            tasks = [t for t in tasks if t.status.state == status_filter]
+        if status_after is not None:
+            # The standard ListTasks contract counts tasks whose
+            # status timestamp is at or after the given instant;
+            # a task whose timestamp cannot be read was not
+            # updated at or after it either.
+            tasks = [
+                t
+                for t in tasks
+                if (task_ts := _parse_status_timestamp(t.status.timestamp or ""))
+                is not None
+                and task_ts >= status_after
+            ]
+        # The standard ListTasks contract orders results by status
+        # timestamp, most recently updated first, so the first page
+        # shows the latest activity instead of the oldest tasks.
+        # The sort is stable, so tasks sharing a timestamp keep the
+        # store's creation order; a task whose timestamp cannot be
+        # read sorts as the oldest.
+        tasks.sort(
+            key=lambda t: _parse_status_timestamp(t.status.timestamp or "")
+            or datetime.min.replace(tzinfo=timezone.utc),
+            reverse=True,
+        )
+        total = len(tasks)
+        items = tasks[effective_offset : effective_offset + effective_limit]
+        next_offset = effective_offset + len(items)
+        return ListTasksResponse(
+            tasks=items,
             nextPageToken=str(next_offset) if next_offset < total else "",
             pageSize=effective_limit,
             totalSize=total,

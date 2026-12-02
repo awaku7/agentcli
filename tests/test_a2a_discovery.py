@@ -549,6 +549,69 @@ def test_list_tasks_filters_by_status_timestamp_after(
     assert listed.status_code == 400
 
 
+def test_list_tasks_orders_by_status_timestamp_descending(
+    state_dir: Path, monkeypatch
+) -> None:
+    from uagent.a2a import server as a2a_server
+    from uagent.a2a.task_store import InMemoryTaskStore
+
+    task_store = InMemoryTaskStore()
+    monkeypatch.setattr(a2a_server, "_build_task_store", lambda: task_store)
+    monkeypatch.setattr(
+        a2a_server,
+        "run_once",
+        lambda *, user_text, task_id: (
+            {"role": "assistant", "content": f"echo: {user_text}"},
+            None,
+        ),
+    )
+    app = build_app(credential_store=_store(), sandbox_required=False)
+    client = TestClient(app)
+    headers = {"Authorization": "Bearer stored-token"}
+
+    def _send(text: str) -> str:
+        response = client.post(
+            "/message:send",
+            json={
+                "message": {
+                    "messageId": f"msg-{text}",
+                    "contextId": "ctx-a",
+                    "role": "ROLE_USER",
+                    "parts": [{"text": text}],
+                }
+            },
+            headers=headers,
+        )
+        assert response.status_code == 200
+        return response.json()["task"]["id"]
+
+    old_id = _send("old")
+    recent_id = _send("recent")
+    old_record = task_store.get(old_id)
+    assert old_record is not None
+    old_record.updated_at = "2020-01-01T00:00:00Z"
+
+    # The standard contract orders by status timestamp, newest
+    # first: the first page holds the most recently updated task
+    # even though it was created second.
+    listed = client.get("/tasks", params={"pageSize": 1}, headers=headers)
+    body = listed.json()
+    assert [t["id"] for t in body["tasks"]] == [recent_id]
+    assert body["totalSize"] == 2
+    listed = client.get(
+        "/tasks",
+        params={"pageSize": 1, "pageToken": body["nextPageToken"]},
+        headers=headers,
+    )
+    assert [t["id"] for t in listed.json()["tasks"]] == [old_id]
+
+    # The filtered path orders the same way.
+    listed = client.get(
+        "/tasks", params={"status": "TASK_STATE_COMPLETED"}, headers=headers
+    )
+    assert [t["id"] for t in listed.json()["tasks"]] == [recent_id, old_id]
+
+
 def test_list_tasks_honors_include_artifacts(state_dir: Path, monkeypatch) -> None:
     from uagent.a2a import server as a2a_server
 
