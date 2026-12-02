@@ -127,11 +127,16 @@ class A2AClient:
         deadline = time.monotonic() + max(1.0, self.timeout_sec)
         while True:
             task = self.get_task(task_id)
-            status = task.get("status")
+            # Pre-upgrade servers wrap the task in a {"task": ...}
+            # envelope whose status is a plain legacy string; unwrap
+            # it before reading the status, as
+            # RemoteAgentRuntime.wait() does.
+            raw = task.get("task") or task
+            status = raw.get("status") if isinstance(raw, dict) else None
             state = (
-                str(status.get("state") or "")
+                str(status.get("state") or "").upper()
                 if isinstance(status, dict)
-                else str(status or "")
+                else str(status or "").upper()
             )
             if state in terminal:
                 return task

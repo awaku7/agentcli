@@ -633,6 +633,44 @@ def test_client_subscribe_uses_post_per_standard_binding(
     assert events == [{"task": {"id": "t-1"}}]
 
 
+def test_client_poll_unwraps_legacy_task_envelope(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import httpx
+
+    from uagent.a2a.client import A2AClient
+
+    # httpx.Client reads proxy settings from the environment; keep the
+    # recorded request independent of the machine running the test.
+    for name in (
+        "HTTP_PROXY",
+        "HTTPS_PROXY",
+        "http_proxy",
+        "https_proxy",
+        "NO_PROXY",
+        "no_proxy",
+    ):
+        monkeypatch.delenv(name, raising=False)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        # Pre-upgrade servers answer GET /tasks/{id} with the task
+        # wrapped in an envelope and a plain legacy status string.
+        return httpx.Response(200, json={"task": {"id": "t-1", "status": "SUCCEEDED"}})
+
+    client = A2AClient(base_url="http://a2a.example", token="<redacted>")
+    client._client = httpx.Client(
+        base_url="http://a2a.example", transport=httpx.MockTransport(handler)
+    )
+    try:
+        # The already-completed legacy task must be recognised on the
+        # first poll instead of polling until TimeoutError.
+        task = client.poll_task(task_id="t-1", interval_ms=50)
+    finally:
+        client.close()
+
+    assert task == {"task": {"id": "t-1", "status": "SUCCEEDED"}}
+
+
 def test_legacy_content_message_is_converted_not_dropped(
     state_dir: Path, monkeypatch
 ) -> None:
