@@ -47,6 +47,13 @@ from ..runtime.runtime_env import validate_or_exit_startup_env
 from ..runtime.logging_setup import bind_event_context, log_event, reset_event_context
 from ..runtime.observability.bootstrap import get_observability_backend
 from .auth import require_bearer_auth
+from .discovery import (
+    A2A_PROTOCOL_VERSION,
+    EXTENSION_URI,
+    SSDP_SERVICE_TYPE,
+    load_or_create_identity,
+    note_agent_start,
+)
 from .engine import run_once
 from .errors import A2AHttpError, aip193_error
 from .models import (
@@ -70,6 +77,11 @@ from ..runtime.sub_agent_jobs import (
     SubAgentJobOwner,
     SubAgentJobSettings,
 )
+
+try:
+    from .. import __version__ as _UAG_VERSION
+except Exception:  # pragma: no cover - source tree without metadata
+    _UAG_VERSION = "unknown"
 
 
 def _bool_env(name: str, default: bool = False) -> bool:
@@ -351,9 +363,14 @@ def build_app(
             ),
         )
 
-    @app.get("/.well-known/agent-card.json")
-    async def agent_card() -> dict[str, Any]:
-        # Best-effort card. Extended fields can be added later.
+    def _agent_card_payload() -> dict[str, Any]:
+        # Standard A2A Agent Card (see the UPnP discovery extension
+        # draft, Section 4): protocolVersion and the implementation
+        # version are distinct, the vendor is named in provider, and
+        # authentication is declared in securitySchemes /
+        # securityRequirements. The discovery extension is declared
+        # with the persistent agent UUID so clients can verify what
+        # they found over SSDP (or by manual registration).
         base_url = (env_get("UAGENT_A2A_PUBLIC_BASE_URL", "") or "").strip()
         if not base_url:
             host = (env_get("UAGENT_A2A_HOST", "0.0.0.0") or "0.0.0.0").strip()
@@ -362,37 +379,72 @@ def build_app(
             hint_host = "127.0.0.1" if host == "0.0.0.0" else host
             base_url = f"http://{hint_host}:{port}"
 
+        identity = load_or_create_identity()
         return {
+            "protocolVersion": A2A_PROTOCOL_VERSION,
             "name": "uagent",
             "description": "uagent A2A server",
-            "version": "0.1",
-            "endpoints": {
-                "sendMessage": f"{base_url}/message:send",
-                "streamMessage": f"{base_url}/message:stream",
-                "getTask": f"{base_url}/tasks/{{id}}",
-                "listTasks": f"{base_url}/tasks",
-                "cancelTask": f"{base_url}/tasks/{{id}}:cancel",
-                "subscribeTask": f"{base_url}/tasks/{{id}}:subscribe",
-                "extendedAgentCard": f"{base_url}/extendedAgentCard",
+            "version": _UAG_VERSION,
+            "provider": {
+                "organization": "UAG Project",
+                "url": "https://github.com/awaku7/agentcli",
             },
-            "authentication": {
-                "type": "bearer",
-                "tokenEnv": "UAGENT_A2A_TOKEN",
+            "url": base_url,
+            "preferredTransport": "HTTP+JSON",
+            "supportedInterfaces": [
+                {
+                    "url": base_url,
+                    "transport": "HTTP+JSON",
+                    "protocolVersion": A2A_PROTOCOL_VERSION,
+                }
+            ],
+            "capabilities": {
+                "streaming": True,
+                "extensions": [
+                    {
+                        "uri": EXTENSION_URI,
+                        "description": (
+                            "Announces this agent on the local network via "
+                            "UPnP (SSDP) so clients can discover and "
+                            "register it."
+                        ),
+                        "required": False,
+                        "params": {
+                            "serviceType": SSDP_SERVICE_TYPE,
+                            "agentUuid": identity.agent_uuid,
+                        },
+                    }
+                ],
             },
+            "securitySchemes": {
+                "bearer": {"type": "http", "scheme": "bearer"},
+            },
+            "securityRequirements": [{"schemes": {"bearer": []}}],
+            "defaultInputModes": ["text/plain"],
+            "defaultOutputModes": ["text/plain"],
+            "skills": [
+                {
+                    "id": "general",
+                    "name": "General assistance",
+                    "description": (
+                        "Answers questions and runs tasks on this machine."
+                    ),
+                    "tags": ["general"],
+                }
+            ],
         }
+
+    @app.get("/.well-known/agent-card.json")
+    async def agent_card() -> dict[str, Any]:
+        return _agent_card_payload()
 
     @app.get("/extendedAgentCard")
     async def extended_agent_card(
         _auth: Any = Depends(require_bearer_auth),
     ) -> dict[str, Any]:
-        # Future: include tools, capabilities, extensions.
-        return {
-            "name": "uagent",
-            "capabilities": {
-                "tools": True,
-                "streaming": True,
-            },
-        }
+        # The extended card is the authenticated form of the agent
+        # card; it carries the same standard content.
+        return _agent_card_payload()
 
     async def _execute_task(task_id: str, user_text: str) -> None:
         runtime = store.runtime(task_id)
@@ -904,6 +956,21 @@ def main(argv: Optional[list[str]] = None) -> None:
         os.environ["UAGENT_COMPUTER_USE"] = "1" if args.computer_use else "0"
     configure_decision_settings(cli_provider=getattr(args, "decision_provider", None))
     validate_or_exit_startup_env(context="a2a")
+
+    # Record this server start for the discovery extension: the agent
+    # UUID persists across starts, the boot ID increases (see
+    # a2a/discovery.py). Failures here must not block the server.
+    try:
+        identity = note_agent_start()
+        print(
+            f"[a2a] agent_uuid={identity.agent_uuid} boot_id={identity.boot_id}",
+            file=sys.stderr,
+        )
+    except Exception as exc:
+        print(
+            f"[a2a] agent identity unavailable: {type(exc).__name__}: {exc}",
+            file=sys.stderr,
+        )
 
     # Repair a stale llmcapa before the first capability lookup
     # (see llmcapa_util.ensure_llmcapa_version).
