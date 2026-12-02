@@ -1398,10 +1398,11 @@ def main(argv: Optional[list[str]] = None) -> None:
     identity: AgentIdentity | None = None
     try:
         # Persist the actual listen port (after the fallback above)
-        # with the identity, so same-machine discovery in a separate
-        # client process probes the port this server really bound,
-        # not the client's own UAGENT_A2A_PORT.
-        identity = note_agent_start(port=int(args.port))
+        # and bind host with the identity, so same-machine discovery
+        # in a separate client process probes the address and port
+        # this server really bound, not the client's own
+        # UAGENT_A2A_PORT or an assumed 127.0.0.1.
+        identity = note_agent_start(port=int(args.port), host=str(args.host))
         print(
             f"[a2a] agent_uuid={identity.agent_uuid} boot_id={identity.boot_id}",
             file=sys.stderr,

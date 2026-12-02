@@ -543,7 +543,15 @@ def run_tool(args: dict[str, Any]) -> str:
                     entry[key] = fields[key]
             token_plain = get_str(args, "token", "")
             if token_plain:
-                credential_name = f"a2a/{entry_name}"
+                # The credential slot is keyed by the agent UUID,
+                # never by the display name: a card (or a requested
+                # name) called "default" would otherwise write to
+                # a2a/default, silently replacing the shared default
+                # credential that A2AClient and the local server's
+                # bearer auth resolve. The UUID namespace also keeps
+                # one stable slot per agent across renames and
+                # re-registrations.
+                credential_name = f"a2a/agent-{candidate.agent_uuid}"
                 _store_a2a_credential(credential_name, token_plain)
                 entry["credential_name"] = credential_name
                 entry["token"] = None

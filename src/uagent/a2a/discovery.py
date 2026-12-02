@@ -52,6 +52,13 @@ class AgentIdentity:
     # not part of the wire identity (UUID and boot ID) and stays
     # ``None`` for identity files written before it existed.
     port: int | None = None
+    # The host the server actually bound at its last start, kept
+    # for the same reason as the port: a server bound to one
+    # specific interface address is not listening on 127.0.0.1, so
+    # discarding the host makes the same-machine fallback probe an
+    # address where nothing answers. Also local bookkeeping only,
+    # and ``None`` for identity files written before it existed.
+    host: str | None = None
 
 
 def _read_identity(path: Path) -> AgentIdentity | None:
@@ -74,7 +81,26 @@ def _read_identity(path: Path) -> AgentIdentity | None:
     port = data.get("port")
     if not isinstance(port, int) or isinstance(port, bool) or not 1 <= port <= 65535:
         port = None
-    return AgentIdentity(agent_uuid=str(parsed), boot_id=boot_id, port=port)
+    host = data.get("host")
+    if not isinstance(host, str) or not _is_plausible_host(host):
+        host = None
+    else:
+        host = host.strip()
+    return AgentIdentity(agent_uuid=str(parsed), boot_id=boot_id, port=port, host=host)
+
+
+def _is_plausible_host(host: str) -> bool:
+    """Whether a recorded host can safely name a URL authority.
+
+    The identity file is local bookkeeping, but the host is later
+    interpolated into a card URL: reject anything that could break
+    out of the authority (path/query/fragment delimiters, userinfo,
+    whitespace) instead of probing a crafted address.
+    """
+    text = host.strip()
+    if not text or len(text) > 255:
+        return False
+    return not any(ch.isspace() or ch in "/?#@" for ch in text)
 
 
 def _write_identity(path: Path, identity: AgentIdentity) -> None:
@@ -86,6 +112,8 @@ def _write_identity(path: Path, identity: AgentIdentity) -> None:
     }
     if identity.port is not None:
         payload["port"] = identity.port
+    if identity.host is not None:
+        payload["host"] = identity.host
     tmp.write_text(
         json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
@@ -112,7 +140,7 @@ def load_or_create_identity(path: Path | None = None) -> AgentIdentity:
 
 
 def note_agent_start(
-    path: Path | None = None, *, port: int | None = None
+    path: Path | None = None, *, port: int | None = None, host: str | None = None
 ) -> AgentIdentity:
     """Record a server start: same UUID, boot ID increased by one.
 
@@ -124,16 +152,26 @@ def note_agent_start(
     pass a port keeps the previously recorded one; passing a port
     outside the valid range (for example 0, an OS-assigned
     ephemeral port the server cannot know in advance) clears it.
+
+    The same applies to ``host``: pass the address the server
+    actually binds so the same-machine fallback probes that
+    address rather than always assuming 127.0.0.1. A caller that
+    does not pass a host keeps the previously recorded one;
+    passing an empty or implausible host clears it.
     """
     target = path if path is not None else identity_path()
     current = load_or_create_identity(target)
     recorded_port = current.port
     if port is not None:
         recorded_port = port if 1 <= port <= 65535 else None
+    recorded_host = current.host
+    if host is not None:
+        recorded_host = host.strip() if _is_plausible_host(host) else None
     started = AgentIdentity(
         agent_uuid=current.agent_uuid,
         boot_id=current.boot_id + 1,
         port=recorded_port,
+        host=recorded_host,
     )
     _write_identity(target, started)
     return started

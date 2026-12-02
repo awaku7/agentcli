@@ -22,9 +22,15 @@ from uagent.tools import a2a_servers_tool
 EXAMPLE_UUID = "3f6b2c90-6f5f-4c1e-9d3a-2b7f0a1c8e55"
 
 
-def _card(base_url: str, *, version: str = "0.9.0", uuid: str = EXAMPLE_UUID) -> dict:
+def _card(
+    base_url: str,
+    *,
+    version: str = "0.9.0",
+    uuid: str = EXAMPLE_UUID,
+    name: str = "uagent",
+) -> dict:
     return {
-        "name": "uagent",
+        "name": name,
         "description": "uagent A2A server",
         "version": version,
         "supportedInterfaces": [
@@ -103,7 +109,7 @@ def test_register_stores_a_credential_reference_only(tool_env) -> None:
     assert result["ok"] is True
     assert result["action"] == "created"
     assert result["name"] == "uagent"
-    assert result["credential_name"] == "a2a/uagent"
+    assert result["credential_name"] == f"a2a/agent-{EXAMPLE_UUID}"
     assert result["confirmation_code"]
 
     entry = _registry(tmp_path)["servers"][0]
@@ -112,13 +118,55 @@ def test_register_stores_a_credential_reference_only(tool_env) -> None:
     assert entry["token"] is None
     assert "secret-token" not in json.dumps(entry)
 
-    credential = store.get("a2a/uagent")
+    credential = store.get(f"a2a/agent-{EXAMPLE_UUID}")
     assert credential is not None
     assert credential.secret == "secret-token"
 
     profile = a2a_servers_tool.resolve_profile("uagent")
     assert profile["token"] == "secret-token"
     assert profile["base_url"] == base_url
+
+
+def test_register_named_default_keeps_the_shared_default_credential(
+    tool_env,
+) -> None:
+    # Regression (P1): registration keyed the credential slot by the
+    # display name, so a card named "default" (or an explicit name
+    # of "default") wrote its token to a2a/default -- the shared
+    # default credential A2AClient and the local server's bearer
+    # auth resolve -- silently replacing it even with an otherwise
+    # empty registry. The slot is now keyed by the agent UUID.
+    from uagent.auth.credential_store import Credential, CredentialKind
+
+    base_url, store, _tmp_path = tool_env
+    store.set(
+        Credential(
+            name="a2a/default",
+            kind=CredentialKind.A2A,
+            secret="shared-token",
+        )
+    )
+    _CardHandler.body = json.dumps(_card(base_url, name="default")).encode()
+    result = _run(
+        {
+            "action": "register",
+            "card_url": base_url + "/.well-known/agent-card.json",
+            "token": "secret-token",
+        }
+    )
+    assert result["ok"] is True
+    assert result["name"] == "default"
+    assert result["credential_name"] == f"a2a/agent-{EXAMPLE_UUID}"
+
+    shared = store.get("a2a/default")
+    assert shared is not None
+    assert shared.secret == "shared-token"
+    own = store.get(f"a2a/agent-{EXAMPLE_UUID}")
+    assert own is not None
+    assert own.secret == "secret-token"
+    # The registered profile still resolves to its own token.
+    profile = a2a_servers_tool.resolve_profile("default")
+    assert profile["token"] == "secret-token"
 
 
 def test_register_accepts_a_base_url(tool_env) -> None:

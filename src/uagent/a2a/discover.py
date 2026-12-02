@@ -273,6 +273,27 @@ class SsdpSearcher:
             pass
 
 
+def _local_probe_host(recorded_host: Optional[str]) -> str:
+    """The host to probe for a same-machine server.
+
+    A wildcard bind is reached through the matching loopback
+    address (an IPv6 wildcard listener may be IPv6-only, so the
+    IPv4 loopback would never reach it); any other recorded host
+    -- a specific interface address such as 127.0.0.2, a LAN
+    address, or a hostname -- is probed as recorded, because a
+    server bound only there is not listening on 127.0.0.1. IPv6
+    literals are bracketed for the URL.
+    """
+    host = (recorded_host or "").strip()
+    if host in ("", "0.0.0.0"):
+        return "127.0.0.1"
+    if host == "::":
+        return "[::1]"
+    if ":" in host and not host.startswith("["):
+        return f"[{host}]"
+    return host
+
+
 def local_agent() -> Optional[DiscoveredAgent]:
     """The server on this machine, from the shared identity file.
 
@@ -297,7 +318,11 @@ def local_agent() -> Optional[DiscoveredAgent]:
             port = int(env_get("UAGENT_A2A_PORT", "8765") or "8765")
         except ValueError:
             port = 8765
-    location = f"http://127.0.0.1:{port}{CARD_PATH}"
+    # The same applies to the recorded host: a server bound only to
+    # a specific interface address is not listening on 127.0.0.1.
+    # Identity files written before the host was recorded fall back
+    # to the loopback assumption inside _local_probe_host.
+    location = f"http://{_local_probe_host(identity.host)}:{port}{CARD_PATH}"
     return DiscoveredAgent(
         agent_uuid=identity.agent_uuid,
         locations=[location],

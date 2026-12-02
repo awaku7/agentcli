@@ -55,6 +55,22 @@ def test_note_agent_start_records_the_listen_port(state_dir: Path) -> None:
     assert discovery.note_agent_start(port=0).port is None
 
 
+def test_note_agent_start_records_the_listen_host(state_dir: Path) -> None:
+    started = discovery.note_agent_start(host="127.0.0.2")
+    assert started.host == "127.0.0.2"
+    # Like the port, the recorded host survives a plain load and a
+    # later start that does not pass a host, and is replaced when a
+    # new host is passed.
+    assert discovery.load_or_create_identity().host == "127.0.0.2"
+    assert discovery.note_agent_start().host == "127.0.0.2"
+    assert discovery.note_agent_start(host="0.0.0.0").host == "0.0.0.0"
+    # An empty host cannot name the listener: it clears the stale
+    # host instead of pointing clients at an empty address.
+    assert discovery.note_agent_start(host="").host is None
+    # A host that could break out of a URL authority is not kept.
+    assert discovery.note_agent_start(host="127.0.0.1/evil").host is None
+
+
 def test_identity_file_without_a_port_loads_with_none(state_dir: Path) -> None:
     path = discovery.identity_path()
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -65,6 +81,7 @@ def test_identity_file_without_a_port_loads_with_none(state_dir: Path) -> None:
     identity = discovery.load_or_create_identity()
     assert identity.boot_id == 2
     assert identity.port is None
+    assert identity.host is None
 
 
 def test_identity_corrupt_file_is_replaced(state_dir: Path) -> None:

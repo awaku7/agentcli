@@ -420,6 +420,46 @@ def test_local_agent_uses_the_recorded_port_over_the_client_env(
     assert agent.locations == ["http://127.0.0.1:9999/.well-known/agent-card.json"]
 
 
+def test_local_agent_uses_the_recorded_host(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Regression (P2): the identity file recorded only the port, so
+    # the same-machine fallback always probed 127.0.0.1 -- where a
+    # server bound only to a specific interface address (here
+    # 127.0.0.2) is not listening. The recorded host now wins.
+    identity_file = tmp_path / "agent_identity.json"
+    started = note_agent_start(identity_file, port=9999, host="127.0.0.2")
+    monkeypatch.setattr(discover, "identity_path", lambda: identity_file)
+    agent = discover.local_agent()
+    assert agent is not None
+    assert agent.agent_uuid == started.agent_uuid
+    assert agent.locations == ["http://127.0.0.2:9999/.well-known/agent-card.json"]
+
+
+def test_local_agent_maps_wildcard_hosts_to_loopback(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    identity_file = tmp_path / "agent_identity.json"
+    monkeypatch.setattr(discover, "identity_path", lambda: identity_file)
+
+    note_agent_start(identity_file, port=9999, host="0.0.0.0")
+    agent = discover.local_agent()
+    assert agent is not None
+    assert agent.locations == ["http://127.0.0.1:9999/.well-known/agent-card.json"]
+
+    # An IPv6 wildcard listener may be IPv6-only: probe [::1], and
+    # bracket a recorded IPv6 literal for the URL.
+    note_agent_start(identity_file, port=9999, host="::")
+    agent = discover.local_agent()
+    assert agent is not None
+    assert agent.locations == ["http://[::1]:9999/.well-known/agent-card.json"]
+
+    note_agent_start(identity_file, port=9999, host="::1")
+    agent = discover.local_agent()
+    assert agent is not None
+    assert agent.locations == ["http://[::1]:9999/.well-known/agent-card.json"]
+
+
 def test_collect_candidates_falls_back_to_the_local_agent(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, card_server
 ) -> None:
