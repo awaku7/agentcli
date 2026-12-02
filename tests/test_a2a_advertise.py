@@ -312,6 +312,46 @@ def test_advertiser_answers_search_from_an_allowed_subnet() -> None:
     assert headers["st"] == "urn:ukawa.biz:service:a2a-agent:1"
 
 
+def _resolver(endpoints, by_ifindex) -> SsdpAdvertiser:
+    advertiser = SsdpAdvertiser(
+        IDENTITY,
+        agent_port=8765,
+        endpoint_provider=lambda: endpoints,
+    )
+    advertiser._endpoints = list(endpoints)
+    advertiser._by_ifindex = dict(by_ifindex)
+    return advertiser
+
+
+def test_resolve_endpoint_rejects_a_known_excluded_interface() -> None:
+    # Discovery restricted to loopback: both candidates' interfaces
+    # are known, so a search received on any other interface index
+    # is rejected instead of falling back to the loopback endpoint.
+    advertiser = _resolver([LOOPBACK], {(socket.AF_INET, 1): LOOPBACK})
+    assert advertiser._resolve_endpoint(socket.AF_INET, 1, "127.0.0.1") == LOOPBACK
+    assert advertiser._resolve_endpoint(socket.AF_INET, 9, "192.168.1.50") is None
+    # No packet info keeps the loopback-aware fallback.
+    assert advertiser._resolve_endpoint(socket.AF_INET, None, "127.0.0.1") == LOOPBACK
+
+
+def test_resolve_endpoint_picks_the_receiving_interface() -> None:
+    by_ifindex = {(socket.AF_INET, 1): LOOPBACK, (socket.AF_INET, 2): LAN}
+    advertiser = _resolver([LAN, LOOPBACK], by_ifindex)
+    assert advertiser._resolve_endpoint(socket.AF_INET, 2, "192.168.1.50") == LAN
+    assert advertiser._resolve_endpoint(socket.AF_INET, 9, "192.168.1.50") is None
+    assert advertiser._resolve_endpoint(socket.AF_INET, None, "192.168.1.50") == LAN
+    assert advertiser._resolve_endpoint(socket.AF_INET, None, "127.0.0.1") == LOOPBACK
+
+
+def test_resolve_endpoint_falls_back_when_an_interface_is_unmapped() -> None:
+    # An endpoint without a resolvable interface index (specific
+    # bind address / hostname fallback) cannot be ruled out by
+    # packet info, so the fallback still applies.
+    unmapped = Endpoint(None, "192.168.1.20", socket.AF_INET)
+    advertiser = _resolver([unmapped], {})
+    assert advertiser._resolve_endpoint(socket.AF_INET, 9, "192.168.1.50") == unmapped
+
+
 def test_advertiser_start_stop_is_clean() -> None:
     advertiser = _loopback_advertiser(_free_udp_port())
     assert advertiser.start() == 1

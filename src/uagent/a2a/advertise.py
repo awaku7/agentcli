@@ -16,7 +16,9 @@ Design notes:
   on Linux, so per-interface receive binds would silently miss
   searches.  The receiving interface is recovered from packet
   info (IP_PKTINFO / IPV6_PKTINFO) where the platform provides
-  it, with a loopback-aware fallback where it does not.
+  it, with a loopback-aware fallback where it does not.  A search
+  whose receiving interface is known and is not a selected
+  interface is not answered at all.
 - Announcements are sent per interface with the multicast
   interface set to that interface, so the LOCATION in each
   announcement is the Agent Card URL on that interface's own
@@ -609,6 +611,20 @@ class SsdpAdvertiser:
             endpoint = self._by_ifindex.get((family, ifindex))
             if endpoint is not None:
                 return endpoint
+            # Packet info names the receiving interface and it is
+            # not one of the selected endpoints: the search arrived
+            # on an excluded interface and must not be answered.
+            # Reject only when every candidate's interface is known,
+            # so endpoints without a resolvable index (a specific
+            # bind address, hostname fallback) still fall through
+            # to the no-packet-info handling below.
+            mapped = {
+                ep
+                for (ep_family, _index), ep in self._by_ifindex.items()
+                if ep_family == family
+            }
+            if mapped and all(ep in mapped for ep in candidates):
+                return None
         if len(candidates) == 1:
             return candidates[0]
         # No packet info: a loopback sender is after the loopback
