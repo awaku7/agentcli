@@ -46,6 +46,12 @@ def identity_path() -> Path:
 class AgentIdentity:
     agent_uuid: str
     boot_id: int
+    # The port the server actually listened on at its last start,
+    # recorded so a same-machine client can find it again (see
+    # discover.local_agent). This is local bookkeeping only: it is
+    # not part of the wire identity (UUID and boot ID) and stays
+    # ``None`` for identity files written before it existed.
+    port: int | None = None
 
 
 def _read_identity(path: Path) -> AgentIdentity | None:
@@ -65,19 +71,23 @@ def _read_identity(path: Path) -> AgentIdentity | None:
     boot_id = data.get("boot_id")
     if not isinstance(boot_id, int) or isinstance(boot_id, bool) or boot_id < 0:
         boot_id = 0
-    return AgentIdentity(agent_uuid=str(parsed), boot_id=boot_id)
+    port = data.get("port")
+    if not isinstance(port, int) or isinstance(port, bool) or not 1 <= port <= 65535:
+        port = None
+    return AgentIdentity(agent_uuid=str(parsed), boot_id=boot_id, port=port)
 
 
 def _write_identity(path: Path, identity: AgentIdentity) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tmp")
+    payload: dict[str, object] = {
+        "agent_uuid": identity.agent_uuid,
+        "boot_id": identity.boot_id,
+    }
+    if identity.port is not None:
+        payload["port"] = identity.port
     tmp.write_text(
-        json.dumps(
-            {"agent_uuid": identity.agent_uuid, "boot_id": identity.boot_id},
-            ensure_ascii=False,
-            indent=2,
-        )
-        + "\n",
+        json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
     os.replace(tmp, path)
@@ -101,11 +111,30 @@ def load_or_create_identity(path: Path | None = None) -> AgentIdentity:
     return created
 
 
-def note_agent_start(path: Path | None = None) -> AgentIdentity:
-    """Record a server start: same UUID, boot ID increased by one."""
+def note_agent_start(
+    path: Path | None = None, *, port: int | None = None
+) -> AgentIdentity:
+    """Record a server start: same UUID, boot ID increased by one.
+
+    When the caller knows the port the server will actually listen
+    on (after any port fallback), pass it as ``port`` so it is
+    persisted with the identity: the server and a same-machine
+    client are separate processes, so the client's environment
+    cannot be trusted to name that port. A caller that does not
+    pass a port keeps the previously recorded one; passing a port
+    outside the valid range (for example 0, an OS-assigned
+    ephemeral port the server cannot know in advance) clears it.
+    """
     target = path if path is not None else identity_path()
     current = load_or_create_identity(target)
-    started = AgentIdentity(agent_uuid=current.agent_uuid, boot_id=current.boot_id + 1)
+    recorded_port = current.port
+    if port is not None:
+        recorded_port = port if 1 <= port <= 65535 else None
+    started = AgentIdentity(
+        agent_uuid=current.agent_uuid,
+        boot_id=current.boot_id + 1,
+        port=recorded_port,
+    )
     _write_identity(target, started)
     return started
 

@@ -224,6 +224,34 @@ def test_card_base_url_selects_the_http_json_interface() -> None:
     assert discover.card_base_url(card, url) == "http://192.168.1.20:8765"
 
 
+def test_card_base_url_rejects_a_malformed_interface_url() -> None:
+    # urlparse raises ValueError on a malformed bracketed host; that
+    # must surface as CardError so the candidate is rejected, not as
+    # an exception escaping discovery.
+    card = _card()
+    card["supportedInterfaces"][0]["url"] = "http://[broken"
+    url = "http://192.168.1.20:8765/.well-known/agent-card.json"
+    with pytest.raises(discover.CardError):
+        discover.card_base_url(card, url)
+
+
+def test_evaluate_candidate_isolates_a_malformed_interface_url(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # One responder's malformed card must not fail the whole
+    # discovery run: the candidate carries the error instead.
+    card = _card()
+    card["supportedInterfaces"][0]["url"] = "http://[broken"
+    raw = json.dumps(card).encode()
+    monkeypatch.setattr(discover, "fetch_card", lambda url: (raw, card))
+    agent = discover.DiscoveredAgent(
+        agent_uuid=EXAMPLE_UUID, locations=["http://192.168.1.20:8765/card"]
+    )
+    candidate = discover.evaluate_candidate(agent)
+    assert candidate.error is not None
+    assert candidate.fingerprint is None
+
+
 def test_card_base_url_rejects_a_card_without_http_json() -> None:
     # A card whose interfaces are all other bindings offers no
     # endpoint this client can use; reject it instead of
@@ -373,6 +401,23 @@ def test_local_agent_comes_from_the_identity_file(
     assert agent.agent_uuid == started.agent_uuid
     assert agent.locations == ["http://127.0.0.1:9999/.well-known/agent-card.json"]
     assert agent.source == "local"
+
+
+def test_local_agent_uses_the_recorded_port_over_the_client_env(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The server and the client are separate processes: when the
+    # server was started on a nondefault port (or moved by the port
+    # fallback), the port it recorded in the identity file wins over
+    # this process's own UAGENT_A2A_PORT.
+    identity_file = tmp_path / "agent_identity.json"
+    started = note_agent_start(identity_file, port=9999)
+    monkeypatch.setattr(discover, "identity_path", lambda: identity_file)
+    monkeypatch.setenv("UAGENT_A2A_PORT", "1111")
+    agent = discover.local_agent()
+    assert agent is not None
+    assert agent.agent_uuid == started.agent_uuid
+    assert agent.locations == ["http://127.0.0.1:9999/.well-known/agent-card.json"]
 
 
 def test_collect_candidates_falls_back_to_the_local_agent(

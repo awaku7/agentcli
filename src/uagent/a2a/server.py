@@ -1397,7 +1397,11 @@ def main(argv: Optional[list[str]] = None) -> None:
     # a2a/discovery.py). Failures here must not block the server.
     identity: AgentIdentity | None = None
     try:
-        identity = note_agent_start()
+        # Persist the actual listen port (after the fallback above)
+        # with the identity, so same-machine discovery in a separate
+        # client process probes the port this server really bound,
+        # not the client's own UAGENT_A2A_PORT.
+        identity = note_agent_start(port=int(args.port))
         print(
             f"[a2a] agent_uuid={identity.agent_uuid} boot_id={identity.boot_id}",
             file=sys.stderr,

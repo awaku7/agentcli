@@ -284,10 +284,19 @@ def local_agent() -> Optional[DiscoveredAgent]:
     identity = _read_identity(identity_path())
     if identity is None:
         return None
-    try:
-        port = int(env_get("UAGENT_A2A_PORT", "8765") or "8765")
-    except ValueError:
-        port = 8765
+    # The port the server recorded at its last start wins: the
+    # server may have been started with a nondefault --port or
+    # moved by the port fallback, and that choice lives only in the
+    # server process's environment, not this client's. The client's
+    # own UAGENT_A2A_PORT is only a fallback for identity files
+    # written before the port was recorded.
+    if identity.port is not None:
+        port = identity.port
+    else:
+        try:
+            port = int(env_get("UAGENT_A2A_PORT", "8765") or "8765")
+        except ValueError:
+            port = 8765
     location = f"http://127.0.0.1:{port}{CARD_PATH}"
     return DiscoveredAgent(
         agent_uuid=identity.agent_uuid,
@@ -416,12 +425,24 @@ def card_base_url(card: dict, card_url: str) -> str:
     declared loopback would point this client at its own machine.
     A deliberately declared public URL is kept as is.
     """
-    fetched = urlparse(card_url)
-    fetched_origin = (
-        f"{fetched.scheme}://{fetched.netloc}"
-        if fetched.scheme and fetched.netloc
-        else ""
-    )
+    # Both URLs are untrusted input (the card comes from an
+    # unauthenticated fetch, and the fetch URL from an SSDP message):
+    # urlparse raises ValueError on malformed bracketed hosts such
+    # as "http://[broken". A malformed fetch URL simply yields no
+    # origin to reconcile against; a malformed declared interface
+    # URL is a CardError below, so one bad card is isolated to its
+    # own candidate instead of failing all of discovery.
+    try:
+        fetched = urlparse(card_url)
+        fetched_host = (fetched.hostname or "").lower()
+        fetched_origin = (
+            f"{fetched.scheme}://{fetched.netloc}"
+            if fetched.scheme and fetched.netloc
+            else ""
+        )
+    except ValueError:
+        fetched_host = ""
+        fetched_origin = ""
     declared: Optional[str] = None
     interfaces = card.get("supportedInterfaces")
     if isinstance(interfaces, list):
@@ -445,8 +466,10 @@ def card_base_url(card: dict, card_url: str) -> str:
             raise CardError("card does not declare an HTTP+JSON interface")
     if declared is None:
         return fetched_origin or card_url.rstrip("/")
-    declared_host = (urlparse(declared).hostname or "").lower()
-    fetched_host = (fetched.hostname or "").lower()
+    try:
+        declared_host = (urlparse(declared).hostname or "").lower()
+    except ValueError as exc:
+        raise CardError("card declares a malformed HTTP+JSON interface URL") from exc
     if (
         declared_host in _LOOPBACK_OR_WILDCARD_HOSTS
         and fetched_host not in _LOOPBACK_OR_WILDCARD_HOSTS
