@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import asyncio
+import base64
+import binascii
 import json
 import sqlite3
 import threading
+from functools import cmp_to_key
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
@@ -49,6 +52,209 @@ class TaskRuntime:
     lifecycle: AgentLifecycle = field(default_factory=AgentLifecycle)
 
 
+def _parse_timestamp(value: str | None) -> datetime | None:
+    """Parse an ISO 8601 timestamp; a naive value is read as UTC."""
+    text = (value or "").strip()
+    if not text:
+        return None
+    if text.endswith(("Z", "z")):
+        text = text[:-1] + "+00:00"
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed
+
+
+@dataclass
+class _ListEntry:
+    """The lightweight fields a listing query filters and orders by."""
+
+    id: str
+    status: str
+    updated_at: str
+    context_id: Any = None
+    # The task's creation timestamp. Together with the task id it
+    # is the deterministic tie-breaker for entries sharing a status
+    # timestamp, in the ordering and in pagination cursors alike.
+    # Both values are fixed when the task is created and never
+    # change afterwards, so a task created between page requests
+    # cannot move an existing entry's position — unlike the entry's
+    # rank in a sorted enumeration, which a new task sorting ahead
+    # of it would shift.
+    created_at: str = ""
+
+
+def _entry_context_id(input_message: Any) -> Any:
+    if isinstance(input_message, dict):
+        return input_message.get("contextId")
+    return None
+
+
+def _listing_position(entry: _ListEntry) -> tuple[datetime, datetime, str]:
+    """An entry's position in the total listing order.
+
+    The position is the status timestamp, the creation timestamp
+    and the task id. A timestamp that cannot be read counts as the
+    oldest possible instant.
+    """
+    oldest = datetime.min.replace(tzinfo=timezone.utc)
+    return (
+        _parse_timestamp(entry.updated_at) or oldest,
+        _parse_timestamp(entry.created_at) or oldest,
+        entry.id,
+    )
+
+
+def _compare_positions(
+    first: tuple[datetime, datetime, str],
+    second: tuple[datetime, datetime, str],
+) -> int:
+    """Compare two listing positions in listing order.
+
+    Listing order is status timestamp, newest first; entries
+    sharing it keep creation order — creation timestamp, then task
+    id, both oldest first. Returns a negative value when ``first``
+    sorts before ``second``, a positive one when it sorts after,
+    and zero when the positions are the same entry's.
+    """
+    if first[0] != second[0]:
+        return -1 if first[0] > second[0] else 1
+    if first[1] != second[1]:
+        return -1 if first[1] < second[1] else 1
+    if first[2] != second[2]:
+        return -1 if first[2] < second[2] else 1
+    return 0
+
+
+def _encode_page_cursor(entry: _ListEntry) -> str:
+    """Encode an entry's sort position as an opaque page token.
+
+    The token carries the full sort position — the status
+    timestamp, the creation timestamp and the task id — not a
+    numeric offset or an enumeration rank, so a task updated or
+    created between listing requests cannot change the position
+    the token points at: a task that moves ahead of the cursor is
+    neither returned twice nor able to push a task that has not
+    been returned yet out of the remaining pages.
+    """
+    updated = _parse_timestamp(entry.updated_at)
+    created = _parse_timestamp(entry.created_at)
+    payload = json.dumps(
+        [
+            updated.isoformat() if updated is not None else None,
+            created.isoformat() if created is not None else None,
+            entry.id,
+        ],
+        separators=(",", ":"),
+    ).encode("utf-8")
+    return base64.urlsafe_b64encode(payload).decode("ascii").rstrip("=")
+
+
+def _decode_page_cursor(token: str) -> tuple[datetime, datetime, str]:
+    """Decode a page token back to its sort position.
+
+    Raises ValueError for anything that is not a token in the
+    current format; a client holding one restarts its listing
+    instead of resuming at a position that can no longer be read
+    exactly.
+    """
+    try:
+        padded = token + "=" * (-len(token) % 4)
+        payload = base64.urlsafe_b64decode(padded.encode("ascii"))
+        raw = json.loads(payload.decode("utf-8"))
+        if not isinstance(raw, list) or len(raw) != 3:
+            raise ValueError("page cursor is not valid")
+        raw_updated, raw_created, raw_id = raw
+        oldest = datetime.min.replace(tzinfo=timezone.utc)
+        timestamps: list[datetime] = []
+        for raw_timestamp in (raw_updated, raw_created):
+            if raw_timestamp is None:
+                timestamps.append(oldest)
+            elif isinstance(raw_timestamp, str):
+                timestamp = _parse_timestamp(raw_timestamp)
+                if timestamp is None:
+                    raise ValueError("page cursor timestamp is not valid")
+                timestamps.append(timestamp)
+            else:
+                raise ValueError("page cursor timestamp is not valid")
+        if not isinstance(raw_id, str) or not raw_id:
+            raise ValueError("page cursor task id is not valid")
+    except (ValueError, TypeError, binascii.Error, UnicodeDecodeError) as exc:
+        raise ValueError("pageToken is not valid") from exc
+    return (timestamps[0], timestamps[1], raw_id)
+
+
+def _select_page(
+    entries: list[_ListEntry],
+    *,
+    limit: int,
+    offset: int,
+    context_id: str,
+    internal_statuses: tuple[str, ...] | None,
+    status_after: datetime | None,
+    cursor: str = "",
+) -> tuple[list[str], int, str]:
+    """Filter, order and page listing entries.
+
+    Returns the page's ids, the filtered collection's total, and
+    the cursor token for the next page ("" when this page is the
+    last). Filtering compares the same values the standard task
+    shape carries: the stored status (the caller passes the
+    internal statuses matching the requested standard state), the
+    input message's contextId and the status timestamp
+    (updated_at). Ordering is by status timestamp, most recently
+    updated first, with the creation timestamp and the task id as
+    the tie-breaker.
+
+    With a cursor, the page holds the entries strictly after the
+    cursor's sort position in the current ordering; the offset is
+    only for requests that carry no cursor (the legacy
+    limit/offset parameters). A task updated mid-traversal moves
+    ahead of the cursor and is picked up by the next fresh
+    listing, instead of duplicating or displacing other tasks in
+    this one; a task created mid-traversal sorts by its own
+    immutable creation timestamp and id, so it likewise cannot
+    shift the entries around the cursor.
+    """
+    selected: list[_ListEntry] = []
+    for entry in entries:
+        if internal_statuses is not None and entry.status not in internal_statuses:
+            continue
+        if context_id and entry.context_id != context_id:
+            continue
+        if status_after is not None:
+            parsed = _parse_timestamp(entry.updated_at)
+            if parsed is None or parsed < status_after:
+                continue
+        selected.append(entry)
+    selected.sort(
+        key=cmp_to_key(
+            lambda first, second: _compare_positions(
+                _listing_position(first), _listing_position(second)
+            )
+        )
+    )
+    total = len(selected)
+    if cursor:
+        cursor_position = _decode_page_cursor(cursor)
+        selected = [
+            entry
+            for entry in selected
+            if _compare_positions(_listing_position(entry), cursor_position) > 0
+        ]
+        start = 0
+    else:
+        start = max(0, int(offset))
+    page = selected[start : start + max(0, int(limit))]
+    next_cursor = ""
+    if page and start + len(page) < len(selected):
+        next_cursor = _encode_page_cursor(page[-1])
+    return [entry.id for entry in page], total, next_cursor
+
+
 @runtime_checkable
 class TaskStore(Protocol):
     def create(self, rec: TaskRecord) -> None: ...
@@ -56,6 +262,19 @@ class TaskStore(Protocol):
     def get(self, task_id: str) -> Optional[TaskRecord]: ...
 
     def list(self, *, limit: int = 100, offset: int = 0) -> list[TaskRecord]: ...
+
+    def list_page(
+        self,
+        *,
+        limit: int = 100,
+        offset: int = 0,
+        context_id: str = "",
+        internal_statuses: tuple[str, ...] | None = None,
+        status_after: datetime | None = None,
+        cursor: str = "",
+    ) -> tuple[list[TaskRecord], int, str]: ...
+
+    def count(self) -> int: ...
 
     def update(self, task_id: str, **kwargs: Any) -> Optional[TaskRecord]: ...
 
@@ -98,6 +317,47 @@ class InMemoryTaskStore:
         with self._lock:
             ids = self._order[offset : offset + limit]
             return [self._tasks[i] for i in ids if i in self._tasks]
+
+    def list_page(
+        self,
+        *,
+        limit: int = 100,
+        offset: int = 0,
+        context_id: str = "",
+        internal_statuses: tuple[str, ...] | None = None,
+        status_after: datetime | None = None,
+        cursor: str = "",
+    ) -> tuple[list[TaskRecord], int, str]:
+        with self._lock:
+            entries = [
+                _ListEntry(
+                    id=rec.id,
+                    status=rec.status,
+                    updated_at=rec.updated_at,
+                    context_id=_entry_context_id(rec.input_message),
+                    created_at=rec.created_at,
+                )
+                for task_id in self._order
+                if (rec := self._tasks.get(task_id)) is not None
+            ]
+            ids, total, next_cursor = _select_page(
+                entries,
+                limit=limit,
+                offset=offset,
+                context_id=context_id,
+                internal_statuses=internal_statuses,
+                status_after=status_after,
+                cursor=cursor,
+            )
+            return (
+                [self._tasks[i] for i in ids if i in self._tasks],
+                total,
+                next_cursor,
+            )
+
+    def count(self) -> int:
+        with self._lock:
+            return len(self._tasks)
 
     def update(self, task_id: str, **kwargs: Any) -> Optional[TaskRecord]:
         with self._lock:
@@ -281,6 +541,66 @@ class SQLiteTaskStore:
                 (max(0, int(limit)), max(0, int(offset))),
             ).fetchall()
             return [self._record(row) for row in rows]
+
+    def list_page(
+        self,
+        *,
+        limit: int = 100,
+        offset: int = 0,
+        context_id: str = "",
+        internal_statuses: tuple[str, ...] | None = None,
+        status_after: datetime | None = None,
+        cursor: str = "",
+    ) -> tuple[list[TaskRecord], int, str]:
+        with self._lock, self._connect() as conn:
+            # Only the fields the listing filters and orders by are
+            # read for the whole collection (the contextId is pulled
+            # out of the input message inside SQLite); the stored
+            # payloads are loaded solely for the requested page. The
+            # ordering and the cursor tie-breaker are built from
+            # each task's own created_at and id, which never change
+            # after creation, so no enumeration rank is involved.
+            rows = conn.execute(
+                "SELECT id, created_at, status, updated_at, "
+                "json_extract(input_message, '$.contextId') AS context_id "
+                "FROM tasks"
+            ).fetchall()
+            entries = [
+                _ListEntry(
+                    id=str(row["id"]),
+                    status=str(row["status"]),
+                    updated_at=str(row["updated_at"]),
+                    context_id=row["context_id"],
+                    created_at=str(row["created_at"]),
+                )
+                for row in rows
+            ]
+            ids, total, next_cursor = _select_page(
+                entries,
+                limit=limit,
+                offset=offset,
+                context_id=context_id,
+                internal_statuses=internal_statuses,
+                status_after=status_after,
+                cursor=cursor,
+            )
+            if not ids:
+                return [], total, next_cursor
+            placeholders = ", ".join("?" for _ in ids)
+            page_rows = conn.execute(
+                f"SELECT * FROM tasks WHERE id IN ({placeholders})", ids
+            ).fetchall()
+            by_id = {str(row["id"]): self._record(row) for row in page_rows}
+            return (
+                [by_id[task_id] for task_id in ids if task_id in by_id],
+                total,
+                next_cursor,
+            )
+
+    def count(self) -> int:
+        with self._lock, self._connect() as conn:
+            row = conn.execute("SELECT COUNT(*) AS n FROM tasks").fetchone()
+            return int(row["n"]) if row is not None else 0
 
     def update(self, task_id: str, **kwargs: Any) -> Optional[TaskRecord]:
         if "status" in kwargs:

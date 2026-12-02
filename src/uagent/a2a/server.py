@@ -6,6 +6,7 @@ import sys
 import argparse
 import asyncio
 from dataclasses import replace
+from datetime import datetime, timezone
 import json
 from contextlib import asynccontextmanager, nullcontext
 from contextvars import copy_context
@@ -47,12 +48,22 @@ from ..runtime.runtime_env import validate_or_exit_startup_env
 from ..runtime.logging_setup import bind_event_context, log_event, reset_event_context
 from ..runtime.observability.bootstrap import get_observability_backend
 from .auth import require_bearer_auth
+from .discovery import (
+    A2A_PROTOCOL_VERSION,
+    EXTENSION_URI,
+    SSDP_SERVICE_TYPE,
+    AgentIdentity,
+    load_or_create_identity,
+    note_agent_start,
+)
 from .engine import run_once
 from .errors import A2AHttpError, aip193_error
 from .models import (
     ListTasksResponse,
     SendMessageRequest,
     SendMessageResponse,
+    internal_statuses_for_task_state,
+    is_known_task_state,
     task_to_model,
 )
 from .task_store import (
@@ -70,6 +81,25 @@ from ..runtime.sub_agent_jobs import (
     SubAgentJobOwner,
     SubAgentJobSettings,
 )
+
+try:
+    from .. import __version__ as _UAG_VERSION
+except Exception:  # pragma: no cover - source tree without metadata
+    _UAG_VERSION = "unknown"
+
+
+def _parse_status_timestamp(value: str) -> datetime | None:
+    """Parse an ISO 8601 timestamp; a naive value is read as UTC."""
+    text = value.strip()
+    if text.endswith(("Z", "z")):
+        text = text[:-1] + "+00:00"
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed
 
 
 def _bool_env(name: str, default: bool = False) -> bool:
@@ -351,9 +381,58 @@ def build_app(
             ),
         )
 
-    @app.get("/.well-known/agent-card.json")
-    async def agent_card() -> dict[str, Any]:
-        # Best-effort card. Extended fields can be added later.
+    # The agent identity used by the Agent Card. Resolved once per
+    # process: if persisting a new identity fails (read-only or
+    # inaccessible state directory), the card must stay available, so
+    # the process falls back to an ephemeral identity retained for
+    # its lifetime instead of failing every card request. This mirrors
+    # main(), which keeps the server running when identity recording
+    # fails at startup.
+    card_identity: AgentIdentity | None = None
+
+    def _card_agent_uuid() -> str:
+        nonlocal card_identity
+        if card_identity is None:
+            try:
+                card_identity = load_or_create_identity()
+            except Exception:
+                card_identity = AgentIdentity(agent_uuid=str(uuid4()), boot_id=0)
+        return card_identity.agent_uuid
+
+    def _validate_supplied_task_id(req: SendMessageRequest) -> None:
+        # A message carrying taskId addresses an existing task (A2A
+        # 1.0 task identifier semantics). This server always creates a
+        # new task per message and does not support continuing an
+        # existing one, so a supplied reference must be rejected
+        # explicitly instead of being silently overwritten with a new
+        # task ID: unknown references are TaskNotFound, known ones are
+        # an explicit unsupported-continuation error.
+        supplied = (req.message.taskId or "").strip()
+        if not supplied:
+            return
+        if store.get(supplied) is None:
+            raise A2AHttpError(
+                status_code=404, code="NOT_FOUND", message="Task not found"
+            )
+        raise A2AHttpError(
+            status_code=400,
+            code="INVALID_ARGUMENT",
+            message=(
+                "message.taskId addresses an existing task, but task "
+                "continuation is not supported; send a new message "
+                "without taskId"
+            ),
+        )
+
+    def _agent_card_payload() -> dict[str, Any]:
+        # Standard A2A 1.0 Agent Card (see the UPnP discovery
+        # extension draft, Section 4): the protocol version lives in
+        # supportedInterfaces and is distinct from the implementation
+        # version, the vendor is named in provider, and authentication
+        # is declared in securitySchemes / securityRequirements. The
+        # discovery extension is declared with the persistent agent
+        # UUID so clients can verify what they found over SSDP (or by
+        # manual registration).
         base_url = (env_get("UAGENT_A2A_PUBLIC_BASE_URL", "") or "").strip()
         if not base_url:
             host = (env_get("UAGENT_A2A_HOST", "0.0.0.0") or "0.0.0.0").strip()
@@ -365,34 +444,65 @@ def build_app(
         return {
             "name": "uagent",
             "description": "uagent A2A server",
-            "version": "0.1",
-            "endpoints": {
-                "sendMessage": f"{base_url}/message:send",
-                "streamMessage": f"{base_url}/message:stream",
-                "getTask": f"{base_url}/tasks/{{id}}",
-                "listTasks": f"{base_url}/tasks",
-                "cancelTask": f"{base_url}/tasks/{{id}}:cancel",
-                "subscribeTask": f"{base_url}/tasks/{{id}}:subscribe",
-                "extendedAgentCard": f"{base_url}/extendedAgentCard",
+            "version": _UAG_VERSION,
+            "provider": {
+                "organization": "UAG Project",
+                "url": "https://github.com/awaku7/agentcli",
             },
-            "authentication": {
-                "type": "bearer",
-                "tokenEnv": "UAGENT_A2A_TOKEN",
+            "supportedInterfaces": [
+                {
+                    "url": base_url,
+                    "protocolBinding": "HTTP+JSON",
+                    "protocolVersion": A2A_PROTOCOL_VERSION,
+                }
+            ],
+            "capabilities": {
+                "streaming": True,
+                "extensions": [
+                    {
+                        "uri": EXTENSION_URI,
+                        "description": (
+                            "Announces this agent on the local network via "
+                            "UPnP (SSDP) so clients can discover and "
+                            "register it."
+                        ),
+                        "required": False,
+                        "params": {
+                            "serviceType": SSDP_SERVICE_TYPE,
+                            "agentUuid": _card_agent_uuid(),
+                        },
+                    }
+                ],
             },
+            "securitySchemes": {
+                "bearer": {"httpAuthSecurityScheme": {"scheme": "bearer"}},
+            },
+            "securityRequirements": [{"schemes": {"bearer": {"list": []}}}],
+            "defaultInputModes": ["text/plain"],
+            "defaultOutputModes": ["text/plain"],
+            "skills": [
+                {
+                    "id": "general",
+                    "name": "General assistance",
+                    "description": (
+                        "Answers questions and runs tasks on this machine."
+                    ),
+                    "tags": ["general"],
+                }
+            ],
         }
+
+    @app.get("/.well-known/agent-card.json")
+    async def agent_card() -> dict[str, Any]:
+        return _agent_card_payload()
 
     @app.get("/extendedAgentCard")
     async def extended_agent_card(
         _auth: Any = Depends(require_bearer_auth),
     ) -> dict[str, Any]:
-        # Future: include tools, capabilities, extensions.
-        return {
-            "name": "uagent",
-            "capabilities": {
-                "tools": True,
-                "streaming": True,
-            },
-        }
+        # The extended card is the authenticated form of the agent
+        # card; it carries the same standard content.
+        return _agent_card_payload()
 
     async def _execute_task(task_id: str, user_text: str) -> None:
         runtime = store.runtime(task_id)
@@ -487,8 +597,12 @@ def build_app(
         request: Request,
         _auth: Any = Depends(require_bearer_auth),
     ) -> SendMessageResponse:
-        user_text = str(req.message.content or "")
+        _validate_supplied_task_id(req)
+        user_text = req.message.text_content()
         task_id = str(uuid4())
+        if not req.message.messageId:
+            req.message.messageId = str(uuid4())
+        req.message.taskId = task_id
         rec = TaskRecord(id=task_id, input_message=req.message.model_dump())
         store.create(rec)
         log_event(
@@ -506,18 +620,24 @@ def build_app(
         )
         store.register_runtime(task_id, runtime)
 
-        # Execute synchronously unless returnImmediately is true.
-        if bool(req.returnImmediately):
+        # Execute synchronously unless returnImmediately is set.
+        if req.return_immediately():
             runtime.asyncio_task = asyncio.create_task(
                 _execute_task(task_id, user_text)
             )
-            return SendMessageResponse(task=task_to_model(store.get(task_id)))  # type: ignore[arg-type]
+            return SendMessageResponse(
+                task=task_to_model(
+                    store.get(task_id), history_length=req.history_length()
+                )
+            )  # type: ignore[arg-type]
 
         await _execute_task(task_id, user_text)
         r = store.get(task_id)
         if not r:
             raise A2AHttpError(status_code=500, code="INTERNAL", message="Task missing")
-        return SendMessageResponse(task=task_to_model(r))
+        return SendMessageResponse(
+            task=task_to_model(r, history_length=req.history_length())
+        )
 
     @app.post("/message:stream")
     async def message_stream(
@@ -525,9 +645,14 @@ def build_app(
         request: Request,
         _auth: dict[str, str] = Depends(require_bearer_auth),
     ):
-        # SSE stream: emit a few lifecycle events.
-        user_text = str(req.message.content or "")
+        # SSE stream of StreamResponse objects (task / statusUpdate /
+        # artifactUpdate).
+        _validate_supplied_task_id(req)
+        user_text = req.message.text_content()
         task_id = str(uuid4())
+        if not req.message.messageId:
+            req.message.messageId = str(uuid4())
+        req.message.taskId = task_id
         rec = TaskRecord(id=task_id, input_message=req.message.model_dump())
         store.create(rec)
         runtime = TaskRuntime(
@@ -552,27 +677,159 @@ def build_app(
                 manager = nullcontext()
 
             with manager:
-                yield _emit({"type": "task", "task": task_to_model(rec).model_dump()})
-                yield _emit({"type": "status", "id": task_id, "status": "IN_PROGRESS"})
+                initial = task_to_model(rec, history_length=req.history_length())
+                yield _emit({"task": initial.model_dump()})
+                yield _emit(
+                    {
+                        "statusUpdate": {
+                            "taskId": task_id,
+                            "contextId": initial.contextId or "",
+                            "status": initial.status.model_dump(),
+                        }
+                    }
+                )
 
                 await runtime.asyncio_task
                 r = store.get(task_id)
                 if not r:
                     yield _emit(
                         {
-                            "type": "error",
-                            "error": {"code": "INTERNAL", "message": "Task missing"},
+                            "statusUpdate": {
+                                "taskId": task_id,
+                                "contextId": initial.contextId or "",
+                                "status": {
+                                    "state": "TASK_STATE_FAILED",
+                                    "timestamp": rec.updated_at,
+                                },
+                            }
                         }
                     )
                     return
 
-                yield _emit({"type": "task", "task": task_to_model(r).model_dump()})
+                final = task_to_model(r, history_length=req.history_length())
+                # Deliver the result as artifact updates BEFORE the
+                # terminal status update: a standard client may stop
+                # processing once it sees the terminal state and the
+                # stream closes there, so the answer must not wait for
+                # a Task snapshot sent after it.
+                for artifact in final.artifacts:
+                    yield _emit(
+                        {
+                            "artifactUpdate": {
+                                "taskId": task_id,
+                                "contextId": final.contextId or "",
+                                "artifact": artifact.model_dump(),
+                                "lastChunk": True,
+                            }
+                        }
+                    )
+                yield _emit(
+                    {
+                        "statusUpdate": {
+                            "taskId": task_id,
+                            "contextId": final.contextId or "",
+                            "status": final.status.model_dump(),
+                        }
+                    }
+                )
+
+        return StreamingResponse(gen(), media_type="text/event-stream")
+
+    # NOTE: the ":subscribe" route must be registered before the generic
+    # /tasks/{task_id} route, or Starlette matches the suffix as part of
+    # the task ID and subscription requests 404 instead of streaming.
+    @app.get("/tasks/{task_id}:subscribe")
+    @app.post("/tasks/{task_id}:subscribe")
+    async def subscribe_task(
+        task_id: str,
+        _auth: Any = Depends(require_bearer_auth),
+    ):
+        # SSE: StreamResponse task events, polled until terminal.
+        # (The standard binding is POST; GET stays as an alias.)
+        if not store.get(task_id):
+            raise A2AHttpError(
+                status_code=404, code="NOT_FOUND", message="Task not found"
+            )
+
+        async def gen() -> AsyncIterator[bytes]:
+            def _emit(obj: dict[str, Any]) -> bytes:
+                return ("data: " + json.dumps(obj, ensure_ascii=False) + "\n\n").encode(
+                    "utf-8"
+                )
+
+            terminal = {"SUCCEEDED", "FAILED", "CANCELLED"}
+            first = True
+            last_status: dict[str, Any] | None = None
+            sent_artifact_ids: set[str] = set()
+            while True:
+                rec = store.get(task_id)
+                if not rec:
+                    return
+
+                model = task_to_model(rec)
+                if first:
+                    # The subscription contract opens with one Task
+                    # snapshot; everything after it is delivered as
+                    # status/artifact updates, not more snapshots.
+                    yield _emit({"task": model.model_dump()})
+                    first = False
+                    last_status = model.status.model_dump()
+                    sent_artifact_ids = {a.artifactId for a in model.artifacts}
+                    if rec.status in terminal:
+                        return
+                    await asyncio.sleep(0.25)
+                    continue
+
+                status_dump = model.status.model_dump()
+                new_artifacts = [
+                    a for a in model.artifacts if a.artifactId not in sent_artifact_ids
+                ]
+                # Deliver new artifacts BEFORE the status update, as
+                # /message:stream does: a standard client may stop
+                # processing at the terminal status, so the result
+                # must not wait for an event sent after it.
+                for artifact in new_artifacts:
+                    sent_artifact_ids.add(artifact.artifactId)
+                    yield _emit(
+                        {
+                            "artifactUpdate": {
+                                "taskId": task_id,
+                                "contextId": model.contextId or "",
+                                "artifact": artifact.model_dump(),
+                                "lastChunk": True,
+                            }
+                        }
+                    )
+                if rec.status in terminal:
+                    yield _emit(
+                        {
+                            "statusUpdate": {
+                                "taskId": task_id,
+                                "contextId": model.contextId or "",
+                                "status": status_dump,
+                            }
+                        }
+                    )
+                    return
+                if status_dump != last_status:
+                    last_status = status_dump
+                    yield _emit(
+                        {
+                            "statusUpdate": {
+                                "taskId": task_id,
+                                "contextId": model.contextId or "",
+                                "status": status_dump,
+                            }
+                        }
+                    )
+                await asyncio.sleep(0.25)
 
         return StreamingResponse(gen(), media_type="text/event-stream")
 
     @app.get("/tasks/{task_id}")
     async def get_task(
         task_id: str,
+        historyLength: Optional[int] = None,
         _auth: Any = Depends(require_bearer_auth),
     ):
         rec = store.get(task_id)
@@ -580,7 +837,7 @@ def build_app(
             raise A2AHttpError(
                 status_code=404, code="NOT_FOUND", message="Task not found"
             )
-        return {"task": task_to_model(rec).model_dump()}
+        return task_to_model(rec, history_length=historyLength).model_dump()
 
     @app.get("/tasks/{task_id}/checkpoint")
     async def get_checkpoint(task_id: str, _auth: Any = Depends(require_bearer_auth)):
@@ -705,12 +962,106 @@ def build_app(
 
     @app.get("/tasks", response_model=ListTasksResponse)
     async def list_tasks(
-        limit: int = 100,
+        pageSize: int = 0,
+        pageToken: str = "",
+        limit: int = 0,
         offset: int = 0,
+        contextId: str = "",
+        status: str = "",
+        statusTimestampAfter: str = "",
+        historyLength: Optional[int] = None,
+        includeArtifacts: bool = False,
         _auth: Any = Depends(require_bearer_auth),
     ) -> ListTasksResponse:
-        items = store.list(limit=min(int(limit), 500), offset=max(int(offset), 0))
-        return ListTasksResponse(tasks=[task_to_model(t) for t in items])
+        # Standard paging is pageSize/pageToken; limit/offset are
+        # still accepted for older UAG clients.
+        effective_limit = pageSize or limit or 50
+        effective_limit = max(1, min(int(effective_limit), 500))
+        effective_offset = max(int(offset), 0)
+        page_cursor = ""
+        if pageToken:
+            if pageToken.isdigit():
+                # Page tokens minted before cursors were plain
+                # numeric offsets; a client finishing a traversal
+                # that started before an upgrade can still present
+                # one. Honor it as the offset it was. Tokens minted
+                # now are opaque cursors (see task_store).
+                effective_offset = int(pageToken)
+            else:
+                page_cursor = pageToken
+        if status and not is_known_task_state(status):
+            raise A2AHttpError(
+                status_code=400,
+                code="INVALID_ARGUMENT",
+                message="status is not a valid TaskState",
+            )
+        status_after: datetime | None = None
+        if statusTimestampAfter:
+            status_after = _parse_status_timestamp(statusTimestampAfter)
+            if status_after is None:
+                raise A2AHttpError(
+                    status_code=400,
+                    code="INVALID_ARGUMENT",
+                    message="statusTimestampAfter is not a valid timestamp",
+                )
+        # The standard contextId/status/statusTimestampAfter filters
+        # apply to the whole collection before paging: the page,
+        # totalSize and nextPageToken all describe the filtered
+        # result, not the full store. The store applies the filters,
+        # the status-timestamp ordering (most recently updated
+        # first) and the count itself, working from the lightweight
+        # listing fields only, and hands back just the requested
+        # page's records — so a listing never loads or converts
+        # every stored task's payloads. The status filter is passed
+        # as the internal statuses whose standard state the response
+        # carries, so it cannot drift from what clients see.
+        # TASK_STATE_UNSPECIFIED filters nothing out, and the
+        # statusTimestampAfter filter counts tasks whose status
+        # timestamp is at or after the given instant.
+        status_filter = status if status != "TASK_STATE_UNSPECIFIED" else ""
+        try:
+            page_records, total, next_cursor = store.list_page(
+                limit=effective_limit,
+                offset=effective_offset,
+                context_id=contextId,
+                internal_statuses=(
+                    internal_statuses_for_task_state(status_filter)
+                    if status_filter
+                    else None
+                ),
+                status_after=status_after,
+                cursor=page_cursor,
+            )
+        except ValueError:
+            raise A2AHttpError(
+                status_code=400,
+                code="INVALID_ARGUMENT",
+                message="pageToken is not valid",
+            )
+        # The history limit only trims each task's history.
+        # includeArtifacts defaults to false in the standard
+        # ListTasks contract, so status-only polling does not
+        # download every task's output artifacts.
+        items = [
+            task_to_model(
+                t,
+                history_length=historyLength,
+                include_artifacts=includeArtifacts,
+            )
+            for t in page_records
+        ]
+        # nextPageToken is the store's cursor for the page's last
+        # task — its status timestamp plus its immutable creation
+        # timestamp and id as the tie-breaker — not a numeric
+        # offset, so a task updated or created between page
+        # requests cannot duplicate or displace the tasks the
+        # remaining pages have yet to return.
+        return ListTasksResponse(
+            tasks=items,
+            nextPageToken=next_cursor,
+            pageSize=effective_limit,
+            totalSize=total,
+        )
 
     @app.post("/tasks/{task_id}:cancel")
     async def cancel_task(
@@ -727,7 +1078,7 @@ def build_app(
             TaskStatus.FAILED.value,
             TaskStatus.CANCELLED.value,
         ):
-            return {"task": task_to_model(rec).model_dump()}
+            return task_to_model(rec).model_dump()
 
         runtime = store.runtime(task_id)
         requested = store.transition(
@@ -755,38 +1106,7 @@ def build_app(
                 TaskStatus.CANCELLED.value,
             )
         rec2 = store.get(task_id)
-        return {"task": task_to_model(rec2).model_dump()}  # type: ignore[arg-type]
-
-    @app.post("/tasks/{task_id}:subscribe")
-    async def subscribe_task(
-        task_id: str,
-        _auth: Any = Depends(require_bearer_auth),
-    ):
-        # SSE: poll task state until terminal.
-        async def gen() -> AsyncIterator[bytes]:
-            def _emit(obj: dict[str, Any]) -> bytes:
-                return ("data: " + json.dumps(obj, ensure_ascii=False) + "\n\n").encode(
-                    "utf-8"
-                )
-
-            terminal = {"SUCCEEDED", "FAILED", "CANCELLED"}
-            while True:
-                rec = store.get(task_id)
-                if not rec:
-                    yield _emit(
-                        {
-                            "type": "error",
-                            "error": {"code": "NOT_FOUND", "message": "Task not found"},
-                        }
-                    )
-                    return
-
-                yield _emit({"type": "task", "task": task_to_model(rec).model_dump()})
-                if rec.status in terminal:
-                    return
-                await asyncio.sleep(0.25)
-
-        return StreamingResponse(gen(), media_type="text/event-stream")
+        return task_to_model(rec2).model_dump()  # type: ignore[arg-type]
 
     shutdown_callback = _shutdown_job_manager
     return app
@@ -904,6 +1224,21 @@ def main(argv: Optional[list[str]] = None) -> None:
         os.environ["UAGENT_COMPUTER_USE"] = "1" if args.computer_use else "0"
     configure_decision_settings(cli_provider=getattr(args, "decision_provider", None))
     validate_or_exit_startup_env(context="a2a")
+
+    # Record this server start for the discovery extension: the agent
+    # UUID persists across starts, the boot ID increases (see
+    # a2a/discovery.py). Failures here must not block the server.
+    try:
+        identity = note_agent_start()
+        print(
+            f"[a2a] agent_uuid={identity.agent_uuid} boot_id={identity.boot_id}",
+            file=sys.stderr,
+        )
+    except Exception as exc:
+        print(
+            f"[a2a] agent identity unavailable: {type(exc).__name__}: {exc}",
+            file=sys.stderr,
+        )
 
     # Repair a stale llmcapa before the first capability lookup
     # (see llmcapa_util.ensure_llmcapa_version).

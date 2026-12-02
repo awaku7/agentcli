@@ -100,19 +100,27 @@ def test_a2a_task_waits_for_child_jobs_and_returns_results(monkeypatch):
         response = client.post(
             "/message:send",
             json={
-                "message": {"role": "user", "content": "delegate"},
-                "returnImmediately": True,
+                "message": {
+                    "messageId": "m-1",
+                    "role": "ROLE_USER",
+                    "parts": [{"text": "delegate"}],
+                },
+                "configuration": {"returnImmediately": True},
             },
         )
         assert response.status_code == 200
         task_id = _task_id(response)
         deadline = time.monotonic() + 5
         task = response.json()["task"]
-        while task["status"] == "IN_PROGRESS" and time.monotonic() < deadline:
+        while (
+            task["status"]["state"] == "TASK_STATE_WORKING"
+            and time.monotonic() < deadline
+        ):
             time.sleep(0.03)
-            task = client.get(f"/tasks/{task_id}").json()["task"]
-        assert task["status"] == "SUCCEEDED"
-        reports = task["outputMessage"]["background_jobs"]
+            task = client.get(f"/tasks/{task_id}").json()
+        assert task["status"]["state"] == "TASK_STATE_COMPLETED"
+        output = next(m for m in task["history"] if m["role"] == "ROLE_AGENT")
+        reports = output["metadata"]["background_jobs"]
         assert len(reports) == 1
         assert reports[0]["state"] == "completed"
         assert reports[0]["result"] == "child result"
@@ -155,8 +163,12 @@ def test_a2a_task_cancel_cancels_jobs_owned_by_that_task(monkeypatch):
         response = client.post(
             "/message:send",
             json={
-                "message": {"role": "user", "content": "delegate then cancel"},
-                "returnImmediately": True,
+                "message": {
+                    "messageId": "m-2",
+                    "role": "ROLE_USER",
+                    "parts": [{"text": "delegate then cancel"}],
+                },
+                "configuration": {"returnImmediately": True},
             },
         )
         task_id = _task_id(response)
@@ -169,7 +181,7 @@ def test_a2a_task_cancel_cancels_jobs_owned_by_that_task(monkeypatch):
         assert len(child_jobs) == 1
         cancelled = client.post(f"/tasks/{task_id}:cancel")
         assert cancelled.status_code == 200
-        assert cancelled.json()["task"]["status"] == "CANCELLED"
+        assert cancelled.json()["status"]["state"] == "TASK_STATE_CANCELED"
         assert (
             manager.get(owner=owner, job_id=child_jobs[0]["job_id"])["state"]
             == "cancelled"
@@ -195,8 +207,14 @@ def test_a2a_stream_route_registers_runtime_and_completes(monkeypatch):
     with TestClient(app) as client:
         response = client.post(
             "/message:stream",
-            json={"message": {"role": "user", "content": "stream"}},
+            json={
+                "message": {
+                    "messageId": "m-3",
+                    "role": "ROLE_USER",
+                    "parts": [{"text": "stream"}],
+                }
+            },
         )
         assert response.status_code == 200
-        assert "SUCCEEDED" in response.text
+        assert "TASK_STATE_COMPLETED" in response.text
         assert "stream result" in response.text

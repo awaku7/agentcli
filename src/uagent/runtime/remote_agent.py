@@ -64,8 +64,24 @@ class RemoteAgentRuntime:
         deadline = time.monotonic() + max(0.0, timeout)
         while True:
             task = self.get_task(task_id)
-            status = str((task.get("task") or task).get("status") or "").upper()
-            if status in {"SUCCEEDED", "FAILED", "CANCELLED", "COMPLETED", "TIMEOUT"}:
+            raw = task.get("task") or task
+            status = raw.get("status")
+            if isinstance(status, dict):
+                # Standard A2A shape: status.state is a TASK_STATE_* name.
+                state = str(status.get("state") or "").upper()
+            else:
+                state = str(status or "").upper()
+            if state in {
+                "SUCCEEDED",
+                "FAILED",
+                "CANCELLED",
+                "COMPLETED",
+                "TIMEOUT",
+                "TASK_STATE_COMPLETED",
+                "TASK_STATE_FAILED",
+                "TASK_STATE_CANCELED",
+                "TASK_STATE_REJECTED",
+            }:
                 return task
             if time.monotonic() >= deadline:
                 raise TimeoutError("remote A2A task polling timed out")

@@ -18,10 +18,43 @@ from ..auth import (
 )
 from ..env_utils import env_get
 from ..runtime.observability.bootstrap import get_observability_backend
+from .discovery import A2A_PROTOCOL_VERSION
 
 
 def _norm(v: str) -> str:
     return (v or "").strip()
+
+
+def _requires_legacy_message_content(response: Any) -> bool:
+    """Whether a 422 is the pre-upgrade server requiring message.content.
+
+    The legacy request model reports the missing field in the
+    FastAPI validation detail as a ``missing`` entry whose location
+    ends in ``message.content``; the standard model has no such
+    field and can never produce that entry.
+    """
+    try:
+        body = response.json()
+    except Exception:
+        return False
+    detail = body.get("detail") if isinstance(body, dict) else None
+    if not isinstance(detail, list):
+        return False
+    for entry in detail:
+        if not isinstance(entry, dict):
+            continue
+        loc = entry.get("loc") or []
+        if (
+            len(loc) >= 2
+            and loc[-2] == "message"
+            and loc[-1] == "content"
+            and (
+                entry.get("type") == "missing"
+                or "field required" in str(entry.get("msg") or "").lower()
+            )
+        ):
+            return True
+    return False
 
 
 class A2AClient:
@@ -48,6 +81,7 @@ class A2AClient:
             )
             or ""
         )
+        self.timeout_sec = float(timeout_sec)
         self._client = httpx.Client(base_url=self.base_url, timeout=timeout_sec)
 
     def close(self) -> None:
@@ -66,51 +100,205 @@ class A2AClient:
             pass
         return headers
 
+    def _standard_headers(self) -> dict[str, str]:
+        # The A2A versioning contract requires the client to name
+        # the protocol version it speaks; a server that does not
+        # see the header must treat the request as version 0.3 and
+        # can reject or misread the 1.0 payloads sent below. The
+        # explicit legacy fallback requests keep the plain auth
+        # headers, so pre-upgrade servers see exactly the requests
+        # the old client sent.
+        headers = self._auth_headers()
+        headers["A2A-Version"] = A2A_PROTOCOL_VERSION
+        return headers
+
     def get_agent_card(self) -> dict[str, Any]:
         r = self._client.get("/.well-known/agent-card.json")
         r.raise_for_status()
         return r.json()
 
     def get_extended_agent_card(self) -> dict[str, Any]:
-        r = self._client.get("/extendedAgentCard", headers=self._auth_headers())
+        r = self._client.get("/extendedAgentCard", headers=self._standard_headers())
         r.raise_for_status()
         return r.json()
 
     def send_message(
         self, *, text: str, return_immediately: bool = False
     ) -> dict[str, Any]:
+        from uuid import uuid4
+
         payload = {
-            "message": {"role": "user", "content": text},
-            "returnImmediately": bool(return_immediately),
+            "message": {
+                "messageId": str(uuid4()),
+                "role": "ROLE_USER",
+                "parts": [{"text": text}],
+            },
+            "configuration": {"returnImmediately": bool(return_immediately)},
         }
         r = self._client.post(
-            "/message:send", json=payload, headers=self._auth_headers()
+            "/message:send", json=payload, headers=self._standard_headers()
         )
+        if r.status_code == 422 and _requires_legacy_message_content(r):
+            # Pre-upgrade UAG server: its request model requires the
+            # flat message.content field and the top-level
+            # returnImmediately flag, so the standard payload is
+            # rejected with a 422 naming message.content as missing
+            # before any task is created. Resend once in the legacy
+            # shape — validation ran before the handler, so no task
+            # exists yet and the retry cannot duplicate one. A 422
+            # for any other field is a real request error and is
+            # raised below, not retried.
+            legacy_payload = {
+                "message": {"role": "user", "content": text},
+                "returnImmediately": bool(return_immediately),
+            }
+            r = self._client.post(
+                "/message:send", json=legacy_payload, headers=self._auth_headers()
+            )
         r.raise_for_status()
         return r.json()
 
     def get_task(self, task_id: str) -> dict[str, Any]:
-        r = self._client.get(f"/tasks/{task_id}", headers=self._auth_headers())
+        r = self._client.get(f"/tasks/{task_id}", headers=self._standard_headers())
         r.raise_for_status()
         return r.json()
 
     def list_tasks(self, *, limit: int = 100, offset: int = 0) -> dict[str, Any]:
-        r = self._client.get(
-            "/tasks",
-            params={"limit": int(limit), "offset": int(offset)},
-            headers=self._auth_headers(),
-        )
-        r.raise_for_status()
-        return r.json()
+        limit = max(0, int(limit))
+        offset = max(0, int(offset))
+        # The standard ListTasks contract defines pageToken as an
+        # opaque token returned by a previous call, not a numeric
+        # offset: a server that validates tokens rejects a fabricated
+        # "0". Send no token for the first page, follow the returned
+        # nextPageToken values opaquely, and skip/take client-side so
+        # the offset-based signature keeps working against servers
+        # with opaque cursors.
+        #
+        # The offset must be applied exactly once. The upgraded UAG
+        # server honors the legacy offset parameter whenever no
+        # pageToken is present, so sending the requested offset along
+        # with the standard fields would make it skip once on the
+        # server and again here. The first request therefore carries
+        # neutral legacy parameters (the whole offset+limit window
+        # starting at 0): a standard server ignores them, the
+        # upgraded server starts at 0, and a pre-standard server —
+        # which applies limit/offset itself and reports no paging
+        # fields back — is detected from that first response and
+        # re-asked once with the exact limit/offset, whose response
+        # is then returned as-is.
+        collected: list[Any] = []
+        skip = offset
+        token = ""
+        next_token = ""
+        total_size: Optional[int] = None
+        first = True
+        while True:
+            want = skip + (limit - len(collected))
+            # The standard contract caps pageSize at 100: a server
+            # that validates the limit rejects a larger request
+            # outright (limit=100, offset=1 would otherwise ask for
+            # 101). Cap each request and let the token-following loop
+            # fetch the rest of the skip/take window on later pages.
+            params: dict[str, Any] = {"pageSize": min(100, max(1, want))}
+            if first:
+                params["limit"] = offset + limit
+                params["offset"] = 0
+            if token:
+                params["pageToken"] = token
+            r = self._client.get(
+                "/tasks", params=params, headers=self._standard_headers()
+            )
+            r.raise_for_status()
+            body = r.json()
+            tasks = body.get("tasks") or []
+            next_token = str(body.get("nextPageToken") or "")
+            if first and (
+                not next_token
+                and not body.get("pageSize")
+                and not body.get("totalSize")
+            ):
+                # Pre-standard server: the probe above applied the
+                # neutral window, not the requested slice. Ask again
+                # with the exact legacy parameters and return that
+                # response untouched, as the old client did.
+                r = self._client.get(
+                    "/tasks",
+                    params={"limit": limit, "offset": offset},
+                    headers=self._auth_headers(),
+                )
+                r.raise_for_status()
+                return r.json()
+            first = False
+            if isinstance(body.get("totalSize"), int):
+                total_size = body["totalSize"]
+            usable = tasks[skip:]
+            skip = max(0, skip - len(tasks))
+            take = usable[: limit - len(collected)]
+            collected.extend(take)
+            if len(usable) > len(take):
+                # The page held more than was asked for; no token can
+                # be minted into the middle of it, so do not hand the
+                # page's own next token out as a continuation.
+                next_token = ""
+            if (
+                len(collected) >= limit
+                or not next_token
+                or next_token == token
+                or not tasks
+            ):
+                break
+            token = next_token
+        return {
+            "tasks": collected,
+            "nextPageToken": next_token,
+            "pageSize": limit,
+            "totalSize": total_size if total_size is not None else len(collected),
+        }
+
+    def poll_task(self, *, task_id: str, interval_ms: int = 500) -> dict[str, Any]:
+        """Poll a task until it reaches a terminal state."""
+        import time
+
+        terminal = {
+            "TASK_STATE_COMPLETED",
+            "TASK_STATE_FAILED",
+            "TASK_STATE_CANCELED",
+            "TASK_STATE_REJECTED",
+            # Legacy internal spellings, for older servers.
+            "SUCCEEDED",
+            "FAILED",
+            "CANCELLED",
+        }
+        deadline = time.monotonic() + max(1.0, self.timeout_sec)
+        while True:
+            task = self.get_task(task_id)
+            # Pre-upgrade servers wrap the task in a {"task": ...}
+            # envelope whose status is a plain legacy string; unwrap
+            # it before reading the status, as
+            # RemoteAgentRuntime.wait() does.
+            raw = task.get("task") or task
+            status = raw.get("status") if isinstance(raw, dict) else None
+            state = (
+                str(status.get("state") or "").upper()
+                if isinstance(status, dict)
+                else str(status or "").upper()
+            )
+            if state in terminal:
+                return task
+            if time.monotonic() >= deadline:
+                raise TimeoutError(f"A2A task polling timed out: {task_id}")
+            time.sleep(max(0.05, interval_ms / 1000.0))
 
     def cancel_task(self, task_id: str) -> dict[str, Any]:
-        r = self._client.post(f"/tasks/{task_id}:cancel", headers=self._auth_headers())
+        r = self._client.post(
+            f"/tasks/{task_id}:cancel", headers=self._standard_headers()
+        )
         r.raise_for_status()
         return r.json()
 
     def get_checkpoint(self, task_id: str) -> dict[str, Any]:
         r = self._client.get(
-            f"/tasks/{task_id}/checkpoint", headers=self._auth_headers()
+            f"/tasks/{task_id}/checkpoint", headers=self._standard_headers()
         )
         r.raise_for_status()
         return r.json()
@@ -121,7 +309,7 @@ class A2AClient:
         r = self._client.post(
             f"/tasks/{task_id}/checkpoint",
             json={"checkpoint": checkpoint},
-            headers=self._auth_headers(),
+            headers=self._standard_headers(),
         )
         r.raise_for_status()
         return r.json()
@@ -131,7 +319,7 @@ class A2AClient:
         import json
 
         with self._client.stream(
-            "POST", f"/tasks/{task_id}:subscribe", headers=self._auth_headers()
+            "POST", f"/tasks/{task_id}:subscribe", headers=self._standard_headers()
         ) as response:
             response.raise_for_status()
             data: list[str] = []

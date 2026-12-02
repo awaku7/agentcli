@@ -1,5 +1,5 @@
 from uagent.a2a.engine import _capture_trusted_a2a_user_message
-from uagent.a2a.models import A2AMessage
+from uagent.a2a.models import A2AMessage, Part
 from uagent.runtime.observability.content_runtime import bind_agent_content_capture
 from uagent.runtime.observability.settings import ObservabilitySettings
 
@@ -25,7 +25,7 @@ class _Span:
 
 def test_a2a_trusted_capture_requires_original_exact_string_content():
     structured = {"type": "file", "content": "private body"}
-    A2AMessage(role="user", content=structured)
+    A2AMessage(role="ROLE_USER", parts=[Part(data=structured)])
 
     structured_span = _Span()
     with bind_agent_content_capture(structured_span, _settings()):
@@ -38,7 +38,7 @@ def test_a2a_trusted_capture_requires_original_exact_string_content():
 
     assert structured_span.content_events == []
 
-    A2AMessage(role="user", content="plain operator request")
+    A2AMessage(role="ROLE_USER", parts=[Part(text="plain operator request")])
     text_span = _Span()
     with bind_agent_content_capture(text_span, _settings()):
         assert (
