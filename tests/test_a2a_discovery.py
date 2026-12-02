@@ -353,8 +353,15 @@ def test_history_length_applies_to_task_retrieval(state_dir: Path, monkeypatch) 
     assert len(fetched.json()["history"]) == 1
     assert fetched.json()["history"][0]["role"] == "ROLE_AGENT"
 
-    # ListTasks applies the limit to each returned task.
-    listed = client.get("/tasks", params={"historyLength": 0}, headers=headers)
+    # ListTasks applies the limit to each returned task. Artifacts are
+    # requested explicitly here: ListTasks omits them by default (see
+    # test_list_tasks_honors_include_artifacts), and the history limit
+    # must not trim them when they are requested.
+    listed = client.get(
+        "/tasks",
+        params={"historyLength": 0, "includeArtifacts": True},
+        headers=headers,
+    )
     assert listed.status_code == 200
     (listed_task,) = listed.json()["tasks"]
     assert listed_task["history"] == []
@@ -443,6 +450,70 @@ def test_list_tasks_filters_before_pagination(state_dir: Path, monkeypatch) -> N
     # An unknown status is rejected instead of silently ignored.
     listed = client.get("/tasks", params={"status": "DONE"}, headers=headers)
     assert listed.status_code == 400
+
+
+def test_list_tasks_honors_include_artifacts(state_dir: Path, monkeypatch) -> None:
+    from uagent.a2a import server as a2a_server
+
+    monkeypatch.setattr(
+        a2a_server,
+        "run_once",
+        lambda *, user_text, task_id: (
+            {"role": "assistant", "content": f"echo: {user_text}"},
+            None,
+        ),
+    )
+    app = build_app(credential_store=_store(), sandbox_required=False)
+    client = TestClient(app)
+    headers = {"Authorization": "Bearer stored-token"}
+
+    response = client.post(
+        "/message:send",
+        json={
+            "message": {
+                "messageId": "msg-1",
+                "contextId": "ctx-a",
+                "role": "ROLE_USER",
+                "parts": [{"text": "hello"}],
+            }
+        },
+        headers=headers,
+    )
+    assert response.status_code == 200
+    task_id = response.json()["task"]["id"]
+
+    # The standard default is false: a plain listing, an explicit
+    # false, and the Codex example (historyLength=0 plus
+    # includeArtifacts=false) all carry no output artifacts, in both
+    # the unfiltered and the filtered listing paths.
+    for params in (
+        {},
+        {"includeArtifacts": False},
+        {"historyLength": 0, "includeArtifacts": False},
+        {"status": "TASK_STATE_COMPLETED"},
+        {"status": "TASK_STATE_COMPLETED", "includeArtifacts": False},
+        {"contextId": "ctx-a", "includeArtifacts": False},
+    ):
+        listed = client.get("/tasks", params=params, headers=headers)
+        assert listed.status_code == 200
+        (listed_task,) = listed.json()["tasks"]
+        assert listed_task["artifacts"] == [], params
+
+    # An explicit true includes the artifacts in both paths.
+    for params in (
+        {"includeArtifacts": True},
+        {"status": "TASK_STATE_COMPLETED", "includeArtifacts": True},
+        {"contextId": "ctx-a", "includeArtifacts": True},
+    ):
+        listed = client.get("/tasks", params=params, headers=headers)
+        assert listed.status_code == 200
+        (listed_task,) = listed.json()["tasks"]
+        assert listed_task["artifacts"][0]["parts"][0]["text"] == "echo: hello", params
+
+    # GetTask is not a listing: it still returns the artifacts.
+    fetched = client.get(f"/tasks/{task_id}", headers=headers)
+    assert fetched.status_code == 200
+    assert fetched.json()["artifacts"][0]["parts"][0]["text"] == "echo: hello"
 
 
 def test_history_length_limits_stream_response(state_dir: Path, monkeypatch) -> None:

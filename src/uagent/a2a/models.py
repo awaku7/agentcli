@@ -277,7 +277,12 @@ def message_from_stored(
     return message
 
 
-def task_to_model(rec: Any, *, history_length: Optional[int] = None) -> Task:
+def task_to_model(
+    rec: Any,
+    *,
+    history_length: Optional[int] = None,
+    include_artifacts: bool = True,
+) -> Task:
     history: list[A2AMessage] = []
     context_id: Optional[str] = None
     input_message = message_from_stored(
@@ -292,17 +297,21 @@ def task_to_model(rec: Any, *, history_length: Optional[int] = None) -> Task:
     artifacts: list[Artifact] = []
     if output_message is not None:
         history.append(output_message)
-        # The engine's result is a task output, not just a history
-        # entry: standard clients read results from artifacts and are
-        # told not to rely on history persistence, so publish the
-        # stored output as an artifact as well.
-        artifacts.append(
-            Artifact(
-                artifactId=f"{rec.id}:artifact",
-                parts=output_message.parts,
-                metadata=output_message.metadata,
+        if include_artifacts:
+            # The engine's result is a task output, not just a history
+            # entry: standard clients read results from artifacts and are
+            # told not to rely on history persistence, so publish the
+            # stored output as an artifact as well. ListTasks callers
+            # pass include_artifacts=False (the standard default) so a
+            # listing view carries no output payload; the stored output
+            # itself is untouched and GetTask still returns it.
+            artifacts.append(
+                Artifact(
+                    artifactId=f"{rec.id}:artifact",
+                    parts=output_message.parts,
+                    metadata=output_message.metadata,
+                )
             )
-        )
 
     if history_length is not None:
         # SendMessageConfiguration.historyLength caps the messages in

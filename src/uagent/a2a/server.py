@@ -953,6 +953,7 @@ def build_app(
         contextId: str = "",
         status: str = "",
         historyLength: Optional[int] = None,
+        includeArtifacts: bool = False,
         _auth: Any = Depends(require_bearer_auth),
     ) -> ListTasksResponse:
         # Standard paging is pageSize/pageToken; limit/offset are
@@ -990,8 +991,16 @@ def build_app(
                 # The history limit only trims each task's history;
                 # contextId and status are unaffected, so one
                 # conversion serves both filtering and the response.
+                # includeArtifacts defaults to false in the standard
+                # ListTasks contract, so status-only polling does not
+                # download every task's output artifacts.
                 tasks.extend(
-                    task_to_model(t, history_length=historyLength) for t in batch
+                    task_to_model(
+                        t,
+                        history_length=historyLength,
+                        include_artifacts=includeArtifacts,
+                    )
+                    for t in batch
                 )
                 fetch_offset += len(batch)
                 if len(batch) < 1000:
@@ -1013,7 +1022,14 @@ def build_app(
         total = store.count()
         next_offset = effective_offset + len(items)
         return ListTasksResponse(
-            tasks=[task_to_model(t, history_length=historyLength) for t in items],
+            tasks=[
+                task_to_model(
+                    t,
+                    history_length=historyLength,
+                    include_artifacts=includeArtifacts,
+                )
+                for t in items
+            ],
             nextPageToken=str(next_offset) if next_offset < total else "",
             pageSize=effective_limit,
             totalSize=total,
