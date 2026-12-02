@@ -108,18 +108,34 @@ class A2AMessage(BaseModel):
     def text_content(self) -> str:
         """Flatten the message to the plain text the engine consumes.
 
-        Text parts are concatenated. A message without text parts
-        falls back to a JSON rendering of its data parts, mirroring
-        how structured content was stringified before the standard
-        message shape was adopted.
+        Every part contributes, in order: a text part verbatim, a
+        data part as JSON, a raw part verbatim and a url part as the
+        URL itself. Returning only the text parts when a message
+        mixes text with data would execute an incomplete request
+        (an instruction whose measurements sit in the data part),
+        and a file/url-only message would reach the engine empty.
+        A message made only of data parts keeps the JSON rendering
+        structured content had before the standard message shape
+        was adopted.
         """
-        texts = [p.text for p in self.parts if p.text is not None]
-        if texts:
-            return "".join(texts)
-        data = [p.data for p in self.parts if p.data is not None]
-        if data:
-            return json.dumps(data[0] if len(data) == 1 else data, ensure_ascii=False)
-        return ""
+        if all(p.text is None and p.raw is None and p.url is None for p in self.parts):
+            data = [p.data for p in self.parts if p.data is not None]
+            if data:
+                return json.dumps(
+                    data[0] if len(data) == 1 else data, ensure_ascii=False
+                )
+            return ""
+        segments: list[str] = []
+        for part in self.parts:
+            if part.text is not None:
+                segments.append(part.text)
+            elif part.data is not None:
+                segments.append(json.dumps(part.data, ensure_ascii=False))
+            elif part.raw is not None:
+                segments.append(part.raw)
+            elif part.url is not None:
+                segments.append(part.url)
+        return "\n".join(segments)
 
 
 class SendMessageConfiguration(BaseModel):

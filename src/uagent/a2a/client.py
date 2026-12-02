@@ -102,13 +102,70 @@ class A2AClient:
         return r.json()
 
     def list_tasks(self, *, limit: int = 100, offset: int = 0) -> dict[str, Any]:
-        r = self._client.get(
-            "/tasks",
-            params={"pageSize": int(limit), "pageToken": str(int(offset))},
-            headers=self._auth_headers(),
-        )
-        r.raise_for_status()
-        return r.json()
+        limit = max(0, int(limit))
+        offset = max(0, int(offset))
+        # The standard ListTasks contract defines pageToken as an
+        # opaque token returned by a previous call, not a numeric
+        # offset: a server that validates tokens rejects a fabricated
+        # "0". Send no token for the first page, follow the returned
+        # nextPageToken values opaquely, and skip/take client-side so
+        # the offset-based signature keeps working against servers
+        # with opaque cursors. The legacy limit/offset parameters ride
+        # along for pre-standard UAG servers, which ignore the
+        # standard fields, apply limit/offset themselves and report
+        # no paging fields back.
+        collected: list[Any] = []
+        skip = offset
+        token = ""
+        next_token = ""
+        total_size: Optional[int] = None
+        while True:
+            want = skip + (limit - len(collected))
+            params: dict[str, Any] = {
+                "pageSize": max(1, want),
+                "limit": limit,
+                "offset": offset,
+            }
+            if token:
+                params["pageToken"] = token
+            r = self._client.get("/tasks", params=params, headers=self._auth_headers())
+            r.raise_for_status()
+            body = r.json()
+            tasks = body.get("tasks") or []
+            next_token = str(body.get("nextPageToken") or "")
+            if (
+                not next_token
+                and not body.get("pageSize")
+                and not body.get("totalSize")
+            ):
+                # Pre-standard server: this page already is the
+                # requested limit/offset slice.
+                return body
+            if isinstance(body.get("totalSize"), int):
+                total_size = body["totalSize"]
+            usable = tasks[skip:]
+            skip = max(0, skip - len(tasks))
+            take = usable[: limit - len(collected)]
+            collected.extend(take)
+            if len(usable) > len(take):
+                # The page held more than was asked for; no token can
+                # be minted into the middle of it, so do not hand the
+                # page's own next token out as a continuation.
+                next_token = ""
+            if (
+                len(collected) >= limit
+                or not next_token
+                or next_token == token
+                or not tasks
+            ):
+                break
+            token = next_token
+        return {
+            "tasks": collected,
+            "nextPageToken": next_token,
+            "pageSize": limit,
+            "totalSize": total_size if total_size is not None else len(collected),
+        }
 
     def poll_task(self, *, task_id: str, interval_ms: int = 500) -> dict[str, Any]:
         """Poll a task until it reaches a terminal state."""

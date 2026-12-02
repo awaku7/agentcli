@@ -671,6 +671,157 @@ def test_client_poll_unwraps_legacy_task_envelope(
     assert task == {"task": {"id": "t-1", "status": "SUCCEEDED"}}
 
 
+def _clear_proxy_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    # httpx.Client reads proxy settings from the environment; keep
+    # recorded requests independent of the machine running the test.
+    for name in (
+        "HTTP_PROXY",
+        "HTTPS_PROXY",
+        "http_proxy",
+        "https_proxy",
+        "NO_PROXY",
+        "no_proxy",
+    ):
+        monkeypatch.delenv(name, raising=False)
+
+
+def test_client_list_tasks_follows_server_page_tokens(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import httpx
+
+    from uagent.a2a.client import A2AClient
+
+    _clear_proxy_env(monkeypatch)
+
+    all_tasks = [{"id": f"t-{i}"} for i in range(5)]
+    issued = {"cursor-2", "cursor-4"}
+    seen_tokens: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        # A strict standard server: pageToken is an opaque token it
+        # issued itself, never a numeric offset a client made up.
+        token = request.url.params.get("pageToken", "")
+        seen_tokens.append(token)
+        if token and token not in issued:
+            return httpx.Response(400, json={"error": "invalid pageToken"})
+        start = int(token.split("-")[1]) if token else 0
+        page = all_tasks[start : start + 2]
+        next_token = f"cursor-{start + 2}" if start + 2 < len(all_tasks) else ""
+        return httpx.Response(
+            200,
+            json={
+                "tasks": page,
+                "nextPageToken": next_token,
+                "pageSize": len(page),
+                "totalSize": len(all_tasks),
+            },
+        )
+
+    client = A2AClient(base_url="http://a2a.example", token="<redacted>")
+    client._client = httpx.Client(
+        base_url="http://a2a.example", transport=httpx.MockTransport(handler)
+    )
+    try:
+        body = client.list_tasks(limit=2, offset=1)
+    finally:
+        client.close()
+
+    # The offset/limit window is assembled by walking the server's
+    # own tokens: no token on the first request, issued tokens after.
+    assert [t["id"] for t in body["tasks"]] == ["t-1", "t-2"]
+    assert seen_tokens == ["", "cursor-2"]
+    assert body["totalSize"] == 5
+
+
+def test_client_list_tasks_against_legacy_server(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import httpx
+
+    from uagent.a2a.client import A2AClient
+
+    _clear_proxy_env(monkeypatch)
+
+    all_tasks = [{"id": f"t-{i}"} for i in range(5)]
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        # Pre-upgrade servers ignore the standard paging fields,
+        # apply limit/offset themselves and report no paging fields.
+        limit = int(request.url.params.get("limit", "100"))
+        offset = int(request.url.params.get("offset", "0"))
+        return httpx.Response(
+            200,
+            json={
+                "tasks": all_tasks[offset : offset + limit],
+                "nextPageToken": "",
+                "pageSize": 0,
+                "totalSize": 0,
+            },
+        )
+
+    client = A2AClient(base_url="http://a2a.example", token="<redacted>")
+    client._client = httpx.Client(
+        base_url="http://a2a.example", transport=httpx.MockTransport(handler)
+    )
+    try:
+        body = client.list_tasks(limit=2, offset=1)
+    finally:
+        client.close()
+
+    assert [t["id"] for t in body["tasks"]] == ["t-1", "t-2"]
+
+
+def test_message_mixed_parts_all_reach_engine(state_dir: Path, monkeypatch) -> None:
+    from uagent.a2a import server as a2a_server
+
+    seen: list[str] = []
+
+    def _run_once(*, user_text, task_id):
+        seen.append(user_text)
+        return ({"role": "assistant", "content": f"echo: {user_text}"}, None)
+
+    monkeypatch.setattr(a2a_server, "run_once", _run_once)
+    app = build_app(credential_store=_store(), sandbox_required=False)
+    client = TestClient(app)
+    headers = {"Authorization": "Bearer stored-token"}
+
+    # Text plus a data part: the data is the actual input and must
+    # not be discarded just because a text part is present.
+    response = client.post(
+        "/message:send",
+        json={
+            "message": {
+                "messageId": "msg-mixed",
+                "role": "ROLE_USER",
+                "parts": [
+                    {"text": "average these"},
+                    {"data": [10, 20, 30]},
+                ],
+            }
+        },
+        headers=headers,
+    )
+    assert response.status_code == 200
+    assert seen[-1] == "average these\n[10, 20, 30]"
+
+    # A url-only message reaches the engine as the URL instead of
+    # executing with empty input.
+    response = client.post(
+        "/message:send",
+        json={
+            "message": {
+                "messageId": "msg-url-only",
+                "role": "ROLE_USER",
+                "parts": [{"url": "https://example.com/data.csv"}],
+            }
+        },
+        headers=headers,
+    )
+    assert response.status_code == 200
+    assert seen[-1] == "https://example.com/data.csv"
+
+
 def test_legacy_content_message_is_converted_not_dropped(
     state_dir: Path, monkeypatch
 ) -> None:
