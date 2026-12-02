@@ -222,6 +222,136 @@ def test_standard_message_round_trip(state_dir: Path, monkeypatch) -> None:
     assert any(t["id"] == task["id"] for t in body["tasks"])
 
 
+def test_completed_task_publishes_output_as_artifact(
+    state_dir: Path, monkeypatch
+) -> None:
+    from uagent.a2a import server as a2a_server
+
+    monkeypatch.setattr(
+        a2a_server,
+        "run_once",
+        lambda *, user_text, task_id: (
+            {"role": "assistant", "content": f"echo: {user_text}"},
+            None,
+        ),
+    )
+    app = build_app(credential_store=_store(), sandbox_required=False)
+    client = TestClient(app)
+    headers = {"Authorization": "Bearer stored-token"}
+
+    response = client.post(
+        "/message:send",
+        json={
+            "message": {
+                "messageId": "msg-1",
+                "role": "ROLE_USER",
+                "parts": [{"text": "hello"}],
+            }
+        },
+        headers=headers,
+    )
+    assert response.status_code == 200
+    task = response.json()["task"]
+    # Standard clients read results from artifacts, not history.
+    (artifact,) = task["artifacts"]
+    assert artifact["artifactId"] == f"{task['id']}:artifact"
+    assert artifact["parts"][0]["text"] == "echo: hello"
+
+    fetched = client.get(f"/tasks/{task['id']}", headers=headers)
+    assert fetched.status_code == 200
+    assert fetched.json()["artifacts"] == task["artifacts"]
+
+
+def test_history_length_limits_send_response_only(state_dir: Path, monkeypatch) -> None:
+    from uagent.a2a import server as a2a_server
+
+    monkeypatch.setattr(
+        a2a_server,
+        "run_once",
+        lambda *, user_text, task_id: (
+            {"role": "assistant", "content": f"echo: {user_text}"},
+            None,
+        ),
+    )
+    app = build_app(credential_store=_store(), sandbox_required=False)
+    client = TestClient(app)
+    headers = {"Authorization": "Bearer stored-token"}
+
+    def _send(history_length: int) -> dict:
+        response = client.post(
+            "/message:send",
+            json={
+                "message": {
+                    "messageId": "msg-1",
+                    "role": "ROLE_USER",
+                    "parts": [{"text": "hello"}],
+                },
+                "configuration": {"historyLength": history_length},
+            },
+            headers=headers,
+        )
+        assert response.status_code == 200
+        return response.json()["task"]
+
+    zero = _send(0)
+    assert zero["history"] == []
+    # The result is still retrievable as an artifact.
+    assert zero["artifacts"][0]["parts"][0]["text"] == "echo: hello"
+
+    one = _send(1)
+    assert len(one["history"]) == 1
+    assert one["history"][0]["role"] == "ROLE_AGENT"
+
+    # The limit applies to the send response only: the stored history
+    # is whole, so a later GetTask returns both messages.
+    fetched = client.get(f"/tasks/{one['id']}", headers=headers)
+    assert fetched.status_code == 200
+    assert len(fetched.json()["history"]) == 2
+
+
+def test_history_length_limits_stream_response(state_dir: Path, monkeypatch) -> None:
+    import json
+
+    from uagent.a2a import server as a2a_server
+
+    monkeypatch.setattr(
+        a2a_server,
+        "run_once",
+        lambda *, user_text, task_id: (
+            {"role": "assistant", "content": f"echo: {user_text}"},
+            None,
+        ),
+    )
+    app = build_app(credential_store=_store(), sandbox_required=False)
+    client = TestClient(app)
+    headers = {"Authorization": "Bearer stored-token"}
+
+    with client.stream(
+        "POST",
+        "/message:stream",
+        json={
+            "message": {
+                "messageId": "msg-1",
+                "role": "ROLE_USER",
+                "parts": [{"text": "hello"}],
+            },
+            "configuration": {"historyLength": 1},
+        },
+        headers=headers,
+    ) as response:
+        assert response.status_code == 200
+        body = "".join(response.iter_text())
+    events = [
+        json.loads(line[len("data: ") :])
+        for line in body.splitlines()
+        if line.startswith("data: ")
+    ]
+    tasks = [event["task"] for event in events if "task" in event]
+    assert tasks[-1]["history"] and len(tasks[-1]["history"]) == 1
+    assert tasks[-1]["history"][0]["role"] == "ROLE_AGENT"
+    assert tasks[-1]["artifacts"][0]["parts"][0]["text"] == "echo: hello"
+
+
 def test_get_subscribe_reaches_sse_route_not_generic_task_route(
     state_dir: Path, monkeypatch
 ) -> None:
@@ -400,3 +530,11 @@ def test_task_model_converts_pre_standard_records() -> None:
     assert task.history[1].parts[0].text == "old output"
     # Non-standard stored keys move to metadata.
     assert task.history[1].metadata == {"background_jobs": [{"job_id": "j-1"}]}
+    # The stored output is also published as an artifact.
+    (artifact,) = task.artifacts
+    assert artifact.artifactId == "t-1:artifact"
+    assert artifact.parts[0].text == "old output"
+    # A history limit trims the response view, never the artifacts.
+    limited = task_to_model(rec, history_length=0)
+    assert limited.history == []
+    assert limited.artifacts[0].parts[0].text == "old output"

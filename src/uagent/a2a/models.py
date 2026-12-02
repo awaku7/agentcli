@@ -144,6 +144,17 @@ class SendMessageRequest(BaseModel):
         extra = self.model_extra or {}
         return bool(extra.get("returnImmediately"))
 
+    def history_length(self) -> Optional[int]:
+        if (
+            self.configuration is not None
+            and self.configuration.historyLength is not None
+        ):
+            return self.configuration.historyLength
+        # Pre-standard requests carried the field at the top level.
+        extra = self.model_extra or {}
+        value = extra.get("historyLength")
+        return value if isinstance(value, int) and not isinstance(value, bool) else None
+
 
 class TaskStatusBody(BaseModel):
     state: str
@@ -151,11 +162,24 @@ class TaskStatusBody(BaseModel):
     timestamp: Optional[str] = None
 
 
+class Artifact(BaseModel):
+    """An A2A 1.0 Artifact: a discrete output produced by a task."""
+
+    artifactId: str
+    name: Optional[str] = None
+    description: Optional[str] = None
+    parts: list[Part] = Field(default_factory=list)
+    metadata: Optional[dict[str, Any]] = None
+    extensions: list[str] = Field(default_factory=list)
+
+    model_config = {"extra": "allow"}
+
+
 class Task(BaseModel):
     id: str
     contextId: Optional[str] = None
     status: TaskStatusBody
-    artifacts: list[dict[str, Any]] = Field(default_factory=list)
+    artifacts: list[Artifact] = Field(default_factory=list)
     history: list[A2AMessage] = Field(default_factory=list)
     metadata: Optional[dict[str, Any]] = None
 
@@ -219,7 +243,7 @@ def message_from_stored(
     return message
 
 
-def task_to_model(rec: Any) -> Task:
+def task_to_model(rec: Any, *, history_length: Optional[int] = None) -> Task:
     history: list[A2AMessage] = []
     context_id: Optional[str] = None
     input_message = message_from_stored(
@@ -231,8 +255,30 @@ def task_to_model(rec: Any) -> Task:
     output_message = message_from_stored(
         rec.output_message, fallback_id=f"{rec.id}:output", default_role=ROLE_AGENT
     )
+    artifacts: list[Artifact] = []
     if output_message is not None:
         history.append(output_message)
+        # The engine's result is a task output, not just a history
+        # entry: standard clients read results from artifacts and are
+        # told not to rely on history persistence, so publish the
+        # stored output as an artifact as well.
+        artifacts.append(
+            Artifact(
+                artifactId=f"{rec.id}:artifact",
+                parts=output_message.parts,
+                metadata=output_message.metadata,
+            )
+        )
+
+    if history_length is not None:
+        # SendMessageConfiguration.historyLength caps the messages in
+        # this response only; the stored history stays whole (a later
+        # GetTask still returns it) and artifacts are not trimmed, so
+        # the result remains retrievable even with a limit of zero.
+        if history_length <= 0:
+            history = []
+        else:
+            history = history[-history_length:]
 
     metadata: Optional[dict[str, Any]] = None
     if rec.error:
@@ -246,6 +292,7 @@ def task_to_model(rec: Any) -> Task:
             ),
             timestamp=rec.updated_at,
         ),
+        artifacts=artifacts,
         history=history,
         metadata=metadata,
     )

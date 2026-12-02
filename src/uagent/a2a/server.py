@@ -608,13 +608,19 @@ def build_app(
             runtime.asyncio_task = asyncio.create_task(
                 _execute_task(task_id, user_text)
             )
-            return SendMessageResponse(task=task_to_model(store.get(task_id)))  # type: ignore[arg-type]
+            return SendMessageResponse(
+                task=task_to_model(
+                    store.get(task_id), history_length=req.history_length()
+                )
+            )  # type: ignore[arg-type]
 
         await _execute_task(task_id, user_text)
         r = store.get(task_id)
         if not r:
             raise A2AHttpError(status_code=500, code="INTERNAL", message="Task missing")
-        return SendMessageResponse(task=task_to_model(r))
+        return SendMessageResponse(
+            task=task_to_model(r, history_length=req.history_length())
+        )
 
     @app.post("/message:stream")
     async def message_stream(
@@ -653,7 +659,7 @@ def build_app(
                 manager = nullcontext()
 
             with manager:
-                initial = task_to_model(rec)
+                initial = task_to_model(rec, history_length=req.history_length())
                 yield _emit({"task": initial.model_dump()})
                 yield _emit(
                     {
@@ -682,7 +688,7 @@ def build_app(
                     )
                     return
 
-                final = task_to_model(r)
+                final = task_to_model(r, history_length=req.history_length())
                 yield _emit(
                     {
                         "statusUpdate": {
