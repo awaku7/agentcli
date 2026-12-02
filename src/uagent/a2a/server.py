@@ -1035,15 +1035,16 @@ def build_app(
             if status_filter:
                 tasks = [t for t in tasks if t.status.state == status_filter]
             if status_after is not None:
-                # Only tasks whose status timestamp is strictly after
-                # the given instant count; a task whose timestamp
-                # cannot be read was not updated after it either.
+                # The standard ListTasks contract counts tasks whose
+                # status timestamp is at or after the given instant;
+                # a task whose timestamp cannot be read was not
+                # updated at or after it either.
                 tasks = [
                     t
                     for t in tasks
                     if (task_ts := _parse_status_timestamp(t.status.timestamp or ""))
                     is not None
-                    and task_ts > status_after
+                    and task_ts >= status_after
                 ]
             total = len(tasks)
             items = tasks[effective_offset : effective_offset + effective_limit]

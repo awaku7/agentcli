@@ -527,7 +527,8 @@ def test_list_tasks_filters_by_status_timestamp_after(
     assert [t["id"] for t in body["tasks"]] == [recent_id]
     assert body["totalSize"] == 1
 
-    # "After" is strict: a task updated exactly at the cutoff is out.
+    # The boundary is inclusive: a task updated exactly at the
+    # cutoff is in (the standard contract is "at or after").
     recent_record = task_store.get(recent_id)
     assert recent_record is not None
     listed = client.get(
@@ -535,7 +536,9 @@ def test_list_tasks_filters_by_status_timestamp_after(
         params={"statusTimestampAfter": recent_record.updated_at},
         headers=headers,
     )
-    assert listed.json()["totalSize"] == 0
+    body = listed.json()
+    assert [t["id"] for t in body["tasks"]] == [recent_id]
+    assert body["totalSize"] == 1
 
     # An unparseable timestamp is rejected instead of ignored.
     listed = client.get(
