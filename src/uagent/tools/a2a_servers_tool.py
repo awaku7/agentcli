@@ -102,9 +102,21 @@ def resolve_profile(name_or_uri: Optional[str]) -> dict[str, Any]:
                 resolve_credential_secret,
             )
 
-            secret = resolve_credential_secret(
-                credential_name, kind=CredentialKind.A2A, env_names=()
-            )
+            try:
+                secret = resolve_credential_secret(
+                    credential_name, kind=CredentialKind.A2A, env_names=()
+                )
+            except (FileNotFoundError, NameError, ValueError):
+                # The file-backed store decrypts through
+                # secrets_tool, whose crypto backend loads lazily:
+                # in a fresh process the read fails until the
+                # backend is initialized (the write side initializes
+                # in _store_a2a_credential). Initialize (never
+                # overwrites an existing key) and retry once.
+                secrets_tool.run_tool({"action": "init", "overwrite": False})
+                secret = resolve_credential_secret(
+                    credential_name, kind=CredentialKind.A2A, env_names=()
+                )
             if secret:
                 out["token"] = secret
 

@@ -209,6 +209,71 @@ def test_discover_cross_references_the_registry(
     assert found["fingerprint_matches"] is True
 
 
+def test_resolve_profile_initializes_the_secrets_backend_on_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Regression: the read side of a credential reference must
+    # initialize the secrets backend too. In a fresh process the
+    # file-backed store's decrypt fails (NameError from the
+    # unloaded crypto globals, wrapped as ValueError) until the
+    # backend is initialized; resolve_profile must init and retry.
+    import uagent.auth.credential_store as cs_module
+    from uagent.auth.credential_store import PersistentCredentialStore
+    from uagent.tools import secrets_tool
+
+    store = PersistentCredentialStore(tmp_path / "credentials.json")
+    monkeypatch.setattr(
+        "uagent.auth.credential_store.get_default_credential_store",
+        lambda: store,
+    )
+    monkeypatch.setattr(secrets_tool, "get_state_dir", lambda: tmp_path)
+    monkeypatch.setattr(a2a_servers_tool, "get_state_dir", lambda: tmp_path)
+
+    a2a_servers_tool._store_a2a_credential("a2a/uagent", "secret-token")
+
+    cfg_dir = tmp_path / "a2a"
+    cfg_dir.mkdir(parents=True, exist_ok=True)
+    (cfg_dir / "a2a_servers.json").write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "default": "uagent",
+                "servers": [
+                    {
+                        "name": "uagent",
+                        "base_url": "http://127.0.0.1:8765",
+                        "token": None,
+                        "credential_name": "a2a/uagent",
+                    }
+                ],
+            }
+        )
+    )
+
+    real_resolve = cs_module.resolve_credential_secret
+    calls = {"n": 0}
+    init_calls: list[dict] = []
+    real_run_tool = secrets_tool.run_tool
+
+    def flaky_resolve(name, **kwargs):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise ValueError("invalid encrypted OAuth token")
+        return real_resolve(name, **kwargs)
+
+    def recording_run_tool(args):
+        init_calls.append(args)
+        return real_run_tool(args)
+
+    monkeypatch.setattr(cs_module, "resolve_credential_secret", flaky_resolve)
+    monkeypatch.setattr(secrets_tool, "run_tool", recording_run_tool)
+
+    profile = a2a_servers_tool.resolve_profile("uagent")
+    assert profile["token"] == "secret-token"
+    assert calls["n"] == 2
+    assert init_calls and init_calls[0].get("action") == "init"
+
+
 def test_discover_reports_a_hint_when_nothing_is_found(
     tool_env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
