@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import asyncio
+import base64
+import binascii
 import json
 import sqlite3
 import threading
@@ -73,12 +75,69 @@ class _ListEntry:
     status: str
     updated_at: str
     context_id: Any = None
+    # The entry's position in the store's creation order. It never
+    # changes for a stored task, so it is the deterministic
+    # tie-breaker for entries sharing a status timestamp, in the
+    # ordering and in pagination cursors alike.
+    seq: int = 0
 
 
 def _entry_context_id(input_message: Any) -> Any:
     if isinstance(input_message, dict):
         return input_message.get("contextId")
     return None
+
+
+def _entry_sort_key(entry: _ListEntry) -> tuple[datetime, int]:
+    """Total listing order key; entries sort by this, newest first.
+
+    The status timestamp orders first; the creation sequence breaks
+    ties, so entries sharing a timestamp keep the store's creation
+    order. An entry whose timestamp cannot be read sorts as the
+    oldest.
+    """
+    parsed = _parse_timestamp(entry.updated_at) or datetime.min.replace(
+        tzinfo=timezone.utc
+    )
+    return (parsed, -entry.seq)
+
+
+def _encode_page_cursor(entry: _ListEntry) -> str:
+    """Encode an entry's sort position as an opaque page token.
+
+    The token carries the status timestamp and the creation
+    sequence — the full sort key — not a numeric offset, so a task
+    updated between listing requests, which moves it ahead of the
+    cursor, is neither returned twice nor able to push a task that
+    has not been returned yet out of the remaining pages.
+    """
+    parsed = _parse_timestamp(entry.updated_at)
+    payload = json.dumps(
+        [parsed.isoformat() if parsed is not None else None, entry.seq],
+        separators=(",", ":"),
+    ).encode("utf-8")
+    return base64.urlsafe_b64encode(payload).decode("ascii").rstrip("=")
+
+
+def _decode_page_cursor(token: str) -> tuple[datetime, int]:
+    """Decode a page token back to its sort key; ValueError if bad."""
+    try:
+        padded = token + "=" * (-len(token) % 4)
+        payload = base64.urlsafe_b64decode(padded.encode("ascii"))
+        raw_timestamp, raw_seq = json.loads(payload.decode("utf-8"))
+        if raw_timestamp is None:
+            timestamp = datetime.min.replace(tzinfo=timezone.utc)
+        elif isinstance(raw_timestamp, str):
+            timestamp = _parse_timestamp(raw_timestamp)
+            if timestamp is None:
+                raise ValueError("page cursor timestamp is not valid")
+        else:
+            raise ValueError("page cursor timestamp is not valid")
+        if not isinstance(raw_seq, int) or isinstance(raw_seq, bool) or raw_seq < 0:
+            raise ValueError("page cursor sequence is not valid")
+    except (ValueError, TypeError, binascii.Error, UnicodeDecodeError) as exc:
+        raise ValueError("pageToken is not valid") from exc
+    return (timestamp, -raw_seq)
 
 
 def _select_page(
@@ -89,17 +148,26 @@ def _select_page(
     context_id: str,
     internal_statuses: tuple[str, ...] | None,
     status_after: datetime | None,
-) -> tuple[list[str], int]:
-    """Filter, order and page listing entries; page ids plus total.
+    cursor: str = "",
+) -> tuple[list[str], int, str]:
+    """Filter, order and page listing entries.
 
-    Filtering compares the same values the standard task shape
-    carries: the stored status (the caller passes the internal
-    statuses matching the requested standard state), the input
-    message's contextId and the status timestamp (updated_at).
-    Ordering is by status timestamp, most recently updated first;
-    the sort is stable, so entries sharing a timestamp keep the
-    store's creation order, and an entry whose timestamp cannot be
-    read sorts as the oldest and never passes a status_after filter.
+    Returns the page's ids, the filtered collection's total, and
+    the cursor token for the next page ("" when this page is the
+    last). Filtering compares the same values the standard task
+    shape carries: the stored status (the caller passes the
+    internal statuses matching the requested standard state), the
+    input message's contextId and the status timestamp
+    (updated_at). Ordering is by status timestamp, most recently
+    updated first, with the creation sequence as tie-breaker.
+
+    With a cursor, the page holds the entries strictly after the
+    cursor's sort position in the current ordering; the offset is
+    only for requests that carry no cursor (the legacy
+    limit/offset parameters). A task updated mid-traversal moves
+    ahead of the cursor and is picked up by the next fresh
+    listing, instead of duplicating or displacing other tasks in
+    this one.
     """
     selected: list[_ListEntry] = []
     for entry in entries:
@@ -112,15 +180,19 @@ def _select_page(
             if parsed is None or parsed < status_after:
                 continue
         selected.append(entry)
-    selected.sort(
-        key=lambda entry: _parse_timestamp(entry.updated_at)
-        or datetime.min.replace(tzinfo=timezone.utc),
-        reverse=True,
-    )
+    selected.sort(key=_entry_sort_key, reverse=True)
     total = len(selected)
-    start = max(0, int(offset))
+    if cursor:
+        cursor_key = _decode_page_cursor(cursor)
+        selected = [entry for entry in selected if _entry_sort_key(entry) < cursor_key]
+        start = 0
+    else:
+        start = max(0, int(offset))
     page = selected[start : start + max(0, int(limit))]
-    return [entry.id for entry in page], total
+    next_cursor = ""
+    if page and start + len(page) < len(selected):
+        next_cursor = _encode_page_cursor(page[-1])
+    return [entry.id for entry in page], total, next_cursor
 
 
 @runtime_checkable
@@ -139,7 +211,8 @@ class TaskStore(Protocol):
         context_id: str = "",
         internal_statuses: tuple[str, ...] | None = None,
         status_after: datetime | None = None,
-    ) -> tuple[list[TaskRecord], int]: ...
+        cursor: str = "",
+    ) -> tuple[list[TaskRecord], int, str]: ...
 
     def count(self) -> int: ...
 
@@ -193,7 +266,8 @@ class InMemoryTaskStore:
         context_id: str = "",
         internal_statuses: tuple[str, ...] | None = None,
         status_after: datetime | None = None,
-    ) -> tuple[list[TaskRecord], int]:
+        cursor: str = "",
+    ) -> tuple[list[TaskRecord], int, str]:
         with self._lock:
             entries = [
                 _ListEntry(
@@ -201,19 +275,25 @@ class InMemoryTaskStore:
                     status=rec.status,
                     updated_at=rec.updated_at,
                     context_id=_entry_context_id(rec.input_message),
+                    seq=seq,
                 )
-                for task_id in self._order
+                for seq, task_id in enumerate(self._order)
                 if (rec := self._tasks.get(task_id)) is not None
             ]
-            ids, total = _select_page(
+            ids, total, next_cursor = _select_page(
                 entries,
                 limit=limit,
                 offset=offset,
                 context_id=context_id,
                 internal_statuses=internal_statuses,
                 status_after=status_after,
+                cursor=cursor,
             )
-            return [self._tasks[i] for i in ids if i in self._tasks], total
+            return (
+                [self._tasks[i] for i in ids if i in self._tasks],
+                total,
+                next_cursor,
+            )
 
     def count(self) -> int:
         with self._lock:
@@ -410,12 +490,17 @@ class SQLiteTaskStore:
         context_id: str = "",
         internal_statuses: tuple[str, ...] | None = None,
         status_after: datetime | None = None,
-    ) -> tuple[list[TaskRecord], int]:
+        cursor: str = "",
+    ) -> tuple[list[TaskRecord], int, str]:
         with self._lock, self._connect() as conn:
             # Only the fields the listing filters and orders by are
             # read for the whole collection (the contextId is pulled
             # out of the input message inside SQLite); the stored
-            # payloads are loaded solely for the requested page.
+            # payloads are loaded solely for the requested page. The
+            # rows arrive in (created_at, id) order, which fixes
+            # each entry's creation sequence for this query; a
+            # task's created_at and id never change, so the sequence
+            # is the same on every page request.
             rows = conn.execute(
                 "SELECT id, status, updated_at, "
                 "json_extract(input_message, '$.contextId') AS context_id "
@@ -427,25 +512,31 @@ class SQLiteTaskStore:
                     status=str(row["status"]),
                     updated_at=str(row["updated_at"]),
                     context_id=row["context_id"],
+                    seq=seq,
                 )
-                for row in rows
+                for seq, row in enumerate(rows)
             ]
-            ids, total = _select_page(
+            ids, total, next_cursor = _select_page(
                 entries,
                 limit=limit,
                 offset=offset,
                 context_id=context_id,
                 internal_statuses=internal_statuses,
                 status_after=status_after,
+                cursor=cursor,
             )
             if not ids:
-                return [], total
+                return [], total, next_cursor
             placeholders = ", ".join("?" for _ in ids)
             page_rows = conn.execute(
                 f"SELECT * FROM tasks WHERE id IN ({placeholders})", ids
             ).fetchall()
             by_id = {str(row["id"]): self._record(row) for row in page_rows}
-            return [by_id[task_id] for task_id in ids if task_id in by_id], total
+            return (
+                [by_id[task_id] for task_id in ids if task_id in by_id],
+                total,
+                next_cursor,
+            )
 
     def count(self) -> int:
         with self._lock, self._connect() as conn:

@@ -716,6 +716,89 @@ def test_list_tasks_orders_by_status_timestamp_descending(
     assert [t["id"] for t in listed.json()["tasks"]] == [recent_id, old_id]
 
 
+def test_list_tasks_page_token_is_a_stable_cursor(state_dir: Path, monkeypatch) -> None:
+    from uagent.a2a import server as a2a_server
+    from uagent.a2a.task_store import InMemoryTaskStore
+
+    task_store = InMemoryTaskStore()
+    monkeypatch.setattr(a2a_server, "_build_task_store", lambda: task_store)
+    monkeypatch.setattr(
+        a2a_server,
+        "run_once",
+        lambda *, user_text, task_id: (
+            {"role": "assistant", "content": f"echo: {user_text}"},
+            None,
+        ),
+    )
+    app = build_app(credential_store=_store(), sandbox_required=False)
+    client = TestClient(app)
+    headers = {"Authorization": "Bearer stored-token"}
+
+    def _send(text: str) -> str:
+        response = client.post(
+            "/message:send",
+            json={
+                "message": {
+                    "messageId": f"msg-{text}",
+                    "contextId": "ctx-a",
+                    "role": "ROLE_USER",
+                    "parts": [{"text": text}],
+                }
+            },
+            headers=headers,
+        )
+        assert response.status_code == 200
+        return response.json()["task"]["id"]
+
+    first_id = _send("first")
+    second_id = _send("second")
+    third_id = _send("third")
+    stamps = {
+        first_id: "2026-03-01T00:00:00Z",
+        second_id: "2026-02-01T00:00:00Z",
+        third_id: "2026-01-01T00:00:00Z",
+    }
+    for task_id, stamp in stamps.items():
+        record = task_store.get(task_id)
+        assert record is not None
+        record.updated_at = stamp
+
+    listed = client.get("/tasks", params={"pageSize": 1}, headers=headers)
+    body = listed.json()
+    assert [t["id"] for t in body["tasks"]] == [first_id]
+    assert body["totalSize"] == 3
+    token = body["nextPageToken"]
+    assert token != ""
+    # The token is an opaque cursor, not the numeric offset "1".
+    assert not token.isdigit()
+
+    # Updating the third task makes it the newest. Following the
+    # token must not repeat the first task (a numeric offset does),
+    # and the remaining page still returns the second task; the
+    # updated task moved ahead of the cursor and shows up in the
+    # next fresh listing instead.
+    record = task_store.get(third_id)
+    assert record is not None
+    record.updated_at = "2026-04-01T00:00:00Z"
+    listed = client.get(
+        "/tasks",
+        params={"pageSize": 1, "pageToken": token},
+        headers=headers,
+    )
+    body = listed.json()
+    assert [t["id"] for t in body["tasks"]] == [second_id]
+    assert body["totalSize"] == 3
+    assert body["nextPageToken"] == ""
+
+    listed = client.get("/tasks", params={"pageSize": 1}, headers=headers)
+    assert [t["id"] for t in listed.json()["tasks"]] == [third_id]
+
+    # A token that is neither a cursor nor a legacy numeric offset
+    # is rejected instead of being read as a position.
+    listed = client.get("/tasks", params={"pageToken": "not-a-cursor"}, headers=headers)
+    assert listed.status_code == 400
+
+
 def test_list_tasks_honors_include_artifacts(state_dir: Path, monkeypatch) -> None:
     from uagent.a2a import server as a2a_server
 

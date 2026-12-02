@@ -978,15 +978,17 @@ def build_app(
         effective_limit = pageSize or limit or 50
         effective_limit = max(1, min(int(effective_limit), 500))
         effective_offset = max(int(offset), 0)
+        page_cursor = ""
         if pageToken:
-            try:
-                effective_offset = max(int(pageToken), 0)
-            except ValueError:
-                raise A2AHttpError(
-                    status_code=400,
-                    code="INVALID_ARGUMENT",
-                    message="pageToken is not valid",
-                )
+            if pageToken.isdigit():
+                # Page tokens minted before cursors were plain
+                # numeric offsets; a client finishing a traversal
+                # that started before an upgrade can still present
+                # one. Honor it as the offset it was. Tokens minted
+                # now are opaque cursors (see task_store).
+                effective_offset = int(pageToken)
+            else:
+                page_cursor = pageToken
         if status and not is_known_task_state(status):
             raise A2AHttpError(
                 status_code=400,
@@ -1017,17 +1019,25 @@ def build_app(
         # statusTimestampAfter filter counts tasks whose status
         # timestamp is at or after the given instant.
         status_filter = status if status != "TASK_STATE_UNSPECIFIED" else ""
-        page_records, total = store.list_page(
-            limit=effective_limit,
-            offset=effective_offset,
-            context_id=contextId,
-            internal_statuses=(
-                internal_statuses_for_task_state(status_filter)
-                if status_filter
-                else None
-            ),
-            status_after=status_after,
-        )
+        try:
+            page_records, total, next_cursor = store.list_page(
+                limit=effective_limit,
+                offset=effective_offset,
+                context_id=contextId,
+                internal_statuses=(
+                    internal_statuses_for_task_state(status_filter)
+                    if status_filter
+                    else None
+                ),
+                status_after=status_after,
+                cursor=page_cursor,
+            )
+        except ValueError:
+            raise A2AHttpError(
+                status_code=400,
+                code="INVALID_ARGUMENT",
+                message="pageToken is not valid",
+            )
         # The history limit only trims each task's history.
         # includeArtifacts defaults to false in the standard
         # ListTasks contract, so status-only polling does not
@@ -1040,10 +1050,14 @@ def build_app(
             )
             for t in page_records
         ]
-        next_offset = effective_offset + len(items)
+        # nextPageToken is the store's cursor for the page's last
+        # task — its status timestamp plus a deterministic
+        # tie-breaker — not a numeric offset, so a task updated
+        # between page requests cannot duplicate or displace the
+        # tasks the remaining pages have yet to return.
         return ListTasksResponse(
             tasks=items,
-            nextPageToken=str(next_offset) if next_offset < total else "",
+            nextPageToken=next_cursor,
             pageSize=effective_limit,
             totalSize=total,
         )
