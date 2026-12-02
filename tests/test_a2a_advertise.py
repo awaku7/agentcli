@@ -347,6 +347,33 @@ def _localhost_families() -> set[int]:
     return {family for family, *_rest, _sockaddr in infos}
 
 
+def test_port_probe_skips_unsupported_address_families(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from uagent.a2a.server import _port_free_everywhere
+
+    # On a machine with IPv6 disabled, creating an AF_INET6 socket
+    # raises EAFNOSUPPORT even though localhost still resolves to
+    # ::1.  The probe must skip that family, not abort.
+    real_socket = socket.socket
+
+    def guarded(family: int, *args: object, **kwargs: object) -> socket.socket:
+        if family == socket.AF_INET6:
+            raise OSError(97, "Address family not supported by protocol")
+        return real_socket(family, *args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(socket, "socket", guarded)
+    targets = [
+        (socket.AF_INET6, ("::1", 0, 0, 0)),
+        (socket.AF_INET, ("127.0.0.1", 0)),
+    ]
+    probe = real_socket(socket.AF_INET, socket.SOCK_STREAM)
+    probe.bind(("127.0.0.1", 0))
+    free_port = probe.getsockname()[1]
+    probe.close()
+    assert _port_free_everywhere(targets, "example", free_port)
+
+
 def test_port_probe_skips_addresses_not_assigned_locally() -> None:
     from uagent.a2a.server import _port_free_everywhere
 

@@ -1171,7 +1171,12 @@ def _port_free_everywhere(
     bound = 0
     try:
         for family, address in bind_list:
-            probe = _socket.socket(family, _socket.SOCK_STREAM)
+            try:
+                probe = _socket.socket(family, _socket.SOCK_STREAM)
+            except OSError:
+                # Family unsupported on this machine (e.g. IPv6
+                # disabled): the server skips it the same way.
+                continue
             probes.append(probe)
             probe.setsockopt(_socket.SOL_SOCKET, _socket.SO_REUSEADDR, 1)
             if family == _socket.AF_INET6:
