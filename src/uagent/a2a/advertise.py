@@ -47,6 +47,7 @@ from __future__ import annotations
 
 import email.utils
 import ipaddress
+import os
 import platform
 import random
 import selectors
@@ -267,7 +268,12 @@ def enumerate_endpoints() -> list[Endpoint]:
     except (OSError, AttributeError):
         names = []
 
-    if hasattr(socket, "if_nameindex"):
+    if os.name == "nt":
+        try:
+            _enumerate_windows(add)
+        except Exception:
+            pass
+    elif hasattr(socket, "if_nameindex"):
         _enumerate_posix(endpoints, names, add)
     if not any(ep.family == socket.AF_INET and not ep.is_loopback for ep in endpoints):
         # Fallback: resolve the hostname (covers platforms without
@@ -283,6 +289,113 @@ def enumerate_endpoints() -> list[Endpoint]:
                 scope = int(sockaddr[3]) if len(sockaddr) > 3 else 0
                 add(None, str(sockaddr[0]), family, scope)
     return endpoints
+
+
+def _parse_sockaddr(raw: bytes) -> Optional[tuple[int, str, int]]:
+    """Parse a Windows sockaddr blob: (family, address, scope).
+
+    The blob carries the Windows family numbers (2 and 23), which
+    are not the host platform's ``AF_*`` values everywhere, so they
+    are matched literally and translated.
+    """
+    if len(raw) < 2:
+        return None
+    family = struct.unpack_from("H", raw, 0)[0]
+    if family == 2 and len(raw) >= 8:
+        return (socket.AF_INET, socket.inet_ntoa(raw[4:8]), 0)
+    if family == 23 and len(raw) >= 28:
+        address = socket.inet_ntop(socket.AF_INET6, raw[8:24])
+        scope = struct.unpack_from("I", raw, 24)[0]
+        return (socket.AF_INET6, address, scope)
+    return None
+
+
+def _enumerate_windows(add) -> None:
+    """Enumerate adapters via GetAdaptersAddresses (Windows only).
+
+    Interface names and indices come from the adapter list, so
+    the interface restriction works on Windows too.  The loopback
+    adapter is reported under the name ``lo``, as on POSIX.
+    Failures propagate to the caller, which falls back to hostname
+    resolution.
+    """
+    import ctypes
+    from ctypes import wintypes
+
+    if os.name != "nt":
+        return
+
+    class _SocketAddress(ctypes.Structure):
+        _fields_ = [
+            ("lpSockaddr", ctypes.c_void_p),
+            ("iSockaddrLength", ctypes.c_int),
+        ]
+
+    class _UnicastAddress(ctypes.Structure):
+        pass
+
+    _UnicastAddress._fields_ = [
+        ("Length", wintypes.ULONG),
+        ("Flags", wintypes.DWORD),
+        ("Next", ctypes.POINTER(_UnicastAddress)),
+        ("Address", _SocketAddress),
+    ]
+
+    class _AdapterAddresses(ctypes.Structure):
+        pass
+
+    _AdapterAddresses._fields_ = [
+        ("Length", wintypes.ULONG),
+        ("IfIndex", wintypes.DWORD),
+        ("Next", ctypes.POINTER(_AdapterAddresses)),
+        ("AdapterName", ctypes.c_char_p),
+        ("FirstUnicastAddress", ctypes.POINTER(_UnicastAddress)),
+        ("FirstAnycastAddress", ctypes.c_void_p),
+        ("FirstMulticastAddress", ctypes.c_void_p),
+        ("FirstDnsServerAddress", ctypes.c_void_p),
+        ("DnsSuffix", wintypes.LPWSTR),
+        ("Description", wintypes.LPWSTR),
+        ("FriendlyName", wintypes.LPWSTR),
+        ("PhysicalAddress", ctypes.c_ubyte * 8),
+        ("PhysicalAddressLength", wintypes.DWORD),
+        ("Flags", wintypes.DWORD),
+        ("Mtu", wintypes.DWORD),
+        ("IfType", wintypes.DWORD),
+        ("OperStatus", ctypes.c_int),
+        ("Ipv6IfIndex", wintypes.DWORD),
+        ("ZoneIndices", wintypes.DWORD * 16),
+        ("FirstPrefix", ctypes.c_void_p),
+    ]
+
+    get_adapters = ctypes.windll.iphlpapi.GetAdaptersAddresses
+    get_adapters.restype = wintypes.ULONG
+    size = wintypes.ULONG(15000)
+    buffer = ctypes.create_string_buffer(size.value)
+    result = get_adapters(0, 0, None, buffer, ctypes.byref(size))
+    if result == 111:  # ERROR_BUFFER_OVERFLOW: retry at the size asked for
+        buffer = ctypes.create_string_buffer(size.value)
+        result = get_adapters(0, 0, None, buffer, ctypes.byref(size))
+    if result != 0:
+        return
+    adapter = ctypes.cast(buffer, ctypes.POINTER(_AdapterAddresses))
+    while adapter:
+        entry = adapter.contents
+        if entry.OperStatus == 1:  # IfOperStatusUp
+            name = "lo" if entry.IfType == 24 else (entry.FriendlyName or None)
+            unicast = entry.FirstUnicastAddress
+            while unicast:
+                item = unicast.contents
+                raw = ctypes.string_at(
+                    item.Address.lpSockaddr, item.Address.iSockaddrLength
+                )
+                parsed = _parse_sockaddr(raw)
+                if parsed is not None:
+                    family, address, scope = parsed
+                    if family == socket.AF_INET6 and not scope:
+                        scope = int(entry.Ipv6IfIndex)
+                    add(name, address, family, scope)
+                unicast = item.Next if item.Next else None
+        adapter = entry.Next if entry.Next else None
 
 
 def _parse_if_inet6(text: str) -> list[tuple[str, int, str]]:
@@ -302,8 +415,6 @@ def _parse_if_inet6(text: str) -> list[tuple[str, int, str]]:
 
 
 def _enumerate_posix(endpoints: list[Endpoint], names: list[str], add) -> None:
-    import os
-
     if os.name == "posix":
         try:
             import fcntl

@@ -169,6 +169,32 @@ def test_parse_if_inet6_keeps_routable_addresses() -> None:
     assert len(rows) == 4
 
 
+def test_parse_sockaddr_reads_windows_blobs() -> None:
+    import struct as _struct
+
+    from uagent.a2a.advertise import _parse_sockaddr
+
+    v4 = _struct.pack("HH", 2, 8765) + socket.inet_aton("192.168.1.20") + b"\x00" * 8
+    assert _parse_sockaddr(v4) == (socket.AF_INET, "192.168.1.20", 0)
+    v6 = (
+        _struct.pack("HHI", 23, 8765, 0)
+        + socket.inet_pton(socket.AF_INET6, "fe80::20")
+        + _struct.pack("I", 3)
+    )
+    assert _parse_sockaddr(v6) == (socket.AF_INET6, "fe80::20", 3)
+    assert _parse_sockaddr(b"\x02") is None
+    assert _parse_sockaddr(b"\x63\x00" + b"\x00" * 30) is None
+
+
+def test_enumerate_windows_is_inert_off_windows() -> None:
+    import os
+
+    from uagent.a2a.advertise import _enumerate_windows
+
+    if os.name != "nt":
+        _enumerate_windows(lambda *args: None)  # must simply return
+
+
 def test_enumerate_endpoints_always_includes_loopback() -> None:
     endpoints = enumerate_endpoints()
     addresses = {ep.address for ep in endpoints}
