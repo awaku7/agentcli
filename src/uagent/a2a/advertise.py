@@ -285,6 +285,22 @@ def enumerate_endpoints() -> list[Endpoint]:
     return endpoints
 
 
+def _parse_if_inet6(text: str) -> list[tuple[str, int, str]]:
+    """Parse ``/proc/net/if_inet6`` rows: (address, ifindex, name)."""
+    rows: list[tuple[str, int, str]] = []
+    for line in text.splitlines():
+        parts = line.split()
+        if len(parts) < 6:
+            continue
+        try:
+            address = str(ipaddress.IPv6Address(int(parts[0], 16)))
+            index = int(parts[1], 16)
+        except ValueError:
+            continue
+        rows.append((address, index, parts[5]))
+    return rows
+
+
 def _enumerate_posix(endpoints: list[Endpoint], names: list[str], add) -> None:
     import os
 
@@ -308,19 +324,13 @@ def _enumerate_posix(endpoints: list[Endpoint], names: list[str], add) -> None:
                 probe.close()
         except ImportError:
             pass
-        # IPv6 addresses (link-local at least) from the proc table.
+        # IPv6 addresses from the proc table: link-local, unique-
+        # local and global alike -- selection decides which ones
+        # are advertised, enumeration must not hide routable ones.
         try:
             with open("/proc/net/if_inet6", encoding="ascii") as handle:
-                for line in handle:
-                    parts = line.split()
-                    if len(parts) < 6:
-                        continue
-                    raw, index = parts[0], int(parts[1], 16)
-                    name = parts[5]
-                    address = str(ipaddress.IPv6Address(int(raw, 16)))
-                    ip = ipaddress.ip_address(address)
-                    if ip.is_link_local or ip.is_loopback:
-                        add(name, address, socket.AF_INET6, index)
+                for address, index, name in _parse_if_inet6(handle.read()):
+                    add(name, address, socket.AF_INET6, index)
         except OSError:
             pass
     _ = endpoints

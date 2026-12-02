@@ -148,6 +148,27 @@ def test_parse_search_caps_mx_and_defaults() -> None:
     assert parse_search(_search_packet("ssdp:all", mx="junk")) == 1.0
 
 
+def test_parse_if_inet6_keeps_routable_addresses() -> None:
+    from uagent.a2a.advertise import _parse_if_inet6
+
+    sample = "\n".join(
+        [
+            "00000000000000000000000000000001 01 00 00 80 lo",
+            "fe800000000000000000000000000020 03 40 00 80 eth0",
+            "20010db8000000000000000000000020 03 00 00 00 eth0",
+            "fd000000000000000000000000000020 03 00 00 00 eth0",
+            "garbage line",
+            "",
+        ]
+    )
+    rows = _parse_if_inet6(sample)
+    assert ("::1", 1, "lo") in rows
+    assert ("fe80::20", 3, "eth0") in rows
+    assert ("2001:db8::20", 3, "eth0") in rows
+    assert ("fd00::20", 3, "eth0") in rows
+    assert len(rows) == 4
+
+
 def test_enumerate_endpoints_always_includes_loopback() -> None:
     endpoints = enumerate_endpoints()
     addresses = {ep.address for ep in endpoints}
