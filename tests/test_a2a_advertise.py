@@ -98,9 +98,24 @@ def test_card_url_uses_public_base_url_when_configured() -> None:
 
 
 def test_card_url_brackets_ipv6_addresses() -> None:
-    endpoint = Endpoint("eth0", "fe80::1", socket.AF_INET6, 3)
+    endpoint = Endpoint("eth0", "2001:db8::1", socket.AF_INET6, 3)
     assert card_url_for(endpoint, 8765) == (
-        "http://[fe80::1]:8765/.well-known/agent-card.json"
+        "http://[2001:db8::1]:8765/.well-known/agent-card.json"
+    )
+
+
+def test_select_endpoints_skips_ipv6_link_local_without_public_url() -> None:
+    link_local = Endpoint("eth0", "fe80::20", socket.AF_INET6, 3)
+    global_v6 = Endpoint("eth0", "2001:db8::20", socket.AF_INET6, 3)
+    endpoints = [LAN, link_local, global_v6]
+    # No public base URL: a link-local LOCATION is unusable for
+    # other hosts, so that interface is not advertised.
+    assert select_endpoints(endpoints, bind_host="") == [LAN, global_v6]
+    # With a public base URL the announced URL has no local
+    # address in it, so the announcement stays.
+    assert (
+        select_endpoints(endpoints, public_base_url="https://agent.example.com")
+        == endpoints
     )
 
 
@@ -175,7 +190,7 @@ def test_select_endpoints_restrictions_intersect_with_bind_host() -> None:
 
 
 def test_select_endpoints_filters_to_the_listener_family() -> None:
-    v6 = Endpoint("eth0", "fe80::20", socket.AF_INET6, 3)
+    v6 = Endpoint("eth0", "2001:db8::20", socket.AF_INET6, 3)
     endpoints = [LAN, v6]
     # An IPv4-only HTTP listener must not advertise IPv6 card URLs.
     assert select_endpoints(endpoints, bind_host="0.0.0.0") == [LAN]

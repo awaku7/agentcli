@@ -31,7 +31,9 @@ Design notes:
   answering searches that arrive from outside the configured
   subnets, and the advertised set is intersected with the HTTP
   listener's address family so clients are never pointed at a
-  port nothing listens on.
+  port nothing listens on.  IPv6 link-local interfaces are not
+  advertised without a public base URL: their addresses carry
+  no interface information usable by another host.
 - A hostname bind (e.g. ``localhost``) is resolved to its numeric
   addresses before the same filters apply.  Port zero is never
   announced without a public base URL: the OS assigns the actual
@@ -437,7 +439,24 @@ def select_endpoints(
     if subnets:
         networks = _parse_networks(subnets)
         selected = [ep for ep in selected if _address_in_networks(ep.address, networks)]
+    if not (public_base_url or "").strip():
+        # An IPv6 link-local LOCATION is unusable for other hosts:
+        # the address names no interface on their side, and a zone
+        # ID would name one of ours only by coincidence.  Do not
+        # advertise those interfaces at all.  With a public base
+        # URL the announced URL carries no local address, so the
+        # announcement itself stays useful.
+        selected = [ep for ep in selected if not _is_ipv6_link_local(ep)]
     return selected
+
+
+def _is_ipv6_link_local(endpoint: Endpoint) -> bool:
+    if endpoint.family != socket.AF_INET6:
+        return False
+    try:
+        return ipaddress.ip_address(endpoint.address).is_link_local
+    except ValueError:
+        return False
 
 
 def _pktinfo_ifindex(family: int, ancdata) -> Optional[int]:
