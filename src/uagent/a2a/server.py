@@ -6,6 +6,7 @@ import sys
 import argparse
 import asyncio
 from dataclasses import replace
+from datetime import datetime, timezone
 import json
 from contextlib import asynccontextmanager, nullcontext
 from contextvars import copy_context
@@ -84,6 +85,20 @@ try:
     from .. import __version__ as _UAG_VERSION
 except Exception:  # pragma: no cover - source tree without metadata
     _UAG_VERSION = "unknown"
+
+
+def _parse_status_timestamp(value: str) -> datetime | None:
+    """Parse an ISO 8601 timestamp; a naive value is read as UTC."""
+    text = value.strip()
+    if text.endswith(("Z", "z")):
+        text = text[:-1] + "+00:00"
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed
 
 
 def _bool_env(name: str, default: bool = False) -> bool:
@@ -952,6 +967,7 @@ def build_app(
         offset: int = 0,
         contextId: str = "",
         status: str = "",
+        statusTimestampAfter: str = "",
         historyLength: Optional[int] = None,
         includeArtifacts: bool = False,
         _auth: Any = Depends(require_bearer_auth),
@@ -976,14 +992,23 @@ def build_app(
                 code="INVALID_ARGUMENT",
                 message="status is not a valid TaskState",
             )
-        # The standard contextId/status filters apply to the whole
-        # collection before paging: the page, totalSize and
-        # nextPageToken all describe the filtered result, not the
-        # full store. Filtering compares the standard task shape the
-        # response carries, so it cannot drift from what clients see.
-        # TASK_STATE_UNSPECIFIED filters nothing out.
+        status_after: datetime | None = None
+        if statusTimestampAfter:
+            status_after = _parse_status_timestamp(statusTimestampAfter)
+            if status_after is None:
+                raise A2AHttpError(
+                    status_code=400,
+                    code="INVALID_ARGUMENT",
+                    message="statusTimestampAfter is not a valid timestamp",
+                )
+        # The standard contextId/status/statusTimestampAfter filters
+        # apply to the whole collection before paging: the page,
+        # totalSize and nextPageToken all describe the filtered
+        # result, not the full store. Filtering compares the standard
+        # task shape the response carries, so it cannot drift from
+        # what clients see. TASK_STATE_UNSPECIFIED filters nothing out.
         status_filter = status if status != "TASK_STATE_UNSPECIFIED" else ""
-        if contextId or status_filter:
+        if contextId or status_filter or status_after is not None:
             tasks = []
             fetch_offset = 0
             while True:
@@ -1009,6 +1034,17 @@ def build_app(
                 tasks = [t for t in tasks if t.contextId == contextId]
             if status_filter:
                 tasks = [t for t in tasks if t.status.state == status_filter]
+            if status_after is not None:
+                # Only tasks whose status timestamp is strictly after
+                # the given instant count; a task whose timestamp
+                # cannot be read was not updated after it either.
+                tasks = [
+                    t
+                    for t in tasks
+                    if (task_ts := _parse_status_timestamp(t.status.timestamp or ""))
+                    is not None
+                    and task_ts > status_after
+                ]
             total = len(tasks)
             items = tasks[effective_offset : effective_offset + effective_limit]
             next_offset = effective_offset + len(items)

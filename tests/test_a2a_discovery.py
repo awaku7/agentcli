@@ -452,6 +452,100 @@ def test_list_tasks_filters_before_pagination(state_dir: Path, monkeypatch) -> N
     assert listed.status_code == 400
 
 
+def test_list_tasks_filters_by_status_timestamp_after(
+    state_dir: Path, monkeypatch
+) -> None:
+    from uagent.a2a import server as a2a_server
+    from uagent.a2a.task_store import InMemoryTaskStore
+
+    task_store = InMemoryTaskStore()
+    monkeypatch.setattr(a2a_server, "_build_task_store", lambda: task_store)
+    monkeypatch.setattr(
+        a2a_server,
+        "run_once",
+        lambda *, user_text, task_id: (
+            {"role": "assistant", "content": f"echo: {user_text}"},
+            None,
+        ),
+    )
+    app = build_app(credential_store=_store(), sandbox_required=False)
+    client = TestClient(app)
+    headers = {"Authorization": "Bearer stored-token"}
+
+    def _send(text: str) -> str:
+        response = client.post(
+            "/message:send",
+            json={
+                "message": {
+                    "messageId": f"msg-{text}",
+                    "contextId": "ctx-a",
+                    "role": "ROLE_USER",
+                    "parts": [{"text": text}],
+                }
+            },
+            headers=headers,
+        )
+        assert response.status_code == 200
+        return response.json()["task"]["id"]
+
+    old_id = _send("old")
+    recent_id = _send("recent")
+    old_record = task_store.get(old_id)
+    assert old_record is not None
+    old_record.updated_at = "2020-01-01T00:00:00Z"
+
+    # A task last updated before the cutoff is left out, and
+    # totalSize counts only what passes the filter.
+    listed = client.get(
+        "/tasks",
+        params={"statusTimestampAfter": "2026-01-01T00:00:00Z"},
+        headers=headers,
+    )
+    body = listed.json()
+    assert [t["id"] for t in body["tasks"]] == [recent_id]
+    assert body["totalSize"] == 1
+
+    # A cutoff before both tasks keeps both.
+    listed = client.get(
+        "/tasks",
+        params={"statusTimestampAfter": "2019-01-01T00:00:00Z"},
+        headers=headers,
+    )
+    assert listed.json()["totalSize"] == 2
+
+    # The filter composes with the context and status filters.
+    listed = client.get(
+        "/tasks",
+        params={
+            "contextId": "ctx-a",
+            "status": "TASK_STATE_COMPLETED",
+            "statusTimestampAfter": "2026-01-01T00:00:00Z",
+        },
+        headers=headers,
+    )
+    body = listed.json()
+    assert [t["id"] for t in body["tasks"]] == [recent_id]
+    assert body["totalSize"] == 1
+
+    # "After" is strict: a task updated exactly at the cutoff is out.
+    recent_record = task_store.get(recent_id)
+    assert recent_record is not None
+    listed = client.get(
+        "/tasks",
+        params={"statusTimestampAfter": recent_record.updated_at},
+        headers=headers,
+    )
+    assert listed.json()["totalSize"] == 0
+
+    # An unparseable timestamp is rejected instead of ignored.
+    listed = client.get(
+        "/tasks",
+        params={"statusTimestampAfter": "not-a-timestamp"},
+        headers=headers,
+    )
+    assert listed.status_code == 400
+
+
 def test_list_tasks_honors_include_artifacts(state_dir: Path, monkeypatch) -> None:
     from uagent.a2a import server as a2a_server
 
