@@ -339,6 +339,109 @@ def test_pick_listen_port_moves_past_a_busy_port() -> None:
         blocker.close()
 
 
+def _localhost_families() -> set[int]:
+    try:
+        infos = socket.getaddrinfo("localhost", None, 0, socket.SOCK_STREAM)
+    except OSError:
+        return set()
+    return {family for family, *_rest, _sockaddr in infos}
+
+
+def _ipv6_loopback_bindable() -> bool:
+    """Resolution alone is not enough: on IPv4-only systems localhost
+    still resolves to ::1, but creating an AF_INET6 socket raises
+    EAFNOSUPPORT or binding ::1 raises EADDRNOTAVAIL."""
+    try:
+        probe = socket.socket(socket.AF_INET6, socket.SOCK_STREAM)
+    except OSError:
+        return False
+    try:
+        probe.bind(("::1", 0))
+        return True
+    except OSError:
+        return False
+    finally:
+        probe.close()
+
+
+def test_port_probe_skips_unsupported_address_families(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from uagent.a2a.server import _port_free_everywhere
+
+    # On a machine with IPv6 disabled, creating an AF_INET6 socket
+    # raises EAFNOSUPPORT even though localhost still resolves to
+    # ::1.  The probe must skip that family, not abort.
+    real_socket = socket.socket
+
+    def guarded(family: int, *args: object, **kwargs: object) -> socket.socket:
+        if family == socket.AF_INET6:
+            raise OSError(97, "Address family not supported by protocol")
+        return real_socket(family, *args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(socket, "socket", guarded)
+    targets = [
+        (socket.AF_INET6, ("::1", 0, 0, 0)),
+        (socket.AF_INET, ("127.0.0.1", 0)),
+    ]
+    probe = real_socket(socket.AF_INET, socket.SOCK_STREAM)
+    probe.bind(("127.0.0.1", 0))
+    free_port = probe.getsockname()[1]
+    probe.close()
+    assert _port_free_everywhere(targets, "example", free_port)
+
+
+def test_port_probe_skips_addresses_not_assigned_locally() -> None:
+    from uagent.a2a.server import _port_free_everywhere
+
+    # 192.0.2.0/24 is TEST-NET-1: resolvable in a hosts file but
+    # never assigned to an interface.  The server skips such
+    # addresses, so the probe must too -- requiring a bind there
+    # would reject every port.
+    targets = [
+        (socket.AF_INET, ("192.0.2.123", 0)),
+        (socket.AF_INET, ("127.0.0.1", 0)),
+    ]
+    probe = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    probe.bind(("127.0.0.1", 0))
+    free_port = probe.getsockname()[1]
+    probe.close()
+    assert _port_free_everywhere(targets, "example", free_port)
+    blocker = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    blocker.bind(("127.0.0.1", free_port))
+    blocker.listen(1)
+    try:
+        assert not _port_free_everywhere(targets, "example", free_port)
+    finally:
+        blocker.close()
+    # Nothing local at all: not free (the server could not bind).
+    assert not _port_free_everywhere(
+        [(socket.AF_INET, ("192.0.2.123", 0))], "example", free_port
+    )
+
+
+@pytest.mark.skipif(
+    socket.AF_INET6 not in _localhost_families()
+    or socket.AF_INET not in _localhost_families()
+    or not _ipv6_loopback_bindable(),
+    reason="localhost does not resolve to both families here, "
+    "or IPv6 loopback binding is unavailable",
+)
+def test_pick_listen_port_checks_every_localhost_address() -> None:
+    # Occupy the port on IPv6 loopback only: a probe of just the
+    # IPv4 address would wrongly accept it, and the server (which
+    # binds both) would then fail to start.
+    blocker = socket.socket(socket.AF_INET6, socket.SOCK_STREAM)
+    blocker.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 1)
+    blocker.bind(("::1", 0))
+    blocker.listen(1)
+    busy_port = blocker.getsockname()[1]
+    try:
+        assert _pick_listen_port("localhost", busy_port) == busy_port + 1
+    finally:
+        blocker.close()
+
+
 def _free_udp_port() -> int:
     probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     probe.bind(("127.0.0.1", 0))
