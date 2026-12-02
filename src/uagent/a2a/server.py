@@ -1051,10 +1051,11 @@ def build_app(
             for t in page_records
         ]
         # nextPageToken is the store's cursor for the page's last
-        # task — its status timestamp plus a deterministic
-        # tie-breaker — not a numeric offset, so a task updated
-        # between page requests cannot duplicate or displace the
-        # tasks the remaining pages have yet to return.
+        # task — its status timestamp plus its immutable creation
+        # timestamp and id as the tie-breaker — not a numeric
+        # offset, so a task updated or created between page
+        # requests cannot duplicate or displace the tasks the
+        # remaining pages have yet to return.
         return ListTasksResponse(
             tasks=items,
             nextPageToken=next_cursor,

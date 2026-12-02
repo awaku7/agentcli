@@ -180,6 +180,52 @@ def test_list_page_cursor_breaks_timestamp_ties_by_creation_order(
         assert seen == ["t-1", "t-2", "t-3"]
 
 
+def test_list_page_cursor_survives_inserts_between_pages(tmp_path) -> None:
+    stores = [
+        InMemoryTaskStore(),
+        SQLiteTaskStore(str(tmp_path / "tasks.db")),
+    ]
+    for store in stores:
+        stamp = "2026-01-01T00:00:00Z"
+        for task_id in ["b", "c"]:
+            store.create(
+                TaskRecord(
+                    id=task_id,
+                    created_at=stamp,
+                    updated_at=stamp,
+                    status="SUCCEEDED",
+                )
+            )
+
+        page, total, cursor = store.list_page(limit=1, offset=0)
+        assert [rec.id for rec in page] == ["b"]
+        assert total == 2
+        assert cursor != ""
+
+        # A task created between page requests with the same
+        # timestamps and an id sorting ahead of the ones already
+        # stored must not shift their positions: following the
+        # cursor returns c, not b a second time. The new task
+        # sorts ahead of the cursor and is picked up by the next
+        # fresh listing instead.
+        store.create(
+            TaskRecord(
+                id="a",
+                created_at=stamp,
+                updated_at=stamp,
+                status="SUCCEEDED",
+            )
+        )
+        page, total, cursor = store.list_page(limit=1, cursor=cursor)
+        assert [rec.id for rec in page] == ["c"]
+        assert total == 3
+        assert cursor == ""
+
+        page, total, cursor = store.list_page(limit=10, offset=0)
+        assert [rec.id for rec in page] == ["a", "b", "c"]
+        assert total == 3
+
+
 def test_runtime_handle_is_stored_without_being_api_data() -> None:
     from uagent.a2a.task_store import TaskRuntime
     from uagent.runtime.lifecycle import AgentStatus
