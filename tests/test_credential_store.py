@@ -203,3 +203,240 @@ def test_os_credential_store_round_trip() -> None:
     assert credential.metadata == {"source": "keychain"}
     assert store.delete("provider/openai") is True
     assert store.get("provider/openai") is None
+
+
+def test_in_memory_store_list_names() -> None:
+    store: CredentialStore = InMemoryCredentialStore()
+    assert store.list_names() == []
+
+    store.set(Credential(name="b/key", kind=CredentialKind.API_KEY, secret="2"))
+    store.set(Credential(name="a/key", kind=CredentialKind.API_KEY, secret="1"))
+    assert store.list_names() == ["a/key", "b/key"]
+
+    assert store.delete("a/key") is True
+    assert store.list_names() == ["b/key"]
+
+
+def test_persistent_store_list_names(tmp_path) -> None:
+    from uagent.auth import PersistentCredentialStore
+
+    path = tmp_path / "credentials.json"
+    store = PersistentCredentialStore(
+        path,
+        encrypt=lambda value: f"enc:{value}",
+        decrypt=lambda value: value.removeprefix("enc:"),
+    )
+    assert store.list_names() == []
+
+    store.set(Credential(name="b/key", kind=CredentialKind.API_KEY, secret="2"))
+    store.set(Credential(name="a/key", kind=CredentialKind.API_KEY, secret="1"))
+    assert store.list_names() == ["a/key", "b/key"]
+
+    # The index is stored with the credentials, so a fresh instance over
+    # the same file sees the same names.
+    second = PersistentCredentialStore(
+        path,
+        encrypt=lambda value: f"enc:{value}",
+        decrypt=lambda value: value.removeprefix("enc:"),
+    )
+    assert second.list_names() == ["a/key", "b/key"]
+    assert second.get("a/key") is not None
+
+    assert second.delete("a/key") is True
+    assert second.list_names() == ["b/key"]
+    assert second.delete("b/key") is True
+    assert second.list_names() == []
+
+
+def test_os_store_list_names() -> None:
+    from uagent.auth import OSCredentialStore
+
+    class Keyring:
+        values: dict[tuple[str, str], str] = {}
+
+        @classmethod
+        def get_password(cls, service: str, name: str) -> str | None:
+            return cls.values.get((service, name))
+
+        @classmethod
+        def set_password(cls, service: str, name: str, value: str) -> None:
+            cls.values[(service, name)] = value
+
+        @classmethod
+        def delete_password(cls, service: str, name: str) -> None:
+            del cls.values[(service, name)]
+
+    store = OSCredentialStore(keyring_module=Keyring)
+    assert store.list_names() == []
+
+    store.set(Credential(name="b/key", kind=CredentialKind.API_KEY, secret="2"))
+    store.set(Credential(name="a/key", kind=CredentialKind.API_KEY, secret="1"))
+    assert store.list_names() == ["a/key", "b/key"]
+    # The index lives under its own service, never among the credentials.
+    assert all(service == "uagent" for service, _ in Keyring.values if _ != "names")
+
+    assert store.delete("a/key") is True
+    assert store.list_names() == ["b/key"]
+    assert store.delete("b/key") is True
+    assert store.list_names() == []
+
+
+def test_os_store_falls_back_when_lock_file_creation_denied(
+    tmp_path, monkeypatch
+) -> None:
+    # When the state directory is not writable and no lock file exists,
+    # creating the lock file is denied. The store must fall back to the
+    # in-process lock alone instead of spinning: stat() on the missing
+    # lock file raises FileNotFoundError, which previously retried
+    # immediately without reaching the timeout check or the fallback.
+    import os
+
+    from uagent.auth import OSCredentialStore
+
+    class Keyring:
+        values: dict[tuple[str, str], str] = {}
+
+        @classmethod
+        def get_password(cls, service: str, name: str) -> str | None:
+            return cls.values.get((service, name))
+
+        @classmethod
+        def set_password(cls, service: str, name: str, value: str) -> None:
+            cls.values[(service, name)] = value
+
+        @classmethod
+        def delete_password(cls, service: str, name: str) -> None:
+            del cls.values[(service, name)]
+
+    monkeypatch.setattr("uagent.utils.paths.get_state_dir", lambda: tmp_path)
+    real_open = os.open
+    attempts = 0
+
+    def denied_lock_open(path, flags, *args, **kwargs):
+        nonlocal attempts
+        if str(path).endswith(".credential-index.lock"):
+            attempts += 1
+            raise PermissionError("state directory is not writable")
+        return real_open(path, flags, *args, **kwargs)
+
+    monkeypatch.setattr("os.open", denied_lock_open)
+
+    store = OSCredentialStore(keyring_module=Keyring)
+    store.set(Credential(name="a", kind=CredentialKind.API_KEY, secret="1"))
+    assert store.list_names() == ["a"]
+    assert store.get("a") is not None
+    # Even a zero timeout must reach the fallback, not spin.
+    with store._mutation_lock(timeout=0):
+        pass
+    assert store.delete("a") is True
+    assert store.list_names() == []
+    # One denied attempt per mutation, never a retry loop.
+    assert attempts == 3
+
+
+def test_token_store_adapter_list_names(tmp_path) -> None:
+    from uagent.auth.credential_store import TokenStoreCredentialAdapter
+    from uagent.auth.token_store import TokenStore
+
+    tokens = TokenStore(
+        tmp_path / "tokens.json",
+        encrypt=lambda value: value,
+        decrypt=lambda value: value,
+    )
+    store = TokenStoreCredentialAdapter(tokens, issuer="issuer", resource="resource")
+    assert store.list_names() == []
+
+    store.set(
+        Credential(
+            name="oauth/default", kind=CredentialKind.OAUTH_TOKEN, secret="token"
+        )
+    )
+    assert store.list_names() == ["oauth/default"]
+
+    assert store.delete("oauth/default") is True
+    assert store.list_names() == []
+
+
+def test_persistent_store_list_names_concurrent_set_delete(tmp_path) -> None:
+    # The credential mutation and its index update must be atomic across
+    # instances: after concurrent set/delete of the same name, the index
+    # must agree with whether the credential is actually stored.
+    import threading
+
+    from uagent.auth import PersistentCredentialStore
+
+    path = tmp_path / "credentials.json"
+    kwargs = {
+        "encrypt": lambda value: f"enc:{value}",
+        "decrypt": lambda value: value.removeprefix("enc:"),
+    }
+    first = PersistentCredentialStore(path, **kwargs)
+    second = PersistentCredentialStore(path, **kwargs)
+    credential = Credential(name="key", kind=CredentialKind.API_KEY, secret="s")
+
+    def churn(store: PersistentCredentialStore) -> None:
+        for _ in range(25):
+            store.set(credential)
+            store.delete("key")
+
+    threads = [
+        threading.Thread(target=churn, args=(first,)),
+        threading.Thread(target=churn, args=(second,)),
+    ]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+
+    assert ("key" in first.list_names()) == (first.get("key") is not None)
+
+
+def test_os_store_list_names_concurrent_sets() -> None:
+    # Index read-modify-write must be serialized across instances: two
+    # stores setting different names at the same time must both end up
+    # in the index.
+    import threading
+    import time
+
+    from uagent.auth import OSCredentialStore
+
+    class Keyring:
+        values: dict[tuple[str, str], str] = {}
+
+        @classmethod
+        def get_password(cls, service: str, name: str) -> str | None:
+            value = cls.values.get((service, name))
+            if service == "uagent-credential-index":
+                # Widen the read-modify-write window so an unserialized
+                # index update reliably loses the other instance's name.
+                time.sleep(0.05)
+            return value
+
+        @classmethod
+        def set_password(cls, service: str, name: str, value: str) -> None:
+            cls.values[(service, name)] = value
+
+        @classmethod
+        def delete_password(cls, service: str, name: str) -> None:
+            del cls.values[(service, name)]
+
+    first = OSCredentialStore(keyring_module=Keyring)
+    second = OSCredentialStore(keyring_module=Keyring)
+    threads = [
+        threading.Thread(
+            target=first.set,
+            args=(Credential(name="a", kind=CredentialKind.API_KEY, secret="1"),),
+        ),
+        threading.Thread(
+            target=second.set,
+            args=(Credential(name="b", kind=CredentialKind.API_KEY, secret="2"),),
+        ),
+    ]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+
+    assert first.list_names() == ["a", "b"]
+    assert first.get("a") is not None
+    assert first.get("b") is not None

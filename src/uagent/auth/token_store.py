@@ -173,10 +173,14 @@ class TokenStore:
             scope=(str(payload["scope"]) if payload.get("scope") else None),
         )
 
+    def delete_locked(self, issuer: str, resource: str) -> bool:
+        """Delete while the caller already holds ``write_lock()``."""
+        records = self._read()
+        removed = records.pop(self._key(issuer, resource), None) is not None
+        if removed:
+            self._write(records)
+        return removed
+
     def delete(self, issuer: str, resource: str) -> bool:
         with self._write_lock():
-            records = self._read()
-            removed = records.pop(self._key(issuer, resource), None) is not None
-            if removed:
-                self._write(records)
-            return removed
+            return self.delete_locked(issuer, resource)

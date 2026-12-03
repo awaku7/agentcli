@@ -3,7 +3,10 @@ from __future__ import annotations
 import json
 import os
 import sys
-from collections.abc import Mapping
+import threading
+import time
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
@@ -42,6 +45,8 @@ class CredentialStore(Protocol):
 
     def delete(self, name: str) -> bool: ...
 
+    def list_names(self) -> list[str]: ...
+
 
 class InMemoryCredentialStore:
     """Reference implementation used by tests and lightweight runtimes."""
@@ -78,11 +83,24 @@ class InMemoryCredentialStore:
         log_event("credential.deleted", credential_name=name, deleted=deleted)
         return deleted
 
+    def list_names(self) -> list[str]:
+        return sorted(self._credentials)
+
 
 class PersistentCredentialStore:
-    """Encrypted file-backed CredentialStore using the shared TokenStore backend."""
+    """Encrypted file-backed CredentialStore using the shared TokenStore backend.
+
+    TokenStore keys are hashes, so stored names cannot be enumerated from
+    the records themselves. ``list_names`` reads a name index kept as a
+    separate TokenStore record (under its own issuer) and maintained on
+    every set/delete. The index holds names only, never secrets.
+    Credentials written before the index existed appear once they are
+    next set.
+    """
 
     _ISSUER = "uagent/credential"
+    _INDEX_ISSUER = "uagent/credential-index"
+    _INDEX_RESOURCE = "names"
 
     def __init__(
         self, path: str | Path | None = None, *, encrypt=None, decrypt=None
@@ -124,19 +142,25 @@ class PersistentCredentialStore:
             raise ValueError("credential name does not match store name")
         from .token_store import StoredToken
 
-        self._tokens.save(
-            self._ISSUER,
-            credential.name,
-            StoredToken(
-                access_token=credential.secret,
-                token_type=credential.kind.value,
-                expires_at=credential.expires_at,
-                refresh_token=credential.metadata.get("refresh_token"),
-                scope=json.dumps(
-                    credential.metadata, ensure_ascii=False, sort_keys=True
+        # Hold the write lock across the credential mutation and its index
+        # update: with separate locks another instance's set/delete could
+        # interleave in the opposite order and leave the index disagreeing
+        # with the stored credentials.
+        with self._tokens.write_lock():
+            self._tokens.save_locked(
+                self._ISSUER,
+                credential.name,
+                StoredToken(
+                    access_token=credential.secret,
+                    token_type=credential.kind.value,
+                    expires_at=credential.expires_at,
+                    refresh_token=credential.metadata.get("refresh_token"),
+                    scope=json.dumps(
+                        credential.metadata, ensure_ascii=False, sort_keys=True
+                    ),
                 ),
-            ),
-        )
+            )
+            self._update_index_locked(credential.name, present=True)
         log_event(
             "credential.stored",
             credential_name=credential.name,
@@ -145,15 +169,75 @@ class PersistentCredentialStore:
 
     def delete(self, name: str) -> bool:
         _validate_name(name)
-        deleted = self._tokens.delete(self._ISSUER, name)
+        with self._tokens.write_lock():
+            deleted = self._tokens.delete_locked(self._ISSUER, name)
+            if deleted:
+                self._update_index_locked(name, present=False)
         log_event("credential.deleted", credential_name=name, deleted=deleted)
         return deleted
 
+    def list_names(self) -> list[str]:
+        return self._read_index()
+
+    def _read_index(self) -> list[str]:
+        token = self._tokens.load(self._INDEX_ISSUER, self._INDEX_RESOURCE)
+        if token is None:
+            return []
+        try:
+            names = json.loads(token.access_token)
+        except (TypeError, ValueError):
+            return []
+        if not isinstance(names, list):
+            return []
+        return sorted({str(name) for name in names if isinstance(name, str)})
+
+    def _update_index(self, name: str, *, present: bool) -> None:
+        with self._tokens.write_lock():
+            self._update_index_locked(name, present=present)
+
+    def _update_index_locked(self, name: str, *, present: bool) -> None:
+        # The caller must hold ``self._tokens.write_lock()``.
+        # Best effort: the credential write already succeeded, so an index
+        # failure is logged instead of failing the caller's operation.
+        try:
+            from .token_store import StoredToken
+
+            names = set(self._read_index())
+            if present:
+                names.add(name)
+            else:
+                names.discard(name)
+            if names:
+                self._tokens.save_locked(
+                    self._INDEX_ISSUER,
+                    self._INDEX_RESOURCE,
+                    StoredToken(
+                        access_token=json.dumps(sorted(names)),
+                        token_type="index",
+                    ),
+                )
+            else:
+                self._tokens.delete_locked(self._INDEX_ISSUER, self._INDEX_RESOURCE)
+        except Exception:
+            log_event("credential.index_error", credential_name=name)
+
 
 class OSCredentialStore:
-    """CredentialStore backed by the platform keyring when available."""
+    """CredentialStore backed by the platform keyring when available.
+
+    The keyring API cannot enumerate entries, so ``list_names`` reads a
+    name index kept under a separate keyring service and maintained on
+    every set/delete. The index holds names only, never secrets.
+    Credentials written before the index existed appear once they are
+    next set.
+    """
 
     _SERVICE = "uagent"
+    _INDEX_SERVICE = "uagent-credential-index"
+    _INDEX_USERNAME = "names"
+    # Serializes index read-modify-write across instances in this process;
+    # ``_mutation_lock`` adds a lock file for other processes.
+    _INDEX_THREAD_LOCK = threading.Lock()
 
     def __init__(self, *, keyring_module=None) -> None:
         if keyring_module is None:
@@ -237,7 +321,9 @@ class OSCredentialStore:
             ensure_ascii=False,
             separators=(",", ":"),
         )
-        self._keyring.set_password(self._SERVICE, credential.name, payload)
+        with self._mutation_lock():
+            self._keyring.set_password(self._SERVICE, credential.name, payload)
+            self._update_index_locked(credential.name, present=True)
         log_event(
             "credential.stored",
             credential_name=credential.name,
@@ -246,13 +332,133 @@ class OSCredentialStore:
 
     def delete(self, name: str) -> bool:
         _validate_name(name)
-        existing = self._keyring.get_password(self._SERVICE, name)
-        if not existing:
-            log_event("credential.deleted", credential_name=name, deleted=False)
-            return False
-        self._keyring.delete_password(self._SERVICE, name)
+        with self._mutation_lock():
+            existing = self._keyring.get_password(self._SERVICE, name)
+            if not existing:
+                log_event("credential.deleted", credential_name=name, deleted=False)
+                return False
+            self._keyring.delete_password(self._SERVICE, name)
+            self._update_index_locked(name, present=False)
         log_event("credential.deleted", credential_name=name, deleted=True)
         return True
+
+    def list_names(self) -> list[str]:
+        return self._read_index()
+
+    def _read_index(self) -> list[str]:
+        raw = self._keyring.get_password(self._INDEX_SERVICE, self._INDEX_USERNAME)
+        if not raw:
+            return []
+        try:
+            names = json.loads(raw)
+        except (TypeError, ValueError):
+            return []
+        if not isinstance(names, list):
+            return []
+        return sorted({str(name) for name in names if isinstance(name, str)})
+
+    @contextmanager
+    def _mutation_lock(
+        self, *, timeout: float = 10.0, stale_after: float = 60.0
+    ) -> Iterator[None]:
+        """Serialize a credential mutation and its index update.
+
+        The keyring has no lock of its own, so index read-modify-write
+        sequences from concurrent instances (or processes) sharing the
+        keyring could overwrite each other. Hold an in-process lock plus
+        a lock file in the state directory — the same exclusive-create
+        spin pattern as ``TokenStore._write_lock`` — across the whole
+        mutation so the credential and the index stay in step. If the
+        lock file cannot be created at all, fall back to the in-process
+        lock alone rather than failing the operation.
+        """
+        with self._INDEX_THREAD_LOCK:
+            lock_path: Path | None = None
+            acquired = False
+            try:
+                from ..utils.paths import get_state_dir
+
+                lock_path = get_state_dir() / ".credential-index.lock"
+                lock_path.parent.mkdir(parents=True, exist_ok=True)
+            except OSError:
+                lock_path = None
+            if lock_path is not None:
+                deadline = time.monotonic() + timeout
+                while not acquired:
+                    try:
+                        fd = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+                        try:
+                            os.write(fd, str(os.getpid()).encode("ascii"))
+                        finally:
+                            os.close(fd)
+                        acquired = True
+                    except PermissionError:
+                        # The lock file cannot be created at all (for
+                        # example, the state directory is not writable).
+                        # Fall back to the in-process lock alone instead
+                        # of retrying: stat() on the missing lock file
+                        # would raise FileNotFoundError, and retrying
+                        # from there spins without reaching the deadline
+                        # check or this fallback.
+                        break
+                    except FileExistsError:
+                        try:
+                            if time.time() - lock_path.stat().st_mtime > stale_after:
+                                lock_path.unlink()
+                                continue
+                        except FileNotFoundError:
+                            # The holder released the lock between the
+                            # failed create and the stat. Retry, but go
+                            # through the deadline check and sleep below
+                            # instead of spinning on this race.
+                            pass
+                        except OSError:
+                            break
+                        if time.monotonic() >= deadline:
+                            raise TimeoutError(
+                                "timed out waiting for credential index lock"
+                            )
+                        time.sleep(0.05)
+                    except OSError:
+                        break
+            try:
+                yield
+            finally:
+                if acquired and lock_path is not None:
+                    try:
+                        lock_path.unlink()
+                    except FileNotFoundError:
+                        pass
+
+    def _update_index(self, name: str, *, present: bool) -> None:
+        with self._mutation_lock():
+            self._update_index_locked(name, present=present)
+
+    def _update_index_locked(self, name: str, *, present: bool) -> None:
+        # The caller must hold ``self._mutation_lock()``.
+        # Best effort: the credential write already succeeded, so an index
+        # failure is logged instead of failing the caller's operation.
+        try:
+            names = set(self._read_index())
+            if present:
+                names.add(name)
+            else:
+                names.discard(name)
+            if names:
+                self._keyring.set_password(
+                    self._INDEX_SERVICE,
+                    self._INDEX_USERNAME,
+                    json.dumps(sorted(names)),
+                )
+            else:
+                try:
+                    self._keyring.delete_password(
+                        self._INDEX_SERVICE, self._INDEX_USERNAME
+                    )
+                except Exception:
+                    pass
+        except Exception:
+            log_event("credential.index_error", credential_name=name)
 
 
 _DEFAULT_CREDENTIAL_STORE: CredentialStore | None = None
@@ -362,6 +568,11 @@ class TokenStoreCredentialAdapter:
         deleted = self._token_store.delete(self._issuer, self._resource)
         log_event("credential.deleted", credential_name=name, deleted=deleted)
         return deleted
+
+    def list_names(self) -> list[str]:
+        if self._token_store.load(self._issuer, self._resource) is None:
+            return []
+        return [self._name]
 
 
 def resolve_credential_secret(
