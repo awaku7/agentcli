@@ -203,3 +203,102 @@ def test_os_credential_store_round_trip() -> None:
     assert credential.metadata == {"source": "keychain"}
     assert store.delete("provider/openai") is True
     assert store.get("provider/openai") is None
+
+
+def test_in_memory_store_list_names() -> None:
+    store: CredentialStore = InMemoryCredentialStore()
+    assert store.list_names() == []
+
+    store.set(Credential(name="b/key", kind=CredentialKind.API_KEY, secret="2"))
+    store.set(Credential(name="a/key", kind=CredentialKind.API_KEY, secret="1"))
+    assert store.list_names() == ["a/key", "b/key"]
+
+    assert store.delete("a/key") is True
+    assert store.list_names() == ["b/key"]
+
+
+def test_persistent_store_list_names(tmp_path) -> None:
+    from uagent.auth import PersistentCredentialStore
+
+    path = tmp_path / "credentials.json"
+    store = PersistentCredentialStore(
+        path,
+        encrypt=lambda value: f"enc:{value}",
+        decrypt=lambda value: value.removeprefix("enc:"),
+    )
+    assert store.list_names() == []
+
+    store.set(Credential(name="b/key", kind=CredentialKind.API_KEY, secret="2"))
+    store.set(Credential(name="a/key", kind=CredentialKind.API_KEY, secret="1"))
+    assert store.list_names() == ["a/key", "b/key"]
+
+    # The index is stored with the credentials, so a fresh instance over
+    # the same file sees the same names.
+    second = PersistentCredentialStore(
+        path,
+        encrypt=lambda value: f"enc:{value}",
+        decrypt=lambda value: value.removeprefix("enc:"),
+    )
+    assert second.list_names() == ["a/key", "b/key"]
+    assert second.get("a/key") is not None
+
+    assert second.delete("a/key") is True
+    assert second.list_names() == ["b/key"]
+    assert second.delete("b/key") is True
+    assert second.list_names() == []
+
+
+def test_os_store_list_names() -> None:
+    from uagent.auth import OSCredentialStore
+
+    class Keyring:
+        values: dict[tuple[str, str], str] = {}
+
+        @classmethod
+        def get_password(cls, service: str, name: str) -> str | None:
+            return cls.values.get((service, name))
+
+        @classmethod
+        def set_password(cls, service: str, name: str, value: str) -> None:
+            cls.values[(service, name)] = value
+
+        @classmethod
+        def delete_password(cls, service: str, name: str) -> None:
+            del cls.values[(service, name)]
+
+    store = OSCredentialStore(keyring_module=Keyring)
+    assert store.list_names() == []
+
+    store.set(Credential(name="b/key", kind=CredentialKind.API_KEY, secret="2"))
+    store.set(Credential(name="a/key", kind=CredentialKind.API_KEY, secret="1"))
+    assert store.list_names() == ["a/key", "b/key"]
+    # The index lives under its own service, never among the credentials.
+    assert all(service == "uagent" for service, _ in Keyring.values if _ != "names")
+
+    assert store.delete("a/key") is True
+    assert store.list_names() == ["b/key"]
+    assert store.delete("b/key") is True
+    assert store.list_names() == []
+
+
+def test_token_store_adapter_list_names(tmp_path) -> None:
+    from uagent.auth.credential_store import TokenStoreCredentialAdapter
+    from uagent.auth.token_store import TokenStore
+
+    tokens = TokenStore(
+        tmp_path / "tokens.json",
+        encrypt=lambda value: value,
+        decrypt=lambda value: value,
+    )
+    store = TokenStoreCredentialAdapter(tokens, issuer="issuer", resource="resource")
+    assert store.list_names() == []
+
+    store.set(
+        Credential(
+            name="oauth/default", kind=CredentialKind.OAUTH_TOKEN, secret="token"
+        )
+    )
+    assert store.list_names() == ["oauth/default"]
+
+    assert store.delete("oauth/default") is True
+    assert store.list_names() == []

@@ -42,6 +42,8 @@ class CredentialStore(Protocol):
 
     def delete(self, name: str) -> bool: ...
 
+    def list_names(self) -> list[str]: ...
+
 
 class InMemoryCredentialStore:
     """Reference implementation used by tests and lightweight runtimes."""
@@ -78,11 +80,24 @@ class InMemoryCredentialStore:
         log_event("credential.deleted", credential_name=name, deleted=deleted)
         return deleted
 
+    def list_names(self) -> list[str]:
+        return sorted(self._credentials)
+
 
 class PersistentCredentialStore:
-    """Encrypted file-backed CredentialStore using the shared TokenStore backend."""
+    """Encrypted file-backed CredentialStore using the shared TokenStore backend.
+
+    TokenStore keys are hashes, so stored names cannot be enumerated from
+    the records themselves. ``list_names`` reads a name index kept as a
+    separate TokenStore record (under its own issuer) and maintained on
+    every set/delete. The index holds names only, never secrets.
+    Credentials written before the index existed appear once they are
+    next set.
+    """
 
     _ISSUER = "uagent/credential"
+    _INDEX_ISSUER = "uagent/credential-index"
+    _INDEX_RESOURCE = "names"
 
     def __init__(
         self, path: str | Path | None = None, *, encrypt=None, decrypt=None
@@ -137,6 +152,7 @@ class PersistentCredentialStore:
                 ),
             ),
         )
+        self._update_index(credential.name, present=True)
         log_event(
             "credential.stored",
             credential_name=credential.name,
@@ -146,14 +162,66 @@ class PersistentCredentialStore:
     def delete(self, name: str) -> bool:
         _validate_name(name)
         deleted = self._tokens.delete(self._ISSUER, name)
+        if deleted:
+            self._update_index(name, present=False)
         log_event("credential.deleted", credential_name=name, deleted=deleted)
         return deleted
 
+    def list_names(self) -> list[str]:
+        return self._read_index()
+
+    def _read_index(self) -> list[str]:
+        token = self._tokens.load(self._INDEX_ISSUER, self._INDEX_RESOURCE)
+        if token is None:
+            return []
+        try:
+            names = json.loads(token.access_token)
+        except (TypeError, ValueError):
+            return []
+        if not isinstance(names, list):
+            return []
+        return sorted({str(name) for name in names if isinstance(name, str)})
+
+    def _update_index(self, name: str, *, present: bool) -> None:
+        # Best effort: the credential write already succeeded, so an index
+        # failure is logged instead of failing the caller's operation.
+        try:
+            from .token_store import StoredToken
+
+            with self._tokens.write_lock():
+                names = set(self._read_index())
+                if present:
+                    names.add(name)
+                else:
+                    names.discard(name)
+                if names:
+                    self._tokens.save_locked(
+                        self._INDEX_ISSUER,
+                        self._INDEX_RESOURCE,
+                        StoredToken(
+                            access_token=json.dumps(sorted(names)),
+                            token_type="index",
+                        ),
+                    )
+                else:
+                    self._tokens.delete_locked(self._INDEX_ISSUER, self._INDEX_RESOURCE)
+        except Exception:
+            log_event("credential.index_error", credential_name=name)
+
 
 class OSCredentialStore:
-    """CredentialStore backed by the platform keyring when available."""
+    """CredentialStore backed by the platform keyring when available.
+
+    The keyring API cannot enumerate entries, so ``list_names`` reads a
+    name index kept under a separate keyring service and maintained on
+    every set/delete. The index holds names only, never secrets.
+    Credentials written before the index existed appear once they are
+    next set.
+    """
 
     _SERVICE = "uagent"
+    _INDEX_SERVICE = "uagent-credential-index"
+    _INDEX_USERNAME = "names"
 
     def __init__(self, *, keyring_module=None) -> None:
         if keyring_module is None:
@@ -238,6 +306,7 @@ class OSCredentialStore:
             separators=(",", ":"),
         )
         self._keyring.set_password(self._SERVICE, credential.name, payload)
+        self._update_index(credential.name, present=True)
         log_event(
             "credential.stored",
             credential_name=credential.name,
@@ -251,8 +320,49 @@ class OSCredentialStore:
             log_event("credential.deleted", credential_name=name, deleted=False)
             return False
         self._keyring.delete_password(self._SERVICE, name)
+        self._update_index(name, present=False)
         log_event("credential.deleted", credential_name=name, deleted=True)
         return True
+
+    def list_names(self) -> list[str]:
+        return self._read_index()
+
+    def _read_index(self) -> list[str]:
+        raw = self._keyring.get_password(self._INDEX_SERVICE, self._INDEX_USERNAME)
+        if not raw:
+            return []
+        try:
+            names = json.loads(raw)
+        except (TypeError, ValueError):
+            return []
+        if not isinstance(names, list):
+            return []
+        return sorted({str(name) for name in names if isinstance(name, str)})
+
+    def _update_index(self, name: str, *, present: bool) -> None:
+        # Best effort: the credential write already succeeded, so an index
+        # failure is logged instead of failing the caller's operation.
+        try:
+            names = set(self._read_index())
+            if present:
+                names.add(name)
+            else:
+                names.discard(name)
+            if names:
+                self._keyring.set_password(
+                    self._INDEX_SERVICE,
+                    self._INDEX_USERNAME,
+                    json.dumps(sorted(names)),
+                )
+            else:
+                try:
+                    self._keyring.delete_password(
+                        self._INDEX_SERVICE, self._INDEX_USERNAME
+                    )
+                except Exception:
+                    pass
+        except Exception:
+            log_event("credential.index_error", credential_name=name)
 
 
 _DEFAULT_CREDENTIAL_STORE: CredentialStore | None = None
@@ -362,6 +472,11 @@ class TokenStoreCredentialAdapter:
         deleted = self._token_store.delete(self._issuer, self._resource)
         log_event("credential.deleted", credential_name=name, deleted=deleted)
         return deleted
+
+    def list_names(self) -> list[str]:
+        if self._token_store.load(self._issuer, self._resource) is None:
+            return []
+        return [self._name]
 
 
 def resolve_credential_secret(
