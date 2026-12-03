@@ -471,3 +471,335 @@ def test_confirmation_code_fetch_uses_ipv4_loopback_for_ipv4_wildcard(
 ) -> None:
     url = _confirmation_fetch_url(monkeypatch, "0.0.0.0", 8765)
     assert url.startswith("http://127.0.0.1:8765/")
+
+
+# ---------------------------------------------------------------------------
+# Lifecycle (extension Sections 9-10): card version, liveness,
+# address changes, removal, first-use verification
+# ---------------------------------------------------------------------------
+
+
+def _register(tool_env, **extra) -> dict:
+    base_url, _store, _tmp = tool_env
+    args = {
+        "action": "register",
+        "card_url": base_url + "/.well-known/agent-card.json",
+        "token": "secret-token",
+    }
+    args.update(extra)
+    result = _run(args)
+    assert result["ok"] is True
+    return result
+
+
+def test_register_records_the_card_version(tool_env) -> None:
+    _base_url, _store, tmp_path = tool_env
+    _register(tool_env)
+    entry = _registry(tmp_path)["servers"][0]
+    assert entry["card_version"] == "0.9.0"
+
+
+def test_remove_keeps_the_credential_by_default(tool_env) -> None:
+    _base_url, store, tmp_path = tool_env
+    _register(tool_env)
+    result = _run({"action": "remove", "name": "uagent"})
+    assert result["ok"] is True
+    assert result["credential_kept"] == f"a2a/agent-{EXAMPLE_UUID}"
+    assert _registry(tmp_path)["servers"] == []
+    assert store.get(f"a2a/agent-{EXAMPLE_UUID}") is not None
+
+
+def test_remove_deletes_the_credential_when_asked(tool_env) -> None:
+    _base_url, store, tmp_path = tool_env
+    _register(tool_env)
+    result = _run({"action": "remove", "name": "uagent", "delete_credential": True})
+    assert result["ok"] is True
+    assert result["credential_deleted"] is True
+    assert _registry(tmp_path)["servers"] == []
+    assert store.get(f"a2a/agent-{EXAMPLE_UUID}") is None
+
+
+def test_list_probes_registered_agents(tool_env) -> None:
+    base_url, _store, _tmp = tool_env
+    _register(tool_env)
+
+    result = _run({"action": "list"})
+    assert result["servers"][0]["status"] == "online"
+    assert result["servers"][0]["card_version"] == "0.9.0"
+
+    # A different agent answering at the same address is offline
+    # for this registration: the probe checks the agent UUID.
+    _CardHandler.body = json.dumps(
+        _card(base_url, uuid="11111111-2222-4333-8444-555555555555")
+    ).encode()
+    result = _run({"action": "list"})
+    assert result["servers"][0]["status"] == "offline"
+
+    result = _run({"action": "list", "probe": False})
+    assert "status" not in result["servers"][0]
+
+
+def _candidate(**overrides):
+    from uagent.a2a.discover import Candidate
+
+    fields = {
+        "agent_uuid": EXAMPLE_UUID,
+        "locations": ["http://192.0.2.10:8765/.well-known/agent-card.json"],
+        "name": "uagent",
+        "version": "0.9.0",
+        "card_url": "http://192.0.2.10:8765/.well-known/agent-card.json",
+        "base_url": "http://192.0.2.10:8765",
+        "fingerprint": None,
+    }
+    fields.update(overrides)
+    return Candidate(**fields)
+
+
+def test_discover_reports_a_moved_agent_without_moving_it(
+    tool_env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Discovery presents the move; it never repoints the
+    # registration by itself. SSDP is unauthenticated and the card
+    # is public, so a copied card advertising the same UUID from
+    # another address would otherwise inherit the stored
+    # credential on the next send.
+    from uagent.a2a import discover as _discover
+
+    base_url, _store, tmp_path = tool_env
+    registered = _register(tool_env)
+    candidate = _candidate(fingerprint=registered["fingerprint"])
+    monkeypatch.setattr(_discover, "collect_candidates", lambda **kw: [candidate])
+    result = _run({"action": "discover"})
+    item = result["candidates"][0]
+    assert item["address_changed"] is True
+    assert item["registered_name"] == "uagent"
+    entry = _registry(tmp_path)["servers"][0]
+    assert entry["base_url"] == base_url
+
+
+def test_register_follows_a_move_and_rearms_first_use(
+    tool_env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The explicit register flow is how a move is followed: the
+    # stored URLs update, and first-use verification re-arms for
+    # the new destination.
+    from uagent.a2a import discover as _discover
+
+    _base_url, _store, tmp_path = tool_env
+    registered = _register(tool_env)
+    registry_path = tmp_path / "a2a" / "a2a_servers.json"
+    cfg = json.loads(registry_path.read_text())
+    cfg["servers"][0]["verified"] = True
+    registry_path.write_text(json.dumps(cfg))
+
+    candidate = _candidate(fingerprint=registered["fingerprint"])
+    monkeypatch.setattr(_discover, "evaluate_url", lambda url: candidate)
+    result = _run({"action": "register", "card_url": candidate.card_url})
+    assert result["ok"] is True
+    assert result["action"] == "updated"
+    entry = _registry(tmp_path)["servers"][0]
+    assert entry["base_url"] == "http://192.0.2.10:8765"
+    assert entry["verified"] is False
+
+
+def test_discover_never_moves_a_registration_with_a_different_card(
+    tool_env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.a2a import discover as _discover
+
+    base_url, _store, tmp_path = tool_env
+    _register(tool_env)
+    candidate = _candidate(fingerprint="0" * 64, version="1.0.0")
+    monkeypatch.setattr(_discover, "collect_candidates", lambda **kw: [candidate])
+    result = _run({"action": "discover"})
+    item = result["candidates"][0]
+    assert item["address_changed"] is False
+    assert item["fingerprint_matches"] is False
+    # The fingerprint change came with a card version change;
+    # both facts are presented (extension Section 8).
+    assert item["version_changed"] is True
+    entry = _registry(tmp_path)["servers"][0]
+    assert entry["base_url"] == base_url
+
+
+class _FakeA2AClient:
+    instances: list["_FakeA2AClient"] = []
+    extended_card: dict = {}
+    extended_error: Exception | None = None
+
+    def __init__(self, *, base_url: str, token: str, timeout_sec: float):
+        self.base_url = base_url
+        self.token = token
+        self.extended_calls = 0
+        self.sent: list[str] = []
+        type(self).instances.append(self)
+
+    def get_extended_agent_card(self) -> dict:
+        self.extended_calls += 1
+        if type(self).extended_error is not None:
+            raise type(self).extended_error
+        return type(self).extended_card
+
+    def send_message(self, *, text: str, return_immediately: bool = False) -> dict:
+        self.sent.append(text)
+        return {"id": "task-1", "status": "working"}
+
+    def close(self) -> None:
+        pass
+
+
+def _send_env(tool_env, monkeypatch: pytest.MonkeyPatch):
+    from uagent.tools import a2a_send_tool
+
+    base_url, _store, tmp_path = tool_env
+    _register(tool_env)
+    _FakeA2AClient.instances = []
+    _FakeA2AClient.extended_card = _card(base_url)
+    _FakeA2AClient.extended_error = None
+    monkeypatch.setattr("uagent.a2a.client.A2AClient", _FakeA2AClient)
+    return a2a_send_tool, tmp_path
+
+
+def test_first_use_verifies_once_then_sends(tool_env, monkeypatch) -> None:
+    a2a_send_tool, tmp_path = _send_env(tool_env, monkeypatch)
+
+    result = json.loads(
+        a2a_send_tool.run_tool({"profile": "uagent", "message": "hello"})
+    )
+    assert result["ok"] is True
+    assert sum(i.extended_calls for i in _FakeA2AClient.instances) == 1
+    entry = _registry(tmp_path)["servers"][0]
+    assert entry["verified"] is True
+
+    result = json.loads(
+        a2a_send_tool.run_tool({"profile": "uagent", "message": "again"})
+    )
+    assert result["ok"] is True
+    # The second use does not verify again.
+    assert sum(i.extended_calls for i in _FakeA2AClient.instances) == 1
+
+
+def test_first_use_does_not_verify_a_reregistered_profile(
+    tool_env, monkeypatch
+) -> None:
+    # A re-registration at a new address landing while the
+    # extended-card request is in flight must not inherit the
+    # verification: the new destination was never contacted.
+    a2a_send_tool, tmp_path = _send_env(tool_env, monkeypatch)
+
+    class _MovingClient(_FakeA2AClient):
+        def get_extended_agent_card(self) -> dict:
+            registry_path = tmp_path / "a2a" / "a2a_servers.json"
+            cfg = json.loads(registry_path.read_text())
+            cfg["servers"][0]["base_url"] = "http://192.0.2.10:8765"
+            cfg["servers"][0]["verified"] = False
+            registry_path.write_text(json.dumps(cfg))
+            return super().get_extended_agent_card()
+
+    monkeypatch.setattr("uagent.a2a.client.A2AClient", _MovingClient)
+    result = json.loads(
+        a2a_send_tool.run_tool({"profile": "uagent", "message": "hello"})
+    )
+    assert result["ok"] is True
+    entry = _registry(tmp_path)["servers"][0]
+    assert entry["base_url"] == "http://192.0.2.10:8765"
+    assert entry["verified"] is False
+
+
+def test_first_use_failure_blocks_the_send(tool_env, monkeypatch) -> None:
+    a2a_send_tool, _tmp = _send_env(tool_env, monkeypatch)
+    _FakeA2AClient.extended_error = RuntimeError("401 Unauthorized")
+
+    result = json.loads(
+        a2a_send_tool.run_tool({"profile": "uagent", "message": "hello"})
+    )
+    assert result["ok"] is False
+    assert "First-use verification failed" in result["detail"]
+    assert all(not i.sent for i in _FakeA2AClient.instances)
+
+
+class _ConcurrentFakeClient:
+    """Extended-card client keyed by base_url, for parallel first use."""
+
+    cards: dict[str, dict] = {}
+
+    def __init__(self, *, base_url: str, token: str, timeout_sec: float):
+        self.base_url = base_url
+
+    def get_extended_agent_card(self) -> dict:
+        return type(self).cards[self.base_url]
+
+    def close(self) -> None:
+        pass
+
+
+def test_parallel_first_use_keeps_the_registry_intact(
+    tool_env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Regression: a2a_send is parallel-safe, so two discovery
+    # profiles first used in the same batch verify concurrently.
+    # Their read-modify-write cycles on the shared registry must be
+    # serialized (and the write atomic): without that, updates are
+    # lost or the file is left as invalid JSON.
+    _base_url, _store, tmp_path = tool_env
+    uuid_b = "11111111-2222-4333-8444-555555555555"
+    profiles = [
+        {
+            "name": "agent-a",
+            "base_url": "http://192.0.2.10:8765",
+            "agent_uuid": EXAMPLE_UUID,
+            "token": "token-a",
+        },
+        {
+            "name": "agent-b",
+            "base_url": "http://192.0.2.11:8765",
+            "agent_uuid": uuid_b,
+            "token": "token-b",
+        },
+    ]
+    _ConcurrentFakeClient.cards = {
+        p["base_url"]: _card(p["base_url"], uuid=p["agent_uuid"], name=p["name"])
+        for p in profiles
+    }
+    monkeypatch.setattr("uagent.a2a.client.A2AClient", _ConcurrentFakeClient)
+    registry_path = tmp_path / "a2a" / "a2a_servers.json"
+
+    for _ in range(50):
+        registry_path.parent.mkdir(parents=True, exist_ok=True)
+        registry_path.write_text(
+            json.dumps(
+                {
+                    "version": 1,
+                    "default": "agent-a",
+                    "servers": [
+                        {**p, "credential_name": None, "verified": False}
+                        for p in profiles
+                    ],
+                }
+            )
+        )
+        threads = [
+            threading.Thread(target=a2a_servers_tool.verify_first_use, args=(dict(p),))
+            for p in profiles
+        ]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        registry = _registry(tmp_path)
+        assert [s["verified"] for s in registry["servers"]] == [True, True]
+
+
+def test_first_use_rejects_a_card_naming_another_agent(tool_env, monkeypatch) -> None:
+    a2a_send_tool, _tmp = _send_env(tool_env, monkeypatch)
+    base_url, _store, _t = tool_env
+    _FakeA2AClient.extended_card = _card(
+        base_url, uuid="11111111-2222-4333-8444-555555555555"
+    )
+
+    result = json.loads(
+        a2a_send_tool.run_tool({"profile": "uagent", "message": "hello"})
+    )
+    assert result["ok"] is False
+    assert "First-use verification failed" in result["detail"]
+    assert all(not i.sent for i in _FakeA2AClient.instances)

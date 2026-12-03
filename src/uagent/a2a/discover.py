@@ -682,6 +682,7 @@ def plan_registration(
     agent_uuid: str,
     fingerprint: str,
     accept_changed_fingerprint: bool = False,
+    card_version: Optional[str] = None,
 ) -> tuple[str, dict]:
     """Decide how a verified candidate enters the registry.
 
@@ -709,6 +710,7 @@ def plan_registration(
                 "base_url": base_url,
                 "card_url": card_url,
                 "card_fingerprint": fingerprint,
+                "card_version": card_version,
             }
         if (entry.get("base_url") or "") != base_url:
             raise RegistrationConflict(
@@ -726,6 +728,7 @@ def plan_registration(
             "base_url": base_url,
             "card_url": card_url,
             "card_fingerprint": fingerprint,
+            "card_version": card_version,
         }
 
     base_name = (requested_name or card_name or "a2a-agent").strip() or "a2a-agent"
@@ -750,4 +753,5 @@ def plan_registration(
         "agent_uuid": target_uuid,
         "card_url": card_url,
         "card_fingerprint": fingerprint,
+        "card_version": card_version,
     }

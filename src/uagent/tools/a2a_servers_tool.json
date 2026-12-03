@@ -34,7 +34,9 @@
       "サーバー一覧",
       "プロファイル設定",
       "A2A プロファイル"
-    ]
+    ],
+    "param.delete_credential.description": "（remove）このプロファイル用に保存した資格情報も一緒に消す。",
+    "param.probe.description": "（list）登録済みエージェントのカードを確認して、オンライン／オフラインを表示する。"
   },
   "es": {
     "err.card_verify_failed": "La Agent Card no pudo obtenerse ni verificarse.",
@@ -71,7 +73,9 @@
       "lista de servidores",
       "configuración de perfil",
       "perfil a2a"
-    ]
+    ],
+    "param.delete_credential.description": "(remove) Eliminar también la credencial guardada para este perfil.",
+    "param.probe.description": "(list) Consultar la tarjeta de cada agente registrado para indicar si está en línea o fuera de línea."
   },
   "fr": {
     "err.card_verify_failed": "La Agent Card n'a pas pu être récupérée ni vérifiée.",
@@ -108,7 +112,9 @@
       "liste des serveurs",
       "paramètres du profil",
       "profil a2a"
-    ]
+    ],
+    "param.delete_credential.description": "(remove) Supprimer aussi l'identifiant enregistré pour ce profil.",
+    "param.probe.description": "(list) Interroger la carte de chaque agent enregistré pour indiquer l'état en ligne ou hors ligne."
   },
   "ko": {
     "err.card_verify_failed": "에이전트 카드를 가져오거나 확인할 수 없습니다.",
@@ -145,7 +151,9 @@
       "서버 목록",
       "프로필 설정",
       "A2A 프로필"
-    ]
+    ],
+    "param.delete_credential.description": "(remove) 이 프로필용으로 저장된 자격 증명도 함께 삭제합니다.",
+    "param.probe.description": "(list) 등록된 각 에이전트의 카드를 확인해 온라인/오프라인 상태를 표시합니다."
   },
   "de": {
     "err.card_verify_failed": "Die Agent Card konnte nicht abgerufen oder geprüft werden.",
@@ -182,7 +190,9 @@
       "server liste",
       "profileinstellungen",
       "a2a-profil"
-    ]
+    ],
+    "param.delete_credential.description": "(remove) Die für dieses Profil gespeicherte Zugangsdaten ebenfalls löschen.",
+    "param.probe.description": "(list) Die Karte jedes registrierten Agenten abfragen, um Online-/Offline-Status anzuzeigen."
   },
   "it": {
     "err.card_verify_failed": "Impossibile recuperare o verificare la Agent Card.",
@@ -219,7 +229,9 @@
       "elenco server",
       "impostazioni profilo",
       "profilo a2a"
-    ]
+    ],
+    "param.delete_credential.description": "(remove) Elimina anche la credenziale salvata per questo profilo.",
+    "param.probe.description": "(list) Interroga la scheda di ogni agente registrato per mostrare lo stato online o offline."
   },
   "ru": {
     "err.card_verify_failed": "Не удалось получить или проверить карточку агента.",
@@ -256,7 +268,9 @@
       "список серверов",
       "настройки профиля",
       "профиль a2a"
-    ]
+    ],
+    "param.delete_credential.description": "(remove) Также удалить сохранённые для этого профиля учётные данные.",
+    "param.probe.description": "(list) Опрашивать карточку каждого зарегистрированного агента для показа статуса «в сети/не в сети»."
   },
   "pt_BR": {
     "err.card_verify_failed": "Não foi possível buscar ou verificar o Agent Card.",
@@ -293,7 +307,9 @@
       "lista de servidores",
       "configurações de perfil",
       "perfil a2a"
-    ]
+    ],
+    "param.delete_credential.description": "(remove) Excluir também a credencial salva para este perfil.",
+    "param.probe.description": "(list) Consultar o cartão de cada agente registrado para mostrar o status online ou offline."
   },
   "pt": {
     "err.card_verify_failed": "Não foi possível obter ou verificar o Agent Card.",
@@ -330,7 +346,9 @@
       "lista de servidores",
       "definições de perfil",
       "perfil a2a"
-    ]
+    ],
+    "param.delete_credential.description": "(remove) Eliminar também a credencial guardada para este perfil.",
+    "param.probe.description": "(list) Consultar o cartão de cada agente registado para mostrar o estado online ou offline."
   },
   "id": {
     "err.card_verify_failed": "Agent Card tidak dapat diambil atau diverifikasi.",
@@ -367,7 +385,9 @@
       "daftar server",
       "pengaturan profil",
       "profil a2a"
-    ]
+    ],
+    "param.delete_credential.description": "(remove) Hapus juga kredensial yang disimpan untuk profil ini.",
+    "param.probe.description": "(list) Periksa kartu setiap agen terdaftar untuk menampilkan status online atau offline."
   },
   "vi": {
     "err.card_verify_failed": "Không thể lấy hoặc xác minh Agent Card.",
@@ -404,7 +424,9 @@
       "danh sách máy chủ",
       "cài đặt hồ sơ",
       "hồ sơ a2a"
-    ]
+    ],
+    "param.delete_credential.description": "(remove) Xóa luôn thông tin xác thực đã lưu cho hồ sơ này.",
+    "param.probe.description": "(list) Kiểm tra thẻ của từng tác nhân đã đăng ký để hiển thị trạng thái trực tuyến hoặc ngoại tuyến."
   },
   "pl": {
     "err.card_verify_failed": "Nie udało się pobrać ani zweryfikować karty agenta.",
@@ -441,7 +463,9 @@
       "lista serwerów",
       "ustawienia profilu",
       "profil a2a"
-    ]
+    ],
+    "param.delete_credential.description": "(remove) Usuń także poświadczenia zapisane dla tego profilu.",
+    "param.probe.description": "(list) Odpytuj kartę każdego zarejestrowanego agenta, aby pokazać status online lub offline."
   },
   "hi": {
     "err.card_verify_failed": "एजेंट कार्ड प्राप्त या सत्यापित नहीं किया जा सका.",
@@ -478,7 +502,9 @@
       "सर्वर सूची",
       "प्रोफ़ाइल सेटिंग्स",
       "a2a प्रोफ़ाइल"
-    ]
+    ],
+    "param.delete_credential.description": "(remove) इस प्रोफ़ाइल के लिए सहेजा गया क्रेडेंशियल भी हटाएँ।",
+    "param.probe.description": "(list) ऑनलाइन या ऑफ़लाइन स्थिति दिखाने के लिए प्रत्येक पंजीकृत एजेंट का कार्ड जांचें।"
   },
   "ar": {
     "err.card_verify_failed": "تعذر جلب بطاقة الوكيل أو التحقق منها.",
@@ -515,7 +541,9 @@
       "قائمة الخوادم",
       "إعدادات الملف الشخصي",
       "ملف a2a"
-    ]
+    ],
+    "param.delete_credential.description": "(remove) احذف أيضًا بيانات الاعتماد المحفوظة لهذا الملف.",
+    "param.probe.description": "(list) استعلم عن بطاقة كل وكيل مسجل لعرض حالة الاتصال أو عدم الاتصال."
   },
   "sv": {
     "err.card_verify_failed": "Agent Card kunde inte hämtas eller verifieras.",
@@ -552,7 +580,9 @@
       "serverlista",
       "profilinställningar",
       "a2a-profil"
-    ]
+    ],
+    "param.delete_credential.description": "(remove) Ta också bort de sparade inloggningsuppgifterna för profilen.",
+    "param.probe.description": "(list) Fråga varje registrerad agents kort för att visa online- eller offlinestatus."
   },
   "sw": {
     "err.card_verify_failed": "Agent Card haikuweza kuchukuliwa au kuthibitishwa.",
@@ -589,7 +619,9 @@
       "orodha ya seva",
       "mipangilio ya wasifu",
       "wasifu wa a2a"
-    ]
+    ],
+    "param.delete_credential.description": "(remove) Futa pia kitambulisho kilichohifadhiwa kwa wasifu huu.",
+    "param.probe.description": "(list) Uliza kadi ya kila wakala aliyesajiliwa ili kuonyesha hali ya mtandaoni au nje ya mtandao."
   },
   "nb": {
     "err.card_verify_failed": "Agent Card kunne ikke hentes eller verifiseres.",
@@ -626,7 +658,9 @@
       "serverliste",
       "profilinnstillinger",
       "a2a-profil"
-    ]
+    ],
+    "param.delete_credential.description": "(remove) Slett også legitimasjonen som er lagret for denne profilen.",
+    "param.probe.description": "(list) Spør kortet til hver registrerte agent for å vise online- eller offline-status."
   },
   "nl": {
     "err.card_verify_failed": "De Agent Card kon niet worden opgehaald of geverifieerd.",
@@ -663,7 +697,9 @@
       "serverlijst",
       "profielinstellingen",
       "a2a-profiel"
-    ]
+    ],
+    "param.delete_credential.description": "(remove) Verwijder ook de opgeslagen inloggegevens voor dit profiel.",
+    "param.probe.description": "(list) Raadpleeg de kaart van elke geregistreerde agent om de online of offline status te tonen."
   },
   "fi": {
     "err.card_verify_failed": "Agent Cardia ei voitu hakea tai vahvistaa.",
@@ -700,7 +736,9 @@
       "palvelinluettelo",
       "profiiliasetukset",
       "a2a-profiili"
-    ]
+    ],
+    "param.delete_credential.description": "(remove) Poista myös tälle profiilille tallennetut tunnistetiedot.",
+    "param.probe.description": "(list) Kysy jokaisen rekisteröidyn agentin korttia näyttääksesi online- tai offline-tilan."
   },
   "cs": {
     "err.card_verify_failed": "Kartu agenta se nepodařilo načíst ani ověřit.",
@@ -737,7 +775,9 @@
       "seznam serverů",
       "nastavení profilu",
       "profil a2a"
-    ]
+    ],
+    "param.delete_credential.description": "(remove) Odstranit také přihlašovací údaje uložené pro tento profil.",
+    "param.probe.description": "(list) Dotázat se na kartu každého registrovaného agenta a zobrazit stav online nebo offline."
   },
   "uk": {
     "err.card_verify_failed": "Не вдалося отримати або перевірити картку агента.",
@@ -774,7 +814,9 @@
       "список серверів",
       "налаштування профілю",
       "профіль a2a"
-    ]
+    ],
+    "param.delete_credential.description": "(remove) Також видалити облікові дані, збережені для цього профілю.",
+    "param.probe.description": "(list) Опитувати картку кожного зареєстрованого агента, щоб показувати статус «в мережі/поза мережею»."
   },
   "tr": {
     "err.card_verify_failed": "Agent Card alınamadı veya doğrulanamadı.",
@@ -811,7 +853,9 @@
       "sunucu listesi",
       "profil ayarları",
       "a2a profili"
-    ]
+    ],
+    "param.delete_credential.description": "(remove) Bu profil için saklanan kimlik bilgisini de sil.",
+    "param.probe.description": "(list) Çevrimiçi veya çevrimdışı durumunu göstermek için her kayıtlı ajanın kartını sorgula."
   },
   "th": {
     "err.card_verify_failed": "ไม่สามารถดึงหรือยืนยัน Agent Card ได้",
@@ -848,7 +892,9 @@
       "รายการเซิร์ฟเวอร์",
       "การตั้งค่าโปรไฟล์",
       "โปรไฟล์ a2a"
-    ]
+    ],
+    "param.delete_credential.description": "(remove) ลบข้อมูลประจำตัวที่บันทึกไว้สำหรับโปรไฟล์นี้ด้วย",
+    "param.probe.description": "(list) ตรวจสอบการ์ดของเอเจนต์ที่ลงทะเบียนแต่ละรายเพื่อแสดงสถานะออนไลน์หรือออฟไลน์"
   },
   "zh_CN": {
     "err.card_verify_failed": "无法获取或验证 Agent Card。",
@@ -885,7 +931,9 @@
       "服务器列表",
       "设置设置",
       "A2A 设置"
-    ]
+    ],
+    "param.delete_credential.description": "(remove) 同时删除为此配置文件保存的凭据。",
+    "param.probe.description": "(list) 查询每个已注册代理的卡片，以显示在线或离线状态。"
   },
   "zh_TW": {
     "err.card_verify_failed": "無法取得或驗證 Agent Card。",
@@ -922,7 +970,9 @@
       "伺服器列表",
       "設定檔設定",
       "A2A 設定檔"
-    ]
+    ],
+    "param.delete_credential.description": "(remove) 同時刪除為此設定檔保存的憑證。",
+    "param.probe.description": "(list) 查詢每個已註冊代理的卡片，以顯示在線或離線狀態。"
   },
   "bn": {
     "err.card_verify_failed": "এজেন্ট কার্ড আনা বা যাচাই করা যায়নি।",
@@ -959,7 +1009,9 @@
       "সার্ভার তালিকা",
       "প্রোফাইল সেটিংস",
       "a2a প্রোফাইল"
-    ]
+    ],
+    "param.delete_credential.description": "(remove) এই প্রোফাইলের জন্য সংরক্ষিত শংসাপত্রটিও মুছুন।",
+    "param.probe.description": "(list) অনলাইন বা অফলাইন অবস্থা দেখাতে প্রতিটি নিবন্ধিত এজেন্টের কার্ড যাচাই করুন।"
   },
   "fa": {
     "err.card_verify_failed": "کارت عامل قابل دریافت یا تأیید نبود.",
@@ -996,7 +1048,9 @@
       "فهرست سرورها",
       "تنظیمات پروفایل",
       "پروفایل a2a"
-    ]
+    ],
+    "param.delete_credential.description": "(remove) اعتبارنامهٔ ذخیره‌شده برای این نمایه را نیز حذف کن.",
+    "param.probe.description": "(list) کارت هر عامل ثبت‌شده را برای نمایش وضعیت برخط یا برون‌خط بررسی کن."
   },
   "mn": {
     "err.card_verify_failed": "Агент картыг татах эсвэл баталгаажуулах боломжгүй.",
@@ -1033,7 +1087,9 @@
       "серверийн жагсаалт",
       "профайлын тохиргоо",
       "a2a профайл"
-    ]
+    ],
+    "param.delete_credential.description": "(remove) Энэ профайлд хадгалсан итгэмжлэлийг мөн устгана.",
+    "param.probe.description": "(list) Онлайн эсвэл офлайн төлөвийг харуулахын тулд бүртгэгдсэн агент бүрийн картыг шалгана."
   },
   "mr": {
     "err.card_verify_failed": "एजंट कार्ड आणता किंवा सत्यापित करता आले नाही.",
@@ -1070,7 +1126,9 @@
       "सर्व्हर सूची",
       "प्रोफाइल सेटिंग्ज",
       "a2a प्रोफाइल"
-    ]
+    ],
+    "param.delete_credential.description": "(remove) या प्रोफाइलसाठी साठवलेले क्रेडेन्शियल देखील हटवा.",
+    "param.probe.description": "(list) ऑनलाइन किंवा ऑफलाइन स्थिती दाखवण्यासाठी प्रत्येक नोंदणीकृत एजंटचे कार्ड तपासा."
   },
   "el": {
     "err.card_verify_failed": "Δεν ήταν δυνατή η ανάκτηση ή η επαλήθευση της Agent Card.",
@@ -1107,7 +1165,9 @@
       "λίστα διακομιστών",
       "ρυθμίσεις προφίλ",
       "προφίλ a2a"
-    ]
+    ],
+    "param.delete_credential.description": "(remove) Διαγράψτε επίσης τα διαπιστευτήρια που αποθηκεύτηκαν για αυτό το προφίλ.",
+    "param.probe.description": "(list) Ελέγξτε την κάρτα κάθε καταχωρισμένου παράγοντα για να δείξετε κατάσταση online ή offline."
   },
   "he": {
     "err.card_verify_failed": "לא ניתן היה לאחזר או לאמת את Agent Card.",
@@ -1144,7 +1204,9 @@
       "רשימת שרתים",
       "הגדרות פרופיל",
       "פרופיל a2a"
-    ]
+    ],
+    "param.delete_credential.description": "(remove) מחקו גם את האישורים שנשמרו עבור פרופיל זה.",
+    "param.probe.description": "(list) בדקו את הכרטיס של כל סוכן רשום כדי להציג מצב מחובר או מנותק."
   },
   "hu": {
     "err.card_verify_failed": "Az Agent Card nem volt lekérhető vagy ellenőrizhető.",
@@ -1181,7 +1243,9 @@
       "szerver lista",
       "profilbeállítások",
       "a2a profil"
-    ]
+    ],
+    "param.delete_credential.description": "(remove) Törölje a profilhoz mentett hitelesítő adatokat is.",
+    "param.probe.description": "(list) Kérdezze le minden regisztrált ügynök kártyáját az online vagy offline állapot megjelenítéséhez."
   },
   "ro": {
     "err.card_verify_failed": "Agent Card nu a putut fi preluat sau verificat.",
@@ -1218,7 +1282,9 @@
       "lista de servere",
       "setările profilului",
       "profil a2a"
-    ]
+    ],
+    "param.delete_credential.description": "(remove) Ștergeți și credențialele salvate pentru acest profil.",
+    "param.probe.description": "(list) Interogați cardul fiecărui agent înregistrat pentru a afișa starea online sau offline."
   },
   "fil": {
     "err.card_verify_failed": "Hindi makuha o ma-verify ang Agent Card.",
@@ -1255,7 +1321,9 @@
       "listahan ng server",
       "mga setting ng profile",
       "a2a profile"
-    ]
+    ],
+    "param.delete_credential.description": "(remove) Burahin din ang kredensyal na naka-save para sa profile na ito.",
+    "param.probe.description": "(list) Suriin ang card ng bawat rehistradong ahente upang ipakita ang online o offline na katayuan."
   },
   "ms": {
     "err.card_verify_failed": "Agent Card tidak dapat diambil atau disahkan.",
@@ -1292,7 +1360,9 @@
       "senarai pelayan",
       "tetapan profil",
       "profil a2a"
-    ]
+    ],
+    "param.delete_credential.description": "(remove) Padam juga kelayakan yang disimpan untuk profil ini.",
+    "param.probe.description": "(list) Semak kad setiap ejen berdaftar untuk memaparkan status dalam talian atau luar talian."
   },
   "da": {
     "err.card_verify_failed": "Agent Card kunne ikke hentes eller verificeres.",
@@ -1329,7 +1399,9 @@
       "serverliste",
       "profilindstillinger",
       "a2a-profil"
-    ]
+    ],
+    "param.delete_credential.description": "(remove) Slet også de gemte loginoplysninger til denne profil.",
+    "param.probe.description": "(list) Forespørg på kortet for hver registreret agent for at vise online- eller offlinestatus."
   },
   "nn": {
     "err.card_verify_failed": "Agent Card kunne ikkje hentast eller verifiserast.",
@@ -1366,6 +1438,8 @@
       "serverliste",
       "profilinnstillinger",
       "a2a-profil"
-    ]
+    ],
+    "param.delete_credential.description": "(remove) Slett også legitimasjonen som er lagra for denne profilen.",
+    "param.probe.description": "(list) Spør kortet til kvar registrerte agent for å vise online- eller offline-status."
   }
 }

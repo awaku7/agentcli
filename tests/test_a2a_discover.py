@@ -535,6 +535,12 @@ def test_plan_registration_creates_a_new_entry() -> None:
     assert fields["token"] is None
 
 
+def test_plan_registration_records_the_card_version() -> None:
+    action, fields = _plan([], card_version="0.9.0")
+    assert action == "created"
+    assert fields["card_version"] == "0.9.0"
+
+
 def test_plan_registration_derives_a_distinct_name_on_collision() -> None:
     servers = [{"name": "uagent", "base_url": "http://other:8765"}]
     action, fields = _plan(servers)
