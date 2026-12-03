@@ -439,7 +439,7 @@ def test_reply_editor_resumes_the_view(monkeypatch) -> None:
         core.human_ask_multiline_active = False
     monkeypatch.setattr(stdin_loop, "_can_use_textarea", lambda: True)
 
-    def fake_editor() -> str:
+    def fake_editor(initial_text: str = "", *, reply_label: str | None = None) -> str:
         # The tool side consuming the reply clears the ask flag.
         with core.human_ask_lock:
             core.human_ask_active = False
