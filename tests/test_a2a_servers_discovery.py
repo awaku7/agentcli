@@ -691,6 +691,78 @@ def test_first_use_failure_blocks_the_send(tool_env, monkeypatch) -> None:
     assert all(not i.sent for i in _FakeA2AClient.instances)
 
 
+class _ConcurrentFakeClient:
+    """Extended-card client keyed by base_url, for parallel first use."""
+
+    cards: dict[str, dict] = {}
+
+    def __init__(self, *, base_url: str, token: str, timeout_sec: float):
+        self.base_url = base_url
+
+    def get_extended_agent_card(self) -> dict:
+        return type(self).cards[self.base_url]
+
+    def close(self) -> None:
+        pass
+
+
+def test_parallel_first_use_keeps_the_registry_intact(
+    tool_env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Regression: a2a_send is parallel-safe, so two discovery
+    # profiles first used in the same batch verify concurrently.
+    # Their read-modify-write cycles on the shared registry must be
+    # serialized (and the write atomic): without that, updates are
+    # lost or the file is left as invalid JSON.
+    _base_url, _store, tmp_path = tool_env
+    uuid_b = "11111111-2222-4333-8444-555555555555"
+    profiles = [
+        {
+            "name": "agent-a",
+            "base_url": "http://192.0.2.10:8765",
+            "agent_uuid": EXAMPLE_UUID,
+            "token": "token-a",
+        },
+        {
+            "name": "agent-b",
+            "base_url": "http://192.0.2.11:8765",
+            "agent_uuid": uuid_b,
+            "token": "token-b",
+        },
+    ]
+    _ConcurrentFakeClient.cards = {
+        p["base_url"]: _card(p["base_url"], uuid=p["agent_uuid"], name=p["name"])
+        for p in profiles
+    }
+    monkeypatch.setattr("uagent.a2a.client.A2AClient", _ConcurrentFakeClient)
+    registry_path = tmp_path / "a2a" / "a2a_servers.json"
+
+    for _ in range(50):
+        registry_path.parent.mkdir(parents=True, exist_ok=True)
+        registry_path.write_text(
+            json.dumps(
+                {
+                    "version": 1,
+                    "default": "agent-a",
+                    "servers": [
+                        {**p, "credential_name": None, "verified": False}
+                        for p in profiles
+                    ],
+                }
+            )
+        )
+        threads = [
+            threading.Thread(target=a2a_servers_tool.verify_first_use, args=(dict(p),))
+            for p in profiles
+        ]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        registry = _registry(tmp_path)
+        assert [s["verified"] for s in registry["servers"]] == [True, True]
+
+
 def test_first_use_rejects_a_card_naming_another_agent(tool_env, monkeypatch) -> None:
     a2a_send_tool, _tmp = _send_env(tool_env, monkeypatch)
     base_url, _store, _t = tool_env
