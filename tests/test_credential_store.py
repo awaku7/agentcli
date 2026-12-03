@@ -281,6 +281,59 @@ def test_os_store_list_names() -> None:
     assert store.list_names() == []
 
 
+def test_os_store_falls_back_when_lock_file_creation_denied(
+    tmp_path, monkeypatch
+) -> None:
+    # When the state directory is not writable and no lock file exists,
+    # creating the lock file is denied. The store must fall back to the
+    # in-process lock alone instead of spinning: stat() on the missing
+    # lock file raises FileNotFoundError, which previously retried
+    # immediately without reaching the timeout check or the fallback.
+    import os
+
+    from uagent.auth import OSCredentialStore
+
+    class Keyring:
+        values: dict[tuple[str, str], str] = {}
+
+        @classmethod
+        def get_password(cls, service: str, name: str) -> str | None:
+            return cls.values.get((service, name))
+
+        @classmethod
+        def set_password(cls, service: str, name: str, value: str) -> None:
+            cls.values[(service, name)] = value
+
+        @classmethod
+        def delete_password(cls, service: str, name: str) -> None:
+            del cls.values[(service, name)]
+
+    monkeypatch.setattr("uagent.utils.paths.get_state_dir", lambda: tmp_path)
+    real_open = os.open
+    attempts = 0
+
+    def denied_lock_open(path, flags, *args, **kwargs):
+        nonlocal attempts
+        if str(path).endswith(".credential-index.lock"):
+            attempts += 1
+            raise PermissionError("state directory is not writable")
+        return real_open(path, flags, *args, **kwargs)
+
+    monkeypatch.setattr("os.open", denied_lock_open)
+
+    store = OSCredentialStore(keyring_module=Keyring)
+    store.set(Credential(name="a", kind=CredentialKind.API_KEY, secret="1"))
+    assert store.list_names() == ["a"]
+    assert store.get("a") is not None
+    # Even a zero timeout must reach the fallback, not spin.
+    with store._mutation_lock(timeout=0):
+        pass
+    assert store.delete("a") is True
+    assert store.list_names() == []
+    # One denied attempt per mutation, never a retry loop.
+    assert attempts == 3
+
+
 def test_token_store_adapter_list_names(tmp_path) -> None:
     from uagent.auth.credential_store import TokenStoreCredentialAdapter
     from uagent.auth.token_store import TokenStore

@@ -392,13 +392,26 @@ class OSCredentialStore:
                         finally:
                             os.close(fd)
                         acquired = True
-                    except (FileExistsError, PermissionError):
+                    except PermissionError:
+                        # The lock file cannot be created at all (for
+                        # example, the state directory is not writable).
+                        # Fall back to the in-process lock alone instead
+                        # of retrying: stat() on the missing lock file
+                        # would raise FileNotFoundError, and retrying
+                        # from there spins without reaching the deadline
+                        # check or this fallback.
+                        break
+                    except FileExistsError:
                         try:
                             if time.time() - lock_path.stat().st_mtime > stale_after:
                                 lock_path.unlink()
                                 continue
                         except FileNotFoundError:
-                            continue
+                            # The holder released the lock between the
+                            # failed create and the stat. Retry, but go
+                            # through the deadline check and sleep below
+                            # instead of spinning on this race.
+                            pass
                         except OSError:
                             break
                         if time.monotonic() >= deadline:
