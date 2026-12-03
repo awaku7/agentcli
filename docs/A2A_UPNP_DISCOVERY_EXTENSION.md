@@ -437,7 +437,16 @@ Table of Contents
       Section 8 for the new address.  When the card at the new
       address has the same fingerprint as the stored registration,
       that procedure confirms the move is the same agent, and the
-      credential reference carries over unchanged.
+      credential reference carries over unchanged.  A card whose
+      interface URL names the address itself does not keep its
+      fingerprint across such a move: the URL changes, so the
+      card's bytes and its fingerprint change with it.  That case
+      is the conflict of Section 8 (the same UUID at a different
+      address with a different fingerprint), and the stored URLs
+      are updated only after the user has resolved it explicitly,
+      for example by checking the new confirmation code against
+      the agent's own display, removing the old registration, and
+      registering again at the new address.
 
    Removal:
       Deleting a registration is an explicit user action.  When a
@@ -726,9 +735,20 @@ A.5.  End-to-End Walkthrough
        192.168.1.35.  At the client's next startup discovery, the
        same UUID appears at the new address; the client presents
        the address change but does not move the registration.  The
-       user re-registers the laptop at the new address (Section 8);
-       the fingerprint is unchanged, so the confirmation code
-       matches, and the stored credential reference is reused.
+       card at the new address names 192.168.1.35 in its interface
+       URL, so its bytes differ from the stored card: the
+       fingerprint has changed, and its confirmation code is a new
+       one, not the code of step 3.  Re-registering at the new
+       address therefore surfaces the conflict of Section 8 -- the
+       same UUID at a different address with a different
+       fingerprint -- instead of updating the registration.  The
+       user resolves it explicitly: they check that the new
+       confirmation code matches the code the laptop now shows for
+       its current card, remove the old registration, and register
+       the laptop again at the new address, selecting the
+       credential already stored for it as part of that
+       registration (Section 8).  Only then does the registration
+       point at the new address.
 
 Author's Address
 
