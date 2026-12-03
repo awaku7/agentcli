@@ -163,8 +163,7 @@ Expires: 2027年6月7日
            "uri":
              "https://awaku7.github.io/a2a-upnp-discovery/v1",
            "description":
-             "Announces this agent on the local network via UPnP
-              (SSDP) so clients can discover and register it.",
+             "Announces this agent on the local network via UPnP (SSDP) so clients can discover and register it.",
            "required": false,
            "params": {
              "serviceType": "urn:ukawa.biz:service:a2a-agent:1",
@@ -617,8 +616,7 @@ A.1.  完全な Agent Card
            "uri":
              "https://awaku7.github.io/a2a-upnp-discovery/v1",
            "description":
-             "Announces this agent on the local network via UPnP
-              (SSDP) so clients can discover and register it.",
+             "Announces this agent on the local network via UPnP (SSDP) so clients can discover and register it.",
            "required": false,
            "params": {
              "serviceType": "urn:ukawa.biz:service:a2a-agent:1",
