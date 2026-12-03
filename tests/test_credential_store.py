@@ -302,3 +302,88 @@ def test_token_store_adapter_list_names(tmp_path) -> None:
 
     assert store.delete("oauth/default") is True
     assert store.list_names() == []
+
+
+def test_persistent_store_list_names_concurrent_set_delete(tmp_path) -> None:
+    # The credential mutation and its index update must be atomic across
+    # instances: after concurrent set/delete of the same name, the index
+    # must agree with whether the credential is actually stored.
+    import threading
+
+    from uagent.auth import PersistentCredentialStore
+
+    path = tmp_path / "credentials.json"
+    kwargs = {
+        "encrypt": lambda value: f"enc:{value}",
+        "decrypt": lambda value: value.removeprefix("enc:"),
+    }
+    first = PersistentCredentialStore(path, **kwargs)
+    second = PersistentCredentialStore(path, **kwargs)
+    credential = Credential(name="key", kind=CredentialKind.API_KEY, secret="s")
+
+    def churn(store: PersistentCredentialStore) -> None:
+        for _ in range(25):
+            store.set(credential)
+            store.delete("key")
+
+    threads = [
+        threading.Thread(target=churn, args=(first,)),
+        threading.Thread(target=churn, args=(second,)),
+    ]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+
+    assert ("key" in first.list_names()) == (first.get("key") is not None)
+
+
+def test_os_store_list_names_concurrent_sets() -> None:
+    # Index read-modify-write must be serialized across instances: two
+    # stores setting different names at the same time must both end up
+    # in the index.
+    import threading
+    import time
+
+    from uagent.auth import OSCredentialStore
+
+    class Keyring:
+        values: dict[tuple[str, str], str] = {}
+
+        @classmethod
+        def get_password(cls, service: str, name: str) -> str | None:
+            value = cls.values.get((service, name))
+            if service == "uagent-credential-index":
+                # Widen the read-modify-write window so an unserialized
+                # index update reliably loses the other instance's name.
+                time.sleep(0.05)
+            return value
+
+        @classmethod
+        def set_password(cls, service: str, name: str, value: str) -> None:
+            cls.values[(service, name)] = value
+
+        @classmethod
+        def delete_password(cls, service: str, name: str) -> None:
+            del cls.values[(service, name)]
+
+    first = OSCredentialStore(keyring_module=Keyring)
+    second = OSCredentialStore(keyring_module=Keyring)
+    threads = [
+        threading.Thread(
+            target=first.set,
+            args=(Credential(name="a", kind=CredentialKind.API_KEY, secret="1"),),
+        ),
+        threading.Thread(
+            target=second.set,
+            args=(Credential(name="b", kind=CredentialKind.API_KEY, secret="2"),),
+        ),
+    ]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+
+    assert first.list_names() == ["a", "b"]
+    assert first.get("a") is not None
+    assert first.get("b") is not None
