@@ -27,7 +27,7 @@ def _stub_version(monkeypatch, version_text):
 
 def test_current_version_skips_install(monkeypatch) -> None:
     calls = _stub_install(monkeypatch)
-    _stub_version(monkeypatch, "0.6.6")
+    _stub_version(monkeypatch, "0.6.7")
 
     assert llmcapa_util.ensure_llmcapa_version()
     assert calls == []
@@ -43,7 +43,7 @@ def test_newer_version_skips_install(monkeypatch) -> None:
 
 def test_old_version_installs_with_spec(monkeypatch) -> None:
     calls = _stub_install(monkeypatch)
-    _stub_version(monkeypatch, "0.6.4")
+    _stub_version(monkeypatch, "0.6.6")
 
     assert llmcapa_util.ensure_llmcapa_version()
     assert calls == [
@@ -59,7 +59,7 @@ def test_old_version_installs_with_spec(monkeypatch) -> None:
 
 def test_confirm_callback_is_forwarded_to_installer(monkeypatch) -> None:
     calls = _stub_install(monkeypatch)
-    _stub_version(monkeypatch, "0.6.4")
+    _stub_version(monkeypatch, "0.6.6")
 
     def confirm(label):
         return True
@@ -70,7 +70,7 @@ def test_confirm_callback_is_forwarded_to_installer(monkeypatch) -> None:
 
 def test_old_version_reports_install_failure(monkeypatch) -> None:
     calls = _stub_install(monkeypatch, result=False)
-    _stub_version(monkeypatch, "0.6.4")
+    _stub_version(monkeypatch, "0.6.6")
 
     assert not llmcapa_util.ensure_llmcapa_version()
     assert len(calls) == 1
@@ -93,7 +93,7 @@ def test_install_error_never_raises(monkeypatch) -> None:
         raise RuntimeError("pip exploded")
 
     monkeypatch.setattr(_pip_auto, "install_with_status", broken_install)
-    _stub_version(monkeypatch, "0.6.4")
+    _stub_version(monkeypatch, "0.6.6")
 
     assert not llmcapa_util.ensure_llmcapa_version()
 

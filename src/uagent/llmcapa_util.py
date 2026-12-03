@@ -18,12 +18,9 @@ from .env_utils import env_get
 from .i18n import _
 from .runtime.startup_timing import measure_detail
 
-# The oldest llmcapa release this build of uag can use. llmcapa's catalog
-# data moved to master-referenced records; readers older than 0.6.6 cannot
-# parse the current catalogs and fail every lookup, so the floor is the
-# first release whose reader matches the mastered data. Keep in sync with
-# the llmcapa requirement in pyproject.toml (a test pins the two together).
-LLMCAPA_VERSION_SPEC = ">=0.6.6"
+# The catalog format requires at least 0.6.6; track the latest published
+# llmcapa release as the project floor and keep this in sync with pyproject.toml.
+LLMCAPA_VERSION_SPEC = ">=0.6.7"
 
 
 def ensure_llmcapa_version(confirm_install=None) -> bool:
