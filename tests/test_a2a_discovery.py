@@ -126,6 +126,27 @@ def _store() -> InMemoryCredentialStore:
     return store
 
 
+def test_agent_card_brackets_an_ipv6_hint_host(
+    state_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Regression: with an IPv6 wildcard (or literal) bind host and
+    # no public base URL, the card declared http://::1:8765 -- an
+    # authority httpx rejects -- so clients could not use the
+    # declared interface URL. The hint host is the bracketed IPv6
+    # loopback for "::" and a bracketed literal otherwise.
+    monkeypatch.setenv("UAGENT_A2A_HOST", "::")
+    app = build_app(credential_store=_store(), sandbox_required=False)
+    card = TestClient(app).get("/.well-known/agent-card.json").json()
+    urls = [i["url"] for i in card["supportedInterfaces"]]
+    assert urls and all(u.startswith("http://[::1]:") for u in urls)
+
+    monkeypatch.setenv("UAGENT_A2A_HOST", "2001:db8::5")
+    app = build_app(credential_store=_store(), sandbox_required=False)
+    card = TestClient(app).get("/.well-known/agent-card.json").json()
+    urls = [i["url"] for i in card["supportedInterfaces"]]
+    assert urls and all(u.startswith("http://[2001:db8::5]:") for u in urls)
+
+
 def test_agent_card_is_standard_shape(state_dir: Path) -> None:
     app = build_app(credential_store=_store(), sandbox_required=False)
     client = TestClient(app)

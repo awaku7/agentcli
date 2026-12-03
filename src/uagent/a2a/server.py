@@ -441,7 +441,17 @@ def build_app(
             host = (env_get("UAGENT_A2A_HOST", "0.0.0.0") or "0.0.0.0").strip()
             port = int(env_get("UAGENT_A2A_PORT", "8765") or "8765")
             # When host is 0.0.0.0, a client typically uses localhost/real host.
-            hint_host = "127.0.0.1" if host == "0.0.0.0" else host
+            # An IPv6 wildcard likewise hints at the IPv6 loopback, and
+            # any other IPv6 literal must be bracketed to form a valid
+            # URL authority (``http://::1:8765`` is not one).
+            if host == "0.0.0.0":
+                hint_host = "127.0.0.1"
+            elif host == "::":
+                hint_host = "[::1]"
+            elif ":" in host and not host.startswith("["):
+                hint_host = f"[{host}]"
+            else:
+                hint_host = host
             base_url = f"http://{hint_host}:{port}"
 
         return {
