@@ -247,9 +247,13 @@ def _maybe_offer_envsec_sync(
             # already carries (e.g. a persisted session-store choice).
             plaintext = _build_uagent_env_text(merged_values, include_runtime_only=True)
             _write_text_atomic(sec_path, encrypt_env_document(plaintext))
+            # sys.stderr, not sys.__stderr__: the CLI's startup output
+            # capture wraps sys.stderr, and only what passes through it
+            # is seeded into the console view — a __stderr__ write here
+            # would leave the sync invisible in the view.
             print(
                 _("Updated .env.sec: %(path)s", path=sec_path),
-                file=sys.__stderr__,
+                file=sys.stderr,
             )
             return True
         except Exception as e:
@@ -258,7 +262,7 @@ def _maybe_offer_envsec_sync(
                     "[WARN] Failed to update .env.sec: %(err)s",
                     err=describe_error(e),
                 ),
-                file=sys.__stderr__,
+                file=sys.stderr,
             )
             return False
 
@@ -270,13 +274,13 @@ def _maybe_offer_envsec_sync(
         _write_text_atomic(sec_path, encrypt_env_document(plaintext))
         print(
             _("Created .env.sec: %(path)s", path=sec_path),
-            file=sys.__stderr__,
+            file=sys.stderr,
         )
         return True
     except Exception as e:
         print(
             _("[WARN] Failed to create .env.sec: %(err)s", err=e),
-            file=sys.__stderr__,
+            file=sys.stderr,
         )
         return False
 

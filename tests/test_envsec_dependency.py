@@ -270,3 +270,36 @@ def test_sync_creates_missing_envsec_without_prompting(
     assert offered is True
     sec_path = tmp_path / ".env.sec"
     assert runtime_env._read_envsec_plaintext(sec_path) == "UAGENT_KEEP=1\n"
+
+
+def test_sync_result_line_goes_through_sys_stderr(tmp_path: Path, monkeypatch) -> None:
+    # The CLI's startup output capture wraps sys.stderr, and only what
+    # passes through it is seeded into the console view. The sync's
+    # result lines must not bypass it via sys.__stderr__.
+    import io
+    import sys
+
+    from uag_envsec import ensure_key_file
+
+    from uagent.envsec_util import encrypt_env_document
+
+    monkeypatch.setattr(runtime_env, "get_startup_workdir", lambda: tmp_path)
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("UAGENT_ENVSEC_KEY_BACKEND", "file")
+    ensure_key_file()
+
+    captured = io.StringIO()
+    bypassed = io.StringIO()
+    monkeypatch.setattr(sys, "stderr", captured)
+    monkeypatch.setattr(sys, "__stderr__", bypassed)
+
+    sec_path = tmp_path / ".env.sec"
+    sec_path.write_text(encrypt_env_document("UAGENT_KEEP=1\n"), encoding="utf-8")
+
+    offered = runtime_env._maybe_offer_envsec_sync(
+        env_snapshot={"UAGENT_KEEP": "2"},
+    )
+    assert offered is True
+    assert "Updated .env.sec" in captured.getvalue()
+    assert "Updated .env.sec" not in bypassed.getvalue()
