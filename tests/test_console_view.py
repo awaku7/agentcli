@@ -723,6 +723,23 @@ def test_spinner_style_reuses_existing_flag(monkeypatch):
     }
 
 
+def test_rule_style_defaults_to_cyan_and_can_be_selected(monkeypatch):
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.delenv("UAGENT_NO_COLOR", raising=False)
+    monkeypatch.delenv("UAGENT_RULE_COLOR", raising=False)
+    assert console_view._rule_styles() == {"rule": "ansicyan"}
+
+    monkeypatch.setenv("UAGENT_RULE_COLOR", "red")
+    assert console_view._rule_styles() == {"rule": "ansired"}
+
+    monkeypatch.setenv("UAGENT_RULE_COLOR", "off")
+    assert console_view._rule_styles() == {"rule": ""}
+
+    monkeypatch.setenv("UAGENT_RULE_COLOR", "blue")
+    monkeypatch.setenv("NO_COLOR", "1")
+    assert console_view._rule_styles() == {"rule": ""}
+
+
 def test_status_styles_follow_existing_policy(monkeypatch):
     monkeypatch.delenv("NO_COLOR", raising=False)
     monkeypatch.delenv("UAGENT_NO_COLOR", raising=False)
@@ -1645,11 +1662,26 @@ def test_view_rule_shows_working_directory_and_localized_clock(monkeypatch):
             assert get_cwidth(upper) == 80
             view.set_prompt_text("[BUSY:LLM] > ")
             assert view._rule_label() == cwd_name
+            monkeypatch.setattr(console_view, "_current_model_name", lambda: "")
             lower = "".join(text for _style, text in view._lower_rule_fragments())
             assert set(lower) == {"─"}
             assert get_cwidth(lower) == 80
         finally:
             view.stop()
+
+
+def test_view_lower_rule_shows_configured_model(monkeypatch):
+    from prompt_toolkit.utils import get_cwidth
+
+    view = ConsoleView(document=dc.OutputDocument())
+    monkeypatch.setattr(
+        console_view, "_current_model_name", lambda: "gpt-example-model"
+    )
+
+    lower = "".join(text for _style, text in view._lower_rule_fragments())
+
+    assert lower.endswith(" Model: gpt-example-model")
+    assert get_cwidth(lower) == 80
 
 
 def test_view_rule_shows_reply_label_while_answering(monkeypatch):

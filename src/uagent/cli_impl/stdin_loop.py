@@ -1078,7 +1078,11 @@ def _stdin_loop_impl(*, hook_runner=None) -> None:
                     suspended_view = _console_view
                     view_was_suspended = _suspend_console_view()
                     try:
-                        text = _multiline_editor()
+                        text = _multiline_editor(
+                            reply_label=(
+                                getattr(core, "human_ask_prompt", "") or "[REPLY] > "
+                            )
+                        )
                     finally:
                         # Resume the view as soon as the editor
                         # closes, like the normal prompt's editor

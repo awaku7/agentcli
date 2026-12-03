@@ -8,6 +8,7 @@ without adding a transcript line.  The layout follows Claude Code's CLI.
 The input line carries no prompt
 text, only the cursor; the current working-directory name stays on the
 left of the upper rule and a localized clock sits on its right.
+The configured model name is shown on the lower rule when available.
 While a human_ask reply is open, the ask's prompt replaces the
 working-directory name on the left; the clock stays.  The output area is a projection
 of the shared output document (``runtime.display_channel``): the
@@ -32,11 +33,11 @@ Enablement: interactive TTY + prompt_toolkit available + chat mode
 off, unless ``UAGENT_CLI_VIEW=0`` (the one new switch; it is the
 escape hatch for the full-screen renderer).  Region colours reuse
 the existing flags: the spinner follows ``UAGENT_SPINNER_COLOR``
-(named colours, with the legacy label-based defaults), and the
-status line follows the ``UAGENT_STATUS_COLOR`` / ``NO_COLOR``
-on-off policy with the legacy BUSY yellow / IDLE green.  The rule
-lines use a fixed muted colour; no existing flag covers them and no
-new one is added.
+(named colours, with the legacy label-based defaults), the status
+line follows ``UAGENT_STATUS_COLOR`` / ``NO_COLOR`` with the legacy
+BUSY yellow / IDLE green, and the rule lines default to cyan. Set
+``UAGENT_RULE_COLOR`` to a named colour to choose another rule colour;
+``NO_COLOR`` and ``UAGENT_NO_COLOR`` disable rule colours too.
 
 While the view runs, ``sys.stdout``/``sys.stderr`` are replaced with
 line-buffering proxies that forward Python-level writes (``print``,
@@ -668,6 +669,17 @@ def _status_styles() -> dict[str, str]:
     return {"status.busy": "ansiyellow", "status.idle": "ansigreen"}
 
 
+def _rule_styles() -> dict[str, str]:
+    """Rule colour defaults to cyan and accepts UAGENT_RULE_COLOR names."""
+    no_color = bool(env_get("NO_COLOR") or env_get("UAGENT_NO_COLOR"))
+    configured = str(env_get("UAGENT_RULE_COLOR", "") or "").strip().lower()
+    if no_color or configured in ("0", "false", "no", "off", "none"):
+        return {"rule": ""}
+    if configured in _ANSI_NAMES:
+        return {"rule": f"ansi{configured}"}
+    return {"rule": "ansicyan"}
+
+
 # How many lines of a still-streaming reasoning segment the live
 # frame shows (its most recent lines).
 _REASONING_FRAME_LINES = 8
@@ -749,6 +761,56 @@ def _python_code_style_ranges(text: str, offset: int) -> list[tuple[int, int, st
         # Keep spans emitted before incomplete or malformed source.
         pass
     return spans
+
+
+def _current_model_name() -> str:
+    """Return the configured model name for the active provider, if available."""
+    try:
+        from ..llmcapa_util import current_model
+
+        return str(current_model() or "").strip()
+    except Exception:
+        return ""
+
+
+def _trim_rule_label(text: str) -> str:
+    text = text.rstrip()
+    if text.endswith(">"):
+        text = text[:-1].rstrip()
+    if len(text) > _PREFIX_MAX_WIDTH:
+        text = text[: _PREFIX_MAX_WIDTH - 1] + "…"
+    return text
+
+
+def _current_rule_label(reply_label: str | None = None) -> str:
+    if reply_label is not None:
+        return _trim_rule_label(reply_label)
+    try:
+        cwd = os.getcwd()
+    except (OSError, UnicodeError):
+        cwd = "?"
+    label = os.path.basename(os.path.normpath(cwd)) or cwd
+    return _trim_rule_label(label)
+
+
+def _make_rule_text(label: str, right_label: str, width: int) -> str:
+    from prompt_toolkit.utils import get_cwidth
+
+    if label:
+        head = f"── {label} "
+        if right_label:
+            tail = f" {right_label}"
+            fill = width - get_cwidth(head) - get_cwidth(tail)
+            if fill >= 1:
+                return head + "─" * fill + tail
+        fill = max(0, width - get_cwidth(head))
+        return head + "─" * fill
+    if right_label:
+        tail = f" {right_label}"
+        fill = width - get_cwidth(tail)
+        if fill >= 0:
+            return "─" * fill + tail
+    return "─" * width
 
 
 class ConsoleView:
@@ -1957,12 +2019,7 @@ class ConsoleView:
 
     @staticmethod
     def _trim_rule_label(text: str) -> str:
-        text = text.rstrip()
-        if text.endswith(">"):
-            text = text[:-1].rstrip()
-        if len(text) > _PREFIX_MAX_WIDTH:
-            text = text[: _PREFIX_MAX_WIDTH - 1] + "…"
-        return text
+        return _trim_rule_label(text)
 
     def _rule_label(self) -> str:
         """The upper rule's left label.
@@ -1975,14 +2032,7 @@ class ConsoleView:
         """
         with self._state_lock:
             reply_label = self._reply_label
-        if reply_label is not None:
-            return self._trim_rule_label(reply_label)
-        try:
-            cwd = os.getcwd()
-        except (OSError, UnicodeError):
-            cwd = "?"
-        label = os.path.basename(os.path.normpath(cwd)) or cwd
-        return self._trim_rule_label(label)
+        return _current_rule_label(reply_label)
 
     def _upper_rule_fragments(self) -> list[tuple[str, str]]:
         return self._make_rule_fragments(
@@ -1990,13 +2040,13 @@ class ConsoleView:
         )
 
     def _lower_rule_fragments(self) -> list[tuple[str, str]]:
-        return self._make_rule_fragments("")
+        model = _current_model_name()
+        right_label = f"Model: {model}" if model else ""
+        return self._make_rule_fragments("", right_label)
 
     def _make_rule_fragments(
         self, label: str, right_label: str = ""
     ) -> list[tuple[str, str]]:
-        from prompt_toolkit.utils import get_cwidth
-
         width = 80
         app = self._app
         if app is not None:
@@ -2004,16 +2054,7 @@ class ConsoleView:
                 width = app.output.get_size().columns
             except Exception:
                 pass
-        if label:
-            head = f"── {label} "
-            if right_label:
-                tail = f" {right_label}"
-                fill = width - get_cwidth(head) - get_cwidth(tail)
-                if fill >= 1:
-                    return [("class:rule", head + "─" * fill + tail)]
-            fill = max(0, width - get_cwidth(head))
-            return [("class:rule", head + "─" * fill)]
-        return [("class:rule", "─" * width)]
+        return [("class:rule", _make_rule_text(label, right_label, width))]
 
     def _make_app(self) -> Any:
         from prompt_toolkit.application import Application, get_app
@@ -2262,8 +2303,8 @@ class ConsoleView:
 
         style = Style.from_dict(
             {
-                "rule": "#5f5f5f",
                 "confirm": "ansiyellow",
+                **_rule_styles(),
                 **_spinner_style(),
                 **_status_styles(),
             }

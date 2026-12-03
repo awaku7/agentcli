@@ -416,19 +416,30 @@ def _handle_multiline_ctrl_c(event: Any) -> None:
         event.app.exit(result=None)
 
 
-def _multiline_editor(initial_text: str = "") -> str | None:
+def _multiline_editor(
+    initial_text: str = "", *, reply_label: str | None = None
+) -> str | None:
     """Open a prompt_toolkit TextArea for multiline editing (non-fullscreen).
 
     Returns the entered text, or None if cancelled.
     """
     from prompt_toolkit import Application
+    from prompt_toolkit.application import get_app
     from prompt_toolkit.key_binding import KeyBindings
     from prompt_toolkit.keys import Keys
     from prompt_toolkit.layout import HSplit, Layout, Window, WindowAlign
     from prompt_toolkit.layout.controls import FormattedTextControl
     from prompt_toolkit.mouse_events import MouseButton, MouseEventType
     from prompt_toolkit.widgets import TextArea as TA
-    from .console_view import _make_clipboard, _read_system_clipboard
+    from .console_view import (
+        _current_rule_label,
+        _current_model_name,
+        _localized_datetime_label,
+        _make_rule_text,
+        _rule_styles,
+        _make_clipboard,
+        _read_system_clipboard,
+    )
 
     kb = KeyBindings()
 
@@ -501,15 +512,35 @@ def _multiline_editor(initial_text: str = "") -> str | None:
         style="bg:#444444 #ffffff",
     )
 
-    rule_style = "bg:#444444 #ffffff"
+    rule_color = _rule_styles()["rule"]
+    rule_style = f"bg:#444444 {rule_color}" if rule_color else ""
+
+    def _rule_width() -> int:
+        try:
+            return get_app().output.get_size().columns
+        except Exception:
+            return 80
+
+    def _upper_rule_text() -> str:
+        return _make_rule_text(
+            _current_rule_label(reply_label),
+            _localized_datetime_label(),
+            _rule_width(),
+        )
+
+    def _lower_rule_text() -> str:
+        model_name = _current_model_name()
+        right_label = f"Model: {model_name}" if model_name else ""
+        return _make_rule_text("", right_label, _rule_width())
+
     upper_rule = Window(
-        FormattedTextControl(""),
+        FormattedTextControl(_upper_rule_text),
         height=1,
         char="─",
         style=rule_style,
     )
     lower_rule = Window(
-        FormattedTextControl(""),
+        FormattedTextControl(_lower_rule_text),
         height=1,
         char="─",
         style=rule_style,

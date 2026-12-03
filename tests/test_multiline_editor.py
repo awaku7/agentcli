@@ -20,6 +20,51 @@ def test_multiline_editor_normalizes_carriage_returns(
 
 
 def test_multiline_editor_frames_text_area_with_horizontal_rules(monkeypatch) -> None:
+    from pathlib import Path
+
+    import prompt_toolkit
+
+    from uagent.cli_impl import console_view, input_ui
+
+    captured = {}
+
+    class FakeApplication:
+        def __init__(self, **kwargs):
+            captured.update(kwargs)
+
+        def run(self):
+            return "accepted"
+
+    monkeypatch.setattr(prompt_toolkit, "Application", FakeApplication)
+    monkeypatch.setattr(input_ui, "_create_prompt_output", lambda: None)
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.delenv("UAGENT_NO_COLOR", raising=False)
+    monkeypatch.delenv("UAGENT_RULE_COLOR", raising=False)
+    monkeypatch.setattr(
+        console_view, "_current_model_name", lambda: "gpt-example-model"
+    )
+    monkeypatch.setattr(
+        console_view,
+        "_localized_datetime_label",
+        lambda **_kwargs: "11/29/2026 6:05 PM",
+    )
+
+    assert input_ui._multiline_editor("draft") == "accepted"
+
+    children = captured["layout"].container.children
+    assert children[0].char == "─"
+    assert children[0].style == "bg:#444444 ansicyan"
+    assert children[2].style == "bg:#444444 ansicyan"
+    upper_rule = children[0].content.text()
+    cwd_name = Path.cwd().name or str(Path.cwd())
+    assert upper_rule.startswith(f"── {cwd_name} ")
+    assert upper_rule.endswith(" 11/29/2026 6:05 PM")
+    assert children[2].char == "─"
+    lower_rule = children[2].content.text()
+    assert lower_rule.endswith(" Model: gpt-example-model")
+
+
+def test_multiline_editor_uses_human_ask_label(monkeypatch) -> None:
     import prompt_toolkit
 
     from uagent.cli_impl import input_ui
@@ -36,11 +81,14 @@ def test_multiline_editor_frames_text_area_with_horizontal_rules(monkeypatch) ->
     monkeypatch.setattr(prompt_toolkit, "Application", FakeApplication)
     monkeypatch.setattr(input_ui, "_create_prompt_output", lambda: None)
 
-    assert input_ui._multiline_editor("draft") == "accepted"
+    assert (
+        input_ui._multiline_editor(reply_label="[REPLY] Choose an option >")
+        == "accepted"
+    )
 
-    children = captured["layout"].container.children
-    assert children[0].char == "─"
-    assert children[2].char == "─"
+    upper_rule = captured["layout"].container.children[0].content.text()
+    assert upper_rule.startswith("── [REPLY] Choose an option ")
+    assert "Model:" not in upper_rule
 
 
 def test_multiline_editor_copies_selection_and_pastes_from_right_click(
