@@ -68,10 +68,11 @@ model `gpt-6-luna` for auto-pilot review. Set `UAGENT_DECISION_PROVIDER=none`
 or pass `--decision-provider none` to keep the existing LLM reviewer. For other
 main LLM providers, the default remains `none`.
 
-When `UAGENT_DECISION_PROVIDER=typesafe`, `openrouter`, `openai`, or `laya` is explicitly selected,
-Step B first asks that Decision Provider for a typed completion review.
-TypeSafe/Jev and OpenRouter/Jev use two boolean/noul questions; OpenAI Decisions uses
-two predicate questions in one request:
+When `UAGENT_DECISION_PROVIDER=cloudflare`, `typesafe`, `openrouter`, `openai`, or
+`laya` or `vllm` is explicitly selected, Step B first asks that Decision Provider for a typed
+completion review.
+Cloudflare Clef, TypeSafe/Jev, and OpenRouter/Jev use two boolean/noul questions;
+OpenAI Decisions and vLLM use two predicate questions in one request:
 `goal_satisfied` and `material_work_remaining`. UAG returns `COMPLETE` only for
 true/false. Laya retains its `COMPLETE` / `CONTINUE` choice. Completion regex and
 sentinel mode still take precedence. If the
@@ -80,12 +81,22 @@ the decision, or returns an invalid answer, auto-pilot falls back to the existin
 LLM reviewer. `UAGENT_AP_*` therefore remains useful as the fallback reviewer
 configuration.
 
-`uag_setup` can configure `none`, `typesafe`, `openrouter`, `openai`, or `laya` and emits the
-matching `UAGENT_DECISION_*` settings. When Laya is selected, setup also tries
+`uag_setup` can configure `none`, `cloudflare`, `vllm`, `typesafe`, `openrouter`,
+`openai`, or `laya` and emits the matching `UAGENT_DECISION_*` settings. For Cloudflare, setup asks
+for the account ID and API token; the model defaults to `@cf/cloudflare/clef` and can be
+changed to `@cf/cloudflare/clef-flash` or `@cf/cloudflare/clef-omni`. For a vLLM Decisions endpoint, configure `UAGENT_DECISION_VLLM_DEPNAME` and `UAGENT_DECISION_VLLM_BASE_URL`; the decision API key is optional. When Laya is selected, setup also tries
 to install the optional `laya` runtime through the shared
 `UAGENT_AUTO_INSTALL=allow|prompt|off` policy. The model itself is still loaded
 only on first inference. If the runtime remains unavailable, UAG retries on
 first use before falling back to the LLM reviewer.
+
+For a vLLM server exposing a Clef model such as `clef:27b`, set
+`UAGENT_PROVIDER=vllm` and `UAGENT_VLLM_BASE_URL` to its `/v1` base URL. Then
+`UAGENT_DECISION_OPENAI_DEPNAME=clef:27b` is sufficient for UAG to infer the
+OpenAI Decisions adapter; `UAGENT_DECISION_PROVIDER` can be omitted. The adapter
+inherits the vLLM base URL. Set `UAGENT_DECISION_OPENAI_BASE_URL` only when the
+decision endpoint differs. Custom endpoints may omit authentication; unrelated
+stored/global OpenAI keys are not forwarded unless the decision-specific key is set.
 
 Decision Provider state is bounded to the recent conversation/tool summaries
 and secret-masked before use. Provider confidence is diagnostic only; no
@@ -128,7 +139,7 @@ When OpenTelemetry is enabled, Auto Pilot records metadata-only observability fo
 the three judgment strategies:
 
 - `llm_reviewer`: the existing extra LLM reviewer call;
-- `decision_provider`: TypeSafe/Jev, OpenRouter Decisions/Jev, or Laya;
+- `decision_provider`: Cloudflare Clef, vLLM Clef, TypeSafe/Jev, OpenRouter Decisions/Jev, or Laya;
 - `sentinel`: the main LLM's `AUTO_COMPLETE / AUTO_CONTINUE` marker, with no
   extra judgment call.
 

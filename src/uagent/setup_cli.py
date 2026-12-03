@@ -656,6 +656,8 @@ AUDIO_PROVIDERS: list[tuple[str, str]] = [
 DECISION_PROVIDERS: list[tuple[str, str]] = [
     ("none", "None (use the existing LLM reviewer)"),
     ("auto", "Automatic (route with llmcapa model metadata)"),
+    ("cloudflare", "Cloudflare Workers AI / Clef"),
+    ("vllm", "vLLM Decisions API"),
     ("typesafe", "TypeSafe / Jev"),
     ("openrouter", "OpenRouter Decisions / Jev"),
     ("openai", "OpenAI Decisions API / GPT-6 Luna"),
@@ -694,6 +696,52 @@ DECISION_PROVIDER_FIELDS: dict[str, list[tuple[str, bool, str, str]]] = {
             "UAGENT_DECISION_API_KEY",
             False,
             _("Decision API key override (optional)"),
+            "",
+        ),
+    ],
+    "cloudflare": [
+        (
+            "UAGENT_DECISION_CLOUDFLARE_MODEL",
+            False,
+            _("Cloudflare Clef model ID"),
+            "@cf/cloudflare/clef",
+        ),
+        (
+            "UAGENT_DECISION_CLOUDFLARE_ACCOUNT_ID",
+            True,
+            _("Cloudflare account ID"),
+            "",
+        ),
+        (
+            "UAGENT_DECISION_CLOUDFLARE_API_TOKEN",
+            True,
+            _("Cloudflare API token"),
+            "",
+        ),
+        (
+            "UAGENT_DECISION_CLOUDFLARE_BASE_URL",
+            False,
+            _("Cloudflare Workers AI API base URL"),
+            "https://api.cloudflare.com/client/v4",
+        ),
+    ],
+    "vllm": [
+        (
+            "UAGENT_DECISION_VLLM_DEPNAME",
+            True,
+            _("vLLM Decision model name"),
+            "",
+        ),
+        (
+            "UAGENT_DECISION_VLLM_BASE_URL",
+            True,
+            _("vLLM Decisions API base URL (for example, http://localhost:8000/v1)"),
+            "",
+        ),
+        (
+            "UAGENT_DECISION_VLLM_API_KEY",
+            False,
+            _("vLLM Decisions API key (optional if the endpoint does not require one)"),
             "",
         ),
     ],
@@ -1032,12 +1080,19 @@ def _ask_decision_provider(
         (st.values or {}).get("UAGENT_DECISION_PROVIDER") or ""
     ).strip()
     if current == "none" and not configured_provider:
+        main_provider = str(st.provider or "").strip().lower()
         current = {
             "azure": "auto",
             "openai": "openai",
             "gemini": "google",
             "google": "google",
-        }.get(str(st.provider or "").strip().lower(), current)
+        }.get(main_provider, current)
+        if main_provider == "vllm":
+            decision_values = st.decision_values or {}
+            if decision_values.get("UAGENT_DECISION_VLLM_DEPNAME"):
+                current = "vllm"
+            elif decision_values.get("UAGENT_DECISION_OPENAI_DEPNAME"):
+                current = "openai"
     default_index = 1
     for index, (provider, _label) in enumerate(DECISION_PROVIDERS, 1):
         if provider == current:
@@ -1076,6 +1131,14 @@ def _ask_decision_provider(
                     "Full Microsoft Foundry Decision endpoint URL "
                     "(ending in /providers/microsoft/v1/systemone)"
                 )
+        elif (
+            provider == "openai"
+            and str(st.provider or "").strip().lower() == "vllm"
+            and key == "UAGENT_DECISION_OPENAI_BASE_URL"
+        ):
+            default_value = str(
+                (st.values or {}).get("UAGENT_VLLM_BASE_URL") or default_value
+            )
         status, value = _ask_text(
             label,
             default=values.get(key, default_value),
@@ -1805,6 +1868,44 @@ def _env_lines_from_state(st: _WizardState) -> list[str]:
         out.append("# UAGENT_DECISION_OPENROUTER_DEPNAME=~typesafe/jev-latest")
         out.append("# UAGENT_DECISION_OPENAI_DEPNAME=gpt-6-luna")
         out.append("# UAGENT_DECISION_LAYA_DEPNAME=laya-multilingual")
+    elif st.decision_provider == "cloudflare":
+        out.append(
+            "UAGENT_DECISION_CLOUDFLARE_MODEL="
+            + decision_values.get(
+                "UAGENT_DECISION_CLOUDFLARE_MODEL", "@cf/cloudflare/clef"
+            )
+        )
+        out.append(
+            "UAGENT_DECISION_CLOUDFLARE_ACCOUNT_ID="
+            + decision_values.get("UAGENT_DECISION_CLOUDFLARE_ACCOUNT_ID", "")
+        )
+        out.append(
+            "UAGENT_DECISION_CLOUDFLARE_API_TOKEN="
+            + decision_values.get("UAGENT_DECISION_CLOUDFLARE_API_TOKEN", "")
+        )
+        out.append(
+            "UAGENT_DECISION_CLOUDFLARE_BASE_URL="
+            + decision_values.get(
+                "UAGENT_DECISION_CLOUDFLARE_BASE_URL",
+                "https://api.cloudflare.com/client/v4",
+            )
+        )
+        out.append(
+            "# Use @cf/cloudflare/clef-flash or @cf/cloudflare/clef-omni to select another model"
+        )
+    elif st.decision_provider == "vllm":
+        out.append(
+            "UAGENT_DECISION_VLLM_DEPNAME="
+            + decision_values.get("UAGENT_DECISION_VLLM_DEPNAME", "")
+        )
+        out.append(
+            "UAGENT_DECISION_VLLM_BASE_URL="
+            + decision_values.get("UAGENT_DECISION_VLLM_BASE_URL", "")
+        )
+        out.append(
+            "UAGENT_DECISION_VLLM_API_KEY="
+            + decision_values.get("UAGENT_DECISION_VLLM_API_KEY", "")
+        )
     elif st.decision_provider == "typesafe":
         out.append(
             "UAGENT_DECISION_TYPESAFE_DEPNAME="
@@ -2201,9 +2302,7 @@ def main() -> int:
     st.decision_values = {
         key: value
         for key, value in defaults.items()
-        if key.startswith("UAGENT_DECISION_TYPESAFE_")
-        or key.startswith("UAGENT_DECISION_OPENROUTER_")
-        or key.startswith("UAGENT_DECISION_LAYA_")
+        if key.startswith("UAGENT_DECISION_") and key != "UAGENT_DECISION_PROVIDER"
     }
 
     stage = 0

@@ -52,15 +52,18 @@ class OpenAIDecisionConfig:
             str(env.get("UAGENT_DECISION_OPENAI_DEPNAME") or "gpt-6-luna").strip()
             or "gpt-6-luna"
         )
-        base_url = (
-            str(
-                env.get("UAGENT_DECISION_OPENAI_BASE_URL")
-                or "https://api.openai.com/v1"
-            ).strip()
-            or "https://api.openai.com/v1"
-        )
+        configured_base_url = str(
+            env.get("UAGENT_DECISION_OPENAI_BASE_URL") or ""
+        ).strip()
+        if (
+            not configured_base_url
+            and str(env.get("UAGENT_PROVIDER") or "").lower() == "vllm"
+        ):
+            configured_base_url = str(env.get("UAGENT_VLLM_BASE_URL") or "").strip()
+        base_url = (configured_base_url or "https://api.openai.com/v1").rstrip("/")
         api_key = str(env.get("UAGENT_DECISION_OPENAI_API_KEY") or "").strip()
-        if not api_key:
+        is_default_endpoint = base_url == "https://api.openai.com/v1"
+        if not api_key and is_default_endpoint:
             store = None
             if environ is None:
                 try:
@@ -70,12 +73,12 @@ class OpenAIDecisionConfig:
             api_key = str(
                 get_provider_api_key("openai", store=store, environ=env) or ""
             ).strip()
-        if not api_key:
+        if not api_key and is_default_endpoint:
             raise OpenAIDecisionConfigurationError(
                 "OpenAI Decision Provider requires UAGENT_DECISION_OPENAI_API_KEY, "
                 "a stored OpenAI credential, UAGENT_OPENAI_API_KEY, or OPENAI_API_KEY."
             )
-        return cls(model=model, base_url=base_url.rstrip("/"), api_key=api_key)
+        return cls(model=model, base_url=base_url, api_key=api_key)
 
 
 def _decisions_url(base_url: str) -> str:
@@ -422,10 +425,9 @@ class OpenAIDecisionProvider:
                 _translate_question(question) for question in request.questions
             ],
         }
-        headers = {
-            "Authorization": f"Bearer {self._config.api_key}",
-            "Content-Type": "application/json",
-        }
+        headers = {"Content-Type": "application/json"}
+        if self._config.api_key:
+            headers["Authorization"] = f"Bearer {self._config.api_key}"
         started = time.perf_counter()
         try:
             response = self._client.post(

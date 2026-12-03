@@ -54,9 +54,9 @@ OpenAI Decisionsを使い、モデルは `gpt-6-luna` を既定値とします�
 従来のLLMレビューアを使うには `UAGENT_DECISION_PROVIDER=none` または
 `--decision-provider none` を指定します。他のメインLLMプロバイダーでは既定値は `none` です。
 
-`UAGENT_DECISION_PROVIDER=typesafe`、`openrouter`、`openai`、または `laya` を選択すると、
+`UAGENT_DECISION_PROVIDER=cloudflare`、`vllm`、`typesafe`、`openrouter`、`openai`、または `laya` を選択すると、
 Step BではまずDecision Providerに型付きの完了判定を依頼します。
-TypeSafe/JevとOpenRouter/Jevは、1回のリクエストで `goal_satisfied` と
+Cloudflare Clef、TypeSafe/Jev、OpenRouter/Jevは、1回のリクエストで `goal_satisfied` と
 `material_work_remaining` の2つのboolean/noul質問を使います。UAGはそれぞれ
 true/falseの場合だけ `COMPLETE` とします。Layaは従来のchoice判定を維持します。completion regexとsentinel modeはDecision Providerより先に評価されます。
 
@@ -64,10 +64,20 @@ Decision Providerの初期化失敗、必要な質問形式への非対応、判
 従来のLLMレビューアへフォールバックします。そのため `UAGENT_AP_*` は、
 Decision Provider有効時にはフォールバックLLMレビューア設定として機能します。
 
-`uag_setup` では `none` / `typesafe` / `openrouter` / `openai` / `laya` を選択できます。
+`uag_setup` では `none` / `cloudflare` / `vllm` / `typesafe` / `openrouter` / `openai` / `laya` を選択できます。
+Cloudflareの場合はアカウントIDとAPIトークンを設定します。モデルの既定値は
+`@cf/cloudflare/clef` で、`@cf/cloudflare/clef-flash` または `@cf/cloudflare/clef-omni` も選べます。
+vLLM Decisions APIを使う場合は `UAGENT_DECISION_VLLM_DEPNAME` と
+`UAGENT_DECISION_VLLM_BASE_URL` を設定します。APIキーは任意です。
 OpenRouterでは専用キーが未指定なら既存の `UAGENT_OPENROUTER_API_KEY` を再利用できます。
 OpenAI Decisionsでは既定モデル `gpt-6-luna` を使い、専用キーが未指定なら保存済みの
 OpenAI認証情報、`UAGENT_OPENAI_API_KEY`、または `OPENAI_API_KEY` を再利用できます。
+vLLMプロバイダーはOpenAI Decisions互換の `/v1/decisions` を呼び出します。
+認証が必要な場合だけ `UAGENT_DECISION_VLLM_API_KEY` を指定します。
+メインLLMがvLLMで `UAGENT_VLLM_BASE_URL` を設定済みなら、
+`UAGENT_DECISION_OPENAI_DEPNAME=clef:27b`だけでOpenAI Decisionsアダプターを推論し、
+`UAGENT_DECISION_PROVIDER`は省略できます。判定先が異なる場合だけ
+`UAGENT_DECISION_OPENAI_BASE_URL` を指定してください。
 
 Decision Providerへ渡す会話・ツール結果は件数と文字数を制限し、secret maskingを
 適用します。confidenceは診断ログ用途のみで、完了判定の閾値には使用しません。
@@ -107,7 +117,7 @@ confidenceとlatencyはこの1回の観測値であり、完了判定の閾値�
 OpenTelemetryを有効にすると、Auto Pilotは次の3方式を同じメタデータ形式で記録します。
 
 - `llm_reviewer`: 従来の追加LLMレビューア呼び出し
-- `decision_provider`: TypeSafe/Jev、OpenRouter Decisions/Jev、またはLaya
+- `decision_provider`: Cloudflare Clef、vLLM Clef、TypeSafe/Jev、OpenRouter Decisions/Jev、またはLaya
 - `sentinel`: メインLLM自身の `AUTO_COMPLETE / AUTO_CONTINUE`。追加判定呼び出しなし
 
 `uag.auto.judgment` イベントには、判定方式、`COMPLETE / CONTINUE`、round、

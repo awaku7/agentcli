@@ -10,11 +10,13 @@ from typing import Any
 SUPPORTED_DECISION_PROVIDERS = (
     "none",
     "auto",
+    "cloudflare",
     "typesafe",
     "openrouter",
     "openai",
     "google",
     "laya",
+    "vllm",
 )
 
 
@@ -99,6 +101,23 @@ def resolve_decision_settings(
         return DecisionSettings(provider=provider_default, source="provider_default")
 
     main_provider = str(env.get("UAGENT_PROVIDER") or "").strip().lower()
+    if main_provider == "vllm":
+        decision_base_url = (
+            env.get("UAGENT_DECISION_VLLM_BASE_URL")
+            or env.get("UAGENT_DECISION_OPENAI_BASE_URL")
+            or env.get("UAGENT_VLLM_BASE_URL")
+        )
+        if (
+            decision_base_url
+            and str(env.get("UAGENT_DECISION_VLLM_DEPNAME") or "").strip()
+        ):
+            return DecisionSettings(provider="vllm", source="provider_default")
+        if (
+            decision_base_url
+            and str(env.get("UAGENT_DECISION_OPENAI_DEPNAME") or "").strip()
+        ):
+            return DecisionSettings(provider="openai", source="provider_default")
+
     if main_provider == "azure":
         decision_endpoint = str(env.get("UAGENT_DECISION_ENDPOINT") or "").strip()
         azure_endpoint = (

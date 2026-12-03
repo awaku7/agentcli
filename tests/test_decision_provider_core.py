@@ -29,6 +29,17 @@ def test_default_decision_provider_is_none():
     settings = resolve_decision_settings(environ={})
 
     assert settings == DecisionSettings(provider="none", source="default")
+
+
+def test_vllm_main_provider_with_decision_model_but_no_base_url_keeps_none_default():
+    settings = resolve_decision_settings(
+        environ={
+            "UAGENT_PROVIDER": "vllm",
+            "UAGENT_DECISION_OPENAI_DEPNAME": "clef:27b",
+        }
+    )
+
+    assert settings == DecisionSettings(provider="none", source="default")
     assert settings.enabled is False
 
 
@@ -36,6 +47,52 @@ def test_openai_main_provider_selects_openai_decision_provider_by_default():
     settings = resolve_decision_settings(environ={"UAGENT_PROVIDER": "openai"})
 
     assert settings == DecisionSettings(provider="openai", source="provider_default")
+    assert settings.enabled is True
+
+
+def test_vllm_decision_provider_resolves_from_environment():
+    settings = resolve_decision_settings(environ={"UAGENT_DECISION_PROVIDER": "vllm"})
+
+    assert settings == DecisionSettings(provider="vllm", source="env")
+    assert settings.enabled is True
+
+
+def test_vllm_main_provider_infers_openai_decision_adapter_from_decision_model():
+    settings = resolve_decision_settings(
+        environ={
+            "UAGENT_PROVIDER": "vllm",
+            "UAGENT_VLLM_BASE_URL": "http://aispark1.example.test/v1",
+            "UAGENT_DECISION_OPENAI_DEPNAME": "clef:27b",
+        }
+    )
+
+    assert settings == DecisionSettings(provider="openai", source="provider_default")
+
+
+def test_vllm_main_provider_infers_vllm_decision_adapter_from_vllm_model_setting():
+    settings = resolve_decision_settings(
+        environ={
+            "UAGENT_PROVIDER": "vllm",
+            "UAGENT_VLLM_BASE_URL": "http://aispark1.example.test/v1",
+            "UAGENT_DECISION_VLLM_DEPNAME": "clef:27b",
+        }
+    )
+
+    assert settings == DecisionSettings(provider="vllm", source="provider_default")
+
+
+def test_vllm_main_provider_without_decision_model_keeps_none_default():
+    settings = resolve_decision_settings(environ={"UAGENT_PROVIDER": "vllm"})
+
+    assert settings == DecisionSettings(provider="none", source="default")
+
+
+def test_cloudflare_decision_provider_resolves_from_environment():
+    settings = resolve_decision_settings(
+        environ={"UAGENT_DECISION_PROVIDER": "cloudflare"}
+    )
+
+    assert settings == DecisionSettings(provider="cloudflare", source="env")
     assert settings.enabled is True
 
 
@@ -189,6 +246,16 @@ def test_none_factory_does_not_import_any_adapter(monkeypatch):
     ("provider_name", "module_name", "class_name"),
     [
         (
+            "cloudflare",
+            "uagent.decision.cloudflare",
+            "CloudflareDecisionProvider",
+        ),
+        (
+            "vllm",
+            "uagent.decision.vllm",
+            "VLLMDecisionProvider",
+        ),
+        (
             "auto",
             "uagent.decision.catalog",
             "CatalogDecisionProvider",
@@ -267,7 +334,9 @@ def test_decision_result_serialization_omits_raw_by_default():
     assert "raw" not in payload
 
 
-@pytest.mark.parametrize("provider_name", ["laya", "openai", "google", "auto"])
+@pytest.mark.parametrize(
+    "provider_name", ["laya", "openai", "google", "auto", "cloudflare", "vllm"]
+)
 def test_parse_startup_args_accepts_decision_provider(monkeypatch, provider_name):
     monkeypatch.setattr(
         sys,

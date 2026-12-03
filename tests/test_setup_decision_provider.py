@@ -185,6 +185,147 @@ def test_setup_env_emits_google_decision_settings():
     assert "# UAGENT_DECISION_LAYA_DEPNAME=laya-multilingual" in text
 
 
+def test_setup_env_emits_cloudflare_clef_settings():
+    lines = setup_cli._env_lines_from_state(
+        _state(
+            "cloudflare",
+            {
+                "UAGENT_DECISION_CLOUDFLARE_MODEL": "@cf/cloudflare/clef-flash",
+                "UAGENT_DECISION_CLOUDFLARE_ACCOUNT_ID": "0123456789abcdef0123456789abcdef",
+                "UAGENT_DECISION_CLOUDFLARE_API_TOKEN": "secret-token",
+                "UAGENT_DECISION_CLOUDFLARE_BASE_URL": "https://api.cloudflare.com/client/v4",
+            },
+        )
+    )
+    text = "\n".join(lines)
+
+    assert "UAGENT_DECISION_PROVIDER=cloudflare" in text
+    assert "UAGENT_DECISION_CLOUDFLARE_MODEL=@cf/cloudflare/clef-flash" in text
+    assert (
+        "UAGENT_DECISION_CLOUDFLARE_ACCOUNT_ID=0123456789abcdef0123456789abcdef" in text
+    )
+    assert "UAGENT_DECISION_CLOUDFLARE_API_TOKEN=secret-token" in text
+    assert (
+        "UAGENT_DECISION_CLOUDFLARE_BASE_URL=https://api.cloudflare.com/client/v4"
+        in text
+    )
+
+
+def test_setup_offers_cloudflare_as_a_decision_provider(monkeypatch):
+    state = _state("none")
+    selected = setup_cli.DECISION_PROVIDERS.index(
+        ("cloudflare", "Cloudflare Workers AI / Clef")
+    )
+    monkeypatch.setattr(
+        setup_cli,
+        "_menu_choice",
+        lambda _title, _options, *, default_index, allow_back: str(selected + 1),
+    )
+    responses = iter(
+        [
+            "@cf/cloudflare/clef",
+            "0123456789abcdef0123456789abcdef",
+            "secret-token",
+            "https://api.cloudflare.com/client/v4",
+        ]
+    )
+    asked = []
+
+    def fake_ask(label, *, default, required, allow_back):
+        asked.append((label, default, required))
+        return "ok", next(responses)
+
+    monkeypatch.setattr(setup_cli, "_ask_text", fake_ask)
+
+    assert setup_cli._ask_decision_provider(state) == "ok"
+    assert state.decision_provider == "cloudflare"
+    assert state.values["UAGENT_DECISION_PROVIDER"] == "cloudflare"
+    assert state.decision_values["UAGENT_DECISION_CLOUDFLARE_MODEL"] == (
+        "@cf/cloudflare/clef"
+    )
+    assert [required for _label, _default, required in asked] == [
+        False,
+        True,
+        True,
+        False,
+    ]
+
+
+def test_setup_env_emits_vllm_decision_settings():
+    lines = setup_cli._env_lines_from_state(
+        _state(
+            "vllm",
+            {
+                "UAGENT_DECISION_VLLM_DEPNAME": "clef:27b",
+                "UAGENT_DECISION_VLLM_BASE_URL": ("http://aispark1.example.test/v1"),
+                "UAGENT_DECISION_VLLM_API_KEY": "",
+            },
+        )
+    )
+    text = "\n".join(lines)
+
+    assert "UAGENT_DECISION_PROVIDER=vllm" in text
+    assert "UAGENT_DECISION_VLLM_DEPNAME=clef:27b" in text
+    assert "UAGENT_DECISION_VLLM_BASE_URL=http://aispark1.example.test/v1" in text
+    assert "UAGENT_DECISION_VLLM_API_KEY=" in text
+
+
+def test_setup_offers_vllm_as_a_decision_provider(monkeypatch):
+    state = _state("none")
+    selected = setup_cli.DECISION_PROVIDERS.index(("vllm", "vLLM Decisions API"))
+    monkeypatch.setattr(
+        setup_cli,
+        "_menu_choice",
+        lambda _title, _options, *, default_index, allow_back: str(selected + 1),
+    )
+    responses = iter(
+        [
+            "clef:27b",
+            "http://aispark1.example.test/v1",
+            "",
+        ]
+    )
+    asked = []
+
+    def fake_ask(label, *, default, required, allow_back):
+        asked.append((label, default, required))
+        return "ok", next(responses)
+
+    monkeypatch.setattr(setup_cli, "_ask_text", fake_ask)
+
+    assert setup_cli._ask_decision_provider(state) == "ok"
+    assert state.decision_provider == "vllm"
+    assert state.values["UAGENT_DECISION_PROVIDER"] == "vllm"
+    assert state.decision_values["UAGENT_DECISION_VLLM_DEPNAME"] == "clef:27b"
+    assert [required for _label, _default, required in asked] == [True, True, False]
+
+
+def test_setup_infers_openai_decision_adapter_for_vllm_main_provider(monkeypatch):
+    state = _state("none", {"UAGENT_DECISION_OPENAI_DEPNAME": "clef:27b"})
+    state.provider = "vllm"
+    state.values = {"UAGENT_VLLM_BASE_URL": "http://aispark1.example.test/v1"}
+    seen = {}
+
+    def fake_menu(_title, options, *, default_index, allow_back):
+        seen["default"] = options[default_index - 1]
+        return str(default_index)
+
+    monkeypatch.setattr(setup_cli, "_menu_choice", fake_menu)
+    monkeypatch.setattr(
+        setup_cli,
+        "_ask_text",
+        lambda _label, *, default, required, allow_back: ("ok", default),
+    )
+
+    assert setup_cli._ask_decision_provider(state) == "ok"
+    assert seen["default"].startswith("openai ")
+    assert state.decision_provider == "openai"
+    assert state.decision_values["UAGENT_DECISION_OPENAI_DEPNAME"] == "clef:27b"
+    assert state.decision_values["UAGENT_DECISION_OPENAI_BASE_URL"] == (
+        "http://aispark1.example.test/v1"
+    )
+
+
 def test_setup_env_emits_auto_llmcapa_decision_settings():
     lines = setup_cli._env_lines_from_state(
         _state(

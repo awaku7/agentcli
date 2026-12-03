@@ -10,11 +10,13 @@ from .settings import DecisionSettings, get_decision_settings
 
 _ADAPTERS: dict[str, tuple[str, str]] = {
     "auto": ("uagent.decision.catalog", "CatalogDecisionProvider"),
+    "cloudflare": ("uagent.decision.cloudflare", "CloudflareDecisionProvider"),
     "typesafe": ("uagent.decision.typesafe", "TypeSafeDecisionProvider"),
     "openrouter": ("uagent.decision.openrouter", "OpenRouterDecisionProvider"),
     "openai": ("uagent.decision.openai", "OpenAIDecisionProvider"),
     "google": ("uagent.decision.google", "GoogleDecisionProvider"),
     "laya": ("uagent.decision.laya", "LayaDecisionProvider"),
+    "vllm": ("uagent.decision.vllm", "VLLMDecisionProvider"),
 }
 
 

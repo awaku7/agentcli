@@ -73,6 +73,35 @@ def test_openai_config_defaults_and_secret_is_not_repr():
     assert "top-secret" not in repr(config)
 
 
+def test_openai_custom_decision_endpoint_can_omit_api_key():
+    config = OpenAIDecisionConfig.from_environment(
+        {
+            "UAGENT_DECISION_OPENAI_DEPNAME": "clef:27b",
+            "UAGENT_DECISION_OPENAI_BASE_URL": "http://aispark1.example.test/v1",
+            "UAGENT_OPENAI_API_KEY": "unrelated-openai-key",
+        }
+    )
+
+    assert config.model == "clef:27b"
+    assert config.base_url == "http://aispark1.example.test/v1"
+    assert config.api_key == ""
+
+
+def test_openai_decision_provider_inherits_vllm_base_url_when_not_overridden():
+    config = OpenAIDecisionConfig.from_environment(
+        {
+            "UAGENT_PROVIDER": "vllm",
+            "UAGENT_VLLM_BASE_URL": "http://aispark1.example.test/v1",
+            "UAGENT_DECISION_OPENAI_DEPNAME": "clef:27b",
+            "UAGENT_OPENAI_API_KEY": "unrelated-openai-key",
+        }
+    )
+
+    assert config.model == "clef:27b"
+    assert config.base_url == "http://aispark1.example.test/v1"
+    assert config.api_key == ""
+
+
 @pytest.mark.parametrize(
     ("environ", "expected_key"),
     [
@@ -229,6 +258,50 @@ def test_openai_decisions_adapter_translates_all_question_kinds():
     ] == pytest.approx(0.14)
     assert result.answers["risk"].value == pytest.approx(1.1)
     assert result.answers["risk"].metadata["probabilities"]["1"] == pytest.approx(0.7)
+
+
+def test_openai_decisions_custom_model_request_omits_authorization_without_key():
+    client = FakeClient(
+        FakeResponse(
+            {
+                "model": "clef-27b",
+                "answers": [
+                    {
+                        "type": "predicate",
+                        "name": "urgent",
+                        "probability": 0.976,
+                    }
+                ],
+            }
+        )
+    )
+    provider = OpenAIDecisionProvider(
+        settings=_settings(),
+        environ={
+            "UAGENT_DECISION_OPENAI_DEPNAME": "clef:27b",
+            "UAGENT_DECISION_OPENAI_BASE_URL": "http://aispark1.example.test/v1",
+            "UAGENT_OPENAI_API_KEY": "unrelated-openai-key",
+        },
+        client=client,
+    )
+    result = provider.decide(
+        DecisionRequest(
+            state="Synthetic test ticket: checkout is unavailable for all customers.",
+            questions=(
+                DecisionQuestion(
+                    id="urgent",
+                    kind=DecisionKind.BOOLEAN,
+                    instruction="Does this report indicate an urgent outage?",
+                ),
+            ),
+        )
+    )
+
+    assert client.calls[0]["url"] == "http://aispark1.example.test/v1/decisions"
+    assert "Authorization" not in client.calls[0]["headers"]
+    assert client.calls[0]["json"]["model"] == "clef:27b"
+    assert result.model == "clef-27b"
+    assert result.answers["urgent"].value is True
 
 
 def test_openai_predicates_integrate_with_goal_completion_evaluation():
