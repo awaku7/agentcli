@@ -1217,6 +1217,48 @@ def _pick_listen_port(host: str, port: int) -> int:
     return port
 
 
+def _print_confirmation_code(host: str, port: int) -> None:
+    """Show the discovery confirmation code for this server's card.
+
+    The code is derived from the exact card bytes a registering
+    client fetches (see a2a/discover.py), so once the listener is
+    up the server fetches its own card and prints the code next to
+    the other startup lines.  Best effort: the code is a comparison
+    aid for the user, so any failure stays silent.
+    """
+    import threading
+    import time as _time
+
+    def _run() -> None:
+        import sys
+
+        from .advertise import CARD_PATH
+        from .discover import card_fingerprint, confirmation_code, fetch_card
+
+        fetch_host = host
+        if fetch_host in ("", "0.0.0.0"):
+            fetch_host = "127.0.0.1"
+        elif fetch_host == "::":
+            # An IPv6 wildcard listener may be IPv6-only; the IPv4
+            # loopback would never reach it.
+            fetch_host = "[::1]"
+        elif ":" in fetch_host and not fetch_host.startswith("["):
+            fetch_host = f"[{fetch_host}]"
+        url = f"http://{fetch_host}:{port}{CARD_PATH}"
+        deadline = _time.monotonic() + 15.0
+        while _time.monotonic() < deadline:
+            try:
+                raw, _card = fetch_card(url, timeout_s=2.0)
+            except Exception:
+                _time.sleep(0.5)
+                continue
+            code = confirmation_code(card_fingerprint(raw))
+            print(f"[a2a] confirmation_code={code}", file=sys.stderr, flush=True)
+            return
+
+    threading.Thread(target=_run, name="a2a-confirmation-code", daemon=True).start()
+
+
 def main(argv: Optional[list[str]] = None) -> None:
     import sys
 
@@ -1355,7 +1397,12 @@ def main(argv: Optional[list[str]] = None) -> None:
     # a2a/discovery.py). Failures here must not block the server.
     identity: AgentIdentity | None = None
     try:
-        identity = note_agent_start()
+        # Persist the actual listen port (after the fallback above)
+        # and bind host with the identity, so same-machine discovery
+        # in a separate client process probes the address and port
+        # this server really bound, not the client's own
+        # UAGENT_A2A_PORT or an assumed 127.0.0.1.
+        identity = note_agent_start(port=int(args.port), host=str(args.host))
         print(
             f"[a2a] agent_uuid={identity.agent_uuid} boot_id={identity.boot_id}",
             file=sys.stderr,
@@ -1447,6 +1494,9 @@ def main(argv: Optional[list[str]] = None) -> None:
                     file=sys.stderr,
                 )
                 advertiser = None
+
+    if int(args.port) > 0:
+        _print_confirmation_code(str(args.host), int(args.port))
 
     from ..runtime.process_registry import tracked_process
 

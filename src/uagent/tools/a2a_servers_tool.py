@@ -89,9 +89,78 @@ def resolve_profile(name_or_uri: Optional[str]) -> dict[str, Any]:
     # Decrypt token if present in enc_v1 form.
     tok = out.get("token")
     if isinstance(tok, dict) and isinstance(tok.get("enc_v1"), str):
-        out["token"] = decrypt_from_b64(tok["enc_v1"])
+        try:
+            out["token"] = decrypt_from_b64(tok["enc_v1"])
+        except (FileNotFoundError, NameError, ValueError):
+            # Same lazy-backend issue as the credential-reference
+            # path below: in a fresh process the crypto globals are
+            # not loaded yet. Initialize and retry once.
+            secrets_tool.run_tool({"action": "init", "overwrite": False})
+            out["token"] = decrypt_from_b64(tok["enc_v1"])
+
+    # Discovered profiles hold only a credential reference; resolve
+    # it through the credential store (no environment fallback: the
+    # reference names the exact credential for this agent).
+    if not out.get("token"):
+        credential_name = out.get("credential_name")
+        if isinstance(credential_name, str) and credential_name:
+            from ..auth.credential_store import (
+                CredentialKind,
+                resolve_credential_secret,
+            )
+
+            try:
+                secret = resolve_credential_secret(
+                    credential_name, kind=CredentialKind.A2A, env_names=()
+                )
+            except (FileNotFoundError, NameError, ValueError):
+                # The file-backed store decrypts through
+                # secrets_tool, whose crypto backend loads lazily:
+                # in a fresh process the read fails until the
+                # backend is initialized (the write side initializes
+                # in _store_a2a_credential). Initialize (never
+                # overwrites an existing key) and retry once.
+                secrets_tool.run_tool({"action": "init", "overwrite": False})
+                secret = resolve_credential_secret(
+                    credential_name, kind=CredentialKind.A2A, env_names=()
+                )
+            if secret:
+                out["token"] = secret
+            else:
+                # Fail closed: an explicit credential reference that
+                # cannot be resolved (deleted, unavailable, or denied
+                # by policy) must not fall through with no token --
+                # downstream, A2AClient would then substitute its own
+                # default credential (a2a/default or the
+                # UAGENT_A2A_TOKEN environment value) and send that
+                # agent's token to this profile's endpoint.
+                raise ValueError(
+                    f"Credential '{credential_name}' for profile "
+                    f"'{name}' could not be resolved"
+                )
 
     return out
+
+
+def _store_a2a_credential(name: str, secret: str) -> None:
+    from ..auth.credential_store import (
+        Credential,
+        CredentialKind,
+        PersistentCredentialStore,
+        get_default_credential_store,
+    )
+
+    store = get_default_credential_store()
+    if isinstance(store, PersistentCredentialStore):
+        # The file-backed store encrypts through secrets_tool, whose
+        # crypto backend loads lazily and whose key is created on
+        # demand: in a fresh state directory store.set() raises
+        # FileNotFoundError, and in a fresh process with an existing
+        # key it raises NameError from the unloaded crypto globals.
+        # Run the secrets init first (never overwrites an existing
+        # key), as the `add` action's retry path does.
+        secrets_tool.run_tool({"action": "init", "overwrite": False})
+    store.set(Credential(name=name, kind=CredentialKind.A2A, secret=secret))
 
 
 TOOL_SPEC: dict[str, Any] = {
@@ -138,7 +207,7 @@ TOOL_SPEC: dict[str, Any] = {
                     "type": "string",
                     "description": _(
                         "param.action.description",
-                        default="Action: init/list/add/remove/set_default/get/resolve.",
+                        default="Action: init/list/add/remove/set_default/get/resolve/discover/register.",
                     ),
                 },
                 "name": {
@@ -175,6 +244,29 @@ TOOL_SPEC: dict[str, Any] = {
                         "param.interval_ms.description",
                         default="Polling interval in milliseconds.",
                     ),
+                },
+                "card_url": {
+                    "type": "string",
+                    "description": _(
+                        "param.card_url.description",
+                        default="Agent Card URL (register; or give base_url instead).",
+                    ),
+                },
+                "search_timeout_s": {
+                    "type": "integer",
+                    "description": _(
+                        "param.search_timeout_s.description",
+                        default="(discover) Seconds to listen for responses.",
+                    ),
+                    "default": 3,
+                },
+                "accept_changed_fingerprint": {
+                    "type": "boolean",
+                    "description": _(
+                        "param.accept_changed_fingerprint.description",
+                        default="(register) Accept a changed card fingerprint for an already registered agent.",
+                    ),
+                    "default": False,
                 },
                 "set_default": {
                     "type": "boolean",
@@ -234,9 +326,12 @@ def run_tool(args: dict[str, Any]) -> str:
                     {
                         "name": s.get("name"),
                         "base_url": s.get("base_url"),
-                        "has_token": bool(s.get("token")),
+                        "has_token": bool(s.get("token"))
+                        or bool(s.get("credential_name")),
                         "timeout_s": s.get("timeout_s"),
                         "interval_ms": s.get("interval_ms"),
+                        "agent_uuid": s.get("agent_uuid"),
+                        "card_fingerprint": s.get("card_fingerprint"),
                     }
                 )
             return _json_ok(
@@ -329,6 +424,150 @@ def run_tool(args: dict[str, Any]) -> str:
             prof = resolve_profile(name_or_uri or None)
             # return decrypted token too (caller may need it)
             return _json_ok(profile=prof)
+
+        if action == "discover":
+            # UPnP discovery extension, Sections 7-8: find candidate
+            # agents on the local network (and on this machine),
+            # fetch and verify their cards, and cross-reference the
+            # registry. Discovery alone registers nothing.
+            from ..a2a import discover as _discover
+
+            search_timeout_s = get_int(args, "search_timeout_s", 3)
+            candidates = _discover.collect_candidates(
+                search_timeout_s=float(search_timeout_s)
+            )
+            try:
+                known = _load_cfg(create_if_missing=False).get("servers") or []
+            except FileNotFoundError:
+                known = []
+            by_uuid: dict[str, dict[str, Any]] = {}
+            for entry in known:
+                entry_uuid = _discover._entry_uuid(entry)
+                if entry_uuid is not None:
+                    by_uuid[entry_uuid] = entry
+            out_candidates = []
+            for candidate in candidates:
+                item = candidate.to_dict()
+                entry = by_uuid.get(candidate.agent_uuid)
+                item["registered_name"] = entry.get("name") if entry else None
+                item["fingerprint_matches"] = (
+                    entry.get("card_fingerprint") == candidate.fingerprint
+                    if entry is not None and candidate.fingerprint
+                    else None
+                )
+                out_candidates.append(item)
+            if not out_candidates:
+                return _json_ok(
+                    candidates=[],
+                    hint=_(
+                        "hint.no_candidates",
+                        default="No agents found. Usual causes: the agent is not running, advertisement is disabled, a firewall is blocking UDP port 1900, or the agent is on a different subnet.",
+                    ),
+                )
+            return _json_ok(candidates=out_candidates)
+
+        if action == "register":
+            # UPnP discovery extension, Section 8: fetch and verify
+            # the card (for a discovered candidate or a manually
+            # supplied URL), then store the registration. The token,
+            # when given, goes to the credential store; the registry
+            # entry holds only its reference.
+            from ..a2a import discover as _discover
+            from ..a2a.advertise import CARD_PATH
+
+            card_url = get_str(args, "card_url", "")
+            base_url_arg = get_str(args, "base_url", "")
+            if not card_url and base_url_arg:
+                card_url = base_url_arg.rstrip("/") + CARD_PATH
+            if not card_url:
+                return _json_err(
+                    _(
+                        "err.missing_card_url",
+                        default="Missing 'card_url' (or 'base_url').",
+                    )
+                )
+            try:
+                candidate = _discover.evaluate_url(card_url)
+            except _discover.CardError as exc:
+                return _json_err(
+                    _(
+                        "err.card_verify_failed",
+                        default="The Agent Card could not be fetched or verified.",
+                    ),
+                    detail=str(exc),
+                )
+            cfg = _load_cfg(create_if_missing=True)
+            servers = cfg.get("servers") or []
+            try:
+                plan_action, fields = _discover.plan_registration(
+                    servers,
+                    card_name=candidate.name,
+                    requested_name=get_str(args, "name", "") or None,
+                    card_url=candidate.card_url or card_url,
+                    base_url=candidate.base_url or "",
+                    agent_uuid=candidate.agent_uuid,
+                    fingerprint=candidate.fingerprint or "",
+                    accept_changed_fingerprint=get_bool(
+                        args, "accept_changed_fingerprint", False
+                    ),
+                )
+            except _discover.RegistrationConflict as exc:
+                return _json_err(
+                    _(
+                        "err.registration_conflict",
+                        default="This agent is already registered at a different address with a different card.",
+                    ),
+                    detail=str(exc),
+                )
+            except _discover.FingerprintChanged as exc:
+                return _json_err(
+                    _(
+                        "err.fingerprint_changed",
+                        default="The card fingerprint changed since registration. Compare the confirmation code, then register again with accept_changed_fingerprint.",
+                    ),
+                    detail=str(exc),
+                    confirmation_code=candidate.confirmation_code,
+                )
+            entry_name = fields["name"]
+            if plan_action == "created":
+                entry: dict[str, Any] = dict(fields)
+                entry["credential_name"] = None
+                servers.append(entry)
+            else:
+                entry = next(
+                    s
+                    for s in servers
+                    if _discover._entry_uuid(s) == candidate.agent_uuid
+                )
+                for key in ("base_url", "card_url", "card_fingerprint"):
+                    entry[key] = fields[key]
+            token_plain = get_str(args, "token", "")
+            if token_plain:
+                # The credential slot is keyed by the agent UUID,
+                # never by the display name: a card (or a requested
+                # name) called "default" would otherwise write to
+                # a2a/default, silently replacing the shared default
+                # credential that A2AClient and the local server's
+                # bearer auth resolve. The UUID namespace also keeps
+                # one stable slot per agent across renames and
+                # re-registrations.
+                credential_name = f"a2a/agent-{candidate.agent_uuid}"
+                _store_a2a_credential(credential_name, token_plain)
+                entry["credential_name"] = credential_name
+                entry["token"] = None
+            cfg["servers"] = servers
+            if get_bool(args, "set_default", False) or not cfg.get("default"):
+                cfg["default"] = entry_name
+            _write_cfg(cfg)
+            return _json_ok(
+                action=plan_action,
+                name=entry_name,
+                agent_uuid=candidate.agent_uuid,
+                fingerprint=candidate.fingerprint,
+                confirmation_code=candidate.confirmation_code,
+                credential_name=entry.get("credential_name"),
+                default=cfg.get("default"),
+            )
 
         return _json_err(
             _("err.unknown_action", default="Unknown action."), action=action
