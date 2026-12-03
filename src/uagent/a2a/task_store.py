@@ -411,20 +411,23 @@ class InMemoryTaskStore:
 
     def recover_incomplete(self) -> list[TaskRecord]:
         recovered: list[TaskRecord] = []
+        # Update the records directly, like the SQLite store does.
+        # Calling list()/transition() here would re-acquire the
+        # non-reentrant lock while it is held and deadlock, and
+        # transition() has no CANCEL_REQUESTED -> FAILED pair, so a
+        # cancel-pending task would silently stay unrecovered.
         with self._lock:
-            for rec in self.list(limit=100000):
-                if rec.status in {
+            for task_id in self._order:
+                rec = self._tasks.get(task_id)
+                if rec is None or rec.status not in {
                     TaskStatus.IN_PROGRESS.value,
                     TaskStatus.CANCEL_REQUESTED.value,
                 }:
-                    updated = self.transition(
-                        rec.id,
-                        rec.status,
-                        TaskStatus.FAILED.value,
-                        error={"code": "TASK_INTERRUPTED_BY_RESTART"},
-                    )
-                    if updated is not None:
-                        recovered.append(updated)
+                    continue
+                rec.status = TaskStatus.FAILED.value
+                rec.error = {"code": "TASK_INTERRUPTED_BY_RESTART"}
+                rec.updated_at = _now_iso()
+                recovered.append(rec)
         return recovered
 
     def save_checkpoint(
