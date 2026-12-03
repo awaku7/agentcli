@@ -1,3 +1,14 @@
+## [0.8.7] - 2026-12-03
+
+### Added
+
+- Add Decision Provider support for Cloudflare Workers AI Clef and vLLM-hosted OpenAI Decisions APIs, including automatic adapter selection when a vLLM decision model and base URL are configured.
+
+### Changed
+
+- Raise the minimum `llmcapa` version to `0.6.7`.
+- Harden A2A discovery registration lifecycle with first-use verification, liveness probes, explicit address-change handling, and atomic registry updates; format IPv6 agent-card URLs correctly.
+
 ## [0.8.6] - 2026-12-01
 
 ### Added

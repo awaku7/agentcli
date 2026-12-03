@@ -1,3 +1,14 @@
+## [0.8.7] - 2026-12-03
+
+### 追加
+
+- Cloudflare Workers AI ClefおよびvLLM上のOpenAI Decisions API向けDecision Providerに対応。vLLMの判定モデルとベースURLを設定すると、対応アダプターを自動選択します。
+
+### 変更
+
+- `llmcapa`の最低バージョンを`0.6.7`へ引き上げ。
+- A2A discoveryの登録ライフサイクルを強化。初回利用時の検証、稼働確認、明示的なアドレス変更処理、登録情報のアトミック更新に対応し、IPv6のAgent Card URLを正しく生成します。
+
 ## [0.8.6] - 2026-12-01
 
 ### 追加
