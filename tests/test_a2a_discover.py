@@ -235,6 +235,18 @@ def test_card_base_url_rejects_a_malformed_interface_url() -> None:
         discover.card_base_url(card, url)
 
 
+def test_card_base_url_normalizes_an_unbracketed_ipv6_declaration() -> None:
+    # A same-machine server bound to "::" or "::1" declares an
+    # unbracketed IPv6 interface URL, which strict URL parsers
+    # reject; the profile must fall back to the fetched origin
+    # (bracketed) so a2a_send can actually connect.
+    for declared_url in ("http://::1:8765", "http://:::8765"):
+        card = _card()
+        card["supportedInterfaces"][0]["url"] = declared_url
+        url = "http://[::1]:8765/.well-known/agent-card.json"
+        assert discover.card_base_url(card, url) == "http://[::1]:8765"
+
+
 def test_evaluate_candidate_isolates_a_malformed_interface_url(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -323,6 +335,16 @@ def test_fetch_card_bounds_the_size(card_server) -> None:
 
 def test_fetch_card_rejects_non_json(card_server) -> None:
     url = card_server(b"<html>not a card</html>")
+    with pytest.raises(discover.CardError):
+        discover.fetch_card(url)
+
+
+def test_fetch_card_rejects_deeply_nested_json(card_server) -> None:
+    # A hostile responder can nest JSON deeply enough to exhaust
+    # the parser's stack within the size limit; that must surface
+    # as CardError so the candidate is isolated, not as a
+    # RecursionError escaping the whole discovery run.
+    url = card_server(b"[" * 60000 + b"]" * 60000)
     with pytest.raises(discover.CardError):
         discover.fetch_card(url)
 

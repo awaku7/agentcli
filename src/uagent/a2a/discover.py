@@ -382,7 +382,10 @@ def fetch_card(
     raw = b"".join(chunks)
     try:
         card = json.loads(raw.decode("utf-8"))
-    except (UnicodeDecodeError, ValueError) as exc:
+    except (UnicodeDecodeError, ValueError, RecursionError) as exc:
+        # RecursionError: a hostile card can nest JSON deeply
+        # enough to exhaust the parser's stack within the size
+        # limit; that is a bad card, not a discovery failure.
         raise CardError("card fetch failed: not a JSON document") from exc
     if not isinstance(card, dict):
         raise CardError("card fetch failed: not a JSON object")
@@ -492,7 +495,22 @@ def card_base_url(card: dict, card_url: str) -> str:
     if declared is None:
         return fetched_origin or card_url.rstrip("/")
     try:
-        declared_host = (urlparse(declared).hostname or "").lower()
+        parsed_declared = urlparse(declared)
+        declared_host = (parsed_declared.hostname or "").lower()
+    except ValueError as exc:
+        raise CardError("card declares a malformed HTTP+JSON interface URL") from exc
+    declared_netloc = parsed_declared.netloc.rsplit("@", 1)[-1]
+    if not declared_netloc.startswith("[") and declared_netloc.count(":") > 1:
+        # An unbracketed IPv6 literal (a card built from a bare
+        # "::" / "::1" bind host declares "http://::1:8765"):
+        # strict URL parsers reject it, so a profile saved with it
+        # could never connect. The card was fetched from a
+        # reachable origin; fall back to that origin instead.
+        if fetched_origin:
+            return fetched_origin
+        raise CardError("card declares a malformed HTTP+JSON interface URL")
+    try:
+        _ = parsed_declared.port
     except ValueError as exc:
         raise CardError("card declares a malformed HTTP+JSON interface URL") from exc
     if (
