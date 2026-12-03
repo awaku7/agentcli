@@ -20,6 +20,25 @@ def test_task_store_allows_only_documented_transitions() -> None:
     assert store.get("t1").status == TaskStatus.CANCELLED.value
 
 
+def test_memory_task_store_recovers_incomplete_tasks() -> None:
+    store = InMemoryTaskStore()
+    store.create(TaskRecord(id="interrupted"))
+    store.create(TaskRecord(id="cancel-pending"))
+    store.transition("cancel-pending", "IN_PROGRESS", "CANCEL_REQUESTED")
+    store.create(TaskRecord(id="finished"))
+    store.transition("finished", "IN_PROGRESS", "SUCCEEDED")
+
+    recovered = store.recover_incomplete()
+
+    assert [item.id for item in recovered] == ["interrupted", "cancel-pending"]
+    for task_id in ("interrupted", "cancel-pending"):
+        record = store.get(task_id)
+        assert record.status == TaskStatus.FAILED.value
+        assert record.error == {"code": "TASK_INTERRUPTED_BY_RESTART"}
+    assert store.get("finished").status == TaskStatus.SUCCEEDED.value
+    assert store.recover_incomplete() == []
+
+
 def test_late_worker_completion_cannot_overwrite_cancel() -> None:
     store = InMemoryTaskStore()
     store.create(TaskRecord(id="t2"))
