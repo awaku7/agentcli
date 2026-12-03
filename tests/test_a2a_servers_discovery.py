@@ -471,3 +471,207 @@ def test_confirmation_code_fetch_uses_ipv4_loopback_for_ipv4_wildcard(
 ) -> None:
     url = _confirmation_fetch_url(monkeypatch, "0.0.0.0", 8765)
     assert url.startswith("http://127.0.0.1:8765/")
+
+
+# ---------------------------------------------------------------------------
+# Lifecycle (extension Sections 9-10): card version, liveness,
+# address changes, removal, first-use verification
+# ---------------------------------------------------------------------------
+
+
+def _register(tool_env, **extra) -> dict:
+    base_url, _store, _tmp = tool_env
+    args = {
+        "action": "register",
+        "card_url": base_url + "/.well-known/agent-card.json",
+        "token": "secret-token",
+    }
+    args.update(extra)
+    result = _run(args)
+    assert result["ok"] is True
+    return result
+
+
+def test_register_records_the_card_version(tool_env) -> None:
+    _base_url, _store, tmp_path = tool_env
+    _register(tool_env)
+    entry = _registry(tmp_path)["servers"][0]
+    assert entry["card_version"] == "0.9.0"
+
+
+def test_remove_keeps_the_credential_by_default(tool_env) -> None:
+    _base_url, store, tmp_path = tool_env
+    _register(tool_env)
+    result = _run({"action": "remove", "name": "uagent"})
+    assert result["ok"] is True
+    assert result["credential_kept"] == f"a2a/agent-{EXAMPLE_UUID}"
+    assert _registry(tmp_path)["servers"] == []
+    assert store.get(f"a2a/agent-{EXAMPLE_UUID}") is not None
+
+
+def test_remove_deletes_the_credential_when_asked(tool_env) -> None:
+    _base_url, store, tmp_path = tool_env
+    _register(tool_env)
+    result = _run({"action": "remove", "name": "uagent", "delete_credential": True})
+    assert result["ok"] is True
+    assert result["credential_deleted"] is True
+    assert _registry(tmp_path)["servers"] == []
+    assert store.get(f"a2a/agent-{EXAMPLE_UUID}") is None
+
+
+def test_list_probes_registered_agents(tool_env) -> None:
+    base_url, _store, _tmp = tool_env
+    _register(tool_env)
+
+    result = _run({"action": "list"})
+    assert result["servers"][0]["status"] == "online"
+    assert result["servers"][0]["card_version"] == "0.9.0"
+
+    # A different agent answering at the same address is offline
+    # for this registration: the probe checks the agent UUID.
+    _CardHandler.body = json.dumps(
+        _card(base_url, uuid="11111111-2222-4333-8444-555555555555")
+    ).encode()
+    result = _run({"action": "list"})
+    assert result["servers"][0]["status"] == "offline"
+
+    result = _run({"action": "list", "probe": False})
+    assert "status" not in result["servers"][0]
+
+
+def _candidate(**overrides):
+    from uagent.a2a.discover import Candidate
+
+    fields = {
+        "agent_uuid": EXAMPLE_UUID,
+        "locations": ["http://192.0.2.10:8765/.well-known/agent-card.json"],
+        "name": "uagent",
+        "version": "0.9.0",
+        "card_url": "http://192.0.2.10:8765/.well-known/agent-card.json",
+        "base_url": "http://192.0.2.10:8765",
+        "fingerprint": None,
+    }
+    fields.update(overrides)
+    return Candidate(**fields)
+
+
+def test_discover_updates_the_address_of_a_moved_agent(
+    tool_env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.a2a import discover as _discover
+
+    _base_url, _store, tmp_path = tool_env
+    registered = _register(tool_env)
+    candidate = _candidate(fingerprint=registered["fingerprint"])
+    monkeypatch.setattr(_discover, "collect_candidates", lambda **kw: [candidate])
+    result = _run({"action": "discover"})
+    item = result["candidates"][0]
+    assert item["address_updated"] is True
+    assert item["registered_name"] == "uagent"
+    entry = _registry(tmp_path)["servers"][0]
+    assert entry["base_url"] == "http://192.0.2.10:8765"
+    assert entry["card_url"].startswith("http://192.0.2.10:8765/")
+
+
+def test_discover_never_moves_a_registration_with_a_different_card(
+    tool_env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.a2a import discover as _discover
+
+    base_url, _store, tmp_path = tool_env
+    _register(tool_env)
+    candidate = _candidate(fingerprint="0" * 64, version="1.0.0")
+    monkeypatch.setattr(_discover, "collect_candidates", lambda **kw: [candidate])
+    result = _run({"action": "discover"})
+    item = result["candidates"][0]
+    assert item["address_updated"] is False
+    assert item["fingerprint_matches"] is False
+    # The fingerprint change came with a card version change;
+    # both facts are presented (extension Section 8).
+    assert item["version_changed"] is True
+    entry = _registry(tmp_path)["servers"][0]
+    assert entry["base_url"] == base_url
+
+
+class _FakeA2AClient:
+    instances: list["_FakeA2AClient"] = []
+    extended_card: dict = {}
+    extended_error: Exception | None = None
+
+    def __init__(self, *, base_url: str, token: str, timeout_sec: float):
+        self.base_url = base_url
+        self.token = token
+        self.extended_calls = 0
+        self.sent: list[str] = []
+        type(self).instances.append(self)
+
+    def get_extended_agent_card(self) -> dict:
+        self.extended_calls += 1
+        if type(self).extended_error is not None:
+            raise type(self).extended_error
+        return type(self).extended_card
+
+    def send_message(self, *, text: str, return_immediately: bool = False) -> dict:
+        self.sent.append(text)
+        return {"id": "task-1", "status": "working"}
+
+    def close(self) -> None:
+        pass
+
+
+def _send_env(tool_env, monkeypatch: pytest.MonkeyPatch):
+    from uagent.tools import a2a_send_tool
+
+    base_url, _store, tmp_path = tool_env
+    _register(tool_env)
+    _FakeA2AClient.instances = []
+    _FakeA2AClient.extended_card = _card(base_url)
+    _FakeA2AClient.extended_error = None
+    monkeypatch.setattr("uagent.a2a.client.A2AClient", _FakeA2AClient)
+    return a2a_send_tool, tmp_path
+
+
+def test_first_use_verifies_once_then_sends(tool_env, monkeypatch) -> None:
+    a2a_send_tool, tmp_path = _send_env(tool_env, monkeypatch)
+
+    result = json.loads(
+        a2a_send_tool.run_tool({"profile": "uagent", "message": "hello"})
+    )
+    assert result["ok"] is True
+    assert sum(i.extended_calls for i in _FakeA2AClient.instances) == 1
+    entry = _registry(tmp_path)["servers"][0]
+    assert entry["verified"] is True
+
+    result = json.loads(
+        a2a_send_tool.run_tool({"profile": "uagent", "message": "again"})
+    )
+    assert result["ok"] is True
+    # The second use does not verify again.
+    assert sum(i.extended_calls for i in _FakeA2AClient.instances) == 1
+
+
+def test_first_use_failure_blocks_the_send(tool_env, monkeypatch) -> None:
+    a2a_send_tool, _tmp = _send_env(tool_env, monkeypatch)
+    _FakeA2AClient.extended_error = RuntimeError("401 Unauthorized")
+
+    result = json.loads(
+        a2a_send_tool.run_tool({"profile": "uagent", "message": "hello"})
+    )
+    assert result["ok"] is False
+    assert "First-use verification failed" in result["detail"]
+    assert all(not i.sent for i in _FakeA2AClient.instances)
+
+
+def test_first_use_rejects_a_card_naming_another_agent(tool_env, monkeypatch) -> None:
+    a2a_send_tool, _tmp = _send_env(tool_env, monkeypatch)
+    base_url, _store, _t = tool_env
+    _FakeA2AClient.extended_card = _card(
+        base_url, uuid="11111111-2222-4333-8444-555555555555"
+    )
+
+    result = json.loads(
+        a2a_send_tool.run_tool({"profile": "uagent", "message": "hello"})
+    )
+    assert result["ok"] is False
+    assert "First-use verification failed" in result["detail"]
+    assert all(not i.sent for i in _FakeA2AClient.instances)

@@ -163,6 +163,95 @@ def _store_a2a_credential(name: str, secret: str) -> None:
     store.set(Credential(name=name, kind=CredentialKind.A2A, secret=secret))
 
 
+def _delete_a2a_credential(name: str) -> bool:
+    from ..auth.credential_store import get_default_credential_store
+
+    store = get_default_credential_store()
+    try:
+        return bool(store.delete(name))
+    except (FileNotFoundError, NameError, ValueError):
+        # Same lazy crypto backend as the read/write paths: the
+        # file-backed store loads (decrypts) its file on delete, so
+        # initialize and retry once in a fresh process.
+        secrets_tool.run_tool({"action": "init", "overwrite": False})
+        return bool(store.delete(name))
+
+
+def _probe_status(entry: dict[str, Any]) -> str:
+    """Liveness of one registered agent (extension Section 10).
+
+    A bounded unauthenticated card fetch decides: reachable and
+    still naming the registered agent UUID is "online"; anything
+    else (unreachable, unparsable, a different agent answering at
+    the address) is "offline". A probe proves nothing about
+    identity -- authentication at use time does -- it only drives
+    the online/offline presentation.
+    """
+    from ..a2a import discover as _discover
+
+    try:
+        _raw, card = _discover.fetch_card(str(entry.get("card_url")), timeout_s=2.0)
+    except Exception:
+        return "offline"
+    registered_uuid = _discover._entry_uuid(entry)
+    if registered_uuid is not None and _discover.card_agent_uuid(card) != (
+        str(registered_uuid)
+    ):
+        return "offline"
+    return "online"
+
+
+def verify_first_use(prof: dict[str, Any]) -> None:
+    """First-use verification for a discovery-registered profile.
+
+    Extension Section 9: on first use, verify that the agent
+    responds and that authentication succeeds, by fetching the
+    authenticated extended Agent Card, and that the card still
+    names the registered agent UUID. Raises RuntimeError with a
+    plain message on failure; the caller reports it and does not
+    send. A successful check is recorded on the registry entry so
+    it runs once per registration.
+    """
+    agent_uuid = prof.get("agent_uuid")
+    if not agent_uuid or prof.get("verified"):
+        return
+    from ..a2a import discover as _discover
+    from ..a2a.client import A2AClient
+
+    name = str(prof.get("name") or "")
+    try:
+        client = A2AClient(
+            base_url=str(prof.get("base_url")),
+            token=str(prof.get("token") or ""),
+            timeout_sec=10.0,
+        )
+        try:
+            card = client.get_extended_agent_card()
+        finally:
+            client.close()
+    except Exception as exc:
+        raise RuntimeError(
+            f"First-use verification failed for '{name}': the agent "
+            f"did not answer the authenticated extended-card request "
+            f"({type(exc).__name__})."
+        ) from exc
+    try:
+        _discover.verify_card(card, expected_uuid=str(agent_uuid))
+    except _discover.CardError as exc:
+        raise RuntimeError(
+            f"First-use verification failed for '{name}': {exc}."
+        ) from exc
+    try:
+        cfg = _load_cfg(create_if_missing=False)
+        entry, _i = _find_server(cfg, name)
+        entry["verified"] = True
+        _write_cfg(cfg)
+    except Exception:
+        # The verification itself succeeded; failing to record it
+        # only means it runs again on the next use.
+        pass
+
+
 TOOL_SPEC: dict[str, Any] = {
     "load_order": 9000,
     "type": "function",
@@ -268,6 +357,22 @@ TOOL_SPEC: dict[str, Any] = {
                     ),
                     "default": False,
                 },
+                "delete_credential": {
+                    "type": "boolean",
+                    "description": _(
+                        "param.delete_credential.description",
+                        default="(remove) Also delete the credential stored for this profile.",
+                    ),
+                    "default": False,
+                },
+                "probe": {
+                    "type": "boolean",
+                    "description": _(
+                        "param.probe.description",
+                        default="(list) Probe each registered agent's card to report online or offline status.",
+                    ),
+                    "default": True,
+                },
                 "set_default": {
                     "type": "boolean",
                     "description": _(
@@ -320,20 +425,23 @@ def run_tool(args: dict[str, Any]) -> str:
 
         if action == "list":
             cfg = _load_cfg(create_if_missing=False)
+            probe = get_bool(args, "probe", True)
             servers = []
             for s in cfg.get("servers") or []:
-                servers.append(
-                    {
-                        "name": s.get("name"),
-                        "base_url": s.get("base_url"),
-                        "has_token": bool(s.get("token"))
-                        or bool(s.get("credential_name")),
-                        "timeout_s": s.get("timeout_s"),
-                        "interval_ms": s.get("interval_ms"),
-                        "agent_uuid": s.get("agent_uuid"),
-                        "card_fingerprint": s.get("card_fingerprint"),
-                    }
-                )
+                item = {
+                    "name": s.get("name"),
+                    "base_url": s.get("base_url"),
+                    "has_token": bool(s.get("token")) or bool(s.get("credential_name")),
+                    "timeout_s": s.get("timeout_s"),
+                    "interval_ms": s.get("interval_ms"),
+                    "agent_uuid": s.get("agent_uuid"),
+                    "card_fingerprint": s.get("card_fingerprint"),
+                    "card_version": s.get("card_version"),
+                    "verified": bool(s.get("verified")),
+                }
+                if probe and s.get("card_url"):
+                    item["status"] = _probe_status(s)
+                servers.append(item)
             return _json_ok(
                 path=str(_cfg_path()), default=cfg.get("default"), servers=servers
             )
@@ -397,17 +505,33 @@ def run_tool(args: dict[str, Any]) -> str:
             name = get_str(args, "name", "")
             if not name:
                 return _json_err(_("err.missing_name", default="Missing 'name'."))
-            before = len(cfg.get("servers") or [])
-            servers = [
-                s for s in (cfg.get("servers") or []) if (s.get("name") or "") != name
-            ]
-            if len(servers) == before:
+            removed = None
+            servers = []
+            for s in cfg.get("servers") or []:
+                if (s.get("name") or "") == name:
+                    removed = s
+                else:
+                    servers.append(s)
+            if removed is None:
                 return _json_err(_("err.not_found", default="Not found."), name=name)
             cfg["servers"] = servers
             if cfg.get("default") == name:
                 cfg["default"] = servers[0]["name"] if servers else None
             _write_cfg(cfg)
-            return _json_ok(default=cfg.get("default"))
+            result: dict[str, Any] = {"default": cfg.get("default")}
+            # Extension Section 10: when a credential was stored
+            # for the agent, deleting it too is the user's choice
+            # (delete_credential); the default is to keep it, and
+            # the result says so plainly either way.
+            credential_name = removed.get("credential_name")
+            if isinstance(credential_name, str) and credential_name:
+                if get_bool(args, "delete_credential", False):
+                    result["credential_deleted"] = _delete_a2a_credential(
+                        credential_name
+                    )
+                else:
+                    result["credential_kept"] = credential_name
+            return _json_ok(**result)
 
         if action == "set_default":
             cfg = _load_cfg(create_if_missing=False)
@@ -437,8 +561,10 @@ def run_tool(args: dict[str, Any]) -> str:
                 search_timeout_s=float(search_timeout_s)
             )
             try:
-                known = _load_cfg(create_if_missing=False).get("servers") or []
+                cfg = _load_cfg(create_if_missing=False)
+                known = cfg.get("servers") or []
             except FileNotFoundError:
+                cfg = None
                 known = []
             by_uuid: dict[str, dict[str, Any]] = {}
             for entry in known:
@@ -446,6 +572,7 @@ def run_tool(args: dict[str, Any]) -> str:
                 if entry_uuid is not None:
                     by_uuid[entry_uuid] = entry
             out_candidates = []
+            registry_dirty = False
             for candidate in candidates:
                 item = candidate.to_dict()
                 entry = by_uuid.get(candidate.agent_uuid)
@@ -455,7 +582,37 @@ def run_tool(args: dict[str, Any]) -> str:
                     if entry is not None and candidate.fingerprint
                     else None
                 )
+                item["address_updated"] = False
+                item["version_changed"] = None
+                if entry is not None and candidate.fingerprint:
+                    if entry.get("card_fingerprint") == candidate.fingerprint:
+                        # Section 10: a registered UUID seen at a
+                        # new address with the same card updates
+                        # the stored URLs, so the registration
+                        # keeps working by name after the agent
+                        # moves. A different card never updates
+                        # anything silently.
+                        if (
+                            candidate.base_url
+                            and entry.get("base_url") != candidate.base_url
+                        ):
+                            entry["base_url"] = candidate.base_url
+                            entry["card_url"] = candidate.card_url
+                            entry["card_version"] = candidate.version
+                            registry_dirty = True
+                            item["address_updated"] = True
+                    else:
+                        # Section 8: a fingerprint change that
+                        # comes with a card version change is
+                        # presented as both facts.
+                        item["version_changed"] = bool(
+                            entry.get("card_version")
+                            and candidate.version
+                            and entry.get("card_version") != candidate.version
+                        )
                 out_candidates.append(item)
+            if registry_dirty and cfg is not None:
+                _write_cfg(cfg)
             if not out_candidates:
                 return _json_ok(
                     candidates=[],
@@ -510,6 +667,7 @@ def run_tool(args: dict[str, Any]) -> str:
                     accept_changed_fingerprint=get_bool(
                         args, "accept_changed_fingerprint", False
                     ),
+                    card_version=candidate.version,
                 )
             except _discover.RegistrationConflict as exc:
                 return _json_err(
@@ -539,7 +697,12 @@ def run_tool(args: dict[str, Any]) -> str:
                     for s in servers
                     if _discover._entry_uuid(s) == candidate.agent_uuid
                 )
-                for key in ("base_url", "card_url", "card_fingerprint"):
+                for key in (
+                    "base_url",
+                    "card_url",
+                    "card_fingerprint",
+                    "card_version",
+                ):
                     entry[key] = fields[key]
             token_plain = get_str(args, "token", "")
             if token_plain:

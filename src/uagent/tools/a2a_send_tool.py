@@ -8,7 +8,7 @@ from typing import Any
 from .arg_util import get_bool, get_str
 from .context import get_callbacks
 from .i18n_helper import make_tool_translator
-from .a2a_servers_tool import resolve_profile
+from .a2a_servers_tool import resolve_profile, verify_first_use
 
 _ = make_tool_translator(__file__)
 
@@ -109,6 +109,10 @@ def run_tool(args: dict[str, Any]) -> str:
         ret_immediately = get_bool(args, "return_immediately", False)
 
         prof = resolve_profile(profile or None)
+        # UPnP discovery extension, Section 9: the first use of a
+        # discovery-registered profile verifies the agent through
+        # its authenticated extended card before anything is sent.
+        verify_first_use(prof)
         # Imported here: the client pulls in httpx (~150 ms), which the
         # plugin loader should not pay for when the tool is never called.
         from ..a2a.client import A2AClient
