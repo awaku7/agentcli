@@ -270,8 +270,15 @@ def verify_first_use(prof: dict[str, Any]) -> None:
         with _CFG_LOCK:
             cfg = _load_cfg(create_if_missing=False)
             entry, _i = _find_server(cfg, name)
-            entry["verified"] = True
-            _write_cfg(cfg)
+            # Record the verification only if the entry is still
+            # the registration that was checked: a re-registration
+            # at a new address landing while the request was in
+            # flight must stay unverified until its own first use.
+            if entry.get("agent_uuid") == agent_uuid and entry.get(
+                "base_url"
+            ) == prof.get("base_url"):
+                entry["verified"] = True
+                _write_cfg(cfg)
     except Exception:
         # The verification itself succeeded; failing to record it
         # only means it runs again on the next use.

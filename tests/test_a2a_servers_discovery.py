@@ -679,6 +679,33 @@ def test_first_use_verifies_once_then_sends(tool_env, monkeypatch) -> None:
     assert sum(i.extended_calls for i in _FakeA2AClient.instances) == 1
 
 
+def test_first_use_does_not_verify_a_reregistered_profile(
+    tool_env, monkeypatch
+) -> None:
+    # A re-registration at a new address landing while the
+    # extended-card request is in flight must not inherit the
+    # verification: the new destination was never contacted.
+    a2a_send_tool, tmp_path = _send_env(tool_env, monkeypatch)
+
+    class _MovingClient(_FakeA2AClient):
+        def get_extended_agent_card(self) -> dict:
+            registry_path = tmp_path / "a2a" / "a2a_servers.json"
+            cfg = json.loads(registry_path.read_text())
+            cfg["servers"][0]["base_url"] = "http://192.0.2.10:8765"
+            cfg["servers"][0]["verified"] = False
+            registry_path.write_text(json.dumps(cfg))
+            return super().get_extended_agent_card()
+
+    monkeypatch.setattr("uagent.a2a.client.A2AClient", _MovingClient)
+    result = json.loads(
+        a2a_send_tool.run_tool({"profile": "uagent", "message": "hello"})
+    )
+    assert result["ok"] is True
+    entry = _registry(tmp_path)["servers"][0]
+    assert entry["base_url"] == "http://192.0.2.10:8765"
+    assert entry["verified"] is False
+
+
 def test_first_use_failure_blocks_the_send(tool_env, monkeypatch) -> None:
     a2a_send_tool, _tmp = _send_env(tool_env, monkeypatch)
     _FakeA2AClient.extended_error = RuntimeError("401 Unauthorized")
