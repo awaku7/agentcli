@@ -1,3 +1,10 @@
+## [0.8.8] - 2026-12-03
+
+### Added
+
+- Show the configured model on the input area's lower rule and support choosing the rule colour with `UAGENT_RULE_COLOR` (cyan by default).
+- Keep the multiline editor's rule labels consistent with the single-line CLI, including the working directory or human-ask prompt, localized clock, and model name.
+
 ## [0.8.7] - 2026-12-03
 
 ### Added
