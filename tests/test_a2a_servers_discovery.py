@@ -555,22 +555,51 @@ def _candidate(**overrides):
     return Candidate(**fields)
 
 
-def test_discover_updates_the_address_of_a_moved_agent(
+def test_discover_reports_a_moved_agent_without_moving_it(
     tool_env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # Discovery presents the move; it never repoints the
+    # registration by itself. SSDP is unauthenticated and the card
+    # is public, so a copied card advertising the same UUID from
+    # another address would otherwise inherit the stored
+    # credential on the next send.
     from uagent.a2a import discover as _discover
 
-    _base_url, _store, tmp_path = tool_env
+    base_url, _store, tmp_path = tool_env
     registered = _register(tool_env)
     candidate = _candidate(fingerprint=registered["fingerprint"])
     monkeypatch.setattr(_discover, "collect_candidates", lambda **kw: [candidate])
     result = _run({"action": "discover"})
     item = result["candidates"][0]
-    assert item["address_updated"] is True
+    assert item["address_changed"] is True
     assert item["registered_name"] == "uagent"
     entry = _registry(tmp_path)["servers"][0]
+    assert entry["base_url"] == base_url
+
+
+def test_register_follows_a_move_and_rearms_first_use(
+    tool_env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The explicit register flow is how a move is followed: the
+    # stored URLs update, and first-use verification re-arms for
+    # the new destination.
+    from uagent.a2a import discover as _discover
+
+    _base_url, _store, tmp_path = tool_env
+    registered = _register(tool_env)
+    registry_path = tmp_path / "a2a" / "a2a_servers.json"
+    cfg = json.loads(registry_path.read_text())
+    cfg["servers"][0]["verified"] = True
+    registry_path.write_text(json.dumps(cfg))
+
+    candidate = _candidate(fingerprint=registered["fingerprint"])
+    monkeypatch.setattr(_discover, "evaluate_url", lambda url: candidate)
+    result = _run({"action": "register", "card_url": candidate.card_url})
+    assert result["ok"] is True
+    assert result["action"] == "updated"
+    entry = _registry(tmp_path)["servers"][0]
     assert entry["base_url"] == "http://192.0.2.10:8765"
-    assert entry["card_url"].startswith("http://192.0.2.10:8765/")
+    assert entry["verified"] is False
 
 
 def test_discover_never_moves_a_registration_with_a_different_card(
@@ -584,7 +613,7 @@ def test_discover_never_moves_a_registration_with_a_different_card(
     monkeypatch.setattr(_discover, "collect_candidates", lambda **kw: [candidate])
     result = _run({"action": "discover"})
     item = result["candidates"][0]
-    assert item["address_updated"] is False
+    assert item["address_changed"] is False
     assert item["fingerprint_matches"] is False
     # The fingerprint change came with a card version change;
     # both facts are presented (extension Section 8).

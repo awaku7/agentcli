@@ -561,10 +561,8 @@ def run_tool(args: dict[str, Any]) -> str:
                 search_timeout_s=float(search_timeout_s)
             )
             try:
-                cfg = _load_cfg(create_if_missing=False)
-                known = cfg.get("servers") or []
+                known = _load_cfg(create_if_missing=False).get("servers") or []
             except FileNotFoundError:
-                cfg = None
                 known = []
             by_uuid: dict[str, dict[str, Any]] = {}
             for entry in known:
@@ -572,7 +570,6 @@ def run_tool(args: dict[str, Any]) -> str:
                 if entry_uuid is not None:
                     by_uuid[entry_uuid] = entry
             out_candidates = []
-            registry_dirty = False
             for candidate in candidates:
                 item = candidate.to_dict()
                 entry = by_uuid.get(candidate.agent_uuid)
@@ -582,25 +579,26 @@ def run_tool(args: dict[str, Any]) -> str:
                     if entry is not None and candidate.fingerprint
                     else None
                 )
-                item["address_updated"] = False
+                item["address_changed"] = False
                 item["version_changed"] = None
                 if entry is not None and candidate.fingerprint:
                     if entry.get("card_fingerprint") == candidate.fingerprint:
-                        # Section 10: a registered UUID seen at a
-                        # new address with the same card updates
-                        # the stored URLs, so the registration
-                        # keeps working by name after the agent
-                        # moves. A different card never updates
-                        # anything silently.
-                        if (
+                        # Section 10 presents a registered UUID at
+                        # a new address so the user can follow it --
+                        # but discovery never moves a registration
+                        # by itself. SSDP is unauthenticated and the
+                        # card is public: anyone on the LAN can copy
+                        # the card byte-for-byte and advertise the
+                        # same UUID from another address, and
+                        # silently repointing the entry would send
+                        # its stored credential to that address on
+                        # the next use. Following a move is an
+                        # explicit register (the Section 8 flow)
+                        # with the new card URL.
+                        item["address_changed"] = bool(
                             candidate.base_url
                             and entry.get("base_url") != candidate.base_url
-                        ):
-                            entry["base_url"] = candidate.base_url
-                            entry["card_url"] = candidate.card_url
-                            entry["card_version"] = candidate.version
-                            registry_dirty = True
-                            item["address_updated"] = True
+                        )
                     else:
                         # Section 8: a fingerprint change that
                         # comes with a card version change is
@@ -611,8 +609,6 @@ def run_tool(args: dict[str, Any]) -> str:
                             and entry.get("card_version") != candidate.version
                         )
                 out_candidates.append(item)
-            if registry_dirty and cfg is not None:
-                _write_cfg(cfg)
             if not out_candidates:
                 return _json_ok(
                     candidates=[],
@@ -697,6 +693,12 @@ def run_tool(args: dict[str, Any]) -> str:
                     for s in servers
                     if _discover._entry_uuid(s) == candidate.agent_uuid
                 )
+                if entry.get("base_url") != fields["base_url"]:
+                    # The registration moved to a new address:
+                    # re-arm first-use verification so the next
+                    # send checks the agent at its new destination
+                    # before the first real message.
+                    entry["verified"] = False
                 for key in (
                     "base_url",
                     "card_url",
