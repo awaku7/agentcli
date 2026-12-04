@@ -11,10 +11,8 @@ def test_wc_counts_utf8_and_chunk_boundaries(repo_tmp_path: Path) -> None:
     content = "alpha βeta\n最後の単語"
     path.write_text(content, encoding="utf-8")
 
-    result = json.loads(
-        run_tool({"paths": [str(path)], "chunk_size": 4096, "return": "json"})
-    )
-    counts = result["files"][0]
+    result = json.loads(run_tool({"paths": [str(path)], "chunk_size": 4096}))
+    counts = result["d"]["files"][0]
     encoded = path.read_bytes()
     assert counts["lines"] == encoded.count(b"\n")
     assert counts["words"] == len(encoded.split())
@@ -26,14 +24,20 @@ def test_wc_rejects_invalid_chunk_size(repo_tmp_path: Path) -> None:
     path = repo_tmp_path / "sample.txt"
     path.write_text("text", encoding="utf-8")
     result = json.loads(run_tool({"paths": [str(path)], "chunk_size": "bad"}))
-    assert result == {"ok": False, "error": "chunk_size must be an integer"}
+    assert result["ok"] is False
+    assert result["st"] == "args"
+    assert result["msg"] == "chunk_size must be an integer"
 
 
-def test_wc_text_output_includes_all_counts(repo_tmp_path: Path) -> None:
+def test_wc_counts_include_all_fields(repo_tmp_path: Path) -> None:
     path = repo_tmp_path / "sample.txt"
     path.write_text("a b\n", encoding="utf-8")
-    output = run_tool({"paths": [str(path)], "return": "text"})
-    fields = output.split()
-    expected_size = str(len(path.read_bytes()))
-    assert fields[:4] == ["1", "2", expected_size, expected_size]
-    assert fields[4].endswith("sample.txt")
+    result = json.loads(run_tool({"paths": [str(path)]}))
+    assert result["ok"] is True
+    counts = result["d"]["files"][0]
+    expected_size = len(path.read_bytes())
+    assert counts["lines"] == 1
+    assert counts["words"] == 2
+    assert counts["bytes"] == expected_size
+    assert counts["chars"] == expected_size
+    assert counts["path"].endswith("sample.txt")

@@ -11,6 +11,12 @@ from uagent.tools.document_extract_tool import run_tool as document_extract
 def _loads(out: str) -> dict:
     obj = json.loads(out)
     assert isinstance(obj, dict)
+    if "d" in obj and "msg" in obj:
+        # The tool returns the standard envelope; payload in "d".
+        merged = dict(obj.get("d") or {})
+        merged["ok"] = obj.get("ok")
+        merged["msg"] = obj.get("msg")
+        return merged
     return obj
 
 
@@ -18,9 +24,9 @@ def test_document_extract_rejects_unsupported_extension(repo_tmp_path: Path) -> 
     path = repo_tmp_path / "sample.txt"
     path.write_text("hello", encoding="utf-8")
 
-    out = _loads(document_extract({"path": str(path), "output_format": "json"}))
+    out = _loads(document_extract({"path": str(path)}))
     assert out["ok"] is False
-    assert "unsupported file type" in str(out["error"])
+    assert "unsupported file type" in out["msg"]
 
 
 def test_document_extract_docx_smoke(repo_tmp_path: Path) -> None:
@@ -38,10 +44,9 @@ def test_document_extract_docx_smoke(repo_tmp_path: Path) -> None:
     table.cell(1, 1).text = "2"
     doc.save(str(path))
 
-    out = _loads(document_extract({"path": str(path), "output_format": "json"}))
+    out = _loads(document_extract({"path": str(path)}))
     assert out["ok"] is True
     assert out["file_type"] == "docx"
-    assert out["output_format"] == "json"
     assert "Title" in str(out["text"])
     assert any(
         sec.get("type") == "heading"
@@ -58,10 +63,9 @@ def test_document_extract_rtf_smoke(repo_tmp_path: Path) -> None:
     path = repo_tmp_path / "sample.rtf"
     path.write_text(r"{\rtf1\ansi Hello\par World\par}", encoding="utf-8")
 
-    out = _loads(document_extract({"path": str(path), "output_format": "text"}))
+    out = _loads(document_extract({"path": str(path)}))
     assert out["ok"] is True
     assert out["file_type"] == "rtf"
-    assert out["output_format"] == "text"
     assert "Hello" in str(out["text"])
     assert "World" in str(out["text"])
 
@@ -77,10 +81,9 @@ def test_document_extract_odt_smoke(repo_tmp_path: Path) -> None:
     doc.text.addElement(P(text="Body"))
     doc.save(str(path))
 
-    out = _loads(document_extract({"path": str(path), "output_format": "json"}))
+    out = _loads(document_extract({"path": str(path)}))
     assert out["ok"] is True
     assert out["file_type"] == "odt"
-    assert out["output_format"] == "json"
     assert "Title" in str(out["text"])
     assert "Body" in str(out["text"])
     assert out["sections"]
