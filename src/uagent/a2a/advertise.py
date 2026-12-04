@@ -664,13 +664,19 @@ class SsdpAdvertiser:
     def stop(self) -> None:
         """Withdraw the announcements (ssdp:byebye) and stop."""
         self._stop_event.set()
-        if self._thread is not None:
-            self._thread.join(timeout=5)
-            self._thread = None
-        for endpoint in list(self._endpoints):
-            self._send_notify(endpoint, "ssdp:byebye")
-        self._close_receivers()
-        self._endpoints = []
+        thread, self._thread = self._thread, None
+        try:
+            if thread is not None:
+                thread.join(timeout=5)
+        finally:
+            # Withdraw and clean up even when the join is
+            # interrupted (a second Ctrl+C during shutdown): peers
+            # otherwise keep treating this agent as online until
+            # the announcement max-age expires.
+            for endpoint in list(self._endpoints):
+                self._send_notify(endpoint, "ssdp:byebye")
+            self._close_receivers()
+            self._endpoints = []
 
     # -- setup -----------------------------------------------------
 
