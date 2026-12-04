@@ -62,7 +62,7 @@
     "err.blocked": "[bash_exec bloqué] %(reason)s",
     "err.exception": "[Erreur bash_exec] %(type)s : %(message)s",
     "err.returncode": "[bash_exec]\n(code retour=%(code)s)\nSTDOUT :\n%(stdout)s\nSTDERR :\n%(stderr)s",
-    "err.returncode_summary": "[bash_exec] (code retour=%(code)s) STDOUT : %(stdout)s STDERR : %(stderr)s",
+    "err.returncode_summary": "[bash_exec] (code retour=%(code)s)",
     "err.timeout": "[bash_exec timeout] la commande ne s’est pas terminée dans les {seconds} secondes"
   },
   "ko": {

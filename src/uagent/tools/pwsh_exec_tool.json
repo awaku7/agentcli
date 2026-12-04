@@ -70,7 +70,7 @@
     "err.blocked": "[pwsh_exec bloqué] %(reason)s",
     "err.exception": "[Erreur pwsh_exec] %(type)s : %(message)s",
     "err.returncode": "[Erreur pwsh_exec] code retour=%(code)s\nSTDOUT :\n%(stdout)s\nSTDERR :\n%(stderr)s",
-    "err.returncode_summary": "[Erreur pwsh_exec] code retour=%(code)s STDOUT : %(stdout)s STDERR : %(stderr)s",
+    "err.returncode_summary": "[Erreur pwsh_exec] code retour=%(code)s",
     "err.shell_not_found": "[Erreur pwsh_exec] Exécutable PowerShell introuvable : %(shell)s",
     "err.interrupted": "[pwsh_exec interrupted] l’exécution de la commande a été interrompue"
   },
