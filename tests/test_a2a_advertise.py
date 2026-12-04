@@ -622,3 +622,36 @@ def test_advertiser_start_stop_is_clean() -> None:
     advertiser.stop()
     assert time.monotonic() - started < 5
     assert advertiser.endpoints == []
+
+
+def test_advertiser_stop_withdraws_even_when_join_is_interrupted(
+    monkeypatch,
+) -> None:
+    # A second Ctrl+C landing in the worker join must not skip the
+    # withdrawal: peers key "offline" off the byebye and would
+    # otherwise treat the agent as online until max-age expiry.
+    advertiser = _loopback_advertiser(_free_udp_port())
+    sent: list[str] = []
+    monkeypatch.setattr(advertiser, "_send_notify", lambda _ep, nts: sent.append(nts))
+    advertiser._endpoints = [LOOPBACK]
+
+    class _Receiver:
+        closed = False
+
+        def close(self) -> None:
+            self.closed = True
+
+    receiver = _Receiver()
+    advertiser._receivers = {socket.AF_INET: receiver}  # type: ignore[dict-item]
+
+    class _Thread:
+        def join(self, timeout: float | None = None) -> None:
+            raise KeyboardInterrupt
+
+    advertiser._thread = _Thread()  # type: ignore[assignment]
+    with pytest.raises(KeyboardInterrupt):
+        advertiser.stop()
+    assert sent == ["ssdp:byebye"]
+    assert receiver.closed
+    assert advertiser._receivers == {}
+    assert advertiser.endpoints == []
