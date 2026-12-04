@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 from . import bacnet_shared
 
 _ = make_tool_translator(__file__)
@@ -127,6 +128,9 @@ def _bac0_vendor_name(vendor_id: int | None) -> str | None:
 
 TOOL_SPEC: dict[str, Any] = {
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "type": "function",
     "x_parallel_safe": True,
     "function": {
@@ -195,15 +199,6 @@ TOOL_SPEC: dict[str, Any] = {
                     "description": _(
                         "param.limit.description",
                         default="Maximum number of devices to return. 0 means unlimited.",
-                    ),
-                },
-                "fmt": {
-                    "type": "string",
-                    "enum": ["json", "text"],
-                    "default": "json",
-                    "description": _(
-                        "param.fmt.description",
-                        default="Format: json or text.",
                     ),
                 },
             },
@@ -302,10 +297,9 @@ async def _enrich_device(lite: Any, device_info: dict[str, Any]) -> dict[str, An
     return device_info
 
 
-def run_tool(args: dict[str, Any]) -> str:
+def _run_tool_impl(args: dict[str, Any]) -> str:
     timeout = _normalize_int(args.get("timeout", _DEFAULT_TIMEOUT), _DEFAULT_TIMEOUT, 1)
     limit = _normalize_int(args.get("limit", _DEFAULT_LIMIT), _DEFAULT_LIMIT, 0)
-    output_format = str(args.get("fmt") or "json").strip().lower()
     interface_raw = args.get("interface")
     interface = str(interface_raw).strip() if interface_raw else None
 
@@ -373,9 +367,6 @@ def run_tool(args: dict[str, Any]) -> str:
             "interface": interface or "auto",
             "elapsed_ms": int((time.monotonic() - start_time) * 1000),
         }
-
-        if output_format == "text":
-            return _format_text(payload)
         return json.dumps(payload, ensure_ascii=False)
 
     except Exception as exc:
@@ -387,6 +378,33 @@ def run_tool(args: dict[str, Any]) -> str:
             },
             "elapsed_ms": int((time.monotonic() - start_time) * 1000),
         }
-        if output_format == "text":
-            return f"Error: {exc}"
         return json.dumps(err_payload, ensure_ascii=False)
+
+
+def run_tool(args: dict[str, Any]) -> str:
+    """Tool boundary: convert the implementation's payload to the envelope.
+
+    _run_tool_impl returns the tool's JSON payload (an "ok" flag, an
+    optional {"code", "message"} error, and result fields). The first
+    line of the text rendering becomes the envelope summary; the
+    error code invalid_argument maps to the args outcome and timeout
+    to the timeout outcome.
+    """
+    payload = json.loads(_run_tool_impl(args))
+    data = {key: value for key, value in payload.items() if key not in ("ok", "error")}
+    if payload.get("ok"):
+        return make_std_response(True, _format_text(payload).splitlines()[0], data)
+    error = payload.get("error")
+    message = ""
+    code = ""
+    if isinstance(error, dict):
+        message = str(error.get("message") or "")
+        code = str(error.get("code") or "")
+    elif error is not None:
+        message = str(error)
+    status = None
+    if code == "invalid_argument":
+        status = "invalid_args"
+    elif code == "timeout":
+        status = "timeout"
+    return make_std_response(False, message or "error", data, status=status)

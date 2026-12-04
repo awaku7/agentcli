@@ -422,6 +422,135 @@ def test_screenshot_uses_output_path_argument() -> None:
     assert "file_path" not in props
 
 
+def test_batch5_migrated_tools_carry_the_std_mark() -> None:
+    from uagent.tools import (
+        audio_speech_tool,
+        audio_transcribe_tool,
+        bacnet_cov_subscribe_tool,
+        bacnet_cov_unsubscribe_tool,
+        bacnet_read_tool,
+        bacnet_scan_tool,
+        bacnet_write_tool,
+        calculator_tool,
+        create_file_tool,
+        dali_read_tool,
+        dali_scan_tool,
+        dali_write_tool,
+        echonet_cache_tool,
+        echonet_subscribe_tool,
+        echonet_unsubscribe_tool,
+        exchange_rate_tool,
+        file_exists_tool,
+        file_hash_tool,
+        file_type_tool,
+        get_current_time_tool,
+        ls2idx_tool,
+        mdformat_tool,
+    )
+
+    for module in (
+        mdformat_tool,
+        audio_speech_tool,
+        audio_transcribe_tool,
+        bacnet_read_tool,
+        bacnet_scan_tool,
+        bacnet_write_tool,
+        bacnet_cov_subscribe_tool,
+        bacnet_cov_unsubscribe_tool,
+        dali_read_tool,
+        dali_scan_tool,
+        dali_write_tool,
+        echonet_cache_tool,
+        echonet_subscribe_tool,
+        echonet_unsubscribe_tool,
+        calculator_tool,
+        get_current_time_tool,
+        file_exists_tool,
+        file_type_tool,
+        file_hash_tool,
+        exchange_rate_tool,
+        create_file_tool,
+        ls2idx_tool,
+    ):
+        assert module.TOOL_SPEC.get("std") == 1, module.__name__
+
+
+def test_calculator_missing_expression_is_invalid_args() -> None:
+    from uagent.tools import calculator_tool
+
+    payload = json.loads(calculator_tool.run_tool({}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+    assert _tool_result_status(payload) == "invalid_args"
+
+
+def test_calculator_result_uses_the_envelope() -> None:
+    from uagent.tools import calculator_tool
+
+    payload = json.loads(calculator_tool.run_tool({"expression": "1+2"}))
+    assert payload["ok"] is True
+    assert "Result: 3" in payload["msg"]
+
+
+def test_get_current_time_uses_the_envelope() -> None:
+    from uagent.tools import get_current_time_tool
+
+    payload = json.loads(get_current_time_tool.run_tool({}))
+    assert payload["ok"] is True
+    assert payload["d"]["local"]
+    assert payload["d"]["utc"]
+
+
+def test_file_hash_bad_algo_is_invalid_args() -> None:
+    from uagent.tools import file_hash_tool
+
+    payload = json.loads(file_hash_tool.run_tool({"paths": ["x"], "algo": "nope"}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_file_exists_missing_paths_is_invalid_args() -> None:
+    from uagent.tools import file_exists_tool
+
+    payload = json.loads(file_exists_tool.run_tool({}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_create_file_missing_path_is_invalid_args() -> None:
+    from uagent.tools import create_file_tool
+
+    payload = json.loads(create_file_tool.run_tool({"content": "x"}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_exchange_rate_bad_currency_is_invalid_args() -> None:
+    from uagent.tools import exchange_rate_tool
+
+    payload = json.loads(
+        exchange_rate_tool.run_tool({"base_currency": "US", "quote_currency": "JPY"})
+    )
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_bacnet_read_missing_target_is_invalid_args() -> None:
+    from uagent.tools import bacnet_read_tool
+
+    payload = json.loads(bacnet_read_tool.run_tool({"object_type": "analogInput"}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_echonet_cache_bad_action_is_invalid_args() -> None:
+    from uagent.tools import echonet_cache_tool
+
+    payload = json.loads(echonet_cache_tool.run_tool({"action": "bogus"}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
 def test_batch19_migrated_tools_carry_the_std_mark() -> None:
     import importlib
 
