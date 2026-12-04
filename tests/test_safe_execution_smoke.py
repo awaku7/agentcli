@@ -12,9 +12,11 @@ def test_calculator_smoke() -> None:
 
     out = run_tool({"expression": "sqrt(144) + 1"})
     assert isinstance(out, str)
-    assert out.startswith("[calculator]\n")
-    assert "Result:" in out
-    assert "13.0" in out
+    payload = json.loads(out)
+    assert payload["ok"] is True
+    assert payload["msg"].startswith("[calculator]\n")
+    assert "Result:" in payload["msg"]
+    assert "13.0" in payload["msg"]
 
 
 def test_db_query_select_and_pragma(repo_tmp_path: Path) -> None:
@@ -59,8 +61,8 @@ def test_file_exists_metadata_smoke(repo_tmp_path: Path) -> None:
 
     result = json.loads(run_tool({"paths": [str(p)]}))
     assert result["ok"] is True
-    assert result["count"] == 1
-    metadata = result["results"][0]
+    assert result["d"]["count"] == 1
+    metadata = result["d"]["results"][0]
     assert metadata["exists"] is True
     assert metadata["is_dir"] is False
     assert metadata["created_time"]
@@ -84,7 +86,7 @@ def test_get_env_mask_and_unmask(monkeypatch) -> None:
             "unmasked_chars": 2,
         }
     )
-    assert out_masked == "UAGENT_TEST_ENV=AB***GH"
+    assert json.loads(out_masked)["d"]["text"] == "UAGENT_TEST_ENV=AB***GH"
 
     out_plain = run_tool(
         {
@@ -94,14 +96,14 @@ def test_get_env_mask_and_unmask(monkeypatch) -> None:
             "unmasked_chars": 2,
         }
     )
-    assert out_plain == "UAGENT_TEST_ENV=ABCDEFGH"
+    assert json.loads(out_plain)["d"]["text"] == "UAGENT_TEST_ENV=ABCDEFGH"
 
 
 def test_get_system_specs_smoke() -> None:
     from uagent.tools.system_specs_tool import run_tool
 
     out = run_tool({})
-    obj = json.loads(out)
+    obj = json.loads(out)["d"]
     assert isinstance(obj, dict)
     assert isinstance(obj.get("os"), dict)
     assert isinstance(obj["os"].get("sys_platform"), str)

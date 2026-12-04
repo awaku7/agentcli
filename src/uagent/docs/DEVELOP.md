@@ -1191,6 +1191,15 @@ The `*2idx` tools let you fetch a numbered index or a specific definition sectio
 <tool>(path="...", mode="section", section=N) → source code of the N-th definition
 ```
 
+All idx tools return the standard result envelope (see `DEVELOP_TOOL.md`
+§4.0), not the raw text. On success the envelope is
+`{"ok": true, "msg": "<first line of the text>", "d": {"text": "..."}}`:
+the index or section text itself is the payload at `d.text`, so callers
+read the source text from there. On failure the envelope is
+`{"ok": false, "st": <outcome code>, "msg": "<what went wrong>"}` with no
+`d` payload (`st` is `err` for a plain failure; a missing `path` returns
+`args` because the call did not run).
+
 | Tool | File(s) | Parser | Detects |
 |--------|-----------------|---------------|---------|
 | `md2idx` | .md | heading parser | ATX/setext headings |

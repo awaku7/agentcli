@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 from .index_tool_helpers import read_index_source, resolve_index_path
 
 _ = make_tool_translator(__file__)
@@ -13,6 +14,9 @@ _ = make_tool_translator(__file__)
 TOOL_SPEC = {
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "function": {
         "name": "dds2idx",
         "description": _(
@@ -1495,34 +1499,44 @@ def run_tool(args: dict[str, Any]) -> str:
     mode = args.get("mode", "index")
 
     if not path:
-        return _("err.path_required", default="Error: 'path' is required.")
+        return make_std_response(
+            False,
+            _("err.path_required", default="Error: 'path' is required."),
+            status="invalid_args",
+        )
     try:
         safe_path = resolve_index_path(str(path))
     except Exception:
-        return _(
-            "err.file_not_found", default="Error: File not found: {path}", path=path
+        return make_std_response(
+            False,
+            _("err.file_not_found", default="Error: File not found: {path}", path=path),
         )
 
     if not os.path.isfile(safe_path):
-        return _(
-            "err.file_not_found", default="Error: File not found: {path}", path=path
+        return make_std_response(
+            False,
+            _("err.file_not_found", default="Error: File not found: {path}", path=path),
         )
 
     try:
         source = read_index_source(safe_path)
     except Exception as e:
-        return _("err.read_error", default="Error reading file: {e}", e=str(e))
+        return make_std_response(
+            False, _("err.read_error", default="Error reading file: {e}", e=str(e))
+        )
 
     try:
         builder = _DdsIndexBuilder(source, filepath=safe_path)
     except Exception as e:
-        return _("err.parse_error", default="Error parsing file: {e}", e=str(e))
+        return make_std_response(
+            False, _("err.parse_error", default="Error parsing file: {e}", e=str(e))
+        )
 
     if mode == "index":
         toc = builder.build_index()
         total = builder.section_count()
         type_hint = f" ({builder.file_type})" if builder.file_type else ""
-        return _(
+        _idx_text = _(
             "msg.index_output",
             default=(
                 "Index for: {path}{type_hint}\n"
@@ -1537,34 +1551,57 @@ def run_tool(args: dict[str, Any]) -> str:
             total=total,
             toc=toc,
         )
+        return make_std_response(
+            True,
+            _idx_text.splitlines()[0] if _idx_text else "",
+            {"text": _idx_text},
+        )
     elif mode == "section":
         section_num = args.get("section")
         if section_num is None:
-            return _(
-                "err.section_required",
-                default="Error: 'section' (integer) is required when mode='section'.",
+            return make_std_response(
+                False,
+                _(
+                    "err.section_required",
+                    default="Error: 'section' (integer) is required when mode='section'.",
+                ),
             )
         try:
             section_num = int(section_num)
         except (TypeError, ValueError):
-            return _(
-                "err.section_invalid",
-                default="Error: 'section' must be an integer.",
-                section_num=repr(section_num),
+            return make_std_response(
+                False,
+                _(
+                    "err.section_invalid",
+                    default="Error: 'section' must be an integer.",
+                    section_num=repr(section_num),
+                ),
             )
         content = builder.get_section(section_num)
         if content is None:
             total = builder.section_count()
-            return _(
-                "err.section_not_found",
-                default="Error: Section {section_num} not found. Valid range: 1..{last}.",
-                section_num=section_num,
-                last=total,
+            return make_std_response(
+                False,
+                _(
+                    "err.section_not_found",
+                    default="Error: Section {section_num} not found. Valid range: 1..{last}.",
+                    section_num=section_num,
+                    last=total,
+                ),
             )
-        return content
+        _idx_text = content
+        return make_std_response(
+            True,
+            _idx_text.splitlines()[0] if _idx_text else "",
+            {"text": _idx_text},
+        )
     else:
-        return _(
-            "err.invalid_mode",
-            default="Error: Invalid mode '{mode}'. Use 'index' or 'section'.",
-            mode=mode,
+        return make_std_response(
+            False,
+            _(
+                "err.invalid_mode",
+                default="Error: Invalid mode '{mode}'. Use 'index' or 'section'.",
+                mode=mode,
+            ),
+            status="invalid_args",
         )

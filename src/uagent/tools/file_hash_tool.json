@@ -3,7 +3,6 @@
     "param.algo.description": "アルゴリズム。",
     "param.chunk_size.description": "チャンクサイズ。",
     "param.paths.description": "対象ファイルパスの配列。",
-    "param.return.description": "出力形式。",
     "tool.description": "ファイルのハッシュ（sha256/sha1/md5）を計算します。",
     "x_search_terms": [
       "ファイルハッシュ",
@@ -22,7 +21,6 @@
     "param.algo.description": "Algoritmo.",
     "param.chunk_size.description": "Número máximo de líneas coincidentes para devolver (predeterminado: 100).",
     "param.paths.description": "Matriz de. rutas de archivo de destino",
-    "param.return.description": "Formato de salida.",
     "tool.description": "Calcula el hash (sha256/sha1/md5) de los archivos.",
     "x_search_terms": [
       "hash de archivo",
@@ -41,7 +39,6 @@
     "param.algo.description": "S'il faut rechercher les sous-répertoires de manière récursive",
     "param.chunk_size.description": "Taille du bloc",
     "param.paths.description": "Tableau de chemins de fichiers cibles.",
-    "param.return.description": "Format de sortie.",
     "tool.description": "Calcule le hachage (sha256/sha1/md5) des fichiers.",
     "x_search_terms": [
       "hachage du fichier",
@@ -60,7 +57,6 @@
     "param.algo.description": "알고리즘.",
     "param.chunk_size.description": "청크 크기.",
     "param.paths.description": "대상 파일 경로 배열입니다.",
-    "param.return.description": "출력 형식입니다.",
     "tool.description": "파일의 해시(sha256/sha1/md5)를 계산합니다.",
     "x_search_terms": [
       "파일 해시",
@@ -79,7 +75,6 @@
     "param.algo.description": "Algorithmus.",
     "param.chunk_size.description": "Chunk-Größe.",
     "param.paths.description": "Array der Zieldateipfade.",
-    "param.return.description": "Ausgabeformat.",
     "tool.description": "Berechnet den Hash (sha256/sha1/md5) von Dateien.",
     "x_search_terms": [
       "Datei-Hash",
@@ -98,7 +93,6 @@
     "param.algo.description": "Se ignorare maiuscole e minuscole (impostazione predefinita: true).",
     "param.chunk_size.description": "Dimensione del blocco.",
     "param.paths.description": "Matrice di percorsi del file di destinazione",
-    "param.return.description": "Formato di output",
     "tool.description": "Calcola l'hash (sha256/sha1/md5) dei file.",
     "x_search_terms": [
       "hash del file",
@@ -117,7 +111,6 @@
     "param.algo.description": "Алгоритм.",
     "param.chunk_size.description": "Алгоритм.",
     "param.paths.description": "Массив путей к целевым файлам.",
-    "param.return.description": "Формат вывода.",
     "tool.description": "Вычисляет хэш (sha256/sha1/md5) файлов.",
     "x_search_terms": [
       "хеш файла",
@@ -136,7 +129,6 @@
     "param.algo.description": "Algoritmo",
     "param.chunk_size.description": "Tamanho do pedaço.",
     "param.paths.description": "Matriz de caminhos de arquivos de destino.",
-    "param.return.description": "Formato de saída.",
     "tool.description": "Calcula o hash (sha256/sha1/md5) dos arquivos.",
     "x_search_terms": [
       "hash do arquivo",
@@ -155,7 +147,6 @@
     "param.algo.description": "Algoritmo.",
     "param.chunk_size.description": "Se deve ignorar maiúsculas e minúsculas (padrão: verdadeiro).",
     "param.paths.description": "Matriz de caminhos de arquivos de destino.",
-    "param.return.description": "Formato de saída.",
     "tool.description": "Calcula o hash (sha256/sha1/md5) dos arquivos.",
     "x_search_terms": [
       "hash do arquivo",
@@ -174,7 +165,6 @@
     "param.algo.description": "Algoritma.",
     "param.chunk_size.description": "Ukuran potongan.",
     "param.paths.description": "Array jalur file target.",
-    "param.return.description": "Format keluaran.",
     "tool.description": "Hitung hash (sha256/sha1/md5) dari file.",
     "x_search_terms": [
       "hash file",
@@ -193,7 +183,6 @@
     "param.algo.description": "Thuật toán",
     "param.chunk_size.description": "Kích thước đoạn.",
     "param.paths.description": "Mảng đường dẫn tệp đích.",
-    "param.return.description": "Định dạng đầu ra.",
     "tool.description": "Tính mã băm (sha256/sha1/md5) của tệp.",
     "x_search_terms": [
       "băm tệp",
@@ -212,7 +201,6 @@
     "param.algo.description": "Algorytm",
     "param.chunk_size.description": "Rozmiar porcji.",
     "param.paths.description": "Rozmiar fragmentu.",
-    "param.return.description": "Format wyjściowy",
     "tool.description": "Oblicza skrót (sha256/sha1/md5) plików.",
     "x_search_terms": [
       "skrót pliku",
@@ -231,7 +219,6 @@
     "param.algo.description": "क्या उपनिर्देशिकाओं को पुनरावर्ती रूप से खोजना है।",
     "param.chunk_size.description": "टुकड़े का आकार।",
     "param.paths.description": "लक्ष्य फ़ाइल पथों की सारणी.",
-    "param.return.description": "आउटपुट स्वरूप.",
     "tool.description": "फ़ाइलों के हैश (sha256/sha1/md5) की गणना करता है।",
     "x_search_terms": [
       "फ़ाइल हैश",
@@ -250,7 +237,6 @@
     "param.algo.description": "الخوارزمية.",
     "param.chunk_size.description": "حجم القطعة.",
     "param.paths.description": "مجموعة من مسارات الملفات الهدف.",
-    "param.return.description": "تنسيق الإخراج.",
     "tool.description": "يحسب تجزئة الملفات (sha256/sha1/md5).",
     "x_search_terms": [
       "تجزئة الملف",
@@ -269,7 +255,6 @@
     "param.algo.description": "Algoritm.",
     "param.chunk_size.description": "Klumpstorlek.",
     "param.paths.description": "Array med målfilsökvägar.",
-    "param.return.description": "Utdataformat.",
     "tool.description": "Beräknar hash (sha256/sha1/md5) för filer.",
     "x_search_terms": [
       "fil hash",
@@ -288,7 +273,6 @@
     "param.algo.description": "Upeo wa idadi ya mistari inayolingana itarudishwa (chaguo-msingi:",
     "param.chunk_size.description": "Ukubwa wa sehemu.",
     "param.paths.description": "Safu ya njia za faili lengwa.",
-    "param.return.description": "Umbizo la towe.",
     "tool.description": "Hukokotoa hash (sha256/sha1/md5) za faili.",
     "x_search_terms": [
       "faili hash",
@@ -307,7 +291,6 @@
     "param.algo.description": "Algoritme.",
     "param.chunk_size.description": "Klumpstørrelse.",
     "param.paths.description": "Liste over målfilstier.",
-    "param.return.description": "Utdataformat.",
     "tool.description": "Beregner hash (sha256/sha1/md5) for filer.",
     "x_search_terms": [
       "fil-hash",
@@ -326,7 +309,6 @@
     "param.algo.description": "Algoritme.",
     "param.chunk_size.description": "Stukgrootte.",
     "param.paths.description": "Array met doelbestandspaden.",
-    "param.return.description": "Uitvoerformaat.",
     "tool.description": "Berekent de hash (sha256/sha1/md5) van bestanden.",
     "x_search_terms": [
       "bestand hash",
@@ -345,7 +327,6 @@
     "param.algo.description": "Algoritmi.",
     "param.chunk_size.description": "Palakoko.",
     "param.paths.description": "Kohdetiedostopolkujen taulukko.",
-    "param.return.description": "Tulostusmuoto.",
     "tool.description": "Laskee tiedostojen tiivisteen (sha256/sha1/md5).",
     "x_search_terms": [
       "tiedoston hash",
@@ -364,7 +345,6 @@
     "param.algo.description": "Algoritmus.",
     "param.chunk_size.description": "Velikost kusu.",
     "param.paths.description": "Pole cílových cest k souborům.",
-    "param.return.description": "Formát výstupu.",
     "tool.description": "Vypočítává hash souborů (sha256/sha1/md5).",
     "x_search_terms": [
       "hash souboru",
@@ -383,7 +363,6 @@
     "param.algo.description": "Максимальна кількість рядків для повернення.",
     "param.chunk_size.description": "Розмір шматка.",
     "param.paths.description": "Масив цільових шляхів до файлів.",
-    "param.return.description": "Формат виводу.",
     "tool.description": "Обчислює хеш файлів (sha256/sha1/md5).",
     "x_search_terms": [
       "хеш файлу",
@@ -402,7 +381,6 @@
     "param.algo.description": "Algoritma.",
     "param.chunk_size.description": "Parça boyutu.",
     "param.paths.description": "Hedef dosya yolları dizisi.",
-    "param.return.description": "Çıkış formatı.",
     "tool.description": "Dosyaların karmasını (sha256/sha1/md5) hesaplar.",
     "x_search_terms": [
       "dosya hash",
@@ -421,7 +399,6 @@
     "param.algo.description": "อัลกอริทึม",
     "param.chunk_size.description": "ขนาดก้อน",
     "param.paths.description": "อาร์เรย์ของพาธไฟล์เป้าหมาย",
-    "param.return.description": "รูปแบบเอาต์พุต",
     "tool.description": "คำนวณแฮชของไฟล์ (sha256/sha1/md5)",
     "x_search_terms": [
       "ไฟล์แฮช",
@@ -440,7 +417,6 @@
     "param.algo.description": "哈希算法。",
     "param.chunk_size.description": "读取块大小（字节）。",
     "param.paths.description": "目标文件路径数组。",
-    "param.return.description": "输出格式。",
     "tool.description": "计算文件的哈希值（sha256/sha1/md5）。",
     "x_search_terms": [
       "文件哈希",
@@ -459,7 +435,6 @@
     "param.algo.description": "雜湊演算法。",
     "param.chunk_size.description": "块大小。",
     "param.paths.description": "目標檔案路徑陣列。",
-    "param.return.description": "輸出格式。",
     "tool.description": "計算檔案的雜湊值（sha256/sha1/md5）。",
     "x_search_terms": [
       "檔案哈希",
@@ -478,7 +453,6 @@
     "param.algo.description": "অ্যালগরিদম।",
     "param.chunk_size.description": "খণ্ডের আকার।",
     "param.paths.description": "টার্গেট ফাইল পাথের অ্যারে।",
-    "param.return.description": "আউটপুট ফরম্যাট।",
     "tool.description": "ফাইলের হ্যাশ (sha256/sha1/md5) গণনা করে।",
     "x_search_terms": [
       "ফাইল হ্যাশ",
@@ -497,7 +471,6 @@
     "param.algo.description": "الگوریتم.",
     "param.chunk_size.description": "اندازه تکه.",
     "param.paths.description": "آرایه‌ای از مسیر فایل‌های هدف.",
-    "param.return.description": "قالب خروجی.",
     "tool.description": "هش فایل‌ها (sha256/sha1/md5) را محاسبه می‌کند.",
     "x_search_terms": [
       "هش فایل",
@@ -516,7 +489,6 @@
     "param.algo.description": "Алгоритм.",
     "param.chunk_size.description": "Хэмжээ.",
     "param.paths.description": "Зорилтот файлын замуудын массив.",
-    "param.return.description": "Хэрэглэгчийн_8 тэмдэгтийн дээд хэмжээ (код тайлсны дараа хэрэглэгдэх болно).",
     "tool.description": "Файлуудын хэшийг (sha256/sha1/md5) тооцоолно.",
     "x_search_terms": [
       "файлын хэш",
@@ -535,7 +507,6 @@
     "param.algo.description": "अल्गोरिदम.",
     "param.chunk_size.description": "भाग आकार.",
     "param.paths.description": "लक्ष्य फाइल मार्गांची array.",
-    "param.return.description": "आउटपुट स्वरूप.",
     "tool.description": "फाइल्सचा hash (sha256/sha1/md5) मोजते.",
     "x_search_terms": [
       "फाइल हॅश",
@@ -554,7 +525,6 @@
     "param.algo.description": "Αλγόριθμος.",
     "param.chunk_size.description": "Μέγεθος κομματιού.",
     "param.paths.description": "Πίνακας διαδρομών αρχείου προορισμού.",
-    "param.return.description": "Μορφή εξόδου.",
     "tool.description": "Υπολογίζει τον κατακερματισμό (sha256/sha1/md5) των αρχείων.",
     "x_search_terms": [
       "αρχείο κατακερματισμού",
@@ -573,7 +543,6 @@
     "param.algo.description": "אלגוריתם.",
     "param.chunk_size.description": "גודל נתח.",
     "param.paths.description": "מערך נתיבי קובץ היעד.",
-    "param.return.description": "פורמט פלט.",
     "tool.description": "מחשב את ה-hash (sha256/sha1/md5) של קבצים.",
     "x_search_terms": [
       "קובץ hash",
@@ -592,7 +561,6 @@
     "param.algo.description": "Algoritmus.",
     "param.chunk_size.description": "Darabméret.",
     "param.paths.description": "Célfájl-útvonalak tömbje.",
-    "param.return.description": "Kimeneti formátum.",
     "tool.description": "Kiszámítja a fájlok hash-jét (sha256/sha1/md5).",
     "x_search_terms": [
       "fájl hash",
@@ -611,7 +579,6 @@
     "param.algo.description": "Algoritm.",
     "param.chunk_size.description": "Dimensiunea bucatilor.",
     "param.paths.description": "Matrice de căi ale fișierelor țintă.",
-    "param.return.description": "Format de ieșire.",
     "tool.description": "Calculează hash-ul (sha256/sha1/md5) al fișierelor.",
     "x_search_terms": [
       "fișier hash",
@@ -630,7 +597,6 @@
     "param.algo.description": "Algoritmo.",
     "param.chunk_size.description": "Laki ng tipak.",
     "param.paths.description": "Array ng mga landas ng target na file.",
-    "param.return.description": "Format ng output.",
     "tool.description": "Kinakalkula ang hash (sha256/sha1/md5) ng mga file.",
     "x_search_terms": [
       "file hash",
@@ -649,7 +615,6 @@
     "param.algo.description": "Algoritma.",
     "param.chunk_size.description": "Saiz ketulan.",
     "param.paths.description": "Tatasusunan laluan fail sasaran.",
-    "param.return.description": "Format output.",
     "tool.description": "Mengira cincang (sha256/sha1/md5) fail.",
     "x_search_terms": [
       "cincang fail",
@@ -668,7 +633,6 @@
     "param.algo.description": "Algoritme.",
     "param.chunk_size.description": "Klump størrelse.",
     "param.paths.description": "Array af målfilstier.",
-    "param.return.description": "Outputformat.",
     "tool.description": "Beregner hash (sha256/sha1/md5) af filer.",
     "x_search_terms": [
       "fil hash",
@@ -687,7 +651,6 @@
     "param.algo.description": "Algoritme.",
     "param.chunk_size.description": "Klump størrelse.",
     "param.paths.description": "En rekke målfilbaner.",
-    "param.return.description": "Utdataformat.",
     "tool.description": "Beregner hashen (sha256/sha1/md5) til filer.",
     "x_search_terms": [
       "fil-hash",

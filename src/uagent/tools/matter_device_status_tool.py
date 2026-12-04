@@ -11,6 +11,7 @@ from ._matter_common import error_payload
 import time
 from ._matter_log import matter_log
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -27,6 +28,9 @@ _ENV_DEVICES_FILE = "UAGENT_MATTER_DEVICES_FILE"
 
 TOOL_SPEC: dict[str, Any] = {
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "type": "function",
     "x_parallel_safe": True,
     "function": {
@@ -81,15 +85,6 @@ TOOL_SPEC: dict[str, Any] = {
                     "description": _(
                         "param.endpoint.description",
                         default=("Endpoint filter (optional)."),
-                    ),
-                },
-                "fmt": {
-                    "type": "string",
-                    "enum": ["json", "text"],
-                    "default": _DEFAULT_OUTPUT_FORMAT,
-                    "description": _(
-                        "param.fmt.description",
-                        default="Format: json or text.",
                     ),
                 },
             },
@@ -639,9 +634,8 @@ def _format_text(result: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def run_tool(args: dict[str, Any]) -> str:
+def _run_tool_impl(args: dict[str, Any]) -> str:
     _log_start = time.time()
-    output_format = str(args.get("fmt") or _DEFAULT_OUTPUT_FORMAT).lower()
     cache_key = ":".join(
         [
             str(args.get("dev") or ""),
@@ -664,11 +658,7 @@ def run_tool(args: dict[str, Any]) -> str:
                 default="Matter device ID is required.",
             ),
         )
-        return (
-            _format_text(payload)
-            if output_format == "text"
-            else json.dumps(payload, ensure_ascii=False)
-        )
+        return json.dumps(payload, ensure_ascii=False)
 
     payloads: list[tuple[Any, str]] = []
     for json_env, file_env in (
@@ -682,11 +672,7 @@ def run_tool(args: dict[str, Any]) -> str:
             continue
         except ValueError as exc:
             payload = error_payload("invalid_config", str(exc))
-            return (
-                _format_text(payload)
-                if output_format == "text"
-                else json.dumps(payload, ensure_ascii=False)
-            )
+            return json.dumps(payload, ensure_ascii=False)
         if data is not None and source is not None:
             payloads.append((data, source))
 
@@ -702,11 +688,7 @@ def run_tool(args: dict[str, Any]) -> str:
                 env_file=_ENV_DEVICES_FILE,
             ),
         )
-        return (
-            _format_text(payload)
-            if output_format == "text"
-            else json.dumps(payload, ensure_ascii=False)
-        )
+        return json.dumps(payload, ensure_ascii=False)
 
     candidates = _iter_device_candidates(payloads)
     filtered = _filter_candidates(
@@ -735,11 +717,7 @@ def run_tool(args: dict[str, Any]) -> str:
                 "fetched_at": _now_iso(),
             },
         )
-        return (
-            _format_text(payload)
-            if output_format == "text"
-            else json.dumps(payload, ensure_ascii=False)
-        )
+        return json.dumps(payload, ensure_ascii=False)
 
     if len(filtered) > 1:
         payload = error_payload(
@@ -768,11 +746,7 @@ def run_tool(args: dict[str, Any]) -> str:
                 "fetched_at": _now_iso(),
             },
         )
-        return (
-            _format_text(payload)
-            if output_format == "text"
-            else json.dumps(payload, ensure_ascii=False)
-        )
+        return json.dumps(payload, ensure_ascii=False)
 
     item = filtered[0]
     endpoints = item.get("endpoints") or []
@@ -817,6 +791,40 @@ def run_tool(args: dict[str, Any]) -> str:
         ok=True,
         elapsed_ms=(time.time() - _log_start) * 1000,
     )
-    if output_format == "text":
-        return _format_text(result)
     return json.dumps(result, ensure_ascii=False)
+
+
+def run_tool(args: dict[str, Any]) -> str:
+    """Tool boundary: convert the implementation's payload to the envelope.
+
+    _run_tool_impl returns the tool's JSON payload (an "ok" flag, an
+    optional error, and result fields). The first line of the text
+    rendering becomes the envelope summary; a dict error's code
+    invalid_argument maps to the args outcome and timeout to tout.
+    """
+    raw = _run_tool_impl(args)
+    payload = json.loads(raw)
+    if "ok" in payload and "msg" in payload:
+        # A validation return already in envelope form passes through.
+        return raw
+    data = {key: value for key, value in payload.items() if key not in ("ok", "error")}
+    if payload.get("ok"):
+        return make_std_response(True, _format_text(payload).splitlines()[0], data)
+    error = payload.get("error")
+    message = ""
+    code = ""
+    if isinstance(error, dict):
+        message = str(error.get("message") or "")
+        code = str(error.get("code") or "")
+    elif error is not None:
+        message = str(error)
+    if isinstance(error, dict):
+        # Keep the detailed error object in the payload; the envelope
+        # status carries only the outcome class.
+        data["error"] = error
+    status = None
+    if code == "invalid_argument":
+        status = "invalid_args"
+    elif code == "timeout":
+        status = "timeout"
+    return make_std_response(False, message or "error", data, status=status)

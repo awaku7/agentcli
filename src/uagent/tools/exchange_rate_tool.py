@@ -11,6 +11,7 @@ from typing import Any
 from urllib.request import Request, urlopen
 
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -23,6 +24,9 @@ _CURRENCY_RE = re.compile(r"^[A-Za-z]{3}$", re.ASCII)
 TOOL_SPEC: dict[str, Any] = {
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "external_data": True,
     "x_parallel_safe": True,
     "function": {
@@ -196,26 +200,22 @@ def run_tool(args: dict[str, Any]) -> str:
     quote = _currency_code(args.get("quote_currency"))
     amount = _amount(args.get("amount", 1))
     if base is None or quote is None:
-        return json.dumps(
-            {
-                "ok": False,
-                "error": _(
-                    "error.invalid_currency",
-                    default="Both currencies must be three-letter ISO 4217 codes, such as USD and JPY.",
-                ),
-            },
-            ensure_ascii=False,
+        return make_std_response(
+            False,
+            _(
+                "error.invalid_currency",
+                default="Both currencies must be three-letter ISO 4217 codes, such as USD and JPY.",
+            ),
+            status="invalid_args",
         )
     if amount is None:
-        return json.dumps(
-            {
-                "ok": False,
-                "error": _(
-                    "error.invalid_amount",
-                    default="Amount must be a finite number from 0 to 1,000,000,000,000.",
-                ),
-            },
-            ensure_ascii=False,
+        return make_std_response(
+            False,
+            _(
+                "error.invalid_amount",
+                default="Amount must be a finite number from 0 to 1,000,000,000,000.",
+            ),
+            status="invalid_args",
         )
 
     if base == quote:
@@ -225,19 +225,18 @@ def run_tool(args: dict[str, Any]) -> str:
             "rate": 1,
             "converted_amount": _json_number(amount),
         }
-        return json.dumps(
+        return make_std_response(
+            True,
+            _(
+                "info.same_currency",
+                default="The currencies are identical, so no external rate lookup was needed.",
+            ),
             {
-                "ok": True,
                 "base_currency": base,
                 "quote_currency": quote,
                 "amount": _json_number(amount),
                 "results": [result],
-                "note": _(
-                    "info.same_currency",
-                    default="The currencies are identical, so no external rate lookup was needed.",
-                ),
             },
-            ensure_ascii=False,
         )
 
     providers = (
@@ -279,25 +278,25 @@ def run_tool(args: dict[str, Any]) -> str:
                 )
 
     if not records:
-        return json.dumps(
+        return make_std_response(
+            False,
+            _(
+                "error.all_sources_failed",
+                default="Neither exchange-rate provider returned a usable rate. Try again later.",
+            ),
             {
-                "ok": False,
                 "base_currency": base,
                 "quote_currency": quote,
                 "amount": _json_number(amount),
                 "results": [],
                 "errors": errors,
-                "error": _(
-                    "error.all_sources_failed",
-                    default="Neither exchange-rate provider returned a usable rate. Try again later.",
-                ),
             },
-            ensure_ascii=False,
         )
 
-    return json.dumps(
+    return make_std_response(
+        True,
+        f"{base}/{quote} reference rates",
         {
-            "ok": True,
             "base_currency": base,
             "quote_currency": quote,
             "amount": _json_number(amount),
@@ -312,5 +311,4 @@ def run_tool(args: dict[str, Any]) -> str:
                 ),
             ),
         },
-        ensure_ascii=False,
     )
