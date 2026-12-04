@@ -477,6 +477,35 @@ def test_date_calc_bad_input_uses_the_envelope() -> None:
     assert payload["msg"]
 
 
+def test_generate_prompt_json_content_is_not_a_tool_error(repo_tmp_path) -> None:
+    # Generated text is arbitrary file content: a JSON object shaped like
+    # an error payload is still a successful generation and must be kept
+    # whole in d.text, not reinterpreted as a tool failure.
+    from uagent.tools import generate_prompt_tool
+
+    p = repo_tmp_path / "payload.json"
+    content = '{"ok": false, "error": "remote error", "details": "preserve me"}'
+    p.write_text(content, encoding="utf-8")
+
+    payload = json.loads(
+        generate_prompt_tool.run_tool({"path": str(p), "template": "{content}"})
+    )
+    assert payload["ok"] is True
+    assert payload["d"]["text"] == content
+
+
+def test_generate_prompt_missing_file_is_a_tool_error(repo_tmp_path) -> None:
+    from uagent.tools import generate_prompt_tool
+
+    payload = json.loads(
+        generate_prompt_tool.run_tool(
+            {"path": str(repo_tmp_path / "missing.txt"), "template": "{content}"}
+        )
+    )
+    assert payload["ok"] is False
+    assert payload["msg"]
+
+
 def test_reverse_geocode_plain_text_success_uses_the_envelope(monkeypatch) -> None:
     # A successful Nominatim lookup returns formatted plain text, not JSON;
     # the boundary must wrap it instead of failing to parse it.

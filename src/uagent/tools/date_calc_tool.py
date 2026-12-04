@@ -13,6 +13,7 @@ except ImportError:
     _install_dutil("python-dateutil", "dateutil")
     from dateutil.relativedelta import relativedelta
 
+from ..runtime.tool_execution_result import ToolExecutionText
 from .context import get_callbacks
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
@@ -23,7 +24,9 @@ _ = make_tool_translator(__file__)
 def _json_err(message: str, **extra: Any) -> str:
     obj: dict[str, Any] = {"ok": False, "error": message}
     obj.update(extra)
-    return json.dumps(obj, ensure_ascii=False)
+    # Mark the outcome out-of-band so run_tool never has to infer the
+    # outcome from the result text itself.
+    return ToolExecutionText(json.dumps(obj, ensure_ascii=False), status="failed")
 
 
 TOOL_SPEC: dict[str, Any] = {
@@ -232,14 +235,17 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
 
 
 def run_tool(args: dict[str, Any]) -> str:
-    """Tool boundary: JSON error payloads become failure envelopes and
-    plain-text results become success envelopes with the text in d."""
+    """Tool boundary: implementation errors (marked out-of-band by
+    _json_err) become failure envelopes and plain-text results become
+    success envelopes with the text in d."""
     raw = _run_tool_impl(args)
-    try:
-        payload = json.loads(raw)
-    except (ValueError, TypeError):
-        payload = None
-    if isinstance(payload, dict) and payload.get("ok") is False:
-        return make_std_response(False, str(payload.get("error") or "error"))
+    if getattr(raw, "_uag_execution_status", None) == "failed":
+        try:
+            payload = json.loads(raw)
+        except (ValueError, TypeError):
+            payload = None
+        if isinstance(payload, dict):
+            return make_std_response(False, str(payload.get("error") or "error"))
+        return make_std_response(False, str(raw))
     text = raw if isinstance(raw, str) else str(raw)
     return make_std_response(True, text.splitlines()[0] if text else "", {"text": text})
