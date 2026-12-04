@@ -420,3 +420,58 @@ def test_screenshot_uses_output_path_argument() -> None:
     props = screenshot_tool.TOOL_SPEC["function"]["parameters"]["properties"]
     assert "output_path" in props
     assert "file_path" not in props
+
+
+def test_batch11_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in (
+        "workspace_status",
+        "system_specs",
+        "network_capabilities",
+        "list_windows_titles",
+        "reverse_geocode",
+        "path_alias",
+        "url_alias",
+        "quantities",
+        "zipcode_check",
+        "geodesic_distance",
+        "change_workdir",
+        "add_long_memory",
+        "delete_long_memory",
+        "update_long_memory",
+        "create_tool",
+        "get_env",
+        "date_calc",
+        "generate_prompt",
+        "get_workdir",
+        "get_long_memory",
+    ):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+
+
+def test_get_workdir_uses_the_envelope() -> None:
+    import os
+
+    from uagent.tools import get_workdir_tool
+
+    payload = json.loads(get_workdir_tool.run_tool({}))
+    assert payload["ok"] is True
+    assert payload["d"]["path"] == os.getcwd()
+
+
+def test_add_long_memory_empty_note_is_invalid_args() -> None:
+    from uagent.tools import add_long_memory_tool
+
+    payload = json.loads(add_long_memory_tool.run_tool({"note": "  "}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_date_calc_bad_input_uses_the_envelope() -> None:
+    from uagent.tools import date_calc_tool
+
+    payload = json.loads(date_calc_tool.run_tool({"base_date": "not-a-date"}))
+    assert payload["ok"] is False
+    assert payload["msg"]

@@ -84,7 +84,7 @@ def test_get_env_mask_and_unmask(monkeypatch) -> None:
             "unmasked_chars": 2,
         }
     )
-    assert out_masked == "UAGENT_TEST_ENV=AB***GH"
+    assert json.loads(out_masked)["d"]["text"] == "UAGENT_TEST_ENV=AB***GH"
 
     out_plain = run_tool(
         {
@@ -94,14 +94,14 @@ def test_get_env_mask_and_unmask(monkeypatch) -> None:
             "unmasked_chars": 2,
         }
     )
-    assert out_plain == "UAGENT_TEST_ENV=ABCDEFGH"
+    assert json.loads(out_plain)["d"]["text"] == "UAGENT_TEST_ENV=ABCDEFGH"
 
 
 def test_get_system_specs_smoke() -> None:
     from uagent.tools.system_specs_tool import run_tool
 
     out = run_tool({})
-    obj = json.loads(out)
+    obj = json.loads(out)["d"]
     assert isinstance(obj, dict)
     assert isinstance(obj.get("os"), dict)
     assert isinstance(obj["os"].get("sys_platform"), str)

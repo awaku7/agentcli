@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import sys
 from typing import Any
+from .response_util import make_std_response
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
@@ -15,6 +16,9 @@ _ = make_tool_translator(__file__)
 TOOL_SPEC: dict[str, Any] = {
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "x_parallel_safe": True,
     "function": {
         "name": "reverse_geocode",
@@ -113,7 +117,7 @@ def _lang_to_nominatim(lang: str | None) -> str:
     return lang
 
 
-def run_tool(args: dict[str, Any]) -> str:
+def _run_tool_impl(args: dict[str, Any]) -> str:
     lat = args.get("lat")
     lon = args.get("lon")
     language = args.get("language")
@@ -254,3 +258,38 @@ def run_tool(args: dict[str, Any]) -> str:
     if cb.truncate_output:
         return cb.truncate_output("reverse_geocode", output, limit=2000)
     return output
+
+
+def run_tool(args: dict[str, Any]) -> str:
+    """Tool boundary: convert the implementation's payload to the envelope."""
+    raw = _run_tool_impl(args)
+    payload = json.loads(raw)
+    if "ok" in payload and "msg" in payload:
+        # Already an envelope (an early validation return).
+        return raw
+    message = payload.get("message")
+    data = {
+        key: value
+        for key, value in payload.items()
+        if key not in ("ok", "error")
+        and not (key == "message" and isinstance(message, str))
+    }
+    if payload.get("ok", True):
+        summary = message if isinstance(message, str) and message else "ok"
+        return make_std_response(True, summary, data)
+    error = payload.get("error")
+    code = ""
+    if isinstance(error, dict):
+        summary = str(error.get("message") or "")
+        code = str(error.get("code") or "")
+        data["error"] = error
+    elif error is not None:
+        summary = message if isinstance(message, str) and message else str(error)
+    else:
+        summary = message if isinstance(message, str) else ""
+    status = None
+    if code == "invalid_argument":
+        status = "invalid_args"
+    elif code == "timeout":
+        status = "timeout"
+    return make_std_response(False, summary or "error", data, status=status)
