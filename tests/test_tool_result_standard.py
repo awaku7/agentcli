@@ -457,3 +457,60 @@ def test_cmd_exec_json_blocked_is_policy() -> None:
     # Either the policy layer blocks it (pol) or it runs/fails in the
     # sandbox; the envelope shape is the invariant under test.
     assert set(payload) >= {"ok", "msg", "d"}
+
+
+def test_head_and_tail_report_read_file_envelope_msg(tmp_path, capsys) -> None:
+    from uagent.util_cmd_files import _handle_cmd_head, _handle_cmd_tail
+
+    missing = str(tmp_path / "missing.txt")
+    assert _handle_cmd_head(missing, tr=None)
+    out = capsys.readouterr().out
+    assert "FileNotFoundError" in out
+    assert out.strip() != "[head] Failed."
+
+    assert _handle_cmd_tail(missing, tr=None)
+    out = capsys.readouterr().out
+    assert "FileNotFoundError" in out
+    assert out.strip() != "[tail] Failed."
+
+
+def test_head_reports_envelope_msg_without_d(monkeypatch, capsys) -> None:
+    from uagent.tools import read_file_tool
+    from uagent.util_cmd_files import _handle_cmd_head
+
+    monkeypatch.setattr(
+        read_file_tool,
+        "run_tool",
+        lambda args: json.dumps(
+            {
+                "ok": False,
+                "st": "args",
+                "msg": "[read_file error] filename/path is not specified",
+            }
+        ),
+    )
+    assert _handle_cmd_head("x.txt", tr=None)
+    out = capsys.readouterr().out
+    assert "filename/path is not specified" in out
+
+
+def test_rm_confirmed_reports_deleted_count(monkeypatch, repo_tmp_path, capsys) -> None:
+    from uagent import util_cmd_files
+    from uagent.tools import human_ask_tool
+
+    target = repo_tmp_path / "victim.txt"
+    target.write_text("data", encoding="utf-8")
+    monkeypatch.setattr(
+        human_ask_tool,
+        "run_tool",
+        lambda args: json.dumps({"user_reply": "y", "cancelled": False}),
+    )
+
+    try:
+        assert util_cmd_files._handle_cmd_rm(str(target), tr=None)
+        out = capsys.readouterr().out
+        assert not target.exists()
+        assert "Deleted 1 path(s)." in out
+        assert "[rm] Failed." not in out
+    finally:
+        target.unlink(missing_ok=True)
