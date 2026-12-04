@@ -443,6 +443,11 @@ def run_tool(args: dict[str, Any]) -> str:
     }
     if payload.get("ok", True):
         summary = message if isinstance(message, str) and message else "ok"
+        if data.get("timed_out") is True:
+            # send_and_wait ended without a reply: the envelope must carry
+            # the timeout outcome itself, because the classifier reads "st"
+            # and no longer sees the payload's top-level "timed_out" flag.
+            return make_std_response(False, "timed out", data, status="timeout")
         return make_std_response(True, summary, data)
     error = payload.get("error")
     code = ""
