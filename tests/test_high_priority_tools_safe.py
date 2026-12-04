@@ -235,7 +235,7 @@ def test_git_ops_rejects_force_push_without_allow_danger() -> None:
     out = run_tool({"command": "push", "args": ["--force"], "allow_danger": False})
     obj = _loads(out)
     assert obj["ok"] is False
-    assert "allow_danger" in obj["stderr"]
+    assert "allow_danger" in obj["d"]["stderr"]
 
 
 def test_git_ops_rejects_shell_metachar_in_args() -> None:
@@ -246,7 +246,7 @@ def test_git_ops_rejects_shell_metachar_in_args() -> None:
     )
     obj = _loads(out)
     assert obj["ok"] is False
-    assert "--short&&whoami" in obj["stderr"]
+    assert "--short&&whoami" in obj["d"]["stderr"]
 
 
 def test_rename_path_wraps_errors_from_safe_layer(monkeypatch) -> None:
