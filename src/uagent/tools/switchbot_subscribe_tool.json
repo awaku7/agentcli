@@ -5,7 +5,6 @@
     "param.interval.description": "الفاصل الزمني للاستقصاء بالثواني (الحد الأدنى 10).",
     "param.label.description": "تسمية يمكن قراءتها بواسطة الإنسان (على سبيل المثال \"リビング_照明\").",
     "param.on_change_prompt.description": "موجه اختياري لـ LLM عندما تتغير الحالة.",
-    "param.fmt.description": "التنسيق: json أو نص.",
     "msg.subscribed": "اشتراك SwitchBot نشط: المعرف={id}، {label}",
     "err.dev_required": "مطلوب معرف_الجهاز (مطور).",
     "x_search_terms": [
@@ -22,7 +21,6 @@
     "param.interval.description": "সেকেন্ডে ভোটের ব্যবধান (ন্যূনতম 10)।",
     "param.label.description": "মানব-পাঠযোগ্য লেবেল (যেমন 'リビング_照明')।",
     "param.on_change_prompt.description": "রাজ্য পরিবর্তন হলে এলএলএম-এর জন্য ঐচ্ছিক প্রম্পট।",
-    "param.fmt.description": "বিন্যাস: json বা পাঠ্য।",
     "msg.subscribed": "SwitchBot সদস্যতা সক্রিয়: id={id}, {label}",
     "err.dev_required": "device_id (dev) প্রয়োজন।",
     "x_search_terms": [
@@ -39,7 +37,6 @@
     "param.interval.description": "Interval dotazování v sekundách (minimálně 10).",
     "param.label.description": "Lidsky čitelný štítek (např. „リビング_照明“).",
     "param.on_change_prompt.description": "Volitelná výzva pro LLM při změně stavu.",
-    "param.fmt.description": "Formát: json nebo text.",
     "msg.subscribed": "Aktivní předplatné SwitchBot: id={id}, {label}",
     "err.dev_required": "device_id (dev) je povinné.",
     "x_search_terms": [
@@ -56,7 +53,6 @@
     "param.interval.description": "Abfrageintervall in Sekunden (mindestens 10).",
     "param.label.description": "Für Menschen lesbares Etikett (z. B. „リビング_照明“).",
     "param.on_change_prompt.description": "Optionale Eingabeaufforderung für LLM, wenn sich der Status ändert.",
-    "param.fmt.description": "Format: JSON oder Text.",
     "msg.subscribed": "SwitchBot-Abonnement aktiv: id={id}, {label}",
     "err.dev_required": "device_id (dev) ist erforderlich.",
     "x_search_terms": [
@@ -73,7 +69,6 @@
     "param.interval.description": "Διάστημα ψηφοφορίας σε δευτερόλεπτα (τουλάχιστον 10).",
     "param.label.description": "Ετικέτα αναγνώσιμη από τον άνθρωπο (π.χ. \"リビング_照明\").",
     "param.on_change_prompt.description": "Προαιρετική προτροπή για LLM όταν αλλάζει η κατάσταση.",
-    "param.fmt.description": "Μορφή: json ή κείμενο.",
     "msg.subscribed": "Ενεργή συνδρομή SwitchBot: id={id}, {label}",
     "err.dev_required": "συσκευή_id (dev) απαιτείται.",
     "x_search_terms": [
@@ -90,7 +85,6 @@
     "param.interval.description": "Intervalo de sondeo en segundos (mínimo 10).",
     "param.label.description": "Etiqueta legible por humanos (por ejemplo, 'リビング_照明').",
     "param.on_change_prompt.description": "Aviso opcional para LLM cuando cambia el estado.",
-    "param.fmt.description": "Formato: json o texto.",
     "msg.subscribed": "Suscripción SwitchBot activa: id={id}, {label}",
     "err.dev_required": "Se requiere device_id (dev).",
     "x_search_terms": [
@@ -107,7 +101,6 @@
     "param.interval.description": "فاصله نظرسنجی در ثانیه (حداقل 10).",
     "param.label.description": "برچسب قابل خواندن برای انسان (به عنوان مثال \"リビング_照明\").",
     "param.on_change_prompt.description": "درخواست اختیاری برای LLM هنگام تغییر حالت.",
-    "param.fmt.description": "فرمت: json یا متن.",
     "msg.subscribed": "اشتراک SwitchBot فعال: id={id}، {label}",
     "err.dev_required": "device_id (dev) مورد نیاز است.",
     "x_search_terms": [
@@ -124,7 +117,6 @@
     "param.interval.description": "Pollausväli sekunneissa (vähintään 10).",
     "param.label.description": "Ihmisen luettavissa oleva etiketti (esim. \"リビング_照明\").",
     "param.on_change_prompt.description": "Valinnainen kehote LLM:lle, kun tila muuttuu.",
-    "param.fmt.description": "Muoto: json tai teksti.",
     "msg.subscribed": "SwitchBot-tilaus aktiivinen: id={id}, {label}",
     "err.dev_required": "laitetunnus (dev) vaaditaan.",
     "x_search_terms": [
@@ -141,7 +133,6 @@
     "param.interval.description": "Intervalle d'interrogation en secondes (minimum 10).",
     "param.label.description": "Étiquette lisible par l'homme (par exemple 'リビング_照明').",
     "param.on_change_prompt.description": "Invite facultative pour LLM lorsque l’état change.",
-    "param.fmt.description": "Format : json ou texte.",
     "msg.subscribed": "Abonnement SwitchBot actif : id={id}, {label}",
     "err.dev_required": "device_id (dev) est requis.",
     "x_search_terms": [
@@ -158,7 +149,6 @@
     "param.interval.description": "מרווח סקרים בשניות (מינימום 10).",
     "param.label.description": "תווית קריא לאדם (למשל 'リビング_照明').",
     "param.on_change_prompt.description": "הנחיה אופציונלית עבור LLM כאשר המצב משתנה.",
-    "param.fmt.description": "פורמט: json או טקסט.",
     "msg.subscribed": "מנוי SwitchBot פעיל: id={id}, {label}",
     "err.dev_required": "נדרש device_id (dev).",
     "x_search_terms": [
@@ -175,7 +165,6 @@
     "param.interval.description": "सेकंड में मतदान अंतराल (न्यूनतम 10)।",
     "param.label.description": "मानव-पठनीय लेबल (जैसे 'リビング_照明')।",
     "param.on_change_prompt.description": "स्थिति बदलने पर एलएलएम के लिए वैकल्पिक संकेत।",
-    "param.fmt.description": "प्रारूप: json या text.",
     "msg.subscribed": "स्विचबॉट सदस्यता सक्रिय: id={id}, {label}",
     "err.dev_required": "डिवाइस_आईडी (डेव) आवश्यक है।",
     "x_search_terms": [
@@ -192,7 +181,6 @@
     "param.interval.description": "Lekérdezési intervallum másodpercben (minimum 10).",
     "param.label.description": "Ember által olvasható címke (pl. „リビング_照明”).",
     "param.on_change_prompt.description": "Opcionális felszólítás az LLM számára, ha az állapot megváltozik.",
-    "param.fmt.description": "Formátum: json vagy szöveg.",
     "msg.subscribed": "SwitchBot előfizetés aktív: id={id}, {label}",
     "err.dev_required": "A device_id (dev) megadása kötelező.",
     "x_search_terms": [
@@ -209,7 +197,6 @@
     "param.interval.description": "Interval pemungutan suara dalam hitungan detik (minimal 10).",
     "param.label.description": "Label yang dapat dibaca manusia (misalnya 'リビング_照明').",
     "param.on_change_prompt.description": "Prompt opsional untuk LLM ketika status berubah.",
-    "param.fmt.description": "Format: json atau teks.",
     "msg.subscribed": "Langganan SwitchBot aktif: id={id}, {label}",
     "err.dev_required": "device_id (dev) diperlukan.",
     "x_search_terms": [
@@ -226,7 +213,6 @@
     "param.interval.description": "Intervallo di polling in secondi (minimo 10).",
     "param.label.description": "Etichetta leggibile dall'uomo (ad esempio 'リビング_照明').",
     "param.on_change_prompt.description": "Richiesta facoltativa per LLM quando lo stato cambia.",
-    "param.fmt.description": "Formato: json o testo.",
     "msg.subscribed": "Abbonamento SwitchBot attivo: id={id}, {label}",
     "err.dev_required": "dispositivo_id (dev) è obbligatorio.",
     "x_search_terms": [
@@ -243,7 +229,6 @@
     "param.interval.description": "ポーリング間隔 (秒単位) (最小 10)。",
     "param.label.description": "人間が読めるラベル (例: 「リビング_照明」)。",
     "param.on_change_prompt.description": "状態が変化したときの LLM のオプションのプロンプト。",
-    "param.fmt.description": "形式: json またはテキスト。",
     "msg.subscribed": "SwitchBot サブスクリプションが有効です: id={id}、{label}",
     "err.dev_required": "device_id (dev) は必須です。",
     "x_search_terms": [
@@ -260,7 +245,6 @@
     "param.interval.description": "폴링 간격(초)(최소 10)",
     "param.label.description": "사람이 읽을 수 있는 라벨(예: '리빙_조명')",
     "param.on_change_prompt.description": "상태가 변경될 때 LLM에 대한 선택적 프롬프트입니다.",
-    "param.fmt.description": "형식: json 또는 텍스트.",
     "msg.subscribed": "SwitchBot 구독 활성: id={id}, {label}",
     "err.dev_required": "device_id(dev)가 필요합니다.",
     "x_search_terms": [
@@ -277,7 +261,6 @@
     "param.interval.description": "Санал авах интервал секундээр (хамгийн багадаа 10).",
     "param.label.description": "Хүн унших боломжтой шошго (жишээ нь: 'リビング_照明').",
     "param.on_change_prompt.description": "Төлөв өөрчлөгдөх үед LLM-д зориулсан нэмэлт сануулга.",
-    "param.fmt.description": "Формат: json эсвэл текст.",
     "msg.subscribed": "SwitchBot захиалга идэвхтэй: id={id}, {label}",
     "err.dev_required": "device_id (dev) шаардлагатай.",
     "x_search_terms": [
@@ -294,7 +277,6 @@
     "param.interval.description": "मतदान मध्यांतर सेकंदात (किमान 10).",
     "param.label.description": "मानवी-वाचनीय लेबल (उदा. 'リビング_照明').",
     "param.on_change_prompt.description": "जेव्हा स्थिती बदलते तेव्हा LLM साठी पर्यायी प्रॉम्प्ट.",
-    "param.fmt.description": "स्वरूप: json किंवा मजकूर.",
     "msg.subscribed": "SwitchBot सदस्यता सक्रिय: id={id}, {label}",
     "err.dev_required": "device_id (dev) आवश्यक आहे.",
     "x_search_terms": [
@@ -311,7 +293,6 @@
     "param.interval.description": "Pollingintervall i sekunder (minimum 10).",
     "param.label.description": "Etikett som kan leses av mennesker (f.eks. 'リビング_照明').",
     "param.on_change_prompt.description": "Valgfri melding om LLM når tilstanden endres.",
-    "param.fmt.description": "Format: json eller tekst.",
     "msg.subscribed": "SwitchBot-abonnement aktivt: id={id}, {label}",
     "err.dev_required": "device_id (dev) er påkrevd.",
     "x_search_terms": [
@@ -328,7 +309,6 @@
     "param.interval.description": "Polling-interval in seconden (minimaal 10).",
     "param.label.description": "Voor mensen leesbaar label (bijv. 'リビング_照明').",
     "param.on_change_prompt.description": "Optionele prompt voor LLM wanneer de status verandert.",
-    "param.fmt.description": "Formaat: json of tekst.",
     "msg.subscribed": "SwitchBot-abonnement actief: id={id}, {label}",
     "err.dev_required": "device_id (dev) is vereist.",
     "x_search_terms": [
@@ -345,7 +325,6 @@
     "param.interval.description": "Interwał odpytywania w sekundach (minimum 10).",
     "param.label.description": "Etykieta czytelna dla człowieka (np. „リビング_照明”).",
     "param.on_change_prompt.description": "Opcjonalny monit o LLM w przypadku zmiany stanu.",
-    "param.fmt.description": "Format: json lub tekst.",
     "msg.subscribed": "Aktywna subskrypcja SwitchBota: id={id}, {label}",
     "err.dev_required": "id_urządzenia (dev) jest wymagany.",
     "x_search_terms": [
@@ -362,7 +341,6 @@
     "param.interval.description": "Intervalo de pesquisa em segundos (mínimo 10).",
     "param.label.description": "Rótulo legível por humanos (por exemplo, 'リビング_照明').",
     "param.on_change_prompt.description": "Solicitação opcional para LLM quando o estado muda.",
-    "param.fmt.description": "Formato: json ou texto.",
     "msg.subscribed": "Assinatura SwitchBot ativa: id={id}, {label}",
     "err.dev_required": "device_id (dev) é obrigatório.",
     "x_search_terms": [
@@ -379,7 +357,6 @@
     "param.interval.description": "Intervalo de pesquisa em segundos (mínimo 10).",
     "param.label.description": "Rótulo legível por humanos (por exemplo, 'リビング_照明').",
     "param.on_change_prompt.description": "Solicitação opcional para LLM quando o estado muda.",
-    "param.fmt.description": "Formato: json ou texto.",
     "msg.subscribed": "Assinatura SwitchBot ativa: id={id}, {label}",
     "err.dev_required": "device_id (dev) é obrigatório.",
     "x_search_terms": [
@@ -396,7 +373,6 @@
     "param.interval.description": "Interval de sondare în secunde (minim 10).",
     "param.label.description": "Etichetă care poate fi citită de om (de exemplu, „リビング_照明”).",
     "param.on_change_prompt.description": "Solicitare opțională pentru LLM atunci când starea se schimbă.",
-    "param.fmt.description": "Format: json sau text.",
     "msg.subscribed": "Abonament SwitchBot activ: id={id}, {label}",
     "err.dev_required": "device_id (dev) este necesar.",
     "x_search_terms": [
@@ -413,7 +389,6 @@
     "param.interval.description": "Интервал опроса в секундах (минимум 10).",
     "param.label.description": "Читаемая человеком этикетка (например, «リビング_照明»).",
     "param.on_change_prompt.description": "Дополнительный запрос LLM при изменении состояния.",
-    "param.fmt.description": "Формат: json или текст.",
     "msg.subscribed": "Активна подписка на SwitchBot: id={id}, {label}",
     "err.dev_required": "Device_id (dev) является обязательным.",
     "x_search_terms": [
@@ -430,7 +405,6 @@
     "param.interval.description": "Pollingintervall i sekunder (minst 10).",
     "param.label.description": "Människoläsbar etikett (t.ex. 'リビング_照明').",
     "param.on_change_prompt.description": "Valfri uppmaning om LLM när tillståndet ändras.",
-    "param.fmt.description": "Format: json eller text.",
     "msg.subscribed": "SwitchBot-prenumeration aktiv: id={id}, {label}",
     "err.dev_required": "device_id (dev) krävs.",
     "x_search_terms": [
@@ -447,7 +421,6 @@
     "param.interval.description": "Muda wa upigaji kura katika sekunde (angalau 10).",
     "param.label.description": "Lebo inayoweza kusomeka na binadamu (k.m. 'リビング_照明').",
     "param.on_change_prompt.description": "Kidokezo cha hiari kwa LLM hali inapobadilika.",
-    "param.fmt.description": "Umbizo: json au maandishi.",
     "msg.subscribed": "Usajili wa SwitchBot unatumika: id={id}, {label}",
     "err.dev_required": "device_id (dev) inahitajika.",
     "x_search_terms": [
@@ -464,7 +437,6 @@
     "param.interval.description": "ช่วงเวลาการโพลเป็นวินาที (ขั้นต่ำ 10)",
     "param.label.description": "ป้ายกำกับที่มนุษย์สามารถอ่านได้ (เช่น 'リビング_foto明')",
     "param.on_change_prompt.description": "ตัวเลือกพร้อมท์สำหรับ LLM เมื่อสถานะเปลี่ยนแปลง",
-    "param.fmt.description": "รูปแบบ: json หรือข้อความ",
     "msg.subscribed": "การสมัครใช้งาน SwitchBot ใช้งานอยู่: id={id}, {label}",
     "err.dev_required": "จำเป็นต้องมี device_id (dev)",
     "x_search_terms": [
@@ -481,7 +453,6 @@
     "param.interval.description": "Saniye cinsinden yoklama aralığı (minimum 10).",
     "param.label.description": "İnsanların okuyabileceği etiket (ör. 'リビング_照明').",
     "param.on_change_prompt.description": "Durum değiştiğinde LLM için isteğe bağlı istem.",
-    "param.fmt.description": "Biçim: json veya metin.",
     "msg.subscribed": "SwitchBot aboneliği etkin: id={id}, {label}",
     "err.dev_required": "Device_id (dev) gereklidir.",
     "x_search_terms": [
@@ -498,7 +469,6 @@
     "param.interval.description": "Інтервал опитування в секундах (мінімум 10).",
     "param.label.description": "Зрозуміла мітка (наприклад, \"リビング_照明\").",
     "param.on_change_prompt.description": "Додатковий запит для LLM, коли стан змінюється.",
-    "param.fmt.description": "Формат: json або текстовий.",
     "msg.subscribed": "Підписка на SwitchBot активна: id={id}, {label}",
     "err.dev_required": "device_id (dev) потрібен.",
     "x_search_terms": [
@@ -515,7 +485,6 @@
     "param.interval.description": "Khoảng thời gian bỏ phiếu tính bằng giây (tối thiểu 10).",
     "param.label.description": "Nhãn mà con người có thể đọc được (ví dụ: 'リビング_照明').",
     "param.on_change_prompt.description": "Lời nhắc tùy chọn cho LLM khi trạng thái thay đổi.",
-    "param.fmt.description": "Định dạng: json hoặc văn bản.",
     "msg.subscribed": "Đăng ký SwitchBot đang hoạt động: id={id}, {label}",
     "err.dev_required": "device_id (dev) là bắt buộc.",
     "x_search_terms": [
@@ -532,7 +501,6 @@
     "param.interval.description": "轮询间隔（以秒为单位）（最小 10）。",
     "param.label.description": "人类可读的标签（例如“ribingu_照明”）。",
     "param.on_change_prompt.description": "状态更改时 LLM 的可选提示。",
-    "param.fmt.description": "格式：json 或文本。",
     "msg.subscribed": "SwitchBot 订阅有效：id={id}、{label}",
     "err.dev_required": "device_id (dev) 是必需的。",
     "x_search_terms": [
@@ -549,7 +517,6 @@
     "param.interval.description": "輪詢間隔（以秒為單位）（最小 10）。",
     "param.label.description": "人類可讀的標籤（例如“ribingu_照明”）。",
     "param.on_change_prompt.description": "狀態變更時 LLM 的可選提示。",
-    "param.fmt.description": "格式：json 或文字。",
     "msg.subscribed": "SwitchBot 訂閱有效：id={id}、{label}",
     "err.dev_required": "device_id (dev) 是必要的。",
     "x_search_terms": [
@@ -566,7 +533,6 @@
     "param.interval.description": "Ang pagitan ng botohan sa mga segundo (minimum na 10).",
     "param.label.description": "Label na nababasa ng tao (hal. 'リビング_照明').",
     "param.on_change_prompt.description": "Opsyonal na prompt para sa LLM kapag nagbago ang estado.",
-    "param.fmt.description": "Format: json o text.",
     "msg.subscribed": "Aktibo ang subscription sa SwitchBot: id={id}, {label}",
     "err.dev_required": "device_id (dev) ay kinakailangan.",
     "x_search_terms": [
@@ -584,7 +550,6 @@
     "param.interval.description": "Selang pengundian dalam saat (minimum 10).",
     "param.label.description": "Label boleh dibaca manusia (cth. 'リビング_照明').",
     "param.on_change_prompt.description": "Gesaan pilihan untuk LLM apabila keadaan berubah.",
-    "param.fmt.description": "Format: json atau teks.",
     "msg.subscribed": "Langganan SwitchBot aktif: id={id}, {label}",
     "err.dev_required": "device_id (dev) diperlukan.",
     "x_search_terms": [
@@ -601,7 +566,6 @@
     "param.interval.description": "Polling-interval i sekunder (minimum 10).",
     "param.label.description": "Etiket, der kan læses af mennesker (f.eks. \"リビング_照明\").",
     "param.on_change_prompt.description": "Valgfri meddelelse om LLM, når tilstanden ændres.",
-    "param.fmt.description": "Format: json eller tekst.",
     "msg.subscribed": "SwitchBot-abonnement aktivt: id={id}, {label}",
     "err.dev_required": "device_id (dev) er påkrævet.",
     "x_search_terms": [
@@ -618,7 +582,6 @@
     "param.interval.description": "Pollingintervall i sekunder (minimum 10).",
     "param.label.description": "Etikett som kan leses av mennesker (f.eks. 'リビング_照明').",
     "param.on_change_prompt.description": "Valgfri melding om LLM når tilstanden endres.",
-    "param.fmt.description": "Format: json eller tekst.",
     "msg.subscribed": "SwitchBot-abonnement aktivt: id={id}, {label}",
     "err.dev_required": "device_id (dev) er påkrevd.",
     "x_search_terms": [

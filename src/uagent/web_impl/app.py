@@ -30,6 +30,8 @@ except ImportError:
     from fastapi.staticfiles import StaticFiles
     from fastapi.templating import Jinja2Templates
 
+from ..fastapi_compat import telemetry_off_kwargs
+
 
 @asynccontextmanager
 async def _web_lifespan(_app):
@@ -73,7 +75,7 @@ async def _web_lifespan(_app):
                     pass
 
 
-app = FastAPI(title="uag Web", lifespan=_web_lifespan)
+app = FastAPI(title="uag Web", lifespan=_web_lifespan, **telemetry_off_kwargs())
 app.add_middleware(BrowserIdentityCookieMiddleware)
 
 # Python's Windows MIME registry commonly identifies ``.mjs`` as plain text.

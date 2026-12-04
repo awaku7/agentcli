@@ -31,6 +31,8 @@ except ImportError:
     from fastapi import Depends, FastAPI, Request
     from fastapi.responses import JSONResponse, StreamingResponse
 
+from ..fastapi_compat import telemetry_off_kwargs
+
 from ..decision.settings import (
     add_decision_provider_argument,
     configure_decision_settings,
@@ -235,7 +237,7 @@ def build_app(
             if shutdown_callback is not None:
                 await shutdown_callback()
 
-    app = FastAPI(title=_("uagent A2A"), lifespan=_lifespan)
+    app = FastAPI(title=_("uagent A2A"), lifespan=_lifespan, **telemetry_off_kwargs())
     app.state.credential_store = credential_store or get_default_credential_store()
     app.state.sandbox_session_manager = sandbox_manager
     if sandbox_manager is not None:
