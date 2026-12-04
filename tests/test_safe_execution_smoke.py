@@ -32,22 +32,19 @@ def test_db_query_select_and_pragma(repo_tmp_path: Path) -> None:
     out_select = run_tool({"db_path": str(db), "sql": "SELECT id, name FROM t"})
     assert isinstance(out_select, str)
     assert "alice" in out_select
-    # Tool returns a human-readable header plus JSONL rows.
-    row_lines = [
-        line
-        for line in out_select.splitlines()
-        if line.startswith("{") and "alice" in line
-    ]
-    assert row_lines
-    row = json.loads(row_lines[0])
-    assert row["name"] == "alice"
+    # Tool returns the standard envelope; rows live under "d".
+    obj_select = json.loads(out_select)
+    assert obj_select["ok"] is True
+    rows = obj_select["d"]["rows"]
+    assert rows
+    assert rows[0]["name"] == "alice"
 
     out_pragma = run_tool({"db_path": str(db), "sql": "PRAGMA table_info(t)"})
     assert isinstance(out_pragma, str)
     assert "name" in out_pragma
-    pragma_rows = [
-        json.loads(line) for line in out_pragma.splitlines() if line.startswith("{")
-    ]
+    obj_pragma = json.loads(out_pragma)
+    assert obj_pragma["ok"] is True
+    pragma_rows = obj_pragma["d"]["rows"]
     assert any(c.get("name") == "name" for c in pragma_rows)
 
 
@@ -177,10 +174,12 @@ def test_recalc_excel_dry_run_defaults(repo_tmp_path: Path) -> None:
         }
     )
     obj = json.loads(out)
-    assert obj["count"] == 1
-    assert obj["dry_run"] is True
-    assert obj["backup"] is False
-    assert len(obj["targets"]) == 1
+    assert obj["ok"] is True
+    payload = obj["d"]
+    assert payload["count"] == 1
+    assert payload["dry_run"] is True
+    assert payload["backup"] is False
+    assert len(payload["targets"]) == 1
 
 
 def test_batch_state_init_and_load_smoke(
