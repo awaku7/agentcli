@@ -19,8 +19,8 @@ if TYPE_CHECKING:
     from bs4 import BeautifulSoup
 
 from ..runtime.spinner import stop_quietly as _spinner_stop_quietly
-from ..runtime.tool_execution_result import ToolExecutionText
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -52,6 +52,9 @@ BUSY_LABEL = True
 TOOL_SPEC: dict[str, Any] = {
     "computer_use_conflict": True,
     "external_data": True,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "type": "function",
     "x_parallel_safe": True,
     "tool_level": 1,
@@ -371,10 +374,20 @@ def _content_note(content_type: str, extract: str) -> str:
         return ""
     if "text/html" in content_type:
         return (
-            "\n\n[Note: This page was fetched via HTTP GET and may not reflect JavaScript-rendered content. "
-            "Consider using browser_playwright for full rendering.]"
+            "This page was fetched via HTTP GET and may not reflect "
+            "JavaScript-rendered content. Consider using browser_playwright "
+            "for full rendering."
         )
     return ""
+
+
+def _fetched(result: str, content_type: str, extract: str) -> str:
+    """Wrap extracted content in the standard result envelope."""
+    return make_std_response(
+        True,
+        _content_note(content_type, extract) or "fetched",
+        {"content": result, "mime_type": content_type},
+    )
 
 
 def run_tool(args: dict[str, Any]) -> str:
@@ -465,14 +478,14 @@ def run_tool(args: dict[str, Any]) -> str:
             save_path = Path(save_as).resolve()
             save_path.parent.mkdir(parents=True, exist_ok=True)
             save_path.write_bytes(content)
-            return json.dumps(
+            return make_std_response(
+                True,
+                f"saved to {save_path} ({len(content)} bytes)",
                 {
-                    "ok": True,
-                    "saved_to": str(save_path),
+                    "saved_path": str(save_path),
                     "size": len(content),
                     "mime_type": content_type,
                 },
-                ensure_ascii=False,
             )
 
         # --- text extraction modes ---
@@ -480,7 +493,7 @@ def run_tool(args: dict[str, Any]) -> str:
 
         if extract == "head":
             result = _truncate_chars(text, max_chars)
-            return ToolExecutionText(result + _content_note(content_type, extract))
+            return _fetched(result, content_type, extract)
 
         if extract in ("text", "html", "markdown"):
             soup = _load_bs4().BeautifulSoup(text, "html.parser")
@@ -492,71 +505,54 @@ def run_tool(args: dict[str, Any]) -> str:
             elif extract == "markdown":
                 extracted = _html_to_markdown(el)
             result = _truncate_chars(extracted, max_chars)
-            return ToolExecutionText(result + _content_note(content_type, extract))
+            return _fetched(result, content_type, extract)
 
         if extract == "json":
             try:
                 doc = json.loads(text)
             except Exception as e:
-                return json.dumps(
-                    {
-                        "ok": False,
-                        "error": f"json parse failed: {type(e).__name__}: {e}",
-                    },
-                    ensure_ascii=False,
+                return make_std_response(
+                    False, f"json parse failed: {type(e).__name__}: {e}"
                 )
 
             if json_pointer:
                 try:
                     doc = _json_pointer_get(doc, json_pointer)
                 except Exception as e:
-                    return json.dumps(
-                        {
-                            "ok": False,
-                            "error": f"json_pointer failed: {type(e).__name__}: {e}",
-                        },
-                        ensure_ascii=False,
+                    return make_std_response(
+                        False, f"json_pointer failed: {type(e).__name__}: {e}"
                     )
 
             result = _truncate_chars(json.dumps(doc, ensure_ascii=False), max_chars)
-            return ToolExecutionText(result + _content_note(content_type, extract))
+            return _fetched(result, content_type, extract)
 
-        return json.dumps(
-            {
-                "ok": False,
-                "error": f"invalid extract: {extract}",
-            },
-            ensure_ascii=False,
+        return make_std_response(
+            False, f"invalid extract: {extract}", status="invalid_args"
         )
 
     except HTTPError as e:
-        return json.dumps(
-            {
-                "ok": False,
-                "status_code": e.code,
-                "error": f"HTTP Error {e.code}: {e.reason}" + _browser_suggestion(),
-            },
-            ensure_ascii=False,
+        return make_std_response(
+            False,
+            f"HTTP Error {e.code}: {e.reason}" + _browser_suggestion(),
+            {"status_code": e.code},
         )
     except URLError as e:
         msg = str(e.reason)
         if _is_ssl_error(e):
             msg = "SSL error: " + msg
-        payload: dict[str, Any] = {
-            "ok": False,
-            "error": f"URL Error: {msg}" + _browser_suggestion(),
-        }
-        if isinstance(e.reason, TimeoutError) or "timed out" in msg.lower():
-            payload["st"] = "tout"
-        return json.dumps(payload, ensure_ascii=False)
+        timed_out = isinstance(e.reason, TimeoutError) or "timed out" in msg.lower()
+        return make_std_response(
+            False,
+            f"URL Error: {msg}" + _browser_suggestion(),
+            status="timeout" if timed_out else None,
+        )
     except Exception as e:
         msg = str(e)
         if _is_ssl_error(e):
             msg = "SSL error: " + msg
-        payload = {
-            "ok": False,
-            "error": msg + _browser_suggestion(),
-        }
-        if isinstance(e, TimeoutError) or "timed out" in msg.lower():
-            payload["st"] = "tout"
-        return json.dumps(payload, ensure_ascii=False)
+        timed_out = isinstance(e, TimeoutError) or "timed out" in msg.lower()
+        return make_std_response(
+            False,
+            msg + _browser_suggestion(),
+            status="timeout" if timed_out else None,
+        )

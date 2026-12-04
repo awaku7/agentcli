@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
@@ -20,17 +21,21 @@ def _set_timer_module(monkeypatch: pytest.MonkeyPatch):
 def test_set_timer_rejects_non_integer_seconds(monkeypatch: pytest.MonkeyPatch) -> None:
     set_timer_tool = _set_timer_module(monkeypatch)
 
-    out = set_timer_tool.run_tool({"seconds": "abc"})
-    assert out.startswith("[set_timer error]")
-    assert "abc" in out
+    payload = json.loads(set_timer_tool.run_tool({"seconds": "abc"}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+    assert payload["msg"].startswith("[set_timer error]")
+    assert "abc" in payload["msg"]
 
 
 def test_set_timer_rejects_negative_seconds(monkeypatch: pytest.MonkeyPatch) -> None:
     set_timer_tool = _set_timer_module(monkeypatch)
 
-    out = set_timer_tool.run_tool({"seconds": -1})
-    assert out.startswith("[set_timer error]")
-    assert "-1" in out
+    payload = json.loads(set_timer_tool.run_tool({"seconds": -1}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+    assert payload["msg"].startswith("[set_timer error]")
+    assert "-1" in payload["msg"]
 
 
 def test_set_timer_creates_persistent_schedule_with_prompt(
@@ -60,8 +65,11 @@ def test_set_timer_creates_persistent_schedule_with_prompt(
     )
 
     item = captured["item"]
-    assert out.startswith("[set_timer]")
-    assert "auto" in out
+    payload = json.loads(out)
+    assert payload["ok"] is True
+    assert payload["msg"].startswith("[set_timer]")
+    assert "auto" in payload["msg"]
+    assert payload["d"]["schedule_id"] == item.id
     assert item.message == "done"
     assert item.llm_prompt == "auto"
     assert item.enabled is True
@@ -91,7 +99,9 @@ def test_set_timer_defaults_message_and_prompt(monkeypatch: pytest.MonkeyPatch) 
     out = set_timer_tool.run_tool({"seconds": 0})
 
     item = captured["item"]
-    assert out.startswith("[set_timer]")
+    payload = json.loads(out)
+    assert payload["ok"] is True
+    assert payload["msg"].startswith("[set_timer]")
     assert item.message == "Timer finished"
     assert item.llm_prompt == ""
     assert item.at == set_timer_tool.format_iso_datetime(fixed_now)
@@ -119,7 +129,9 @@ def test_set_timer_creates_direct_tool_schedule(
     )
 
     item = captured["item"]
-    assert out.startswith("[set_timer]")
+    payload = json.loads(out)
+    assert payload["ok"] is True
+    assert payload["msg"].startswith("[set_timer]")
     assert item.execution_mode == "direct"
     assert item.target_tool == "calculator"
     assert item.target_args == {"expression": "2+2"}
@@ -135,7 +147,10 @@ def test_set_timer_rejects_direct_os_schedule(monkeypatch: pytest.MonkeyPatch) -
             "target_tool": "calculator",
         }
     )
-    assert "not supported" in out
+    payload = json.loads(out)
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+    assert "not supported" in payload["msg"]
 
 
 def test_screenshot_errors_when_pyautogui_missing(

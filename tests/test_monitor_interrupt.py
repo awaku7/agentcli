@@ -68,5 +68,7 @@ def test_echonet_monitor_stops_on_interrupt(monkeypatch):
         timer.cancel()
     elapsed = time.monotonic() - started
     payload = json.loads(out)
-    assert payload["stopped_reason"] == "interrupted"
+    assert payload["ok"] is False
+    assert payload["st"] == "tout"
+    assert payload["d"]["stopped_reason"] == "interrupted"
     assert elapsed < 20.0

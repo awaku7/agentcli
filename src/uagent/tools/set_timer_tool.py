@@ -14,6 +14,7 @@ from ..scheduler import (
     scheduler_instance_id,
 )
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 from .os_scheduler_helper import (
     create_os_schedule,
     delete_os_schedule,
@@ -26,6 +27,9 @@ BUSY_LABEL = False
 
 TOOL_SPEC: dict[str, Any] = {
     "type": "function",
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "tool_level": 1,
     "function": {
         "name": "set_timer",
@@ -166,16 +170,24 @@ def _run_create(args: dict[str, Any]) -> str:
     try:
         seconds = int(raw_seconds)
     except Exception:
-        return _(
-            "err.seconds_invalid",
-            default="[set_timer error] seconds could not be interpreted as an integer: {raw}",
-        ).format(raw=repr(raw_seconds))
+        return make_std_response(
+            False,
+            _(
+                "err.seconds_invalid",
+                default="[set_timer error] seconds could not be interpreted as an integer: {raw}",
+            ).format(raw=repr(raw_seconds)),
+            status="invalid_args",
+        )
 
     if seconds < 0:
-        return _(
-            "err.seconds_negative",
-            default="[set_timer error] seconds must be 0 or greater: {val}",
-        ).format(val=seconds)
+        return make_std_response(
+            False,
+            _(
+                "err.seconds_negative",
+                default="[set_timer error] seconds must be 0 or greater: {val}",
+            ).format(val=seconds),
+            status="invalid_args",
+        )
 
     raw_message = args.get("message")
     message = (
@@ -199,9 +211,13 @@ def _run_create(args: dict[str, Any]) -> str:
 
     execution_mode = str(args.get("execution_mode") or "llm").strip().lower()
     if execution_mode not in {"llm", "direct"}:
-        return _(
-            "err.execution_mode_invalid",
-            default="[set_timer error] execution_mode must be 'llm' or 'direct'",
+        return make_std_response(
+            False,
+            _(
+                "err.execution_mode_invalid",
+                default="[set_timer error] execution_mode must be 'llm' or 'direct'",
+            ),
+            status="invalid_args",
         )
     target_tool = str(args.get("target_tool") or "").strip()
     target_args = args.get("target_args") or {}
@@ -209,28 +225,44 @@ def _run_create(args: dict[str, Any]) -> str:
         try:
             target_args = json.loads(target_args)
         except (TypeError, ValueError):
-            return _(
-                "err.target_args_json",
-                default="[set_timer error] target_args must be a JSON object",
+            return make_std_response(
+                False,
+                _(
+                    "err.target_args_json",
+                    default="[set_timer error] target_args must be a JSON object",
+                ),
+                status="invalid_args",
             )
     if not isinstance(target_args, dict):
-        return _(
-            "err.target_args_type",
-            default="[set_timer error] target_args must be an object",
+        return make_std_response(
+            False,
+            _(
+                "err.target_args_type",
+                default="[set_timer error] target_args must be an object",
+            ),
+            status="invalid_args",
         )
     if execution_mode == "direct" and not target_tool:
-        return _(
-            "err.target_tool_required",
-            default="[set_timer error] target_tool is required for execution_mode=direct",
+        return make_std_response(
+            False,
+            _(
+                "err.target_tool_required",
+                default="[set_timer error] target_tool is required for execution_mode=direct",
+            ),
+            status="invalid_args",
         )
 
     os_persist = bool(args.get("os_persist", False))
 
     if os_persist:
         if execution_mode == "direct":
-            return _(
-                "err.direct_os_persist",
-                default="[set_timer error] direct execution is not supported with os_persist=True",
+            return make_std_response(
+                False,
+                _(
+                    "err.direct_os_persist",
+                    default="[set_timer error] direct execution is not supported with os_persist=True",
+                ),
+                status="invalid_args",
             )
         return _run_create_os(seconds, message, llm_prompt, required_tools)
     return _run_create_internal(
@@ -285,14 +317,18 @@ def _run_create_internal(
     )
     SchedulerStore().add_item(schedule)
 
-    return _(
-        "out.ok_internal",
-        default="[set_timer] Timer set for {seconds} seconds: {message} (schedule_id={schedule_id}, on_timeout_prompt={prompt})",
-    ).format(
-        seconds=seconds,
-        message=message,
-        schedule_id=schedule.id,
-        prompt=repr(llm_prompt or None),
+    return make_std_response(
+        True,
+        _(
+            "out.ok_internal",
+            default="[set_timer] Timer set for {seconds} seconds: {message} (schedule_id={schedule_id}, on_timeout_prompt={prompt})",
+        ).format(
+            seconds=seconds,
+            message=message,
+            schedule_id=schedule.id,
+            prompt=repr(llm_prompt or None),
+        ),
+        {"schedule_id": schedule.id},
     )
 
 
@@ -316,19 +352,27 @@ def _run_create_os(
     )
 
     if result.get("ok"):
-        return _(
-            "out.ok_os",
-            default="[set_timer] OS schedule created: {job_name}. Fires at {at}. Command: {cmd}",
-        ).format(
-            job_name=result["job_name"],
-            at=format_iso_datetime(at_dt),
-            cmd=result.get("raw_output", ""),
+        return make_std_response(
+            True,
+            _(
+                "out.ok_os",
+                default="[set_timer] OS schedule created: {job_name}. Fires at {at}. Command: {cmd}",
+            ).format(
+                job_name=result["job_name"],
+                at=format_iso_datetime(at_dt),
+                cmd=result.get("raw_output", ""),
+            ),
+            {"job_name": result["job_name"]},
         )
     else:
-        return _(
-            "err.os_schedule_failed",
-            default="[set_timer error] Failed to create OS schedule: {msg}",
-        ).format(msg=result.get("message", "Unknown error"))
+        return make_std_response(
+            False,
+            _(
+                "err.os_schedule_failed",
+                default="[set_timer error] Failed to create OS schedule: {msg}",
+            ).format(msg=result.get("message", "Unknown error")),
+            status="timeout" if result.get("st") == "tout" else None,
+        )
 
 
 def _run_delete(args: dict[str, Any]) -> str:
@@ -336,46 +380,70 @@ def _run_delete(args: dict[str, Any]) -> str:
     if schedule_id:
         deleted = SchedulerStore().delete_item(schedule_id)
         if deleted:
-            return _(
-                "out.internal_delete_ok",
-                default="[set_timer] Internal schedule deleted: {schedule_id}",
-            ).format(schedule_id=schedule_id)
-        return _(
-            "err.internal_delete_not_found",
-            default="[set_timer error] Internal schedule not found: {schedule_id}",
-        ).format(schedule_id=schedule_id)
+            return make_std_response(
+                True,
+                _(
+                    "out.internal_delete_ok",
+                    default="[set_timer] Internal schedule deleted: {schedule_id}",
+                ).format(schedule_id=schedule_id),
+                {"schedule_id": schedule_id},
+            )
+        return make_std_response(
+            False,
+            _(
+                "err.internal_delete_not_found",
+                default="[set_timer error] Internal schedule not found: {schedule_id}",
+            ).format(schedule_id=schedule_id),
+        )
 
     job_name = str(args.get("job_name") or "").strip()
     if not job_name:
-        return _(
-            "err.job_name_required",
-            default="[set_timer error] job_name is required for action=delete.",
+        return make_std_response(
+            False,
+            _(
+                "err.job_name_required",
+                default="[set_timer error] job_name is required for action=delete.",
+            ),
+            status="invalid_args",
         )
 
     result = delete_os_schedule(job_name)
 
     if result.get("ok"):
-        return _(
-            "out.delete_ok",
-            default="[set_timer] OS schedule deleted: {job_name}",
-        ).format(job_name=job_name)
+        return make_std_response(
+            True,
+            _(
+                "out.delete_ok",
+                default="[set_timer] OS schedule deleted: {job_name}",
+            ).format(job_name=job_name),
+            {"job_name": job_name},
+        )
     else:
-        return _(
-            "err.delete_failed",
-            default="[set_timer error] Failed to delete OS schedule: {msg}",
-        ).format(msg=result.get("message", "Unknown error"))
+        return make_std_response(
+            False,
+            _(
+                "err.delete_failed",
+                default="[set_timer error] Failed to delete OS schedule: {msg}",
+            ).format(msg=result.get("message", "Unknown error")),
+            status="timeout" if result.get("st") == "tout" else None,
+        )
 
 
 def _run_list() -> str:
     internal = SchedulerStore().list_items()
     os_schedules = list_os_schedules()
     if not internal and not os_schedules:
-        return _(
-            "out.list_empty",
-            default="[set_timer] No schedules found.",
+        return make_std_response(
+            True,
+            _(
+                "out.list_empty",
+                default="[set_timer] No schedules found.",
+            ),
+            {"internal": [], "os": []},
         )
 
     lines: list[str] = [_("out.list_header", default="[set_timer] Schedules:")]
+    internal_data: list[dict[str, Any]] = []
     for item in internal:
         lines.append(
             _(
@@ -383,6 +451,10 @@ def _run_list() -> str:
                 default="  - internal: {schedule_id} at {at} ({mode})",
             ).format(schedule_id=item.id, at=item.at, mode=item.execution_mode)
         )
+        internal_data.append(
+            {"schedule_id": item.id, "at": item.at, "mode": item.execution_mode}
+        )
+    os_data: list[dict[str, Any]] = []
     for schedule in os_schedules:
         lines.append(
             _(
@@ -390,4 +462,7 @@ def _run_list() -> str:
                 default="  - OS: {job_name}",
             ).format(job_name=schedule.get("job_name", "?"))
         )
-    return "\n".join(lines)
+        os_data.append({"job_name": schedule.get("job_name", "?")})
+    return make_std_response(
+        True, "\n".join(lines), {"internal": internal_data, "os": os_data}
+    )

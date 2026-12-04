@@ -209,7 +209,7 @@ def test_fetch_url_timeout_has_st_code(monkeypatch) -> None:
     assert _tool_result_status(payload) == "timeout"
 
 
-def test_fetch_url_plain_url_error_has_no_st_code(monkeypatch) -> None:
+def test_fetch_url_plain_url_error_is_a_plain_failure(monkeypatch) -> None:
     def fake_urlopen(req, *args, **kwargs):
         raise urllib.error.URLError("Name or service not known")
 
@@ -218,5 +218,34 @@ def test_fetch_url_plain_url_error_has_no_st_code(monkeypatch) -> None:
         fetch_url_tool.run_tool({"url": "http://nonexistent.invalid/"})
     )
     assert payload["ok"] is False
-    assert "st" not in payload
+    assert payload["st"] == "err"
+    assert "error" not in payload
     assert _tool_result_status(payload) == "failed"
+
+
+def test_migrated_tools_carry_the_std_mark() -> None:
+    from uagent.tools import echonet_monitor_tool, fetch_url_tool, set_timer_tool
+
+    assert fetch_url_tool.TOOL_SPEC["std"] == 1
+    assert set_timer_tool.TOOL_SPEC["std"] == 1
+    # echonet_monitor keeps a plain-text mode (fmt=text) whose returns are
+    # text with an explicit status, not the envelope, so it is not marked.
+    assert "std" not in echonet_monitor_tool.TOOL_SPEC
+
+
+def test_echonet_monitor_missing_ip_is_invalid_args() -> None:
+    from uagent.tools import echonet_monitor_tool
+
+    payload = json.loads(echonet_monitor_tool.run_tool({}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+    assert _tool_result_status(payload) == "invalid_args"
+
+
+def test_set_timer_bad_seconds_is_invalid_args() -> None:
+    from uagent.tools import set_timer_tool
+
+    payload = json.loads(set_timer_tool.run_tool({"seconds": "abc"}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+    assert _tool_result_status(payload) == "invalid_args"
