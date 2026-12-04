@@ -1047,6 +1047,17 @@ def test_legacy_output_contract_cannot_inject_main_text_into_snapshot(
         assert ("PRIVATE MAIN FIELD" in prompts[0]) is (not structured)
 
 
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 @pytest.mark.parametrize("selector", [{"when": "latest"}, {"session_id": "child"}])
 def test_resume_never_queues_internal_child_session(tmp_path, monkeypatch, selector):
     from queue import Queue
@@ -1076,7 +1087,7 @@ def test_resume_never_queues_internal_child_session(tmp_path, monkeypatch, selec
         args = dict(selector)
         if "session_id" in args:
             args["session_id"] = dispatch.source_session_id
-        result = json.loads(session_resume_tool.run_tool(args))
+        result = _payload(session_resume_tool.run_tool(args))
         if "session_id" in args:
             assert result["ok"] is False
             assert queue.empty()

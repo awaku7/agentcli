@@ -108,6 +108,17 @@ class _Store:
         return []
 
 
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 def _run(rows, args):
     queue = Queue()
     init_callbacks(
@@ -118,7 +129,7 @@ def _run(rows, args):
         )
     )
     try:
-        return json.loads(session_resume_tool.run_tool(args)), queue
+        return _payload(session_resume_tool.run_tool(args)), queue
     finally:
         init_callbacks(ToolCallbacks())
 
