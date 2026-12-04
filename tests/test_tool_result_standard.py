@@ -458,3 +458,87 @@ def test_python_exec_envelope_reports_stdout() -> None:
     payload = json.loads(python_exec_tool.run_tool({"code": "print('hello-std')"}))
     assert payload["ok"] is True
     assert "hello-std" in payload["d"]["stdout"]
+
+
+def test_search_web_error_payloads_are_failures(monkeypatch) -> None:
+    from uagent.tools import search_web_tool
+
+    # The implementation reports these cases as {"error": ...} with no
+    # "ok" field; the envelope must not default them to success.
+    missing = json.loads(search_web_tool.run_tool({}))
+    assert missing["ok"] is False
+    assert "query" in missing["msg"]
+
+    def boom(*_args, **_kwargs):
+        raise RuntimeError("backend down")
+
+    monkeypatch.setattr(search_web_tool, "search_web", boom)
+    failed = json.loads(search_web_tool.run_tool({"query": "example"}))
+    assert failed["ok"] is False
+    assert "backend down" in failed["msg"]
+
+
+def test_python_exec_truncation_bounds_the_payload(monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    from uagent.runtime.history import truncate_output
+    from uagent.tools import python_exec_tool
+
+    cb = SimpleNamespace(
+        cmd_encoding="utf-8",
+        python_exec_timeout_ms=120_000,
+        truncate_output=truncate_output,
+    )
+    monkeypatch.setattr(python_exec_tool, "get_callbacks", lambda: cb)
+    monkeypatch.setattr(
+        python_exec_tool.subprocess,
+        "run",
+        lambda *a, **k: SimpleNamespace(
+            returncode=0, stdout="x" * 400_100, stderr="y" * 400_100
+        ),
+    )
+    payload = json.loads(python_exec_tool.run_tool({"code": "print('x')"}))
+    assert payload["ok"] is True
+    assert "[python_exec truncated:" in payload["d"]["stdout"]
+    assert "[python_exec truncated:" in payload["d"]["stderr"]
+    assert len(payload["d"]["stdout"]) < 400_100
+    assert len(payload["d"]["stderr"]) < 400_100
+
+    monkeypatch.setattr(
+        python_exec_tool.subprocess,
+        "run",
+        lambda *a, **k: SimpleNamespace(
+            returncode=2, stdout="x" * 400_100, stderr="error"
+        ),
+    )
+    failed = json.loads(python_exec_tool.run_tool({"code": "raise SystemExit(2)"}))
+    assert failed["ok"] is False
+    assert "[python_exec truncated:" in failed["d"]["stdout"]
+    assert len(failed["d"]["stdout"]) < 400_100
+
+
+def test_pwsh_exec_truncation_bounds_the_payload(monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    from uagent.runtime.history import truncate_output
+    from uagent.tools import pwsh_exec_tool
+
+    cb = SimpleNamespace(
+        cmd_encoding="utf-8",
+        cmd_exec_timeout_ms=120_000,
+        truncate_output=truncate_output,
+    )
+    monkeypatch.setattr(pwsh_exec_tool, "get_callbacks", lambda: cb)
+    monkeypatch.setattr(pwsh_exec_tool.shutil, "which", lambda shell: shell)
+    monkeypatch.setattr(pwsh_exec_tool, "decide_cmd_exec", None)
+    monkeypatch.setattr(
+        pwsh_exec_tool,
+        "run_interruptible",
+        lambda **kwargs: SimpleNamespace(
+            returncode=7, stdout="x" * 400_100, stderr="error"
+        ),
+    )
+    payload = json.loads(pwsh_exec_tool.run_tool({"command": "example"}))
+    assert payload["ok"] is False
+    assert "[pwsh_exec truncated:" in payload["d"]["stdout"]
+    assert len(payload["d"]["stdout"]) < 400_100

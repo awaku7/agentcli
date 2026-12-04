@@ -186,7 +186,7 @@ def run_tool(args: dict[str, Any]) -> str:
         if key not in ("ok", "error")
         and not (key == "message" and isinstance(message, str))
     }
-    if payload.get("ok", True):
+    if payload.get("ok", payload.get("error") is None):
         summary = message if isinstance(message, str) and message else "ok"
         return make_std_response(True, summary, data)
     error = payload.get("error")

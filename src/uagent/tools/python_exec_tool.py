@@ -117,6 +117,13 @@ def _run_python_code(args: dict[str, Any], cb: Any) -> str:
     out_str = proc.stdout or ""
     err_str = proc.stderr or ""
 
+    # Bound the payload itself, on both the success and failure paths:
+    # the envelope carries stdout/stderr in "d", so truncating only the
+    # summary line would let arbitrarily large output through.
+    if cb.truncate_output is not None:
+        out_str = cb.truncate_output("python_exec", out_str, 400_000)
+        err_str = cb.truncate_output("python_exec", err_str, 400_000)
+
     if proc.returncode != 0:
         return make_std_response(
             False,
@@ -125,8 +132,6 @@ def _run_python_code(args: dict[str, Any], cb: Any) -> str:
         )
 
     display = out_str if out_str.strip() else "(no output)"
-    if cb.truncate_output is not None:
-        display = cb.truncate_output("python_exec", display, 400_000)
     return make_std_response(
         True,
         display.splitlines()[0] if display else "(no output)",
