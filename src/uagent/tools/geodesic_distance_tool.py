@@ -164,11 +164,25 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             output["address_b"] = _reverse(lat_b, lon_b, language)
         text = json.dumps(output, ensure_ascii=False)
         callbacks = get_callbacks()
-        return (
-            callbacks.truncate_output("geodesic_distance", text, limit=4000)
-            if callbacks.truncate_output
-            else text
-        )
+        if not callbacks.truncate_output or len(text) <= 4000:
+            return text
+        # Truncate the resolved addresses, not the serialized JSON:
+        # cutting the JSON text would make it unparseable and discard
+        # the calculated distance. The numeric fields are small and
+        # fixed-size, so the addresses hold all the excess.
+        address_keys = [
+            key
+            for key in ("address_a", "address_b")
+            if isinstance(output.get(key), str)
+        ]
+        if not address_keys:
+            return callbacks.truncate_output("geodesic_distance", text, limit=4000)
+        overhead = len(text) - sum(len(output[key]) for key in address_keys)
+        budget = max(0, (4000 - overhead) // len(address_keys))
+        for key in address_keys:
+            if len(output[key]) > budget:
+                output[key] = output[key][:budget]
+        return json.dumps(output, ensure_ascii=False)
     except Exception as exc:
         return json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False)
 
