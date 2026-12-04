@@ -825,3 +825,150 @@ def test_artifact_read_bad_id_uses_the_envelope() -> None:
     payload = json.loads(artifact_read_tool.run_tool({"artifact_id": "!!"}))
     assert payload["ok"] is False
     assert payload["msg"]
+
+
+def test_batch11_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in (
+        "workspace_status",
+        "system_specs",
+        "network_capabilities",
+        "list_windows_titles",
+        "reverse_geocode",
+        "path_alias",
+        "url_alias",
+        "quantities",
+        "zipcode_check",
+        "geodesic_distance",
+        "change_workdir",
+        "add_long_memory",
+        "delete_long_memory",
+        "update_long_memory",
+        "create_tool",
+        "get_env",
+        "date_calc",
+        "generate_prompt",
+        "get_workdir",
+        "get_long_memory",
+    ):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+
+
+def test_get_workdir_uses_the_envelope() -> None:
+    import os
+
+    from uagent.tools import get_workdir_tool
+
+    payload = json.loads(get_workdir_tool.run_tool({}))
+    assert payload["ok"] is True
+    assert payload["d"]["path"] == os.getcwd()
+
+
+def test_add_long_memory_empty_note_is_invalid_args() -> None:
+    from uagent.tools import add_long_memory_tool
+
+    payload = json.loads(add_long_memory_tool.run_tool({"note": "  "}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_date_calc_bad_input_uses_the_envelope() -> None:
+    from uagent.tools import date_calc_tool
+
+    payload = json.loads(date_calc_tool.run_tool({"base_date": "not-a-date"}))
+    assert payload["ok"] is False
+    assert payload["msg"]
+
+
+def test_generate_prompt_json_content_is_not_a_tool_error(repo_tmp_path) -> None:
+    # Generated text is arbitrary file content: a JSON object shaped like
+    # an error payload is still a successful generation and must be kept
+    # whole in d.text, not reinterpreted as a tool failure.
+    from uagent.tools import generate_prompt_tool
+
+    p = repo_tmp_path / "payload.json"
+    content = '{"ok": false, "error": "remote error", "details": "preserve me"}'
+    p.write_text(content, encoding="utf-8")
+
+    payload = json.loads(
+        generate_prompt_tool.run_tool({"path": str(p), "template": "{content}"})
+    )
+    assert payload["ok"] is True
+    assert payload["d"]["text"] == content
+
+
+def test_generate_prompt_missing_file_is_a_tool_error(repo_tmp_path) -> None:
+    from uagent.tools import generate_prompt_tool
+
+    payload = json.loads(
+        generate_prompt_tool.run_tool(
+            {"path": str(repo_tmp_path / "missing.txt"), "template": "{content}"}
+        )
+    )
+    assert payload["ok"] is False
+    assert payload["msg"]
+
+
+def test_reverse_geocode_plain_text_success_uses_the_envelope(monkeypatch) -> None:
+    # A successful Nominatim lookup returns formatted plain text, not JSON;
+    # the boundary must wrap it instead of failing to parse it.
+    from uagent.tools import reverse_geocode_tool
+
+    body = json.dumps(
+        {
+            "display_name": "Tokyo",
+            "lat": "35.0",
+            "lon": "139.0",
+            "address": {"country": "Japan", "city": "Tokyo"},
+            "osm_type": "way",
+            "osm_id": 1,
+            "licence": "ODbL",
+        }
+    ).encode("utf-8")
+
+    class _Resp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def read(self):
+            return body
+
+    monkeypatch.setattr(reverse_geocode_tool, "urlopen", lambda req, timeout=0: _Resp())
+    payload = json.loads(reverse_geocode_tool.run_tool({"lat": 35.0, "lon": 139.0}))
+    assert payload["ok"] is True
+    assert "Tokyo" in payload["d"]["text"]
+
+
+def test_list_windows_titles_error_only_payload_is_a_failure(monkeypatch) -> None:
+    from uagent.tools import list_windows_titles_tool
+
+    monkeypatch.setattr(
+        list_windows_titles_tool,
+        "_run_tool_impl",
+        lambda args: json.dumps({"error": "Unsupported platform: plan9"}),
+    )
+    payload = json.loads(list_windows_titles_tool.run_tool({}))
+    assert payload["ok"] is False
+    assert "Unsupported platform: plan9" in payload["msg"]
+
+
+def test_get_env_required_missing_variable_is_a_failure(monkeypatch) -> None:
+    from uagent.tools import get_env_tool
+
+    monkeypatch.delenv("__UAGENT_TEST_ENV_NOT_SET__", raising=False)
+    payload = json.loads(get_env_tool.run_tool({"name": "__UAGENT_TEST_ENV_NOT_SET__"}))
+    assert payload["ok"] is False
+    assert "is not set" in payload["msg"]
+
+    allowed = json.loads(
+        get_env_tool.run_tool(
+            {"name": "__UAGENT_TEST_ENV_NOT_SET__", "missing_ok": True}
+        )
+    )
+    assert allowed["ok"] is True
+    assert "(not set)" in allowed["d"]["text"]
