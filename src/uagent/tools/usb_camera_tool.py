@@ -406,7 +406,7 @@ def _capture(
     except subprocess.TimeoutExpired:
         return {
             "ok": False,
-            "st": "to",
+            "st": "tout",
             "msg": "Camera capture timed out (15s).",
         }
     except Exception as e:

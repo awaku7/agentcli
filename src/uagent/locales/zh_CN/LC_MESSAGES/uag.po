@@ -5333,5 +5333,5 @@ msgstr "推理 (%(lines)d 行)"
 msgid "Esc: cancel"
 msgstr "Esc: 取消"
 
-msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"to\" for timeout, or \"cx\" for cancelled), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
-msgstr "许多工具会以 JSON 格式返回结果，其中 \"ok\" 表示调用是否成功，\"st\" 是结果代码（\"ok\"、\"err\"、超时的 \"to\" 或取消的 \"cx\"），\"msg\" 是摘要，\"d\" 是详细信息。请根据 \"ok\" 和 \"st\" 判断结果，不要根据 \"d\" 中的措辞判断。"
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for timeout, \"cx\" for cancelled, or \"perm\" for permission denied), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
+msgstr "许多工具会以 JSON 格式返回结果，其中 \"ok\" 表示调用是否成功，\"st\" 是结果代码（\"ok\"、\"err\"、超时的 \"tout\"、取消的 \"cx\" 或权限被拒绝的 \"perm\"），\"msg\" 是摘要，\"d\" 是详细信息。请根据 \"ok\" 和 \"st\" 判断结果，不要根据 \"d\" 中的措辞判断。"

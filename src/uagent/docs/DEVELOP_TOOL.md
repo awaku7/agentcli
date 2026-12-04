@@ -234,17 +234,19 @@ so the outcome of a call is read from fields, never guessed from text:
 
 - `ok` (bool, required): whether the call succeeded.
 - `st` (optional): the outcome code — `ok` (success), `err` (failed),
-  `to` (timeout), `cx` (cancelled). Omitted for a plain success, `err` for
-  a plain failure. Include it for timeouts and cancellations: a timed-out
-  operation returns `{"ok": false, "st": "to", "msg": "..."}`. When
-  present, `st` is what the result classifier trusts, ahead of `ok`/`error`.
+  `tout` (timeout), `cx` (cancelled), `perm` (permission denied). Omitted
+  for a plain success, `err` for a plain failure. Include it for the other
+  outcomes: a timed-out operation returns
+  `{"ok": false, "st": "tout", "msg": "..."}`. When present, `st` is what
+  the result classifier trusts, ahead of `ok`/`error`. New outcome classes
+  are added here as new codes; the envelope shape does not change.
 - `msg`: a short summary; for a failure, what went wrong.
 - `d`: the payload. Its wording is never used to classify the result.
 
 Build the envelope with `make_std_response(ok, msg, data, status=...)` from
 `tools/response_util.py` (the `status` argument takes the long names
-`success` / `failed` / `timeout` / `cancelled`; only the JSON form uses
-the short codes), or return an equivalent JSON object.
+`success` / `failed` / `timeout` / `cancelled` / `denied`; only the JSON
+form uses the short codes), or return an equivalent JSON object.
 
 Migration is gradual. A tool whose every `run_tool` return follows the
 envelope carries the short mark `"std": 1` at the top level of its

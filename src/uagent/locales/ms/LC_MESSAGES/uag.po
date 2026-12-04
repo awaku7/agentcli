@@ -5271,5 +5271,5 @@ msgstr "Penaakulan (%(lines)d baris)"
 msgid "Esc: cancel"
 msgstr "Esc: Batal"
 
-msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"to\" for timeout, or \"cx\" for cancelled), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
-msgstr "Banyak alat mengembalikan hasil sebagai JSON dengan \"ok\" (sama ada panggilan berjaya), \"st\" (kod hasil: \"ok\", \"err\", \"to\" untuk tamat masa, atau \"cx\" untuk dibatalkan), \"msg\" (ringkasan), dan \"d\" (butiran). Nilailah hasil berdasarkan \"ok\" dan \"st\", bukan berdasarkan perkataan di dalam \"d\"."
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for timeout, \"cx\" for cancelled, or \"perm\" for permission denied), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
+msgstr "Banyak alat mengembalikan hasil sebagai JSON dengan \"ok\" (sama ada panggilan berjaya), \"st\" (kod hasil: \"ok\", \"err\", \"tout\" untuk tamat masa, \"cx\" untuk dibatalkan, atau \"perm\" untuk kebenaran ditolak), \"msg\" (ringkasan), dan \"d\" (butiran). Nilailah hasil berdasarkan \"ok\" dan \"st\", bukan berdasarkan perkataan di dalam \"d\"."

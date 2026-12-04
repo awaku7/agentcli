@@ -16,6 +16,7 @@ import urllib.error
 import pytest
 
 from uagent.llm_flow_helpers import _tool_result_status
+from uagent.runtime.tool_execution_result import ToolExecutionText
 from uagent.tools import fetch_url_tool, usb_camera_tool
 from uagent.tools.response_util import make_response, make_std_response
 
@@ -46,13 +47,18 @@ def test_make_std_response_shapes() -> None:
     # Non-plain outcomes use their short codes.
     assert json.loads(make_std_response(False, "slow", status="timeout")) == {
         "ok": False,
-        "st": "to",
+        "st": "tout",
         "msg": "slow",
     }
     assert json.loads(make_std_response(False, "halted", status="cancelled")) == {
         "ok": False,
         "st": "cx",
         "msg": "halted",
+    }
+    assert json.loads(make_std_response(False, "no access", status="denied")) == {
+        "ok": False,
+        "st": "perm",
+        "msg": "no access",
     }
 
 
@@ -61,17 +67,26 @@ def test_make_std_response_rejects_unknown_status() -> None:
         make_std_response(False, "boom", status="exploded")
 
 
+def test_tool_execution_text_accepts_denied() -> None:
+    # The trusted in-process status shares the same outcome taxonomy.
+    wrapped = ToolExecutionText("no access", status="denied")
+    assert wrapped._uag_execution_status == "denied"
+    with pytest.raises(ValueError):
+        ToolExecutionText("boom", status="exploded")
+
+
 def test_classifier_reads_standard_st_codes() -> None:
     assert _tool_result_status({"ok": True, "msg": "done"}) == "success"
     assert _tool_result_status({"ok": False, "st": "err", "msg": "nope"}) == "failed"
-    assert _tool_result_status({"ok": False, "st": "to", "msg": "slow"}) == "timeout"
+    assert _tool_result_status({"ok": False, "st": "tout", "msg": "slow"}) == "timeout"
     assert (
         _tool_result_status({"ok": False, "st": "cx", "msg": "halted"}) == "cancelled"
     )
+    assert _tool_result_status({"ok": False, "st": "perm", "msg": "no"}) == "denied"
     # "st" wins over a contradictory error field (the ECHONET monitor shape
     # carries error.code "timeout" beside the standard code).
     assert (
-        _tool_result_status({"ok": False, "st": "to", "error": {"code": "timeout"}})
+        _tool_result_status({"ok": False, "st": "tout", "error": {"code": "timeout"}})
         == "timeout"
     )
 
@@ -100,7 +115,7 @@ def test_usb_camera_capture_timeout_uses_standard_envelope(
     monkeypatch.setattr(usb_camera_tool.subprocess, "run", fake_run)
     result = usb_camera_tool._capture(None, 0, None, None, None, str(tmp_path))
     assert result["ok"] is False
-    assert result["st"] == "to"
+    assert result["st"] == "tout"
     assert _tool_result_status(result) == "timeout"
 
 
@@ -114,7 +129,7 @@ def test_usb_camera_list_timeout_uses_standard_envelope(monkeypatch) -> None:
     monkeypatch.setattr(usb_camera_tool.subprocess, "run", fake_run)
     payload = json.loads(usb_camera_tool.run_tool({"action": "list"}))
     assert payload["ok"] is False
-    assert payload["st"] == "to"
+    assert payload["st"] == "tout"
     assert _tool_result_status(payload) == "timeout"
 
 
@@ -125,7 +140,7 @@ def test_fetch_url_timeout_has_st_code(monkeypatch) -> None:
     monkeypatch.setattr(fetch_url_tool, "urlopen", fake_urlopen)
     payload = json.loads(fetch_url_tool.run_tool({"url": "http://192.0.2.1/"}))
     assert payload["ok"] is False
-    assert payload["st"] == "to"
+    assert payload["st"] == "tout"
     assert _tool_result_status(payload) == "timeout"
 
 

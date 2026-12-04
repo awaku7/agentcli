@@ -40,13 +40,14 @@ def make_response(ok: bool, message: str, data: Optional[dict[str, Any]] = None)
 #
 # Code inside UAG uses the long status names (TOOL_RESULT_STATUSES); only
 # the JSON form uses the short codes.
-TOOL_RESULT_STATUSES = ("success", "failed", "timeout", "cancelled")
+TOOL_RESULT_STATUSES = ("success", "failed", "timeout", "cancelled", "denied")
 
 STATUS_WIRE_CODES = {
     "success": "ok",
     "failed": "err",
-    "timeout": "to",
+    "timeout": "tout",
     "cancelled": "cx",
+    "denied": "perm",
 }
 
 WIRE_CODE_STATUSES = {code: status for status, code in STATUS_WIRE_CODES.items()}

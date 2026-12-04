@@ -5529,5 +5529,5 @@ msgstr "Resonnering (%(lines)d linjer)"
 msgid "Esc: cancel"
 msgstr "Esc: avbryt"
 
-msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"to\" for timeout, or \"cx\" for cancelled), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
-msgstr "Mange verktøy returnerer resultater som JSON med \"ok\" (om kallet lyktes), \"st\" (resultatkoden: \"ok\", \"err\", \"to\" ved tidsavbrudd eller \"cx\" ved avbrutt), \"msg\" (et sammendrag) og \"d\" (detaljene). Vurder resultatet ut fra \"ok\" og \"st\", ikke ut fra formuleringene i \"d\"."
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for timeout, \"cx\" for cancelled, or \"perm\" for permission denied), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
+msgstr "Mange verktøy returnerer resultater som JSON med \"ok\" (om kallet lyktes), \"st\" (resultatkoden: \"ok\", \"err\", \"tout\" ved tidsavbrudd, \"cx\" ved avbrutt eller \"perm\" ved avvist tillatelse), \"msg\" (et sammendrag) og \"d\" (detaljene). Vurder resultatet ut fra \"ok\" og \"st\", ikke ut fra formuleringene i \"d\"."

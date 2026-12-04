@@ -5635,5 +5635,5 @@ msgstr "Überlegung (%(lines)d Zeilen)"
 msgid "Esc: cancel"
 msgstr "Esc: Abbrechen"
 
-msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"to\" for timeout, or \"cx\" for cancelled), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
-msgstr "Viele Tools liefern Ergebnisse als JSON mit \"ok\" (ob der Aufruf erfolgreich war), \"st\" (der Ergebniscode: \"ok\", \"err\", \"to\" bei Zeitüberschreitung oder \"cx\" bei Abbruch), \"msg\" (eine Zusammenfassung) und \"d\" (die Details). Beurteilen Sie das Ergebnis anhand von \"ok\" und \"st\", nicht anhand der Formulierungen in \"d\"."
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for timeout, \"cx\" for cancelled, or \"perm\" for permission denied), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
+msgstr "Viele Tools liefern Ergebnisse als JSON mit \"ok\" (ob der Aufruf erfolgreich war), \"st\" (der Ergebniscode: \"ok\", \"err\", \"tout\" bei Zeitüberschreitung, \"cx\" bei Abbruch oder \"perm\" bei fehlender Berechtigung), \"msg\" (eine Zusammenfassung) und \"d\" (die Details). Beurteilen Sie das Ergebnis anhand von \"ok\" und \"st\", nicht anhand der Formulierungen in \"d\"."

@@ -288,7 +288,7 @@ def _try_systemd_run(name: str, argv: list[str], at_dt: datetime) -> dict[str, A
     except subprocess.TimeoutExpired:
         return {
             "ok": False,
-            "st": "to",
+            "st": "tout",
             "job_name": name,
             "message": "systemd-run timed out",
         }
@@ -380,7 +380,7 @@ def _run_at(name: str, argv: list[str], at_dt: datetime) -> dict[str, Any]:
     except subprocess.TimeoutExpired:
         return {
             "ok": False,
-            "st": "to",
+            "st": "tout",
             "raw_output": "",
             "message": "at command timed out",
         }
@@ -442,7 +442,7 @@ def _delete_unix_schedule(name: str) -> dict[str, Any]:
     except subprocess.TimeoutExpired:
         return {
             "ok": False,
-            "st": "to",
+            "st": "tout",
             "job_name": name,
             "message": "Command timed out",
         }

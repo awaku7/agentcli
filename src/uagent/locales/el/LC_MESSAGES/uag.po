@@ -5654,5 +5654,5 @@ msgstr "Συλλογισμός (%(lines)d γραμμές)"
 msgid "Esc: cancel"
 msgstr "Esc: ακύρωση"
 
-msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"to\" for timeout, or \"cx\" for cancelled), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
-msgstr "Πολλά εργαλεία επιστρέφουν αποτελέσματα ως JSON με \"ok\" (αν η κλήση πέτυχε), \"st\" (ο κωδικός αποτελέσματος: \"ok\", \"err\", \"to\" για λήξη χρόνου ή \"cx\" για ακύρωση), \"msg\" (μια σύνοψη) και \"d\" (οι λεπτομέρειες). Κρίνετε το αποτέλεσμα από τα \"ok\" και \"st\", όχι από τη διατύπωση μέσα στο \"d\"."
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for timeout, \"cx\" for cancelled, or \"perm\" for permission denied), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
+msgstr "Πολλά εργαλεία επιστρέφουν αποτελέσματα ως JSON με \"ok\" (αν η κλήση πέτυχε), \"st\" (ο κωδικός αποτελέσματος: \"ok\", \"err\", \"tout\" για λήξη χρόνου, \"cx\" για ακύρωση ή \"perm\" για άρνηση άδειας), \"msg\" (μια σύνοψη) και \"d\" (οι λεπτομέρειες). Κρίνετε το αποτέλεσμα από τα \"ok\" και \"st\", όχι από τη διατύπωση μέσα στο \"d\"."

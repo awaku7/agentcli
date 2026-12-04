@@ -5536,5 +5536,5 @@ msgstr "तर्क (%(lines)d पंक्तियाँ)"
 msgid "Esc: cancel"
 msgstr "Esc: रद्द करें"
 
-msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"to\" for timeout, or \"cx\" for cancelled), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
-msgstr "कई टूल परिणाम JSON के रूप में लौटाते हैं, जिसमें \"ok\" (क्या कॉल सफल हुई), \"st\" (परिणाम कोड: \"ok\", \"err\", समय-समाप्ति पर \"to\" या रद्द होने पर \"cx\"), \"msg\" (सारांश) और \"d\" (विवरण) होता है। परिणाम का निर्णय \"d\" के अंदर के शब्दों से नहीं, बल्कि \"ok\" और \"st\" से करें।"
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for timeout, \"cx\" for cancelled, or \"perm\" for permission denied), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
+msgstr "कई टूल परिणाम JSON के रूप में लौटाते हैं, जिसमें \"ok\" (क्या कॉल सफल हुई), \"st\" (परिणाम कोड: \"ok\", \"err\", समय-समाप्ति पर \"tout\", रद्द होने पर \"cx\" या अनुमति अस्वीकृत होने पर \"perm\"), \"msg\" (सारांश) और \"d\" (विवरण) होता है। परिणाम का निर्णय \"d\" के अंदर के शब्दों से नहीं, बल्कि \"ok\" और \"st\" से करें।"

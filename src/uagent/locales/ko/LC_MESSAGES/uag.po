@@ -5351,5 +5351,5 @@ msgstr "추론 (%(lines)d 줄)"
 msgid "Esc: cancel"
 msgstr "Esc: 취소"
 
-msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"to\" for timeout, or \"cx\" for cancelled), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
-msgstr "많은 도구가 결과를 JSON으로 반환합니다. \"ok\"는 호출 성공 여부, \"st\"는 결과 코드(\"ok\", \"err\", 시간 초과는 \"to\", 취소는 \"cx\"), \"msg\"는 요약, \"d\"는 세부 내용입니다. 결과는 \"d\" 안의 문구가 아니라 \"ok\"와 \"st\"로 판단하세요."
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for timeout, \"cx\" for cancelled, or \"perm\" for permission denied), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
+msgstr "많은 도구가 결과를 JSON으로 반환합니다. \"ok\"는 호출 성공 여부, \"st\"는 결과 코드(\"ok\", \"err\", 시간 초과는 \"tout\", 취소는 \"cx\", 권한 거부는 \"perm\"), \"msg\"는 요약, \"d\"는 세부 내용입니다. 결과는 \"d\" 안의 문구가 아니라 \"ok\"와 \"st\"로 판단하세요."

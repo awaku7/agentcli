@@ -5504,5 +5504,5 @@ msgstr "การใช้เหตุผล (%(lines)d บรรทัด)"
 msgid "Esc: cancel"
 msgstr "Esc: ยกเลิก"
 
-msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"to\" for timeout, or \"cx\" for cancelled), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
-msgstr "เครื่องมือจำนวนมากส่งคืนผลลัพธ์เป็น JSON โดยมี \"ok\" (ระบุว่าการเรียกสำเร็จหรือไม่), \"st\" (รหัสผลลัพธ์: \"ok\", \"err\", \"to\" เมื่อหมดเวลา หรือ \"cx\" เมื่อยกเลิก), \"msg\" (สรุป) และ \"d\" (รายละเอียด) โปรดตัดสินผลลัพธ์จาก \"ok\" และ \"st\" ไม่ใช่จากข้อความภายใน \"d\""
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for timeout, \"cx\" for cancelled, or \"perm\" for permission denied), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
+msgstr "เครื่องมือจำนวนมากส่งคืนผลลัพธ์เป็น JSON โดยมี \"ok\" (ระบุว่าการเรียกสำเร็จหรือไม่), \"st\" (รหัสผลลัพธ์: \"ok\", \"err\", \"tout\" เมื่อหมดเวลา, \"cx\" เมื่อยกเลิก หรือ \"perm\" เมื่อถูกปฏิเสธสิทธิ์), \"msg\" (สรุป) และ \"d\" (รายละเอียด) โปรดตัดสินผลลัพธ์จาก \"ok\" และ \"st\" ไม่ใช่จากข้อความภายใน \"d\""

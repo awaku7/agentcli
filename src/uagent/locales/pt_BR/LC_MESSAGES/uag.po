@@ -5588,5 +5588,5 @@ msgstr "Raciocínio (%(lines)d linhas)"
 msgid "Esc: cancel"
 msgstr "Esc: cancelar"
 
-msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"to\" for timeout, or \"cx\" for cancelled), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
-msgstr "Muitas ferramentas retornam resultados como JSON com \"ok\" (se a chamada foi bem-sucedida), \"st\" (o código de resultado: \"ok\", \"err\", \"to\" para tempo esgotado ou \"cx\" para cancelado), \"msg\" (um resumo) e \"d\" (os detalhes). Avalie o resultado por \"ok\" e \"st\", não pelo texto dentro de \"d\"."
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for timeout, \"cx\" for cancelled, or \"perm\" for permission denied), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
+msgstr "Muitas ferramentas retornam resultados como JSON com \"ok\" (se a chamada foi bem-sucedida), \"st\" (o código de resultado: \"ok\", \"err\", \"tout\" para tempo esgotado, \"cx\" para cancelado ou \"perm\" para permissão negada), \"msg\" (um resumo) e \"d\" (os detalhes). Avalie o resultado por \"ok\" e \"st\", não pelo texto dentro de \"d\"."

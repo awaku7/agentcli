@@ -744,10 +744,12 @@ def _tool_result_status(value: Any) -> str:
             return "success"
         if wire == "err":
             return "failed"
-        if wire == "to":
+        if wire == "tout":
             return "timeout"
         if wire == "cx":
             return "cancelled"
+        if wire == "perm":
+            return "denied"
         # The long "status" field is authoritative too: a result such as
         # {"ok": false, "status": "timeout"} is a timeout, not a generic
         # failure, so read it before the ok/error fallback below.
@@ -1252,7 +1254,7 @@ def _execute_tool_calls(
         result_status = (
             explicit_execution_status
             if explicit_execution_status
-            in {"success", "failed", "timeout", "cancelled"}
+            in {"success", "failed", "timeout", "cancelled", "denied"}
             else _tool_result_status(parsed_tool_result or raw_context_result)
         )
         result_record, projections = context_manager.process_result(

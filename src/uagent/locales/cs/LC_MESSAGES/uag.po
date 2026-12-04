@@ -5574,5 +5574,5 @@ msgstr "Úvaha (%(lines)d řádků)"
 msgid "Esc: cancel"
 msgstr "Esc: zrušit"
 
-msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"to\" for timeout, or \"cx\" for cancelled), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
-msgstr "Mnoho nástrojů vrací výsledky jako JSON s poli \"ok\" (zda volání uspělo), \"st\" (kód výsledku: \"ok\", \"err\", \"to\" při vypršení času nebo \"cx\" při zrušení), \"msg\" (shrnutí) a \"d\" (podrobnosti). Výsledek posuzujte podle polí \"ok\" a \"st\", nikoli podle formulací uvnitř \"d\"."
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for timeout, \"cx\" for cancelled, or \"perm\" for permission denied), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
+msgstr "Mnoho nástrojů vrací výsledky jako JSON s poli \"ok\" (zda volání uspělo), \"st\" (kód výsledku: \"ok\", \"err\", \"tout\" při vypršení času, \"cx\" při zrušení nebo \"perm\" při odepření oprávnění), \"msg\" (shrnutí) a \"d\" (podrobnosti). Výsledek posuzujte podle polí \"ok\" a \"st\", nikoli podle formulací uvnitř \"d\"."

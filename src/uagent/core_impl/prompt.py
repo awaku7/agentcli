@@ -167,7 +167,8 @@ def build_tools_system_prompt(
     lines.append(
         _(
             'Many tools return results as JSON with "ok" (whether the call succeeded), '
-            '"st" (the outcome code: "ok", "err", "to" for timeout, or "cx" for cancelled), '
+            '"st" (the outcome code: "ok", "err", "tout" for timeout, "cx" for cancelled, '
+            'or "perm" for permission denied), '
             '"msg" (a summary), and "d" (the details). '
             'Judge the outcome by "ok" and "st", not by wording inside "d".'
         )
