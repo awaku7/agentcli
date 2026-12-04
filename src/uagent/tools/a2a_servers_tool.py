@@ -6,8 +6,10 @@ import json
 import os
 import tempfile
 import threading
+import time
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Iterator, Optional
 
 from ..utils.paths import get_state_dir
 from .arg_util import get_bool, get_int, get_str
@@ -26,6 +28,59 @@ _ = make_tool_translator(__file__)
 # holds this lock, and _write_cfg replaces the file atomically so a
 # reader never observes a partial write.
 _CFG_LOCK = threading.RLock()
+
+
+@contextmanager
+def _cfg_file_lock(
+    *, timeout: float = 10.0, stale_after: float = 60.0
+) -> Iterator[None]:
+    """Cross-process lock for the registry file.
+
+    _CFG_LOCK only serializes threads inside one process; two UAG
+    processes sharing a state directory (a CLI and the A2A server,
+    say) could still interleave their read-modify-write cycles and
+    silently lose each other's updates. This lock file, created
+    exclusively like the credential TokenStore's write lock,
+    serializes across processes; a lock left behind by a crashed
+    process is treated as stale after a minute.
+    """
+    p = _cfg_path()
+    _ensure_parent(p)
+    lock_path = p.with_name(f".{p.name}.lock")
+    deadline = time.monotonic() + timeout
+    acquired = False
+    while not acquired:
+        try:
+            fd = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            try:
+                os.write(fd, str(os.getpid()).encode("ascii"))
+            finally:
+                os.close(fd)
+            acquired = True
+        except (FileExistsError, PermissionError):
+            try:
+                if time.time() - lock_path.stat().st_mtime > stale_after:
+                    lock_path.unlink()
+                    continue
+            except FileNotFoundError:
+                continue
+            if time.monotonic() >= deadline:
+                raise TimeoutError("timed out waiting for a2a registry lock")
+            time.sleep(0.05)
+    try:
+        yield
+    finally:
+        try:
+            lock_path.unlink()
+        except FileNotFoundError:
+            pass
+
+
+@contextmanager
+def _cfg_locked() -> Iterator[None]:
+    """Hold both the in-process and the cross-process registry lock."""
+    with _CFG_LOCK, _cfg_file_lock():
+        yield
 
 
 def _cfg_path() -> Path:
@@ -267,7 +322,7 @@ def verify_first_use(prof: dict[str, Any]) -> None:
             f"First-use verification failed for '{name}': {exc}."
         ) from exc
     try:
-        with _CFG_LOCK:
+        with _cfg_locked():
             cfg = _load_cfg(create_if_missing=False)
             entry, _i = _find_server(cfg, name)
             # Record the verification only if the entry is still
@@ -440,7 +495,7 @@ def run_tool(args: dict[str, Any]) -> str:
         if action == "init":
             force = get_bool(args, "force", False)
             p = _cfg_path()
-            with _CFG_LOCK:
+            with _cfg_locked():
                 if p.exists() and not force:
                     return _json_ok(path=str(p), existed=True)
 
@@ -481,7 +536,7 @@ def run_tool(args: dict[str, Any]) -> str:
             )
 
         if action == "add":
-            with _CFG_LOCK:
+            with _cfg_locked():
                 cfg = _load_cfg(create_if_missing=True)
                 name = get_str(args, "name", "")
                 base_url = get_str(args, "base_url", "")
@@ -536,7 +591,7 @@ def run_tool(args: dict[str, Any]) -> str:
                 )
 
         if action == "remove":
-            with _CFG_LOCK:
+            with _cfg_locked():
                 cfg = _load_cfg(create_if_missing=False)
                 name = get_str(args, "name", "")
                 if not name:
@@ -572,7 +627,7 @@ def run_tool(args: dict[str, Any]) -> str:
             return _json_ok(**result)
 
         if action == "set_default":
-            with _CFG_LOCK:
+            with _cfg_locked():
                 cfg = _load_cfg(create_if_missing=False)
                 name = get_str(args, "name", "")
                 if not name:
@@ -688,7 +743,7 @@ def run_tool(args: dict[str, Any]) -> str:
                     ),
                     detail=str(exc),
                 )
-            with _CFG_LOCK:
+            with _cfg_locked():
                 cfg = _load_cfg(create_if_missing=True)
                 servers = cfg.get("servers") or []
                 try:
