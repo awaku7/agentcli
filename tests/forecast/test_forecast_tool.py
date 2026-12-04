@@ -15,6 +15,17 @@ import pandas as pd
 import pytest
 
 
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 @pytest.fixture(autouse=True)
 def _isolate_abandoned_forecast_runs():
     """Keep workers abandoned by one test from leaking into the next.
@@ -177,7 +188,7 @@ def test_run_tool_raw_csv_returns_input_error_without_traceback(monkeypatch, cap
         "_run_with_timeout",
         lambda func, timeout_sec, **kwargs: func(),
     )
-    result = json.loads(
+    result = _payload(
         forecast_tool.run_tool(
             {
                 "data": "date,value\n2026-01-01,10\n2026-01-02,11",
@@ -383,7 +394,7 @@ def test_run_tool_data_too_small(tiny_df):
             "horizon": 5,
         }
     )
-    parsed = json.loads(result)
+    parsed = _payload(result)
     assert "error" in parsed
 
 
@@ -408,7 +419,7 @@ def test_run_tool_happy_path(sample_df):
                 "horizon": 5,
             }
         )
-    parsed = json.loads(result)
+    parsed = _payload(result)
     assert "best_model" in parsed
     assert "forecast" in parsed
     assert "metrics" in parsed
@@ -517,7 +528,7 @@ def test_plot_saves_file(sample_df, tmp_path):
                 "plot": plot_path,
             }
         )
-    parsed = json.loads(result)
+    parsed = _payload(result)
     assert "plot" in parsed
     assert Path(parsed["plot"]).exists() or "plot_error" in parsed["plot"]
 
@@ -880,7 +891,7 @@ def test_run_tool_reports_busy_as_retryable(sample_df, monkeypatch):
     monkeypatch.setattr(ft, "_MAX_LIVE_WORKERS", 2)
     with pytest.raises(TimeoutError):
         ft._run_with_timeout(lambda: time.sleep(3), 1)
-    parsed = json.loads(
+    parsed = _payload(
         ft.run_tool(
             {
                 "data": sample_df.to_json(orient="split", index=False),
@@ -912,5 +923,5 @@ def test_run_tool_timeout_error(sample_df):
                 "horizon": 3,
             }
         )
-    parsed = json.loads(result)
+    parsed = _payload(result)
     assert "error" in parsed

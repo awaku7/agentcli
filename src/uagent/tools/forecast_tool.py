@@ -11,6 +11,7 @@ from datetime import datetime
 from typing import Any, Callable
 
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 from .context import get_callbacks
 from .._pip_auto import install_with_status as _auto_install_pkg
 
@@ -95,6 +96,9 @@ _TIMEOUT_SEC = 120
 TOOL_SPEC: dict[str, Any] = {
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "function": {
         "name": "forecast",
         "description": _(
@@ -1897,7 +1901,7 @@ def _select_best_model(
 # ── Main run_tool ─────────────────────────────────────────────────────
 
 
-def run_tool(args: dict[str, Any]) -> str:
+def _run_tool_impl(args: dict[str, Any]) -> str:
     """Execute forecast based on provided arguments."""
     _ensure_forecast_dependencies()
     cb = get_callbacks()
@@ -2269,14 +2273,14 @@ def run_tool(args: dict[str, Any]) -> str:
     except ModelUnavailableError as e:
         return json.dumps({"error": str(e)}, ensure_ascii=False)
     except TimeoutError:
-        return json.dumps(
-            {
-                "error": _(
-                    "error.timeout",
-                    default="Forecast timed out (%(seconds)d seconds)",
-                    seconds=_TIMEOUT_SEC,
-                )
-            }
+        return make_std_response(
+            False,
+            _(
+                "error.timeout",
+                default="Forecast timed out (%(seconds)d seconds)",
+                seconds=_TIMEOUT_SEC,
+            ),
+            status="timeout",
         )
     except Exception:
         _logger.exception("Forecast execution failed")
@@ -2296,3 +2300,38 @@ def run_tool(args: dict[str, Any]) -> str:
                 _logger.debug(
                     "Could not restore Hugging Face SSL verification", exc_info=True
                 )
+
+
+def run_tool(args: dict[str, Any]) -> str:
+    """Tool boundary: convert the implementation's payload to the envelope."""
+    raw = _run_tool_impl(args)
+    payload = json.loads(raw)
+    if "ok" in payload and "msg" in payload:
+        # Already an envelope (an early validation return).
+        return raw
+    message = payload.get("message")
+    data = {
+        key: value
+        for key, value in payload.items()
+        if key not in ("ok", "error")
+        and not (key == "message" and isinstance(message, str))
+    }
+    if payload.get("ok", "error" not in payload):
+        summary = message if isinstance(message, str) and message else "ok"
+        return make_std_response(True, summary, data)
+    error = payload.get("error")
+    code = ""
+    if isinstance(error, dict):
+        summary = str(error.get("message") or "")
+        code = str(error.get("code") or "")
+        data["error"] = error
+    elif error is not None:
+        summary = message if isinstance(message, str) and message else str(error)
+    else:
+        summary = message if isinstance(message, str) else ""
+    status = None
+    if code == "invalid_argument":
+        status = "invalid_args"
+    elif code == "timeout":
+        status = "timeout"
+    return make_std_response(False, summary or "error", data, status=status)

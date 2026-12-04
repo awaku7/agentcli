@@ -13,6 +13,18 @@ from pathlib import Path
 
 import pytest
 
+
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 # =========================================================================
 # Fixtures
 # =========================================================================
@@ -429,7 +441,7 @@ class TestClearPluginSettings:
         assert result["enabled_removed"] is True
         assert result["config_removed"] is True
 
-        settings = json.loads((state_dir / "settings.json").read_text(encoding="utf-8"))
+        settings = _payload((state_dir / "settings.json").read_text(encoding="utf-8"))
         assert "gone" not in settings["enabledPlugins"]
         assert settings["enabledPlugins"]["stay"] is False
         assert [c["name"] for c in settings["pluginConfigs"]] == ["stay"]
@@ -541,7 +553,7 @@ class TestPluginManageRunTool:
 
         # Temporarily set plugin roots to empty dir
         result = run_tool({"action": "list", "_test_roots": [str(repo_tmp_path)]})
-        parsed = json.loads(result)
+        parsed = _payload(result)
         assert parsed["ok"] is True
         assert isinstance(parsed.get("plugins"), list)
 
@@ -555,7 +567,7 @@ class TestPluginManageRunTool:
                 "_test_roots": [plugins_root],
             }
         )
-        parsed = json.loads(result)
+        parsed = _payload(result)
         assert parsed["ok"] is True
         names = [p["name"] for p in parsed["plugins"]]
         assert "test-plugin" in names
@@ -571,7 +583,7 @@ class TestPluginManageRunTool:
                 "_test_roots": [plugins_root],
             }
         )
-        parsed = json.loads(result)
+        parsed = _payload(result)
         assert parsed["ok"] is True
         assert parsed["name"] == "test-plugin"
         assert parsed["version"] == "1.0.0"
@@ -586,7 +598,7 @@ class TestPluginManageRunTool:
                 "_test_roots": [str(repo_tmp_path)],
             }
         )
-        parsed = json.loads(result)
+        parsed = _payload(result)
         assert parsed["ok"] is False
 
     def test_install_from_local_dir(
@@ -604,7 +616,7 @@ class TestPluginManageRunTool:
                 "_test_install_root": str(dest_root),
             }
         )
-        parsed = json.loads(result)
+        parsed = _payload(result)
         assert parsed["ok"] is True
         assert (dest_root / "installed-plugin").exists()
         assert (
@@ -641,13 +653,13 @@ class TestPluginManageRunTool:
                 "_test_state_dir": str(state_dir),
             }
         )
-        parsed = json.loads(result)
+        parsed = _payload(result)
         assert parsed["ok"] is True
         assert not (dest_root / "to-remove").exists()
         assert parsed["settings_cleanup"]["enabled_removed"] is True
         assert parsed["settings_cleanup"]["config_removed"] is True
 
-        settings = json.loads((state_dir / "settings.json").read_text(encoding="utf-8"))
+        settings = _payload((state_dir / "settings.json").read_text(encoding="utf-8"))
         assert "to-remove" not in settings.get("enabledPlugins", {})
         assert settings["enabledPlugins"]["keep-me"] is True
         names = [c.get("name") for c in settings.get("pluginConfigs", [])]
@@ -677,7 +689,7 @@ class TestPluginManageRunTool:
             }
         )
 
-        parsed = json.loads(result)
+        parsed = _payload(result)
         assert parsed["ok"] is True
         assert not target.exists()
 
@@ -693,13 +705,13 @@ class TestPluginManageRunTool:
                 "_test_state_dir": str(state_dir),
             }
         )
-        parsed = json.loads(result)
+        parsed = _payload(result)
         assert parsed["ok"] is True
 
         # Verify settings.json was written
         sf = state_dir / "settings.json"
         assert sf.exists()
-        settings = json.loads(sf.read_text(encoding="utf-8"))
+        settings = _payload(sf.read_text(encoding="utf-8"))
         assert settings["enabledPlugins"]["my-plugin"] is True
 
     def test_disable_plugin(self, repo_tmp_path: Path) -> None:
@@ -714,12 +726,12 @@ class TestPluginManageRunTool:
                 "_test_state_dir": str(state_dir),
             }
         )
-        parsed = json.loads(result)
+        parsed = _payload(result)
         assert parsed["ok"] is True
 
         sf = state_dir / "settings.json"
         assert sf.exists()
-        settings = json.loads(sf.read_text(encoding="utf-8"))
+        settings = _payload(sf.read_text(encoding="utf-8"))
         assert settings["enabledPlugins"]["my-plugin"] is False
 
     def test_validate_ok(self, plugin_dir: Path) -> None:
@@ -732,7 +744,7 @@ class TestPluginManageRunTool:
                 "_test_roots": [str(plugin_dir.parent)],
             }
         )
-        parsed = json.loads(result)
+        parsed = _payload(result)
         assert parsed["ok"] is True
 
     def test_validate_missing_directory(self, repo_tmp_path: Path) -> None:
@@ -745,7 +757,7 @@ class TestPluginManageRunTool:
                 "_test_roots": [str(repo_tmp_path)],
             }
         )
-        parsed = json.loads(result)
+        parsed = _payload(result)
         assert parsed["ok"] is False
 
 
@@ -890,7 +902,7 @@ class TestPluginWorkflow:
                 "_test_install_root": str(install_root),
             }
         )
-        assert json.loads(r1)["ok"] is True
+        assert _payload(r1)["ok"] is True
         assert (install_root / "e2e-plugin").exists()
 
         # List
@@ -900,7 +912,7 @@ class TestPluginWorkflow:
                 "_test_roots": [str(install_root)],
             }
         )
-        parsed = json.loads(r2)
+        parsed = _payload(r2)
         assert parsed["ok"] is True
         names = [p["name"] for p in parsed["plugins"]]
         assert "e2e-plugin" in names
@@ -913,7 +925,7 @@ class TestPluginWorkflow:
                 "_test_roots": [str(install_root)],
             }
         )
-        parsed = json.loads(r3)
+        parsed = _payload(r3)
         assert parsed["name"] == "e2e-plugin"
 
         # Remove
@@ -924,7 +936,7 @@ class TestPluginWorkflow:
                 "_test_install_root": str(install_root),
             }
         )
-        assert json.loads(r4)["ok"] is True
+        assert _payload(r4)["ok"] is True
         assert not (install_root / "e2e-plugin").exists()
 
     def test_enable_disable_persistence(self, repo_tmp_path: Path) -> None:
@@ -944,7 +956,7 @@ class TestPluginWorkflow:
 
         # Check persisted
         sf = state_dir / "settings.json"
-        settings = json.loads(sf.read_text(encoding="utf-8"))
+        settings = _payload(sf.read_text(encoding="utf-8"))
         assert settings["enabledPlugins"]["persist-plugin"] is True
 
         # Disable
@@ -956,7 +968,7 @@ class TestPluginWorkflow:
             }
         )
 
-        settings = json.loads(sf.read_text(encoding="utf-8"))
+        settings = _payload(sf.read_text(encoding="utf-8"))
         assert settings["enabledPlugins"]["persist-plugin"] is False
 
     def test_remove_clears_enabled_not_just_false(
@@ -977,7 +989,7 @@ class TestPluginWorkflow:
                 "_test_state_dir": str(state_dir),
             }
         )
-        settings = json.loads((state_dir / "settings.json").read_text(encoding="utf-8"))
+        settings = _payload((state_dir / "settings.json").read_text(encoding="utf-8"))
         assert settings["enabledPlugins"]["flag-plugin"] is True
 
         run_tool(
@@ -988,7 +1000,7 @@ class TestPluginWorkflow:
                 "_test_state_dir": str(state_dir),
             }
         )
-        settings = json.loads((state_dir / "settings.json").read_text(encoding="utf-8"))
+        settings = _payload((state_dir / "settings.json").read_text(encoding="utf-8"))
         assert "flag-plugin" not in settings.get("enabledPlugins", {})
         assert not (install_root / "flag-plugin").exists()
 
@@ -1031,7 +1043,6 @@ class TestPluginSkillsIntegration:
     ) -> None:
         """skills_list should find skills inside plugins when scanning."""
         from uagent.tools.skills_list_tool import run_tool
-        import json
 
         skills_dir = plugin_dir / "skills"
         result = run_tool(
@@ -1041,7 +1052,7 @@ class TestPluginSkillsIntegration:
                 "include_invalid": True,
             }
         )
-        items = json.loads(result)
+        items = _payload(result)
         names = [i.get("name") for i in items]
         assert "hello" in names, f"Expected 'hello' skill, got {names}"
 
@@ -1050,11 +1061,10 @@ class TestPluginSkillsIntegration:
     ) -> None:
         """skills_load should load a skill from a plugin."""
         from uagent.tools.skills_load_tool import run_tool
-        import json
 
         skill_dir = plugin_dir / "skills" / "hello"
         result = run_tool({"skill_dir": str(skill_dir)})
-        doc = json.loads(result)
+        doc = _payload(result)
         assert doc["frontmatter"]["name"] == "hello"
         assert "Hello!" in doc["body_markdown"]
 
@@ -1063,11 +1073,10 @@ class TestPluginSkillsIntegration:
     ) -> None:
         """skills_validate should work on plugin skills."""
         from uagent.tools.skills_validate_tool import run_tool
-        import json
 
         skill_dir = plugin_dir / "skills" / "hello"
         result = run_tool({"skill_dir": str(skill_dir), "strict": False})
-        obj = json.loads(result)
+        obj = _payload(result)
         assert obj["ok"] is True
 
     def test_plugin_skill_isolated_from_regular_skills(
@@ -1075,7 +1084,6 @@ class TestPluginSkillsIntegration:
     ) -> None:
         """Plugin skills should not interfere with regular skills scan."""
         from uagent.tools.skills_list_tool import run_tool
-        import json
 
         regular_skills_dir = repo_tmp_path / "skills"
         regular_skills_dir.mkdir(parents=True)
@@ -1092,7 +1100,7 @@ class TestPluginSkillsIntegration:
                 "recur": True,
             }
         )
-        items = json.loads(result)
+        items = _payload(result)
         names = [i.get("name") for i in items]
         assert "regular-skill" in names
         assert "hello" not in names
@@ -1102,7 +1110,6 @@ class TestPluginSkillsIntegration:
     ) -> None:
         """skills_read_file should work for files inside plugin skills."""
         from uagent.tools.skills_read_file_tool import run_tool
-        import json
 
         ref_dir = plugin_dir / "skills" / "hello" / "references"
         ref_dir.mkdir(parents=True)
@@ -1116,7 +1123,7 @@ class TestPluginSkillsIntegration:
                 "max_bytes": 1024,
             }
         )
-        obj = json.loads(result)
+        obj = _payload(result)
         assert obj["ok"] is True
         assert obj["content"] == "Help content"
 
@@ -1125,7 +1132,6 @@ class TestPluginSkillsIntegration:
     ) -> None:
         """A plugin with multiple skills should list all of them."""
         from uagent.tools.skills_list_tool import run_tool
-        import json
 
         skill2 = plugin_dir / "skills" / "goodbye"
         skill2.mkdir(parents=True)
@@ -1141,7 +1147,7 @@ class TestPluginSkillsIntegration:
                 "recur": True,
             }
         )
-        items = json.loads(result)
+        items = _payload(result)
         names = [i.get("name") for i in items]
         assert "hello" in names
         assert "goodbye" in names
@@ -1151,7 +1157,6 @@ class TestPluginSkillsIntegration:
     ) -> None:
         """Plugin skills can have supporting files alongside SKILL.md."""
         from uagent.tools.skills_read_file_tool import run_tool
-        import json
 
         scripts_dir = plugin_dir / "skills" / "hello" / "scripts"
         scripts_dir.mkdir(parents=True)
@@ -1165,7 +1170,7 @@ class TestPluginSkillsIntegration:
                 "max_bytes": 1024,
             }
         )
-        obj = json.loads(result)
+        obj = _payload(result)
         assert obj["ok"] is True
 
     def test_plugin_skill_detected_via_runtime(
@@ -1235,11 +1240,10 @@ class TestPluginMCPIntegration:
 
     def test_parse_plugin_mcp_json(self, plugin_with_mcp: Path) -> None:
         """Parse .mcp.json from a plugin and verify structure."""
-        import json
 
         mcp_path = plugin_with_mcp / ".mcp.json"
         assert mcp_path.is_file()
-        data = json.loads(mcp_path.read_text(encoding="utf-8"))
+        data = _payload(mcp_path.read_text(encoding="utf-8"))
         assert "mcpServers" in data
         assert "plugin-db" in data["mcpServers"]
         assert "plugin-api" in data["mcpServers"]
@@ -1265,7 +1269,7 @@ class TestPluginMCPIntegration:
         assert result["merged_count"] == 2
 
         # Verify the config was written
-        config = json.loads(main_config_path.read_text(encoding="utf-8"))
+        config = _payload(main_config_path.read_text(encoding="utf-8"))
         assert len(config["mcp_servers"]) == 2
         names = [s["name"] for s in config["mcp_servers"]]
         assert "mcp-plugin:plugin-db" in names
@@ -1288,7 +1292,7 @@ class TestPluginMCPIntegration:
             mcp_config_path=str(main_config_path),
         )
 
-        config = json.loads(main_config_path.read_text(encoding="utf-8"))
+        config = _payload(main_config_path.read_text(encoding="utf-8"))
         for server in config["mcp_servers"]:
             assert server.get("_plugin_source") == "mcp-plugin"
 
@@ -1332,7 +1336,7 @@ class TestPluginMCPIntegration:
         assert result["ok"] is True
         assert result["removed_count"] == 2
 
-        config = json.loads(main_config_path.read_text(encoding="utf-8"))
+        config = _payload(main_config_path.read_text(encoding="utf-8"))
         assert len(config["mcp_servers"]) == 1
         assert config["mcp_servers"][0]["name"] == "user-server"
 
@@ -1356,7 +1360,7 @@ class TestPluginMCPIntegration:
             mcp_config_path=str(main_config_path),
         )
 
-        config = json.loads(main_config_path.read_text(encoding="utf-8"))
+        config = _payload(main_config_path.read_text(encoding="utf-8"))
         assert len(config["mcp_servers"]) == 2  # not 4
 
     def test_runtime_reports_mcp_components(
@@ -1432,7 +1436,6 @@ class TestPluginInstallSources:
         """Install a plugin from a local ZIP file."""
         import shutil
         from uagent.tools.plugin_manage_tool import run_tool
-        import json
 
         # Create ZIP of the plugin
         zip_path = repo_tmp_path / "test-plugin.zip"
@@ -1449,7 +1452,7 @@ class TestPluginInstallSources:
                 "_test_install_root": str(dest),
             }
         )
-        parsed = json.loads(result)
+        parsed = _payload(result)
         assert parsed["ok"] is True
         assert (dest / "from-zip").exists()
         assert (dest / "from-zip" / ".claude-plugin" / "plugin.json").exists()
@@ -1457,7 +1460,6 @@ class TestPluginInstallSources:
     def test_install_source_not_found(self, repo_tmp_path: Path) -> None:
         """Install with nonexistent source should fail gracefully."""
         from uagent.tools.plugin_manage_tool import run_tool
-        import json
 
         result = run_tool(
             {
@@ -1467,13 +1469,12 @@ class TestPluginInstallSources:
                 "_test_install_root": str(repo_tmp_path / "dest"),
             }
         )
-        parsed = json.loads(result)
+        parsed = _payload(result)
         assert parsed["ok"] is False
 
     def test_install_empty_source(self, repo_tmp_path: Path) -> None:
         """Install with empty source should fail."""
         from uagent.tools.plugin_manage_tool import run_tool
-        import json
 
         result = run_tool(
             {
@@ -1482,7 +1483,7 @@ class TestPluginInstallSources:
                 "_test_install_root": str(repo_tmp_path / "dest"),
             }
         )
-        parsed = json.loads(result)
+        parsed = _payload(result)
         assert parsed["ok"] is False
 
     def test_install_overwrite_not_allowed(
@@ -1490,7 +1491,6 @@ class TestPluginInstallSources:
     ) -> None:
         """Install over existing plugin without --overwrite should fail."""
         from uagent.tools.plugin_manage_tool import run_tool
-        import json
 
         dest = repo_tmp_path / "overwrite-test"
         dest.mkdir(parents=True)
@@ -1504,7 +1504,7 @@ class TestPluginInstallSources:
                 "_test_install_root": str(dest),
             }
         )
-        parsed = json.loads(result)
+        parsed = _payload(result)
         assert parsed["ok"] is False
 
     def test_install_name_inferred_from_source(
@@ -1512,7 +1512,6 @@ class TestPluginInstallSources:
     ) -> None:
         """When name is omitted, infer from source path."""
         from uagent.tools.plugin_manage_tool import run_tool
-        import json
 
         dest = repo_tmp_path / "inferred"
         dest.mkdir(parents=True)
@@ -1524,7 +1523,7 @@ class TestPluginInstallSources:
                 "_test_install_root": str(dest),
             }
         )
-        parsed = json.loads(result)
+        parsed = _payload(result)
         assert parsed["ok"] is True
         # Name inferred from source dir basename
         assert parsed["name"] == plugin_dir.name  # "test-plugin"
@@ -1586,7 +1585,6 @@ class TestPluginInstallSources:
         """ZIP with single top-level dir should install its contents."""
         import zipfile
         from uagent.tools.plugin_manage_tool import run_tool
-        import json
 
         # Create a source directory with a plugin
         src = repo_tmp_path / "src-plugin"
@@ -1615,7 +1613,7 @@ class TestPluginInstallSources:
                 "_test_install_root": str(dest),
             }
         )
-        parsed = json.loads(result)
+        parsed = _payload(result)
         assert parsed["ok"] is True
         assert (dest / "unwrapped" / ".claude-plugin" / "plugin.json").exists()
 
@@ -1684,7 +1682,6 @@ class TestPluginAgentsBundling:
     ) -> None:
         """Plugin agents should be installed as JSON role files."""
         from uagent.plugin_shared import install_plugin_agents
-        import json
 
         roles_dir = repo_tmp_path / "subagent_roles"
         roles_dir.mkdir(parents=True)
@@ -1706,7 +1703,7 @@ class TestPluginAgentsBundling:
         assert (roles_dir / fn2).is_file()
 
         # Verify content
-        data = json.loads((roles_dir / fn1).read_text(encoding="utf-8"))
+        data = _payload((roles_dir / fn1).read_text(encoding="utf-8"))
         assert data["name"] == "agent-plugin:code-reviewer"
         assert "bugs" in data["description"]
         assert "code" in data["system_prompt"].lower()
@@ -1937,7 +1934,7 @@ class TestPluginHooksIntegration:
         assert result["ok"] is True
         assert result["event_count"] == 3
 
-        registry = json.loads(registry_path.read_text(encoding="utf-8"))
+        registry = _payload(registry_path.read_text(encoding="utf-8"))
         assert "hooks-plugin" in registry["plugins"]
         assert "PreToolUse" in registry["plugins"]["hooks-plugin"]
 
@@ -1976,7 +1973,7 @@ class TestPluginHooksIntegration:
         assert result["ok"] is True
         assert result["removed"] is True
 
-        registry = json.loads(registry_path.read_text(encoding="utf-8"))
+        registry = _payload(registry_path.read_text(encoding="utf-8"))
         assert "hooks-plugin" not in registry["plugins"]
 
     def test_remove_hooks_partial(self, repo_tmp_path: Path) -> None:
@@ -2007,7 +2004,7 @@ class TestPluginHooksIntegration:
         result = remove_plugin_hooks("plugin-a", registry_path=str(registry_path))
         assert result["removed"] is True
 
-        registry = json.loads(registry_path.read_text(encoding="utf-8"))
+        registry = _payload(registry_path.read_text(encoding="utf-8"))
         assert "plugin-a" not in registry["plugins"]
         assert "plugin-b" in registry["plugins"]
 
@@ -2266,10 +2263,10 @@ class TestActivateDeactivatePlugin:
         assert act["agents"]["installed_count"] == 1
         assert act["hooks"]["event_count"] == 1
 
-        mcp = json.loads(mcp_path.read_text(encoding="utf-8"))
+        mcp = _payload(mcp_path.read_text(encoding="utf-8"))
         assert any(s.get("name") == "full-plugin:demo" for s in mcp["mcp_servers"])
         assert list(roles_dir.glob("*.json"))
-        hooks = json.loads(hooks_path.read_text(encoding="utf-8"))
+        hooks = _payload(hooks_path.read_text(encoding="utf-8"))
         assert "full-plugin" in hooks["plugins"]
 
         deact = deactivate_plugin(
@@ -2283,10 +2280,10 @@ class TestActivateDeactivatePlugin:
         assert deact["agents"]["removed_count"] == 1
         assert deact["hooks"]["removed"] is True
 
-        mcp2 = json.loads(mcp_path.read_text(encoding="utf-8"))
+        mcp2 = _payload(mcp_path.read_text(encoding="utf-8"))
         assert mcp2["mcp_servers"] == []
         assert list(roles_dir.glob("*.json")) == []
-        hooks2 = json.loads(hooks_path.read_text(encoding="utf-8"))
+        hooks2 = _payload(hooks_path.read_text(encoding="utf-8"))
         assert "full-plugin" not in hooks2.get("plugins", {})
 
     def test_startup_activates_enabled_plugin(
@@ -2315,7 +2312,7 @@ class TestActivateDeactivatePlugin:
         assert result[0]["enabled"] is True
         assert result[0]["activation"]["ok"] is True
 
-        mcp = json.loads(mcp_path.read_text(encoding="utf-8"))
+        mcp = _payload(mcp_path.read_text(encoding="utf-8"))
         assert any(s.get("_plugin_source") == "full-plugin" for s in mcp["mcp_servers"])
 
     def test_enable_disable_tool_activates(
@@ -2333,7 +2330,7 @@ class TestActivateDeactivatePlugin:
         hooks_path.write_text(json.dumps({"plugins": {}}), encoding="utf-8")
 
         # Start disabled
-        dis = json.loads(
+        dis = _payload(
             run_tool(
                 {
                     "action": "disable",
@@ -2347,7 +2344,7 @@ class TestActivateDeactivatePlugin:
         )
         assert dis["ok"] is True
 
-        en = json.loads(
+        en = _payload(
             run_tool(
                 {
                     "action": "enable",
@@ -2363,7 +2360,7 @@ class TestActivateDeactivatePlugin:
         assert en["ok"] is True
         assert en["activation"]["mcp"]["merged_count"] == 1
 
-        dis2 = json.loads(
+        dis2 = _payload(
             run_tool(
                 {
                     "action": "disable",

@@ -420,3 +420,24 @@ def test_screenshot_uses_output_path_argument() -> None:
     props = screenshot_tool.TOOL_SPEC["function"]["parameters"]["properties"]
     assert "output_path" in props
     assert "file_path" not in props
+
+
+def test_batch17_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in (
+        "git_ops",
+        "replace_in_file",
+        "translate_text",
+        "plugin_manage",
+        "forecast",
+    ):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+
+
+def test_forecast_error_only_payload_is_a_failure() -> None:
+    from uagent.tools import forecast_tool
+
+    payload = json.loads(forecast_tool.run_tool({"data": [1.0]}))
+    assert payload["ok"] is False
