@@ -3,7 +3,7 @@ from __future__ import annotations
 # tools/screenshot_tool.py
 from .i18n_helper import make_tool_translator
 from .._pip_auto import install_with_status
-from .response_util import make_response
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -51,6 +51,9 @@ TOOL_SPEC: dict[str, Any] = {
     "computer_use_conflict": True,
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "function": {
         "name": "screenshot",
         "description": _(
@@ -81,10 +84,10 @@ TOOL_SPEC: dict[str, Any] = {
         "parameters": {
             "type": "object",
             "properties": {
-                "file_path": {
+                "output_path": {
                     "type": "string",
                     "description": _(
-                        "param.file_path.description",
+                        "param.output_path.description",
                         default="Path for the saved file (recommended: . png).",
                     ),
                 },
@@ -119,7 +122,7 @@ TOOL_SPEC: dict[str, Any] = {
 def run_tool(args: dict[str, Any]) -> str:
     _ensure_screenshot_dependencies()
     if pyautogui is None:
-        return make_response(
+        return make_std_response(
             False,
             _(
                 "err.pyautogui_missing",
@@ -129,7 +132,7 @@ def run_tool(args: dict[str, Any]) -> str:
 
     window_title = str(args.get("window_title") or args.get("title") or "").strip()
     if window_title and pygetwindow is None:
-        return make_response(
+        return make_std_response(
             False,
             _(
                 "err.pygetwindow_missing",
@@ -137,7 +140,7 @@ def run_tool(args: dict[str, Any]) -> str:
             ),
         )
 
-    file_path = str(args.get("file_path") or "").strip()
+    file_path = str(args.get("output_path") or "").strip()
     delay = args.get("delay", 1)
     close_window = bool(args.get("close_window", args.get("close", False)))
 
@@ -153,7 +156,7 @@ def run_tool(args: dict[str, Any]) -> str:
         if window_title:
             windows = pygetwindow.getWindowsWithTitle(window_title)
             if not windows:
-                return make_response(
+                return make_std_response(
                     False,
                     _(
                         "err.window_not_found",
@@ -245,10 +248,10 @@ def run_tool(args: dict[str, Any]) -> str:
         data["delay"] = delay
         data["close_window"] = close_window
 
-        return make_response(True, msg, data=data)
+        return make_std_response(True, msg, data)
 
     except Exception as e:
-        return make_response(
+        return make_std_response(
             False,
             _(
                 "err.capture_fail",

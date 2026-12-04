@@ -9,13 +9,16 @@ from pathlib import Path
 from typing import Any
 
 from .i18n_helper import make_tool_translator
-from .response_util import make_response
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
 TOOL_SPEC: dict[str, Any] = {
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "x_parallel_safe": True,
     "function": {
         "name": "mermaid_render",
@@ -279,8 +282,8 @@ def run_tool(args: dict[str, Any]) -> str:
         "saved_files": [str(output)],
         "attachments": [attachment],
     }
-    return make_response(
-        True, _("ok.rendered", default="[OK] Mermaid rendered"), data=data
+    return make_std_response(
+        True, _("ok.rendered", default="[OK] Mermaid rendered"), data
     )
 
 

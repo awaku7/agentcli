@@ -16,7 +16,7 @@ import subprocess
 from typing import Any
 
 from .i18n_helper import make_tool_translator
-from .response_util import make_response
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -66,6 +66,9 @@ STATUS_LABEL = "tool:lint_js_ts"
 TOOL_SPEC: dict[str, Any] = {
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "x_parallel_safe": True,
     "function": {
         "name": "lint_js_ts",
@@ -133,9 +136,9 @@ def run_tool(args: dict[str, Any]) -> str:
     try:
         _run_npx(["--version"], timeout=10)
     except Exception:
-        return make_response(
-            ok=False,
-            message=_msg(
+        return make_std_response(
+            False,
+            _msg(
                 "err.no_npx",
                 "Node.js/npx is not available. Please install Node.js (https://nodejs.org) to use this tool.",
             ),
@@ -159,9 +162,9 @@ def run_tool(args: dict[str, Any]) -> str:
         matched_files = glob_mod.glob(path_pattern, recursive=True)
 
     if not matched_files:
-        return make_response(
-            ok=True,
-            message=_msg(
+        return make_std_response(
+            True,
+            _msg(
                 "result.no_match",
                 "No JS/TS files matched pattern: {pattern}",
                 pattern=path_pattern,
@@ -245,16 +248,14 @@ def run_tool(args: dict[str, Any]) -> str:
     )
 
     if failed_count == 0:
-        return make_response(ok=True, message=summary)
+        return make_std_response(True, summary)
 
     detail_lines = results[:50]
     if len(results) > 50:
         detail_lines.append(
             _msg("result.more", "... and {count} more", count=len(results) - 50)
         )
-    return make_response(
-        ok=True, message=summary, data={"detail": "\n".join(detail_lines)}
-    )
+    return make_std_response(True, summary, {"detail": "\n".join(detail_lines)})
 
 
 def _parse_biome_output(output: str) -> int:

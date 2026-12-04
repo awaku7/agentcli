@@ -34,8 +34,8 @@ def test_reader_tool_launches_standalone_window(monkeypatch) -> None:
 
     result = json.loads(qr_reader_tool.run_tool({}))
     assert result["ok"] is True
-    assert result["data"]["text"] == "decoded QR payload"
-    assert result["data"]["untrusted"] is True
+    assert result["d"]["text"] == "decoded QR payload"
+    assert result["d"]["untrusted"] is True
     assert len(calls) == 1
     command, options = calls[0]
     assert command[0] == qr_reader_tool.sys.executable
@@ -60,4 +60,4 @@ def test_reader_tool_does_not_open_duplicate_window(monkeypatch) -> None:
     )
 
     result = json.loads(qr_reader_tool.run_tool({}))
-    assert result["data"]["already_open"] is True
+    assert result["d"]["already_open"] is True

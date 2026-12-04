@@ -7,7 +7,7 @@ from typing import Any
 
 from .._pip_auto import install_with_status
 from .i18n_helper import make_tool_translator
-from .response_util import make_response
+from .response_util import make_std_response
 from .safe_file_ops_extras import ensure_within_workdir
 
 _ = make_tool_translator(__file__)
@@ -17,6 +17,9 @@ BUSY_LABEL = True
 TOOL_SPEC: dict[str, Any] = {
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "x_parallel_safe": False,
     "function": {
         "name": "svg_to_image",
@@ -296,10 +299,10 @@ def run_tool(args: dict[str, Any]) -> str:
     except Exception:
         artifacts = []
 
-    return make_response(
+    return make_std_response(
         True,
         _("ok.converted", default="[OK] SVG converted to image"),
-        data={
+        {
             "artifacts": artifacts,
             "saved_files": [str(output_path)],
             "attachments": [attachment],

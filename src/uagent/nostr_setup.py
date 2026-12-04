@@ -65,7 +65,7 @@ def scan_mobile_pubkey() -> str | None:
     result = json.loads(run_tool({}))
     if not isinstance(result, dict) or result.get("ok") is not True:
         raise RuntimeError("QR reader could not start or read a public key")
-    data = result.get("data")
+    data = result.get("d")
     if not isinstance(data, dict) or data.get("cancelled") is True:
         return None
     return decode_pairing_pubkey(data.get("text"))
