@@ -695,6 +695,9 @@ def _handle_cmd_skills(
         except (TypeError, json.JSONDecodeError) as exc:
             detail = str(res_json).strip()[:300]
             raise ValueError(f"skills_list returned invalid JSON: {detail!r}") from exc
+        if isinstance(items, dict) and isinstance(items.get("d"), dict):
+            # Standard envelope: the skill rows live in d.
+            items = items["d"].get("skills") or []
         if not isinstance(items, list):
             items = []
 
@@ -826,6 +829,9 @@ def _handle_cmd_skills(
         doc_json = skills_load_tool({"skill_dir": skill_dir})
         try:
             doc = doc_json if isinstance(doc_json, dict) else json.loads(doc_json)
+            if isinstance(doc, dict) and isinstance(doc.get("d"), dict):
+                # Standard envelope: the skill doc lives in d.
+                doc = doc["d"]
         except (TypeError, json.JSONDecodeError) as exc:
             raise ValueError(
                 f"skills_load returned invalid JSON: {str(doc_json).strip()[:300]!r}"
