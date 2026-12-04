@@ -263,7 +263,16 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
 def run_tool(args: dict[str, Any]) -> str:
     """Tool boundary: convert the implementation's payload to the envelope."""
     raw = _run_tool_impl(args)
-    payload = json.loads(raw)
+    try:
+        payload = json.loads(raw)
+    except (ValueError, TypeError):
+        payload = None
+    if not isinstance(payload, dict):
+        # A successful lookup returns formatted plain text, not JSON.
+        text = raw if isinstance(raw, str) else str(raw)
+        return make_std_response(
+            True, text.splitlines()[0] if text else "", {"text": text}
+        )
     if "ok" in payload and "msg" in payload:
         # Already an envelope (an early validation return).
         return raw

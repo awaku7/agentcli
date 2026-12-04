@@ -475,3 +475,66 @@ def test_date_calc_bad_input_uses_the_envelope() -> None:
     payload = json.loads(date_calc_tool.run_tool({"base_date": "not-a-date"}))
     assert payload["ok"] is False
     assert payload["msg"]
+
+
+def test_reverse_geocode_plain_text_success_uses_the_envelope(monkeypatch) -> None:
+    # A successful Nominatim lookup returns formatted plain text, not JSON;
+    # the boundary must wrap it instead of failing to parse it.
+    from uagent.tools import reverse_geocode_tool
+
+    body = json.dumps(
+        {
+            "display_name": "Tokyo",
+            "lat": "35.0",
+            "lon": "139.0",
+            "address": {"country": "Japan", "city": "Tokyo"},
+            "osm_type": "way",
+            "osm_id": 1,
+            "licence": "ODbL",
+        }
+    ).encode("utf-8")
+
+    class _Resp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def read(self):
+            return body
+
+    monkeypatch.setattr(reverse_geocode_tool, "urlopen", lambda req, timeout=0: _Resp())
+    payload = json.loads(reverse_geocode_tool.run_tool({"lat": 35.0, "lon": 139.0}))
+    assert payload["ok"] is True
+    assert "Tokyo" in payload["d"]["text"]
+
+
+def test_list_windows_titles_error_only_payload_is_a_failure(monkeypatch) -> None:
+    from uagent.tools import list_windows_titles_tool
+
+    monkeypatch.setattr(
+        list_windows_titles_tool,
+        "_run_tool_impl",
+        lambda args: json.dumps({"error": "Unsupported platform: plan9"}),
+    )
+    payload = json.loads(list_windows_titles_tool.run_tool({}))
+    assert payload["ok"] is False
+    assert "Unsupported platform: plan9" in payload["msg"]
+
+
+def test_get_env_required_missing_variable_is_a_failure(monkeypatch) -> None:
+    from uagent.tools import get_env_tool
+
+    monkeypatch.delenv("__UAGENT_TEST_ENV_NOT_SET__", raising=False)
+    payload = json.loads(get_env_tool.run_tool({"name": "__UAGENT_TEST_ENV_NOT_SET__"}))
+    assert payload["ok"] is False
+    assert "is not set" in payload["msg"]
+
+    allowed = json.loads(
+        get_env_tool.run_tool(
+            {"name": "__UAGENT_TEST_ENV_NOT_SET__", "missing_ok": True}
+        )
+    )
+    assert allowed["ok"] is True
+    assert "(not set)" in allowed["d"]["text"]

@@ -136,7 +136,7 @@ def run_tool(args: dict[str, Any]) -> str:
                     )
                 _idx_text = f"[get_env error] {name} is not set"
                 return make_std_response(
-                    True,
+                    False,
                     _idx_text.splitlines()[0] if _idx_text else "",
                     {"text": _idx_text},
                 )
@@ -161,7 +161,7 @@ def run_tool(args: dict[str, Any]) -> str:
                 )
             _idx_text = f"[get_env error] {name} is not set"
             return make_std_response(
-                True,
+                False,
                 _idx_text.splitlines()[0] if _idx_text else "",
                 {"text": _idx_text},
             )
@@ -177,7 +177,7 @@ def run_tool(args: dict[str, Any]) -> str:
     except Exception as e:
         _idx_text = f"[get_env error] {type(e).__name__}: {e}"
         return make_std_response(
-            True,
+            False,
             _idx_text.splitlines()[0] if _idx_text else "",
             {"text": _idx_text},
         )

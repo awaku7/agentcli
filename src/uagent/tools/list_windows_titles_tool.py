@@ -508,14 +508,16 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             windows = _list_windows_macos(include_all, include_pid, include_class)
         else:
             return json.dumps(
-                {"error": f"Unsupported platform: {sys.platform}"},
+                {"ok": False, "error": f"Unsupported platform: {sys.platform}"},
                 ensure_ascii=False,
             )
         return json.dumps(
             {"windows": windows, "count": len(windows)}, ensure_ascii=False
         )
     except Exception as e:
-        return json.dumps({"error": f"{type(e).__name__}: {e}"}, ensure_ascii=False)
+        return json.dumps(
+            {"ok": False, "error": f"{type(e).__name__}: {e}"}, ensure_ascii=False
+        )
 
 
 def run_tool(args: dict[str, Any]) -> str:
@@ -532,7 +534,8 @@ def run_tool(args: dict[str, Any]) -> str:
         if key not in ("ok", "error")
         and not (key == "message" and isinstance(message, str))
     }
-    if payload.get("ok", True):
+    # An error payload without an "ok" field is a failure, not a success.
+    if payload.get("ok", True) and "error" not in payload:
         summary = message if isinstance(message, str) and message else "ok"
         return make_std_response(True, summary, data)
     error = payload.get("error")
