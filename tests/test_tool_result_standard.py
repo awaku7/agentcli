@@ -228,9 +228,7 @@ def test_migrated_tools_carry_the_std_mark() -> None:
 
     assert fetch_url_tool.TOOL_SPEC["std"] == 1
     assert set_timer_tool.TOOL_SPEC["std"] == 1
-    # echonet_monitor keeps a plain-text mode (fmt=text) whose returns are
-    # text with an explicit status, not the envelope, so it is not marked.
-    assert "std" not in echonet_monitor_tool.TOOL_SPEC
+    assert echonet_monitor_tool.TOOL_SPEC["std"] == 1
 
 
 def test_echonet_monitor_missing_ip_is_invalid_args() -> None:
@@ -246,6 +244,56 @@ def test_set_timer_bad_seconds_is_invalid_args() -> None:
     from uagent.tools import set_timer_tool
 
     payload = json.loads(set_timer_tool.run_tool({"seconds": "abc"}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+    assert _tool_result_status(payload) == "invalid_args"
+
+
+def test_batch2_migrated_tools_carry_the_std_mark() -> None:
+    from uagent.tools import (
+        browser_playwright_tool,
+        pdf_export_tool,
+        system_reload_tool,
+        upnp_device_info_tool,
+    )
+
+    assert browser_playwright_tool.TOOL_SPEC["std"] == 1
+    assert pdf_export_tool.TOOL_SPEC["std"] == 1
+    assert system_reload_tool.TOOL_SPEC["std"] == 1
+    assert upnp_device_info_tool.TOOL_SPEC["std"] == 1
+
+
+def test_browser_playwright_missing_actions_is_invalid_args() -> None:
+    from uagent.tools import browser_playwright_tool
+
+    payload = json.loads(browser_playwright_tool.run_tool({}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+    assert _tool_result_status(payload) == "invalid_args"
+
+
+def test_browser_playwright_session_list_is_an_envelope() -> None:
+    from uagent.tools import browser_playwright_tool
+
+    payload = json.loads(browser_playwright_tool.run_tool({"session_action": "list"}))
+    assert payload["ok"] is True
+    assert payload["d"]["sessions"] == []
+    assert payload["d"]["count"] == 0
+
+
+def test_pdf_export_missing_log_path_is_invalid_args() -> None:
+    from uagent.tools import pdf_export_tool
+
+    payload = json.loads(pdf_export_tool.run_tool({}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+    assert _tool_result_status(payload) == "invalid_args"
+
+
+def test_upnp_device_info_missing_target_is_invalid_args() -> None:
+    from uagent.tools import upnp_device_info_tool
+
+    payload = json.loads(upnp_device_info_tool.run_tool({}))
     assert payload["ok"] is False
     assert payload["st"] == "args"
     assert _tool_result_status(payload) == "invalid_args"

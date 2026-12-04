@@ -13,6 +13,7 @@ from typing import Any, Callable
 
 from .i18n_helper import make_tool_translator, safe_display_url
 from . import _browser_session_registry as _session_reg
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -74,6 +75,9 @@ ACTION_ENUM = [
 TOOL_SPEC: dict[str, Any] = {
     "tool_level": 1,
     "computer_use_conflict": True,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "type": "function",
     "external_data": True,
     "function": {
@@ -2313,7 +2317,37 @@ def _run_async_blocking(coro_factory: Callable[[], Any]) -> Any:
     return result
 
 
-def browser_playwright_run(args: dict[str, Any]) -> dict[str, Any]:
+def _std_envelope(result: Any) -> str:
+    """Convert a browser_playwright result dict to the standard envelope.
+
+    The session/one-shot helpers keep their dict contract internally;
+    only the tool boundary converts. The outcome fields (ok / error /
+    code / st / message) become the envelope's ok / msg / st, and every
+    other field moves under d unchanged.
+    """
+    if not isinstance(result, dict):
+        return make_std_response(True, "ok", {"result": result})
+    ok = result.get("ok") is not False
+    error = str(result.get("error") or "")
+    code = str(result.get("code") or "")
+    data = {
+        k: v
+        for k, v in result.items()
+        if k not in ("ok", "error", "code", "st", "message")
+    }
+    status: str | None = None
+    if not ok:
+        if code == "invalid_argument":
+            status = "invalid_args"
+        elif result.get("st") == "tout" or "timed out" in error.lower():
+            status = "timeout"
+    msg = (str(result.get("message") or "") or "ok") if ok else error
+    return make_std_response(
+        ok, msg or "browser_playwright failed", data or None, status=status
+    )
+
+
+def browser_playwright_run(args: dict[str, Any]) -> str:
     cleaned = dict(args)
     session_action = cleaned.get("session_action")
     session_id = cleaned.get("session_id")
@@ -2327,28 +2361,32 @@ def browser_playwright_run(args: dict[str, Any]) -> dict[str, Any]:
         action = str(action)
 
         if action == "list":
-            return list_sessions_payload()
+            return _std_envelope(list_sessions_payload())
         if action == "start":
-            return start_session(cleaned)
+            return _std_envelope(start_session(cleaned))
         if action == "act":
-            return act_session(cleaned)
+            return _std_envelope(act_session(cleaned))
         if action == "snapshot":
-            return snapshot_session(cleaned)
+            return _std_envelope(snapshot_session(cleaned))
         if action == "close":
-            return close_session(cleaned)
-        return {
-            "ok": False,
-            "error": f"Unknown session_action: {action}",
-            "code": "invalid_argument",
-        }
+            return _std_envelope(close_session(cleaned))
+        return _std_envelope(
+            {
+                "ok": False,
+                "error": f"Unknown session_action: {action}",
+                "code": "invalid_argument",
+            }
+        )
 
     # One-shot mode
     if not actions:
-        return {
-            "ok": False,
-            "error": "actions is required for one-shot mode",
-            "code": "invalid_argument",
-        }
+        return _std_envelope(
+            {
+                "ok": False,
+                "error": "actions is required for one-shot mode",
+                "code": "invalid_argument",
+            }
+        )
 
     headless = cleaned.pop("headless", True)
     # remove session-only keys if present
@@ -2362,8 +2400,8 @@ def browser_playwright_run(args: dict[str, Any]) -> dict[str, Any]:
         cleaned.pop(k, None)
     cleaned.pop("actions", None)
 
-    return _run_async_blocking(
-        lambda: execute_actions(list(actions), headless, **cleaned)
+    return _std_envelope(
+        _run_async_blocking(lambda: execute_actions(list(actions), headless, **cleaned))
     )
 
 
