@@ -63,6 +63,14 @@ def _read_master_key() -> bytes:
 
 
 def _derive_subkey(master_key: bytes, *, purpose: str, length: int) -> bytes:
+    # Every public encrypt/decrypt/sign/verify entry point derives a
+    # subkey first, so loading the crypto backend here covers them
+    # all: callers outside this module (the credential store behind
+    # the A2A server auth and client, the a2a_servers tool) use those
+    # entry points in processes that never ran a secrets operation,
+    # where the lazily loaded globals are still undefined.
+    if "HKDF" not in globals():
+        _ensure_crypto()
     hkdf = HKDF(
         algorithm=hashes.SHA256(),
         length=length,
