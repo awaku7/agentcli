@@ -8,6 +8,11 @@ import pytest
 def _loads(s: str) -> dict:
     obj = json.loads(s)
     assert isinstance(obj, dict)
+    if "d" in obj and "msg" in obj:
+        # Migrated tools return the standard envelope; payload in "d".
+        merged = dict(obj.get("d") or {})
+        merged["ok"] = obj.get("ok")
+        return merged
     return obj
 
 

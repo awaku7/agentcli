@@ -1,6 +1,5 @@
 {
   "ar": {
-    "param.fmt.description": "التنسيق: json أو نص.",
     "err.config_missing": "لم يتم العثور على ملف تكوين وحدة تحكم المسألة. اضبط {env_json} أو {env_file}.",
     "err.invalid_config": "تعذر تحليل تكوين وحدة التحكم في المادة: {err}",
     "err.not_found": "لم يتم العثور على وحدة تحكم المسألة: {controller_id}",
@@ -17,7 +16,6 @@
     ]
   },
   "bn": {
-    "param.fmt.description": "বিন্যাস: json বা পাঠ্য।",
     "err.config_missing": "ম্যাটার কন্ট্রোলার কনফিগারেশন ফাইল পাওয়া যায়নি. {env_json} বা {env_file} সেট করুন।",
     "err.invalid_config": "ম্যাটার কন্ট্রোলার কনফিগারেশন পার্স করা যায়নি: {err}",
     "err.not_found": "ম্যাটার কন্ট্রোলার পাওয়া যায়নি: {controller_id}",
@@ -34,7 +32,6 @@
     ]
   },
   "cs": {
-    "param.fmt.description": "Formát: json nebo text.",
     "err.config_missing": "Konfigurační soubor regulátoru Matter nebyl nalezen. Nastavte {env_json} nebo {env_file}.",
     "err.invalid_config": "Konfiguraci řadiče hmoty nelze analyzovat: {err}",
     "err.not_found": "Kontrolér hmoty nebyl nalezen: {controller_id}",
@@ -51,7 +48,6 @@
     ]
   },
   "de": {
-    "param.fmt.description": "Format: JSON oder Text.",
     "err.config_missing": "Die Konfigurationsdatei des Matter-Controllers wurde nicht gefunden. Stellen Sie {env_json} oder {env_file} ein.",
     "err.invalid_config": "Die Matter-Controller-Konfiguration konnte nicht geparst werden: {err}",
     "err.not_found": "Materie-Controller nicht gefunden: {controller_id}",
@@ -68,7 +64,6 @@
     ]
   },
   "es": {
-    "param.fmt.description": "Formato: json o texto.",
     "err.config_missing": "No se encontró el archivo de configuración del controlador de materia. Establezca {env_json} o {env_file}.",
     "err.invalid_config": "No se pudo analizar la configuración del controlador de materia: {err}",
     "err.not_found": "Controlador de materia no encontrado: {controller_id}",
@@ -85,7 +80,6 @@
     ]
   },
   "fa": {
-    "param.fmt.description": "فرمت: json یا متن.",
     "err.config_missing": "فایل پیکربندی کنترلر ماده یافت نشد. {env_json} یا {env_file} را تنظیم کنید.",
     "err.invalid_config": "پیکربندی کنترل‌کننده ماده قابل تجزیه نیست: {err}",
     "err.not_found": "کنترل کننده ماده یافت نشد: {controller_id}",
@@ -102,7 +96,6 @@
     ]
   },
   "fi": {
-    "param.fmt.description": "Muoto: json tai teksti.",
     "err.config_missing": "Asiaohjaimen määritystiedostoa ei löytynyt. Aseta {env_json} tai {env_file}.",
     "err.invalid_config": "Asiaohjaimen määritystä ei voitu jäsentää: {err}",
     "err.not_found": "Asiaohjainta ei löydy: {controller_id}",
@@ -119,7 +112,6 @@
     ]
   },
   "fr": {
-    "param.fmt.description": "Format : json ou texte.",
     "err.config_missing": "Le fichier de configuration du contrôleur de matière est introuvable. Définissez {env_json} ou {env_file}.",
     "err.invalid_config": "La configuration du contrôleur de matière n'a pas pu être analysée : {err}",
     "err.not_found": "Contrôleur de sujet introuvable : {controller_id}",
@@ -136,7 +128,6 @@
     ]
   },
   "hi": {
-    "param.fmt.description": "प्रारूप: json या text.",
     "err.config_missing": "मैटर नियंत्रक कॉन्फ़िगरेशन फ़ाइल नहीं मिली. {env_json} या {env_file} सेट करें।",
     "err.invalid_config": "मैटर नियंत्रक कॉन्फ़िगरेशन को पार्स नहीं किया जा सका: {err}",
     "err.not_found": "पदार्थ नियंत्रक नहीं मिला: {controller_id}",
@@ -153,7 +144,6 @@
     ]
   },
   "id": {
-    "param.fmt.description": "Format: json atau teks.",
     "err.config_missing": "File konfigurasi pengontrol materi tidak ditemukan. Setel {env_json} atau {env_file}.",
     "err.invalid_config": "Konfigurasi pengontrol materi tidak dapat diuraikan: {err}",
     "err.not_found": "Pengontrol materi tidak ditemukan: {controller_id}",
@@ -170,7 +160,6 @@
     ]
   },
   "it": {
-    "param.fmt.description": "Formato: json o testo.",
     "err.config_missing": "Il file di configurazione del controller dell'argomento non è stato trovato. Imposta {env_json} o {env_file}.",
     "err.invalid_config": "Impossibile analizzare la configurazione del controller dell'argomento: {err}",
     "err.not_found": "Controller dell'argomento non trovato: {controller_id}",
@@ -187,7 +176,6 @@
     ]
   },
   "ja": {
-    "param.fmt.description": "形式: json またはテキスト。",
     "err.config_missing": "問題のコントローラー設定ファイルが見つかりませんでした。{env_json} または {env_file} を設定します。",
     "err.invalid_config": "問題のコントローラー構成を解析できませんでした: {err}",
     "err.not_found": "問題のコントローラーが見つかりません: {controller_id}",
@@ -204,7 +192,6 @@
     ]
   },
   "ko": {
-    "param.fmt.description": "형식: json 또는 텍스트.",
     "err.config_missing": "Matter 컨트롤러 구성 파일을 찾을 수 없습니다. {env_json} 또는 {env_file}을 설정합니다.",
     "err.invalid_config": "Matter 컨트롤러 구성을 파싱할 수 없습니다: {err}",
     "err.not_found": "물질 컨트롤러를 찾을 수 없습니다: {controller_id}",
@@ -221,7 +208,6 @@
     ]
   },
   "mn": {
-    "param.fmt.description": "Формат: json эсвэл текст.",
     "err.config_missing": "Материйн хянагчийн тохиргооны файл олдсонгүй. {env_json} эсвэл {env_file} тохируулна уу.",
     "err.invalid_config": "Материйн хянагчийн тохиргоог задлан шинжилж чадсангүй: {err}",
     "err.not_found": "Бодисын хянагч олдсонгүй: {controller_id}",
@@ -238,7 +224,6 @@
     ]
   },
   "mr": {
-    "param.fmt.description": "स्वरूप: json किंवा मजकूर.",
     "err.config_missing": "मॅटर कंट्रोलर कॉन्फिगरेशन फाइल आढळली नाही. {env_json} किंवा {env_file} सेट करा.",
     "err.invalid_config": "मॅटर कंट्रोलर कॉन्फिगरेशनचे विश्लेषण करणे शक्य नाही: {err}",
     "err.not_found": "मॅटर कंट्रोलर सापडला नाही: {controller_id}",
@@ -255,7 +240,6 @@
     ]
   },
   "el": {
-    "param.fmt.description": "Μορφή: json ή κείμενο.",
     "err.config_missing": "Το αρχείο διαμόρφωσης του ελεγκτή θέματος δεν βρέθηκε. Ορίστε {env_json} ή {env_file}.",
     "err.invalid_config": "Δεν ήταν δυνατή η ανάλυση της διαμόρφωσης του ελεγκτή θέματος: {err}",
     "err.not_found": "Δεν βρέθηκε ο ελεγκτής θέματος: {controller_id}",
@@ -272,7 +256,6 @@
     ]
   },
   "he": {
-    "param.fmt.description": "אין ערכים במטמון.",
     "err.config_missing": "לא נמצא קובץ התצורה של בקר החומר. הגדר {env_json} או {env_file}.",
     "err.invalid_config": "לא ניתן היה לנתח את תצורת בקר החומר: {err}",
     "err.not_found": "בקר החומר לא נמצא: {controller_id}",
@@ -289,7 +272,6 @@
     ]
   },
   "hu": {
-    "param.fmt.description": "Gyorsítótár művelet: pillanatfelvétel vagy törlés.",
     "err.config_missing": "Az anyagvezérlő konfigurációs fájlja nem található. Állítsa be: {env_json} vagy {env_file}.",
     "err.invalid_config": "Az anyagvezérlő konfigurációja nem értelmezhető: {err}",
     "err.not_found": "Az anyagvezérlő nem található: {controller_id}",
@@ -306,7 +288,6 @@
     ]
   },
   "ro": {
-    "param.fmt.description": "Inspectați sau ștergeți memoria cache ECHONET Lite partajată.",
     "err.config_missing": "Fișierul de configurare a controlerului Matter nu a fost găsit. Setați {env_json} sau {env_file}.",
     "err.invalid_config": "Configurația controlerului nu a putut fi analizată: {err}",
     "err.not_found": "Controlerul nu a fost găsit: {controller_id}",
@@ -323,7 +304,6 @@
     ]
   },
   "nb": {
-    "param.fmt.description": "Format: json eller tekst.",
     "err.config_missing": "Konfigurasjonsfilen for sakskontrolleren ble ikke funnet. Sett {env_json} eller {env_file}.",
     "err.invalid_config": "Sakskontrollerkonfigurasjonen kunne ikke analyseres: {err}",
     "err.not_found": "Sakskontrolleren ble ikke funnet: {controller_id}",
@@ -340,7 +320,6 @@
     ]
   },
   "nl": {
-    "param.fmt.description": "Formaat: json of tekst.",
     "err.config_missing": "Configuratiebestand van de Matter-controller is niet gevonden. Stel {env_json} of {env_file} in.",
     "err.invalid_config": "De configuratie van de materiecontroller kan niet worden geparseerd: {err}",
     "err.not_found": "Materiecontroller niet gevonden: {controller_id}",
@@ -357,7 +336,6 @@
     ]
   },
   "pl": {
-    "param.fmt.description": "Format: json lub tekst.",
     "err.config_missing": "Nie znaleziono pliku konfiguracyjnego kontrolera materii. Ustaw {env_json} lub {env_file}.",
     "err.invalid_config": "Nie można przeanalizować konfiguracji kontrolera materii: {err}",
     "err.not_found": "Nie znaleziono kontrolera sprawy: {controller_id}",
@@ -374,7 +352,6 @@
     ]
   },
   "pt": {
-    "param.fmt.description": "Formato: json ou texto.",
     "err.config_missing": "O arquivo de configuração do controlador de matéria não foi encontrado. Defina {env_json} ou {env_file}.",
     "err.invalid_config": "A configuração do controlador de assunto não pôde ser analisada: {err}",
     "err.not_found": "Controlador de assunto não encontrado: {controller_id}",
@@ -391,7 +368,6 @@
     ]
   },
   "pt_BR": {
-    "param.fmt.description": "Formato: json ou texto.",
     "err.config_missing": "O arquivo de configuração do controlador de matéria não foi encontrado. Defina {env_json} ou {env_file}.",
     "err.invalid_config": "A configuração do controlador de assunto não pôde ser analisada: {err}",
     "err.not_found": "Controlador de assunto não encontrado: {controller_id}",
@@ -408,7 +384,6 @@
     ]
   },
   "ru": {
-    "param.fmt.description": "Формат: json или текст.",
     "err.config_missing": "Файл конфигурации контроллера материи не найден. Установите {env_json} или {env_file}.",
     "err.invalid_config": "Конфигурацию контроллера материи не удалось проанализировать: {err}",
     "err.not_found": "Контроллер материи не найден: {controller_id}",
@@ -425,7 +400,6 @@
     ]
   },
   "sv": {
-    "param.fmt.description": "Format: json eller text.",
     "err.config_missing": "Konfigurationsfilen för ärendekontroller hittades inte. Ställ in {env_json} eller {env_file}.",
     "err.invalid_config": "Det gick inte att tolka ärendekontrollerns konfiguration: {err}",
     "err.not_found": "Sakkontrollanten hittades inte: {controller_id}",
@@ -442,7 +416,6 @@
     ]
   },
   "sw": {
-    "param.fmt.description": "Umbizo: json au maandishi.",
     "err.config_missing": "Faili ya usanidi wa kidhibiti cha jambo haikupatikana. Weka {env_json} au {env_file}.",
     "err.invalid_config": "Usanidi wa kidhibiti cha jambo haukuweza kuchanganuliwa: {err}",
     "err.not_found": "Kidhibiti cha jambo hakijapatikana: {controller_id}",
@@ -459,7 +432,6 @@
     ]
   },
   "th": {
-    "param.fmt.description": "รูปแบบ: json หรือข้อความ",
     "err.config_missing": "ไม่พบไฟล์การกำหนดค่าตัวควบคุม Matter ตั้งค่า {env_json} หรือ {env_file}",
     "err.invalid_config": "ไม่สามารถแยกวิเคราะห์การกำหนดค่าตัวควบคุมกรณีได้: {err}",
     "err.not_found": "ไม่พบตัวควบคุมกรณี: {controller_id}",
@@ -476,7 +448,6 @@
     ]
   },
   "tr": {
-    "param.fmt.description": "Biçim: json veya metin.",
     "err.config_missing": "Madde denetleyicisi yapılandırma dosyası bulunamadı. {env_json} veya {env_file}'i ayarlayın.",
     "err.invalid_config": "Madde denetleyicisi yapılandırması ayrıştırılamadı: {err}",
     "err.not_found": "Madde denetleyicisi bulunamadı: {controller_id}",
@@ -493,7 +464,6 @@
     ]
   },
   "uk": {
-    "param.fmt.description": "Формат: json або текстовий.",
     "err.config_missing": "Файл конфігурації контролера матерії не знайдено. Установіть {env_json} або {env_file}.",
     "err.invalid_config": "Не вдалося проаналізувати конфігурацію контролера матерії: {err}",
     "err.not_found": "Контролер матерії не знайдено: {controller_id}",
@@ -510,7 +480,6 @@
     ]
   },
   "vi": {
-    "param.fmt.description": "Định dạng: json hoặc văn bản.",
     "err.config_missing": "Không tìm thấy tệp cấu hình bộ điều khiển vấn đề. Đặt {env_json} hoặc {env_file}.",
     "err.invalid_config": "Không thể phân tích cú pháp cấu hình bộ điều khiển vấn đề: {err}",
     "err.not_found": "Không tìm thấy bộ điều khiển vấn đề: {controller_id}",
@@ -527,7 +496,6 @@
     ]
   },
   "zh_CN": {
-    "param.fmt.description": "格式：json 或文本。",
     "err.config_missing": "未找到物质控制器配置文件。设置 {env_json} 或 {env_file}。",
     "err.invalid_config": "无法解析物质控制器配置：{err}",
     "err.not_found": "未找到物质控制器：{controller_id}",
@@ -544,7 +512,6 @@
     ]
   },
   "zh_TW": {
-    "param.fmt.description": "格式：json 或文字。",
     "err.config_missing": "未找到物質控制器設定檔。設定 {env_json} 或 {env_file}。",
     "err.invalid_config": "無法解析物質控制器配置：{err}",
     "err.not_found": "未找到物質控制器：{controller_id}",
@@ -561,7 +528,6 @@
     ]
   },
   "fil": {
-    "param.fmt.description": "Format: json o text.",
     "err.config_missing": "Hindi nakita ang file ng configuration ng matter controller. Itakda ang {env_json} o {env_file}.",
     "err.invalid_config": "Hindi ma-parse ang configuration ng matter controller: {err}",
     "err.not_found": "Hindi nakita ang controller ng bagay: {controller_id}",
@@ -578,7 +544,6 @@
     ]
   },
   "ms": {
-    "param.fmt.description": "Format: json atau teks.",
     "err.config_missing": "Fail konfigurasi pengawal perkara tidak ditemui. Tetapkan {env_json} atau {env_file}.",
     "err.invalid_config": "Konfigurasi pengawal jirim tidak dapat dihuraikan: {err}",
     "err.not_found": "Pengawal perkara tidak ditemui: {controller_id}",
@@ -595,7 +560,6 @@
     ]
   },
   "da": {
-    "param.fmt.description": "Format: json eller tekst.",
     "err.config_missing": "Problem-controller-konfigurationsfil blev ikke fundet. Indstil {env_json} eller {env_file}.",
     "err.invalid_config": "Sagscontrollerkonfigurationen kunne ikke parses: {err}",
     "err.not_found": "Sagscontroller ikke fundet: {controller_id}",
@@ -612,7 +576,6 @@
     ]
   },
   "nn": {
-    "param.fmt.description": "Format: json eller tekst.",
     "err.config_missing": "Konfigurasjonsfilen for sakskontrolleren ble ikkje funnen. Sett {env_json} eller {env_file}.",
     "err.invalid_config": "Sakskontrollerkonfigurasjonen kunne ikkje analyseres: {err}",
     "err.not_found": "Sakskontrolleren ble ikkje funnen: {controller_id}",

@@ -420,3 +420,31 @@ def test_screenshot_uses_output_path_argument() -> None:
     props = screenshot_tool.TOOL_SPEC["function"]["parameters"]["properties"]
     assert "output_path" in props
     assert "file_path" not in props
+
+
+def test_batch8_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in (
+        "echonet_node_status",
+        "echonet_object_list",
+        "echonet_property_get",
+        "echonet_property_list",
+        "matter_bridge_list",
+        "matter_cache_status",
+        "matter_controller_list",
+        "matter_state_history",
+        "matter_subscribe",
+        "matter_subscription_list",
+        "matter_unsubscribe",
+    ):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+
+
+def test_matter_cache_status_uses_the_envelope() -> None:
+    from uagent.tools import matter_cache_status_tool
+
+    payload = json.loads(matter_cache_status_tool.run_tool({}))
+    assert payload["ok"] is True
+    assert "cached_entries" in payload["d"]
