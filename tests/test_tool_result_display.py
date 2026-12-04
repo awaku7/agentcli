@@ -260,7 +260,7 @@ def test_translated_tool_errors_keep_explicit_status(monkeypatch) -> None:
     assert getattr(complete, "_uag_execution_status", None) is None
 
 
-def test_upnp_text_error_keeps_explicit_status(monkeypatch) -> None:
+def test_upnp_error_uses_the_standard_envelope(monkeypatch) -> None:
     from uagent.tools import upnp_device_info_tool
 
     def fail_fetch(*args, **kwargs):
@@ -269,11 +269,14 @@ def test_upnp_text_error_keeps_explicit_status(monkeypatch) -> None:
     monkeypatch.setattr(upnp_device_info_tool, "fetch_url_text", fail_fetch)
 
     result = upnp_device_info_tool.run_tool(
-        {"location": "http://192.0.2.1/description.xml", "fmt": "text"}
+        {"location": "http://192.0.2.1/description.xml"}
     )
 
-    assert result.startswith("Error fetching http://192.0.2.1/description.xml:")
-    assert result._uag_execution_status == "failed"
+    payload = json.loads(result)
+    assert payload["ok"] is False
+    assert payload["msg"] == "offline"
+    assert payload["d"] == {"location": "http://192.0.2.1/description.xml"}
+    assert _tool_result_status(payload) == "failed"
 
 
 def test_pdf_export_generation_error_keeps_explicit_status(
