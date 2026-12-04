@@ -224,7 +224,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
 
     if not url:
         err = _("err.url_required", default="url is required.")
-        return make_std_response(False, err)
+        return make_std_response(False, err, status="invalid_args")
 
     start_time = time.monotonic()
 

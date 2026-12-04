@@ -459,3 +459,65 @@ def test_opcua_unsubscribe_missing_id_uses_the_envelope() -> None:
     payload = json.loads(opcua_unsubscribe_tool.run_tool({"action": "unsubscribe"}))
     assert payload["ok"] is False
     assert payload["msg"]
+
+
+def test_batch7_validation_failures_are_invalid_args() -> None:
+    import importlib
+
+    cases = (
+        ("modbus_monitor", {}),
+        ("modbus_scan", {}),
+        ("opcua_browse", {}),
+        ("opcua_read", {}),
+        ("opcua_scan", {}),
+        ("opcua_subscribe", {}),
+        ("opcua_unsubscribe", {"action": "unsubscribe"}),
+        ("opcua_write", {}),
+        ("switchbot_subscribe", {}),
+        ("switchbot_unsubscribe", {"action": "unsubscribe"}),
+    )
+    for name, args in cases:
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        payload = json.loads(module.run_tool(args))
+        assert payload["ok"] is False, name
+        assert payload["st"] == "args", name
+
+
+def test_switchbot_cloud_list_preserves_structured_error(monkeypatch) -> None:
+    from uagent.tools import switchbot_cloud_list_tool
+
+    error = {
+        "code": "http_401",
+        "message": "Unauthorized",
+        "detail": {"message": "Unauthorized", "statusCode": 401},
+    }
+    monkeypatch.setattr(
+        switchbot_cloud_list_tool,
+        "_request_json",
+        lambda path: {"ok": False, "error": error},
+    )
+
+    payload = json.loads(switchbot_cloud_list_tool.run_tool({}))
+    assert payload["ok"] is False
+    assert payload["msg"] == "Unauthorized"
+    assert payload["d"]["error"] == error
+
+
+def test_switchbot_cloud_status_preserves_structured_error(monkeypatch) -> None:
+    from uagent.tools import switchbot_cloud_status_tool
+
+    error = {
+        "code": "http_401",
+        "message": "Unauthorized",
+        "detail": {"message": "Unauthorized", "statusCode": 401},
+    }
+    monkeypatch.setattr(
+        switchbot_cloud_status_tool,
+        "_request_json",
+        lambda path: {"ok": False, "error": error},
+    )
+
+    payload = json.loads(switchbot_cloud_status_tool.run_tool({"dev": "ABC"}))
+    assert payload["ok"] is False
+    assert payload["msg"] == "Unauthorized"
+    assert payload["d"]["error"] == error

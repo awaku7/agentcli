@@ -115,8 +115,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             "err.id_required",
             default="subscription_id is required for action=unsubscribe.",
         )
-        payload = {"ok": False, "error": err}
-        return json.dumps(payload, ensure_ascii=False)
+        return make_std_response(False, err, status="invalid_args")
 
     result = unsubscribe(sub_id)
     return json.dumps(result, ensure_ascii=False)

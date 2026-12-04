@@ -239,7 +239,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
 
     if not ip:
         err = _("err.ip_required", default="ip is required.")
-        return make_std_response(False, err)
+        return make_std_response(False, err, status="invalid_args")
 
     start_time = time.monotonic()
     deadline = start_time + duration

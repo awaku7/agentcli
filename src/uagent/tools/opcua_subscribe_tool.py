@@ -146,10 +146,10 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
 
     if not url:
         err = _("err.url_required", default="url is required.")
-        return make_std_response(False, err)
+        return make_std_response(False, err, status="invalid_args")
     if not node_id_text:
         err = _("err.node_id_required", default="node_id is required.")
-        return make_std_response(False, err)
+        return make_std_response(False, err, status="invalid_args")
 
     sub_id = f"opcua_{hash(url)}_{hash(node_id_text)}_{int(time.time())}"
 

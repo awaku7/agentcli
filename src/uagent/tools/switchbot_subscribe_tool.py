@@ -115,7 +115,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
 
     if not device_id:
         err = _("err.dev_required", default="device_id (dev) is required.")
-        return make_std_response(False, err)
+        return make_std_response(False, err, status="invalid_args")
 
     result = subscribe(
         device_id=device_id,

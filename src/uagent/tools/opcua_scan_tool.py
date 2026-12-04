@@ -186,7 +186,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             "err.ip_range_required",
             default="ip_range is required (e.g. '192.168.1.1-254').",
         )
-        return make_std_response(False, err)
+        return make_std_response(False, err, status="invalid_args")
 
     ips = _parse_ip_range(ip_range)
     if not ips:
@@ -195,7 +195,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             default="Could not parse ip_range: {text}",
             text=ip_range,
         )
-        return make_std_response(False, err)
+        return make_std_response(False, err, status="invalid_args")
 
     start_time = time.monotonic()
     servers: list[dict[str, Any]] = []

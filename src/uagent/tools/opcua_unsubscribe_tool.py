@@ -141,7 +141,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             "err.id_required",
             default="subscription_id is required for action=unsubscribe.",
         )
-        return make_std_response(False, err)
+        return make_std_response(False, err, status="invalid_args")
 
     async def _unsubscribe():
         from ..tools.opcua_subscribe_tool import _SUBSCRIPTIONS as subs

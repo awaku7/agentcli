@@ -137,9 +137,9 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
     timeout = int(args.get("timeout", _DEFAULT_TIMEOUT))
 
     if not url:
-        return make_std_response(False, "url is required.")
+        return make_std_response(False, "url is required.", status="invalid_args")
     if not node_ids_text:
-        return make_std_response(False, "node_ids is required.")
+        return make_std_response(False, "node_ids is required.", status="invalid_args")
 
     start_time = time.monotonic()
 
