@@ -1901,6 +1901,47 @@ def _select_best_model(
 # ── Main run_tool ─────────────────────────────────────────────────────
 
 
+def _longest_list(node: Any) -> list[Any] | None:
+    """Return the longest list anywhere inside *node*, or None."""
+    longest: list[Any] | None = node if isinstance(node, list) else None
+    if isinstance(node, dict):
+        children = node.values()
+    elif isinstance(node, list):
+        children = node
+    else:
+        children = ()
+    for child in children:
+        found = _longest_list(child)
+        if found is not None and (longest is None or len(found) > len(longest)):
+            longest = found
+    return longest
+
+
+def _shrink_result_payload(result: dict[str, Any], limit: int) -> str:
+    """Serialize *result* within *limit* chars without corrupting the JSON.
+
+    The bulky parts are removed from the payload itself: the base64 plot
+    data first (the plot file stays available via the attachment path),
+    then the longest series are shortened. The payload records the
+    truncation under the "truncated" key, and the result is always
+    valid JSON for the run_tool boundary to parse.
+    """
+    result["truncated"] = True
+    attachments = result.get("attachments")
+    if isinstance(attachments, list):
+        for attachment in attachments:
+            if isinstance(attachment, dict):
+                attachment.pop("data_base64", None)
+    output = json.dumps(result, ensure_ascii=False, default=str)
+    while len(output) > limit:
+        series = _longest_list(result)
+        if series is None or len(series) <= 1:
+            break
+        del series[len(series) // 2 :]
+        output = json.dumps(result, ensure_ascii=False, default=str)
+    return output
+
+
 def _run_tool_impl(args: dict[str, Any]) -> str:
     """Execute forecast based on provided arguments."""
     _ensure_forecast_dependencies()
@@ -2227,6 +2268,10 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
 
         output = json.dumps(result, ensure_ascii=False, default=str)
         if cb.truncate_output:
+            if len(output) > 10000:
+                # Truncating the serialized text would corrupt the JSON
+                # the run_tool boundary parses; shrink the payload itself.
+                return _shrink_result_payload(result, limit=10000)
             return cb.truncate_output("forecast", output, limit=10000)
         return output
 
