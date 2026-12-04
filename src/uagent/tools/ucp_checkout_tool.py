@@ -542,6 +542,6 @@ def run_tool(args: dict[str, Any]) -> str:
     status = None
     if code == "invalid_argument":
         status = "invalid_args"
-    elif code == "timeout":
+    elif code in ("timeout", "poll_timeout"):
         status = "timeout"
     return make_std_response(False, summary or "error", data, status=status)
