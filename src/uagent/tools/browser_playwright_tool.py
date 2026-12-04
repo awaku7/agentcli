@@ -1029,6 +1029,7 @@ async def run_actions(
                 if new_page is None:
                     return {
                         "ok": False,
+                        "status": "timeout",
                         "error": "wait_for_page timed out",
                         "code": "page_not_found",
                         "results": runtime.results,

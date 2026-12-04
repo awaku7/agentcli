@@ -5263,3 +5263,6 @@ msgstr "Resonnering (%(lines)d linjer)"
 
 msgid "Esc: cancel"
 msgstr "Esc: avbryt"
+
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"status\" (\"success\", \"failed\", \"timeout\", or \"cancelled\"), \"message\" (a summary), and \"data\" (the details). Judge the outcome by \"ok\" and \"status\", not by wording inside \"data\"."
+msgstr "Mange verktøy returnerer resultat som JSON med \"ok\" (om kallet lukkast), \"status\" (éin av \"success\", \"failed\", \"timeout\" eller \"cancelled\"), \"message\" (eit samandrag) og \"data\" (detaljane). Vurder resultatet ut frå \"ok\" og \"status\", ikkje ut frå formuleringane i \"data\"."

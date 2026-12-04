@@ -5507,3 +5507,6 @@ msgstr "तर्क (%(lines)d ओळी)"
 
 msgid "Esc: cancel"
 msgstr "Esc: रद्द करा"
+
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"status\" (\"success\", \"failed\", \"timeout\", or \"cancelled\"), \"message\" (a summary), and \"data\" (the details). Judge the outcome by \"ok\" and \"status\", not by wording inside \"data\"."
+msgstr "अनेक साधने निकाल JSON म्हणून परत करतात, ज्यात \"ok\" (कॉल यशस्वी झाला का), \"status\" (\"success\", \"failed\", \"timeout\" किंवा \"cancelled\" पैकी एक), \"message\" (सारांश) आणि \"data\" (तपशील) असतात. निकालाचे मूल्यमापन \"data\" मधील शब्दांवरून न करता \"ok\" आणि \"status\" वरून करा."

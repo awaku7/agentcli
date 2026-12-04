@@ -5332,3 +5332,6 @@ msgstr "推理 (%(lines)d 行)"
 
 msgid "Esc: cancel"
 msgstr "Esc: 取消"
+
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"status\" (\"success\", \"failed\", \"timeout\", or \"cancelled\"), \"message\" (a summary), and \"data\" (the details). Judge the outcome by \"ok\" and \"status\", not by wording inside \"data\"."
+msgstr "许多工具会以 JSON 格式返回结果，其中 \"ok\" 表示调用是否成功，\"status\" 为 \"success\"、\"failed\"、\"timeout\" 或 \"cancelled\"，\"message\" 是摘要，\"data\" 是详细信息。请根据 \"ok\" 和 \"status\" 判断结果，不要根据 \"data\" 中的措辞判断。"

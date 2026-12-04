@@ -5578,3 +5578,6 @@ msgstr "Akıl yürütme (%(lines)d satır)"
 
 msgid "Esc: cancel"
 msgstr "Esc: iptal"
+
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"status\" (\"success\", \"failed\", \"timeout\", or \"cancelled\"), \"message\" (a summary), and \"data\" (the details). Judge the outcome by \"ok\" and \"status\", not by wording inside \"data\"."
+msgstr "Birçok araç sonuçları \"ok\" (çağrının başarılı olup olmadığı), \"status\" (\"success\", \"failed\", \"timeout\" veya \"cancelled\" değerlerinden biri), \"message\" (bir özet) ve \"data\" (ayrıntılar) içeren JSON olarak döndürür. Sonucu \"data\" içindeki ifadelere göre değil, \"ok\" ve \"status\" değerlerine göre değerlendirin."

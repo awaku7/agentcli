@@ -5610,3 +5610,6 @@ msgstr "Gondolkodás (%(lines)d sor)"
 
 msgid "Esc: cancel"
 msgstr "Esc: mégse"
+
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"status\" (\"success\", \"failed\", \"timeout\", or \"cancelled\"), \"message\" (a summary), and \"data\" (the details). Judge the outcome by \"ok\" and \"status\", not by wording inside \"data\"."
+msgstr "Sok eszköz JSON formátumban adja vissza az eredményeket, \"ok\" (a hívás sikeres volt-e), \"status\" (\"success\", \"failed\", \"timeout\" vagy \"cancelled\" egyike), \"message\" (összefoglalás) és \"data\" (a részletek) mezőkkel. Az eredményt az \"ok\" és a \"status\" alapján ítélje meg, ne a \"data\" belsejében lévő megfogalmazás alapján."

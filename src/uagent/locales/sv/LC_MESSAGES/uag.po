@@ -5538,3 +5538,6 @@ msgstr "Resonemang (%(lines)d rader)"
 
 msgid "Esc: cancel"
 msgstr "Esc: avbryt"
+
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"status\" (\"success\", \"failed\", \"timeout\", or \"cancelled\"), \"message\" (a summary), and \"data\" (the details). Judge the outcome by \"ok\" and \"status\", not by wording inside \"data\"."
+msgstr "Många verktyg returnerar resultat som JSON med \"ok\" (om anropet lyckades), \"status\" (ett av \"success\", \"failed\", \"timeout\" eller \"cancelled\"), \"message\" (en sammanfattning) och \"data\" (detaljerna). Bedöm resultatet utifrån \"ok\" och \"status\", inte utifrån formuleringarna i \"data\"."

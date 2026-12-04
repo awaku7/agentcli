@@ -164,6 +164,14 @@ def build_tools_system_prompt(
                 "Choose the most appropriate tool for the task."
             )
         )
+    lines.append(
+        _(
+            'Many tools return results as JSON with "ok" (whether the call succeeded), '
+            '"status" ("success", "failed", "timeout", or "cancelled"), '
+            '"message" (a summary), and "data" (the details). '
+            'Judge the outcome by "ok" and "status", not by wording inside "data".'
+        )
+    )
     for spec in tool_specs:
         func = spec.get("function", {})
         name = func.get("name", "(unknown)")

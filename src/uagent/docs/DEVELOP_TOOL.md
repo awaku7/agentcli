@@ -223,6 +223,32 @@ Guidelines:
 - For dangerous operations (delete/overwrite/exec), ask confirmation via `human_ask`.
 - Agent Skills-related tools should keep `SKILL.md` parsing, validation, and path checks inside the tool, and return structured JSON for list/load/validate helpers.
 
+### 4.0 The standard result envelope
+
+Tool results are being standardized on one JSON envelope so the outcome of
+a call is read from fields, never guessed from text:
+
+```json
+{"ok": true, "status": "success", "message": "...", "data": {...}}
+```
+
+- `ok` (bool, required): whether the call succeeded.
+- `status` (optional): one of `success`, `failed`, `timeout`, `cancelled`
+  (see `TOOL_RESULT_STATUSES` in `tools/response_util.py`). Include it when
+  the outcome is not a plain success/failure — a timed-out operation returns
+  `ok: false` with `status: "timeout"`. When present, `status` is what the
+  result classifier trusts, ahead of `ok`/`error`.
+- `message`: a short human-readable summary.
+- `data`: the payload. Its wording is never used to classify the result.
+
+Build the envelope with `make_response(ok, message, data, status=...)` from
+`tools/response_util.py`, or return an equivalent JSON object.
+
+Migration is gradual. A tool whose every `run_tool` return follows the
+envelope carries the short mark `"std": 1` at the top level of its
+`TOOL_SPEC` (next to `tool_level`). Tools without the mark may still return
+legacy shapes; the classifier falls back to heuristics for them.
+
 ### 4.1 Persisted batch state tools
 
 When a tool needs to resume multi-file work across runs, follow the batch-state pattern used by `batch_state_tool.py`:

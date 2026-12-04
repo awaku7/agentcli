@@ -5885,3 +5885,6 @@ msgstr "思考（%(lines)d行）"
 
 msgid "Esc: cancel"
 msgstr "Esc: キャンセル"
+
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"status\" (\"success\", \"failed\", \"timeout\", or \"cancelled\"), \"message\" (a summary), and \"data\" (the details). Judge the outcome by \"ok\" and \"status\", not by wording inside \"data\"."
+msgstr "多くのツールは結果を JSON で返します。\"ok\" は呼び出しが成功したかどうか、\"status\" は \"success\"、\"failed\"、\"timeout\"、\"cancelled\" のいずれか、\"message\" は概要、\"data\" は詳細です。成否は \"data\" の中の言葉ではなく \"ok\" と \"status\" で判断してください。"

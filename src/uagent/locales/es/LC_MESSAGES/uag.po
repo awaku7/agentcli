@@ -5638,3 +5638,6 @@ msgstr "Razonamiento (%(lines)d líneas)"
 
 msgid "Esc: cancel"
 msgstr "Esc: cancelar"
+
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"status\" (\"success\", \"failed\", \"timeout\", or \"cancelled\"), \"message\" (a summary), and \"data\" (the details). Judge the outcome by \"ok\" and \"status\", not by wording inside \"data\"."
+msgstr "Muchas herramientas devuelven los resultados como JSON con \"ok\" (si la llamada tuvo éxito), \"status\" (\"success\", \"failed\", \"timeout\" o \"cancelled\"), \"message\" (un resumen) y \"data\" (los detalles). Juzgue el resultado por \"ok\" y \"status\", no por el texto dentro de \"data\"."

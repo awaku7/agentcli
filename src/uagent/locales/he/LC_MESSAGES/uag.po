@@ -5444,3 +5444,6 @@ msgstr "הנמקה (%(lines)d שורות)"
 
 msgid "Esc: cancel"
 msgstr "Esc: ביטול"
+
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"status\" (\"success\", \"failed\", \"timeout\", or \"cancelled\"), \"message\" (a summary), and \"data\" (the details). Judge the outcome by \"ok\" and \"status\", not by wording inside \"data\"."
+msgstr "כלים רבים מחזירים תוצאות כ-JSON עם \"ok\" (האם הקריאה הצליחה), \"status\" (אחד מ-\"success\", \"failed\", \"timeout\" או \"cancelled\"), \"message\" (תקציר) ו-\"data\" (הפרטים). שפטו את התוצאה לפי \"ok\" ו-\"status\", לא לפי הניסוח שבתוך \"data\"."

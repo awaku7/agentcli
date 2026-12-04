@@ -5407,3 +5407,6 @@ msgstr "Penalaran (%(lines)d baris)"
 
 msgid "Esc: cancel"
 msgstr "Esc: Batal"
+
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"status\" (\"success\", \"failed\", \"timeout\", or \"cancelled\"), \"message\" (a summary), and \"data\" (the details). Judge the outcome by \"ok\" and \"status\", not by wording inside \"data\"."
+msgstr "Banyak alat mengembalikan hasil sebagai JSON dengan \"ok\" (apakah panggilan berhasil), \"status\" (salah satu dari \"success\", \"failed\", \"timeout\", atau \"cancelled\"), \"message\" (ringkasan), dan \"data\" (detail). Nilailah hasil berdasarkan \"ok\" dan \"status\", bukan berdasarkan kata-kata di dalam \"data\"."

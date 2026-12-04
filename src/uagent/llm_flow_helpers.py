@@ -737,15 +737,20 @@ def _tool_result_status(value: Any) -> str:
             return "timeout"
         if value.get("timed_out") is True:
             return "timeout"
-        if value.get("cancelled") is True:
-            return "cancelled"
-        if value.get("ok") is False or value.get("error"):
-            return "failed"
+        # The standard envelope's "status" field is authoritative: a result
+        # such as {"ok": false, "status": "timeout"} is a timeout, not a
+        # generic failure, so read it before the ok/error fallback below.
         status = str(value.get("status") or "").strip().lower()
         if status in {"failed", "failure", "error", "blocked", "denied", "rejected"}:
             return "failed"
         if status in {"timeout", "timed_out", "cancelled"}:
             return "cancelled" if status == "cancelled" else "timeout"
+        if status == "success":
+            return "success"
+        if value.get("cancelled") is True:
+            return "cancelled"
+        if value.get("ok") is False or value.get("error"):
+            return "failed"
     text = str(value or "").lstrip().casefold()
     # A successful text tool may quote "timeout" or "cancelled" in its
     # payload. Only inspect explicit result markers, not arbitrary words.

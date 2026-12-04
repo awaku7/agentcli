@@ -5573,3 +5573,6 @@ msgstr "Úvaha (%(lines)d řádků)"
 
 msgid "Esc: cancel"
 msgstr "Esc: zrušit"
+
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"status\" (\"success\", \"failed\", \"timeout\", or \"cancelled\"), \"message\" (a summary), and \"data\" (the details). Judge the outcome by \"ok\" and \"status\", not by wording inside \"data\"."
+msgstr "Mnoho nástrojů vrací výsledky jako JSON s poli \"ok\" (zda volání uspělo), \"status\" (jedna z hodnot \"success\", \"failed\", \"timeout\" nebo \"cancelled\"), \"message\" (shrnutí) a \"data\" (podrobnosti). Výsledek posuzujte podle polí \"ok\" a \"status\", nikoli podle formulací uvnitř \"data\"."

@@ -5350,3 +5350,6 @@ msgstr "추론 (%(lines)d 줄)"
 
 msgid "Esc: cancel"
 msgstr "Esc: 취소"
+
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"status\" (\"success\", \"failed\", \"timeout\", or \"cancelled\"), \"message\" (a summary), and \"data\" (the details). Judge the outcome by \"ok\" and \"status\", not by wording inside \"data\"."
+msgstr "많은 도구가 결과를 JSON으로 반환합니다. \"ok\"는 호출 성공 여부, \"status\"는 \"success\", \"failed\", \"timeout\", \"cancelled\" 중 하나, \"message\"는 요약, \"data\"는 세부 내용입니다. 결과는 \"data\" 안의 문구가 아니라 \"ok\"와 \"status\"로 판단하세요."

@@ -32,6 +32,9 @@ def _ffmpeg_backend() -> str:
 
 TOOL_SPEC: dict[str, Any] = {
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "status": ... when not a plain success/failure}).
+    "std": 1,
     "type": "function",
     "function": {
         "name": "usb_camera",
@@ -128,7 +131,7 @@ def _decode_stderr(raw: bytes) -> str:
         return raw.decode("cp932", errors="replace")
 
 
-def _list_devices() -> list[dict[str, Any]]:
+def _list_devices() -> list[dict[str, Any]] | dict[str, Any]:
     backend = _ffmpeg_backend()
     try:
         if SYSTEM == "Windows":
@@ -194,11 +197,15 @@ def _list_devices() -> list[dict[str, Any]]:
                     devices.append({"name": "/dev/video0", "backend": backend})
             return devices
 
-    except (subprocess.TimeoutExpired, FileNotFoundError) as e:
-        return [{"error": f"ffmpeg not available or timed out: {e}"}]
+    except subprocess.TimeoutExpired as e:
+        return {"error": f"ffmpeg timed out: {e}", "status": "timeout"}
+    except FileNotFoundError as e:
+        return {"error": f"ffmpeg not available: {e}"}
 
 
-def _list_caps(devname: str | None, index: int) -> list[dict[str, Any]]:
+def _list_caps(
+    devname: str | None, index: int
+) -> list[dict[str, Any]] | dict[str, Any]:
     try:
         if SYSTEM == "Windows":
             name = devname or (f"USB Camera {index}" if index else "USB Camera")
@@ -280,8 +287,13 @@ def _list_caps(devname: str | None, index: int) -> list[dict[str, Any]]:
                     continue
         return caps
 
-    except (subprocess.TimeoutExpired, FileNotFoundError) as e:
-        return [{"error": f"Could not query capabilities: {e}"}]
+    except subprocess.TimeoutExpired as e:
+        return {
+            "error": f"Could not query capabilities (timed out): {e}",
+            "status": "timeout",
+        }
+    except FileNotFoundError as e:
+        return {"error": f"Could not query capabilities: {e}"}
 
 
 def _capture(
@@ -384,7 +396,11 @@ def _capture(
             "error": "ffmpeg not found. Install ffmpeg and ensure it's in PATH.",
         }
     except subprocess.TimeoutExpired:
-        return {"ok": False, "error": "Camera capture timed out (15s)."}
+        return {
+            "ok": False,
+            "status": "timeout",
+            "error": "Camera capture timed out (15s).",
+        }
     except Exception as e:
         return {"ok": False, "error": f"Capture failed: {e}"}
 
@@ -406,14 +422,26 @@ def run_tool(args: dict[str, Any]) -> str:
         )
 
     if action == "list":
+        devices = _list_devices()
+        if isinstance(devices, dict):
+            # The helper returns an error object instead of a device list.
+            return json.dumps(
+                {"ok": False, "action": "list", **devices}, ensure_ascii=False
+            )
         return json.dumps(
-            {"ok": True, "action": "list", "devices": _list_devices()},
+            {"ok": True, "action": "list", "devices": devices},
             ensure_ascii=False,
         )
 
     if action == "list_caps":
+        caps = _list_caps(devname, index)
+        if isinstance(caps, dict):
+            # The helper returns an error object instead of a caps list.
+            return json.dumps(
+                {"ok": False, "action": "list_caps", **caps}, ensure_ascii=False
+            )
         return json.dumps(
-            {"ok": True, "action": "list_caps", "caps": _list_caps(devname, index)},
+            {"ok": True, "action": "list_caps", "caps": caps},
             ensure_ascii=False,
         )
 

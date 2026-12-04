@@ -542,21 +542,21 @@ def run_tool(args: dict[str, Any]) -> str:
         msg = str(e.reason)
         if _is_ssl_error(e):
             msg = "SSL error: " + msg
-        return json.dumps(
-            {
-                "ok": False,
-                "error": f"URL Error: {msg}" + _browser_suggestion(),
-            },
-            ensure_ascii=False,
-        )
+        payload: dict[str, Any] = {
+            "ok": False,
+            "error": f"URL Error: {msg}" + _browser_suggestion(),
+        }
+        if isinstance(e.reason, TimeoutError) or "timed out" in msg.lower():
+            payload["status"] = "timeout"
+        return json.dumps(payload, ensure_ascii=False)
     except Exception as e:
         msg = str(e)
         if _is_ssl_error(e):
             msg = "SSL error: " + msg
-        return json.dumps(
-            {
-                "ok": False,
-                "error": msg + _browser_suggestion(),
-            },
-            ensure_ascii=False,
-        )
+        payload = {
+            "ok": False,
+            "error": msg + _browser_suggestion(),
+        }
+        if isinstance(e, TimeoutError) or "timed out" in msg.lower():
+            payload["status"] = "timeout"
+        return json.dumps(payload, ensure_ascii=False)

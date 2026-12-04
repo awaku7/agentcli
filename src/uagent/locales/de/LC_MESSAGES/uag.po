@@ -5634,3 +5634,6 @@ msgstr "Überlegung (%(lines)d Zeilen)"
 
 msgid "Esc: cancel"
 msgstr "Esc: Abbrechen"
+
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"status\" (\"success\", \"failed\", \"timeout\", or \"cancelled\"), \"message\" (a summary), and \"data\" (the details). Judge the outcome by \"ok\" and \"status\", not by wording inside \"data\"."
+msgstr "Viele Tools liefern Ergebnisse als JSON mit \"ok\" (ob der Aufruf erfolgreich war), \"status\" (\"success\", \"failed\", \"timeout\" oder \"cancelled\"), \"message\" (eine Zusammenfassung) und \"data\" (die Details). Beurteilen Sie das Ergebnis anhand von \"ok\" und \"status\", nicht anhand der Formulierungen in \"data\"."

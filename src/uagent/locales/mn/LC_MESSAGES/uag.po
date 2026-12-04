@@ -5593,3 +5593,6 @@ msgstr "Үндэслэл (%(lines)d мөр)"
 
 msgid "Esc: cancel"
 msgstr "Esc: Цуцлах"
+
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"status\" (\"success\", \"failed\", \"timeout\", or \"cancelled\"), \"message\" (a summary), and \"data\" (the details). Judge the outcome by \"ok\" and \"status\", not by wording inside \"data\"."
+msgstr "Олонх хэрэгсэл үр дүнг \"ok\" (дуудлага амжилттай болсон эсэх), \"status\" (\"success\", \"failed\", \"timeout\" эсвэл \"cancelled\"-ийн нэг), \"message\" (хураангуй), \"data\" (дэлгэрэнгүй) агуулсан JSON хэлбэрээр буцаадаг. Үр дүнг \"data\" доторх үг хэллэгээр бус \"ok\" болон \"status\"-аар үнэлнэ үү."

@@ -5653,3 +5653,6 @@ msgstr "Συλλογισμός (%(lines)d γραμμές)"
 
 msgid "Esc: cancel"
 msgstr "Esc: ακύρωση"
+
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"status\" (\"success\", \"failed\", \"timeout\", or \"cancelled\"), \"message\" (a summary), and \"data\" (the details). Judge the outcome by \"ok\" and \"status\", not by wording inside \"data\"."
+msgstr "Πολλά εργαλεία επιστρέφουν αποτελέσματα ως JSON με \"ok\" (αν η κλήση πέτυχε), \"status\" (ένα από \"success\", \"failed\", \"timeout\" ή \"cancelled\"), \"message\" (μια σύνοψη) και \"data\" (οι λεπτομέρειες). Κρίνετε το αποτέλεσμα από τα \"ok\" και \"status\", όχι από τη διατύπωση μέσα στο \"data\"."

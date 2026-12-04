@@ -5339,3 +5339,6 @@ msgstr "Pangangatwiran (%(lines)d linya)"
 
 msgid "Esc: cancel"
 msgstr "Esc: Kanselahin"
+
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"status\" (\"success\", \"failed\", \"timeout\", or \"cancelled\"), \"message\" (a summary), and \"data\" (the details). Judge the outcome by \"ok\" and \"status\", not by wording inside \"data\"."
+msgstr "Maraming tool ang nagbabalik ng mga resulta bilang JSON na may \"ok\" (kung nagtagumpay ang tawag), \"status\" (isa sa \"success\", \"failed\", \"timeout\", o \"cancelled\"), \"message\" (isang buod), at \"data\" (ang mga detalye). Husgahan ang resulta batay sa \"ok\" at \"status\", hindi sa mga salita sa loob ng \"data\"."

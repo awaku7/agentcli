@@ -5580,3 +5580,6 @@ msgstr "Päättely (%(lines)d riviä)"
 
 msgid "Esc: cancel"
 msgstr "Esc: peruuta"
+
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"status\" (\"success\", \"failed\", \"timeout\", or \"cancelled\"), \"message\" (a summary), and \"data\" (the details). Judge the outcome by \"ok\" and \"status\", not by wording inside \"data\"."
+msgstr "Monet työkalut palauttavat tulokset JSON-muodossa, jossa on \"ok\" (onnistuiko kutsu), \"status\" (yksi arvoista \"success\", \"failed\", \"timeout\" tai \"cancelled\"), \"message\" (yhteenveto) ja \"data\" (tiedot). Arvioi tulos kenttien \"ok\" ja \"status\" perusteella, älä \"data\"-kentän sanamuotojen perusteella."

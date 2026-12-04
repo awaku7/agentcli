@@ -5587,3 +5587,6 @@ msgstr "Redenering (%(lines)d regels)"
 
 msgid "Esc: cancel"
 msgstr "Esc: annuleren"
+
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"status\" (\"success\", \"failed\", \"timeout\", or \"cancelled\"), \"message\" (a summary), and \"data\" (the details). Judge the outcome by \"ok\" and \"status\", not by wording inside \"data\"."
+msgstr "Veel tools geven resultaten terug als JSON met \"ok\" (of de aanroep is geslaagd), \"status\" (\"success\", \"failed\", \"timeout\" of \"cancelled\"), \"message\" (een samenvatting) en \"data\" (de details). Beoordeel het resultaat op basis van \"ok\" en \"status\", niet op basis van de bewoordingen in \"data\"."
