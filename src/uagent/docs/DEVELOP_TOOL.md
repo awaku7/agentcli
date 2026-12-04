@@ -259,6 +259,19 @@ envelope carries the short mark `"std": 1` at the top level of its
 return legacy shapes; adding just `"st"` to an existing shape is a useful
 first step, and the classifier falls back to heuristics for the rest.
 
+Argument names are standardized the same way: the same meaning uses the
+same name in every tool, in the short form already dominant across the
+catalog. Use these names for recurring concepts — `path` (the main file
+or directory a tool works on), `input_path` / `output_path` /
+`output_dir` (only when a tool has several paths and their roles must be
+told apart), `fmt` (output format; not `format` / `output_format`),
+`timeout` (seconds; not `timeout_s` / `timeout_sec` / `timeout_seconds`),
+`limit` (cap on how many results come back), `url`, `host`, `port`,
+`action`, `mode`, `name`, `query`, `text`, `message`, `overwrite`,
+`dry_run`. New tools use the shared names from the start; existing tools
+adopt them as they migrate (a rename updates the spec, the catalog keys,
+and the tests together).
+
 ### 4.1 Persisted batch state tools
 
 When a tool needs to resume multi-file work across runs, follow the batch-state pattern used by `batch_state_tool.py`:

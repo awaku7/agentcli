@@ -111,10 +111,10 @@ TOOL_SPEC: dict[str, Any] = {
                         default="Frames per second (e.g. 30). Uses default if omitted.",
                     ),
                 },
-                "outdir": {
+                "output_dir": {
                     "type": "string",
                     "description": _(
-                        "param.outdir.description",
+                        "param.output_dir.description",
                         default="Output directory for captured images. Default: outputs/usb_camera.",
                     ),
                 },
@@ -450,7 +450,7 @@ def run_tool(args: dict[str, Any]) -> str:
         )
 
     if action == "capture":
-        outdir = (args.get("outdir") or "").strip() or "outputs/usb_camera"
+        outdir = (args.get("output_dir") or "").strip() or "outputs/usb_camera"
         width = int(args["width"]) if args.get("width") is not None else None
         height = int(args["height"]) if args.get("height") is not None else None
         fps_val = int(args["fps"]) if args.get("fps") is not None else None

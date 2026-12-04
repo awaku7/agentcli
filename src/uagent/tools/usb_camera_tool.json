@@ -7,7 +7,7 @@
     "param.width.description": "عرض الصورة بالبكسل.",
     "param.height.description": "ارتفاع الصورة بالبكسل.",
     "param.fps.description": "إطارات في الثانية (على سبيل المثال 30). يستخدم الافتراضي إذا تم حذفه.",
-    "param.outdir.description": "دليل الإخراج للصور الملتقطة. الافتراضي: المخرجات/usb_camera.",
+    "param.output_dir.description": "دليل الإخراج للصور الملتقطة. الافتراضي: المخرجات/usb_camera.",
     "x_search_terms": [
       "كاميرا USB",
       "كاميرا ويب",
@@ -29,7 +29,7 @@
     "param.width.description": "পিক্সেলে ছবির প্রস্থ।",
     "param.height.description": "পিক্সেলে ছবির উচ্চতা।",
     "param.fps.description": "প্রতি সেকেন্ডে ফ্রেম (যেমন 30)। বাদ দিলে ডিফল্ট ব্যবহার করে।",
-    "param.outdir.description": "ক্যাপচার করা ছবির জন্য আউটপুট ডিরেক্টরি। ডিফল্ট: outputs/usb_camera.",
+    "param.output_dir.description": "ক্যাপচার করা ছবির জন্য আউটপুট ডিরেক্টরি। ডিফল্ট: outputs/usb_camera.",
     "x_search_terms": [
       "usb ক্যামেরা",
       "ওয়েবক্যাম",
@@ -51,7 +51,7 @@
     "param.width.description": "Šířka obrázku v pixelech.",
     "param.height.description": "Výška obrázku v pixelech.",
     "param.fps.description": "Snímky za sekundu (např. 30). Pokud je vynechán, použije výchozí.",
-    "param.outdir.description": "Výstupní adresář pro pořízené snímky. Výchozí: outputs/usb_camera.",
+    "param.output_dir.description": "Výstupní adresář pro pořízené snímky. Výchozí: outputs/usb_camera.",
     "x_search_terms": [
       "usb kamera",
       "webová kamera",
@@ -73,7 +73,7 @@
     "param.width.description": "Bildbreite in Pixeln.",
     "param.height.description": "Bildhöhe in Pixeln.",
     "param.fps.description": "Bilder pro Sekunde (z. B. 30). Verwendet den Standardwert, wenn er weggelassen wird.",
-    "param.outdir.description": "Ausgabeverzeichnis für aufgenommene Bilder. Standard: Ausgänge/USB-Kamera.",
+    "param.output_dir.description": "Ausgabeverzeichnis für aufgenommene Bilder. Standard: Ausgänge/USB-Kamera.",
     "x_search_terms": [
       "USB-Kamera",
       "Webcam",
@@ -95,7 +95,7 @@
     "param.width.description": "Ancho de la imagen en píxeles.",
     "param.height.description": "Alto de la imagen en píxeles.",
     "param.fps.description": "Fotogramas por segundo (por ejemplo, 30). Utiliza el valor predeterminado si se omite.",
-    "param.outdir.description": "Directorio de salida para imágenes capturadas. Predeterminado: salidas/usb_camera.",
+    "param.output_dir.description": "Directorio de salida para imágenes capturadas. Predeterminado: salidas/usb_camera.",
     "x_search_terms": [
       "cámara usb",
       "cámara web",
@@ -117,7 +117,7 @@
     "param.width.description": "عرض تصویر بر حسب پیکسل.",
     "param.height.description": "ارتفاع تصویر بر حسب پیکسل.",
     "param.fps.description": "فریم در ثانیه (به عنوان مثال 30). در صورت حذف از پیش فرض استفاده می کند.",
-    "param.outdir.description": "فهرست خروجی برای تصاویر گرفته شده پیش فرض: outputs/usb_camera.",
+    "param.output_dir.description": "فهرست خروجی برای تصاویر گرفته شده پیش فرض: outputs/usb_camera.",
     "x_search_terms": [
       "دوربین یو اس بی",
       "وب کم",
@@ -139,7 +139,7 @@
     "param.width.description": "Kuvan leveys pikseleinä.",
     "param.height.description": "Kuvan korkeus pikseleinä.",
     "param.fps.description": "Kuvaa sekunnissa (esim. 30). Käyttää oletusarvoa, jos se jätetään pois.",
-    "param.outdir.description": "Tulostushakemisto kaapatuille kuville. Oletus: outputs/usb_camera.",
+    "param.output_dir.description": "Tulostushakemisto kaapatuille kuville. Oletus: outputs/usb_camera.",
     "x_search_terms": [
       "usb-kamera",
       "verkkokamera",
@@ -161,7 +161,7 @@
     "param.width.description": "Largeur de l'image en pixels.",
     "param.height.description": "Hauteur de l'image en pixels.",
     "param.fps.description": "Images par seconde (par exemple 30). Utilise la valeur par défaut en cas d'omission.",
-    "param.outdir.description": "Répertoire de sortie pour les images capturées. Par défaut : sorties/usb_camera.",
+    "param.output_dir.description": "Répertoire de sortie pour les images capturées. Par défaut : sorties/usb_camera.",
     "x_search_terms": [
       "caméra USB",
       "webcam",
@@ -183,7 +183,7 @@
     "param.width.description": "पिक्सेल में चित्र चौड़ाई।",
     "param.height.description": "पिक्सेल में चित्र ऊंचाई।",
     "param.fps.description": "फ़्रेम प्रति सेकंड (उदा. 30). यदि छोड़ दिया जाए तो डिफ़ॉल्ट का उपयोग करता है।",
-    "param.outdir.description": "कैप्चर की गई छवियों के लिए आउटपुट निर्देशिका। डिफ़ॉल्ट: आउटपुट/यूएसबी_कैमरा।",
+    "param.output_dir.description": "कैप्चर की गई छवियों के लिए आउटपुट निर्देशिका। डिफ़ॉल्ट: आउटपुट/यूएसबी_कैमरा।",
     "x_search_terms": [
       "यूएसबी कैमरा",
       "वेबकैम",
@@ -205,7 +205,7 @@
     "param.width.description": "Lebar gambar dalam piksel.",
     "param.height.description": "Tinggi gambar dalam piksel.",
     "param.fps.description": "Bingkai per detik (misalnya 30). Menggunakan default jika dihilangkan.",
-    "param.outdir.description": "Direktori keluaran untuk gambar yang diambil. Bawaan: output/usb_camera.",
+    "param.output_dir.description": "Direktori keluaran untuk gambar yang diambil. Bawaan: output/usb_camera.",
     "x_search_terms": [
       "kamera usb",
       "kamera web",
@@ -227,7 +227,7 @@
     "param.width.description": "Larghezza immagine in pixel.",
     "param.height.description": "Altezza immagine in pixel.",
     "param.fps.description": "Fotogrammi al secondo (ad esempio 30). Utilizza il valore predefinito se omesso.",
-    "param.outdir.description": "Directory di output per le immagini catturate. Impostazione predefinita: uscite/usb_camera.",
+    "param.output_dir.description": "Directory di output per le immagini catturate. Impostazione predefinita: uscite/usb_camera.",
     "x_search_terms": [
       "fotocamera USB",
       "webcam",
@@ -249,7 +249,7 @@
     "param.width.description": "画像の幅（ピクセル）。",
     "param.height.description": "画像の高さ（ピクセル）。",
     "param.fps.description": "1 秒あたりのフレーム数 (例: 30)。省略した場合はデフォルトが使用されます。",
-    "param.outdir.description": "キャプチャした画像の出力ディレクトリ。デフォルト: 出力/usb_camera。",
+    "param.output_dir.description": "キャプチャした画像の出力ディレクトリ。デフォルト: 出力/usb_camera。",
     "x_search_terms": [
       "USB カメラ",
       "ウェブカメラ",
@@ -271,7 +271,7 @@
     "param.width.description": "이미지 너비(픽셀).",
     "param.height.description": "이미지 높이(픽셀).",
     "param.fps.description": "초당 프레임 수(예: 30) 생략하면 기본값을 사용합니다.",
-    "param.outdir.description": "캡처된 이미지의 출력 디렉터리입니다. 기본값: 출력/usb_camera.",
+    "param.output_dir.description": "캡처된 이미지의 출력 디렉터리입니다. 기본값: 출력/usb_camera.",
     "x_search_terms": [
       "usb 카메라",
       "웹캠",
@@ -293,7 +293,7 @@
     "param.width.description": "Зургийн өргөн (пикселээр).",
     "param.height.description": "Зургийн өндөр (пикселээр).",
     "param.fps.description": "Секундэд фрэйм ​​(жишээ нь 30). Uses default if omitted.",
-    "param.outdir.description": "Авсан зургийн гаралтын лавлах. Өгөгдмөл: гаралт/usb_camera.",
+    "param.output_dir.description": "Авсан зургийн гаралтын лавлах. Өгөгдмөл: гаралт/usb_camera.",
     "x_search_terms": [
       "USB камер",
       "вэбкам",
@@ -315,7 +315,7 @@
     "param.width.description": "पिक्सेलमध्ये प्रतिमा रुंदी.",
     "param.height.description": "पिक्सेलमध्ये प्रतिमा उंची.",
     "param.fps.description": "फ्रेम्स प्रति सेकंद (उदा. ३०). वगळल्यास डीफॉल्ट वापरते.",
-    "param.outdir.description": "कॅप्चर केलेल्या प्रतिमांसाठी आउटपुट निर्देशिका. डीफॉल्ट: outputs/usb_camera.",
+    "param.output_dir.description": "कॅप्चर केलेल्या प्रतिमांसाठी आउटपुट निर्देशिका. डीफॉल्ट: outputs/usb_camera.",
     "x_search_terms": [
       "यूएसबी कॅमेरा",
       "webcam",
@@ -337,7 +337,7 @@
     "param.width.description": "Λήψη πλάτους σε pixel (π.χ. 1920). Χρησιμοποιεί προεπιλογή εάν παραλειφθεί.",
     "param.height.description": "Λήψη ύψους σε pixel (π.χ. 1080). Χρησιμοποιεί προεπιλογή εάν παραλειφθεί.",
     "param.fps.description": "Καρέ ανά δευτερόλεπτο (π.χ. 30). Χρησιμοποιεί προεπιλογή εάν παραλειφθεί.",
-    "param.outdir.description": "Κατάλογος εξόδου για εικόνες που τραβήχτηκαν. Προεπιλογή: έξοδοι/usb_camera.",
+    "param.output_dir.description": "Κατάλογος εξόδου για εικόνες που τραβήχτηκαν. Προεπιλογή: έξοδοι/usb_camera.",
     "x_search_terms": [
       "κάμερα usb",
       " webcam",
@@ -359,7 +359,7 @@
     "param.width.description": "צילום רוחב בפיקסלים (למשל 1920). משתמש בברירת המחדל אם מושמט.",
     "param.height.description": "צילום גובה בפיקסלים (למשל 1080). משתמש בברירת המחדל אם מושמט.",
     "param.fps.description": "פריימים לשנייה (למשל 30). משתמש בברירת המחדל אם מושמט.",
-    "param.outdir.description": "ספריית פלט לתמונות שצולמו. ברירת מחדל: outputs/usb_camera.",
+    "param.output_dir.description": "ספריית פלט לתמונות שצולמו. ברירת מחדל: outputs/usb_camera.",
     "x_search_terms": [
       "מצלמת usb",
       "מצלמת אינטרנט",
@@ -381,7 +381,7 @@
     "param.width.description": "Rögzítési szélesség pixelben (pl. 1920). Az alapértelmezett értéket használja, ha kihagyja.",
     "param.height.description": "Magasság rögzítése pixelben (pl. 1080). Az alapértelmezett értéket használja, ha kihagyja.",
     "param.fps.description": "Képkocka/másodperc (pl. 30). Az alapértelmezett értéket használja, ha kihagyja.",
-    "param.outdir.description": "Kimeneti könyvtár a rögzített képekhez. Alapértelmezés: outputs/usb_camera.",
+    "param.output_dir.description": "Kimeneti könyvtár a rögzített képekhez. Alapértelmezés: outputs/usb_camera.",
     "x_search_terms": [
       "usb kamera",
       "webkamera",
@@ -403,7 +403,7 @@
     "param.width.description": "Captură lățimea în pixeli (de exemplu, 1920). Folosește implicit dacă este omis.",
     "param.height.description": "Înălțimea de captură în pixeli (de ex. 1080). Folosește implicit dacă este omis.",
     "param.fps.description": "Cadre pe secundă (de exemplu, 30). Folosește implicit dacă este omis.",
-    "param.outdir.description": "Director de ieșire pentru imaginile capturate. Implicit: outputs/usb_camera.",
+    "param.output_dir.description": "Director de ieșire pentru imaginile capturate. Implicit: outputs/usb_camera.",
     "x_search_terms": [
       "cameră USB",
       "cameră web",
@@ -425,7 +425,7 @@
     "param.width.description": "Bildebredde i piksler.",
     "param.height.description": "Bildehøyde i piksler.",
     "param.fps.description": "Bilder per sekund (f.eks. 30). Bruker standard hvis utelatt.",
-    "param.outdir.description": "Utdatakatalog for tatt bilder. Standard: utganger/usb_kamera.",
+    "param.output_dir.description": "Utdatakatalog for tatt bilder. Standard: utganger/usb_kamera.",
     "x_search_terms": [
       "usb-kamera",
       "webkamera",
@@ -447,7 +447,7 @@
     "param.width.description": "Afbeeldingsbreedte in pixels.",
     "param.height.description": "Afbeeldingshoogte in pixels.",
     "param.fps.description": "Frames per seconde (bijvoorbeeld 30). Gebruikt standaard indien weggelaten.",
-    "param.outdir.description": "Uitvoermap voor vastgelegde afbeeldingen. Standaard: uitgangen/usb_camera.",
+    "param.output_dir.description": "Uitvoermap voor vastgelegde afbeeldingen. Standaard: uitgangen/usb_camera.",
     "x_search_terms": [
       "usb-camera",
       "webcam",
@@ -469,7 +469,7 @@
     "param.width.description": "Szerokość obrazu w pikselach.",
     "param.height.description": "Wysokość obrazu w pikselach.",
     "param.fps.description": "Klatki na sekundę (np. 30). Używa wartości domyślnej, jeśli została pominięta.",
-    "param.outdir.description": "Katalog wyjściowy dla przechwyconych obrazów. Wartość domyślna: wyjścia/kamera_USB.",
+    "param.output_dir.description": "Katalog wyjściowy dla przechwyconych obrazów. Wartość domyślna: wyjścia/kamera_USB.",
     "x_search_terms": [
       "kamera USB",
       "kamera internetowa",
@@ -491,7 +491,7 @@
     "param.width.description": "Largura da imagem em píxeis.",
     "param.height.description": "Altura da imagem em píxeis.",
     "param.fps.description": "Quadros por segundo (por exemplo, 30). Usa padrão se omitido.",
-    "param.outdir.description": "Diretório de saída para imagens capturadas. Padrão: saídas/usb_camera.",
+    "param.output_dir.description": "Diretório de saída para imagens capturadas. Padrão: saídas/usb_camera.",
     "x_search_terms": [
       "câmera usb",
       "webcam",
@@ -513,7 +513,7 @@
     "param.width.description": "Largura da imagem em pixels.",
     "param.height.description": "Altura da imagem em pixels.",
     "param.fps.description": "Quadros por segundo (por exemplo, 30). Usa padrão se omitido.",
-    "param.outdir.description": "Diretório de saída para imagens capturadas. Padrão: saídas/usb_camera.",
+    "param.output_dir.description": "Diretório de saída para imagens capturadas. Padrão: saídas/usb_camera.",
     "x_search_terms": [
       "câmera usb",
       "webcam",
@@ -535,7 +535,7 @@
     "param.width.description": "Ширина изображения в пикселях.",
     "param.height.description": "Высота изображения в пикселях.",
     "param.fps.description": "Кадров в секунду (например, 30). Использует значение по умолчанию, если оно опущено.",
-    "param.outdir.description": "Выходной каталог для захваченных изображений. По умолчанию: выходы/usb_camera.",
+    "param.output_dir.description": "Выходной каталог для захваченных изображений. По умолчанию: выходы/usb_camera.",
     "x_search_terms": [
       "USB-камера",
       "веб-камера",
@@ -557,7 +557,7 @@
     "param.width.description": "Bildbredd i pixlar.",
     "param.height.description": "Bildhöjd i pixlar.",
     "param.fps.description": "Bildrutor per sekund (t.ex. 30). Använder standard om den utelämnas.",
-    "param.outdir.description": "Utdatakatalog för tagna bilder. Standard: outputs/usb_camera.",
+    "param.output_dir.description": "Utdatakatalog för tagna bilder. Standard: outputs/usb_camera.",
     "x_search_terms": [
       "usb-kamera",
       "webbkamera",
@@ -579,7 +579,7 @@
     "param.width.description": "Upana wa picha katika pikseli.",
     "param.height.description": "Urefu wa picha katika pikseli.",
     "param.fps.description": "Fremu kwa sekunde (k.m. 30). Hutumia chaguo-msingi ikiwa imeachwa.",
-    "param.outdir.description": "Saraka ya pato kwa picha zilizonaswa. Chaguomsingi: matokeo/usb_camera.",
+    "param.output_dir.description": "Saraka ya pato kwa picha zilizonaswa. Chaguomsingi: matokeo/usb_camera.",
     "x_search_terms": [
       "kamera ya usb",
       "kamera ya wavuti",
@@ -601,7 +601,7 @@
     "param.width.description": "ความกว้างภาพเป็นพิกเซล",
     "param.height.description": "ความสูงภาพเป็นพิกเซล",
     "param.fps.description": "เฟรมต่อวินาที (เช่น 30) ใช้ค่าเริ่มต้นหากละเว้น",
-    "param.outdir.description": "ไดเร็กทอรีเอาต์พุตสำหรับภาพที่ถ่าย ค่าเริ่มต้น: เอาท์พุต/usb_camera",
+    "param.output_dir.description": "ไดเร็กทอรีเอาต์พุตสำหรับภาพที่ถ่าย ค่าเริ่มต้น: เอาท์พุต/usb_camera",
     "x_search_terms": [
       "กล้อง usb",
       "เว็บแคม",
@@ -623,7 +623,7 @@
     "param.width.description": "Piksel cinsinden görüntü genişliği.",
     "param.height.description": "Piksel cinsinden görüntü yüksekliği.",
     "param.fps.description": "Saniyedeki kare sayısı (ör. 30). Atlanırsa varsayılanı kullanır.",
-    "param.outdir.description": "Yakalanan görüntüler için çıkış dizini. Varsayılan: çıkışlar/usb_camera.",
+    "param.output_dir.description": "Yakalanan görüntüler için çıkış dizini. Varsayılan: çıkışlar/usb_camera.",
     "x_search_terms": [
       "usb kamera",
       "web kamerası",
@@ -645,7 +645,7 @@
     "param.width.description": "Ширина зображення в пікселях.",
     "param.height.description": "Висота зображення в пікселях.",
     "param.fps.description": "Кадрів за секунду (наприклад, 30). Використовується за умовчанням, якщо опущено.",
-    "param.outdir.description": "Вихідний каталог для захоплених зображень. За замовчуванням: виходи/usb_camera.",
+    "param.output_dir.description": "Вихідний каталог для захоплених зображень. За замовчуванням: виходи/usb_camera.",
     "x_search_terms": [
       "usb-камера",
       "веб-камера",
@@ -667,7 +667,7 @@
     "param.width.description": "Chiều rộng ảnh tính bằng pixel.",
     "param.height.description": "Chiều cao ảnh tính bằng pixel.",
     "param.fps.description": "Số khung hình trên giây (ví dụ: 30). Sử dụng mặc định nếu bỏ qua.",
-    "param.outdir.description": "Thư mục đầu ra cho hình ảnh được chụp. Mặc định: đầu ra/usb_Camera.",
+    "param.output_dir.description": "Thư mục đầu ra cho hình ảnh được chụp. Mặc định: đầu ra/usb_Camera.",
     "x_search_terms": [
       "máy ảnh usb",
       "webcam",
@@ -689,7 +689,7 @@
     "param.width.description": "图像宽度（像素）。",
     "param.height.description": "图像高度（像素）。",
     "param.fps.description": "每秒帧数（例如 30）。如果省略则使用默认值。",
-    "param.outdir.description": "捕获图像的输出目录。默认值：输出/usb_camera。",
+    "param.output_dir.description": "捕获图像的输出目录。默认值：输出/usb_camera。",
     "x_search_terms": [
       "USB 摄像头",
       "网络摄像头",
@@ -711,7 +711,7 @@
     "param.width.description": "影像寬度（像素）。",
     "param.height.description": "影像高度（像素）。",
     "param.fps.description": "每秒幀數（例如 30）。如果省略則使用預設值。",
-    "param.outdir.description": "捕捉影像的輸出目錄。預設值：輸出/usb_camera。",
+    "param.output_dir.description": "捕捉影像的輸出目錄。預設值：輸出/usb_camera。",
     "x_search_terms": [
       "USB 網路攝影機",
       "網路攝影機",
@@ -733,7 +733,7 @@
     "param.width.description": "Pagkuha ng lapad sa mga pixel (hal. 1920). Gumagamit ng default kung tinanggal.",
     "param.height.description": "Ang taas ng pagkuha sa mga pixel (hal. 1080). Gumagamit ng default kung tinanggal.",
     "param.fps.description": "Mga frame sa bawat segundo (hal. 30). Gumagamit ng default kung tinanggal.",
-    "param.outdir.description": "Direktoryo ng output para sa mga nakunan na larawan. Default: mga output/usb_camera.",
+    "param.output_dir.description": "Direktoryo ng output para sa mga nakunan na larawan. Default: mga output/usb_camera.",
     "x_search_terms": [
       "usb camera",
       "webcam",
@@ -755,7 +755,7 @@
     "param.width.description": "Tangkap lebar dalam piksel (cth. 1920). Menggunakan lalai jika ditinggalkan.",
     "param.height.description": "Tangkap ketinggian dalam piksel (cth. 1080). Menggunakan lalai jika ditinggalkan.",
     "param.fps.description": "Bingkai sesaat (cth. 30). Menggunakan lalai jika ditinggalkan.",
-    "param.outdir.description": "Direktori output untuk imej yang ditangkap. Lalai: outputs/usb_camera.",
+    "param.output_dir.description": "Direktori output untuk imej yang ditangkap. Lalai: outputs/usb_camera.",
     "x_search_terms": [
       "kamera usb",
       "kamera web",
@@ -777,7 +777,7 @@
     "param.width.description": "Optag bredde i pixels (f.eks. 1920). Bruger standard, hvis den udelades.",
     "param.height.description": "Optag højde i pixels (f.eks. 1080). Bruger standard, hvis den udelades.",
     "param.fps.description": "Frames per sekund (f.eks. 30). Bruger standard, hvis den udelades.",
-    "param.outdir.description": "Output bibliotek for optagne billeder. Standard: outputs/usb_camera.",
+    "param.output_dir.description": "Output bibliotek for optagne billeder. Standard: outputs/usb_camera.",
     "x_search_terms": [
       "usb-kamera",
       "webkamera",
@@ -799,7 +799,7 @@
     "param.width.description": "Fangebredde i piksler (f.eks. 1920). Brukar standard hvis utelatt.",
     "param.height.description": "Ta høyde i piksler (f.eks. 1080). Brukar standard hvis utelatt.",
     "param.fps.description": "Bilder per sekund (f.eks. 30). Brukar standard hvis utelatt.",
-    "param.outdir.description": "Utdatakatalog for tatt bilder. Standard: utganger/usb_kamera.",
+    "param.output_dir.description": "Utdatakatalog for tatt bilder. Standard: utganger/usb_kamera.",
     "x_search_terms": [
       "usb-kamera",
       "webkamera",
