@@ -240,14 +240,15 @@ TOOL_SPEC: dict[str, Any] = {
 
 
 def run_tool(args: dict[str, Any]) -> str:
-    """Tool boundary: JSON payloads become the standard envelope and
-    site-converted error envelopes pass through untouched."""
+    """Tool boundary: JSON payloads become the standard envelope,
+    site-converted error envelopes pass through untouched, and
+    plain-text results become success envelopes with the text in d."""
     raw = _run_tool_impl(args)
     try:
         payload = json.loads(raw)
     except (ValueError, TypeError):
         payload = None
-    if isinstance(payload, dict):
+    if isinstance(payload, dict) and "ok" in payload:
         if "ok" in payload and "msg" in payload:
             return raw
         data = {
@@ -259,7 +260,10 @@ def run_tool(args: dict[str, Any]) -> str:
             data["error"] = payload["error"]
         message = payload.get("message")
         if not (isinstance(message, str) and message):
-            message = str(payload.get("error") or "error")
+            if payload.get("ok"):
+                message = "ok"
+            else:
+                message = str(payload.get("error") or "error")
         status = None
         err = payload.get("error")
         if isinstance(err, str):
@@ -271,4 +275,4 @@ def run_tool(args: dict[str, Any]) -> str:
             bool(payload.get("ok", True)), message, data, status=status
         )
     text = raw if isinstance(raw, str) else str(raw)
-    return make_std_response(False, text)
+    return make_std_response(True, text.splitlines()[0] if text else "", {"text": text})
