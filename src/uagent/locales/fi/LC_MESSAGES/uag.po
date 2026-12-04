@@ -5580,3 +5580,6 @@ msgstr "Päättely (%(lines)d riviä)"
 
 msgid "Esc: cancel"
 msgstr "Esc: peruuta"
+
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for timeout, \"cx\" for cancelled, \"perm\" for permission denied, \"pol\" for policy denial, or \"args\" for invalid arguments), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
+msgstr "Monet työkalut palauttavat tulokset JSON-muodossa, jossa on \"ok\" (onnistuiko kutsu), \"st\" (tuloskoodi: \"ok\", \"err\", \"tout\" aikakatkaisussa, \"cx\" peruutettaessa tai \"perm\" käyttöoikeuden epäämisessä tai \"pol\" säännön estäessä tai \"args\" virheellisillä argumenteilla), \"msg\" (yhteenveto) ja \"d\" (tiedot). Arvioi tulos kenttien \"ok\" ja \"st\" perusteella, älä \"d\"-kentän sanamuotojen perusteella."

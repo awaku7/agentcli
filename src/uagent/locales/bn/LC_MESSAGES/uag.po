@@ -5536,3 +5536,6 @@ msgstr "যুক্তি (%(lines)d লাইন)"
 
 msgid "Esc: cancel"
 msgstr "Esc: বাতিল"
+
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for timeout, \"cx\" for cancelled, \"perm\" for permission denied, \"pol\" for policy denial, or \"args\" for invalid arguments), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
+msgstr "অনেক টুল ফলাফল JSON হিসেবে ফেরত দেয়, যেখানে \"ok\" (কলটি সফল হয়েছে কিনা), \"st\" (ফলাফলের কোড: \"ok\", \"err\", সময় শেষ হলে \"tout\", বাতিল হলে \"cx\" বা অনুমতি প্রত্যাখ্যাত হলে \"perm\" বা নীতির কারণে প্রত্যাখ্যাত হলে \"pol\" বা অবৈধ আর্গুমেন্টের ক্ষেত্রে \"args\"), \"msg\" (সারাংশ) এবং \"d\" (বিস্তারিত) থাকে। \"d\"-র ভেতরের শব্দ দেখে নয়, \"ok\" এবং \"st\" দেখে ফলাফল বিচার করুন।"

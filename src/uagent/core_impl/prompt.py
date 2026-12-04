@@ -164,6 +164,16 @@ def build_tools_system_prompt(
                 "Choose the most appropriate tool for the task."
             )
         )
+    lines.append(
+        _(
+            'Many tools return results as JSON with "ok" (whether the call succeeded), '
+            '"st" (the outcome code: "ok", "err", "tout" for timeout, "cx" for cancelled, '
+            '"perm" for permission denied, "pol" for policy denial, '
+            'or "args" for invalid arguments), '
+            '"msg" (a summary), and "d" (the details). '
+            'Judge the outcome by "ok" and "st", not by wording inside "d".'
+        )
+    )
     for spec in tool_specs:
         func = spec.get("function", {})
         name = func.get("name", "(unknown)")

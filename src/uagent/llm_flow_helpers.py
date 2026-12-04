@@ -354,6 +354,18 @@ def _parse_tool_result_json(tool_result: str) -> dict[str, Any] | None:
     return None
 
 
+def _result_payload(parsed_tool_result: dict[str, Any]) -> dict[str, Any] | None:
+    """Return a tool result's payload object.
+
+    Legacy results nest it under "data"; the standard envelope uses "d".
+    """
+    data = parsed_tool_result.get("data")
+    if isinstance(data, dict):
+        return data
+    data = parsed_tool_result.get("d")
+    return data if isinstance(data, dict) else None
+
+
 def _build_auto_user_message_from_next_action(
     *,
     parsed_tool_result: dict[str, Any] | None,
@@ -362,8 +374,8 @@ def _build_auto_user_message_from_next_action(
     if not isinstance(parsed_tool_result, dict):
         return None
 
-    data = parsed_tool_result.get("data")
-    if isinstance(data, dict):
+    data = _result_payload(parsed_tool_result)
+    if data is not None:
         next_action = data.get("next_action")
     else:
         next_action = parsed_tool_result.get("next_action")
@@ -737,19 +749,45 @@ def _tool_result_status(value: Any) -> str:
             return "timeout"
         if value.get("timed_out") is True:
             return "timeout"
-        if value.get("cancelled") is True:
-            return "cancelled"
-        if value.get("ok") is False or value.get("error"):
+        # The standard envelope's short outcome code ("st", see
+        # tools/response_util.py) is authoritative when present.
+        wire = str(value.get("st") or "").strip().lower()
+        if wire == "ok":
+            return "success"
+        if wire == "err":
             return "failed"
+        if wire == "tout":
+            return "timeout"
+        if wire == "cx":
+            return "cancelled"
+        if wire == "perm":
+            return "denied"
+        if wire == "pol":
+            return "policy"
+        if wire == "args":
+            return "invalid_args"
+        # The long "status" field is authoritative too: a result such as
+        # {"ok": false, "status": "timeout"} is a timeout, not a generic
+        # failure, so read it before the ok/error fallback below.
         status = str(value.get("status") or "").strip().lower()
         if status in {"failed", "failure", "error", "blocked", "denied", "rejected"}:
             return "failed"
         if status in {"timeout", "timed_out", "cancelled"}:
             return "cancelled" if status == "cancelled" else "timeout"
+        if status == "success":
+            return "success"
+        if value.get("cancelled") is True:
+            return "cancelled"
+        if value.get("ok") is False or value.get("error") or value.get("err"):
+            return "failed"
     text = str(value or "").lstrip().casefold()
     # A successful text tool may quote "timeout" or "cancelled" in its
     # payload. Only inspect explicit result markers, not arbitrary words.
-    if text.startswith(("error:", "エラー:", "[tool policy]")):
+    if text.startswith("[tool policy]"):
+        return "policy"
+    if text.startswith(("[tool argument error]", "[ツール引数エラー]")):
+        return "invalid_args"
+    if text.startswith(("error:", "エラー:")):
         return "failed"
     if text.startswith("["):
         marker, closing, _ = text.partition("]")
@@ -1183,8 +1221,8 @@ def _execute_tool_calls(
                 parsed_tool_result = _strip_computer_images(parsed_tool_result)
                 tool_msg["content"] = json.dumps(parsed_tool_result, ensure_ascii=False)
 
-            data = parsed_tool_result.get("data")
-            if isinstance(data, dict):
+            data = _result_payload(parsed_tool_result)
+            if data is not None:
                 attachments = data.get("attachments")
                 if isinstance(attachments, list) and attachments:
                     tool_msg["attachments"] = attachments
@@ -1192,6 +1230,8 @@ def _execute_tool_calls(
                     tool_msg["saved_files"] = data.get("saved_files")
                 if data.get("meta_path"):
                     tool_msg["saved_path"] = data.get("meta_path")
+                if data.get("saved_path"):
+                    tool_msg["saved_path"] = data.get("saved_path")
             else:
                 attachments = parsed_tool_result.get("attachments")
                 if isinstance(attachments, list) and attachments:
@@ -1236,7 +1276,15 @@ def _execute_tool_calls(
         result_status = (
             explicit_execution_status
             if explicit_execution_status
-            in {"success", "failed", "timeout", "cancelled"}
+            in {
+                "success",
+                "failed",
+                "timeout",
+                "cancelled",
+                "denied",
+                "policy",
+                "invalid_args",
+            }
             else _tool_result_status(parsed_tool_result or raw_context_result)
         )
         result_record, projections = context_manager.process_result(

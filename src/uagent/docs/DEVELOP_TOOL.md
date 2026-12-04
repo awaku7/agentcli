@@ -223,6 +223,55 @@ Guidelines:
 - For dangerous operations (delete/overwrite/exec), ask confirmation via `human_ask`.
 - Agent Skills-related tools should keep `SKILL.md` parsing, validation, and path checks inside the tool, and return structured JSON for list/load/validate helpers.
 
+### 4.0 The standard result envelope
+
+Tool results are being standardized on one JSON envelope with short keys,
+so the outcome of a call is read from fields, never guessed from text:
+
+```json
+{"ok": true, "msg": "...", "d": {...}}
+```
+
+- `ok` (bool, required): whether the call succeeded.
+- `st` (optional): the outcome code — `ok` (success), `err` (failed),
+  `tout` (timeout), `cx` (cancelled), `perm` (permission denied by the
+  environment: OS permissions, authentication), `pol` (denied by UAG's own
+  policy before the tool ran), `args` (the arguments were invalid; the
+  call did not run). Omitted for a plain success, `err` for a plain
+  failure. Include it for the other outcomes: a timed-out operation
+  returns `{"ok": false, "st": "tout", "msg": "..."}`. When present, `st`
+  is what the result classifier trusts, ahead of `ok`/`error`. New outcome
+  classes are added here as new codes; the envelope shape does not change.
+- `msg`: a short summary; for a failure, what went wrong.
+- `d`: the payload. Its wording is never used to classify the result.
+
+Build the envelope with `make_std_response(ok, msg, data, status=...)` from
+`tools/response_util.py` (the `status` argument takes the long names
+`success` / `failed` / `timeout` / `cancelled` / `denied` / `policy` /
+`invalid_args`; only the JSON form uses the short codes), or return an
+equivalent JSON object. Cross-tool payload fields (`attachments`, `saved_files`,
+`saved_path`, `next_action`) belong in `d`; the shared extraction code
+reads them from there just as it reads them from the legacy `data`.
+
+Migration is gradual. A tool whose every `run_tool` return follows the
+envelope carries the short mark `"std": 1` at the top level of its
+`TOOL_SPEC` (next to `tool_level`). Tools without the mark may still
+return legacy shapes; adding just `"st"` to an existing shape is a useful
+first step, and the classifier falls back to heuristics for the rest.
+
+Argument names are standardized the same way: the same meaning uses the
+same name in every tool, in the short form already dominant across the
+catalog. Use these names for recurring concepts — `path` (the main file
+or directory a tool works on), `input_path` / `output_path` /
+`output_dir` (only when a tool has several paths and their roles must be
+told apart), `fmt` (output format; not `format` / `output_format`),
+`timeout` (seconds; not `timeout_s` / `timeout_sec` / `timeout_seconds`),
+`limit` (cap on how many results come back), `url`, `host`, `port`,
+`action`, `mode`, `name`, `query`, `text`, `message`, `overwrite`,
+`dry_run`. New tools use the shared names from the start; existing tools
+adopt them as they migrate (a rename updates the spec, the catalog keys,
+and the tests together).
+
 ### 4.1 Persisted batch state tools
 
 When a tool needs to resume multi-file work across runs, follow the batch-state pattern used by `batch_state_tool.py`:

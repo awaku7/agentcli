@@ -1,0 +1,222 @@
+"""Tests for the standard tool-result envelope.
+
+The envelope (see tools/response_util.py) uses short keys so results stay
+small: {"ok": bool, "st": outcome code, "msg": summary, "d": payload}.
+The classifier reads the outcome from "st" instead of guessing from text.
+Tools whose every return follows the envelope carry "std": 1 in their
+TOOL_SPEC.
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import urllib.error
+
+import pytest
+
+from uagent.llm_flow_helpers import _tool_result_status
+from uagent.runtime.tool_execution_result import ToolExecutionText
+from uagent.tools import fetch_url_tool, usb_camera_tool
+from uagent.tools.response_util import make_response, make_std_response
+
+
+def test_make_response_keeps_its_legacy_shape() -> None:
+    # make_response is the older helper; its output must not change.
+    assert json.loads(make_response(True, "done")) == {"ok": True, "message": "done"}
+    assert json.loads(make_response(False, "nope", {"x": 1})) == {
+        "ok": False,
+        "message": "nope",
+        "data": {"x": 1},
+    }
+
+
+def test_make_std_response_shapes() -> None:
+    # A plain success omits "st"; a plain failure carries "err".
+    assert json.loads(make_std_response(True, "done")) == {"ok": True, "msg": "done"}
+    assert json.loads(make_std_response(False, "nope")) == {
+        "ok": False,
+        "st": "err",
+        "msg": "nope",
+    }
+    assert json.loads(make_std_response(True, "done", {"x": 1})) == {
+        "ok": True,
+        "msg": "done",
+        "d": {"x": 1},
+    }
+    # Non-plain outcomes use their short codes.
+    assert json.loads(make_std_response(False, "slow", status="timeout")) == {
+        "ok": False,
+        "st": "tout",
+        "msg": "slow",
+    }
+    assert json.loads(make_std_response(False, "halted", status="cancelled")) == {
+        "ok": False,
+        "st": "cx",
+        "msg": "halted",
+    }
+    assert json.loads(make_std_response(False, "no access", status="denied")) == {
+        "ok": False,
+        "st": "perm",
+        "msg": "no access",
+    }
+    assert json.loads(make_std_response(False, "blocked", status="policy")) == {
+        "ok": False,
+        "st": "pol",
+        "msg": "blocked",
+    }
+    assert json.loads(make_std_response(False, "bad args", status="invalid_args")) == {
+        "ok": False,
+        "st": "args",
+        "msg": "bad args",
+    }
+
+
+def test_make_std_response_rejects_unknown_status() -> None:
+    with pytest.raises(ValueError):
+        make_std_response(False, "boom", status="exploded")
+
+
+def test_tool_execution_text_accepts_denied() -> None:
+    # The trusted in-process status shares the same outcome taxonomy.
+    wrapped = ToolExecutionText("no access", status="denied")
+    assert wrapped._uag_execution_status == "denied"
+    assert (
+        ToolExecutionText("blocked", status="policy")._uag_execution_status == "policy"
+    )
+    with pytest.raises(ValueError):
+        ToolExecutionText("boom", status="exploded")
+
+
+def test_result_payload_reads_standard_d() -> None:
+    # Cross-tool metadata (attachments, saved paths, next actions) is read
+    # from the payload; the standard envelope nests it under "d".
+    from uagent.llm_flow_helpers import (
+        _build_auto_user_message_from_next_action,
+        _result_payload,
+    )
+
+    assert _result_payload({"ok": True, "d": {"saved_path": "/tmp/a.png"}}) == {
+        "saved_path": "/tmp/a.png"
+    }
+    assert _result_payload({"ok": True, "data": {"x": 1}, "d": {"y": 2}}) == {"x": 1}
+    assert _result_payload({"ok": True}) is None
+
+    auto = _build_auto_user_message_from_next_action(
+        parsed_tool_result={
+            "ok": True,
+            "d": {"next_action": {"type": "user_message", "content": "look"}},
+        },
+        tool_msg={"name": "usb_camera"},
+    )
+    assert auto is not None
+    assert auto["content"] == "look"
+
+
+def test_web_attachment_enrichment_reads_standard_d() -> None:
+    from uagent.web_impl.helpers import _enrich_message_attachments
+
+    msg = {
+        "role": "tool",
+        "content": json.dumps(
+            {
+                "ok": True,
+                "d": {"attachments": [{"path": "/tmp/a.png", "mime": "image/png"}]},
+            }
+        ),
+    }
+    enriched = _enrich_message_attachments(msg)
+    assert enriched["attachments"][0]["path"] == "/tmp/a.png"
+
+
+def test_classifier_reads_standard_st_codes() -> None:
+    assert _tool_result_status({"ok": True, "msg": "done"}) == "success"
+    assert _tool_result_status({"ok": False, "st": "err", "msg": "nope"}) == "failed"
+    assert _tool_result_status({"ok": False, "st": "tout", "msg": "slow"}) == "timeout"
+    assert (
+        _tool_result_status({"ok": False, "st": "cx", "msg": "halted"}) == "cancelled"
+    )
+    assert _tool_result_status({"ok": False, "st": "perm", "msg": "no"}) == "denied"
+    assert _tool_result_status({"ok": False, "st": "pol", "msg": "no"}) == "policy"
+    assert (
+        _tool_result_status({"ok": False, "st": "args", "msg": "no"}) == "invalid_args"
+    )
+    # The legacy policy marker text classifies as the policy outcome too.
+    assert _tool_result_status("[tool policy] denied by configured policy") == "policy"
+    # And the central argument-validation marker as the argument outcome.
+    assert (
+        _tool_result_status("[tool argument error] name='demo' err=invalid alias")
+        == "invalid_args"
+    )
+    # "st" wins over a contradictory error field (the ECHONET monitor shape
+    # carries error.code "timeout" beside the standard code).
+    assert (
+        _tool_result_status({"ok": False, "st": "tout", "error": {"code": "timeout"}})
+        == "timeout"
+    )
+
+
+def test_classifier_still_reads_long_status_and_legacy_shapes() -> None:
+    assert (
+        _tool_result_status({"ok": False, "status": "timeout", "error": "expired"})
+        == "timeout"
+    )
+    assert _tool_result_status({"ok": False, "status": "cancelled"}) == "cancelled"
+    assert _tool_result_status({"ok": False, "error": "nope"}) == "failed"
+    assert _tool_result_status({"ok": False, "err": "nope"}) == "failed"
+    assert _tool_result_status({"timed_out": True, "cancelled": True}) == "timeout"
+
+
+def test_usb_camera_spec_carries_std_mark() -> None:
+    assert usb_camera_tool.TOOL_SPEC.get("std") == 1
+
+
+def test_usb_camera_capture_timeout_uses_standard_envelope(
+    monkeypatch, tmp_path
+) -> None:
+    def fake_run(*args, **kwargs):
+        raise subprocess.TimeoutExpired(cmd="ffmpeg", timeout=15)
+
+    monkeypatch.setattr(usb_camera_tool.subprocess, "run", fake_run)
+    result = usb_camera_tool._capture(None, 0, None, None, None, str(tmp_path))
+    assert result["ok"] is False
+    assert result["st"] == "tout"
+    assert _tool_result_status(result) == "timeout"
+
+
+def test_usb_camera_list_timeout_uses_standard_envelope(monkeypatch) -> None:
+    def fake_run(cmd, *args, **kwargs):
+        if "-version" in cmd:
+            return subprocess.CompletedProcess(cmd, 0, stdout=b"", stderr=b"")
+        raise subprocess.TimeoutExpired(cmd=cmd, timeout=10)
+
+    monkeypatch.setattr(usb_camera_tool, "SYSTEM", "Windows")
+    monkeypatch.setattr(usb_camera_tool.subprocess, "run", fake_run)
+    payload = json.loads(usb_camera_tool.run_tool({"action": "list"}))
+    assert payload["ok"] is False
+    assert payload["st"] == "tout"
+    assert _tool_result_status(payload) == "timeout"
+
+
+def test_fetch_url_timeout_has_st_code(monkeypatch) -> None:
+    def fake_urlopen(req, *args, **kwargs):
+        raise urllib.error.URLError(TimeoutError("timed out"))
+
+    monkeypatch.setattr(fetch_url_tool, "urlopen", fake_urlopen)
+    payload = json.loads(fetch_url_tool.run_tool({"url": "http://192.0.2.1/"}))
+    assert payload["ok"] is False
+    assert payload["st"] == "tout"
+    assert _tool_result_status(payload) == "timeout"
+
+
+def test_fetch_url_plain_url_error_has_no_st_code(monkeypatch) -> None:
+    def fake_urlopen(req, *args, **kwargs):
+        raise urllib.error.URLError("Name or service not known")
+
+    monkeypatch.setattr(fetch_url_tool, "urlopen", fake_urlopen)
+    payload = json.loads(
+        fetch_url_tool.run_tool({"url": "http://nonexistent.invalid/"})
+    )
+    assert payload["ok"] is False
+    assert "st" not in payload
+    assert _tool_result_status(payload) == "failed"

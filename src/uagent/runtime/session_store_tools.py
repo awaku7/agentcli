@@ -401,7 +401,15 @@ class _ToolRecordsMixin:
         status: str,
         call_id: str | None = None,
     ) -> str:
-        if status not in {"success", "failed", "timeout", "cancelled"}:
+        if status not in {
+            "success",
+            "failed",
+            "timeout",
+            "cancelled",
+            "denied",
+            "policy",
+            "invalid_args",
+        }:
             raise ValueError(f"invalid tool-call status: {status}")
         self._require_session(session_id)
         call_id = call_id or uuid.uuid4().hex

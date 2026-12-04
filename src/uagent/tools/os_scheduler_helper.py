@@ -286,7 +286,12 @@ def _try_systemd_run(name: str, argv: list[str], at_dt: datetime) -> dict[str, A
     except FileNotFoundError:
         return {"ok": False, "job_name": name, "message": "systemd-run not found"}
     except subprocess.TimeoutExpired:
-        return {"ok": False, "job_name": name, "message": "systemd-run timed out"}
+        return {
+            "ok": False,
+            "st": "tout",
+            "job_name": name,
+            "message": "systemd-run timed out",
+        }
     except Exception as e:
         return {"ok": False, "job_name": name, "message": str(e)}
 
@@ -373,7 +378,12 @@ def _run_at(name: str, argv: list[str], at_dt: datetime) -> dict[str, Any]:
             ),
         }
     except subprocess.TimeoutExpired:
-        return {"ok": False, "raw_output": "", "message": "at command timed out"}
+        return {
+            "ok": False,
+            "st": "tout",
+            "raw_output": "",
+            "message": "at command timed out",
+        }
     except Exception as e:
         return {"ok": False, "raw_output": "", "message": str(e)}
 
@@ -430,7 +440,12 @@ def _delete_unix_schedule(name: str) -> dict[str, Any]:
     except FileNotFoundError:
         return {"ok": False, "job_name": name, "message": "'at' command not found"}
     except subprocess.TimeoutExpired:
-        return {"ok": False, "job_name": name, "message": "Command timed out"}
+        return {
+            "ok": False,
+            "st": "tout",
+            "job_name": name,
+            "message": "Command timed out",
+        }
     except Exception as e:
         return {"ok": False, "job_name": name, "message": str(e)}
 
