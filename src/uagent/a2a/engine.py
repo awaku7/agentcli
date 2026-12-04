@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import threading
 from pathlib import Path
 
 from typing import Any
@@ -11,6 +12,15 @@ from ..runtime.turn_context_runtime import (
     call_with_resolved_turn_context,
     resolved_turn_context,
 )
+
+# Attaching the session store rewires process-wide core state (the
+# log_message chain, the active session id, the tool callbacks), so
+# two tasks attaching at once cross-wire their sessions: a task's
+# messages land in the other task's session, and the first detach
+# leaves the second task's wrapper installed after both finish.
+# Store-attached tasks therefore run one at a time; tasks without a
+# store (the store is opt-in per process) keep full concurrency.
+_SESSION_ATTACH_LOCK = threading.Lock()
 
 
 def _norm(v: str) -> str:
@@ -92,46 +102,62 @@ def run_once_uag(
     )
 
     provider, client, depname = providers.make_client(core)
-    attached_store, _session_id = attach_opt_in_session_store(
-        core, project_path=os.getcwd(), entry_point="a2a"
-    )
-    # Bind this task's session and the process's optional A2A local-message
-    # endpoint to tool callbacks. A2A receives inbox messages only by explicit
-    # task-level tool call, never through the background listener.
-    tools_util.init_tools_callbacks(core)
-
-    def _run_a2a_turn(fn, *args, **kwargs):
-        return call_with_resolved_turn_context(
-            fn,
-            *args,
-            entry_point="a2a",
-            project_path=os.getcwd(),
-            session_id=str(_session_id or ""),
-            **kwargs,
-        )
-
-    # A2A tasks have no local user to answer the instruction-file
-    # selection prompt; never let a task block on console input.
-    messages = build_initial_messages(core=core, skip_instruction_prompt=True)
-    user_msg: dict[str, Any] = {"role": "user", "content": user_text}
-    messages.append(user_msg)
-    _capture_trusted_a2a_user_message(user_msg)
+    _SESSION_ATTACH_LOCK.acquire()
     try:
-        core.log_message(user_msg)
-    except Exception:
-        pass
+        attached_store, _session_id = attach_opt_in_session_store(
+            core, project_path=os.getcwd(), entry_point="a2a"
+        )
+    except BaseException:
+        _SESSION_ATTACH_LOCK.release()
+        raise
+    if attached_store is None:
+        _SESSION_ATTACH_LOCK.release()
+    try:
+        # Bind this task's session and the process's optional A2A local-message
+        # endpoint to tool callbacks. A2A receives inbox messages only by explicit
+        # task-level tool call, never through the background listener.
+        tools_util.init_tools_callbacks(core)
 
-    start_idx = len(messages)
+        def _run_a2a_turn(fn, *args, **kwargs):
+            return call_with_resolved_turn_context(
+                fn,
+                *args,
+                entry_point="a2a",
+                project_path=os.getcwd(),
+                session_id=str(_session_id or ""),
+                **kwargs,
+            )
 
-    # A2A is always a Remote ingress. Tool-enabled Tasks receive an isolated
-    # ProcessContainer scope; no path falls back to the Host runner.
-    from ..runtime.execution_broker import SecurityProfile, execution_profile
-    from ..runtime.mxc_backend import current_session_manager
+        # A2A tasks have no local user to answer the instruction-file
+        # selection prompt; never let a task block on console input.
+        messages = build_initial_messages(core=core, skip_instruction_prompt=True)
+        user_msg: dict[str, Any] = {"role": "user", "content": user_text}
+        messages.append(user_msg)
+        _capture_trusted_a2a_user_message(user_msg)
+        try:
+            core.log_message(user_msg)
+        except Exception:
+            pass
 
-    scope = _trusted_a2a_task_scope(task_id, os.getcwd())
-    sandbox_enabled = bool(getattr(core, "tools_enabled", True))
-    sandbox_manager = current_session_manager() if sandbox_enabled else None
-    scope_activated = False
+        start_idx = len(messages)
+
+        # A2A is always a Remote ingress. Tool-enabled Tasks receive an isolated
+        # ProcessContainer scope; no path falls back to the Host runner.
+        from ..runtime.execution_broker import SecurityProfile, execution_profile
+        from ..runtime.mxc_backend import current_session_manager
+
+        scope = _trusted_a2a_task_scope(task_id, os.getcwd())
+        sandbox_enabled = bool(getattr(core, "tools_enabled", True))
+        sandbox_manager = current_session_manager() if sandbox_enabled else None
+        scope_activated = False
+    except BaseException:
+        if attached_store is not None:
+            try:
+                detach_opt_in_session_store(core)
+            except Exception:
+                pass
+            _SESSION_ATTACH_LOCK.release()
+        raise
     try:
         if sandbox_enabled and sandbox_manager is not None:
             sandbox_manager.activate_scope(scope)
@@ -157,7 +183,10 @@ def run_once_uag(
         if sandbox_manager is not None and scope_activated:
             sandbox_manager.close_scope(scope)
         if attached_store is not None:
-            detach_opt_in_session_store(core)
+            try:
+                detach_opt_in_session_store(core)
+            finally:
+                _SESSION_ATTACH_LOCK.release()
 
     def _collect_attachments() -> list[dict[str, Any]]:
         attachments: list[dict[str, Any]] = []
