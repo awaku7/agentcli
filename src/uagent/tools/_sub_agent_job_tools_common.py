@@ -49,10 +49,11 @@ def std_envelope(raw: str) -> str:
     """Map a job tool's JSON payload to the standard envelope.
 
     Blocked payloads are UAG's own job-access rules refusing the call
-    (policy); {"status": "error"} payloads are failures whose reason
-    becomes the summary; wait timeouts/interruptions keep the job
-    snapshot in d under the tout/cx codes; anything else is a
-    successful report with the payload under d.
+    (policy); {"status": "error"} and {"status": "rejected"} payloads
+    are failures whose reason becomes the summary; wait
+    timeouts/interruptions keep the job snapshot in d under the
+    tout/cx codes; anything else is a successful report with the
+    payload under d.
     """
     payload = json.loads(raw)
     if not isinstance(payload, dict):
@@ -66,13 +67,22 @@ def std_envelope(raw: str) -> str:
         )
     if payload.get("status") == "error":
         return make_std_response(False, str(payload.get("reason") or "error"), payload)
-    if payload.get("wait_timed_out"):
+    if payload.get("status") == "rejected":
         return make_std_response(
-            False, "wait timed out; the job continues", payload, status="timeout"
+            False, str(payload.get("reason") or "rejected"), payload
         )
+    # Interruption wins over the polling timeout: manager.wait() stamps
+    # wait_timed_out whenever one short polling interval expires, and
+    # the wait tool adds wait_interrupted to that same snapshot, so a
+    # payload can carry both flags even though the caller's overall
+    # wait was interrupted, not timed out.
     if payload.get("wait_interrupted"):
         return make_std_response(
             False, "wait interrupted; the job continues", payload, status="cancelled"
+        )
+    if payload.get("wait_timed_out"):
+        return make_std_response(
+            False, "wait timed out; the job continues", payload, status="timeout"
         )
     job_id = payload.get("job_id")
     state = payload.get("state") or payload.get("status")

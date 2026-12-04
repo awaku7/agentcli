@@ -452,6 +452,33 @@ def test_job_tools_blocked_payload_is_policy() -> None:
     assert payload["d"]["reason"] == "r"
 
 
+def test_job_tools_rejected_payload_is_a_failure() -> None:
+    from uagent.tools._sub_agent_job_tools_common import std_envelope
+
+    payload = json.loads(std_envelope('{"status": "rejected", "reason": "queue_full"}'))
+    assert payload["ok"] is False
+    assert payload["st"] == "err"
+    assert payload["msg"] == "queue_full"
+    assert payload["d"]["reason"] == "queue_full"
+
+
+def test_job_tools_wait_interrupted_wins_over_polling_timeout() -> None:
+    from uagent.tools._sub_agent_job_tools_common import std_envelope
+
+    # manager.wait() stamps wait_timed_out when one polling interval
+    # expires; the wait tool adds wait_interrupted to the same snapshot.
+    both = json.loads(
+        std_envelope(
+            '{"job_id": "sa_1", "wait_timed_out": true, "wait_interrupted": true}'
+        )
+    )
+    assert both["ok"] is False
+    assert both["st"] == "cx"
+    timed_out = json.loads(std_envelope('{"job_id": "sa_1", "wait_timed_out": true}'))
+    assert timed_out["ok"] is False
+    assert timed_out["st"] == "tout"
+
+
 def test_get_sub_agent_job_unknown_id_is_a_failure() -> None:
     from uagent.tools import get_sub_agent_job_tool
 
