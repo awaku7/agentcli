@@ -420,3 +420,43 @@ def test_screenshot_uses_output_path_argument() -> None:
     props = screenshot_tool.TOOL_SPEC["function"]["parameters"]["properties"]
     assert "output_path" in props
     assert "file_path" not in props
+
+
+def test_batch16_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in (
+        "mqtt_publish",
+        "mqtt_subscribe",
+        "mqtt_unsubscribe",
+        "upnp_igd_control",
+        "bluesky",
+        "discord_channel",
+        "teams_webhook",
+        "local_messaging",
+        "nikkei225jp",
+        "packet_probe",
+        "packet_send",
+        "protocol_inspect",
+        "traffic_monitor",
+        "network_discover",
+        "pybitchat_send",
+        "lint_format",
+        "run_tests",
+        "search_past_sessions",
+        "ble_ops",
+        "wttrin",
+        "tools_control",
+        "public_transit_route",
+        "playwright_inspector",
+    ):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+
+
+def test_ble_ops_unknown_action_is_invalid_args() -> None:
+    from uagent.tools import ble_ops_tool
+
+    payload = json.loads(ble_ops_tool.run_tool({"action": "bogus"}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"

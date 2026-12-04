@@ -10,6 +10,18 @@ from uagent.tools import long_memory
 from uagent.tools import search_past_sessions_tool as tool
 from uagent.tools.context import ToolCallbacks, init_callbacks
 
+
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 _REAL_STRICT = long_memory.forgotten_note_keys_strict
 
 
@@ -54,7 +66,7 @@ def _run(
 ) -> dict[str, Any]:
     init_callbacks(ToolCallbacks(session_id=session_id, session_store=store))
     try:
-        return json.loads(tool.run_tool(args))
+        return _payload(tool.run_tool(args))
     finally:
         init_callbacks(ToolCallbacks())
 

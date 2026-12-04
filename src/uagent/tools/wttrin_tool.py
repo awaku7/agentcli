@@ -6,11 +6,15 @@ requests = lazy_module("requests")
 import warnings
 
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
 TOOL_SPEC = {
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "x_parallel_safe": True,
     "type": "function",
     "function": {
@@ -216,15 +220,21 @@ def run_tool(args):
     # are ignored unless the pair is complete. Validate this before
     # constructing the wttr.in URL.
     if (lat is None) != (lon is None) and not city:
-        return _(
-            "err.location_required",
-            default="Error: Provide a city name, or lat+lon coordinates.",
+        return make_std_response(
+            False,
+            _(
+                "err.location_required",
+                default="Error: Provide a city name, or lat+lon coordinates.",
+            ),
         )
 
     if lat is None and lon is None and not city:
-        return _(
-            "err.location_required",
-            default="Error: Provide a city name, or lat+lon coordinates.",
+        return make_std_response(
+            False,
+            _(
+                "err.location_required",
+                default="Error: Provide a city name, or lat+lon coordinates.",
+            ),
         )
 
     # --- Primary: wttr.in ---
@@ -312,7 +322,12 @@ def run_tool(args):
                     ).format(date=date, min=min_t, max=max_t, desc=f_desc)
                 )
 
-        return "\n".join(output)
+        _idx_text = "\n".join(output)
+        return make_std_response(
+            True,
+            _idx_text.splitlines()[0] if _idx_text else "",
+            {"text": _idx_text},
+        )
 
     except (
         requests.exceptions.RequestException,
@@ -331,34 +346,61 @@ def run_tool(args):
                 # Geocode the city name
                 result = _geocode_openmeteo(city)
                 if isinstance(result, str):
-                    return result
+                    _idx_text = result
+                    return make_std_response(
+                        True,
+                        _idx_text.splitlines()[0] if _idx_text else "",
+                        {"text": _idx_text},
+                    )
                 om_lat, om_lon, display_city = result
             else:
-                return _(
-                    "err.location_required",
-                    default="Error: Provide a city name, or lat+lon coordinates.",
+                return make_std_response(
+                    False,
+                    _(
+                        "err.location_required",
+                        default="Error: Provide a city name, or lat+lon coordinates.",
+                    ),
                 )
 
             om_data = _fetch_openmeteo(om_lat, om_lon)
             if isinstance(om_data, str):
-                return om_data
+                _idx_text = om_data
+                return make_std_response(
+                    True,
+                    _idx_text.splitlines()[0] if _idx_text else "",
+                    {"text": _idx_text},
+                )
 
             output = _format_openmeteo(om_data, display_city)
-            return output + "\n" + fallback_source
+            _idx_text = output + "\n" + fallback_source
+            return make_std_response(
+                True,
+                _idx_text.splitlines()[0] if _idx_text else "",
+                {"text": _idx_text},
+            )
 
         except requests.exceptions.RequestException as om_err:
-            return _(
-                "err.fetch",
-                default="Error fetching weather data: {err}",
-            ).format(err=f"wttr.in: {wttr_err}; Open-Meteo: {om_err}")
+            return make_std_response(
+                False,
+                _(
+                    "err.fetch",
+                    default="Error fetching weather data: {err}",
+                ).format(err=f"wttr.in: {wttr_err}; Open-Meteo: {om_err}"),
+            )
         except Exception as e:
-            return _(
-                "err.processing",
-                default="Error processing data: {err}",
-            ).format(err=str(e))
+            return make_std_response(
+                False,
+                _(
+                    "err.processing",
+                    default="Error processing data: {err}",
+                ).format(err=str(e)),
+            )
 
     except Exception as e:
-        return _(
-            "err.processing",
-            default="Error processing data: {err}",
-        ).format(err=str(e))
+        return make_std_response(
+            False,
+            _(
+                "err.processing",
+                default="Error processing data: {err}",
+            ).format(err=str(e)),
+        )

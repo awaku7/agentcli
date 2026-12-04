@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 from .context import get_callbacks
 
 _ = make_tool_translator(__file__)
@@ -29,6 +30,9 @@ TOOL_SPEC: dict[str, Any] = {
     "computer_use_conflict": True,
     "external_data": True,
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "type": "function",
     "function": {
         "name": "playwright_inspector",
@@ -507,17 +511,23 @@ if __name__ == "__main__":
         argv = [sys.executable, temp_script, json.dumps(payload, ensure_ascii=False)]
         result = subprocess.run(argv, capture_output=True, text=True)
         if result.returncode != 0:
-            return _(
-                "err.child_failed",
-                default="[playwright_inspector error] Child process failed:\n{stderr}",
-            ).format(stderr=result.stderr or "")
+            return make_std_response(
+                False,
+                _(
+                    "err.child_failed",
+                    default="[playwright_inspector error] Child process failed:\n{stderr}",
+                ).format(stderr=result.stderr or ""),
+            )
 
-        return _(
+        _text = _(
             "out.ok",
             default="Capture complete: {prefix}.html, {prefix}.png, {prefix}.flow.jsonl, {prefix}_snapshots/, pages/, index.jsonl, latest.html created.\n{stdout}",
         ).format(prefix=prefix, stdout=result.stdout or "")
+        return make_std_response(True, _text.splitlines()[0], {"text": _text})
     except Exception as e:
-        return f"[playwright_inspector error] {type(e).__name__}: {e}"
+        return make_std_response(
+            False, f"[playwright_inspector error] {type(e).__name__}: {e}"
+        )
     finally:
         try:
             if os.path.exists(temp_script):

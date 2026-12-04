@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+
 from uagent.tools import wttrin_tool
 
 
@@ -56,8 +58,10 @@ def test_weather_fallback_fetch_error_keeps_failed_status(monkeypatch) -> None:
 
     result = wttrin_tool.run_tool({"city": "Tokyo"})
 
-    assert result.startswith("Error fetching weather data:")
-    assert result._uag_execution_status == "failed"
+    payload = json.loads(result)
+    assert payload["msg"].startswith("Error fetching weather data:")
+    assert payload["ok"] is False
+    assert payload["st"] == "err"
 
 
 def test_weather_fallback_processing_error_keeps_failed_status(monkeypatch) -> None:
@@ -71,5 +75,7 @@ def test_weather_fallback_processing_error_keeps_failed_status(monkeypatch) -> N
 
     result = wttrin_tool.run_tool({"lat": 35.6812, "lon": 139.7671})
 
-    assert result.startswith("Error processing data:")
-    assert result._uag_execution_status == "failed"
+    payload = json.loads(result)
+    assert payload["msg"].startswith("Error processing data:")
+    assert payload["ok"] is False
+    assert payload["st"] == "err"
