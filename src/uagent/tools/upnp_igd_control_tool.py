@@ -252,7 +252,6 @@ def _scan_devices(
         "retry": retry,
         "limit": limit,
         "search_target": search_target,
-        "fmt": "json",
     }
     scan_text = _scan_run_tool(scan_args)
     try:
@@ -263,8 +262,8 @@ def _scan_devices(
     if not isinstance(payload, dict):
         raise RuntimeError("UPnP scan output was not a JSON object.")
     if not payload.get("ok", False):
-        raise RuntimeError(str(payload.get("error") or "UPnP scan failed."))
-    return payload
+        raise RuntimeError(str(payload.get("msg") or "UPnP scan failed."))
+    return payload.get("d") or {}
 
 
 def _is_igd_candidate(item: dict[str, Any]) -> bool:

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 import socket
 import time
 from typing import Any
@@ -13,6 +12,7 @@ from ._upnp_shared import (
     fetch_url_text,
 )
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -28,6 +28,9 @@ _DEFAULT_SEARCH_TARGET = "ssdp:all"
 
 TOOL_SPEC: dict[str, Any] = {
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "type": "function",
     "x_parallel_safe": True,
     "function": {
@@ -140,15 +143,6 @@ TOOL_SPEC: dict[str, Any] = {
                     "description": _(
                         "param.filter_type.description",
                         default="Optional case-insensitive substring filter for device_type.",
-                    ),
-                },
-                "fmt": {
-                    "type": "string",
-                    "enum": ["json", "text"],
-                    "default": "json",
-                    "description": _(
-                        "param.fmt.description",
-                        default="Format: json or text.",
                     ),
                 },
             },
@@ -330,72 +324,6 @@ def _parse_ssdp_response(raw: bytes) -> dict[str, str]:
     return headers
 
 
-def _format_text(payload: dict[str, Any]) -> str:
-    lines: list[str] = []
-    lines.append(
-        _(
-            "msg.summary",
-            default="UPnP discovery completed: {count} device(s) found in {elapsed_ms} ms.",
-            count=payload.get("count", 0),
-            elapsed_ms=payload.get("elapsed_ms", 0),
-        )
-    )
-    mx = payload.get("mx")
-    wait_timeout = payload.get("wait_timeout")
-    if mx is not None:
-        lines.append(f"MX: {mx}")
-    if wait_timeout is not None:
-        lines.append(f"Wait timeout: {wait_timeout} s")
-    interface_used = payload.get("interface_used")
-    if interface_used:
-        lines.append(f"Interface: {interface_used}")
-    search_target = payload.get("search_target")
-    if search_target:
-        lines.append(f"ST: {search_target}")
-    filters = payload.get("filters", {})
-    active_filters = {k: v for k, v in filters.items() if v}
-    if active_filters:
-        lines.append(f"Filters: {active_filters}")
-    lines.append("")
-
-    items = payload.get("items") or []
-    if not items:
-        lines.append(_("msg.no_devices", default="No UPnP devices were found."))
-        return "\n".join(lines).strip()
-
-    for idx, item in enumerate(items, 1):
-        name = item.get("friendly_name") or item.get("model_name") or "(unknown)"
-        lines.append(f"[{idx}] {name}")
-        if item.get("manufacturer"):
-            lines.append(f"  manufacturer: {item.get('manufacturer')}")
-        if item.get("model_name"):
-            lines.append(f"  model: {item.get('model_name')}")
-        if item.get("device_type"):
-            lines.append(f"  type: {item.get('device_type')}")
-        if item.get("uuid"):
-            lines.append(f"  uuid: {item.get('uuid')}")
-        if item.get("ip"):
-            lines.append(f"  ip: {item.get('ip')}")
-        if item.get("location"):
-            lines.append(f"  location: {item.get('location')}")
-        if item.get("presentation_url"):
-            lines.append(f"  presentation_url: {item.get('presentation_url')}")
-        if item.get("server"):
-            lines.append(f"  server: {item.get('server')}")
-        services = item.get("services") or []
-        lines.append(f"  services: {len(services)}")
-        for svc in services[:5]:
-            label = svc.get("service_type") or svc.get("service_id") or "(service)"
-            lines.append(f"    - {label}")
-        if len(services) > 5:
-            lines.append(f"    ... and {len(services) - 5} more")
-        description_error = item.get("description_error")
-        if description_error:
-            lines.append(f"  description_error: {description_error}")
-        lines.append("")
-    return "\n".join(lines).strip()
-
-
 def run_tool(args: dict[str, Any]) -> str:
     mx = _normalize_int(args.get("mx", _DEFAULT_MX), _DEFAULT_MX)
     wait_timeout = _normalize_int(
@@ -407,7 +335,6 @@ def run_tool(args: dict[str, Any]) -> str:
         str(args.get("search_target") or _DEFAULT_SEARCH_TARGET).strip()
         or _DEFAULT_SEARCH_TARGET
     )
-    output_format = str(args.get("fmt") or "json").strip().lower()
     interface_arg = args.get("interface")
     interface = str(interface_arg).strip() if interface_arg is not None else ""
 
@@ -583,15 +510,20 @@ def run_tool(args: dict[str, Any]) -> str:
                 "filter_type": filter_type,
             }
 
-        if output_format == "text":
-            return _format_text(payload)
-        return json.dumps(payload, ensure_ascii=False)
+        payload.pop("ok", None)
+        return make_std_response(
+            True,
+            _(
+                "msg.summary",
+                default="UPnP discovery completed: {count} device(s) found in {elapsed_ms} ms.",
+                count=payload.get("count", 0),
+                elapsed_ms=payload.get("elapsed_ms", 0),
+            ),
+            payload,
+        )
     except Exception as exc:
-        err_payload = {
-            "ok": False,
-            "error": str(exc),
-            "elapsed_ms": int((time.monotonic() - start_time) * 1000),
-        }
-        if output_format == "text":
-            return f"Error: {exc}"
-        return json.dumps(err_payload, ensure_ascii=False)
+        return make_std_response(
+            False,
+            str(exc),
+            {"elapsed_ms": int((time.monotonic() - start_time) * 1000)},
+        )

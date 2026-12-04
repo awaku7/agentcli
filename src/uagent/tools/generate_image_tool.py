@@ -45,7 +45,7 @@ from ..image_output import (
 from .openers import open_image_with_default_app
 from .context import get_callbacks
 from .i18n_helper import make_tool_translator
-from .response_util import make_response
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -78,6 +78,9 @@ class _StatusSpinner:
 TOOL_SPEC: dict[str, Any] = {
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "x_parallel_safe": True,
     "function": {
         "name": "generate_image",
@@ -1024,14 +1027,17 @@ def _record_tool_error(exc: BaseException, *, provider: str, model: str) -> None
 
 
 @observe_image_generation
-def run_tool(args: dict[str, Any]) -> str:
+def _run_tool_impl(args: dict[str, Any]) -> str:
     cb = get_callbacks()
 
     prompt = str(args.get("prompt") or "").strip()
     if not prompt:
-        return _(
-            "err.prompt_empty",
-            default="[generate_image] prompt is empty",
+        return ToolExecutionText(
+            _(
+                "err.prompt_empty",
+                default="[generate_image] prompt is empty",
+            ),
+            status="invalid_args",
         )
 
     size = str(args.get("size") or "1024x1024")
@@ -1097,7 +1103,7 @@ def run_tool(args: dict[str, Any]) -> str:
         except (TypeError, ValueError):
             return ToolExecutionText(
                 "[generate_image] partial_images must be an integer",
-                status="failed",
+                status="invalid_args",
             )
     if not stream:
         # Models may emit partial_images even for a non-streaming request.
@@ -1545,4 +1551,26 @@ def run_tool(args: dict[str, Any]) -> str:
                 file=sys.stderr,
             )
 
-    return make_response(True, _msg("ok.generated", "[OK] generated"), data=data)
+    return make_std_response(True, _msg("ok.generated", "[OK] generated"), data)
+
+
+def run_tool(args: dict[str, Any]) -> str:
+    """Tool boundary: convert the implementation's returns to the envelope.
+
+    _run_tool_impl returns plain error texts, ToolExecutionText with an
+    explicit status, or (on success) a standard envelope. Plain texts
+    are failures; ToolExecutionText keeps its explicit status.
+    """
+    result = _run_tool_impl(args)
+    try:
+        parsed = json.loads(result)
+    except Exception:
+        parsed = None
+    if isinstance(parsed, dict) and "ok" in parsed and "msg" in parsed:
+        return result
+    status = getattr(result, "_uag_execution_status", None)
+    if status == "invalid_args":
+        return make_std_response(False, str(result), status="invalid_args")
+    if status == "success":
+        return make_std_response(True, str(result))
+    return make_std_response(False, str(result))

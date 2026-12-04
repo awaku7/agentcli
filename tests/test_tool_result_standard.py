@@ -297,3 +297,100 @@ def test_upnp_device_info_missing_target_is_invalid_args() -> None:
     assert payload["ok"] is False
     assert payload["st"] == "args"
     assert _tool_result_status(payload) == "invalid_args"
+
+
+def test_batch3_migrated_tools_carry_the_std_mark() -> None:
+    from uagent.tools import (
+        generate_image_tool,
+        get_geoip_tool,
+        img2img_tool,
+        upnp_scan_tool,
+    )
+
+    assert generate_image_tool.TOOL_SPEC["std"] == 1
+    assert img2img_tool.TOOL_SPEC["std"] == 1
+    assert upnp_scan_tool.TOOL_SPEC["std"] == 1
+    assert get_geoip_tool.TOOL_SPEC["std"] == 1
+
+
+def test_generate_image_empty_prompt_is_invalid_args() -> None:
+    from uagent.tools import generate_image_tool
+
+    payload = json.loads(generate_image_tool.run_tool({}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+    assert _tool_result_status(payload) == "invalid_args"
+
+
+def test_img2img_missing_image_is_invalid_args() -> None:
+    from uagent.tools import img2img_tool
+
+    payload = json.loads(img2img_tool.run_tool({"prompt": "edit"}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+    assert _tool_result_status(payload) == "invalid_args"
+
+
+def test_bitchat_auto_detect_unwraps_get_geoip_envelope(monkeypatch) -> None:
+    from uagent.tools import (
+        current_location_tool,
+        get_geoip_tool,
+        pybitchat_subscribe_tool,
+    )
+
+    monkeypatch.setattr(current_location_tool, "run_tool", lambda _args: "")
+    monkeypatch.setattr(
+        get_geoip_tool,
+        "run_tool",
+        lambda _args: json.dumps(
+            {"ok": True, "msg": "ok", "d": {"loc": "34.685,135.805"}}
+        ),
+    )
+    assert pybitchat_subscribe_tool._auto_detect_position() == (34.685, 135.805)
+
+
+def test_bitchat_auto_detect_geoip_failure_returns_none(monkeypatch) -> None:
+    from uagent.tools import (
+        current_location_tool,
+        get_geoip_tool,
+        pybitchat_subscribe_tool,
+    )
+
+    monkeypatch.setattr(current_location_tool, "run_tool", lambda _args: "")
+    monkeypatch.setattr(
+        get_geoip_tool,
+        "run_tool",
+        lambda _args: json.dumps({"ok": False, "msg": "lookup failed"}),
+    )
+    assert pybitchat_subscribe_tool._auto_detect_position() == (None, None)
+
+
+def test_upnp_scan_result_is_an_envelope(monkeypatch) -> None:
+    import socket
+
+    from uagent.tools import upnp_scan_tool
+
+    class _DeadSocket:
+        def setsockopt(self, *args) -> None:
+            pass
+
+        def bind(self, *args) -> None:
+            pass
+
+        def settimeout(self, *args) -> None:
+            pass
+
+        def sendto(self, *args) -> None:
+            pass
+
+        def recvfrom(self, *args):
+            raise socket.timeout
+
+        def close(self) -> None:
+            pass
+
+    monkeypatch.setattr(socket, "socket", lambda *args: _DeadSocket())
+    payload = json.loads(upnp_scan_tool.run_tool({"wait_timeout": 1, "retry": 1}))
+    assert payload["ok"] is True
+    assert payload["d"]["count"] == 0
+    assert payload["d"]["items"] == []

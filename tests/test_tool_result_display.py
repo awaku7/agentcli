@@ -326,7 +326,9 @@ def test_system_reload_error_keeps_explicit_status(monkeypatch) -> None:
     assert _tool_result_status(payload) == "failed"
 
 
-def test_generate_image_validation_error_keeps_explicit_status(monkeypatch) -> None:
+def test_generate_image_validation_error_uses_the_standard_envelope(
+    monkeypatch,
+) -> None:
     import uagent.llmcapa_util as llmcapa_util
     from uagent.tools import generate_image_tool
 
@@ -343,11 +345,16 @@ def test_generate_image_validation_error_keeps_explicit_status(monkeypatch) -> N
         {"prompt": "test prompt", "partial_images": "not-an-integer"}
     )
 
-    assert result == "[generate_image] partial_images must be an integer"
-    assert result._uag_execution_status == "failed"
+    payload = json.loads(result)
+    assert payload["ok"] is False
+    assert payload["msg"] == "[generate_image] partial_images must be an integer"
+    assert payload["st"] == "args"
+    assert _tool_result_status(payload) == "invalid_args"
 
 
-def test_img2img_validation_error_keeps_explicit_status(monkeypatch, tmp_path) -> None:
+def test_img2img_validation_error_uses_the_standard_envelope(
+    monkeypatch, tmp_path
+) -> None:
     import uagent.llmcapa_util as llmcapa_util
     from uagent.tools import img2img_tool
 
@@ -366,8 +373,11 @@ def test_img2img_validation_error_keeps_explicit_status(monkeypatch, tmp_path) -
         }
     )
 
-    assert result == "[img2img] partial_images must be an integer"
-    assert result._uag_execution_status == "failed"
+    payload = json.loads(result)
+    assert payload["ok"] is False
+    assert payload["msg"] == "[img2img] partial_images must be an integer"
+    assert payload["st"] == "args"
+    assert _tool_result_status(payload) == "invalid_args"
 
 
 def test_mcp_file_payload_error_keeps_explicit_status() -> None:

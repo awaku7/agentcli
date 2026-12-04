@@ -642,8 +642,14 @@ def _auto_detect_position() -> tuple[float | None, float | None]:
     try:
         from .get_geoip_tool import run_tool as _geoip
 
-        raw = _geoip({"format": "json"})
+        raw = _geoip({})
         result = json.loads(raw)
+        # get_geoip returns the standard envelope; the location fields
+        # live under "d" and are only present on success.
+        if isinstance(result, dict) and "d" in result:
+            if not result.get("ok"):
+                return None, None
+            result = result.get("d") or {}
         # ipinfo.io format: {"loc": "34.6850,135.8048"}
         loc = result.get("loc", "")
         if loc and "," in loc:
