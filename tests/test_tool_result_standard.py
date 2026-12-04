@@ -422,6 +422,322 @@ def test_screenshot_uses_output_path_argument() -> None:
     assert "file_path" not in props
 
 
+def test_batch5_migrated_tools_carry_the_std_mark() -> None:
+    from uagent.tools import (
+        audio_speech_tool,
+        audio_transcribe_tool,
+        bacnet_cov_subscribe_tool,
+        bacnet_cov_unsubscribe_tool,
+        bacnet_read_tool,
+        bacnet_scan_tool,
+        bacnet_write_tool,
+        calculator_tool,
+        create_file_tool,
+        dali_read_tool,
+        dali_scan_tool,
+        dali_write_tool,
+        echonet_cache_tool,
+        echonet_subscribe_tool,
+        echonet_unsubscribe_tool,
+        exchange_rate_tool,
+        file_exists_tool,
+        file_hash_tool,
+        file_type_tool,
+        get_current_time_tool,
+        ls2idx_tool,
+        mdformat_tool,
+    )
+
+    for module in (
+        mdformat_tool,
+        audio_speech_tool,
+        audio_transcribe_tool,
+        bacnet_read_tool,
+        bacnet_scan_tool,
+        bacnet_write_tool,
+        bacnet_cov_subscribe_tool,
+        bacnet_cov_unsubscribe_tool,
+        dali_read_tool,
+        dali_scan_tool,
+        dali_write_tool,
+        echonet_cache_tool,
+        echonet_subscribe_tool,
+        echonet_unsubscribe_tool,
+        calculator_tool,
+        get_current_time_tool,
+        file_exists_tool,
+        file_type_tool,
+        file_hash_tool,
+        exchange_rate_tool,
+        create_file_tool,
+        ls2idx_tool,
+    ):
+        assert module.TOOL_SPEC.get("std") == 1, module.__name__
+
+
+def test_calculator_missing_expression_is_invalid_args() -> None:
+    from uagent.tools import calculator_tool
+
+    payload = json.loads(calculator_tool.run_tool({}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+    assert _tool_result_status(payload) == "invalid_args"
+
+
+def test_calculator_result_uses_the_envelope() -> None:
+    from uagent.tools import calculator_tool
+
+    payload = json.loads(calculator_tool.run_tool({"expression": "1+2"}))
+    assert payload["ok"] is True
+    assert "Result: 3" in payload["msg"]
+
+
+def test_get_current_time_uses_the_envelope() -> None:
+    from uagent.tools import get_current_time_tool
+
+    payload = json.loads(get_current_time_tool.run_tool({}))
+    assert payload["ok"] is True
+    assert payload["d"]["local"]
+    assert payload["d"]["utc"]
+
+
+def test_file_hash_bad_algo_is_invalid_args() -> None:
+    from uagent.tools import file_hash_tool
+
+    payload = json.loads(file_hash_tool.run_tool({"paths": ["x"], "algo": "nope"}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_file_exists_missing_paths_is_invalid_args() -> None:
+    from uagent.tools import file_exists_tool
+
+    payload = json.loads(file_exists_tool.run_tool({}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_create_file_missing_path_is_invalid_args() -> None:
+    from uagent.tools import create_file_tool
+
+    payload = json.loads(create_file_tool.run_tool({"content": "x"}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_exchange_rate_bad_currency_is_invalid_args() -> None:
+    from uagent.tools import exchange_rate_tool
+
+    payload = json.loads(
+        exchange_rate_tool.run_tool({"base_currency": "US", "quote_currency": "JPY"})
+    )
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_bacnet_read_missing_target_is_invalid_args() -> None:
+    from uagent.tools import bacnet_read_tool
+
+    payload = json.loads(bacnet_read_tool.run_tool({"object_type": "analogInput"}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_echonet_cache_bad_action_is_invalid_args() -> None:
+    from uagent.tools import echonet_cache_tool
+
+    payload = json.loads(echonet_cache_tool.run_tool({"action": "bogus"}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_batch6_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in (
+        "cl2idx",
+        "cmake2idx",
+        "cobol2idx",
+        "cpp2idx",
+        "cs2idx",
+        "csv2idx",
+        "dart2idx",
+        "dds2idx",
+        "docx2idx",
+        "excel2idx",
+        "go2idx",
+        "html2idx",
+        "json2idx",
+        "jv2idx",
+        "kt2idx",
+        "log2idx",
+        "md2idx",
+        "mk2idx",
+        "msbuild2idx",
+        "pdf2idx",
+        "php2idx",
+        "ppt2idx",
+        "py2idx",
+        "rpg2idx",
+        "rs2idx",
+        "sln2idx",
+        "sql2idx",
+        "swift2idx",
+        "ts2idx",
+        "vba2idx",
+        "yaml2idx",
+    ):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+
+
+def test_json2idx_missing_path_is_invalid_args() -> None:
+    from uagent.tools import json2idx_tool
+
+    payload = json.loads(json2idx_tool.run_tool({}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_py2idx_index_uses_the_envelope(repo_tmp_path) -> None:
+    from uagent.tools import py2idx_tool
+
+    src = repo_tmp_path / "m.py"
+    src.write_text("def alpha():\n    pass\n", encoding="utf-8")
+    payload = json.loads(py2idx_tool.run_tool({"path": str(src), "mode": "index"}))
+    assert payload["ok"] is True
+    assert "alpha" in payload["d"]["text"]
+
+
+def test_batch7_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in (
+        "modbus_read",
+        "modbus_scan",
+        "modbus_write",
+        "modbus_monitor",
+        "opcua_browse",
+        "opcua_read",
+        "opcua_scan",
+        "opcua_subscribe",
+        "opcua_unsubscribe",
+        "opcua_write",
+        "switchbot_cloud_list",
+        "switchbot_cloud_status",
+        "switchbot_subscribe",
+        "switchbot_unsubscribe",
+    ):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+
+
+def test_modbus_read_missing_ip_is_invalid_args() -> None:
+    from uagent.tools import modbus_read_tool
+
+    payload = json.loads(modbus_read_tool.run_tool({}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_opcua_unsubscribe_missing_id_uses_the_envelope() -> None:
+    from uagent.tools import opcua_unsubscribe_tool
+
+    payload = json.loads(opcua_unsubscribe_tool.run_tool({"action": "unsubscribe"}))
+    assert payload["ok"] is False
+    assert payload["msg"]
+
+
+def test_batch7_validation_failures_are_invalid_args() -> None:
+    import importlib
+
+    cases = (
+        ("modbus_monitor", {}),
+        ("modbus_scan", {}),
+        ("opcua_browse", {}),
+        ("opcua_read", {}),
+        ("opcua_scan", {}),
+        ("opcua_subscribe", {}),
+        ("opcua_unsubscribe", {"action": "unsubscribe"}),
+        ("opcua_write", {}),
+        ("switchbot_subscribe", {}),
+        ("switchbot_unsubscribe", {"action": "unsubscribe"}),
+    )
+    for name, args in cases:
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        payload = json.loads(module.run_tool(args))
+        assert payload["ok"] is False, name
+        assert payload["st"] == "args", name
+
+
+def test_switchbot_cloud_list_preserves_structured_error(monkeypatch) -> None:
+    from uagent.tools import switchbot_cloud_list_tool
+
+    error = {
+        "code": "http_401",
+        "message": "Unauthorized",
+        "detail": {"message": "Unauthorized", "statusCode": 401},
+    }
+    monkeypatch.setattr(
+        switchbot_cloud_list_tool,
+        "_request_json",
+        lambda path: {"ok": False, "error": error},
+    )
+
+    payload = json.loads(switchbot_cloud_list_tool.run_tool({}))
+    assert payload["ok"] is False
+    assert payload["msg"] == "Unauthorized"
+    assert payload["d"]["error"] == error
+
+
+def test_switchbot_cloud_status_preserves_structured_error(monkeypatch) -> None:
+    from uagent.tools import switchbot_cloud_status_tool
+
+    error = {
+        "code": "http_401",
+        "message": "Unauthorized",
+        "detail": {"message": "Unauthorized", "statusCode": 401},
+    }
+    monkeypatch.setattr(
+        switchbot_cloud_status_tool,
+        "_request_json",
+        lambda path: {"ok": False, "error": error},
+    )
+
+    payload = json.loads(switchbot_cloud_status_tool.run_tool({"dev": "ABC"}))
+    assert payload["ok"] is False
+    assert payload["msg"] == "Unauthorized"
+    assert payload["d"]["error"] == error
+
+
+def test_batch8_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in (
+        "echonet_node_status",
+        "echonet_object_list",
+        "echonet_property_get",
+        "echonet_property_list",
+        "matter_bridge_list",
+        "matter_cache_status",
+        "matter_controller_list",
+        "matter_state_history",
+        "matter_subscribe",
+        "matter_subscription_list",
+        "matter_unsubscribe",
+    ):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+
+
+def test_matter_cache_status_uses_the_envelope() -> None:
+    from uagent.tools import matter_cache_status_tool
+
+    payload = json.loads(matter_cache_status_tool.run_tool({}))
+    assert payload["ok"] is True
+    assert "cached_entries" in payload["d"]
+
+
 def test_batch9_migrated_tools_carry_the_std_mark() -> None:
     import importlib
 

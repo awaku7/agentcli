@@ -63,7 +63,7 @@ def test_file_exists(repo_tmp_path: Path) -> None:
 
     result = json.loads(run_tool({"paths": [str(p)]}))
     assert result["ok"] is True
-    assert result["results"][0]["exists"] is True
+    assert result["d"]["results"][0]["exists"] is True
 
 
 def test_file_exists_tool_spec_supports_paths_array() -> None:
@@ -96,19 +96,19 @@ def test_file_exists_multiple_paths_preserves_order_and_metadata(
     )
 
     assert result["ok"] is True
-    assert result["count"] == 3
-    assert result["existing_count"] == 2
-    assert [item["path"] for item in result["results"]] == [
+    assert result["d"]["count"] == 3
+    assert result["d"]["existing_count"] == 2
+    assert [item["path"] for item in result["d"]["results"]] == [
         str(file_path),
         str(missing_path),
         str(dir_path),
     ]
-    assert result["results"][0]["exists"] is True
-    assert result["results"][0]["is_dir"] is False
-    assert result["results"][0]["size"] == "1 bytes"
-    assert result["results"][1] == {"path": str(missing_path), "exists": False}
-    assert result["results"][2]["exists"] is True
-    assert result["results"][2]["is_dir"] is True
+    assert result["d"]["results"][0]["exists"] is True
+    assert result["d"]["results"][0]["is_dir"] is False
+    assert result["d"]["results"][0]["size"] == "1 bytes"
+    assert result["d"]["results"][1] == {"path": str(missing_path), "exists": False}
+    assert result["d"]["results"][2]["exists"] is True
+    assert result["d"]["results"][2]["is_dir"] is True
 
 
 def test_file_exists_single_item_paths_uses_same_json_shape(
@@ -121,10 +121,10 @@ def test_file_exists_single_item_paths_uses_same_json_shape(
     result = json.loads(run_tool({"paths": [str(path)]}))
 
     assert result["ok"] is True
-    assert result["count"] == 1
-    assert result["existing_count"] == 1
-    assert result["results"][0]["path"] == str(path)
-    assert result["results"][0]["exists"] is True
+    assert result["d"]["count"] == 1
+    assert result["d"]["existing_count"] == 1
+    assert result["d"]["results"][0]["path"] == str(path)
+    assert result["d"]["results"][0]["exists"] is True
 
 
 @pytest.mark.parametrize(
@@ -143,7 +143,7 @@ def test_file_exists_rejects_invalid_paths_list(
 
     monkeypatch.setattr(file_exists_tool, "_", lambda _key, default, **_kwargs: default)
     result = json.loads(file_exists_tool.run_tool({"paths": paths}))
-    assert result == {"ok": False, "error": expected_error}
+    assert result == {"ok": False, "st": "args", "msg": expected_error, "d": {}}
 
 
 def test_file_exists_requires_plural_paths_argument():
@@ -151,7 +151,8 @@ def test_file_exists_requires_plural_paths_argument():
 
     result = json.loads(file_exists_tool.run_tool({"path": "legacy.txt"}))
     assert result["ok"] is False
-    assert "error" in result
+    assert result["st"] == "args"
+    assert result["msg"]
 
 
 def test_create_file(repo_tmp_path: Path) -> None:
@@ -170,11 +171,11 @@ def test_create_file(repo_tmp_path: Path) -> None:
 
     assert isinstance(out, str)
     obj = _must_ok_json(out)
-    assert obj.get("path") == str(out_path)
-    assert obj.get("created") is True
-    assert obj.get("overwritten") is False
-    assert obj.get("backup_path") is None
-    assert obj.get("encoding") == "utf-8"
+    assert obj["d"].get("path") == str(out_path)
+    assert obj["d"].get("created") is True
+    assert obj["d"].get("overwritten") is False
+    assert obj["d"].get("backup_path") is None
+    assert obj["d"].get("encoding") == "utf-8"
     assert out_path.read_text(encoding="utf-8") == "abc"
 
 
