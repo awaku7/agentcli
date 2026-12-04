@@ -15,7 +15,7 @@ def test_mcp_server_discover_uses_stateless_by_default(monkeypatch) -> None:
     monkeypatch.setattr(tool, "_request", fake_request)
     output = tool.run_tool({"url": "https://example.test/mcp"})
 
-    assert json.loads(output)["result"]["supportedVersions"] == ["2026-07-28"]
+    assert json.loads(output)["d"]["result"]["supportedVersions"] == ["2026-07-28"]
     assert captured["protocol_mode"] == "stateless"
 
 

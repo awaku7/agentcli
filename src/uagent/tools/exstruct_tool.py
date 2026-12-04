@@ -268,9 +268,12 @@ TOOL_SPEC: dict[str, Any] = {
 def _run_tool_impl(args: dict[str, Any]) -> str:
     exstruct = _import_exstruct()
     if exstruct is None:
-        return _(
-            "error.missing_exstruct",
-            default="The 'exstruct' package is not installed. Please install it with: pip install exstruct",
+        return make_std_response(
+            False,
+            _(
+                "error.missing_exstruct",
+                default="The 'exstruct' package is not installed. Please install it with: pip install exstruct",
+            ),
         )
 
     action = str(args.get("action") or "").strip()

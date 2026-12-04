@@ -498,6 +498,20 @@ def test_read_pptx_pdf_page_out_of_range_is_a_failure(tmp_path) -> None:
     assert "out of range" in payload["msg"]
 
 
+def test_exstruct_missing_package_is_a_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from uagent.tools import exstruct_tool
+
+    monkeypatch.setattr(exstruct_tool, "_import_exstruct", lambda: None)
+    payload = json.loads(
+        exstruct_tool.run_tool({"action": "extract", "file_path": "book.xlsx"})
+    )
+    assert payload["ok"] is False
+    assert payload["st"] == "err"
+    assert "exstruct" in payload["msg"]
+
+
 def test_mcp_resources_success_without_message_is_not_an_error_summary(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

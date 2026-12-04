@@ -1118,7 +1118,7 @@ class TestPluginSkillsIntegration:
         )
         obj = json.loads(result)
         assert obj["ok"] is True
-        assert obj["content"] == "Help content"
+        assert obj["d"]["content"] == "Help content"
 
     def test_multiple_skills_in_one_plugin(
         self, repo_tmp_path: Path, plugin_dir: Path
