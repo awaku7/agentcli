@@ -5450,5 +5450,5 @@ msgstr "Hoja (%(lines)d mistari)"
 msgid "Esc: cancel"
 msgstr "Esc: Ghairi"
 
-msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"status\" (\"success\", \"failed\", \"timeout\", or \"cancelled\"), \"message\" (a summary), and \"data\" (the details). Judge the outcome by \"ok\" and \"status\", not by wording inside \"data\"."
-msgstr "Zana nyingi hurejesha matokeo kama JSON yenye \"ok\" (kama simu ilifanikiwa), \"status\" (moja kati ya \"success\", \"failed\", \"timeout\", au \"cancelled\"), \"message\" (muhtasari), na \"data\" (maelezo). Amua matokeo kwa \"ok\" na \"status\", si kwa maneno yaliyo ndani ya \"data\"."
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"to\" for timeout, or \"cx\" for cancelled), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
+msgstr "Zana nyingi hurejesha matokeo kama JSON yenye \"ok\" (kama simu ilifanikiwa), \"st\" (msimbo wa matokeo: \"ok\", \"err\", \"to\" kwa kuisha muda, au \"cx\" kwa kughairiwa), \"msg\" (muhtasari), na \"d\" (maelezo). Amua matokeo kwa \"ok\" na \"st\", si kwa maneno yaliyo ndani ya \"d\"."

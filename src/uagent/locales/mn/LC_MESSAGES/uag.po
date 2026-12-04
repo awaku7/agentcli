@@ -5594,5 +5594,5 @@ msgstr "Үндэслэл (%(lines)d мөр)"
 msgid "Esc: cancel"
 msgstr "Esc: Цуцлах"
 
-msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"status\" (\"success\", \"failed\", \"timeout\", or \"cancelled\"), \"message\" (a summary), and \"data\" (the details). Judge the outcome by \"ok\" and \"status\", not by wording inside \"data\"."
-msgstr "Олонх хэрэгсэл үр дүнг \"ok\" (дуудлага амжилттай болсон эсэх), \"status\" (\"success\", \"failed\", \"timeout\" эсвэл \"cancelled\"-ийн нэг), \"message\" (хураангуй), \"data\" (дэлгэрэнгүй) агуулсан JSON хэлбэрээр буцаадаг. Үр дүнг \"data\" доторх үг хэллэгээр бус \"ok\" болон \"status\"-аар үнэлнэ үү."
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"to\" for timeout, or \"cx\" for cancelled), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
+msgstr "Олонх хэрэгсэл үр дүнг \"ok\" (дуудлага амжилттай болсон эсэх), \"st\" (үр дүнгийн код: \"ok\", \"err\", хугацаа дуусахад \"to\" эсвэл цуцлахад \"cx\"), \"msg\" (хураангуй), \"d\" (дэлгэрэнгүй) агуулсан JSON хэлбэрээр буцаадаг. Үр дүнг \"d\" доторх үг хэллэгээр бус \"ok\" болон \"st\"-аар үнэлнэ үү."

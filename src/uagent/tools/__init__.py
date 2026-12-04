@@ -1162,6 +1162,7 @@ def get_tool_specs() -> list[dict[str, Any]]:
         # Remove internal-only keys from tool specs before sending to LLM.
         # (OpenAI/Responses schema expects only {type,function}).
         spec_copy.pop("disabled", None)
+        spec_copy.pop("std", None)
         spec_copy.pop("tool_level", None)
         spec_copy.pop("load_order", None)
         spec_copy.pop("computer_use_conflict", None)

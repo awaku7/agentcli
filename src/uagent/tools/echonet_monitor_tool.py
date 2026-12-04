@@ -364,7 +364,7 @@ def run_tool(args: dict[str, Any]) -> str:
     if not seen_response:
         payload = {
             "ok": False,
-            "status": "timeout",
+            "st": "to",
             "error": {
                 "code": "timeout",
                 "message": _(

@@ -13,6 +13,7 @@ from typing import Any
 
 from .i18n_helper import make_tool_translator
 from .openers import open_image_with_default_app
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -33,7 +34,7 @@ def _ffmpeg_backend() -> str:
 TOOL_SPEC: dict[str, Any] = {
     "tool_level": 1,
     # "std": every run_tool return is a standard-envelope JSON object
-    # ({"ok": bool, "status": ... when not a plain success/failure}).
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
     "std": 1,
     "type": "function",
     "function": {
@@ -198,9 +199,9 @@ def _list_devices() -> list[dict[str, Any]] | dict[str, Any]:
             return devices
 
     except subprocess.TimeoutExpired as e:
-        return {"error": f"ffmpeg timed out: {e}", "status": "timeout"}
+        return {"msg": f"ffmpeg timed out: {e}", "status": "timeout"}
     except FileNotFoundError as e:
-        return {"error": f"ffmpeg not available: {e}"}
+        return {"msg": f"ffmpeg not available: {e}", "status": None}
 
 
 def _list_caps(
@@ -289,11 +290,11 @@ def _list_caps(
 
     except subprocess.TimeoutExpired as e:
         return {
-            "error": f"Could not query capabilities (timed out): {e}",
+            "msg": f"Could not query capabilities (timed out): {e}",
             "status": "timeout",
         }
     except FileNotFoundError as e:
-        return {"error": f"Could not query capabilities: {e}"}
+        return {"msg": f"Could not query capabilities: {e}", "status": None}
 
 
 def _capture(
@@ -336,18 +337,17 @@ def _capture(
                 open_image_with_default_app(saved)
             except Exception:
                 pass
-            info = {
-                "ok": True,
+            data = {
                 "saved_path": saved,
                 "filename": filename,
                 "size_bytes": save_path.stat().st_size,
             }
             if width and height:
-                info["width"] = width
-                info["height"] = height
+                data["width"] = width
+                data["height"] = height
             if fps:
-                info["fps"] = fps
-            return info
+                data["fps"] = fps
+            return {"ok": True, "msg": f"Captured {filename}", "d": data}
 
         # Fallback: try common names
         alt_names = []
@@ -382,27 +382,35 @@ def _capture(
                     pass
                 return {
                     "ok": True,
-                    "saved_path": saved,
-                    "filename": filename,
-                    "size_bytes": save_path.stat().st_size,
-                    "device": alt,
+                    "msg": f"Captured {filename}",
+                    "d": {
+                        "saved_path": saved,
+                        "filename": filename,
+                        "size_bytes": save_path.stat().st_size,
+                        "device": alt,
+                    },
                 }
 
         stderr_txt = _decode_stderr(result.stderr or b"")
-        return {"ok": False, "error": f"Capture failed. ffmpeg: {stderr_txt[:300]}"}
+        return {
+            "ok": False,
+            "st": "err",
+            "msg": f"Capture failed. ffmpeg: {stderr_txt[:300]}",
+        }
     except FileNotFoundError:
         return {
             "ok": False,
-            "error": "ffmpeg not found. Install ffmpeg and ensure it's in PATH.",
+            "st": "err",
+            "msg": "ffmpeg not found. Install ffmpeg and ensure it's in PATH.",
         }
     except subprocess.TimeoutExpired:
         return {
             "ok": False,
-            "status": "timeout",
-            "error": "Camera capture timed out (15s).",
+            "st": "to",
+            "msg": "Camera capture timed out (15s).",
         }
     except Exception as e:
-        return {"ok": False, "error": f"Capture failed: {e}"}
+        return {"ok": False, "st": "err", "msg": f"Capture failed: {e}"}
 
 
 def run_tool(args: dict[str, Any]) -> str:
@@ -413,36 +421,32 @@ def run_tool(args: dict[str, Any]) -> str:
     try:
         subprocess.run(["ffmpeg", "-version"], capture_output=True, timeout=5)
     except FileNotFoundError:
-        return json.dumps(
-            {
-                "ok": False,
-                "error": "ffmpeg is not installed or not in PATH. Install ffmpeg.",
-            },
-            ensure_ascii=False,
+        return make_std_response(
+            False, "ffmpeg is not installed or not in PATH. Install ffmpeg."
         )
 
     if action == "list":
         devices = _list_devices()
         if isinstance(devices, dict):
             # The helper returns an error object instead of a device list.
-            return json.dumps(
-                {"ok": False, "action": "list", **devices}, ensure_ascii=False
+            return make_std_response(
+                False, devices["msg"], status=devices.get("status")
             )
-        return json.dumps(
-            {"ok": True, "action": "list", "devices": devices},
-            ensure_ascii=False,
+        return make_std_response(
+            True,
+            "1 device" if len(devices) == 1 else f"{len(devices)} devices",
+            {"devices": devices},
         )
 
     if action == "list_caps":
         caps = _list_caps(devname, index)
         if isinstance(caps, dict):
             # The helper returns an error object instead of a caps list.
-            return json.dumps(
-                {"ok": False, "action": "list_caps", **caps}, ensure_ascii=False
-            )
-        return json.dumps(
-            {"ok": True, "action": "list_caps", "caps": caps},
-            ensure_ascii=False,
+            return make_std_response(False, caps["msg"], status=caps.get("status"))
+        return make_std_response(
+            True,
+            "1 entry" if len(caps) == 1 else f"{len(caps)} entries",
+            {"caps": caps},
         )
 
     if action == "capture":
@@ -451,9 +455,6 @@ def run_tool(args: dict[str, Any]) -> str:
         height = int(args["height"]) if args.get("height") is not None else None
         fps_val = int(args["fps"]) if args.get("fps") is not None else None
         result = _capture(devname, index, width, height, fps_val, outdir)
-        result["action"] = "capture"
         return json.dumps(result, ensure_ascii=False)
 
-    return json.dumps(
-        {"ok": False, "error": f"Unsupported action: {action}"}, ensure_ascii=False
-    )
+    return make_std_response(False, f"Unsupported action: {action}")

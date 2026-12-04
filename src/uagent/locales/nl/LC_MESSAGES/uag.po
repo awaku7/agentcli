@@ -5588,5 +5588,5 @@ msgstr "Redenering (%(lines)d regels)"
 msgid "Esc: cancel"
 msgstr "Esc: annuleren"
 
-msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"status\" (\"success\", \"failed\", \"timeout\", or \"cancelled\"), \"message\" (a summary), and \"data\" (the details). Judge the outcome by \"ok\" and \"status\", not by wording inside \"data\"."
-msgstr "Veel tools geven resultaten terug als JSON met \"ok\" (of de aanroep is geslaagd), \"status\" (\"success\", \"failed\", \"timeout\" of \"cancelled\"), \"message\" (een samenvatting) en \"data\" (de details). Beoordeel het resultaat op basis van \"ok\" en \"status\", niet op basis van de bewoordingen in \"data\"."
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"to\" for timeout, or \"cx\" for cancelled), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
+msgstr "Veel tools geven resultaten terug als JSON met \"ok\" (of de aanroep is geslaagd), \"st\" (de resultaatcode: \"ok\", \"err\", \"to\" bij time-out of \"cx\" bij geannuleerd), \"msg\" (een samenvatting) en \"d\" (de details). Beoordeel het resultaat op basis van \"ok\" en \"st\", niet op basis van de bewoordingen in \"d\"."

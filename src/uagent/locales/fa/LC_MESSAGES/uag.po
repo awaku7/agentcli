@@ -5493,5 +5493,5 @@ msgstr "استدلال (%(lines)d خط)"
 msgid "Esc: cancel"
 msgstr "Esc: لغو"
 
-msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"status\" (\"success\", \"failed\", \"timeout\", or \"cancelled\"), \"message\" (a summary), and \"data\" (the details). Judge the outcome by \"ok\" and \"status\", not by wording inside \"data\"."
-msgstr "بسیاری از ابزارها نتایج را به صورت JSON با \"ok\" (موفق بودن فراخوانی)، \"status\" (یکی از \"success\" ،\"failed\" ،\"timeout\" یا \"cancelled\")، \"message\" (خلاصه) و \"data\" (جزئیات) برمی‌گردانند. نتیجه را بر اساس \"ok\" و \"status\" قضاوت کنید، نه بر اساس عبارت‌های داخل \"data\"."
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"to\" for timeout, or \"cx\" for cancelled), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
+msgstr "بسیاری از ابزارها نتایج را به صورت JSON با \"ok\" (موفق بودن فراخوانی)، \"st\" (کد نتیجه: \"ok\" ،\"err\" ،\"to\" برای پایان مهلت یا \"cx\" برای لغو)، \"msg\" (خلاصه) و \"d\" (جزئیات) برمی‌گردانند. نتیجه را بر اساس \"ok\" و \"st\" قضاوت کنید، نه بر اساس عبارت‌های داخل \"d\"."

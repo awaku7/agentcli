@@ -547,7 +547,7 @@ def run_tool(args: dict[str, Any]) -> str:
             "error": f"URL Error: {msg}" + _browser_suggestion(),
         }
         if isinstance(e.reason, TimeoutError) or "timed out" in msg.lower():
-            payload["status"] = "timeout"
+            payload["st"] = "to"
         return json.dumps(payload, ensure_ascii=False)
     except Exception as e:
         msg = str(e)
@@ -558,5 +558,5 @@ def run_tool(args: dict[str, Any]) -> str:
             "error": msg + _browser_suggestion(),
         }
         if isinstance(e, TimeoutError) or "timed out" in msg.lower():
-            payload["status"] = "timeout"
+            payload["st"] = "to"
         return json.dumps(payload, ensure_ascii=False)

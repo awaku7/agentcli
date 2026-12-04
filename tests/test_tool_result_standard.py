@@ -1,10 +1,10 @@
 """Tests for the standard tool-result envelope.
 
-The envelope (see tools/response_util.py) is the contract that lets the
-result classifier read the outcome from fields instead of guessing from
-text: {"ok": bool, "status": one of success/failed/timeout/cancelled,
-"message": str, "data": ...}. Tools whose every return follows it carry
-"std": 1 in their TOOL_SPEC.
+The envelope (see tools/response_util.py) uses short keys so results stay
+small: {"ok": bool, "st": outcome code, "msg": summary, "d": payload}.
+The classifier reads the outcome from "st" instead of guessing from text.
+Tools whose every return follows the envelope carry "std": 1 in their
+TOOL_SPEC.
 """
 
 from __future__ import annotations
@@ -17,10 +17,11 @@ import pytest
 
 from uagent.llm_flow_helpers import _tool_result_status
 from uagent.tools import fetch_url_tool, usb_camera_tool
-from uagent.tools.response_util import make_response
+from uagent.tools.response_util import make_response, make_std_response
 
 
-def test_make_response_without_status_keeps_legacy_shape() -> None:
+def test_make_response_keeps_its_legacy_shape() -> None:
+    # make_response is the older helper; its output must not change.
     assert json.loads(make_response(True, "done")) == {"ok": True, "message": "done"}
     assert json.loads(make_response(False, "nope", {"x": 1})) == {
         "ok": False,
@@ -29,30 +30,60 @@ def test_make_response_without_status_keeps_legacy_shape() -> None:
     }
 
 
-def test_make_response_includes_status_when_given() -> None:
-    payload = json.loads(make_response(False, "too slow", status="timeout"))
-    assert payload == {"ok": False, "message": "too slow", "status": "timeout"}
+def test_make_std_response_shapes() -> None:
+    # A plain success omits "st"; a plain failure carries "err".
+    assert json.loads(make_std_response(True, "done")) == {"ok": True, "msg": "done"}
+    assert json.loads(make_std_response(False, "nope")) == {
+        "ok": False,
+        "st": "err",
+        "msg": "nope",
+    }
+    assert json.loads(make_std_response(True, "done", {"x": 1})) == {
+        "ok": True,
+        "msg": "done",
+        "d": {"x": 1},
+    }
+    # Non-plain outcomes use their short codes.
+    assert json.loads(make_std_response(False, "slow", status="timeout")) == {
+        "ok": False,
+        "st": "to",
+        "msg": "slow",
+    }
+    assert json.loads(make_std_response(False, "halted", status="cancelled")) == {
+        "ok": False,
+        "st": "cx",
+        "msg": "halted",
+    }
 
 
-def test_make_response_rejects_unknown_status() -> None:
+def test_make_std_response_rejects_unknown_status() -> None:
     with pytest.raises(ValueError):
-        make_response(False, "boom", status="exploded")
+        make_std_response(False, "boom", status="exploded")
 
 
-def test_classifier_prefers_standard_status_over_ok_and_error() -> None:
-    # The standard envelope: "status" decides, even when ok/error disagree
-    # or an error object is present (the ECHONET monitor timeout shape).
+def test_classifier_reads_standard_st_codes() -> None:
+    assert _tool_result_status({"ok": True, "msg": "done"}) == "success"
+    assert _tool_result_status({"ok": False, "st": "err", "msg": "nope"}) == "failed"
+    assert _tool_result_status({"ok": False, "st": "to", "msg": "slow"}) == "timeout"
     assert (
-        _tool_result_status(
-            {"ok": False, "status": "timeout", "error": {"code": "timeout"}}
-        )
+        _tool_result_status({"ok": False, "st": "cx", "msg": "halted"}) == "cancelled"
+    )
+    # "st" wins over a contradictory error field (the ECHONET monitor shape
+    # carries error.code "timeout" beside the standard code).
+    assert (
+        _tool_result_status({"ok": False, "st": "to", "error": {"code": "timeout"}})
+        == "timeout"
+    )
+
+
+def test_classifier_still_reads_long_status_and_legacy_shapes() -> None:
+    assert (
+        _tool_result_status({"ok": False, "status": "timeout", "error": "expired"})
         == "timeout"
     )
     assert _tool_result_status({"ok": False, "status": "cancelled"}) == "cancelled"
-    assert _tool_result_status({"ok": False, "status": "failed"}) == "failed"
-    assert _tool_result_status({"ok": True, "status": "success"}) == "success"
-    # Legacy shapes keep their previous classification.
     assert _tool_result_status({"ok": False, "error": "nope"}) == "failed"
+    assert _tool_result_status({"ok": False, "err": "nope"}) == "failed"
     assert _tool_result_status({"timed_out": True, "cancelled": True}) == "timeout"
 
 
@@ -60,18 +91,20 @@ def test_usb_camera_spec_carries_std_mark() -> None:
     assert usb_camera_tool.TOOL_SPEC.get("std") == 1
 
 
-def test_usb_camera_capture_timeout_has_timeout_status(monkeypatch, tmp_path) -> None:
+def test_usb_camera_capture_timeout_uses_standard_envelope(
+    monkeypatch, tmp_path
+) -> None:
     def fake_run(*args, **kwargs):
         raise subprocess.TimeoutExpired(cmd="ffmpeg", timeout=15)
 
     monkeypatch.setattr(usb_camera_tool.subprocess, "run", fake_run)
     result = usb_camera_tool._capture(None, 0, None, None, None, str(tmp_path))
     assert result["ok"] is False
-    assert result["status"] == "timeout"
+    assert result["st"] == "to"
     assert _tool_result_status(result) == "timeout"
 
 
-def test_usb_camera_list_timeout_is_reported_as_timeout(monkeypatch) -> None:
+def test_usb_camera_list_timeout_uses_standard_envelope(monkeypatch) -> None:
     def fake_run(cmd, *args, **kwargs):
         if "-version" in cmd:
             return subprocess.CompletedProcess(cmd, 0, stdout=b"", stderr=b"")
@@ -81,22 +114,22 @@ def test_usb_camera_list_timeout_is_reported_as_timeout(monkeypatch) -> None:
     monkeypatch.setattr(usb_camera_tool.subprocess, "run", fake_run)
     payload = json.loads(usb_camera_tool.run_tool({"action": "list"}))
     assert payload["ok"] is False
-    assert payload["status"] == "timeout"
+    assert payload["st"] == "to"
     assert _tool_result_status(payload) == "timeout"
 
 
-def test_fetch_url_timeout_has_timeout_status(monkeypatch) -> None:
+def test_fetch_url_timeout_has_st_code(monkeypatch) -> None:
     def fake_urlopen(req, *args, **kwargs):
         raise urllib.error.URLError(TimeoutError("timed out"))
 
     monkeypatch.setattr(fetch_url_tool, "urlopen", fake_urlopen)
     payload = json.loads(fetch_url_tool.run_tool({"url": "http://192.0.2.1/"}))
     assert payload["ok"] is False
-    assert payload["status"] == "timeout"
+    assert payload["st"] == "to"
     assert _tool_result_status(payload) == "timeout"
 
 
-def test_fetch_url_plain_url_error_has_no_status(monkeypatch) -> None:
+def test_fetch_url_plain_url_error_has_no_st_code(monkeypatch) -> None:
     def fake_urlopen(req, *args, **kwargs):
         raise urllib.error.URLError("Name or service not known")
 
@@ -105,5 +138,5 @@ def test_fetch_url_plain_url_error_has_no_status(monkeypatch) -> None:
         fetch_url_tool.run_tool({"url": "http://nonexistent.invalid/"})
     )
     assert payload["ok"] is False
-    assert "status" not in payload
+    assert "st" not in payload
     assert _tool_result_status(payload) == "failed"

@@ -5387,5 +5387,5 @@ msgstr "Suy luận (%(lines)d dòng)"
 msgid "Esc: cancel"
 msgstr "Esc: Hủy"
 
-msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"status\" (\"success\", \"failed\", \"timeout\", or \"cancelled\"), \"message\" (a summary), and \"data\" (the details). Judge the outcome by \"ok\" and \"status\", not by wording inside \"data\"."
-msgstr "Nhiều công cụ trả về kết quả dưới dạng JSON với \"ok\" (cuộc gọi có thành công hay không), \"status\" (một trong \"success\", \"failed\", \"timeout\" hoặc \"cancelled\"), \"message\" (tóm tắt) và \"data\" (chi tiết). Hãy đánh giá kết quả dựa trên \"ok\" và \"status\", không phải dựa trên nội dung chữ trong \"data\"."
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"to\" for timeout, or \"cx\" for cancelled), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
+msgstr "Nhiều công cụ trả về kết quả dưới dạng JSON với \"ok\" (cuộc gọi có thành công hay không), \"st\" (mã kết quả: \"ok\", \"err\", \"to\" khi hết thời gian hoặc \"cx\" khi bị hủy), \"msg\" (tóm tắt) và \"d\" (chi tiết). Hãy đánh giá kết quả dựa trên \"ok\" và \"st\", không phải dựa trên nội dung chữ trong \"d\"."

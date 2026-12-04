@@ -5581,5 +5581,5 @@ msgstr "Päättely (%(lines)d riviä)"
 msgid "Esc: cancel"
 msgstr "Esc: peruuta"
 
-msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"status\" (\"success\", \"failed\", \"timeout\", or \"cancelled\"), \"message\" (a summary), and \"data\" (the details). Judge the outcome by \"ok\" and \"status\", not by wording inside \"data\"."
-msgstr "Monet työkalut palauttavat tulokset JSON-muodossa, jossa on \"ok\" (onnistuiko kutsu), \"status\" (yksi arvoista \"success\", \"failed\", \"timeout\" tai \"cancelled\"), \"message\" (yhteenveto) ja \"data\" (tiedot). Arvioi tulos kenttien \"ok\" ja \"status\" perusteella, älä \"data\"-kentän sanamuotojen perusteella."
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"to\" for timeout, or \"cx\" for cancelled), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
+msgstr "Monet työkalut palauttavat tulokset JSON-muodossa, jossa on \"ok\" (onnistuiko kutsu), \"st\" (tuloskoodi: \"ok\", \"err\", \"to\" aikakatkaisussa tai \"cx\" peruutettaessa), \"msg\" (yhteenveto) ja \"d\" (tiedot). Arvioi tulos kenttien \"ok\" ja \"st\" perusteella, älä \"d\"-kentän sanamuotojen perusteella."

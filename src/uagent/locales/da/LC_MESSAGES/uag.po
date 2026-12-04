@@ -5263,5 +5263,5 @@ msgstr "Ræsonnement (%(lines)d linjer)"
 msgid "Esc: cancel"
 msgstr "Esc: annuller"
 
-msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"status\" (\"success\", \"failed\", \"timeout\", or \"cancelled\"), \"message\" (a summary), and \"data\" (the details). Judge the outcome by \"ok\" and \"status\", not by wording inside \"data\"."
-msgstr "Mange værktøjer returnerer resultater som JSON med \"ok\" (om kaldet lykkedes), \"status\" (en af \"success\", \"failed\", \"timeout\" eller \"cancelled\"), \"message\" (et resumé) og \"data\" (detaljerne). Bedøm resultatet ud fra \"ok\" og \"status\", ikke ud fra formuleringerne i \"data\"."
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"to\" for timeout, or \"cx\" for cancelled), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
+msgstr "Mange værktøjer returnerer resultater som JSON med \"ok\" (om kaldet lykkedes), \"st\" (resultatkoden: \"ok\", \"err\", \"to\" ved timeout eller \"cx\" ved annulleret), \"msg\" (et resumé) og \"d\" (detaljerne). Bedøm resultatet ud fra \"ok\" og \"st\", ikke ud fra formuleringerne i \"d\"."

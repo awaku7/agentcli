@@ -5,43 +5,75 @@ from __future__ import annotations
 import json
 from typing import Any, Optional
 
-# The UAG standard tool-result envelope. ``status`` is the single source of
-# truth for how a result is classified; consumers must not guess the outcome
-# from the message text or the data payload.
-TOOL_RESULT_STATUSES = ("success", "failed", "timeout", "cancelled")
 
-
-def make_response(
-    ok: bool,
-    message: str,
-    data: Optional[dict[str, Any]] = None,
-    *,
-    status: Optional[str] = None,
-) -> str:
+def make_response(ok: bool, message: str, data: Optional[dict[str, Any]] = None) -> str:
     """Create a standardized JSON response string.
 
     Format:
     {
         "ok": bool,
-        "status": str (optional; one of TOOL_RESULT_STATUSES),
         "message": str,
         "data": dict | None
     }
-
-    ``status`` is omitted unless given, so existing callers keep producing
-    the exact same output. Pass it when the outcome is not a plain
-    success/failure, e.g. ``status="timeout"`` for a timed-out operation
-    (with ``ok=False``).
     """
-    if status is not None and status not in TOOL_RESULT_STATUSES:
-        raise ValueError(f"unsupported tool result status: {status}")
-    res: dict[str, Any] = {
+    res = {
         "ok": ok,
         "message": message,
     }
-    if status is not None:
-        res["status"] = status
     if data is not None:
         res["data"] = data
+
+    return json.dumps(res, ensure_ascii=False)
+
+
+# The UAG standard tool-result envelope (short keys, to keep results small):
+#
+#     {"ok": bool, "st": str, "msg": str, "d": dict}
+#
+# - "ok": whether the call succeeded.
+# - "st": the outcome code, one of the wire values in STATUS_WIRE_CODES.
+#   Omitted for a plain success; "err" for a plain failure. It is the single
+#   source of truth for classification — consumers must not guess the
+#   outcome from the "msg" text or the "d" payload.
+# - "msg": a short summary; for a failure, what went wrong.
+# - "d": the payload, when there is one.
+#
+# Code inside UAG uses the long status names (TOOL_RESULT_STATUSES); only
+# the JSON form uses the short codes.
+TOOL_RESULT_STATUSES = ("success", "failed", "timeout", "cancelled")
+
+STATUS_WIRE_CODES = {
+    "success": "ok",
+    "failed": "err",
+    "timeout": "to",
+    "cancelled": "cx",
+}
+
+WIRE_CODE_STATUSES = {code: status for status, code in STATUS_WIRE_CODES.items()}
+
+
+def make_std_response(
+    ok: bool,
+    msg: str,
+    data: Optional[dict[str, Any]] = None,
+    *,
+    status: Optional[str] = None,
+) -> str:
+    """Create a UAG standard envelope JSON string (see the notes above).
+
+    ``status`` takes a long name from TOOL_RESULT_STATUSES and is emitted
+    as its short wire code in "st". When omitted, it is derived from
+    ``ok``: a success omits "st" entirely, a failure emits "err".
+    """
+    if status is None:
+        status = "success" if ok else "failed"
+    if status not in TOOL_RESULT_STATUSES:
+        raise ValueError(f"unsupported tool result status: {status}")
+    res: dict[str, Any] = {"ok": ok}
+    if status != "success":
+        res["st"] = STATUS_WIRE_CODES[status]
+    res["msg"] = msg
+    if data is not None:
+        res["d"] = data
 
     return json.dumps(res, ensure_ascii=False)

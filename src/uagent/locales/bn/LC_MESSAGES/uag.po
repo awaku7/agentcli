@@ -5537,5 +5537,5 @@ msgstr "যুক্তি (%(lines)d লাইন)"
 msgid "Esc: cancel"
 msgstr "Esc: বাতিল"
 
-msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"status\" (\"success\", \"failed\", \"timeout\", or \"cancelled\"), \"message\" (a summary), and \"data\" (the details). Judge the outcome by \"ok\" and \"status\", not by wording inside \"data\"."
-msgstr "অনেক টুল ফলাফল JSON হিসেবে ফেরত দেয়, যেখানে \"ok\" (কলটি সফল হয়েছে কিনা), \"status\" (\"success\", \"failed\", \"timeout\" বা \"cancelled\"-এর একটি), \"message\" (সারাংশ) এবং \"data\" (বিস্তারিত) থাকে। \"data\"-র ভেতরের শব্দ দেখে নয়, \"ok\" এবং \"status\" দেখে ফলাফল বিচার করুন।"
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"to\" for timeout, or \"cx\" for cancelled), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
+msgstr "অনেক টুল ফলাফল JSON হিসেবে ফেরত দেয়, যেখানে \"ok\" (কলটি সফল হয়েছে কিনা), \"st\" (ফলাফলের কোড: \"ok\", \"err\", সময় শেষ হলে \"to\" বা বাতিল হলে \"cx\"), \"msg\" (সারাংশ) এবং \"d\" (বিস্তারিত) থাকে। \"d\"-র ভেতরের শব্দ দেখে নয়, \"ok\" এবং \"st\" দেখে ফলাফল বিচার করুন।"

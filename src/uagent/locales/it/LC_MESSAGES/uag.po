@@ -5631,5 +5631,5 @@ msgstr "Ragionamento (%(lines)d righe)"
 msgid "Esc: cancel"
 msgstr "Esc: annulla"
 
-msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"status\" (\"success\", \"failed\", \"timeout\", or \"cancelled\"), \"message\" (a summary), and \"data\" (the details). Judge the outcome by \"ok\" and \"status\", not by wording inside \"data\"."
-msgstr "Molti strumenti restituiscono i risultati come JSON con \"ok\" (se la chiamata è riuscita), \"status\" (\"success\", \"failed\", \"timeout\" o \"cancelled\"), \"message\" (un riepilogo) e \"data\" (i dettagli). Valuta l'esito in base a \"ok\" e \"status\", non in base al testo contenuto in \"data\"."
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"to\" for timeout, or \"cx\" for cancelled), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
+msgstr "Molti strumenti restituiscono i risultati come JSON con \"ok\" (se la chiamata è riuscita), \"st\" (il codice di esito: \"ok\", \"err\", \"to\" per timeout o \"cx\" per annullato), \"msg\" (un riepilogo) e \"d\" (i dettagli). Valuta l'esito in base a \"ok\" e \"st\", non in base al testo contenuto in \"d\"."

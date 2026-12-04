@@ -225,29 +225,32 @@ Guidelines:
 
 ### 4.0 The standard result envelope
 
-Tool results are being standardized on one JSON envelope so the outcome of
-a call is read from fields, never guessed from text:
+Tool results are being standardized on one JSON envelope with short keys,
+so the outcome of a call is read from fields, never guessed from text:
 
 ```json
-{"ok": true, "status": "success", "message": "...", "data": {...}}
+{"ok": true, "msg": "...", "d": {...}}
 ```
 
 - `ok` (bool, required): whether the call succeeded.
-- `status` (optional): one of `success`, `failed`, `timeout`, `cancelled`
-  (see `TOOL_RESULT_STATUSES` in `tools/response_util.py`). Include it when
-  the outcome is not a plain success/failure — a timed-out operation returns
-  `ok: false` with `status: "timeout"`. When present, `status` is what the
-  result classifier trusts, ahead of `ok`/`error`.
-- `message`: a short human-readable summary.
-- `data`: the payload. Its wording is never used to classify the result.
+- `st` (optional): the outcome code — `ok` (success), `err` (failed),
+  `to` (timeout), `cx` (cancelled). Omitted for a plain success, `err` for
+  a plain failure. Include it for timeouts and cancellations: a timed-out
+  operation returns `{"ok": false, "st": "to", "msg": "..."}`. When
+  present, `st` is what the result classifier trusts, ahead of `ok`/`error`.
+- `msg`: a short summary; for a failure, what went wrong.
+- `d`: the payload. Its wording is never used to classify the result.
 
-Build the envelope with `make_response(ok, message, data, status=...)` from
-`tools/response_util.py`, or return an equivalent JSON object.
+Build the envelope with `make_std_response(ok, msg, data, status=...)` from
+`tools/response_util.py` (the `status` argument takes the long names
+`success` / `failed` / `timeout` / `cancelled`; only the JSON form uses
+the short codes), or return an equivalent JSON object.
 
 Migration is gradual. A tool whose every `run_tool` return follows the
 envelope carries the short mark `"std": 1` at the top level of its
-`TOOL_SPEC` (next to `tool_level`). Tools without the mark may still return
-legacy shapes; the classifier falls back to heuristics for them.
+`TOOL_SPEC` (next to `tool_level`). Tools without the mark may still
+return legacy shapes; adding just `"st"` to an existing shape is a useful
+first step, and the classifier falls back to heuristics for the rest.
 
 ### 4.1 Persisted batch state tools
 

@@ -737,9 +737,20 @@ def _tool_result_status(value: Any) -> str:
             return "timeout"
         if value.get("timed_out") is True:
             return "timeout"
-        # The standard envelope's "status" field is authoritative: a result
-        # such as {"ok": false, "status": "timeout"} is a timeout, not a
-        # generic failure, so read it before the ok/error fallback below.
+        # The standard envelope's short outcome code ("st", see
+        # tools/response_util.py) is authoritative when present.
+        wire = str(value.get("st") or "").strip().lower()
+        if wire == "ok":
+            return "success"
+        if wire == "err":
+            return "failed"
+        if wire == "to":
+            return "timeout"
+        if wire == "cx":
+            return "cancelled"
+        # The long "status" field is authoritative too: a result such as
+        # {"ok": false, "status": "timeout"} is a timeout, not a generic
+        # failure, so read it before the ok/error fallback below.
         status = str(value.get("status") or "").strip().lower()
         if status in {"failed", "failure", "error", "blocked", "denied", "rejected"}:
             return "failed"
@@ -749,7 +760,7 @@ def _tool_result_status(value: Any) -> str:
             return "success"
         if value.get("cancelled") is True:
             return "cancelled"
-        if value.get("ok") is False or value.get("error"):
+        if value.get("ok") is False or value.get("error") or value.get("err"):
             return "failed"
     text = str(value or "").lstrip().casefold()
     # A successful text tool may quote "timeout" or "cancelled" in its

@@ -5614,5 +5614,5 @@ msgstr "Міркування (%(lines)d рядків)"
 msgid "Esc: cancel"
 msgstr "Esc: скасувати"
 
-msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"status\" (\"success\", \"failed\", \"timeout\", or \"cancelled\"), \"message\" (a summary), and \"data\" (the details). Judge the outcome by \"ok\" and \"status\", not by wording inside \"data\"."
-msgstr "Багато інструментів повертають результати у форматі JSON із полями \"ok\" (чи був виклик успішним), \"status\" (\"success\", \"failed\", \"timeout\" або \"cancelled\"), \"message\" (стислий опис) і \"data\" (подробиці). Оцінюйте результат за полями \"ok\" і \"status\", а не за текстом усередині \"data\"."
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"to\" for timeout, or \"cx\" for cancelled), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
+msgstr "Багато інструментів повертають результати у форматі JSON із полями \"ok\" (чи був виклик успішним), \"st\" (код результату: \"ok\", \"err\", \"to\" у разі тайм-ауту або \"cx\" у разі скасування), \"msg\" (стислий опис) і \"d\" (подробиці). Оцінюйте результат за полями \"ok\" і \"st\", а не за текстом усередині \"d\"."

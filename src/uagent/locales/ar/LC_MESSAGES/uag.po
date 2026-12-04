@@ -5492,5 +5492,5 @@ msgstr "الاستدلال (%(lines)d سطر)"
 msgid "Esc: cancel"
 msgstr "Esc: إلغاء"
 
-msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"status\" (\"success\", \"failed\", \"timeout\", or \"cancelled\"), \"message\" (a summary), and \"data\" (the details). Judge the outcome by \"ok\" and \"status\", not by wording inside \"data\"."
-msgstr "تُرجع العديد من الأدوات النتائج بتنسيق JSON مع \"ok\" (ما إذا نجح الاستدعاء)، و\"status\" (واحدة من \"success\" أو \"failed\" أو \"timeout\" أو \"cancelled\")، و\"message\" (ملخص)، و\"data\" (التفاصيل). احكم على النتيجة من خلال \"ok\" و\"status\"، وليس من خلال الصياغة داخل \"data\"."
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"to\" for timeout, or \"cx\" for cancelled), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
+msgstr "تُرجع العديد من الأدوات النتائج بتنسيق JSON مع \"ok\" (ما إذا نجح الاستدعاء)، و\"st\" (رمز النتيجة: \"ok\" أو \"err\" أو \"to\" عند انتهاء المهلة أو \"cx\" عند الإلغاء)، و\"msg\" (ملخص)، و\"d\" (التفاصيل). احكم على النتيجة من خلال \"ok\" و\"st\"، وليس من خلال الصياغة داخل \"d\"."

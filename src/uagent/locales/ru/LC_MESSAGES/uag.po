@@ -5626,5 +5626,5 @@ msgstr "Рассуждение (%(lines)d строк)"
 msgid "Esc: cancel"
 msgstr "Esc: отмена"
 
-msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"status\" (\"success\", \"failed\", \"timeout\", or \"cancelled\"), \"message\" (a summary), and \"data\" (the details). Judge the outcome by \"ok\" and \"status\", not by wording inside \"data\"."
-msgstr "Многие инструменты возвращают результаты в формате JSON с полями \"ok\" (успешность вызова), \"status\" (\"success\", \"failed\", \"timeout\" или \"cancelled\"), \"message\" (краткое описание) и \"data\" (подробности). Оценивайте результат по полям \"ok\" и \"status\", а не по тексту внутри \"data\"."
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"to\" for timeout, or \"cx\" for cancelled), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
+msgstr "Многие инструменты возвращают результаты в формате JSON с полями \"ok\" (успешность вызова), \"st\" (код результата: \"ok\", \"err\", \"to\" при тайм-ауте или \"cx\" при отмене), \"msg\" (краткое описание) и \"d\" (подробности). Оценивайте результат по полям \"ok\" и \"st\", а не по тексту внутри \"d\"."
