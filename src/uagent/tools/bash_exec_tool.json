@@ -18,6 +18,7 @@
     "err.blocked": "[bash_exec がブロックされました] %(reason)s",
     "err.exception": "[bash_exec エラー] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(returncode=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
+    "err.returncode_summary": "[bash_exec] (returncode=%(code)s)",
     "err.timeout": "[bash_exec timeout] コマンドは {seconds} 秒以内に完了しませんでした"
   },
   "es": {
@@ -39,6 +40,7 @@
     "err.blocked": "[bash_exec bloqueado] %(reason)s",
     "err.exception": "[error de bash_exec] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(código de retorno=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
+    "err.returncode_summary": "[bash_exec] (código de retorno=%(code)s)",
     "err.timeout": "[bash_exec timeout] el comando no terminó en {seconds} segundos"
   },
   "fr": {
@@ -60,6 +62,7 @@
     "err.blocked": "[bash_exec bloqué] %(reason)s",
     "err.exception": "[Erreur bash_exec] %(type)s : %(message)s",
     "err.returncode": "[bash_exec]\n(code retour=%(code)s)\nSTDOUT :\n%(stdout)s\nSTDERR :\n%(stderr)s",
+    "err.returncode_summary": "[bash_exec] (code retour=%(code)s)",
     "err.timeout": "[bash_exec timeout] la commande ne s’est pas terminée dans les {seconds} secondes"
   },
   "ko": {
@@ -81,6 +84,7 @@
     "err.blocked": "[bash_exec가 차단됨] %(reason)s",
     "err.exception": "[bash_exec 오류] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(반환 코드=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
+    "err.returncode_summary": "[bash_exec] (반환 코드=%(code)s)",
     "err.timeout": "[bash_exec timeout] 명령이 {seconds}초 안에 완료되지 않았습니다"
   },
   "de": {
@@ -102,6 +106,7 @@
     "err.blocked": "[bash_exec blockiert] %(reason)s",
     "err.exception": "[bash_exec-Fehler] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(returncode=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
+    "err.returncode_summary": "[bash_exec] (returncode=%(code)s)",
     "err.timeout": "[bash_exec timeout] Befehl wurde nicht innerhalb von {seconds} Sekunden beendet"
   },
   "it": {
@@ -123,6 +128,7 @@
     "err.blocked": "[bash_exec bloccato] %(reason)s",
     "err.exception": "[errore bash_exec] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(returncode=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
+    "err.returncode_summary": "[bash_exec] (returncode=%(code)s)",
     "err.timeout": "[bash_exec timeout] il comando non è terminato entro {seconds} secondi"
   },
   "ru": {
@@ -144,6 +150,7 @@
     "err.blocked": "[bash_exec заблокирован] %(reason)s",
     "err.exception": "[ошибка bash_exec] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(returncode=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
+    "err.returncode_summary": "[bash_exec] (returncode=%(code)s)",
     "err.timeout": "[bash_exec timeout] команда не завершилась за {seconds} секунд"
   },
   "pt_BR": {
@@ -165,6 +172,7 @@
     "err.blocked": "[bash_exec bloqueado] %(reason)s",
     "err.exception": "[erro bash_exec] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(returncode=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
+    "err.returncode_summary": "[bash_exec] (returncode=%(code)s)",
     "err.timeout": "[bash_exec timeout] o comando não terminou em {seconds} segundos"
   },
   "pt": {
@@ -186,6 +194,7 @@
     "err.blocked": "[bash_exec bloqueado] %(reason)s",
     "err.exception": "[erro bash_exec] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(returncode=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
+    "err.returncode_summary": "[bash_exec] (returncode=%(code)s)",
     "err.timeout": "[bash_exec timeout] o comando não terminou em {seconds} segundos"
   },
   "id": {
@@ -207,6 +216,7 @@
     "err.blocked": "[bash_exec diblokir] %(reason)s",
     "err.exception": "[kesalahan bash_exec] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(kode pengembalian=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
+    "err.returncode_summary": "[bash_exec] (kode pengembalian=%(code)s)",
     "err.timeout": "[bash_exec timeout] perintah tidak selesai dalam {seconds} detik"
   },
   "vi": {
@@ -228,6 +238,7 @@
     "err.blocked": "[bash_exec bị chặn] %(reason)s",
     "err.exception": "[lỗi bash_exec] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(returncode=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
+    "err.returncode_summary": "[bash_exec] (returncode=%(code)s)",
     "err.timeout": "[bash_exec timeout] lệnh không hoàn tất trong {seconds} giây"
   },
   "pl": {
@@ -249,6 +260,7 @@
     "err.blocked": "[bash_exec zablokowany] %(reason)s",
     "err.exception": "[błąd bash_exec] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(kod powrotu=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
+    "err.returncode_summary": "[bash_exec] (kod powrotu=%(code)s)",
     "err.timeout": "[bash_exec timeout] polecenie nie zakończyło się w ciągu {seconds} sekund"
   },
   "hi": {
@@ -270,6 +282,7 @@
     "err.blocked": "[bash_exec अवरुद्ध] %(reason)s",
     "err.exception": "[bash_exec त्रुटि] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(रिटर्नकोड=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
+    "err.returncode_summary": "[bash_exec] (रिटर्नकोड=%(code)s)",
     "err.timeout": "[bash_exec timeout] कमांड {seconds} सेकंड में पूरा नहीं हुआ"
   },
   "ar": {
@@ -291,6 +304,7 @@
     "err.blocked": "[تم حظر bash_exec] %(reason)s",
     "err.exception": "[خطأ bash_exec] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(رمز الإرجاع=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
+    "err.returncode_summary": "[bash_exec] (رمز الإرجاع=%(code)s)",
     "err.timeout": "[bash_exec timeout] لم ينتهِ الأمر خلال {seconds} ثانية"
   },
   "sv": {
@@ -312,6 +326,7 @@
     "err.blocked": "[bash_exec blockerad] %(reason)s",
     "err.exception": "[bash_exec-fel] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(returkod=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
+    "err.returncode_summary": "[bash_exec] (returkod=%(code)s)",
     "err.timeout": "[bash_exec timeout] kommandot slutfördes inte inom {seconds} sekunder"
   },
   "sw": {
@@ -333,6 +348,7 @@
     "err.blocked": "[bash_exec imezuiwa] %(reason)s",
     "err.exception": "[bash_exec hitilafu] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(returncode=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
+    "err.returncode_summary": "[bash_exec] (returncode=%(code)s)",
     "err.timeout": "[bash_exec timeout] amri haikukamilika ndani ya sekunde {seconds}"
   },
   "nb": {
@@ -354,6 +370,7 @@
     "err.blocked": "[bash_exec blokkert] %(reason)s",
     "err.exception": "[bash_exec-feil] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(returkode=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
+    "err.returncode_summary": "[bash_exec] (returkode=%(code)s)",
     "err.timeout": "[bash_exec timeout] kommandoen ble ikke ferdig innen {seconds} sekunder"
   },
   "nl": {
@@ -375,6 +392,7 @@
     "err.blocked": "[bash_exec geblokkeerd] %(reason)s",
     "err.exception": "[bash_exec-fout] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(returncode=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
+    "err.returncode_summary": "[bash_exec] (returncode=%(code)s)",
     "err.timeout": "[bash_exec timeout] opdracht werd niet binnen {seconds} seconden voltooid"
   },
   "fi": {
@@ -396,6 +414,7 @@
     "err.blocked": "[bash_exec estetty] %(reason)s",
     "err.exception": "[bash_exec-virhe] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(returncode=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
+    "err.returncode_summary": "[bash_exec] (returncode=%(code)s)",
     "err.timeout": "[bash_exec timeout] komento ei valmistunut {seconds} sekunnissa"
   },
   "cs": {
@@ -417,6 +436,7 @@
     "err.blocked": "[bash_exec blokován] %(reason)s",
     "err.exception": "[chyba bash_exec] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(návratový kód=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
+    "err.returncode_summary": "[bash_exec] (návratový kód=%(code)s)",
     "err.timeout": "[bash_exec timeout] příkaz nebyl dokončen během {seconds} sekund"
   },
   "uk": {
@@ -438,6 +458,7 @@
     "err.blocked": "[bash_exec заблоковано] %(reason)s",
     "err.exception": "[помилка bash_exec] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(код повернення=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
+    "err.returncode_summary": "[bash_exec] (код повернення=%(code)s)",
     "err.timeout": "[bash_exec timeout] команда не завершилася за {seconds} секунд"
   },
   "tr": {
@@ -459,6 +480,7 @@
     "err.blocked": "[bash_exec engellendi] %(reason)s",
     "err.exception": "[bash_exec hatası] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(dönüş kodu=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
+    "err.returncode_summary": "[bash_exec] (dönüş kodu=%(code)s)",
     "err.timeout": "[bash_exec timeout] komut {seconds} saniye içinde tamamlanmadı"
   },
   "th": {
@@ -480,6 +502,7 @@
     "err.blocked": "[bash_exec ถูกบล็อก] %(reason)s",
     "err.exception": "[ข้อผิดพลาด bash_exec] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(รหัสส่งคืน=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
+    "err.returncode_summary": "[bash_exec] (รหัสส่งคืน=%(code)s)",
     "err.timeout": "[bash_exec timeout] คำสั่งไม่เสร็จภายใน {seconds} วินาที"
   },
   "zh_CN": {
@@ -501,6 +524,7 @@
     "err.blocked": "[bash_exec 被阻止] %(reason)s",
     "err.exception": "[bash_exec 错误] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(返回码=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
+    "err.returncode_summary": "[bash_exec] (返回码=%(code)s)",
     "err.timeout": "[bash_exec timeout] 命令未在 {seconds} 秒内完成"
   },
   "zh_TW": {
@@ -522,6 +546,7 @@
     "err.blocked": "[bash_exec 被阻止] %(reason)s",
     "err.exception": "[bash_exec 錯誤] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(返回碼=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
+    "err.returncode_summary": "[bash_exec] (返回碼=%(code)s)",
     "err.timeout": "[bash_exec timeout] 指令未在 {seconds} 秒內完成"
   },
   "bn": {
@@ -543,6 +568,7 @@
     "err.blocked": "[bash_exec অবরুদ্ধ] %(reason)s",
     "err.exception": "[bash_exec ত্রুটি] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(রিটার্নকোড=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
+    "err.returncode_summary": "[bash_exec] (রিটার্নকোড=%(code)s)",
     "err.timeout": "[bash_exec timeout] কমান্ডটি {seconds} সেকেন্ডের মধ্যে শেষ হয়নি"
   },
   "fa": {
@@ -564,6 +590,7 @@
     "err.blocked": "[bash_exec مسدود شد] %(reason)s",
     "err.exception": "[خطای bash_exec] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(کد بازگشتی=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
+    "err.returncode_summary": "[bash_exec] (کد بازگشتی=%(code)s)",
     "err.timeout": "[bash_exec timeout] دستور در {seconds} ثانیه تمام نشد"
   },
   "mn": {
@@ -585,6 +612,7 @@
     "err.blocked": "[bash_exec блоклогдсон] %(reason)s",
     "err.exception": "[bash_exec алдаа] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(буцах код=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
+    "err.returncode_summary": "[bash_exec] (буцах код=%(code)s)",
     "err.timeout": "[bash_exec timeout] команд {seconds} секундын дотор дууссангүй"
   },
   "mr": {
@@ -606,6 +634,7 @@
     "err.blocked": "[bash_exec अवरोधित] %(reason)s",
     "err.exception": "[bash_exec त्रुटी] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(returncode=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
+    "err.returncode_summary": "[bash_exec] (returncode=%(code)s)",
     "err.timeout": "[bash_exec timeout] कमांड {seconds} सेकंदांत पूर्ण झाली नाही"
   },
   "el": {
@@ -627,6 +656,7 @@
     "err.blocked": "[bash_exec αποκλεισμένο] %(reason)s",
     "err.exception": "[σφάλμα bash_exec] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(κωδικός επιστροφής=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
+    "err.returncode_summary": "[bash_exec] (κωδικός επιστροφής=%(code)s)",
     "err.timeout": "[bash_exec timeout] η εντολή δεν ολοκληρώθηκε μέσα σε {seconds} δευτερόλεπτα"
   },
   "he": {
@@ -648,6 +678,7 @@
     "err.blocked": "[bash_exec חסום] %(reason)s",
     "err.exception": "[שגיאת bash_exec] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(קוד החזרה=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
+    "err.returncode_summary": "[bash_exec] (קוד החזרה=%(code)s)",
     "err.timeout": "[bash_exec timeout] הפקודה לא הסתיימה בתוך {seconds} שניות"
   },
   "hu": {
@@ -669,6 +700,7 @@
     "err.blocked": "[bash_exec blokkolva] %(reason)s",
     "err.exception": "[bash_exec hiba] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(returncode=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
+    "err.returncode_summary": "[bash_exec] (returncode=%(code)s)",
     "err.timeout": "[bash_exec timeout] a parancs nem fejeződött be {seconds} másodpercen belül"
   },
   "ro": {
@@ -690,6 +722,7 @@
     "err.blocked": "[bash_exec blocat] %(reason)s",
     "err.exception": "[eroare bash_exec] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(returncode=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
+    "err.returncode_summary": "[bash_exec] (returncode=%(code)s)",
     "err.timeout": "[bash_exec timeout] comanda nu s-a încheiat în {seconds} secunde"
   },
   "fil": {
@@ -711,6 +744,7 @@
     "err.blocked": "[na-block ang bash_exec] %(reason)s",
     "err.exception": "[bash_exec error] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(returncode=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
+    "err.returncode_summary": "[bash_exec] (returncode=%(code)s)",
     "err.timeout": "[bash_exec timeout] hindi natapos ang command sa loob ng {seconds} segundo"
   },
   "ms": {
@@ -732,6 +766,7 @@
     "err.blocked": "[bash_exec disekat] %(reason)s",
     "err.exception": "[ralat bash_exec] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(returncode=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
+    "err.returncode_summary": "[bash_exec] (returncode=%(code)s)",
     "err.timeout": "[bash_exec timeout] arahan tidak selesai dalam {seconds} saat"
   },
   "da": {
@@ -753,6 +788,7 @@
     "err.blocked": "[bash_exec blokeret] %(reason)s",
     "err.exception": "[bash_exec-fejl] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(returkode=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
+    "err.returncode_summary": "[bash_exec] (returkode=%(code)s)",
     "err.timeout": "[bash_exec timeout] kommandoen blev ikke færdig inden for {seconds} sekunder"
   },
   "nn": {
@@ -774,6 +810,7 @@
     "err.blocked": "[bash_exec blokkert] %(reason)s",
     "err.exception": "[bash_exec-feil] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(returkode=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
+    "err.returncode_summary": "[bash_exec] (returkode=%(code)s)",
     "err.timeout": "[bash_exec timeout] kommandoen vart ikkje ferdig innan {seconds} sekund"
   }
 }

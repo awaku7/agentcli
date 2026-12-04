@@ -48,12 +48,16 @@ def test_search_web_smoke() -> None:
     out = search_web({"query": "example.com", "max_results": 3, "q": "", "n": 0})
     payload = _loads(out)
 
-    results = payload.get("results")
+    if payload.get("ok") is False:
+        assert payload.get("msg")
+        return
+
+    data = payload.get("d")
+    assert isinstance(data, dict)
+    results = data.get("results")
     assert isinstance(results, list)
 
     if not results:
-        if payload.get("ok") is False:
-            assert payload.get("error")
         return
 
     first = results[0]

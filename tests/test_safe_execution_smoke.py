@@ -128,10 +128,12 @@ def test_python_compile_py_compile_single_file(repo_tmp_path: Path) -> None:
     assert isinstance(out, str)
     obj = json.loads(out)
     assert obj["ok"] is True
-    assert obj["total"] == 1
-    assert obj["passed"] == 1
-    assert obj["failed"] == 0
-    assert any(r.get("path") == str(p) and r.get("ok") is True for r in obj["results"])
+    assert obj["d"]["total"] == 1
+    assert obj["d"]["passed"] == 1
+    assert obj["d"]["failed"] == 0
+    assert any(
+        r.get("path") == str(p) and r.get("ok") is True for r in obj["d"]["results"]
+    )
 
 
 def test_python_compile_py_compile_directory_and_glob(repo_tmp_path: Path) -> None:
@@ -153,9 +155,9 @@ def test_python_compile_py_compile_directory_and_glob(repo_tmp_path: Path) -> No
     assert isinstance(out, str)
     obj = json.loads(out)
     assert obj["ok"] is False
-    assert obj["failed"] >= 1
-    paths_ok = {r["path"] for r in obj["results"] if r.get("ok")}
-    paths_fail = {r["path"] for r in obj["results"] if not r.get("ok")}
+    assert obj["d"]["failed"] >= 1
+    paths_ok = {r["path"] for r in obj["d"]["results"] if r.get("ok")}
+    paths_fail = {r["path"] for r in obj["d"]["results"] if not r.get("ok")}
     assert str(good) in paths_ok
     assert str(nested_good) in paths_ok
     assert str(bad) in paths_fail

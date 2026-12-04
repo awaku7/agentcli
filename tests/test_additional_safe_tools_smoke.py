@@ -234,7 +234,7 @@ def test_zip_ops_roundtrip_relative_paths(repo_tmp_path: Path) -> None:
     zip_abs = repo_tmp_path / "t.zip"
     assert zip_abs.exists(), f"zip not created: {zip_abs} / out={out_create}"
 
-    added = create_obj.get("added")
+    added = (create_obj.get("d") or {}).get("added")
     assert isinstance(added, list) and added, create_obj
 
     # Find the entry that ends with our file
@@ -329,9 +329,9 @@ def test_python_compile_py_compile_targets(repo_tmp_path: Path) -> None:
     assert isinstance(out, str)
     obj = json.loads(out)
     assert obj["ok"] is False
-    assert any(r["path"] == str(good) and r["ok"] for r in obj["results"])
-    assert any(r["path"] == str(nested_good) and r["ok"] for r in obj["results"])
-    assert any(r["path"] == str(bad) and not r["ok"] for r in obj["results"])
+    assert any(r["path"] == str(good) and r["ok"] for r in obj["d"]["results"])
+    assert any(r["path"] == str(nested_good) and r["ok"] for r in obj["d"]["results"])
+    assert any(r["path"] == str(bad) and not r["ok"] for r in obj["d"]["results"])
 
 
 def test_generate_prompt(repo_tmp_path: Path) -> None:
