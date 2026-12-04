@@ -785,3 +785,43 @@ def test_document_extract_missing_path_is_invalid_args() -> None:
     payload = json.loads(document_extract_tool.run_tool({}))
     assert payload["ok"] is False
     assert payload["st"] == "args"
+
+
+def test_batch10_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in (
+        "aws_api",
+        "azure_api",
+        "gcp_api",
+        "gmail_read",
+        "gmail_send",
+        "ucp_catalog",
+        "ucp_discover",
+        "ucp_cart",
+        "ucp_order",
+        "ucp_ap2",
+        "ucp_identity",
+        "ucp_mcp_server",
+        "artifact_read",
+        "artifact_info",
+        "artifact_export",
+    ):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+
+
+def test_ucp_catalog_missing_url_is_invalid_args() -> None:
+    from uagent.tools import ucp_catalog_tool
+
+    payload = json.loads(ucp_catalog_tool.run_tool({}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_artifact_read_bad_id_uses_the_envelope() -> None:
+    from uagent.tools import artifact_read_tool
+
+    payload = json.loads(artifact_read_tool.run_tool({"artifact_id": "!!"}))
+    assert payload["ok"] is False
+    assert payload["msg"]
