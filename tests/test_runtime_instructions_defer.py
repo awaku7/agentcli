@@ -190,6 +190,42 @@ def test_build_initial_messages_defers_and_keeps_position(monkeypatch, workdir):
     assert agents_at in (1, 2)
 
 
+def test_skip_prompt_loads_all_without_asking_on_tty(monkeypatch, workdir):
+    # A host with no local user to ask (the A2A server) passes
+    # skip_prompt: even with a terminal attached, the console prompt
+    # must never run and every candidate is loaded.
+    monkeypatch.setattr(sys, "stdin", _Tty())
+
+    def _fail_prompt(candidates):  # pragma: no cover - must not be called
+        raise AssertionError("console prompt must not run when skip_prompt")
+
+    monkeypatch.setattr(ri, "_prompt_user", _fail_prompt)
+    contents = ri.load_project_instruction_files(workdir=str(workdir), skip_prompt=True)
+    assert len(contents) == 2
+    assert any("agents body" in c for c in contents)
+    assert any("claude body" in c for c in contents)
+    assert not ri.has_pending_instructions()
+    assert not ri.deferred_selection_expected()
+
+
+def test_build_initial_messages_skip_prompt_loads_instructions(monkeypatch, workdir):
+    from uagent.util_message import build_initial_messages
+
+    monkeypatch.setattr(sys, "stdin", _Tty())
+    monkeypatch.chdir(workdir)
+
+    def _fail_prompt(candidates):  # pragma: no cover - must not be called
+        raise AssertionError("console prompt must not run when skip_prompt")
+
+    monkeypatch.setattr(ri, "_prompt_user", _fail_prompt)
+    core = _FakeCore()
+    messages = build_initial_messages(core=core, skip_instruction_prompt=True)
+    contents = [str(m.get("content")) for m in messages]
+    assert any("agents body" in c for c in contents)
+    assert any("claude body" in c for c in contents)
+    assert not ri.has_pending_instructions()
+
+
 def test_ctrl_c_at_instruction_prompt_resolves_and_queues_exit(monkeypatch, workdir):
     import queue
 

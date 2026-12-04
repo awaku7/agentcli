@@ -526,6 +526,7 @@ def load_project_instruction_files(
     *,
     workdir: str | None = None,
     defer_prompt: bool = False,
+    skip_prompt: bool = False,
 ) -> list[str]:
     """Discover and load project instruction files.
 
@@ -536,6 +537,13 @@ def load_project_instruction_files(
     ``has_pending_instructions``) and the host resolves the choice
     once its UI is up. Non-interactive and prompt-skipped loads are
     never deferred — they resolve immediately, as before.
+
+    With ``skip_prompt``, the selection prompt is never shown and all
+    candidates are loaded, exactly as with the
+    ``UAGENT_INSTRUCTIONS_SKIP_PROMPT`` environment variable. Hosts
+    with no local user to ask (such as the A2A server, whose process
+    may still have a terminal attached) pass this so a task can never
+    block waiting for console input.
     """
     global _pending_candidates, _pending_workdir, _deferral_armed, _resolved_contents
     # Non-interactive runs are deliberately independent of repository-local instructions.
@@ -580,7 +588,9 @@ def load_project_instruction_files(
     except Exception:
         is_gui = False
     is_interactive = bool(getattr(sys.stdin, "isatty", lambda: False)())
-    skip_prompt = bool(os.environ.get("UAGENT_INSTRUCTIONS_SKIP_PROMPT", "").strip())
+    skip_prompt = skip_prompt or bool(
+        os.environ.get("UAGENT_INSTRUCTIONS_SKIP_PROMPT", "").strip()
+    )
 
     if skip_prompt:
         selected = candidates
