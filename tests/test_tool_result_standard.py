@@ -549,3 +549,61 @@ def test_echonet_cache_bad_action_is_invalid_args() -> None:
     payload = json.loads(echonet_cache_tool.run_tool({"action": "bogus"}))
     assert payload["ok"] is False
     assert payload["st"] == "args"
+
+
+def test_batch6_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in (
+        "cl2idx",
+        "cmake2idx",
+        "cobol2idx",
+        "cpp2idx",
+        "cs2idx",
+        "csv2idx",
+        "dart2idx",
+        "dds2idx",
+        "docx2idx",
+        "excel2idx",
+        "go2idx",
+        "html2idx",
+        "json2idx",
+        "jv2idx",
+        "kt2idx",
+        "log2idx",
+        "md2idx",
+        "mk2idx",
+        "msbuild2idx",
+        "pdf2idx",
+        "php2idx",
+        "ppt2idx",
+        "py2idx",
+        "rpg2idx",
+        "rs2idx",
+        "sln2idx",
+        "sql2idx",
+        "swift2idx",
+        "ts2idx",
+        "vba2idx",
+        "yaml2idx",
+    ):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+
+
+def test_json2idx_missing_path_is_invalid_args() -> None:
+    from uagent.tools import json2idx_tool
+
+    payload = json.loads(json2idx_tool.run_tool({}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_py2idx_index_uses_the_envelope(repo_tmp_path) -> None:
+    from uagent.tools import py2idx_tool
+
+    src = repo_tmp_path / "m.py"
+    src.write_text("def alpha():\n    pass\n", encoding="utf-8")
+    payload = json.loads(py2idx_tool.run_tool({"path": str(src), "mode": "index"}))
+    assert payload["ok"] is True
+    assert "alpha" in payload["d"]["text"]

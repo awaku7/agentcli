@@ -26,6 +26,7 @@ def _ensure_bs4() -> bool:
 
 
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 from .index_tool_helpers import read_index_source, resolve_index_path
 
 _ = make_tool_translator(__file__)
@@ -33,6 +34,9 @@ _ = make_tool_translator(__file__)
 TOOL_SPEC = {
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "function": {
         "name": "html2idx",
         "description": _(
@@ -148,13 +152,20 @@ class _HtmlIndexBuilder:
 
 def run_tool(args: dict[str, Any]) -> str:
     if not _ensure_bs4():
-        return _(
-            "err.bs4_missing",
-            default="Error: beautifulsoup4 is not installed or could not be imported.",
+        return make_std_response(
+            False,
+            _(
+                "err.bs4_missing",
+                default="Error: beautifulsoup4 is not installed or could not be imported.",
+            ),
         )
     path = args.get("path")
     if not path:
-        return _("err.path_required", default="Error: 'path' is required.")
+        return make_std_response(
+            False,
+            _("err.path_required", default="Error: 'path' is required."),
+            status="invalid_args",
+        )
 
     mode = args.get("mode", "index")
     section = args.get("section")
@@ -162,21 +173,34 @@ def run_tool(args: dict[str, Any]) -> str:
     try:
         resolved = resolve_index_path(path)
     except Exception as e:
-        return _("err.read_error", default="Error reading file: {e}").format(e=e)
+        return make_std_response(
+            False, _("err.read_error", default="Error reading file: {e}").format(e=e)
+        )
 
     if not os.path.isfile(resolved):
-        return _("err.file_not_found", default="Error: File not found: {path}").format(
-            path=path
+        return make_std_response(
+            False,
+            _("err.file_not_found", default="Error: File not found: {path}").format(
+                path=path
+            ),
         )
 
     try:
         source = read_index_source(resolved)
         builder = _HtmlIndexBuilder(source)
     except Exception as e:
-        return _("err.parse_error", default="Error parsing HTML file: {e}").format(e=e)
+        return make_std_response(
+            False,
+            _("err.parse_error", default="Error parsing HTML file: {e}").format(e=e),
+        )
 
     if not builder.elements:
-        return _("msg.no_elements", default="(no HTML/XML sections found)")
+        _idx_text = _("msg.no_elements", default="(no HTML/XML sections found)")
+        return make_std_response(
+            True,
+            _idx_text.splitlines()[0] if _idx_text else "",
+            {"text": _idx_text},
+        )
 
     if mode == "index":
         toc_lines = []
@@ -186,7 +210,7 @@ def run_tool(args: dict[str, Any]) -> str:
             toc_lines.append(f"Section {idx:2d} [{t_name}]: {title}")
 
         toc = "\n".join(toc_lines)
-        return _(
+        _idx_text = _(
             "msg.index_output",
             default=(
                 "Index for: {path}\n---\n{toc}\n---\n"
@@ -194,34 +218,58 @@ def run_tool(args: dict[str, Any]) -> str:
                 "To retrieve a section, call html2idx with mode='section' and section=N."
             ),
         ).format(path=path, toc=toc, total=len(builder.elements))
+        return make_std_response(
+            True,
+            _idx_text.splitlines()[0] if _idx_text else "",
+            {"text": _idx_text},
+        )
 
     elif mode == "section":
         if section is None:
-            return _(
-                "err.section_required",
-                default="Error: 'section' (integer) is required when mode='section'.",
+            return make_std_response(
+                False,
+                _(
+                    "err.section_required",
+                    default="Error: 'section' (integer) is required when mode='section'.",
+                ),
             )
         try:
             section_num = int(section)
         except (ValueError, TypeError):
-            return _(
-                "err.section_invalid", default="Error: 'section' must be an integer."
+            return make_std_response(
+                False,
+                _(
+                    "err.section_invalid",
+                    default="Error: 'section' must be an integer.",
+                ),
             )
 
         if section_num < 1 or section_num > len(builder.elements):
-            return _(
-                "err.section_not_found",
-                default="Error: Section {section_num} not found. Valid range: 1..{last}.",
-            ).format(section_num=section_num, last=len(builder.elements))
+            return make_std_response(
+                False,
+                _(
+                    "err.section_not_found",
+                    default="Error: Section {section_num} not found. Valid range: 1..{last}.",
+                ).format(section_num=section_num, last=len(builder.elements)),
+            )
 
         target = builder.elements[section_num - 1]
-        return (
+        _idx_text = (
             f"=== Section {section_num} [{target['tag']}]: {target['title']} ===\n"
             + target["full_text"]
         )
+        return make_std_response(
+            True,
+            _idx_text.splitlines()[0] if _idx_text else "",
+            {"text": _idx_text},
+        )
 
     else:
-        return _(
-            "err.invalid_mode",
-            default="Error: Invalid mode '{mode}'. Use 'index' or 'section'.",
-        ).format(mode=mode)
+        return make_std_response(
+            False,
+            _(
+                "err.invalid_mode",
+                default="Error: Invalid mode '{mode}'. Use 'index' or 'section'.",
+            ).format(mode=mode),
+            status="invalid_args",
+        )
