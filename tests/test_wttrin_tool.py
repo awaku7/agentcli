@@ -44,3 +44,32 @@ def test_weather_allows_city_when_partial_coordinates_are_present(monkeypatch) -
 
     assert "Tokyo" in result
     assert "20" in result
+
+
+def test_weather_fallback_fetch_error_keeps_failed_status(monkeypatch) -> None:
+    monkeypatch.setenv("UAGENT_LANG", "en")
+
+    def fail_get(*args, **kwargs):
+        raise wttrin_tool.requests.exceptions.ConnectionError("offline")
+
+    monkeypatch.setattr(wttrin_tool.requests, "get", fail_get)
+
+    result = wttrin_tool.run_tool({"city": "Tokyo"})
+
+    assert result.startswith("Error fetching weather data:")
+    assert result._uag_execution_status == "failed"
+
+
+def test_weather_fallback_processing_error_keeps_failed_status(monkeypatch) -> None:
+    monkeypatch.setenv("UAGENT_LANG", "en")
+
+    def fail_get(*args, **kwargs):
+        raise wttrin_tool.requests.exceptions.ConnectionError("offline")
+
+    monkeypatch.setattr(wttrin_tool.requests, "get", fail_get)
+    monkeypatch.setattr(wttrin_tool, "_fetch_openmeteo", lambda lat, lon: None)
+
+    result = wttrin_tool.run_tool({"lat": 35.6812, "lon": 139.7671})
+
+    assert result.startswith("Error processing data:")
+    assert result._uag_execution_status == "failed"

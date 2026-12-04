@@ -46,22 +46,39 @@ def test_status_prints_to_stderr_without_display(monkeypatch, capsys) -> None:
 
 
 def test_install_failure_surfaces_output_tail_as_notice(monkeypatch, capsys) -> None:
+    import builtins
+    from uuid import uuid4
+
     notices: list[str] = []
-    monkeypatch.setattr(display_channel, "_active_console_view", lambda: object())
+    install_with_status = _pip_auto.install_with_status
+    module_globals = install_with_status.__globals__
+    missing_module = f"missing_module_{uuid4().hex}"
+    real_import = builtins.__import__
+    import_attempts: list[str] = []
+
+    def import_without_target(name, *args, **kwargs):
+        if name == missing_module:
+            import_attempts.append(name)
+            raise ImportError(name)
+        return real_import(name, *args, **kwargs)
+
+    # Override the import builtin in this module's global namespace so the
+    # test remains deterministic even if another test reloaded/replaced the
+    # module object or polluted sys.modules.
+    monkeypatch.setitem(module_globals, "__import__", import_without_target)
+    monkeypatch.setitem(module_globals, "_status", lambda text: notices.append(text))
+    monkeypatch.setitem(module_globals, "_may_install", lambda *args, **kwargs: True)
+    monkeypatch.setitem(module_globals, "_", lambda text: text)
     monkeypatch.setattr(
-        display_channel,
-        "post_notice",
-        lambda text, *, source, **kw: notices.append(text),
-    )
-    monkeypatch.setattr(
-        _pip_auto.subprocess,
+        module_globals["subprocess"],
         "run",
         lambda argv, **kw: SimpleNamespace(
             returncode=1, stdout="Collecting fastapi\nERROR: boom\n"
         ),
     )
 
-    assert not _pip_auto.install_with_status("fastapi", "missing_module_xyz_123")
+    assert not install_with_status("fastapi", missing_module)
+    assert len(import_attempts) >= 3
 
     assert any("Installing fastapi" in text for text in notices)
     assert any("Failed to install fastapi" in text for text in notices)

@@ -7,6 +7,7 @@ import json
 import os
 from typing import Any
 
+from ..runtime.tool_execution_result import ToolExecutionText
 from .i18n_helper import make_tool_translator
 from .response_util import make_response
 
@@ -287,7 +288,7 @@ def run_tool(args: dict[str, Any]) -> str:
                     except json.JSONDecodeError:
                         pass  # skip malformed lines
     except Exception as e:
-        return f"Error reading log file: {e}"
+        return ToolExecutionText(f"Error reading log file: {e}", status="failed")
 
     if not messages:
         return f"No messages found in '{log_path}'."
@@ -348,4 +349,4 @@ def run_tool(args: dict[str, Any]) -> str:
             },
         )
     except Exception as e:
-        return f"Error generating PDF: {e}"
+        return ToolExecutionText(f"Error generating PDF: {e}", status="failed")

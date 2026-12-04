@@ -36,6 +36,7 @@ from ..runtime.observability.image_generation import (
     record_image_response_usage,
     record_image_success,
 )
+from ..runtime.tool_execution_result import ToolExecutionText
 from ..image_output import (
     image_extension as _image_extension,
     image_mime as _image_mime,
@@ -1054,14 +1055,15 @@ def run_tool(args: dict[str, Any]) -> str:
 
             img_err = check_image_output_support(image_model, provider)
             if img_err:
-                return f"[generate_image] {img_err}"
+                return ToolExecutionText(f"[generate_image] {img_err}", status="failed")
             if (
                 provider == "meta"
                 and supports_responses_image_tool(image_model, provider) is False
             ):
-                return (
+                return ToolExecutionText(
                     f"[generate_image] Model '{image_model}' does not expose the "
-                    "required Meta Responses image capability."
+                    "required Meta Responses image capability.",
+                    status="failed",
                 )
         except Exception:
             pass
@@ -1082,7 +1084,7 @@ def run_tool(args: dict[str, Any]) -> str:
 
         size_err = check_image_size(size, image_model, provider)
         if size_err:
-            return f"[generate_image] {size_err}"
+            return ToolExecutionText(f"[generate_image] {size_err}", status="failed")
     except Exception:
         pass
 
@@ -1093,7 +1095,10 @@ def run_tool(args: dict[str, Any]) -> str:
         try:
             partial_images = int(partial_raw)
         except (TypeError, ValueError):
-            return "[generate_image] partial_images must be an integer"
+            return ToolExecutionText(
+                "[generate_image] partial_images must be an integer",
+                status="failed",
+            )
     if not stream:
         # Models may emit partial_images even for a non-streaming request.
         # It has no effect unless stream=true.
@@ -1105,7 +1110,7 @@ def run_tool(args: dict[str, Any]) -> str:
             stream, partial_images, image_model, provider
         )
         if stream_err:
-            return f"[generate_image] {stream_err}"
+            return ToolExecutionText(f"[generate_image] {stream_err}", status="failed")
     except Exception:
         pass
 
@@ -1150,11 +1155,15 @@ def run_tool(args: dict[str, Any]) -> str:
         try:
             output_compression = int(compression_raw)
         except (TypeError, ValueError):
-            return (
-                "[generate_image] output_compression must be an integer from 0 to 100"
+            return ToolExecutionText(
+                "[generate_image] output_compression must be an integer from 0 to 100",
+                status="failed",
             )
         if not 0 <= output_compression <= 100:
-            return "[generate_image] output_compression must be between 0 and 100"
+            return ToolExecutionText(
+                "[generate_image] output_compression must be between 0 and 100",
+                status="failed",
+            )
         if output_format == "png":
             # PNG does not support this parameter. Ignore model-generated
             # values rather than failing a valid image request.
@@ -1177,19 +1186,24 @@ def run_tool(args: dict[str, Any]) -> str:
             "quality_values", quality, image_model, provider
         )
         if quality_err:
-            return f"[generate_image] {quality_err}"
+            return ToolExecutionText(f"[generate_image] {quality_err}", status="failed")
         format_err = check_image_capability_value(
             "output_formats", output_format, image_model, provider
         )
         if format_err:
-            return f"[generate_image] {format_err}"
+            return ToolExecutionText(f"[generate_image] {format_err}", status="failed")
         background_err = check_image_capability_value(
             "background_values", background, image_model, provider
         )
         if background_err:
-            return f"[generate_image] {background_err}"
+            return ToolExecutionText(
+                f"[generate_image] {background_err}", status="failed"
+            )
         if background == "transparent" and output_format == "jpeg":
-            return "[generate_image] transparent background requires png or webp"
+            return ToolExecutionText(
+                "[generate_image] transparent background requires png or webp",
+                status="failed",
+            )
     except Exception:
         # Capability metadata is advisory; unknown/older llmcapa versions keep
         # the previous permissive behavior.

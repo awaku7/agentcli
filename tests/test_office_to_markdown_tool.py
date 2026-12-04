@@ -43,12 +43,40 @@ def test_converts_docx(repo_tmp_path: Path) -> None:
 
 
 def test_converts_xlsx(repo_tmp_path: Path, monkeypatch) -> None:
-    pytest.importorskip("exstruct")
-    # exstruct's standard mode tries Excel COM on Windows. This test only
-    # needs the openpyxl-backed conversion and must not start Excel, because
-    # an unavailable/busy Excel instance can emit an RPC fatal-exception dump
-    # even though the conversion falls back successfully.
-    monkeypatch.setenv("SKIP_COM_TESTS", "1")
+    # Keep Excel COM out of the unit test. The conversion path still uses
+    # openpyxl for cell values/formats; exstruct's normalized row data is
+    # stubbed so no external Excel process is needed.
+    from uagent.tools import office_to_markdown_tool
+    from uagent.tools import exstruct_tool
+
+    monkeypatch.setattr(
+        office_to_markdown_tool,
+        "_recalculate_xlsx",
+        lambda path, password=None: {
+            "requested": True,
+            "performed": False,
+            "reason": "Excel COM disabled in this test",
+        },
+    )
+
+    class FakeExtractResult:
+        def model_dump(self):
+            return {
+                "sheets": {
+                    "Data": {
+                        "rows": [
+                            {"r": 1, "c": {"0": "Name", "1": "Value"}},
+                            {"r": 2, "c": {"0": "A", "1": 1}},
+                        ]
+                    }
+                }
+            }
+
+    class FakeExstruct:
+        def extract(self, path, **kwargs):
+            return FakeExtractResult()
+
+    monkeypatch.setattr(exstruct_tool, "_import_exstruct", lambda: FakeExstruct())
     pytest.importorskip("openpyxl")
     from openpyxl import Workbook
 

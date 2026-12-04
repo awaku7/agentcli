@@ -5,6 +5,7 @@ from typing import Any
 import importlib
 import sys
 
+from ..runtime.tool_execution_result import ToolExecutionText
 from .i18n_helper import make_tool_translator
 
 _ = make_tool_translator(__file__)
@@ -163,6 +164,8 @@ def run_tool(args: dict[str, Any]) -> str:
             msg += " Stopped before reload: " + ", ".join(sorted(stopped)) + "."
         return msg
     except Exception as e:
-        return f"Error during system reload: {str(e)}"
+        return ToolExecutionText(
+            f"Error during system reload: {str(e)}", status="failed"
+        )
     finally:
         _restore_runtime_boundaries()

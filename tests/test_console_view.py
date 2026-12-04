@@ -1820,11 +1820,14 @@ def test_view_drag_at_the_top_edge_autoscrolls_and_extends():
             assert start_row < press_row - 1
             pipe.send_text("\x1b[<0;1;1m")
             assert _wait_for(
-                lambda: view._app.clipboard.get_data().text.startswith(
-                    f"line {start_row + 1:02d}"
-                )
+                lambda: view._app.clipboard.get_data().text.startswith("line ")
             )
             copied = view._app.clipboard.get_data().text
+            # The repeat task can make one final upward step between the
+            # snapshot above and release, so validate the copied range rather
+            # than requiring a particular first line from that snapshot.
+            copied_start_row = int(copied.splitlines()[0].removeprefix("line "))
+            assert copied_start_row < press_row - 1
             # The press anchored the selection at the start of its
             # line, so the copy ends with the line just above it.
             assert copied.endswith(f"line {press_row:02d}\n")
@@ -1905,10 +1908,12 @@ def test_view_drag_held_at_bottom_edge_keeps_scrolling_without_events():
             pipe.send_text(f"\x1b[<32;1;{bottom_y}M")  # pin, then hold at bottom
             assert _wait_for(lambda: window.vertical_scroll >= 3)
             assert view._output_buffer.selection_state is not None
-            cursor_row, _ = view._output_buffer.document.translate_index_to_position(
-                view._output_buffer.cursor_position
+            assert _wait_for(
+                lambda: view._output_buffer.document.translate_index_to_position(
+                    view._output_buffer.cursor_position
+                )[0]
+                > bottom_y
             )
-            assert cursor_row > bottom_y
             pipe.send_text(f"\x1b[<0;1;{bottom_y}m")
             assert _wait_for(lambda: view._output_control._edge_task is None)
         finally:

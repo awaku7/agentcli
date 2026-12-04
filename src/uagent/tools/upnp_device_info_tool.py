@@ -10,6 +10,7 @@ and device tree (sub-devices).
 import json
 from typing import Any
 
+from ..runtime.tool_execution_result import ToolExecutionText
 from ._upnp_shared import (
     extract_device_items,
     extract_host,
@@ -169,5 +170,7 @@ def run_tool(args: dict[str, Any]) -> str:
             "error": str(exc),
         }
         if output_format == "text":
-            return f"Error fetching {location}: {exc}"
+            return ToolExecutionText(
+                f"Error fetching {location}: {exc}", status="failed"
+            )
         return json.dumps(err_payload, ensure_ascii=False)

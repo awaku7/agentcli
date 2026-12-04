@@ -9,6 +9,7 @@ import asyncio
 import sys
 import os
 from ..env_utils import env_get
+from ..runtime.tool_execution_result import ToolExecutionText
 from typing import Any
 
 from .mcp.client import MCPClient
@@ -503,7 +504,9 @@ def _format_result(result: Any) -> str:
             path = _save_download(str(result.get("filename")), raw_bytes)
             return f"[Saved] {path}"
     except Exception as e:
-        return f"[Error] Failed to save returned file payload: {e}"
+        return ToolExecutionText(
+            f"[Error] Failed to save returned file payload: {e}", status="failed"
+        )
 
     output_parts: list[str] = []
     saved_path: str | None = None

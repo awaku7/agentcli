@@ -12,6 +12,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -19,6 +20,7 @@ import pytest
 from uagent.runtime.execution_broker import TrustedSandboxScope
 from uagent.runtime.sandbox_git_http_broker import GitHttpResponse
 from uagent.runtime.sandbox_git_ipc import GitHttpIPC
+from uagent.runtime.mxc_node_helper import sandbox_git_remote_helper
 
 _HELPERS = (
     Path(__file__).resolve().parents[1]
@@ -58,6 +60,35 @@ def _repository(tmp_path: Path) -> Path:
         cwd=repository,
     )
     return repository
+
+
+def test_serialized_git_session_retries_transient_permission_error(
+    monkeypatch, tmp_path: Path
+) -> None:
+    lock = tmp_path / ".git-ipc-session.lock"
+    real_open = sandbox_git_remote_helper.os.open
+    attempts = 0
+
+    def flaky_open(path, flags, mode=0o777):
+        nonlocal attempts
+        if Path(path) == lock:
+            attempts += 1
+            if attempts == 1:
+                lock.write_bytes(b"")
+                raise PermissionError(13, "Permission denied", str(lock))
+            if attempts == 2:
+                lock.unlink()
+        return real_open(path, flags, mode)
+
+    monkeypatch.setattr(sandbox_git_remote_helper.os, "open", flaky_open)
+
+    with sandbox_git_remote_helper._serialized_git_session(
+        tmp_path, time.monotonic() + 1
+    ):
+        assert lock.exists()
+
+    assert attempts == 2
+    assert not lock.exists()
 
 
 def _bridge_git(

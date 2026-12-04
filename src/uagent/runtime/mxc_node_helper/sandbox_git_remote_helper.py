@@ -167,6 +167,15 @@ def _serialized_git_session(directory: Path, deadline: float):
         except FileExistsError:
             time.sleep(0.01)
             continue
+        except PermissionError:
+            # On Windows, CREATE_NEW can surface a transient access-denied
+            # error while another helper is creating/removing this lock.
+            # Treat it as contention only when the lock path exists; genuine
+            # directory/ACL failures should still propagate immediately.
+            if not lock.exists():
+                raise
+            time.sleep(0.01)
+            continue
         else:
             os.close(fd)
             break

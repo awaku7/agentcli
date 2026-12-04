@@ -260,6 +260,118 @@ def test_translated_tool_errors_keep_explicit_status(monkeypatch) -> None:
     assert getattr(complete, "_uag_execution_status", None) is None
 
 
+def test_upnp_text_error_keeps_explicit_status(monkeypatch) -> None:
+    from uagent.tools import upnp_device_info_tool
+
+    def fail_fetch(*args, **kwargs):
+        raise RuntimeError("offline")
+
+    monkeypatch.setattr(upnp_device_info_tool, "fetch_url_text", fail_fetch)
+
+    result = upnp_device_info_tool.run_tool(
+        {"location": "http://192.0.2.1/description.xml", "fmt": "text"}
+    )
+
+    assert result.startswith("Error fetching http://192.0.2.1/description.xml:")
+    assert result._uag_execution_status == "failed"
+
+
+def test_pdf_export_generation_error_keeps_explicit_status(
+    monkeypatch, tmp_path
+) -> None:
+    from uagent.tools import pdf_export_tool
+
+    log_path = tmp_path / "session.jsonl"
+    log_path.write_text('{"role":"user","content":"hello"}\n', encoding="utf-8")
+
+    def fail_generate(*args, **kwargs):
+        raise RuntimeError("renderer unavailable")
+
+    monkeypatch.setattr(pdf_export_tool, "_generate_pdf_from_html", fail_generate)
+
+    result = pdf_export_tool.run_tool(
+        {"log_path": str(log_path), "output_path": str(tmp_path / "session.pdf")}
+    )
+
+    assert result.startswith("Error generating PDF:")
+    assert result._uag_execution_status == "failed"
+
+
+def test_system_reload_error_keeps_explicit_status(monkeypatch) -> None:
+    from uagent.tools import system_reload_tool
+
+    monkeypatch.setattr(system_reload_tool, "_stop_running_backgrounds", lambda: [])
+    monkeypatch.setattr(system_reload_tool, "_restore_runtime_boundaries", lambda: None)
+    monkeypatch.setattr(
+        system_reload_tool,
+        "sys",
+        SimpleNamespace(modules={"uagent.tools": object()}),
+    )
+
+    def fail_reload(module):
+        raise RuntimeError("reload failed")
+
+    monkeypatch.setattr(system_reload_tool.importlib, "reload", fail_reload)
+
+    result = system_reload_tool.run_tool({})
+
+    assert result == "Error during system reload: reload failed"
+    assert result._uag_execution_status == "failed"
+
+
+def test_generate_image_validation_error_keeps_explicit_status(monkeypatch) -> None:
+    import uagent.llmcapa_util as llmcapa_util
+    from uagent.tools import generate_image_tool
+
+    monkeypatch.setattr(generate_image_tool, "_get_provider", lambda: "openai")
+    monkeypatch.setattr(
+        generate_image_tool,
+        "_get_image_depname",
+        lambda get_env, provider: "gpt-image-1",
+    )
+    monkeypatch.setattr(llmcapa_util, "check_image_output_support", lambda *args: None)
+    monkeypatch.setattr(llmcapa_util, "check_image_size", lambda *args: None)
+
+    result = generate_image_tool.run_tool(
+        {"prompt": "test prompt", "partial_images": "not-an-integer"}
+    )
+
+    assert result == "[generate_image] partial_images must be an integer"
+    assert result._uag_execution_status == "failed"
+
+
+def test_img2img_validation_error_keeps_explicit_status(monkeypatch, tmp_path) -> None:
+    import uagent.llmcapa_util as llmcapa_util
+    from uagent.tools import img2img_tool
+
+    image_path = tmp_path / "input.png"
+    image_path.write_bytes(b"test image")
+    monkeypatch.setattr(img2img_tool, "_provider", lambda: "openai")
+    monkeypatch.setattr(img2img_tool, "_get_model", lambda provider: "gpt-image-1")
+    monkeypatch.setattr(llmcapa_util, "check_image_output_support", lambda *args: None)
+    monkeypatch.setattr(llmcapa_util, "check_image_size", lambda *args: None)
+
+    result = img2img_tool.run_tool(
+        {
+            "img": str(image_path),
+            "prompt": "test edit",
+            "partial_images": "not-an-integer",
+        }
+    )
+
+    assert result == "[img2img] partial_images must be an integer"
+    assert result._uag_execution_status == "failed"
+
+
+def test_mcp_file_payload_error_keeps_explicit_status() -> None:
+    from uagent.tools.handle_mcp_v2_tool import _format_result
+
+    result = _format_result({"data_base64": "!not-base64!", "filename": "x.bin"})
+
+    assert result.startswith("[Error] Failed to save returned file payload:")
+    assert result._uag_execution_status == "failed"
+
+
 def test_powershell_truncation_keeps_localized_failure_status(monkeypatch) -> None:
     from uagent.runtime.history import truncate_output
     from uagent.tools import i18n_helper, pwsh_exec_tool
@@ -1222,8 +1334,14 @@ def test_bacnet_write_describer_is_action_only() -> None:
     assert "42.5" not in text
 
 
-def test_git_ops_describer_shows_operation() -> None:
-    from uagent.tools.git_ops_tool import describe
+def test_git_ops_describer_shows_operation(monkeypatch) -> None:
+    from uagent.tools import git_ops_tool
+
+    def use_english_defaults(_key, *, default, **kwargs):
+        return default % kwargs if kwargs and isinstance(default, str) else default
+
+    monkeypatch.setattr(git_ops_tool, "_", use_english_defaults)
+    describe = git_ops_tool.describe
 
     text = describe({"command": "add", "args": ["src/app.py"]})
     assert "Stage changes" in text

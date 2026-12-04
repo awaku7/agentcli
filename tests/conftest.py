@@ -1,10 +1,15 @@
 from __future__ import annotations
 
+import os
 import shutil
 from pathlib import Path
 from typing import Iterable
 
 import pytest
+
+# Tests that assert default user-facing strings should not inherit the host's
+# system locale. Individual locale tests can still override this explicitly.
+os.environ.setdefault("UAGENT_LANG", "en")
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 TOOLS_DIR = REPO_ROOT / "src" / "uagent" / "tools"
