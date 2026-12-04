@@ -1041,7 +1041,7 @@ class TestPluginSkillsIntegration:
                 "include_invalid": True,
             }
         )
-        items = json.loads(result)
+        items = json.loads(result)["d"]["skills"]
         names = [i.get("name") for i in items]
         assert "hello" in names, f"Expected 'hello' skill, got {names}"
 
@@ -1054,7 +1054,7 @@ class TestPluginSkillsIntegration:
 
         skill_dir = plugin_dir / "skills" / "hello"
         result = run_tool({"skill_dir": str(skill_dir)})
-        doc = json.loads(result)
+        doc = json.loads(result)["d"]
         assert doc["frontmatter"]["name"] == "hello"
         assert "Hello!" in doc["body_markdown"]
 
@@ -1092,7 +1092,7 @@ class TestPluginSkillsIntegration:
                 "recur": True,
             }
         )
-        items = json.loads(result)
+        items = json.loads(result)["d"]["skills"]
         names = [i.get("name") for i in items]
         assert "regular-skill" in names
         assert "hello" not in names
@@ -1141,7 +1141,7 @@ class TestPluginSkillsIntegration:
                 "recur": True,
             }
         )
-        items = json.loads(result)
+        items = json.loads(result)["d"]["skills"]
         names = [i.get("name") for i in items]
         assert "hello" in names
         assert "goodbye" in names
