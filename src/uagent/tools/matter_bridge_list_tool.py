@@ -324,8 +324,6 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
     cache_key = ":".join([str(args.get("bridge", "") or "")])
     cached = matter_cache_get("matter_bridge_list", cache_key)
     if cached is not None:
-        if str(args.get("fmt") or "json").lower() == "text":
-            return _format_text(cached)
         return json.dumps(cached, ensure_ascii=False)
     try:
         bridges_raw, source = _load_bridges_payload()
