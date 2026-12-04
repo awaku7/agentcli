@@ -637,3 +637,42 @@ def test_directory_delete_gets_only_one_confirmation(monkeypatch, tmp_path):
     safe_file_ops.safe_delete_path(str(folder))
     assert calls == [(str(folder), "delete_dir")]
     assert not folder.exists()
+
+
+def test_a2a_turn_confirmation_denies_without_asking(monkeypatch):
+    """An A2A task has no local user to answer a confirmation.
+
+    The callback must deny at once instead of routing to the
+    human_ask queue, which nobody in the server process feeds: the
+    ask would block for its full timeout (300 s by default) and the
+    tool would be denied anyway.
+    """
+    from uagent import core
+    from uagent.tools import tool_policy
+
+    monkeypatch.setattr(core, "_is_web", False, raising=False)
+    monkeypatch.delenv("UAGENT_CONFIRM_TOOLS", raising=False)
+    seen = []
+    monkeypatch.setattr(
+        "uagent.tools.human_ask_tool.run_tool",
+        lambda req: seen.append(req)
+        or json.dumps({"user_reply": "yes", "cancelled": False}),
+    )
+    turn = TurnContext(
+        principal_id="remote-user",
+        room_id="",
+        project_id="project",
+        session_id="a2a-session",
+        entry_point="a2a",
+        authenticated=True,
+        authn_kind="bearer",
+    )
+    tool_policy.reset_confirmation_grants()
+    try:
+        with bind_turn_context(turn):
+            assert not tool_policy.default_confirmation_callback(
+                "delete_file", {}, tool_policy.policy_for("delete_file")
+            )
+    finally:
+        tool_policy.reset_confirmation_grants()
+    assert seen == []

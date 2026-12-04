@@ -557,6 +557,12 @@ def default_confirmation_callback(
         web_turn = turn is not None and turn.entry_point == "web"
         if getattr(core, "_is_web", False) and not web_turn:
             return False
+        if turn is not None and turn.entry_point == "a2a":
+            # A2A tasks are remote ingress: nobody in the server
+            # process can answer a console confirmation, and the
+            # human_ask queue would only wait out its full timeout
+            # before denying anyway. Deny at once (fail-closed).
+            return False
 
         request = {
             "message": confirmation_message,
