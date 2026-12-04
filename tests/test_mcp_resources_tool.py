@@ -29,7 +29,7 @@ def test_mcp_resources_reads_with_shared_client(monkeypatch) -> None:
         }
     )
 
-    assert json.loads(output)["contents"][0]["text"] == "hello"
+    assert json.loads(output)["d"]["contents"][0]["text"] == "hello"
     assert captured["action"] == "read"
     assert captured["uri"] == "file:///README.md"
     assert captured["connection"]["protocol_mode"] == "stateless"

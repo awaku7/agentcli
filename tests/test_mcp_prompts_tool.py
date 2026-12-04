@@ -38,7 +38,7 @@ def test_mcp_prompts_gets_with_shared_client(monkeypatch) -> None:
         }
     )
 
-    assert json.loads(output)["messages"][0]["content"] == "hello"
+    assert json.loads(output)["d"]["messages"][0]["content"] == "hello"
     assert captured["action"] == "get"
     assert captured["name"] == "summarize"
     assert captured["arguments"] == {"style": "short"}

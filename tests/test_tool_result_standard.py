@@ -420,3 +420,44 @@ def test_screenshot_uses_output_path_argument() -> None:
     props = screenshot_tool.TOOL_SPEC["function"]["parameters"]["properties"]
     assert "output_path" in props
     assert "file_path" not in props
+
+
+def test_batch13_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in (
+        "mcp_tools_list",
+        "skills_install",
+        "skills_mp_search",
+        "skills_uninstall",
+        "office_to_markdown",
+        "parse_eml",
+        "markitdown",
+        "parse_feed",
+        "mcp_prompts",
+        "mcp_resources",
+        "mcp_server_discover",
+        "skills_read_file",
+        "skills_validate",
+        "exstruct",
+        "finish_skill",
+        "read_pptx_pdf",
+    ):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+
+
+def test_mcp_prompts_bad_action_is_invalid_args() -> None:
+    from uagent.tools import mcp_prompts_tool
+
+    payload = json.loads(mcp_prompts_tool.run_tool({"action": "bogus"}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_finish_skill_uses_the_envelope() -> None:
+    from uagent.tools import finish_skill_tool
+
+    payload = json.loads(finish_skill_tool.run_tool({"message": "done"}))
+    assert payload["ok"] is True
+    assert payload["msg"] == "done"
