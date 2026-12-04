@@ -4,6 +4,7 @@ import os
 from typing import Any
 
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 from .pagination_util import paginate_results
 
 _ = make_tool_translator(__file__)
@@ -15,6 +16,9 @@ TOOL_SPEC: dict[str, Any] = {
     "load_order": -1,
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "x_parallel_safe": True,
     "function": {
         "name": "list_dir",
@@ -170,17 +174,20 @@ def run_tool(args: dict[str, Any]) -> str:
     root_abs = os.path.abspath(root_path)
 
     if not os.path.isdir(root_abs):
-        return (
+        return make_std_response(
+            False,
             _("err.not_a_dir", default="Error: not a directory: {path}").format(
                 path=root_abs
             )
-            + " (does not exist or is not a directory)"
+            + " (does not exist or is not a directory)",
+            status="invalid_args",
         )
 
     all_entries = _scan_dir(root_abs, show_hidden)
 
     if not all_entries:
-        return _("msg.empty_dir", default="(empty directory)")
+        _text = _("msg.empty_dir", default="(empty directory)")
+        return make_std_response(True, _text, {"text": _text})
 
     # Paginate
     page_entries, page, total_pages, total_results = paginate_results(
@@ -207,10 +214,11 @@ def run_tool(args: dict[str, Any]) -> str:
         total=total_results,
     )
 
-    return (
+    _text = (
         _("msg.path", default="Path: {path}").format(path=root_abs)
         + "\n"
         + header
         + "\n"
         + "\n".join(lines)
     )
+    return make_std_response(True, _text.splitlines()[0], {"text": _text})

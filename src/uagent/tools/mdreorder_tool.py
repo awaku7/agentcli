@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from uagent.tools.i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -119,11 +120,15 @@ def _reorder_tree(src: dict[str, Any], ref: dict[str, Any], drop_extras: bool) -
             _reorder_tree(child, ref_child, drop_extras)
 
 
-def run_tool(args: dict[str, Any]) -> str:
+def _run_tool_impl(args: dict[str, Any]) -> str:
     """Reorder markdown sections to match a reference outline."""
     path_raw = str(args.get("path", "")).strip()
     if not path_raw:
-        return _("err.path_required", default="Error: 'path' is required.")
+        return make_std_response(
+            False,
+            _("err.path_required", default="Error: 'path' is required."),
+            status="invalid_args",
+        )
     path = Path(path_raw)
 
     reference_path_raw = str(args.get("reference_path", "")).strip()
@@ -133,14 +138,18 @@ def run_tool(args: dict[str, Any]) -> str:
     drop_extras = bool(args.get("drop_extras", True))
 
     if not path.exists():
-        return _(
-            "err.file_not_found", default="Error: File not found: {path}", path=path
+        return make_std_response(
+            False,
+            _("err.file_not_found", default="Error: File not found: {path}", path=path),
         )
     if reference_path is not None and not reference_path.exists():
-        return _(
-            "err.reference_not_found",
-            default="Error: Reference file not found: {reference_path}",
-            reference_path=reference_path,
+        return make_std_response(
+            False,
+            _(
+                "err.reference_not_found",
+                default="Error: Reference file not found: {reference_path}",
+                reference_path=reference_path,
+            ),
         )
 
     source_text = path.read_text(encoding="utf-8")
@@ -173,6 +182,9 @@ def run_tool(args: dict[str, Any]) -> str:
 TOOL_SPEC: dict[str, Any] = {
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "function": {
         "name": "mdreorder_tool",
         "description": _(
@@ -225,3 +237,38 @@ TOOL_SPEC: dict[str, Any] = {
         },
     },
 }
+
+
+def run_tool(args: dict[str, Any]) -> str:
+    """Tool boundary: JSON payloads become the standard envelope and
+    site-converted error envelopes pass through untouched."""
+    raw = _run_tool_impl(args)
+    try:
+        payload = json.loads(raw)
+    except (ValueError, TypeError):
+        payload = None
+    if isinstance(payload, dict):
+        if "ok" in payload and "msg" in payload:
+            return raw
+        data = {
+            key: value
+            for key, value in payload.items()
+            if key not in ("ok", "message", "error")
+        }
+        if isinstance(payload.get("error"), dict):
+            data["error"] = payload["error"]
+        message = payload.get("message")
+        if not (isinstance(message, str) and message):
+            message = str(payload.get("error") or "error")
+        status = None
+        err = payload.get("error")
+        if isinstance(err, str):
+            if err == "invalid_argument":
+                status = "invalid_args"
+            elif err == "timeout":
+                status = "timeout"
+        return make_std_response(
+            bool(payload.get("ok", True)), message, data, status=status
+        )
+    text = raw if isinstance(raw, str) else str(raw)
+    return make_std_response(False, text)

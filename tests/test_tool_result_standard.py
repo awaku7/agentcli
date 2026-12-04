@@ -420,3 +420,46 @@ def test_screenshot_uses_output_path_argument() -> None:
     props = screenshot_tool.TOOL_SPEC["function"]["parameters"]["properties"]
     assert "output_path" in props
     assert "file_path" not in props
+
+
+def test_batch14_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in (
+        "apply_patch",
+        "binary_edit",
+        "diff_files",
+        "git_review",
+        "file_grep",
+        "mdreorder",
+        "list_dir",
+        "rename_path",
+        "search_files",
+    ):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+    # semantic_search_files sets TOOL_SPEC to None when the feature is
+    # unavailable in the environment; its enabled spec carries the mark.
+    for name in ("semantic_search_files", "index_files"):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        if module.TOOL_SPEC is not None:
+            assert module.TOOL_SPEC.get("std") == 1, name
+
+
+def test_list_dir_uses_the_envelope(tmp_path) -> None:
+    from uagent.tools import list_dir_tool
+
+    payload = json.loads(list_dir_tool.run_tool({"path": str(tmp_path)}))
+    assert payload["ok"] is True
+    assert "text" in payload["d"]
+
+
+def test_rename_path_missing_source_fails_in_the_envelope(tmp_path) -> None:
+    from uagent.tools import rename_path_tool
+
+    payload = json.loads(
+        rename_path_tool.run_tool(
+            {"src": str(tmp_path / "nope.txt"), "dst": str(tmp_path / "x.txt")}
+        )
+    )
+    assert payload["ok"] is False

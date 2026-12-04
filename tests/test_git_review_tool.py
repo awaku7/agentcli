@@ -22,7 +22,7 @@ def test_secret_scan_returns_kind_without_secret_value(tmp_path, monkeypatch):
 
     result = json.loads(git_review_tool.run_tool({"scan_secrets": True}))
     assert result["ok"] is True
-    assert result["secret_findings"][0]["kind"] == "provider_key"
+    assert result["d"]["secret_findings"][0]["kind"] == "provider_key"
     assert "abcdefghijklmnop" not in json.dumps(result)
 
 
@@ -37,7 +37,7 @@ def test_tracked_modified_file_is_scanned(monkeypatch, tmp_path):
     )
     monkeypatch.setattr(git_review_tool, "_run_git", lambda args: (True, "", ""))
     result = json.loads(git_review_tool.run_tool({"scan_secrets": True}))
-    assert result["secret_findings"]
+    assert result["d"]["secret_findings"]
 
 
 def test_test_candidates_find_conventional_pytest(tmp_path, monkeypatch):
@@ -54,4 +54,4 @@ def test_test_candidates_find_conventional_pytest(tmp_path, monkeypatch):
 def test_invalid_max_files_is_structured_error():
     result = json.loads(git_review_tool.run_tool({"max_files": 0}))
     assert result["ok"] is False
-    assert "max_files" in result["error"]
+    assert "max_files" in result["msg"]
