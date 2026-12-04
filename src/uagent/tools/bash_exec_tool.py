@@ -9,6 +9,7 @@ from typing import Any
 from urllib.parse import urlparse
 
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 from .safe_exec_ops import confirm_if_needed, decide_cmd_exec
 
 _ = make_tool_translator(__file__)
@@ -58,6 +59,9 @@ TOOL_SPEC: dict[str, Any] = {
     "type": "function",
     # Shell execution remains opt-in even when the backend is available.
     "tool_level": 1 if _TOOL_AVAILABLE else -1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "function": {
         "name": "bash_exec",
         "description": _(
@@ -367,31 +371,45 @@ def _timeout_seconds() -> float:
 def run_tool(args: dict[str, Any]) -> str:
     command = str(args.get("command", "") or "")
     if not command:
-        raise ValueError("command is required")
+        return make_std_response(False, "command is required", status="invalid_args")
 
     policy_reason = _policy_block_reason(command)
     if policy_reason:
-        return _(
-            "err.blocked",
-            default="[bash_exec blocked] %(reason)s",
-        ) % {"reason": policy_reason}
+        return make_std_response(
+            False,
+            _(
+                "err.blocked",
+                default="[bash_exec blocked] %(reason)s",
+            )
+            % {"reason": policy_reason},
+            status="policy",
+        )
 
     if not _TOOL_AVAILABLE:
-        return _(
-            "err.unavailable",
-            default="This tool is available on Unix-like systems with bash installed.",
+        return make_std_response(
+            False,
+            _(
+                "err.unavailable",
+                default="This tool is available on Unix-like systems with bash installed.",
+            ),
+            status="denied",
         )
 
     decision = decide_cmd_exec(command, require_confirm_for_shell_metachar=True)
     if not decision.allowed:
-        return _(
-            "err.blocked",
-            default="[bash_exec blocked] %(reason)s",
-        ) % {"reason": decision.reason}
+        return make_std_response(
+            False,
+            _(
+                "err.blocked",
+                default="[bash_exec blocked] %(reason)s",
+            )
+            % {"reason": decision.reason},
+            status="policy",
+        )
 
     confirm_err = confirm_if_needed(decision)
     if confirm_err is not None:
-        return confirm_err
+        return make_std_response(False, confirm_err, status="cancelled")
 
     try:
         p = subprocess.run(
@@ -402,27 +420,36 @@ def run_tool(args: dict[str, Any]) -> str:
             timeout=_timeout_seconds(),
         )
     except subprocess.TimeoutExpired:
-        return _(
-            "err.timeout",
-            default="[bash_exec timeout] command exceeded the configured timeout: {seconds}s",
-        ).format(seconds=_timeout_seconds())
+        return make_std_response(
+            False,
+            _(
+                "err.timeout",
+                default="[bash_exec timeout] command exceeded the configured timeout: {seconds}s",
+            ).format(seconds=_timeout_seconds()),
+            status="timeout",
+        )
     except Exception as e:
-        return _(
-            "err.exception",
-            default="[bash_exec error] %(type)s: %(message)s",
-        ) % {"type": type(e).__name__, "message": str(e)}
+        return make_std_response(
+            False,
+            _(
+                "err.exception",
+                default="[bash_exec error] %(type)s: %(message)s",
+            )
+            % {"type": type(e).__name__, "message": str(e)},
+        )
 
     out = p.stdout or ""
     err = p.stderr or ""
 
     if p.returncode != 0:
-        return _(
-            "err.returncode",
-            default="[bash_exec]\n(returncode=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
-        ) % {
-            "code": p.returncode,
-            "stdout": out,
-            "stderr": err,
-        }
+        return make_std_response(
+            False,
+            f"[bash_exec] returncode={p.returncode}",
+            {"returncode": p.returncode, "stdout": out, "stderr": err},
+        )
 
-    return "[bash_exec]\n" + out
+    return make_std_response(
+        True,
+        out.splitlines()[0] if out else "[bash_exec] (no output)",
+        {"returncode": 0, "stdout": out, "stderr": err},
+    )

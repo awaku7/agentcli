@@ -6,9 +6,9 @@ import sys
 import tempfile
 from typing import Any
 
-from ..runtime.tool_execution_result import ToolExecutionText
 from .context import get_callbacks
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -20,6 +20,9 @@ TOOL_SPEC: dict[str, Any] = {
     "computer_use_conflict": True,
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "function": {
         "name": "python_exec",
         "description": _(
@@ -97,14 +100,13 @@ def _run_python_code(args: dict[str, Any], cb: Any) -> str:
             env=child_env,
         )
     except subprocess.TimeoutExpired:
-        return ToolExecutionText(
+        return make_std_response(
+            False,
             f"[python_exec timeout] Did not finish within {cb.python_exec_timeout_ms / 1000:.0f} seconds",
             status="timeout",
         )
     except Exception as e:
-        return ToolExecutionText(
-            f"[python_exec error] {type(e).__name__}: {e}", status="failed"
-        )
+        return make_std_response(False, f"[python_exec error] {type(e).__name__}: {e}")
     finally:
         try:
             if "tmp_path" in locals() and os.path.exists(tmp_path):
@@ -116,35 +118,28 @@ def _run_python_code(args: dict[str, Any], cb: Any) -> str:
     err_str = proc.stderr or ""
 
     if proc.returncode != 0:
-        msg = "\n".join(
-            [
-                f"[python_exec error] returncode={proc.returncode}",
-                "STDOUT:",
-                out_str,
-                "STDERR:",
-                err_str,
-            ]
+        return make_std_response(
+            False,
+            f"[python_exec error] returncode={proc.returncode}",
+            {"returncode": proc.returncode, "stdout": out_str, "stderr": err_str},
         )
-        if cb.truncate_output is not None:
-            return ToolExecutionText(
-                cb.truncate_output("python_exec", msg, 400_000), status="failed"
-            )
-        return ToolExecutionText(msg, status="failed")
 
-    if not out_str.strip():
-        out_str = "(no output)"
-    if err_str.strip():
-        out_str += "\n[stderr]\n" + err_str
-
+    display = out_str if out_str.strip() else "(no output)"
     if cb.truncate_output is not None:
-        return ToolExecutionText(cb.truncate_output("python_exec", out_str, 400_000))
-    return ToolExecutionText(out_str)
+        display = cb.truncate_output("python_exec", display, 400_000)
+    return make_std_response(
+        True,
+        display.splitlines()[0] if display else "(no output)",
+        {"returncode": 0, "stdout": out_str, "stderr": err_str},
+    )
 
 
 def run_tool(args: dict[str, Any]) -> str:
     cb = get_callbacks()
     if "code" not in args:
-        return _("[python_exec error] Provide 'code'.")
+        return make_std_response(
+            False, _("[python_exec error] Provide 'code'."), status="invalid_args"
+        )
     return _run_python_code(args, cb)
 
 

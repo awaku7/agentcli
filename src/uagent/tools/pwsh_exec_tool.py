@@ -2,7 +2,7 @@ from __future__ import annotations
 
 # tools/pwsh_exec_tool.py
 from .i18n_helper import make_tool_translator
-from ..runtime.tool_execution_result import ToolExecutionText
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -57,6 +57,9 @@ TOOL_SPEC: dict[str, Any] = {
     "computer_use_conflict": True,
     "type": "function",
     "tool_level": -1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "function": {
         "name": "pwsh_exec",
         "description": _(
@@ -136,15 +139,25 @@ def run_tool(args: dict[str, Any]) -> str:
     shell = _choose_shell(args.get("shell", ""))
 
     if not command:
-        return _(
-            "err.command_required", default="[pwsh_exec error] 'command' is required"
+        return make_std_response(
+            False,
+            _(
+                "err.command_required",
+                default="[pwsh_exec error] 'command' is required",
+            ),
+            status="invalid_args",
         )
 
     if not shutil.which(shell):
-        return _(
-            "err.shell_not_found",
-            default="[pwsh_exec error] PowerShell executable not found: %(shell)s",
-        ) % {"shell": shell}
+        return make_std_response(
+            False,
+            _(
+                "err.shell_not_found",
+                default="[pwsh_exec error] PowerShell executable not found: %(shell)s",
+            )
+            % {"shell": shell},
+            status="denied",
+        )
 
     ps_prefix = (
         "[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; "
@@ -155,14 +168,19 @@ def run_tool(args: dict[str, Any]) -> str:
     if decide_cmd_exec is not None:
         decision = decide_cmd_exec(command, require_confirm_for_shell_metachar=False)
         if not decision.allowed:
-            return _(
-                "err.blocked",
-                default="[pwsh_exec blocked] %(reason)s",
-            ) % {"reason": decision.reason}
+            return make_std_response(
+                False,
+                _(
+                    "err.blocked",
+                    default="[pwsh_exec blocked] %(reason)s",
+                )
+                % {"reason": decision.reason},
+                status="policy",
+            )
         if decision.require_confirm and confirm_if_needed is not None:
             err = confirm_if_needed(decision)
             if err is not None:
-                return err
+                return make_std_response(False, err, status="cancelled")
 
     # Do not inherit the host stdin. Interactive CLI treats empty readline as EOF
     # and exits; a child PowerShell that shares stdin can trigger that path.
@@ -201,48 +219,53 @@ def run_tool(args: dict[str, Any]) -> str:
         else:
             proc = subprocess.run(**run_kwargs)
     except subprocess.TimeoutExpired:
-        return _(
-            "err.timeout",
-            default="[pwsh_exec timeout] did not finish within %(seconds)s seconds",
-        ) % {"seconds": cb.cmd_exec_timeout_ms / 1000.0}
+        return make_std_response(
+            False,
+            _(
+                "err.timeout",
+                default="[pwsh_exec timeout] did not finish within %(seconds)s seconds",
+            )
+            % {"seconds": cb.cmd_exec_timeout_ms / 1000.0},
+            status="timeout",
+        )
     except (KeyboardInterrupt, SubprocessInterrupted):
         # The wait was interrupted (console interrupt on the main thread,
         # or the interrupt flag via run_interruptible on a worker
         # thread). A tool must return a result, not terminate the agent
         # process, so convert it to an explicit response.
-        return _(
-            "err.interrupted",
-            default="[pwsh_exec interrupted] PowerShell command was interrupted",
+        return make_std_response(
+            False,
+            _(
+                "err.interrupted",
+                default="[pwsh_exec interrupted] PowerShell command was interrupted",
+            ),
+            status="cancelled",
         )
     except Exception as e:
-        return _(
-            "err.exception",
-            default="[pwsh_exec error] %(type)s: %(message)s",
-        ) % {"type": type(e).__name__, "message": str(e)}
+        return make_std_response(
+            False,
+            _(
+                "err.exception",
+                default="[pwsh_exec error] %(type)s: %(message)s",
+            )
+            % {"type": type(e).__name__, "message": str(e)},
+        )
 
     out_str = proc.stdout or ""
     err_str = proc.stderr or ""
 
     if proc.returncode != 0:
-        msg = _(
-            "err.returncode",
-            default="[pwsh_exec error] returncode=%(code)s\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
-        ) % {
-            "code": proc.returncode,
-            "stdout": out_str,
-            "stderr": err_str,
-        }
-        if cb.truncate_output is not None:
-            return ToolExecutionText(
-                cb.truncate_output("pwsh_exec", msg, 400_000), status="failed"
-            )
-        return msg
+        return make_std_response(
+            False,
+            f"[pwsh_exec error] returncode={proc.returncode}",
+            {"returncode": proc.returncode, "stdout": out_str, "stderr": err_str},
+        )
 
-    if not out_str.strip():
-        out_str = "(no output)"
-    if err_str.strip():
-        out_str += f"\n[stderr]\n{err_str}"
-
+    display = out_str if out_str.strip() else "(no output)"
     if cb.truncate_output is not None:
-        return ToolExecutionText(cb.truncate_output("pwsh_exec", out_str, 400_000))
-    return ToolExecutionText(out_str)
+        display = cb.truncate_output("pwsh_exec", display, 400_000)
+    return make_std_response(
+        True,
+        display.splitlines()[0] if display else "(no output)",
+        {"returncode": 0, "stdout": out_str, "stderr": err_str},
+    )

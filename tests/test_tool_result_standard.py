@@ -420,3 +420,41 @@ def test_screenshot_uses_output_path_argument() -> None:
     props = screenshot_tool.TOOL_SPEC["function"]["parameters"]["properties"]
     assert "output_path" in props
     assert "file_path" not in props
+
+
+def test_batch12_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in (
+        "python_compile",
+        "http_request",
+        "search_web",
+        "zip_ops",
+        "bash_exec",
+        "pwsh_exec",
+        "python_exec",
+        "spawn_process",
+    ):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+
+
+def test_bash_exec_envelope_reports_returncode() -> None:
+    from uagent.tools import bash_exec_tool
+
+    ok_payload = json.loads(bash_exec_tool.run_tool({"command": "echo hello-std"}))
+    assert ok_payload["ok"] is True
+    assert ok_payload["d"]["returncode"] == 0
+    assert "hello-std" in ok_payload["d"]["stdout"]
+
+    bad_payload = json.loads(bash_exec_tool.run_tool({"command": "exit 3"}))
+    assert bad_payload["ok"] is False
+    assert bad_payload["d"]["returncode"] == 3
+
+
+def test_python_exec_envelope_reports_stdout() -> None:
+    from uagent.tools import python_exec_tool
+
+    payload = json.loads(python_exec_tool.run_tool({"code": "print('hello-std')"}))
+    assert payload["ok"] is True
+    assert "hello-std" in payload["d"]["stdout"]

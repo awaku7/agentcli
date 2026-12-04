@@ -6,6 +6,7 @@ import subprocess
 from typing import Any
 
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -54,6 +55,9 @@ TOOL_SPEC: dict[str, Any] = {
     },
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
 }
 
 
@@ -84,7 +88,7 @@ def run_tool(args: dict[str, Any]) -> str:
     print(raw)
     err = _validate_command(raw)
     if err is not None:
-        return err
+        return make_std_response(False, err, status="invalid_args")
 
     # Execute
     try:
@@ -106,14 +110,16 @@ def run_tool(args: dict[str, Any]) -> str:
                 stderr=subprocess.DEVNULL,
             )
 
-        return (
+        _text = (
             "[spawn_process] Tried to start a process with the following command:\n"
             f"{cmdline}"
         )
+        return make_std_response(True, _text.splitlines()[0], {"text": _text})
     except Exception as e:
         # return command line for debugging
-        return (
+        _text = (
             "[spawn_process error] Exception occurred while executing the command.\n"
             f"command={raw!r}\n"
             f"error={type(e).__name__}: {e}"
         )
+        return make_std_response(False, _text.splitlines()[0], {"text": _text})
