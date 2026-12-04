@@ -463,6 +463,9 @@ def _prompt_user_web(
     try:
         data = json.loads(raw) if str(raw).strip().startswith("{") else {}
         if isinstance(data, dict):
+            if isinstance(data.get("d"), dict):
+                # Standard envelope: the reply fields live in d.
+                data = data["d"]
             answer = str(data.get("user_reply") or data.get("display_reply") or "")
             cancelled = bool(data.get("cancelled"))
         else:

@@ -813,6 +813,9 @@ def _handle_cmd_rm(arg: str, *, tr: Any) -> bool:
         ).format(count=len(matches), paths="\n".join(matches))
         res_json = human_ask({"message": confirm_msg})
         res = json.loads(res_json)
+        if isinstance(res, dict) and isinstance(res.get("d"), dict):
+            # Standard envelope: the reply lives in d.
+            res = res["d"]
         user_reply = res.get("user_reply", "")
         cancelled = bool(res.get("cancelled", False))
         if cancelled or _confirmation_reply_kind(user_reply) != "yes":

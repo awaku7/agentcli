@@ -773,6 +773,9 @@ def _handle_cmd_skills(
                     raise ValueError(
                         f"human_ask returned invalid JSON: {str(sel_json).strip()[:300]!r}"
                     ) from exc
+                if isinstance(sel, dict) and isinstance(sel.get("d"), dict):
+                    # Standard envelope: the reply lives in d.
+                    sel = sel["d"]
                 user_reply = unicodedata.normalize(
                     "NFKC", (sel.get("user_reply") or "")
                 ).strip()
@@ -818,6 +821,9 @@ def _handle_cmd_skills(
             raise ValueError(
                 f"human_ask returned invalid JSON: {str(conf_json).strip()[:300]!r}"
             ) from exc
+        if isinstance(conf, dict) and isinstance(conf.get("d"), dict):
+            # Standard envelope: the reply lives in d.
+            conf = conf["d"]
         conf_reply = (conf.get("user_reply") or "").strip().lower()
         if conf_reply not in ("y", "yes"):
             print(_("[skills] Cancelled."))
@@ -1010,6 +1016,9 @@ def _confirm_clean_delete(
         }
         res_json = human_ask({"message": f"{cmd} {body}"})
         res = json.loads(res_json)
+        if isinstance(res, dict) and isinstance(res.get("d"), dict):
+            # Standard envelope: the reply lives in d.
+            res = res["d"]
         user_reply = (res.get("user_reply") or "").strip().lower()
         if user_reply not in ("y", "yes"):
             print(_("[clean] Cancelled."))
@@ -1177,6 +1186,9 @@ def _handle_sqlite_clean(*, core: Any, threshold: int) -> bool:
             }
         )
         parsed = response if isinstance(response, dict) else json.loads(response)
+        if isinstance(parsed, dict) and isinstance(parsed.get("d"), dict):
+            # Standard envelope: the reply lives in d.
+            parsed = parsed["d"]
         if str(parsed.get("user_reply") or "").strip().lower() not in {"y", "yes"}:
             print("[clean] Cancelled.")
             return True
@@ -1272,6 +1284,9 @@ def _prepend_loaded_log_to_current(
         }
         res_json2 = human_ask({"message": f"{cmd} {body}"})
         res2 = json.loads(res_json2)
+        if isinstance(res2, dict) and isinstance(res2.get("d"), dict):
+            # Standard envelope: the reply lives in d.
+            res2 = res2["d"]
         user_reply2 = (res2.get("user_reply") or "").strip().lower()
         if user_reply2 not in ("y", "yes"):
             print(_("[load] Prepend to current log was cancelled."))

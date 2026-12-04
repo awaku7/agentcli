@@ -458,3 +458,71 @@ def test_secret_mask_covers_enveloped_password_replies() -> None:
     )
     masked = mask_message({"content": raw})
     assert "p@ssw0rd-value" not in json.dumps(masked)
+
+
+def _enveloped_reply(reply: str) -> str:
+    return json.dumps(
+        {
+            "ok": True,
+            "msg": reply,
+            "d": {"user_reply": reply, "display_reply": reply, "cancelled": False},
+        }
+    )
+
+
+def test_confirmation_callback_unwraps_enveloped_reply(monkeypatch) -> None:
+    from uagent import core
+    from uagent.runtime.identity_context import TurnContext, bind_turn_context
+    from uagent.tools import tool_policy
+
+    monkeypatch.setattr(core, "_is_web", False, raising=False)
+    monkeypatch.delenv("UAGENT_CONFIRM_TOOLS", raising=False)
+    monkeypatch.setattr(
+        "uagent.tools.human_ask_tool.run_tool",
+        lambda req: _enveloped_reply("yes"),
+    )
+    turn = TurnContext(
+        principal_id="local-user",
+        room_id="",
+        project_id="project",
+        session_id="session-envelope",
+        entry_point="cli",
+        authenticated=True,
+        authn_kind="local",
+    )
+    tool_policy.reset_confirmation_grants()
+    try:
+        with bind_turn_context(turn):
+            assert tool_policy.default_confirmation_callback(
+                "delete_file", {}, tool_policy.policy_for("delete_file")
+            )
+    finally:
+        tool_policy.reset_confirmation_grants()
+
+
+def test_credential_ask_user_unwraps_enveloped_reply(monkeypatch) -> None:
+    from uagent import util_cmd_credentials
+
+    monkeypatch.setattr(
+        "uagent.tools.run_tool",
+        lambda name, args: _enveloped_reply("secret-value"),
+    )
+    assert util_cmd_credentials._ask_user(None, "token:") == "secret-value"
+
+
+def test_password_helpers_unwrap_enveloped_reply(monkeypatch) -> None:
+    import importlib
+
+    monkeypatch.setattr(
+        "uagent.tools.human_ask_tool.run_tool",
+        lambda args: _enveloped_reply(" pw-value "),
+    )
+    for name in (
+        "excel_ops_tool",
+        "exstruct_tool",
+        "read_pptx_pdf_tool",
+        "recalc_excel_tool",
+        "document_extract_tool",
+    ):
+        module = importlib.import_module(f"uagent.tools.{name}")
+        assert module._prompt_for_password("file.xlsx") == "pw-value", name

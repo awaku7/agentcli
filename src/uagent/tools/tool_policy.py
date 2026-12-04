@@ -589,6 +589,9 @@ def default_confirmation_callback(
             from .human_ask_tool import run_tool as human_ask
 
             result = json.loads(human_ask(request))
+        if isinstance(result, dict) and isinstance(result.get("d"), dict):
+            # Standard envelope: the reply fields live in d.
+            result = result["d"]
         if result.get("auto_pilot_skipped") or result.get("cancelled"):
             return False
         reply_kind = _confirmation_reply_kind(result.get("user_reply", ""))
