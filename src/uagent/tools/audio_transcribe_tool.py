@@ -228,6 +228,25 @@ def _model(provider: str) -> str:
     )
 
 
+def _openai_response_format(model: str) -> str:
+    """Pick an upstream transcription ``response_format`` the model supports.
+
+    This only chooses the format requested from the transcription API;
+    the tool result itself always uses the standard envelope. The
+    gpt-4o transcribe family rejects ``verbose_json``:
+    ``gpt-4o-transcribe`` and ``gpt-4o-mini-transcribe`` (including
+    dated variants) accept only ``json``, and
+    ``gpt-4o-transcribe-diarize`` accepts ``json`` / ``text`` /
+    ``diarized_json``. Other models (``whisper-1``, ``gpt-transcribe``,
+    ...) support ``verbose_json``, which also carries the language and
+    duration fields this tool reports.
+    """
+    name = (model or "").strip().lower()
+    if name.startswith(("gpt-4o-transcribe", "gpt-4o-mini-transcribe")):
+        return "json"
+    return "verbose_json"
+
+
 def _ssl_verify_enabled() -> bool:
     """Match Grok HTTP SSL policy: honor util_providers + UAGENT_SSL_VERIFY."""
     try:
@@ -733,7 +752,7 @@ def run_tool(args: dict[str, Any]) -> str:
             transcribe_kwargs["language"] = language
         if prompt:
             transcribe_kwargs["prompt"] = prompt
-        transcribe_kwargs["response_format"] = "verbose_json"
+        transcribe_kwargs["response_format"] = _openai_response_format(model)
 
         try:
             with transcribe_kwargs["file"] as fin:

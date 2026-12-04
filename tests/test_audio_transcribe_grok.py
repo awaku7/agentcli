@@ -148,6 +148,57 @@ class TestGrokSttHttp:
                 )
 
 
+class TestOpenAiResponseFormat:
+    @pytest.mark.parametrize(
+        ("model", "expected"),
+        [
+            ("gpt-4o-transcribe", "json"),
+            ("gpt-4o-mini-transcribe", "json"),
+            ("gpt-4o-mini-transcribe-2025-12-15", "json"),
+            ("gpt-4o-transcribe-diarize", "json"),
+            ("GPT-4o-Transcribe", "json"),
+            ("whisper-1", "verbose_json"),
+            ("gpt-transcribe", "verbose_json"),
+            ("some-azure-deployment", "verbose_json"),
+        ],
+    )
+    def test_response_format_per_model(self, model: str, expected: str) -> None:
+        assert att._openai_response_format(model) == expected
+
+    @pytest.mark.parametrize(
+        ("model", "expected"),
+        [
+            ("gpt-4o-transcribe", "json"),
+            ("whisper-1", "verbose_json"),
+        ],
+    )
+    def test_run_tool_requests_a_supported_format(
+        self, monkeypatch, tmp_path: Path, model: str, expected: str
+    ) -> None:
+        from types import SimpleNamespace
+
+        monkeypatch.setenv("UAGENT_AUDIO_TRANSCRIBE_PROVIDER", "openai")
+        audio = tmp_path / "clip.wav"
+        audio.write_bytes(b"RIFF")
+        client = MagicMock()
+        client.audio.transcriptions.create.return_value = SimpleNamespace(
+            text="hello", language="en", duration=1.2
+        )
+        with (
+            patch.object(att, "ensure_within_workdir", return_value=str(audio)),
+            patch.object(att, "check_audio_input_support", return_value=None),
+            patch.object(att, "_make_client", return_value=client),
+        ):
+            result = att.run_tool(
+                {"path": str(audio), "model": model, "language": "en"}
+            )
+        data = json.loads(result)
+        assert data["ok"] is True
+        assert data["d"]["text"] == "hello"
+        create_kwargs = client.audio.transcriptions.create.call_args.kwargs
+        assert create_kwargs["response_format"] == expected
+
+
 class TestRunToolGrok:
     def test_success_file(self, monkeypatch, tmp_path: Path) -> None:
         monkeypatch.setenv("UAGENT_AUDIO_TRANSCRIBE_PROVIDER", "grok")
