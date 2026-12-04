@@ -624,7 +624,9 @@ def run_tool(args: dict[str, Any]) -> str:
         return raw
     data = {key: value for key, value in payload.items() if key not in ("ok", "error")}
     if payload.get("ok"):
-        return make_std_response(True, _format_result_text(payload).splitlines()[0], data)
+        return make_std_response(
+            True, _format_result_text(payload).splitlines()[0], data
+        )
     error = payload.get("error")
     message = ""
     code = ""
