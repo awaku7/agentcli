@@ -44,7 +44,7 @@ def _loads(s: str) -> dict:
 def _assert_err_json(out: str) -> dict:
     obj = _loads(out)
     assert obj.get("ok") is False, obj
-    assert any(k in obj for k in ("error", "errors", "message")), obj
+    assert any(k in obj for k in ("error", "errors", "message", "msg")), obj
     return obj
 
 
