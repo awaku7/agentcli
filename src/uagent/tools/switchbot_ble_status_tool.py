@@ -10,6 +10,7 @@ from typing import Any
 from ._bleak_helper import ensure_bleak
 from .asyncio_loop_util import windows_selector_event_loop_policy
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -70,6 +71,9 @@ _STRIP_DEVICE_TYPES = {0x72}
 
 TOOL_SPEC: dict[str, Any] = {
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "type": "function",
     "x_parallel_safe": True,
     "function": {
@@ -153,15 +157,6 @@ TOOL_SPEC: dict[str, Any] = {
                     "description": _(
                         "param.service_uuid.description",
                         default=("Optional GATT service UUID filter."),
-                    ),
-                },
-                "fmt": {
-                    "type": "string",
-                    "enum": ["json", "text"],
-                    "default": "json",
-                    "description": _(
-                        "param.fmt.description",
-                        default="Output as json or text.",
                     ),
                 },
             },
@@ -1146,8 +1141,7 @@ def _format_text(result: dict[str, Any]) -> str:
     return chr(10).join(lines)
 
 
-def run_tool(args: dict[str, Any]) -> str:
-    output_format = str(args.get("fmt") or "json").lower()
+def _run_tool_impl(args: dict[str, Any]) -> str:
     interface = args.get("interface")
     device_name = args.get("devname")
     mac_address = args.get("mac")
@@ -1167,11 +1161,7 @@ def run_tool(args: dict[str, Any]) -> str:
                 ),
             },
         }
-        return (
-            _format_text(payload)
-            if output_format == "text"
-            else json.dumps(payload, ensure_ascii=False)
-        )
+        return json.dumps(payload, ensure_ascii=False)
     if timeout <= 0 or retry <= 0 or limit < 0:
         payload = {
             "ok": False,
@@ -1183,11 +1173,7 @@ def run_tool(args: dict[str, Any]) -> str:
                 ),
             },
         }
-        return (
-            _format_text(payload)
-            if output_format == "text"
-            else json.dumps(payload, ensure_ascii=False)
-        )
+        return json.dumps(payload, ensure_ascii=False)
     ensure_bleak()
     try:
         import bleak  # noqa: F401
@@ -1206,11 +1192,7 @@ def run_tool(args: dict[str, Any]) -> str:
                 ),
             },
         }
-        return (
-            _format_text(payload)
-            if output_format == "text"
-            else json.dumps(payload, ensure_ascii=False)
-        )
+        return json.dumps(payload, ensure_ascii=False)
     with windows_selector_event_loop_policy():
         started = time.perf_counter()
         try:
@@ -1229,11 +1211,7 @@ def run_tool(args: dict[str, Any]) -> str:
                     "ok": False,
                     "error": err or {"code": "not_found", "message": "Not found."},
                 }
-                return (
-                    json.dumps(payload, ensure_ascii=False, indent=2)
-                    if output_format == "text"
-                    else json.dumps(payload, ensure_ascii=False)
-                )
+                return json.dumps(payload, ensure_ascii=False)
             adv_status = _status_from_advertisement(device)
             status: dict[str, Any]
             extra: dict[str, Any]
@@ -1290,8 +1268,6 @@ def run_tool(args: dict[str, Any]) -> str:
                     "authenticated": True,
                 },
             }
-            if output_format == "text":
-                return _format_text(result)
             return json.dumps(result, ensure_ascii=False)
         except Exception as exc:
             err_msg = str(exc)
@@ -1329,11 +1305,7 @@ def run_tool(args: dict[str, Any]) -> str:
                             ),
                         },
                     }
-                    return (
-                        json.dumps(payload, ensure_ascii=False, indent=2)
-                        if output_format == "text"
-                        else json.dumps(payload, ensure_ascii=False)
-                    )
+                    return json.dumps(payload, ensure_ascii=False)
             elif sys.platform == "darwin":
                 if (
                     "CoreBluetooth" in err_msg
@@ -1359,11 +1331,7 @@ def run_tool(args: dict[str, Any]) -> str:
                             ),
                         },
                     }
-                    return (
-                        json.dumps(payload, ensure_ascii=False, indent=2)
-                        if output_format == "text"
-                        else json.dumps(payload, ensure_ascii=False)
-                    )
+                    return json.dumps(payload, ensure_ascii=False)
             payload = {
                 "ok": False,
                 "error": {
@@ -1375,8 +1343,40 @@ def run_tool(args: dict[str, Any]) -> str:
                     ),
                 },
             }
-            return (
-                _format_text(payload)
-                if output_format == "text"
-                else json.dumps(payload, ensure_ascii=False)
-            )
+            return json.dumps(payload, ensure_ascii=False)
+
+
+def run_tool(args: dict[str, Any]) -> str:
+    """Tool boundary: convert the implementation's payload to the envelope.
+
+    _run_tool_impl returns the tool's JSON payload (an "ok" flag, an
+    optional error, and result fields). The first line of the text
+    rendering becomes the envelope summary; a dict error's code
+    invalid_argument maps to the args outcome and timeout to tout.
+    """
+    raw = _run_tool_impl(args)
+    payload = json.loads(raw)
+    if "ok" in payload and "msg" in payload:
+        # A validation return already in envelope form passes through.
+        return raw
+    data = {key: value for key, value in payload.items() if key not in ("ok", "error")}
+    if payload.get("ok"):
+        return make_std_response(True, _format_text(payload).splitlines()[0], data)
+    error = payload.get("error")
+    message = ""
+    code = ""
+    if isinstance(error, dict):
+        message = str(error.get("message") or "")
+        code = str(error.get("code") or "")
+    elif error is not None:
+        message = str(error)
+    if isinstance(error, dict):
+        # Keep the detailed error object in the payload; the envelope
+        # status carries only the outcome class.
+        data["error"] = error
+    status = None
+    if code == "invalid_argument":
+        status = "invalid_args"
+    elif code == "timeout":
+        status = "timeout"
+    return make_std_response(False, message or "error", data, status=status)

@@ -5,6 +5,7 @@ from typing import Any
 
 from .echonet_cache_shared import cache_clear, cache_snapshot
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -13,6 +14,9 @@ STATUS_LABEL = "tool:echonet_cache"
 
 TOOL_SPEC: dict[str, Any] = {
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "type": "function",
     "function": {
         "name": "echonet_cache",
@@ -60,15 +64,6 @@ TOOL_SPEC: dict[str, Any] = {
                         default=("Cache namespace (omit for all)."),
                     ),
                 },
-                "fmt": {
-                    "type": "string",
-                    "enum": ["json", "text"],
-                    "default": "json",
-                    "description": _(
-                        "param.fmt.description",
-                        default="Format: json or text.",
-                    ),
-                },
             },
             "required": ["action"],
             "additionalProperties": False,
@@ -108,16 +103,13 @@ def _format_snapshot(payload: dict[str, Any]) -> str:
     return "\n".join(lines).strip()
 
 
-def run_tool(args: dict[str, Any]) -> str:
+def _run_tool_impl(args: dict[str, Any]) -> str:
     action = str(args.get("action") or "snapshot").strip().lower()
     namespace = args.get("namespace")
-    output_format = str(args.get("fmt") or "json").strip().lower()
 
     if action == "snapshot":
         payload = cache_snapshot()
         payload["action"] = "snapshot"
-        if output_format == "text":
-            return _format_snapshot(payload)
         return json.dumps(payload, ensure_ascii=False)
 
     if action == "clear":
@@ -136,14 +128,6 @@ def run_tool(args: dict[str, Any]) -> str:
             ),
             "removed": removed,
         }
-        if output_format == "text":
-            scope = payload["namespace"] or "all namespaces"
-            return _(
-                "msg.cleared",
-                default="Cleared {removed} cached entries from {scope}.",
-                removed=removed,
-                scope=scope,
-            )
         return json.dumps(payload, ensure_ascii=False)
 
     payload = {
@@ -156,6 +140,37 @@ def run_tool(args: dict[str, Any]) -> str:
             ),
         },
     }
-    if output_format == "text":
-        return payload["error"]["message"]
     return json.dumps(payload, ensure_ascii=False)
+
+
+def run_tool(args: dict[str, Any]) -> str:
+    """Tool boundary: convert the implementation's payload to the envelope.
+
+    _run_tool_impl returns the tool's JSON payload (an "ok" flag, an
+    optional {"code", "message"} error, and result fields). The
+    snapshot's first text line, or the cleared-entries message,
+    becomes the envelope summary; invalid_argument maps to args.
+    """
+    payload = json.loads(_run_tool_impl(args))
+    data = {key: value for key, value in payload.items() if key not in ("ok", "error")}
+    if payload.get("ok"):
+        if payload.get("action") == "clear":
+            msg = _(
+                "msg.cleared",
+                default="Cleared {removed} cached entries from {scope}.",
+                removed=payload.get("removed"),
+                scope=payload.get("namespace") or "all namespaces",
+            )
+        else:
+            msg = _format_snapshot(payload).splitlines()[0]
+        return make_std_response(True, msg, data)
+    error = payload.get("error")
+    message = ""
+    code = ""
+    if isinstance(error, dict):
+        message = str(error.get("message") or "")
+        code = str(error.get("code") or "")
+    elif error is not None:
+        message = str(error)
+    status = "invalid_args" if code == "invalid_argument" else None
+    return make_std_response(False, message or "error", data, status=status)

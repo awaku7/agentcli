@@ -1,5 +1,6 @@
 import json
 
+
 import pytest
 
 from uagent.runtime.artifact_manager import ArtifactManager
@@ -9,6 +10,20 @@ from uagent.tools.artifact_export_tool import run_tool as export_artifact
 from uagent.tools.artifact_info_tool import run_tool as artifact_info
 from uagent.tools.artifact_read_tool import run_tool as read_artifact
 from uagent.tools.context import ToolCallbacks
+
+
+def _payload(raw: str) -> dict:
+    envelope = json.loads(raw)
+    if "d" in envelope and "msg" in envelope:
+        # The tools return the standard envelope; payload in "d".
+        merged = dict(envelope.get("d") or {})
+        merged["ok"] = envelope.get("ok")
+        if "error" in envelope.get("d", {}):
+            merged["error"] = envelope["d"]["error"]
+        elif envelope.get("ok") is False:
+            merged["error"] = envelope.get("msg", "")
+        return merged
+    return envelope
 
 
 @pytest.fixture(autouse=True)
@@ -34,7 +49,7 @@ def test_artifact_read_rejects_binary_without_decoding_it(tmp_path, monkeypatch)
         item = manager.register(source, session_id=session.session_id)
         _callbacks(monkeypatch, store, session.session_id)
 
-        result = json.loads(read_artifact({"artifact_id": item.artifact_id}))
+        result = _payload(read_artifact({"artifact_id": item.artifact_id}))
 
     assert result["ok"] is False
     assert result["artifact_id"] == item.artifact_id
@@ -54,7 +69,7 @@ def test_artifact_info_returns_binary_metadata(tmp_path, monkeypatch):
         item = manager.register(source, session_id=session.session_id)
         _callbacks(monkeypatch, store, session.session_id)
 
-        result = json.loads(
+        result = _payload(
             artifact_info({"artifact_id": f"artifact://{item.artifact_id}"})
         )
 
@@ -85,7 +100,7 @@ def test_artifact_export_preserves_binary_bytes(tmp_path, monkeypatch):
         item = manager.register(source, session_id=session.session_id)
         _callbacks(monkeypatch, store, session.session_id)
 
-        result = json.loads(
+        result = _payload(
             export_artifact(
                 {
                     "artifact_id": item.artifact_id,
@@ -116,7 +131,7 @@ def test_artifact_export_rejects_path_outside_workdir(tmp_path, monkeypatch):
         item = manager.register(source, session_id=session.session_id)
         _callbacks(monkeypatch, store, session.session_id)
 
-        result = json.loads(
+        result = _payload(
             export_artifact(
                 {
                     "artifact_id": item.artifact_id,

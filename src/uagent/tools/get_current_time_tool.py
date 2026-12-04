@@ -2,6 +2,7 @@ from __future__ import annotations
 
 # tools/get_current_time.py
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -17,6 +18,9 @@ BUSY_LABEL = False  # Light tool; no Busy label needed.
 TOOL_SPEC: dict[str, Any] = {
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "x_parallel_safe": True,
     "function": {
         "name": "get_current_time",
@@ -130,4 +134,16 @@ def run_tool(args: dict[str, Any]) -> str:
     ntp_info = _get_os_ntp_info()
     res.append(f"NTP Sync:        {ntp_info or 'N/A'}")
 
-    return "[get_current_time]\n" + "\n".join(res)
+    return make_std_response(
+        True,
+        f"[get_current_time] {now.isoformat()}",
+        {
+            "local": now.isoformat(),
+            "utc": utc_now.isoformat(),
+            "weekday": now.strftime("%A"),
+            "timezone_name": now.tzname(),
+            "utc_offset": now.strftime("%z"),
+            "ntp_sync": ntp_info or "N/A",
+            "text": "[get_current_time]\n" + "\n".join(res),
+        },
+    )

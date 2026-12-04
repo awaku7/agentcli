@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-
 import os
 from pathlib import Path
 
@@ -60,9 +59,11 @@ def test_get_current_time_text_output() -> None:
 
     out = run_tool({})
     assert isinstance(out, str)
-    assert out.startswith("[get_current_time]\n")
-    assert "ISO8601" in out
-    assert "Weekday" in out
+    payload = json.loads(out)
+    assert payload["ok"] is True
+    assert payload["d"]["text"].startswith("[get_current_time]\n")
+    assert "ISO8601" in payload["d"]["text"]
+    assert "Weekday" in payload["d"]["text"]
 
 
 def test_search_files_name_only(repo_tmp_path: Path) -> None:
