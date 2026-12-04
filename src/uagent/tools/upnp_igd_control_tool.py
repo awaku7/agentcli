@@ -9,6 +9,7 @@ from typing import Any
 from xml.sax.saxutils import escape as xml_escape
 
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 from ._upnp_shared import _DEFAULT_USER_AGENT
 from .upnp_scan_tool import (
     _DEFAULT_LIMIT,
@@ -27,6 +28,9 @@ _DEFAULT_IGD_SEARCH_TARGET = "urn:schemas-upnp-org:device:InternetGatewayDevice:
 
 TOOL_SPEC: dict[str, Any] = {
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "type": "function",
     "x_parallel_safe": True,
     "function": {
@@ -116,15 +120,6 @@ TOOL_SPEC: dict[str, Any] = {
                         default=(
                             "SSDP search target (ST) for discovery. Defaults to InternetGatewayDevice and falls back to ssdp:all if needed."
                         ),
-                    ),
-                },
-                "fmt": {
-                    "type": "string",
-                    "enum": ["json", "text"],
-                    "default": "json",
-                    "description": _(
-                        "param.fmt.description",
-                        default="Format: json or text.",
                     ),
                 },
                 "external_port": {
@@ -981,7 +976,7 @@ def _run_portmap_delete(
     return payload
 
 
-def run_tool(args: dict[str, Any]) -> str:
+def _run_tool_impl(args: dict[str, Any]) -> str:
     action = str(args.get("action") or "").strip().lower()
     timeout = _normalize_int(args.get("timeout", _DEFAULT_TIMEOUT), _DEFAULT_TIMEOUT)
     retry = _normalize_int(args.get("retry", _DEFAULT_RETRY), _DEFAULT_RETRY)
@@ -990,7 +985,6 @@ def run_tool(args: dict[str, Any]) -> str:
         str(args.get("search_target") or _DEFAULT_IGD_SEARCH_TARGET).strip()
         or _DEFAULT_IGD_SEARCH_TARGET
     )
-    output_format = str(args.get("fmt") or "json").strip().lower()
     interface_arg = args.get("interface")
     interface = str(interface_arg).strip() if interface_arg is not None else ""
 
@@ -1000,11 +994,7 @@ def run_tool(args: dict[str, Any]) -> str:
             default="Error: Unknown action '{action}'.",
             action=action,
         )
-        return (
-            message
-            if output_format == "text"
-            else json.dumps({"ok": False, "error": message}, ensure_ascii=False)
-        )
+        return make_std_response(False, message)
 
     if timeout < 1:
         timeout = _DEFAULT_TIMEOUT
@@ -1049,8 +1039,6 @@ def run_tool(args: dict[str, Any]) -> str:
             )
 
         payload["elapsed_ms"] = int((time.monotonic() - start_time) * 1000)
-        if output_format == "text":
-            return _format_text(payload)
         return json.dumps(payload, ensure_ascii=False)
     except Exception as exc:
         err_payload = {
@@ -1059,6 +1047,40 @@ def run_tool(args: dict[str, Any]) -> str:
             "error": str(exc),
             "elapsed_ms": int((time.monotonic() - start_time) * 1000),
         }
-        if output_format == "text":
-            return f"Error: {exc}"
         return json.dumps(err_payload, ensure_ascii=False)
+
+
+def run_tool(args: dict[str, Any]) -> str:
+    """Tool boundary: convert the implementation's payload to the envelope.
+
+    _run_tool_impl returns the tool's JSON payload (an "ok" flag, an
+    optional error, and result fields). The first line of the text
+    rendering becomes the envelope summary; a dict error's code
+    invalid_argument maps to the args outcome and timeout to tout.
+    """
+    raw = _run_tool_impl(args)
+    payload = json.loads(raw)
+    if "ok" in payload and "msg" in payload:
+        # A validation return already in envelope form passes through.
+        return raw
+    data = {key: value for key, value in payload.items() if key not in ("ok", "error")}
+    if payload.get("ok"):
+        return make_std_response(True, _format_text(payload).splitlines()[0], data)
+    error = payload.get("error")
+    message = ""
+    code = ""
+    if isinstance(error, dict):
+        message = str(error.get("message") or "")
+        code = str(error.get("code") or "")
+    elif error is not None:
+        message = str(error)
+    if isinstance(error, dict):
+        # Keep the detailed error object in the payload; the envelope
+        # status carries only the outcome class.
+        data["error"] = error
+    status = None
+    if code == "invalid_argument":
+        status = "invalid_args"
+    elif code == "timeout":
+        status = "timeout"
+    return make_std_response(False, message or "error", data, status=status)

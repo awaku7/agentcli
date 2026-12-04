@@ -5,6 +5,21 @@ from __future__ import annotations
 from typing import Any
 
 
+def _payload(raw) -> dict:
+    import json
+
+    if not isinstance(raw, str):
+        return raw
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 def test_tool_spec_structure() -> None:
     """pybitchat_send_tool が正しい TOOL_SPEC をエクスポートする."""
     from uagent.tools import pybitchat_send_tool as mod
@@ -43,9 +58,8 @@ class TestRunToolSend:
                 "recipient": None,
             }
         )
-        import json
 
-        data = json.loads(result) if isinstance(result, str) else result
+        data = _payload(result)
         assert data.get("ok") is True
         assert "message_id" in data
 
@@ -60,9 +74,8 @@ class TestRunToolSend:
                 "recipient": "0123456789abcdef",
             }
         )
-        import json
 
-        data = json.loads(result) if isinstance(result, str) else result
+        data = _payload(result)
         assert data.get("ok") is True
         assert data.get("recipient") == "0123456789abcdef"
 
@@ -77,9 +90,8 @@ class TestRunToolSend:
                 "recipient": None,
             }
         )
-        import json
 
-        data = json.loads(result) if isinstance(result, str) else result
+        data = _payload(result)
         assert data.get("ok") is True
 
     def test_send_no_payload(self) -> None:
@@ -93,7 +105,6 @@ class TestRunToolSend:
                 "recipient": None,
             }
         )
-        import json
 
-        data = json.loads(result) if isinstance(result, str) else result
+        data = _payload(result)
         assert data.get("ok") is False

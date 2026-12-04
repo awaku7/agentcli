@@ -223,6 +223,72 @@ def test_fetch_url_plain_url_error_is_a_plain_failure(monkeypatch) -> None:
     assert _tool_result_status(payload) == "failed"
 
 
+def _mock_discord_send(monkeypatch) -> None:
+    from uagent.tools import discord_channel_tool
+    from uagent.tools.context import ToolCallbacks, init_callbacks
+
+    init_callbacks(ToolCallbacks())
+    monkeypatch.setattr(discord_channel_tool, "_get_token", lambda args: "token")
+    monkeypatch.setattr(
+        discord_channel_tool,
+        "_request_json",
+        lambda *a, **k: {"id": "100", "content": "hi"},
+    )
+
+
+def test_discord_send_and_wait_timeout_uses_standard_envelope(monkeypatch) -> None:
+    from uagent.tools import discord_channel_tool
+
+    _mock_discord_send(monkeypatch)
+    payload = json.loads(
+        discord_channel_tool.run_tool(
+            {
+                "action": "send_and_wait",
+                "channel_id": "123",
+                "message": "hello",
+                "wait_s": 0,
+            }
+        )
+    )
+    assert payload["ok"] is False
+    assert payload["st"] == "tout"
+    assert payload["d"]["timed_out"] is True
+    assert _tool_result_status(payload) == "timeout"
+
+
+def test_discord_send_and_wait_with_reply_is_a_plain_success(monkeypatch) -> None:
+    from uagent.tools import discord_channel_tool
+
+    _mock_discord_send(monkeypatch)
+    monkeypatch.setattr(discord_channel_tool, "_get_self_user_id", lambda token: "self")
+    monkeypatch.setattr(
+        discord_channel_tool,
+        "_fetch_recent_messages",
+        lambda *a, **k: [
+            {
+                "id": "101",
+                "channel_id": "123",
+                "content": "yo",
+                "author": {"id": "other", "bot": False},
+            }
+        ],
+    )
+    payload = json.loads(
+        discord_channel_tool.run_tool(
+            {
+                "action": "send_and_wait",
+                "channel_id": "123",
+                "message": "hello",
+                "wait_s": 30,
+            }
+        )
+    )
+    assert payload["ok"] is True
+    assert "st" not in payload
+    assert payload["d"]["timed_out"] is False
+    assert _tool_result_status(payload) == "success"
+
+
 def test_migrated_tools_carry_the_std_mark() -> None:
     from uagent.tools import echonet_monitor_tool, fetch_url_tool, set_timer_tool
 
@@ -420,6 +486,46 @@ def test_screenshot_uses_output_path_argument() -> None:
     props = screenshot_tool.TOOL_SPEC["function"]["parameters"]["properties"]
     assert "output_path" in props
     assert "file_path" not in props
+
+
+def test_batch16_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in (
+        "mqtt_publish",
+        "mqtt_subscribe",
+        "mqtt_unsubscribe",
+        "upnp_igd_control",
+        "bluesky",
+        "discord_channel",
+        "teams_webhook",
+        "local_messaging",
+        "nikkei225jp",
+        "packet_probe",
+        "packet_send",
+        "protocol_inspect",
+        "traffic_monitor",
+        "network_discover",
+        "pybitchat_send",
+        "lint_format",
+        "run_tests",
+        "search_past_sessions",
+        "ble_ops",
+        "wttrin",
+        "tools_control",
+        "public_transit_route",
+        "playwright_inspector",
+    ):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+
+
+def test_ble_ops_unknown_action_is_invalid_args() -> None:
+    from uagent.tools import ble_ops_tool
+
+    payload = json.loads(ble_ops_tool.run_tool({"action": "bogus"}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
 
 
 def test_batch5_migrated_tools_carry_the_std_mark() -> None:
