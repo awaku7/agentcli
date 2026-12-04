@@ -12,7 +12,7 @@ from ..env_utils import env_get
 from ..llmcapa_util import check_audio_input_support
 from .arg_util import get_bool, get_list, get_path, get_str
 from .i18n_helper import get_locale, make_tool_translator
-from .response_util import make_response
+from .response_util import make_std_response
 from .safe_file_ops_extras import ensure_within_workdir
 
 _ = make_tool_translator(__file__)
@@ -30,6 +30,9 @@ TOOL_SPEC: dict[str, Any] = {
     "type": "function",
     "x_parallel_safe": True,
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "function": {
         "name": "audio_transcribe",
         "description": _(
@@ -118,17 +121,6 @@ TOOL_SPEC: dict[str, Any] = {
                         default=(
                             "Optional context prompt to improve transcription quality. "
                             "Ignored by Grok/xAI batch STT."
-                        ),
-                    ),
-                },
-                "fmt": {
-                    "type": "string",
-                    "enum": ["text", "json"],
-                    "default": "json",
-                    "description": _(
-                        "param.fmt.description",
-                        default=(
-                            "How much detail to return in the JSON response: text or json."
                         ),
                     ),
                 },
@@ -522,20 +514,11 @@ def _record_tool_error(exc: BaseException, *, provider: str, model: str) -> None
 def run_tool(args: dict[str, Any]) -> str:
     raw_path = get_path(args, "path", "")
     remote_url = get_str(args, "url", "")
-    output_format = get_str(args, "fmt", "json").lower()
-    if output_format not in ("text", "json"):
-        return make_response(
-            False,
-            _(
-                "err.invalid_output_format",
-                default="Invalid output_format: {output_format}",
-            ).format(output_format=output_format),
-        )
 
     try:
         provider = _provider()
     except Exception as exc:
-        return make_response(False, str(exc))
+        return make_std_response(False, str(exc))
 
     model = get_str(args, "model", "") or _model(provider)
     language = get_str(args, "language", "") or get_locale()
@@ -549,16 +532,16 @@ def run_tool(args: dict[str, Any]) -> str:
 
     gate_err = check_audio_input_support(model, provider)
     if gate_err:
-        return make_response(False, gate_err)
+        return make_std_response(False, gate_err)
 
     safe_path = ""
     if raw_path:
         try:
             safe_path = ensure_within_workdir(raw_path)
         except Exception as exc:
-            return make_response(False, str(exc))
+            return make_std_response(False, str(exc))
         if not Path(safe_path).is_file():
-            return make_response(
+            return make_std_response(
                 False,
                 _(
                     "err.file_not_found",
@@ -566,7 +549,7 @@ def run_tool(args: dict[str, Any]) -> str:
                 ).format(path=safe_path),
             )
     elif provider != "grok" or not remote_url:
-        return make_response(
+        return make_std_response(
             False,
             (
                 _(
@@ -600,13 +583,13 @@ def run_tool(args: dict[str, Any]) -> str:
             )
         except Exception as exc:
             _record_tool_error(exc, provider=provider, model=model)
-            return make_response(
+            return make_std_response(
                 False,
                 _(
                     "err.transcribe_failed",
                     default="Audio transcription failed: {err}",
                 ).format(err=repr(exc)),
-                data={
+                {
                     "path": safe_path or None,
                     "url": remote_url or None,
                     "provider": provider,
@@ -628,18 +611,20 @@ def run_tool(args: dict[str, Any]) -> str:
 
     elif provider == "meta":
         if not safe_path:
-            return make_response(False, _("err.path_empty", default="path is required"))
+            return make_std_response(
+                False, _("err.path_empty", default="path is required")
+            )
         try:
             payload = _meta_transcribe(path=safe_path, model=model, language=language)
         except Exception as exc:
             _record_tool_error(exc, provider=provider, model=model)
-            return make_response(
+            return make_std_response(
                 False,
                 _(
                     "err.transcribe_failed",
                     default="Audio transcription failed: {err}",
                 ).format(err=repr(exc)),
-                data={"path": safe_path, "provider": provider, "model": model},
+                {"path": safe_path, "provider": provider, "model": model},
             )
         text = str(payload.get("text") or "").strip()
         resp_language = str(payload.get("language") or language or "").strip()
@@ -647,12 +632,14 @@ def run_tool(args: dict[str, Any]) -> str:
 
     elif provider in ("gemini", "vertexai"):
         if not safe_path:
-            return make_response(False, _("err.path_empty", default="path is required"))
+            return make_std_response(
+                False, _("err.path_empty", default="path is required")
+            )
         try:
             from google import genai
             from google.genai import types
         except ImportError:
-            return make_response(False, "google-genai package is not installed.")
+            return make_std_response(False, "google-genai package is not installed.")
 
         try:
             if provider == "vertexai":
@@ -668,7 +655,7 @@ def run_tool(args: dict[str, Any]) -> str:
                 client = genai.Client(api_key=api_key)
         except Exception as e:
             _record_tool_error(e, provider=provider, model=model)
-            return make_response(
+            return make_std_response(
                 False, f"Failed to initialize Gemini/VertexAI client: {e}"
             )
 
@@ -719,22 +706,24 @@ def run_tool(args: dict[str, Any]) -> str:
             duration = None
         except Exception as exc:
             _record_tool_error(exc, provider=provider, model=model)
-            return make_response(
+            return make_std_response(
                 False,
                 _(
                     "err.transcribe_failed",
                     default="Audio transcription failed: {err}",
                 ).format(err=repr(exc)),
-                data={"path": safe_path, "provider": provider, "model": model},
+                {"path": safe_path, "provider": provider, "model": model},
             )
     else:
         if not safe_path:
-            return make_response(False, _("err.path_empty", default="path is required"))
+            return make_std_response(
+                False, _("err.path_empty", default="path is required")
+            )
         try:
             client = _make_client(provider)
         except Exception as exc:
             _record_tool_error(exc, provider=provider, model=model)
-            return make_response(False, str(exc))
+            return make_std_response(False, str(exc))
 
         transcribe_kwargs: dict[str, Any] = {
             "file": open(safe_path, "rb"),
@@ -744,8 +733,7 @@ def run_tool(args: dict[str, Any]) -> str:
             transcribe_kwargs["language"] = language
         if prompt:
             transcribe_kwargs["prompt"] = prompt
-        if output_format == "json":
-            transcribe_kwargs["response_format"] = "verbose_json"
+        transcribe_kwargs["response_format"] = "verbose_json"
 
         try:
             with transcribe_kwargs["file"] as fin:
@@ -754,13 +742,13 @@ def run_tool(args: dict[str, Any]) -> str:
             _record_response_usage(resp)
         except Exception as exc:
             _record_tool_error(exc, provider=provider, model=model)
-            return make_response(
+            return make_std_response(
                 False,
                 _(
                     "err.transcribe_failed",
                     default="Audio transcription failed: {err}",
                 ).format(err=repr(exc)),
-                data={"path": safe_path, "provider": provider, "model": model},
+                {"path": safe_path, "provider": provider, "model": model},
             )
 
         if isinstance(resp, str):
@@ -788,7 +776,6 @@ def run_tool(args: dict[str, Any]) -> str:
         "path": safe_path or None,
         "provider": provider,
         "model": model,
-        "fmt": output_format,
         "text": text,
     }
     if remote_url:
@@ -799,14 +786,13 @@ def run_tool(args: dict[str, Any]) -> str:
         data["language"] = resp_language
     if duration is not None:
         data["duration"] = duration
-    if output_format == "json":
-        if words is not None:
-            data["words"] = words
-        if channels is not None:
-            data["channels"] = channels
+    if words is not None:
+        data["words"] = words
+    if channels is not None:
+        data["channels"] = channels
 
-    return make_response(
-        True, _("ok.transcribed", default="Transcription completed"), data=data
+    return make_std_response(
+        True, _("ok.transcribed", default="Transcription completed"), data
     )
 
 

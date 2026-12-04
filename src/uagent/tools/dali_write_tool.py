@@ -7,6 +7,7 @@ from typing import Any
 
 from .dali_shared import _dali_import, create_driver, send_command
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -17,6 +18,9 @@ _TOOL_LEVEL = 1
 
 TOOL_SPEC: dict[str, Any] = {
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "type": "function",
     "x_parallel_safe": False,
     "function": {
@@ -118,15 +122,6 @@ TOOL_SPEC: dict[str, Any] = {
                         default="daliserver port.",
                     ),
                 },
-                "fmt": {
-                    "type": "string",
-                    "enum": ["json", "text"],
-                    "default": "json",
-                    "description": _(
-                        "param.fmt.description",
-                        default="Format: json or text.",
-                    ),
-                },
             },
             "required": ["action"],
             "additionalProperties": False,
@@ -151,7 +146,7 @@ def _format_text(payload: dict[str, Any]) -> str:
     )
 
 
-def run_tool(args: dict[str, Any]) -> str:
+def _run_tool_impl(args: dict[str, Any]) -> str:
     address = int(args.get("address", -1))
     group = args.get("group")
     action = str(args.get("action") or "").strip().lower()
@@ -159,7 +154,6 @@ def run_tool(args: dict[str, Any]) -> str:
     driver_type = str(args.get("driver") or "auto").strip().lower()
     host = str(args.get("host") or "").strip()
     port = int(args.get("port", 55825))
-    output_format = str(args.get("fmt") or "json").strip().lower()
 
     if not action or action not in ("on", "off", "dim"):
         return json.dumps(
@@ -213,9 +207,6 @@ def run_tool(args: dict[str, Any]) -> str:
             },
             "elapsed_ms": int((time.monotonic() - start_time) * 1000),
         }
-
-        if output_format == "text":
-            return _format_text(payload)
         return json.dumps(payload, ensure_ascii=False)
 
     except Exception as exc:
@@ -224,14 +215,39 @@ def run_tool(args: dict[str, Any]) -> str:
             "error": str(exc),
             "elapsed_ms": int((time.monotonic() - start_time) * 1000),
         }
-        return (
-            json.dumps(err, ensure_ascii=False)
-            if output_format != "text"
-            else f"Error: {exc}"
-        )
+        return json.dumps(err, ensure_ascii=False)
     finally:
         if driver is not None and hasattr(driver, "close"):
             try:
                 driver.close()
             except Exception:
                 pass
+
+
+def run_tool(args: dict[str, Any]) -> str:
+    """Tool boundary: convert the implementation's payload to the envelope.
+
+    _run_tool_impl returns the tool's JSON payload (an "ok" flag, an
+    optional error, and result fields). The first line of the text
+    rendering becomes the envelope summary; the error code
+    invalid_argument maps to the args outcome and timeout to the
+    timeout outcome.
+    """
+    payload = json.loads(_run_tool_impl(args))
+    data = {key: value for key, value in payload.items() if key not in ("ok", "error")}
+    if payload.get("ok"):
+        return make_std_response(True, _format_text(payload).splitlines()[0], data)
+    error = payload.get("error")
+    message = ""
+    code = ""
+    if isinstance(error, dict):
+        message = str(error.get("message") or "")
+        code = str(error.get("code") or "")
+    elif error is not None:
+        message = str(error)
+    status = None
+    if code == "invalid_argument":
+        status = "invalid_args"
+    elif code == "timeout":
+        status = "timeout"
+    return make_std_response(False, message or "error", data, status=status)

@@ -178,7 +178,7 @@ class TestRunToolGrok:
             )
         data = json.loads(result)
         assert data.get("ok") is True or data.get("success") is True
-        body = data.get("data") or data
+        body = data.get("d") or data
         assert body.get("text") == "transcribed text"
         assert body.get("provider") == "grok"
         assert body.get("model") == "grok-stt-batch"
@@ -201,7 +201,7 @@ class TestRunToolGrok:
         ):
             result = att.run_tool({"url": "https://example.com/a.wav"})
         data = json.loads(result)
-        body = data.get("data") or data
+        body = data.get("d") or data
         assert body.get("text") == "remote"
         stt.assert_called_once()
         assert stt.call_args.kwargs["url"] == "https://example.com/a.wav"
