@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from uagent.tools.i18n_helper import make_tool_translator
+from uagent.tools.response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -64,7 +65,12 @@ def run_tool(args: dict[str, Any]) -> str:
                 f"[{i}] {e['kind']} {e['name']} (lines {e['line']}-{e['end_line']})"
                 for i, e in enumerate(entries, 1)
             ]
-            return "\n".join(rows) if rows else "No LotusScript definitions found."
+            text = "\n".join(rows) if rows else "No LotusScript definitions found."
+            return make_std_response(
+                True,
+                f"{len(rows)} LotusScript definition(s) indexed",
+                {"text": text},
+            )
         if mode == "section":
             try:
                 section = int(args.get("section", 0))
@@ -72,14 +78,21 @@ def run_tool(args: dict[str, Any]) -> str:
                 section = 0
             if section < 1 or section > len(entries):
                 raise ValueError(f"section must be between 1 and {len(entries)}")
-            return str(entries[section - 1]["text"])
+            return make_std_response(
+                True,
+                f"section {section} of {len(entries)}",
+                {"text": str(entries[section - 1]["text"])},
+            )
         raise ValueError("mode must be index or section")
     except Exception as exc:
-        return f"Error: {exc}"
+        return make_std_response(False, str(exc))
 
 
 TOOL_SPEC: dict[str, Any] = {
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "type": "function",
     "x_parallel_safe": True,
     "function": {

@@ -5,6 +5,7 @@ import time
 from typing import Any
 
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 from . import bacnet_shared
 
 _ = make_tool_translator(__file__)
@@ -35,6 +36,9 @@ _VALID_OBJECT_TYPES = [
 
 TOOL_SPEC: dict[str, Any] = {
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "type": "function",
     "x_parallel_safe": True,
     "function": {
@@ -115,15 +119,6 @@ TOOL_SPEC: dict[str, Any] = {
                         default="Timeout in seconds.",
                     ),
                 },
-                "fmt": {
-                    "type": "string",
-                    "enum": ["json", "text"],
-                    "default": "json",
-                    "description": _(
-                        "param.fmt.description",
-                        default="Format: json or text.",
-                    ),
-                },
             },
             "required": ["object_type", "object_instance"],
             "additionalProperties": False,
@@ -174,14 +169,13 @@ def _format_text(payload: dict[str, Any]) -> str:
     return "\n".join(lines).strip()
 
 
-def run_tool(args: dict[str, Any]) -> str:
+def _run_tool_impl(args: dict[str, Any]) -> str:
     ip_address = str(args.get("ip") or "").strip()
     device_instance = args.get("device_instance")
     object_type_raw = str(args.get("object_type") or "").strip()
     object_instance = _normalize_int(args.get("object_instance", 0), 0, 0)
     property_name = str(args.get("property_name") or "presentValue").strip()
     timeout = _normalize_int(args.get("timeout", _DEFAULT_TIMEOUT), _DEFAULT_TIMEOUT, 1)
-    output_format = str(args.get("fmt") or "json").strip().lower()
 
     object_type = _normalize_object_type(object_type_raw)
     if not object_type:
@@ -196,11 +190,7 @@ def run_tool(args: dict[str, Any]) -> str:
                 ),
             },
         }
-        return (
-            f"Error: {payload['error']['message']}"
-            if output_format == "text"
-            else json.dumps(payload, ensure_ascii=False)
-        )
+        return json.dumps(payload, ensure_ascii=False)
 
     if not ip_address and device_instance is None:
         payload = {
@@ -213,11 +203,7 @@ def run_tool(args: dict[str, Any]) -> str:
                 ),
             },
         }
-        return (
-            f"Error: {payload['error']['message']}"
-            if output_format == "text"
-            else json.dumps(payload, ensure_ascii=False)
-        )
+        return json.dumps(payload, ensure_ascii=False)
 
     start_time = time.monotonic()
 
@@ -267,9 +253,6 @@ def run_tool(args: dict[str, Any]) -> str:
             },
             "elapsed_ms": int((time.monotonic() - start_time) * 1000),
         }
-
-        if output_format == "text":
-            return _format_text(result)
         return json.dumps(result, ensure_ascii=False)
 
     except Exception as exc:
@@ -288,6 +271,33 @@ def run_tool(args: dict[str, Any]) -> str:
             },
             "elapsed_ms": int((time.monotonic() - start_time) * 1000),
         }
-        if output_format == "text":
-            return f"Error: {exc}"
         return json.dumps(err_payload, ensure_ascii=False)
+
+
+def run_tool(args: dict[str, Any]) -> str:
+    """Tool boundary: convert the implementation's payload to the envelope.
+
+    _run_tool_impl returns the tool's JSON payload (an "ok" flag, an
+    optional {"code", "message"} error, and result fields). The first
+    line of the text rendering becomes the envelope summary; the
+    error code invalid_argument maps to the args outcome and timeout
+    to the timeout outcome.
+    """
+    payload = json.loads(_run_tool_impl(args))
+    data = {key: value for key, value in payload.items() if key not in ("ok", "error")}
+    if payload.get("ok"):
+        return make_std_response(True, _format_text(payload).splitlines()[0], data)
+    error = payload.get("error")
+    message = ""
+    code = ""
+    if isinstance(error, dict):
+        message = str(error.get("message") or "")
+        code = str(error.get("code") or "")
+    elif error is not None:
+        message = str(error)
+    status = None
+    if code == "invalid_argument":
+        status = "invalid_args"
+    elif code == "timeout":
+        status = "timeout"
+    return make_std_response(False, message or "error", data, status=status)

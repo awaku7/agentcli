@@ -1,6 +1,5 @@
 {
   "ar": {
-    "param.fmt.description": "التنسيق: json أو نص.",
     "err.device_id_required": "مطلوب معرف الجهاز المسألة.",
     "err.not_found": "لم يتم العثور على جهاز المادة: {device_id}",
     "err.ambiguous_target": "هدف الجهاز المهم غامض: {device_id}",
@@ -18,7 +17,6 @@
     "tool.description": "احصل على حالة جهاز Matter وأرجع ملخصًا نصيًا أو JSON."
   },
   "bn": {
-    "param.fmt.description": "বিন্যাস: json বা পাঠ্য।",
     "err.device_id_required": "ম্যাটার ডিভাইস আইডি প্রয়োজন।",
     "err.not_found": "ম্যাটার ডিভাইস পাওয়া যায়নি: {device_id}",
     "err.ambiguous_target": "বস্তুর ডিভাইস লক্ষ্য অস্পষ্ট: {device_id}",
@@ -36,7 +34,6 @@
     "tool.description": "একটি ম্যাটার ডিভাইসের স্থিতি পান এবং একটি JSON বা পাঠ্য সারাংশ ফেরত দিন।"
   },
   "cs": {
-    "param.fmt.description": "Formát: json nebo text.",
     "err.device_id_required": "Je vyžadováno ID zařízení.",
     "err.not_found": "Hmotné zařízení nenalezeno: {device_id}",
     "err.ambiguous_target": "Cíl zařízení je nejednoznačný: {device_id}",
@@ -54,7 +51,6 @@
     "tool.description": "Získejte stav jednoho zařízení Matter a vraťte JSON nebo textové shrnutí."
   },
   "de": {
-    "param.fmt.description": "Format: JSON oder Text.",
     "err.device_id_required": "Die Geräte-ID ist erforderlich.",
     "err.not_found": "Matter-Gerät nicht gefunden: {device_id}",
     "err.ambiguous_target": "Das Matter-Geräteziel ist nicht eindeutig: {device_id}",
@@ -72,7 +68,6 @@
     "tool.description": "Rufen Sie den Status eines Matter-Geräts ab und geben Sie eine JSON- oder Textzusammenfassung zurück."
   },
   "es": {
-    "param.fmt.description": "Formato: json o texto.",
     "err.device_id_required": "Se requiere la identificación del dispositivo.",
     "err.not_found": "Dispositivo de asunto no encontrado: {device_id}",
     "err.ambiguous_target": "El destino del dispositivo de materia es ambiguo: {device_id}",
@@ -90,7 +85,6 @@
     "param.dev.description": "Importa el ID del dispositivo para buscar. Identificador requerido."
   },
   "fa": {
-    "param.fmt.description": "فرمت: json یا متن.",
     "err.device_id_required": "شناسه دستگاه مورد نیاز است.",
     "err.not_found": "دستگاه ماده پیدا نشد: {device_id}",
     "err.ambiguous_target": "هدف دستگاه موضوع مبهم است: {device_id}",
@@ -108,7 +102,6 @@
     "tool.description": "وضعیت یک دستگاه Matter را دریافت کنید و یک JSON یا خلاصه متن را برگردانید."
   },
   "fi": {
-    "param.fmt.description": "Muoto: json tai teksti.",
     "err.device_id_required": "Asian laitetunnus vaaditaan.",
     "err.not_found": "Asialaitetta ei löydy: {device_id}",
     "err.ambiguous_target": "Laitteen kohde on epäselvä: {device_id}",
@@ -126,7 +119,6 @@
     "tool.description": "Hanki yhden Matter-laitteen tila ja palauta JSON- tai tekstiyhteenveto."
   },
   "fr": {
-    "param.fmt.description": "Format : json ou texte.",
     "err.device_id_required": "L'ID de l'appareil concerné est requis.",
     "err.not_found": "Appareil concerné introuvable : {device_id}",
     "err.ambiguous_target": "La cible de l'appareil Matter est ambiguë : {device_id}",
@@ -144,7 +136,6 @@
     "tool.description": "Obtenez l'état d'un appareil Matter et renvoyez un résumé JSON ou texte."
   },
   "hi": {
-    "param.fmt.description": "प्रारूप: json या text.",
     "err.device_id_required": "मैटर डिवाइस आईडी आवश्यक है.",
     "err.not_found": "मैटर डिवाइस नहीं मिला: {device_id}",
     "err.ambiguous_target": "मैटर डिवाइस लक्ष्य अस्पष्ट है: {device_id}",
@@ -162,7 +153,6 @@
     "tool.description": "एक मैटर डिवाइस की स्थिति प्राप्त करें और JSON या टेक्स्ट सारांश लौटाएँ।"
   },
   "id": {
-    "param.fmt.description": "Format: json atau teks.",
     "err.device_id_required": "ID perangkat penting diperlukan.",
     "err.not_found": "Perangkat materi tidak ditemukan: {device_id}",
     "err.ambiguous_target": "Target perangkat materi tidak jelas: {device_id}",
@@ -180,7 +170,6 @@
     "tool.description": "Dapatkan status satu perangkat Matter dan kembalikan JSON atau ringkasan teks."
   },
   "it": {
-    "param.fmt.description": "Formato: json o testo.",
     "err.device_id_required": "L'ID dispositivo dell'argomento è obbligatorio.",
     "err.not_found": "Dispositivo dell’argomento non trovato: {device_id}",
     "err.ambiguous_target": "La destinazione del dispositivo dell’argomento è ambigua: {device_id}",
@@ -198,7 +187,6 @@
     "tool.description": "Ottieni lo stato di un dispositivo Matter e restituisci un JSON o un riepilogo testuale."
   },
   "ja": {
-    "param.fmt.description": "形式: json またはテキスト。",
     "err.device_id_required": "案件デバイスIDは必須です。",
     "err.not_found": "デバイスが見つかりません: {device_id}",
     "err.ambiguous_target": "デバイスのターゲットがあいまいです: {device_id}",
@@ -216,7 +204,6 @@
     ]
   },
   "ko": {
-    "param.fmt.description": "형식: json 또는 텍스트.",
     "err.device_id_required": "Matter 장치 ID가 필요합니다.",
     "err.not_found": "물질적 장치를 찾을 수 없습니다: {device_id}",
     "err.ambiguous_target": "Matter 장치 대상이 모호합니다: {device_id}",
@@ -234,7 +221,6 @@
     "tool.description": "Matter 장치 한 대의 상태를 가져오고 JSON 또는 텍스트 요약을 반환합니다."
   },
   "mn": {
-    "param.fmt.description": "Формат: json эсвэл текст.",
     "err.device_id_required": "Төхөөрөмжийн ID шаардлагатай.",
     "err.not_found": "Төхөөрөмж олдсонгүй: {device_id}",
     "err.ambiguous_target": "Төхөөрөмжийн зорилт тодорхойгүй байна: {device_id}",
@@ -252,7 +238,6 @@
     "tool.description": "Нэг чухал төхөөрөмжийн статусыг авч, JSON эсвэл текстийн хураангуйг буцаана уу."
   },
   "mr": {
-    "param.fmt.description": "स्वरूप: json किंवा मजकूर.",
     "err.device_id_required": "मॅटर डिव्हाइस आयडी आवश्यक आहे.",
     "err.not_found": "मॅटर डिव्हाइस आढळले नाही: {device_id}",
     "err.ambiguous_target": "मॅटर डिव्हाइस लक्ष्य अस्पष्ट आहे: {device_id}",
@@ -270,7 +255,6 @@
     "tool.description": "एका मॅटर डिव्हाइसची स्थिती मिळवा आणि JSON किंवा मजकूर सारांश परत करा."
   },
   "el": {
-    "param.fmt.description": "Μορφή: json ή κείμενο.",
     "err.device_id_required": "Απαιτείται το αναγνωριστικό συσκευής θέματος.",
     "err.not_found": "Η συσκευή ουσίας δεν βρέθηκε: {device_id}",
     "err.ambiguous_target": "Ο στόχος της συσκευής είναι διφορούμενος: {device_id}",
@@ -288,7 +272,6 @@
     "tool.description": "Αποκτήστε την κατάσταση μιας συσκευής Matter και επιστρέψτε μια σύνοψη JSON ή κειμένου."
   },
   "he": {
-    "param.fmt.description": "אין ערכים במטמון.",
     "err.device_id_required": "נדרש מזהה מכשיר של עניין.",
     "err.not_found": "התקן עניין לא נמצא: {device_id}",
     "err.ambiguous_target": "יעד מכשיר החומר אינו חד משמעי: {device_id}",
@@ -306,7 +289,6 @@
     "tool.description": "קבל סטטוס של מכשיר אחד של Matter והחזר JSON או סיכום טקסט."
   },
   "hu": {
-    "param.fmt.description": "Gyorsítótár művelet: pillanatfelvétel vagy törlés.",
     "err.device_id_required": "Az eszköz azonosítója kötelező.",
     "err.not_found": "Az eszköz nem található: {device_id}",
     "err.ambiguous_target": "Az anyag eszköz célpontja nem egyértelmű: {device_id}",
@@ -324,7 +306,6 @@
     "tool.description": "Kérje le egy Matter eszköz állapotát, és küldjön vissza egy JSON-t vagy szöveges összefoglalót."
   },
   "ro": {
-    "param.fmt.description": "Inspectați sau ștergeți memoria cache ECHONET Lite partajată.",
     "err.device_id_required": "ID dispozitiv (obligatoriu).",
     "err.not_found": "Dispozitivul nu a fost găsit: {device_id}",
     "err.ambiguous_target": "Dispozitivul nu a fost găsit: {device_id}",
@@ -342,7 +323,6 @@
     "tool.description": "Obțineți starea unui dispozitiv Matter și returnați un rezumat JSON sau text."
   },
   "nb": {
-    "param.fmt.description": "Format: json eller tekst.",
     "err.device_id_required": "Enhets-ID for saken kreves.",
     "err.not_found": "Saksenhet ikke funnet: {device_id}",
     "err.ambiguous_target": "Materiell enhetsmål er tvetydig: {device_id}",
@@ -360,7 +340,6 @@
     "tool.description": "Få statusen til én Matter-enhet og returner et JSON- eller tekstsammendrag."
   },
   "nl": {
-    "param.fmt.description": "Formaat: json of tekst.",
     "err.device_id_required": "Kwestie-apparaat-ID is vereist.",
     "err.not_found": "Kwestie-apparaat niet gevonden: {device_id}",
     "err.ambiguous_target": "Het doel van het Matter-apparaat is dubbelzinnig: {device_id}",
@@ -378,7 +357,6 @@
     "tool.description": "Ontvang de status van één Matter-apparaat en retourneer een JSON- of tekstsamenvatting."
   },
   "pl": {
-    "param.fmt.description": "Format: json lub tekst.",
     "err.device_id_required": "Wymagany jest identyfikator urządzenia Matter.",
     "err.not_found": "Nie znaleziono urządzenia materii: {device_id}",
     "err.ambiguous_target": "Cel urządzenia materii jest niejednoznaczny: {device_id}",
@@ -396,7 +374,6 @@
     "tool.description": "Uzyskaj status jednego urządzenia Matter i zwróć podsumowanie w formacie JSON lub tekstowym."
   },
   "pt": {
-    "param.fmt.description": "Formato: json ou texto.",
     "err.device_id_required": "O ID do dispositivo é obrigatório.",
     "err.not_found": "Dispositivo do caso não encontrado: {device_id}",
     "err.ambiguous_target": "O destino do dispositivo é ambíguo: {device_id}",
@@ -414,7 +391,6 @@
     "tool.description": "Obtenha o status de um dispositivo Matter e retorne um JSON ou um resumo de texto."
   },
   "pt_BR": {
-    "param.fmt.description": "Formato: json ou texto.",
     "err.device_id_required": "O ID do dispositivo é obrigatório.",
     "err.not_found": "Dispositivo do caso não encontrado: {device_id}",
     "err.ambiguous_target": "O destino do dispositivo é ambíguo: {device_id}",
@@ -432,7 +408,6 @@
     "tool.description": "Obtenha o status de um dispositivo Matter e retorne um JSON ou um resumo de texto."
   },
   "ru": {
-    "param.fmt.description": "Формат: json или текст.",
     "err.device_id_required": "Требуется идентификатор устройства Matter.",
     "err.not_found": "Материнское устройство не найдено: {device_id}",
     "err.ambiguous_target": "Цель устройства Matter неоднозначна: {device_id}",
@@ -450,7 +425,6 @@
     "tool.description": "Получите статус одного устройства Matter и верните JSON или текстовую сводку."
   },
   "sv": {
-    "param.fmt.description": "Format: json eller text.",
     "err.device_id_required": "Enhets-ID krävs.",
     "err.not_found": "Problemenhet hittades inte: {device_id}",
     "err.ambiguous_target": "Materiens enhetsmål är tvetydigt: {device_id}",
@@ -468,7 +442,6 @@
     "tool.description": "Hämta status för en Matter-enhet och returnera en JSON- eller textsammanfattning."
   },
   "sw": {
-    "param.fmt.description": "Umbizo: json au maandishi.",
     "err.device_id_required": "Kitambulisho cha kifaa cha Matter kinahitajika.",
     "err.not_found": "Kifaa muhimu hakijapatikana: {device_id}",
     "err.ambiguous_target": "Lengo la kifaa ni utata: {device_id}",
@@ -486,7 +459,6 @@
     "tool.description": "Pata hali ya kifaa kimoja cha Matter na urudishe JSON au muhtasari wa maandishi."
   },
   "th": {
-    "param.fmt.description": "รูปแบบ: json หรือข้อความ",
     "err.device_id_required": "ต้องระบุรหัสอุปกรณ์กรณี",
     "err.not_found": "ไม่พบอุปกรณ์สำคัญ: {device_id}",
     "err.ambiguous_target": "เป้าหมายอุปกรณ์ที่สำคัญไม่ชัดเจน: {device_id}",
@@ -504,7 +476,6 @@
     "tool.description": "รับสถานะของอุปกรณ์ Matter หนึ่งเครื่องและส่งคืน JSON หรือสรุปข้อความ"
   },
   "tr": {
-    "param.fmt.description": "Biçim: json veya metin.",
     "err.device_id_required": "Önemli cihaz kimliği gerekli.",
     "err.not_found": "Madde cihazı bulunamadı: {device_id}",
     "err.ambiguous_target": "Madde cihazı hedefi belirsiz: {device_id}",
@@ -522,7 +493,6 @@
     "tool.description": "Bir Matter cihazının durumunu alın ve bir JSON veya metin özeti döndürün."
   },
   "uk": {
-    "param.fmt.description": "Формат: json або текстовий.",
     "err.device_id_required": "Необхідний ідентифікатор пристрою Matter.",
     "err.not_found": "Пристрій справи не знайдено: {device_id}",
     "err.ambiguous_target": "Цільовий пристрій має значення неоднозначне: {device_id}",
@@ -540,7 +510,6 @@
     "tool.description": "Отримайте статус одного пристрою Matter і надішліть JSON або текстовий підсумок."
   },
   "vi": {
-    "param.fmt.description": "Định dạng: json hoặc văn bản.",
     "err.device_id_required": "ID thiết bị có vấn đề là bắt buộc.",
     "err.not_found": "Không tìm thấy thiết bị có vấn đề: {device_id}",
     "err.ambiguous_target": "Mục tiêu thiết bị có vấn đề không rõ ràng: {device_id}",
@@ -558,7 +527,6 @@
     "tool.description": "Nhận trạng thái của một thiết bị Matter và trả về bản tóm tắt văn bản hoặc JSON."
   },
   "zh_CN": {
-    "param.fmt.description": "格式：json 或文本。",
     "err.device_id_required": "需要物质设备 ID。",
     "err.not_found": "未找到问题设备：{device_id}",
     "err.ambiguous_target": "物质设备目标不明确：{device_id}",
@@ -576,7 +544,6 @@
     "tool.description": "获取一台 Matter 设备的状态并返回 JSON 或文本摘要。"
   },
   "zh_TW": {
-    "param.fmt.description": "格式：json 或文字。",
     "err.device_id_required": "需要物質設備 ID。",
     "err.not_found": "未找到問題設備：{device_id}",
     "err.ambiguous_target": "物質設備目標不明確：{device_id}",
@@ -594,7 +561,6 @@
     "tool.description": "取得一台 Matter 設備的狀態並傳回 JSON 或文字摘要。"
   },
   "fil": {
-    "param.fmt.description": "Format: json o text.",
     "err.device_id_required": "Kinakailangan ang Matter device ID.",
     "err.not_found": "Hindi nahanap ang matter device: {device_id}",
     "err.ambiguous_target": "Ang target ng device na bagay ay hindi maliwanag: {device_id}",
@@ -612,7 +578,6 @@
     ]
   },
   "ms": {
-    "param.fmt.description": "Format: json atau teks.",
     "err.device_id_required": "ID peranti perkara diperlukan.",
     "err.not_found": "Peranti jirim tidak ditemui: {device_id}",
     "err.ambiguous_target": "Sasaran peranti jirim adalah samar-samar: {device_id}",
@@ -630,7 +595,6 @@
     ]
   },
   "da": {
-    "param.fmt.description": "Format: json eller tekst.",
     "err.device_id_required": "Sagens enheds-id er påkrævet.",
     "err.not_found": "Sagenheden blev ikke fundet: {device_id}",
     "err.ambiguous_target": "Målenhedsmålet er tvetydigt: {device_id}",
@@ -648,7 +612,6 @@
     ]
   },
   "nn": {
-    "param.fmt.description": "Format: json eller tekst.",
     "err.device_id_required": "Enhets-ID for saken kreves.",
     "err.not_found": "Saksenhet ikkje funnen: {device_id}",
     "err.ambiguous_target": "Materiell enhetsmål er tvetydig: {device_id}",

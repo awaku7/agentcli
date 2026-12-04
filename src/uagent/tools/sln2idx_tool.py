@@ -6,6 +6,7 @@ import xml.etree.ElementTree as ET
 from typing import Any
 
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 from .index_tool_helpers import read_index_source, resolve_index_path
 
 _ = make_tool_translator(__file__)
@@ -13,6 +14,9 @@ _ = make_tool_translator(__file__)
 TOOL_SPEC = {
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "function": {
         "name": "sln2idx",
         "description": _(
@@ -105,7 +109,11 @@ def _sln_sections(source: str, *, slnx: bool = False) -> list[tuple[str, str]]:
 def run_tool(args: dict[str, Any]) -> str:
     path = str(args.get("path", ""))
     if not path:
-        return _("err.path_required", default="Error: 'path' is required.")
+        return make_std_response(
+            False,
+            _("err.path_required", default="Error: 'path' is required."),
+            status="invalid_args",
+        )
     try:
         safe = resolve_index_path(path)
         if not os.path.isfile(safe):
@@ -118,26 +126,44 @@ def run_tool(args: dict[str, Any]) -> str:
             raise ValueError("DTD and external entities are not allowed")
         sections = _sln_sections(source, slnx=extension == ".slnx")
     except Exception as exc:
-        return _(
-            "err.parse_error", default="Error parsing solution: {exc}", exc=str(exc)
+        return make_std_response(
+            False,
+            _("err.parse_error", default="Error parsing solution: {exc}", exc=str(exc)),
         )
     if args.get("mode", "index") == "section":
         try:
             number = int(args.get("section"))
         except (TypeError, ValueError):
-            return _(
-                "err.section_invalid", default="Error: 'section' must be an integer."
+            return make_std_response(
+                False,
+                _(
+                    "err.section_invalid",
+                    default="Error: 'section' must be an integer.",
+                ),
             )
         if number < 1 or number > len(sections):
-            return _(
-                "err.section_not_found",
-                default="Error: section must be between 1 and {total}.",
-                total=len(sections),
+            return make_std_response(
+                False,
+                _(
+                    "err.section_not_found",
+                    default="Error: section must be between 1 and {total}.",
+                    total=len(sections),
+                ),
             )
         label, body = sections[number - 1]
-        return f"Section {number}: {label}\n---\n{body}"
+        _idx_text = f"Section {number}: {label}\n---\n{body}"
+        return make_std_response(
+            True,
+            _idx_text.splitlines()[0] if _idx_text else "",
+            {"text": _idx_text},
+        )
     lines = [f"Solution: {path}", "---"]
     for index, (label, body) in enumerate(sections, 1):
         lines.append(f"{index}. {label} ({len(body.splitlines())} entries)")
     lines += ["---", f"Total sections: {len(sections)}"]
-    return "\n".join(lines)
+    _idx_text = "\n".join(lines)
+    return make_std_response(
+        True,
+        _idx_text.splitlines()[0] if _idx_text else "",
+        {"text": _idx_text},
+    )

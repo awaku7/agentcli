@@ -7,7 +7,6 @@
     "param.until.description": "وقت الانتهاء ISO8601 (اختياري).",
     "param.limit.description": "الحد الأقصى للإدخالات (الافتراضي 100، الحد الأقصى 10000).",
     "param.clear.description": "إذا كان صحيحا، مسح كل التاريخ.",
-    "param.fmt.description": "التنسيق: json أو نص.",
     "x_search_terms": [
       "تاريخ حالة المادة",
       "Matter_state_history",
@@ -25,7 +24,6 @@
     "param.until.description": "শেষ সময় ISO8601 (ঐচ্ছিক)।",
     "param.limit.description": "সর্বোচ্চ এন্ট্রি (ডিফল্ট 100, সর্বোচ্চ 10000)।",
     "param.clear.description": "সত্য হলে, সমস্ত ইতিহাস মুছে দিন।",
-    "param.fmt.description": "বিন্যাস: json বা পাঠ্য।",
     "x_search_terms": [
       "বিষয় রাষ্ট্র ইতিহাস",
       "বিষয়_রাষ্ট্রের_ইতিহাস",
@@ -43,7 +41,6 @@
     "param.until.description": "Čas ukončení ISO8601 (volitelné).",
     "param.limit.description": "Maximální počet položek (výchozí 100, max. 10 000).",
     "param.clear.description": "Pokud je to pravda, vymažte celou historii.",
-    "param.fmt.description": "Formát: json nebo text.",
     "x_search_terms": [
       "historie stavu záležitosti",
       "historie_stavu_hmoty",
@@ -61,7 +58,6 @@
     "param.until.description": "Endzeit ISO8601 (optional).",
     "param.limit.description": "Maximale Einträge (Standard 100, max. 10.000).",
     "param.clear.description": "Wenn dies zutrifft, löschen Sie den gesamten Verlauf.",
-    "param.fmt.description": "Format: JSON oder Text.",
     "x_search_terms": [
       "Materiezustandsverlauf",
       "matter_state_history",
@@ -79,7 +75,6 @@
     "param.until.description": "Ώρα λήξης ISO8601 (προαιρετικό).",
     "param.limit.description": "Μέγιστες καταχωρίσεις (προεπιλογή 100, μέγιστο 10000).",
     "param.clear.description": "Εάν ισχύει, διαγράψτε όλο το ιστορικό.",
-    "param.fmt.description": "Μορφή: json ή κείμενο.",
     "x_search_terms": [
       "ιστορία κατάστασης ύλης",
       "ύλη_κατάσταση_ιστορία",
@@ -97,7 +92,6 @@
     "param.until.description": "Hora de finalización ISO8601 (opcional).",
     "param.limit.description": "Entradas máximas (predeterminado 100, máximo 10000).",
     "param.clear.description": "Si es cierto, borre todo el historial.",
-    "param.fmt.description": "Formato: json o texto.",
     "x_search_terms": [
       "materia estado historia",
       "materia_estado_historia",
@@ -115,7 +109,6 @@
     "param.until.description": "زمان پایان ISO8601 (اختیاری).",
     "param.limit.description": "حداکثر ورودی (پیش‌فرض 100، حداکثر 10000).",
     "param.clear.description": "اگر درست است، تمام تاریخچه را پاک کنید.",
-    "param.fmt.description": "فرمت: json یا متن.",
     "x_search_terms": [
       "تاریخچه حالت ماده ",
       "ماده_استات_تاریخ",
@@ -133,7 +126,6 @@
     "param.until.description": "Päättymisaika ISO8601 (valinnainen).",
     "param.limit.description": "Enimmäismäärä (oletus 100, enintään 10 000).",
     "param.clear.description": "Jos totta, tyhjennä koko historia.",
-    "param.fmt.description": "Muoto: json tai teksti.",
     "x_search_terms": [
       "Asian tilan historia",
       " Matter_state_history",
@@ -151,7 +143,6 @@
     "param.until.description": "Heure de fin ISO8601 (facultatif).",
     "param.limit.description": "Nombre maximum d'entrées (100 par défaut, 10 000 maximum).",
     "param.clear.description": "Si c'est vrai, effacez tout l'historique.",
-    "param.fmt.description": "Format : json ou texte.",
     "x_search_terms": [
       "histoire de l'état de la matière",
       "matière_state_history",
@@ -169,7 +160,6 @@
     "param.until.description": "זמן סיום ISO8601 (אופציונלי).",
     "param.limit.description": "מקסימום ערכים (ברירת מחדל 100, מקסימום 10000).",
     "param.clear.description": "אם זה נכון, נקה את כל ההיסטוריה.",
-    "param.fmt.description": "פורמט: json או טקסט.",
     "x_search_terms": [
       "היסטוריה של עניינים",
       "היסטוריה_מצב_חומר",
@@ -187,7 +177,6 @@
     "param.until.description": "समाप्ति समय ISO8601 (वैकल्पिक)।",
     "param.limit.description": "अधिकतम प्रविष्टियाँ (डिफ़ॉल्ट 100, अधिकतम 10000)।",
     "param.clear.description": "यदि सत्य है, तो सारा इतिहास साफ़ करें।",
-    "param.fmt.description": "प्रारूप: json या text.",
     "x_search_terms": [
       "मामला राज्य इतिहास",
       " मामला_राज्य_इतिहास",
@@ -205,7 +194,6 @@
     "param.until.description": "Befejezési idő ISO8601 (opcionális).",
     "param.limit.description": "Maximális bejegyzések (alapértelmezett 100, maximum 10000).",
     "param.clear.description": "Ha igaz, törölje az összes előzményt.",
-    "param.fmt.description": "Formátum: json vagy szöveg.",
     "x_search_terms": [
       "ügy állapottörténet",
       "anyag_állapot_történet",
@@ -223,7 +211,6 @@
     "param.until.description": "Waktu berakhir ISO8601 (opsional).",
     "param.limit.description": "Entri maks (default 100, maks 10.000).",
     "param.clear.description": "Jika benar, hapus semua riwayat.",
-    "param.fmt.description": "Format: json atau teks.",
     "x_search_terms": [
       "riwayat keadaan masalah",
       "masalah_keadaan_sejarah",
@@ -241,7 +228,6 @@
     "param.until.description": "Ora di fine ISO8601 (opzionale).",
     "param.limit.description": "Voci massime (predefinito 100, massimo 10000).",
     "param.clear.description": "Se è vero, cancella tutta la cronologia.",
-    "param.fmt.description": "Formato: json o testo.",
     "x_search_terms": [
       "storia dello stato della materia",
       "storia_dello_stato_della_materia",
@@ -259,7 +245,6 @@
     "param.until.description": "終了時刻 ISO8601 (オプション)。",
     "param.limit.description": "最大エントリ数 (デフォルトは 100、最大 10000)。",
     "param.clear.description": "true の場合、すべての履歴をクリアします。",
-    "param.fmt.description": "形式: json またはテキスト。",
     "x_search_terms": [
       "案件状態履歴",
       "問題の状態履歴",
@@ -277,7 +262,6 @@
     "param.until.description": "종료 시간 ISO8601(선택 사항).",
     "param.limit.description": "최대 항목(기본값 100, 최대 10000).",
     "param.clear.description": "사실이라면 모든 기록을 지웁니다.",
-    "param.fmt.description": "형식: json 또는 텍스트.",
     "x_search_terms": [
       "물질 상태 기록",
       "문제_상태_역사",
@@ -295,7 +279,6 @@
     "param.until.description": "Дуусах хугацаа ISO8601 (заавал биш).",
     "param.limit.description": "Хамгийн их оруулга (өгөгдмөл 100, хамгийн ихдээ 10000).",
     "param.clear.description": "Хэрэв үнэн бол бүх түүхийг арилга.",
-    "param.fmt.description": "Формат: json эсвэл текст.",
     "x_search_terms": [
       "асуудлын төлөвийн түүх",
       "материал_төлөвийн_түүх",
@@ -313,7 +296,6 @@
     "param.until.description": "समाप्ती वेळ ISO8601 (पर्यायी).",
     "param.limit.description": "कमाल नोंदी (डिफॉल्ट 100, कमाल 10000).",
     "param.clear.description": "खरे असल्यास, सर्व इतिहास साफ करा.",
-    "param.fmt.description": "स्वरूप: json किंवा मजकूर.",
     "x_search_terms": [
       "बाबी राज्य इतिहास",
       "बाब_राज्य_इतिहास",
@@ -331,7 +313,6 @@
     "param.until.description": "Sluttid ISO8601 (valgfritt).",
     "param.limit.description": "Maks. oppføringer (standard 100, maks 10000).",
     "param.clear.description": "Hvis det er sant, fjern all historikk.",
-    "param.fmt.description": "Format: json eller tekst.",
     "x_search_terms": [
       "saken statshistorie",
       "matter_state_history",
@@ -349,7 +330,6 @@
     "param.until.description": "Eindtijd ISO8601 (optioneel).",
     "param.limit.description": "Max. invoer (standaard 100, max. 10.000).",
     "param.clear.description": "Indien waar, wis dan de hele geschiedenis.",
-    "param.fmt.description": "Formaat: json of tekst.",
     "x_search_terms": [
       "kwestie staat geschiedenis",
       "materie_staat_geschiedenis",
@@ -367,7 +347,6 @@
     "param.until.description": "Czas zakończenia ISO8601 (opcjonalnie).",
     "param.limit.description": "Maksymalna liczba wpisów (domyślnie 100, maks. 10000).",
     "param.clear.description": "Jeśli to prawda, wyczyść całą historię.",
-    "param.fmt.description": "Format: json lub tekst.",
     "x_search_terms": [
       "historia stanu materii",
       "historia_stanu materii",
@@ -385,7 +364,6 @@
     "param.until.description": "Hora de término ISO8601 (opcional).",
     "param.limit.description": "Máximo de entradas (padrão 100, máximo 10.000).",
     "param.clear.description": "Se for verdade, limpe todo o histórico.",
-    "param.fmt.description": "Formato: json ou texto.",
     "x_search_terms": [
       "história do estado da matéria",
       "matéria_estado_história",
@@ -403,7 +381,6 @@
     "param.until.description": "Hora de término ISO8601 (opcional).",
     "param.limit.description": "Máximo de entradas (padrão 100, máximo 10.000).",
     "param.clear.description": "Se for verdade, limpe todo o histórico.",
-    "param.fmt.description": "Formato: json ou texto.",
     "x_search_terms": [
       "história do estado da matéria",
       "matéria_estado_história",
@@ -421,7 +398,6 @@
     "param.until.description": "Ora de încheiere ISO8601 (opțional).",
     "param.limit.description": "Înregistrări maxime (implicit 100, max 10000).",
     "param.clear.description": "Dacă este adevărat, ștergeți toată istoria.",
-    "param.fmt.description": "Format: json sau text.",
     "x_search_terms": [
       "istoricul stării materiei",
       "materie_state_istorie",
@@ -439,7 +415,6 @@
     "param.until.description": "Время окончания ISO8601 (необязательно).",
     "param.limit.description": "Максимальное количество записей (по умолчанию 100, максимум 10 000).",
     "param.clear.description": "Если это правда, очистите всю историю.",
-    "param.fmt.description": "Формат: json или текст.",
     "x_search_terms": [
       "история состояния материи",
       "Matter_state_history",
@@ -457,7 +432,6 @@
     "param.until.description": "Sluttid ISO8601 (valfritt).",
     "param.limit.description": "Max poster (standard 100, max 10 000).",
     "param.clear.description": "Om det är sant, rensa all historik.",
-    "param.fmt.description": "Format: json eller text.",
     "x_search_terms": [
       "materia statens historia",
       "matter_state_history",
@@ -475,7 +449,6 @@
     "param.until.description": "Muda wa mwisho ISO8601 (si lazima).",
     "param.limit.description": "Maingizo ya juu zaidi (chaguo-msingi 100, max 10000).",
     "param.clear.description": "Ikiwa ni kweli, futa historia yote.",
-    "param.fmt.description": "Umbizo: json au maandishi.",
     "x_search_terms": [
       "historia ya hali ya jambo",
       "jambo_historia_ya_jimbo",
@@ -493,7 +466,6 @@
     "param.until.description": "เวลาสิ้นสุด ISO8601 (ไม่บังคับ)",
     "param.limit.description": "รายการสูงสุด (ค่าเริ่มต้น 100, สูงสุด 10,000)",
     "param.clear.description": "หากเป็นจริงให้ล้างประวัติทั้งหมด",
-    "param.fmt.description": "รูปแบบ: json หรือข้อความ",
     "x_search_terms": [
       "ประวัติสถานะของสสาร",
       "เรื่อง_รัฐ_ประวัติศาสตร์",
@@ -511,7 +483,6 @@
     "param.until.description": "Bitiş zamanı ISO8601 (isteğe bağlı).",
     "param.limit.description": "Maksimum giriş (varsayılan 100, maksimum 10000).",
     "param.clear.description": "Doğruysa tüm geçmişi temizleyin.",
-    "param.fmt.description": "Biçim: json veya metin.",
     "x_search_terms": [
       "madde durumu geçmişi",
       "mesele_durumu_history",
@@ -529,7 +500,6 @@
     "param.until.description": "Час закінчення ISO8601 (необов’язково).",
     "param.limit.description": "Максимальна кількість записів (за замовчуванням 100, максимум 10000).",
     "param.clear.description": "Якщо правда, очистити всю історію.",
-    "param.fmt.description": "Формат: json або текстовий.",
     "x_search_terms": [
       "історія стану матерії",
       "матерія_стан_історія",
@@ -547,7 +517,6 @@
     "param.until.description": "Thời gian kết thúc ISO8601 (tùy chọn).",
     "param.limit.description": "Mục nhập tối đa (mặc định 100, tối đa 10000).",
     "param.clear.description": "Nếu đúng, hãy xóa tất cả lịch sử.",
-    "param.fmt.description": "Định dạng: json hoặc văn bản.",
     "x_search_terms": [
       "lịch sử trạng thái vật chất",
       "vấn đề_state_history",
@@ -565,7 +534,6 @@
     "param.until.description": "结束时间 ISO8601（可选）。",
     "param.limit.description": "最大条目数（默认 100，最大 10000）。",
     "param.clear.description": "如果属实，则清除所有历史记录。",
-    "param.fmt.description": "格式：json 或文本。",
     "x_search_terms": [
       "物质状态历史",
       "物质状态历史",
@@ -583,7 +551,6 @@
     "param.until.description": "結束時間 ISO8601（可選）。",
     "param.limit.description": "最大條目數（預設 100，最大 10000）。",
     "param.clear.description": "如果屬實，則清除所有歷史記錄。",
-    "param.fmt.description": "格式：json 或文字。",
     "x_search_terms": [
       "物質狀態史",
       "物質狀態史",
@@ -601,7 +568,6 @@
     "param.until.description": "Oras ng pagtatapos ISO8601 (opsyonal).",
     "param.limit.description": "Max na mga entry (default 100, max 10000).",
     "param.clear.description": "Kung totoo, i-clear ang lahat ng kasaysayan.",
-    "param.fmt.description": "Format: json o text.",
     "x_search_terms": [
       "usapin kasaysayan ng estado",
       "matter_state_history",
@@ -619,7 +585,6 @@
     "param.until.description": "Masa tamat ISO8601 (pilihan).",
     "param.limit.description": "Entri maks (lalai 100, maks 10000).",
     "param.clear.description": "Jika benar, kosongkan semua sejarah.",
-    "param.fmt.description": "Format: json atau teks.",
     "x_search_terms": [
       "sejarah keadaan perkara",
       "sejarah_negeri_perkara",
@@ -637,7 +602,6 @@
     "param.until.description": "Sluttidspunkt ISO8601 (valgfrit).",
     "param.limit.description": "Maks. poster (standard 100, maks. 10.000).",
     "param.clear.description": "Hvis det er sandt, skal du rydde hele historikken.",
-    "param.fmt.description": "Format: json eller tekst.",
     "x_search_terms": [
       "sagstilstandshistorie",
       "sagstilstandshistorie",
@@ -655,7 +619,6 @@
     "param.until.description": "Sluttid ISO8601 (valgfritt).",
     "param.limit.description": "Maks. oppføringer (standard 100, maks 10 000).",
     "param.clear.description": "Hvis det er sant, slett all historikk.",
-    "param.fmt.description": "Format: json eller tekst.",
     "x_search_terms": [
       "materie stat historie",
       "matter_state_history",
