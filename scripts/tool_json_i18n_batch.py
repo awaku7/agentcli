@@ -841,8 +841,13 @@ def translate_lang(
             res = json.loads(raw)
         except Exception as e:
             raise RuntimeError(f"invalid JSON from translate_text: {e}: {raw[:300]}")
-        if not res.get("ok", True) and res.get("error"):
-            raise RuntimeError(f"translate error: {res.get('error')}")
+        # translate_text returns the standard envelope: the payload
+        # (including "translated") lives under "d" and failures are
+        # reported via "ok"/"msg".
+        if isinstance(res.get("d"), dict) or "msg" in res:
+            if not res.get("ok", False):
+                raise RuntimeError(f"translate error: {res.get('msg')}")
+            res = res.get("d") or {}
         if res.get("error") and not res.get("translated"):
             raise RuntimeError(f"translate error: {res.get('error')}")
         return res

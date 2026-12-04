@@ -167,6 +167,13 @@ def translate_batch(lang: str, texts: list[str]) -> list[str]:
         }
     )
     res = json.loads(raw)
+    # translate_text returns the standard envelope: the payload lives
+    # under "d" and failures are reported via "ok"/"msg".
+    if isinstance(res.get("d"), dict) or "msg" in res:
+        if not res.get("ok", False):
+            res = {"error": res.get("msg")}
+        else:
+            res = res.get("d") or {}
     translated = res.get("translated")
     if (
         not res.get("error")
