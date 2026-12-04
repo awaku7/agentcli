@@ -9,12 +9,10 @@ and device tree (sub-devices).
 
 from typing import Any
 
-from ..runtime.tool_execution_result import ToolExecutionText
 from ._upnp_shared import (
     extract_device_items,
     extract_host,
     fetch_url_text,
-    make_device_text_summary,
 )
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
@@ -28,6 +26,9 @@ _DEFAULT_TIMEOUT = 5
 
 TOOL_SPEC: dict[str, Any] = {
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "type": "function",
     "x_parallel_safe": True,
     "function": {
@@ -93,15 +94,6 @@ TOOL_SPEC: dict[str, Any] = {
                         default="HTTP fetch timeout in seconds.",
                     ),
                 },
-                "fmt": {
-                    "type": "string",
-                    "enum": ["json", "text"],
-                    "default": "json",
-                    "description": _(
-                        "param.fmt.description",
-                        default="Format: json or text.",
-                    ),
-                },
             },
             "additionalProperties": False,
         },
@@ -114,7 +106,6 @@ def run_tool(args: dict[str, Any]) -> str:
     ip = str(args.get("ip") or "").strip()
     port = int(args.get("port", 5000))
     timeout = int(args.get("timeout", _DEFAULT_TIMEOUT))
-    output_format = str(args.get("fmt") or "json").strip().lower()
 
     if timeout < 1:
         timeout = _DEFAULT_TIMEOUT
@@ -126,8 +117,6 @@ def run_tool(args: dict[str, Any]) -> str:
                 "err.no_target",
                 default="Either 'location' or 'ip' must be provided.",
             )
-            if output_format == "text":
-                return ToolExecutionText(f"Error: {message}", status="invalid_args")
             return make_std_response(False, message, status="invalid_args")
         location = f"http://{ip}:{port}/description.xml"
 
@@ -144,19 +133,6 @@ def run_tool(args: dict[str, Any]) -> str:
             "service_count": len(services),
         }
 
-        if output_format == "text":
-            lines: list[str] = []
-            lines.append(
-                _(
-                    "msg.device_info",
-                    default="Device info for {location}",
-                    location=location,
-                )
-            )
-            lines.append("")
-            lines.extend(make_device_text_summary(info, tree))
-            return ToolExecutionText("\n".join(lines).strip(), status="success")
-
         return make_std_response(
             True,
             _(
@@ -168,8 +144,4 @@ def run_tool(args: dict[str, Any]) -> str:
         )
 
     except Exception as exc:
-        if output_format == "text":
-            return ToolExecutionText(
-                f"Error fetching {location}: {exc}", status="failed"
-            )
         return make_std_response(False, str(exc), {"location": location})

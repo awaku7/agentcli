@@ -12,7 +12,6 @@ from .echonet_node_status_tool import (
     _now_iso,
     _normalize_int,
 )
-from ..runtime.tool_execution_result import ToolExecutionText
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
 
@@ -49,6 +48,9 @@ def _sleep_interruptibly(seconds: float) -> bool:
 
 TOOL_SPEC: dict[str, Any] = {
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "type": "function",
     "x_parallel_safe": True,
     "function": {
@@ -127,15 +129,6 @@ TOOL_SPEC: dict[str, Any] = {
                     "description": _(
                         "param.timeout.description",
                         default="Timeout (seconds).",
-                    ),
-                },
-                "fmt": {
-                    "type": "string",
-                    "enum": ["json", "text"],
-                    "default": "json",
-                    "description": _(
-                        "param.fmt.description",
-                        default="Format: json or text.",
                     ),
                 },
             },
@@ -223,49 +216,6 @@ def _snapshot_changes(
     return changes
 
 
-def _format_text(payload: dict[str, Any]) -> str:
-    lines = [
-        _(
-            "msg.summary",
-            default="ECHONET Lite monitoring completed: {count} change(s) in {elapsed_ms} ms.",
-            count=payload.get("count", 0),
-            elapsed_ms=payload.get("elapsed_ms", 0),
-        )
-    ]
-    target = payload.get("target") or {}
-    if target.get("ip"):
-        lines.append(f"IP: {target.get('ip_address')}")
-    if target.get("eoj"):
-        lines.append(f"EOJ: {target.get('eoj')}")
-    if target.get("obj"):
-        lines.append(f"object_code: {target.get('object_code')}")
-    lines.append(f"Interval: {payload.get('interval')} s")
-    lines.append(f"Duration: {payload.get('duration')} s")
-    lines.append(f"Timeout: {payload.get('timeout')} s")
-    lines.append(f"Polls: {payload.get('polls')}")
-    lines.append(f"Stopped: {payload.get('stopped_reason')}")
-    lines.append("")
-
-    changes = payload.get("changes") or []
-    if not changes:
-        lines.append(
-            _(
-                "msg.no_changes",
-                default="No property changes were detected.",
-            )
-        )
-        return "\n".join(lines).strip()
-
-    for idx, change in enumerate(changes, 1):
-        prop = change.get("property") or {}
-        lines.append(f"[{idx}] {change.get('timestamp')}")
-        lines.append(f"  property: {prop.get('epc')} {prop.get('name')}")
-        lines.append(f"  before: {change.get('before')}")
-        lines.append(f"  after: {change.get('after')}")
-        lines.append("")
-    return "\n".join(lines).strip()
-
-
 def run_tool(args: dict[str, Any]) -> str:
     ip_address = str(args.get("ip") or "").strip()
     eoj_arg = args.get("eoj")
@@ -277,15 +227,11 @@ def run_tool(args: dict[str, Any]) -> str:
         args.get("duration", _DEFAULT_DURATION), _DEFAULT_DURATION, 1
     )
     timeout = _normalize_int(args.get("timeout", _DEFAULT_TIMEOUT), _DEFAULT_TIMEOUT, 1)
-    output_format = str(args.get("fmt") or "json").strip().lower()
-
     if not ip_address:
         message = _(
             "err.invalid_argument",
             default="Error: ip_address is required.",
         )
-        if output_format == "text":
-            return ToolExecutionText(message, status="invalid_args")
         return make_std_response(False, message, status="invalid_args")
 
     try:
@@ -293,8 +239,6 @@ def run_tool(args: dict[str, Any]) -> str:
             eoj_arg, object_code_arg
         )
     except ValueError as exc:
-        if output_format == "text":
-            return ToolExecutionText(str(exc), status="invalid_args")
         return make_std_response(False, str(exc), status="invalid_args")
 
     start = time.monotonic()
@@ -369,14 +313,10 @@ def run_tool(args: dict[str, Any]) -> str:
             "msg.no_response",
             default="No ECHONET Lite response was received during monitoring.",
         )
-        if output_format == "text":
-            return ToolExecutionText(message, status="timeout")
         return make_std_response(False, message, stats, status="timeout")
 
     payload = {"count": len(all_changes), "changes": all_changes, **stats}
 
-    if output_format == "text":
-        return ToolExecutionText(_format_text(payload), status="success")
     return make_std_response(
         True,
         _(

@@ -228,9 +228,7 @@ def test_migrated_tools_carry_the_std_mark() -> None:
 
     assert fetch_url_tool.TOOL_SPEC["std"] == 1
     assert set_timer_tool.TOOL_SPEC["std"] == 1
-    # echonet_monitor keeps a plain-text mode (fmt=text) whose returns are
-    # text with an explicit status, not the envelope, so it is not marked.
-    assert "std" not in echonet_monitor_tool.TOOL_SPEC
+    assert echonet_monitor_tool.TOOL_SPEC["std"] == 1
 
 
 def test_echonet_monitor_missing_ip_is_invalid_args() -> None:
@@ -262,8 +260,7 @@ def test_batch2_migrated_tools_carry_the_std_mark() -> None:
     assert browser_playwright_tool.TOOL_SPEC["std"] == 1
     assert pdf_export_tool.TOOL_SPEC["std"] == 1
     assert system_reload_tool.TOOL_SPEC["std"] == 1
-    # upnp_device_info keeps a plain-text mode (fmt=text), so no mark.
-    assert "std" not in upnp_device_info_tool.TOOL_SPEC
+    assert upnp_device_info_tool.TOOL_SPEC["std"] == 1
 
 
 def test_browser_playwright_missing_actions_is_invalid_args() -> None:
