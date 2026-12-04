@@ -381,7 +381,9 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
         result["error_tag"] = err_tag
 
     if report == "text":
-        return (
+        # The tool boundary returns JSON only: carry the formatted text
+        # report inside the structured result instead of returning it raw.
+        result["report"] = (
             f"framework={framework}\n"
             f"cwd={run_cwd}\n"
             f"command={cmd_str}\n"

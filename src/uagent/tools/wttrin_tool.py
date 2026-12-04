@@ -346,12 +346,8 @@ def run_tool(args):
                 # Geocode the city name
                 result = _geocode_openmeteo(city)
                 if isinstance(result, str):
-                    _idx_text = result
-                    return make_std_response(
-                        True,
-                        _idx_text.splitlines()[0] if _idx_text else "",
-                        {"text": _idx_text},
-                    )
+                    # Geocoding failed: no weather was retrieved.
+                    return make_std_response(False, result)
                 om_lat, om_lon, display_city = result
             else:
                 return make_std_response(
@@ -364,12 +360,8 @@ def run_tool(args):
 
             om_data = _fetch_openmeteo(om_lat, om_lon)
             if isinstance(om_data, str):
-                _idx_text = om_data
-                return make_std_response(
-                    True,
-                    _idx_text.splitlines()[0] if _idx_text else "",
-                    {"text": _idx_text},
-                )
+                # The fetch helper returns an error string on failure.
+                return make_std_response(False, om_data)
 
             output = _format_openmeteo(om_data, display_city)
             _idx_text = output + "\n" + fallback_source

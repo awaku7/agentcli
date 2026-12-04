@@ -64,6 +64,48 @@ def test_weather_fallback_fetch_error_keeps_failed_status(monkeypatch) -> None:
     assert payload["st"] == "err"
 
 
+def test_weather_geocoding_failure_keeps_failed_status(monkeypatch) -> None:
+    monkeypatch.setenv("UAGENT_LANG", "en")
+
+    def fail_get(*args, **kwargs):
+        raise wttrin_tool.requests.exceptions.ConnectionError("offline")
+
+    monkeypatch.setattr(wttrin_tool.requests, "get", fail_get)
+    monkeypatch.setattr(
+        wttrin_tool,
+        "_geocode_openmeteo",
+        lambda city: "Error: Could not locate city 'Nowhere'.",
+    )
+
+    result = wttrin_tool.run_tool({"city": "Nowhere"})
+
+    payload = json.loads(result)
+    assert payload["ok"] is False
+    assert payload["st"] == "err"
+    assert payload["msg"] == "Error: Could not locate city 'Nowhere'."
+
+
+def test_weather_fallback_fetch_error_string_keeps_failed_status(
+    monkeypatch,
+) -> None:
+    monkeypatch.setenv("UAGENT_LANG", "en")
+
+    def fail_get(*args, **kwargs):
+        raise wttrin_tool.requests.exceptions.ConnectionError("offline")
+
+    monkeypatch.setattr(wttrin_tool.requests, "get", fail_get)
+    monkeypatch.setattr(
+        wttrin_tool, "_fetch_openmeteo", lambda lat, lon: "Error: upstream down"
+    )
+
+    result = wttrin_tool.run_tool({"lat": 35.6812, "lon": 139.7671})
+
+    payload = json.loads(result)
+    assert payload["ok"] is False
+    assert payload["st"] == "err"
+    assert payload["msg"] == "Error: upstream down"
+
+
 def test_weather_fallback_processing_error_keeps_failed_status(monkeypatch) -> None:
     monkeypatch.setenv("UAGENT_LANG", "en")
 
