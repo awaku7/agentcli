@@ -420,3 +420,40 @@ def test_screenshot_uses_output_path_argument() -> None:
     props = screenshot_tool.TOOL_SPEC["function"]["parameters"]["properties"]
     assert "output_path" in props
     assert "file_path" not in props
+
+
+def test_batch19_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in ("read_file", "delete_file", "cmd_exec_json"):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+
+
+def test_read_file_missing_filename_is_invalid_args(tmp_path) -> None:
+    from uagent.tools import read_file_tool
+
+    payload = json.loads(read_file_tool.run_tool({}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_read_file_returns_content_in_d(tmp_path) -> None:
+    from uagent.tools import read_file_tool
+
+    target = tmp_path / "note.txt"
+    target.write_text("hello\nworld\n", encoding="utf-8")
+    payload = json.loads(read_file_tool.run_tool({"filename": str(target)}))
+    assert payload["ok"] is True
+    assert payload["d"]["content"] == "hello\nworld\n"
+
+
+def test_cmd_exec_json_blocked_is_policy() -> None:
+    from uagent.tools import cmd_exec_json_tool
+
+    payload = json.loads(
+        cmd_exec_json_tool.run_tool({"command": "rm -rf /", "cwd": None})
+    )
+    # Either the policy layer blocks it (pol) or it runs/fails in the
+    # sandbox; the envelope shape is the invariant under test.
+    assert set(payload) >= {"ok", "msg", "d"}

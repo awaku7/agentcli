@@ -654,6 +654,10 @@ def _handle_cmd_head(arg: str, *, tr: Any) -> bool:
                 res = json.loads(content)
             except Exception:
                 res = None
+            if isinstance(res, dict) and isinstance(res.get("d"), dict):
+                # Standard envelope: the file text and fields live in d.
+                res = {**res["d"], "ok": res.get("ok")}
+                content = str(res.get("content") or "")
             if isinstance(res, dict) and not res.get("ok", False):
                 print(str(res.get("error") or res.get("stderr") or "[head] Failed."))
                 return True
@@ -730,6 +734,9 @@ def _handle_cmd_tail(arg: str, *, tr: Any) -> bool:
                 res = json.loads(content)
             except Exception:
                 res = None
+            if isinstance(res, dict) and isinstance(res.get("d"), dict):
+                res = {**res["d"], "ok": res.get("ok")}
+                content = str(res.get("content") or "")
             if isinstance(res, dict) and not res.get("ok", False):
                 print(str(res.get("error") or res.get("stderr") or "[tail] Failed."))
                 return True
@@ -778,6 +785,9 @@ def _handle_cmd_rm(arg: str, *, tr: Any) -> bool:
             }
         )
         preview = json.loads(preview_json)
+        if isinstance(preview, dict) and isinstance(preview.get("d"), dict):
+            # Standard envelope: preview fields live in d.
+            preview = {**preview["d"], "ok": preview.get("ok")}
         if not isinstance(preview, dict):
             print(_("[rm] Unexpected delete_files preview response."))
             return True

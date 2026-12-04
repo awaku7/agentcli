@@ -8,6 +8,7 @@ import subprocess
 from typing import Any, Optional
 
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 from .safe_exec_ops import (
     SubprocessInterrupted,
     confirm_if_needed,
@@ -24,6 +25,9 @@ TOOL_SPEC: dict[str, Any] = {
     "computer_use_conflict": True,
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "function": {
         "name": "cmd_exec_json",
         "description": _(
@@ -245,7 +249,7 @@ def _run(
         }
 
 
-def run_tool(args: dict[str, Any]) -> str:
+def _run_tool_impl(args: dict[str, Any]) -> str:
     command = str(args.get("command", "") or "")
     if not command:
         raise ValueError("command is required")
@@ -284,3 +288,31 @@ def describe(args: dict[str, Any]) -> str:
 
 
 TOOL_DESCRIBER = describe
+
+
+def run_tool(args: dict[str, Any]) -> str:
+    """Tool boundary: the command payload moves under d; the blocked /
+    timeout / interrupted flags select the outcome code."""
+    raw = _run_tool_impl(args)
+    payload = json.loads(raw)
+    if "ok" in payload and "msg" in payload:
+        return raw
+    data = {k: v for k, v in payload.items() if k not in ("ok", "error")}
+    error = payload.get("error")
+    if payload.get("blocked"):
+        return make_std_response(
+            False,
+            str(payload.get("reason") or error or "blocked"),
+            data,
+            status="policy",
+        )
+    if payload.get("timeout"):
+        return make_std_response(False, str(error or "timeout"), data, status="timeout")
+    if payload.get("interrupted"):
+        return make_std_response(
+            False, str(error or "interrupted"), data, status="cancelled"
+        )
+    if payload.get("ok"):
+        stdout = str(payload.get("stdout") or "")
+        return make_std_response(True, stdout.splitlines()[0] if stdout else "ok", data)
+    return make_std_response(False, str(error or "command failed"), data)
