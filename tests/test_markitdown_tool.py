@@ -44,7 +44,7 @@ def test_local_conversion_disables_plugins(repo_tmp_path: Path, monkeypatch) -> 
     result = json.loads(tool.run_tool({"input_path": _rel(source)}))
 
     assert result["ok"] is True
-    assert result["markdown"] == "# Converted\\n\\nText"
+    assert result["d"]["markdown"] == "# Converted\\n\\nText"
     assert calls[0]["init"] == {"enable_plugins": False}
     assert calls[1]["path"] == str(source.resolve())
 
@@ -96,7 +96,7 @@ def test_rejects_oversized_input_before_install(
     )
 
     assert result["ok"] is False
-    assert "5" in result["error"]
+    assert "5" in result["msg"]
     assert called is False
 
 
@@ -119,7 +119,7 @@ def test_install_failure_is_reported(repo_tmp_path: Path, monkeypatch) -> None:
     result = json.loads(tool.run_tool({"input_path": _rel(source)}))
 
     assert result["ok"] is False
-    assert "MarkItDown" in result["error"]
+    assert "MarkItDown" in result["msg"]
     assert seen[0][0][:2] == ("markitdown[all]", "markitdown")
     assert seen[0][1]["version_spec"] == ">=0.1.9"
 
