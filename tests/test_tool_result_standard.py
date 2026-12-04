@@ -736,3 +736,52 @@ def test_matter_cache_status_uses_the_envelope() -> None:
     payload = json.loads(matter_cache_status_tool.run_tool({}))
     assert payload["ok"] is True
     assert "cached_entries" in payload["d"]
+
+
+def test_batch9_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in (
+        "echonet_scan",
+        "echonet_control",
+        "echonet_property_set",
+        "matter_device_status",
+        "matter_cluster_list",
+        "matter_control",
+        "matter_endpoint_list",
+        "switchbot_ble_status",
+        "switchbot_batch",
+        "switchbot_ble_control",
+        "switchbot_ble_scan",
+        "switchbot_cloud_control",
+        "wc",
+        "document_extract",
+    ):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+
+
+def test_wc_missing_paths_is_invalid_args() -> None:
+    from uagent.tools import wc_tool
+
+    payload = json.loads(wc_tool.run_tool({}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_wc_counts_a_file(repo_tmp_path) -> None:
+    from uagent.tools import wc_tool
+
+    target = repo_tmp_path / "a.txt"
+    target.write_text("one two\nthree\n", encoding="utf-8")
+    payload = json.loads(wc_tool.run_tool({"paths": [str(target)]}))
+    assert payload["ok"] is True
+    assert payload["d"]["files"][0]["lines"] == 2
+
+
+def test_document_extract_missing_path_is_invalid_args() -> None:
+    from uagent.tools import document_extract_tool
+
+    payload = json.loads(document_extract_tool.run_tool({}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
