@@ -461,6 +461,9 @@ def test_run_tool_large_result_stays_valid_json(sample_df):
     assert parsed["ok"] is True
     assert parsed["truncated"] is True
     assert 0 < len(parsed["forecast"]) < 2000
+    interval = parsed["confidence_interval"]
+    assert len(interval["lower"]) == len(parsed["forecast"])
+    assert len(interval["upper"]) == len(parsed["forecast"])
 
 
 def test_shrink_result_payload_drops_base64_and_stays_valid_json():
@@ -483,17 +486,54 @@ def test_shrink_result_payload_drops_base64_and_stays_valid_json():
     assert parsed["forecast"] == [1.0, 2.0]
 
 
-def test_shrink_result_payload_shortens_longest_series():
-    """Without attachments, the longest series is shortened to fit."""
+def test_shrink_result_payload_trims_aligned_series_together():
+    """Forecast and confidence bounds keep one shared horizon."""
     sys.path.insert(0, str(Path(__file__).parents[2] / "src"))
     from uagent.tools.forecast_tool import _shrink_result_payload
 
-    result = {"forecast": [float(i) for i in range(5000)], "best_model": "x"}
+    result = {
+        "forecast": [float(i) for i in range(2000)],
+        "confidence_interval": {
+            "lower": [float(i) for i in range(2000)],
+            "upper": [float(i) for i in range(2000)],
+        },
+        "best_model": "x",
+    }
     output = _shrink_result_payload(result, limit=10000)
     parsed = json.loads(output)
     assert len(output) <= 10000
     assert parsed["truncated"] is True
-    assert 0 < len(parsed["forecast"]) < 5000
+    lengths = {
+        len(parsed["forecast"]),
+        len(parsed["confidence_interval"]["lower"]),
+        len(parsed["confidence_interval"]["upper"]),
+    }
+    assert len(lengths) == 1
+    assert 0 < lengths.pop() < 2000
+
+
+def test_shrink_result_payload_trims_multivariate_series_together():
+    """Every multivariate target is trimmed to the shared horizon."""
+    sys.path.insert(0, str(Path(__file__).parents[2] / "src"))
+    from uagent.tools.forecast_tool import _shrink_result_payload
+
+    result = {
+        "forecast": [float(i) for i in range(2000)],
+        "multivariate_forecast": {
+            "a": [float(i) for i in range(2000)],
+            "b": [float(i) for i in range(2000)],
+        },
+    }
+    output = _shrink_result_payload(result, limit=10000)
+    parsed = json.loads(output)
+    assert len(output) <= 10000
+    lengths = {
+        len(parsed["forecast"]),
+        len(parsed["multivariate_forecast"]["a"]),
+        len(parsed["multivariate_forecast"]["b"]),
+    }
+    assert len(lengths) == 1
+    assert 0 < lengths.pop() < 2000
 
 
 def test_metrics_mae():

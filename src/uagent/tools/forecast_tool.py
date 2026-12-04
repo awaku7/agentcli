@@ -1901,20 +1901,28 @@ def _select_best_model(
 # ── Main run_tool ─────────────────────────────────────────────────────
 
 
-def _longest_list(node: Any) -> list[Any] | None:
-    """Return the longest list anywhere inside *node*, or None."""
-    longest: list[Any] | None = node if isinstance(node, list) else None
-    if isinstance(node, dict):
-        children = node.values()
-    elif isinstance(node, list):
-        children = node
-    else:
-        children = ()
-    for child in children:
-        found = _longest_list(child)
-        if found is not None and (longest is None or len(found) > len(longest)):
-            longest = found
-    return longest
+def _aligned_series(result: dict[str, Any]) -> list[list[Any]]:
+    """Return the horizon-aligned series of a forecast result payload.
+
+    The forecast values, their confidence bounds and every multivariate
+    target share one horizon, so they must always be trimmed together.
+    """
+    series: list[list[Any]] = []
+    forecast = result.get("forecast")
+    if isinstance(forecast, list):
+        series.append(forecast)
+    interval = result.get("confidence_interval")
+    if isinstance(interval, dict):
+        for key in ("lower", "upper"):
+            bound = interval.get(key)
+            if isinstance(bound, list):
+                series.append(bound)
+    multivariate = result.get("multivariate_forecast")
+    if isinstance(multivariate, dict):
+        for values in multivariate.values():
+            if isinstance(values, list):
+                series.append(values)
+    return series
 
 
 def _shrink_result_payload(result: dict[str, Any], limit: int) -> str:
@@ -1922,9 +1930,10 @@ def _shrink_result_payload(result: dict[str, Any], limit: int) -> str:
 
     The bulky parts are removed from the payload itself: the base64 plot
     data first (the plot file stays available via the attachment path),
-    then the longest series are shortened. The payload records the
-    truncation under the "truncated" key, and the result is always
-    valid JSON for the run_tool boundary to parse.
+    then the aligned series are shortened together to a shared retained
+    horizon. The payload records the truncation under the "truncated"
+    key, and the result is always valid JSON for the run_tool boundary
+    to parse.
     """
     result["truncated"] = True
     attachments = result.get("attachments")
@@ -1933,11 +1942,14 @@ def _shrink_result_payload(result: dict[str, Any], limit: int) -> str:
             if isinstance(attachment, dict):
                 attachment.pop("data_base64", None)
     output = json.dumps(result, ensure_ascii=False, default=str)
-    while len(output) > limit:
-        series = _longest_list(result)
-        if series is None or len(series) <= 1:
+    series = _aligned_series(result)
+    while len(output) > limit and series:
+        horizon = max(len(values) for values in series)
+        if horizon <= 1:
             break
-        del series[len(series) // 2 :]
+        keep = max(1, horizon // 2)
+        for values in series:
+            del values[keep:]
         output = json.dumps(result, ensure_ascii=False, default=str)
     return output
 
