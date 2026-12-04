@@ -331,6 +331,40 @@ def test_img2img_missing_image_is_invalid_args() -> None:
     assert _tool_result_status(payload) == "invalid_args"
 
 
+def test_bitchat_auto_detect_unwraps_get_geoip_envelope(monkeypatch) -> None:
+    from uagent.tools import (
+        current_location_tool,
+        get_geoip_tool,
+        pybitchat_subscribe_tool,
+    )
+
+    monkeypatch.setattr(current_location_tool, "run_tool", lambda _args: "")
+    monkeypatch.setattr(
+        get_geoip_tool,
+        "run_tool",
+        lambda _args: json.dumps(
+            {"ok": True, "msg": "ok", "d": {"loc": "34.685,135.805"}}
+        ),
+    )
+    assert pybitchat_subscribe_tool._auto_detect_position() == (34.685, 135.805)
+
+
+def test_bitchat_auto_detect_geoip_failure_returns_none(monkeypatch) -> None:
+    from uagent.tools import (
+        current_location_tool,
+        get_geoip_tool,
+        pybitchat_subscribe_tool,
+    )
+
+    monkeypatch.setattr(current_location_tool, "run_tool", lambda _args: "")
+    monkeypatch.setattr(
+        get_geoip_tool,
+        "run_tool",
+        lambda _args: json.dumps({"ok": False, "msg": "lookup failed"}),
+    )
+    assert pybitchat_subscribe_tool._auto_detect_position() == (None, None)
+
+
 def test_upnp_scan_result_is_an_envelope(monkeypatch) -> None:
     import socket
 
