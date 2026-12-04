@@ -16,7 +16,7 @@ from .openers import open_image_with_default_app
 from .arg_util import get_float, get_str
 from .context import get_callbacks
 from .i18n_helper import make_tool_translator
-from .response_util import make_response
+from .response_util import make_std_response
 from .safe_file_ops_extras import ensure_within_workdir
 
 _ = make_tool_translator(__file__)
@@ -36,6 +36,9 @@ TOOL_SPEC: dict[str, Any] = {
     "load_order": 8000,
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "x_parallel_safe": True,
     "function": {
         "name": "audio_speech",
@@ -385,16 +388,16 @@ def run_tool(args: dict[str, Any]) -> str:
     text = get_str(args, "text", "")
     output_path = get_str(args, "output_path", "")
     if not text:
-        return make_response(False, _("err.text_empty", default="text is required"))
+        return make_std_response(False, _("err.text_empty", default="text is required"))
     if not output_path:
-        return make_response(
+        return make_std_response(
             False, _("err.output_path_empty", default="output_path is required")
         )
 
     try:
         provider = _provider()
     except Exception as exc:
-        return make_response(False, str(exc))
+        return make_std_response(False, str(exc))
 
     model = get_str(args, "model", "") or _model(provider)
     default_voice = "eve" if provider == "grok" else "alloy"
@@ -407,18 +410,18 @@ def run_tool(args: dict[str, Any]) -> str:
     # llmcapa audio gate (catalog miss => allow; do not use completion max_tokens)
     gate_err = check_audio_output_support(model, provider)
     if gate_err:
-        return make_response(False, gate_err)
+        return make_std_response(False, gate_err)
 
     try:
         safe_out = ensure_within_workdir(output_path)
     except Exception as exc:
-        return make_response(False, str(exc))
+        return make_std_response(False, str(exc))
 
     Path(safe_out).parent.mkdir(parents=True, exist_ok=True)
 
     if provider == "grok":
         if len(text) > _GROK_TEXT_MAX:
-            return make_response(
+            return make_std_response(
                 False,
                 _(
                     "err.grok_text_too_long",
@@ -426,7 +429,7 @@ def run_tool(args: dict[str, Any]) -> str:
                 ).format(max=_GROK_TEXT_MAX, n=len(text)),
             )
         if response_format not in _GROK_CODECS:
-            return make_response(
+            return make_std_response(
                 False,
                 _(
                     "err.grok_unsupported_format",
@@ -447,13 +450,13 @@ def run_tool(args: dict[str, Any]) -> str:
             Path(safe_out).write_bytes(audio)
         except Exception as exc:
             _record_tool_error(exc, provider=provider, model=model)
-            return make_response(
+            return make_std_response(
                 False,
                 _(
                     "err.speech_failed",
                     default="Audio speech generation failed: {err}",
                 ).format(err=repr(exc)),
-                data={"path": safe_out, "provider": provider, "model": model},
+                {"path": safe_out, "provider": provider, "model": model},
             )
     elif provider in ("gemini", "vertexai"):
         if not _auto_install(
@@ -461,7 +464,7 @@ def run_tool(args: dict[str, Any]) -> str:
             "google.cloud.texttospeech",
             version_spec=">=2.36.0",
         ):
-            return make_response(
+            return make_std_response(
                 False, "google-cloud-texttospeech or certifi package is not installed."
             )
         from google.cloud import texttospeech
@@ -539,17 +542,17 @@ def run_tool(args: dict[str, Any]) -> str:
                 f.write(resp.audio_content)
         except Exception as exc:
             _record_tool_error(exc, provider=provider, model=model)
-            return make_response(
+            return make_std_response(
                 False,
                 _(
                     "err.speech_failed",
                     default="Audio speech generation failed: {err}",
                 ).format(err=repr(exc)),
-                data={"path": safe_out, "provider": provider, "model": model},
+                {"path": safe_out, "provider": provider, "model": model},
             )
     else:
         if response_format not in _OPENAI_FORMATS:
-            return make_response(
+            return make_std_response(
                 False,
                 _(
                     "err.openai_unsupported_format",
@@ -563,7 +566,7 @@ def run_tool(args: dict[str, Any]) -> str:
             client = _make_client(provider)
         except Exception as exc:
             _record_tool_error(exc, provider=provider, model=model)
-            return make_response(False, str(exc))
+            return make_std_response(False, str(exc))
 
         speech_kwargs: dict[str, Any] = {
             "input": text,
@@ -581,13 +584,13 @@ def run_tool(args: dict[str, Any]) -> str:
             resp.write_to_file(safe_out)
         except Exception as exc:
             _record_tool_error(exc, provider=provider, model=model)
-            return make_response(
+            return make_std_response(
                 False,
                 _(
                     "err.speech_failed",
                     default="Audio speech generation failed: {err}",
                 ).format(err=repr(exc)),
-                data={"path": safe_out, "provider": provider, "model": model},
+                {"path": safe_out, "provider": provider, "model": model},
             )
 
     mime = _mime_for_format(response_format)
@@ -645,7 +648,7 @@ def run_tool(args: dict[str, Any]) -> str:
     if should_open and open_image_with_default_app(safe_out):
         pass
 
-    return make_response(True, _("ok.saved", default="Audio file saved"), data=data)
+    return make_std_response(True, _("ok.saved", default="Audio file saved"), data)
 
 
 if __name__ == "__main__":
