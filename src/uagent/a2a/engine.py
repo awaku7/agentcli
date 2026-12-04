@@ -66,6 +66,31 @@ def _a2a_task_authorization_is_current(scope: Any) -> bool:
         return False
 
 
+def _a2a_task_cancelled_while_waiting() -> bool:
+    """Whether this task's lifecycle left RUNNING while it waited.
+
+    A task blocked on the session-attach lock can be cancelled from
+    the server side: its asyncio task is cancelled and its lifecycle
+    is moved out of RUNNING, but the worker thread launched through
+    ``asyncio.to_thread()`` keeps running. Without a recheck after
+    the lock wait, such a task would still attach a session and
+    spend provider requests on a turn that was already reported
+    cancelled. No lifecycle is bound for direct calls without a
+    server task context; those have nothing that cancelled them.
+    """
+    try:
+        from ..runtime.execution import current_lifecycle
+
+        lifecycle = current_lifecycle()
+        if lifecycle is None:
+            return False
+        snapshot = lifecycle.snapshot()
+        status = str(getattr(snapshot.status, "value", snapshot.status)).upper()
+        return status != "RUNNING"
+    except Exception:
+        return False
+
+
 def _trusted_a2a_task_scope(task_id: str, project_path: str) -> Any:
     """Build the task scope from server-owned Task ID and Project context."""
     task = str(task_id or "").strip()
@@ -103,6 +128,20 @@ def run_once_uag(
 
     provider, client, depname = providers.make_client(core)
     _SESSION_ATTACH_LOCK.acquire()
+    if _a2a_task_cancelled_while_waiting():
+        # Cancelled while blocked on the lock: do not attach a
+        # session or start the turn, and let the next task proceed.
+        _SESSION_ATTACH_LOCK.release()
+        return (
+            {"role": "assistant", "content": ""},
+            {
+                "code": "CANCELLED",
+                "message": _(
+                    "A2A task was cancelled before its turn started.",
+                    default="A2A task was cancelled before its turn started.",
+                ),
+            },
+        )
     try:
         attached_store, _session_id = attach_opt_in_session_store(
             core, project_path=os.getcwd(), entry_point="a2a"
@@ -156,7 +195,8 @@ def run_once_uag(
                 detach_opt_in_session_store(core)
             except Exception:
                 pass
-            _SESSION_ATTACH_LOCK.release()
+            finally:
+                _SESSION_ATTACH_LOCK.release()
         raise
     try:
         if sandbox_enabled and sandbox_manager is not None:
@@ -168,6 +208,22 @@ def run_once_uag(
             scope=scope,
             authorization_check=lambda: _a2a_task_authorization_is_current(scope),
         ):
+            if _a2a_task_cancelled_while_waiting():
+                # Cancelled after the lock check above (for example
+                # while building the initial messages): the finally
+                # block still closes the sandbox scope, detaches the
+                # session and releases the lock, but no provider
+                # request is spent on this turn.
+                return (
+                    {"role": "assistant", "content": ""},
+                    {
+                        "code": "CANCELLED",
+                        "message": _(
+                            "A2A task was cancelled before its turn started.",
+                            default="A2A task was cancelled before its turn started.",
+                        ),
+                    },
+                )
             _run_a2a_turn(
                 llm_util.run_llm_rounds,
                 provider,
@@ -180,13 +236,18 @@ def run_once_uag(
                 try_open_images_from_text_fn=tools_util.try_open_images_from_text,
             )
     finally:
-        if sandbox_manager is not None and scope_activated:
-            sandbox_manager.close_scope(scope)
-        if attached_store is not None:
-            try:
-                detach_opt_in_session_store(core)
-            finally:
-                _SESSION_ATTACH_LOCK.release()
+        try:
+            if sandbox_manager is not None and scope_activated:
+                sandbox_manager.close_scope(scope)
+        finally:
+            # Sandbox cleanup must never skip detachment or the lock
+            # release: a cleanup failure would otherwise block every
+            # subsequent store-attached task at lock acquisition.
+            if attached_store is not None:
+                try:
+                    detach_opt_in_session_store(core)
+                finally:
+                    _SESSION_ATTACH_LOCK.release()
 
     def _collect_attachments() -> list[dict[str, Any]]:
         attachments: list[dict[str, Any]] = []
