@@ -420,3 +420,48 @@ def test_screenshot_uses_output_path_argument() -> None:
     props = screenshot_tool.TOOL_SPEC["function"]["parameters"]["properties"]
     assert "output_path" in props
     assert "file_path" not in props
+
+
+def test_batch15_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in (
+        "coverage_report",
+        "sbom",
+        "security_scan",
+        "excel_ops",
+        "recalc_excel",
+        "mermaid_to_excel",
+        "spreadsheet_analyze",
+        "threat_detect",
+        "disc_image_ops",
+        "db_query",
+        "mmd_to_svg",
+        "preprocess_image",
+        "analyze_image",
+    ):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+    # graph_rag_search sets TOOL_SPEC to None when the feature is
+    # unavailable in the environment; its enabled spec carries the mark.
+    module = importlib.import_module("uagent.tools.graph_rag_search_tool")
+    if module.TOOL_SPEC is not None:
+        assert module.TOOL_SPEC.get("std") == 1
+
+
+def test_db_query_write_statement_is_policy() -> None:
+    from uagent.tools import db_query_tool
+
+    payload = json.loads(
+        db_query_tool.run_tool({"db_path": "x.db", "sql": "DELETE FROM t"})
+    )
+    assert payload["ok"] is False
+    assert payload["st"] == "pol"
+
+
+def test_mmd_to_svg_missing_mmd_is_invalid_args() -> None:
+    from uagent.tools import mmd_to_svg_tool
+
+    payload = json.loads(mmd_to_svg_tool.run_tool({}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"

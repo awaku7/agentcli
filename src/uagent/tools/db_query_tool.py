@@ -1,11 +1,11 @@
 # tools/db_query_tool.py
 from __future__ import annotations
 
-import json
 import sqlite3
 from typing import Any
 
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -14,6 +14,9 @@ BUSY_LABEL = True
 TOOL_SPEC: dict[str, Any] = {
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "x_parallel_safe": True,
     "function": {
         "name": "db_query",
@@ -69,16 +72,20 @@ def run_tool(args: dict[str, Any]) -> str:
     sql = str(args.get("sql", "") or "").strip()
 
     if not db_path:
-        raise ValueError("db_path is required")
+        return make_std_response(False, "db_path is required", status="invalid_args")
     if not sql:
-        raise ValueError("sql is required")
+        return make_std_response(False, "sql is required", status="invalid_args")
 
     # Safety: only allow SELECT / PRAGMA
     head = sql.lstrip().split(None, 1)[0].upper() if sql.strip() else ""
     if head not in ("SELECT", "PRAGMA"):
-        return _(
-            "err.readonly",
-            default="[db_query error] Only SELECT and PRAGMA statements are allowed.",
+        return make_std_response(
+            False,
+            _(
+                "err.readonly",
+                default="[db_query error] Only SELECT and PRAGMA statements are allowed.",
+            ),
+            status="policy",
         )
 
     try:
@@ -93,13 +100,10 @@ def run_tool(args: dict[str, Any]) -> str:
 
         conn.close()
 
-        return (
-            _(
-                "msg.result",
-                default="[db_query]\nrows={rows}\ncolumns={cols}",
-            ).format(rows=len(rows), cols=", ".join(colnames))
-            + "\n"
-            + "\n".join(json.dumps(r, ensure_ascii=False, default=str) for r in rows)
+        return make_std_response(
+            True,
+            f"[db_query] rows={len(rows)}",
+            {"rows": rows, "columns": colnames},
         )
     except Exception as e:
-        return f"[db_query error] {type(e).__name__}: {e}"
+        return make_std_response(False, f"[db_query error] {type(e).__name__}: {e}")

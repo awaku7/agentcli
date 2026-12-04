@@ -12,6 +12,7 @@ from typing import Any
 
 from .._pip_auto import install_with_status
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 from .safe_file_ops_extras import ensure_within_workdir, is_path_dangerous
 
 _ = make_tool_translator(__file__)
@@ -23,6 +24,9 @@ TOOL_SPEC: dict[str, Any] = {
     "load_order": -1,
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "function": {
         "name": "disc_image_ops",
         "description": _(
@@ -619,7 +623,7 @@ def _convert_iso_to_chd(
     return result
 
 
-def run_tool(args: dict[str, Any]) -> str:
+def _run_tool_impl(args: dict[str, Any]) -> str:
     try:
         action = str(args.get("action", "") or "").strip().lower()
         path_raw = str(args.get("path", "") or "").strip()
@@ -763,3 +767,38 @@ def describe(args: dict[str, Any]) -> str:
 
 
 TOOL_DESCRIBER = describe
+
+
+def run_tool(args: dict[str, Any]) -> str:
+    """Tool boundary: convert the implementation's payload to the envelope."""
+    raw = _run_tool_impl(args)
+    payload = json.loads(raw)
+    if "ok" in payload and "msg" in payload:
+        # Already an envelope (an early validation return).
+        return raw
+    message = payload.get("message")
+    data = {
+        key: value
+        for key, value in payload.items()
+        if key not in ("ok", "error")
+        and not (key == "message" and isinstance(message, str))
+    }
+    if payload.get("ok", True):
+        summary = message if isinstance(message, str) and message else "ok"
+        return make_std_response(True, summary, data)
+    error = payload.get("error")
+    code = ""
+    if isinstance(error, dict):
+        summary = str(error.get("message") or "")
+        code = str(error.get("code") or "")
+        data["error"] = error
+    elif error is not None:
+        summary = message if isinstance(message, str) and message else str(error)
+    else:
+        summary = message if isinstance(message, str) else ""
+    status = None
+    if code == "invalid_argument":
+        status = "invalid_args"
+    elif code == "timeout":
+        status = "timeout"
+    return make_std_response(False, summary or "error", data, status=status)
