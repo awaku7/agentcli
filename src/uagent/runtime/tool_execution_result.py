@@ -20,6 +20,7 @@ class ToolExecutionText(str):
             "cancelled",
             "denied",
             "policy",
+            "invalid_args",
         }:
             raise ValueError(f"unsupported tool execution status: {status}")
         obj = super().__new__(cls, text)

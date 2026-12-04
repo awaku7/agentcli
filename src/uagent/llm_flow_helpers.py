@@ -764,6 +764,8 @@ def _tool_result_status(value: Any) -> str:
             return "denied"
         if wire == "pol":
             return "policy"
+        if wire == "args":
+            return "invalid_args"
         # The long "status" field is authoritative too: a result such as
         # {"ok": false, "status": "timeout"} is a timeout, not a generic
         # failure, so read it before the ok/error fallback below.
@@ -783,6 +785,8 @@ def _tool_result_status(value: Any) -> str:
     # payload. Only inspect explicit result markers, not arbitrary words.
     if text.startswith("[tool policy]"):
         return "policy"
+    if text.startswith(("[tool argument error]", "[ツール引数エラー]")):
+        return "invalid_args"
     if text.startswith(("error:", "エラー:")):
         return "failed"
     if text.startswith("["):
@@ -1272,7 +1276,15 @@ def _execute_tool_calls(
         result_status = (
             explicit_execution_status
             if explicit_execution_status
-            in {"success", "failed", "timeout", "cancelled", "denied", "policy"}
+            in {
+                "success",
+                "failed",
+                "timeout",
+                "cancelled",
+                "denied",
+                "policy",
+                "invalid_args",
+            }
             else _tool_result_status(parsed_tool_result or raw_context_result)
         )
         result_record, projections = context_manager.process_result(

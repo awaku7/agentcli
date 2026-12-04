@@ -408,6 +408,7 @@ class _ToolRecordsMixin:
             "cancelled",
             "denied",
             "policy",
+            "invalid_args",
         }:
             raise ValueError(f"invalid tool-call status: {status}")
         self._require_session(session_id)

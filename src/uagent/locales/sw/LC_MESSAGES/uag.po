@@ -5450,5 +5450,5 @@ msgstr "Hoja (%(lines)d mistari)"
 msgid "Esc: cancel"
 msgstr "Esc: Ghairi"
 
-msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for timeout, \"cx\" for cancelled, \"perm\" for permission denied, or \"pol\" for policy denial), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
-msgstr "Zana nyingi hurejesha matokeo kama JSON yenye \"ok\" (kama simu ilifanikiwa), \"st\" (msimbo wa matokeo: \"ok\", \"err\", \"tout\" kwa kuisha muda, \"cx\" kwa kughairiwa, au \"perm\" kwa ruhusa kukataliwa au \"pol\" kwa kukataliwa na sera), \"msg\" (muhtasari), na \"d\" (maelezo). Amua matokeo kwa \"ok\" na \"st\", si kwa maneno yaliyo ndani ya \"d\"."
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for timeout, \"cx\" for cancelled, \"perm\" for permission denied, \"pol\" for policy denial, or \"args\" for invalid arguments), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
+msgstr "Zana nyingi hurejesha matokeo kama JSON yenye \"ok\" (kama simu ilifanikiwa), \"st\" (msimbo wa matokeo: \"ok\", \"err\", \"tout\" kwa kuisha muda, \"cx\" kwa kughairiwa, au \"perm\" kwa ruhusa kukataliwa au \"pol\" kwa kukataliwa na sera au \"args\" kwa hoja zisizo sahihi), \"msg\" (muhtasari), na \"d\" (maelezo). Amua matokeo kwa \"ok\" na \"st\", si kwa maneno yaliyo ndani ya \"d\"."

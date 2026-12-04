@@ -65,6 +65,11 @@ def test_make_std_response_shapes() -> None:
         "st": "pol",
         "msg": "blocked",
     }
+    assert json.loads(make_std_response(False, "bad args", status="invalid_args")) == {
+        "ok": False,
+        "st": "args",
+        "msg": "bad args",
+    }
 
 
 def test_make_std_response_rejects_unknown_status() -> None:
@@ -133,8 +138,16 @@ def test_classifier_reads_standard_st_codes() -> None:
     )
     assert _tool_result_status({"ok": False, "st": "perm", "msg": "no"}) == "denied"
     assert _tool_result_status({"ok": False, "st": "pol", "msg": "no"}) == "policy"
+    assert (
+        _tool_result_status({"ok": False, "st": "args", "msg": "no"}) == "invalid_args"
+    )
     # The legacy policy marker text classifies as the policy outcome too.
     assert _tool_result_status("[tool policy] denied by configured policy") == "policy"
+    # And the central argument-validation marker as the argument outcome.
+    assert (
+        _tool_result_status("[tool argument error] name='demo' err=invalid alias")
+        == "invalid_args"
+    )
     # "st" wins over a contradictory error field (the ECHONET monitor shape
     # carries error.code "timeout" beside the standard code).
     assert (

@@ -5492,5 +5492,5 @@ msgstr "الاستدلال (%(lines)d سطر)"
 msgid "Esc: cancel"
 msgstr "Esc: إلغاء"
 
-msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for timeout, \"cx\" for cancelled, \"perm\" for permission denied, or \"pol\" for policy denial), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
-msgstr "تُرجع العديد من الأدوات النتائج بتنسيق JSON مع \"ok\" (ما إذا نجح الاستدعاء)، و\"st\" (رمز النتيجة: \"ok\" أو \"err\" أو \"tout\" عند انتهاء المهلة أو \"cx\" عند الإلغاء أو \"perm\" عند رفض الإذن، \"pol\" عند الرفض بموجب السياسة)، و\"msg\" (ملخص)، و\"d\" (التفاصيل). احكم على النتيجة من خلال \"ok\" و\"st\"، وليس من خلال الصياغة داخل \"d\"."
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for timeout, \"cx\" for cancelled, \"perm\" for permission denied, \"pol\" for policy denial, or \"args\" for invalid arguments), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
+msgstr "تُرجع العديد من الأدوات النتائج بتنسيق JSON مع \"ok\" (ما إذا نجح الاستدعاء)، و\"st\" (رمز النتيجة: \"ok\" أو \"err\" أو \"tout\" عند انتهاء المهلة أو \"cx\" عند الإلغاء أو \"perm\" عند رفض الإذن، \"pol\" عند الرفض بموجب السياسة، \"args\" عند عدم صحة الوسائط)، و\"msg\" (ملخص)، و\"d\" (التفاصيل). احكم على النتيجة من خلال \"ok\" و\"st\"، وليس من خلال الصياغة داخل \"d\"."
