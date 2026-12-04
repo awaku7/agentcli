@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from uagent.tools.cpp2idx_tool import run_tool
@@ -46,7 +47,7 @@ int free_func(int a) { return a; }
     # same-line struct must not swallow following free function as member
     free_lines = [
         line
-        for line in out.splitlines()
+        for line in json.loads(out)["d"]["text"].splitlines()
         if "free_func()" in line and line.lstrip()[:1].isdigit()
     ]
     assert free_lines, out
@@ -74,7 +75,7 @@ int baz() {
     assert "baz()" in out
     baz_lines = [
         line
-        for line in out.splitlines()
+        for line in json.loads(out)["d"]["text"].splitlines()
         if "baz()" in line and line.lstrip()[:1].isdigit()
     ]
     assert baz_lines, out
