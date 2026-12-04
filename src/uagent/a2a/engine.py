@@ -110,7 +110,9 @@ def run_once_uag(
             **kwargs,
         )
 
-    messages = build_initial_messages(core=core)
+    # A2A tasks have no local user to answer the instruction-file
+    # selection prompt; never let a task block on console input.
+    messages = build_initial_messages(core=core, skip_instruction_prompt=True)
     user_msg: dict[str, Any] = {"role": "user", "content": user_text}
     messages.append(user_msg)
     _capture_trusted_a2a_user_message(user_msg)
