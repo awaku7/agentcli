@@ -262,9 +262,16 @@ def run_tool(args: dict[str, Any]) -> str:
         err_str = cb.truncate_output("pwsh_exec", err_str, 400_000)
 
     if proc.returncode != 0:
+        # The summary goes through the translator (stdout/stderr already
+        # ride in the payload, so the short "err.returncode_summary"
+        # wording is used rather than the full "err.returncode" text).
         return make_std_response(
             False,
-            f"[pwsh_exec error] returncode={proc.returncode}",
+            _(
+                "err.returncode_summary",
+                default="[pwsh_exec error] returncode=%(code)s",
+            )
+            % {"code": proc.returncode},
             {"returncode": proc.returncode, "stdout": out_str, "stderr": err_str},
         )
 

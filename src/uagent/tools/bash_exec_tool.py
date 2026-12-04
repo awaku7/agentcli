@@ -442,9 +442,16 @@ def run_tool(args: dict[str, Any]) -> str:
     err = p.stderr or ""
 
     if p.returncode != 0:
+        # The summary goes through the translator (stdout/stderr already
+        # ride in the payload, so the short "err.returncode_summary"
+        # wording is used rather than the full "err.returncode" text).
         return make_std_response(
             False,
-            f"[bash_exec] returncode={p.returncode}",
+            _(
+                "err.returncode_summary",
+                default="[bash_exec] (returncode=%(code)s)",
+            )
+            % {"code": p.returncode},
             {"returncode": p.returncode, "stdout": out, "stderr": err},
         )
 
