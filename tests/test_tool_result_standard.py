@@ -607,3 +607,104 @@ def test_py2idx_index_uses_the_envelope(repo_tmp_path) -> None:
     payload = json.loads(py2idx_tool.run_tool({"path": str(src), "mode": "index"}))
     assert payload["ok"] is True
     assert "alpha" in payload["d"]["text"]
+
+
+def test_batch7_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in (
+        "modbus_read",
+        "modbus_scan",
+        "modbus_write",
+        "modbus_monitor",
+        "opcua_browse",
+        "opcua_read",
+        "opcua_scan",
+        "opcua_subscribe",
+        "opcua_unsubscribe",
+        "opcua_write",
+        "switchbot_cloud_list",
+        "switchbot_cloud_status",
+        "switchbot_subscribe",
+        "switchbot_unsubscribe",
+    ):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+
+
+def test_modbus_read_missing_ip_is_invalid_args() -> None:
+    from uagent.tools import modbus_read_tool
+
+    payload = json.loads(modbus_read_tool.run_tool({}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_opcua_unsubscribe_missing_id_uses_the_envelope() -> None:
+    from uagent.tools import opcua_unsubscribe_tool
+
+    payload = json.loads(opcua_unsubscribe_tool.run_tool({"action": "unsubscribe"}))
+    assert payload["ok"] is False
+    assert payload["msg"]
+
+
+def test_batch7_validation_failures_are_invalid_args() -> None:
+    import importlib
+
+    cases = (
+        ("modbus_monitor", {}),
+        ("modbus_scan", {}),
+        ("opcua_browse", {}),
+        ("opcua_read", {}),
+        ("opcua_scan", {}),
+        ("opcua_subscribe", {}),
+        ("opcua_unsubscribe", {"action": "unsubscribe"}),
+        ("opcua_write", {}),
+        ("switchbot_subscribe", {}),
+        ("switchbot_unsubscribe", {"action": "unsubscribe"}),
+    )
+    for name, args in cases:
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        payload = json.loads(module.run_tool(args))
+        assert payload["ok"] is False, name
+        assert payload["st"] == "args", name
+
+
+def test_switchbot_cloud_list_preserves_structured_error(monkeypatch) -> None:
+    from uagent.tools import switchbot_cloud_list_tool
+
+    error = {
+        "code": "http_401",
+        "message": "Unauthorized",
+        "detail": {"message": "Unauthorized", "statusCode": 401},
+    }
+    monkeypatch.setattr(
+        switchbot_cloud_list_tool,
+        "_request_json",
+        lambda path: {"ok": False, "error": error},
+    )
+
+    payload = json.loads(switchbot_cloud_list_tool.run_tool({}))
+    assert payload["ok"] is False
+    assert payload["msg"] == "Unauthorized"
+    assert payload["d"]["error"] == error
+
+
+def test_switchbot_cloud_status_preserves_structured_error(monkeypatch) -> None:
+    from uagent.tools import switchbot_cloud_status_tool
+
+    error = {
+        "code": "http_401",
+        "message": "Unauthorized",
+        "detail": {"message": "Unauthorized", "statusCode": 401},
+    }
+    monkeypatch.setattr(
+        switchbot_cloud_status_tool,
+        "_request_json",
+        lambda path: {"ok": False, "error": error},
+    )
+
+    payload = json.loads(switchbot_cloud_status_tool.run_tool({"dev": "ABC"}))
+    assert payload["ok"] is False
+    assert payload["msg"] == "Unauthorized"
+    assert payload["d"]["error"] == error
