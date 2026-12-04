@@ -44,19 +44,19 @@ def test_reader_output_is_untrusted_until_validated(monkeypatch) -> None:
     monkeypatch.setattr(
         qr_reader_tool,
         "run_tool",
-        lambda _args: json.dumps({"ok": True, "data": {"text": "nostr:" + npub}}),
+        lambda _args: json.dumps({"ok": True, "d": {"text": "nostr:" + npub}}),
     )
     assert nostr_setup.scan_mobile_pubkey() == key
     monkeypatch.setattr(
         qr_reader_tool,
         "run_tool",
-        lambda _args: json.dumps({"ok": True, "data": {"cancelled": True}}),
+        lambda _args: json.dumps({"ok": True, "d": {"cancelled": True}}),
     )
     assert nostr_setup.scan_mobile_pubkey() is None
     monkeypatch.setattr(
         qr_reader_tool,
         "run_tool",
-        lambda _args: json.dumps({"ok": True, "data": {"text": "nsec1secret"}}),
+        lambda _args: json.dumps({"ok": True, "d": {"text": "nsec1secret"}}),
     )
     with pytest.raises(ValueError):
         nostr_setup.scan_mobile_pubkey()

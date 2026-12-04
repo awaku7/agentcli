@@ -394,3 +394,29 @@ def test_upnp_scan_result_is_an_envelope(monkeypatch) -> None:
     assert payload["ok"] is True
     assert payload["d"]["count"] == 0
     assert payload["d"]["items"] == []
+
+
+def test_batch4_migrated_tools_carry_the_std_mark() -> None:
+    from uagent.tools import (
+        generate_qr_code_tool,
+        lint_js_ts_tool,
+        mermaid_render_tool,
+        qr_reader_tool,
+        screenshot_tool,
+        svg_to_image_tool,
+    )
+
+    assert qr_reader_tool.TOOL_SPEC["std"] == 1
+    assert generate_qr_code_tool.TOOL_SPEC["std"] == 1
+    assert screenshot_tool.TOOL_SPEC["std"] == 1
+    assert mermaid_render_tool.TOOL_SPEC["std"] == 1
+    assert svg_to_image_tool.TOOL_SPEC["std"] == 1
+    assert lint_js_ts_tool.TOOL_SPEC["std"] == 1
+
+
+def test_screenshot_uses_output_path_argument() -> None:
+    from uagent.tools import screenshot_tool
+
+    props = screenshot_tool.TOOL_SPEC["function"]["parameters"]["properties"]
+    assert "output_path" in props
+    assert "file_path" not in props

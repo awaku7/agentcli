@@ -9,7 +9,7 @@ from typing import Any
 
 from .i18n_helper import make_tool_translator
 from .safe_file_ops_extras import ensure_within_workdir
-from .response_util import make_response
+from .response_util import make_std_response
 from .openers import open_image_with_default_app
 from .context import get_callbacks
 from ..env_utils import env_get
@@ -23,6 +23,9 @@ TOOL_SPEC: dict[str, Any] = {
     "load_order": 10,
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "function": {
         "name": "generate_qr_code",
         "description": _(
@@ -121,13 +124,13 @@ def run_tool(args: dict[str, Any]) -> str:
         from .._pip_auto import install_with_status
 
         if not install_with_status("qrcode", "qrcode", display_name="qrcode"):
-            return make_response(
+            return make_std_response(
                 False, "qrcode is not installed. Install with: pip install qrcode"
             )
         try:
             import qrcode
         except ImportError:
-            return make_response(
+            return make_std_response(
                 False, "qrcode is not installed. Install with: pip install qrcode"
             )
     text = str(args.get("text", ""))
@@ -250,7 +253,7 @@ def run_tool(args: dict[str, Any]) -> str:
                 file=sys.stderr,
             )
 
-    return make_response(True, msg, data=data)
+    return make_std_response(True, msg, data)
 
 
 if __name__ == "__main__":

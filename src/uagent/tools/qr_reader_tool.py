@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from .i18n_helper import make_tool_translator
-from .response_util import make_response
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -19,6 +19,9 @@ TOOL_SPEC: dict[str, Any] = {
     "load_order": 20,
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "function": {
         "name": "read_qr_code",
         "description": _(
@@ -168,14 +171,14 @@ def run_tool(args: dict[str, Any]) -> str:
 
     with _LAUNCH_LOCK:
         if _READER_PROCESS is not None and _READER_PROCESS.poll() is None:
-            return make_response(
+            return make_std_response(
                 True,
                 _("status.already_open", default="QR reader is already open."),
-                data={"already_open": True},
+                {"already_open": True},
             )
 
         if not _tkinter_available():
-            return make_response(
+            return make_std_response(
                 False,
                 _(
                     "error.tkinter",
@@ -184,7 +187,7 @@ def run_tool(args: dict[str, Any]) -> str:
             )
 
         if not _ensure_dependencies():
-            return make_response(
+            return make_std_response(
                 False,
                 _(
                     "error.dependencies",
@@ -219,7 +222,7 @@ def run_tool(args: dict[str, Any]) -> str:
             )
             _READER_PROCESS = process
         except Exception as exc:
-            return make_response(
+            return make_std_response(
                 False,
                 _(
                     "error.launch",
@@ -231,7 +234,7 @@ def run_tool(args: dict[str, Any]) -> str:
     try:
         stdout, _stderr = process.communicate()
     except Exception as exc:
-        return make_response(
+        return make_std_response(
             False,
             _(
                 "error.read_result",
@@ -245,7 +248,7 @@ def run_tool(args: dict[str, Any]) -> str:
                 _READER_PROCESS = None
 
     if process.returncode:
-        return make_response(
+        return make_std_response(
             False,
             _(
                 "error.ui_exit",
@@ -254,13 +257,13 @@ def run_tool(args: dict[str, Any]) -> str:
             ),
         )
     if not stdout or not stdout.strip():
-        return make_response(
+        return make_std_response(
             True,
             _(
                 "status.cancelled",
                 default="QR reading was cancelled; no text was sent.",
             ),
-            data={"cancelled": True},
+            {"cancelled": True},
         )
 
     try:
@@ -269,12 +272,12 @@ def run_tool(args: dict[str, Any]) -> str:
     except (json.JSONDecodeError, AttributeError):
         text = None
     if not isinstance(text, str) or not text:
-        return make_response(
+        return make_std_response(
             False,
             _("error.invalid_result", default="QR reader returned no valid text."),
         )
     if len(text.encode("utf-8")) > 65_536:
-        return make_response(
+        return make_std_response(
             False,
             _(
                 "error.result_too_large",
@@ -282,11 +285,11 @@ def run_tool(args: dict[str, Any]) -> str:
             ),
         )
 
-    return make_response(
+    return make_std_response(
         True,
         _(
             "status.imported",
             default="QR contents were imported as untrusted text.",
         ),
-        data={"text": text, "source": "qr_code", "untrusted": True},
+        {"text": text, "source": "qr_code", "untrusted": True},
     )

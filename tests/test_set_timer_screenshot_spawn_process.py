@@ -165,8 +165,8 @@ def test_screenshot_errors_when_pyautogui_missing(
 
     obj = json.loads(out)
     assert obj.get("ok") is False
-    assert "[screenshot error]" in obj.get("message", "") or "pyautogui" in obj.get(
-        "message", ""
+    assert "[screenshot error]" in obj.get("msg", "") or "pyautogui" in obj.get(
+        "msg", ""
     )
 
 
@@ -184,8 +184,8 @@ def test_screenshot_errors_when_window_targeting_without_pygetwindow(
 
     obj = json.loads(out)
     assert obj.get("ok") is False
-    assert "[screenshot error]" in obj.get("message", "") or "pygetwindow" in obj.get(
-        "message", ""
+    assert "[screenshot error]" in obj.get("msg", "") or "pygetwindow" in obj.get(
+        "msg", ""
     )
 
 
@@ -204,14 +204,14 @@ def test_screenshot_captures_desktop_with_given_path(
     monkeypatch.setattr(screenshot_tool.time, "sleep", lambda _s: None)
 
     out_file = repo_tmp_path / "cap.png"
-    out = screenshot_tool.run_tool({"file_path": str(out_file), "delay": 0})
+    out = screenshot_tool.run_tool({"output_path": str(out_file), "delay": 0})
 
     import json
 
     obj = json.loads(out)
     assert obj.get("ok") is True
-    assert "[screenshot]" in obj.get("message", "")
-    assert str(out_file) in obj.get("message", "")
+    assert "[screenshot]" in obj.get("msg", "")
+    assert str(out_file) in obj.get("msg", "")
     assert calls == [(str(out_file), None)]
 
 
@@ -229,9 +229,7 @@ def test_screenshot_window_not_found(monkeypatch: pytest.MonkeyPatch) -> None:
 
     obj = json.loads(out)
     assert obj.get("ok") is False
-    assert "[screenshot error]" in obj.get("message", "") or "missing" in obj.get(
-        "message", ""
-    )
+    assert "[screenshot error]" in obj.get("msg", "") or "missing" in obj.get("msg", "")
 
 
 def test_screenshot_window_capture_and_close(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -273,15 +271,20 @@ def test_screenshot_window_capture_and_close(monkeypatch: pytest.MonkeyPatch) ->
     monkeypatch.setattr(screenshot_tool.time, "sleep", lambda _s: None)
 
     out = screenshot_tool.run_tool(
-        {"window_title": "demo", "delay": 0, "close_window": True, "file_path": "x.png"}
+        {
+            "window_title": "demo",
+            "delay": 0,
+            "close_window": True,
+            "output_path": "x.png",
+        }
     )
 
     import json
 
     obj = json.loads(out)
     assert obj.get("ok") is True
-    assert "[screenshot]" in obj.get("message", "")
-    assert "x.png" in obj.get("message", "")
+    assert "[screenshot]" in obj.get("msg", "")
+    assert "x.png" in obj.get("msg", "")
     assert calls == [("x.png", (10, 20, 300, 400))]
     assert win.restored is True
     assert win.activated is True
