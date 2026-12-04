@@ -389,23 +389,10 @@ def test_mcp_file_payload_error_keeps_explicit_status() -> None:
     assert result._uag_execution_status == "failed"
 
 
-def test_powershell_truncation_keeps_localized_failure_status(monkeypatch) -> None:
+def test_powershell_truncation_bounds_payload_and_marks_failure(monkeypatch) -> None:
     from uagent.runtime.history import truncate_output
-    from uagent.tools import i18n_helper, pwsh_exec_tool
+    from uagent.tools import pwsh_exec_tool
 
-    monkeypatch.setattr(i18n_helper, "get_locale", lambda: "fr")
-    monkeypatch.setattr(
-        i18n_helper,
-        "_load_tool_dict",
-        lambda _path: {
-            "fr": {
-                "err.returncode": (
-                    "[Erreur pwsh_exec] returncode=%(code)s\\nSTDOUT:\\n"
-                    "%(stdout)s\\nSTDERR:\\n%(stderr)s"
-                )
-            }
-        },
-    )
     monkeypatch.setattr(pwsh_exec_tool.shutil, "which", lambda shell: shell)
     monkeypatch.setattr(pwsh_exec_tool, "decide_cmd_exec", None)
     monkeypatch.setattr(
@@ -426,9 +413,12 @@ def test_powershell_truncation_keeps_localized_failure_status(monkeypatch) -> No
     )
 
     result = pwsh_exec_tool.run_tool({"command": "example"})
-    assert result.startswith("[Erreur pwsh_exec]")
-    assert "[pwsh_exec truncated:" in result
-    assert getattr(result, "_uag_execution_status", None) == "failed"
+    payload = json.loads(result)
+    assert payload["ok"] is False
+    assert payload["d"]["returncode"] == 7
+    assert "[pwsh_exec truncated:" in payload["d"]["stdout"]
+    assert len(payload["d"]["stdout"]) < 400_100
+    assert _tool_result_status(payload) == "failed"
 
 
 def test_display_mode_parsing_covers_default_and_localized() -> None:

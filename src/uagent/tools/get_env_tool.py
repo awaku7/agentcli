@@ -2,6 +2,7 @@ from __future__ import annotations
 
 # tools/get_env_tool.py
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -15,6 +16,9 @@ BUSY_LABEL = False
 TOOL_SPEC: dict[str, Any] = {
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "x_parallel_safe": True,
     "function": {
         "name": "get_env",
@@ -112,7 +116,9 @@ def run_tool(args: dict[str, Any]) -> str:
         unmasked_chars = 2
 
     if not name:
-        return _("err.name_required", default="[get_env error] 'name' is required")
+        return make_std_response(
+            False, _("err.name_required", default="[get_env error] 'name' is required")
+        )
 
     try:
         # Prefer host-provided getter (it may enforce policies)
@@ -122,21 +128,56 @@ def run_tool(args: dict[str, Any]) -> str:
             except (SystemExit, ValueError):
                 # Host get_env may raise ValueError (or legacy SystemExit) when missing
                 if missing_ok:
-                    return f"{name}=(not set)"
-                return f"[get_env error] {name} is not set"
+                    _idx_text = f"{name}=(not set)"
+                    return make_std_response(
+                        True,
+                        _idx_text.splitlines()[0] if _idx_text else "",
+                        {"text": _idx_text},
+                    )
+                _idx_text = f"[get_env error] {name} is not set"
+                return make_std_response(
+                    False,
+                    _idx_text.splitlines()[0] if _idx_text else "",
+                    {"text": _idx_text},
+                )
 
             out_val = _mask_value(val, keep=unmasked_chars) if mask else str(val)
-            return f"{name}={out_val}"
+            _idx_text = f"{name}={out_val}"
+            return make_std_response(
+                True,
+                _idx_text.splitlines()[0] if _idx_text else "",
+                {"text": _idx_text},
+            )
 
         # Fallback: direct os.environ
         val2 = env_get(name)
         if val2 is None:
             if missing_ok:
-                return f"{name}=(not set)"
-            return f"[get_env error] {name} is not set"
+                _idx_text = f"{name}=(not set)"
+                return make_std_response(
+                    True,
+                    _idx_text.splitlines()[0] if _idx_text else "",
+                    {"text": _idx_text},
+                )
+            _idx_text = f"[get_env error] {name} is not set"
+            return make_std_response(
+                False,
+                _idx_text.splitlines()[0] if _idx_text else "",
+                {"text": _idx_text},
+            )
 
         out_val2 = _mask_value(val2, keep=unmasked_chars) if mask else str(val2)
-        return f"{name}={out_val2}"
+        _idx_text = f"{name}={out_val2}"
+        return make_std_response(
+            True,
+            _idx_text.splitlines()[0] if _idx_text else "",
+            {"text": _idx_text},
+        )
 
     except Exception as e:
-        return f"[get_env error] {type(e).__name__}: {e}"
+        _idx_text = f"[get_env error] {type(e).__name__}: {e}"
+        return make_std_response(
+            False,
+            _idx_text.splitlines()[0] if _idx_text else "",
+            {"text": _idx_text},
+        )

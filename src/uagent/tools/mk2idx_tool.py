@@ -5,6 +5,7 @@ import re
 from typing import Any
 
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 from .index_tool_helpers import read_index_source, resolve_index_path
 
 _ = make_tool_translator(__file__)
@@ -12,6 +13,9 @@ _ = make_tool_translator(__file__)
 TOOL_SPEC = {
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "function": {
         "name": "mk2idx",
         "description": _(
@@ -199,40 +203,77 @@ def _parse(source: str) -> list[dict[str, Any]]:
 def run_tool(args: dict[str, Any]) -> str:
     path = args.get("path")
     if not path:
-        return _("err.path_required", default="Error: 'path' is required.")
+        return make_std_response(
+            False,
+            _("err.path_required", default="Error: 'path' is required."),
+            status="invalid_args",
+        )
     try:
         resolved = resolve_index_path(path)
     except Exception as exc:
-        return _("err.read_error", default="Error reading file: {e}").format(e=exc)
+        return make_std_response(
+            False, _("err.read_error", default="Error reading file: {e}").format(e=exc)
+        )
     if not os.path.isfile(resolved):
-        return _("err.file_not_found", default="Error: File not found: {path}").format(
-            path=path
+        return make_std_response(
+            False,
+            _("err.file_not_found", default="Error: File not found: {path}").format(
+                path=path
+            ),
         )
     try:
         entries = _parse(read_index_source(resolved))
         mode = str(args.get("mode", "index")).lower()
         if mode == "index":
             if not entries:
-                return _("msg.no_entries", default="No Makefile definitions found.")
-            return "\n".join(
+                _idx_text = _(
+                    "msg.no_entries", default="No Makefile definitions found."
+                )
+                return make_std_response(
+                    True,
+                    _idx_text.splitlines()[0] if _idx_text else "",
+                    {"text": _idx_text},
+                )
+            _idx_text = "\n".join(
                 f"[{i}] {e['label']} (lines {e['start_line']}-{e['end_line']})"
                 for i, e in enumerate(entries, 1)
             )
+            return make_std_response(
+                True,
+                _idx_text.splitlines()[0] if _idx_text else "",
+                {"text": _idx_text},
+            )
         if mode != "section":
-            return _(
-                "err.invalid_mode", default="Error: mode must be 'index' or 'section'."
+            return make_std_response(
+                False,
+                _(
+                    "err.invalid_mode",
+                    default="Error: mode must be 'index' or 'section'.",
+                ),
+                status="invalid_args",
             )
         try:
             section = int(args.get("section", 0))
         except (TypeError, ValueError):
             section = 0
         if section < 1 or section > len(entries):
-            return _(
-                "err.invalid_section",
-                default="Error: section must be between 1 and {count}.",
-            ).format(count=len(entries))
+            return make_std_response(
+                False,
+                _(
+                    "err.invalid_section",
+                    default="Error: section must be between 1 and {count}.",
+                ).format(count=len(entries)),
+            )
         item = entries[section - 1]
         lines = read_index_source(resolved).splitlines()
-        return "\n".join(lines[item["start_line"] - 1 : item["end_line"]])
+        _idx_text = "\n".join(lines[item["start_line"] - 1 : item["end_line"]])
+        return make_std_response(
+            True,
+            _idx_text.splitlines()[0] if _idx_text else "",
+            {"text": _idx_text},
+        )
     except Exception as exc:
-        return _("err.parse_error", default="Error parsing Makefile: {e}").format(e=exc)
+        return make_std_response(
+            False,
+            _("err.parse_error", default="Error parsing Makefile: {e}").format(e=exc),
+        )

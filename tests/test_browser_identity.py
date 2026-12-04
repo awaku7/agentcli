@@ -3,6 +3,7 @@ from __future__ import annotations
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 
+from uagent.fastapi_compat import telemetry_off_kwargs
 from uagent.runtime.browser_identity import BrowserIdentityCookieMiddleware
 from uagent.runtime.identity_context import create_identity_resolver
 
@@ -13,7 +14,7 @@ def test_browser_cookie_default_is_stable_per_client_and_isolated_between_client
     monkeypatch.delenv("UAGENT_IDENTITY_MODE", raising=False)
     monkeypatch.delenv("UAGENT_BROWSER_COOKIE_SECURE", raising=False)
 
-    app = FastAPI()
+    app = FastAPI(**telemetry_off_kwargs())
     app.add_middleware(BrowserIdentityCookieMiddleware)
 
     @app.get("/whoami")
@@ -93,7 +94,7 @@ def test_browser_logout_does_not_remint_a_missing_cookie(monkeypatch):
     from fastapi.responses import Response
 
     monkeypatch.delenv("UAGENT_IDENTITY_MODE", raising=False)
-    app = FastAPI()
+    app = FastAPI(**telemetry_off_kwargs())
     app.add_middleware(BrowserIdentityCookieMiddleware)
 
     @app.post("/auth/logout")
@@ -118,7 +119,7 @@ def test_invalid_cookie_configuration_does_not_crash_middleware(monkeypatch):
 
     monkeypatch.delenv("UAGENT_IDENTITY_MODE", raising=False)
     monkeypatch.setenv("UAGENT_BROWSER_SESSION_TTL", "invalid")
-    app = FastAPI()
+    app = FastAPI(**telemetry_off_kwargs())
     app.add_middleware(BrowserIdentityCookieMiddleware)
 
     @app.get("/health")
