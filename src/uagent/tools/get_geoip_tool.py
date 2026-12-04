@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -63,6 +64,9 @@ def _get_mmdb_reader() -> Any:
 TOOL_SPEC: dict[str, Any] = {
     "load_order": 1,
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "type": "function",
     "x_parallel_safe": True,
     "function": {
@@ -97,14 +101,6 @@ TOOL_SPEC: dict[str, Any] = {
         "parameters": {
             "type": "object",
             "properties": {
-                "format": {
-                    "type": "string",
-                    "description": _(
-                        "param.format.description",
-                        default="Output format: 'text' or 'json' (default: 'text').",
-                    ),
-                    "enum": ["text", "json"],
-                },
                 "ip": {
                     "type": "string",
                     "description": _(
@@ -231,25 +227,21 @@ def _lookup_api() -> dict[str, Any] | str:
 
 
 def run_tool(args: dict[str, Any]) -> str:
-    out_format = str((args or {}).get("format") or "text").strip().lower()
-    if out_format not in ("text", "json"):
-        return _(
-            "err.format_invalid",
-            default="[get_geoip error] format must be 'text' or 'json'",
-        )
-
     target_ip = str((args or {}).get("ip") or "").strip() or None
 
     # Try local DB first (works for any IP, fully offline).
     if target_ip:
         result = _lookup_local(target_ip)
         if result is None:
-            return _(
-                "err.local_db_unavailable",
-                default=(
-                    "[get_geoip error] Local DB not configured. "
-                    "Set UAGENT_GEOIP_DB_PATH to a .mmdb file and install "
-                    "maxminddb to look up arbitrary IP addresses offline."
+            return make_std_response(
+                False,
+                _(
+                    "err.local_db_unavailable",
+                    default=(
+                        "[get_geoip error] Local DB not configured. "
+                        "Set UAGENT_GEOIP_DB_PATH to a .mmdb file and install "
+                        "maxminddb to look up arbitrary IP addresses offline."
+                    ),
                 ),
             )
     else:
@@ -277,35 +269,21 @@ def run_tool(args: dict[str, Any]) -> str:
                     # DB lookup failed for the public IP; fall back to API.
                     result = _lookup_api()
                     if isinstance(result, str):
-                        return result
+                        return make_std_response(False, result)
             else:
                 # Could not determine public IP; fall back to API.
                 result = _lookup_api()
                 if isinstance(result, str):
-                    return result
+                    return make_std_response(False, result)
         else:
             # No local DB; use API directly.
             result = _lookup_api()
             if isinstance(result, str):
-                return result
-
-    if out_format == "json":
-        return json.dumps(result, ensure_ascii=False, indent=2)
+                return make_std_response(False, result)
 
     source = result.get("source", "unknown")
-    lines = [
+    return make_std_response(
+        True,
         f"[get_geoip] IP-based location estimate (via {source})",
-        f"IP: {result.get('ip')}",
-        f"Country: {result.get('country')}",
-    ]
-    if result.get("country_name"):
-        lines.append(f"Country name: {result.get('country_name')}")
-    lines.append(f"Region: {result.get('region')}")
-    lines.append(f"City: {result.get('city')}")
-    lines.append(f"Coordinates (approx): {result.get('loc')}")
-    lines.append(f"Timezone: {result.get('timezone')}")
-    lines.append(f"Org: {result.get('org')}")
-    lines.append(
-        "Note: Results may be inaccurate when using VPN/proxies/mobile networks."
+        result,
     )
-    return "\n".join(lines)

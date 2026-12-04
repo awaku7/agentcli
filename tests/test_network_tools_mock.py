@@ -104,13 +104,6 @@ def test_search_web_returns_error_json_on_exception(
     assert "ddg failed" in payload["error"]
 
 
-def test_get_geoip_rejects_invalid_format() -> None:
-    from uagent.tools import get_geoip_tool
-
-    out = get_geoip_tool.run_tool({"format": "xml"})
-    assert out.startswith("[get_geoip error]") or out.startswith("[get_geoip エラー]")
-
-
 def test_get_geoip_json_output_from_mocked_fetch(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -130,11 +123,12 @@ def test_get_geoip_json_output_from_mocked_fetch(
         get_geoip_tool, "fetch_url_run", lambda _args: json.dumps(sample)
     )
 
-    out = get_geoip_tool.run_tool({"format": "json"})
+    out = get_geoip_tool.run_tool({})
     payload = json.loads(out)
 
-    assert payload["ip"] == "1.2.3.4"
-    assert payload["country"] == "JP"
+    assert payload["ok"] is True
+    assert payload["d"]["ip"] == "1.2.3.4"
+    assert payload["d"]["country"] == "JP"
 
 
 def test_get_geoip_parses_payload_after_prefix_line(
@@ -145,9 +139,10 @@ def test_get_geoip_parses_payload_after_prefix_line(
     raw = 'meta line\n{"ip":"1.1.1.1","country":"JP"}'
     monkeypatch.setattr(get_geoip_tool, "fetch_url_run", lambda _args: raw)
 
-    out = get_geoip_tool.run_tool({"format": "json"})
+    out = get_geoip_tool.run_tool({})
     payload = json.loads(out)
-    assert payload["ip"] == "1.1.1.1"
+    assert payload["ok"] is True
+    assert payload["d"]["ip"] == "1.1.1.1"
 
 
 def test_get_geoip_returns_parse_error_with_raw(
@@ -157,9 +152,10 @@ def test_get_geoip_returns_parse_error_with_raw(
 
     monkeypatch.setattr(get_geoip_tool, "fetch_url_run", lambda _args: "not-json")
 
-    out = get_geoip_tool.run_tool({"format": "text"})
-    assert out.startswith("[get_geoip error]") or out.startswith("[get_geoip エラー]")
-    assert "not-json" in out
+    out = get_geoip_tool.run_tool({})
+    payload = json.loads(out)
+    assert payload["ok"] is False
+    assert "not-json" in payload["msg"]
 
 
 def test_fetch_url_extract_text_from_html(monkeypatch: pytest.MonkeyPatch) -> None:
