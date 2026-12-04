@@ -465,3 +465,66 @@ def test_mmd_to_svg_missing_mmd_is_invalid_args() -> None:
     payload = json.loads(mmd_to_svg_tool.run_tool({}))
     assert payload["ok"] is False
     assert payload["st"] == "args"
+
+
+def test_excel_ops_read_list_result_is_wrapped(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from uagent.tools import excel_ops_tool
+
+    monkeypatch.setattr(
+        excel_ops_tool,
+        "_run_tool_impl",
+        lambda args: json.dumps([["col1", "col2"], ["a", 1]]),
+    )
+    payload = json.loads(
+        excel_ops_tool.run_tool({"action": "read", "file_path": "x.xlsx"})
+    )
+    assert payload["ok"] is True
+    assert payload["d"]["rows"] == [["col1", "col2"], ["a", 1]]
+
+
+def test_excel_ops_sheet_names_list_result_is_wrapped(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from uagent.tools import excel_ops_tool
+
+    monkeypatch.setattr(
+        excel_ops_tool,
+        "_run_tool_impl",
+        lambda args: json.dumps(["Sheet1", "Data"]),
+    )
+    payload = json.loads(
+        excel_ops_tool.run_tool({"action": "get_sheet_names", "file_path": "x.xlsx"})
+    )
+    assert payload["ok"] is True
+    assert payload["d"]["sheet_names"] == ["Sheet1", "Data"]
+
+
+def test_spreadsheet_analyze_inline_markdown_is_wrapped(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from uagent.tools import spreadsheet_analyze_tool
+
+    markdown = "# book.xlsx\n\n## Worksheets\n"
+    monkeypatch.setattr(
+        spreadsheet_analyze_tool, "_run_tool_impl", lambda args: markdown
+    )
+    payload = json.loads(
+        spreadsheet_analyze_tool.run_tool(
+            {"input_path": "book.xlsx", "output_format": "markdown"}
+        )
+    )
+    assert payload["ok"] is True
+    assert payload["d"]["text"] == markdown
+
+
+def test_db_query_blob_value_is_serialized() -> None:
+    from uagent.tools import db_query_tool
+
+    payload = json.loads(
+        db_query_tool.run_tool({"db_path": ":memory:", "sql": "SELECT X'4142' AS blob"})
+    )
+    assert payload["ok"] is True
+    assert payload["d"]["rows"] == [{"blob": str(b"AB")}]
+    assert payload["d"]["columns"] == ["blob"]

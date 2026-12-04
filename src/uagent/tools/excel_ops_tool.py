@@ -406,6 +406,17 @@ def run_tool(args: dict[str, Any]) -> str:
     """Tool boundary: convert the implementation's payload to the envelope."""
     raw = _run_tool_impl(args)
     payload = json.loads(raw)
+    if isinstance(payload, list):
+        # "read" returns the sheet rows and "get_sheet_names" returns the
+        # sheet names, both as a bare JSON array rather than an object.
+        action = str(args.get("action") or "")
+        if action == "get_sheet_names":
+            data: dict[str, Any] = {"sheet_names": payload}
+        elif action == "read":
+            data = {"rows": payload}
+        else:
+            data = {"items": payload}
+        return make_std_response(True, "ok", data)
     if "ok" in payload and "msg" in payload:
         # Already an envelope (an early validation return).
         return raw

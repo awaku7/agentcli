@@ -93,7 +93,17 @@ def run_tool(args: dict[str, Any]) -> str:
         conn.row_factory = sqlite3.Row
         cursor = conn.execute(sql)
 
-        rows = [dict(row) for row in cursor.fetchall()]
+        rows = [
+            {
+                key: (
+                    value
+                    if value is None or isinstance(value, (str, int, float, bool))
+                    else str(value)
+                )
+                for key, value in dict(row).items()
+            }
+            for row in cursor.fetchall()
+        ]
         colnames = (
             [desc[0] for desc in cursor.description] if cursor.description else []
         )
