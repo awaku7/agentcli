@@ -49,8 +49,8 @@ def _catalog_followup_messages() -> list[dict]:
             "tool_call_id": "catalog-call",
             "name": "tool_catalog",
             "content": (
-                '{"ok":true,"auto_loaded":"fetch_url",'
-                '"tools":[{"name":"fetch_url","loaded":true}]}'
+                '{"ok":true,"msg":"ok","d":{"auto_loaded":"fetch_url",'
+                '"tools":[{"name":"fetch_url","loaded":true}]}}'
             ),
         },
     ]
