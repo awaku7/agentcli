@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from uagent.env_validate import validate_startup_env
 
 
@@ -57,4 +59,16 @@ def test_perplexity_accepts_official_api_key_environment_name(monkeypatch) -> No
 
     assert provider == "perplexity"
     assert not any(item.name == "UAGENT_PERPLEXITY_API_KEY" for item in missing)
+    assert not warnings
+
+
+@pytest.mark.parametrize("provider", ["qwen", "qwen-cloud", "qwencloud"])
+def test_qwen_cloud_provider_aliases_validate_as_alibaba(monkeypatch, provider) -> None:
+    monkeypatch.setenv("UAGENT_PROVIDER", provider)
+    monkeypatch.setenv("UAGENT_ALIBABA_API_KEY", "test-key")
+
+    resolved_provider, missing, warnings = validate_startup_env()
+
+    assert resolved_provider == "alibaba"
+    assert not missing
     assert not warnings

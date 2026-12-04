@@ -6,7 +6,7 @@ from typing import Sequence
 
 from .env_utils import env_get
 from .i18n import _
-from .providers.provider_caps import ALL_PROVIDERS
+from .providers.provider_caps import ALL_PROVIDERS, canonical_provider_name
 from .providers.gemini_api_mode import gemini_api_mode
 
 
@@ -29,7 +29,7 @@ def _require(names: Sequence[str], reason: str) -> list[MissingEnv]:
 
 
 def detect_provider_allow_empty() -> str:
-    return _get("UAGENT_PROVIDER").lower()
+    return canonical_provider_name(_get("UAGENT_PROVIDER"))
 
 
 def validate_startup_env() -> tuple[str, list[MissingEnv], list[str]]:
@@ -41,8 +41,8 @@ def validate_startup_env() -> tuple[str, list[MissingEnv], list[str]]:
         missing += _require(
             ["UAGENT_PROVIDER"],
             reason=_(
-                "Required to select the LLM provider (azure/openai/bedrock/openrouter/perplexity/inception/gemini/grok/claude/nvidia/deepseek/zai/alibaba/moonshot/mimo/lmstudio/minimax/hf/together/vercel/vllm).",
-                default="Required to select the LLM provider (azure/openai/bedrock/openrouter/perplexity/inception/gemini/grok/claude/nvidia/deepseek/zai/alibaba/moonshot/mimo/lmstudio/minimax/hf/together/vercel/vllm).",
+                "Required to select the LLM provider (azure/openai/bedrock/openrouter/perplexity/inception/gemini/grok/claude/nvidia/deepseek/zai/alibaba/qwen/qwen-cloud/qwencloud/moonshot/mimo/lmstudio/minimax/hf/together/vercel/vllm).",
+                default="Required to select the LLM provider (azure/openai/bedrock/openrouter/perplexity/inception/gemini/grok/claude/nvidia/deepseek/zai/alibaba/qwen/qwen-cloud/qwencloud/moonshot/mimo/lmstudio/minimax/hf/together/vercel/vllm).",
             ),
         )
         return provider, missing, warnings

@@ -192,6 +192,22 @@ def test_registry_support_check_is_normalized_and_has_one_source_of_truth(
     assert supports_provider_runtime("") is False
 
 
+@pytest.mark.parametrize("alias", ["qwen", "qwen-cloud", "qwencloud"])
+def test_qwen_cloud_aliases_resolve_to_alibaba_runtime(alias: str) -> None:
+    assert supports_provider_runtime(alias) is True
+
+    registry = build_provider_runtime_registry(
+        provider=alias,
+        client=SimpleNamespace(),
+        model="qwen-test",
+        identifiers=_identifiers(),
+    )
+
+    runtime = registry.resolve("alibaba")
+    assert isinstance(runtime, OpenAICompatibleRuntime)
+    assert runtime.capabilities.provider == "alibaba"
+
+
 def test_openai_runtime_stops_and_closes_stream_on_core_interrupt() -> None:
     core = SimpleNamespace(interrupt_lock=threading.Lock(), interrupt_requested=False)
 

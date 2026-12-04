@@ -46,6 +46,22 @@ ALL_PROVIDERS: frozenset[str] = frozenset(
     }
 )
 
+# User-facing aliases that route to the existing Alibaba Cloud DashScope
+# (Qwen) integration. Keep one canonical key internally so provider-specific
+# settings and transports remain consistent.
+PROVIDER_ALIASES: dict[str, str] = {
+    "qwen": "alibaba",
+    "qwen-cloud": "alibaba",
+    "qwencloud": "alibaba",
+}
+
+
+def canonical_provider_name(provider: str | None) -> str:
+    """Normalize a provider name and resolve supported aliases."""
+    name = (provider or "").strip().lower()
+    return PROVIDER_ALIASES.get(name, name)
+
+
 # Providers for which UAG has an OpenAI-compatible Responses transport.
 # Model-level availability is resolved separately through llmcapa.
 RESPONSES_PROVIDERS: frozenset[str] = frozenset(
@@ -208,7 +224,7 @@ class StaticProviderRegistry:
     """Deterministic provider capability lookup used by runtime and UI code."""
 
     def resolve(self, provider: str, model: str | None = None) -> ProviderSpec:
-        name = (provider or "").strip().lower()
+        name = canonical_provider_name(provider)
         if name not in ALL_PROVIDERS:
             return ProviderSpec(
                 name=name or "unknown",

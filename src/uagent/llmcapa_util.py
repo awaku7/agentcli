@@ -16,6 +16,7 @@ from urllib.request import Request, urlopen
 
 from .env_utils import env_get
 from .i18n import _
+from .providers.provider_caps import canonical_provider_name
 from .runtime.startup_timing import measure_detail
 
 # The catalog format requires at least 0.6.6; track the latest published
@@ -122,7 +123,7 @@ _STRICT_PROVIDER_CANDIDATES: dict[str, tuple[str, ...]] = {
 
 def normalize_provider(provider: str | None) -> str:
     """Return a normalized uag provider key (lower/strip)."""
-    return (provider or "").strip().lower()
+    return canonical_provider_name(provider)
 
 
 def provider_candidates(provider: str | None) -> list[str]:

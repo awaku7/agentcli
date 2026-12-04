@@ -19,6 +19,7 @@ from typing import Any
 
 from ..auth.provider_credentials import get_provider_api_key
 from ..env_utils import env_get
+from ..providers.provider_caps import canonical_provider_name
 from .i18n_helper import make_tool_translator
 from ..runtime.tool_execution_result import ToolExecutionText
 
@@ -103,7 +104,7 @@ def analyze_image_openai(
 ) -> str:
     """Analyze an image using OpenAI/Azure OpenAI Chat Completions."""
 
-    provider_l = (provider or "").strip().lower()
+    provider_l = canonical_provider_name(provider)
     if provider_l not in ("openai", "azure", "alibaba", "moonshot"):
         raise RuntimeError(
             _(

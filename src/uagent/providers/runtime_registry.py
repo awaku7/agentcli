@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Mapping
 
 from ..env_utils import env_get
+from .provider_caps import canonical_provider_name
 
 if TYPE_CHECKING:
     from ..runtime.capability_resolver import CapabilityResolverPort
@@ -52,7 +53,7 @@ def supports_provider_runtime(provider: str) -> bool:
     set avoids duplicating a provider allow-list in the round loop.
     """
 
-    provider_key = (provider or "").strip().lower()
+    provider_key = canonical_provider_name(provider)
     if provider_key == "lmstudio":
         transport = (env_get("UAGENT_LMSTUDIO_TRANSPORT", "") or "").strip().lower()
         return transport != "sdk" and provider_key in _SUPPORTED
@@ -85,7 +86,7 @@ def build_provider_runtime_registry(
     silently routed through a partially compatible adapter. Their legacy path
     remains the caller's responsibility until a dedicated runtime is added.
     """
-    provider_key = (provider or "").strip().lower()
+    provider_key = canonical_provider_name(provider)
     if not supports_provider_runtime(provider_key):
         raise ValueError(
             f"provider runtime is not migrated: {provider_key or '<empty>'}"

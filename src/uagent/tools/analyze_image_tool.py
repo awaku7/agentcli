@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from ..env_utils import env_get
+from ..providers.provider_caps import canonical_provider_name
 from typing import Any
 
 from .i18n_helper import make_tool_translator
@@ -115,7 +116,9 @@ _IMAGE_ANALYSIS_PROVIDERS = {
 
 def is_loadable() -> bool:
     """Check backend availability using the current runtime environment."""
-    explicit_provider = (env_get("UAGENT_IMG_ANALYSIS_PROVIDER") or "").strip().lower()
+    explicit_provider = canonical_provider_name(
+        env_get("UAGENT_IMG_ANALYSIS_PROVIDER") or ""
+    )
     # Preserve the historical behavior when no dedicated image provider is
     # configured: the tool can load and report its runtime error.
     if not explicit_provider:
@@ -156,7 +159,7 @@ def run_tool(args: dict[str, Any]) -> str:
             "UAGENT_IMG_ANALYSIS_PROVIDER (or UAGENT_PROVIDER) is required for analyze_image"
         )
 
-    provider_l = provider.lower()
+    provider_l = canonical_provider_name(provider)
 
     if provider_l == "ollama":
         from .vision_ollama import analyze_image_ollama

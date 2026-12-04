@@ -10,7 +10,7 @@ from ..env_utils import env_get
 from ..auth.provider_credentials import get_provider_api_key
 from ..auth.credential_store import get_default_credential_store
 from ..runtime.startup_timing import measure_detail
-from .provider_caps import ALL_PROVIDERS
+from .provider_caps import ALL_PROVIDERS, canonical_provider_name
 
 
 def provider_sdk_module(provider: str) -> str | None:
@@ -408,7 +408,7 @@ def detect_provider() -> str:
     if not p:
         raise ValueError(_("Environment variable UAGENT_PROVIDER is not set."))
 
-    p = p.lower()
+    p = canonical_provider_name(p)
     if p not in ALL_PROVIDERS:
         raise ValueError(_("Unknown provider: %(provider)s") % {"provider": p})
     return p

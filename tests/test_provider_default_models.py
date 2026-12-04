@@ -43,3 +43,13 @@ def test_provider_model_override_is_preserved(monkeypatch) -> None:
     monkeypatch.setenv("UAGENT_MOONSHOT_DEPNAME", "custom-model-id")
 
     assert get_model_name() == "custom-model-id"
+
+
+@pytest.mark.parametrize("provider", ["qwen", "qwen-cloud", "qwencloud"])
+def test_qwen_cloud_provider_aliases_use_alibaba_model_config(
+    monkeypatch, provider: str
+) -> None:
+    monkeypatch.setenv("UAGENT_PROVIDER", provider)
+    monkeypatch.setenv("UAGENT_ALIBABA_DEPNAME", "qwen-custom")
+
+    assert get_model_name() == "qwen-custom"

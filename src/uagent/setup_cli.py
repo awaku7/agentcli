@@ -1811,7 +1811,7 @@ def _env_lines_from_state(st: _WizardState) -> list[str]:
     out.append("# Provider selection")
     out.append("# ==============================")
     out.append(
-        "# azure / openai / plamo / bedrock / openrouter / perplexity / gemini / vertexai / grok / claude / ollama / nvidia / deepseek / zai / alibaba / moonshot / mimo / lmstudio / minimax / hf / sakana / sakura / novita / together / vercel"
+        "# azure / openai / plamo / bedrock / openrouter / perplexity / gemini / vertexai / grok / claude / ollama / nvidia / deepseek / zai / alibaba (qwen/qwen-cloud/qwencloud aliases) / moonshot / mimo / lmstudio / minimax / hf / sakana / sakura / novita / together / vercel"
     )
     out.append(f"UAGENT_PROVIDER={st.provider}")
     out.append("")
