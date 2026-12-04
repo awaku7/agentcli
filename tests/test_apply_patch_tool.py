@@ -37,8 +37,8 @@ def test_apply_patch_deletes_file(workdir: Path) -> None:
 
     assert result["ok"] is True
     assert not target.exists()
-    assert result["files"][0]["target"] == "old_config.yaml"
-    assert result["files"][0]["deleted"] is True
+    assert result["d"]["files"][0]["target"] == "old_config.yaml"
+    assert result["d"]["files"][0]["deleted"] is True
 
 
 def test_apply_patch_delete_dry_run_keeps_file(workdir: Path) -> None:
@@ -53,7 +53,7 @@ def test_apply_patch_delete_dry_run_keeps_file(workdir: Path) -> None:
 
     assert result["ok"] is True
     assert target.exists()
-    assert result["files"][0]["deleted"] is True
+    assert result["d"]["files"][0]["deleted"] is True
 
 
 def test_apply_patch_delete_partial_content_fails(workdir: Path) -> None:
@@ -182,7 +182,7 @@ def test_apply_patch_creates_new_file_and_dry_run_is_read_only(workdir: Path) ->
         apply_patch_tool.run_tool({"patch_text": CREATE_PATCH, "dry_run": True})
     )
     assert preview["ok"] is True
-    assert preview["files"][0]["created"] is True
+    assert preview["d"]["files"][0]["created"] is True
     assert not target.exists()
 
     result = json.loads(
@@ -190,8 +190,8 @@ def test_apply_patch_creates_new_file_and_dry_run_is_read_only(workdir: Path) ->
     )
     assert result["ok"] is True
     assert target.read_text(encoding="utf-8") == "alpha\nbeta\n"
-    assert result["files"][0]["created"] is True
-    assert "backup" not in result["files"][0]
+    assert result["d"]["files"][0]["created"] is True
+    assert "backup" not in result["d"]["files"][0]
 
 
 def test_apply_patch_reverse_delete_restores_file_and_counts_additions(
@@ -206,7 +206,7 @@ def test_apply_patch_reverse_delete_restores_file_and_counts_additions(
         )
     )
     assert preview["ok"] is True
-    assert preview["files"][0]["created"] is True
+    assert preview["d"]["files"][0]["created"] is True
     assert not target.exists()
 
     result = json.loads(
@@ -216,8 +216,8 @@ def test_apply_patch_reverse_delete_restores_file_and_counts_additions(
     )
     assert result["ok"] is True
     assert target.read_text(encoding="utf-8") == "key: value\nfoo: bar\n"
-    assert result["total_added"] == 2
-    assert result["total_removed"] == 0
+    assert result["d"]["total_added"] == 2
+    assert result["d"]["total_removed"] == 0
 
 
 def test_apply_patch_reverse_creation_deletes_file_and_counts_removals(
@@ -234,9 +234,9 @@ def test_apply_patch_reverse_creation_deletes_file_and_counts_removals(
     )
     assert result["ok"] is True
     assert not target.exists()
-    assert result["files"][0]["deleted"] is True
-    assert result["total_added"] == 0
-    assert result["total_removed"] == 2
+    assert result["d"]["files"][0]["deleted"] is True
+    assert result["d"]["total_added"] == 0
+    assert result["d"]["total_removed"] == 2
 
 
 UPDATE_FILE_PATCH = """*** Begin Patch

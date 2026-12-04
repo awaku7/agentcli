@@ -4,7 +4,12 @@ from uagent.tools.zip_ops_tool import run_tool
 
 
 def _parse(res: str) -> dict:
-    return json.loads(res)
+    payload = json.loads(res)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        return merged
+    return payload
 
 
 def test_zip_ops_relative_to_and_strip_components(repo_tmp_path: Path) -> None:
@@ -166,6 +171,6 @@ def test_view_missing_target(repo_tmp_path: Path) -> None:
             "zip_path": tar_rel,
         }
     )
-    data = _parse(res)
+    data = json.loads(res)
     assert data["ok"] is False
-    assert "target_file" in data["error"]
+    assert "target_file" in data["msg"]

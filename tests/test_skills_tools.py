@@ -8,7 +8,14 @@ import pytest
 
 
 def _loads(s: str):
-    return json.loads(s)
+    payload = json.loads(s)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg"):
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
 
 
 def _write_skill(skill_dir: Path, *, body: str = "# Skill\n") -> None:

@@ -23,6 +23,7 @@ import unicodedata
 from collections import Counter
 
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -85,6 +86,9 @@ JSON_SCHEMA_VERSION = "1.1"
 
 TOOL_SPEC: dict[str, Any] = {
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "type": "function",
     "x_parallel_safe": True,
     "function": {
@@ -593,7 +597,11 @@ def run_tool(args: dict[str, Any]) -> str:
     max_chars = args.get("maxc")
 
     if not path:
-        return _("err.path_required", default="[read_pptx_pdf error] path is required")
+        return make_std_response(
+            False,
+            _("err.path_required", default="[read_pptx_pdf error] path is required"),
+            status="invalid_args",
+        )
 
     try:
         if max_chars is None:
@@ -607,7 +615,12 @@ def run_tool(args: dict[str, Any]) -> str:
 
     p = Path(path)
     if not p.exists() or not p.is_file():
-        return f"[read_pptx_pdf error] file not found: {path}"
+        _idx_text = f"[read_pptx_pdf error] file not found: {path}"
+        return make_std_response(
+            False,
+            _idx_text.splitlines()[0] if _idx_text else "",
+            {"text": _idx_text},
+        )
 
     suffix = p.suffix.lower()
     warnings: list[str] = []
@@ -622,7 +635,12 @@ def run_tool(args: dict[str, Any]) -> str:
         pages_text, warnings = _extract_pptx_pages(path, password=password)
         doc = _wrap_page_texts(pages_text)
     else:
-        return f"[read_pptx_pdf error] unsupported file extension: {suffix}"
+        _idx_text = f"[read_pptx_pdf error] unsupported file extension: {suffix}"
+        return make_std_response(
+            False,
+            _idx_text.splitlines()[0] if _idx_text else "",
+            {"text": _idx_text},
+        )
 
     pages_text = _get_pages_text(doc)
 
@@ -630,13 +648,21 @@ def run_tool(args: dict[str, Any]) -> str:
         try:
             idx = int(page_index)
         except Exception:
-            return _(
-                "err.page_index_int",
-                default="[read_pptx_pdf error] page_index must be an integer",
+            return make_std_response(
+                False,
+                _(
+                    "err.page_index_int",
+                    default="[read_pptx_pdf error] page_index must be an integer",
+                ),
             )
 
         if idx <= 0 or idx > len(pages_text):
-            return f"[read_pptx_pdf error] page_index out of range: {idx}"
+            _idx_text = f"[read_pptx_pdf error] page_index out of range: {idx}"
+            return make_std_response(
+                False,
+                _idx_text.splitlines()[0] if _idx_text else "",
+                {"text": _idx_text},
+            )
 
         out = pages_text[idx - 1]
     else:
@@ -650,7 +676,22 @@ def run_tool(args: dict[str, Any]) -> str:
     if warnings:
         warn_text = "\n".join([f"[read_pptx_pdf warn] {w}" for w in warnings])
         if out:
-            return warn_text + "\n" + out
-        return warn_text
+            _idx_text = warn_text + "\n" + out
+            return make_std_response(
+                True,
+                _idx_text.splitlines()[0] if _idx_text else "",
+                {"text": _idx_text},
+            )
+        _idx_text = warn_text
+        return make_std_response(
+            True,
+            _idx_text.splitlines()[0] if _idx_text else "",
+            {"text": _idx_text},
+        )
 
-    return out
+    _idx_text = out
+    return make_std_response(
+        True,
+        _idx_text.splitlines()[0] if _idx_text else "",
+        {"text": _idx_text},
+    )

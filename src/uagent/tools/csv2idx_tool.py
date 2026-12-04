@@ -5,6 +5,7 @@ import csv
 from typing import Any, List, Dict
 
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 from .index_tool_helpers import read_index_source, resolve_index_path
 
 _ = make_tool_translator(__file__)
@@ -12,6 +13,9 @@ _ = make_tool_translator(__file__)
 TOOL_SPEC = {
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "function": {
         "name": "csv2idx",
         "description": _(
@@ -130,7 +134,11 @@ class _CsvIndexBuilder:
 def run_tool(args: dict[str, Any]) -> str:
     path = args.get("path")
     if not path:
-        return _("err.path_required", default="Error: 'path' is required.")
+        return make_std_response(
+            False,
+            _("err.path_required", default="Error: 'path' is required."),
+            status="invalid_args",
+        )
 
     mode = args.get("mode", "index")
     section = args.get("section")
@@ -139,21 +147,34 @@ def run_tool(args: dict[str, Any]) -> str:
     try:
         resolved = resolve_index_path(path)
     except Exception as e:
-        return _("err.read_error", default="Error reading file: {e}").format(e=e)
+        return make_std_response(
+            False, _("err.read_error", default="Error reading file: {e}").format(e=e)
+        )
 
     if not os.path.isfile(resolved):
-        return _("err.file_not_found", default="Error: File not found: {path}").format(
-            path=path
+        return make_std_response(
+            False,
+            _("err.file_not_found", default="Error: File not found: {path}").format(
+                path=path
+            ),
         )
 
     try:
         source = read_index_source(resolved)
         builder = _CsvIndexBuilder(source, resolved, block_size=block_size)
     except Exception as e:
-        return _("err.parse_error", default="Error parsing CSV file: {e}").format(e=e)
+        return make_std_response(
+            False,
+            _("err.parse_error", default="Error parsing CSV file: {e}").format(e=e),
+        )
 
     if not builder.blocks:
-        return _("msg.no_entries", default="(no data rows found in CSV)")
+        _idx_text = _("msg.no_entries", default="(no data rows found in CSV)")
+        return make_std_response(
+            True,
+            _idx_text.splitlines()[0] if _idx_text else "",
+            {"text": _idx_text},
+        )
 
     if mode == "index":
         header_str = (
@@ -172,7 +193,7 @@ def run_tool(args: dict[str, Any]) -> str:
             )
 
         toc = "\n".join(toc_lines)
-        return _(
+        _idx_text = _(
             "msg.index_output",
             default=(
                 "Index for: {path}\n---\n{toc}\n---\n"
@@ -180,25 +201,40 @@ def run_tool(args: dict[str, Any]) -> str:
                 "To retrieve rows, call csv2idx with mode='section' and section=N."
             ),
         ).format(path=path, toc=toc, total=len(builder.blocks))
+        return make_std_response(
+            True,
+            _idx_text.splitlines()[0] if _idx_text else "",
+            {"text": _idx_text},
+        )
 
     elif mode == "section":
         if section is None:
-            return _(
-                "err.section_required",
-                default="Error: 'section' (integer) is required when mode='section'.",
+            return make_std_response(
+                False,
+                _(
+                    "err.section_required",
+                    default="Error: 'section' (integer) is required when mode='section'.",
+                ),
             )
         try:
             section_num = int(section)
         except (ValueError, TypeError):
-            return _(
-                "err.section_invalid", default="Error: 'section' must be an integer."
+            return make_std_response(
+                False,
+                _(
+                    "err.section_invalid",
+                    default="Error: 'section' must be an integer.",
+                ),
             )
 
         if section_num < 1 or section_num > len(builder.blocks):
-            return _(
-                "err.section_not_found",
-                default="Error: Block {section_num} not found. Valid range: 1..{last}.",
-            ).format(section_num=section_num, last=len(builder.blocks))
+            return make_std_response(
+                False,
+                _(
+                    "err.section_not_found",
+                    default="Error: Block {section_num} not found. Valid range: 1..{last}.",
+                ).format(section_num=section_num, last=len(builder.blocks)),
+            )
 
         target = builder.blocks[section_num - 1]
         out_lines = [
@@ -210,10 +246,19 @@ def run_tool(args: dict[str, Any]) -> str:
         for idx, r in enumerate(target["rows"], target["start_row"]):
             out_lines.append(f"{idx:6d} | " + " | ".join(r))
 
-        return "\n".join(out_lines)
+        _idx_text = "\n".join(out_lines)
+        return make_std_response(
+            True,
+            _idx_text.splitlines()[0] if _idx_text else "",
+            {"text": _idx_text},
+        )
 
     else:
-        return _(
-            "err.invalid_mode",
-            default="Error: Invalid mode '{mode}'. Use 'index' or 'section'.",
-        ).format(mode=mode)
+        return make_std_response(
+            False,
+            _(
+                "err.invalid_mode",
+                default="Error: Invalid mode '{mode}'. Use 'index' or 'section'.",
+            ).format(mode=mode),
+            status="invalid_args",
+        )

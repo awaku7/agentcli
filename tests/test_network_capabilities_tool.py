@@ -16,10 +16,10 @@ def test_capabilities_returns_external_command_status(monkeypatch) -> None:
     result = json.loads(network_capabilities_tool.run_tool({}))
 
     assert result["ok"] is True
-    assert result["platform"]
-    assert result["executables"]["nmap"]["status"] == "available"
-    assert result["executables"]["zeek"]["status"] == "missing"
-    assert result["privilege"]["elevated"] is False
+    assert result["d"]["platform"]
+    assert result["d"]["executables"]["nmap"]["status"] == "available"
+    assert result["d"]["executables"]["zeek"]["status"] == "missing"
+    assert result["d"]["privilege"]["elevated"] is False
 
 
 def test_capabilities_never_returns_command_output() -> None:

@@ -90,9 +90,12 @@ def analyze_image_deepseek(*, image_path: str, prompt: str | None) -> str:
 
             vision_err = check_vision_support(model, "deepseek")
             if vision_err:
-                return json.dumps(
-                    {"ok": False, "error": vision_err},
-                    ensure_ascii=False,
+                return ToolExecutionText(
+                    json.dumps(
+                        {"ok": False, "error": vision_err},
+                        ensure_ascii=False,
+                    ),
+                    status="failed",
                 )
             max_tokens = vision_completion_max_tokens(model, "deepseek", default=1024)
         except Exception:
@@ -142,19 +145,25 @@ def analyze_image_deepseek(*, image_path: str, prompt: str | None) -> str:
         _record_tool_error(e, provider="deepseek", model=model)
         err = str(e)
         if "image_url" in err or "image" in err.lower():
-            return json.dumps(
-                {
-                    "ok": False,
-                    "error": (
-                        "The configured DeepSeek endpoint does not support image input. "
-                        "To use DeepSeek vision, set UAGENT_DEEPSEEK_BASE_URL to a vision-capable endpoint "
-                        "(e.g., a provider that supports vision models) and UAGENT_DEEPSEEK_DEPNAME to the model name. "
-                        "The default vision model is deepseek-flash."
-                    ),
-                },
-                ensure_ascii=False,
+            return ToolExecutionText(
+                json.dumps(
+                    {
+                        "ok": False,
+                        "error": (
+                            "The configured DeepSeek endpoint does not support image input. "
+                            "To use DeepSeek vision, set UAGENT_DEEPSEEK_BASE_URL to a vision-capable endpoint "
+                            "(e.g., a provider that supports vision models) and UAGENT_DEEPSEEK_DEPNAME to the model name. "
+                            "The default vision model is deepseek-flash."
+                        ),
+                    },
+                    ensure_ascii=False,
+                ),
+                status="failed",
             )
-        return json.dumps(
-            {"ok": False, "error": f"DeepSeek vision call failed: {err[:200]}"},
-            ensure_ascii=False,
+        return ToolExecutionText(
+            json.dumps(
+                {"ok": False, "error": f"DeepSeek vision call failed: {err[:200]}"},
+                ensure_ascii=False,
+            ),
+            status="failed",
         )

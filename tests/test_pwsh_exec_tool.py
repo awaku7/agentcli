@@ -1,10 +1,12 @@
 """pwsh_exec テスト: IF（パラメータ定義）だけを参照。
 
-戻り値はプレーンテキスト（非JSON）。
+戻り値は標準エンベロープのJSON（{"ok", "st", "msg", "d"}）。
 cmd_exec_json と違い shell=False で直接実行するため改行問題は起きない。
 """
 
 from __future__ import annotations
+
+import json
 
 
 def _run(args: dict) -> str:
@@ -160,14 +162,16 @@ def test_env_var_set_and_read() -> None:
 
 def test_nested_quotes_single_inside_double() -> None:
     """二重引用符の中の単一引用符."""
-    out = _run({"command": 'Write-Output "it\'s a test"'})
-    assert "it's a test" in out
+    payload = json.loads(_run({"command": 'Write-Output "it\'s a test"'}))
+    assert payload["ok"] is True
+    assert "it's a test" in payload["d"]["stdout"]
 
 
 def test_nested_quotes_double_inside_single() -> None:
     """単一引用符の中の二重引用符."""
-    out = _run({"command": "Write-Output 'say \"hello\"'"})
-    assert 'say "hello"' in out
+    payload = json.loads(_run({"command": "Write-Output 'say \"hello\"'"}))
+    assert payload["ok"] is True
+    assert 'say "hello"' in payload["d"]["stdout"]
 
 
 def test_long_output_truncation() -> None:
