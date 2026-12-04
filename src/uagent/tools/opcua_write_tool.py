@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 from .opcua_shared import sync_run
 
 _ = make_tool_translator(__file__)
@@ -17,6 +18,9 @@ _DEFAULT_TIMEOUT = 10
 
 TOOL_SPEC: dict[str, Any] = {
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "type": "function",
     "x_parallel_safe": False,
     "function": {
@@ -79,15 +83,6 @@ TOOL_SPEC: dict[str, Any] = {
                         default="Connection timeout.",
                     ),
                 },
-                "fmt": {
-                    "type": "string",
-                    "enum": ["json", "text"],
-                    "default": "json",
-                    "description": _(
-                        "param.fmt.description",
-                        default="Format: json or text.",
-                    ),
-                },
             },
             "required": ["url", "node_id", "value"],
             "additionalProperties": False,
@@ -121,19 +116,15 @@ def _format_text(payload: dict[str, Any]) -> str:
     )
 
 
-def run_tool(args: dict[str, Any]) -> str:
+def _run_tool_impl(args: dict[str, Any]) -> str:
     url = str(args.get("url") or "").strip()
     node_id_text = str(args.get("node_id") or "").strip()
     value_str = str(args.get("value") or "").strip()
     type_hint = str(args.get("type") or "string").strip().lower()
     timeout = int(args.get("timeout", _DEFAULT_TIMEOUT))
-    output_format = str(args.get("fmt") or "json").strip().lower()
 
     if not url or not node_id_text or not value_str:
-        return json.dumps(
-            {"ok": False, "error": "url, node_id, value are required."},
-            ensure_ascii=False,
-        )
+        return make_std_response(False, "url, node_id, value are required.")
 
     start_time = time.monotonic()
 
@@ -170,8 +161,6 @@ def run_tool(args: dict[str, Any]) -> str:
             "target": {"url": url, "node_id": node_id_text, "type_hint": type_hint},
             "elapsed_ms": int((time.monotonic() - start_time) * 1000),
         }
-        if output_format == "text":
-            return _format_text(payload)
         return json.dumps(payload, ensure_ascii=False)
     except Exception as exc:
         return json.dumps(
@@ -182,3 +171,35 @@ def run_tool(args: dict[str, Any]) -> str:
             },
             ensure_ascii=False,
         )
+
+
+def run_tool(args: dict[str, Any]) -> str:
+    """Tool boundary: convert the implementation's payload to the envelope.
+
+    _run_tool_impl returns the tool's JSON payload (an "ok" flag, an
+    optional error, and result fields). The first line of the text
+    rendering becomes the envelope summary; a dict error's code
+    invalid_argument maps to the args outcome and timeout to tout.
+    """
+    raw = _run_tool_impl(args)
+    payload = json.loads(raw)
+    if "ok" in payload and "msg" in payload:
+        # A validation return already in envelope form passes through.
+        return raw
+    data = {key: value for key, value in payload.items() if key not in ("ok", "error")}
+    if payload.get("ok"):
+        return make_std_response(True, _format_text(payload).splitlines()[0], data)
+    error = payload.get("error")
+    message = ""
+    code = ""
+    if isinstance(error, dict):
+        message = str(error.get("message") or "")
+        code = str(error.get("code") or "")
+    elif error is not None:
+        message = str(error)
+    status = None
+    if code == "invalid_argument":
+        status = "invalid_args"
+    elif code == "timeout":
+        status = "timeout"
+    return make_std_response(False, message or "error", data, status=status)

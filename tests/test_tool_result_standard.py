@@ -420,3 +420,42 @@ def test_screenshot_uses_output_path_argument() -> None:
     props = screenshot_tool.TOOL_SPEC["function"]["parameters"]["properties"]
     assert "output_path" in props
     assert "file_path" not in props
+
+
+def test_batch7_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in (
+        "modbus_read",
+        "modbus_scan",
+        "modbus_write",
+        "modbus_monitor",
+        "opcua_browse",
+        "opcua_read",
+        "opcua_scan",
+        "opcua_subscribe",
+        "opcua_unsubscribe",
+        "opcua_write",
+        "switchbot_cloud_list",
+        "switchbot_cloud_status",
+        "switchbot_subscribe",
+        "switchbot_unsubscribe",
+    ):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+
+
+def test_modbus_read_missing_ip_is_invalid_args() -> None:
+    from uagent.tools import modbus_read_tool
+
+    payload = json.loads(modbus_read_tool.run_tool({}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_opcua_unsubscribe_missing_id_uses_the_envelope() -> None:
+    from uagent.tools import opcua_unsubscribe_tool
+
+    payload = json.loads(opcua_unsubscribe_tool.run_tool({"action": "unsubscribe"}))
+    assert payload["ok"] is False
+    assert payload["msg"]
