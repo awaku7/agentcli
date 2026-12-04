@@ -10,6 +10,7 @@ from uuid import uuid4
 
 from ..env_utils import env_get
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 from .task_history import list_tasks, load_task, save_task
 
 _ = make_tool_translator(__file__)
@@ -37,6 +38,9 @@ _ALLOWED_STATUSES = {"active", "done", "paused", "cancelled", "error"}
 TOOL_SPEC: dict[str, Any] = {
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "function": {
         "name": "batch_state",
         "description": _(
@@ -738,7 +742,7 @@ def _result(ok: bool, **payload: Any) -> str:
     )
 
 
-def run_tool(args: dict[str, Any]) -> str:
+def _run_tool_impl(args: dict[str, Any]) -> str:
     action = str(args.get("action") or "").strip()
     if action not in _ALL_TOOL_ACTIONS:
         return _result(
@@ -1020,6 +1024,41 @@ def describe(args: dict[str, Any]) -> str:
 
 
 TOOL_DESCRIBER = describe
+
+
+def run_tool(args: dict[str, Any]) -> str:
+    """Tool boundary: convert the implementation's payload to the envelope."""
+    raw = _run_tool_impl(args)
+    payload = json.loads(raw)
+    if "ok" in payload and "msg" in payload:
+        # Already an envelope (an early validation return).
+        return raw
+    message = payload.get("message")
+    data = {
+        key: value
+        for key, value in payload.items()
+        if key not in ("ok", "error")
+        and not (key == "message" and isinstance(message, str))
+    }
+    if payload.get("ok", True):
+        summary = message if isinstance(message, str) and message else "ok"
+        return make_std_response(True, summary, data)
+    error = payload.get("error")
+    code = ""
+    if isinstance(error, dict):
+        summary = str(error.get("message") or "")
+        code = str(error.get("code") or "")
+        data["error"] = error
+    elif error is not None:
+        summary = message if isinstance(message, str) and message else str(error)
+    else:
+        summary = message if isinstance(message, str) else ""
+    status = None
+    if code == "invalid_argument":
+        status = "invalid_args"
+    elif code == "timeout":
+        status = "timeout"
+    return make_std_response(False, summary or "error", data, status=status)
 
 
 if __name__ == "__main__":

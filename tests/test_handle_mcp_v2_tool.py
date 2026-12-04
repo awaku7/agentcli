@@ -9,6 +9,17 @@ from pathlib import Path
 import pytest
 
 
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 def test_handle_mcp_v2_requires_tool_name() -> None:
     from uagent.tools.handle_mcp_v2_tool import run_tool
 
@@ -43,7 +54,7 @@ def test_handle_mcp_v2_server_name_not_found(
     monkeypatch.setenv("UAGENT_MCP_CONFIG", str(cfg))
 
     out = run_tool({"server_name": "missing", "tool_name": "x"})
-    payload = json.loads(out)
+    payload = _payload(out)
     assert payload["ok"] is False
     assert payload["error"]["code"] == "MCP_SERVER_NOT_FOUND"
     assert "other" in payload["error"]["message"]
@@ -58,7 +69,7 @@ def test_handle_mcp_v2_server_name_without_config_is_actionable(
     monkeypatch.setenv("UAGENT_MCP_CONFIG", str(tmp_path / "missing.json"))
 
     out = run_tool({"server_name": "physical_vision", "tool_name": "look_at_table"})
-    payload = json.loads(out)
+    payload = _payload(out)
     assert payload["ok"] is False
     assert payload["error"]["code"] == "MCP_CONFIG_NOT_FOUND"
     assert "physical_vision" in payload["error"]["message"]
@@ -75,7 +86,7 @@ def test_handle_mcp_v2_server_name_without_endpoint_is_actionable(
     monkeypatch.setenv("UAGENT_MCP_CONFIG", str(cfg))
 
     out = run_tool({"server_name": "empty", "tool_name": "x"})
-    payload = json.loads(out)
+    payload = _payload(out)
     assert payload["ok"] is False
     assert payload["error"]["code"] == "MCP_SERVER_EMPTY"
     assert "did not resolve" in payload["error"]["message"]
@@ -116,7 +127,7 @@ def test_handle_mcp_v2_rejects_unknown_mcp_arguments(
     monkeypatch.delenv("UAGENT_MCP_ARGUMENT_VALIDATION", raising=False)
 
     out = asyncio.run(m._call_mcp_http("http://example.com", "demo", {"extra": 1}))
-    payload = json.loads(out)
+    payload = _payload(out)
     assert payload["ok"] is False
     assert payload["error"]["code"] == "MCP_UNKNOWN_ARGUMENT"
     assert "extra" in payload["error"]["message"]
@@ -189,7 +200,7 @@ def test_handle_mcp_v2_cancels_in_flight_request(
     )
 
     out = asyncio.run(m._call_mcp_http("http://example.com", "demo", {}))
-    payload = json.loads(out)
+    payload = _payload(out)
     assert payload["ok"] is False
     assert payload["error"]["code"] == "MCP_CANCELLED"
     assert "cancelled" in payload["error"]["message"].lower()
@@ -222,7 +233,7 @@ def test_handle_mcp_v2_cancels_in_flight_stdio_request(
     )
 
     out = asyncio.run(m._call_mcp_stdio("demo", [], {}, "demo", {}))
-    payload = json.loads(out)
+    payload = _payload(out)
     assert payload["ok"] is False
     assert payload["error"]["code"] == "MCP_CANCELLED"
 
@@ -254,7 +265,7 @@ def test_handle_mcp_v2_marks_completed_response_stale_after_cancel(
     )
 
     out = asyncio.run(m._call_mcp_http("http://example.com", "demo", {}))
-    payload = json.loads(out)
+    payload = _payload(out)
     assert payload["ok"] is False
     assert payload["error"]["code"] == "MCP_STALE"
 
@@ -292,7 +303,7 @@ def test_handle_mcp_v2_rejects_response_from_old_generation(
     )
 
     out = asyncio.run(m._call_mcp_http("http://example.com", "demo", {}))
-    payload = json.loads(out)
+    payload = _payload(out)
     assert payload["ok"] is False
     assert payload["error"]["code"] == "MCP_STALE"
 
@@ -327,7 +338,7 @@ def test_handle_mcp_v2_uses_http_and_truncates(monkeypatch: pytest.MonkeyPatch) 
             "tool_arguments": {"a": 1},
         }
     )
-    payload = json.loads(out)
+    payload = _payload(out)
     assert payload == {
         "ok": True,
         "result": {"text": "TRUNC(handle_mcp_v2)[HTTP_RESULT]"},
@@ -358,7 +369,7 @@ def test_handle_mcp_v2_stdio_url_uses_stdio(monkeypatch: pytest.MonkeyPatch) -> 
     monkeypatch.setattr(m, "get_callbacks", lambda: cb)
 
     out = m.run_tool({"url": "stdio://mycmd --flag", "tool_name": "some_tool"})
-    payload = json.loads(out)
+    payload = _payload(out)
     assert payload == {
         "ok": True,
         "result": {"text": "TRUNC(handle_mcp_v2)[STDIO_RESULT]"},
@@ -368,20 +379,20 @@ def test_handle_mcp_v2_stdio_url_uses_stdio(monkeypatch: pytest.MonkeyPatch) -> 
 def test_finalize_output_wraps_plain_text_and_preserves_json() -> None:
     import uagent.tools.handle_mcp_v2_tool as m
 
-    plain = json.loads(m._finalize_output("not json"))
+    plain = _payload(m._finalize_output("not json"))
     assert plain == {"ok": True, "result": {"text": "not json"}}
 
-    structured = json.loads(m._finalize_output('{"value": 1}'))
+    structured = _payload(m._finalize_output('{"value": 1}'))
     assert structured == {"ok": True, "result": {"value": 1}}
 
-    error = json.loads(m._finalize_output('{"ok": false, "error": "bad"}'))
+    error = _payload(m._finalize_output('{"ok": false, "error": "bad"}'))
     assert error == {"ok": False, "error": "bad"}
 
 
 def test_run_tool_validation_errors_are_json() -> None:
     from uagent.tools.handle_mcp_v2_tool import run_tool
 
-    payload = json.loads(run_tool({}))
+    payload = _payload(run_tool({}))
     assert payload["ok"] is False
     assert payload["error"]["code"] == "TOOL_NAME_REQUIRED"
 

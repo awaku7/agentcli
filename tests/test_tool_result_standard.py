@@ -420,3 +420,31 @@ def test_screenshot_uses_output_path_argument() -> None:
     props = screenshot_tool.TOOL_SPEC["function"]["parameters"]["properties"]
     assert "output_path" in props
     assert "file_path" not in props
+
+
+def test_batch22_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in (
+        "handle_mcp_v2",
+        "mcp_servers",
+        "batch_state",
+        "session_resume",
+    ):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+    from uagent.tools import catalog_tool
+
+    for spec in (
+        catalog_tool.TOOL_SPEC,
+        catalog_tool.TOOL_SPEC_2,
+        catalog_tool.TOOL_SPEC_3,
+    ):
+        assert spec.get("std") == 1
+
+
+def test_catalog_unload_runner_returns_envelope() -> None:
+    from uagent.tools import catalog_tool
+
+    payload = json.loads(catalog_tool.TOOL_SPEC_3_RUNNER({"names": []}))
+    assert set(payload) >= {"ok", "msg", "d"}

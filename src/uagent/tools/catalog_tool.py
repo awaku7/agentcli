@@ -5,6 +5,7 @@ from typing import Any
 
 from . import get_tool_catalog
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -12,6 +13,9 @@ _ = make_tool_translator(__file__)
 def _build_tool_catalog_spec() -> dict[str, Any]:
     return {
         "tool_level": 0,
+        # "std": every run_tool return is a standard-envelope JSON object
+        # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+        "std": 1,
         "type": "function",
         "x_parallel_safe": True,
         "function": {
@@ -111,6 +115,7 @@ def _parse_tool_name_list(args: dict[str, Any]) -> list[str]:
 def _build_tool_load_spec() -> dict[str, Any]:
     return {
         "tool_level": 0,
+        "std": 1,
         "type": "function",
         # tool_load is infrastructure for explicit per-tool loading.
         "function": {
@@ -169,6 +174,7 @@ TOOL_SPEC_2: dict[str, Any] = _build_tool_load_spec()
 def _build_tool_unload_spec() -> dict[str, Any]:
     return {
         "tool_level": 0,
+        "std": 1,
         "type": "function",
         "function": {
             "name": "unload_tool",
@@ -446,7 +452,7 @@ def _run_tool_load(args: dict[str, Any]) -> str:
     )
 
 
-def run_tool(args: dict[str, Any]) -> str:
+def _run_tool_impl(args: dict[str, Any]) -> str:
     # Default dispatcher for TOOL_SPEC (tool_catalog) and TOOL_SPEC_2 (tool_load)
     # TOOL_SPEC_3 (unload_tool) has its own runner via TOOL_SPEC_3_RUNNER
     # NOTE: tool_load requires name/names/tool; an empty {} is a catalog call.
@@ -460,3 +466,51 @@ def run_tool(args: dict[str, Any]) -> str:
         # Explicit but empty name -> load error (missing name), not catalog.
         return _run_tool_load(args)
     return _run_tool_catalog(args)
+
+
+def _std_envelope(raw: str) -> str:
+    """Convert an implementation payload to the standard envelope."""
+    payload = json.loads(raw)
+    if "ok" in payload and "msg" in payload:
+        # Already an envelope (an early validation return).
+        return raw
+    message = payload.get("message")
+    data = {
+        key: value
+        for key, value in payload.items()
+        if key not in ("ok", "error")
+        and not (key == "message" and isinstance(message, str))
+    }
+    if payload.get("ok", True):
+        summary = message if isinstance(message, str) and message else "ok"
+        return make_std_response(True, summary, data)
+    error = payload.get("error")
+    code = ""
+    if isinstance(error, dict):
+        summary = str(error.get("message") or "")
+        code = str(error.get("code") or "")
+        data["error"] = error
+    elif error is not None:
+        summary = message if isinstance(message, str) and message else str(error)
+    else:
+        summary = message if isinstance(message, str) else ""
+    status = None
+    if code == "invalid_argument":
+        status = "invalid_args"
+    elif code == "timeout":
+        status = "timeout"
+    return make_std_response(False, summary or "error", data, status=status)
+
+
+def run_tool(args: dict[str, Any]) -> str:
+    """Tool boundary: convert the implementation's payload to the envelope."""
+    return _std_envelope(_run_tool_impl(args))
+
+
+def _run_tool_unload_std(args: dict[str, Any]) -> str:
+    return _std_envelope(_run_tool_unload(args))
+
+
+# The host invokes the unload tool through this runner, so it gets the
+# same envelope as run_tool.
+TOOL_SPEC_3_RUNNER = _run_tool_unload_std
