@@ -463,3 +463,52 @@ def test_rename_path_missing_source_fails_in_the_envelope(tmp_path) -> None:
         )
     )
     assert payload["ok"] is False
+
+
+def test_mdreorder_text_result_uses_the_envelope(tmp_path) -> None:
+    from uagent.tools import mdreorder_tool
+
+    doc = tmp_path / "doc.md"
+    doc.write_text("# Title\n\nBody\n", encoding="utf-8")
+    payload = json.loads(mdreorder_tool.run_tool({"path": str(doc)}))
+    assert payload["ok"] is True
+    assert payload["d"] == {"text": "# Title\n\nBody\n"}
+
+
+def test_mdreorder_document_with_ok_key_stays_text(tmp_path) -> None:
+    # A document that is itself a JSON object with an "ok" key is data,
+    # not tool metadata: it must come back as a success text result,
+    # not be decoded as an envelope (which dropped the document and
+    # reported a failure for {"ok": false, ...} documents).
+    from uagent.tools import mdreorder_tool
+
+    for text in (
+        '{"ok": false, "error": "example error"}',
+        '{"ok": true, "msg": "hi", "extra": 1}',
+    ):
+        doc = tmp_path / "doc.md"
+        doc.write_text(text, encoding="utf-8")
+        payload = json.loads(mdreorder_tool.run_tool({"path": str(doc)}))
+        assert payload["ok"] is True
+        assert payload["d"] == {"text": text}
+
+
+def test_mdreorder_output_path_returns_metadata(tmp_path) -> None:
+    from uagent.tools import mdreorder_tool
+
+    doc = tmp_path / "doc.md"
+    doc.write_text("# Title\n\nBody\n", encoding="utf-8")
+    out = tmp_path / "out.md"
+    payload = json.loads(
+        mdreorder_tool.run_tool({"path": str(doc), "output_path": str(out)})
+    )
+    assert payload["ok"] is True
+    assert payload["d"]["output"] == str(out)
+    assert out.read_text(encoding="utf-8") == "# Title\n\nBody\n"
+
+
+def test_mdreorder_missing_file_fails_in_the_envelope(tmp_path) -> None:
+    from uagent.tools import mdreorder_tool
+
+    payload = json.loads(mdreorder_tool.run_tool({"path": str(tmp_path / "nope.md")}))
+    assert payload["ok"] is False

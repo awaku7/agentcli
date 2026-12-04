@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 import re
 from pathlib import Path
 from typing import Any
@@ -165,18 +164,24 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
     result = _serialize(source_tree)
     if output_path is not None:
         output_path.write_text(result, encoding="utf-8")
-        return json.dumps(
+        return make_std_response(
+            True,
+            "ok",
             {
-                "ok": True,
                 "input": str(path),
                 "reference": str(reference_path) if reference_path else None,
                 "output": str(output_path),
                 "drop_extras": drop_extras,
             },
-            ensure_ascii=False,
         )
 
-    return result
+    # The reordered document is data, not tool metadata: wrap it as a
+    # success envelope here, in this branch, so run_tool never has to
+    # guess the result kind from the document's own contents (a document
+    # that is itself a JSON object with an "ok" key stays text).
+    return make_std_response(
+        True, result.splitlines()[0] if result else "", {"text": result}
+    )
 
 
 TOOL_SPEC: dict[str, Any] = {
@@ -240,39 +245,9 @@ TOOL_SPEC: dict[str, Any] = {
 
 
 def run_tool(args: dict[str, Any]) -> str:
-    """Tool boundary: JSON payloads become the standard envelope,
-    site-converted error envelopes pass through untouched, and
-    plain-text results become success envelopes with the text in d."""
-    raw = _run_tool_impl(args)
-    try:
-        payload = json.loads(raw)
-    except (ValueError, TypeError):
-        payload = None
-    if isinstance(payload, dict) and "ok" in payload:
-        if "ok" in payload and "msg" in payload:
-            return raw
-        data = {
-            key: value
-            for key, value in payload.items()
-            if key not in ("ok", "message", "error")
-        }
-        if isinstance(payload.get("error"), dict):
-            data["error"] = payload["error"]
-        message = payload.get("message")
-        if not (isinstance(message, str) and message):
-            if payload.get("ok"):
-                message = "ok"
-            else:
-                message = str(payload.get("error") or "error")
-        status = None
-        err = payload.get("error")
-        if isinstance(err, str):
-            if err == "invalid_argument":
-                status = "invalid_args"
-            elif err == "timeout":
-                status = "timeout"
-        return make_std_response(
-            bool(payload.get("ok", True)), message, data, status=status
-        )
-    text = raw if isinstance(raw, str) else str(raw)
-    return make_std_response(True, text.splitlines()[0] if text else "", {"text": text})
+    """Tool boundary: every branch of _run_tool_impl already returns the
+    standard envelope (validation errors, the output-file metadata, and
+    the reordered text in d.text), so the result is passed through as-is.
+    The result kind is decided by the branch that produced it, never by
+    inspecting the document's contents."""
+    return _run_tool_impl(args)
