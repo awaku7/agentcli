@@ -27,10 +27,10 @@ def test_git_review_uses_real_repository(tmp_path, monkeypatch):
     result = json.loads(git_review_tool.run_tool({"scan_secrets": False}))
 
     assert result["ok"] is True
-    assert result["file_count"] == 1
-    assert result["files"][0]["path"] == "src.py"
-    assert result["additions"] == 1
-    assert result["deletions"] == 1
+    assert result["d"]["file_count"] == 1
+    assert result["d"]["files"][0]["path"] == "src.py"
+    assert result["d"]["additions"] == 1
+    assert result["d"]["deletions"] == 1
 
 
 def test_security_scan_uses_real_repository_tree(tmp_path, monkeypatch):

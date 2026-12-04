@@ -8,7 +8,6 @@
     "param.driver.description": "دالي نوع السائق.",
     "param.host.description": "مضيف داليسيرفر.",
     "param.port.description": "منفذ داليسيرفر.",
-    "param.fmt.description": "التنسيق: json أو نص.",
     "msg.summary": "دالي {action}: العنوان={addr} المستوى={level}",
     "x_search_terms": [
       "كتابة dali",
@@ -29,7 +28,6 @@
     "param.driver.description": "DALI ড্রাইভারের ধরন।",
     "param.host.description": "ডালিসার্ভার হোস্ট।",
     "param.port.description": "ডালিসার্ভার পোর্ট।",
-    "param.fmt.description": "বিন্যাস: json বা পাঠ্য।",
     "msg.summary": "ডালি {action}: addr={addr} স্তর={level}",
     "x_search_terms": [
       "dali লেখা",
@@ -50,7 +48,6 @@
     "param.driver.description": "Typ ovladače DALI.",
     "param.host.description": "hostitel daliserveru.",
     "param.port.description": "port daliserver.",
-    "param.fmt.description": "Formát: json nebo text.",
     "msg.summary": "DALI {action}: addr={addr} úroveň={level}",
     "x_search_terms": [
       "dali psát",
@@ -71,7 +68,6 @@
     "param.driver.description": "DALI-Treibertyp.",
     "param.host.description": "Daliserver-Host.",
     "param.port.description": "Daliserver-Port.",
-    "param.fmt.description": "Format: JSON oder Text.",
     "msg.summary": "DALI {action}: Adresse={addr} Stufe={level}",
     "x_search_terms": [
       "dali schreiben",
@@ -92,7 +88,6 @@
     "param.driver.description": "Τύπος προγράμματος οδήγησης DALI.",
     "param.host.description": "οικοδεσπότης daliserver.",
     "param.port.description": "θύρα daliserver.",
-    "param.fmt.description": "Μορφή: json ή κείμενο.",
     "msg.summary": "DALI {action}: addr={addr} επίπεδο={level}",
     "x_search_terms": [
       "dali εγγραφή",
@@ -113,7 +108,6 @@
     "param.driver.description": "Tipo de controlador DALI.",
     "param.host.description": "host del servidor dal.",
     "param.port.description": "puerto del servidor dali.",
-    "param.fmt.description": "Formato: json o texto.",
     "msg.summary": "DALI {action}: dirección={addr} nivel={level}",
     "x_search_terms": [
       "dalí escribe",
@@ -134,7 +128,6 @@
     "param.driver.description": "نوع درایور DALI.",
     "param.host.description": "میزبان دلیسرور",
     "param.port.description": "پورت دلی سرور",
-    "param.fmt.description": "فرمت: json یا متن.",
     "msg.summary": "DALI {action}: addr={addr} سطح={level}",
     "x_search_terms": [
       "نوشتن dali",
@@ -155,7 +148,6 @@
     "param.driver.description": "DALI-ohjaintyyppi.",
     "param.host.description": "daliserver-isäntä.",
     "param.port.description": "daliserverin portti.",
-    "param.fmt.description": "Muoto: json tai teksti.",
     "msg.summary": "DALI {action}: addr={addr} taso={level}",
     "x_search_terms": [
       "dali kirjoita",
@@ -176,7 +168,6 @@
     "param.driver.description": "Type de pilote DALI.",
     "param.host.description": "hôte du serveur dali.",
     "param.port.description": "port du serveur dali.",
-    "param.fmt.description": "Format : json ou texte.",
     "msg.summary": "DALI {action} : adresse={addr} niveau={level}",
     "x_search_terms": [
       "Dali écrire",
@@ -197,7 +188,6 @@
     "param.driver.description": "סוג מנהל התקן DALI.",
     "param.host.description": "מארח daliserver.",
     "param.port.description": "יציאת daliserver.",
-    "param.fmt.description": "פורמט: json או טקסט.",
     "msg.summary": "DALI {action}: כתובת={addr} רמה={level}",
     "x_search_terms": [
       "dali כתוב",
@@ -218,7 +208,6 @@
     "param.driver.description": "DALI ड्राइवर प्रकार.",
     "param.host.description": "डेलिसर्वर होस्ट।",
     "param.port.description": "डेलिसेर्वर बंदरगाह.",
-    "param.fmt.description": "प्रारूप: json या text.",
     "msg.summary": "DALI {action}: पता={addr} स्तर={level}",
     "x_search_terms": [
       "dali लिखें",
@@ -239,7 +228,6 @@
     "param.driver.description": "DALI driver típus.",
     "param.host.description": "daliserver gazdagép.",
     "param.port.description": "daliserver portja.",
-    "param.fmt.description": "Formátum: json vagy szöveg.",
     "msg.summary": "DALI {action}: addr={addr} szint={level}",
     "x_search_terms": [
       "dali írás",
@@ -260,7 +248,6 @@
     "param.driver.description": "Tipe pengemudi DALI.",
     "param.host.description": "host daserver.",
     "param.port.description": "port daserver.",
-    "param.fmt.description": "Format: json atau teks.",
     "msg.summary": "DALI {action}: alamat={addr} tingkat={level}",
     "x_search_terms": [
       "dali menulis",
@@ -281,7 +268,6 @@
     "param.driver.description": "Tipo di driver DALI.",
     "param.host.description": "host daliserver.",
     "param.port.description": "porta daliserver.",
-    "param.fmt.description": "Formato: json o testo.",
     "msg.summary": "DALI {action}: indirizzo={addr} livello={level}",
     "x_search_terms": [
       "dalì scrivi",
@@ -302,7 +288,6 @@
     "param.driver.description": "DALIドライバーの種類。",
     "param.host.description": "ダリサーバーホスト。",
     "param.port.description": "ダリサーバーポート。",
-    "param.fmt.description": "形式: json またはテキスト。",
     "msg.summary": "DALI {action}: アドレス={addr} レベル={level}",
     "x_search_terms": [
       "ダリを書く",
@@ -323,7 +308,6 @@
     "param.driver.description": "DALI 드라이버 유형.",
     "param.host.description": "달리서버 호스트.",
     "param.port.description": "달리서버 포트.",
-    "param.fmt.description": "형식: json 또는 텍스트.",
     "msg.summary": "DALI {action}: 주소={addr} 레벨={level}",
     "x_search_terms": [
       "달리 쓰기",
@@ -344,7 +328,6 @@
     "param.driver.description": "DALI драйверын төрөл.",
     "param.host.description": "daliserver хост.",
     "param.port.description": "daliserver порт.",
-    "param.fmt.description": "Формат: json эсвэл текст.",
     "msg.summary": "DALI {action}: addr={addr} түвшин={level}",
     "x_search_terms": [
       "дали бичих",
@@ -365,7 +348,6 @@
     "param.driver.description": "DALI ड्रायव्हर प्रकार.",
     "param.host.description": "daliserver होस्ट.",
     "param.port.description": "daliserver पोर्ट.",
-    "param.fmt.description": "स्वरूप: json किंवा मजकूर.",
     "msg.summary": "DALI {action}: addr={addr} स्तर={level}",
     "x_search_terms": [
       "dali लिहा",
@@ -386,7 +368,6 @@
     "param.driver.description": "DALI-drivertype.",
     "param.host.description": "daliserver vert.",
     "param.port.description": "daliserver-port.",
-    "param.fmt.description": "Format: json eller tekst.",
     "msg.summary": "DALI {action}: addr={addr} nivå={level}",
     "x_search_terms": [
       "dali skriv",
@@ -407,7 +388,6 @@
     "param.driver.description": "Type DALI-driver.",
     "param.host.description": "daliserver-host.",
     "param.port.description": "daliserver-poort.",
-    "param.fmt.description": "Formaat: json of tekst.",
     "msg.summary": "DALI {action}: adres={addr} niveau={level}",
     "x_search_terms": [
       "dali schrijven",
@@ -428,7 +408,6 @@
     "param.driver.description": "Typ sterownika DALI.",
     "param.host.description": "host serwera daliserver.",
     "param.port.description": "port daliservera.",
-    "param.fmt.description": "Format: json lub tekst.",
     "msg.summary": "DALI {action}: adres={addr} poziom={level}",
     "x_search_terms": [
       "dali napisz",
@@ -449,7 +428,6 @@
     "param.driver.description": "Tipo de driver DALI.",
     "param.host.description": "host daliserver.",
     "param.port.description": "porta daliserver.",
-    "param.fmt.description": "Formato: json ou texto.",
     "msg.summary": "DALI {action}: endereço={addr} nível={level}",
     "x_search_terms": [
       "dali escrever",
@@ -470,7 +448,6 @@
     "param.driver.description": "Tipo de driver DALI.",
     "param.host.description": "host daliserver.",
     "param.port.description": "porta daliserver.",
-    "param.fmt.description": "Formato: json ou texto.",
     "msg.summary": "DALI {action}: endereço={addr} nível={level}",
     "x_search_terms": [
       "dali escreve",
@@ -491,7 +468,6 @@
     "param.driver.description": "Tip driver DALI.",
     "param.host.description": "gazdă dalserver.",
     "param.port.description": "portul dalserver.",
-    "param.fmt.description": "Format: json sau text.",
     "msg.summary": "DALI {action}: adresă={addr} nivel={level}",
     "x_search_terms": [
       "dali scriere",
@@ -512,7 +488,6 @@
     "param.driver.description": "Тип драйвера DALI.",
     "param.host.description": "далсерверный хост.",
     "param.port.description": "порт далсервера.",
-    "param.fmt.description": "Формат: json или текст.",
     "msg.summary": "DALI {action}: адрес={addr} уровень={level}",
     "x_search_terms": [
       "дали писать",
@@ -533,7 +508,6 @@
     "param.driver.description": "DALI drivrutinstyp.",
     "param.host.description": "daliserver värd.",
     "param.port.description": "daliserver-port.",
-    "param.fmt.description": "Format: json eller text.",
     "msg.summary": "DALI {action}: addr={addr} nivå={level}",
     "x_search_terms": [
       "dali skriver",
@@ -554,7 +528,6 @@
     "param.driver.description": "Aina ya dereva wa DALI.",
     "param.host.description": "mwenyeji wa daliserver",
     "param.port.description": "bandari ya daliserver.",
-    "param.fmt.description": "Umbizo: json au maandishi.",
     "msg.summary": "DALI {action}: addr={addr} kiwango={level}",
     "x_search_terms": [
       "dali andika",
@@ -575,7 +548,6 @@
     "param.driver.description": "ประเภทไดรเวอร์ DALI",
     "param.host.description": "โฮสต์ดาลิเวอร์เวอร์",
     "param.port.description": "พอร์ตดาลิเวอร์เวอร์",
-    "param.fmt.description": "รูปแบบ: json หรือข้อความ",
     "msg.summary": "ดาลี {action}: addr={addr} ระดับ={level}",
     "x_search_terms": [
       "dali เขียน",
@@ -596,7 +568,6 @@
     "param.driver.description": "DALI sürücü türü.",
     "param.host.description": "daliserver ana bilgisayarı.",
     "param.port.description": "daliserver bağlantı noktası.",
-    "param.fmt.description": "Biçim: json veya metin.",
     "msg.summary": "DALI {action}: adres={addr} düzey={level}",
     "x_search_terms": [
       "dali yaz",
@@ -617,7 +588,6 @@
     "param.driver.description": "Тип драйвера DALI.",
     "param.host.description": "хост daliserver.",
     "param.port.description": "порт daliserver.",
-    "param.fmt.description": "Формат: json або текстовий.",
     "msg.summary": "DALI {action}: адреса={addr} рівень={level}",
     "x_search_terms": [
       "дали запис",
@@ -638,7 +608,6 @@
     "param.driver.description": "Loại trình điều khiển DALI.",
     "param.host.description": "máy chủ daliserver.",
     "param.port.description": "cổng daliserver.",
-    "param.fmt.description": "Định dạng: json hoặc văn bản.",
     "msg.summary": "DALI {action}: addr={addr} cấp={level}",
     "x_search_terms": [
       "dali viết",
@@ -659,7 +628,6 @@
     "param.driver.description": "DALI 驱动器类型。",
     "param.host.description": "dali服务器主机。",
     "param.port.description": "dali服务器端口。",
-    "param.fmt.description": "格式：json 或文本。",
     "msg.summary": "DALI {action}：地址={addr} 级别={level}",
     "x_search_terms": [
       "dali 写入",
@@ -680,7 +648,6 @@
     "param.driver.description": "DALI 磁碟機類型。",
     "param.host.description": "dali伺服器主機。",
     "param.port.description": "dali伺服器連接埠。",
-    "param.fmt.description": "格式：json 或文字。",
     "msg.summary": "DALI {action}：位址={addr} 等級={level}",
     "x_search_terms": [
       "dali 寫入",
@@ -701,7 +668,6 @@
     "param.driver.description": "Uri ng driver ng DALI.",
     "param.host.description": "Host ng daliserver.",
     "param.port.description": "Port ng daliserver.",
-    "param.fmt.description": "Format: json o text.",
     "msg.summary": "Operasyong DALI {action}: addr={addr} antas={level}",
     "x_search_terms": [
       "dali magsulat",
@@ -722,7 +688,6 @@
     "param.driver.description": "jenis pemandu DALI.",
     "param.host.description": "hos daliserver.",
     "param.port.description": "pelabuhan daliserver.",
-    "param.fmt.description": "Format: json atau teks.",
     "msg.summary": "DALI {action}: alamat={addr} tahap={level}",
     "x_search_terms": [
       "dali tulis",
@@ -743,7 +708,6 @@
     "param.driver.description": "DALI-driverens type.",
     "param.host.description": "daliserver vært.",
     "param.port.description": "Port til daliserver.",
-    "param.fmt.description": "Format: json eller tekst.",
     "msg.summary": "DALI {action}: addr={addr} niveau={level}",
     "x_search_terms": [
       "dali skrive",
@@ -764,7 +728,6 @@
     "param.driver.description": "DALI-sjåførtype.",
     "param.host.description": "daliserver vert.",
     "param.port.description": "daliserver-port.",
-    "param.fmt.description": "Format: json eller tekst.",
     "msg.summary": "DALI {action}: adr={addr} nivå={level}",
     "x_search_terms": [
       "dali skrive",

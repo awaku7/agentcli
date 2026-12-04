@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from uagent.tools.php2idx_tool import run_tool
@@ -36,10 +37,11 @@ function helper(): void {}
     path = repo_tmp_path / "User.php"
     _write(path, src)
     out = run_tool({"path": str(path), "mode": "index"})
-    assert r"namespace App\Demo" in out or r"App\Demo" in out
-    assert "class User" in out
-    assert "ROLE" in out
-    assert "$name" in out
+    text = json.loads(out)["d"]["text"]
+    assert r"namespace App\Demo" in text or r"App\Demo" in text
+    assert "class User" in text
+    assert "ROLE" in text
+    assert "$name" in text
     assert "__construct()" in out
     assert "greet()" in out
     assert "interface I" in out
