@@ -461,3 +461,93 @@ def test_finish_skill_uses_the_envelope() -> None:
     payload = json.loads(finish_skill_tool.run_tool({"message": "done"}))
     assert payload["ok"] is True
     assert payload["msg"] == "done"
+
+
+def test_read_pptx_pdf_missing_file_is_a_failure() -> None:
+    from uagent.tools import read_pptx_pdf_tool
+
+    payload = json.loads(
+        read_pptx_pdf_tool.run_tool({"path": "/nonexistent-dir-xyz/missing.pdf"})
+    )
+    assert payload["ok"] is False
+    assert payload["st"] == "err"
+    assert "file not found" in payload["msg"]
+
+
+def test_read_pptx_pdf_unsupported_extension_is_a_failure(tmp_path) -> None:
+    from uagent.tools import read_pptx_pdf_tool
+
+    target = tmp_path / "notes.txt"
+    target.write_text("hello", encoding="utf-8")
+    payload = json.loads(read_pptx_pdf_tool.run_tool({"path": str(target)}))
+    assert payload["ok"] is False
+    assert payload["st"] == "err"
+    assert "unsupported file extension" in payload["msg"]
+
+
+def test_read_pptx_pdf_page_out_of_range_is_a_failure(tmp_path) -> None:
+    from uagent.tools import read_pptx_pdf_tool
+
+    target = tmp_path / "doc.json"
+    target.write_text("{}", encoding="utf-8")
+    payload = json.loads(
+        read_pptx_pdf_tool.run_tool({"path": str(target), "page_index": 3})
+    )
+    assert payload["ok"] is False
+    assert payload["st"] == "err"
+    assert "out of range" in payload["msg"]
+
+
+def test_mcp_resources_success_without_message_is_not_an_error_summary(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from uagent.tools import mcp_resources_tool
+
+    monkeypatch.setattr(
+        mcp_resources_tool,
+        "_run_tool_impl",
+        lambda args: json.dumps({"resources": [{"uri": "file:///a"}]}),
+    )
+    payload = json.loads(mcp_resources_tool.run_tool({"action": "list"}))
+    assert payload["ok"] is True
+    assert payload["msg"] == "ok"
+    assert payload["d"]["resources"] == [{"uri": "file:///a"}]
+
+
+def test_skills_validate_success_without_message_is_not_an_error_summary(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from uagent.tools import skills_validate_tool
+
+    monkeypatch.setattr(
+        skills_validate_tool,
+        "_run_tool_impl",
+        lambda args: json.dumps({"valid": True}),
+    )
+    payload = json.loads(skills_validate_tool.run_tool({}))
+    assert payload["ok"] is True
+    assert payload["msg"] == "ok"
+    assert payload["d"]["valid"] is True
+
+
+def test_skills_command_handlers_print_the_envelope_summary(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from uagent.tools import (
+        skills_install_tool,
+        skills_mp_search_tool,
+        skills_uninstall_tool,
+    )
+
+    envelope = json.dumps({"ok": True, "msg": "VISIBLE RESULT"})
+    monkeypatch.setattr(skills_mp_search_tool, "run_tool", lambda args: envelope)
+    skills_mp_search_tool.handle_cmd_mp_search("query")
+    assert "VISIBLE RESULT" in capsys.readouterr().out
+
+    monkeypatch.setattr(skills_install_tool, "run_tool", lambda args: envelope)
+    skills_install_tool.handle_cmd_install("some-source")
+    assert "VISIBLE RESULT" in capsys.readouterr().out
+
+    monkeypatch.setattr(skills_uninstall_tool, "run_tool", lambda args: envelope)
+    skills_uninstall_tool.handle_cmd_uninstall("some-skill")
+    assert "VISIBLE RESULT" in capsys.readouterr().out

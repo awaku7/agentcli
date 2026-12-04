@@ -114,7 +114,13 @@ def run_tool(args: dict[str, Any]) -> str:
             data["error"] = payload["error"]
         message = payload.get("message")
         if not (isinstance(message, str) and message):
-            message = str(payload.get("error") or "error")
+            error = payload.get("error")
+            if isinstance(error, dict):
+                message = str(error.get("message") or "error")
+            elif error:
+                message = str(error)
+            else:
+                message = "ok" if payload.get("ok", True) else "error"
         status = None
         err = payload.get("error")
         if isinstance(err, str):

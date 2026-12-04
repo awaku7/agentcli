@@ -862,11 +862,9 @@ def handle_cmd_install(arg: str, **kwargs: Any) -> Any:
     res = json.loads(res_json)
 
     if res.get("ok"):
-        print(f"{_('prefix.skills', default='[skills]')} {res.get('message')}")
+        print(f"{_('prefix.skills', default='[skills]')} {res.get('msg')}")
     else:
-        print(
-            f"{_('prefix.skills_error', default='[skills error]')} {res.get('message')}"
-        )
+        print(f"{_('prefix.skills_error', default='[skills error]')} {res.get('msg')}")
 
     return CommandResult()
 

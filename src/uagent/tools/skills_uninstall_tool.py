@@ -132,9 +132,9 @@ def handle_cmd_uninstall(arg: str, **kwargs: Any) -> Any:
     res = json.loads(res_json)
 
     if res.get("ok"):
-        print(f"[skills] {res.get('message')}")
+        print(f"[skills] {res.get('msg')}")
     else:
-        print(f"[skills error] {res.get('message')}")
+        print(f"[skills error] {res.get('msg')}")
 
     return CommandResult()
 

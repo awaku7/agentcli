@@ -617,7 +617,7 @@ def run_tool(args: dict[str, Any]) -> str:
     if not p.exists() or not p.is_file():
         _idx_text = f"[read_pptx_pdf error] file not found: {path}"
         return make_std_response(
-            True,
+            False,
             _idx_text.splitlines()[0] if _idx_text else "",
             {"text": _idx_text},
         )
@@ -637,7 +637,7 @@ def run_tool(args: dict[str, Any]) -> str:
     else:
         _idx_text = f"[read_pptx_pdf error] unsupported file extension: {suffix}"
         return make_std_response(
-            True,
+            False,
             _idx_text.splitlines()[0] if _idx_text else "",
             {"text": _idx_text},
         )
@@ -659,7 +659,7 @@ def run_tool(args: dict[str, Any]) -> str:
         if idx <= 0 or idx > len(pages_text):
             _idx_text = f"[read_pptx_pdf error] page_index out of range: {idx}"
             return make_std_response(
-                True,
+                False,
                 _idx_text.splitlines()[0] if _idx_text else "",
                 {"text": _idx_text},
             )

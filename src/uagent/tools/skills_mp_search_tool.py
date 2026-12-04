@@ -382,10 +382,10 @@ def handle_cmd_mp_search(arg: str, **kwargs: Any) -> Any:
     res = json.loads(res_json)
 
     if res.get("ok"):
-        print(res.get("message", ""))
+        print(res.get("msg", ""))
     else:
         print(
-            f"{_('prefix.error', default='[error]')} {res.get('message', 'Unknown error')}"
+            f"{_('prefix.error', default='[error]')} {res.get('msg', 'Unknown error')}"
         )
 
     return CommandResult()
