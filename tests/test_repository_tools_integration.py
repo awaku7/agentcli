@@ -44,7 +44,7 @@ def test_security_scan_uses_real_repository_tree(tmp_path, monkeypatch):
 
     assert result["ok"] is True
     assert any(
-        item["path"].endswith("settings.env") for item in result["secret_findings"]
+        item["path"].endswith("settings.env") for item in result["d"]["secret_findings"]
     )
     assert "abcdefghijklmnop" not in json.dumps(result)
 
@@ -65,6 +65,6 @@ def test_coverage_report_runs_real_python_test(tmp_path, monkeypatch):
     )
 
     assert result["ok"] is True
-    assert result["returncode"] == 0
-    assert "coverage" in result
-    assert result["coverage"]["percent_covered"] >= 0
+    assert result["d"]["returncode"] == 0
+    assert "coverage" in result["d"]
+    assert result["d"]["coverage"]["percent_covered"] >= 0

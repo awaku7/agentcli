@@ -1357,3 +1357,193 @@ def test_mdreorder_missing_file_fails_in_the_envelope(tmp_path) -> None:
 
     payload = json.loads(mdreorder_tool.run_tool({"path": str(tmp_path / "nope.md")}))
     assert payload["ok"] is False
+
+
+def test_batch15_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in (
+        "coverage_report",
+        "sbom",
+        "security_scan",
+        "excel_ops",
+        "recalc_excel",
+        "mermaid_to_excel",
+        "spreadsheet_analyze",
+        "threat_detect",
+        "disc_image_ops",
+        "db_query",
+        "mmd_to_svg",
+        "preprocess_image",
+        "analyze_image",
+    ):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+    # graph_rag_search sets TOOL_SPEC to None when the feature is
+    # unavailable in the environment; its enabled spec carries the mark.
+    module = importlib.import_module("uagent.tools.graph_rag_search_tool")
+    if module.TOOL_SPEC is not None:
+        assert module.TOOL_SPEC.get("std") == 1
+
+
+def test_db_query_write_statement_is_policy() -> None:
+    from uagent.tools import db_query_tool
+
+    payload = json.loads(
+        db_query_tool.run_tool({"db_path": "x.db", "sql": "DELETE FROM t"})
+    )
+    assert payload["ok"] is False
+    assert payload["st"] == "pol"
+
+
+def test_mmd_to_svg_missing_mmd_is_invalid_args() -> None:
+    from uagent.tools import mmd_to_svg_tool
+
+    payload = json.loads(mmd_to_svg_tool.run_tool({}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_excel_ops_read_list_result_is_wrapped(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from uagent.tools import excel_ops_tool
+
+    monkeypatch.setattr(
+        excel_ops_tool,
+        "_run_tool_impl",
+        lambda args: json.dumps([["col1", "col2"], ["a", 1]]),
+    )
+    payload = json.loads(
+        excel_ops_tool.run_tool({"action": "read", "file_path": "x.xlsx"})
+    )
+    assert payload["ok"] is True
+    assert payload["d"]["rows"] == [["col1", "col2"], ["a", 1]]
+
+
+def test_excel_ops_sheet_names_list_result_is_wrapped(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from uagent.tools import excel_ops_tool
+
+    monkeypatch.setattr(
+        excel_ops_tool,
+        "_run_tool_impl",
+        lambda args: json.dumps(["Sheet1", "Data"]),
+    )
+    payload = json.loads(
+        excel_ops_tool.run_tool({"action": "get_sheet_names", "file_path": "x.xlsx"})
+    )
+    assert payload["ok"] is True
+    assert payload["d"]["sheet_names"] == ["Sheet1", "Data"]
+
+
+def test_spreadsheet_analyze_inline_markdown_is_wrapped(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from uagent.tools import spreadsheet_analyze_tool
+
+    markdown = "# book.xlsx\n\n## Worksheets\n"
+    monkeypatch.setattr(
+        spreadsheet_analyze_tool, "_run_tool_impl", lambda args: markdown
+    )
+    payload = json.loads(
+        spreadsheet_analyze_tool.run_tool(
+            {"input_path": "book.xlsx", "output_format": "markdown"}
+        )
+    )
+    assert payload["ok"] is True
+    assert payload["d"]["text"] == markdown
+
+
+def test_db_query_blob_value_is_serialized() -> None:
+    from uagent.tools import db_query_tool
+
+    payload = json.loads(
+        db_query_tool.run_tool({"db_path": ":memory:", "sql": "SELECT X'4142' AS blob"})
+    )
+    assert payload["ok"] is True
+    assert payload["d"]["rows"] == [{"blob": str(b"AB")}]
+    assert payload["d"]["columns"] == ["blob"]
+
+
+class _FailingCompletions:
+    def create(self, **kwargs: object) -> None:
+        raise RuntimeError("image input is not supported")
+
+
+class _FakeVisionClient:
+    def __init__(self) -> None:
+        self.chat = type("Chat", (), {"completions": _FailingCompletions()})()
+
+
+def test_vision_deepseek_failure_carries_failed_status(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from uagent.tools import vision_deepseek
+
+    monkeypatch.setattr(
+        vision_deepseek, "_get_deepseek_client", lambda: _FakeVisionClient()
+    )
+    monkeypatch.setattr(
+        vision_deepseek, "_image_file_to_data_url", lambda path: "data:,"
+    )
+    result = vision_deepseek.analyze_image_deepseek(image_path="x.png", prompt=None)
+    assert getattr(result, "_uag_execution_status", None) == "failed"
+    assert json.loads(result)["ok"] is False
+
+
+def test_vision_zai_failure_carries_failed_status(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from uagent.tools import vision_zai
+
+    monkeypatch.setattr(
+        vision_zai,
+        "_get_zai_vision_client_and_model",
+        lambda: (_FakeVisionClient(), "glm-4.6v"),
+    )
+    monkeypatch.setattr(vision_zai, "_image_file_to_data_url", lambda path: "data:,")
+    result = vision_zai.analyze_image_zai(image_path="x.png", prompt=None)
+    assert getattr(result, "_uag_execution_status", None) == "failed"
+    assert json.loads(result)["ok"] is False
+
+
+def test_analyze_image_helper_failure_is_an_envelope_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from uagent.tools import analyze_image_tool
+
+    failure = ToolExecutionText(
+        json.dumps({"ok": False, "error": "provider rejected the image"}),
+        status="failed",
+    )
+    monkeypatch.setattr(analyze_image_tool, "_run_tool_impl", lambda args: failure)
+    payload = json.loads(analyze_image_tool.run_tool({"img": "x.png"}))
+    assert payload["ok"] is False
+    assert payload["st"] == "err"
+    assert payload["d"]["text"] == str(failure)
+
+
+def test_disc_image_ops_timeout_flag_maps_to_tout(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from uagent.tools import disc_image_ops_tool
+
+    monkeypatch.setattr(
+        disc_image_ops_tool,
+        "_run_tool_impl",
+        lambda args: json.dumps(
+            {
+                "ok": False,
+                "timeout": True,
+                "error": "Disc image operation timed out after 5 seconds.",
+                "error_type": "TimeoutExpired",
+            }
+        ),
+    )
+    payload = json.loads(
+        disc_image_ops_tool.run_tool({"action": "info", "path": "x.chd"})
+    )
+    assert payload["ok"] is False
+    assert payload["st"] == "tout"
