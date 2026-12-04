@@ -13,12 +13,12 @@ Output:
 
 from __future__ import annotations
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
 
 import hashlib
-import json
 import os
 from typing import Any
 
@@ -31,6 +31,9 @@ STATUS_LABEL = "tool:file_hash"
 TOOL_SPEC: dict[str, Any] = {
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "x_parallel_safe": True,
     "function": {
         "name": "file_hash",
@@ -89,14 +92,6 @@ TOOL_SPEC: dict[str, Any] = {
                         default="Chunk size.",
                     ),
                 },
-                "return": {
-                    "type": "string",
-                    "enum": ["json", "text"],
-                    "default": "json",
-                    "description": _(
-                        "param.return.description", default="Output format."
-                    ),
-                },
             },
             "required": ["paths"],
         },
@@ -119,22 +114,13 @@ def run_tool(args: dict[str, Any]) -> str:
     paths = args.get("paths", []) or []
     algo = str(args.get("algo") or "sha256")
     chunk_size = int(args.get("chunk_size") or 1048576)
-    fmt = str(args.get("return") or "json")
 
     if algo not in ("sha256", "sha1", "md5"):
-        return json.dumps(
-            {"ok": False, "error": f"invalid algo: {algo}"}, ensure_ascii=False
-        )
-
-    if fmt not in ("json", "text"):
-        return json.dumps(
-            {"ok": False, "error": f"invalid return: {fmt}"}, ensure_ascii=False
-        )
+        return make_std_response(False, f"invalid algo: {algo}", status="invalid_args")
 
     if not isinstance(paths, list) or not paths:
-        return json.dumps(
-            {"ok": False, "error": "paths must be a non-empty array"},
-            ensure_ascii=False,
+        return make_std_response(
+            False, "paths must be a non-empty array", status="invalid_args"
         )
 
     results: list[dict[str, Any]] = []
@@ -180,13 +166,9 @@ def run_tool(args: dict[str, Any]) -> str:
             )
             overall_ok = False
 
-    if fmt == "text":
-        lines: list[str] = []
-        for r in results:
-            if r.get("ok"):
-                lines.append(f"{r.get('hash')}  {r.get('path')}")
-            else:
-                lines.append(f"(error) {r.get('path')}: {r.get('error')}")
-        return "\n".join(lines)
-
-    return json.dumps({"ok": overall_ok, "results": results}, ensure_ascii=False)
+    ok_count = sum(1 for r in results if r.get("ok"))
+    return make_std_response(
+        overall_ok,
+        f"hashed {ok_count} of {len(results)} file(s)",
+        {"results": results},
+    )
