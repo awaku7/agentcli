@@ -43,3 +43,30 @@ def test_mcp_prompts_gets_with_shared_client(monkeypatch) -> None:
     assert captured["name"] == "summarize"
     assert captured["arguments"] == {"style": "short"}
     assert captured["connection"]["protocol_mode"] == "stateless"
+
+
+class _FakeSdkResult:
+    """Stand-in for an MCP SDK result model (stateful connections)."""
+
+    def __init__(self, payload: dict) -> None:
+        self._payload = payload
+
+    def model_dump(self, mode: str = "python") -> dict:
+        return self._payload
+
+    def __str__(self) -> str:  # what json.dumps(default=str) used to emit
+        return "prompts=[Prompt(...)]"
+
+
+def test_mcp_prompts_stateful_sdk_result_is_a_success(monkeypatch) -> None:
+    import uagent.tools.mcp_prompts_tool as tool
+
+    async def fake_request(connection, action, name, arguments):
+        return _FakeSdkResult({"prompts": [{"name": "summarize"}]})
+
+    monkeypatch.setattr(tool, "_request", fake_request)
+    output = tool.run_tool({"url": "https://example.test/mcp", "action": "list"})
+
+    payload = json.loads(output)
+    assert payload["ok"] is True
+    assert payload["d"]["prompts"] == [{"name": "summarize"}]

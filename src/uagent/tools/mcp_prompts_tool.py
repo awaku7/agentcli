@@ -7,7 +7,7 @@ from typing import Any
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
 from .mcp.client import MCPClient
-from .mcp_resources_tool import _resolve
+from .mcp_resources_tool import _resolve, _to_jsonable
 
 _ = make_tool_translator(__file__)
 
@@ -140,7 +140,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             args.get("protocol_mode") or connection.get("protocol_mode") or "auto"
         )
         result = asyncio.run(_request(connection, action, name, arguments))
-        return json.dumps(result, ensure_ascii=False, default=str)
+        return json.dumps(_to_jsonable(result), ensure_ascii=False, default=str)
     except Exception as exc:
         return make_std_response(
             False,

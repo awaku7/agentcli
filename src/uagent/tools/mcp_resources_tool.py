@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+from dataclasses import asdict, is_dataclass
 from typing import Any
 
 from ..env_utils import env_get
@@ -130,6 +131,50 @@ def _resolve(args: dict[str, Any]) -> tuple[dict[str, Any], str]:
     raise ValueError(f"MCP server not found: {server_name}")
 
 
+def _to_jsonable(value: Any) -> Any:
+    """Convert an MCP result to plain JSON data.
+
+    Stateful (stdio / legacy HTTP) connections return MCP SDK model
+    objects instead of dicts; ``json.dumps(..., default=str)`` would turn
+    those into a single string, which the envelope wrapper then reports
+    as a failure. Serialize models (and dataclasses / plain objects)
+    to dictionaries first so the payload survives intact.
+    """
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
+    if isinstance(value, dict):
+        return {str(key): _to_jsonable(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple, set)):
+        return [_to_jsonable(item) for item in value]
+    if is_dataclass(value):
+        try:
+            return _to_jsonable(asdict(value))
+        except Exception:
+            pass
+    model_dump = getattr(value, "model_dump", None)
+    if callable(model_dump):
+        try:
+            return _to_jsonable(model_dump(mode="json"))
+        except Exception:
+            try:
+                return _to_jsonable(model_dump())
+            except Exception:
+                pass
+    for method_name in ("dict", "to_dict"):
+        method = getattr(value, method_name, None)
+        if callable(method):
+            try:
+                return _to_jsonable(method())
+            except Exception:
+                pass
+    if hasattr(value, "__dict__"):
+        try:
+            return _to_jsonable(vars(value))
+        except Exception:
+            pass
+    return str(value)
+
+
 async def _request(connection: dict[str, Any], action: str, uri: str) -> Any:
     async with MCPClient(**connection) as client:
         if action == "read":
@@ -166,7 +211,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
         )
         connection["protocol_mode"] = mode
         result = asyncio.run(_request(connection, action, uri))
-        return json.dumps(result, ensure_ascii=False, default=str)
+        return json.dumps(_to_jsonable(result), ensure_ascii=False, default=str)
     except Exception as exc:
         return make_std_response(
             False,
