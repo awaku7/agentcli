@@ -5,13 +5,16 @@ from typing import Any
 import importlib
 import sys
 
-from ..runtime.tool_execution_result import ToolExecutionText
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
 TOOL_SPEC = {
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "type": "function",
     "function": {
         "name": "system_reload",
@@ -162,10 +165,10 @@ def run_tool(args: dict[str, Any]) -> str:
         msg = "System reload successful. All tools were reloaded with the latest code."
         if stopped:
             msg += " Stopped before reload: " + ", ".join(sorted(stopped)) + "."
-        return msg
-    except Exception as e:
-        return ToolExecutionText(
-            f"Error during system reload: {str(e)}", status="failed"
+        return make_std_response(
+            True, msg, {"stopped": sorted(stopped)} if stopped else None
         )
+    except Exception as e:
+        return make_std_response(False, f"Error during system reload: {str(e)}")
     finally:
         _restore_runtime_boundaries()

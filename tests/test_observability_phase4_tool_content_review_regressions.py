@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+
 import importlib
 from types import SimpleNamespace
 
@@ -59,7 +61,9 @@ def test_system_reload_restores_tool_content_boundary(monkeypatch) -> None:
 
     result = system_reload_tool.run_tool({})
 
-    assert result.startswith("System reload successful.")
+    payload = json.loads(result)
+    assert payload["ok"] is True
+    assert payload["msg"].startswith("System reload successful.")
     assert restored == [True]
 
 
@@ -89,7 +93,9 @@ def test_system_reload_restores_tool_content_boundary_after_failure(
 
     result = system_reload_tool.run_tool({})
 
-    assert result == "Error during system reload: plugin reload failed"
+    payload = json.loads(result)
+    assert payload["ok"] is False
+    assert payload["msg"] == "Error during system reload: plugin reload failed"
     assert restored == [True]
 
 

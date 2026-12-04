@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+
 from types import SimpleNamespace
 
 from uagent.tools import system_reload_tool
@@ -32,5 +34,7 @@ def test_system_reload_preserves_confirmation_callback(monkeypatch) -> None:
 
     result = system_reload_tool.run_tool({})
 
-    assert result.startswith("System reload successful.")
+    payload = json.loads(result)
+    assert payload["ok"] is True
+    assert payload["msg"].startswith("System reload successful.")
     assert fake_package.get_confirmation_callback() is callback

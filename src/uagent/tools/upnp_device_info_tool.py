@@ -7,7 +7,6 @@ by its description URL (location) or IP address, including service list
 and device tree (sub-devices).
 """
 
-import json
 from typing import Any
 
 from ..runtime.tool_execution_result import ToolExecutionText
@@ -18,6 +17,7 @@ from ._upnp_shared import (
     make_device_text_summary,
 )
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -122,16 +122,13 @@ def run_tool(args: dict[str, Any]) -> str:
     # Build URL from ip:port if location not given
     if not location:
         if not ip:
-            payload = {
-                "ok": False,
-                "error": _(
-                    "err.no_target",
-                    default="Either 'location' or 'ip' must be provided.",
-                ),
-            }
+            message = _(
+                "err.no_target",
+                default="Either 'location' or 'ip' must be provided.",
+            )
             if output_format == "text":
-                return f"Error: {payload['error']}"
-            return json.dumps(payload, ensure_ascii=False)
+                return ToolExecutionText(f"Error: {message}", status="invalid_args")
+            return make_std_response(False, message, status="invalid_args")
         location = f"http://{ip}:{port}/description.xml"
 
     try:
@@ -139,7 +136,6 @@ def run_tool(args: dict[str, Any]) -> str:
         info, services, tree = extract_device_items(body, location)
 
         result: dict[str, Any] = {
-            "ok": True,
             "location": location,
             "ip": extract_host(location),
             "device_info": info,
@@ -159,18 +155,21 @@ def run_tool(args: dict[str, Any]) -> str:
             )
             lines.append("")
             lines.extend(make_device_text_summary(info, tree))
-            return "\n".join(lines).strip()
+            return ToolExecutionText("\n".join(lines).strip(), status="success")
 
-        return json.dumps(result, ensure_ascii=False)
+        return make_std_response(
+            True,
+            _(
+                "msg.device_info",
+                default="Device info for {location}",
+                location=location,
+            ),
+            result,
+        )
 
     except Exception as exc:
-        err_payload = {
-            "ok": False,
-            "location": location,
-            "error": str(exc),
-        }
         if output_format == "text":
             return ToolExecutionText(
                 f"Error fetching {location}: {exc}", status="failed"
             )
-        return json.dumps(err_payload, ensure_ascii=False)
+        return make_std_response(False, str(exc), {"location": location})

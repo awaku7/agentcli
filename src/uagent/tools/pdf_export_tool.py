@@ -7,9 +7,8 @@ import json
 import os
 from typing import Any
 
-from ..runtime.tool_execution_result import ToolExecutionText
 from .i18n_helper import make_tool_translator
-from .response_util import make_response
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -18,6 +17,9 @@ STATUS_LABEL = "tool:pdf_export"
 
 TOOL_SPEC: dict[str, Any] = {
     "load_order": 10,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "type": "function",
     "tool_level": 1,
     "x_parallel_safe": False,
@@ -267,13 +269,17 @@ def _generate_pdf_from_html(html: str, output_path: str) -> None:
 def run_tool(args: dict[str, Any]) -> str:
     log_path = args.get("log_path", "")
     if not log_path:
-        return _(
-            "err.log_path_required",
-            default="Error: log_path is required.",
+        return make_std_response(
+            False,
+            _(
+                "err.log_path_required",
+                default="Error: log_path is required.",
+            ),
+            status="invalid_args",
         )
 
     if not os.path.exists(log_path):
-        return f"Error: Log file '{log_path}' does not exist."
+        return make_std_response(False, f"Error: Log file '{log_path}' does not exist.")
 
     try:
         # Read all messages from the JSONL file
@@ -288,10 +294,12 @@ def run_tool(args: dict[str, Any]) -> str:
                     except json.JSONDecodeError:
                         pass  # skip malformed lines
     except Exception as e:
-        return ToolExecutionText(f"Error reading log file: {e}", status="failed")
+        return make_std_response(False, f"Error reading log file: {e}")
 
     if not messages:
-        return f"No messages found in '{log_path}'."
+        return make_std_response(
+            True, f"No messages found in '{log_path}'.", {"messages": 0}
+        )
 
     # Limit to avoid huge PDFs
     if len(messages) > 500:
@@ -331,10 +339,10 @@ def run_tool(args: dict[str, Any]) -> str:
             )
         except Exception:
             artifacts = []
-        return make_response(
+        return make_std_response(
             True,
             f"Successfully created PDF at '{output_path}' ({len(messages)} messages).",
-            data={
+            {
                 "artifacts": artifacts,
                 "saved_files": [output_path],
                 "attachments": [
@@ -349,4 +357,4 @@ def run_tool(args: dict[str, Any]) -> str:
             },
         )
     except Exception as e:
-        return ToolExecutionText(f"Error generating PDF: {e}", status="failed")
+        return make_std_response(False, f"Error generating PDF: {e}")
