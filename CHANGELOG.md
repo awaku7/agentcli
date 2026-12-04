@@ -1,8 +1,23 @@
 ## [Unreleased]
 
+## [0.8.9] - 2026-12-04
+
+### Added
+
+- Add `qwen`, `qwen-cloud`, and `qwencloud` provider aliases for Alibaba Cloud Model Studio (Qwen).
+
 ### Changed
 
 - Raise the minimum `llmcapa` version to the latest published release, `0.6.10`.
+
+### Fixed
+
+- Harden A2A session isolation and cross-process registry locking; release session locks on sandbox cleanup failure, recheck cancellation after lock waits, withdraw SSDP announcements if advertiser shutdown is interrupted, and reject denied tool confirmations immediately.
+- Classify tool failures consistently and stabilize related regression tests.
+
+### Documentation
+
+- Add a scenario-based guide for A2A UPnP discovery.
 
 ## [0.8.8] - 2026-12-03
 
