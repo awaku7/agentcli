@@ -3,6 +3,17 @@ from __future__ import annotations
 import json
 
 
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 def test_connections_include_process_metadata_and_filters(monkeypatch) -> None:
     from uagent.tools import local_network_tool
 
@@ -49,7 +60,7 @@ def test_connections_include_process_metadata_and_filters(monkeypatch) -> None:
 
     monkeypatch.setattr(local_network_tool, "_get_psutil", lambda: FakePsutil)
 
-    result = json.loads(
+    result = _payload(
         local_network_tool.run_tool(
             {
                 "operation": "connections",
@@ -87,7 +98,7 @@ def test_connections_can_omit_process_metadata(monkeypatch) -> None:
             ]
 
     monkeypatch.setattr(local_network_tool, "_get_psutil", lambda: FakePsutil)
-    result = json.loads(
+    result = _payload(
         local_network_tool.run_tool(
             {"operation": "connections", "include_process": False}
         )

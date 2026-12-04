@@ -3,6 +3,17 @@ from __future__ import annotations
 import json
 
 
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 def test_interfaces_returns_minimal_metadata(monkeypatch) -> None:
     from uagent.tools import local_network_tool
 
@@ -26,7 +37,7 @@ def test_interfaces_returns_minimal_metadata(monkeypatch) -> None:
 
     monkeypatch.setattr(local_network_tool, "_get_psutil", lambda: FakePsutil)
 
-    result = json.loads(local_network_tool.run_tool({"operation": "interfaces"}))
+    result = _payload(local_network_tool.run_tool({"operation": "interfaces"}))
 
     assert result["ok"] is True
     assert result["interfaces"][0]["name"] == "Ethernet"
@@ -37,7 +48,7 @@ def test_interfaces_returns_minimal_metadata(monkeypatch) -> None:
 def test_unsupported_operation_returns_error() -> None:
     from uagent.tools import local_network_tool
 
-    result = json.loads(local_network_tool.run_tool({"operation": "routes"}))
+    result = _payload(local_network_tool.run_tool({"operation": "routes"}))
 
     assert result["ok"] is False
     assert result["error"]["code"] == "UNSUPPORTED_OPERATION"

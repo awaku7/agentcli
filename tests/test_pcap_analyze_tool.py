@@ -4,6 +4,17 @@ import json
 from pathlib import Path
 
 
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 def test_extract_filters_tcp_destination_port_and_returns_metadata(
     tmp_path: Path, monkeypatch
 ) -> None:
@@ -34,7 +45,7 @@ def test_extract_filters_tcp_destination_port_and_returns_metadata(
     output = tmp_path / "filtered.pcap"
     source.write_bytes(b"pcap")
 
-    result = json.loads(
+    result = _payload(
         pcap_analyze_tool.run_tool(
             {
                 "pcap_path": str(source),
@@ -58,7 +69,7 @@ def test_extract_rejects_same_input_and_output(tmp_path: Path) -> None:
     source = tmp_path / "capture.pcap"
     source.write_bytes(b"pcap")
 
-    result = json.loads(
+    result = _payload(
         pcap_analyze_tool.run_tool(
             {
                 "pcap_path": str(source),
@@ -86,7 +97,7 @@ def test_extract_respects_limit(tmp_path: Path, monkeypatch) -> None:
     output = tmp_path / "filtered.pcap"
     source.write_bytes(b"pcap")
 
-    result = json.loads(
+    result = _payload(
         pcap_analyze_tool.run_tool(
             {
                 "pcap_path": str(source),
@@ -116,7 +127,7 @@ def test_default_response_does_not_include_payload(tmp_path: Path, monkeypatch) 
     output = tmp_path / "filtered.pcap"
     source.write_bytes(b"pcap")
 
-    result = json.loads(
+    result = _payload(
         pcap_analyze_tool.run_tool(
             {
                 "pcap_path": str(source),

@@ -420,3 +420,30 @@ def test_screenshot_uses_output_path_argument() -> None:
     props = screenshot_tool.TOOL_SPEC["function"]["parameters"]["properties"]
     assert "output_path" in props
     assert "file_path" not in props
+
+
+def test_batch21_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in (
+        "local_network",
+        "pcap_analyze",
+        "capture_analyze",
+        "current_location",
+        "pybitchat_subscribe",
+    ):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+
+
+def test_capture_analyze_json_result_unwraps_envelopes() -> None:
+    from uagent.tools.capture_analyze_tool import _json_result
+
+    merged = _json_result('{"ok": true, "msg": "ok", "d": {"flows": [1, 2]}}')
+    assert merged["ok"] is True
+    assert merged["flows"] == [1, 2]
+    failed = _json_result(
+        '{"ok": false, "msg": "bad pcap", "d": {"error": {"code": "X", "message": "bad pcap"}}}'
+    )
+    assert failed["ok"] is False
+    assert failed["error"]["code"] == "X"
