@@ -74,7 +74,6 @@ class TestRunToolStartStop:
                     }
                 )
 
-
                 data = _payload(result) if isinstance(result, str) else result
                 assert data.get("ok") is True
 
