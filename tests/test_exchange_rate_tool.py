@@ -82,15 +82,18 @@ def test_run_tool_returns_both_provider_rates_and_amount(monkeypatch):
     )
 
     assert result["ok"] is True
-    assert result["base_currency"] == "USD"
-    assert result["quote_currency"] == "JPY"
-    assert [item["provider"] for item in result["results"]] == [
+    assert result["d"]["base_currency"] == "USD"
+    assert result["d"]["quote_currency"] == "JPY"
+    assert [item["provider"] for item in result["d"]["results"]] == [
         "Frankfurter",
         "ExchangeRate-API Open Access",
     ]
-    assert [item["converted_amount"] for item in result["results"]] == [797.2, 797.6]
-    assert result["results"][1]["attribution_required"] is True
-    assert result["errors"] == []
+    assert [item["converted_amount"] for item in result["d"]["results"]] == [
+        797.2,
+        797.6,
+    ]
+    assert result["d"]["results"][1]["attribution_required"] is True
+    assert result["d"]["errors"] == []
 
 
 def test_run_tool_returns_partial_results_if_one_provider_fails(monkeypatch):
@@ -113,10 +116,10 @@ def test_run_tool_returns_partial_results_if_one_provider_fails(monkeypatch):
     )
 
     assert result["ok"] is True
-    assert len(result["results"]) == 1
-    assert result["results"][0]["converted_amount"] == 1.25
-    assert result["errors"][0]["provider"] == "ExchangeRate-API Open Access"
-    assert result["errors"][0]["source_url"] == "https://www.exchangerate-api.com/"
+    assert len(result["d"]["results"]) == 1
+    assert result["d"]["results"][0]["converted_amount"] == 1.25
+    assert result["d"]["errors"][0]["provider"] == "ExchangeRate-API Open Access"
+    assert result["d"]["errors"][0]["source_url"] == "https://www.exchangerate-api.com/"
     assert "do not leak" not in json.dumps(result)
 
 
@@ -131,8 +134,8 @@ def test_run_tool_reports_failure_when_both_sources_fail(monkeypatch):
     )
 
     assert result["ok"] is False
-    assert result["results"] == []
-    assert len(result["errors"]) == 2
+    assert result["d"]["results"] == []
+    assert len(result["d"]["errors"]) == 2
     assert "provider offline" not in json.dumps(result)
 
 
@@ -156,7 +159,7 @@ def test_run_tool_rejects_invalid_input_without_network(monkeypatch, args):
 
     result = json.loads(exchange_rate_tool.run_tool(args))
     assert result["ok"] is False
-    assert "error" in result
+    assert result["msg"]
 
 
 def test_run_tool_same_currency_does_not_call_providers(monkeypatch):
@@ -172,8 +175,8 @@ def test_run_tool_same_currency_does_not_call_providers(monkeypatch):
         )
     )
     assert result["ok"] is True
-    assert result["results"][0]["rate"] == 1
-    assert result["results"][0]["converted_amount"] == 125
+    assert result["d"]["results"][0]["rate"] == 1
+    assert result["d"]["results"][0]["converted_amount"] == 125
 
 
 @pytest.mark.parametrize(

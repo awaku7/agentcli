@@ -44,7 +44,8 @@ def _loads(s: str) -> dict:
 def _assert_err_json(out: str) -> dict:
     obj = _loads(out)
     assert obj.get("ok") is False, obj
-    # Standard-envelope tools carry the failure text in "msg".
+    # Legacy tools carry "error"/"message"; standard-envelope tools
+    # ({"ok", "st", "msg", "d"}) carry the summary in "msg".
     assert any(k in obj for k in ("error", "errors", "message", "msg")), obj
     return obj
 

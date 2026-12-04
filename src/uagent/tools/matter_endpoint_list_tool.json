@@ -2,7 +2,6 @@
   "ar": {
     "tool.description": "قائمة نقاط نهاية الجهاز المسألة.",
     "param.dev.description": "معرف الجهاز (مطلوب).",
-    "param.fmt.description": "التنسيق: json أو نص.",
     "err.device_id_required": "مطلوب معرف الجهاز المسألة.",
     "err.not_found": "لم يتم العثور على جهاز المادة: {device_id}",
     "err.ambiguous_target": "هدف الجهاز المهم غامض: {device_id}",
@@ -20,7 +19,6 @@
   "bn": {
     "tool.description": "তালিকা ম্যাটার ডিভাইস শেষ পয়েন্ট.",
     "param.dev.description": "ডিভাইস আইডি (প্রয়োজনীয়)।",
-    "param.fmt.description": "বিন্যাস: json বা পাঠ্য।",
     "err.device_id_required": "ম্যাটার ডিভাইস আইডি প্রয়োজন।",
     "err.not_found": "ম্যাটার ডিভাইস পাওয়া যায়নি: {device_id}",
     "err.ambiguous_target": "বস্তুর ডিভাইস লক্ষ্য অস্পষ্ট: {device_id}",
@@ -38,7 +36,6 @@
   "cs": {
     "tool.description": "Seznam koncových bodů zařízení Matter.",
     "param.dev.description": "ID zařízení (povinné).",
-    "param.fmt.description": "Formát: json nebo text.",
     "err.device_id_required": "Je vyžadováno ID zařízení.",
     "err.not_found": "Hmotné zařízení nenalezeno: {device_id}",
     "err.ambiguous_target": "Cíl zařízení je nejednoznačný: {device_id}",
@@ -56,7 +53,6 @@
   "de": {
     "tool.description": "Listen Sie Matter-Geräteendpunkte auf.",
     "param.dev.description": "Geräte-ID (erforderlich).",
-    "param.fmt.description": "Format: JSON oder Text.",
     "err.device_id_required": "Die Geräte-ID ist erforderlich.",
     "err.not_found": "Matter-Gerät nicht gefunden: {device_id}",
     "err.ambiguous_target": "Das Matter-Geräteziel ist nicht eindeutig: {device_id}",
@@ -74,7 +70,6 @@
   "es": {
     "tool.description": "Enumere los puntos finales del dispositivo Matter.",
     "param.dev.description": "ID del dispositivo (obligatorio).",
-    "param.fmt.description": "Formato: json o texto.",
     "err.device_id_required": "Se requiere la identificación del dispositivo.",
     "err.not_found": "Dispositivo de asunto no encontrado: {device_id}",
     "err.ambiguous_target": "El destino del dispositivo de materia es ambiguo: {device_id}",
@@ -92,7 +87,6 @@
   "fa": {
     "tool.description": "نقاط پایانی دستگاه Matter را فهرست کنید.",
     "param.dev.description": "شناسه دستگاه (الزامی).",
-    "param.fmt.description": "فرمت: json یا متن.",
     "err.device_id_required": "شناسه دستگاه مورد نیاز است.",
     "err.not_found": "دستگاه ماده پیدا نشد: {device_id}",
     "err.ambiguous_target": "هدف دستگاه موضوع مبهم است: {device_id}",
@@ -110,7 +104,6 @@
   "fi": {
     "tool.description": "Luettelo Matter-laitteen päätepisteet.",
     "param.dev.description": "Laitetunnus (pakollinen).",
-    "param.fmt.description": "Muoto: json tai teksti.",
     "err.device_id_required": "Asian laitetunnus vaaditaan.",
     "err.not_found": "Asialaitetta ei löydy: {device_id}",
     "err.ambiguous_target": "Laitteen kohde on epäselvä: {device_id}",
@@ -128,7 +121,6 @@
   "fr": {
     "tool.description": "Répertoriez les points de terminaison de l’appareil Matter.",
     "param.dev.description": "ID de l'appareil (obligatoire).",
-    "param.fmt.description": "Format : json ou texte.",
     "err.device_id_required": "L'ID de l'appareil concerné est requis.",
     "err.not_found": "Appareil concerné introuvable : {device_id}",
     "err.ambiguous_target": "La cible de l'appareil Matter est ambiguë : {device_id}",
@@ -146,7 +138,6 @@
   "hi": {
     "tool.description": "मैटर डिवाइस एंडपॉइंट की सूची बनाएं।",
     "param.dev.description": "डिवाइस आईडी (आवश्यक)।",
-    "param.fmt.description": "प्रारूप: json या text.",
     "err.device_id_required": "मैटर डिवाइस आईडी आवश्यक है.",
     "err.not_found": "मैटर डिवाइस नहीं मिला: {device_id}",
     "err.ambiguous_target": "मैटर डिवाइस लक्ष्य अस्पष्ट है: {device_id}",
@@ -164,7 +155,6 @@
   "id": {
     "tool.description": "Daftarkan titik akhir perangkat Matter.",
     "param.dev.description": "ID Perangkat (wajib).",
-    "param.fmt.description": "Format: json atau teks.",
     "err.device_id_required": "ID perangkat penting diperlukan.",
     "err.not_found": "Perangkat materi tidak ditemukan: {device_id}",
     "err.ambiguous_target": "Target perangkat materi tidak jelas: {device_id}",
@@ -182,7 +172,6 @@
   "it": {
     "tool.description": "Elenca gli endpoint del dispositivo dell'argomento.",
     "param.dev.description": "ID dispositivo (obbligatorio).",
-    "param.fmt.description": "Formato: json o testo.",
     "err.device_id_required": "L'ID dispositivo dell'argomento è obbligatorio.",
     "err.not_found": "Dispositivo dell’argomento non trovato: {device_id}",
     "err.ambiguous_target": "La destinazione del dispositivo dell’argomento è ambigua: {device_id}",
@@ -200,7 +189,6 @@
   "ja": {
     "tool.description": "Matter デバイスのエンドポイントをリストします。",
     "param.dev.description": "デバイス ID (必須)。",
-    "param.fmt.description": "形式: json またはテキスト。",
     "err.device_id_required": "案件デバイスIDは必須です。",
     "err.not_found": "デバイスが見つかりません: {device_id}",
     "err.ambiguous_target": "デバイスのターゲットがあいまいです: {device_id}",
@@ -218,7 +206,6 @@
   "ko": {
     "tool.description": "Matter 장치 엔드포인트를 나열합니다.",
     "param.dev.description": "장치 ID(필수).",
-    "param.fmt.description": "형식: json 또는 텍스트.",
     "err.device_id_required": "Matter 장치 ID가 필요합니다.",
     "err.not_found": "물질적 장치를 찾을 수 없습니다: {device_id}",
     "err.ambiguous_target": "Matter 장치 대상이 모호합니다: {device_id}",
@@ -236,7 +223,6 @@
   "mn": {
     "tool.description": "Төхөөрөмжийн төгсгөлийн цэгүүдийг жагсаана уу.",
     "param.dev.description": "Төхөөрөмжийн ID (шаардлагатай).",
-    "param.fmt.description": "Формат: json эсвэл текст.",
     "err.device_id_required": "Төхөөрөмжийн ID шаардлагатай.",
     "err.not_found": "Төхөөрөмж олдсонгүй: {device_id}",
     "err.ambiguous_target": "Төхөөрөмжийн зорилт тодорхойгүй байна: {device_id}",
@@ -254,7 +240,6 @@
   "mr": {
     "tool.description": "मॅटर डिव्हाइस एंडपॉइंट्सची यादी करा.",
     "param.dev.description": "डिव्हाइस आयडी (आवश्यक).",
-    "param.fmt.description": "स्वरूप: json किंवा मजकूर.",
     "err.device_id_required": "मॅटर डिव्हाइस आयडी आवश्यक आहे.",
     "err.not_found": "मॅटर डिव्हाइस आढळले नाही: {device_id}",
     "err.ambiguous_target": "मॅटर डिव्हाइस लक्ष्य अस्पष्ट आहे: {device_id}",
@@ -272,7 +257,6 @@
   "el": {
     "tool.description": "Λίστα τελικών σημείων συσκευής.",
     "param.dev.description": "Αναγνωριστικό συσκευής (απαιτείται).",
-    "param.fmt.description": "Μορφή: json ή κείμενο.",
     "err.device_id_required": "Απαιτείται το αναγνωριστικό συσκευής θέματος.",
     "err.not_found": "Η συσκευή ουσίας δεν βρέθηκε: {device_id}",
     "err.ambiguous_target": "Ο στόχος της συσκευής είναι διφορούμενος: {device_id}",
@@ -290,7 +274,6 @@
   "he": {
     "tool.description": "רשימת נקודות קצה של מכשירי Matter.",
     "param.dev.description": "מזהה מכשיר (חובה).",
-    "param.fmt.description": "אין ערכים במטמון.",
     "err.device_id_required": "נדרש מזהה מכשיר של עניין.",
     "err.not_found": "התקן עניין לא נמצא: {device_id}",
     "err.ambiguous_target": "יעד מכשיר החומר אינו חד משמעי: {device_id}",
@@ -308,7 +291,6 @@
   "hu": {
     "tool.description": "Sorolja fel a Matter eszköz végpontjait.",
     "param.dev.description": "Eszközazonosító (kötelező).",
-    "param.fmt.description": "Gyorsítótár művelet: pillanatfelvétel vagy törlés.",
     "err.device_id_required": "Az eszköz azonosítója kötelező.",
     "err.not_found": "Az eszköz nem található: {device_id}",
     "err.ambiguous_target": "Az anyag eszköz célpontja nem egyértelmű: {device_id}",
@@ -326,7 +308,6 @@
   "ro": {
     "tool.description": "Este necesar să căutați ID-ul dispozitivului. Identificator necesar.",
     "param.dev.description": "Listă clustere Matter pentru un dispozitiv.",
-    "param.fmt.description": "Inspectați sau ștergeți memoria cache ECHONET Lite partajată.",
     "err.device_id_required": "ID dispozitiv (obligatoriu).",
     "err.not_found": "Dispozitivul nu a fost găsit: {device_id}",
     "err.ambiguous_target": "Dispozitivul nu a fost găsit: {device_id}",
@@ -344,7 +325,6 @@
   "nb": {
     "tool.description": "List Matter-endepunkter.",
     "param.dev.description": "Enhets-ID (påkrevd).",
-    "param.fmt.description": "Format: json eller tekst.",
     "err.device_id_required": "Enhets-ID for saken kreves.",
     "err.not_found": "Saksenhet ikke funnet: {device_id}",
     "err.ambiguous_target": "Materiell enhetsmål er tvetydig: {device_id}",
@@ -362,7 +342,6 @@
   "nl": {
     "tool.description": "Lijst met Matter-apparaateindpunten.",
     "param.dev.description": "Apparaat-ID (vereist).",
-    "param.fmt.description": "Formaat: json of tekst.",
     "err.device_id_required": "Kwestie-apparaat-ID is vereist.",
     "err.not_found": "Kwestie-apparaat niet gevonden: {device_id}",
     "err.ambiguous_target": "Het doel van het Matter-apparaat is dubbelzinnig: {device_id}",
@@ -380,7 +359,6 @@
   "pl": {
     "tool.description": "Lista punktów końcowych urządzeń Matter.",
     "param.dev.description": "Identyfikator urządzenia (wymagany).",
-    "param.fmt.description": "Format: json lub tekst.",
     "err.device_id_required": "Wymagany jest identyfikator urządzenia Matter.",
     "err.not_found": "Nie znaleziono urządzenia materii: {device_id}",
     "err.ambiguous_target": "Cel urządzenia materii jest niejednoznaczny: {device_id}",
@@ -398,7 +376,6 @@
   "pt": {
     "tool.description": "Listar endpoints de dispositivos Matter.",
     "param.dev.description": "ID do dispositivo (obrigatório).",
-    "param.fmt.description": "Formato: json ou texto.",
     "err.device_id_required": "O ID do dispositivo é obrigatório.",
     "err.not_found": "Dispositivo do caso não encontrado: {device_id}",
     "err.ambiguous_target": "O destino do dispositivo é ambíguo: {device_id}",
@@ -416,7 +393,6 @@
   "pt_BR": {
     "tool.description": "Listar endpoints de dispositivos Matter.",
     "param.dev.description": "ID do dispositivo (obrigatório).",
-    "param.fmt.description": "Formato: json ou texto.",
     "err.device_id_required": "O ID do dispositivo é obrigatório.",
     "err.not_found": "Dispositivo do caso não encontrado: {device_id}",
     "err.ambiguous_target": "O destino do dispositivo é ambíguo: {device_id}",
@@ -434,7 +410,6 @@
   "ru": {
     "tool.description": "Получение списка конечных точек устройства Matter.",
     "param.dev.description": "Идентификатор устройства (обязательно).",
-    "param.fmt.description": "Формат: json или текст.",
     "err.device_id_required": "Требуется идентификатор устройства Matter.",
     "err.not_found": "Материнское устройство не найдено: {device_id}",
     "err.ambiguous_target": "Цель устройства Matter неоднозначна: {device_id}",
@@ -452,7 +427,6 @@
   "sv": {
     "tool.description": "Lista Matter-enhetsändpunkter.",
     "param.dev.description": "Enhets-ID (krävs).",
-    "param.fmt.description": "Format: json eller text.",
     "err.device_id_required": "Enhets-ID krävs.",
     "err.not_found": "Problemenhet hittades inte: {device_id}",
     "err.ambiguous_target": "Materiens enhetsmål är tvetydigt: {device_id}",
@@ -470,7 +444,6 @@
   "sw": {
     "tool.description": "Orodha ya vituo vya mwisho vya kifaa.",
     "param.dev.description": "Kitambulisho cha Kifaa (kinahitajika).",
-    "param.fmt.description": "Umbizo: json au maandishi.",
     "err.device_id_required": "Kitambulisho cha kifaa cha Matter kinahitajika.",
     "err.not_found": "Kifaa muhimu hakijapatikana: {device_id}",
     "err.ambiguous_target": "Lengo la kifaa ni utata: {device_id}",
@@ -488,7 +461,6 @@
   "th": {
     "tool.description": "แสดงรายการปลายทางอุปกรณ์ที่สำคัญ",
     "param.dev.description": "รหัสอุปกรณ์ (จำเป็น)",
-    "param.fmt.description": "รูปแบบ: json หรือข้อความ",
     "err.device_id_required": "ต้องระบุรหัสอุปกรณ์กรณี",
     "err.not_found": "ไม่พบอุปกรณ์สำคัญ: {device_id}",
     "err.ambiguous_target": "เป้าหมายอุปกรณ์ที่สำคัญไม่ชัดเจน: {device_id}",
@@ -506,7 +478,6 @@
   "tr": {
     "tool.description": "Matter cihazı uç noktalarını listeleyin.",
     "param.dev.description": "Cihaz Kimliği (gerekli).",
-    "param.fmt.description": "Biçim: json veya metin.",
     "err.device_id_required": "Önemli cihaz kimliği gerekli.",
     "err.not_found": "Madde cihazı bulunamadı: {device_id}",
     "err.ambiguous_target": "Madde cihazı hedefi belirsiz: {device_id}",
@@ -524,7 +495,6 @@
   "uk": {
     "tool.description": "Список кінцевих точок пристроїв Matter.",
     "param.dev.description": "ID пристрою (обов’язково).",
-    "param.fmt.description": "Формат: json або текстовий.",
     "err.device_id_required": "Необхідний ідентифікатор пристрою Matter.",
     "err.not_found": "Пристрій справи не знайдено: {device_id}",
     "err.ambiguous_target": "Цільовий пристрій має значення неоднозначне: {device_id}",
@@ -542,7 +512,6 @@
   "vi": {
     "tool.description": "Liệt kê các điểm cuối của thiết bị Matter.",
     "param.dev.description": "ID thiết bị (bắt buộc).",
-    "param.fmt.description": "Định dạng: json hoặc văn bản.",
     "err.device_id_required": "ID thiết bị có vấn đề là bắt buộc.",
     "err.not_found": "Không tìm thấy thiết bị có vấn đề: {device_id}",
     "err.ambiguous_target": "Mục tiêu thiết bị có vấn đề không rõ ràng: {device_id}",
@@ -560,7 +529,6 @@
   "zh_CN": {
     "tool.description": "列出 Matter 设备端点。",
     "param.dev.description": "设备 ID（必填）。",
-    "param.fmt.description": "格式：json 或文本。",
     "err.device_id_required": "需要物质设备 ID。",
     "err.not_found": "未找到问题设备：{device_id}",
     "err.ambiguous_target": "物质设备目标不明确：{device_id}",
@@ -578,7 +546,6 @@
   "zh_TW": {
     "tool.description": "列出 Matter 設備端點。",
     "param.dev.description": "設備 ID（必填）。",
-    "param.fmt.description": "格式：json 或文字。",
     "err.device_id_required": "需要物質設備 ID。",
     "err.not_found": "未找到問題設備：{device_id}",
     "err.ambiguous_target": "物質設備目標不明確：{device_id}",
@@ -596,7 +563,6 @@
   "fil": {
     "tool.description": "Listahan ng mga endpoint ng device ng Matter.",
     "param.dev.description": "Device ID (kinakailangan).",
-    "param.fmt.description": "Format: json o text.",
     "err.device_id_required": "Kinakailangan ang Matter device ID.",
     "err.not_found": "Hindi nahanap ang matter device: {device_id}",
     "err.ambiguous_target": "Ang target ng device na bagay ay hindi maliwanag: {device_id}",
@@ -614,7 +580,6 @@
   "ms": {
     "tool.description": "Titik akhir peranti Senarai Perkara.",
     "param.dev.description": "ID Peranti (diperlukan).",
-    "param.fmt.description": "Format: json atau teks.",
     "err.device_id_required": "ID peranti perkara diperlukan.",
     "err.not_found": "Peranti jirim tidak ditemui: {device_id}",
     "err.ambiguous_target": "Sasaran peranti jirim adalah samar-samar: {device_id}",
@@ -632,7 +597,6 @@
   "da": {
     "tool.description": "Liste Matter-enhedsslutpunkter.",
     "param.dev.description": "Enheds-id (påkrævet).",
-    "param.fmt.description": "Format: json eller tekst.",
     "err.device_id_required": "Sagens enheds-id er påkrævet.",
     "err.not_found": "Sagenheden blev ikke fundet: {device_id}",
     "err.ambiguous_target": "Målenhedsmålet er tvetydigt: {device_id}",
@@ -650,7 +614,6 @@
   "nn": {
     "tool.description": "List Matter-endepunkter.",
     "param.dev.description": "Enhets-ID (påkrevd).",
-    "param.fmt.description": "Format: json eller tekst.",
     "err.device_id_required": "Enhets-ID for saken kreves.",
     "err.not_found": "Saksenhet ikkje funnen: {device_id}",
     "err.ambiguous_target": "Materiell enhetsmål er tvetydig: {device_id}",

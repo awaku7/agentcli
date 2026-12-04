@@ -8,6 +8,7 @@ from typing import Any
 
 from .modbus_shared import create_client, close_client
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -44,6 +45,9 @@ def _sleep_interruptibly(seconds: float) -> bool:
 
 TOOL_SPEC: dict[str, Any] = {
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "type": "function",
     "x_parallel_safe": True,
     "function": {
@@ -163,15 +167,6 @@ TOOL_SPEC: dict[str, Any] = {
                         default="Timeout per read (seconds).",
                     ),
                 },
-                "fmt": {
-                    "type": "string",
-                    "enum": ["json", "text"],
-                    "default": "json",
-                    "description": _(
-                        "param.fmt.description",
-                        default="Format: json or text.",
-                    ),
-                },
             },
             "required": ["ip"],
             "additionalProperties": False,
@@ -231,7 +226,7 @@ def _format_text(payload: dict[str, Any]) -> str:
     return "\n".join(lines).strip()
 
 
-def run_tool(args: dict[str, Any]) -> str:
+def _run_tool_impl(args: dict[str, Any]) -> str:
     ip = str(args.get("ip") or "").strip()
     port = int(args.get("port", 502))
     unit = int(args.get("unit", 1))
@@ -241,11 +236,10 @@ def run_tool(args: dict[str, Any]) -> str:
     interval = max(2, int(args.get("interval", _DEFAULT_INTERVAL)))
     duration = max(1, int(args.get("duration", _DEFAULT_DURATION)))
     timeout = int(args.get("timeout", 5))
-    output_format = str(args.get("fmt") or "json").strip().lower()
 
     if not ip:
         err = _("err.ip_required", default="ip is required.")
-        return json.dumps({"ok": False, "error": err}, ensure_ascii=False)
+        return make_std_response(False, err, status="invalid_args")
 
     start_time = time.monotonic()
     deadline = start_time + duration
@@ -315,7 +309,36 @@ def run_tool(args: dict[str, Any]) -> str:
     }
     if interrupted:
         payload["stopped_reason"] = "interrupted"
-
-    if output_format == "text":
-        return _format_text(payload)
     return json.dumps(payload, ensure_ascii=False)
+
+
+def run_tool(args: dict[str, Any]) -> str:
+    """Tool boundary: convert the implementation's payload to the envelope.
+
+    _run_tool_impl returns the tool's JSON payload (an "ok" flag, an
+    optional error, and result fields). The first line of the text
+    rendering becomes the envelope summary; a dict error's code
+    invalid_argument maps to the args outcome and timeout to tout.
+    """
+    raw = _run_tool_impl(args)
+    payload = json.loads(raw)
+    if "ok" in payload and "msg" in payload:
+        # A validation return already in envelope form passes through.
+        return raw
+    data = {key: value for key, value in payload.items() if key not in ("ok", "error")}
+    if payload.get("ok"):
+        return make_std_response(True, _format_text(payload).splitlines()[0], data)
+    error = payload.get("error")
+    message = ""
+    code = ""
+    if isinstance(error, dict):
+        message = str(error.get("message") or "")
+        code = str(error.get("code") or "")
+    elif error is not None:
+        message = str(error)
+    status = None
+    if code == "invalid_argument":
+        status = "invalid_args"
+    elif code == "timeout":
+        status = "timeout"
+    return make_std_response(False, message or "error", data, status=status)
