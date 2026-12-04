@@ -2,12 +2,15 @@ from __future__ import annotations
 
 # src/uagent/tools/a2a_servers_tool.py
 
+import errno
 import json
 import os
 import tempfile
 import threading
+import time
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Iterator, Optional
 
 from ..utils.paths import get_state_dir
 from .arg_util import get_bool, get_int, get_str
@@ -26,6 +29,101 @@ _ = make_tool_translator(__file__)
 # holds this lock, and _write_cfg replaces the file atomically so a
 # reader never observes a partial write.
 _CFG_LOCK = threading.RLock()
+
+
+def _try_lock_fd(fd: int) -> None:
+    """Try once to take the OS file lock on *fd*; raise OSError if held."""
+    if os.name == "nt":
+        import msvcrt
+
+        if os.fstat(fd).st_size == 0:
+            os.write(fd, b"\0")
+        os.lseek(fd, 0, os.SEEK_SET)
+        msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+    else:
+        import fcntl
+
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
+def _unlock_fd(fd: int) -> None:
+    if os.name == "nt":
+        import msvcrt
+
+        os.lseek(fd, 0, os.SEEK_SET)
+        msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+    else:
+        import fcntl
+
+        fcntl.flock(fd, fcntl.LOCK_UN)
+
+
+def _is_lock_contention(exc: OSError) -> bool:
+    return exc.errno in {
+        errno.EACCES,
+        errno.EAGAIN,
+        errno.EDEADLK,
+    } or getattr(
+        exc, "winerror", None
+    ) in {32, 33}
+
+
+@contextmanager
+def _cfg_file_lock(*, timeout: float = 10.0) -> Iterator[None]:
+    """Cross-process lock for the registry file.
+
+    _CFG_LOCK only serializes threads inside one process; two UAG
+    processes sharing a state directory (a CLI and the A2A server,
+    say) could still interleave their read-modify-write cycles and
+    silently lose each other's updates. This takes an OS file lock
+    (flock / msvcrt.locking, the workspace-lease pattern in
+    runtime/mxc_backend.py) on a dedicated lock file that is created
+    once and never unlinked. The OS releases the lock when the
+    holder exits — including after a crash — so no stale-lock
+    takeover is needed, and there is no stat-then-unlink window in
+    which a competing process could delete another process's fresh
+    lock and enter the section alongside it.
+    """
+    p = _cfg_path()
+    _ensure_parent(p)
+    lock_path = p.with_name(f".{p.name}.lock")
+    fd = os.open(lock_path, os.O_RDWR | os.O_CREAT, 0o600)
+    acquired = False
+    try:
+        deadline = time.monotonic() + timeout
+        while not acquired:
+            try:
+                _try_lock_fd(fd)
+                acquired = True
+            except OSError as exc:
+                if not _is_lock_contention(exc):
+                    raise
+                if time.monotonic() >= deadline:
+                    raise TimeoutError(
+                        "timed out waiting for a2a registry lock"
+                    ) from exc
+                time.sleep(0.05)
+        try:
+            os.lseek(fd, 0, os.SEEK_SET)
+            os.ftruncate(fd, 0)
+            os.write(fd, str(os.getpid()).encode("ascii"))
+        except OSError:
+            pass
+        yield
+    finally:
+        if acquired:
+            try:
+                _unlock_fd(fd)
+            except OSError:
+                pass
+        os.close(fd)
+
+
+@contextmanager
+def _cfg_locked() -> Iterator[None]:
+    """Hold both the in-process and the cross-process registry lock."""
+    with _CFG_LOCK, _cfg_file_lock():
+        yield
 
 
 def _cfg_path() -> Path:
@@ -267,7 +365,7 @@ def verify_first_use(prof: dict[str, Any]) -> None:
             f"First-use verification failed for '{name}': {exc}."
         ) from exc
     try:
-        with _CFG_LOCK:
+        with _cfg_locked():
             cfg = _load_cfg(create_if_missing=False)
             entry, _i = _find_server(cfg, name)
             # Record the verification only if the entry is still
@@ -440,7 +538,7 @@ def run_tool(args: dict[str, Any]) -> str:
         if action == "init":
             force = get_bool(args, "force", False)
             p = _cfg_path()
-            with _CFG_LOCK:
+            with _cfg_locked():
                 if p.exists() and not force:
                     return _json_ok(path=str(p), existed=True)
 
@@ -481,7 +579,7 @@ def run_tool(args: dict[str, Any]) -> str:
             )
 
         if action == "add":
-            with _CFG_LOCK:
+            with _cfg_locked():
                 cfg = _load_cfg(create_if_missing=True)
                 name = get_str(args, "name", "")
                 base_url = get_str(args, "base_url", "")
@@ -536,7 +634,7 @@ def run_tool(args: dict[str, Any]) -> str:
                 )
 
         if action == "remove":
-            with _CFG_LOCK:
+            with _cfg_locked():
                 cfg = _load_cfg(create_if_missing=False)
                 name = get_str(args, "name", "")
                 if not name:
@@ -572,7 +670,7 @@ def run_tool(args: dict[str, Any]) -> str:
             return _json_ok(**result)
 
         if action == "set_default":
-            with _CFG_LOCK:
+            with _cfg_locked():
                 cfg = _load_cfg(create_if_missing=False)
                 name = get_str(args, "name", "")
                 if not name:
@@ -688,7 +786,7 @@ def run_tool(args: dict[str, Any]) -> str:
                     ),
                     detail=str(exc),
                 )
-            with _CFG_LOCK:
+            with _cfg_locked():
                 cfg = _load_cfg(create_if_missing=True)
                 servers = cfg.get("servers") or []
                 try:

@@ -803,3 +803,125 @@ def test_first_use_rejects_a_card_naming_another_agent(tool_env, monkeypatch) ->
     assert result["ok"] is False
     assert "First-use verification failed" in result["detail"]
     assert all(not i.sent for i in _FakeA2AClient.instances)
+
+
+def test_registry_file_lock_times_out_while_held(tool_env) -> None:
+    import pytest as _pytest
+
+    with a2a_servers_tool._cfg_file_lock():
+        with _pytest.raises(TimeoutError):
+            with a2a_servers_tool._cfg_file_lock(timeout=0.3):
+                pass
+
+
+def test_registry_file_lock_ignores_a_leftover_lock_file(tool_env, tmp_path) -> None:
+    import os
+    import time as _time
+
+    cfg_dir = tmp_path / "a2a"
+    cfg_dir.mkdir(parents=True, exist_ok=True)
+    lock_path = cfg_dir / ".a2a_servers.json.lock"
+    lock_path.write_text("999999")
+    old = _time.time() - 3600
+    os.utime(lock_path, (old, old))
+    # A lock file left behind by a crashed process holds no OS lock,
+    # so it must not block a new holder, however old it looks.
+    with a2a_servers_tool._cfg_file_lock(timeout=2):
+        pass
+    # The file itself is never unlinked (only the OS lock is taken
+    # and released), and a later acquisition succeeds right away.
+    assert lock_path.exists()
+    with a2a_servers_tool._cfg_file_lock(timeout=2):
+        pass
+
+
+def test_registry_file_lock_is_released_when_the_holder_dies(tmp_path) -> None:
+    # The OS releases the lock when the holding process dies, so a
+    # crash needs no stale-age takeover: the next process acquires
+    # the lock as soon as the holder is gone.
+    import os
+    import subprocess
+    import sys
+
+    src_dir = str(Path(a2a_servers_tool.__file__).resolve().parents[2])
+    env = {
+        **os.environ,
+        "UAGENT_STATE_DIR": str(tmp_path),
+        "PYTHONPATH": src_dir,
+    }
+    holder_script = (
+        "import time\n"
+        "from uagent.tools import a2a_servers_tool as tool\n"
+        "with tool._cfg_file_lock():\n"
+        "    print('locked', flush=True)\n"
+        "    time.sleep(60)\n"
+    )
+    holder = subprocess.Popen(
+        [sys.executable, "-c", holder_script],
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        assert holder.stdout is not None
+        assert holder.stdout.readline().strip() == "locked"
+    finally:
+        holder.kill()
+        holder.wait(timeout=30)
+    waiter_script = (
+        "from uagent.tools import a2a_servers_tool as tool\n"
+        "with tool._cfg_file_lock(timeout=5):\n"
+        "    pass\n"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", waiter_script],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert result.returncode == 0, result.stderr
+
+
+def test_registry_updates_from_two_processes_are_not_lost(tmp_path) -> None:
+    # Two UAG processes sharing one state directory must not lose
+    # each other's registry updates: the read-modify-write cycle is
+    # serialized by the cross-process file lock, not just the
+    # in-process RLock.
+    import os
+    import subprocess
+    import sys
+
+    src_dir = str(Path(a2a_servers_tool.__file__).resolve().parents[2])
+    script = (
+        "import json, sys\n"
+        "from uagent.tools import a2a_servers_tool as tool\n"
+        "prefix, count = sys.argv[1], int(sys.argv[2])\n"
+        "for i in range(count):\n"
+        "    out = json.loads(tool.run_tool({'action': 'add', 'name': "
+        "f'{prefix}-{i}', 'base_url': 'http://127.0.0.1:8765'}))\n"
+        "    assert out['ok'], out\n"
+    )
+    env = {
+        **os.environ,
+        "UAGENT_STATE_DIR": str(tmp_path),
+        "PYTHONPATH": src_dir,
+    }
+    procs = [
+        subprocess.Popen(
+            [sys.executable, "-c", script, prefix, "15"],
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        for prefix in ("alpha", "beta")
+    ]
+    for proc in procs:
+        _out, err = proc.communicate(timeout=300)
+        assert proc.returncode == 0, err
+    registry = _registry(tmp_path)
+    names = {s["name"] for s in registry["servers"]}
+    expected = {f"{p}-{i}" for p in ("alpha", "beta") for i in range(15)}
+    assert names == expected
