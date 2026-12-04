@@ -2,6 +2,7 @@ from __future__ import annotations
 
 # src/uagent/tools/a2a_servers_tool.py
 
+import errno
 import json
 import os
 import tempfile
@@ -30,50 +31,92 @@ _ = make_tool_translator(__file__)
 _CFG_LOCK = threading.RLock()
 
 
+def _try_lock_fd(fd: int) -> None:
+    """Try once to take the OS file lock on *fd*; raise OSError if held."""
+    if os.name == "nt":
+        import msvcrt
+
+        if os.fstat(fd).st_size == 0:
+            os.write(fd, b"\0")
+        os.lseek(fd, 0, os.SEEK_SET)
+        msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+    else:
+        import fcntl
+
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
+def _unlock_fd(fd: int) -> None:
+    if os.name == "nt":
+        import msvcrt
+
+        os.lseek(fd, 0, os.SEEK_SET)
+        msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+    else:
+        import fcntl
+
+        fcntl.flock(fd, fcntl.LOCK_UN)
+
+
+def _is_lock_contention(exc: OSError) -> bool:
+    return exc.errno in {
+        errno.EACCES,
+        errno.EAGAIN,
+        errno.EDEADLK,
+    } or getattr(
+        exc, "winerror", None
+    ) in {32, 33}
+
+
 @contextmanager
-def _cfg_file_lock(
-    *, timeout: float = 10.0, stale_after: float = 60.0
-) -> Iterator[None]:
+def _cfg_file_lock(*, timeout: float = 10.0) -> Iterator[None]:
     """Cross-process lock for the registry file.
 
     _CFG_LOCK only serializes threads inside one process; two UAG
     processes sharing a state directory (a CLI and the A2A server,
     say) could still interleave their read-modify-write cycles and
-    silently lose each other's updates. This lock file, created
-    exclusively like the credential TokenStore's write lock,
-    serializes across processes; a lock left behind by a crashed
-    process is treated as stale after a minute.
+    silently lose each other's updates. This takes an OS file lock
+    (flock / msvcrt.locking, the workspace-lease pattern in
+    runtime/mxc_backend.py) on a dedicated lock file that is created
+    once and never unlinked. The OS releases the lock when the
+    holder exits — including after a crash — so no stale-lock
+    takeover is needed, and there is no stat-then-unlink window in
+    which a competing process could delete another process's fresh
+    lock and enter the section alongside it.
     """
     p = _cfg_path()
     _ensure_parent(p)
     lock_path = p.with_name(f".{p.name}.lock")
-    deadline = time.monotonic() + timeout
+    fd = os.open(lock_path, os.O_RDWR | os.O_CREAT, 0o600)
     acquired = False
-    while not acquired:
-        try:
-            fd = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-            try:
-                os.write(fd, str(os.getpid()).encode("ascii"))
-            finally:
-                os.close(fd)
-            acquired = True
-        except (FileExistsError, PermissionError):
-            try:
-                if time.time() - lock_path.stat().st_mtime > stale_after:
-                    lock_path.unlink()
-                    continue
-            except FileNotFoundError:
-                continue
-            if time.monotonic() >= deadline:
-                raise TimeoutError("timed out waiting for a2a registry lock")
-            time.sleep(0.05)
     try:
+        deadline = time.monotonic() + timeout
+        while not acquired:
+            try:
+                _try_lock_fd(fd)
+                acquired = True
+            except OSError as exc:
+                if not _is_lock_contention(exc):
+                    raise
+                if time.monotonic() >= deadline:
+                    raise TimeoutError(
+                        "timed out waiting for a2a registry lock"
+                    ) from exc
+                time.sleep(0.05)
+        try:
+            os.lseek(fd, 0, os.SEEK_SET)
+            os.ftruncate(fd, 0)
+            os.write(fd, str(os.getpid()).encode("ascii"))
+        except OSError:
+            pass
         yield
     finally:
-        try:
-            lock_path.unlink()
-        except FileNotFoundError:
-            pass
+        if acquired:
+            try:
+                _unlock_fd(fd)
+            except OSError:
+                pass
+        os.close(fd)
 
 
 @contextmanager

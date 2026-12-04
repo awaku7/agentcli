@@ -814,7 +814,7 @@ def test_registry_file_lock_times_out_while_held(tool_env) -> None:
                 pass
 
 
-def test_registry_file_lock_takes_over_a_stale_lock(tool_env, tmp_path) -> None:
+def test_registry_file_lock_ignores_a_leftover_lock_file(tool_env, tmp_path) -> None:
     import os
     import time as _time
 
@@ -824,9 +824,64 @@ def test_registry_file_lock_takes_over_a_stale_lock(tool_env, tmp_path) -> None:
     lock_path.write_text("999999")
     old = _time.time() - 3600
     os.utime(lock_path, (old, old))
+    # A lock file left behind by a crashed process holds no OS lock,
+    # so it must not block a new holder, however old it looks.
     with a2a_servers_tool._cfg_file_lock(timeout=2):
         pass
-    assert not lock_path.exists()
+    # The file itself is never unlinked (only the OS lock is taken
+    # and released), and a later acquisition succeeds right away.
+    assert lock_path.exists()
+    with a2a_servers_tool._cfg_file_lock(timeout=2):
+        pass
+
+
+def test_registry_file_lock_is_released_when_the_holder_dies(tmp_path) -> None:
+    # The OS releases the lock when the holding process dies, so a
+    # crash needs no stale-age takeover: the next process acquires
+    # the lock as soon as the holder is gone.
+    import os
+    import subprocess
+    import sys
+
+    src_dir = str(Path(a2a_servers_tool.__file__).resolve().parents[2])
+    env = {
+        **os.environ,
+        "UAGENT_STATE_DIR": str(tmp_path),
+        "PYTHONPATH": src_dir,
+    }
+    holder_script = (
+        "import time\n"
+        "from uagent.tools import a2a_servers_tool as tool\n"
+        "with tool._cfg_file_lock():\n"
+        "    print('locked', flush=True)\n"
+        "    time.sleep(60)\n"
+    )
+    holder = subprocess.Popen(
+        [sys.executable, "-c", holder_script],
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        assert holder.stdout is not None
+        assert holder.stdout.readline().strip() == "locked"
+    finally:
+        holder.kill()
+        holder.wait(timeout=30)
+    waiter_script = (
+        "from uagent.tools import a2a_servers_tool as tool\n"
+        "with tool._cfg_file_lock(timeout=5):\n"
+        "    pass\n"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", waiter_script],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert result.returncode == 0, result.stderr
 
 
 def test_registry_updates_from_two_processes_are_not_lost(tmp_path) -> None:
