@@ -349,6 +349,15 @@ def mask_message(obj: Any) -> Any:
                         if parsed.get("display_reply") == "[SECRET]":
                             parsed["user_reply"] = SECRET_MASK
                         v = json.dumps(parsed, ensure_ascii=False)
+                    elif isinstance(parsed, dict) and isinstance(parsed.get("d"), dict):
+                        # Standard envelope: the human_ask payload is in d.
+                        inner = parsed["d"]
+                        if (
+                            inner.get("tool") == "human_ask"
+                            and inner.get("display_reply") == "[SECRET]"
+                        ):
+                            inner["user_reply"] = SECRET_MASK
+                            v = json.dumps(parsed, ensure_ascii=False)
                 except Exception:
                     pass
                 new_dict[k] = mask_message(v)

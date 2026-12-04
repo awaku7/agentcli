@@ -420,3 +420,41 @@ def test_screenshot_uses_output_path_argument() -> None:
     props = screenshot_tool.TOOL_SPEC["function"]["parameters"]["properties"]
     assert "output_path" in props
     assert "file_path" not in props
+
+
+def test_batch24_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    module = importlib.import_module("uagent.tools.human_ask_tool")
+    assert module.TOOL_SPEC.get("std") == 1
+
+
+def test_human_ask_uninitialized_callbacks_are_denied() -> None:
+    from uagent.tools import human_ask_tool
+
+    payload = json.loads(human_ask_tool.run_tool({"message": "ok?"}))
+    # In the test environment the host callbacks are not initialized,
+    # so the ask is refused by the environment (perm), with the
+    # original payload preserved under d.
+    assert payload["ok"] is False
+    assert payload["st"] == "perm"
+    assert payload["d"]["tool"] == "human_ask"
+
+
+def test_secret_mask_covers_enveloped_password_replies() -> None:
+    from uagent.utils.secret_mask import mask_message
+
+    raw = json.dumps(
+        {
+            "ok": True,
+            "msg": "[SECRET]",
+            "d": {
+                "tool": "human_ask",
+                "user_reply": "p@ssw0rd-value",
+                "display_reply": "[SECRET]",
+                "cancelled": False,
+            },
+        }
+    )
+    masked = mask_message({"content": raw})
+    assert "p@ssw0rd-value" not in json.dumps(masked)

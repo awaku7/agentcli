@@ -167,6 +167,9 @@ def _prompt_for_password(path: str) -> str | None:
     try:
         res_json = human_ask({"message": message, "is_password": True})
         res = json.loads(res_json)
+        if isinstance(res, dict) and isinstance(res.get("d"), dict):
+            # Standard envelope: the reply lives in d.
+            res = res["d"]
     except Exception:
         return None
 

@@ -271,6 +271,9 @@ def _confirm_install(label: str) -> bool:
 
             result = tools.run_tool("human_ask", {"message": prompt})
             payload = result if isinstance(result, dict) else json.loads(result)
+            if isinstance(payload, dict) and isinstance(payload.get("d"), dict):
+                # Standard envelope: the reply lives in d.
+                payload = payload["d"]
             reply = payload.get("user_reply") if isinstance(payload, dict) else None
         except Exception:
             return False

@@ -92,10 +92,14 @@ def _host_confirmation_callback(core: Any | None = None):
                 except Exception:
                     pass
             if isinstance(result, dict):
-                reply = result.get("user_reply", "")
+                data = result.get("d") if isinstance(result.get("d"), dict) else result
+                reply = data.get("user_reply", "")
             else:
                 try:
-                    reply = json.loads(str(result)).get("user_reply", "")
+                    parsed = json.loads(str(result))
+                    if isinstance(parsed, dict) and isinstance(parsed.get("d"), dict):
+                        parsed = parsed["d"]
+                    reply = parsed.get("user_reply", "")
                 except Exception:
                     reply = ""
             normalized_reply = str(reply or "").strip().lower()
@@ -133,10 +137,14 @@ def _host_safety_check_confirmation(core: Any | None = None):
                 except Exception:
                     pass
             if isinstance(result, dict):
-                reply = result.get("user_reply", "")
+                data = result.get("d") if isinstance(result.get("d"), dict) else result
+                reply = data.get("user_reply", "")
             else:
                 try:
-                    reply = json.loads(str(result)).get("user_reply", "")
+                    parsed = json.loads(str(result))
+                    if isinstance(parsed, dict) and isinstance(parsed.get("d"), dict):
+                        parsed = parsed["d"]
+                    reply = parsed.get("user_reply", "")
                 except Exception:
                     reply = ""
             return str(reply or "").strip().lower() in {"y", "yes", "allow"}

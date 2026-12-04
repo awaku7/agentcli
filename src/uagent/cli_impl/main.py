@@ -1720,6 +1720,10 @@ def main() -> int:
                                 )
                                 try:
                                     res = json.loads(res_json)
+                                    if isinstance(res, dict) and isinstance(
+                                        res.get("d"), dict
+                                    ):
+                                        res = res["d"]
                                     ans = (res.get("user_reply") or "").strip().lower()
                                 except Exception:
                                     ans = (res_json or "").strip().lower()
