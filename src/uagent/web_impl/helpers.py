@@ -76,7 +76,10 @@ def _enrich_message_attachments(msg: dict[str, Any]) -> dict[str, Any]:
                 parsed = json.loads(content)
                 if isinstance(parsed, dict):
                     # make_response format: {"ok": ..., "data": {"attachments": [...]}}
+                    # Standard envelope format: {"ok": ..., "d": {"attachments": [...]}}
                     data = parsed.get("data")
+                    if not isinstance(data, dict):
+                        data = parsed.get("d")
                     if isinstance(data, dict):
                         data_attachments = data.get("attachments")
                         if isinstance(data_attachments, list) and data_attachments:

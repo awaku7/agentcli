@@ -5631,5 +5631,5 @@ msgstr "Ragionamento (%(lines)d righe)"
 msgid "Esc: cancel"
 msgstr "Esc: annulla"
 
-msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for timeout, \"cx\" for cancelled, or \"perm\" for permission denied), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
-msgstr "Molti strumenti restituiscono i risultati come JSON con \"ok\" (se la chiamata è riuscita), \"st\" (il codice di esito: \"ok\", \"err\", \"tout\" per timeout, \"cx\" per annullato o \"perm\" per permesso negato), \"msg\" (un riepilogo) e \"d\" (i dettagli). Valuta l'esito in base a \"ok\" e \"st\", non in base al testo contenuto in \"d\"."
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for timeout, \"cx\" for cancelled, \"perm\" for permission denied, or \"pol\" for policy denial), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
+msgstr "Molti strumenti restituiscono i risultati come JSON con \"ok\" (se la chiamata è riuscita), \"st\" (il codice di esito: \"ok\", \"err\", \"tout\" per timeout, \"cx\" per annullato o \"perm\" per permesso negato, \"pol\" per rifiuto da policy), \"msg\" (un riepilogo) e \"d\" (i dettagli). Valuta l'esito in base a \"ok\" e \"st\", non in base al testo contenuto in \"d\"."

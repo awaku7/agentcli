@@ -34,13 +34,16 @@ def make_response(ok: bool, message: str, data: Optional[dict[str, Any]] = None)
 # - "st": the outcome code, one of the wire values in STATUS_WIRE_CODES.
 #   Omitted for a plain success; "err" for a plain failure. It is the single
 #   source of truth for classification — consumers must not guess the
-#   outcome from the "msg" text or the "d" payload.
+#   outcome from the "msg" text or the "d" payload. Two denial outcomes
+#   are kept apart: "denied" (perm) is the environment refusing (OS
+#   permissions, authentication), while "policy" (pol) is UAG's own rules
+#   refusing before the tool runs.
 # - "msg": a short summary; for a failure, what went wrong.
 # - "d": the payload, when there is one.
 #
 # Code inside UAG uses the long status names (TOOL_RESULT_STATUSES); only
 # the JSON form uses the short codes.
-TOOL_RESULT_STATUSES = ("success", "failed", "timeout", "cancelled", "denied")
+TOOL_RESULT_STATUSES = ("success", "failed", "timeout", "cancelled", "denied", "policy")
 
 STATUS_WIRE_CODES = {
     "success": "ok",
@@ -48,6 +51,7 @@ STATUS_WIRE_CODES = {
     "timeout": "tout",
     "cancelled": "cx",
     "denied": "perm",
+    "policy": "pol",
 }
 
 WIRE_CODE_STATUSES = {code: status for status, code in STATUS_WIRE_CODES.items()}

@@ -60,6 +60,11 @@ def test_make_std_response_shapes() -> None:
         "st": "perm",
         "msg": "no access",
     }
+    assert json.loads(make_std_response(False, "blocked", status="policy")) == {
+        "ok": False,
+        "st": "pol",
+        "msg": "blocked",
+    }
 
 
 def test_make_std_response_rejects_unknown_status() -> None:
@@ -71,8 +76,52 @@ def test_tool_execution_text_accepts_denied() -> None:
     # The trusted in-process status shares the same outcome taxonomy.
     wrapped = ToolExecutionText("no access", status="denied")
     assert wrapped._uag_execution_status == "denied"
+    assert (
+        ToolExecutionText("blocked", status="policy")._uag_execution_status == "policy"
+    )
     with pytest.raises(ValueError):
         ToolExecutionText("boom", status="exploded")
+
+
+def test_result_payload_reads_standard_d() -> None:
+    # Cross-tool metadata (attachments, saved paths, next actions) is read
+    # from the payload; the standard envelope nests it under "d".
+    from uagent.llm_flow_helpers import (
+        _build_auto_user_message_from_next_action,
+        _result_payload,
+    )
+
+    assert _result_payload({"ok": True, "d": {"saved_path": "/tmp/a.png"}}) == {
+        "saved_path": "/tmp/a.png"
+    }
+    assert _result_payload({"ok": True, "data": {"x": 1}, "d": {"y": 2}}) == {"x": 1}
+    assert _result_payload({"ok": True}) is None
+
+    auto = _build_auto_user_message_from_next_action(
+        parsed_tool_result={
+            "ok": True,
+            "d": {"next_action": {"type": "user_message", "content": "look"}},
+        },
+        tool_msg={"name": "usb_camera"},
+    )
+    assert auto is not None
+    assert auto["content"] == "look"
+
+
+def test_web_attachment_enrichment_reads_standard_d() -> None:
+    from uagent.web_impl.helpers import _enrich_message_attachments
+
+    msg = {
+        "role": "tool",
+        "content": json.dumps(
+            {
+                "ok": True,
+                "d": {"attachments": [{"path": "/tmp/a.png", "mime": "image/png"}]},
+            }
+        ),
+    }
+    enriched = _enrich_message_attachments(msg)
+    assert enriched["attachments"][0]["path"] == "/tmp/a.png"
 
 
 def test_classifier_reads_standard_st_codes() -> None:
@@ -83,6 +132,9 @@ def test_classifier_reads_standard_st_codes() -> None:
         _tool_result_status({"ok": False, "st": "cx", "msg": "halted"}) == "cancelled"
     )
     assert _tool_result_status({"ok": False, "st": "perm", "msg": "no"}) == "denied"
+    assert _tool_result_status({"ok": False, "st": "pol", "msg": "no"}) == "policy"
+    # The legacy policy marker text classifies as the policy outcome too.
+    assert _tool_result_status("[tool policy] denied by configured policy") == "policy"
     # "st" wins over a contradictory error field (the ECHONET monitor shape
     # carries error.code "timeout" beside the standard code).
     assert (

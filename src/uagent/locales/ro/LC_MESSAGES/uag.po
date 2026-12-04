@@ -5617,5 +5617,5 @@ msgstr "Raționament (%(lines)d linii)"
 msgid "Esc: cancel"
 msgstr "Esc: anulează"
 
-msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for timeout, \"cx\" for cancelled, or \"perm\" for permission denied), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
-msgstr "Multe instrumente returnează rezultatele ca JSON cu \"ok\" (dacă apelul a reușit), \"st\" (codul de rezultat: \"ok\", \"err\", \"tout\" la expirarea timpului, \"cx\" la anulare sau \"perm\" la refuzarea permisiunii), \"msg\" (un rezumat) și \"d\" (detaliile). Judecați rezultatul după \"ok\" și \"st\", nu după formulările din \"d\"."
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for timeout, \"cx\" for cancelled, \"perm\" for permission denied, or \"pol\" for policy denial), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
+msgstr "Multe instrumente returnează rezultatele ca JSON cu \"ok\" (dacă apelul a reușit), \"st\" (codul de rezultat: \"ok\", \"err\", \"tout\" la expirarea timpului, \"cx\" la anulare sau \"perm\" la refuzarea permisiunii sau \"pol\" la refuzarea de către o politică), \"msg\" (un rezumat) și \"d\" (detaliile). Judecați rezultatul după \"ok\" și \"st\", nu după formulările din \"d\"."

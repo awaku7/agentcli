@@ -13,7 +13,14 @@ class ToolExecutionText(str):
     """A string-compatible result with an explicit, non-serialized outcome."""
 
     def __new__(cls, text: str, *, status: str = "success") -> "ToolExecutionText":
-        if status not in {"success", "failed", "timeout", "cancelled", "denied"}:
+        if status not in {
+            "success",
+            "failed",
+            "timeout",
+            "cancelled",
+            "denied",
+            "policy",
+        }:
             raise ValueError(f"unsupported tool execution status: {status}")
         obj = super().__new__(cls, text)
         obj._uag_execution_status = status

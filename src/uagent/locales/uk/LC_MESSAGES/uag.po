@@ -5614,5 +5614,5 @@ msgstr "Міркування (%(lines)d рядків)"
 msgid "Esc: cancel"
 msgstr "Esc: скасувати"
 
-msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for timeout, \"cx\" for cancelled, or \"perm\" for permission denied), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
-msgstr "Багато інструментів повертають результати у форматі JSON із полями \"ok\" (чи був виклик успішним), \"st\" (код результату: \"ok\", \"err\", \"tout\" у разі тайм-ауту, \"cx\" у разі скасування або \"perm\" у разі відмови в доступі), \"msg\" (стислий опис) і \"d\" (подробиці). Оцінюйте результат за полями \"ok\" і \"st\", а не за текстом усередині \"d\"."
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for timeout, \"cx\" for cancelled, \"perm\" for permission denied, or \"pol\" for policy denial), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
+msgstr "Багато інструментів повертають результати у форматі JSON із полями \"ok\" (чи був виклик успішним), \"st\" (код результату: \"ok\", \"err\", \"tout\" у разі тайм-ауту, \"cx\" у разі скасування або \"perm\" у разі відмови в доступі, \"pol\" у разі заборони за політикою), \"msg\" (стислий опис) і \"d\" (подробиці). Оцінюйте результат за полями \"ok\" і \"st\", а не за текстом усередині \"d\"."

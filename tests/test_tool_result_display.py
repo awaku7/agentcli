@@ -215,7 +215,7 @@ def test_tool_result_status_classifies_common_results() -> None:
     assert _tool_result_status("[ツール引数エラー] 引数不正") == "failed"
     assert _tool_result_status("[ツール実行時エラー] 実行失敗") == "failed"
     assert _tool_result_status("[get_env error] missing") == "failed"
-    assert _tool_result_status("[tool policy] confirmation denied") == "failed"
+    assert _tool_result_status("[tool policy] confirmation denied") == "policy"
     assert _tool_result_status({"status": "blocked"}) == "failed"
     assert _tool_result_status({"status": "timed_out"}) == "timeout"
     assert _tool_result_status("timeout: tool request expired") == "timeout"

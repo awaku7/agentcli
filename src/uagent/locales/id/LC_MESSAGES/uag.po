@@ -5408,5 +5408,5 @@ msgstr "Penalaran (%(lines)d baris)"
 msgid "Esc: cancel"
 msgstr "Esc: Batal"
 
-msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for timeout, \"cx\" for cancelled, or \"perm\" for permission denied), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
-msgstr "Banyak alat mengembalikan hasil sebagai JSON dengan \"ok\" (apakah panggilan berhasil), \"st\" (kode hasil: \"ok\", \"err\", \"tout\" untuk waktu habis, \"cx\" untuk dibatalkan, atau \"perm\" untuk izin ditolak), \"msg\" (ringkasan), dan \"d\" (detail). Nilailah hasil berdasarkan \"ok\" dan \"st\", bukan berdasarkan kata-kata di dalam \"d\"."
+msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for timeout, \"cx\" for cancelled, \"perm\" for permission denied, or \"pol\" for policy denial), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
+msgstr "Banyak alat mengembalikan hasil sebagai JSON dengan \"ok\" (apakah panggilan berhasil), \"st\" (kode hasil: \"ok\", \"err\", \"tout\" untuk waktu habis, \"cx\" untuk dibatalkan, atau \"perm\" untuk izin ditolak, \"pol\" untuk penolakan kebijakan), \"msg\" (ringkasan), dan \"d\" (detail). Nilailah hasil berdasarkan \"ok\" dan \"st\", bukan berdasarkan kata-kata di dalam \"d\"."
