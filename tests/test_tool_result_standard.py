@@ -420,3 +420,40 @@ def test_screenshot_uses_output_path_argument() -> None:
     props = screenshot_tool.TOOL_SPEC["function"]["parameters"]["properties"]
     assert "output_path" in props
     assert "file_path" not in props
+
+
+def test_batch18_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in (
+        "sub_agent",
+        "spawn_sub_agent",
+        "sub_agent_chain",
+        "send_sub_agent_message",
+        "get_sub_agent_job",
+        "cancel_sub_agent_job",
+        "wait_sub_agent_job",
+        "a2a_send",
+        "a2a_poll",
+        "a2a_servers",
+    ):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+
+
+def test_job_tools_blocked_payload_is_policy() -> None:
+    from uagent.tools._sub_agent_job_tools_common import std_envelope
+
+    payload = json.loads(
+        std_envelope('{"status": "blocked", "reason": "r", "message": "m"}')
+    )
+    assert payload["ok"] is False
+    assert payload["st"] == "pol"
+    assert payload["d"]["reason"] == "r"
+
+
+def test_get_sub_agent_job_unknown_id_is_a_failure() -> None:
+    from uagent.tools import get_sub_agent_job_tool
+
+    payload = json.loads(get_sub_agent_job_tool.run_tool({"job_id": "nope"}))
+    assert payload["ok"] is False
