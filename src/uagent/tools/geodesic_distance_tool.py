@@ -10,12 +10,16 @@ from urllib.request import Request, urlopen
 
 from .context import get_callbacks
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
 TOOL_SPEC: dict[str, Any] = {
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "x_parallel_safe": True,
     "function": {
         "name": "geodesic_distance",
@@ -121,7 +125,7 @@ def _reverse(lat: float, lon: float, language: str) -> str | None:
     return payload.get("display_name") if isinstance(payload, dict) else None
 
 
-def run_tool(args: dict[str, Any]) -> str:
+def _run_tool_impl(args: dict[str, Any]) -> str:
     try:
         lat_a = _coordinate(args.get("lat_a"), "lat_a", -90, 90)
         lon_a = _coordinate(args.get("lon_a"), "lon_a", -180, 180)
@@ -160,13 +164,62 @@ def run_tool(args: dict[str, Any]) -> str:
             output["address_b"] = _reverse(lat_b, lon_b, language)
         text = json.dumps(output, ensure_ascii=False)
         callbacks = get_callbacks()
-        return (
-            callbacks.truncate_output("geodesic_distance", text, limit=4000)
-            if callbacks.truncate_output
-            else text
-        )
+        if not callbacks.truncate_output or len(text) <= 4000:
+            return text
+        # Truncate the resolved addresses, not the serialized JSON:
+        # cutting the JSON text would make it unparseable and discard
+        # the calculated distance. The numeric fields are small and
+        # fixed-size, so the addresses hold all the excess.
+        address_keys = [
+            key
+            for key in ("address_a", "address_b")
+            if isinstance(output.get(key), str)
+        ]
+        if not address_keys:
+            return callbacks.truncate_output("geodesic_distance", text, limit=4000)
+        overhead = len(text) - sum(len(output[key]) for key in address_keys)
+        budget = max(0, (4000 - overhead) // len(address_keys))
+        for key in address_keys:
+            if len(output[key]) > budget:
+                output[key] = output[key][:budget]
+        return json.dumps(output, ensure_ascii=False)
     except Exception as exc:
         return json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False)
 
 
 __all__ = ["TOOL_SPEC", "run_tool"]
+
+
+def run_tool(args: dict[str, Any]) -> str:
+    """Tool boundary: convert the implementation's payload to the envelope."""
+    raw = _run_tool_impl(args)
+    payload = json.loads(raw)
+    if "ok" in payload and "msg" in payload:
+        # Already an envelope (an early validation return).
+        return raw
+    message = payload.get("message")
+    data = {
+        key: value
+        for key, value in payload.items()
+        if key not in ("ok", "error")
+        and not (key == "message" and isinstance(message, str))
+    }
+    if payload.get("ok", True):
+        summary = message if isinstance(message, str) and message else "ok"
+        return make_std_response(True, summary, data)
+    error = payload.get("error")
+    code = ""
+    if isinstance(error, dict):
+        summary = str(error.get("message") or "")
+        code = str(error.get("code") or "")
+        data["error"] = error
+    elif error is not None:
+        summary = message if isinstance(message, str) and message else str(error)
+    else:
+        summary = message if isinstance(message, str) else ""
+    status = None
+    if code == "invalid_argument":
+        status = "invalid_args"
+    elif code == "timeout":
+        status = "timeout"
+    return make_std_response(False, summary or "error", data, status=status)

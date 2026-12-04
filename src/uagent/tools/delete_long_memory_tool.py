@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -22,6 +23,9 @@ TOOL_SPEC: dict[str, Any] = {
     "load_order": 7002,
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "function": {
         "name": "delete_long_memory",
         "description": _(
@@ -70,25 +74,40 @@ TOOL_SPEC: dict[str, Any] = {
 def run_tool(args: dict[str, Any]) -> str:
     memory_id = str(args.get("memory_id") or "").strip()
     if not memory_id:
-        return _(
-            "err.memory_id_empty",
-            default="[delete_long_memory error] memory_id is empty",
+        return make_std_response(
+            False,
+            _(
+                "err.memory_id_empty",
+                default="[delete_long_memory error] memory_id is empty",
+            ),
+            status="invalid_args",
         )
     target = long_memory.find_long_memory_by_id(memory_id)
     if target is None:
-        return _(
-            "err.not_found",
-            default="[delete_long_memory error] no active memory with that memory_id",
+        return make_std_response(
+            False,
+            _(
+                "err.not_found",
+                default="[delete_long_memory error] no active memory with that memory_id",
+            ),
         )
     if not long_memory.delete_long_memory_by_id(memory_id):
-        return _(
-            "err.delete",
-            default="[delete_long_memory error] failed to delete memory",
+        return make_std_response(
+            False,
+            _(
+                "err.delete",
+                default="[delete_long_memory error] failed to delete memory",
+            ),
         )
-    return _(
+    _idx_text = _(
         "result.deleted",
         default="[delete_long_memory] forgotten (memory_id: %(memory_id)s)",
         memory_id=memory_id,
+    )
+    return make_std_response(
+        True,
+        _idx_text.splitlines()[0] if _idx_text else "",
+        {"text": _idx_text},
     )
 
 

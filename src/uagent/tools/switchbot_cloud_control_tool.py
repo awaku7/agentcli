@@ -13,6 +13,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -23,6 +24,9 @@ _API_BASE = "https://api.switch-bot.com/v1.1"
 
 TOOL_SPEC: dict[str, Any] = {
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "type": "function",
     "x_parallel_safe": True,
     "function": {
@@ -123,15 +127,6 @@ TOOL_SPEC: dict[str, Any] = {
                     "description": _(
                         "param.timeout.description",
                         default="HTTP timeout (seconds).",
-                    ),
-                },
-                "fmt": {
-                    "type": "string",
-                    "enum": ["json", "text"],
-                    "default": "json",
-                    "description": _(
-                        "param.fmt.description",
-                        default="Format: json or text.",
                     ),
                 },
             },
@@ -611,8 +606,7 @@ def _build_device_list(devices_data: dict[str, Any]) -> list[dict[str, Any]]:
     return items
 
 
-def run_tool(args: dict[str, Any]) -> str:
-    output_format = str(args.get("fmt") or "json").lower()
+def _run_tool_impl(args: dict[str, Any]) -> str:
     device_id = args.get("dev")
     device_name = args.get("devname")
     action = str(args.get("action") or "").strip()
@@ -631,11 +625,7 @@ def run_tool(args: dict[str, Any]) -> str:
                 ),
             },
         }
-        return (
-            _format_text(payload)
-            if output_format == "text"
-            else json.dumps(payload, ensure_ascii=False)
-        )
+        return json.dumps(payload, ensure_ascii=False)
 
     if timeout <= 0:
         payload = {
@@ -648,11 +638,7 @@ def run_tool(args: dict[str, Any]) -> str:
                 ),
             },
         }
-        return (
-            _format_text(payload)
-            if output_format == "text"
-            else json.dumps(payload, ensure_ascii=False)
-        )
+        return json.dumps(payload, ensure_ascii=False)
 
     try:
         value = None if raw_value is None else int(raw_value)
@@ -667,22 +653,14 @@ def run_tool(args: dict[str, Any]) -> str:
                 ),
             },
         }
-        return (
-            _format_text(payload)
-            if output_format == "text"
-            else json.dumps(payload, ensure_ascii=False)
-        )
+        return json.dumps(payload, ensure_ascii=False)
 
     started = time.perf_counter()
     try:
         devices_resp = _request_json("/devices", method="GET", timeout=timeout)
         if not devices_resp.get("ok"):
             payload = devices_resp
-            return (
-                json.dumps(payload, ensure_ascii=False, indent=2)
-                if output_format == "text"
-                else json.dumps(payload, ensure_ascii=False)
-            )
+            return json.dumps(payload, ensure_ascii=False)
 
         items = _build_device_list(devices_resp["data"])
         device, err = _find_device(
@@ -695,11 +673,7 @@ def run_tool(args: dict[str, Any]) -> str:
                 "ok": False,
                 "error": err or {"code": "not_found", "message": "Not found."},
             }
-            return (
-                json.dumps(payload, ensure_ascii=False, indent=2)
-                if output_format == "text"
-                else json.dumps(payload, ensure_ascii=False)
-            )
+            return json.dumps(payload, ensure_ascii=False)
 
         command, parameter, build_err = _action_for_device(
             device_type=device.get("device_type"),
@@ -715,11 +689,7 @@ def run_tool(args: dict[str, Any]) -> str:
                 "error": build_err
                 or {"code": "invalid_argument", "message": "Invalid action."},
             }
-            return (
-                json.dumps(payload, ensure_ascii=False, indent=2)
-                if output_format == "text"
-                else json.dumps(payload, ensure_ascii=False)
-            )
+            return json.dumps(payload, ensure_ascii=False)
 
         command_resp = _send_command(
             device_id=str(device.get("dev") or ""),
@@ -729,11 +699,7 @@ def run_tool(args: dict[str, Any]) -> str:
         )
         if not command_resp.get("ok"):
             payload = command_resp
-            return (
-                json.dumps(payload, ensure_ascii=False, indent=2)
-                if output_format == "text"
-                else json.dumps(payload, ensure_ascii=False)
-            )
+            return json.dumps(payload, ensure_ascii=False)
 
         status_resp = _fetch_status(str(device.get("dev") or ""), timeout=timeout)
         status_item: dict[str, Any] = {}
@@ -788,8 +754,6 @@ def run_tool(args: dict[str, Any]) -> str:
                 "status": status_resp.get("data") if status_resp.get("ok") else None,
             },
         }
-        if output_format == "text":
-            return _format_text(result)
         return json.dumps(result, ensure_ascii=False)
     except Exception as exc:
         err_msg = str(exc)
@@ -804,8 +768,40 @@ def run_tool(args: dict[str, Any]) -> str:
                 ),
             },
         }
-        return (
-            _format_text(payload)
-            if output_format == "text"
-            else json.dumps(payload, ensure_ascii=False)
-        )
+        return json.dumps(payload, ensure_ascii=False)
+
+
+def run_tool(args: dict[str, Any]) -> str:
+    """Tool boundary: convert the implementation's payload to the envelope.
+
+    _run_tool_impl returns the tool's JSON payload (an "ok" flag, an
+    optional error, and result fields). The first line of the text
+    rendering becomes the envelope summary; a dict error's code
+    invalid_argument maps to the args outcome and timeout to tout.
+    """
+    raw = _run_tool_impl(args)
+    payload = json.loads(raw)
+    if "ok" in payload and "msg" in payload:
+        # A validation return already in envelope form passes through.
+        return raw
+    data = {key: value for key, value in payload.items() if key not in ("ok", "error")}
+    if payload.get("ok"):
+        return make_std_response(True, _format_text(payload).splitlines()[0], data)
+    error = payload.get("error")
+    message = ""
+    code = ""
+    if isinstance(error, dict):
+        message = str(error.get("message") or "")
+        code = str(error.get("code") or "")
+    elif error is not None:
+        message = str(error)
+    if isinstance(error, dict):
+        # Keep the detailed error object in the payload; the envelope
+        # status carries only the outcome class.
+        data["error"] = error
+    status = None
+    if code == "invalid_argument":
+        status = "invalid_args"
+    elif code == "timeout":
+        status = "timeout"
+    return make_std_response(False, message or "error", data, status=status)

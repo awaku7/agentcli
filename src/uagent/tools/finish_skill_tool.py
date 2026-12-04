@@ -7,6 +7,7 @@ from typing import Any
 
 from .context import get_callbacks
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -15,6 +16,9 @@ STATUS_LABEL = "tool:finish_skill"
 TOOL_SPEC: dict[str, Any] = {
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "function": {
         "name": "finish_skill",
         "description": _(
@@ -71,8 +75,27 @@ def run_tool(args: dict[str, Any]) -> str:
     cb = get_callbacks().finish_skill
     if cb is not None:
         try:
-            return cb(message)
+            raw = cb(message)
         except Exception:
-            pass
+            raw = None
+        if isinstance(raw, str) and raw:
+            try:
+                payload = json.loads(raw)
+            except ValueError:
+                payload = None
+            if isinstance(payload, dict):
+                if "ok" in payload and "msg" in payload:
+                    return raw
+                note = payload.get("message")
+                return make_std_response(
+                    True,
+                    note if isinstance(note, str) and note else "finished",
+                    {
+                        key: value
+                        for key, value in payload.items()
+                        if key not in ("status", "message")
+                    },
+                )
+            return make_std_response(True, raw.splitlines()[0], {"text": raw})
 
-    return json.dumps({"status": "ok", "message": message}, ensure_ascii=False)
+    return make_std_response(True, message)

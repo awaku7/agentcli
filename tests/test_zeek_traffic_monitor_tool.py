@@ -4,6 +4,17 @@ import json
 from pathlib import Path
 
 
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 def test_traffic_monitor_parses_zeek_conn_log(tmp_path: Path, monkeypatch) -> None:
     from uagent.tools import traffic_monitor_tool
 
@@ -17,7 +28,7 @@ def test_traffic_monitor_parses_zeek_conn_log(tmp_path: Path, monkeypatch) -> No
     monkeypatch.setattr(traffic_monitor_tool, "_find_zeek", lambda: "zeek")
     monkeypatch.setattr(traffic_monitor_tool, "_run_zeek", lambda *_args: log)
 
-    result = json.loads(
+    result = _payload(
         traffic_monitor_tool.run_tool(
             {"pcap_path": str(tmp_path / "capture.pcap"), "limit": 10}
         )
@@ -33,7 +44,7 @@ def test_traffic_monitor_missing_zeek(monkeypatch, tmp_path: Path) -> None:
     from uagent.tools import traffic_monitor_tool
 
     monkeypatch.setattr(traffic_monitor_tool, "_find_zeek", lambda: None)
-    result = json.loads(
+    result = _payload(
         traffic_monitor_tool.run_tool({"pcap_path": str(tmp_path / "capture.pcap")})
     )
     assert result["ok"] is False
