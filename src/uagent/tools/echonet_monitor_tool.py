@@ -12,7 +12,9 @@ from .echonet_node_status_tool import (
     _now_iso,
     _normalize_int,
 )
+from ..runtime.tool_execution_result import ToolExecutionText
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -278,36 +280,22 @@ def run_tool(args: dict[str, Any]) -> str:
     output_format = str(args.get("fmt") or "json").strip().lower()
 
     if not ip_address:
-        payload = {
-            "ok": False,
-            "error": {
-                "code": "invalid_argument",
-                "message": _(
-                    "err.invalid_argument",
-                    default="Error: ip_address is required.",
-                ),
-            },
-        }
-        return (
-            payload["error"]["message"]
-            if output_format == "text"
-            else json.dumps(payload, ensure_ascii=False)
+        message = _(
+            "err.invalid_argument",
+            default="Error: ip_address is required.",
         )
+        if output_format == "text":
+            return ToolExecutionText(message, status="invalid_args")
+        return make_std_response(False, message, status="invalid_args")
 
     try:
         target_eoj_text, target_eoj_bytes, target_name = _resolve_target_eoj(
             eoj_arg, object_code_arg
         )
     except ValueError as exc:
-        payload = {
-            "ok": False,
-            "error": {"code": "invalid_argument", "message": str(exc)},
-        }
-        return (
-            payload["error"]["message"]
-            if output_format == "text"
-            else json.dumps(payload, ensure_ascii=False)
-        )
+        if output_format == "text":
+            return ToolExecutionText(str(exc), status="invalid_args")
+        return make_std_response(False, str(exc), status="invalid_args")
 
     start = time.monotonic()
     deadline = start + duration
@@ -361,40 +349,7 @@ def run_tool(args: dict[str, Any]) -> str:
 
     elapsed_ms = int((time.monotonic() - start) * 1000)
 
-    if not seen_response:
-        payload = {
-            "ok": False,
-            "st": "tout",
-            "error": {
-                "code": "timeout",
-                "message": _(
-                    "msg.no_response",
-                    default="No ECHONET Lite response was received during monitoring.",
-                ),
-            },
-            "target": {
-                "ip": ip_address,
-                "eoj": target_eoj_text,
-                "obj": object_code_arg,
-                "name": target_name,
-            },
-            "interval": interval,
-            "duration": duration,
-            "timeout": timeout,
-            "polls": polls,
-            "stopped_reason": stopped_reason,
-            "elapsed_ms": elapsed_ms,
-        }
-        return (
-            payload["error"]["message"]
-            if output_format == "text"
-            else json.dumps(payload, ensure_ascii=False)
-        )
-
-    payload = {
-        "ok": True,
-        "count": len(all_changes),
-        "changes": all_changes,
+    stats = {
         "target": {
             "ip": ip_address,
             "eoj": target_eoj_text,
@@ -409,6 +364,26 @@ def run_tool(args: dict[str, Any]) -> str:
         "elapsed_ms": elapsed_ms,
     }
 
+    if not seen_response:
+        message = _(
+            "msg.no_response",
+            default="No ECHONET Lite response was received during monitoring.",
+        )
+        if output_format == "text":
+            return ToolExecutionText(message, status="timeout")
+        return make_std_response(False, message, stats, status="timeout")
+
+    payload = {"count": len(all_changes), "changes": all_changes, **stats}
+
     if output_format == "text":
-        return _format_text(payload)
-    return json.dumps(payload, ensure_ascii=False)
+        return ToolExecutionText(_format_text(payload), status="success")
+    return make_std_response(
+        True,
+        _(
+            "msg.summary",
+            default="ECHONET Lite monitoring completed: {count} change(s) in {elapsed_ms} ms.",
+            count=len(all_changes),
+            elapsed_ms=elapsed_ms,
+        ),
+        payload,
+    )

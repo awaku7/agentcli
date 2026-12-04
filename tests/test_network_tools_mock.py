@@ -21,7 +21,9 @@ def test_fetch_url_success_with_mocked_urlopen(monkeypatch: pytest.MonkeyPatch) 
     monkeypatch.setattr(fetch_url_tool, "urlopen", lambda _req: DummyResp())
 
     out = fetch_url_tool.run_tool({"url": "https://example.com"})
-    assert out == "hello"
+    payload = json.loads(out)
+    assert payload["ok"] is True
+    assert payload["d"]["content"] == "hello"
 
 
 def test_fetch_url_fallback_latin1_decode(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -40,7 +42,7 @@ def test_fetch_url_fallback_latin1_decode(monkeypatch: pytest.MonkeyPatch) -> No
     monkeypatch.setattr(fetch_url_tool, "urlopen", lambda _req: DummyResp())
 
     out = fetch_url_tool.run_tool({"url": "https://example.com"})
-    assert out == "ÿ"
+    assert json.loads(out)["d"]["content"] == "ÿ"
 
 
 def test_fetch_url_returns_json_error_on_exception(
@@ -56,7 +58,7 @@ def test_fetch_url_returns_json_error_on_exception(
     out = fetch_url_tool.run_tool({"url": "https://example.com"})
     payload = json.loads(out)
     assert payload["ok"] is False
-    assert "network down" in payload["error"]
+    assert "network down" in payload["msg"]
 
 
 def test_search_web_missing_query_returns_error_json() -> None:
@@ -182,7 +184,7 @@ def test_fetch_url_extract_text_from_html(monkeypatch: pytest.MonkeyPatch) -> No
     monkeypatch.setattr(fetch_url_tool, "urlopen", lambda _req: DummyResp())
 
     out = fetch_url_tool.run_tool({"url": "https://example.com", "extract": "text"})
-    assert out == "Hello\nWorld"
+    assert json.loads(out)["d"]["content"] == "Hello\nWorld"
 
 
 def test_fetch_url_extract_text_with_selector(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -209,7 +211,7 @@ def test_fetch_url_extract_text_with_selector(monkeypatch: pytest.MonkeyPatch) -
     out = fetch_url_tool.run_tool(
         {"url": "https://example.com", "extract": "text", "selector": "h1"}
     )
-    assert out == "Hello"
+    assert json.loads(out)["d"]["content"] == "Hello"
 
 
 def test_fetch_url_extract_json_with_pointer(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -240,7 +242,7 @@ def test_fetch_url_extract_json_with_pointer(monkeypatch: pytest.MonkeyPatch) ->
             "json_pointer": "/a/b/1/c",
         }
     )
-    assert out == "2"
+    assert json.loads(out)["d"]["content"] == "2"
 
 
 def test_fetch_url_extract_markdown(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -270,10 +272,11 @@ def test_fetch_url_extract_markdown(monkeypatch: pytest.MonkeyPatch) -> None:
             "extract": "markdown",
         }
     )
-    assert "# Hello" in out
-    assert "[link](http://link)" in out
-    assert "**bold**" in out
-    assert "- item 1" in out
+    content = json.loads(out)["d"]["content"]
+    assert "# Hello" in content
+    assert "[link](http://link)" in content
+    assert "**bold**" in content
+    assert "- item 1" in content
 
 
 def test_fetch_url_http_error_handling(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -302,8 +305,8 @@ def test_fetch_url_http_error_handling(monkeypatch: pytest.MonkeyPatch) -> None:
     out = fetch_url_tool.run_tool({"url": "https://example.com/404"})
     payload = json.loads(out)
     assert payload["ok"] is False
-    assert payload["status_code"] == 404
-    assert "HTTP Error 404" in payload["error"]
+    assert payload["d"]["status_code"] == 404
+    assert "HTTP Error 404" in payload["msg"]
 
 
 def test_fetch_url_url_error_handling(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -319,7 +322,7 @@ def test_fetch_url_url_error_handling(monkeypatch: pytest.MonkeyPatch) -> None:
     out = fetch_url_tool.run_tool({"url": "https://example.com"})
     payload = json.loads(out)
     assert payload["ok"] is False
-    assert "URL Error" in payload["error"]
+    assert "URL Error" in payload["msg"]
 
 
 def test_fetch_url_redirect_loop_prevention() -> None:

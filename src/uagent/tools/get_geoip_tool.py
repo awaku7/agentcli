@@ -171,6 +171,25 @@ def _lookup_local(ip: str) -> dict[str, Any] | None:
 # --- API lookup (fallback) -----------------------------------------------
 
 
+def _unwrap_fetch_content(raw: str) -> str:
+    """Return the fetched content from a fetch_url result.
+
+    fetch_url returns the standard envelope (``{"ok", "d": {"content"}}``);
+    plain-text results (older shapes, test doubles) pass through
+    unchanged, and a failed envelope is returned as-is so its error
+    text stays visible to the caller's own parsing.
+    """
+    try:
+        env = json.loads(raw)
+    except Exception:
+        return raw
+    if isinstance(env, dict) and env.get("ok") is True:
+        data = env.get("d")
+        if isinstance(data, dict) and isinstance(data.get("content"), str):
+            return data["content"]
+    return raw
+
+
 def _lookup_api() -> dict[str, Any] | str:
     """Fetch geolocation from ipinfo.io. Returns dict on success, str error."""
     # Note: verify_ssl is disabled by default because corporate SSL-inspection
@@ -179,6 +198,7 @@ def _lookup_api() -> dict[str, Any] | str:
     raw = fetch_url_run({"url": "https://ipinfo.io/json", "ssl": False})
     if isinstance(raw, str) and '"ok": false' in raw and "SSL error:" in raw:
         return raw
+    raw = _unwrap_fetch_content(raw)
 
     # Strip fetch_url metadata line(s) and extract JSON payload.
     idx = raw.find("\n{")
@@ -239,8 +259,10 @@ def run_tool(args: dict[str, Any]) -> str:
         reader = _get_mmdb_reader()
         if reader is not None:
             # Get public IP from a minimal API, then look up locally.
-            ip_raw = fetch_url_run(
-                {"url": "https://api.ipify.org?format=text", "ssl": False}
+            ip_raw = _unwrap_fetch_content(
+                fetch_url_run(
+                    {"url": "https://api.ipify.org?format=text", "ssl": False}
+                )
             )
             # Extract IP from response (strip metadata lines).
             if isinstance(ip_raw, str):

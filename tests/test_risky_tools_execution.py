@@ -20,7 +20,7 @@ def test_get_geoip_smoke() -> None:
     payload = _loads(out)
 
     if payload.get("ok") is False:
-        assert payload.get("error")
+        assert payload.get("msg")
         return
 
     assert payload
@@ -32,8 +32,13 @@ def test_fetch_url_smoke() -> None:
 
     if out.startswith("{"):
         payload = _loads(out)
-        assert payload.get("ok") is False
-        assert payload.get("error")
+        if payload.get("ok") is False:
+            assert payload.get("msg")
+            return
+        assert payload.get("ok") is True
+        data = payload.get("d")
+        assert isinstance(data, dict)
+        assert "Example Domain" in str(data.get("content") or "")
         return
 
     assert "Example Domain" in out
