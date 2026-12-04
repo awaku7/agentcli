@@ -125,6 +125,22 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
         return _error("UNSUPPORTED_ACTION", "Only tcp_connect is implemented.")
 
     result = _probe_tcp(target, port, timeout)
+    if "error" in result:
+        # The probe itself failed (e.g. DNS failure or an unreachable
+        # network): report a failure envelope, not a successful probe
+        # whose diagnostic was dropped.
+        return json.dumps(
+            {
+                "ok": False,
+                "backend": "socket",
+                "action": action,
+                "target": target,
+                "port": port,
+                "state": result["state"],
+                "error": {"code": "PROBE_UNREACHABLE", "message": result["error"]},
+            },
+            ensure_ascii=False,
+        )
     return json.dumps(
         {
             "ok": True,

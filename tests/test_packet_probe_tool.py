@@ -53,6 +53,35 @@ def test_tcp_connect_rejects_invalid_port() -> None:
     assert result["error"]["code"] == "INVALID_PORT"
 
 
+def test_tcp_connect_unreachable_probe_is_a_failure(monkeypatch) -> None:
+    from uagent.tools import packet_probe_tool
+
+    monkeypatch.setattr(
+        packet_probe_tool,
+        "_probe_tcp",
+        lambda target, port, timeout: {
+            "state": "unreachable",
+            "error": "[Errno -2] Name or service not known",
+        },
+    )
+
+    result = _payload(
+        packet_probe_tool.run_tool(
+            {
+                "action": "tcp_connect",
+                "target": "no-such-host.invalid",
+                "port": 443,
+                "timeout": 2,
+            }
+        )
+    )
+
+    assert result["ok"] is False
+    assert result["state"] == "unreachable"
+    assert result["error"]["code"] == "PROBE_UNREACHABLE"
+    assert "Name or service not known" in result["error"]["message"]
+
+
 def test_raw_probe_requires_explicit_elevation() -> None:
     from uagent.tools import packet_probe_tool
 

@@ -400,11 +400,13 @@ def _handle_post(args: dict[str, Any], output_format: str) -> str:
         "elapsed_ms": elapsed_ms,
     }
     if output_format == "text":
+        # The tool boundary returns JSON only: carry the formatted text
+        # inside the structured result instead of returning it raw.
         lines = [f"Posted to Bluesky: {text[:60]}..."]
         if image_path:
             lines.append(f"  With image: {image_path}")
         lines.append(f"URI: {result['uri']}")
-        return "\n".join(lines)
+        result["report"] = "\n".join(lines)
     return json.dumps(result, ensure_ascii=False)
 
 
@@ -447,7 +449,7 @@ def _handle_profile(args: dict[str, Any], output_format: str) -> str:
     }
     if output_format == "text":
         bio = (result.get("description") or "-")[:80]
-        return "\n".join(
+        result["report"] = "\n".join(
             [
                 f"Profile: {result.get('display_name', '-')} (@{result.get('handle', '-')})",
                 f"  DID: {result.get('did', '-')}",
@@ -502,7 +504,7 @@ def _handle_search(args: dict[str, Any], output_format: str) -> str:
     }
     _open_saved_images(result)
     if output_format == "text":
-        return _fmt_posts(result, title=f"Search results for '{q}':")
+        result["report"] = _fmt_posts(result, title=f"Search results for '{q}':")
     return json.dumps(result, ensure_ascii=False)
 
 
@@ -542,7 +544,7 @@ def _handle_timeline(args: dict[str, Any], output_format: str) -> str:
     }
     _open_saved_images(result)
     if output_format == "text":
-        return _fmt_posts(result, title="Timeline:")
+        result["report"] = _fmt_posts(result, title="Timeline:")
     return json.dumps(result, ensure_ascii=False)
 
 
@@ -582,7 +584,7 @@ def _handle_thread(args: dict[str, Any], output_format: str) -> str:
     }
     _open_saved_images(result)
     if output_format == "text":
-        return _fmt_thread(result)
+        result["report"] = _fmt_thread(result)
     return json.dumps(result, ensure_ascii=False)
 
 
@@ -637,7 +639,7 @@ def _handle_like(args: dict[str, Any], output_format: str) -> str:
         "elapsed_ms": elapsed_ms,
     }
     if output_format == "text":
-        return f"Liked: {uri}\nLike URI: {like_result.get('uri', '-')}"
+        result["report"] = f"Liked: {uri}\nLike URI: {like_result.get('uri', '-')}"
     return json.dumps(result, ensure_ascii=False)
 
 
@@ -711,7 +713,7 @@ def _handle_notifications(args: dict[str, Any], output_format: str) -> str:
             if n.get("saved_images"):
                 for sp in n["saved_images"]:
                     lines.append(f"         Image: {sp}")
-        return "\n".join(lines)
+        result["report"] = "\n".join(lines)
     return json.dumps(result, ensure_ascii=False)
 
 
