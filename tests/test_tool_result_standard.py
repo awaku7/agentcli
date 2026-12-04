@@ -528,3 +528,85 @@ def test_db_query_blob_value_is_serialized() -> None:
     assert payload["ok"] is True
     assert payload["d"]["rows"] == [{"blob": str(b"AB")}]
     assert payload["d"]["columns"] == ["blob"]
+
+
+class _FailingCompletions:
+    def create(self, **kwargs: object) -> None:
+        raise RuntimeError("image input is not supported")
+
+
+class _FakeVisionClient:
+    def __init__(self) -> None:
+        self.chat = type("Chat", (), {"completions": _FailingCompletions()})()
+
+
+def test_vision_deepseek_failure_carries_failed_status(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from uagent.tools import vision_deepseek
+
+    monkeypatch.setattr(
+        vision_deepseek, "_get_deepseek_client", lambda: _FakeVisionClient()
+    )
+    monkeypatch.setattr(
+        vision_deepseek, "_image_file_to_data_url", lambda path: "data:,"
+    )
+    result = vision_deepseek.analyze_image_deepseek(image_path="x.png", prompt=None)
+    assert getattr(result, "_uag_execution_status", None) == "failed"
+    assert json.loads(result)["ok"] is False
+
+
+def test_vision_zai_failure_carries_failed_status(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from uagent.tools import vision_zai
+
+    monkeypatch.setattr(
+        vision_zai,
+        "_get_zai_vision_client_and_model",
+        lambda: (_FakeVisionClient(), "glm-4.6v"),
+    )
+    monkeypatch.setattr(vision_zai, "_image_file_to_data_url", lambda path: "data:,")
+    result = vision_zai.analyze_image_zai(image_path="x.png", prompt=None)
+    assert getattr(result, "_uag_execution_status", None) == "failed"
+    assert json.loads(result)["ok"] is False
+
+
+def test_analyze_image_helper_failure_is_an_envelope_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from uagent.tools import analyze_image_tool
+
+    failure = ToolExecutionText(
+        json.dumps({"ok": False, "error": "provider rejected the image"}),
+        status="failed",
+    )
+    monkeypatch.setattr(analyze_image_tool, "_run_tool_impl", lambda args: failure)
+    payload = json.loads(analyze_image_tool.run_tool({"img": "x.png"}))
+    assert payload["ok"] is False
+    assert payload["st"] == "err"
+    assert payload["d"]["text"] == str(failure)
+
+
+def test_disc_image_ops_timeout_flag_maps_to_tout(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from uagent.tools import disc_image_ops_tool
+
+    monkeypatch.setattr(
+        disc_image_ops_tool,
+        "_run_tool_impl",
+        lambda args: json.dumps(
+            {
+                "ok": False,
+                "timeout": True,
+                "error": "Disc image operation timed out after 5 seconds.",
+                "error_type": "TimeoutExpired",
+            }
+        ),
+    )
+    payload = json.loads(
+        disc_image_ops_tool.run_tool({"action": "info", "path": "x.chd"})
+    )
+    assert payload["ok"] is False
+    assert payload["st"] == "tout"

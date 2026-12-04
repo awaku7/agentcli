@@ -799,6 +799,6 @@ def run_tool(args: dict[str, Any]) -> str:
     status = None
     if code == "invalid_argument":
         status = "invalid_args"
-    elif code == "timeout":
+    elif code == "timeout" or payload.get("timeout") is True:
         status = "timeout"
     return make_std_response(False, summary or "error", data, status=status)
