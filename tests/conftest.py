@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import hashlib
 import os
+import re
 import shutil
 from pathlib import Path
 from typing import Iterable
@@ -61,8 +63,11 @@ def repo_tmp_path(request: pytest.FixtureRequest) -> Path:
     """
 
     TEST_TMP_ROOT.mkdir(parents=True, exist_ok=True)
-    safe_name = request.node.name.replace("/", "_").replace("\\", "_")
-    p = TEST_TMP_ROOT / safe_name
+    nodeid = request.node.nodeid
+    worker_id = getattr(request.config, "workerinput", {}).get("workerid", "master")
+    safe_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", nodeid)[:80]
+    node_hash = hashlib.sha256(nodeid.encode("utf-8")).hexdigest()[:12]
+    p = TEST_TMP_ROOT / worker_id / f"{safe_name}-{node_hash}"
 
     if p.exists():
         shutil.rmtree(p)

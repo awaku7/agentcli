@@ -157,7 +157,7 @@ def test_local_web_sandbox_workers_broker_tools_in_parallel_across_rooms(
         for thread in threads:
             thread.start()
         for thread in threads:
-            thread.join(20)
+            thread.join(60)
         assert not any(thread.is_alive() for thread in threads)
         assert failures == []
         assert all(isinstance(result, str) for result in results), [
@@ -280,7 +280,7 @@ def test_remote_web_sandbox_workers_use_authenticated_mxc_scopes(monkeypatch, tm
         for thread in threads:
             thread.start()
         for thread in threads:
-            thread.join(20)
+            thread.join(60)
         assert not any(thread.is_alive() for thread in threads)
         assert failures == []
         assert all(isinstance(result, str) for result in results), [

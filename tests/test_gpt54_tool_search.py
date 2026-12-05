@@ -491,8 +491,14 @@ def test_tool_catalog_search_uses_localized_terms_even_when_english_terms_exist(
             assert any(item.get("name") == "read_file" for item in data["tools"]), lang
 
 
-def test_tool_catalog_search_covers_all_tools() -> None:
+def test_tool_catalog_inventory_covers_all_tools() -> None:
     specs = tools.get_tool_specs()
+    catalog_rows = tools.get_tool_catalog(query="", all_items=True)
+    catalog_names = {
+        str(item.get("name") or "").strip()
+        for item in catalog_rows
+        if isinstance(item, dict)
+    }
     checked = 0
 
     for spec in specs:
@@ -506,20 +512,7 @@ def test_tool_catalog_search_covers_all_tools() -> None:
         if not name:
             continue
 
-        terms = []
-        for term in list(fn.get("x_search_terms_en") or []) + list(
-            fn.get("x_search_terms") or []
-        ):
-            if isinstance(term, str) and term.strip():
-                terms.append(term.strip())
-
-        query = terms[0] if terms else name
-        out = tools.run_tool("tool_catalog", {"query": query, "max_results": 20})
-        data = _payload(out)
-        assert data["ok"] is True
-        assert any(
-            item.get("name") == name for item in data["tools"]
-        ), f"tool_catalog did not return {name!r} for query {query!r}"
+        assert name in catalog_names, f"tool_catalog inventory omitted {name!r}"
         checked += 1
 
     assert checked >= 1

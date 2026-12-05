@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -14,11 +15,12 @@ def test_list_dir_tool_uses_cwd(
     (tmp_path / "beta.txt").write_text("hello", encoding="utf-8")
     monkeypatch.chdir(tmp_path)
 
-    out = list_dir_tool.run_tool({})
+    out = json.loads(list_dir_tool.run_tool({}))
+    text = out["d"]["text"]
 
-    assert str(tmp_path) in out
-    assert "[DIR] alpha/" in out
-    assert "[FILE] beta.txt" in out
+    assert str(tmp_path) in text
+    assert "[DIR] alpha/" in text
+    assert "[FILE] beta.txt" in text
 
 
 def test_list_dir_tool_hides_hidden_by_default(

@@ -51,7 +51,8 @@ def test_get_workdir() -> None:
 
     out = run_tool({})
     assert isinstance(out, str)
-    assert os.getcwd().replace("\\", "/") in out.replace("\\", "/")
+    payload = json.loads(out)
+    assert os.getcwd().replace("\\", "/") in payload["d"]["path"].replace("\\", "/")
 
 
 def test_get_current_time_text_output() -> None:

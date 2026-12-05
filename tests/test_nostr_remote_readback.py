@@ -225,8 +225,14 @@ def test_latest_delivered_reply_keeps_only_event_ids(tmp_path) -> None:
 
 
 def test_remote_verify_command_prints_only_identifiers_and_results(
-    capsys,
+    capsys, request
 ) -> None:
+    from uagent.i18n import get_thread_lang, set_thread_lang
+
+    previous_lang = get_thread_lang()
+    set_thread_lang("en")
+    request.addfinalizer(lambda: set_thread_lang(previous_lang))
+
     runtime = SimpleNamespace(
         verify_latest_reply=lambda: {
             "state": "complete",

@@ -189,10 +189,15 @@ print("E2E=" + json.dumps(out))
 def _run_e2e(state_dir: Path, **env_overrides: str) -> dict:
     env = dict(os.environ)
     env.pop("PYTHONPATH", None)
+    # Keep host or xdist worker settings from disabling the default manifest
+    # behavior in this subprocess-based end-to-end check.
+    env.pop("UAGENT_TOOL_MANIFEST", None)
     env.update(
         {
             "UAGENT_STATE_DIR": str(state_dir),
             "UAGENT_AUTO_INSTALL": "off",
+            "UAGENT_PROVIDER": "offline-test",
+            "UAGENT_RESPONSES": "0",
             "UAGENT_TOOLS_WARMUP": "0",
             "PYTHONIOENCODING": "utf-8",
             **env_overrides,

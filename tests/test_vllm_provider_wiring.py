@@ -186,6 +186,8 @@ def test_vllm_auto_selects_responses_when_llmcapa_confirms_support(monkeypatch):
 
     monkeypatch.setenv("UAGENT_RESPONSES", "auto")
     monkeypatch.setenv("UAGENT_STREAMING", "0")
+    monkeypatch.setenv("UAGENT_REASONING", "")
+    monkeypatch.setenv("UAGENT_VLLM_THINKING_TOKEN_BUDGET", "")
     resolver = CapabilityResolver(
         feature_lookup=lambda feature, *_: True if feature == "responses_api" else None
     )
