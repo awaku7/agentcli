@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -85,6 +86,9 @@ def _load_odf() -> None:
 
 TOOL_SPEC: dict[str, Any] = {
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "type": "function",
     "x_parallel_safe": True,
     "function": {
@@ -127,15 +131,6 @@ TOOL_SPEC: dict[str, Any] = {
                     "description": _(
                         "param.password.description",
                         default="Password (prompts if needed).",
-                    ),
-                },
-                "fmt": {
-                    "type": "string",
-                    "enum": ["text", "json"],
-                    "default": "json",
-                    "description": _(
-                        "param.fmt.description",
-                        default="Output format: text or json.",
                     ),
                 },
             },
@@ -341,12 +336,17 @@ def run_tool(args: dict[str, Any]) -> str:
     args = args or {}
     path = str(args.get("path") or "").strip()
     password = str(args.get("password") or "").strip() or None
-    output_format = (
-        str(args.get("output_format") or args.get("fmt") or "json").strip().lower()
-    )
-
     if not path:
-        return json.dumps(_json_error("path is required"), ensure_ascii=False)
+        return make_std_response(False, "path is required", status="invalid_args")
 
-    result = run(path=path, output_format=output_format, password=password)
-    return json.dumps(result, ensure_ascii=False)
+    result = run(path=path, output_format="json", password=password)
+    data = {
+        key: value
+        for key, value in result.items()
+        if key not in ("ok", "error", "fmt", "output_format")
+    }
+    if result.get("ok"):
+        text = str(result.get("text") or "")
+        summary = text.splitlines()[0] if text else "extracted"
+        return make_std_response(True, summary, data)
+    return make_std_response(False, str(result.get("error") or "error"), data)

@@ -2,7 +2,6 @@
   "ja": {
     "param.chunk_size.description": "読み取りバッファのバイト数。大きいほど大きなファイルを高速に処理できます。",
     "param.paths.description": "カウント対象ファイル。",
-    "param.return.description": "出力形式。",
     "tool.description": "ファイルの行数、単語数、バイト数、文字数を高速に読み取り専用で数えます。",
     "x_search_terms": [
       "wc",
@@ -15,7 +14,6 @@
   "es": {
     "param.chunk_size.description": "Tamaño del búfer de lectura en bytes; los valores grandes son más rápidos para archivos grandes.",
     "param.paths.description": "Archivos que se van a contar.",
-    "param.return.description": "Formato de salida.",
     "tool.description": "Cuenta rápidamente líneas, palabras, bytes y caracteres de archivos en modo de solo lectura.",
     "x_search_terms": [
       "wc",
@@ -28,7 +26,6 @@
   "fr": {
     "param.chunk_size.description": "Taille du tampon de lecture en octets ; une valeur élevée accélère les gros fichiers.",
     "param.paths.description": "Fichiers à compter.",
-    "param.return.description": "Format de sortie.",
     "tool.description": "Compte rapidement les lignes, mots, octets et caractères des fichiers en lecture seule.",
     "x_search_terms": [
       "wc",
@@ -41,7 +38,6 @@
   "ko": {
     "param.chunk_size.description": "읽기 버퍼 크기(바이트)입니다. 클수록 큰 파일을 빠르게 처리합니다.",
     "param.paths.description": "계산할 파일입니다.",
-    "param.return.description": "출력 형식입니다.",
     "tool.description": "파일의 줄, 단어, 바이트 및 문자 수를 빠른 읽기 전용 방식으로 계산합니다.",
     "x_search_terms": [
       "wc",
@@ -54,7 +50,6 @@
   "de": {
     "param.chunk_size.description": "Größe des Lesepuffers in Bytes; größere Werte sind bei großen Dateien schneller.",
     "param.paths.description": "Zu zählende Dateien.",
-    "param.return.description": "Ausgabeformat.",
     "tool.description": "Zählt Zeilen, Wörter, Bytes und Zeichen in Dateien schnell und schreibgeschützt.",
     "x_search_terms": [
       "wc",
@@ -67,7 +62,6 @@
   "it": {
     "param.chunk_size.description": "Dimensione del buffer di lettura in byte; valori maggiori sono più veloci per file grandi.",
     "param.paths.description": "File da contare.",
-    "param.return.description": "Formato di output.",
     "tool.description": "Conta rapidamente righe, parole, byte e caratteri dei file in sola lettura.",
     "x_search_terms": [
       "wc",
@@ -80,7 +74,6 @@
   "ru": {
     "param.chunk_size.description": "Размер буфера чтения в байтах; большие значения ускоряют обработку больших файлов.",
     "param.paths.description": "Файлы для подсчета.",
-    "param.return.description": "Формат вывода.",
     "tool.description": "Быстро подсчитывает строки, слова, байты и символы в файлах в режиме только для чтения.",
     "x_search_terms": [
       "wc",
@@ -93,7 +86,6 @@
   "pt_BR": {
     "param.chunk_size.description": "Tamanho do buffer de leitura em bytes; valores maiores são mais rápidos para arquivos grandes.",
     "param.paths.description": "Arquivos a contar.",
-    "param.return.description": "Formato de saída.",
     "tool.description": "Conta rapidamente linhas, palavras, bytes e caracteres em arquivos somente para leitura.",
     "x_search_terms": [
       "wc",
@@ -106,7 +98,6 @@
   "pt": {
     "param.chunk_size.description": "Tamanho do buffer de leitura em bytes; valores maiores são mais rápidos para ficheiros grandes.",
     "param.paths.description": "Ficheiros a contar.",
-    "param.return.description": "Formato de saída.",
     "tool.description": "Conta rapidamente linhas, palavras, bytes e caracteres de ficheiros em modo só de leitura.",
     "x_search_terms": [
       "wc",
@@ -119,7 +110,6 @@
   "id": {
     "param.chunk_size.description": "Ukuran buffer baca dalam byte; nilai lebih besar lebih cepat untuk file besar.",
     "param.paths.description": "File yang akan dihitung.",
-    "param.return.description": "Format keluaran.",
     "tool.description": "Menghitung baris, kata, byte, dan karakter dalam file dengan cepat dan hanya-baca.",
     "x_search_terms": [
       "wc",
@@ -132,7 +122,6 @@
   "vi": {
     "param.chunk_size.description": "Kích thước bộ đệm đọc tính bằng byte; giá trị lớn hơn nhanh hơn với tệp lớn.",
     "param.paths.description": "Các tệp cần đếm.",
-    "param.return.description": "Định dạng đầu ra.",
     "tool.description": "Đếm nhanh số dòng, từ, byte và ký tự trong tệp ở chế độ chỉ đọc.",
     "x_search_terms": [
       "wc",
@@ -145,7 +134,6 @@
   "pl": {
     "param.chunk_size.description": "Rozmiar bufora odczytu w bajtach; większe wartości przyspieszają przetwarzanie dużych plików.",
     "param.paths.description": "Pliki do zliczenia.",
-    "param.return.description": "Format wyjściowy.",
     "tool.description": "Szybko i tylko do odczytu zlicza w plikach wiersze, słowa, bajty i znaki.",
     "x_search_terms": [
       "wc",
@@ -158,7 +146,6 @@
   "hi": {
     "param.chunk_size.description": "बाइट में रीड बफ़र आकार; बड़ी फ़ाइलों के लिए बड़ा मान तेज़ होता है।",
     "param.paths.description": "गिनने वाली फ़ाइलें।",
-    "param.return.description": "आउटपुट प्रारूप।",
     "tool.description": "फ़ाइलों में पंक्तियों, शब्दों, बाइट और वर्णों की तेज़, केवल-पठन गणना करता है।",
     "x_search_terms": [
       "wc",
@@ -171,7 +158,6 @@
   "ar": {
     "param.chunk_size.description": "حجم مخزن القراءة بالبايت؛ القيم الأكبر أسرع للملفات الكبيرة.",
     "param.paths.description": "الملفات المطلوب حسابها.",
-    "param.return.description": "تنسيق الإخراج.",
     "tool.description": "يحسب بسرعة الأسطر والكلمات والبايتات والأحرف في الملفات للقراءة فقط.",
     "x_search_terms": [
       "wc",
@@ -184,7 +170,6 @@
   "sv": {
     "param.chunk_size.description": "Läsbuffertens storlek i byte; större värden är snabbare för stora filer.",
     "param.paths.description": "Filer som ska räknas.",
-    "param.return.description": "Utdataformat.",
     "tool.description": "Snabb skrivskyddad räkning av rader, ord, byte och tecken i filer.",
     "x_search_terms": [
       "wc",
@@ -197,7 +182,6 @@
   "sw": {
     "param.chunk_size.description": "Ukubwa wa bafa ya kusoma kwa baiti; thamani kubwa huwa haraka zaidi kwa faili kubwa.",
     "param.paths.description": "Faili za kuhesabu.",
-    "param.return.description": "Muundo wa matokeo.",
     "tool.description": "Hesabu ya haraka ya kusoma pekee ya mistari, maneno, baiti na herufi katika faili.",
     "x_search_terms": [
       "wc",
@@ -210,7 +194,6 @@
   "nb": {
     "param.chunk_size.description": "Størrelse på lesebuffer i byte; større verdier er raskere for store filer.",
     "param.paths.description": "Filer som skal telles.",
-    "param.return.description": "Utdataformat.",
     "tool.description": "Rask, skrivebeskyttet telling av linjer, ord, byte og tegn i filer.",
     "x_search_terms": [
       "wc",
@@ -223,7 +206,6 @@
   "nl": {
     "param.chunk_size.description": "Grootte van de leesbuffer in bytes; grotere waarden zijn sneller voor grote bestanden.",
     "param.paths.description": "Bestanden om te tellen.",
-    "param.return.description": "Uitvoerformaat.",
     "tool.description": "Snelle alleen-lezen telling van regels, woorden, bytes en tekens in bestanden.",
     "x_search_terms": [
       "wc",
@@ -236,7 +218,6 @@
   "fi": {
     "param.chunk_size.description": "Lukupuskurin koko tavuina; suuremmat arvot nopeuttavat suurten tiedostojen käsittelyä.",
     "param.paths.description": "Laskettavat tiedostot.",
-    "param.return.description": "Tulostusmuoto.",
     "tool.description": "Nopea vain lukuun perustuva rivien, sanojen, tavujen ja merkkien laskenta tiedostoista.",
     "x_search_terms": [
       "wc",
@@ -249,7 +230,6 @@
   "cs": {
     "param.chunk_size.description": "Velikost čtecí vyrovnávací paměti v bajtech; větší hodnoty jsou rychlejší pro velké soubory.",
     "param.paths.description": "Soubory, které se mají spočítat.",
-    "param.return.description": "Výstupní formát.",
     "tool.description": "Rychlé počítání řádků, slov, bajtů a znaků v souborech pouze pro čtení.",
     "x_search_terms": [
       "wc",
@@ -262,7 +242,6 @@
   "uk": {
     "param.chunk_size.description": "Розмір буфера читання в байтах; більші значення пришвидшують роботу з великими файлами.",
     "param.paths.description": "Файли для підрахунку.",
-    "param.return.description": "Формат виводу.",
     "tool.description": "Швидкий підрахунок рядків, слів, байтів і символів у файлах у режимі лише читання.",
     "x_search_terms": [
       "wc",
@@ -275,7 +254,6 @@
   "tr": {
     "param.chunk_size.description": "Bayt cinsinden okuma arabelleği boyutu; daha büyük değerler büyük dosyalarda daha hızlıdır.",
     "param.paths.description": "Sayılacak dosyalar.",
-    "param.return.description": "Çıktı biçimi.",
     "tool.description": "Dosyalardaki satır, sözcük, bayt ve karakterleri hızlı ve salt okunur biçimde sayar.",
     "x_search_terms": [
       "wc",
@@ -288,7 +266,6 @@
   "th": {
     "param.chunk_size.description": "ขนาดบัฟเฟอร์สำหรับอ่านเป็นไบต์; ค่าที่มากขึ้นจะเร็วขึ้นสำหรับไฟล์ขนาดใหญ่",
     "param.paths.description": "ไฟล์ที่ต้องการนับ",
-    "param.return.description": "รูปแบบผลลัพธ์",
     "tool.description": "นับจำนวนบรรทัด คำ ไบต์ และอักขระในไฟล์อย่างรวดเร็วแบบอ่านอย่างเดียว",
     "x_search_terms": [
       "wc",
@@ -301,7 +278,6 @@
   "zh_CN": {
     "param.chunk_size.description": "读取缓冲区大小（字节）；对大文件来说数值越大越快。",
     "param.paths.description": "要统计的文件。",
-    "param.return.description": "输出格式。",
     "tool.description": "以只读方式快速统计文件的行数、单词数、字节数和字符数。",
     "x_search_terms": [
       "wc",
@@ -314,7 +290,6 @@
   "zh_TW": {
     "param.chunk_size.description": "讀取緩衝區大小（位元組）；對大型檔案而言數值越大越快。",
     "param.paths.description": "要統計的檔案。",
-    "param.return.description": "輸出格式。",
     "tool.description": "以唯讀方式快速統計檔案的行數、單字數、位元組數和字元數。",
     "x_search_terms": [
       "wc",
@@ -327,7 +302,6 @@
   "bn": {
     "param.chunk_size.description": "বাইটে রিড বাফারের আকার; বড় ফাইলের ক্ষেত্রে বড় মান দ্রুততর।",
     "param.paths.description": "গণনা করার ফাইলসমূহ।",
-    "param.return.description": "আউটপুট ফরম্যাট।",
     "tool.description": "ফাইলে লাইন, শব্দ, বাইট ও অক্ষরের দ্রুত read-only গণনা।",
     "x_search_terms": [
       "wc",
@@ -340,7 +314,6 @@
   "fa": {
     "param.chunk_size.description": "اندازهٔ بافر خواندن بر حسب بایت؛ مقادیر بزرگ‌تر برای فایل‌های بزرگ سریع‌تر هستند.",
     "param.paths.description": "فایل‌هایی که باید شمارش شوند.",
-    "param.return.description": "قالب خروجی.",
     "tool.description": "شمارش سریع و فقط‌خواندنی خطوط، واژه‌ها، بایت‌ها و نویسه‌ها در فایل‌ها.",
     "x_search_terms": [
       "wc",
@@ -353,7 +326,6 @@
   "mn": {
     "param.chunk_size.description": "Унших буферийн хэмжээг байтаар заана; том утга нь том файлд илүү хурдан.",
     "param.paths.description": "Тоолох файлууд.",
-    "param.return.description": "Гаралтын формат.",
     "tool.description": "Файл дахь мөр, үг, байт, тэмдэгтийн тоог хурдан бөгөөд зөвхөн унших горимоор тоолно.",
     "x_search_terms": [
       "wc",
@@ -366,7 +338,6 @@
   "mr": {
     "param.chunk_size.description": "वाचन बफरचा आकार बाइट्समध्ये; मोठ्या फाइल्ससाठी मोठी मूल्ये अधिक वेगवान असतात.",
     "param.paths.description": "मोजायच्या फाइल्स.",
-    "param.return.description": "आउटपुट स्वरूप.",
     "tool.description": "फाइलमधील ओळी, शब्द, बाइट्स आणि अक्षरे जलद व केवळ-वाचन पद्धतीने मोजते.",
     "x_search_terms": [
       "wc",
@@ -379,7 +350,6 @@
   "el": {
     "param.chunk_size.description": "Μέγεθος buffer ανάγνωσης σε byte· μεγαλύτερες τιμές είναι ταχύτερες για μεγάλα αρχεία.",
     "param.paths.description": "Αρχεία προς καταμέτρηση.",
-    "param.return.description": "Μορφή εξόδου.",
     "tool.description": "Γρήγορη καταμέτρηση μόνο για ανάγνωση γραμμών, λέξεων, byte και χαρακτήρων σε αρχεία.",
     "x_search_terms": [
       "wc",
@@ -392,7 +362,6 @@
   "he": {
     "param.chunk_size.description": "גודל מאגר הקריאה בבתים; ערכים גדולים יותר מהירים יותר עבור קבצים גדולים.",
     "param.paths.description": "קבצים לספירה.",
-    "param.return.description": "פורמט הפלט.",
     "tool.description": "ספירה מהירה לקריאה בלבד של שורות, מילים, בתים ותווים בקבצים.",
     "x_search_terms": [
       "wc",
@@ -405,7 +374,6 @@
   "hu": {
     "param.chunk_size.description": "Az olvasási puffer mérete bájtban; nagy fájloknál a nagyobb értékek gyorsabbak.",
     "param.paths.description": "A megszámlálandó fájlok.",
-    "param.return.description": "Kimeneti formátum.",
     "tool.description": "Sorok, szavak, bájtok és karakterek gyors, csak olvasási számlálása fájlokban.",
     "x_search_terms": [
       "wc",
@@ -418,7 +386,6 @@
   "ro": {
     "param.chunk_size.description": "Dimensiunea bufferului de citire în octeți; valorile mai mari sunt mai rapide pentru fișiere mari.",
     "param.paths.description": "Fișierele de numărat.",
-    "param.return.description": "Formatul ieșirii.",
     "tool.description": "Numărare rapidă, doar în citire, a liniilor, cuvintelor, octeților și caracterelor din fișiere.",
     "x_search_terms": [
       "wc",
@@ -431,7 +398,6 @@
   "fil": {
     "param.chunk_size.description": "Laki ng read buffer sa bytes; mas mabilis ang mas malalaking value para sa malalaking file.",
     "param.paths.description": "Mga file na bibilangin.",
-    "param.return.description": "Format ng output.",
     "tool.description": "Mabilis at read-only na pagbibilang ng mga linya, salita, byte, at character sa mga file.",
     "x_search_terms": [
       "wc",
@@ -444,7 +410,6 @@
   "ms": {
     "param.chunk_size.description": "Saiz penimbal bacaan dalam bait; nilai yang lebih besar lebih pantas untuk fail besar.",
     "param.paths.description": "Fail untuk dikira.",
-    "param.return.description": "Format output.",
     "tool.description": "Kiraan pantas baca sahaja bagi baris, perkataan, bait dan aksara dalam fail.",
     "x_search_terms": [
       "wc",
@@ -457,7 +422,6 @@
   "da": {
     "param.chunk_size.description": "Størrelse på læsebuffer i byte; større værdier er hurtigere for store filer.",
     "param.paths.description": "Filer, der skal tælles.",
-    "param.return.description": "Outputformat.",
     "tool.description": "Hurtig skrivebeskyttet optælling af linjer, ord, byte og tegn i filer.",
     "x_search_terms": [
       "wc",
@@ -470,7 +434,6 @@
   "nn": {
     "param.chunk_size.description": "Lesebufferstorleik i byte; større verdiar er raskare for store filer.",
     "param.paths.description": "Filer som skal teljast.",
-    "param.return.description": "Utdat format.",
     "tool.description": "Rask, skriveverna teljing av linjer, ord, byte og teikn i filer.",
     "x_search_terms": [
       "wc",

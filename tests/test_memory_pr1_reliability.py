@@ -1,18 +1,26 @@
 from __future__ import annotations
 
+import json
+
 
 def test_add_long_memory_reports_save_failure(monkeypatch) -> None:
     from uagent.tools import long_memory
     from uagent.tools.add_long_memory_tool import run_tool
 
-    monkeypatch.setattr(long_memory, "append_long_memory", lambda note: False)
+    monkeypatch.setattr(
+        long_memory,
+        "save_long_memory",
+        lambda note, **kwargs: {"saved": False, "reason": "error", "memory_id": ""},
+    )
 
     result = run_tool({"note": "must not be reported as saved"})
+    payload = json.loads(result)
 
     # The diagnostic is localized, but the tool name and failure-vs-success
     # distinction are stable across languages.
-    assert result.startswith("[add_long_memory")
-    assert result != "[add_long_memory] saved"
+    assert payload["ok"] is False
+    assert payload["msg"].startswith("[add_long_memory")
+    assert payload["msg"] != "[add_long_memory] saved"
     assert "must not be reported as saved" not in result
 
 

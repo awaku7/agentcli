@@ -15,7 +15,7 @@ def test_get_long_memory_reads_sqlite_backend(repo_tmp_path: Path, monkeypatch) 
     add_long_memory({"note": "sqlite-note"})
 
     listed = load_long_memory_records()
-    raw = get_long_memory({})
+    raw = json.loads(get_long_memory({}))["d"]["text"]
     raw_records = [json.loads(line) for line in raw.splitlines() if line.strip()]
 
     assert [record["note"] for record in raw_records] == [
@@ -44,9 +44,8 @@ def test_mem_delete_uses_same_sqlite_index_as_list_and_get(
     assert delete_long_memory_entry(1) is True
 
     listed = load_long_memory_records()
-    raw_records = [
-        json.loads(line) for line in get_long_memory({}).splitlines() if line.strip()
-    ]
+    raw_text = json.loads(get_long_memory({}))["d"]["text"]
+    raw_records = [json.loads(line) for line in raw_text.splitlines() if line.strip()]
     assert [record["note"] for record in listed] == ["first", "third"]
     assert [record["note"] for record in raw_records] == ["first", "third"]
     assert delete_long_memory_entry(2) is False

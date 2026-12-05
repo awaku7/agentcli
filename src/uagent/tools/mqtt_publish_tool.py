@@ -6,6 +6,7 @@ from typing import Any
 
 from .mqtt_shared import connect, create_client, disconnect, publish
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -14,6 +15,9 @@ STATUS_LABEL = "tool:mqtt_publish"
 
 TOOL_SPEC: dict[str, Any] = {
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "type": "function",
     "x_parallel_safe": True,
     "function": {
@@ -118,14 +122,6 @@ TOOL_SPEC: dict[str, Any] = {
                         default="Skip TLS certificate verification (insecure).",
                     ),
                 },
-                "fmt": {
-                    "type": "string",
-                    "enum": ["json", "text"],
-                    "default": "json",
-                    "description": _(
-                        "param.fmt.description", default="Format: json or text."
-                    ),
-                },
             },
             "required": ["host", "topic", "payload"],
             "additionalProperties": False,
@@ -146,7 +142,7 @@ def _format_text(payload: dict[str, Any]) -> str:
     )
 
 
-def run_tool(args: dict[str, Any]) -> str:
+def _run_tool_impl(args: dict[str, Any]) -> str:
     host = str(args.get("host") or "").strip()
     port = int(args.get("port", 1883))
     topic = str(args.get("topic") or "").strip()
@@ -159,13 +155,9 @@ def run_tool(args: dict[str, Any]) -> str:
     insecure = bool(args.get("insecure", False))
     if use_tls and args.get("port") is None:
         port = 8883
-    output_format = str(args.get("fmt") or "json").strip().lower()
 
     if not host or not topic or not payload:
-        return json.dumps(
-            {"ok": False, "error": "host, topic, payload are required."},
-            ensure_ascii=False,
-        )
+        return make_std_response(False, "host, topic, payload are required.")
 
     start = time.monotonic()
     client = None
@@ -182,22 +174,14 @@ def run_tool(args: dict[str, Any]) -> str:
         )
         result = publish(client, topic, payload, qos=qos, retain=retain)
         result["elapsed_ms"] = int((time.monotonic() - start) * 1000)
-        return (
-            json.dumps(result, ensure_ascii=False)
-            if output_format != "text"
-            else _format_text(result)
-        )
+        return json.dumps(result, ensure_ascii=False)
     except Exception as exc:
         err = {
             "ok": False,
             "error": str(exc),
             "elapsed_ms": int((time.monotonic() - start) * 1000),
         }
-        return (
-            json.dumps(err, ensure_ascii=False)
-            if output_format != "text"
-            else f"Error: {exc}"
-        )
+        return json.dumps(err, ensure_ascii=False)
     finally:
         if client:
             disconnect(client)
@@ -209,3 +193,39 @@ def describe(args: dict[str, Any]) -> str:
 
 
 TOOL_DESCRIBER = describe
+
+
+def run_tool(args: dict[str, Any]) -> str:
+    """Tool boundary: convert the implementation's payload to the envelope.
+
+    _run_tool_impl returns the tool's JSON payload (an "ok" flag, an
+    optional error, and result fields). The first line of the text
+    rendering becomes the envelope summary; a dict error's code
+    invalid_argument maps to the args outcome and timeout to tout.
+    """
+    raw = _run_tool_impl(args)
+    payload = json.loads(raw)
+    if "ok" in payload and "msg" in payload:
+        # A validation return already in envelope form passes through.
+        return raw
+    data = {key: value for key, value in payload.items() if key not in ("ok", "error")}
+    if payload.get("ok"):
+        return make_std_response(True, _format_text(payload).splitlines()[0], data)
+    error = payload.get("error")
+    message = ""
+    code = ""
+    if isinstance(error, dict):
+        message = str(error.get("message") or "")
+        code = str(error.get("code") or "")
+    elif error is not None:
+        message = str(error)
+    if isinstance(error, dict):
+        # Keep the detailed error object in the payload; the envelope
+        # status carries only the outcome class.
+        data["error"] = error
+    status = None
+    if code == "invalid_argument":
+        status = "invalid_args"
+    elif code == "timeout":
+        status = "timeout"
+    return make_std_response(False, message or "error", data, status=status)

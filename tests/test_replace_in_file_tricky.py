@@ -10,10 +10,21 @@ import json
 from pathlib import Path
 
 
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 def _run(args: dict) -> dict:
     from uagent.tools.replace_in_file_tool import run_tool
 
-    return json.loads(run_tool(args))
+    return _payload(run_tool(args))
 
 
 # ===================================================================

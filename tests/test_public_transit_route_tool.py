@@ -5,6 +5,17 @@ import json
 from uagent.tools import public_transit_route_tool as route_tool
 
 
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 def _html() -> str:
     data = {
         "props": {
@@ -80,7 +91,7 @@ def test_resolve_ambiguous_origin_from_destination() -> None:
 
 def test_google_provider_requires_api_key(monkeypatch) -> None:
     monkeypatch.delenv("UAGENT_GOOGLE_MAPS_API_KEY", raising=False)
-    result = json.loads(
+    result = _payload(
         route_tool.run_tool(
             {"origin": "東京駅", "destination": "新宿駅", "provider": "google"}
         )
@@ -135,7 +146,7 @@ def test_run_tool_normalizes_yahoo_result(monkeypatch) -> None:
             return None
 
     monkeypatch.setattr(route_tool.requests, "get", lambda *args, **kwargs: Response())
-    result = json.loads(route_tool.run_tool({"origin": "A", "destination": "B"}))
+    result = _payload(route_tool.run_tool({"origin": "A", "destination": "B"}))
     assert result["ok"] is True
     assert result["source"] == "Yahoo! Japan Transit"
     assert result["routes"][0]["fare_yen"] == 500

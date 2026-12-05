@@ -20,9 +20,12 @@ def test_date_calc_basic_text_output() -> None:
         }
     )
     assert isinstance(out, str)
-    assert out.startswith("[date_calc]\n")
-    assert "Result Date:" in out
-    assert "2024-02-29" in out
+    payload = json.loads(out)
+    assert payload["ok"] is True
+    text = payload["d"]["text"]
+    assert text.startswith("[date_calc]\n")
+    assert "Result Date:" in text
+    assert "2024-02-29" in text
 
 
 def test_file_hash_sha256(repo_tmp_path: Path) -> None:

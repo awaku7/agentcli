@@ -222,9 +222,10 @@ def test_cmd_exec_json_converts_timeout_to_result(monkeypatch):
     monkeypatch.setattr(mod, "confirm_if_needed", lambda d: None)
 
     result = json.loads(mod.run_tool({"command": "sleep 1"}))
-    assert result["timeout"] is True
-    assert result["returncode"] == 124
-    assert result["stdout"] == "partial"
+    assert result["st"] == "tout"
+    assert result["d"]["timeout"] is True
+    assert result["d"]["returncode"] == 124
+    assert result["d"]["stdout"] == "partial"
 
 
 def test_cmd_exec_json_converts_interrupt_to_result(monkeypatch):
@@ -246,8 +247,9 @@ def test_cmd_exec_json_converts_interrupt_to_result(monkeypatch):
     monkeypatch.setattr(mod, "confirm_if_needed", lambda d: None)
 
     result = json.loads(mod.run_tool({"command": "echo ok"}))
-    assert result["interrupted"] is True
-    assert result["returncode"] == 130
+    assert result["st"] == "cx"
+    assert result["d"]["interrupted"] is True
+    assert result["d"]["returncode"] == 130
 
 
 def test_python_exec_uses_devnull_stdin(monkeypatch):
