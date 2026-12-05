@@ -1017,3 +1017,83 @@ def test_vllm_responses_always_uses_full_history_without_previous_id(
     assert next_result[0] is True
     assert len(responses.calls) == 2
     assert "previous_response_id" not in responses.calls[1]
+
+
+def test_responses_context_overflow_retries_once_with_latest_request(
+    monkeypatch, tmp_path
+) -> None:
+    from uagent import llm_round_helpers
+
+    class ContextOverflow(Exception):
+        body = {"error": {"code": "context_length_exceeded"}}
+
+    class Responses:
+        def __init__(self) -> None:
+            self.calls = []
+
+        def create(self, **kwargs):
+            self.calls.append(kwargs)
+            if len(self.calls) == 1:
+                raise ContextOverflow("provider rejected request")
+            return iter(
+                [
+                    SimpleNamespace(
+                        type="response.output_text.delta", delta="recovered"
+                    ),
+                    SimpleNamespace(
+                        type="response.completed",
+                        response=SimpleNamespace(id="resp_recovered"),
+                    ),
+                ]
+            )
+
+    responses = Responses()
+    client = SimpleNamespace(responses=responses)
+    messages = [
+        {"role": "system", "content": "stable"},
+        {"role": "user", "content": "older context " + "x" * 2_000},
+        {"role": "assistant", "content": "old response"},
+        {"role": "user", "content": "latest request"},
+    ]
+    state = {}
+    core = SimpleNamespace(
+        workdir=str(tmp_path),
+        cancellation_token=None,
+        responses_state=state,
+        print_stream_delta=lambda _text: None,
+    )
+
+    monkeypatch.setenv("UAGENT_REASONING", "off")
+    monkeypatch.setattr(
+        llm_round_helpers,
+        "is_openai_error",
+        lambda _error, *_names: False,
+    )
+    monkeypatch.setattr("uagent.core._save_responses_state", lambda: None)
+
+    result = llm_round_helpers._call_openai_azure_round(
+        provider="vllm",
+        client=client,
+        depname="served-model",
+        call_messages=messages,
+        core=core,
+        make_client_fn=lambda _core: ("vllm", client, "served-model"),
+        call_maybe_thread_fn=lambda call: call(),
+        use_responses_api=True,
+        stream_responses=True,
+        send_tools_this_round=False,
+        max_retries_429=0,
+        retry_base=0.1,
+        retry_cap=1.0,
+        messages=messages,
+        responses_state=state,
+    )
+
+    assert result[0] is True
+    assert result[2] == "recovered"
+    assert len(responses.calls) == 2
+    retried_input = responses.calls[1]["input"]
+    assert "latest request" in str(retried_input)
+    assert "older context" not in str(retried_input)
+    assert "latest user request" in str(responses.calls[1])
+    assert messages[-1]["content"] == "latest request"

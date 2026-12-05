@@ -109,12 +109,17 @@ def _record_legacy_usage_telemetry(
 
 
 def _rollback_largest_recent_history(
-    messages: list[dict[str, Any]], *, lookback: int = 10
+    messages: list[dict[str, Any]],
+    *,
+    lookback: int = 10,
+    preserve_latest_user: bool = False,
 ) -> dict[str, Any] | None:
     """Compatibility wrapper for bounded recovery without owning selection."""
     from .runtime.legacy_context_recovery import rollback_largest_recent_history
 
-    return rollback_largest_recent_history(messages, lookback=lookback)
+    return rollback_largest_recent_history(
+        messages, lookback=lookback, preserve_latest_user=preserve_latest_user
+    )
 
 
 from .tools.llm_tool_narrowing import (
@@ -595,6 +600,8 @@ def _call_openai_azure_round(
     _stale_rid_retried = False
     # A proxy may transiently return a block page for /v1/responses.
     _responses_proxy_retried = False
+    # Context recovery is a single, bounded retry with reduced local history.
+    _context_overflow_retried = False
     # One coordinator spans every retry reason in this LLM execution.
     retry_coordinator = RoundRetryCoordinator(max_retries_429)
     if core is not None:
@@ -1563,13 +1570,41 @@ def _call_openai_azure_round(
             except Exception:
                 pass
 
-            # Context-window overflow (OpenAI Responses streaming can raise APIError)
-            # We handle it explicitly to avoid the generic error path.
-            if (
-                "context window" in str(e).lower()
-                or "exceeds the context" in str(e).lower()
-            ):
+            # Handle OpenAI's structured context_length_exceeded code as well
+            # as older SDK error messages that only mention the context window.
+            from .runtime.llm_error_classifier import is_context_overflow_error
+
+            if is_context_overflow_error(e):
                 _record_request_error(e)
+                if not _context_overflow_retried:
+                    try:
+                        retry_messages = list(call_messages)
+                        rollback = _rollback_largest_recent_history(
+                            retry_messages, preserve_latest_user=True
+                        )
+                    except Exception:
+                        rollback = None
+                        retry_messages = None
+                    if (
+                        rollback is not None
+                        and retry_messages is not None
+                        and rollback.get("removed", 0) > 0
+                        and rollback.get("size", 0) > 512
+                        and _authorize_retry(
+                            "context_overflow", f"{provider}:{depname}"
+                        )
+                    ):
+                        _context_overflow_retried = True
+                        call_messages = _normalize_surrogates(retry_messages)
+                        stop_round_spinner()
+                        print(
+                            error_prefix
+                            + _t(
+                                "Context limit exceeded; retrying once with older "
+                                "history reduced and the latest user request kept."
+                            )
+                        )
+                        continue
                 print(error_prefix + _t("Input exceeds the context window."))
                 _maybe_print_certifi_where(e)
                 print(exception_text(e))

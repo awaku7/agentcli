@@ -175,7 +175,7 @@ PDF・スクリーンショット・MCP バイナリのインラインデータ�
 
 `UAGENT_RESPONSES=1` かつ OpenAI/Azure + GPT-5.4+ の場合、ツール送信方法が変わります:
 
-**デフォルト (native mode)**: 全ツールをサーバに送信し、サーバ側 `tool_search` が絞り込みます。管理ツール(`tool_catalog`/`tool_load`/`unload_tool`)も含まれます。サーバ側 compaction が自動適用されます（閾値はローカルの auto-shrink と同じ）。
+**デフォルト (native mode)**: 全ツールをサーバに送信し、サーバ側 `tool_search` が絞り込みます。管理ツール(`tool_catalog`/`tool_load`/`unload_tool`)も含まれます。対象の OpenAI/Azure Responses リクエストには `context_management: [{"type":"compaction","compact_threshold":...}]` を明示的に付け、閾値にはローカルの auto-shrink と同じ値を使います。有効化後は、入力トークン数が閾値を超えたときにサーバ側で自動圧縮されます。この経路では `/responses/compact` を別途呼び出しません。なお、プロバイダが構造化エラー `context_length_exceeded` を返した場合、UAG は古い履歴を削ったうえで最新のユーザー要求を保持し、最大1回だけ再試行します。永続化された会話履歴は変更しません。
 
 **`UAGENT_GPT54_TOOL_SEARCH=legacy`**: クライアント側で `_select_tool_specs_legacy()` がツールを絞り込みます。初期は `tool_catalog`/`tool_load`/`unload_tool`/`human_ask` のみ送信され、LLM が `tool_catalog` で発見 → `tool_load` で動的ロードします。
 

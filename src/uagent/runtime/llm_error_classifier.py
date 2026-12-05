@@ -115,7 +115,10 @@ class LLMErrorClassifier:
     @staticmethod
     def _is_context_overflow(text: str) -> bool:
         return (
-            "input token count exceeds" in text
+            "context_length_exceeded" in text
+            or "context length exceeded" in text
+            or "maximum context length" in text
+            or "input token count exceeds" in text
             or "maximum number of tokens allowed" in text
             or ("context window" in text and ("exceed" in text or "maximum" in text))
         )

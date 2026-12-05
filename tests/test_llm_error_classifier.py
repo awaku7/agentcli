@@ -2,8 +2,15 @@ from uagent.runtime.llm_error_classifier import LLMErrorClassifier
 
 
 class _Error(RuntimeError):
-    def __init__(self, message: str, *, status_code: int | None = None) -> None:
+    def __init__(
+        self,
+        message: str,
+        *,
+        status_code: int | None = None,
+        body: object | None = None,
+    ) -> None:
         self.status_code = status_code
+        self.body = body
         super().__init__(message)
 
 
@@ -11,6 +18,20 @@ def test_classifies_context_overflow_with_retry_request() -> None:
     result = LLMErrorClassifier().classify(_Error("context window exceeds maximum"))
 
     assert result.kind == "context_overflow"
+    assert result.retry_request().reason == "context_overflow"
+
+
+def test_classifies_openai_context_length_exceeded_code() -> None:
+    error = _Error(
+        "Bad Request",
+        status_code=400,
+        body={"error": {"code": "context_length_exceeded"}},
+    )
+
+    result = LLMErrorClassifier().classify(error)
+
+    assert result.kind == "context_overflow"
+    assert result.status_code == 400
     assert result.retry_request().reason == "context_overflow"
 
 

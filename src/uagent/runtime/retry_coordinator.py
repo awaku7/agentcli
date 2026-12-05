@@ -15,6 +15,7 @@ class RoundRetryCoordinator:
             total_limit=max(1, max_retries_429 + 4),
             reason_limits={
                 "stale_continuation": 1,
+                "context_overflow": 1,
                 "feature_fallback": 2,
                 "transport": max(1, max_retries_429 + 1),
                 "client_recreate": 1,

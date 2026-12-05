@@ -45,13 +45,13 @@ def test_local_overflow_recovery_is_replayable_and_does_not_mutate_history() -> 
     first = manager.plan(
         context_plan=context_plan,
         projection_id="projection-1",
-        error_text="input token count exceeds the maximum number of tokens allowed",
+        error_text='{"error":{"code":"context_length_exceeded"}}',
         attempt_id="attempt-1",
     )
     second = manager.plan(
         context_plan=context_plan,
         projection_id="projection-1",
-        error_text="input token count exceeds the maximum number of tokens allowed",
+        error_text='{"error":{"code":"context_length_exceeded"}}',
         attempt_id="attempt-1",
     )
     recovered = manager.apply_local(first, context_plan)
@@ -78,6 +78,44 @@ def test_local_overflow_recovery_is_replayable_and_does_not_mutate_history() -> 
     assert tuple(message["id"] for message in projected_messages) == ("first",)
     assert metadata["removed"] == 2
     assert context_plan.messages == before
+
+
+def test_registry_recovery_preserves_latest_user_message() -> None:
+    context_plan = _context_plan()
+    recovery = ContextRecoveryManager(lookback=3).plan(
+        context_plan=context_plan,
+        projection_id="projection-1",
+        error_text='{"error":{"code":"context_length_exceeded"}}',
+        attempt_id="attempt-2",
+        preserve_latest_user=True,
+    )
+
+    assert recovery.strategy == "bounded_rollback"
+    assert recovery.omitted_message_indexes == (2,)
+    projected = ContextRecoveryManager.apply_local(recovery, context_plan)
+    assert tuple(message.get("role") for message in projected.messages) == (
+        "system",
+        "user",
+    )
+
+
+def test_registry_recovery_does_not_prune_when_no_user_message_exists() -> None:
+    context_plan = ContextPlan(
+        plan_id="plan-without-user",
+        messages=(
+            {"role": "system", "content": "stable"},
+            {"role": "assistant", "content": "x" * 2_000},
+        ),
+    )
+    recovery = ContextRecoveryManager(lookback=3).plan(
+        context_plan=context_plan,
+        projection_id="projection-1",
+        error_text='{"error":{"code":"context_length_exceeded"}}',
+        preserve_latest_user=True,
+    )
+
+    assert recovery.strategy == "no_op"
+    assert recovery.omitted_message_indexes == ()
 
 
 def test_context_overflow_consumes_the_single_shared_retry_budget() -> None:

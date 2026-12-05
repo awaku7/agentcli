@@ -938,7 +938,7 @@ the run and reports it, instead of failing the interaction.
 
 When `UAGENT_RESPONSES=1` and using OpenAI/Azure + GPT-5.4+, the tool sending logic changes:
 
-**Default (native mode)**: All tools are sent to the server. The server-side `tool_search` narrows them. Management tools (`tool_catalog`/`tool_load`/`unload_tool`) are included. Server-side compaction is automatically applied using the same threshold as local auto-shrink.
+**Default (native mode)**: All tools are sent to the server. The server-side `tool_search` narrows them. Management tools (`tool_catalog`/`tool_load`/`unload_tool`) are included. Eligible OpenAI/Azure Responses requests explicitly set `context_management: [{"type":"compaction","compact_threshold":...}]`, using the local auto-shrink threshold. The server compacts when the rendered input crosses that threshold; UAG does not separately call `/responses/compact` on this path. If a provider still returns a structured `context_length_exceeded` error, UAG makes at most one bounded retry after removing older history while preserving the latest user request. Persistent conversation history is not mutated.
 
 **`UAGENT_GPT54_TOOL_SEARCH=legacy`**: Tools are narrowed client-side via `_select_tool_specs_legacy()`. Initially only `tool_catalog`/`tool_load`/`unload_tool`/`human_ask` are sent. The LLM discovers tools via `tool_catalog` and loads them via `tool_load`.
 

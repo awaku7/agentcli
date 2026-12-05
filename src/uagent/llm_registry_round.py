@@ -461,7 +461,10 @@ def _try_registry_simple_chat_round(
             from .runtime.llm_error_classifier import LLMErrorClassifier
             from .runtime.round_runtime import RoundAttemptBudget, RetryRequest
 
-            error_text = str((result.error or {}).get("message") or "")
+            # Keep structured provider fields (notably OpenAI's
+            # context_length_exceeded error code) visible to the recovery
+            # classifier, not just the human-readable message.
+            error_text = str(result.error or "")
             if (
                 LLMErrorClassifier().classify(RuntimeError(error_text)).kind
                 == "context_overflow"
@@ -475,6 +478,7 @@ def _try_registry_simple_chat_round(
                         projection_id=result.projection_id,
                         error_text=error_text,
                         attempt_id=identifiers.attempt_id,
+                        preserve_latest_user=True,
                     )
                     if use_responses_api:
                         from dataclasses import replace
@@ -486,32 +490,33 @@ def _try_registry_simple_chat_round(
                         )
                         if _try_responses_remote_recovery(core, client, remote_plan):
                             return None
-                    recovery_hint = {
-                        "recovery_id": recovery.recovery_id,
-                        "strategy": recovery.strategy,
-                        "omitted_message_indexes": recovery.omitted_message_indexes,
-                        "omitted_message_ids": recovery.omitted_message_ids,
-                        "source_plan_id": recovery.plan_id,
-                    }
-                    core.last_recovery_plan = recovery
-                    result = (
-                        RoundOrchestrator(registry)
-                        .run(
-                            plan,
-                            provider=provider,
-                            session={
-                                "identity_factory": identity_factory,
-                                "responses_runtime": getattr(
-                                    core, "responses_runtime", None
-                                ),
-                                "recovery_hint": recovery_hint,
-                            },
-                            cancellation=cancellation,
-                            on_event=foundry_progress_observer,
+                    if recovery.omitted_message_indexes:
+                        recovery_hint = {
+                            "recovery_id": recovery.recovery_id,
+                            "strategy": recovery.strategy,
+                            "omitted_message_indexes": recovery.omitted_message_indexes,
+                            "omitted_message_ids": recovery.omitted_message_ids,
+                            "source_plan_id": recovery.plan_id,
+                        }
+                        core.last_recovery_plan = recovery
+                        result = (
+                            RoundOrchestrator(registry)
+                            .run(
+                                plan,
+                                provider=provider,
+                                session={
+                                    "identity_factory": identity_factory,
+                                    "responses_runtime": getattr(
+                                        core, "responses_runtime", None
+                                    ),
+                                    "recovery_hint": recovery_hint,
+                                },
+                                cancellation=cancellation,
+                                on_event=foundry_progress_observer,
+                            )
+                            .result
                         )
-                        .result
-                    )
-                    core.context_projection_id = result.projection_id
+                        core.context_projection_id = result.projection_id
         # A non-completed registry response is not a usable assistant turn.
         # Let the established provider path handle the request so registry
         # adapter failures do not silently terminate the user operation.

@@ -219,7 +219,10 @@ class ContextRecoveryManager:
     def classify(error_text: str) -> RecoveryClassification:
         text = (error_text or "").lower()
         if (
-            "input token count exceeds" in text
+            "context_length_exceeded" in text
+            or "context length exceeded" in text
+            or "maximum context length" in text
+            or "input token count exceeds" in text
             or "maximum number of tokens allowed" in text
             or ("context window" in text and ("exceed" in text or "maximum" in text))
         ):
@@ -246,6 +249,7 @@ class ContextRecoveryManager:
         error_text: str,
         attempt_id: str = "",
         input_fingerprint: str = "",
+        preserve_latest_user: bool = False,
     ) -> RecoveryPlan:
         classification = self.classify(error_text)
         strategy: RecoveryStrategy = "no_op"
@@ -256,8 +260,26 @@ class ContextRecoveryManager:
                 range(start, len(context_plan.messages)),
                 key=lambda item: _message_size(context_plan.messages[item]),
             )
-            omitted = tuple(range(index, len(context_plan.messages)))
-            strategy = "bounded_rollback"
+            omitted_indexes = set(range(index, len(context_plan.messages)))
+            if preserve_latest_user:
+                latest_user_index = next(
+                    (
+                        message_index
+                        for message_index in range(
+                            len(context_plan.messages) - 1, -1, -1
+                        )
+                        if isinstance(context_plan.messages[message_index], Mapping)
+                        and context_plan.messages[message_index].get("role") == "user"
+                    ),
+                    None,
+                )
+                if latest_user_index is not None:
+                    omitted_indexes.discard(latest_user_index)
+                else:
+                    omitted_indexes.clear()
+            omitted = tuple(sorted(omitted_indexes))
+            if omitted:
+                strategy = "bounded_rollback"
         elif classification == "stale_continuation":
             strategy = "client_projection"
         elif classification == "unsupported_feature":

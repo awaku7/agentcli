@@ -28,7 +28,15 @@ responses_tool_specs = None  # build_responses_request calls get_tool_specs()
 - All tool specifications are sent to the server and server-side `tool_search` narrows them.
 - Management tools (`tool_catalog`, `tool_load`, and `unload_tool`) are included.
 - Auto-unload is skipped when `_is_gpt54_tool_search_target()` is true.
-- Compaction is applied automatically according to `_get_shrink_max_tokens()` thresholds.
+- For eligible OpenAI/Azure Responses requests, UAG explicitly opts in with
+  `context_management: [{"type": "compaction", "compact_threshold": ...}]`,
+  using `_get_shrink_max_tokens()` for the threshold.
+- After opt-in, OpenAI performs compaction server-side when the rendered token
+  count crosses that threshold. UAG does not separately call `/responses/compact`
+  on this path; it also avoids sending a locally compressed projection.
+- If the provider still returns a structured `context_length_exceeded` error,
+  UAG makes at most one bounded retry after removing older history, while keeping
+  the latest user request. The persistent conversation history is not mutated.
 
 ### C. Responses API + OpenAI/Azure + GPT-5.4 or later + legacy mode
 
