@@ -16,6 +16,7 @@ from typing import Any
 
 from . import local_network_tool, pcap_analyze_tool
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -118,6 +119,27 @@ def _json_result(value: str) -> dict[str, Any]:
     try:
         parsed = json.loads(value)
     except (TypeError, json.JSONDecodeError):
+        parsed = None
+    if (
+        isinstance(parsed, dict)
+        and "ok" in parsed
+        and isinstance(parsed.get("d"), dict)
+    ):
+        # Standard envelope from a composed tool: merge the payload
+        # back into the flat shape this module works with.
+        merged = dict(parsed["d"])
+        merged["ok"] = parsed["ok"]
+        if not parsed["ok"]:
+            detail = merged.get("error")
+            if isinstance(detail, dict):
+                merged["error"] = detail
+            else:
+                merged["error"] = {
+                    "code": "SUBTOOL_FAILED",
+                    "message": str(parsed.get("msg") or "subtool failed"),
+                }
+        return merged
+    if parsed is None:
         return {
             "ok": False,
             "error": {
@@ -229,7 +251,7 @@ def _analysis_args(args: dict[str, Any], operation: str) -> dict[str, Any]:
     return {key: value for key, value in forwarded.items() if value is not None}
 
 
-def run_tool(args: dict[str, Any]) -> str:
+def _run_tool_impl(args: dict[str, Any]) -> str:
     """Run offline analysis or a bounded loopback capture followed by analysis."""
     work_args = dict(args)
     capture_info: dict[str, Any] | None = None
@@ -333,6 +355,9 @@ def run_tool(args: dict[str, Any]) -> str:
 TOOL_SPEC: dict[str, Any] = {
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "x_parallel_safe": False,
     "function": {
         "name": "capture_analyze",
@@ -445,3 +470,38 @@ TOOL_SPEC: dict[str, Any] = {
         },
     },
 }
+
+
+def run_tool(args: dict[str, Any]) -> str:
+    """Tool boundary: convert the implementation's payload to the envelope."""
+    raw = _run_tool_impl(args)
+    payload = json.loads(raw)
+    if "ok" in payload and "msg" in payload:
+        # Already an envelope (an early validation return).
+        return raw
+    message = payload.get("message")
+    data = {
+        key: value
+        for key, value in payload.items()
+        if key not in ("ok", "error")
+        and not (key == "message" and isinstance(message, str))
+    }
+    if payload.get("ok", True):
+        summary = message if isinstance(message, str) and message else "ok"
+        return make_std_response(True, summary, data)
+    error = payload.get("error")
+    code = ""
+    if isinstance(error, dict):
+        summary = str(error.get("message") or "")
+        code = str(error.get("code") or "")
+        data["error"] = error
+    elif error is not None:
+        summary = message if isinstance(message, str) and message else str(error)
+    else:
+        summary = message if isinstance(message, str) else ""
+    status = None
+    if code == "invalid_argument":
+        status = "invalid_args"
+    elif code == "timeout":
+        status = "timeout"
+    return make_std_response(False, summary or "error", data, status=status)

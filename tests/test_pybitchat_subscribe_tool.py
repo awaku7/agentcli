@@ -2,8 +2,21 @@
 
 from __future__ import annotations
 
+import json
+
 from typing import Any
 from unittest.mock import patch
+
+
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
 
 
 def test_tool_spec_structure() -> None:
@@ -40,9 +53,8 @@ class TestRunToolStartStop:
         from uagent.tools import pybitchat_subscribe_tool as mod
 
         result = mod.run_tool({"action": "status"})
-        import json
 
-        data = json.loads(result) if isinstance(result, str) else result
+        data = _payload(result) if isinstance(result, str) else result
         assert data.get("state") == "stopped"
 
     def test_start_returns_ok(self) -> None:
@@ -62,9 +74,7 @@ class TestRunToolStartStop:
                     }
                 )
 
-                import json
-
-                data = json.loads(result) if isinstance(result, str) else result
+                data = _payload(result) if isinstance(result, str) else result
                 assert data.get("ok") is True
 
         # Cleanup
@@ -75,9 +85,8 @@ class TestRunToolStartStop:
         from uagent.tools import pybitchat_subscribe_tool as mod
 
         result = mod.run_tool({"action": "stop"})
-        import json
 
-        data = json.loads(result) if isinstance(result, str) else result
+        data = _payload(result) if isinstance(result, str) else result
         assert data.get("ok") is True
         assert data.get("state") == "stopped"
 

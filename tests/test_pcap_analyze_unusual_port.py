@@ -4,6 +4,17 @@ import json
 from pathlib import Path
 
 
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 def test_detect_finds_unusual_destination_port(tmp_path: Path, monkeypatch) -> None:
     from uagent.tools import pcap_analyze_tool
 
@@ -22,7 +33,7 @@ def test_detect_finds_unusual_destination_port(tmp_path: Path, monkeypatch) -> N
     source = tmp_path / "capture.pcap"
     source.write_bytes(b"pcap")
 
-    result = json.loads(
+    result = _payload(
         pcap_analyze_tool.run_tool(
             {
                 "pcap_path": str(source),
@@ -48,7 +59,7 @@ def test_unusual_port_uses_builtin_well_known_ports(
     source = tmp_path / "capture.pcap"
     source.write_bytes(b"pcap")
 
-    result = json.loads(
+    result = _payload(
         pcap_analyze_tool.run_tool(
             {
                 "pcap_path": str(source),
