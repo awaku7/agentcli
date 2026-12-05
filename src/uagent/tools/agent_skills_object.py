@@ -335,6 +335,20 @@ def _file_uri(path: str) -> str:
     return Path(os.path.realpath(path)).as_uri()
 
 
+def _canonical_json(value: Any) -> Any:
+    """A comparison form for JSON values that keeps booleans distinct
+    from numbers: Python's ``True == 1`` must not make a boolean
+    ``const``/``enum`` entry compare equal to a numeric one, because
+    JSON Schema treats them as different values."""
+    if isinstance(value, dict):
+        return {k: _canonical_json(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_canonical_json(v) for v in value]
+    if isinstance(value, bool):
+        return ("$bool", value)
+    return value
+
+
 # Cache marker for a schema file that could not be loaded as a schema.
 _SCHEMA_LOAD_FAILED = object()
 
@@ -509,7 +523,7 @@ class _Resolver:
             out: dict[str, Any] = {}
             for key, value in node.items():
                 if key in _DATA_VALUE_KEYS:
-                    out[key] = value
+                    out[key] = _canonical_json(value)
                 elif key in _SCHEMA_MAP_KEYS and isinstance(value, dict):
                     out[key] = {
                         name: self._schema_identity(sub, base_path, stack)
@@ -522,7 +536,7 @@ class _Resolver:
             return out
         if isinstance(node, list):
             return [self._schema_identity(v, base_path, stack) for v in node]
-        return node
+        return _canonical_json(node)
 
     def _ref_identity(self, ref: str, base_path: Optional[str], stack: tuple) -> Any:
         if (
@@ -944,7 +958,9 @@ def _merge_state_schemas(
         ):
             merged_defs = dict(merged[key])
             for def_name, def_value in value.items():
-                if def_name in merged_defs and merged_defs[def_name] != def_value:
+                if def_name in merged_defs and _canonical_json(
+                    merged_defs[def_name]
+                ) != _canonical_json(def_value):
                     if resolver is not None:
                         resolver.error(
                             "state_schema_definition_conflict",
@@ -956,7 +972,7 @@ def _merge_state_schemas(
                     continue
                 merged_defs[def_name] = def_value
             merged[key] = merged_defs
-        elif key in merged and merged[key] != value:
+        elif key in merged and _canonical_json(merged[key]) != _canonical_json(value):
             if resolver is not None:
                 resolver.error(
                     "state_schema_definition_conflict",

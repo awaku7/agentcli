@@ -1350,6 +1350,32 @@ def test_object_ref_fragment_target_must_be_a_schema(skills_root: Path) -> None:
     assert result.ok is True, result.issues
 
 
+def test_object_override_bool_const_not_equal_to_number(skills_root: Path) -> None:
+    _write_skill(
+        skills_root,
+        "bool-const-parent",
+        manifest=_manifest({"m": _method("m")}),
+        files={
+            "references/m.input.schema.json": json.dumps({"const": True}),
+            "references/m.output.schema.json": _schema_text(),
+            "references/m.md": "# m\n",
+        },
+    )
+    child = _write_skill(
+        skills_root,
+        "bool-const-child",
+        manifest=_manifest(extends="bool-const-parent", methods={"m": _method("m")}),
+        files={
+            "references/m.input.schema.json": json.dumps({"const": 1}),
+            "references/m.output.schema.json": _schema_text(),
+            "references/m.md": "# m\n",
+        },
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is False
+    assert "override_io_schema_mismatch" in _codes(result)
+
+
 def test_object_interface_ref_binding_identity(skills_root: Path) -> None:
     _write_skill(
         skills_root,
