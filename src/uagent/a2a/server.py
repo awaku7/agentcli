@@ -537,32 +537,20 @@ def build_app(
         if not context_id:
             return []
         try:
-            # The store filters by context and status before paging,
-            # so one context's history stays reachable no matter how
-            # many tasks other contexts have stored; following the
-            # page cursor walks every matching turn.
-            turns: list[TaskRecord] = []
-            cursor = ""
-            while True:
-                page, _total, next_cursor = store.list_page(
-                    limit=100,
-                    context_id=context_id,
-                    internal_statuses=(TaskStatus.SUCCEEDED.value,),
-                    cursor=cursor,
-                )
-                turns.extend(rec for rec in page if rec.id != exclude_task_id)
-                if not next_cursor or next_cursor == cursor:
-                    break
-                cursor = next_cursor
+            # One bounded store query for the latest turns of this
+            # context. Paging through every matching task instead
+            # rebuilt and re-sorted the whole listing on each page,
+            # which grew quadratically for a long-lived context.
+            # One extra record is fetched because the excluded task
+            # can occupy a slot in the latest window.
+            turns = store.recent_context_tasks(
+                context_id,
+                internal_statuses=(TaskStatus.SUCCEEDED.value,),
+                limit=_CONTEXT_HISTORY_MAX_TASKS + 1,
+            )
         except Exception:
             return []
-        # Order by the parsed creation timestamp, not the raw string,
-        # so records stored before timestamps kept microseconds (no
-        # fraction) still sort chronologically against newer ones.
-        oldest = datetime.min.replace(tzinfo=timezone.utc)
-        turns.sort(
-            key=lambda r: (_parse_status_timestamp(r.created_at) or oldest, r.id)
-        )
+        turns = [rec for rec in turns if rec.id != exclude_task_id]
         history: list[dict[str, Any]] = []
         for rec in turns[-_CONTEXT_HISTORY_MAX_TASKS:]:
             user = message_from_stored(
@@ -616,7 +604,11 @@ def build_app(
                             if rec is not None and isinstance(rec.input_message, dict)
                             else {}
                         )
-                        history = _context_history(
+                        # The store query is synchronous (SQLite /
+                        # in-memory scan); keep it off the event loop
+                        # so other requests are not blocked behind it.
+                        history = await asyncio.to_thread(
+                            _context_history,
                             str(stored_input.get("contextId") or ""),
                             exclude_task_id=task_id,
                         )

@@ -169,6 +169,47 @@ def test_server_history_survives_many_unrelated_tasks(monkeypatch):
     ]
 
 
+def test_server_history_limits_long_context_to_latest_turns(monkeypatch):
+    # A long-lived context contributes only its latest ten completed
+    # turns; retrieving them must not walk the whole history.
+    store = InMemoryTaskStore()
+    for i in range(15):
+        stamp = f"2026-01-01T00:00:{i:02d}.000000Z"
+        store.create(
+            TaskRecord(
+                id=f"long-{i:02d}",
+                created_at=stamp,
+                updated_at=stamp,
+                status=TaskStatus.SUCCEEDED.value,
+                input_message={
+                    "role": "ROLE_USER",
+                    "parts": [{"text": f"question {i}"}],
+                    "contextId": "ctx-long",
+                    "messageId": f"m-long-{i}",
+                },
+                output_message={"role": "assistant", "content": f"answer {i}"},
+            )
+        )
+
+    seen: list = []
+    monkeypatch.setattr(server, "require_bearer_auth", _allow_auth)
+    monkeypatch.setattr(server, "_build_task_store", lambda: store)
+
+    def fake_run_once(*, user_text, task_id, history=None):
+        seen.append({"user_text": user_text, "history": list(history or [])})
+        return {"role": "assistant", "content": f"reply: {user_text}"}, None
+
+    monkeypatch.setattr(server, "run_once", fake_run_once)
+    app = server.build_app(credential_store=object(), sandbox_required=False)
+    with TestClient(app) as client:
+        _send(client, "next question", "ctx-long")
+    expected: list = []
+    for i in range(5, 15):
+        expected.append({"role": "user", "content": f"question {i}"})
+        expected.append({"role": "assistant", "content": f"answer {i}"})
+    assert seen[0]["history"] == expected
+
+
 def test_server_history_keeps_order_for_turns_within_one_second(monkeypatch):
     seen: list = []
     with _serve(monkeypatch, seen) as client:

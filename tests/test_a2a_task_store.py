@@ -267,3 +267,59 @@ def test_runtime_handle_is_stored_without_being_api_data() -> None:
     assert store.register_runtime("t3", runtime)
     assert store.runtime("t3") is runtime
     assert not hasattr(store.get("t3"), "asyncio_task")
+
+
+def test_recent_context_tasks_returns_latest_window_in_creation_order(
+    tmp_path,
+) -> None:
+    stores = [
+        InMemoryTaskStore(),
+        SQLiteTaskStore(str(tmp_path / "tasks.db")),
+    ]
+    for store in stores:
+        for i in range(15):
+            stamp = f"2026-01-01T00:00:{i:02d}.000000Z"
+            store.create(
+                TaskRecord(
+                    id=f"a-{i:02d}",
+                    created_at=stamp,
+                    updated_at=stamp,
+                    status=TaskStatus.SUCCEEDED.value,
+                    input_message={"contextId": "ctx-a"},
+                )
+            )
+        # A newer failed turn and another context's task are excluded.
+        store.create(
+            TaskRecord(
+                id="a-failed",
+                created_at="2026-01-01T00:00:20.000000Z",
+                updated_at="2026-01-01T00:00:20.000000Z",
+                status=TaskStatus.FAILED.value,
+                input_message={"contextId": "ctx-a"},
+            )
+        )
+        store.create(
+            TaskRecord(
+                id="b-1",
+                created_at="2026-01-01T00:00:30.000000Z",
+                updated_at="2026-01-01T00:00:30.000000Z",
+                status=TaskStatus.SUCCEEDED.value,
+                input_message={"contextId": "ctx-b"},
+            )
+        )
+
+        latest = store.recent_context_tasks(
+            "ctx-a",
+            internal_statuses=(TaskStatus.SUCCEEDED.value,),
+            limit=10,
+        )
+        assert [rec.id for rec in latest] == [f"a-{i:02d}" for i in range(5, 15)]
+
+        latest = store.recent_context_tasks(
+            "ctx-a",
+            internal_statuses=(TaskStatus.SUCCEEDED.value,),
+            limit=3,
+        )
+        assert [rec.id for rec in latest] == ["a-12", "a-13", "a-14"]
+        assert store.recent_context_tasks("ctx-missing") == []
+        assert store.recent_context_tasks("") == []

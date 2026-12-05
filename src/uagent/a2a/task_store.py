@@ -259,6 +259,24 @@ def _select_page(
     return [entry.id for entry in page], total, next_cursor
 
 
+def _latest_by_creation(records: list[TaskRecord], limit: int) -> list[TaskRecord]:
+    """The latest ``limit`` records, oldest first.
+
+    Creation order is read from the parsed timestamp, not the raw
+    string, so records stored before timestamps kept microseconds
+    (no fraction) still order chronologically against newer ones;
+    the task id breaks ties between records sharing a timestamp.
+    """
+    if limit <= 0:
+        return []
+    oldest = datetime.min.replace(tzinfo=timezone.utc)
+    ordered = sorted(
+        records,
+        key=lambda rec: (_parse_timestamp(rec.created_at) or oldest, rec.id),
+    )
+    return ordered[-limit:]
+
+
 @runtime_checkable
 class TaskStore(Protocol):
     def create(self, rec: TaskRecord) -> None: ...
@@ -277,6 +295,20 @@ class TaskStore(Protocol):
         status_after: datetime | None = None,
         cursor: str = "",
     ) -> tuple[list[TaskRecord], int, str]: ...
+
+    def recent_context_tasks(
+        self,
+        context_id: str,
+        *,
+        internal_statuses: tuple[str, ...] | None = None,
+        limit: int = 10,
+    ) -> list[TaskRecord]:
+        """The latest ``limit`` tasks of one context, oldest first.
+
+        A single bounded query: implementations must not page
+        through the whole listing to build the result.
+        """
+        ...
 
     def count(self) -> int: ...
 
@@ -358,6 +390,28 @@ class InMemoryTaskStore:
                 total,
                 next_cursor,
             )
+
+    def recent_context_tasks(
+        self,
+        context_id: str,
+        *,
+        internal_statuses: tuple[str, ...] | None = None,
+        limit: int = 10,
+    ) -> list[TaskRecord]:
+        if not context_id or limit <= 0:
+            return []
+        with self._lock:
+            # One pass over the stored tasks; only the matching
+            # context's records are sorted, so the cost stays linear
+            # in the store size instead of growing with every page.
+            records = [
+                rec
+                for task_id in self._order
+                if (rec := self._tasks.get(task_id)) is not None
+                and (internal_statuses is None or rec.status in internal_statuses)
+                and _entry_context_id(rec.input_message) == context_id
+            ]
+            return _latest_by_creation(records, limit)
 
     def count(self) -> int:
         with self._lock:
@@ -603,6 +657,37 @@ class SQLiteTaskStore:
                 total,
                 next_cursor,
             )
+
+    def recent_context_tasks(
+        self,
+        context_id: str,
+        *,
+        internal_statuses: tuple[str, ...] | None = None,
+        limit: int = 10,
+    ) -> list[TaskRecord]:
+        if not context_id or limit <= 0 or internal_statuses == ():
+            return []
+        clauses: list[str] = []
+        values: list[Any] = []
+        if internal_statuses is not None:
+            placeholders = ", ".join("?" for _ in internal_statuses)
+            clauses.append(f"status IN ({placeholders})")
+            values.extend(internal_statuses)
+        if context_id:
+            clauses.append("json_extract(input_message, '$.contextId') = ?")
+            values.append(context_id)
+        where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        values.append(int(limit))
+        with self._lock, self._connect() as conn:
+            # The creation index walks newest first and the query
+            # stops once ``limit`` matching tasks are found, so a
+            # long-lived context never makes this scan its history.
+            rows = conn.execute(
+                f"SELECT * FROM tasks {where} "
+                "ORDER BY created_at DESC, id DESC LIMIT ?",
+                values,
+            ).fetchall()
+            return _latest_by_creation([self._record(row) for row in rows], limit)
 
     def count(self) -> int:
         with self._lock, self._connect() as conn:
