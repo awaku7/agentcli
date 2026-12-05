@@ -3,12 +3,12 @@ from __future__ import annotations
 # tools/human_ask_tool.py
 import os
 from typing import Any
-import json
 import queue
 import threading
 
 from .context import get_callbacks
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -86,6 +86,9 @@ def resolve_choice_reply(reply: str, choices: list[str]) -> str:
 TOOL_SPEC: dict[str, Any] = {
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "function": {
         "name": "human_ask",
         "x_scheck": {"emit_tool_trace": False},
@@ -149,6 +152,21 @@ TOOL_SPEC: dict[str, Any] = {
 }
 
 
+def _envelope(payload: dict[str, Any], ok: bool, *, status: str | None = None) -> str:
+    """Wrap a human_ask payload in the standard envelope.
+
+    The summary is the payload's display form (never the raw reply:
+    for password asks the display form is "[SECRET]"); every original
+    field is preserved under d for existing consumers.
+    """
+    summary = (
+        str(payload.get("display_reply") or "")
+        or str(payload.get("message") or "")
+        or "human_ask"
+    )
+    return make_std_response(ok, summary, payload, status=status)
+
+
 def _run_tool_unserialized(args: dict[str, Any]) -> str:
     """human_ask does not read from stdin directly.
 
@@ -187,7 +205,7 @@ def _run_tool_unserialized(args: dict[str, Any]) -> str:
                 user_reply = job.ask_user(ask_message, is_password=is_password)
             except SubAgentConfirmationUnavailable as exc:
                 blocked_message = f"Background Job {job.job_id} blocked: {exc}"
-                return json.dumps(
+                return _envelope(
                     {
                         "tool": "human_ask",
                         "status": "blocked",
@@ -197,12 +215,13 @@ def _run_tool_unserialized(args: dict[str, Any]) -> str:
                         "cancelled": True,
                         "blocked": True,
                     },
-                    ensure_ascii=False,
+                    False,
+                    status="denied",
                 )
             cancelled = user_reply.strip().lower() in {"c", "cancel"}
             if not cancelled:
                 user_reply = resolve_choice_reply(user_reply, choices)
-            return json.dumps(
+            return _envelope(
                 {
                     "tool": "human_ask",
                     "status": "cancelled" if cancelled else "completed",
@@ -214,12 +233,13 @@ def _run_tool_unserialized(args: dict[str, Any]) -> str:
                     ),
                     "cancelled": cancelled,
                 },
-                ensure_ascii=False,
+                not cancelled,
+                status="cancelled" if cancelled else None,
             )
 
     def _error_result(error_message: str) -> str:
-        """Return JSON when the host did not initialize human_ask callbacks."""
-        return json.dumps(
+        """Envelope when the host did not initialize human_ask callbacks."""
+        return _envelope(
             {
                 "tool": "human_ask",
                 "message": message,
@@ -228,7 +248,8 @@ def _run_tool_unserialized(args: dict[str, Any]) -> str:
                 "cancelled": True,
                 "error": error_message,
             },
-            ensure_ascii=False,
+            False,
+            status="denied",
         )
 
     # Non-interactive mode has no stdin/UI consumer. Never block waiting
@@ -269,7 +290,7 @@ def _run_tool_unserialized(args: dict[str, Any]) -> str:
             "cancelled": False,
             "non_interactive_skipped": True,
         }
-        return json.dumps(payload, ensure_ascii=False)
+        return _envelope(payload, False, status="policy")
 
     # Auto-pilot normally skips interaction.  A tool can opt into an
     # absolute confirmation via enterprise-policy.yaml.
@@ -308,7 +329,7 @@ def _run_tool_unserialized(args: dict[str, Any]) -> str:
             "cancelled": False,
             "auto_pilot_skipped": True,
         }
-        return json.dumps(payload, ensure_ascii=False)
+        return _envelope(payload, False, status="policy")
 
     # Stop + erase the spinner first, otherwise the title sticks
     # to the spinner frame like "⠧ [LLM:auto] ...=== Human request ===".
@@ -356,33 +377,53 @@ def _run_tool_unserialized(args: dict[str, Any]) -> str:
         )
 
     if cb.human_ask_active_ref is None or cb.human_ask_set_active is None:
-        return _(
-            "err.active_uninitialized",
-            default="[human_ask error] human_ask_active callbacks are not initialized.",
+        return make_std_response(
+            False,
+            _(
+                "err.active_uninitialized",
+                default="[human_ask error] human_ask_active callbacks are not initialized.",
+            ),
+            status="denied",
         )
 
     if cb.human_ask_set_queue is None:
-        return _(
-            "err.queue_uninitialized",
-            default="[human_ask error] human_ask_queue callback is not initialized.",
+        return make_std_response(
+            False,
+            _(
+                "err.queue_uninitialized",
+                default="[human_ask error] human_ask_queue callback is not initialized.",
+            ),
+            status="denied",
         )
 
     if cb.human_ask_lines_ref is None:
-        return _(
-            "err.lines_uninitialized",
-            default="[human_ask error] human_ask_lines callback is not initialized.",
+        return make_std_response(
+            False,
+            _(
+                "err.lines_uninitialized",
+                default="[human_ask error] human_ask_lines callback is not initialized.",
+            ),
+            status="denied",
         )
 
     if cb.human_ask_set_multiline_active is None:
-        return _(
-            "err.multiline_uninitialized",
-            default="[human_ask error] human_ask_multiline_active callback is not initialized.",
+        return make_std_response(
+            False,
+            _(
+                "err.multiline_uninitialized",
+                default="[human_ask error] human_ask_multiline_active callback is not initialized.",
+            ),
+            status="denied",
         )
 
     if cb.human_ask_set_password is None:
-        return _(
-            "err.password_uninitialized",
-            default="[human_ask error] human_ask_set_password callback is not initialized.",
+        return make_std_response(
+            False,
+            _(
+                "err.password_uninitialized",
+                default="[human_ask error] human_ask_set_password callback is not initialized.",
+            ),
+            status="denied",
         )
 
     # Queue dedicated to this human_ask call
@@ -390,9 +431,12 @@ def _run_tool_unserialized(args: dict[str, Any]) -> str:
 
     with cb.human_ask_lock:
         if cb.human_ask_active_ref():
-            return _(
-                "err.already_active",
-                default="[human_ask error] Another human_ask is already active.",
+            return make_std_response(
+                False,
+                _(
+                    "err.already_active",
+                    default="[human_ask error] Another human_ask is already active.",
+                ),
             )
 
         cb.human_ask_set_active(True)
@@ -456,7 +500,7 @@ def _run_tool_unserialized(args: dict[str, Any]) -> str:
             except queue.Empty:
                 with cb.human_ask_lock:
                     cb.human_ask_set_active(False)
-                return json.dumps(
+                return _envelope(
                     {
                         "tool": "human_ask",
                         "message": message,
@@ -465,7 +509,8 @@ def _run_tool_unserialized(args: dict[str, Any]) -> str:
                         "cancelled": True,
                         "timed_out": True,
                     },
-                    ensure_ascii=False,
+                    False,
+                    status="timeout",
                 )
             # The answer has been received. Release stdin ownership before
             # post-processing the reply so the CLI cannot spin waiting for
@@ -521,7 +566,9 @@ def _run_tool_unserialized(args: dict[str, Any]) -> str:
             "display_reply": display_reply,
             "cancelled": cancelled,
         }
-        return json.dumps(payload, ensure_ascii=False)
+        return _envelope(
+            payload, not cancelled, status="cancelled" if cancelled else None
+        )
 
     finally:
         with cb.human_ask_lock:

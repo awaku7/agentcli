@@ -26,6 +26,9 @@ def _ask_user(core: Any, message: str, *, password: bool = False) -> str | None:
         payload = result if isinstance(result, dict) else json.loads(result)
     except (TypeError, json.JSONDecodeError):
         return None
+    if isinstance(payload, dict) and isinstance(payload.get("d"), dict):
+        # Standard envelope: the reply lives in d.
+        payload = payload["d"]
     reply = payload.get("user_reply") if isinstance(payload, dict) else None
     return str(reply) if reply is not None else None
 

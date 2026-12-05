@@ -438,8 +438,10 @@ def test_background_human_ask_fails_closed_without_touching_foreground_prompt():
         )
         result = manager.wait(owner=_owner(), job_id=accepted["job_id"], timeout=2)
         payload = json.loads(result["result"])
-        assert payload["status"] == "blocked"
-        assert payload["cancelled"] is True
+        assert payload["ok"] is False
+        assert payload["st"] == "perm"
+        assert payload["d"]["status"] == "blocked"
+        assert payload["d"]["cancelled"] is True
         assert core.human_ask_active is False
     finally:
         core.human_ask_active = previous_active
@@ -507,8 +509,9 @@ def test_job_confirmation_broker_labels_prompt_and_returns_reply():
         fake_core.human_ask_queue.put("yes")
         result = manager.wait(owner=_owner(), job_id=accepted["job_id"], timeout=2)
         payload = json.loads(result["result"])
-        assert payload["user_reply"] == "yes"
-        assert payload["cancelled"] is False
+        assert payload["ok"] is True
+        assert payload["d"]["user_reply"] == "yes"
+        assert payload["d"]["cancelled"] is False
         assert fake_core.human_ask_active is False
         assert fake_core.human_ask_job_id is None
     finally:

@@ -21,6 +21,10 @@ def test_non_interactive_mode_human_ask_does_not_wait(monkeypatch) -> None:
     from uagent.tools.human_ask_tool import run_tool
 
     result = json.loads(run_tool({"message": "continue?"}))
-    assert result["non_interactive_skipped"] is True
-    assert result["cancelled"] is False
-    assert result["user_reply"] == ""
+    # Standard envelope: the original payload lives under d.
+    assert result["ok"] is False
+    assert result["st"] == "pol"
+    payload = result["d"]
+    assert payload["non_interactive_skipped"] is True
+    assert payload["cancelled"] is False
+    assert payload["user_reply"] == ""

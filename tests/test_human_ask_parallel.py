@@ -1,9 +1,22 @@
 from __future__ import annotations
 
+import json
+
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
 from uagent.tools import human_ask_tool
+
+
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
 
 
 def test_parallel_human_asks_are_serialized(monkeypatch):
@@ -47,7 +60,6 @@ def test_parallel_human_asks_are_serialized(monkeypatch):
 
 
 def test_human_ask_exposes_and_clears_question_message(monkeypatch):
-    import json
     import queue as queue_module
 
     from uagent.tools.context import ToolCallbacks
@@ -86,7 +98,7 @@ def test_human_ask_exposes_and_clears_question_message(monkeypatch):
         answer_queue = state["queue"]
         assert isinstance(answer_queue, queue_module.Queue)
         answer_queue.put("main")
-        result = json.loads(future.result(timeout=5))
+        result = _payload(future.result(timeout=5))
 
     assert result["user_reply"] == "main"
     assert state["message"] == ""
@@ -120,7 +132,6 @@ def test_resolve_choice_reply_maps_numbers_and_labels():
 
 
 def test_human_ask_choices_end_to_end(monkeypatch):
-    import json
     import queue as queue_module
 
     from uagent.tools.context import ToolCallbacks
@@ -169,7 +180,7 @@ def test_human_ask_choices_end_to_end(monkeypatch):
         answer_queue = state["queue"]
         assert isinstance(answer_queue, queue_module.Queue)
         answer_queue.put("2")
-        result = json.loads(future.result(timeout=5))
+        result = _payload(future.result(timeout=5))
 
     assert result["user_reply"] == "Blue"
     assert result["choices"] == ["Red", "Blue"]

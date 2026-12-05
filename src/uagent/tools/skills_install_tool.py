@@ -109,6 +109,9 @@ def _ask_install_confirmation(prompt: str) -> str | None:
         from .human_ask_tool import run_tool as human_ask
 
         res = json.loads(human_ask({"message": prompt}))
+        if isinstance(res, dict) and isinstance(res.get("d"), dict):
+            # Standard envelope: the reply lives in d.
+            res = res["d"]
         return str(res.get("user_reply") or "")
     except Exception:
         return "n"
