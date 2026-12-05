@@ -180,6 +180,8 @@ Table of Contents
       announces (Section 6).
    o  "params.agentUuid" is the agent UUID (Section 5).  It MUST match
       the UUID used in the agent's SSDP announcements.
+   o  "params.tokenPairing", when present with the value true,
+      declares that the agent offers token pairing (Section 8).
 
    So that a client can tell what it found, the Agent Card of a
    conforming agent:
@@ -343,10 +345,12 @@ Table of Contents
        reference to the credential to use with this agent (an
        identifier in the client's credential store).
 
-   Credentials themselves MUST NOT be carried in SSDP messages, MUST
-   NOT be requested from, or sent to, a discovered address as part of
-   discovery or registration, and MUST NOT be stored in the registry
-   entry; only the reference is stored.
+   Credentials themselves MUST NOT be carried in SSDP messages and
+   MUST NOT be stored in the registry entry; only the reference is
+   stored.  A credential MUST NOT be requested from, or sent to, a
+   discovered address as part of discovery or registration either,
+   with one exception: token pairing (below) may deliver the agent's
+   token to the registering client, under the bounds stated there.
 
    Short confirmation code:
       A SHA-256 fingerprint is not something a user can compare by
@@ -367,6 +371,35 @@ Table of Contents
    credential, or select an existing one, as part of registration,
    rather than leaving a missing credential to be discovered at
    first use (Section 9).
+
+   Token pairing:
+      Copying a bearer token by hand is the part of registration
+      users most often get wrong, so an agent MAY offer token
+      pairing, declared by the "tokenPairing" parameter (Section 4).
+      An agent that offers pairing generates a pairing code when it
+      starts: a random value of at least eight decimal digits, shown
+      in the agent's user interface or log and valid only for that
+      run of the agent.  The code is a secret held by the agent: it
+      MUST NOT be derivable from the Agent Card, MUST NOT be carried
+      in SSDP messages, and is not the confirmation code -- the
+      confirmation code is derived from the public card and
+      authorizes nothing.
+
+      To pair, the user reads the pairing code at the agent and
+      enters it in the client's registration flow.  The client sends
+      the code to the agent's pairing endpoint (POST /pairing/claim,
+      with a request body that is a JSON object holding a single
+      "code" string) in a direct request, never over the discovery
+      path.  If the code matches and has not been claimed, the agent
+      responds with a JSON object that carries its bearer token in
+      "token", and the client stores the token in its credential
+      store exactly as if the user had supplied it (step 4 above).
+      A code MUST be claimable exactly once.  An agent MUST reject a
+      wrong code, MUST stop accepting claims after a small number of
+      wrong codes (five is RECOMMENDED) until it restarts, and MUST
+      NOT offer the endpoint while advertisement is not enabled.  A
+      failed claim leaves the registration in place; the user can
+      still supply the credential by hand.
 
    Manual registration:
       Multicast does not reach everywhere; some wireless networks
@@ -510,6 +543,18 @@ Table of Contents
    possible values and proves nothing by itself; it exists so that a
    human can compare the code on two screens.  It never replaces the
    fingerprint of record or authentication at use time.
+
+   Token pairing (Section 8) is the single place a credential moves
+   under this extension, and it is bounded accordingly: the pairing
+   code is a random secret shown only at the agent, a claim succeeds
+   exactly once, and wrong guesses lock pairing until the agent
+   restarts.  A network peer that learns the code before the
+   intended client claims it can take the token instead; an operator
+   who does not accept that risk leaves pairing undeclared and
+   supplies credentials by hand.  The token itself crosses the local
+   network in the claim response, as it does when a user copies it
+   between two of their own machines on the same network;
+   deployments that require more use base A2A over HTTPS.
 
    Advertisement is intentionally public, and it discloses facts:
    that an agent runs on this host, its vendor, and, in the SERVER

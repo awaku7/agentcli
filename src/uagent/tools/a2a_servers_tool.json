@@ -22,6 +22,7 @@
     "param.set_default.description": "(add) 既定プロファイルとして設定します。",
     "param.timeout_s.description": "プロファイルのタイムアウト（秒）。",
     "param.token.description": "Bearerトークン。",
+    "param.pairing_code.description": "サーバーの画面に表示される1回限りのペアリングコード（register用）。サーバーのトークンと交換します。token を指定した場合は無視されます。",
     "tool.description": "A2Aサーバープロファイルを管理。ローカルツールで代替不可の場合のみ使用。",
     "x_search_terms": [
       "a2a_servers",
@@ -61,6 +62,7 @@
     "param.set_default.description": "(agregar) Establecer como perfil predeterminado.",
     "param.timeout_s.description": "Tiempo de espera del perfil en segundos.",
     "param.token.description": "Token al portador.",
+    "param.pairing_code.description": "Código de emparejamiento de un solo uso que se muestra en la consola del servidor (register). Se intercambia por el token del servidor; se ignora si se da un token.",
     "tool.description": "Administrar perfiles de servidor A2A. Úselo sólo cuando ninguna herramienta local pueda sustituirlo.",
     "x_search_terms": [
       "a2a_servers",
@@ -100,6 +102,7 @@
     "param.set_default.description": "(ajouter) Définir comme profil par défaut.",
     "param.timeout_s.description": "Délai d'expiration du profil en secondes.",
     "param.token.description": "Jeton du porteur.",
+    "param.pairing_code.description": "Code d'appairage à usage unique affiché sur la console du serveur (register). Échangé contre le jeton du serveur ; ignoré si un jeton est fourni.",
     "tool.description": "Gérer les profils de serveur A2A. À utiliser uniquement lorsqu'aucun outil local ne peut le remplacer.",
     "x_search_terms": [
       "a2a_servers",
@@ -139,6 +142,7 @@
     "param.set_default.description": "(add) 기본 프로필로 설정.",
     "param.timeout_s.description": "프로필 타임아웃(초).",
     "param.token.description": "Bearer 토큰.",
+    "param.pairing_code.description": "서버 콘솔에 표시되는 일회용 페어링 코드(register용)입니다. 서버 토큰과 교환되며, 토큰이 주어지면 무시됩니다.",
     "tool.description": "A2A 서버 프로필 관리. 로컬 도구로 대체 불가능한 경우에만 사용.",
     "x_search_terms": [
       "a2a_servers",
@@ -178,6 +182,7 @@
     "param.set_default.description": "(hinzufügen) Als Standardprofil festlegen.",
     "param.timeout_s.description": "Profil-Timeout in Sekunden.",
     "param.token.description": "Inhabertoken.",
+    "param.pairing_code.description": "Einmaliger Pairing-Code, der auf der Serverkonsole angezeigt wird (register). Wird gegen das Server-Token getauscht; wird ignoriert, wenn ein Token angegeben ist.",
     "tool.description": "A2A-Serverprofile im uagent-Statusverzeichnis (~/.uag/a2a/a2a_servers.",
     "x_search_terms": [
       "a2a_servers",
@@ -217,6 +222,7 @@
     "param.set_default.description": "(aggiungi) Imposta come profilo predefinito.",
     "param.timeout_s.description": "Timeout del profilo in secondi.",
     "param.token.description": "Gettone al portatore.",
+    "param.pairing_code.description": "Codice di abbinamento monouso mostrato sulla console del server (register). Viene scambiato con il token del server; ignorato se viene fornito un token.",
     "tool.description": "Gestisci i profili del server A2A. Utilizzare solo quando nessuno strumento locale può sostituirlo.",
     "x_search_terms": [
       "a2a_servers",
@@ -256,6 +262,7 @@
     "param.set_default.description": "(добавить) Установить в качестве профиля по умолчанию.",
     "param.timeout_s.description": "Таймаут профиля в секундах.",
     "param.token.description": "Токен носителя.",
+    "param.pairing_code.description": "Одноразовый код сопряжения, показанный на консоли сервера (register). Обменивается на токен сервера; игнорируется, если токен указан.",
     "tool.description": "Управляйте профилями сервера A2A в каталоге состояния uagent (~/.",
     "x_search_terms": [
       "a2a_servers",
@@ -295,6 +302,7 @@
     "param.set_default.description": "(adicionar) Definir como perfil padrão.",
     "param.timeout_s.description": "Tempo limite do perfil em segundos.",
     "param.token.description": "Token ao portador.",
+    "param.pairing_code.description": "Código de pareamento de uso único exibido no console do servidor (register). Trocado pelo token do servidor; ignorado quando um token é fornecido.",
     "tool.description": "Gerencie perfis de servidor A2A. Use somente quando nenhuma ferramenta local puder substituir.",
     "x_search_terms": [
       "a2a_servers",
@@ -334,6 +342,7 @@
     "param.set_default.description": "(adicionar) Definir como perfil padrão.",
     "param.timeout_s.description": "Tempo limite do perfil em segundos.",
     "param.token.description": "Token ao portador.",
+    "param.pairing_code.description": "Código de emparelhamento de uso único apresentado na consola do servidor (register). Trocado pelo token do servidor; ignorado quando é fornecido um token.",
     "tool.description": "Gerencie perfis de servidor A2A no diretório de estado uagent (~/.",
     "x_search_terms": [
       "a2a_servers",
@@ -373,6 +382,7 @@
     "param.set_default.description": "(tambahkan) Ditetapkan sebagai profil default.",
     "param.timeout_s.description": "Batas waktu profil dalam hitungan detik.",
     "param.token.description": "Token pembawa.",
+    "param.pairing_code.description": "Kode pemasangan sekali pakai yang ditampilkan di konsol server (register). Ditukar dengan token server; diabaikan jika token diberikan.",
     "tool.description": "Kelola profil server A2A di direktori status uagent (~/.",
     "x_search_terms": [
       "a2a_servers",
@@ -412,6 +422,7 @@
     "param.set_default.description": "(thêm) Đặt làm hồ sơ mặc định.",
     "param.timeout_s.description": "Thời gian chờ của hồ sơ tính bằng giây.",
     "param.token.description": "Mã thông báo mang.",
+    "param.pairing_code.description": "Mã ghép nối một lần hiển thị trên bảng điều khiển máy chủ (register). Được đổi lấy mã thông báo của máy chủ; bị bỏ qua khi đã cung cấp mã thông báo.",
     "tool.description": "Quản lý cấu hình máy chủ A2A trong thư mục trạng thái uagent (~/.",
     "x_search_terms": [
       "a2a_servers",
@@ -451,6 +462,7 @@
     "param.set_default.description": "(dodaj) Ustaw jako profil domyślny.",
     "param.timeout_s.description": "Limit czasu profilu w sekundach.",
     "param.token.description": "Token okaziciela.",
+    "param.pairing_code.description": "Jednorazowy kod parowania wyświetlany na konsoli serwera (register). Wymieniany na token serwera; ignorowany, gdy podano token.",
     "tool.description": "Zarządzaj profilami serwerów A2A w katalogu stanu uagent (~/.",
     "x_search_terms": [
       "a2a_servers",
@@ -490,6 +502,7 @@
     "param.set_default.description": "(जोड़ें) डिफ़ॉल्ट प्रोफ़ाइल के रूप में सेट करें।",
     "param.timeout_s.description": "सेकंड में प्रोफ़ाइल टाइमआउट.",
     "param.token.description": "वाहक टोकन।",
+    "param.pairing_code.description": "सर्वर कंसोल पर दिखाया गया एक बार का पेयरिंग कोड (register)। सर्वर टोकन से बदला जाता है; टोकन दिए जाने पर अनदेखा किया जाता है।",
     "tool.description": "यूएजेंट स्टेट डीआईआर (~/.uag/a2a/a2a_servers.",
     "x_search_terms": [
       "a2a_servers",
@@ -529,6 +542,7 @@
     "param.set_default.description": "(إضافة) تعيين كملف تعريف افتراضي.",
     "param.timeout_s.description": "مهلة الملف الشخصي بالثواني.",
     "param.token.description": "الرمز المميز لحامله.",
+    "param.pairing_code.description": "رمز إقران لمرة واحدة يظهر على وحدة تحكم الخادم (register). يُستبدل برمز الخادم؛ ويُتجاهل عند تقديم رمز.",
     "tool.description": "إدارة ملفات تعريف خوادم A2A في دليل حالة uagent (~/.",
     "x_search_terms": [
       "a2a_servers",
@@ -568,6 +582,7 @@
     "param.set_default.description": "(add) Ange som standardprofil.",
     "param.timeout_s.description": "Profilens timeout i sekunder.",
     "param.token.description": "Bärartoken.",
+    "param.pairing_code.description": "Engångs parningskod som visas på serverkonsolen (register). Byts mot serverns token; ignoreras om en token anges.",
     "tool.description": "Hantera A2A-serverprofiler i uagent-statuskatalogen (~/.",
     "x_search_terms": [
       "a2a_servers",
@@ -607,6 +622,7 @@
     "param.set_default.description": "(ongeza) Weka kama wasifu chaguomsingi.",
     "param.timeout_s.description": "Muda wa wasifu umekwisha kwa sekunde.",
     "param.token.description": "Tokeni ya mbebaji.",
+    "param.pairing_code.description": "Msimbo wa kuoanisha wa mara moja unaoonyeshwa kwenye konsoli ya seva (register). Hubadilishwa kwa tokeni ya seva; hupuuzwa ikiwa tokeni imetolewa.",
     "tool.description": "Dhibiti wasifu za seva za A2A kwenye saraka ya hali ya uagent (~/.",
     "x_search_terms": [
       "a2a_servers",
@@ -646,6 +662,7 @@
     "param.set_default.description": "(add) Sett som standardprofil.",
     "param.timeout_s.description": "Tidsavbrudd for profil i sekunder.",
     "param.token.description": "Bærer-token.",
+    "param.pairing_code.description": "Engangs paringskode som vises på serverkonsollen (register). Byttes mot serverens token; ignoreres når et token er oppgitt.",
     "tool.description": "Administrer A2A-serverprofiler i uagent-statuskatalogen (~/.",
     "x_search_terms": [
       "a2a_servers",
@@ -685,6 +702,7 @@
     "param.set_default.description": "(toevoegen) Instellen als standaardprofiel.",
     "param.timeout_s.description": "Profieltime-out in seconden.",
     "param.token.description": "Dragertoken.",
+    "param.pairing_code.description": "Eenmalige koppelcode die op de serverconsole wordt getoond (register). Wordt ingewisseld voor het servertoken; genegeerd als er een token is opgegeven.",
     "tool.description": "Beheer A2A-serverprofielen onder de uagent state-map (~/.",
     "x_search_terms": [
       "a2a_servers",
@@ -724,6 +742,7 @@
     "param.set_default.description": "(add) Aseta oletusprofiiliksi.",
     "param.timeout_s.description": "Profiilin aikakatkaisu sekunneissa.",
     "param.token.description": "Kantajatunnus.",
+    "param.pairing_code.description": "Palvelinkonsolissa näkyvä kertakäyttöinen parituskoodi (register). Vaihdetaan palvelimen tunnukseen; ohitetaan, jos tunnus annetaan.",
     "tool.description": "Hallitse A2A-palvelinprofiileja uagentin tilahakemistossa (~/.",
     "x_search_terms": [
       "a2a_servers",
@@ -763,6 +782,7 @@
     "param.set_default.description": "(přidat) Nastavit jako výchozí profil.",
     "param.timeout_s.description": "Časový limit profilu v sekundách.",
     "param.token.description": "Token na doručitele.",
+    "param.pairing_code.description": "Jednorázový párovací kód zobrazený na konzoli serveru (register). Vymění se za token serveru; pokud je token zadán, ignoruje se.",
     "tool.description": "Spravuje profily A2A serverů v adresáři stavu uagent (~/.",
     "x_search_terms": [
       "a2a_servers",
@@ -802,6 +822,7 @@
     "param.set_default.description": "(додати) Встановити як профіль за замовчуванням.",
     "param.timeout_s.description": "Час очікування профілю в секундах.",
     "param.token.description": "Токен носія.",
+    "param.pairing_code.description": "Одноразовий код сполучення, показаний на консолі сервера (register). Обмінюється на токен сервера; ігнорується, якщо токен указано.",
     "tool.description": "Керує профілями серверів A2A в каталозі стану uagent (~/.",
     "x_search_terms": [
       "a2a_servers",
@@ -841,6 +862,7 @@
     "param.set_default.description": "(ekle) Varsayılan profil olarak ayarla.",
     "param.timeout_s.description": "Saniye cinsinden profil zaman aşımı.",
     "param.token.description": "Taşıyıcı belirteci.",
+    "param.pairing_code.description": "Sunucu konsolunda gösterilen tek kullanımlık eşleştirme kodu (register). Sunucu belirteciyle değiştirilir; belirteç verilirse yok sayılır.",
     "tool.description": "uagent durumu dizini (~/.uag/a2a/a2a_servers.",
     "x_search_terms": [
       "a2a_servers",
@@ -880,6 +902,7 @@
     "param.set_default.description": "(add) ตั้งเป็นโปรไฟล์เริ่มต้น.",
     "param.timeout_s.description": "หมดเวลาโปรไฟล์ (วินาที).",
     "param.token.description": "โทเค็นผู้ถือ",
+    "param.pairing_code.description": "รหัสจับคู่แบบใช้ครั้งเดียวที่แสดงบนคอนโซลของเซิร์ฟเวอร์ (register) แลกกับโทเค็นของเซิร์ฟเวอร์ หากระบุโทเค็นจะถูกละเว้น",
     "tool.description": "จัดการโปรไฟล์เซิร์ฟเวอร์ A2A ในไดเรกทอรีสถานะของ uagent (~/.",
     "x_search_terms": [
       "a2a_servers",
@@ -919,6 +942,7 @@
     "param.set_default.description": "（add）设为默认设置。",
     "param.timeout_s.description": "设置超时（秒）。",
     "param.token.description": "Bearer令牌。",
+    "param.pairing_code.description": "服务器控制台上显示的一次性配对码（register）。用于交换服务器令牌；如果已提供令牌则忽略。",
     "tool.description": "管理A2A服务器配置文件。仅在无本地工具可替代时使用。",
     "x_search_terms": [
       "a2a_servers",
@@ -958,6 +982,7 @@
     "param.set_default.description": "（add）設為預設設定檔。",
     "param.timeout_s.description": "設定檔逾時（秒）。",
     "param.token.description": "Bearer令牌。",
+    "param.pairing_code.description": "伺服器主控台上顯示的一次性配對碼（register）。用於交換伺服器權杖；如果已提供權杖則忽略。",
     "tool.description": "管理A2A服务器配置文件。仅在无本地工具可替代时使用。",
     "x_search_terms": [
       "a2a_servers",
@@ -997,6 +1022,7 @@
     "param.set_default.description": "(যোগ করুন) ডিফল্ট প্রোফাইল হিসাবে সেট করুন৷",
     "param.timeout_s.description": "প্রোফাইলের টাইমআউট (সেকেন্ড)।",
     "param.token.description": "বহনকারী টোকেন।",
+    "param.pairing_code.description": "সার্ভার কনসোলে দেখানো একবারের পেয়ারিং কোড (register)। সার্ভার টোকেনের সাথে বিনিময় করা হয়; টোকেন দেওয়া হলে উপেক্ষা করা হয়।",
     "tool.description": "uagent state dir (~/.uag/a2a/a2a_servers.",
     "x_search_terms": [
       "a2a_servers",
@@ -1036,6 +1062,7 @@
     "param.set_default.description": "(افزودن) به عنوان نمایه پیش فرض تنظیم شود.",
     "param.timeout_s.description": "مهلت پروفایل (ثانیه).",
     "param.token.description": "توکن حامل.",
+    "param.pairing_code.description": "کد جفت‌سازی یک‌بارمصرف که روی کنسول سرور نمایش داده می‌شود (register). با توکن سرور مبادله می‌شود؛ اگر توکن داده شود نادیده گرفته می‌شود.",
     "tool.description": "پروفایل‌های سرور A2A را در پوشهٔ وضعیت uagent (~/.uag/a2a/a2a_servers.",
     "x_search_terms": [
       "a2a_servers",
@@ -1075,6 +1102,7 @@
     "param.set_default.description": "(нэмэх) Өгөгдмөл профайлаар тохируулах.",
     "param.timeout_s.description": "Профайлын хугацаа (секунд).",
     "param.token.description": "Тэмдэглэгээний токен.",
+    "param.pairing_code.description": "Серверийн консол дээр харагдах нэг удаагийн хослуулах код (register). Серверийн токеноор солигдоно; токен өгсөн бол тоохгүй.",
     "tool.description": "uagent-ийн state dir (~/.uag/a2a/a2a_servers.",
     "x_search_terms": [
       "a2a_servers",
@@ -1114,6 +1142,7 @@
     "param.set_default.description": "(जोडा) डीफॉल्ट प्रोफाइल म्हणून सेट करा.",
     "param.timeout_s.description": "प्रोफाइल टाइमआउट (सेकंद).",
     "param.token.description": "बेअरर टोकन.",
+    "param.pairing_code.description": "सर्व्हर कन्सोलवर दाखवलेला एकवेळचा पेअरिंग कोड (register)। सर्व्हर टोकनशी बदलला जातो; टोकन दिल्यास दुर्लक्ष केले जाते.",
     "tool.description": "uagent state dir (~/.uag/a2a/a2a_servers.",
     "x_search_terms": [
       "a2a_servers",
@@ -1153,6 +1182,7 @@
     "param.set_default.description": "(προσθήκη) Ορισμός ως προεπιλεγμένο προφίλ.",
     "param.timeout_s.description": "Λήξη χρονικού ορίου προφίλ σε δευτερόλεπτα.",
     "param.token.description": "Κουπόνι φορέα.",
+    "param.pairing_code.description": "Κωδικός σύζευξης μίας χρήσης που εμφανίζεται στην κονσόλα του διακομιστή (register). Ανταλλάσσεται με το διακριτικό του διακομιστή· αγνοείται αν δοθεί διακριτικό.",
     "tool.description": "Διαχείριση προφίλ διακομιστή A2A. Χρησιμοποιήστε μόνο όταν κανένα τοπικό εργαλείο δεν μπορεί να αντικαταστήσει.",
     "x_search_terms": [
       "a2a_servers",
@@ -1192,6 +1222,7 @@
     "param.set_default.description": "(הוסף) הגדר כפרופיל ברירת מחדל.",
     "param.timeout_s.description": "זמן קצוב לפרופיל בשניות.",
     "param.token.description": "אסימון נושא.",
+    "param.pairing_code.description": "קוד צימוד חד-פעמי המוצג במסוף השרת (register). מוחלף באסימון השרת; אם ניתן אסימון, הוא מתעלם.",
     "tool.description": "ניהול פרופילי שרת A2A. השתמש רק כאשר אין כלי מקומי שיכול להחליף.",
     "x_search_terms": [
       "a2a_servers",
@@ -1231,6 +1262,7 @@
     "param.set_default.description": "(hozzáadás) Beállítás alapértelmezett profilként.",
     "param.timeout_s.description": "A profil időtúllépése másodpercben.",
     "param.token.description": "Bemutató jelző.",
+    "param.pairing_code.description": "A kiszolgálókonzolon megjelenő egyszeri párosítási kód (register). A kiszolgáló tokenjére cserélődik; ha tokent ad meg, figyelmen kívül marad.",
     "tool.description": "Az A2A szerverprofilok kezelése. Csak akkor használja, ha semmilyen helyi eszköz nem helyettesítheti.",
     "x_search_terms": [
       "a2a_servers",
@@ -1270,6 +1302,7 @@
     "param.set_default.description": "(adăugați) Setați ca profil implicit.",
     "param.timeout_s.description": "Timeout profil în secunde.",
     "param.token.description": "Jeton de purtător.",
+    "param.pairing_code.description": "Cod de asociere unic afișat pe consola serverului (register). Schimbat cu tokenul serverului; ignorat dacă este furnizat un token.",
     "tool.description": "Gestionați profilurile serverului A2A. Utilizați numai atunci când niciun instrument local nu poate înlocui.",
     "x_search_terms": [
       "a2a_servers",
@@ -1309,6 +1342,7 @@
     "param.set_default.description": "(idagdag) Itakda bilang default na profile.",
     "param.timeout_s.description": "Timeout ng profile sa ilang segundo.",
     "param.token.description": "Token ng maydala.",
+    "param.pairing_code.description": "Isang beses na pairing code na ipinapakita sa console ng server (register). Ipinapalit sa token ng server; binabalewala kung may ibinigay na token.",
     "tool.description": "Pamahalaan ang A2A na mga profile ng server. Gamitin lamang kapag walang lokal na tool ang maaaring palitan.",
     "x_search_terms": [
       "a2a_servers",
@@ -1348,6 +1382,7 @@
     "param.set_default.description": "(tambah) Tetapkan sebagai profil lalai.",
     "param.timeout_s.description": "Tamat masa profil dalam beberapa saat.",
     "param.token.description": "Token pembawa.",
+    "param.pairing_code.description": "Kod gandingan sekali guna yang ditunjukkan pada konsol pelayan (register). Ditukar dengan token pelayan; diabaikan jika token diberikan.",
     "tool.description": "Urus A2A profil pelayan. Gunakan hanya apabila tiada alat tempatan boleh menggantikan.",
     "x_search_terms": [
       "a2a_servers",
@@ -1387,6 +1422,7 @@
     "param.set_default.description": "(tilføj) Indstil som standardprofil.",
     "param.timeout_s.description": "Profil timeout i sekunder.",
     "param.token.description": "Bærertegn.",
+    "param.pairing_code.description": "Engangsparringskode vist på serverkonsollen (register). Ombyttes til serverens token; ignoreres, hvis et token angives.",
     "tool.description": "Administrer A2A serverprofiler. Brug kun, når intet lokalt værktøj kan erstatte.",
     "x_search_terms": [
       "a2a_servers",
@@ -1426,6 +1462,7 @@
     "param.set_default.description": "(legg til) Angi som standardprofil.",
     "param.timeout_s.description": "Tidsavbrudd for profil i sekunder.",
     "param.token.description": "Bærertegn.",
+    "param.pairing_code.description": "Eingongs paringskode vist på serverkonsollen (register). Blir bytt mot serveren sitt token; blir ignorert om eit token er oppgitt.",
     "tool.description": "Administrer A2A serverprofiler. Bruk kun når ingen lokalt verktøy kan erstatte.",
     "x_search_terms": [
       "a2a_servers",

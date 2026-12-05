@@ -60,6 +60,8 @@ from .discovery import (
     advertise_subnets,
     load_or_create_identity,
     note_agent_start,
+    pairing_gate,
+    pairing_supported,
 )
 from .engine import run_once
 from .errors import A2AHttpError, aip193_error
@@ -486,6 +488,7 @@ def build_app(
                         "params": {
                             "serviceType": SSDP_SERVICE_TYPE,
                             "agentUuid": _card_agent_uuid(),
+                            **({"tokenPairing": True} if pairing_supported() else {}),
                         },
                     }
                 ],
@@ -519,6 +522,60 @@ def build_app(
         # The extended card is the authenticated form of the agent
         # card; it carries the same standard content.
         return _agent_card_payload()
+
+    @app.post("/pairing/claim")
+    async def pairing_claim(payload: dict[str, Any]) -> dict[str, Any]:
+        # UPnP discovery extension, Section 8: exchange the one-time
+        # pairing code shown on this server's console for the server's
+        # bearer token, so registration does not need the token copied
+        # by hand. The endpoint is unauthenticated by design -- the
+        # code itself is the credential -- and is bounded instead: it
+        # exists only while discovery advertisement is opted in, a
+        # code can be claimed exactly once, and a few wrong guesses
+        # lock pairing until the server restarts.
+        if not pairing_supported():
+            raise A2AHttpError(
+                status_code=404,
+                code="NOT_FOUND",
+                message="Token pairing is not enabled on this agent.",
+            )
+        outcome = pairing_gate().claim(str((payload or {}).get("code") or ""))
+        if outcome == "claimed":
+            raise A2AHttpError(
+                status_code=409,
+                code="CONFLICT",
+                message="The pairing code was already claimed.",
+            )
+        if outcome == "locked":
+            raise A2AHttpError(
+                status_code=429,
+                code="RESOURCE_EXHAUSTED",
+                message="Too many wrong pairing codes; restart the agent to issue a new one.",
+            )
+        if outcome != "ok":
+            raise A2AHttpError(
+                status_code=403,
+                code="PERMISSION_DENIED",
+                message="The pairing code does not match.",
+            )
+        from starlette.concurrency import run_in_threadpool
+
+        from ..auth import CredentialKind, resolve_credential_secret
+
+        secret = await run_in_threadpool(
+            resolve_credential_secret,
+            "a2a/default",
+            kind=CredentialKind.A2A,
+            store=app.state.credential_store,
+            env_names=("UAGENT_A2A_TOKEN",),
+        )
+        if not secret:
+            raise A2AHttpError(
+                status_code=503,
+                code="UNAVAILABLE",
+                message="This agent has no bearer token configured.",
+            )
+        return {"token": str(secret)}
 
     # A continued context replays at most this many earlier tasks, so a
     # long-lived conversation cannot grow the prompt without bound.
@@ -1347,6 +1404,25 @@ def _print_confirmation_code(host: str, port: int) -> None:
     threading.Thread(target=_run, name="a2a-confirmation-code", daemon=True).start()
 
 
+def _print_pairing_code() -> None:
+    """Show the one-time token pairing code on the server console.
+
+    Printed only while discovery advertisement is opted in (pairing
+    is part of that opt-in). The operator reads the code here and the
+    person registering this agent types it into the register call;
+    the code is claimed once and then never works again.
+    """
+    import sys
+
+    if not pairing_supported():
+        return
+    print(
+        f"[a2a] pairing_code={pairing_gate().code}",
+        file=sys.stderr,
+        flush=True,
+    )
+
+
 def main(argv: Optional[list[str]] = None) -> None:
     import sys
 
@@ -1585,6 +1661,11 @@ def main(argv: Optional[list[str]] = None) -> None:
 
     if int(args.port) > 0:
         _print_confirmation_code(str(args.host), int(args.port))
+    # The pairing code does not depend on the listen port (the
+    # operator reads it here and it is typed into the register call),
+    # so print it even for --port 0, where the Agent Card still
+    # declares tokenPairing and /pairing/claim stays enabled.
+    _print_pairing_code()
 
     from ..runtime.process_registry import tracked_process
 

@@ -122,6 +122,21 @@ class A2AClient:
         r.raise_for_status()
         return r.json()
 
+    def claim_pairing_token(self, code: str) -> str:
+        """Exchange a one-time pairing code for the server's bearer token.
+
+        UPnP discovery extension, Section 8. The request carries no
+        authorization header: the code -- read by the operator on the
+        server console and typed into the register call -- is itself
+        the credential, and the server accepts it exactly once.
+        """
+        r = self._client.post("/pairing/claim", json={"code": str(code)})
+        r.raise_for_status()
+        token = r.json().get("token")
+        if not token:
+            raise ValueError("pairing claim returned no token")
+        return str(token)
+
     def send_message(
         self,
         *,

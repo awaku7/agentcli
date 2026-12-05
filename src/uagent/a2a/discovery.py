@@ -204,3 +204,74 @@ def advertise_interfaces() -> list[str]:
 def advertise_subnets() -> list[str]:
     """Subnets the operator restricts advertisement to (empty = all)."""
     return _env_list("UAGENT_A2A_DISCOVERY_SUBNETS")
+
+
+# ---------------------------------------------------------------------------
+# Token pairing (extension Section 8)
+#
+# Registration used to require the operator to copy the server's
+# bearer token into the client by hand. Pairing replaces the copying:
+# the server operator reads a one-time pairing code on the server
+# console, the registering user types it into the register call, and
+# the client exchanges it for the token over a direct request. The
+# code is a server-side random secret -- unlike the confirmation
+# code, which is derived from the public card and proves nothing
+# about who is asking -- so it never travels the SSDP discovery path
+# and is never derivable from the card. A code can be claimed once,
+# and a handful of wrong guesses locks pairing until the server
+# restarts (which issues a fresh code).
+
+PAIRING_MAX_FAILURES = 5
+
+
+class PairingGate:
+    """The per-boot pairing code and its one-shot claim state."""
+
+    def __init__(self, code: str | None = None) -> None:
+        import secrets
+        import threading
+
+        self._code = code or f"{secrets.randbelow(100_000_000):08d}"
+        self._claimed = False
+        self._failures = 0
+        self._lock = threading.Lock()
+
+    @property
+    def code(self) -> str:
+        return self._code
+
+    def claim(self, presented: str) -> str:
+        """Try to claim the token with ``presented``.
+
+        Returns "ok" (this caller may receive the token), "wrong"
+        (bad code), "claimed" (the code was already used), or
+        "locked" (too many wrong guesses; restart re-issues).
+        """
+        import hmac
+
+        with self._lock:
+            if self._claimed:
+                return "claimed"
+            if self._failures >= PAIRING_MAX_FAILURES:
+                return "locked"
+            if hmac.compare_digest(str(presented or "").strip(), self._code):
+                self._claimed = True
+                return "ok"
+            self._failures += 1
+            return "wrong"
+
+
+_PAIRING_GATE: PairingGate | None = None
+
+
+def pairing_gate() -> PairingGate:
+    """The process-wide pairing gate (one code per server run)."""
+    global _PAIRING_GATE
+    if _PAIRING_GATE is None:
+        _PAIRING_GATE = PairingGate()
+    return _PAIRING_GATE
+
+
+def pairing_supported() -> bool:
+    """Pairing is part of the discovery opt-in: no advertisement, no pairing."""
+    return advertise_enabled()

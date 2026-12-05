@@ -484,6 +484,13 @@ TOOL_SPEC: dict[str, Any] = {
                         default="Bearer token.",
                     ),
                 },
+                "pairing_code": {
+                    "type": "string",
+                    "description": _(
+                        "param.pairing_code.description",
+                        default="One-time pairing code shown on the server console (register). Exchanged for the server token so the token does not have to be copied by hand. Ignored when token is given.",
+                    ),
+                },
                 "timeout_s": {
                     "type": "integer",
                     "description": _(
@@ -895,15 +902,69 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
                 if get_bool(args, "set_default", False) or not cfg.get("default"):
                     cfg["default"] = entry_name
                 _write_cfg(cfg)
-                return _json_ok(
-                    action=plan_action,
-                    name=entry_name,
-                    agent_uuid=candidate.agent_uuid,
-                    fingerprint=candidate.fingerprint,
-                    confirmation_code=candidate.confirmation_code,
-                    credential_name=entry.get("credential_name"),
-                    default=cfg.get("default"),
-                )
+                result_fields: dict[str, Any] = {
+                    "action": plan_action,
+                    "name": entry_name,
+                    "agent_uuid": candidate.agent_uuid,
+                    "fingerprint": candidate.fingerprint,
+                    "confirmation_code": candidate.confirmation_code,
+                    "credential_name": entry.get("credential_name"),
+                    "default": cfg.get("default"),
+                }
+                pairing_base_url = str(entry.get("base_url") or "")
+            # Token pairing (extension Section 8): with a pairing
+            # code and no explicit token, exchange the code for the
+            # server's bearer token now that the registration is
+            # stored. The claim is a network call, so it runs outside
+            # the registry lock; a failed claim leaves the
+            # registration in place and reports why, and the token can
+            # still be set by hand afterwards.
+            pairing_code = get_str(args, "pairing_code", "")
+            if pairing_code and not token_plain:
+                credential_name = f"a2a/agent-{candidate.agent_uuid}"
+                try:
+                    from ..a2a.client import A2AClient
+
+                    claim_client = A2AClient(
+                        base_url=pairing_base_url, token="", timeout_sec=15
+                    )
+                    claimed_token = claim_client.claim_pairing_token(pairing_code)
+                    with _cfg_locked():
+                        cfg = _load_cfg(create_if_missing=True)
+                        # Attach the claimed token only if the
+                        # entry is still the registration the claim
+                        # was made for: another process may have
+                        # replaced the entry under the same name
+                        # while the claim was in flight, and attaching
+                        # by name alone would send this server's
+                        # token to the replacement destination (the
+                        # same revalidation verify_first_use does
+                        # for its post-request update).
+                        target = None
+                        for s in cfg.get("servers") or []:
+                            if (
+                                s.get("name") == entry_name
+                                and _discover._entry_uuid(s) == candidate.agent_uuid
+                                and s.get("base_url") == pairing_base_url
+                            ):
+                                target = s
+                                break
+                        if target is None:
+                            raise RuntimeError(
+                                "the registration changed while the "
+                                "pairing token was being claimed; "
+                                "register again to provision the token"
+                            )
+                        _store_a2a_credential(credential_name, claimed_token)
+                        target["credential_name"] = credential_name
+                        target["token"] = None
+                        _write_cfg(cfg)
+                    result_fields["credential_name"] = credential_name
+                    result_fields["token_provisioned"] = True
+                except Exception as exc:
+                    result_fields["token_provisioned"] = False
+                    result_fields["pairing_error"] = f"{type(exc).__name__}: {exc}"
+            return _json_ok(**result_fields)
 
         return _json_err(
             _("err.unknown_action", default="Unknown action."), action=action
