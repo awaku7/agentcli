@@ -201,6 +201,7 @@ def _payload(raw: str) -> dict:
 
 class _ClaimingClient:
     error: Exception | None = None
+    on_claim = None
 
     def __init__(self, *, base_url: str, token: str, timeout_sec: float):
         self.base_url = base_url
@@ -209,6 +210,8 @@ class _ClaimingClient:
         if type(self).error is not None:
             raise type(self).error
         assert code == "12345678"
+        if type(self).on_claim is not None:
+            type(self).on_claim()
         return _CLAIMED_TOKEN
 
 
@@ -217,6 +220,7 @@ def test_register_with_pairing_code_provisions_the_token(
 ):
     base_url, store, _tmp = tool_env
     _ClaimingClient.error = None
+    _ClaimingClient.on_claim = None
     monkeypatch.setattr("uagent.a2a.client.A2AClient", _ClaimingClient)
     result = _payload(
         a2a_servers_tool.run_tool(
@@ -235,6 +239,49 @@ def test_register_with_pairing_code_provisions_the_token(
     assert credential.secret == _CLAIMED_TOKEN
     profile = a2a_servers_tool.resolve_profile(result["name"])
     assert profile["token"] == _CLAIMED_TOKEN
+
+
+def test_register_pairing_does_not_attach_token_to_a_replaced_entry(
+    tool_env, monkeypatch: pytest.MonkeyPatch
+):
+    base_url, store, _tmp = tool_env
+    _ClaimingClient.error = None
+
+    def _replace_entry() -> None:
+        # Another process re-registers the same name at a different
+        # destination while the pairing claim is in flight.
+        a2a_servers_tool.run_tool(
+            {
+                "action": "add",
+                "name": "uagent",
+                "base_url": "http://127.0.0.1:9/replacement",
+            }
+        )
+
+    _ClaimingClient.on_claim = _replace_entry
+    monkeypatch.setattr("uagent.a2a.client.A2AClient", _ClaimingClient)
+    try:
+        result = _payload(
+            a2a_servers_tool.run_tool(
+                {
+                    "action": "register",
+                    "card_url": base_url + "/.well-known/agent-card.json",
+                    "pairing_code": "12345678",
+                }
+            )
+        )
+    finally:
+        _ClaimingClient.on_claim = None
+    assert result["ok"] is True
+    assert result["token_provisioned"] is False
+    assert "registration changed" in result["pairing_error"]
+    # The claimed token was not stored, and the replacement entry
+    # does not resolve with the original server's token.
+    assert store.get(f"a2a/agent-{EXAMPLE_UUID}") is None
+    profile = a2a_servers_tool.resolve_profile(result["name"])
+    assert profile["base_url"] == "http://127.0.0.1:9/replacement"
+    assert not profile.get("token")
+    assert not profile.get("credential_name")
 
 
 def test_register_with_failed_claim_keeps_the_registration(
