@@ -355,6 +355,74 @@ def test_object_override_io_schema_mismatch_rejected(skills_root: Path) -> None:
     assert "override_io_schema_mismatch" in _codes(result)
 
 
+def test_object_void_schemas_accepted(skills_root: Path) -> None:
+    skill = _write_skill(
+        skills_root,
+        "void-skill",
+        manifest=_manifest(
+            {
+                "ping": {
+                    "source": "references/ping.md",
+                    "input_schema": "void",
+                    "output_schema": "void",
+                    "state_update_schema": "void",
+                }
+            }
+        ),
+        files={"references/ping.md": "# ping\n"},
+    )
+    result = _validate(skill, skills_root)
+    assert result.ok is True
+    assert result.definition is not None
+    method = result.definition.methods["ping"]
+    assert method.input_schema == {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": False,
+    }
+    assert method.output_schema == {"type": "null"}
+    assert method.state_update_schema == {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": False,
+    }
+
+
+def test_object_void_override_identity(skills_root: Path) -> None:
+    _write_skill(
+        skills_root,
+        "void-base",
+        manifest=_manifest(
+            {
+                "ping": {
+                    "source": "references/ping.md",
+                    "input_schema": "void",
+                    "output_schema": "void",
+                }
+            }
+        ),
+        files={"references/ping.md": "# ping\n"},
+    )
+    child_ok = _write_skill(
+        skills_root,
+        "void-child-ok",
+        manifest=_manifest(
+            {"ping": {"input_schema": "void", "output_schema": "void"}},
+            extends="void-base",
+        ),
+    )
+    assert _validate(child_ok, skills_root).ok is True
+    child_bad = _write_skill(
+        skills_root,
+        "void-child-bad",
+        manifest=_manifest({"ping": _method("ping")}, extends="void-base"),
+        files=_method_files("ping"),
+    )
+    result = _validate(child_bad, skills_root)
+    assert result.ok is False
+    assert "override_io_schema_mismatch" in _codes(result)
+
+
 def test_object_state_schema_addition_accepted(skills_root: Path) -> None:
     _parent_with_state(skills_root)
     child = _write_skill(

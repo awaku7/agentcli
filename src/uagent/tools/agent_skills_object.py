@@ -30,6 +30,7 @@ Design rules implemented here (design sections 3.1, 5, 5.1, 5.5, 6.1):
 
 from __future__ import annotations
 
+import copy
 import json
 import os
 import re
@@ -67,6 +68,26 @@ VISIBILITIES = (VISIBILITY_PUBLIC, VISIBILITY_PROTECTED, VISIBILITY_PRIVATE)
 METHOD_KINDS = ("prompt", "tool", "skill")
 INSTANCE_SCOPES = ("session",)
 INSTANCE_PERSISTENCES = ("session-store",)
+
+# A manifest may write "void" instead of a schema file path
+# (design 5.1): every method still declares its schemas, and void
+# states the empty contract explicitly. Input and state-update
+# void mean "an empty object, no keys allowed"; output void means
+# "no return value" (null).
+VOID_SCHEMA_VALUE = "void"
+VOID_OBJECT_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": False,
+}
+VOID_OUTPUT_SCHEMA: dict[str, Any] = {"type": "null"}
+
+
+def _void_schema_for(field_name: str) -> dict[str, Any]:
+    if field_name == "output_schema":
+        return copy.deepcopy(VOID_OUTPUT_SCHEMA)
+    return copy.deepcopy(VOID_OBJECT_SCHEMA)
+
 
 # Bounds for definition files and schema reference graphs (design 5.1/6.1:
 # cycles and file sizes must be bounded).
@@ -620,6 +641,17 @@ def _load_declared_method(
     for field_name in ("input_schema", "output_schema", "state_update_schema"):
         value = raw.get(field_name)
         if not (isinstance(value, str) and value):
+            continue
+        if value == VOID_SCHEMA_VALUE:
+            doc = _void_schema_for(field_name)
+            if field_name == "input_schema":
+                decl.input_schema_given = True
+                decl.input_schema = doc
+            elif field_name == "output_schema":
+                decl.output_schema_given = True
+                decl.output_schema = doc
+            else:
+                decl.state_update_schema = doc
             continue
         path = resolver.resolve_in_root(
             skill_dir, value, location=f"{location}.{field_name}", what="schema file"
@@ -1269,6 +1301,8 @@ def _load_interface_schema(
             f"{location}.{field_name}",
         )
         return None
+    if value == VOID_SCHEMA_VALUE:
+        return _void_schema_for(field_name)
     # Interface schema paths are relative to the interface file's own
     # directory and must stay inside the owning skill's root.
     target = os.path.realpath(os.path.join(interface_dir, value))
