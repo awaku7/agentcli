@@ -211,6 +211,47 @@ def test_server_skips_failed_turns_in_history(monkeypatch):
         assert seen[1] == []
 
 
+def test_engine_does_not_replay_history_reply_when_turn_produces_none(monkeypatch):
+    # A provider failure can end run_llm_rounds without appending a
+    # new assistant message; the engine must then report "No
+    # assistant message produced" instead of returning the replayed
+    # history's last reply as this turn's success.
+    from uagent import core
+    import uagent.uagent_llm as uagent_llm
+    import uagent.providers.util_providers as util_providers
+    import uagent.util_tools as util_tools
+    from uagent.a2a.engine import run_once_uag
+    from uagent.runtime import session_store
+    from uagent.runtime.execution import lifecycle_execution
+
+    monkeypatch.setattr(
+        util_providers, "make_client", lambda _core: ("openai", object(), "model")
+    )
+    monkeypatch.setattr(
+        session_store,
+        "attach_opt_in_session_store",
+        lambda *_args, **_kwargs: (None, "a2a-history-session"),
+    )
+    monkeypatch.setattr(
+        session_store, "detach_opt_in_session_store", lambda *_args: None
+    )
+    monkeypatch.setattr(util_tools, "build_initial_messages", lambda **_kw: [])
+    monkeypatch.setattr(core, "log_message", lambda _message: None)
+    monkeypatch.setattr(uagent_llm, "run_llm_rounds", lambda *_args, **_kwargs: None)
+
+    history = [
+        {"role": "user", "content": "first question"},
+        {"role": "assistant", "content": "stale reply"},
+    ]
+    with lifecycle_execution():
+        message, error = run_once_uag(
+            user_text="follow-up", task_id="task-history-failure", history=history
+        )
+
+    assert message == {"role": "assistant", "content": ""}
+    assert error is not None and error["code"] == "INTERNAL"
+
+
 # ---------------------------------------------------------------------------
 # Send tool + registry memory
 

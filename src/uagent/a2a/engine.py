@@ -324,9 +324,12 @@ def run_once_uag(
                 )
         return attachments
 
-    # Find last assistant message
+    # Find last assistant message produced by this turn only: replayed
+    # history sits before start_idx, and a turn that fails before
+    # producing a reply must report that instead of returning an
+    # earlier turn's reply as if it were new.
     last_assistant: dict[str, Any] | None = None
-    for m in reversed(messages):
+    for m in reversed(messages[start_idx:]):
         if m.get("role") == "assistant":
             last_assistant = m
             break
