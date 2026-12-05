@@ -355,7 +355,7 @@ def run_tool(args: dict[str, Any]) -> str:
 
 
 def _cmd_handler(arg: str, **kwargs: Any) -> Any:
-    """Handle :tool create <args>"""
+    """Handle :tools create <args>"""
     import shlex
     from ..util_tools import CommandResult
 
@@ -390,7 +390,7 @@ def _cmd_handler(arg: str, **kwargs: Any) -> Any:
 
     if not name:
         print(
-            "Usage: :tool create <name> --lang python|rust [--description '...'] [--output-dir <dir>]"
+            "Usage: :tools create <name> --lang python|rust [--description '...'] [--output-dir <dir>]"
         )
         return CommandResult()
 
@@ -409,11 +409,11 @@ def _cmd_handler(arg: str, **kwargs: Any) -> Any:
 
 CMD_SPECS: list[dict[str, Any]] = [
     {
-        "command": "tool",
+        "command": "tools",
         "subcommand": "create",
         "help_text": _(
             "cmd.help",
-            default="  :tool create <name> --lang python|rust --description '...'",
+            default="  :tools create <name> --lang python|rust --description '...'",
         ),
         "handler": _cmd_handler,
     },

@@ -7,13 +7,19 @@ import pytest
 def test_command_completer_tool_create(monkeypatch: pytest.MonkeyPatch) -> None:
     import uagent.cli as cli
     import uagent.tools as tools_mod
+    from uagent.tools.create_tool_tool import CMD_SPECS
+
+    assert any(
+        spec.get("command") == "tools" and spec.get("subcommand") == "create"
+        for spec in CMD_SPECS
+    )
 
     class MockEvent:
         pass
 
-    # Ensure dynamic commands "tool" and "tools" are registered
+    # Ensure the create command shares the :tools namespace.
     tools_mod.register_dynamic_command(
-        command="tool",
+        command="tools",
         subcommand="create",
         handler=lambda args: "",
         overwrite=True,
@@ -41,8 +47,8 @@ def test_command_completer_tool_create(monkeypatch: pytest.MonkeyPatch) -> None:
     assert res is not None
     completer = created_completers[0]
 
-    # Test ":tool c" completion -> should yield "create"
-    doc = Document(text=":tool c", cursor_position=len(":tool c"))
+    # Test ":tools c" completion -> should yield "create"
+    doc = Document(text=":tools c", cursor_position=len(":tools c"))
     completions = list(completer.get_completions(doc, MockEvent()))
     completion_texts = [c.text for c in completions]
     assert "create" in completion_texts
@@ -71,6 +77,32 @@ def test_command_completer_tool_create(monkeypatch: pytest.MonkeyPatch) -> None:
     assert ":reload" in completed(":")
     assert "list" in completed(":tools l")
     assert "active" in completed(":skills a")
+
+
+def test_singular_tool_create_routes_to_tools_alias(monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    import uagent.tools as tools_mod
+    from uagent.util_tools import CommandResult, handle_command
+
+    dispatched: list[tuple[str, str]] = []
+
+    def fake_handle_dynamic_command(command, arg, **_kwargs):
+        dispatched.append((command, arg))
+        return CommandResult()
+
+    monkeypatch.setattr(
+        tools_mod, "handle_dynamic_command", fake_handle_dynamic_command
+    )
+    core = SimpleNamespace(tools_enabled=True)
+
+    assert isinstance(
+        handle_command(":tools create demo", [], None, "", core=core), CommandResult
+    )
+    assert isinstance(
+        handle_command(":tool create demo", [], None, "", core=core), CommandResult
+    )
+    assert dispatched == [("tools", "create demo"), ("tools", "create demo")]
 
 
 def test_bare_argument_command_completes_its_argument(

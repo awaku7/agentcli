@@ -42,9 +42,8 @@ def format_help(*, core: Any, topic: str | None = None) -> str:
         "  :env ...              " + tr("Show/set/unset/save UAGENT_* env"),
         "  :skills ...           " + tr("List/apply/install skills"),
         "  :sessions ...         " + tr("Search/manage opt-in SQLite sessions"),
-        "  :tools ...            " + tr("Tools"),
+        "  :tools ...            " + tr("Manage, load, and create tools"),
         "  :plugin ...           " + tr("Manage plugins"),
-        "  :tool create ...      " + tr("Scaffold a new tool module"),
         "  :auto <goal>|off      " + tr("Auto-pilot loop / stop"),
         "  :otel                 " + tr("Show local OTel delivery status"),
         "  :model                " + tr("Show model configuration"),
@@ -117,6 +116,7 @@ def _static_help_catalog(*, tr: Any) -> dict[str, dict[str, Any]]:
             ":tools on|off           Enable/disable sending tools to the LLM\n"
             ":tools list [query]     List loaded tools\n"
             ":tools load <name>      Load one tool by name\n"
+            ":tools create <name>    Scaffold a new tool module\n"
             ":tools reload           Reload tool modules from disk\n"
             ":tools output           Toggle showing tool results in UI"
         )
@@ -144,9 +144,9 @@ def _static_help_catalog(*, tr: Any) -> dict[str, dict[str, Any]]:
         ),
         "logs": e(
             tr("Show conversation log file list"),
-            usage=(":logs [N|all] [--global]"),
+            usage=(":logs [N|all] [--global] [--verbose]"),
             detail=tr(
-                "Lists sessions from the current workdir, newest first. "
+                "Lists sessions from the current workdir, newest first. In SQLite mode, uses the :sessions list compact format; --verbose expands rows. "
                 "--global lists all workdirs; all lifts the count limit."
             ),
         ),
@@ -255,14 +255,16 @@ def _static_help_catalog(*, tr: Any) -> dict[str, dict[str, Any]]:
             ),
         ),
         "tools": e(
-            tr("Tools"),
-            usage=(":tools [list|load|on|off|reload|output] ..."),
+            tr("Manage and create tools"),
+            usage=(":tools [list|load|create|on|off|reload|output] ..."),
             detail=tool_help_detail(),
         ),
         "tool": e(
-            tr("Tool authoring helpers"),
+            tr("Legacy alias for :tools create"),
             usage=(":tool create <name> [--lang python|rust] [--description '...']"),
-            detail=tr("Scaffolds src/uagent/tools/<name>_tool.py (+ json)."),
+            detail=tr(
+                "Use :tools create instead. The singular command remains as a compatibility alias."
+            ),
         ),
         "plugin": e(
             tr("Install and manage plugins"),

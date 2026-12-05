@@ -252,6 +252,12 @@ def test_logs_and_load_use_sqlite_backend(monkeypatch, tmp_path, capsys):
     messages: list[dict] = []
 
     assert _handle_cmd_logs("all", core=core, tr=lambda text, **_: text)
+    compact_output = capsys.readouterr().out
+    assert old.session_id in compact_output
+    assert "Summary should be visible" in compact_output
+    assert "summary:" not in compact_output
+
+    assert _handle_cmd_logs("all --verbose", core=core, tr=lambda text, **_: text)
     output = capsys.readouterr().out
     assert old.session_id in output
     assert "summary: Summary should be visible" in output
@@ -271,8 +277,11 @@ def test_logs_and_load_use_sqlite_backend(monkeypatch, tmp_path, capsys):
 
 def test_sessions_list_is_compact_by_default(monkeypatch, tmp_path, capsys):
     monkeypatch.setenv("UAGENT_SESSION_BACKEND", "sqlite")
+    monkeypatch.chdir(tmp_path)
     db = SessionStore(tmp_path / "sessions.sqlite3")
-    session = db.create_session(project="demo", entry_point="cli")
+    session = db.create_session(
+        project="demo", entry_point="cli", project_path=str(tmp_path)
+    )
     db.append_message(session.session_id, "user", "a question")
     db.save_session_summary(session.session_id, "a useful summary")
     core = SimpleNamespace(session_store=db, session_id=None)
@@ -282,6 +291,12 @@ def test_sessions_list_is_compact_by_default(monkeypatch, tmp_path, capsys):
     assert session.session_id in compact
     assert "a useful summary" in compact
     assert "summary:" not in compact
+
+    assert _handle_cmd_logs("", core=core, tr=lambda text, **_: text)
+    logs = capsys.readouterr().out
+    assert session.session_id in logs
+    assert "a useful summary" in logs
+    assert "summary:" not in logs
     assert compact.count("\n") == 1
 
     assert _handle_cmd_sessions("list --verbose", core=core, tr=lambda text, **_: text)

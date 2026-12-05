@@ -32,13 +32,13 @@ ______________________________________________________________________
 
 ## 0. Quick Start: Scaffold Command
 
-The easiest way to create a new tool is to use the **`:tool create`** command
+The easiest way to create a new tool is to use the **`:tools create`** command
 from the CLI prompt. It generates the boilerplate files automatically.
 
 ### Usage
 
 ```
-:tool create <name> --lang python|rust [--description '...'] [--output-dir <dir>]
+:tools create <name> --lang python|rust [--description '...'] [--output-dir <dir>]
 ```
 
 | Argument | Required | Description |
@@ -52,10 +52,10 @@ from the CLI prompt. It generates the boilerplate files automatically.
 
 ```text
 # Python tool
-:tool create my_search --lang python --description "Custom search tool"
+:tools create my_search --lang python --description "Custom search tool"
 
 # Rust tool
-:tool create heavy_processor --lang rust --description "Heavy data processor"
+:tools create heavy_processor --lang rust --description "Heavy data processor"
 ```
 
 ### What Gets Generated

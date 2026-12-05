@@ -441,32 +441,31 @@ def _get_prompt_session(*, reply: bool = False) -> Any:
                                     yield Completion(
                                         topic, start_position=-len(help_arg)
                                     )
-                    elif stripped.startswith((":tools ", ":tool ")):
-                        # :tools or :tool subcommand completion
-                        cmd_prefix_len = (
-                            len(":tool ")
-                            if stripped.startswith(":tool ")
-                            else len(":tools ")
-                        )
-                        cmd_name = "tool" if stripped.startswith(":tool ") else "tools"
+                    elif stripped.startswith(":tools "):
+                        # Tool operations share the canonical :tools namespace.
+                        cmd_prefix_len = len(":tools ")
+                        cmd_name = "tools"
                         after_tools = stripped[cmd_prefix_len:]
                         if " " not in after_tools:
-                            if cmd_name == "tool":
-                                tools_subcmds = sorted(
-                                    set(dyn_map.get(cmd_name, [])) | {"create"}
-                                )
-                            else:
-                                tools_subcmds = sorted(
-                                    set(dyn_map.get(cmd_name, []))
-                                    | {"list", "load", "on", "off", "reload", "output"}
-                                )
+                            tools_subcmds = sorted(
+                                set(dyn_map.get(cmd_name, []))
+                                | {
+                                    "list",
+                                    "load",
+                                    "create",
+                                    "on",
+                                    "off",
+                                    "reload",
+                                    "output",
+                                }
+                            )
                             for sc in tools_subcmds:
                                 if sc.startswith(after_tools):
                                     yield Completion(
                                         sc, start_position=-len(after_tools)
                                     )
                         elif after_tools.startswith("create "):
-                            # :tool create <name> [--lang python|rust] [--description ...] [--output-dir ...]
+                            # :tools create <name> [--lang python|rust] [--description ...] [--output-dir ...]
                             create_arg = after_tools[len("create ") :]
                             create_parts = create_arg.split()
                             if create_arg.endswith(" "):

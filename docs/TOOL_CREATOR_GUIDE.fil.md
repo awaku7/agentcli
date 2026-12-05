@@ -17,13 +17,13 @@ ______________________________________________________________________
 
 ## 0. Quick Start: Scaffold Command
 
-Ang pinakamadaling paraan upang gumawa ng bagong tool ay ang paggamit ng **`:tool create`** command
+Ang pinakamadaling paraan upang gumawa ng bagong tool ay ang paggamit ng **`:tools create`** command
 mula sa CLI prompt. Awtomatikong bumubuo ito ng mga boilerplate file.
 
 ### Usage
 
 ```
-:tool create <name> --lang python|rust [--description '...'] [--output-dir <dir>]
+:tools create <name> --lang python|rust [--description '...'] [--output-dir <dir>]
 ```
 
 | Pangangatwiran | Kinakailangan | Paglalarawan |
@@ -37,7 +37,7 @@ mula sa CLI prompt. Awtomatikong bumubuo ito ng mga boilerplate file.
 
 ```teksto
 # Python tool
-:tool create my_search --lang python --description "Custom search tool"
+:tools create my_search --lang python --description "Custom search tool"
 # Rust tool
 :tool-description-langkayang data processor"
 ```

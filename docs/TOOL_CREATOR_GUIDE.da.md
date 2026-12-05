@@ -23,7 +23,7 @@ fra CLI-prompten. Det genererer boilerplate-filerne automatisk.
 ### Usage
 
 ```
-:tool create <name> --lang python|rust [--description '...'] [--output-dir <dir>]
+:tools create <name> --lang python|rust [--description '...'] [--output-dir <dir>]
 ```
 
 | Argument | Påkrævet | Beskrivelse |
@@ -37,7 +37,7 @@ fra CLI-prompten. Det genererer boilerplate-filerne automatisk.
 
 ```tekst
 # Python tool
-:tool create my_search --lang python --description "Brugerdefineret søgeværktøj"
+:tools create my_search --lang python --description "Brugerdefineret søgeværktøj"
 # "Rustool create heavy_processor" --tlang rust tool
 script: processor"
 ```

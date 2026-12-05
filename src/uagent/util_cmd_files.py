@@ -249,11 +249,14 @@ def _handle_cmd_logs(arg: str, *, core: Any, tr: Any) -> bool:
             # workdir. "all"/--all only lifts the count limit.
             global_scope = False
             show_all = False
+            verbose = False
             limit = 10
             for token in a.split():
                 low = token.lower()
                 if low == "--global":
                     global_scope = True
+                elif low in {"--verbose", "-v"}:
+                    verbose = True
                 elif low in {"all", "-a", "--all"}:
                     show_all = True
                 elif token.isdigit():
@@ -261,7 +264,7 @@ def _handle_cmd_logs(arg: str, *, core: Any, tr: Any) -> bool:
                 else:
                     print(
                         tr(
-                            "[logs] Invalid argument: %(arg)r (specify all / --all / -a / number / --global / pdf <index>)"
+                            "[logs] Invalid argument: %(arg)r (specify all / --all / -a / number / --global / --verbose / pdf <index>)"
                         )
                         % {"arg": a}
                     )
@@ -276,13 +279,19 @@ def _handle_cmd_logs(arg: str, *, core: Any, tr: Any) -> bool:
                 print(tr("[logs] all workdirs"))
             else:
                 print(tr("[logs] workdir: %(path)s") % {"path": workdir})
-            from .util_cmd_session import _print_session_list_row as _print_row
+            from .util_cmd_session import (
+                _print_session_compact_row,
+                _print_session_list_row,
+            )
 
             selection_owner._session_search_results = {
                 index: row["session_id"] for index, row in enumerate(rows)
             }
+            print_row = (
+                _print_session_list_row if verbose else _print_session_compact_row
+            )
             for index, row in enumerate(rows):
-                _print_row(index, row)
+                print_row(index, row)
             if not rows and not global_scope:
                 print(
                     tr(
@@ -301,6 +310,9 @@ def _handle_cmd_logs(arg: str, *, core: Any, tr: Any) -> bool:
 
     a = (arg or "").strip()
     parts = a.split() if a else []
+    # The JSONL view is already a compact single-line listing, so accept the
+    # same flag as SQLite mode without changing its presentation.
+    parts = [part for part in parts if part.lower() not in {"--verbose", "-v"}]
     if any(part.lower() == "--global" for part in parts):
         global_scope = True
         parts = [part for part in parts if part.lower() != "--global"]
@@ -325,7 +337,7 @@ def _handle_cmd_logs(arg: str, *, core: Any, tr: Any) -> bool:
             except Exception:
                 print(
                     tr(
-                        "[logs] Invalid argument: %(arg)r (specify all / --all / -a / number / --global / pdf <index>)"
+                        "[logs] Invalid argument: %(arg)r (specify all / --all / -a / number / --global / --verbose / pdf <index>)"
                     )
                     % {"arg": a}
                 )

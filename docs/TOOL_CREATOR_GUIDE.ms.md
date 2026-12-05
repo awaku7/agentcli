@@ -18,13 +18,13 @@ ______________________________________________________________________
 
 ## 0. Permulaan Pantas: Perintah Scaffold
 
-Cara paling mudah untuk mencipta alat baharu ialah menggunakan perintah **`:tool create`**
+Cara paling mudah untuk mencipta alat baharu ialah menggunakan perintah **`:tools create`**
 daripada gesaan CLI. Ia menjana fail boilerplate secara automatik.
 
 ### Penggunaan
 
 ```
-:tool create <name> --lang python|rust [--description '...'] [--output-dir <dir>]
+:tools create <name> --lang python|rust [--description '...'] [--output-dir <dir>]
 ```
 
 | Hujah | Diperlukan | Penerangan |
@@ -38,7 +38,7 @@ daripada gesaan CLI. Ia menjana fail boilerplate secara automatik.
 
 ```teks
 # Python tool
-:tool create my_search --lang python --description "Alat carian tersuai"
+:tools create my_search --lang python --description "Alat carian tersuai"
 # Rust tool
 :tool -heavy-langkarat data pemproses"
 ```

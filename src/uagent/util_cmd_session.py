@@ -164,8 +164,8 @@ def _print_session_list_row(
 ) -> None:
     """Print one session in the shared list-view format.
 
-    ``:sessions list``, ``:load`` (no args), ``:sessions load`` (no args),
-    ``:logs`` (sqlite) and ``:sessions search`` all share this so the
+    ``:sessions list --verbose``, ``:load`` (no args), ``:sessions load`` (no
+    args), ``:logs --verbose`` (sqlite) and ``:sessions search`` share this so the
     overview stays consistent: header + summary/first/last + id. ``search``
     adds ``matches`` to the header and one ``hit`` line before the id line.
     """
