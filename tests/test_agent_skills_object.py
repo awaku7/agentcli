@@ -827,3 +827,368 @@ def test_shipped_pr_watch_example_validates() -> None:
     # report declares no state_update_schema (it must not mutate state).
     assert result.definition.methods["report"].state_update_schema_path is None
     assert result.definition.methods["check"].state_update_schema_path is not None
+
+
+# ------------------------------
+# Reference discipline (Codex review rounds 1-2)
+# ------------------------------
+
+
+def test_object_dynamic_ref_follows_local_reference_policy(
+    skills_root: Path,
+) -> None:
+    external = _write_skill(
+        skills_root,
+        "dyn-external",
+        manifest=_manifest(
+            state={
+                "schema": "references/state.schema.json",
+                "initial": {},
+            }
+        ),
+        files={
+            "references/state.schema.json": json.dumps(
+                {
+                    "type": "object",
+                    "properties": {"a": {"$dynamicRef": "https://example.com/x.json"}},
+                }
+            )
+        },
+    )
+    result = _validate(external, skills_root)
+    assert result.ok is False
+    assert "schema_ref_external" in _codes(result)
+
+    local = _write_skill(
+        skills_root,
+        "dyn-local",
+        manifest=_manifest(
+            state={
+                "schema": "references/state.schema.json",
+                "initial": {"count": 3},
+            }
+        ),
+        files={
+            "references/state.schema.json": json.dumps(
+                {
+                    "type": "object",
+                    "properties": {"count": {"$dynamicRef": "count.json"}},
+                }
+            ),
+            "references/count.json": json.dumps({"type": "integer"}),
+        },
+    )
+    result = _validate(local, skills_root)
+    assert result.ok is True, result.issues
+
+
+def test_object_initial_state_validated_through_local_ref(
+    skills_root: Path,
+) -> None:
+    files = {
+        "references/state.schema.json": json.dumps(
+            {
+                "type": "object",
+                "properties": {"count": {"$ref": "count.json"}},
+            }
+        ),
+        "references/count.json": json.dumps({"type": "integer"}),
+    }
+    good = _write_skill(
+        skills_root,
+        "ref-initial-good",
+        manifest=_manifest(
+            state={
+                "schema": "references/state.schema.json",
+                "initial": {"count": 5},
+            }
+        ),
+        files=files,
+    )
+    result = _validate(good, skills_root)
+    assert result.ok is True, result.issues
+
+    bad = _write_skill(
+        skills_root,
+        "ref-initial-bad",
+        manifest=_manifest(
+            state={
+                "schema": "references/state.schema.json",
+                "initial": {"count": "not-a-number"},
+            }
+        ),
+        files=files,
+    )
+    result = _validate(bad, skills_root)
+    assert result.ok is False
+    assert "initial_state_invalid" in _codes(result)
+    assert "state_schema_invalid" not in _codes(result)
+
+
+def test_object_ref_fragment_checked_on_every_reference(skills_root: Path) -> None:
+    skill_dir = _write_skill(
+        skills_root,
+        "frag-second-ref",
+        manifest=_manifest({"m": _method("m")}),
+        files={
+            "references/m.input.schema.json": json.dumps(
+                {
+                    "allOf": [
+                        {"$ref": "target.json"},
+                        {"$ref": "target.json#/$defs/missing"},
+                    ]
+                }
+            ),
+            "references/target.json": "{}",
+            "references/m.output.schema.json": _schema_text(),
+            "references/m.md": "# m\n",
+        },
+    )
+    result = _validate(skill_dir, skills_root)
+    assert result.ok is False
+    assert "schema_ref_unresolved" in _codes(result)
+
+
+def test_object_referenced_non_schema_rejected(skills_root: Path) -> None:
+    skill_dir = _write_skill(
+        skills_root,
+        "scalar-target",
+        manifest=_manifest({"m": _method("m")}),
+        files={
+            "references/m.input.schema.json": json.dumps({"$ref": "target.json"}),
+            "references/target.json": "42",
+            "references/m.output.schema.json": _schema_text(),
+            "references/m.md": "# m\n",
+        },
+    )
+    result = _validate(skill_dir, skills_root)
+    assert result.ok is False
+    assert "schema_not_a_schema" in _codes(result)
+
+
+def test_object_boolean_state_schema_validates_initial(skills_root: Path) -> None:
+    impossible = _write_skill(
+        skills_root,
+        "bool-false-state",
+        manifest=_manifest(
+            state={"schema": "references/state.schema.json", "initial": {}}
+        ),
+        files={"references/state.schema.json": "false"},
+    )
+    result = _validate(impossible, skills_root)
+    assert result.ok is False
+    assert "initial_state_invalid" in _codes(result)
+
+    anything = _write_skill(
+        skills_root,
+        "bool-true-state",
+        manifest=_manifest(
+            state={
+                "schema": "references/state.schema.json",
+                "initial": {"free": 1},
+            }
+        ),
+        files={"references/state.schema.json": "true"},
+    )
+    result = _validate(anything, skills_root)
+    assert result.ok is True, result.issues
+
+
+def test_object_state_add_defs_conflict_rejected(skills_root: Path) -> None:
+    _write_skill(
+        skills_root,
+        "defs-parent",
+        manifest=_manifest(
+            state={
+                "schema": "references/state.schema.json",
+                "initial": {"count": 0},
+            }
+        ),
+        files={
+            "references/state.schema.json": json.dumps(
+                {
+                    "type": "object",
+                    "properties": {"count": {"$ref": "#/$defs/value"}},
+                    "$defs": {"value": {"type": "integer"}},
+                }
+            )
+        },
+    )
+    child = _write_skill(
+        skills_root,
+        "defs-child",
+        manifest=_manifest(
+            extends="defs-parent",
+            state={
+                "add": {
+                    "schema": "references/add.schema.json",
+                    "initial": {"label": "x"},
+                }
+            },
+        ),
+        files={
+            "references/add.schema.json": json.dumps(
+                {
+                    "type": "object",
+                    "properties": {"label": {"type": "string"}},
+                    "$defs": {"value": {"type": "string"}},
+                }
+            )
+        },
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is False
+    assert "state_schema_definition_conflict" in _codes(result)
+
+    # Adding a new $defs entry the parent does not define is fine.
+    ok_child = _write_skill(
+        skills_root,
+        "defs-ok-child",
+        manifest=_manifest(
+            extends="defs-parent",
+            state={
+                "add": {
+                    "schema": "references/add.schema.json",
+                    "initial": {"label": "x"},
+                }
+            },
+        ),
+        files={
+            "references/add.schema.json": json.dumps(
+                {
+                    "type": "object",
+                    "properties": {"label": {"$ref": "#/$defs/text"}},
+                    "$defs": {"text": {"type": "string"}},
+                }
+            )
+        },
+    )
+    result = _validate(ok_child, skills_root)
+    assert result.ok is True, result.issues
+
+
+def test_object_void_state_update_override_honoured(skills_root: Path) -> None:
+    _write_skill(
+        skills_root,
+        "void-update-parent",
+        manifest=_manifest(
+            {
+                "m": _method(
+                    "m",
+                    state_update_schema="references/m.state-update.schema.json",
+                )
+            }
+        ),
+        files={
+            **_method_files("m"),
+            "references/m.state-update.schema.json": _schema_text(
+                {"count": {"type": "integer"}}
+            ),
+        },
+    )
+    child = _write_skill(
+        skills_root,
+        "void-update-child",
+        manifest=_manifest(
+            extends="void-update-parent",
+            methods={"m": _method("m", state_update_schema="void")},
+        ),
+        files=_method_files("m"),
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is True, result.issues
+    assert result.definition.methods["m"].state_update_schema == {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": False,
+    }
+    assert result.definition.methods["m"].state_update_schema_path is None
+
+
+def _ref_binding_parent(skills_root: Path, name: str, target_type: str) -> Path:
+    return _write_skill(
+        skills_root,
+        name,
+        manifest=_manifest({"m": _method("m")}),
+        files={
+            "references/m.input.schema.json": json.dumps({"$ref": "type.json"}),
+            "references/type.json": json.dumps({"type": target_type}),
+            "references/m.output.schema.json": _schema_text(),
+            "references/m.md": "# m\n",
+        },
+    )
+
+
+def test_object_override_ref_binding_identity(skills_root: Path) -> None:
+    _ref_binding_parent(skills_root, "bind-parent", "integer")
+    # Same $ref string, but the child's target declares a different
+    # type: the contract changed and the override must be rejected.
+    child = _write_skill(
+        skills_root,
+        "bind-child",
+        manifest=_manifest(extends="bind-parent", methods={"m": _method("m")}),
+        files={
+            "references/m.input.schema.json": json.dumps({"$ref": "type.json"}),
+            "references/type.json": json.dumps({"type": "string"}),
+            "references/m.output.schema.json": _schema_text(),
+            "references/m.md": "# m\n",
+        },
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is False
+    assert "override_io_schema_mismatch" in _codes(result)
+
+    # Same $ref string and an identical target in the child's own
+    # directory: the contract is the same and the override is accepted.
+    ok_child = _write_skill(
+        skills_root,
+        "bind-ok-child",
+        manifest=_manifest(extends="bind-parent", methods={"m": _method("m")}),
+        files={
+            "references/m.input.schema.json": json.dumps({"$ref": "type.json"}),
+            "references/type.json": json.dumps({"type": "integer"}),
+            "references/m.output.schema.json": _schema_text(),
+            "references/m.md": "# m\n",
+        },
+    )
+    result = _validate(ok_child, skills_root)
+    assert result.ok is True, result.issues
+
+
+def test_object_interface_ref_binding_identity(skills_root: Path) -> None:
+    _write_skill(
+        skills_root,
+        "contracts",
+        marker=False,
+        files={
+            "interfaces/review.json": json.dumps(
+                {
+                    "schema": "uag-object-interface/v1",
+                    "methods": {
+                        "analyze": {
+                            "input_schema": "analyze.input.schema.json",
+                            "output_schema": "analyze.output.schema.json",
+                        }
+                    },
+                }
+            ),
+            "interfaces/analyze.input.schema.json": json.dumps({"$ref": "type.json"}),
+            "interfaces/type.json": json.dumps({"type": "integer"}),
+            "interfaces/analyze.output.schema.json": _OUT_SCHEMA,
+        },
+    )
+    impl = _implementer(
+        skills_root,
+        "bind-impl",
+        {"analyze": _method("analyze")},
+        ["contracts:interfaces/review.json"],
+        {
+            "references/analyze.input.schema.json": json.dumps({"$ref": "type.json"}),
+            "references/type.json": json.dumps({"type": "string"}),
+            "references/analyze.output.schema.json": _OUT_SCHEMA,
+            "references/analyze.md": "# analyze\n",
+        },
+    )
+    result = _validate(impl, skills_root)
+    assert result.ok is False
+    assert "interface_io_schema_mismatch" in _codes(result)

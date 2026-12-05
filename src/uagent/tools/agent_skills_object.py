@@ -35,6 +35,7 @@ import json
 import os
 import re
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Optional
 from urllib.parse import unquote
 
@@ -196,6 +197,11 @@ class ResolvedObjectDefinition:
     state_initial: dict[str, Any]
     declared_tools: tuple[str, ...]
     definition_files: tuple[str, ...]
+    # The state schema rewritten for initial-state validation: local
+    # file references in this copy point at the registered schema
+    # resources (file URIs), so validation never needs the raw
+    # documents' locations. ``state_schema`` itself stays as written.
+    state_schema_validation: Any = None
 
 
 @dataclass
@@ -272,13 +278,23 @@ def _collect_anchors(doc: Any) -> set[str]:
     while stack:
         node = stack.pop()
         if isinstance(node, dict):
-            anchor = node.get("$anchor")
-            if isinstance(anchor, str):
-                anchors.add(anchor)
+            for key in ("$anchor", "$dynamicAnchor"):
+                anchor = node.get(key)
+                if isinstance(anchor, str):
+                    anchors.add(anchor)
             stack.extend(node.values())
         elif isinstance(node, list):
             stack.extend(node)
     return anchors
+
+
+def _file_uri(path: str) -> str:
+    """The file:// URI of a local path (used as a schema resource URI)."""
+    return Path(os.path.realpath(path)).as_uri()
+
+
+# Cache marker for a schema file that could not be loaded as a schema.
+_SCHEMA_LOAD_FAILED = object()
 
 
 # ------------------------------
@@ -293,6 +309,11 @@ class _Resolver:
         self.roots = roots
         self.issues: list[ObjectSpecIssue] = []
         self._name_cache: dict[str, list[str]] = {}
+        # Schema documents loaded during this validation, keyed by
+        # normalised real path, plus the same documents registered
+        # under their file URIs for initial-state validation.
+        self._schema_doc_cache: dict[str, Any] = {}
+        self._schema_resources: dict[str, Any] = {}
 
     def error(self, code: str, message: str, location: str = "") -> None:
         self.issues.append(
@@ -388,6 +409,98 @@ class _Resolver:
 
     # -- JSON Schema documents --
 
+    def _register_schema_document(self, path: str, doc: Any) -> None:
+        key = os.path.normcase(os.path.realpath(path))
+        self._schema_doc_cache[key] = doc
+        self._schema_resources[_file_uri(path)] = doc
+
+    def _load_schema_doc_cached(self, path: str, *, location: str) -> Any:
+        """Load a referenced schema file once, enforcing that the
+        document is a schema (a JSON object or boolean). Returns the
+        document, or None after recording an issue."""
+        key = os.path.normcase(os.path.realpath(path))
+        if key in self._schema_doc_cache:
+            cached = self._schema_doc_cache[key]
+            return None if cached is _SCHEMA_LOAD_FAILED else cached
+        issue_count = len(self.issues)
+        doc = self.load_json_file(
+            path, max_bytes=MAX_SCHEMA_BYTES, location=location, what="schema file"
+        )
+        if doc is None:
+            if len(self.issues) == issue_count:
+                # A JSON ``null`` document loads without an error but
+                # is not a schema either.
+                self.error(
+                    "schema_not_a_schema",
+                    f"schema file must contain a JSON object or boolean: {path}",
+                    location,
+                )
+            self._schema_doc_cache[key] = _SCHEMA_LOAD_FAILED
+            return None
+        if not isinstance(doc, (dict, bool)):
+            self.error(
+                "schema_not_a_schema",
+                f"schema file must contain a JSON object or boolean: {path}",
+                location,
+            )
+            self._schema_doc_cache[key] = _SCHEMA_LOAD_FAILED
+            return None
+        self._register_schema_document(path, doc)
+        return doc
+
+    def schema_identity(self, doc: Any, base_path: Optional[str]) -> Any:
+        """A canonical form of a schema for identity comparisons.
+
+        Local file references are replaced by the identity of the
+        document they resolve to (relative to ``base_path``), so two
+        schemas whose ``$ref`` strings match but whose targets differ
+        do not compare equal. Fragment-only references stay as written:
+        their targets are part of the enclosing document, which is
+        itself part of the identity.
+        """
+        return self._schema_identity(doc, base_path, ())
+
+    def _schema_identity(
+        self, node: Any, base_path: Optional[str], stack: tuple
+    ) -> Any:
+        if isinstance(node, dict):
+            out: dict[str, Any] = {}
+            for key, value in node.items():
+                if key in ("$ref", "$dynamicRef") and isinstance(value, str):
+                    out[key] = self._ref_identity(value, base_path, stack)
+                else:
+                    out[key] = self._schema_identity(value, base_path, stack)
+            return out
+        if isinstance(node, list):
+            return [self._schema_identity(v, base_path, stack) for v in node]
+        return node
+
+    def _ref_identity(self, ref: str, base_path: Optional[str], stack: tuple) -> Any:
+        if (
+            base_path is None
+            or ref.startswith("#")
+            or _SCHEME_RE.match(ref)
+            or ref.startswith("/")
+            or ref.startswith("\\")
+        ):
+            return ref
+        path_part, _, fragment_raw = ref.partition("#")
+        if not path_part:
+            return ref
+        target = os.path.realpath(
+            os.path.join(os.path.dirname(base_path), unquote(path_part))
+        )
+        cycle_key = (os.path.normcase(target), fragment_raw)
+        if cycle_key in stack:
+            return {"$resolved_cycle": target, "$fragment": fragment_raw}
+        doc = self._load_schema_doc_cached(target, location="schema")
+        if doc is None:
+            return {"$resolved_unresolved": target, "$fragment": fragment_raw}
+        return {
+            "$resolved_doc": self._schema_identity(doc, target, stack + (cycle_key,)),
+            "$fragment": fragment_raw,
+        }
+
     def load_schema_document(
         self,
         path: str,
@@ -411,6 +524,8 @@ class _Resolver:
             )
             return None
         closure.add(os.path.abspath(path))
+        if isinstance(doc, bool):
+            self._register_schema_document(path, doc)
         if isinstance(doc, dict):
             try:
                 jsonschema.Draft202012Validator.check_schema(doc)
@@ -422,6 +537,7 @@ class _Resolver:
                     location,
                 )
                 return None
+            self._register_schema_document(path, doc)
             visited = {os.path.normcase(os.path.realpath(path))}
             self._check_schema_refs(
                 doc,
@@ -446,17 +562,19 @@ class _Resolver:
         visited: set[str],
     ) -> None:
         if isinstance(node, dict):
-            ref = node.get("$ref")
-            if isinstance(ref, str):
-                self._check_one_ref(
-                    ref,
-                    root_doc=root_doc,
-                    current_file=current_file,
-                    skill_root=skill_root,
-                    location=location,
-                    closure=closure,
-                    visited=visited,
-                )
+            for keyword in ("$ref", "$dynamicRef"):
+                ref = node.get(keyword)
+                if isinstance(ref, str):
+                    self._check_one_ref(
+                        ref,
+                        root_doc=root_doc,
+                        current_file=current_file,
+                        skill_root=skill_root,
+                        location=location,
+                        closure=closure,
+                        visited=visited,
+                        keyword=keyword,
+                    )
             id_value = node.get("$id")
             if isinstance(id_value, str) and (
                 _SCHEME_RE.match(id_value) or id_value.startswith("/")
@@ -498,6 +616,7 @@ class _Resolver:
         location: str,
         closure: set[str],
         visited: set[str],
+        keyword: str = "$ref",
     ) -> None:
         if ref.startswith("#"):
             fragment = unquote(ref[1:])
@@ -505,20 +624,20 @@ class _Resolver:
                 if not _resolve_json_pointer(root_doc, fragment):
                     self.error(
                         "schema_ref_unresolved",
-                        f"$ref fragment does not resolve: {ref}",
+                        f"{keyword} fragment does not resolve: {ref}",
                         location,
                     )
             elif fragment not in _collect_anchors(root_doc):
                 self.error(
                     "schema_ref_unresolved",
-                    f"$ref anchor does not resolve: {ref}",
+                    f"{keyword} anchor does not resolve: {ref}",
                     location,
                 )
             return
         if _SCHEME_RE.match(ref) or ref.startswith("/") or ref.startswith("\\"):
             self.error(
                 "schema_ref_external",
-                f"$ref must be local to the skill root: {ref}",
+                f"{keyword} must be local to the skill root: {ref}",
                 location,
             )
             return
@@ -531,20 +650,34 @@ class _Resolver:
         if target_cmp != root_real and not target_cmp.startswith(root_real + os.sep):
             self.error(
                 "schema_ref_external",
-                f"$ref escapes the skill root: {ref}",
+                f"{keyword} escapes the skill root: {ref}",
                 location,
             )
             return
         closure.add(os.path.abspath(target))
+        doc = self._load_schema_doc_cached(target, location=location)
+        if doc is None:
+            return
+        # The fragment is checked for every reference, even when the
+        # target file was already visited through another reference.
+        fragment = unquote(fragment_raw)
+        if fragment.startswith("/"):
+            if not _resolve_json_pointer(doc, fragment):
+                self.error(
+                    "schema_ref_unresolved",
+                    f"{keyword} fragment does not resolve: {ref}",
+                    location,
+                )
+        elif fragment and fragment not in _collect_anchors(doc):
+            self.error(
+                "schema_ref_unresolved",
+                f"{keyword} anchor does not resolve: {ref}",
+                location,
+            )
         key = os.path.normcase(target)
         if key in visited:
             return
         visited.add(key)
-        doc = self.load_json_file(
-            target, max_bytes=MAX_SCHEMA_BYTES, location=location, what="schema file"
-        )
-        if doc is None:
-            return
         if isinstance(doc, dict):
             try:
                 jsonschema.Draft202012Validator.check_schema(doc)
@@ -553,14 +686,6 @@ class _Resolver:
                     "schema_invalid",
                     f"referenced schema is not a valid JSON Schema "
                     f"(Draft 2020-12): {target}: {e}",
-                    location,
-                )
-                return
-            fragment = unquote(fragment_raw)
-            if fragment.startswith("/") and not _resolve_json_pointer(doc, fragment):
-                self.error(
-                    "schema_ref_unresolved",
-                    f"$ref fragment does not resolve: {ref}",
                     location,
                 )
                 return
@@ -595,6 +720,9 @@ class _DeclaredMethod:
     output_schema_given: bool = False
     state_update_schema: Any = None
     state_update_schema_path: Optional[str] = None
+    # Tracked separately from the path: "void" supplies a schema with
+    # no backing file, and an override must still honour it.
+    state_update_schema_given: bool = False
     tools: Optional[tuple[str, ...]] = None
 
 
@@ -651,6 +779,7 @@ def _load_declared_method(
                 decl.output_schema_given = True
                 decl.output_schema = doc
             else:
+                decl.state_update_schema_given = True
                 decl.state_update_schema = doc
             continue
         path = resolver.resolve_in_root(
@@ -661,6 +790,8 @@ def _load_declared_method(
                 decl.input_schema_given = True
             elif field_name == "output_schema":
                 decl.output_schema_given = True
+            else:
+                decl.state_update_schema_given = True
             continue
         doc = resolver.load_schema_document(
             path,
@@ -677,6 +808,7 @@ def _load_declared_method(
             decl.output_schema = doc
             decl.output_schema_path = path
         else:
+            decl.state_update_schema_given = True
             decl.state_update_schema = doc
             decl.state_update_schema_path = path
     return decl
@@ -687,8 +819,28 @@ def _load_declared_method(
 # ------------------------------
 
 
-def _merge_state_schemas(parent: Any, additions: Any) -> Any:
-    """Shallow-merge an additions schema over the parent state schema."""
+def _merge_state_schemas(
+    parent: Any,
+    additions: Any,
+    *,
+    resolver: Optional[_Resolver] = None,
+    location: str = "state.add.schema",
+) -> Any:
+    """Shallow-merge an additions schema over the parent state schema.
+
+    Only ``properties`` and ``required`` are combined. Any other
+    top-level keyword the additions redefine with a different value
+    (including a ``$defs`` entry the parent's properties reference)
+    would silently change the inherited contract, so it is rejected
+    instead of overwritten; identical values and new ``$defs`` entries
+    are accepted.
+    """
+    if isinstance(parent, bool) or isinstance(additions, bool):
+        if parent is False or additions is False:
+            return False
+        if parent is True:
+            return additions
+        return parent
     if not isinstance(parent, dict):
         return additions
     if not isinstance(additions, dict):
@@ -705,18 +857,107 @@ def _merge_state_schemas(parent: Any, additions: Any) -> Any:
     if required:
         merged["required"] = required
     for key, value in additions.items():
-        if key not in ("properties", "required"):
+        if key in ("properties", "required"):
+            continue
+        if (
+            key in ("$defs", "definitions")
+            and isinstance(value, dict)
+            and isinstance(merged.get(key), dict)
+        ):
+            merged_defs = dict(merged[key])
+            for def_name, def_value in value.items():
+                if def_name in merged_defs and merged_defs[def_name] != def_value:
+                    if resolver is not None:
+                        resolver.error(
+                            "state_schema_definition_conflict",
+                            f"state additions must not redefine '{key}.{def_name}'; "
+                            "the parent state schema already defines it "
+                            "differently (additions may only add)",
+                            location,
+                        )
+                    continue
+                merged_defs[def_name] = def_value
+            merged[key] = merged_defs
+        elif key in merged and merged[key] != value:
+            if resolver is not None:
+                resolver.error(
+                    "state_schema_definition_conflict",
+                    f"state additions must not redefine '{key}'; the parent "
+                    "state schema already defines it differently "
+                    "(additions may only add)",
+                    location,
+                )
+            # Keep the parent's value: its bindings win.
+        else:
             merged[key] = value
     return merged
+
+
+def _rewrite_refs_for_validation(node: Any, base_file: str) -> Any:
+    """Deep-copy a schema document, rewriting local file references
+    (``$ref`` / ``$dynamicRef``) to the file URI of their target, so a
+    validator can resolve them from the registered schema resources
+    regardless of where the document sits. Fragment-only and external
+    references are left as written (external ones are rejected during
+    reference checking, before validation runs)."""
+    if isinstance(node, dict):
+        out: dict[str, Any] = {}
+        for key, value in node.items():
+            if key in ("$ref", "$dynamicRef") and isinstance(value, str):
+                out[key] = _rewrite_one_ref_for_validation(value, base_file)
+            else:
+                out[key] = _rewrite_refs_for_validation(value, base_file)
+        return out
+    if isinstance(node, list):
+        return [_rewrite_refs_for_validation(v, base_file) for v in node]
+    return node
+
+
+def _rewrite_one_ref_for_validation(ref: str, base_file: str) -> str:
+    if (
+        ref.startswith("#")
+        or _SCHEME_RE.match(ref)
+        or ref.startswith("/")
+        or ref.startswith("\\")
+    ):
+        return ref
+    path_part, sep, fragment_raw = ref.partition("#")
+    if not path_part:
+        return ref
+    target = os.path.realpath(
+        os.path.join(os.path.dirname(base_file), unquote(path_part))
+    )
+    rewritten = _file_uri(target)
+    if sep:
+        rewritten += "#" + fragment_raw
+    return rewritten
+
+
+def _schema_registry(resolver: _Resolver) -> Any:
+    """A referencing registry holding every schema document loaded
+    during this validation, keyed by file URI. The registry has no
+    remote retrieval, so validation can never fetch a URL."""
+    from referencing import Registry, Resource
+    from referencing.jsonschema import DRAFT202012
+
+    resources = [
+        (uri, Resource.from_contents(doc, default_specification=DRAFT202012))
+        for uri, doc in resolver._schema_resources.items()
+    ]
+    return Registry().with_resources(resources)
 
 
 def _validate_initial_state(
     resolver: _Resolver, schema: Any, initial: dict[str, Any], *, location: str
 ) -> None:
-    if not isinstance(schema, dict):
+    if schema is None:
+        return
+    if not isinstance(schema, (dict, bool)):
         return
     try:
-        validator = jsonschema.Draft202012Validator(schema)
+        validator = jsonschema.Draft202012Validator(
+            schema, registry=_schema_registry(resolver)
+        )
         errors = sorted(validator.iter_errors(initial), key=lambda e: list(e.path))
     except Exception as e:
         resolver.error(
@@ -738,18 +979,26 @@ def _load_state_schema(
     *,
     location: str,
     closure: set[str],
-) -> Any:
+) -> tuple[Any, Optional[str], Any]:
+    """Load a state schema file.
+
+    Returns (schema, schema_path, validation_schema): the document as
+    written, its path, and a copy rewritten for initial-state
+    validation (see _rewrite_refs_for_validation)."""
     schema_ref = state_block.get("schema")
     if not (isinstance(schema_ref, str) and schema_ref):
-        return None
+        return None, None, None
     path = resolver.resolve_in_root(
         skill_dir, schema_ref, location=f"{location}.schema", what="state schema"
     )
     if path is None:
-        return None
-    return resolver.load_schema_document(
+        return None, None, None
+    doc = resolver.load_schema_document(
         path, skill_root=skill_dir, location=f"{location}.schema", closure=closure
     )
+    if doc is None:
+        return None, path, None
+    return doc, path, _rewrite_refs_for_validation(doc, path)
 
 
 # ------------------------------
@@ -877,7 +1126,7 @@ def _resolve_definition(
     if methods is None:
         return None
 
-    state_schema, state_initial = _resolve_state(
+    state_schema, state_initial, state_validation = _resolve_state(
         resolver, skill_dir, manifest, parent, closure=closure
     )
 
@@ -931,6 +1180,7 @@ def _resolve_definition(
         state_initial=state_initial,
         declared_tools=tuple(sorted(declared_tools)),
         definition_files=tuple(sorted(closure)),
+        state_schema_validation=state_validation,
     )
 
 
@@ -991,7 +1241,9 @@ def _apply_override(
                 "parent method has none (schemas cannot be attached here)",
                 f"{location}.input_schema",
             )
-        elif decl.input_schema != base.input_schema:
+        elif resolver.schema_identity(
+            decl.input_schema, decl.input_schema_path
+        ) != resolver.schema_identity(base.input_schema, base.input_schema_path):
             resolver.error(
                 "override_io_schema_mismatch",
                 f"override of '{decl.name}' must keep the parent's input_schema",
@@ -1009,7 +1261,9 @@ def _apply_override(
                 "parent method has none (schemas cannot be attached here)",
                 f"{location}.output_schema",
             )
-        elif decl.output_schema != base.output_schema:
+        elif resolver.schema_identity(
+            decl.output_schema, decl.output_schema_path
+        ) != resolver.schema_identity(base.output_schema, base.output_schema_path):
             resolver.error(
                 "override_io_schema_mismatch",
                 f"override of '{decl.name}' must keep the parent's output_schema",
@@ -1034,12 +1288,12 @@ def _apply_override(
         output_schema_path=output_path,
         state_update_schema=(
             decl.state_update_schema
-            if decl.state_update_schema_path is not None
+            if decl.state_update_schema_given
             else base.state_update_schema
         ),
         state_update_schema_path=(
             decl.state_update_schema_path
-            if decl.state_update_schema_path is not None
+            if decl.state_update_schema_given
             else base.state_update_schema_path
         ),
         tools=decl.tools if decl.tools is not None else base.tools,
@@ -1098,15 +1352,18 @@ def _resolve_state(
     parent: Optional[ResolvedObjectDefinition],
     *,
     closure: set[str],
-) -> tuple[Any, dict[str, Any]]:
+) -> tuple[Any, dict[str, Any], Any]:
     state_raw = manifest.get("state")
     parent_schema = parent.state_schema if parent is not None else None
+    parent_validation = parent.state_schema_validation if parent is not None else None
+    if parent_validation is None:
+        parent_validation = parent_schema
     parent_initial: dict[str, Any] = dict(parent.state_initial) if parent else {}
     if state_raw is None:
-        return parent_schema, parent_initial
+        return parent_schema, parent_initial, parent_validation
     if not isinstance(state_raw, dict):
         resolver.error("state_not_an_object", "state must be an object", "state")
-        return parent_schema, parent_initial
+        return parent_schema, parent_initial, parent_validation
 
     has_add = isinstance(state_raw.get("add"), dict)
     if parent is None:
@@ -1116,8 +1373,8 @@ def _resolve_state(
                 "state.add requires a parent definition (extends)",
                 "state.add",
             )
-            return None, {}
-        schema = _load_state_schema(
+            return None, {}, None
+        schema, _path, validation_schema = _load_state_schema(
             resolver, skill_dir, state_raw, location="state", closure=closure
         )
         initial = state_raw.get("initial") or {}
@@ -1128,16 +1385,18 @@ def _resolve_state(
                 "state.initial",
             )
             initial = {}
-        if schema is not None:
-            _validate_initial_state(resolver, schema, initial, location="state.initial")
-        return schema, initial
+        if validation_schema is not None:
+            _validate_initial_state(
+                resolver, validation_schema, initial, location="state.initial"
+            )
+        return schema, initial, validation_schema
 
     if parent.implicit:
         # Against a plain base every child key is an addition; both the
         # plain form and the add form describe the child's own state.
         block = state_raw["add"] if has_add else state_raw
         location = "state.add" if has_add else "state"
-        schema = _load_state_schema(
+        schema, _path, validation_schema = _load_state_schema(
             resolver, skill_dir, block, location=location, closure=closure
         )
         initial = block.get("initial") or {}
@@ -1148,11 +1407,11 @@ def _resolve_state(
                 f"{location}.initial",
             )
             initial = {}
-        if schema is not None:
+        if validation_schema is not None:
             _validate_initial_state(
-                resolver, schema, initial, location=f"{location}.initial"
+                resolver, validation_schema, initial, location=f"{location}.initial"
             )
-        return schema, initial
+        return schema, initial, validation_schema
 
     # Manifest parent: the child may only add (design 5.5).
     if not has_add:
@@ -1162,9 +1421,9 @@ def _resolve_state(
             "under state.add (parent state keys cannot be removed or retyped)",
             "state",
         )
-        return parent_schema, parent_initial
+        return parent_schema, parent_initial, parent_validation
     add_block = state_raw["add"]
-    add_schema = _load_state_schema(
+    add_schema, _add_path, add_validation = _load_state_schema(
         resolver, skill_dir, add_block, location="state.add", closure=closure
     )
     parent_props = (
@@ -1184,7 +1443,10 @@ def _resolve_state(
             "children may only add new keys (no removal or retype)",
             "state.add.schema",
         )
-    merged_schema = _merge_state_schemas(parent_schema, add_schema)
+    merged_schema = _merge_state_schemas(
+        parent_schema, add_schema, resolver=resolver, location="state.add.schema"
+    )
+    merged_validation = _merge_state_schemas(parent_validation, add_validation)
     add_initial = add_block.get("initial") or {}
     if not isinstance(add_initial, dict):
         resolver.error(
@@ -1195,11 +1457,11 @@ def _resolve_state(
         add_initial = {}
     merged_initial = dict(parent_initial)
     merged_initial.update(add_initial)
-    if merged_schema is not None:
+    if merged_validation is not None:
         _validate_initial_state(
-            resolver, merged_schema, merged_initial, location="state.add.initial"
+            resolver, merged_validation, merged_initial, location="state.add.initial"
         )
-    return merged_schema, merged_initial
+    return merged_schema, merged_initial, merged_validation
 
 
 # ------------------------------
@@ -1292,7 +1554,7 @@ def _load_interface_schema(
     interface_dir: str,
     location: str,
     closure: set[str],
-) -> Any:
+) -> tuple[Any, Optional[str]]:
     value = entry.get(field_name)
     if not (isinstance(value, str) and value):
         resolver.error(
@@ -1300,9 +1562,9 @@ def _load_interface_schema(
             f"interface method must declare {field_name}",
             f"{location}.{field_name}",
         )
-        return None
+        return None, None
     if value == VOID_SCHEMA_VALUE:
-        return _void_schema_for(field_name)
+        return _void_schema_for(field_name), None
     # Interface schema paths are relative to the interface file's own
     # directory and must stay inside the owning skill's root.
     target = os.path.realpath(os.path.join(interface_dir, value))
@@ -1314,20 +1576,21 @@ def _load_interface_schema(
             f"interface schema escapes the skill root: {value}",
             f"{location}.{field_name}",
         )
-        return None
+        return None, None
     if os.path.isabs(value) or ".." in value.replace("\\", "/").split("/"):
         resolver.error(
             "path_outside_skill_root",
             f"interface schema path must be relative without '..': {value}",
             f"{location}.{field_name}",
         )
-        return None
-    return resolver.load_schema_document(
+        return None, None
+    doc = resolver.load_schema_document(
         target,
         skill_root=owner_dir,
         location=f"{location}.{field_name}",
         closure=closure,
     )
+    return doc, target
 
 
 def _check_interface_method(
@@ -1356,7 +1619,7 @@ def _check_interface_method(
             f"{location}.visibility",
         )
         return
-    input_schema = _load_interface_schema(
+    input_schema, input_path = _load_interface_schema(
         resolver,
         entry,
         "input_schema",
@@ -1365,7 +1628,7 @@ def _check_interface_method(
         location=location,
         closure=closure,
     )
-    output_schema = _load_interface_schema(
+    output_schema, output_path = _load_interface_schema(
         resolver,
         entry,
         "output_schema",
@@ -1382,13 +1645,17 @@ def _check_interface_method(
             location,
         )
         return
-    if input_schema is not None and input_schema != target.input_schema:
+    if input_schema is not None and resolver.schema_identity(
+        input_schema, input_path
+    ) != resolver.schema_identity(target.input_schema, target.input_schema_path):
         resolver.error(
             "interface_io_schema_mismatch",
             f"method '{mname}' input_schema does not match the interface",
             f"{location}.input_schema",
         )
-    if output_schema is not None and output_schema != target.output_schema:
+    if output_schema is not None and resolver.schema_identity(
+        output_schema, output_path
+    ) != resolver.schema_identity(target.output_schema, target.output_schema_path):
         resolver.error(
             "interface_io_schema_mismatch",
             f"method '{mname}' output_schema does not match the interface",
