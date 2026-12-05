@@ -155,7 +155,7 @@ def run_once_uag(
         # Bind this task's session and the process's optional A2A local-message
         # endpoint to tool callbacks. A2A receives inbox messages only by explicit
         # task-level tool call, never through the background listener.
-        tools_util.init_tools_callbacks(core)
+        tools_util.init_tools_callbacks(core, frontend="a2a")
 
         def _run_a2a_turn(fn, *args, **kwargs):
             return call_with_resolved_turn_context(

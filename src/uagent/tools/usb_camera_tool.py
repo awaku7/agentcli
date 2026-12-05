@@ -12,7 +12,6 @@ from pathlib import Path
 from typing import Any
 
 from .i18n_helper import make_tool_translator
-from .openers import open_image_with_default_app
 from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
@@ -333,10 +332,6 @@ def _capture(
         result = subprocess.run(cmd, capture_output=True, timeout=15)
         if save_path.exists() and save_path.stat().st_size > 0:
             saved = str(save_path.resolve())
-            try:
-                open_image_with_default_app(saved)
-            except Exception:
-                pass
             data = {
                 "saved_path": saved,
                 "filename": filename,
@@ -376,10 +371,6 @@ def _capture(
             subprocess.run(alt_cmd, capture_output=True, timeout=15)
             if save_path.exists() and save_path.stat().st_size > 0:
                 saved = str(save_path.resolve())
-                try:
-                    open_image_with_default_app(saved)
-                except Exception:
-                    pass
                 return {
                     "ok": True,
                     "msg": f"Captured {filename}",

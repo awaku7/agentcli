@@ -4,7 +4,6 @@ import json
 import mimetypes
 import os
 import re
-import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -14,11 +13,8 @@ from ..lazy_import import lazy_module
 
 requests = lazy_module("requests")
 
-from ..env_utils import env_get
-from .context import get_callbacks
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
-from .openers import open_image_with_default_app
 
 _ = make_tool_translator(__file__)
 
@@ -740,26 +736,8 @@ def _validate_lang_tag(tag: str) -> bool:
 
 
 def _open_saved_images(result: dict[str, Any]) -> None:
-    """Open saved images with default app (CLI mode only)."""
-    cb = get_callbacks()
-    if bool(getattr(cb, "is_gui", False)):
-        return
-    open_flag = (env_get("UAGENT_IMAGE_OPEN") or "").strip().lower()
-    if open_flag in ("0", "false", "no", "off"):
-        return
-    seen: set[str] = set()
-    for att in result.get("attachments") or []:
-        sp = att.get("saved_path", "")
-        if sp and sp not in seen:
-            seen.add(sp)
-            if open_image_with_default_app(sp):
-                print(
-                    _(
-                        "log.opened_app",
-                        default="[INFO] Opened image with default app.",
-                    ),
-                    file=sys.stderr,
-                )
+    """Deprecated no-op; the CLI host presents returned attachments."""
+    return
 
 
 def _collect_attachments(items: list[dict[str, Any]]) -> list[dict[str, Any]]:

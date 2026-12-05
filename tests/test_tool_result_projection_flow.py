@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from uagent.llm_flow_helpers import _execute_tool_calls
 from uagent.runtime.context_manager import ContextManager
 from uagent.runtime.tool_result_manager import ContextResultManager
+from uagent.tools.context import ToolCallbacks
 
 
 class _Cache:
@@ -305,3 +306,49 @@ def test_external_artifact_reference_survives_tiny_limit(tmp_path, monkeypatch) 
     assert content.startswith("---BEGIN_UAGENT_EXTERNAL_CONTENT---\n")
     assert content.endswith("\n---END_UAGENT_EXTERNAL_CONTENT---")
     assert reference in content
+
+
+def test_tool_result_presenter_is_only_invoked_for_cli(monkeypatch) -> None:
+    calls = []
+    result = json.dumps({"ok": True, "d": {"saved_path": "plot.png"}})
+
+    def presenter(name, raw):
+        calls.append((name, raw))
+
+    monkeypatch.setattr(
+        "uagent.tools.context._CALLBACKS",
+        ToolCallbacks(frontend="web", present_tool_result=presenter),
+    )
+    _run_tool(monkeypatch, result, tool_name="forecast")
+    assert calls == []
+
+    monkeypatch.setattr(
+        "uagent.tools.context._CALLBACKS",
+        ToolCallbacks(frontend="cli", present_tool_result=presenter),
+    )
+    _run_tool(monkeypatch, result, tool_name="forecast")
+    assert calls == [("forecast", result)]
+
+
+def test_cli_media_presenter_opens_existing_forecast_image(
+    tmp_path, monkeypatch
+) -> None:
+    from uagent import util_image
+
+    image = tmp_path / "plot.png"
+    image.write_bytes(b"test image")
+    opened = []
+    monkeypatch.setenv("UAGENT_NON_INTERACTIVE", "0")
+    monkeypatch.setenv("UAGENT_IMAGE_OPEN", "1")
+    monkeypatch.setattr(
+        util_image,
+        "open_image_with_default_app",
+        lambda path: opened.append(path) or True,
+    )
+
+    util_image.present_cli_tool_result(
+        "forecast",
+        json.dumps({"ok": True, "d": {"plot": str(image)}}),
+    )
+
+    assert opened == [str(image)]

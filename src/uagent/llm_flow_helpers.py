@@ -7,6 +7,7 @@ from functools import lru_cache
 from typing import Any
 
 from . import tools
+from .tools.context import get_callbacks as get_tool_callbacks
 from .env_utils import env_get
 from .i18n import _
 from .llm_helpers import _effectively_empty_text
@@ -1132,6 +1133,17 @@ def _execute_tool_calls(
         # Ensure content is a string (OpenAI/DeepSeek requires string content for tool role)
         if not isinstance(tool_result, str):
             tool_result = json.dumps(tool_result, ensure_ascii=False)
+        # Presentation belongs to the host frontend, not the tool. In
+        # particular, test/A2A/Web runs must never launch local viewers.
+        try:
+            callbacks = get_tool_callbacks()
+            presenter = getattr(callbacks, "present_tool_result", None)
+            if getattr(callbacks, "frontend", "test") == "cli" and callable(presenter):
+                presenter(name, tool_result)
+        except Exception:
+            # A display failure must not turn a successful tool call into an
+            # LLM/tool-loop failure.
+            pass
         tool_result = _normalize_tool_result_json(tool_result)
 
         tool_msg: dict[str, Any] = {

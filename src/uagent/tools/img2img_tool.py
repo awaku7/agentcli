@@ -39,7 +39,6 @@ from ..image_output import (
 from ..runtime.tool_execution_result import ToolExecutionText
 from .context import get_callbacks
 from .i18n_helper import make_tool_translator
-from .openers import open_image_with_default_app
 from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
@@ -1036,21 +1035,6 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
         "saved_files": saved,
         "attachments": attachments,
     }
-
-    open_flag = (env_get("UAGENT_IMAGE_OPEN") or "").strip().lower()
-    should_open = not bool(getattr(cb, "is_gui", False)) and open_flag not in (
-        "0",
-        "false",
-        "no",
-        "off",
-    )
-    if should_open:
-        opened_any = False
-        for path in saved:
-            if open_image_with_default_app(path):
-                opened_any = True
-        if opened_any:
-            print("[INFO] Opened image file with the default app.", file=sys.stderr)
 
     return make_std_response(True, _msg("ok.generated", "[OK] generated"), data)
 

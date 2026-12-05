@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import json
 import mimetypes
 import os
 import re
@@ -132,6 +133,106 @@ def open_image_with_default_app(path: str) -> bool:
         return True
     except Exception:
         return False
+
+
+_CLI_IMAGE_RESULT_TOOLS = frozenset(
+    {
+        "bluesky",
+        "forecast",
+        "generate_image",
+        "generate_qr_code",
+        "img2img",
+        "usb_camera",
+    }
+)
+_CLI_AUDIO_RESULT_TOOLS = frozenset({"audio_speech"})
+_IMAGE_RESULT_EXTENSIONS = frozenset(
+    {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".tif", ".tiff"}
+)
+_AUDIO_RESULT_EXTENSIONS = frozenset(
+    {".mp3", ".wav", ".m4a", ".aac", ".flac", ".ogg", ".opus", ".wma", ".webm"}
+)
+
+
+def present_cli_tool_result(tool_name: str, tool_result: str) -> None:
+    """Open selected tool-created media in the CLI host after tool completion.
+
+    Tool implementations only return artifacts. GUI, Web, A2A, and test
+    frontends do not install this callback and therefore never launch a local
+    desktop application as a side effect of running a tool.
+    """
+    non_interactive = (env_get("UAGENT_NON_INTERACTIVE") or "").strip().lower()
+    if non_interactive in {"1", "true", "yes", "on"}:
+        return
+
+    name = str(tool_name or "").strip().lower()
+    if name in _CLI_IMAGE_RESULT_TOOLS:
+        media_kind = "image"
+        open_setting = "UAGENT_IMAGE_OPEN"
+        allowed_extensions = _IMAGE_RESULT_EXTENSIONS
+    elif name in _CLI_AUDIO_RESULT_TOOLS:
+        media_kind = "audio"
+        open_setting = "UAGENT_AUDIO_OPEN"
+        allowed_extensions = _AUDIO_RESULT_EXTENSIONS
+    else:
+        return
+
+    open_flag = (env_get(open_setting) or "").strip().lower()
+    if open_flag in {"0", "false", "no", "off"}:
+        return
+
+    raw_result = str(tool_result)
+    try:
+        parsed = json.loads(raw_result)
+    except (TypeError, ValueError, json.JSONDecodeError):
+        head, separator, tail = raw_result.partition("\n")
+        if not separator or not head.lstrip().startswith("[INFO]"):
+            return
+        try:
+            parsed = json.loads(tail)
+        except (TypeError, ValueError, json.JSONDecodeError):
+            return
+    if not isinstance(parsed, dict) or parsed.get("ok") is False:
+        return
+
+    payload = parsed.get("d")
+    if not isinstance(payload, dict):
+        payload = parsed.get("data")
+    if not isinstance(payload, dict):
+        payload = parsed
+
+    candidates: list[str] = []
+    attachments = payload.get("attachments")
+    if isinstance(attachments, list):
+        for attachment in attachments:
+            if not isinstance(attachment, dict):
+                continue
+            attachment_type = str(
+                attachment.get("type") or attachment.get("mime") or ""
+            ).lower()
+            if attachment_type and not attachment_type.startswith(media_kind):
+                continue
+            candidate = (
+                attachment.get("saved_path")
+                or attachment.get("path")
+                or attachment.get("file_path")
+            )
+            if isinstance(candidate, str) and candidate:
+                candidates.append(candidate)
+
+    for key in ("saved_files", "saved_path", "path", "plot"):
+        value = payload.get(key)
+        values = value if isinstance(value, list) else [value]
+        candidates.extend(item for item in values if isinstance(item, str) and item)
+
+    seen: set[str] = set()
+    for candidate in candidates:
+        path = os.path.abspath(os.path.expandvars(os.path.expanduser(candidate)))
+        if path in seen or Path(path).suffix.lower() not in allowed_extensions:
+            continue
+        seen.add(path)
+        if Path(path).is_file():
+            open_image_with_default_app(path)
 
 
 def image_file_to_data_url(path: str, *, max_bytes: int = 10_000_000) -> str:

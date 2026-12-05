@@ -193,6 +193,7 @@ class ScheckWorker(QtCore.QObject):
             url_fetch_max_bytes=core.URL_FETCH_MAX_BYTES,
             read_file_max_bytes=core.READ_FILE_MAX_BYTES,
             is_gui=True,
+            frontend="gui",
         )
         self.tools.init_callbacks(cb)
 

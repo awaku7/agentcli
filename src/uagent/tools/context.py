@@ -71,6 +71,10 @@ class ToolCallbacks:
 
     # Display environment
     is_gui: bool = False
+    frontend: str = "test"
+    # Host-owned presentation callback, invoked only after a tool returns.
+    # Tool implementations must return artifacts instead of opening viewers.
+    present_tool_result: Optional[Callable[[str, str], None]] = None
 
     # Settings
     cmd_encoding: str = "utf-8"

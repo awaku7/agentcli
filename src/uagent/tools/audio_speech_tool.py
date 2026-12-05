@@ -12,9 +12,7 @@ from .._pip_auto import install_with_status as _auto_install
 from ..auth.provider_credentials import get_provider_api_key
 from ..env_utils import env_get
 from ..llmcapa_util import check_audio_output_support
-from .openers import open_image_with_default_app
 from .arg_util import get_float, get_str
-from .context import get_callbacks
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
 from .safe_file_ops_extras import ensure_within_workdir
@@ -636,17 +634,6 @@ def run_tool(args: dict[str, Any]) -> str:
         "response_format": response_format,
         "language": language if provider == "grok" else None,
     }
-
-    open_flag = (env_get("UAGENT_AUDIO_OPEN") or "").strip().lower()
-    cb = get_callbacks()
-    should_open = not bool(getattr(cb, "is_gui", False)) and open_flag not in (
-        "0",
-        "false",
-        "no",
-        "off",
-    )
-    if should_open and open_image_with_default_app(safe_out):
-        pass
 
     return make_std_response(True, _("ok.saved", default="Audio file saved"), data)
 

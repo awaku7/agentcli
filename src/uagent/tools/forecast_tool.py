@@ -2204,12 +2204,6 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
                 fig.tight_layout()
                 fig.savefig(plot_path, dpi=100)
                 plt.close(fig)
-                try:
-                    from .openers import open_image_with_default_app
-
-                    open_image_with_default_app(os.path.abspath(plot_path))
-                except Exception:
-                    pass
             except Exception as e:
                 plot_path = f"plot_error: {e}"
 

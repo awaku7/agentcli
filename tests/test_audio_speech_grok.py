@@ -118,8 +118,6 @@ class TestRunToolGrok:
         with (
             patch.object(ast, "ensure_within_workdir", return_value=str(out)),
             patch.object(ast, "_grok_tts_bytes", return_value=b"AUDIO") as tts,
-            patch.object(ast, "open_image_with_default_app"),
-            patch.object(ast, "get_callbacks", return_value=None),
             patch.object(ast, "check_audio_output_support", return_value=None),
         ):
             result = ast.run_tool(

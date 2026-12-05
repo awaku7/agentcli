@@ -10,10 +10,6 @@ from typing import Any
 from .i18n_helper import make_tool_translator
 from .safe_file_ops_extras import ensure_within_workdir
 from .response_util import make_std_response
-from .openers import open_image_with_default_app
-from .context import get_callbacks
-from ..env_utils import env_get
-import sys
 
 _ = make_tool_translator(__file__)
 
@@ -201,8 +197,6 @@ def run_tool(args: dict[str, Any]) -> str:
         )
     )
 
-    cb = get_callbacks()
-
     attachments = [
         {
             "type": "image",
@@ -235,23 +229,6 @@ def run_tool(args: dict[str, Any]) -> str:
         "overwritten": bool(existed_before and overwrite),
         "backup_path": backup_path,
     }
-
-    open_flag = (env_get("UAGENT_IMAGE_OPEN") or "").strip().lower()
-    should_open = not bool(getattr(cb, "is_gui", False)) and open_flag not in (
-        "0",
-        "false",
-        "no",
-        "off",
-    )
-    if should_open:
-        if open_image_with_default_app(safe_path):
-            print(
-                _(
-                    "log.opened_default_app",
-                    default="[INFO] Opened image file with the default app.",
-                ),
-                file=sys.stderr,
-            )
 
     return make_std_response(True, msg, data)
 

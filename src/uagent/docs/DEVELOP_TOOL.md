@@ -186,6 +186,26 @@ set:
 TOOL_SPEC["function"]["x_scheck"] = {"artifact_passthrough": True}
 ```
 
+### Frontend presentation ownership
+
+Tools should create and return media artifacts (for example, `attachments`,
+`saved_path`, or `saved_files`) but must not launch desktop viewers or
+otherwise decide how results are presented. Presentation happens after the
+tool returns, in the host frontend:
+
+- CLI may open supported output media in the operating system's default app,
+  subject to the relevant `UAGENT_IMAGE_OPEN` / `UAGENT_AUDIO_OPEN` setting.
+- GUI renders returned media in its own window; it must not launch a viewer as
+  an implicit tool side effect.
+- Web sends artifacts to the browser client for rendering; it must not open a
+  viewer on the server host.
+- Tests and non-interactive hosts do not present media unless a test explicitly
+  supplies a presentation callback.
+
+The shared tool-result flow invokes the optional host callback only for the CLI
+frontend. Keep tool implementations independent of GUI, Web, and CLI display
+APIs so the same result can be rendered by each frontend.
+
 ### 3.6 Registering CLI subcommands (`CMD_SPEC` / `CMD_SPECS`)
 
 A tool module can register interactive CLI subcommands (`:<command> <subcommand>`) by defining

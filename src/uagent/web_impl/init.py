@@ -316,10 +316,11 @@ def init_web():
 
     # Web mode: UI message forwarding is handled per-room; keep core.log_message intact.
     # Tools callback init
-    tools_util.init_tools_callbacks(core)
+    tools_util.init_tools_callbacks(core, frontend="web")
 
     cb = tools.context.get_callbacks()
     cb.is_gui = True
+    cb.frontend = "web"
     from .io import web_tool_trace
 
     cb.tool_trace = web_tool_trace

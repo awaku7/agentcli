@@ -125,7 +125,12 @@ def _host_is_cancelled(core: Any) -> bool:
     return cancelled
 
 
-def init_tools_callbacks(core: Any) -> None:
+def init_tools_callbacks(
+    core: Any,
+    *,
+    frontend: str = "test",
+    present_tool_result: Any = None,
+) -> None:
     """tools 側へ、ホスト側の依存（core の関数・状態）を注入する。"""
 
     cb = ToolCallbacks(
@@ -208,6 +213,8 @@ def init_tools_callbacks(core: Any) -> None:
         url_fetch_max_bytes=getattr(core, "URL_FETCH_MAX_BYTES", 1_000_000),
         read_file_max_bytes=getattr(core, "READ_FILE_MAX_BYTES", 1_000_000),
         is_gui=False,
+        frontend=frontend,
+        present_tool_result=present_tool_result,
     )
 
     tools.init_callbacks(cb)

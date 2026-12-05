@@ -42,7 +42,6 @@ from ..image_output import (
     image_mime as _image_mime,
     normalize_output_format as _normalize_output_format,
 )
-from .openers import open_image_with_default_app
 from .context import get_callbacks
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
@@ -1529,27 +1528,6 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
     }
     if save_meta:
         data["meta_path"] = meta_path
-
-    open_flag = (env_get("UAGENT_IMAGE_OPEN") or "").strip().lower()
-    should_open = not bool(getattr(cb, "is_gui", False)) and open_flag not in (
-        "0",
-        "false",
-        "no",
-        "off",
-    )
-    if should_open:
-        opened_any = False
-        for path in saved:
-            if open_image_with_default_app(path):
-                opened_any = True
-        if opened_any:
-            print(
-                _msg(
-                    "log.opened_default_app",
-                    "[INFO] Opened image file with the default app.",
-                ),
-                file=sys.stderr,
-            )
 
     return make_std_response(True, _msg("ok.generated", "[OK] generated"), data)
 

@@ -329,7 +329,11 @@ def run_cli_startup(
         build_long_memory_system_message,
     )
 
-    tools_util.init_tools_callbacks(core)
+    from .util_image import present_cli_tool_result
+
+    tools_util.init_tools_callbacks(
+        core, frontend="cli", present_tool_result=present_cli_tool_result
+    )
 
     startup_capture_out = io.StringIO()
     startup_capture_err = io.StringIO()
