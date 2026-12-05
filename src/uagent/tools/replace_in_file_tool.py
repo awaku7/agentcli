@@ -177,13 +177,6 @@ TOOL_SPEC: dict[str, Any] = {
                         "param.replacement.description", default="Replacement text."
                     ),
                 },
-                "po_msgid": {
-                    "type": "string",
-                    "description": _(
-                        "param.po_msgid.description",
-                        default="gettext msgid (fallback: pattern).",
-                    ),
-                },
                 "anchor_before": {
                     "type": "string",
                     "description": _(
@@ -248,7 +241,6 @@ TOOL_SPEC: dict[str, Any] = {
                         "insert_after",
                         "insert_at_line",
                         "replace_between",
-                        "replace_po_entry",
                         "replace_all_in_files",
                     ],
                     "description": _(
@@ -280,6 +272,15 @@ TOOL_SPEC: dict[str, Any] = {
                         default="Recursively scan under the target directory.",
                     ),
                     "default": True,
+                },
+                "exclude_globs": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": _(
+                        "param.exclude_globs.description",
+                        default="Glob patterns to exclude (used by replace_all_in_files).",
+                    ),
+                    "default": [],
                 },
             },
             "required": ["path", "replacement"],
@@ -652,111 +653,6 @@ def _diagnostics_hint(diagnostics: dict[str, Any] | None) -> str | None:
     return str(hints[0])
 
 
-def _po_unescape_token(token: str) -> str:
-    t = (token or "").strip()
-    if len(t) >= 2 and t[0] == '"' and t[-1] == '"':
-        t = t[1:-1]
-
-    out: list[str] = []
-    i = 0
-    while i < len(t):
-        ch = t[i]
-        if ch != "\\":
-            out.append(ch)
-            i += 1
-            continue
-
-        i += 1
-        if i >= len(t):
-            out.append("\\")
-            break
-
-        esc = t[i]
-        i += 1
-        if esc == "n":
-            out.append("\n")
-        elif esc == "t":
-            out.append("\t")
-        elif esc == "r":
-            out.append("\r")
-        elif esc == "\\":
-            out.append("\\")
-        elif esc == '"':
-            out.append('"')
-        else:
-            out.append("\\" + esc)
-
-    return "".join(out)
-
-
-def _po_escape_text(text: str) -> str:
-    return (
-        text.replace("\\", "\\\\")
-        .replace('"', '\\"')
-        .replace("\t", "\\t")
-        .replace("\r", "\\r")
-        .replace("\n", "\\n")
-    )
-
-
-def _po_encode_msgstr(text: str) -> list[str]:
-    normalized = _normalize_lf(text)
-    if normalized == "":
-        return ['msgstr ""\n']
-    if "\n" not in normalized and "\r" not in normalized:
-        return [f'msgstr "{_po_escape_text(normalized)}"\n']
-
-    out = ['msgstr ""\n']
-    for part in normalized.splitlines(keepends=True):
-        out.append(f'"{_po_escape_text(part)}"\n')
-    return out
-
-
-def _po_parse_entry_block(block_lines: list[str]) -> dict[str, Any] | None:
-    if not block_lines:
-        return None
-    if not block_lines[0].lstrip().startswith("msgid "):
-        return None
-
-    def collect(start_idx: int, prefix: str) -> tuple[str, int]:
-        token = block_lines[start_idx].lstrip()[len(prefix) :].strip()
-        parts = [_po_unescape_token(token)]
-        i = start_idx + 1
-        while i < len(block_lines):
-            cont = block_lines[i].strip()
-            if len(cont) >= 2 and cont[0] == '"' and cont[-1] == '"':
-                parts.append(_po_unescape_token(cont))
-                i += 1
-            else:
-                break
-        return "".join(parts), i
-
-    msgid, msgid_end = collect(0, "msgid ")
-    if msgid_end >= len(block_lines) or not block_lines[msgid_end].lstrip().startswith(
-        "msgstr "
-    ):
-        return None
-    msgstr_start = msgid_end
-    msgstr, msgstr_end = collect(msgstr_start, "msgstr ")
-    msgstr_line_count = max(1, msgstr_end - msgstr_start)
-    msgstr_is_empty = msgstr == ""
-    if msgstr_is_empty:
-        msgstr_kind = "empty"
-    elif msgstr_line_count > 1:
-        msgstr_kind = "multiline"
-    else:
-        msgstr_kind = "singleline"
-    return {
-        "msgid": msgid,
-        "msgstr": msgstr,
-        "msgstr_start": msgstr_start,
-        "msgstr_end": msgstr_end,
-        "msgstr_line_count": msgstr_line_count,
-        "msgstr_is_empty": msgstr_is_empty,
-        "msgstr_kind": msgstr_kind,
-    }
-
-
 def _build_no_match_diagnostics(
     *,
     original: str,
@@ -767,7 +663,6 @@ def _build_no_match_diagnostics(
     newline_info: dict[str, Any] | None = None,
     anchor_before: str = "",
     anchor_after: str = "",
-    po_msgid: str = "",
 ) -> dict[str, Any]:
     search_flags = _text_newline_flags(search_text)
     diagnostics: dict[str, Any] = {
@@ -880,19 +775,6 @@ def _build_no_match_diagnostics(
                         default="anchor_after was not found.",
                     )
                 )
-    elif action == "replace_po_entry":
-        target = po_msgid or search_text
-        diagnostics["po_msgid"] = target
-        diagnostics["po_msgid_flags"] = _text_newline_flags(target)
-        diagnostics["po_msgid_found"] = bool(target and target in original)
-        if not diagnostics["po_msgid_found"]:
-            hints.append(
-                _(
-                    "hint.po_msgid_not_found",
-                    default="msgid was not found in the .po file.",
-                )
-            )
-
     if not hints:
         hints.append(
             _(
@@ -906,133 +788,6 @@ def _build_no_match_diagnostics(
 
     diagnostics["hints"] = hints
     return diagnostics
-
-
-def _replace_po_entry_text(
-    original: str,
-    target_msgid: str,
-    replacement: str,
-    occurrence: int,
-    *,
-    expand_newline_tokens: bool,
-    newline_info: dict[str, Any],
-) -> tuple[str, int, int, list[dict[str, Any]], dict[str, Any] | None]:
-    lines = original.splitlines(keepends=True)
-    out: list[str] = []
-    match_hits: list[dict[str, Any]] = []
-    match_total = 0
-    replaced_total = 0
-    msgstr_is_empty_any = False
-    msgstr_kinds_seen: set[str] = set()
-    msgstr_line_counts_seen: set[int] = set()
-    i = 0
-
-    while i < len(lines):
-        if not lines[i].lstrip().startswith("msgid "):
-            out.append(lines[i])
-            i += 1
-            continue
-
-        j = i + 1
-        while j < len(lines) and not lines[j].lstrip().startswith("msgid "):
-            j += 1
-
-        block = lines[i:j]
-        parsed = _po_parse_entry_block(block)
-        if parsed and parsed["msgid"] == target_msgid:
-            match_total += 1
-            msgstr_is_empty_any = msgstr_is_empty_any or bool(parsed["msgstr_is_empty"])
-            msgstr_kinds_seen.add(str(parsed["msgstr_kind"]))
-            msgstr_line_counts_seen.add(int(parsed["msgstr_line_count"]))
-            if len(match_hits) < MAX_MATCH_HITS_DETAIL:
-                match_hits.append(
-                    {
-                        "line_no": i + 1,
-                        "col": 0,
-                        "msgid": parsed["msgid"],
-                        "msgstr_before": parsed["msgstr"][:200],
-                        "msgstr_line_count": parsed["msgstr_line_count"],
-                        "msgstr_is_empty": parsed["msgstr_is_empty"],
-                        "msgstr_kind": parsed["msgstr_kind"],
-                        "entry_kind": "po",
-                    }
-                )
-            should_replace = occurrence == 0 or occurrence == match_total
-            if should_replace:
-                out.extend(block[: parsed["msgstr_start"]])
-                out.extend(_po_encode_msgstr(replacement))
-                out.extend(block[parsed["msgstr_end"] :])
-                replaced_total += 1
-            else:
-                out.extend(block)
-        else:
-            out.extend(block)
-        i = j
-
-    if match_total == 0:
-        return (
-            original,
-            0,
-            0,
-            [],
-            _build_no_match_diagnostics(
-                original=original,
-                search_text=target_msgid,
-                mode="literal",
-                action="replace_po_entry",
-                expand_newline_tokens=expand_newline_tokens,
-                newline_info=newline_info,
-                po_msgid=target_msgid,
-            ),
-        )
-
-    if occurrence > 0 and occurrence > match_total:
-        diag = _build_no_match_diagnostics(
-            original=original,
-            search_text=target_msgid,
-            mode="literal",
-            action="replace_po_entry",
-            expand_newline_tokens=expand_newline_tokens,
-            newline_info=newline_info,
-            po_msgid=target_msgid,
-        )
-        diag["po_msgid_found"] = True
-        diag["po_msgid_match_count"] = match_total
-        diag["po_msgid_replaced_count"] = 0
-        diag["msgstr_is_empty"] = msgstr_is_empty_any
-        diag["msgstr_kinds"] = sorted(msgstr_kinds_seen)
-        diag["msgstr_line_counts"] = sorted(msgstr_line_counts_seen)
-        if len(diag["msgstr_kinds"]) == 1:
-            diag["msgstr_kind"] = diag["msgstr_kinds"][0]
-        if len(diag["msgstr_line_counts"]) == 1:
-            diag["msgstr_line_count"] = diag["msgstr_line_counts"][0]
-        diag["hints"] = [
-            _(
-                "hint.occurrence_exceeds_matches",
-                default=(
-                    "Requested occurrence {occurrence} exceeds available "
-                    "matches ({match_count})."
-                ),
-            ).format(occurrence=occurrence, match_count=match_total),
-            *diag["hints"],
-        ]
-        return original, match_total, 0, match_hits, diag
-
-    diag = {
-        "po_msgid": target_msgid,
-        "po_msgid_found": True,
-        "po_msgid_match_count": match_total,
-        "po_msgid_replaced_count": replaced_total,
-        "msgstr_is_empty": msgstr_is_empty_any,
-        "msgstr_kinds": sorted(msgstr_kinds_seen),
-        "msgstr_line_counts": sorted(msgstr_line_counts_seen),
-    }
-    if len(diag["msgstr_kinds"]) == 1:
-        diag["msgstr_kind"] = diag["msgstr_kinds"][0]
-    if len(diag["msgstr_line_counts"]) == 1:
-        diag["msgstr_line_count"] = diag["msgstr_line_counts"][0]
-
-    return "".join(out), match_total, replaced_total, match_hits, diag
 
 
 def _replace_between_text(
@@ -1200,7 +955,6 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
         expand_newline_tokens: bool,
         return_hashes: bool,
         line_no: int,
-        po_msgid: str,
         anchor_before: str,
         anchor_after: str,
         mode_after: str | None = None,
@@ -1219,11 +973,6 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             _expand_newline_tokens_to_lf(replacement)
             if expand_newline_tokens
             else replacement
-        )
-        po_target = (
-            _expand_newline_tokens_to_lf(po_msgid)
-            if expand_newline_tokens
-            else po_msgid
         )
         anchor_before_norm = (
             _expand_newline_tokens_to_lf(anchor_before)
@@ -1277,26 +1026,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
         match_hits: list[dict[str, Any]] = []
         backup_path = None
         diagnostics: dict[str, Any] | None = None
-        if action == "replace_po_entry":
-            target = po_target or p2
-            if not target:
-                raise ValueError(
-                    _(
-                        "err.po_msgid_required",
-                        default="po_msgid is required for replace_po_entry",
-                    )
-                )
-            replaced_text, match_count, replaced_count, match_hits, diagnostics = (
-                _replace_po_entry_text(
-                    orig_norm,
-                    target,
-                    r2,
-                    occurrence,
-                    expand_newline_tokens=expand_newline_tokens,
-                    newline_info=newline_info,
-                )
-            )
-        elif action == "replace_between":
+        if action == "replace_between":
             if not anchor_before_norm or not anchor_after_norm:
                 raise ValueError(
                     _(
@@ -1487,7 +1217,6 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             and action
             in {
                 "replace",
-                "replace_po_entry",
                 "replace_between",
                 "insert_before",
                 "insert_after",
@@ -1573,7 +1302,6 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
         occurrence = int(args.get("occurrence", 0))
         confirm_over = int(args.get("confirm_over", 10))
         line_no = int(args.get("line_no", 0))
-        po_msgid = str(args.get("po_msgid", args.get("msgid", "")))
         anchor_before = str(args.get("anchor_before", ""))
         anchor_after = str(args.get("anchor_after", ""))
 
@@ -1609,7 +1337,6 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             "insert_after",
             "insert_at_line",
             "replace_between",
-            "replace_po_entry",
             "replace_all_in_files",
         }
         if action not in valid_actions:
@@ -1837,7 +1564,6 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
                             ),
                             return_hashes=bool(args.get("return_hashes", False)),
                             line_no=line_no,
-                            po_msgid=po_msgid,
                             anchor_before=anchor_before,
                             anchor_after=anchor_after,
                             mode_after=str(args.get("mode_after", "")) or None,
@@ -1882,7 +1608,6 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
                 expand_newline_tokens=bool(args.get("expand_newline_tokens", True)),
                 return_hashes=bool(args.get("return_hashes", False)),
                 line_no=line_no,
-                po_msgid=po_msgid,
                 anchor_before=anchor_before,
                 anchor_after=anchor_after,
                 mode_after=str(args.get("mode_after", "")) or None,
