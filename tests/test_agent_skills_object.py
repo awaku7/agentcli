@@ -1246,6 +1246,110 @@ def test_object_literal_ref_in_data_values_accepted(skills_root: Path) -> None:
     assert result.ok is True, result.issues
 
 
+def test_object_property_named_like_data_keyword_still_checked(
+    skills_root: Path,
+) -> None:
+    external = _write_skill(
+        skills_root,
+        "prop-name-external",
+        manifest=_manifest({"m": _method("m")}),
+        files={
+            "references/m.input.schema.json": json.dumps(
+                {
+                    "type": "object",
+                    "properties": {
+                        "default": {"$ref": "https://example.com/x"},
+                        "enum": {"$ref": "https://example.com/y"},
+                    },
+                }
+            ),
+            "references/m.output.schema.json": _schema_text(),
+            "references/m.md": "# m\n",
+        },
+    )
+    result = _validate(external, skills_root)
+    assert result.ok is False
+    assert "schema_ref_external" in _codes(result)
+
+    local = _write_skill(
+        skills_root,
+        "prop-name-local",
+        manifest=_manifest({"m": _method("m")}),
+        files={
+            "references/m.input.schema.json": json.dumps(
+                {
+                    "type": "object",
+                    "properties": {"default": {"$ref": "type.json"}},
+                }
+            ),
+            "references/type.json": json.dumps({"type": "integer"}),
+            "references/m.output.schema.json": _schema_text(),
+            "references/m.md": "# m\n",
+        },
+    )
+    result = _validate(local, skills_root)
+    assert result.ok is True, result.issues
+    assert any(
+        path.endswith("type.json") for path in result.definition.definition_files
+    )
+
+
+def test_object_ref_fragment_target_must_be_a_schema(skills_root: Path) -> None:
+    same_file = _write_skill(
+        skills_root,
+        "frag-data-target",
+        manifest=_manifest({"m": _method("m")}),
+        files={
+            "references/m.input.schema.json": json.dumps(
+                {"$defs": {"x": {"default": 42}}, "$ref": "#/$defs/x/default"}
+            ),
+            "references/m.output.schema.json": _schema_text(),
+            "references/m.md": "# m\n",
+        },
+    )
+    result = _validate(same_file, skills_root)
+    assert result.ok is False
+    assert "schema_ref_not_a_schema" in _codes(result)
+
+    cross_file = _write_skill(
+        skills_root,
+        "frag-data-target-xfile",
+        manifest=_manifest({"m": _method("m")}),
+        files={
+            "references/m.input.schema.json": json.dumps(
+                {"$ref": "target.json#/properties/count/default"}
+            ),
+            "references/target.json": json.dumps(
+                {"properties": {"count": {"type": "integer", "default": 7}}}
+            ),
+            "references/m.output.schema.json": _schema_text(),
+            "references/m.md": "# m\n",
+        },
+    )
+    result = _validate(cross_file, skills_root)
+    assert result.ok is False
+    assert "schema_ref_not_a_schema" in _codes(result)
+
+    # A fragment pointing at a real subschema is accepted.
+    good = _write_skill(
+        skills_root,
+        "frag-schema-target",
+        manifest=_manifest({"m": _method("m")}),
+        files={
+            "references/m.input.schema.json": json.dumps(
+                {"$ref": "target.json#/$defs/count"}
+            ),
+            "references/target.json": json.dumps(
+                {"$defs": {"count": {"type": "integer"}}}
+            ),
+            "references/m.output.schema.json": _schema_text(),
+            "references/m.md": "# m\n",
+        },
+    )
+    result = _validate(good, skills_root)
+    assert result.ok is True, result.issues
+
+
 def test_object_interface_ref_binding_identity(skills_root: Path) -> None:
     _write_skill(
         skills_root,

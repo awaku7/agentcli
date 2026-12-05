@@ -105,6 +105,14 @@ _SCHEME_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*:")
 # never treat it as a schema directive.
 _DATA_VALUE_KEYS = frozenset({"default", "const", "enum", "examples"})
 
+# JSON Schema keywords whose value is a map of names to schemas. The
+# names are arbitrary (a property may literally be named "default"),
+# so the map itself is not a schema: walkers descend into its values
+# as schemas and never apply keyword treatment to the names.
+_SCHEMA_MAP_KEYS = frozenset(
+    {"properties", "patternProperties", "$defs", "definitions", "dependentSchemas"}
+)
+
 # Structural schema for the manifest itself. Semantic rules (schema
 # identity across overrides, additions-only state, interface
 # conformance, ...) are checked in code below; this schema only pins
@@ -262,10 +270,24 @@ def _iter_skill_dirs(root_dir: str) -> list[str]:
     return out
 
 
-def _resolve_json_pointer(doc: Any, pointer: str) -> bool:
-    """Return True when a JSON Pointer ('' or '/a/b') resolves in doc."""
+def _schema_position_children(node: dict) -> list:
+    """The child values of a schema object that are themselves in
+    schema positions (data values and name->schema maps handled)."""
+    children: list = []
+    for key, value in node.items():
+        if key in _DATA_VALUE_KEYS:
+            continue
+        if key in _SCHEMA_MAP_KEYS and isinstance(value, dict):
+            children.extend(value.values())
+        else:
+            children.append(value)
+    return children
+
+
+def _resolve_json_pointer_value(doc: Any, pointer: str) -> tuple[bool, Any]:
+    """Resolve a JSON Pointer ('' or '/a/b'), returning (found, value)."""
     if pointer == "":
-        return True
+        return True, doc
     cur = doc
     for raw_part in pointer.split("/")[1:]:
         part = raw_part.replace("~1", "/").replace("~0", "~")
@@ -274,26 +296,38 @@ def _resolve_json_pointer(doc: Any, pointer: str) -> bool:
         elif isinstance(cur, list) and part.isdigit() and int(part) < len(cur):
             cur = cur[int(part)]
         else:
-            return False
-    return True
+            return False, None
+    return True, cur
 
 
-def _collect_anchors(doc: Any) -> set[str]:
-    anchors: set[str] = set()
+def _find_anchor_subschema(doc: Any, anchor: str) -> tuple[bool, Any]:
+    """Find the subschema carrying $anchor/$dynamicAnchor ``anchor``."""
     stack = [doc]
     while stack:
         node = stack.pop()
         if isinstance(node, dict):
-            for key in ("$anchor", "$dynamicAnchor"):
-                anchor = node.get(key)
-                if isinstance(anchor, str):
-                    anchors.add(anchor)
-            stack.extend(
-                value for key, value in node.items() if key not in _DATA_VALUE_KEYS
-            )
+            if anchor in (node.get("$anchor"), node.get("$dynamicAnchor")):
+                return True, node
+            stack.extend(_schema_position_children(node))
         elif isinstance(node, list):
             stack.extend(node)
-    return anchors
+    return False, None
+
+
+def _is_schema_value(value: Any) -> bool:
+    """True when a resolved fragment target is usable as a schema:
+    a boolean, or an object that passes the Draft 2020-12 metaschema
+    check. Anything else (a number, a string, an array, null) makes a
+    validator raise instead of validating."""
+    if isinstance(value, bool):
+        return True
+    if not isinstance(value, dict):
+        return False
+    try:
+        jsonschema.Draft202012Validator.check_schema(value)
+    except Exception:
+        return False
+    return True
 
 
 def _file_uri(path: str) -> str:
@@ -476,6 +510,11 @@ class _Resolver:
             for key, value in node.items():
                 if key in _DATA_VALUE_KEYS:
                     out[key] = value
+                elif key in _SCHEMA_MAP_KEYS and isinstance(value, dict):
+                    out[key] = {
+                        name: self._schema_identity(sub, base_path, stack)
+                        for name, sub in value.items()
+                    }
                 elif key in ("$ref", "$dynamicRef") and isinstance(value, str):
                     out[key] = self._ref_identity(value, base_path, stack)
                 else:
@@ -606,12 +645,11 @@ class _Resolver:
                     f"$id is not supported in object-skill schemas: {id_value}",
                     location,
                 )
-            for key, value in node.items():
-                if key in _DATA_VALUE_KEYS:
-                    # Instance data, not a schema: a "$ref" key inside
-                    # a default/const/enum value is data, not a
-                    # reference, and is never traversed or fetched.
-                    continue
+            # Instance data (default/const/enum/examples values) is
+            # never traversed: a "$ref" key inside it is data, not a
+            # reference. Name->schema maps are descended by value, so
+            # a property literally named "default" is still checked.
+            for value in _schema_position_children(node):
                 self._check_schema_refs(
                     value,
                     root_doc=root_doc,
@@ -633,6 +671,45 @@ class _Resolver:
                     visited=visited,
                 )
 
+    def _check_ref_fragment(
+        self,
+        doc: Any,
+        fragment: str,
+        ref: str,
+        keyword: str,
+        location: str,
+    ) -> None:
+        """Check one reference fragment against its document: it must
+        resolve, and the value it targets must itself be a schema
+        (a pointer into instance data, e.g. a ``default`` value, is
+        not a usable schema contract)."""
+        if fragment == "":
+            return
+        if fragment.startswith("/"):
+            found, value = _resolve_json_pointer_value(doc, fragment)
+            if not found:
+                self.error(
+                    "schema_ref_unresolved",
+                    f"{keyword} fragment does not resolve: {ref}",
+                    location,
+                )
+                return
+        else:
+            found, value = _find_anchor_subschema(doc, fragment)
+            if not found:
+                self.error(
+                    "schema_ref_unresolved",
+                    f"{keyword} anchor does not resolve: {ref}",
+                    location,
+                )
+                return
+        if not _is_schema_value(value):
+            self.error(
+                "schema_ref_not_a_schema",
+                f"{keyword} fragment target is not a schema: {ref}",
+                location,
+            )
+
     def _check_one_ref(
         self,
         ref: str,
@@ -646,20 +723,7 @@ class _Resolver:
         keyword: str = "$ref",
     ) -> None:
         if ref.startswith("#"):
-            fragment = unquote(ref[1:])
-            if fragment == "" or fragment.startswith("/"):
-                if not _resolve_json_pointer(root_doc, fragment):
-                    self.error(
-                        "schema_ref_unresolved",
-                        f"{keyword} fragment does not resolve: {ref}",
-                        location,
-                    )
-            elif fragment not in _collect_anchors(root_doc):
-                self.error(
-                    "schema_ref_unresolved",
-                    f"{keyword} anchor does not resolve: {ref}",
-                    location,
-                )
+            self._check_ref_fragment(root_doc, unquote(ref[1:]), ref, keyword, location)
             return
         if _SCHEME_RE.match(ref) or ref.startswith("/") or ref.startswith("\\"):
             self.error(
@@ -687,20 +751,7 @@ class _Resolver:
             return
         # The fragment is checked for every reference, even when the
         # target file was already visited through another reference.
-        fragment = unquote(fragment_raw)
-        if fragment.startswith("/"):
-            if not _resolve_json_pointer(doc, fragment):
-                self.error(
-                    "schema_ref_unresolved",
-                    f"{keyword} fragment does not resolve: {ref}",
-                    location,
-                )
-        elif fragment and fragment not in _collect_anchors(doc):
-            self.error(
-                "schema_ref_unresolved",
-                f"{keyword} anchor does not resolve: {ref}",
-                location,
-            )
+        self._check_ref_fragment(doc, unquote(fragment_raw), ref, keyword, location)
         key = os.path.normcase(target)
         if key in visited:
             return
@@ -932,6 +983,11 @@ def _rewrite_refs_for_validation(node: Any, base_file: str) -> Any:
         for key, value in node.items():
             if key in _DATA_VALUE_KEYS:
                 out[key] = copy.deepcopy(value)
+            elif key in _SCHEMA_MAP_KEYS and isinstance(value, dict):
+                out[key] = {
+                    name: _rewrite_refs_for_validation(sub, base_file)
+                    for name, sub in value.items()
+                }
             elif key in ("$ref", "$dynamicRef") and isinstance(value, str):
                 out[key] = _rewrite_one_ref_for_validation(value, base_file)
             else:
