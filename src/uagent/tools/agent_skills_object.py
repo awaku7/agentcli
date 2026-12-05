@@ -99,6 +99,12 @@ MAX_CLOSURE_BYTES = 16_000_000
 
 _SCHEME_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*:")
 
+# JSON Schema keywords whose values are instance data, not schemas.
+# A "$ref" or "$id" key inside one of these values is ordinary data:
+# schema traversal, reference rewriting and identity comparison must
+# never treat it as a schema directive.
+_DATA_VALUE_KEYS = frozenset({"default", "const", "enum", "examples"})
+
 # Structural schema for the manifest itself. Semantic rules (schema
 # identity across overrides, additions-only state, interface
 # conformance, ...) are checked in code below; this schema only pins
@@ -282,7 +288,9 @@ def _collect_anchors(doc: Any) -> set[str]:
                 anchor = node.get(key)
                 if isinstance(anchor, str):
                     anchors.add(anchor)
-            stack.extend(node.values())
+            stack.extend(
+                value for key, value in node.items() if key not in _DATA_VALUE_KEYS
+            )
         elif isinstance(node, list):
             stack.extend(node)
     return anchors
@@ -466,7 +474,9 @@ class _Resolver:
         if isinstance(node, dict):
             out: dict[str, Any] = {}
             for key, value in node.items():
-                if key in ("$ref", "$dynamicRef") and isinstance(value, str):
+                if key in _DATA_VALUE_KEYS:
+                    out[key] = value
+                elif key in ("$ref", "$dynamicRef") and isinstance(value, str):
                     out[key] = self._ref_identity(value, base_path, stack)
                 else:
                     out[key] = self._schema_identity(value, base_path, stack)
@@ -511,10 +521,19 @@ class _Resolver:
     ) -> Any:
         """Load a schema file, check it is a valid Draft 2020-12 schema,
         and enforce the local-$ref discipline (design 5.1)."""
+        issue_count = len(self.issues)
         doc = self.load_json_file(
             path, max_bytes=MAX_SCHEMA_BYTES, location=location, what="schema file"
         )
         if doc is None:
+            if len(self.issues) == issue_count:
+                # A JSON ``null`` document loads without an error but
+                # is not a schema either.
+                self.error(
+                    "schema_not_a_schema",
+                    f"schema file must contain a JSON object or boolean: {path}",
+                    location,
+                )
             return None
         if not isinstance(doc, (dict, bool)):
             self.error(
@@ -576,15 +595,23 @@ class _Resolver:
                         keyword=keyword,
                     )
             id_value = node.get("$id")
-            if isinstance(id_value, str) and (
-                _SCHEME_RE.match(id_value) or id_value.startswith("/")
-            ):
+            if isinstance(id_value, str) and id_value:
+                # A $id (absolute or relative) would rebase every
+                # reference in its scope away from the containing
+                # file, which the local-reference discipline does not
+                # track. Object-skill schemas are identified by their
+                # file path instead, so $id is not supported.
                 self.error(
                     "schema_external_id",
-                    f"$id must not be an absolute URI: {id_value}",
+                    f"$id is not supported in object-skill schemas: {id_value}",
                     location,
                 )
-            for value in node.values():
+            for key, value in node.items():
+                if key in _DATA_VALUE_KEYS:
+                    # Instance data, not a schema: a "$ref" key inside
+                    # a default/const/enum value is data, not a
+                    # reference, and is never traversed or fetched.
+                    continue
                 self._check_schema_refs(
                     value,
                     root_doc=root_doc,
@@ -903,7 +930,9 @@ def _rewrite_refs_for_validation(node: Any, base_file: str) -> Any:
     if isinstance(node, dict):
         out: dict[str, Any] = {}
         for key, value in node.items():
-            if key in ("$ref", "$dynamicRef") and isinstance(value, str):
+            if key in _DATA_VALUE_KEYS:
+                out[key] = copy.deepcopy(value)
+            elif key in ("$ref", "$dynamicRef") and isinstance(value, str):
                 out[key] = _rewrite_one_ref_for_validation(value, base_file)
             else:
                 out[key] = _rewrite_refs_for_validation(value, base_file)
@@ -1502,6 +1531,7 @@ def _check_interfaces(
             )
             continue
         closure.add(os.path.abspath(interface_path))
+        issue_count = len(resolver.issues)
         interface_doc = resolver.load_json_file(
             interface_path,
             max_bytes=MAX_MANIFEST_BYTES,
@@ -1509,7 +1539,9 @@ def _check_interfaces(
             what="interface file",
         )
         if not isinstance(interface_doc, dict):
-            if interface_doc is not None:
+            if interface_doc is not None or len(resolver.issues) == issue_count:
+                # Also covers a JSON ``null`` interface file, which
+                # loads without an error but declares nothing.
                 resolver.error(
                     "interface_not_an_object",
                     "interface file must be a JSON object",

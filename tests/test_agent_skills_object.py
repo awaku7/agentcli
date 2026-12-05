@@ -1155,6 +1155,97 @@ def test_object_override_ref_binding_identity(skills_root: Path) -> None:
     assert result.ok is True, result.issues
 
 
+def test_object_null_schema_file_rejected(skills_root: Path) -> None:
+    method_null = _write_skill(
+        skills_root,
+        "null-method-schema",
+        manifest=_manifest({"m": _method("m")}),
+        files={
+            "references/m.input.schema.json": "null",
+            "references/m.output.schema.json": _schema_text(),
+            "references/m.md": "# m\n",
+        },
+    )
+    result = _validate(method_null, skills_root)
+    assert result.ok is False
+    assert "schema_not_a_schema" in _codes(result)
+
+    state_null = _write_skill(
+        skills_root,
+        "null-state-schema",
+        manifest=_manifest(
+            state={"schema": "references/state.schema.json", "initial": {}}
+        ),
+        files={"references/state.schema.json": "null"},
+    )
+    result = _validate(state_null, skills_root)
+    assert result.ok is False
+    assert "schema_not_a_schema" in _codes(result)
+
+    _write_skill(
+        skills_root, "contracts", marker=False, files={"interfaces/review.json": "null"}
+    )
+    impl = _implementer(
+        skills_root,
+        "null-interface-impl",
+        {"analyze": _method("analyze")},
+        ["contracts:interfaces/review.json"],
+        _iface_method_files("analyze"),
+    )
+    result = _validate(impl, skills_root)
+    assert result.ok is False
+    assert "interface_not_an_object" in _codes(result)
+
+
+def test_object_schema_id_rejected(skills_root: Path) -> None:
+    for name, id_value in (
+        ("abs-id", "https://example.com/s.json"),
+        ("rel-id", "sub/"),
+    ):
+        skill_dir = _write_skill(
+            skills_root,
+            name,
+            manifest=_manifest(
+                state={"schema": "references/state.schema.json", "initial": {}}
+            ),
+            files={
+                "references/state.schema.json": json.dumps(
+                    {"$id": id_value, "type": "object"}
+                )
+            },
+        )
+        result = _validate(skill_dir, skills_root)
+        assert result.ok is False
+        assert "schema_external_id" in _codes(result)
+
+
+def test_object_literal_ref_in_data_values_accepted(skills_root: Path) -> None:
+    skill_dir = _write_skill(
+        skills_root,
+        "literal-data",
+        manifest=_manifest({"m": _method("m")}),
+        files={
+            "references/m.input.schema.json": json.dumps(
+                {
+                    "type": "object",
+                    "properties": {
+                        "a": {
+                            "type": "object",
+                            "default": {"$ref": "https://example.com/item"},
+                        },
+                        "b": {"const": {"$id": "https://example.com/x"}},
+                        "c": {"enum": [{"$ref": "other.json"}]},
+                    },
+                }
+            ),
+            "references/m.output.schema.json": _schema_text(),
+            "references/m.md": "# m\n",
+        },
+    )
+    result = _validate(skill_dir, skills_root)
+    assert result.ok is True, result.issues
+
+
 def test_object_interface_ref_binding_identity(skills_root: Path) -> None:
     _write_skill(
         skills_root,
