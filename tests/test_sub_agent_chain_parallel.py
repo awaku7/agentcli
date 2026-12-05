@@ -9,6 +9,17 @@ from uagent.runtime.identity_context import submit_with_current_context
 from uagent.tools import sub_agent_chain_tool, sub_agent_tool
 
 
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 def _worker_result(label: str) -> str:
     return json.dumps(
         {
@@ -54,10 +65,10 @@ def test_parallel_group_runs_concurrently_and_preserves_input_order(monkeypatch)
         }
     )
 
-    result = json.loads(raw)
+    result = _payload(raw)
     assert result["status"] == "completed"
     assert [step["step"] for step in result["steps"]] == [1, 2]
-    assert [json.loads(step["result"])["summary"] for step in result["steps"]] == [
+    assert [_payload(step["result"])["summary"] for step in result["steps"]] == [
         "first",
         "second",
     ]
@@ -102,7 +113,7 @@ def test_parallel_group_defers_store_publication_until_group_finishes(monkeypatc
         }
     )
 
-    result = json.loads(raw)
+    result = _payload(raw)
     assert result["status"] == "completed"
     assert worker_store_keys == [None, None]
     assert published == [
@@ -139,7 +150,7 @@ def test_parallel_group_rejects_sibling_store_dependency(monkeypatch):
         }
     )
 
-    result = json.loads(raw)
+    result = _payload(raw)
     assert result["status"] == "error"
     assert result["total_steps"] == 0
     assert "intra-group dependency" in result["message"]
@@ -174,7 +185,7 @@ def test_parallel_group_rejects_duplicate_store_keys(monkeypatch):
         }
     )
 
-    result = json.loads(raw)
+    result = _payload(raw)
     assert result["status"] == "error"
     assert result["total_steps"] == 0
     assert "duplicate store_key" in result["message"]
@@ -229,7 +240,7 @@ def test_parallel_group_finishes_started_siblings_before_stop_on_error(monkeypat
         }
     )
 
-    result = json.loads(raw)
+    result = _payload(raw)
     assert result["status"] == "error"
     assert result["total_steps"] == 2
     assert [step["status"] for step in result["steps"]] == [
@@ -285,7 +296,7 @@ def test_parallel_group_continues_and_publishes_successes_when_configured(monkey
         }
     )
 
-    result = json.loads(raw)
+    result = _payload(raw)
     assert result["status"] == "completed"
     assert [step["status"] for step in result["steps"]] == [
         "blocked",
@@ -322,7 +333,7 @@ def test_sub_agent_call_chain_is_context_local_across_parallel_workers(monkeypat
         )
         results = [first.result(timeout=10), second.result(timeout=10)]
 
-    decoded = [json.loads(result) for result in results]
+    decoded = [_payload(result) for result in results]
     assert [item["status"] for item in decoded] == ["completed", "completed"]
 
 
@@ -351,7 +362,7 @@ def test_default_sub_agent_client_creation_uses_environment_lock(monkeypatch):
         lambda cb: (_ for _ in ()).throw(RuntimeError("stop after client setup")),
     )
 
-    result = json.loads(runner.run("general", "default provider task"))
+    result = _payload(runner.run("general", "default provider task"))
 
     assert result["status"] == "error"
     assert "Failed to create client" in result["message"]
@@ -415,8 +426,8 @@ def test_parallel_provider_credentials_do_not_leak_between_workers(monkeypatch):
             provider="openai",
         )
 
-        planner_result = json.loads(planner.result(timeout=10))
-        reviewer_result = json.loads(reviewer.result(timeout=10))
+        planner_result = _payload(planner.result(timeout=10))
+        reviewer_result = _payload(reviewer.result(timeout=10))
 
     assert planner_result["status"] == "error"
     assert reviewer_result["status"] == "error"
@@ -465,7 +476,7 @@ def test_parallel_group_does_not_start_queued_steps_after_failure(monkeypatch):
         }
     )
 
-    result = json.loads(raw)
+    result = _payload(raw)
     assert result["status"] == "error"
     assert calls == ["blocked"]
     assert result["total_steps"] == 1
@@ -506,11 +517,11 @@ def test_parallel_sub_agents_keep_status_busy_until_last_worker_finishes(monkeyp
             {"agent_name": "general", "task": "second"},
         )
 
-        assert json.loads(first.result(timeout=10))["status"] == "completed"
+        assert _payload(first.result(timeout=10))["result"]["status"] == "completed"
         assert not false_status_seen.is_set()
 
         release_second.set()
-        assert json.loads(second.result(timeout=10))["status"] == "completed"
+        assert _payload(second.result(timeout=10))["result"]["status"] == "completed"
 
     assert [event for event in status_events if event[0] is False] == [(False, "")]
 
@@ -550,7 +561,7 @@ def test_parallel_group_holds_busy_lease_between_worker_batches(monkeypatch):
         }
     )
 
-    result = json.loads(raw)
+    result = _payload(raw)
     assert result["status"] == "completed"
     false_events = [event for event in status_events if event[0] is False]
     assert false_events == [(False, "")]
