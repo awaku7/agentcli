@@ -224,6 +224,9 @@ class ContextRecoveryManager:
             or "maximum context length" in text
             or "input token count exceeds" in text
             or "maximum number of tokens allowed" in text
+            or "prompt is too long" in text
+            or "maximum input length" in text
+            or "exceeds the available context size" in text
             or ("context window" in text and ("exceed" in text or "maximum" in text))
         ):
             return "context_overflow"

@@ -37,6 +37,26 @@ def _context_plan() -> ContextPlan:
     )
 
 
+def test_classify_recognizes_provider_specific_overflow_wording() -> None:
+    classify = ContextRecoveryManager.classify
+
+    # Anthropic (direct, Vertex, Bedrock, OpenRouter) wording.
+    assert (
+        classify("prompt is too long: 213462 tokens > 200000 maximum")
+        == "context_overflow"
+    )
+    # Bedrock non-Anthropic models wording.
+    assert (
+        classify("This model's maximum input length is 200000 tokens")
+        == "context_overflow"
+    )
+    # llama.cpp server (Ollama / LM Studio) wording.
+    assert (
+        classify("the request exceeds the available context size") == "context_overflow"
+    )
+    assert classify("some unrelated failure") == "other"
+
+
 def test_local_overflow_recovery_is_replayable_and_does_not_mutate_history() -> None:
     context_plan = _context_plan()
     before = context_plan.messages
