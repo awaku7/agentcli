@@ -1,0 +1,12 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "tag": {
+      "type": "string"
+    },
+    "release_description": {
+      "type": "string"
+    }
+  }
+}

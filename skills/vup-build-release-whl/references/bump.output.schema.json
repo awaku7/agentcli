@@ -1,0 +1,16 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "new_version": {
+      "type": "string"
+    },
+    "commit_sha": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "new_version",
+    "commit_sha"
+  ]
+}

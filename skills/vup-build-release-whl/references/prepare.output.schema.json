@@ -1,0 +1,32 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "target": {
+      "type": "string",
+      "enum": [
+        "github",
+        "gitlab"
+      ]
+    },
+    "current_version": {
+      "type": "string"
+    },
+    "new_version": {
+      "type": "string"
+    },
+    "tag": {
+      "type": "string"
+    },
+    "confirmed": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "target",
+    "current_version",
+    "new_version",
+    "tag",
+    "confirmed"
+  ]
+}

@@ -178,8 +178,9 @@ SkillInstance(instance_id, session_id, state_revision)
 
 ### 5.1 メソッドの入出力・状態更新スキーマ（v1の必須契約）
 
-- `input_schema` / `output_schema` はすべてのv1公開メソッドに**必須**。前者は `call(inputs=...)` の引数、後者は構造化された `result` のJSON Schemaを指す。引数を取らないメソッドにも空オブジェクトを許可するスキーマを明示する。呼び出し前に入力を、成功扱いする前に結果を検証する。
-- `state_update_schema` は**状態更新を行うメソッドのみ必須**。状態を変更しないメソッドでは省略する。省略時に `state_update` が返された場合は拒否する。
+- `input_schema` / `output_schema` はすべてのv1メソッド（可視性を問わない）に**必須**。前者は `call(inputs=...)` の引数、後者は構造化された `result` のJSON Schemaを指す。引数を取らないメソッドにも空オブジェクトを許可するスキーマを明示する。呼び出し前に入力を、成功扱いする前に結果を検証する。
+- スキーマファイルの代わりに `"void"` と書ける。`input_schema` の void は「キーを許さない空オブジェクト」、`output_schema` の void は「戻り値なし（`null`）」を表す固定のスキーマとして扱い、オーバーライドの同一性照合でもその内容で比べる。
+- `state_update_schema` は**状態更新を行うメソッドのみ必須**。状態を変更しないメソッドでは省略する。省略時に `state_update` が返された場合は拒否する。`state_update_schema` に `"void"` と書いた場合も「状態を変更しない」固定のスキーマ（キーを許さない空オブジェクト）として扱う。
 - いずれもSkillルート内のJSON Schemaファイルへの相対パス。v1ではJSON Schema Draft 2020-12を採用する。検証には `jsonschema` ライブラリを用い、`pyproject.toml` の `core` extras（`pyyaml` と同じ区分）に依存として追加する。自前の部分的な検証実装は作らない（仕様との食い違いが静かに残るのを避けるため）。ローカルの `$ref` （同一ファイル内とSkillルート内の相対ファイル）のみ許可し、ネットワーク参照、絶対パス、ルート外参照を拒否する。全参照を事前に解決・検証し、循環とファイル容量に上限を設ける。
 - `prompt` 型のLLM応答は `{"result": {...}, "state_update": {...}}` を構造化出力として受け取る。`result` は `output_schema`、存在する `state_update` は `state_update_schema` と更新後の完全な `state.schema` の両方で検証する。未定義フィールド、必須項目不足、型不一致、検証不能な出力は `METHOD_FAILED` とし、状態を**更新しない**。
 - 状態更新は宣言されたキーのみを変更する浅いパッチ（トップレベルキーの置換、未指定キーは維持、削除はv1では禁止）とする。取得した `state_revision` に対しCASで単一トランザクションとして適用し、競合時には `REVISION_CONFLICT` を返す。LLMが直接保存状態を書き換えることは認めない。
