@@ -9,7 +9,7 @@ from .arg_util import get_int, get_str
 from .context import get_callbacks
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
-from .a2a_servers_tool import resolve_profile
+from .a2a_servers_tool import record_profile_outcome, resolve_profile
 
 _ = make_tool_translator(__file__)
 
@@ -132,9 +132,38 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
         )
 
         final_task = client.poll_task(task_id=task_id, interval_ms=int(interval_ms))
+        # Record the terminal outcome on the profile, like a2a_send
+        # does, so a task that failed on the server is diagnosable
+        # from a2a_servers list afterwards.
+        raw = final_task.get("task") or final_task
+        status = raw.get("status") if isinstance(raw, dict) else None
+        state = (
+            str(status.get("state") or "").upper()
+            if isinstance(status, dict)
+            else str(status or "").upper()
+        )
+        if state in ("TASK_STATE_FAILED", "FAILED", "TASK_STATE_REJECTED", "REJECTED"):
+            detail = ""
+            metadata = raw.get("metadata") if isinstance(raw, dict) else None
+            if isinstance(metadata, dict) and isinstance(metadata.get("error"), dict):
+                detail = str(metadata["error"].get("message") or "")
+            record_profile_outcome(
+                profile or None, ok=False, kind="task_failed", detail=detail
+            )
+        elif state in ("TASK_STATE_CANCELED", "CANCELLED", "CANCELED"):
+            record_profile_outcome(profile or None, ok=False, kind="task_cancelled")
+        else:
+            record_profile_outcome(profile or None, ok=True, kind="ok")
         return _json_ok(task=final_task)
 
     except Exception as e:
+        try:
+            from ..a2a.client import classify_a2a_error
+
+            kind, detail = classify_a2a_error(e)
+        except Exception:
+            kind, detail = type(e).__name__, str(e)
+        record_profile_outcome(profile or None, ok=False, kind=kind, detail=detail)
         return _json_err(
             _("err.exception", default="Exception"),
             exception=type(e).__name__,

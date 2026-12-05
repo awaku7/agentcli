@@ -10,6 +10,7 @@ from .context import get_callbacks
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
 from .a2a_servers_tool import (
+    record_profile_outcome,
     remember_profile_context,
     resolve_profile,
     verify_first_use,
@@ -157,10 +158,20 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
         new_ctx = body_task.get("contextId") if isinstance(body_task, dict) else None
         if isinstance(new_ctx, str) and new_ctx:
             remember_profile_context(profile or None, new_ctx)
+        record_profile_outcome(profile or None, ok=True, kind="ok")
         # a2a_send returns the created task. Use a2a_poll to wait for completion.
         return _json_ok(task=task)
 
     except Exception as e:
+        # Record why this send failed on the profile, so the reason is
+        # still visible in a2a_servers list after the fact.
+        try:
+            from ..a2a.client import classify_a2a_error
+
+            kind, detail = classify_a2a_error(e)
+        except Exception:
+            kind, detail = type(e).__name__, str(e)
+        record_profile_outcome(profile or None, ok=False, kind=kind, detail=detail)
         return _json_err(
             _("err.exception", default="Exception"),
             exception=type(e).__name__,

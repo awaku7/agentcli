@@ -190,6 +190,39 @@ def _parse_a2a_uri(s: str) -> Optional[str]:
     return None
 
 
+def record_profile_outcome(
+    name_or_uri: Optional[str], *, ok: bool, kind: str, detail: str = ""
+) -> bool:
+    """Record the latest send/poll outcome on the registry entry.
+
+    Shown by the list action as ``last_send`` so a failure can be
+    diagnosed after the fact ("the last send failed with auth")
+    instead of only while it happens. Best-effort like the other
+    registry bookkeeping: the send itself already happened, so a
+    recording failure returns False instead of raising.
+    """
+    from datetime import datetime, timezone
+
+    try:
+        with _cfg_locked():
+            cfg = _load_cfg(create_if_missing=False)
+            target = name_or_uri or cfg.get("default")
+            if not target:
+                return False
+            name = _parse_a2a_uri(str(target)) or str(target)
+            entry, _i = _find_server(cfg, name.strip())
+            entry["last_send"] = {
+                "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                "ok": bool(ok),
+                "kind": str(kind),
+                "detail": str(detail or "")[:200],
+            }
+            _write_cfg(cfg)
+        return True
+    except Exception:
+        return False
+
+
 def remember_profile_context(
     name_or_uri: Optional[str], context_id: Optional[str]
 ) -> bool:
@@ -610,6 +643,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
                     "card_fingerprint": s.get("card_fingerprint"),
                     "card_version": s.get("card_version"),
                     "verified": bool(s.get("verified")),
+                    "last_send": s.get("last_send"),
                 }
                 if probe and s.get("card_url"):
                     item["status"] = _probe_status(s)

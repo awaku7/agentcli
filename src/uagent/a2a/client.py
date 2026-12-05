@@ -25,6 +25,31 @@ def _norm(v: str) -> str:
     return (v or "").strip()
 
 
+def classify_a2a_error(exc: BaseException) -> tuple[str, str]:
+    """Bucket a client failure into a short kind plus a raw detail.
+
+    The kind is the part a user (or a later diagnostic view) reads at
+    a glance -- unreachable / auth / timeout / server_error and so
+    on -- while the detail keeps the original exception text for
+    whoever digs further. Shared by the send and poll tools so both
+    record the same vocabulary.
+    """
+    if isinstance(exc, httpx.HTTPStatusError):
+        code = exc.response.status_code
+        if code in (401, 403):
+            return "auth", f"HTTP {code}"
+        if code == 404:
+            return "not_found", f"HTTP {code}"
+        if code >= 500:
+            return "server_error", f"HTTP {code}"
+        return f"http_{code}", f"HTTP {code}"
+    if isinstance(exc, (httpx.ConnectError, httpx.ConnectTimeout)):
+        return "unreachable", str(exc)
+    if isinstance(exc, httpx.TimeoutException):
+        return "timeout", str(exc)
+    return type(exc).__name__, str(exc)
+
+
 def _requires_legacy_message_content(response: Any) -> bool:
     """Whether a 422 is the pre-upgrade server requiring message.content.
 
