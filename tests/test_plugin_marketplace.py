@@ -8,6 +8,17 @@ from pathlib import Path
 import pytest
 
 
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 @pytest.fixture()
 def marketplace_dir(repo_tmp_path: Path) -> Path:
     """Create a marketplace directory with marketplace.json."""
@@ -83,7 +94,6 @@ class TestMarketplaceInstall:
     ) -> None:
         """Plugin should be installable from marketplace source."""
         from uagent.tools.plugin_manage_tool import run_tool
-        import json
 
         dest = repo_tmp_path / "mp-installed"
         dest.mkdir(parents=True)
@@ -96,7 +106,7 @@ class TestMarketplaceInstall:
                 "_test_install_root": str(dest),
             }
         )
-        parsed = json.loads(result)
+        parsed = _payload(result)
         assert parsed["ok"] is True
         assert (dest / "marketplace-plugin").exists()
         assert (dest / "marketplace-plugin" / ".claude-plugin" / "plugin.json").exists()
@@ -106,7 +116,6 @@ class TestMarketplaceInstall:
     ) -> None:
         """Plugin name should be inferred from marketplace source."""
         from uagent.tools.plugin_manage_tool import run_tool
-        import json
 
         dest = repo_tmp_path / "mp-inferred"
         dest.mkdir(parents=True)
@@ -118,7 +127,7 @@ class TestMarketplaceInstall:
                 "_test_install_root": str(dest),
             }
         )
-        parsed = json.loads(result)
+        parsed = _payload(result)
         assert parsed["ok"] is True
         # Name should be inferred from source path (test-plugin)
         assert "test-plugin" in parsed.get("name", "")
@@ -226,7 +235,6 @@ class TestMarketplaceInstallFrom:
     ) -> None:
         """`name@marketplace` syntax should install from marketplace."""
         from uagent.tools.plugin_manage_tool import run_tool
-        import json
 
         dest = repo_tmp_path / "mp-syntax-installed"
         dest.mkdir(parents=True)
@@ -239,7 +247,7 @@ class TestMarketplaceInstallFrom:
                 "_test_marketplace_dir": str(marketplace_dir),
             }
         )
-        parsed = json.loads(result)
+        parsed = _payload(result)
         assert parsed["ok"] is True
         assert (dest / "test-plugin").exists()
         assert (dest / "test-plugin" / ".claude-plugin" / "plugin.json").exists()
@@ -249,7 +257,6 @@ class TestMarketplaceInstallFrom:
     ) -> None:
         """Bare plugin name should auto-resolve via marketplaces (Claude Code style)."""
         from uagent.tools.plugin_manage_tool import run_tool
-        import json
 
         dest = repo_tmp_path / "bare-name-installed"
         dest.mkdir(parents=True)
@@ -262,7 +269,7 @@ class TestMarketplaceInstallFrom:
                 "_test_marketplace_dir": str(marketplace_dir),
             }
         )
-        parsed = json.loads(result)
+        parsed = _payload(result)
         assert parsed["ok"] is True, parsed
         assert (dest / "test-plugin").exists()
         assert (dest / "test-plugin" / ".claude-plugin" / "plugin.json").exists()

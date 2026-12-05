@@ -2,7 +2,6 @@
   "ar": {
     "param.ip.description": "عنوان IPv4 للعقدة المستهدفة.",
     "param.timeout.description": "المهلة (ثواني).",
-    "param.fmt.description": "التنسيق: json أو نص.",
     "err.invalid_eoj": "خطأ: تعذر تحليل EOJ '{eoj}'.",
     "err.invalid_object_code": "خطأ: تعذر تحليل كود_الكائن '{object_code}'.",
     "msg.summary": "تم جلب حالة عقدة ECHONET Lite: {ip_address} في {elapsed_ms} مللي ثانية.",
@@ -20,7 +19,6 @@
   "bn": {
     "param.ip.description": "লক্ষ্য নোড IPv4 ঠিকানা।",
     "param.timeout.description": "সময়সীমা (সেকেন্ড)।",
-    "param.fmt.description": "বিন্যাস: json বা পাঠ্য।",
     "err.invalid_eoj": "ত্রুটি: EOJ '{eoj}' পার্স করা যায়নি৷",
     "err.invalid_object_code": "ত্রুটি: অবজেক্ট_কোড '{object_code}' পার্স করা যায়নি।",
     "msg.summary": "ECHONET লাইট নোড স্থিতি আনা হয়েছে: {ip_address} {elapsed_ms} ms এ।",
@@ -38,7 +36,6 @@
   "cs": {
     "param.ip.description": "Adresa IPv4 cílového uzlu.",
     "param.timeout.description": "Časový limit (v sekundách).",
-    "param.fmt.description": "Formát: json nebo text.",
     "err.invalid_eoj": "Chyba: Nelze analyzovat EOJ '{eoj}'.",
     "err.invalid_object_code": "Chyba: Nelze analyzovat object_code '{object_code}'.",
     "msg.summary": "Načten stav uzlu ECHONET Lite: {ip_address} za {elapsed_ms} ms.",
@@ -56,7 +53,6 @@
   "de": {
     "param.ip.description": "IPv4-Adresse des Zielknotens.",
     "param.timeout.description": "Timeout (Sekunden).",
-    "param.fmt.description": "Format: JSON oder Text.",
     "err.invalid_eoj": "Fehler: EOJ '{eoj}' konnte nicht analysiert werden.",
     "err.invalid_object_code": "Fehler: Objektcode „{object_code}“ konnte nicht analysiert werden.",
     "msg.summary": "ECHONET Lite-Knotenstatus abgerufen: {ip_address} in {elapsed_ms} ms.",
@@ -74,7 +70,6 @@
   "es": {
     "param.ip.description": "Dirección IPv4 del nodo de destino.",
     "param.timeout.description": "Tiempo de espera (segundos).",
-    "param.fmt.description": "Formato: json o texto.",
     "err.invalid_eoj": "Error: No se pudo analizar EOJ '{eoj}'.",
     "err.invalid_object_code": "Error: No se pudo analizar el código_objeto '{object_code}'.",
     "msg.summary": "Estado del nodo ECHONET Lite obtenido: {ip_address} en {elapsed_ms} ms.",
@@ -92,7 +87,6 @@
   "fa": {
     "param.ip.description": "آدرس IPv4 گره هدف.",
     "param.timeout.description": "تایم اوت (ثانیه).",
-    "param.fmt.description": "فرمت: json یا متن.",
     "err.invalid_eoj": "خطا: EOJ '{eoj}' تجزیه نشد.",
     "err.invalid_object_code": "خطا: نمی‌توان object_code \"{object_code}\" را تجزیه کرد.",
     "msg.summary": "وضعیت گره ECHONET Lite واکشی شد: {ip_address} در {elapsed_ms} ms.",
@@ -110,7 +104,6 @@
   "fi": {
     "param.ip.description": "Kohdesolmun IPv4-osoite.",
     "param.timeout.description": "Aikakatkaisu (sekuntia).",
-    "param.fmt.description": "Muoto: json tai teksti.",
     "err.invalid_eoj": "Virhe: EOJ:n '{eoj}' jäsentäminen epäonnistui.",
     "err.invalid_object_code": "Virhe: Objektin_koodia '{object_code}' ei voitu jäsentää.",
     "msg.summary": "ECHONET Lite -solmun tila haettu: {ip_address} {elapsed_ms} ms:ssa.",
@@ -128,7 +121,6 @@
   "fr": {
     "param.ip.description": "Adresse IPv4 du nœud cible.",
     "param.timeout.description": "Délai d'expiration (secondes).",
-    "param.fmt.description": "Format : json ou texte.",
     "err.invalid_eoj": "Erreur : Impossible d'analyser l'EOJ '{eoj}'.",
     "err.invalid_object_code": "Erreur : Impossible d'analyser le code_objet '{object_code}'.",
     "msg.summary": "État du nœud ECHONET Lite récupéré : {ip_address} en {elapsed_ms} ms.",
@@ -146,7 +138,6 @@
   "hi": {
     "param.ip.description": "लक्ष्य नोड IPv4 पता.",
     "param.timeout.description": "टाइमआउट (सेकंड)।",
-    "param.fmt.description": "प्रारूप: json या text.",
     "err.invalid_eoj": "त्रुटि: EOJ '{eoj}' को पार्स नहीं किया जा सका।",
     "err.invalid_object_code": "त्रुटि: object_code '{object_code}' को पार्स नहीं किया जा सका।",
     "msg.summary": "ECHONET लाइट नोड स्थिति प्राप्त की गई: {ip_address} {elapsed_ms} एमएस में।",
@@ -164,7 +155,6 @@
   "id": {
     "param.ip.description": "Alamat IPv4 simpul target.",
     "param.timeout.description": "Batas waktu (detik).",
-    "param.fmt.description": "Format: json atau teks.",
     "err.invalid_eoj": "Kesalahan: Tidak dapat menguraikan EOJ '{eoj}'.",
     "err.invalid_object_code": "Kesalahan: Tidak dapat menguraikan kode_objek '{object_code}'.",
     "msg.summary": "Status node ECHONET Lite diambil: {ip_address} dalam {elapsed_ms} ms.",
@@ -182,7 +172,6 @@
   "it": {
     "param.ip.description": "Indirizzo IPv4 del nodo di destinazione.",
     "param.timeout.description": "Timeout (secondi).",
-    "param.fmt.description": "Formato: json o testo.",
     "err.invalid_eoj": "Errore: impossibile analizzare l'EOJ '{eoj}'.",
     "err.invalid_object_code": "Errore: impossibile analizzare il codice_oggetto '{object_code}'.",
     "msg.summary": "Stato del nodo ECHONET Lite recuperato: {ip_address} in {elapsed_ms} ms.",
@@ -200,7 +189,6 @@
   "ja": {
     "param.ip.description": "ターゲットノードのIPv4アドレス。",
     "param.timeout.description": "タイムアウト (秒)。",
-    "param.fmt.description": "形式: json またはテキスト。",
     "err.invalid_eoj": "エラー: EOJ '{eoj}' を解析できませんでした。",
     "err.invalid_object_code": "エラー: object_code '{object_code}' を解析できませんでした。",
     "msg.summary": "ECHONET Lite ノードのステータスを取得しました: {ip_address}、{elapsed_ms} ミリ秒。",
@@ -218,7 +206,6 @@
   "ko": {
     "param.ip.description": "대상 노드 IPv4 주소입니다.",
     "param.timeout.description": "시간 초과(초).",
-    "param.fmt.description": "형식: json 또는 텍스트.",
     "err.invalid_eoj": "오류: EOJ '{eoj}'을(를) 구문 분석할 수 없습니다.",
     "err.invalid_object_code": "오류: object_code '{object_code}'을(를) 구문 분석할 수 없습니다.",
     "msg.summary": "가져온 ECHONET Lite 노드 상태: {elapsed_ms}ms 후 {ip_address}.",
@@ -236,7 +223,6 @@
   "mn": {
     "param.ip.description": "Зорилтот зангилааны IPv4 хаяг.",
     "param.timeout.description": "Хугацаа хэтэрсэн (секунд).",
-    "param.fmt.description": "Формат: json эсвэл текст.",
     "err.invalid_eoj": "Алдаа: EOJ '{eoj}'-г задлан шинжилж чадсангүй.",
     "err.invalid_object_code": "Алдаа: '{object_code}' объектын кодыг задлан шинжилж чадсангүй.",
     "msg.summary": "ECHONET Lite зангилааны төлөвийг дуудсан: {ip_address} {elapsed_ms} мс-д.",
@@ -254,7 +240,6 @@
   "mr": {
     "param.ip.description": "लक्ष्य नोड IPv4 पत्ता.",
     "param.timeout.description": "कालबाह्य (सेकंद).",
-    "param.fmt.description": "स्वरूप: json किंवा मजकूर.",
     "err.invalid_eoj": "त्रुटी: EOJ '{eoj}' पार्स करू शकलो नाही.",
     "err.invalid_object_code": "त्रुटी: ऑब्जेक्ट_कोड '{object_code}' पार्स करू शकलो नाही.",
     "msg.summary": "ECHONET लाइट नोड स्थिती प्राप्त केली: {ip_address} मध्ये {elapsed_ms} ms.",
@@ -272,7 +257,6 @@
   "el": {
     "param.ip.description": "Διεύθυνση IPv4 κόμβου στόχου.",
     "param.timeout.description": "Timeout (δευτερόλεπτα).",
-    "param.fmt.description": "Μορφή: json ή κείμενο.",
     "err.invalid_eoj": "Σφάλμα: Δεν ήταν δυνατή η ανάλυση του EOJ '{eoj}'.",
     "err.invalid_object_code": "Σφάλμα: Δεν ήταν δυνατή η ανάλυση του object_code '{object_code}'.",
     "msg.summary": "Λήψη κατάστασης κόμβου ECHONET Lite: {ip_address} σε {elapsed_ms} ms.",
@@ -290,7 +274,6 @@
   "he": {
     "param.ip.description": "כתובת IPv4 של צומת יעד.",
     "param.timeout.description": "פסק זמן (שניות).",
-    "param.fmt.description": "פורמט: json או טקסט.",
     "err.invalid_eoj": "שגיאה: לא ניתן לנתח את EOJ '{eoj}'.",
     "err.invalid_object_code": "שגיאה: לא ניתן לנתח את object_code '{object_code}'.",
     "msg.summary": "מצב הצומת של ECHONET Lite הוחזר: {ip_address} בעוד {elapsed_ms} אלפיות השנייה.",
@@ -308,7 +291,6 @@
   "hu": {
     "param.ip.description": "Célcsomópont IPv4-címe.",
     "param.timeout.description": "Időtúllépés (másodperc).",
-    "param.fmt.description": "Formátum: json vagy szöveg.",
     "err.invalid_eoj": "Hiba: A(z) „{eoj}” EOJ nem értelmezhető.",
     "err.invalid_object_code": "Hiba: A(z) '{object_code}' objektumkód nem értelmezhető.",
     "msg.summary": "Az ECHONET Lite csomópont állapota lekérve: {ip_address} {elapsed_ms} ms alatt.",
@@ -326,7 +308,6 @@
   "ro": {
     "param.ip.description": "Adresa IPv4 a nodului țintă.",
     "param.timeout.description": "Timeout (secunde).",
-    "param.fmt.description": "Format: json sau text.",
     "err.invalid_eoj": "Eroare: nu s-a putut analiza EOJ „{eoj}”.",
     "err.invalid_object_code": "Eroare: nu s-a putut analiza object_code „{object_code}”.",
     "msg.summary": "Starea nodului ECHONET Lite a fost preluată: {ip_address} în {elapsed_ms} ms.",
@@ -344,7 +325,6 @@
   "nb": {
     "param.ip.description": "Målnodens IPv4-adresse.",
     "param.timeout.description": "Tidsavbrudd (sekunder).",
-    "param.fmt.description": "Format: json eller tekst.",
     "err.invalid_eoj": "Feil: Kunne ikke analysere EOJ '{eoj}'.",
     "err.invalid_object_code": "Feil: Kunne ikke analysere objektkode '{object_code}'.",
     "msg.summary": "ECHONET Lite nodestatus hentet: {ip_address} på {elapsed_ms} ms.",
@@ -362,7 +342,6 @@
   "nl": {
     "param.ip.description": "IPv4-adres van doelknooppunt.",
     "param.timeout.description": "Time-out (seconden).",
-    "param.fmt.description": "Formaat: json of tekst.",
     "err.invalid_eoj": "Fout: Kan EOJ '{eoj}' niet parseren.",
     "err.invalid_object_code": "Fout: Kan object_code '{object_code}' niet parseren.",
     "msg.summary": "ECHONET Lite-knooppuntstatus opgehaald: {ip_address} in {elapsed_ms} ms.",
@@ -380,7 +359,6 @@
   "pl": {
     "param.ip.description": "Adres IPv4 węzła docelowego.",
     "param.timeout.description": "Limit czasu (sekundy).",
-    "param.fmt.description": "Format: json lub tekst.",
     "err.invalid_eoj": "Błąd: nie można przeanalizować EOJ „{eoj}”.",
     "err.invalid_object_code": "Błąd: nie można przeanalizować kodu_obiektu „{object_code}”.",
     "msg.summary": "Pobrano status węzła ECHONET Lite: {ip_address} w {elapsed_ms} ms.",
@@ -398,7 +376,6 @@
   "pt": {
     "param.ip.description": "Endereço IPv4 do nó de destino.",
     "param.timeout.description": "Tempo limite (segundos).",
-    "param.fmt.description": "Formato: json ou texto.",
     "err.invalid_eoj": "Erro: não foi possível analisar EOJ '{eoj}'.",
     "err.invalid_object_code": "Erro: não foi possível analisar object_code '{object_code}'.",
     "msg.summary": "Status do nó ECHONET Lite obtido: {ip_address} em {elapsed_ms} ms.",
@@ -416,7 +393,6 @@
   "pt_BR": {
     "param.ip.description": "Endereço IPv4 do nó de destino.",
     "param.timeout.description": "Tempo limite (segundos).",
-    "param.fmt.description": "Formato: json ou texto.",
     "err.invalid_eoj": "Erro: não foi possível analisar EOJ '{eoj}'.",
     "err.invalid_object_code": "Erro: não foi possível analisar object_code '{object_code}'.",
     "msg.summary": "Status do nó ECHONET Lite obtido: {ip_address} em {elapsed_ms} ms.",
@@ -434,7 +410,6 @@
   "ru": {
     "param.ip.description": "IPv4-адрес целевого узла.",
     "param.timeout.description": "Тайм-аут (секунды).",
-    "param.fmt.description": "Формат: json или текст.",
     "err.invalid_eoj": "Ошибка: не удалось проанализировать EOJ «{eoj}».",
     "err.invalid_object_code": "Ошибка: не удалось проанализировать код объекта «{object_code}».",
     "msg.summary": "Статус узла ECHONET Lite получен: {ip_address} через {elapsed_ms} мс.",
@@ -452,7 +427,6 @@
   "sv": {
     "param.ip.description": "IPv4-adress för målnoden.",
     "param.timeout.description": "Timeout (sekunder).",
-    "param.fmt.description": "Format: json eller text.",
     "err.invalid_eoj": "Fel: Kunde inte analysera EOJ '{eoj}'.",
     "err.invalid_object_code": "Fel: Kunde inte analysera objektkoden '{object_code}'.",
     "msg.summary": "ECHONET Lite nodstatus hämtad: {ip_address} på {elapsed_ms} ms.",
@@ -470,7 +444,6 @@
   "sw": {
     "param.ip.description": "Anwani ya IPv4 ya nodi lengwa.",
     "param.timeout.description": "Muda umeisha (sekunde).",
-    "param.fmt.description": "Umbizo: json au maandishi.",
     "err.invalid_eoj": "Hitilafu: Haikuweza kuchanganua EOJ '{eoj}'.",
     "err.invalid_object_code": "Hitilafu: Haikuweza kuchanganua object_code '{object_code}'.",
     "msg.summary": "Hali ya nodi ya ECHONET Lite imeletwa: {ip_address} baada ya ms {elapsed_ms}.",
@@ -488,7 +461,6 @@
   "th": {
     "param.ip.description": "ที่อยู่ IPv4 ของโหนดเป้าหมาย",
     "param.timeout.description": "หมดเวลา (วินาที)",
-    "param.fmt.description": "รูปแบบ: json หรือข้อความ",
     "err.invalid_eoj": "ข้อผิดพลาด: ไม่สามารถแยกวิเคราะห์ EOJ '{eoj}'",
     "err.invalid_object_code": "ข้อผิดพลาด: ไม่สามารถแยกวิเคราะห์ object_code '{object_code}'",
     "msg.summary": "ดึงข้อมูลสถานะโหนด ECHONET Lite แล้ว: {ip_address} ใน {elapsed_ms} ms",
@@ -506,7 +478,6 @@
   "tr": {
     "param.ip.description": "Hedef düğüm IPv4 adresi.",
     "param.timeout.description": "Zaman aşımı (saniye).",
-    "param.fmt.description": "Biçim: json veya metin.",
     "err.invalid_eoj": "Hata: EOJ '{eoj}' ayrıştırılamadı.",
     "err.invalid_object_code": "Hata: '{object_code}' nesne_kodu ayrıştırılamadı.",
     "msg.summary": "ECHONET Lite düğüm durumu getirildi: {elapsed_ms} ms'de {ip_address}.",
@@ -524,7 +495,6 @@
   "uk": {
     "param.ip.description": "IPv4-адреса цільового вузла.",
     "param.timeout.description": "Тайм-аут (секунди).",
-    "param.fmt.description": "Формат: json або текстовий.",
     "err.invalid_eoj": "Помилка: не вдалося проаналізувати EOJ '{eoj}'.",
     "err.invalid_object_code": "Помилка: не вдалося проаналізувати object_code '{object_code}'.",
     "msg.summary": "Статус вузла ECHONET Lite отримано: {ip_address} через {elapsed_ms} мс.",
@@ -542,7 +512,6 @@
   "vi": {
     "param.ip.description": "Địa chỉ IPv4 của nút đích.",
     "param.timeout.description": "Thời gian chờ (giây).",
-    "param.fmt.description": "Định dạng: json hoặc văn bản.",
     "err.invalid_eoj": "Lỗi: Không thể phân tích cú pháp EOJ '{eoj}'.",
     "err.invalid_object_code": "Lỗi: Không thể phân tích cú pháp object_code '{object_code}'.",
     "msg.summary": "Đã tìm nạp trạng thái nút ECHONET Lite: {ip_address} sau {elapsed_ms} mili giây.",
@@ -560,7 +529,6 @@
   "zh_CN": {
     "param.ip.description": "目标节点 IPv4 地址。",
     "param.timeout.description": "超时（秒）。",
-    "param.fmt.description": "格式：json 或文本。",
     "err.invalid_eoj": "错误：无法解析 EOJ“{eoj}”。",
     "err.invalid_object_code": "错误：无法解析 object_code '{object_code}'。",
     "msg.summary": "已获取 ECHONET Lite 节点状态：{elapsed_ms} 毫秒内 {ip_address}。",
@@ -578,7 +546,6 @@
   "zh_TW": {
     "param.ip.description": "目標節點 IPv4 位址。",
     "param.timeout.description": "超時（秒）。",
-    "param.fmt.description": "格式：json 或文字。",
     "err.invalid_eoj": "錯誤：無法解析 EOJ“{eoj}”。",
     "err.invalid_object_code": "錯誤：無法解析 object_code '{object_code}'。",
     "msg.summary": "已取得 ECHONET Lite 節點狀態：{elapsed_ms} 毫秒內 {ip_address}。",
@@ -596,7 +563,6 @@
   "fil": {
     "param.ip.description": "Target na node IPv4 address.",
     "param.timeout.description": "Timeout (segundo).",
-    "param.fmt.description": "Format: json o text.",
     "err.invalid_eoj": "Error: Hindi ma-parse ang EOJ '{eoj}'.",
     "err.invalid_object_code": "Error: Hindi ma-parse ang object_code '{object_code}'.",
     "msg.summary": "Nakuha ang status ng node ng ECHONET Lite: {ip_address} sa {elapsed_ms} ms.",
@@ -614,7 +580,6 @@
   "ms": {
     "param.ip.description": "Alamat IPv4 nod sasaran.",
     "param.timeout.description": "Tamat masa (saat).",
-    "param.fmt.description": "Format: json atau teks.",
     "err.invalid_eoj": "Ralat: Tidak dapat menghuraikan EOJ '{eoj}'.",
     "err.invalid_object_code": "Ralat: Tidak dapat menghuraikan object_code '{object_code}'.",
     "msg.summary": "Status nod ECHONET Lite diambil: {ip_address} dalam {elapsed_ms} ms.",
@@ -632,7 +597,6 @@
   "da": {
     "param.ip.description": "Målnodens IPv4-adresse.",
     "param.timeout.description": "Timeout (sekunder).",
-    "param.fmt.description": "Format: json eller tekst.",
     "err.invalid_eoj": "Fejl: Kunne ikke parse EOJ '{eoj}'.",
     "err.invalid_object_code": "Fejl: Kunne ikke parse objektkode '{object_code}'.",
     "msg.summary": "ECHONET Lite nodestatus hentet: {ip_address} om {elapsed_ms} ms.",
@@ -651,7 +615,6 @@
   "nn": {
     "param.ip.description": "Målnodens IPv4-adresse.",
     "param.timeout.description": "Tidsavbrudd (sekunder).",
-    "param.fmt.description": "Format: json eller tekst.",
     "err.invalid_eoj": "Feil: Kunne ikke analysere EOJ '{eoj}'.",
     "err.invalid_object_code": "Feil: Kunne ikke analysere objektkode '{object_code}'.",
     "msg.summary": "ECHONET Lite nodestatus hentet: {ip_address} på {elapsed_ms} ms.",

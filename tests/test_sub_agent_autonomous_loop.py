@@ -7,6 +7,17 @@ from uagent.runtime import sub_agent_autonomy
 from uagent.tools import sub_agent_chain_tool, sub_agent_tool
 
 
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 def _general_json(summary: str) -> str:
     return json.dumps(
         {
@@ -446,7 +457,7 @@ def test_sub_agent_chain_stops_on_incomplete_sub_agent(monkeypatch):
         }
     )
 
-    result = json.loads(raw)
+    result = _payload(raw)
     assert result["status"] == "error"
     assert result["total_steps"] == 1
     assert result["steps"][0]["status"] == "blocked"

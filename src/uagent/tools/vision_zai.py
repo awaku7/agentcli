@@ -161,9 +161,12 @@ def analyze_image_zai(*, image_path: str, prompt: str | None) -> str:
 
             vision_err = check_vision_support(model, "zai")
             if vision_err:
-                return json.dumps(
-                    {"ok": False, "error": vision_err},
-                    ensure_ascii=False,
+                return ToolExecutionText(
+                    json.dumps(
+                        {"ok": False, "error": vision_err},
+                        ensure_ascii=False,
+                    ),
+                    status="failed",
                 )
             max_tokens = vision_completion_max_tokens(model, "zai", default=1024)
         except Exception:
@@ -191,18 +194,24 @@ def analyze_image_zai(*, image_path: str, prompt: str | None) -> str:
         _record_tool_error(e, provider="zai", model=model)
         err = str(e)
         if "image" in err.lower() or "vision" in err.lower():
-            return json.dumps(
-                {
-                    "ok": False,
-                    "error": (
-                        f"The configured Z.AI model ({model}) does not support image input. "
-                        "Set UAGENT_ZAI_IMG_ANALYSIS_DEPNAME (or UAGENT_IMG_ANALYSIS_DEPNAME) "
-                        "to a vision-capable model such as 'glm-4.6v'."
-                    ),
-                },
-                ensure_ascii=False,
+            return ToolExecutionText(
+                json.dumps(
+                    {
+                        "ok": False,
+                        "error": (
+                            f"The configured Z.AI model ({model}) does not support image input. "
+                            "Set UAGENT_ZAI_IMG_ANALYSIS_DEPNAME (or UAGENT_IMG_ANALYSIS_DEPNAME) "
+                            "to a vision-capable model such as 'glm-4.6v'."
+                        ),
+                    },
+                    ensure_ascii=False,
+                ),
+                status="failed",
             )
-        return json.dumps(
-            {"ok": False, "error": f"Z.AI vision call failed: {err[:200]}"},
-            ensure_ascii=False,
+        return ToolExecutionText(
+            json.dumps(
+                {"ok": False, "error": f"Z.AI vision call failed: {err[:200]}"},
+                ensure_ascii=False,
+            ),
+            status="failed",
         )

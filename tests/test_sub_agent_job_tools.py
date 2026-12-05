@@ -12,6 +12,17 @@ from uagent.runtime.sub_agent_jobs import (
 from uagent.tools.context import set_active_sub_agent
 
 
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 def _turn(entry_point: str = "cli", session_id: str = "session-a") -> TurnContext:
     return TurnContext(
         principal_id="local",
@@ -78,7 +89,7 @@ def test_direct_job_tool_dispatch_fails_closed_outside_cli(monkeypatch):
 
     monkeypatch.setattr(tools, "_ensure_loaded", lambda: None)
     monkeypatch.setattr(tools, "_sub_agent_job_tools_visible", lambda: False)
-    result = json.loads(
+    result = _payload(
         tools.run_tool("spawn_sub_agent", {"agent_name": "planner", "task": "x"})
     )
     assert result == {
@@ -127,7 +138,7 @@ def test_spawn_tool_binds_owner_shared_context_and_inbox_instructions(monkeypatc
         return "analysis result"
 
     monkeypatch.setattr(sub_agent_tool, "run_tool", fake_sync_run)
-    result = json.loads(
+    result = _payload(
         spawn_sub_agent_tool.run_tool(
             {
                 "agent_name": "planner",
@@ -141,6 +152,7 @@ def test_spawn_tool_binds_owner_shared_context_and_inbox_instructions(monkeypatc
         "status": "accepted",
         "job_id": "sa_test",
         "agent_name": "planner",
+        "ok": True,
     }
     args = captured["subagent_args"]
     assert "Check case B" in args["task"]
@@ -200,7 +212,7 @@ def test_structured_spawn_tool_passes_snapshot_without_shared_store_or_inbox(
         return "structured result"
 
     monkeypatch.setattr(sub_agent_tool, "run_tool", fake_sync_run)
-    result = json.loads(
+    result = _payload(
         spawn_sub_agent_tool.run_tool(
             {
                 "agent_name": "planner",
@@ -209,7 +221,7 @@ def test_structured_spawn_tool_passes_snapshot_without_shared_store_or_inbox(
             }
         )
     )
-    assert result == {"status": "accepted", "job_id": "sa_structured"}
+    assert result == {"status": "accepted", "job_id": "sa_structured", "ok": True}
     assert captured["dispatch"] is dispatch
     assert captured["subagent_args"]["task"] == dispatch.objective
     assert captured["subagent_args"]["_shared_context"] == {}

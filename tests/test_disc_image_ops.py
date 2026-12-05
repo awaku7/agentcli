@@ -14,6 +14,17 @@ def _rel(path: Path) -> str:
     return path.relative_to(Path.cwd()).as_posix()
 
 
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg"):
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 def _make_iso(path: Path) -> None:
     pycdlib = pytest.importorskip("pycdlib")
     iso = pycdlib.PyCdlib()
@@ -29,25 +40,25 @@ def test_iso_info_list_verify_extract(repo_tmp_path: Path) -> None:
     _make_iso(iso_path)
     iso_rel = _rel(iso_path)
 
-    info = json.loads(disc.run_tool({"action": "info", "path": iso_rel}))
+    info = _payload(disc.run_tool({"action": "info", "path": iso_rel}))
     assert info["ok"] is True
     assert info["format"] == "iso"
     assert info["backend"] == "pycdlib"
     assert info["volume_id"] == "UAGTEST"
     assert info["file_count"] == 1
 
-    listed = json.loads(disc.run_tool({"action": "list", "path": iso_rel}))
+    listed = _payload(disc.run_tool({"action": "list", "path": iso_rel}))
     assert listed["ok"] is True
     assert any(item["path"] == "/HELLO.TXT;1" for item in listed["entries"])
 
-    verified = json.loads(
+    verified = _payload(
         disc.run_tool({"action": "verify", "path": iso_rel, "deep": True})
     )
     assert verified["ok"] is True
     assert verified["bytes_read"] == len(b"hello from iso\n")
 
     out_dir = repo_tmp_path / "out"
-    extracted = json.loads(
+    extracted = _payload(
         disc.run_tool({"action": "extract", "path": iso_rel, "output": _rel(out_dir)})
     )
     assert extracted["ok"] is True
@@ -93,7 +104,7 @@ def test_chd_info_uses_xverter_backend(repo_tmp_path: Path, monkeypatch) -> None
 
     monkeypatch.setattr(disc, "_run_xverter", fake_run)
 
-    result = json.loads(
+    result = _payload(
         disc.run_tool(
             {
                 "action": "info",
@@ -128,7 +139,7 @@ def test_iso_to_chd_convert_uses_xverter(repo_tmp_path: Path, monkeypatch) -> No
 
     monkeypatch.setattr(disc, "_run_xverter", fake_run)
 
-    result = json.loads(
+    result = _payload(
         disc.run_tool(
             {
                 "action": "convert",
@@ -164,7 +175,7 @@ def test_chd_convert_rejects_source_output_alias(
     monkeypatch.setattr(disc, "_run_xverter", fake_run)
     monkeypatch.setattr(disc, "_confirm_overwrite", lambda message: True)
 
-    result = json.loads(
+    result = _payload(
         disc.run_tool(
             {
                 "action": "convert",
@@ -206,7 +217,7 @@ def test_chd_convert_failure_preserves_existing_destination(
     monkeypatch.setattr(disc, "_run_xverter", fake_run)
     monkeypatch.setattr(disc, "_confirm_overwrite", lambda message: True)
 
-    result = json.loads(
+    result = _payload(
         disc.run_tool(
             {
                 "action": "convert",
@@ -249,7 +260,7 @@ def test_chd_convert_success_replaces_existing_destination_atomically(
     monkeypatch.setattr(disc, "_run_xverter", fake_run)
     monkeypatch.setattr(disc, "_confirm_overwrite", lambda message: True)
 
-    result = json.loads(
+    result = _payload(
         disc.run_tool(
             {
                 "action": "convert",

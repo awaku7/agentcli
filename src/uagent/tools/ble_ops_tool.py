@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+
 # tools/ble_ops_tool.py
 import asyncio
 import sys
@@ -9,6 +11,7 @@ from .._pip_auto import install_with_status as _install_ble_pyside
 from ._bleak_helper import ensure_bleak
 from .asyncio_loop_util import windows_selector_event_loop_policy
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -17,6 +20,9 @@ STATUS_LABEL = "tool:ble_ops"
 
 TOOL_SPEC: dict[str, Any] = {
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "type": "function",
     "function": {
         "name": "ble_ops",
@@ -201,7 +207,7 @@ async def _write(address: str, char_uuid: str, data_hex: str, timeout: int) -> s
         return "Success"
 
 
-def run_tool(args: dict[str, Any]) -> str:
+def _run_tool_impl(args: dict[str, Any]) -> str:
     action = args.get("action")
     timeout = args.get("timeout", 5)
     scan_mode = args.get("scan_mode", "ble")
@@ -230,15 +236,22 @@ def run_tool(args: dict[str, Any]) -> str:
         if not _install_ble_pyside(
             "PySide6", "PySide6", verify_submodule="PySide6.QtCore"
         ):
-            return _(
-                "err.pyside6_missing",
-                default="Error: 'PySide6' library is required.",
+            return make_std_response(
+                False,
+                _(
+                    "err.pyside6_missing",
+                    default="Error: 'PySide6' library is required.",
+                ),
             )
     else:
         if not ensure_bleak():
-            return _(
-                "err.bleak_missing",
-                default="Error: 'bleak' library is not installed. Please install it using:\npip install bleak",
+            return make_std_response(
+                False,
+                _(
+                    "err.bleak_missing",
+                    default="Error: 'bleak' library is not installed. Please install it using:\npip install bleak",
+                ),
+                status="denied",
             )
 
     # 2. Use SelectorEventLoop on Windows only for this BLE call, then restore.
@@ -253,27 +266,39 @@ def run_tool(args: dict[str, Any]) -> str:
 
             elif action == "read":
                 if not address or not char_uuid:
-                    return _(
-                        "err.missing_read_params",
-                        default="Error: 'address' and 'char_uuid' are required.",
+                    return make_std_response(
+                        False,
+                        _(
+                            "err.missing_read_params",
+                            default="Error: 'address' and 'char_uuid' are required.",
+                        ),
+                        status="invalid_args",
                     )
                 res = asyncio.run(_read(address, char_uuid, timeout))
                 return str(res)
 
             elif action == "write":
                 if not address or not char_uuid or not data_hex:
-                    return _(
-                        "err.missing_write_params",
-                        default="Error: 'address', 'char_uuid', and 'data_hex' are required.",
+                    return make_std_response(
+                        False,
+                        _(
+                            "err.missing_write_params",
+                            default="Error: 'address', 'char_uuid', and 'data_hex' are required.",
+                        ),
+                        status="invalid_args",
                     )
                 res = asyncio.run(_write(address, char_uuid, data_hex, timeout))
                 return str(res)
 
             else:
-                return _(
-                    "err.unknown_action",
-                    default="Error: Unknown action '{action}'.",
-                    action=action,
+                return make_std_response(
+                    False,
+                    _(
+                        "err.unknown_action",
+                        default="Error: Unknown action '{action}'.",
+                        action=action,
+                    ),
+                    status="invalid_args",
                 )
 
         except Exception as e:
@@ -286,10 +311,14 @@ def run_tool(args: dict[str, Any]) -> str:
                     or "dbus" in err_msg.lower()
                     or "notready" in err_msg.lower()
                 ):
-                    return _(
-                        "err.linux_permission",
-                        default="Error during BLE operation: {err_msg}\n\n[Linux/Raspberry Pi Permission Guide]\nYou might lack permissions to access the Bluetooth socket. Try one of the following:\n1. Add your user to the bluetooth group (recommended):\n   sudo usermod -aG bluetooth $USER\n   (Requires restart or re-login)\n2. Grant permissions directly to the Python binary:\n   sudo setcap 'cap_net_raw,cap_net_admin+eip' $(readlink -f $(which python))",
-                        err_msg=err_msg,
+                    return make_std_response(
+                        False,
+                        _(
+                            "err.linux_permission",
+                            default="Error during BLE operation: {err_msg}\n\n[Linux/Raspberry Pi Permission Guide]\nYou might lack permissions to access the Bluetooth socket. Try one of the following:\n1. Add your user to the bluetooth group (recommended):\n   sudo usermod -aG bluetooth $USER\n   (Requires restart or re-login)\n2. Grant permissions directly to the Python binary:\n   sudo setcap 'cap_net_raw,cap_net_admin+eip' $(readlink -f $(which python))",
+                            err_msg=err_msg,
+                        ),
+                        status="denied",
                     )
             # macOS permission error handling
             elif sys.platform == "darwin":
@@ -298,14 +327,56 @@ def run_tool(args: dict[str, Any]) -> str:
                     or "permission" in err_msg.lower()
                     or "auth" in err_msg.lower()
                 ):
-                    return _(
-                        "err.macos_permission",
-                        default="Error during BLE operation: {err_msg}\n\n[macOS Permission Guide]\nBluetooth access might have been denied by macOS security restrictions.\nPlease open 'System Settings > Privacy & Security > Bluetooth' and ensure your terminal, VS Code, or Python process is allowed to access Bluetooth.",
-                        err_msg=err_msg,
+                    return make_std_response(
+                        False,
+                        _(
+                            "err.macos_permission",
+                            default="Error during BLE operation: {err_msg}\n\n[macOS Permission Guide]\nBluetooth access might have been denied by macOS security restrictions.\nPlease open 'System Settings > Privacy & Security > Bluetooth' and ensure your terminal, VS Code, or Python process is allowed to access Bluetooth.",
+                            err_msg=err_msg,
+                        ),
+                        status="denied",
                     )
 
-            return _(
-                "err.operation_failed",
-                default="Error during BLE operation: {err_msg}",
-                err_msg=err_msg,
+            return make_std_response(
+                False,
+                _(
+                    "err.operation_failed",
+                    default="Error during BLE operation: {err_msg}",
+                    err_msg=err_msg,
+                ),
             )
+
+
+def run_tool(args: dict[str, Any]) -> str:
+    """Tool boundary: JSON payloads become the standard envelope and
+    site-converted error envelopes pass through untouched."""
+    raw = _run_tool_impl(args)
+    try:
+        payload = json.loads(raw)
+    except (ValueError, TypeError):
+        payload = None
+    if isinstance(payload, dict):
+        if "ok" in payload and "msg" in payload:
+            return raw
+        data = {
+            key: value
+            for key, value in payload.items()
+            if key not in ("ok", "message", "error")
+        }
+        if isinstance(payload.get("error"), dict):
+            data["error"] = payload["error"]
+        message = payload.get("message")
+        if not (isinstance(message, str) and message):
+            message = str(payload.get("error") or "error")
+        status = None
+        err = payload.get("error")
+        if isinstance(err, str):
+            if err == "invalid_argument":
+                status = "invalid_args"
+            elif err == "timeout":
+                status = "timeout"
+        return make_std_response(
+            bool(payload.get("ok", True)), message, data, status=status
+        )
+    text = raw if isinstance(raw, str) else str(raw)
+    return make_std_response(True, text.splitlines()[0] if text else "", {"text": text})

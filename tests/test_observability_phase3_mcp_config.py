@@ -175,7 +175,7 @@ def test_mcp_tools_list_managed_optin(repo_tmp_path: Path, monkeypatch) -> None:
 
     monkeypatch.setattr(tool, "_mcp_tools_list_http", fake_list)
     result = json.loads(tool.run_tool({"server_name": "trusted"}))
-    assert result["tools_list"] == {"tools": []}
+    assert result["d"]["tools_list"] == {"tools": []}
     assert seen == [True]
 
 

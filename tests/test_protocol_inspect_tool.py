@@ -4,6 +4,17 @@ import json
 from pathlib import Path
 
 
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 def test_protocol_inspect_returns_selected_fields_only(
     tmp_path: Path, monkeypatch
 ) -> None:
@@ -28,7 +39,7 @@ def test_protocol_inspect_returns_selected_fields_only(
     source = tmp_path / "capture.pcap"
     source.write_bytes(b"pcap")
 
-    result = json.loads(
+    result = _payload(
         protocol_inspect_tool.run_tool(
             {
                 "pcap_path": str(source),
@@ -52,7 +63,7 @@ def test_protocol_inspect_returns_selected_fields_only(
 def test_protocol_inspect_rejects_payload_field() -> None:
     from uagent.tools import protocol_inspect_tool
 
-    result = json.loads(
+    result = _payload(
         protocol_inspect_tool.run_tool(
             {"pcap_path": "capture.pcap", "fields": ["payload"]}
         )

@@ -5,6 +5,17 @@ import json
 from uagent.tools import nikkei225jp_tool
 
 
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 class _FakeResponse:
     def __init__(self, body: bytes, url: str = "https://nikkei225jp.com/test") -> None:
         self._body = body
@@ -36,7 +47,7 @@ def test_fetches_and_parses_chart_data(monkeypatch) -> None:
 
     monkeypatch.setattr(nikkei225jp_tool, "urlopen", fake_urlopen)
 
-    result = json.loads(nikkei225jp_tool.run_tool({"max_points": 1}))
+    result = _payload(nikkei225jp_tool.run_tool({"max_points": 1}))
 
     assert result["ok"] is True
     assert result["code"] == 111
@@ -57,7 +68,7 @@ def test_rejects_invalid_dataset_without_network_call(monkeypatch) -> None:
 
     monkeypatch.setattr(nikkei225jp_tool, "urlopen", fail_urlopen)
 
-    result = json.loads(nikkei225jp_tool.run_tool({"dataset": "../../evil"}))
+    result = _payload(nikkei225jp_tool.run_tool({"dataset": "../../evil"}))
 
     assert result["ok"] is False
     assert "dataset" in result["error"]
@@ -72,7 +83,7 @@ def test_rejects_redirect_outside_site(monkeypatch) -> None:
         ),
     )
 
-    result = json.loads(nikkei225jp_tool.run_tool({}))
+    result = _payload(nikkei225jp_tool.run_tool({}))
 
     assert result["ok"] is False
     assert "redirect" in result["error"]
@@ -85,7 +96,7 @@ def test_returns_clear_error_for_changed_response(monkeypatch) -> None:
         lambda *_args, **_kwargs: _FakeResponse(b"not chart data"),
     )
 
-    result = json.loads(nikkei225jp_tool.run_tool({}))
+    result = _payload(nikkei225jp_tool.run_tool({}))
 
     assert result["ok"] is False
     assert "format" in result["error"]

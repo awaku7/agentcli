@@ -5,12 +5,16 @@ import re
 from typing import Any
 
 from uagent.tools.i18n_helper import make_tool_translator
+from uagent.tools.response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
 TOOL_SPEC: dict[str, Any] = {
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "function": {
         "name": "create_tool",
         "description": _(
@@ -301,7 +305,7 @@ def run_tool(args: dict[str, Any]) -> str:
 
     err = _validate_name(name)
     if err:
-        return f"Error: {err}"
+        return make_std_response(False, f"Error: {err}")
 
     if not output_dir:
         from uagent.env_utils import env_get
@@ -320,7 +324,9 @@ def run_tool(args: dict[str, Any]) -> str:
     elif lang == "rust":
         files = _scaffold_rust_tool(name, description, output_dir)
     else:
-        return f"Error: unsupported language '{lang}'. Use 'python' or 'rust'."
+        return make_std_response(
+            False, f"Error: unsupported language '{lang}'. Use 'python' or 'rust'."
+        )
 
     lines = [f"Created {len(files)} file(s) for '{name}' ({lang}):"]
     for f in files:
@@ -340,7 +346,12 @@ def run_tool(args: dict[str, Any]) -> str:
     lines.append("")
     lines.append("Don't forget to add i18n translations to the .json file!")
 
-    return "\n".join(lines)
+    _idx_text = "\n".join(lines)
+    return make_std_response(
+        True,
+        _idx_text.splitlines()[0] if _idx_text else "",
+        {"text": _idx_text},
+    )
 
 
 def _cmd_handler(arg: str, **kwargs: Any) -> Any:
