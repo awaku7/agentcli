@@ -13,6 +13,12 @@ from typing import Literal
 
 from .round_runtime import RetryReason, RetryRequest
 
+# Structured values that name a context overflow directly: OpenAI's error
+# ``code`` and llama.cpp's error ``type``.
+_CONTEXT_OVERFLOW_CODES = frozenset(
+    {"context_length_exceeded", "exceed_context_size_error"}
+)
+
 ErrorKind = Literal[
     "context_overflow",
     "stale_continuation",
@@ -54,9 +60,13 @@ class LLMErrorClassifier:
         detail = self._detail(error)
         lowered = detail.lower()
         kind: ErrorKind
-        if "context_length_exceeded" in self._structured_codes(
-            error
-        ) or self._is_context_overflow(lowered):
+        # A structured provider code/type names the failure directly and
+        # wins over the message text. The text fallback does not apply to
+        # 429 responses: a rate-limit error may quote an overflow-shaped
+        # message, but trimming history cannot fix a rate limit.
+        if self._structured_codes(error) & _CONTEXT_OVERFLOW_CODES or (
+            status != 429 and self._is_context_overflow(lowered)
+        ):
             kind = "context_overflow"
         elif self._is_stale_continuation(lowered):
             kind = "stale_continuation"
@@ -118,13 +128,14 @@ class LLMErrorClassifier:
 
     @staticmethod
     def _structured_codes(error: BaseException) -> set[str]:
-        """Collect provider error ``code`` fields without reading prose.
+        """Collect provider error ``code``/``type`` fields without reading prose.
 
         A provider that names the failure in a structured field (OpenAI's
-        ``context_length_exceeded``) is classified by that field even when
-        its human-readable message is reworded or localized. Sources are the
-        exception's own ``code`` attribute, its ``body`` payload, and the
-        JSON body of an attached HTTP response.
+        ``context_length_exceeded`` code, llama.cpp's
+        ``exceed_context_size_error`` type) is classified by that field even
+        when its human-readable message is reworded or localized. Sources
+        are the exception's own ``code`` attribute, its ``body`` payload,
+        and the JSON body of an attached HTTP response.
         """
         codes: set[str] = set()
 
@@ -133,7 +144,7 @@ class LLMErrorClassifier:
                 return
             if isinstance(node, Mapping):
                 for key, value in node.items():
-                    if key == "code" and isinstance(value, str):
+                    if key in ("code", "type") and isinstance(value, str):
                         codes.add(value.strip().lower())
                     else:
                         _collect(value, depth + 1)
@@ -164,19 +175,25 @@ class LLMErrorClassifier:
     def _is_context_overflow(text: str) -> bool:
         # Most providers return only a generic 400 for an over-long prompt,
         # so the message wording is the only signal. The phrases below are
-        # the known wordings per provider family: OpenAI and compatibles,
-        # Gemini, Anthropic ("prompt is too long"), Bedrock ("maximum input
-        # length"), and llama.cpp servers ("available context size").
+        # the documented wordings per provider family: OpenAI and
+        # compatibles ("maximum context length"), Gemini ("input token
+        # count exceeds", plus its "Unable to submit request" variant),
+        # Anthropic ("prompt is too long", plus "context limit" variants),
+        # Bedrock ("Input is too long for requested model"), Meta ("maximum
+        # input length"), and llama.cpp servers ("available context size").
         return (
             "context_length_exceeded" in text
             or "context length exceeded" in text
             or "maximum context length" in text
             or "input token count exceeds" in text
             or "maximum number of tokens allowed" in text
+            or "unable to submit request because the input token count" in text
             or "prompt is too long" in text
+            or "input is too long" in text
             or "maximum input length" in text
             or "exceeds the available context size" in text
             or ("context window" in text and ("exceed" in text or "maximum" in text))
+            or ("context limit" in text and "exceed" in text)
         )
 
     @staticmethod
