@@ -26,20 +26,20 @@ def _mock_session(monkeypatch, bluesky_tool) -> None:
     )
 
 
-def test_timeline_text_format_returns_envelope_with_report(monkeypatch) -> None:
+def test_timeline_returns_envelope_with_report(monkeypatch) -> None:
     from uagent.tools import bluesky_tool
 
     _mock_session(monkeypatch, bluesky_tool)
     monkeypatch.setattr(bluesky_tool, "_get_auth", lambda *a, **k: {"feed": []})
 
-    result = _payload(bluesky_tool.run_tool({"action": "timeline", "fmt": "text"}))
+    result = _payload(bluesky_tool.run_tool({"action": "timeline"}))
 
     assert result["ok"] is True
     assert result["action"] == "timeline"
     assert result["report"].startswith("Timeline:")
 
 
-def test_post_text_format_returns_envelope_with_report(monkeypatch) -> None:
+def test_post_returns_envelope_with_report(monkeypatch) -> None:
     from uagent.tools import bluesky_tool
 
     _mock_session(monkeypatch, bluesky_tool)
@@ -49,9 +49,7 @@ def test_post_text_format_returns_envelope_with_report(monkeypatch) -> None:
         lambda *a, **k: {"uri": "at://did:plc:example/post/1", "cid": "cid1"},
     )
 
-    result = _payload(
-        bluesky_tool.run_tool({"action": "post", "text": "hello", "fmt": "text"})
-    )
+    result = _payload(bluesky_tool.run_tool({"action": "post", "text": "hello"}))
 
     assert result["ok"] is True
     assert result["action"] == "post"
