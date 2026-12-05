@@ -1,14 +1,26 @@
 import json
 
+
 import pytest
 
 from uagent.tools import coverage_report_tool
 
 
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg"):
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 def test_coverage_dry_run_detects_python(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
     (tmp_path / "pyproject.toml").write_text("[tool.pytest]", encoding="utf-8")
-    result = json.loads(
+    result = _payload(
         coverage_report_tool.run_tool({"language": "auto", "dry_run": True})
     )
     assert result["ok"] is True
@@ -17,7 +29,7 @@ def test_coverage_dry_run_detects_python(monkeypatch, tmp_path):
 
 
 def test_coverage_rejects_unsafe_target():
-    result = json.loads(
+    result = _payload(
         coverage_report_tool.run_tool(
             {"language": "python", "test_target": "../tests", "dry_run": True}
         )
@@ -42,7 +54,7 @@ def test_coverage_supports_additional_languages(
     tmp_path, monkeypatch, language, expected
 ):
     monkeypatch.chdir(tmp_path)
-    result = json.loads(
+    result = _payload(
         coverage_report_tool.run_tool({"language": language, "dry_run": True})
     )
     assert result["ok"] is True
@@ -50,7 +62,7 @@ def test_coverage_supports_additional_languages(
 
 
 def test_coverage_rejects_unknown_language():
-    result = json.loads(
+    result = _payload(
         coverage_report_tool.run_tool({"language": "perl", "dry_run": True})
     )
     assert result["ok"] is False
@@ -68,7 +80,7 @@ def test_coverage_auto_installs_python_dependencies(monkeypatch, tmp_path):
         coverage_report_tool, "_run", lambda command, timeout: (0, "", "")
     )
 
-    result = json.loads(
+    result = _payload(
         coverage_report_tool.run_tool(
             {"language": "python", "auto_install": True, "timeout": 10}
         )

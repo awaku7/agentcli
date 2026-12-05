@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 # /src/uagent/tools/read_file_tool.py
-import json
 import os
 import threading
 from typing import Any, Callable, Optional, cast
@@ -9,15 +8,16 @@ from typing import Any, Callable, Optional, cast
 from .arg_util import get_int, get_path
 from .context import get_callbacks
 from .i18n_helper import make_tool_translator
-from ..runtime.tool_execution_result import ToolExecutionText
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
 
 def _json_err(message: str, **extra: Any) -> str:
-    obj: dict[str, Any] = {"ok": False, "error": message}
-    obj.update(extra)
-    return json.dumps(obj, ensure_ascii=False)
+    # Every catalogued read_file error is an argument problem; the
+    # catch-all exception site passes status=None for a plain failure.
+    status = extra.pop("status", "invalid_args")
+    return make_std_response(False, message, extra or None, status=status)
 
 
 def _is_probably_utf8_head(head: bytes) -> bool:
@@ -51,6 +51,9 @@ TOOL_SPEC: dict[str, Any] = {
     "load_order": -1,
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "x_parallel_safe": True,
     "function": {
         "name": "read_file",
@@ -250,7 +253,7 @@ def run_tool(args: dict[str, Any]) -> str:
         option_value is not None and int(option_value) == 0
         for option_value in (head_lines, tail_lines, args.get("maxl"))
     ):
-        return ""
+        return make_std_response(True, "", {"text": "", "content": ""})
 
     try:
         if head_lines is not None:
@@ -411,11 +414,16 @@ def run_tool(args: dict[str, Any]) -> str:
             except Exception:
                 pass
 
-        return ToolExecutionText("".join(lines))
+        _text = "".join(lines)
+        return make_std_response(
+            True,
+            _text.splitlines()[0] if _text else "",
+            {"text": _text, "content": _text},
+        )
 
     except Exception as e:
         msg = f"[read_file error] {type(e).__name__}: {e}"
-        return _json_err(msg, exception=type(e).__name__)
+        return _json_err(msg, exception=type(e).__name__, status=None)
 
 
 def describe(args: dict[str, Any]) -> str:

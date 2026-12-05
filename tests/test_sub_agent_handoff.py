@@ -225,7 +225,9 @@ def test_tool_entrypoint_keeps_dispatch_as_private_runtime_argument(
             {"agent_name": "general", "task": dispatch.objective},
             handoff_dispatch=dispatch,
         )
-        assert result == "structured result"
+        envelope = json.loads(result)
+        assert envelope["ok"] is True
+        assert envelope["d"]["text"] == "structured result"
         assert captured["kwargs"]["handoff_dispatch"] is dispatch
         assert captured["kwargs"]["parent_goal"] is None
 

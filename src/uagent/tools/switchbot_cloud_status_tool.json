@@ -2,7 +2,6 @@
   "ar": {
     "param.dev.description": "معرف الجهاز (مفضل).",
     "param.devname.description": "اسم الجهاز (بديل).",
-    "param.fmt.description": "التنسيق: json أو نص.",
     "err.invalid_response": "SwitchBot Cloud أعاد حمولة غير متوقعة.",
     "err.invalid_arguments": "مطلوب إما device_id أو device_name.",
     "err.not_found": "لا يوجد جهاز SwitchBot يطابق device_id المقدم.",
@@ -32,7 +31,6 @@
   "bn": {
     "param.dev.description": "ডিভাইস আইডি (পছন্দের)।",
     "param.devname.description": "ডিভাইস নাম (ফলব্যাক)।",
-    "param.fmt.description": "ফরম্যাট: json বা text।",
     "err.invalid_response": "SwitchBot Cloud একটি অপ্রত্যাশিত পেলোড ফিরিয়ে দিয়েছে।",
     "err.invalid_arguments": "device_id বা device_name যেকোনো একটি প্রয়োজন।",
     "err.not_found": "প্রদত্ত device_id এর সাথে মেলে এমন কোনো SwitchBot ডিভাইস পাওয়া যায়নি।",
@@ -62,7 +60,6 @@
   "cs": {
     "param.dev.description": "ID zařízení (preferované).",
     "param.devname.description": "Název zařízení (záložní).",
-    "param.fmt.description": "Formát: json nebo text.",
     "err.invalid_response": "SwitchBot Cloud vrátil neočekávaná data.",
     "err.invalid_arguments": "Je vyžadována buď device_id, nebo device_name.",
     "err.not_found": "Žádné zařízení SwitchBot neodpovídá zadané device_id.",
@@ -92,7 +89,6 @@
   "de": {
     "param.dev.description": "Geräte-ID (bevorzugt).",
     "param.devname.description": "Gerätename (Fallback).",
-    "param.fmt.description": "Format: json oder text.",
     "err.invalid_response": "SwitchBot Cloud hat eine unerwartete Nutzlast zurückgegeben.",
     "err.invalid_arguments": "Entweder device_id oder device_name ist erforderlich.",
     "err.not_found": "Kein SwitchBot-Gerät stimmt mit der angegebenen device_id überein.",
@@ -122,7 +118,6 @@
   "es": {
     "param.dev.description": "ID del dispositivo (preferido).",
     "param.devname.description": "Nombre del dispositivo (alternativa).",
-    "param.fmt.description": "Formato: json o texto.",
     "err.invalid_response": "SwitchBot Cloud devolvió un payload inesperado.",
     "err.invalid_arguments": "Se requiere device_id o device_name.",
     "err.not_found": "Ningún dispositivo SwitchBot coincidió con el device_id proporcionado.",
@@ -152,7 +147,6 @@
   "fa": {
     "param.dev.description": "شناسه دستگاه (ترجیحا).",
     "param.devname.description": "شناسه دستگاه (ترجیحی).",
-    "param.fmt.description": "دستورات برای اجرا.",
     "err.invalid_response": "فرمت: json یا متن.",
     "err.invalid_arguments": "مهلت HTTP (ثانیه).",
     "err.not_found": "یا device_id یا device_name الزامی است.",
@@ -182,7 +176,6 @@
   "fi": {
     "param.dev.description": "Laitteen tunnus (ensisijainen).",
     "param.devname.description": "Laitteen nimi (varavaihtoehto).",
-    "param.fmt.description": "Muoto: json tai text.",
     "err.invalid_response": "SwitchBot Cloud palautti odottamattoman hyötykuorman.",
     "err.invalid_arguments": "Joko device_id tai device_name on pakollinen.",
     "err.not_found": "Mikään SwitchBot-laite ei vastannut annettua device_id-tunnusta.",
@@ -212,7 +205,6 @@
   "fr": {
     "param.dev.description": "ID de l'appareil (préféré).",
     "param.devname.description": "Nom de l'appareil (solution de repli).",
-    "param.fmt.description": "Format : json ou text.",
     "err.invalid_response": "SwitchBot Cloud a renvoyé une charge utile inattendue.",
     "err.invalid_arguments": "Soit device_id, soit device_name est requis.",
     "err.not_found": "Aucun appareil SwitchBot ne correspond au device_id fourni.",
@@ -242,7 +234,6 @@
   "hi": {
     "param.dev.description": "डिवाइस आईडी (पसंदीदा)।",
     "param.devname.description": "डिवाइस का नाम (वैकल्पिक)।",
-    "param.fmt.description": "प्रारूप: json या text।",
     "err.invalid_response": "SwitchBot Cloud ने एक अप्रत्याशित पेलोड लौटाया।",
     "err.invalid_arguments": "या तो device_id या device_name आवश्यक है।",
     "err.not_found": "प्रदान किए गए device_id से कोई SwitchBot डिवाइस मेल नहीं खाया।",
@@ -272,7 +263,6 @@
   "id": {
     "param.dev.description": "ID Perangkat (disukai).",
     "param.devname.description": "Nama perangkat (cadangan).",
-    "param.fmt.description": "Format: json atau teks.",
     "err.invalid_response": "SwitchBot Cloud mengembalikan payload yang tidak terduga.",
     "err.invalid_arguments": "Diperlukan device_id atau device_name.",
     "err.not_found": "Tidak ada perangkat SwitchBot yang cocok dengan device_id yang diberikan.",
@@ -302,7 +292,6 @@
   "it": {
     "param.dev.description": "ID dispositivo (preferito).",
     "param.devname.description": "Nome dispositivo (alternativo).",
-    "param.fmt.description": "Formato: json o text.",
     "err.invalid_response": "SwitchBot Cloud ha restituito un payload imprevisto.",
     "err.invalid_arguments": "È richiesto device_id o device_name.",
     "err.not_found": "Nessun dispositivo SwitchBot corrisponde al device_id fornito.",
@@ -332,7 +321,6 @@
   "ja": {
     "param.dev.description": "デバイスID（推奨）。",
     "param.devname.description": "デバイス名（代替指定）。",
-    "param.fmt.description": "形式: json または text。",
     "err.invalid_response": "SwitchBot クラウドが予期しないペイロードを返しました。",
     "err.invalid_arguments": "device_id または device_name のいずれかが必要です。",
     "err.not_found": "指定された device_id に一致する SwitchBot デバイスはありません。",
@@ -362,7 +350,6 @@
   "ko": {
     "param.dev.description": "장치 ID (기본).",
     "param.devname.description": "장치 이름 (대체).",
-    "param.fmt.description": "형식: json 또는 text.",
     "err.invalid_response": "SwitchBot Cloud가 예상치 못한 페이로드를 반환했습니다.",
     "err.invalid_arguments": "device_id 또는 device_name 중 하나가 필요합니다.",
     "err.not_found": "제공된 device_id와 일치하는 SwitchBot 장치가 없습니다.",
@@ -392,7 +379,6 @@
   "mn": {
     "param.dev.description": "Төхөөрөмжийн ID (илүү зохимжтой).",
     "param.devname.description": "Төхөөрөмжийн ID (илүүдэл).",
-    "param.fmt.description": "Гүйцэтгэх командууд.",
     "err.invalid_response": "Формат: json эсвэл text.",
     "err.invalid_arguments": "HTTP хугацаа (секунд).",
     "err.not_found": "device_id эсвэл device_name шаардлагатай.",
@@ -422,7 +408,6 @@
   "mr": {
     "param.dev.description": "डिव्हाइस आयडी (प्राधान्य).",
     "param.devname.description": "डिव्हाइस आयडी (पसंतीचा).",
-    "param.fmt.description": "कार्यान्वित करण्यासाठी कमांड्स.",
     "err.invalid_response": "फॉरमॅट: json किंवा text.",
     "err.invalid_arguments": "HTTP टाइमआउट (सेकंद).",
     "err.not_found": "device_id किंवा device_name पैकी एक आवश्यक आहे.",
@@ -452,7 +437,6 @@
   "el": {
     "param.dev.description": "Αναγνωριστικό συσκευής (προτιμώμενο).",
     "param.devname.description": "Όνομα συσκευής (εναλλακτικό).",
-    "param.fmt.description": "Μορφή: json ή text.",
     "err.invalid_response": "Το SwitchBot Cloud επέστρεψε μη αναμενόμενο ωφέλιμο φορτίο.",
     "err.invalid_arguments": "Απαιτείται είτε device_id είτε device_name.",
     "err.not_found": "Καμία συσκευή SwitchBot δεν ταιριάζει με το παρεχόμενο device_id.",
@@ -482,7 +466,6 @@
   "he": {
     "param.dev.description": "מזהה התקן (מועדף).",
     "param.devname.description": "שם התקן (חלופי).",
-    "param.fmt.description": "פורמט: json או text.",
     "err.invalid_response": "SwitchBot Cloud החזיר מטען לא צפוי.",
     "err.invalid_arguments": "נדרש device_id או device_name.",
     "err.not_found": "לא נמצא התקן SwitchBot התואם ל-device_id שסופק.",
@@ -512,7 +495,6 @@
   "hu": {
     "param.dev.description": "Eszköz azonosító (előnyben részesített).",
     "param.devname.description": "Eszköznév (tartalék).",
-    "param.fmt.description": "Formátum: json vagy text.",
     "err.invalid_response": "A SwitchBot Cloud váratlan adatcsomagot adott vissza.",
     "err.invalid_arguments": "Vagy a device_id, vagy a device_name megadása kötelező.",
     "err.not_found": "Egy SwitchBot eszköz sem felelt meg a megadott device_id azonosítónak.",
@@ -542,7 +524,6 @@
   "ro": {
     "param.dev.description": "ID dispozitiv (preferat).",
     "param.devname.description": "Nume dispozitiv (alternativă).",
-    "param.fmt.description": "Format: json sau text.",
     "err.invalid_response": "SwitchBot Cloud a returnat un payload neașteptat.",
     "err.invalid_arguments": "Este necesar fie device_id, fie device_name.",
     "err.not_found": "Niciun dispozitiv SwitchBot nu corespunde device_id furnizat.",
@@ -572,7 +553,6 @@
   "nb": {
     "param.dev.description": "Enhets-ID (foretrukket).",
     "param.devname.description": "Enhetsnavn (reserve).",
-    "param.fmt.description": "Format: json eller tekst.",
     "err.invalid_response": "SwitchBot Cloud returnerte en uventet nyttelast.",
     "err.invalid_arguments": "Enten device_id eller device_name er påkrevd.",
     "err.not_found": "Ingen SwitchBot-enhet samsvarte med den angitte device_id.",
@@ -602,7 +582,6 @@
   "nl": {
     "param.dev.description": "Apparaat-ID (voorkeur).",
     "param.devname.description": "Apparaatnaam (terugval).",
-    "param.fmt.description": "Formaat: json of text.",
     "err.invalid_response": "SwitchBot Cloud retourneerde een onverwachte payload.",
     "err.invalid_arguments": "Ofwel device_id of device_name is vereist.",
     "err.not_found": "Geen SwitchBot-apparaat gevonden dat overeenkomt met het opgegeven device_id.",
@@ -632,7 +611,6 @@
   "pl": {
     "param.dev.description": "Identyfikator urządzenia (preferowany).",
     "param.devname.description": "Nazwa urządzenia (zapasowa).",
-    "param.fmt.description": "Format: json lub text.",
     "err.invalid_response": "SwitchBot Cloud zwrócił nieoczekiwany ładunek danych.",
     "err.invalid_arguments": "Wymagane jest podanie device_id lub device_name.",
     "err.not_found": "Żadne urządzenie SwitchBot nie pasuje do podanego device_id.",
@@ -662,7 +640,6 @@
   "pt": {
     "param.dev.description": "ID do dispositivo (preferido).",
     "param.devname.description": "Nome do dispositivo (alternativa).",
-    "param.fmt.description": "Formato: json ou texto.",
     "err.invalid_response": "SwitchBot Cloud devolveu um payload inesperado.",
     "err.invalid_arguments": "É necessário fornecer device_id ou device_name.",
     "err.not_found": "Nenhum dispositivo SwitchBot correspondeu ao device_id fornecido.",
@@ -692,7 +669,6 @@
   "pt_BR": {
     "param.dev.description": "ID do dispositivo (preferido).",
     "param.devname.description": "Nome do dispositivo (alternativo).",
-    "param.fmt.description": "Formato: json ou texto.",
     "err.invalid_response": "O SwitchBot Cloud retornou um payload inesperado.",
     "err.invalid_arguments": "É necessário fornecer device_id ou device_name.",
     "err.not_found": "Nenhum dispositivo SwitchBot correspondeu ao device_id fornecido.",
@@ -722,7 +698,6 @@
   "ru": {
     "param.dev.description": "ID устройства (предпочтительно).",
     "param.devname.description": "Имя устройства (запасной вариант).",
-    "param.fmt.description": "Формат: json или text.",
     "err.invalid_response": "SwitchBot Cloud вернул неожиданный ответ.",
     "err.invalid_arguments": "Требуется указать device_id или device_name.",
     "err.not_found": "Устройство SwitchBot с указанным device_id не найдено.",
@@ -752,7 +727,6 @@
   "sv": {
     "param.dev.description": "Enhets-ID (föredraget).",
     "param.devname.description": "Enhetsnamn (reserv).",
-    "param.fmt.description": "Format: json eller text.",
     "err.invalid_response": "SwitchBot Cloud returnerade en oväntad nyttolast.",
     "err.invalid_arguments": "Antingen device_id eller device_name krävs.",
     "err.not_found": "Ingen SwitchBot-enhet matchade den angivna device_id.",
@@ -782,7 +756,6 @@
   "sw": {
     "param.dev.description": "Kitambulisho cha Kifaa (kinachopendekezwa).",
     "param.devname.description": "Jina la kifaa (njia mbadala).",
-    "param.fmt.description": "Muundo: json au text.",
     "err.invalid_response": "SwitchBot Cloud ilirudisha mzigo usiotarajiwa.",
     "err.invalid_arguments": "Aidha device_id au device_name inahitajika.",
     "err.not_found": "Hakuna kifaa cha SwitchBot kilicholingana na device_id iliyotolewa.",
@@ -812,7 +785,6 @@
   "th": {
     "param.dev.description": "デバイスID（推奨）。",
     "param.devname.description": "デバイス名（代替指定）。",
-    "param.fmt.description": "形式: json または text。",
     "err.invalid_response": "SwitchBot Cloud ส่งคืนเพย์โหลดที่ไม่คาดคิด",
     "err.invalid_arguments": "จำเป็นต้องมี device_id หรือ device_name",
     "err.not_found": "ไม่มีอุปกรณ์ SwitchBot ที่ตรงกับ device_id ที่ให้มา",
@@ -842,7 +814,6 @@
   "tr": {
     "param.dev.description": "Cihaz kimliği (tercih edilen).",
     "param.devname.description": "Cihaz adı (yedek).",
-    "param.fmt.description": "Biçim: json veya text.",
     "err.invalid_response": "SwitchBot Cloud beklenmeyen bir yük döndürdü.",
     "err.invalid_arguments": "device_id veya device_name gereklidir.",
     "err.not_found": "Sağlanan device_id ile eşleşen SwitchBot cihazı bulunamadı.",
@@ -872,7 +843,6 @@
   "uk": {
     "param.dev.description": "ID пристрою (пріоритетний).",
     "param.devname.description": "Назва пристрою (резервний варіант).",
-    "param.fmt.description": "Формат: json або text.",
     "err.invalid_response": "SwitchBot Cloud повернув неочікувану відповідь.",
     "err.invalid_arguments": "Потрібно вказати device_id або device_name.",
     "err.not_found": "Жоден пристрій SwitchBot не відповідає вказаному device_id.",
@@ -902,7 +872,6 @@
   "vi": {
     "param.dev.description": "ID thiết bị (ưu tiên).",
     "param.devname.description": "Tên thiết bị (dự phòng).",
-    "param.fmt.description": "Định dạng: json hoặc text.",
     "err.invalid_response": "SwitchBot Cloud trả về tải trọng không mong muốn.",
     "err.invalid_arguments": "Cần có device_id hoặc device_name.",
     "err.not_found": "Không có thiết bị SwitchBot nào khớp với device_id đã cung cấp.",
@@ -932,7 +901,6 @@
   "zh_CN": {
     "param.dev.description": "设备ID（首选）。",
     "param.devname.description": "设备名称（备用）。",
-    "param.fmt.description": "格式：json或text。",
     "err.invalid_response": "SwitchBot云返回了意外的负载。",
     "err.invalid_arguments": "需要提供device_id或device_name。",
     "err.not_found": "没有匹配到提供的device_id的SwitchBot设备。",
@@ -962,7 +930,6 @@
   "zh_TW": {
     "param.dev.description": "裝置 ID（優先）。",
     "param.devname.description": "裝置名稱（備用）。",
-    "param.fmt.description": "格式：json 或 text。",
     "err.invalid_response": "SwitchBot 雲端回傳了非預期的內容。",
     "err.invalid_arguments": "必須提供 device_id 或 device_name。",
     "err.not_found": "沒有 SwitchBot 裝置符合提供的 device_id。",
@@ -992,7 +959,6 @@
   "fil": {
     "param.dev.description": "Device ID (ginustong).",
     "param.devname.description": "Pangalan ng device (fallback).",
-    "param.fmt.description": "Format: json o text.",
     "err.invalid_response": "Nagbalik ang SwitchBot Cloud ng hindi inaasahang payload.",
     "err.invalid_arguments": "Kinakailangan ang alinman sa device_id o device_name.",
     "err.not_found": "Walang SwitchBot device ang tumugma sa ibinigay na device_id.",
@@ -1023,7 +989,6 @@
   "ms": {
     "param.dev.description": "ID Peranti (diutamakan).",
     "param.devname.description": "Nama peranti (sandaran).",
-    "param.fmt.description": "Format: json atau teks.",
     "err.invalid_response": "SwitchBot Cloud mengembalikan muatan yang tidak dijangka.",
     "err.invalid_arguments": "Sama ada device_id atau device_name diperlukan.",
     "err.not_found": "Tiada peranti SwitchBot yang sepadan dengan device_id yang disediakan.",
@@ -1053,7 +1018,6 @@
   "da": {
     "param.dev.description": "Enheds-id (foretrukket).",
     "param.devname.description": "Enhedsnavn (tilbagegangs).",
-    "param.fmt.description": "Format: json eller tekst.",
     "err.invalid_response": "SwitchBot Cloud returnerede en uventet nyttelast.",
     "err.invalid_arguments": "Enten enheds-id eller enhedsnavn er påkrævet.",
     "err.not_found": "Ingen SwitchBot-enhed matchede det angivne device_id.",
@@ -1084,7 +1048,6 @@
   "nn": {
     "param.dev.description": "Enhets-ID (foretrukket).",
     "param.devname.description": "Enhetsnavn (reserve).",
-    "param.fmt.description": "Format: json eller tekst.",
     "err.invalid_response": "SwitchBot Cloud returnerte en uventet nyttelast.",
     "err.invalid_arguments": "Enten device_id eller device_name kreves.",
     "err.not_found": "Ingen SwitchBot-enhet samsvarte med den angitte device_id.",

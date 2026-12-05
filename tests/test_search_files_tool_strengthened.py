@@ -22,7 +22,9 @@ def _err_obj(out: str) -> dict:
     obj = json.loads(out)
     assert isinstance(obj, dict)
     assert obj.get("ok") is False
-    return obj
+    # The envelope carries the failure text in msg; expose it as error
+    # for the assertions below.
+    return {"ok": False, "error": obj.get("msg", "")}
 
 
 def test_search_files_name_pattern_and_relative_glob(
@@ -386,7 +388,7 @@ def test_file_grep_handles_common_text_encodings(
 
     obj = json.loads(out)
     assert obj.get("ok") is True
-    filenames = obj.get("filenames")
+    filenames = obj["d"].get("filenames")
     assert isinstance(filenames, list)
     assert any(Path(p).name == target.name for p in filenames)
 
@@ -415,6 +417,6 @@ def test_file_grep_recursive_relative_glob(
 
     obj = json.loads(out)
     assert obj.get("ok") is True
-    filenames = obj.get("filenames")
+    filenames = obj["d"].get("filenames")
     assert isinstance(filenames, list)
     assert [Path(p).name for p in filenames] == [target.name]

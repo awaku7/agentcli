@@ -5,6 +5,7 @@ from typing import Any
 
 from .switchbot_shared import list_subscriptions, unsubscribe
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -13,6 +14,9 @@ STATUS_LABEL = "tool:switchbot_unsubscribe"
 
 TOOL_SPEC: dict[str, Any] = {
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "type": "function",
     "x_parallel_safe": True,
     "function": {
@@ -62,15 +66,6 @@ TOOL_SPEC: dict[str, Any] = {
                         default="Subscription ID to cancel (required for action=unsubscribe).",
                     ),
                 },
-                "fmt": {
-                    "type": "string",
-                    "enum": ["json", "text"],
-                    "default": "json",
-                    "description": _(
-                        "param.fmt.description",
-                        default="Format: json or text.",
-                    ),
-                },
             },
             "additionalProperties": False,
         },
@@ -107,14 +102,11 @@ def _format_unsub(payload: dict[str, Any]) -> str:
     ).format(id=payload.get("subscription_id", "?"))
 
 
-def run_tool(args: dict[str, Any]) -> str:
+def _run_tool_impl(args: dict[str, Any]) -> str:
     action = str(args.get("action") or "unsubscribe").strip().lower()
-    output_format = str(args.get("fmt") or "json").strip().lower()
 
     if action == "list":
         result = list_subscriptions()
-        if output_format == "text":
-            return _format_list(result)
         return json.dumps(result, ensure_ascii=False)
 
     sub_id = str(args.get("subscription_id") or "").strip()
@@ -123,14 +115,47 @@ def run_tool(args: dict[str, Any]) -> str:
             "err.id_required",
             default="subscription_id is required for action=unsubscribe.",
         )
-        payload = {"ok": False, "error": err}
-        return (
-            f"Error: {err}"
-            if output_format == "text"
-            else json.dumps(payload, ensure_ascii=False)
-        )
+        return make_std_response(False, err, status="invalid_args")
 
     result = unsubscribe(sub_id)
-    if output_format == "text":
-        return _format_unsub(result)
     return json.dumps(result, ensure_ascii=False)
+
+
+def run_tool(args: dict[str, Any]) -> str:
+    """Tool boundary: convert the implementation's payload to the envelope.
+
+    _run_tool_impl returns the tool's JSON payload (an "ok" flag, an
+    optional error, and result fields). The first line of the text
+    rendering becomes the envelope summary; a dict error's code
+    invalid_argument maps to the args outcome and timeout to tout.
+    """
+    raw = _run_tool_impl(args)
+    payload = json.loads(raw)
+    if "ok" in payload and "msg" in payload:
+        # A validation return already in envelope form passes through.
+        return raw
+    data = {key: value for key, value in payload.items() if key not in ("ok", "error")}
+    if payload.get("ok"):
+        return make_std_response(
+            True,
+            (
+                _format_list(payload)
+                if str(args.get("action") or "unsubscribe").strip().lower() == "list"
+                else _format_unsub(payload)
+            ).splitlines()[0],
+            data,
+        )
+    error = payload.get("error")
+    message = ""
+    code = ""
+    if isinstance(error, dict):
+        message = str(error.get("message") or "")
+        code = str(error.get("code") or "")
+    elif error is not None:
+        message = str(error)
+    status = None
+    if code == "invalid_argument":
+        status = "invalid_args"
+    elif code == "timeout":
+        status = "timeout"
+    return make_std_response(False, message or "error", data, status=status)

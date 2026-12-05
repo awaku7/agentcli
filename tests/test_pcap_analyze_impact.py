@@ -4,6 +4,17 @@ import json
 from pathlib import Path
 
 
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 def test_impact_ranks_device_by_bytes_and_exposes_metrics(
     tmp_path: Path, monkeypatch
 ) -> None:
@@ -48,7 +59,7 @@ def test_impact_ranks_device_by_bytes_and_exposes_metrics(
     source = tmp_path / "capture.pcap"
     source.write_bytes(b"pcap")
 
-    result = json.loads(
+    result = _payload(
         pcap_analyze_tool.run_tool(
             {"pcap_path": str(source), "operation": "impact", "limit": 5}
         )

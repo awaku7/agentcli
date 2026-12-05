@@ -23,9 +23,11 @@ def test_calculator_smoke() -> None:
 
     out = run_tool({"expression": "sqrt(144) + 1"})
     assert isinstance(out, str)
-    assert out.startswith("[calculator]\n")
-    assert "Result:" in out
-    assert "13.0" in out
+    payload = json.loads(out)
+    assert payload["ok"] is True
+    assert payload["msg"].startswith("[calculator]\n")
+    assert "Result:" in payload["msg"]
+    assert "13.0" in payload["msg"]
 
 
 def test_db_query_select_and_pragma(repo_tmp_path: Path) -> None:
@@ -43,22 +45,19 @@ def test_db_query_select_and_pragma(repo_tmp_path: Path) -> None:
     out_select = run_tool({"db_path": str(db), "sql": "SELECT id, name FROM t"})
     assert isinstance(out_select, str)
     assert "alice" in out_select
-    # Tool returns a human-readable header plus JSONL rows.
-    row_lines = [
-        line
-        for line in out_select.splitlines()
-        if line.startswith("{") and "alice" in line
-    ]
-    assert row_lines
-    row = _payload(row_lines[0])
-    assert row["name"] == "alice"
+    # Tool returns the standard envelope; rows live under "d".
+    obj_select = json.loads(out_select)
+    assert obj_select["ok"] is True
+    rows = obj_select["d"]["rows"]
+    assert rows
+    assert rows[0]["name"] == "alice"
 
     out_pragma = run_tool({"db_path": str(db), "sql": "PRAGMA table_info(t)"})
     assert isinstance(out_pragma, str)
     assert "name" in out_pragma
-    pragma_rows = [
-        _payload(line) for line in out_pragma.splitlines() if line.startswith("{")
-    ]
+    obj_pragma = json.loads(out_pragma)
+    assert obj_pragma["ok"] is True
+    pragma_rows = obj_pragma["d"]["rows"]
     assert any(c.get("name") == "name" for c in pragma_rows)
 
 
@@ -68,10 +67,10 @@ def test_file_exists_metadata_smoke(repo_tmp_path: Path) -> None:
     p = repo_tmp_path / "meta.txt"
     p.write_text("x", encoding="utf-8")
 
-    result = _payload(run_tool({"paths": [str(p)]}))
+    result = json.loads(run_tool({"paths": [str(p)]}))
     assert result["ok"] is True
-    assert result["count"] == 1
-    metadata = result["results"][0]
+    assert result["d"]["count"] == 1
+    metadata = result["d"]["results"][0]
     assert metadata["exists"] is True
     assert metadata["is_dir"] is False
     assert metadata["created_time"]
@@ -95,7 +94,7 @@ def test_get_env_mask_and_unmask(monkeypatch) -> None:
             "unmasked_chars": 2,
         }
     )
-    assert out_masked == "UAGENT_TEST_ENV=AB***GH"
+    assert json.loads(out_masked)["d"]["text"] == "UAGENT_TEST_ENV=AB***GH"
 
     out_plain = run_tool(
         {
@@ -105,14 +104,14 @@ def test_get_env_mask_and_unmask(monkeypatch) -> None:
             "unmasked_chars": 2,
         }
     )
-    assert out_plain == "UAGENT_TEST_ENV=ABCDEFGH"
+    assert json.loads(out_plain)["d"]["text"] == "UAGENT_TEST_ENV=ABCDEFGH"
 
 
 def test_get_system_specs_smoke() -> None:
     from uagent.tools.system_specs_tool import run_tool
 
     out = run_tool({})
-    obj = _payload(out)
+    obj = json.loads(out)["d"]
     assert isinstance(obj, dict)
     assert isinstance(obj.get("os"), dict)
     assert isinstance(obj["os"].get("sys_platform"), str)
@@ -135,12 +134,14 @@ def test_python_compile_py_compile_single_file(repo_tmp_path: Path) -> None:
 
     out = run_tool({"path": str(p)})
     assert isinstance(out, str)
-    obj = _payload(out)
+    obj = json.loads(out)
     assert obj["ok"] is True
-    assert obj["total"] == 1
-    assert obj["passed"] == 1
-    assert obj["failed"] == 0
-    assert any(r.get("path") == str(p) and r.get("ok") is True for r in obj["results"])
+    assert obj["d"]["total"] == 1
+    assert obj["d"]["passed"] == 1
+    assert obj["d"]["failed"] == 0
+    assert any(
+        r.get("path") == str(p) and r.get("ok") is True for r in obj["d"]["results"]
+    )
 
 
 def test_python_compile_py_compile_directory_and_glob(repo_tmp_path: Path) -> None:
@@ -160,11 +161,11 @@ def test_python_compile_py_compile_directory_and_glob(repo_tmp_path: Path) -> No
 
     out = run_tool({"paths": [str(pkg), str(pkg / "*.py")]})
     assert isinstance(out, str)
-    obj = _payload(out)
+    obj = json.loads(out)
     assert obj["ok"] is False
-    assert obj["failed"] >= 1
-    paths_ok = {r["path"] for r in obj["results"] if r.get("ok")}
-    paths_fail = {r["path"] for r in obj["results"] if not r.get("ok")}
+    assert obj["d"]["failed"] >= 1
+    paths_ok = {r["path"] for r in obj["d"]["results"] if r.get("ok")}
+    paths_fail = {r["path"] for r in obj["d"]["results"] if not r.get("ok")}
     assert str(good) in paths_ok
     assert str(nested_good) in paths_ok
     assert str(bad) in paths_fail
@@ -187,11 +188,13 @@ def test_recalc_excel_dry_run_defaults(repo_tmp_path: Path) -> None:
             "max_files": 200,
         }
     )
-    obj = _payload(out)
-    assert obj["count"] == 1
-    assert obj["dry_run"] is True
-    assert obj["backup"] is False
-    assert len(obj["targets"]) == 1
+    obj = json.loads(out)
+    assert obj["ok"] is True
+    payload = obj["d"]
+    assert payload["count"] == 1
+    assert payload["dry_run"] is True
+    assert payload["backup"] is False
+    assert len(payload["targets"]) == 1
 
 
 def test_batch_state_init_and_load_smoke(

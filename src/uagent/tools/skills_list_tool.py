@@ -3,11 +3,11 @@
 
 from __future__ import annotations
 
-import json
 import os
 from typing import Any
 
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -23,6 +23,9 @@ STATUS_LABEL = "tool:skills_list"
 TOOL_SPEC: dict[str, Any] = {
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "function": {
         "name": "skills_list",
         "description": _(
@@ -197,4 +200,4 @@ def run_tool(args: dict[str, Any]) -> str:
 
     results.sort(key=lambda x: (x.get("name") or "", x.get("path") or ""))
 
-    return json.dumps(results, ensure_ascii=False, indent=2)
+    return make_std_response(True, f"{len(results)} skill(s)", {"skills": results})

@@ -49,6 +49,7 @@ from ..runtime.sub_agent_autonomy import (
     strip_sentinel,
 )
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -332,6 +333,9 @@ TOOL_SPEC: Dict[str, Any] = {
     "type": "function",
     "x_parallel_safe": True,
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "function": {
         "name": "run_sub_agent",
         "description": _(
@@ -2738,4 +2742,26 @@ def run_tool(
     except Exception:
         pass
 
-    return result
+    try:
+        _obj = json.loads(result)
+    except (ValueError, TypeError):
+        _obj = None
+    if isinstance(_obj, dict) and str(_obj.get("status") or "") in (
+        "error",
+        "blocked",
+        "failed",
+    ):
+        return make_std_response(
+            False,
+            str(_obj.get("message") or _obj.get("summary") or "sub-agent failed"),
+            {"result": _obj, "text": result},
+        )
+    _data: dict[str, Any] = {"text": result}
+    if isinstance(_obj, dict):
+        # Structured sub-agent outputs stay readable as data as well.
+        _data["result"] = _obj
+    return make_std_response(
+        True,
+        result.splitlines()[0] if result else "",
+        _data,
+    )

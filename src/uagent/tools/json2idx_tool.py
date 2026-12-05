@@ -5,6 +5,7 @@ import json
 from typing import Any, List, Dict
 
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 from .index_tool_helpers import read_index_source, resolve_index_path
 
 _ = make_tool_translator(__file__)
@@ -12,6 +13,9 @@ _ = make_tool_translator(__file__)
 TOOL_SPEC = {
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "function": {
         "name": "json2idx",
         "description": _(
@@ -111,7 +115,11 @@ class _JsonIndexBuilder:
 def run_tool(args: dict[str, Any]) -> str:
     path = args.get("path")
     if not path:
-        return _("err.path_required", default="Error: 'path' is required.")
+        return make_std_response(
+            False,
+            _("err.path_required", default="Error: 'path' is required."),
+            status="invalid_args",
+        )
 
     mode = args.get("mode", "index")
     section = args.get("section")
@@ -120,23 +128,36 @@ def run_tool(args: dict[str, Any]) -> str:
     try:
         resolved = resolve_index_path(path)
     except Exception as e:
-        return _("err.read_error", default="Error reading file: {e}").format(e=e)
+        return make_std_response(
+            False, _("err.read_error", default="Error reading file: {e}").format(e=e)
+        )
 
     if not os.path.isfile(resolved):
-        return _("err.file_not_found", default="Error: File not found: {path}").format(
-            path=path
+        return make_std_response(
+            False,
+            _("err.file_not_found", default="Error: File not found: {path}").format(
+                path=path
+            ),
         )
 
     try:
         source = read_index_source(resolved)
         data = json.loads(source)
     except Exception as e:
-        return _("err.parse_error", default="Error parsing JSON file: {e}").format(e=e)
+        return make_std_response(
+            False,
+            _("err.parse_error", default="Error parsing JSON file: {e}").format(e=e),
+        )
 
     builder = _JsonIndexBuilder(data, max_depth=max_depth)
 
     if not builder.entries:
-        return _("msg.no_entries", default="(no structural JSON nodes found)")
+        _idx_text = _("msg.no_entries", default="(no structural JSON nodes found)")
+        return make_std_response(
+            True,
+            _idx_text.splitlines()[0] if _idx_text else "",
+            {"text": _idx_text},
+        )
 
     if mode == "index":
         toc_lines = []
@@ -146,7 +167,7 @@ def run_tool(args: dict[str, Any]) -> str:
             toc_lines.append(f"{idx:3d}: {p_str} [{s_str}]")
 
         toc = "\n".join(toc_lines)
-        return _(
+        _idx_text = _(
             "msg.index_output",
             default=(
                 "Index for: {path}\n---\n{toc}\n---\n"
@@ -154,25 +175,40 @@ def run_tool(args: dict[str, Any]) -> str:
                 "To retrieve a node, call json2idx with mode='section' and section=N."
             ),
         ).format(path=path, toc=toc, total=len(builder.entries))
+        return make_std_response(
+            True,
+            _idx_text.splitlines()[0] if _idx_text else "",
+            {"text": _idx_text},
+        )
 
     elif mode == "section":
         if section is None:
-            return _(
-                "err.section_required",
-                default="Error: 'section' (integer) is required when mode='section'.",
+            return make_std_response(
+                False,
+                _(
+                    "err.section_required",
+                    default="Error: 'section' (integer) is required when mode='section'.",
+                ),
             )
         try:
             section_num = int(section)
         except (ValueError, TypeError):
-            return _(
-                "err.section_invalid", default="Error: 'section' must be an integer."
+            return make_std_response(
+                False,
+                _(
+                    "err.section_invalid",
+                    default="Error: 'section' must be an integer.",
+                ),
             )
 
         if section_num < 1 or section_num > len(builder.entries):
-            return _(
-                "err.section_not_found",
-                default="Error: Section {section_num} not found. Valid range: 1..{last}.",
-            ).format(section_num=section_num, last=len(builder.entries))
+            return make_std_response(
+                False,
+                _(
+                    "err.section_not_found",
+                    default="Error: Section {section_num} not found. Valid range: 1..{last}.",
+                ).format(section_num=section_num, last=len(builder.entries)),
+            )
 
         target = builder.entries[section_num - 1]
         formatted = json.dumps(target["value"], indent=2, ensure_ascii=False)
@@ -182,10 +218,21 @@ def run_tool(args: dict[str, Any]) -> str:
                 "\n".join(lines[:200]) + f"\n... ({len(lines) - 200} lines truncated)"
             )
 
-        return f"=== Node: {target['path']} ({target['summary']}) ===\n" + formatted
+        _idx_text = (
+            f"=== Node: {target['path']} ({target['summary']}) ===\n" + formatted
+        )
+        return make_std_response(
+            True,
+            _idx_text.splitlines()[0] if _idx_text else "",
+            {"text": _idx_text},
+        )
 
     else:
-        return _(
-            "err.invalid_mode",
-            default="Error: Invalid mode '{mode}'. Use 'index' or 'section'.",
-        ).format(mode=mode)
+        return make_std_response(
+            False,
+            _(
+                "err.invalid_mode",
+                default="Error: Invalid mode '{mode}'. Use 'index' or 'section'.",
+            ).format(mode=mode),
+            status="invalid_args",
+        )

@@ -18,6 +18,9 @@ _ = make_tool_translator(__file__)
 TOOL_SPEC: dict[str, Any] = {
     "type": "function",
     "tool_level": 0,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "function": {
         "name": "spawn_sub_agent",
         "description": _(
@@ -137,7 +140,7 @@ TOOL_SPEC: dict[str, Any] = {
 }
 
 
-def run_tool(args: dict[str, Any]) -> str:
+def _run_tool_impl(args: dict[str, Any]) -> str:
     runtime = get_job_runtime()
     if runtime is None:
         return blocked("foreground_main_agent_only")
@@ -229,6 +232,11 @@ def run_tool(args: dict[str, Any]) -> str:
             )
         else:
             result = run_sync_sub_agent(dict(options))
+        # The job stores the sub-agent's own output text, not the tool
+        # envelope the synchronous tool returns to its caller.
+        from ._sub_agent_job_tools_common import unwrap_text
+
+        result = unwrap_text(result)
         job_context.raise_if_cancelled()
         worker_state.previous_result = result
         return result
@@ -248,3 +256,10 @@ def run_tool(args: dict[str, Any]) -> str:
             store_key=store_key,
         )
     )
+
+
+def run_tool(args: dict[str, Any]) -> str:
+    """Tool boundary: map the job payload to the standard envelope."""
+    from ._sub_agent_job_tools_common import std_envelope
+
+    return std_envelope(_run_tool_impl(args))
