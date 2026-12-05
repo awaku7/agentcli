@@ -16,6 +16,7 @@
     "param.profile.description": "プロファイル名または a2a://name。省略時は既定プロファイルを使用します。",
     "param.message.description": "送信するユーザーメッセージ。",
     "param.return_immediately.description": "true の場合、タスク作成後すぐに返します。",
+    "param.new_context.description": "true の場合、前の会話を続けずに新しい会話を始めます。",
     "err.missing_message": "'message'がありません。",
     "err.exception": "例外",
     "describe.action": "A2Aプロファイルにメッセージを送信します。"
@@ -37,6 +38,7 @@
     "param.profile.description": "Nombre de perfil o a2a://name.",
     "param.message.description": "Mensaje de usuario a enviar.",
     "param.return_immediately.description": "Si es verdadero, regresa inmediatamente después de la creación de la tarea.",
+    "param.new_context.description": "Si es verdadero, inicia una conversación nueva en lugar de continuar la anterior del perfil.",
     "err.missing_message": "Falta 'message'.",
     "err.exception": "Excepción",
     "describe.action": "Enviar un mensaje a un perfil A2A."
@@ -58,6 +60,7 @@
     "param.profile.description": "Nom du profil ou a2a://name. Si omis, utilise le profil par défaut.",
     "param.message.description": "Message utilisateur à envoyer.",
     "param.return_immediately.description": "Si vrai, revenez juste après la création de la tâche.",
+    "param.new_context.description": "Si vrai, démarre une nouvelle conversation au lieu de poursuivre la précédente du profil.",
     "err.missing_message": "'message' manquant.",
     "err.exception": "Exception",
     "describe.action": "Envoyer un message à un profil A2A."
@@ -79,6 +82,7 @@
     "param.profile.description": "프로필 이름 또는 a2a://name. 생략 시 기본 프로필을 사용합니다.",
     "param.message.description": "전송할 사용자 메시지.",
     "param.return_immediately.description": "true이면 작업 생성 직후 반환합니다.",
+    "param.new_context.description": "true이면 프로필의 이전 대화를 이어가지 않고 새 대화를 시작합니다.",
     "err.missing_message": "'message'가 없습니다.",
     "err.exception": "예외",
     "describe.action": "A2A 프로필에 메시지를 보냅니다."
@@ -100,6 +104,7 @@
     "param.profile.description": "Profilname oder a2a://name.",
     "param.message.description": "Zu sendende Benutzernachricht.",
     "param.return_immediately.description": "Wenn wahr, kehren Sie direkt nach der Aufgabenerstellung zurück.",
+    "param.new_context.description": "Wenn wahr, wird eine neue Unterhaltung begonnen, statt die vorherige des Profils fortzusetzen.",
     "err.missing_message": "'message' fehlt.",
     "err.exception": "Ausnahme",
     "describe.action": "Eine Nachricht an ein A2A-Profil senden."
@@ -121,6 +126,7 @@
     "param.profile.description": "Nome del profilo o a2a://name.",
     "param.message.description": "Messaggio utente da inviare.",
     "param.return_immediately.description": "Se vero, ritorna subito dopo la creazione dell'attività.",
+    "param.new_context.description": "Se vero, avvia una nuova conversazione invece di continuare la precedente del profilo.",
     "err.missing_message": "Manca 'message'.",
     "err.exception": "Eccezione",
     "describe.action": "Inviare un messaggio a un profilo A2A."
@@ -142,6 +148,7 @@
     "param.profile.description": "Имя профиля или a2a://name.",
     "param.message.description": "Сообщение пользователя для отправки.",
     "param.return_immediately.description": "Если true, вернуться сразу после создания задачи.",
+    "param.new_context.description": "Если true, начинает новый разговор вместо продолжения предыдущего для этого профиля.",
     "err.missing_message": "Отсутствует «сообщение».",
     "err.exception": "Исключение",
     "describe.action": "Отправить сообщение в профиль A2A."
@@ -163,6 +170,7 @@
     "param.profile.description": "Nome do perfil ou a2a://name. Se omitido, usa o perfil padrão.",
     "param.message.description": "Mensagem do usuário a ser enviada.",
     "param.return_immediately.description": "Se verdadeiro, retorna logo após a criação da tarefa.",
+    "param.new_context.description": "Se verdadeiro, inicia uma nova conversa em vez de continuar a anterior do perfil.",
     "err.missing_message": "Falta 'message'.",
     "err.exception": "Exceção",
     "describe.action": "Enviar uma mensagem para um perfil A2A."
@@ -184,6 +192,7 @@
     "param.profile.description": "Nome do perfil ou a2a://nome. Se omitido, usa o perfil padrão.",
     "param.message.description": "Mensagem do usuário a ser enviada.",
     "param.return_immediately.description": "Se verdadeiro, retorna logo após a criação da tarefa.",
+    "param.new_context.description": "Se verdadeiro, inicia uma nova conversa em vez de continuar a anterior do perfil.",
     "err.missing_message": "Falta 'message'.",
     "err.exception": "Exceção",
     "describe.action": "Enviar uma mensagem para um perfil A2A."
@@ -205,6 +214,7 @@
     "param.profile.description": "Nama profil atau a2a://name.",
     "param.message.description": "Pesan pengguna yang akan dikirim.",
     "param.return_immediately.description": "Jika benar, kembalikan segera setelah pembuatan tugas.",
+    "param.new_context.description": "Jika benar, memulai percakapan baru alih-alih melanjutkan percakapan profil sebelumnya.",
     "err.missing_message": "'Pesan' tidak ada.",
     "err.exception": "Pengecualian",
     "describe.action": "Kirim pesan ke profil A2A."
@@ -226,6 +236,7 @@
     "param.profile.description": "Tên hồ sơ hoặc a2a://name. Nếu bỏ qua, sử dụng hồ sơ mặc định.",
     "param.message.description": "Tin nhắn người dùng cần gửi.",
     "param.return_immediately.description": "Nếu đúng, hãy quay lại ngay sau khi tạo nhiệm vụ.",
+    "param.new_context.description": "Nếu đúng, bắt đầu cuộc trò chuyện mới thay vì tiếp tục cuộc trò chuyện trước của hồ sơ.",
     "err.missing_message": "Thiếu 'tin nhắn'.",
     "err.exception": "Ngoại lệ",
     "describe.action": "Gửi tin nhắn tới hồ sơ A2A."
@@ -247,6 +258,7 @@
     "param.profile.description": "Nazwa profilu lub a2a://nazwa.",
     "param.message.description": "Wiadomość użytkownika do wysłania.",
     "param.return_immediately.description": "Jeśli prawda, wróć zaraz po utworzeniu zadania.",
+    "param.new_context.description": "Jeśli prawda, rozpoczyna nową rozmowę zamiast kontynuować poprzednią dla tego profilu.",
     "err.missing_message": "Brakuje 'message'.",
     "err.exception": "Wyjątek",
     "describe.action": "Wyślij wiadomość do profilu A2A."
@@ -268,6 +280,7 @@
     "param.profile.description": "प्रोफ़ाइल नाम या a2a://नाम.",
     "param.message.description": "उपयोगकर्ता को भेजने के लिए संदेश।",
     "param.return_immediately.description": "यदि सत्य है, तो कार्य निर्माण के तुरंत बाद वापस लौटें।",
+    "param.new_context.description": "यदि सत्य है, तो प्रोफ़ाइल की पिछली बातचीत जारी रखने के बजाय नई बातचीत शुरू करता है।",
     "err.missing_message": "'message' गुम है।",
     "err.exception": "अपवाद",
     "describe.action": "A2A प्रोफ़ाइल को संदेश भेजें."
@@ -289,6 +302,7 @@
     "param.profile.description": "اسم الملف الشخصي أو a2a://name.",
     "param.message.description": "رسالة المستخدم لإرسالها.",
     "param.return_immediately.description": "إذا كانت true، فارجع مباشرة بعد إنشاء المهمة.",
+    "param.new_context.description": "إذا كان صحيحًا، يبدأ محادثة جديدة بدلاً من متابعة المحادثة السابقة للملف.",
     "err.missing_message": "\"الرسالة\" مفقودة.",
     "err.exception": "استثناء",
     "describe.action": "إرسال رسالة إلى ملف تعريف A2A."
@@ -310,6 +324,7 @@
     "param.profile.description": "Profilnamn eller a2a://name.",
     "param.message.description": "Användarmeddelande att skicka.",
     "param.return_immediately.description": "Om sant, återvänd direkt efter att uppgiften skapats.",
+    "param.new_context.description": "Om sant, startas en ny konversation i stället för att fortsätta profilens föregående.",
     "err.missing_message": "Saknar 'message'.",
     "err.exception": "Undantag",
     "describe.action": "Skicka ett meddelande till en A2A-profil."
@@ -331,6 +346,7 @@
     "param.profile.description": "Jina la profaili au a2a://name.",
     "param.message.description": "Ujumbe wa mtumiaji wa kutuma.",
     "param.return_immediately.description": "Ikiwa ni kweli, rudi mara baada ya kuunda jukumu.",
+    "param.new_context.description": "Ikiwa kweli, huanzisha mazungumzo mapya badala ya kuendeleza ya awali ya profaili.",
     "err.missing_message": "'Ujumbe' unaokosekana.",
     "err.exception": "Hitilafu",
     "describe.action": "Tuma ujumbe kwa wasifu wa A2A."
@@ -352,6 +368,7 @@
     "param.profile.description": "Profilnavn eller a2a://name. Hvis utelatt, brukes standardprofilen.",
     "param.message.description": "Brukermelding å sende.",
     "param.return_immediately.description": "Hvis sant, returner rett etter at oppgaven er opprettet.",
+    "param.new_context.description": "Hvis sann, startes en ny samtale i stedet for å fortsette profilens forrige.",
     "err.missing_message": "Mangler 'message'.",
     "err.exception": "Unntak",
     "describe.action": "Send en melding til en A2A-profil."
@@ -373,6 +390,7 @@
     "param.profile.description": "Profielnaam of a2a://naam.",
     "param.message.description": "Gebruikersbericht om te verzenden.",
     "param.return_immediately.description": "Indien waar, ga dan direct terug nadat de taak is gemaakt.",
+    "param.new_context.description": "Indien waar, wordt een nieuw gesprek gestart in plaats van het vorige van het profiel voort te zetten.",
     "err.missing_message": "Ontbrekend 'bericht'.",
     "err.exception": "Uitzondering",
     "describe.action": "Een bericht naar een A2A-profiel verzenden."
@@ -394,6 +412,7 @@
     "param.profile.description": "Profiilin nimi tai a2a://nimi.",
     "param.message.description": "Lähetettävä käyttäjäviesti.",
     "param.return_immediately.description": "Jos tosi, palaa heti tehtävän luomisen jälkeen.",
+    "param.new_context.description": "Jos tosi, aloittaa uuden keskustelun sen sijaan, että jatkaisi profiilin edellistä.",
     "err.missing_message": "Puuttuva 'message'.",
     "err.exception": "Poikkeus",
     "describe.action": "Lähetä viesti A2A-profiiliin."
@@ -415,6 +434,7 @@
     "param.profile.description": "Název profilu nebo a2a://name.",
     "param.message.description": "Uživatelská zpráva k odeslání.",
     "param.return_immediately.description": "Je-li true, vraťte se hned po vytvoření úlohy.",
+    "param.new_context.description": "Pokud je pravda, zahájí novou konverzaci místo pokračování předchozí konverzace profilu.",
     "err.missing_message": "Chybí 'message'.",
     "err.exception": "Výjimka",
     "describe.action": "Odeslat zprávu na profil A2A."
@@ -436,6 +456,7 @@
     "param.profile.description": "Назва профілю або a2a://name.",
     "param.message.description": "Повідомлення користувача для надсилання.",
     "param.return_immediately.description": "Якщо true, повертається відразу після створення завдання.",
+    "param.new_context.description": "Якщо true, починає нову розмову замість продовження попередньої для цього профілю.",
     "err.missing_message": "Відсутнє 'message'.",
     "err.exception": "Виняток",
     "describe.action": "Надіслати повідомлення до профілю A2A."
@@ -457,6 +478,7 @@
     "param.profile.description": "Profil adı veya a2a://name. Atlanırsa varsayılan profili kullanır.",
     "param.message.description": "Gönderilecek kullanıcı mesajı.",
     "param.return_immediately.description": "Doğruysa, görev oluşturulduktan hemen sonra geri dönün.",
+    "param.new_context.description": "Doğruysa, profilin önceki konuşmasını sürdürmek yerine yeni bir konuşma başlatır.",
     "err.missing_message": "'Mesaj' eksik.",
     "err.exception": "İstisna",
     "describe.action": "Bir A2A profiline mesaj gönder."
@@ -478,6 +500,7 @@
     "param.profile.description": "ชื่อโปรไฟล์หรือ a2a://name หากละไว้จะใช้โปรไฟล์เริ่มต้น.",
     "param.message.description": "ข้อความผู้ใช้ที่จะส่ง.",
     "param.return_immediately.description": "ถ้าเป็น true จะส่งคืนทันทีหลังสร้างงาน.",
+    "param.new_context.description": "หากเป็นจริง จะเริ่มการสนทนาใหม่แทนที่จะสนทนาต่อจากครั้งก่อนของโปรไฟล์",
     "err.missing_message": "ขาด 'message'.",
     "err.exception": "ข้อยกเว้น",
     "describe.action": "ส่งข้อความไปยังโปรไฟล์ A2A."
@@ -499,6 +522,7 @@
     "param.profile.description": "配置名或 a2a://name。省略则使用默认设置。",
     "param.message.description": "要发送的用户消息。",
     "param.return_immediately.description": "若为 true，则在创建任务后立即返回。",
+    "param.new_context.description": "如果为 true，将开始新对话，而不是继续该配置文件之前的对话。",
     "err.missing_message": "缺少 'message'。",
     "err.exception": "异常",
     "describe.action": "向 A2A 资料发送消息。"
@@ -520,6 +544,7 @@
     "param.profile.description": "設定檔名稱或 a2a://name。省略時使用預設設定檔。",
     "param.message.description": "要傳送的使用者訊息。",
     "param.return_immediately.description": "若為 true，建立任務後立即回傳。",
+    "param.new_context.description": "如果為 true，將開始新對話，而不是繼續該設定檔之前的對話。",
     "err.missing_message": "缺少 'message'。",
     "err.exception": "例外",
     "describe.action": "向 A2A 資料傳送訊息。"
@@ -541,6 +566,7 @@
     "param.profile.description": "প্রোফাইলের নাম বা a2a://name। বাদ দিলে ডিফল্ট প্রোফাইল ব্যবহার হবে।",
     "param.message.description": "পাঠাতে ব্যবহারকারীর বার্তা।",
     "param.return_immediately.description": "true হলে, কাজ তৈরি হওয়ার পরই ফিরে আসে।",
+    "param.new_context.description": "সত্য হলে, প্রোফাইলের আগের কথোপকথন চালিয়ে যাওয়ার পরিবর্তে নতুন কথোপকথন শুরু করে।",
     "err.missing_message": "অনুপস্থিত 'বার্তা'।",
     "err.exception": "ব্যতিক্রম",
     "describe.action": "A2A প্রোফাইলে বার্তা পাঠান."
@@ -562,6 +588,7 @@
     "param.profile.description": "نام پروفایل یا a2a://name.",
     "param.message.description": "پیام کاربر برای ارسال.",
     "param.return_immediately.description": "اگر درست است، بلافاصله پس از ایجاد کار برگردید.",
+    "param.new_context.description": "اگر درست باشد، به‌جای ادامهٔ گفتگوی قبلی نمایه، گفتگوی جدیدی آغاز می‌کند.",
     "err.missing_message": "«پیام» وجود ندارد.",
     "err.exception": "استثنا",
     "describe.action": "ارسال پیام به یک پروفایل A2A."
@@ -583,6 +610,7 @@
     "param.profile.description": "Профайлын нэр эсвэл a2a://name.",
     "param.message.description": "Хэрэглэгчийн илгээх мессеж.",
     "param.return_immediately.description": "Хэрэв үнэн бол ажил үүсгэсний дараа шууд буцна уу.",
+    "param.new_context.description": "Хэрэв үнэн бол профайлын өмнөх яриаг үргэлжлүүлэхийн оронд шинэ яриа эхлүүлнэ.",
     "err.missing_message": "\"мессеж\" дутуу байна.",
     "err.exception": "Алдаа",
     "describe.action": "A2A профайл руу мессеж илгээх."
@@ -604,6 +632,7 @@
     "param.profile.description": "प्रोफाइलचे नाव किंवा a2a://name.",
     "param.message.description": "पाठविण्यासाठी वापरकर्ता संदेश.",
     "param.return_immediately.description": "सत्य असल्यास, कार्य तयार केल्यानंतर लगेच परत या.",
+    "param.new_context.description": "सत्य असल्यास, प्रोफाइलची मागील संभाषण सुरू ठेवण्याऐवजी नवीन संभाषण सुरू करते.",
     "err.missing_message": "'संदेश' गहाळ आहे.",
     "err.exception": "अपवाद",
     "describe.action": "A2A प्रोफाइलला संदेश पाठवा."
@@ -625,6 +654,7 @@
     "param.profile.description": "Όνομα προφίλ ή a2a://name. Εάν παραλειφθεί, χρησιμοποιεί το προεπιλεγμένο προφίλ.",
     "param.message.description": "Μήνυμα χρήστη για αποστολή.",
     "param.return_immediately.description": "Εάν ισχύει, επιστρέψτε αμέσως μετά τη δημιουργία της εργασίας.",
+    "param.new_context.description": "Εάν είναι αληθές, ξεκινά μια νέα συνομιλία αντί να συνεχίσει την προηγούμενη του προφίλ.",
     "err.missing_message": "Λείπει το 'μήνυμα'.",
     "err.exception": "Εξαίρεση",
     "describe.action": "Αποστολή μηνύματος σε προφίλ A2A."
@@ -646,6 +676,7 @@
     "param.profile.description": "שם פרופיל או a2a://name. אם מושמט, משתמש בפרופיל ברירת המחדל.",
     "param.message.description": "הודעת משתמש לשלוח.",
     "param.return_immediately.description": "אם זה נכון, חזור מיד לאחר יצירת המשימה.",
+    "param.new_context.description": "אם נכון, מתחיל שיחה חדשה במקום להמשיך את השיחה הקודמת של הפרופיל.",
     "err.missing_message": "חסר 'הודעה'.",
     "err.exception": "חֲרִיגָה",
     "describe.action": "שליחת הודעה לפרופיל A2A."
@@ -667,6 +698,7 @@
     "param.profile.description": "Profilnév vagy a2a://name. Ha kihagyja, az alapértelmezett profilt használja.",
     "param.message.description": "Elküldendő felhasználói üzenet.",
     "param.return_immediately.description": "Ha igaz, térjen vissza közvetlenül a feladat létrehozása után.",
+    "param.new_context.description": "Ha igaz, új beszélgetést kezd a profil előző beszélgetésének folytatása helyett.",
     "err.missing_message": "Hiányzik az \"üzenet\".",
     "err.exception": "Kivétel",
     "describe.action": "Üzenet küldése egy A2A profilnak."
@@ -688,6 +720,7 @@
     "param.profile.description": "Nume profil sau a2a://nume. Dacă este omis, folosește profilul implicit.",
     "param.message.description": "Mesaj utilizator de trimis.",
     "param.return_immediately.description": "Dacă este adevărat, reveniți imediat după crearea sarcinii.",
+    "param.new_context.description": "Dacă este adevărat, începe o conversație nouă în loc să o continue pe cea anterioară a profilului.",
     "err.missing_message": "Lipsește „mesaj”.",
     "err.exception": "Excepţie",
     "describe.action": "Trimite un mesaj către un profil A2A."
@@ -709,6 +742,7 @@
     "param.profile.description": "Pangalan ng profile o a2a://name. Kung tinanggal, gumagamit ng default na profile.",
     "param.message.description": "Mensahe ng user na ipapadala.",
     "param.return_immediately.description": "Kung totoo, bumalik kaagad pagkatapos gumawa ng gawain.",
+    "param.new_context.description": "Kung totoo, magsisimula ng bagong pag-uusap sa halip na ipagpatuloy ang nauna ng profile.",
     "err.missing_message": "Nawawala ang 'mensahe'.",
     "err.exception": "Exception",
     "describe.action": "Magpadala ng mensahe sa A2A profile."
@@ -730,6 +764,7 @@
     "param.profile.description": "Nama profil atau a2a://name. Jika ditinggalkan, gunakan profil lalai.",
     "param.message.description": "Mesej pengguna untuk dihantar.",
     "param.return_immediately.description": "Jika benar, kembali sejurus selepas membuat tugasan.",
+    "param.new_context.description": "Jika benar, memulakan perbualan baharu dan bukannya menyambung perbualan profil sebelumnya.",
     "err.missing_message": "Tiada 'mesej'.",
     "err.exception": "Pengecualian",
     "describe.action": "Hantar mesej ke profil A2A."
@@ -751,6 +786,7 @@
     "param.profile.description": "Profilnavn eller a2a://navn. Hvis udeladt, bruger standardprofilen.",
     "param.message.description": "Brugerbesked at sende.",
     "param.return_immediately.description": "Hvis det er sandt, skal du returnere lige efter opgaveoprettelse.",
+    "param.new_context.description": "Hvis sand, startes en ny samtale i stedet for at fortsætte profilens forrige.",
     "err.missing_message": "Mangler 'besked'.",
     "err.exception": "Undtagelse",
     "describe.action": "Send en besked til en A2A-profil."
@@ -772,6 +808,7 @@
     "param.profile.description": "Profilnavn eller a2a://namn. Hvis utelatt, brukar standardprofilen.",
     "param.message.description": "Brukermelding å sende.",
     "param.return_immediately.description": "Hvis sant, returner rett etter at oppgaven er opprettet.",
+    "param.new_context.description": "Om sant, blir ein ny samtale starta i staden for å halde fram den førre til profilen.",
     "err.missing_message": "Mangler 'melding'.",
     "err.exception": "Unntak",
     "describe.action": "Send ei melding til ein A2A-profil."

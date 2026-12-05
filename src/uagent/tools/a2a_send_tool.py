@@ -9,7 +9,11 @@ from .arg_util import get_bool, get_str
 from .context import get_callbacks
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
-from .a2a_servers_tool import resolve_profile, verify_first_use
+from .a2a_servers_tool import (
+    remember_profile_context,
+    resolve_profile,
+    verify_first_use,
+)
 
 _ = make_tool_translator(__file__)
 
@@ -92,6 +96,14 @@ TOOL_SPEC: dict[str, Any] = {
                     ),
                     "default": False,
                 },
+                "new_context": {
+                    "type": "boolean",
+                    "description": _(
+                        "param.new_context.description",
+                        default="If true, start a new conversation instead of continuing the profile's previous one.",
+                    ),
+                    "default": False,
+                },
             },
             "required": ["message"],
             "additionalProperties": False,
@@ -111,6 +123,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             return _json_err(_("err.missing_message", default="Missing 'message'."))
 
         ret_immediately = get_bool(args, "return_immediately", False)
+        new_context = get_bool(args, "new_context", False)
 
         prof = resolve_profile(profile or None)
         # UPnP discovery extension, Section 9: the first use of a
@@ -126,9 +139,36 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             token=str(prof.get("token") or ""),
             timeout_sec=float(prof.get("timeout_s") or 300),
         )
+        # Continue the profile's remembered conversation unless the
+        # caller asked for a fresh one; the server names the context
+        # in the returned task, and that name replaces the remembered
+        # one so the chain survives server-assigned contexts.
+        context_id = None
+        if not new_context:
+            remembered = prof.get("context_id")
+            if isinstance(remembered, str) and remembered:
+                context_id = remembered
         task = client.send_message(
-            text=message, return_immediately=bool(ret_immediately)
+            text=message,
+            return_immediately=bool(ret_immediately),
+            context_id=context_id,
         )
+        body_task = task.get("task") if isinstance(task, dict) else None
+        new_ctx = body_task.get("contextId") if isinstance(body_task, dict) else None
+        if isinstance(new_ctx, str) and new_ctx:
+            # Remember on the profile resolved for this send: the
+            # registry default may have changed while the request was
+            # running, and re-resolving it here would write this
+            # conversation's context onto a different profile.
+            resolved_name = prof.get("name")
+            remember_profile_context(
+                (
+                    resolved_name
+                    if isinstance(resolved_name, str) and resolved_name
+                    else (profile or None)
+                ),
+                new_ctx,
+            )
         # a2a_send returns the created task. Use a2a_poll to wait for completion.
         return _json_ok(task=task)
 

@@ -69,6 +69,7 @@ from .models import (
     SendMessageResponse,
     internal_statuses_for_task_state,
     is_known_task_state,
+    message_from_stored,
     task_to_model,
 )
 from .task_store import (
@@ -519,6 +520,55 @@ def build_app(
         # card; it carries the same standard content.
         return _agent_card_payload()
 
+    # A continued context replays at most this many earlier tasks, so a
+    # long-lived conversation cannot grow the prompt without bound.
+    _CONTEXT_HISTORY_MAX_TASKS = 10
+
+    def _context_history(
+        context_id: str, *, exclude_task_id: str
+    ) -> list[dict[str, Any]]:
+        """Earlier completed turns of one A2A context, oldest first.
+
+        Rebuilt from the task store: every completed task whose input
+        message carries this contextId contributes its user text and its
+        agent reply. Tasks that failed or were cancelled contribute
+        nothing, so a broken turn does not poison the continuation.
+        """
+        if not context_id:
+            return []
+        try:
+            # One bounded store query for the latest turns of this
+            # context. Paging through every matching task instead
+            # rebuilt and re-sorted the whole listing on each page,
+            # which grew quadratically for a long-lived context.
+            # One extra record is fetched because the excluded task
+            # can occupy a slot in the latest window.
+            turns = store.recent_context_tasks(
+                context_id,
+                internal_statuses=(TaskStatus.SUCCEEDED.value,),
+                limit=_CONTEXT_HISTORY_MAX_TASKS + 1,
+            )
+        except Exception:
+            return []
+        turns = [rec for rec in turns if rec.id != exclude_task_id]
+        history: list[dict[str, Any]] = []
+        for rec in turns[-_CONTEXT_HISTORY_MAX_TASKS:]:
+            user = message_from_stored(
+                rec.input_message,
+                fallback_id=f"{rec.id}:input",
+                default_role="ROLE_USER",
+            )
+            if user is not None and user.text_content():
+                history.append({"role": "user", "content": user.text_content()})
+            agent = message_from_stored(
+                rec.output_message,
+                fallback_id=f"{rec.id}:output",
+                default_role="ROLE_AGENT",
+            )
+            if agent is not None and agent.text_content():
+                history.append({"role": "assistant", "content": agent.text_content()})
+        return history
+
     async def _execute_task(task_id: str, user_text: str) -> None:
         runtime = store.runtime(task_id)
         manager = _get_job_manager()
@@ -548,8 +598,26 @@ def build_app(
                             runtime.cancel_event if runtime else None,
                         ):
                             ctx = copy_context()
+                        rec = store.get(task_id)
+                        stored_input = (
+                            rec.input_message
+                            if rec is not None and isinstance(rec.input_message, dict)
+                            else {}
+                        )
+                        # The store query is synchronous (SQLite /
+                        # in-memory scan); keep it off the event loop
+                        # so other requests are not blocked behind it.
+                        history = await asyncio.to_thread(
+                            _context_history,
+                            str(stored_input.get("contextId") or ""),
+                            exclude_task_id=task_id,
+                        )
                         assistant_msg, err = await asyncio.to_thread(
-                            ctx.run, run_once, user_text=user_text, task_id=task_id
+                            ctx.run,
+                            run_once,
+                            user_text=user_text,
+                            task_id=task_id,
+                            history=history,
                         )
                     if err is None:
                         child_jobs, jobs_truncated = await _wait_for_owned_jobs(
@@ -613,6 +681,12 @@ def build_app(
         _auth: Any = Depends(require_bearer_auth),
     ) -> SendMessageResponse:
         _validate_supplied_task_id(req)
+        if not req.message.contextId:
+            # The A2A contract leaves context creation to the server
+            # when the client starts a conversation without naming one;
+            # assigning it here lets the client continue this context
+            # with later messages.
+            req.message.contextId = str(uuid4())
         user_text = req.message.text_content()
         task_id = str(uuid4())
         if not req.message.messageId:
@@ -663,6 +737,8 @@ def build_app(
         # SSE stream of StreamResponse objects (task / statusUpdate /
         # artifactUpdate).
         _validate_supplied_task_id(req)
+        if not req.message.contextId:
+            req.message.contextId = str(uuid4())
         user_text = req.message.text_content()
         task_id = str(uuid4())
         if not req.message.messageId:

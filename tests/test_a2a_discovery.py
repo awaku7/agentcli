@@ -242,7 +242,7 @@ def test_standard_message_round_trip(state_dir: Path, monkeypatch) -> None:
     monkeypatch.setattr(
         a2a_server,
         "run_once",
-        lambda *, user_text, task_id: (
+        lambda *, user_text, task_id, history=None: (
             {"role": "assistant", "content": f"echo: {user_text}"},
             None,
         ),
@@ -313,7 +313,7 @@ def test_serialized_parts_carry_only_the_active_content_field(
     monkeypatch.setattr(
         a2a_server,
         "run_once",
-        lambda *, user_text, task_id: (
+        lambda *, user_text, task_id, history=None: (
             {"role": "assistant", "content": f"echo: {user_text}"},
             None,
         ),
@@ -351,7 +351,7 @@ def test_output_message_carries_task_and_context_ids(
     monkeypatch.setattr(
         a2a_server,
         "run_once",
-        lambda *, user_text, task_id: (
+        lambda *, user_text, task_id, history=None: (
             {"role": "assistant", "content": f"echo: {user_text}"},
             None,
         ),
@@ -398,7 +398,7 @@ def test_completed_task_publishes_output_as_artifact(
     monkeypatch.setattr(
         a2a_server,
         "run_once",
-        lambda *, user_text, task_id: (
+        lambda *, user_text, task_id, history=None: (
             {"role": "assistant", "content": f"echo: {user_text}"},
             None,
         ),
@@ -436,7 +436,7 @@ def test_history_length_limits_send_response_only(state_dir: Path, monkeypatch) 
     monkeypatch.setattr(
         a2a_server,
         "run_once",
-        lambda *, user_text, task_id: (
+        lambda *, user_text, task_id, history=None: (
             {"role": "assistant", "content": f"echo: {user_text}"},
             None,
         ),
@@ -483,7 +483,7 @@ def test_history_length_applies_to_task_retrieval(state_dir: Path, monkeypatch) 
     monkeypatch.setattr(
         a2a_server,
         "run_once",
-        lambda *, user_text, task_id: (
+        lambda *, user_text, task_id, history=None: (
             {"role": "assistant", "content": f"echo: {user_text}"},
             None,
         ),
@@ -539,7 +539,7 @@ def test_history_length_applies_to_task_retrieval(state_dir: Path, monkeypatch) 
 def test_list_tasks_filters_before_pagination(state_dir: Path, monkeypatch) -> None:
     from uagent.a2a import server as a2a_server
 
-    def _run_once(*, user_text: str, task_id: str):
+    def _run_once(*, user_text: str, task_id: str, history=None):
         if user_text == "fail":
             return None, {"code": "INTERNAL", "message": "boom"}
         return {"role": "assistant", "content": f"echo: {user_text}"}, None
@@ -631,7 +631,7 @@ def test_list_tasks_filters_by_status_timestamp_after(
     monkeypatch.setattr(
         a2a_server,
         "run_once",
-        lambda *, user_text, task_id: (
+        lambda *, user_text, task_id, history=None: (
             {"role": "assistant", "content": f"echo: {user_text}"},
             None,
         ),
@@ -728,7 +728,7 @@ def test_list_tasks_orders_by_status_timestamp_descending(
     monkeypatch.setattr(
         a2a_server,
         "run_once",
-        lambda *, user_text, task_id: (
+        lambda *, user_text, task_id, history=None: (
             {"role": "assistant", "content": f"echo: {user_text}"},
             None,
         ),
@@ -789,7 +789,7 @@ def test_list_tasks_page_token_is_a_stable_cursor(state_dir: Path, monkeypatch) 
     monkeypatch.setattr(
         a2a_server,
         "run_once",
-        lambda *, user_text, task_id: (
+        lambda *, user_text, task_id, history=None: (
             {"role": "assistant", "content": f"echo: {user_text}"},
             None,
         ),
@@ -869,7 +869,7 @@ def test_list_tasks_honors_include_artifacts(state_dir: Path, monkeypatch) -> No
     monkeypatch.setattr(
         a2a_server,
         "run_once",
-        lambda *, user_text, task_id: (
+        lambda *, user_text, task_id, history=None: (
             {"role": "assistant", "content": f"echo: {user_text}"},
             None,
         ),
@@ -935,7 +935,7 @@ def test_history_length_limits_stream_response(state_dir: Path, monkeypatch) -> 
     monkeypatch.setattr(
         a2a_server,
         "run_once",
-        lambda *, user_text, task_id: (
+        lambda *, user_text, task_id, history=None: (
             {"role": "assistant", "content": f"echo: {user_text}"},
             None,
         ),
@@ -984,7 +984,7 @@ def test_stream_emits_artifact_update_before_terminal_status(
     monkeypatch.setattr(
         a2a_server,
         "run_once",
-        lambda *, user_text, task_id: (
+        lambda *, user_text, task_id, history=None: (
             {"role": "assistant", "content": f"echo: {user_text}"},
             None,
         ),
@@ -1035,7 +1035,7 @@ def test_get_subscribe_reaches_sse_route_not_generic_task_route(
     monkeypatch.setattr(
         a2a_server,
         "run_once",
-        lambda *, user_text, task_id: (
+        lambda *, user_text, task_id, history=None: (
             {"role": "assistant", "content": f"echo: {user_text}"},
             None,
         ),
@@ -1081,7 +1081,7 @@ from uagent.a2a.server import build_app
 from uagent.auth import Credential, CredentialKind, InMemoryCredentialStore
 
 
-def _run_once(*, user_text, task_id):
+def _run_once(*, user_text, task_id, history=None):
     time.sleep(2.0)
     return ({"role": "assistant", "content": f"echo: {user_text}"}, None)
 
@@ -1678,7 +1678,7 @@ def test_message_mixed_parts_all_reach_engine(state_dir: Path, monkeypatch) -> N
 
     seen: list[str] = []
 
-    def _run_once(*, user_text, task_id):
+    def _run_once(*, user_text, task_id, history=None):
         seen.append(user_text)
         return ({"role": "assistant", "content": f"echo: {user_text}"}, None)
 
@@ -1730,7 +1730,7 @@ def test_legacy_content_message_is_converted_not_dropped(
 
     seen: list[str] = []
 
-    def _run_once(*, user_text, task_id):
+    def _run_once(*, user_text, task_id, history=None):
         seen.append(user_text)
         return ({"role": "assistant", "content": f"echo: {user_text}"}, None)
 
@@ -1757,7 +1757,7 @@ def test_message_with_unknown_task_id_is_rejected(state_dir: Path, monkeypatch) 
 
     seen: list[str] = []
 
-    def _run_once(*, user_text, task_id):
+    def _run_once(*, user_text, task_id, history=None):
         seen.append(user_text)
         return ({"role": "assistant", "content": "should not run"}, None)
 
@@ -1790,7 +1790,7 @@ def test_message_with_existing_task_id_is_rejected_not_overwritten(
     monkeypatch.setattr(
         a2a_server,
         "run_once",
-        lambda *, user_text, task_id: (
+        lambda *, user_text, task_id, history=None: (
             {"role": "assistant", "content": f"echo: {user_text}"},
             None,
         ),

@@ -190,6 +190,35 @@ def _parse_a2a_uri(s: str) -> Optional[str]:
     return None
 
 
+def remember_profile_context(
+    name_or_uri: Optional[str], context_id: Optional[str]
+) -> bool:
+    """Record the A2A context a profile's conversation is continuing.
+
+    a2a_send stores the contextId of each completed send here so the
+    next send to the same profile continues the same conversation;
+    passing an empty context clears the remembered one. Returns False
+    when the profile cannot be found (the send itself already
+    succeeded, so callers treat this as best-effort bookkeeping).
+    """
+    try:
+        with _cfg_locked():
+            cfg = _load_cfg(create_if_missing=False)
+            target = name_or_uri or cfg.get("default")
+            if not target:
+                return False
+            name = _parse_a2a_uri(str(target)) or str(target)
+            entry, _i = _find_server(cfg, name.strip())
+            if context_id:
+                entry["context_id"] = str(context_id)
+            else:
+                entry.pop("context_id", None)
+            _write_cfg(cfg)
+        return True
+    except Exception:
+        return False
+
+
 def resolve_profile(name_or_uri: Optional[str]) -> dict[str, Any]:
     cfg = _load_cfg(create_if_missing=False)
 
