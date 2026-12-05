@@ -5,3 +5,4 @@
 - [Brain Memory 設計書](BRAIN_MEMORY_DESIGN.md) — コード側に実装の痕跡なし。現行のメモリは V2/V3 のストア方式で実装されている。
 - [Object-Oriented Skills 設計](UAG_OBJECT_ORIENTED_SKILLS_DESIGN.md) — 文書自体に「実装未着手」と明記された提案。設計根拠は [Object-Oriented Skills 設計根拠](UAG_OBJECT_ORIENTED_SKILLS_RATIONALE.md) を参照。
 - [Workspace File Coordination 設計](UAG_WORKSPACE_FILE_COORDINATION_DESIGN.md) — presence によるファイル書き込み競合の調整案。コード側に実装の痕跡なし。
+- [ツール結果のアンカー差し込み設計](UAG_TOOL_RESULT_ANCHOR_INSERTION_DESIGN.md) — ツール結果行の差し込みを、文字数ブックマークから呼び出し行の Segment を目印にする方式へ移す設計メモ。実装未着手。
