@@ -594,20 +594,20 @@ def build_app(
         if not context_id:
             return []
         try:
-            records = store.list(limit=1000, offset=0)
+            # One bounded store query for the latest turns of this
+            # context. Paging through every matching task instead
+            # rebuilt and re-sorted the whole listing on each page,
+            # which grew quadratically for a long-lived context.
+            # One extra record is fetched because the excluded task
+            # can occupy a slot in the latest window.
+            turns = store.recent_context_tasks(
+                context_id,
+                internal_statuses=(TaskStatus.SUCCEEDED.value,),
+                limit=_CONTEXT_HISTORY_MAX_TASKS + 1,
+            )
         except Exception:
             return []
-        turns: list[TaskRecord] = []
-        for rec in records:
-            if rec.id == exclude_task_id:
-                continue
-            stored = rec.input_message if isinstance(rec.input_message, dict) else {}
-            if str(stored.get("contextId") or "") != context_id:
-                continue
-            if rec.status != TaskStatus.SUCCEEDED.value:
-                continue
-            turns.append(rec)
-        turns.sort(key=lambda r: (r.created_at, r.id))
+        turns = [rec for rec in turns if rec.id != exclude_task_id]
         history: list[dict[str, Any]] = []
         for rec in turns[-_CONTEXT_HISTORY_MAX_TASKS:]:
             user = message_from_stored(
@@ -661,7 +661,11 @@ def build_app(
                             if rec is not None and isinstance(rec.input_message, dict)
                             else {}
                         )
-                        history = _context_history(
+                        # The store query is synchronous (SQLite /
+                        # in-memory scan); keep it off the event loop
+                        # so other requests are not blocked behind it.
+                        history = await asyncio.to_thread(
+                            _context_history,
                             str(stored_input.get("contextId") or ""),
                             exclude_task_id=task_id,
                         )
@@ -1657,7 +1661,11 @@ def main(argv: Optional[list[str]] = None) -> None:
 
     if int(args.port) > 0:
         _print_confirmation_code(str(args.host), int(args.port))
-        _print_pairing_code()
+    # The pairing code does not depend on the listen port (the
+    # operator reads it here and it is typed into the register call),
+    # so print it even for --port 0, where the Agent Card still
+    # declares tokenPairing and /pairing/claim stays enabled.
+    _print_pairing_code()
 
     from ..runtime.process_registry import tracked_process
 

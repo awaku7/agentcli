@@ -201,6 +201,7 @@ def _payload(raw: str) -> dict:
 
 class _ClaimingClient:
     error: Exception | None = None
+    on_claim = None
 
     def __init__(self, *, base_url: str, token: str, timeout_sec: float):
         self.base_url = base_url
@@ -209,6 +210,8 @@ class _ClaimingClient:
         if type(self).error is not None:
             raise type(self).error
         assert code == "12345678"
+        if type(self).on_claim is not None:
+            type(self).on_claim()
         return _CLAIMED_TOKEN
 
 
@@ -217,6 +220,7 @@ def test_register_with_pairing_code_provisions_the_token(
 ):
     base_url, store, _tmp = tool_env
     _ClaimingClient.error = None
+    _ClaimingClient.on_claim = None
     monkeypatch.setattr("uagent.a2a.client.A2AClient", _ClaimingClient)
     result = _payload(
         a2a_servers_tool.run_tool(
@@ -235,6 +239,49 @@ def test_register_with_pairing_code_provisions_the_token(
     assert credential.secret == _CLAIMED_TOKEN
     profile = a2a_servers_tool.resolve_profile(result["name"])
     assert profile["token"] == _CLAIMED_TOKEN
+
+
+def test_register_pairing_does_not_attach_token_to_a_replaced_entry(
+    tool_env, monkeypatch: pytest.MonkeyPatch
+):
+    base_url, store, _tmp = tool_env
+    _ClaimingClient.error = None
+
+    def _replace_entry() -> None:
+        # Another process re-registers the same name at a different
+        # destination while the pairing claim is in flight.
+        a2a_servers_tool.run_tool(
+            {
+                "action": "add",
+                "name": "uagent",
+                "base_url": "http://127.0.0.1:9/replacement",
+            }
+        )
+
+    _ClaimingClient.on_claim = _replace_entry
+    monkeypatch.setattr("uagent.a2a.client.A2AClient", _ClaimingClient)
+    try:
+        result = _payload(
+            a2a_servers_tool.run_tool(
+                {
+                    "action": "register",
+                    "card_url": base_url + "/.well-known/agent-card.json",
+                    "pairing_code": "12345678",
+                }
+            )
+        )
+    finally:
+        _ClaimingClient.on_claim = None
+    assert result["ok"] is True
+    assert result["token_provisioned"] is False
+    assert "registration changed" in result["pairing_error"]
+    # The claimed token was not stored, and the replacement entry
+    # does not resolve with the original server's token.
+    assert store.get(f"a2a/agent-{EXAMPLE_UUID}") is None
+    profile = a2a_servers_tool.resolve_profile(result["name"])
+    assert profile["base_url"] == "http://127.0.0.1:9/replacement"
+    assert not profile.get("token")
+    assert not profile.get("credential_name")
 
 
 def test_register_with_failed_claim_keeps_the_registration(
@@ -264,3 +311,96 @@ def test_pairing_supported_follows_advertise_opt_in(monkeypatch):
     assert discovery.pairing_supported() is False
     monkeypatch.setenv("UAGENT_A2A_DISCOVERY_ADVERTISE", "1")
     assert discovery.pairing_supported() is True
+
+
+# ---------------------------------------------------------------------------
+# The startup pairing-code print
+
+
+def _run_server_main(monkeypatch, capsys, *, port: str) -> tuple[str, list]:
+    """Drive server.main() with the network-facing pieces stubbed out.
+
+    Returns the captured stderr text and the confirmation-code calls.
+    The pairing gate is fixed, so the printed code is known.
+    """
+    import os
+    import sys
+    import types
+
+    import uagent
+    from uagent.runtime.observability.settings import (
+        _reset_observability_settings_for_tests,
+        refresh_observability_settings,
+    )
+
+    class _Stdout:
+        def reconfigure(self, **_kwargs) -> None:
+            return None
+
+    _reset_observability_settings_for_tests()
+    monkeypatch.setattr(sys, "stdout", _Stdout())
+    monkeypatch.setattr(
+        server,
+        "reload_dotenv_custom",
+        lambda: refresh_observability_settings(environ={}),
+    )
+    monkeypatch.setattr(
+        server,
+        "validate_or_exit_startup_env",
+        lambda *, context: None,
+    )
+    fake_tools = types.ModuleType("uagent.tools")
+    fake_tools.configure_default_confirmation = lambda: None
+    monkeypatch.setitem(sys.modules, "uagent.tools", fake_tools)
+    fake_core = types.SimpleNamespace(tools_enabled=True)
+    monkeypatch.setattr(uagent, "core", fake_core, raising=False)
+    monkeypatch.setattr(
+        server,
+        "build_app",
+        lambda *, recover_tasks, sandbox_required: object(),
+    )
+    monkeypatch.setattr(server.uvicorn, "run", lambda *a, **k: None)
+    monkeypatch.setattr(server, "pairing_gate", lambda: PairingGate("12345678"))
+    confirmation_calls: list = []
+    monkeypatch.setattr(
+        server,
+        "_print_confirmation_code",
+        lambda host, port: confirmation_calls.append((host, port)),
+    )
+    monkeypatch.setenv("UAGENT_A2A_DISCOVERY_ADVERTISE", "1")
+    monkeypatch.delenv("UAGENT_A2A_PUBLIC_BASE_URL", raising=False)
+    saved_port = os.environ.get("UAGENT_A2A_PORT")
+    saved_host = os.environ.get("UAGENT_A2A_HOST")
+    try:
+        server.main(["--host", "127.0.0.1", "--port", port])
+    finally:
+        _reset_observability_settings_for_tests()
+        for key, saved in (
+            ("UAGENT_A2A_PORT", saved_port),
+            ("UAGENT_A2A_HOST", saved_host),
+        ):
+            if saved is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = saved
+    return capsys.readouterr().err, confirmation_calls
+
+
+def test_main_prints_pairing_code_with_port_zero(monkeypatch, capsys):
+    # With --port 0 the OS assigns the listen port, so the
+    # confirmation code (fetched from the server's own card) cannot
+    # be printed -- but the pairing code needs no port, and the card
+    # still declares tokenPairing with /pairing/claim enabled, so
+    # the operator must still receive the code.
+    err, confirmation_calls = _run_server_main(monkeypatch, capsys, port="0")
+    assert "pairing_code=12345678" in err
+    assert confirmation_calls == []
+
+
+def test_main_prints_pairing_and_confirmation_codes_with_fixed_port(
+    monkeypatch, capsys
+):
+    err, confirmation_calls = _run_server_main(monkeypatch, capsys, port="9876")
+    assert "pairing_code=12345678" in err
+    assert len(confirmation_calls) == 1
+    assert confirmation_calls[0][0] == "127.0.0.1"

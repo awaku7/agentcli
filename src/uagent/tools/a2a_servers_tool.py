@@ -963,13 +963,35 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
                         base_url=pairing_base_url, token="", timeout_sec=15
                     )
                     claimed_token = claim_client.claim_pairing_token(pairing_code)
-                    _store_a2a_credential(credential_name, claimed_token)
                     with _cfg_locked():
                         cfg = _load_cfg(create_if_missing=True)
+                        # Attach the claimed token only if the
+                        # entry is still the registration the claim
+                        # was made for: another process may have
+                        # replaced the entry under the same name
+                        # while the claim was in flight, and attaching
+                        # by name alone would send this server's
+                        # token to the replacement destination (the
+                        # same revalidation verify_first_use does
+                        # for its post-request update).
+                        target = None
                         for s in cfg.get("servers") or []:
-                            if s.get("name") == entry_name:
-                                s["credential_name"] = credential_name
-                                s["token"] = None
+                            if (
+                                s.get("name") == entry_name
+                                and _discover._entry_uuid(s) == candidate.agent_uuid
+                                and s.get("base_url") == pairing_base_url
+                            ):
+                                target = s
+                                break
+                        if target is None:
+                            raise RuntimeError(
+                                "the registration changed while the "
+                                "pairing token was being claimed; "
+                                "register again to provision the token"
+                            )
+                        _store_a2a_credential(credential_name, claimed_token)
+                        target["credential_name"] = credential_name
+                        target["token"] = None
                         _write_cfg(cfg)
                     result_fields["credential_name"] = credential_name
                     result_fields["token_provisioned"] = True
