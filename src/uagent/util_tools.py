@@ -186,11 +186,6 @@ def handle_command(
             cmd = head
             arg = f"{tail} {arg}".strip() if arg else tail
 
-    # Keep the old singular spelling as a compatibility alias, but route new
-    # tool-authoring commands through the shared :tools namespace.
-    if cmd == "tool" and (arg or "").split(maxsplit=1)[:1] == ["create"]:
-        cmd = "tools"
-
     if cmd == "otel":
         from .runtime.observability.delivery_status import format_delivery_status
 

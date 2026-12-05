@@ -259,13 +259,6 @@ def _static_help_catalog(*, tr: Any) -> dict[str, dict[str, Any]]:
             usage=(":tools [list|load|create|on|off|reload|output] ..."),
             detail=tool_help_detail(),
         ),
-        "tool": e(
-            tr("Legacy alias for :tools create"),
-            usage=(":tool create <name> [--lang python|rust] [--description '...']"),
-            detail=tr(
-                "Use :tools create instead. The singular command remains as a compatibility alias."
-            ),
-        ),
         "plugin": e(
             tr("Install and manage plugins"),
             usage=(

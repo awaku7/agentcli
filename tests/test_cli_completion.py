@@ -13,6 +13,7 @@ def test_command_completer_tool_create(monkeypatch: pytest.MonkeyPatch) -> None:
         spec.get("command") == "tools" and spec.get("subcommand") == "create"
         for spec in CMD_SPECS
     )
+    assert not any(spec.get("command") == "tool" for spec in CMD_SPECS)
 
     class MockEvent:
         pass
@@ -79,7 +80,7 @@ def test_command_completer_tool_create(monkeypatch: pytest.MonkeyPatch) -> None:
     assert "active" in completed(":skills a")
 
 
-def test_singular_tool_create_routes_to_tools_alias(monkeypatch) -> None:
+def test_tools_create_routes_through_tools_namespace(monkeypatch, capsys) -> None:
     from types import SimpleNamespace
 
     import uagent.tools as tools_mod
@@ -89,7 +90,7 @@ def test_singular_tool_create_routes_to_tools_alias(monkeypatch) -> None:
 
     def fake_handle_dynamic_command(command, arg, **_kwargs):
         dispatched.append((command, arg))
-        return CommandResult()
+        return CommandResult() if command == "tools" else None
 
     monkeypatch.setattr(
         tools_mod, "handle_dynamic_command", fake_handle_dynamic_command
@@ -99,10 +100,9 @@ def test_singular_tool_create_routes_to_tools_alias(monkeypatch) -> None:
     assert isinstance(
         handle_command(":tools create demo", [], None, "", core=core), CommandResult
     )
-    assert isinstance(
-        handle_command(":tool create demo", [], None, "", core=core), CommandResult
-    )
-    assert dispatched == [("tools", "create demo"), ("tools", "create demo")]
+    assert handle_command(":tool create demo", [], None, "", core=core) is True
+    assert dispatched == [("tools", "create demo"), ("tool", "create demo")]
+    assert "Unknown command: :tool" in capsys.readouterr().out
 
 
 def test_bare_argument_command_completes_its_argument(
