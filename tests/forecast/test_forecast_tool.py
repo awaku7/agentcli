@@ -15,6 +15,17 @@ import pandas as pd
 import pytest
 
 
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 @pytest.fixture(autouse=True)
 def _isolate_abandoned_forecast_runs():
     """Keep workers abandoned by one test from leaking into the next.
@@ -177,7 +188,7 @@ def test_run_tool_raw_csv_returns_input_error_without_traceback(monkeypatch, cap
         "_run_with_timeout",
         lambda func, timeout_sec, **kwargs: func(),
     )
-    result = json.loads(
+    result = _payload(
         forecast_tool.run_tool(
             {
                 "data": "date,value\n2026-01-01,10\n2026-01-02,11",
@@ -383,7 +394,7 @@ def test_run_tool_data_too_small(tiny_df):
             "horizon": 5,
         }
     )
-    parsed = json.loads(result)
+    parsed = _payload(result)
     assert "error" in parsed
 
 
@@ -408,13 +419,121 @@ def test_run_tool_happy_path(sample_df):
                 "horizon": 5,
             }
         )
-    parsed = json.loads(result)
+    parsed = _payload(result)
     assert "best_model" in parsed
     assert "forecast" in parsed
     assert "metrics" in parsed
 
 
 # ── Cycle 17: Metrics ─────────────────────────────────────────────────
+
+
+def test_run_tool_large_result_stays_valid_json(sample_df):
+    """A result over the truncation limit must not corrupt the JSON.
+
+    Regression: the impl applied the text truncate_output callback to the
+    serialized JSON, so run_tool's json.loads raised JSONDecodeError for
+    large horizons whenever the host callback was installed.
+    """
+    sys.path.insert(0, str(Path(__file__).parents[2] / "src"))
+    from uagent.runtime.history import truncate_output
+    from uagent.tools import forecast_tool
+    from uagent.tools.context import ToolCallbacks
+
+    callbacks = ToolCallbacks(truncate_output=truncate_output)
+    with (
+        patch.object(forecast_tool, "get_callbacks", return_value=callbacks),
+        patch.object(forecast_tool, "_get_available_models") as mock_get,
+    ):
+        dummy = MagicMock()
+        dummy.fit.return_value = dummy
+        dummy.predict.return_value = np.full(2000, 105.0)
+        mock_get.return_value = [("LightGBM", lambda: dummy)]
+        result = forecast_tool.run_tool(
+            {
+                "data": sample_df.to_json(orient="split", index=False),
+                "date_column": "date",
+                "value_column": "value",
+                "horizon": 2000,
+            }
+        )
+    parsed = _payload(result)
+    assert parsed["ok"] is True
+    assert parsed["truncated"] is True
+    assert 0 < len(parsed["forecast"]) < 2000
+    interval = parsed["confidence_interval"]
+    assert len(interval["lower"]) == len(parsed["forecast"])
+    assert len(interval["upper"]) == len(parsed["forecast"])
+
+
+def test_shrink_result_payload_drops_base64_and_stays_valid_json():
+    """The base64 plot payload is dropped before any series is shortened."""
+    sys.path.insert(0, str(Path(__file__).parents[2] / "src"))
+    from uagent.tools.forecast_tool import _shrink_result_payload
+
+    result = {
+        "forecast": [1.0, 2.0],
+        "attachments": [
+            {"type": "image", "path": "plot.png", "data_base64": "A" * 20000}
+        ],
+    }
+    output = _shrink_result_payload(result, limit=10000)
+    parsed = json.loads(output)
+    assert len(output) <= 10000
+    assert parsed["truncated"] is True
+    assert parsed["attachments"][0]["path"] == "plot.png"
+    assert "data_base64" not in parsed["attachments"][0]
+    assert parsed["forecast"] == [1.0, 2.0]
+
+
+def test_shrink_result_payload_trims_aligned_series_together():
+    """Forecast and confidence bounds keep one shared horizon."""
+    sys.path.insert(0, str(Path(__file__).parents[2] / "src"))
+    from uagent.tools.forecast_tool import _shrink_result_payload
+
+    result = {
+        "forecast": [float(i) for i in range(2000)],
+        "confidence_interval": {
+            "lower": [float(i) for i in range(2000)],
+            "upper": [float(i) for i in range(2000)],
+        },
+        "best_model": "x",
+    }
+    output = _shrink_result_payload(result, limit=10000)
+    parsed = json.loads(output)
+    assert len(output) <= 10000
+    assert parsed["truncated"] is True
+    lengths = {
+        len(parsed["forecast"]),
+        len(parsed["confidence_interval"]["lower"]),
+        len(parsed["confidence_interval"]["upper"]),
+    }
+    assert len(lengths) == 1
+    assert 0 < lengths.pop() < 2000
+
+
+def test_shrink_result_payload_trims_multivariate_series_together():
+    """Every multivariate target is trimmed to the shared horizon."""
+    sys.path.insert(0, str(Path(__file__).parents[2] / "src"))
+    from uagent.tools.forecast_tool import _shrink_result_payload
+
+    result = {
+        "forecast": [float(i) for i in range(2000)],
+        "multivariate_forecast": {
+            "a": [float(i) for i in range(2000)],
+            "b": [float(i) for i in range(2000)],
+        },
+    }
+    output = _shrink_result_payload(result, limit=10000)
+    parsed = json.loads(output)
+    assert len(output) <= 10000
+    lengths = {
+        len(parsed["forecast"]),
+        len(parsed["multivariate_forecast"]["a"]),
+        len(parsed["multivariate_forecast"]["b"]),
+    }
+    assert len(lengths) == 1
+    assert 0 < lengths.pop() < 2000
 
 
 def test_metrics_mae():
@@ -517,7 +636,7 @@ def test_plot_saves_file(sample_df, tmp_path):
                 "plot": plot_path,
             }
         )
-    parsed = json.loads(result)
+    parsed = _payload(result)
     assert "plot" in parsed
     assert Path(parsed["plot"]).exists() or "plot_error" in parsed["plot"]
 
@@ -880,7 +999,7 @@ def test_run_tool_reports_busy_as_retryable(sample_df, monkeypatch):
     monkeypatch.setattr(ft, "_MAX_LIVE_WORKERS", 2)
     with pytest.raises(TimeoutError):
         ft._run_with_timeout(lambda: time.sleep(3), 1)
-    parsed = json.loads(
+    parsed = _payload(
         ft.run_tool(
             {
                 "data": sample_df.to_json(orient="split", index=False),
@@ -912,5 +1031,5 @@ def test_run_tool_timeout_error(sample_df):
                 "horizon": 3,
             }
         )
-    parsed = json.loads(result)
+    parsed = _payload(result)
     assert "error" in parsed
