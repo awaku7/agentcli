@@ -51,7 +51,7 @@ Microsoft Agent Frameworkにはクラスベースの `ClassSkill` / `AgentClassS
 
 以下の条件を満たさない変更は受け入れない。
 
-1. **旧Skillを無変更で動かす**: `uag-object.yaml` がない既存Skillは、従来と同じ読み込み・表示・実行・終了動作をする。
+1. **旧Skillを無変更で動かす**: `uag-object.json` がない既存Skillは、従来と同じ読み込み・表示・実行・終了動作をする。
 2. **既存APIを壊さない**: `skills_list`、`skills_load`、`skills_validate`、`skills_read_file`、`:skills`、`:skills status`、`:skills clear`、`finish_skill` の入力・出力・副作用を維持する。
 3. **既存の独自項目を維持する**: `version`、`inputs`、`outputs` など既存Skillが使用している追加frontmatterを削除・解釈変更しない。
 4. **ツール運用を維持する**: `allowed-tools` の従来のツールロード・保持・解除を変更しない。新機能の保持管理と共存させる。
@@ -69,7 +69,7 @@ Microsoft Agent Frameworkにはクラスベースの `ClassSkill` / `AgentClassS
 ```text
 python-review/
 ├── SKILL.md
-├── uag-object.yaml         # UAG固有の定義。無くても正常なSkill
+├── uag-object.json         # UAG固有の定義。無くても正常なSkill
 └── references/
     ├── analyze.md
     ├── verify.md
@@ -89,13 +89,15 @@ name: python-review
 description: Pythonコードのレビューと検証を支援する
 allowed-tools: "git_ops run_tests lint_format"
 metadata:
-  uag-object-spec: "uag-object.yaml"
+  uag-object-spec: "uag-object.json"
 ---
 ```
 
 このあとには従来どおりMarkdown本文を書く。UAG非対応環境でも、本文を読めば通常のレビュー手順を実行できるように記述する。**既存Skillにこのフィールドを追加する必要はない**。
 
-拡張マーカーがないファイルをUAGが勝手に検出・実行しない。`uag-object.yaml` のパスはSkillルート配下のみ許可し、絶対パス、`..`、シンボリックリンク経由のルート外参照を拒否する。
+拡張マーカーがないファイルをUAGが勝手に検出・実行しない。`uag-object.json` のパスはSkillルート配下のみ許可し、絶対パス、`..`、シンボリックリンク経由のルート外参照を拒否する。
+
+ただし例外が1つある。オブジェクト化された子Skillが `extends` でマニフェストを持たないSkillを名指しした場合に限り、そのSkillは §5.5 の暗黙の定義を持つものとして継承の親になれる。名指しされていない通常のSkillの読み込み・実行は従来どおりであり、この例外でオブジェクトとして検出・実行されることはない。
 
 ## 4. オブジェクトモデル
 
@@ -104,6 +106,7 @@ metadata:
 | クラス | Skill定義 | `SKILL.md` + 拡張マニフェスト |
 | インスタンス | SkillInstance | セッションに属する個別の実行オブジェクト |
 | 公開メソッド | SkillMethod | 入出力スキーマを持つ呼び出し可能な操作 |
+| 可視性 | `visibility`（既定は `public`） | `public` は外部から呼び出し可能、`protected` は継承した子からのみ、`private` は定義したSkillの中だけ（§5.5） |
 | カプセル化 | Private state | 他のSkillから直接書き換えられない状態 |
 | コンポジション | `skill`メソッド | 別Skillの操作を明示的に呼び出す（後続） |
 | 継承 | `extends`（単一継承） | 親Skillのメソッド・状態・ツール宣言を引き継ぐ |
@@ -133,42 +136,45 @@ SkillInstance(instance_id, session_id, state_revision)
 
 ## 5. 宣言仕様 v1（案）
 
-```yaml
-# uag-object.yaml
-schema: "uag-object-skill/v1"
-
-instance:
-  scope: session
-  persistence: session-store
-
-state:
-  schema: "references/state.schema.json"
-  initial:
-    targets: []
-    findings: []
-    verification: null
-
-methods:
-  analyze:
-    description: "差分を調査して問題点を抽出する"
-    kind: prompt
-    source: "references/analyze.md"
-    input_schema: "references/analyze.input.schema.json"
-    output_schema: "references/analyze.output.schema.json"
-    state_update_schema: "references/analyze.state-update.schema.json"
-    tools: [git_ops]
-
-  verify:
-    description: "Black・Ruff・関連pytestを検証する"
-    kind: prompt
-    source: "references/verify.md"
-    input_schema: "references/verify.input.schema.json"
-    output_schema: "references/verify.output.schema.json"
-    state_update_schema: "references/verify.state-update.schema.json"
-    tools: [run_tests, lint_format]
+```json
+{
+  "schema": "uag-object-skill/v1",
+  "instance": {
+    "scope": "session",
+    "persistence": "session-store"
+  },
+  "state": {
+    "schema": "references/state.schema.json",
+    "initial": {
+      "targets": [],
+      "findings": [],
+      "verification": null
+    }
+  },
+  "methods": {
+    "analyze": {
+      "description": "差分を調査して問題点を抽出する",
+      "kind": "prompt",
+      "source": "references/analyze.md",
+      "input_schema": "references/analyze.input.schema.json",
+      "output_schema": "references/analyze.output.schema.json",
+      "state_update_schema": "references/analyze.state-update.schema.json",
+      "tools": ["git_ops"]
+    },
+    "verify": {
+      "description": "Black・Ruff・関連pytestを検証する",
+      "kind": "prompt",
+      "source": "references/verify.md",
+      "input_schema": "references/verify.input.schema.json",
+      "output_schema": "references/verify.output.schema.json",
+      "state_update_schema": "references/verify.state-update.schema.json",
+      "tools": ["run_tests", "lint_format"]
+    }
+  }
+}
 ```
 
-`methods` のキーは外部公開名である。`kind: prompt` は既存LLMの実行経路を利用する。メソッド実行時には対象Skillの手順とインスタンス状態（スキーマで許可された部分）を入力として渡す。構造化した結果を取得し、明示された状態変更だけを検証・適用する。
+`methods` のキーはメソッド名である。各メソッドは `visibility`（`public` / `protected` / `private`、既定は `public`）を持ち、外部から呼び出せるのは `public` だけである（規則は §5.5）。`kind: prompt` は既存LLMの実行経路を利用する。メソッド実行時には対象Skillの手順とインスタンス状態（スキーマで許可された部分）を入力として渡す。構造化した結果を取得し、明示された状態変更だけを検証・適用する。
 
 ### 5.1 メソッドの入出力・状態更新スキーマ（v1の必須契約）
 
@@ -223,46 +229,54 @@ MVPでは一つのランタイムサービス `SkillObjectRuntime` に `create /
 
 ### 5.5 継承・インターフェース・オーバーライド
 
-```yaml
-# 子Skillの uag-object.yaml
-schema: "uag-object-skill/v1"
-
-extends: "python-review-base"          # 単一継承のみ。多重継承は不可
-implements:
-  - "review-contracts:interfaces/review.yaml"   # 複数可
-
-state:
-  add:                                  # 親の状態への追加分だけを書く
-    schema: "references/state-add.schema.json"
-    initial:
-      lint_score: null
-
-methods:
-  verify:                               # オーバーライド（同名メソッドの再宣言）
-    source: "references/verify-strict.md"
-    tools: [run_tests, lint_format]
-    state_update_schema: "references/verify.state-update.schema.json"
-    # input_schema / output_schema は書かない = 親と同一（書く場合は親と同一でなければならない）
+```json
+{
+  "schema": "uag-object-skill/v1",
+  "extends": "python-review-base",
+  "implements": ["review-contracts:interfaces/review.json"],
+  "state": {
+    "add": {
+      "schema": "references/state-add.schema.json",
+      "initial": { "lint_score": null }
+    }
+  },
+  "methods": {
+    "verify": {
+      "source": "references/verify-strict.md",
+      "tools": ["run_tests", "lint_format"],
+      "state_update_schema": "references/verify.state-update.schema.json"
+    }
+  }
+}
 ```
 
-```yaml
-# インターフェース定義ファイル（どれかのSkillフォルダ内に置く）
-schema: "uag-object-interface/v1"
+（`extends` は単一継承のみで多重継承は不可。`implements` は複数可。`state.add` には親の状態への追加分だけを書く。オーバーライドした `verify` に `input_schema` / `output_schema` を書かないのは親と同一の意味で、書く場合は親と同一でなければならない。）
 
-methods:
-  analyze:
-    input_schema: "analyze.input.schema.json"
-    output_schema: "analyze.output.schema.json"
-  verify:
-    input_schema: "verify.input.schema.json"
-    output_schema: "verify.output.schema.json"
+```json
+{
+  "schema": "uag-object-interface/v1",
+  "methods": {
+    "analyze": {
+      "input_schema": "analyze.input.schema.json",
+      "output_schema": "analyze.output.schema.json"
+    },
+    "verify": {
+      "input_schema": "verify.input.schema.json",
+      "output_schema": "verify.output.schema.json"
+    }
+  }
+}
 ```
+
+（インターフェース定義ファイルは、どれかのSkillフォルダ内に置く。）
 
 規則:
 
 - **継承は単一継承のみ**とする。`extends` は通常のSkill解決で得た正規化済みSkillパスに固定し、継承チェーンの循環は検証エラー（`OBJECT_SPEC_INVALID`）とする。親のメソッド・状態・ツール宣言を引き継ぐ。
+- **マニフェストを持たないSkillも継承の親にできる**。`extends` が `uag-object.json` を持たない通常のSkillを指した場合、そのSkillは暗黙の定義を持つものとして解決する。公開メソッドは `run` の1つだけとし、その実装は `SKILL.md` 本文、ツール宣言は frontmatter の `allowed-tools`、状態は無し、入出力スキーマは無しとする。子は `run` を通常のオーバーライド規則で差し替えでき、子の状態はすべて追加として扱う。ただし子が `run` に入出力スキーマを書くことはできない（親にスキーマが無いため「親と同一」にならず、検証エラーとする）。暗黙の定義は `extends` で名指しされた場合にだけ現れ、そのSkillを直接使う場合の動作は従来どおりとする（§3.1）。
 - **状態スキーマは追加のみ**とする。子は新しいキーだけを追加でき、親のキーの削除と型変更は検証エラーとする。初期値は子で上書きできる。親のメソッドは親の状態の形を前提に書かれているため、この規則が引き継いだメソッドの動作を保証する。
 - **オーバーライドは入出力スキーマを親と同一**とする。`source`、`tools`、`state_update_schema` は差し替えできる。`input_schema` / `output_schema` を省略した場合は親のものを引き継ぎ、異なるスキーマを書いた場合は検証エラーとする。呼び出し側から見た契約は変わらない。
+- **メソッドの可視性は3段階**とする。各メソッドは `visibility`（`public` / `protected` / `private`、既定は `public`）を持つ。`public` は外部から呼び出せて、継承・オーバーライドできる。`protected` は外部から呼び出せず、継承した子からのみ呼び出し・オーバーライドできる（親が子向けに用意する補助手順の置き場）。`private` は外部から呼び出せず、継承もされない（子の定義には現れない）。子が親の `private` と同名のメソッドを宣言した場合は、オーバーライドではなく親のものとは別のメソッドとして扱う。オーバーライドで `visibility` を変更することはできない（親と同一でなければ検証エラー）。インターフェースに宣言できるのは `public` メソッドのみで、照合も `public` だけを対象とする。暗黙の定義（マニフェストを持たない親）の `run` は `public` とする。
 - **インターフェースは複数実装できる**。定義ファイルはSkillフォルダ内に置き、`<skill>:<相対パス>` で参照する。検証時に、宣言した全メソッドが継承込みでそろっていることと、各メソッドの入出力スキーマが契約と一致することを照合する。1つでも欠ける・異なる場合は `OBJECT_SPEC_INVALID` とする。
 - `extends` / `implements` で参照した他Skillのファイルも、定義スナップショットの参照閉包（§6.1）に含める。親や契約側のファイルが変更された場合も、子のインスタンスは `DEFINITION_CHANGED` の対象になる。パスの規則は従来どおりで、到達できるのは参照したSkillのルート内だけとし、それ以外のルート外参照は拒否する。
 - 継承・インターフェースの解決と照合はすべて PR1（検証のみの段階）で実装する。実行時まで遅らせない。
@@ -283,7 +297,7 @@ methods:
 
 ### 6.1 定義スナップショットと参照の閉包
 
-- `create()` 時、`SKILL.md` / `uag-object.yaml` を起点に、マニフェストで宣言された `source` / `schema` / `input_schema` / `output_schema` / `state_update_schema`、そこから参照されるローカルMarkdownリンク・JSON Schemaの相対 `$ref` を再帰的に列挙する。本文から間接参照する命令・テンプレート等は `definition_files`（マニフェスト上の任意の相対パス配列）に明示し、参照の閉包に含める。宣言やローカルリンクから解決できない外部・動的参照はv1オブジェクト実行では拒否する（既存Skillの読込み動作は変更しない）。
+- `create()` 時、`SKILL.md` / `uag-object.json` を起点に、マニフェストで宣言された `source` / `schema` / `input_schema` / `output_schema` / `state_update_schema`、そこから参照されるローカルMarkdownリンク・JSON Schemaの相対 `$ref` を再帰的に列挙する。本文から間接参照する命令・テンプレート等は `definition_files`（マニフェスト上の任意の相対パス配列）に明示し、参照の閉包に含める。宣言やローカルリンクから解決できない外部・動的参照はv1オブジェクト実行では拒否する（既存Skillの読込み動作は変更しない）。
 - 閉包内の各ファイルについて、正規化したSkill内相対パスと**読み込んだバイト列**を固定する。パス順で安定ソートした一覧からSHA-256の `definition_hash` を計算し、インスタンスに記録する。消失、ルート外参照、参照循環、過大サイズ、不正なパスは `OBJECT_SPEC_INVALID` とする。
 - `call()` の前に閉包を再読み込みしてハッシュを照合し、**照合済みスナップショットのバイト列だけを実行・検証に使用**する。照合後に再びディスク上のプロンプトやスキーマを読み直さない。状態確定前にも定義変更を確認し、変化時は変更を保存しない。実行中に元ファイルが変更されても、新しい内容に切り替えて実行してはならない。
 - この検査はオブジェクト型の `create/call` に限る。従来の `skills_list` / `skills_load` / `skills_read_file` の読み込み順、戻り値、権限を変えない。
@@ -331,14 +345,15 @@ is_tool_pinned(tool) = legacy_pin_exists OR any_active_lease
 
 Skillから別のSkillを呼ぶ明示的な合成を導入する。
 
-```yaml
-# 将来の uag-object.yaml（例）
-methods:
-  full_review:
-    kind: skill
-    target:
-      skill: python-review
-      method: analyze
+```json
+{
+  "methods": {
+    "full_review": {
+      "kind": "skill",
+      "target": { "skill": "python-review", "method": "analyze" }
+    }
+  }
+}
 ```
 
 - 子Skillは親と異なるインスタンスIDと状態を持つ。
@@ -367,9 +382,9 @@ methods:
 
 ### PR1: 拡張マニフェストの読み込み・検証だけ（継承・インターフェースの解決を含む）
 
-- `uag-object.yaml` のスキーマと読み込み・検証モジュール。
+- `uag-object.json` のスキーマと読み込み・検証モジュール。
 - メソッドの `input_schema` / `output_schema` / `state_update_schema` とローカル `$ref` の宣言・形式を検証。
-- `extends` / `implements` の解決と照合: 継承チェーンの循環検出、オーバーライドの入出力同一性の照合、状態スキーマの追加のみ規則の検証、インターフェースの全メソッド充足と入出力一致の照合。
+- `extends` / `implements` の解決と照合: 継承チェーンの循環検出、オーバーライドの入出力同一性の照合、状態スキーマの追加のみ規則の検証、インターフェースの全メソッド充足と入出力一致の照合。マニフェストを持たない親の暗黙の定義（§5.5）の解決と、メソッドの可視性（`public` / `protected` / `private`）の照合もここに含む。
 - 定義参照の閉包を、継承・インターフェースで参照した他Skillのファイルまで含めて解決できることを確認する。
 - `metadata.uag-object-spec` があるときだけオブジェクト定義を検証。
 - 既存 `skills_list` / `skills_load` の戻り値・振る舞いを変更しない。
@@ -427,6 +442,16 @@ test_object_invalid_method_output_does_not_mutate_state
 test_object_state_update_schema_and_cas_enforced
 test_object_external_or_undeclared_reference_rejected
 test_object_inheritance_chain_cycle_rejected
+test_object_plain_skill_base_run_inherited
+test_object_plain_skill_base_run_override_accepted
+test_object_plain_skill_base_run_schema_rejected
+test_object_plain_skill_base_state_addition_accepted
+test_object_protected_method_not_externally_callable
+test_object_protected_method_overridable_by_child
+test_object_private_method_not_inherited
+test_object_private_name_redeclared_by_child_is_separate
+test_object_visibility_change_on_override_rejected
+test_object_interface_non_public_method_rejected
 test_object_override_io_schema_mismatch_rejected
 test_object_override_implementation_replaced
 test_object_state_schema_key_removal_rejected
@@ -459,14 +484,16 @@ test_composition_rejects_cycle_and_permission_escalation
 
 ## 13. 設計上の重要な判断
 
-1. **採用**: 標準 `metadata` + 任意の側面ファイル `uag-object.yaml`。未知のトップレベルfrontmatterを大量に増やさない。
+1. **採用**: 標準 `metadata` + 任意の側面ファイル `uag-object.json`。未知のトップレベルfrontmatterを大量に増やさない。側面ファイルの形式は JSON とする（YAML の型の曖昧さを避け、入出力スキーマと同じ JSON Schema の検証基盤に揃えるため）。
 2. **採用**: 明示的なインスタンスID、プライベートな状態、メソッド公開。
 3. **採用**: 従来Skillは全く変えず、オブジェクト機能を明示選択。
 4. **採用**: Skill定義のライフサイクルと実行インスタンスのライフサイクルを分離。
 5. **採用**: 単一継承とインターフェース（複数可）を初期仕様に含める。多重継承は採用しない。
 6. **採用**: オーバーライドは入出力スキーマを親と同一とし、実装だけを差し替える。状態スキーマは追加のみ（削除・型変更は禁止）。
-7. **禁止**: `allowed-tools`の宣言を実行権限の付与と解釈すること。
-8. **必須**: ツール保持の所有者管理。現行の単一共有辞書をそのまま複数インスタンスへ適用しない。
+7. **採用**: マニフェストを持たないSkillも、`extends` で名指しされた場合に限り暗黙の定義（公開メソッド `run` のみ）で継承の親になれる。直接使う場合の動作は変えない。
+8. **採用**: メソッドの可視性（`public` / `protected` / `private`、既定は `public`）を初期仕様に含める。インターフェースに宣言できるのは `public` のみ。
+9. **禁止**: `allowed-tools`の宣言を実行権限の付与と解釈すること。
+10. **必須**: ツール保持の所有者管理。現行の単一共有辞書をそのまま複数インスタンスへ適用しない。
 
 ## 14. 参考資料
 
