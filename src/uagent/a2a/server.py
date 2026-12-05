@@ -1657,7 +1657,11 @@ def main(argv: Optional[list[str]] = None) -> None:
 
     if int(args.port) > 0:
         _print_confirmation_code(str(args.host), int(args.port))
-        _print_pairing_code()
+    # The pairing code does not depend on the listen port (the
+    # operator reads it here and it is typed into the register call),
+    # so print it even for --port 0, where the Agent Card still
+    # declares tokenPairing and /pairing/claim stays enabled.
+    _print_pairing_code()
 
     from ..runtime.process_registry import tracked_process
 
