@@ -1,5 +1,14 @@
 ## [Unreleased]
 
+## [0.8.10] - 2026-12-05
+
+### Fixed
+
+- Defer sub-agent job tools until needed and correctly format LM Studio Responses requests.
+- Preserve A2A context continuity and accurate outcomes by consistently using the originally resolved profile and limiting retrieved context to the latest turns.
+- Report the underlying causes of A2A first-use verification failures.
+- Print the A2A pairing code even when the server binds to an ephemeral port (port 0).
+
 ## [0.8.9] - 2026-12-04
 
 ### Added
