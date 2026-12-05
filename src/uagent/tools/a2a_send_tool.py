@@ -158,7 +158,30 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
         new_ctx = body_task.get("contextId") if isinstance(body_task, dict) else None
         if isinstance(new_ctx, str) and new_ctx:
             remember_profile_context(profile or None, new_ctx)
-        record_profile_outcome(profile or None, ok=True, kind="ok")
+        # With return_immediately=False the server executes the task
+        # synchronously and still returns HTTP 200 when the task
+        # itself failed, so a successful exchange is not a successful
+        # send: classify the returned task's terminal state the same
+        # way a2a_poll does before recording the outcome.
+        raw = body_task if isinstance(body_task, dict) else task
+        status = raw.get("status") if isinstance(raw, dict) else None
+        state = (
+            str(status.get("state") or "").upper()
+            if isinstance(status, dict)
+            else str(status or "").upper()
+        )
+        if state in ("TASK_STATE_FAILED", "FAILED", "TASK_STATE_REJECTED", "REJECTED"):
+            detail = ""
+            metadata = raw.get("metadata") if isinstance(raw, dict) else None
+            if isinstance(metadata, dict) and isinstance(metadata.get("error"), dict):
+                detail = str(metadata["error"].get("message") or "")
+            record_profile_outcome(
+                profile or None, ok=False, kind="task_failed", detail=detail
+            )
+        elif state in ("TASK_STATE_CANCELED", "CANCELLED", "CANCELED"):
+            record_profile_outcome(profile or None, ok=False, kind="task_cancelled")
+        else:
+            record_profile_outcome(profile or None, ok=True, kind="ok")
         # a2a_send returns the created task. Use a2a_poll to wait for completion.
         return _json_ok(task=task)
 

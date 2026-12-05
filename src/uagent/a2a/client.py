@@ -45,7 +45,9 @@ def classify_a2a_error(exc: BaseException) -> tuple[str, str]:
         return f"http_{code}", f"HTTP {code}"
     if isinstance(exc, (httpx.ConnectError, httpx.ConnectTimeout)):
         return "unreachable", str(exc)
-    if isinstance(exc, httpx.TimeoutException):
+    if isinstance(exc, (httpx.TimeoutException, TimeoutError)):
+        # TimeoutError is the built-in poll_task() raises when its
+        # polling deadline passes; it is not an httpx exception.
         return "timeout", str(exc)
     return type(exc).__name__, str(exc)
 

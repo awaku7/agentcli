@@ -40,6 +40,12 @@ def test_classify_a2a_error_buckets():
     assert (
         classify_a2a_error(httpx.ReadTimeout("slow", request=request))[0] == "timeout"
     )
+    # poll_task() raises the built-in TimeoutError at its deadline,
+    # not an httpx exception; it must land in the same bucket.
+    assert classify_a2a_error(TimeoutError("polling timed out")) == (
+        "timeout",
+        "polling timed out",
+    )
     assert classify_a2a_error(ValueError("odd")) == ("ValueError", "odd")
 
 
@@ -91,6 +97,7 @@ def test_record_profile_outcome_roundtrip_and_list(tool_env):
 
 class _SendClient:
     error: Exception | None = None
+    result: dict | None = None
 
     def __init__(self, **kwargs):
         pass
@@ -98,6 +105,8 @@ class _SendClient:
     def send_message(self, *, text, return_immediately=False, context_id=None):
         if type(self).error is not None:
             raise type(self).error
+        if type(self).result is not None:
+            return type(self).result
         return {"task": {"id": "t1", "contextId": "ctx-1"}}
 
 
@@ -122,6 +131,42 @@ def test_send_tool_records_failure_and_success(tool_env, monkeypatch):
     assert sent["ok"] is True
     last = a2a_servers_tool.resolve_profile("peer")["last_send"]
     assert last == {**last, "ok": True, "kind": "ok", "detail": ""}
+
+
+def test_send_tool_records_failed_and_cancelled_tasks(tool_env, monkeypatch):
+    # A synchronous send returns HTTP 200 with a failed task; the
+    # exchange succeeding must not record the send as ok.
+    _SendClient.error = None
+    _SendClient.result = {
+        "task": {
+            "id": "t1",
+            "contextId": "ctx-1",
+            "status": {"state": "TASK_STATE_FAILED"},
+            "metadata": {"error": {"code": "INTERNAL", "message": "it broke"}},
+        }
+    }
+    _patch_client(monkeypatch, _SendClient)
+    try:
+        sent = json.loads(a2a_send_tool.run_tool({"message": "hello"}))
+        assert sent["ok"] is True
+        last = a2a_servers_tool.resolve_profile("peer")["last_send"]
+        assert last["ok"] is False
+        assert last["kind"] == "task_failed"
+        assert last["detail"] == "it broke"
+
+        _SendClient.result = {
+            "task": {
+                "id": "t2",
+                "contextId": "ctx-1",
+                "status": {"state": "TASK_STATE_CANCELED"},
+            }
+        }
+        assert json.loads(a2a_send_tool.run_tool({"message": "hello"}))["ok"] is True
+        last = a2a_servers_tool.resolve_profile("peer")["last_send"]
+        assert last["ok"] is False
+        assert last["kind"] == "task_cancelled"
+    finally:
+        _SendClient.result = None
 
 
 class _PollClient:
@@ -169,3 +214,8 @@ def test_poll_tool_records_completion_and_errors(tool_env, monkeypatch):
     assert json.loads(a2a_poll_tool.run_tool({"task_id": "t1"}))["ok"] is False
     last = a2a_servers_tool.resolve_profile("peer")["last_send"]
     assert last["ok"] is False and last["kind"] == "auth"
+
+    _PollClient.error = TimeoutError("A2A task polling timed out: t1")
+    assert json.loads(a2a_poll_tool.run_tool({"task_id": "t1"}))["ok"] is False
+    last = a2a_servers_tool.resolve_profile("peer")["last_send"]
+    assert last["ok"] is False and last["kind"] == "timeout"
