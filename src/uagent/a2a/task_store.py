@@ -16,10 +16,14 @@ from ..runtime.lifecycle import AgentLifecycle
 
 
 def _now_iso() -> str:
+    # Microseconds are kept, always at the same width: conversation
+    # history orders tasks by their creation timestamp, and second
+    # precision cannot order two tasks created within the same
+    # second (their ids are random), while a fixed-width fraction
+    # keeps the string order chronological as well.
     return (
         datetime.now(timezone.utc)
-        .replace(microsecond=0)
-        .isoformat()
+        .isoformat(timespec="microseconds")
         .replace("+00:00", "Z")
     )
 

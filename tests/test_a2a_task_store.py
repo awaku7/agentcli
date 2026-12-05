@@ -245,6 +245,17 @@ def test_list_page_cursor_survives_inserts_between_pages(tmp_path) -> None:
         assert total == 3
 
 
+def test_task_timestamps_keep_subsecond_precision() -> None:
+    # Two tasks created within the same second must still order by
+    # creation time: their ids are random, so a second-precision
+    # timestamp would leave their order to the id tie-break.
+    records = [TaskRecord(id=f"t{i}") for i in range(20)]
+    stamps = [rec.created_at for rec in records]
+    assert all("." in stamp for stamp in stamps)
+    assert len(set(stamps)) == len(stamps)
+    assert stamps == sorted(stamps)
+
+
 def test_runtime_handle_is_stored_without_being_api_data() -> None:
     from uagent.a2a.task_store import TaskRuntime
     from uagent.runtime.lifecycle import AgentStatus

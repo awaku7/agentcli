@@ -18,7 +18,7 @@ from fastapi.testclient import TestClient
 
 from uagent.a2a import server
 from uagent.a2a.client import A2AClient
-from uagent.a2a.task_store import InMemoryTaskStore
+from uagent.a2a.task_store import InMemoryTaskStore, TaskRecord, TaskStatus
 from uagent.tools import a2a_send_tool, a2a_servers_tool
 
 
@@ -112,6 +112,78 @@ def test_server_assigns_context_and_replays_it_next_time(monkeypatch):
         # A different context starts empty.
         _send(client, "unrelated", "ctx-other")
         assert seen[2]["history"] == []
+
+
+def test_server_history_survives_many_unrelated_tasks(monkeypatch):
+    # More than a thousand stored tasks from other contexts must not
+    # push this context's turns out of the history: the store filters
+    # by context before any limit applies.
+    store = InMemoryTaskStore()
+    for i in range(1005):
+        store.create(
+            TaskRecord(
+                id=f"other-{i}",
+                created_at="2026-01-01T00:00:00Z",
+                updated_at="2026-01-01T00:00:00Z",
+                status=TaskStatus.SUCCEEDED.value,
+                input_message={
+                    "role": "ROLE_USER",
+                    "parts": [{"text": f"unrelated {i}"}],
+                    "contextId": "ctx-other",
+                    "messageId": f"m-other-{i}",
+                },
+                output_message={"role": "assistant", "content": "unrelated reply"},
+            )
+        )
+    store.create(
+        TaskRecord(
+            id="target-1",
+            created_at="2026-01-02T00:00:00.100000Z",
+            updated_at="2026-01-02T00:00:00.100000Z",
+            status=TaskStatus.SUCCEEDED.value,
+            input_message={
+                "role": "ROLE_USER",
+                "parts": [{"text": "kept question"}],
+                "contextId": "ctx-target",
+                "messageId": "m-target-1",
+            },
+            output_message={"role": "assistant", "content": "kept reply"},
+        )
+    )
+
+    seen: list = []
+    monkeypatch.setattr(server, "require_bearer_auth", _allow_auth)
+    monkeypatch.setattr(server, "_build_task_store", lambda: store)
+
+    def fake_run_once(*, user_text, task_id, history=None):
+        seen.append({"user_text": user_text, "history": list(history or [])})
+        return {"role": "assistant", "content": f"reply: {user_text}"}, None
+
+    monkeypatch.setattr(server, "run_once", fake_run_once)
+    app = server.build_app(credential_store=object(), sandbox_required=False)
+    with TestClient(app) as client:
+        _send(client, "next question", "ctx-target")
+    assert seen[0]["history"] == [
+        {"role": "user", "content": "kept question"},
+        {"role": "assistant", "content": "kept reply"},
+    ]
+
+
+def test_server_history_keeps_order_for_turns_within_one_second(monkeypatch):
+    seen: list = []
+    with _serve(monkeypatch, seen) as client:
+        first = _send(client, "turn one")
+        context_id = first["contextId"]
+        _send(client, "turn two", context_id)
+        _send(client, "turn three", context_id)
+    # The three sends run back to back, well within one second; the
+    # replayed history must still follow conversation order.
+    assert seen[2]["history"] == [
+        {"role": "user", "content": "turn one"},
+        {"role": "assistant", "content": "reply: turn one"},
+        {"role": "user", "content": "turn two"},
+        {"role": "assistant", "content": "reply: turn two"},
+    ]
 
 
 def test_server_skips_failed_turns_in_history(monkeypatch):

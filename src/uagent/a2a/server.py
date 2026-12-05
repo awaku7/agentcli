@@ -537,20 +537,32 @@ def build_app(
         if not context_id:
             return []
         try:
-            records = store.list(limit=1000, offset=0)
+            # The store filters by context and status before paging,
+            # so one context's history stays reachable no matter how
+            # many tasks other contexts have stored; following the
+            # page cursor walks every matching turn.
+            turns: list[TaskRecord] = []
+            cursor = ""
+            while True:
+                page, _total, next_cursor = store.list_page(
+                    limit=100,
+                    context_id=context_id,
+                    internal_statuses=(TaskStatus.SUCCEEDED.value,),
+                    cursor=cursor,
+                )
+                turns.extend(rec for rec in page if rec.id != exclude_task_id)
+                if not next_cursor or next_cursor == cursor:
+                    break
+                cursor = next_cursor
         except Exception:
             return []
-        turns: list[TaskRecord] = []
-        for rec in records:
-            if rec.id == exclude_task_id:
-                continue
-            stored = rec.input_message if isinstance(rec.input_message, dict) else {}
-            if str(stored.get("contextId") or "") != context_id:
-                continue
-            if rec.status != TaskStatus.SUCCEEDED.value:
-                continue
-            turns.append(rec)
-        turns.sort(key=lambda r: (r.created_at, r.id))
+        # Order by the parsed creation timestamp, not the raw string,
+        # so records stored before timestamps kept microseconds (no
+        # fraction) still sort chronologically against newer ones.
+        oldest = datetime.min.replace(tzinfo=timezone.utc)
+        turns.sort(
+            key=lambda r: (_parse_status_timestamp(r.created_at) or oldest, r.id)
+        )
         history: list[dict[str, Any]] = []
         for rec in turns[-_CONTEXT_HISTORY_MAX_TASKS:]:
             user = message_from_stored(
