@@ -1832,3 +1832,29 @@ def test_get_sub_agent_job_unknown_id_is_a_failure() -> None:
 
     payload = json.loads(get_sub_agent_job_tool.run_tool({"job_id": "nope"}))
     assert payload["ok"] is False
+
+
+def test_batch20_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in ("skills_list", "skills_load", "secrets"):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+
+
+def test_skills_load_missing_dir_is_invalid_args() -> None:
+    from uagent.tools import skills_load_tool
+
+    payload = json.loads(skills_load_tool.run_tool({}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_skills_list_returns_rows_under_d(tmp_path) -> None:
+    from uagent.tools import skills_list_tool
+
+    payload = json.loads(
+        skills_list_tool.run_tool({"root_dir": str(tmp_path), "recursive": False})
+    )
+    assert payload["ok"] is True
+    assert isinstance(payload["d"]["skills"], list)

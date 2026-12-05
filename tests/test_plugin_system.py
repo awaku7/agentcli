@@ -1052,7 +1052,7 @@ class TestPluginSkillsIntegration:
                 "include_invalid": True,
             }
         )
-        items = _payload(result)
+        items = _payload(result)["skills"]
         names = [i.get("name") for i in items]
         assert "hello" in names, f"Expected 'hello' skill, got {names}"
 
@@ -1100,7 +1100,7 @@ class TestPluginSkillsIntegration:
                 "recur": True,
             }
         )
-        items = _payload(result)
+        items = _payload(result)["skills"]
         names = [i.get("name") for i in items]
         assert "regular-skill" in names
         assert "hello" not in names
@@ -1147,7 +1147,7 @@ class TestPluginSkillsIntegration:
                 "recur": True,
             }
         )
-        items = _payload(result)
+        items = _payload(result)["skills"]
         names = [i.get("name") for i in items]
         assert "hello" in names
         assert "goodbye" in names
