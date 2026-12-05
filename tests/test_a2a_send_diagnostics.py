@@ -219,3 +219,99 @@ def test_poll_tool_records_completion_and_errors(tool_env, monkeypatch):
     assert json.loads(a2a_poll_tool.run_tool({"task_id": "t1"}))["ok"] is False
     last = a2a_servers_tool.resolve_profile("peer")["last_send"]
     assert last["ok"] is False and last["kind"] == "timeout"
+
+
+# ---------------------------------------------------------------------------
+# Outcomes are recorded on the profile resolved before the network call
+
+
+def _flip_default_to_other(tool_env) -> None:
+    """Simulate another process changing the default mid-operation."""
+    path = tool_env / "a2a" / "a2a_servers.json"
+    cfg = json.loads(path.read_text(encoding="utf-8"))
+    if not any(s.get("name") == "other" for s in cfg["servers"]):
+        cfg["servers"].append(
+            {"name": "other", "base_url": "http://other.invalid", "token": "tok2"}
+        )
+    cfg["default"] = "other"
+    path.write_text(json.dumps(cfg), encoding="utf-8")
+
+
+def test_send_records_on_resolved_profile_when_default_changes(tool_env, monkeypatch):
+    class FlippingSendClient:
+        def __init__(self, **kwargs):
+            pass
+
+        def send_message(self, *, text, return_immediately=False, context_id=None):
+            _flip_default_to_other(tool_env)
+            return {
+                "task": {
+                    "id": "t1",
+                    "contextId": "ctx-9",
+                    "status": {"state": "TASK_STATE_COMPLETED"},
+                }
+            }
+
+    _patch_client(monkeypatch, FlippingSendClient)
+    assert json.loads(a2a_send_tool.run_tool({"message": "hello"}))["ok"] is True
+    peer = a2a_servers_tool.resolve_profile("peer")
+    assert peer["last_send"]["ok"] is True and peer["last_send"]["kind"] == "ok"
+    assert peer["context_id"] == "ctx-9"
+    other = a2a_servers_tool.resolve_profile("other")
+    assert "last_send" not in other
+    assert "context_id" not in other
+
+
+def test_send_error_records_on_resolved_profile_when_default_changes(
+    tool_env, monkeypatch
+):
+    class FlippingFailingSendClient:
+        def __init__(self, **kwargs):
+            pass
+
+        def send_message(self, *, text, return_immediately=False, context_id=None):
+            _flip_default_to_other(tool_env)
+            request = httpx.Request("POST", "http://peer.invalid")
+            raise httpx.ConnectError("refused", request=request)
+
+    _patch_client(monkeypatch, FlippingFailingSendClient)
+    assert json.loads(a2a_send_tool.run_tool({"message": "hello"}))["ok"] is False
+    peer = a2a_servers_tool.resolve_profile("peer")
+    assert peer["last_send"]["ok"] is False
+    assert peer["last_send"]["kind"] == "unreachable"
+    assert "last_send" not in a2a_servers_tool.resolve_profile("other")
+
+
+def test_poll_records_on_resolved_profile_when_default_changes(tool_env, monkeypatch):
+    class FlippingPollClient:
+        def __init__(self, **kwargs):
+            pass
+
+        def poll_task(self, *, task_id, interval_ms=500):
+            _flip_default_to_other(tool_env)
+            return {"task": {"id": "t1", "status": {"state": "TASK_STATE_COMPLETED"}}}
+
+    _patch_client(monkeypatch, FlippingPollClient)
+    assert json.loads(a2a_poll_tool.run_tool({"task_id": "t1"}))["ok"] is True
+    peer = a2a_servers_tool.resolve_profile("peer")
+    assert peer["last_send"]["ok"] is True and peer["last_send"]["kind"] == "ok"
+    assert "last_send" not in a2a_servers_tool.resolve_profile("other")
+
+
+def test_poll_error_records_on_resolved_profile_when_default_changes(
+    tool_env, monkeypatch
+):
+    class FlippingFailingPollClient:
+        def __init__(self, **kwargs):
+            pass
+
+        def poll_task(self, *, task_id, interval_ms=500):
+            _flip_default_to_other(tool_env)
+            raise TimeoutError("A2A task polling timed out: t1")
+
+    _patch_client(monkeypatch, FlippingFailingPollClient)
+    assert json.loads(a2a_poll_tool.run_tool({"task_id": "t1"}))["ok"] is False
+    peer = a2a_servers_tool.resolve_profile("peer")
+    assert peer["last_send"]["ok"] is False
+    assert peer["last_send"]["kind"] == "timeout"
+    assert "last_send" not in a2a_servers_tool.resolve_profile("other")

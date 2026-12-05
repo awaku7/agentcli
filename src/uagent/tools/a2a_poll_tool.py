@@ -110,13 +110,22 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
     cb = get_callbacks()
     if cb.set_status:
         cb.set_status(True, "tool:a2a_poll")
+    profile = ""
+    resolved_name: Any = None
     try:
         profile = get_str(args, "profile", "")
+        resolved_name = profile or None
         task_id = get_str(args, "task_id", "")
         if not task_id:
             return _json_err(_("err.missing_task_id", default="Missing 'task_id'."))
 
         prof = resolve_profile(profile or None)
+        # Capture the resolved profile name now: recording the
+        # outcome with None after the network operation would
+        # re-resolve the default at that later time, and another
+        # process changing the default in between would put the
+        # record on the wrong profile.
+        resolved_name = prof.get("name") or resolved_name
 
         interval_ms = get_int(args, "interval_ms", int(prof.get("interval_ms") or 500))
         timeout_s = get_int(args, "timeout_s", int(prof.get("timeout_s") or 300))
@@ -148,12 +157,12 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             if isinstance(metadata, dict) and isinstance(metadata.get("error"), dict):
                 detail = str(metadata["error"].get("message") or "")
             record_profile_outcome(
-                profile or None, ok=False, kind="task_failed", detail=detail
+                resolved_name, ok=False, kind="task_failed", detail=detail
             )
         elif state in ("TASK_STATE_CANCELED", "CANCELLED", "CANCELED"):
-            record_profile_outcome(profile or None, ok=False, kind="task_cancelled")
+            record_profile_outcome(resolved_name, ok=False, kind="task_cancelled")
         else:
-            record_profile_outcome(profile or None, ok=True, kind="ok")
+            record_profile_outcome(resolved_name, ok=True, kind="ok")
         return _json_ok(task=final_task)
 
     except Exception as e:
@@ -163,7 +172,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             kind, detail = classify_a2a_error(e)
         except Exception:
             kind, detail = type(e).__name__, str(e)
-        record_profile_outcome(profile or None, ok=False, kind=kind, detail=detail)
+        record_profile_outcome(resolved_name, ok=False, kind=kind, detail=detail)
         return _json_err(
             _("err.exception", default="Exception"),
             exception=type(e).__name__,

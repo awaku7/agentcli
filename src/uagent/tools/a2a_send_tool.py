@@ -117,8 +117,11 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
     cb = get_callbacks()
     if cb.set_status:
         cb.set_status(True, "tool:a2a_send")
+    profile = ""
+    resolved_name: Any = None
     try:
         profile = get_str(args, "profile", "")
+        resolved_name = profile or None
         message = get_str(args, "message", "")
         if not message:
             return _json_err(_("err.missing_message", default="Missing 'message'."))
@@ -127,6 +130,12 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
         new_context = get_bool(args, "new_context", False)
 
         prof = resolve_profile(profile or None)
+        # Capture the resolved profile name now: recording the
+        # outcome (or the remembered context) with None after the
+        # network operation would re-resolve the default at that
+        # later time, and another process changing the default in
+        # between would put the record on the wrong profile.
+        resolved_name = prof.get("name") or resolved_name
         # UPnP discovery extension, Section 9: the first use of a
         # discovery-registered profile verifies the agent through
         # its authenticated extended card before anything is sent.
@@ -157,7 +166,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
         body_task = task.get("task") if isinstance(task, dict) else None
         new_ctx = body_task.get("contextId") if isinstance(body_task, dict) else None
         if isinstance(new_ctx, str) and new_ctx:
-            remember_profile_context(profile or None, new_ctx)
+            remember_profile_context(resolved_name, new_ctx)
         # With return_immediately=False the server executes the task
         # synchronously and still returns HTTP 200 when the task
         # itself failed, so a successful exchange is not a successful
@@ -176,12 +185,12 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             if isinstance(metadata, dict) and isinstance(metadata.get("error"), dict):
                 detail = str(metadata["error"].get("message") or "")
             record_profile_outcome(
-                profile or None, ok=False, kind="task_failed", detail=detail
+                resolved_name, ok=False, kind="task_failed", detail=detail
             )
         elif state in ("TASK_STATE_CANCELED", "CANCELLED", "CANCELED"):
-            record_profile_outcome(profile or None, ok=False, kind="task_cancelled")
+            record_profile_outcome(resolved_name, ok=False, kind="task_cancelled")
         else:
-            record_profile_outcome(profile or None, ok=True, kind="ok")
+            record_profile_outcome(resolved_name, ok=True, kind="ok")
         # a2a_send returns the created task. Use a2a_poll to wait for completion.
         return _json_ok(task=task)
 
@@ -194,7 +203,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             kind, detail = classify_a2a_error(e)
         except Exception:
             kind, detail = type(e).__name__, str(e)
-        record_profile_outcome(profile or None, ok=False, kind=kind, detail=detail)
+        record_profile_outcome(resolved_name, ok=False, kind=kind, detail=detail)
         return _json_err(
             _("err.exception", default="Exception"),
             exception=type(e).__name__,
