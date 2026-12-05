@@ -319,7 +319,7 @@ def _download_and_save(url: str, prefix: str, index: int) -> str | None:
 # ---------------------------------------------------------------------------
 
 
-def _handle_post(args: dict[str, Any], output_format: str) -> str:
+def _handle_post(args: dict[str, Any]) -> str:
     text = (args.get("text") or "").strip()
     image_path = (args.get("img") or "").strip()
     alt_text = (args.get("alt") or "").strip()
@@ -328,7 +328,6 @@ def _handle_post(args: dict[str, Any], output_format: str) -> str:
         return _err_json(
             "invalid_argument",
             "Text or image_path is required for post action.",
-            output_format,
         )
 
     if len(text) > 300:
@@ -339,7 +338,6 @@ def _handle_post(args: dict[str, Any], output_format: str) -> str:
         return _err_json(
             "auth_failed",
             "Authentication failed. Check your Bluesky credentials.",
-            output_format,
         )
 
     started = time.perf_counter()
@@ -354,7 +352,6 @@ def _handle_post(args: dict[str, Any], output_format: str) -> str:
             return _err_json(
                 "invalid_argument",
                 f"Invalid language tag: '{lang}'. Expected BCP-47 format (e.g. ja, en, zh-CN).",
-                output_format,
             )
         lang = normalized
     record: dict[str, Any] = {
@@ -372,7 +369,6 @@ def _handle_post(args: dict[str, Any], output_format: str) -> str:
             return _err_json(
                 "image_upload_failed",
                 f"Failed to upload image: {image_path}. Check file exists, is JPEG/PNG, and under 1 MB.",
-                output_format,
             )
         blb = blob.get("blob") or {}
         images = [{"alt": alt_text, "image": blb}]
@@ -383,9 +379,7 @@ def _handle_post(args: dict[str, Any], output_format: str) -> str:
         "/com.atproto.repo.createRecord", access_jwt, body, timeout=15
     )
     if not post_result:
-        return _err_json(
-            "post_failed", "Failed to create post on Bluesky.", output_format
-        )
+        return _err_json("post_failed", "Failed to create post on Bluesky.")
 
     elapsed_ms = int((time.perf_counter() - started) * 1000)
     result = {
@@ -399,14 +393,11 @@ def _handle_post(args: dict[str, Any], output_format: str) -> str:
         "did": did,
         "elapsed_ms": elapsed_ms,
     }
-    if output_format == "text":
-        # The tool boundary returns JSON only: carry the formatted text
-        # inside the structured result instead of returning it raw.
-        lines = [f"Posted to Bluesky: {text[:60]}..."]
-        if image_path:
-            lines.append(f"  With image: {image_path}")
-        lines.append(f"URI: {result['uri']}")
-        result["report"] = "\n".join(lines)
+    lines = [f"Posted to Bluesky: {text[:60]}..."]
+    if image_path:
+        lines.append(f"  With image: {image_path}")
+    lines.append(f"URI: {result['uri']}")
+    result["report"] = "\n".join(lines)
     return json.dumps(result, ensure_ascii=False)
 
 
@@ -415,11 +406,11 @@ def _handle_post(args: dict[str, Any], output_format: str) -> str:
 # ---------------------------------------------------------------------------
 
 
-def _handle_profile(args: dict[str, Any], output_format: str) -> str:
+def _handle_profile(args: dict[str, Any]) -> str:
     actor = (args.get("actor") or "").strip()
     session = _ensure_session()
     if not session or not session.get("accessJwt"):
-        return _err_json("auth_failed", "Authentication failed.", output_format)
+        return _err_json("auth_failed", "Authentication failed.")
 
     started = time.perf_counter()
     target = actor if actor else session.get("handle", "")
@@ -427,9 +418,7 @@ def _handle_profile(args: dict[str, Any], output_format: str) -> str:
         "/app.bsky.actor.getProfile", session["accessJwt"], {"actor": target}
     )
     if not data:
-        return _err_json(
-            "profile_failed", f"Failed to get profile for: {target}.", output_format
-        )
+        return _err_json("profile_failed", f"Failed to get profile for: {target}.")
 
     elapsed_ms = int((time.perf_counter() - started) * 1000)
     result = {
@@ -447,19 +436,18 @@ def _handle_profile(args: dict[str, Any], output_format: str) -> str:
         "created_at": data.get("createdAt"),
         "elapsed_ms": elapsed_ms,
     }
-    if output_format == "text":
-        bio = (result.get("description") or "-")[:80]
-        result["report"] = "\n".join(
-            [
-                f"Profile: {result.get('display_name', '-')} (@{result.get('handle', '-')})",
-                f"  DID: {result.get('did', '-')}",
-                f"  Bio: {bio}",
-                f"  Followers: {result.get('followers_count', 0)}",
-                f"  Following: {result.get('follows_count', 0)}",
-                f"  Posts: {result.get('posts_count', 0)}",
-                f"  Created: {result.get('created_at', '-')}",
-            ]
-        )
+    bio = (result.get("description") or "-")[:80]
+    result["report"] = "\n".join(
+        [
+            f"Profile: {result.get('display_name', '-')} (@{result.get('handle', '-')})",
+            f"  DID: {result.get('did', '-')}",
+            f"  Bio: {bio}",
+            f"  Followers: {result.get('followers_count', 0)}",
+            f"  Following: {result.get('follows_count', 0)}",
+            f"  Posts: {result.get('posts_count', 0)}",
+            f"  Created: {result.get('created_at', '-')}",
+        ]
+    )
     return json.dumps(result, ensure_ascii=False)
 
 
@@ -468,15 +456,13 @@ def _handle_profile(args: dict[str, Any], output_format: str) -> str:
 # ---------------------------------------------------------------------------
 
 
-def _handle_search(args: dict[str, Any], output_format: str) -> str:
+def _handle_search(args: dict[str, Any]) -> str:
     q = (args.get("q") or "").strip()
     if not q:
-        return _err_json(
-            "invalid_argument", "Query (q) is required for search.", output_format
-        )
+        return _err_json("invalid_argument", "Query (q) is required for search.")
     session = _ensure_session()
     if not session or not session.get("accessJwt"):
-        return _err_json("auth_failed", "Authentication failed.", output_format)
+        return _err_json("auth_failed", "Authentication failed.")
     limit = min(max(int(args.get("limit", 20)), 1), 100)
     started = time.perf_counter()
     data = _get_auth(
@@ -485,7 +471,7 @@ def _handle_search(args: dict[str, Any], output_format: str) -> str:
         {"q": q, "limit": str(limit)},
     )
     if not data:
-        return _err_json("search_failed", "Search request failed.", output_format)
+        return _err_json("search_failed", "Search request failed.")
     elapsed_ms = int((time.perf_counter() - started) * 1000)
     posts = data.get("posts") or []
     items = [
@@ -503,8 +489,7 @@ def _handle_search(args: dict[str, Any], output_format: str) -> str:
         "attachments": attachments,
     }
     _open_saved_images(result)
-    if output_format == "text":
-        result["report"] = _fmt_posts(result, title=f"Search results for '{q}':")
+    result["report"] = _fmt_posts(result, title=f"Search results for '{q}':")
     return json.dumps(result, ensure_ascii=False)
 
 
@@ -513,17 +498,17 @@ def _handle_search(args: dict[str, Any], output_format: str) -> str:
 # ---------------------------------------------------------------------------
 
 
-def _handle_timeline(args: dict[str, Any], output_format: str) -> str:
+def _handle_timeline(args: dict[str, Any]) -> str:
     session = _ensure_session()
     if not session or not session.get("accessJwt"):
-        return _err_json("auth_failed", "Authentication failed.", output_format)
+        return _err_json("auth_failed", "Authentication failed.")
     limit = min(max(int(args.get("limit", 20)), 1), 100)
     started = time.perf_counter()
     data = _get_auth(
         "/app.bsky.feed.getTimeline", session["accessJwt"], {"limit": str(limit)}
     )
     if not data:
-        return _err_json("timeline_failed", "Failed to get timeline.", output_format)
+        return _err_json("timeline_failed", "Failed to get timeline.")
     elapsed_ms = int((time.perf_counter() - started) * 1000)
     feed = data.get("feed") or []
     items = []
@@ -543,8 +528,7 @@ def _handle_timeline(args: dict[str, Any], output_format: str) -> str:
         "attachments": attachments,
     }
     _open_saved_images(result)
-    if output_format == "text":
-        result["report"] = _fmt_posts(result, title="Timeline:")
+    result["report"] = _fmt_posts(result, title="Timeline:")
     return json.dumps(result, ensure_ascii=False)
 
 
@@ -553,21 +537,17 @@ def _handle_timeline(args: dict[str, Any], output_format: str) -> str:
 # ---------------------------------------------------------------------------
 
 
-def _handle_thread(args: dict[str, Any], output_format: str) -> str:
+def _handle_thread(args: dict[str, Any]) -> str:
     uri = (args.get("uri") or "").strip()
     if not uri:
-        return _err_json(
-            "invalid_argument", "URI is required for thread.", output_format
-        )
+        return _err_json("invalid_argument", "URI is required for thread.")
     session = _ensure_session()
     if not session or not session.get("accessJwt"):
-        return _err_json("auth_failed", "Authentication failed.", output_format)
+        return _err_json("auth_failed", "Authentication failed.")
     started = time.perf_counter()
     data = _get_auth("/app.bsky.feed.getPostThread", session["accessJwt"], {"uri": uri})
     if not data:
-        return _err_json(
-            "thread_failed", f"Failed to get thread for: {uri}.", output_format
-        )
+        return _err_json("thread_failed", f"Failed to get thread for: {uri}.")
     elapsed_ms = int((time.perf_counter() - started) * 1000)
     save = args.get("save_img")
     did = session.get("did")
@@ -583,8 +563,7 @@ def _handle_thread(args: dict[str, Any], output_format: str) -> str:
         "elapsed_ms": elapsed_ms,
     }
     _open_saved_images(result)
-    if output_format == "text":
-        result["report"] = _fmt_thread(result)
+    result["report"] = _fmt_thread(result)
     return json.dumps(result, ensure_ascii=False)
 
 
@@ -607,16 +586,14 @@ def _compact_thread(
 # ---------------------------------------------------------------------------
 
 
-def _handle_like(args: dict[str, Any], output_format: str) -> str:
+def _handle_like(args: dict[str, Any]) -> str:
     uri = (args.get("uri") or "").strip()
     cid = (args.get("cid") or "").strip()
     if not uri or not cid:
-        return _err_json(
-            "invalid_argument", "Both uri and cid are required for like.", output_format
-        )
+        return _err_json("invalid_argument", "Both uri and cid are required for like.")
     session = _ensure_session()
     if not session or not session.get("accessJwt"):
-        return _err_json("auth_failed", "Authentication failed.", output_format)
+        return _err_json("auth_failed", "Authentication failed.")
     started = time.perf_counter()
     did = session.get("did", "")
     access_jwt = session.get("accessJwt", "")
@@ -628,7 +605,7 @@ def _handle_like(args: dict[str, Any], output_format: str) -> str:
     body = {"repo": did, "collection": "app.bsky.feed.like", "record": record}
     like_result = _post_auth("/com.atproto.repo.createRecord", access_jwt, body)
     if not like_result:
-        return _err_json("like_failed", "Failed to like the post.", output_format)
+        return _err_json("like_failed", "Failed to like the post.")
     elapsed_ms = int((time.perf_counter() - started) * 1000)
     result = {
         "ok": True,
@@ -638,8 +615,7 @@ def _handle_like(args: dict[str, Any], output_format: str) -> str:
         "like_cid": like_result.get("cid"),
         "elapsed_ms": elapsed_ms,
     }
-    if output_format == "text":
-        result["report"] = f"Liked: {uri}\nLike URI: {like_result.get('uri', '-')}"
+    result["report"] = f"Liked: {uri}\nLike URI: {like_result.get('uri', '-')}"
     return json.dumps(result, ensure_ascii=False)
 
 
@@ -648,10 +624,10 @@ def _handle_like(args: dict[str, Any], output_format: str) -> str:
 # ---------------------------------------------------------------------------
 
 
-def _handle_notifications(args: dict[str, Any], output_format: str) -> str:
+def _handle_notifications(args: dict[str, Any]) -> str:
     session = _ensure_session()
     if not session or not session.get("accessJwt"):
-        return _err_json("auth_failed", "Authentication failed.", output_format)
+        return _err_json("auth_failed", "Authentication failed.")
     limit = min(max(int(args.get("limit", 20)), 1), 100)
     started = time.perf_counter()
     data = _get_auth(
@@ -660,9 +636,7 @@ def _handle_notifications(args: dict[str, Any], output_format: str) -> str:
         {"limit": str(limit)},
     )
     if not data:
-        return _err_json(
-            "notifications_failed", "Failed to get notifications.", output_format
-        )
+        return _err_json("notifications_failed", "Failed to get notifications.")
     elapsed_ms = int((time.perf_counter() - started) * 1000)
     notifs = data.get("notifications") or []
     items = []
@@ -702,18 +676,17 @@ def _handle_notifications(args: dict[str, Any], output_format: str) -> str:
         "elapsed_ms": elapsed_ms,
     }
     _open_saved_images(result)
-    if output_format == "text":
-        lines = [f"Notifications ({result['count']}):"]
-        for n in items:
-            label = "READ" if n.get("is_read") else "NEW"
-            txt = (n.get("record_text") or "")[:60]
-            lines.append(
-                f"  [{label}] {n.get('reason', '?')} from @{n.get('author', '?')}: {txt}"
-            )
-            if n.get("saved_images"):
-                for sp in n["saved_images"]:
-                    lines.append(f"         Image: {sp}")
-        result["report"] = "\n".join(lines)
+    lines = [f"Notifications ({result['count']}):"]
+    for n in items:
+        label = "READ" if n.get("is_read") else "NEW"
+        txt = (n.get("record_text") or "")[:60]
+        lines.append(
+            f"  [{label}] {n.get('reason', '?')} from @{n.get('author', '?')}: {txt}"
+        )
+        if n.get("saved_images"):
+            for sp in n["saved_images"]:
+                lines.append(f"         Image: {sp}")
+    result["report"] = "\n".join(lines)
     return json.dumps(result, ensure_ascii=False)
 
 
@@ -806,13 +779,9 @@ def _collect_attachments(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return result
 
 
-def _err_json(code: str, message: str, output_format: str) -> str:
+def _err_json(code: str, message: str) -> str:
     payload = {"ok": False, "error": {"code": code, "message": message}}
-    return (
-        json.dumps(payload, ensure_ascii=False, indent=2)
-        if output_format == "text"
-        else json.dumps(payload, ensure_ascii=False)
-    )
+    return json.dumps(payload, ensure_ascii=False)
 
 
 def _fmt(template: str, **kw: Any) -> str:
@@ -858,12 +827,9 @@ def _fmt_thread_recursive(thread: dict[str, Any], lines: list[str], depth: int) 
 
 
 def _run_tool_impl(args: dict[str, Any]) -> str:
-    output_format = str(args.get("fmt") or "json").lower()
     action = (args.get("action") or "").strip().lower()
     if not action:
-        return _err_json(
-            "invalid_argument", "The action field is required.", output_format
-        )
+        return _err_json("invalid_argument", "The action field is required.")
     handlers = {
         "post": _handle_post,
         "profile": _handle_profile,
@@ -875,10 +841,8 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
     }
     handler = handlers.get(action)
     if handler:
-        return handler(args, output_format)
-    return _err_json(
-        "invalid_argument", f"Unsupported action: {action}.", output_format
-    )
+        return handler(args)
+    return _err_json("invalid_argument", f"Unsupported action: {action}.")
 
 
 def describe(args: dict[str, Any]) -> str:

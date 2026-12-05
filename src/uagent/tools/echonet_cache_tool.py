@@ -173,4 +173,8 @@ def run_tool(args: dict[str, Any]) -> str:
     elif error is not None:
         message = str(error)
     status = "invalid_args" if code == "invalid_argument" else None
+    if isinstance(error, dict):
+        # Keep the structured error (code, detail) in the payload; only
+        # its message is promoted to the envelope summary.
+        data = {**data, "error": error}
     return make_std_response(False, message or "error", data, status=status)

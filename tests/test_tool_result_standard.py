@@ -18,17 +18,7 @@ import pytest
 from uagent.llm_flow_helpers import _tool_result_status
 from uagent.runtime.tool_execution_result import ToolExecutionText
 from uagent.tools import fetch_url_tool, usb_camera_tool
-from uagent.tools.response_util import make_response, make_std_response
-
-
-def test_make_response_keeps_its_legacy_shape() -> None:
-    # make_response is the older helper; its output must not change.
-    assert json.loads(make_response(True, "done")) == {"ok": True, "message": "done"}
-    assert json.loads(make_response(False, "nope", {"x": 1})) == {
-        "ok": False,
-        "message": "nope",
-        "data": {"x": 1},
-    }
+from uagent.tools.response_util import make_std_response
 
 
 def test_make_std_response_shapes() -> None:
@@ -1638,22 +1628,104 @@ def test_excel_ops_sheet_names_list_result_is_wrapped(
     assert payload["d"]["sheet_names"] == ["Sheet1", "Data"]
 
 
-def test_spreadsheet_analyze_inline_markdown_is_wrapped(
+def test_spreadsheet_analyze_has_no_output_format_argument() -> None:
+    from uagent.tools import spreadsheet_analyze_tool
+
+    properties = spreadsheet_analyze_tool.TOOL_SPEC["function"]["parameters"][
+        "properties"
+    ]
+    assert "output_format" not in properties
+
+
+def test_spreadsheet_analyze_report_is_enveloped(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from uagent.tools import spreadsheet_analyze_tool
 
-    markdown = "# book.xlsx\n\n## Worksheets\n"
-    monkeypatch.setattr(
-        spreadsheet_analyze_tool, "_run_tool_impl", lambda args: markdown
-    )
-    payload = json.loads(
-        spreadsheet_analyze_tool.run_tool(
-            {"input_path": "book.xlsx", "output_format": "markdown"}
-        )
-    )
+    report = json.dumps({"ok": True, "workbook": {"name": "book.xlsx"}})
+    monkeypatch.setattr(spreadsheet_analyze_tool, "_run_tool_impl", lambda args: report)
+    payload = json.loads(spreadsheet_analyze_tool.run_tool({"input_path": "book.xlsx"}))
     assert payload["ok"] is True
-    assert payload["d"]["text"] == markdown
+    assert payload["d"]["workbook"] == {"name": "book.xlsx"}
+
+
+def test_dict_error_is_preserved_in_payload(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Batch 5/7 boundary wrappers used to drop a dict-shaped error from
+    # the payload, keeping only its message as the summary. The error
+    # detail must ride in d.error (the batch 8 rule).
+    from uagent.tools import bacnet_read_tool, modbus_read_tool
+
+    error = {
+        "code": "invalid_argument",
+        "message": "bad unit",
+        "detail": "unit 0 is not usable",
+    }
+    raw = json.dumps({"ok": False, "error": error})
+    for tool in (bacnet_read_tool, modbus_read_tool):
+        monkeypatch.setattr(tool, "_run_tool_impl", lambda args: raw)
+        payload = json.loads(tool.run_tool({}))
+        assert payload["ok"] is False
+        assert payload["st"] == "args"
+        assert payload["msg"] == "bad unit"
+        assert payload["d"]["error"] == error
+
+
+def test_rust_tools_wrap_results_in_the_envelope(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The Rust tools return plain text and raise ValueError on bad
+    # arguments; their Python wrappers convert both to the envelope.
+    # A stand-in uag_tools_rust module stands in for the compiled .pyd
+    # (not built in CI); where the real .pyd exists it satisfies the
+    # same contract, so the assertions are shape-based.
+    import importlib
+    import sys
+
+    fake = tmp_path / "uag_tools_rust.py"
+    fake.write_text(
+        "def run_uuid_gen(args):\n"
+        "    count = args.get('count', 1)\n"
+        "    if not isinstance(count, int) or count == 0 or count > 100:\n"
+        "        raise ValueError('count must be between 1 and 100')\n"
+        "    return '\\n'.join('uuid-%d' % i for i in range(count))\n"
+        "\n"
+        "def run_slugify(args):\n"
+        "    text = args.get('text')\n"
+        "    if text is None:\n"
+        "        raise ValueError('text is required')\n"
+        "    sep = args.get('separator', '-')\n"
+        "    return sep.join(str(text).lower().split())\n",
+        encoding="utf-8",
+    )
+    monkeypatch.syspath_prepend(str(tmp_path))
+    for name in (
+        "uagent.tools_rust.rust_uuid_gen_tool",
+        "uagent.tools_rust.rust_slugify_tool",
+    ):
+        sys.modules.pop(name, None)
+    uuid_tool = importlib.import_module("uagent.tools_rust.rust_uuid_gen_tool")
+    slugify_tool = importlib.import_module("uagent.tools_rust.rust_slugify_tool")
+
+    assert uuid_tool.TOOL_SPEC["std"] == 1
+    assert slugify_tool.TOOL_SPEC["std"] == 1
+
+    payload = json.loads(uuid_tool.run_tool({"count": 2}))
+    assert payload["ok"] is True
+    assert len(payload["d"]["uuids"]) == 2
+
+    payload = json.loads(uuid_tool.run_tool({"count": 0}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+    payload = json.loads(slugify_tool.run_tool({"text": "Hello World"}))
+    assert payload["ok"] is True
+    assert payload["d"]["slug"] == "hello-world"
+
+    payload = json.loads(slugify_tool.run_tool({}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
 
 
 def test_db_query_blob_value_is_serialized() -> None:

@@ -59,14 +59,6 @@ TOOL_SPEC: dict[str, Any] = {
                         default="Optional JSON or Markdown output path.",
                     ),
                 },
-                "output_format": {
-                    "type": "string",
-                    "enum": ["json", "markdown"],
-                    "default": "json",
-                    "description": _(
-                        "param.output_format.description", default="Output format."
-                    ),
-                },
                 "password": {
                     "type": "string",
                     "description": _(
@@ -227,16 +219,20 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             "warnings": warnings,
             "include_source": bool(args.get("include_source", True)),
         }
-        fmt = str(args.get("output_format") or "json").lower()
-        if fmt not in {"json", "markdown"}:
-            raise ValueError("output_format must be json or markdown")
-        content = (
-            _markdown(report)
-            if fmt == "markdown"
-            else json.dumps(report, ensure_ascii=False, indent=2)
-        )
         output = str(args.get("output_path") or "").strip()
         if output:
+            # The written format follows the output file extension:
+            # Markdown for .md/.markdown, JSON otherwise.
+            fmt = (
+                "markdown"
+                if Path(output).suffix.lower() in {".md", ".markdown"}
+                else "json"
+            )
+            content = (
+                _markdown(report)
+                if fmt == "markdown"
+                else json.dumps(report, ensure_ascii=False, indent=2)
+            )
             destination = Path(output)
             if destination.resolve() == original.resolve():
                 raise ValueError(
@@ -263,7 +259,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
                 },
                 ensure_ascii=False,
             )
-        return content
+        return json.dumps(report, ensure_ascii=False, indent=2)
     except Exception as exc:
         return json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False)
     finally:
@@ -277,8 +273,7 @@ def run_tool(args: dict[str, Any]) -> str:
     try:
         payload = json.loads(raw)
     except ValueError:
-        # An inline Markdown report (output_format="markdown" without an
-        # output_path) is returned as raw text, not JSON.
+        # Defensive: a non-JSON return is carried as text in the payload.
         payload = None
     if not isinstance(payload, dict):
         text = raw if isinstance(raw, str) else str(raw)
