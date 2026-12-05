@@ -441,6 +441,14 @@ def build_openai_projection(
         else:
             options["response_format"] = response_format
 
+    if use_responses_api and provider_key == "lmstudio":
+        # LM Studio's Responses endpoint requires text.format even for plain
+        # text output, unlike the OpenAI API where it may be omitted.
+        text = options.get("text")
+        text = dict(text) if isinstance(text, dict) else {}
+        text.setdefault("format", {"type": "text"})
+        options["text"] = text
+
     verbosity = (env_get("UAGENT_VERBOSITY", "") or "").strip().lower()
     if (
         use_responses_api

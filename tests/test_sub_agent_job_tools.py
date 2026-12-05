@@ -87,6 +87,7 @@ def test_job_tool_spec_filter_hides_or_shows_only_job_tools(monkeypatch):
 def test_direct_job_tool_dispatch_fails_closed_outside_cli(monkeypatch):
     import uagent.tools as tools
 
+    monkeypatch.setitem(tools._RUNNERS, "spawn_sub_agent", lambda _args: "unused")
     monkeypatch.setattr(tools, "_ensure_loaded", lambda: None)
     monkeypatch.setattr(tools, "_sub_agent_job_tools_visible", lambda: False)
     result = _payload(
@@ -277,9 +278,12 @@ def test_get_tool_specs_context_filters_job_tools_at_delivery_time(monkeypatch):
     }
 
 
-def test_job_tools_are_discovered_as_plugins():
+def test_job_tools_are_discovered_on_demand(monkeypatch):
     import uagent.tools as tools
 
+    # Exercise the ordinary catalog path, not native server-side tool_search
+    # which intentionally pre-registers all level-1 tools.
+    monkeypatch.setattr(tools, "_should_preload_lazy_specs", lambda: False)
     tools._ensure_loaded()
     expected = {
         "spawn_sub_agent",
@@ -288,5 +292,15 @@ def test_job_tools_are_discovered_as_plugins():
         "send_sub_agent_message",
         "cancel_sub_agent_job",
     }
+    # Runners stay registered for explicit on-demand loading, but their
+    # schemas must not be part of the default LLM-visible surface.
     assert expected.issubset(tools._RUNNERS)
-    assert expected.issubset({spec["function"]["name"] for spec in tools.TOOL_SPECS})
+    assert expected.isdisjoint(
+        {spec["function"]["name"] for spec in tools.get_tool_specs()}
+    )
+
+    monkeypatch.setattr(tools, "_sub_agent_job_tools_visible", lambda: True)
+    catalog = tools.get_tool_catalog(query="", all_items=True)
+    catalog_by_name = {item["name"]: item for item in catalog}
+    assert expected.issubset(catalog_by_name)
+    assert all(not catalog_by_name[name]["loaded"] for name in expected)

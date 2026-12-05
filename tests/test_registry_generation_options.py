@@ -74,6 +74,23 @@ def test_registry_projects_chat_generation_options(monkeypatch, tmp_path) -> Non
     assert payload["reasoning_effort"] == "none"
 
 
+def test_lmstudio_responses_projection_includes_required_text_format(monkeypatch):
+    monkeypatch.setenv("UAGENT_VERBOSITY", "low")
+    projection = build_openai_projection(
+        provider="lmstudio",
+        model="rakutenai-2.0-mini-instruct",
+        transport="responses",
+        messages=[{"role": "user", "content": "今日の天気"}],
+        send_tools=True,
+        compaction_threshold=4096,
+    )
+
+    assert projection.options["text"] == {
+        "format": {"type": "text"},
+        "verbosity": "low",
+    }
+
+
 def test_registry_projects_azure_chat_structured_output(monkeypatch, tmp_path) -> None:
     class Chat:
         def __init__(self) -> None:

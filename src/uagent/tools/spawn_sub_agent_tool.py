@@ -17,7 +17,7 @@ _ = make_tool_translator(__file__)
 
 TOOL_SPEC: dict[str, Any] = {
     "type": "function",
-    "tool_level": 0,
+    "tool_level": 1,
     # "std": every run_tool return is a standard-envelope JSON object
     # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
     "std": 1,
