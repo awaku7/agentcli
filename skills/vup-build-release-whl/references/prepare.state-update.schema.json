@@ -1,0 +1,28 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "target": {
+      "type": "string",
+      "enum": [
+        "github",
+        "gitlab"
+      ]
+    },
+    "current_version": {
+      "type": "string"
+    },
+    "new_version": {
+      "type": "string"
+    },
+    "tag": {
+      "type": "string"
+    },
+    "completed_steps": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

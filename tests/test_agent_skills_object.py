@@ -1,0 +1,761 @@
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+
+import pytest
+
+
+def _schema_text(
+    properties: dict | None = None, *, required: list | None = None
+) -> str:
+    schema: dict = {"type": "object", "properties": properties or {}}
+    if required:
+        schema["required"] = required
+    return json.dumps(schema)
+
+
+def _method_files(
+    tag: str, *, input_props: dict | None = None, output_props: dict | None = None
+) -> dict:
+    return {
+        f"references/{tag}.input.schema.json": _schema_text(
+            input_props or {"arg": {"type": "string"}}
+        ),
+        f"references/{tag}.output.schema.json": _schema_text(
+            output_props or {"result": {"type": "string"}}
+        ),
+        f"references/{tag}.md": f"# {tag}\n",
+    }
+
+
+def _method(tag: str, **extra) -> dict:
+    method = {
+        "source": f"references/{tag}.md",
+        "input_schema": f"references/{tag}.input.schema.json",
+        "output_schema": f"references/{tag}.output.schema.json",
+    }
+    method.update(extra)
+    return method
+
+
+def _manifest(methods: dict | None = None, **extra) -> dict:
+    manifest: dict = {"schema": "uag-object-skill/v1"}
+    if methods is not None:
+        manifest["methods"] = methods
+    manifest.update(extra)
+    return manifest
+
+
+def _write_skill(
+    root: Path,
+    name: str,
+    *,
+    manifest: dict | None = None,
+    manifest_text: str | None = None,
+    marker: bool = True,
+    marker_value: str = "uag-object.json",
+    frontmatter_extra: str = "",
+    body: str = "# Body\n",
+    files: dict | None = None,
+) -> Path:
+    skill_dir = root / name
+    skill_dir.mkdir(parents=True, exist_ok=True)
+    fm = f"---\nname: {name}\ndescription: test skill {name}\n"
+    if marker:
+        fm += f'metadata:\n  uag-object-spec: "{marker_value}"\n'
+    fm += frontmatter_extra
+    fm += f"---\n{body}"
+    (skill_dir / "SKILL.md").write_text(fm, encoding="utf-8")
+    if manifest_text is not None:
+        (skill_dir / "uag-object.json").write_text(manifest_text, encoding="utf-8")
+    elif manifest is not None:
+        (skill_dir / "uag-object.json").write_text(
+            json.dumps(manifest), encoding="utf-8"
+        )
+    for rel, text in (files or {}).items():
+        path = skill_dir / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    return skill_dir
+
+
+def _validate(skill_dir: Path, root: Path):
+    from uagent.tools.agent_skills_object import validate_object_skill
+
+    return validate_object_skill(str(skill_dir), roots=[str(root)])
+
+
+def _codes(result) -> set:
+    return {issue.code for issue in result.issues}
+
+
+@pytest.fixture()
+def skills_root(repo_tmp_path: Path) -> Path:
+    root = repo_tmp_path / "skills"
+    root.mkdir(parents=True, exist_ok=True)
+    return root
+
+
+# ------------------------------
+# Opt-in and legacy compatibility
+# ------------------------------
+
+
+def test_object_spec_opt_in_only(skills_root: Path) -> None:
+    from uagent.tools.agent_skills_object import ERROR_OBJECT_SPEC_NOT_DECLARED
+
+    plain = _write_skill(skills_root, "plain-skill", marker=False)
+    result = _validate(plain, skills_root)
+    assert result.declared is False
+    assert result.ok is False
+    assert result.error_code == ERROR_OBJECT_SPEC_NOT_DECLARED
+    assert result.definition is None
+
+    marked = _write_skill(skills_root, "marked-skill", manifest=_manifest())
+    result = _validate(marked, skills_root)
+    assert result.declared is True
+    assert result.ok is True
+    assert result.error_code is None
+    assert result.definition is not None
+
+
+def test_object_spec_invalid_does_not_break_legacy_loading(skills_root: Path) -> None:
+    from uagent.tools.agent_skills_object import ERROR_OBJECT_SPEC_INVALID
+    from uagent.tools.skills_list_tool import run_tool as list_run_tool
+    from uagent.tools.skills_load_tool import run_tool as load_run_tool
+
+    skill_dir = _write_skill(
+        skills_root, "broken-skill", manifest_text="{ this is not json"
+    )
+    result = _validate(skill_dir, skills_root)
+    assert result.declared is True
+    assert result.ok is False
+    assert result.error_code == ERROR_OBJECT_SPEC_INVALID
+
+    listed = json.loads(list_run_tool({"root_dir": str(skills_root)}))
+    assert listed["ok"] is True
+    entries = [s for s in listed["d"]["skills"] if s["name"] == "broken-skill"]
+    assert entries and entries[0]["ok"] is True
+
+    loaded = json.loads(load_run_tool({"skill_dir": str(skill_dir)}))
+    assert loaded["ok"] is True
+    assert "body_markdown" in loaded["d"]
+
+
+def test_object_path_traversal_and_symlink_escape_denied(
+    skills_root: Path, repo_tmp_path: Path
+) -> None:
+    # Manifest reference escaping the skill root.
+    escaping = _write_skill(skills_root, "escape-skill", marker_value="../outside.json")
+    result = _validate(escaping, skills_root)
+    assert result.ok is False
+    assert "path_outside_skill_root" in _codes(result)
+
+    # Method source escaping the skill root.
+    bad_source = _write_skill(
+        skills_root,
+        "bad-source-skill",
+        manifest=_manifest({"m": _method("m", source="../escape.md")}),
+        files=_method_files("m"),
+    )
+    result = _validate(bad_source, skills_root)
+    assert result.ok is False
+    assert "path_outside_skill_root" in _codes(result)
+
+    # Symlinked source pointing outside the skill root.
+    outside = repo_tmp_path / "outside.md"
+    outside.write_text("# outside\n", encoding="utf-8")
+    link_skill = _write_skill(
+        skills_root,
+        "link-skill",
+        manifest=_manifest({"m": _method("m", source="references/link.md")}),
+        files=_method_files("m"),
+    )
+    link_path = link_skill / "references" / "link.md"
+    try:
+        os.symlink(outside, link_path)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlinks not available")
+    result = _validate(link_skill, skills_root)
+    assert result.ok is False
+    assert "path_outside_skill_root" in _codes(result)
+
+
+# ------------------------------
+# Manifest-level validation
+# ------------------------------
+
+
+def test_object_method_input_output_schema_required(skills_root: Path) -> None:
+    method = _method("m")
+    del method["output_schema"]
+    skill_dir = _write_skill(
+        skills_root,
+        "no-output-schema",
+        manifest=_manifest({"m": method}),
+        files=_method_files("m"),
+    )
+    result = _validate(skill_dir, skills_root)
+    assert result.ok is False
+    assert "method_output_schema_required" in _codes(result)
+
+
+def test_object_initial_state_mismatch_rejected(skills_root: Path) -> None:
+    skill_dir = _write_skill(
+        skills_root,
+        "bad-initial",
+        manifest=_manifest(
+            state={
+                "schema": "references/state.schema.json",
+                "initial": {"count": "not-a-number"},
+            }
+        ),
+        files={
+            "references/state.schema.json": _schema_text(
+                {"count": {"type": "integer"}}, required=["count"]
+            )
+        },
+    )
+    result = _validate(skill_dir, skills_root)
+    assert result.ok is False
+    assert "initial_state_invalid" in _codes(result)
+
+
+def test_object_external_or_undeclared_reference_rejected(skills_root: Path) -> None:
+    external = _write_skill(
+        skills_root,
+        "external-ref",
+        manifest=_manifest({"m": _method("m")}),
+        files={
+            "references/m.input.schema.json": json.dumps(
+                {
+                    "type": "object",
+                    "properties": {"a": {"$ref": "https://example.com/schema.json"}},
+                }
+            ),
+            "references/m.output.schema.json": _schema_text(),
+            "references/m.md": "# m\n",
+        },
+    )
+    result = _validate(external, skills_root)
+    assert result.ok is False
+    assert "schema_ref_external" in _codes(result)
+
+    escaping = _write_skill(
+        skills_root,
+        "escaping-ref",
+        manifest=_manifest({"m": _method("m")}),
+        files={
+            "references/m.input.schema.json": json.dumps(
+                {
+                    "type": "object",
+                    "properties": {"a": {"$ref": "../../outside.schema.json"}},
+                }
+            ),
+            "references/m.output.schema.json": _schema_text(),
+            "references/m.md": "# m\n",
+        },
+    )
+    result = _validate(escaping, skills_root)
+    assert result.ok is False
+    assert "schema_ref_external" in _codes(result)
+
+
+# ------------------------------
+# Inheritance
+# ------------------------------
+
+
+def _parent_with_state(skills_root: Path, name: str = "state-parent") -> Path:
+    return _write_skill(
+        skills_root,
+        name,
+        manifest=_manifest(
+            state={
+                "schema": "references/state.schema.json",
+                "initial": {"count": 0},
+            }
+        ),
+        files={
+            "references/state.schema.json": _schema_text(
+                {"count": {"type": "integer"}}, required=["count"]
+            )
+        },
+    )
+
+
+def test_object_inheritance_chain_cycle_rejected(skills_root: Path) -> None:
+    _write_skill(
+        skills_root,
+        "cycle-a",
+        manifest=_manifest(extends="cycle-b"),
+    )
+    skill_b = _write_skill(
+        skills_root,
+        "cycle-b",
+        manifest=_manifest(extends="cycle-a"),
+    )
+    result = _validate(skill_b, skills_root)
+    assert result.ok is False
+    assert "inheritance_cycle" in _codes(result)
+
+    selfish = _write_skill(
+        skills_root,
+        "cycle-self",
+        manifest=_manifest(extends="cycle-self"),
+    )
+    result = _validate(selfish, skills_root)
+    assert result.ok is False
+    assert "inheritance_cycle" in _codes(result)
+
+
+def test_object_override_implementation_replaced(skills_root: Path) -> None:
+    _write_skill(
+        skills_root,
+        "base-skill",
+        manifest=_manifest({"verify": _method("verify")}),
+        files=_method_files("verify"),
+    )
+    child = _write_skill(
+        skills_root,
+        "child-skill",
+        manifest=_manifest(
+            {"verify": _method("verify", source="references/verify-strict.md")},
+            extends="base-skill",
+        ),
+        files={
+            **_method_files("verify"),
+            "references/verify-strict.md": "# strict\n",
+        },
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is True, result.issues
+    method = result.definition.methods["verify"]
+    assert method.source_path.endswith("verify-strict.md")
+    assert method.defined_in == "child-skill"
+
+
+def test_object_override_io_schema_mismatch_rejected(skills_root: Path) -> None:
+    _write_skill(
+        skills_root,
+        "base-skill",
+        manifest=_manifest({"verify": _method("verify")}),
+        files=_method_files("verify"),
+    )
+    child = _write_skill(
+        skills_root,
+        "child-skill",
+        manifest=_manifest({"verify": _method("verify")}, extends="base-skill"),
+        files=_method_files("verify", output_props={"different": {"type": "integer"}}),
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is False
+    assert "override_io_schema_mismatch" in _codes(result)
+
+
+def test_object_state_schema_addition_accepted(skills_root: Path) -> None:
+    _parent_with_state(skills_root)
+    child = _write_skill(
+        skills_root,
+        "state-child",
+        manifest=_manifest(
+            extends="state-parent",
+            state={
+                "add": {
+                    "schema": "references/state-add.schema.json",
+                    "initial": {"label": "x", "count": 5},
+                }
+            },
+        ),
+        files={
+            "references/state-add.schema.json": _schema_text(
+                {"label": {"type": "string"}}
+            )
+        },
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is True, result.issues
+    assert result.definition.state_initial == {"count": 5, "label": "x"}
+    props = result.definition.state_schema["properties"]
+    assert set(props) == {"count", "label"}
+
+
+def test_object_state_schema_key_removal_rejected(skills_root: Path) -> None:
+    _parent_with_state(skills_root)
+    child = _write_skill(
+        skills_root,
+        "state-remover",
+        manifest=_manifest(
+            extends="state-parent",
+            state={
+                "schema": "references/state.schema.json",
+                "initial": {"other": 1},
+            },
+        ),
+        files={
+            "references/state.schema.json": _schema_text({"other": {"type": "integer"}})
+        },
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is False
+    assert "state_replacement_not_allowed" in _codes(result)
+
+
+def test_object_state_schema_retype_rejected(skills_root: Path) -> None:
+    _parent_with_state(skills_root)
+    child = _write_skill(
+        skills_root,
+        "state-retyper",
+        manifest=_manifest(
+            extends="state-parent",
+            state={
+                "add": {
+                    "schema": "references/state-add.schema.json",
+                    "initial": {},
+                }
+            },
+        ),
+        files={
+            "references/state-add.schema.json": _schema_text(
+                {"count": {"type": "string"}}
+            )
+        },
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is False
+    assert "state_key_redeclared" in _codes(result)
+
+
+# ------------------------------
+# Plain (manifest-less) base skills
+# ------------------------------
+
+
+def _plain_parent(skills_root: Path, name: str = "plain-base") -> Path:
+    return _write_skill(
+        skills_root,
+        name,
+        marker=False,
+        frontmatter_extra='allowed-tools: "git_ops run_tests"\n',
+        body="# Plain base instructions\n",
+    )
+
+
+def test_object_plain_skill_base_run_inherited(skills_root: Path) -> None:
+    _plain_parent(skills_root)
+    child = _write_skill(
+        skills_root,
+        "plain-child",
+        manifest=_manifest({"extra": _method("extra")}, extends="plain-base"),
+        files=_method_files("extra"),
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is True, result.issues
+    run = result.definition.methods["run"]
+    assert run.implicit is True
+    assert run.visibility == "public"
+    assert run.tools == ("git_ops", "run_tests")
+    assert "extra" in result.definition.methods
+
+
+def test_object_plain_skill_base_run_override_accepted(skills_root: Path) -> None:
+    _plain_parent(skills_root)
+    child = _write_skill(
+        skills_root,
+        "plain-child",
+        manifest=_manifest(
+            {"run": {"source": "references/run.md", "tools": ["git_ops"]}},
+            extends="plain-base",
+        ),
+        files={"references/run.md": "# child run\n"},
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is True, result.issues
+    run = result.definition.methods["run"]
+    assert run.source_path.endswith("run.md")
+    assert run.defined_in == "plain-child"
+
+
+def test_object_plain_skill_base_run_schema_rejected(skills_root: Path) -> None:
+    _plain_parent(skills_root)
+    child = _write_skill(
+        skills_root,
+        "plain-child",
+        manifest=_manifest({"run": _method("run")}, extends="plain-base"),
+        files=_method_files("run"),
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is False
+    assert "override_schema_not_in_parent" in _codes(result)
+
+
+def test_object_plain_skill_base_state_addition_accepted(skills_root: Path) -> None:
+    _plain_parent(skills_root)
+    child = _write_skill(
+        skills_root,
+        "plain-child",
+        manifest=_manifest(
+            extends="plain-base",
+            state={
+                "add": {
+                    "schema": "references/state-add.schema.json",
+                    "initial": {"step": 0},
+                }
+            },
+        ),
+        files={
+            "references/state-add.schema.json": _schema_text(
+                {"step": {"type": "integer"}}, required=["step"]
+            )
+        },
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is True, result.issues
+    assert result.definition.state_initial == {"step": 0}
+
+
+# ------------------------------
+# Visibility
+# ------------------------------
+
+
+def _visibility_parent(skills_root: Path, name: str = "vis-parent") -> Path:
+    methods = {
+        "open": _method("open"),
+        "helper": _method("helper", visibility="protected"),
+        "secret": _method("secret", visibility="private"),
+    }
+    files: dict = {}
+    for tag in ("open", "helper", "secret"):
+        files.update(_method_files(tag))
+    return _write_skill(skills_root, name, manifest=_manifest(methods), files=files)
+
+
+def test_object_protected_method_overridable_by_child(skills_root: Path) -> None:
+    _visibility_parent(skills_root)
+    child = _write_skill(
+        skills_root,
+        "vis-child",
+        manifest=_manifest(
+            {"helper": {"source": "references/helper2.md"}}, extends="vis-parent"
+        ),
+        files={"references/helper2.md": "# child helper\n"},
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is True, result.issues
+    helper = result.definition.methods["helper"]
+    assert helper.visibility == "protected"
+    assert helper.source_path.endswith("helper2.md")
+
+
+def test_object_private_method_not_inherited(skills_root: Path) -> None:
+    _visibility_parent(skills_root)
+    child = _write_skill(
+        skills_root, "vis-child", manifest=_manifest(extends="vis-parent")
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is True, result.issues
+    assert "open" in result.definition.methods
+    assert "helper" in result.definition.methods
+    assert "secret" not in result.definition.methods
+
+
+def test_object_private_name_redeclared_by_child_is_separate(
+    skills_root: Path,
+) -> None:
+    _visibility_parent(skills_root)
+    # The child declares its own "secret" with different schemas than the
+    # parent's private one. Treated as a separate method (not an
+    # override), so no schema-identity check applies.
+    child = _write_skill(
+        skills_root,
+        "vis-child",
+        manifest=_manifest({"secret": _method("secret")}, extends="vis-parent"),
+        files=_method_files(
+            "secret",
+            input_props={"own": {"type": "integer"}},
+            output_props={"own": {"type": "integer"}},
+        ),
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is True, result.issues
+    assert result.definition.methods["secret"].defined_in == "vis-child"
+
+
+def test_object_visibility_change_on_override_rejected(skills_root: Path) -> None:
+    _visibility_parent(skills_root)
+    child = _write_skill(
+        skills_root,
+        "vis-child",
+        manifest=_manifest(
+            {"open": {"source": "references/open2.md", "visibility": "protected"}},
+            extends="vis-parent",
+        ),
+        files={"references/open2.md": "# child open\n"},
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is False
+    assert "visibility_change_on_override" in _codes(result)
+
+
+# ------------------------------
+# Interfaces
+# ------------------------------
+
+_IN_SCHEMA = _schema_text({"target": {"type": "string"}})
+_OUT_SCHEMA = _schema_text({"summary": {"type": "string"}})
+
+
+def _contracts_skill(
+    skills_root: Path,
+    interface_methods: dict,
+    *,
+    filename: str = "review.json",
+) -> Path:
+    files = {
+        f"interfaces/{filename}": json.dumps(
+            {"schema": "uag-object-interface/v1", "methods": interface_methods}
+        )
+    }
+    for tag in {m for m in interface_methods}:
+        files[f"interfaces/{tag}.input.schema.json"] = _IN_SCHEMA
+        files[f"interfaces/{tag}.output.schema.json"] = _OUT_SCHEMA
+    return _write_skill(skills_root, "contracts", marker=False, files=files)
+
+
+def _iface_entry() -> dict:
+    return {
+        "input_schema": "analyze.input.schema.json",
+        "output_schema": "analyze.output.schema.json",
+    }
+
+
+def _implementer(
+    skills_root: Path, name: str, methods: dict, implements: list, files: dict
+) -> Path:
+    return _write_skill(
+        skills_root,
+        name,
+        manifest=_manifest(methods, implements=implements),
+        files=files,
+    )
+
+
+def _iface_method_files(tag: str) -> dict:
+    return {
+        f"references/{tag}.input.schema.json": _IN_SCHEMA,
+        f"references/{tag}.output.schema.json": _OUT_SCHEMA,
+        f"references/{tag}.md": f"# {tag}\n",
+    }
+
+
+def test_object_interface_missing_method_rejected(skills_root: Path) -> None:
+    _contracts_skill(
+        skills_root,
+        {
+            "analyze": {
+                "input_schema": "analyze.input.schema.json",
+                "output_schema": "analyze.output.schema.json",
+            },
+            "verify": {
+                "input_schema": "verify.input.schema.json",
+                "output_schema": "verify.output.schema.json",
+            },
+        },
+    )
+    impl = _implementer(
+        skills_root,
+        "impl-skill",
+        {"analyze": _method("analyze")},
+        ["contracts:interfaces/review.json"],
+        _iface_method_files("analyze"),
+    )
+    result = _validate(impl, skills_root)
+    assert result.ok is False
+    assert "interface_method_missing" in _codes(result)
+
+
+def test_object_interface_multiple_implements_accepted(skills_root: Path) -> None:
+    _contracts_skill(skills_root, {"analyze": _iface_entry()}, filename="review.json")
+    _contracts_skill(
+        skills_root,
+        {
+            "verify": {
+                "input_schema": "verify.input.schema.json",
+                "output_schema": "verify.output.schema.json",
+            }
+        },
+        filename="audit.json",
+    )
+    files = _iface_method_files("analyze")
+    files.update(_iface_method_files("verify"))
+    impl = _implementer(
+        skills_root,
+        "impl-skill",
+        {"analyze": _method("analyze"), "verify": _method("verify")},
+        ["contracts:interfaces/review.json", "contracts:interfaces/audit.json"],
+        files,
+    )
+    result = _validate(impl, skills_root)
+    assert result.ok is True, result.issues
+
+
+def test_object_interface_non_public_method_rejected(skills_root: Path) -> None:
+    entry = _iface_entry()
+    entry["visibility"] = "protected"
+    _contracts_skill(skills_root, {"analyze": entry})
+    impl = _implementer(
+        skills_root,
+        "impl-skill",
+        {"analyze": _method("analyze")},
+        ["contracts:interfaces/review.json"],
+        _iface_method_files("analyze"),
+    )
+    result = _validate(impl, skills_root)
+    assert result.ok is False
+    assert "interface_non_public_method" in _codes(result)
+
+
+# ------------------------------
+# Shipped worked examples
+# ------------------------------
+
+
+def test_shipped_vup_example_validates() -> None:
+    from uagent.tools.agent_skills_object import validate_object_skill
+
+    repo_root = Path(__file__).resolve().parents[1]
+    example = repo_root / "skills" / "vup-build-release-whl"
+    result = validate_object_skill(str(example), roots=[str(repo_root / "skills")])
+    assert result.ok is True, result.issues
+    assert set(result.definition.methods) == {
+        "prepare",
+        "bump",
+        "push",
+        "build",
+        "publish",
+        "verify",
+    }
+    assert result.definition.state_initial["completed_steps"] == []
+    assert result.definition.state_initial["status"] == "in_progress"
+
+
+def test_shipped_pr_watch_example_validates() -> None:
+    from uagent.tools.agent_skills_object import validate_object_skill
+
+    repo_root = Path(__file__).resolve().parents[1]
+    example = repo_root / "skills" / "pr-watch"
+    result = validate_object_skill(str(example), roots=[str(repo_root / "skills")])
+    assert result.ok is True, result.issues
+    assert set(result.definition.methods) == {
+        "add_watch",
+        "check",
+        "handle_findings",
+        "report",
+    }
+    assert result.definition.state_initial == {"watched_prs": []}
+    # report declares no state_update_schema (it must not mutate state).
+    assert result.definition.methods["report"].state_update_schema_path is None
+    assert result.definition.methods["check"].state_update_schema_path is not None

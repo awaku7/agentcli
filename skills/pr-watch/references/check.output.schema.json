@@ -1,0 +1,71 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "repo": {
+            "type": "string"
+          },
+          "number": {
+            "type": "integer"
+          },
+          "head": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ci_status": {
+            "type": "string",
+            "enum": [
+              "unknown",
+              "pending",
+              "green",
+              "red"
+            ]
+          },
+          "codex_status": {
+            "type": "string",
+            "enum": [
+              "unknown",
+              "pending",
+              "clean",
+              "findings",
+              "failed"
+            ]
+          },
+          "changed": {
+            "type": "boolean"
+          },
+          "merge_ready": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "repo",
+          "number",
+          "head",
+          "ci_status",
+          "codex_status",
+          "changed",
+          "merge_ready",
+          "note"
+        ]
+      }
+    }
+  },
+  "required": [
+    "results"
+  ]
+}

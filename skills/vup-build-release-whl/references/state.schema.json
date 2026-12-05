@@ -1,0 +1,78 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": [
+        "in_progress",
+        "finished",
+        "failed"
+      ]
+    },
+    "target": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "github",
+        "gitlab",
+        null
+      ]
+    },
+    "current_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "new_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "tag": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "commit_sha": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "wheel_file": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "release_url": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "completed_steps": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "status",
+    "target",
+    "current_version",
+    "new_version",
+    "tag",
+    "commit_sha",
+    "wheel_file",
+    "release_url",
+    "completed_steps"
+  ]
+}

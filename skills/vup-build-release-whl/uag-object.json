@@ -1,0 +1,93 @@
+{
+  "schema": "uag-object-skill/v1",
+  "instance": {
+    "scope": "session",
+    "persistence": "session-store"
+  },
+  "state": {
+    "schema": "references/state.schema.json",
+    "initial": {
+      "status": "in_progress",
+      "target": null,
+      "current_version": null,
+      "new_version": null,
+      "tag": null,
+      "commit_sha": null,
+      "wheel_file": null,
+      "release_url": null,
+      "completed_steps": []
+    }
+  },
+  "methods": {
+    "prepare": {
+      "description": "作業ツリー確認・配布先判定・Ruff/Black整形・CHANGELOG作成と、危険操作の事前確認を行う",
+      "kind": "prompt",
+      "source": "references/prepare.md",
+      "input_schema": "references/prepare.input.schema.json",
+      "output_schema": "references/prepare.output.schema.json",
+      "tools": [
+        "git_ops",
+        "cmd_exec_json"
+      ],
+      "state_update_schema": "references/prepare.state-update.schema.json"
+    },
+    "bump": {
+      "description": "pyproject.toml の patch version を +1 し、リリースコミットを作る",
+      "kind": "prompt",
+      "source": "references/bump.md",
+      "input_schema": "references/bump.input.schema.json",
+      "output_schema": "references/bump.output.schema.json",
+      "tools": [
+        "git_ops",
+        "cmd_exec_json"
+      ],
+      "state_update_schema": "references/bump.state-update.schema.json"
+    },
+    "push": {
+      "description": "origin/main へ push する",
+      "kind": "prompt",
+      "source": "references/push.md",
+      "input_schema": "references/push.input.schema.json",
+      "output_schema": "references/push.output.schema.json",
+      "tools": [
+        "git_ops"
+      ],
+      "state_update_schema": "references/push.state-update.schema.json"
+    },
+    "build": {
+      "description": "wheel をビルドし、生成された .whl を特定する",
+      "kind": "prompt",
+      "source": "references/build.md",
+      "input_schema": "references/build.input.schema.json",
+      "output_schema": "references/build.output.schema.json",
+      "tools": [
+        "cmd_exec_json"
+      ],
+      "state_update_schema": "references/build.state-update.schema.json"
+    },
+    "publish": {
+      "description": "タグと Release を作成し、最新 whl を GitHub/GitLab へアップロードする",
+      "kind": "prompt",
+      "source": "references/publish.md",
+      "input_schema": "references/publish.input.schema.json",
+      "output_schema": "references/publish.output.schema.json",
+      "tools": [
+        "git_ops",
+        "cmd_exec_json"
+      ],
+      "state_update_schema": "references/publish.state-update.schema.json"
+    },
+    "verify": {
+      "description": "成功判定（clean なツリー、push 成功、新しい whl、配布成功）を確認する",
+      "kind": "prompt",
+      "source": "references/verify.md",
+      "input_schema": "references/verify.input.schema.json",
+      "output_schema": "references/verify.output.schema.json",
+      "tools": [
+        "git_ops",
+        "cmd_exec_json"
+      ],
+      "state_update_schema": "references/verify.state-update.schema.json"
+    }
+  }
+}

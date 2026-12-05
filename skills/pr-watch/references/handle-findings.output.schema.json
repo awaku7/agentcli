@@ -1,0 +1,30 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "verified_fixes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "needs_user": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "pushed": {
+      "type": "boolean"
+    },
+    "review_rerequested": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "verified_fixes",
+    "needs_user",
+    "pushed",
+    "review_rerequested"
+  ]
+}
