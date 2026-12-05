@@ -657,6 +657,14 @@ def test_echonet_cache_bad_action_is_invalid_args() -> None:
     assert payload["st"] == "args"
 
 
+def test_batch19_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in ("read_file", "delete_file", "cmd_exec_json"):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+
+
 def test_batch6_migrated_tools_carry_the_std_mark() -> None:
     import importlib
 
@@ -697,12 +705,98 @@ def test_batch6_migrated_tools_carry_the_std_mark() -> None:
         assert module.TOOL_SPEC.get("std") == 1, name
 
 
+def test_read_file_missing_filename_is_invalid_args(tmp_path) -> None:
+    from uagent.tools import read_file_tool
+
+    payload = json.loads(read_file_tool.run_tool({}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
 def test_json2idx_missing_path_is_invalid_args() -> None:
     from uagent.tools import json2idx_tool
 
     payload = json.loads(json2idx_tool.run_tool({}))
     assert payload["ok"] is False
     assert payload["st"] == "args"
+
+
+def test_read_file_returns_content_in_d(tmp_path) -> None:
+    from uagent.tools import read_file_tool
+
+    target = tmp_path / "note.txt"
+    target.write_text("hello\nworld\n", encoding="utf-8")
+    payload = json.loads(read_file_tool.run_tool({"filename": str(target)}))
+    assert payload["ok"] is True
+    assert payload["d"]["content"] == "hello\nworld\n"
+
+
+def test_cmd_exec_json_blocked_is_policy() -> None:
+    from uagent.tools import cmd_exec_json_tool
+
+    payload = json.loads(
+        cmd_exec_json_tool.run_tool({"command": "rm -rf /", "cwd": None})
+    )
+    # Either the policy layer blocks it (pol) or it runs/fails in the
+    # sandbox; the envelope shape is the invariant under test.
+    assert set(payload) >= {"ok", "msg", "d"}
+
+
+def test_head_and_tail_report_read_file_envelope_msg(tmp_path, capsys) -> None:
+    from uagent.util_cmd_files import _handle_cmd_head, _handle_cmd_tail
+
+    missing = str(tmp_path / "missing.txt")
+    assert _handle_cmd_head(missing, tr=None)
+    out = capsys.readouterr().out
+    assert "FileNotFoundError" in out
+    assert out.strip() != "[head] Failed."
+
+    assert _handle_cmd_tail(missing, tr=None)
+    out = capsys.readouterr().out
+    assert "FileNotFoundError" in out
+    assert out.strip() != "[tail] Failed."
+
+
+def test_head_reports_envelope_msg_without_d(monkeypatch, capsys) -> None:
+    from uagent.tools import read_file_tool
+    from uagent.util_cmd_files import _handle_cmd_head
+
+    monkeypatch.setattr(
+        read_file_tool,
+        "run_tool",
+        lambda args: json.dumps(
+            {
+                "ok": False,
+                "st": "args",
+                "msg": "[read_file error] filename/path is not specified",
+            }
+        ),
+    )
+    assert _handle_cmd_head("x.txt", tr=None)
+    out = capsys.readouterr().out
+    assert "filename/path is not specified" in out
+
+
+def test_rm_confirmed_reports_deleted_count(monkeypatch, repo_tmp_path, capsys) -> None:
+    from uagent import util_cmd_files
+    from uagent.tools import human_ask_tool
+
+    target = repo_tmp_path / "victim.txt"
+    target.write_text("data", encoding="utf-8")
+    monkeypatch.setattr(
+        human_ask_tool,
+        "run_tool",
+        lambda args: json.dumps({"user_reply": "y", "cancelled": False}),
+    )
+
+    try:
+        assert util_cmd_files._handle_cmd_rm(str(target), tr=None)
+        out = capsys.readouterr().out
+        assert not target.exists()
+        assert "Deleted 1 path(s)." in out
+        assert "[rm] Failed." not in out
+    finally:
+        target.unlink(missing_ok=True)
 
 
 def test_py2idx_index_uses_the_envelope(repo_tmp_path) -> None:

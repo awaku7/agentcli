@@ -149,7 +149,10 @@ def test_read_file_contents_do_not_control_agent_step_status(
                 core=core,
                 cache_mgr=_Cache(),
             )
-            assert result_messages[0]["content"] == content
+            envelope = json.loads(result_messages[0]["content"])
+            assert envelope["ok"] is True
+            assert envelope["d"]["text"] == content
+            assert envelope["d"]["content"] == content
             state = store.get_agent_state(session_id)
             assert state is not None
             assert state["completed_steps"] == ["tool:read_file"]

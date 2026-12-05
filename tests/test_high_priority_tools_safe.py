@@ -89,8 +89,9 @@ def test_cmd_exec_json_blocks_destructive_command() -> None:
     out = run_tool({"command": "shutdown /s /t 0", "cwd": None})
     obj = _loads(out)
     assert obj["ok"] is False
-    assert obj["blocked"] is True
-    assert "error" in obj
+    assert obj["st"] == "pol"
+    assert obj["d"]["blocked"] is True
+    assert obj["msg"]
 
 
 def test_cmd_exec_json_blocks_when_confirmation_fails(monkeypatch) -> None:
@@ -114,8 +115,9 @@ def test_cmd_exec_json_blocks_when_confirmation_fails(monkeypatch) -> None:
     out = run_tool({"command": "echo hi", "cwd": None})
     obj = _loads(out)
     assert obj["ok"] is False
-    assert obj["blocked"] is True
-    assert "cancelled" in obj["error"]
+    assert obj["st"] == "pol"
+    assert obj["d"]["blocked"] is True
+    assert "cancelled" in obj["msg"]
 
 
 def test_cmd_exec_json_rejects_invalid_cwd_type() -> None:
@@ -150,8 +152,8 @@ def test_delete_file_glob_execute_confirmed(monkeypatch, repo_tmp_path: Path) ->
     )
     obj = _loads(out)
     assert obj["ok"] is True
-    assert obj["deleted"] is True
-    assert obj["count"] == 2
+    assert obj["d"]["deleted"] is True
+    assert obj["d"]["count"] == 2
     assert not f1.exists()
     assert not f2.exists()
 
@@ -178,7 +180,8 @@ def test_delete_file_glob_cancelled_without_confirm(
     )
     obj = _loads(out)
     assert obj["ok"] is False
-    assert obj["cancelled"] is True
+    assert obj["st"] == "cx"
+    assert obj["d"]["cancelled"] is True
     assert f1.exists()
 
 
@@ -208,8 +211,8 @@ def test_delete_file_only_dispatcher_approval_skips_internal_confirmation(
         )
     obj = _loads(out)
     assert obj["ok"] is True
-    assert obj["deleted"] is True
-    assert obj["count"] == 1
+    assert obj["d"]["deleted"] is True
+    assert obj["d"]["count"] == 1
     assert not target.exists()
 
 
@@ -225,7 +228,7 @@ def test_delete_file_model_confirmed_flag_cannot_skip_approval(
     )
 
     out = run_tool({"filename": str(target), "dry_run": False, "confirmed": True})
-    assert _loads(out)["cancelled"] is True
+    assert _loads(out)["d"]["cancelled"] is True
     assert target.read_text(encoding="utf-8") == "preserved"
 
 

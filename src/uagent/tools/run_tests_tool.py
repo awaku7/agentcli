@@ -191,6 +191,9 @@ def _cmd_exec_json(
             }
         )
         obj = json.loads(out)
+        if isinstance(obj, dict) and isinstance(obj.get("d"), dict):
+            # Standard envelope: command fields live in d.
+            obj = obj["d"]
         if obj.get("blocked"):
             return "", "", 1, str(obj.get("reason") or "blocked")
         if obj.get("timeout"):

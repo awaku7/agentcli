@@ -654,8 +654,20 @@ def _handle_cmd_head(arg: str, *, tr: Any) -> bool:
                 res = json.loads(content)
             except Exception:
                 res = None
+            if isinstance(res, dict) and isinstance(res.get("d"), dict):
+                # Standard envelope: the file text and fields live in d;
+                # keep the outer msg, which carries the failure diagnostic.
+                res = {**res["d"], "ok": res.get("ok"), "msg": res.get("msg")}
+                content = str(res.get("content") or "")
             if isinstance(res, dict) and not res.get("ok", False):
-                print(str(res.get("error") or res.get("stderr") or "[head] Failed."))
+                print(
+                    str(
+                        res.get("error")
+                        or res.get("stderr")
+                        or res.get("msg")
+                        or "[head] Failed."
+                    )
+                )
                 return True
             if isinstance(res, dict):
                 content = str(res.get("content") or "")
@@ -730,8 +742,20 @@ def _handle_cmd_tail(arg: str, *, tr: Any) -> bool:
                 res = json.loads(content)
             except Exception:
                 res = None
+            if isinstance(res, dict) and isinstance(res.get("d"), dict):
+                # Standard envelope: the file text and fields live in d;
+                # keep the outer msg, which carries the failure diagnostic.
+                res = {**res["d"], "ok": res.get("ok"), "msg": res.get("msg")}
+                content = str(res.get("content") or "")
             if isinstance(res, dict) and not res.get("ok", False):
-                print(str(res.get("error") or res.get("stderr") or "[tail] Failed."))
+                print(
+                    str(
+                        res.get("error")
+                        or res.get("stderr")
+                        or res.get("msg")
+                        or "[tail] Failed."
+                    )
+                )
                 return True
             if isinstance(res, dict):
                 content = str(res.get("content") or "")
@@ -778,15 +802,23 @@ def _handle_cmd_rm(arg: str, *, tr: Any) -> bool:
             }
         )
         preview = json.loads(preview_json)
+        if isinstance(preview, dict) and isinstance(preview.get("d"), dict):
+            # Standard envelope: preview fields live in d; keep the outer
+            # msg, which carries the failure diagnostic.
+            preview = {
+                **preview["d"],
+                "ok": preview.get("ok"),
+                "msg": preview.get("msg"),
+            }
         if not isinstance(preview, dict):
             print(_("[rm] Unexpected delete_files preview response."))
             return True
 
         if not preview.get("ok", False):
             print(_("[rm] Preview failed."))
-            stderr = preview.get("stderr")
-            if stderr:
-                print(str(stderr))
+            detail = preview.get("msg") or preview.get("stderr")
+            if detail:
+                print(str(detail))
             return True
 
         missing = [str(p) for p in (preview.get("missing") or []) if str(p).strip()]
@@ -832,6 +864,14 @@ def _handle_cmd_rm(arg: str, *, tr: Any) -> bool:
                 }
             )
         delete = json.loads(delete_json)
+        if isinstance(delete, dict) and isinstance(delete.get("d"), dict):
+            # Standard envelope: deletion fields live in d; keep the outer
+            # msg, which carries the failure diagnostic.
+            delete = {
+                **delete["d"],
+                "ok": delete.get("ok"),
+                "msg": delete.get("msg"),
+            }
         if not isinstance(delete, dict):
             print(_("[rm] Unexpected delete_files response."))
             return True
@@ -843,9 +883,13 @@ def _handle_cmd_rm(arg: str, *, tr: Any) -> bool:
             )
         else:
             print(_("[rm] Failed."))
-            stderr = delete.get("stderr")
-            if stderr:
-                print(str(stderr))
+            # msg is the failure diagnostic; on an ok envelope it is just
+            # the success summary, so only use it when ok is false.
+            detail = (None if delete.get("ok", False) else delete.get("msg")) or (
+                delete.get("stderr")
+            )
+            if detail:
+                print(str(detail))
         return True
     except Exception as e:
         print(
