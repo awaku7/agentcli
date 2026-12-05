@@ -1,7 +1,6 @@
 {
   "ar": {
     "param.mac.description": "مرشح عنوان MAC.",
-    "param.fmt.description": "التنسيق: json أو نص.",
     "err.not_found": "لا يوجد جهاز SwitchBot BLE يطابق mac_address المقدم.",
     "err.ambiguous_target": "تطابقت أجهزة SwitchBot BLE متعددة مع device_name المقدم.",
     "err.invalid_argument": "مطلوب إما mac_address أو device_name.",
@@ -30,7 +29,6 @@
   },
   "bn": {
     "param.mac.description": "MAC ঠিকানা ফিল্টার।",
-    "param.fmt.description": "ফরম্যাট: json বা text।",
     "err.not_found": "প্রদত্ত mac_address এর সাথে মেলে এমন কোনো SwitchBot BLE ডিভাইস পাওয়া যায়নি।",
     "err.ambiguous_target": "প্রদত্ত device_name এর সাথে একাধিক SwitchBot BLE ডিভাইস মিলেছে।",
     "err.invalid_argument": "mac_address বা device_name যেকোনো একটি প্রয়োজন।",
@@ -59,7 +57,6 @@
   },
   "cs": {
     "param.mac.description": "Filtr MAC adresy.",
-    "param.fmt.description": "Formát: json nebo text.",
     "err.not_found": "Žádné zařízení SwitchBot BLE neodpovídá zadané mac_address.",
     "err.ambiguous_target": "Více zařízení SwitchBot BLE odpovídá zadanému device_name.",
     "err.invalid_argument": "Je vyžadována buď mac_address, nebo device_name.",
@@ -88,7 +85,6 @@
   },
   "de": {
     "param.mac.description": "MAC-Adressfilter.",
-    "param.fmt.description": "Format: json oder text.",
     "err.not_found": "Kein SwitchBot-BLE-Gerät stimmt mit der angegebenen mac_address überein.",
     "err.ambiguous_target": "Mehrere SwitchBot-BLE-Geräte stimmen mit dem angegebenen device_name überein.",
     "err.invalid_argument": "Entweder mac_address oder device_name ist erforderlich.",
@@ -117,7 +113,6 @@
   },
   "es": {
     "param.mac.description": "Filtro de dirección MAC.",
-    "param.fmt.description": "Formato: json o texto.",
     "err.not_found": "Ningún dispositivo BLE SwitchBot coincidió con la mac_address proporcionada.",
     "err.ambiguous_target": "Múltiples dispositivos BLE SwitchBot coincidieron con el device_name proporcionado.",
     "err.invalid_argument": "Se requiere mac_address o device_name.",
@@ -146,7 +141,6 @@
   },
   "fa": {
     "param.mac.description": "فیلتر آدرس مک",
-    "param.fmt.description": "دستورات برای اجرا.",
     "err.not_found": "مهلت اسکن/اتصال بر حسب ثانیه.",
     "err.ambiguous_target": "هیچ دستگاه SwitchBot BLE با mac_address ارائه‌شده مطابقت نداشت.",
     "err.invalid_argument": "چندین دستگاه SwitchBot BLE با device_name ارائه‌شده مطابقت داشتند.",
@@ -175,7 +169,6 @@
   },
   "fi": {
     "param.mac.description": "MAC-osoitesuodatin.",
-    "param.fmt.description": "Muoto: json tai text.",
     "err.not_found": "Mikään SwitchBot BLE -laite ei vastannut annettua mac_address-osoitetta.",
     "err.ambiguous_target": "Useat SwitchBot BLE -laitteet vastasivat annettua device_name-nimeä.",
     "err.invalid_argument": "Joko mac_address tai device_name on pakollinen.",
@@ -204,7 +197,6 @@
   },
   "fr": {
     "param.mac.description": "Filtre d'adresse MAC.",
-    "param.fmt.description": "Format : json ou text.",
     "err.not_found": "Aucun appareil SwitchBot BLE ne correspond à la mac_address fournie.",
     "err.ambiguous_target": "Plusieurs appareils SwitchBot BLE correspondent au device_name fourni.",
     "err.invalid_argument": "Soit mac_address, soit device_name est requis.",
@@ -233,7 +225,6 @@
   },
   "hi": {
     "param.mac.description": "MAC पता फ़िल्टर।",
-    "param.fmt.description": "प्रारूप: json या text।",
     "err.not_found": "प्रदान किए गए mac_address से कोई SwitchBot BLE डिवाइस मेल नहीं खाया।",
     "err.ambiguous_target": "प्रदान किए गए device_name से कई SwitchBot BLE डिवाइस मेल खाए।",
     "err.invalid_argument": "या तो mac_address या device_name आवश्यक है।",
@@ -262,7 +253,6 @@
   },
   "id": {
     "param.mac.description": "Filter alamat MAC.",
-    "param.fmt.description": "Format: json atau teks.",
     "err.not_found": "Tidak ada perangkat BLE SwitchBot yang cocok dengan mac_address yang diberikan.",
     "err.ambiguous_target": "Beberapa perangkat BLE SwitchBot cocok dengan device_name yang diberikan.",
     "err.invalid_argument": "Diperlukan mac_address atau device_name.",
@@ -291,7 +281,6 @@
   },
   "it": {
     "param.mac.description": "Filtro indirizzo MAC.",
-    "param.fmt.description": "Formato: json o text.",
     "err.not_found": "Nessun dispositivo SwitchBot BLE corrisponde al mac_address fornito.",
     "err.ambiguous_target": "Più dispositivi SwitchBot BLE corrispondono al device_name fornito.",
     "err.invalid_argument": "È richiesto mac_address o device_name.",
@@ -320,7 +309,6 @@
   },
   "ja": {
     "param.mac.description": "MACアドレスフィルター。",
-    "param.fmt.description": "形式: json または text。",
     "err.not_found": "指定された mac_address に一致する SwitchBot BLE デバイスはありませんでした。",
     "err.ambiguous_target": "複数の SwitchBot BLE デバイスが、指定された device_name と一致しました。",
     "err.invalid_argument": "mac_address または device_name のいずれかが必要です。",
@@ -349,7 +337,6 @@
   },
   "ko": {
     "param.mac.description": "MAC 주소 필터.",
-    "param.fmt.description": "형식: json 또는 text.",
     "err.not_found": "제공된 mac_address와 일치하는 SwitchBot BLE 장치가 없습니다.",
     "err.ambiguous_target": "제공된 device_name과 일치하는 SwitchBot BLE 장치가 여러 개 있습니다.",
     "err.invalid_argument": "mac_address 또는 device_name 중 하나가 필요합니다.",
@@ -378,7 +365,6 @@
   },
   "mn": {
     "param.mac.description": "MAC хаягийн шүүлтүүр.",
-    "param.fmt.description": "Гүйцэтгэх командууд.",
     "err.not_found": "Скан/холболтын хугацаа секундээр.",
     "err.ambiguous_target": "Өгөгдсөн mac_address-тай тохирох SwitchBot BLE төхөөрөмж олдсонгүй.",
     "err.invalid_argument": "Өгөгдсөн device_name-тай тохирох олон SwitchBot BLE төхөөрөмж олдлоо.",
@@ -407,7 +393,6 @@
   },
   "mr": {
     "param.mac.description": "MAC पत्ता फिल्टर.",
-    "param.fmt.description": "कार्यान्वित करण्यासाठी कमांड्स.",
     "err.not_found": "स्कॅन/कनेक्ट टाइमआउट सेकंदात.",
     "err.ambiguous_target": "प्रदान केलेल्या mac_address शी जुळणारे कोणतेही SwitchBot BLE डिव्हाइस सापडले नाही.",
     "err.invalid_argument": "प्रदान केलेल्या device_name शी अनेक SwitchBot BLE डिव्हाइसेस जुळली.",
@@ -436,7 +421,6 @@
   },
   "el": {
     "param.mac.description": "Φίλτρο διεύθυνσης MAC.",
-    "param.fmt.description": "Μορφή: json ή text.",
     "err.not_found": "Καμία συσκευή SwitchBot BLE δεν ταιριάζει με την παρεχόμενη mac_address.",
     "err.ambiguous_target": "Πολλές συσκευές SwitchBot BLE ταιριάζουν με το παρεχόμενο device_name.",
     "err.invalid_argument": "Απαιτείται είτε mac_address είτε device_name.",
@@ -465,7 +449,6 @@
   },
   "he": {
     "param.mac.description": "מסנן כתובת MAC.",
-    "param.fmt.description": "פורמט: json או text.",
     "err.not_found": "לא נמצא התקן SwitchBot BLE התואם ל-mac_address שסופק.",
     "err.ambiguous_target": "נמצאו מספר התקני SwitchBot BLE התואמים ל-device_name שסופק.",
     "err.invalid_argument": "נדרש mac_address או device_name.",
@@ -494,7 +477,6 @@
   },
   "hu": {
     "param.mac.description": "MAC-cím szűrő.",
-    "param.fmt.description": "Formátum: json vagy text.",
     "err.not_found": "Egy SwitchBot BLE eszköz sem felelt meg a megadott mac_address címnek.",
     "err.ambiguous_target": "Több SwitchBot BLE eszköz is megfelelt a megadott device_name névnek.",
     "err.invalid_argument": "Vagy a mac_address, vagy a device_name megadása kötelező.",
@@ -523,7 +505,6 @@
   },
   "ro": {
     "param.mac.description": "Filtru adresă MAC.",
-    "param.fmt.description": "Format: json sau text.",
     "err.not_found": "Niciun dispozitiv SwitchBot BLE nu corespunde mac_address furnizat.",
     "err.ambiguous_target": "Mai multe dispozitive SwitchBot BLE corespund device_name furnizat.",
     "err.invalid_argument": "Este necesar fie mac_address, fie device_name.",
@@ -552,7 +533,6 @@
   },
   "nb": {
     "param.mac.description": "MAC-adressefilter.",
-    "param.fmt.description": "Format: json eller tekst.",
     "err.not_found": "Ingen SwitchBot BLE-enhet samsvarte med den angitte mac_address.",
     "err.ambiguous_target": "Flere SwitchBot BLE-enheter samsvarte med den angitte device_name.",
     "err.invalid_argument": "Enten mac_address eller device_name er påkrevd.",
@@ -581,7 +561,6 @@
   },
   "nl": {
     "param.mac.description": "MAC-adresfilter.",
-    "param.fmt.description": "Formaat: json of text.",
     "err.not_found": "Geen SwitchBot BLE-apparaat gevonden dat overeenkomt met het opgegeven mac_address.",
     "err.ambiguous_target": "Meerdere SwitchBot BLE-apparaten komen overeen met de opgegeven device_name.",
     "err.invalid_argument": "Ofwel mac_address of device_name is vereist.",
@@ -610,7 +589,6 @@
   },
   "pl": {
     "param.mac.description": "Filtr adresu MAC.",
-    "param.fmt.description": "Format: json lub text.",
     "err.not_found": "Żadne urządzenie SwitchBot BLE nie pasuje do podanego mac_address.",
     "err.ambiguous_target": "Wiele urządzeń SwitchBot BLE pasuje do podanej nazwy device_name.",
     "err.invalid_argument": "Wymagane jest podanie mac_address lub device_name.",
@@ -639,7 +617,6 @@
   },
   "pt": {
     "param.mac.description": "Filtro de endereço MAC.",
-    "param.fmt.description": "Formato: json ou texto.",
     "err.not_found": "Nenhum dispositivo SwitchBot BLE correspondeu ao mac_address fornecido.",
     "err.ambiguous_target": "Vários dispositivos SwitchBot BLE corresponderam ao device_name fornecido.",
     "err.invalid_argument": "É necessário fornecer mac_address ou device_name.",
@@ -668,7 +645,6 @@
   },
   "pt_BR": {
     "param.mac.description": "Filtro de endereço MAC.",
-    "param.fmt.description": "Formato: json ou texto.",
     "err.not_found": "Nenhum dispositivo SwitchBot BLE correspondeu ao mac_address fornecido.",
     "err.ambiguous_target": "Múltiplos dispositivos SwitchBot BLE corresponderam ao device_name fornecido.",
     "err.invalid_argument": "É necessário fornecer mac_address ou device_name.",
@@ -697,7 +673,6 @@
   },
   "ru": {
     "param.mac.description": "Фильтр по MAC-адресу.",
-    "param.fmt.description": "Формат: json или text.",
     "err.not_found": "Устройство SwitchBot BLE с указанным mac_address не найдено.",
     "err.ambiguous_target": "Несколько устройств SwitchBot BLE соответствуют указанному device_name.",
     "err.invalid_argument": "Требуется указать mac_address или device_name.",
@@ -726,7 +701,6 @@
   },
   "sv": {
     "param.mac.description": "MAC-adressfilter.",
-    "param.fmt.description": "Format: json eller text.",
     "err.not_found": "Ingen SwitchBot BLE-enhet matchade den angivna mac_address.",
     "err.ambiguous_target": "Flera SwitchBot BLE-enheter matchade det angivna device_name.",
     "err.invalid_argument": "Antingen mac_address eller device_name krävs.",
@@ -755,7 +729,6 @@
   },
   "sw": {
     "param.mac.description": "Kichujio cha anwani ya MAC.",
-    "param.fmt.description": "Muundo: json au text.",
     "err.not_found": "Hakuna kifaa cha SwitchBot BLE kilicholingana na mac_address iliyotolewa.",
     "err.ambiguous_target": "Vifaa vingi vya SwitchBot BLE vinalingana na device_name iliyotolewa.",
     "err.invalid_argument": "Anwani ya MAC au jina la kifaa inahitajika.",
@@ -784,7 +757,6 @@
   },
   "th": {
     "param.mac.description": "MACアドレスフィルター。",
-    "param.fmt.description": "形式: json または text。",
     "err.not_found": "ไม่มีอุปกรณ์ SwitchBot BLE ที่ตรงกับ mac_address ที่ให้ไว้",
     "err.ambiguous_target": "อุปกรณ์ SwitchBot BLE หลายเครื่องตรงกับชื่ออุปกรณ์ที่ให้มา",
     "err.invalid_argument": "จำเป็นต้องมี mac_address หรือ device_name",
@@ -813,7 +785,6 @@
   },
   "tr": {
     "param.mac.description": "MAC adresi filtresi.",
-    "param.fmt.description": "Biçim: json veya text.",
     "err.not_found": "Sağlanan mac_address ile eşleşen SwitchBot BLE cihazı bulunamadı.",
     "err.ambiguous_target": "Sağlanan device_name ile birden fazla SwitchBot BLE cihazı eşleşti.",
     "err.invalid_argument": "mac_address veya device_name gereklidir.",
@@ -842,7 +813,6 @@
   },
   "uk": {
     "param.mac.description": "Фільтр MAC-адреси.",
-    "param.fmt.description": "Формат: json або text.",
     "err.not_found": "Жоден пристрій SwitchBot BLE не відповідає вказаній mac_address.",
     "err.ambiguous_target": "Кілька пристроїв SwitchBot BLE відповідають вказаній назві device_name.",
     "err.invalid_argument": "Потрібно вказати mac_address або device_name.",
@@ -871,7 +841,6 @@
   },
   "vi": {
     "param.mac.description": "Bộ lọc địa chỉ MAC.",
-    "param.fmt.description": "Định dạng: json hoặc text.",
     "err.not_found": "Không có thiết bị SwitchBot BLE nào khớp với mac_address đã cung cấp.",
     "err.ambiguous_target": "Nhiều thiết bị SwitchBot BLE khớp với device_name đã cung cấp.",
     "err.invalid_argument": "Cần có mac_address hoặc device_name.",
@@ -900,7 +869,6 @@
   },
   "zh_CN": {
     "param.mac.description": "MAC地址过滤器。",
-    "param.fmt.description": "格式：json或text。",
     "err.not_found": "没有匹配到提供的mac_address的SwitchBot BLE设备。",
     "err.ambiguous_target": "多个SwitchBot BLE设备匹配了提供的device_name。",
     "err.invalid_argument": "需要提供mac_address或device_name。",
@@ -929,7 +897,6 @@
   },
   "zh_TW": {
     "param.mac.description": "MAC 位址篩選。",
-    "param.fmt.description": "格式：json 或 text。",
     "err.not_found": "沒有 SwitchBot BLE 裝置符合提供的 mac_address。",
     "err.ambiguous_target": "有多個 SwitchBot BLE 裝置符合提供的 device_name。",
     "err.invalid_argument": "必須提供 mac_address 或 device_name。",
@@ -958,7 +925,6 @@
   },
   "fil": {
     "param.mac.description": "Filter ng MAC address.",
-    "param.fmt.description": "Format: json o text.",
     "err.not_found": "Walang SwitchBot BLE device ang tumugma sa ibinigay na mac_address.",
     "err.ambiguous_target": "Maramihang SwitchBot BLE device ang tumugma sa ibinigay na device_name.",
     "err.invalid_argument": "Kinakailangan ang alinman sa mac_address o device_name.",
@@ -987,7 +953,6 @@
   },
   "ms": {
     "param.mac.description": "Penapis alamat MAC.",
-    "param.fmt.description": "Format: json atau teks.",
     "err.not_found": "Tiada peranti SwitchBot BLE yang sepadan dengan mac_address yang diberikan.",
     "err.ambiguous_target": "Berbilang peranti SwitchBot BLE sepadan dengan nama_peranti yang disediakan.",
     "err.invalid_argument": "Sama ada mac_address atau device_name diperlukan.",
@@ -1016,7 +981,6 @@
   },
   "da": {
     "param.mac.description": "MAC adresse filter.",
-    "param.fmt.description": "Format: json eller tekst.",
     "err.not_found": "Ingen SwitchBot BLE-enhed matchede den angivne mac_address.",
     "err.ambiguous_target": "Flere SwitchBot BLE-enheder matchede det angivne enhedsnavn.",
     "err.invalid_argument": "Enten mac_adresse eller enhedsnavn er påkrævet.",
@@ -1045,7 +1009,6 @@
   },
   "nn": {
     "param.mac.description": "MAC-adressefilter.",
-    "param.fmt.description": "Format: json eller tekst.",
     "err.not_found": "Ingen SwitchBot BLE-enhet samsvarte med den oppgitte mac_adressen.",
     "err.ambiguous_target": "Flere SwitchBot BLE-enheter samsvarte med det angitte enhetsnavnet.",
     "err.invalid_argument": "Enten mac_address eller device_name kreves.",

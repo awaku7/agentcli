@@ -9,6 +9,7 @@ if TYPE_CHECKING:
     from ..util_tools import CommandResult
 
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 from .pybitchat_shared import (
     ensure_dependencies,
     is_chat_mode,
@@ -26,6 +27,9 @@ STATUS_LABEL = "tool:pybitchat_subscribe"
 
 TOOL_SPEC: dict[str, Any] = {
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "type": "function",
     "x_parallel_safe": False,
     "function": {
@@ -187,7 +191,7 @@ def _ensure_dependencies() -> bool:
     return ensure_dependencies()
 
 
-def run_tool(args: dict[str, Any]) -> str:
+def _run_tool_impl(args: dict[str, Any]) -> str:
     action = str(args.get("action") or "").strip()
     nickname = str(args.get("nickname") or "").strip()
     network = str(args.get("network") or "mainnet").strip()
@@ -630,6 +634,21 @@ def _auto_detect_position() -> tuple[float | None, float | None]:
         from .current_location_tool import run_tool as _gps
 
         raw = _gps({})
+        # current_location returns the standard envelope: coordinates
+        # are data in d, with the markdown rendering kept in d.text.
+        try:
+            _env = json.loads(raw)
+        except (TypeError, ValueError):
+            _env = None
+        if isinstance(_env, dict) and isinstance(_env.get("d"), dict):
+            _d = _env["d"]
+            if (
+                _env.get("ok")
+                and _d.get("lat") is not None
+                and _d.get("lon") is not None
+            ):
+                return float(_d["lat"]), float(_d["lon"])
+            raw = str(_d.get("text") or "")
         # Parse a markdown table: "**Latitude**: 34.654"
         lat_m = _re.search(r"\*\*(?:\u7def\u5ea6|Latitude)\*\*:?\s*([\d.-]+)", raw)
         lng_m = _re.search(r"\*\*(?:\u7d4c\u5ea6|Longitude)\*\*:?\s*([\d.-]+)", raw)
@@ -1248,3 +1267,38 @@ CMD_SPECS = [
         ),
     },
 ]
+
+
+def run_tool(args: dict[str, Any]) -> str:
+    """Tool boundary: convert the implementation's payload to the envelope."""
+    raw = _run_tool_impl(args)
+    payload = json.loads(raw)
+    if "ok" in payload and "msg" in payload:
+        # Already an envelope (an early validation return).
+        return raw
+    message = payload.get("message")
+    data = {
+        key: value
+        for key, value in payload.items()
+        if key not in ("ok", "error")
+        and not (key == "message" and isinstance(message, str))
+    }
+    if payload.get("ok", True):
+        summary = message if isinstance(message, str) and message else "ok"
+        return make_std_response(True, summary, data)
+    error = payload.get("error")
+    code = ""
+    if isinstance(error, dict):
+        summary = str(error.get("message") or "")
+        code = str(error.get("code") or "")
+        data["error"] = error
+    elif error is not None:
+        summary = message if isinstance(message, str) and message else str(error)
+    else:
+        summary = message if isinstance(message, str) else ""
+    status = None
+    if code == "invalid_argument":
+        status = "invalid_args"
+    elif code == "timeout":
+        status = "timeout"
+    return make_std_response(False, summary or "error", data, status=status)

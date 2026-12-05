@@ -1,6 +1,16 @@
 from __future__ import annotations
 
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
+
+
+class _SearchError(Exception):
+    """Internal: carries a user-facing search failure out of the helpers."""
+
+    def __init__(self, message: str, status: str | None = None) -> None:
+        super().__init__(message)
+        self.status = status
+
 
 _ = make_tool_translator(__file__)
 
@@ -650,15 +660,19 @@ def _semantic_search_bm25(
         conn.commit()
 
     if chunk_count == 0:
-        return _(
-            "err.no_index",
-            default="Error: No indexed vectors found. Run index_files first.",
+        raise _SearchError(
+            _(
+                "err.no_index",
+                default="Error: No indexed vectors found. Run index_files first.",
+            )
         )
 
     # Tokenize query
     query_tokens = _bm25_tokenize(query)
     if not query_tokens:
-        return _("err.vec_fail", default="Error: Failed to vectorize the query.")
+        raise _SearchError(
+            _("err.vec_fail", default="Error: Failed to vectorize the query.")
+        )
 
     with _DB_LOCK:
         conn = sqlite3.connect(db_path, timeout=30)
@@ -772,9 +786,13 @@ def semantic_search_files(
 
     root_abs = os.path.abspath(root_path)
     if not os.path.isdir(root_abs):
-        return _(
-            "err.dir_not_found", default="Error: Directory not found: {root_path}"
-        ).format(root_path=root_path)
+        raise _SearchError(
+            _(
+                "err.dir_not_found",
+                default="Error: Directory not found: {root_path}",
+            ).format(root_path=root_path),
+            status="invalid_args",
+        )
 
     db_path = _get_db_path(root_abs)
 
@@ -822,14 +840,18 @@ def semantic_search_files(
         conn.close()
 
     if vector_count == 0:
-        return _(
-            "err.no_index",
-            default="Error: No indexed vectors found. Run index_files first.",
+        raise _SearchError(
+            _(
+                "err.no_index",
+                default="Error: No indexed vectors found. Run index_files first.",
+            )
         )
 
     query_vec = _get_embedding(query)
     if not query_vec:
-        return _("err.vec_fail", default="Error: Failed to vectorize the query.")
+        raise _SearchError(
+            _("err.vec_fail", default="Error: Failed to vectorize the query.")
+        )
 
     with _DB_LOCK:
         conn = sqlite3.connect(db_path, timeout=30)
@@ -894,12 +916,22 @@ def run_tool(args: dict[str, Any]) -> str:
     _ensure_numpy()
     query = args.get("query")
     if not query:
-        return _("err.query_required", default="Error: query is required.")
-    return semantic_search_files(
-        query,
-        args.get("root_path", "."),
-        args.get("file_pattern", "*.md,*.txt,*.py"),
-        args.get("top_k", 5),
+        return make_std_response(
+            False,
+            _("err.query_required", default="Error: query is required."),
+            status="invalid_args",
+        )
+    try:
+        _text = semantic_search_files(
+            query,
+            args.get("root_path", "."),
+            args.get("file_pattern", "*.md,*.txt,*.py"),
+            args.get("top_k", 5),
+        )
+    except _SearchError as e:
+        return make_std_response(False, str(e), status=e.status)
+    return make_std_response(
+        True, _text.splitlines()[0] if _text else "", {"text": _text}
     )
 
 
@@ -909,6 +941,9 @@ else:
     TOOL_SPEC = {
         "type": "function",
         "tool_level": 1,
+        # "std": every run_tool return is a standard-envelope JSON object
+        # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+        "std": 1,
         "function": {
             "name": "semantic_search_files",
             "description": _(

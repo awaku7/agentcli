@@ -17,12 +17,17 @@ def test_session_resume_is_exclusive_and_requests_round_stop(monkeypatch):
     def run_tool(name, args):
         calls.append(name)
         if name == "session_resume":
+            # The migrated tool returns the standard envelope: the
+            # payload fields live under "d", not at the top level.
             return json.dumps(
                 {
                     "ok": True,
-                    "status": "queued",
-                    "control_transfer": True,
-                    "session_id": "yesterday-session",
+                    "msg": "ok",
+                    "d": {
+                        "status": "queued",
+                        "control_transfer": True,
+                        "session_id": "yesterday-session",
+                    },
                 }
             )
         raise AssertionError(f"unexpected stale-session tool execution: {name}")

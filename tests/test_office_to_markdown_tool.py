@@ -38,8 +38,8 @@ def test_converts_docx(repo_tmp_path: Path) -> None:
 
     result = load_result(run_tool({"input_path": str(path)}))
     assert result["ok"] is True
-    assert "# Title" in result["markdown"]
-    assert "| A | B |" in result["markdown"]
+    assert "# Title" in result["d"]["markdown"]
+    assert "| A | B |" in result["d"]["markdown"]
 
 
 def test_converts_xlsx(repo_tmp_path: Path, monkeypatch) -> None:
@@ -110,5 +110,5 @@ def test_converts_pptx(repo_tmp_path: Path) -> None:
 
     result = load_result(run_tool({"input_path": str(path), "include_notes": False}))
     assert result["ok"] is True
-    assert "## Slide 1" in result["markdown"]
-    assert "Slide title" in result["markdown"]
+    assert "## Slide 1" in result["d"]["markdown"]
+    assert "Slide title" in result["d"]["markdown"]

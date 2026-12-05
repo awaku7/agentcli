@@ -19,6 +19,17 @@ from uagent.runtime.local_messaging import (
 from uagent.tools import local_messaging_tool
 
 
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 def test_local_messaging_tool_is_loadable_on_demand() -> None:
     from uagent.tools._tool_load_util import is_tool_loadable
 
@@ -95,11 +106,11 @@ def test_local_messaging_tool_lists_opted_in_peers_and_sends(
         ),
     )
 
-    listed = json.loads(local_messaging_tool.run_tool({"action": "list"}))
+    listed = _payload(local_messaging_tool.run_tool({"action": "list"}))
     assert listed["ok"] is True, listed
     assert [peer["endpoint_id"] for peer in listed["peers"]] == ["peer"]
 
-    sent = json.loads(
+    sent = _payload(
         local_messaging_tool.run_tool(
             {"action": "send", "recipient": "peer", "message": "hello"}
         )
@@ -115,7 +126,7 @@ def test_local_messaging_tool_fails_closed_when_not_opted_in(monkeypatch) -> Non
         "_store_for_active_endpoint",
         lambda: (None, None, "cli:pid"),
     )
-    result = json.loads(local_messaging_tool.run_tool({"action": "list"}))
+    result = _payload(local_messaging_tool.run_tool({"action": "list"}))
     assert result["ok"] is False
     assert result["error"]["code"] == "LOCAL_MESSAGING_DISABLED"
 
@@ -134,7 +145,7 @@ def test_local_messaging_tool_rejects_unknown_peer(tmp_path, monkeypatch) -> Non
             "sender",
         ),
     )
-    result = json.loads(
+    result = _payload(
         local_messaging_tool.run_tool(
             {"action": "send", "recipient": "not-a-peer", "message": "hello"}
         )
@@ -178,7 +189,7 @@ def test_a2a_inbox_is_explicit_and_returns_untrusted_messages(
         lambda: SimpleNamespace(entry_point="a2a"),
     )
 
-    result = json.loads(local_messaging_tool.run_tool({"action": "inbox"}))
+    result = _payload(local_messaging_tool.run_tool({"action": "inbox"}))
     assert result["ok"] is True
     assert len(result["messages"]) == 1
     assert result["messages"][0]["message_id"] == status_id
@@ -216,7 +227,7 @@ def test_non_a2a_inbox_action_is_rejected(tmp_path, monkeypatch) -> None:
         lambda: (runtime, store, "cli"),
     )
 
-    result = json.loads(local_messaging_tool.run_tool({"action": "inbox"}))
+    result = _payload(local_messaging_tool.run_tool({"action": "inbox"}))
     assert result["ok"] is False
     assert result["error"]["code"] == "INBOX_UNAVAILABLE"
 
@@ -259,7 +270,7 @@ def test_cli_endpoint_natural_tool_list_and_send(tmp_path, monkeypatch) -> None:
             workdir=str(tmp_path),
             purpose="peer task",
         )
-        result = json.loads(
+        result = _payload(
             local_messaging_tool.run_tool(
                 {"action": "list", "purpose": "Implement peer status sharing"}
             )
@@ -271,7 +282,7 @@ def test_cli_endpoint_natural_tool_list_and_send(tmp_path, monkeypatch) -> None:
         assert str(tmp_path) in result["peers"][0]["workdir"]
         assert "peer task" in result["peers"][0]["purpose"]
         assert "---BEGIN_UAGENT_EXTERNAL_CONTENT---" in result["peers"][0]["purpose"]
-        sent = json.loads(
+        sent = _payload(
             local_messaging_tool.run_tool(
                 {"action": "send", "recipient": "peer", "message": "hello"}
             )

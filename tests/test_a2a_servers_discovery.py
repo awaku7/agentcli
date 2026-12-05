@@ -19,6 +19,18 @@ from uagent.a2a.discovery import EXTENSION_URI, SSDP_SERVICE_TYPE
 from uagent.auth.credential_store import InMemoryCredentialStore
 from uagent.tools import a2a_servers_tool
 
+
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 EXAMPLE_UUID = "3f6b2c90-6f5f-4c1e-9d3a-2b7f0a1c8e55"
 
 
@@ -90,11 +102,11 @@ def tool_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
 
 
 def _run(args: dict) -> dict:
-    return json.loads(a2a_servers_tool.run_tool(args))
+    return _payload(a2a_servers_tool.run_tool(args))
 
 
 def _registry(tmp_path: Path) -> dict:
-    return json.loads((tmp_path / "a2a" / "a2a_servers.json").read_text())
+    return _payload((tmp_path / "a2a" / "a2a_servers.json").read_text())
 
 
 def test_register_stores_a_credential_reference_only(tool_env) -> None:
@@ -588,7 +600,7 @@ def test_register_follows_a_move_and_rearms_first_use(
     _base_url, _store, tmp_path = tool_env
     registered = _register(tool_env)
     registry_path = tmp_path / "a2a" / "a2a_servers.json"
-    cfg = json.loads(registry_path.read_text())
+    cfg = _payload(registry_path.read_text())
     cfg["servers"][0]["verified"] = True
     registry_path.write_text(json.dumps(cfg))
 
@@ -663,17 +675,13 @@ def _send_env(tool_env, monkeypatch: pytest.MonkeyPatch):
 def test_first_use_verifies_once_then_sends(tool_env, monkeypatch) -> None:
     a2a_send_tool, tmp_path = _send_env(tool_env, monkeypatch)
 
-    result = json.loads(
-        a2a_send_tool.run_tool({"profile": "uagent", "message": "hello"})
-    )
+    result = _payload(a2a_send_tool.run_tool({"profile": "uagent", "message": "hello"}))
     assert result["ok"] is True
     assert sum(i.extended_calls for i in _FakeA2AClient.instances) == 1
     entry = _registry(tmp_path)["servers"][0]
     assert entry["verified"] is True
 
-    result = json.loads(
-        a2a_send_tool.run_tool({"profile": "uagent", "message": "again"})
-    )
+    result = _payload(a2a_send_tool.run_tool({"profile": "uagent", "message": "again"}))
     assert result["ok"] is True
     # The second use does not verify again.
     assert sum(i.extended_calls for i in _FakeA2AClient.instances) == 1
@@ -690,16 +698,14 @@ def test_first_use_does_not_verify_a_reregistered_profile(
     class _MovingClient(_FakeA2AClient):
         def get_extended_agent_card(self) -> dict:
             registry_path = tmp_path / "a2a" / "a2a_servers.json"
-            cfg = json.loads(registry_path.read_text())
+            cfg = _payload(registry_path.read_text())
             cfg["servers"][0]["base_url"] = "http://192.0.2.10:8765"
             cfg["servers"][0]["verified"] = False
             registry_path.write_text(json.dumps(cfg))
             return super().get_extended_agent_card()
 
     monkeypatch.setattr("uagent.a2a.client.A2AClient", _MovingClient)
-    result = json.loads(
-        a2a_send_tool.run_tool({"profile": "uagent", "message": "hello"})
-    )
+    result = _payload(a2a_send_tool.run_tool({"profile": "uagent", "message": "hello"}))
     assert result["ok"] is True
     entry = _registry(tmp_path)["servers"][0]
     assert entry["base_url"] == "http://192.0.2.10:8765"
@@ -710,9 +716,7 @@ def test_first_use_failure_blocks_the_send(tool_env, monkeypatch) -> None:
     a2a_send_tool, _tmp = _send_env(tool_env, monkeypatch)
     _FakeA2AClient.extended_error = RuntimeError("401 Unauthorized")
 
-    result = json.loads(
-        a2a_send_tool.run_tool({"profile": "uagent", "message": "hello"})
-    )
+    result = _payload(a2a_send_tool.run_tool({"profile": "uagent", "message": "hello"}))
     assert result["ok"] is False
     assert "First-use verification failed" in result["detail"]
     assert all(not i.sent for i in _FakeA2AClient.instances)
@@ -797,9 +801,7 @@ def test_first_use_rejects_a_card_naming_another_agent(tool_env, monkeypatch) ->
         base_url, uuid="11111111-2222-4333-8444-555555555555"
     )
 
-    result = json.loads(
-        a2a_send_tool.run_tool({"profile": "uagent", "message": "hello"})
-    )
+    result = _payload(a2a_send_tool.run_tool({"profile": "uagent", "message": "hello"}))
     assert result["ok"] is False
     assert "First-use verification failed" in result["detail"]
     assert all(not i.sent for i in _FakeA2AClient.instances)

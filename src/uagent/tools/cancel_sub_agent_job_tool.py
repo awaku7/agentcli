@@ -12,6 +12,9 @@ _ = make_tool_translator(__file__)
 TOOL_SPEC: dict[str, Any] = {
     "type": "function",
     "tool_level": 0,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "function": {
         "name": "cancel_sub_agent_job",
         "description": _(
@@ -52,7 +55,7 @@ TOOL_SPEC: dict[str, Any] = {
 }
 
 
-def run_tool(args: dict[str, Any]) -> str:
+def _run_tool_impl(args: dict[str, Any]) -> str:
     runtime = get_job_runtime()
     if runtime is None:
         return blocked("foreground_main_agent_only")
@@ -62,3 +65,10 @@ def run_tool(args: dict[str, Any]) -> str:
         return blocked("invalid_job_id")
     reason = str(args.get("reason") or "cancelled by Main Agent")
     return json_result(manager.cancel(owner=owner, job_id=job_id, reason=reason))
+
+
+def run_tool(args: dict[str, Any]) -> str:
+    """Tool boundary: map the job payload to the standard envelope."""
+    from ._sub_agent_job_tools_common import std_envelope
+
+    return std_envelope(_run_tool_impl(args))

@@ -52,7 +52,9 @@ def test_change_workdir_confirm_false(
     old = Path.cwd()
     try:
         out = change_workdir({"new_dir": str(repo_tmp_path), "confirm": False})
-        assert Path(out).resolve() == repo_tmp_path.resolve()
+        payload = json.loads(out)
+        assert payload["ok"] is True
+        assert Path(payload["d"]["path"]).resolve() == repo_tmp_path.resolve()
         assert Path.cwd().resolve() == repo_tmp_path.resolve()
     finally:
         os.chdir(old)
@@ -81,11 +83,9 @@ def test_change_workdir_confirm_true_accepts_y(
     try:
         out = change_workdir({"new_dir": str(repo_tmp_path), "confirm": True})
         payload = _loads_json(out)
-        # change_workdir returns json when cancelled, plain path otherwise
-        assert payload.get("cancelled") is True  # if this happens, the stub isn't used
-        raise AssertionError("unexpected cancellation")
-    except json.JSONDecodeError:
-        # expected: returns the new cwd as string
+        # The envelope reports the new cwd; a cancelled confirmation
+        # would come back with st "cx" instead.
+        assert payload.get("ok") is True
         assert Path.cwd().resolve() == repo_tmp_path.resolve()
     finally:
         os.chdir(old)

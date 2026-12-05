@@ -6,12 +6,23 @@ from pathlib import Path
 import pytest
 
 
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 def _run_delete_file(args: dict) -> dict:
     from uagent.tools.delete_file_tool import run_tool
 
     out = run_tool(args)
     assert isinstance(out, str)
-    return json.loads(out)
+    return _payload(out)
 
 
 def test_delete_file_glob_dry_run_lists_matches(repo_tmp_path: Path) -> None:

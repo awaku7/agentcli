@@ -579,9 +579,20 @@ def claude_chat_with_tools(
                         catalog_result = json.loads(result_content)
                     except Exception:
                         catalog_result = None
+                    # tool_catalog now returns the standard envelope:
+                    # the catalog rows live in the payload ("d"), not at
+                    # the top level (legacy results used "data" or the
+                    # top level itself).
+                    catalog_payload = catalog_result
+                    if isinstance(catalog_result, dict):
+                        for _payload_key in ("d", "data"):
+                            _payload = catalog_result.get(_payload_key)
+                            if isinstance(_payload, dict):
+                                catalog_payload = _payload
+                                break
                     rows = (
-                        catalog_result.get("tools")
-                        if isinstance(catalog_result, dict)
+                        catalog_payload.get("tools")
+                        if isinstance(catalog_payload, dict)
                         else None
                     )
                     declared_names = {

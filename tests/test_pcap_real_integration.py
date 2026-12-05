@@ -6,6 +6,17 @@ from pathlib import Path
 import pytest
 
 
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 def _write_fixture(path: Path) -> None:
     pytest.importorskip("scapy.all")
     from scapy.all import IP, TCP, PcapWriter, Raw
@@ -36,10 +47,10 @@ def test_real_pcap_summary_and_flows(tmp_path: Path) -> None:
     source = tmp_path / "real.pcap"
     _write_fixture(source)
 
-    summary = json.loads(
+    summary = _payload(
         pcap_analyze_tool.run_tool({"pcap_path": str(source), "operation": "summary"})
     )
-    flows = json.loads(
+    flows = _payload(
         pcap_analyze_tool.run_tool({"pcap_path": str(source), "operation": "flows"})
     )
 
@@ -57,7 +68,7 @@ def test_real_pcap_detects_retransmission(tmp_path: Path) -> None:
     source = tmp_path / "real.pcap"
     _write_fixture(source)
 
-    result = json.loads(
+    result = _payload(
         pcap_analyze_tool.run_tool(
             {
                 "pcap_path": str(source),

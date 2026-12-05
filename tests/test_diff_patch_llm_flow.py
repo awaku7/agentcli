@@ -58,14 +58,14 @@ def test_diff_then_patch_roundtrip(repo_tmp_path: Path) -> None:
         }
     )
     assert diff_result["ok"] is True
-    patch_text: str = diff_result["diff"]
+    patch_text: str = diff_result["d"]["diff"]
     assert "+earth" in patch_text
     assert "-world" in patch_text
 
     fixed_patch = _normalize_patch_target(patch_text, str(original))
     patch_result = _run_patch({"patch_text": fixed_patch, "dry_run": False})
-    assert patch_result["ok"] is True, patch_result.get("summary", "")
-    assert patch_result["total_applied"] == 1
+    assert patch_result["ok"] is True, patch_result.get("msg", "")
+    assert patch_result["d"]["total_applied"] == 1
     assert original.read_text(encoding="utf-8") == "hello\nearth\n"
 
 
@@ -84,7 +84,7 @@ def test_patch_multi_hunk(repo_tmp_path: Path) -> None:
     )
     result = _run_patch({"patch_text": patch, "dry_run": False})
     assert result["ok"] is True
-    assert result["total_applied"] == 2
+    assert result["d"]["total_applied"] == 2
     content = f.read_text(encoding="utf-8")
     assert "line2_modified" in content
     assert "line5_modified" in content
@@ -99,7 +99,7 @@ def test_patch_dry_run_preserves_file(repo_tmp_path: Path) -> None:
     patch = "--- a/{f}\n+++ b/{f}\n@@ -1 +1 @@\n-before\n+after\n".format(f=f)
     result = _run_patch({"patch_text": patch, "dry_run": True})
     assert result["ok"] is True
-    assert result["dry_run"] is True
+    assert result["d"]["dry_run"] is True
     assert f.read_text(encoding="utf-8") == "before\n"
 
 
@@ -115,8 +115,8 @@ def test_llm_style_patch_add_remove(repo_tmp_path: Path) -> None:
     ).format(f=f)
     result = _run_patch({"patch_text": patch, "dry_run": False})
     assert result["ok"] is True
-    assert result["total_added"] == 2
-    assert result["total_removed"] == 1
+    assert result["d"]["total_added"] == 2
+    assert result["d"]["total_removed"] == 1
     content = f.read_text(encoding="utf-8")
     assert "date" in content and "banana" not in content
 
@@ -135,7 +135,7 @@ def test_patch_multiple_files(repo_tmp_path: Path) -> None:
     ).format(f1=f1, f2=f2)
     result = _run_patch({"patch_text": patch, "dry_run": False})
     assert result["ok"] is True
-    assert len(result["files"]) == 2
+    assert len(result["d"]["files"]) == 2
     assert f1.read_text(encoding="utf-8") == "aaa_modified\n"
     assert f2.read_text(encoding="utf-8") == "bbb_modified\n"
 
@@ -183,7 +183,7 @@ def test_diff_json_mode_then_patch(repo_tmp_path: Path) -> None:
         }
     )
     assert diff_result["ok"] is True
-    assert len(diff_result["hunks"]) >= 1
+    assert len(diff_result["d"]["hunks"]) >= 1
 
     diff_result2 = _run_diff(
         {
@@ -192,7 +192,7 @@ def test_diff_json_mode_then_patch(repo_tmp_path: Path) -> None:
             "mode": "unified",
         }
     )
-    fixed_patch = _normalize_patch_target(diff_result2["diff"], str(original))
+    fixed_patch = _normalize_patch_target(diff_result2["d"]["diff"], str(original))
     patch_result = _run_patch({"patch_text": fixed_patch, "dry_run": False})
     assert patch_result["ok"] is True
     assert original.read_text(encoding="utf-8") == '{"a": 1, "b": 3}\n'
@@ -208,8 +208,8 @@ def test_diff_identical_files_empty_patch(repo_tmp_path: Path) -> None:
     f2.write_text("content\n", encoding="utf-8")
     diff_result = _run_diff({"path1": str(f), "path2": str(f2)})
     assert diff_result["ok"] is True
-    assert diff_result["diff"] == ""
-    assert diff_result["identical"] is True
+    assert diff_result["d"]["diff"] == ""
+    assert diff_result["d"]["identical"] is True
     patch_result = _run_patch({"patch_text": "", "dry_run": False})
     assert patch_result["ok"] is False
 
@@ -239,7 +239,7 @@ def test_patch_clear_file(repo_tmp_path: Path) -> None:
     ).format(f=f)
     result = _run_patch({"patch_text": patch, "dry_run": False})
     assert result["ok"] is True
-    assert result["total_removed"] == 3
+    assert result["d"]["total_removed"] == 3
     assert f.read_text(encoding="utf-8") == ""
 
 
@@ -275,9 +275,9 @@ def test_diff_summary_stats(repo_tmp_path: Path) -> None:
         }
     )
     assert diff_result["ok"] is True
-    assert diff_result["added_lines"] == 2
-    assert diff_result["removed_lines"] == 2
-    assert diff_result["hunks"] == 2
+    assert diff_result["d"]["added_lines"] == 2
+    assert diff_result["d"]["removed_lines"] == 2
+    assert diff_result["d"]["hunks"] == 2
 
 
 # ---------------------------------------------------------------------------
@@ -289,7 +289,7 @@ def test_patch_nonexistent_file(repo_tmp_path: Path) -> None:
     )
     result = _run_patch({"patch_text": patch, "dry_run": False})
     assert result["ok"] is False
-    files = result.get("files", [])
+    files = result.get("d", {}).get("files", [])
     assert any(f.get("error") for f in files)
 
 
@@ -307,7 +307,7 @@ def test_diff_text_mode_then_patch(repo_tmp_path: Path) -> None:
         }
     )
     assert diff_result["ok"] is True
-    fixed_patch = _normalize_patch_target(diff_result["diff"], str(f))
+    fixed_patch = _normalize_patch_target(diff_result["d"]["diff"], str(f))
     patch_result = _run_patch({"patch_text": fixed_patch, "dry_run": False})
     assert patch_result["ok"] is True
     assert f.read_text(encoding="utf-8") == "hello\nworld\n"
@@ -330,7 +330,7 @@ def test_diff_patch_crlf_roundtrip(repo_tmp_path: Path) -> None:
         }
     )
     assert diff_result["ok"] is True
-    fixed_patch = _normalize_patch_target(diff_result["diff"], str(original))
+    fixed_patch = _normalize_patch_target(diff_result["d"]["diff"], str(original))
     patch_result = _run_patch(
         {
             "patch_text": fixed_patch,
@@ -373,8 +373,8 @@ def test_diff_zero_context_lines(repo_tmp_path: Path) -> None:
         }
     )
     assert result["ok"] is True
-    assert "-remove" in result["diff"]
-    assert "+added" in result["diff"]
+    assert "-remove" in result["d"]["diff"]
+    assert "+added" in result["d"]["diff"]
 
 
 # ---------------------------------------------------------------------------
@@ -394,7 +394,10 @@ def test_diff_max_lines_one(repo_tmp_path: Path) -> None:
     )
     assert result["ok"] is True
     # truncated marker が含まれていることを確認
-    assert "[diff" in result["diff"].lower() or "truncat" in result["diff"].lower()
+    assert (
+        "[diff" in result["d"]["diff"].lower()
+        or "truncat" in result["d"]["diff"].lower()
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -407,11 +410,11 @@ def test_diff_one_empty_file(repo_tmp_path: Path) -> None:
     f2.write_text("content\n", encoding="utf-8")
     result = _run_diff({"path1": str(f1), "path2": str(f2)})
     assert result["ok"] is True
-    assert result["added_lines"] == 1
-    assert result["removed_lines"] == 0
+    assert result["d"]["added_lines"] == 1
+    assert result["d"]["removed_lines"] == 0
     result2 = _run_diff({"path1": str(f2), "path2": str(f1)})
-    assert result2["added_lines"] == 0
-    assert result2["removed_lines"] == 1
+    assert result2["d"]["added_lines"] == 0
+    assert result2["d"]["removed_lines"] == 1
 
 
 # ---------------------------------------------------------------------------
@@ -424,8 +427,8 @@ def test_diff_both_empty(repo_tmp_path: Path) -> None:
     f2.write_text("", encoding="utf-8")
     result = _run_diff({"path1": str(f1), "path2": str(f2)})
     assert result["ok"] is True
-    assert result["identical"] is True
-    assert result["diff"] == ""
+    assert result["d"]["identical"] is True
+    assert result["d"]["diff"] == ""
 
 
 # ---------------------------------------------------------------------------
@@ -492,5 +495,5 @@ def test_diff_ignore_whitespace_only(repo_tmp_path: Path) -> None:
         }
     )
     assert result["ok"] is True
-    assert result["identical"] is True
-    assert result["diff"] == ""
+    assert result["d"]["identical"] is True
+    assert result["d"]["diff"] == ""

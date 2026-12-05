@@ -172,6 +172,20 @@ def build_xai_messages(
     return instructions_str, xai_msgs
 
 
+def _tool_result_payload(result: dict[str, Any]) -> dict[str, Any]:
+    """Return a tool result's payload dict.
+
+    Management tools (tool_catalog / tool_load) now return the standard
+    envelope, whose payload lives under "d" (legacy results used "data"
+    or carried the fields at the top level).
+    """
+    for key in ("d", "data"):
+        payload = result.get(key)
+        if isinstance(payload, dict):
+            return payload
+    return result
+
+
 def build_xai_tools(
     send_tools_this_round: bool,
     call_messages: Optional[list[dict[str, Any]]] = None,
@@ -259,11 +273,12 @@ def build_xai_tools(
                     if content:
                         result = json.loads(content)
                         if isinstance(result, dict):
+                            payload = _tool_result_payload(result)
                             # tool_load result: {"name": "tool_name", "loaded": true, ...}
-                            if result.get("name"):
-                                loaded_names.add(result["name"])
+                            if payload.get("name"):
+                                loaded_names.add(payload["name"])
                             # tool_catalog auto_loaded: {"auto_loaded": "tool_name", ...}
-                            auto_loaded = result.get("auto_loaded")
+                            auto_loaded = payload.get("auto_loaded")
                             if auto_loaded and isinstance(auto_loaded, str):
                                 loaded_names.add(auto_loaded)
                 except Exception:

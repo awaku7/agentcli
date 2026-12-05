@@ -3,6 +3,17 @@ from __future__ import annotations
 import json
 
 
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 def test_udp_send_defaults_to_dry_run(monkeypatch) -> None:
     from uagent.tools import packet_send_tool
 
@@ -11,7 +22,7 @@ def test_udp_send_defaults_to_dry_run(monkeypatch) -> None:
 
     monkeypatch.setattr(packet_send_tool.socket, "socket", fail_socket)
 
-    result = json.loads(
+    result = _payload(
         packet_send_tool.run_tool(
             {
                 "action": "udp_send",
@@ -48,7 +59,7 @@ def test_udp_send_can_be_mocked(monkeypatch) -> None:
     monkeypatch.setattr(packet_send_tool.socket, "socket", lambda *args, **kwargs: fake)
 
     with dispatched_tool("packet_send", approved=True):
-        result = json.loads(
+        result = _payload(
             packet_send_tool.run_tool(
                 {
                     "action": "udp_send",
@@ -71,7 +82,7 @@ def test_udp_send_can_be_mocked(monkeypatch) -> None:
 def test_send_rejects_excessive_count() -> None:
     from uagent.tools import packet_send_tool
 
-    result = json.loads(
+    result = _payload(
         packet_send_tool.run_tool(
             {
                 "action": "udp_send",

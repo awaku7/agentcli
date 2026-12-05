@@ -6,6 +6,16 @@ GraphRAG (Graph + Vector hybrid retrieval) for local files.
 
 from __future__ import annotations
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
+
+
+class _SearchError(Exception):
+    """Internal: carries a user-facing search failure out of the helpers."""
+
+    def __init__(self, message: str, status: str | None = None) -> None:
+        super().__init__(message)
+        self.status = status
+
 
 _ = make_tool_translator(__file__)
 
@@ -905,9 +915,13 @@ def graph_rag_search(
         return ""
     root_abs = os.path.abspath(root_path)
     if not os.path.isdir(root_abs):
-        return _(
-            "err.dir_not_found", default="Error: Directory not found: {root_path}"
-        ).format(root_path=root_path)
+        raise _SearchError(
+            _(
+                "err.dir_not_found",
+                default="Error: Directory not found: {root_path}",
+            ).format(root_path=root_path),
+            status="invalid_args",
+        )
 
     db_path = vec_tool._get_db_path(root_abs)
     vec_tool._init_db(db_path)
@@ -1033,19 +1047,29 @@ def graph_rag_search(
 def run_tool(args: dict[str, Any]) -> str:
     query = args.get("query")
     if not query:
-        return _("err.query_required", default="Error: query is required.")
+        return make_std_response(
+            False,
+            _("err.query_required", default="Error: query is required."),
+            status="invalid_args",
+        )
 
-    return graph_rag_search(
-        query=str(query),
-        root_path=str(args.get("root_path", ".")),
-        file_pattern=str(
-            args.get("file_pattern", "*.md,*.txt,*.py,*.pdf,*.pptx,*.xlsx")
-        ),
-        top_k_vector=int(args.get("top_k_vector", 5)),
-        top_k_graph=int(args.get("top_k_graph", 5)),
-        hops=int(args.get("hops", 2)),
-        chunk_size=int(args.get("chunk_size", 800)),
-        overlap=int(args.get("overlap", 150)),
+    try:
+        _text = graph_rag_search(
+            query=str(query),
+            root_path=str(args.get("root_path", ".")),
+            file_pattern=str(
+                args.get("file_pattern", "*.md,*.txt,*.py,*.pdf,*.pptx,*.xlsx")
+            ),
+            top_k_vector=int(args.get("top_k_vector", 5)),
+            top_k_graph=int(args.get("top_k_graph", 5)),
+            hops=int(args.get("hops", 2)),
+            chunk_size=int(args.get("chunk_size", 800)),
+            overlap=int(args.get("overlap", 150)),
+        )
+    except _SearchError as e:
+        return make_std_response(False, str(e), status=e.status)
+    return make_std_response(
+        True, _text.splitlines()[0] if _text else "", {"text": _text}
     )
 
 
@@ -1055,6 +1079,9 @@ else:
     TOOL_SPEC = {
         "type": "function",
         "tool_level": 1,
+        # "std": every run_tool return is a standard-envelope JSON object
+        # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+        "std": 1,
         "function": {
             "name": "graph_rag_search",
             "description": _(

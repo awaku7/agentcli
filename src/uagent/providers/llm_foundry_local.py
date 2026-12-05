@@ -438,9 +438,25 @@ def _latest_tool_message_after_user(messages: Any) -> Mapping[str, Any] | None:
     return None
 
 
+def _unwrap_tool_result_payload(
+    parsed: dict[str, Any],
+) -> dict[str, Any]:
+    """Return a tool result's payload dict.
+
+    Management tools (tool_catalog / tool_load) now return the standard
+    envelope, whose payload lives under "d" (legacy results used "data"
+    or carried the fields at the top level).
+    """
+    for key in ("d", "data"):
+        payload = parsed.get(key)
+        if isinstance(payload, dict):
+            return payload
+    return parsed
+
+
 def _decode_tool_result(content: Any) -> dict[str, Any] | None:
     if isinstance(content, Mapping):
-        return dict(content)
+        return _unwrap_tool_result_payload(dict(content))
     if not isinstance(content, str):
         return None
     text = content.strip()
@@ -452,7 +468,7 @@ def _decode_tool_result(content: Any) -> dict[str, Any] | None:
         parsed = json.loads(text)
     except (TypeError, ValueError, json.JSONDecodeError):
         return None
-    return parsed if isinstance(parsed, dict) else None
+    return _unwrap_tool_result_payload(parsed) if isinstance(parsed, dict) else None
 
 
 def _catalog_selected_tool(result: Mapping[str, Any]) -> str:
