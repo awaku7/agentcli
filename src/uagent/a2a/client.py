@@ -34,21 +34,33 @@ def classify_a2a_error(exc: BaseException) -> tuple[str, str]:
     whoever digs further. Shared by the send and poll tools so both
     record the same vocabulary.
     """
-    if isinstance(exc, httpx.HTTPStatusError):
-        code = exc.response.status_code
-        if code in (401, 403):
-            return "auth", f"HTTP {code}"
-        if code == 404:
-            return "not_found", f"HTTP {code}"
-        if code >= 500:
-            return "server_error", f"HTTP {code}"
-        return f"http_{code}", f"HTTP {code}"
-    if isinstance(exc, (httpx.ConnectError, httpx.ConnectTimeout)):
-        return "unreachable", str(exc)
-    if isinstance(exc, (httpx.TimeoutException, TimeoutError)):
-        # TimeoutError is the built-in poll_task() raises when its
-        # polling deadline passes; it is not an httpx exception.
-        return "timeout", str(exc)
+    # Some callers wrap the failure before it reaches here:
+    # verify_first_use() raises a plain RuntimeError ``from`` the
+    # httpx error, so classifying only the wrapper would record
+    # kind="RuntimeError" and lose the HTTP status / connection /
+    # timeout category the wrapped error carries. Walk the explicit
+    # cause chain until a classifiable failure turns up.
+    seen: set[int] = set()
+    while id(exc) not in seen:
+        seen.add(id(exc))
+        if isinstance(exc, httpx.HTTPStatusError):
+            code = exc.response.status_code
+            if code in (401, 403):
+                return "auth", f"HTTP {code}"
+            if code == 404:
+                return "not_found", f"HTTP {code}"
+            if code >= 500:
+                return "server_error", f"HTTP {code}"
+            return f"http_{code}", f"HTTP {code}"
+        if isinstance(exc, (httpx.ConnectError, httpx.ConnectTimeout)):
+            return "unreachable", str(exc)
+        if isinstance(exc, (httpx.TimeoutException, TimeoutError)):
+            # TimeoutError is the built-in poll_task() raises when its
+            # polling deadline passes; it is not an httpx exception.
+            return "timeout", str(exc)
+        if exc.__cause__ is None:
+            break
+        exc = exc.__cause__
     return type(exc).__name__, str(exc)
 
 

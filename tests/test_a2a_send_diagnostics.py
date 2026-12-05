@@ -49,6 +49,42 @@ def test_classify_a2a_error_buckets():
     assert classify_a2a_error(ValueError("odd")) == ("ValueError", "odd")
 
 
+def _wrapped(exc: Exception) -> RuntimeError:
+    try:
+        try:
+            raise exc
+        except Exception as inner:
+            raise RuntimeError("wrapper") from inner
+    except RuntimeError as outer:
+        return outer
+
+
+def test_classify_a2a_error_unwraps_explicit_cause():
+    # verify_first_use() wraps the httpx failure in a RuntimeError
+    # ``from`` the original error; the classification must come from
+    # the wrapped failure, not the wrapper.
+    assert classify_a2a_error(_wrapped(_status_error(401))) == ("auth", "HTTP 401")
+    assert classify_a2a_error(_wrapped(_status_error(500))) == (
+        "server_error",
+        "HTTP 500",
+    )
+    request = httpx.Request("POST", "http://peer.invalid")
+    assert classify_a2a_error(
+        _wrapped(httpx.ConnectError("refused", request=request))
+    ) == (
+        "unreachable",
+        "refused",
+    )
+    assert (
+        classify_a2a_error(_wrapped(httpx.ReadTimeout("slow", request=request)))[0]
+        == "timeout"
+    )
+    # A wrapped generic error reports the underlying error, and a
+    # plain wrapper with no cause still reports itself.
+    assert classify_a2a_error(_wrapped(ValueError("odd"))) == ("ValueError", "odd")
+    assert classify_a2a_error(RuntimeError("plain")) == ("RuntimeError", "plain")
+
+
 # ---------------------------------------------------------------------------
 # Registry recording and list visibility
 
@@ -280,6 +316,35 @@ def test_send_error_records_on_resolved_profile_when_default_changes(
     assert peer["last_send"]["ok"] is False
     assert peer["last_send"]["kind"] == "unreachable"
     assert "last_send" not in a2a_servers_tool.resolve_profile("other")
+
+
+def test_send_records_first_use_verification_failure_kind(tool_env, monkeypatch):
+    # The peer profile is discovery-registered and not yet verified,
+    # so a2a_send runs verify_first_use first; its client gets a 401
+    # on the extended-card request. The recorded outcome must be the
+    # underlying auth failure, not the RuntimeError wrapper
+    # verify_first_use raises it as.
+    path = tool_env / "a2a" / "a2a_servers.json"
+    cfg = json.loads(path.read_text(encoding="utf-8"))
+    cfg["servers"][0]["agent_uuid"] = "uuid-peer"
+    path.write_text(json.dumps(cfg), encoding="utf-8")
+
+    class VerifyClient:
+        def __init__(self, **kwargs):
+            pass
+
+        def get_extended_agent_card(self):
+            raise _status_error(401)
+
+        def close(self):
+            pass
+
+    _patch_client(monkeypatch, VerifyClient)
+    assert json.loads(a2a_send_tool.run_tool({"message": "hello"}))["ok"] is False
+    last = a2a_servers_tool.resolve_profile("peer")["last_send"]
+    assert last["ok"] is False
+    assert last["kind"] == "auth"
+    assert last["detail"] == "HTTP 401"
 
 
 def test_poll_records_on_resolved_profile_when_default_changes(tool_env, monkeypatch):
