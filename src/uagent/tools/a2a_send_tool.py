@@ -156,7 +156,19 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
         body_task = task.get("task") if isinstance(task, dict) else None
         new_ctx = body_task.get("contextId") if isinstance(body_task, dict) else None
         if isinstance(new_ctx, str) and new_ctx:
-            remember_profile_context(profile or None, new_ctx)
+            # Remember on the profile resolved for this send: the
+            # registry default may have changed while the request was
+            # running, and re-resolving it here would write this
+            # conversation's context onto a different profile.
+            resolved_name = prof.get("name")
+            remember_profile_context(
+                (
+                    resolved_name
+                    if isinstance(resolved_name, str) and resolved_name
+                    else (profile or None)
+                ),
+                new_ctx,
+            )
         # a2a_send returns the created task. Use a2a_poll to wait for completion.
         return _json_ok(task=task)
 

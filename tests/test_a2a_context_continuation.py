@@ -347,6 +347,38 @@ def test_send_tool_remembers_and_continues_context(tool_env, monkeypatch):
     assert _FakeClient.instances[-1].sent[0]["context_id"] == "ctx-new"
 
 
+def test_send_tool_remembers_context_on_resolved_profile(tool_env, monkeypatch):
+    # The registry default changes while the request is running: the
+    # returned context still belongs to the profile the message was
+    # actually sent to, not to the newly selected default.
+    cfg_path = tool_env / "a2a" / "a2a_servers.json"
+    cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+    cfg["servers"].append(
+        {"name": "other", "base_url": "http://other.invalid", "token": "tok2"}
+    )
+    cfg_path.write_text(json.dumps(cfg), encoding="utf-8")
+
+    class _SwitchingClient(_FakeClient):
+        def send_message(self, *, text, return_immediately=False, context_id=None):
+            cfg_now = json.loads(cfg_path.read_text(encoding="utf-8"))
+            cfg_now["default"] = "other"
+            cfg_path.write_text(json.dumps(cfg_now), encoding="utf-8")
+            return super().send_message(
+                text=text,
+                return_immediately=return_immediately,
+                context_id=context_id,
+            )
+
+    _FakeClient.instances = []
+    import uagent.a2a.client as client_mod
+
+    monkeypatch.setattr(client_mod, "A2AClient", _SwitchingClient)
+    result = json.loads(a2a_send_tool.run_tool({"message": "hello"}))
+    assert result["ok"] is True
+    assert a2a_servers_tool.resolve_profile("peer")["context_id"] == "ctx-new"
+    assert "context_id" not in a2a_servers_tool.resolve_profile("other")
+
+
 def test_send_tool_new_context_starts_fresh(tool_env, monkeypatch):
     _run_send(monkeypatch, {"message": "hello"})
     _run_send(monkeypatch, {"message": "fresh", "new_context": True})
