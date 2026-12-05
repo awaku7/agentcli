@@ -8,6 +8,7 @@ from typing import Any, Optional
 
 from .arg_util import get_path
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -18,6 +19,9 @@ TOOL_SPEC: dict[str, Any] = {
     "load_order": -1,
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "x_parallel_safe": True,
     "function": {
         "name": "file_exists",
@@ -158,7 +162,7 @@ def _inspect_path(expanded: str) -> dict[str, Any]:
     }
 
 
-def run_tool(args: dict[str, Any]) -> str:
+def _run_tool_impl(args: dict[str, Any]) -> str:
     raw_paths = args.get("paths")
     if raw_paths is None or raw_paths == []:
         return json.dumps(
@@ -222,4 +226,24 @@ def run_tool(args: dict[str, Any]) -> str:
             "existing_count": sum(1 for result in results if result.get("exists")),
         },
         ensure_ascii=False,
+    )
+
+
+def run_tool(args: dict[str, Any]) -> str:
+    """Tool boundary: convert the implementation's payload to the envelope.
+
+    _run_tool_impl returns the tool's JSON payload (an "ok" flag, an
+    optional "error" string, and result fields). Every failure
+    here is an argument problem, so failures map to the args outcome.
+    """
+    payload = json.loads(_run_tool_impl(args))
+    data = {key: value for key, value in payload.items() if key not in ("ok", "error")}
+    if payload.get("ok"):
+        return make_std_response(
+            True,
+            f"{payload.get('existing_count', 0)} of {payload.get('count', 0)} path(s) exist",
+            data,
+        )
+    return make_std_response(
+        False, str(payload.get("error") or "error"), data, status="invalid_args"
     )

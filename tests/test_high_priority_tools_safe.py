@@ -28,8 +28,8 @@ def test_binary_edit_dry_run_write_keeps_file(repo_tmp_path: Path) -> None:
     )
     obj = _loads(out)
     assert obj["ok"] is True
-    assert obj["dry_run"] is True
-    assert obj["would_write"] is True
+    assert obj["d"]["dry_run"] is True
+    assert obj["d"]["would_write"] is True
     assert p.read_bytes() == bytes.fromhex("00112233")
 
 
@@ -52,7 +52,7 @@ def test_binary_edit_replace_rejects_size_change(repo_tmp_path: Path) -> None:
     )
     obj = _loads(out)
     assert obj["ok"] is False
-    assert "same length" in obj["error"]
+    assert "same length" in obj["msg"]
 
 
 def test_binary_edit_non_dry_run_with_monkeypatched_confirm(
@@ -79,7 +79,7 @@ def test_binary_edit_non_dry_run_with_monkeypatched_confirm(
     )
     obj = _loads(out)
     assert obj["ok"] is True
-    assert obj["changed"] is True
+    assert obj["d"]["changed"] is True
     assert p.read_bytes() == bytes.fromhex("FF11")
 
 
@@ -235,7 +235,7 @@ def test_git_ops_rejects_force_push_without_allow_danger() -> None:
     out = run_tool({"command": "push", "args": ["--force"], "allow_danger": False})
     obj = _loads(out)
     assert obj["ok"] is False
-    assert "allow_danger" in obj["stderr"]
+    assert "allow_danger" in obj["d"]["stderr"]
 
 
 def test_git_ops_rejects_shell_metachar_in_args() -> None:
@@ -246,7 +246,7 @@ def test_git_ops_rejects_shell_metachar_in_args() -> None:
     )
     obj = _loads(out)
     assert obj["ok"] is False
-    assert "--short&&whoami" in obj["stderr"]
+    assert "--short&&whoami" in obj["d"]["stderr"]
 
 
 def test_rename_path_wraps_errors_from_safe_layer(monkeypatch) -> None:
@@ -267,8 +267,10 @@ def test_rename_path_wraps_errors_from_safe_layer(monkeypatch) -> None:
     out = run_tool(
         {"src": "a.txt", "dst": "b.txt", "overwrite": False, "mkdirs": False}
     )
-    assert out.startswith("[rename_path error]")
-    assert "already exists" in out
+    obj = _loads(out)
+    assert obj["ok"] is False
+    assert obj["msg"].startswith("[rename_path error]")
+    assert "already exists" in obj["msg"]
 
 
 def test_rename_path_forwards_only_dispatcher_confirmation(monkeypatch) -> None:
@@ -293,10 +295,12 @@ def test_rename_path_forwards_only_dispatcher_confirmation(monkeypatch) -> None:
     monkeypatch.setattr("uagent.tools.rename_path_tool.safe_rename_path", _capture)
 
     common_args = {"src": "a.txt", "dst": "b.txt"}
-    assert run_tool(
-        {**common_args, CONFIRMATION_GRANTED_ARG: CONFIRMATION_GRANTED_TOKEN}
-    ).startswith("[OK]")
-    assert run_tool({**common_args, CONFIRMATION_GRANTED_ARG: True}).startswith("[OK]")
+    assert _loads(
+        run_tool({**common_args, CONFIRMATION_GRANTED_ARG: CONFIRMATION_GRANTED_TOKEN})
+    )["msg"].startswith("[OK]")
+    assert _loads(run_tool({**common_args, CONFIRMATION_GRANTED_ARG: True}))[
+        "msg"
+    ].startswith("[OK]")
 
     assert received == [True, False]
 
@@ -331,6 +335,6 @@ def test_rename_path_approved_by_dispatcher_skips_safe_layer_prompt(
         }
     )
 
-    assert result.startswith("[OK]")
+    assert _loads(result)["msg"].startswith("[OK]")
     assert destination.read_text(encoding="utf-8") == "source"
     assert not source.exists()

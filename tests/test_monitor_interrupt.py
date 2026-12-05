@@ -47,7 +47,7 @@ def test_modbus_monitor_stops_on_interrupt():
         timer.cancel()
     elapsed = time.monotonic() - started
     payload = json.loads(out)
-    assert payload["stopped_reason"] == "interrupted"
+    assert payload["d"]["stopped_reason"] == "interrupted"
     assert elapsed < 20.0
 
 

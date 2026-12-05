@@ -1,7 +1,6 @@
 {
   "ar": {
     "tool.description": "قائمة اشتراكات جهاز Matter النشطة.",
-    "param.fmt.description": "التنسيق: json أو نص.",
     "x_search_terms": [
       "قائمة الاشتراكات مهمة",
       "Matter_subscription_list",
@@ -14,7 +13,6 @@
   },
   "bn": {
     "tool.description": "সক্রিয় ম্যাটার ডিভাইস সদস্যতা তালিকা.",
-    "param.fmt.description": "বিন্যাস: json বা পাঠ্য।",
     "x_search_terms": [
       "বিষয় সদস্যতা তালিকা",
       "বিষয়_সাবস্ক্রিপশন_তালিকা",
@@ -27,7 +25,6 @@
   },
   "cs": {
     "tool.description": "Seznam aktivních odběrů zařízení Matter.",
-    "param.fmt.description": "Formát: json nebo text.",
     "x_search_terms": [
       "seznam odběrů záležitostí",
       "seznam_předplatných_záležitostí",
@@ -40,7 +37,6 @@
   },
   "de": {
     "tool.description": "Aktive Matter-Geräteabonnements auflisten.",
-    "param.fmt.description": "Format: JSON oder Text.",
     "x_search_terms": [
       "Angelegenheitsabonnementliste",
       "matter_subscription_list",
@@ -53,7 +49,6 @@
   },
   "el": {
     "tool.description": "Καταχωρίστε τις ενεργές συνδρομές συσκευών Matter.",
-    "param.fmt.description": "Μορφή: json ή κείμενο.",
     "x_search_terms": [
       "θέμα λίστα συνδρομών",
       "θέμα_συνδρομής_λίστα",
@@ -66,7 +61,6 @@
   },
   "es": {
     "tool.description": "Enumere las suscripciones activas de dispositivos Matter.",
-    "param.fmt.description": "Formato: json o texto.",
     "x_search_terms": [
       "lista de suscripción de materia",
       "lista_suscripción_materia",
@@ -79,7 +73,6 @@
   },
   "fa": {
     "tool.description": "اشتراک‌های فعال دستگاه Matter را فهرست کنید.",
-    "param.fmt.description": "فرمت: json یا متن.",
     "x_search_terms": [
       "لیست اشتراکات مهم",
       "list_subscription_material_subscription_list",
@@ -92,7 +85,6 @@
   },
   "fi": {
     "tool.description": "Listaa aktiiviset Matter-laitetilaukset.",
-    "param.fmt.description": "Muoto: json tai teksti.",
     "x_search_terms": [
       "asia tilauslista",
       "Asia_subscription_list",
@@ -105,7 +97,6 @@
   },
   "fr": {
     "tool.description": "Répertoriez les abonnements actifs aux appareils Matter.",
-    "param.fmt.description": "Format : json ou texte.",
     "x_search_terms": [
       "liste d'abonnements importants",
       "liste_d'abonnement_matière",
@@ -118,7 +109,6 @@
   },
   "he": {
     "tool.description": "רשום מנויי מכשירי Matter פעילים.",
-    "param.fmt.description": "פורמט: json או טקסט.",
     "x_search_terms": [
       "רשימת מנויים לעניין",
       "matter_subscription_list",
@@ -131,7 +121,6 @@
   },
   "hi": {
     "tool.description": "सक्रिय मैटर डिवाइस सदस्यताएँ सूचीबद्ध करें।",
-    "param.fmt.description": "प्रारूप: json या text.",
     "x_search_terms": [
       "मैटर सदस्यता सूची",
       "मामला_सदस्यता_सूची",
@@ -144,7 +133,6 @@
   },
   "hu": {
     "tool.description": "Az aktív Matter-eszköz-előfizetések listázása.",
-    "param.fmt.description": "Formátum: json vagy szöveg.",
     "x_search_terms": [
       "ügy előfizetési lista",
       "anyag_feliratkozási_lista",
@@ -157,7 +145,6 @@
   },
   "id": {
     "tool.description": "Cantumkan langganan perangkat Matter yang aktif.",
-    "param.fmt.description": "Format: json atau teks.",
     "x_search_terms": [
       "daftar langganan materi",
       "daftar_langganan_materi",
@@ -170,7 +157,6 @@
   },
   "it": {
     "tool.description": "Elenca gli abbonamenti attivi dei dispositivi Matter.",
-    "param.fmt.description": "Formato: json o testo.",
     "x_search_terms": [
       "elenco iscrizioni alla materia",
       "elenco_sottoscrizioni_matematica",
@@ -183,7 +169,6 @@
   },
   "ja": {
     "tool.description": "アクティブな Matter デバイスのサブスクリプションを一覧表示します。",
-    "param.fmt.description": "形式: json またはテキスト。",
     "x_search_terms": [
       "案件サブスクリプション リスト",
       "matter_subscription_list",
@@ -196,7 +181,6 @@
   },
   "ko": {
     "tool.description": "활성 Matter 장치 구독을 나열합니다.",
-    "param.fmt.description": "형식: json 또는 텍스트.",
     "x_search_terms": [
       "Matter 구독 목록",
       "문제_구독_목록",
@@ -209,7 +193,6 @@
   },
   "mn": {
     "tool.description": "Идэвхтэй Matter төхөөрөмжийн захиалгыг жагсаах.",
-    "param.fmt.description": "Формат: json эсвэл текст.",
     "x_search_terms": [
       "асуудлын захиалгын жагсаалт",
       "материал_захиалгын_жагсаалт",
@@ -222,7 +205,6 @@
   },
   "mr": {
     "tool.description": "सक्रिय मॅटर डिव्हाइस सदस्यत्वांची यादी करा.",
-    "param.fmt.description": "स्वरूप: json किंवा मजकूर.",
     "x_search_terms": [
       "बाब सदस्यत्व सूची",
       "matter_subscription_list",
@@ -235,7 +217,6 @@
   },
   "nb": {
     "tool.description": "List opp aktive Matter-enhetsabonnementer.",
-    "param.fmt.description": "Format: json eller tekst.",
     "x_search_terms": [
       "matter abonnementsliste",
       "matter_subscription_list",
@@ -248,7 +229,6 @@
   },
   "nl": {
     "tool.description": "Geef een overzicht van actieve Matter-apparaatabonnementen.",
-    "param.fmt.description": "Formaat: json of tekst.",
     "x_search_terms": [
       "matter abonnementslijst",
       "matter_subscription_list",
@@ -261,7 +241,6 @@
   },
   "pl": {
     "tool.description": "Lista aktywnych subskrypcji urządzeń Matter.",
-    "param.fmt.description": "Format: json lub tekst.",
     "x_search_terms": [
       "lista subskrypcji materii",
       "materia_lista_subskrypcji",
@@ -274,7 +253,6 @@
   },
   "pt": {
     "tool.description": "Listar assinaturas ativas de dispositivos Matter.",
-    "param.fmt.description": "Formato: json ou texto.",
     "x_search_terms": [
       "lista de assinaturas de assuntos",
       "matéria_lista_de_subscrição",
@@ -287,7 +265,6 @@
   },
   "pt_BR": {
     "tool.description": "Listar assinaturas ativas de dispositivos Matter.",
-    "param.fmt.description": "Formato: json ou texto.",
     "x_search_terms": [
       "lista de assinaturas de assuntos",
       "matéria_lista_de_subscrição",
@@ -300,7 +277,6 @@
   },
   "ro": {
     "tool.description": "Listați abonamentele active la dispozitive Matter.",
-    "param.fmt.description": "Format: json sau text.",
     "x_search_terms": [
       "materie listă de abonamente",
       "matter_subscription_list",
@@ -313,7 +289,6 @@
   },
   "ru": {
     "tool.description": "Список активных подписок на устройства Matter.",
-    "param.fmt.description": "Формат: json или текст.",
     "x_search_terms": [
       "список подписок на вопрос",
       "Matter_subscription_list",
@@ -326,7 +301,6 @@
   },
   "sv": {
     "tool.description": "Lista aktiva Matter-enhetsprenumerationer.",
-    "param.fmt.description": "Format: json eller text.",
     "x_search_terms": [
       "matter prenumerationslista",
       "matter_subscription_list",
@@ -339,7 +313,6 @@
   },
   "sw": {
     "tool.description": "Orodhesha usajili unaotumika wa kifaa cha Matter.",
-    "param.fmt.description": "Umbizo: json au maandishi.",
     "x_search_terms": [
       "orodha ya usajili",
       "matter_subscription_list",
@@ -352,7 +325,6 @@
   },
   "th": {
     "tool.description": "แสดงรายการการสมัครรับข้อมูลอุปกรณ์ Matter ที่ใช้งานอยู่",
-    "param.fmt.description": "รูปแบบ: json หรือข้อความ",
     "x_search_terms": [
       "รายการสมัครสมาชิกเรื่อง",
       "Matter_subscription_list",
@@ -365,7 +337,6 @@
   },
   "tr": {
     "tool.description": "Aktif Matt cihazı aboneliklerini listeleyin.",
-    "param.fmt.description": "Biçim: json veya metin.",
     "x_search_terms": [
       "madde abonelik listesi",
       "Matter_subscription_list",
@@ -378,7 +349,6 @@
   },
   "uk": {
     "tool.description": "Список активних підписок на пристрої Matter.",
-    "param.fmt.description": "Формат: json або текстовий.",
     "x_search_terms": [
       "важливий список підписок",
       "матерія_список_підписки",
@@ -391,7 +361,6 @@
   },
   "vi": {
     "tool.description": "Liệt kê các đăng ký thiết bị Matter đang hoạt động.",
-    "param.fmt.description": "Định dạng: json hoặc văn bản.",
     "x_search_terms": [
       "danh sách đăng ký quan trọng",
       "vấn đề_subscription_list",
@@ -404,7 +373,6 @@
   },
   "zh_CN": {
     "tool.description": "列出活跃的 Matter 设备订阅。",
-    "param.fmt.description": "格式：json 或文本。",
     "x_search_terms": [
       "事项订阅列表",
       "问题订阅列表",
@@ -417,7 +385,6 @@
   },
   "zh_TW": {
     "tool.description": "列出活躍的 Matter 裝置訂閱。",
-    "param.fmt.description": "格式：json 或文字。",
     "x_search_terms": [
       "事項訂閱清單",
       "問題訂閱列表",
@@ -430,7 +397,6 @@
   },
   "fil": {
     "tool.description": "Maglista ng mga aktibong subscription sa device ng Matter.",
-    "param.fmt.description": "Format: json o text.",
     "x_search_terms": [
       "listahan ng subscription sa bagay",
       "matter_subscription_list",
@@ -443,7 +409,6 @@
   },
   "ms": {
     "tool.description": "Senaraikan langganan peranti Matter yang aktif.",
-    "param.fmt.description": "Format: json atau teks.",
     "x_search_terms": [
       "senarai langganan perkara",
       "senarai_langganan_perkara",
@@ -456,7 +421,6 @@
   },
   "da": {
     "tool.description": "Vis aktive Matter-enhedsabonnementer.",
-    "param.fmt.description": "Format: json eller tekst.",
     "x_search_terms": [
       "sag abonnementsliste",
       "matter_subscription_list",
@@ -469,7 +433,6 @@
   },
   "nn": {
     "tool.description": "List opp aktive Matter-enhetsabonnementer.",
-    "param.fmt.description": "Format: json eller tekst.",
     "x_search_terms": [
       "matter abonnementsliste",
       "matter_subscription_list",

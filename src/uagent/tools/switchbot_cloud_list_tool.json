@@ -1,6 +1,5 @@
 {
   "ar": {
-    "param.fmt.description": "التنسيق: json أو نص.",
     "msg.device_count": "أجهزة SwitchBot Cloud: {count}",
     "msg.error_fmt": "خطأ: {msg}",
     "msg.fetched_at": "تم الجلب في: {ts}",
@@ -17,7 +16,6 @@
     ]
   },
   "bn": {
-    "param.fmt.description": "ফরম্যাট: json বা text।",
     "msg.device_count": "SwitchBot Cloud ডিভাইস: {count}",
     "msg.error_fmt": "ত্রুটি: {msg}",
     "msg.fetched_at": "আনা হয়েছে: {ts}",
@@ -34,7 +32,6 @@
     ]
   },
   "cs": {
-    "param.fmt.description": "Formát: json nebo text.",
     "msg.device_count": "Zařízení SwitchBot Cloud: {count}",
     "msg.error_fmt": "Chyba: {msg}",
     "msg.fetched_at": "Načteno v: {ts}",
@@ -51,7 +48,6 @@
     ]
   },
   "de": {
-    "param.fmt.description": "Format: json oder text.",
     "msg.device_count": "SwitchBot-Cloud-Geräte: {count}",
     "msg.error_fmt": "Fehler: {msg}",
     "msg.fetched_at": "Abgerufen am: {ts}",
@@ -68,7 +64,6 @@
     ]
   },
   "es": {
-    "param.fmt.description": "Formato: json o texto.",
     "msg.device_count": "Dispositivos SwitchBot Cloud: {count}",
     "msg.error_fmt": "エラー: {msg}",
     "msg.fetched_at": "Obtenido en: {ts}",
@@ -85,7 +80,6 @@
     ]
   },
   "fa": {
-    "param.fmt.description": "دستورات برای اجرا.",
     "msg.device_count": "دستگاه های SwitchBot Cloud: {count}",
     "msg.error_fmt": "خطا: {msg}",
     "msg.fetched_at": "واکشی شده در: {ts}",
@@ -102,7 +96,6 @@
     ]
   },
   "fi": {
-    "param.fmt.description": "Muoto: json tai text.",
     "msg.device_count": "SwitchBot Cloud -laitteet: {count}",
     "msg.error_fmt": "Virhe: {msg}",
     "msg.fetched_at": "Haettu: {ts}",
@@ -119,7 +112,6 @@
     ]
   },
   "fr": {
-    "param.fmt.description": "Format : json ou text.",
     "msg.device_count": "Appareils SwitchBot Cloud : {count}",
     "msg.error_fmt": "Erreur : {msg}",
     "msg.fetched_at": "Récupéré à : {ts}",
@@ -136,7 +128,6 @@
     ]
   },
   "hi": {
-    "param.fmt.description": "प्रारूप: json या text।",
     "msg.device_count": "SwitchBot Cloud डिवाइस: {count}",
     "msg.error_fmt": "त्रुटि: {msg}",
     "msg.fetched_at": "प्राप्त किया गया: {ts}",
@@ -153,7 +144,6 @@
     ]
   },
   "id": {
-    "param.fmt.description": "Format: json atau teks.",
     "msg.device_count": "Perangkat Cloud SwitchBot: {count}",
     "msg.error_fmt": "Kesalahan: {msg}",
     "msg.fetched_at": "Diambil pada: {ts}",
@@ -170,7 +160,6 @@
     ]
   },
   "it": {
-    "param.fmt.description": "Formato: json o text.",
     "msg.device_count": "Dispositivi SwitchBot Cloud: {count}",
     "msg.error_fmt": "Errore: {msg}",
     "msg.fetched_at": "Recuperato il: {ts}",
@@ -187,7 +176,6 @@
     ]
   },
   "ja": {
-    "param.fmt.description": "形式: json または text。",
     "msg.device_count": "SwitchBot Cloud デバイス: {count}",
     "msg.error_fmt": "エラー: {msg}",
     "msg.fetched_at": "取得日時: {ts}",
@@ -204,7 +192,6 @@
     ]
   },
   "ko": {
-    "param.fmt.description": "형식: json 또는 text.",
     "msg.device_count": "SwitchBot Cloud 장치: {count}",
     "msg.error_fmt": "오류: {msg}",
     "msg.fetched_at": "가져온 시간: {ts}",
@@ -221,7 +208,6 @@
     ]
   },
   "mn": {
-    "param.fmt.description": "Гүйцэтгэх командууд.",
     "msg.device_count": "SwitchBot Cloud төхөөрөмжүүд: {count}",
     "msg.error_fmt": "Алдаа: {msg}",
     "msg.fetched_at": "Татаж авсан: {ts}",
@@ -238,7 +224,6 @@
     ]
   },
   "mr": {
-    "param.fmt.description": "कार्यान्वित करण्यासाठी कमांड्स.",
     "msg.device_count": "स्विचबॉट क्लाउड डिव्हाइसेस: {count}",
     "msg.error_fmt": "त्रुटी: {msg}",
     "msg.fetched_at": "येथे आणले: {ts}",
@@ -255,7 +240,6 @@
     ]
   },
   "el": {
-    "param.fmt.description": "Μορφή: json ή text.",
     "msg.device_count": "Συσκευές SwitchBot Cloud: {count}",
     "msg.error_fmt": "Σφάλμα: {msg}",
     "msg.fetched_at": "Λήφθηκε στις: {ts}",
@@ -272,7 +256,6 @@
     ]
   },
   "he": {
-    "param.fmt.description": "פורמט: json או text.",
     "msg.device_count": "התקני SwitchBot Cloud: {count}",
     "msg.error_fmt": "שגיאה: {msg}",
     "msg.fetched_at": "נשלף ב: {ts}",
@@ -289,7 +272,6 @@
     ]
   },
   "hu": {
-    "param.fmt.description": "Formátum: json vagy text.",
     "msg.device_count": "SwitchBot Cloud eszközök: {count}",
     "msg.error_fmt": "Hiba: {msg}",
     "msg.fetched_at": "Lekérve: {ts}",
@@ -306,7 +288,6 @@
     ]
   },
   "ro": {
-    "param.fmt.description": "Format: json sau text.",
     "msg.device_count": "Dispozitive SwitchBot Cloud: {count}",
     "msg.error_fmt": "Eroare: {msg}",
     "msg.fetched_at": "Preluat la: {ts}",
@@ -323,7 +304,6 @@
     ]
   },
   "nb": {
-    "param.fmt.description": "Format: json eller tekst.",
     "msg.device_count": "SwitchBot Cloud-enheter: {count}",
     "msg.error_fmt": "Feil: {msg}",
     "msg.fetched_at": "Hentet kl: {ts}",
@@ -340,7 +320,6 @@
     ]
   },
   "nl": {
-    "param.fmt.description": "Formaat: json of text.",
     "msg.device_count": "SwitchBot Cloud-apparaten: {count}",
     "msg.error_fmt": "Fout: {msg}",
     "msg.fetched_at": "Opgehaald op: {ts}",
@@ -357,7 +336,6 @@
     ]
   },
   "pl": {
-    "param.fmt.description": "Format: json lub text.",
     "msg.device_count": "Urządzenia SwitchBot Cloud: {count}",
     "msg.error_fmt": "Błąd: {msg}",
     "msg.fetched_at": "Pobrano o: {ts}",
@@ -374,7 +352,6 @@
     ]
   },
   "pt": {
-    "param.fmt.description": "Formato: json ou texto.",
     "msg.device_count": "Dispositivos SwitchBot Cloud: {count}",
     "msg.error_fmt": "Erro: {msg}",
     "msg.fetched_at": "Obtido em: {ts}",
@@ -391,7 +368,6 @@
     ]
   },
   "pt_BR": {
-    "param.fmt.description": "Formato: json ou texto.",
     "msg.device_count": "Dispositivos SwitchBot Cloud: {count}",
     "msg.error_fmt": "Erro: {msg}",
     "msg.fetched_at": "Obtido em: {ts}",
@@ -408,7 +384,6 @@
     ]
   },
   "ru": {
-    "param.fmt.description": "Формат: json или text.",
     "msg.device_count": "Устройства SwitchBot Cloud: {count}",
     "msg.error_fmt": "Ошибка: {msg}",
     "msg.fetched_at": "Получено: {ts}",
@@ -425,7 +400,6 @@
     ]
   },
   "sv": {
-    "param.fmt.description": "Format: json eller text.",
     "msg.device_count": "SwitchBot Cloud-enheter: {count}",
     "msg.error_fmt": "Fel: {msg}",
     "msg.fetched_at": "Hämtad vid: {ts}",
@@ -442,7 +416,6 @@
     ]
   },
   "sw": {
-    "param.fmt.description": "Muundo: json au text.",
     "msg.device_count": "Vifaa vya SwitchBot Cloud: {count}",
     "msg.error_fmt": "Hitilafu: {msg}",
     "msg.fetched_at": "Imepatikana saa: {ts}",
@@ -459,7 +432,6 @@
     ]
   },
   "th": {
-    "param.fmt.description": "形式: json または text。",
     "msg.device_count": "SwitchBot Cloud デバイス: {count}",
     "msg.error_fmt": "エラー: {msg}",
     "msg.fetched_at": "取得日時: {ts}",
@@ -476,7 +448,6 @@
     ]
   },
   "tr": {
-    "param.fmt.description": "Biçim: json veya text.",
     "msg.device_count": "SwitchBot Cloud cihazları: {count}",
     "msg.error_fmt": "Hata: {msg}",
     "msg.fetched_at": "Getirilme zamanı: {ts}",
@@ -493,7 +464,6 @@
     ]
   },
   "uk": {
-    "param.fmt.description": "Формат: json або text.",
     "msg.device_count": "Пристрої SwitchBot Cloud: {count}",
     "msg.error_fmt": "Помилка: {msg}",
     "msg.fetched_at": "Отримано о: {ts}",
@@ -510,7 +480,6 @@
     ]
   },
   "vi": {
-    "param.fmt.description": "Định dạng: json hoặc text.",
     "msg.device_count": "Thiết bị SwitchBot Cloud: {count}",
     "msg.error_fmt": "Lỗi: {msg}",
     "msg.fetched_at": "Đã lấy lúc: {ts}",
@@ -527,7 +496,6 @@
     ]
   },
   "zh_CN": {
-    "param.fmt.description": "格式：json或text。",
     "msg.device_count": "SwitchBot云设备：{count}",
     "msg.error_fmt": "错误：{msg}",
     "msg.fetched_at": "获取时间：{ts}",
@@ -544,7 +512,6 @@
     ]
   },
   "zh_TW": {
-    "param.fmt.description": "格式：json 或 text。",
     "msg.device_count": "SwitchBot 雲端裝置數量：{count}",
     "msg.error_fmt": "錯誤：{msg}",
     "msg.fetched_at": "取得時間：{ts}",
@@ -561,7 +528,6 @@
     ]
   },
   "fil": {
-    "param.fmt.description": "Format: json o text.",
     "msg.device_count": "Mga SwitchBot Cloud device: {count}",
     "msg.error_fmt": "Error sa SwitchBot: {msg}",
     "msg.fetched_at": "Nakuha sa: {ts}",
@@ -578,7 +544,6 @@
     ]
   },
   "ms": {
-    "param.fmt.description": "Format: json atau teks.",
     "msg.device_count": "Peranti Awan SwitchBot: {count}",
     "msg.error_fmt": "Ralat: {msg}",
     "msg.fetched_at": "Diambil di: {ts}",
@@ -595,7 +560,6 @@
     ]
   },
   "da": {
-    "param.fmt.description": "Format: json eller tekst.",
     "msg.device_count": "SwitchBot Cloud-enheder: {count}",
     "msg.error_fmt": "Fejl: {msg}",
     "msg.fetched_at": "Hentet på: {ts}",
@@ -612,7 +576,6 @@
     ]
   },
   "nn": {
-    "param.fmt.description": "Format: json eller tekst.",
     "msg.device_count": "SwitchBot Cloud-enheter: {count}",
     "msg.error_fmt": "Feil: {msg}",
     "msg.fetched_at": "Hentet på: {ts}",

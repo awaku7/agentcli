@@ -34,8 +34,8 @@ def test_threat_detect_parses_suricata_eve_alerts(tmp_path: Path, monkeypatch) -
     )
 
     assert result["ok"] is True
-    assert result["backend"] == "suricata"
-    assert result["alerts"][0]["signature"] == "Test signature"
+    assert result["d"]["backend"] == "suricata"
+    assert result["d"]["alerts"][0]["signature"] == "Test signature"
     assert "payload" not in json.dumps(result)
 
 
@@ -50,4 +50,4 @@ def test_threat_detect_ignores_non_alert_events(tmp_path: Path, monkeypatch) -> 
     result = json.loads(threat_detect_tool.run_tool({"pcap_path": "capture.pcap"}))
 
     assert result["ok"] is True
-    assert result["alerts"] == []
+    assert result["d"]["alerts"] == []

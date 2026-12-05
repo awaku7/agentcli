@@ -1,7 +1,6 @@
 {
   "ar": {
     "param.mac.description": "مرشح عنوان MAC.",
-    "param.fmt.description": "التنسيق: json أو نص.",
     "msg.summary": "اكتمل مسح SwitchBot BLE: تم العثور على {count} جهاز(أجهزة) في {elapsed_ms} مللي ثانية.",
     "msg.no_devices": "لم يتم العثور على أجهزة SwitchBot BLE.",
     "err.operation_failed": "خطأ أثناء عملية BLE: {err_msg}",
@@ -32,7 +31,6 @@
   },
   "bn": {
     "param.mac.description": "MAC ঠিকানা ফিল্টার।",
-    "param.fmt.description": "ফরম্যাট: json বা text।",
     "msg.summary": "SwitchBot BLE স্ক্যান সম্পন্ন: {count} ডিভাইস পাওয়া গেছে {elapsed_ms} ms এ।",
     "msg.no_devices": "কোনো SwitchBot BLE ডিভাইস পাওয়া যায়নি।",
     "err.operation_failed": "BLE অপারেশনের সময় ত্রুটি: {err_msg}",
@@ -63,7 +61,6 @@
   },
   "cs": {
     "param.mac.description": "Filtr MAC adresy.",
-    "param.fmt.description": "Formát: json nebo text.",
     "msg.summary": "Skenování SwitchBot BLE dokončeno: {count} zařízení nalezeno za {elapsed_ms} ms.",
     "msg.no_devices": "Nebyla nalezena žádná zařízení SwitchBot BLE.",
     "err.operation_failed": "Chyba během BLE operace: {err_msg}",
@@ -94,7 +91,6 @@
   },
   "de": {
     "param.mac.description": "MAC-Adressfilter.",
-    "param.fmt.description": "Format: json oder text.",
     "msg.summary": "SwitchBot-BLE-Scan abgeschlossen: {count} Gerät(e) gefunden in {elapsed_ms} ms.",
     "msg.no_devices": "Es wurden keine SwitchBot-BLE-Geräte gefunden.",
     "err.operation_failed": "Fehler während des BLE-Vorgangs: {err_msg}",
@@ -125,7 +121,6 @@
   },
   "es": {
     "param.mac.description": "Filtro de dirección MAC.",
-    "param.fmt.description": "Formato: json o texto.",
     "msg.summary": "Escaneo BLE SwitchBot completado: {count} dispositivo(s) encontrado(s) en {elapsed_ms} ms.",
     "msg.no_devices": "No se encontraron dispositivos BLE SwitchBot.",
     "err.operation_failed": "Error durante la operación BLE: {err_msg}",
@@ -156,7 +151,6 @@
   },
   "fa": {
     "param.mac.description": "فیلتر آدرس مک",
-    "param.fmt.description": "دستورات برای اجرا.",
     "msg.summary": "اسکن SwitchBot BLE تکمیل شد: دستگاه(های) {count} در {elapsed_ms} ms یافت شد.",
     "msg.no_devices": "هیچ دستگاه SwitchBot BLE پیدا نشد.",
     "err.operation_failed": "خطا در حین عملیات BLE: {err_msg}",
@@ -187,7 +181,6 @@
   },
   "fi": {
     "param.mac.description": "MAC-osoitesuodatin.",
-    "param.fmt.description": "Muoto: json tai text.",
     "msg.summary": "SwitchBot BLE -skannaus valmis: {count} laitetta löydetty {elapsed_ms} ms:ssa.",
     "msg.no_devices": "SwitchBot BLE -laitteita ei löytynyt.",
     "err.operation_failed": "Virhe BLE-toiminnon aikana: {err_msg}",
@@ -218,7 +211,6 @@
   },
   "fr": {
     "param.mac.description": "Filtre d'adresse MAC.",
-    "param.fmt.description": "Format : json ou text.",
     "msg.summary": "Scan SwitchBot BLE terminé : {count} appareil(s) trouvé(s) en {elapsed_ms} ms.",
     "msg.no_devices": "Aucun appareil SwitchBot BLE trouvé.",
     "err.operation_failed": "Erreur lors de l'opération BLE : {err_msg}",
@@ -249,7 +241,6 @@
   },
   "hi": {
     "param.mac.description": "MAC पता फ़िल्टर।",
-    "param.fmt.description": "प्रारूप: json या text।",
     "msg.summary": "SwitchBot BLE स्कैन पूरा हुआ: {count} डिवाइस {elapsed_ms} ms में मिले।",
     "msg.no_devices": "कोई SwitchBot BLE डिवाइस नहीं मिला।",
     "err.operation_failed": "BLE ऑपरेशन के दौरान त्रुटि: {err_msg}",
@@ -280,7 +271,6 @@
   },
   "id": {
     "param.mac.description": "Filter alamat MAC.",
-    "param.fmt.description": "Format: json atau teks.",
     "msg.summary": "Pemindaian BLE SwitchBot selesai: {count} perangkat ditemukan dalam {elapsed_ms} ms.",
     "msg.no_devices": "Tidak ada perangkat BLE SwitchBot yang ditemukan.",
     "err.operation_failed": "Kesalahan selama operasi BLE: {err_msg}",
@@ -311,7 +301,6 @@
   },
   "it": {
     "param.mac.description": "Filtro indirizzo MAC.",
-    "param.fmt.description": "Formato: json o text.",
     "msg.summary": "Scansione SwitchBot BLE completata: {count} dispositivo/i trovato/i in {elapsed_ms} ms.",
     "msg.no_devices": "Nessun dispositivo SwitchBot BLE trovato.",
     "err.operation_failed": "Errore durante l'operazione BLE: {err_msg}",
@@ -342,7 +331,6 @@
   },
   "ja": {
     "param.mac.description": "MACアドレスフィルター。",
-    "param.fmt.description": "形式: json または text。",
     "msg.summary": "SwitchBot BLE スキャンが完了しました: {count} 個のデバイスが {elapsed_ms} ミリ秒で見つかりました。",
     "msg.no_devices": "SwitchBot BLE デバイスが見つかりませんでした。",
     "err.operation_failed": "BLE 操作中のエラー: {err_msg}",
@@ -373,7 +361,6 @@
   },
   "ko": {
     "param.mac.description": "MAC 주소 필터.",
-    "param.fmt.description": "형식: json 또는 text.",
     "msg.summary": "SwitchBot BLE 스캔 완료: {elapsed_ms}ms 동안 {count}개 장치 발견.",
     "msg.no_devices": "SwitchBot BLE 장치를 찾을 수 없습니다.",
     "err.operation_failed": "BLE 작업 중 오류 발생: {err_msg}",
@@ -404,7 +391,6 @@
   },
   "mn": {
     "param.mac.description": "MAC хаягийн шүүлтүүр.",
-    "param.fmt.description": "Гүйцэтгэх командууд.",
     "msg.summary": "SwitchBot BLE скан дууссан: {count} төхөөрөмж {elapsed_ms} ms-д олдсон.",
     "msg.no_devices": "SwitchBot BLE төхөөрөмж олдсонгүй.",
     "err.operation_failed": "BLE үйлдлийн үед гарсан алдаа: {err_msg}",
@@ -435,7 +421,6 @@
   },
   "mr": {
     "param.mac.description": "MAC पत्ता फिल्टर.",
-    "param.fmt.description": "कार्यान्वित करण्यासाठी कमांड्स.",
     "msg.summary": "SwitchBot BLE स्कॅन पूर्ण झाले: {count} डिव्हाइस(ले) {elapsed_ms} ms मध्ये आढळले.",
     "msg.no_devices": "कोणतेही SwitchBot BLE डिव्हाइस आढळले नाहीत.",
     "err.operation_failed": "BLE ऑपरेशन दरम्यान त्रुटी: {err_msg}",
@@ -466,7 +451,6 @@
   },
   "el": {
     "param.mac.description": "Φίλτρο διεύθυνσης MAC.",
-    "param.fmt.description": "Μορφή: json ή text.",
     "msg.summary": "Ολοκληρώθηκε η σάρωση SwitchBot BLE: {count} συσκευή(ές) βρέθηκαν σε {elapsed_ms} ms.",
     "msg.no_devices": "Δεν βρέθηκαν συσκευές SwitchBot BLE.",
     "err.operation_failed": "Σφάλμα κατά τη λειτουργία BLE: {err_msg}",
@@ -497,7 +481,6 @@
   },
   "he": {
     "param.mac.description": "מסנן כתובת MAC.",
-    "param.fmt.description": "פורמט: json או text.",
     "msg.summary": "סריקת SwitchBot BLE הושלמה: נמצאו {count} התקן/ים תוך {elapsed_ms} אלפיות שנייה.",
     "msg.no_devices": "לא נמצאו התקני SwitchBot BLE.",
     "err.operation_failed": "שגיאה במהלך פעולת BLE: {err_msg}",
@@ -528,7 +511,6 @@
   },
   "hu": {
     "param.mac.description": "MAC-cím szűrő.",
-    "param.fmt.description": "Formátum: json vagy text.",
     "msg.summary": "SwitchBot BLE keresés befejezve: {count} eszköz található {elapsed_ms} ms alatt.",
     "msg.no_devices": "Nem található SwitchBot BLE eszköz.",
     "err.operation_failed": "Hiba a BLE művelet során: {err_msg}",
@@ -559,7 +541,6 @@
   },
   "ro": {
     "param.mac.description": "Filtru adresă MAC.",
-    "param.fmt.description": "Format: json sau text.",
     "msg.summary": "Scanare SwitchBot BLE finalizată: {count} dispozitiv(dispozitive) găsit(e) în {elapsed_ms} ms.",
     "msg.no_devices": "Nu s-au găsit dispozitive SwitchBot BLE.",
     "err.operation_failed": "Eroare în timpul operațiunii BLE: {err_msg}",
@@ -590,7 +571,6 @@
   },
   "nb": {
     "param.mac.description": "MAC-adressefilter.",
-    "param.fmt.description": "Format: json eller tekst.",
     "msg.summary": "SwitchBot BLE-skanning fullført: {count} enhet(er) funnet på {elapsed_ms} ms.",
     "msg.no_devices": "Ingen SwitchBot BLE-enheter ble funnet.",
     "err.operation_failed": "Feil under BLE-operasjon: {err_msg}",
@@ -621,7 +601,6 @@
   },
   "nl": {
     "param.mac.description": "MAC-adresfilter.",
-    "param.fmt.description": "Formaat: json of text.",
     "msg.summary": "SwitchBot BLE-scan voltooid: {count} appara(a)t(en) gevonden in {elapsed_ms} ms.",
     "msg.no_devices": "Geen SwitchBot BLE-apparaten gevonden.",
     "err.operation_failed": "Fout tijdens BLE-bewerking: {err_msg}",
@@ -652,7 +631,6 @@
   },
   "pl": {
     "param.mac.description": "Filtr adresu MAC.",
-    "param.fmt.description": "Format: json lub text.",
     "msg.summary": "Skanowanie SwitchBot BLE zakończone: znaleziono {count} urządzeń w {elapsed_ms} ms.",
     "msg.no_devices": "Nie znaleziono żadnych urządzeń SwitchBot BLE.",
     "err.operation_failed": "Błąd podczas operacji BLE: {err_msg}",
@@ -683,7 +661,6 @@
   },
   "pt": {
     "param.mac.description": "Filtro de endereço MAC.",
-    "param.fmt.description": "Formato: json ou texto.",
     "msg.summary": "Scan SwitchBot BLE concluído: {count} dispositivo(s) encontrado(s) em {elapsed_ms} ms.",
     "msg.no_devices": "Nenhum dispositivo SwitchBot BLE foi encontrado.",
     "err.operation_failed": "Erro durante a operação BLE: {err_msg}",
@@ -714,7 +691,6 @@
   },
   "pt_BR": {
     "param.mac.description": "Filtro de endereço MAC.",
-    "param.fmt.description": "Formato: json ou texto.",
     "msg.summary": "Escaneamento SwitchBot BLE concluído: {count} dispositivo(s) encontrado(s) em {elapsed_ms} ms.",
     "msg.no_devices": "Nenhum dispositivo SwitchBot BLE foi encontrado.",
     "err.operation_failed": "Erro durante a operação BLE: {err_msg}",
@@ -745,7 +721,6 @@
   },
   "ru": {
     "param.mac.description": "Фильтр по MAC-адресу.",
-    "param.fmt.description": "Формат: json или text.",
     "msg.summary": "Сканирование SwitchBot BLE завершено: найдено {count} устройств(а) за {elapsed_ms} мс.",
     "msg.no_devices": "Устройства SwitchBot BLE не найдены.",
     "err.operation_failed": "Ошибка при операции BLE: {err_msg}",
@@ -776,7 +751,6 @@
   },
   "sv": {
     "param.mac.description": "MAC-adressfilter.",
-    "param.fmt.description": "Format: json eller text.",
     "msg.summary": "SwitchBot BLE-skanning slutförd: {count} enhet(er) hittades på {elapsed_ms} ms.",
     "msg.no_devices": "Inga SwitchBot BLE-enheter hittades.",
     "err.operation_failed": "Fel under BLE-operation: {err_msg}",
@@ -807,7 +781,6 @@
   },
   "sw": {
     "param.mac.description": "Kichujio cha anwani ya MAC.",
-    "param.fmt.description": "Muundo: json au text.",
     "msg.summary": "Skanisho la SwitchBot BLE limekamilika: {count} kifaa kimepatikana katika {elapsed_ms} ms.",
     "msg.no_devices": "Hakuna vifaa vya SwitchBot BLE vilivyopatikana.",
     "err.operation_failed": "Hitilafu wakati wa operesheni ya BLE: {err_msg}",
@@ -838,7 +811,6 @@
   },
   "th": {
     "param.mac.description": "MACアドレスフィルター。",
-    "param.fmt.description": "形式: json または text。",
     "msg.summary": "การสแกน SwitchBot BLE เสร็จสมบูรณ์: พบอุปกรณ์ {count} เครื่องใน {elapsed_ms} ms",
     "msg.no_devices": "ไม่พบอุปกรณ์ SwitchBot BLE",
     "err.operation_failed": "เกิดข้อผิดพลาดระหว่างการดำเนินการ BLE: {err_msg}",
@@ -869,7 +841,6 @@
   },
   "tr": {
     "param.mac.description": "MAC adresi filtresi.",
-    "param.fmt.description": "Biçim: json veya text.",
     "msg.summary": "SwitchBot BLE taraması tamamlandı: {elapsed_ms} ms içinde {count} cihaz bulundu.",
     "msg.no_devices": "Hiçbir SwitchBot BLE cihazı bulunamadı.",
     "err.operation_failed": "BLE işlemi sırasında hata: {err_msg}",
@@ -900,7 +871,6 @@
   },
   "uk": {
     "param.mac.description": "Фільтр MAC-адреси.",
-    "param.fmt.description": "Формат: json або text.",
     "msg.summary": "Сканування SwitchBot BLE завершено: знайдено {count} пристроїв за {elapsed_ms} мс.",
     "msg.no_devices": "Не знайдено жодного пристрою SwitchBot BLE.",
     "err.operation_failed": "Помилка під час операції BLE: {err_msg}",
@@ -931,7 +901,6 @@
   },
   "vi": {
     "param.mac.description": "Bộ lọc địa chỉ MAC.",
-    "param.fmt.description": "Định dạng: json hoặc text.",
     "msg.summary": "Quét SwitchBot BLE hoàn tất: tìm thấy {count} thiết bị trong {elapsed_ms} ms.",
     "msg.no_devices": "Không tìm thấy thiết bị SwitchBot BLE nào.",
     "err.operation_failed": "Lỗi trong quá trình thao tác BLE: {err_msg}",
@@ -962,7 +931,6 @@
   },
   "zh_CN": {
     "param.mac.description": "MAC地址过滤器。",
-    "param.fmt.description": "格式：json或text。",
     "msg.summary": "SwitchBot BLE扫描完成：在{elapsed_ms}毫秒内找到{count}个设备。",
     "msg.no_devices": "未找到任何SwitchBot BLE设备。",
     "err.operation_failed": "BLE操作期间出错：{err_msg}",
@@ -993,7 +961,6 @@
   },
   "zh_TW": {
     "param.mac.description": "MAC 位址篩選。",
-    "param.fmt.description": "格式：json 或 text。",
     "msg.summary": "SwitchBot BLE 掃描完成：在 {elapsed_ms} 毫秒內找到 {count} 個裝置。",
     "msg.no_devices": "未找到任何 SwitchBot BLE 裝置。",
     "err.operation_failed": "BLE 操作期間發生錯誤：{err_msg}",
@@ -1024,7 +991,6 @@
   },
   "fil": {
     "param.mac.description": "Filter ng MAC address.",
-    "param.fmt.description": "Format: json o text.",
     "msg.summary": "Nakumpleto ang pag-scan ng SwitchBot BLE: {count} (mga) device ang natagpuan sa {elapsed_ms} ms.",
     "msg.no_devices": "Walang nakitang SwitchBot BLE device.",
     "err.operation_failed": "Error sa panahon ng pagpapatakbo ng BLE: {err_msg}",
@@ -1055,7 +1021,6 @@
   },
   "ms": {
     "param.mac.description": "Penapis alamat MAC.",
-    "param.fmt.description": "Format: json atau teks.",
     "msg.summary": "Imbasan BLE SwitchBot selesai: {count} peranti ditemui dalam {elapsed_ms} ms.",
     "msg.no_devices": "Tiada peranti SwitchBot BLE ditemui.",
     "err.operation_failed": "Ralat semasa operasi BLE: {err_msg}",
@@ -1086,7 +1051,6 @@
   },
   "da": {
     "param.mac.description": "MAC adresse filter.",
-    "param.fmt.description": "Format: json eller tekst.",
     "msg.summary": "SwitchBot BLE-scanning fuldført: {count} enhed(er) fundet på {elapsed_ms} ms.",
     "msg.no_devices": "Der blev ikke fundet nogen SwitchBot BLE-enheder.",
     "err.operation_failed": "Fejl under BLE-drift: {err_msg}",
@@ -1117,7 +1081,6 @@
   },
   "nn": {
     "param.mac.description": "MAC-adressefilter.",
-    "param.fmt.description": "Format: json eller tekst.",
     "msg.summary": "SwitchBot BLE-skanning fullført: {count} enhet(er) funnet på {elapsed_ms} ms.",
     "msg.no_devices": "Ingen SwitchBot BLE-enheter ble funnet.",
     "err.operation_failed": "Feil under BLE-operasjon: {err_msg}",

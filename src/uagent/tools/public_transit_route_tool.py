@@ -19,12 +19,16 @@ from ..auth.provider_credentials import get_provider_api_key
 from .arg_util import get_int, get_list, get_str
 from .context import get_callbacks
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
 TOOL_SPEC: dict[str, Any] = {
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "x_parallel_safe": True,
     "function": {
         "name": "public_transit_route",
@@ -620,7 +624,7 @@ def _run_google(
     )
 
 
-def run_tool(args: dict[str, Any]) -> str:
+def _run_tool_impl(args: dict[str, Any]) -> str:
     """Query Yahoo! Japan Transit and return normalized candidate routes."""
     origin = get_str(args, "origin", "").strip()
     destination = get_str(args, "destination", "").strip()
@@ -748,3 +752,28 @@ def run_tool(args: dict[str, Any]) -> str:
 
 
 __all__ = ["TOOL_SPEC", "run_tool"]
+
+
+def run_tool(args: dict[str, Any]) -> str:
+    """Tool boundary: JSON error payloads become failure envelopes and
+    plain-text route results become success envelopes."""
+    raw = _run_tool_impl(args)
+    try:
+        payload = json.loads(raw)
+    except (ValueError, TypeError):
+        payload = None
+    if isinstance(payload, dict) and payload.get("ok") is False:
+        data = {k: v for k, v in payload.items() if k not in ("ok", "error")}
+        return make_std_response(
+            False, str(payload.get("error") or "error"), data or None
+        )
+    if isinstance(payload, dict) and "ok" in payload:
+        data = {k: v for k, v in payload.items() if k not in ("ok", "message")}
+        message = payload.get("message")
+        return make_std_response(
+            True,
+            message if isinstance(message, str) and message else "routes",
+            data or None,
+        )
+    text = raw if isinstance(raw, str) else str(raw)
+    return make_std_response(True, text.splitlines()[0] if text else "", {"text": text})

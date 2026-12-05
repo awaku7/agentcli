@@ -1,6 +1,5 @@
 {
   "ar": {
-    "param.fmt.description": "التنسيق: json أو نص.",
     "err.config_missing": "لم يتم العثور على ملف تكوين Matter Bridge. اضبط {env_json} أو {env_file}.",
     "err.invalid_config": "تعذر تحليل تكوين جسر المادة: {err}",
     "err.not_found": "لم يتم العثور على جسر المسألة: {bridge_id}",
@@ -17,7 +16,6 @@
     ]
   },
   "bn": {
-    "param.fmt.description": "বিন্যাস: json বা পাঠ্য।",
     "err.config_missing": "ম্যাটার ব্রিজ কনফিগারেশন ফাইল পাওয়া যায়নি. {env_json} বা {env_file} সেট করুন।",
     "err.invalid_config": "ম্যাটার ব্রিজ কনফিগারেশন পার্স করা যায়নি: {err}",
     "err.not_found": "ম্যাটার ব্রিজ পাওয়া যায়নি: {bridge_id}",
@@ -34,7 +32,6 @@
     ]
   },
   "cs": {
-    "param.fmt.description": "Formát: json nebo text.",
     "err.config_missing": "Konfigurační soubor mostu Matter nebyl nalezen. Nastavte {env_json} nebo {env_file}.",
     "err.invalid_config": "Konfiguraci můstku hmoty nelze analyzovat: {err}",
     "err.not_found": "Hmotový most nenalezen: {bridge_id}",
@@ -51,7 +48,6 @@
     ]
   },
   "de": {
-    "param.fmt.description": "Format: JSON oder Text.",
     "err.config_missing": "Die Matter-Bridge-Konfigurationsdatei wurde nicht gefunden. Stellen Sie {env_json} oder {env_file} ein.",
     "err.invalid_config": "Die Matter-Bridge-Konfiguration konnte nicht geparst werden: {err}",
     "err.not_found": "Materiebrücke nicht gefunden: {bridge_id}",
@@ -68,7 +64,6 @@
     ]
   },
   "es": {
-    "param.fmt.description": "Formato: json o texto.",
     "err.config_missing": "No se encontró el archivo de configuración del puente de materia. Establezca {env_json} o {env_file}.",
     "err.invalid_config": "No se pudo analizar la configuración del puente de materia: {err}",
     "err.not_found": "Puente de materia no encontrado: {bridge_id}",
@@ -85,7 +80,6 @@
     ]
   },
   "fa": {
-    "param.fmt.description": "فرمت: json یا متن.",
     "err.config_missing": "فایل پیکربندی Matter Bridge یافت نشد. {env_json} یا {env_file} را تنظیم کنید.",
     "err.invalid_config": "پیکربندی پل ماده قابل تجزیه نیست: {err}",
     "err.not_found": "پل ماده یافت نشد: {bridge_id}",
@@ -102,7 +96,6 @@
     ]
   },
   "fi": {
-    "param.fmt.description": "Muoto: json tai teksti.",
     "err.config_missing": "Matter Bridge -määritystiedostoa ei löytynyt. Aseta {env_json} tai {env_file}.",
     "err.invalid_config": "Asiasillan määritystä ei voitu jäsentää: {err}",
     "err.not_found": "Matter siltaa ei löydy: {bridge_id}",
@@ -119,7 +112,6 @@
     ]
   },
   "fr": {
-    "param.fmt.description": "Format : json ou texte.",
     "err.config_missing": "Le fichier de configuration du pont Matter est introuvable. Définissez {env_json} ou {env_file}.",
     "err.invalid_config": "La configuration du pont de matière n'a pas pu être analysée : {err}",
     "err.not_found": "Pont de matière introuvable : {bridge_id}",
@@ -136,7 +128,6 @@
     ]
   },
   "hi": {
-    "param.fmt.description": "प्रारूप: json या text.",
     "err.config_missing": "मैटर ब्रिज कॉन्फ़िगरेशन फ़ाइल नहीं मिली. {env_json} या {env_file} सेट करें।",
     "err.invalid_config": "मैटर ब्रिज कॉन्फ़िगरेशन को पार्स नहीं किया जा सका: {err}",
     "err.not_found": "मैटर ब्रिज नहीं मिला: {bridge_id}",
@@ -153,7 +144,6 @@
     ]
   },
   "id": {
-    "param.fmt.description": "Format: json atau teks.",
     "err.config_missing": "File konfigurasi jembatan materi tidak ditemukan. Setel {env_json} atau {env_file}.",
     "err.invalid_config": "Konfigurasi jembatan materi tidak dapat diuraikan: {err}",
     "err.not_found": "Jembatan materi tidak ditemukan: {bridge_id}",
@@ -170,7 +160,6 @@
     ]
   },
   "it": {
-    "param.fmt.description": "Formato: json o testo.",
     "err.config_missing": "Il file di configurazione del Matters Bridge non è stato trovato. Imposta {env_json} o {env_file}.",
     "err.invalid_config": "Impossibile analizzare la configurazione del bridge argomento: {err}",
     "err.not_found": "Ponte dell'argomento non trovato: {bridge_id}",
@@ -187,7 +176,6 @@
     ]
   },
   "ja": {
-    "param.fmt.description": "形式: json またはテキスト。",
     "err.config_missing": "マターブリッジ設定ファイルが見つかりませんでした。{env_json} または {env_file} を設定します。",
     "err.invalid_config": "マターブリッジ構成を解析できませんでした: {err}",
     "err.not_found": "マターブリッジが見つかりません: {bridge_id}",
@@ -204,7 +192,6 @@
     ]
   },
   "ko": {
-    "param.fmt.description": "형식: json 또는 텍스트.",
     "err.config_missing": "Matter 브리지 구성 파일을 찾을 수 없습니다. {env_json} 또는 {env_file}을 설정합니다.",
     "err.invalid_config": "Matter 브리지 구성을 파싱할 수 없습니다: {err}",
     "err.not_found": "물질 브리지를 찾을 수 없습니다: {bridge_id}",
@@ -221,7 +208,6 @@
     ]
   },
   "mn": {
-    "param.fmt.description": "Формат: json эсвэл текст.",
     "err.config_missing": "Matter bridge тохиргооны файл олдсонгүй. {env_json} эсвэл {env_file} тохируулна уу.",
     "err.invalid_config": "Материйн гүүрний тохиргоог задлан шинжилж чадсангүй: {err}",
     "err.not_found": "Бодисын гүүр олдсонгүй: {bridge_id}",
@@ -238,7 +224,6 @@
     ]
   },
   "mr": {
-    "param.fmt.description": "स्वरूप: json किंवा मजकूर.",
     "err.config_missing": "मॅटर ब्रिज कॉन्फिगरेशन फाइल आढळली नाही. {env_json} किंवा {env_file} सेट करा.",
     "err.invalid_config": "मॅटर ब्रिज कॉन्फिगरेशनचे विश्लेषण करणे शक्य नाही: {err}",
     "err.not_found": "मॅटर ब्रिज सापडला नाही: {bridge_id}",
@@ -255,7 +240,6 @@
     ]
   },
   "el": {
-    "param.fmt.description": "Μορφή: json ή κείμενο.",
     "err.config_missing": "Το αρχείο διαμόρφωσης Matter Bridge δεν βρέθηκε. Ορίστε {env_json} ή {env_file}.",
     "err.invalid_config": "Δεν ήταν δυνατή η ανάλυση της διαμόρφωσης γέφυρας υλικού: {err}",
     "err.not_found": "Η γέφυρα ουσίας δεν βρέθηκε: {bridge_id}",
@@ -272,7 +256,6 @@
     ]
   },
   "he": {
-    "param.fmt.description": "אין ערכים במטמון.",
     "err.config_missing": "קובץ התצורה של Matter Bridge לא נמצא. הגדר {env_json} או {env_file}.",
     "err.invalid_config": "לא ניתן היה לנתח את תצורת גשר החומר: {err}",
     "err.not_found": "גשר החומר לא נמצא: {bridge_id}",
@@ -289,7 +272,6 @@
     ]
   },
   "hu": {
-    "param.fmt.description": "Gyorsítótár művelet: pillanatfelvétel vagy törlés.",
     "err.config_missing": "Az anyaghíd konfigurációs fájlja nem található. Állítsa be: {env_json} vagy {env_file}.",
     "err.invalid_config": "Az anyaghíd konfigurációja nem értelmezhető: {err}",
     "err.not_found": "Az anyaghíd nem található: {bridge_id}",
@@ -306,7 +288,6 @@
     ]
   },
   "ro": {
-    "param.fmt.description": "Inspectați sau ștergeți memoria cache ECHONET Lite partajată.",
     "err.config_missing": "Fișierul de configurare a podului Matter nu a fost găsit. Setați {env_json} sau {env_file}.",
     "err.invalid_config": "Configurația punctului de lucru nu a putut fi analizată: {err}",
     "err.not_found": "Puntea materiei nu a fost găsită: {bridge_id}",
@@ -323,7 +304,6 @@
     ]
   },
   "nb": {
-    "param.fmt.description": "Format: json eller tekst.",
     "err.config_missing": "Saksbro-konfigurasjonsfilen ble ikke funnet. Sett {env_json} eller {env_file}.",
     "err.invalid_config": "Saksbrokonfigurasjon kunne ikke analyseres: {err}",
     "err.not_found": "Saksbroen ble ikke funnet: {bridge_id}",
@@ -340,7 +320,6 @@
     ]
   },
   "nl": {
-    "param.fmt.description": "Formaat: json of tekst.",
     "err.config_missing": "Het configuratiebestand van de Matter Bridge is niet gevonden. Stel {env_json} of {env_file} in.",
     "err.invalid_config": "De configuratie van de materiebrug kan niet worden geparseerd: {err}",
     "err.not_found": "Materiebrug niet gevonden: {bridge_id}",
@@ -357,7 +336,6 @@
     ]
   },
   "pl": {
-    "param.fmt.description": "Format: json lub tekst.",
     "err.config_missing": "Nie znaleziono pliku konfiguracyjnego mostu Matter. Ustaw {env_json} lub {env_file}.",
     "err.invalid_config": "Nie można przeanalizować konfiguracji mostu materii: {err}",
     "err.not_found": "Nie znaleziono mostu materii: {bridge_id}",
@@ -374,7 +352,6 @@
     ]
   },
   "pt": {
-    "param.fmt.description": "Formato: json ou texto.",
     "err.config_missing": "O arquivo de configuração da ponte Matter não foi encontrado. Defina {env_json} ou {env_file}.",
     "err.invalid_config": "A configuração da ponte de assunto não pôde ser analisada: {err}",
     "err.not_found": "Ponte de assunto não encontrada: {bridge_id}",
@@ -391,7 +368,6 @@
     ]
   },
   "pt_BR": {
-    "param.fmt.description": "Formato: json ou texto.",
     "err.config_missing": "O arquivo de configuração da ponte Matter não foi encontrado. Defina {env_json} ou {env_file}.",
     "err.invalid_config": "A configuração da ponte de assunto não pôde ser analisada: {err}",
     "err.not_found": "Ponte de assunto não encontrada: {bridge_id}",
@@ -408,7 +384,6 @@
     ]
   },
   "ru": {
-    "param.fmt.description": "Формат: json или текст.",
     "err.config_missing": "Файл конфигурации моста Matter не найден. Установите {env_json} или {env_file}.",
     "err.invalid_config": "Конфигурацию моста материи не удалось проанализировать: {err}",
     "err.not_found": "Материальный мост не найден: {bridge_id}",
@@ -425,7 +400,6 @@
     ]
   },
   "sv": {
-    "param.fmt.description": "Format: json eller text.",
     "err.config_missing": "Konfigurationsfilen för ärendebryggan hittades inte. Ställ in {env_json} eller {env_file}.",
     "err.invalid_config": "Det gick inte att tolka ärendebryggans konfiguration: {err}",
     "err.not_found": "Ärendebryggan hittades inte: {bridge_id}",
@@ -442,7 +416,6 @@
     ]
   },
   "sw": {
-    "param.fmt.description": "Umbizo: json au maandishi.",
     "err.config_missing": "Faili ya usanidi wa daraja la jambo haikupatikana. Weka {env_json} au {env_file}.",
     "err.invalid_config": "Usanidi wa daraja la jambo haukuweza kuchanganuliwa: {err}",
     "err.not_found": "Madaraja ya jambo halijapatikana: {bridge_id}",
@@ -459,7 +432,6 @@
     ]
   },
   "th": {
-    "param.fmt.description": "รูปแบบ: json หรือข้อความ",
     "err.config_missing": "ไม่พบไฟล์การกำหนดค่า Matter Bridge ตั้งค่า {env_json} หรือ {env_file}",
     "err.invalid_config": "ไม่สามารถแยกวิเคราะห์การกำหนดค่า Matter Bridge: {err}",
     "err.not_found": "ไม่พบบริดจ์เรื่อง: {bridge_id}",
@@ -476,7 +448,6 @@
     ]
   },
   "tr": {
-    "param.fmt.description": "Biçim: json veya metin.",
     "err.config_missing": "Madde köprüsü yapılandırma dosyası bulunamadı. {env_json} veya {env_file}'i ayarlayın.",
     "err.invalid_config": "Madde köprüsü yapılandırması ayrıştırılamadı: {err}",
     "err.not_found": "Madde köprüsü bulunamadı: {bridge_id}",
@@ -493,7 +464,6 @@
     ]
   },
   "uk": {
-    "param.fmt.description": "Формат: json або текстовий.",
     "err.config_missing": "Файл конфігурації мосту Matter не знайдено. Установіть {env_json} або {env_file}.",
     "err.invalid_config": "Не вдалося проаналізувати конфігурацію мосту Matter: {err}",
     "err.not_found": "Міст матерії не знайдено: {bridge_id}",
@@ -510,7 +480,6 @@
     ]
   },
   "vi": {
-    "param.fmt.description": "Định dạng: json hoặc văn bản.",
     "err.config_missing": "Không tìm thấy tập tin cấu hình cầu vấn đề. Đặt {env_json} hoặc {env_file}.",
     "err.invalid_config": "Không thể phân tích cú pháp cấu hình cầu vấn đề: {err}",
     "err.not_found": "Không tìm thấy cầu vấn đề: {bridge_id}",
@@ -527,7 +496,6 @@
     ]
   },
   "zh_CN": {
-    "param.fmt.description": "格式：json 或文本。",
     "err.config_missing": "未找到问题桥配置文件。设置 {env_json} 或 {env_file}。",
     "err.invalid_config": "无法解析物质桥配置：{err}",
     "err.not_found": "未找到问题桥：{bridge_id}",
@@ -544,7 +512,6 @@
     ]
   },
   "zh_TW": {
-    "param.fmt.description": "格式：json 或文字。",
     "err.config_missing": "未找到問題橋設定檔。設定 {env_json} 或 {env_file}。",
     "err.invalid_config": "無法解析物質橋配置：{err}",
     "err.not_found": "未找到問題橋：{bridge_id}",
@@ -561,7 +528,6 @@
     ]
   },
   "fil": {
-    "param.fmt.description": "Format: json o text.",
     "err.config_missing": "Hindi nakita ang file ng configuration ng matter bridge. Itakda ang {env_json} o {env_file}.",
     "err.invalid_config": "Hindi ma-parse ang configuration ng matter bridge: {err}",
     "err.not_found": "Hindi nahanap ang matter bridge: {bridge_id}",
@@ -578,7 +544,6 @@
     ]
   },
   "ms": {
-    "param.fmt.description": "Format: json atau teks.",
     "err.config_missing": "Fail konfigurasi jambatan jirim tidak ditemui. Tetapkan {env_json} atau {env_file}.",
     "err.invalid_config": "Konfigurasi jambatan jirim tidak dapat dihuraikan: {err}",
     "err.not_found": "Jambatan jirim tidak ditemui: {bridge_id}",
@@ -595,7 +560,6 @@
     ]
   },
   "da": {
-    "param.fmt.description": "Format: json eller tekst.",
     "err.config_missing": "Sagsbroens konfigurationsfil blev ikke fundet. Indstil {env_json} eller {env_file}.",
     "err.invalid_config": "Sagsbrokonfigurationen kunne ikke parses: {err}",
     "err.not_found": "Sagsbro blev ikke fundet: {bridge_id}",
@@ -612,7 +576,6 @@
     ]
   },
   "nn": {
-    "param.fmt.description": "Format: json eller tekst.",
     "err.config_missing": "Saksbro-konfigurasjonsfilen ble ikkje funnen. Sett {env_json} eller {env_file}.",
     "err.invalid_config": "Saksbrokonfigurasjon kunne ikkje analyseres: {err}",
     "err.not_found": "Saksbroen ble ikkje funnen: {bridge_id}",

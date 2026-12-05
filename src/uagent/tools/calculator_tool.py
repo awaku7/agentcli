@@ -2,6 +2,7 @@ from __future__ import annotations
 
 # src/scheck/tools/calculator_tool.py
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 from .arg_util import get_str
 
 _ = make_tool_translator(__file__)
@@ -13,6 +14,9 @@ from .context import get_callbacks
 TOOL_SPEC: dict[str, Any] = {
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "x_parallel_safe": True,
     "function": {
         "name": "calculator",
@@ -68,9 +72,13 @@ def run_tool(args: dict[str, Any]) -> str:
     cb = get_callbacks()
     expression = get_str(args, "expression", "")
     if not expression:
-        return _(
-            "err.expression_missing",
-            default="[calculator]\\nError: No expression provided.",
+        return make_std_response(
+            False,
+            _(
+                "err.expression_missing",
+                default="[calculator]\\nError: No expression provided.",
+            ),
+            status="invalid_args",
         )
 
     # Expose math module functions and constants
@@ -92,9 +100,13 @@ def run_tool(args: dict[str, Any]) -> str:
         # Execute eval in a restricted environment
         result = eval(expression, {"__builtins__": {}}, allowed_names)
         output = f"[calculator]\nExpression: {expression}\nResult: {result}"
+        failed = False
     except Exception as e:
         output = _("err.eval", default=f"[calculator]\\nError: {type(e).__name__}: {e}")
+        failed = True
 
     if cb.truncate_output:
-        return cb.truncate_output("calculator", output, limit=1000)
-    return output
+        output = cb.truncate_output("calculator", output, limit=1000)
+    if failed:
+        return make_std_response(False, output)
+    return make_std_response(True, output)

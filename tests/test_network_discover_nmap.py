@@ -3,6 +3,17 @@ from __future__ import annotations
 import json
 
 
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 def test_service_scan_parses_nmap_xml(monkeypatch) -> None:
     from uagent.tools import network_discover_tool
 
@@ -22,7 +33,7 @@ def test_service_scan_parses_nmap_xml(monkeypatch) -> None:
     """
     monkeypatch.setattr(network_discover_tool, "_run_nmap", lambda *_args: xml)
 
-    result = json.loads(
+    result = _payload(
         network_discover_tool.run_tool(
             {
                 "mode": "service_scan",
@@ -45,7 +56,7 @@ def test_service_scan_reports_missing_nmap(monkeypatch) -> None:
     monkeypatch.setattr(network_discover_tool, "which", lambda _name: None)
     monkeypatch.setattr(network_discover_tool.os.path, "isfile", lambda _path: False)
 
-    result = json.loads(
+    result = _payload(
         network_discover_tool.run_tool(
             {"mode": "service_scan", "target": "192.168.1.10", "ports": [443]}
         )
