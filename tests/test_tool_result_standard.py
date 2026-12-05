@@ -1913,3 +1913,22 @@ def test_catalog_unload_runner_returns_envelope() -> None:
 
     payload = json.loads(catalog_tool.TOOL_SPEC_3_RUNNER({"names": []}))
     assert set(payload) >= {"ok", "msg", "d"}
+
+
+def test_batch23_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in ("ucp_checkout", "code_map"):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+
+
+def test_code_map_text_rendering_is_enveloped(tmp_path) -> None:
+    from uagent.tools import code_map_tool
+
+    (tmp_path / "a.py").write_text("def f():\n    pass\n", encoding="utf-8")
+    payload = json.loads(
+        code_map_tool.run_tool({"path": str(tmp_path), "format": "mermaid"})
+    )
+    assert payload["ok"] is True
+    assert "saved_files" in payload["d"]
