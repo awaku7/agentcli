@@ -10,6 +10,7 @@ from .context import get_callbacks
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
 from .a2a_servers_tool import (
+    record_profile_outcome,
     remember_profile_context,
     resolve_profile,
     verify_first_use,
@@ -116,8 +117,11 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
     cb = get_callbacks()
     if cb.set_status:
         cb.set_status(True, "tool:a2a_send")
+    profile = ""
+    resolved_name: Any = None
     try:
         profile = get_str(args, "profile", "")
+        resolved_name = profile or None
         message = get_str(args, "message", "")
         if not message:
             return _json_err(_("err.missing_message", default="Missing 'message'."))
@@ -126,6 +130,12 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
         new_context = get_bool(args, "new_context", False)
 
         prof = resolve_profile(profile or None)
+        # Capture the resolved profile name now: recording the
+        # outcome (or the remembered context) with None after the
+        # network operation would re-resolve the default at that
+        # later time, and another process changing the default in
+        # between would put the record on the wrong profile.
+        resolved_name = prof.get("name") or resolved_name
         # UPnP discovery extension, Section 9: the first use of a
         # discovery-registered profile verifies the agent through
         # its authenticated extended card before anything is sent.
@@ -156,23 +166,44 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
         body_task = task.get("task") if isinstance(task, dict) else None
         new_ctx = body_task.get("contextId") if isinstance(body_task, dict) else None
         if isinstance(new_ctx, str) and new_ctx:
-            # Remember on the profile resolved for this send: the
-            # registry default may have changed while the request was
-            # running, and re-resolving it here would write this
-            # conversation's context onto a different profile.
-            resolved_name = prof.get("name")
-            remember_profile_context(
-                (
-                    resolved_name
-                    if isinstance(resolved_name, str) and resolved_name
-                    else (profile or None)
-                ),
-                new_ctx,
+            remember_profile_context(resolved_name, new_ctx)
+        # With return_immediately=False the server executes the task
+        # synchronously and still returns HTTP 200 when the task
+        # itself failed, so a successful exchange is not a successful
+        # send: classify the returned task's terminal state the same
+        # way a2a_poll does before recording the outcome.
+        raw = body_task if isinstance(body_task, dict) else task
+        status = raw.get("status") if isinstance(raw, dict) else None
+        state = (
+            str(status.get("state") or "").upper()
+            if isinstance(status, dict)
+            else str(status or "").upper()
+        )
+        if state in ("TASK_STATE_FAILED", "FAILED", "TASK_STATE_REJECTED", "REJECTED"):
+            detail = ""
+            metadata = raw.get("metadata") if isinstance(raw, dict) else None
+            if isinstance(metadata, dict) and isinstance(metadata.get("error"), dict):
+                detail = str(metadata["error"].get("message") or "")
+            record_profile_outcome(
+                resolved_name, ok=False, kind="task_failed", detail=detail
             )
+        elif state in ("TASK_STATE_CANCELED", "CANCELLED", "CANCELED"):
+            record_profile_outcome(resolved_name, ok=False, kind="task_cancelled")
+        else:
+            record_profile_outcome(resolved_name, ok=True, kind="ok")
         # a2a_send returns the created task. Use a2a_poll to wait for completion.
         return _json_ok(task=task)
 
     except Exception as e:
+        # Record why this send failed on the profile, so the reason is
+        # still visible in a2a_servers list after the fact.
+        try:
+            from ..a2a.client import classify_a2a_error
+
+            kind, detail = classify_a2a_error(e)
+        except Exception:
+            kind, detail = type(e).__name__, str(e)
+        record_profile_outcome(resolved_name, ok=False, kind=kind, detail=detail)
         return _json_err(
             _("err.exception", default="Exception"),
             exception=type(e).__name__,
