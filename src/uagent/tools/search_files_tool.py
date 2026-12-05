@@ -8,6 +8,7 @@ import sys
 from typing import Any, Optional
 
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -26,6 +27,9 @@ TOOL_SPEC: dict[str, Any] = {
     "load_order": -1,
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "x_parallel_safe": True,
     "function": {
         "name": "search_files",
@@ -369,7 +373,7 @@ def _grep_text_streaming(
     return []
 
 
-def run_tool(args: dict[str, Any]) -> str:
+def _run_tool_impl(args: dict[str, Any]) -> str:
     """Run file search."""
 
     try:
@@ -521,3 +525,17 @@ def run_tool(args: dict[str, Any]) -> str:
             f"[search_files error] {type(e).__name__}: {e}",
             exception=type(e).__name__,
         )
+
+
+def run_tool(args: dict[str, Any]) -> str:
+    """Tool boundary: JSON error payloads become failure envelopes and
+    plain-text results become success envelopes with the text in d."""
+    raw = _run_tool_impl(args)
+    try:
+        payload = json.loads(raw)
+    except (ValueError, TypeError):
+        payload = None
+    if isinstance(payload, dict) and payload.get("ok") is False:
+        return make_std_response(False, str(payload.get("error") or "error"))
+    text = raw if isinstance(raw, str) else str(raw)
+    return make_std_response(True, text.splitlines()[0] if text else "", {"text": text})

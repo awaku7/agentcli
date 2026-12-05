@@ -11,7 +11,13 @@ TOOLS_DIR = "uagent.tools"
 def _run(tool_name: str, args: dict) -> dict:
     mod = importlib.import_module(f"{TOOLS_DIR}.{tool_name}_tool")
     raw = mod.run_tool(args)
-    return json.loads(raw)
+    envelope = json.loads(raw)
+    if "d" in envelope and "msg" in envelope:
+        # Migrated tools return the standard envelope; payload in "d".
+        merged = dict(envelope.get("d") or {})
+        merged["ok"] = envelope.get("ok")
+        return merged
+    return envelope
 
 
 # ===================================================================

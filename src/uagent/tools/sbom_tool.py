@@ -21,6 +21,7 @@ except ModuleNotFoundError:  # pragma: no cover - Python 3.10 compatibility
     tomllib = None  # type: ignore[assignment]
 
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 from .._pip_auto import install_with_status as _auto_install
 
 _ = make_tool_translator(__file__)
@@ -30,6 +31,9 @@ STATUS_LABEL = "tool:sbom_generate"
 TOOL_SPEC: dict[str, Any] = {
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "x_parallel_safe": True,
     "function": {
         "name": "sbom_generate",
@@ -304,7 +308,7 @@ def _clean(c: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in c.items() if not k.startswith("_")}
 
 
-def run_tool(args: dict[str, Any]) -> str:
+def _run_tool_impl(args: dict[str, Any]) -> str:
     try:
         workdir = Path.cwd().resolve()
         root = _inside(str(args.get("root", ".") or "."), workdir)
@@ -408,3 +412,38 @@ def run_tool(args: dict[str, Any]) -> str:
         )
     except Exception as exc:
         return json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False)
+
+
+def run_tool(args: dict[str, Any]) -> str:
+    """Tool boundary: convert the implementation's payload to the envelope."""
+    raw = _run_tool_impl(args)
+    payload = json.loads(raw)
+    if "ok" in payload and "msg" in payload:
+        # Already an envelope (an early validation return).
+        return raw
+    message = payload.get("message")
+    data = {
+        key: value
+        for key, value in payload.items()
+        if key not in ("ok", "error")
+        and not (key == "message" and isinstance(message, str))
+    }
+    if payload.get("ok", True):
+        summary = message if isinstance(message, str) and message else "ok"
+        return make_std_response(True, summary, data)
+    error = payload.get("error")
+    code = ""
+    if isinstance(error, dict):
+        summary = str(error.get("message") or "")
+        code = str(error.get("code") or "")
+        data["error"] = error
+    elif error is not None:
+        summary = message if isinstance(message, str) and message else str(error)
+    else:
+        summary = message if isinstance(message, str) else ""
+    status = None
+    if code == "invalid_argument":
+        status = "invalid_args"
+    elif code == "timeout":
+        status = "timeout"
+    return make_std_response(False, summary or "error", data, status=status)

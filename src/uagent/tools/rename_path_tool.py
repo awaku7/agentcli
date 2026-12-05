@@ -6,6 +6,7 @@ Implementation of the rename_path tool.
 
 from __future__ import annotations
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -25,6 +26,9 @@ TOOL_SPEC: dict[str, Any] = {
     "load_order": -1,
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "function": {
         "name": "rename_path",
         "description": _(
@@ -101,9 +105,13 @@ def run_tool(args: dict[str, Any]) -> str:
     mkdirs_raw = args.get("mkdirs", False)
 
     if not isinstance(overwrite_raw, bool):
-        raise ValueError("overwrite must be a boolean")
+        return make_std_response(
+            False, "overwrite must be a boolean", status="invalid_args"
+        )
     if not isinstance(mkdirs_raw, bool):
-        raise ValueError("mkdirs must be a boolean")
+        return make_std_response(
+            False, "mkdirs must be a boolean", status="invalid_args"
+        )
 
     overwrite = overwrite_raw
     mkdirs = mkdirs_raw
@@ -123,9 +131,11 @@ def run_tool(args: dict[str, Any]) -> str:
             confirmation_already_granted=confirmation_already_granted,
         )
     except Exception as e:
-        return f"[rename_path error] {type(e).__name__}: {e}"
+        return make_std_response(False, f"[rename_path error] {type(e).__name__}: {e}")
 
-    return f"[OK] renamed: {src} -> {dst}"
+    return make_std_response(
+        True, f"[OK] renamed: {src} -> {dst}", {"src": src, "dst": dst}
+    )
 
 
 def describe(args: dict[str, Any]) -> str:

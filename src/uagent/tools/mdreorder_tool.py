@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-import json
 import re
 from pathlib import Path
 from typing import Any
 
 from uagent.tools.i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -119,11 +119,15 @@ def _reorder_tree(src: dict[str, Any], ref: dict[str, Any], drop_extras: bool) -
             _reorder_tree(child, ref_child, drop_extras)
 
 
-def run_tool(args: dict[str, Any]) -> str:
+def _run_tool_impl(args: dict[str, Any]) -> str:
     """Reorder markdown sections to match a reference outline."""
     path_raw = str(args.get("path", "")).strip()
     if not path_raw:
-        return _("err.path_required", default="Error: 'path' is required.")
+        return make_std_response(
+            False,
+            _("err.path_required", default="Error: 'path' is required."),
+            status="invalid_args",
+        )
     path = Path(path_raw)
 
     reference_path_raw = str(args.get("reference_path", "")).strip()
@@ -133,14 +137,18 @@ def run_tool(args: dict[str, Any]) -> str:
     drop_extras = bool(args.get("drop_extras", True))
 
     if not path.exists():
-        return _(
-            "err.file_not_found", default="Error: File not found: {path}", path=path
+        return make_std_response(
+            False,
+            _("err.file_not_found", default="Error: File not found: {path}", path=path),
         )
     if reference_path is not None and not reference_path.exists():
-        return _(
-            "err.reference_not_found",
-            default="Error: Reference file not found: {reference_path}",
-            reference_path=reference_path,
+        return make_std_response(
+            False,
+            _(
+                "err.reference_not_found",
+                default="Error: Reference file not found: {reference_path}",
+                reference_path=reference_path,
+            ),
         )
 
     source_text = path.read_text(encoding="utf-8")
@@ -156,23 +164,32 @@ def run_tool(args: dict[str, Any]) -> str:
     result = _serialize(source_tree)
     if output_path is not None:
         output_path.write_text(result, encoding="utf-8")
-        return json.dumps(
+        return make_std_response(
+            True,
+            "ok",
             {
-                "ok": True,
                 "input": str(path),
                 "reference": str(reference_path) if reference_path else None,
                 "output": str(output_path),
                 "drop_extras": drop_extras,
             },
-            ensure_ascii=False,
         )
 
-    return result
+    # The reordered document is data, not tool metadata: wrap it as a
+    # success envelope here, in this branch, so run_tool never has to
+    # guess the result kind from the document's own contents (a document
+    # that is itself a JSON object with an "ok" key stays text).
+    return make_std_response(
+        True, result.splitlines()[0] if result else "", {"text": result}
+    )
 
 
 TOOL_SPEC: dict[str, Any] = {
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "function": {
         "name": "mdreorder_tool",
         "description": _(
@@ -225,3 +242,12 @@ TOOL_SPEC: dict[str, Any] = {
         },
     },
 }
+
+
+def run_tool(args: dict[str, Any]) -> str:
+    """Tool boundary: every branch of _run_tool_impl already returns the
+    standard envelope (validation errors, the output-file metadata, and
+    the reordered text in d.text), so the result is passed through as-is.
+    The result kind is decided by the branch that produced it, never by
+    inspecting the document's contents."""
+    return _run_tool_impl(args)

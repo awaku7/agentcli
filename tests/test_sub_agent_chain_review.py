@@ -5,6 +5,17 @@ import json
 from uagent.tools import sub_agent_chain_tool, sub_agent_tool
 
 
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 def _worker_result(label: str) -> str:
     return json.dumps(
         {
@@ -48,13 +59,13 @@ def test_review_gate_approves_first_worker_attempt(monkeypatch):
         }
     )
 
-    result = json.loads(raw)
+    result = _payload(raw)
     step = result["steps"][0]
     assert result["status"] == "completed"
     assert step["status"] == "completed"
     assert step["attempts"] == 1
     assert step["reviews"][0]["verdict"] == "approve"
-    assert json.loads(step["result"])["summary"] == "candidate-v1"
+    assert _payload(step["result"])["summary"] == "candidate-v1"
     assert [call["agent_name"] for call in calls] == ["general", "reviewer"]
 
 
@@ -99,7 +110,7 @@ def test_review_gate_retries_worker_with_feedback_then_approves(monkeypatch):
         }
     )
 
-    result = json.loads(raw)
+    result = _payload(raw)
     step = result["steps"][0]
     assert result["status"] == "completed"
     assert step["status"] == "completed"
@@ -108,7 +119,7 @@ def test_review_gate_retries_worker_with_feedback_then_approves(monkeypatch):
         "retry",
         "approve",
     ]
-    assert json.loads(step["result"])["summary"] == "candidate-v2"
+    assert _payload(step["result"])["summary"] == "candidate-v2"
 
     worker_calls = [call for call in calls if call["agent_name"] == "general"]
     assert len(worker_calls) == 2
@@ -150,7 +161,7 @@ def test_review_gate_retry_exhaustion_blocks_chain(monkeypatch):
         }
     )
 
-    result = json.loads(raw)
+    result = _payload(raw)
     step = result["steps"][0]
     assert result["status"] == "error"
     assert result["total_steps"] == 1
@@ -187,7 +198,7 @@ def test_review_gate_blocks_when_reviewer_itself_is_blocked(monkeypatch):
         }
     )
 
-    result = json.loads(raw)
+    result = _payload(raw)
     step = result["steps"][0]
     assert result["status"] == "error"
     assert step["status"] == "blocked"
@@ -215,7 +226,7 @@ def test_chain_without_review_keeps_single_worker_execution(monkeypatch):
         }
     )
 
-    result = json.loads(raw)
+    result = _payload(raw)
     step = result["steps"][0]
     assert result["status"] == "completed"
     assert step["status"] == "completed"
@@ -255,7 +266,7 @@ def test_reviewed_store_key_is_published_only_after_approval(monkeypatch):
         }
     )
 
-    result = json.loads(raw)
+    result = _payload(raw)
     assert result["status"] == "completed"
     assert worker_args[0].get("store_key") is None
     assert published == [("approved_result", candidate)]
@@ -291,7 +302,7 @@ def test_reviewed_store_key_is_not_published_when_gate_blocks(monkeypatch):
         }
     )
 
-    result = json.loads(raw)
+    result = _payload(raw)
     assert result["status"] == "error"
     assert result["steps"][0]["status"] == "blocked"
     assert worker_args[0].get("store_key") is None
@@ -323,7 +334,7 @@ def test_review_gate_blocks_oversized_candidate_without_review(monkeypatch):
         }
     )
 
-    result = json.loads(raw)
+    result = _payload(raw)
     step = result["steps"][0]
     assert result["status"] == "error"
     assert step["status"] == "blocked"
@@ -357,7 +368,7 @@ def test_review_round_changes_reviewer_task_fingerprint(monkeypatch):
         }
     )
 
-    result = json.loads(raw)
+    result = _payload(raw)
     assert result["status"] == "error"
     assert worker_calls == 2
     assert len(reviewer_tasks) == 2
@@ -391,7 +402,7 @@ def test_reviewer_receives_worker_source_context(monkeypatch):
         }
     )
 
-    result = json.loads(raw)
+    result = _payload(raw)
     assert result["status"] == "completed"
     assert len(reviewer_args) == 1
     assert reviewer_args[0]["current_file"] == "sample.txt"

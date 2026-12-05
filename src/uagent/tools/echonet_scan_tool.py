@@ -11,6 +11,7 @@ from typing import Any
 
 from .echonet_cache_shared import cache_get, cache_set
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -207,6 +208,9 @@ _EOJ_CLASS_NAMES: dict[int, tuple[str, str]] = {
 
 TOOL_SPEC: dict[str, Any] = {
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "type": "function",
     "x_parallel_safe": True,
     "function": {
@@ -296,15 +300,6 @@ TOOL_SPEC: dict[str, Any] = {
                             "external=public/WAN addresses; self=bind host only; "
                             "local_other=private but different subnet."
                         ),
-                    ),
-                },
-                "fmt": {
-                    "type": "string",
-                    "enum": ["json", "text"],
-                    "default": "json",
-                    "description": _(
-                        "param.fmt.description",
-                        default="Format: json or text.",
                     ),
                 },
             },
@@ -1112,11 +1107,10 @@ def _eoj_class_name(eoj_code: str) -> str:
     return en_name
 
 
-def run_tool(args: dict[str, Any]) -> str:
+def _run_tool_impl(args: dict[str, Any]) -> str:
     timeout = _normalize_int(args.get("timeout", _DEFAULT_TIMEOUT), _DEFAULT_TIMEOUT, 1)
     retry = _normalize_int(args.get("retry", _DEFAULT_RETRY), _DEFAULT_RETRY, 1)
     limit = _normalize_int(args.get("limit", _DEFAULT_LIMIT), _DEFAULT_LIMIT, 0)
-    output_format = str(args.get("fmt") or "json").strip().lower()
     refresh = bool(args.get("refresh", False))
     interface_arg = args.get("interface")
     interface = str(interface_arg).strip() if interface_arg is not None else ""
@@ -1150,8 +1144,6 @@ def run_tool(args: dict[str, Any]) -> str:
             "namespace": cached.get("namespace"),
             "key": cached.get("key"),
         }
-        if output_format == "text":
-            return _format_text(payload)
         return json.dumps(payload, ensure_ascii=False)
     try:
         bind_ip, interface_used = _resolve_interface(interface)
@@ -1265,8 +1257,6 @@ def run_tool(args: dict[str, Any]) -> str:
             },
         }
         cache_set("scan", cache_key, payload)
-        if output_format == "text":
-            return _format_text(payload)
         return json.dumps(payload, ensure_ascii=False)
     except Exception as exc:
         err_payload = {
@@ -1277,6 +1267,40 @@ def run_tool(args: dict[str, Any]) -> str:
             },
             "elapsed_ms": int((time.monotonic() - start_time) * 1000),
         }
-        if output_format == "text":
-            return f"Error: {exc}"
         return json.dumps(err_payload, ensure_ascii=False)
+
+
+def run_tool(args: dict[str, Any]) -> str:
+    """Tool boundary: convert the implementation's payload to the envelope.
+
+    _run_tool_impl returns the tool's JSON payload (an "ok" flag, an
+    optional error, and result fields). The first line of the text
+    rendering becomes the envelope summary; a dict error's code
+    invalid_argument maps to the args outcome and timeout to tout.
+    """
+    raw = _run_tool_impl(args)
+    payload = json.loads(raw)
+    if "ok" in payload and "msg" in payload:
+        # A validation return already in envelope form passes through.
+        return raw
+    data = {key: value for key, value in payload.items() if key not in ("ok", "error")}
+    if payload.get("ok"):
+        return make_std_response(True, _format_text(payload).splitlines()[0], data)
+    error = payload.get("error")
+    message = ""
+    code = ""
+    if isinstance(error, dict):
+        message = str(error.get("message") or "")
+        code = str(error.get("code") or "")
+    elif error is not None:
+        message = str(error)
+    if isinstance(error, dict):
+        # Keep the detailed error object in the payload; the envelope
+        # status carries only the outcome class.
+        data["error"] = error
+    status = None
+    if code == "invalid_argument":
+        status = "invalid_args"
+    elif code == "timeout":
+        status = "timeout"
+    return make_std_response(False, message or "error", data, status=status)

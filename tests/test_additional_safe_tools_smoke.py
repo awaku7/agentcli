@@ -19,6 +19,12 @@ def _must_ok_json(s: str) -> dict[str, Any]:
     return obj
 
 
+def _must_ok_payload(s: str) -> dict[str, Any]:
+    obj = _must_ok_json(s)
+    payload = obj.get("d")
+    return payload if isinstance(payload, dict) else obj
+
+
 def test_replace_in_file_literal_preview(repo_tmp_path: Path) -> None:
     from uagent.tools.replace_in_file_tool import run_tool
 
@@ -38,7 +44,7 @@ def test_replace_in_file_literal_preview(repo_tmp_path: Path) -> None:
     assert isinstance(out, str)
     assert p.read_text(encoding="utf-8") == "hello world\n"  # preview must not edit
 
-    obj = _must_ok_json(out)
+    obj = _must_ok_payload(out)
     assert isinstance(obj.get("diff"), str)
     assert "-hello world" in obj["diff"]
     assert "+hello there" in obj["diff"]
@@ -234,7 +240,7 @@ def test_zip_ops_roundtrip_relative_paths(repo_tmp_path: Path) -> None:
     zip_abs = repo_tmp_path / "t.zip"
     assert zip_abs.exists(), f"zip not created: {zip_abs} / out={out_create}"
 
-    added = create_obj.get("added")
+    added = (create_obj.get("d") or {}).get("added")
     assert isinstance(added, list) and added, create_obj
 
     # Find the entry that ends with our file
@@ -329,9 +335,9 @@ def test_python_compile_py_compile_targets(repo_tmp_path: Path) -> None:
     assert isinstance(out, str)
     obj = json.loads(out)
     assert obj["ok"] is False
-    assert any(r["path"] == str(good) and r["ok"] for r in obj["results"])
-    assert any(r["path"] == str(nested_good) and r["ok"] for r in obj["results"])
-    assert any(r["path"] == str(bad) and not r["ok"] for r in obj["results"])
+    assert any(r["path"] == str(good) and r["ok"] for r in obj["d"]["results"])
+    assert any(r["path"] == str(nested_good) and r["ok"] for r in obj["d"]["results"])
+    assert any(r["path"] == str(bad) and not r["ok"] for r in obj["d"]["results"])
 
 
 def test_generate_prompt(repo_tmp_path: Path) -> None:
@@ -381,7 +387,7 @@ def test_replace_in_file_literal_replacement_newlines(repo_tmp_path: Path) -> No
     )
 
     assert isinstance(out, str)
-    obj = _must_ok_json(out)
+    obj = _must_ok_payload(out)
     assert obj["changed"] is True
     assert obj["replaced_count"] == 1
     assert p.read_text(encoding="utf-8") == "hello line1\nline2\n"

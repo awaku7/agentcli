@@ -15,4 +15,4 @@ def test_capabilities_reports_npcap_status(monkeypatch) -> None:
     result = json.loads(network_capabilities_tool.run_tool({}))
 
     assert result["ok"] is True
-    assert result["drivers"]["npcap"]["status"] == "available"
+    assert result["d"]["drivers"]["npcap"]["status"] == "available"

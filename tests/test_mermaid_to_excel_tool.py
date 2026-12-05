@@ -23,8 +23,9 @@ def test_mermaid_to_excel_generates_connected_labeled_flowchart(tmp_path):
     )
 
     result = json.loads(result)
-    assert result["nodes"] == 5
-    assert result["edges"] == 5
+    assert result["ok"] is True
+    assert result["d"]["nodes"] == 5
+    assert result["d"]["edges"] == 5
     with zipfile.ZipFile(output) as archive:
         drawing = archive.read("xl/drawings/drawing1.xml").decode("utf-8")
     assert drawing.count("<xdr:cxnSp>") == 5

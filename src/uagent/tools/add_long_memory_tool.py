@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from .i18n_helper import get_locale, make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -32,6 +33,9 @@ TOOL_SPEC: dict[str, Any] = {
     "load_order": 7000,
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "function": {
         "name": "add_long_memory",
         "description": _(
@@ -114,7 +118,11 @@ TOOL_SPEC: dict[str, Any] = {
 def run_tool(args: dict[str, Any]) -> str:
     note = (args.get("note") or "").strip()
     if not note:
-        return _("err.note_empty", default="[add_long_memory error] note is empty")
+        return make_std_response(
+            False,
+            _("err.note_empty", default="[add_long_memory error] note is empty"),
+            status="invalid_args",
+        )
 
     owner = str(args.get("owner") or "").strip()
     project = str(args.get("project") or "").strip()
@@ -129,7 +137,7 @@ def run_tool(args: dict[str, Any]) -> str:
     )
     if result["saved"]:
         if result.get("superseded_id"):
-            return _(
+            _idx_text = _(
                 "result.saved_superseded",
                 default=(
                     "[add_long_memory] saved (memory_id: %(memory_id)s), "
@@ -138,14 +146,24 @@ def run_tool(args: dict[str, Any]) -> str:
                 memory_id=result["memory_id"],
                 superseded_id=result["superseded_id"],
             )
-        return _(
+            return make_std_response(
+                True,
+                _idx_text.splitlines()[0] if _idx_text else "",
+                {"text": _idx_text},
+            )
+        _idx_text = _(
             "result.saved",
             default="[add_long_memory] saved (memory_id: %(memory_id)s)",
             memory_id=result["memory_id"],
         )
+        return make_std_response(
+            True,
+            _idx_text.splitlines()[0] if _idx_text else "",
+            {"text": _idx_text},
+        )
     if result["reason"] == "duplicate":
         if result.get("superseded_id"):
-            return _(
+            _idx_text = _(
                 "result.duplicate_superseded",
                 default=(
                     "[add_long_memory] an identical note is already saved "
@@ -155,7 +173,12 @@ def run_tool(args: dict[str, Any]) -> str:
                 memory_id=result["memory_id"],
                 superseded_id=result["superseded_id"],
             )
-        return _(
+            return make_std_response(
+                True,
+                _idx_text.splitlines()[0] if _idx_text else "",
+                {"text": _idx_text},
+            )
+        _idx_text = _(
             "result.duplicate",
             default=(
                 "[add_long_memory] an identical note is already saved "
@@ -163,22 +186,38 @@ def run_tool(args: dict[str, Any]) -> str:
             ),
             memory_id=result["memory_id"],
         )
+        return make_std_response(
+            True,
+            _idx_text.splitlines()[0] if _idx_text else "",
+            {"text": _idx_text},
+        )
     if result["reason"] == "secret":
-        return _(
-            "err.secret",
-            default=(
-                "[add_long_memory error] note looks like it contains a "
-                "credential; credentials must not be stored in memory"
+        return make_std_response(
+            False,
+            _(
+                "err.secret",
+                default=(
+                    "[add_long_memory error] note looks like it contains a "
+                    "credential; credentials must not be stored in memory"
+                ),
             ),
+            status="policy",
         )
     if result["reason"] == "too_long":
-        return _(
-            "err.too_long",
-            default="[add_long_memory error] note is too long; keep it to one concise note",
+        return make_std_response(
+            False,
+            _(
+                "err.too_long",
+                default="[add_long_memory error] note is too long; keep it to one concise note",
+            ),
+            status="invalid_args",
         )
-    return _(
-        "err.save",
-        default="[add_long_memory error] failed to save memory",
+    return make_std_response(
+        False,
+        _(
+            "err.save",
+            default="[add_long_memory error] failed to save memory",
+        ),
     )
 
 

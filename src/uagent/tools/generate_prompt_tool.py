@@ -5,9 +5,11 @@ import os
 from pathlib import Path
 from typing import Any
 
+from ..runtime.tool_execution_result import ToolExecutionText
 from .arg_util import get_path, get_str
 from .context import get_callbacks
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 from .safe_file_ops_extras import ensure_within_workdir
 
 _ = make_tool_translator(__file__)
@@ -19,12 +21,17 @@ STATUS_LABEL = "tool:generate_prompt"
 def _json_err(message: str, **extra: Any) -> str:
     obj: dict[str, Any] = {"ok": False, "error": message}
     obj.update(extra)
-    return json.dumps(obj, ensure_ascii=False)
+    # Mark the outcome out-of-band: the generated prompt text is arbitrary
+    # file content and must never be mistaken for an implementation error.
+    return ToolExecutionText(json.dumps(obj, ensure_ascii=False), status="failed")
 
 
 TOOL_SPEC: dict[str, Any] = {
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "x_parallel_safe": True,
     "function": {
         "name": "generate_prompt",
@@ -78,7 +85,7 @@ TOOL_SPEC: dict[str, Any] = {
 }
 
 
-def run_tool(args: dict[str, Any]) -> str:
+def _run_tool_impl(args: dict[str, Any]) -> str:
     cb = get_callbacks()
 
     raw_path = get_path(args, "path", get_path(args, "filename", ""))
@@ -148,3 +155,20 @@ def run_tool(args: dict[str, Any]) -> str:
 
     except Exception as e:
         return _json_err(f"[generate_prompt error] {type(e).__name__}: {e}")
+
+
+def run_tool(args: dict[str, Any]) -> str:
+    """Tool boundary: implementation errors (marked out-of-band by
+    _json_err) become failure envelopes and generated text becomes a
+    success envelope with the text in d, whatever its content is."""
+    raw = _run_tool_impl(args)
+    if getattr(raw, "_uag_execution_status", None) == "failed":
+        try:
+            payload = json.loads(raw)
+        except (ValueError, TypeError):
+            payload = None
+        if isinstance(payload, dict):
+            return make_std_response(False, str(payload.get("error") or "error"))
+        return make_std_response(False, str(raw))
+    text = raw if isinstance(raw, str) else str(raw)
+    return make_std_response(True, text.splitlines()[0] if text else "", {"text": text})

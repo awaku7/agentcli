@@ -1,5 +1,6 @@
 from __future__ import annotations
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -35,6 +36,9 @@ else:
     TOOL_SPEC: dict[str, Any] = {
         "type": "function",
         "tool_level": 1,
+        # "std": every run_tool return is a standard-envelope JSON object
+        # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+        "std": 1,
         "function": {
             "name": "index_files",
             "description": _(
@@ -103,9 +107,13 @@ else:
 
 def run_tool(args: dict[str, Any]) -> str:
     if sync_file is None:
-        return _(
-            "err.vec_unavailable",
-            default="Error: The semantic search module (semantic_search_files_tool) is not available, so indexing cannot be performed.",
+        return make_std_response(
+            False,
+            _(
+                "err.vec_unavailable",
+                default="Error: The semantic search module (semantic_search_files_tool) is not available, so indexing cannot be performed.",
+            ),
+            status="denied",
         )
 
     pattern = str(args.get("pattern", ""))
@@ -113,23 +121,35 @@ def run_tool(args: dict[str, Any]) -> str:
     recursive = bool(args.get("recur", True))
 
     if not pattern:
-        return _("err.pattern_required", default="Error: pattern is required.")
+        return make_std_response(
+            False,
+            _("err.pattern_required", default="Error: pattern is required."),
+            status="invalid_args",
+        )
 
     root_abs = os.path.abspath(root_path)
     if not os.path.isdir(root_abs):
-        return _(
-            "err.root_not_dir",
-            default="Error: root_path is not a directory: {root_path}",
-        ).format(root_path=root_path)
+        return make_std_response(
+            False,
+            _(
+                "err.root_not_dir",
+                default="Error: root_path is not a directory: {root_path}",
+            ).format(root_path=root_path),
+            status="invalid_args",
+        )
 
     search_pattern = os.path.join(root_abs, pattern)
 
     try:
         files = glob.glob(search_pattern, recursive=recursive)
     except Exception as e:
-        return _(
-            "err.glob_fail", default="Error: Failed to parse pattern: {err}"
-        ).format(err=e)
+        return make_std_response(
+            False,
+            _("err.glob_fail", default="Error: Failed to parse pattern: {err}").format(
+                err=e
+            ),
+            status="invalid_args",
+        )
 
     from uagent.utils.scan_filters import is_ignored_path
 
@@ -156,10 +176,11 @@ def run_tool(args: dict[str, Any]) -> str:
     ]
 
     if not target_files:
-        return _(
+        _text = _(
             "out.not_found",
             default="No files were found matching the pattern '{pattern}'.",
         ).format(pattern=pattern)
+        return make_std_response(True, _text, {"text": _text})
 
     success_count = 0
     error_count = 0
@@ -194,4 +215,5 @@ def run_tool(args: dict[str, Any]) -> str:
         )
     )
 
-    return "\n".join(result)
+    _text = "\n".join(result)
+    return make_std_response(True, _text.splitlines()[0], {"text": _text})
