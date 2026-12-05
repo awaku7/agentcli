@@ -8,6 +8,7 @@ from ..lazy_import import lazy_module
 yaml = lazy_module("pyyaml", "yaml")
 
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 from .index_tool_helpers import read_index_source, resolve_index_path
 
 _ = make_tool_translator(__file__)
@@ -15,6 +16,9 @@ _ = make_tool_translator(__file__)
 TOOL_SPEC = {
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "function": {
         "name": "yaml2idx",
         "description": _(
@@ -213,7 +217,11 @@ class _YamlIndexBuilder:
 def run_tool(args: dict[str, Any]) -> str:
     path = args.get("path")
     if not path:
-        return _("err.path_required", default="Error: 'path' is required.")
+        return make_std_response(
+            False,
+            _("err.path_required", default="Error: 'path' is required."),
+            status="invalid_args",
+        )
 
     mode = args.get("mode", "index")
     section = args.get("section")
@@ -222,25 +230,40 @@ def run_tool(args: dict[str, Any]) -> str:
     try:
         resolved = resolve_index_path(path)
     except Exception as e:
-        return _("err.read_error", default="Error reading file: {e}").format(e=e)
+        return make_std_response(
+            False, _("err.read_error", default="Error reading file: {e}").format(e=e)
+        )
 
     if not os.path.isfile(resolved):
-        return _("err.file_not_found", default="Error: File not found: {path}").format(
-            path=path
+        return make_std_response(
+            False,
+            _("err.file_not_found", default="Error: File not found: {path}").format(
+                path=path
+            ),
         )
 
     try:
         source = read_index_source(resolved)
     except Exception as e:
-        return _("err.read_error", default="Error reading file: {e}").format(e=e)
+        return make_std_response(
+            False, _("err.read_error", default="Error reading file: {e}").format(e=e)
+        )
 
     try:
         builder = _YamlIndexBuilder(source, filepath=path, max_depth=max_depth)
     except Exception as e:
-        return _("err.parse_error", default="Error parsing YAML file: {e}").format(e=e)
+        return make_std_response(
+            False,
+            _("err.parse_error", default="Error parsing YAML file: {e}").format(e=e),
+        )
 
     if not builder.entries:
-        return _("msg.no_entries", default="(no structural YAML keys found)")
+        _idx_text = _("msg.no_entries", default="(no structural YAML keys found)")
+        return make_std_response(
+            True,
+            _idx_text.splitlines()[0] if _idx_text else "",
+            {"text": _idx_text},
+        )
 
     lines = source.split("\n")
 
@@ -253,7 +276,7 @@ def run_tool(args: dict[str, Any]) -> str:
             toc_lines.append(f"{idx:3d}: {path_str} (lines {s_line}-{e_line})")
 
         toc = "\n".join(toc_lines)
-        return _(
+        _idx_text = _(
             "msg.index_output",
             default=(
                 "Index for: {path}\n---\n{toc}\n---\n"
@@ -261,25 +284,40 @@ def run_tool(args: dict[str, Any]) -> str:
                 "To retrieve a section, call yaml2idx with mode='section' and section=N."
             ),
         ).format(path=path, toc=toc, total=len(builder.entries))
+        return make_std_response(
+            True,
+            _idx_text.splitlines()[0] if _idx_text else "",
+            {"text": _idx_text},
+        )
 
     elif mode == "section":
         if section is None:
-            return _(
-                "err.section_required",
-                default="Error: 'section' (integer) is required when mode='section'.",
+            return make_std_response(
+                False,
+                _(
+                    "err.section_required",
+                    default="Error: 'section' (integer) is required when mode='section'.",
+                ),
             )
         try:
             section_num = int(section)
         except (ValueError, TypeError):
-            return _(
-                "err.section_invalid", default="Error: 'section' must be an integer."
+            return make_std_response(
+                False,
+                _(
+                    "err.section_invalid",
+                    default="Error: 'section' must be an integer.",
+                ),
             )
 
         if section_num < 1 or section_num > len(builder.entries):
-            return _(
-                "err.section_not_found",
-                default="Error: Section {section_num} not found. Valid range: 1..{last}.",
-            ).format(section_num=section_num, last=len(builder.entries))
+            return make_std_response(
+                False,
+                _(
+                    "err.section_not_found",
+                    default="Error: Section {section_num} not found. Valid range: 1..{last}.",
+                ).format(section_num=section_num, last=len(builder.entries)),
+            )
 
         target = builder.entries[section_num - 1]
         start_idx = max(0, target["start_line"] - 1)
@@ -289,10 +327,19 @@ def run_tool(args: dict[str, Any]) -> str:
         for l_num in range(start_idx, end_idx):
             snippet_lines.append(f"{l_num + 1:4d} | {lines[l_num]}")
 
-        return "\n".join(snippet_lines)
+        _idx_text = "\n".join(snippet_lines)
+        return make_std_response(
+            True,
+            _idx_text.splitlines()[0] if _idx_text else "",
+            {"text": _idx_text},
+        )
 
     else:
-        return _(
-            "err.invalid_mode",
-            default="Error: Invalid mode '{mode}'. Use 'index' or 'section'.",
-        ).format(mode=mode)
+        return make_std_response(
+            False,
+            _(
+                "err.invalid_mode",
+                default="Error: Invalid mode '{mode}'. Use 'index' or 'section'.",
+            ).format(mode=mode),
+            status="invalid_args",
+        )

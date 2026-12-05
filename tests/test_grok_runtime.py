@@ -129,6 +129,57 @@ def test_build_xai_tools_converts_registry_projection(monkeypatch) -> None:
     assert tools[0].options["parameters"] == tool_specs[0]["function"]["parameters"]
 
 
+def test_build_xai_tools_reads_enveloped_management_results(monkeypatch) -> None:
+    import json
+
+    monkeypatch.setattr(llm_grok, "_ensure_xai_chat", lambda: None)
+    monkeypatch.setattr(
+        llm_grok,
+        "xai_tool",
+        lambda **kwargs: SimpleNamespace(
+            function=SimpleNamespace(name=kwargs["name"]), options=kwargs
+        ),
+        raising=False,
+    )
+    context_specs = [
+        {
+            "type": "function",
+            "function": {
+                "name": name,
+                "description": name,
+                "parameters": {"type": "object", "properties": {}},
+            },
+        }
+        for name in ("fetch_url", "search_web")
+    ]
+    core = SimpleNamespace(context_tool_specs=context_specs)
+    messages = [
+        {
+            "role": "tool",
+            "content": json.dumps(
+                {"ok": True, "msg": "ok", "d": {"auto_loaded": "fetch_url"}}
+            ),
+        },
+        {
+            "role": "tool",
+            "content": json.dumps(
+                {
+                    "ok": True,
+                    "msg": "ok",
+                    "d": {"name": "search_web", "loaded": True},
+                }
+            ),
+        },
+    ]
+
+    tools = llm_grok.build_xai_tools(True, call_messages=messages, core=core)
+
+    assert tools is not None
+    names = [tool.function.name for tool in tools]
+    assert "fetch_url" in names
+    assert "search_web" in names
+
+
 def test_grok_runtime_normalizes_sdk_stream(monkeypatch) -> None:
     monkeypatch.setattr(
         "uagent.providers.grok_runtime.build_xai_messages",

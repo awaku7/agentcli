@@ -424,7 +424,8 @@ def load_agents_md() -> str:
         obj = json.loads(content)
         if obj.get("ok"):
             setattr(load_agents_md, "_loaded", True)
-            return str(obj.get("content", ""))
+            data = obj.get("d") if isinstance(obj.get("d"), dict) else obj
+            return str(data.get("content", ""))
         return ""
     except Exception:
         return ""

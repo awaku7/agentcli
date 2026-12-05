@@ -9,15 +9,36 @@ import json
 from pathlib import Path
 
 
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 def _run(args: dict) -> str:
     from uagent.tools.read_file_tool import run_tool
 
-    return run_tool(args)
+    raw = run_tool(args)
+    try:
+        payload = json.loads(raw)
+    except (json.JSONDecodeError, ValueError):
+        return raw
+    if isinstance(payload, dict) and payload.get("ok") is True:
+        # Success results carry the file text in the envelope payload.
+        data = payload.get("d") or {}
+        if isinstance(data, dict) and isinstance(data.get("text"), str):
+            return data["text"]
+    return raw
 
 
 def _is_json_err(out: str) -> dict | None:
     try:
-        obj = json.loads(out)
+        obj = _payload(out)
         if isinstance(obj, dict) and obj.get("ok") is False:
             return obj
     except (json.JSONDecodeError, ValueError):

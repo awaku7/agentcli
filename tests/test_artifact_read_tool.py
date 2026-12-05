@@ -1,11 +1,26 @@
 import json
 
+
 import pytest
 
 from uagent.runtime.artifact_manager import ArtifactManager
 from uagent.runtime.session_store import SessionStore
 from uagent.tools.artifact_read_tool import run_tool
 from uagent.tools.context import ToolCallbacks
+
+
+def _payload(raw: str) -> dict:
+    envelope = json.loads(raw)
+    if "d" in envelope and "msg" in envelope:
+        # The tools return the standard envelope; payload in "d".
+        merged = dict(envelope.get("d") or {})
+        merged["ok"] = envelope.get("ok")
+        if "error" in envelope.get("d", {}):
+            merged["error"] = envelope["d"]["error"]
+        elif envelope.get("ok") is False:
+            merged["error"] = envelope.get("msg", "")
+        return merged
+    return envelope
 
 
 @pytest.fixture(autouse=True)
@@ -32,7 +47,7 @@ def test_reads_bounded_session_artifact(tmp_path, monkeypatch):
         )
         _callbacks(monkeypatch, store, session.session_id)
 
-        result = json.loads(
+        result = _payload(
             run_tool(
                 {
                     "artifact_id": f"artifact://{item.artifact_id}",
@@ -66,7 +81,7 @@ def test_limits_single_line_reads_and_preserves_line_numbers(tmp_path, monkeypat
         )
         _callbacks(monkeypatch, store, session.session_id)
 
-        result = json.loads(
+        result = _payload(
             run_tool(
                 {
                     "artifact_id": item.artifact_id,
@@ -94,7 +109,7 @@ def test_rejects_artifact_from_another_session(tmp_path, monkeypatch):
         item = manager.register_text("secret\n", session_id=owner.session_id)
         _callbacks(monkeypatch, store, other.session_id)
 
-        result = json.loads(run_tool({"artifact_id": item.artifact_id}))
+        result = _payload(run_tool({"artifact_id": item.artifact_id}))
 
     assert result["ok"] is False
     assert "active session" in result["error"]

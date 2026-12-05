@@ -6,6 +6,17 @@ from pathlib import Path
 from typing import Any
 
 
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 def _write_config(path: Path, servers: list[dict[str, Any]]) -> None:
     path.write_text(
         json.dumps({"mcp_servers": servers}, ensure_ascii=False, indent=2) + "\n",
@@ -20,7 +31,7 @@ def test_managed_trace_optin_requires_json_boolean_true(repo_tmp_path: Path) -> 
     from uagent.tools.mcp_servers_tool import run_tool
 
     path = repo_tmp_path / "mcp_servers.json"
-    added = json.loads(
+    added = _payload(
         run_tool(
             {
                 "action": "add",
@@ -50,7 +61,7 @@ def test_managed_trace_optin_requires_json_boolean_true(repo_tmp_path: Path) -> 
         is False
     )
 
-    rejected = json.loads(
+    rejected = _payload(
         run_tool(
             {
                 "action": "add",
@@ -175,7 +186,7 @@ def test_mcp_tools_list_managed_optin(repo_tmp_path: Path, monkeypatch) -> None:
 
     monkeypatch.setattr(tool, "_mcp_tools_list_http", fake_list)
     result = json.loads(tool.run_tool({"server_name": "trusted"}))
-    assert result["tools_list"] == {"tools": []}
+    assert result["d"]["tools_list"] == {"tools": []}
     assert seen == [True]
 
 

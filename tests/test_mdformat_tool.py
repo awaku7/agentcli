@@ -24,6 +24,6 @@ def test_format_failure_keeps_multiline_mdformat_diagnostic(tmp_path, monkeypatc
 
     result = json.loads(mdformat_tool.run_tool({"path": str(markdown)}))
 
-    assert result["data"]["format_ok"] is False
-    assert result["data"]["failed"] == 1
-    assert f'Error: File "{markdown}" is not\nformatted.' in result["data"]["detail"]
+    assert result["d"]["format_ok"] is False
+    assert result["d"]["failed"] == 1
+    assert f'Error: File "{markdown}" is not\nformatted.' in result["d"]["detail"]

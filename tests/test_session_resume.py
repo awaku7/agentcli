@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+
 from datetime import datetime, timedelta, timezone
 
 from uagent.runtime.session_resume import (
@@ -7,6 +9,17 @@ from uagent.runtime.session_resume import (
     list_session_resume_candidates,
     select_session_resume_candidate,
 )
+
+
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
 
 
 def test_select_yesterday_uses_callers_local_calendar_and_newest_match():

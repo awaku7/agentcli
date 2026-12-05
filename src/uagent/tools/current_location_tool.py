@@ -2,13 +2,16 @@ from __future__ import annotations
 
 
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 from .location_backends import get_location as _get_location
-from ..runtime.tool_execution_result import ToolExecutionText
 
 _ = make_tool_translator(__file__)
 
 TOOL_SPEC = {
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "type": "function",
     "function": {
         "name": "get_current_location",
@@ -43,11 +46,11 @@ def run_tool(args: dict) -> str:
     try:
         lat, lon, acc, src, ts = _get_location()
     except Exception as e:
-        return ToolExecutionText(
+        return make_std_response(
+            False,
             _("err.generic", default="Error: Location query failed: {err}").format(
                 err=str(e)
             ),
-            status="failed",
         )
 
     # Build readable output with accuracy description
@@ -99,4 +102,16 @@ def run_tool(args: dict) -> str:
             _("output.timestamp", default="- **Timestamp**: {ts}").format(ts=ts)
         )
 
-    return ToolExecutionText("\n".join(output))
+    _text = "\n".join(output)
+    return make_std_response(
+        True,
+        _text.splitlines()[0] if _text else "",
+        {
+            "text": _text,
+            "lat": lat,
+            "lon": lon,
+            "accuracy": acc,
+            "source": src,
+            "timestamp": ts,
+        },
+    )

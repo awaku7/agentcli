@@ -38,8 +38,9 @@ def test_excel_ops_write_then_read(repo_tmp_path: Path, sheet_name: str) -> None
         }
     )
 
-    # read returns JSON string (list of rows = list[list[Any]])
-    rows = json.loads(out_r)
+    # read returns the standard envelope; rows live under "d"
+    # (list of rows = list[list[Any]])
+    rows = json.loads(out_r)["d"]["rows"]
     assert isinstance(rows, list)
     assert rows, "expected at least one row"
 
@@ -72,7 +73,7 @@ def test_excel_ops_get_sheet_names(repo_tmp_path: Path) -> None:
             "data": "[]",
         }
     )
-    names = json.loads(out)
+    names = json.loads(out)["d"]["sheet_names"]
     assert isinstance(names, list)
     assert "Sheet1" in names
 

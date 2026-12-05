@@ -10,6 +10,7 @@ from typing import Any, Dict, List
 from ..runtime.identity_context import submit_with_current_context
 
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -23,6 +24,9 @@ TOOL_SPEC: Dict[str, Any] = {
     "type": "function",
     "x_parallel_safe": False,
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "function": {
         "name": "run_sub_agent_chain",
         "description": _(
@@ -606,8 +610,13 @@ def _run_chain_step(
 
 def run_tool(args: Dict[str, Any]) -> str:
     from . import sub_agent_tool
+    from ._sub_agent_job_tools_common import unwrap_text
 
-    run_sub_agent = sub_agent_tool.run_tool
+    def run_sub_agent(step_args: Dict[str, Any]) -> str:
+        # Internal calls keep the historical raw-result contract: the
+        # chain stores and reviews the sub-agent's own output text.
+        return unwrap_text(sub_agent_tool.run_tool(step_args))
+
     chain: List[Dict[str, Any]] = args["chain"]
     stop_on_error: bool = args.get("stop_on_error", True)
 
@@ -790,4 +799,6 @@ def run_tool(args: Dict[str, Any]) -> str:
     if chain_error:
         output["message"] = chain_error
 
-    return json.dumps(output, ensure_ascii=False)
+    if chain_error:
+        return make_std_response(False, chain_error, output)
+    return make_std_response(True, "chain completed", output)

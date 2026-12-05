@@ -11,6 +11,7 @@ from datetime import datetime
 from typing import Any, Callable
 
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 from .context import get_callbacks
 from .._pip_auto import install_with_status as _auto_install_pkg
 
@@ -95,6 +96,9 @@ _TIMEOUT_SEC = 120
 TOOL_SPEC: dict[str, Any] = {
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "function": {
         "name": "forecast",
         "description": _(
@@ -1897,7 +1901,60 @@ def _select_best_model(
 # ── Main run_tool ─────────────────────────────────────────────────────
 
 
-def run_tool(args: dict[str, Any]) -> str:
+def _aligned_series(result: dict[str, Any]) -> list[list[Any]]:
+    """Return the horizon-aligned series of a forecast result payload.
+
+    The forecast values, their confidence bounds and every multivariate
+    target share one horizon, so they must always be trimmed together.
+    """
+    series: list[list[Any]] = []
+    forecast = result.get("forecast")
+    if isinstance(forecast, list):
+        series.append(forecast)
+    interval = result.get("confidence_interval")
+    if isinstance(interval, dict):
+        for key in ("lower", "upper"):
+            bound = interval.get(key)
+            if isinstance(bound, list):
+                series.append(bound)
+    multivariate = result.get("multivariate_forecast")
+    if isinstance(multivariate, dict):
+        for values in multivariate.values():
+            if isinstance(values, list):
+                series.append(values)
+    return series
+
+
+def _shrink_result_payload(result: dict[str, Any], limit: int) -> str:
+    """Serialize *result* within *limit* chars without corrupting the JSON.
+
+    The bulky parts are removed from the payload itself: the base64 plot
+    data first (the plot file stays available via the attachment path),
+    then the aligned series are shortened together to a shared retained
+    horizon. The payload records the truncation under the "truncated"
+    key, and the result is always valid JSON for the run_tool boundary
+    to parse.
+    """
+    result["truncated"] = True
+    attachments = result.get("attachments")
+    if isinstance(attachments, list):
+        for attachment in attachments:
+            if isinstance(attachment, dict):
+                attachment.pop("data_base64", None)
+    output = json.dumps(result, ensure_ascii=False, default=str)
+    series = _aligned_series(result)
+    while len(output) > limit and series:
+        horizon = max(len(values) for values in series)
+        if horizon <= 1:
+            break
+        keep = max(1, horizon // 2)
+        for values in series:
+            del values[keep:]
+        output = json.dumps(result, ensure_ascii=False, default=str)
+    return output
+
+
+def _run_tool_impl(args: dict[str, Any]) -> str:
     """Execute forecast based on provided arguments."""
     _ensure_forecast_dependencies()
     cb = get_callbacks()
@@ -2223,6 +2280,10 @@ def run_tool(args: dict[str, Any]) -> str:
 
         output = json.dumps(result, ensure_ascii=False, default=str)
         if cb.truncate_output:
+            if len(output) > 10000:
+                # Truncating the serialized text would corrupt the JSON
+                # the run_tool boundary parses; shrink the payload itself.
+                return _shrink_result_payload(result, limit=10000)
             return cb.truncate_output("forecast", output, limit=10000)
         return output
 
@@ -2269,14 +2330,14 @@ def run_tool(args: dict[str, Any]) -> str:
     except ModelUnavailableError as e:
         return json.dumps({"error": str(e)}, ensure_ascii=False)
     except TimeoutError:
-        return json.dumps(
-            {
-                "error": _(
-                    "error.timeout",
-                    default="Forecast timed out (%(seconds)d seconds)",
-                    seconds=_TIMEOUT_SEC,
-                )
-            }
+        return make_std_response(
+            False,
+            _(
+                "error.timeout",
+                default="Forecast timed out (%(seconds)d seconds)",
+                seconds=_TIMEOUT_SEC,
+            ),
+            status="timeout",
         )
     except Exception:
         _logger.exception("Forecast execution failed")
@@ -2296,3 +2357,38 @@ def run_tool(args: dict[str, Any]) -> str:
                 _logger.debug(
                     "Could not restore Hugging Face SSL verification", exc_info=True
                 )
+
+
+def run_tool(args: dict[str, Any]) -> str:
+    """Tool boundary: convert the implementation's payload to the envelope."""
+    raw = _run_tool_impl(args)
+    payload = json.loads(raw)
+    if "ok" in payload and "msg" in payload:
+        # Already an envelope (an early validation return).
+        return raw
+    message = payload.get("message")
+    data = {
+        key: value
+        for key, value in payload.items()
+        if key not in ("ok", "error")
+        and not (key == "message" and isinstance(message, str))
+    }
+    if payload.get("ok", "error" not in payload):
+        summary = message if isinstance(message, str) and message else "ok"
+        return make_std_response(True, summary, data)
+    error = payload.get("error")
+    code = ""
+    if isinstance(error, dict):
+        summary = str(error.get("message") or "")
+        code = str(error.get("code") or "")
+        data["error"] = error
+    elif error is not None:
+        summary = message if isinstance(message, str) and message else str(error)
+    else:
+        summary = message if isinstance(message, str) else ""
+    status = None
+    if code == "invalid_argument":
+        status = "invalid_args"
+    elif code == "timeout":
+        status = "timeout"
+    return make_std_response(False, summary or "error", data, status=status)

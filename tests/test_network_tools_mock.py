@@ -66,7 +66,8 @@ def test_search_web_missing_query_returns_error_json() -> None:
 
     out = search_web_tool.run_tool({"query": "", "q": ""})
     payload = json.loads(out)
-    assert "error" in payload
+    assert payload["ok"] is False
+    assert "query" in payload["msg"]
 
 
 def test_search_web_uses_alias_and_parses_n(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -84,8 +85,9 @@ def test_search_web_uses_alias_and_parses_n(monkeypatch: pytest.MonkeyPatch) -> 
     payload = json.loads(out)
 
     assert called == [("abc", 3)]
-    assert isinstance(payload.get("results"), list)
-    assert payload["results"][0]["title"] == "t"
+    assert payload["ok"] is True
+    assert isinstance(payload["d"].get("results"), list)
+    assert payload["d"]["results"][0]["title"] == "t"
 
 
 def test_search_web_returns_error_json_on_exception(
@@ -100,8 +102,8 @@ def test_search_web_returns_error_json_on_exception(
 
     out = search_web_tool.run_tool({"query": "abc", "max_results": 2})
     payload = json.loads(out)
-    assert "error" in payload
-    assert "ddg failed" in payload["error"]
+    assert payload["ok"] is False
+    assert "ddg failed" in payload["msg"]
 
 
 def test_get_geoip_json_output_from_mocked_fetch(

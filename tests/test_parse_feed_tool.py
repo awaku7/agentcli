@@ -45,7 +45,14 @@ ATOM_XML = """<?xml version="1.0" encoding="UTF-8"?>
 
 
 def _run(args: dict) -> dict:
-    return json.loads(parse_feed_tool.run_tool(args))
+    payload = json.loads(parse_feed_tool.run_tool(args))
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg"):
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
 
 
 def test_parse_rss20_normalizes_fields_and_strips_html():

@@ -8,6 +8,17 @@ import pytest
 from uagent.tools import translate_text_tool
 
 
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 def test_deepl_provider_translates_and_preserves_placeholders(
     monkeypatch: pytest.MonkeyPatch,
 ):
@@ -21,7 +32,7 @@ def test_deepl_provider_translates_and_preserves_placeholders(
     monkeypatch.setenv("UAGENT_DEEPL_AUTH_KEY", "test-key")
     monkeypatch.setattr(translate_text_tool, "_deepl_client", lambda: FakeTranslator())
 
-    result = json.loads(
+    result = _payload(
         translate_text_tool.run_tool(
             {
                 "texts": ["Hello {name}"],
@@ -47,7 +58,7 @@ def test_auto_provider_uses_google_without_deepl_key(monkeypatch: pytest.MonkeyP
         lambda *args, **kwargs: (["Hallo"], None, 0),
     )
 
-    result = json.loads(
+    result = _payload(
         translate_text_tool.run_tool(
             {"texts": ["Hello"], "target_lang": "de", "provider": "auto"}
         )
@@ -62,7 +73,7 @@ def test_deepl_requires_auth_key(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.delenv("DEEPL_AUTH_KEY", raising=False)
     monkeypatch.delenv("DEEPL_API_KEY", raising=False)
 
-    result = json.loads(
+    result = _payload(
         translate_text_tool.run_tool(
             {"texts": ["Hello"], "target_lang": "de", "provider": "deepl"}
         )

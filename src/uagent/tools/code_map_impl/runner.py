@@ -8,6 +8,8 @@ import os
 import re
 import time
 import xml.etree.ElementTree as ET
+
+from ..response_util import make_std_response
 from pathlib import Path
 from typing import Any
 
@@ -45,6 +47,9 @@ _ = make_tool_translator(Path(__file__).resolve().parent.parent / "code_map_tool
 TOOL_SPEC: dict[str, Any] = {
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "x_parallel_safe": True,
     "function": {
         "name": "code_map",
@@ -815,7 +820,7 @@ def _find_project_files(root: str) -> dict[str, Any]:
     }
 
 
-def run_tool(args: dict[str, Any]) -> str:
+def _run_tool_impl(args: dict[str, Any]) -> str:
     base_path = args.get("path", ".").strip()
     if not base_path:
         base_path = "."
@@ -1084,3 +1089,38 @@ def run_tool(args: dict[str, Any]) -> str:
         )
 
     return json_output
+
+
+def run_tool(args: dict[str, Any]) -> str:
+    """Tool boundary: JSON payloads move under d; the mermaid/HTML
+    renderings stay available as d.text so every return is the
+    standard envelope."""
+    raw = _run_tool_impl(args)
+    try:
+        payload = json.loads(raw)
+    except (ValueError, TypeError):
+        payload = None
+    if isinstance(payload, dict):
+        if "ok" in payload and "msg" in payload:
+            return raw
+        message = payload.get("message")
+        data = {
+            k: v
+            for k, v in payload.items()
+            if k not in ("ok", "error")
+            and not (k == "message" and isinstance(message, str))
+        }
+        if payload.get("ok", True):
+            return make_std_response(
+                True,
+                message if isinstance(message, str) and message else "ok",
+                data,
+            )
+        error = payload.get("error")
+        if isinstance(error, dict):
+            data["error"] = error
+            return make_std_response(False, str(error.get("message") or "error"), data)
+        return make_std_response(False, str(error or message or "error"), data)
+    text = raw if isinstance(raw, str) else str(raw)
+    first = text.splitlines()[0] if text.splitlines() else ""
+    return make_std_response(True, first[:120], {"text": text})

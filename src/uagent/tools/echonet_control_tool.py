@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -37,6 +38,9 @@ _EPC_NAMES = {
 
 TOOL_SPEC: dict[str, Any] = {
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "type": "function",
     "x_parallel_safe": True,
     "function": {
@@ -122,15 +126,6 @@ TOOL_SPEC: dict[str, Any] = {
                     "description": _(
                         "param.timeout.description",
                         default="Timeout (seconds).",
-                    ),
-                },
-                "fmt": {
-                    "type": "string",
-                    "enum": ["json", "text"],
-                    "default": "json",
-                    "description": _(
-                        "param.fmt.description",
-                        default="Format: json or text.",
                     ),
                 },
             },
@@ -642,13 +637,12 @@ def _format_text(payload: dict[str, Any]) -> str:
     return "\n".join(lines).strip()
 
 
-def run_tool(args: dict[str, Any]) -> str:
+def _run_tool_impl(args: dict[str, Any]) -> str:
     ip_address = str(args.get("ip") or "").strip()
     eoj = args.get("eoj")
     object_code = args.get("obj")
     action = str(args.get("action") or "").strip()
     raw_value = args.get("value")
-    output_format = str(args.get("fmt") or "json").strip().lower()
 
     try:
         timeout = _normalize_int(
@@ -668,11 +662,7 @@ def run_tool(args: dict[str, Any]) -> str:
                 ),
             },
         }
-        return (
-            json.dumps(payload, ensure_ascii=False, indent=2)
-            if output_format == "text"
-            else json.dumps(payload, ensure_ascii=False)
-        )
+        return json.dumps(payload, ensure_ascii=False)
 
     if not action:
         payload = {
@@ -685,11 +675,7 @@ def run_tool(args: dict[str, Any]) -> str:
                 ),
             },
         }
-        return (
-            json.dumps(payload, ensure_ascii=False, indent=2)
-            if output_format == "text"
-            else json.dumps(payload, ensure_ascii=False)
-        )
+        return json.dumps(payload, ensure_ascii=False)
 
     try:
         target_eoj_text, target_eoj_bytes, class_name = _resolve_target_eoj(
@@ -704,11 +690,7 @@ def run_tool(args: dict[str, Any]) -> str:
                 "message": str(exc),
             },
         }
-        return (
-            json.dumps(payload, ensure_ascii=False, indent=2)
-            if output_format == "text"
-            else json.dumps(payload, ensure_ascii=False)
-        )
+        return json.dumps(payload, ensure_ascii=False)
 
     kind_label, supported_actions = _resolve_device_kind(target_eoj_text)
     if supported_actions is not None and action.casefold() not in supported_actions:
@@ -724,11 +706,7 @@ def run_tool(args: dict[str, Any]) -> str:
                 ),
             },
         }
-        return (
-            json.dumps(payload, ensure_ascii=False, indent=2)
-            if output_format == "text"
-            else json.dumps(payload, ensure_ascii=False)
-        )
+        return json.dumps(payload, ensure_ascii=False)
 
     value_arg: int | None = None
     if raw_value is not None:
@@ -740,11 +718,7 @@ def run_tool(args: dict[str, Any]) -> str:
     epc, edt, value_ref, err = _build_control_payload(action, value_arg)
     if err:
         payload = {"ok": False, "error": err}
-        return (
-            json.dumps(payload, ensure_ascii=False, indent=2)
-            if output_format == "text"
-            else json.dumps(payload, ensure_ascii=False)
-        )
+        return json.dumps(payload, ensure_ascii=False)
 
     start = time.monotonic()
     try:
@@ -776,8 +750,6 @@ def run_tool(args: dict[str, Any]) -> str:
                 },
             }
         )
-        if output_format == "text":
-            return _format_text(payload)
         return json.dumps(payload, ensure_ascii=False)
     except Exception as exc:
         err_payload = {
@@ -788,8 +760,6 @@ def run_tool(args: dict[str, Any]) -> str:
             },
             "elapsed_ms": int((time.monotonic() - start) * 1000),
         }
-        if output_format == "text":
-            return f"Error: {exc}"
         return json.dumps(err_payload, ensure_ascii=False)
 
 
@@ -830,3 +800,39 @@ def describe(args: dict[str, Any]) -> str:
 
 
 TOOL_DESCRIBER = describe
+
+
+def run_tool(args: dict[str, Any]) -> str:
+    """Tool boundary: convert the implementation's payload to the envelope.
+
+    _run_tool_impl returns the tool's JSON payload (an "ok" flag, an
+    optional error, and result fields). The first line of the text
+    rendering becomes the envelope summary; a dict error's code
+    invalid_argument maps to the args outcome and timeout to tout.
+    """
+    raw = _run_tool_impl(args)
+    payload = json.loads(raw)
+    if "ok" in payload and "msg" in payload:
+        # A validation return already in envelope form passes through.
+        return raw
+    data = {key: value for key, value in payload.items() if key not in ("ok", "error")}
+    if payload.get("ok"):
+        return make_std_response(True, _format_text(payload).splitlines()[0], data)
+    error = payload.get("error")
+    message = ""
+    code = ""
+    if isinstance(error, dict):
+        message = str(error.get("message") or "")
+        code = str(error.get("code") or "")
+    elif error is not None:
+        message = str(error)
+    if isinstance(error, dict):
+        # Keep the detailed error object in the payload; the envelope
+        # status carries only the outcome class.
+        data["error"] = error
+    status = None
+    if code == "invalid_argument":
+        status = "invalid_args"
+    elif code == "timeout":
+        status = "timeout"
+    return make_std_response(False, message or "error", data, status=status)

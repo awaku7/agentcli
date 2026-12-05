@@ -7,10 +7,21 @@ from types import SimpleNamespace
 from uagent.tools.code_map_tool import _tree_to_mermaid, run_tool
 
 
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 def _json_result(raw: str, *, load_saved: bool = True) -> dict:
-    result = json.loads(raw)
+    result = _payload(raw)
     if load_saved and result.get("saved_files"):
-        return json.loads(Path(result["saved_files"][0]).read_text(encoding="utf-8"))
+        return _payload(Path(result["saved_files"][0]).read_text(encoding="utf-8"))
     return result
 
 
@@ -259,10 +270,10 @@ def test_output_files_do_not_overwrite(repo_tmp_path: Path) -> None:
     project.mkdir()
     (project / "main.py").write_text("def main():\n    pass\n", encoding="utf-8")
 
-    first = json.loads(
+    first = _payload(
         run_tool({"path": str(project), "format": "json", "output_dir": str(output)})
     )
-    second = json.loads(
+    second = _payload(
         run_tool({"path": str(project), "format": "json", "output_dir": str(output)})
     )
     first_path = Path(first["saved_files"][0])

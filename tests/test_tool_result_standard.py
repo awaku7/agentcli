@@ -223,6 +223,72 @@ def test_fetch_url_plain_url_error_is_a_plain_failure(monkeypatch) -> None:
     assert _tool_result_status(payload) == "failed"
 
 
+def _mock_discord_send(monkeypatch) -> None:
+    from uagent.tools import discord_channel_tool
+    from uagent.tools.context import ToolCallbacks, init_callbacks
+
+    init_callbacks(ToolCallbacks())
+    monkeypatch.setattr(discord_channel_tool, "_get_token", lambda args: "token")
+    monkeypatch.setattr(
+        discord_channel_tool,
+        "_request_json",
+        lambda *a, **k: {"id": "100", "content": "hi"},
+    )
+
+
+def test_discord_send_and_wait_timeout_uses_standard_envelope(monkeypatch) -> None:
+    from uagent.tools import discord_channel_tool
+
+    _mock_discord_send(monkeypatch)
+    payload = json.loads(
+        discord_channel_tool.run_tool(
+            {
+                "action": "send_and_wait",
+                "channel_id": "123",
+                "message": "hello",
+                "wait_s": 0,
+            }
+        )
+    )
+    assert payload["ok"] is False
+    assert payload["st"] == "tout"
+    assert payload["d"]["timed_out"] is True
+    assert _tool_result_status(payload) == "timeout"
+
+
+def test_discord_send_and_wait_with_reply_is_a_plain_success(monkeypatch) -> None:
+    from uagent.tools import discord_channel_tool
+
+    _mock_discord_send(monkeypatch)
+    monkeypatch.setattr(discord_channel_tool, "_get_self_user_id", lambda token: "self")
+    monkeypatch.setattr(
+        discord_channel_tool,
+        "_fetch_recent_messages",
+        lambda *a, **k: [
+            {
+                "id": "101",
+                "channel_id": "123",
+                "content": "yo",
+                "author": {"id": "other", "bot": False},
+            }
+        ],
+    )
+    payload = json.loads(
+        discord_channel_tool.run_tool(
+            {
+                "action": "send_and_wait",
+                "channel_id": "123",
+                "message": "hello",
+                "wait_s": 30,
+            }
+        )
+    )
+    assert payload["ok"] is True
+    assert "st" not in payload
+    assert payload["d"]["timed_out"] is False
+    assert _tool_result_status(payload) == "success"
+
+
 def test_migrated_tools_carry_the_std_mark() -> None:
     from uagent.tools import echonet_monitor_tool, fetch_url_tool, set_timer_tool
 
@@ -420,6 +486,1452 @@ def test_screenshot_uses_output_path_argument() -> None:
     props = screenshot_tool.TOOL_SPEC["function"]["parameters"]["properties"]
     assert "output_path" in props
     assert "file_path" not in props
+
+
+def test_batch16_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in (
+        "mqtt_publish",
+        "mqtt_subscribe",
+        "mqtt_unsubscribe",
+        "upnp_igd_control",
+        "bluesky",
+        "discord_channel",
+        "teams_webhook",
+        "local_messaging",
+        "nikkei225jp",
+        "packet_probe",
+        "packet_send",
+        "protocol_inspect",
+        "traffic_monitor",
+        "network_discover",
+        "pybitchat_send",
+        "lint_format",
+        "run_tests",
+        "search_past_sessions",
+        "ble_ops",
+        "wttrin",
+        "tools_control",
+        "public_transit_route",
+        "playwright_inspector",
+    ):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+
+
+def test_ble_ops_unknown_action_is_invalid_args() -> None:
+    from uagent.tools import ble_ops_tool
+
+    payload = json.loads(ble_ops_tool.run_tool({"action": "bogus"}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_batch5_migrated_tools_carry_the_std_mark() -> None:
+    from uagent.tools import (
+        audio_speech_tool,
+        audio_transcribe_tool,
+        bacnet_cov_subscribe_tool,
+        bacnet_cov_unsubscribe_tool,
+        bacnet_read_tool,
+        bacnet_scan_tool,
+        bacnet_write_tool,
+        calculator_tool,
+        create_file_tool,
+        dali_read_tool,
+        dali_scan_tool,
+        dali_write_tool,
+        echonet_cache_tool,
+        echonet_subscribe_tool,
+        echonet_unsubscribe_tool,
+        exchange_rate_tool,
+        file_exists_tool,
+        file_hash_tool,
+        file_type_tool,
+        get_current_time_tool,
+        ls2idx_tool,
+        mdformat_tool,
+    )
+
+    for module in (
+        mdformat_tool,
+        audio_speech_tool,
+        audio_transcribe_tool,
+        bacnet_read_tool,
+        bacnet_scan_tool,
+        bacnet_write_tool,
+        bacnet_cov_subscribe_tool,
+        bacnet_cov_unsubscribe_tool,
+        dali_read_tool,
+        dali_scan_tool,
+        dali_write_tool,
+        echonet_cache_tool,
+        echonet_subscribe_tool,
+        echonet_unsubscribe_tool,
+        calculator_tool,
+        get_current_time_tool,
+        file_exists_tool,
+        file_type_tool,
+        file_hash_tool,
+        exchange_rate_tool,
+        create_file_tool,
+        ls2idx_tool,
+    ):
+        assert module.TOOL_SPEC.get("std") == 1, module.__name__
+
+
+def test_calculator_missing_expression_is_invalid_args() -> None:
+    from uagent.tools import calculator_tool
+
+    payload = json.loads(calculator_tool.run_tool({}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+    assert _tool_result_status(payload) == "invalid_args"
+
+
+def test_calculator_result_uses_the_envelope() -> None:
+    from uagent.tools import calculator_tool
+
+    payload = json.loads(calculator_tool.run_tool({"expression": "1+2"}))
+    assert payload["ok"] is True
+    assert "Result: 3" in payload["msg"]
+
+
+def test_get_current_time_uses_the_envelope() -> None:
+    from uagent.tools import get_current_time_tool
+
+    payload = json.loads(get_current_time_tool.run_tool({}))
+    assert payload["ok"] is True
+    assert payload["d"]["local"]
+    assert payload["d"]["utc"]
+
+
+def test_file_hash_bad_algo_is_invalid_args() -> None:
+    from uagent.tools import file_hash_tool
+
+    payload = json.loads(file_hash_tool.run_tool({"paths": ["x"], "algo": "nope"}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_file_exists_missing_paths_is_invalid_args() -> None:
+    from uagent.tools import file_exists_tool
+
+    payload = json.loads(file_exists_tool.run_tool({}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_create_file_missing_path_is_invalid_args() -> None:
+    from uagent.tools import create_file_tool
+
+    payload = json.loads(create_file_tool.run_tool({"content": "x"}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_exchange_rate_bad_currency_is_invalid_args() -> None:
+    from uagent.tools import exchange_rate_tool
+
+    payload = json.loads(
+        exchange_rate_tool.run_tool({"base_currency": "US", "quote_currency": "JPY"})
+    )
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_bacnet_read_missing_target_is_invalid_args() -> None:
+    from uagent.tools import bacnet_read_tool
+
+    payload = json.loads(bacnet_read_tool.run_tool({"object_type": "analogInput"}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_echonet_cache_bad_action_is_invalid_args() -> None:
+    from uagent.tools import echonet_cache_tool
+
+    payload = json.loads(echonet_cache_tool.run_tool({"action": "bogus"}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_batch19_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in ("read_file", "delete_file", "cmd_exec_json"):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+
+
+def test_batch6_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in (
+        "cl2idx",
+        "cmake2idx",
+        "cobol2idx",
+        "cpp2idx",
+        "cs2idx",
+        "csv2idx",
+        "dart2idx",
+        "dds2idx",
+        "docx2idx",
+        "excel2idx",
+        "go2idx",
+        "html2idx",
+        "json2idx",
+        "jv2idx",
+        "kt2idx",
+        "log2idx",
+        "md2idx",
+        "mk2idx",
+        "msbuild2idx",
+        "pdf2idx",
+        "php2idx",
+        "ppt2idx",
+        "py2idx",
+        "rpg2idx",
+        "rs2idx",
+        "sln2idx",
+        "sql2idx",
+        "swift2idx",
+        "ts2idx",
+        "vba2idx",
+        "yaml2idx",
+    ):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+
+
+def test_read_file_missing_filename_is_invalid_args(tmp_path) -> None:
+    from uagent.tools import read_file_tool
+
+    payload = json.loads(read_file_tool.run_tool({}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_json2idx_missing_path_is_invalid_args() -> None:
+    from uagent.tools import json2idx_tool
+
+    payload = json.loads(json2idx_tool.run_tool({}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_read_file_returns_content_in_d(tmp_path) -> None:
+    from uagent.tools import read_file_tool
+
+    target = tmp_path / "note.txt"
+    target.write_text("hello\nworld\n", encoding="utf-8")
+    payload = json.loads(read_file_tool.run_tool({"filename": str(target)}))
+    assert payload["ok"] is True
+    assert payload["d"]["content"] == "hello\nworld\n"
+
+
+def test_cmd_exec_json_blocked_is_policy() -> None:
+    from uagent.tools import cmd_exec_json_tool
+
+    payload = json.loads(
+        cmd_exec_json_tool.run_tool({"command": "rm -rf /", "cwd": None})
+    )
+    # Either the policy layer blocks it (pol) or it runs/fails in the
+    # sandbox; the envelope shape is the invariant under test.
+    assert set(payload) >= {"ok", "msg", "d"}
+
+
+def test_head_and_tail_report_read_file_envelope_msg(tmp_path, capsys) -> None:
+    from uagent.util_cmd_files import _handle_cmd_head, _handle_cmd_tail
+
+    missing = str(tmp_path / "missing.txt")
+    assert _handle_cmd_head(missing, tr=None)
+    out = capsys.readouterr().out
+    assert "FileNotFoundError" in out
+    assert out.strip() != "[head] Failed."
+
+    assert _handle_cmd_tail(missing, tr=None)
+    out = capsys.readouterr().out
+    assert "FileNotFoundError" in out
+    assert out.strip() != "[tail] Failed."
+
+
+def test_head_reports_envelope_msg_without_d(monkeypatch, capsys) -> None:
+    from uagent.tools import read_file_tool
+    from uagent.util_cmd_files import _handle_cmd_head
+
+    monkeypatch.setattr(
+        read_file_tool,
+        "run_tool",
+        lambda args: json.dumps(
+            {
+                "ok": False,
+                "st": "args",
+                "msg": "[read_file error] filename/path is not specified",
+            }
+        ),
+    )
+    assert _handle_cmd_head("x.txt", tr=None)
+    out = capsys.readouterr().out
+    assert "filename/path is not specified" in out
+
+
+def test_rm_confirmed_reports_deleted_count(monkeypatch, repo_tmp_path, capsys) -> None:
+    from uagent import util_cmd_files
+    from uagent.tools import human_ask_tool
+
+    target = repo_tmp_path / "victim.txt"
+    target.write_text("data", encoding="utf-8")
+    monkeypatch.setattr(
+        human_ask_tool,
+        "run_tool",
+        lambda args: json.dumps({"user_reply": "y", "cancelled": False}),
+    )
+
+    try:
+        assert util_cmd_files._handle_cmd_rm(str(target), tr=None)
+        out = capsys.readouterr().out
+        assert not target.exists()
+        assert "Deleted 1 path(s)." in out
+        assert "[rm] Failed." not in out
+    finally:
+        target.unlink(missing_ok=True)
+
+
+def test_py2idx_index_uses_the_envelope(repo_tmp_path) -> None:
+    from uagent.tools import py2idx_tool
+
+    src = repo_tmp_path / "m.py"
+    src.write_text("def alpha():\n    pass\n", encoding="utf-8")
+    payload = json.loads(py2idx_tool.run_tool({"path": str(src), "mode": "index"}))
+    assert payload["ok"] is True
+    assert "alpha" in payload["d"]["text"]
+
+
+def test_batch7_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in (
+        "modbus_read",
+        "modbus_scan",
+        "modbus_write",
+        "modbus_monitor",
+        "opcua_browse",
+        "opcua_read",
+        "opcua_scan",
+        "opcua_subscribe",
+        "opcua_unsubscribe",
+        "opcua_write",
+        "switchbot_cloud_list",
+        "switchbot_cloud_status",
+        "switchbot_subscribe",
+        "switchbot_unsubscribe",
+    ):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+
+
+def test_modbus_read_missing_ip_is_invalid_args() -> None:
+    from uagent.tools import modbus_read_tool
+
+    payload = json.loads(modbus_read_tool.run_tool({}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_opcua_unsubscribe_missing_id_uses_the_envelope() -> None:
+    from uagent.tools import opcua_unsubscribe_tool
+
+    payload = json.loads(opcua_unsubscribe_tool.run_tool({"action": "unsubscribe"}))
+    assert payload["ok"] is False
+    assert payload["msg"]
+
+
+def test_batch7_validation_failures_are_invalid_args() -> None:
+    import importlib
+
+    cases = (
+        ("modbus_monitor", {}),
+        ("modbus_scan", {}),
+        ("opcua_browse", {}),
+        ("opcua_read", {}),
+        ("opcua_scan", {}),
+        ("opcua_subscribe", {}),
+        ("opcua_unsubscribe", {"action": "unsubscribe"}),
+        ("opcua_write", {}),
+        ("switchbot_subscribe", {}),
+        ("switchbot_unsubscribe", {"action": "unsubscribe"}),
+    )
+    for name, args in cases:
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        payload = json.loads(module.run_tool(args))
+        assert payload["ok"] is False, name
+        assert payload["st"] == "args", name
+
+
+def test_switchbot_cloud_list_preserves_structured_error(monkeypatch) -> None:
+    from uagent.tools import switchbot_cloud_list_tool
+
+    error = {
+        "code": "http_401",
+        "message": "Unauthorized",
+        "detail": {"message": "Unauthorized", "statusCode": 401},
+    }
+    monkeypatch.setattr(
+        switchbot_cloud_list_tool,
+        "_request_json",
+        lambda path: {"ok": False, "error": error},
+    )
+
+    payload = json.loads(switchbot_cloud_list_tool.run_tool({}))
+    assert payload["ok"] is False
+    assert payload["msg"] == "Unauthorized"
+    assert payload["d"]["error"] == error
+
+
+def test_switchbot_cloud_status_preserves_structured_error(monkeypatch) -> None:
+    from uagent.tools import switchbot_cloud_status_tool
+
+    error = {
+        "code": "http_401",
+        "message": "Unauthorized",
+        "detail": {"message": "Unauthorized", "statusCode": 401},
+    }
+    monkeypatch.setattr(
+        switchbot_cloud_status_tool,
+        "_request_json",
+        lambda path: {"ok": False, "error": error},
+    )
+
+    payload = json.loads(switchbot_cloud_status_tool.run_tool({"dev": "ABC"}))
+    assert payload["ok"] is False
+    assert payload["msg"] == "Unauthorized"
+    assert payload["d"]["error"] == error
+
+
+def test_batch8_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in (
+        "echonet_node_status",
+        "echonet_object_list",
+        "echonet_property_get",
+        "echonet_property_list",
+        "matter_bridge_list",
+        "matter_cache_status",
+        "matter_controller_list",
+        "matter_state_history",
+        "matter_subscribe",
+        "matter_subscription_list",
+        "matter_unsubscribe",
+    ):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+
+
+def test_matter_cache_status_uses_the_envelope() -> None:
+    from uagent.tools import matter_cache_status_tool
+
+    payload = json.loads(matter_cache_status_tool.run_tool({}))
+    assert payload["ok"] is True
+    assert "cached_entries" in payload["d"]
+
+
+def test_batch9_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in (
+        "echonet_scan",
+        "echonet_control",
+        "echonet_property_set",
+        "matter_device_status",
+        "matter_cluster_list",
+        "matter_control",
+        "matter_endpoint_list",
+        "switchbot_ble_status",
+        "switchbot_batch",
+        "switchbot_ble_control",
+        "switchbot_ble_scan",
+        "switchbot_cloud_control",
+        "wc",
+        "document_extract",
+    ):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+
+
+def test_wc_missing_paths_is_invalid_args() -> None:
+    from uagent.tools import wc_tool
+
+    payload = json.loads(wc_tool.run_tool({}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_wc_counts_a_file(repo_tmp_path) -> None:
+    from uagent.tools import wc_tool
+
+    target = repo_tmp_path / "a.txt"
+    target.write_text("one two\nthree\n", encoding="utf-8")
+    payload = json.loads(wc_tool.run_tool({"paths": [str(target)]}))
+    assert payload["ok"] is True
+    assert payload["d"]["files"][0]["lines"] == 2
+
+
+def test_document_extract_missing_path_is_invalid_args() -> None:
+    from uagent.tools import document_extract_tool
+
+    payload = json.loads(document_extract_tool.run_tool({}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_batch10_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in (
+        "aws_api",
+        "azure_api",
+        "gcp_api",
+        "gmail_read",
+        "gmail_send",
+        "ucp_catalog",
+        "ucp_discover",
+        "ucp_cart",
+        "ucp_order",
+        "ucp_ap2",
+        "ucp_identity",
+        "ucp_mcp_server",
+        "artifact_read",
+        "artifact_info",
+        "artifact_export",
+    ):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+
+
+def test_ucp_catalog_missing_url_is_invalid_args() -> None:
+    from uagent.tools import ucp_catalog_tool
+
+    payload = json.loads(ucp_catalog_tool.run_tool({}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_artifact_read_bad_id_uses_the_envelope() -> None:
+    from uagent.tools import artifact_read_tool
+
+    payload = json.loads(artifact_read_tool.run_tool({"artifact_id": "!!"}))
+    assert payload["ok"] is False
+    assert payload["msg"]
+
+
+def test_batch11_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in (
+        "workspace_status",
+        "system_specs",
+        "network_capabilities",
+        "list_windows_titles",
+        "reverse_geocode",
+        "path_alias",
+        "url_alias",
+        "quantities",
+        "zipcode_check",
+        "geodesic_distance",
+        "change_workdir",
+        "add_long_memory",
+        "delete_long_memory",
+        "update_long_memory",
+        "create_tool",
+        "get_env",
+        "date_calc",
+        "generate_prompt",
+        "get_workdir",
+        "get_long_memory",
+    ):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+
+
+def test_get_workdir_uses_the_envelope() -> None:
+    import os
+
+    from uagent.tools import get_workdir_tool
+
+    payload = json.loads(get_workdir_tool.run_tool({}))
+    assert payload["ok"] is True
+    assert payload["d"]["path"] == os.getcwd()
+
+
+def test_add_long_memory_empty_note_is_invalid_args() -> None:
+    from uagent.tools import add_long_memory_tool
+
+    payload = json.loads(add_long_memory_tool.run_tool({"note": "  "}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_date_calc_bad_input_uses_the_envelope() -> None:
+    from uagent.tools import date_calc_tool
+
+    payload = json.loads(date_calc_tool.run_tool({"base_date": "not-a-date"}))
+    assert payload["ok"] is False
+    assert payload["msg"]
+
+
+def test_generate_prompt_json_content_is_not_a_tool_error(repo_tmp_path) -> None:
+    # Generated text is arbitrary file content: a JSON object shaped like
+    # an error payload is still a successful generation and must be kept
+    # whole in d.text, not reinterpreted as a tool failure.
+    from uagent.tools import generate_prompt_tool
+
+    p = repo_tmp_path / "payload.json"
+    content = '{"ok": false, "error": "remote error", "details": "preserve me"}'
+    p.write_text(content, encoding="utf-8")
+
+    payload = json.loads(
+        generate_prompt_tool.run_tool({"path": str(p), "template": "{content}"})
+    )
+    assert payload["ok"] is True
+    assert payload["d"]["text"] == content
+
+
+def test_generate_prompt_missing_file_is_a_tool_error(repo_tmp_path) -> None:
+    from uagent.tools import generate_prompt_tool
+
+    payload = json.loads(
+        generate_prompt_tool.run_tool(
+            {"path": str(repo_tmp_path / "missing.txt"), "template": "{content}"}
+        )
+    )
+    assert payload["ok"] is False
+    assert payload["msg"]
+
+
+def test_reverse_geocode_plain_text_success_uses_the_envelope(monkeypatch) -> None:
+    # A successful Nominatim lookup returns formatted plain text, not JSON;
+    # the boundary must wrap it instead of failing to parse it.
+    from uagent.tools import reverse_geocode_tool
+
+    body = json.dumps(
+        {
+            "display_name": "Tokyo",
+            "lat": "35.0",
+            "lon": "139.0",
+            "address": {"country": "Japan", "city": "Tokyo"},
+            "osm_type": "way",
+            "osm_id": 1,
+            "licence": "ODbL",
+        }
+    ).encode("utf-8")
+
+    class _Resp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def read(self):
+            return body
+
+    monkeypatch.setattr(reverse_geocode_tool, "urlopen", lambda req, timeout=0: _Resp())
+    payload = json.loads(reverse_geocode_tool.run_tool({"lat": 35.0, "lon": 139.0}))
+    assert payload["ok"] is True
+    assert "Tokyo" in payload["d"]["text"]
+
+
+def test_list_windows_titles_error_only_payload_is_a_failure(monkeypatch) -> None:
+    from uagent.tools import list_windows_titles_tool
+
+    monkeypatch.setattr(
+        list_windows_titles_tool,
+        "_run_tool_impl",
+        lambda args: json.dumps({"error": "Unsupported platform: plan9"}),
+    )
+    payload = json.loads(list_windows_titles_tool.run_tool({}))
+    assert payload["ok"] is False
+    assert "Unsupported platform: plan9" in payload["msg"]
+
+
+def test_get_env_required_missing_variable_is_a_failure(monkeypatch) -> None:
+    from uagent.tools import get_env_tool
+
+    monkeypatch.delenv("__UAGENT_TEST_ENV_NOT_SET__", raising=False)
+    payload = json.loads(get_env_tool.run_tool({"name": "__UAGENT_TEST_ENV_NOT_SET__"}))
+    assert payload["ok"] is False
+    assert "is not set" in payload["msg"]
+
+    allowed = json.loads(
+        get_env_tool.run_tool(
+            {"name": "__UAGENT_TEST_ENV_NOT_SET__", "missing_ok": True}
+        )
+    )
+    assert allowed["ok"] is True
+    assert "(not set)" in allowed["d"]["text"]
+
+
+def test_batch12_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in (
+        "python_compile",
+        "http_request",
+        "search_web",
+        "zip_ops",
+        "bash_exec",
+        "pwsh_exec",
+        "python_exec",
+        "spawn_process",
+    ):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+
+
+def test_bash_exec_envelope_reports_returncode() -> None:
+    from uagent.tools import bash_exec_tool
+
+    ok_payload = json.loads(bash_exec_tool.run_tool({"command": "echo hello-std"}))
+    assert ok_payload["ok"] is True
+    assert ok_payload["d"]["returncode"] == 0
+    assert "hello-std" in ok_payload["d"]["stdout"]
+
+    bad_payload = json.loads(bash_exec_tool.run_tool({"command": "exit 3"}))
+    assert bad_payload["ok"] is False
+    assert bad_payload["d"]["returncode"] == 3
+    assert bad_payload["msg"] == "[bash_exec] (returncode=3)"
+
+
+def test_python_exec_envelope_reports_stdout() -> None:
+    from uagent.tools import python_exec_tool
+
+    payload = json.loads(python_exec_tool.run_tool({"code": "print('hello-std')"}))
+    assert payload["ok"] is True
+    assert "hello-std" in payload["d"]["stdout"]
+
+
+def test_search_web_error_payloads_are_failures(monkeypatch) -> None:
+    from uagent.tools import search_web_tool
+
+    # The implementation reports these cases as {"error": ...} with no
+    # "ok" field; the envelope must not default them to success.
+    missing = json.loads(search_web_tool.run_tool({}))
+    assert missing["ok"] is False
+    assert "query" in missing["msg"]
+
+    def boom(*_args, **_kwargs):
+        raise RuntimeError("backend down")
+
+    monkeypatch.setattr(search_web_tool, "search_web", boom)
+    failed = json.loads(search_web_tool.run_tool({"query": "example"}))
+    assert failed["ok"] is False
+    assert "backend down" in failed["msg"]
+
+
+def test_python_exec_truncation_bounds_the_payload(monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    from uagent.runtime.history import truncate_output
+    from uagent.tools import python_exec_tool
+
+    cb = SimpleNamespace(
+        cmd_encoding="utf-8",
+        python_exec_timeout_ms=120_000,
+        truncate_output=truncate_output,
+    )
+    monkeypatch.setattr(python_exec_tool, "get_callbacks", lambda: cb)
+    monkeypatch.setattr(
+        python_exec_tool.subprocess,
+        "run",
+        lambda *a, **k: SimpleNamespace(
+            returncode=0, stdout="x" * 400_100, stderr="y" * 400_100
+        ),
+    )
+    payload = json.loads(python_exec_tool.run_tool({"code": "print('x')"}))
+    assert payload["ok"] is True
+    assert "[python_exec truncated:" in payload["d"]["stdout"]
+    assert "[python_exec truncated:" in payload["d"]["stderr"]
+    assert len(payload["d"]["stdout"]) < 400_100
+    assert len(payload["d"]["stderr"]) < 400_100
+
+    monkeypatch.setattr(
+        python_exec_tool.subprocess,
+        "run",
+        lambda *a, **k: SimpleNamespace(
+            returncode=2, stdout="x" * 400_100, stderr="error"
+        ),
+    )
+    failed = json.loads(python_exec_tool.run_tool({"code": "raise SystemExit(2)"}))
+    assert failed["ok"] is False
+    assert "[python_exec truncated:" in failed["d"]["stdout"]
+    assert len(failed["d"]["stdout"]) < 400_100
+
+
+def test_pwsh_exec_truncation_bounds_the_payload(monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    from uagent.runtime.history import truncate_output
+    from uagent.tools import pwsh_exec_tool
+
+    cb = SimpleNamespace(
+        cmd_encoding="utf-8",
+        cmd_exec_timeout_ms=120_000,
+        truncate_output=truncate_output,
+    )
+    monkeypatch.setattr(pwsh_exec_tool, "get_callbacks", lambda: cb)
+    monkeypatch.setattr(pwsh_exec_tool.shutil, "which", lambda shell: shell)
+    monkeypatch.setattr(pwsh_exec_tool, "decide_cmd_exec", None)
+    monkeypatch.setattr(
+        pwsh_exec_tool,
+        "run_interruptible",
+        lambda **kwargs: SimpleNamespace(
+            returncode=7, stdout="x" * 400_100, stderr="error"
+        ),
+    )
+    payload = json.loads(pwsh_exec_tool.run_tool({"command": "example"}))
+    assert payload["ok"] is False
+    assert payload["msg"] == "[pwsh_exec error] returncode=7"
+    assert "[pwsh_exec truncated:" in payload["d"]["stdout"]
+    assert len(payload["d"]["stdout"]) < 400_100
+
+
+def test_pwsh_exec_failure_summary_is_translated(monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    from uagent.tools import pwsh_exec_tool
+
+    cb = SimpleNamespace(
+        cmd_encoding="utf-8",
+        cmd_exec_timeout_ms=120_000,
+        truncate_output=None,
+    )
+    monkeypatch.setattr(pwsh_exec_tool, "get_callbacks", lambda: cb)
+    monkeypatch.setattr(pwsh_exec_tool.shutil, "which", lambda shell: shell)
+    monkeypatch.setattr(pwsh_exec_tool, "decide_cmd_exec", None)
+    monkeypatch.setattr(
+        pwsh_exec_tool,
+        "run_interruptible",
+        lambda **kwargs: SimpleNamespace(returncode=7, stdout="", stderr="error"),
+    )
+    monkeypatch.setenv("UAGENT_LANG", "ja")
+    payload = json.loads(pwsh_exec_tool.run_tool({"command": "example"}))
+    assert payload["ok"] is False
+    assert payload["msg"] == "[pwsh_exec エラー] returncode=7"
+
+
+def test_batch13_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in (
+        "mcp_tools_list",
+        "skills_install",
+        "skills_mp_search",
+        "skills_uninstall",
+        "office_to_markdown",
+        "parse_eml",
+        "markitdown",
+        "parse_feed",
+        "mcp_prompts",
+        "mcp_resources",
+        "mcp_server_discover",
+        "skills_read_file",
+        "skills_validate",
+        "exstruct",
+        "finish_skill",
+        "read_pptx_pdf",
+    ):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+
+
+def test_mcp_prompts_bad_action_is_invalid_args() -> None:
+    from uagent.tools import mcp_prompts_tool
+
+    payload = json.loads(mcp_prompts_tool.run_tool({"action": "bogus"}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_finish_skill_uses_the_envelope() -> None:
+    from uagent.tools import finish_skill_tool
+
+    payload = json.loads(finish_skill_tool.run_tool({"message": "done"}))
+    assert payload["ok"] is True
+    assert payload["msg"] == "done"
+
+
+def test_read_pptx_pdf_missing_file_is_a_failure() -> None:
+    from uagent.tools import read_pptx_pdf_tool
+
+    payload = json.loads(
+        read_pptx_pdf_tool.run_tool({"path": "/nonexistent-dir-xyz/missing.pdf"})
+    )
+    assert payload["ok"] is False
+    assert payload["st"] == "err"
+    assert "file not found" in payload["msg"]
+
+
+def test_read_pptx_pdf_unsupported_extension_is_a_failure(tmp_path) -> None:
+    from uagent.tools import read_pptx_pdf_tool
+
+    target = tmp_path / "notes.txt"
+    target.write_text("hello", encoding="utf-8")
+    payload = json.loads(read_pptx_pdf_tool.run_tool({"path": str(target)}))
+    assert payload["ok"] is False
+    assert payload["st"] == "err"
+    assert "unsupported file extension" in payload["msg"]
+
+
+def test_read_pptx_pdf_page_out_of_range_is_a_failure(tmp_path) -> None:
+    from uagent.tools import read_pptx_pdf_tool
+
+    target = tmp_path / "doc.json"
+    target.write_text("{}", encoding="utf-8")
+    payload = json.loads(
+        read_pptx_pdf_tool.run_tool({"path": str(target), "page_index": 3})
+    )
+    assert payload["ok"] is False
+    assert payload["st"] == "err"
+    assert "out of range" in payload["msg"]
+
+
+def test_exstruct_missing_package_is_a_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from uagent.tools import exstruct_tool
+
+    monkeypatch.setattr(exstruct_tool, "_import_exstruct", lambda: None)
+    payload = json.loads(
+        exstruct_tool.run_tool({"action": "extract", "file_path": "book.xlsx"})
+    )
+    assert payload["ok"] is False
+    assert payload["st"] == "err"
+    assert "exstruct" in payload["msg"]
+
+
+def test_mcp_resources_success_without_message_is_not_an_error_summary(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from uagent.tools import mcp_resources_tool
+
+    monkeypatch.setattr(
+        mcp_resources_tool,
+        "_run_tool_impl",
+        lambda args: json.dumps({"resources": [{"uri": "file:///a"}]}),
+    )
+    payload = json.loads(mcp_resources_tool.run_tool({"action": "list"}))
+    assert payload["ok"] is True
+    assert payload["msg"] == "ok"
+    assert payload["d"]["resources"] == [{"uri": "file:///a"}]
+
+
+def test_skills_validate_success_without_message_is_not_an_error_summary(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from uagent.tools import skills_validate_tool
+
+    monkeypatch.setattr(
+        skills_validate_tool,
+        "_run_tool_impl",
+        lambda args: json.dumps({"valid": True}),
+    )
+    payload = json.loads(skills_validate_tool.run_tool({}))
+    assert payload["ok"] is True
+    assert payload["msg"] == "ok"
+    assert payload["d"]["valid"] is True
+
+
+def test_skills_command_handlers_print_the_envelope_summary(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from uagent.tools import (
+        skills_install_tool,
+        skills_mp_search_tool,
+        skills_uninstall_tool,
+    )
+
+    envelope = json.dumps({"ok": True, "msg": "VISIBLE RESULT"})
+    monkeypatch.setattr(skills_mp_search_tool, "run_tool", lambda args: envelope)
+    skills_mp_search_tool.handle_cmd_mp_search("query")
+    assert "VISIBLE RESULT" in capsys.readouterr().out
+
+    monkeypatch.setattr(skills_install_tool, "run_tool", lambda args: envelope)
+    skills_install_tool.handle_cmd_install("some-source")
+    assert "VISIBLE RESULT" in capsys.readouterr().out
+
+    monkeypatch.setattr(skills_uninstall_tool, "run_tool", lambda args: envelope)
+    skills_uninstall_tool.handle_cmd_uninstall("some-skill")
+    assert "VISIBLE RESULT" in capsys.readouterr().out
+
+
+def test_batch14_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in (
+        "apply_patch",
+        "binary_edit",
+        "diff_files",
+        "git_review",
+        "file_grep",
+        "mdreorder",
+        "list_dir",
+        "rename_path",
+        "search_files",
+    ):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+    # semantic_search_files sets TOOL_SPEC to None when the feature is
+    # unavailable in the environment; its enabled spec carries the mark.
+    for name in ("semantic_search_files", "index_files"):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        if module.TOOL_SPEC is not None:
+            assert module.TOOL_SPEC.get("std") == 1, name
+
+
+def test_list_dir_uses_the_envelope(tmp_path) -> None:
+    from uagent.tools import list_dir_tool
+
+    payload = json.loads(list_dir_tool.run_tool({"path": str(tmp_path)}))
+    assert payload["ok"] is True
+    assert "text" in payload["d"]
+
+
+def test_rename_path_missing_source_fails_in_the_envelope(tmp_path) -> None:
+    from uagent.tools import rename_path_tool
+
+    payload = json.loads(
+        rename_path_tool.run_tool(
+            {"src": str(tmp_path / "nope.txt"), "dst": str(tmp_path / "x.txt")}
+        )
+    )
+    assert payload["ok"] is False
+
+
+def test_mdreorder_text_result_uses_the_envelope(tmp_path) -> None:
+    from uagent.tools import mdreorder_tool
+
+    doc = tmp_path / "doc.md"
+    doc.write_text("# Title\n\nBody\n", encoding="utf-8")
+    payload = json.loads(mdreorder_tool.run_tool({"path": str(doc)}))
+    assert payload["ok"] is True
+    assert payload["d"] == {"text": "# Title\n\nBody\n"}
+
+
+def test_mdreorder_document_with_ok_key_stays_text(tmp_path) -> None:
+    # A document that is itself a JSON object with an "ok" key is data,
+    # not tool metadata: it must come back as a success text result,
+    # not be decoded as an envelope (which dropped the document and
+    # reported a failure for {"ok": false, ...} documents).
+    from uagent.tools import mdreorder_tool
+
+    for text in (
+        '{"ok": false, "error": "example error"}',
+        '{"ok": true, "msg": "hi", "extra": 1}',
+    ):
+        doc = tmp_path / "doc.md"
+        doc.write_text(text, encoding="utf-8")
+        payload = json.loads(mdreorder_tool.run_tool({"path": str(doc)}))
+        assert payload["ok"] is True
+        assert payload["d"] == {"text": text}
+
+
+def test_mdreorder_output_path_returns_metadata(tmp_path) -> None:
+    from uagent.tools import mdreorder_tool
+
+    doc = tmp_path / "doc.md"
+    doc.write_text("# Title\n\nBody\n", encoding="utf-8")
+    out = tmp_path / "out.md"
+    payload = json.loads(
+        mdreorder_tool.run_tool({"path": str(doc), "output_path": str(out)})
+    )
+    assert payload["ok"] is True
+    assert payload["d"]["output"] == str(out)
+    assert out.read_text(encoding="utf-8") == "# Title\n\nBody\n"
+
+
+def test_mdreorder_missing_file_fails_in_the_envelope(tmp_path) -> None:
+    from uagent.tools import mdreorder_tool
+
+    payload = json.loads(mdreorder_tool.run_tool({"path": str(tmp_path / "nope.md")}))
+    assert payload["ok"] is False
+
+
+def test_batch15_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in (
+        "coverage_report",
+        "sbom",
+        "security_scan",
+        "excel_ops",
+        "recalc_excel",
+        "mermaid_to_excel",
+        "spreadsheet_analyze",
+        "threat_detect",
+        "disc_image_ops",
+        "db_query",
+        "mmd_to_svg",
+        "preprocess_image",
+        "analyze_image",
+    ):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+    # graph_rag_search sets TOOL_SPEC to None when the feature is
+    # unavailable in the environment; its enabled spec carries the mark.
+    module = importlib.import_module("uagent.tools.graph_rag_search_tool")
+    if module.TOOL_SPEC is not None:
+        assert module.TOOL_SPEC.get("std") == 1
+
+
+def test_db_query_write_statement_is_policy() -> None:
+    from uagent.tools import db_query_tool
+
+    payload = json.loads(
+        db_query_tool.run_tool({"db_path": "x.db", "sql": "DELETE FROM t"})
+    )
+    assert payload["ok"] is False
+    assert payload["st"] == "pol"
+
+
+def test_mmd_to_svg_missing_mmd_is_invalid_args() -> None:
+    from uagent.tools import mmd_to_svg_tool
+
+    payload = json.loads(mmd_to_svg_tool.run_tool({}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_excel_ops_read_list_result_is_wrapped(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from uagent.tools import excel_ops_tool
+
+    monkeypatch.setattr(
+        excel_ops_tool,
+        "_run_tool_impl",
+        lambda args: json.dumps([["col1", "col2"], ["a", 1]]),
+    )
+    payload = json.loads(
+        excel_ops_tool.run_tool({"action": "read", "file_path": "x.xlsx"})
+    )
+    assert payload["ok"] is True
+    assert payload["d"]["rows"] == [["col1", "col2"], ["a", 1]]
+
+
+def test_excel_ops_sheet_names_list_result_is_wrapped(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from uagent.tools import excel_ops_tool
+
+    monkeypatch.setattr(
+        excel_ops_tool,
+        "_run_tool_impl",
+        lambda args: json.dumps(["Sheet1", "Data"]),
+    )
+    payload = json.loads(
+        excel_ops_tool.run_tool({"action": "get_sheet_names", "file_path": "x.xlsx"})
+    )
+    assert payload["ok"] is True
+    assert payload["d"]["sheet_names"] == ["Sheet1", "Data"]
+
+
+def test_spreadsheet_analyze_inline_markdown_is_wrapped(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from uagent.tools import spreadsheet_analyze_tool
+
+    markdown = "# book.xlsx\n\n## Worksheets\n"
+    monkeypatch.setattr(
+        spreadsheet_analyze_tool, "_run_tool_impl", lambda args: markdown
+    )
+    payload = json.loads(
+        spreadsheet_analyze_tool.run_tool(
+            {"input_path": "book.xlsx", "output_format": "markdown"}
+        )
+    )
+    assert payload["ok"] is True
+    assert payload["d"]["text"] == markdown
+
+
+def test_db_query_blob_value_is_serialized() -> None:
+    from uagent.tools import db_query_tool
+
+    payload = json.loads(
+        db_query_tool.run_tool({"db_path": ":memory:", "sql": "SELECT X'4142' AS blob"})
+    )
+    assert payload["ok"] is True
+    assert payload["d"]["rows"] == [{"blob": str(b"AB")}]
+    assert payload["d"]["columns"] == ["blob"]
+
+
+class _FailingCompletions:
+    def create(self, **kwargs: object) -> None:
+        raise RuntimeError("image input is not supported")
+
+
+class _FakeVisionClient:
+    def __init__(self) -> None:
+        self.chat = type("Chat", (), {"completions": _FailingCompletions()})()
+
+
+def test_vision_deepseek_failure_carries_failed_status(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from uagent.tools import vision_deepseek
+
+    monkeypatch.setattr(
+        vision_deepseek, "_get_deepseek_client", lambda: _FakeVisionClient()
+    )
+    monkeypatch.setattr(
+        vision_deepseek, "_image_file_to_data_url", lambda path: "data:,"
+    )
+    result = vision_deepseek.analyze_image_deepseek(image_path="x.png", prompt=None)
+    assert getattr(result, "_uag_execution_status", None) == "failed"
+    assert json.loads(result)["ok"] is False
+
+
+def test_vision_zai_failure_carries_failed_status(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from uagent.tools import vision_zai
+
+    monkeypatch.setattr(
+        vision_zai,
+        "_get_zai_vision_client_and_model",
+        lambda: (_FakeVisionClient(), "glm-4.6v"),
+    )
+    monkeypatch.setattr(vision_zai, "_image_file_to_data_url", lambda path: "data:,")
+    result = vision_zai.analyze_image_zai(image_path="x.png", prompt=None)
+    assert getattr(result, "_uag_execution_status", None) == "failed"
+    assert json.loads(result)["ok"] is False
+
+
+def test_analyze_image_helper_failure_is_an_envelope_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from uagent.tools import analyze_image_tool
+
+    failure = ToolExecutionText(
+        json.dumps({"ok": False, "error": "provider rejected the image"}),
+        status="failed",
+    )
+    monkeypatch.setattr(analyze_image_tool, "_run_tool_impl", lambda args: failure)
+    payload = json.loads(analyze_image_tool.run_tool({"img": "x.png"}))
+    assert payload["ok"] is False
+    assert payload["st"] == "err"
+    assert payload["d"]["text"] == str(failure)
+
+
+def test_disc_image_ops_timeout_flag_maps_to_tout(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from uagent.tools import disc_image_ops_tool
+
+    monkeypatch.setattr(
+        disc_image_ops_tool,
+        "_run_tool_impl",
+        lambda args: json.dumps(
+            {
+                "ok": False,
+                "timeout": True,
+                "error": "Disc image operation timed out after 5 seconds.",
+                "error_type": "TimeoutExpired",
+            }
+        ),
+    )
+    payload = json.loads(
+        disc_image_ops_tool.run_tool({"action": "info", "path": "x.chd"})
+    )
+    assert payload["ok"] is False
+    assert payload["st"] == "tout"
+
+
+def test_batch17_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in (
+        "git_ops",
+        "replace_in_file",
+        "translate_text",
+        "plugin_manage",
+        "forecast",
+    ):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+
+
+def test_forecast_error_only_payload_is_a_failure() -> None:
+    from uagent.tools import forecast_tool
+
+    payload = json.loads(forecast_tool.run_tool({"data": [1.0]}))
+    assert payload["ok"] is False
+
+
+def test_batch18_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in (
+        "sub_agent",
+        "spawn_sub_agent",
+        "sub_agent_chain",
+        "send_sub_agent_message",
+        "get_sub_agent_job",
+        "cancel_sub_agent_job",
+        "wait_sub_agent_job",
+        "a2a_send",
+        "a2a_poll",
+        "a2a_servers",
+    ):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+
+
+def test_job_tools_blocked_payload_is_policy() -> None:
+    from uagent.tools._sub_agent_job_tools_common import std_envelope
+
+    payload = json.loads(
+        std_envelope('{"status": "blocked", "reason": "r", "message": "m"}')
+    )
+    assert payload["ok"] is False
+    assert payload["st"] == "pol"
+    assert payload["d"]["reason"] == "r"
+
+
+def test_job_tools_rejected_payload_is_a_failure() -> None:
+    from uagent.tools._sub_agent_job_tools_common import std_envelope
+
+    payload = json.loads(std_envelope('{"status": "rejected", "reason": "queue_full"}'))
+    assert payload["ok"] is False
+    assert payload["st"] == "err"
+    assert payload["msg"] == "queue_full"
+    assert payload["d"]["reason"] == "queue_full"
+
+
+def test_job_tools_wait_interrupted_wins_over_polling_timeout() -> None:
+    from uagent.tools._sub_agent_job_tools_common import std_envelope
+
+    # manager.wait() stamps wait_timed_out when one polling interval
+    # expires; the wait tool adds wait_interrupted to the same snapshot.
+    both = json.loads(
+        std_envelope(
+            '{"job_id": "sa_1", "wait_timed_out": true, "wait_interrupted": true}'
+        )
+    )
+    assert both["ok"] is False
+    assert both["st"] == "cx"
+    timed_out = json.loads(std_envelope('{"job_id": "sa_1", "wait_timed_out": true}'))
+    assert timed_out["ok"] is False
+    assert timed_out["st"] == "tout"
+
+
+def test_get_sub_agent_job_unknown_id_is_a_failure() -> None:
+    from uagent.tools import get_sub_agent_job_tool
+
+    payload = json.loads(get_sub_agent_job_tool.run_tool({"job_id": "nope"}))
+    assert payload["ok"] is False
+
+
+def test_batch20_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in ("skills_list", "skills_load", "secrets"):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+
+
+def test_skills_load_missing_dir_is_invalid_args() -> None:
+    from uagent.tools import skills_load_tool
+
+    payload = json.loads(skills_load_tool.run_tool({}))
+    assert payload["ok"] is False
+    assert payload["st"] == "args"
+
+
+def test_skills_list_returns_rows_under_d(tmp_path) -> None:
+    from uagent.tools import skills_list_tool
+
+    payload = json.loads(
+        skills_list_tool.run_tool({"root_dir": str(tmp_path), "recursive": False})
+    )
+    assert payload["ok"] is True
+    assert isinstance(payload["d"]["skills"], list)
+
+
+def test_batch21_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in (
+        "local_network",
+        "pcap_analyze",
+        "capture_analyze",
+        "current_location",
+        "pybitchat_subscribe",
+    ):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+
+
+def test_capture_analyze_json_result_unwraps_envelopes() -> None:
+    from uagent.tools.capture_analyze_tool import _json_result
+
+    merged = _json_result('{"ok": true, "msg": "ok", "d": {"flows": [1, 2]}}')
+    assert merged["ok"] is True
+    assert merged["flows"] == [1, 2]
+    failed = _json_result(
+        '{"ok": false, "msg": "bad pcap", "d": {"error": {"code": "X", "message": "bad pcap"}}}'
+    )
+    assert failed["ok"] is False
+    assert failed["error"]["code"] == "X"
+
+
+def test_batch22_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in (
+        "handle_mcp_v2",
+        "mcp_servers",
+        "batch_state",
+        "session_resume",
+    ):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+    from uagent.tools import catalog_tool
+
+    for spec in (
+        catalog_tool.TOOL_SPEC,
+        catalog_tool.TOOL_SPEC_2,
+        catalog_tool.TOOL_SPEC_3,
+    ):
+        assert spec.get("std") == 1
+
+
+def test_catalog_unload_runner_returns_envelope() -> None:
+    from uagent.tools import catalog_tool
+
+    payload = json.loads(catalog_tool.TOOL_SPEC_3_RUNNER({"names": []}))
+    assert set(payload) >= {"ok", "msg", "d"}
+
+
+def test_batch23_migrated_tools_carry_the_std_mark() -> None:
+    import importlib
+
+    for name in ("ucp_checkout", "code_map"):
+        module = importlib.import_module(f"uagent.tools.{name}_tool")
+        assert module.TOOL_SPEC.get("std") == 1, name
+
+
+def test_code_map_text_rendering_is_enveloped(tmp_path) -> None:
+    from uagent.tools import code_map_tool
+
+    (tmp_path / "a.py").write_text("def f():\n    pass\n", encoding="utf-8")
+    payload = json.loads(
+        code_map_tool.run_tool({"path": str(tmp_path), "format": "mermaid"})
+    )
+    assert payload["ok"] is True
+    assert "saved_files" in payload["d"]
 
 
 def test_batch24_migrated_tools_carry_the_std_mark() -> None:

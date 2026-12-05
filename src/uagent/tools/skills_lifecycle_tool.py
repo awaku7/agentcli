@@ -13,7 +13,8 @@ _ = make_tool_translator(__file__)
 
 def _find(name: str) -> dict[str, Any] | None:
     try:
-        rows = json.loads(list_skills({"include_invalid": True}))
+        _env = json.loads(list_skills({"include_invalid": True}))
+        rows = _env.get("d", {}).get("skills") if isinstance(_env, dict) else _env
     except Exception:
         return None
     for row in rows if isinstance(rows, list) else []:

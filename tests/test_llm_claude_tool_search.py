@@ -397,7 +397,9 @@ def test_deepseek_messages_client_search_defers_and_replays_tool_references(
         "tool_calls": calls,
         "_anthropic_content_blocks": core._last_claude_content_blocks,
     }
-    catalog_result = json.dumps({"ok": True, "tools": [{"name": "local_tool_a"}]})
+    catalog_result = json.dumps(
+        {"ok": True, "msg": "ok", "d": {"tools": [{"name": "local_tool_a"}]}}
+    )
     llm_claude.claude_chat_with_tools(
         client,
         "deepseek-flash",

@@ -6,6 +6,7 @@ from ..providers.provider_caps import canonical_provider_name
 from typing import Any
 
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -17,6 +18,9 @@ TOOL_SPEC: dict[str, Any] = {
     "type": "function",
     "x_parallel_safe": True,
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "function": {
         "name": "analyze_image",
         "description": _(
@@ -139,7 +143,7 @@ def _env_first(keys: list[str], *, required: bool, default: str = "") -> str:
     return default
 
 
-def run_tool(args: dict[str, Any]) -> str:
+def _run_tool_impl(args: dict[str, Any]) -> str:
     image_path = str(args.get("img") or "")
     prompt = args.get("prompt")
     if prompt is not None:
@@ -218,3 +222,18 @@ def describe(args: dict[str, Any]) -> str:
 
 
 TOOL_DESCRIBER = describe
+
+
+def run_tool(args: dict[str, Any]) -> str:
+    """Tool boundary: the provider helpers return analysis text (a
+    ToolExecutionText when they flag a failure); both become the
+    standard envelope with the text in d."""
+    raw = _run_tool_impl(args)
+    status = getattr(raw, "_uag_execution_status", None)
+    text = raw if isinstance(raw, str) else str(raw)
+    if status and status != "success":
+        mapped = {"timeout": "timeout", "cancelled": "cancelled"}.get(status)
+        return make_std_response(
+            False, text.splitlines()[0] if text else "", {"text": text}, status=mapped
+        )
+    return make_std_response(True, text.splitlines()[0] if text else "", {"text": text})

@@ -36,6 +36,7 @@ else:
     LOAD_DISABLED_REASON = "[preprocess_image] Pillow is not available"
 
 from .i18n_helper import make_tool_translator
+from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
@@ -47,6 +48,9 @@ STATUS_LABEL = "tool:preprocess_image"
 TOOL_SPEC: dict[str, Any] = {
     "type": "function",
     "tool_level": 1,
+    # "std": every run_tool return is a standard-envelope JSON object
+    # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
+    "std": 1,
     "function": {
         "name": "preprocess_image",
         "description": _(
@@ -266,20 +270,24 @@ def _apply_mode(img: Image.Image, mode: str) -> tuple[Image.Image, list[str]]:
 def run_tool(args: dict[str, Any]) -> str:
     image_path = str(args.get("img") or "").strip()
     if not image_path:
-        raise RuntimeError(
+        return make_std_response(
+            False,
             _(
                 "err.image_path_empty",
                 default="[preprocess_image] image_path is required",
-            )
+            ),
+            status="invalid_args",
         )
 
     p = Path(image_path)
     if not p.exists() or not p.is_file():
-        raise FileNotFoundError(
+        return make_std_response(
+            False,
             _(
                 "err.image_not_found",
                 default="[preprocess_image] image file not found: {path}",
-            ).format(path=image_path)
+            ).format(path=image_path),
+            status="invalid_args",
         )
 
     mode = str(args.get("mode") or "ocr").strip().lower()
@@ -346,10 +354,11 @@ def run_tool(args: dict[str, Any]) -> str:
         out_path = os.path.join(outdir, out_name)
         img.save(out_path, format="PNG")
 
-        return _(
+        _text = _(
             "ok.generated",
             default="[OK] generated: {path}",
         ).format(path=out_path)
+        return make_std_response(True, _text, {"path": str(out_path)})
 
     finally:
         try:

@@ -8,8 +8,19 @@ import pytest
 from uagent.tools.replace_in_file_tool import run_tool as replace_in_file
 
 
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 def _load(out: str) -> dict:
-    obj = json.loads(out)
+    obj = _payload(out)
     assert isinstance(obj, dict)
     assert obj.get("ok") is True, obj
     return obj

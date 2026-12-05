@@ -74,4 +74,4 @@ def test_run_tool_uses_git_root_for_markers(
     )
 
     payload = json.loads(tool.run_tool({}))
-    assert payload["project_markers"]["pyproject.toml"] is True
+    assert payload["d"]["project_markers"]["pyproject.toml"] is True
