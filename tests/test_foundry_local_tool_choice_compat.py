@@ -131,8 +131,8 @@ def test_foundry_local_catalog_result_forces_auto_loaded_tool() -> None:
                 "tool_call_id": "catalog-call",
                 "name": "tool_catalog",
                 "content": (
-                    '{"ok":true,"auto_loaded":"fetch_url",'
-                    '"tools":[{"name":"fetch_url","loaded":true}]}'
+                    '{"ok":true,"msg":"ok","d":{"auto_loaded":"fetch_url",'
+                    '"tools":[{"name":"fetch_url","loaded":true}]}}'
                 ),
             },
         ],
@@ -159,13 +159,31 @@ def test_foundry_local_catalog_result_uses_top_tool_when_already_loaded() -> Non
                 "role": "tool",
                 "name": "tool_catalog",
                 "content": (
-                    '{"ok":true,"tools":['
+                    '{"ok":true,"msg":"ok","d":{"tools":['
                     '{"name":"get_weather","loaded":true},'
-                    '{"name":"fetch_url","loaded":true}]}'
+                    '{"name":"fetch_url","loaded":true}]}}'
                 ),
             },
         ],
         [_spec("tool_catalog"), _spec("get_weather"), _spec("fetch_url")],
+    )
+
+    assert _forced_name(choice) == "get_weather"
+
+
+def test_foundry_local_tool_load_enveloped_result_forces_loaded_tool() -> None:
+    choice = llm_foundry_local.resolve_foundry_local_tool_choice(
+        [
+            {"role": "user", "content": "今日の天気"},
+            {
+                "role": "tool",
+                "name": "tool_load",
+                "content": (
+                    '{"ok":true,"msg":"ok","d":' '{"name":"get_weather","loaded":true}}'
+                ),
+            },
+        ],
+        [_spec("tool_catalog"), _spec("tool_load"), _spec("get_weather")],
     )
 
     assert _forced_name(choice) == "get_weather"

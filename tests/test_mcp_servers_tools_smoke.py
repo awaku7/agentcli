@@ -4,6 +4,17 @@ import json
 from pathlib import Path
 
 
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 def _write_config(path: Path, servers: list[dict]) -> None:
     path.write_text(
         json.dumps({"mcp_servers": servers}, ensure_ascii=False, indent=2) + "\n",
@@ -12,20 +23,20 @@ def _write_config(path: Path, servers: list[dict]) -> None:
 
 
 def _load_config(path: Path) -> dict:
-    return json.loads(path.read_text(encoding="utf-8"))
+    return _payload(path.read_text(encoding="utf-8"))
 
 
 def test_tool_catalog_smoke() -> None:
     from uagent.tools.catalog_tool import run_tool
 
     out = run_tool({"query": "read file", "max_results": 5})
-    obj = json.loads(out)
+    obj = _payload(out)
     assert obj["ok"] is True
     assert isinstance(obj.get("tools"), list)
     assert any(item.get("name") == "read_file" for item in obj["tools"])
 
     mcp_out = run_tool({"query": "mcp", "max_results": 100})
-    mcp_obj = json.loads(mcp_out)
+    mcp_obj = _payload(mcp_out)
     assert any(item.get("name") == "mcp_resources" for item in mcp_obj["tools"])
     assert any(item.get("name") == "mcp_prompts" for item in mcp_obj["tools"])
 
@@ -44,7 +55,7 @@ def test_mcp_servers_init_template_smoke(repo_tmp_path: Path) -> None:
         }
     )
 
-    obj = json.loads(out)
+    obj = _payload(out)
     assert obj["ok"] is True
     assert obj["action"] == "init_template"
 
@@ -88,7 +99,7 @@ def test_mcp_servers_add_list_validate_set_default_remove_smoke(
             "create_if_missing": True,
         }
     )
-    add_obj = json.loads(out_add)
+    add_obj = _payload(out_add)
     assert add_obj["ok"] is True
     assert add_obj["count"] == 3
 
@@ -101,7 +112,7 @@ def test_mcp_servers_add_list_validate_set_default_remove_smoke(
             "default_only": False,
         }
     )
-    list_obj = json.loads(out_list)
+    list_obj = _payload(out_list)
     assert list_obj["ok"] is True
     assert list_obj["count"] == 3
     assert list_obj["default"]["name"] == "first"
@@ -109,7 +120,7 @@ def test_mcp_servers_add_list_validate_set_default_remove_smoke(
     out_validate = run_tool(
         {"action": "validate", "path": str(path), "fail_on_warning": False}
     )
-    validate_obj = json.loads(out_validate)
+    validate_obj = _payload(out_validate)
     assert validate_obj["count"] == 3
     assert validate_obj["errors"] == []
     assert validate_obj["overall"] == "OK"
@@ -118,7 +129,7 @@ def test_mcp_servers_add_list_validate_set_default_remove_smoke(
     out_set_default = run_tool(
         {"action": "set_default", "server_name": "third", "path": str(path)}
     )
-    set_default_obj = json.loads(out_set_default)
+    set_default_obj = _payload(out_set_default)
     assert set_default_obj["ok"] is True
 
     data_after_default = _load_config(path)
@@ -132,7 +143,7 @@ def test_mcp_servers_add_list_validate_set_default_remove_smoke(
             "require_nonempty": False,
         }
     )
-    remove_obj = json.loads(out_remove)
+    remove_obj = _payload(out_remove)
     assert remove_obj["ok"] is True
 
     data_after_remove = _load_config(path)

@@ -14,6 +14,17 @@ from uagent.uagent_llm import (
 )
 
 
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 class _DummyResponses:
     def __init__(self, outputs=None) -> None:
         self.calls = []
@@ -413,7 +424,7 @@ def test_tool_catalog_tool_is_registered() -> None:
     finally:
         _restore_gpt54_tool_search_env(old_gate_env)
         tools.reload_plugins()
-    data = json.loads(out)
+    data = _payload(out)
     assert data["ok"] is True
     assert data["count"] >= 1
     assert any(item.get("name") == "read_file" for item in data["tools"])
@@ -447,7 +458,7 @@ def test_tool_catalog_search_uses_natural_terms_even_when_english_terms_exist() 
         with _ToolSpecsPatch([spec]):
             for query in localized_queries:
                 out = tools.run_tool("tool_catalog", {"query": query, "max_results": 5})
-                data = json.loads(out)
+                data = _payload(out)
                 assert data["ok"] is True
                 assert any(item.get("name") == tool_name for item in data["tools"])
 
@@ -475,7 +486,7 @@ def test_tool_catalog_search_uses_localized_terms_even_when_english_terms_exist(
     with _ToolSpecsPatch([spec]):
         for lang, query in localized_queries:
             out = tools.run_tool("tool_catalog", {"query": query, "max_results": 5})
-            data = json.loads(out)
+            data = _payload(out)
             assert data["ok"] is True, lang
             assert any(item.get("name") == "read_file" for item in data["tools"]), lang
 
@@ -504,7 +515,7 @@ def test_tool_catalog_search_covers_all_tools() -> None:
 
         query = terms[0] if terms else name
         out = tools.run_tool("tool_catalog", {"query": query, "max_results": 20})
-        data = json.loads(out)
+        data = _payload(out)
         assert data["ok"] is True
         assert any(
             item.get("name") == name for item in data["tools"]

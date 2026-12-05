@@ -7,6 +7,17 @@ from pathlib import Path
 import pytest
 
 
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 def test_calculator_smoke() -> None:
     from uagent.tools.calculator_tool import run_tool
 
@@ -200,20 +211,20 @@ def test_batch_state_init_and_load_smoke(
             "task_description": "smoke",
         }
     )
-    obj_init = json.loads(out_init)
+    obj_init = _payload(out_init)
     assert obj_init["ok"] is True
     assert obj_init["batch_id"] == "smoke-batch"
     assert obj_init["state"]["batch_id"] == "smoke-batch"
     assert obj_init["state"]["status"] == "active"
 
     out_load = run_tool({"action": "load", "batch_id": "smoke-batch"})
-    obj_load = json.loads(out_load)
+    obj_load = _payload(out_load)
     assert obj_load["ok"] is True
     assert obj_load["state"]["batch_id"] == "smoke-batch"
     assert obj_load["state"]["targets"] == []
 
     out_status = run_tool({"action": "status", "batch_id": "smoke-batch"})
-    obj_status = json.loads(out_status)
+    obj_status = _payload(out_status)
     assert obj_status["ok"] is True
     assert obj_status["state"]["status"] == "active"
     assert obj_status["state"]["batch_id"] == "smoke-batch"
@@ -238,13 +249,13 @@ def test_batch_state_reset_smoke(
             ],
         }
     )
-    obj_init = json.loads(out_init)
+    obj_init = _payload(out_init)
     assert obj_init["ok"] is True
     assert obj_init["state"]["instructions"] == "元の指示"
     assert obj_init["state"]["file"] == "src/a.py"
 
     out_reset = run_tool({"action": "reset", "batch_id": "reset-batch"})
-    obj_reset = json.loads(out_reset)
+    obj_reset = _payload(out_reset)
     assert obj_reset["ok"] is True
     assert obj_reset["state"]["instructions"] == "元の指示"
     assert obj_reset["state"]["current_target"] == 0
@@ -259,7 +270,7 @@ def test_batch_state_current_complete_file_skip_error_and_list_smoke(
 
     monkeypatch.setenv("UAGENT_BATCHES_DIR", str(repo_tmp_path / "batches"))
 
-    obj_init = json.loads(
+    obj_init = _payload(
         run_tool(
             {
                 "action": "init",
@@ -277,7 +288,7 @@ def test_batch_state_current_complete_file_skip_error_and_list_smoke(
     assert obj_init["state"]["pending_count"] == 3
     assert obj_init["state"]["recommended_next_action"]["action"] == "current"
 
-    obj_current = json.loads(
+    obj_current = _payload(
         run_tool({"action": "current", "batch_id": "progress-batch"})
     )
     assert obj_current["ok"] is True
@@ -285,7 +296,7 @@ def test_batch_state_current_complete_file_skip_error_and_list_smoke(
     assert obj_current["pending_count"] == 3
     assert obj_current["recommended_next_action"]["file"] == "src/a.py"
 
-    obj_complete = json.loads(
+    obj_complete = _payload(
         run_tool(
             {
                 "action": "complete_file",
@@ -300,7 +311,7 @@ def test_batch_state_current_complete_file_skip_error_and_list_smoke(
     assert obj_complete["state"]["done_count"] == 1
     assert obj_complete["state"]["pending_count"] == 2
 
-    obj_skip = json.loads(
+    obj_skip = _payload(
         run_tool(
             {
                 "action": "skip_file",
@@ -316,7 +327,7 @@ def test_batch_state_current_complete_file_skip_error_and_list_smoke(
     assert obj_skip["state"]["done_count"] == 2
     assert obj_skip["state"]["skipped_count"] == 1
 
-    obj_error = json.loads(
+    obj_error = _payload(
         run_tool(
             {
                 "action": "error_file",
@@ -335,7 +346,7 @@ def test_batch_state_current_complete_file_skip_error_and_list_smoke(
     assert obj_error["state"]["error_count"] == 1
     assert obj_error["state"]["recommended_next_action"]["action"] == "finalize"
 
-    obj_list = json.loads(run_tool({"action": "list"}))
+    obj_list = _payload(run_tool({"action": "list"}))
     assert obj_list["ok"] is True
     assert obj_list["count"] == 1
     assert obj_list["summary"]["done_count"] == 1
@@ -350,7 +361,7 @@ def test_batch_state_reset_clears_file_result_records(
 
     monkeypatch.setenv("UAGENT_BATCHES_DIR", str(repo_tmp_path / "batches"))
 
-    obj_init = json.loads(
+    obj_init = _payload(
         run_tool(
             {
                 "action": "init",
@@ -363,13 +374,13 @@ def test_batch_state_reset_clears_file_result_records(
     assert obj_init["ok"] is True
 
     assert (
-        json.loads(
+        _payload(
             run_tool({"action": "complete_file", "batch_id": "reset-records-batch"})
         )["ok"]
         is True
     )
     assert (
-        json.loads(
+        _payload(
             run_tool(
                 {
                     "action": "skip_file",
@@ -381,7 +392,7 @@ def test_batch_state_reset_clears_file_result_records(
         is True
     )
     assert (
-        json.loads(
+        _payload(
             run_tool(
                 {
                     "action": "error_file",
@@ -393,13 +404,13 @@ def test_batch_state_reset_clears_file_result_records(
         is True
     )
 
-    obj_before = json.loads(
+    obj_before = _payload(
         run_tool({"action": "status", "batch_id": "reset-records-batch"})
     )
     assert obj_before["state"]["status"] == "done"
     assert obj_before["state"]["pending_count"] == 0
 
-    obj_reset = json.loads(
+    obj_reset = _payload(
         run_tool({"action": "reset", "batch_id": "reset-records-batch"})
     )
     assert obj_reset["ok"] is True

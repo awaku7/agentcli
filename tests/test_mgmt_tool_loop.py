@@ -10,6 +10,17 @@ from uagent.uagent_llm import (
 )
 
 
+def _payload(raw: str) -> dict:
+    payload = json.loads(raw)
+    if isinstance(payload, dict) and "ok" in payload and "d" in payload:
+        merged = dict(payload["d"] or {})
+        merged["ok"] = payload["ok"]
+        if not payload["ok"] and payload.get("msg") and "error" not in merged:
+            merged["error"] = payload["msg"]
+        return merged
+    return payload
+
+
 def _tc(tool_name: str, **args) -> dict:
     return {
         "function": {
@@ -99,14 +110,14 @@ def test_tool_load_single_shape_is_unchanged(monkeypatch) -> None:
         lambda name: (_ for _ in ()).throw(AssertionError("must not reload")),
     )
 
-    single = json.loads(catalog_tool.run_tool({"name": "get_current_location"}))
+    single = _payload(catalog_tool.run_tool({"name": "get_current_location"}))
     assert single["ok"] is True
     assert single["name"] == "get_current_location"
     assert single["already_loaded"] is True
     assert "names" not in single
     assert "results" not in single
 
-    names_only = json.loads(catalog_tool.run_tool({"names": ["get_current_location"]}))
+    names_only = _payload(catalog_tool.run_tool({"names": ["get_current_location"]}))
     assert names_only["ok"] is True
     assert names_only["name"] == "get_current_location"
     assert "names" not in names_only
@@ -123,10 +134,10 @@ def test_tool_load_batch_shape_and_missing_name() -> None:
         "d",
     ]
     # Empty dict stays a catalog call (tool_load requires a target).
-    empty = json.loads(catalog_tool_mod.run_tool({}))
+    empty = _payload(catalog_tool_mod.run_tool({}))
     assert empty["ok"] is True
     assert "tools" in empty
-    missing = json.loads(catalog_tool_mod.run_tool({"name": "  "}))
+    missing = _payload(catalog_tool_mod.run_tool({"name": "  "}))
     assert missing["ok"] is False
 
 
@@ -144,7 +155,7 @@ def test_tool_load_already_visible_does_not_reload(monkeypatch) -> None:
         lambda name: (_ for _ in ()).throw(AssertionError("must not reload")),
     )
 
-    result = json.loads(catalog_tool.run_tool({"name": "get_current_location"}))
+    result = _payload(catalog_tool.run_tool({"name": "get_current_location"}))
     assert result["ok"] is True
     assert result["already_loaded"] is True
 

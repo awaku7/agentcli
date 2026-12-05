@@ -1170,12 +1170,23 @@ def _execute_tool_calls(
             parsed_tool_result = json.loads(tool_result)
         except Exception:
             parsed_tool_result = None
+        # session_resume now returns the standard envelope: "status" and
+        # "control_transfer" live in the payload ("d"), not at the top
+        # level. Fall back to the top level for legacy results.
+        session_resume_payload = (
+            _result_payload(parsed_tool_result)
+            if isinstance(parsed_tool_result, dict)
+            else None
+        )
+        if session_resume_payload is None and isinstance(parsed_tool_result, dict):
+            session_resume_payload = parsed_tool_result
         session_resume_control_transfer = bool(
             name == "session_resume"
             and isinstance(parsed_tool_result, dict)
             and parsed_tool_result.get("ok") is True
-            and parsed_tool_result.get("status") == "queued"
-            and parsed_tool_result.get("control_transfer") is True
+            and session_resume_payload is not None
+            and session_resume_payload.get("status") == "queued"
+            and session_resume_payload.get("control_transfer") is True
         )
         if isinstance(parsed_tool_result, dict):
             # Keep binary data in attachments for the UI/remote client, but
