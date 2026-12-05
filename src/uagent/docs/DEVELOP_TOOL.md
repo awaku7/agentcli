@@ -272,6 +272,19 @@ told apart), `fmt` (output format; not `format` / `output_format`),
 adopt them as they migrate (a rename updates the spec, the catalog keys,
 and the tests together).
 
+When converting an existing payload into the envelope at the tool
+boundary, keep these rules:
+
+- A dict-shaped error is preserved as `d.error`. Only its message is
+  promoted to `msg`; dropping the rest (codes, details) loses
+  information callers may need.
+- A payload that carries only an error (e.g. `{"error": ...}` with no
+  `ok` flag) is a failure, never a success. When wrapping, default the
+  success flag to "no error key present".
+- Payload values must be JSON-serializable. Normalize SDK objects and
+  other non-JSON values (to strings or plain dicts) before wrapping; a
+  value that fails to serialize can make a success look like a failure.
+
 ### 4.1 Persisted batch state tools
 
 When a tool needs to resume multi-file work across runs, follow the batch-state pattern used by `batch_state_tool.py`:
@@ -399,10 +412,21 @@ _rust_mod = load_rust_pyd(
         "target", "release", "uag_tools_rust.pyd",
     ),
 )
-run_tool = _rust_mod.run_<function_name>
+
+
+def run_tool(args: dict[str, Any]) -> str:
+    try:
+        raw = _rust_mod.run_<function_name>(args)
+    except ValueError as exc:
+        return make_std_response(False, str(exc), status="invalid_args")
+    return make_std_response(True, "...", {...})
 ```
 
-Use the explicit `pyd_path` to point at the Cargo build output.
+Use the explicit `pyd_path` to point at the Cargo build output. The Rust
+functions return plain text, so the wrapper converts the result to the
+standard envelope (§4.0) and the `TOOL_SPEC` carries the `"std": 1`
+mark; a Rust `ValueError` (bad or missing arguments) maps to the
+`invalid_args` outcome.
 
 ### 8.2 Rust source
 
