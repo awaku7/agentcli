@@ -123,16 +123,27 @@ class A2AClient:
         return r.json()
 
     def send_message(
-        self, *, text: str, return_immediately: bool = False
+        self,
+        *,
+        text: str,
+        return_immediately: bool = False,
+        context_id: Optional[str] = None,
     ) -> dict[str, Any]:
         from uuid import uuid4
 
+        message: dict[str, Any] = {
+            "messageId": str(uuid4()),
+            "role": "ROLE_USER",
+            "parts": [{"text": text}],
+        }
+        if context_id:
+            # Continue an existing conversation: the server replays
+            # the earlier completed turns of this context ahead of the
+            # new message. Without a contextId the server starts a new
+            # context and names it in the returned task.
+            message["contextId"] = str(context_id)
         payload = {
-            "message": {
-                "messageId": str(uuid4()),
-                "role": "ROLE_USER",
-                "parts": [{"text": text}],
-            },
+            "message": message,
             "configuration": {"returnImmediately": bool(return_immediately)},
         }
         r = self._client.post(

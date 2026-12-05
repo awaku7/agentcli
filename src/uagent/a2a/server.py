@@ -69,6 +69,7 @@ from .models import (
     SendMessageResponse,
     internal_statuses_for_task_state,
     is_known_task_state,
+    message_from_stored,
     task_to_model,
 )
 from .task_store import (
@@ -519,6 +520,55 @@ def build_app(
         # card; it carries the same standard content.
         return _agent_card_payload()
 
+    # A continued context replays at most this many earlier tasks, so a
+    # long-lived conversation cannot grow the prompt without bound.
+    _CONTEXT_HISTORY_MAX_TASKS = 10
+
+    def _context_history(
+        context_id: str, *, exclude_task_id: str
+    ) -> list[dict[str, Any]]:
+        """Earlier completed turns of one A2A context, oldest first.
+
+        Rebuilt from the task store: every completed task whose input
+        message carries this contextId contributes its user text and its
+        agent reply. Tasks that failed or were cancelled contribute
+        nothing, so a broken turn does not poison the continuation.
+        """
+        if not context_id:
+            return []
+        try:
+            records = store.list(limit=1000, offset=0)
+        except Exception:
+            return []
+        turns: list[TaskRecord] = []
+        for rec in records:
+            if rec.id == exclude_task_id:
+                continue
+            stored = rec.input_message if isinstance(rec.input_message, dict) else {}
+            if str(stored.get("contextId") or "") != context_id:
+                continue
+            if rec.status != TaskStatus.SUCCEEDED.value:
+                continue
+            turns.append(rec)
+        turns.sort(key=lambda r: (r.created_at, r.id))
+        history: list[dict[str, Any]] = []
+        for rec in turns[-_CONTEXT_HISTORY_MAX_TASKS:]:
+            user = message_from_stored(
+                rec.input_message,
+                fallback_id=f"{rec.id}:input",
+                default_role="ROLE_USER",
+            )
+            if user is not None and user.text_content():
+                history.append({"role": "user", "content": user.text_content()})
+            agent = message_from_stored(
+                rec.output_message,
+                fallback_id=f"{rec.id}:output",
+                default_role="ROLE_AGENT",
+            )
+            if agent is not None and agent.text_content():
+                history.append({"role": "assistant", "content": agent.text_content()})
+        return history
+
     async def _execute_task(task_id: str, user_text: str) -> None:
         runtime = store.runtime(task_id)
         manager = _get_job_manager()
@@ -548,8 +598,22 @@ def build_app(
                             runtime.cancel_event if runtime else None,
                         ):
                             ctx = copy_context()
+                        rec = store.get(task_id)
+                        stored_input = (
+                            rec.input_message
+                            if rec is not None and isinstance(rec.input_message, dict)
+                            else {}
+                        )
+                        history = _context_history(
+                            str(stored_input.get("contextId") or ""),
+                            exclude_task_id=task_id,
+                        )
                         assistant_msg, err = await asyncio.to_thread(
-                            ctx.run, run_once, user_text=user_text, task_id=task_id
+                            ctx.run,
+                            run_once,
+                            user_text=user_text,
+                            task_id=task_id,
+                            history=history,
                         )
                     if err is None:
                         child_jobs, jobs_truncated = await _wait_for_owned_jobs(
@@ -613,6 +677,12 @@ def build_app(
         _auth: Any = Depends(require_bearer_auth),
     ) -> SendMessageResponse:
         _validate_supplied_task_id(req)
+        if not req.message.contextId:
+            # The A2A contract leaves context creation to the server
+            # when the client starts a conversation without naming one;
+            # assigning it here lets the client continue this context
+            # with later messages.
+            req.message.contextId = str(uuid4())
         user_text = req.message.text_content()
         task_id = str(uuid4())
         if not req.message.messageId:
@@ -663,6 +733,8 @@ def build_app(
         # SSE stream of StreamResponse objects (task / statusUpdate /
         # artifactUpdate).
         _validate_supplied_task_id(req)
+        if not req.message.contextId:
+            req.message.contextId = str(uuid4())
         user_text = req.message.text_content()
         task_id = str(uuid4())
         if not req.message.messageId:

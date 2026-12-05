@@ -652,7 +652,9 @@ class _FakeA2AClient:
             raise type(self).extended_error
         return type(self).extended_card
 
-    def send_message(self, *, text: str, return_immediately: bool = False) -> dict:
+    def send_message(
+        self, *, text: str, return_immediately: bool = False, context_id=None
+    ) -> dict:
         self.sent.append(text)
         return {"id": "task-1", "status": "working"}
 

@@ -79,7 +79,7 @@ def test_a2a_task_waits_for_child_jobs_and_returns_results(monkeypatch):
     monkeypatch.setattr(server, "require_bearer_auth", _allow_auth)
     monkeypatch.setattr(server, "_build_task_store", InMemoryTaskStore)
 
-    def fake_run_once(*, user_text: str, task_id: str):
+    def fake_run_once(*, user_text: str, task_id: str, history=None):
         with resolved_turn_context(entry_point="a2a", project_path=os.getcwd()):
             runtime = get_job_runtime_context()
             assert runtime is not None
@@ -132,7 +132,7 @@ def test_a2a_task_cancel_cancels_jobs_owned_by_that_task(monkeypatch):
     child_started = threading.Event()
     cancellation_seen = threading.Event()
 
-    def fake_run_once(*, user_text: str, task_id: str):
+    def fake_run_once(*, user_text: str, task_id: str, history=None):
         with resolved_turn_context(entry_point="a2a", project_path=os.getcwd()):
             runtime = get_job_runtime_context()
             assert runtime is not None
@@ -199,7 +199,7 @@ def test_a2a_stream_route_registers_runtime_and_completes(monkeypatch):
     monkeypatch.setattr(server, "require_bearer_auth", _allow_auth)
     monkeypatch.setattr(server, "_build_task_store", InMemoryTaskStore)
 
-    def fake_run_once(*, user_text: str, task_id: str):
+    def fake_run_once(*, user_text: str, task_id: str, history=None):
         return {"role": "assistant", "content": "stream result"}, None
 
     monkeypatch.setattr(server, "run_once", fake_run_once)

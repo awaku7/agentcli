@@ -109,9 +109,18 @@ def _trusted_a2a_task_scope(task_id: str, project_path: str) -> Any:
 
 
 def run_once_uag(
-    *, user_text: str, task_id: str = ""
+    *,
+    user_text: str,
+    task_id: str = "",
+    history: list[dict[str, Any]] | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any] | None]:
-    """Run one uagent round-trip and return (assistant_message, error)."""
+    """Run one uagent round-trip and return (assistant_message, error).
+
+    ``history`` carries earlier turns of the same A2A context (plain
+    user/assistant message dicts, oldest first); they are placed after
+    the initial messages and before the new user message so the round
+    continues the conversation instead of starting over.
+    """
     if not str(task_id or "").strip():
         raise ValueError("A2A task_id is required for tool execution scope")
 
@@ -170,6 +179,11 @@ def run_once_uag(
         # A2A tasks have no local user to answer the instruction-file
         # selection prompt; never let a task block on console input.
         messages = build_initial_messages(core=core, skip_instruction_prompt=True)
+        for prior in history or []:
+            role = str(prior.get("role") or "")
+            content = str(prior.get("content") or "")
+            if role in ("user", "assistant") and content:
+                messages.append({"role": role, "content": content})
         user_msg: dict[str, Any] = {"role": "user", "content": user_text}
         messages.append(user_msg)
         _capture_trusted_a2a_user_message(user_msg)
@@ -355,7 +369,10 @@ def _mark_current_lifecycle_failed_if_error(
 
 
 def run_once(
-    *, user_text: str, task_id: str = ""
+    *,
+    user_text: str,
+    task_id: str = "",
+    history: list[dict[str, Any]] | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any] | None]:
     with resolved_turn_context(
         entry_point="a2a",
@@ -374,7 +391,9 @@ def run_once(
             )
         elif mode in ("uag", "uagent"):
             try:
-                result = run_once_uag(user_text=user_text, task_id=task_id)
+                result = run_once_uag(
+                    user_text=user_text, task_id=task_id, history=history
+                )
             except (SystemExit, ValueError, RuntimeError) as e:
                 result = (
                     {"role": "assistant", "content": ""},
