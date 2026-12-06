@@ -375,12 +375,22 @@ def _call_chat_round(
     if tool_specs:
         kwargs["tools"] = tool_specs
         kwargs["tool_choice"] = "auto"
-    model_lower = str(model_name or "").lower()
-    modern = model_lower.startswith("gpt-5") or re.match(
-        r"^o[1-4](?:[-.]|$)", model_lower
+    # Token-parameter selection and reasoning-model temperature
+    # compatibility are separate questions, and both are answered
+    # by the shared capability helpers (the same pair the
+    # compatibility fallback and the sub-agent use): a hard-coded
+    # family check here missed supported reasoning models such as
+    # gpt-6-*, which reject ``max_tokens`` / ``temperature``.
+    from ..llmcapa_util import (
+        openai_is_reasoning_model,
+        openai_uses_max_completion_tokens,
     )
-    kwargs["max_completion_tokens" if modern else "max_tokens"] = 4000
-    if not modern:
+
+    if openai_uses_max_completion_tokens(model_name, provider):
+        kwargs["max_completion_tokens"] = 4000
+    else:
+        kwargs["max_tokens"] = 4000
+    if not openai_is_reasoning_model(model_name, provider):
         kwargs["temperature"] = 0.2
     if timeout > 0:
         kwargs["timeout"] = int(timeout)
@@ -448,6 +458,33 @@ def _call_responses_round(
         and tool.get("type") == "function"
         and str(tool.get("name", "")) in declared_names
     ]
+    # The builder also SUPPRESSES a declared local tool when it
+    # adds its hosted replacement: with web search enabled it drops
+    # the local ``search_web`` function in favour of the hosted
+    # tool. Filtering the hosted tool out above must not take the
+    # declared local tool with it, so restore any declared function
+    # the builder left out, rebuilt from its declared spec exactly
+    # as the builder flattens specs.
+    present_names = {str(tool.get("name", "")) for tool in response_tools}
+    for spec in tool_specs:
+        if not isinstance(spec, dict):
+            continue
+        fn = spec.get("function") or {}
+        if not isinstance(fn, dict):
+            continue
+        name = str(fn.get("name", ""))
+        if not name or name in present_names:
+            continue
+        response_tools.append(
+            {
+                "type": "function",
+                "name": name,
+                "description": fn.get("description") or "",
+                "parameters": fn.get("parameters")
+                or {"type": "object", "properties": {}},
+            }
+        )
+        present_names.add(name)
     kwargs: dict[str, Any] = {
         "model": model_name,
         "instructions": instructions or system_prompt,

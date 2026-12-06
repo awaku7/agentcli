@@ -399,6 +399,94 @@ def test_responses_round_filters_env_web_search_tool(monkeypatch):
     assert [t.get("name") for t in captured["tools"]] == ["file_exists"]
 
 
+def test_chat_round_uses_shared_model_capability_helpers():
+    # gpt-6-* is a reasoning family the shared llmcapa helpers
+    # recognise (deterministic prefixes, catalog as fallback); a
+    # hard-coded gpt-5/o-series check sent max_tokens + temperature
+    # instead and the request failed.
+    client = _FakeClient([_FakeMessage(content='{"result": {}}')])
+    text, calls, reasoning = skill_object_executor._call_chat_round(
+        client, "gpt-6-luna", "sys", [], [], 10.0, "openai"
+    )
+    assert text == '{"result": {}}'
+    (request,) = client.requests
+    assert request["max_completion_tokens"] == 4000
+    assert "max_tokens" not in request
+    assert "temperature" not in request
+
+    # A modern non-reasoning model separates the two questions:
+    # max_completion_tokens, but temperature is still accepted.
+    client = _FakeClient([_FakeMessage(content='{"result": {}}')])
+    skill_object_executor._call_chat_round(
+        client, "gpt-4o", "sys", [], [], 10.0, "openai"
+    )
+    (request,) = client.requests
+    assert request["max_completion_tokens"] == 4000
+    assert request["temperature"] == 0.2
+
+
+def test_responses_round_restores_declared_search_web(monkeypatch):
+    import uagent.providers.llm_openai_responses as responses_mod
+    import uagent.providers.responses_common as responses_common
+
+    declared_spec = {
+        "type": "function",
+        "function": {
+            "name": "search_web",
+            "description": "Search the web locally.",
+            "parameters": {
+                "type": "object",
+                "properties": {"query": {"type": "string"}},
+            },
+        },
+    }
+
+    def fake_build(messages, **kwargs):
+        # Mirror the shared builder with web search enabled: the
+        # hosted tool is added AND the declared local search_web
+        # function is suppressed in its favour.
+        return (
+            "sys",
+            [{"role": "user", "content": "hi"}],
+            [{"type": "web_search"}],
+        )
+
+    monkeypatch.setattr(responses_mod, "build_responses_request", fake_build)
+    monkeypatch.setattr(
+        responses_common,
+        "parse_responses_response",
+        lambda response: ('{"result": {}}', None, [], None, []),
+    )
+    captured: dict = {}
+
+    class _FakeResponses:
+        def create(self, **kwargs):
+            captured.update(kwargs)
+            return SimpleNamespace()
+
+    client = SimpleNamespace(responses=_FakeResponses())
+
+    text, calls, reasoning = skill_object_executor._call_responses_round(
+        client, "fake-model", "sys", [], [declared_spec], 10.0, "openai"
+    )
+
+    assert text == '{"result": {}}'
+    # The hosted tool is gone (undeclared, server-side), but the
+    # declared local search_web the builder suppressed is restored
+    # from its spec instead of leaving the method with no search.
+    assert captured["tools"] == [
+        {
+            "type": "function",
+            "name": "search_web",
+            "description": "Search the web locally.",
+            "parameters": {
+                "type": "object",
+                "properties": {"query": {"type": "string"}},
+            },
+        }
+    ]
+
+
 # ------------------------------
 # Compat providers: final JSON, cancellation, Gemini timeout
 # ------------------------------
