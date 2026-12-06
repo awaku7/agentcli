@@ -1129,8 +1129,18 @@ def _load_state_schema(
     Returns (schema, schema_path, validation_schema): the document as
     written, its path, and a copy rewritten for initial-state
     validation (see _rewrite_refs_for_validation)."""
+    if "schema" not in state_block:
+        return None, None, None
     schema_ref = state_block.get("schema")
     if not (isinstance(schema_ref, str) and schema_ref):
+        # An explicitly declared schema that is not a nonempty path
+        # string is malformed, not absent: accepting it silently
+        # would skip both schema loading and initial validation.
+        resolver.error(
+            "state_schema_not_a_path",
+            f"state schema must be a nonempty string path: {schema_ref!r}",
+            f"{location}.schema",
+        )
         return None, None, None
     path = resolver.resolve_in_root(
         skill_dir, schema_ref, location=f"{location}.schema", what="state schema"

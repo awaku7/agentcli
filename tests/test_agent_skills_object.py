@@ -223,6 +223,26 @@ def test_object_initial_state_mismatch_rejected(skills_root: Path) -> None:
     assert "initial_state_invalid" in _codes(result)
 
 
+def test_object_malformed_state_schema_declaration_rejected(
+    skills_root: Path,
+) -> None:
+    # A state.schema that is present but not a nonempty string path is
+    # malformed, not absent: it must not silently skip schema loading
+    # and initial-state validation.
+    for name, bad_schema, initial in (
+        ("bad-state-schema-number", 123, {"count": "not-a-number"}),
+        ("bad-state-schema-bool", False, {}),
+    ):
+        skill_dir = _write_skill(
+            skills_root,
+            name,
+            manifest=_manifest(state={"schema": bad_schema, "initial": initial}),
+        )
+        result = _validate(skill_dir, skills_root)
+        assert result.ok is False
+        assert "state_schema_not_a_path" in _codes(result)
+
+
 def test_object_external_or_undeclared_reference_rejected(skills_root: Path) -> None:
     external = _write_skill(
         skills_root,
