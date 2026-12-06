@@ -1,0 +1,12 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "wheel_file": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "wheel_file"
+  ]
+}

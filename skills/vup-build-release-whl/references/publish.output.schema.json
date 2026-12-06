@@ -1,0 +1,27 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "tag": {
+      "type": "string"
+    },
+    "target": {
+      "type": "string",
+      "enum": [
+        "github",
+        "gitlab"
+      ]
+    },
+    "release_url": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "tag",
+    "target",
+    "release_url"
+  ]
+}
