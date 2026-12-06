@@ -10,9 +10,13 @@ definition snapshot, the instance's private state and its
 This layer is storage only: it enforces the per-instance state size
 cap and the compare-and-swap discipline (the same shape as
 ``agent_states``: BEGIN IMMEDIATE, revision check, conditional
-UPDATE). Lifecycle rules (which statuses may be written, definition
-re-verification before writes, idempotent finish) live in
-``SkillObjectRuntime`` (skill_object_runtime.py), not here.
+UPDATE). Lifecycle policy (definition re-verification before writes,
+idempotent finish) lives in ``SkillObjectRuntime``
+(skill_object_runtime.py); the one lifecycle fact this layer does
+enforce is the terminal-status check inside the state-save
+transaction, because a check made earlier in the runtime could race
+a concurrent ``finish()`` — finishing does not move
+``state_revision``, so the revision CAS alone cannot detect it.
 """
 
 from __future__ import annotations
@@ -23,6 +27,7 @@ import sqlite3
 
 from .session_store_common import (
     SessionRevisionConflict,
+    SessionSkillObjectNotWritable,
     SessionStoreError,
     _db_locked,
     _safe_json_dumps,
@@ -174,7 +179,14 @@ class _SkillObjectInstancesMixin:
         Mirrors the ``agent_states`` CAS shape: BEGIN IMMEDIATE, check
         the observed revision, then a conditional UPDATE. A mismatch
         raises :class:`SessionRevisionConflict`; the stored state is
-        never silently overwritten. Returns the new revision.
+        never silently overwritten. The terminal-status check happens
+        in the same transaction (and again as a predicate on the
+        UPDATE): a concurrent ``finish()`` must not let a state write
+        land on a finished instance, and finishing does not move
+        ``state_revision``, so the revision check alone would miss
+        it. A terminal instance raises
+        :class:`SessionSkillObjectNotWritable`. Returns the new
+        revision.
         """
         if (
             isinstance(expected_revision, bool)
@@ -186,12 +198,17 @@ class _SkillObjectInstancesMixin:
         try:
             self._connection.execute("BEGIN IMMEDIATE")
             current = self._execute(
-                "SELECT state_revision FROM skill_object_instances "
+                "SELECT state_revision, status FROM skill_object_instances "
                 "WHERE instance_id = ?",
                 (instance_id,),
             ).fetchone()
             if current is None:
                 raise SessionStoreError(f"unknown skill object instance: {instance_id}")
+            if current["status"] in SKILL_OBJECT_TERMINAL_STATUSES:
+                raise SessionSkillObjectNotWritable(
+                    f"skill object instance is {current['status']} and "
+                    f"read-only: {instance_id}"
+                )
             current_revision = int(current["state_revision"])
             if expected_revision != current_revision:
                 raise SessionRevisionConflict(
@@ -199,16 +216,19 @@ class _SkillObjectInstancesMixin:
                     f"found {current_revision}"
                 )
             next_revision = current_revision + 1
+            terminal_marks = ", ".join("?" for _ in SKILL_OBJECT_TERMINAL_STATUSES)
             cursor = self._execute(
                 "UPDATE skill_object_instances SET state_json = ?, "
                 "state_revision = ?, updated_at = ? "
-                "WHERE instance_id = ? AND state_revision = ?",
+                "WHERE instance_id = ? AND state_revision = ? "
+                f"AND status NOT IN ({terminal_marks})",
                 (
                     state_json,
                     next_revision,
                     _utc_now(),
                     instance_id,
                     current_revision,
+                    *SKILL_OBJECT_TERMINAL_STATUSES,
                 ),
             )
             if cursor.rowcount != 1:

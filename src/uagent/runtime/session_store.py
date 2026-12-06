@@ -24,6 +24,7 @@ from .session_store_common import (  # noqa: F401  (re-exported)
     Session,
     SessionComparisonUnavailable,
     SessionRevisionConflict,
+    SessionSkillObjectNotWritable,
     SessionStoreError,
     _SCHEMA_VERSION,
     _SESSION_ITEM_KINDS,

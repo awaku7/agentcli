@@ -309,6 +309,45 @@ def test_finished_instance_rejects_writes_but_allows_reads(tmp_path) -> None:
         assert [m.name for m in runtime.list_methods(instance.instance_id)] == ["run"]
 
 
+def test_update_state_racing_finish_is_rejected(tmp_path, monkeypatch) -> None:
+    # Regression: the terminal check in update_state() runs before the
+    # store save, and finish() does not move state_revision, so a
+    # finish landing in between used to let the write through on the
+    # revision CAS alone. The store now re-checks the status inside
+    # its save transaction.
+    skill_dir = _write_skill(
+        tmp_path / "skills", "demo", manifest=_basic_manifest(), files=_basic_files()
+    )
+    store, runtime, session_id = _runtime(tmp_path)
+    with store:
+        instance = runtime.create(str(skill_dir), session_id=session_id)
+        original_verify = runtime.verify_definition
+        raced = False
+
+        def verify_then_finish(instance_id: str) -> None:
+            nonlocal raced
+            original_verify(instance_id)
+            if not raced:
+                raced = True
+                runtime.finish(instance_id)
+
+        # update_state() verifies the definition after its own
+        # terminal check and before the save: finish there to land a
+        # finalization exactly in the race window.
+        monkeypatch.setattr(runtime, "verify_definition", verify_then_finish)
+        with pytest.raises(SkillObjectError) as excinfo:
+            runtime.update_state(
+                instance.instance_id,
+                {"count": 1, "note": None},
+                expected_revision=1,
+            )
+        assert excinfo.value.code == ERROR_INSTANCE_NOT_WRITABLE
+        view = runtime.get_state(instance.instance_id)
+        assert view.status == "finished"
+        assert view.state == {"count": 0, "note": None}
+        assert view.state_revision == 1
+
+
 def test_unknown_instance_raises_not_found(tmp_path) -> None:
     store, runtime, _session_id = _runtime(tmp_path)
     with store:

@@ -48,6 +48,7 @@ from ..tools.agent_skills_object import (
 from ..tools.agent_skills_shared import load_skill_frontmatter_only
 from .session_store_common import (
     SessionRevisionConflict,
+    SessionSkillObjectNotWritable,
     _safe_json_dumps,
     _sanitize_value,
 )
@@ -765,6 +766,12 @@ class SkillObjectRuntime:
             )
         except SessionRevisionConflict as e:
             raise SkillObjectError(ERROR_REVISION_CONFLICT, str(e)) from e
+        except SessionSkillObjectNotWritable as e:
+            # The instance reached a terminal status after the check
+            # above (a concurrent finish()); the store re-checks the
+            # status inside its save transaction and rejected the
+            # write there.
+            raise SkillObjectError(ERROR_INSTANCE_NOT_WRITABLE, str(e)) from e
         return self.get_state(instance_id)
 
     def finish(self, instance_id: str) -> SkillInstance:
