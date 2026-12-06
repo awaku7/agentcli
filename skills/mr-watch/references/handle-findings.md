@@ -6,6 +6,9 @@
 review_rerequested）も親と同じで、GitLab には再レビュー依頼に当たる
 操作が無いため review_rerequested は false とする。
 
+前提: `glab` が使えてログイン済みであること。そろっていなければ、
+check の手順の「前提をそろえる」と同じ進め方でそろえてから始める。
+
 1. 未解決の指摘を集める。`glab api
    projects/<URLエンコードしたプロジェクト>/merge_requests/<iid>/discussions`
    を取り、解決可能なのに未解決（`resolved` が false）の

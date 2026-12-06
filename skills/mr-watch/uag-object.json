@@ -17,7 +17,8 @@
     "check": {
       "source": "references/check.md",
       "tools": [
-        "cmd_exec_json"
+        "cmd_exec_json",
+        "human_ask"
       ],
       "state_update_schema": "references/check.state-update.schema.json"
     },
@@ -25,7 +26,8 @@
       "source": "references/handle-findings.md",
       "tools": [
         "cmd_exec_json",
-        "git_ops"
+        "git_ops",
+        "human_ask"
       ],
       "state_update_schema": "references/handle-findings.state-update.schema.json"
     }

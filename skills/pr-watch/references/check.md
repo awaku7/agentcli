@@ -3,6 +3,24 @@
 親 `watch-base` の `check` の入出力の形のまま、確認の中身を PR 専用に
 したもの。SKILL.md の「確認手順（1回分）」を、登録済みの全 PR に行う。
 
+## 前提をそろえる（本題の前に1回）
+
+`gh`（GitHub のコマンド）が使える状態か確かめ、そろっていなければ
+そろえてから本題に入る。
+
+- `gh --version` が失敗したら、その PC の方法で入れる
+  （Windows: `winget install --id GitHub.cli`、Mac: `brew install gh`、
+  Linux: 配布元の手順や apt など）。
+- `gh auth status` でログインしていなければ、`gh auth login --web` を
+  始める。出てきたワンタイムコードと URL を `human_ask` でユーザーに
+  見せてブラウザで承認してもらい、終わったことを確認してから
+  `gh auth status` で確かめ直す。
+- トークン自体は `gh` が OS の資格情報置き場に持つ。ここでは扱わない。
+- 入れられない・ログインできない場合は、本題に入らず、その旨を
+  結果の summary に書いて返す。
+
+## 確認の中身
+
 - 対象は items の `key`（`<owner>/<repo>#<番号>` の形）から repo と
   number を取り出して特定する。
 - head が前回と変わっていたら、以前の CI / Codex の結果は無効として

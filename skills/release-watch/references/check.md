@@ -3,6 +3,10 @@
 親 `watch-base` の `check` の入出力の形のまま、確認の中身をリリース
 専用にしたもの。登録済みの全 item について次を行う。
 
+`github:` の item がある場合だけ `gh` が要る。そろっていなければ、
+pr-watch の check の手順の「前提をそろえる」と同じ進め方で、入れて
+ログインまで済ませてから始める（`pypi:` だけなら何も要らない）。
+
 1. item の `key` の形で、現在の最新版の調べ方を変える。
    - `pypi:<パッケージ名>`: PyPI の JSON API
      （`https://pypi.org/pypi/<パッケージ名>/json`）を取り、`info.version`
