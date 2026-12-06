@@ -1279,6 +1279,65 @@ def _load_declared_method(
 # ------------------------------
 
 
+def _check_state_add_defs_ref_bindings(
+    resolver: _Resolver,
+    parent_schema: Any,
+    parent_path: Optional[str],
+    add_schema: Any,
+    add_path: Optional[str],
+    *,
+    location: str,
+) -> None:
+    """Reject ``$defs`` entries the additions merge cannot compare.
+
+    :func:`_merge_state_schemas` accepts a same-named ``$defs`` /
+    ``definitions`` entry as identical when the two values are
+    canonically equal, but that is a text comparison: when the
+    parent and additions schemas live in different directories, a
+    ``$ref`` inside the entry binds a different file on each side,
+    so identical text is not the same definition and the merged
+    schema would silently keep one side's binding. Such entries
+    are reported as definition conflicts instead, mirroring the
+    cross-directory rule for delegation siblings in
+    :meth:`_Resolver._check_state_ref_siblings`. Same-directory
+    schema pairs keep the text comparison (identical reference
+    text binds identically), and entries that genuinely differ
+    are left to the merge's own conflict report.
+    """
+    if not isinstance(parent_schema, dict) or not isinstance(add_schema, dict):
+        return
+    if parent_path is None or add_path is None:
+        return
+    parent_dir = os.path.dirname(os.path.realpath(parent_path))
+    add_dir = os.path.dirname(os.path.realpath(add_path))
+    if os.path.normcase(parent_dir) == os.path.normcase(add_dir):
+        return
+    for key in ("$defs", "definitions"):
+        parent_defs = parent_schema.get(key)
+        add_defs = add_schema.get(key)
+        if not isinstance(parent_defs, dict) or not isinstance(add_defs, dict):
+            continue
+        for def_name, def_value in add_defs.items():
+            if def_name not in parent_defs:
+                continue
+            parent_value = parent_defs[def_name]
+            if _canonical_json(parent_value) != _canonical_json(def_value):
+                # Genuinely different: the merge reports the
+                # conflict itself.
+                continue
+            if _value_contains_ref(parent_value) or _value_contains_ref(def_value):
+                resolver.error(
+                    "state_schema_definition_conflict",
+                    f"state additions must not redefine '{key}.{def_name}'; "
+                    "the definition contains a reference, and the parent "
+                    "and additions state schemas live in different "
+                    "directories, so the same reference text binds a "
+                    "different definition on each side (additions may "
+                    "only add)",
+                    location,
+                )
+
+
 def _merge_state_schemas(
     parent: Any,
     additions: Any,
@@ -1979,6 +2038,14 @@ def _resolve_state(
             "children may only add new keys (no removal or retype)",
             "state.add.schema",
         )
+    _check_state_add_defs_ref_bindings(
+        resolver,
+        parent_schema,
+        parent_path,
+        add_schema,
+        add_path,
+        location="state.add.schema",
+    )
     merged_schema = _merge_state_schemas(
         parent_schema, add_schema, resolver=resolver, location="state.add.schema"
     )

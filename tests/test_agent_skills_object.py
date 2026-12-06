@@ -1500,6 +1500,121 @@ def test_object_state_add_defs_conflict_rejected(skills_root: Path) -> None:
     assert result.ok is True, result.issues
 
 
+def test_object_state_add_defs_ref_across_directories_rejected(
+    skills_root: Path,
+) -> None:
+    # Both state schemas define $defs.value as {"$ref": "type.json"}
+    # with identical text, but they live in different skill
+    # directories, so the text binds a different file on each side
+    # (integer beside the parent, string beside the child). Text
+    # comparison would call the definitions identical and the merged
+    # schema would silently keep the parent's binding: the child's
+    # label, declared against its own string contract, would be
+    # validated against the parent's integer one and an integer
+    # initial would pass. The comparison itself is rejected as a
+    # definition conflict instead.
+    _write_skill(
+        skills_root,
+        "defs-ref-parent",
+        manifest=_manifest(
+            state={
+                "schema": "references/state.schema.json",
+                "initial": {"count": 0},
+            }
+        ),
+        files={
+            "references/state.schema.json": json.dumps(
+                {
+                    "type": "object",
+                    "properties": {"count": {"$ref": "#/$defs/value"}},
+                    "required": ["count"],
+                    "$defs": {"value": {"$ref": "type.json"}},
+                }
+            ),
+            "references/type.json": json.dumps({"type": "integer"}),
+        },
+    )
+    child = _write_skill(
+        skills_root,
+        "defs-ref-child",
+        manifest=_manifest(
+            extends="defs-ref-parent",
+            state={
+                "add": {
+                    "schema": "references/add.schema.json",
+                    "initial": {"label": 5},
+                }
+            },
+        ),
+        files={
+            "references/add.schema.json": json.dumps(
+                {
+                    "type": "object",
+                    "properties": {"label": {"$ref": "#/$defs/value"}},
+                    "$defs": {"value": {"$ref": "type.json"}},
+                }
+            ),
+            "references/type.json": json.dumps({"type": "string"}),
+        },
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is False
+    assert "state_schema_definition_conflict" in _codes(result)
+
+
+def test_object_state_add_defs_ref_same_directory_accepted(
+    skills_root: Path,
+) -> None:
+    # Same directory on both sides: the parent state schema file
+    # sits in the nested child skill's references folder, beside
+    # the child's own additions schema, so identical reference
+    # text binds the same type.json and the text comparison stands.
+    _write_skill(
+        skills_root,
+        "defs-ref-samedir-parent",
+        manifest=_manifest(
+            state={
+                "schema": "defs-ref-samedir-child/references/parent-state.schema.json",
+                "initial": {"count": 0},
+            }
+        ),
+    )
+    child = _write_skill(
+        skills_root / "defs-ref-samedir-parent",
+        "defs-ref-samedir-child",
+        manifest=_manifest(
+            extends="defs-ref-samedir-parent",
+            state={
+                "add": {
+                    "schema": "references/add.schema.json",
+                    "initial": {"label": 5},
+                }
+            },
+        ),
+        files={
+            "references/parent-state.schema.json": json.dumps(
+                {
+                    "type": "object",
+                    "properties": {"count": {"$ref": "#/$defs/value"}},
+                    "required": ["count"],
+                    "$defs": {"value": {"$ref": "type.json"}},
+                }
+            ),
+            "references/add.schema.json": json.dumps(
+                {
+                    "type": "object",
+                    "properties": {"label": {"$ref": "#/$defs/value"}},
+                    "$defs": {"value": {"$ref": "type.json"}},
+                }
+            ),
+            "references/type.json": json.dumps({"type": "integer"}),
+        },
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is True, result.issues
+    assert result.definition.state_initial == {"count": 0, "label": 5}
+
+
 def test_object_void_state_update_override_honoured(skills_root: Path) -> None:
     _write_skill(
         skills_root,
