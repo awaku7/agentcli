@@ -140,11 +140,71 @@ def _pinned_method_schemas(
 # ------------------------------
 
 
+def _compat_tools_prompt(
+    declared: tuple[str, ...],
+    tool_specs: Optional[list[dict[str, Any]]],
+) -> str:
+    """The [Available tools] section for the compat (text) path.
+
+    Native providers receive the declared tools' descriptions and
+    parameter schemas through the API's ``tools`` field; the text
+    path has no such field, so the same definitions must travel in
+    the prompt itself. Without them the model sees only tool names
+    and has to guess argument names, supported commands and types
+    for repository-specific tools such as ``git_ops``, even though
+    the definitions are available in the tools' ``TOOL_SPEC``.
+    Specs come from :func:`_declared_tool_specs` (the same loader
+    the native path uses), so an on-demand declared tool is loaded
+    before its definition is quoted here too. A declared tool with
+    no spec available stays listed by name alone, as before.
+    """
+    listed = ", ".join(f"`{name}`" for name in declared)
+    lines = [
+        "[Available tools]",
+        f"Only these tools may be used: {listed}.",
+        "Request a tool by writing a call in the form "
+        'name({"arg1": "value", "arg2": 123}) in your reply: '
+        "the arguments are a single JSON object, so arrays and "
+        "nested objects are allowed. The result of each call "
+        "is returned to you. All other tools are denied.",
+    ]
+    by_name: dict[str, dict[str, Any]] = {}
+    for spec in tool_specs or []:
+        if not isinstance(spec, dict):
+            continue
+        fn = spec.get("function") or {}
+        if isinstance(fn, dict) and str(fn.get("name", "")):
+            by_name[str(fn["name"])] = fn
+    entries: list[str] = []
+    for name in declared:
+        fn = by_name.get(name)
+        if fn is None:
+            continue
+        description = str(fn.get("description") or "").strip()
+        parameters = fn.get("parameters") or {
+            "type": "object",
+            "properties": {},
+        }
+        entries.append(
+            f"- `{name}`: {description}\n"
+            "  Arguments (JSON Schema): "
+            + json.dumps(parameters, ensure_ascii=False, indent=2)
+        )
+    if entries:
+        lines.append(
+            "Declared tool definitions (description and the JSON "
+            "Schema for the tool's arguments):"
+        )
+        lines.extend(entries)
+    return "\n".join(lines)
+
+
 def _build_user_prompt(
     request: MethodExecutionRequest,
     schemas: Optional[tuple[Any, Any]],
     *,
     compat_tools: bool,
+    tool_specs: Optional[list[dict[str, Any]]] = None,
 ) -> str:
     parts = [
         f"Skill: {request.skill_name}\nMethod: {request.method_name}",
@@ -152,16 +212,7 @@ def _build_user_prompt(
         "[Current state]\n" + json.dumps(request.state, ensure_ascii=False, indent=2),
     ]
     if compat_tools and request.tools:
-        listed = ", ".join(f"`{name}`" for name in request.tools)
-        parts.append(
-            "[Available tools]\n"
-            f"Only these tools may be used: {listed}.\n"
-            "Request a tool by writing a call in the form "
-            'name({"arg1": "value", "arg2": 123}) in your reply: '
-            "the arguments are a single JSON object, so arrays and "
-            "nested objects are allowed. The result of each call "
-            "is returned to you. All other tools are denied."
-        )
+        parts.append(_compat_tools_prompt(tuple(request.tools), tool_specs))
     contract = [
         "[How to reply]",
         "Carry out the method described in the system prompt, using "
@@ -736,11 +787,19 @@ def _run_method_call(
 ) -> Any:
     deadline = time.monotonic() + EXECUTOR_TIMEOUT_SECONDS
     compat = provider in _COMPAT_PROVIDERS or _messages_api_enabled(provider)
-    user_prompt = _build_user_prompt(request, schemas, compat_tools=compat)
     if compat:
+        # The text path cannot pass tool definitions through an API
+        # field, so collect the declared specs (loading on-demand
+        # tools as the native path does) and quote them in the
+        # prompt; otherwise the model would only see tool names.
+        tool_specs = _declared_tool_specs(tuple(request.tools))
+        user_prompt = _build_user_prompt(
+            request, schemas, compat_tools=True, tool_specs=tool_specs
+        )
         return _run_compat_loop(
             callbacks, request, provider, client, model_name, user_prompt, deadline
         )
+    user_prompt = _build_user_prompt(request, schemas, compat_tools=False)
     return _run_native_loop(
         callbacks, request, provider, client, model_name, user_prompt, deadline
     )

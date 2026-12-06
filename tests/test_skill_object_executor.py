@@ -662,6 +662,46 @@ def test_parse_compat_tool_calls_legacy_scalar_form():
     ]
 
 
+def test_executor_compat_prompt_includes_declared_tool_schemas(monkeypatch):
+    # Compat (text) providers have no API tools field, so the
+    # declared tools' descriptions and parameter schemas must be
+    # quoted in the prompt itself; with names alone the model has
+    # to guess argument names / types for tools like git_ops.
+    spec = {
+        "type": "function",
+        "function": {
+            "name": "git_ops",
+            "description": "Run a git operation in the repository.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "command": {"type": "string"},
+                    "args": {"type": "array", "items": {"type": "string"}},
+                },
+                "required": ["command"],
+            },
+        },
+    }
+    monkeypatch.setattr("uagent.tools.run_tool", lambda name, args: "staged")
+    monkeypatch.setattr("uagent.tools.get_tool_specs", lambda: [spec])
+    messages = _FakeClaudeMessages(
+        [
+            'git_ops({"command": "add", "args": ["README.md"]})',
+            '{"result": {"text": "committed"}}',
+        ]
+    )
+    _install_claude(monkeypatch, messages)
+    executor = skill_object_executor.make_prompt_executor(_callbacks())
+
+    out = executor(_request(tools=("git_ops",)))
+
+    assert out == {"result": {"text": "committed"}}
+    prompt = messages.requests[0]["messages"][0]["content"]
+    assert "Run a git operation in the repository." in prompt
+    assert '"command"' in prompt
+    assert '"args"' in prompt
+
+
 def test_executor_compat_structured_args_reach_the_router(monkeypatch):
     router_calls = _stub_router(monkeypatch, result="staged")
     messages = _FakeClaudeMessages(
