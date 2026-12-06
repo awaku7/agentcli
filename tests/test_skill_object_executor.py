@@ -41,9 +41,10 @@ class _FakeToolCall:
 
 
 class _FakeMessage:
-    def __init__(self, content=None, tool_calls=None):
+    def __init__(self, content=None, tool_calls=None, reasoning_content=None):
         self.content = content
         self.tool_calls = tool_calls
+        self.reasoning_content = reasoning_content
 
 
 class _FakeCompletions:
@@ -302,6 +303,100 @@ def test_executor_cancellation_after_final_response(monkeypatch):
     with pytest.raises(concurrent.futures.CancelledError):
         executor(_request())
     assert len(client.requests) == 1
+
+
+# ------------------------------
+# (d3) Reasoning content is carried across native tool rounds
+# ------------------------------
+
+
+def test_executor_preserves_reasoning_content_on_tool_rounds(monkeypatch):
+    _stub_router(monkeypatch)
+    client = _FakeClient(
+        [
+            _FakeMessage(
+                tool_calls=[_FakeToolCall("file_exists", '{"path": "/tmp/x"}')],
+                reasoning_content="thinking about the path",
+            ),
+            _FakeMessage(content='{"result": {"text": "exists"}}'),
+        ]
+    )
+    _install_client(monkeypatch, client)
+    executor = skill_object_executor.make_prompt_executor(_callbacks())
+
+    out = executor(_request(tools=("file_exists",)))
+
+    assert out == {"result": {"text": "exists"}}
+    # Reasoning models (DeepSeek) reject the next request when the
+    # assistant tool-call message omits the reasoning_content the
+    # model returned with that call, so it is sent back verbatim.
+    second = client.requests[1]["messages"]
+    assistant = [m for m in second if m.get("role") == "assistant"]
+    assert len(assistant) == 1
+    assert assistant[0]["reasoning_content"] == "thinking about the path"
+
+
+# ------------------------------
+# (d4) Responses rounds drop environment-injected hosted tools
+# ------------------------------
+
+
+def test_responses_round_filters_env_web_search_tool(monkeypatch):
+    import uagent.providers.llm_openai_responses as responses_mod
+    import uagent.providers.responses_common as responses_common
+
+    declared_spec = {
+        "type": "function",
+        "function": {
+            "name": "file_exists",
+            "description": "Check a path exists.",
+            "parameters": {"type": "object", "properties": {}},
+        },
+    }
+
+    def fake_build(messages, **kwargs):
+        # Mirror the shared builder: the declared function tool
+        # PLUS the hosted web_search tool the environment opted
+        # into (UAGENT_OPENAI_WEB_SEARCH=1).
+        return (
+            "sys",
+            [{"role": "user", "content": "hi"}],
+            [
+                {"type": "web_search"},
+                {
+                    "type": "function",
+                    "name": "file_exists",
+                    "description": "Check a path exists.",
+                    "parameters": {"type": "object", "properties": {}},
+                },
+            ],
+        )
+
+    monkeypatch.setattr(responses_mod, "build_responses_request", fake_build)
+    monkeypatch.setattr(
+        responses_common,
+        "parse_responses_response",
+        lambda response: ('{"result": {}}', None, [], None, []),
+    )
+    captured: dict = {}
+
+    class _FakeResponses:
+        def create(self, **kwargs):
+            captured.update(kwargs)
+            return SimpleNamespace()
+
+    client = SimpleNamespace(responses=_FakeResponses())
+
+    text, calls, reasoning = skill_object_executor._call_responses_round(
+        client, "fake-model", "sys", [], [declared_spec], 10.0, "openai"
+    )
+
+    assert text == '{"result": {}}'
+    assert calls == []
+    # The hosted tool executes server-side and could never be
+    # blocked by the declared-name check, so it must not be offered
+    # at all: only the declared function tool remains.
+    assert [t.get("name") for t in captured["tools"]] == ["file_exists"]
 
 
 # ------------------------------

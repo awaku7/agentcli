@@ -359,10 +359,15 @@ def _call_chat_round(
     tool_specs: list[dict[str, Any]],
     timeout: float,
     provider: str,
-) -> tuple[str, list[dict[str, Any]]]:
+) -> tuple[str, list[dict[str, Any]], Optional[str]]:
     """One Chat Completions round with native function calling
     (the sub-agent's ``_call_openai_with_tools`` equivalent, minus
-    the sub-agent telemetry). Returns (text, tool calls)."""
+    the sub-agent telemetry). Returns (text, tool calls,
+    reasoning_content): reasoning models (DeepSeek and similar)
+    return ``reasoning_content`` alongside a tool call, and their
+    API rejects the NEXT request when the assistant tool-call
+    message omits it (the rule ``providers/llm_deepseek.py``
+    documents), so it is carried through to the history."""
     kwargs: dict[str, Any] = {
         "model": model_name,
         "messages": [{"role": "system", "content": system_prompt}] + messages,
@@ -394,7 +399,10 @@ def _call_chat_round(
                 },
             }
         )
-    return getattr(message, "content", None) or "", calls
+    reasoning = getattr(message, "reasoning_content", None)
+    if not reasoning and isinstance(message, dict):
+        reasoning = message.get("reasoning_content")
+    return getattr(message, "content", None) or "", calls, reasoning or None
 
 
 def _call_responses_round(
@@ -405,10 +413,13 @@ def _call_responses_round(
     tool_specs: list[dict[str, Any]],
     timeout: float,
     provider: str,
-) -> tuple[str, list[dict[str, Any]]]:
+) -> tuple[str, list[dict[str, Any]], Optional[str]]:
     """One Responses API round (the sub-agent's
     ``_call_responses_with_tools`` equivalent), reusing the shared
-    request builder / response parser."""
+    request builder / response parser. Returns (text, tool calls,
+    reasoning_content); the Responses surface carries reasoning as
+    response items rather than a message field, so the third
+    element is always None here."""
     from ..providers.llm_openai_responses import build_responses_request
     from ..providers.responses_common import parse_responses_response
 
@@ -418,17 +429,36 @@ def _call_responses_round(
         provider=provider,
         tool_specs=tool_specs,
     )
+    # The shared builder adds environment-driven hosted tools
+    # (UAGENT_OPENAI_WEB_SEARCH=1 adds ``web_search``) on top of
+    # the given specs. A hosted tool executes server-side, so the
+    # declared-name check in the native loop could never block it:
+    # it would silently exceed the method's declared tool ceiling
+    # (including ceilings narrowed by composition). Keep only the
+    # function tools built from the declared specs.
+    declared_names = {
+        str(spec.get("function", {}).get("name", ""))
+        for spec in tool_specs
+        if isinstance(spec, dict)
+    }
+    response_tools = [
+        tool
+        for tool in response_tools or []
+        if isinstance(tool, dict)
+        and tool.get("type") == "function"
+        and str(tool.get("name", "")) in declared_names
+    ]
     kwargs: dict[str, Any] = {
         "model": model_name,
         "instructions": instructions or system_prompt,
         "input": input_items,
-        "tools": response_tools or [],
+        "tools": response_tools,
     }
     if timeout > 0:
         kwargs["timeout"] = int(timeout)
     response = client.responses.create(**kwargs)
     text, _reasoning, calls, _response_id, _items = parse_responses_response(response)
-    return text or "", calls
+    return text or "", calls, None
 
 
 def _call_single_round(
@@ -703,7 +733,7 @@ def _run_native_loop(
     for _turn in range(MAX_TOOL_TURNS):
         remaining = _check_bounds(callbacks, deadline, request)
         if use_responses:
-            text, calls = _call_responses_round(
+            text, calls, reasoning = _call_responses_round(
                 client,
                 model_name,
                 request.body,
@@ -713,7 +743,7 @@ def _run_native_loop(
                 provider,
             )
         else:
-            text, calls = _call_chat_round(
+            text, calls, reasoning = _call_chat_round(
                 client,
                 model_name,
                 request.body,
@@ -728,9 +758,20 @@ def _run_native_loop(
         _check_bounds(callbacks, deadline, request)
         if not calls:
             return _extract_output(text)
-        messages.append(
-            {"role": "assistant", "content": text or None, "tool_calls": calls}
-        )
+        assistant_message: dict[str, Any] = {
+            "role": "assistant",
+            "content": text or None,
+            "tool_calls": calls,
+        }
+        if reasoning:
+            # Reasoning models require the reasoning_content of a
+            # tool-call turn to be sent back with that assistant
+            # message; omitting it fails the next request. This
+            # message always carries tool calls (the no-call case
+            # returned above), which is exactly the case the API
+            # rule covers.
+            assistant_message["reasoning_content"] = reasoning
+        messages.append(assistant_message)
         for call in calls:
             fn = call.get("function", {}) if isinstance(call, dict) else {}
             name = str(fn.get("name") or "")
