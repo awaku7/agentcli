@@ -334,7 +334,10 @@ def _build_definition_snapshot(definition: Any) -> dict[str, Any]:
     reachable from the Markdown files in the closure (design 6.1;
     this link closure is the part PR1 deferred to PR2). Every file's
     exact bytes are pinned; the ``definition_hash`` is computed over
-    the key-sorted (normalized path, bytes) list.
+    the key-sorted (normalized path, bytes) list. The entry that is
+    a skill's resolved SKILL.md is marked as such (``skill_md``,
+    with the skill's name and root directory): a SKILL.md symlink
+    pins its target path, so the literal name is not a reliable key.
     """
     files: dict[str, bytes] = {}
     total_bytes = 0
@@ -444,6 +447,26 @@ def _build_definition_snapshot(definition: Any) -> dict[str, Any]:
                 if target.lower().endswith(".md"):
                     worklist.append(target)
 
+    # The resolved SKILL.md path of every skill owning a closure
+    # file. A SKILL.md may be an in-root symlink, in which case the
+    # closure pins the target path, not the literal name; the chain
+    # derivation in ``_pinned_state_chain`` must find the parent's
+    # main document by this resolved identity, so it is recorded on
+    # the entry itself (``skill_md`` / ``skill_name`` / ``skill_dir``).
+    skill_md_paths: dict[str, str] = {}
+    for path in files:
+        owner = _owning_skill_dir(path)
+        if owner is None:
+            continue
+        owner_key = os.path.normcase(os.path.realpath(owner))
+        if owner_key in skill_md_paths:
+            continue
+        try:
+            resolved_md = safe_resolve_skill_relative_path(owner, "SKILL.md")
+        except ValueError:
+            continue
+        skill_md_paths[owner_key] = os.path.normcase(os.path.realpath(resolved_md))
+
     name_cache: dict[str, str] = {}
     entries: list[dict[str, Any]] = []
     seen_keys: set[str] = set()
@@ -472,6 +495,13 @@ def _build_definition_snapshot(definition: Any) -> dict[str, Any]:
             "size": len(data),
             "content_b64": base64.b64encode(stored).decode("ascii"),
         }
+        owner = _owning_skill_dir(path)
+        if owner is not None and skill_md_paths.get(
+            os.path.normcase(os.path.realpath(owner))
+        ) == os.path.normcase(os.path.realpath(path)):
+            entry["skill_md"] = True
+            entry["skill_name"] = _skill_display_name(owner, name_cache)
+            entry["skill_dir"] = owner
         if redacted:
             # sha256/size above describe the original on-disk file
             # (what verify_definition checks); the persisted bytes
@@ -813,8 +843,10 @@ def _pinned_state_chain(
 
     The child's manifest is the one PR1 resolved
     (``definition.manifest_path``). Each parent is located through
-    the snapshot key of its SKILL.md (``<skill-name>:SKILL.md`` --
-    the same keying the snapshot builder used), and its manifest
+    the snapshot entry the builder marked as that skill's resolved
+    SKILL.md (``skill_md``): a SKILL.md symlink pins its target
+    path, so the entry's key is not reliably
+    ``<skill-name>:SKILL.md``. The parent's manifest is located
     through the frontmatter marker in the pinned SKILL.md bytes. A
     parent without a marker is a plain skill (the implicit
     definition: no state) and ends the chain. Any link that cannot
@@ -832,6 +864,11 @@ def _pinned_state_chain(
         )
 
     key_to_path = {entry["key"]: entry["path"] for entry in snapshot.get("files") or []}
+    skill_md_entries = {
+        entry["skill_name"]: entry
+        for entry in snapshot.get("files") or []
+        if entry.get("skill_md") and entry.get("skill_name")
+    }
     levels: list[tuple[Optional[dict[str, Any]], str]] = []
     child_manifest = _pinned_manifest_doc(files_by_path, definition.manifest_path)
     if child_manifest is None:
@@ -846,14 +883,22 @@ def _pinned_state_chain(
         extends = manifest.get("extends")
         if not (isinstance(extends, str) and extends):
             break
-        md_path = key_to_path.get(f"{extends}:SKILL.md")
+        md_entry = skill_md_entries.get(extends)
+        if md_entry is not None:
+            md_path = md_entry["path"]
+            # The resolved SKILL.md may live below the skill root
+            # (a symlink target), so the root is the recorded one,
+            # not the document's directory.
+            parent_dir = md_entry.get("skill_dir") or os.path.dirname(md_path)
+        else:
+            md_path = key_to_path.get(f"{extends}:SKILL.md")
+            parent_dir = os.path.dirname(md_path) if md_path is not None else ""
         if md_path is None:
             fail(
                 "the pinned snapshot has no SKILL.md for the parent "
                 f"skill: {extends}"
             )
             break
-        parent_dir = os.path.dirname(md_path)
         parent_key = os.path.normcase(os.path.realpath(parent_dir))
         if parent_key in seen_dirs:
             fail(f"inheritance cycle in the pinned snapshot at: {extends}")

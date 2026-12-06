@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import base64
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -876,6 +877,52 @@ def test_create_with_state_add_inheritance_uses_merged_pinned_schema(
         )
         assert instance.state == {"count": 5, "label": "x"}
 
+    bad_child = _state_child(
+        skills_root, "state-child-bad", add_initial={"label": 3, "count": 5}
+    )
+    store, runtime, session_id = _runtime(tmp_path)
+    with store:
+        with pytest.raises(SkillObjectError) as excinfo:
+            runtime.create(
+                str(bad_child), session_id=session_id, roots=[str(skills_root)]
+            )
+        assert excinfo.value.code == ERROR_OBJECT_SPEC_INVALID
+        assert store.list_skill_object_instances(session_id) == []
+
+
+def test_create_with_symlinked_parent_skill_md_uses_pinned_schema(
+    tmp_path,
+) -> None:
+    # Regression: a parent skill whose SKILL.md is an in-root
+    # symlink pins the resolved target path in the snapshot (PR1's
+    # containment resolution), so the entry key is
+    # ``state-parent:description.md``, not ``state-parent:SKILL.md``.
+    # The pinned chain derivation used to require the literal key
+    # and rejected the otherwise valid definition with "the pinned
+    # snapshot has no SKILL.md"; it now follows the resolved
+    # document identity the snapshot builder records on the entry.
+    skills_root = tmp_path / "skills"
+    parent = _state_parent(skills_root)
+    skill_md = parent / "SKILL.md"
+    description = parent / "description.md"
+    description.write_bytes(skill_md.read_bytes())
+    skill_md.unlink()
+    try:
+        os.symlink("description.md", skill_md)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlinks not available")
+    child = _state_child(
+        skills_root, "state-child", add_initial={"label": "x", "count": 5}
+    )
+    store, runtime, session_id = _runtime(tmp_path)
+    with store:
+        instance = runtime.create(
+            str(child), session_id=session_id, roots=[str(skills_root)]
+        )
+        assert instance.state == {"count": 5, "label": "x"}
+
+    # The merged pinned schema is really applied, not skipped: an
+    # initial state that violates it is rejected and creates nothing.
     bad_child = _state_child(
         skills_root, "state-child-bad", add_initial={"label": 3, "count": 5}
     )
