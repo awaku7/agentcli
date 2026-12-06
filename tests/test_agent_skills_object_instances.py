@@ -936,6 +936,45 @@ def test_create_with_symlinked_parent_skill_md_uses_pinned_schema(
         assert store.list_skill_object_instances(session_id) == []
 
 
+def test_create_with_non_utf8_parent_skill_md_body_uses_pinned_schema(
+    tmp_path,
+) -> None:
+    # Regression: a parent skill whose SKILL.md body contains a
+    # non-UTF-8 byte is accepted by PR1 validation, because the
+    # skill loader decodes Markdown with UTF-8 replacement
+    # (_read_text_file). The pinned chain derivation decoded the
+    # pinned bytes strictly and rejected the same definition in
+    # create() with state_schema_invalid; it now uses the same
+    # replacement policy, so only the frontmatter has to parse.
+    skills_root = tmp_path / "skills"
+    parent = _state_parent(skills_root)
+    with open(parent / "SKILL.md", "ab") as f:
+        f.write(b"caf\xe9\n")
+    child = _state_child(
+        skills_root, "state-child", add_initial={"label": "x", "count": 5}
+    )
+    store, runtime, session_id = _runtime(tmp_path)
+    with store:
+        instance = runtime.create(
+            str(child), session_id=session_id, roots=[str(skills_root)]
+        )
+        assert instance.state == {"count": 5, "label": "x"}
+
+    # The merged pinned schema is really applied, not skipped: an
+    # initial state that violates it is rejected and creates nothing.
+    bad_child = _state_child(
+        skills_root, "state-child-bad", add_initial={"label": 3, "count": 5}
+    )
+    store, runtime, session_id = _runtime(tmp_path)
+    with store:
+        with pytest.raises(SkillObjectError) as excinfo:
+            runtime.create(
+                str(bad_child), session_id=session_id, roots=[str(skills_root)]
+            )
+        assert excinfo.value.code == ERROR_OBJECT_SPEC_INVALID
+        assert store.list_skill_object_instances(session_id) == []
+
+
 def test_create_with_delegating_parent_state_schema_and_additions(
     tmp_path,
 ) -> None:

@@ -908,7 +908,13 @@ def _pinned_state_chain(
         marker: Optional[str] = None
         if md_bytes is not None:
             try:
-                fm_text, _body = split_frontmatter(md_bytes.decode("utf-8"))
+                # Decode with the skill loader's replacement policy
+                # (_read_text_file): a non-UTF-8 byte anywhere in the
+                # Markdown must not make the pinned derivation
+                # stricter than the validation that accepted it.
+                fm_text, _body = split_frontmatter(
+                    md_bytes.decode("utf-8", errors="replace")
+                )
                 marker = get_object_spec_ref(parse_frontmatter_yaml(fm_text))
             except (ValueError, UnicodeDecodeError):
                 fail(
