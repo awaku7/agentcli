@@ -2,31 +2,35 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
-    "reports": {
+    "results": {
       "type": "array",
       "items": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "repo": {
+          "key": {
             "type": "string"
           },
-          "number": {
-            "type": "integer"
+          "changed": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
           },
           "summary": {
             "type": "string"
           }
         },
         "required": [
-          "repo",
-          "number",
+          "key",
+          "changed",
+          "status",
           "summary"
         ]
       }
     }
   },
   "required": [
-    "reports"
+    "results"
   ]
 }

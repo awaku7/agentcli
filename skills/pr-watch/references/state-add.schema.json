@@ -2,7 +2,7 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
-    "results": {
+    "prs": {
       "type": "array",
       "items": {
         "type": "object",
@@ -38,18 +38,6 @@
               "findings",
               "failed"
             ]
-          },
-          "changed": {
-            "type": "boolean"
-          },
-          "merge_ready": {
-            "type": "boolean"
-          },
-          "note": {
-            "type": [
-              "string",
-              "null"
-            ]
           }
         },
         "required": [
@@ -57,15 +45,12 @@
           "number",
           "head",
           "ci_status",
-          "codex_status",
-          "changed",
-          "merge_ready",
-          "note"
+          "codex_status"
         ]
       }
     }
   },
   "required": [
-    "results"
+    "prs"
   ]
 }

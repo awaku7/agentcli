@@ -1,0 +1,45 @@
+{
+  "schema": "uag-object-skill/v1",
+  "instance": {
+    "scope": "session",
+    "persistence": "session-store"
+  },
+  "state": {
+    "schema": "references/state.schema.json",
+    "initial": {
+      "items": []
+    }
+  },
+  "methods": {
+    "add_watch": {
+      "description": "見張り対象を登録し、現在の状態を基準として記録する",
+      "kind": "prompt",
+      "source": "references/add-watch.md",
+      "input_schema": "references/add-watch.input.schema.json",
+      "output_schema": "references/add-watch.output.schema.json",
+      "tools": [
+        "cmd_exec_json"
+      ],
+      "state_update_schema": "references/add-watch.state-update.schema.json"
+    },
+    "check": {
+      "description": "見張り対象の現在の状態を前回と比べ、変化を返す",
+      "kind": "prompt",
+      "source": "references/check.md",
+      "input_schema": "void",
+      "output_schema": "references/check.output.schema.json",
+      "tools": [
+        "cmd_exec_json"
+      ],
+      "state_update_schema": "references/check.state-update.schema.json"
+    },
+    "report": {
+      "description": "変化があった対象だけの報告文を作る（状態は変えない）",
+      "kind": "prompt",
+      "source": "references/report.md",
+      "input_schema": "references/report.input.schema.json",
+      "output_schema": "references/report.output.schema.json",
+      "tools": []
+    }
+  }
+}

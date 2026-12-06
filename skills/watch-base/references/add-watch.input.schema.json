@@ -2,11 +2,15 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
-    "repo": {
+    "key": {
       "type": "string"
     },
-    "number": {
-      "type": "integer"
+    "label": {
+      "type": "string"
     }
-  }
+  },
+  "required": [
+    "key",
+    "label"
+  ]
 }

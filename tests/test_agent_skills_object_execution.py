@@ -719,30 +719,24 @@ def test_object_and_legacy_tool_pins_do_not_interfere(tmp_path):
 
 
 def test_pr_watch_example_call(tmp_path):
-    watched_entry = {
-        "repo": "awaku7/agentcli",
-        "number": 618,
-        "branch": "feat/x",
-        "head": "abc123",
-        "ci_status": "pending",
-        "codex_status": "unknown",
-        "watch_status": "watching",
-        "last_checked_at": None,
+    item_entry = {
+        "key": "awaku7/agentcli#618",
+        "label": "feat: example",
+        "last_status": "ci=pending codex=unknown",
+        "last_summary": "CI 実行中",
     }
 
     def executor(request):
         if request.method_name == "add_watch":
-            assert request.inputs == {"repo": "awaku7/agentcli", "number": 618}
-            return {
-                "result": {
-                    "repo": "awaku7/agentcli",
-                    "number": 618,
-                    "branch": "feat/x",
-                    "head": "abc123",
-                },
-                "state_update": {"watched_prs": [watched_entry]},
+            assert request.inputs == {
+                "key": "awaku7/agentcli#618",
+                "label": "feat: example",
             }
-        return {"result": {"reports": []}}
+            return {
+                "result": {"key": "awaku7/agentcli#618", "added": True},
+                "state_update": {"items": [item_entry]},
+            }
+        return {"result": {"text": "変化はありません"}}
 
     store = SessionStore(tmp_path / "sessions.sqlite3")
     session = store.create_session(project="demo", entry_point="test")
@@ -751,14 +745,167 @@ def test_pr_watch_example_call(tmp_path):
         REPO_ROOT / "skills" / "pr-watch", session_id=session.session_id
     )
     outcome = runtime.call(
-        instance.instance_id, "add_watch", {"repo": "awaku7/agentcli", "number": 618}
+        instance.instance_id,
+        "add_watch",
+        {"key": "awaku7/agentcli#618", "label": "feat: example"},
     )
     assert outcome["ok"] is True
     assert outcome["state_revision"] == 2
     assert runtime.get_state(instance.instance_id).state == {
-        "watched_prs": [watched_entry]
+        "items": [item_entry],
+        "prs": [],
     }
     # report declares no state_update_schema and returns none: fine.
-    outcome = runtime.call(instance.instance_id, "report", {})
-    assert outcome["result"] == {"reports": []}
+    outcome = runtime.call(instance.instance_id, "report", {"changes": []})
+    assert outcome["result"] == {"text": "変化はありません"}
     assert outcome["state_revision"] == 2
+
+
+def test_pr_watch_example_check_override_executes(tmp_path):
+    """The shipped pr-watch inherits check's contract from watch-base
+    but executes its own PR-specific procedure body."""
+    item_entry = {
+        "key": "awaku7/agentcli#618",
+        "label": "feat: example",
+        "last_status": "merge_ready",
+        "last_summary": "CI が全部緑で Codex がクリーン",
+    }
+    prs_entry = {
+        "repo": "awaku7/agentcli",
+        "number": 618,
+        "head": "abc123",
+        "ci_status": "green",
+        "codex_status": "clean",
+    }
+    seen_bodies: dict = {}
+
+    def executor(request):
+        seen_bodies[request.method_name] = request.body
+        if request.method_name == "check":
+            assert request.inputs == {}
+            return {
+                "result": {
+                    "results": [
+                        {
+                            "key": "awaku7/agentcli#618",
+                            "changed": True,
+                            "status": "merge_ready",
+                            "summary": "CI が全部緑で Codex がクリーン",
+                        }
+                    ]
+                },
+                "state_update": {"items": [item_entry], "prs": [prs_entry]},
+            }
+        return {"result": {"text": ""}}
+
+    store = SessionStore(tmp_path / "sessions.sqlite3")
+    session = store.create_session(project="demo", entry_point="test")
+    runtime = SkillObjectRuntime(store, prompt_executor=executor)
+    instance = runtime.create(
+        REPO_ROOT / "skills" / "pr-watch", session_id=session.session_id
+    )
+    # Created from the real directory, definition pinned, initial state
+    # is the base's items plus pr-watch's additions-only prs key.
+    assert instance.skill_name == "pr-watch"
+    assert instance.definition_hash
+    assert instance.state == {"items": [], "prs": []}
+
+    methods = {m.name: m for m in runtime.list_methods(instance.instance_id)}
+    assert set(methods) == {"add_watch", "check", "handle_findings", "report"}
+    # check's I/O contract is watch-base's: the output schema is the
+    # base's file, and the input is the base's void schema.
+    assert "watch-base" in str(methods["check"].output_schema_path)
+    assert methods["check"].input_schema == {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": False,
+    }
+
+    outcome = runtime.call(instance.instance_id, "check", {})
+    assert outcome["ok"] is True
+    # The executor received pr-watch's own check.md (the override), not
+    # the base's generic procedure.
+    assert "pr-watch による差し替え" in seen_bodies["check"]
+    assert "codex-review-state" in seen_bodies["check"]
+    # The state update passed validation and was saved.
+    assert runtime.get_state(instance.instance_id).state == {
+        "items": [item_entry],
+        "prs": [prs_entry],
+    }
+
+
+def test_mr_watch_example_check_override_executes(tmp_path):
+    """The shipped mr-watch chains watch-base -> pr-watch -> mr-watch:
+    check's contract still comes from watch-base, but the executed
+    procedure body is mr-watch's GitLab one."""
+    item_entry = {
+        "key": "group/project!42",
+        "label": "feat: example MR",
+        "last_status": "pipeline=success discussions=0",
+        "last_summary": "パイプライン成功、未解決の指摘なし",
+    }
+    mrs_entry = {
+        "project": "group/project",
+        "iid": 42,
+        "head": "def456",
+        "pipeline_status": "success",
+        "open_discussions": 0,
+    }
+    seen_bodies: dict = {}
+
+    def executor(request):
+        seen_bodies[request.method_name] = request.body
+        if request.method_name == "check":
+            assert request.inputs == {}
+            return {
+                "result": {
+                    "results": [
+                        {
+                            "key": "group/project!42",
+                            "changed": True,
+                            "status": "pipeline=success discussions=0",
+                            "summary": "パイプライン成功、未解決の指摘なし",
+                        }
+                    ]
+                },
+                "state_update": {"items": [item_entry], "mrs": [mrs_entry]},
+            }
+        return {"result": {"text": ""}}
+
+    store = SessionStore(tmp_path / "sessions.sqlite3")
+    session = store.create_session(project="demo", entry_point="test")
+    runtime = SkillObjectRuntime(store, prompt_executor=executor)
+    instance = runtime.create(
+        REPO_ROOT / "skills" / "mr-watch", session_id=session.session_id
+    )
+    assert instance.skill_name == "mr-watch"
+    assert instance.definition_hash
+    # items from watch-base, prs inherited (unused) from pr-watch, and
+    # mr-watch's own additions-only mrs key.
+    assert instance.state == {"items": [], "prs": [], "mrs": []}
+
+    methods = {m.name: m for m in runtime.list_methods(instance.instance_id)}
+    assert set(methods) == {"add_watch", "check", "handle_findings", "report"}
+    assert "watch-base" in str(methods["check"].output_schema_path)
+    assert methods["check"].input_schema == {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": False,
+    }
+    # handle_findings is also overridden in mr-watch, while its I/O
+    # schemas remain pr-watch's declaration.
+    assert "pr-watch" in str(methods["handle_findings"].input_schema_path)
+    assert "mr-watch" in str(methods["handle_findings"].source_path)
+
+    outcome = runtime.call(instance.instance_id, "check", {})
+    assert outcome["ok"] is True
+    # The executor received mr-watch's own GitLab check.md.
+    assert "mr-watch による差し替え" in seen_bodies["check"]
+    assert "glab" in seen_bodies["check"]
+    assert "codex-review-state" not in seen_bodies["check"]
+    # The state update passed validation and was saved; prs stays empty.
+    assert runtime.get_state(instance.instance_id).state == {
+        "items": [item_entry],
+        "prs": [],
+        "mrs": [mrs_entry],
+    }

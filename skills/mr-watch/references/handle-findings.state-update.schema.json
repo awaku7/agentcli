@@ -1,0 +1,48 @@
+{
+  "type": "object",
+  "properties": {
+    "mrs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "type": "string"
+          },
+          "iid": {
+            "type": "integer"
+          },
+          "head": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pipeline_status": {
+            "type": "string",
+            "enum": [
+              "unknown",
+              "pending",
+              "running",
+              "success",
+              "failed",
+              "canceled",
+              "skipped"
+            ]
+          },
+          "open_discussions": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "project",
+          "iid",
+          "head",
+          "pipeline_status",
+          "open_discussions"
+        ]
+      }
+    }
+  }
+}
