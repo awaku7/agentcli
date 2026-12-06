@@ -855,6 +855,53 @@ def test_create_rejects_state_key_redeclared_after_validation(
         assert store.list_skill_object_instances(session_id) == []
 
 
+def test_create_rejects_state_add_without_parent_after_validation(
+    tmp_path, monkeypatch
+) -> None:
+    # Regression (same class as the state_key_redeclared fix above):
+    # PR1 reports state_add_without_parent when a skill with no
+    # parent declares a bare state.add, but the pinned derivation
+    # did not mirror that root-level check. Here a root manifest is
+    # rewritten right after PR1 validation to replace its state
+    # block with a bare state.add; the unmirrored derivation read
+    # that as "no state schema" and creation succeeded, where PR1
+    # would have rejected the same pinned manifest outright. The
+    # pinned derivation now reapplies the check to the pinned
+    # manifest, so create() must fail with
+    # state_add_without_parent and create no record.
+    import uagent.runtime.skill_object_runtime as runtime_module
+
+    skill_dir = _write_skill(
+        tmp_path / "skills", "demo", manifest=_basic_manifest(), files=_basic_files()
+    )
+    rewritten = _basic_manifest()
+    rewritten["state"] = {
+        "add": {
+            "schema": "references/state.schema.json",
+            "initial": {"count": 0, "note": None},
+        }
+    }
+    real_validate = runtime_module.validate_object_skill
+
+    def validate_then_rewrite(skill_dir_arg, *, roots=None):
+        result = real_validate(skill_dir_arg, roots=roots)
+        (Path(skill_dir_arg) / "uag-object.json").write_text(
+            json.dumps(rewritten), encoding="utf-8"
+        )
+        return result
+
+    monkeypatch.setattr(runtime_module, "validate_object_skill", validate_then_rewrite)
+    store, runtime, session_id = _runtime(tmp_path)
+    with store:
+        with pytest.raises(SkillObjectError) as excinfo:
+            runtime.create(str(skill_dir), session_id=session_id)
+        assert excinfo.value.code == ERROR_OBJECT_SPEC_INVALID
+        assert any(
+            issue.code == "state_add_without_parent" for issue in excinfo.value.issues
+        )
+        assert store.list_skill_object_instances(session_id) == []
+
+
 def _state_parent(root: Path, *, delegating: bool = False) -> Path:
     files = {
         "references/state.schema.json": _object_schema(

@@ -1144,8 +1144,10 @@ def _pinned_state_validation_schema(
     merged over it with PR1's merge. PR1's inheritance-conflict
     checks (redeclared keys, ``$defs`` reference bindings, anchor
     collisions, delegation siblings) are reapplied to the pinned
-    documents at both merge sites, so a file that changed after
-    PR1 validation is held to the same rules as the bytes PR1 saw.
+    documents at both merge sites, and its root-level check (a
+    bare ``state.add`` with no parent) at the chain root, so a
+    file that changed after PR1 validation is held to the same
+    rules as the bytes PR1 saw.
     Returns (validation_schema,
     issues); the schema is None when no level declares a state
     schema. This replaces the validation-time form PR1 computed
@@ -1173,6 +1175,19 @@ def _pinned_state_validation_schema(
                     )
                 ]
             has_add = isinstance(block.get("add"), dict)
+            if parent_kind == "none" and has_add:
+                # PR1's root-level check (_resolve_state with no
+                # parent): a bare state.add has no parent state to
+                # add to. Without it the pinned derivation read the
+                # block as "no state schema" and creation proceeded,
+                # where PR1 rejects the same pinned manifest.
+                return None, [
+                    ObjectSpecIssue(
+                        code="state_add_without_parent",
+                        message="state.add requires a parent definition (extends)",
+                        location="state.add",
+                    )
+                ]
             if parent_kind == "manifest":
                 add_block = block.get("add")
                 if not isinstance(add_block, dict):
