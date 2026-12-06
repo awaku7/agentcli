@@ -61,6 +61,9 @@ from ..tools.agent_skills_object import (
     # PR1's document-level state-schema helpers, reused so the
     # pinned-bytes derivation in this module cannot drift from the
     # resolution PR1 itself applies.
+    _Resolver,
+    _check_state_add_anchor_collisions,
+    _check_state_add_defs_ref_bindings,
     _merge_state_schemas,
     _rewrite_refs_for_validation,
     get_object_spec_ref,
@@ -861,20 +864,27 @@ def _resolve_state_ref_pinned(
     *,
     validation: bool,
     files_by_path: dict[str, bytes],
-) -> tuple[Any, Optional[str]]:
+    location: str = "state.add.schema",
+) -> tuple[Any, Optional[str], list[ObjectSpecIssue]]:
     """PR1's whole-document ``$ref`` delegation resolution
     (``_Resolver.resolve_state_schema_ref``), reading every document
     from the pinned snapshot bytes instead of from disk.
 
     The merge outcomes mirror PR1 exactly (PR1's own helpers do the
-    merging and the validation-form rewriting). PR1's error
-    recording has no counterpart here: a definition reaching this
-    layer has already passed PR1 validation, so the situations PR1
-    records (fragment delegation, sibling conflicts, anchor
-    collisions) cannot occur; a pinned document that cannot be
-    loaded leaves the reference unresolved, exactly as in PR1, and
-    the registry built from the same pinned bytes then decides the
-    validation outcome."""
+    merging and the validation-form rewriting), and PR1's checks on
+    this path run against the pinned documents too -- fragment
+    delegation, sibling conflicts and anchor collisions -- reported
+    through a throwaway resolver used purely as the issue collector,
+    so the pinned derivation rejects exactly what a fresh PR1
+    validation of the pinned content would reject. That matters
+    when a document changed after PR1 validation (the case the
+    pinned derivation exists for): the validation-time checks saw
+    different bytes. As in PR1, only the as-written pass reports;
+    the validation pass would record the same issues twice. A
+    pinned document that cannot be loaded leaves the reference
+    unresolved, exactly as in PR1, and the registry built from the
+    same pinned bytes then decides the validation outcome."""
+    collector = _Resolver(roots=[])
     entry_doc, entry_path = doc, base_path
     seen: set[tuple[str, str]] = set()
     while isinstance(doc, dict) and base_path is not None:
@@ -912,19 +922,46 @@ def _resolve_state_ref_pinned(
             if target_doc is None:
                 break
         if fragment_raw:
-            # PR1 supports whole-document delegation only and records
-            # a fragment reference as an explicit error, so a
-            # validated definition never carries one here. Mirror
-            # PR1's outcome anyway: return the document unresolved.
-            return entry_doc, entry_path
+            # PR1 scope: delegation supports whole-document
+            # references only. A fragment (JSON Pointer or named
+            # anchor) is an explicit error, never a partial
+            # extraction; the document is returned unresolved so
+            # the recorded issue decides the outcome. Only the
+            # as-written pass reports, mirroring PR1.
+            if not validation:
+                collector.error(
+                    "state_schema_ref_fragment_unsupported",
+                    "state schema delegation does not support fragment "
+                    "references (JSON Pointer or anchor) in PR1; "
+                    f"reference the whole document instead: {ref!r}",
+                    location,
+                )
+            return entry_doc, entry_path, collector.issues
         cycle_key = (os.path.normcase(target_path), fragment_raw)
         if cycle_key in seen:
             break
         seen.add(cycle_key)
         siblings = {k: v for k, v in doc.items() if k != "$ref"}
+        if siblings and not validation:
+            delegating_dir = os.path.dirname(os.path.realpath(base_path))
+            target_dir = os.path.dirname(target_path)
+            collector._check_state_ref_siblings(
+                target_doc,
+                siblings,
+                location=location,
+                delegating_dir=delegating_dir,
+                target_dir=target_dir,
+            )
+            collector._check_state_ref_anchor_collisions(
+                target_doc,
+                siblings,
+                location=location,
+                delegating_dir=delegating_dir,
+                target_dir=target_dir,
+            )
         doc = _merge_state_schemas(target_doc, siblings) if siblings else target_doc
         base_path = target_path
-    return doc, base_path
+    return doc, base_path, collector.issues
 
 
 def _pinned_state_chain(
@@ -1104,7 +1141,12 @@ def _pinned_state_validation_schema(
     pinned bytes and rewritten for validation with PR1's helper;
     a manifest parent's schema is delegation-resolved from the
     pinned bytes before the child's ``state.add`` additions are
-    merged over it with PR1's merge. Returns (validation_schema,
+    merged over it with PR1's merge. PR1's inheritance-conflict
+    checks (redeclared keys, ``$defs`` reference bindings, anchor
+    collisions, delegation siblings) are reapplied to the pinned
+    documents at both merge sites, so a file that changed after
+    PR1 validation is held to the same rules as the bytes PR1 saw.
+    Returns (validation_schema,
     issues); the schema is None when no level declares a state
     schema. This replaces the validation-time form PR1 computed
     (``definition.state_schema_validation``): if a state schema
@@ -1152,19 +1194,75 @@ def _pinned_state_validation_schema(
                 base_schema, base_validation, base_path = (
                     fold if fold is not None else (None, None, None)
                 )
-                parent_schema, parent_path = _resolve_state_ref_pinned(
+                parent_schema, parent_path, ref_issues = _resolve_state_ref_pinned(
                     base_schema,
                     base_path,
                     validation=False,
                     files_by_path=files_by_path,
                 )
-                parent_validation, _resolved_path = _resolve_state_ref_pinned(
-                    base_validation,
-                    base_path,
-                    validation=True,
-                    files_by_path=files_by_path,
+                parent_validation, _resolved_path, ref_val_issues = (
+                    _resolve_state_ref_pinned(
+                        base_validation,
+                        base_path,
+                        validation=True,
+                        files_by_path=files_by_path,
+                    )
                 )
-                merged_schema = _merge_state_schemas(parent_schema, add_doc)
+                # PR1's inheritance-conflict checks for the
+                # additions merge (in _resolve_state) run here too,
+                # against the pinned documents: a schema file that
+                # changed after PR1 validation was never checked in
+                # this form, and the unchecked merge would silently
+                # let the additions weaken the parent's contract
+                # (a redeclared property overwrites the parent's
+                # definition). The checks are PR1's own, reporting
+                # through a throwaway resolver used purely as the
+                # issue collector.
+                check_issues: list[ObjectSpecIssue] = [
+                    *ref_issues,
+                    *ref_val_issues,
+                ]
+                collector = _Resolver(roots=[])
+                parent_props = (
+                    set((parent_schema or {}).get("properties") or {})
+                    if isinstance(parent_schema, dict)
+                    else set()
+                )
+                add_props = (
+                    set((add_doc or {}).get("properties") or {})
+                    if isinstance(add_doc, dict)
+                    else set()
+                )
+                for key in sorted(add_props & parent_props):
+                    collector.error(
+                        "state_key_redeclared",
+                        f"state key '{key}' already exists in the parent "
+                        "state schema; children may only add new keys "
+                        "(no removal or retype)",
+                        "state.add.schema",
+                    )
+                _check_state_add_defs_ref_bindings(
+                    collector,
+                    parent_schema,
+                    parent_path,
+                    add_doc,
+                    add_path,
+                    location="state.add.schema",
+                )
+                _check_state_add_anchor_collisions(
+                    collector,
+                    parent_schema,
+                    parent_path,
+                    add_doc,
+                    add_path,
+                    location="state.add.schema",
+                )
+                merged_schema = _merge_state_schemas(
+                    parent_schema,
+                    add_doc,
+                    resolver=collector,
+                    location="state.add.schema",
+                )
                 add_validation = (
                     _rewrite_refs_for_validation(add_doc, add_path)
                     if add_doc is not None
@@ -1173,6 +1271,9 @@ def _pinned_state_validation_schema(
                 merged_validation = _merge_state_schemas(
                     parent_validation, add_validation
                 )
+                check_issues.extend(collector.issues)
+                if check_issues:
+                    return None, check_issues
                 merged_path = (
                     add_path
                     if isinstance(merged_schema, dict) and "$ref" in merged_schema

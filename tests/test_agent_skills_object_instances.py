@@ -807,6 +807,54 @@ def test_create_validates_initial_state_against_pinned_schema(
         assert store.list_skill_object_instances(session_id) == []
 
 
+def test_create_rejects_state_key_redeclared_after_validation(
+    tmp_path, monkeypatch
+) -> None:
+    # Regression (Codex P2 on PR #620): the pinned derivation
+    # reproduced PR1's state.add merge result but not PR1's
+    # inheritance-conflict checks, reasoning they had already run
+    # at validation time. That fails for exactly the case the
+    # pinned derivation exists for -- content that changed after
+    # validation: here the child's additions schema is rewritten
+    # right after PR1 validation to redeclare the parent's integer
+    # "count" property in weakened form ("count": {}), and the
+    # unchecked pinned merge silently let it overwrite the parent's
+    # constraint, so creation succeeded with a weakened persisted
+    # validation schema. The pinned derivation now reapplies PR1's
+    # checks to the pinned documents, so create() must fail with
+    # state_key_redeclared and create no record.
+    import uagent.runtime.skill_object_runtime as runtime_module
+
+    skills_root = tmp_path / "skills"
+    _state_parent(skills_root)
+    child = _state_child(
+        skills_root, "state-child", add_initial={"label": "x", "count": 5}
+    )
+    weakened_additions = _object_schema(
+        {"label": {"type": "string"}, "count": {}},
+        additionalProperties=False,
+    )
+    real_validate = runtime_module.validate_object_skill
+
+    def validate_then_rewrite(skill_dir_arg, *, roots=None):
+        result = real_validate(skill_dir_arg, roots=roots)
+        (Path(skill_dir_arg) / "references" / "state-add.schema.json").write_text(
+            weakened_additions, encoding="utf-8"
+        )
+        return result
+
+    monkeypatch.setattr(runtime_module, "validate_object_skill", validate_then_rewrite)
+    store, runtime, session_id = _runtime(tmp_path)
+    with store:
+        with pytest.raises(SkillObjectError) as excinfo:
+            runtime.create(str(child), session_id=session_id, roots=[str(skills_root)])
+        assert excinfo.value.code == ERROR_OBJECT_SPEC_INVALID
+        assert any(
+            issue.code == "state_key_redeclared" for issue in excinfo.value.issues
+        )
+        assert store.list_skill_object_instances(session_id) == []
+
+
 def _state_parent(root: Path, *, delegating: bool = False) -> Path:
     files = {
         "references/state.schema.json": _object_schema(
