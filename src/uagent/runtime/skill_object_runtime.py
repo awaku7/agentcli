@@ -1,0 +1,988 @@
+"""SkillObjectRuntime: object-skill instances and persistent state.
+
+PR2 of the object-oriented skills design
+(docs/unimplemented/UAG_OBJECT_ORIENTED_SKILLS_DESIGN.md sections 4,
+5.3, 5.4, 6, 6.1, 6.2, 10). PR1 (tools/agent_skills_object.py)
+validates and resolves a skill definition; this layer creates
+instances of a validated definition, pins the definition snapshot
+(the transitive reference closure, section 6.1), and persists the
+instance state in the Session Store's ``skill_object_instances``
+table with optimistic locking.
+
+Scope of this stage: ``create`` / ``get_state`` / ``update_state`` /
+``finish`` / ``list_methods`` plus the ``verify_definition``
+re-verification primitive. No method execution and no LLM/tool
+calls happen here (that is PR3); nothing is wired into the legacy
+``skills_list`` / ``skills_load`` paths.
+
+Errors are raised as :class:`SkillObjectError` carrying the
+machine-readable ``code`` from design section 5.4 (plus a small
+number of stage-specific codes, named where they are defined).
+"""
+
+from __future__ import annotations
+
+import base64
+import copy
+import hashlib
+import json
+import os
+import re
+import uuid
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Optional
+from urllib.parse import unquote, urlparse
+
+from ..lazy_import import lazy_module
+from ..tools.agent_skills_object import (
+    MAX_CLOSURE_BYTES,
+    MAX_CLOSURE_FILES,
+    OBJECT_SKILL_SCHEMA_TAG,
+    VOID_OBJECT_SCHEMA,
+    VOID_OUTPUT_SCHEMA,
+    ObjectSpecIssue,
+    ResolvedMethod,
+    validate_object_skill,
+)
+from ..tools.agent_skills_shared import load_skill_frontmatter_only
+from .session_store_common import (
+    SessionRevisionConflict,
+    SessionSkillObjectNotWritable,
+    _safe_json_dumps,
+    _sanitize_value,
+)
+from .session_store_skill_objects import (
+    SKILL_OBJECT_STATE_MAX_BYTES,
+    SKILL_OBJECT_TERMINAL_STATUSES,
+)
+from .tool_result_persistence import redact_persistent_secrets
+
+jsonschema = lazy_module("jsonschema")
+
+# Error codes (design section 5.4, plus stage-specific additions).
+ERROR_OBJECT_SPEC_INVALID = "OBJECT_SPEC_INVALID"
+ERROR_OBJECT_SPEC_NOT_DECLARED = "OBJECT_SPEC_NOT_DECLARED"
+ERROR_REVISION_CONFLICT = "REVISION_CONFLICT"
+ERROR_DEFINITION_CHANGED = "DEFINITION_CHANGED"
+# Stage-specific: the design's section 5.4 list is anticipatory, not
+# exhaustive; these name the PR2 failure modes it does not list.
+ERROR_INSTANCE_NOT_FOUND = "INSTANCE_NOT_FOUND"
+ERROR_INSTANCE_NOT_WRITABLE = "INSTANCE_NOT_WRITABLE"
+ERROR_STATE_TOO_LARGE = "STATE_TOO_LARGE"
+ERROR_INVALID_STATE = "INVALID_STATE"
+
+STATUS_CREATED = "created"
+STATUS_ACTIVE = "active"
+STATUS_FINISHED = "finished"
+
+_SNAPSHOT_FORMAT = 1
+
+_SCHEME_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*:")
+# Inline link/image: [text](target), [text](<target>), with an
+# optional title after the target.
+_MD_LINK_RE = re.compile(
+    r"!?\[[^\]\n]*\]\(\s*(?:<([^>\n]+)>|([^\s)]+))(?:\s+[^)\n]*)?\)"
+)
+# Reference-style link definition: [label]: target
+_MD_REF_DEF_RE = re.compile(
+    r"^\s{0,3}\[[^\]\n]+\]:\s*(?:<([^>\n]+)>|(\S+))", re.MULTILINE
+)
+_MD_FENCE_RE = re.compile(r"^\s{0,3}(```+|~~~+)")
+_MD_INLINE_CODE_RE = re.compile(r"`[^`\n]+`")
+
+
+class SkillObjectError(RuntimeError):
+    """A structured object-skill failure (design section 5.4)."""
+
+    def __init__(
+        self,
+        code: str,
+        message: str,
+        *,
+        issues: Optional[list[ObjectSpecIssue]] = None,
+    ) -> None:
+        super().__init__(message)
+        self.code = code
+        self.issues: list[ObjectSpecIssue] = list(issues or [])
+
+
+@dataclass
+class SkillInstance:
+    """The public view of one stored SkillInstance row."""
+
+    instance_id: str
+    session_id: str
+    skill_name: str
+    skill_dir: str
+    definition_hash: str
+    definition_version: Optional[str]
+    status: str
+    state_revision: int
+    state: dict[str, Any]
+    principal_id: Optional[str]
+    room_id: Optional[str]
+    created_at: str
+    updated_at: str
+    closed_at: Optional[str]
+
+
+# ------------------------------
+# Definition snapshot (design 6.1)
+# ------------------------------
+
+
+def _file_uri(path: str) -> str:
+    """The file:// URI of a local path (mirrors the PR1 validator's
+    schema resource URIs, so validation refs resolve identically)."""
+    return Path(os.path.realpath(path)).as_uri()
+
+
+def _owning_skill_dir(abs_path: str) -> Optional[str]:
+    """The nearest ancestor directory holding a SKILL.md: the skill
+    root that owns ``abs_path`` for snapshot-key purposes."""
+    current = os.path.dirname(abs_path)
+    while True:
+        if os.path.isfile(os.path.join(current, "SKILL.md")):
+            return current
+        parent = os.path.dirname(current)
+        if parent == current:
+            return None
+        current = parent
+
+
+def _skill_display_name(skill_dir: str, cache: dict[str, str]) -> str:
+    key = os.path.normcase(os.path.realpath(skill_dir))
+    if key not in cache:
+        name = ""
+        try:
+            frontmatter = load_skill_frontmatter_only(skill_dir)
+            raw = frontmatter.get("name")
+            if isinstance(raw, str) and raw.strip():
+                name = raw.strip()
+        except Exception:
+            name = ""
+        cache[key] = name or os.path.basename(os.path.normpath(skill_dir))
+    return cache[key]
+
+
+def _snapshot_key(
+    abs_path: str, primary_skill_dir: str, name_cache: dict[str, str]
+) -> str:
+    """The normalized snapshot key for one closure file: the
+    skill-relative POSIX path for files of the primary skill, and
+    ``<skill-name>:<relative path>`` (the design's own cross-skill
+    reference shape, section 5.5) for files of a parent or interface
+    host skill."""
+    owner = _owning_skill_dir(abs_path)
+    if owner is None:
+        raise SkillObjectError(
+            ERROR_OBJECT_SPEC_INVALID,
+            f"definition file is not inside any skill root: {abs_path}",
+            issues=[
+                ObjectSpecIssue(
+                    code="path_outside_skill_root",
+                    message=f"definition file is not inside any skill root: {abs_path}",
+                )
+            ],
+        )
+    rel = os.path.relpath(abs_path, owner).replace(os.sep, "/")
+    if os.path.normcase(os.path.realpath(owner)) == os.path.normcase(
+        os.path.realpath(primary_skill_dir)
+    ):
+        return rel
+    return f"{_skill_display_name(owner, name_cache)}:{rel}"
+
+
+def _strip_markdown_code(text: str) -> str:
+    """Remove fenced code blocks and inline code spans, so example
+    links inside code are not mistaken for definition references."""
+    kept: list[str] = []
+    in_fence = False
+    fence_marker = ""
+    for line in text.splitlines():
+        match = _MD_FENCE_RE.match(line)
+        if match:
+            marker = match.group(1)
+            if not in_fence:
+                in_fence = True
+                fence_marker = marker[:3]
+            elif marker[:3] == fence_marker:
+                in_fence = False
+            continue
+        if not in_fence:
+            kept.append(line)
+    return _MD_INLINE_CODE_RE.sub("", "\n".join(kept))
+
+
+def _markdown_link_targets(text: str) -> list[str]:
+    """Raw targets of inline links/images and reference-style link
+    definitions in one Markdown document (code excluded)."""
+    cleaned = _strip_markdown_code(text)
+    targets: list[str] = []
+    for match in _MD_LINK_RE.finditer(cleaned):
+        targets.append(match.group(1) or match.group(2) or "")
+    for match in _MD_REF_DEF_RE.finditer(cleaned):
+        targets.append(match.group(1) or match.group(2) or "")
+    return targets
+
+
+def _local_link_path(raw_target: str) -> Optional[str]:
+    """Classify one Markdown link target.
+
+    Returns the decoded local path part for a local relative file
+    reference, or None for targets that are not local files
+    (external URLs, protocol-relative URLs, fragment-only or empty
+    targets). Raises ValueError for absolute paths, which cannot be
+    resolved inside a skill root."""
+    target = raw_target.strip()
+    if not target or target.startswith("#"):
+        return None
+    if target.startswith("//") or _SCHEME_RE.match(target):
+        return None
+    path_part = target.split("#", 1)[0].split("?", 1)[0]
+    if not path_part:
+        return None
+    path_part = unquote(path_part)
+    if path_part.startswith("/") or path_part.startswith("\\"):
+        raise ValueError(f"absolute link target cannot be pinned: {raw_target}")
+    return path_part
+
+
+def _read_closure_file(path: str, *, location: str) -> bytes:
+    try:
+        with open(path, "rb") as f:
+            return f.read()
+    except OSError as e:
+        raise SkillObjectError(
+            ERROR_OBJECT_SPEC_INVALID,
+            f"definition file unreadable: {path}: {e}",
+            issues=[
+                ObjectSpecIssue(
+                    code="file_unreadable",
+                    message=f"definition file unreadable: {path}: {e}",
+                    location=location,
+                )
+            ],
+        ) from e
+
+
+def _snapshot_stored_bytes(data: bytes) -> tuple[bytes, bool]:
+    """The bytes to persist for one closure file, and whether they
+    were redacted.
+
+    A manifest's ``state.initial`` (or a child's ``state.add.initial``)
+    becomes instance state, which design section 6 keeps out of
+    durable storage unredacted: ``create()`` already persists only
+    the redacted state, so the pinned manifest copy must carry the
+    same redacted initial values -- otherwise a credential in
+    ``state.initial`` stays recoverable by decoding the snapshot's
+    ``uag-object.json`` entry. Only that initial-state subtree is
+    rewritten; the entry's ``sha256``/``size`` and the
+    ``definition_hash`` keep describing the original on-disk bytes,
+    so definition-change detection is unchanged.
+    """
+    try:
+        doc = json.loads(data.decode("utf-8"))
+    except (ValueError, UnicodeDecodeError):
+        return data, False
+    if not isinstance(doc, dict) or doc.get("schema") != OBJECT_SKILL_SCHEMA_TAG:
+        return data, False
+    state = doc.get("state")
+    if not isinstance(state, dict):
+        return data, False
+    blocks = [state]
+    add = state.get("add")
+    if isinstance(add, dict):
+        blocks.append(add)
+    changed = False
+    for block in blocks:
+        initial = block.get("initial")
+        if isinstance(initial, dict) and initial:
+            redacted = redact_persistent_secrets(
+                _sanitize_value(copy.deepcopy(initial))
+            )
+            if redacted != initial:
+                block["initial"] = redacted
+                changed = True
+    if not changed:
+        return data, False
+    return (
+        json.dumps(doc, ensure_ascii=False, sort_keys=True).encode("utf-8"),
+        True,
+    )
+
+
+def _build_definition_snapshot(definition: Any) -> dict[str, Any]:
+    """Pin the full definition closure of a resolved definition.
+
+    Starts from the PR1 validator's closure (SKILL.md, manifest,
+    declared method/state/interface files, transitive local schema
+    ``$ref`` targets, manifest ``definition_files``, and the parent
+    chain's closures) and extends it with local Markdown links
+    reachable from the Markdown files in the closure (design 6.1;
+    this link closure is the part PR1 deferred to PR2). Every file's
+    exact bytes are pinned; the ``definition_hash`` is computed over
+    the key-sorted (normalized path, bytes) list.
+    """
+    files: dict[str, bytes] = {}
+    total_bytes = 0
+
+    def add_file(path: str, *, location: str) -> bytes:
+        nonlocal total_bytes
+        data = _read_closure_file(path, location=location)
+        files[path] = data
+        total_bytes += len(data)
+        if len(files) > MAX_CLOSURE_FILES or total_bytes > MAX_CLOSURE_BYTES:
+            raise SkillObjectError(
+                ERROR_OBJECT_SPEC_INVALID,
+                "definition closure exceeds the size bounds",
+                issues=[
+                    ObjectSpecIssue(
+                        code="definition_closure_too_large",
+                        message=(
+                            f"definition closure exceeds {MAX_CLOSURE_FILES} "
+                            f"files or {MAX_CLOSURE_BYTES} bytes"
+                        ),
+                        location=location,
+                    )
+                ],
+            )
+        return data
+
+    for path in definition.definition_files:
+        add_file(os.path.abspath(path), location="definition closure")
+
+    # Markdown-link expansion: scan every Markdown file in the
+    # closure (including ones the expansion itself adds).
+    scanned: set[str] = set()
+    worklist = [p for p in files if p.lower().endswith(".md")]
+    while worklist:
+        md_path = worklist.pop()
+        if md_path in scanned:
+            continue
+        scanned.add(md_path)
+        owner = _owning_skill_dir(md_path)
+        if owner is None:
+            raise SkillObjectError(
+                ERROR_OBJECT_SPEC_INVALID,
+                f"definition file is not inside any skill root: {md_path}",
+                issues=[
+                    ObjectSpecIssue(
+                        code="path_outside_skill_root",
+                        message=(
+                            f"definition file is not inside any skill root: {md_path}"
+                        ),
+                    )
+                ],
+            )
+        root_real = os.path.normcase(os.path.realpath(owner))
+        text = files[md_path].decode("utf-8", errors="replace")
+        for raw_target in _markdown_link_targets(text):
+            try:
+                rel = _local_link_path(raw_target)
+            except ValueError as e:
+                raise SkillObjectError(
+                    ERROR_OBJECT_SPEC_INVALID,
+                    str(e),
+                    issues=[
+                        ObjectSpecIssue(
+                            code="path_outside_skill_root",
+                            message=str(e),
+                            location=md_path,
+                        )
+                    ],
+                ) from e
+            if rel is None:
+                continue
+            target = os.path.realpath(os.path.join(os.path.dirname(md_path), rel))
+            target_cmp = os.path.normcase(target)
+            if target_cmp != root_real and not target_cmp.startswith(
+                root_real + os.sep
+            ):
+                raise SkillObjectError(
+                    ERROR_OBJECT_SPEC_INVALID,
+                    f"Markdown link escapes the skill root: {raw_target}",
+                    issues=[
+                        ObjectSpecIssue(
+                            code="path_outside_skill_root",
+                            message=(
+                                f"Markdown link escapes the skill root: {raw_target}"
+                            ),
+                            location=md_path,
+                        )
+                    ],
+                )
+            if not os.path.isfile(target):
+                raise SkillObjectError(
+                    ERROR_OBJECT_SPEC_INVALID,
+                    f"Markdown link target not found: {raw_target}",
+                    issues=[
+                        ObjectSpecIssue(
+                            code="file_not_found",
+                            message=(
+                                f"Markdown link target not found: {raw_target} "
+                                f"(referenced from {md_path})"
+                            ),
+                            location=md_path,
+                        )
+                    ],
+                )
+            if target not in files:
+                add_file(target, location="Markdown link")
+                if target.lower().endswith(".md"):
+                    worklist.append(target)
+
+    name_cache: dict[str, str] = {}
+    entries: list[dict[str, Any]] = []
+    seen_keys: set[str] = set()
+    for path, data in files.items():
+        key = _snapshot_key(path, definition.skill_dir, name_cache)
+        if key in seen_keys:
+            raise SkillObjectError(
+                ERROR_OBJECT_SPEC_INVALID,
+                f"definition closure maps two files to one snapshot path: {key}",
+                issues=[
+                    ObjectSpecIssue(
+                        code="definition_closure_ambiguous",
+                        message=(
+                            f"definition closure maps two files to one "
+                            f"snapshot path: {key}"
+                        ),
+                    )
+                ],
+            )
+        seen_keys.add(key)
+        stored, redacted = _snapshot_stored_bytes(data)
+        entry = {
+            "key": key,
+            "path": path,
+            "sha256": hashlib.sha256(data).hexdigest(),
+            "size": len(data),
+            "content_b64": base64.b64encode(stored).decode("ascii"),
+        }
+        if redacted:
+            # sha256/size above describe the original on-disk file
+            # (what verify_definition checks); the persisted bytes
+            # differ only by the redacted initial state.
+            entry["content_redacted"] = True
+        entries.append(entry)
+    entries.sort(key=lambda e: e["key"])
+
+    digest = hashlib.sha256()
+    for entry in entries:
+        digest.update(entry["key"].encode("utf-8"))
+        digest.update(b"\0")
+        digest.update(files[entry["path"]])
+        digest.update(b"\0")
+
+    return {
+        "format": _SNAPSHOT_FORMAT,
+        "definition_hash": digest.hexdigest(),
+        "files": entries,
+        "methods": [_method_descriptor(m) for m in definition.methods.values()],
+    }
+
+
+def _method_descriptor(method: ResolvedMethod) -> dict[str, Any]:
+    """Serialize one resolved method for the snapshot. Schemas are
+    carried by their pinned files; a schema with no backing file is
+    a ``void`` schema (design 5.1) and is flagged as such."""
+    return {
+        "name": method.name,
+        "description": method.description,
+        "kind": method.kind,
+        "visibility": method.visibility,
+        "source_path": method.source_path,
+        "input_schema_path": method.input_schema_path,
+        "input_schema_void": method.input_schema is not None
+        and method.input_schema_path is None,
+        "output_schema_path": method.output_schema_path,
+        "output_schema_void": method.output_schema is not None
+        and method.output_schema_path is None,
+        "state_update_schema_path": method.state_update_schema_path,
+        "state_update_schema_void": method.state_update_schema is not None
+        and method.state_update_schema_path is None,
+        "tools": list(method.tools),
+        "defined_in": method.defined_in,
+        "implicit": method.implicit,
+    }
+
+
+def _snapshot_files_by_path(snapshot: dict[str, Any]) -> dict[str, bytes]:
+    """Map normalized absolute path -> pinned bytes for a snapshot."""
+    out: dict[str, bytes] = {}
+    for entry in snapshot.get("files") or []:
+        key = os.path.normcase(os.path.realpath(entry["path"]))
+        try:
+            out[key] = base64.b64decode(entry["content_b64"])
+        except (ValueError, KeyError):
+            continue
+    return out
+
+
+def _method_from_descriptor(
+    descriptor: dict[str, Any], files_by_path: dict[str, bytes]
+) -> ResolvedMethod:
+    """Rebuild a ResolvedMethod from its snapshot descriptor, parsing
+    schemas out of the pinned file bytes (never re-reading disk)."""
+
+    def schema_for(path: Optional[str], is_void: bool, field_name: str) -> Any:
+        if path is not None:
+            data = files_by_path.get(os.path.normcase(os.path.realpath(path)))
+            if data is None:
+                return None
+            try:
+                return json.loads(data.decode("utf-8"))
+            except (ValueError, UnicodeDecodeError):
+                return None
+        if is_void:
+            if field_name == "output_schema":
+                return copy.deepcopy(VOID_OUTPUT_SCHEMA)
+            return copy.deepcopy(VOID_OBJECT_SCHEMA)
+        return None
+
+    return ResolvedMethod(
+        name=descriptor["name"],
+        description=descriptor.get("description"),
+        kind=descriptor["kind"],
+        visibility=descriptor["visibility"],
+        source_path=descriptor.get("source_path"),
+        input_schema=schema_for(
+            descriptor.get("input_schema_path"),
+            bool(descriptor.get("input_schema_void")),
+            "input_schema",
+        ),
+        input_schema_path=descriptor.get("input_schema_path"),
+        output_schema=schema_for(
+            descriptor.get("output_schema_path"),
+            bool(descriptor.get("output_schema_void")),
+            "output_schema",
+        ),
+        output_schema_path=descriptor.get("output_schema_path"),
+        state_update_schema=schema_for(
+            descriptor.get("state_update_schema_path"),
+            bool(descriptor.get("state_update_schema_void")),
+            "state_update_schema",
+        ),
+        state_update_schema_path=descriptor.get("state_update_schema_path"),
+        tools=tuple(descriptor.get("tools") or ()),
+        defined_in=descriptor.get("defined_in") or "",
+        implicit=bool(descriptor.get("implicit")),
+    )
+
+
+def _schema_ref_strings(node: Any) -> list[str]:
+    """Every ``$ref`` / ``$dynamicRef`` string in a schema tree."""
+    refs: list[str] = []
+    stack = [node]
+    while stack:
+        current = stack.pop()
+        if isinstance(current, dict):
+            for key, value in current.items():
+                if key in ("$ref", "$dynamicRef") and isinstance(value, str):
+                    refs.append(value)
+                else:
+                    stack.append(value)
+        elif isinstance(current, list):
+            stack.extend(current)
+    return refs
+
+
+def _file_uri_path(uri: str) -> Optional[str]:
+    """The normalized local path of a ``file://`` URI, or None for
+    any other reference shape."""
+    parsed = urlparse(uri)
+    if parsed.scheme != "file":
+        return None
+    path = unquote(parsed.path)
+    if parsed.netloc and parsed.netloc not in ("", "localhost"):
+        path = f"//{parsed.netloc}{path}"
+    elif re.match(r"^/[A-Za-z]:(?:/|$)", path):
+        # A Windows drive path in URI form (``file:///C:/...``)
+        # parses to ``/C:/...``: the leading slash is URI syntax,
+        # not part of the native path, so keeping it makes
+        # realpath() miss the snapshot's key for the same file.
+        # Strip it explicitly (as url2pathname does on Windows)
+        # rather than depending on the host OS.
+        path = path[1:]
+    return os.path.normcase(os.path.realpath(path))
+
+
+def _ref_target_path(ref: str, *, base_path: Optional[str]) -> Optional[str]:
+    """The normalized snapshot path a schema reference points at.
+
+    File-URI references (the validation schema's rewritten form)
+    resolve directly; relative references resolve against the
+    directory of the document that contains them (the raw form a
+    pinned schema document is stored in). Fragment-only and
+    non-file references have no local target."""
+    if ref.startswith("file://"):
+        return _file_uri_path(ref)
+    if ref.startswith("#") or _SCHEME_RE.match(ref) or base_path is None:
+        return None
+    path_part = unquote(ref.split("#", 1)[0])
+    if not path_part or path_part.startswith(("/", "\\")):
+        return None
+    target = os.path.join(os.path.dirname(base_path), path_part)
+    return os.path.normcase(os.path.realpath(target))
+
+
+def _state_schema_registry(
+    definition: Any, validation_schema: Any, files_by_path: dict[str, bytes]
+) -> Any:
+    """A referencing registry holding the schema documents the
+    state schema actually references, built from the pinned
+    snapshot bytes only.
+
+    The resources follow the resolved reference closure -- the
+    state schema file itself, the targets of the validation
+    schema's rewritten references, and transitively the targets
+    of references inside those documents -- rather than a filename
+    extension: the PR1 validator accepts a schema file under any
+    name (``count.schema``, say), so registration must not filter
+    such a target out for lacking a ``.json`` suffix."""
+    from referencing import Registry, Resource
+    from referencing.jsonschema import DRAFT202012
+
+    def parse_pinned(path_key: str) -> Any:
+        data = files_by_path.get(path_key)
+        if data is None:
+            return None
+        try:
+            doc = json.loads(data.decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            return None
+        return doc if isinstance(doc, (dict, bool)) else None
+
+    pending: list[str] = []
+    state_path = getattr(definition, "state_schema_path", None)
+    state_path_key: Optional[str] = None
+    if isinstance(state_path, str) and state_path:
+        state_path_key = os.path.normcase(os.path.realpath(state_path))
+        pending.append(state_path_key)
+    for ref in _schema_ref_strings(validation_schema):
+        target = _ref_target_path(ref, base_path=state_path_key)
+        if target is not None:
+            pending.append(target)
+
+    resources = []
+    seen: set[str] = set()
+    while pending:
+        path_key = pending.pop()
+        if path_key in seen:
+            continue
+        seen.add(path_key)
+        doc = parse_pinned(path_key)
+        if doc is None:
+            continue
+        resources.append(
+            (
+                _file_uri(path_key),
+                Resource.from_contents(doc, default_specification=DRAFT202012),
+            )
+        )
+        for ref in _schema_ref_strings(doc):
+            target = _ref_target_path(ref, base_path=path_key)
+            if target is not None and target not in seen:
+                pending.append(target)
+    return Registry().with_resources(resources)
+
+
+def _validate_initial_state(
+    definition: Any, files_by_path: dict[str, bytes]
+) -> list[ObjectSpecIssue]:
+    """Validate ``state.initial`` against the snapshot-resolved
+    ``state.schema`` (design 6), resolving schema references from
+    the pinned snapshot bytes only."""
+    schema = definition.state_schema
+    if schema is None:
+        return []
+    validation_schema = definition.state_schema_validation
+    if validation_schema is None:
+        validation_schema = schema
+    if not isinstance(validation_schema, (dict, bool)):
+        return []
+    registry = _state_schema_registry(definition, validation_schema, files_by_path)
+    try:
+        validator = jsonschema.Draft202012Validator(
+            validation_schema, registry=registry
+        )
+        errors = sorted(
+            validator.iter_errors(definition.state_initial),
+            key=lambda e: list(e.path),
+        )
+    except Exception as e:
+        return [
+            ObjectSpecIssue(
+                code="state_schema_invalid",
+                message=f"state schema could not be applied: {e}",
+                location="state",
+            )
+        ]
+    return [
+        ObjectSpecIssue(
+            code="initial_state_invalid",
+            message=f"state.initial does not match state.schema: {err.message}",
+            location="state.initial",
+        )
+        for err in errors
+    ]
+
+
+def _prepare_state_for_save(state: Any) -> dict[str, Any]:
+    """Sanitize + redact a state value for persistence (design 6:
+    JSON-serializable values only, passed through the existing
+    redaction before save), enforcing the serialized size cap."""
+    if not isinstance(state, dict):
+        raise SkillObjectError(
+            ERROR_INVALID_STATE, "skill object state must be a JSON object"
+        )
+    prepared = redact_persistent_secrets(_sanitize_value(copy.deepcopy(state)))
+    if not isinstance(prepared, dict):
+        raise SkillObjectError(
+            ERROR_INVALID_STATE, "skill object state must be a JSON object"
+        )
+    try:
+        serialized = _safe_json_dumps(prepared, ensure_ascii=False, sort_keys=True)
+    except (TypeError, ValueError) as e:
+        raise SkillObjectError(
+            ERROR_INVALID_STATE, "skill object state is not JSON serializable"
+        ) from e
+    if len(serialized.encode("utf-8")) > SKILL_OBJECT_STATE_MAX_BYTES:
+        raise SkillObjectError(
+            ERROR_STATE_TOO_LARGE,
+            f"skill object state exceeds {SKILL_OBJECT_STATE_MAX_BYTES} "
+            "bytes when serialized",
+        )
+    return prepared
+
+
+# ------------------------------
+# Runtime
+# ------------------------------
+
+
+class SkillObjectRuntime:
+    """Creates and manages SkillInstances in a Session Store.
+
+    One runtime wraps one store. All lifecycle policy lives here:
+    the store layer only persists rows (see
+    session_store_skill_objects.py)."""
+
+    def __init__(self, store: Any) -> None:
+        self._store = store
+
+    # -- internal helpers --
+
+    def _require_row(self, instance_id: str) -> dict[str, Any]:
+        row = self._store.get_skill_object_instance(instance_id)
+        if row is None:
+            raise SkillObjectError(
+                ERROR_INSTANCE_NOT_FOUND,
+                f"unknown skill object instance: {instance_id}",
+            )
+        return row
+
+    @staticmethod
+    def _view(row: dict[str, Any]) -> SkillInstance:
+        return SkillInstance(
+            instance_id=row["instance_id"],
+            session_id=row["session_id"],
+            skill_name=row["skill_name"],
+            skill_dir=row["skill_dir"],
+            definition_hash=row["definition_hash"],
+            definition_version=row["definition_version"],
+            status=row["status"],
+            state_revision=row["state_revision"],
+            state=row["state"],
+            principal_id=row["principal_id"],
+            room_id=row["room_id"],
+            created_at=row["created_at"],
+            updated_at=row["updated_at"],
+            closed_at=row["closed_at"],
+        )
+
+    # -- public API (design 10, PR2) --
+
+    def create(
+        self,
+        skill_dir: str,
+        *,
+        session_id: str,
+        roots: Optional[list[str]] = None,
+    ) -> SkillInstance:
+        """Create an instance of an object skill in a session.
+
+        Validates the definition (PR1), pins the definition snapshot
+        (section 6.1), validates ``state.initial`` against the
+        snapshot-resolved ``state.schema`` and only then inserts the
+        instance row. Any failure raises :class:`SkillObjectError`
+        and creates no record at all.
+        """
+        # Unknown sessions are the store's own error (SessionStoreError).
+        session = self._store.get_session(session_id)
+        validation = validate_object_skill(skill_dir, roots=roots)
+        if not validation.declared:
+            raise SkillObjectError(
+                ERROR_OBJECT_SPEC_NOT_DECLARED,
+                f"skill does not declare an object definition: {skill_dir}",
+                issues=validation.issues,
+            )
+        if not validation.ok or validation.definition is None:
+            raise SkillObjectError(
+                ERROR_OBJECT_SPEC_INVALID,
+                f"object definition is invalid: {skill_dir}",
+                issues=validation.issues,
+            )
+        definition = validation.definition
+
+        snapshot = _build_definition_snapshot(definition)
+        files_by_path = _snapshot_files_by_path(snapshot)
+        issues = _validate_initial_state(definition, files_by_path)
+        if issues:
+            raise SkillObjectError(
+                ERROR_OBJECT_SPEC_INVALID,
+                "state.initial does not match state.schema",
+                issues=issues,
+            )
+        state = _prepare_state_for_save(definition.state_initial)
+
+        version = None
+        try:
+            frontmatter = load_skill_frontmatter_only(definition.skill_dir)
+        except Exception:
+            frontmatter = {}
+        raw_version = frontmatter.get("version")
+        if isinstance(raw_version, str) and raw_version.strip():
+            version = raw_version.strip()
+        if version is None:
+            version = OBJECT_SKILL_SCHEMA_TAG
+
+        row = self._store.insert_skill_object_instance(
+            instance_id=str(uuid.uuid4()),
+            session_id=session_id,
+            skill_name=definition.name,
+            skill_dir=definition.skill_dir,
+            definition_hash=snapshot["definition_hash"],
+            definition_version=version,
+            snapshot=snapshot,
+            state=state,
+            principal_id=session.get("principal_id"),
+            room_id=session.get("room_id"),
+        )
+        return self._view(row)
+
+    def get_state(self, instance_id: str) -> SkillInstance:
+        """Return the instance view, including its current state.
+
+        Reads are always allowed, including for finished instances
+        (design 6: finished instances stay readable)."""
+        return self._view(self._require_row(instance_id))
+
+    def update_state(
+        self,
+        instance_id: str,
+        new_state: dict[str, Any],
+        *,
+        expected_revision: int,
+    ) -> SkillInstance:
+        """Replace the instance state under optimistic locking.
+
+        This is the persistence primitive PR3's method calls build
+        on: the definition is re-verified before the write (section
+        6.1), terminal instances reject writes, and a stale
+        ``expected_revision`` fails with ``REVISION_CONFLICT``
+        instead of overwriting. Validating the update against the
+        method's ``state_update_schema`` is PR3's job, not this
+        layer's."""
+        row = self._require_row(instance_id)
+        if row["status"] in SKILL_OBJECT_TERMINAL_STATUSES:
+            raise SkillObjectError(
+                ERROR_INSTANCE_NOT_WRITABLE,
+                f"skill object instance is {row['status']} and read-only: "
+                f"{instance_id}",
+            )
+        self.verify_definition(instance_id)
+        if expected_revision != row["state_revision"]:
+            raise SkillObjectError(
+                ERROR_REVISION_CONFLICT,
+                f"expected state revision {expected_revision}, "
+                f"found {row['state_revision']}",
+            )
+        prepared = _prepare_state_for_save(new_state)
+        try:
+            self._store.save_skill_object_instance_state(
+                instance_id, prepared, expected_revision=expected_revision
+            )
+        except SessionRevisionConflict as e:
+            raise SkillObjectError(ERROR_REVISION_CONFLICT, str(e)) from e
+        except SessionSkillObjectNotWritable as e:
+            # The instance reached a terminal status after the check
+            # above (a concurrent finish()); the store re-checks the
+            # status inside its save transaction and rejected the
+            # write there.
+            raise SkillObjectError(ERROR_INSTANCE_NOT_WRITABLE, str(e)) from e
+        return self.get_state(instance_id)
+
+    def finish(self, instance_id: str) -> SkillInstance:
+        """Finish an instance (design 6.2).
+
+        Idempotent: finishing an instance that is already in a
+        terminal status is a no-op success. Otherwise the definition
+        is re-verified before the transition is recorded (section
+        6.1: a definition change blocks state finalization)."""
+        row = self._require_row(instance_id)
+        if row["status"] in SKILL_OBJECT_TERMINAL_STATUSES:
+            return self._view(row)
+        self.verify_definition(instance_id)
+        row = self._store.set_skill_object_instance_status(instance_id, STATUS_FINISHED)
+        return self._view(row)
+
+    def list_methods(self, instance_id: str) -> list[ResolvedMethod]:
+        """Return the resolved method list from the pinned snapshot
+        (no execution, no disk access)."""
+        row = self._require_row(instance_id)
+        snapshot = row["snapshot"]
+        files_by_path = _snapshot_files_by_path(snapshot)
+        return [
+            _method_from_descriptor(descriptor, files_by_path)
+            for descriptor in snapshot.get("methods") or []
+        ]
+
+    def verify_definition(self, instance_id: str) -> None:
+        """Re-read the pinned closure from disk and compare it with
+        the snapshot (design 6.1). Raises ``DEFINITION_CHANGED``
+        when any closure file is missing or its bytes differ. PR3
+        calls this before every method call; PR2 already calls it
+        before every state write."""
+        row = self._require_row(instance_id)
+        snapshot = row["snapshot"]
+        digest = hashlib.sha256()
+        for entry in snapshot.get("files") or []:
+            try:
+                with open(entry["path"], "rb") as f:
+                    data = f.read()
+            except OSError as e:
+                raise SkillObjectError(
+                    ERROR_DEFINITION_CHANGED,
+                    f"definition file is missing or unreadable: {entry['path']}",
+                ) from e
+            if (
+                len(data) != entry["size"]
+                or hashlib.sha256(data).hexdigest() != entry["sha256"]
+            ):
+                raise SkillObjectError(
+                    ERROR_DEFINITION_CHANGED,
+                    f"definition file changed since instance creation: "
+                    f"{entry['key']}",
+                )
+            digest.update(entry["key"].encode("utf-8"))
+            digest.update(b"\0")
+            digest.update(data)
+            digest.update(b"\0")
+        if digest.hexdigest() != row["definition_hash"]:
+            raise SkillObjectError(
+                ERROR_DEFINITION_CHANGED,
+                "definition hash no longer matches the pinned snapshot",
+            )

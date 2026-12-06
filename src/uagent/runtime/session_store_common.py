@@ -31,6 +31,10 @@ class SessionRevisionConflict(SessionStoreError):
     """Raised when an expected AgentState revision is no longer current."""
 
 
+class SessionSkillObjectNotWritable(SessionStoreError):
+    """Raised when a state write targets a terminal skill object instance."""
+
+
 class SessionComparisonUnavailable(SessionStoreError):
     """Raised when comparison-only needs an AgentState snapshot we did not retain."""
 

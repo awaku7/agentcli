@@ -24,6 +24,7 @@ from .session_store_common import (  # noqa: F401  (re-exported)
     Session,
     SessionComparisonUnavailable,
     SessionRevisionConflict,
+    SessionSkillObjectNotWritable,
     SessionStoreError,
     _SCHEMA_VERSION,
     _SESSION_ITEM_KINDS,
@@ -43,6 +44,7 @@ from .session_store_common import (  # noqa: F401  (re-exported)
 )
 from .session_store_tools import _ToolRecordsMixin
 from .session_store_agent_state import _AgentStateMixin
+from .session_store_skill_objects import _SkillObjectInstancesMixin
 from .session_store_receipts import _SubAgentReceiptMixin
 from .session_store_compaction import _CompactionRecordMixin
 from .session_store_index import _SearchIndexMixin
@@ -98,6 +100,7 @@ def final_workdir_from_messages(messages: Any, project_path: Any = None) -> str:
 class SessionStore(
     _ToolRecordsMixin,
     _AgentStateMixin,
+    _SkillObjectInstancesMixin,
     _SubAgentReceiptMixin,
     _CompactionRecordMixin,
     _SearchIndexMixin,
@@ -263,6 +266,25 @@ class SessionStore(
                     revision INTEGER NOT NULL DEFAULT 0,
                     updated_by_client TEXT
                 );
+                CREATE TABLE IF NOT EXISTS skill_object_instances (
+                    instance_id TEXT PRIMARY KEY,
+                    session_id TEXT NOT NULL REFERENCES sessions(session_id) ON DELETE CASCADE,
+                    skill_name TEXT NOT NULL,
+                    skill_dir TEXT NOT NULL,
+                    definition_hash TEXT NOT NULL,
+                    definition_version TEXT,
+                    snapshot_json TEXT NOT NULL,
+                    state_json TEXT NOT NULL,
+                    state_revision INTEGER NOT NULL DEFAULT 1,
+                    status TEXT NOT NULL DEFAULT 'created' CHECK(status IN (
+                        'created', 'active', 'finished', 'failed', 'cancelled'
+                    )),
+                    principal_id TEXT,
+                    room_id TEXT,
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    closed_at TEXT
+                );
                 CREATE TABLE IF NOT EXISTS sub_agent_receipts (
                     root_handoff_id TEXT PRIMARY KEY,
                     receiving_session_id TEXT NOT NULL
@@ -369,6 +391,8 @@ class SessionStore(
                     ON response_states(session_id, state_id);
                 CREATE INDEX IF NOT EXISTS idx_tool_context_states_session_id
                     ON tool_context_states(session_id, context_id);
+                CREATE INDEX IF NOT EXISTS idx_skill_object_instances_session_id
+                    ON skill_object_instances(session_id, instance_id);
                 CREATE INDEX IF NOT EXISTS idx_messages_session_role_id
                     ON messages(session_id, role, message_id);
                 CREATE INDEX IF NOT EXISTS idx_policy_decisions_session_id
