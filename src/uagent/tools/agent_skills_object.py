@@ -22,6 +22,12 @@ Design rules implemented here (design sections 3.1, 5, 5.1, 5.5, 6.1):
   visibility (public / protected / private) and the implicit
   definition of a plain (manifest-less) base skill are all resolved
   and checked at validation time.
+- Composition (design 8, PR4): when a definition declares
+  ``skill``-kind methods, their targets are resolved through the
+  same roots and the reachable composition graph is checked --
+  target skill exists and declares an object definition, target
+  method exists and is public, and the graph is acyclic. Skills
+  without ``skill``-kind methods never trigger these checks.
 - Every file a definition depends on (the definition closure) must
   resolve inside the owning skill's root; absolute paths, ``..`` and
   symlink escapes are rejected, as are external ``$ref`` targets in
@@ -156,6 +162,14 @@ MANIFEST_SCHEMA: dict[str, Any] = {
                 "output_schema": {"type": "string", "minLength": 1},
                 "state_update_schema": {"type": "string", "minLength": 1},
                 "tools": {"type": "array", "items": {"type": "string"}},
+                "target": {
+                    "type": "object",
+                    "required": ["skill", "method"],
+                    "properties": {
+                        "skill": {"type": "string", "minLength": 1},
+                        "method": {"type": "string", "minLength": 1},
+                    },
+                },
             },
         }
     },
@@ -194,6 +208,10 @@ class ResolvedMethod:
     tools: tuple[str, ...]
     defined_in: str
     implicit: bool = False
+    # Composition (design 8, PR4): for kind == "skill", the target
+    # skill name and target method name the method delegates to.
+    target_skill: Optional[str] = None
+    target_method: Optional[str] = None
 
 
 @dataclass
@@ -1254,6 +1272,8 @@ class _DeclaredMethod:
     # no backing file, and an override must still honour it.
     state_update_schema_given: bool = False
     tools: Optional[tuple[str, ...]] = None
+    target_skill: Optional[str] = None
+    target_method: Optional[str] = None
 
 
 def _load_declared_method(
@@ -1279,6 +1299,19 @@ def _load_declared_method(
         decl.visibility = raw["visibility"]
     if isinstance(raw.get("tools"), list):
         decl.tools = tuple(t for t in raw["tools"] if isinstance(t, str))
+
+    target = raw.get("target")
+    if isinstance(target, dict):
+        # The manifest structure schema has already enforced the
+        # shape (an object with string skill/method); anything else
+        # leaves the target unset and composition validation
+        # reports the method as target-less.
+        skill = target.get("skill")
+        method = target.get("method")
+        if isinstance(skill, str) and skill:
+            decl.target_skill = skill
+        if isinstance(method, str) and method:
+            decl.target_method = method
 
     source = raw.get("source")
     if isinstance(source, str) and source:
@@ -2050,6 +2083,12 @@ def _apply_override(
         tools=decl.tools if decl.tools is not None else base.tools,
         defined_in=skill_name,
         implicit=False,
+        target_skill=(
+            decl.target_skill if decl.target_skill is not None else base.target_skill
+        ),
+        target_method=(
+            decl.target_method if decl.target_method is not None else base.target_method
+        ),
     )
 
 
@@ -2093,6 +2132,8 @@ def _fresh_method(
         tools=decl.tools or (),
         defined_in=skill_name,
         implicit=False,
+        target_skill=decl.target_skill,
+        target_method=decl.target_method,
     )
 
 
@@ -2473,6 +2514,137 @@ def _check_interface_method(
 
 
 # ------------------------------
+# Composition checks (design 8, PR4)
+# ------------------------------
+
+
+def _composition_target_dir(
+    resolver: _Resolver, name: str, *, location: str
+) -> Optional[str]:
+    """Resolve a composition target skill name to its directory.
+
+    Mirrors :meth:`_Resolver.resolve_skill_dir`'s matching (the
+    frontmatter ``name`` over the resolver's roots, duplicates by
+    real path removed), but reports a missing target with the
+    composition-specific code: a target that cannot be found makes
+    the composing definition invalid (design 8)."""
+    matches: list[str] = []
+    seen: set[str] = set()
+    for root in resolver.roots:
+        for skill_dir in _iter_skill_dirs(root):
+            try:
+                fm = load_skill_frontmatter_only(skill_dir)
+            except Exception:
+                continue
+            if fm.get("name") != name:
+                continue
+            key = os.path.normcase(os.path.realpath(skill_dir))
+            if key in seen:
+                continue
+            seen.add(key)
+            matches.append(os.path.abspath(skill_dir))
+    if not matches:
+        resolver.error(
+            "composition_target_not_found",
+            f"composition target skill '{name}' was not found in the " "skill roots",
+            location,
+        )
+        return None
+    if len(matches) > 1:
+        resolver.error(
+            "skill_name_ambiguous",
+            f"skill name '{name}' matches multiple directories: " + ", ".join(matches),
+            location,
+        )
+        return None
+    return matches[0]
+
+
+def _check_composition(resolver: _Resolver, root: ResolvedObjectDefinition) -> None:
+    """Check the composition graph reachable from one definition
+    (design 8, PR4).
+
+    Every ``skill``-kind method's target must resolve to a skill
+    that declares an object definition and has a ``public`` method
+    of that name, and the graph must be acyclic (a skill targeting
+    itself counts as a cycle). The walk runs only when the
+    definition declares or inherits at least one ``skill``-kind
+    method, so skills without composition validate exactly as
+    before and unrelated skills are never resolved on their
+    behalf."""
+    if not any(m.kind == "skill" for m in root.methods.values()):
+        return
+    root_key = os.path.normcase(os.path.realpath(root.skill_dir))
+    # Target definitions resolved during the walk, keyed by
+    # directory: each is resolved at most once, so its own issues
+    # are recorded at most once too.
+    definitions: dict[str, Optional[ResolvedObjectDefinition]] = {root_key: root}
+    visiting: list[str] = []
+    done: set[str] = set()
+
+    def visit(definition: ResolvedObjectDefinition, dir_key: str) -> None:
+        visiting.append(dir_key)
+        for method in definition.methods.values():
+            if method.kind != "skill":
+                continue
+            location = f"methods.{method.name}.target"
+            if method.target_skill is None or method.target_method is None:
+                resolver.error(
+                    "composition_target_not_found",
+                    f"skill method '{method.name}' of skill "
+                    f"'{definition.name}' declares no composition target",
+                    location,
+                )
+                continue
+            target_dir = _composition_target_dir(
+                resolver, method.target_skill, location=location
+            )
+            if target_dir is None:
+                continue
+            target_key = os.path.normcase(os.path.realpath(target_dir))
+            if target_key in visiting:
+                resolver.error(
+                    "composition_cycle",
+                    f"composition cycle: method '{method.name}' of skill "
+                    f"'{definition.name}' targets skill "
+                    f"'{method.target_skill}', which is already on the "
+                    "composition path",
+                    location,
+                )
+                continue
+            if target_key not in definitions:
+                definitions[target_key] = _resolve_definition(resolver, target_dir, ())
+            target_def = definitions[target_key]
+            if target_def is None:
+                # The target's own resolution already recorded why.
+                continue
+            if target_def.implicit:
+                resolver.error(
+                    "composition_target_not_found",
+                    f"composition target skill '{method.target_skill}' "
+                    "does not declare an object definition",
+                    location,
+                )
+                continue
+            target_method = target_def.methods.get(method.target_method)
+            if target_method is None or target_method.visibility != VISIBILITY_PUBLIC:
+                resolver.error(
+                    "composition_target_method_invalid",
+                    f"composition target method '{method.target_method}' "
+                    f"of skill '{method.target_skill}' does not exist or "
+                    "is not public",
+                    location,
+                )
+                continue
+            if target_key not in done:
+                visit(target_def, target_key)
+        visiting.pop()
+        done.add(dir_key)
+
+    visit(root, root_key)
+
+
+# ------------------------------
 # Public entry point
 # ------------------------------
 
@@ -2531,6 +2703,8 @@ def _validate_object_skill(skill_dir: str, resolver: _Resolver) -> ObjectSpecVal
             definition=None,
         )
     definition = _resolve_definition(resolver, skill_dir, ())
+    if definition is not None:
+        _check_composition(resolver, definition)
     ok = definition is not None and not resolver.issues
     return ObjectSpecValidation(
         declared=True,

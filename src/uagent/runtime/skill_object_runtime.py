@@ -23,6 +23,17 @@ injected :data:`PromptExecutor`; this layer grows no LLM client
 of its own. Nothing is wired into the legacy ``skills_list`` /
 ``skills_load`` paths.
 
+PR4 adds composition for ``skill``-kind methods (design 8, 10):
+a skill method delegates to another skill's public method by
+creating a fresh child instance of the target skill in the same
+session, calling it through the normal :meth:`call` path (so all
+PR3 validation, logging, leases and cancellation apply
+recursively), and finishing the child when the call ends. An
+internal execution context threaded through the nested calls
+enforces the composition bounds (depth, total child calls, the
+active-path cycle check) and the tool ceiling that keeps a
+child's permissions from ever exceeding its caller's.
+
 Errors are raised as :class:`SkillObjectError` carrying the
 machine-readable ``code`` from design section 5.4 (plus a small
 number of stage-specific codes, named where they are defined).
@@ -64,12 +75,14 @@ from ..tools.agent_skills_object import (
     _Resolver,
     _check_state_add_anchor_collisions,
     _check_state_add_defs_ref_bindings,
+    _iter_skill_dirs,
     _merge_state_schemas,
     _rewrite_refs_for_validation,
     get_object_spec_ref,
     validate_object_skill,
 )
 from ..tools.agent_skills_shared import (
+    get_default_skill_roots,
     load_skill_frontmatter_only,
     parse_frontmatter_yaml,
     safe_resolve_skill_relative_path,
@@ -111,6 +124,21 @@ ERROR_INVALID_STATE = "INVALID_STATE"
 # itself), and none for a method kind this stage does not execute.
 ERROR_INVALID_INPUT = "INVALID_INPUT"
 ERROR_METHOD_NOT_IMPLEMENTED = "METHOD_NOT_IMPLEMENTED"
+# Stage-specific PR4 codes, same reasoning: the section 5.4 list
+# has no codes for the composition bounds of design 8, nor for a
+# composition cycle that only appears at call time (each instance
+# pins its own definition, so a cycle can form across pinned
+# snapshots even when every single definition validated cleanly
+# against the files of its own moment).
+ERROR_COMPOSITION_CYCLE = "COMPOSITION_CYCLE"
+ERROR_CALL_DEPTH_EXCEEDED = "CALL_DEPTH_EXCEEDED"
+ERROR_CALL_LIMIT_EXCEEDED = "CALL_LIMIT_EXCEEDED"
+
+# Composition bounds (design 8): the top-level call is depth 1,
+# and one top-level call may start at most this many child calls
+# across the whole composition tree.
+MAX_COMPOSITION_DEPTH = 8
+MAX_COMPOSITION_CHILD_CALLS = 64
 
 STATUS_CREATED = "created"
 STATUS_ACTIVE = "active"
@@ -207,6 +235,39 @@ class MethodExecutionRequest:
 # not permitted. Raising ``asyncio.CancelledError`` /
 # ``concurrent.futures.CancelledError`` signals cancellation.
 PromptExecutor = Callable[[MethodExecutionRequest], Any]
+
+
+@dataclass
+class _SharedCallState:
+    """Mutable state shared by every nested call of one top-level
+    :meth:`SkillObjectRuntime.call`: the child-call budget and the
+    cancellation flag. A single object is threaded through the
+    whole composition tree, so a budget spent or a cancellation
+    observed at any depth is in force at every level."""
+
+    child_calls: int = 0
+    cancelled: bool = False
+
+
+@dataclass(frozen=True)
+class _CallContext:
+    """The internal execution context of one call (design 8, PR4).
+
+    ``depth`` is this call's composition depth (the top-level call
+    is 1). ``chain`` holds the (skill, method) pairs of the calls
+    on the active path, this call included, for the runtime cycle
+    check. ``tool_ceiling`` caps the tools this call may use:
+    ``None`` at the top level (the method's own declared tools);
+    below that, the calling method's effective tools, so a child
+    never exceeds its caller -- and the ceiling only ever narrows
+    as delegation deepens, because each level's effective tools are
+    the intersection of its declared tools with its own ceiling.
+    """
+
+    depth: int
+    chain: tuple[tuple[str, str], ...]
+    tool_ceiling: Optional[frozenset]
+    shared: _SharedCallState
 
 
 # ------------------------------
@@ -635,6 +696,8 @@ def _method_descriptor(method: ResolvedMethod) -> dict[str, Any]:
         "tools": list(method.tools),
         "defined_in": method.defined_in,
         "implicit": method.implicit,
+        "target_skill": method.target_skill,
+        "target_method": method.target_method,
     }
 
 
@@ -698,6 +761,8 @@ def _method_from_descriptor(
         tools=tuple(descriptor.get("tools") or ()),
         defined_in=descriptor.get("defined_in") or "",
         implicit=bool(descriptor.get("implicit")),
+        target_skill=descriptor.get("target_skill"),
+        target_method=descriptor.get("target_method"),
     )
 
 
@@ -1446,6 +1511,47 @@ def _prepare_state_for_save(state: Any) -> dict[str, Any]:
     return prepared
 
 
+def _resolve_target_skill_dir(name: str, roots: Optional[list[str]]) -> str:
+    """Resolve a composition target skill name to its directory
+    through ``roots`` (the roots the calling instance was created
+    with, or the default roots), mirroring the validator's name
+    matching (the frontmatter ``name`` over the roots, duplicates
+    by real path removed).
+
+    Raises ``METHOD_NOT_FOUND`` when the name matches no skill or
+    several: validation is the real gate for composition targets
+    (design 8); this is the runtime's defense in depth for
+    definitions that changed after validation."""
+    search_roots = roots if roots is not None else get_default_skill_roots()
+    matches: list[str] = []
+    seen: set[str] = set()
+    for root in search_roots:
+        for skill_dir in _iter_skill_dirs(root):
+            try:
+                frontmatter = load_skill_frontmatter_only(skill_dir)
+            except Exception:
+                continue
+            if frontmatter.get("name") != name:
+                continue
+            key = os.path.normcase(os.path.realpath(skill_dir))
+            if key in seen:
+                continue
+            seen.add(key)
+            matches.append(os.path.abspath(skill_dir))
+    if not matches:
+        raise SkillObjectError(
+            ERROR_METHOD_NOT_FOUND,
+            f"composition target skill {name!r} was not found in the " "skill roots",
+        )
+    if len(matches) > 1:
+        raise SkillObjectError(
+            ERROR_METHOD_NOT_FOUND,
+            f"composition target skill {name!r} is ambiguous in the "
+            "skill roots: " + ", ".join(matches),
+        )
+    return matches[0]
+
+
 # ------------------------------
 # Runtime
 # ------------------------------
@@ -1474,6 +1580,12 @@ class SkillObjectRuntime:
     ) -> None:
         self._store = store
         self._prompt_executor = prompt_executor
+        # The skill roots each live instance was created with, so a
+        # delegating call (design 8) resolves its composition
+        # target through the same roots. Process-local bookkeeping
+        # only: an instance this runtime did not create (for
+        # example after a restart) falls back to the default roots.
+        self._instance_roots: dict[str, Optional[list[str]]] = {}
 
     # -- internal helpers --
 
@@ -1591,6 +1703,7 @@ class SkillObjectRuntime:
             principal_id=session.get("principal_id"),
             room_id=session.get("room_id"),
         )
+        self._instance_roots[row["instance_id"]] = roots
         return self._view(row)
 
     def get_state(self, instance_id: str) -> SkillInstance:
@@ -1661,10 +1774,12 @@ class SkillObjectRuntime:
         row = self._require_row(instance_id)
         if row["status"] in SKILL_OBJECT_TERMINAL_STATUSES:
             release_tool_leases_for_instance(instance_id)
+            self._instance_roots.pop(instance_id, None)
             return self._view(row)
         self.verify_definition(instance_id)
         row = self._store.set_skill_object_instance_status(instance_id, STATUS_FINISHED)
         release_tool_leases_for_instance(instance_id)
+        self._instance_roots.pop(instance_id, None)
         return self._view(row)
 
     def list_methods(self, instance_id: str) -> list[ResolvedMethod]:
@@ -1759,9 +1874,10 @@ class SkillObjectRuntime:
         instance_id: str,
         method_name: str,
         inputs: Optional[dict[str, Any]] = None,
+        *,
+        _context: Optional[_CallContext] = None,
     ) -> dict[str, Any]:
-        """Call a ``prompt``-kind method on an instance (design
-        5.3, 5.4).
+        """Call a method on an instance (design 5.3, 5.4).
 
         Only ``public`` methods are callable from outside; the
         definition is re-verified before execution and only the
@@ -1769,14 +1885,28 @@ class SkillObjectRuntime:
         Returns the section 5.4 success shape ``{ok, instance_id,
         method, status, state_revision, result}``; failures raise
         :class:`SkillObjectError` with a structured ``code``.
-        ``tool``-kind methods are a later stage and ``skill``-kind
-        methods are PR4; calling one raises
-        ``METHOD_NOT_IMPLEMENTED``.
+
+        ``prompt``-kind methods run through the injected executor
+        (PR3). ``skill``-kind methods delegate to another skill's
+        public method through a fresh child instance (design 8,
+        PR4). ``tool``-kind methods are a later stage; calling one
+        raises ``METHOD_NOT_IMPLEMENTED``.
+
+        ``_context`` is the internal composition context: external
+        callers omit it (a fresh top-level context is created);
+        the delegation path passes the shared context of the
+        enclosing call so the design 8 bounds apply across the
+        whole composition tree.
         """
         row = self._require_row(instance_id)
         try:
-            outcome = self._execute_call(row, method_name, inputs)
+            outcome = self._execute_call(row, method_name, inputs, _context)
         except SkillObjectError as e:
+            if e.code == ERROR_CANCELLED and _context is not None:
+                # One shared state object serves the whole tree:
+                # mark the cancellation so every level of the
+                # composition observes the same one (design 8).
+                _context.shared.cancelled = True
             self._record_call(
                 row,
                 method_name,
@@ -1803,6 +1933,7 @@ class SkillObjectRuntime:
         row: dict[str, Any],
         method_name: str,
         inputs: Optional[dict[str, Any]],
+        context: Optional[_CallContext],
     ) -> dict[str, Any]:
         instance_id = row["instance_id"]
         if row["status"] in SKILL_OBJECT_TERMINAL_STATUSES:
@@ -1830,24 +1961,97 @@ class SkillObjectRuntime:
                 f"method {method_name!r} is {method.visibility} and cannot "
                 "be called externally",
             )
-        if method.kind != "prompt":
+        if method.kind == "tool":
             raise SkillObjectError(
                 ERROR_METHOD_NOT_IMPLEMENTED,
-                f"method {method_name!r} has kind {method.kind!r}; only "
-                "prompt methods execute in this stage",
+                f"method {method_name!r} has kind 'tool'; tool methods "
+                "are a later stage",
             )
+        if context is None:
+            context = _CallContext(
+                depth=1,
+                chain=((row["skill_name"], method.name),),
+                tool_ceiling=None,
+                shared=_SharedCallState(),
+            )
+        # Permission non-escalation (design 8): below the top level
+        # a call may use only the tools its caller could use, so
+        # the effective tool set is the method's declared tools
+        # intersected with the context's ceiling. At the top level
+        # there is no ceiling and the declared tools apply as-is.
+        effective_tools = tuple(
+            tool
+            for tool in method.tools
+            if context.tool_ceiling is None or tool in context.tool_ceiling
+        )
         # Section 6.1: re-read the closure and compare hashes
         # before executing. From here on, only the pinned snapshot
         # bytes are used for the method body and every schema.
         self.verify_definition(instance_id)
         call_inputs = self._validated_inputs(method, inputs, files_by_path)
+        start_revision = int(row["state_revision"])
+        if method.kind == "skill":
+            result = self._execute_skill_call(
+                row,
+                method,
+                call_inputs,
+                files_by_path,
+                context,
+                effective_tools,
+            )
+            # A delegation never writes the calling instance's
+            # state (design 8): the revision stands.
+            new_revision = start_revision
+        else:
+            result, new_revision = self._execute_prompt_call(
+                row,
+                method,
+                call_inputs,
+                files_by_path,
+                effective_tools,
+                start_revision,
+            )
+        status = row["status"]
+        if status == STATUS_CREATED:
+            # Section 6.2: the first successful call activates the
+            # instance. The transition is conditional on the stored
+            # status still being ``created``: a finish() that landed
+            # while this call was executing must not be overwritten
+            # back to ``active``, so report the status that stands.
+            status = self._store.activate_skill_object_instance(instance_id)["status"]
+        return {
+            "ok": True,
+            "instance_id": instance_id,
+            "method": method.name,
+            "status": status,
+            "state_revision": new_revision,
+            "result": result,
+        }
+
+    def _execute_prompt_call(
+        self,
+        row: dict[str, Any],
+        method: ResolvedMethod,
+        call_inputs: dict[str, Any],
+        files_by_path: dict[str, bytes],
+        effective_tools: tuple[str, ...],
+        start_revision: int,
+    ) -> tuple[Any, int]:
+        """Run one ``prompt``-kind method through the injected
+        executor (design 5.1, 10 PR3) and return ``(result, state
+        revision after the call)``.
+
+        ``effective_tools`` are the method's declared tools after
+        the composition ceiling (design 8): the execution request
+        carries exactly them and owner-scoped leases are held on
+        exactly them for the call's duration (design 7.1)."""
+        instance_id = row["instance_id"]
         if self._prompt_executor is None:
             raise SkillObjectError(
                 ERROR_DEPENDENCY_UNAVAILABLE,
-                "no prompt executor is configured for skill object " "method calls",
+                "no prompt executor is configured for skill object method calls",
             )
         body = self._method_body(method, files_by_path)
-        start_revision = int(row["state_revision"])
         current_state = copy.deepcopy(row["state"])
         request = MethodExecutionRequest(
             instance_id=instance_id,
@@ -1857,15 +2061,15 @@ class SkillObjectRuntime:
             body=body,
             inputs=call_inputs,
             state=copy.deepcopy(current_state),
-            tools=tuple(method.tools),
+            tools=effective_tools,
             principal_id=row["principal_id"],
             room_id=row["room_id"],
         )
         acquired: list[str] = []
         try:
             # Design 7.1: hold owner-scoped leases on the method's
-            # declared tools for the duration of the call.
-            for tool in method.tools:
+            # effective tools for the duration of the call.
+            for tool in effective_tools:
                 if acquire_tool_lease(tool, instance_id):
                     acquired.append(tool)
             raw_output = self._run_executor(request)
@@ -1898,22 +2102,133 @@ class SkillObjectRuntime:
         finally:
             for tool in acquired:
                 release_tool_lease(tool, instance_id)
-        status = row["status"]
-        if status == STATUS_CREATED:
-            # Section 6.2: the first successful call activates the
-            # instance. The transition is conditional on the stored
-            # status still being ``created``: a finish() that landed
-            # while this call was executing must not be overwritten
-            # back to ``active``, so report the status that stands.
-            status = self._store.activate_skill_object_instance(instance_id)["status"]
-        return {
-            "ok": True,
-            "instance_id": instance_id,
-            "method": method.name,
-            "status": status,
-            "state_revision": new_revision,
-            "result": result,
-        }
+        return result, new_revision
+
+    def _execute_skill_call(
+        self,
+        row: dict[str, Any],
+        method: ResolvedMethod,
+        call_inputs: dict[str, Any],
+        files_by_path: dict[str, bytes],
+        context: _CallContext,
+        effective_tools: tuple[str, ...],
+    ) -> Any:
+        """Run one ``skill``-kind method by delegation (design 8).
+
+        A fresh child instance of the target skill is created in
+        the caller's session -- always fresh, so no other session's
+        instance is ever referenced -- the target's public method
+        is called on it through the normal :meth:`call` path (all
+        PR3 validation, logging, leases and cancellation apply
+        recursively), and the child is finished when the call ends,
+        whatever the outcome. The child has its own private state;
+        the parent never reads or writes it.
+
+        The delegation returns only a result. It produces no
+        ``state_update`` for the calling instance, even when the
+        method declares a ``state_update_schema``: an omitted
+        update means no change (design 5.1).
+        """
+        instance_id = row["instance_id"]
+        if method.target_skill is None or method.target_method is None:
+            raise SkillObjectError(
+                ERROR_METHOD_NOT_FOUND,
+                f"method {method.name!r} declares no composition target",
+            )
+        target_pair = (method.target_skill, method.target_method)
+        # Defense in depth (design 8): validation rejects cycles,
+        # but each instance pins its own definition, so a cycle can
+        # still form across snapshots taken at different moments.
+        # The active (skill, method) chain is the ground truth for
+        # the calls actually in flight.
+        if target_pair in context.chain:
+            chain_text = " -> ".join(
+                f"{skill}.{name}" for skill, name in context.chain + (target_pair,)
+            )
+            raise SkillObjectError(
+                ERROR_COMPOSITION_CYCLE,
+                f"composition cycle detected at call time: {chain_text}",
+            )
+        if context.depth >= MAX_COMPOSITION_DEPTH:
+            raise SkillObjectError(
+                ERROR_CALL_DEPTH_EXCEEDED,
+                f"composition depth would exceed {MAX_COMPOSITION_DEPTH} "
+                f"at method {method.name!r}",
+            )
+        shared = context.shared
+        if shared.child_calls >= MAX_COMPOSITION_CHILD_CALLS:
+            raise SkillObjectError(
+                ERROR_CALL_LIMIT_EXCEEDED,
+                f"one top-level call may start at most "
+                f"{MAX_COMPOSITION_CHILD_CALLS} child calls",
+            )
+        roots = self._instance_roots.get(instance_id)
+        target_dir = _resolve_target_skill_dir(method.target_skill, roots)
+        shared.child_calls += 1
+        # A target skill that declares no object definition, or
+        # whose definition no longer validates, fails here with
+        # create()'s own codes (OBJECT_SPEC_NOT_DECLARED /
+        # OBJECT_SPEC_INVALID); no instance exists yet, so there
+        # is nothing to clean up.
+        child = self.create(target_dir, session_id=row["session_id"], roots=roots)
+        child_context = _CallContext(
+            depth=context.depth + 1,
+            chain=context.chain + (target_pair,),
+            tool_ceiling=frozenset(effective_tools),
+            shared=shared,
+        )
+        try:
+            # A missing target method fails with METHOD_NOT_FOUND
+            # and a non-public one with ACCESS_DENIED, from the
+            # child call itself. A cancellation observed by the
+            # child propagates as CANCELLED through this call.
+            outcome = self.call(
+                child.instance_id,
+                method.target_method,
+                call_inputs,
+                _context=child_context,
+            )
+        except BaseException:
+            self._finish_child_instance(child.instance_id)
+            raise
+        self._finish_child_instance(child.instance_id)
+        result = outcome["result"]
+        # The child call already validated the result against the
+        # target method's output schema; the calling method's own
+        # output contract must hold as well (design 5.1: a skill
+        # method's inputs and outputs are validated on both sides).
+        errors = _validate_value_against_schema(
+            method.output_schema, method.output_schema_path, result, files_by_path
+        )
+        if errors:
+            raise SkillObjectError(
+                ERROR_METHOD_FAILED,
+                f"result of delegated method {method.name!r} does not "
+                f"match its output schema: {'; '.join(errors)}",
+            )
+        return result
+
+    def _finish_child_instance(self, instance_id: str) -> None:
+        """Finish a delegation child instance (design 8).
+
+        The child exists only for the duration of one delegated
+        call, so it is finished on every outcome, and cleanup never
+        masks the call's own result or failure. :meth:`finish`
+        re-verifies the definition before closing; if the target's
+        files changed mid-call it refuses, and the child is then
+        closed directly so neither an active instance nor its tool
+        leases leak."""
+        try:
+            self.finish(instance_id)
+        except SkillObjectError:
+            try:
+                self._store.set_skill_object_instance_status(
+                    instance_id, STATUS_FINISHED
+                )
+            except Exception:
+                pass
+            release_tool_leases_for_instance(instance_id)
+            self._instance_roots.pop(instance_id, None)
 
     @staticmethod
     def _validated_inputs(
