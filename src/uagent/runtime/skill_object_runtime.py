@@ -43,9 +43,20 @@ from ..tools.agent_skills_object import (
     VOID_OUTPUT_SCHEMA,
     ObjectSpecIssue,
     ResolvedMethod,
+    # PR1's document-level state-schema helpers, reused so the
+    # pinned-bytes derivation in this module cannot drift from the
+    # resolution PR1 itself applies.
+    _merge_state_schemas,
+    _rewrite_refs_for_validation,
+    get_object_spec_ref,
     validate_object_skill,
 )
-from ..tools.agent_skills_shared import load_skill_frontmatter_only
+from ..tools.agent_skills_shared import (
+    load_skill_frontmatter_only,
+    parse_frontmatter_yaml,
+    safe_resolve_skill_relative_path,
+    split_frontmatter,
+)
 from .session_store_common import (
     SessionRevisionConflict,
     SessionSkillObjectNotWritable,
@@ -689,18 +700,380 @@ def _state_schema_registry(
     return Registry().with_resources(resources)
 
 
+def _pinned_schema_doc(files_by_path: dict[str, bytes], path_key: str) -> Any:
+    """Parse one pinned schema document (a JSON object or boolean).
+
+    Returns None when the pinned bytes are missing or are not a
+    schema document -- the same outcomes PR1's cached schema loader
+    reports as unloadable."""
+    data = files_by_path.get(path_key)
+    if data is None:
+        return None
+    try:
+        doc = json.loads(data.decode("utf-8"))
+    except (ValueError, UnicodeDecodeError):
+        return None
+    return doc if isinstance(doc, (dict, bool)) else None
+
+
+def _pinned_manifest_doc(
+    files_by_path: dict[str, bytes], path: Optional[str]
+) -> Optional[dict[str, Any]]:
+    """Parse one pinned manifest document, or None when the pinned
+    bytes are missing or are not a JSON object."""
+    if not path:
+        return None
+    data = files_by_path.get(os.path.normcase(os.path.realpath(path)))
+    if data is None:
+        return None
+    try:
+        doc = json.loads(data.decode("utf-8"))
+    except (ValueError, UnicodeDecodeError):
+        return None
+    return doc if isinstance(doc, dict) else None
+
+
+def _resolve_state_ref_pinned(
+    doc: Any,
+    base_path: Optional[str],
+    *,
+    validation: bool,
+    files_by_path: dict[str, bytes],
+) -> tuple[Any, Optional[str]]:
+    """PR1's whole-document ``$ref`` delegation resolution
+    (``_Resolver.resolve_state_schema_ref``), reading every document
+    from the pinned snapshot bytes instead of from disk.
+
+    The merge outcomes mirror PR1 exactly (PR1's own helpers do the
+    merging and the validation-form rewriting). PR1's error
+    recording has no counterpart here: a definition reaching this
+    layer has already passed PR1 validation, so the situations PR1
+    records (fragment delegation, sibling conflicts, anchor
+    collisions) cannot occur; a pinned document that cannot be
+    loaded leaves the reference unresolved, exactly as in PR1, and
+    the registry built from the same pinned bytes then decides the
+    validation outcome."""
+    entry_doc, entry_path = doc, base_path
+    seen: set[tuple[str, str]] = set()
+    while isinstance(doc, dict) and base_path is not None:
+        ref = doc.get("$ref")
+        if not (isinstance(ref, str) and ref):
+            break
+        target_path: str
+        target_doc: Any
+        if ref.startswith("#"):
+            target_path = os.path.realpath(base_path)
+            fragment_raw = ref[1:]
+            target_doc = doc
+        elif validation:
+            target_key = _ref_target_path(ref, base_path=None)
+            if target_key is None:
+                break
+            fragment_raw = ref.partition("#")[2]
+            raw = _pinned_schema_doc(files_by_path, target_key)
+            if raw is None:
+                break
+            target_path = target_key
+            target_doc = _rewrite_refs_for_validation(raw, target_key)
+        elif _SCHEME_RE.match(ref) or ref.startswith("/") or ref.startswith("\\"):
+            break
+        else:
+            path_part, _, fragment_raw = ref.partition("#")
+            if not path_part:
+                break
+            target_path = os.path.realpath(
+                os.path.join(os.path.dirname(base_path), unquote(path_part))
+            )
+            target_doc = _pinned_schema_doc(
+                files_by_path, os.path.normcase(target_path)
+            )
+            if target_doc is None:
+                break
+        if fragment_raw:
+            # PR1 supports whole-document delegation only and records
+            # a fragment reference as an explicit error, so a
+            # validated definition never carries one here. Mirror
+            # PR1's outcome anyway: return the document unresolved.
+            return entry_doc, entry_path
+        cycle_key = (os.path.normcase(target_path), fragment_raw)
+        if cycle_key in seen:
+            break
+        seen.add(cycle_key)
+        siblings = {k: v for k, v in doc.items() if k != "$ref"}
+        doc = _merge_state_schemas(target_doc, siblings) if siblings else target_doc
+        base_path = target_path
+    return doc, base_path
+
+
+def _pinned_state_chain(
+    definition: Any, snapshot: dict[str, Any], files_by_path: dict[str, bytes]
+) -> tuple[list[tuple[Optional[dict[str, Any]], str]], list[ObjectSpecIssue]]:
+    """The ``extends`` chain of a resolved definition, child first,
+    as (manifest, skill_dir) pairs read from the pinned snapshot.
+
+    The child's manifest is the one PR1 resolved
+    (``definition.manifest_path``). Each parent is located through
+    the snapshot key of its SKILL.md (``<skill-name>:SKILL.md`` --
+    the same keying the snapshot builder used), and its manifest
+    through the frontmatter marker in the pinned SKILL.md bytes. A
+    parent without a marker is a plain skill (the implicit
+    definition: no state) and ends the chain. Any link that cannot
+    be identified from the pinned bytes is a structured failure:
+    deriving the validation schema from anything else would
+    reintroduce the validation-time read this derivation replaces.
+    """
+    issues: list[ObjectSpecIssue] = []
+
+    def fail(message: str) -> None:
+        issues.append(
+            ObjectSpecIssue(
+                code="state_schema_invalid", message=message, location="state"
+            )
+        )
+
+    key_to_path = {entry["key"]: entry["path"] for entry in snapshot.get("files") or []}
+    levels: list[tuple[Optional[dict[str, Any]], str]] = []
+    child_manifest = _pinned_manifest_doc(files_by_path, definition.manifest_path)
+    if child_manifest is None:
+        fail("the pinned object manifest could not be read from the snapshot")
+        return levels, issues
+    levels.append((child_manifest, definition.skill_dir))
+    seen_dirs = {os.path.normcase(os.path.realpath(definition.skill_dir))}
+    while True:
+        manifest = levels[-1][0]
+        if manifest is None:
+            break
+        extends = manifest.get("extends")
+        if not (isinstance(extends, str) and extends):
+            break
+        md_path = key_to_path.get(f"{extends}:SKILL.md")
+        if md_path is None:
+            fail(
+                "the pinned snapshot has no SKILL.md for the parent "
+                f"skill: {extends}"
+            )
+            break
+        parent_dir = os.path.dirname(md_path)
+        parent_key = os.path.normcase(os.path.realpath(parent_dir))
+        if parent_key in seen_dirs:
+            fail(f"inheritance cycle in the pinned snapshot at: {extends}")
+            break
+        seen_dirs.add(parent_key)
+        md_bytes = files_by_path.get(os.path.normcase(os.path.realpath(md_path)))
+        marker: Optional[str] = None
+        if md_bytes is not None:
+            try:
+                fm_text, _body = split_frontmatter(md_bytes.decode("utf-8"))
+                marker = get_object_spec_ref(parse_frontmatter_yaml(fm_text))
+            except (ValueError, UnicodeDecodeError):
+                fail(
+                    "the pinned SKILL.md of the parent skill could not "
+                    f"be parsed: {extends}"
+                )
+                break
+        if marker is None:
+            # A plain skill: the implicit definition ends the chain.
+            levels.append((None, parent_dir))
+            break
+        try:
+            parent_manifest_path = safe_resolve_skill_relative_path(parent_dir, marker)
+        except ValueError:
+            fail(
+                "the pinned object manifest of the parent skill "
+                f"escapes its skill root: {extends}"
+            )
+            break
+        parent_manifest = _pinned_manifest_doc(files_by_path, parent_manifest_path)
+        if parent_manifest is None:
+            fail(
+                "the pinned object manifest of the parent skill could "
+                f"not be read from the snapshot: {extends}"
+            )
+            break
+        levels.append((parent_manifest, parent_dir))
+    return levels, issues
+
+
+def _pinned_state_level_schema(
+    block: dict[str, Any], skill_dir: str, files_by_path: dict[str, bytes]
+) -> tuple[Any, Optional[str], list[ObjectSpecIssue]]:
+    """One chain level's state schema document and its path, from
+    the pinned snapshot bytes (PR1's ``_load_state_schema`` without
+    the disk read). A level without a ``schema`` key has no schema;
+    anything else that cannot be reproduced from the pinned bytes
+    is a structured failure."""
+    if "schema" not in block:
+        return None, None, []
+    schema_ref = block.get("schema")
+    if not (isinstance(schema_ref, str) and schema_ref):
+        return (
+            None,
+            None,
+            [
+                ObjectSpecIssue(
+                    code="state_schema_invalid",
+                    message=f"state schema must be a nonempty string path: {schema_ref!r}",
+                    location="state.schema",
+                )
+            ],
+        )
+    try:
+        path = safe_resolve_skill_relative_path(skill_dir, schema_ref)
+    except ValueError as e:
+        return (
+            None,
+            None,
+            [
+                ObjectSpecIssue(
+                    code="state_schema_invalid",
+                    message=f"state schema escapes the skill root: {schema_ref}: {e}",
+                    location="state.schema",
+                )
+            ],
+        )
+    doc = _pinned_schema_doc(files_by_path, os.path.normcase(os.path.realpath(path)))
+    if doc is None:
+        return (
+            None,
+            None,
+            [
+                ObjectSpecIssue(
+                    code="state_schema_invalid",
+                    message=(
+                        "the pinned state schema could not be read from "
+                        f"the snapshot: {schema_ref}"
+                    ),
+                    location="state.schema",
+                )
+            ],
+        )
+    return doc, path, []
+
+
+def _pinned_state_validation_schema(
+    definition: Any, snapshot: dict[str, Any], files_by_path: dict[str, bytes]
+) -> tuple[Any, list[ObjectSpecIssue]]:
+    """The state validation schema derived entirely from the pinned
+    snapshot bytes.
+
+    Mirrors PR1's ``_resolve_state`` level by level over the
+    ``extends`` chain: each level's state schema is loaded from the
+    pinned bytes and rewritten for validation with PR1's helper;
+    a manifest parent's schema is delegation-resolved from the
+    pinned bytes before the child's ``state.add`` additions are
+    merged over it with PR1's merge. Returns (validation_schema,
+    issues); the schema is None when no level declares a state
+    schema. This replaces the validation-time form PR1 computed
+    (``definition.state_schema_validation``): if a state schema
+    file changed between PR1's read and the snapshot pinning read,
+    the pinned bytes govern, as design 6/6.1 require.
+    """
+    levels, issues = _pinned_state_chain(definition, snapshot, files_by_path)
+    if issues:
+        return None, issues
+    fold: Optional[tuple[Any, Any, Optional[str]]] = None
+    parent_kind = "none"
+    for manifest, skill_dir in reversed(levels):
+        if manifest is None:
+            parent_kind = "implicit"
+            continue
+        block = manifest.get("state")
+        if block is not None:
+            if not isinstance(block, dict):
+                return None, [
+                    ObjectSpecIssue(
+                        code="state_schema_invalid",
+                        message="state must be an object",
+                        location="state",
+                    )
+                ]
+            has_add = isinstance(block.get("add"), dict)
+            if parent_kind == "manifest":
+                add_block = block.get("add")
+                if not isinstance(add_block, dict):
+                    return None, [
+                        ObjectSpecIssue(
+                            code="state_schema_invalid",
+                            message=(
+                                "a child with a manifest parent must "
+                                "declare state additions under state.add"
+                            ),
+                            location="state",
+                        )
+                    ]
+                add_doc, add_path, load_issues = _pinned_state_level_schema(
+                    add_block, skill_dir, files_by_path
+                )
+                if load_issues:
+                    return None, load_issues
+                base_schema, base_validation, base_path = (
+                    fold if fold is not None else (None, None, None)
+                )
+                parent_schema, parent_path = _resolve_state_ref_pinned(
+                    base_schema,
+                    base_path,
+                    validation=False,
+                    files_by_path=files_by_path,
+                )
+                parent_validation, _resolved_path = _resolve_state_ref_pinned(
+                    base_validation,
+                    base_path,
+                    validation=True,
+                    files_by_path=files_by_path,
+                )
+                merged_schema = _merge_state_schemas(parent_schema, add_doc)
+                add_validation = (
+                    _rewrite_refs_for_validation(add_doc, add_path)
+                    if add_doc is not None
+                    else None
+                )
+                merged_validation = _merge_state_schemas(
+                    parent_validation, add_validation
+                )
+                merged_path = (
+                    add_path
+                    if isinstance(merged_schema, dict) and "$ref" in merged_schema
+                    else parent_path
+                )
+                fold = (merged_schema, merged_validation, merged_path)
+            else:
+                use_block = (
+                    block.get("add")
+                    if (parent_kind == "implicit" and has_add)
+                    else block
+                )
+                doc, path, load_issues = _pinned_state_level_schema(
+                    use_block, skill_dir, files_by_path
+                )
+                if load_issues:
+                    return None, load_issues
+                validation = (
+                    _rewrite_refs_for_validation(doc, path) if doc is not None else None
+                )
+                fold = (doc, validation, path)
+        parent_kind = "manifest"
+    if fold is None:
+        return None, []
+    return fold[1], []
+
+
 def _validate_initial_state(
-    definition: Any, files_by_path: dict[str, bytes]
+    definition: Any, snapshot: dict[str, Any], files_by_path: dict[str, bytes]
 ) -> list[ObjectSpecIssue]:
     """Validate ``state.initial`` against the snapshot-resolved
-    ``state.schema`` (design 6), resolving schema references from
-    the pinned snapshot bytes only."""
+    ``state.schema`` (design 6), deriving the validation schema and
+    resolving schema references from the pinned snapshot bytes
+    only."""
     schema = definition.state_schema
     if schema is None:
         return []
-    validation_schema = definition.state_schema_validation
+    validation_schema, issues = _pinned_state_validation_schema(
+        definition, snapshot, files_by_path
+    )
+    if issues:
+        return issues
     if validation_schema is None:
-        validation_schema = schema
+        return []
     if not isinstance(validation_schema, (dict, bool)):
         return []
     registry = _state_schema_registry(definition, validation_schema, files_by_path)
@@ -839,7 +1212,7 @@ class SkillObjectRuntime:
 
         snapshot = _build_definition_snapshot(definition)
         files_by_path = _snapshot_files_by_path(snapshot)
-        issues = _validate_initial_state(definition, files_by_path)
+        issues = _validate_initial_state(definition, snapshot, files_by_path)
         if issues:
             raise SkillObjectError(
                 ERROR_OBJECT_SPEC_INVALID,

@@ -753,3 +753,159 @@ def test_list_methods_comes_from_snapshot_not_disk(tmp_path) -> None:
             "properties": {},
             "additionalProperties": False,
         }
+
+
+# ------------------------------
+# Pinned-schema initial-state validation
+# ------------------------------
+
+
+def test_create_validates_initial_state_against_pinned_schema(
+    tmp_path, monkeypatch
+) -> None:
+    # Regression (Codex P2 on PR #618): create() validated
+    # state.initial against definition.state_schema_validation --
+    # the schema PR1 resolved during its own earlier read of the
+    # files -- while the definition snapshot pinned a separate,
+    # later read. If the state schema file changed between the two
+    # reads, the initial state was checked against a different root
+    # schema than the pinned one, contrary to design 6/6.1. The
+    # validation schema is now derived from the pinned snapshot
+    # bytes, so the pinned schema governs: here the file is
+    # rewritten right after PR1 validation (the basic schema accepts
+    # the initial state) with a schema the initial state violates,
+    # and create() must reject it and create no record.
+    import uagent.runtime.skill_object_runtime as runtime_module
+
+    skill_dir = _write_skill(
+        tmp_path / "skills", "demo", manifest=_basic_manifest(), files=_basic_files()
+    )
+    pinned_schema = _object_schema(
+        {"count": {"type": "string"}, "note": {"type": ["string", "null"]}},
+        required=["count"],
+        additionalProperties=False,
+    )
+    real_validate = runtime_module.validate_object_skill
+
+    def validate_then_rewrite(skill_dir_arg, *, roots=None):
+        result = real_validate(skill_dir_arg, roots=roots)
+        (Path(skill_dir_arg) / "references" / "state.schema.json").write_text(
+            pinned_schema, encoding="utf-8"
+        )
+        return result
+
+    monkeypatch.setattr(runtime_module, "validate_object_skill", validate_then_rewrite)
+    store, runtime, session_id = _runtime(tmp_path)
+    with store:
+        with pytest.raises(SkillObjectError) as excinfo:
+            runtime.create(str(skill_dir), session_id=session_id)
+        assert excinfo.value.code == ERROR_OBJECT_SPEC_INVALID
+        assert any(
+            issue.code == "initial_state_invalid" for issue in excinfo.value.issues
+        )
+        assert store.list_skill_object_instances(session_id) == []
+
+
+def _state_parent(root: Path, *, delegating: bool = False) -> Path:
+    files = {
+        "references/state.schema.json": _object_schema(
+            {"count": {"type": "integer"}},
+            required=["count"],
+            additionalProperties=False,
+        )
+    }
+    if delegating:
+        files = {
+            "references/state.schema.json": json.dumps(
+                {"$ref": "state-body.schema.json"}
+            ),
+            "references/state-body.schema.json": files["references/state.schema.json"],
+        }
+    return _write_skill(
+        root,
+        "state-parent",
+        manifest={
+            "schema": "uag-object-skill/v1",
+            "state": {
+                "schema": "references/state.schema.json",
+                "initial": {"count": 1},
+            },
+        },
+        files=files,
+    )
+
+
+def _state_child(root: Path, name: str, *, add_initial: dict) -> Path:
+    return _write_skill(
+        root,
+        name,
+        manifest={
+            "schema": "uag-object-skill/v1",
+            "extends": "state-parent",
+            "state": {
+                "add": {
+                    "schema": "references/state-add.schema.json",
+                    "initial": add_initial,
+                }
+            },
+        },
+        files={
+            "references/state-add.schema.json": _object_schema(
+                {"label": {"type": "string"}}, additionalProperties=False
+            )
+        },
+    )
+
+
+def test_create_with_state_add_inheritance_uses_merged_pinned_schema(
+    tmp_path,
+) -> None:
+    # The pinned derivation must reproduce PR1's state.add merge:
+    # the merged initial state below is valid only under the merged
+    # schema (the parent alone rejects "label" as an additional
+    # property; the additions alone reject "count").
+    skills_root = tmp_path / "skills"
+    _state_parent(skills_root)
+    child = _state_child(
+        skills_root, "state-child", add_initial={"label": "x", "count": 5}
+    )
+    store, runtime, session_id = _runtime(tmp_path)
+    with store:
+        instance = runtime.create(
+            str(child), session_id=session_id, roots=[str(skills_root)]
+        )
+        assert instance.state == {"count": 5, "label": "x"}
+
+    bad_child = _state_child(
+        skills_root, "state-child-bad", add_initial={"label": 3, "count": 5}
+    )
+    store, runtime, session_id = _runtime(tmp_path)
+    with store:
+        with pytest.raises(SkillObjectError) as excinfo:
+            runtime.create(
+                str(bad_child), session_id=session_id, roots=[str(skills_root)]
+            )
+        assert excinfo.value.code == ERROR_OBJECT_SPEC_INVALID
+        assert store.list_skill_object_instances(session_id) == []
+
+
+def test_create_with_delegating_parent_state_schema_and_additions(
+    tmp_path,
+) -> None:
+    # The parent state schema delegates wholesale to a $ref; PR1
+    # resolves the delegation before merging state.add additions
+    # (otherwise the additions stay invisible to the referenced
+    # schema's additionalProperties and a valid merged initial state
+    # is rejected). The pinned derivation must resolve it the same
+    # way from the pinned bytes.
+    skills_root = tmp_path / "skills"
+    _state_parent(skills_root, delegating=True)
+    child = _state_child(
+        skills_root, "state-child", add_initial={"label": "x", "count": 5}
+    )
+    store, runtime, session_id = _runtime(tmp_path)
+    with store:
+        instance = runtime.create(
+            str(child), session_id=session_id, roots=[str(skills_root)]
+        )
+        assert instance.state == {"count": 5, "label": "x"}
