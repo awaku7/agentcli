@@ -376,6 +376,48 @@ def test_object_override_io_schema_mismatch_rejected(skills_root: Path) -> None:
     assert "override_io_schema_mismatch" in _codes(result)
 
 
+def test_object_override_kind_change_to_prompt_requires_source(
+    skills_root: Path,
+) -> None:
+    _write_skill(
+        skills_root,
+        "tool-base",
+        manifest=_manifest(
+            {
+                "work": {
+                    "kind": "tool",
+                    "input_schema": "references/work.input.schema.json",
+                    "output_schema": "references/work.output.schema.json",
+                }
+            }
+        ),
+        files=_method_files("work"),
+    )
+    child = _write_skill(
+        skills_root,
+        "prompt-child",
+        manifest=_manifest({"work": {"kind": "prompt"}}, extends="tool-base"),
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is False
+    assert "method_source_required" in _codes(result)
+
+    sourced_child = _write_skill(
+        skills_root,
+        "sourced-prompt-child",
+        manifest=_manifest(
+            {"work": {"kind": "prompt", "source": "references/work.md"}},
+            extends="tool-base",
+        ),
+        files={"references/work.md": "# work\n"},
+    )
+    result = _validate(sourced_child, skills_root)
+    assert result.ok is True, result.issues
+    method = result.definition.methods["work"]
+    assert method.kind == "prompt"
+    assert method.source_path.endswith("work.md")
+
+
 def test_object_void_schemas_accepted(skills_root: Path) -> None:
     skill = _write_skill(
         skills_root,
@@ -1253,6 +1295,23 @@ def test_object_dynamic_ref_follows_local_reference_policy(
         },
     )
     result = _validate(local, skills_root)
+    assert result.ok is True, result.issues
+
+
+def test_object_empty_ref_resolves_to_current_document(
+    skills_root: Path,
+) -> None:
+    files = _method_files("run")
+    files["references/run.input.schema.json"] = json.dumps(
+        {"type": "object", "properties": {"child": {"$ref": ""}}}
+    )
+    skill = _write_skill(
+        skills_root,
+        "empty-ref-skill",
+        manifest=_manifest({"run": _method("run")}),
+        files=files,
+    )
+    result = _validate(skill, skills_root)
     assert result.ok is True, result.issues
 
 

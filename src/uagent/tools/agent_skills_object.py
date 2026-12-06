@@ -1097,6 +1097,13 @@ class _Resolver:
         visited: set[str],
         keyword: str = "$ref",
     ) -> None:
+        if ref == "":
+            # An empty reference denotes the current document itself
+            # (RFC 3986), like a bare "#": it is not a file path, so
+            # joining it with the containing directory would try to
+            # load that directory as a schema file.
+            self._check_ref_fragment(root_doc, "", ref, keyword, location)
+            return
         if ref.startswith("#"):
             self._check_ref_fragment(root_doc, unquote(ref[1:]), ref, keyword, location)
             return
@@ -1757,16 +1764,30 @@ def _apply_override(
         else:
             output_schema, output_path = decl.output_schema, decl.output_schema_path
 
+    resolved_kind = decl.kind or base.kind
+    resolved_source_path = (
+        decl.source_path if decl.source_path is not None else base.source_path
+    )
+    if resolved_kind == "prompt" and resolved_source_path is None:
+        # The source requirement applies to the resolved method, not
+        # only to the declaration that first introduced it: changing
+        # a source-less method (e.g. a tool method) into a prompt
+        # method must not produce a prompt method with no source,
+        # which _fresh_method rejects for fresh declarations.
+        resolver.error(
+            "method_source_required",
+            f"prompt method '{decl.name}' must declare source",
+            f"{location}.source",
+        )
+
     return ResolvedMethod(
         name=decl.name,
         description=(
             decl.description if decl.description is not None else base.description
         ),
-        kind=decl.kind or base.kind,
+        kind=resolved_kind,
         visibility=visibility,
-        source_path=(
-            decl.source_path if decl.source_path is not None else base.source_path
-        ),
+        source_path=resolved_source_path,
         input_schema=input_schema,
         input_schema_path=input_path,
         output_schema=output_schema,
