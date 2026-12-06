@@ -232,6 +232,8 @@ PR2 の実装で追加したコード（インスタンス管理まわり）: `I
 
 PR2 の段階ではメソッド実行（`call()`）が無いため、インスタンスは `created` のまま止まる。`finish()` は `created` と `active` の両方から `finished` への遷移を受け付ける（§6.2 の遷移図に `created -> finished` の辺は無いが、この段階で唯一の終了操作が `finish()` のため）。`created -> active` への遷移は PR3 で最初の `call()` が担う。
 
+PR3 の実装で追加したコード（メソッド実行まわり）: `INVALID_INPUT`（呼び出し引数がメソッドの `input_schema` に合わない。`OBJECT_SPEC_INVALID` は定義自体の不正に使うため、呼び出し側の引数不正にはこちらを使う）、`METHOD_NOT_IMPLEMENTED`（この段階では実行しない `tool` / `skill` 種別のメソッド呼び出し）。終端状態のインスタンスへの `call()` は PR2 の `INSTANCE_NOT_WRITABLE` を使う。PR3 の `call()` はプロンプト実行そのものを注入された実行関数（executor）に委ねる。既存のターン実行（CLI/Web のラウンドループや A2A の `run_once`）はプロセス全体の会話に結び付いており、メソッド単位・構造化出力の契約にそのまま流用すると並行した実行系を増やすことになるため、この段階では既定の executor を持たず、未設定の場合は `DEPENDENCY_UNAVAILABLE` とする。executor の中でのツール利用は必ず既存のツール実行経路を通すこと（ポリシー・`human_ask`・Sandbox の検査を迂回しない）。
+
 ### 5.5 継承・インターフェース・オーバーライド
 
 ```json
