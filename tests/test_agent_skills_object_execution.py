@@ -128,11 +128,6 @@ def _counter_manifest() -> dict:
                 "output_schema": "void",
                 "tools": ["git_ops"],
             },
-            "delegate": {
-                "kind": "skill",
-                "input_schema": "void",
-                "output_schema": "void",
-            },
         },
     }
 
@@ -490,12 +485,14 @@ def test_call_unknown_method(tmp_path):
     assert excinfo.value.code == ERROR_METHOD_NOT_FOUND
 
 
-def test_call_tool_and_skill_kinds_are_staged_errors(tmp_path):
+def test_call_tool_kind_is_staged_error(tmp_path):
+    # tool-kind methods stay staged (design 5.2); skill-kind
+    # methods execute by delegation since PR4 and are covered by
+    # test_agent_skills_object_composition.py.
     _store, runtime, instance_id = _counter_instance(tmp_path, lambda req: {})
-    for name in ("direct_tool", "delegate"):
-        with pytest.raises(SkillObjectError) as excinfo:
-            runtime.call(instance_id, name, {})
-        assert excinfo.value.code == ERROR_METHOD_NOT_IMPLEMENTED
+    with pytest.raises(SkillObjectError) as excinfo:
+        runtime.call(instance_id, "direct_tool", {})
+    assert excinfo.value.code == ERROR_METHOD_NOT_IMPLEMENTED
 
 
 def test_call_finish_during_execution_does_not_reactivate(tmp_path):
