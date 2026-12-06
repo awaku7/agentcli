@@ -1,0 +1,628 @@
+"""Production prompt executor for object-skill methods (design 5, 10 PR4).
+
+PR3 shipped :class:`~uagent.runtime.skill_object_runtime.SkillObjectRuntime`
+with an injected prompt-execution seam
+(:data:`~uagent.runtime.skill_object_runtime.PromptExecutor`) and no
+built-in default. This module is that default: a dedicated, small
+executor that runs ONE method body as one scoped LLM conversation
+and returns the structured ``{"result": ..., "state_update": ...}``
+output the runtime then validates against the pinned schemas.
+
+Why not SubAgentRunner (``tools/sub_agent_tool.py``): its permission
+model caps tools at a fixed read-only set, which would silently
+shrink every method's declared ``tools`` -- the shipped pr-watch /
+vup object skills declare execution tools such as ``cmd_exec_json``
+and ``git_ops`` -- and it adds machinery a method call must not have
+(a completion-judge cycle with extra LLM calls, and a process-wide
+duplicate-call guard that would block legitimate repeated calls).
+This executor instead offers the LLM EXACTLY the method's declared
+tools -- the same set the runtime holds owner-scoped leases on
+(design 7.1) -- and dispatches every call through
+``uagent.tools.run_tool``, so UnifiedPolicy, ``human_ask`` and the
+Sandbox checks apply unchanged. A call naming a tool outside the
+declared set is never dispatched; the model is told the tool is not
+available and may still finish the method.
+
+Provider handling mirrors the sub-agent's split, reusing the same
+provider-call functions: OpenAI-compatible providers get native
+function calling (the Responses API for openai/azure when enabled,
+Chat Completions otherwise), while gemini / vertexai / claude /
+grok use single-round text calls with the in-text tool-call
+convention. The SubAgentRunner methods themselves are not reused:
+they are bound to its role / permission / job machinery, so the
+equivalents here are written against the same SDK calls.
+
+Bounds: at most :data:`MAX_TOOL_TURNS` LLM rounds per method call
+and an overall :data:`EXECUTOR_TIMEOUT_SECONDS` wall clock.
+Cancellation is polled from the host ``ToolCallbacks``
+(``is_cancelled``) before every round and every tool dispatch, and
+is signalled by raising ``CancelledError``, which the runtime maps
+to ``CANCELLED``. No sub-agent job state is consulted.
+"""
+
+from __future__ import annotations
+
+import concurrent.futures
+import json
+import os
+import re
+import time
+from typing import Any, Optional
+
+from ..providers.util_providers import make_client
+from .skill_object_runtime import (
+    MethodExecutionRequest,
+    PromptExecutor,
+    _method_from_descriptor,
+    _snapshot_files_by_path,
+)
+
+# Bounds for one method call (design 10 PR4): a method may take
+# several tool rounds (the pr-watch / vup methods do), so the turn
+# budget is generous but finite, and the whole call has one wall
+# clock regardless of how the rounds are spent.
+MAX_TOOL_TURNS = 16
+EXECUTOR_TIMEOUT_SECONDS = 300
+
+# Providers whose clients are driven with single-round text calls
+# plus the in-text tool-call convention instead of native function
+# calling (the same split as the sub-agent runner).
+_COMPAT_PROVIDERS = frozenset({"gemini", "vertexai", "claude", "grok"})
+
+_COMPAT_CALL_RE = re.compile(r"(\w+)\s*\(\s*([^)]*)\s*\)")
+_COMPAT_ARG_RE = re.compile(
+    r'(\w+)\s*=\s*(?:"([^"]*)"|(\d+(?:\.\d+)?)|(True|False)|(None))'
+)
+_FENCED_JSON_RE = re.compile(r"```(?:json)?\s*(\{.*\})\s*```", re.DOTALL)
+
+
+def make_prompt_executor(callbacks: Any, store: Any = None) -> PromptExecutor:
+    """Build the production prompt executor bound to one host context.
+
+    ``callbacks`` is the current ``ToolCallbacks``: it creates the
+    LLM client (via ``providers.util_providers.make_client``) and
+    carries the host cancellation signal. ``store`` (the Session
+    Store, when available) lets the executor read the method's
+    pinned output / state-update schemas out of the instance
+    snapshot so the prompt can quote them; without it the prompt
+    falls back to the reply contract alone and the runtime's
+    validation still applies.
+    """
+
+    def _execute(request: MethodExecutionRequest) -> Any:
+        provider, client, model_name = make_client(callbacks)
+        schemas = _pinned_method_schemas(store, request)
+        return _run_method_call(
+            callbacks, request, provider, client, model_name, schemas
+        )
+
+    return _execute
+
+
+def _pinned_method_schemas(
+    store: Any, request: MethodExecutionRequest
+) -> Optional[tuple[Any, Any]]:
+    """The (output_schema, state_update_schema) pinned in the
+    instance snapshot for this request's method, or None when the
+    snapshot cannot be read (the prompt then steers by contract
+    text alone; the runtime validates regardless)."""
+    if store is None:
+        return None
+    try:
+        row = store.get_skill_object_instance(request.instance_id)
+        if not row:
+            return None
+        snapshot = row.get("snapshot") or {}
+        descriptor = next(
+            (
+                entry
+                for entry in snapshot.get("methods") or []
+                if entry.get("name") == request.method_name
+            ),
+            None,
+        )
+        if descriptor is None:
+            return None
+        method = _method_from_descriptor(descriptor, _snapshot_files_by_path(snapshot))
+    except Exception:
+        return None
+    return method.output_schema, method.state_update_schema
+
+
+# ------------------------------
+# Prompt
+# ------------------------------
+
+
+def _build_user_prompt(
+    request: MethodExecutionRequest,
+    schemas: Optional[tuple[Any, Any]],
+    *,
+    compat_tools: bool,
+) -> str:
+    parts = [
+        f"Skill: {request.skill_name}\nMethod: {request.method_name}",
+        "[Inputs]\n" + json.dumps(request.inputs, ensure_ascii=False, indent=2),
+        "[Current state]\n" + json.dumps(request.state, ensure_ascii=False, indent=2),
+    ]
+    if compat_tools and request.tools:
+        listed = ", ".join(f"`{name}`" for name in request.tools)
+        parts.append(
+            "[Available tools]\n"
+            f"Only these tools may be used: {listed}.\n"
+            "Request a tool by writing a call in the form "
+            'name(arg1="value", arg2=123) in your reply. The result '
+            "of each call is returned to you. All other tools are "
+            "denied."
+        )
+    contract = [
+        "[How to reply]",
+        "Carry out the method described in the system prompt, using "
+        "the inputs and the current state above. When the work is "
+        "done, reply with a single JSON object and nothing else:",
+        '{"result": <the method result>, "state_update": <the state update>}',
+    ]
+    if schemas is not None:
+        output_schema, state_update_schema = schemas
+        if output_schema is not None:
+            contract.append(
+                '"result" is required and must match this JSON Schema:\n'
+                + json.dumps(output_schema, ensure_ascii=False, indent=2)
+            )
+        if state_update_schema is not None:
+            contract.append(
+                'Include "state_update" only to change the instance '
+                "state; it must match this JSON Schema:\n"
+                + json.dumps(state_update_schema, ensure_ascii=False, indent=2)
+            )
+        else:
+            contract.append(
+                "This method does not declare a state update: omit "
+                '"state_update" from the reply.'
+            )
+    else:
+        contract.append(
+            '"result" is required and must match the method\'s output '
+            'schema. Include "state_update" only when the method '
+            "declares a state-update schema, and make it match that "
+            "schema."
+        )
+    parts.append("\n".join(contract))
+    return "\n\n".join(parts)
+
+
+# ------------------------------
+# Bounds, tools, output parsing
+# ------------------------------
+
+
+def _check_bounds(
+    callbacks: Any, deadline: float, request: MethodExecutionRequest
+) -> float:
+    """Poll cancellation and the wall clock; return seconds left.
+
+    Cancellation comes only from the host callbacks -- the one
+    signal that exists in a plain tool-call context."""
+    if callbacks is not None:
+        is_cancelled = getattr(callbacks, "is_cancelled", None)
+        if callable(is_cancelled) and is_cancelled():
+            raise concurrent.futures.CancelledError(
+                f"skill object method call cancelled: {request.method_name}"
+            )
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        raise TimeoutError(
+            f"skill object method {request.method_name!r} exceeded "
+            f"{EXECUTOR_TIMEOUT_SECONDS} seconds"
+        )
+    return remaining
+
+
+def _declared_tool_specs(declared: tuple[str, ...]) -> list[dict[str, Any]]:
+    """The live tool specs for EXACTLY the declared tool set (the
+    spec-filtering approach of the sub-agent's native path)."""
+    if not declared:
+        return []
+    from .. import tools as _tools_pkg
+
+    wanted = set(declared)
+    return [
+        spec
+        for spec in _tools_pkg.get_tool_specs()
+        if str(spec.get("function", {}).get("name", "")) in wanted
+    ]
+
+
+def _dispatch_tool(name: str, args: dict[str, Any]) -> str:
+    """Run one declared tool through the existing router, so the
+    policy / human_ask / Sandbox checks apply unchanged."""
+    from .. import tools as _tools_pkg
+
+    try:
+        return str(_tools_pkg.run_tool(name, args))
+    except Exception as exc:  # the router reports failures itself; backstop
+        return f"[tool error] {name}: {exc}"
+
+
+def _undeclared_tool_result(name: str, declared: tuple[str, ...]) -> str:
+    """The tool result for a call outside the declared set: it is
+    never dispatched; the model is told and may still finish."""
+    return json.dumps(
+        {
+            "status": "blocked",
+            "reason": "tool_not_declared",
+            "message": (
+                f"Tool {name!r} is not available in this method. "
+                "Declared tools: "
+                + (", ".join(declared) if declared else "(none)")
+                + "."
+            ),
+        },
+        ensure_ascii=False,
+    )
+
+
+def _extract_output(text: str) -> Any:
+    """Extract the contract JSON object from the model's final text.
+
+    Tries the whole text, then a fenced code block, then the
+    outermost brace span. Returns the parsed mapping when one is
+    found; otherwise returns the raw text and lets the runtime's
+    own output parsing report the failure.
+    """
+    candidate = (text or "").strip()
+    attempts = [candidate]
+    fenced = _FENCED_JSON_RE.search(candidate)
+    if fenced:
+        attempts.append(fenced.group(1))
+    start, end = candidate.find("{"), candidate.rfind("}")
+    if 0 <= start < end:
+        attempts.append(candidate[start : end + 1])
+    for attempt in attempts:
+        if not attempt:
+            continue
+        try:
+            parsed = json.loads(attempt)
+        except ValueError:
+            continue
+        if isinstance(parsed, dict):
+            return parsed
+    return text
+
+
+# ------------------------------
+# Provider rounds
+# ------------------------------
+
+
+def _call_chat_round(
+    client: Any,
+    model_name: str,
+    system_prompt: str,
+    messages: list[dict[str, Any]],
+    tool_specs: list[dict[str, Any]],
+    timeout: float,
+    provider: str,
+) -> tuple[str, list[dict[str, Any]]]:
+    """One Chat Completions round with native function calling
+    (the sub-agent's ``_call_openai_with_tools`` equivalent, minus
+    the sub-agent telemetry). Returns (text, tool calls)."""
+    kwargs: dict[str, Any] = {
+        "model": model_name,
+        "messages": [{"role": "system", "content": system_prompt}] + messages,
+    }
+    if tool_specs:
+        kwargs["tools"] = tool_specs
+        kwargs["tool_choice"] = "auto"
+    model_lower = str(model_name or "").lower()
+    modern = model_lower.startswith("gpt-5") or re.match(
+        r"^o[1-4](?:[-.]|$)", model_lower
+    )
+    kwargs["max_completion_tokens" if modern else "max_tokens"] = 4000
+    if not modern:
+        kwargs["temperature"] = 0.2
+    if timeout > 0:
+        kwargs["timeout"] = int(timeout)
+    response = client.chat.completions.create(**kwargs)
+    message = response.choices[0].message
+    calls: list[dict[str, Any]] = []
+    for call in getattr(message, "tool_calls", None) or []:
+        fn = getattr(call, "function", None)
+        calls.append(
+            {
+                "id": getattr(call, "id", ""),
+                "type": "function",
+                "function": {
+                    "name": getattr(fn, "name", ""),
+                    "arguments": getattr(fn, "arguments", "{}"),
+                },
+            }
+        )
+    return getattr(message, "content", None) or "", calls
+
+
+def _call_responses_round(
+    client: Any,
+    model_name: str,
+    system_prompt: str,
+    messages: list[dict[str, Any]],
+    tool_specs: list[dict[str, Any]],
+    timeout: float,
+    provider: str,
+) -> tuple[str, list[dict[str, Any]]]:
+    """One Responses API round (the sub-agent's
+    ``_call_responses_with_tools`` equivalent), reusing the shared
+    request builder / response parser."""
+    from ..providers.llm_openai_responses import build_responses_request
+    from ..providers.responses_common import parse_responses_response
+
+    instructions, input_items, response_tools = build_responses_request(
+        [{"role": "system", "content": system_prompt}] + messages,
+        send_tools_this_round=bool(tool_specs),
+        provider=provider,
+        tool_specs=tool_specs,
+    )
+    kwargs: dict[str, Any] = {
+        "model": model_name,
+        "instructions": instructions or system_prompt,
+        "input": input_items,
+        "tools": response_tools or [],
+    }
+    if timeout > 0:
+        kwargs["timeout"] = int(timeout)
+    response = client.responses.create(**kwargs)
+    text, _reasoning, calls, _response_id, _items = parse_responses_response(response)
+    return text or "", calls
+
+
+def _call_single_round(
+    provider: str,
+    client: Any,
+    model_name: str,
+    system_prompt: str,
+    user_prompt: str,
+    timeout: float,
+) -> str:
+    """One text-only round for the compat providers (the sub-agent's
+    ``_call_llm_single_round`` equivalent, text only)."""
+    max_tokens = 4000
+    try:
+        from ..llmcapa_util import clamp_max_tokens
+
+        max_tokens = clamp_max_tokens(max_tokens, model_name, provider)
+    except Exception:
+        pass
+
+    if provider in ("gemini", "vertexai"):
+        from google.genai import types as gemini_types
+
+        config_kw: dict[str, Any] = dict(
+            system_instruction=system_prompt,
+            temperature=0.2,
+            max_output_tokens=max_tokens,
+        )
+        try:
+            afc_cls = getattr(gemini_types, "AutomaticFunctionCallingConfig", None)
+            if afc_cls is not None:
+                config_kw["automatic_function_calling"] = afc_cls(disable=True)
+        except Exception:
+            pass
+        if timeout > 0:
+            config_kw["timeout"] = timeout
+        response = client.models.generate_content(
+            model=model_name,
+            contents=user_prompt,
+            config=gemini_types.GenerateContentConfig(**config_kw),
+        )
+        return response.text or ""
+
+    if provider == "claude":
+        kwargs: dict[str, Any] = dict(
+            model=model_name,
+            max_tokens=max_tokens,
+            system=system_prompt,
+            messages=[{"role": "user", "content": user_prompt}],
+            temperature=0.2,
+        )
+        if timeout > 0:
+            kwargs["timeout"] = int(timeout)
+        response = client.messages.create(**kwargs)
+        for block in getattr(response, "content", None) or []:
+            text = getattr(block, "text", None)
+            if text:
+                return text
+        return ""
+
+    kwargs: dict[str, Any] = dict(
+        model=model_name,
+        messages=[
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ],
+    )
+    from ..llmcapa_util import (
+        openai_is_reasoning_model,
+        openai_uses_max_completion_tokens,
+    )
+
+    if not openai_is_reasoning_model(model_name, provider):
+        kwargs["temperature"] = 0.2
+    if openai_uses_max_completion_tokens(model_name, provider):
+        kwargs["max_completion_tokens"] = max_tokens
+    else:
+        kwargs["max_tokens"] = max_tokens
+    if timeout > 0:
+        kwargs["timeout"] = int(timeout)
+    response = client.chat.completions.create(**kwargs)
+    return response.choices[0].message.content or ""
+
+
+def _parse_compat_tool_calls(text: str) -> list[tuple[str, dict[str, Any]]]:
+    """Parse the in-text tool-call convention used for providers
+    without native function calling (the sub-agent compat format):
+    ``name(arg1="value", arg2=123)``. Each distinct call signature
+    is parsed once."""
+    seen: set[str] = set()
+    parsed: list[tuple[str, dict[str, Any]]] = []
+    for match in _COMPAT_CALL_RE.finditer(text or ""):
+        tool_name = match.group(1)
+        args_str = match.group(2)
+        signature = f"{tool_name}({args_str.strip()})"
+        if signature in seen:
+            continue
+        seen.add(signature)
+        args: dict[str, Any] = {}
+        for arg_match in _COMPAT_ARG_RE.finditer(args_str):
+            key = arg_match.group(1)
+            if arg_match.group(2) is not None:
+                args[key] = arg_match.group(2)
+            elif arg_match.group(3) is not None:
+                raw_num = arg_match.group(3)
+                args[key] = int(raw_num) if "." not in raw_num else float(raw_num)
+            elif arg_match.group(4) is not None:
+                args[key] = arg_match.group(4) == "True"
+            elif arg_match.group(5) is not None:
+                args[key] = None
+        parsed.append((tool_name, args))
+    return parsed
+
+
+# ------------------------------
+# Loops
+# ------------------------------
+
+
+def _run_method_call(
+    callbacks: Any,
+    request: MethodExecutionRequest,
+    provider: str,
+    client: Any,
+    model_name: str,
+    schemas: Optional[tuple[Any, Any]],
+) -> Any:
+    deadline = time.monotonic() + EXECUTOR_TIMEOUT_SECONDS
+    compat = provider in _COMPAT_PROVIDERS
+    user_prompt = _build_user_prompt(request, schemas, compat_tools=compat)
+    if compat:
+        return _run_compat_loop(
+            callbacks, request, provider, client, model_name, user_prompt, deadline
+        )
+    return _run_native_loop(
+        callbacks, request, provider, client, model_name, user_prompt, deadline
+    )
+
+
+def _run_native_loop(
+    callbacks: Any,
+    request: MethodExecutionRequest,
+    provider: str,
+    client: Any,
+    model_name: str,
+    user_prompt: str,
+    deadline: float,
+) -> Any:
+    declared = tuple(request.tools)
+    tool_specs = _declared_tool_specs(declared)
+    use_responses = (
+        provider in ("openai", "azure")
+        and hasattr(client, "responses")
+        and (
+            str(os.environ.get("UAGENT_RESPONSES", "") or "").strip().lower()
+            in {"1", "true", "yes", "on"}
+            or str(os.environ.get("UAGENT_REASONING", "") or "").strip() != ""
+        )
+    )
+    messages: list[dict[str, Any]] = [{"role": "user", "content": user_prompt}]
+    for _turn in range(MAX_TOOL_TURNS):
+        remaining = _check_bounds(callbacks, deadline, request)
+        if use_responses:
+            text, calls = _call_responses_round(
+                client,
+                model_name,
+                request.body,
+                messages,
+                tool_specs,
+                remaining,
+                provider,
+            )
+        else:
+            text, calls = _call_chat_round(
+                client,
+                model_name,
+                request.body,
+                messages,
+                tool_specs,
+                remaining,
+                provider,
+            )
+        if not calls:
+            return _extract_output(text)
+        messages.append(
+            {"role": "assistant", "content": text or None, "tool_calls": calls}
+        )
+        for call in calls:
+            fn = call.get("function", {}) if isinstance(call, dict) else {}
+            name = str(fn.get("name") or "")
+            try:
+                args = json.loads(fn.get("arguments") or "{}")
+            except (TypeError, ValueError):
+                args = {}
+            if not isinstance(args, dict):
+                args = {}
+            _check_bounds(callbacks, deadline, request)
+            if name not in declared:
+                result_text = _undeclared_tool_result(name, declared)
+            else:
+                result_text = _dispatch_tool(name, args)
+            messages.append(
+                {
+                    "role": "tool",
+                    "tool_call_id": call.get("id", ""),
+                    "content": result_text,
+                }
+            )
+    raise RuntimeError(
+        f"skill object method {request.method_name!r} did not finish "
+        f"within {MAX_TOOL_TURNS} tool turns"
+    )
+
+
+def _run_compat_loop(
+    callbacks: Any,
+    request: MethodExecutionRequest,
+    provider: str,
+    client: Any,
+    model_name: str,
+    user_prompt: str,
+    deadline: float,
+) -> Any:
+    declared = tuple(request.tools)
+    conversation = user_prompt
+    for _turn in range(MAX_TOOL_TURNS):
+        remaining = _check_bounds(callbacks, deadline, request)
+        raw = _call_single_round(
+            provider,
+            client,
+            model_name,
+            request.body,
+            conversation,
+            remaining,
+        )
+        parsed = _parse_compat_tool_calls(raw)
+        if not parsed:
+            return _extract_output(raw)
+        conversation += f"\n\n[Your response]:\n{raw}\n"
+        for name, args in parsed:
+            _check_bounds(callbacks, deadline, request)
+            if name not in declared:
+                conversation += (
+                    f"\n[tool:{name} blocked]\n"
+                    f"{_undeclared_tool_result(name, declared)}\n"
+                )
+            else:
+                result_text = _dispatch_tool(name, args)
+                conversation += f"\n[tool:{name} result]\n{result_text}\n"
+    raise RuntimeError(
+        f"skill object method {request.method_name!r} did not finish "
+        f"within {MAX_TOOL_TURNS} tool turns"
+    )
