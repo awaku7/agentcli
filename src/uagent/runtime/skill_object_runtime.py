@@ -1448,8 +1448,14 @@ class SkillObjectRuntime:
             raise SkillObjectError(
                 ERROR_METHOD_FAILED, "executor output is missing 'result'"
             )
-        state_update = raw.get("state_update")
-        if state_update is not None and not isinstance(state_update, dict):
+        # An omitted ``state_update`` means "no state change"; an
+        # explicitly present one (including ``null``) is a supplied
+        # update and must be a JSON object, so it can be validated
+        # against the method's state_update_schema (design 5.1).
+        if "state_update" not in raw:
+            return raw["result"], None
+        state_update = raw["state_update"]
+        if not isinstance(state_update, dict):
             raise SkillObjectError(
                 ERROR_METHOD_FAILED, "'state_update' is not a JSON object"
             )

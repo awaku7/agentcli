@@ -339,6 +339,22 @@ def test_call_state_update_without_declared_schema_rejected(tmp_path):
     assert runtime.get_state(instance_id).state["count"] == 0
 
 
+def test_call_explicit_null_state_update_rejected(tmp_path):
+    # An explicit ``null`` is a supplied state_update, not an omitted
+    # one: it must not skip validation (design 5.1).
+    def executor(request):
+        return {"result": {"count": 0}, "state_update": None}
+
+    _store, runtime, instance_id = _counter_instance(tmp_path, executor)
+    with pytest.raises(SkillObjectError) as excinfo:
+        runtime.call(instance_id, "bump", {"by": 1})
+    assert excinfo.value.code == ERROR_METHOD_FAILED
+    view = runtime.get_state(instance_id)
+    assert view.state == {"count": 0, "note": None, "label": "init"}
+    assert view.state_revision == 1
+    assert view.status == "created"  # a failed call does not activate
+
+
 def test_call_state_update_violating_state_schema_keeps_state(tmp_path):
     # The update matches the method's state_update_schema (any
     # integer count), but the merged state must ALSO satisfy
