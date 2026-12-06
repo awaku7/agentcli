@@ -1615,6 +1615,129 @@ def test_object_state_add_defs_ref_same_directory_accepted(
     assert result.definition.state_initial == {"count": 0, "label": 5}
 
 
+def _anchor_parent(skills_root: Path, name: str = "anchor-parent") -> None:
+    _write_skill(
+        skills_root,
+        name,
+        manifest=_manifest(
+            state={
+                "schema": "references/state.schema.json",
+                "initial": {"count": 0},
+            }
+        ),
+        files={
+            "references/state.schema.json": json.dumps(
+                {
+                    "type": "object",
+                    "properties": {"count": {"type": "integer"}},
+                    "required": ["count"],
+                    "$defs": {"int_value": {"type": "integer", "$anchor": "value"}},
+                }
+            )
+        },
+    )
+
+
+def test_object_state_add_anchor_collision_rejected(skills_root: Path) -> None:
+    # The parent anchors an integer definition as "value"; the child
+    # adds a differently named string definition carrying the same
+    # anchor and a property referencing #value. Merged into one
+    # document, the child's reference would bind the parent's integer
+    # definition, so the integer initial 2 would pass against the
+    # child's own string contract. The collision is a definition
+    # conflict instead.
+    _anchor_parent(skills_root)
+    child = _write_skill(
+        skills_root,
+        "anchor-child",
+        manifest=_manifest(
+            extends="anchor-parent",
+            state={
+                "add": {
+                    "schema": "references/add.schema.json",
+                    "initial": {"label": 2},
+                }
+            },
+        ),
+        files={
+            "references/add.schema.json": json.dumps(
+                {
+                    "type": "object",
+                    "properties": {"label": {"$ref": "#value"}},
+                    "$defs": {"text_value": {"type": "string", "$anchor": "value"}},
+                }
+            )
+        },
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is False
+    assert "state_schema_definition_conflict" in _codes(result)
+
+
+def test_object_state_add_anchor_identical_accepted(skills_root: Path) -> None:
+    # The same anchor name on a canonically identical subschema is
+    # the same definition under another entry name: it merges fine.
+    _anchor_parent(skills_root)
+    child = _write_skill(
+        skills_root,
+        "anchor-same-child",
+        manifest=_manifest(
+            extends="anchor-parent",
+            state={
+                "add": {
+                    "schema": "references/add.schema.json",
+                    "initial": {"label": 3},
+                }
+            },
+        ),
+        files={
+            "references/add.schema.json": json.dumps(
+                {
+                    "type": "object",
+                    "properties": {"label": {"$ref": "#value"}},
+                    "$defs": {"other_value": {"type": "integer", "$anchor": "value"}},
+                }
+            )
+        },
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is True, result.issues
+    assert result.definition.state_initial == {"count": 0, "label": 3}
+
+
+def test_object_state_add_anchor_distinct_names_accepted(
+    skills_root: Path,
+) -> None:
+    # Anchors declared under different names on the two sides do
+    # not collide.
+    _anchor_parent(skills_root)
+    child = _write_skill(
+        skills_root,
+        "anchor-distinct-child",
+        manifest=_manifest(
+            extends="anchor-parent",
+            state={
+                "add": {
+                    "schema": "references/add.schema.json",
+                    "initial": {"label": "x"},
+                }
+            },
+        ),
+        files={
+            "references/add.schema.json": json.dumps(
+                {
+                    "type": "object",
+                    "properties": {"label": {"$ref": "#text"}},
+                    "$defs": {"text_value": {"type": "string", "$anchor": "text"}},
+                }
+            )
+        },
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is True, result.issues
+    assert result.definition.state_initial == {"count": 0, "label": "x"}
+
+
 def test_object_void_state_update_override_honoured(skills_root: Path) -> None:
     _write_skill(
         skills_root,

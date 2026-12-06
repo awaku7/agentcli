@@ -1338,6 +1338,68 @@ def _check_state_add_defs_ref_bindings(
                 )
 
 
+def _schema_anchors(doc: Any) -> dict[str, Any]:
+    """Anchor name -> canonical form of the subschema carrying it,
+    for every ``$anchor`` / ``$dynamicAnchor`` declared anywhere in
+    the document. The first declaration of a name wins, mirroring
+    :func:`_find_anchor_subschema`; anchors inside data values are
+    data, not declarations, and are not collected."""
+    anchors: dict[str, Any] = {}
+    stack = [doc]
+    while stack:
+        node = stack.pop()
+        if isinstance(node, dict):
+            for key in ("$anchor", "$dynamicAnchor"):
+                name = node.get(key)
+                if isinstance(name, str) and name and name not in anchors:
+                    anchors[name] = _canonical_json(node)
+            stack.extend(_schema_position_children(node))
+        elif isinstance(node, list):
+            stack.extend(node)
+    return anchors
+
+
+def _check_state_add_anchor_collisions(
+    resolver: _Resolver,
+    parent_schema: Any,
+    add_schema: Any,
+    *,
+    location: str,
+) -> None:
+    """Reject ``$anchor`` name collisions across the additions merge.
+
+    The additions merge combines the parent and additions state
+    schemas into one document, where an anchor name binds a single
+    subschema. If both documents declare the same anchor name on
+    canonically different subschemas -- under any entry names, not
+    only ``$defs`` -- fragment-only references written against the
+    additions document would silently bind the parent's definition
+    instead (and vice versa). That is a definition conflict, like a
+    redefined ``$defs`` entry; the same anchor on canonically
+    identical subschemas is the same definition and merges fine.
+    Only the as-written pass reports, mirroring
+    :func:`_check_state_add_defs_ref_bindings`: a recorded issue
+    already fails the validation, so the resolver-less
+    validation-form merge cannot undo the rejection.
+    """
+    if not isinstance(parent_schema, dict) or not isinstance(add_schema, dict):
+        return
+    parent_anchors = _schema_anchors(parent_schema)
+    if not parent_anchors:
+        return
+    for name, add_form in _schema_anchors(add_schema).items():
+        if name in parent_anchors and parent_anchors[name] != add_form:
+            resolver.error(
+                "state_schema_definition_conflict",
+                f"state additions must not declare $anchor '{name}' "
+                "with a different definition than the parent state "
+                "schema; merged into one document, references to "
+                "that anchor would bind the parent's definition "
+                "(additions may only add)",
+                location,
+            )
+
+
 def _merge_state_schemas(
     parent: Any,
     additions: Any,
@@ -2044,6 +2106,12 @@ def _resolve_state(
         parent_path,
         add_schema,
         add_path,
+        location="state.add.schema",
+    )
+    _check_state_add_anchor_collisions(
+        resolver,
+        parent_schema,
+        add_schema,
         location="state.add.schema",
     )
     merged_schema = _merge_state_schemas(
