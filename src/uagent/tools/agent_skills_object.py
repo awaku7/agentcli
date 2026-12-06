@@ -1338,13 +1338,13 @@ def _check_state_add_defs_ref_bindings(
                 )
 
 
-def _schema_anchors(doc: Any) -> dict[str, Any]:
-    """Anchor name -> canonical form of the subschema carrying it,
-    for every ``$anchor`` / ``$dynamicAnchor`` declared anywhere in
-    the document. The first declaration of a name wins, mirroring
-    :func:`_find_anchor_subschema`; anchors inside data values are
-    data, not declarations, and are not collected."""
-    anchors: dict[str, Any] = {}
+def _schema_anchors(doc: Any) -> dict[str, tuple[Any, Any]]:
+    """Anchor name -> (canonical form, subschema) for the subschema
+    carrying it, for every ``$anchor`` / ``$dynamicAnchor`` declared
+    anywhere in the document. The first declaration of a name wins,
+    mirroring :func:`_find_anchor_subschema`; anchors inside data
+    values are data, not declarations, and are not collected."""
+    anchors: dict[str, tuple[Any, Any]] = {}
     stack = [doc]
     while stack:
         node = stack.pop()
@@ -1352,7 +1352,7 @@ def _schema_anchors(doc: Any) -> dict[str, Any]:
             for key in ("$anchor", "$dynamicAnchor"):
                 name = node.get(key)
                 if isinstance(name, str) and name and name not in anchors:
-                    anchors[name] = _canonical_json(node)
+                    anchors[name] = (_canonical_json(node), node)
             stack.extend(_schema_position_children(node))
         elif isinstance(node, list):
             stack.extend(node)
@@ -1362,7 +1362,9 @@ def _schema_anchors(doc: Any) -> dict[str, Any]:
 def _check_state_add_anchor_collisions(
     resolver: _Resolver,
     parent_schema: Any,
+    parent_path: Optional[str],
     add_schema: Any,
+    add_path: Optional[str],
     *,
     location: str,
 ) -> None:
@@ -1377,18 +1379,31 @@ def _check_state_add_anchor_collisions(
     instead (and vice versa). That is a definition conflict, like a
     redefined ``$defs`` entry; the same anchor on canonically
     identical subschemas is the same definition and merges fine.
-    Only the as-written pass reports, mirroring
-    :func:`_check_state_add_defs_ref_bindings`: a recorded issue
-    already fails the validation, so the resolver-less
-    validation-form merge cannot undo the rejection.
+    One exception mirrors :func:`_check_state_add_defs_ref_bindings`:
+    canonically identical anchored subschemas that contain a
+    reference are only textually identical -- when the two schemas
+    live in different directories, the reference binds a different
+    file on each side, so the comparison itself is a conflict.
+    Same-directory pairs keep the text comparison. Only the
+    as-written pass reports: a recorded issue already fails the
+    validation, so the resolver-less validation-form merge cannot
+    undo the rejection.
     """
     if not isinstance(parent_schema, dict) or not isinstance(add_schema, dict):
         return
     parent_anchors = _schema_anchors(parent_schema)
     if not parent_anchors:
         return
-    for name, add_form in _schema_anchors(add_schema).items():
-        if name in parent_anchors and parent_anchors[name] != add_form:
+    cross_directory = False
+    if parent_path is not None and add_path is not None:
+        parent_dir = os.path.dirname(os.path.realpath(parent_path))
+        add_dir = os.path.dirname(os.path.realpath(add_path))
+        cross_directory = os.path.normcase(parent_dir) != os.path.normcase(add_dir)
+    for name, (add_form, add_node) in _schema_anchors(add_schema).items():
+        if name not in parent_anchors:
+            continue
+        parent_form, parent_node = parent_anchors[name]
+        if parent_form != add_form:
             resolver.error(
                 "state_schema_definition_conflict",
                 f"state additions must not declare $anchor '{name}' "
@@ -1396,6 +1411,19 @@ def _check_state_add_anchor_collisions(
                 "schema; merged into one document, references to "
                 "that anchor would bind the parent's definition "
                 "(additions may only add)",
+                location,
+            )
+        elif cross_directory and (
+            _value_contains_ref(parent_node) or _value_contains_ref(add_node)
+        ):
+            resolver.error(
+                "state_schema_definition_conflict",
+                f"state additions must not declare $anchor '{name}' "
+                "with a definition containing a reference; the parent "
+                "and additions state schemas live in different "
+                "directories, so the same reference text binds a "
+                "different definition on each side (additions may "
+                "only add)",
                 location,
             )
 
@@ -2111,7 +2139,9 @@ def _resolve_state(
     _check_state_add_anchor_collisions(
         resolver,
         parent_schema,
+        parent_path,
         add_schema,
+        add_path,
         location="state.add.schema",
     )
     merged_schema = _merge_state_schemas(

@@ -1705,6 +1705,125 @@ def test_object_state_add_anchor_identical_accepted(skills_root: Path) -> None:
     assert result.definition.state_initial == {"count": 0, "label": 3}
 
 
+def test_object_state_add_anchor_ref_across_directories_rejected(
+    skills_root: Path,
+) -> None:
+    # The parent anchors $defs.a as "value" with {"$ref": "type.json"}
+    # and the child anchors a differently named $defs.b with the
+    # canonically identical text, but the two schemas live in
+    # different skill directories, so the reference binds a different
+    # type.json on each side (integer beside the parent, string
+    # beside the child). Text comparison would call the anchored
+    # definitions identical and the merged schema would keep the
+    # parent's binding: the child's label, declared against its own
+    # string contract via #value, would be validated against the
+    # parent's integer one and an integer initial would pass. The
+    # differently named entries bypass the same-name $defs binding
+    # check, so the anchor check rejects the comparison itself as a
+    # definition conflict.
+    _write_skill(
+        skills_root,
+        "anchor-ref-bind-parent",
+        manifest=_manifest(
+            state={
+                "schema": "references/state.schema.json",
+                "initial": {"count": 0},
+            }
+        ),
+        files={
+            "references/state.schema.json": json.dumps(
+                {
+                    "type": "object",
+                    "properties": {"count": {"type": "integer"}},
+                    "required": ["count"],
+                    "$defs": {"a": {"$anchor": "value", "$ref": "type.json"}},
+                }
+            ),
+            "references/type.json": json.dumps({"type": "integer"}),
+        },
+    )
+    child = _write_skill(
+        skills_root,
+        "anchor-ref-bind-child",
+        manifest=_manifest(
+            extends="anchor-ref-bind-parent",
+            state={
+                "add": {
+                    "schema": "references/add.schema.json",
+                    "initial": {"label": 5},
+                }
+            },
+        ),
+        files={
+            "references/add.schema.json": json.dumps(
+                {
+                    "type": "object",
+                    "properties": {"label": {"$ref": "#value"}},
+                    "$defs": {"b": {"$anchor": "value", "$ref": "type.json"}},
+                }
+            ),
+            "references/type.json": json.dumps({"type": "string"}),
+        },
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is False
+    assert "state_schema_definition_conflict" in _codes(result)
+
+
+def test_object_state_add_anchor_ref_same_directory_accepted(
+    skills_root: Path,
+) -> None:
+    # Same directory on both sides: the parent state schema file
+    # sits in the nested child skill's references folder, beside
+    # the child's own additions schema, so the identical anchored
+    # reference text binds the same type.json and the text
+    # comparison stands.
+    _write_skill(
+        skills_root,
+        "anchor-ref-samedir-parent",
+        manifest=_manifest(
+            state={
+                "schema": "anchor-ref-samedir-child/references/parent-state.schema.json",
+                "initial": {"count": 0},
+            }
+        ),
+    )
+    child = _write_skill(
+        skills_root / "anchor-ref-samedir-parent",
+        "anchor-ref-samedir-child",
+        manifest=_manifest(
+            extends="anchor-ref-samedir-parent",
+            state={
+                "add": {
+                    "schema": "references/add.schema.json",
+                    "initial": {"label": 5},
+                }
+            },
+        ),
+        files={
+            "references/parent-state.schema.json": json.dumps(
+                {
+                    "type": "object",
+                    "properties": {"count": {"type": "integer"}},
+                    "required": ["count"],
+                    "$defs": {"a": {"$anchor": "value", "$ref": "type.json"}},
+                }
+            ),
+            "references/add.schema.json": json.dumps(
+                {
+                    "type": "object",
+                    "properties": {"label": {"$ref": "#value"}},
+                    "$defs": {"b": {"$anchor": "value", "$ref": "type.json"}},
+                }
+            ),
+            "references/type.json": json.dumps({"type": "integer"}),
+        },
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is True, result.issues
+    assert result.definition.state_initial == {"count": 0, "label": 5}
+
+
 def test_object_state_add_anchor_distinct_names_accepted(
     skills_root: Path,
 ) -> None:
