@@ -598,3 +598,77 @@ def test_executor_prompt_quotes_pinned_schemas(tmp_path, monkeypatch):
     assert '"text"' in user_prompt
     assert '"greetings"' in user_prompt
     store.close()
+
+
+# ------------------------------
+# (i) Declared on-demand tools are loaded before specs are read
+# ------------------------------
+
+
+def test_declared_tool_specs_loads_missing_declared_tool(monkeypatch):
+    spec = {
+        "type": "function",
+        "function": {
+            "name": "file_exists",
+            "description": "Check a path exists.",
+            "parameters": {"type": "object", "properties": {}},
+        },
+    }
+    loaded: set[str] = set()
+    enable_calls: list[str] = []
+
+    def fake_get_tool_specs():
+        return [spec] if "file_exists" in loaded else []
+
+    def fake_enable_single_tool(name):
+        enable_calls.append(name)
+        loaded.add(name)
+        return True
+
+    monkeypatch.setattr("uagent.tools.get_tool_specs", fake_get_tool_specs)
+    monkeypatch.setattr(
+        "uagent.tools._tool_load_util.enable_single_tool",
+        fake_enable_single_tool,
+    )
+    monkeypatch.setattr(skill_object_executor, "_sandbox_specs_active", lambda: False)
+
+    specs = skill_object_executor._declared_tool_specs(("file_exists",))
+
+    assert [s["function"]["name"] for s in specs] == ["file_exists"]
+    assert enable_calls == ["file_exists"]
+    # Already visible on the next call: no redundant load attempt.
+    skill_object_executor._declared_tool_specs(("file_exists",))
+    assert enable_calls == ["file_exists"]
+
+
+def test_declared_tool_specs_skips_loading_in_sandbox_mode(monkeypatch):
+    enable_calls: list[str] = []
+    monkeypatch.setattr("uagent.tools.get_tool_specs", lambda: [])
+    monkeypatch.setattr(
+        "uagent.tools._tool_load_util.enable_single_tool",
+        lambda name: enable_calls.append(name) or True,
+    )
+    monkeypatch.setattr(skill_object_executor, "_sandbox_specs_active", lambda: True)
+
+    assert skill_object_executor._declared_tool_specs(("file_exists",)) == []
+    assert enable_calls == []
+
+
+def test_declared_tool_specs_real_registry_loads_file_exists():
+    # Regression (Codex round 3): with the real registry, a declared
+    # on-demand tool is absent from get_tool_specs() until loaded --
+    # acquiring a lease alone does not surface its schema.
+    from uagent.tools._tool_load_util import (
+        _LOADED_SINGLE_TOOLS,
+        acquire_tool_lease,
+        disable_single_tool,
+    )
+
+    was_loaded = "file_exists" in _LOADED_SINGLE_TOOLS
+    try:
+        assert acquire_tool_lease("file_exists", "inst-regression")
+        specs = skill_object_executor._declared_tool_specs(("file_exists",))
+        assert [s["function"]["name"] for s in specs] == ["file_exists"]
+    finally:
+        if not was_loaded:
+            disable_single_tool("file_exists")

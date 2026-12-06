@@ -227,17 +227,66 @@ def _check_bounds(
 
 def _declared_tool_specs(declared: tuple[str, ...]) -> list[dict[str, Any]]:
     """The live tool specs for EXACTLY the declared tool set (the
-    spec-filtering approach of the sub-agent's native path)."""
+    spec-filtering approach of the sub-agent's native path).
+
+    Declared tools are on-demand: on a fresh Chat Completions
+    session they are absent from ``get_tool_specs()`` until loaded,
+    and the runtime's lease only reference-counts them -- it does
+    not load them. Load each missing declared tool the same way
+    ``tool_load`` / ``skills_load`` do, best-effort: a tool that
+    cannot load stays absent, and dispatching it fails in
+    ``run_tool`` as before. In Sandbox mode the spec list is the
+    worker's static set and host plugins must never load, so the
+    load step is skipped there (same guard as ``get_tool_specs``).
+    """
     if not declared:
         return []
     from .. import tools as _tools_pkg
 
     wanted = set(declared)
+    specs = _tools_pkg.get_tool_specs()
+    visible = {
+        str(spec.get("function", {}).get("name", ""))
+        for spec in specs
+        if isinstance(spec, dict)
+    }
+    missing = sorted(wanted - visible)
+    if missing and not _sandbox_specs_active():
+        try:
+            from ..tools._tool_load_util import enable_single_tool
+
+            for name in missing:
+                try:
+                    enable_single_tool(name)
+                except Exception:
+                    pass
+        except Exception:
+            pass
+        specs = _tools_pkg.get_tool_specs()
     return [
         spec
-        for spec in _tools_pkg.get_tool_specs()
-        if str(spec.get("function", {}).get("name", "")) in wanted
+        for spec in specs
+        if isinstance(spec, dict)
+        and str(spec.get("function", {}).get("name", "")) in wanted
     ]
+
+
+def _sandbox_specs_active() -> bool:
+    """True when ``get_tool_specs()`` serves the Sandbox worker's
+    static spec set (host plugins must not be loaded then)."""
+    try:
+        from ..runtime.execution_broker import (
+            SecurityProfile,
+            current_profile,
+            current_sandbox_enabled,
+        )
+
+        return (
+            current_profile() in {SecurityProfile.LOCAL_TRUSTED, SecurityProfile.REMOTE}
+            and current_sandbox_enabled()
+        )
+    except Exception:
+        return False
 
 
 def _dispatch_tool(name: str, args: dict[str, Any]) -> str:
