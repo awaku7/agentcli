@@ -338,6 +338,11 @@ class ScheckWorker(QtCore.QObject):
                     _instructions.resolve_pending_instructions_via_prompt(
                         self.messages, core=core
                     )
+                    initial_prompt = _instructions.consume_pending_initial_prompt()
+                    if initial_prompt:
+                        core.event_queue.put(
+                            {"kind": "gui_user", "text": initial_prompt}
+                        )
             except Exception:
                 pass
 

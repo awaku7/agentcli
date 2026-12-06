@@ -87,6 +87,7 @@ class WebRoom:
         # history for LLM
         self.history: list[dict[str, Any]] = []
         self.history_initialized = False
+        self.pending_initial_prompt = ""
         self.portable_history: list[dict[str, Any]] = []
         self.image_session: Optional[dict[str, Any]] = None
 

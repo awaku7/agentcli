@@ -118,6 +118,63 @@ def test_resolve_all_and_skip(monkeypatch, workdir):
     assert any("claude body" in c for c in contents)
 
 
+def test_free_form_reply_becomes_first_task_without_loading_files(monkeypatch, workdir):
+    monkeypatch.setattr(sys, "stdin", _Tty())
+    ri.load_project_instruction_files(workdir=str(workdir), defer_prompt=True)
+
+    prompt = ri.resolve_pending_instructions("Summarize the project structure")
+
+    assert prompt == "Summarize the project structure"
+    assert ri.wait_for_resolved_contents() == []
+
+
+def test_cli_queues_free_form_reply_as_first_user_turn(monkeypatch, workdir):
+    import queue
+
+    from uagent import core
+    from uagent.cli_impl import stdin_loop
+
+    monkeypatch.setattr(sys, "stdin", _Tty())
+    ri.load_project_instruction_files(workdir=str(workdir), defer_prompt=True)
+    events: queue.Queue = queue.Queue()
+    monkeypatch.setattr(core, "event_queue", events)
+    monkeypatch.setattr(stdin_loop, "_get_console_view", lambda: None)
+    monkeypatch.setattr(
+        "builtins.input", lambda _prompt: "Summarize the project structure"
+    )
+
+    stdin_loop._resolve_deferred_instruction_prompt()
+
+    event = events.get_nowait()
+    assert event == {
+        "kind": "user",
+        "text": "Summarize the project structure",
+    }
+    assert ri.wait_for_resolved_contents() == []
+
+
+def test_plain_language_answers_and_free_text_prompt(monkeypatch, workdir):
+    monkeypatch.setattr(sys, "stdin", _Tty())
+    ri.load_project_instruction_files(workdir=str(workdir), defer_prompt=True)
+    ri.resolve_pending_instructions("はい、読み込んでください")
+    assert len(ri.wait_for_resolved_contents()) == 2
+
+    seen_message = ""
+
+    def ask(message):
+        nonlocal seen_message
+        seen_message = message
+        return '{"d":{"user_reply":"いいえ、今回は読み込まないで"}}'
+
+    monkeypatch.setattr(ri, "_ask_user_hook", ask)
+    selected = ri._prompt_user_web(
+        ri._find_instruction_files(str(workdir)), workdir=str(workdir)
+    )
+    assert selected == []
+    assert "enter your first task" in seen_message
+    assert ri.consume_pending_initial_prompt() == ""
+
+
 def test_resolve_without_answer_loads_nothing(monkeypatch, workdir):
     monkeypatch.setattr(sys, "stdin", _Tty())
     ri.load_project_instruction_files(workdir=str(workdir), defer_prompt=True)

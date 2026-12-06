@@ -414,20 +414,19 @@ def stdin_loop(*, hook_runner=None) -> None:
 
 
 def _resolve_deferred_instruction_prompt() -> None:
-    """Ask the deferred instruction-file selection inside the view.
+    """Resolve instruction loading or capture an initial free-form task.
 
     Startup only discovered the files (see runtime_instructions);
-    the console view is the first surface able to present the
-    choice, so the loop asks here, before reading its first regular
-    line. The main loop waits for this resolution before running
-    the first turn. Any failure or EOF resolves as "load none",
-    matching the old startup prompt.
+    the console view asks whether to load them before reading the
+    first regular line. A non yes/no response becomes the first user
+    task, and the main loop waits for this resolution before running it.
     """
     from ..runtime import runtime_instructions as _instructions
 
     if not _instructions.has_pending_instructions():
         return
     answer: str | None = None
+    initial_prompt = None
     try:
         question = _instructions.pending_question_text()
         view = _get_console_view()
@@ -447,7 +446,9 @@ def _resolve_deferred_instruction_prompt() -> None:
     except Exception:
         answer = None
     finally:
-        _instructions.resolve_pending_instructions(answer)
+        initial_prompt = _instructions.resolve_pending_instructions(answer)
+    if initial_prompt:
+        core.event_queue.put({"kind": "user", "text": initial_prompt})
 
 
 def _stdin_loop_impl(*, hook_runner=None) -> None:

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 import threading
 from dataclasses import dataclass, field
@@ -33,6 +34,7 @@ _pending_insert_index: int | None = None
 _deferral_armed = False
 _resolved_contents: list[str] = []
 _resolution_event = threading.Event()
+_initial_prompt_context = threading.local()
 
 # Host-provided ask hook: Web/GUI registers a callable(message: str) -> str JSON.
 # Avoid importing uagent.web from here (circular import during bootstrap).
@@ -266,14 +268,14 @@ def _parse_selection_answer(
     answer: str, candidates: list[InstructionCandidate]
 ) -> list[InstructionCandidate]:
     """Parse user reply into selected candidates."""
-    text = (answer or "").strip().lower()
-    if text in ("n", "no", "skip", "none", ""):
+    answer_kind = _selection_answer_kind(answer)
+    if answer_kind == "skip" or not (answer or "").strip():
         return []
-    if text in ("all", "a", "y", "yes"):
+    if answer_kind == "load":
         return list(candidates)
 
     selected: list[InstructionCandidate] = []
-    for token in text.replace(",", " ").split():
+    for token in (answer or "").lower().replace(",", " ").replace("，", " ").split():
         try:
             idx = int(token) - 1
             if 0 <= idx < len(candidates):
@@ -281,6 +283,71 @@ def _parse_selection_answer(
         except ValueError:
             pass
     return selected
+
+
+def _selection_answer_kind(answer: str | None) -> str | None:
+    """Return the explicit yes/no intent, or None for an ordinary task prompt."""
+    text = (answer or "").strip().lower()
+    if not text:
+        return "skip"
+
+    compact = re.sub(r"[\s、，。.!！?？]+", "", text)
+    if compact in {
+        "n",
+        "no",
+        "nope",
+        "skip",
+        "none",
+        "いいえ",
+        "不要",
+        "スキップ",
+        "読み込まない",
+        "読み込まないで",
+        "読み込まなくていい",
+        "いいえ今回は読み込まないで",
+        "読み込み不要",
+        "今回は不要",
+        "don'tload",
+        "donotload",
+    }:
+        return "skip"
+    if compact in {
+        "y",
+        "yes",
+        "yep",
+        "yeah",
+        "sure",
+        "ok",
+        "okay",
+        "all",
+        "a",
+        "はい",
+        "はいお願いします",
+        "はい読み込んでください",
+        "はい読み込む",
+        "お願いします",
+        "読み込む",
+        "読み込んで",
+        "読み込んでください",
+        "ロード",
+        "ロードして",
+    }:
+        return "load"
+
+    # Preserve selecting individual files with e.g. "1 2" or "1,2".
+    number_tokens = re.split(r"[\s,，]+", text)
+    if number_tokens and all(
+        token.isascii() and token.isdigit() for token in number_tokens
+    ):
+        return "selection"
+    return None
+
+
+def consume_pending_initial_prompt() -> str:
+    """Take a free-form response intended as the first user task, if any."""
+    prompt = str(getattr(_initial_prompt_context, "text", "") or "").strip()
+    _initial_prompt_context.text = ""
+    return prompt
 
 
 def _build_contents(selected: list[InstructionCandidate], workdir: str) -> list[str]:
@@ -307,7 +374,7 @@ def _selection_question(candidates: list[InstructionCandidate], *, workdir: str)
             _("[INFO] Project instruction files found:"),
             *lines,
             _(
-                "Load which files? Enter numbers (e.g. '1 2'), 'all' to load all, or 'n' to skip:"
+                "Load these files? Answer yes/no, or enter your first task to continue without loading them."
             ),
         ]
     )
@@ -336,20 +403,26 @@ def pending_question_text() -> str:
     return _selection_question(_pending_candidates, workdir=_pending_workdir)
 
 
-def resolve_pending_instructions(answer: str | None) -> None:
+def resolve_pending_instructions(answer: str | None) -> str | None:
     """Resolve the deferred selection from a plain-text answer.
 
     Used by hosts that read the answer themselves (the CLI reads one
-    line through its console view). A missing or empty answer loads
-    nothing, matching the old prompt's EOF behaviour.
+    line through its console view). A response other than a file
+    selection or explicit yes/no answer is returned as the first task.
     """
     global _pending_candidates, _resolved_contents
     candidates = _pending_candidates
     _pending_candidates = None
     if candidates is None:
         _resolution_event.set()
-        return
-    selected = _parse_selection_answer(answer or "", candidates)
+        return None
+    prompt = None
+    if answer and _selection_answer_kind(answer) is None:
+        prompt = answer.strip()
+    _initial_prompt_context.text = prompt or ""
+    selected = (
+        _parse_selection_answer(answer or "", candidates) if prompt is None else []
+    )
     if selected:
         try:
             print(
@@ -360,6 +433,7 @@ def resolve_pending_instructions(answer: str | None) -> None:
             pass
     _resolved_contents = _build_contents(selected, _pending_workdir)
     _resolution_event.set()
+    return prompt
 
 
 def resolve_pending_instructions_via_prompt(messages: list, *, core: Any) -> int:
@@ -416,15 +490,18 @@ def _prompt_user(candidates: list[InstructionCandidate]) -> list[InstructionCand
 
     print(
         _(
-            "Load which files? Enter numbers (e.g. '1 2'), 'all' to load all, or 'n' to skip:"
+            "Load these files? Answer yes/no, or enter your first task to continue without loading them. You may also enter file numbers to choose specific files:"
         )
     )
 
     try:
-        answer = input("> ").strip().lower()
+        answer = input("> ").strip()
     except (EOFError, KeyboardInterrupt):
         return []
 
+    if _selection_answer_kind(answer) is None:
+        _initial_prompt_context.text = answer
+        return []
     return _parse_selection_answer(answer, candidates)
 
 
@@ -434,6 +511,8 @@ def _prompt_user_web(
     """Ask via Web/GUI human_ask modal (never block on server stdin)."""
     if not candidates:
         return []
+
+    _initial_prompt_context.text = ""
 
     message = _selection_question(candidates, workdir=workdir)
 
@@ -480,6 +559,9 @@ def _prompt_user_web(
             pass
         return []
 
+    if _selection_answer_kind(answer) is None:
+        _initial_prompt_context.text = answer
+        return []
     selected = _parse_selection_answer(answer, candidates)
     try:
         if not selected:
@@ -564,6 +646,8 @@ def load_project_instruction_files(
 
     if workdir is None:
         workdir = os.getcwd()
+
+    _initial_prompt_context.text = ""
 
     # In Sandbox mode, discover instructions in the sandbox workspace
     # rather than the host project directory, and never above it.

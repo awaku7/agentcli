@@ -44,6 +44,7 @@ ROOM_FIELDS = (
     "lang",
     "history",
     "history_initialized",
+    "pending_initial_prompt",
     "portable_history",
     "responses_state",
     "tool_context",
