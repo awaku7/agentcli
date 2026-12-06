@@ -517,6 +517,221 @@ def test_object_state_schema_retype_rejected(skills_root: Path) -> None:
     assert "state_key_redeclared" in _codes(result)
 
 
+def _parent_with_fragment_ref_state(skills_root: Path) -> Path:
+    return _write_skill(
+        skills_root,
+        "ref-fragment-parent",
+        manifest=_manifest(
+            state={
+                "schema": "references/state.schema.json",
+                "initial": {"count": 1},
+            }
+        ),
+        files={
+            # The state schema delegates to a fragment of base.json;
+            # the fragment's own properties reference a sibling
+            # definition in the same document by a fragment-only ref.
+            "references/state.schema.json": json.dumps(
+                {"$ref": "base.json#/$defs/state"}
+            ),
+            "references/base.json": json.dumps(
+                {
+                    "$defs": {
+                        "state": {
+                            "type": "object",
+                            "properties": {"count": {"$ref": "#/$defs/value"}},
+                            "required": ["count"],
+                            "additionalProperties": False,
+                        },
+                        "value": {"type": "integer"},
+                    }
+                }
+            ),
+        },
+    )
+
+
+def test_object_state_addition_through_fragment_ref_parent_accepted(
+    skills_root: Path,
+) -> None:
+    _parent_with_fragment_ref_state(skills_root)
+    child = _write_skill(
+        skills_root,
+        "ref-fragment-child",
+        manifest=_manifest(
+            extends="ref-fragment-parent",
+            state={
+                "add": {
+                    "schema": "references/state-add.schema.json",
+                    "initial": {"count": 1, "label": "x"},
+                }
+            },
+        ),
+        files={
+            "references/state-add.schema.json": _schema_text(
+                {"label": {"type": "string"}}
+            )
+        },
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is True, result.issues
+    assert result.definition.state_initial == {"count": 1, "label": "x"}
+    props = result.definition.state_schema["properties"]
+    assert set(props) == {"count", "label"}
+    # The extracted fragment's fragment-only reference is rebased
+    # onto the document it was extracted from, not left to resolve
+    # against the merged schema.
+    assert props["count"]["$ref"] == "base.json#/$defs/value"
+
+
+def _parent_with_sibling_state(
+    skills_root: Path,
+    name: str,
+    *,
+    siblings: dict,
+    base_extra: dict,
+) -> Path:
+    delegating = {"$ref": "base.json"}
+    delegating.update(siblings)
+    base = {
+        "type": "object",
+        "properties": {"count": {"type": "integer"}},
+        "required": ["count"],
+    }
+    base.update(base_extra)
+    return _write_skill(
+        skills_root,
+        name,
+        manifest=_manifest(
+            state={
+                "schema": "references/state.schema.json",
+                "initial": {"count": 1},
+            }
+        ),
+        files={
+            "references/state.schema.json": json.dumps(delegating),
+            "references/base.json": json.dumps(base),
+        },
+    )
+
+
+def _child_adding_label(skills_root: Path, name: str, parent: str, initial: dict):
+    return _write_skill(
+        skills_root,
+        name,
+        manifest=_manifest(
+            extends=parent,
+            state={
+                "add": {
+                    "schema": "references/state-add.schema.json",
+                    "initial": initial,
+                }
+            },
+        ),
+        files={
+            "references/state-add.schema.json": _schema_text(
+                {"label": {"type": "string"}}
+            )
+        },
+    )
+
+
+def test_object_state_ref_sibling_conflict_rejected(skills_root: Path) -> None:
+    # The sibling maxProperties beside the $ref and the target's own
+    # maxProperties disagree: silently keeping the target's value
+    # would weaken the inherited contract, so it is rejected.
+    _parent_with_sibling_state(
+        skills_root,
+        "sibling-conflict-parent",
+        siblings={"maxProperties": 1},
+        base_extra={"maxProperties": 2},
+    )
+    child = _child_adding_label(
+        skills_root,
+        "sibling-conflict-child",
+        "sibling-conflict-parent",
+        {"count": 1, "label": "x"},
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is False
+    assert "state_schema_ref_sibling_conflict" in _codes(result)
+
+
+def test_object_state_ref_sibling_constraint_preserved(
+    skills_root: Path,
+) -> None:
+    # A sibling keyword the target does not mention merges as today:
+    # the parent's maxProperties: 1 still constrains the child.
+    _parent_with_sibling_state(
+        skills_root,
+        "sibling-kept-parent",
+        siblings={"maxProperties": 1},
+        base_extra={},
+    )
+    too_many = _child_adding_label(
+        skills_root,
+        "sibling-kept-child-many",
+        "sibling-kept-parent",
+        {"count": 1, "label": "x"},
+    )
+    result = _validate(too_many, skills_root)
+    assert result.ok is False
+    assert "initial_state_invalid" in _codes(result)
+
+    within = _child_adding_label(
+        skills_root,
+        "sibling-kept-child-one",
+        "sibling-kept-parent",
+        {"count": 1},
+    )
+    result = _validate(within, skills_root)
+    assert result.ok is True, result.issues
+
+
+def test_object_state_ref_sibling_identical_value_accepted(
+    skills_root: Path,
+) -> None:
+    # The same value on both sides of the delegation is not a
+    # conflict.
+    _parent_with_sibling_state(
+        skills_root,
+        "sibling-same-parent",
+        siblings={"maxProperties": 2},
+        base_extra={"maxProperties": 2},
+    )
+    child = _child_adding_label(
+        skills_root,
+        "sibling-same-child",
+        "sibling-same-parent",
+        {"count": 1, "label": "x"},
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is True, result.issues
+
+
+def test_object_state_ref_sibling_property_redefinition_rejected(
+    skills_root: Path,
+) -> None:
+    # A sibling property that redefines one the referenced schema
+    # already defines would silently overwrite it in the merge; that
+    # is the same conflict as a keyword clash and is rejected too.
+    _parent_with_sibling_state(
+        skills_root,
+        "sibling-prop-parent",
+        siblings={"properties": {"count": {"type": "string"}}},
+        base_extra={},
+    )
+    child = _child_adding_label(
+        skills_root,
+        "sibling-prop-child",
+        "sibling-prop-parent",
+        {"count": 1, "label": "x"},
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is False
+    assert "state_schema_ref_sibling_conflict" in _codes(result)
+
+
 # ------------------------------
 # Plain (manifest-less) base skills
 # ------------------------------

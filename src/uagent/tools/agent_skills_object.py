@@ -715,7 +715,15 @@ class _Resolver:
         its own schema object), so a delegating parent must be
         resolved before the additions merge runs. Sibling keywords
         written next to the ``$ref`` are merged over the target with
-        the usual additions rules. ``validation`` selects the form:
+        the usual additions rules, except that a sibling keyword the
+        target also specifies with a different value is rejected
+        (``state_schema_ref_sibling_conflict``): silently keeping the
+        target's value would weaken the inherited contract. When the
+        reference carries a fragment, the extracted subschema's
+        fragment-only references are rebased onto the document they
+        were extracted from, in both forms, so they keep their
+        original bindings once the subschema stands alone.
+        ``validation`` selects the form:
         the as-written document (relative references, resolved
         against ``base_path``) or the validation copy (references
         already rewritten to file URIs). A reference that cannot be
@@ -767,11 +775,72 @@ class _Resolver:
                 )
                 if not found or in_data or not _is_schema_value(sub):
                     break
-                target_doc = sub
+                # The extracted subschema's fragment-only references
+                # name locations in the document it came from; rebase
+                # them onto that document (by file name in the
+                # as-written form, by file URI in the validation
+                # form) before the subschema stands alone.
+                prefix = _file_uri(target) if validation else os.path.basename(target)
+                target_doc = _rebase_fragment_refs(sub, prefix)
             siblings = {k: v for k, v in doc.items() if k != "$ref"}
+            if siblings and not validation:
+                self._check_state_ref_siblings(target_doc, siblings, location=location)
             doc = _merge_state_schemas(target_doc, siblings) if siblings else target_doc
             base_path = target
         return doc, base_path
+
+    def _check_state_ref_siblings(
+        self, target_doc: Any, siblings: dict, *, location: str
+    ) -> None:
+        """Reject sibling keywords that conflict with the referenced
+        state schema.
+
+        ``required`` is combined by the merge (a union cannot weaken
+        the contract) and new ``properties`` / ``$defs`` entries are
+        combined per name, so what is checked here is everything the
+        merge would otherwise resolve silently: a sibling keyword the
+        target also specifies with a different value, including a
+        same-named ``properties`` or ``$defs`` entry (the merge would
+        keep the target's keyword value, or overwrite the target's
+        property with the sibling's). Identical values are not a
+        conflict. Only the as-written pass reports, mirroring the
+        additions merge in ``_resolve_state``; the validation pass
+        would record the same issues a second time.
+        """
+        if not isinstance(target_doc, dict):
+            return
+        for key, value in siblings.items():
+            if key == "required":
+                continue
+            if (
+                key in ("properties", "$defs", "definitions")
+                and isinstance(value, dict)
+                and isinstance(target_doc.get(key), dict)
+            ):
+                for def_name, def_value in value.items():
+                    if def_name in target_doc[key] and _canonical_json(
+                        target_doc[key][def_name]
+                    ) != _canonical_json(def_value):
+                        self.error(
+                            "state_schema_ref_sibling_conflict",
+                            f"state schema definition '{key}.{def_name}' written "
+                            "beside the $ref conflicts with the referenced "
+                            "schema's definition (a sibling cannot redefine "
+                            "the referenced schema)",
+                            location,
+                        )
+                continue
+            if key in target_doc and _canonical_json(
+                target_doc[key]
+            ) != _canonical_json(value):
+                self.error(
+                    "state_schema_ref_sibling_conflict",
+                    f"state schema keyword '{key}' written beside the $ref "
+                    "conflicts with the referenced schema's value "
+                    "(a sibling cannot weaken or redefine the referenced "
+                    "schema)",
+                    location,
+                )
 
     def load_schema_document(
         self,
@@ -1254,6 +1323,45 @@ def _rewrite_one_ref_for_validation(ref: str, base_file: str) -> str:
     if sep:
         rewritten += "#" + fragment_raw
     return rewritten
+
+
+def _rebase_fragment_refs(node: Any, ref_prefix: str) -> Any:
+    """Deep-copy a subschema extracted from a larger document,
+    rebasing its fragment-only references onto that document.
+
+    A fragment-only reference inside an extracted subschema names a
+    location in the document it was extracted from; once the
+    subschema stands alone (as a merged state schema), the same
+    reference would resolve against the subschema itself and lose
+    its binding. Prefixing it with the source document's reference
+    (``ref_prefix``: the file name for the as-written form, the file
+    URI for the validation form) keeps it pointing at the original
+    document. Data values are data, not references, and are copied
+    unchanged; the traversal mirrors
+    :func:`_rewrite_refs_for_validation`.
+    """
+    if isinstance(node, dict):
+        out: dict[str, Any] = {}
+        for key, value in node.items():
+            if key in _DATA_VALUE_KEYS:
+                out[key] = copy.deepcopy(value)
+            elif key in _SCHEMA_MAP_KEYS and isinstance(value, dict):
+                out[key] = {
+                    name: _rebase_fragment_refs(sub, ref_prefix)
+                    for name, sub in value.items()
+                }
+            elif (
+                key in ("$ref", "$dynamicRef")
+                and isinstance(value, str)
+                and value.startswith("#")
+            ):
+                out[key] = ref_prefix + value
+            else:
+                out[key] = _rebase_fragment_refs(value, ref_prefix)
+        return out
+    if isinstance(node, list):
+        return [_rebase_fragment_refs(v, ref_prefix) for v in node]
+    return node
 
 
 def _schema_registry(resolver: _Resolver) -> Any:
