@@ -1413,3 +1413,286 @@ def test_object_interface_ref_binding_identity(skills_root: Path) -> None:
     result = _validate(impl, skills_root)
     assert result.ok is False
     assert "interface_io_schema_mismatch" in _codes(result)
+
+
+# ------------------------------
+# Round-6 review regressions
+# ------------------------------
+
+
+def test_object_explicit_non_object_initial_rejected(skills_root: Path) -> None:
+    # Plain branch: an explicitly supplied falsy initial is validated
+    # as-is, not silently replaced by {} (which would pass here,
+    # because the schema has no required keys).
+    for tag, bad_initial in (("list", []), ("false", False), ("zero", 0)):
+        skill_dir = _write_skill(
+            skills_root,
+            f"falsy-initial-{tag}",
+            manifest=_manifest(
+                state={
+                    "schema": "references/state.schema.json",
+                    "initial": bad_initial,
+                }
+            ),
+            files={
+                "references/state.schema.json": _schema_text(
+                    {"count": {"type": "integer"}}
+                )
+            },
+        )
+        result = _validate(skill_dir, skills_root)
+        assert result.ok is False, tag
+        assert "state_initial_not_an_object" in _codes(result), tag
+
+    # Implicit-parent branch (plain form against a plain base).
+    _plain_parent(skills_root)
+    child = _write_skill(
+        skills_root,
+        "falsy-initial-plain-child",
+        manifest=_manifest(
+            extends="plain-base",
+            state={
+                "schema": "references/state.schema.json",
+                "initial": [],
+            },
+        ),
+        files={
+            "references/state.schema.json": _schema_text({"step": {"type": "integer"}})
+        },
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is False
+    assert "state_initial_not_an_object" in _codes(result)
+
+    # state.add branch.
+    _parent_with_state(skills_root)
+    add_child = _write_skill(
+        skills_root,
+        "falsy-initial-add-child",
+        manifest=_manifest(
+            extends="state-parent",
+            state={
+                "add": {
+                    "schema": "references/state-add.schema.json",
+                    "initial": 0,
+                }
+            },
+        ),
+        files={
+            "references/state-add.schema.json": _schema_text(
+                {"label": {"type": "string"}}
+            )
+        },
+    )
+    result = _validate(add_child, skills_root)
+    assert result.ok is False
+    assert "state_initial_not_an_object" in _codes(result)
+
+    # An explicit empty object is preserved and validated: it fails
+    # the required key instead of being skipped over.
+    strict = _write_skill(
+        skills_root,
+        "empty-initial-validated",
+        manifest=_manifest(
+            state={
+                "schema": "references/state.schema.json",
+                "initial": {},
+            }
+        ),
+        files={
+            "references/state.schema.json": _schema_text(
+                {"count": {"type": "integer"}}, required=["count"]
+            )
+        },
+    )
+    result = _validate(strict, skills_root)
+    assert result.ok is False
+    assert "initial_state_invalid" in _codes(result)
+
+
+def test_object_skill_md_symlink_escape_denied(
+    skills_root: Path, repo_tmp_path: Path
+) -> None:
+    # A marked skill whose SKILL.md is a symlink pointing outside
+    # the skill directory: the escaped file must not be read into
+    # the definition.
+    outside = repo_tmp_path / "outside-skill.md"
+    outside.write_text(
+        "---\nname: linked-skill\ndescription: outside\n"
+        'metadata:\n  uag-object-spec: "uag-object.json"\n---\n# Outside\n',
+        encoding="utf-8",
+    )
+    skill_dir = skills_root / "linked-skill"
+    skill_dir.mkdir(parents=True)
+    (skill_dir / "uag-object.json").write_text(
+        json.dumps(_manifest()), encoding="utf-8"
+    )
+    try:
+        os.symlink(outside, skill_dir / "SKILL.md")
+    except (OSError, NotImplementedError):
+        pytest.skip("symlinks not available")
+    result = _validate(skill_dir, skills_root)
+    assert result.ok is False
+    assert "path_outside_skill_root" in _codes(result)
+
+    # The same for a plain skill used as an implicit base.
+    outside_plain = repo_tmp_path / "outside-plain.md"
+    outside_plain.write_text(
+        "---\nname: linked-base\ndescription: outside plain\n---\n# Outside base\n",
+        encoding="utf-8",
+    )
+    base_dir = skills_root / "linked-base"
+    base_dir.mkdir(parents=True)
+    try:
+        os.symlink(outside_plain, base_dir / "SKILL.md")
+    except (OSError, NotImplementedError):
+        pytest.skip("symlinks not available")
+    child = _write_skill(
+        skills_root,
+        "linked-base-child",
+        manifest=_manifest({"extra": _method("extra")}, extends="linked-base"),
+        files=_method_files("extra"),
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is False
+    assert "path_outside_skill_root" in _codes(result)
+
+
+_NODE_SCHEMA = json.dumps(
+    {
+        "type": "object",
+        "properties": {
+            "value": {"type": "integer"},
+            "next": {"$ref": "node.json"},
+        },
+    }
+)
+
+
+def _recursive_skill_files(node_text: str) -> dict:
+    return {
+        "references/m.input.schema.json": json.dumps({"$ref": "node.json"}),
+        "references/node.json": node_text,
+        "references/m.output.schema.json": _schema_text(),
+        "references/m.md": "# m\n",
+    }
+
+
+def test_object_recursive_schema_identity_location_independent(
+    skills_root: Path,
+) -> None:
+    _write_skill(
+        skills_root,
+        "rec-parent",
+        manifest=_manifest({"m": _method("m")}),
+        files=_recursive_skill_files(_NODE_SCHEMA),
+    )
+    # Byte-identical recursive schemas stored in the child's own
+    # directory: the override keeps the parent's contract, so it is
+    # accepted (the cycle identity must not depend on file location).
+    child = _write_skill(
+        skills_root,
+        "rec-child",
+        manifest=_manifest(extends="rec-parent", methods={"m": _method("m")}),
+        files=_recursive_skill_files(_NODE_SCHEMA),
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is True, result.issues
+
+    # A genuinely different recursive schema is still rejected.
+    different_node = json.dumps(
+        {
+            "type": "object",
+            "properties": {
+                "value": {"type": "string"},
+                "next": {"$ref": "node.json"},
+            },
+        }
+    )
+    diff_child = _write_skill(
+        skills_root,
+        "rec-child-diff",
+        manifest=_manifest(extends="rec-parent", methods={"m": _method("m")}),
+        files=_recursive_skill_files(different_node),
+    )
+    result = _validate(diff_child, skills_root)
+    assert result.ok is False
+    assert "override_io_schema_mismatch" in _codes(result)
+
+
+def test_object_ref_into_data_position_rejected(skills_root: Path) -> None:
+    # The default value below is a schema-shaped object, so it passes
+    # the "target is a schema" check -- but it sits in a data
+    # position, which schema traversal never descends into, so its
+    # own $ref would go unchecked. The reference is rejected instead.
+    same_file = _write_skill(
+        skills_root,
+        "data-position-target",
+        manifest=_manifest({"m": _method("m")}),
+        files={
+            "references/m.input.schema.json": json.dumps(
+                {
+                    "$defs": {
+                        "x": {
+                            "default": {
+                                "type": "string",
+                                "$ref": "unchecked.json",
+                            }
+                        }
+                    },
+                    "$ref": "#/$defs/x/default",
+                }
+            ),
+            "references/m.output.schema.json": _schema_text(),
+            "references/m.md": "# m\n",
+        },
+    )
+    result = _validate(same_file, skills_root)
+    assert result.ok is False
+    assert "schema_ref_data_position" in _codes(result)
+
+    cross_file = _write_skill(
+        skills_root,
+        "data-position-target-xfile",
+        manifest=_manifest({"m": _method("m")}),
+        files={
+            "references/m.input.schema.json": json.dumps(
+                {"$ref": "target.json#/properties/count/default"}
+            ),
+            "references/target.json": json.dumps(
+                {
+                    "properties": {
+                        "count": {
+                            "type": "integer",
+                            "default": {"type": "string"},
+                        }
+                    }
+                }
+            ),
+            "references/m.output.schema.json": _schema_text(),
+            "references/m.md": "# m\n",
+        },
+    )
+    result = _validate(cross_file, skills_root)
+    assert result.ok is False
+    assert "schema_ref_data_position" in _codes(result)
+
+    # A property literally named "default" is a schema position and
+    # stays accepted.
+    good = _write_skill(
+        skills_root,
+        "data-position-named-property",
+        manifest=_manifest({"m": _method("m")}),
+        files={
+            "references/m.input.schema.json": json.dumps(
+                {"$ref": "target.json#/properties/default"}
+            ),
+            "references/target.json": json.dumps(
+                {"properties": {"default": {"type": "string"}}}
+            ),
+            "references/m.output.schema.json": _schema_text(),
+            "references/m.md": "# m\n",
+        },
+    )
+    result = _validate(good, skills_root)
+    assert result.ok is True, result.issues

@@ -22,6 +22,11 @@ EXCLUDE_FILES = {
     "response_util.py",
     "arg_util.py",
     "llm_tool_narrowing.py",
+    # Object-skill manifest validation: internal infrastructure whose
+    # diagnostics are structured issue codes for skill authors, not
+    # user-facing messages surfaced by a tool (any future tool surface
+    # will own its i18n).
+    "agent_skills_object.py",
 }
 
 

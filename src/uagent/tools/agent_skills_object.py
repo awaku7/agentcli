@@ -45,7 +45,6 @@ from .agent_skills_shared import (
     load_skill_doc,
     load_skill_frontmatter_only,
     safe_resolve_skill_relative_path,
-    skill_md_path,
 )
 
 jsonschema = lazy_module("jsonschema")
@@ -284,20 +283,40 @@ def _schema_position_children(node: dict) -> list:
     return children
 
 
-def _resolve_json_pointer_value(doc: Any, pointer: str) -> tuple[bool, Any]:
-    """Resolve a JSON Pointer ('' or '/a/b'), returning (found, value)."""
+def _resolve_json_pointer_tracked(doc: Any, pointer: str) -> tuple[bool, Any, bool]:
+    """Resolve a JSON Pointer, also reporting whether the path passes
+    through a data position: the value of a data keyword (``default``
+    / ``const`` / ``enum`` / ``examples``) inside a schema object.
+    Keys of a name->schema map are names, never keywords, so a
+    property literally named ``default`` is not a data position.
+    Returns (found, value, in_data_position)."""
     if pointer == "":
-        return True, doc
+        return True, doc, False
     cur = doc
+    in_data = False
+    in_map = False
     for raw_part in pointer.split("/")[1:]:
         part = raw_part.replace("~1", "/").replace("~0", "~")
-        if isinstance(cur, dict) and part in cur:
-            cur = cur[part]
-        elif isinstance(cur, list) and part.isdigit() and int(part) < len(cur):
+        if isinstance(cur, dict):
+            if part not in cur:
+                return False, None, in_data
+            child = cur[part]
+            if in_data or in_map:
+                in_map = False
+            elif part in _DATA_VALUE_KEYS:
+                in_data = True
+                in_map = False
+            else:
+                in_map = part in _SCHEMA_MAP_KEYS and isinstance(child, dict)
+            cur = child
+        elif isinstance(cur, list):
+            if not (part.isdigit() and int(part) < len(cur)):
+                return False, None, in_data
             cur = cur[int(part)]
+            in_map = False
         else:
-            return False, None
-    return True, cur
+            return False, None, in_data
+    return True, cur, in_data
 
 
 def _find_anchor_subschema(doc: Any, anchor: str) -> tuple[bool, Any]:
@@ -555,10 +574,21 @@ class _Resolver:
         )
         cycle_key = (os.path.normcase(target), fragment_raw)
         if cycle_key in stack:
-            return {"$resolved_cycle": target, "$fragment": fragment_raw}
+            # The cycle marker names the expansion it points back to
+            # by its position in the current traversal stack, never by
+            # a filesystem path: identical documents stored in
+            # different skill directories must produce identical
+            # identities.
+            return {
+                "$resolved_cycle": stack.index(cycle_key),
+                "$fragment": fragment_raw,
+            }
         doc = self._load_schema_doc_cached(target, location="schema")
         if doc is None:
-            return {"$resolved_unresolved": target, "$fragment": fragment_raw}
+            # The reference as written (not the resolved path) keeps
+            # this marker location-independent too; the failed load
+            # has already recorded an issue for this validation run.
+            return {"$resolved_unresolved": ref, "$fragment": fragment_raw}
         return {
             "$resolved_doc": self._schema_identity(doc, target, stack + (cycle_key,)),
             "$fragment": fragment_raw,
@@ -694,13 +724,14 @@ class _Resolver:
         location: str,
     ) -> None:
         """Check one reference fragment against its document: it must
-        resolve, and the value it targets must itself be a schema
-        (a pointer into instance data, e.g. a ``default`` value, is
-        not a usable schema contract)."""
+        resolve, and the value it targets must itself be a schema in
+        a schema position (a pointer into instance data, e.g. a
+        ``default`` value, is not a usable schema contract)."""
         if fragment == "":
             return
+        in_data = False
         if fragment.startswith("/"):
-            found, value = _resolve_json_pointer_value(doc, fragment)
+            found, value, in_data = _resolve_json_pointer_tracked(doc, fragment)
             if not found:
                 self.error(
                     "schema_ref_unresolved",
@@ -721,6 +752,18 @@ class _Resolver:
             self.error(
                 "schema_ref_not_a_schema",
                 f"{keyword} fragment target is not a schema: {ref}",
+                location,
+            )
+        elif in_data:
+            # A schema-shaped object sitting in a data position is
+            # still instance data: references into it are rejected
+            # rather than followed, because schema traversal never
+            # descends into data subtrees, so its own references
+            # would go unchecked.
+            self.error(
+                "schema_ref_data_position",
+                f"{keyword} fragment target is in a data position, "
+                f"not a schema position: {ref}",
                 location,
             )
 
@@ -1108,18 +1151,20 @@ def _load_state_schema(
 
 
 def _implicit_definition(
-    skill_dir: str, name: str, frontmatter: dict[str, Any]
+    skill_dir: str, name: str, frontmatter: dict[str, Any], md_path: str
 ) -> ResolvedObjectDefinition:
     """The implicit definition of a plain skill used as a base (5.5):
     one public method ``run`` (the SKILL.md body), tools from
-    allowed-tools, no state, no I/O schemas."""
+    allowed-tools, no state, no I/O schemas. ``md_path`` is the
+    SKILL.md path after the containment check in
+    :func:`_resolve_definition`."""
     tools = _parse_allowed_tools(frontmatter)
     run = ResolvedMethod(
         name="run",
         description=None,
         kind="prompt",
         visibility=VISIBILITY_PUBLIC,
-        source_path=os.path.abspath(skill_md_path(skill_dir)),
+        source_path=md_path,
         input_schema=None,
         input_schema_path=None,
         output_schema=None,
@@ -1141,7 +1186,7 @@ def _implicit_definition(
         state_schema=None,
         state_initial={},
         declared_tools=tools,
-        definition_files=(os.path.abspath(skill_md_path(skill_dir)),),
+        definition_files=(md_path,),
     )
 
 
@@ -1157,6 +1202,16 @@ def _resolve_definition(
         )
         return None
     chain = chain + (real,)
+
+    # SKILL.md goes through the same containment discipline as every
+    # other definition file before it is loaded: a SKILL.md symlink
+    # escaping the skill directory must not be read into the
+    # definition (or its closure).
+    md_path = resolver.resolve_in_root(
+        skill_dir, "SKILL.md", location="SKILL.md", what="SKILL.md"
+    )
+    if md_path is None:
+        return None
 
     try:
         doc = load_skill_doc(skill_dir)
@@ -1175,9 +1230,9 @@ def _resolve_definition(
 
     marker = get_object_spec_ref(frontmatter)
     if marker is None:
-        return _implicit_definition(skill_dir, name, frontmatter)
+        return _implicit_definition(skill_dir, name, frontmatter, md_path)
 
-    closure: set[str] = {os.path.abspath(skill_md_path(skill_dir))}
+    closure: set[str] = {os.path.abspath(md_path)}
     manifest_path = resolver.resolve_in_root(
         skill_dir, marker, location="metadata.uag-object-spec", what="object manifest"
     )
@@ -1446,6 +1501,15 @@ def _fresh_method(
     )
 
 
+def _declared_initial(block: dict[str, Any]) -> Any:
+    """A state block's ``initial`` value: the empty object only when
+    the key is absent. An explicitly supplied value is returned
+    as-is, so a falsy non-object (``[]``, ``false``, ``0``) is
+    checked and rejected instead of being silently replaced by
+    ``{}`` and passing validation with different state."""
+    return block["initial"] if "initial" in block else {}
+
+
 def _resolve_state(
     resolver: _Resolver,
     skill_dir: str,
@@ -1478,7 +1542,7 @@ def _resolve_state(
         schema, _path, validation_schema = _load_state_schema(
             resolver, skill_dir, state_raw, location="state", closure=closure
         )
-        initial = state_raw.get("initial") or {}
+        initial = _declared_initial(state_raw)
         if not isinstance(initial, dict):
             resolver.error(
                 "state_initial_not_an_object",
@@ -1500,7 +1564,7 @@ def _resolve_state(
         schema, _path, validation_schema = _load_state_schema(
             resolver, skill_dir, block, location=location, closure=closure
         )
-        initial = block.get("initial") or {}
+        initial = _declared_initial(block)
         if not isinstance(initial, dict):
             resolver.error(
                 "state_initial_not_an_object",
@@ -1548,7 +1612,7 @@ def _resolve_state(
         parent_schema, add_schema, resolver=resolver, location="state.add.schema"
     )
     merged_validation = _merge_state_schemas(parent_validation, add_validation)
-    add_initial = add_block.get("initial") or {}
+    add_initial = _declared_initial(add_block)
     if not isinstance(add_initial, dict):
         resolver.error(
             "state_initial_not_an_object",
