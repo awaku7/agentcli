@@ -203,6 +203,33 @@ def test_create_with_state_ref_to_extensionless_schema_file(tmp_path) -> None:
         assert store.list_skill_object_instances(session_id) == []
 
 
+def test_file_uri_path_decodes_windows_drive_paths() -> None:
+    # Regression: a Windows file URI (``file:///C:/...``) parses to
+    # ``/C:/...``; the runtime kept that leading slash, so on Windows
+    # the registry lookup missed the pinned file's snapshot key and
+    # create() reported an Unresolvable reference for a child skill's
+    # ``state.add.schema`` target. The conversion must strip the
+    # slash on any host OS, matching url2pathname on Windows.
+    import os
+
+    from uagent.runtime.skill_object_runtime import _file_uri_path
+
+    assert _file_uri_path("file:///C:/skills/child/count.schema") == (
+        os.path.normcase(os.path.realpath("C:/skills/child/count.schema"))
+    )
+    assert _file_uri_path("file:///c:/skills/child/count.schema") == (
+        os.path.normcase(os.path.realpath("c:/skills/child/count.schema"))
+    )
+    # Ordinary POSIX paths and UNC URIs keep their shape.
+    assert _file_uri_path("file:///home/demo/count.schema") == (
+        os.path.normcase(os.path.realpath("/home/demo/count.schema"))
+    )
+    assert _file_uri_path("file://server/share/count.schema") == (
+        os.path.normcase(os.path.realpath("//server/share/count.schema"))
+    )
+    assert _file_uri_path("https://example.com/count.schema") is None
+
+
 def test_create_rejects_plain_skill_without_marker(tmp_path) -> None:
     skill_dir = _write_skill(tmp_path / "skills", "plain", marker=False)
     store, runtime, session_id = _runtime(tmp_path)

@@ -598,6 +598,14 @@ def _file_uri_path(uri: str) -> Optional[str]:
     path = unquote(parsed.path)
     if parsed.netloc and parsed.netloc not in ("", "localhost"):
         path = f"//{parsed.netloc}{path}"
+    elif re.match(r"^/[A-Za-z]:(?:/|$)", path):
+        # A Windows drive path in URI form (``file:///C:/...``)
+        # parses to ``/C:/...``: the leading slash is URI syntax,
+        # not part of the native path, so keeping it makes
+        # realpath() miss the snapshot's key for the same file.
+        # Strip it explicitly (as url2pathname does on Windows)
+        # rather than depending on the host OS.
+        path = path[1:]
     return os.path.normcase(os.path.realpath(path))
 
 
