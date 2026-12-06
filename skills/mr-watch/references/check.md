@@ -31,8 +31,10 @@
     （`sha`）を取る。
   - パイプラインの状態は `glab api
     projects/<URLエンコードしたプロジェクト>/merge_requests/<iid>`
-    の `head_pipeline.status`、または
-    `glab ci status -R <group>/<project>` で取る。
+    の `head_pipeline.status` で取る。`glab ci status` は対象を
+    今いるブランチで決めてしまう（`-R` はリポジトリの指定でしか
+    ない）ので、見張り対象の MR と別のブランチの状態を取り違える
+    おそれがあり、使わない。
   - 未解決ディスカッションの件数は `glab api
     projects/<URLエンコードしたプロジェクト>/merge_requests/<iid>/discussions`
     を取り、解決可能なのに未解決（`resolved` が false）の
