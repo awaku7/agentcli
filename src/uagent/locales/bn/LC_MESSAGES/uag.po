@@ -4915,6 +4915,14 @@ msgstr ""
 "কোন ফাইল লোড? সংখ্যা লিখুন (যেমন '1 2'), 'সব' লোড করতে, বা এড়িয়ে যাওয়ার "
 "জন্য 'n':"
 
+#: src/uagent/runtime/runtime_instructions.py:377
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them."
+msgstr "এই ফাইলগুলো লোড করবেন? yes বা no লিখে উত্তর দিন, অথবা লোড না করে চালিয়ে যেতে আপনার প্রথম কাজটি লিখুন।"
+
+#: src/uagent/runtime/runtime_instructions.py:493
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them. You may also enter file numbers to choose specific files:"
+msgstr "এই ফাইলগুলো লোড করবেন? yes বা no লিখে উত্তর দিন, অথবা লোড না করে চালিয়ে যেতে আপনার প্রথম কাজটি লিখুন। নির্দিষ্ট ফাইল বেছে নিতে ফাইলের নম্বরও লিখতে পারেন:"
+
 #: src/uagent/runtime/runtime_instructions.py:286
 #, python-format
 msgid "[WARN] Web instruction prompt failed (%(err)s); auto-loading all."

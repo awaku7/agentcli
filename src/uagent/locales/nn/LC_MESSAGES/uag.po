@@ -4650,6 +4650,14 @@ msgstr ""
 "Laste inn hvilke filer? Skriv inn tall (f.eks. '1 2'), 'alle' for å laste "
 "alle, eller 'n' for å hoppe over:"
 
+#: src/uagent/runtime/runtime_instructions.py:377
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them."
+msgstr "Vil du laste inn desse filene? Svar yes eller no, eller skriv inn den første oppgåva di for å halde fram utan å laste dei inn."
+
+#: src/uagent/runtime/runtime_instructions.py:493
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them. You may also enter file numbers to choose specific files:"
+msgstr "Vil du laste inn desse filene? Svar yes eller no, eller skriv inn den første oppgåva di for å halde fram utan å laste dei inn. Du kan òg skrive inn filnummer for å velje bestemte filer:"
+
 #: src/uagent/runtime/runtime_instructions.py:286
 msgid "[WARN] Web instruction prompt failed (%(err)s); auto-loading all."
 msgstr ""

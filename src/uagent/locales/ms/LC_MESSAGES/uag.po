@@ -4657,6 +4657,14 @@ msgstr ""
 "Muatkan fail yang mana? Masukkan nombor (cth. '1 2'), 'semua' untuk "
 "memuatkan semua atau 'n' untuk melangkau:"
 
+#: src/uagent/runtime/runtime_instructions.py:377
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them."
+msgstr "Muatkan fail ini? Jawab yes atau no, atau masukkan tugasan pertama anda untuk meneruskan tanpa memuatkannya."
+
+#: src/uagent/runtime/runtime_instructions.py:493
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them. You may also enter file numbers to choose specific files:"
+msgstr "Muatkan fail ini? Jawab yes atau no, atau masukkan tugasan pertama anda untuk meneruskan tanpa memuatkannya. Anda juga boleh memasukkan nombor fail untuk memilih fail tertentu:"
+
 #: src/uagent/runtime/runtime_instructions.py:286
 msgid "[WARN] Web instruction prompt failed (%(err)s); auto-loading all."
 msgstr "[AMARAN] Gesaan arahan web gagal (%(err)s); auto-muat semua."

@@ -4958,6 +4958,14 @@ msgstr ""
 "Carregar quais arquivos? Insira números (por exemplo, '1 2'), 'all' para "
 "carregar tudo ou 'n' para pular:"
 
+#: src/uagent/runtime/runtime_instructions.py:377
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them."
+msgstr "Carregar estes ficheiros? Responda yes ou no, ou introduza a sua primeira tarefa para continuar sem os carregar."
+
+#: src/uagent/runtime/runtime_instructions.py:493
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them. You may also enter file numbers to choose specific files:"
+msgstr "Carregar estes ficheiros? Responda yes ou no, ou introduza a sua primeira tarefa para continuar sem os carregar. Também pode introduzir os números dos ficheiros para escolher ficheiros específicos:"
+
 #: src/uagent/runtime/runtime_instructions.py:286
 #, python-format
 msgid "[WARN] Web instruction prompt failed (%(err)s); auto-loading all."

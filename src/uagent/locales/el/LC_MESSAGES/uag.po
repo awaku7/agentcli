@@ -5024,6 +5024,14 @@ msgstr ""
 "Να φορτώσει ποια αρχεία; Εισαγάγετε αριθμούς (π.χ. \"1 2\"), \"όλα\" για "
 "φόρτωση όλων ή \"n\" για παράβλεψη:"
 
+#: src/uagent/runtime/runtime_instructions.py:377
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them."
+msgstr "Θέλετε να φορτωθούν αυτά τα αρχεία; Απαντήστε yes ή no ή πληκτρολογήστε την πρώτη σας εργασία για να συνεχίσετε χωρίς να τα φορτώσετε."
+
+#: src/uagent/runtime/runtime_instructions.py:493
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them. You may also enter file numbers to choose specific files:"
+msgstr "Θέλετε να φορτωθούν αυτά τα αρχεία; Απαντήστε yes ή no ή πληκτρολογήστε την πρώτη σας εργασία για να συνεχίσετε χωρίς να τα φορτώσετε. Μπορείτε επίσης να πληκτρολογήσετε αριθμούς αρχείων για να επιλέξετε συγκεκριμένα αρχεία:"
+
 #: src/uagent/runtime/runtime_instructions.py:286
 #, python-format
 msgid "[WARN] Web instruction prompt failed (%(err)s); auto-loading all."

@@ -4752,6 +4752,14 @@ msgid ""
 msgstr ""
 "어떤 파일을 로드하시겠습니까? 숫자(예: '1 2')를 입력하세요. 모두 로드하려면 'all', 건너뛰려면 'n'을 입력하세요."
 
+#: src/uagent/runtime/runtime_instructions.py:377
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them."
+msgstr "이 파일을 불러올까요? yes 또는 no로 답하거나, 파일을 불러오지 않고 계속하려면 첫 번째 작업을 입력하세요."
+
+#: src/uagent/runtime/runtime_instructions.py:493
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them. You may also enter file numbers to choose specific files:"
+msgstr "이 파일을 불러올까요? yes 또는 no로 답하거나, 파일을 불러오지 않고 계속하려면 첫 번째 작업을 입력하세요. 특정 파일을 선택하려면 파일 번호를 입력할 수도 있습니다:"
+
 #: src/uagent/runtime/runtime_instructions.py:286
 #, python-format
 msgid "[WARN] Web instruction prompt failed (%(err)s); auto-loading all."

@@ -5007,6 +5007,14 @@ msgstr ""
 "Welche Dateien laden? Geben Sie Zahlen ein (z. B. \"1 2\"), \"all\", um alle"
 " zu laden, oder \"n\", um zu überspringen:"
 
+#: src/uagent/runtime/runtime_instructions.py:377
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them."
+msgstr "Möchten Sie diese Dateien laden? Antworten Sie mit yes oder no, oder geben Sie Ihre erste Aufgabe ein, um ohne Laden fortzufahren."
+
+#: src/uagent/runtime/runtime_instructions.py:493
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them. You may also enter file numbers to choose specific files:"
+msgstr "Möchten Sie diese Dateien laden? Antworten Sie mit yes oder no, oder geben Sie Ihre erste Aufgabe ein, um ohne Laden fortzufahren. Sie können auch Dateinummern eingeben, um bestimmte Dateien auszuwählen:"
+
 #: src/uagent/runtime/runtime_instructions.py:286
 #, python-format
 msgid "[WARN] Web instruction prompt failed (%(err)s); auto-loading all."

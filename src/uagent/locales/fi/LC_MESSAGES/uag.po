@@ -4950,6 +4950,14 @@ msgstr ""
 "Mitä tiedostoja ladataan? Syötä numerot (esim. '1 2'), 'all' ladataksesi "
 "kaikki tai 'n' ohittaaksesi:"
 
+#: src/uagent/runtime/runtime_instructions.py:377
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them."
+msgstr "Ladataanko nämä tiedostot? Vastaa yes tai no, tai jatka lataamatta niitä kirjoittamalla ensimmäinen tehtäväsi."
+
+#: src/uagent/runtime/runtime_instructions.py:493
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them. You may also enter file numbers to choose specific files:"
+msgstr "Ladataanko nämä tiedostot? Vastaa yes tai no, tai jatka lataamatta niitä kirjoittamalla ensimmäinen tehtäväsi. Voit myös valita tietyt tiedostot kirjoittamalla niiden numerot:"
+
 #: src/uagent/runtime/runtime_instructions.py:286
 #, python-format
 msgid "[WARN] Web instruction prompt failed (%(err)s); auto-loading all."

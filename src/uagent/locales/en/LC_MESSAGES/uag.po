@@ -3529,6 +3529,12 @@ msgstr ""
 "Load which files? Enter numbers (e.g. '1 2'), 'all' to load all, or 'n' to "
 "skip:"
 
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them."
+msgstr "Load these files? Answer yes/no, or enter your first task to continue without loading them."
+
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them. You may also enter file numbers to choose specific files:"
+msgstr "Load these files? Answer yes/no, or enter your first task to continue without loading them. You may also enter file numbers to choose specific files:"
+
 msgid "[WARN] Web instruction prompt failed (%(err)s); auto-loading all."
 msgstr "[WARN] Web instruction prompt failed (%(err)s); auto-loading all."
 

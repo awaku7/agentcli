@@ -4824,6 +4824,14 @@ msgstr ""
 "Pakia faili zipi? Weka nambari (k.m. '1 2'), 'zote' ili kupakia zote, au 'n'"
 " ili kuruka:"
 
+#: src/uagent/runtime/runtime_instructions.py:377
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them."
+msgstr "Pakia faili hizi? Jibu yes au no, au weka kazi yako ya kwanza ili kuendelea bila kuzipakia."
+
+#: src/uagent/runtime/runtime_instructions.py:493
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them. You may also enter file numbers to choose specific files:"
+msgstr "Pakia faili hizi? Jibu yes au no, au weka kazi yako ya kwanza ili kuendelea bila kuzipakia. Unaweza pia kuweka nambari za faili ili kuchagua faili mahususi:"
+
 #: src/uagent/runtime/runtime_instructions.py:286
 #, python-format
 msgid "[WARN] Web instruction prompt failed (%(err)s); auto-loading all."

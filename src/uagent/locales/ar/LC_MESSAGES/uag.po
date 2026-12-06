@@ -4879,6 +4879,14 @@ msgstr ""
 "تحميل أي ملفات؟ أدخل أرقامًا (على سبيل المثال \"1 2\") أو \"الكل\" لتحميل "
 "الكل أو \"n\" للتخطي:"
 
+#: src/uagent/runtime/runtime_instructions.py:377
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them."
+msgstr "هل تريد تحميل هذه الملفات؟ أجب بـ yes أو no، أو أدخل مهمتك الأولى للمتابعة دون تحميلها."
+
+#: src/uagent/runtime/runtime_instructions.py:493
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them. You may also enter file numbers to choose specific files:"
+msgstr "هل تريد تحميل هذه الملفات؟ أجب بـ yes أو no، أو أدخل مهمتك الأولى للمتابعة دون تحميلها. يمكنك أيضًا إدخال أرقام الملفات لاختيار ملفات محددة:"
+
 #: src/uagent/runtime/runtime_instructions.py:286
 #, python-format
 msgid "[WARN] Web instruction prompt failed (%(err)s); auto-loading all."

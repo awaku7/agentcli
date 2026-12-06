@@ -4947,6 +4947,14 @@ msgstr ""
 "Načíst jaké soubory? Zadejte čísla (např. „1 2“), „vše“ pro načtení všech "
 "nebo „n“ pro přeskočení:"
 
+#: src/uagent/runtime/runtime_instructions.py:377
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them."
+msgstr "Chcete tyto soubory načíst? Odpovězte yes nebo no, případně zadejte svůj první úkol a pokračujte bez jejich načtení."
+
+#: src/uagent/runtime/runtime_instructions.py:493
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them. You may also enter file numbers to choose specific files:"
+msgstr "Chcete tyto soubory načíst? Odpovězte yes nebo no, případně zadejte svůj první úkol a pokračujte bez jejich načtení. Zadáním čísel souborů můžete vybrat i konkrétní soubory:"
+
 #: src/uagent/runtime/runtime_instructions.py:286
 #, python-format
 msgid "[WARN] Web instruction prompt failed (%(err)s); auto-loading all."

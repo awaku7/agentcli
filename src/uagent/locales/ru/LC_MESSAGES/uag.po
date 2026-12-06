@@ -4997,6 +4997,14 @@ msgstr ""
 "Какие файлы загрузить? Введите числа (например, «1 2»), «все», чтобы "
 "загрузить все, или «n», чтобы пропустить:"
 
+#: src/uagent/runtime/runtime_instructions.py:377
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them."
+msgstr "Загрузить эти файлы? Ответьте yes или no либо введите первую задачу, чтобы продолжить без их загрузки."
+
+#: src/uagent/runtime/runtime_instructions.py:493
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them. You may also enter file numbers to choose specific files:"
+msgstr "Загрузить эти файлы? Ответьте yes или no либо введите первую задачу, чтобы продолжить без их загрузки. Чтобы выбрать определённые файлы, можно также ввести их номера:"
+
 #: src/uagent/runtime/runtime_instructions.py:286
 #, python-format
 msgid "[WARN] Web instruction prompt failed (%(err)s); auto-loading all."

@@ -4649,6 +4649,14 @@ msgstr ""
 "Indlæse hvilke filer? Indtast tal (f.eks. '1 2'), 'alle' for at indlæse "
 "alle, eller 'n' for at springe over:"
 
+#: src/uagent/runtime/runtime_instructions.py:377
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them."
+msgstr "Vil du indlæse disse filer? Svar yes eller no, eller indtast din første opgave for at fortsætte uden at indlæse dem."
+
+#: src/uagent/runtime/runtime_instructions.py:493
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them. You may also enter file numbers to choose specific files:"
+msgstr "Vil du indlæse disse filer? Svar yes eller no, eller indtast din første opgave for at fortsætte uden at indlæse dem. Du kan også indtaste filnumre for at vælge bestemte filer:"
+
 #: src/uagent/runtime/runtime_instructions.py:286
 msgid "[WARN] Web instruction prompt failed (%(err)s); auto-loading all."
 msgstr ""

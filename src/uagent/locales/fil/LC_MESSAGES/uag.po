@@ -4720,6 +4720,14 @@ msgstr ""
 "I-load kung aling mga file? Maglagay ng mga numero (hal. '1 2'), 'lahat' "
 "para i-load lahat, o 'n' para laktawan:"
 
+#: src/uagent/runtime/runtime_instructions.py:377
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them."
+msgstr "Ilo-load ba ang mga file na ito? Sumagot ng yes o no, o ilagay ang una mong gawain upang magpatuloy nang hindi nilo-load ang mga ito."
+
+#: src/uagent/runtime/runtime_instructions.py:493
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them. You may also enter file numbers to choose specific files:"
+msgstr "Ilo-load ba ang mga file na ito? Sumagot ng yes o no, o ilagay ang una mong gawain upang magpatuloy nang hindi nilo-load ang mga ito. Maaari ka ring maglagay ng mga numero ng file upang pumili ng mga partikular na file:"
+
 #: src/uagent/runtime/runtime_instructions.py:286
 msgid "[WARN] Web instruction prompt failed (%(err)s); auto-loading all."
 msgstr ""

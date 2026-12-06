@@ -4873,6 +4873,14 @@ msgstr ""
 "کدام فایل ها را بارگیری کنید؟ اعداد را وارد کنید (مثلاً «1 2»)، «همه» برای "
 "بارگیری همه، یا «n» برای رد شدن:"
 
+#: src/uagent/runtime/runtime_instructions.py:377
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them."
+msgstr "می‌خواهید این فایل‌ها بارگذاری شوند؟ yes یا no پاسخ دهید، یا برای ادامه بدون بارگذاری، اولین کارتان را وارد کنید."
+
+#: src/uagent/runtime/runtime_instructions.py:493
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them. You may also enter file numbers to choose specific files:"
+msgstr "می‌خواهید این فایل‌ها بارگذاری شوند؟ yes یا no پاسخ دهید، یا برای ادامه بدون بارگذاری، اولین کارتان را وارد کنید. همچنین می‌توانید برای انتخاب فایل‌های مشخص، شمارهٔ آن‌ها را وارد کنید:"
+
 #: src/uagent/runtime/runtime_instructions.py:286
 #, python-format
 msgid "[WARN] Web instruction prompt failed (%(err)s); auto-loading all."

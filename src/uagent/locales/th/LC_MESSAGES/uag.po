@@ -4884,6 +4884,14 @@ msgstr ""
 "โหลดไฟล์ไหน? ป้อนตัวเลข (เช่น '1 2') 'ทั้งหมด' เพื่อโหลดทั้งหมด หรือ 'n' "
 "เพื่อข้าม:"
 
+#: src/uagent/runtime/runtime_instructions.py:377
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them."
+msgstr "ต้องการโหลดไฟล์เหล่านี้หรือไม่ ตอบ yes หรือ no หรือป้อนงานแรกของคุณเพื่อดำเนินการต่อโดยไม่โหลดไฟล์เหล่านี้"
+
+#: src/uagent/runtime/runtime_instructions.py:493
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them. You may also enter file numbers to choose specific files:"
+msgstr "ต้องการโหลดไฟล์เหล่านี้หรือไม่ ตอบ yes หรือ no หรือป้อนงานแรกของคุณเพื่อดำเนินการต่อโดยไม่โหลดไฟล์เหล่านี้ คุณยังสามารถป้อนหมายเลขไฟล์เพื่อเลือกไฟล์ที่ต้องการได้:"
+
 #: src/uagent/runtime/runtime_instructions.py:286
 #, python-format
 msgid "[WARN] Web instruction prompt failed (%(err)s); auto-loading all."

@@ -4771,6 +4771,14 @@ msgstr ""
 "Tải tập tin nào? Nhập số (ví dụ: '1 2'), 'all' để tải tất cả hoặc 'n' để bỏ "
 "qua:"
 
+#: src/uagent/runtime/runtime_instructions.py:377
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them."
+msgstr "Tải các tệp này? Trả lời yes hoặc no, hoặc nhập công việc đầu tiên để tiếp tục mà không tải chúng."
+
+#: src/uagent/runtime/runtime_instructions.py:493
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them. You may also enter file numbers to choose specific files:"
+msgstr "Tải các tệp này? Trả lời yes hoặc no, hoặc nhập công việc đầu tiên để tiếp tục mà không tải chúng. Bạn cũng có thể nhập số thứ tự tệp để chọn các tệp cụ thể:"
+
 #: src/uagent/runtime/runtime_instructions.py:286
 #, python-format
 msgid "[WARN] Web instruction prompt failed (%(err)s); auto-loading all."

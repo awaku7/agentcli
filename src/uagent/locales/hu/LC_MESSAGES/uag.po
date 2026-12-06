@@ -4979,6 +4979,14 @@ msgstr ""
 "Milyen fájlokat tölt be? Írjon be számokat (pl. '1 2'), 'all' az összes "
 "betöltéséhez, vagy 'n' az átugráshoz:"
 
+#: src/uagent/runtime/runtime_instructions.py:377
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them."
+msgstr "Betölti ezeket a fájlokat? Válaszoljon yes vagy no értékkel, vagy a betöltés nélküli folytatáshoz adja meg az első feladatát."
+
+#: src/uagent/runtime/runtime_instructions.py:493
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them. You may also enter file numbers to choose specific files:"
+msgstr "Betölti ezeket a fájlokat? Válaszoljon yes vagy no értékkel, vagy a betöltés nélküli folytatáshoz adja meg az első feladatát. Adja meg a fájlok sorszámát is, ha konkrét fájlokat szeretne kiválasztani:"
+
 #: src/uagent/runtime/runtime_instructions.py:286
 #, python-format
 msgid "[WARN] Web instruction prompt failed (%(err)s); auto-loading all."

@@ -4961,6 +4961,14 @@ msgstr ""
 "Welke bestanden laden? Voer cijfers in (bijvoorbeeld '1 2'), 'all' om alles "
 "te laden of 'n' om over te slaan:"
 
+#: src/uagent/runtime/runtime_instructions.py:377
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them."
+msgstr "Deze bestanden laden? Antwoord yes of no, of voer je eerste taak in om verder te gaan zonder ze te laden."
+
+#: src/uagent/runtime/runtime_instructions.py:493
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them. You may also enter file numbers to choose specific files:"
+msgstr "Deze bestanden laden? Antwoord yes of no, of voer je eerste taak in om verder te gaan zonder ze te laden. Je kunt ook bestandsnummers invoeren om specifieke bestanden te kiezen:"
+
 #: src/uagent/runtime/runtime_instructions.py:286
 #, python-format
 msgid "[WARN] Web instruction prompt failed (%(err)s); auto-loading all."

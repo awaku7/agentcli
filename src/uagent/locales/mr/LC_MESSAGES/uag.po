@@ -4894,6 +4894,14 @@ msgstr ""
 "कोणत्या फाईल्स लोड करायच्या? संख्या प्रविष्ट करा (उदा. '1 2'), सर्व लोड "
 "करण्यासाठी 'सर्व', किंवा वगळण्यासाठी 'n':"
 
+#: src/uagent/runtime/runtime_instructions.py:377
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them."
+msgstr "या फाइल्स लोड करायच्या आहेत का? yes किंवा no उत्तर द्या, किंवा लोड न करता पुढे जाण्यासाठी तुमचे पहिले काम लिहा."
+
+#: src/uagent/runtime/runtime_instructions.py:493
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them. You may also enter file numbers to choose specific files:"
+msgstr "या फाइल्स लोड करायच्या आहेत का? yes किंवा no उत्तर द्या, किंवा लोड न करता पुढे जाण्यासाठी तुमचे पहिले काम लिहा. विशिष्ट फाइल्स निवडण्यासाठी त्यांचे क्रमांकही लिहू शकता:"
+
 #: src/uagent/runtime/runtime_instructions.py:286
 #, python-format
 msgid "[WARN] Web instruction prompt failed (%(err)s); auto-loading all."

@@ -4991,6 +4991,14 @@ msgstr ""
 "Încărcați ce fișiere? Introduceți numere (de exemplu, „1 2”), „toate” pentru"
 " a încărca toate sau „n” pentru a omite:"
 
+#: src/uagent/runtime/runtime_instructions.py:377
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them."
+msgstr "Încărcați aceste fișiere? Răspundeți yes sau no ori introduceți prima sarcină pentru a continua fără a le încărca."
+
+#: src/uagent/runtime/runtime_instructions.py:493
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them. You may also enter file numbers to choose specific files:"
+msgstr "Încărcați aceste fișiere? Răspundeți yes sau no ori introduceți prima sarcină pentru a continua fără a le încărca. Puteți introduce și numerele fișierelor pentru a selecta anumite fișiere:"
+
 #: src/uagent/runtime/runtime_instructions.py:286
 #, python-format
 msgid "[WARN] Web instruction prompt failed (%(err)s); auto-loading all."

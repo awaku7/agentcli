@@ -4733,6 +4733,14 @@ msgid ""
 "skip:"
 msgstr "加載哪些文件？輸入數字（例如\"1 2\"），\"all\"加載全部，或\"n\"跳過："
 
+#: src/uagent/runtime/runtime_instructions.py:377
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them."
+msgstr "要載入這些檔案嗎？請回答 yes 或 no，或輸入你的第一個任務，以便不載入這些檔案並繼續。"
+
+#: src/uagent/runtime/runtime_instructions.py:493
+msgid "Load these files? Answer yes/no, or enter your first task to continue without loading them. You may also enter file numbers to choose specific files:"
+msgstr "要載入這些檔案嗎？請回答 yes 或 no，或輸入你的第一個任務，以便不載入這些檔案並繼續。你也可以輸入檔案編號來選擇特定檔案："
+
 #: src/uagent/runtime/runtime_instructions.py:286
 #, python-format
 msgid "[WARN] Web instruction prompt failed (%(err)s); auto-loading all."
