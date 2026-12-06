@@ -156,6 +156,52 @@ def test_create_validates_initial_state_and_creates_no_record(tmp_path) -> None:
         assert store.list_skill_object_instances(session_id) == []
 
 
+def test_create_with_state_ref_to_extensionless_schema_file(tmp_path) -> None:
+    # Regression: the PR1 validator registers a referenced schema
+    # file whatever its name, but the runtime's initial-state
+    # registry used to keep only ``.json`` files, so a valid
+    # ``{"$ref": "count.schema"}`` failed create() as Unresolvable.
+    # Registration now follows the reference closure instead.
+    files = _basic_files(
+        **{
+            "references/state.schema.json": json.dumps(
+                {
+                    "type": "object",
+                    "properties": {
+                        "count": {"$ref": "count.schema"},
+                        "note": {"type": ["string", "null"]},
+                    },
+                    "required": ["count"],
+                    "additionalProperties": False,
+                }
+            ),
+            "references/count.schema": json.dumps({"type": "integer"}),
+        }
+    )
+    skill_dir = _write_skill(
+        tmp_path / "skills", "demo", manifest=_basic_manifest(), files=files
+    )
+    store, runtime, session_id = _runtime(tmp_path)
+    with store:
+        instance = runtime.create(str(skill_dir), session_id=session_id)
+        assert instance.state == {"count": 0, "note": None}
+
+    # The extensionless target is really applied, not skipped: an
+    # initial state that violates it is rejected and creates nothing.
+    bad_dir = _write_skill(
+        tmp_path / "skills",
+        "demo-bad",
+        manifest=_basic_manifest(initial={"count": "zero", "note": None}),
+        files=files,
+    )
+    store, runtime, session_id = _runtime(tmp_path)
+    with store:
+        with pytest.raises(SkillObjectError) as excinfo:
+            runtime.create(str(bad_dir), session_id=session_id)
+        assert excinfo.value.code == ERROR_OBJECT_SPEC_INVALID
+        assert store.list_skill_object_instances(session_id) == []
+
+
 def test_create_rejects_plain_skill_without_marker(tmp_path) -> None:
     skill_dir = _write_skill(tmp_path / "skills", "plain", marker=False)
     store, runtime, session_id = _runtime(tmp_path)

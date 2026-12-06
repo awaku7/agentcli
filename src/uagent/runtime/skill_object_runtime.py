@@ -32,7 +32,7 @@ import uuid
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Optional
-from urllib.parse import unquote
+from urllib.parse import unquote, urlparse
 
 from ..lazy_import import lazy_module
 from ..tools.agent_skills_object import (
@@ -521,6 +521,115 @@ def _method_from_descriptor(
     )
 
 
+def _schema_ref_strings(node: Any) -> list[str]:
+    """Every ``$ref`` / ``$dynamicRef`` string in a schema tree."""
+    refs: list[str] = []
+    stack = [node]
+    while stack:
+        current = stack.pop()
+        if isinstance(current, dict):
+            for key, value in current.items():
+                if key in ("$ref", "$dynamicRef") and isinstance(value, str):
+                    refs.append(value)
+                else:
+                    stack.append(value)
+        elif isinstance(current, list):
+            stack.extend(current)
+    return refs
+
+
+def _file_uri_path(uri: str) -> Optional[str]:
+    """The normalized local path of a ``file://`` URI, or None for
+    any other reference shape."""
+    parsed = urlparse(uri)
+    if parsed.scheme != "file":
+        return None
+    path = unquote(parsed.path)
+    if parsed.netloc and parsed.netloc not in ("", "localhost"):
+        path = f"//{parsed.netloc}{path}"
+    return os.path.normcase(os.path.realpath(path))
+
+
+def _ref_target_path(ref: str, *, base_path: Optional[str]) -> Optional[str]:
+    """The normalized snapshot path a schema reference points at.
+
+    File-URI references (the validation schema's rewritten form)
+    resolve directly; relative references resolve against the
+    directory of the document that contains them (the raw form a
+    pinned schema document is stored in). Fragment-only and
+    non-file references have no local target."""
+    if ref.startswith("file://"):
+        return _file_uri_path(ref)
+    if ref.startswith("#") or _SCHEME_RE.match(ref) or base_path is None:
+        return None
+    path_part = unquote(ref.split("#", 1)[0])
+    if not path_part or path_part.startswith(("/", "\\")):
+        return None
+    target = os.path.join(os.path.dirname(base_path), path_part)
+    return os.path.normcase(os.path.realpath(target))
+
+
+def _state_schema_registry(
+    definition: Any, validation_schema: Any, files_by_path: dict[str, bytes]
+) -> Any:
+    """A referencing registry holding the schema documents the
+    state schema actually references, built from the pinned
+    snapshot bytes only.
+
+    The resources follow the resolved reference closure -- the
+    state schema file itself, the targets of the validation
+    schema's rewritten references, and transitively the targets
+    of references inside those documents -- rather than a filename
+    extension: the PR1 validator accepts a schema file under any
+    name (``count.schema``, say), so registration must not filter
+    such a target out for lacking a ``.json`` suffix."""
+    from referencing import Registry, Resource
+    from referencing.jsonschema import DRAFT202012
+
+    def parse_pinned(path_key: str) -> Any:
+        data = files_by_path.get(path_key)
+        if data is None:
+            return None
+        try:
+            doc = json.loads(data.decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            return None
+        return doc if isinstance(doc, (dict, bool)) else None
+
+    pending: list[str] = []
+    state_path = getattr(definition, "state_schema_path", None)
+    state_path_key: Optional[str] = None
+    if isinstance(state_path, str) and state_path:
+        state_path_key = os.path.normcase(os.path.realpath(state_path))
+        pending.append(state_path_key)
+    for ref in _schema_ref_strings(validation_schema):
+        target = _ref_target_path(ref, base_path=state_path_key)
+        if target is not None:
+            pending.append(target)
+
+    resources = []
+    seen: set[str] = set()
+    while pending:
+        path_key = pending.pop()
+        if path_key in seen:
+            continue
+        seen.add(path_key)
+        doc = parse_pinned(path_key)
+        if doc is None:
+            continue
+        resources.append(
+            (
+                _file_uri(path_key),
+                Resource.from_contents(doc, default_specification=DRAFT202012),
+            )
+        )
+        for ref in _schema_ref_strings(doc):
+            target = _ref_target_path(ref, base_path=path_key)
+            if target is not None and target not in seen:
+                pending.append(target)
+    return Registry().with_resources(resources)
+
+
 def _validate_initial_state(
     definition: Any, files_by_path: dict[str, bytes]
 ) -> list[ObjectSpecIssue]:
@@ -535,24 +644,7 @@ def _validate_initial_state(
         validation_schema = schema
     if not isinstance(validation_schema, (dict, bool)):
         return []
-    from referencing import Registry, Resource
-    from referencing.jsonschema import DRAFT202012
-
-    resources = []
-    for path_key, data in files_by_path.items():
-        if not path_key.lower().endswith(".json"):
-            continue
-        try:
-            doc = json.loads(data.decode("utf-8"))
-        except (ValueError, UnicodeDecodeError):
-            continue
-        resources.append(
-            (
-                _file_uri(path_key),
-                Resource.from_contents(doc, default_specification=DRAFT202012),
-            )
-        )
-    registry = Registry().with_resources(resources)
+    registry = _state_schema_registry(definition, validation_schema, files_by_path)
     try:
         validator = jsonschema.Draft202012Validator(
             validation_schema, registry=registry
