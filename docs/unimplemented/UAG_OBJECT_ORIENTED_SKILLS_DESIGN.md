@@ -228,6 +228,10 @@ MVPでは一つのランタイムサービス `SkillObjectRuntime` に `create /
 
 失敗時も例外メッセージを非構造化のまま返さず、機械判定可能な `error.code` を返す。想定: `SKILL_NOT_FOUND`, `OBJECT_SPEC_INVALID`, `METHOD_NOT_FOUND`, `ACCESS_DENIED`, `DEPENDENCY_UNAVAILABLE`, `REVISION_CONFLICT`, `DEFINITION_CHANGED`, `METHOD_FAILED`, `CANCELLED`。
 
+PR2 の実装で追加したコード（インスタンス管理まわり）: `INSTANCE_NOT_FOUND`（対象インスタンスが無い）、`INSTANCE_NOT_WRITABLE`（終端状態のインスタンスへの書き込み）、`STATE_TOO_LARGE`（§6 の 64KiB 上限超過。作成時と更新時の両方）、`INVALID_STATE`（状態が JSON オブジェクトでない、または直列化できない）。
+
+PR2 の段階ではメソッド実行（`call()`）が無いため、インスタンスは `created` のまま止まる。`finish()` は `created` と `active` の両方から `finished` への遷移を受け付ける（§6.2 の遷移図に `created -> finished` の辺は無いが、この段階で唯一の終了操作が `finish()` のため）。`created -> active` への遷移は PR3 で最初の `call()` が担う。
+
 ### 5.5 継承・インターフェース・オーバーライド
 
 ```json
