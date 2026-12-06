@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from pathlib import Path
 
 import pytest
@@ -1716,3 +1717,227 @@ def test_object_ref_into_data_position_rejected(skills_root: Path) -> None:
     )
     result = _validate(good, skills_root)
     assert result.ok is True, result.issues
+
+
+# ------------------------------
+# Identity memoization and referenced state schemas
+# ------------------------------
+
+
+def test_object_shared_ref_chain_identity_is_memoized(skills_root: Path) -> None:
+    # Every schema in the chain references the next one twice, so an
+    # identity comparison that re-expands each occurrence needs
+    # ~2**depth document expansions. Memoizing cycle-free expansions
+    # makes the same comparison linear.
+    depth = 18
+
+    def chain_files() -> dict:
+        files = {
+            "references/m.input.schema.json": json.dumps({"$ref": "chain0.json"}),
+            "references/m.output.schema.json": _schema_text(),
+            "references/m.md": "# m\n",
+        }
+        for i in range(depth):
+            files[f"references/chain{i}.json"] = json.dumps(
+                {
+                    "type": "object",
+                    "properties": {
+                        "a": {"$ref": f"chain{i + 1}.json"},
+                        "b": {"$ref": f"chain{i + 1}.json"},
+                    },
+                }
+            )
+        files[f"references/chain{depth}.json"] = _schema_text(
+            {"leaf": {"type": "string"}}
+        )
+        return files
+
+    _write_skill(
+        skills_root,
+        "chain-parent",
+        manifest=_manifest({"m": _method("m")}),
+        files=chain_files(),
+    )
+    child = _write_skill(
+        skills_root,
+        "chain-child",
+        manifest=_manifest(extends="chain-parent", methods={"m": _method("m")}),
+        files=chain_files(),
+    )
+    start = time.monotonic()
+    result = _validate(child, skills_root)
+    elapsed = time.monotonic() - start
+    # Byte-identical chains in different directories still compare
+    # equal, so the override is accepted.
+    assert result.ok is True, result.issues
+    # Generous bound: the memoized comparison takes well under a
+    # second; re-expanding every occurrence takes tens of seconds.
+    assert elapsed < 20.0
+
+
+def test_object_identity_cache_keeps_cyclic_identities_correct(
+    repo_tmp_path: Path,
+) -> None:
+    from uagent.tools.agent_skills_object import _Resolver
+
+    # c.json is self-recursive; root.json reaches it directly and
+    # again under d.json, so one identity carries two different
+    # cycle markers. Cyclic expansions are never cached, and a warm
+    # cache (leaf.json below is shared and acyclic) must not change
+    # any identity.
+    def build(base: Path) -> Path:
+        base.mkdir(parents=True, exist_ok=True)
+        (base / "c.json").write_text(
+            json.dumps(
+                {
+                    "type": "object",
+                    "properties": {
+                        "name": {"type": "string"},
+                        "next": {"$ref": "c.json"},
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+        (base / "d.json").write_text(
+            json.dumps(
+                {
+                    "type": "object",
+                    "properties": {
+                        "inner": {"$ref": "c.json"},
+                        "leaf": {"$ref": "leaf.json"},
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+        (base / "leaf.json").write_text(
+            _schema_text({"v": {"type": "integer"}}), encoding="utf-8"
+        )
+        root = base / "root.json"
+        root.write_text(
+            json.dumps(
+                {
+                    "type": "object",
+                    "properties": {
+                        "direct": {"$ref": "c.json"},
+                        "via": {"$ref": "d.json"},
+                        "via_again": {"$ref": "d.json"},
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+        return root
+
+    def cycle_markers(node) -> list:
+        found: list = []
+        if isinstance(node, dict):
+            if "$resolved_cycle" in node:
+                found.append(node["$resolved_cycle"])
+            for value in node.values():
+                found.extend(cycle_markers(value))
+        elif isinstance(node, list):
+            for value in node:
+                found.extend(cycle_markers(value))
+        return found
+
+    root1 = build(repo_tmp_path / "tree1")
+    root2 = build(repo_tmp_path / "tree2")
+    doc1 = json.loads(root1.read_text(encoding="utf-8"))
+    doc2 = json.loads(root2.read_text(encoding="utf-8"))
+
+    resolver = _Resolver([str(repo_tmp_path)])
+    first = resolver.schema_identity(doc1, str(root1))
+    # A second computation on the same resolver reuses the identity
+    # cache for the acyclic parts; the result must not change.
+    second = resolver.schema_identity(doc1, str(root1))
+    assert first == second
+    # Identical trees in different directories: identical identities.
+    other = _Resolver([str(repo_tmp_path)]).schema_identity(doc2, str(root2))
+    assert first == other
+    # The direct expansion marks the cycle at stack position 0; both
+    # expansions under d.json mark it at position 1.
+    assert sorted(cycle_markers(first)) == [0, 1, 1]
+
+
+def _parent_with_ref_state(skills_root: Path, name: str = "ref-state-parent") -> Path:
+    return _write_skill(
+        skills_root,
+        name,
+        manifest=_manifest(
+            state={
+                "schema": "references/state.schema.json",
+                "initial": {"count": 1},
+            }
+        ),
+        files={
+            # The state schema delegates wholesale to base.json,
+            # which closes the object.
+            "references/state.schema.json": json.dumps({"$ref": "base.json"}),
+            "references/base.json": json.dumps(
+                {
+                    "type": "object",
+                    "properties": {"count": {"type": "integer"}},
+                    "required": ["count"],
+                    "additionalProperties": False,
+                }
+            ),
+        },
+    )
+
+
+def test_object_state_addition_through_ref_parent_accepted(
+    skills_root: Path,
+) -> None:
+    _parent_with_ref_state(skills_root)
+    child = _write_skill(
+        skills_root,
+        "ref-state-child",
+        manifest=_manifest(
+            extends="ref-state-parent",
+            state={
+                "add": {
+                    "schema": "references/state-add.schema.json",
+                    "initial": {"count": 1, "label": "x"},
+                }
+            },
+        ),
+        files={
+            "references/state-add.schema.json": _schema_text(
+                {"label": {"type": "string"}}
+            )
+        },
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is True, result.issues
+    assert result.definition.state_initial == {"count": 1, "label": "x"}
+    props = result.definition.state_schema["properties"]
+    assert set(props) == {"count", "label"}
+
+
+def test_object_state_redeclare_through_ref_parent_rejected(
+    skills_root: Path,
+) -> None:
+    _parent_with_ref_state(skills_root)
+    child = _write_skill(
+        skills_root,
+        "ref-state-retyper",
+        manifest=_manifest(
+            extends="ref-state-parent",
+            state={
+                "add": {
+                    "schema": "references/state-add.schema.json",
+                    "initial": {},
+                }
+            },
+        ),
+        files={
+            "references/state-add.schema.json": _schema_text(
+                {"count": {"type": "string"}}
+            )
+        },
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is False
+    assert "state_key_redeclared" in _codes(result)

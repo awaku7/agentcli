@@ -37,7 +37,8 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional
-from urllib.parse import unquote
+from urllib.parse import unquote, urlparse
+from urllib.request import url2pathname
 
 from ..lazy_import import lazy_module
 from .agent_skills_shared import (
@@ -215,6 +216,12 @@ class ResolvedObjectDefinition:
     # resources (file URIs), so validation never needs the raw
     # documents' locations. ``state_schema`` itself stays as written.
     state_schema_validation: Any = None
+    # The file ``state_schema`` was loaded from, when it came from a
+    # single schema file (None when inherited unchanged or when the
+    # merged schema has no single home). A child's state.add merge
+    # resolves a top-level local ``$ref`` in the parent schema
+    # against this location.
+    state_schema_path: Optional[str] = None
 
 
 @dataclass
@@ -354,6 +361,20 @@ def _file_uri(path: str) -> str:
     return Path(os.path.realpath(path)).as_uri()
 
 
+def _file_uri_ref_target(ref: str) -> Optional[tuple[str, str]]:
+    """Split a ``file://`` reference into (real path, raw fragment).
+
+    Returns None for anything that is not a plain local file URI, so
+    callers fall back to leaving the reference unresolved."""
+    path_part, _, fragment_raw = ref.partition("#")
+    if not path_part.startswith("file://"):
+        return None
+    parsed = urlparse(path_part)
+    if parsed.scheme != "file" or parsed.netloc not in ("", "localhost"):
+        return None
+    return os.path.realpath(url2pathname(parsed.path)), fragment_raw
+
+
 def _canonical_json(value: Any) -> Any:
     """A comparison form for JSON values that keeps booleans distinct
     from numbers: Python's ``True == 1`` must not make a boolean
@@ -389,6 +410,13 @@ class _Resolver:
         # under their file URIs for initial-state validation.
         self._schema_doc_cache: dict[str, Any] = {}
         self._schema_resources: dict[str, Any] = {}
+        # Expanded schema identities cached per referenced document,
+        # keyed by cycle key (normalised target path + fragment) and
+        # holding (identity, frozenset of the cycle keys expanded
+        # inside it). Only cycle-free expansions are cached, and a
+        # cached entry is reused only when none of its subtree keys
+        # is on the current traversal stack; see _ref_identity.
+        self._identity_cache: dict[tuple, tuple[Any, frozenset]] = {}
 
     def error(self, code: str, message: str, location: str = "") -> None:
         self.issues.append(
@@ -533,31 +561,70 @@ class _Resolver:
         their targets are part of the enclosing document, which is
         itself part of the identity.
         """
-        return self._schema_identity(doc, base_path, ())
+        identity, _keys, _cyclic = self._schema_identity(doc, base_path, ())
+        return identity
 
     def _schema_identity(
         self, node: Any, base_path: Optional[str], stack: tuple
-    ) -> Any:
+    ) -> tuple[Any, set, bool]:
+        """The identity of a schema node, as a triple of (identity,
+        expanded keys, contains cycle marker). The expanded keys are
+        the cycle keys of every document expanded inside this subtree
+        (used by the identity cache's reuse guard); the flag reports
+        whether the identity contains a ``$resolved_cycle`` marker
+        (such identities depend on the traversal stack and are never
+        cached)."""
         if isinstance(node, dict):
             out: dict[str, Any] = {}
+            keys: set = set()
+            cyclic = False
             for key, value in node.items():
                 if key in _DATA_VALUE_KEYS:
                     out[key] = _canonical_json(value)
                 elif key in _SCHEMA_MAP_KEYS and isinstance(value, dict):
-                    out[key] = {
-                        name: self._schema_identity(sub, base_path, stack)
-                        for name, sub in value.items()
-                    }
+                    sub_out: dict[str, Any] = {}
+                    for name, sub in value.items():
+                        sub_id, sub_keys, sub_cyclic = self._schema_identity(
+                            sub, base_path, stack
+                        )
+                        sub_out[name] = sub_id
+                        keys |= sub_keys
+                        cyclic = cyclic or sub_cyclic
+                    out[key] = sub_out
                 elif key in ("$ref", "$dynamicRef") and isinstance(value, str):
-                    out[key] = self._ref_identity(value, base_path, stack)
+                    ref_id, ref_keys, ref_cyclic = self._ref_identity(
+                        value, base_path, stack
+                    )
+                    out[key] = ref_id
+                    keys |= ref_keys
+                    cyclic = cyclic or ref_cyclic
                 else:
-                    out[key] = self._schema_identity(value, base_path, stack)
-            return out
+                    sub_id, sub_keys, sub_cyclic = self._schema_identity(
+                        value, base_path, stack
+                    )
+                    out[key] = sub_id
+                    keys |= sub_keys
+                    cyclic = cyclic or sub_cyclic
+            return out, keys, cyclic
         if isinstance(node, list):
-            return [self._schema_identity(v, base_path, stack) for v in node]
-        return _canonical_json(node)
+            items: list = []
+            keys = set()
+            cyclic = False
+            for value in node:
+                sub_id, sub_keys, sub_cyclic = self._schema_identity(
+                    value, base_path, stack
+                )
+                items.append(sub_id)
+                keys |= sub_keys
+                cyclic = cyclic or sub_cyclic
+            return items, keys, cyclic
+        return _canonical_json(node), set(), False
 
-    def _ref_identity(self, ref: str, base_path: Optional[str], stack: tuple) -> Any:
+    def _ref_identity(
+        self, ref: str, base_path: Optional[str], stack: tuple
+    ) -> tuple[Any, set, bool]:
+        """The identity of one reference, as the same triple as
+        :meth:`_schema_identity`."""
         if (
             base_path is None
             or ref.startswith("#")
@@ -565,10 +632,10 @@ class _Resolver:
             or ref.startswith("/")
             or ref.startswith("\\")
         ):
-            return ref
+            return ref, set(), False
         path_part, _, fragment_raw = ref.partition("#")
         if not path_part:
-            return ref
+            return ref, set(), False
         target = os.path.realpath(
             os.path.join(os.path.dirname(base_path), unquote(path_part))
         )
@@ -579,20 +646,132 @@ class _Resolver:
             # a filesystem path: identical documents stored in
             # different skill directories must produce identical
             # identities.
-            return {
-                "$resolved_cycle": stack.index(cycle_key),
-                "$fragment": fragment_raw,
-            }
+            return (
+                {
+                    "$resolved_cycle": stack.index(cycle_key),
+                    "$fragment": fragment_raw,
+                },
+                set(),
+                True,
+            )
+        cached = self._identity_cache.get(cycle_key)
+        if cached is not None:
+            cached_identity, cached_keys = cached
+            if not cached_keys.intersection(stack):
+                # Reuse is sound only while no document inside the
+                # cached expansion is an ancestor of this reference:
+                # such a document would have to resolve as a cycle
+                # here instead of expanding again.
+                return (
+                    {
+                        "$resolved_doc": cached_identity,
+                        "$fragment": fragment_raw,
+                    },
+                    set(cached_keys),
+                    False,
+                )
         doc = self._load_schema_doc_cached(target, location="schema")
         if doc is None:
             # The reference as written (not the resolved path) keeps
             # this marker location-independent too; the failed load
             # has already recorded an issue for this validation run.
-            return {"$resolved_unresolved": ref, "$fragment": fragment_raw}
-        return {
-            "$resolved_doc": self._schema_identity(doc, target, stack + (cycle_key,)),
-            "$fragment": fragment_raw,
-        }
+            return (
+                {"$resolved_unresolved": ref, "$fragment": fragment_raw},
+                {cycle_key},
+                False,
+            )
+        sub_identity, sub_keys, sub_cyclic = self._schema_identity(
+            doc, target, stack + (cycle_key,)
+        )
+        keys = sub_keys | {cycle_key}
+        if not sub_cyclic:
+            # A cycle-free expansion never took a stack-dependent
+            # branch (every reference inside it expanded fully), so
+            # its identity is a pure function of the documents and is
+            # safe to memoize. Cyclic expansions are recomputed per
+            # occurrence, as before.
+            self._identity_cache[cycle_key] = (sub_identity, frozenset(keys))
+        return (
+            {"$resolved_doc": sub_identity, "$fragment": fragment_raw},
+            keys,
+            sub_cyclic,
+        )
+
+    def resolve_state_schema_ref(
+        self,
+        doc: Any,
+        base_path: Optional[str],
+        *,
+        validation: bool,
+        location: str,
+    ) -> tuple[Any, Optional[str]]:
+        """Resolve a state schema that delegates wholesale to a local
+        ``$ref``, following the chain to the referenced object schema.
+
+        Returns (document, document_path). Merging state additions
+        beside an unresolved ``$ref`` would hide the child's added
+        properties from the referenced schema's
+        ``additionalProperties`` (which only sees the properties of
+        its own schema object), so a delegating parent must be
+        resolved before the additions merge runs. Sibling keywords
+        written next to the ``$ref`` are merged over the target with
+        the usual additions rules. ``validation`` selects the form:
+        the as-written document (relative references, resolved
+        against ``base_path``) or the validation copy (references
+        already rewritten to file URIs). A reference that cannot be
+        followed (a cycle, an unloadable target, a fragment target
+        that is not a schema) leaves the document unchanged;
+        reference checking has already recorded the underlying
+        problem when the document was loaded.
+        """
+        seen: set[tuple[str, str]] = set()
+        while isinstance(doc, dict) and base_path is not None:
+            ref = doc.get("$ref")
+            if not (isinstance(ref, str) and ref):
+                break
+            fragment_raw: str
+            if ref.startswith("#"):
+                # A fragment-only reference resolves inside the
+                # document itself.
+                target = os.path.realpath(base_path)
+                fragment_raw = ref[1:]
+                target_doc: Any = doc
+            elif validation:
+                parsed = _file_uri_ref_target(ref)
+                if parsed is None:
+                    break
+                target, fragment_raw = parsed
+                raw = self._load_schema_doc_cached(target, location=location)
+                if raw is None:
+                    break
+                target_doc = _rewrite_refs_for_validation(raw, target)
+            elif _SCHEME_RE.match(ref) or ref.startswith("/") or ref.startswith("\\"):
+                break
+            else:
+                path_part, _, fragment_raw = ref.partition("#")
+                if not path_part:
+                    break
+                target = os.path.realpath(
+                    os.path.join(os.path.dirname(base_path), unquote(path_part))
+                )
+                target_doc = self._load_schema_doc_cached(target, location=location)
+                if target_doc is None:
+                    break
+            cycle_key = (os.path.normcase(target), fragment_raw)
+            if cycle_key in seen:
+                break
+            seen.add(cycle_key)
+            if fragment_raw:
+                found, sub, in_data = _resolve_json_pointer_tracked(
+                    target_doc, unquote(fragment_raw)
+                )
+                if not found or in_data or not _is_schema_value(sub):
+                    break
+                target_doc = sub
+            siblings = {k: v for k, v in doc.items() if k != "$ref"}
+            doc = _merge_state_schemas(target_doc, siblings) if siblings else target_doc
+            base_path = target
+        return doc, base_path
 
     def load_schema_document(
         self,
@@ -1292,7 +1471,7 @@ def _resolve_definition(
     if methods is None:
         return None
 
-    state_schema, state_initial, state_validation = _resolve_state(
+    state_schema, state_initial, state_validation, state_path = _resolve_state(
         resolver, skill_dir, manifest, parent, closure=closure
     )
 
@@ -1347,6 +1526,7 @@ def _resolve_definition(
         declared_tools=tuple(sorted(declared_tools)),
         definition_files=tuple(sorted(closure)),
         state_schema_validation=state_validation,
+        state_schema_path=state_path,
     )
 
 
@@ -1527,18 +1707,19 @@ def _resolve_state(
     parent: Optional[ResolvedObjectDefinition],
     *,
     closure: set[str],
-) -> tuple[Any, dict[str, Any], Any]:
+) -> tuple[Any, dict[str, Any], Any, Optional[str]]:
     state_raw = manifest.get("state")
     parent_schema = parent.state_schema if parent is not None else None
     parent_validation = parent.state_schema_validation if parent is not None else None
     if parent_validation is None:
         parent_validation = parent_schema
+    parent_path = parent.state_schema_path if parent is not None else None
     parent_initial: dict[str, Any] = dict(parent.state_initial) if parent else {}
     if state_raw is None:
-        return parent_schema, parent_initial, parent_validation
+        return parent_schema, parent_initial, parent_validation, parent_path
     if not isinstance(state_raw, dict):
         resolver.error("state_not_an_object", "state must be an object", "state")
-        return parent_schema, parent_initial, parent_validation
+        return parent_schema, parent_initial, parent_validation, parent_path
 
     has_add = isinstance(state_raw.get("add"), dict)
     if parent is None:
@@ -1548,8 +1729,8 @@ def _resolve_state(
                 "state.add requires a parent definition (extends)",
                 "state.add",
             )
-            return None, {}, None
-        schema, _path, validation_schema = _load_state_schema(
+            return None, {}, None, None
+        schema, path, validation_schema = _load_state_schema(
             resolver, skill_dir, state_raw, location="state", closure=closure
         )
         initial = _declared_initial(state_raw)
@@ -1564,14 +1745,14 @@ def _resolve_state(
             _validate_initial_state(
                 resolver, validation_schema, initial, location="state.initial"
             )
-        return schema, initial, validation_schema
+        return schema, initial, validation_schema, path
 
     if parent.implicit:
         # Against a plain base every child key is an addition; both the
         # plain form and the add form describe the child's own state.
         block = state_raw["add"] if has_add else state_raw
         location = "state.add" if has_add else "state"
-        schema, _path, validation_schema = _load_state_schema(
+        schema, path, validation_schema = _load_state_schema(
             resolver, skill_dir, block, location=location, closure=closure
         )
         initial = _declared_initial(block)
@@ -1586,7 +1767,7 @@ def _resolve_state(
             _validate_initial_state(
                 resolver, validation_schema, initial, location=f"{location}.initial"
             )
-        return schema, initial, validation_schema
+        return schema, initial, validation_schema, path
 
     # Manifest parent: the child may only add (design 5.5).
     if not has_add:
@@ -1596,10 +1777,30 @@ def _resolve_state(
             "under state.add (parent state keys cannot be removed or retyped)",
             "state",
         )
-        return parent_schema, parent_initial, parent_validation
+        return parent_schema, parent_initial, parent_validation, parent_path
     add_block = state_raw["add"]
-    add_schema, _add_path, add_validation = _load_state_schema(
+    add_schema, add_path, add_validation = _load_state_schema(
         resolver, skill_dir, add_block, location="state.add", closure=closure
+    )
+    # A parent schema that delegates to a local $ref must be resolved
+    # to the referenced object schema before merging: additions
+    # merged beside the reference would stay invisible to the
+    # referenced schema's additionalProperties, so a valid addition
+    # would fail initial-state validation (an inline parent accepts
+    # the same addition).
+    parent_schema, parent_path = resolver.resolve_state_schema_ref(
+        parent_schema,
+        parent_path,
+        validation=False,
+        location="state.add.schema",
+    )
+    # The validation copy sits in the same file as the as-written
+    # parent schema, so its references resolve from the same base.
+    parent_validation, _path = resolver.resolve_state_schema_ref(
+        parent_validation,
+        parent.state_schema_path if parent is not None else None,
+        validation=True,
+        location="state.add.schema",
     )
     parent_props = (
         set((parent_schema or {}).get("properties") or {})
@@ -1622,6 +1823,15 @@ def _resolve_state(
         parent_schema, add_schema, resolver=resolver, location="state.add.schema"
     )
     merged_validation = _merge_state_schemas(parent_validation, add_validation)
+    # The merged schema's own home: a top-level $ref in the merged
+    # document can only have come from the additions, so it resolves
+    # against the additions file; anything else belongs to the
+    # (resolved) parent schema.
+    merged_path = (
+        add_path
+        if isinstance(merged_schema, dict) and "$ref" in merged_schema
+        else parent_path
+    )
     add_initial = _declared_initial(add_block)
     if not isinstance(add_initial, dict):
         resolver.error(
@@ -1636,7 +1846,7 @@ def _resolve_state(
         _validate_initial_state(
             resolver, merged_validation, merged_initial, location="state.add.initial"
         )
-    return merged_schema, merged_initial, merged_validation
+    return merged_schema, merged_initial, merged_validation, merged_path
 
 
 # ------------------------------
