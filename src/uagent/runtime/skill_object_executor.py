@@ -408,7 +408,14 @@ def _call_single_round(
         except Exception:
             pass
         if timeout > 0:
-            config_kw["timeout"] = timeout
+            # GenerateContentConfig has no ``timeout`` field (the SDK
+            # rejects it as an extra field); the request timeout goes
+            # through HttpOptions, whose timeout is in milliseconds.
+            http_options_cls = getattr(gemini_types, "HttpOptions", None)
+            if http_options_cls is not None:
+                config_kw["http_options"] = http_options_cls(
+                    timeout=int(timeout * 1000)
+                )
         response = client.models.generate_content(
             model=model_name,
             contents=user_prompt,
@@ -555,6 +562,10 @@ def _run_native_loop(
                 remaining,
                 provider,
             )
+        # Recheck after the provider call: a cancellation that
+        # landed while the request was in flight must not let the
+        # final response commit a state_update as a success.
+        _check_bounds(callbacks, deadline, request)
         if not calls:
             return _extract_output(text)
         messages.append(
@@ -608,9 +619,20 @@ def _run_compat_loop(
             conversation,
             remaining,
         )
+        # Recheck after the provider call, as in the native loop:
+        # cancellation during the request must not commit state.
+        _check_bounds(callbacks, deadline, request)
+        # A valid structured final reply wins over the textual
+        # tool-call scan: result text may legitimately contain
+        # function-like text (``print()``, or even a declared tool's
+        # name), which the regex would otherwise misread as a tool
+        # request and dispatch / retry instead of finishing.
+        extracted = _extract_output(raw)
+        if isinstance(extracted, dict) and "result" in extracted:
+            return extracted
         parsed = _parse_compat_tool_calls(raw)
         if not parsed:
-            return _extract_output(raw)
+            return extracted
         conversation += f"\n\n[Your response]:\n{raw}\n"
         for name, args in parsed:
             _check_bounds(callbacks, deadline, request)

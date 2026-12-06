@@ -198,6 +198,8 @@ def run_tool(args: dict[str, Any]) -> str:
 
     from ..runtime.skill_object_executor import make_prompt_executor
     from ..runtime.skill_object_runtime import (
+        ERROR_ACCESS_DENIED,
+        SkillObjectError,
         SkillObjectRuntime,
         _resolve_target_skill_dir,
     )
@@ -237,6 +239,38 @@ def run_tool(args: dict[str, Any]) -> str:
         if not instance_id:
             return _missing_param("instance_id")
 
+        # Argument validation precedes the ownership check: a call
+        # missing its method is an invalid-args failure regardless
+        # of which instance it named.
+        if action == "call" and not get_str(args, "method"):
+            return _missing_param("method")
+
+        # Session ownership (design 5/6): an instance belongs to the
+        # session that created it. The runtime itself is session-
+        # agnostic after create (composition delegates inside one
+        # session), so the LLM-facing surface -- the place that HAS
+        # a current session -- must reject every non-create action
+        # naming another session's instance before dispatching it,
+        # or a session switch would expose / mutate the previous
+        # session's private state. Fail closed when there is no
+        # current session to check against.
+        if not cb.session_id:
+            return make_std_response(
+                False,
+                _(
+                    "msg.no_session",
+                    default="No active session is available in this context.",
+                ),
+                {"error_code": "DEPENDENCY_UNAVAILABLE"},
+            )
+        owner_view = runtime.get_state(instance_id)
+        if owner_view.session_id != cb.session_id:
+            raise SkillObjectError(
+                ERROR_ACCESS_DENIED,
+                f"skill object instance belongs to a different session: "
+                f"{instance_id}",
+            )
+
         if action == "list_methods":
             methods = runtime.list_methods(instance_id)
             return make_std_response(
@@ -269,7 +303,7 @@ def run_tool(args: dict[str, Any]) -> str:
             )
 
         if action == "get_state":
-            view = runtime.get_state(instance_id)
+            view = owner_view
             return make_std_response(
                 True,
                 _(

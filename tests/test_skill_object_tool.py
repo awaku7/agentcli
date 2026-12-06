@@ -253,6 +253,50 @@ def test_tool_invalid_input_and_access_denied_mapping(_env, monkeypatch):
     assert denied["d"]["error_code"] == "ACCESS_DENIED"
 
 
+def test_tool_rejects_other_sessions_instance(_env, monkeypatch):
+    _stub_executor_factory(monkeypatch)
+    store, _session_id = _env
+    created = _call_tool({"action": "create", "skill": "greeter"})
+    instance_id = created["d"]["instance_id"]
+
+    # Switch the current callbacks to a different session backed by
+    # the SAME store: every non-create action on the first session's
+    # instance must be denied, not read / called / finished.
+    other = store.create_session(project="demo", entry_point="test")
+    previous = get_callbacks()
+    init_callbacks(
+        ToolCallbacks(
+            session_store=store,
+            session_id=other.session_id,
+            is_cancelled=lambda: False,
+        )
+    )
+    try:
+        for args in (
+            {"action": "list_methods", "instance_id": instance_id},
+            {"action": "get_state", "instance_id": instance_id},
+            {
+                "action": "call",
+                "instance_id": instance_id,
+                "method": "greet",
+                "inputs": {"name": "Ada"},
+            },
+            {"action": "finish", "instance_id": instance_id},
+        ):
+            out = _call_tool(args)
+            assert out["ok"] is False, args
+            assert out["st"] == "perm", args
+            assert out["d"]["error_code"] == "ACCESS_DENIED", args
+    finally:
+        init_callbacks(previous)
+
+    # The denied attempts changed nothing on the owner's side.
+    state = _call_tool({"action": "get_state", "instance_id": instance_id})
+    assert state["ok"] is True
+    assert state["d"]["status"] == "created"
+    assert state["d"]["state"] == {"greetings": 0}
+
+
 def test_tool_missing_store_fails_cleanly(tmp_path):
     previous = get_callbacks()
     init_callbacks(ToolCallbacks(session_store=None, session_id=None))

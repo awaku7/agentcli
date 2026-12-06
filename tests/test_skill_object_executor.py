@@ -269,6 +269,121 @@ def test_executor_turn_limit(monkeypatch):
 
 
 # ------------------------------
+# (d2) Cancellation landing during the final provider round
+# ------------------------------
+
+
+class _CancellingCompletions(_FakeCompletions):
+    """Sets the cancellation flag while the request is 'in flight',
+    then returns a final (tool-call-free) response."""
+
+    def __init__(self, messages, flag):
+        super().__init__(messages)
+        self._flag = flag
+
+    def create(self, **kwargs):
+        self._flag["cancelled"] = True
+        return super().create(**kwargs)
+
+
+def test_executor_cancellation_after_final_response(monkeypatch):
+    flag = {"cancelled": False}
+    client = _FakeClient([])
+    client.chat.completions = _CancellingCompletions(
+        [_FakeMessage(content='{"result": {"text": "done"}}')], flag
+    )
+    _install_client(monkeypatch, client)
+    callbacks = ToolCallbacks(is_cancelled=lambda: flag["cancelled"])
+    executor = skill_object_executor.make_prompt_executor(callbacks)
+
+    # The final response is NOT accepted: the recheck after the
+    # provider call raises instead of letting the runtime persist
+    # any state_update as a success.
+    with pytest.raises(concurrent.futures.CancelledError):
+        executor(_request())
+    assert len(client.requests) == 1
+
+
+# ------------------------------
+# Compat providers: final JSON, cancellation, Gemini timeout
+# ------------------------------
+
+
+class _FakeClaudeMessages:
+    def __init__(self, texts: list[str], flag=None):
+        self._queue = list(texts)
+        self._flag = flag
+        self.requests: list[dict] = []
+
+    def create(self, **kwargs):
+        self.requests.append(kwargs)
+        if self._flag is not None:
+            self._flag["cancelled"] = True
+        text = self._queue.pop(0)
+        return SimpleNamespace(content=[SimpleNamespace(text=text)])
+
+
+def _install_claude(monkeypatch, messages: _FakeClaudeMessages):
+    client = SimpleNamespace(messages=messages)
+    monkeypatch.setattr(
+        skill_object_executor,
+        "make_client",
+        lambda cb: ("claude", client, "fake-model"),
+    )
+    return client
+
+
+def test_executor_compat_final_json_with_function_like_text(monkeypatch):
+    messages = _FakeClaudeMessages(
+        ['{"result": {"text": "Use print() to write output"}}']
+    )
+    _install_claude(monkeypatch, messages)
+    executor = skill_object_executor.make_prompt_executor(_callbacks())
+
+    out = executor(_request())
+
+    # The function-like text inside the result is data, not a tool
+    # request: the call finishes in one round.
+    assert out == {"result": {"text": "Use print() to write output"}}
+    assert len(messages.requests) == 1
+
+
+def test_executor_compat_cancellation_after_final_response(monkeypatch):
+    flag = {"cancelled": False}
+    messages = _FakeClaudeMessages(['{"result": {"text": "done"}}'], flag=flag)
+    _install_claude(monkeypatch, messages)
+    callbacks = ToolCallbacks(is_cancelled=lambda: flag["cancelled"])
+    executor = skill_object_executor.make_prompt_executor(callbacks)
+
+    with pytest.raises(concurrent.futures.CancelledError):
+        executor(_request())
+    assert len(messages.requests) == 1
+
+
+def test_executor_gemini_timeout_goes_through_http_options():
+    captured: dict = {}
+
+    def fake_generate_content(**kwargs):
+        captured.update(kwargs)
+        return SimpleNamespace(text='{"result": {}}')
+
+    client = SimpleNamespace(
+        models=SimpleNamespace(generate_content=fake_generate_content)
+    )
+
+    out = skill_object_executor._call_single_round(
+        "gemini", client, "fake-model", "system", "user", 2.5
+    )
+
+    assert out == '{"result": {}}'
+    config = captured["config"]
+    # GenerateContentConfig rejects a bare ``timeout`` field; the
+    # timeout must arrive via HttpOptions, in milliseconds.
+    assert config.http_options is not None
+    assert config.http_options.timeout == 2500
+
+
+# ------------------------------
 # Pinned schemas are quoted into the prompt
 # ------------------------------
 
