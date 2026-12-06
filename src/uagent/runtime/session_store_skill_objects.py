@@ -261,3 +261,24 @@ class _SkillObjectInstancesMixin:
         result = self._fetch_skill_object_instance(instance_id)
         assert result is not None  # just updated
         return result
+
+    @_db_locked
+    def activate_skill_object_instance(self, instance_id: str) -> dict[str, Any]:
+        """Atomically transition an instance from ``created`` to
+        ``active`` and return the current row.
+
+        The transition is conditional on the stored status still
+        being ``created``: a concurrent terminal transition (a
+        ``finish()`` that landed while a first method call was
+        executing) is never overwritten back to ``active``. When the
+        condition does not hold, the row is returned unchanged so the
+        caller can report the status that actually stands."""
+        self._execute(
+            "UPDATE skill_object_instances SET status = 'active', "
+            "updated_at = ? WHERE instance_id = ? AND status = 'created'",
+            (_utc_now(), instance_id),
+        )
+        result = self._fetch_skill_object_instance(instance_id)
+        if result is None:
+            raise SessionStoreError(f"unknown skill object instance: {instance_id}")
+        return result

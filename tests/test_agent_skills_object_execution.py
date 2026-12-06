@@ -482,6 +482,26 @@ def test_call_tool_and_skill_kinds_are_staged_errors(tmp_path):
         assert excinfo.value.code == ERROR_METHOD_NOT_IMPLEMENTED
 
 
+def test_call_finish_during_execution_does_not_reactivate(tmp_path):
+    holder = {}
+
+    def executor(request):
+        # finish() lands while the first call is still executing.
+        holder["runtime"].finish(request.instance_id)
+        return {"result": {"count": 0}}
+
+    _store, runtime, instance_id = _counter_instance(tmp_path, executor)
+    holder["runtime"] = runtime
+    outcome = runtime.call(instance_id, "peek", {})
+    # The call itself succeeded, but activation must not overwrite
+    # the terminal transition: the instance stays finished.
+    assert outcome["ok"] is True
+    assert outcome["status"] == "finished"
+    view = runtime.get_state(instance_id)
+    assert view.status == "finished"
+    assert view.closed_at is not None
+
+
 def test_call_on_finished_instance_rejected(tmp_path):
     def executor(request):
         return {"result": {"count": 0}}
@@ -518,10 +538,15 @@ def test_object_definition_change_in_prompt_file_rejected(tmp_path):
 
 def test_lease_api_basics():
     assert acquire_tool_lease("git_ops", "inst-a") is True
-    assert acquire_tool_lease("git_ops", "inst-a") is True  # idempotent
+    # Reference-counted per owner: a second acquisition by the same
+    # instance is a second reference, not a no-op.
+    assert acquire_tool_lease("git_ops", "inst-a") is True
     assert acquire_tool_lease("git_ops", "inst-b") is True
     assert is_tool_pinned("git_ops")
     assert list_pinned_tools() == {}  # legacy view unchanged by leases
+    assert list_tool_leases() == {"git_ops": ["inst-a", "inst-b"]}
+    assert release_tool_lease("git_ops", "inst-a") is True
+    assert is_tool_pinned("git_ops")  # inst-a still holds one reference
     assert list_tool_leases() == {"git_ops": ["inst-a", "inst-b"]}
     assert release_tool_lease("git_ops", "inst-a") is True
     assert is_tool_pinned("git_ops")  # inst-b still holds it
@@ -579,6 +604,55 @@ def test_object_tool_leases_parallel_instances(tmp_path):
     assert "a_error" not in outcome
     assert outcome["a"]["ok"] is True
     # Both calls done: no lease remains.
+    assert not is_tool_pinned("git_ops")
+    assert list_tool_leases() == {}
+
+
+def test_overlapping_calls_same_instance_keep_lease(tmp_path):
+    entered = threading.Event()
+    release_gate = threading.Event()
+    outcome: dict = {}
+
+    def blocking_executor(request):
+        entered.set()
+        assert release_gate.wait(timeout=30)
+        return {"result": {"count": 1}}
+
+    def quick_executor(request):
+        return {"result": {"count": 2}}
+
+    skill_dir = _write_skill(
+        tmp_path, "counter", manifest=_counter_manifest(), files=_counter_files()
+    )
+    store = SessionStore(tmp_path / "sessions.sqlite3")
+    session = store.create_session(project="demo", entry_point="test")
+    runtime_a = SkillObjectRuntime(store, prompt_executor=blocking_executor)
+    runtime_b = SkillObjectRuntime(store, prompt_executor=quick_executor)
+    instance = runtime_a.create(skill_dir, session_id=session.session_id)
+
+    def run_a():
+        try:
+            outcome["a"] = runtime_a.call(instance.instance_id, "bump", {"by": 1})
+        except BaseException as e:  # surfaced by the assertions below
+            outcome["a_error"] = e
+
+    thread = threading.Thread(target=run_a)
+    thread.start()
+    try:
+        assert entered.wait(timeout=30)
+        # A second call on the SAME instance runs to completion
+        # while the first is still blocked inside its executor.
+        result_b = runtime_b.call(instance.instance_id, "bump", {"by": 2})
+        assert result_b["ok"] is True
+        # The finished call released only its own reference: the
+        # blocked call's lease still keeps the tool pinned.
+        assert is_tool_pinned("git_ops")
+        assert list_tool_leases() == {"git_ops": [instance.instance_id]}
+    finally:
+        release_gate.set()
+        thread.join(timeout=30)
+    assert "a_error" not in outcome
+    assert outcome["a"]["ok"] is True
     assert not is_tool_pinned("git_ops")
     assert list_tool_leases() == {}
 

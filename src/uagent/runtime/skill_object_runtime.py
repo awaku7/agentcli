@@ -1339,9 +1339,11 @@ class SkillObjectRuntime:
         status = row["status"]
         if status == STATUS_CREATED:
             # Section 6.2: the first successful call activates the
-            # instance.
-            self._store.set_skill_object_instance_status(instance_id, STATUS_ACTIVE)
-            status = STATUS_ACTIVE
+            # instance. The transition is conditional on the stored
+            # status still being ``created``: a finish() that landed
+            # while this call was executing must not be overwritten
+            # back to ``active``, so report the status that stands.
+            status = self._store.activate_skill_object_instance(instance_id)["status"]
         return {
             "ok": True,
             "instance_id": instance_id,
