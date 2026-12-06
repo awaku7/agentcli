@@ -28,9 +28,15 @@ provider-call functions: OpenAI-compatible providers get native
 function calling (the Responses API for openai/azure when enabled,
 Chat Completions otherwise), while gemini / vertexai / claude /
 grok use single-round text calls with the in-text tool-call
-convention. The SubAgentRunner methods themselves are not reused:
-they are bound to its role / permission / job machinery, so the
-equivalents here are written against the same SDK calls.
+convention. The split follows the TRANSPORT ``make_client``
+actually returned, not just the provider name: openrouter /
+deepseek configured for the Anthropic Messages API come back as
+Messages clients and take the text path, and the default Grok
+client is the xAI SDK, whose ``chat.create(...).sample()`` surface
+is driven through the ``llm_grok`` adapter. The SubAgentRunner
+methods themselves are not reused: they are bound to its role /
+permission / job machinery, so the equivalents here are written
+against the same SDK calls.
 
 Bounds: at most :data:`MAX_TOOL_TURNS` LLM rounds per method call
 and an overall :data:`EXECUTOR_TIMEOUT_SECONDS` wall clock.
@@ -69,7 +75,7 @@ EXECUTOR_TIMEOUT_SECONDS = 300
 # calling (the same split as the sub-agent runner).
 _COMPAT_PROVIDERS = frozenset({"gemini", "vertexai", "claude", "grok"})
 
-_COMPAT_CALL_RE = re.compile(r"(\w+)\s*\(\s*([^)]*)\s*\)")
+_COMPAT_CALL_START_RE = re.compile(r"(\w+)\s*\(")
 _COMPAT_ARG_RE = re.compile(
     r'(\w+)\s*=\s*(?:"([^"]*)"|(\d+(?:\.\d+)?)|(True|False)|(None))'
 )
@@ -151,9 +157,10 @@ def _build_user_prompt(
             "[Available tools]\n"
             f"Only these tools may be used: {listed}.\n"
             "Request a tool by writing a call in the form "
-            'name(arg1="value", arg2=123) in your reply. The result '
-            "of each call is returned to you. All other tools are "
-            "denied."
+            'name({"arg1": "value", "arg2": 123}) in your reply: '
+            "the arguments are a single JSON object, so arrays and "
+            "nested objects are allowed. The result of each call "
+            "is returned to you. All other tools are denied."
         )
     contract = [
         "[How to reply]",
@@ -423,7 +430,27 @@ def _call_single_round(
         )
         return response.text or ""
 
-    if provider == "claude":
+    if provider == "grok" and _is_xai_sdk_client(client):
+        # The default Grok transport is the xAI SDK (gRPC): its
+        # client offers chat.create(...).sample(), not the OpenAI
+        # chat.completions surface the fallback below drives. The
+        # per-round timeout cannot be passed on this SDK path (the
+        # client carries its own timeout); the executor's bounds
+        # are still enforced between rounds.
+        from ..providers.llm_grok import simple_xai_chat
+
+        return simple_xai_chat(
+            client,
+            model_name,
+            [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            max_tokens=max_tokens,
+            temperature=0.2,
+        )
+
+    if provider == "claude" or _messages_api_enabled(provider):
         kwargs: dict[str, Any] = dict(
             model=model_name,
             max_tokens=max_tokens,
@@ -464,33 +491,117 @@ def _call_single_round(
     return response.choices[0].message.content or ""
 
 
+def _messages_api_enabled(provider: str) -> bool:
+    """Whether ``make_client`` returned an Anthropic Messages
+    client for this provider (openrouter / deepseek opt into that
+    transport via ``UAGENT_<PROVIDER>_API=messages``). The call
+    surface follows the transport, so the executor asks the same
+    helper the client factory consulted."""
+    try:
+        from .tool_discovery import provider_messages_api_enabled
+
+        return bool(provider_messages_api_enabled(provider))
+    except Exception:
+        return False
+
+
+def _is_xai_sdk_client(client: Any) -> bool:
+    """Whether the client is an xAI SDK client: its ``chat``
+    offers ``create(...)`` (returning an object with ``sample()``)
+    and has no OpenAI-style ``completions`` surface."""
+    chat = getattr(client, "chat", None)
+    return (
+        chat is not None
+        and hasattr(chat, "create")
+        and not hasattr(chat, "completions")
+    )
+
+
+def _compat_call_spans(text: str) -> list[tuple[str, str]]:
+    """(name, raw argument text) for each ``name(...)`` call in
+    the text. Parentheses are matched with double-quoted-string
+    awareness, so argument values may contain parentheses and
+    escaped quotes; an unbalanced call is not a complete call and
+    is skipped."""
+    spans: list[tuple[str, str]] = []
+    pos = 0
+    while True:
+        match = _COMPAT_CALL_START_RE.search(text, pos)
+        if match is None:
+            return spans
+        depth = 1
+        in_string = False
+        escaped = False
+        i = match.end()
+        while i < len(text) and depth:
+            ch = text[i]
+            if in_string:
+                if escaped:
+                    escaped = False
+                elif ch == "\\":
+                    escaped = True
+                elif ch == '"':
+                    in_string = False
+            elif ch == '"':
+                in_string = True
+            elif ch == "(":
+                depth += 1
+            elif ch == ")":
+                depth -= 1
+            i += 1
+        if depth:
+            # Unbalanced: not a complete call; resume after its
+            # opening so a later complete call is still found.
+            pos = match.end()
+            continue
+        spans.append((match.group(1), text[match.end() : i - 1]))
+        # Resume AFTER this call: function-like text inside its
+        # argument values is data, not further calls.
+        pos = i
+
+
+def _parse_compat_args(args_str: str) -> dict[str, Any]:
+    """Parse one call's argument text. The primary form is a
+    single JSON object -- ``{"arg1": "value", "arg2": [1, 2]}`` --
+    which preserves arrays, nested objects and arbitrary strings.
+    The legacy scalar form (``arg1="value", arg2=123``) is still
+    accepted for models that emit it."""
+    stripped = args_str.strip()
+    if stripped.startswith("{"):
+        try:
+            parsed = json.loads(stripped)
+        except ValueError:
+            parsed = None
+        if isinstance(parsed, dict):
+            return parsed
+    args: dict[str, Any] = {}
+    for arg_match in _COMPAT_ARG_RE.finditer(args_str):
+        key = arg_match.group(1)
+        if arg_match.group(2) is not None:
+            args[key] = arg_match.group(2)
+        elif arg_match.group(3) is not None:
+            raw_num = arg_match.group(3)
+            args[key] = int(raw_num) if "." not in raw_num else float(raw_num)
+        elif arg_match.group(4) is not None:
+            args[key] = arg_match.group(4) == "True"
+        elif arg_match.group(5) is not None:
+            args[key] = None
+    return args
+
+
 def _parse_compat_tool_calls(text: str) -> list[tuple[str, dict[str, Any]]]:
     """Parse the in-text tool-call convention used for providers
-    without native function calling (the sub-agent compat format):
-    ``name(arg1="value", arg2=123)``. Each distinct call signature
-    is parsed once."""
+    without native function calling: ``name({...JSON arguments...})``
+    (the legacy ``name(arg1="value", arg2=123)`` scalar form is
+    also accepted). Each distinct call signature is parsed once."""
     seen: set[str] = set()
     parsed: list[tuple[str, dict[str, Any]]] = []
-    for match in _COMPAT_CALL_RE.finditer(text or ""):
-        tool_name = match.group(1)
-        args_str = match.group(2)
+    for tool_name, args_str in _compat_call_spans(text or ""):
         signature = f"{tool_name}({args_str.strip()})"
         if signature in seen:
             continue
         seen.add(signature)
-        args: dict[str, Any] = {}
-        for arg_match in _COMPAT_ARG_RE.finditer(args_str):
-            key = arg_match.group(1)
-            if arg_match.group(2) is not None:
-                args[key] = arg_match.group(2)
-            elif arg_match.group(3) is not None:
-                raw_num = arg_match.group(3)
-                args[key] = int(raw_num) if "." not in raw_num else float(raw_num)
-            elif arg_match.group(4) is not None:
-                args[key] = arg_match.group(4) == "True"
-            elif arg_match.group(5) is not None:
-                args[key] = None
-        parsed.append((tool_name, args))
+        parsed.append((tool_name, _parse_compat_args(args_str)))
     return parsed
 
 
@@ -508,7 +619,7 @@ def _run_method_call(
     schemas: Optional[tuple[Any, Any]],
 ) -> Any:
     deadline = time.monotonic() + EXECUTOR_TIMEOUT_SECONDS
-    compat = provider in _COMPAT_PROVIDERS
+    compat = provider in _COMPAT_PROVIDERS or _messages_api_enabled(provider)
     user_prompt = _build_user_prompt(request, schemas, compat_tools=compat)
     if compat:
         return _run_compat_loop(

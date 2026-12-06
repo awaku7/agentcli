@@ -384,6 +384,120 @@ def test_executor_gemini_timeout_goes_through_http_options():
 
 
 # ------------------------------
+# Compat transports: xAI SDK (grok), Messages API (openrouter),
+# structured JSON arguments
+# ------------------------------
+
+
+class _FakeXaiChat:
+    """xai_sdk shape: chat.create(...) returns an object whose
+    sample() yields the reply; there is no completions surface."""
+
+    def __init__(self, text: str):
+        self._text = text
+        self.requests: list[dict] = []
+
+    def create(self, **kwargs):
+        self.requests.append(kwargs)
+        text = self._text
+        return SimpleNamespace(sample=lambda: SimpleNamespace(content=text))
+
+
+def test_executor_grok_xai_sdk_client(monkeypatch):
+    chat = _FakeXaiChat('{"result": {"text": "hi"}}')
+    client = SimpleNamespace(chat=chat)
+    monkeypatch.setattr(
+        skill_object_executor,
+        "make_client",
+        lambda cb: ("grok", client, "fake-model"),
+    )
+    executor = skill_object_executor.make_prompt_executor(_callbacks())
+
+    out = executor(_request())
+
+    assert out == {"result": {"text": "hi"}}
+    assert len(chat.requests) == 1
+    assert chat.requests[0]["model"] == "fake-model"
+
+
+def test_executor_openrouter_messages_api_uses_messages_client(monkeypatch):
+    monkeypatch.setenv("UAGENT_OPENROUTER_API", "messages")
+    messages = _FakeClaudeMessages(['{"result": {"text": "via messages"}}'])
+    # A Messages client has no chat.completions surface at all:
+    # taking the native loop would fail outright.
+    client = SimpleNamespace(messages=messages)
+    monkeypatch.setattr(
+        skill_object_executor,
+        "make_client",
+        lambda cb: ("openrouter", client, "fake-model"),
+    )
+    executor = skill_object_executor.make_prompt_executor(_callbacks())
+
+    out = executor(_request())
+
+    assert out == {"result": {"text": "via messages"}}
+    assert len(messages.requests) == 1
+
+
+def test_parse_compat_tool_calls_preserves_structured_args():
+    text = (
+        'git_ops({"command": "add", "args": ["README.md", "a (b).txt"], '
+        '"opts": {"force": true}})'
+    )
+    assert skill_object_executor._parse_compat_tool_calls(text) == [
+        (
+            "git_ops",
+            {
+                "command": "add",
+                "args": ["README.md", "a (b).txt"],
+                "opts": {"force": True},
+            },
+        )
+    ]
+
+
+def test_parse_compat_tool_calls_string_with_parens_and_escapes():
+    text = r'note({"text": "call print() then say \"hi (there)\""})'
+    assert skill_object_executor._parse_compat_tool_calls(text) == [
+        ("note", {"text": 'call print() then say "hi (there)"'})
+    ]
+
+
+def test_parse_compat_tool_calls_legacy_scalar_form():
+    text = 'file_exists(path="/tmp/x", count=3, ratio=1.5, flag=True, other=None)'
+    assert skill_object_executor._parse_compat_tool_calls(text) == [
+        (
+            "file_exists",
+            {
+                "path": "/tmp/x",
+                "count": 3,
+                "ratio": 1.5,
+                "flag": True,
+                "other": None,
+            },
+        )
+    ]
+
+
+def test_executor_compat_structured_args_reach_the_router(monkeypatch):
+    router_calls = _stub_router(monkeypatch, result="staged")
+    messages = _FakeClaudeMessages(
+        [
+            'git_ops({"command": "add", "args": ["README.md"]})',
+            '{"result": {"text": "committed"}}',
+        ]
+    )
+    _install_claude(monkeypatch, messages)
+    executor = skill_object_executor.make_prompt_executor(_callbacks())
+
+    out = executor(_request(tools=("git_ops",)))
+
+    assert out == {"result": {"text": "committed"}}
+    # The array argument survived parsing and reached the router.
+    assert router_calls == [("git_ops", {"command": "add", "args": ["README.md"]})]
+
+
+# ------------------------------
 # Pinned schemas are quoted into the prompt
 # ------------------------------
 
