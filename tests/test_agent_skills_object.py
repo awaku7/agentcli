@@ -529,8 +529,8 @@ def _parent_with_fragment_ref_state(skills_root: Path) -> Path:
         ),
         files={
             # The state schema delegates to a fragment of base.json;
-            # the fragment's own properties reference a sibling
-            # definition in the same document by a fragment-only ref.
+            # PR1 does not support fragment delegation (see the
+            # rejection test below).
             "references/state.schema.json": json.dumps(
                 {"$ref": "base.json#/$defs/state"}
             ),
@@ -551,9 +551,10 @@ def _parent_with_fragment_ref_state(skills_root: Path) -> Path:
     )
 
 
-def test_object_state_addition_through_fragment_ref_parent_accepted(
-    skills_root: Path,
-) -> None:
+def test_object_state_fragment_ref_parent_rejected(skills_root: Path) -> None:
+    # PR1 supports whole-document state schema delegation only: a
+    # fragment reference is an explicit error, not a partial
+    # extraction, however valid the fragment target is.
     _parent_with_fragment_ref_state(skills_root)
     child = _write_skill(
         skills_root,
@@ -574,14 +575,68 @@ def test_object_state_addition_through_fragment_ref_parent_accepted(
         },
     )
     result = _validate(child, skills_root)
-    assert result.ok is True, result.issues
-    assert result.definition.state_initial == {"count": 1, "label": "x"}
-    props = result.definition.state_schema["properties"]
-    assert set(props) == {"count", "label"}
-    # The extracted fragment's fragment-only reference is rebased
-    # onto the document it was extracted from, not left to resolve
-    # against the merged schema.
-    assert props["count"]["$ref"] == "base.json#/$defs/value"
+    assert result.ok is False
+    assert "state_schema_ref_fragment_unsupported" in _codes(result)
+
+
+def _parent_with_anchor_ref_state(skills_root: Path) -> Path:
+    return _write_skill(
+        skills_root,
+        "ref-anchor-parent",
+        manifest=_manifest(
+            state={
+                "schema": "references/state.schema.json",
+                "initial": {"count": 1},
+            }
+        ),
+        files={
+            # The state schema delegates to a named anchor inside
+            # base.json; an anchor is a fragment too.
+            "references/state.schema.json": json.dumps({"$ref": "base.json#state"}),
+            "references/base.json": json.dumps(
+                {
+                    "$defs": {
+                        "state": {
+                            "$anchor": "state",
+                            "type": "object",
+                            "properties": {"count": {"type": "integer"}},
+                            "required": ["count"],
+                            "additionalProperties": False,
+                        }
+                    }
+                }
+            ),
+        },
+    )
+
+
+def test_object_state_anchor_ref_parent_rejected(skills_root: Path) -> None:
+    # A named anchor delegation gets the same explicit PR1 error as
+    # a JSON Pointer fragment (before the scope narrowing, the
+    # pointer resolver silently returned the whole document and the
+    # anchored contract vanished).
+    _parent_with_anchor_ref_state(skills_root)
+    child = _write_skill(
+        skills_root,
+        "ref-anchor-child",
+        manifest=_manifest(
+            extends="ref-anchor-parent",
+            state={
+                "add": {
+                    "schema": "references/state-add.schema.json",
+                    "initial": {"count": 1, "label": "x"},
+                }
+            },
+        ),
+        files={
+            "references/state-add.schema.json": _schema_text(
+                {"label": {"type": "string"}}
+            )
+        },
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is False
+    assert "state_schema_ref_fragment_unsupported" in _codes(result)
 
 
 def _parent_with_sibling_state(
@@ -730,6 +785,89 @@ def test_object_state_ref_sibling_property_redefinition_rejected(
     result = _validate(child, skills_root)
     assert result.ok is False
     assert "state_schema_ref_sibling_conflict" in _codes(result)
+
+
+def _parent_with_ref_sibling(
+    skills_root: Path, name: str, *, target_in_subdir: bool
+) -> Path:
+    target_ref = "sub/base.json" if target_in_subdir else "base.json"
+    files = {
+        # Both the delegating schema and its target declare count as
+        # {"$ref": "type.json"}; whether that text binds the same
+        # file on both sides depends on the directories involved.
+        "references/state.schema.json": json.dumps(
+            {
+                "$ref": target_ref,
+                "properties": {"count": {"$ref": "type.json"}},
+            }
+        ),
+        "references/type.json": json.dumps({"type": "string"}),
+    }
+    base = {
+        "type": "object",
+        "properties": {"count": {"$ref": "type.json"}},
+        "additionalProperties": False,
+    }
+    if target_in_subdir:
+        files["references/sub/base.json"] = json.dumps(base)
+        files["references/sub/type.json"] = json.dumps({"type": "integer"})
+    else:
+        files["references/base.json"] = json.dumps(base)
+    return _write_skill(
+        skills_root,
+        name,
+        manifest=_manifest(
+            state={
+                "schema": "references/state.schema.json",
+                "initial": {},
+            }
+        ),
+        files=files,
+    )
+
+
+def test_object_state_ref_sibling_ref_across_directories_rejected(
+    skills_root: Path,
+) -> None:
+    # The delegating schema sits in references/ and its target in
+    # references/sub/; both write count as {"$ref": "type.json"},
+    # but the sibling's text binds the string schema beside it while
+    # the target's binds the integer schema in sub/. String
+    # comparison would call the two definitions identical and let
+    # the sibling's string property overwrite the target's integer
+    # one in the merged validation schema, so the comparison itself
+    # is rejected as unsupported in PR1.
+    _parent_with_ref_sibling(
+        skills_root, "ref-sibling-xdir-parent", target_in_subdir=True
+    )
+    child = _child_adding_label(
+        skills_root,
+        "ref-sibling-xdir-child",
+        "ref-sibling-xdir-parent",
+        {"count": "x", "label": "y"},
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is False
+    assert "state_schema_ref_sibling_ref_unsupported" in _codes(result)
+
+
+def test_object_state_ref_sibling_ref_same_directory_accepted(
+    skills_root: Path,
+) -> None:
+    # Same directory on both sides: identical reference text binds
+    # identically, so the canonical comparison stands and the
+    # addition is accepted.
+    _parent_with_ref_sibling(
+        skills_root, "ref-sibling-samedir-parent", target_in_subdir=False
+    )
+    child = _child_adding_label(
+        skills_root,
+        "ref-sibling-samedir-child",
+        "ref-sibling-samedir-parent",
+        {"count": "x", "label": "y"},
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is True, result.issues
 
 
 # ------------------------------

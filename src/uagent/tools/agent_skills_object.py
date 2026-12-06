@@ -389,6 +389,28 @@ def _canonical_json(value: Any) -> Any:
     return value
 
 
+def _value_contains_ref(node: Any) -> bool:
+    """Whether a schema value contains a ``$ref`` / ``$dynamicRef``
+    anywhere in a schema position. Data values are data, not
+    references, so subtrees under data keywords are not searched;
+    the traversal mirrors :func:`_rewrite_refs_for_validation`."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key in _DATA_VALUE_KEYS:
+                continue
+            if key in ("$ref", "$dynamicRef") and isinstance(value, str):
+                return True
+            if key in _SCHEMA_MAP_KEYS and isinstance(value, dict):
+                if any(_value_contains_ref(sub) for sub in value.values()):
+                    return True
+            elif _value_contains_ref(value):
+                return True
+        return False
+    if isinstance(node, list):
+        return any(_value_contains_ref(v) for v in node)
+    return False
+
+
 # Cache marker for a schema file that could not be loaded as a schema.
 _SCHEMA_LOAD_FAILED = object()
 
@@ -718,12 +740,13 @@ class _Resolver:
         the usual additions rules, except that a sibling keyword the
         target also specifies with a different value is rejected
         (``state_schema_ref_sibling_conflict``): silently keeping the
-        target's value would weaken the inherited contract. When the
-        reference carries a fragment, the extracted subschema's
-        fragment-only references are rebased onto the document they
-        were extracted from, in both forms, so they keep their
-        original bindings once the subschema stands alone.
-        ``validation`` selects the form:
+        target's value would weaken the inherited contract. PR1
+        supports whole-document references only: a reference carrying
+        a fragment (a JSON Pointer or a named anchor) is rejected
+        with ``state_schema_ref_fragment_unsupported`` and the
+        document is returned unresolved, rather than partially
+        extracting the referenced subschema. ``validation`` selects
+        the form:
         the as-written document (relative references, resolved
         against ``base_path``) or the validation copy (references
         already rewritten to file URIs). A reference that cannot be
@@ -732,6 +755,7 @@ class _Resolver:
         reference checking has already recorded the underlying
         problem when the document was loaded.
         """
+        entry_doc, entry_path = doc, base_path
         seen: set[tuple[str, str]] = set()
         while isinstance(doc, dict) and base_path is not None:
             ref = doc.get("$ref")
@@ -765,32 +789,48 @@ class _Resolver:
                 target_doc = self._load_schema_doc_cached(target, location=location)
                 if target_doc is None:
                     break
+            if fragment_raw:
+                # PR1 scope: delegation supports whole-document
+                # references only. A fragment (JSON Pointer or named
+                # anchor) is an explicit error, never a partial
+                # extraction; the document is returned unresolved so
+                # the recorded issue decides the validation. Only the
+                # as-written pass reports, mirroring the sibling
+                # check; the validation pass would record it twice.
+                if not validation:
+                    self.error(
+                        "state_schema_ref_fragment_unsupported",
+                        "state schema delegation does not support fragment "
+                        "references (JSON Pointer or anchor) in PR1; "
+                        f"reference the whole document instead: {ref!r}",
+                        location,
+                    )
+                return entry_doc, entry_path
             cycle_key = (os.path.normcase(target), fragment_raw)
             if cycle_key in seen:
                 break
             seen.add(cycle_key)
-            if fragment_raw:
-                found, sub, in_data = _resolve_json_pointer_tracked(
-                    target_doc, unquote(fragment_raw)
-                )
-                if not found or in_data or not _is_schema_value(sub):
-                    break
-                # The extracted subschema's fragment-only references
-                # name locations in the document it came from; rebase
-                # them onto that document (by file name in the
-                # as-written form, by file URI in the validation
-                # form) before the subschema stands alone.
-                prefix = _file_uri(target) if validation else os.path.basename(target)
-                target_doc = _rebase_fragment_refs(sub, prefix)
             siblings = {k: v for k, v in doc.items() if k != "$ref"}
             if siblings and not validation:
-                self._check_state_ref_siblings(target_doc, siblings, location=location)
+                self._check_state_ref_siblings(
+                    target_doc,
+                    siblings,
+                    location=location,
+                    delegating_dir=os.path.dirname(os.path.realpath(base_path)),
+                    target_dir=os.path.dirname(target),
+                )
             doc = _merge_state_schemas(target_doc, siblings) if siblings else target_doc
             base_path = target
         return doc, base_path
 
     def _check_state_ref_siblings(
-        self, target_doc: Any, siblings: dict, *, location: str
+        self,
+        target_doc: Any,
+        siblings: dict,
+        *,
+        location: str,
+        delegating_dir: str,
+        target_dir: str,
     ) -> None:
         """Reject sibling keywords that conflict with the referenced
         state schema.
@@ -803,12 +843,33 @@ class _Resolver:
         same-named ``properties`` or ``$defs`` entry (the merge would
         keep the target's keyword value, or overwrite the target's
         property with the sibling's). Identical values are not a
-        conflict. Only the as-written pass reports, mirroring the
-        additions merge in ``_resolve_state``; the validation pass
-        would record the same issues a second time.
+        conflict -- with one exception: when the two documents live
+        in different directories, identical reference *text* in a
+        compared value can bind different files on each side, so a
+        canonically identical value containing a ``$ref`` cannot be
+        proven equal by string comparison and is rejected as
+        ``state_schema_ref_sibling_ref_unsupported`` instead. Only
+        the as-written pass reports, mirroring the additions merge
+        in ``_resolve_state``; the validation pass would record the
+        same issues a second time.
         """
         if not isinstance(target_doc, dict):
             return
+        cross_directory = os.path.normcase(delegating_dir) != os.path.normcase(
+            target_dir
+        )
+
+        def ref_unsupported(what: str) -> None:
+            self.error(
+                "state_schema_ref_sibling_ref_unsupported",
+                f"state schema {what} written beside the $ref contains a "
+                "reference, and the referenced schema lives in a different "
+                "directory: identical reference text can bind different "
+                "files in the two directories, so the definitions cannot "
+                "be compared in PR1",
+                location,
+            )
+
         for key, value in siblings.items():
             if key == "required":
                 continue
@@ -818,9 +879,10 @@ class _Resolver:
                 and isinstance(target_doc.get(key), dict)
             ):
                 for def_name, def_value in value.items():
-                    if def_name in target_doc[key] and _canonical_json(
-                        target_doc[key][def_name]
-                    ) != _canonical_json(def_value):
+                    if def_name not in target_doc[key]:
+                        continue
+                    target_value = target_doc[key][def_name]
+                    if _canonical_json(target_value) != _canonical_json(def_value):
                         self.error(
                             "state_schema_ref_sibling_conflict",
                             f"state schema definition '{key}.{def_name}' written "
@@ -829,18 +891,26 @@ class _Resolver:
                             "the referenced schema)",
                             location,
                         )
+                    elif cross_directory and (
+                        _value_contains_ref(target_value)
+                        or _value_contains_ref(def_value)
+                    ):
+                        ref_unsupported(f"definition '{key}.{def_name}'")
                 continue
-            if key in target_doc and _canonical_json(
-                target_doc[key]
-            ) != _canonical_json(value):
-                self.error(
-                    "state_schema_ref_sibling_conflict",
-                    f"state schema keyword '{key}' written beside the $ref "
-                    "conflicts with the referenced schema's value "
-                    "(a sibling cannot weaken or redefine the referenced "
-                    "schema)",
-                    location,
-                )
+            if key in target_doc:
+                if _canonical_json(target_doc[key]) != _canonical_json(value):
+                    self.error(
+                        "state_schema_ref_sibling_conflict",
+                        f"state schema keyword '{key}' written beside the $ref "
+                        "conflicts with the referenced schema's value "
+                        "(a sibling cannot weaken or redefine the referenced "
+                        "schema)",
+                        location,
+                    )
+                elif cross_directory and (
+                    _value_contains_ref(target_doc[key]) or _value_contains_ref(value)
+                ):
+                    ref_unsupported(f"keyword '{key}'")
 
     def load_schema_document(
         self,
@@ -1323,45 +1393,6 @@ def _rewrite_one_ref_for_validation(ref: str, base_file: str) -> str:
     if sep:
         rewritten += "#" + fragment_raw
     return rewritten
-
-
-def _rebase_fragment_refs(node: Any, ref_prefix: str) -> Any:
-    """Deep-copy a subschema extracted from a larger document,
-    rebasing its fragment-only references onto that document.
-
-    A fragment-only reference inside an extracted subschema names a
-    location in the document it was extracted from; once the
-    subschema stands alone (as a merged state schema), the same
-    reference would resolve against the subschema itself and lose
-    its binding. Prefixing it with the source document's reference
-    (``ref_prefix``: the file name for the as-written form, the file
-    URI for the validation form) keeps it pointing at the original
-    document. Data values are data, not references, and are copied
-    unchanged; the traversal mirrors
-    :func:`_rewrite_refs_for_validation`.
-    """
-    if isinstance(node, dict):
-        out: dict[str, Any] = {}
-        for key, value in node.items():
-            if key in _DATA_VALUE_KEYS:
-                out[key] = copy.deepcopy(value)
-            elif key in _SCHEMA_MAP_KEYS and isinstance(value, dict):
-                out[key] = {
-                    name: _rebase_fragment_refs(sub, ref_prefix)
-                    for name, sub in value.items()
-                }
-            elif (
-                key in ("$ref", "$dynamicRef")
-                and isinstance(value, str)
-                and value.startswith("#")
-            ):
-                out[key] = ref_prefix + value
-            else:
-                out[key] = _rebase_fragment_refs(value, ref_prefix)
-        return out
-    if isinstance(node, list):
-        return [_rebase_fragment_refs(v, ref_prefix) for v in node]
-    return node
 
 
 def _schema_registry(resolver: _Resolver) -> Any:
