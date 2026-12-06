@@ -267,6 +267,52 @@ def _read_closure_file(path: str, *, location: str) -> bytes:
         ) from e
 
 
+def _snapshot_stored_bytes(data: bytes) -> tuple[bytes, bool]:
+    """The bytes to persist for one closure file, and whether they
+    were redacted.
+
+    A manifest's ``state.initial`` (or a child's ``state.add.initial``)
+    becomes instance state, which design section 6 keeps out of
+    durable storage unredacted: ``create()`` already persists only
+    the redacted state, so the pinned manifest copy must carry the
+    same redacted initial values -- otherwise a credential in
+    ``state.initial`` stays recoverable by decoding the snapshot's
+    ``uag-object.json`` entry. Only that initial-state subtree is
+    rewritten; the entry's ``sha256``/``size`` and the
+    ``definition_hash`` keep describing the original on-disk bytes,
+    so definition-change detection is unchanged.
+    """
+    try:
+        doc = json.loads(data.decode("utf-8"))
+    except (ValueError, UnicodeDecodeError):
+        return data, False
+    if not isinstance(doc, dict) or doc.get("schema") != OBJECT_SKILL_SCHEMA_TAG:
+        return data, False
+    state = doc.get("state")
+    if not isinstance(state, dict):
+        return data, False
+    blocks = [state]
+    add = state.get("add")
+    if isinstance(add, dict):
+        blocks.append(add)
+    changed = False
+    for block in blocks:
+        initial = block.get("initial")
+        if isinstance(initial, dict) and initial:
+            redacted = redact_persistent_secrets(
+                _sanitize_value(copy.deepcopy(initial))
+            )
+            if redacted != initial:
+                block["initial"] = redacted
+                changed = True
+    if not changed:
+        return data, False
+    return (
+        json.dumps(doc, ensure_ascii=False, sort_keys=True).encode("utf-8"),
+        True,
+    )
+
+
 def _build_definition_snapshot(definition: Any) -> dict[str, Any]:
     """Pin the full definition closure of a resolved definition.
 
@@ -407,15 +453,20 @@ def _build_definition_snapshot(definition: Any) -> dict[str, Any]:
                 ],
             )
         seen_keys.add(key)
-        entries.append(
-            {
-                "key": key,
-                "path": path,
-                "sha256": hashlib.sha256(data).hexdigest(),
-                "size": len(data),
-                "content_b64": base64.b64encode(data).decode("ascii"),
-            }
-        )
+        stored, redacted = _snapshot_stored_bytes(data)
+        entry = {
+            "key": key,
+            "path": path,
+            "sha256": hashlib.sha256(data).hexdigest(),
+            "size": len(data),
+            "content_b64": base64.b64encode(stored).decode("ascii"),
+        }
+        if redacted:
+            # sha256/size above describe the original on-disk file
+            # (what verify_definition checks); the persisted bytes
+            # differ only by the redacted initial state.
+            entry["content_redacted"] = True
+        entries.append(entry)
     entries.sort(key=lambda e: e["key"])
 
     digest = hashlib.sha256()

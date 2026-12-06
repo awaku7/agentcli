@@ -9,6 +9,7 @@ Method execution is PR3 and intentionally not exercised here.
 
 from __future__ import annotations
 
+import base64
 import json
 from pathlib import Path
 
@@ -244,6 +245,39 @@ def test_create_redacts_secret_shaped_state_values(tmp_path) -> None:
         instance = runtime.create(str(skill_dir), session_id=session_id)
         assert instance.state["count"] == 1
         assert instance.state["api_token"] != token
+
+        # The pinned snapshot must not smuggle the credential back:
+        # its manifest entry carries the redacted initial state too,
+        # so decoding every persisted file recovers no token.
+        row = store.get_skill_object_instance(instance.instance_id)
+        assert row is not None
+        for entry in row["snapshot"]["files"]:
+            decoded = base64.b64decode(entry["content_b64"])
+            assert token.encode() not in decoded
+        manifest_entry = next(
+            entry
+            for entry in row["snapshot"]["files"]
+            if entry["key"] == "uag-object.json"
+        )
+        assert manifest_entry["content_redacted"] is True
+
+        # Definition-change detection still describes the original
+        # on-disk bytes: an untouched definition verifies (the state
+        # write re-verifies it), and editing the manifest afterwards
+        # is still detected.
+        updated = runtime.update_state(
+            instance.instance_id,
+            {"count": 2, "api_token": token},
+            expected_revision=instance.state_revision,
+        )
+        assert updated.state["api_token"] != token
+        manifest_path = skill_dir / "uag-object.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["state"]["initial"]["count"] = 99
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        with pytest.raises(SkillObjectError) as excinfo:
+            runtime.verify_definition(instance.instance_id)
+        assert excinfo.value.code == ERROR_DEFINITION_CHANGED
 
 
 def test_shipped_pr_watch_example_creates_instance(tmp_path) -> None:
