@@ -23,6 +23,13 @@ _TOOL_DYNAMIC_THRESHOLDS: dict[str, tuple[int, int, int]] = {}
 # Used by long-lived tools such as browser_playwright while sessions are active.
 _PINNED_TOOLS: dict[str, str] = {}
 
+# Owner-scoped tool leases for object-skill instances (design 7.1):
+# tool name -> set of owning instance ids. A lease keeps a tool
+# loaded for one instance only; it is independent of the legacy
+# process-wide pins above, so one instance finishing can never
+# unpin a tool another instance (or a legacy skill) still holds.
+_TOOL_LEASES: dict[str, set[str]] = {}
+
 
 def get_enabled_tool_names() -> list[str]:
     """Return a sorted list of all currently enabled tool names."""
@@ -295,16 +302,80 @@ def unpin_tool(tool_name: str) -> bool:
 
 
 def is_tool_pinned(tool_name: str) -> bool:
-    """Return True if *tool_name* is currently pinned against auto-unload."""
+    """Return True if *tool_name* is currently pinned against auto-unload.
+
+    A tool counts as pinned when a legacy pin exists OR at least one
+    object-skill instance holds an active lease on it (design 7.1)."""
     name = str(tool_name or "").strip()
     if not name:
         return False
-    return name in _PINNED_TOOLS
+    return name in _PINNED_TOOLS or bool(_TOOL_LEASES.get(name))
 
 
 def list_pinned_tools() -> dict[str, str]:
-    """Return a copy of pinned tools mapping (name -> reason)."""
+    """Return a copy of pinned tools mapping (name -> reason).
+
+    This is the legacy pin view only; instance leases are reported
+    separately by :func:`list_tool_leases`."""
     return dict(_PINNED_TOOLS)
+
+
+def acquire_tool_lease(tool_name: str, instance_id: str) -> bool:
+    """Acquire an owner-scoped lease keeping *tool_name* loaded for
+    one object-skill instance (design 7.1).
+
+    Leases are additive and per-owner: acquiring the same tool for
+    the same instance twice is a no-op. Returns True when the lease
+    is held after the call."""
+    name = str(tool_name or "").strip()
+    owner = str(instance_id or "").strip()
+    if not name or not owner:
+        return False
+    _TOOL_LEASES.setdefault(name, set()).add(owner)
+    return True
+
+
+def release_tool_lease(tool_name: str, instance_id: str) -> bool:
+    """Release one instance's lease on *tool_name*.
+
+    Only the owning instance's lease is removed; legacy pins and
+    other instances' leases are untouched. Returns True if a lease
+    was removed."""
+    name = str(tool_name or "").strip()
+    owner = str(instance_id or "").strip()
+    if not name or not owner:
+        return False
+    owners = _TOOL_LEASES.get(name)
+    if not owners or owner not in owners:
+        return False
+    owners.discard(owner)
+    if not owners:
+        del _TOOL_LEASES[name]
+    return True
+
+
+def release_tool_leases_for_instance(instance_id: str) -> list[str]:
+    """Release every lease held by one instance; returns the tool
+    names that were released. Used when an instance finishes."""
+    owner = str(instance_id or "").strip()
+    if not owner:
+        return []
+    released: list[str] = []
+    for name in list(_TOOL_LEASES):
+        owners = _TOOL_LEASES[name]
+        if owner in owners:
+            owners.discard(owner)
+            released.append(name)
+            if not owners:
+                del _TOOL_LEASES[name]
+    return sorted(released)
+
+
+def list_tool_leases() -> dict[str, list[str]]:
+    """Return a copy of active leases (tool name -> sorted owner
+    instance ids). This is the lease detail view; the legacy
+    :func:`list_pinned_tools` output is unchanged."""
+    return {name: sorted(owners) for name, owners in _TOOL_LEASES.items() if owners}
 
 
 def disable_single_tool(tool_name: str, force: bool = False) -> bool:

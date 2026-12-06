@@ -9,11 +9,19 @@ instances of a validated definition, pins the definition snapshot
 instance state in the Session Store's ``skill_object_instances``
 table with optimistic locking.
 
-Scope of this stage: ``create`` / ``get_state`` / ``update_state`` /
+Scope of PR2: ``create`` / ``get_state`` / ``update_state`` /
 ``finish`` / ``list_methods`` plus the ``verify_definition``
-re-verification primitive. No method execution and no LLM/tool
-calls happen here (that is PR3); nothing is wired into the legacy
-``skills_list`` / ``skills_load`` paths.
+re-verification primitive. PR3 adds ``call`` for ``prompt``-kind
+methods (design sections 5.1, 5.3, 5.4, 7.1, 10): the definition
+is re-verified before execution, only the pinned snapshot bytes
+are executed or validated against, inputs and outputs are checked
+against the method's schemas, declared tools are held through
+owner-scoped leases for the call's duration, and a validated
+``state_update`` is applied as a shallow patch through the PR2
+CAS primitive. The actual prompt execution is delegated to an
+injected :data:`PromptExecutor`; this layer grows no LLM client
+of its own. Nothing is wired into the legacy ``skills_list`` /
+``skills_load`` paths.
 
 Errors are raised as :class:`SkillObjectError` carrying the
 machine-readable ``code`` from design section 5.4 (plus a small
@@ -22,7 +30,9 @@ number of stage-specific codes, named where they are defined).
 
 from __future__ import annotations
 
+import asyncio
 import base64
+import concurrent.futures
 import copy
 import hashlib
 import json
@@ -31,10 +41,15 @@ import re
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 from urllib.parse import unquote, urlparse
 
 from ..lazy_import import lazy_module
+from ..tools._tool_load_util import (
+    acquire_tool_lease,
+    release_tool_lease,
+    release_tool_leases_for_instance,
+)
 from ..tools.agent_skills_object import (
     MAX_CLOSURE_BYTES,
     MAX_CLOSURE_FILES,
@@ -43,6 +58,7 @@ from ..tools.agent_skills_object import (
     VOID_OUTPUT_SCHEMA,
     ObjectSpecIssue,
     ResolvedMethod,
+    _rewrite_refs_for_validation,
     validate_object_skill,
 )
 from ..tools.agent_skills_shared import load_skill_frontmatter_only
@@ -65,12 +81,23 @@ ERROR_OBJECT_SPEC_INVALID = "OBJECT_SPEC_INVALID"
 ERROR_OBJECT_SPEC_NOT_DECLARED = "OBJECT_SPEC_NOT_DECLARED"
 ERROR_REVISION_CONFLICT = "REVISION_CONFLICT"
 ERROR_DEFINITION_CHANGED = "DEFINITION_CHANGED"
+ERROR_ACCESS_DENIED = "ACCESS_DENIED"
+ERROR_METHOD_NOT_FOUND = "METHOD_NOT_FOUND"
+ERROR_METHOD_FAILED = "METHOD_FAILED"
+ERROR_CANCELLED = "CANCELLED"
+ERROR_DEPENDENCY_UNAVAILABLE = "DEPENDENCY_UNAVAILABLE"
 # Stage-specific: the design's section 5.4 list is anticipatory, not
 # exhaustive; these name the PR2 failure modes it does not list.
 ERROR_INSTANCE_NOT_FOUND = "INSTANCE_NOT_FOUND"
 ERROR_INSTANCE_NOT_WRITABLE = "INSTANCE_NOT_WRITABLE"
 ERROR_STATE_TOO_LARGE = "STATE_TOO_LARGE"
 ERROR_INVALID_STATE = "INVALID_STATE"
+# Stage-specific PR3 codes, same reasoning: the section 5.4 list has
+# no code for call arguments that fail the method's input schema
+# (OBJECT_SPEC_INVALID is for problems in the skill definition
+# itself), and none for a method kind this stage does not execute.
+ERROR_INVALID_INPUT = "INVALID_INPUT"
+ERROR_METHOD_NOT_IMPLEMENTED = "METHOD_NOT_IMPLEMENTED"
 
 STATUS_CREATED = "created"
 STATUS_ACTIVE = "active"
@@ -125,6 +152,48 @@ class SkillInstance:
     created_at: str
     updated_at: str
     closed_at: Optional[str]
+
+
+@dataclass(frozen=True)
+class MethodExecutionRequest:
+    """One prompt-method execution handed to a :data:`PromptExecutor`.
+
+    Everything in this request comes from the pinned definition
+    snapshot: ``body`` is the method's source text exactly as
+    pinned at ``create()`` time, ``inputs`` are the call arguments
+    after input-schema validation, and ``state`` is a deep copy of
+    the instance state at the revision the call started from (the
+    executor may read it freely; it can never write stored state
+    directly -- state changes come back as ``state_update`` in the
+    returned output and are validated and applied by the runtime).
+    ``tools`` are the method's declared tools; the runtime holds
+    owner-scoped leases on them for the duration of the call.
+    """
+
+    instance_id: str
+    session_id: str
+    skill_name: str
+    method_name: str
+    body: str
+    inputs: dict[str, Any]
+    state: dict[str, Any]
+    tools: tuple[str, ...]
+    principal_id: Optional[str]
+    room_id: Optional[str]
+
+
+# The prompt-execution seam (design 5, 10 PR3). An executor runs
+# one method body as an LLM prompt turn and returns the raw
+# structured output: a mapping ``{"result": ..., "state_update":
+# ...}`` (``state_update`` optional) or a JSON string of one.
+# Implementations MUST route any tool use through the existing
+# tool-execution path (the LLM flow's tool-call executor /
+# ``uagent.tools.run_tool``), so UnifiedPolicy, Enterprise Policy,
+# ``human_ask`` and the Sandbox checks apply unchanged; calling
+# tool implementations directly would bypass those checks and is
+# not permitted. Raising ``asyncio.CancelledError`` /
+# ``concurrent.futures.CancelledError`` signals cancellation.
+PromptExecutor = Callable[[MethodExecutionRequest], Any]
 
 
 # ------------------------------
@@ -481,6 +550,18 @@ def _build_definition_snapshot(definition: Any) -> dict[str, Any]:
         "definition_hash": digest.hexdigest(),
         "files": entries,
         "methods": [_method_descriptor(m) for m in definition.methods.values()],
+        # The resolved state schema, pinned as data: with state.add
+        # merges it is a synthesized document that exists in no
+        # single file, so PR3's post-update state validation cannot
+        # re-derive it from the file bytes alone. Both the as-written
+        # document and its validation form (references rewritten to
+        # file URIs) are recorded; the referenced documents
+        # themselves stay pinned as closure files above.
+        "state": {
+            "schema": definition.state_schema,
+            "schema_validation": definition.state_schema_validation,
+            "schema_path": definition.state_schema_path,
+        },
     }
 
 
@@ -628,20 +709,25 @@ def _ref_target_path(ref: str, *, base_path: Optional[str]) -> Optional[str]:
     return os.path.normcase(os.path.realpath(target))
 
 
-def _state_schema_registry(
-    definition: Any, validation_schema: Any, files_by_path: dict[str, bytes]
+def _snapshot_schema_registry(
+    files_by_path: dict[str, bytes],
+    validation_schema: Any,
+    *,
+    base_path: Optional[str],
+    seed_paths: tuple[str, ...] = (),
 ) -> Any:
-    """A referencing registry holding the schema documents the
-    state schema actually references, built from the pinned
+    """A referencing registry holding the schema documents one
+    validation schema actually references, built from the pinned
     snapshot bytes only.
 
     The resources follow the resolved reference closure -- the
-    state schema file itself, the targets of the validation
-    schema's rewritten references, and transitively the targets
-    of references inside those documents -- rather than a filename
+    seed files themselves, the targets of the validation schema's
+    rewritten references, and transitively the targets of
+    references inside those documents -- rather than a filename
     extension: the PR1 validator accepts a schema file under any
     name (``count.schema``, say), so registration must not filter
-    such a target out for lacking a ``.json`` suffix."""
+    such a target out for lacking a ``.json`` suffix. The registry
+    has no remote retrieval, so validation can never fetch a URL."""
     from referencing import Registry, Resource
     from referencing.jsonschema import DRAFT202012
 
@@ -655,14 +741,16 @@ def _state_schema_registry(
             return None
         return doc if isinstance(doc, (dict, bool)) else None
 
+    base_key: Optional[str] = None
+    if isinstance(base_path, str) and base_path:
+        base_key = os.path.normcase(os.path.realpath(base_path))
     pending: list[str] = []
-    state_path = getattr(definition, "state_schema_path", None)
-    state_path_key: Optional[str] = None
-    if isinstance(state_path, str) and state_path:
-        state_path_key = os.path.normcase(os.path.realpath(state_path))
-        pending.append(state_path_key)
+    for seed in seed_paths:
+        pending.append(os.path.normcase(os.path.realpath(seed)))
+    if base_key is not None:
+        pending.append(base_key)
     for ref in _schema_ref_strings(validation_schema):
-        target = _ref_target_path(ref, base_path=state_path_key)
+        target = _ref_target_path(ref, base_path=base_key)
         if target is not None:
             pending.append(target)
 
@@ -687,6 +775,62 @@ def _state_schema_registry(
             if target is not None and target not in seen:
                 pending.append(target)
     return Registry().with_resources(resources)
+
+
+def _state_schema_registry(
+    definition: Any, validation_schema: Any, files_by_path: dict[str, bytes]
+) -> Any:
+    """The registry for the state schema: the generic snapshot
+    registry seeded with the state schema file itself."""
+    state_path = getattr(definition, "state_schema_path", None)
+    seeds: tuple[str, ...] = ()
+    if isinstance(state_path, str) and state_path:
+        seeds = (state_path,)
+    return _snapshot_schema_registry(
+        files_by_path,
+        validation_schema,
+        base_path=state_path if isinstance(state_path, str) else None,
+        seed_paths=seeds,
+    )
+
+
+def _validate_value_against_schema(
+    schema: Any,
+    schema_path: Optional[str],
+    value: Any,
+    files_by_path: dict[str, bytes],
+    *,
+    validation_schema: Any = None,
+) -> list[str]:
+    """Validate ``value`` against one schema document taken from
+    the pinned snapshot bytes. Returns a list of error messages
+    (empty when valid). References are rewritten to file URIs and
+    resolved from the snapshot registry, never from disk or the
+    network. A ``None`` schema means the definition declares no
+    schema for this slot (only possible for the implicit ``run``
+    method) and validates nothing."""
+    if schema is None:
+        return []
+    if not isinstance(schema, (dict, bool)):
+        return ["schema is not a JSON Schema document"]
+    if validation_schema is None:
+        if schema_path is not None:
+            validation_schema = _rewrite_refs_for_validation(schema, schema_path)
+        else:
+            validation_schema = schema
+    if not isinstance(validation_schema, (dict, bool)):
+        validation_schema = schema
+    registry = _snapshot_schema_registry(
+        files_by_path, validation_schema, base_path=schema_path
+    )
+    try:
+        validator = jsonschema.Draft202012Validator(
+            validation_schema, registry=registry
+        )
+        errors = sorted(validator.iter_errors(value), key=lambda e: list(e.path))
+    except Exception as e:
+        return [f"schema could not be applied: {e}"]
+    return [err.message for err in errors]
 
 
 def _validate_initial_state(
@@ -768,10 +912,24 @@ class SkillObjectRuntime:
 
     One runtime wraps one store. All lifecycle policy lives here:
     the store layer only persists rows (see
-    session_store_skill_objects.py)."""
+    session_store_skill_objects.py).
 
-    def __init__(self, store: Any) -> None:
+    ``prompt_executor`` is the injected prompt-execution seam used
+    by :meth:`call` for ``prompt``-kind methods (see
+    :data:`PromptExecutor`). There is deliberately no built-in
+    default: the existing full-turn runners (the CLI/Web round
+    loop, the A2A ``run_once``) are bound to a process-global
+    conversation and cannot be scoped to one method, one instance
+    and a structured-output contract without building a parallel
+    execution stack, so until a production caller wires a real
+    executor, prompt calls fail cleanly with
+    ``DEPENDENCY_UNAVAILABLE`` instead of improvising one."""
+
+    def __init__(
+        self, store: Any, *, prompt_executor: Optional[PromptExecutor] = None
+    ) -> None:
         self._store = store
+        self._prompt_executor = prompt_executor
 
     # -- internal helpers --
 
@@ -931,12 +1089,20 @@ class SkillObjectRuntime:
         Idempotent: finishing an instance that is already in a
         terminal status is a no-op success. Otherwise the definition
         is re-verified before the transition is recorded (section
-        6.1: a definition change blocks state finalization)."""
+        6.1: a definition change blocks state finalization).
+
+        Finishing releases this instance's tool leases (design
+        7.1) -- only its own; legacy pins and other instances'
+        leases are untouched. The release also runs on the
+        idempotent path, so a lease somehow left behind by an
+        interrupted call is still collected."""
         row = self._require_row(instance_id)
         if row["status"] in SKILL_OBJECT_TERMINAL_STATUSES:
+            release_tool_leases_for_instance(instance_id)
             return self._view(row)
         self.verify_definition(instance_id)
         row = self._store.set_skill_object_instance_status(instance_id, STATUS_FINISHED)
+        release_tool_leases_for_instance(instance_id)
         return self._view(row)
 
     def list_methods(self, instance_id: str) -> list[ResolvedMethod]:
@@ -986,3 +1152,373 @@ class SkillObjectRuntime:
                 ERROR_DEFINITION_CHANGED,
                 "definition hash no longer matches the pinned snapshot",
             )
+
+    # -- method execution (design 10, PR3) --
+
+    # Session-log status vocabulary (the store's tool-call log) for
+    # each call outcome code; anything unlisted logs as "failed".
+    _CALL_LOG_STATUSES = {
+        ERROR_ACCESS_DENIED: "denied",
+        ERROR_INVALID_INPUT: "invalid_args",
+        ERROR_CANCELLED: "cancelled",
+    }
+
+    def _record_call(
+        self,
+        row: dict[str, Any],
+        method_name: str,
+        inputs: Any,
+        *,
+        status: str,
+        payload: dict[str, Any],
+    ) -> None:
+        """Record one method call in the session's tool-call log
+        (design 10 PR3: session-log integration), through the same
+        store mechanism ordinary tool calls use. Logging is
+        observational: a logging failure never fails the call."""
+        try:
+            self._store.record_tool_call(
+                row["session_id"],
+                tool_name="skill_object.call",
+                args={
+                    "instance_id": row["instance_id"],
+                    "skill": row["skill_name"],
+                    "method": method_name,
+                    "inputs": inputs if isinstance(inputs, dict) else {},
+                },
+                result=_safe_json_dumps(payload, ensure_ascii=False, sort_keys=True),
+                status=status,
+            )
+        except Exception:
+            pass
+
+    def call(
+        self,
+        instance_id: str,
+        method_name: str,
+        inputs: Optional[dict[str, Any]] = None,
+    ) -> dict[str, Any]:
+        """Call a ``prompt``-kind method on an instance (design
+        5.3, 5.4).
+
+        Only ``public`` methods are callable from outside; the
+        definition is re-verified before execution and only the
+        pinned snapshot bytes are executed or validated against.
+        Returns the section 5.4 success shape ``{ok, instance_id,
+        method, status, state_revision, result}``; failures raise
+        :class:`SkillObjectError` with a structured ``code``.
+        ``tool``-kind methods are a later stage and ``skill``-kind
+        methods are PR4; calling one raises
+        ``METHOD_NOT_IMPLEMENTED``.
+        """
+        row = self._require_row(instance_id)
+        try:
+            outcome = self._execute_call(row, method_name, inputs)
+        except SkillObjectError as e:
+            self._record_call(
+                row,
+                method_name,
+                inputs,
+                status=self._CALL_LOG_STATUSES.get(e.code, "failed"),
+                payload={"ok": False, "error_code": e.code},
+            )
+            raise
+        self._record_call(
+            row,
+            method_name,
+            inputs,
+            status="success",
+            payload={
+                "ok": True,
+                "method": outcome["method"],
+                "state_revision": outcome["state_revision"],
+            },
+        )
+        return outcome
+
+    def _execute_call(
+        self,
+        row: dict[str, Any],
+        method_name: str,
+        inputs: Optional[dict[str, Any]],
+    ) -> dict[str, Any]:
+        instance_id = row["instance_id"]
+        if row["status"] in SKILL_OBJECT_TERMINAL_STATUSES:
+            raise SkillObjectError(
+                ERROR_INSTANCE_NOT_WRITABLE,
+                f"skill object instance is {row['status']} and read-only: "
+                f"{instance_id}",
+            )
+        snapshot = row["snapshot"]
+        files_by_path = _snapshot_files_by_path(snapshot)
+        methods = {
+            descriptor["name"]: _method_from_descriptor(descriptor, files_by_path)
+            for descriptor in snapshot.get("methods") or []
+        }
+        method = methods.get(method_name)
+        if method is None:
+            raise SkillObjectError(
+                ERROR_METHOD_NOT_FOUND,
+                f"unknown method {method_name!r} on skill object instance: "
+                f"{instance_id}",
+            )
+        if method.visibility != "public":
+            raise SkillObjectError(
+                ERROR_ACCESS_DENIED,
+                f"method {method_name!r} is {method.visibility} and cannot "
+                "be called externally",
+            )
+        if method.kind != "prompt":
+            raise SkillObjectError(
+                ERROR_METHOD_NOT_IMPLEMENTED,
+                f"method {method_name!r} has kind {method.kind!r}; only "
+                "prompt methods execute in this stage",
+            )
+        # Section 6.1: re-read the closure and compare hashes
+        # before executing. From here on, only the pinned snapshot
+        # bytes are used for the method body and every schema.
+        self.verify_definition(instance_id)
+        call_inputs = self._validated_inputs(method, inputs, files_by_path)
+        if self._prompt_executor is None:
+            raise SkillObjectError(
+                ERROR_DEPENDENCY_UNAVAILABLE,
+                "no prompt executor is configured for skill object " "method calls",
+            )
+        body = self._method_body(method, files_by_path)
+        start_revision = int(row["state_revision"])
+        current_state = copy.deepcopy(row["state"])
+        request = MethodExecutionRequest(
+            instance_id=instance_id,
+            session_id=row["session_id"],
+            skill_name=row["skill_name"],
+            method_name=method.name,
+            body=body,
+            inputs=call_inputs,
+            state=copy.deepcopy(current_state),
+            tools=tuple(method.tools),
+            principal_id=row["principal_id"],
+            room_id=row["room_id"],
+        )
+        acquired: list[str] = []
+        try:
+            # Design 7.1: hold owner-scoped leases on the method's
+            # declared tools for the duration of the call.
+            for tool in method.tools:
+                if acquire_tool_lease(tool, instance_id):
+                    acquired.append(tool)
+            raw_output = self._run_executor(request)
+            result, state_update = self._parse_executor_output(raw_output)
+            result_errors = _validate_value_against_schema(
+                method.output_schema,
+                method.output_schema_path,
+                result,
+                files_by_path,
+            )
+            if result_errors:
+                raise SkillObjectError(
+                    ERROR_METHOD_FAILED,
+                    f"result of method {method.name!r} does not match its "
+                    f"output schema: {'; '.join(result_errors)}",
+                )
+            new_revision = start_revision
+            if state_update is not None:
+                new_state = self._apply_state_update(
+                    row, method, state_update, current_state, files_by_path
+                )
+                # PR2's CAS primitive: it re-verifies the definition
+                # before the write (section 6.1) and fails with
+                # REVISION_CONFLICT when the revision read at call
+                # start no longer matches -- no partial write.
+                updated = self.update_state(
+                    instance_id, new_state, expected_revision=start_revision
+                )
+                new_revision = updated.state_revision
+        finally:
+            for tool in acquired:
+                release_tool_lease(tool, instance_id)
+        status = row["status"]
+        if status == STATUS_CREATED:
+            # Section 6.2: the first successful call activates the
+            # instance.
+            self._store.set_skill_object_instance_status(instance_id, STATUS_ACTIVE)
+            status = STATUS_ACTIVE
+        return {
+            "ok": True,
+            "instance_id": instance_id,
+            "method": method.name,
+            "status": status,
+            "state_revision": new_revision,
+            "result": result,
+        }
+
+    @staticmethod
+    def _validated_inputs(
+        method: ResolvedMethod,
+        inputs: Optional[dict[str, Any]],
+        files_by_path: dict[str, bytes],
+    ) -> dict[str, Any]:
+        if inputs is None:
+            inputs = {}
+        if not isinstance(inputs, dict):
+            raise SkillObjectError(
+                ERROR_INVALID_INPUT, "method inputs must be a JSON object"
+            )
+        errors = _validate_value_against_schema(
+            method.input_schema, method.input_schema_path, inputs, files_by_path
+        )
+        if errors:
+            raise SkillObjectError(
+                ERROR_INVALID_INPUT,
+                f"inputs do not match the input schema of method "
+                f"{method.name!r}: {'; '.join(errors)}",
+                issues=[
+                    ObjectSpecIssue(
+                        code="method_input_invalid",
+                        message=message,
+                        location=f"methods.{method.name}.input",
+                    )
+                    for message in errors
+                ],
+            )
+        return copy.deepcopy(inputs)
+
+    @staticmethod
+    def _method_body(method: ResolvedMethod, files_by_path: dict[str, bytes]) -> str:
+        if method.source_path is None:
+            raise SkillObjectError(
+                ERROR_METHOD_FAILED,
+                f"prompt method {method.name!r} has no source in the "
+                "pinned snapshot",
+            )
+        data = files_by_path.get(os.path.normcase(os.path.realpath(method.source_path)))
+        if data is None:
+            raise SkillObjectError(
+                ERROR_METHOD_FAILED,
+                f"prompt method {method.name!r} source is missing from "
+                "the pinned snapshot",
+            )
+        return data.decode("utf-8", errors="replace")
+
+    def _run_executor(self, request: MethodExecutionRequest) -> Any:
+        assert self._prompt_executor is not None  # checked by the caller
+        try:
+            return self._prompt_executor(request)
+        except (asyncio.CancelledError, concurrent.futures.CancelledError) as e:
+            raise SkillObjectError(
+                ERROR_CANCELLED,
+                f"method call was cancelled: {request.method_name}",
+            ) from e
+        except SkillObjectError:
+            raise
+        except Exception as e:
+            raise SkillObjectError(
+                ERROR_METHOD_FAILED,
+                f"prompt executor failed for method "
+                f"{request.method_name!r}: {type(e).__name__}: {e}",
+            ) from e
+
+    @staticmethod
+    def _parse_executor_output(raw: Any) -> tuple[Any, Optional[dict[str, Any]]]:
+        """Split the executor's raw output into (result,
+        state_update). Accepts the structured mapping or a JSON
+        string of one; anything else, undefined fields, or a
+        missing ``result`` is a method failure (design 5.1)."""
+        if isinstance(raw, str):
+            try:
+                raw = json.loads(raw)
+            except ValueError as e:
+                raise SkillObjectError(
+                    ERROR_METHOD_FAILED,
+                    "executor output is not parseable JSON",
+                ) from e
+        if not isinstance(raw, dict):
+            raise SkillObjectError(
+                ERROR_METHOD_FAILED,
+                "executor output is not a structured object",
+            )
+        unknown = sorted(set(raw) - {"result", "state_update"})
+        if unknown:
+            raise SkillObjectError(
+                ERROR_METHOD_FAILED,
+                f"executor output has undefined fields: {', '.join(unknown)}",
+            )
+        if "result" not in raw:
+            raise SkillObjectError(
+                ERROR_METHOD_FAILED, "executor output is missing 'result'"
+            )
+        state_update = raw.get("state_update")
+        if state_update is not None and not isinstance(state_update, dict):
+            raise SkillObjectError(
+                ERROR_METHOD_FAILED, "'state_update' is not a JSON object"
+            )
+        return raw["result"], state_update
+
+    def _apply_state_update(
+        self,
+        row: dict[str, Any],
+        method: ResolvedMethod,
+        state_update: dict[str, Any],
+        current_state: dict[str, Any],
+        files_by_path: dict[str, bytes],
+    ) -> dict[str, Any]:
+        """Validate one ``state_update`` and compute the post-update
+        state (design 5.1). The update itself must match the
+        method's ``state_update_schema`` (a method that declares
+        none may not update state at all), and the merged state
+        must match ``state.schema``. The merge is a shallow patch:
+        top-level key replacement only, unspecified keys preserved,
+        keys never deleted."""
+        if method.state_update_schema is None:
+            raise SkillObjectError(
+                ERROR_METHOD_FAILED,
+                f"method {method.name!r} does not declare a "
+                "state_update_schema but returned a state_update",
+            )
+        errors = _validate_value_against_schema(
+            method.state_update_schema,
+            method.state_update_schema_path,
+            state_update,
+            files_by_path,
+        )
+        if errors:
+            raise SkillObjectError(
+                ERROR_METHOD_FAILED,
+                f"state_update of method {method.name!r} does not match "
+                f"its state_update_schema: {'; '.join(errors)}",
+            )
+        new_state = dict(current_state)
+        new_state.update(copy.deepcopy(state_update))
+        state_schema, state_validation, state_path = self._snapshot_state_schema(row)
+        errors = _validate_value_against_schema(
+            state_schema,
+            state_path,
+            new_state,
+            files_by_path,
+            validation_schema=state_validation,
+        )
+        if errors:
+            raise SkillObjectError(
+                ERROR_METHOD_FAILED,
+                f"state after method {method.name!r} does not match "
+                f"state.schema: {'; '.join(errors)}",
+            )
+        return new_state
+
+    @staticmethod
+    def _snapshot_state_schema(
+        row: dict[str, Any],
+    ) -> tuple[Any, Any, Optional[str]]:
+        """The resolved state schema recorded in the snapshot at
+        create() time: (schema, validation form, source path)."""
+        section = row["snapshot"].get("state")
+        if not isinstance(section, dict):
+            raise SkillObjectError(
+                ERROR_OBJECT_SPEC_INVALID,
+                "instance snapshot does not record the resolved state "
+                "schema (it predates method execution support)",
+            )
+        return (
+            section.get("schema"),
+            section.get("schema_validation"),
+            section.get("schema_path"),
+        )
