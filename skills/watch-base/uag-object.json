@@ -18,7 +18,8 @@
       "input_schema": "references/add-watch.input.schema.json",
       "output_schema": "references/add-watch.output.schema.json",
       "tools": [
-        "cmd_exec_json"
+        "cmd_exec_json",
+        "human_ask"
       ],
       "state_update_schema": "references/add-watch.state-update.schema.json"
     },
