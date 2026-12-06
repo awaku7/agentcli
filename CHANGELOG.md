@@ -1,8 +1,23 @@
 ## [Unreleased]
 
+## [0.8.11] - 2026-12-06
+
+### Added
+
+- Accept a first task directly at the project instruction selection prompt in CLI, GUI, and Web flows.
+
 ### Changed
 
 - Raise the minimum `llmcapa` version to the latest published release, `0.6.11`.
+- Translate the project instruction selection prompts in all 38 supported locales.
+
+### Fixed
+
+- Include referenced schema documents in object-oriented skill method prompts.
+
+### Documentation
+
+- Add a user guide for object-oriented skills, including skill composition.
 
 ## [0.8.10] - 2026-12-05
 
