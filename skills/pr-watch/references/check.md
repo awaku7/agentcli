@@ -11,10 +11,12 @@
 - `gh --version` が失敗したら、その PC の方法で入れる
   （Windows: `winget install --id GitHub.cli`、Mac: `brew install gh`、
   Linux: 配布元の手順や apt など）。
-- `gh auth status` でログインしていなければ、`gh auth login --web` を
-  始める。出てきたワンタイムコードと URL を `human_ask` でユーザーに
-  見せてブラウザで承認してもらい、終わったことを確認してから
-  `gh auth status` で確かめ直す。
+- `gh auth status` でログインしていなければ、ログインが要る。
+  `gh auth login --web` はブラウザでの承認が終わるまでコマンドが
+  終わらず、この実行の経路では途中の出力（ワンタイムコードや URL）を
+  受け取れない。なので、ユーザーに端末で一度だけ
+  `gh auth login --web` を実行してもらう。`human_ask` でそのコマンドを
+  示し、終わったことを確認してから `gh auth status` で確かめ直す。
 - トークン自体は `gh` が OS の資格情報置き場に持つ。ここでは扱わない。
 - 入れられない・ログインできない場合は、本題に入らず、その旨を
   結果の summary に書いて返す。
