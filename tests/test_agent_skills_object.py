@@ -912,6 +912,159 @@ def test_object_state_ref_sibling_ref_same_directory_accepted(
     assert result.ok is True, result.issues
 
 
+def _anchor_delegation_parent(
+    skills_root: Path,
+    name: str,
+    *,
+    ref: str,
+    siblings: dict,
+    base: dict,
+    base_file: str,
+) -> Path:
+    delegating = {"$ref": ref}
+    delegating.update(siblings)
+    return _write_skill(
+        skills_root,
+        name,
+        manifest=_manifest(
+            state={
+                "schema": "references/state.schema.json",
+                "initial": {"count": 1},
+            }
+        ),
+        files={
+            "references/state.schema.json": json.dumps(delegating),
+            base_file: json.dumps(base),
+        },
+    )
+
+
+def test_object_state_ref_anchor_collision_rejected(skills_root: Path) -> None:
+    # The referenced schema anchors an integer definition as
+    # "value"; the delegating document carries a sibling $defs entry
+    # anchoring a string definition under a different entry name.
+    # The per-name sibling check cannot see the collision, and the
+    # delegation merge would combine both anchored entries into one
+    # document, where #value binds a single definition: the child's
+    # label, declared against the string contract via #value, would
+    # be validated against the integer one instead. The collision is
+    # a definition conflict.
+    _anchor_delegation_parent(
+        skills_root,
+        "ref-anchor-collide-parent",
+        ref="base.json",
+        siblings={"$defs": {"text_value": {"type": "string", "$anchor": "value"}}},
+        base={
+            "type": "object",
+            "properties": {"count": {"type": "integer"}},
+            "required": ["count"],
+            "$defs": {"int_value": {"type": "integer", "$anchor": "value"}},
+        },
+        base_file="references/base.json",
+    )
+    child = _write_skill(
+        skills_root,
+        "ref-anchor-collide-child",
+        manifest=_manifest(
+            extends="ref-anchor-collide-parent",
+            state={
+                "add": {
+                    "schema": "references/state-add.schema.json",
+                    "initial": {"count": 1, "label": 2},
+                }
+            },
+        ),
+        files={
+            "references/state-add.schema.json": json.dumps(
+                {
+                    "type": "object",
+                    "properties": {"label": {"$ref": "#value"}},
+                }
+            )
+        },
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is False
+    assert "state_schema_definition_conflict" in _codes(result)
+
+
+def test_object_state_ref_anchor_identical_accepted(skills_root: Path) -> None:
+    # The same anchor name on a canonically identical subschema on
+    # both sides of the delegation is the same definition under
+    # another entry name: it merges fine.
+    _anchor_delegation_parent(
+        skills_root,
+        "ref-anchor-same-parent",
+        ref="base.json",
+        siblings={"$defs": {"other_value": {"type": "integer", "$anchor": "value"}}},
+        base={
+            "type": "object",
+            "properties": {"count": {"type": "integer"}},
+            "required": ["count"],
+            "$defs": {"int_value": {"type": "integer", "$anchor": "value"}},
+        },
+        base_file="references/base.json",
+    )
+    child = _child_adding_label(
+        skills_root,
+        "ref-anchor-same-child",
+        "ref-anchor-same-parent",
+        {"count": 1, "label": "x"},
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is True, result.issues
+
+
+def test_object_state_ref_anchor_ref_across_directories_rejected(
+    skills_root: Path,
+) -> None:
+    # The delegating document anchors a $defs entry as "value" with
+    # {"$ref": "type.json"} and the referenced schema in a
+    # subdirectory anchors a differently named entry with the
+    # canonically identical text, but type.json beside each binds a
+    # different contract (integer beside the delegating document,
+    # string beside the referenced one), so the text comparison
+    # cannot prove the anchored definitions identical. The anchor
+    # check rejects the comparison itself as a definition conflict.
+    _write_skill(
+        skills_root,
+        "ref-anchor-bind-parent",
+        manifest=_manifest(
+            state={
+                "schema": "references/state.schema.json",
+                "initial": {"count": 1},
+            }
+        ),
+        files={
+            "references/state.schema.json": json.dumps(
+                {
+                    "$ref": "sub/base.json",
+                    "$defs": {"text_value": {"$anchor": "value", "$ref": "type.json"}},
+                }
+            ),
+            "references/type.json": json.dumps({"type": "integer"}),
+            "references/sub/base.json": json.dumps(
+                {
+                    "type": "object",
+                    "properties": {"count": {"type": "integer"}},
+                    "required": ["count"],
+                    "$defs": {"num_value": {"$anchor": "value", "$ref": "type.json"}},
+                }
+            ),
+            "references/sub/type.json": json.dumps({"type": "string"}),
+        },
+    )
+    child = _child_adding_label(
+        skills_root,
+        "ref-anchor-bind-child",
+        "ref-anchor-bind-parent",
+        {"count": 1, "label": "x"},
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is False
+    assert "state_schema_definition_conflict" in _codes(result)
+
+
 # ------------------------------
 # Plain (manifest-less) base skills
 # ------------------------------

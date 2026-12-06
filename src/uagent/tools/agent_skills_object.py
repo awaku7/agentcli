@@ -740,7 +740,11 @@ class _Resolver:
         the usual additions rules, except that a sibling keyword the
         target also specifies with a different value is rejected
         (``state_schema_ref_sibling_conflict``): silently keeping the
-        target's value would weaken the inherited contract. PR1
+        target's value would weaken the inherited contract.
+        ``$anchor`` name collisions between the two documents are
+        likewise rejected (``state_schema_definition_conflict``),
+        since the merged document binds an anchor name to a single
+        subschema. PR1
         supports whole-document references only: a reference carrying
         a fragment (a JSON Pointer or a named anchor) is rejected
         with ``state_schema_ref_fragment_unsupported`` and the
@@ -812,12 +816,21 @@ class _Resolver:
             seen.add(cycle_key)
             siblings = {k: v for k, v in doc.items() if k != "$ref"}
             if siblings and not validation:
+                delegating_dir = os.path.dirname(os.path.realpath(base_path))
+                target_dir = os.path.dirname(target)
                 self._check_state_ref_siblings(
                     target_doc,
                     siblings,
                     location=location,
-                    delegating_dir=os.path.dirname(os.path.realpath(base_path)),
-                    target_dir=os.path.dirname(target),
+                    delegating_dir=delegating_dir,
+                    target_dir=target_dir,
+                )
+                self._check_state_ref_anchor_collisions(
+                    target_doc,
+                    siblings,
+                    location=location,
+                    delegating_dir=delegating_dir,
+                    target_dir=target_dir,
                 )
             doc = _merge_state_schemas(target_doc, siblings) if siblings else target_doc
             base_path = target
@@ -911,6 +924,63 @@ class _Resolver:
                     _value_contains_ref(target_doc[key]) or _value_contains_ref(value)
                 ):
                     ref_unsupported(f"keyword '{key}'")
+
+    def _check_state_ref_anchor_collisions(
+        self,
+        target_doc: Any,
+        siblings: dict,
+        *,
+        location: str,
+        delegating_dir: str,
+        target_dir: str,
+    ) -> None:
+        """Reject ``$anchor`` name collisions across the delegation
+        merge.
+
+        The merge combines the referenced schema and the siblings
+        written beside the ``$ref`` into one document, where an
+        anchor name binds a single subschema. If both sides declare
+        the same anchor name -- under any entry names, not only
+        ``$defs``, so the per-name sibling check above cannot see
+        it -- fragment-only references would silently bind one
+        side's definition. That is a definition conflict, mirroring
+        the additions merge's anchor check in
+        :func:`_check_state_add_anchor_collisions`: canonically
+        different subschemas always conflict, and canonically
+        identical ones conflict too when they contain a reference
+        and the two documents live in different directories (the
+        reference text then binds a different file on each side).
+        Anchors declared on only one side merge as before. Only the
+        as-written pass reports, mirroring
+        :meth:`_check_state_ref_siblings`.
+        """
+        cross_directory = os.path.normcase(delegating_dir) != os.path.normcase(
+            target_dir
+        )
+        for name, reason in _anchor_collisions(
+            target_doc, siblings, cross_directory=cross_directory
+        ):
+            if reason == "different":
+                self.error(
+                    "state_schema_definition_conflict",
+                    f"state schema $anchor '{name}' written beside the $ref "
+                    "conflicts with the referenced schema's anchor of the "
+                    "same name; merged into one document, references to "
+                    "that anchor would bind the referenced schema's "
+                    "definition (a sibling cannot redefine the referenced "
+                    "schema)",
+                    location,
+                )
+            else:
+                self.error(
+                    "state_schema_definition_conflict",
+                    f"state schema $anchor '{name}' written beside the $ref "
+                    "has a definition containing a reference, and the "
+                    "delegating and referenced schemas live in different "
+                    "directories, so the same reference text binds a "
+                    "different definition on each side",
+                    location,
+                )
 
     def load_schema_document(
         self,
@@ -1359,6 +1429,40 @@ def _schema_anchors(doc: Any) -> dict[str, tuple[Any, Any]]:
     return anchors
 
 
+def _anchor_collisions(
+    doc_a: Any, doc_b: Any, *, cross_directory: bool
+) -> list[tuple[str, str]]:
+    """``$anchor`` name collisions between two state schemas about
+    to be merged into one document.
+
+    Returns (anchor name, reason) pairs: ``"different"`` when both
+    documents declare the name on canonically different subschemas,
+    ``"ref_binding"`` when the declarations are canonically
+    identical but either contains a reference while the documents
+    live in different directories (the same reference text then
+    binds a different file on each side, so textual identity does
+    not prove the definitions are the same). Anchors declared in
+    only one document are not collisions.
+    """
+    collisions: list[tuple[str, str]] = []
+    if not isinstance(doc_a, dict) or not isinstance(doc_b, dict):
+        return collisions
+    anchors_a = _schema_anchors(doc_a)
+    if not anchors_a:
+        return collisions
+    for name, (form_b, node_b) in _schema_anchors(doc_b).items():
+        if name not in anchors_a:
+            continue
+        form_a, node_a = anchors_a[name]
+        if form_a != form_b:
+            collisions.append((name, "different"))
+        elif cross_directory and (
+            _value_contains_ref(node_a) or _value_contains_ref(node_b)
+        ):
+            collisions.append((name, "ref_binding"))
+    return collisions
+
+
 def _check_state_add_anchor_collisions(
     resolver: _Resolver,
     parent_schema: Any,
@@ -1389,21 +1493,15 @@ def _check_state_add_anchor_collisions(
     validation, so the resolver-less validation-form merge cannot
     undo the rejection.
     """
-    if not isinstance(parent_schema, dict) or not isinstance(add_schema, dict):
-        return
-    parent_anchors = _schema_anchors(parent_schema)
-    if not parent_anchors:
-        return
     cross_directory = False
     if parent_path is not None and add_path is not None:
         parent_dir = os.path.dirname(os.path.realpath(parent_path))
         add_dir = os.path.dirname(os.path.realpath(add_path))
         cross_directory = os.path.normcase(parent_dir) != os.path.normcase(add_dir)
-    for name, (add_form, add_node) in _schema_anchors(add_schema).items():
-        if name not in parent_anchors:
-            continue
-        parent_form, parent_node = parent_anchors[name]
-        if parent_form != add_form:
+    for name, reason in _anchor_collisions(
+        parent_schema, add_schema, cross_directory=cross_directory
+    ):
+        if reason == "different":
             resolver.error(
                 "state_schema_definition_conflict",
                 f"state additions must not declare $anchor '{name}' "
@@ -1413,9 +1511,7 @@ def _check_state_add_anchor_collisions(
                 "(additions may only add)",
                 location,
             )
-        elif cross_directory and (
-            _value_contains_ref(parent_node) or _value_contains_ref(add_node)
-        ):
+        else:
             resolver.error(
                 "state_schema_definition_conflict",
                 f"state additions must not declare $anchor '{name}' "
