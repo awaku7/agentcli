@@ -60,6 +60,9 @@ from .skill_object_runtime import (
     MethodExecutionRequest,
     PromptExecutor,
     _method_from_descriptor,
+    _pinned_schema_doc,
+    _ref_target_path,
+    _schema_ref_strings,
     _snapshot_files_by_path,
 )
 
@@ -69,6 +72,12 @@ from .skill_object_runtime import (
 # clock regardless of how the rounds are spent.
 MAX_TOOL_TURNS = 16
 EXECUTOR_TIMEOUT_SECONDS = 300
+
+# Cap on the referenced schema documents quoted into one method
+# prompt (see _referenced_schema_documents): the snapshot closure
+# is already size-capped, this only keeps prompt steering bounded
+# for pathological reference graphs.
+MAX_REFERENCED_SCHEMAS_IN_PROMPT = 32
 
 # Providers whose clients are driven with single-round text calls
 # plus the in-text tool-call convention instead of native function
@@ -107,11 +116,14 @@ def make_prompt_executor(callbacks: Any, store: Any = None) -> PromptExecutor:
 
 def _pinned_method_schemas(
     store: Any, request: MethodExecutionRequest
-) -> Optional[tuple[Any, Any]]:
-    """The (output_schema, state_update_schema) pinned in the
-    instance snapshot for this request's method, or None when the
-    snapshot cannot be read (the prompt then steers by contract
-    text alone; the runtime validates regardless)."""
+) -> Optional[tuple[Any, Any, tuple[tuple[str, Any], ...]]]:
+    """The (output_schema, state_update_schema, referenced) pinned
+    in the instance snapshot for this request's method, or None
+    when the snapshot cannot be read (the prompt then steers by
+    contract text alone; the runtime validates regardless).
+
+    ``referenced`` holds the schema documents those two schemas
+    reference (see :func:`_referenced_schema_documents`)."""
     if store is None:
         return None
     try:
@@ -129,10 +141,68 @@ def _pinned_method_schemas(
         )
         if descriptor is None:
             return None
-        method = _method_from_descriptor(descriptor, _snapshot_files_by_path(snapshot))
+        files_by_path = _snapshot_files_by_path(snapshot)
+        method = _method_from_descriptor(descriptor, files_by_path)
+        referenced = _referenced_schema_documents(snapshot, files_by_path, method)
     except Exception:
         return None
-    return method.output_schema, method.state_update_schema
+    return method.output_schema, method.state_update_schema, referenced
+
+
+def _referenced_schema_documents(
+    snapshot: dict[str, Any],
+    files_by_path: dict[str, bytes],
+    method: Any,
+) -> tuple[tuple[str, Any], ...]:
+    """The schema documents the method's output / state-update
+    schemas reference, collected from the pinned snapshot bytes.
+
+    The runtime validates results against these documents
+    transitively, so the prompt must show them too: a model steered
+    only by the top-level document cannot see constraints that live
+    in a ``$ref`` target. The walk reuses the runtime's own
+    reference resolution (local refs only, resolved against the
+    referencing document's directory) and labels each document by
+    its snapshot key. Anything unresolvable or missing from the
+    snapshot is skipped -- prompt steering is best-effort and the
+    runtime's validation stays authoritative. Each document is
+    included at most once (the visited set also breaks reference
+    cycles) and the total is capped."""
+    labels: dict[str, str] = {}
+    for entry in snapshot.get("files") or []:
+        path = entry.get("path")
+        key = entry.get("key")
+        if isinstance(path, str) and isinstance(key, str):
+            labels[os.path.normcase(os.path.realpath(path))] = key
+    collected: list[tuple[str, Any]] = []
+    seen: set[str] = set()
+    queue: list[tuple[Any, Optional[str]]] = []
+    for schema, path in (
+        (method.output_schema, method.output_schema_path),
+        (method.state_update_schema, method.state_update_schema_path),
+    ):
+        base: Optional[str] = None
+        if isinstance(path, str) and path:
+            base = os.path.normcase(os.path.realpath(path))
+            seen.add(base)
+        queue.append((schema, base))
+    while queue and len(collected) < MAX_REFERENCED_SCHEMAS_IN_PROMPT:
+        doc, base_path = queue.pop(0)
+        for ref in _schema_ref_strings(doc):
+            target = _ref_target_path(ref, base_path=base_path)
+            if target is None or target in seen:
+                continue
+            seen.add(target)
+            target_doc = _pinned_schema_doc(files_by_path, target)
+            if target_doc is None:
+                continue
+            collected.append(
+                (labels.get(target) or os.path.basename(target), target_doc)
+            )
+            queue.append((target_doc, target))
+            if len(collected) >= MAX_REFERENCED_SCHEMAS_IN_PROMPT:
+                break
+    return tuple(collected)
 
 
 # ------------------------------
@@ -201,7 +271,7 @@ def _compat_tools_prompt(
 
 def _build_user_prompt(
     request: MethodExecutionRequest,
-    schemas: Optional[tuple[Any, Any]],
+    schemas: Optional[tuple[Any, Any, tuple[tuple[str, Any], ...]]],
     *,
     compat_tools: bool,
     tool_specs: Optional[list[dict[str, Any]]] = None,
@@ -221,7 +291,7 @@ def _build_user_prompt(
         '{"result": <the method result>, "state_update": <the state update>}',
     ]
     if schemas is not None:
-        output_schema, state_update_schema = schemas
+        output_schema, state_update_schema, referenced = schemas
         if output_schema is not None:
             contract.append(
                 '"result" is required and must match this JSON Schema:\n'
@@ -238,6 +308,16 @@ def _build_user_prompt(
                 "This method does not declare a state update: omit "
                 '"state_update" from the reply.'
             )
+        if referenced:
+            contract.append(
+                "The schemas above reference the following documents, "
+                "which are part of the schemas (each is headed by its "
+                "path in the skill definition):"
+            )
+            for label, doc in referenced:
+                contract.append(
+                    f"--- {label}\n" + json.dumps(doc, ensure_ascii=False, indent=2)
+                )
     else:
         contract.append(
             '"result" is required and must match the method\'s output '
@@ -783,7 +863,7 @@ def _run_method_call(
     provider: str,
     client: Any,
     model_name: str,
-    schemas: Optional[tuple[Any, Any]],
+    schemas: Optional[tuple[Any, Any, tuple[tuple[str, Any], ...]]],
 ) -> Any:
     deadline = time.monotonic() + EXECUTOR_TIMEOUT_SECONDS
     compat = provider in _COMPAT_PROVIDERS or _messages_api_enabled(provider)

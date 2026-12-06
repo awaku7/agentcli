@@ -823,6 +823,76 @@ def test_executor_prompt_quotes_pinned_schemas(tmp_path, monkeypatch):
     store.close()
 
 
+def test_executor_prompt_quotes_referenced_schema_documents(tmp_path, monkeypatch):
+    greeter = _write_greeter(tmp_path)
+    # The output schema delegates its "detail" property to a second
+    # schema file. The referenced document carries a distinctive
+    # constraint that exists ONLY there; runtime validation enforces
+    # it transitively, so the prompt must quote the referenced
+    # document too, not just the top-level schema.
+    (greeter / "references" / "out.schema.json").write_text(
+        json.dumps(
+            {
+                "type": "object",
+                "properties": {"detail": {"$ref": "detail.schema.json"}},
+                "required": ["detail"],
+                "additionalProperties": False,
+            }
+        ),
+        encoding="utf-8",
+    )
+    (greeter / "references" / "detail.schema.json").write_text(
+        json.dumps(
+            {
+                "type": "object",
+                "properties": {
+                    "detail_code": {
+                        "type": "string",
+                        "pattern": "^REFONLY-DETAIL-CODE$",
+                    }
+                },
+                "required": ["detail_code"],
+                "additionalProperties": False,
+            }
+        ),
+        encoding="utf-8",
+    )
+    store = SessionStore(tmp_path / "sessions.sqlite3")
+    session = store.create_session(project="demo", entry_point="test")
+    runtime = SkillObjectRuntime(store)
+    instance = runtime.create(
+        str(greeter), session_id=session.session_id, roots=[str(tmp_path)]
+    )
+
+    client = _FakeClient(
+        [
+            _FakeMessage(
+                content=(
+                    '{"result": {"detail":' ' {"detail_code": "REFONLY-DETAIL-CODE"}}}'
+                )
+            )
+        ]
+    )
+    _install_client(monkeypatch, client)
+    executor = skill_object_executor.make_prompt_executor(_callbacks(), store=store)
+
+    out = executor(
+        _request(
+            instance_id=instance.instance_id,
+            session_id=session.session_id,
+        )
+    )
+
+    assert out["result"] == {"detail": {"detail_code": "REFONLY-DETAIL-CODE"}}
+    user_prompt = client.requests[0]["messages"][1]["content"]
+    # The top-level schema alone only names the $ref target; the
+    # constraint string from the referenced document must be in the
+    # prompt as well.
+    assert "REFONLY-DETAIL-CODE" in user_prompt
+    assert '"detail_code"' in user_prompt
+    store.close()
+
+
 # ------------------------------
 # (i) Declared on-demand tools are loaded before specs are read
 # ------------------------------
