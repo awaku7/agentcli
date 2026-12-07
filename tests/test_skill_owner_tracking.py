@@ -6,8 +6,9 @@ record and every skill-hooks overlay entry therefore carries an
 owner key (see ``hooks_engine.current_skill_owner``):
 
 - a Web room, resolved from the session-selection context the Web
-  routes bind around command handling, or from the bound turn
-  context's room id — both spell the same key;
+  routes bind around command handling, from the Web room context the
+  Web worker binds for the room it is running, or from the bound turn
+  context's room id — all spell the same key;
 - the default owner everywhere else (CLI / ownerless contexts).
 
 Clearing one owner's skills (session switch, ``:skills clear``,
@@ -319,3 +320,129 @@ def test_same_skill_two_owners_finish_scoped(tmp_path: Path) -> None:
     assert hooks_engine.registered_skill_hooks() != {}
     with bind_session_selection_context(_room("room-b")):
         assert _merged_skill_names(str(tmp_path / "none.json")) == {"demo"}
+
+
+# ---------------------------------------------------------------------------
+# Web worker room context (UserPromptSubmit before the turn binding)
+# ---------------------------------------------------------------------------
+
+
+def test_web_room_context_resolves_owner(tmp_path: Path) -> None:
+    """The room context the Web worker binds resolves the room owner.
+
+    The single-process Web worker binds its room (``set_context_web_room``)
+    before dispatching ``UserPromptSubmit`` hooks, at a point where
+    neither the session-selection context nor a turn context is bound
+    in that thread.  The resolver must still find the room's owner.
+    """
+    from uagent.web_impl.rooms import (
+        WebRoom,
+        reset_context_web_room,
+        set_context_web_room,
+    )
+
+    dir_a = _write_skill(
+        tmp_path, "skill-a", name="skill-a", hook_command="skill-a stop hook"
+    )
+    with bind_session_selection_context(_room("room-a")):
+        _load(dir_a)
+
+    missing = str(tmp_path / "no-plugin-registry.json")
+
+    token = set_context_web_room(WebRoom("room-a"))
+    try:
+        assert hooks_engine.current_skill_owner() == "web-room:room-a"
+        assert _merged_skill_names(missing) == {"skill-a"}
+    finally:
+        reset_context_web_room(token)
+
+    # Another room's context does not expose room-a's hooks, and no
+    # binding at all falls back to the (empty) default owner.
+    token = set_context_web_room(WebRoom("room-b"))
+    try:
+        assert hooks_engine.current_skill_owner() == "web-room:room-b"
+        assert _merged_skill_names(missing) == set()
+    finally:
+        reset_context_web_room(token)
+    assert hooks_engine.current_skill_owner() == ""
+
+
+def test_web_worker_prompt_submit_hook_fires_for_room_owner(
+    monkeypatch, tmp_path: Path
+) -> None:
+    """End to end: a room's skill UserPromptSubmit hook blocks in the worker.
+
+    Regression test for the review finding on the single-process Web
+    worker: it fired ``UserPromptSubmit`` before binding the turn
+    identity, so the owner resolver returned the default owner and the
+    room's skill hooks silently never ran.
+    """
+    import threading
+
+    from uagent.web_impl import agent_worker
+    from uagent.web_impl.rooms import WebRoom
+
+    monkeypatch.setenv("UAGENT_PROVIDER", "offline-test")
+    monkeypatch.setattr(agent_worker, "resolve_identity_mode", lambda: "local")
+    monkeypatch.setattr(
+        agent_worker.web_manager, "execution_profile", "local_trusted", raising=False
+    )
+    monkeypatch.setattr(
+        agent_worker.web_manager, "sandbox_enabled", False, raising=False
+    )
+    core = SimpleNamespace(
+        log_message=lambda message: None,
+        auto_pilot_active=False,
+        interrupt_lock=threading.Lock(),
+        interrupt_requested=False,
+        status_busy=False,
+        status_label="IDLE",
+        _last_round_outcome={},
+    )
+    monkeypatch.setattr(agent_worker, "core", core)
+    monkeypatch.setattr(
+        agent_worker.providers,
+        "make_client",
+        lambda _core: ("offline-test", object(), "test-model"),
+    )
+    llm_calls: list[bool] = []
+    monkeypatch.setattr(
+        agent_worker.llm_util,
+        "run_llm_rounds",
+        lambda *args, **kwargs: llm_calls.append(True),
+    )
+
+    room = WebRoom("ups-room")
+    room.base_dir = str(tmp_path)
+    room.history_initialized = True
+
+    hooks = {
+        "UserPromptSubmit": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": (
+                            'echo \'{"decision": "block", '
+                            '"reason": "blocked by room skill"}\''
+                        ),
+                    }
+                ]
+            }
+        ]
+    }
+    # Registered the way a :skills command in this room registers it:
+    # under the room owner resolved from the session-selection context.
+    with bind_session_selection_context(room):
+        assert hooks_engine.register_skill_hooks("ups-skill", hooks)
+
+    agent_worker.run_agent_worker(room, "hello")
+
+    # The hook fired and blocked the turn: the LLM never ran and the
+    # block reason is the room's assistant message.
+    assert llm_calls == []
+    assert any(
+        message.get("role") == "assistant"
+        and "blocked by room skill" in str(message.get("content"))
+        for message in room.messages
+    )

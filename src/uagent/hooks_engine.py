@@ -193,10 +193,13 @@ def current_skill_owner() -> str:
     execution carries:
 
     - a Web room, from the session-selection context the Web routes
-      bind around command handling (the room object), or from the
-      bound turn context's ``room_id`` — both spell the same key, so a
-      skill registered by a ``:skills`` command and one registered by
-      an in-turn ``skills_load`` call land under the same owner;
+      bind around command handling (the room object), from the Web
+      room context the Web worker binds for the room it is running,
+      or from the bound turn context's ``room_id`` — all spell the
+      same key, so a skill registered by a ``:skills`` command and one
+      registered by an in-turn ``skills_load`` call land under the
+      same owner, and a worker dispatch that runs before the turn
+      context is bound (``UserPromptSubmit``) still resolves its room;
     - an A2A session, from the bound turn context (A2A turns are the
       isolation unit there; A2A has no session-switch command path);
     - the default owner everywhere else (CLI, GUI, and any context
@@ -210,6 +213,15 @@ def current_skill_owner() -> str:
     except Exception:
         selected = None
     room_id = getattr(selected, "room_id", None)
+    if isinstance(room_id, str) and room_id:
+        return f"web-room:{room_id}"
+    try:
+        from .web_impl.rooms import get_context_web_room
+
+        web_room = get_context_web_room()
+    except Exception:
+        web_room = None
+    room_id = getattr(web_room, "room_id", None)
     if isinstance(room_id, str) and room_id:
         return f"web-room:{room_id}"
     try:
@@ -385,10 +397,11 @@ def load_hooks_registry(registry_path: str | None = None) -> dict[str, Any]:
     :func:`register_skill_hooks`) are merged in, annotated with the
     plugin name ``skill:<key>`` and the skill directory as root.  Only
     the current owner's skill hooks are merged (see
-    :func:`current_skill_owner`): fire sites run inside a bound turn
-    context on every host, so a Web room never fires another room's
-    skill hooks.  With no skill hooks registered for the current owner
-    the result is exactly the plugin merge.
+    :func:`current_skill_owner`): fire sites run inside a bound turn,
+    session-selection, or Web room context on every host, so a Web
+    room never fires another room's skill hooks.  With no skill hooks
+    registered for the current owner the result is exactly the plugin
+    merge.
     """
     # Merge all hooks from all plugins, organized by event.  A missing
     # or invalid registry file simply contributes no plugin hooks; the

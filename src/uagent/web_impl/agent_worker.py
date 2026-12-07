@@ -24,7 +24,10 @@ from ..providers import util_providers as providers
 from .. import uagent_llm as llm_util
 from ..runtime.logging_setup import log_event
 from ..runtime.execution import lifecycle_execution
-from ..runtime.turn_context_runtime import call_with_resolved_turn_context
+from ..runtime.turn_context_runtime import (
+    call_with_resolved_turn_context,
+    resolved_turn_context,
+)
 from ..runtime.session_store import project_id_from_path
 from ..runtime.identity_context import (
     IdentityContext,
@@ -841,20 +844,40 @@ def run_agent_worker(
                     collect_hook_block_decision,
                 )
 
-                _ups_results = fire_user_prompt_submit(user_input)
-                _ups_block = collect_hook_block_decision(_ups_results)
-                if _ups_block is not None:
-                    _reason = (_ups_block.get("reason") or "").strip()
-                    if not _reason:
-                        _reason = "Blocked by UserPromptSubmit hook."
-                    room.add_message({"role": "assistant", "content": _reason})
-                    return
-                inject_hook_context(
-                    room.history,
-                    _ups_results,
-                    event_name="UserPromptSubmit",
-                    replace_event=True,
-                )
+                # Skill hooks are owner-scoped, and the turn identity
+                # is only bound for the LLM rounds below. Bind it (or a
+                # resolved one for legacy local calls) around this
+                # dispatch as well, so the owner resolver sees this
+                # room instead of falling back to the default owner and
+                # silently skipping the room's skill hooks.
+                if turn_context is not None:
+                    _ups_scope = bind_turn_context(
+                        turn_context, identity_context=identity_context
+                    )
+                else:
+                    _ups_scope = resolved_turn_context(
+                        entry_point="web",
+                        room_id=str(getattr(room, "room_id", "") or ""),
+                        project_path=str(getattr(room, "base_dir", "") or os.getcwd()),
+                        session_id=str(
+                            room.session_id or getattr(core, "session_id", "") or ""
+                        ),
+                    )
+                with _ups_scope:
+                    _ups_results = fire_user_prompt_submit(user_input)
+                    _ups_block = collect_hook_block_decision(_ups_results)
+                    if _ups_block is not None:
+                        _reason = (_ups_block.get("reason") or "").strip()
+                        if not _reason:
+                            _reason = "Blocked by UserPromptSubmit hook."
+                        room.add_message({"role": "assistant", "content": _reason})
+                        return
+                    inject_hook_context(
+                        room.history,
+                        _ups_results,
+                        event_name="UserPromptSubmit",
+                        replace_event=True,
+                    )
             except Exception:
                 pass
 
