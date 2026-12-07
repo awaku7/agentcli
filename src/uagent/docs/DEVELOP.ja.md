@@ -374,3 +374,7 @@ Microsoft APMが `apm_modules/` 以下に配置したパッケージ（依存の
 ### 6.1 実行時のプロセス終了方針
 
 復旧可能な実行時エラーでプロセス全体を終了させない。ランタイムヘルパは例外を送出し、CLI/GUI/Web/A2Aがエラーとして処理する。起動時の明示的なfail-fastを除き、裸の`sys.exit`を追加しない。ツールホストはツール内の`Exception`と`SystemExit`をエラー文字列へ変換するが、`KeyboardInterrupt`は握りつぶさない。
+
+### AG-UIエンドポイント（試作）
+
+A2AサーバーにAG-UI 1.0のイベント面を足す試作。`UAGENT_A2A_AGUI_ENABLED` を有効にした場合だけルートが現れる（無効時は404）。`POST /agui/run` が1実行=1タスクで開始し（`threadId` はA2Aの `contextId` と同じで会話の継続が効く）、実行・文章・推論・ツールのイベントをSSEで流す。イベントの形はAG-UI 1.0の閉じたスキーマに従い、`threadId`／`runId` はそれを定義する実行イベントにだけ付け、再生用の連番は各イベントの `metadata.seq` とSSEの `id:` 行に載せる。ツール引数はイベント化の前に秘密をマスクし、大きさも丸める。割り込み（human_ask）は待つ形のままで、質問はCUSTOMイベントで出し、答えは `POST /agui/runs/{runId}/answer` で返す。再接続は `GET /agui/runs/{runId}/events?seq=` の再生＋追随、キャンセルは `POST /agui/runs/{runId}/cancel`。変換層は `a2a/agui.py`、録画フィクスチャは `tests/fixtures/agui/run-events.jsonl`。
