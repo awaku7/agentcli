@@ -58,6 +58,55 @@ def test_unbound_observer_is_silent():
     assert hooks_engine.fire_event("SubagentStop", {}) == []
 
 
+def test_production_tool_hook_path_notifies_with_empty_registry(monkeypatch):
+    # llm_flow_helpers._fire_tool_hooks is the production caller for the
+    # tool events; it must reach the observer even when the registry on
+    # disk is empty (the default), not only when plugin hooks exist.
+    monkeypatch.setattr(hooks_engine, "get_default_registry_path", lambda: "unused")
+    monkeypatch.setattr(hooks_engine, "load_hooks_registry", lambda _path=None: {})
+    from uagent import llm_flow_helpers
+
+    seen, observer = _collect()
+    with hooks_engine.bind_hook_event_observer(observer):
+        llm_flow_helpers._fire_tool_hooks("PreToolUse", "read_file")
+        llm_flow_helpers._fire_tool_hooks("PostToolBatch", "")
+    assert seen == [
+        ("PreToolUse", "read_file", None),
+        ("PostToolBatch", None, None),
+    ]
+
+
+def test_sub_agent_tool_notifies_with_empty_registry(monkeypatch):
+    # Same for the SubagentStart/SubagentStop production caller in
+    # sub_agent_tool.run_tool.
+    monkeypatch.setattr(hooks_engine, "get_default_registry_path", lambda: "unused")
+    monkeypatch.setattr(hooks_engine, "load_hooks_registry", lambda _path=None: {})
+    from uagent.tools import sub_agent_tool
+
+    class Callbacks:
+        def set_status(self, _busy, _label=""):
+            pass
+
+    monkeypatch.setattr(sub_agent_tool, "get_callbacks", lambda: Callbacks())
+    monkeypatch.setattr(
+        sub_agent_tool._runner,
+        "run",
+        lambda *_args, **_kwargs: json.dumps(
+            {"status": "completed", "role": "general", "summary": "ok"}
+        ),
+    )
+    with sub_agent_tool._SUB_AGENT_STATUS_LOCK:
+        sub_agent_tool._SUB_AGENT_ACTIVE_RUNS = 0
+
+    seen, observer = _collect()
+    with hooks_engine.bind_hook_event_observer(observer):
+        sub_agent_tool.run_tool({"agent_name": "general", "task": "hi"})
+    assert [name for name, _tool, _extra in seen] == [
+        "SubagentStart",
+        "SubagentStop",
+    ]
+
+
 # -- PreCompact ------------------------------------------------------------
 
 

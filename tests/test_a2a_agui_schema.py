@@ -130,9 +130,11 @@ def test_emitted_bridged_hook_event_conforms():
     run.on_hook_event("PreToolUse", "read_file")
     run.on_hook_event("Notification", None, {"message": "Proceed?", "kind": "approval"})
     run.on_hook_event("PreCompact")
+    run.on_hook_event("PostToolBatch")
+    run.on_hook_event("Setup")
     events = run.buffer.wait_events(0, timeout=5.0)
     custom = [e for e in events if e.get("type") == "CUSTOM"]
-    assert len(custom) == 4
+    assert len(custom) == 6
     assert all(e["name"] == "hook_event" for e in custom)
     _assert_conforms(_validator(), custom)
 
