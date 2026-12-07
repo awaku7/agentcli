@@ -65,6 +65,7 @@ from ..tools.agent_skills_object import (
     MAX_CLOSURE_BYTES,
     MAX_CLOSURE_FILES,
     OBJECT_SKILL_SCHEMA_TAG,
+    SUPER_MARKER,
     VOID_OBJECT_SCHEMA,
     VOID_OUTPUT_SCHEMA,
     ObjectSpecIssue,
@@ -200,8 +201,10 @@ class MethodExecutionRequest:
     """One prompt-method execution handed to a :data:`PromptExecutor`.
 
     Everything in this request comes from the pinned definition
-    snapshot: ``body`` is the method's source text exactly as
-    pinned at ``create()`` time, ``inputs`` are the call arguments
+    snapshot: ``body`` is the method's source text as pinned at
+    ``create()`` time, with any ``{{super}}`` markers already
+    expanded against the pinned ancestor bodies (design 5.6),
+    ``inputs`` are the call arguments
     after input-schema validation, and ``state`` is a deep copy of
     the instance state at the revision the call started from (the
     executor may read it freely; it can never write stored state
@@ -698,6 +701,7 @@ def _method_descriptor(method: ResolvedMethod) -> dict[str, Any]:
         "implicit": method.implicit,
         "target_skill": method.target_skill,
         "target_method": method.target_method,
+        "super_source_paths": list(method.super_source_paths),
     }
 
 
@@ -763,6 +767,7 @@ def _method_from_descriptor(
         implicit=bool(descriptor.get("implicit")),
         target_skill=descriptor.get("target_skill"),
         target_method=descriptor.get("target_method"),
+        super_source_paths=tuple(descriptor.get("super_source_paths") or ()),
     )
 
 
@@ -2276,7 +2281,54 @@ class SkillObjectRuntime:
                 f"prompt method {method.name!r} source is missing from "
                 "the pinned snapshot",
             )
-        return data.decode("utf-8", errors="replace")
+        body = data.decode("utf-8", errors="replace")
+        return SkillObjectRuntime._expand_super_markers(method, body, files_by_path)
+
+    @staticmethod
+    def _expand_super_markers(
+        method: ResolvedMethod, body: str, files_by_path: dict[str, bytes]
+    ) -> str:
+        """Splice ancestor bodies into ``{{super}}`` marker lines
+        (design 5.6), consuming the method's pinned super chain in
+        order: each marker line is replaced by the next ancestor
+        body, and a marker inside the spliced body is expanded the
+        same way until the root implementation is reached. Only
+        pinned snapshot bytes are used. Validation guarantees the
+        chain satisfies every marker, so a marker the chain cannot
+        satisfy means the pinned definition is inconsistent and
+        fails closed with ``OBJECT_SPEC_INVALID``."""
+        chain = list(method.super_source_paths)
+        index = 0
+        while True:
+            lines = body.split("\n")
+            marker_at = next(
+                (i for i, line in enumerate(lines) if line.strip() == SUPER_MARKER),
+                None,
+            )
+            if marker_at is None:
+                return body
+            if index >= len(chain):
+                raise SkillObjectError(
+                    ERROR_OBJECT_SPEC_INVALID,
+                    f"prompt method {method.name!r} body uses "
+                    f"{SUPER_MARKER!r} but the pinned definition has "
+                    "no further parent implementation to splice in",
+                )
+            path = chain[index]
+            index += 1
+            data = files_by_path.get(os.path.normcase(os.path.realpath(path)))
+            if data is None:
+                raise SkillObjectError(
+                    ERROR_OBJECT_SPEC_INVALID,
+                    f"parent implementation of prompt method "
+                    f"{method.name!r} is missing from the pinned "
+                    f"snapshot: {path}",
+                )
+            parent_body = data.decode("utf-8", errors="replace")
+            if parent_body.endswith("\n"):
+                parent_body = parent_body[:-1]
+            lines[marker_at] = parent_body
+            body = "\n".join(lines)
 
     def _run_executor(self, request: MethodExecutionRequest) -> Any:
         assert self._prompt_executor is not None  # checked by the caller

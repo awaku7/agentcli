@@ -96,6 +96,12 @@ def _void_schema_for(field_name: str) -> dict[str, Any]:
     return copy.deepcopy(VOID_OBJECT_SCHEMA)
 
 
+# A prompt-method override may splice the parent implementation's
+# body into its own with a line containing only this marker
+# (design 5.6, the ``super`` mechanism).
+SUPER_MARKER = "{{super}}"
+
+
 # Bounds for definition files and schema reference graphs (design 5.1/6.1:
 # cycles and file sizes must be bounded).
 MAX_MANIFEST_BYTES = 1_000_000
@@ -212,6 +218,13 @@ class ResolvedMethod:
     # skill name and target method name the method delegates to.
     target_skill: Optional[str] = None
     target_method: Optional[str] = None
+    # Super chain (design 5.6): for a prompt-method override that
+    # supplies its own source, the ancestor implementation source
+    # paths, nearest parent first, ending at the root implementation.
+    # Empty for non-overrides; an override that keeps the parent's
+    # source inherits the parent's chain unchanged (its body IS the
+    # parent's body).
+    super_source_paths: tuple[str, ...] = ()
 
 
 @dataclass
@@ -445,6 +458,10 @@ class _Resolver:
         self.roots = roots
         self.issues: list[ObjectSpecIssue] = []
         self._name_cache: dict[str, list[str]] = {}
+        # Method source bodies read for the ``{{super}}`` marker
+        # checks (design 5.6), keyed by normalised real path; a body
+        # shared by several chain levels is read once.
+        self._body_text_cache: dict[str, Optional[str]] = {}
         # Schema documents loaded during this validation, keyed by
         # normalised real path, plus the same documents registered
         # under their file URIs for initial-state validation.
@@ -535,6 +552,28 @@ class _Resolver:
                 "invalid_json", f"{what} is not valid JSON: {path}: {e}", location
             )
             return None
+
+    def load_body_text(self, path: str) -> Optional[str]:
+        """Read a method source body for the ``{{super}}`` marker
+        checks (design 5.6), decoded exactly as the runtime decodes
+        pinned bodies (UTF-8, replacement on error) so validation
+        scans the same text execution would expand. Returns None when
+        the file cannot be read; existence problems are reported by
+        the declaration loading that produced the path, so a failed
+        read here simply skips the marker check for that body."""
+        key = os.path.normcase(os.path.realpath(path))
+        if key in self._body_text_cache:
+            return self._body_text_cache[key]
+        text: Optional[str] = None
+        try:
+            with open(path, "rb") as f:
+                data = f.read(MAX_CLOSURE_BYTES + 1)
+            if len(data) <= MAX_CLOSURE_BYTES:
+                text = data.decode("utf-8", errors="replace")
+        except OSError:
+            text = None
+        self._body_text_cache[key] = text
+        return text
 
     def resolve_in_root(
         self, skill_dir: str, relative_path: str, *, location: str, what: str
@@ -1986,7 +2025,50 @@ def _resolve_methods(
             # Fresh method. A name matching a parent private method is a
             # separate method, not an override (design 5.5).
             merged[mname] = _fresh_method(resolver, decl, skill_name)
+    _check_super_markers(resolver, merged)
     return merged
+
+
+def _super_marker_count(text: str) -> int:
+    """How many lines of a method body are exactly the ``{{super}}``
+    marker (surrounding whitespace ignored)."""
+    return sum(1 for line in text.splitlines() if line.strip() == SUPER_MARKER)
+
+
+def _check_super_markers(
+    resolver: _Resolver, methods: dict[str, ResolvedMethod]
+) -> None:
+    """Validate ``{{super}}`` markers along each prompt method's
+    implementation chain (design 5.6): at most one marker per body,
+    and a body may carry a marker only when a further ancestor
+    implementation exists to splice in. The check walks the whole
+    chain, so a marker in a middle ancestor with nothing above it is
+    rejected even when validating a descendant."""
+    for method in methods.values():
+        if method.kind != "prompt" or method.source_path is None:
+            continue
+        chain = (method.source_path, *method.super_source_paths)
+        location = f"methods.{method.name}.source"
+        for depth, path in enumerate(chain):
+            text = resolver.load_body_text(path)
+            if text is None:
+                continue
+            count = _super_marker_count(text)
+            if count > 1:
+                resolver.error(
+                    "super_marker_duplicate",
+                    f"body of method '{method.name}' has {count} "
+                    f"'{SUPER_MARKER}' lines; at most one is allowed: {path}",
+                    location,
+                )
+            elif count == 1 and depth == len(chain) - 1:
+                resolver.error(
+                    "super_without_parent",
+                    f"body of method '{method.name}' uses '{SUPER_MARKER}' "
+                    f"but no parent implementation remains to splice in: "
+                    f"{path}",
+                    location,
+                )
 
 
 def _apply_override(
@@ -2046,6 +2128,20 @@ def _apply_override(
     resolved_source_path = (
         decl.source_path if decl.source_path is not None else base.source_path
     )
+    # Super chain (design 5.6): an override supplying its own source
+    # chains to the base implementation first, then to the base's own
+    # ancestors. An override without a source keeps the base body, so
+    # it keeps the base's chain unchanged.
+    super_source_paths: tuple[str, ...] = ()
+    if resolved_kind == "prompt":
+        if decl.source_path is not None:
+            super_source_paths = tuple(
+                path
+                for path in (base.source_path, *base.super_source_paths)
+                if path is not None
+            )
+        else:
+            super_source_paths = tuple(base.super_source_paths)
     if resolved_kind == "prompt" and resolved_source_path is None:
         # The source requirement applies to the resolved method, not
         # only to the declaration that first introduced it: changing
@@ -2089,6 +2185,7 @@ def _apply_override(
         target_method=(
             decl.target_method if decl.target_method is not None else base.target_method
         ),
+        super_source_paths=super_source_paths,
     )
 
 
