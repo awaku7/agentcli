@@ -50,6 +50,7 @@ ROOM_FIELDS = (
     "tool_context",
     "agent_state_manager",
     "mcp_request_generation",
+    "skill_reset_generation",
     "image_session",
     "_worker_tool_names",
     "_worker_parent_tool_names",

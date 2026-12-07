@@ -64,6 +64,14 @@ class WebRoom:
         self.room_id = room_id
         # Distinguish successive in-memory Room lifetimes that reuse the same ID.
         self._sandbox_scope_generation = uuid4().hex
+        # Replaced with a fresh token whenever this room's skills are
+        # cleared in the server process (``:skills clear`` or a session
+        # switch).  It travels with the room state so a pooled worker
+        # can drop skill registrations it made directly in an earlier
+        # turn (an in-turn ``skills_load`` leaves no history message
+        # for turn-start reconciliation to notice missing); see
+        # ``skill_history.apply_skill_reset_generation``.
+        self.skill_reset_generation: str = ""
         self.session_id: str = ""
         self.private_session: bool = False
         self.project_id: str = ""

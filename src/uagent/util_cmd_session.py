@@ -570,6 +570,29 @@ def _restore_session_tools(messages: list[dict[str, Any]]) -> list[str]:
     return restored
 
 
+def _note_skill_reset() -> None:
+    """Mark the bound Web room's skills as reset for its workers.
+
+    Clearing skills here only releases registrations in this process.
+    A pooled Web worker keeps its own registrations across turns --
+    including direct ones an in-turn ``skills_load`` made, which no
+    history message backs -- so the room carries a fresh reset token
+    with its state and the worker drops the room's registrations when
+    it sees the token change (``skill_history``'s
+    ``apply_skill_reset_generation``).  Outside Web command handling
+    no room is bound and there is no worker to notify.
+    """
+    try:
+        room = _SESSION_SELECTION_CONTEXT.get()
+        if room is None or not getattr(room, "room_id", None):
+            return
+        from uuid import uuid4
+
+        room.skill_reset_generation = uuid4().hex
+    except Exception:
+        pass
+
+
 def _clear_session_skills() -> None:
     """Release the current owner's active skills on a session switch.
 
@@ -589,6 +612,7 @@ def _clear_session_skills() -> None:
     except Exception:
         # A failure here must not make the session unloadable.
         pass
+    _note_skill_reset()
 
 
 def _load_skill_tools() -> None:
@@ -667,6 +691,7 @@ def _handle_cmd_skills(
             clear_active_skills()
         except Exception:
             pass
+        _note_skill_reset()
         if removed <= 0:
             print(_("[skills] No active skill messages to clear."))
             return CommandResult()

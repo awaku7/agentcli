@@ -842,12 +842,22 @@ def run_agent_worker(
             # the room state). The history is the one activation
             # record that does cross, so re-derive this room's active
             # skills from it before any hook can fire for this turn.
-            # Best-effort: a reconcile failure must not break the turn.
+            # A :skills clear or session switch in the parent only
+            # changed the room's reset token: apply it first so this
+            # process also drops registrations the cleared history no
+            # longer backs (an in-turn skills_load made directly here
+            # leaves no message whose absence reconciliation could
+            # notice). Best-effort: a reconcile failure must not break
+            # the turn.
             try:
                 from ..tools.skill_history import (
+                    apply_skill_reset_generation,
                     reconcile_active_skills_from_messages,
                 )
 
+                apply_skill_reset_generation(
+                    getattr(room, "skill_reset_generation", "")
+                )
                 reconcile_active_skills_from_messages(room.history)
             except Exception:
                 pass

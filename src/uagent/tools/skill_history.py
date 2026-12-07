@@ -82,6 +82,15 @@ def _new_skill_record(owner: str, key: str) -> dict[str, Any]:
         # Empty for records that no activation message has been
         # reconciled against.
         "activation_allowed_tools": (),
+        # The canonical directory path recorded by the ``[SKILL]``
+        # activation message a derived record was built from (or
+        # adopted).  The path is part of the activation metadata
+        # too: a re-activation from a different directory with the
+        # same name, hooks and allowed tools otherwise adopts the
+        # stale registration, leaving its hooks rooted at the old
+        # directory.  Empty for records that no activation message
+        # has been reconciled against.
+        "activation_path": "",
     }
 
 
@@ -235,6 +244,46 @@ def clear_all_active_skills() -> list[str]:
     return sorted(released)
 
 
+# The newest skill-reset generation this process has applied, per
+# owner.  A Web room carries a fresh generation token whenever the
+# host process clears its skills (``:skills clear`` or a session
+# switch): those commands run in the host process, so a pooled worker
+# that registered a skill directly (an in-turn ``skills_load``, which
+# inserts no ``[SKILL]`` message for reconciliation to notice the
+# absence of) would otherwise keep the cleared skill's pins and hooks
+# for the room's next turns.  The token travels with the room state;
+# see :func:`apply_skill_reset_generation`.
+_SKILL_RESET_GENERATIONS: dict[str, str] = {}
+
+
+def apply_skill_reset_generation(
+    generation: object, *, owner: str | None = None
+) -> bool:
+    """Release an owner's registrations after a host-side skill reset.
+
+    *generation* is the reset token the host bound to the owner's
+    current state (a Web room's ``skill_reset_generation``, replaced
+    on every clear in the host process).  When it differs from the
+    newest token this process has applied for the owner, every
+    registration of that owner -- derived and direct alike -- is
+    released: the clear already removed the activations the direct
+    registrations were based on, and reconciliation (which the
+    caller runs next) re-derives whatever the current history still
+    backs.  An unchanged token is a no-op, so an in-turn
+    ``skills_load`` survives ordinary turns exactly as before.
+    Returns True when a reset was applied.
+    """
+    token = generation if isinstance(generation, str) else ""
+    if not token:
+        return False
+    owner_key = _current_owner() if owner is None else owner
+    if _SKILL_RESET_GENERATIONS.get(owner_key, "") == token:
+        return False
+    _SKILL_RESET_GENERATIONS[owner_key] = token
+    unpin_skill_tools(owner=owner_key)
+    return True
+
+
 def active_skills() -> dict[str, dict[str, Any]]:
     """Return a snapshot of the active skill records, keyed by skill key.
 
@@ -254,6 +303,7 @@ def active_skills() -> dict[str, dict[str, Any]]:
             "activation_allowed_tools": list(
                 record.get("activation_allowed_tools") or ()
             ),
+            "activation_path": str(record.get("activation_path") or ""),
         }
         for record in _ACTIVE_SKILLS.values()
     }
@@ -370,6 +420,7 @@ def register_active_skill(
     # reconciliation re-binds it when it adopts the record.
     record["hooks_digest"] = ""
     record["activation_allowed_tools"] = ()
+    record["activation_path"] = ""
     if isinstance(name, str) and name.strip():
         record["name"] = name.strip()
     if isinstance(path, str) and path.strip():
@@ -457,16 +508,19 @@ def reconcile_active_skills_from_messages(
       no-op and hosts sharing the turn path (in-process Web turns)
       are unaffected;
     - a derived registration whose activation message now carries
-      different activation metadata -- a different hooks digest, or a
-      different ``allowed-tools`` declaration -- was re-activated
-      with a changed definition (the skill was cleared and activated
-      again through a confirming path, which rewrote its message):
-      the stale registration is rebuilt from the new activation, so
-      removed commands stop running, newly approved hooks take
-      effect, and the pins match the tools the new activation
-      declares (a hooks-only check would keep the old pins when only
-      ``allowed-tools`` changed, leaving the newly required tool
-      unpinned and free to be auto-unloaded);
+      different activation metadata -- a different hooks digest, a
+      different ``allowed-tools`` declaration, or a different skill
+      directory path -- was re-activated with a changed definition
+      (the skill was cleared and activated again through a confirming
+      path, which rewrote its message): the stale registration is
+      rebuilt from the new activation, so removed commands stop
+      running, newly approved hooks take effect, the pins match the
+      tools the new activation declares (a hooks-only check would
+      keep the old pins when only ``allowed-tools`` changed, leaving
+      the newly required tool unpinned and free to be auto-unloaded),
+      and the hooks run from the new directory instead of the old
+      one (a same-name skill activated from another directory would
+      otherwise keep the previous directory as its hook root);
     - when the history carries two activation messages for the same
       skill (an apply path appended a fresh activation instead of
       replacing the earlier one), the latest message wins: it is
@@ -540,11 +594,13 @@ def reconcile_active_skills_from_messages(
             ):
                 record = candidate
                 break
+        activation_path = _canonical_skill_path(path)
         if record is not None and not (
             record.get("derived")
             and (
                 str(record.get("hooks_digest") or "") != hooks_digest
                 or tuple(record.get("activation_allowed_tools") or ()) != allowed_tools
+                or str(record.get("activation_path") or "") != activation_path
             )
         ):
             # Already registered (by an earlier derivation of this
@@ -554,15 +610,17 @@ def reconcile_active_skills_from_messages(
             record["derived"] = True
             record["hooks_digest"] = hooks_digest
             record["activation_allowed_tools"] = allowed_tools
+            record["activation_path"] = activation_path
             active.append(record["key"])
             continue
         if record is not None:
             # Derived from an earlier activation whose metadata no
             # longer matches the history's message (a changed hooks
-            # digest, or a changed ``allowed-tools`` declaration):
-            # the skill was re-activated with a changed definition.
-            # Release the stale registration and rebuild it from the
-            # new activation below.
+            # digest, a changed ``allowed-tools`` declaration, or a
+            # changed skill directory): the skill was re-activated
+            # with a changed definition.  Release the stale
+            # registration and rebuild it from the new activation
+            # below.
             unpin_skill_tools(record["key"], owner=owner)
         try:
             from .agent_skills_shared import load_skill_doc
@@ -594,6 +652,7 @@ def reconcile_active_skills_from_messages(
             record["derived"] = True
             record["hooks_digest"] = hooks_digest
             record["activation_allowed_tools"] = allowed_tools
+            record["activation_path"] = activation_path
         active.append(info["skill"])
     return active
 

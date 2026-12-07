@@ -37,10 +37,12 @@ from uagent.util_message import _format_skill_system_content
 def _clean_skill_state():
     skill_history.clear_all_active_skills()
     hooks_engine.clear_skill_hooks()
+    skill_history._SKILL_RESET_GENERATIONS.clear()
     _PINNED_TOOLS.clear()
     yield
     skill_history.clear_all_active_skills()
     hooks_engine.clear_skill_hooks()
+    skill_history._SKILL_RESET_GENERATIONS.clear()
     _PINNED_TOOLS.clear()
     init_callbacks(ToolCallbacks())
 
@@ -624,3 +626,222 @@ def test_web_worker_turn_derives_skill_hooks_from_history(
     assert record["owner"] == "web-room:derive-room"
     assert record["derived"] is True
     assert is_tool_pinned("derive_tool")
+
+
+# ---------------------------------------------------------------------------
+# Re-activation from a different directory
+# ---------------------------------------------------------------------------
+
+
+def test_reconcile_rebuilds_when_activation_path_changes(tmp_path: Path) -> None:
+    """A same-name skill activated from another directory replaces the root.
+
+    Both directories declare the same frontmatter name, hooks and
+    allowed tools, so the hooks digest and the pin set are identical:
+    only the activation path differs.  Adopting the existing derived
+    registration would leave its hooks rooted at the first directory,
+    so ``${CLAUDE_PLUGIN_ROOT}`` commands would keep running the old
+    directory's scripts.
+    """
+    dir_a = _write_skill(
+        tmp_path,
+        "dir-a",
+        name="skill-a",
+        allowed_tools="tool_a",
+        hook_command="${CLAUDE_PLUGIN_ROOT}",
+    )
+    dir_b = _write_skill(
+        tmp_path,
+        "dir-b",
+        name="skill-a",
+        allowed_tools="tool_a",
+        hook_command="${CLAUDE_PLUGIN_ROOT}",
+    )
+    first = [_skill_message("skill-a", dir_a)]
+    second = [_skill_message("skill-a", dir_b)]
+    assert first != second
+
+    def _fired_root() -> str:
+        missing = str(tmp_path / "no-plugin-registry.json")
+        hooks = hooks_engine.load_hooks_registry(missing)
+        results = hooks_engine.fire_event("Stop", hooks)
+        assert len(results) == 1
+        return results[0].get("stdout", "")
+
+    with bind_session_selection_context(_room("room-a")):
+        assert skill_history.reconcile_active_skills_from_messages(first) == ["skill-a"]
+        assert skill_history._canonical_skill_path(str(dir_a)) in _fired_root()
+
+        # Cleared in the parent and re-activated from the other
+        # directory: the worker receives only the replacement history.
+        assert skill_history.reconcile_active_skills_from_messages(second) == [
+            "skill-a"
+        ]
+        record = skill_history.active_skills()["skill-a"]
+        assert record["path"] == skill_history._canonical_skill_path(str(dir_b))
+        assert record["activation_path"] == record["path"]
+        fired = _fired_root()
+        assert skill_history._canonical_skill_path(str(dir_b)) in fired
+        assert skill_history._canonical_skill_path(str(dir_a)) not in fired
+        assert is_tool_pinned("tool_a")
+
+        # A further reconcile with the same activation is a no-op.
+        assert skill_history.reconcile_active_skills_from_messages(second) == [
+            "skill-a"
+        ]
+        assert skill_history._canonical_skill_path(str(dir_b)) in _fired_root()
+
+
+# ---------------------------------------------------------------------------
+# Host-side skill resets reaching pooled workers
+# ---------------------------------------------------------------------------
+
+
+def test_skill_reset_generation_releases_direct_registration(
+    tmp_path: Path,
+) -> None:
+    """A host-side clear drops a worker's direct (message-less) skill.
+
+    An in-turn ``skills_load`` registers directly in the worker and
+    inserts no ``[SKILL]`` message, so reconciliation alone cannot
+    notice a later ``:skills clear`` in the parent.  The room's reset
+    token is the signal: a fresh token releases even the direct
+    registration, while an unchanged token leaves it untouched.
+    """
+    skill_dir = _write_skill(
+        tmp_path,
+        "skill-a",
+        name="skill-a",
+        allowed_tools="tool_a",
+        hook_command="skill-a stop hook",
+    )
+    with bind_session_selection_context(_room("room-reset")):
+        _load(skill_dir)
+        assert skill_history.active_skills()["skill-a"]["derived"] is False
+
+        # No reset has reached this process yet.
+        assert skill_history.apply_skill_reset_generation("") is False
+        assert set(skill_history.active_skills()) == {"skill-a"}
+
+        # The parent cleared the room's skills: pins and hooks go too.
+        assert skill_history.apply_skill_reset_generation("reset-1") is True
+        assert skill_history.active_skills() == {}
+        assert not is_tool_pinned("tool_a")
+        assert hooks_engine.registered_skill_hooks() == {}
+
+        # The same token again is a no-op: a skill loaded after the
+        # reset survives until the next one.
+        _load(skill_dir)
+        assert skill_history.apply_skill_reset_generation("reset-1") is False
+        assert set(skill_history.active_skills()) == {"skill-a"}
+        assert skill_history.apply_skill_reset_generation("reset-2") is True
+        assert skill_history.active_skills() == {}
+
+
+def test_skill_reset_generation_is_scoped_to_the_owner(tmp_path: Path) -> None:
+    """One room's reset never releases another room's registrations."""
+    dir_a = _write_skill(tmp_path, "skill-a", name="skill-a", allowed_tools="tool_a")
+    dir_b = _write_skill(tmp_path, "skill-b", name="skill-b", allowed_tools="tool_b")
+    with bind_session_selection_context(_room("room-a")):
+        _load(dir_a)
+    with bind_session_selection_context(_room("room-b")):
+        _load(dir_b)
+
+    with bind_session_selection_context(_room("room-a")):
+        assert skill_history.apply_skill_reset_generation("reset-a") is True
+    remaining = {
+        record["key"]: record["owner"]
+        for record in skill_history._ACTIVE_SKILLS.values()
+    }
+    assert remaining == {"skill-b": "web-room:room-b"}
+    assert is_tool_pinned("tool_b")
+    assert not is_tool_pinned("tool_a")
+
+
+def test_note_skill_reset_replaces_the_room_token() -> None:
+    """Server-side clears stamp a fresh token on the bound room."""
+    from uagent.util_cmd_session import _note_skill_reset
+
+    room = _room("room-a")
+    room.skill_reset_generation = ""
+    with bind_session_selection_context(room):
+        _note_skill_reset()
+        first = room.skill_reset_generation
+        assert first
+        _note_skill_reset()
+        assert room.skill_reset_generation != first
+
+    # No room bound (CLI command handling): a no-op, not an error.
+    _note_skill_reset()
+
+
+def test_web_worker_turn_applies_room_skill_reset(monkeypatch, tmp_path: Path) -> None:
+    """A pooled-worker's direct registration dies with the room reset.
+
+    The worker loaded the skill in an earlier turn (directly, so no
+    history message backs it).  The parent then cleared the room's
+    skills, which only replaced the room's reset token; the next
+    turn's (cleared) history alone would leave the registration in
+    place.  Turn start must apply the token before reconciling.
+    """
+    import threading
+
+    from uagent.web_impl import agent_worker
+    from uagent.web_impl.rooms import WebRoom
+
+    skill_dir = _write_skill(
+        tmp_path,
+        "reset-skill",
+        name="reset-skill",
+        allowed_tools="reset_tool",
+        hook_command="reset skill stop hook",
+    )
+
+    monkeypatch.setenv("UAGENT_PROVIDER", "offline-test")
+    monkeypatch.setattr(agent_worker, "resolve_identity_mode", lambda: "local")
+    monkeypatch.setattr(
+        agent_worker.web_manager, "execution_profile", "local_trusted", raising=False
+    )
+    monkeypatch.setattr(
+        agent_worker.web_manager, "sandbox_enabled", False, raising=False
+    )
+    core = SimpleNamespace(
+        log_message=lambda message: None,
+        auto_pilot_active=False,
+        interrupt_lock=threading.Lock(),
+        interrupt_requested=False,
+        status_busy=False,
+        status_label="IDLE",
+        _last_round_outcome={},
+    )
+    monkeypatch.setattr(agent_worker, "core", core)
+    monkeypatch.setattr(
+        agent_worker.providers,
+        "make_client",
+        lambda _core: ("offline-test", object(), "test-model"),
+    )
+    llm_calls: list[bool] = []
+    monkeypatch.setattr(
+        agent_worker.llm_util,
+        "run_llm_rounds",
+        lambda *args, **kwargs: llm_calls.append(True),
+    )
+
+    room = WebRoom("reset-room")
+    room.base_dir = str(tmp_path)
+    room.history_initialized = True
+    room.history = []
+
+    # An earlier turn in this process loaded the skill directly.
+    with bind_session_selection_context(_room("reset-room")):
+        _load(skill_dir)
+    assert is_tool_pinned("reset_tool")
+
+    # The parent cleared the room's skills; only the token changed.
+    room.skill_reset_generation = "after-clear"
+    agent_worker.run_agent_worker(room, "hello")
+
+    assert llm_calls == [True]
+    assert skill_history.active_skills() == {}
+    assert not is_tool_pinned("reset_tool")
+    assert hooks_engine.registered_skill_hooks() == {}
