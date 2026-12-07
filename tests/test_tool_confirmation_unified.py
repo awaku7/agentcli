@@ -676,3 +676,78 @@ def test_a2a_turn_confirmation_denies_without_asking(monkeypatch):
     finally:
         tool_policy.reset_confirmation_grants()
     assert seen == []
+
+
+def test_a2a_turn_confirmation_asks_when_external_interrupt_bound(monkeypatch):
+    """With an external interrupt responder bound (an AG-UI run),
+    an A2A confirmation takes the normal human_ask path instead of
+    the immediate denial, and the approval shape is exposed on the
+    core ask state while the ask is pending."""
+    from uagent import core
+    from uagent.runtime.identity_context import bind_external_interrupt
+    from uagent.tools import tool_policy
+
+    monkeypatch.setattr(core, "_is_web", False, raising=False)
+    monkeypatch.delenv("UAGENT_CONFIRM_TOOLS", raising=False)
+    seen = []
+    exposed = []
+
+    def fake_ask(req):
+        seen.append(req)
+        exposed.append(core.human_ask_confirmation)
+        return json.dumps({"user_reply": "yes", "cancelled": False})
+
+    monkeypatch.setattr("uagent.tools.human_ask_tool.run_tool", fake_ask)
+    turn = TurnContext(
+        principal_id="remote-user",
+        room_id="",
+        project_id="project",
+        session_id="a2a-session",
+        entry_point="a2a",
+        authenticated=True,
+        authn_kind="bearer",
+    )
+    tool_policy.reset_confirmation_grants()
+    try:
+        with bind_turn_context(turn), bind_external_interrupt():
+            assert tool_policy.default_confirmation_callback(
+                "delete_file",
+                {"path": "old.txt"},
+                tool_policy.policy_for("delete_file"),
+            )
+    finally:
+        tool_policy.reset_confirmation_grants()
+    assert len(seen) == 1
+    assert exposed == [{"tool": "delete_file", "args": {"path": "old.txt"}}]
+    assert core.human_ask_confirmation is None
+
+
+def test_a2a_turn_confirmation_external_interrupt_still_denies_on_no(monkeypatch):
+    """The external responder's "no" denies, exactly like a local no."""
+    from uagent import core
+    from uagent.runtime.identity_context import bind_external_interrupt
+    from uagent.tools import tool_policy
+
+    monkeypatch.setattr(core, "_is_web", False, raising=False)
+    monkeypatch.delenv("UAGENT_CONFIRM_TOOLS", raising=False)
+    monkeypatch.setattr(
+        "uagent.tools.human_ask_tool.run_tool",
+        lambda req: json.dumps({"user_reply": "no", "cancelled": False}),
+    )
+    turn = TurnContext(
+        principal_id="remote-user",
+        room_id="",
+        project_id="project",
+        session_id="a2a-session",
+        entry_point="a2a",
+        authenticated=True,
+        authn_kind="bearer",
+    )
+    tool_policy.reset_confirmation_grants()
+    try:
+        with bind_turn_context(turn), bind_external_interrupt():
+            assert not tool_policy.default_confirmation_callback(
+                "delete_file", {}, tool_policy.policy_for("delete_file")
+            )
+    finally:
+        tool_policy.reset_confirmation_grants()

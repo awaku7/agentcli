@@ -587,3 +587,58 @@ def test_fallback_answer_is_not_duplicated_after_streaming():
     contents = [e for e in events if e["type"] == "TEXT_MESSAGE_CONTENT"]
     assert len(contents) == 1
     assert contents[0]["delta"] == "streamed answer"
+
+
+def test_watcher_marks_tool_confirmations_as_approvals():
+    from uagent.a2a.agui import AguiRun, HumanAskWatcher
+
+    run = AguiRun(run_id="r-approval", thread_id="t", task_id="task")
+    run.on_stream_delta("working", "answer")  # the run is executing
+    watcher = HumanAskWatcher(run, poll_interval=0.01)
+    ask_queue: queue.Queue = queue.Queue()
+    try:
+        _set_ask_state(
+            active=True,
+            ask_queue=ask_queue,
+            message="Allow the side-effecting tool 'delete_file' to run?",
+            choices=["yes", "no"],
+        )
+        setattr(
+            core_mod,
+            "human_ask_confirmation",
+            {
+                "tool": "delete_file",
+                "args": {"path": "old.txt", "api_key": _FAKE_SECRET},
+            },
+        )
+        watcher._poll_once(core_mod)
+        events = run.buffer.wait_events(0, timeout=0.1)
+        custom = next(e for e in events if e["type"] == "CUSTOM")
+        value = custom["value"]
+        assert value["kind"] == "approval"
+        assert value["toolName"] == "delete_file"
+        assert value["toolArgs"]["path"] == "old.txt"
+        assert value["toolArgs"]["api_key"] != _FAKE_SECRET
+        assert _FAKE_SECRET not in json.dumps(events)
+        assert run.pending_ask["kind"] == "approval"
+    finally:
+        setattr(core_mod, "human_ask_confirmation", None)
+        _clear_ask_state()
+
+
+def test_watcher_marks_plain_questions_as_questions():
+    from uagent.a2a.agui import AguiRun, HumanAskWatcher
+
+    run = AguiRun(run_id="r-question", thread_id="t", task_id="task")
+    run.on_stream_delta("working", "answer")
+    watcher = HumanAskWatcher(run, poll_interval=0.01)
+    ask_queue: queue.Queue = queue.Queue()
+    try:
+        _set_ask_state(active=True, ask_queue=ask_queue, message="Proceed?")
+        watcher._poll_once(core_mod)
+        events = run.buffer.wait_events(0, timeout=0.1)
+        custom = next(e for e in events if e["type"] == "CUSTOM")
+        assert custom["value"]["kind"] == "question"
+        assert "toolName" not in custom["value"]
+    finally:
+        _clear_ask_state()

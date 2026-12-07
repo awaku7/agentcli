@@ -272,6 +272,34 @@ _CURRENT_IDENTITY: ContextVar[IdentityContext | None] = ContextVar(
 _CURRENT_TURN: ContextVar[TurnContext | None] = ContextVar(
     "uagent_turn_context", default=None
 )
+_EXTERNAL_INTERRUPT: ContextVar[bool] = ContextVar(
+    "uagent_external_interrupt", default=False
+)
+
+
+@contextmanager
+def bind_external_interrupt() -> Iterator[None]:
+    """Mark this scope as having an external interrupt responder.
+
+    Some entry points deny human-in-the-loop prompts at once because
+    nobody in the server process can answer them (the A2A
+    confirmation path).  A frontend that carries such prompts to an
+    external responder and routes the answer back — the AG-UI
+    endpoint, whose client answers through the run's answer POST —
+    binds this for the duration of the turn so those prompts take
+    their normal ask path instead of the immediate denial.  An
+    unanswered prompt still fails closed on its own timeout.
+    """
+    token = _EXTERNAL_INTERRUPT.set(True)
+    try:
+        yield
+    finally:
+        _EXTERNAL_INTERRUPT.reset(token)
+
+
+def external_interrupt_bound() -> bool:
+    """Whether an external interrupt responder is bound here."""
+    return bool(_EXTERNAL_INTERRUPT.get())
 
 
 def get_current_identity_context() -> IdentityContext | None:

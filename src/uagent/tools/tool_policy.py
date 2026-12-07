@@ -551,17 +551,28 @@ def default_confirmation_callback(
     # Calling human_ask_tool directly would wait on an unused CLI queue.
     try:
         from .. import core
-        from ..runtime.identity_context import get_current_turn_context
+        from ..runtime.identity_context import (
+            external_interrupt_bound,
+            get_current_turn_context,
+        )
 
         turn = get_current_turn_context()
         web_turn = turn is not None and turn.entry_point == "web"
         if getattr(core, "_is_web", False) and not web_turn:
             return False
-        if turn is not None and turn.entry_point == "a2a":
+        if (
+            turn is not None
+            and turn.entry_point == "a2a"
+            and not external_interrupt_bound()
+        ):
             # A2A tasks are remote ingress: nobody in the server
             # process can answer a console confirmation, and the
             # human_ask queue would only wait out its full timeout
             # before denying anyway. Deny at once (fail-closed).
+            # An AG-UI run binds an external interrupt responder for
+            # its turn: the question then travels to the client,
+            # whose answer decides — and an unanswered confirmation
+            # still times out and denies, so this stays fail-closed.
             return False
 
         request = {
@@ -571,6 +582,7 @@ def default_confirmation_callback(
             "confirmation": allow_all,
             "_confirmation_hint_in_message": allow_all,
             "_auto_pilot_tool": tool_name,
+            "_confirmation_args": args,
             "_server_name": args.get("server_name", ""),
             "_mcp_tool": args.get("tool_name", ""),
             "_auto_pilot_mcp_key": (
@@ -581,14 +593,26 @@ def default_confirmation_callback(
                 else ""
             ),
         }
-        if web_turn:
-            from . import run_tool as frontend_run_tool
+        # Expose the approval shape while the ask is pending so
+        # frontends that mirror the human_ask state (the AG-UI
+        # watcher) can present this as a tool approval — tool name
+        # plus the arguments, masked when the event is built —
+        # instead of an indistinguishable free-text question.
+        core.human_ask_confirmation = {
+            "tool": tool_name,
+            "args": args,
+        }
+        try:
+            if web_turn:
+                from . import run_tool as frontend_run_tool
 
-            result = json.loads(frontend_run_tool("human_ask", request))
-        else:
-            from .human_ask_tool import run_tool as human_ask
+                result = json.loads(frontend_run_tool("human_ask", request))
+            else:
+                from .human_ask_tool import run_tool as human_ask
 
-            result = json.loads(human_ask(request))
+                result = json.loads(human_ask(request))
+        finally:
+            core.human_ask_confirmation = None
         if isinstance(result, dict) and isinstance(result.get("d"), dict):
             # Standard envelope: the reply fields live in d.
             result = result["d"]

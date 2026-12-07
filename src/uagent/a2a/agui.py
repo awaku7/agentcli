@@ -347,13 +347,27 @@ class AguiRun:
         choices: list[str],
         secret: bool,
         queue: Any = None,
+        approval: dict[str, Any] | None = None,
     ) -> None:
-        value = {
+        value: dict[str, Any] = {
             "askId": ask_id,
             "message": message,
             "choices": list(choices),
             "secret": bool(secret),
         }
+        if approval is not None:
+            # A tool confirmation, presented as an approval (the
+            # SDK's can_use_tool surface) rather than a plain
+            # question.  The arguments are masked and size-bounded
+            # here, exactly like tool-call arguments, so a raw secret
+            # never enters the event buffer.
+            value["kind"] = "approval"
+            value["toolName"] = str(approval.get("tool") or "")
+            raw_args = approval.get("args")
+            masked = mask_args(raw_args) if isinstance(raw_args, dict) else {}
+            value["toolArgs"] = _bound_args(masked)
+        else:
+            value["kind"] = "question"
         with self._lock:
             # The turn blocks here; text after the answer belongs to a
             # new message, so close any open one first.
@@ -525,6 +539,7 @@ class HumanAskWatcher(threading.Thread):
             # queue object) is still picked up.
             return
         self._seen_queue = queue
+        confirmation = getattr(core_mod, "human_ask_confirmation", None)
         self._run.emit_human_ask(
             ask_id=uuid4().hex,
             message=str(getattr(core_mod, "human_ask_message", "") or ""),
@@ -534,4 +549,5 @@ class HumanAskWatcher(threading.Thread):
             ],
             secret=bool(getattr(core_mod, "human_ask_is_password", False)),
             queue=queue,
+            approval=confirmation if isinstance(confirmation, dict) else None,
         )

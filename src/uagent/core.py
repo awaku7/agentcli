@@ -55,6 +55,11 @@ human_ask_generation = 0
 human_ask_is_password = False
 human_ask_message = ""
 human_ask_choices: list[str] = []
+# While a tool confirmation is the pending ask: {"tool": name,
+# "args": {...}}; None for plain questions.  Set by the confirmation
+# callback so frontends mirroring the ask state can present the
+# prompt as a tool approval.
+human_ask_confirmation: dict | None = None
 human_ask_prompt = ""
 human_ask_multiline_active = False
 status_lock = threading.RLock()

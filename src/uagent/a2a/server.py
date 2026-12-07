@@ -1301,6 +1301,7 @@ def build_app(
         async def _agui_execute(task_id: str, user_text: str, run: AguiRun) -> None:
             from ..llm_flow_helpers import bind_tool_event_sink
             from ..runtime.display_channel import DisplayChannel, bind_stream_relay
+            from ..runtime.identity_context import bind_external_interrupt
 
             channel = DisplayChannel()
             pump_stop = threading.Event()
@@ -1321,6 +1322,7 @@ def build_app(
                 with (
                     bind_stream_relay(channel),
                     bind_tool_event_sink(run.on_tool_event),
+                    bind_external_interrupt(),
                 ):
                     await _execute_task(task_id, user_text)
             except asyncio.CancelledError:
