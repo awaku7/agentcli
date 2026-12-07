@@ -536,3 +536,54 @@ def test_registry_evicts_only_finished_runs():
     assert agui.get_run("r-1") is runs[1]
     with agui._RUNS_LOCK:
         agui._RUNS.clear()
+
+
+def _quiet_run_once(*, user_text, task_id, history=None):
+    # A non-streaming turn: no deltas are posted to the relay at all
+    # (the production final-answer path prints elsewhere); the answer
+    # exists only in the returned message.
+    return {"role": "assistant", "content": "quiet final answer"}, None
+
+
+def test_agui_non_streaming_answer_still_becomes_a_text_message(monkeypatch):
+    monkeypatch.setenv("UAGENT_A2A_AGUI_ENABLED", "1")
+    monkeypatch.setattr(server, "require_bearer_auth", _allow_auth)
+    monkeypatch.setattr(server, "_build_task_store", InMemoryTaskStore)
+    monkeypatch.setattr(server, "run_once", _quiet_run_once)
+    app = server.build_app(credential_store=object(), sandbox_required=False)
+    with TestClient(app) as client:
+        with client.stream(
+            "POST",
+            "/agui/run",
+            json={
+                "threadId": "thread-quiet",
+                "runId": "run-quiet",
+                "messages": [{"role": "user", "content": "hi"}],
+            },
+        ) as response:
+            assert response.status_code == 200
+            events = _read_events(response.iter_lines(), until=_is_terminal)
+    _assert_schema_shapes(events)
+    types = [e["type"] for e in events]
+    assert types == [
+        "RUN_STARTED",
+        "TEXT_MESSAGE_START",
+        "TEXT_MESSAGE_CONTENT",
+        "TEXT_MESSAGE_END",
+        "RUN_FINISHED",
+    ]
+    content = next(e for e in events if e["type"] == "TEXT_MESSAGE_CONTENT")
+    assert content["delta"] == "quiet final answer"
+    assert events[-1]["result"] == "quiet final answer"
+
+
+def test_fallback_answer_is_not_duplicated_after_streaming():
+    from uagent.a2a.agui import AguiRun
+
+    run = AguiRun(run_id="r-dup", thread_id="t", task_id="task")
+    run.on_stream_delta("streamed answer", "answer")
+    run.emit_answer_if_not_streamed("streamed answer")
+    events = run.buffer.wait_events(0, timeout=0.1)
+    contents = [e for e in events if e["type"] == "TEXT_MESSAGE_CONTENT"]
+    assert len(contents) == 1
+    assert contents[0]["delta"] == "streamed answer"

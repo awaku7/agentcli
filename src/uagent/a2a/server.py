@@ -1341,6 +1341,9 @@ def build_app(
                     )
                     if agent_msg is not None:
                         result_text = agent_msg.text_content()
+                    # Answers that never streamed (e.g. streaming
+                    # disabled) still surface as a text message.
+                    run.emit_answer_if_not_streamed(result_text)
                     run.emit_run_finished(outcome="success", result=result_text)
                 elif rec is not None and rec.status == TaskStatus.CANCELLED.value:
                     run.emit_run_finished(outcome="cancelled")

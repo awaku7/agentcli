@@ -129,6 +129,7 @@ class AguiRun:
         self.pending_ask: dict[str, Any] | None = None
         self._pending_queue: Any = None
         self._executing = threading.Event()
+        self._answer_streamed = False
         self._lock = threading.Lock()
         self._open_kind: str | None = None  # "answer" | "reasoning"
         self._open_span_id: str | None = None  # reasoning span
@@ -197,6 +198,8 @@ class AguiRun:
             return
         self._executing.set()
         kind = "reasoning" if kind == "reasoning" else "answer"
+        if kind == "answer":
+            self._answer_streamed = True
         with self._lock:
             if self._open_kind != kind:
                 self._close_open_message_locked()
@@ -316,6 +319,23 @@ class AguiRun:
                         "metadata": {"status": str(event.get("status") or "")},
                     }
                 )
+
+    def emit_answer_if_not_streamed(self, text: str) -> None:
+        """Surface the final answer as a message when it never streamed.
+
+        With streaming disabled, the production final-answer path
+        prints to the default output document instead of the bound
+        relay, so the pump receives no answer deltas and the text
+        would reach the client only inside RUN_FINISHED.result.
+        Emit it as one text message so clients building their
+        conversation from TEXT_MESSAGE_* events still see the
+        assistant's answer.  When the answer did stream, this is a
+        no-op, so streamed answers are never duplicated.
+        """
+        if not text or self._answer_streamed:
+            return
+        self.on_stream_delta(text, "answer")
+        self.close_open_message()
 
     # -- human_ask interrupt ----------------------------------------------
 
