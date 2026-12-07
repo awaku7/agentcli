@@ -155,6 +155,52 @@ def clear_active_skills() -> list[str]:
     return unpin_skill_tools()
 
 
+def restore_active_skills_from_messages(
+    messages: list[dict[str, Any]] | None,
+) -> list[str]:
+    """Reconcile active-skill state with a loaded session's messages.
+
+    Active skills (and their frontmatter hooks) are process-global, so
+    switching conversations must not carry the previous session's
+    skills into the new one. Every currently active skill is released
+    first; then each skill whose ``[SKILL]`` message is present in
+    *messages* is re-registered from its current SKILL.md frontmatter
+    (pins and hooks). Best-effort per skill: a skill whose file can no
+    longer be read stays inactive. Returns the re-registered keys.
+    """
+    clear_active_skills()
+    prefix = _skills_marker_prefix()
+    restored: list[str] = []
+    seen: set[str] = set()
+    for message in messages or []:
+        if not isinstance(message, dict) or message.get("role") != "system":
+            continue
+        content = message.get("content")
+        if not isinstance(content, str) or not content.startswith(prefix):
+            continue
+        name, path = _parse_skill_header(content)
+        if not path:
+            continue
+        key = _skill_key(name, path)
+        if key in seen:
+            continue
+        seen.add(key)
+        try:
+            from .agent_skills_shared import load_skill_doc
+
+            doc = load_skill_doc(path)
+        except Exception:
+            continue
+        info = register_active_skill(
+            name=doc.frontmatter.get("name") or name,
+            path=doc.path,
+            allowed_tools=doc.frontmatter.get("allowed-tools"),
+            hooks=doc.frontmatter.get("hooks"),
+        )
+        restored.append(info["skill"])
+    return restored
+
+
 def active_skills() -> dict[str, dict[str, Any]]:
     """Return a snapshot of the active skill records."""
     return {

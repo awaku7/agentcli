@@ -384,3 +384,109 @@ def test_no_skill_hooks_registry_load_is_plugin_only(tmp_path: Path) -> None:
     # With nothing registered, load_hooks_registry returns exactly the
     # plugin merge (byte-identical behavior for existing callers).
     assert hooks_engine.load_hooks_registry(str(tmp_path / "none.json")) == {}
+
+
+# ---------------------------------------------------------------------------
+# Executable hooks require confirmation at the tool-policy layer
+# ---------------------------------------------------------------------------
+
+
+def test_skills_load_with_executable_hooks_requires_confirmation(
+    tmp_path: Path,
+) -> None:
+    from uagent.tools.tool_policy import policy_for
+
+    dir_a = _write_skill(tmp_path, "skill-a", name="skill-a", hooks_yaml=_HOOK_YAML)
+    policy = policy_for("skills_load", {"skill_dir": str(dir_a)})
+    assert policy.requires_confirmation
+
+
+def test_skills_load_without_executable_hooks_needs_no_confirmation(
+    tmp_path: Path,
+) -> None:
+    from uagent.tools.tool_policy import policy_for
+
+    plain = _write_skill(tmp_path, "plain", name="plain", allowed_tools="tool_a")
+    assert not policy_for(
+        "skills_load", {"skill_dir": str(plain)}
+    ).requires_confirmation
+
+    # Prompt hooks do not execute in this version, so they do not count.
+    prompt_only = _write_skill(
+        tmp_path,
+        "prompt-only",
+        name="prompt-only",
+        hooks_yaml="Stop:\n  - hooks:\n      - type: prompt\n        prompt: say hi",
+    )
+    assert not policy_for(
+        "skills_load", {"skill_dir": str(prompt_only)}
+    ).requires_confirmation
+
+    # An unreadable skill registers no hooks; the load itself fails.
+    assert not policy_for(
+        "skills_load", {"skill_dir": str(tmp_path / "missing")}
+    ).requires_confirmation
+
+
+# ---------------------------------------------------------------------------
+# Session switch reconciles the skill-hook overlay
+# ---------------------------------------------------------------------------
+
+
+def test_restore_from_messages_drops_previous_session_skills(
+    tmp_path: Path,
+) -> None:
+    dir_a = _write_skill(tmp_path, "skill-a", name="skill-a", hooks_yaml=_HOOK_YAML)
+    dir_b = _write_skill(
+        tmp_path,
+        "skill-b",
+        name="skill-b",
+        allowed_tools="tool_b",
+        hooks_yaml=_HOOK_YAML.replace("skill-a stop hook", "skill-b stop hook"),
+    )
+    # Session A loads skill-a; session B (never loaded here) has skill-b.
+    _load(dir_a)
+
+    restored = skill_history.restore_active_skills_from_messages(
+        [_skill_message("skill-b", str(dir_b)), {"role": "user", "content": "hi"}]
+    )
+
+    assert restored == ["skill-b"]
+    assert set(skill_history.active_skills()) == {"skill-b"}
+    assert is_tool_pinned("tool_b")
+    missing_registry = str(tmp_path / "none.json")
+    results = _fire_stop(missing_registry)
+    assert len(results) == 1
+    assert "skill-b stop hook" in results[0].get("stdout", "")
+
+
+def test_restore_from_messages_without_skills_clears_overlay(
+    tmp_path: Path,
+) -> None:
+    dir_a = _write_skill(
+        tmp_path,
+        "skill-a",
+        name="skill-a",
+        allowed_tools="tool_a",
+        hooks_yaml=_HOOK_YAML,
+    )
+    _load(dir_a)
+
+    restored = skill_history.restore_active_skills_from_messages(
+        [{"role": "user", "content": "hello"}]
+    )
+
+    assert restored == []
+    assert skill_history.active_skills() == {}
+    assert hooks_engine.registered_skill_hooks() == {}
+    assert not is_tool_pinned("tool_a")
+
+
+def test_session_restore_wrapper_reconciles_skills(tmp_path: Path) -> None:
+    from uagent.util_cmd_session import _restore_session_skills
+
+    dir_a = _write_skill(tmp_path, "skill-a", name="skill-a", hooks_yaml=_HOOK_YAML)
+    _load(dir_a)
+
+    assert _restore_session_skills([{"role": "user", "content": "hi"}]) == []
+    assert hooks_engine.registered_skill_hooks() == {}
