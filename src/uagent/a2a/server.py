@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import re
 import sys
 
 import argparse
@@ -1301,7 +1302,10 @@ def build_app(
         async def _agui_execute(task_id: str, user_text: str, run: AguiRun) -> None:
             from ..llm_flow_helpers import bind_tool_event_sink
             from ..runtime.display_channel import DisplayChannel, bind_stream_relay
-            from ..runtime.identity_context import bind_external_interrupt
+            from ..runtime.identity_context import (
+                bind_external_interrupt,
+                bind_tool_hook_responder,
+            )
 
             channel = DisplayChannel()
             pump_stop = threading.Event()
@@ -1318,11 +1322,14 @@ def build_app(
             try:
                 # The bindings are set in this coroutine's own context
                 # so the copy_context() inside _execute_task captures
-                # them for the worker thread that runs the turn.
+                # them for the worker thread that runs the turn.  The
+                # hook responder is bound unconditionally: it returns
+                # immediately for runs that declared no hooks.
                 with (
                     bind_stream_relay(channel),
                     bind_tool_event_sink(run.on_tool_event),
                     bind_external_interrupt(run),
+                    bind_tool_hook_responder(run.run_pre_tool_hook),
                 ):
                     await _execute_task(task_id, user_text)
             except asyncio.CancelledError:
@@ -1330,6 +1337,12 @@ def build_app(
                 # terminal event below reports the cancelled outcome.
                 pass
             finally:
+                # The turn's worker thread outlives a cancellation of
+                # this coroutine (asyncio.to_thread): wake any hook
+                # wait it is parked in so it unwinds promptly instead
+                # of sitting out the hook timeout.  On a normal end
+                # there is no pending hook, so this is a no-op.
+                run.cancel_pending_hooks()
                 watcher.stop()
                 pump_stop.set()
                 pump.join(timeout=2.0)
@@ -1360,6 +1373,62 @@ def build_app(
                         code="INTERNAL",
                         message="task ended without a terminal record",
                     )
+
+        def _agui_parse_hooks(
+            payload: dict[str, Any],
+        ) -> list[re.Pattern[str] | None] | None:
+            """Validate the run's optional PreToolUse hook declarations.
+
+            Each entry is ``{"point": "PreToolUse", "matcher": ...}``;
+            the matcher is a regular expression searched against the
+            tool name, and an omitted matcher matches every tool.
+            Malformed declarations reject the run (400) rather than
+            being silently dropped: a client that declared a hook
+            must not end up running without it.
+            """
+            raw = payload.get("hooks")
+            if raw is None:
+                return None
+            if not isinstance(raw, list):
+                raise A2AHttpError(
+                    status_code=400,
+                    code="INVALID_ARGUMENT",
+                    message="hooks must be a list",
+                )
+            matchers: list[re.Pattern[str] | None] = []
+            for entry in raw:
+                if not isinstance(entry, dict):
+                    raise A2AHttpError(
+                        status_code=400,
+                        code="INVALID_ARGUMENT",
+                        message="each hook must be an object",
+                    )
+                point = str(entry.get("point") or "")
+                if point != "PreToolUse":
+                    raise A2AHttpError(
+                        status_code=400,
+                        code="INVALID_ARGUMENT",
+                        message=f"unsupported hook point: {point or '(missing)'}",
+                    )
+                matcher = entry.get("matcher")
+                if matcher is None:
+                    matchers.append(None)
+                    continue
+                if not isinstance(matcher, str) or not matcher:
+                    raise A2AHttpError(
+                        status_code=400,
+                        code="INVALID_ARGUMENT",
+                        message="hook matcher must be a non-empty string",
+                    )
+                try:
+                    matchers.append(re.compile(matcher))
+                except re.error as exc:
+                    raise A2AHttpError(
+                        status_code=400,
+                        code="INVALID_ARGUMENT",
+                        message=f"invalid hook matcher: {exc}",
+                    ) from exc
+            return matchers or None
 
         def _agui_user_text(payload: dict[str, Any]) -> str:
             messages = payload.get("messages")
@@ -1394,6 +1463,7 @@ def build_app(
                     code="INVALID_ARGUMENT",
                     message="messages must include a user message",
                 )
+            hook_matchers = _agui_parse_hooks(payload)
             thread_id = str(payload.get("threadId") or "") or str(uuid4())
             run_id = str(payload.get("runId") or "") or str(uuid4())
             existing_run = _agui_get_run(run_id)
@@ -1425,7 +1495,12 @@ def build_app(
             )
             store.register_runtime(task_id, runtime)
             run = _agui_register_run(
-                AguiRun(run_id=run_id, thread_id=thread_id, task_id=task_id)
+                AguiRun(
+                    run_id=run_id,
+                    thread_id=thread_id,
+                    task_id=task_id,
+                    hook_matchers=hook_matchers,
+                )
             )
             runtime.asyncio_task = asyncio.create_task(
                 _agui_execute(task_id, user_text, run)
@@ -1458,6 +1533,38 @@ def build_app(
                 raise A2AHttpError(
                     status_code=404, code="NOT_FOUND", message="Run not found"
                 )
+            hook_id = str(payload.get("hookId") or "")
+            if hook_id:
+                # A PreToolUse hook decision for a hook this run
+                # emitted.  The decision is delivered to the exact
+                # waiting call; it is never logged or echoed.
+                decision = payload.get("decision")
+                if not isinstance(decision, dict) or decision.get("behavior") not in (
+                    "allow",
+                    "deny",
+                ):
+                    raise A2AHttpError(
+                        status_code=400,
+                        code="INVALID_ARGUMENT",
+                        message=(
+                            "decision must be an object with behavior"
+                            " 'allow' or 'deny'"
+                        ),
+                    )
+                updated = decision.get("updatedArgs")
+                if updated is not None and not isinstance(updated, dict):
+                    raise A2AHttpError(
+                        status_code=400,
+                        code="INVALID_ARGUMENT",
+                        message="decision.updatedArgs must be an object",
+                    )
+                if not run.deliver_hook_answer(hook_id, decision):
+                    raise A2AHttpError(
+                        status_code=409,
+                        code="CONFLICT",
+                        message="No matching pending hook for this run",
+                    )
+                return {"ok": True, "hookId": hook_id}
             ask_id = str(payload.get("askId") or "")
             pending = run.pending_ask
             if pending is None or pending.get("askId") != ask_id:

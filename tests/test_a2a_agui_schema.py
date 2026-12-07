@@ -84,6 +84,42 @@ async def _allow_auth():
     return {"subject": "test"}
 
 
+def test_emitted_hook_event_conforms():
+    import re
+    import threading
+
+    from uagent.a2a import agui as agui_mod
+
+    run = agui_mod.AguiRun(
+        run_id="run-schema",
+        thread_id="thread-schema",
+        task_id="task-schema",
+        hook_matchers=[re.compile("read_file")],
+    )
+    outcome: dict = {}
+
+    def call_hook() -> None:
+        outcome["decision"] = run.run_pre_tool_hook(
+            "read_file", {"path": "/tmp/notes.txt"}
+        )
+
+    thread = threading.Thread(target=call_hook)
+    thread.start()
+    try:
+        events = run.buffer.wait_events(0, timeout=10.0)
+        custom = [e for e in events if e.get("type") == "CUSTOM"]
+        assert custom, events
+        assert custom[0]["name"] == "hook"
+        _assert_conforms(_validator(), custom)
+        hook_id = custom[0]["value"]["hookId"]
+        assert run.deliver_hook_answer(hook_id, {"behavior": "allow"}) is True
+    finally:
+        thread.join(timeout=10.0)
+    assert outcome["decision"] == {"behavior": "allow"}
+    # A tool no matcher covers is not judged and emits nothing.
+    assert run.run_pre_tool_hook("write_file", {}) is None
+
+
 def test_live_endpoint_events_conform(monkeypatch: pytest.MonkeyPatch):
     from uagent import core as core_mod
     from uagent.a2a import server

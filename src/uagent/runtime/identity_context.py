@@ -319,6 +319,36 @@ def external_interrupt_owner() -> Any:
     return _EXTERNAL_INTERRUPT_OWNER.get()
 
 
+_TOOL_HOOK_RESPONDER: ContextVar[Any] = ContextVar(
+    "uagent_tool_hook_responder", default=None
+)
+
+
+@contextmanager
+def bind_tool_hook_responder(responder: Any) -> Iterator[None]:
+    """Bind the PreToolUse hook responder for this scope.
+
+    The responder is a callable ``(tool_name, args) -> decision``
+    consulted at the top of the shared tool dispatcher.  A decision
+    is a dict with ``behavior`` (``"allow"`` / ``"deny"``), an
+    optional deny ``message``, and an optional ``updatedArgs`` dict
+    that replaces the call's arguments.  The AG-UI endpoint binds
+    its run's responder for runs whose client declared PreToolUse
+    hooks; every other entry point leaves this unbound and tool
+    dispatch is unchanged.
+    """
+    token = _TOOL_HOOK_RESPONDER.set(responder)
+    try:
+        yield
+    finally:
+        _TOOL_HOOK_RESPONDER.reset(token)
+
+
+def tool_hook_responder() -> Any:
+    """The bound PreToolUse hook responder, or None."""
+    return _TOOL_HOOK_RESPONDER.get()
+
+
 def get_current_identity_context() -> IdentityContext | None:
     """Return the identity bound to the current execution context."""
     return _CURRENT_IDENTITY.get()
