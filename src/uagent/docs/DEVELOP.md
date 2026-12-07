@@ -982,6 +982,8 @@ See `TOOL_FLOW.md` for full details.
 - Skill messages are persisted to the session log and restored on reload.
 - `:skills status` shows active skill messages; `:skills clear` removes them.
 - Keep skill instructions separate from the base `SYSTEM_PROMPT`.
+- Active skills are tracked per skill in `tools/skill_history.py`, keyed by the frontmatter `name` (falling back to the skill directory path). Each record holds the tools that skill pinned, so finishing one skill releases only its own messages and pins; a tool pinned by several skills stays pinned until the last of them finishes. `finish_skill` without a `skill` argument finishes all active skills (the historical behavior); with `skill` (a name or directory path) it finishes only that one.
+- A skill may declare Claude-style `hooks` in its SKILL.md frontmatter (event name -> matcher groups -> hook defs). On load they are registered in the hooks engine's in-memory overlay (`hooks_engine.register_skill_hooks`), never written to the plugin registry file, and merged into every `load_hooks_registry()` result while the skill is active, annotated as `skill:<name>` with the skill directory as the plugin-root analog. They are removed when the skill finishes or when skill state is cleared (`:skills clear`). An invalid hooks definition is ignored with a warning and never blocks loading the skill.
 
 ### 3.8 Batch state helper
 
