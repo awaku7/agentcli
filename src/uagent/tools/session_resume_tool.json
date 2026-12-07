@@ -347,9 +347,9 @@
       "最近の作業",
       "前の会話"
     ],
-    "param.when.description": "互換用の時間指定。latest=直前の保存済みセッション、recent=おおむね6時間以内、yesterday=利用者のローカル日付で昨日。",
-    "param.day_offset.description": "ローカル日付の日数オフセット。0=今日、1=昨日、2=一昨日、3=3日前、以降も同様です。",
-    "param.week_offset.description": "ローカルISO週（月曜〜日曜）の週オフセット。0=今週、1=先週、2=2週間前、以降も同様です。",
+    "param.when.description": "互換用の時間指定。latest=直前の保存済みセッション、recent=おおむね6時間以内、yesterday=利用者のローカル日付で昨日。日数・週数・日付範囲を指定しない場合に使います。latestが具体的な日付指定と併記された場合は、具体的な指定を優先します。recentやyesterdayは具体的な日付指定と併用できません。",
+    "param.day_offset.description": "ローカル日付の日数オフセット。0=今日、1=昨日、2=一昨日、3=3日前、以降も同様です。週オフセットまたは日付範囲とは併用せず、when=latestが併記された場合はこの指定を優先します。",
+    "param.week_offset.description": "ローカルISO週（月曜〜日曜）の週オフセット。0=今週、1=先週、2=2週間前、以降も同様です。日数オフセットまたは日付範囲とは併用せず、when=latestが併記された場合はこの指定を優先します。",
     "param.date_start.description": "ローカル日付での開始日（YYYY-MM-DD、両端を含む）。",
     "param.date_end.description": "ローカル日付での終了日（YYYY-MM-DD、両端を含む）。",
     "param.topic.description": "必要なら意味のある話題キーワードだけを指定します。再開や選択した期間だけを表す語は除外してください。",

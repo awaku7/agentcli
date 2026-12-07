@@ -140,6 +140,8 @@ def test_tool_exposes_language_neutral_relative_time_fields():
     assert properties["week_offset"]["minimum"] == 0
     assert "date_start" in properties
     assert "date_end" in properties
+    defaults = _python_i18n_defaults(Path(session_resume_tool.__file__))
+    assert "takes precedence" in defaults["param.when.description"]
 
 
 def test_day_offset_can_return_ambiguous_candidates():
@@ -179,6 +181,34 @@ def test_conflicting_time_selectors_are_rejected():
     result, queue = _run([], {"when": "recent", "week_offset": 1})
     assert result == {"error": "conflicting_time_selectors", "ok": False}
     assert queue.empty()
+
+
+def test_compatibility_latest_does_not_override_explicit_week_offset():
+    local_now = datetime.now().astimezone()
+    last_week = local_now.date() - timedelta(days=7)
+    last_week_noon = datetime.combine(
+        last_week,
+        datetime.min.time().replace(hour=12),
+        tzinfo=local_now.tzinfo,
+    )
+    rows = [
+        {
+            "session_id": "active",
+            "project": "app",
+            "created_at": local_now.isoformat(),
+        },
+        {
+            "session_id": "last-week-work",
+            "project": "app",
+            "created_at": last_week_noon.isoformat(),
+        },
+    ]
+
+    result, queue = _run(rows, {"when": "latest", "week_offset": 1})
+
+    assert result["ok"] is True
+    assert result["session_id"] == "last-week-work"
+    assert queue.get_nowait()["text"] == ":sessions load last-week-work"
 
 
 def test_partial_explicit_date_range_is_rejected():

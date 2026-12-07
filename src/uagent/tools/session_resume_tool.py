@@ -68,8 +68,11 @@ TOOL_SPEC: dict[str, Any] = {
                     "description": _(
                         "param.when.description",
                         default=(
-                            "Compatibility time selector: latest = newest previous session; "
-                            "recent = about six hours; yesterday = previous local calendar day."
+                            "Compatibility selector: latest = newest previous session; recent = "
+                            "about six hours; yesterday = previous local calendar day. Use this "
+                            "only when no day_offset, week_offset, or date range is supplied. "
+                            "If latest is included with a specific date selector, that selector "
+                            "takes precedence; do not combine recent or yesterday with one."
                         ),
                     ),
                 },
@@ -80,7 +83,9 @@ TOOL_SPEC: dict[str, Any] = {
                         "param.day_offset.description",
                         default=(
                             "Local calendar day offset: 0=today, 1=yesterday, 2=day before "
-                            "yesterday, 3=three days ago, and so on."
+                            "yesterday, 3=three days ago, and so on. Use only one of day_offset, "
+                            "week_offset, or an explicit date range. If when=latest is also "
+                            "present, this specific selector takes precedence."
                         ),
                     ),
                 },
@@ -91,7 +96,9 @@ TOOL_SPEC: dict[str, Any] = {
                         "param.week_offset.description",
                         default=(
                             "Local ISO-style week offset: 0=this Monday-Sunday week, "
-                            "1=last week, 2=two weeks ago, and so on."
+                            "1=last week, 2=two weeks ago, and so on. Use only one of "
+                            "day_offset, week_offset, or an explicit date range. If when=latest "
+                            "is also present, this specific selector takes precedence."
                         ),
                     ),
                 },
@@ -326,14 +333,20 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
     if date_error:
         return _result(ok=False, error=date_error)
 
-    selectors = sum(
+    specific_selectors = sum(
         (
-            bool(when),
             day_offset is not None,
             week_offset is not None,
             bool(date_start and date_end),
         )
     )
+    # Some callers fill the compatibility field with "latest" even when they
+    # provide a more specific calendar selector. Treat that value as a default;
+    # the explicit day/week/range selector is the user's actual time constraint.
+    if when == "latest" and specific_selectors:
+        when = ""
+
+    selectors = specific_selectors + bool(when)
     if selectors == 0:
         return _result(ok=False, error="missing_time_selector")
     if selectors > 1:
