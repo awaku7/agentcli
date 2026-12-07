@@ -91,6 +91,9 @@ def test_defer_stashes_candidates_and_returns_nothing(monkeypatch, workdir):
     question = ri.pending_question_text()
     assert "AGENTS.md" in question
     assert "CLAUDE.md" in question
+    # The shared question must advertise the file-number selection that
+    # _selection_answer_kind accepts, not only the yes/no answers.
+    assert "file numbers" in question
 
 
 def test_resolve_with_numbers_inserts_at_recorded_index(monkeypatch, workdir):

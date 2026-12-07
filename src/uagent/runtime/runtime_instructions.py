@@ -374,7 +374,7 @@ def _selection_question(candidates: list[InstructionCandidate], *, workdir: str)
             _("[INFO] Project instruction files found:"),
             *lines,
             _(
-                "Load these files? Answer yes/no, or enter your first task to continue without loading them."
+                "Load these files? Answer yes/no, or enter your first task to continue without loading them. You may also enter file numbers to choose specific files:"
             ),
         ]
     )
