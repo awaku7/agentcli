@@ -572,6 +572,107 @@ def test_apm_use_executable_hooks_with_confirmation_registers_hooks(
     assert "skill-a stop hook" in results[0].get("stdout", "")
 
 
+def _apm_use_via_web_dispatcher(
+    tmp_path: Path, messages: list, monkeypatch, reply: str, *, web_turn: bool
+):
+    """APM use where the ask must go through the Web tool dispatcher.
+
+    The direct human_ask_tool path is rigged to fail: in the Web UI it
+    waits on the CLI/GUI ask queue, which no browser can answer.
+    """
+    from uagent import tools as tools_pkg
+    from uagent.runtime.identity_context import TurnContext, bind_turn_context
+    from uagent.tools import human_ask_tool, skills_apm_tool
+
+    monkeypatch.setattr(skills_apm_tool, "_apm_dir", str(tmp_path))
+
+    def _boom(args):
+        raise AssertionError("direct human_ask_tool call bypasses the Web room")
+
+    monkeypatch.setattr(human_ask_tool, "run_tool", _boom)
+    calls: list = []
+
+    def _web_dispatcher(name, args):
+        calls.append((name, args))
+        return json.dumps({"user_reply": reply})
+
+    if not web_turn:
+        _web_dispatcher._uag_web_wrapped = True  # noqa: SLF001 - mirrors web init
+    monkeypatch.setattr(tools_pkg, "run_tool", _web_dispatcher)
+
+    def _use():
+        return skills_apm_tool.handle_cmd_apm(
+            "use skill-a", messages_ref=messages, core=_core()
+        )
+
+    if web_turn:
+        turn = TurnContext(
+            principal_id="p",
+            room_id="room-1",
+            project_id="project",
+            session_id="s",
+            entry_point="web",
+            authenticated=True,
+            authn_kind="oidc",
+        )
+        with bind_turn_context(turn):
+            result = _use()
+    else:
+        result = _use()
+    assert [name for name, _args in calls] == ["human_ask"]
+    return result
+
+
+def test_apm_use_confirmation_routes_to_web_room_on_web_turn(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _write_apm_skill(tmp_path)
+    messages: list = []
+
+    result = _apm_use_via_web_dispatcher(
+        tmp_path, messages, monkeypatch, "y", web_turn=True
+    )
+
+    assert result.run_llm is True
+    assert len(messages) == 1
+    assert set(skill_history.active_skills()) == {"skill-a"}
+    assert hooks_engine.registered_skill_hooks() != {}
+
+
+def test_apm_use_confirmation_routes_to_web_room_from_command_dispatch(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Web :command dispatch binds no turn context; the installed Web
+    # run_tool wrapper is what binds the ask to the requesting room.
+    _write_apm_skill(tmp_path)
+    messages: list = []
+
+    result = _apm_use_via_web_dispatcher(
+        tmp_path, messages, monkeypatch, "y", web_turn=False
+    )
+
+    assert result.run_llm is True
+    assert len(messages) == 1
+    assert set(skill_history.active_skills()) == {"skill-a"}
+    assert hooks_engine.registered_skill_hooks() != {}
+
+
+def test_apm_use_web_confirmation_denial_applies_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _write_apm_skill(tmp_path)
+    messages: list = []
+
+    result = _apm_use_via_web_dispatcher(
+        tmp_path, messages, monkeypatch, "c", web_turn=True
+    )
+
+    assert result.run_llm is False
+    assert messages == []
+    assert skill_history.active_skills() == {}
+    assert hooks_engine.registered_skill_hooks() == {}
+
+
 def test_apm_use_without_executable_hooks_needs_no_confirmation(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

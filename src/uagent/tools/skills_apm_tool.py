@@ -213,6 +213,42 @@ def _hooks_are_executable(hooks: Any) -> bool:
         return False
 
 
+def _run_hook_confirmation_ask(message: str) -> Any:
+    """Run the hook confirmation ask through the active frontend.
+
+    The Web frontend replaces ``uagent.tools.run_tool`` with a wrapper
+    that routes ``human_ask`` to the requesting room's Web confirmation
+    channel (``web_human_ask``). Calling ``human_ask_tool.run_tool``
+    directly would wait on the CLI/GUI ask queue, which no browser can
+    answer, so route through the dispatcher whenever a Web turn is
+    bound or the Web wrapper is installed — the same split
+    ``tool_policy.default_confirmation_callback`` makes. Everywhere
+    else the direct tool call is the frontend's channel.
+    """
+    web_route = False
+    try:
+        from ..runtime.identity_context import get_current_turn_context
+
+        turn = get_current_turn_context()
+        web_route = turn is not None and turn.entry_point == "web"
+    except Exception:
+        web_route = False
+    if not web_route:
+        try:
+            from . import run_tool as _dispatcher
+
+            web_route = bool(getattr(_dispatcher, "_uag_web_wrapped", False))
+        except Exception:
+            web_route = False
+    if web_route:
+        from . import run_tool as frontend_run_tool
+
+        return frontend_run_tool("human_ask", {"message": message})
+    from .human_ask_tool import run_tool as human_ask
+
+    return human_ask({"message": message})
+
+
 def _confirm_executable_hooks(name: str, skill_dir: str, hooks: Any) -> bool:
     """Ask the host to confirm activating a skill's executable hooks.
 
@@ -226,8 +262,6 @@ def _confirm_executable_hooks(name: str, skill_dir: str, hooks: Any) -> bool:
 
     events = sorted(str(e) for e in hooks.keys()) if isinstance(hooks, dict) else []
     try:
-        from .human_ask_tool import run_tool as human_ask
-
         confirm_msg = _(
             "msg.confirm_executable_hooks",
             default=(
@@ -243,7 +277,7 @@ def _confirm_executable_hooks(name: str, skill_dir: str, hooks: Any) -> bool:
             path=os.path.abspath(skill_dir),
             events=", ".join(events),
         )
-        conf_json = human_ask({"message": confirm_msg})
+        conf_json = _run_hook_confirmation_ask(confirm_msg)
         conf = conf_json if isinstance(conf_json, dict) else json.loads(conf_json)
     except Exception:
         return False
