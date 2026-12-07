@@ -14,6 +14,7 @@ events.
 
 from __future__ import annotations
 
+import copy
 import json
 import os
 import re
@@ -160,6 +161,104 @@ def _annotate_hook_group(
     return group
 
 
+# ---------------------------------------------------------------------------
+# Skill hook overlay (in-memory only)
+# ---------------------------------------------------------------------------
+#
+# Skills may declare Claude-style ``hooks`` in their SKILL.md frontmatter.
+# Those definitions live here, in memory only, keyed by skill identity:
+# they are never written into the plugin registry file, and
+# :func:`load_hooks_registry` merges them into every registry load so all
+# fire sites see them while the owning skill is active.  Unregistering a
+# skill (or clearing the overlay) removes exactly that skill's hooks.
+
+_SKILL_HOOKS: dict[str, dict[str, Any]] = {}
+_SKILL_HOOK_ROOTS: dict[str, str] = {}
+
+
+def validate_skill_hooks(hooks: Any) -> bool:
+    """Return True when *hooks* has the shape the engine can consume.
+
+    The accepted shape mirrors plugin hooks / Claude Code settings:
+    event name -> list of groups; each group is either a flat hook def
+    (``{"type": ...}``) or a matcher group (``{"matcher": ..., "hooks":
+    [...]}``) whose entries each carry a string ``type``.
+    """
+    if not isinstance(hooks, dict):
+        return False
+    for event_name, hook_groups in hooks.items():
+        if not isinstance(event_name, str) or not event_name:
+            return False
+        if event_name.startswith("_"):
+            return False
+        if not isinstance(hook_groups, list):
+            return False
+        for group in hook_groups:
+            if not isinstance(group, dict):
+                return False
+            matcher = group.get("matcher")
+            if matcher is not None and not isinstance(matcher, str):
+                return False
+            nested = group.get("hooks")
+            if nested is not None:
+                if not isinstance(nested, list):
+                    return False
+                for hook in nested:
+                    if not isinstance(hook, dict):
+                        return False
+                    hook_type = hook.get("type")
+                    if not isinstance(hook_type, str) or not hook_type:
+                        return False
+            elif group.get("type") is not None:
+                hook_type = group.get("type")
+                if not isinstance(hook_type, str) or not hook_type:
+                    return False
+            else:
+                return False
+    return True
+
+
+def register_skill_hooks(
+    skill_key: str,
+    hooks: Any,
+    *,
+    root: str = "",
+) -> bool:
+    """Register one skill's frontmatter hooks in the in-memory overlay.
+
+    Re-registering the same key replaces its previous definition.
+    Returns False (registering nothing) when the definition is invalid.
+    ``root`` is the skill directory, used as the plugin-root analog for
+    ``${CLAUDE_PLUGIN_ROOT}`` expansion in the skill's hook commands.
+    """
+    key = str(skill_key or "").strip()
+    if not key:
+        return False
+    if not validate_skill_hooks(hooks):
+        return False
+    _SKILL_HOOKS[key] = copy.deepcopy(hooks)
+    _SKILL_HOOK_ROOTS[key] = str(root or "")
+    return True
+
+
+def unregister_skill_hooks(skill_key: str) -> bool:
+    """Remove one skill's hooks from the overlay. Returns True if any."""
+    key = str(skill_key or "").strip()
+    _SKILL_HOOK_ROOTS.pop(key, None)
+    return _SKILL_HOOKS.pop(key, None) is not None
+
+
+def clear_skill_hooks() -> None:
+    """Remove every skill's hooks from the overlay."""
+    _SKILL_HOOKS.clear()
+    _SKILL_HOOK_ROOTS.clear()
+
+
+def registered_skill_hooks() -> dict[str, dict[str, Any]]:
+    """Return a snapshot of the overlay (skill key -> hooks definition)."""
+    return copy.deepcopy(_SKILL_HOOKS)
+
+
 def load_hooks_registry(registry_path: str | None = None) -> dict[str, Any]:
     """Load hooks from the registry file.
 
@@ -170,27 +269,31 @@ def load_hooks_registry(registry_path: str | None = None) -> dict[str, Any]:
       - ``_plugin_name``
       - ``_plugin_root`` (best-effort absolute plugin directory)
     so command expansion can resolve Claude Code's ``${CLAUDE_PLUGIN_ROOT}``.
+
+    Hooks registered in memory by active skills (see
+    :func:`register_skill_hooks`) are merged in, annotated with the
+    plugin name ``skill:<key>`` and the skill directory as root.  With
+    no skill hooks registered the result is exactly the plugin merge.
     """
+    # Merge all hooks from all plugins, organized by event.  A missing
+    # or invalid registry file simply contributes no plugin hooks; the
+    # in-memory skill overlay below is merged either way.
+    merged: dict[str, list[dict[str, Any]]] = {}
+    plugins: dict[str, Any] = {}
+    roots_map: dict[str, Any] = {}
     path = registry_path or get_default_registry_path()
     rp = Path(path)
-    if not rp.is_file():
-        return {}
+    if rp.is_file():
+        try:
+            data = json.loads(rp.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            data = None
+        if isinstance(data, dict):
+            if isinstance(data.get("plugins"), dict):
+                plugins = data["plugins"]
+            if isinstance(data.get("plugin_roots"), dict):
+                roots_map = data["plugin_roots"]
 
-    try:
-        data = json.loads(rp.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, OSError):
-        return {}
-
-    plugins = data.get("plugins", {})
-    if not isinstance(plugins, dict):
-        return {}
-
-    roots_map = data.get("plugin_roots", {})
-    if not isinstance(roots_map, dict):
-        roots_map = {}
-
-    # Merge all hooks from all plugins, organized by event
-    merged: dict[str, list[dict[str, Any]]] = {}
     for plugin_name, plugin_hooks in plugins.items():
         if not isinstance(plugin_hooks, dict):
             continue
@@ -219,6 +322,25 @@ def load_hooks_registry(registry_path: str | None = None) -> dict[str, Any]:
                         group,
                         plugin_name=str(plugin_name),
                         plugin_root=plugin_root,
+                    )
+                )
+
+    # Merge the in-memory skill hooks overlay (never persisted to the
+    # registry file).  Plugin groups keep their order; skill groups for
+    # the same event are appended after them.
+    for skill_key, skill_hooks in _SKILL_HOOKS.items():
+        skill_root = _SKILL_HOOK_ROOTS.get(skill_key, "")
+        for event_name, hook_groups in skill_hooks.items():
+            if not isinstance(hook_groups, list):
+                continue
+            if event_name not in merged:
+                merged[event_name] = []
+            for group in hook_groups:
+                merged[event_name].append(
+                    _annotate_hook_group(
+                        group,
+                        plugin_name=f"skill:{skill_key}",
+                        plugin_root=skill_root,
                     )
                 )
 

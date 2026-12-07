@@ -323,6 +323,19 @@ def _handle_apm_use(arg: str, **kwargs: Any) -> Any:
         except Exception:
             pass
 
+        # Register any frontmatter hooks the skill declares (hooks only:
+        # this path historically does not pin tools).
+        try:
+            from .skill_history import update_skill_hooks
+
+            update_skill_hooks(
+                name=name,
+                path=skill_dir,
+                hooks=doc.frontmatter.get("hooks"),
+            )
+        except Exception:
+            pass
+
         print(
             _(
                 "msg.applied",

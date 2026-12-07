@@ -13,7 +13,8 @@
       "作業終了",
       "指示停止",
       "ループ終了"
-    ]
+    ],
+    "param.skill.description": "任意のスキル名またはスキルディレクトリのパス。指定するとそのスキルだけを終了し、省略すると有効なスキルをすべて終了します。"
   },
   "es": {
     "param.message.description": "Mensaje final opcional para el usuario",
@@ -29,7 +30,8 @@
       "terminar tarea",
       "detener instrucciones",
       "fin del bucle"
-    ]
+    ],
+    "param.skill.description": "Nombre de la skill o ruta de su directorio, opcional. Si se indica, solo se finaliza esa skill; si se omite, se finalizan todas las skills activas."
   },
   "fr": {
     "param.message.description": "Tableau des chemins de fichier cible. utilisateur.",
@@ -45,7 +47,8 @@
       "terminer la tâche",
       "arrêter les instructions",
       "fin de boucle"
-    ]
+    ],
+    "param.skill.description": "Nom de la skill ou chemin de son répertoire, facultatif. S'il est fourni, seule cette skill est terminée ; s'il est omis, toutes les skills actives sont terminées."
   },
   "ko": {
     "param.message.description": "사용자에게 보내는 선택적 최종 메시지입니다.",
@@ -61,7 +64,8 @@
       "지시 중지",
       "루프 종료",
       "완료 처리"
-    ]
+    ],
+    "param.skill.description": "선택 사항인 스킬 이름 또는 스킬 디렉터리 경로. 지정하면 해당 스킬만 종료되고, 생략하면 활성 스킬이 모두 종료됩니다."
   },
   "de": {
     "param.message.description": "Optionale Abschlussnachricht an den Benutzer.",
@@ -77,7 +81,8 @@
       "aufgabe beenden",
       "anweisungen stoppen",
       "schleife beenden"
-    ]
+    ],
+    "param.skill.description": "Optionaler Skill-Name oder Pfad zum Skill-Verzeichnis. Wenn angegeben, wird nur dieser Skill beendet; wenn weggelassen, werden alle aktiven Skills beendet."
   },
   "it": {
     "param.message.description": "Messaggio finale opzionale per l'utente.",
@@ -93,7 +98,8 @@
       "termina attività",
       "ferma istruzioni",
       "fine ciclo"
-    ]
+    ],
+    "param.skill.description": "Nome della skill o percorso della sua directory, facoltativo. Se indicato, viene terminata solo quella skill; se omesso, vengono terminate tutte le skill attive."
   },
   "ru": {
     "param.message.description": "Необязательное последнее сообщение пользователю.",
@@ -109,7 +115,8 @@
       "завершить задачу",
       "остановить инструкции",
       "конец цикла"
-    ]
+    ],
+    "param.skill.description": "Необязательное имя навыка или путь к его каталогу. Если указано, завершается только этот навык; если опущено, завершаются все активные навыки."
   },
   "pt_BR": {
     "param.message.description": "Mensagem final opcional para o usuário.",
@@ -125,7 +132,8 @@
       "encerrar tarefa",
       "parar instruções",
       "fim do loop"
-    ]
+    ],
+    "param.skill.description": "Nome da skill ou caminho do seu diretório, opcional. Quando informado, apenas essa skill é encerrada; quando omitido, todas as skills ativas são encerradas."
   },
   "pt": {
     "param.message.description": "Matriz de caminhos de arquivo de destino.",
@@ -141,7 +149,8 @@
       "terminar tarefa",
       "parar instruções",
       "fim do ciclo"
-    ]
+    ],
+    "param.skill.description": "Nome da skill ou caminho do seu diretório, opcional. Quando indicado, apenas essa skill é terminada; quando omitido, todas as skills ativas são terminadas."
   },
   "id": {
     "param.message.description": "Pesan penutup opsional untuk pengguna.",
@@ -157,7 +166,8 @@
       "selesaikan tugas",
       "hentikan instruksi",
       "akhir loop"
-    ]
+    ],
+    "param.skill.description": "Nama skill atau jalur direktori skill, opsional. Jika diberikan, hanya skill tersebut yang diselesaikan; jika dihilangkan, semua skill aktif diselesaikan."
   },
   "vi": {
     "param.message.description": "Thông báo cuối cùng tùy chọn gửi tới người dùng.",
@@ -173,7 +183,8 @@
       "dừng hướng dẫn",
       "kết thúc vòng lặp",
       "hoàn tất"
-    ]
+    ],
+    "param.skill.description": "Tên skill hoặc đường dẫn thư mục skill, không bắt buộc. Khi được cung cấp, chỉ skill đó kết thúc; khi bỏ qua, mọi skill đang hoạt động đều kết thúc."
   },
   "pl": {
     "param.message.description": "Opcjonalny komunikat końcowy dla użytkownika",
@@ -189,7 +200,8 @@
       "zatrzymaj instrukcje",
       "koniec pętli",
       "gotowe"
-    ]
+    ],
+    "param.skill.description": "Opcjonalna nazwa skilla lub ścieżka do jego katalogu. Gdy jest podana, kończony jest tylko ten skill; gdy pominięta, kończone są wszystkie aktywne skille."
   },
   "hi": {
     "param.message.description": "उपयोगकर्ता के लिए वैकल्पिक अंतिम संदेश।",
@@ -205,7 +217,8 @@
       "निर्देश रोकें",
       "लूप समाप्त",
       "समाप्त"
-    ]
+    ],
+    "param.skill.description": "वैकल्पिक स्किल नाम या स्किल निर्देशिका पथ। दिए जाने पर केवल वही स्किल समाप्त होता है; छोड़े जाने पर सभी सक्रिय स्किल समाप्त होते हैं।"
   },
   "ar": {
     "param.message.description": "رسالة نهائية اختيارية للمستخدم.",
@@ -221,7 +234,8 @@
       "إيقاف التعليمات",
       "نهاية الحلقة",
       "تم"
-    ]
+    ],
+    "param.skill.description": "اسم المهارة الاختياري أو مسار دليل المهارة. عند تحديده، يتم إنهاء تلك المهارة فقط؛ وعند حذفه، يتم إنهاء جميع المهارات النشطة."
   },
   "sv": {
     "param.message.description": "Valfritt slutmeddelande till användaren.",
@@ -237,7 +251,8 @@
       "stoppa instruktioner",
       "slut på loop",
       "klar"
-    ]
+    ],
+    "param.skill.description": "Valfritt skillnamn eller sökväg till skillkatalogen. När det anges avslutas bara den skillen; när det utelämnas avslutas alla aktiva skills."
   },
   "sw": {
     "param.message.description": "umbizo la mtumiaji_7).",
@@ -253,7 +268,8 @@
       "simamisha maagizo",
       "mwisho wa mzunguko",
       "imekamilika"
-    ]
+    ],
+    "param.skill.description": "Jina la hiari la skill au njia ya saraka yake. Ikijumuishwa, skill hiyo pekee inakamilishwa; ikiachwa, skills zote zinazotumika zinakamilishwa."
   },
   "nb": {
     "param.message.description": "Valgfri siste melding til brukeren.",
@@ -269,7 +285,8 @@
       "stopp instruksjoner",
       "slutt på løkke",
       "fullført"
-    ]
+    ],
+    "param.skill.description": "Valgfritt ferdighetsnavn eller sti til ferdighetsmappen. Når det oppgis, avsluttes bare den ferdigheten; når det utelates, avsluttes alle aktive ferdigheter."
   },
   "nl": {
     "param.message.description": "Optioneel laatste bericht aan de gebruiker.",
@@ -285,7 +302,8 @@
       "taak beëindigen",
       "instructies stoppen",
       "einde lus"
-    ]
+    ],
+    "param.skill.description": "Optionele skillnaam of pad naar de skillmap. Indien opgegeven wordt alleen die skill beëindigd; indien weggelaten worden alle actieve skills beëindigd."
   },
   "fi": {
     "param.message.description": "Valinnainen loppuviesti käyttäjälle.",
@@ -301,7 +319,8 @@
       "pysäytä ohjeet",
       "silmukan loppu",
       "valmis"
-    ]
+    ],
+    "param.skill.description": "Valinnainen taidon nimi tai taidon hakemistopolku. Kun annetaan, vain kyseinen taito päätetään; kun jätetään pois, kaikki aktiiviset taidot päätetään."
   },
   "cs": {
     "param.message.description": "Nepovinná závěrečná zpráva pro uživatele.",
@@ -317,7 +336,8 @@
       "zastavit pokyny",
       "konec smyčky",
       "hotovo"
-    ]
+    ],
+    "param.skill.description": "Volitelný název dovednosti nebo cesta k jejímu adresáři. Je-li uveden, ukončí se pouze tato dovednost; je-li vynechán, ukončí se všechny aktivní dovednosti."
   },
   "uk": {
     "param.message.description": "Розмір фрагмента.",
@@ -333,7 +353,8 @@
       "зупинити інструкції",
       "кінець циклу",
       "готово"
-    ]
+    ],
+    "param.skill.description": "Необов'язкова назва навички або шлях до її каталогу. Якщо вказано, завершується лише ця навичка; якщо опущено, завершуються всі активні навички."
   },
   "tr": {
     "param.message.description": "Kullanıcıya isteğe bağlı son mesaj.",
@@ -349,7 +370,8 @@
       "talimatları durdur",
       "döngü sonu",
       "hazır"
-    ]
+    ],
+    "param.skill.description": "İsteğe bağlı beceri adı veya beceri dizini yolu. Verilirse yalnızca o beceri bitirilir; atlanırsa tüm etkin beceriler bitirilir."
   },
   "th": {
     "param.message.description": "ข้อความสุดท้ายถึงผู้ใช้ (ไม่บังคับ)",
@@ -365,7 +387,8 @@
       "หยุดคำสั่ง",
       "จบรอบ",
       "เสร็จแล้ว"
-    ]
+    ],
+    "param.skill.description": "ชื่อสกิลหรือเส้นทางไดเรกทอรีของสกิล (ไม่บังคับ) เมื่อระบุ จะสิ้นสุดเฉพาะสกิลนั้น เมื่อไม่ระบุ จะสิ้นสุดสกิลที่ใช้งานอยู่ทั้งหมด"
   },
   "zh_CN": {
     "param.message.description": "向用户发送的可选最终消息。",
@@ -381,7 +404,8 @@
       "停止指令",
       "结束循环",
       "已完成"
-    ]
+    ],
+    "param.skill.description": "可选的技能名称或技能目录路径。指定时仅结束该技能；省略时结束所有活动技能。"
   },
   "zh_TW": {
     "param.message.description": "向使用者發送的可選最終訊息。",
@@ -397,7 +421,8 @@
       "停止指令",
       "結束迴圈",
       "已完成"
-    ]
+    ],
+    "param.skill.description": "可選的技能名稱或技能目錄路徑。指定時僅結束該技能；省略時結束所有作用中的技能。"
   },
   "bn": {
     "param.message.description": "ব্যবহারকারীর কাছে ঐচ্ছিক চূড়ান্ত বার্তা।",
@@ -413,7 +438,8 @@
       "নির্দেশনা থামান",
       "লুপ শেষ",
       "সম্পন্ন"
-    ]
+    ],
+    "param.skill.description": "ঐচ্ছিক স্কিলের নাম বা স্কিল ডিরেক্টরির পথ। দেওয়া হলে শুধুমাত্র সেই স্কিলটি শেষ হয়; বাদ দিলে সমস্ত সক্রিয় স্কিল শেষ হয়।"
   },
   "fa": {
     "param.message.description": "پیام پایانی اختیاری برای کاربر.",
@@ -429,7 +455,8 @@
       "توقف دستورالعمل‌ها",
       "پایان حلقه",
       "تمام"
-    ]
+    ],
+    "param.skill.description": "نام اختیاری مهارت یا مسیر دایرکتوری مهارت. در صورت ارائه، فقط همان مهارت به پایان می‌رسد؛ در صورت حذف، همه مهارت‌های فعال به پایان می‌رسند."
   },
   "mn": {
     "param.message.description": "Хэрэглэгч рүү илгээх нэмэлт эцсийн мессеж.",
@@ -445,7 +472,8 @@
       "зааврыг зогсоох",
       "давталтын төгсгөл",
       "дууссан"
-    ]
+    ],
+    "param.skill.description": "Нэмэлт ур чадварын нэр эсвэл ур чадварын сангийн зам. Өгвөл зөвхөн тэр ур чадвар дуусна; орхивол бүх идэвхтэй ур чадвар дуусна."
   },
   "mr": {
     "param.message.description": "वापरकर्त्यासाठी ऐच्छिक अंतिम संदेश.",
@@ -461,7 +489,8 @@
       "सूचना थांबवा",
       "लूप समाप्त",
       "पूर्ण"
-    ]
+    ],
+    "param.skill.description": "पर्यायी स्किलचे नाव किंवा स्किल निर्देशिकेचा मार्ग. दिल्यास फक्त तेच स्किल समाप्त होते; वगळल्यास सर्व सक्रिय स्किल समाप्त होतात."
   },
   "el": {
     "param.message.description": "Προαιρετικό τελικό μήνυμα προς τον χρήστη.",
@@ -477,7 +506,8 @@
       "ολοκλήρωση εργασίας",
       "τερματισμός εργασίας από κείμενο",
       "τερματισμός εργασίας"
-    ]
+    ],
+    "param.skill.description": "Προαιρετικό όνομα δεξιότητας ή διαδρομή καταλόγου δεξιότητας. Όταν δίνεται, τερματίζεται μόνο αυτή η δεξιότητα· όταν παραλείπεται, τερματίζονται όλες οι ενεργές δεξιότητες."
   },
   "he": {
     "param.message.description": "הודעה סופית אופציונלית למשתמש.",
@@ -493,7 +523,8 @@
       "משימה סיום",
       "הוראות עצירה",
       "שמירה על תמונה"
-    ]
+    ],
+    "param.skill.description": "שם סקיל או נתיב של תיקיית סקיל, אופציונלי. כאשר הוא מצוין, רק אותו סקיל מסתיים; כאשר הוא מושמט, כל הסקילים הפעילים מסתיימים."
   },
   "hu": {
     "param.message.description": "Opcionális utolsó üzenet a felhasználónak.",
@@ -509,7 +540,8 @@
       "feladat befejezése",
       "leállítási utasítás",
       "befejező ciklus"
-    ]
+    ],
+    "param.skill.description": "Opcionális skillnév vagy a skill könyvtárának elérési útja. Ha meg van adva, csak az a skill fejeződik be; ha nincs, az összes aktív skill befejeződik."
   },
   "ro": {
     "param.message.description": "Mesaj final opțional pentru utilizator.",
@@ -525,7 +557,8 @@
       "signal complete",
       "finish skill",
       "stop skill"
-    ]
+    ],
+    "param.skill.description": "Numele opțional al skill-ului sau calea către directorul acestuia. Când este furnizat, se încheie doar acel skill; când este omis, se încheie toate skill-urile active."
   },
   "fil": {
     "param.message.description": "Opsyonal na huling mensahe sa user.",
@@ -541,7 +574,8 @@
       "tapusin ang gawain",
       "itigil ang mga tagubilin",
       "dulo loop"
-    ]
+    ],
+    "param.skill.description": "Opsyonal na pangalan ng skill o path ng direktoryo ng skill. Kapag ibinigay, ang skill na iyon lang ang tatapusin; kapag hindi ibinigay, lahat ng aktibong skill ang tatapusin."
   },
   "ms": {
     "param.message.description": "Mesej akhir pilihan kepada pengguna.",
@@ -557,7 +591,8 @@
       "tugasan selesai",
       "arahan berhenti",
       "gelung tamat"
-    ]
+    ],
+    "param.skill.description": "Nama skill atau laluan direktori skill, pilihan. Apabila diberikan, hanya skill tersebut ditamatkan; apabila ditinggalkan, semua skill aktif ditamatkan."
   },
   "da": {
     "param.message.description": "Valgfri sidste besked til brugeren.",
@@ -573,7 +608,8 @@
       "afslut opgave",
       "stopinstruktioner",
       "afslut sløjfe"
-    ]
+    ],
+    "param.skill.description": "Valgfrit færdighedsnavn eller sti til færdighedsmappen. Når det angives, afsluttes kun den færdighed; når det udelades, afsluttes alle aktive færdigheder."
   },
   "nn": {
     "param.message.description": "Valgfri sluttmelding til brukeren.",
@@ -589,6 +625,7 @@
       "fullfør oppgave",
       "stoppinstruksjoner",
       "slutt loop"
-    ]
+    ],
+    "param.skill.description": "Valfritt ferdigheitsnamn eller sti til ferdigheitsmappa. Når det er oppgitt, blir berre den ferdigheita avslutta; når det er utelate, blir alle aktive ferdigheiter avslutta."
   }
 }

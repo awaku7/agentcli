@@ -61,7 +61,14 @@ TOOL_SPEC: dict[str, Any] = {
                         "param.message.description",
                         default="Optional final message to the user.",
                     ),
-                }
+                },
+                "skill": {
+                    "type": "string",
+                    "description": _(
+                        "param.skill.description",
+                        default="Optional skill name or skill directory path. When given, only that skill is finished; when omitted, all active skills are finished.",
+                    ),
+                },
             },
             "required": [],
         },
@@ -71,11 +78,19 @@ TOOL_SPEC: dict[str, Any] = {
 
 def run_tool(args: dict[str, Any]) -> str:
     message = (args or {}).get("message") or "Skill execution finished."
+    skill = (args or {}).get("skill")
 
     cb = get_callbacks().finish_skill
     if cb is not None:
         try:
-            raw = cb(message)
+            if isinstance(skill, str) and skill.strip():
+                try:
+                    raw = cb(message, skill.strip())
+                except TypeError:
+                    # Older one-argument callbacks finish everything.
+                    raw = cb(message)
+            else:
+                raw = cb(message)
         except Exception:
             raw = None
         if isinstance(raw, str) and raw:

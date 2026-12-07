@@ -86,13 +86,21 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
     doc = load_skill_doc(skill_dir.strip())
 
     # skills_load is also callable directly by the LLM (not only through the
-    # :skills command). Pin the tools declared by the loaded skill here so the
-    # round-loop auto-unloader cannot remove them before skill execution ends.
+    # :skills command). Register the skill as active here: pin the tools it
+    # declares so the round-loop auto-unloader cannot remove them before
+    # skill execution ends, and register any frontmatter hooks it declares
+    # with the hooks engine for as long as the skill stays active.
+    skill_info: dict[str, Any] = {}
     try:
-        from .skill_history import pin_skill_tools
+        from .skill_history import register_active_skill
 
         allowed_tools = doc.frontmatter.get("allowed-tools")
-        pin_skill_tools(allowed_tools)
+        skill_info = register_active_skill(
+            name=doc.frontmatter.get("name"),
+            path=doc.path,
+            allowed_tools=allowed_tools,
+            hooks=doc.frontmatter.get("hooks"),
+        )
 
         # Load every tool explicitly declared by the skill.  This is needed
         # for direct LLM calls to skills_load; the :skills command only
@@ -116,6 +124,10 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
         "frontmatter": doc.frontmatter,
         "body_markdown": doc.body_markdown,
     }
+    if "hooks" in doc.frontmatter:
+        # Events whose hooks were actually registered (empty when the
+        # definition was invalid and the skill loaded without hooks).
+        out["hooks_registered"] = skill_info.get("hook_events") or []
     return json.dumps(out, ensure_ascii=False, indent=2)
 
 

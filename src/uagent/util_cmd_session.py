@@ -637,6 +637,14 @@ def _handle_cmd_skills(
     a = (arg or "").strip()
     if a.lower() in ("clear", "off", "unset", "reset"):
         removed = _clear_skill_messages(messages_ref)
+        # Clearing the skill messages ends every active skill: release
+        # their tool pins and frontmatter hooks as well.
+        try:
+            from .tools.skill_history import clear_active_skills
+
+            clear_active_skills()
+        except Exception:
+            pass
         if removed <= 0:
             print(_("[skills] No active skill messages to clear."))
             return CommandResult()
@@ -845,10 +853,13 @@ def _handle_cmd_skills(
         if not isinstance(doc, dict):
             raise ValueError("skills_load returned non-dict")
 
-        # Pin tools declared by the skill so the round-loop auto-unloader
-        # cannot remove them while the skill is active.
+        # Register the skill as active (per skill): pin the tools it
+        # declares so the round-loop auto-unloader cannot remove them
+        # while the skill is active, and register any frontmatter hooks.
+        # skills_load above already registered it; registering again under
+        # the same identity replaces the entry, so this stays idempotent.
         try:
-            from .tools.skill_history import pin_skill_tools
+            from .tools.skill_history import register_active_skill
 
             frontmatter = doc.get("frontmatter")
             if not isinstance(frontmatter, dict):
@@ -856,7 +867,12 @@ def _handle_cmd_skills(
             allowed_tools = frontmatter.get("allowed-tools")
             if allowed_tools is None:
                 allowed_tools = skill.get("allowed_tools")
-            pin_skill_tools(allowed_tools)
+            register_active_skill(
+                name=skill.get("name") or frontmatter.get("name"),
+                path=skill_dir,
+                allowed_tools=allowed_tools,
+                hooks=frontmatter.get("hooks"),
+            )
         except Exception:
             # Skill execution should still work if optional pinning fails.
             pass
