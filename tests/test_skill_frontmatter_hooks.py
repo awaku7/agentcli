@@ -29,11 +29,14 @@ from uagent.tools.skills_load_tool import run_tool as skills_load_run_tool
 
 @pytest.fixture(autouse=True)
 def _clean_skill_state():
-    skill_history.clear_active_skills()
+    # Full (all-owner) reset: some tests register skills under a Web
+    # room owner, which the owner-scoped clear_active_skills() of the
+    # default test context would leave behind for the next test.
+    skill_history.clear_all_active_skills()
     hooks_engine.clear_skill_hooks()
     _PINNED_TOOLS.clear()
     yield
-    skill_history.clear_active_skills()
+    skill_history.clear_all_active_skills()
     hooks_engine.clear_skill_hooks()
     _PINNED_TOOLS.clear()
     init_callbacks(ToolCallbacks())
