@@ -395,7 +395,7 @@ def _restore_sqlite_session_context(
     if not loaded:
         return None
     _restore_session_tools(loaded)
-    _restore_session_skills(loaded)
+    _clear_session_skills()
     restore_service = SessionCommandService(store)
     restore_plan = restore_service.build_restore_plan(
         target,
@@ -570,23 +570,22 @@ def _restore_session_tools(messages: list[dict[str, Any]]) -> list[str]:
     return restored
 
 
-def _restore_session_skills(messages: list[dict[str, Any]]) -> list[str]:
-    """Reconcile active skills/hooks with a loaded session.
+def _clear_session_skills() -> None:
+    """Release every active skill's pins/hooks on a session switch.
 
     Skill pins and frontmatter hooks are process-global, so without
     this the previous session's hooks would keep firing in the loaded
-    session. The reconcile releases them and re-registers only the
-    skills whose messages the loaded session actually contains.
+    session, against its working directory. The loaded session's own
+    skills are not re-registered (the same treatment tool pins already
+    had): loading a skill again re-activates its pins and hooks.
     """
     try:
-        from .tools.skill_history import restore_active_skills_from_messages
+        from .tools.skill_history import clear_active_skills
 
-        return restore_active_skills_from_messages(messages)
+        clear_active_skills()
     except Exception:
-        # A failure here must not make the session unloadable; the
-        # reconcile clears the old state before it can fail, so the
-        # safe outcome (no stale hooks) still holds.
-        return []
+        # A failure here must not make the session unloadable.
+        pass
 
 
 def _load_skill_tools() -> None:
@@ -2159,7 +2158,7 @@ def _handle_cmd_load(
         return True
 
     _restore_session_tools(new_messages)
-    _restore_session_skills(new_messages)
+    _clear_session_skills()
     new_messages = insert_tools_system_message(new_messages, core=core)
     _consolidate_outgoing_session(messages_ref, core=core)
     messages_ref.clear()

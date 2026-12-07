@@ -429,40 +429,13 @@ def test_skills_load_without_executable_hooks_needs_no_confirmation(
 
 
 # ---------------------------------------------------------------------------
-# Session switch reconciles the skill-hook overlay
+# Session switch clears the skill-hook overlay
 # ---------------------------------------------------------------------------
 
 
-def test_restore_from_messages_drops_previous_session_skills(
-    tmp_path: Path,
-) -> None:
-    dir_a = _write_skill(tmp_path, "skill-a", name="skill-a", hooks_yaml=_HOOK_YAML)
-    dir_b = _write_skill(
-        tmp_path,
-        "skill-b",
-        name="skill-b",
-        allowed_tools="tool_b",
-        hooks_yaml=_HOOK_YAML.replace("skill-a stop hook", "skill-b stop hook"),
-    )
-    # Session A loads skill-a; session B (never loaded here) has skill-b.
-    _load(dir_a)
+def test_session_switch_clears_previous_session_skills(tmp_path: Path) -> None:
+    from uagent.util_cmd_session import _clear_session_skills
 
-    restored = skill_history.restore_active_skills_from_messages(
-        [_skill_message("skill-b", str(dir_b)), {"role": "user", "content": "hi"}]
-    )
-
-    assert restored == ["skill-b"]
-    assert set(skill_history.active_skills()) == {"skill-b"}
-    assert is_tool_pinned("tool_b")
-    missing_registry = str(tmp_path / "none.json")
-    results = _fire_stop(missing_registry)
-    assert len(results) == 1
-    assert "skill-b stop hook" in results[0].get("stdout", "")
-
-
-def test_restore_from_messages_without_skills_clears_overlay(
-    tmp_path: Path,
-) -> None:
     dir_a = _write_skill(
         tmp_path,
         "skill-a",
@@ -470,23 +443,29 @@ def test_restore_from_messages_without_skills_clears_overlay(
         allowed_tools="tool_a",
         hooks_yaml=_HOOK_YAML,
     )
+    dir_b = _write_skill(
+        tmp_path,
+        "skill-b",
+        name="skill-b",
+        allowed_tools="tool_b",
+        hooks_yaml=_HOOK_YAML.replace("skill-a stop hook", "skill-b stop hook"),
+    )
+    # Session A has skill-a active. Switching sessions must not let A's
+    # hooks fire in the new session, and the new session's own skill is
+    # not re-registered by the switch (the treatment tool pins already
+    # had): it takes an explicit load to activate its pins/hooks again.
     _load(dir_a)
 
-    restored = skill_history.restore_active_skills_from_messages(
-        [{"role": "user", "content": "hello"}]
-    )
+    _clear_session_skills()
 
-    assert restored == []
     assert skill_history.active_skills() == {}
     assert hooks_engine.registered_skill_hooks() == {}
     assert not is_tool_pinned("tool_a")
+    assert not is_tool_pinned("tool_b")
+    assert _fire_stop(str(tmp_path / "none.json")) == []
 
-
-def test_session_restore_wrapper_reconciles_skills(tmp_path: Path) -> None:
-    from uagent.util_cmd_session import _restore_session_skills
-
-    dir_a = _write_skill(tmp_path, "skill-a", name="skill-a", hooks_yaml=_HOOK_YAML)
-    _load(dir_a)
-
-    assert _restore_session_skills([{"role": "user", "content": "hi"}]) == []
-    assert hooks_engine.registered_skill_hooks() == {}
+    # An explicit load of the other skill activates it normally after.
+    _load(dir_b)
+    results = _fire_stop(str(tmp_path / "none.json"))
+    assert len(results) == 1
+    assert "skill-b stop hook" in results[0].get("stdout", "")
