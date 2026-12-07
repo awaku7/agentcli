@@ -379,3 +379,52 @@ def test_loop_guard_clears_incomplete_responses_continuation() -> None:
     assert calls == ["tool_loop_guard"]
     assert "previous_response_id" not in state
     assert "active_response_id" not in state
+
+
+def test_loop_guard_break_returns_round_outcome(monkeypatch) -> None:
+    # Regression: the loop-guard paths in _execute_round_tools returned a
+    # plain tuple instead of _RoundOutcome, so run_llm_rounds crashed with
+    # "'tuple' object has no attribute 'status'" right after a guard fired.
+    from types import SimpleNamespace
+
+    from uagent import uagent_llm as llm
+
+    monkeypatch.setattr(
+        llm,
+        "execute_tool_continuation",
+        lambda **kwargs: (False, kwargs["tool_calls_list"]),
+    )
+    core = SimpleNamespace(
+        set_status=lambda *args, **kwargs: None,
+        clear_responses_continuation=lambda: None,
+        _last_round_reason="",
+    )
+    tool_call = _tc("read_file", path="notes.txt")
+    ctx = llm._RoundContext(
+        provider="openai",
+        client=None,
+        depname="",
+        messages=[],
+        core=core,
+        make_client_fn=None,
+        append_result_to_outfile_fn=None,
+        try_open_images_from_text_fn=None,
+        round_count=1,
+        max_tool_rounds=0,
+        empty_no_tool_rounds=0,
+        empty_no_tool_max=0,
+        cache_mgr=None,
+        gemini_cache_name=None,
+        use_llm_thread=False,
+        tool_calls_list=[tool_call],
+        tool_round_history=deque(),
+        consecutive_tool_streak={},
+    )
+
+    outcome = None
+    for _ in range(_GENERAL_TOOL_LOOP_THRESHOLD):
+        outcome = llm._execute_round_tools(ctx)
+
+    assert isinstance(outcome, llm._RoundOutcome)
+    assert outcome.status == llm._RS_BREAK
+    assert core._last_round_reason == "loop_guard"
