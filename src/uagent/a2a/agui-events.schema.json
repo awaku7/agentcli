@@ -13,6 +13,69 @@
       ],
       "type": "object"
     },
+    "HookCustomEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "metadata": {
+          "additionalProperties": true,
+          "properties": {
+            "seq": {
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
+        "name": {
+          "const": "hook"
+        },
+        "timestamp": {
+          "type": "integer"
+        },
+        "type": {
+          "const": "CUSTOM"
+        },
+        "value": {
+          "$ref": "#/$defs/HookValue"
+        }
+      },
+      "required": [
+        "type",
+        "name",
+        "value",
+        "timestamp",
+        "metadata"
+      ],
+      "type": "object"
+    },
+    "HookValue": {
+      "additionalProperties": false,
+      "properties": {
+        "hookId": {
+          "type": "string"
+        },
+        "kind": {
+          "const": "hook"
+        },
+        "point": {
+          "const": "PreToolUse"
+        },
+        "toolArgs": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "toolName": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "point",
+        "hookId",
+        "toolName",
+        "toolArgs"
+      ],
+      "type": "object"
+    },
     "HumanAskCustomEvent": {
       "additionalProperties": false,
       "properties": {
@@ -576,6 +639,9 @@
     },
     {
       "$ref": "#/$defs/HumanAskCustomEvent"
+    },
+    {
+      "$ref": "#/$defs/HookCustomEvent"
     }
   ],
   "title": "UAG AG-UI event stream"

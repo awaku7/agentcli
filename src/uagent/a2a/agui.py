@@ -15,11 +15,15 @@ as ``metadata.seq`` (the SSE stream also mirrors it as the SSE
 client can replay from a ``seq`` and then follow live (the reconnect
 path).
 
-The interrupt uses UAG's native wait form, not AG-UI's
+The interrupts use UAG's native wait form, not AG-UI's
 finish-and-resume form: when the turn blocks in ``human_ask``, a
 CUSTOM event named ``human_ask`` goes out and the run keeps waiting;
 the answer comes back through ``POST /agui/runs/{run_id}/answer`` and
-is put into the waiting call's queue.  Secret (password) answers are
+is put into the waiting call's queue.  The same wait form serves the
+PreToolUse hook a client may declare on the run: before a matching
+tool call executes, a CUSTOM event named ``hook`` goes out and the
+call blocks for the client's allow / deny / argument-replacement
+decision.  Secret (password) answers are
 never logged or emitted here -- only the question leaves the process,
 and tool arguments are secret-masked and size-bounded before an
 event is built.
@@ -28,6 +32,9 @@ event is built.
 from __future__ import annotations
 
 import json
+import os
+import queue
+import re
 import threading
 import time
 from collections import deque
@@ -121,13 +128,27 @@ class AguiEventBuffer:
 class AguiRun:
     """One AG-UI run: identity, event buffer, translation state."""
 
-    def __init__(self, *, run_id: str, thread_id: str, task_id: str) -> None:
+    def __init__(
+        self,
+        *,
+        run_id: str,
+        thread_id: str,
+        task_id: str,
+        hook_matchers: list[re.Pattern[str] | None] | None = None,
+        hook_timeout: float | None = None,
+    ) -> None:
         self.run_id = run_id
         self.thread_id = thread_id
         self.task_id = task_id
         self.buffer = AguiEventBuffer()
         self.pending_ask: dict[str, Any] | None = None
         self._pending_queue: Any = None
+        # PreToolUse hooks declared by the client for this run: a
+        # list of compiled name matchers (None entry = all tools),
+        # or None when the run declared no hooks at all.
+        self._hook_matchers = hook_matchers
+        self._hook_timeout = hook_timeout
+        self._pending_hooks: dict[str, queue.Queue] = {}
         self._executing = threading.Event()
         self._answer_streamed = False
         self._lock = threading.Lock()
@@ -407,6 +428,98 @@ class AguiRun:
             self._pending_queue = None
         try:
             queue.put(answer)
+        except Exception:
+            return False
+        return True
+
+    # -- PreToolUse hook interrupt -----------------------------------------
+
+    @property
+    def has_hooks(self) -> bool:
+        return bool(self._hook_matchers)
+
+    def _hook_timeout_sec(self) -> float:
+        if self._hook_timeout is not None:
+            return self._hook_timeout
+        try:
+            timeout = float(os.environ.get("UAGENT_HUMAN_ASK_TIMEOUT_SEC", "300"))
+        except (TypeError, ValueError):
+            timeout = 300.0
+        return timeout if timeout > 0 else 300.0
+
+    def run_pre_tool_hook(
+        self, name: str, args: dict[str, Any]
+    ) -> dict[str, Any] | None:
+        """Judge one tool call against this run's declared hooks.
+
+        Bound as the tool dispatcher's hook responder for runs whose
+        client declared PreToolUse hooks.  Returns None when no
+        declared hook matches (the call proceeds untouched).  On a
+        match, a CUSTOM ``hook`` event goes out and the call blocks
+        until the client answers through the answer endpoint; the
+        normalized decision (``behavior`` allow/deny, optional deny
+        ``message``, optional ``updatedArgs``) is returned.  An
+        unanswered hook denies on the interrupt timeout, exactly
+        like an unanswered confirmation (fail-closed).
+        """
+        if not self._hook_matchers:
+            return None
+        if not any(
+            matcher is None or matcher.search(name) for matcher in self._hook_matchers
+        ):
+            return None
+        hook_id = uuid4().hex
+        value: dict[str, Any] = {
+            "kind": "hook",
+            "point": "PreToolUse",
+            "hookId": hook_id,
+            "toolName": name,
+            "toolArgs": _bound_args(mask_args(args)),
+        }
+        answer_queue: queue.Queue = queue.Queue()
+        with self._lock:
+            self._close_open_message_locked()
+            self._pending_hooks[hook_id] = answer_queue
+            self._emit({"type": "CUSTOM", "name": "hook", "value": value})
+        try:
+            decision = answer_queue.get(timeout=self._hook_timeout_sec())
+        except queue.Empty:
+            return {
+                "behavior": "deny",
+                "message": "PreToolUse hook timed out without an answer",
+            }
+        finally:
+            with self._lock:
+                self._pending_hooks.pop(hook_id, None)
+        if not isinstance(decision, dict):
+            return {"behavior": "deny", "message": "invalid hook decision"}
+        behavior = decision.get("behavior")
+        if behavior == "allow":
+            normalized: dict[str, Any] = {"behavior": "allow"}
+            updated = decision.get("updatedArgs")
+            if isinstance(updated, dict):
+                normalized["updatedArgs"] = updated
+            return normalized
+        if behavior == "deny":
+            return {
+                "behavior": "deny",
+                "message": str(decision.get("message") or "denied by PreToolUse hook"),
+            }
+        return {"behavior": "deny", "message": "invalid hook decision"}
+
+    def deliver_hook_answer(self, hook_id: str, decision: Any) -> bool:
+        """Deliver a client's hook decision to the waiting call.
+
+        Returns False when no hook with ``hook_id`` is waiting.  The
+        decision is handed to the waiting dispatcher call as-is;
+        :meth:`run_pre_tool_hook` validates it there.
+        """
+        with self._lock:
+            answer_queue = self._pending_hooks.get(hook_id)
+        if answer_queue is None:
+            return False
+        try:
+            answer_queue.put(decision)
         except Exception:
             return False
         return True

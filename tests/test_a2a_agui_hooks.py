@@ -1,0 +1,251 @@
+"""AG-UI PreToolUse hook round trip on the A2A server.
+
+The fake turn executes one real tool call through the shared
+dispatcher (``uagent.tools.run_tool``), so the hook responder bound
+by the AG-UI execute path is consulted exactly as in production:
+the call blocks, a CUSTOM ``hook`` event goes out, and the client's
+decision (allow / deny / updatedArgs) comes back through the answer
+endpoint.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+
+import pytest
+from fastapi.testclient import TestClient
+
+from uagent.a2a import agui as agui_mod
+from uagent.a2a import server
+from uagent.a2a.task_store import InMemoryTaskStore
+from uagent.tools import run_tool
+
+
+async def _allow_auth():
+    return {"subject": "test"}
+
+
+def _make_fake(path_holder):
+    def fake_run_once(*, user_text, task_id, history=None):
+        result = run_tool("read_file", {"path": path_holder["path"]})
+        return {"role": "assistant", "content": f"tool result: {result}"}, None
+
+    return fake_run_once
+
+
+def _serve(monkeypatch: pytest.MonkeyPatch, fake) -> TestClient:
+    monkeypatch.setenv("UAGENT_A2A_AGUI_ENABLED", "1")
+    # Keep a missed hook answer from parking a test for minutes:
+    # the hook wait shares the human_ask timeout.
+    monkeypatch.setenv("UAGENT_HUMAN_ASK_TIMEOUT_SEC", "10")
+    monkeypatch.setattr(server, "require_bearer_auth", _allow_auth)
+    monkeypatch.setattr(server, "_build_task_store", InMemoryTaskStore)
+    monkeypatch.setattr(server, "run_once", fake)
+    app = server.build_app(credential_store=object(), sandbox_required=False)
+    return TestClient(app)
+
+
+def _run_with_hook_answer(client: TestClient, payload, decide):
+    """Stream a run; when the hook event arrives, answer it.
+
+    ``decide`` maps the hook event's value to the decision dict to
+    post (or None to leave the hook unanswered).  Returns all events.
+    """
+    events = []
+    answered = False
+    with client.stream("POST", "/agui/run", json=payload) as resp:
+        assert resp.status_code == 200
+        run_id = payload["runId"]
+        for line in resp.iter_lines():
+            if not line.startswith("data: "):
+                continue
+            event = json.loads(line[len("data: ") :])
+            events.append(event)
+            if (
+                not answered
+                and event["type"] == "CUSTOM"
+                and event.get("name") == "hook"
+            ):
+                decision = decide(event["value"])
+                if decision is not None:
+                    ans = client.post(
+                        f"/agui/runs/{run_id}/answer",
+                        json={
+                            "hookId": event["value"]["hookId"],
+                            "decision": decision,
+                        },
+                    )
+                    assert ans.status_code == 200, ans.text
+                answered = True
+            if event["type"] in ("RUN_FINISHED", "RUN_ERROR"):
+                break
+    return events
+
+
+def _payload(**extra):
+    payload = {
+        "threadId": "thread-hooks",
+        "runId": "run-hooks",
+        "messages": [{"role": "user", "content": "read it"}],
+    }
+    payload.update(extra)
+    return payload
+
+
+def _final_text(events) -> str:
+    finished = [e for e in events if e["type"] == "RUN_FINISHED"]
+    assert finished, events
+    return finished[0]["result"]
+
+
+@pytest.fixture()
+def two_files(tmp_path):
+    a = tmp_path / "a.txt"
+    a.write_text("CONTENT-AAA", encoding="utf-8")
+    b = tmp_path / "b.txt"
+    b.write_text("CONTENT-BBB", encoding="utf-8")
+    return a, b
+
+
+def test_hook_deny_blocks_the_call(monkeypatch, two_files):
+    a, _b = two_files
+    client = _serve(monkeypatch, _make_fake({"path": str(a)}))
+    seen = {}
+
+    def decide(value):
+        seen.update(value)
+        return {"behavior": "deny", "message": "not today"}
+
+    events = _run_with_hook_answer(
+        client,
+        _payload(hooks=[{"point": "PreToolUse", "matcher": "read_file"}]),
+        decide,
+    )
+    assert seen["kind"] == "hook"
+    assert seen["point"] == "PreToolUse"
+    assert seen["toolName"] == "read_file"
+    assert seen["toolArgs"]["path"] == str(a)
+    final = _final_text(events)
+    assert "denied by PreToolUse hook: not today" in final
+    assert "CONTENT-AAA" not in final
+
+
+def test_hook_updated_args_replace_the_call(monkeypatch, two_files):
+    a, b = two_files
+    client = _serve(monkeypatch, _make_fake({"path": str(a)}))
+
+    def decide(_value):
+        return {"behavior": "allow", "updatedArgs": {"path": str(b)}}
+
+    events = _run_with_hook_answer(
+        client,
+        _payload(hooks=[{"point": "PreToolUse", "matcher": "read_.*"}]),
+        decide,
+    )
+    final = _final_text(events)
+    assert "CONTENT-BBB" in final
+    assert "CONTENT-AAA" not in final
+
+
+def test_hook_allow_without_changes(monkeypatch, two_files):
+    a, _b = two_files
+    client = _serve(monkeypatch, _make_fake({"path": str(a)}))
+    events = _run_with_hook_answer(
+        client,
+        _payload(hooks=[{"point": "PreToolUse"}]),
+        lambda _value: {"behavior": "allow"},
+    )
+    assert "CONTENT-AAA" in _final_text(events)
+
+
+def test_non_matching_hook_never_fires(monkeypatch, two_files):
+    a, _b = two_files
+    client = _serve(monkeypatch, _make_fake({"path": str(a)}))
+    events = _run_with_hook_answer(
+        client,
+        _payload(hooks=[{"point": "PreToolUse", "matcher": "write_file"}]),
+        lambda _value: {"behavior": "deny", "message": "must not happen"},
+    )
+    assert not [e for e in events if e.get("name") == "hook"]
+    assert "CONTENT-AAA" in _final_text(events)
+
+
+@pytest.mark.parametrize(
+    "hooks",
+    [
+        [{"point": "PostToolUse"}],
+        [{"point": "PreToolUse", "matcher": "["}],
+        [{"matcher": "read_file"}],
+        "read_file",
+    ],
+)
+def test_malformed_hook_declarations_rejected(monkeypatch, two_files, hooks):
+    a, _b = two_files
+    client = _serve(monkeypatch, _make_fake({"path": str(a)}))
+    resp = client.post("/agui/run", json=_payload(hooks=hooks))
+    assert resp.status_code == 400, resp.text
+
+
+def test_hook_answer_validation(monkeypatch, two_files):
+    a, _b = two_files
+    client = _serve(monkeypatch, _make_fake({"path": str(a)}))
+    events = []
+    with client.stream(
+        "POST",
+        "/agui/run",
+        json=_payload(hooks=[{"point": "PreToolUse", "matcher": "read_file"}]),
+    ) as resp:
+        assert resp.status_code == 200
+        for line in resp.iter_lines():
+            if not line.startswith("data: "):
+                continue
+            event = json.loads(line[len("data: ") :])
+            events.append(event)
+            if event["type"] == "CUSTOM" and event.get("name") == "hook":
+                hook_id = event["value"]["hookId"]
+                bad = client.post(
+                    "/agui/runs/run-hooks/answer",
+                    json={"hookId": hook_id, "decision": {"behavior": "maybe"}},
+                )
+                assert bad.status_code == 400, bad.text
+                bad_args = client.post(
+                    "/agui/runs/run-hooks/answer",
+                    json={
+                        "hookId": hook_id,
+                        "decision": {"behavior": "allow", "updatedArgs": "x"},
+                    },
+                )
+                assert bad_args.status_code == 400, bad_args.text
+                unknown = client.post(
+                    "/agui/runs/run-hooks/answer",
+                    json={"hookId": "nope", "decision": {"behavior": "allow"}},
+                )
+                assert unknown.status_code == 409, unknown.text
+                ok = client.post(
+                    "/agui/runs/run-hooks/answer",
+                    json={"hookId": hook_id, "decision": {"behavior": "allow"}},
+                )
+                assert ok.status_code == 200, ok.text
+            if event["type"] in ("RUN_FINISHED", "RUN_ERROR"):
+                break
+    assert "CONTENT-AAA" in _final_text(events)
+
+
+def test_unanswered_hook_times_out_to_deny():
+    run = agui_mod.AguiRun(
+        run_id="r",
+        thread_id="t",
+        task_id="task",
+        hook_matchers=[re.compile("read_file")],
+        hook_timeout=0.2,
+    )
+    decision = run.run_pre_tool_hook("read_file", {"path": "/tmp/x"})
+    assert decision is not None
+    assert decision["behavior"] == "deny"
+    assert "timed out" in decision["message"]
+    # A non-matching call is not judged at all.
+    assert run.run_pre_tool_hook("write_file", {}) is None
+    # And a run without declarations never judges.
+    plain = agui_mod.AguiRun(run_id="r2", thread_id="t", task_id="task")
+    assert plain.run_pre_tool_hook("read_file", {}) is None

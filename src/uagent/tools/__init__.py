@@ -1568,6 +1568,36 @@ def _run_tool_impl(
     result line in the tree display; execution uses its own internal
     call id regardless.
     """
+    # A bound PreToolUse hook responder (the AG-UI endpoint binds
+    # one for runs whose client declared hooks) judges the call
+    # before anything else runs: it may deny the call outright or
+    # replace its arguments, and a replacement flows through every
+    # check below.  Unbound at every other entry point, so dispatch
+    # is unchanged there.  A responder failure denies (fail-closed),
+    # like an unanswered confirmation.
+    try:
+        from ..runtime.identity_context import tool_hook_responder
+
+        _hook_responder = tool_hook_responder()
+    except Exception:
+        _hook_responder = None
+    if _hook_responder is not None:
+        try:
+            _hook_decision = _hook_responder(name, dict(args))
+        except Exception:
+            _hook_decision = {
+                "behavior": "deny",
+                "message": "PreToolUse hook responder failed",
+            }
+        if isinstance(_hook_decision, dict):
+            if _hook_decision.get("behavior") == "deny":
+                _hook_message = str(
+                    _hook_decision.get("message") or "denied by PreToolUse hook"
+                ).strip()[:500]
+                return f"[tool policy] denied by PreToolUse hook: {_hook_message}"
+            _hook_updated = _hook_decision.get("updatedArgs")
+            if isinstance(_hook_updated, dict):
+                args = dict(_hook_updated)
     # Every ingress is routed before plugin loading, so rejected remote tools
     # cannot trigger lazy-import side effects. This stage has no sandbox backend.
     from ..runtime.execution_broker import (
