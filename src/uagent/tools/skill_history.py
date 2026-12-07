@@ -37,6 +37,132 @@ _ANONYMOUS_SKILL_KEY = ""
 # user-facing text to the tools-i18n literal check.
 _NO_HOOKS_DIGEST = ""
 
+# ---------------------------------------------------------------------------
+# Activation ordering
+# ---------------------------------------------------------------------------
+#
+# Every activation of a skill is stamped with a sequence number: a
+# ``[SKILL]`` message carries one in its header (``seq=``), and a
+# direct registration (an in-turn ``skills_load``) and its worker
+# snapshot carry one on the record.  Reconciliation compares the
+# stamp of the history's latest activation message for a skill with
+# the stamp of the registration it finds in the process, because a
+# bare metadata mismatch cannot say which side is newer: an in-turn
+# reload of an edited skill is newer than the history message it
+# never replaced, while a confirming re-activation that rewrote the
+# message is newer than a direct registration of the old definition.
+# The higher stamp wins.
+#
+# The counter is one process-global monotonic counter.  For a Web
+# room it also travels with the room: allocation raises the bound
+# room's ``skill_activation_seq`` field, which rides the room state
+# to the workers and back (see ``web_impl``'s ``ROOM_FIELDS``), so
+# the parent and its workers draw from one lineage for the room --
+# a worker allocating for an in-turn load draws a number newer than
+# every activation the parent stamped, and the parent in turn sees
+# the worker's high-water mark when the state returns.  On the CLI
+# and other single-process hosts the process-local counter is the
+# whole story.  The counter never rewinds: a skill reset releases
+# every registration whatever its stamp (see
+# :func:`apply_skill_reset_generation`), and activations after the
+# reset draw still-higher numbers, so a pre-reset stamp can never
+# outrank a post-reset activation.
+#
+# Activations stamped before sequences were recorded carry none and
+# read as 0 -- older than every stamped activation -- so a stamped
+# direct registration wins over an unstamped legacy history entry,
+# and two unstamped sides fall back to the metadata comparison.
+_ACTIVATION_SEQ = 0
+
+
+def _reachable_skill_room() -> Any | None:
+    """The Web room object bound in this context, if any.
+
+    Mirrors the first steps of ``hooks_engine.current_skill_owner``:
+    the session-selection context the Web routes bind around command
+    handling holds the room object, and the Web worker binds its
+    room as the context web room for the turn it runs.
+    """
+    try:
+        from ..util_cmd_session import _SESSION_SELECTION_CONTEXT
+
+        selected = _SESSION_SELECTION_CONTEXT.get()
+    except Exception:
+        selected = None
+    if selected is not None and getattr(selected, "room_id", None):
+        return selected
+    try:
+        from ..web_impl.rooms import get_context_web_room
+
+        room = get_context_web_room()
+    except Exception:
+        room = None
+    if room is not None and getattr(room, "room_id", None):
+        return room
+    return None
+
+
+def _room_activation_seq(room: Any) -> int:
+    try:
+        return int(getattr(room, "skill_activation_seq", 0) or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def _sync_activation_seq_room(seq: int) -> None:
+    """Raise the bound Web room's carried sequence to *seq*.
+
+    Only the room the current context owns is written: a room
+    reachable here whose key is not the current owner belongs to a
+    different boundary and is left alone.
+    """
+    room = _reachable_skill_room()
+    if room is None:
+        return
+    if f"web-room:{room.room_id}" != _current_owner():
+        return
+    if _room_activation_seq(room) < seq:
+        try:
+            room.skill_activation_seq = seq
+        except Exception:
+            pass
+
+
+def next_skill_activation_seq() -> int:
+    """Allocate the next skill-activation sequence number.
+
+    The number comes from the process-global counter, first raised
+    to the bound Web room's carried value (the room state a worker
+    received may carry a higher mark than this process has seen),
+    and the room's field is raised in turn so the mark travels back
+    with the room state.
+    """
+    global _ACTIVATION_SEQ
+    seq = _ACTIVATION_SEQ
+    room = _reachable_skill_room()
+    if room is not None and f"web-room:{room.room_id}" == _current_owner():
+        seq = max(seq, _room_activation_seq(room))
+    seq += 1
+    _ACTIVATION_SEQ = seq
+    _sync_activation_seq_room(seq)
+    return seq
+
+
+def _note_activation_seq_floor(seq: int) -> None:
+    """Raise the sequence floor to *seq* without allocating.
+
+    Reconciliation and snapshot restore call this with the stamps
+    they find, so a process that started after those activations
+    were stamped (a restarted server whose room counter began at 0,
+    a fresh worker) never allocates a number an existing activation
+    already carries.
+    """
+    global _ACTIVATION_SEQ
+    if seq > _ACTIVATION_SEQ:
+        _ACTIVATION_SEQ = seq
+    _sync_activation_seq_room(seq)
+
+
 _MANAGEMENT_TOOLS = {"tool_catalog", "tool_load", "unload_tool"}
 
 
@@ -98,6 +224,16 @@ def _new_skill_record(owner: str, key: str) -> dict[str, Any]:
         # worker re-registers hooks only when the skill file still
         # carries exactly that definition.
         "direct_hooks_digest": "",
+        # The activation sequence stamp of the activation this
+        # record belongs to: a direct registration is stamped when
+        # it registers, a derived record with the stamp of the
+        # activation message it was built from (or adopted), and a
+        # snapshot-restored record with the stamp its snapshot
+        # entry carried.  0 for a registration nothing has stamped
+        # (a snapshot entry written before stamps were recorded),
+        # which reconciliation treats as older than every stamped
+        # activation.
+        "activation_seq": 0,
     }
 
 
@@ -306,12 +442,15 @@ def active_skill_snapshot(*, owner: str | None = None) -> list[dict[str, Any]]:
 
     Derived registrations are excluded: the history backs them and
     reconciliation rebuilds them.  Each entry carries the pins the
-    registration held and the digest of the hooks definition it
+    registration held, the digest of the hooks definition it
     actually registered, so a restore never activates hooks the
-    file no longer matches.  The host clears the snapshot together
-    with the registrations (a skill reset replaces the room's reset
-    token and empties its snapshot), so a cleared skill is not
-    resurrected from a stale snapshot.
+    file no longer matches, and the registration's activation
+    sequence stamp, so a restored registration keeps its place in
+    the activation order instead of looking brand new.  The host
+    clears the snapshot together with the registrations (a skill
+    reset replaces the room's reset token and empties its
+    snapshot), so a cleared skill is not resurrected from a stale
+    snapshot.
     """
     owner_key = _current_owner() if owner is None else owner
     snapshot: list[dict[str, Any]] = []
@@ -330,6 +469,7 @@ def active_skill_snapshot(*, owner: str | None = None) -> list[dict[str, Any]]:
                     if record.get("hooks")
                     else ""
                 ),
+                "activation_seq": int(record.get("activation_seq") or 0),
             }
         )
     snapshot.sort(key=lambda entry: (entry["name"], entry["path"]))
@@ -348,10 +488,15 @@ def restore_active_skill_snapshot(
     hooks still hash to the digest the original registration
     recorded -- hooks changed after activation are not activated on
     the strength of the earlier load, the same rule reconciliation
-    applies to ``[SKILL]`` messages.  A skill already registered in
-    this process (a pooled worker that kept it, or a history-backed
-    registration reconciliation governs) is left untouched, and a
-    skill whose file can no longer be read is skipped, never fatal.
+    applies to ``[SKILL]`` messages.  The restored registration
+    keeps the snapshot entry's activation sequence stamp (an entry
+    written before stamps were recorded restores as unstamped, 0),
+    so reconciliation still orders it against the history's
+    activations exactly as it ordered the original registration.
+    A skill already registered in this process (a pooled worker
+    that kept it, or a history-backed registration reconciliation
+    governs) is left untouched, and a skill whose file can no longer
+    be read is skipped, never fatal.
     """
     if not isinstance(snapshot, list):
         return []
@@ -360,6 +505,8 @@ def restore_active_skill_snapshot(
     for entry in snapshot:
         if not isinstance(entry, dict):
             continue
+        entry_seq = entry.get("activation_seq")
+        _note_activation_seq_floor(int(entry_seq) if isinstance(entry_seq, int) else 0)
         path = entry.get("path")
         if not isinstance(path, str) or not path.strip():
             continue
@@ -394,6 +541,7 @@ def restore_active_skill_snapshot(
             path=doc.path,
             allowed_tools=", ".join(pinned_names) if pinned_names else None,
             hooks=approved_hooks,
+            activation_seq=int(entry_seq) if isinstance(entry_seq, int) else 0,
         )
         restored.append(info["skill"])
     return restored
@@ -419,6 +567,7 @@ def active_skills() -> dict[str, dict[str, Any]]:
                 record.get("activation_allowed_tools") or ()
             ),
             "activation_path": str(record.get("activation_path") or ""),
+            "activation_seq": int(record.get("activation_seq") or 0),
         }
         for record in _ACTIVE_SKILLS.values()
     }
@@ -526,6 +675,7 @@ def register_active_skill(
     path: object = None,
     allowed_tools: object = None,
     hooks: object = None,
+    activation_seq: int | None = None,
 ) -> dict[str, Any]:
     """Register a loaded skill as active: pin its tools, add its hooks.
 
@@ -533,6 +683,14 @@ def register_active_skill(
     *hooks* is None the skill declares no hooks and any hooks from an
     earlier load of the same skill are removed. The record belongs to
     the current context's owner (see :func:`_current_owner`).
+
+    The registration is an activation event: it is stamped with the
+    next activation sequence number (see
+    :func:`next_skill_activation_seq`), unless *activation_seq*
+    supplies the stamp -- reconciliation rebuilding a record from a
+    history activation, and snapshot restore, pass the stamp of the
+    activation they rebuild so the record takes that activation's
+    place in the order instead of looking like a fresh activation.
     """
     owner = _current_owner()
     key = _skill_key(name, path)
@@ -546,6 +704,11 @@ def register_active_skill(
     record["hooks_digest"] = ""
     record["activation_allowed_tools"] = ()
     record["activation_path"] = ""
+    record["activation_seq"] = (
+        int(activation_seq)
+        if activation_seq is not None
+        else next_skill_activation_seq()
+    )
     if isinstance(name, str) and name.strip():
         record["name"] = name.strip()
     if isinstance(path, str) and path.strip():
@@ -571,6 +734,7 @@ def register_active_skill(
         "pinned_tools": pinned,
         "hooks_registered": hooks_ok,
         "hook_events": hook_events,
+        "activation_seq": int(record["activation_seq"]),
     }
 
 
@@ -579,16 +743,23 @@ def update_skill_hooks(
     name: object = None,
     path: object = None,
     hooks: object = None,
+    activation_seq: int | None = None,
 ) -> dict[str, Any]:
     """Update only the hooks of an active skill (pins untouched).
 
     Used by apply paths that insert the skill message themselves and
     historically did not pin tools (the APM apply path). The record
-    belongs to the current context's owner.
+    belongs to the current context's owner. This registration is the
+    companion of the activation message the apply path writes, not
+    a separate activation event: it allocates no sequence number of
+    its own, and when the caller passes the *activation_seq* it
+    stamped on that message the record takes the same stamp.
     """
     owner = _current_owner()
     key = _skill_key(name, path)
     record = _record_for(owner, key)
+    if activation_seq is not None:
+        record["activation_seq"] = int(activation_seq)
     if isinstance(name, str) and name.strip():
         record["name"] = name.strip()
     if isinstance(path, str) and path.strip():
@@ -707,6 +878,29 @@ def reconcile_active_skills_from_messages(
       replacing the earlier one), the latest message wins: it is
       the activation approved most recently.
 
+    Which side wins a mismatch is decided by activation order, not
+    by the mismatch alone.  Every activation carries a sequence
+    stamp (see :func:`next_skill_activation_seq`): the message in
+    its ``seq=`` header field, a direct registration and its worker
+    snapshot on the record.  A direct registration stamped NEWER
+    than the history's activation is an approved reload the message
+    never caught up with (an in-turn ``skills_load`` of an edited
+    skill inserts no message), so it is kept exactly as it is --
+    rebuilding it from the older message would discard the newer
+    load and make Web behavior differ from the CLI's.  A direct
+    registration stamped OLDER than the history's activation is the
+    mirror image (a confirming re-activation rewrote the message
+    after the load) and is rebuilt from the message, as above.  A
+    derived registration follows the same order: a message stamped
+    older than the derived record cannot displace it.  Equal stamps
+    with differing metadata fall back to rebuilding from the
+    history (the historical behavior); that includes two unstamped
+    sides -- messages written before stamps were recorded carry
+    none and read as 0, older than every stamped activation, so a
+    stamped direct registration wins over a legacy history entry
+    while an unstamped history still derives and rebuilds exactly
+    as it did before stamps existed.
+
     No confirmation is asked here, and the history is not trusted
     blindly for hooks.  A ``[SKILL]`` message records the digest of
     the hooks definition that was present when the skill was
@@ -732,7 +926,7 @@ def reconcile_active_skills_from_messages(
     """
     owner = _current_owner()
     prefix = _skills_marker_prefix()
-    derived: dict[str, tuple[str, str, str, tuple[str, ...] | None]] = {}
+    derived: dict[str, tuple[str, str, str, tuple[str, ...] | None, int]] = {}
     for message in messages or []:
         if not isinstance(message, dict) or message.get("role") != "system":
             continue
@@ -756,7 +950,13 @@ def reconcile_active_skills_from_messages(
                 path,
                 _parse_skill_hooks_digest(content),
                 _parse_skill_allowed_tools(content),
+                _parse_skill_activation_seq(content),
             )
+    # This process may have started after these activations were
+    # stamped (a restarted server, a fresh worker): never allocate a
+    # sequence number an activation in this history already carries.
+    for _name, _path, _digest, _tools, seq in derived.values():
+        _note_activation_seq_floor(seq)
 
     def _is_backed(record: dict[str, Any]) -> bool:
         if record["key"] in derived:
@@ -765,7 +965,7 @@ def reconcile_active_skills_from_messages(
             return False
         return any(
             _same_path(record["path"], path)
-            for _name, path, _digest, _tools in derived.values()
+            for _name, path, _digest, _tools, _seq in derived.values()
         )
 
     # Release derived registrations the history no longer backs.
@@ -776,7 +976,13 @@ def reconcile_active_skills_from_messages(
             unpin_skill_tools(record["key"], owner=owner)
 
     active: list[str] = []
-    for key, (name, path, hooks_digest, allowed_tools) in derived.items():
+    for key, (
+        name,
+        path,
+        hooks_digest,
+        allowed_tools,
+        activation_seq,
+    ) in derived.items():
         record = None
         for candidate in _ACTIVE_SKILLS.values():
             if candidate["owner"] != owner:
@@ -788,30 +994,55 @@ def reconcile_active_skills_from_messages(
                 break
         activation_path = _canonical_skill_path(path)
         if record is not None:
+            record_seq = int(record.get("activation_seq") or 0)
             if record.get("derived"):
-                stale = (
+                differs = (
                     str(record.get("hooks_digest") or "") != hooks_digest
                     or tuple(record.get("activation_allowed_tools") or ())
                     != (allowed_tools or ())
                     or str(record.get("activation_path") or "") != activation_path
                 )
+                if differs and activation_seq < record_seq:
+                    # The history presented here is older than the
+                    # activation this record was derived from (its
+                    # message was superseded elsewhere): the newer
+                    # registration stands, and this older message
+                    # does not displace it.
+                    active.append(record["key"])
+                    continue
+                stale = differs
             else:
-                stale = _direct_registration_differs(
+                differs = _direct_registration_differs(
                     record,
                     hooks_digest=hooks_digest,
                     allowed_tools=allowed_tools,
                     activation_path=activation_path,
                 )
+                if differs and record_seq > activation_seq:
+                    # A direct registration stamped newer than this
+                    # activation is an approved reload the history
+                    # never caught up with (an in-turn ``skills_load``
+                    # of an edited skill inserts no message): it is
+                    # the newer activation, so it stands exactly as
+                    # registered -- adopting the older message's
+                    # metadata onto it would mislabel it, and
+                    # rebuilding from the older message would discard
+                    # the newer load.
+                    active.append(record["key"])
+                    continue
+                stale = differs
             if not stale:
                 # Already registered for this same activation (by an
                 # earlier derivation, or directly in this process
                 # with exactly this definition): adopt it as
                 # history-backed and leave its pins and hooks exactly
-                # as they are.
+                # as they are.  The record takes the activation's
+                # stamp: it is that activation's mirror from here on.
                 record["derived"] = True
                 record["hooks_digest"] = hooks_digest
                 record["activation_allowed_tools"] = allowed_tools or ()
                 record["activation_path"] = activation_path
+                record["activation_seq"] = activation_seq
                 active.append(record["key"])
                 continue
             # Registered for an earlier activation whose metadata no
@@ -857,6 +1088,7 @@ def reconcile_active_skills_from_messages(
                 else doc.frontmatter.get("allowed-tools")
             ),
             hooks=approved_hooks,
+            activation_seq=activation_seq,
         )
         record = _ACTIVE_SKILLS.get((owner, info["skill"]))
         if record is not None:
@@ -864,6 +1096,7 @@ def reconcile_active_skills_from_messages(
             record["hooks_digest"] = hooks_digest
             record["activation_allowed_tools"] = allowed_tools or ()
             record["activation_path"] = activation_path
+            record["activation_seq"] = activation_seq
         active.append(info["skill"])
     return active
 
@@ -938,6 +1171,28 @@ def _parse_skill_hooks_digest(content: str) -> str:
     if not separator:
         return _NO_HOOKS_DIGEST
     return rest.split(" ", 1)[0].strip()
+
+
+def _parse_skill_activation_seq(content: str) -> int:
+    """Return the activation sequence recorded in a skill header.
+
+    The ``seq=`` field is the header's last field.  0 when the
+    message carries none (messages written before sequences were
+    recorded): such an activation is older than every stamped one,
+    so a stamped registration wins over it and two unstamped sides
+    fall back to comparing activation metadata.
+    """
+    prefix = _skills_marker_prefix()
+    header = content.splitlines()[0] if content else ""
+    if not header.startswith(prefix):
+        return 0
+    _, separator, tail = header.rpartition(" seq=")
+    if not separator:
+        return 0
+    try:
+        return int(tail.strip())
+    except ValueError:
+        return 0
 
 
 def _same_path(a: str, b: str) -> bool:

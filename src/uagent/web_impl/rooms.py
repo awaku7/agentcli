@@ -81,6 +81,14 @@ class WebRoom:
         # ``restore_active_skill_snapshot``); a host-side skill
         # reset empties it together with the reset token above.
         self.skill_activation_snapshot: list = []
+        # High-water mark of the skill-activation sequence for this
+        # room (see ``skill_history.next_skill_activation_seq``).
+        # Allocation raises it in whichever process holds the room,
+        # and it travels with the room state to the workers and back,
+        # so the server and its workers draw activation stamps for
+        # this room from one lineage instead of each process counting
+        # from zero.
+        self.skill_activation_seq: int = 0
         self.session_id: str = ""
         self.private_session: bool = False
         self.project_id: str = ""

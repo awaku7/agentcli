@@ -392,6 +392,17 @@ def _handle_apm_use(arg: str, **kwargs: Any) -> Any:
         f"hooks_sha256={_skill_hooks_digest(doc.frontmatter.get('hooks'))}"
     )
 
+    # Stamp the activation with its sequence number (the header's
+    # last field), and pass the same stamp to the companion hooks
+    # registration below: writing this message is the activation
+    # event the sequence orders, so reconciliation can tell this
+    # activation apart from an older one -- and from a newer direct
+    # registration (an in-turn skills_load).
+    from .skill_history import next_skill_activation_seq
+
+    activation_seq = next_skill_activation_seq()
+    header_parts.append(f"seq={activation_seq}")
+
     header = " ".join(header_parts)
     body = (doc.body_markdown or "").strip()
     exec_instructions = (
@@ -467,6 +478,7 @@ def _handle_apm_use(arg: str, **kwargs: Any) -> Any:
                 name=name,
                 path=skill_dir,
                 hooks=doc.frontmatter.get("hooks"),
+                activation_seq=activation_seq,
             )
         except Exception:
             pass

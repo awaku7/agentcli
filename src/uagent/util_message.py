@@ -187,6 +187,21 @@ def _format_skill_system_content(
     # registers hooks only if the file still carries this definition.
     header_parts.append(f"hooks_sha256={_skill_hooks_digest(fm.get('hooks'))}")
 
+    # Stamp the activation with its sequence number (the header's
+    # last field): writing this message is the activation event the
+    # sequence orders, so reconciliation can tell this activation
+    # apart from an older one -- and from a newer direct registration
+    # (an in-turn skills_load) that never rewrote the message.  An
+    # allocation failure must not break the apply: the message then
+    # goes out unstamped, which reconciliation reads as the oldest
+    # possible activation.
+    try:
+        from .tools.skill_history import next_skill_activation_seq
+
+        header_parts.append(f"seq={next_skill_activation_seq()}")
+    except Exception:
+        pass
+
     header = " ".join(header_parts)
     body_text = body.strip()
     exec_instructions = "\n\n" + _(

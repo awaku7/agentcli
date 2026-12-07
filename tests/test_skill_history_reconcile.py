@@ -39,11 +39,13 @@ def _clean_skill_state():
     skill_history.clear_all_active_skills()
     hooks_engine.clear_skill_hooks()
     skill_history._SKILL_RESET_GENERATIONS.clear()
+    skill_history._ACTIVATION_SEQ = 0
     _PINNED_TOOLS.clear()
     yield
     skill_history.clear_all_active_skills()
     hooks_engine.clear_skill_hooks()
     skill_history._SKILL_RESET_GENERATIONS.clear()
+    skill_history._ACTIVATION_SEQ = 0
     _PINNED_TOOLS.clear()
     init_callbacks(ToolCallbacks())
 
@@ -1106,3 +1108,243 @@ def test_note_skill_reset_empties_the_room_snapshot() -> None:
         _note_skill_reset()
     assert room.skill_reset_generation
     assert room.skill_activation_snapshot == []
+
+
+# ---------------------------------------------------------------------------
+# Activation ordering
+# ---------------------------------------------------------------------------
+
+
+def _unstamped(message: dict) -> dict:
+    """The same activation message with its ``seq=`` stamp removed.
+
+    Stands in for a message written before activation sequences were
+    recorded: reconciliation reads it as sequence 0, older than every
+    stamped activation.
+    """
+    header, separator, rest = message["content"].partition("\n")
+    assert separator
+    return {
+        "role": "system",
+        "content": header.rsplit(" seq=", 1)[0] + "\n" + rest,
+    }
+
+
+def test_reconcile_keeps_newer_direct_registration_over_older_history(
+    tmp_path: Path,
+) -> None:
+    """A newer in-turn reload wins over the older history activation.
+
+    The skill was activated through a confirming path (its message is
+    in the history), then edited, then explicitly reloaded in-turn
+    through an approved ``skills_load`` -- a direct registration that
+    inserts no message.  The next turn's reconciliation compares the
+    direct registration against the older message: the metadata
+    differs, but the registration's activation sequence is newer, so
+    it must stand exactly as registered (the CLI keeps it too);
+    rebuilding it from the older message would silently restore the
+    old hooks and pins.  A still newer activation message (a
+    confirming re-activation of the edited skill) then supersedes
+    the direct registration again.
+    """
+    skill_dir = _write_skill(
+        tmp_path,
+        "skill-a",
+        name="skill-a",
+        allowed_tools="tool_old",
+        hook_command="echo old",
+    )
+    with bind_session_selection_context(_room("room-a")):
+        history = [_skill_message("skill-a", skill_dir)]
+        message_seq = skill_history._parse_skill_activation_seq(history[0]["content"])
+        assert message_seq > 0
+
+        _write_skill(
+            tmp_path,
+            "skill-a",
+            name="skill-a",
+            allowed_tools="tool_new",
+            hook_command="echo new",
+        )
+        _load(skill_dir)
+        record = skill_history.active_skills()["skill-a"]
+        assert record["derived"] is False
+        assert record["activation_seq"] > message_seq
+
+        # The next turn reconciles against the history, which still
+        # holds only the older activation message.
+        assert skill_history.reconcile_active_skills_from_messages(history) == [
+            "skill-a"
+        ]
+        record = skill_history.active_skills()["skill-a"]
+        assert record["derived"] is False
+        assert record["activation_seq"] > message_seq
+        registered = hooks_engine.registered_skill_hooks()["skill-a"]
+        assert "echo new" in json.dumps(registered)
+        assert "echo old" not in json.dumps(registered)
+        assert is_tool_pinned("tool_new")
+        assert not is_tool_pinned("tool_old")
+
+        # A newer activation message for the edited skill supersedes
+        # the direct registration: it is adopted as history-backed.
+        newer = [_skill_message("skill-a", skill_dir)]
+        assert skill_history.reconcile_active_skills_from_messages(newer) == ["skill-a"]
+        record = skill_history.active_skills()["skill-a"]
+        assert record["derived"] is True
+        assert record["activation_seq"] == skill_history._parse_skill_activation_seq(
+            newer[0]["content"]
+        )
+        registered = hooks_engine.registered_skill_hooks()["skill-a"]
+        assert "echo new" in json.dumps(registered)
+        assert is_tool_pinned("tool_new")
+
+
+def test_reconcile_legacy_unstamped_history_loses_to_stamped_direct(
+    tmp_path: Path,
+) -> None:
+    """An unstamped legacy activation is older than any stamped one.
+
+    A history written before sequences were recorded carries no
+    ``seq=`` stamp: it reads as sequence 0, so a stamped direct
+    registration of an edited skill wins over it exactly as it wins
+    over a stamped older activation.
+    """
+    skill_dir = _write_skill(
+        tmp_path,
+        "skill-a",
+        name="skill-a",
+        allowed_tools="tool_a",
+        hook_command="echo old",
+    )
+    with bind_session_selection_context(_room("room-a")):
+        legacy = _unstamped(_skill_message("skill-a", skill_dir))
+        assert skill_history._parse_skill_activation_seq(legacy["content"]) == 0
+
+        _write_skill(
+            tmp_path,
+            "skill-a",
+            name="skill-a",
+            allowed_tools="tool_a",
+            hook_command="echo new",
+        )
+        _load(skill_dir)
+
+        assert skill_history.reconcile_active_skills_from_messages([legacy]) == [
+            "skill-a"
+        ]
+        record = skill_history.active_skills()["skill-a"]
+        assert record["derived"] is False
+        registered = hooks_engine.registered_skill_hooks()["skill-a"]
+        assert "echo new" in json.dumps(registered)
+        assert "echo old" not in json.dumps(registered)
+
+
+def test_reconcile_derives_from_legacy_unstamped_history(tmp_path: Path) -> None:
+    """An unstamped history still derives when nothing is registered.
+
+    Legacy compatibility: the missing stamp only orders the message
+    as the oldest activation; its hooks digest still binds the
+    derivation exactly as before stamps existed.
+    """
+    skill_dir = _write_skill(
+        tmp_path,
+        "skill-a",
+        name="skill-a",
+        allowed_tools="tool_a",
+        hook_command="echo legacy",
+    )
+    legacy = _unstamped(_skill_message("skill-a", skill_dir))
+    with bind_session_selection_context(_room("room-a")):
+        assert skill_history.reconcile_active_skills_from_messages([legacy]) == [
+            "skill-a"
+        ]
+        record = skill_history.active_skills()["skill-a"]
+        assert record["derived"] is True
+        assert record["activation_seq"] == 0
+        registered = hooks_engine.registered_skill_hooks()["skill-a"]
+        assert "echo legacy" in json.dumps(registered)
+        assert is_tool_pinned("tool_a")
+
+
+def test_activation_sequence_does_not_rewind_across_reset(tmp_path: Path) -> None:
+    """A reset releases registrations but never rewinds the sequence.
+
+    A skill loaded again after a ``:skills clear`` must carry a
+    higher stamp than the pre-reset load, so no stale pre-reset
+    activation (a history message or snapshot from before the clear)
+    can outrank the post-reset activation.
+    """
+    skill_dir = _write_skill(
+        tmp_path,
+        "skill-a",
+        name="skill-a",
+        allowed_tools="tool_a",
+        hook_command="skill-a stop hook",
+    )
+    with bind_session_selection_context(_room("room-reset")):
+        _load(skill_dir)
+        first_seq = skill_history.active_skills()["skill-a"]["activation_seq"]
+        assert first_seq > 0
+
+        assert skill_history.apply_skill_reset_generation("reset-1") is True
+        assert skill_history.active_skills() == {}
+
+        _load(skill_dir)
+        second_seq = skill_history.active_skills()["skill-a"]["activation_seq"]
+        assert second_seq > first_seq
+
+
+def test_snapshot_carries_activation_sequence_through_restore(
+    tmp_path: Path,
+) -> None:
+    """A restored registration keeps its place in the activation order.
+
+    The snapshot entry carries the direct registration's stamp, so a
+    replacement worker (whose own counter starts over) restores the
+    registration with the original stamp -- and reconciliation
+    against the older history activation then keeps it, exactly as
+    it kept the original registration in the first worker.
+    """
+    skill_dir = _write_skill(
+        tmp_path,
+        "skill-a",
+        name="skill-a",
+        allowed_tools="tool_old",
+        hook_command="echo old",
+    )
+    with bind_session_selection_context(_room("room-a")):
+        message = _skill_message("skill-a", skill_dir)
+        message_seq = skill_history._parse_skill_activation_seq(message["content"])
+
+        _write_skill(
+            tmp_path,
+            "skill-a",
+            name="skill-a",
+            allowed_tools="tool_new",
+            hook_command="echo new",
+        )
+        _load(skill_dir)
+        snapshot = skill_history.active_skill_snapshot()
+    assert snapshot[0]["activation_seq"] > message_seq
+
+    # The worker is replaced: registrations and the process counter
+    # both start over.
+    skill_history.clear_all_active_skills()
+    hooks_engine.clear_skill_hooks()
+    skill_history._ACTIVATION_SEQ = 0
+
+    with bind_session_selection_context(_room("room-a")):
+        assert skill_history.restore_active_skill_snapshot(snapshot) == ["skill-a"]
+        record = skill_history.active_skills()["skill-a"]
+        assert record["activation_seq"] == snapshot[0]["activation_seq"]
+
+        assert skill_history.reconcile_active_skills_from_messages([message]) == [
+            "skill-a"
+        ]
+        record = skill_history.active_skills()["skill-a"]
+        assert record["derived"] is False
+        registered = hooks_engine.registered_skill_hooks()["skill-a"]
+        assert "echo new" in json.dumps(registered)
+        assert "echo old" not in json.dumps(registered)
+        assert is_tool_pinned("tool_new")
+        assert not is_tool_pinned("tool_old")

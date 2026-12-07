@@ -52,6 +52,7 @@ ROOM_FIELDS = (
     "mcp_request_generation",
     "skill_reset_generation",
     "skill_activation_snapshot",
+    "skill_activation_seq",
     "image_session",
     "_worker_tool_names",
     "_worker_parent_tool_names",
