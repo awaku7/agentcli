@@ -72,6 +72,16 @@ def _new_skill_record(owner: str, key: str) -> dict[str, Any]:
         # adopting the stale registration.  Empty for records that no
         # activation message has been reconciled against.
         "hooks_digest": "",
+        # The tool names declared by the ``allowed-tools`` field of
+        # the ``[SKILL]`` activation message a derived record was
+        # built from (or adopted), as a sorted tuple.  The pins are
+        # part of the activation metadata too: a re-activation that
+        # changes only ``allowed-tools`` keeps the same hooks digest,
+        # so reconciliation compares this as well and rebuilds the
+        # record when it changes, instead of adopting stale pins.
+        # Empty for records that no activation message has been
+        # reconciled against.
+        "activation_allowed_tools": (),
     }
 
 
@@ -241,6 +251,9 @@ def active_skills() -> dict[str, dict[str, Any]]:
             "hooks": bool(record["hooks"]),
             "derived": bool(record.get("derived")),
             "hooks_digest": str(record.get("hooks_digest") or ""),
+            "activation_allowed_tools": list(
+                record.get("activation_allowed_tools") or ()
+            ),
         }
         for record in _ACTIVE_SKILLS.values()
     }
@@ -356,6 +369,7 @@ def register_active_skill(
     # Nor is it bound to an activation message's hooks digest:
     # reconciliation re-binds it when it adopts the record.
     record["hooks_digest"] = ""
+    record["activation_allowed_tools"] = ()
     if isinstance(name, str) and name.strip():
         record["name"] = name.strip()
     if isinstance(path, str) and path.strip():
@@ -442,12 +456,17 @@ def reconcile_active_skills_from_messages(
       so when the derived set matches the registered set this is a
       no-op and hosts sharing the turn path (in-process Web turns)
       are unaffected;
-    - a derived registration whose activation message now carries a
-      different hooks digest was re-activated with a changed hooks
-      definition (the skill was cleared and activated again through
-      a confirming path, which rewrote its message): the stale
-      registration is rebuilt from the new activation, so removed
-      commands stop running and newly approved hooks take effect;
+    - a derived registration whose activation message now carries
+      different activation metadata -- a different hooks digest, or a
+      different ``allowed-tools`` declaration -- was re-activated
+      with a changed definition (the skill was cleared and activated
+      again through a confirming path, which rewrote its message):
+      the stale registration is rebuilt from the new activation, so
+      removed commands stop running, newly approved hooks take
+      effect, and the pins match the tools the new activation
+      declares (a hooks-only check would keep the old pins when only
+      ``allowed-tools`` changed, leaving the newly required tool
+      unpinned and free to be auto-unloaded);
     - when the history carries two activation messages for the same
       skill (an apply path appended a fresh activation instead of
       replacing the earlier one), the latest message wins: it is
@@ -467,7 +486,7 @@ def reconcile_active_skills_from_messages(
     """
     owner = _current_owner()
     prefix = _skills_marker_prefix()
-    derived: dict[str, tuple[str, str, str]] = {}
+    derived: dict[str, tuple[str, str, str, tuple[str, ...]]] = {}
     for message in messages or []:
         if not isinstance(message, dict) or message.get("role") != "system":
             continue
@@ -484,9 +503,14 @@ def reconcile_active_skills_from_messages(
             # two when an apply path appended a fresh activation
             # instead of replacing the previous one): the latest
             # message is the activation approved most recently, so it
-            # -- not the first -- decides the digest checked below.
+            # -- not the first -- decides the metadata checked below.
             derived.pop(key, None)
-            derived[key] = (name, path, _parse_skill_hooks_digest(content))
+            derived[key] = (
+                name,
+                path,
+                _parse_skill_hooks_digest(content),
+                _parse_skill_allowed_tools(content),
+            )
 
     def _is_backed(record: dict[str, Any]) -> bool:
         if record["key"] in derived:
@@ -495,7 +519,7 @@ def reconcile_active_skills_from_messages(
             return False
         return any(
             _same_path(record["path"], path)
-            for _name, path, _digest in derived.values()
+            for _name, path, _digest, _tools in derived.values()
         )
 
     # Release derived registrations the history no longer backs.
@@ -506,7 +530,7 @@ def reconcile_active_skills_from_messages(
             unpin_skill_tools(record["key"], owner=owner)
 
     active: list[str] = []
-    for key, (name, path, hooks_digest) in derived.items():
+    for key, (name, path, hooks_digest, allowed_tools) in derived.items():
         record = None
         for candidate in _ACTIVE_SKILLS.values():
             if candidate["owner"] != owner:
@@ -518,7 +542,10 @@ def reconcile_active_skills_from_messages(
                 break
         if record is not None and not (
             record.get("derived")
-            and str(record.get("hooks_digest") or "") != hooks_digest
+            and (
+                str(record.get("hooks_digest") or "") != hooks_digest
+                or tuple(record.get("activation_allowed_tools") or ()) != allowed_tools
+            )
         ):
             # Already registered (by an earlier derivation of this
             # same activation or directly in this process): adopt it
@@ -526,14 +553,16 @@ def reconcile_active_skills_from_messages(
             # as they are.
             record["derived"] = True
             record["hooks_digest"] = hooks_digest
+            record["activation_allowed_tools"] = allowed_tools
             active.append(record["key"])
             continue
         if record is not None:
-            # Derived from an earlier activation whose hooks digest
-            # no longer matches the history's message: the skill was
-            # re-activated with a changed hooks definition.  Release
-            # the stale registration and rebuild it from the new
-            # activation below.
+            # Derived from an earlier activation whose metadata no
+            # longer matches the history's message (a changed hooks
+            # digest, or a changed ``allowed-tools`` declaration):
+            # the skill was re-activated with a changed definition.
+            # Release the stale registration and rebuild it from the
+            # new activation below.
             unpin_skill_tools(record["key"], owner=owner)
         try:
             from .agent_skills_shared import load_skill_doc
@@ -564,6 +593,7 @@ def reconcile_active_skills_from_messages(
         if record is not None:
             record["derived"] = True
             record["hooks_digest"] = hooks_digest
+            record["activation_allowed_tools"] = allowed_tools
         active.append(info["skill"])
     return active
 
@@ -600,6 +630,26 @@ def _parse_skill_header(content: str) -> tuple[str, str]:
         path = rest.strip()
 
     return name, path
+
+
+def _parse_skill_allowed_tools(content: str) -> tuple[str, ...]:
+    """Return the tool names a skill message's header declares.
+
+    The ``allowed-tools`` field of the ``[SKILL]`` header, normalized
+    to a sorted tuple of pin names (management tools excluded, as in
+    :func:`_parse_allowed_tools`).  Empty when the message declares
+    none (or carries no such field, as in messages written before it
+    was recorded): such a message pins nothing on its own strength.
+    """
+    prefix = _skills_marker_prefix()
+    header = content.splitlines()[0] if content else ""
+    if not header.startswith(prefix):
+        return ()
+    _, separator, rest = header.partition(" allowed-tools=")
+    if not separator:
+        return ()
+    raw = rest.split(" hooks_sha256=", 1)[0].strip()
+    return tuple(sorted(set(_parse_allowed_tools(raw))))
 
 
 def _parse_skill_hooks_digest(content: str) -> str:

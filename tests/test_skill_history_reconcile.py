@@ -280,6 +280,65 @@ def test_reconcile_refreshes_hooks_when_activation_digest_changes(
         assert "echo new" in json.dumps(registered)
 
 
+def test_reconcile_refreshes_pins_when_only_allowed_tools_change(
+    tmp_path: Path,
+) -> None:
+    """A re-activation changing only allowed-tools replaces the pins.
+
+    The hooks digest is identical for both activations (the skill is
+    hook-free), so a digest-only freshness check adopts the stale
+    registration: the worker keeps the old tool pinned and the newly
+    required tool stays unpinned, free to be auto-unloaded during
+    skill execution.  Reconciliation must compare the full activation
+    metadata -- the ``allowed-tools`` declaration as well as the hooks
+    digest -- and rebuild the registration from the new activation.
+    """
+    skill_dir = _write_skill(
+        tmp_path,
+        "skill-a",
+        name="skill-a",
+        allowed_tools="old_tool",
+    )
+    first = [_skill_message("skill-a", skill_dir)]
+
+    with bind_session_selection_context(_room("room-a")):
+        assert skill_history.reconcile_active_skills_from_messages(first) == ["skill-a"]
+        assert is_tool_pinned("old_tool")
+        assert not is_tool_pinned("new_tool")
+        first_fingerprint = skill_history.active_skills()["skill-a"][
+            "activation_allowed_tools"
+        ]
+        assert first_fingerprint == ["old_tool"]
+
+        # Cleared and re-activated in the parent after editing only
+        # allowed-tools: the worker receives only the replacement
+        # history, with a freshly formatted activation message.
+        _write_skill(
+            tmp_path,
+            "skill-a",
+            name="skill-a",
+            allowed_tools="new_tool",
+        )
+        second = [_skill_message("skill-a", skill_dir)]
+        assert second != first
+
+        assert skill_history.reconcile_active_skills_from_messages(second) == [
+            "skill-a"
+        ]
+        assert is_tool_pinned("new_tool")
+        assert not is_tool_pinned("old_tool")
+        assert skill_history.active_skills()["skill-a"]["activation_allowed_tools"] == [
+            "new_tool"
+        ]
+
+        # A further reconcile with the same activation is a no-op.
+        assert skill_history.reconcile_active_skills_from_messages(second) == [
+            "skill-a"
+        ]
+        assert is_tool_pinned("new_tool")
+        assert not is_tool_pinned("old_tool")
+
+
 def test_reconcile_latest_activation_wins_over_earlier_duplicate(
     tmp_path: Path,
 ) -> None:
