@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Changed
+
+- Raise the minimum `llmcapa` version to the latest published release, `0.6.12`.
+
 ## [0.8.11] - 2026-12-06
 
 ### Added
