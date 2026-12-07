@@ -29,6 +29,13 @@ hook timeout in its worker thread.  Secret (password) answers are
 never logged or emitted here -- only the question leaves the process,
 and tool arguments are secret-masked and size-bounded before an
 event is built.
+
+The run is also bound as the hooks engine's event observer for its
+turn: engine events fired while the turn runs (SubagentStart /
+SubagentStop, PreCompact, Notification, the tool events, ...) are
+mirrored as CUSTOM events named ``hook_event``.  They are
+observations only -- the engine's plugin hooks and the AG-UI
+PreToolUse decision round trip are separate mechanisms.
 """
 
 from __future__ import annotations
@@ -197,6 +204,29 @@ class AguiRun:
                 "protocolVersion": "1.0",
             }
         )
+
+    def on_hook_event(
+        self,
+        event_name: str,
+        tool_name: str | None = None,
+        extra: dict[str, Any] | None = None,
+    ) -> None:
+        """Bridge one hooks-engine event into this run's stream.
+
+        Bound as the engine's event observer for the run's turn.
+        The events are observations only (the engine's own plugin
+        hooks and the PreToolUse decision round trip are separate
+        mechanisms); an open text message is left open, since the
+        turn continues past most of them.
+        """
+        value: dict[str, Any] = {"kind": "hook_event", "event": str(event_name)}
+        if tool_name:
+            value["toolName"] = str(tool_name)
+        if isinstance(extra, dict):
+            message = extra.get("message")
+            if isinstance(message, str) and message:
+                value["message"] = bound_display_text(message, max_chars=500)
+        self._emit({"type": "CUSTOM", "name": "hook_event", "value": value})
 
     def emit_run_finished(self, *, outcome: str, result: str = "") -> None:
         self.close_open_message()

@@ -1043,11 +1043,13 @@ def main() -> int:
         # Avoid double-inject if a later path pulls the SessionStart stash.
         take_pending_session_hook_texts()
         _hooks = load_hooks_registry(get_default_registry_path())
-        if _hooks:
-            _setup_results = _run_cli_hook(fire_event, "Setup", _hooks)
-            inject_hook_context(
-                messages, _setup_results, event_name="Setup", replace_event=False
-            )
+        # Fire even with an empty registry so a bound event observer
+        # sees the event; with no matching hooks this returns [] and
+        # the context injection below is a no-op.
+        _setup_results = _run_cli_hook(fire_event, "Setup", _hooks)
+        inject_hook_context(
+            messages, _setup_results, event_name="Setup", replace_event=False
+        )
     except Exception:
         pass
     checkpoint("session_hooks_complete")
@@ -1905,8 +1907,9 @@ def main() -> int:
 
             _run_cli_hook(fire_stop)
             _hooks = load_hooks_registry(get_default_registry_path())
-            if _hooks:
-                _run_cli_hook(fire_event, "SessionEnd", _hooks)
+            # Fire even with an empty registry so a bound event
+            # observer sees the event.
+            _run_cli_hook(fire_event, "SessionEnd", _hooks)
         except Exception:
             pass
         # Keep the active SQLite session searchable after the CLI exits.  Use

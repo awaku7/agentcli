@@ -619,6 +619,13 @@ def attempt_structured_compaction(
     first_kept_message: dict[str, Any] | None = None,
 ) -> StructuredCompactionOutcome:
     """Generate, validate, and atomically persist one structured source window."""
+    try:
+        from ..hooks_engine import fire_pre_compact
+
+        fire_pre_compact()
+    except Exception:
+        # The PreCompact hook must never block or break compaction.
+        pass
     from .observability.bootstrap import get_observability_backend
 
     backend = get_observability_backend()

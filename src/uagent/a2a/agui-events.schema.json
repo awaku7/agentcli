@@ -76,6 +76,77 @@
       ],
       "type": "object"
     },
+    "HookEventCustomEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "metadata": {
+          "additionalProperties": true,
+          "properties": {
+            "seq": {
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
+        "name": {
+          "const": "hook_event"
+        },
+        "timestamp": {
+          "type": "integer"
+        },
+        "type": {
+          "const": "CUSTOM"
+        },
+        "value": {
+          "$ref": "#/$defs/HookEventValue"
+        }
+      },
+      "required": [
+        "type",
+        "name",
+        "value",
+        "timestamp",
+        "metadata"
+      ],
+      "type": "object"
+    },
+    "HookEventValue": {
+      "additionalProperties": false,
+      "properties": {
+        "event": {
+          "enum": [
+            "SessionStart",
+            "Setup",
+            "SessionEnd",
+            "UserPromptSubmit",
+            "PreToolUse",
+            "PostToolUse",
+            "PostToolUseFailure",
+            "PostToolBatch",
+            "Notification",
+            "PreCompact",
+            "SubagentStart",
+            "SubagentStop",
+            "Stop",
+            "StopFailure"
+          ]
+        },
+        "kind": {
+          "const": "hook_event"
+        },
+        "message": {
+          "type": "string"
+        },
+        "toolName": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "event"
+      ],
+      "type": "object"
+    },
     "HumanAskCustomEvent": {
       "additionalProperties": false,
       "properties": {
@@ -642,6 +713,9 @@
     },
     {
       "$ref": "#/$defs/HookCustomEvent"
+    },
+    {
+      "$ref": "#/$defs/HookEventCustomEvent"
     }
   ],
   "title": "UAG AG-UI event stream"

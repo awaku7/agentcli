@@ -753,8 +753,10 @@ def _fire_tool_hooks(event: str, tool_name: str) -> None:
 
         registry_path = get_default_registry_path()
         hooks = load_hooks_registry(registry_path)
-        if hooks:
-            fire_tool_event(event, hooks, tool_name=tool_name)
+        # Fire even with an empty registry: fire_tool_event also
+        # notifies the bound event observer (the AG-UI bridge), which
+        # must see tool events whether or not plugin hooks exist.
+        fire_tool_event(event, hooks, tool_name=tool_name)
     except Exception:
         pass
 

@@ -2,6 +2,14 @@
 
 Supports loading hooks from registry, event matching, and executing
 command-type hooks. Designed to integrate with runtime lifecycle.
+
+Events fired through :func:`fire_event` / :func:`fire_tool_event`
+are also reported to an optional bound observer (see
+:func:`bind_hook_event_observer`): a pure notification tap that
+never affects hook execution.  The AG-UI endpoint binds its run as
+the observer so engine lifecycle events (SubagentStart, PreCompact,
+Notification, ...) reach the client alongside the run's other
+events.
 """
 
 from __future__ import annotations
@@ -10,8 +18,10 @@ import json
 import os
 import re
 import subprocess
+from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 from .utils.paths import get_state_dir
 
@@ -30,6 +40,49 @@ MCP_TOOL_TYPE = "mcp_tool"
 PROMPT_TYPE = "prompt"
 AGENT_TYPE = "agent"
 SUPPORTED_TYPES = {COMMAND_TYPE, HTTP_TYPE, MCP_TOOL_TYPE, PROMPT_TYPE, AGENT_TYPE}
+
+
+# ---------------------------------------------------------------------------
+# Event observer (notification tap; never affects hook execution)
+# ---------------------------------------------------------------------------
+
+_EVENT_OBSERVER: ContextVar[Any] = ContextVar(
+    "uagent_hook_event_observer", default=None
+)
+
+
+@contextmanager
+def bind_hook_event_observer(observer: Any) -> Iterator[None]:
+    """Bind a hook-event observer for this scope.
+
+    The observer is a callable ``(event_name, tool_name, extra)``
+    invoked for every event fired through :func:`fire_event` /
+    :func:`fire_tool_event` while bound, whether or not any plugin
+    hook is registered for the event.  ``extra`` carries small
+    event-specific fields (for example the Notification message).
+    """
+    token = _EVENT_OBSERVER.set(observer)
+    try:
+        yield
+    finally:
+        _EVENT_OBSERVER.reset(token)
+
+
+def _notify_hook_event_observer(
+    event_name: str,
+    *,
+    tool_name: str | None = None,
+    extra: dict[str, Any] | None = None,
+) -> None:
+    observer = _EVENT_OBSERVER.get()
+    if observer is None:
+        return
+    try:
+        observer(event_name, tool_name, extra)
+    except Exception:
+        # An observer must never break hook execution or the code
+        # path that fired the event.
+        pass
 
 
 # ---------------------------------------------------------------------------
@@ -437,14 +490,20 @@ def fire_event(
     tool_name: str | None = None,
     timeout_ms: int = DEFAULT_HOOK_TIMEOUT_MS,
     stdin_data: str | None = None,
+    observer_extra: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """Fire an event, executing all matching hooks.
 
     Args:
         stdin_data: Optional stdin text for command hooks (JSON string).
+        observer_extra: Small event-specific fields handed only to
+            the bound event observer (see
+            :func:`bind_hook_event_observer`); plugin hooks receive
+            ``stdin_data`` as usual.
 
     Returns list of execution results.
     """
+    _notify_hook_event_observer(event_name, tool_name=tool_name, extra=observer_extra)
     if isinstance(hooks, dict) and isinstance(hooks.get("hooks"), dict):
         hooks = hooks["hooks"]
     matching = find_matching_hooks(event_name, hooks, tool_name=tool_name)
@@ -688,6 +747,7 @@ def fire_tool_event(
     When stdin_data is omitted, a Claude-compatible JSON payload is built
     from tool_name/args/result/error.
     """
+    _notify_hook_event_observer(event_name, tool_name=tool_name or None)
     matching = find_matching_hooks(event_name, hooks, tool_name=tool_name)
     if not matching:
         return []
@@ -1136,3 +1196,40 @@ def fire_stop_failure(
     """Fire StopFailure event. Call on API/execution errors."""
     hooks = load_hooks_registry(registry_path)
     return fire_event("StopFailure", hooks)
+
+
+def fire_pre_compact(
+    registry_path: str | None = None,
+) -> list[dict[str, Any]]:
+    """Fire PreCompact event. Call just before a context compaction runs."""
+    hooks = load_hooks_registry(registry_path)
+    return fire_event("PreCompact", hooks)
+
+
+def fire_notification(
+    message: str = "",
+    *,
+    kind: str = "",
+    registry_path: str | None = None,
+) -> list[dict[str, Any]]:
+    """Fire Notification event: the agent is waiting for a human.
+
+    Call when an ask (a plain question or a tool confirmation) has
+    been presented and the turn blocks for the answer.  ``kind`` is
+    "approval" for a tool confirmation, "question" otherwise.
+    """
+    hooks = load_hooks_registry(registry_path)
+    stdin_data = json.dumps(
+        {
+            "hook_event_name": "Notification",
+            "message": message,
+            "kind": kind,
+        },
+        ensure_ascii=False,
+    )
+    return fire_event(
+        "Notification",
+        hooks,
+        stdin_data=stdin_data,
+        observer_extra={"message": message, "kind": kind},
+    )

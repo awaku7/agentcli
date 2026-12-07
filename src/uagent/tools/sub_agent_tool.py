@@ -2692,8 +2692,9 @@ def run_tool(
             )
 
             _hooks = load_hooks_registry(get_default_registry_path())
-            if _hooks:
-                fire_event("SubagentStart", _hooks)
+            # Fire even with an empty registry so the bound event
+            # observer (the AG-UI bridge) sees the lifecycle event.
+            fire_event("SubagentStart", _hooks)
         except Exception:
             pass
 
@@ -2737,8 +2738,9 @@ def run_tool(
         )
 
         _hooks = load_hooks_registry(get_default_registry_path())
-        if _hooks:
-            fire_event("SubagentStop", _hooks)
+        # Fire even with an empty registry so the bound event
+        # observer (the AG-UI bridge) sees the lifecycle event.
+        fire_event("SubagentStop", _hooks)
     except Exception:
         pass
 
