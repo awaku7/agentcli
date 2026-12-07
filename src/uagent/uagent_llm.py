@@ -1241,13 +1241,6 @@ def _execute_round_tools(ctx: _RoundContext) -> _RoundOutcome:
         if _tool_calls_include_name(ctx.tool_calls_list, "tool_catalog"):
             clear_general_tool_loop_streaks()
 
-        _rs_break = (
-            _RS_BREAK,
-            ctx.client,
-            ctx.gemini_cache_name,
-            ctx.empty_no_tool_rounds,
-            ctx.assistant_text,
-        )
         blocked, blocked_name, blocked_count = check_mgmt_tool_loop(ctx.tool_calls_list)
         if blocked:
             _block_tool_loop(
@@ -1263,7 +1256,7 @@ def _execute_round_tools(ctx: _RoundContext) -> _RoundOutcome:
                 )
                 % {"name": blocked_name, "n": blocked_count},
             )
-            return _rs_break
+            return _round_outcome(ctx, _RS_BREAK, ctx.assistant_text)
 
         # Exact tool+argument repeats are the narrowest loop signal.
         blocked, blocked_name, blocked_count = check_general_tool_loop(fresh_tool_calls)
@@ -1281,7 +1274,7 @@ def _execute_round_tools(ctx: _RoundContext) -> _RoundOutcome:
                 )
                 % {"name": blocked_name, "n": blocked_count},
             )
-            return _rs_break
+            return _round_outcome(ctx, _RS_BREAK, ctx.assistant_text)
 
         # Match short, exact cycles such as search_web -> read_file repeated
         # three times. Only digests are retained; argument values are not logged.
@@ -1308,7 +1301,7 @@ def _execute_round_tools(ctx: _RoundContext) -> _RoundOutcome:
                     "n": cycle_rounds,
                 },
             )
-            return _rs_break
+            return _round_outcome(ctx, _RS_BREAK, ctx.assistant_text)
 
         # A per-tool-name streak is a secondary guard for varying arguments.
         # Mixed-tool rounds reset it; UAGENT_MAX_TOOL_ROUNDS remains the final
@@ -1329,7 +1322,7 @@ def _execute_round_tools(ctx: _RoundContext) -> _RoundOutcome:
                 )
                 % {"name": blocked_name, "n": blocked_count},
             )
-            return _rs_break
+            return _round_outcome(ctx, _RS_BREAK, ctx.assistant_text)
 
     elif not ctx.judgment_mode:
         # A no-tool response breaks every consecutive-tool loop signal.
