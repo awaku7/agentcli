@@ -24,6 +24,7 @@ from uagent.llm_flow_helpers import (
     tool_event_sink,
 )
 from uagent.runtime import display_channel
+from uagent.runtime.identity_context import external_interrupt_owner
 
 # Assembled dynamically: a credential-shaped literal in this file
 # would be redacted on write and the masking assertion below would
@@ -67,11 +68,14 @@ def _fake_run_once(*, user_text, task_id, history=None):
     )
 
     # human_ask, driven through the same core state the tool uses.
+    # The tool publishes the bound external-interrupt owner (this
+    # run) with the ask, so the watcher can verify ownership.
     ask_queue: queue.Queue = queue.Queue()
     core_mod.human_ask_queue = ask_queue
     core_mod.human_ask_message = "Proceed with the plan?"
     core_mod.human_ask_choices = ["yes", "no"]
     core_mod.human_ask_is_password = False
+    core_mod.human_ask_owner = external_interrupt_owner()
     core_mod.human_ask_active = True
     try:
         answer = ask_queue.get(timeout=20)
@@ -82,6 +86,7 @@ def _fake_run_once(*, user_text, task_id, history=None):
         core_mod.human_ask_queue = None
         core_mod.human_ask_message = ""
         core_mod.human_ask_choices = []
+        core_mod.human_ask_owner = None
 
     channel.post_stream(
         display_channel.StreamDelta(text=f"world ({answer})", kind="answer")
@@ -448,12 +453,15 @@ def test_tool_args_are_bounded_and_stay_valid_json():
     assert len(args_event["delta"]) < 1500
 
 
-def _set_ask_state(*, active, ask_queue=None, message="", choices=(), secret=False):
+def _set_ask_state(
+    *, active, ask_queue=None, message="", choices=(), secret=False, owner=None
+):
     setattr(core_mod, "human_ask_active", active)
     setattr(core_mod, "human_ask_queue", ask_queue)
     setattr(core_mod, "human_ask_message", message)
     setattr(core_mod, "human_ask_choices", list(choices))
     setattr(core_mod, "human_ask_is_password", secret)
+    setattr(core_mod, "human_ask_owner", owner)
 
 
 def _clear_ask_state():
@@ -469,14 +477,16 @@ def test_watcher_distinguishes_successive_asks_without_inactive_gap():
     first_queue: queue.Queue = queue.Queue()
     second_queue: queue.Queue = queue.Queue()
     try:
-        _set_ask_state(active=True, ask_queue=first_queue, message="first?")
+        _set_ask_state(active=True, ask_queue=first_queue, message="first?", owner=run)
         watcher._poll_once(core_mod)
         first_ask = run.pending_ask
         assert first_ask is not None and first_ask["message"] == "first?"
 
         # The first ask is answered elsewhere and a second ask starts
         # without the active flag ever dropping between polls.
-        _set_ask_state(active=True, ask_queue=second_queue, message="second?")
+        _set_ask_state(
+            active=True, ask_queue=second_queue, message="second?", owner=run
+        )
         watcher._poll_once(core_mod)
         second_ask = run.pending_ask
         assert second_ask is not None and second_ask["message"] == "second?"
@@ -500,7 +510,7 @@ def test_watcher_ignores_questions_until_the_run_is_executing():
     watcher = HumanAskWatcher(run, poll_interval=0.01)
     ask_queue: queue.Queue = queue.Queue()
     try:
-        _set_ask_state(active=True, ask_queue=ask_queue, message="whose?")
+        _set_ask_state(active=True, ask_queue=ask_queue, message="whose?", owner=run)
         watcher._poll_once(core_mod)
         # The run has produced no activity of its own, so the waiting
         # question belongs to another task and is not mirrored.
@@ -512,6 +522,45 @@ def test_watcher_ignores_questions_until_the_run_is_executing():
         watcher._poll_once(core_mod)
         assert run.pending_ask is not None
         assert run.pending_ask["message"] == "whose?"
+    finally:
+        _clear_ask_state()
+
+
+def test_watcher_never_adopts_another_executing_runs_question():
+    from uagent.a2a.agui import AguiRun, HumanAskWatcher
+
+    owner_run = AguiRun(run_id="r-owner", thread_id="t", task_id="task-a")
+    other_run = AguiRun(run_id="r-other", thread_id="t", task_id="task-b")
+    # Both runs are executing at the same time (concurrency > 1), so
+    # the is_executing check alone cannot tell their asks apart.
+    owner_run.on_stream_delta("working", "answer")
+    other_run.on_stream_delta("working too", "answer")
+    owner_watcher = HumanAskWatcher(owner_run, poll_interval=0.01)
+    other_watcher = HumanAskWatcher(other_run, poll_interval=0.01)
+    ask_queue: queue.Queue = queue.Queue()
+    try:
+        _set_ask_state(
+            active=True, ask_queue=ask_queue, message="mine?", owner=owner_run
+        )
+        other_watcher._poll_once(core_mod)
+        # The other run must not present this ask as its own: its
+        # client's answer would land in the owner's queue and
+        # authorize the owner's confirmation.
+        assert other_run.pending_ask is None
+        events = other_run.buffer.wait_events(0, timeout=0.1)
+        assert not any(e["type"] == "CUSTOM" for e in events)
+
+        owner_watcher._poll_once(core_mod)
+        ask = owner_run.pending_ask
+        assert ask is not None and ask["message"] == "mine?"
+        assert owner_run.deliver_answer(ask["askId"], "yes") is True
+        assert ask_queue.get_nowait() == "yes"
+
+        # An ask with no registered owner is nobody's approval: an
+        # executing run leaves it alone as well.
+        _set_ask_state(active=True, ask_queue=ask_queue, message="unowned?")
+        owner_watcher._poll_once(core_mod)
+        assert owner_run.pending_ask is None
     finally:
         _clear_ask_state()
 
@@ -602,6 +651,7 @@ def test_watcher_marks_tool_confirmations_as_approvals():
             ask_queue=ask_queue,
             message="Allow the side-effecting tool 'delete_file' to run?",
             choices=["yes", "no"],
+            owner=run,
         )
         setattr(
             core_mod,
@@ -634,7 +684,7 @@ def test_watcher_marks_plain_questions_as_questions():
     watcher = HumanAskWatcher(run, poll_interval=0.01)
     ask_queue: queue.Queue = queue.Queue()
     try:
-        _set_ask_state(active=True, ask_queue=ask_queue, message="Proceed?")
+        _set_ask_state(active=True, ask_queue=ask_queue, message="Proceed?", owner=run)
         watcher._poll_once(core_mod)
         events = run.buffer.wait_events(0, timeout=0.1)
         custom = next(e for e in events if e["type"] == "CUSTOM")

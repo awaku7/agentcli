@@ -1322,7 +1322,7 @@ def build_app(
                 with (
                     bind_stream_relay(channel),
                     bind_tool_event_sink(run.on_tool_event),
-                    bind_external_interrupt(),
+                    bind_external_interrupt(run),
                 ):
                     await _execute_task(task_id, user_text)
             except asyncio.CancelledError:

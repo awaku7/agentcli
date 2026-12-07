@@ -275,10 +275,13 @@ _CURRENT_TURN: ContextVar[TurnContext | None] = ContextVar(
 _EXTERNAL_INTERRUPT: ContextVar[bool] = ContextVar(
     "uagent_external_interrupt", default=False
 )
+_EXTERNAL_INTERRUPT_OWNER: ContextVar[Any] = ContextVar(
+    "uagent_external_interrupt_owner", default=None
+)
 
 
 @contextmanager
-def bind_external_interrupt() -> Iterator[None]:
+def bind_external_interrupt(owner: Any = None) -> Iterator[None]:
     """Mark this scope as having an external interrupt responder.
 
     Some entry points deny human-in-the-loop prompts at once because
@@ -289,17 +292,31 @@ def bind_external_interrupt() -> Iterator[None]:
     binds this for the duration of the turn so those prompts take
     their normal ask path instead of the immediate denial.  An
     unanswered prompt still fails closed on its own timeout.
+
+    ``owner`` is an opaque token identifying the responder (the
+    AG-UI endpoint passes its run object).  The human_ask tool
+    publishes it with the ask it registers, so a frontend mirroring
+    the process-global ask state can tell which responder the ask
+    belongs to and never present — or accept an answer for — another
+    responder's ask.
     """
     token = _EXTERNAL_INTERRUPT.set(True)
+    owner_token = _EXTERNAL_INTERRUPT_OWNER.set(owner)
     try:
         yield
     finally:
         _EXTERNAL_INTERRUPT.reset(token)
+        _EXTERNAL_INTERRUPT_OWNER.reset(owner_token)
 
 
 def external_interrupt_bound() -> bool:
     """Whether an external interrupt responder is bound here."""
     return bool(_EXTERNAL_INTERRUPT.get())
+
+
+def external_interrupt_owner() -> Any:
+    """The owner token bound by :func:`bind_external_interrupt`."""
+    return _EXTERNAL_INTERRUPT_OWNER.get()
 
 
 def get_current_identity_context() -> IdentityContext | None:

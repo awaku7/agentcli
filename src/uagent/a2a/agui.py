@@ -492,6 +492,12 @@ class HumanAskWatcher(threading.Thread):
       executing (see :attr:`AguiRun.is_executing`), so a run queued
       behind the concurrency semaphore never adopts another task's
       question.
+    - The ask's registered owner must be this run.  With a
+      concurrency limit above one, two runs can be executing at the
+      same time; the owner token the asking turn published with the
+      ask (see :func:`bind_external_interrupt`) is what tells them
+      apart, so one run's client can never answer — and thereby
+      authorize — another run's confirmation.
     - The emitted ask captures its queue; the answer endpoint
       delivers into that exact queue (see
       :meth:`AguiRun.deliver_answer`).  The answer text itself is
@@ -537,6 +543,13 @@ class HumanAskWatcher(threading.Thread):
             # The waiting question belongs to another task; leave it
             # unseen so this run's own later question (a different
             # queue object) is still picked up.
+            return
+        if getattr(core_mod, "human_ask_owner", None) is not self._run:
+            # The waiting question was registered by a different run
+            # (or by no AG-UI run at all): another run executing at
+            # the same time must not present it as its own approval,
+            # because its client's answer would land in this queue.
+            # Leave it unseen, exactly like the queued-run case.
             return
         self._seen_queue = queue
         confirmation = getattr(core_mod, "human_ask_confirmation", None)

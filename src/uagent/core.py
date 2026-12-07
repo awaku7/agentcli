@@ -60,6 +60,13 @@ human_ask_choices: list[str] = []
 # callback so frontends mirroring the ask state can present the
 # prompt as a tool approval.
 human_ask_confirmation: dict | None = None
+# The external-interrupt owner token of the turn that registered the
+# pending ask (the AG-UI run object for AG-UI asks; None when no
+# responder was bound).  Set inside the same serialized registration
+# as the ask queue, so frontends mirroring the ask state can verify
+# the ask belongs to their own run before presenting it or accepting
+# an answer for it.
+human_ask_owner = None  # type: ignore[assignment]
 human_ask_prompt = ""
 human_ask_multiline_active = False
 status_lock = threading.RLock()

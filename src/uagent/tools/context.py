@@ -58,6 +58,7 @@ class ToolCallbacks:
     human_ask_set_message: Optional[Callable[[str], None]] = None
     human_ask_set_choices: Optional[Callable[[list], None]] = None
     human_ask_set_confirmation: Optional[Callable[[Any], None]] = None
+    human_ask_set_owner: Optional[Callable[[Any], None]] = None
 
     # Auto-pilot mode detection
     is_auto_pilot_active: Optional[Callable[[], bool]] = None
