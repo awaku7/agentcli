@@ -430,6 +430,87 @@ def test_skills_load_without_executable_hooks_needs_no_confirmation(
 
 
 # ---------------------------------------------------------------------------
+# APM apply path: executable hooks require confirmation
+# ---------------------------------------------------------------------------
+
+
+def _write_apm_skill(
+    base: Path,
+    *,
+    name: str = "skill-a",
+    hooks_yaml: str = _HOOK_YAML,
+) -> Path:
+    skill_dir = base / "apm_modules" / "pkg" / ".apm" / "skills" / name
+    skill_dir.mkdir(parents=True, exist_ok=True)
+    lines = ["---", f"name: {name}", "description: test skill"]
+    if hooks_yaml:
+        lines.append("hooks:")
+        lines.extend(f"  {line}" if line else line for line in hooks_yaml.splitlines())
+    lines.append("---")
+    lines.append("Do the thing.")
+    (skill_dir / "SKILL.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return skill_dir
+
+
+def _apm_use(tmp_path: Path, messages: list, monkeypatch, reply: str):
+    from uagent.tools import human_ask_tool, skills_apm_tool
+
+    monkeypatch.setattr(skills_apm_tool, "_apm_dir", str(tmp_path))
+    monkeypatch.setattr(
+        human_ask_tool,
+        "run_tool",
+        lambda args: json.dumps({"user_reply": reply}),
+    )
+    return skills_apm_tool.handle_cmd_apm(
+        "use skill-a", messages_ref=messages, core=_core()
+    )
+
+
+def test_apm_use_executable_hooks_without_confirmation_applies_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _write_apm_skill(tmp_path)
+    messages: list = []
+
+    result = _apm_use(tmp_path, messages, monkeypatch, "c")
+
+    assert result.run_llm is False
+    assert messages == []
+    assert skill_history.active_skills() == {}
+    assert hooks_engine.registered_skill_hooks() == {}
+
+
+def test_apm_use_executable_hooks_with_confirmation_registers_hooks(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _write_apm_skill(tmp_path)
+    messages: list = []
+
+    result = _apm_use(tmp_path, messages, monkeypatch, "y")
+
+    assert result.run_llm is True
+    assert len(messages) == 1
+    assert set(skill_history.active_skills()) == {"skill-a"}
+    results = _fire_stop(str(tmp_path / "none.json"))
+    assert len(results) == 1
+    assert "skill-a stop hook" in results[0].get("stdout", "")
+
+
+def test_apm_use_without_executable_hooks_needs_no_confirmation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _write_apm_skill(tmp_path, hooks_yaml="")
+    messages: list = []
+
+    # Even a "cancel" reply is never consulted: no executable hooks.
+    result = _apm_use(tmp_path, messages, monkeypatch, "c")
+
+    assert result.run_llm is True
+    assert len(messages) == 1
+    assert hooks_engine.registered_skill_hooks() == {}
+
+
+# ---------------------------------------------------------------------------
 # Session switch clears the skill-hook overlay
 # ---------------------------------------------------------------------------
 

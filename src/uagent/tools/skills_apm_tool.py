@@ -198,6 +198,70 @@ def _handle_apm_list(arg: str, **kwargs: Any) -> Any:
     return CommandResult()
 
 
+def _hooks_are_executable(hooks: Any) -> bool:
+    """True when a frontmatter ``hooks`` definition can execute something.
+
+    Shares the classification with the ``skills_load`` tool policy: only
+    ``command`` / ``http`` / ``mcp_tool`` hooks execute; prompt/agent
+    hooks do not count.
+    """
+    try:
+        from .tool_policy import _skill_hooks_are_executable
+
+        return _skill_hooks_are_executable(hooks)
+    except Exception:
+        return False
+
+
+def _confirm_executable_hooks(name: str, skill_dir: str, hooks: Any) -> bool:
+    """Ask the host to confirm activating a skill's executable hooks.
+
+    This command path does not go through the tool dispatcher, so the
+    ``skills_load`` policy confirmation never runs for it; ask here
+    instead, before any hook is registered. Fail closed: an error, a
+    skipped ask (non-interactive / auto-pilot), or any reply other than
+    y/yes means the hooks are not confirmed.
+    """
+    import json
+
+    events = sorted(str(e) for e in hooks.keys()) if isinstance(hooks, dict) else []
+    try:
+        from .human_ask_tool import run_tool as human_ask
+
+        confirm_msg = _(
+            "msg.confirm_executable_hooks",
+            default=(
+                "This APM skill declares executable hooks that will run "
+                "on later events (command / http / mcp_tool).\n\n"
+                "Name: {name}\n"
+                "Path: {path}\n"
+                "Hook events: {events}\n\n"
+                "Activate this skill and its hooks? Enter y to run, or c to cancel."
+            ),
+        ).format(
+            name=name,
+            path=os.path.abspath(skill_dir),
+            events=", ".join(events),
+        )
+        conf_json = human_ask({"message": confirm_msg})
+        conf = conf_json if isinstance(conf_json, dict) else json.loads(conf_json)
+    except Exception:
+        return False
+    if isinstance(conf, dict) and isinstance(conf.get("d"), dict):
+        # Standard envelope: the reply lives in d.
+        conf = conf["d"]
+    if not isinstance(conf, dict):
+        return False
+    if (
+        conf.get("cancelled")
+        or conf.get("non_interactive_skipped")
+        or conf.get("auto_pilot_skipped")
+    ):
+        return False
+    reply = (conf.get("user_reply") or "").strip().lower()
+    return reply in ("y", "yes")
+
+
 def _handle_apm_use(arg: str, **kwargs: Any) -> Any:
     from ..util_tools import CommandResult
 
@@ -306,6 +370,22 @@ def _handle_apm_use(arg: str, **kwargs: Any) -> Any:
     messages_ref = kwargs.get("messages_ref")
     core = kwargs.get("core")
     if messages_ref is not None:
+        # Activating executable frontmatter hooks needs host
+        # confirmation on this path too: it bypasses the tool
+        # dispatcher, so the skills_load policy check never runs.
+        # Without a confirmation the skill is not applied at all.
+        hooks = doc.frontmatter.get("hooks")
+        if _hooks_are_executable(hooks) and not _confirm_executable_hooks(
+            name, skill_dir, hooks
+        ):
+            print(
+                _(
+                    "msg.hooks_cancelled",
+                    default="[apm] Cancelled: executable hooks of skill {name} were not confirmed.",
+                ).format(name=name)
+            )
+            return CommandResult()
+
         idx = 0
         while idx < len(messages_ref) and messages_ref[idx].get("role") == "system":
             idx += 1
