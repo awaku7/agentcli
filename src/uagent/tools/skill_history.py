@@ -52,6 +52,12 @@ def _new_skill_record(owner: str, key: str) -> dict[str, Any]:
         "path": "",
         "pinned_tools": set(),
         "hooks": False,
+        # True when the record was re-derived from a ``[SKILL]``
+        # message in the conversation history (see
+        # :func:`reconcile_active_skills_from_messages`) rather than
+        # registered by a load in this process.  Only derived records
+        # are released when their message leaves the history.
+        "derived": False,
     }
 
 
@@ -219,6 +225,7 @@ def active_skills() -> dict[str, dict[str, Any]]:
             "path": record["path"],
             "pinned_tools": sorted(record["pinned_tools"]),
             "hooks": bool(record["hooks"]),
+            "derived": bool(record.get("derived")),
         }
         for record in _ACTIVE_SKILLS.values()
     }
@@ -327,6 +334,10 @@ def register_active_skill(
     owner = _current_owner()
     key = _skill_key(name, path)
     record = _record_for(owner, key)
+    # A load in this process is authoritative, not a history mirror:
+    # reconciliation must not release it when no ``[SKILL]`` message
+    # backs it (``skills_load`` inserts none).
+    record["derived"] = False
     if isinstance(name, str) and name.strip():
         record["name"] = name.strip()
     if isinstance(path, str) and path.strip():
@@ -384,6 +395,108 @@ def update_skill_hooks(
         "hooks_registered": hooks_ok,
         "hook_events": hook_events,
     }
+
+
+def reconcile_active_skills_from_messages(
+    messages: list[dict[str, Any]] | None,
+) -> list[str]:
+    """Re-derive the current owner's active skills from *messages*.
+
+    The conversation history is the one record of skill activation
+    that crosses process boundaries: Web turns run in worker
+    processes that never saw the parent process's ``:skills``
+    activation (registrations are process-local), so at turn start
+    the worker rebuilds its registrations from the ``[SKILL]``
+    messages in the history it is about to run with.  Each derived
+    skill is re-registered from its current SKILL.md frontmatter
+    (pins and hooks, via :func:`register_active_skill`); a skill
+    whose file can no longer be read is skipped, never fatal.
+
+    Reconciliation is scoped to the current owner and only governs
+    registrations it derived itself (records marked ``derived``):
+
+    - a derived registration whose message has left the history (the
+      skill was finished where its message was removed) is released;
+    - a registration made directly in this process (an in-turn
+      ``skills_load`` inserts no message) is left untouched;
+    - a derived skill that is already registered is adopted as-is,
+      so when the derived set matches the registered set this is a
+      no-op and hosts sharing the turn path (in-process Web turns)
+      are unaffected.
+
+    No confirmation is asked here.  A ``[SKILL]`` message only enters
+    a history through paths that already confirmed at entry -- the
+    ``:skills`` apply prompt, the APM apply confirmation for
+    executable hooks, or a log written by those paths -- so the
+    history's entries are trusted as already confirmed.
+    """
+    owner = _current_owner()
+    prefix = _skills_marker_prefix()
+    derived: dict[str, tuple[str, str]] = {}
+    for message in messages or []:
+        if not isinstance(message, dict) or message.get("role") != "system":
+            continue
+        content = message.get("content")
+        if not isinstance(content, str) or not content.startswith(prefix):
+            continue
+        name, path = _parse_skill_header(content)
+        if not path:
+            continue
+        key = _skill_key(name, path)
+        if key and key not in derived:
+            derived[key] = (name, path)
+
+    def _is_backed(record: dict[str, Any]) -> bool:
+        if record["key"] in derived:
+            return True
+        if not record["path"]:
+            return False
+        return any(_same_path(record["path"], path) for _name, path in derived.values())
+
+    # Release derived registrations the history no longer backs.
+    for record in list(_ACTIVE_SKILLS.values()):
+        if record["owner"] != owner or not record.get("derived"):
+            continue
+        if not _is_backed(record):
+            unpin_skill_tools(record["key"], owner=owner)
+
+    active: list[str] = []
+    for key, (name, path) in derived.items():
+        record = None
+        for candidate in _ACTIVE_SKILLS.values():
+            if candidate["owner"] != owner:
+                continue
+            if candidate["key"] == key or (
+                candidate["path"] and _same_path(candidate["path"], path)
+            ):
+                record = candidate
+                break
+        if record is not None:
+            # Already registered (by an earlier derivation or directly
+            # in this process): adopt it as history-backed and leave
+            # its pins and hooks exactly as they are.
+            record["derived"] = True
+            active.append(record["key"])
+            continue
+        try:
+            from .agent_skills_shared import load_skill_doc
+
+            doc = load_skill_doc(path)
+        except Exception:
+            # The skill file vanished or no longer parses: skip it; a
+            # stale history entry must not break the turn.
+            continue
+        info = register_active_skill(
+            name=doc.frontmatter.get("name") or name,
+            path=doc.path,
+            allowed_tools=doc.frontmatter.get("allowed-tools"),
+            hooks=doc.frontmatter.get("hooks"),
+        )
+        record = _ACTIVE_SKILLS.get((owner, info["skill"]))
+        if record is not None:
+            record["derived"] = True
+        active.append(info["skill"])
+    return active
 
 
 # ---------------------------------------------------------------------------

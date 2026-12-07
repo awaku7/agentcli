@@ -836,6 +836,22 @@ def run_agent_worker(
             # History/instructions may already be initialized on websocket connect.
             _ensure_room_history_initialized(room)
 
+            # A Web turn may run in a worker process that never saw
+            # the parent process's :skills activation (active-skill
+            # registrations are process-local and do not travel with
+            # the room state). The history is the one activation
+            # record that does cross, so re-derive this room's active
+            # skills from it before any hook can fire for this turn.
+            # Best-effort: a reconcile failure must not break the turn.
+            try:
+                from ..tools.skill_history import (
+                    reconcile_active_skills_from_messages,
+                )
+
+                reconcile_active_skills_from_messages(room.history)
+            except Exception:
+                pass
+
             # UserPromptSubmit: stdin JSON + optional block (skip LLM turn)
             try:
                 from ..hooks_engine import (
