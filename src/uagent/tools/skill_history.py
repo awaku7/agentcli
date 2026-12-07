@@ -601,7 +601,7 @@ def _hooks_digest(hooks: object) -> str:
 
         return _skill_hooks_digest(hooks)
     except Exception:
-        return ""
+        return _NO_HOOKS_DIGEST
 
 
 def _register_engine_skill_hooks(
