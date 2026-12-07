@@ -1,0 +1,182 @@
+"""Conformance of the AG-UI event stream against its schema.
+
+``src/uagent/a2a/agui-events.schema.json`` is the schema's home of
+record (design memo section 13); the uag-sdk repository pins a copy
+for its type generation.  These tests make a server-side event
+shape change fail here first: the recorded fixture stream and a
+live endpoint run are validated event by event, and the event
+kinds no fixture covers (RUN_ERROR, a cancelled finish, an
+approval interrupt) are driven through the run's emitters directly.
+"""
+
+from __future__ import annotations
+
+import json
+import queue
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+_REPO_ROOT = Path(__file__).resolve().parents[1]
+_SCHEMA_PATH = _REPO_ROOT / "src" / "uagent" / "a2a" / "agui-events.schema.json"
+_FIXTURE_PATH = _REPO_ROOT / "tests" / "fixtures" / "agui" / "run-events.jsonl"
+
+
+def _validator():
+    import jsonschema
+
+    schema = json.loads(_SCHEMA_PATH.read_text(encoding="utf-8"))
+    jsonschema.Draft202012Validator.check_schema(schema)
+    return jsonschema.Draft202012Validator(schema)
+
+
+def _assert_conforms(validator, events) -> None:
+    for event in events:
+        errors = list(validator.iter_errors(event))
+        assert not errors, (event.get("type"), [e.message for e in errors])
+
+
+def test_schema_file_is_valid_json_schema():
+    _validator()
+
+
+def test_recorded_fixture_events_conform():
+    events = [
+        json.loads(line)
+        for line in _FIXTURE_PATH.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    assert events
+    _assert_conforms(_validator(), events)
+
+
+def test_emitted_terminal_and_interrupt_events_conform():
+    from uagent.a2a.agui import AguiRun
+
+    validator = _validator()
+
+    error_run = AguiRun(run_id="r-err", thread_id="t", task_id="task")
+    error_run.emit_run_started()
+    error_run.emit_run_error(code="run_failed", message="boom")
+    _assert_conforms(validator, error_run.buffer.wait_events(0, timeout=0.1))
+
+    cancelled_run = AguiRun(run_id="r-cx", thread_id="t", task_id="task")
+    cancelled_run.emit_run_started()
+    cancelled_run.emit_run_finished(outcome="cancelled")
+    _assert_conforms(validator, cancelled_run.buffer.wait_events(0, timeout=0.1))
+
+    approval_run = AguiRun(run_id="r-ap", thread_id="t", task_id="task")
+    approval_run.emit_run_started()
+    approval_run.emit_human_ask(
+        ask_id="a1",
+        message="Allow the side-effecting tool 'delete_file' to run?",
+        choices=["yes", "no"],
+        secret=False,
+        queue=queue.Queue(),
+        approval={"tool": "delete_file", "args": {"path": "old.txt"}},
+    )
+    approval_run.emit_run_finished(outcome="success", result="done")
+    _assert_conforms(validator, approval_run.buffer.wait_events(0, timeout=0.1))
+
+
+async def _allow_auth():
+    return {"subject": "test"}
+
+
+def test_live_endpoint_events_conform(monkeypatch: pytest.MonkeyPatch):
+    from uagent import core as core_mod
+    from uagent.a2a import server
+    from uagent.a2a.task_store import InMemoryTaskStore
+    from uagent.llm_flow_helpers import tool_event_sink
+    from uagent.runtime import display_channel
+    from uagent.runtime.identity_context import external_interrupt_owner
+
+    def fake_run_once(*, user_text, task_id, history=None):
+        channel = display_channel.stream_relay()
+        assert channel is not None
+        channel.post_stream(
+            display_channel.StreamDelta(text="thinking", kind="reasoning")
+        )
+        channel.post_stream(display_channel.StreamDelta(text="Hello ", kind="answer"))
+        assert channel.wait_for_stream_drain(timeout=5.0)
+        sink = tool_event_sink()
+        assert sink is not None
+        sink(
+            {
+                "phase": "start",
+                "name": "read_file",
+                "call_id": "call-1",
+                "args": {"path": "notes.txt"},
+            }
+        )
+        sink(
+            {
+                "phase": "result",
+                "name": "read_file",
+                "call_id": "call-1",
+                "status": "success",
+                "summary": "read 3 lines",
+            }
+        )
+        ask_queue: queue.Queue = queue.Queue()
+        core_mod.human_ask_queue = ask_queue
+        core_mod.human_ask_message = "Proceed with the plan?"
+        core_mod.human_ask_choices = ["yes", "no"]
+        core_mod.human_ask_is_password = False
+        core_mod.human_ask_owner = external_interrupt_owner()
+        core_mod.human_ask_active = True
+        try:
+            answer = ask_queue.get(timeout=20)
+        except queue.Empty:
+            answer = "(no answer)"
+        finally:
+            core_mod.human_ask_active = False
+            core_mod.human_ask_queue = None
+            core_mod.human_ask_message = ""
+            core_mod.human_ask_choices = []
+            core_mod.human_ask_owner = None
+        channel.post_stream(
+            display_channel.StreamDelta(text=f"world ({answer})", kind="answer")
+        )
+        assert channel.wait_for_stream_drain(timeout=5.0)
+        return {"role": "assistant", "content": f"Hello world ({answer})"}, None
+
+    monkeypatch.setenv("UAGENT_A2A_AGUI_ENABLED", "1")
+    monkeypatch.setattr(server, "require_bearer_auth", _allow_auth)
+    monkeypatch.setattr(server, "_build_task_store", InMemoryTaskStore)
+    monkeypatch.setattr(server, "run_once", fake_run_once)
+    app = server.build_app(credential_store=object(), sandbox_required=False)
+    client = TestClient(app)
+
+    events: list[dict] = []
+    run_id = None
+    ask_id = None
+    with client.stream(
+        "POST",
+        "/agui/run",
+        json={
+            "threadId": "schema-thread",
+            "runId": "schema-run",
+            "messages": [{"role": "user", "content": "hi"}],
+        },
+    ) as response:
+        assert response.status_code == 200
+        for line in response.iter_lines():
+            if not line.startswith("data: "):
+                continue
+            event = json.loads(line[len("data: ") :])
+            events.append(event)
+            if event["type"] == "RUN_STARTED":
+                run_id = event["runId"]
+            if event["type"] == "CUSTOM":
+                ask_id = event["value"]["askId"]
+                answered = client.post(
+                    f"/agui/runs/{run_id}/answer",
+                    json={"askId": ask_id, "answer": "yes"},
+                )
+                assert answered.status_code == 200
+            if event["type"] in ("RUN_FINISHED", "RUN_ERROR"):
+                break
+    assert events[-1]["type"] == "RUN_FINISHED"
+    _assert_conforms(_validator(), events)
