@@ -571,13 +571,16 @@ def _restore_session_tools(messages: list[dict[str, Any]]) -> list[str]:
 
 
 def _clear_session_skills() -> None:
-    """Release every active skill's pins/hooks on a session switch.
+    """Release the current owner's active skills on a session switch.
 
-    Skill pins and frontmatter hooks are process-global, so without
-    this the previous session's hooks would keep firing in the loaded
-    session, against its working directory. The loaded session's own
-    skills are not re-registered (the same treatment tool pins already
-    had): loading a skill again re-activates its pins and hooks.
+    Without this the previous session's hooks would keep firing in the
+    loaded session, against its working directory. The release is
+    scoped to the current owner (the Web room bound by the routes
+    around command handling, or the default owner on the CLI): another
+    room's in-flight skills keep their pins and hooks. The loaded
+    session's own skills are not re-registered (the same treatment
+    tool pins already had): loading a skill again re-activates its
+    pins and hooks.
     """
     try:
         from .tools.skill_history import clear_active_skills

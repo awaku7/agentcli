@@ -18,20 +18,35 @@ _ = make_tool_translator(__file__)
 # per-skill breakdown lives in _ACTIVE_SKILLS.
 _ACTIVE_SKILL_PINNED_TOOLS: set[str] = set()
 
-# Per-skill lifecycle records, keyed by skill identity (the frontmatter
-# name, falling back to the skill directory path). Each record holds the
-# tools that skill pinned and whether it registered frontmatter hooks, so
-# finishing one skill leaves the other active skills untouched. Pins made
-# without an identity (legacy callers) live under the anonymous key and
-# are released only by a finish-all.
-_ACTIVE_SKILLS: dict[str, dict[str, Any]] = {}
+# Per-skill lifecycle records, keyed by (owner, skill identity): the
+# skill identity is the frontmatter name, falling back to the skill
+# directory path, and the owner is the host boundary the skill was
+# loaded under (see hooks_engine.current_skill_owner -- a Web room, an
+# A2A session, or the default owner for CLI / ownerless contexts).
+# Each record holds the tools that skill pinned and whether it
+# registered frontmatter hooks, so finishing or clearing one owner's
+# skills leaves the other owners' skills untouched. Pins made without
+# an identity (legacy callers) live under the anonymous key and are
+# released only by a finish-all of the same owner.
+_ACTIVE_SKILLS: dict[tuple[str, str], dict[str, Any]] = {}
 _ANONYMOUS_SKILL_KEY = ""
 
 _MANAGEMENT_TOOLS = {"tool_catalog", "tool_load", "unload_tool"}
 
 
-def _new_skill_record(key: str) -> dict[str, Any]:
+def _current_owner() -> str:
+    """The owner key for skill state in the current execution context."""
+    try:
+        from ..hooks_engine import current_skill_owner
+
+        return current_skill_owner()
+    except Exception:
+        return _ANONYMOUS_SKILL_KEY
+
+
+def _new_skill_record(owner: str, key: str) -> dict[str, Any]:
     return {
+        "owner": owner,
         "key": key,
         "name": "",
         "path": "",
@@ -40,11 +55,11 @@ def _new_skill_record(key: str) -> dict[str, Any]:
     }
 
 
-def _record_for(key: str) -> dict[str, Any]:
-    record = _ACTIVE_SKILLS.get(key)
+def _record_for(owner: str, key: str) -> dict[str, Any]:
+    record = _ACTIVE_SKILLS.get((owner, key))
     if record is None:
-        record = _new_skill_record(key)
-        _ACTIVE_SKILLS[key] = record
+        record = _new_skill_record(owner, key)
+        _ACTIVE_SKILLS[(owner, key)] = record
     return record
 
 
@@ -114,19 +129,21 @@ def _release_record_pins(record: dict[str, Any]) -> list[str]:
 
 
 def pin_skill_tools(
-    allowed_tools: object, *, skill_key: str | None = None
+    allowed_tools: object, *, skill_key: str | None = None, owner: str | None = None
 ) -> list[str]:
     """Pin tools declared by a skill until the skill is finished.
 
-    Pins are tracked per skill (see :func:`register_active_skill`); a
-    re-pin under the same key replaces that skill's earlier pins.
+    Pins are tracked per (owner, skill) (see
+    :func:`register_active_skill`); a re-pin under the same key
+    replaces that skill's earlier pins. *owner* defaults to the
+    current context's owner.
     """
     from ._tool_load_util import pin_tool
 
     key = (
         skill_key if isinstance(skill_key, str) and skill_key else _ANONYMOUS_SKILL_KEY
     )
-    record = _record_for(key)
+    record = _record_for(_current_owner() if owner is None else owner, key)
     _release_record_pins(record)
 
     pinned: list[str] = []
@@ -138,63 +155,87 @@ def pin_skill_tools(
     return pinned
 
 
-def unpin_skill_tools(skill_key: str | None = None) -> list[str]:
-    """Release tool pins created for one skill, or for every skill.
+def unpin_skill_tools(
+    skill_key: str | None = None, *, owner: str | None = None
+) -> list[str]:
+    """Release tool pins created for one skill, or for the owner's skills.
 
-    With *skill_key*, only that skill's pins are released (tools another
-    active skill also pins stay pinned) and only its hooks are
-    unregistered. Without it, all skill pins and hooks are released
-    (the historical behavior).
+    With *skill_key*, only that skill's pins are released (tools
+    another active skill also pins stay pinned — including skills of
+    other owners) and only its hooks are unregistered. Without it,
+    every skill of the owner is released (the historical clear-all,
+    now scoped to the owner: one Web room's session switch or
+    ``:skills clear`` never releases another room's skills). *owner*
+    defaults to the current context's owner.
     """
+    owner_key = _current_owner() if owner is None else owner
     if skill_key is None:
-        from ._tool_load_util import unpin_tool
+        released: list[str] = []
+        for compound in [c for c in _ACTIVE_SKILLS if c[0] == owner_key]:
+            record = _ACTIVE_SKILLS.pop(compound)
+            released.extend(_release_record_pins(record))
+            if record.get("hooks"):
+                _unregister_engine_skill_hooks(record["key"], owner=owner_key)
+        return sorted(released)
 
-        names = sorted(_ACTIVE_SKILL_PINNED_TOOLS)
-        for name in names:
-            unpin_tool(name)
-        _ACTIVE_SKILLS.clear()
-        _ACTIVE_SKILL_PINNED_TOOLS.clear()
-        _clear_engine_skill_hooks()
-        return names
-
-    record = _ACTIVE_SKILLS.pop(skill_key, None)
+    record = _ACTIVE_SKILLS.pop((owner_key, skill_key), None)
     if record is None:
         return []
     released = _release_record_pins(record)
     if record.get("hooks"):
-        _unregister_engine_skill_hooks(skill_key)
+        _unregister_engine_skill_hooks(skill_key, owner=owner_key)
     return released
 
 
 def clear_active_skills() -> list[str]:
-    """Release every active skill's pins and hooks (session reset)."""
+    """Release the current owner's active skills' pins and hooks."""
     return unpin_skill_tools()
 
 
+def clear_all_active_skills() -> list[str]:
+    """Release EVERY owner's active skills (full reset).
+
+    Production clearing is owner-scoped (see :func:`clear_active_skills`);
+    this exists for tests and process-level teardown that must not
+    leave another owner's state behind.
+    """
+    released: list[str] = []
+    for owner in {record["owner"] for record in _ACTIVE_SKILLS.values()}:
+        released.extend(unpin_skill_tools(owner=owner))
+    return sorted(released)
+
+
 def active_skills() -> dict[str, dict[str, Any]]:
-    """Return a snapshot of the active skill records."""
+    """Return a snapshot of the active skill records, keyed by skill key.
+
+    Diagnostic view across all owners (each value carries its
+    ``owner``): when two owners have a skill under the same key, the
+    later record wins in this snapshot.
+    """
     return {
-        key: {
+        record["key"]: {
+            "owner": record["owner"],
             "name": record["name"],
             "path": record["path"],
             "pinned_tools": sorted(record["pinned_tools"]),
             "hooks": bool(record["hooks"]),
         }
-        for key, record in _ACTIVE_SKILLS.items()
+        for record in _ACTIVE_SKILLS.values()
     }
 
 
 def is_skill_runtime_active(*, name: object = None, path: object = None) -> bool:
-    """Return whether a skill has live runtime state (pins/hooks).
+    """Return whether a skill has live runtime state for this owner.
 
     This is distinct from a ``[SKILL]`` message being present in the
     conversation history: a restored history keeps its skill messages
     while its runtime state was cleared on the session switch, and such
     a skill can (and must) be activated again explicitly.
     """
+    owner = _current_owner()
     for candidate in (name, path):
         if isinstance(candidate, str) and candidate.strip():
-            if _find_skill_record(candidate.strip()) is not None:
+            if _find_skill_record(candidate.strip(), owner) is not None:
                 return True
     return False
 
@@ -204,29 +245,22 @@ def is_skill_runtime_active(*, name: object = None, path: object = None) -> bool
 # ---------------------------------------------------------------------------
 
 
-def _register_engine_skill_hooks(key: str, hooks: object, *, root: str) -> bool:
+def _register_engine_skill_hooks(
+    key: str, hooks: object, *, root: str, owner: str
+) -> bool:
     try:
         from ..hooks_engine import register_skill_hooks
 
-        return bool(register_skill_hooks(key, hooks, root=root))
+        return bool(register_skill_hooks(key, hooks, root=root, owner=owner))
     except Exception:
         return False
 
 
-def _unregister_engine_skill_hooks(key: str) -> None:
+def _unregister_engine_skill_hooks(key: str, *, owner: str) -> None:
     try:
         from ..hooks_engine import unregister_skill_hooks
 
-        unregister_skill_hooks(key)
-    except Exception:
-        pass
-
-
-def _clear_engine_skill_hooks() -> None:
-    try:
-        from ..hooks_engine import clear_skill_hooks
-
-        clear_skill_hooks()
+        unregister_skill_hooks(key, owner=owner)
     except Exception:
         pass
 
@@ -245,7 +279,9 @@ def _apply_skill_hooks(record: dict[str, Any], hooks: object) -> tuple[bool, lis
             root = os.path.abspath(record["path"])
         except (OSError, TypeError, ValueError):
             root = record["path"]
-    if key and _register_engine_skill_hooks(key, hooks, root=root):
+    if key and _register_engine_skill_hooks(
+        key, hooks, root=root, owner=record["owner"]
+    ):
         events = sorted(str(e) for e in hooks.keys()) if isinstance(hooks, dict) else []
         print(
             _(
@@ -261,7 +297,7 @@ def _apply_skill_hooks(record: dict[str, Any], hooks: object) -> tuple[bool, lis
     # Invalid (or unidentifiable) definition: drop any hooks an earlier
     # load of this skill registered, warn, and continue without hooks.
     if key:
-        _unregister_engine_skill_hooks(key)
+        _unregister_engine_skill_hooks(key, owner=record["owner"])
     print(
         _(
             "skill.hooks_invalid",
@@ -285,23 +321,25 @@ def register_active_skill(
 
     Re-registering the same skill replaces its pins and hooks. When
     *hooks* is None the skill declares no hooks and any hooks from an
-    earlier load of the same skill are removed.
+    earlier load of the same skill are removed. The record belongs to
+    the current context's owner (see :func:`_current_owner`).
     """
+    owner = _current_owner()
     key = _skill_key(name, path)
-    record = _record_for(key)
+    record = _record_for(owner, key)
     if isinstance(name, str) and name.strip():
         record["name"] = name.strip()
     if isinstance(path, str) and path.strip():
         record["path"] = _canonical_skill_path(path)
 
-    pinned = pin_skill_tools(allowed_tools, skill_key=key)
+    pinned = pin_skill_tools(allowed_tools, skill_key=key, owner=owner)
 
     hook_events: list[str] = []
     hooks_ok = False
     if hooks is not None:
         hooks_ok, hook_events = _apply_skill_hooks(record, hooks)
     elif record.get("hooks"):
-        _unregister_engine_skill_hooks(key)
+        _unregister_engine_skill_hooks(key, owner=owner)
         record["hooks"] = False
 
     return {
@@ -321,10 +359,12 @@ def update_skill_hooks(
     """Update only the hooks of an active skill (pins untouched).
 
     Used by apply paths that insert the skill message themselves and
-    historically did not pin tools (the APM apply path).
+    historically did not pin tools (the APM apply path). The record
+    belongs to the current context's owner.
     """
+    owner = _current_owner()
     key = _skill_key(name, path)
-    record = _record_for(key)
+    record = _record_for(owner, key)
     if isinstance(name, str) and name.strip():
         record["name"] = name.strip()
     if isinstance(path, str) and path.strip():
@@ -335,7 +375,7 @@ def update_skill_hooks(
     if hooks is not None:
         hooks_ok, hook_events = _apply_skill_hooks(record, hooks)
     elif record.get("hooks"):
-        _unregister_engine_skill_hooks(key)
+        _unregister_engine_skill_hooks(key, owner=owner)
         record["hooks"] = False
 
     return {
@@ -393,14 +433,16 @@ def _same_path(a: str, b: str) -> bool:
         return False
 
 
-def _find_skill_record(skill: str) -> dict[str, Any] | None:
-    """Resolve a skill name/path string to its active record, if any."""
+def _find_skill_record(skill: str, owner: str) -> dict[str, Any] | None:
+    """Resolve a skill name/path string to the owner's active record."""
     if not skill:
         return None
-    record = _ACTIVE_SKILLS.get(skill)
+    record = _ACTIVE_SKILLS.get((owner, skill))
     if record is not None:
         return record
     for candidate in _ACTIVE_SKILLS.values():
+        if candidate["owner"] != owner:
+            continue
         if candidate["name"] and candidate["name"] == skill:
             return candidate
         if candidate["path"] and _same_path(candidate["path"], skill):
@@ -430,7 +472,7 @@ def _clear_skill_messages(
 ) -> int:
     """Remove skill messages: one skill's, or all when *skill* is None."""
     prefix = _skills_marker_prefix()
-    record = _find_skill_record(skill) if skill else None
+    record = _find_skill_record(skill, _current_owner()) if skill else None
 
     def _is_target(m: Any) -> bool:
         if not isinstance(m, dict):
@@ -486,7 +528,7 @@ def make_finish_skill_handler(
         if isinstance(skill, str) and skill.strip():
             target = skill.strip()
             removed = _clear_skill_messages(messages_ref, skill=target)
-            record = _find_skill_record(target)
+            record = _find_skill_record(target, _current_owner())
             unpin_skill_tools(record["key"] if record is not None else target)
         else:
             removed = _clear_skill_messages(messages_ref)

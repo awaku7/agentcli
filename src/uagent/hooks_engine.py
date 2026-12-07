@@ -166,14 +166,64 @@ def _annotate_hook_group(
 # ---------------------------------------------------------------------------
 #
 # Skills may declare Claude-style ``hooks`` in their SKILL.md frontmatter.
-# Those definitions live here, in memory only, keyed by skill identity:
-# they are never written into the plugin registry file, and
+# Those definitions live here, in memory only, keyed by (owner, skill
+# identity): they are never written into the plugin registry file, and
 # :func:`load_hooks_registry` merges them into every registry load so all
 # fire sites see them while the owning skill is active.  Unregistering a
 # skill (or clearing the overlay) removes exactly that skill's hooks.
+#
+# The owner key separates skill runtime state between the hosts that
+# share one process — above all the Web UI, where several rooms run in
+# a single process: one room's session switch or skill cleanup must
+# never release another room's pins or hooks, and a room's hooks must
+# only fire in that room.  See :func:`current_skill_owner`.
 
-_SKILL_HOOKS: dict[str, dict[str, Any]] = {}
-_SKILL_HOOK_ROOTS: dict[str, str] = {}
+_SKILL_HOOKS: dict[tuple[str, str], dict[str, Any]] = {}
+_SKILL_HOOK_ROOTS: dict[tuple[str, str], str] = {}
+
+#: Owner key for the single implicit owner (CLI and other ownerless
+#: contexts).  Legacy registrations without an owner land here.
+DEFAULT_SKILL_OWNER = ""
+
+
+def current_skill_owner() -> str:
+    """Resolve the owner key for skill runtime state in this context.
+
+    The key is derived from whichever host boundary the current
+    execution carries:
+
+    - a Web room, from the session-selection context the Web routes
+      bind around command handling (the room object), or from the
+      bound turn context's ``room_id`` — both spell the same key, so a
+      skill registered by a ``:skills`` command and one registered by
+      an in-turn ``skills_load`` call land under the same owner;
+    - an A2A session, from the bound turn context (A2A turns are the
+      isolation unit there; A2A has no session-switch command path);
+    - the default owner everywhere else (CLI, GUI, and any context
+      without a bound boundary), which keeps single-owner hosts
+      behaving exactly as before owner tracking existed.
+    """
+    try:
+        from .util_cmd_session import _SESSION_SELECTION_CONTEXT
+
+        selected = _SESSION_SELECTION_CONTEXT.get()
+    except Exception:
+        selected = None
+    room_id = getattr(selected, "room_id", None)
+    if isinstance(room_id, str) and room_id:
+        return f"web-room:{room_id}"
+    try:
+        from .runtime.identity_context import get_current_turn_context
+
+        turn = get_current_turn_context()
+    except Exception:
+        turn = None
+    if turn is not None:
+        if turn.room_id:
+            return f"web-room:{turn.room_id}"
+        if turn.entry_point == "a2a" and turn.session_id:
+            return f"a2a:{turn.session_id}"
+    return DEFAULT_SKILL_OWNER
 
 
 # Payload fields the executors treat as strings, per hook type.  YAML
@@ -258,6 +308,7 @@ def register_skill_hooks(
     hooks: Any,
     *,
     root: str = "",
+    owner: str | None = None,
 ) -> bool:
     """Register one skill's frontmatter hooks in the in-memory overlay.
 
@@ -265,33 +316,58 @@ def register_skill_hooks(
     Returns False (registering nothing) when the definition is invalid.
     ``root`` is the skill directory, used as the plugin-root analog for
     ``${CLAUDE_PLUGIN_ROOT}`` expansion in the skill's hook commands.
+    ``owner`` is the skill owner key (see :func:`current_skill_owner`);
+    None resolves the current context's owner.
     """
     key = str(skill_key or "").strip()
     if not key:
         return False
     if not validate_skill_hooks(hooks):
         return False
-    _SKILL_HOOKS[key] = copy.deepcopy(hooks)
-    _SKILL_HOOK_ROOTS[key] = str(root or "")
+    owner_key = current_skill_owner() if owner is None else owner
+    _SKILL_HOOKS[(owner_key, key)] = copy.deepcopy(hooks)
+    _SKILL_HOOK_ROOTS[(owner_key, key)] = str(root or "")
     return True
 
 
-def unregister_skill_hooks(skill_key: str) -> bool:
-    """Remove one skill's hooks from the overlay. Returns True if any."""
+def unregister_skill_hooks(skill_key: str, *, owner: str | None = None) -> bool:
+    """Remove one skill's hooks from the overlay. Returns True if any.
+
+    Only the given owner's entry is removed (None resolves the current
+    context's owner), so one room cannot unregister another's hooks.
+    """
     key = str(skill_key or "").strip()
-    _SKILL_HOOK_ROOTS.pop(key, None)
-    return _SKILL_HOOKS.pop(key, None) is not None
+    owner_key = current_skill_owner() if owner is None else owner
+    _SKILL_HOOK_ROOTS.pop((owner_key, key), None)
+    return _SKILL_HOOKS.pop((owner_key, key), None) is not None
 
 
-def clear_skill_hooks() -> None:
-    """Remove every skill's hooks from the overlay."""
-    _SKILL_HOOKS.clear()
-    _SKILL_HOOK_ROOTS.clear()
+def clear_skill_hooks(owner: str | None = None) -> None:
+    """Remove skill hooks from the overlay.
+
+    With an explicit *owner*, only that owner's entries are removed.
+    With no owner, every entry is removed (the historical primitive;
+    owner-scoped callers pass their owner explicitly).
+    """
+    if owner is None:
+        _SKILL_HOOKS.clear()
+        _SKILL_HOOK_ROOTS.clear()
+        return
+    for compound in [compound for compound in _SKILL_HOOKS if compound[0] == owner]:
+        _SKILL_HOOKS.pop(compound, None)
+        _SKILL_HOOK_ROOTS.pop(compound, None)
 
 
 def registered_skill_hooks() -> dict[str, dict[str, Any]]:
-    """Return a snapshot of the overlay (skill key -> hooks definition)."""
-    return copy.deepcopy(_SKILL_HOOKS)
+    """Return a snapshot of the overlay (skill key -> hooks definition).
+
+    Diagnostic view across all owners: when two owners registered the
+    same skill key, the later entry wins in this snapshot.
+    """
+    snapshot: dict[str, dict[str, Any]] = {}
+    for (_owner, key), hooks in _SKILL_HOOKS.items():
+        snapshot[key] = copy.deepcopy(hooks)
+    return snapshot
 
 
 def load_hooks_registry(registry_path: str | None = None) -> dict[str, Any]:
@@ -307,8 +383,12 @@ def load_hooks_registry(registry_path: str | None = None) -> dict[str, Any]:
 
     Hooks registered in memory by active skills (see
     :func:`register_skill_hooks`) are merged in, annotated with the
-    plugin name ``skill:<key>`` and the skill directory as root.  With
-    no skill hooks registered the result is exactly the plugin merge.
+    plugin name ``skill:<key>`` and the skill directory as root.  Only
+    the current owner's skill hooks are merged (see
+    :func:`current_skill_owner`): fire sites run inside a bound turn
+    context on every host, so a Web room never fires another room's
+    skill hooks.  With no skill hooks registered for the current owner
+    the result is exactly the plugin merge.
     """
     # Merge all hooks from all plugins, organized by event.  A missing
     # or invalid registry file simply contributes no plugin hooks; the
@@ -361,10 +441,14 @@ def load_hooks_registry(registry_path: str | None = None) -> dict[str, Any]:
                 )
 
     # Merge the in-memory skill hooks overlay (never persisted to the
-    # registry file).  Plugin groups keep their order; skill groups for
-    # the same event are appended after them.
-    for skill_key, skill_hooks in _SKILL_HOOKS.items():
-        skill_root = _SKILL_HOOK_ROOTS.get(skill_key, "")
+    # registry file), scoped to the current owner.  Plugin groups keep
+    # their order; skill groups for the same event are appended after
+    # them.
+    owner = current_skill_owner()
+    for (hook_owner, skill_key), skill_hooks in _SKILL_HOOKS.items():
+        if hook_owner != owner:
+            continue
+        skill_root = _SKILL_HOOK_ROOTS.get((hook_owner, skill_key), "")
         for event_name, hook_groups in skill_hooks.items():
             if not isinstance(hook_groups, list):
                 continue
