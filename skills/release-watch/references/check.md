@@ -17,8 +17,12 @@
      で最新のリリースを取り、タグ名（`tagName`）を版、`publishedAt` を
      公開日時、`url` を URL とする。
 2. 状態の `releases` にある前回の記録と比べる。
-   - 記録が無ければ、今回の最新版を基準として記録し、`changed` は
-     false、`status` は `up_to_date` とする。
+   - 記録が無ければ、登録時に items の `last_status` へ記録された
+     基準（その時点の最新版）と比べる。基準と違う版が出ていれば、
+     登録後に公開されたものとして、次の「記録と違う版が出ていれば」
+     と同じ扱いにする。基準が `unknown` のとき（登録時に調べられ
+     なかったとき）だけ、今回の最新版を基準として記録し、
+     `changed` は false、`status` は `up_to_date` とする。
    - 記録と違う版が出ていれば `changed` を true にし、`status` は
      `released`、`summary` に「<label> の新しい版 <版> が出た」と書く。
    - 同じ版なら `changed` は false、`status` は `up_to_date`。
