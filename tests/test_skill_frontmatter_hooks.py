@@ -311,6 +311,8 @@ def test_skill_hook_matcher_and_flat_form(tmp_path: Path) -> None:
         "Stop:\n  - just-a-string",
         # matcher is not a valid regex
         "PreToolUse:\n  - matcher: '['\n    hooks:\n      - type: command\n        command: echo 'x'",
+        # command payload is not a string (unquoted YAML scalar)
+        "Stop:\n  - hooks:\n      - type: command\n        command: true",
     ],
 )
 def test_malformed_hooks_do_not_break_loading(tmp_path: Path, hooks_yaml: str) -> None:
@@ -341,6 +343,46 @@ def test_invalid_matcher_regex_is_rejected_at_registration() -> None:
     assert hooks_engine.validate_skill_hooks(hooks) is False
     assert hooks_engine.register_skill_hooks("skill-a", hooks) is False
     assert hooks_engine.registered_skill_hooks() == {}
+
+
+@pytest.mark.parametrize(
+    "hooks",
+    [
+        # grouped command payload is not a string
+        {"Stop": [{"hooks": [{"type": "command", "command": True}]}]},
+        # flat command payload is not a string
+        {"Stop": [{"type": "command", "command": True}]},
+        # http payload fields are not strings
+        {"Stop": [{"type": "http", "url": 123}]},
+        {"Stop": [{"type": "http", "url": "http://x", "method": True}]},
+        # prompt / agent payload is not a string
+        {"Stop": [{"type": "prompt", "prompt": True}]},
+        {"Stop": [{"type": "agent", "prompt": 123}]},
+        # mcp_tool payload fields have the wrong types
+        {"Stop": [{"type": "mcp_tool", "server": True, "tool": "t"}]},
+        {"Stop": [{"type": "mcp_tool", "server": "s", "tool": "t", "args": []}]},
+    ],
+)
+def test_non_string_hook_payload_is_rejected_at_registration(hooks: dict) -> None:
+    assert hooks_engine.validate_skill_hooks(hooks) is False
+    assert hooks_engine.register_skill_hooks("skill-a", hooks) is False
+    assert hooks_engine.registered_skill_hooks() == {}
+
+
+def test_malformed_hook_payload_does_not_suppress_other_hooks() -> None:
+    # Plugin-style registries bypass validate_skill_hooks, so execution
+    # itself must turn one malformed hook into its own error result
+    # instead of raising and suppressing the event's remaining hooks.
+    hooks = {
+        "Stop": [
+            {"type": "command", "command": True},
+            {"type": "command", "command": "echo 'good hook'"},
+        ]
+    }
+    results = hooks_engine.fire_event("Stop", hooks)
+    assert len(results) == 2
+    assert results[0]["ok"] is False
+    assert "good hook" in results[1].get("stdout", "")
 
 
 def test_find_matching_hooks_skips_invalid_regex_group() -> None:

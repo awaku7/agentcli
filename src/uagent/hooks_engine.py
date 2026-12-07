@@ -176,13 +176,45 @@ _SKILL_HOOKS: dict[str, dict[str, Any]] = {}
 _SKILL_HOOK_ROOTS: dict[str, str] = {}
 
 
+# Payload fields the executors treat as strings, per hook type.  YAML
+# parses unquoted scalars such as ``command: true`` into non-strings, and
+# the executors assume string payloads (e.g. ``_expand_vars`` calls
+# ``re.sub`` on the command), so a non-string value must be rejected at
+# registration instead of raising at fire time and suppressing the
+# event's remaining hooks.
+_HOOK_STRING_PAYLOAD_FIELDS: dict[str, tuple[str, ...]] = {
+    COMMAND_TYPE: ("command",),
+    HTTP_TYPE: ("url", "method"),
+    MCP_TOOL_TYPE: ("server", "tool"),
+    PROMPT_TYPE: ("prompt",),
+    AGENT_TYPE: ("prompt",),
+}
+
+
+def _validate_hook_def(hook: dict[str, Any]) -> bool:
+    """Return True when one hook def's type and payload fields are usable."""
+    hook_type = hook.get("type")
+    if not isinstance(hook_type, str) or not hook_type:
+        return False
+    for field in _HOOK_STRING_PAYLOAD_FIELDS.get(hook_type, ()):
+        value = hook.get(field)
+        if value is not None and not isinstance(value, str):
+            return False
+    if hook_type == MCP_TOOL_TYPE:
+        args = hook.get("args")
+        if args is not None and not isinstance(args, dict):
+            return False
+    return True
+
+
 def validate_skill_hooks(hooks: Any) -> bool:
     """Return True when *hooks* has the shape the engine can consume.
 
     The accepted shape mirrors plugin hooks / Claude Code settings:
     event name -> list of groups; each group is either a flat hook def
     (``{"type": ...}``) or a matcher group (``{"matcher": ..., "hooks":
-    [...]}``) whose entries each carry a string ``type``.
+    [...]}``) whose entries each carry a string ``type`` and string
+    type-specific payload fields (see :func:`_validate_hook_def`).
     """
     if not isinstance(hooks, dict):
         return False
@@ -211,12 +243,10 @@ def validate_skill_hooks(hooks: Any) -> bool:
                 for hook in nested:
                     if not isinstance(hook, dict):
                         return False
-                    hook_type = hook.get("type")
-                    if not isinstance(hook_type, str) or not hook_type:
+                    if not _validate_hook_def(hook):
                         return False
             elif group.get("type") is not None:
-                hook_type = group.get("type")
-                if not isinstance(hook_type, str) or not hook_type:
+                if not _validate_hook_def(group):
                     return False
             else:
                 return False
@@ -412,20 +442,29 @@ def execute_hook(
             "error": f"Unsupported hook type: {hook_type}. Supported: {SUPPORTED_TYPES}",
         }
 
-    if hook_type == COMMAND_TYPE:
-        result = _execute_command_hook(
-            hook, timeout_ms=timeout_ms, stdin_data=stdin_data
-        )
-    elif hook_type == HTTP_TYPE:
-        result = _execute_http_hook(hook, timeout_ms=timeout_ms, stdin_data=stdin_data)
-    elif hook_type == PROMPT_TYPE:
-        result = _execute_prompt_hook(hook, timeout_ms=timeout_ms)
-    elif hook_type == MCP_TOOL_TYPE:
-        result = _execute_mcp_tool_hook(hook, timeout_ms=timeout_ms)
-    elif hook_type == AGENT_TYPE:
-        result = _execute_agent_hook(hook, timeout_ms=timeout_ms)
-    else:
-        return {"ok": False, "error": f"Unknown hook type: {hook_type}"}
+    # Isolate execution errors per hook: a malformed definition that
+    # bypassed validation (e.g. a plugin registry entry) must surface as
+    # this hook's error result, not raise and suppress the event's
+    # remaining hooks.
+    try:
+        if hook_type == COMMAND_TYPE:
+            result = _execute_command_hook(
+                hook, timeout_ms=timeout_ms, stdin_data=stdin_data
+            )
+        elif hook_type == HTTP_TYPE:
+            result = _execute_http_hook(
+                hook, timeout_ms=timeout_ms, stdin_data=stdin_data
+            )
+        elif hook_type == PROMPT_TYPE:
+            result = _execute_prompt_hook(hook, timeout_ms=timeout_ms)
+        elif hook_type == MCP_TOOL_TYPE:
+            result = _execute_mcp_tool_hook(hook, timeout_ms=timeout_ms)
+        elif hook_type == AGENT_TYPE:
+            result = _execute_agent_hook(hook, timeout_ms=timeout_ms)
+        else:
+            return {"ok": False, "error": f"Unknown hook type: {hook_type}"}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
 
     return _annotate_hook_result(result)
 
