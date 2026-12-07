@@ -5,6 +5,7 @@ import sys
 
 import argparse
 import asyncio
+import threading
 from dataclasses import replace
 from datetime import datetime, timezone
 import json
@@ -50,6 +51,13 @@ from ..runtime.runtime_env import validate_or_exit_startup_env
 from ..runtime.logging_setup import bind_event_context, log_event, reset_event_context
 from ..runtime.observability.bootstrap import get_observability_backend
 from .auth import require_bearer_auth
+from .agui import (
+    AguiRun,
+    HumanAskWatcher,
+    get_run as _agui_get_run,
+    pump_display_channel as _agui_pump_channel,
+    register_run as _agui_register_run,
+)
 from .discovery import (
     A2A_PROTOCOL_VERSION,
     EXTENSION_URI,
@@ -1255,6 +1263,230 @@ def build_app(
             )
         rec2 = store.get(task_id)
         return task_to_model(rec2).model_dump()  # type: ignore[arg-type]
+
+    # ------------------------------------------------------------------
+    # AG-UI prototype (gated by UAGENT_A2A_AGUI_ENABLED)
+    #
+    # An AG-UI run wraps one A2A task: threadId is the A2A contextId,
+    # so conversation continuation works unchanged.  The run's events
+    # stream over SSE from the run's buffer; a client that disconnects
+    # replays and follows live through GET /agui/runs/{id}/events.
+    # Interrupts use UAG's native human_ask wait form: a CUSTOM event
+    # goes out, the turn keeps waiting, and the answer returns through
+    # POST /agui/runs/{id}/answer.  With the gate off none of these
+    # routes exist and A2A behavior is untouched.
+    # ------------------------------------------------------------------
+    if _bool_env("UAGENT_A2A_AGUI_ENABLED", False):
+
+        async def _agui_sse(run: AguiRun, from_seq: int) -> AsyncIterator[bytes]:
+            next_seq = max(0, from_seq)
+            while True:
+                events = await asyncio.to_thread(run.buffer.wait_events, next_seq, 15.0)
+                if not events:
+                    if run.buffer.finished:
+                        return
+                    yield b": keep-alive\n\n"
+                    continue
+                for event in events:
+                    seq = int(event["metadata"]["seq"])
+                    next_seq = seq + 1
+                    yield (
+                        f"id: {seq}\ndata: "
+                        + json.dumps(event, ensure_ascii=False)
+                        + "\n\n"
+                    ).encode("utf-8")
+                    if event.get("type") in ("RUN_FINISHED", "RUN_ERROR"):
+                        return
+
+        async def _agui_execute(task_id: str, user_text: str, run: AguiRun) -> None:
+            from ..llm_flow_helpers import bind_tool_event_sink
+            from ..runtime.display_channel import DisplayChannel, bind_stream_relay
+
+            channel = DisplayChannel()
+            pump_stop = threading.Event()
+            run.emit_run_started()
+            pump = threading.Thread(
+                target=_agui_pump_channel,
+                args=(channel, run, pump_stop),
+                name=f"agui-pump-{run.run_id[:8]}",
+                daemon=True,
+            )
+            pump.start()
+            watcher = HumanAskWatcher(run)
+            watcher.start()
+            try:
+                # The bindings are set in this coroutine's own context
+                # so the copy_context() inside _execute_task captures
+                # them for the worker thread that runs the turn.
+                with (
+                    bind_stream_relay(channel),
+                    bind_tool_event_sink(run.on_tool_event),
+                ):
+                    await _execute_task(task_id, user_text)
+            except asyncio.CancelledError:
+                # cancel_task already transitioned the record; the
+                # terminal event below reports the cancelled outcome.
+                pass
+            finally:
+                watcher.stop()
+                pump_stop.set()
+                pump.join(timeout=2.0)
+                rec = store.get(task_id)
+                if rec is not None and rec.status == TaskStatus.SUCCEEDED.value:
+                    result_text = ""
+                    agent_msg = message_from_stored(
+                        rec.output_message,
+                        fallback_id=f"{task_id}:output",
+                        default_role="ROLE_AGENT",
+                    )
+                    if agent_msg is not None:
+                        result_text = agent_msg.text_content()
+                    # Answers that never streamed (e.g. streaming
+                    # disabled) still surface as a text message.
+                    run.emit_answer_if_not_streamed(result_text)
+                    run.emit_run_finished(outcome="success", result=result_text)
+                elif rec is not None and rec.status == TaskStatus.CANCELLED.value:
+                    run.emit_run_finished(outcome="cancelled")
+                elif rec is not None and rec.status == TaskStatus.FAILED.value:
+                    err = rec.error or {}
+                    run.emit_run_error(
+                        code=str(err.get("code") or "INTERNAL"),
+                        message=str(err.get("message") or "task failed"),
+                    )
+                else:
+                    run.emit_run_error(
+                        code="INTERNAL",
+                        message="task ended without a terminal record",
+                    )
+
+        def _agui_user_text(payload: dict[str, Any]) -> str:
+            messages = payload.get("messages")
+            if isinstance(messages, list):
+                for msg in reversed(messages):
+                    if not isinstance(msg, dict) or msg.get("role") != "user":
+                        continue
+                    content = msg.get("content")
+                    if isinstance(content, str):
+                        return content
+                    if isinstance(content, list):
+                        text = "".join(
+                            str(part.get("text") or "")
+                            for part in content
+                            if isinstance(part, dict)
+                            and part.get("type") in (None, "text")
+                        )
+                        if text:
+                            return text
+            return ""
+
+        @app.post("/agui/run")
+        async def agui_run(
+            payload: dict[str, Any],
+            request: Request,
+            _auth: Any = Depends(require_bearer_auth),
+        ):
+            user_text = _agui_user_text(payload)
+            if not user_text:
+                raise A2AHttpError(
+                    status_code=400,
+                    code="INVALID_ARGUMENT",
+                    message="messages must include a user message",
+                )
+            thread_id = str(payload.get("threadId") or "") or str(uuid4())
+            run_id = str(payload.get("runId") or "") or str(uuid4())
+            existing_run = _agui_get_run(run_id)
+            if existing_run is not None and not existing_run.buffer.finished:
+                raise A2AHttpError(
+                    status_code=409,
+                    code="CONFLICT",
+                    message="runId is already in use by an active run",
+                )
+            task_id = str(uuid4())
+            rec = TaskRecord(
+                id=task_id,
+                input_message={
+                    "role": "ROLE_USER",
+                    "parts": [{"text": user_text}],
+                    "contextId": thread_id,
+                    "messageId": str(uuid4()),
+                    "taskId": task_id,
+                },
+            )
+            store.create(rec)
+            log_event("a2a.agui.run_created", task_id=task_id, run_id=run_id)
+            runtime = TaskRuntime(
+                cancel_event=asyncio.Event(),
+                locale=(
+                    request.headers.get("accept-language", "").split(",")[0]
+                    or detect_lang()
+                ),
+            )
+            store.register_runtime(task_id, runtime)
+            run = _agui_register_run(
+                AguiRun(run_id=run_id, thread_id=thread_id, task_id=task_id)
+            )
+            runtime.asyncio_task = asyncio.create_task(
+                _agui_execute(task_id, user_text, run)
+            )
+            return StreamingResponse(_agui_sse(run, 0), media_type="text/event-stream")
+
+        @app.get("/agui/runs/{run_id}/events")
+        async def agui_run_events(
+            run_id: str,
+            seq: int = 0,
+            _auth: Any = Depends(require_bearer_auth),
+        ):
+            run = _agui_get_run(run_id)
+            if run is None:
+                raise A2AHttpError(
+                    status_code=404, code="NOT_FOUND", message="Run not found"
+                )
+            return StreamingResponse(
+                _agui_sse(run, seq), media_type="text/event-stream"
+            )
+
+        @app.post("/agui/runs/{run_id}/answer")
+        async def agui_run_answer(
+            run_id: str,
+            payload: dict[str, Any],
+            _auth: Any = Depends(require_bearer_auth),
+        ):
+            run = _agui_get_run(run_id)
+            if run is None:
+                raise A2AHttpError(
+                    status_code=404, code="NOT_FOUND", message="Run not found"
+                )
+            ask_id = str(payload.get("askId") or "")
+            pending = run.pending_ask
+            if pending is None or pending.get("askId") != ask_id:
+                raise A2AHttpError(
+                    status_code=409,
+                    code="CONFLICT",
+                    message="No matching pending question for this run",
+                )
+            # The answer goes only into the queue of the exact ask
+            # this run emitted (captured when the question appeared).
+            # It is never logged or echoed, which matters for secret
+            # (password) questions.
+            if not run.deliver_answer(ask_id, str(payload.get("answer") or "")):
+                raise A2AHttpError(
+                    status_code=409,
+                    code="CONFLICT",
+                    message="The question is no longer waiting for an answer",
+                )
+            return {"ok": True, "askId": ask_id}
+
+        @app.post("/agui/runs/{run_id}/cancel")
+        async def agui_run_cancel(
+            run_id: str,
+            _auth: Any = Depends(require_bearer_auth),
+        ):
+            run = _agui_get_run(run_id)
+            if run is None:
+                raise A2AHttpError(
+                    status_code=404, code="NOT_FOUND", message="Run not found"
+                )
+            return await cancel_task(run.task_id)
 
     shutdown_callback = _shutdown_job_manager
     return app

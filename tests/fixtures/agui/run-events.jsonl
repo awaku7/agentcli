@@ -1,0 +1,18 @@
+{"type": "RUN_STARTED", "threadId": "thread-1", "runId": "run-1", "protocolVersion": "1.0", "timestamp": 1796615522829, "metadata": {"seq": 0}}
+{"type": "REASONING_START", "messageId": "e6ffb5960b6a40a99646cb389aade66c", "timestamp": 1796615522849, "metadata": {"seq": 1}}
+{"type": "REASONING_MESSAGE_START", "messageId": "6797bbe61651409f8ab2de089a90b0bd", "role": "reasoning", "timestamp": 1796615522849, "metadata": {"seq": 2}}
+{"type": "REASONING_MESSAGE_CONTENT", "messageId": "6797bbe61651409f8ab2de089a90b0bd", "delta": "thinking about it", "timestamp": 1796615522849, "metadata": {"seq": 3}}
+{"type": "REASONING_MESSAGE_END", "messageId": "6797bbe61651409f8ab2de089a90b0bd", "timestamp": 1796615522849, "metadata": {"seq": 4}}
+{"type": "REASONING_END", "messageId": "e6ffb5960b6a40a99646cb389aade66c", "timestamp": 1796615522849, "metadata": {"seq": 5}}
+{"type": "TEXT_MESSAGE_START", "messageId": "269d01a268ba47c4a7ce97f24c1be8c9", "role": "assistant", "timestamp": 1796615522849, "metadata": {"seq": 6}}
+{"type": "TEXT_MESSAGE_CONTENT", "messageId": "269d01a268ba47c4a7ce97f24c1be8c9", "delta": "Hello ", "timestamp": 1796615522849, "metadata": {"seq": 7}}
+{"type": "TEXT_MESSAGE_END", "messageId": "269d01a268ba47c4a7ce97f24c1be8c9", "timestamp": 1796615522849, "metadata": {"seq": 8}}
+{"type": "TOOL_CALL_START", "toolCallId": "call-1", "toolCallName": "read_file", "timestamp": 1796615522849, "metadata": {"seq": 9}}
+{"type": "TOOL_CALL_ARGS", "toolCallId": "call-1", "delta": "{\"path\": \"notes.txt\", \"api_key\": \"********\"}", "timestamp": 1796615522849, "metadata": {"seq": 10}}
+{"type": "TOOL_CALL_END", "toolCallId": "call-1", "timestamp": 1796615522849, "metadata": {"seq": 11}}
+{"type": "TOOL_CALL_RESULT", "messageId": "60eb55ede08945a48c92784acbea28cc", "toolCallId": "call-1", "content": "read 3 lines", "role": "tool", "metadata": {"status": "success", "seq": 12}, "timestamp": 1796615522850}
+{"type": "CUSTOM", "name": "human_ask", "value": {"askId": "b6d8686baccb4318a1ca46d8791db68c", "message": "Proceed with the plan?", "choices": ["yes", "no"], "secret": false}, "timestamp": 1796615522930, "metadata": {"seq": 13}}
+{"type": "TEXT_MESSAGE_START", "messageId": "35e2ed716e3a4ca59093fa15fdcd6832", "role": "assistant", "timestamp": 1796615522935, "metadata": {"seq": 14}}
+{"type": "TEXT_MESSAGE_CONTENT", "messageId": "35e2ed716e3a4ca59093fa15fdcd6832", "delta": "world (yes)", "timestamp": 1796615522935, "metadata": {"seq": 15}}
+{"type": "TEXT_MESSAGE_END", "messageId": "35e2ed716e3a4ca59093fa15fdcd6832", "timestamp": 1796615522985, "metadata": {"seq": 16}}
+{"type": "RUN_FINISHED", "threadId": "thread-1", "runId": "run-1", "outcome": {"type": "success"}, "result": "Hello world (yes)", "timestamp": 1796615522985, "metadata": {"seq": 17}}

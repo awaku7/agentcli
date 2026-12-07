@@ -1,0 +1,537 @@
+"""AG-UI translation layer for the A2A server (prototype).
+
+One AG-UI run wraps one A2A task.  Internal happenings of the turn --
+streamed answer / reasoning deltas from the display channel, tool call
+starts and results from the ``llm_flow_helpers`` tool event sink, and
+the process-global ``human_ask`` state -- are translated here into
+AG-UI 1.0 events.
+
+Event objects follow the AG-UI 1.0 schemas, which are closed: each
+event type carries only its own fields.  ``threadId`` / ``runId``
+therefore appear only on RUN_STARTED and RUN_FINISHED, and the
+per-run replay sequence number rides in every event's ``metadata``
+as ``metadata.seq`` (the SSE stream also mirrors it as the SSE
+``id:`` line).  Events are kept in a bounded per-run buffer so an SSE
+client can replay from a ``seq`` and then follow live (the reconnect
+path).
+
+The interrupt uses UAG's native wait form, not AG-UI's
+finish-and-resume form: when the turn blocks in ``human_ask``, a
+CUSTOM event named ``human_ask`` goes out and the run keeps waiting;
+the answer comes back through ``POST /agui/runs/{run_id}/answer`` and
+is put into the waiting call's queue.  Secret (password) answers are
+never logged or emitted here -- only the question leaves the process,
+and tool arguments are secret-masked and size-bounded before an
+event is built.
+"""
+
+from __future__ import annotations
+
+import json
+import threading
+import time
+from collections import deque
+from typing import Any
+from uuid import uuid4
+
+from ..runtime.display_channel import DisplayChannel, StreamDelta
+from ..runtime.tool_result_display import bound_display_text
+from ..utils.secret_mask import mask_args
+
+EVENT_BUFFER_MAXLEN = 1000
+_RUN_REGISTRY_MAX = 128
+
+# Bounds for tool arguments carried by TOOL_CALL_ARGS: the masked
+# argument document stays valid JSON, with long strings and wide
+# containers cut down per value.
+_ARGS_MAX_STRING_CHARS = 500
+_ARGS_MAX_ITEMS = 50
+_ARGS_MAX_DEPTH = 4
+
+TERMINAL_EVENT_TYPES = frozenset({"RUN_FINISHED", "RUN_ERROR"})
+
+
+def _now_ms() -> int:
+    return int(time.time() * 1000)
+
+
+def _bound_args(value: Any, *, depth: int = 0) -> Any:
+    """Bound a masked argument value so the JSON stays small and valid."""
+    if isinstance(value, str):
+        return bound_display_text(value, max_chars=_ARGS_MAX_STRING_CHARS)
+    if depth >= _ARGS_MAX_DEPTH:
+        return bound_display_text(str(value), max_chars=_ARGS_MAX_STRING_CHARS)
+    if isinstance(value, dict):
+        return {
+            key: _bound_args(item, depth=depth + 1)
+            for key, item in list(value.items())[:_ARGS_MAX_ITEMS]
+        }
+    if isinstance(value, (list, tuple)):
+        return [_bound_args(item, depth=depth + 1) for item in value[:_ARGS_MAX_ITEMS]]
+    return value
+
+
+class AguiEventBuffer:
+    """Bounded, thread-safe per-run event log with replay + follow."""
+
+    def __init__(self, maxlen: int = EVENT_BUFFER_MAXLEN) -> None:
+        self._cond = threading.Condition()
+        self._events: deque[dict[str, Any]] = deque(maxlen=maxlen)
+        self._next_seq = 0
+        self._finished = False
+
+    def append(self, event: dict[str, Any]) -> dict[str, Any]:
+        with self._cond:
+            metadata = dict(event.get("metadata") or {})
+            metadata["seq"] = self._next_seq
+            event["metadata"] = metadata
+            self._next_seq += 1
+            self._events.append(event)
+            if event.get("type") in TERMINAL_EVENT_TYPES:
+                self._finished = True
+            self._cond.notify_all()
+            return event
+
+    @property
+    def finished(self) -> bool:
+        with self._cond:
+            return self._finished
+
+    def wait_events(self, from_seq: int, timeout: float) -> list[dict[str, Any]]:
+        """Events with ``metadata.seq >= from_seq``.
+
+        Blocks up to ``timeout`` seconds for at least one event when
+        none is available yet and the run has not finished; returns an
+        empty list on timeout.
+        """
+        deadline = time.monotonic() + max(0.0, timeout)
+        with self._cond:
+            while True:
+                events = [
+                    e for e in self._events if int(e["metadata"]["seq"]) >= from_seq
+                ]
+                if events or self._finished:
+                    return events
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    return []
+                self._cond.wait(remaining)
+
+
+class AguiRun:
+    """One AG-UI run: identity, event buffer, translation state."""
+
+    def __init__(self, *, run_id: str, thread_id: str, task_id: str) -> None:
+        self.run_id = run_id
+        self.thread_id = thread_id
+        self.task_id = task_id
+        self.buffer = AguiEventBuffer()
+        self.pending_ask: dict[str, Any] | None = None
+        self._pending_queue: Any = None
+        self._executing = threading.Event()
+        self._answer_streamed = False
+        self._lock = threading.Lock()
+        self._open_kind: str | None = None  # "answer" | "reasoning"
+        self._open_span_id: str | None = None  # reasoning span
+        self._open_message_id: str | None = None
+
+    @property
+    def finished(self) -> bool:
+        return self.buffer.finished
+
+    @property
+    def is_executing(self) -> bool:
+        """True once this run's own turn has produced activity.
+
+        The tool sink and the stream relay are bound per run, so
+        only the task actually executing this run sets this — a run
+        still queued behind the A2A concurrency semaphore does not.
+        The human_ask watcher uses it to avoid mirroring another
+        task's question into a queued run.
+        """
+        return self._executing.is_set()
+
+    # -- event plumbing ------------------------------------------------
+
+    def _emit(self, event: dict[str, Any]) -> dict[str, Any]:
+        event.setdefault("timestamp", _now_ms())
+        return self.buffer.append(event)
+
+    def emit_run_started(self) -> None:
+        self._emit(
+            {
+                "type": "RUN_STARTED",
+                "threadId": self.thread_id,
+                "runId": self.run_id,
+                "protocolVersion": "1.0",
+            }
+        )
+
+    def emit_run_finished(self, *, outcome: str, result: str = "") -> None:
+        self.close_open_message()
+        event: dict[str, Any] = {
+            "type": "RUN_FINISHED",
+            "threadId": self.thread_id,
+            "runId": self.run_id,
+            "outcome": {"type": outcome},
+        }
+        if result:
+            event["result"] = result
+        self._emit(event)
+
+    def emit_run_error(self, *, code: str, message: str) -> None:
+        self.close_open_message()
+        self._emit({"type": "RUN_ERROR", "code": code, "message": message})
+
+    # -- streamed text / reasoning deltas --------------------------------
+
+    def on_stream_delta(self, text: str, kind: str) -> None:
+        """Translate one display-channel delta into message events.
+
+        A message opens on the first delta of a kind run and closes
+        when the kind switches, when a tool call or an interrupt
+        intervenes, or when the run ends.  Reasoning is a span
+        (REASONING_START / REASONING_END) holding one streamed
+        reasoning message (REASONING_MESSAGE_START / _CONTENT / _END).
+        """
+        if not text:
+            return
+        self._executing.set()
+        kind = "reasoning" if kind == "reasoning" else "answer"
+        if kind == "answer":
+            self._answer_streamed = True
+        with self._lock:
+            if self._open_kind != kind:
+                self._close_open_message_locked()
+                self._open_kind = kind
+                self._open_message_id = uuid4().hex
+                if kind == "reasoning":
+                    self._open_span_id = uuid4().hex
+                    self._emit(
+                        {
+                            "type": "REASONING_START",
+                            "messageId": self._open_span_id,
+                        }
+                    )
+                    self._emit(
+                        {
+                            "type": "REASONING_MESSAGE_START",
+                            "messageId": self._open_message_id,
+                            "role": "reasoning",
+                        }
+                    )
+                else:
+                    self._emit(
+                        {
+                            "type": "TEXT_MESSAGE_START",
+                            "messageId": self._open_message_id,
+                            "role": "assistant",
+                        }
+                    )
+            if kind == "reasoning":
+                self._emit(
+                    {
+                        "type": "REASONING_MESSAGE_CONTENT",
+                        "messageId": self._open_message_id,
+                        "delta": text,
+                    }
+                )
+            else:
+                self._emit(
+                    {
+                        "type": "TEXT_MESSAGE_CONTENT",
+                        "messageId": self._open_message_id,
+                        "delta": text,
+                    }
+                )
+
+    def _close_open_message_locked(self) -> None:
+        if self._open_kind is None:
+            return
+        if self._open_kind == "reasoning":
+            self._emit(
+                {
+                    "type": "REASONING_MESSAGE_END",
+                    "messageId": self._open_message_id,
+                }
+            )
+            self._emit({"type": "REASONING_END", "messageId": self._open_span_id})
+        else:
+            self._emit({"type": "TEXT_MESSAGE_END", "messageId": self._open_message_id})
+        self._open_kind = None
+        self._open_span_id = None
+        self._open_message_id = None
+
+    def close_open_message(self) -> None:
+        with self._lock:
+            self._close_open_message_locked()
+
+    # -- tool events (the llm_flow_helpers sink) ---------------------------
+
+    def on_tool_event(self, event: dict[str, Any]) -> None:
+        """Translate one tool sink notification into tool events.
+
+        Arguments are secret-masked and size-bounded here, before any
+        event exists, so a raw secret never enters the run's event
+        buffer.  The arguments travel as one TOOL_CALL_ARGS delta
+        holding the masked JSON document, closed by TOOL_CALL_END.
+        """
+        phase = event.get("phase")
+        name = str(event.get("name") or "")
+        call_id = str(event.get("call_id") or "")
+        self._executing.set()
+        with self._lock:
+            if phase == "start":
+                # A tool call ends the assistant message that carried
+                # it; text after the result is a new message.
+                self._close_open_message_locked()
+                args = event.get("args")
+                masked = mask_args(args) if isinstance(args, dict) else {}
+                args_json = json.dumps(
+                    _bound_args(masked), ensure_ascii=False, default=str
+                )
+                self._emit(
+                    {
+                        "type": "TOOL_CALL_START",
+                        "toolCallId": call_id,
+                        "toolCallName": name,
+                    }
+                )
+                self._emit(
+                    {
+                        "type": "TOOL_CALL_ARGS",
+                        "toolCallId": call_id,
+                        "delta": args_json,
+                    }
+                )
+                self._emit({"type": "TOOL_CALL_END", "toolCallId": call_id})
+            elif phase == "result":
+                summary = bound_display_text(
+                    str(event.get("summary") or ""), max_chars=400
+                )
+                self._emit(
+                    {
+                        "type": "TOOL_CALL_RESULT",
+                        "messageId": uuid4().hex,
+                        "toolCallId": call_id,
+                        "content": summary,
+                        "role": "tool",
+                        "metadata": {"status": str(event.get("status") or "")},
+                    }
+                )
+
+    def emit_answer_if_not_streamed(self, text: str) -> None:
+        """Surface the final answer as a message when it never streamed.
+
+        With streaming disabled, the production final-answer path
+        prints to the default output document instead of the bound
+        relay, so the pump receives no answer deltas and the text
+        would reach the client only inside RUN_FINISHED.result.
+        Emit it as one text message so clients building their
+        conversation from TEXT_MESSAGE_* events still see the
+        assistant's answer.  When the answer did stream, this is a
+        no-op, so streamed answers are never duplicated.
+        """
+        if not text or self._answer_streamed:
+            return
+        self.on_stream_delta(text, "answer")
+        self.close_open_message()
+
+    # -- human_ask interrupt ----------------------------------------------
+
+    def emit_human_ask(
+        self,
+        *,
+        ask_id: str,
+        message: str,
+        choices: list[str],
+        secret: bool,
+        queue: Any = None,
+    ) -> None:
+        value = {
+            "askId": ask_id,
+            "message": message,
+            "choices": list(choices),
+            "secret": bool(secret),
+        }
+        with self._lock:
+            # The turn blocks here; text after the answer belongs to a
+            # new message, so close any open one first.
+            self._close_open_message_locked()
+            self.pending_ask = value
+            # The waiting call's own queue, captured at emission: the
+            # answer endpoint delivers into exactly this queue, never
+            # into whatever ask happens to be registered globally by
+            # the time the answer arrives.
+            self._pending_queue = queue
+            self._emit({"type": "CUSTOM", "name": "human_ask", "value": value})
+
+    def clear_pending_ask(self) -> None:
+        with self._lock:
+            self.pending_ask = None
+            self._pending_queue = None
+
+    def deliver_answer(self, ask_id: str, answer: str) -> bool:
+        """Put ``answer`` into the pending ask's own queue.
+
+        Returns False when no ask with ``ask_id`` is pending or its
+        queue is gone.  The answer text is never stored on the run or
+        written to the event buffer.
+        """
+        with self._lock:
+            pending = self.pending_ask
+            if pending is None or pending.get("askId") != ask_id:
+                return False
+            queue = self._pending_queue
+            if queue is None:
+                return False
+            self.pending_ask = None
+            self._pending_queue = None
+        try:
+            queue.put(answer)
+        except Exception:
+            return False
+        return True
+
+
+# ---------------------------------------------------------------------------
+# Run registry (one per process; the A2A server module owns the runs)
+# ---------------------------------------------------------------------------
+
+_RUNS: dict[str, AguiRun] = {}
+_RUNS_LOCK = threading.Lock()
+
+
+def register_run(run: AguiRun) -> AguiRun:
+    with _RUNS_LOCK:
+        _RUNS[run.run_id] = run
+        while len(_RUNS) > _RUN_REGISTRY_MAX:
+            # Only finished runs are evicted: dropping a run that is
+            # still executing or waiting for an answer would orphan
+            # its turn (its replay/answer/cancel endpoints would 404
+            # and a pending human_ask could never be answered).  When
+            # every registered run is still active the registry grows
+            # past the cap instead.
+            oldest_finished = next(
+                (run_id for run_id, item in _RUNS.items() if item.finished),
+                None,
+            )
+            if oldest_finished is None:
+                break
+            _RUNS.pop(oldest_finished)
+    return run
+
+
+def get_run(run_id: str) -> AguiRun | None:
+    with _RUNS_LOCK:
+        return _RUNS.get(run_id)
+
+
+# ---------------------------------------------------------------------------
+# Display channel pump
+# ---------------------------------------------------------------------------
+
+
+def pump_display_channel(
+    channel: DisplayChannel, run: AguiRun, stop_event: threading.Event
+) -> None:
+    """Move stream deltas from a run's display channel into its buffer.
+
+    Runs on its own thread for the duration of the turn.  On stop, the
+    channel is drained so no delta posted before the turn ended is
+    lost.
+    """
+    while not stop_event.is_set():
+        event = channel.take(timeout=0.05)
+        if isinstance(event, StreamDelta):
+            try:
+                run.on_stream_delta(event.text, event.kind)
+            finally:
+                channel.note_stream_rendered()
+    while True:
+        delta = channel.take_stream_nowait()
+        if delta is None:
+            return
+        try:
+            run.on_stream_delta(delta.text, delta.kind)
+        finally:
+            channel.note_stream_rendered()
+
+
+# ---------------------------------------------------------------------------
+# human_ask watcher
+# ---------------------------------------------------------------------------
+
+
+class HumanAskWatcher(threading.Thread):
+    """Mirror the process-global human_ask state into CUSTOM events.
+
+    The human_ask tool registers a fresh per-call queue and its
+    question on the process-global core module and blocks until an
+    answer is put into that queue.  This watcher polls that state
+    while its run is active:
+
+    - A question is identified by its queue object, not by the
+      active flag's rising edge, so two successive asks whose
+      inactive gap falls between polls are still told apart.
+    - A question is mirrored only while this run is the one
+      executing (see :attr:`AguiRun.is_executing`), so a run queued
+      behind the concurrency semaphore never adopts another task's
+      question.
+    - The emitted ask captures its queue; the answer endpoint
+      delivers into that exact queue (see
+      :meth:`AguiRun.deliver_answer`).  The answer text itself is
+      never read here.
+    """
+
+    def __init__(self, run: AguiRun, *, poll_interval: float = 0.1) -> None:
+        super().__init__(name=f"agui-ask-watch-{run.run_id[:8]}", daemon=True)
+        self._run = run
+        self._poll_interval = poll_interval
+        self._stop_event = threading.Event()
+        # The queue object of the last question this watcher emitted.
+        # Holding the reference also keeps its identity stable (an
+        # id() could be recycled after garbage collection).
+        self._seen_queue: Any = None
+
+    def stop(self) -> None:
+        self._stop_event.set()
+
+    def run(self) -> None:
+        from .. import core as core_mod
+
+        while not self._stop_event.is_set():
+            try:
+                self._poll_once(core_mod)
+            except Exception:
+                pass
+            self._stop_event.wait(self._poll_interval)
+
+    def _poll_once(self, core_mod: Any) -> None:
+        active = bool(getattr(core_mod, "human_ask_active", False))
+        if not active:
+            if self._seen_queue is not None:
+                self._seen_queue = None
+                self._run.clear_pending_ask()
+            return
+        queue = getattr(core_mod, "human_ask_queue", None)
+        if queue is None or queue is self._seen_queue:
+            # No queue registered yet, or the same question is still
+            # waiting: nothing new to emit.
+            return
+        if not self._run.is_executing:
+            # The waiting question belongs to another task; leave it
+            # unseen so this run's own later question (a different
+            # queue object) is still picked up.
+            return
+        self._seen_queue = queue
+        self._run.emit_human_ask(
+            ask_id=uuid4().hex,
+            message=str(getattr(core_mod, "human_ask_message", "") or ""),
+            choices=[
+                str(choice)
+                for choice in (getattr(core_mod, "human_ask_choices", None) or [])
+            ],
+            secret=bool(getattr(core_mod, "human_ask_is_password", False)),
+            queue=queue,
+        )

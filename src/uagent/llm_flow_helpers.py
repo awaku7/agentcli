@@ -3,8 +3,10 @@ from __future__ import annotations
 import json
 import sys
 import traceback
+from contextlib import contextmanager
+from contextvars import ContextVar
 from functools import lru_cache
-from typing import Any
+from typing import Any, Callable, Iterator
 
 from . import tools
 from .tools.context import get_callbacks as get_tool_callbacks
@@ -28,6 +30,59 @@ from .runtime.tool_result_display import (
 
 _EXTERNAL_CONTENT_BEGIN = "---BEGIN_UAGENT_EXTERNAL_CONTENT---"
 _EXTERNAL_CONTENT_END = "---END_UAGENT_EXTERNAL_CONTENT---"
+
+
+# ---------------------------------------------------------------------------
+# Tool event sink
+# ---------------------------------------------------------------------------
+#
+# A consumer (today the AG-UI translation layer on the A2A server)
+# binds a sink for the duration of one turn, modeled on
+# runtime.display_channel.bind_stream_relay.  _execute_tool_calls
+# notifies it at each tool call start and result.  Unbound -- every
+# existing frontend -- the notifications are no-ops, and a broken sink
+# can never break a turn: every notification is swallowed on error.
+# The sink receives raw values; masking for external consumers is the
+# sink's own responsibility.
+
+_TOOL_EVENT_SINK: ContextVar[Callable[[dict[str, Any]], None] | None] = ContextVar(
+    "uagent_tool_event_sink", default=None
+)
+
+
+def tool_event_sink() -> Callable[[dict[str, Any]], None] | None:
+    """The tool event sink bound in this context, if any."""
+    return _TOOL_EVENT_SINK.get()
+
+
+@contextmanager
+def bind_tool_event_sink(
+    sink: Callable[[dict[str, Any]], None],
+) -> Iterator[None]:
+    """Bind ``sink`` as this context's tool event sink."""
+    token = _TOOL_EVENT_SINK.set(sink)
+    try:
+        yield
+    finally:
+        _TOOL_EVENT_SINK.reset(token)
+
+
+def _notify_tool_event(event: dict[str, Any]) -> None:
+    sink = _TOOL_EVENT_SINK.get()
+    if sink is None:
+        return
+    # Stream deltas reach the sink's consumer asynchronously through
+    # the display channel's pump, while this notification is delivered
+    # synchronously.  Drain the relay first so text the provider
+    # already queued is rendered (and its message closed by the tool
+    # start) before the tool event: without this, TOOL_CALL_START /
+    # TOOL_CALL_RESULT can overtake the preceding text, and pre- and
+    # post-tool text can merge into one message.
+    _drain_relayed_stream()
+    try:
+        sink(event)
+    except Exception:
+        pass
 
 
 def _escape_external_content_markers(text: str) -> str:
@@ -942,6 +997,22 @@ def _execute_tool_calls(
         name = func["name"]
         arg_str = func.get("arguments") or "{}"
         parsed_args = parsed_args_by_index[call_index]
+        _start_args = parsed_args
+        if not isinstance(_start_args, dict):
+            try:
+                _start_args = json.loads(arg_str)
+            except Exception:
+                _start_args = {}
+            if not isinstance(_start_args, dict):
+                _start_args = {}
+        _notify_tool_event(
+            {
+                "phase": "start",
+                "name": name,
+                "call_id": str(tc.get("id") or ""),
+                "args": _start_args,
+            }
+        )
         tool_result = ""
         provider_tool_blocked = call_index in disallowed_tool_indices
 
@@ -1352,6 +1423,15 @@ def _execute_tool_calls(
         record_result = getattr(core, "record_tool_result", None)
         if callable(record_result):
             record_result(result_record.to_dict(), projections.persistent_history)
+        _notify_tool_event(
+            {
+                "phase": "result",
+                "name": name,
+                "call_id": str(tc.get("id") or ""),
+                "status": result_status,
+                "summary": str(result_record.summary or ""),
+            }
+        )
         tool_msg["content"] = _bound_final_tool_projection(
             projections.llm_context,
             max_chars=configured_result_limit,
