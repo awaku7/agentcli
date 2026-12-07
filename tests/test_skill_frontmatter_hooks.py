@@ -309,6 +309,8 @@ def test_skill_hook_matcher_and_flat_form(tmp_path: Path) -> None:
         "Stop: not-a-list",
         # group is not a mapping
         "Stop:\n  - just-a-string",
+        # matcher is not a valid regex
+        "PreToolUse:\n  - matcher: '['\n    hooks:\n      - type: command\n        command: echo 'x'",
     ],
 )
 def test_malformed_hooks_do_not_break_loading(tmp_path: Path, hooks_yaml: str) -> None:
@@ -325,6 +327,38 @@ def test_malformed_hooks_do_not_break_loading(tmp_path: Path, hooks_yaml: str) -
     assert data["hooks_registered"] == []
     assert is_tool_pinned("tool_a")
     assert hooks_engine.registered_skill_hooks() == {}
+
+
+def test_invalid_matcher_regex_is_rejected_at_registration() -> None:
+    hooks = {
+        "PreToolUse": [
+            {
+                "matcher": "[",
+                "hooks": [{"type": "command", "command": "echo 'bad'"}],
+            }
+        ]
+    }
+    assert hooks_engine.validate_skill_hooks(hooks) is False
+    assert hooks_engine.register_skill_hooks("skill-a", hooks) is False
+    assert hooks_engine.registered_skill_hooks() == {}
+
+
+def test_find_matching_hooks_skips_invalid_regex_group() -> None:
+    # Plugin-style registries bypass validate_skill_hooks, so matching
+    # itself must not let one invalid matcher suppress the other hooks.
+    hooks = {
+        "PreToolUse": [
+            {
+                "matcher": "[",
+                "hooks": [{"type": "command", "command": "echo 'bad'"}],
+            },
+            {"hooks": [{"type": "command", "command": "echo 'good'"}]},
+        ]
+    }
+    matched = hooks_engine.find_matching_hooks(
+        "PreToolUse", hooks, tool_name="read_file"
+    )
+    assert [h.get("command") for h in matched] == ["echo 'good'"]
 
 
 def test_hooks_scalar_frontmatter_does_not_break_loading(tmp_path: Path) -> None:

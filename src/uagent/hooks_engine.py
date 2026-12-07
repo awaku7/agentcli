@@ -199,6 +199,11 @@ def validate_skill_hooks(hooks: Any) -> bool:
             matcher = group.get("matcher")
             if matcher is not None and not isinstance(matcher, str):
                 return False
+            if isinstance(matcher, str):
+                try:
+                    re.compile(matcher)
+                except re.error:
+                    return False
             nested = group.get("hooks")
             if nested is not None:
                 if not isinstance(nested, list):
@@ -585,7 +590,11 @@ def find_matching_hooks(
 
         # If there's a matcher, check if it matches
         if matcher and tool_name:
-            if not re.search(matcher, tool_name):
+            try:
+                matched_by_regex = re.search(matcher, tool_name)
+            except re.error:
+                continue  # invalid regex: skip this group, keep others
+            if not matched_by_regex:
                 continue  # matcher didn't match, skip this group
         elif matcher and not tool_name:
             # Matcher exists but no tool_name context - skip
