@@ -1782,3 +1782,20 @@ def test_relay_copies_human_ask_choices_to_parent_room():
     )
     assert room.human_ask_pending
     assert room.human_ask_choices == ["Red", "Blue"]
+
+
+def test_room_state_carries_the_skill_activation_snapshot():
+    from uagent.web_impl.process_workers import room_state
+
+    room = WebRoom("skills")
+    assert room_state(room)["skill_activation_snapshot"] == []
+    snapshot = [
+        {
+            "name": "skill-a",
+            "path": "/skills/a",
+            "pinned_tools": [],
+            "hooks_digest": "x",
+        }
+    ]
+    room.skill_activation_snapshot = snapshot
+    assert room_state(room)["skill_activation_snapshot"] == snapshot

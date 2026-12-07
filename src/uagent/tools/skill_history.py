@@ -91,6 +91,13 @@ def _new_skill_record(owner: str, key: str) -> dict[str, Any]:
         # directory.  Empty for records that no activation message
         # has been reconciled against.
         "activation_path": "",
+        # The hooks digest of the definition a direct registration
+        # (an in-turn ``skills_load``) actually registered, or ""
+        # when it registered no hooks.  A worker snapshot carries
+        # it (see :func:`active_skill_snapshot`) so a replacement
+        # worker re-registers hooks only when the skill file still
+        # carries exactly that definition.
+        "direct_hooks_digest": "",
     }
 
 
@@ -284,6 +291,114 @@ def apply_skill_reset_generation(
     return True
 
 
+def active_skill_snapshot(*, owner: str | None = None) -> list[dict[str, Any]]:
+    """Return a transferable snapshot of an owner's direct registrations.
+
+    A registration made directly in a process (an in-turn
+    ``skills_load``) inserts no ``[SKILL]`` message, so turn-start
+    reconciliation in a replacement worker has nothing to rebuild it
+    from and the skill's pins and hooks would die with the worker
+    that registered them.  This snapshot is the transferable record
+    for those registrations: a Web room carries it in its state, a
+    worker refreshes it at the end of every turn, and the next
+    worker -- pooled or fresh -- restores from it at turn start
+    (:func:`restore_active_skill_snapshot`).
+
+    Derived registrations are excluded: the history backs them and
+    reconciliation rebuilds them.  Each entry carries the pins the
+    registration held and the digest of the hooks definition it
+    actually registered, so a restore never activates hooks the
+    file no longer matches.  The host clears the snapshot together
+    with the registrations (a skill reset replaces the room's reset
+    token and empties its snapshot), so a cleared skill is not
+    resurrected from a stale snapshot.
+    """
+    owner_key = _current_owner() if owner is None else owner
+    snapshot: list[dict[str, Any]] = []
+    for record in _ACTIVE_SKILLS.values():
+        if record["owner"] != owner_key or record.get("derived"):
+            continue
+        if not record["path"]:
+            continue
+        snapshot.append(
+            {
+                "name": record["name"],
+                "path": record["path"],
+                "pinned_tools": sorted(record["pinned_tools"]),
+                "hooks_digest": (
+                    str(record.get("direct_hooks_digest") or "")
+                    if record.get("hooks")
+                    else ""
+                ),
+            }
+        )
+    snapshot.sort(key=lambda entry: (entry["name"], entry["path"]))
+    return snapshot
+
+
+def restore_active_skill_snapshot(
+    snapshot: object, *, owner: str | None = None
+) -> list[str]:
+    """Re-register an owner's direct skills from a worker snapshot.
+
+    Runs at Web turn start, next to reconciliation: a worker that
+    never saw the process an in-turn ``skills_load`` ran in rebuilds
+    the registration from the skill's current SKILL.md, restoring
+    the snapshot's pins exactly and its hooks only when the file's
+    hooks still hash to the digest the original registration
+    recorded -- hooks changed after activation are not activated on
+    the strength of the earlier load, the same rule reconciliation
+    applies to ``[SKILL]`` messages.  A skill already registered in
+    this process (a pooled worker that kept it, or a history-backed
+    registration reconciliation governs) is left untouched, and a
+    skill whose file can no longer be read is skipped, never fatal.
+    """
+    if not isinstance(snapshot, list):
+        return []
+    owner_key = _current_owner() if owner is None else owner
+    restored: list[str] = []
+    for entry in snapshot:
+        if not isinstance(entry, dict):
+            continue
+        path = entry.get("path")
+        if not isinstance(path, str) or not path.strip():
+            continue
+        name = entry.get("name")
+        key = _skill_key(name, path)
+        if not key or (owner_key, key) in _ACTIVE_SKILLS:
+            continue
+        try:
+            from .agent_skills_shared import load_skill_doc
+
+            doc = load_skill_doc(path)
+        except Exception:
+            continue
+        hooks_digest = entry.get("hooks_digest")
+        approved_hooks = None
+        if isinstance(hooks_digest, str) and hooks_digest:
+            current_hooks = doc.frontmatter.get("hooks")
+            if _hooks_digest(current_hooks) == hooks_digest:
+                approved_hooks = current_hooks
+        pinned = entry.get("pinned_tools")
+        pinned_names = (
+            [name for name in pinned if isinstance(name, str)]
+            if isinstance(pinned, list)
+            else []
+        )
+        info = register_active_skill(
+            name=(
+                name
+                if isinstance(name, str) and name.strip()
+                else doc.frontmatter.get("name")
+            ),
+            path=doc.path,
+            allowed_tools=", ".join(pinned_names) if pinned_names else None,
+            hooks=approved_hooks,
+        )
+        restored.append(info["skill"])
+    return restored
+
+
 def active_skills() -> dict[str, dict[str, Any]]:
     """Return a snapshot of the active skill records, keyed by skill key.
 
@@ -328,6 +443,16 @@ def is_skill_runtime_active(*, name: object = None, path: object = None) -> bool
 # ---------------------------------------------------------------------------
 # Frontmatter hooks (engine overlay)
 # ---------------------------------------------------------------------------
+
+
+def _hooks_digest(hooks: object) -> str:
+    """Digest of a hooks definition, as recorded in ``[SKILL]`` headers."""
+    try:
+        from ..util_message import _skill_hooks_digest
+
+        return _skill_hooks_digest(hooks)
+    except Exception:
+        return ""
 
 
 def _register_engine_skill_hooks(
@@ -435,6 +560,11 @@ def register_active_skill(
     elif record.get("hooks"):
         _unregister_engine_skill_hooks(key, owner=owner)
         record["hooks"] = False
+    # Remember exactly which hooks definition this direct registration
+    # put in effect, so a worker snapshot can carry the activation to a
+    # replacement worker without trusting a changed file (see
+    # :func:`restore_active_skill_snapshot`).
+    record["direct_hooks_digest"] = _hooks_digest(hooks) if hooks_ok else ""
 
     return {
         "skill": key,
@@ -471,6 +601,7 @@ def update_skill_hooks(
     elif record.get("hooks"):
         _unregister_engine_skill_hooks(key, owner=owner)
         record["hooks"] = False
+    record["direct_hooks_digest"] = _hooks_digest(hooks) if hooks_ok else ""
 
     return {
         "skill": key,

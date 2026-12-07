@@ -589,6 +589,11 @@ def _note_skill_reset() -> None:
         from uuid import uuid4
 
         room.skill_reset_generation = uuid4().hex
+        # The reset also retires the room's direct-activation
+        # snapshot: a replacement worker restores from it at turn
+        # start, so leaving it would resurrect the skills this
+        # reset just cleared.
+        room.skill_activation_snapshot = []
     except Exception:
         pass
 

@@ -853,11 +853,24 @@ def run_agent_worker(
                 from ..tools.skill_history import (
                     apply_skill_reset_generation,
                     reconcile_active_skills_from_messages,
+                    restore_active_skill_snapshot,
                 )
 
                 apply_skill_reset_generation(
                     getattr(room, "skill_reset_generation", "")
                 )
+                # Direct registrations (an in-turn ``skills_load``)
+                # leave no history message for reconciliation, so
+                # they travel as the room's activation snapshot
+                # instead: restore them before reconciliation, which
+                # adopts any the history also backs.  The owner is
+                # spelled out because the turn context is not bound
+                # yet at this point of the dispatch.
+                if room.room_id:
+                    restore_active_skill_snapshot(
+                        getattr(room, "skill_activation_snapshot", []),
+                        owner=f"web-room:{room.room_id}",
+                    )
                 reconcile_active_skills_from_messages(room.history)
             except Exception:
                 pass
@@ -1058,6 +1071,21 @@ def run_agent_worker(
             except Exception:
                 pass
         log_event("web.room.task.completed", room_id=getattr(room, "room_id", ""))
+        # Refresh the room's transferable snapshot of this room's
+        # direct skill registrations (an in-turn ``skills_load``
+        # leaves no history message), so a replacement worker can
+        # restore them at its first turn instead of losing the
+        # skill's pins and hooks with this worker.  The owner is
+        # spelled out for the same reason as at turn start.
+        try:
+            if room.room_id:
+                from ..tools.skill_history import active_skill_snapshot
+
+                room.skill_activation_snapshot = active_skill_snapshot(
+                    owner=f"web-room:{room.room_id}"
+                )
+        except Exception:
+            pass
         # Best-effort cleanup; never let one failure skip lock release / IDLE.
         try:
             if callable(_orig_log_message):

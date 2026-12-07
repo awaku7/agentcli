@@ -845,3 +845,118 @@ def test_web_worker_turn_applies_room_skill_reset(monkeypatch, tmp_path: Path) -
     assert skill_history.active_skills() == {}
     assert not is_tool_pinned("reset_tool")
     assert hooks_engine.registered_skill_hooks() == {}
+
+
+# ---------------------------------------------------------------------------
+# Direct-activation snapshot (worker replacement)
+# ---------------------------------------------------------------------------
+
+
+def test_direct_activation_snapshot_restores_after_worker_replacement(
+    tmp_path: Path,
+) -> None:
+    """A direct registration survives its worker via the snapshot.
+
+    An in-turn ``skills_load`` inserts no ``[SKILL]`` message, so a
+    replacement worker (warm workers off, or a pooled worker being
+    recycled) has no history to reconcile the skill from.  The
+    snapshot the first worker took of its direct registrations is
+    the transferable record: restoring it in a fresh state rebuilds
+    the pins and the hooks.
+    """
+    skill_dir = _write_skill(
+        tmp_path,
+        "skill-a",
+        name="skill-a",
+        allowed_tools="tool_a",
+        hook_command="skill-a stop hook",
+    )
+    with bind_session_selection_context(_room("room-a")):
+        _load(skill_dir)
+        snapshot = skill_history.active_skill_snapshot()
+    assert snapshot and snapshot[0]["name"] == "skill-a"
+    assert snapshot[0]["pinned_tools"] == ["tool_a"]
+    assert snapshot[0]["hooks_digest"]
+
+    # The worker is replaced: every process-local registration goes.
+    skill_history.clear_all_active_skills()
+    hooks_engine.clear_skill_hooks()
+    assert skill_history.active_skills() == {}
+    assert hooks_engine.registered_skill_hooks() == {}
+
+    with bind_session_selection_context(_room("room-a")):
+        restored = skill_history.restore_active_skill_snapshot(snapshot)
+        assert restored == ["skill-a"]
+        assert set(skill_history.active_skills()) == {"skill-a"}
+        assert skill_history.active_skills()["skill-a"]["derived"] is False
+        assert is_tool_pinned("tool_a")
+        assert set(hooks_engine.registered_skill_hooks()) == {"skill-a"}
+        # Restoring again is a no-op: the registration is already live.
+        assert skill_history.restore_active_skill_snapshot(snapshot) == []
+
+
+def test_snapshot_excludes_history_derived_registrations(tmp_path: Path) -> None:
+    """Derived registrations travel with the history, not the snapshot."""
+    skill_dir = _write_skill(
+        tmp_path,
+        "skill-a",
+        name="skill-a",
+        allowed_tools="tool_a",
+        hook_command="skill-a stop hook",
+    )
+    message = _skill_message("skill-a", skill_dir)
+    with bind_session_selection_context(_room("room-a")):
+        assert skill_history.reconcile_active_skills_from_messages([message]) == [
+            "skill-a"
+        ]
+        assert skill_history.active_skill_snapshot() == []
+
+
+def test_restore_skips_hooks_changed_after_direct_activation(
+    tmp_path: Path,
+) -> None:
+    """A restore never activates hooks the file no longer matches.
+
+    The snapshot records the digest of the hooks definition the
+    original load registered; a SKILL.md edited after that load
+    restores the skill and its pins but not the changed hooks,
+    until the skill is loaded again directly.
+    """
+    skill_dir = _write_skill(
+        tmp_path,
+        "skill-a",
+        name="skill-a",
+        allowed_tools="tool_a",
+        hook_command="original hook",
+    )
+    with bind_session_selection_context(_room("room-a")):
+        _load(skill_dir)
+        snapshot = skill_history.active_skill_snapshot()
+    skill_history.clear_all_active_skills()
+    hooks_engine.clear_skill_hooks()
+
+    _write_skill(
+        tmp_path,
+        "skill-a",
+        name="skill-a",
+        allowed_tools="tool_a",
+        hook_command="changed hook",
+    )
+    with bind_session_selection_context(_room("room-a")):
+        assert skill_history.restore_active_skill_snapshot(snapshot) == ["skill-a"]
+        assert set(skill_history.active_skills()) == {"skill-a"}
+        assert is_tool_pinned("tool_a")
+        assert hooks_engine.registered_skill_hooks() == {}
+
+
+def test_note_skill_reset_empties_the_room_snapshot() -> None:
+    """A host-side reset retires the snapshot with the registrations."""
+    from uagent.util_cmd_session import _note_skill_reset
+
+    room = _room("room-a")
+    room.skill_reset_generation = ""
+    room.skill_activation_snapshot = [{"name": "skill-a", "path": "/x"}]
+    with bind_session_selection_context(room):
+        _note_skill_reset()
+    assert room.skill_reset_generation
+    assert room.skill_activation_snapshot == []

@@ -72,6 +72,15 @@ class WebRoom:
         # for turn-start reconciliation to notice missing); see
         # ``skill_history.apply_skill_reset_generation``.
         self.skill_reset_generation: str = ""
+        # Transferable snapshot of the skills a worker registered
+        # directly for this room (an in-turn ``skills_load`` inserts
+        # no history message for a replacement worker to reconcile
+        # from).  The worker refreshes it at the end of every turn
+        # and restores from it at the next turn's start
+        # (``skill_history``'s ``active_skill_snapshot`` /
+        # ``restore_active_skill_snapshot``); a host-side skill
+        # reset empties it together with the reset token above.
+        self.skill_activation_snapshot: list = []
         self.session_id: str = ""
         self.private_session: bool = False
         self.project_id: str = ""
