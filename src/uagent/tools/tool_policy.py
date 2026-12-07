@@ -571,7 +571,7 @@ def default_confirmation_callback(
             # before denying anyway. Deny at once (fail-closed).
             # An AG-UI run binds an external interrupt responder for
             # its turn: the question then travels to the client,
-            # whose answer decides — and an unanswered confirmation
+            # whose answer decides -- and an unanswered confirmation
             # still times out and denies, so this stays fail-closed.
             return False
 
