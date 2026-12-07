@@ -692,3 +692,65 @@ def test_watcher_marks_plain_questions_as_questions():
         assert "toolName" not in custom["value"]
     finally:
         _clear_ask_state()
+
+
+def test_watcher_reads_the_ask_state_as_one_snapshot():
+    import threading
+
+    from uagent.a2a.agui import AguiRun, HumanAskWatcher
+
+    run = AguiRun(run_id="r-snap", thread_id="t", task_id="task")
+    run.on_stream_delta("working", "answer")
+    watcher = HumanAskWatcher(run, poll_interval=0.01)
+    first_queue: queue.Queue = queue.Queue()
+    second_queue: queue.Queue = queue.Queue()
+    lock = core_mod.human_ask_lock
+    try:
+        _set_ask_state(
+            active=True,
+            ask_queue=first_queue,
+            message="first?",
+            owner=run,
+        )
+        setattr(
+            core_mod,
+            "human_ask_confirmation",
+            {"tool": "first_tool", "args": {}},
+        )
+        # Hold the registration lock (as the asking thread does
+        # while it swaps one ask for the next) and replace the whole
+        # ask state.  A poll starting now must wait for the lock and
+        # then emit the second ask as one consistent whole — never
+        # the first ask's queue with the second ask's message/args.
+        lock.acquire()
+        poller = threading.Thread(target=watcher._poll_once, args=(core_mod,))
+        poller.start()
+        _set_ask_state(
+            active=True,
+            ask_queue=second_queue,
+            message="second?",
+            owner=run,
+        )
+        setattr(
+            core_mod,
+            "human_ask_confirmation",
+            {"tool": "second_tool", "args": {}},
+        )
+        lock.release()
+        poller.join(timeout=5)
+        assert not poller.is_alive()
+        ask = run.pending_ask
+        assert ask is not None
+        assert ask["message"] == "second?"
+        assert ask["kind"] == "approval"
+        # The captured answer queue is the second ask's: an answer
+        # reaches the displayed operation, not the first ask's.
+        assert run.deliver_answer(ask["askId"], "yes") is True
+        assert second_queue.get_nowait() == "yes"
+        assert first_queue.empty()
+        events = run.buffer.wait_events(0, timeout=0.1)
+        custom = next(e for e in events if e["type"] == "CUSTOM")
+        assert custom["value"]["toolName"] == "second_tool"
+    finally:
+        setattr(core_mod, "human_ask_confirmation", None)
+        _clear_ask_state()

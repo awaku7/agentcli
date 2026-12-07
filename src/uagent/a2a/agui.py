@@ -498,6 +498,9 @@ class HumanAskWatcher(threading.Thread):
       ask (see :func:`bind_external_interrupt`) is what tells them
       apart, so one run's client can never answer — and thereby
       authorize — another run's confirmation.
+    - The ask state is read as one snapshot under the human_ask
+      registration lock, so the fields of two different asks can
+      never be mixed into a single event.
     - The emitted ask captures its queue; the answer endpoint
       delivers into that exact queue (see
       :meth:`AguiRun.deliver_answer`).  The answer text itself is
@@ -528,13 +531,32 @@ class HumanAskWatcher(threading.Thread):
             self._stop_event.wait(self._poll_interval)
 
     def _poll_once(self, core_mod: Any) -> None:
-        active = bool(getattr(core_mod, "human_ask_active", False))
+        # Snapshot the whole ask state under the registration lock.
+        # The asking thread mutates these fields under the same lock
+        # (registration and cleanup), so without it a poll could pass
+        # the ownership check for one run's ask and then read the
+        # next ask's message and approval arguments — presenting one
+        # run's approval details in another run's stream, with an
+        # answer queue that no longer matches what is displayed.
+        import contextlib
+
+        lock = getattr(core_mod, "human_ask_lock", None)
+        with lock if lock is not None else contextlib.nullcontext():
+            active = bool(getattr(core_mod, "human_ask_active", False))
+            queue = getattr(core_mod, "human_ask_queue", None)
+            owner = getattr(core_mod, "human_ask_owner", None)
+            confirmation = getattr(core_mod, "human_ask_confirmation", None)
+            message = str(getattr(core_mod, "human_ask_message", "") or "")
+            choices = [
+                str(choice)
+                for choice in (getattr(core_mod, "human_ask_choices", None) or [])
+            ]
+            secret = bool(getattr(core_mod, "human_ask_is_password", False))
         if not active:
             if self._seen_queue is not None:
                 self._seen_queue = None
                 self._run.clear_pending_ask()
             return
-        queue = getattr(core_mod, "human_ask_queue", None)
         if queue is None or queue is self._seen_queue:
             # No queue registered yet, or the same question is still
             # waiting: nothing new to emit.
@@ -544,7 +566,7 @@ class HumanAskWatcher(threading.Thread):
             # unseen so this run's own later question (a different
             # queue object) is still picked up.
             return
-        if getattr(core_mod, "human_ask_owner", None) is not self._run:
+        if owner is not self._run:
             # The waiting question was registered by a different run
             # (or by no AG-UI run at all): another run executing at
             # the same time must not present it as its own approval,
@@ -552,15 +574,11 @@ class HumanAskWatcher(threading.Thread):
             # Leave it unseen, exactly like the queued-run case.
             return
         self._seen_queue = queue
-        confirmation = getattr(core_mod, "human_ask_confirmation", None)
         self._run.emit_human_ask(
             ask_id=uuid4().hex,
-            message=str(getattr(core_mod, "human_ask_message", "") or ""),
-            choices=[
-                str(choice)
-                for choice in (getattr(core_mod, "human_ask_choices", None) or [])
-            ],
-            secret=bool(getattr(core_mod, "human_ask_is_password", False)),
+            message=message,
+            choices=choices,
+            secret=secret,
             queue=queue,
             approval=confirmation if isinstance(confirmation, dict) else None,
         )
