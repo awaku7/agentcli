@@ -146,8 +146,12 @@ class AguiRun:
         The tool sink and the stream relay are bound per run, so
         only the task actually executing this run sets this — a run
         still queued behind the A2A concurrency semaphore does not.
-        The human_ask watcher uses it to avoid mirroring another
-        task's question into a queued run.
+        This is an activity signal only: it is not proof that a
+        pending ask belongs to this run (the ask's registered owner
+        is), and an owned ask can precede any activity — a
+        parallel-safe tool that needs confirmation runs before its
+        tool-start event is emitted, and a non-streaming turn emits
+        no deltas at all before its tools run.
         """
         return self._executing.is_set()
 
@@ -488,16 +492,21 @@ class HumanAskWatcher(threading.Thread):
     - A question is identified by its queue object, not by the
       active flag's rising edge, so two successive asks whose
       inactive gap falls between polls are still told apart.
-    - A question is mirrored only while this run is the one
-      executing (see :attr:`AguiRun.is_executing`), so a run queued
-      behind the concurrency semaphore never adopts another task's
-      question.
     - The ask's registered owner must be this run.  With a
       concurrency limit above one, two runs can be executing at the
       same time; the owner token the asking turn published with the
       ask (see :func:`bind_external_interrupt`) is what tells them
       apart, so one run's client can never answer — and thereby
-      authorize — another run's confirmation.
+      authorize — another run's confirmation.  A run queued behind
+      the concurrency semaphore is never an ask's owner, so it never
+      adopts another task's question either.
+    - Ownership is the only gate: an owned ask is mirrored even
+      before this run has produced any stream or tool activity.
+      A parallel-safe tool that needs confirmation executes (and
+      blocks on the answer) before its tool-start event, and a
+      non-streaming turn produces no deltas before its tools run,
+      so requiring prior activity would strand exactly those
+      approvals until they timed out and were denied.
     - The ask state is read as one snapshot under the human_ask
       registration lock, so the fields of two different asks can
       never be mixed into a single event.
@@ -561,17 +570,17 @@ class HumanAskWatcher(threading.Thread):
             # No queue registered yet, or the same question is still
             # waiting: nothing new to emit.
             return
-        if not self._run.is_executing:
-            # The waiting question belongs to another task; leave it
-            # unseen so this run's own later question (a different
-            # queue object) is still picked up.
-            return
         if owner is not self._run:
             # The waiting question was registered by a different run
             # (or by no AG-UI run at all): another run executing at
-            # the same time must not present it as its own approval,
-            # because its client's answer would land in this queue.
-            # Leave it unseen, exactly like the queued-run case.
+            # the same time — or one still queued behind the
+            # concurrency semaphore — must not present it as its own
+            # approval, because its client's answer would land in
+            # this queue.  Leave it unseen so this run's own later
+            # question (a different queue object) is still picked up.
+            # Ownership alone decides: an owned ask is emitted even
+            # if this run has not produced any stream or tool
+            # activity yet (see the class docstring).
             return
         self._seen_queue = queue
         self._run.emit_human_ask(

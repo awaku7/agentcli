@@ -503,25 +503,38 @@ def test_watcher_distinguishes_successive_asks_without_inactive_gap():
         _clear_ask_state()
 
 
-def test_watcher_ignores_questions_until_the_run_is_executing():
+def test_watcher_emits_an_owned_question_before_any_run_output():
     from uagent.a2a.agui import AguiRun, HumanAskWatcher
 
-    run = AguiRun(run_id="r-queued", thread_id="t", task_id="task")
+    run = AguiRun(run_id="r-early-ask", thread_id="t", task_id="task")
     watcher = HumanAskWatcher(run, poll_interval=0.01)
     ask_queue: queue.Queue = queue.Queue()
     try:
-        _set_ask_state(active=True, ask_queue=ask_queue, message="whose?", owner=run)
+        # A different run's ask is not mirrored, even though this run
+        # has produced no activity of its own either.
+        other_queue: queue.Queue = queue.Queue()
+        _set_ask_state(
+            active=True, ask_queue=other_queue, message="not mine?", owner=object()
+        )
         watcher._poll_once(core_mod)
-        # The run has produced no activity of its own, so the waiting
-        # question belongs to another task and is not mirrored.
         assert run.pending_ask is None
         events = run.buffer.wait_events(0, timeout=0.1)
         assert not any(e["type"] == "CUSTOM" for e in events)
 
-        run.on_stream_delta("working", "answer")  # now it is executing
+        # This run's own ask is mirrored at once, before any stream
+        # delta or tool event: a parallel-safe tool needing
+        # confirmation blocks on the answer before its tool-start
+        # event is emitted, and a non-streaming turn emits no deltas
+        # before its tools run, so waiting for activity would strand
+        # the approval until it timed out.
+        assert not run.is_executing
+        _set_ask_state(active=True, ask_queue=ask_queue, message="whose?", owner=run)
         watcher._poll_once(core_mod)
         assert run.pending_ask is not None
         assert run.pending_ask["message"] == "whose?"
+        assert run.deliver_answer(run.pending_ask["askId"], "yes") is True
+        assert ask_queue.get_nowait() == "yes"
+        assert other_queue.empty()
     finally:
         _clear_ask_state()
 
