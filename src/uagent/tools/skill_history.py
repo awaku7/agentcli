@@ -48,12 +48,28 @@ def _record_for(key: str) -> dict[str, Any]:
     return record
 
 
+def _canonical_skill_path(path: object) -> str:
+    """Absolute, canonical form of a skill directory path ("" if none).
+
+    Registration stores paths in this form so a record can still be
+    resolved after the process working directory changes: a stored
+    relative path would otherwise be re-resolved against the new
+    directory and no longer match the skill it was loaded from.
+    """
+    if not isinstance(path, str) or not path.strip():
+        return ""
+    raw = path.strip()
+    try:
+        return os.path.normcase(os.path.realpath(os.path.abspath(raw)))
+    except (OSError, TypeError, ValueError):
+        return os.path.abspath(raw)
+
+
 def _skill_key(name: object, path: object) -> str:
     """Skill identity: frontmatter name first, then the directory path."""
-    for value in (name, path):
-        if isinstance(value, str) and value.strip():
-            return value.strip()
-    return _ANONYMOUS_SKILL_KEY
+    if isinstance(name, str) and name.strip():
+        return name.strip()
+    return _canonical_skill_path(path) or _ANONYMOUS_SKILL_KEY
 
 
 def _sync_pinned_union() -> None:
@@ -168,6 +184,21 @@ def active_skills() -> dict[str, dict[str, Any]]:
     }
 
 
+def is_skill_runtime_active(*, name: object = None, path: object = None) -> bool:
+    """Return whether a skill has live runtime state (pins/hooks).
+
+    This is distinct from a ``[SKILL]`` message being present in the
+    conversation history: a restored history keeps its skill messages
+    while its runtime state was cleared on the session switch, and such
+    a skill can (and must) be activated again explicitly.
+    """
+    for candidate in (name, path):
+        if isinstance(candidate, str) and candidate.strip():
+            if _find_skill_record(candidate.strip()) is not None:
+                return True
+    return False
+
+
 # ---------------------------------------------------------------------------
 # Frontmatter hooks (engine overlay)
 # ---------------------------------------------------------------------------
@@ -261,7 +292,7 @@ def register_active_skill(
     if isinstance(name, str) and name.strip():
         record["name"] = name.strip()
     if isinstance(path, str) and path.strip():
-        record["path"] = path.strip()
+        record["path"] = _canonical_skill_path(path)
 
     pinned = pin_skill_tools(allowed_tools, skill_key=key)
 
@@ -297,7 +328,7 @@ def update_skill_hooks(
     if isinstance(name, str) and name.strip():
         record["name"] = name.strip()
     if isinstance(path, str) and path.strip():
-        record["path"] = path.strip()
+        record["path"] = _canonical_skill_path(path)
 
     hook_events: list[str] = []
     hooks_ok = False

@@ -13,6 +13,7 @@ Covers:
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -469,3 +470,159 @@ def test_session_switch_clears_previous_session_skills(tmp_path: Path) -> None:
     results = _fire_stop(str(tmp_path / "none.json"))
     assert len(results) == 1
     assert "skill-b stop hook" in results[0].get("stdout", "")
+
+
+# ---------------------------------------------------------------------------
+# Relative-path registration survives a working-directory change
+# ---------------------------------------------------------------------------
+
+
+def test_finish_by_absolute_path_after_relative_load_and_chdir(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    dir_a = _write_skill(
+        tmp_path / "skills",
+        "demo",
+        name="demo",
+        allowed_tools="tool_a",
+        hooks_yaml=_HOOK_YAML,
+    )
+    monkeypatch.chdir(tmp_path)
+    _load(Path("skills/demo"))
+
+    # The stored path is canonical/absolute, not the relative form.
+    record = skill_history.active_skills()["demo"]
+    assert record["path"] == os.path.normcase(os.path.realpath(str(dir_a)))
+    assert is_tool_pinned("tool_a")
+    assert hooks_engine.registered_skill_hooks() != {}
+
+    # After :cd elsewhere, finishing by the original absolute path must
+    # still find the record and release its pins and hooks.
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    monkeypatch.chdir(elsewhere)
+
+    messages = [_skill_message("demo", str(dir_a))]
+    finish = skill_history.make_finish_skill_handler(messages, _core())
+    payload = json.loads(finish("done", str(dir_a)))
+
+    assert payload["status"] == "ok"
+    assert messages == []
+    assert not is_tool_pinned("tool_a")
+    assert skill_history.active_skills() == {}
+    assert hooks_engine.registered_skill_hooks() == {}
+
+
+def test_update_skill_hooks_canonicalizes_relative_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    dir_a = _write_skill(tmp_path / "skills", "demo", name="demo")
+    monkeypatch.chdir(tmp_path)
+
+    result = skill_history.update_skill_hooks(
+        name="demo",
+        path="skills/demo",
+        hooks={
+            "Stop": [{"hooks": [{"type": "command", "command": "echo 'demo stop'"}]}]
+        },
+    )
+
+    assert result["hooks_registered"] is True
+    record = skill_history.active_skills()["demo"]
+    assert record["path"] == os.path.normcase(os.path.realpath(str(dir_a)))
+    assert record["hooks"] is True
+
+
+# ---------------------------------------------------------------------------
+# Restored histories: explicit reactivation through :skills
+# ---------------------------------------------------------------------------
+
+
+def test_restored_skill_can_be_reactivated_via_skills_command(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent import tools as tools_pkg
+    from uagent.tools import human_ask_tool, skills_list_tool
+    from uagent import util_cmd_session
+    from uagent.util_cmd_session import _handle_cmd_skills
+
+    init_callbacks(
+        ToolCallbacks(rewrite_current_log_from_messages=lambda messages: "dummy.log")
+    )
+    dir_a = _write_skill(
+        tmp_path,
+        "skill-a",
+        name="skill-a",
+        allowed_tools="tool_a",
+        hooks_yaml=_HOOK_YAML,
+    )
+    _load(dir_a)
+    messages = [
+        _skill_message("skill-a", str(dir_a)),
+        {"role": "user", "content": "hi"},
+    ]
+
+    # A session switch/restore clears the runtime pins and hooks but
+    # keeps the [SKILL] message in the loaded history.
+    skill_history.clear_active_skills()
+    assert skill_history.active_skills() == {}
+    assert not is_tool_pinned("tool_a")
+    assert hooks_engine.registered_skill_hooks() == {}
+
+    # Stub the tool preload: enabling the real skill tools reloads the
+    # tool modules, which would undo the run_tool patches below.
+    monkeypatch.setattr(util_cmd_session, "_load_skill_tools", lambda: None)
+    monkeypatch.setattr(tools_pkg, "handle_dynamic_command", lambda *a, **k: None)
+    monkeypatch.setattr(
+        skills_list_tool,
+        "run_tool",
+        lambda args: json.dumps(
+            [
+                {
+                    "name": "skill-a",
+                    "path": str(dir_a),
+                    "description": "test skill",
+                    "ok": True,
+                }
+            ]
+        ),
+    )
+    monkeypatch.setattr(
+        human_ask_tool,
+        "run_tool",
+        lambda args: json.dumps({"user_reply": "y"}),
+    )
+    core = SimpleNamespace(
+        rewrite_current_log_from_messages=lambda messages: "dummy.log",
+        responses_state={},
+    )
+
+    result = _handle_cmd_skills(
+        "1", messages, None, "dep", core=core, tr=lambda text: text
+    )
+
+    # Reactivation went through confirmation and registration: the pins
+    # and hooks are live again, and the stale skill message was replaced
+    # rather than duplicated.
+    assert result.run_llm is True
+    assert is_tool_pinned("tool_a")
+    assert set(skill_history.active_skills()) == {"skill-a"}
+    assert hooks_engine.registered_skill_hooks() != {}
+    skill_messages = [
+        m
+        for m in messages
+        if isinstance(m.get("content"), str) and m["content"].startswith("[SKILL] ")
+    ]
+    assert len(skill_messages) == 1
+
+    # Selecting it again while its runtime state is live is a duplicate.
+    result = _handle_cmd_skills(
+        "1", messages, None, "dep", core=core, tr=lambda text: text
+    )
+    assert result.run_llm is False
+    skill_messages = [
+        m
+        for m in messages
+        if isinstance(m.get("content"), str) and m["content"].startswith("[SKILL] ")
+    ]
+    assert len(skill_messages) == 1

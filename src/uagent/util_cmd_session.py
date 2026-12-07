@@ -833,9 +833,27 @@ def _handle_cmd_skills(
             print(_("[skills] Selected skill has no path."))
             return CommandResult()
 
+        # A [SKILL] message in the history alone is not "already
+        # active": after a session switch/restore the runtime pins and
+        # hooks were cleared while the messages stayed, so selecting
+        # the skill again is the explicit reactivation path and must
+        # reach confirmation and registration. Only a skill whose
+        # runtime state is still live is a duplicate selection.
+        reactivating_skill = False
         if _has_active_skill_path(messages_ref, skill_dir):
-            print(_("[skills] Already active: %(name)s") % {"name": name})
-            return CommandResult()
+            runtime_active = True
+            try:
+                from .tools.skill_history import is_skill_runtime_active
+
+                runtime_active = is_skill_runtime_active(
+                    name=skill.get("name"), path=skill_dir
+                )
+            except Exception:
+                runtime_active = True
+            if runtime_active:
+                print(_("[skills] Already active: %(name)s") % {"name": name})
+                return CommandResult()
+            reactivating_skill = True
 
         confirm_msg = _(
             "Run this skill as a system-level instruction and keep it active in this session?\n\n"
@@ -913,6 +931,18 @@ def _handle_cmd_skills(
             doc=doc,
             include_finish_skill=has_finish_skill,
         )
+
+        if reactivating_skill:
+            # Drop the restored skill message before inserting the fresh
+            # one, so reactivation does not duplicate the instructions.
+            try:
+                from .tools.skill_history import (
+                    _clear_skill_messages as _clear_one_skill_messages,
+                )
+
+                _clear_one_skill_messages(messages_ref, skill=skill_dir)
+            except Exception:
+                pass
 
         skill_system_msg = {"role": "system", "content": content}
         _insert_cwd_system_message(messages_ref, skill_system_msg)
