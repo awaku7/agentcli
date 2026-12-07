@@ -1,8 +1,32 @@
 {
   "type": "object",
-  "additionalProperties": false,
   "properties": {
-    "watched_prs": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "last_status": {
+            "type": "string"
+          },
+          "last_summary": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label"
+        ]
+      }
+    },
+    "prs": {
       "type": "array",
       "items": {
         "type": "object",
@@ -13,12 +37,6 @@
           },
           "number": {
             "type": "integer"
-          },
-          "branch": {
-            "type": [
-              "string",
-              "null"
-            ]
           },
           "head": {
             "type": [
@@ -44,32 +62,14 @@
               "findings",
               "failed"
             ]
-          },
-          "watch_status": {
-            "type": "string",
-            "enum": [
-              "watching",
-              "merge_ready",
-              "merged",
-              "closed"
-            ]
-          },
-          "last_checked_at": {
-            "type": [
-              "string",
-              "null"
-            ]
           }
         },
         "required": [
           "repo",
           "number",
-          "branch",
           "head",
           "ci_status",
-          "codex_status",
-          "watch_status",
-          "last_checked_at"
+          "codex_status"
         ]
       }
     }

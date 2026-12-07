@@ -1,0 +1,42 @@
+{
+  "schema": "uag-object-skill/v1",
+  "extends": "pr-watch",
+  "instance": {
+    "scope": "session",
+    "persistence": "session-store"
+  },
+  "state": {
+    "add": {
+      "schema": "references/state-add.schema.json",
+      "initial": {
+        "mrs": []
+      }
+    }
+  },
+  "methods": {
+    "add_watch": {
+      "source": "references/add-watch.md",
+      "tools": [
+        "cmd_exec_json",
+        "human_ask"
+      ]
+    },
+    "check": {
+      "source": "references/check.md",
+      "tools": [
+        "cmd_exec_json",
+        "human_ask"
+      ],
+      "state_update_schema": "references/check.state-update.schema.json"
+    },
+    "handle_findings": {
+      "source": "references/handle-findings.md",
+      "tools": [
+        "cmd_exec_json",
+        "git_ops",
+        "human_ask"
+      ],
+      "state_update_schema": "references/handle-findings.state-update.schema.json"
+    }
+  }
+}

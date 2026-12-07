@@ -317,19 +317,24 @@ def test_shipped_pr_watch_example_creates_instance(tmp_path) -> None:
             str(example), session_id=session_id, roots=[str(repo_root / "skills")]
         )
         assert instance.skill_name == "pr-watch"
-        assert instance.state == {"watched_prs": []}
+        assert instance.state == {"items": [], "prs": []}
         methods = runtime.list_methods(instance.instance_id)
         assert [m.name for m in methods] == [
             "add_watch",
             "check",
-            "handle_findings",
             "report",
+            "handle_findings",
         ]
         assert methods[0].kind == "prompt"
+        by_name = {m.name: m for m in methods}
         # report declares no state_update_schema (it must not mutate state).
-        assert methods[3].state_update_schema_path is None
-        assert methods[3].state_update_schema is None
-        assert methods[0].state_update_schema is not None
+        assert by_name["report"].state_update_schema_path is None
+        assert by_name["report"].state_update_schema is None
+        assert by_name["add_watch"].state_update_schema is not None
+        # The check override keeps the base's I/O schemas: its output
+        # schema comes from watch-base, its source from pr-watch.
+        assert "watch-base" in str(by_name["check"].output_schema_path)
+        assert "pr-watch" in str(by_name["check"].source_path)
 
 
 def test_shipped_vup_example_creates_instance(tmp_path) -> None:

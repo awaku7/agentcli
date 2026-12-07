@@ -1,35 +1,31 @@
 {
   "schema": "uag-object-skill/v1",
+  "extends": "watch-base",
   "instance": {
     "scope": "session",
     "persistence": "session-store"
   },
   "state": {
-    "schema": "references/state.schema.json",
-    "initial": {
-      "watched_prs": []
+    "add": {
+      "schema": "references/state-add.schema.json",
+      "initial": {
+        "prs": []
+      }
     }
   },
   "methods": {
     "add_watch": {
-      "description": "見張る PR を登録し、現在の head とブランチを記録する",
-      "kind": "prompt",
       "source": "references/add-watch.md",
-      "input_schema": "references/add-watch.input.schema.json",
-      "output_schema": "references/add-watch.output.schema.json",
       "tools": [
-        "cmd_exec_json"
-      ],
-      "state_update_schema": "references/add-watch.state-update.schema.json"
+        "cmd_exec_json",
+        "human_ask"
+      ]
     },
     "check": {
-      "description": "見張り対象の CI と Codex の状態を現在の head で確かめ、前回との変化を返す",
-      "kind": "prompt",
       "source": "references/check.md",
-      "input_schema": "references/check.input.schema.json",
-      "output_schema": "references/check.output.schema.json",
       "tools": [
-        "cmd_exec_json"
+        "cmd_exec_json",
+        "human_ask"
       ],
       "state_update_schema": "references/check.state-update.schema.json"
     },
@@ -41,16 +37,10 @@
       "output_schema": "references/handle-findings.output.schema.json",
       "tools": [
         "cmd_exec_json",
-        "git_ops"
+        "git_ops",
+        "human_ask"
       ],
       "state_update_schema": "references/handle-findings.state-update.schema.json"
-    },
-    "report": {
-      "description": "変化があった PR だけの報告文を作る（状態は変えない）",
-      "kind": "prompt",
-      "source": "references/report.md",
-      "input_schema": "references/report.input.schema.json",
-      "output_schema": "references/report.output.schema.json"
     }
   }
 }

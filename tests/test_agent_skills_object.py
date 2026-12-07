@@ -1392,10 +1392,101 @@ def test_shipped_pr_watch_example_validates() -> None:
         "handle_findings",
         "report",
     }
-    assert result.definition.state_initial == {"watched_prs": []}
+    # State is the watch-base state plus pr-watch's additions-only key.
+    assert result.definition.state_initial == {"items": [], "prs": []}
     # report declares no state_update_schema (it must not mutate state).
     assert result.definition.methods["report"].state_update_schema_path is None
     assert result.definition.methods["check"].state_update_schema_path is not None
+    # Inheritance: report comes from watch-base unchanged; add_watch is
+    # overridden in pr-watch (its own source, with the base body as its
+    # recorded super chain), and the check override replaces only the
+    # implementation (its I/O schemas are the base's files, its source
+    # is pr-watch's own).
+    assert result.definition.methods["report"].defined_in == "watch-base"
+    add_watch = result.definition.methods["add_watch"]
+    assert add_watch.defined_in == "pr-watch"
+    assert "pr-watch" in str(add_watch.source_path)
+    assert any("watch-base" in str(p) for p in add_watch.super_source_paths)
+    check = result.definition.methods["check"]
+    assert check.defined_in == "pr-watch"
+    assert "watch-base" in str(check.output_schema_path)
+    assert "pr-watch" in str(check.source_path)
+
+
+def test_shipped_watch_base_example_validates() -> None:
+    from uagent.tools.agent_skills_object import validate_object_skill
+
+    repo_root = Path(__file__).resolve().parents[1]
+    example = repo_root / "skills" / "watch-base"
+    result = validate_object_skill(str(example), roots=[str(repo_root / "skills")])
+    assert result.ok is True, result.issues
+    assert set(result.definition.methods) == {"add_watch", "check", "report"}
+    assert result.definition.state_initial == {"items": []}
+    # report declares no state_update_schema (it must not mutate state).
+    assert result.definition.methods["report"].state_update_schema_path is None
+    assert result.definition.methods["check"].state_update_schema_path is not None
+
+
+def test_shipped_release_watch_example_validates() -> None:
+    from uagent.tools.agent_skills_object import validate_object_skill
+
+    repo_root = Path(__file__).resolve().parents[1]
+    example = repo_root / "skills" / "release-watch"
+    result = validate_object_skill(str(example), roots=[str(repo_root / "skills")])
+    assert result.ok is True, result.issues
+    assert set(result.definition.methods) == {"add_watch", "check", "report"}
+    # State is the watch-base state plus release-watch's additions-only key.
+    assert result.definition.state_initial == {"items": [], "releases": []}
+    # check and add_watch are overridden; their I/O schemas stay the
+    # base's files. report is inherited unchanged.
+    assert result.definition.methods["add_watch"].defined_in == "release-watch"
+    # add_watch declares its own state-update schema so re-registering
+    # can invalidate the stale structured releases entry as well as
+    # refreshing the items baseline.
+    add_watch = result.definition.methods["add_watch"]
+    assert add_watch.state_update_schema_path is not None
+    assert "release-watch" in str(add_watch.state_update_schema_path)
+    assert result.definition.methods["report"].defined_in == "watch-base"
+    check = result.definition.methods["check"]
+    assert check.defined_in == "release-watch"
+    assert "watch-base" in str(check.output_schema_path)
+    assert "release-watch" in str(check.source_path)
+
+
+def test_shipped_mr_watch_example_validates() -> None:
+    from uagent.tools.agent_skills_object import validate_object_skill
+
+    repo_root = Path(__file__).resolve().parents[1]
+    example = repo_root / "skills" / "mr-watch"
+    result = validate_object_skill(str(example), roots=[str(repo_root / "skills")])
+    assert result.ok is True, result.issues
+    assert set(result.definition.methods) == {
+        "add_watch",
+        "check",
+        "handle_findings",
+        "report",
+    }
+    # The full chain's state: watch-base's items, pr-watch's prs (unused
+    # here, kept by the additions-only rule), and mr-watch's mrs.
+    assert result.definition.state_initial == {"items": [], "prs": [], "mrs": []}
+    # report comes from watch-base through pr-watch unchanged;
+    # add_watch is overridden in mr-watch itself (pr-watch's version is
+    # GitHub-specific, so mr-watch replaces it instead of using super).
+    assert result.definition.methods["add_watch"].defined_in == "mr-watch"
+    assert result.definition.methods["report"].defined_in == "watch-base"
+    # check and handle_findings are overridden in mr-watch: their
+    # implementations are mr-watch's own, their I/O schemas stay the
+    # inherited ones (check's from watch-base, handle_findings' from
+    # pr-watch).
+    check = result.definition.methods["check"]
+    assert check.defined_in == "mr-watch"
+    assert "watch-base" in str(check.output_schema_path)
+    assert "mr-watch" in str(check.source_path)
+    handle = result.definition.methods["handle_findings"]
+    assert handle.defined_in == "mr-watch"
+    assert "pr-watch" in str(handle.input_schema_path)
+    assert "pr-watch" in str(handle.output_schema_path)
+    assert "mr-watch" in str(handle.source_path)
 
 
 # ------------------------------
