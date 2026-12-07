@@ -91,10 +91,11 @@ classDiagram
 
 `pr-watch`（PR の見張り、`watch-base` の子）:
 
-`add_watch` と `report` は親のまま使います。`check` は PR 用に差し替え、`handle_findings` を追加しています。
+`report` は親のまま使います。`add_watch` は super を使って差し替え（`gh` の前提を足して、親の登録手順を呼びます）、`check` は PR 用に差し替え、`handle_findings` を追加しています。
 
 | メソッド | 役割 |
 | --- | --- |
+| `add_watch`（差し替え） | `gh` が使える状態か確かめてから、親の手順で登録する |
 | `check`（差し替え） | 見張り対象の CI と Codex の状態を確かめ、前回との変化を返す |
 | `handle_findings`（追加） | Codex の指摘を検証し、確かめたものを直して push し、再レビューを依頼する |
 
@@ -102,11 +103,11 @@ classDiagram
 
 `release-watch`（リリースの見張り、`watch-base` の子）:
 
-`check` だけを差し替え、パッケージ（PyPI）やリポジトリ（GitHub）の新しい版が出たかを見ます。状態は、親の一覧に、前回の版の記録（版番号、公開日時、URL）を足したものです。
+`check` と `add_watch` を差し替え、パッケージ（PyPI）やリポジトリ（GitHub）の新しい版が出たかを見ます。`add_watch` は super で親の登録手順を土台にし、基準としてその時点の最新版を記録します。状態は、親の一覧に、前回の版の記録（版番号、公開日時、URL）を足したものです。
 
 `mr-watch`（MR の見張り、`pr-watch` の子）:
 
-GitLab のマージリクエスト（MR）用です。`pr-watch` を引き継ぎ、`check` と `handle_findings` を GitLab 用に差し替えています（見るものは CI ではなくパイプライン、指摘ではなく MR の未解決の議論）。状態は、PR 版の分も引き継いだうえで、MR の細かい記録を足したものです。
+GitLab のマージリクエスト（MR）用です。`pr-watch` を引き継ぎ、`check` と `handle_findings` を GitLab 用に差し替えています（見るものは CI ではなくパイプライン、指摘ではなく MR の未解決の議論）。`add_watch` も GitLab 用に差し替えています。親（`pr-watch`）の登録手順は GitHub 用なので、super では呼びません。状態は、PR 版の分も引き継いだうえで、MR の細かい記録を足したものです。
 
 `vup-build-release-whl`（版上げから wheel の公開まで）:
 

@@ -834,6 +834,50 @@ def test_pr_watch_example_check_override_executes(tmp_path):
     }
 
 
+def test_pr_watch_example_add_watch_super_expands(tmp_path):
+    """The shipped pr-watch overrides add_watch with a {{super}} body:
+    the executor receives its own gh prerequisite steps followed by
+    watch-base's registration procedure, spliced in that order."""
+    item_entry = {
+        "key": "awaku7/agentcli#618",
+        "label": "feat: example",
+        "last_status": "unknown",
+        "last_summary": "",
+    }
+    seen: dict = {}
+
+    def executor(request):
+        seen["body"] = request.body
+        return {
+            "result": {"key": "awaku7/agentcli#618", "added": True},
+            "state_update": {"items": [item_entry]},
+        }
+
+    store = SessionStore(tmp_path / "sessions.sqlite3")
+    session = store.create_session(project="demo", entry_point="test")
+    runtime = SkillObjectRuntime(store, prompt_executor=executor)
+    instance = runtime.create(
+        REPO_ROOT / "skills" / "pr-watch", session_id=session.session_id
+    )
+    outcome = runtime.call(
+        instance.instance_id,
+        "add_watch",
+        {"key": "awaku7/agentcli#618", "label": "feat: example"},
+    )
+    assert outcome["ok"] is True
+    body = seen["body"]
+    assert "{{super}}" not in body
+    # pr-watch's own prerequisite text comes first, then the base's
+    # registration steps spliced in by the super expansion.
+    assert "gh auth login" in body
+    assert "対象を items に追加する" in body
+    assert body.index("gh auth login") < body.index("対象を items に追加する")
+    assert runtime.get_state(instance.instance_id).state == {
+        "items": [item_entry],
+        "prs": [],
+    }
+
+
 def test_mr_watch_example_check_override_executes(tmp_path):
     """The shipped mr-watch chains watch-base -> pr-watch -> mr-watch:
     check's contract still comes from watch-base, but the executed

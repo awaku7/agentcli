@@ -14,6 +14,13 @@
     }
   },
   "methods": {
+    "add_watch": {
+      "source": "references/add-watch.md",
+      "tools": [
+        "cmd_exec_json",
+        "human_ask"
+      ]
+    },
     "check": {
       "source": "references/check.md",
       "tools": [

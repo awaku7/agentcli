@@ -1397,11 +1397,18 @@ def test_shipped_pr_watch_example_validates() -> None:
     # report declares no state_update_schema (it must not mutate state).
     assert result.definition.methods["report"].state_update_schema_path is None
     assert result.definition.methods["check"].state_update_schema_path is not None
-    # Inheritance: add_watch / report come from watch-base unchanged, and
-    # the check override replaces only the implementation (its I/O
-    # schemas are the base's files, its source is pr-watch's own).
-    assert result.definition.methods["add_watch"].defined_in == "watch-base"
+    # Inheritance: report comes from watch-base unchanged; add_watch is
+    # overridden in pr-watch (its own source, with the base body as its
+    # recorded super chain), and the check override replaces only the
+    # implementation (its I/O schemas are the base's files, its source
+    # is pr-watch's own).
     assert result.definition.methods["report"].defined_in == "watch-base"
+    add_watch = result.definition.methods["add_watch"]
+    assert add_watch.defined_in == "pr-watch"
+    assert "pr-watch" in str(add_watch.source_path)
+    assert any(
+        "watch-base" in str(p) for p in add_watch.super_source_paths
+    )
     check = result.definition.methods["check"]
     assert check.defined_in == "pr-watch"
     assert "watch-base" in str(check.output_schema_path)
@@ -1432,8 +1439,9 @@ def test_shipped_release_watch_example_validates() -> None:
     assert set(result.definition.methods) == {"add_watch", "check", "report"}
     # State is the watch-base state plus release-watch's additions-only key.
     assert result.definition.state_initial == {"items": [], "releases": []}
-    # Only check is overridden; its I/O schemas stay the base's files.
-    assert result.definition.methods["add_watch"].defined_in == "watch-base"
+    # check and add_watch are overridden; their I/O schemas stay the
+    # base's files. report is inherited unchanged.
+    assert result.definition.methods["add_watch"].defined_in == "release-watch"
     assert result.definition.methods["report"].defined_in == "watch-base"
     check = result.definition.methods["check"]
     assert check.defined_in == "release-watch"
@@ -1457,8 +1465,10 @@ def test_shipped_mr_watch_example_validates() -> None:
     # The full chain's state: watch-base's items, pr-watch's prs (unused
     # here, kept by the additions-only rule), and mr-watch's mrs.
     assert result.definition.state_initial == {"items": [], "prs": [], "mrs": []}
-    # add_watch / report come from watch-base through pr-watch unchanged.
-    assert result.definition.methods["add_watch"].defined_in == "watch-base"
+    # report comes from watch-base through pr-watch unchanged;
+    # add_watch is overridden in mr-watch itself (pr-watch's version is
+    # GitHub-specific, so mr-watch replaces it instead of using super).
+    assert result.definition.methods["add_watch"].defined_in == "mr-watch"
     assert result.definition.methods["report"].defined_in == "watch-base"
     # check and handle_findings are overridden in mr-watch: their
     # implementations are mr-watch's own, their I/O schemas stay the
