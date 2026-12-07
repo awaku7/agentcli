@@ -429,6 +429,18 @@ def _handle_apm_use(arg: str, **kwargs: Any) -> Any:
             )
             return CommandResult()
 
+        # Re-applying a skill replaces its previous activation
+        # message (as the local :skills apply path does), so the
+        # history carries exactly one activation per skill and a
+        # later re-derivation cannot pick up the stale hooks digest
+        # of the earlier activation.
+        try:
+            from .skill_history import _clear_skill_messages
+
+            _clear_skill_messages(messages_ref, skill=skill_dir)
+        except Exception:
+            pass
+
         idx = 0
         while idx < len(messages_ref) and messages_ref[idx].get("role") == "system":
             idx += 1

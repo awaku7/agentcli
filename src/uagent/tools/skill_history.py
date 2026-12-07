@@ -441,7 +441,11 @@ def reconcile_active_skills_from_messages(
       definition (the skill was cleared and activated again through
       a confirming path, which rewrote its message): the stale
       registration is rebuilt from the new activation, so removed
-      commands stop running and newly approved hooks take effect.
+      commands stop running and newly approved hooks take effect;
+    - when the history carries two activation messages for the same
+      skill (an apply path appended a fresh activation instead of
+      replacing the earlier one), the latest message wins: it is
+      the activation approved most recently.
 
     No confirmation is asked here, and the history is not trusted
     blindly for hooks.  A ``[SKILL]`` message records the digest of
@@ -468,7 +472,14 @@ def reconcile_active_skills_from_messages(
         if not path:
             continue
         key = _skill_key(name, path)
-        if key and key not in derived:
+        if key:
+            # A later activation message for the same skill supersedes
+            # an earlier one still in the history (a history can carry
+            # two when an apply path appended a fresh activation
+            # instead of replacing the previous one): the latest
+            # message is the activation approved most recently, so it
+            # -- not the first -- decides the digest checked below.
+            derived.pop(key, None)
             derived[key] = (name, path, _parse_skill_hooks_digest(content))
 
     def _is_backed(record: dict[str, Any]) -> bool:

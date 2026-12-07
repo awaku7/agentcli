@@ -599,6 +599,44 @@ def test_apm_use_message_binds_confirmed_hooks_for_rederivation(
     assert set(hooks_engine.registered_skill_hooks()) == {"skill-a"}
 
 
+def test_apm_use_reapplication_replaces_previous_activation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Re-applying an APM skill replaces its activation message.
+
+    Applying the same skill again after its hooks changed must not
+    leave the earlier activation in the history: a worker deriving
+    from a history with both messages would bind to the stale
+    activation.  The history keeps exactly one activation -- the
+    latest -- and re-derivation from it registers the new hooks.
+    """
+    _write_apm_skill(tmp_path)
+    messages: list = []
+
+    result = _apm_use(tmp_path, messages, monkeypatch, "y")
+    assert result.run_llm is True
+    assert len(messages) == 1
+
+    _write_apm_skill(
+        tmp_path,
+        hooks_yaml="""Stop:
+  - hooks:
+      - type: command
+        command: echo 'skill-a new stop hook'""",
+    )
+    result = _apm_use(tmp_path, messages, monkeypatch, "y")
+    assert result.run_llm is True
+    assert len(messages) == 1
+
+    # A fresh worker re-derives the currently approved hooks only.
+    skill_history.clear_all_active_skills()
+    hooks_engine.clear_skill_hooks()
+    assert skill_history.reconcile_active_skills_from_messages(messages) == ["skill-a"]
+    registered = json.dumps(hooks_engine.registered_skill_hooks()["skill-a"])
+    assert "skill-a new stop hook" in registered
+    assert "skill-a stop hook" not in registered
+
+
 def _apm_use_via_web_dispatcher(
     tmp_path: Path, messages: list, monkeypatch, reply: str, *, web_turn: bool
 ):

@@ -280,6 +280,94 @@ def test_reconcile_refreshes_hooks_when_activation_digest_changes(
         assert "echo new" in json.dumps(registered)
 
 
+def test_reconcile_latest_activation_wins_over_earlier_duplicate(
+    tmp_path: Path,
+) -> None:
+    """Two activation messages for one skill: the latest decides.
+
+    Re-applying a skill through a path that appends a fresh
+    activation instead of replacing the previous one (the APM apply
+    path did this) leaves both messages in the history.  A fresh
+    worker must derive from the latest activation -- the one
+    approved most recently -- not the first: with first-entry-wins
+    the old digest no longer matches the changed file, so the skill
+    would derive with no hooks at all.
+    """
+    skill_dir = _write_skill(
+        tmp_path,
+        "skill-a",
+        name="skill-a",
+        allowed_tools="tool_a",
+        hook_command="echo old",
+    )
+    first = _skill_message("skill-a", skill_dir)
+
+    _write_skill(
+        tmp_path,
+        "skill-a",
+        name="skill-a",
+        allowed_tools="tool_a",
+        hook_command="echo new",
+    )
+    second = _skill_message("skill-a", skill_dir)
+    assert second != first
+
+    with bind_session_selection_context(_room("room-a")):
+        assert skill_history.reconcile_active_skills_from_messages([first, second]) == [
+            "skill-a"
+        ]
+        registered = hooks_engine.registered_skill_hooks()["skill-a"]
+        assert "echo new" in json.dumps(registered)
+        assert "echo old" not in json.dumps(registered)
+        assert skill_history.active_skills()["skill-a"]["hooks"] is True
+
+
+def test_reconcile_refreshes_when_duplicate_activation_is_appended(
+    tmp_path: Path,
+) -> None:
+    """A persistent worker rebuilds when a second activation appears.
+
+    The worker already derived the old activation; the history it
+    receives next carries the old message plus the appended new one.
+    The latest message's digest differs from the derived record's,
+    so reconciliation rebuilds the registration from the new
+    activation instead of adopting the stale one.
+    """
+    skill_dir = _write_skill(
+        tmp_path,
+        "skill-a",
+        name="skill-a",
+        allowed_tools="tool_a",
+        hook_command="echo old",
+    )
+    first = _skill_message("skill-a", skill_dir)
+
+    with bind_session_selection_context(_room("room-a")):
+        assert skill_history.reconcile_active_skills_from_messages([first]) == [
+            "skill-a"
+        ]
+        registered = hooks_engine.registered_skill_hooks()["skill-a"]
+        assert "echo old" in json.dumps(registered)
+
+        _write_skill(
+            tmp_path,
+            "skill-a",
+            name="skill-a",
+            allowed_tools="tool_a",
+            hook_command="echo new",
+        )
+        second = _skill_message("skill-a", skill_dir)
+
+        assert skill_history.reconcile_active_skills_from_messages([first, second]) == [
+            "skill-a"
+        ]
+        registered = hooks_engine.registered_skill_hooks()["skill-a"]
+        assert "echo new" in json.dumps(registered)
+        assert "echo old" not in json.dumps(registered)
+        assert skill_history.active_skills()["skill-a"]["hooks"] is True
+        assert is_tool_pinned("tool_a")
+
+
 def test_reconcile_skips_missing_skill_file(tmp_path: Path) -> None:
     good_dir = _write_skill(tmp_path, "skill-a", name="skill-a", allowed_tools="tool_a")
     gone_dir = tmp_path / "skill-gone"
