@@ -57,7 +57,7 @@ def _canonical_skill_path(path: object) -> str:
     directory and no longer match the skill it was loaded from.
     """
     if not isinstance(path, str) or not path.strip():
-        return ""
+        return _ANONYMOUS_SKILL_KEY
     raw = path.strip()
     try:
         return os.path.normcase(os.path.realpath(os.path.abspath(raw)))
