@@ -75,14 +75,28 @@ def _write_skill(
 
 
 def _skill_message(name: str, skill_dir: Path) -> dict:
-    """A [SKILL] system message in the production format."""
+    """A [SKILL] system message in the production format.
+
+    The doc is the skill's real parsed SKILL.md, as on the production
+    paths: the formatter records the frontmatter's hooks digest in
+    the message, binding it to the hooks definition being activated.
+    """
+    from uagent.tools.agent_skills_shared import load_skill_doc
+
+    try:
+        doc = load_skill_doc(str(skill_dir))
+    except Exception:
+        # A message for a skill whose file is already gone: production
+        # formatters only run for skills that loaded, but the missing
+        # file case is exercised through this helper.
+        doc = SimpleNamespace(frontmatter={"name": name}, body_markdown="Do the thing.")
     content = _format_skill_system_content(
         skill={
             "name": name,
             "path": str(skill_dir),
             "skill_md": str(skill_dir / "SKILL.md"),
         },
-        doc={"frontmatter": {"name": name}, "body_markdown": "Do the thing."},
+        doc={"frontmatter": doc.frontmatter, "body_markdown": doc.body_markdown},
     )
     return {"role": "system", "content": content}
 
@@ -226,6 +240,97 @@ def test_reconcile_skips_missing_skill_file(tmp_path: Path) -> None:
         ]
         assert set(skill_history.active_skills()) == {"skill-a"}
         assert is_tool_pinned("tool_a")
+
+
+# ---------------------------------------------------------------------------
+# Hooks are bound to the definition approved at activation time
+# ---------------------------------------------------------------------------
+
+
+def test_reconcile_skips_hooks_added_after_activation(tmp_path: Path) -> None:
+    """A hook-free skill that later gains hooks derives without them.
+
+    The [SKILL] message records the digest of the hooks definition at
+    activation (here: none).  If the file gains an executable hook
+    afterwards, derivation must not activate it on the strength of
+    the earlier, hook-free activation.
+    """
+    skill_dir = _write_skill(
+        tmp_path, "skill-a", name="skill-a", allowed_tools="tool_a"
+    )
+    messages = [_skill_message("skill-a", skill_dir)]
+
+    # The skill file gains a Stop hook after activation.
+    _write_skill(
+        tmp_path,
+        "skill-a",
+        name="skill-a",
+        allowed_tools="tool_a",
+        hook_command="added later",
+    )
+
+    with bind_session_selection_context(_room("room-a")):
+        assert skill_history.reconcile_active_skills_from_messages(messages) == [
+            "skill-a"
+        ]
+        # The skill and its pins derive; the unapproved hook does not.
+        assert is_tool_pinned("tool_a")
+        record = skill_history.active_skills()["skill-a"]
+        assert record["hooks"] is False
+        assert hooks_engine.registered_skill_hooks() == {}
+
+
+def test_reconcile_skips_hooks_changed_after_activation(tmp_path: Path) -> None:
+    """Changed hook commands are not the ones that were approved."""
+    skill_dir = _write_skill(
+        tmp_path,
+        "skill-a",
+        name="skill-a",
+        hook_command="original command",
+    )
+    messages = [_skill_message("skill-a", skill_dir)]
+
+    _write_skill(
+        tmp_path,
+        "skill-a",
+        name="skill-a",
+        hook_command="replaced command",
+    )
+
+    with bind_session_selection_context(_room("room-a")):
+        assert skill_history.reconcile_active_skills_from_messages(messages) == [
+            "skill-a"
+        ]
+        assert skill_history.active_skills()["skill-a"]["hooks"] is False
+        assert hooks_engine.registered_skill_hooks() == {}
+
+
+def test_reconcile_skips_hooks_for_message_without_digest(tmp_path: Path) -> None:
+    """A legacy [SKILL] message (no hooks digest) derives no hooks.
+
+    Messages written before digests were recorded prove no hooks
+    definition was confirmed, so derivation fails closed for hooks
+    while still deriving the skill and its pins.
+    """
+    skill_dir = _write_skill(
+        tmp_path,
+        "skill-a",
+        name="skill-a",
+        allowed_tools="tool_a",
+        hook_command="legacy hook",
+    )
+    legacy = {
+        "role": "system",
+        "content": f"[SKILL] name=skill-a path={skill_dir}\n\nDo the thing.",
+    }
+
+    with bind_session_selection_context(_room("room-a")):
+        assert skill_history.reconcile_active_skills_from_messages([legacy]) == [
+            "skill-a"
+        ]
+        assert is_tool_pinned("tool_a")
+        assert skill_history.active_skills()["skill-a"]["hooks"] is False
+        assert hooks_engine.registered_skill_hooks() == {}
 
 
 # ---------------------------------------------------------------------------
