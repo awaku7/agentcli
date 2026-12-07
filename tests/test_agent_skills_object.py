@@ -2863,3 +2863,129 @@ def test_object_state_redeclare_through_ref_parent_rejected(
     result = _validate(child, skills_root)
     assert result.ok is False
     assert "state_key_redeclared" in _codes(result)
+
+
+# ------------------------------
+# Super markers (design 5.6)
+# ------------------------------
+
+
+def _super_base(skills_root: Path, body: str = "# base work\n") -> None:
+    _write_skill(
+        skills_root,
+        "super-base",
+        manifest=_manifest({"work": _method("work")}),
+        files={**_method_files("work"), "references/work.md": body},
+    )
+
+
+def _super_child(
+    skills_root: Path,
+    name: str,
+    extends: str,
+    body: str,
+    *,
+    source: str = "references/work-child.md",
+) -> Path:
+    return _write_skill(
+        skills_root,
+        name,
+        manifest=_manifest({"work": _method("work", source=source)}, extends=extends),
+        files={**_method_files("work"), source: body},
+    )
+
+
+def test_object_super_chain_recorded_on_override(skills_root: Path) -> None:
+    _super_base(skills_root)
+    child = _super_child(
+        skills_root,
+        "super-child",
+        "super-base",
+        "CHILD PRE\n{{super}}\nCHILD POST\n",
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is True, result.issues
+    method = result.definition.methods["work"]
+    assert method.source_path.endswith("work-child.md")
+    assert len(method.super_source_paths) == 1
+    assert method.super_source_paths[0].endswith(
+        os.path.join("super-base", "references", "work.md")
+    )
+
+
+def test_object_super_marker_without_parent_rejected(skills_root: Path) -> None:
+    skill = _write_skill(
+        skills_root,
+        "super-lonely",
+        manifest=_manifest({"work": _method("work")}),
+        files={
+            **_method_files("work"),
+            "references/work.md": "PRE\n{{super}}\nPOST\n",
+        },
+    )
+    result = _validate(skill, skills_root)
+    assert result.ok is False
+    assert "super_without_parent" in _codes(result)
+
+
+def test_object_super_marker_duplicate_rejected(skills_root: Path) -> None:
+    _super_base(skills_root)
+    child = _super_child(
+        skills_root,
+        "super-dup",
+        "super-base",
+        "{{super}}\nMIDDLE\n{{super}}\n",
+    )
+    result = _validate(child, skills_root)
+    assert result.ok is False
+    assert "super_marker_duplicate" in _codes(result)
+    assert "super_without_parent" not in _codes(result)
+
+
+def test_object_super_three_level_chain_order(skills_root: Path) -> None:
+    _write_skill(
+        skills_root,
+        "super-root",
+        manifest=_manifest({"work": _method("work", source="references/root.md")}),
+        files={**_method_files("work"), "references/root.md": "ROOT\n"},
+    )
+    _super_child(
+        skills_root,
+        "super-mid",
+        "super-root",
+        "MID\n{{super}}\n",
+        source="references/mid.md",
+    )
+    leaf = _super_child(
+        skills_root,
+        "super-leaf",
+        "super-mid",
+        "LEAF\n{{super}}\n",
+        source="references/leaf.md",
+    )
+    result = _validate(leaf, skills_root)
+    assert result.ok is True, result.issues
+    method = result.definition.methods["work"]
+    names = [os.path.basename(p) for p in method.super_source_paths]
+    assert names == ["mid.md", "root.md"]
+
+
+def test_object_super_marker_in_middle_without_parent_rejected(
+    skills_root: Path,
+) -> None:
+    # The middle skill is the root of its own chain: its body uses
+    # {{super}} with nothing above it. Validating the leaf must
+    # surface the problem (the check walks the whole chain).
+    _write_skill(
+        skills_root,
+        "super-mid-root",
+        manifest=_manifest({"work": _method("work")}),
+        files={
+            **_method_files("work"),
+            "references/work.md": "MID\n{{super}}\n",
+        },
+    )
+    leaf = _super_child(skills_root, "super-leaf2", "super-mid-root", "LEAF\n")
+    result = _validate(leaf, skills_root)
+    assert result.ok is False
+    assert "super_without_parent" in _codes(result)

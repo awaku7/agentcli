@@ -762,3 +762,120 @@ def test_pr_watch_example_call(tmp_path):
     outcome = runtime.call(instance.instance_id, "report", {})
     assert outcome["result"] == {"reports": []}
     assert outcome["state_revision"] == 2
+
+
+# ------------------------------
+# Super expansion (design 5.6)
+# ------------------------------
+
+
+def _super_skill(
+    root: Path,
+    name: str,
+    body: str,
+    *,
+    extends: str | None = None,
+    source: str = "references/work.md",
+) -> Path:
+    method: dict = {
+        "kind": "prompt",
+        "source": source,
+        "input_schema": "void",
+        "output_schema": "void",
+    }
+    manifest: dict = {"schema": "uag-object-skill/v1", "methods": {"work": method}}
+    if extends is not None:
+        # An override keeps the parent's I/O schemas; only the
+        # implementation source is replaced.
+        manifest["extends"] = extends
+        manifest["methods"] = {"work": {"source": source}}
+    return _write_skill(root, name, manifest=manifest, files={source: body})
+
+
+def _super_instance(tmp_path: Path, executor, leaf: Path, root: Path):
+    _store, runtime, session_id = _runtime(tmp_path, executor)
+    instance = runtime.create(str(leaf), session_id=session_id, roots=[str(root)])
+    return _store, runtime, instance.instance_id
+
+
+def test_call_super_splices_parent_body(tmp_path):
+    root = tmp_path / "skills"
+    _super_skill(root, "super-parent", "PARENT BODY\n")
+    leaf = _super_skill(
+        root,
+        "super-child",
+        "PRE\n{{super}}\nPOST\n",
+        extends="super-parent",
+        source="references/work-child.md",
+    )
+    seen = {}
+
+    def executor(request):
+        seen["body"] = request.body
+        return {"result": None}
+
+    _store, runtime, instance_id = _super_instance(tmp_path, executor, leaf, root)
+    outcome = runtime.call(instance_id, "work", {})
+    assert outcome["ok"] is True
+    assert seen["body"] == "PRE\nPARENT BODY\nPOST\n"
+
+
+def test_call_super_three_level_chain_expands_in_order(tmp_path):
+    root = tmp_path / "skills"
+    _super_skill(root, "super-root", "ROOT\n", source="references/root.md")
+    _super_skill(
+        root,
+        "super-mid",
+        "MID PRE\n{{super}}\nMID POST\n",
+        extends="super-root",
+        source="references/mid.md",
+    )
+    leaf = _super_skill(
+        root,
+        "super-leaf",
+        "LEAF PRE\n{{super}}\nLEAF POST\n",
+        extends="super-mid",
+        source="references/leaf.md",
+    )
+    seen = {}
+
+    def executor(request):
+        seen["body"] = request.body
+        return {"result": None}
+
+    _store, runtime, instance_id = _super_instance(tmp_path, executor, leaf, root)
+    outcome = runtime.call(instance_id, "work", {})
+    assert outcome["ok"] is True
+    assert seen["body"] == "LEAF PRE\nMID PRE\nROOT\nMID POST\nLEAF POST\n"
+
+
+def test_call_super_expansion_uses_pinned_bytes(tmp_path):
+    # A full call() after an on-disk edit is rejected with
+    # DEFINITION_CHANGED (design 6.1), so the pinned-bytes property
+    # is asserted at _method_body -- the single place the executor
+    # body is produced from -- with the parent file changed on disk
+    # after create().
+    from uagent.runtime.skill_object_runtime import _snapshot_files_by_path
+
+    root = tmp_path / "skills"
+    parent = _super_skill(root, "super-parent", "PARENT BODY\n")
+    leaf = _super_skill(
+        root,
+        "super-child",
+        "PRE\n{{super}}\nPOST\n",
+        extends="super-parent",
+        source="references/work-child.md",
+    )
+
+    def executor(request):  # pragma: no cover - body built directly
+        raise AssertionError("executor must not run in this test")
+
+    store, runtime, instance_id = _super_instance(tmp_path, executor, leaf, root)
+    (parent / "references" / "work.md").write_text(
+        "CHANGED ON DISK\n", encoding="utf-8"
+    )
+    row = store.get_skill_object_instance(instance_id)
+    files_by_path = _snapshot_files_by_path(row["snapshot"])
+    method = next(m for m in runtime.list_methods(instance_id) if m.name == "work")
+    body = SkillObjectRuntime._method_body(method, files_by_path)
+    assert body == "PRE\nPARENT BODY\nPOST\n"
