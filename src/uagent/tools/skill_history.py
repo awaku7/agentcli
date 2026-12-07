@@ -611,6 +611,44 @@ def update_skill_hooks(
     }
 
 
+def _direct_registration_differs(
+    record: dict[str, Any],
+    *,
+    hooks_digest: str,
+    allowed_tools: tuple[str, ...] | None,
+    activation_path: str,
+) -> bool:
+    """Whether a direct registration differs from an activation message.
+
+    A registration made directly in this process (an in-turn
+    ``skills_load``, or an APM apply's hooks update) carries no
+    activation metadata of its own, so reconciliation cannot compare
+    it the way it compares a derived record.  Compare what the
+    registration actually put in effect instead: the digest of the
+    hooks definition it registered (a registration with no hooks in
+    effect matches only a hook-free activation), the tools it
+    pinned, and the skill directory it is rooted at.  An activation
+    field the message does not record (a legacy message carries no
+    hooks digest; a message may carry no ``allowed-tools`` field)
+    proves nothing about that aspect and is not compared.
+    """
+    record_path = str(record.get("path") or "")
+    if record_path and activation_path and not _same_path(record_path, activation_path):
+        return True
+    if hooks_digest:
+        if record.get("hooks"):
+            if str(record.get("direct_hooks_digest") or "") != hooks_digest:
+                return True
+        elif _hooks_digest(None) != hooks_digest:
+            return True
+    if (
+        allowed_tools is not None
+        and tuple(sorted(record.get("pinned_tools") or ())) != allowed_tools
+    ):
+        return True
+    return False
+
+
 def reconcile_active_skills_from_messages(
     messages: list[dict[str, Any]] | None,
 ) -> list[str]:
@@ -622,10 +660,11 @@ def reconcile_active_skills_from_messages(
     activation (registrations are process-local), so at turn start
     the worker rebuilds its registrations from the ``[SKILL]``
     messages in the history it is about to run with.  Each derived
-    skill is re-registered from its current SKILL.md frontmatter
-    (pins, and hooks subject to the digest check below, via
-    :func:`register_active_skill`); a skill whose file can no
-    longer be read is skipped, never fatal.
+    skill is re-registered via :func:`register_active_skill`: its
+    pins come from the ``allowed-tools`` declaration the activation
+    message itself records (see below), and its hooks from the
+    current SKILL.md subject to the digest check below; a skill
+    whose file can no longer be read is skipped, never fatal.
 
     Reconciliation is scoped to the current owner and only governs
     registrations it derived itself (records marked ``derived``):
@@ -634,10 +673,21 @@ def reconcile_active_skills_from_messages(
       skill was finished where its message was removed) is released;
     - a registration made directly in this process (an in-turn
       ``skills_load`` inserts no message) is left untouched;
-    - a derived skill that is already registered is adopted as-is,
-      so when the derived set matches the registered set this is a
-      no-op and hosts sharing the turn path (in-process Web turns)
-      are unaffected;
+    - a skill that is already registered is adopted as-is when the
+      registration matches the activation, so when the derived set
+      matches the registered set this is a no-op and hosts sharing
+      the turn path (in-process Web turns) are unaffected.  For a
+      registration made directly in this process the match is
+      judged against what it actually registered -- the digest of
+      its hooks definition, its pins and its directory: a direct
+      registration the history backs with a *different* activation
+      (an in-turn ``skills_load`` of the old definition, followed
+      by a confirming re-activation such as ``:skills apm use``
+      that rewrote the message) is not adopted, because stamping
+      the new activation metadata onto the old registration would
+      keep the previous hooks running and hide the mismatch from
+      every later reconciliation; it is rebuilt from the new
+      activation like a stale derived registration;
     - a derived registration whose activation message now carries
       different activation metadata -- a different hooks digest, a
       different ``allowed-tools`` declaration, or a different skill
@@ -668,10 +718,21 @@ def reconcile_active_skills_from_messages(
     before digests were recorded, which carry none -- derive the
     skill and its pins but no hooks, until the skill is activated
     again through a confirming path.
+
+    The pins are bound to the activation the same way.  When the
+    message records an ``allowed-tools`` declaration, derivation
+    pins exactly those tools, not the ones the current SKILL.md
+    declares: the file may have been edited after activation, and
+    a replacement worker must restore the same pins a persistent
+    worker kept for the same history instead of pinning whatever
+    the edited file now says (while still recording the
+    activation's declaration as its own).  A message carrying no
+    ``allowed-tools`` field at all (written before the declaration
+    was recorded) falls back to the file's current declaration.
     """
     owner = _current_owner()
     prefix = _skills_marker_prefix()
-    derived: dict[str, tuple[str, str, str, tuple[str, ...]]] = {}
+    derived: dict[str, tuple[str, str, str, tuple[str, ...] | None]] = {}
     for message in messages or []:
         if not isinstance(message, dict) or message.get("role") != "system":
             continue
@@ -726,26 +787,34 @@ def reconcile_active_skills_from_messages(
                 record = candidate
                 break
         activation_path = _canonical_skill_path(path)
-        if record is not None and not (
-            record.get("derived")
-            and (
-                str(record.get("hooks_digest") or "") != hooks_digest
-                or tuple(record.get("activation_allowed_tools") or ()) != allowed_tools
-                or str(record.get("activation_path") or "") != activation_path
-            )
-        ):
-            # Already registered (by an earlier derivation of this
-            # same activation or directly in this process): adopt it
-            # as history-backed and leave its pins and hooks exactly
-            # as they are.
-            record["derived"] = True
-            record["hooks_digest"] = hooks_digest
-            record["activation_allowed_tools"] = allowed_tools
-            record["activation_path"] = activation_path
-            active.append(record["key"])
-            continue
         if record is not None:
-            # Derived from an earlier activation whose metadata no
+            if record.get("derived"):
+                stale = (
+                    str(record.get("hooks_digest") or "") != hooks_digest
+                    or tuple(record.get("activation_allowed_tools") or ())
+                    != (allowed_tools or ())
+                    or str(record.get("activation_path") or "") != activation_path
+                )
+            else:
+                stale = _direct_registration_differs(
+                    record,
+                    hooks_digest=hooks_digest,
+                    allowed_tools=allowed_tools,
+                    activation_path=activation_path,
+                )
+            if not stale:
+                # Already registered for this same activation (by an
+                # earlier derivation, or directly in this process
+                # with exactly this definition): adopt it as
+                # history-backed and leave its pins and hooks exactly
+                # as they are.
+                record["derived"] = True
+                record["hooks_digest"] = hooks_digest
+                record["activation_allowed_tools"] = allowed_tools or ()
+                record["activation_path"] = activation_path
+                active.append(record["key"])
+                continue
+            # Registered for an earlier activation whose metadata no
             # longer matches the history's message (a changed hooks
             # digest, a changed ``allowed-tools`` declaration, or a
             # changed skill directory): the skill was re-activated
@@ -772,17 +841,28 @@ def reconcile_active_skills_from_messages(
 
             if _skill_hooks_digest(current_hooks) == hooks_digest:
                 approved_hooks = current_hooks
+        # Pin the tools the activation recorded, not the ones the
+        # current file declares: the file may have been edited after
+        # activation, and the pins must be the ones belonging to the
+        # retained instructions (a persistent worker kept exactly
+        # those for the same history).  Only a message that records
+        # no ``allowed-tools`` declaration at all falls back to the
+        # file's current declaration.
         info = register_active_skill(
             name=doc.frontmatter.get("name") or name,
             path=doc.path,
-            allowed_tools=doc.frontmatter.get("allowed-tools"),
+            allowed_tools=(
+                ", ".join(allowed_tools)
+                if allowed_tools is not None
+                else doc.frontmatter.get("allowed-tools")
+            ),
             hooks=approved_hooks,
         )
         record = _ACTIVE_SKILLS.get((owner, info["skill"]))
         if record is not None:
             record["derived"] = True
             record["hooks_digest"] = hooks_digest
-            record["activation_allowed_tools"] = allowed_tools
+            record["activation_allowed_tools"] = allowed_tools or ()
             record["activation_path"] = activation_path
         active.append(info["skill"])
     return active
@@ -822,22 +902,23 @@ def _parse_skill_header(content: str) -> tuple[str, str]:
     return name, path
 
 
-def _parse_skill_allowed_tools(content: str) -> tuple[str, ...]:
+def _parse_skill_allowed_tools(content: str) -> tuple[str, ...] | None:
     """Return the tool names a skill message's header declares.
 
     The ``allowed-tools`` field of the ``[SKILL]`` header, normalized
     to a sorted tuple of pin names (management tools excluded, as in
-    :func:`_parse_allowed_tools`).  Empty when the message declares
-    none (or carries no such field, as in messages written before it
-    was recorded): such a message pins nothing on its own strength.
+    :func:`_parse_allowed_tools`).  ``None`` when the header carries
+    no such field at all (messages written before the declaration was
+    recorded): such a message records no pin set of its own, which
+    callers must not confuse with a declaration of no tools.
     """
     prefix = _skills_marker_prefix()
     header = content.splitlines()[0] if content else ""
     if not header.startswith(prefix):
-        return ()
+        return None
     _, separator, rest = header.partition(" allowed-tools=")
     if not separator:
-        return ()
+        return None
     raw = rest.split(" hooks_sha256=", 1)[0].strip()
     return tuple(sorted(set(_parse_allowed_tools(raw))))
 

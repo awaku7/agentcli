@@ -7,8 +7,9 @@ the one activation record that does cross, so the worker re-derives
 its registrations from the ``[SKILL]`` messages at turn start
 (``skill_history.reconcile_active_skills_from_messages``):
 
-- a skill whose message is in the history is registered from its
-  SKILL.md frontmatter (pins + hooks) under the current owner;
+- a skill whose message is in the history is registered under the
+  current owner, with the pins its activation message records and
+  the hooks its SKILL.md still matches to the recorded digest;
 - a derived registration whose message has left the history is
   released (the skill was finished where its message was removed);
 - a registration made directly in the process (an in-turn
@@ -226,6 +227,103 @@ def test_reconcile_noop_when_derived_set_already_registered(
         assert hooks_engine.registered_skill_hooks() == hooks_before
 
 
+def test_reconcile_rebuilds_direct_registration_when_activation_changes(
+    tmp_path: Path,
+) -> None:
+    """A new activation replaces a direct registration of the old one.
+
+    The worker loaded the skill in-turn (``skills_load``, a direct
+    registration with the old hooks), and the user then applied an
+    updated version through a confirming path (``:skills apm use``),
+    which only rewrote the history in the parent process.  Adopting
+    the direct registration as-is would keep the old hooks running
+    while stamping them with the new activation's metadata, hiding
+    the mismatch from every later reconcile: reconciliation must
+    compare the direct registration itself (its hooks digest, pins
+    and directory) with the incoming activation and rebuild it when
+    they differ, as it does for a stale derived registration.
+    """
+    skill_dir = _write_skill(
+        tmp_path,
+        "skill-a",
+        name="skill-a",
+        allowed_tools="tool_a",
+        hook_command="echo old",
+    )
+    with bind_session_selection_context(_room("room-a")):
+        _load(skill_dir)
+        assert skill_history.active_skills()["skill-a"]["derived"] is False
+        registered = hooks_engine.registered_skill_hooks()["skill-a"]
+        assert "echo old" in json.dumps(registered)
+
+        # Re-activated in the parent with changed hooks: the worker
+        # receives only the replacement history.
+        _write_skill(
+            tmp_path,
+            "skill-a",
+            name="skill-a",
+            allowed_tools="tool_a",
+            hook_command="echo new",
+        )
+        second = [_skill_message("skill-a", skill_dir)]
+
+        assert skill_history.reconcile_active_skills_from_messages(second) == [
+            "skill-a"
+        ]
+        registered = hooks_engine.registered_skill_hooks()["skill-a"]
+        assert "echo new" in json.dumps(registered)
+        assert "echo old" not in json.dumps(registered)
+        record = skill_history.active_skills()["skill-a"]
+        assert record["derived"] is True
+        assert record["hooks"] is True
+        assert is_tool_pinned("tool_a")
+
+        # A further reconcile with the same activation is a no-op.
+        assert skill_history.reconcile_active_skills_from_messages(second) == [
+            "skill-a"
+        ]
+        registered = hooks_engine.registered_skill_hooks()["skill-a"]
+        assert "echo new" in json.dumps(registered)
+
+
+def test_reconcile_rebuilds_direct_registration_when_activation_pins_change(
+    tmp_path: Path,
+) -> None:
+    """A direct registration's pins are compared too, not just hooks.
+
+    Both activations are hook-free, so their hooks digests match:
+    only the ``allowed-tools`` declaration differs.  Adopting the
+    direct registration would keep the old tool pinned and stamp it
+    with the new activation's declaration.
+    """
+    skill_dir = _write_skill(
+        tmp_path,
+        "skill-a",
+        name="skill-a",
+        allowed_tools="old_tool",
+    )
+    with bind_session_selection_context(_room("room-a")):
+        _load(skill_dir)
+        assert is_tool_pinned("old_tool")
+
+        _write_skill(
+            tmp_path,
+            "skill-a",
+            name="skill-a",
+            allowed_tools="new_tool",
+        )
+        second = [_skill_message("skill-a", skill_dir)]
+
+        assert skill_history.reconcile_active_skills_from_messages(second) == [
+            "skill-a"
+        ]
+        assert is_tool_pinned("new_tool")
+        assert not is_tool_pinned("old_tool")
+        assert skill_history.active_skills()["skill-a"]["activation_allowed_tools"] == [
+            "new_tool"
+        ]
+
+
 def test_reconcile_refreshes_hooks_when_activation_digest_changes(
     tmp_path: Path,
 ) -> None:
@@ -339,6 +437,54 @@ def test_reconcile_refreshes_pins_when_only_allowed_tools_change(
         ]
         assert is_tool_pinned("new_tool")
         assert not is_tool_pinned("old_tool")
+
+
+def test_reconcile_restores_pins_from_activation_not_edited_file(
+    tmp_path: Path,
+) -> None:
+    """A replacement worker restores the activation's pins, not the file's.
+
+    The activation in the history declares ``old_tool``; the
+    SKILL.md on disk was edited afterwards to declare ``new_tool``
+    instead, without any re-activation.  A persistent worker kept
+    ``old_tool`` pinned for this history, so a replacement worker
+    deriving from the same history must pin ``old_tool`` too --
+    deriving the pins from the mutable file would pin the
+    never-activated ``new_tool`` while the record still reports
+    the activation's ``old_tool``.
+    """
+    skill_dir = _write_skill(
+        tmp_path,
+        "skill-a",
+        name="skill-a",
+        allowed_tools="old_tool",
+    )
+    messages = [_skill_message("skill-a", skill_dir)]
+
+    # allowed-tools changes on disk while the activation remains.
+    _write_skill(
+        tmp_path,
+        "skill-a",
+        name="skill-a",
+        allowed_tools="new_tool",
+    )
+
+    with bind_session_selection_context(_room("room-a")):
+        assert skill_history.reconcile_active_skills_from_messages(messages) == [
+            "skill-a"
+        ]
+        assert is_tool_pinned("old_tool")
+        assert not is_tool_pinned("new_tool")
+        record = skill_history.active_skills()["skill-a"]
+        assert record["activation_allowed_tools"] == ["old_tool"]
+        assert record["pinned_tools"] == ["old_tool"]
+
+        # A further reconcile with the same history is a no-op.
+        assert skill_history.reconcile_active_skills_from_messages(messages) == [
+            "skill-a"
+        ]
+        assert is_tool_pinned("old_tool")
+        assert not is_tool_pinned("new_tool")
 
 
 def test_reconcile_latest_activation_wins_over_earlier_duplicate(
