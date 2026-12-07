@@ -71,6 +71,14 @@ def _notify_tool_event(event: dict[str, Any]) -> None:
     sink = _TOOL_EVENT_SINK.get()
     if sink is None:
         return
+    # Stream deltas reach the sink's consumer asynchronously through
+    # the display channel's pump, while this notification is delivered
+    # synchronously.  Drain the relay first so text the provider
+    # already queued is rendered (and its message closed by the tool
+    # start) before the tool event: without this, TOOL_CALL_START /
+    # TOOL_CALL_RESULT can overtake the preceding text, and pre- and
+    # post-tool text can merge into one message.
+    _drain_relayed_stream()
     try:
         sink(event)
     except Exception:

@@ -318,6 +318,60 @@ def test_tool_event_sink_is_noop_when_unbound():
     )
 
 
+def test_tool_event_notification_drains_queued_stream_deltas():
+    import threading
+
+    from uagent.a2a.agui import AguiRun, pump_display_channel
+
+    channel = display_channel.DisplayChannel()
+    run = AguiRun(run_id="r-order", thread_id="t", task_id="task-order")
+    stop = threading.Event()
+    pump = threading.Thread(
+        target=pump_display_channel, args=(channel, run, stop), daemon=True
+    )
+    pump.start()
+    try:
+        with (
+            display_channel.bind_stream_relay(channel),
+            bind_tool_event_sink(run.on_tool_event),
+        ):
+            channel.post_stream(
+                display_channel.StreamDelta(text="Hello ", kind="answer")
+            )
+            # No manual drain here: the production notification path
+            # must serialize the tool events behind the queued text.
+            _notify_tool_event(
+                {
+                    "phase": "start",
+                    "name": "read_file",
+                    "call_id": "c1",
+                    "args": {"path": "notes.txt"},
+                }
+            )
+            _notify_tool_event(
+                {
+                    "phase": "result",
+                    "name": "read_file",
+                    "call_id": "c1",
+                    "status": "success",
+                    "summary": "ok",
+                }
+            )
+    finally:
+        stop.set()
+        pump.join(timeout=5)
+    events = run.buffer.wait_events(0, timeout=0.1)
+    assert [e["type"] for e in events] == [
+        "TEXT_MESSAGE_START",
+        "TEXT_MESSAGE_CONTENT",
+        "TEXT_MESSAGE_END",
+        "TOOL_CALL_START",
+        "TOOL_CALL_ARGS",
+        "TOOL_CALL_END",
+        "TOOL_CALL_RESULT",
+    ]
+
+
 def test_tool_event_sink_swallows_sink_errors():
     def broken_sink(_event):
         raise RuntimeError("boom")
