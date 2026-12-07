@@ -1337,6 +1337,12 @@ def build_app(
                 # terminal event below reports the cancelled outcome.
                 pass
             finally:
+                # The turn's worker thread outlives a cancellation of
+                # this coroutine (asyncio.to_thread): wake any hook
+                # wait it is parked in so it unwinds promptly instead
+                # of sitting out the hook timeout.  On a normal end
+                # there is no pending hook, so this is a no-op.
+                run.cancel_pending_hooks()
                 watcher.stop()
                 pump_stop.set()
                 pump.join(timeout=2.0)

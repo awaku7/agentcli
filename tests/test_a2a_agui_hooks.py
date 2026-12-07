@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import json
 import re
+import threading
+import time
 
 import pytest
 from fastapi.testclient import TestClient
@@ -230,6 +232,86 @@ def test_hook_answer_validation(monkeypatch, two_files):
             if event["type"] in ("RUN_FINISHED", "RUN_ERROR"):
                 break
     assert "CONTENT-AAA" in _final_text(events)
+
+
+def test_cancelled_run_wakes_pending_hook_wait():
+    run = agui_mod.AguiRun(
+        run_id="r",
+        thread_id="t",
+        task_id="task",
+        hook_matchers=[re.compile("read_file")],
+        hook_timeout=30,
+    )
+    result = {}
+    thread = threading.Thread(
+        target=lambda: result.update(
+            decision=run.run_pre_tool_hook("read_file", {"path": "/tmp/x"})
+        )
+    )
+    thread.start()
+    deadline = time.monotonic() + 5
+    hook_id = None
+    while time.monotonic() < deadline:
+        for event in run.buffer.wait_events(0, 0.05):
+            if event.get("name") == "hook":
+                hook_id = event["value"]["hookId"]
+        if hook_id:
+            break
+    assert hook_id, "the hook event never went out"
+    started = time.monotonic()
+    run.cancel_pending_hooks()
+    thread.join(timeout=5)
+    assert not thread.is_alive(), "the hook wait sat out its timeout"
+    assert time.monotonic() - started < 5
+    decision = result["decision"]
+    assert decision["behavior"] == "deny"
+    assert "cancelled" in decision["message"]
+    # The wait is spent: a late answer no longer matches.
+    assert run.deliver_hook_answer(hook_id, {"behavior": "allow"}) is False
+    # And a later hook call on the cancelled run denies at once
+    # instead of parking the detached thread again.
+    started = time.monotonic()
+    decision = run.run_pre_tool_hook("read_file", {"path": "/tmp/x"})
+    assert time.monotonic() - started < 5
+    assert decision is not None
+    assert decision["behavior"] == "deny"
+    assert "cancelled" in decision["message"]
+
+
+def test_cancel_wakes_pending_hook_and_finishes_cancelled(monkeypatch, two_files):
+    a, _b = two_files
+    recorded = {}
+
+    def fake_run_once(*, user_text, task_id, history=None):
+        result = run_tool("read_file", {"path": str(a)})
+        recorded["result"] = result
+        return {"role": "assistant", "content": f"tool result: {result}"}, None
+
+    client = _serve(monkeypatch, fake_run_once)
+    events = []
+    with client.stream(
+        "POST",
+        "/agui/run",
+        json=_payload(hooks=[{"point": "PreToolUse", "matcher": "read_file"}]),
+    ) as resp:
+        assert resp.status_code == 200
+        for line in resp.iter_lines():
+            if not line.startswith("data: "):
+                continue
+            event = json.loads(line[len("data: ") :])
+            events.append(event)
+            if event["type"] == "CUSTOM" and event.get("name") == "hook":
+                cancelled = client.post("/agui/runs/run-hooks/cancel")
+                assert cancelled.status_code == 200, cancelled.text
+            if event["type"] in ("RUN_FINISHED", "RUN_ERROR"):
+                break
+    assert events[-1]["type"] == "RUN_FINISHED"
+    assert events[-1]["outcome"] == {"type": "cancelled"}
+    # The parked tool call was released by the cancellation's denial,
+    # not by the hook timeout (10s in this fixture): the deny message
+    # the dispatcher handed back names the cancellation.
+    assert "the run was cancelled" in recorded["result"]
+    assert "CONTENT-AAA" not in recorded["result"]
 
 
 def test_unanswered_hook_times_out_to_deny():

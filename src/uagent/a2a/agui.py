@@ -23,7 +23,9 @@ is put into the waiting call's queue.  The same wait form serves the
 PreToolUse hook a client may declare on the run: before a matching
 tool call executes, a CUSTOM event named ``hook`` goes out and the
 call blocks for the client's allow / deny / argument-replacement
-decision.  Secret (password) answers are
+decision.  Cancelling the run wakes a pending hook wait with a
+denial, so the cancelled turn unwinds instead of sitting out the
+hook timeout in its worker thread.  Secret (password) answers are
 never logged or emitted here -- only the question leaves the process,
 and tool arguments are secret-masked and size-bounded before an
 event is built.
@@ -149,6 +151,10 @@ class AguiRun:
         self._hook_matchers = hook_matchers
         self._hook_timeout = hook_timeout
         self._pending_hooks: dict[str, queue.Queue] = {}
+        # Set when the run is cancelled: pending hook waits are woken
+        # with a denial and later hook calls deny at once (see
+        # :meth:`cancel_pending_hooks`).
+        self._hooks_cancelled = threading.Event()
         self._executing = threading.Event()
         self._answer_streamed = False
         self._lock = threading.Lock()
@@ -478,6 +484,14 @@ class AguiRun:
         }
         answer_queue: queue.Queue = queue.Queue()
         with self._lock:
+            if self._hooks_cancelled.is_set():
+                # The run was cancelled before this call reached its
+                # hook: deny at once instead of parking the (already
+                # detached) worker thread on a wait nobody will answer.
+                return {
+                    "behavior": "deny",
+                    "message": "the run was cancelled",
+                }
             self._close_open_message_locked()
             self._pending_hooks[hook_id] = answer_queue
             self._emit({"type": "CUSTOM", "name": "hook", "value": value})
@@ -523,6 +537,34 @@ class AguiRun:
         except Exception:
             return False
         return True
+
+    def cancel_pending_hooks(self) -> None:
+        """Wake every pending hook wait with a denial (run cancelled).
+
+        Cancelling a run cancels its asyncio task, but the turn runs
+        in a worker thread (``asyncio.to_thread``), which cancellation
+        does not stop: a hook wait would otherwise sit out its full
+        timeout (300 seconds by default), holding the turn — and, with
+        the session store attached, the session-attach lock — long
+        after the run's terminal event went out.  Waking the waits
+        with a denial lets the detached thread unwind promptly, and
+        the cancelled flag makes any later hook call on this run deny
+        at once instead of parking the thread again.  Registration
+        and this snapshot both happen under ``self._lock`` (and the
+        flag is checked under the same lock), so a hook call racing
+        the cancellation either is woken here or sees the flag.
+        """
+        with self._lock:
+            self._hooks_cancelled.set()
+            queues = list(self._pending_hooks.values())
+            self._pending_hooks.clear()
+        for answer_queue in queues:
+            try:
+                answer_queue.put(
+                    {"behavior": "deny", "message": "the run was cancelled"}
+                )
+            except Exception:
+                pass
 
 
 # ---------------------------------------------------------------------------
