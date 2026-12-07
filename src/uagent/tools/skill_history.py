@@ -31,6 +31,12 @@ _ACTIVE_SKILL_PINNED_TOOLS: set[str] = set()
 _ACTIVE_SKILLS: dict[tuple[str, str], dict[str, Any]] = {}
 _ANONYMOUS_SKILL_KEY = ""
 
+# "No hooks digest recorded" sentinel (legacy ``[SKILL]`` messages
+# written before digests were recorded).  A named constant, like
+# _ANONYMOUS_SKILL_KEY: a bare "" return in this module reads as
+# user-facing text to the tools-i18n literal check.
+_NO_HOOKS_DIGEST = ""
+
 _MANAGEMENT_TOOLS = {"tool_catalog", "tool_load", "unload_tool"}
 
 
@@ -606,10 +612,10 @@ def _parse_skill_hooks_digest(content: str) -> str:
     prefix = _skills_marker_prefix()
     header = content.splitlines()[0] if content else ""
     if not header.startswith(prefix):
-        return ""
+        return _NO_HOOKS_DIGEST
     _, separator, rest = header.partition(" hooks_sha256=")
     if not separator:
-        return ""
+        return _NO_HOOKS_DIGEST
     return rest.split(" ", 1)[0].strip()
 
 
