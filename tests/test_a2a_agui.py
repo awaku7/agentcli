@@ -392,3 +392,93 @@ def test_tool_args_are_bounded_and_stay_valid_json():
     assert parsed["path"] == "big.txt"
     assert len(parsed["content"]) < 1000
     assert len(args_event["delta"]) < 1500
+
+
+def _set_ask_state(*, active, ask_queue=None, message="", choices=(), secret=False):
+    setattr(core_mod, "human_ask_active", active)
+    setattr(core_mod, "human_ask_queue", ask_queue)
+    setattr(core_mod, "human_ask_message", message)
+    setattr(core_mod, "human_ask_choices", list(choices))
+    setattr(core_mod, "human_ask_is_password", secret)
+
+
+def _clear_ask_state():
+    _set_ask_state(active=False)
+
+
+def test_watcher_distinguishes_successive_asks_without_inactive_gap():
+    from uagent.a2a.agui import AguiRun, HumanAskWatcher
+
+    run = AguiRun(run_id="r-asks", thread_id="t", task_id="task")
+    run.on_stream_delta("working", "answer")  # the run is executing
+    watcher = HumanAskWatcher(run, poll_interval=0.01)
+    first_queue: queue.Queue = queue.Queue()
+    second_queue: queue.Queue = queue.Queue()
+    try:
+        _set_ask_state(active=True, ask_queue=first_queue, message="first?")
+        watcher._poll_once(core_mod)
+        first_ask = run.pending_ask
+        assert first_ask is not None and first_ask["message"] == "first?"
+
+        # The first ask is answered elsewhere and a second ask starts
+        # without the active flag ever dropping between polls.
+        _set_ask_state(active=True, ask_queue=second_queue, message="second?")
+        watcher._poll_once(core_mod)
+        second_ask = run.pending_ask
+        assert second_ask is not None and second_ask["message"] == "second?"
+        assert second_ask["askId"] != first_ask["askId"]
+
+        # The stale ask id can no longer be answered, and trying does
+        # not leak the answer into either queue.
+        assert run.deliver_answer(first_ask["askId"], "stale") is False
+        assert first_queue.empty() and second_queue.empty()
+        assert run.deliver_answer(second_ask["askId"], "fresh") is True
+        assert second_queue.get_nowait() == "fresh"
+        assert first_queue.empty()
+    finally:
+        _clear_ask_state()
+
+
+def test_watcher_ignores_questions_until_the_run_is_executing():
+    from uagent.a2a.agui import AguiRun, HumanAskWatcher
+
+    run = AguiRun(run_id="r-queued", thread_id="t", task_id="task")
+    watcher = HumanAskWatcher(run, poll_interval=0.01)
+    ask_queue: queue.Queue = queue.Queue()
+    try:
+        _set_ask_state(active=True, ask_queue=ask_queue, message="whose?")
+        watcher._poll_once(core_mod)
+        # The run has produced no activity of its own, so the waiting
+        # question belongs to another task and is not mirrored.
+        assert run.pending_ask is None
+        events = run.buffer.wait_events(0, timeout=0.1)
+        assert not any(e["type"] == "CUSTOM" for e in events)
+
+        run.on_stream_delta("working", "answer")  # now it is executing
+        watcher._poll_once(core_mod)
+        assert run.pending_ask is not None
+        assert run.pending_ask["message"] == "whose?"
+    finally:
+        _clear_ask_state()
+
+
+def test_registry_evicts_only_finished_runs():
+    from uagent.a2a import agui
+    from uagent.a2a.agui import AguiRun
+
+    with agui._RUNS_LOCK:
+        agui._RUNS.clear()
+    runs = [
+        agui.register_run(AguiRun(run_id=f"r-{i}", thread_id="t", task_id=f"task-{i}"))
+        for i in range(agui._RUN_REGISTRY_MAX + 3)
+    ]
+    # Nothing is evicted while every run is still active, even past
+    # the registry cap.
+    assert all(agui.get_run(run.run_id) is run for run in runs)
+
+    runs[0].emit_run_finished(outcome="success")
+    agui.register_run(AguiRun(run_id="r-new", thread_id="t", task_id="task-new"))
+    assert agui.get_run("r-0") is None
+    assert agui.get_run("r-1") is runs[1]
+    with agui._RUNS_LOCK:
+        agui._RUNS.clear()

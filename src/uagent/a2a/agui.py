@@ -127,10 +127,28 @@ class AguiRun:
         self.task_id = task_id
         self.buffer = AguiEventBuffer()
         self.pending_ask: dict[str, Any] | None = None
+        self._pending_queue: Any = None
+        self._executing = threading.Event()
         self._lock = threading.Lock()
         self._open_kind: str | None = None  # "answer" | "reasoning"
         self._open_span_id: str | None = None  # reasoning span
         self._open_message_id: str | None = None
+
+    @property
+    def finished(self) -> bool:
+        return self.buffer.finished
+
+    @property
+    def is_executing(self) -> bool:
+        """True once this run's own turn has produced activity.
+
+        The tool sink and the stream relay are bound per run, so
+        only the task actually executing this run sets this — a run
+        still queued behind the A2A concurrency semaphore does not.
+        The human_ask watcher uses it to avoid mirroring another
+        task's question into a queued run.
+        """
+        return self._executing.is_set()
 
     # -- event plumbing ------------------------------------------------
 
@@ -177,6 +195,7 @@ class AguiRun:
         """
         if not text:
             return
+        self._executing.set()
         kind = "reasoning" if kind == "reasoning" else "answer"
         with self._lock:
             if self._open_kind != kind:
@@ -257,6 +276,7 @@ class AguiRun:
         phase = event.get("phase")
         name = str(event.get("name") or "")
         call_id = str(event.get("call_id") or "")
+        self._executing.set()
         with self._lock:
             if phase == "start":
                 # A tool call ends the assistant message that carried
@@ -306,6 +326,7 @@ class AguiRun:
         message: str,
         choices: list[str],
         secret: bool,
+        queue: Any = None,
     ) -> None:
         value = {
             "askId": ask_id,
@@ -318,10 +339,39 @@ class AguiRun:
             # new message, so close any open one first.
             self._close_open_message_locked()
             self.pending_ask = value
+            # The waiting call's own queue, captured at emission: the
+            # answer endpoint delivers into exactly this queue, never
+            # into whatever ask happens to be registered globally by
+            # the time the answer arrives.
+            self._pending_queue = queue
             self._emit({"type": "CUSTOM", "name": "human_ask", "value": value})
 
     def clear_pending_ask(self) -> None:
-        self.pending_ask = None
+        with self._lock:
+            self.pending_ask = None
+            self._pending_queue = None
+
+    def deliver_answer(self, ask_id: str, answer: str) -> bool:
+        """Put ``answer`` into the pending ask's own queue.
+
+        Returns False when no ask with ``ask_id`` is pending or its
+        queue is gone.  The answer text is never stored on the run or
+        written to the event buffer.
+        """
+        with self._lock:
+            pending = self.pending_ask
+            if pending is None or pending.get("askId") != ask_id:
+                return False
+            queue = self._pending_queue
+            if queue is None:
+                return False
+            self.pending_ask = None
+            self._pending_queue = None
+        try:
+            queue.put(answer)
+        except Exception:
+            return False
+        return True
 
 
 # ---------------------------------------------------------------------------
@@ -336,7 +386,19 @@ def register_run(run: AguiRun) -> AguiRun:
     with _RUNS_LOCK:
         _RUNS[run.run_id] = run
         while len(_RUNS) > _RUN_REGISTRY_MAX:
-            _RUNS.pop(next(iter(_RUNS)))
+            # Only finished runs are evicted: dropping a run that is
+            # still executing or waiting for an answer would orphan
+            # its turn (its replay/answer/cancel endpoints would 404
+            # and a pending human_ask could never be answered).  When
+            # every registered run is still active the registry grows
+            # past the cap instead.
+            oldest_finished = next(
+                (run_id for run_id, item in _RUNS.items() if item.finished),
+                None,
+            )
+            if oldest_finished is None:
+                break
+            _RUNS.pop(oldest_finished)
     return run
 
 
@@ -384,13 +446,22 @@ def pump_display_channel(
 class HumanAskWatcher(threading.Thread):
     """Mirror the process-global human_ask state into CUSTOM events.
 
-    The human_ask tool registers its per-call queue and question on
-    the process-global core module and blocks until an answer is put
-    into the queue.  This watcher polls that state while its run is
-    active: on the rising edge it emits the run's ``human_ask`` event
-    and remembers the ask as pending; the answer endpoint completes
-    the round trip by putting the answer into the core queue.  The
-    answer text itself is never read here.
+    The human_ask tool registers a fresh per-call queue and its
+    question on the process-global core module and blocks until an
+    answer is put into that queue.  This watcher polls that state
+    while its run is active:
+
+    - A question is identified by its queue object, not by the
+      active flag's rising edge, so two successive asks whose
+      inactive gap falls between polls are still told apart.
+    - A question is mirrored only while this run is the one
+      executing (see :attr:`AguiRun.is_executing`), so a run queued
+      behind the concurrency semaphore never adopts another task's
+      question.
+    - The emitted ask captures its queue; the answer endpoint
+      delivers into that exact queue (see
+      :meth:`AguiRun.deliver_answer`).  The answer text itself is
+      never read here.
     """
 
     def __init__(self, run: AguiRun, *, poll_interval: float = 0.1) -> None:
@@ -398,6 +469,10 @@ class HumanAskWatcher(threading.Thread):
         self._run = run
         self._poll_interval = poll_interval
         self._stop_event = threading.Event()
+        # The queue object of the last question this watcher emitted.
+        # Holding the reference also keeps its identity stable (an
+        # id() could be recycled after garbage collection).
+        self._seen_queue: Any = None
 
     def stop(self) -> None:
         self._stop_event.set()
@@ -405,25 +480,38 @@ class HumanAskWatcher(threading.Thread):
     def run(self) -> None:
         from .. import core as core_mod
 
-        was_active = False
         while not self._stop_event.is_set():
             try:
-                active = bool(getattr(core_mod, "human_ask_active", False))
-                if active and not was_active:
-                    self._run.emit_human_ask(
-                        ask_id=uuid4().hex,
-                        message=str(getattr(core_mod, "human_ask_message", "") or ""),
-                        choices=[
-                            str(choice)
-                            for choice in (
-                                getattr(core_mod, "human_ask_choices", None) or []
-                            )
-                        ],
-                        secret=bool(getattr(core_mod, "human_ask_is_password", False)),
-                    )
-                elif not active and was_active:
-                    self._run.clear_pending_ask()
-                was_active = active
+                self._poll_once(core_mod)
             except Exception:
                 pass
             self._stop_event.wait(self._poll_interval)
+
+    def _poll_once(self, core_mod: Any) -> None:
+        active = bool(getattr(core_mod, "human_ask_active", False))
+        if not active:
+            if self._seen_queue is not None:
+                self._seen_queue = None
+                self._run.clear_pending_ask()
+            return
+        queue = getattr(core_mod, "human_ask_queue", None)
+        if queue is None or queue is self._seen_queue:
+            # No queue registered yet, or the same question is still
+            # waiting: nothing new to emit.
+            return
+        if not self._run.is_executing:
+            # The waiting question belongs to another task; leave it
+            # unseen so this run's own later question (a different
+            # queue object) is still picked up.
+            return
+        self._seen_queue = queue
+        self._run.emit_human_ask(
+            ask_id=uuid4().hex,
+            message=str(getattr(core_mod, "human_ask_message", "") or ""),
+            choices=[
+                str(choice)
+                for choice in (getattr(core_mod, "human_ask_choices", None) or [])
+            ],
+            secret=bool(getattr(core_mod, "human_ask_is_password", False)),
+            queue=queue,
+        )

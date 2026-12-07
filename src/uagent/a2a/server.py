@@ -1461,19 +1461,16 @@ def build_app(
                     code="CONFLICT",
                     message="No matching pending question for this run",
                 )
-            from .. import core as _core_module
-
-            ask_queue = getattr(_core_module, "human_ask_queue", None)
-            if ask_queue is None:
+            # The answer goes only into the queue of the exact ask
+            # this run emitted (captured when the question appeared).
+            # It is never logged or echoed, which matters for secret
+            # (password) questions.
+            if not run.deliver_answer(ask_id, str(payload.get("answer") or "")):
                 raise A2AHttpError(
                     status_code=409,
                     code="CONFLICT",
                     message="The question is no longer waiting for an answer",
                 )
-            # The answer goes only into the waiting call's queue.  It
-            # is never logged or echoed, which matters for secret
-            # (password) questions.
-            ask_queue.put(str(payload.get("answer") or ""))
             return {"ok": True, "askId": ask_id}
 
         @app.post("/agui/runs/{run_id}/cancel")
