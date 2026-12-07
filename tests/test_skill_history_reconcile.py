@@ -1,0 +1,318 @@
+"""Turn-start reconciliation of active skills from the history.
+
+Web turns run in worker processes that never saw the parent
+process's ``:skills`` activation: active-skill registrations are
+process-local and do not travel with the room state.  The history is
+the one activation record that does cross, so the worker re-derives
+its registrations from the ``[SKILL]`` messages at turn start
+(``skill_history.reconcile_active_skills_from_messages``):
+
+- a skill whose message is in the history is registered from its
+  SKILL.md frontmatter (pins + hooks) under the current owner;
+- a derived registration whose message has left the history is
+  released (the skill was finished where its message was removed);
+- a registration made directly in the process (an in-turn
+  ``skills_load`` inserts no message) is left untouched;
+- a skill whose file vanished is skipped without failing the turn.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from uagent import hooks_engine
+from uagent.tools import skill_history
+from uagent.tools._tool_load_util import _PINNED_TOOLS, is_tool_pinned
+from uagent.tools.context import ToolCallbacks, init_callbacks
+from uagent.tools.skills_load_tool import run_tool as skills_load_run_tool
+from uagent.util_cmd_session import bind_session_selection_context
+from uagent.util_message import _format_skill_system_content
+
+
+@pytest.fixture(autouse=True)
+def _clean_skill_state():
+    skill_history.clear_all_active_skills()
+    hooks_engine.clear_skill_hooks()
+    _PINNED_TOOLS.clear()
+    yield
+    skill_history.clear_all_active_skills()
+    hooks_engine.clear_skill_hooks()
+    _PINNED_TOOLS.clear()
+    init_callbacks(ToolCallbacks())
+
+
+def _room(room_id: str) -> SimpleNamespace:
+    return SimpleNamespace(room_id=room_id)
+
+
+def _write_skill(
+    base: Path,
+    dirname: str,
+    *,
+    name: str,
+    allowed_tools: str = "",
+    hook_command: str = "",
+) -> Path:
+    skill_dir = base / dirname
+    skill_dir.mkdir(parents=True, exist_ok=True)
+    lines = ["---", f"name: {name}", "description: test skill"]
+    if allowed_tools:
+        lines.append(f"allowed-tools: {allowed_tools}")
+    if hook_command:
+        lines.append("hooks:")
+        lines.append("  Stop:")
+        lines.append("    - hooks:")
+        lines.append("        - type: command")
+        lines.append(f"          command: echo '{hook_command}'")
+    lines.append("---")
+    lines.append("Do the thing.")
+    (skill_dir / "SKILL.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return skill_dir
+
+
+def _skill_message(name: str, skill_dir: Path) -> dict:
+    """A [SKILL] system message in the production format."""
+    content = _format_skill_system_content(
+        skill={
+            "name": name,
+            "path": str(skill_dir),
+            "skill_md": str(skill_dir / "SKILL.md"),
+        },
+        doc={"frontmatter": {"name": name}, "body_markdown": "Do the thing."},
+    )
+    return {"role": "system", "content": content}
+
+
+def _load(skill_dir: Path) -> dict:
+    payload = json.loads(skills_load_run_tool({"skill_dir": str(skill_dir)}))
+    assert payload["ok"] is True
+    return payload["d"]
+
+
+# ---------------------------------------------------------------------------
+# Derivation from history
+# ---------------------------------------------------------------------------
+
+
+def test_reconcile_registers_pins_and_hooks_from_history(tmp_path: Path) -> None:
+    skill_dir = _write_skill(
+        tmp_path,
+        "skill-a",
+        name="skill-a",
+        allowed_tools="tool_a",
+        hook_command="skill-a stop hook",
+    )
+    messages = [_skill_message("skill-a", skill_dir)]
+
+    with bind_session_selection_context(_room("room-a")):
+        assert skill_history.reconcile_active_skills_from_messages(messages) == [
+            "skill-a"
+        ]
+        assert is_tool_pinned("tool_a")
+        record = skill_history.active_skills()["skill-a"]
+        assert record["owner"] == "web-room:room-a"
+        assert record["derived"] is True
+        assert set(hooks_engine.registered_skill_hooks()) == {"skill-a"}
+
+        # The derived hooks actually fire for this owner.
+        missing = str(tmp_path / "no-plugin-registry.json")
+        hooks = hooks_engine.load_hooks_registry(missing)
+        results = hooks_engine.fire_event("Stop", hooks)
+    assert len(results) == 1
+    assert "skill-a stop hook" in results[0].get("stdout", "")
+
+    # Another room neither derives nor sees room-a's skill.
+    with bind_session_selection_context(_room("room-b")):
+        assert skill_history.reconcile_active_skills_from_messages([]) == []
+        assert skill_history.active_skills()["skill-a"]["owner"] == "web-room:room-a"
+
+
+def test_reconcile_releases_derived_skill_removed_from_history(
+    tmp_path: Path,
+) -> None:
+    skill_dir = _write_skill(
+        tmp_path,
+        "skill-a",
+        name="skill-a",
+        allowed_tools="tool_a",
+        hook_command="skill-a stop hook",
+    )
+    messages = [_skill_message("skill-a", skill_dir)]
+
+    with bind_session_selection_context(_room("room-a")):
+        skill_history.reconcile_active_skills_from_messages(messages)
+        assert is_tool_pinned("tool_a")
+
+        # The skill was finished where its message was removed; the
+        # next turn's history no longer backs the registration.
+        assert skill_history.reconcile_active_skills_from_messages([]) == []
+        assert skill_history.active_skills() == {}
+        assert not is_tool_pinned("tool_a")
+        assert hooks_engine.registered_skill_hooks() == {}
+
+
+def test_reconcile_keeps_direct_registration_not_in_history(
+    tmp_path: Path,
+) -> None:
+    """An in-turn skills_load inserts no message; reconcile keeps it."""
+    skill_dir = _write_skill(
+        tmp_path,
+        "skill-a",
+        name="skill-a",
+        allowed_tools="tool_a",
+        hook_command="skill-a stop hook",
+    )
+    with bind_session_selection_context(_room("room-a")):
+        _load(skill_dir)
+        assert skill_history.active_skills()["skill-a"]["derived"] is False
+
+        assert skill_history.reconcile_active_skills_from_messages([]) == []
+        assert set(skill_history.active_skills()) == {"skill-a"}
+        assert is_tool_pinned("tool_a")
+        assert set(hooks_engine.registered_skill_hooks()) == {"skill-a"}
+
+
+def test_reconcile_noop_when_derived_set_already_registered(
+    tmp_path: Path,
+) -> None:
+    skill_dir = _write_skill(
+        tmp_path,
+        "skill-a",
+        name="skill-a",
+        allowed_tools="tool_a",
+        hook_command="skill-a stop hook",
+    )
+    messages = [_skill_message("skill-a", skill_dir)]
+
+    with bind_session_selection_context(_room("room-a")):
+        # Registered directly in this process (e.g. an in-process Web
+        # turn for a skill the parent's :skills command activated).
+        _load(skill_dir)
+        hooks_before = hooks_engine.registered_skill_hooks()
+
+        assert skill_history.reconcile_active_skills_from_messages(messages) == [
+            "skill-a"
+        ]
+        # Adopted as history-backed, but pins and hooks are untouched:
+        # the overlay entry is the very same object content.
+        assert hooks_engine.registered_skill_hooks() == hooks_before
+        assert skill_history.active_skills()["skill-a"]["derived"] is True
+        assert is_tool_pinned("tool_a")
+
+        # A second reconcile is equally inert.
+        assert skill_history.reconcile_active_skills_from_messages(messages) == [
+            "skill-a"
+        ]
+        assert hooks_engine.registered_skill_hooks() == hooks_before
+
+
+def test_reconcile_skips_missing_skill_file(tmp_path: Path) -> None:
+    good_dir = _write_skill(tmp_path, "skill-a", name="skill-a", allowed_tools="tool_a")
+    gone_dir = tmp_path / "skill-gone"
+    messages = [
+        _skill_message("skill-gone", gone_dir),
+        _skill_message("skill-a", good_dir),
+    ]
+
+    with bind_session_selection_context(_room("room-a")):
+        # The vanished skill is skipped; the turn (and the valid
+        # skill's derivation) carries on.
+        assert skill_history.reconcile_active_skills_from_messages(messages) == [
+            "skill-a"
+        ]
+        assert set(skill_history.active_skills()) == {"skill-a"}
+        assert is_tool_pinned("tool_a")
+
+
+# ---------------------------------------------------------------------------
+# End to end: a Web worker turn derives the skill from the room history
+# ---------------------------------------------------------------------------
+
+
+def test_web_worker_turn_derives_skill_hooks_from_history(
+    monkeypatch, tmp_path: Path
+) -> None:
+    """A command-activated skill's hooks fire in the worker process.
+
+    The worker never saw the parent's ``:skills`` activation; the
+    room history it receives carries only the ``[SKILL]`` message.
+    Turn start must re-derive the registration (owner = the room)
+    before UserPromptSubmit fires, or the hook silently never runs.
+    """
+    import threading
+
+    from uagent.web_impl import agent_worker
+    from uagent.web_impl.rooms import WebRoom
+
+    skill_dir = tmp_path / "derive-skill"
+    skill_dir.mkdir()
+    (skill_dir / "SKILL.md").write_text(
+        "---\n"
+        "name: derive-skill\n"
+        "description: test skill\n"
+        "allowed-tools: derive_tool\n"
+        "hooks:\n"
+        "  UserPromptSubmit:\n"
+        "    - hooks:\n"
+        "        - type: command\n"
+        '          command: echo \'{"decision":"block",'
+        '"reason":"blocked by derived skill"}\'\n'
+        "---\n"
+        "Do the thing.\n",
+        encoding="utf-8",
+    )
+
+    monkeypatch.setenv("UAGENT_PROVIDER", "offline-test")
+    monkeypatch.setattr(agent_worker, "resolve_identity_mode", lambda: "local")
+    monkeypatch.setattr(
+        agent_worker.web_manager, "execution_profile", "local_trusted", raising=False
+    )
+    monkeypatch.setattr(
+        agent_worker.web_manager, "sandbox_enabled", False, raising=False
+    )
+    core = SimpleNamespace(
+        log_message=lambda message: None,
+        auto_pilot_active=False,
+        interrupt_lock=threading.Lock(),
+        interrupt_requested=False,
+        status_busy=False,
+        status_label="IDLE",
+        _last_round_outcome={},
+    )
+    monkeypatch.setattr(agent_worker, "core", core)
+    monkeypatch.setattr(
+        agent_worker.providers,
+        "make_client",
+        lambda _core: ("offline-test", object(), "test-model"),
+    )
+    llm_calls: list[bool] = []
+    monkeypatch.setattr(
+        agent_worker.llm_util,
+        "run_llm_rounds",
+        lambda *args, **kwargs: llm_calls.append(True),
+    )
+
+    room = WebRoom("derive-room")
+    room.base_dir = str(tmp_path)
+    room.history_initialized = True
+    room.history = [_skill_message("derive-skill", skill_dir)]
+
+    agent_worker.run_agent_worker(room, "hello")
+
+    # The derived skill's UserPromptSubmit hook fired and blocked the
+    # turn before the LLM ran.
+    assert llm_calls == []
+    assert any(
+        message.get("role") == "assistant"
+        and "blocked by derived skill" in str(message.get("content"))
+        for message in room.messages
+    )
+    # And its runtime state is registered under the room's owner.
+    record = skill_history.active_skills()["derive-skill"]
+    assert record["owner"] == "web-room:derive-room"
+    assert record["derived"] is True
+    assert is_tool_pinned("derive_tool")
