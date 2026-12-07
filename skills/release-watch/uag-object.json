@@ -19,7 +19,8 @@
       "tools": [
         "cmd_exec_json",
         "human_ask"
-      ]
+      ],
+      "state_update_schema": "references/add-watch.state-update.schema.json"
     },
     "check": {
       "source": "references/check.md",

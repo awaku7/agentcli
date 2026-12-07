@@ -1406,9 +1406,7 @@ def test_shipped_pr_watch_example_validates() -> None:
     add_watch = result.definition.methods["add_watch"]
     assert add_watch.defined_in == "pr-watch"
     assert "pr-watch" in str(add_watch.source_path)
-    assert any(
-        "watch-base" in str(p) for p in add_watch.super_source_paths
-    )
+    assert any("watch-base" in str(p) for p in add_watch.super_source_paths)
     check = result.definition.methods["check"]
     assert check.defined_in == "pr-watch"
     assert "watch-base" in str(check.output_schema_path)
@@ -1442,6 +1440,12 @@ def test_shipped_release_watch_example_validates() -> None:
     # check and add_watch are overridden; their I/O schemas stay the
     # base's files. report is inherited unchanged.
     assert result.definition.methods["add_watch"].defined_in == "release-watch"
+    # add_watch declares its own state-update schema so re-registering
+    # can invalidate the stale structured releases entry as well as
+    # refreshing the items baseline.
+    add_watch = result.definition.methods["add_watch"]
+    assert add_watch.state_update_schema_path is not None
+    assert "release-watch" in str(add_watch.state_update_schema_path)
     assert result.definition.methods["report"].defined_in == "watch-base"
     check = result.definition.methods["check"]
     assert check.defined_in == "release-watch"
