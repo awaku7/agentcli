@@ -1,0 +1,582 @@
+{
+  "$comment": "The AG-UI event stream as emitted by UAG's A2A server (src/uagent/a2a/agui.py, PRs #629/#630), restricted to the events UAG actually sends, with UAG's extensions (protocolVersion on RUN_STARTED, metadata.seq on every event, the human_ask CUSTOM value). This file is the schema's home of record (design memo section 13); the uag-sdk repository pins a copy for its type generation. tests/test_a2a_agui_schema.py validates the recorded fixtures and live endpoint output against it, so a server-side shape change fails there first. human_ask value.kind is optional because servers before PR #630 did not send it; consumers treat a missing kind as a question.",
+  "$defs": {
+    "EventMetadata": {
+      "additionalProperties": false,
+      "properties": {
+        "seq": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "seq"
+      ],
+      "type": "object"
+    },
+    "HumanAskCustomEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "metadata": {
+          "$ref": "#/$defs/EventMetadata"
+        },
+        "name": {
+          "const": "human_ask"
+        },
+        "timestamp": {
+          "type": "integer"
+        },
+        "type": {
+          "const": "CUSTOM"
+        },
+        "value": {
+          "$ref": "#/$defs/HumanAskValue"
+        }
+      },
+      "required": [
+        "type",
+        "name",
+        "value",
+        "timestamp",
+        "metadata"
+      ],
+      "type": "object"
+    },
+    "HumanAskValue": {
+      "additionalProperties": false,
+      "properties": {
+        "askId": {
+          "type": "string"
+        },
+        "choices": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "kind": {
+          "enum": [
+            "question",
+            "approval"
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "secret": {
+          "type": "boolean"
+        },
+        "toolArgs": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "toolName": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "askId",
+        "message",
+        "choices",
+        "secret"
+      ],
+      "type": "object"
+    },
+    "ReasoningEndEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "messageId": {
+          "type": "string"
+        },
+        "metadata": {
+          "$ref": "#/$defs/EventMetadata"
+        },
+        "timestamp": {
+          "type": "integer"
+        },
+        "type": {
+          "const": "REASONING_END"
+        }
+      },
+      "required": [
+        "type",
+        "messageId",
+        "timestamp",
+        "metadata"
+      ],
+      "type": "object"
+    },
+    "ReasoningMessageContentEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "delta": {
+          "type": "string"
+        },
+        "messageId": {
+          "type": "string"
+        },
+        "metadata": {
+          "$ref": "#/$defs/EventMetadata"
+        },
+        "timestamp": {
+          "type": "integer"
+        },
+        "type": {
+          "const": "REASONING_MESSAGE_CONTENT"
+        }
+      },
+      "required": [
+        "type",
+        "messageId",
+        "delta",
+        "timestamp",
+        "metadata"
+      ],
+      "type": "object"
+    },
+    "ReasoningMessageEndEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "messageId": {
+          "type": "string"
+        },
+        "metadata": {
+          "$ref": "#/$defs/EventMetadata"
+        },
+        "timestamp": {
+          "type": "integer"
+        },
+        "type": {
+          "const": "REASONING_MESSAGE_END"
+        }
+      },
+      "required": [
+        "type",
+        "messageId",
+        "timestamp",
+        "metadata"
+      ],
+      "type": "object"
+    },
+    "ReasoningMessageStartEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "messageId": {
+          "type": "string"
+        },
+        "metadata": {
+          "$ref": "#/$defs/EventMetadata"
+        },
+        "role": {
+          "const": "reasoning"
+        },
+        "timestamp": {
+          "type": "integer"
+        },
+        "type": {
+          "const": "REASONING_MESSAGE_START"
+        }
+      },
+      "required": [
+        "type",
+        "messageId",
+        "role",
+        "timestamp",
+        "metadata"
+      ],
+      "type": "object"
+    },
+    "ReasoningStartEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "messageId": {
+          "type": "string"
+        },
+        "metadata": {
+          "$ref": "#/$defs/EventMetadata"
+        },
+        "timestamp": {
+          "type": "integer"
+        },
+        "type": {
+          "const": "REASONING_START"
+        }
+      },
+      "required": [
+        "type",
+        "messageId",
+        "timestamp",
+        "metadata"
+      ],
+      "type": "object"
+    },
+    "RunErrorEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "metadata": {
+          "$ref": "#/$defs/EventMetadata"
+        },
+        "timestamp": {
+          "type": "integer"
+        },
+        "type": {
+          "const": "RUN_ERROR"
+        }
+      },
+      "required": [
+        "type",
+        "code",
+        "message",
+        "timestamp",
+        "metadata"
+      ],
+      "type": "object"
+    },
+    "RunFinishedEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "metadata": {
+          "$ref": "#/$defs/EventMetadata"
+        },
+        "outcome": {
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "type": "object"
+        },
+        "result": {
+          "type": "string"
+        },
+        "runId": {
+          "type": "string"
+        },
+        "threadId": {
+          "type": "string"
+        },
+        "timestamp": {
+          "type": "integer"
+        },
+        "type": {
+          "const": "RUN_FINISHED"
+        }
+      },
+      "required": [
+        "type",
+        "threadId",
+        "runId",
+        "outcome",
+        "timestamp",
+        "metadata"
+      ],
+      "type": "object"
+    },
+    "RunStartedEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "metadata": {
+          "$ref": "#/$defs/EventMetadata"
+        },
+        "protocolVersion": {
+          "type": "string"
+        },
+        "runId": {
+          "type": "string"
+        },
+        "threadId": {
+          "type": "string"
+        },
+        "timestamp": {
+          "type": "integer"
+        },
+        "type": {
+          "const": "RUN_STARTED"
+        }
+      },
+      "required": [
+        "type",
+        "threadId",
+        "runId",
+        "protocolVersion",
+        "timestamp",
+        "metadata"
+      ],
+      "type": "object"
+    },
+    "TextMessageContentEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "delta": {
+          "type": "string"
+        },
+        "messageId": {
+          "type": "string"
+        },
+        "metadata": {
+          "$ref": "#/$defs/EventMetadata"
+        },
+        "timestamp": {
+          "type": "integer"
+        },
+        "type": {
+          "const": "TEXT_MESSAGE_CONTENT"
+        }
+      },
+      "required": [
+        "type",
+        "messageId",
+        "delta",
+        "timestamp",
+        "metadata"
+      ],
+      "type": "object"
+    },
+    "TextMessageEndEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "messageId": {
+          "type": "string"
+        },
+        "metadata": {
+          "$ref": "#/$defs/EventMetadata"
+        },
+        "timestamp": {
+          "type": "integer"
+        },
+        "type": {
+          "const": "TEXT_MESSAGE_END"
+        }
+      },
+      "required": [
+        "type",
+        "messageId",
+        "timestamp",
+        "metadata"
+      ],
+      "type": "object"
+    },
+    "TextMessageStartEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "messageId": {
+          "type": "string"
+        },
+        "metadata": {
+          "$ref": "#/$defs/EventMetadata"
+        },
+        "role": {
+          "const": "assistant"
+        },
+        "timestamp": {
+          "type": "integer"
+        },
+        "type": {
+          "const": "TEXT_MESSAGE_START"
+        }
+      },
+      "required": [
+        "type",
+        "messageId",
+        "role",
+        "timestamp",
+        "metadata"
+      ],
+      "type": "object"
+    },
+    "ToolCallArgsEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "delta": {
+          "type": "string"
+        },
+        "metadata": {
+          "$ref": "#/$defs/EventMetadata"
+        },
+        "timestamp": {
+          "type": "integer"
+        },
+        "toolCallId": {
+          "type": "string"
+        },
+        "type": {
+          "const": "TOOL_CALL_ARGS"
+        }
+      },
+      "required": [
+        "type",
+        "toolCallId",
+        "delta",
+        "timestamp",
+        "metadata"
+      ],
+      "type": "object"
+    },
+    "ToolCallEndEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "metadata": {
+          "$ref": "#/$defs/EventMetadata"
+        },
+        "timestamp": {
+          "type": "integer"
+        },
+        "toolCallId": {
+          "type": "string"
+        },
+        "type": {
+          "const": "TOOL_CALL_END"
+        }
+      },
+      "required": [
+        "type",
+        "toolCallId",
+        "timestamp",
+        "metadata"
+      ],
+      "type": "object"
+    },
+    "ToolCallResultEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "content": {
+          "type": "string"
+        },
+        "messageId": {
+          "type": "string"
+        },
+        "metadata": {
+          "$ref": "#/$defs/ToolCallResultMetadata"
+        },
+        "role": {
+          "const": "tool"
+        },
+        "timestamp": {
+          "type": "integer"
+        },
+        "toolCallId": {
+          "type": "string"
+        },
+        "type": {
+          "const": "TOOL_CALL_RESULT"
+        }
+      },
+      "required": [
+        "type",
+        "messageId",
+        "toolCallId",
+        "content",
+        "role",
+        "timestamp",
+        "metadata"
+      ],
+      "type": "object"
+    },
+    "ToolCallResultMetadata": {
+      "additionalProperties": false,
+      "properties": {
+        "seq": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "seq",
+        "status"
+      ],
+      "type": "object"
+    },
+    "ToolCallStartEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "metadata": {
+          "$ref": "#/$defs/EventMetadata"
+        },
+        "timestamp": {
+          "type": "integer"
+        },
+        "toolCallId": {
+          "type": "string"
+        },
+        "toolCallName": {
+          "type": "string"
+        },
+        "type": {
+          "const": "TOOL_CALL_START"
+        }
+      },
+      "required": [
+        "type",
+        "toolCallId",
+        "toolCallName",
+        "timestamp",
+        "metadata"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://github.com/awaku7/agentcli/blob/main/src/uagent/a2a/agui-events.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/RunStartedEvent"
+    },
+    {
+      "$ref": "#/$defs/RunFinishedEvent"
+    },
+    {
+      "$ref": "#/$defs/RunErrorEvent"
+    },
+    {
+      "$ref": "#/$defs/TextMessageStartEvent"
+    },
+    {
+      "$ref": "#/$defs/TextMessageContentEvent"
+    },
+    {
+      "$ref": "#/$defs/TextMessageEndEvent"
+    },
+    {
+      "$ref": "#/$defs/ReasoningStartEvent"
+    },
+    {
+      "$ref": "#/$defs/ReasoningMessageStartEvent"
+    },
+    {
+      "$ref": "#/$defs/ReasoningMessageContentEvent"
+    },
+    {
+      "$ref": "#/$defs/ReasoningMessageEndEvent"
+    },
+    {
+      "$ref": "#/$defs/ReasoningEndEvent"
+    },
+    {
+      "$ref": "#/$defs/ToolCallStartEvent"
+    },
+    {
+      "$ref": "#/$defs/ToolCallArgsEvent"
+    },
+    {
+      "$ref": "#/$defs/ToolCallEndEvent"
+    },
+    {
+      "$ref": "#/$defs/ToolCallResultEvent"
+    },
+    {
+      "$ref": "#/$defs/HumanAskCustomEvent"
+    }
+  ],
+  "title": "UAG AG-UI event stream"
+}
