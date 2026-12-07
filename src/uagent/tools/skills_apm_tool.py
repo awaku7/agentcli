@@ -383,6 +383,15 @@ def _handle_apm_use(arg: str, **kwargs: Any) -> Any:
     if allowed_tools is not None:
         header_parts.append(f"allowed-tools={allowed_tools}")
 
+    # Bind the message to the exact hooks definition confirmed below,
+    # so re-derivation from this message in another process registers
+    # hooks only if the file still carries this definition.
+    from ..util_message import _skill_hooks_digest
+
+    header_parts.append(
+        f"hooks_sha256={_skill_hooks_digest(doc.frontmatter.get('hooks'))}"
+    )
+
     header = " ".join(header_parts)
     body = (doc.body_markdown or "").strip()
     exec_instructions = (

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import time
@@ -125,6 +126,33 @@ def _skills_marker_prefix() -> str:
     return "[SKILL] "
 
 
+def _skill_hooks_digest(hooks: Any) -> str:
+    """SHA-256 of the canonical JSON form of a ``hooks`` definition.
+
+    A ``[SKILL]`` message records this digest of the hooks definition
+    that was in frontmatter when the skill was activated (and, for
+    executable hooks, confirmed).  A process that later re-derives the
+    activation from the message (see
+    ``skill_history.reconcile_active_skills_from_messages``) registers
+    hooks only when the current file's definition still hashes to the
+    recorded digest, so hooks added or changed after activation are
+    never activated on the strength of the earlier confirmation.
+    ``None`` (no hooks) hashes like any other value, so a hook-free
+    activation records a digest a later hooks definition cannot match.
+    """
+    try:
+        canonical = json.dumps(
+            hooks,
+            sort_keys=True,
+            ensure_ascii=False,
+            separators=(",", ":"),
+            default=str,
+        )
+    except (TypeError, ValueError):
+        canonical = repr(hooks)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
 def _format_skill_system_content(
     *,
     skill: dict[str, Any],
@@ -153,6 +181,11 @@ def _format_skill_system_content(
         allowed_tools = (skill or {}).get("allowed_tools")
     if allowed_tools is not None:
         header_parts.append(f"allowed-tools={allowed_tools}")
+
+    # Bind the message to the exact hooks definition being activated:
+    # re-derivation from this message (e.g. in a Web worker process)
+    # registers hooks only if the file still carries this definition.
+    header_parts.append(f"hooks_sha256={_skill_hooks_digest(fm.get('hooks'))}")
 
     header = " ".join(header_parts)
     body_text = body.strip()

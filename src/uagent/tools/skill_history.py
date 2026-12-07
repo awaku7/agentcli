@@ -409,8 +409,9 @@ def reconcile_active_skills_from_messages(
     the worker rebuilds its registrations from the ``[SKILL]``
     messages in the history it is about to run with.  Each derived
     skill is re-registered from its current SKILL.md frontmatter
-    (pins and hooks, via :func:`register_active_skill`); a skill
-    whose file can no longer be read is skipped, never fatal.
+    (pins, and hooks subject to the digest check below, via
+    :func:`register_active_skill`); a skill whose file can no
+    longer be read is skipped, never fatal.
 
     Reconciliation is scoped to the current owner and only governs
     registrations it derived itself (records marked ``derived``):
@@ -424,15 +425,21 @@ def reconcile_active_skills_from_messages(
       no-op and hosts sharing the turn path (in-process Web turns)
       are unaffected.
 
-    No confirmation is asked here.  A ``[SKILL]`` message only enters
-    a history through paths that already confirmed at entry -- the
-    ``:skills`` apply prompt, the APM apply confirmation for
-    executable hooks, or a log written by those paths -- so the
-    history's entries are trusted as already confirmed.
+    No confirmation is asked here, and the history is not trusted
+    blindly for hooks.  A ``[SKILL]`` message records the digest of
+    the hooks definition that was present when the skill was
+    activated through a confirming entry path (the ``:skills`` apply
+    prompt, the APM apply confirmation for executable hooks, or a log
+    written by those paths).  Derivation registers hooks only when
+    the current SKILL.md's hooks still hash to that recorded digest:
+    hooks added or changed after activation -- and messages written
+    before digests were recorded, which carry none -- derive the
+    skill and its pins but no hooks, until the skill is activated
+    again through a confirming path.
     """
     owner = _current_owner()
     prefix = _skills_marker_prefix()
-    derived: dict[str, tuple[str, str]] = {}
+    derived: dict[str, tuple[str, str, str]] = {}
     for message in messages or []:
         if not isinstance(message, dict) or message.get("role") != "system":
             continue
@@ -444,14 +451,17 @@ def reconcile_active_skills_from_messages(
             continue
         key = _skill_key(name, path)
         if key and key not in derived:
-            derived[key] = (name, path)
+            derived[key] = (name, path, _parse_skill_hooks_digest(content))
 
     def _is_backed(record: dict[str, Any]) -> bool:
         if record["key"] in derived:
             return True
         if not record["path"]:
             return False
-        return any(_same_path(record["path"], path) for _name, path in derived.values())
+        return any(
+            _same_path(record["path"], path)
+            for _name, path, _digest in derived.values()
+        )
 
     # Release derived registrations the history no longer backs.
     for record in list(_ACTIVE_SKILLS.values()):
@@ -461,7 +471,7 @@ def reconcile_active_skills_from_messages(
             unpin_skill_tools(record["key"], owner=owner)
 
     active: list[str] = []
-    for key, (name, path) in derived.items():
+    for key, (name, path, hooks_digest) in derived.items():
         record = None
         for candidate in _ACTIVE_SKILLS.values():
             if candidate["owner"] != owner:
@@ -486,11 +496,22 @@ def reconcile_active_skills_from_messages(
             # The skill file vanished or no longer parses: skip it; a
             # stale history entry must not break the turn.
             continue
+        # Register hooks only when they are exactly the definition
+        # the activation recorded: a changed (or unrecorded) hooks
+        # definition was never confirmed, so the skill derives
+        # without hooks until it is activated again.
+        current_hooks = doc.frontmatter.get("hooks")
+        approved_hooks = None
+        if hooks_digest:
+            from ..util_message import _skill_hooks_digest
+
+            if _skill_hooks_digest(current_hooks) == hooks_digest:
+                approved_hooks = current_hooks
         info = register_active_skill(
             name=doc.frontmatter.get("name") or name,
             path=doc.path,
             allowed_tools=doc.frontmatter.get("allowed-tools"),
-            hooks=doc.frontmatter.get("hooks"),
+            hooks=approved_hooks,
         )
         record = _ACTIVE_SKILLS.get((owner, info["skill"]))
         if record is not None:
@@ -519,18 +540,35 @@ def _parse_skill_header(content: str) -> tuple[str, str]:
     name = ""
     if fields.startswith("name="):
         rest = fields[len("name=") :]
-        for marker in (" path=", " skill_md=", " allowed-tools="):
+        for marker in (" path=", " skill_md=", " allowed-tools=", " hooks_sha256="):
             rest = rest.split(marker, 1)[0]
         name = rest.strip()
 
     path = ""
     _, separator, rest = fields.partition(" path=")
     if separator:
-        for marker in (" skill_md=", " allowed-tools="):
+        for marker in (" skill_md=", " allowed-tools=", " hooks_sha256="):
             rest = rest.split(marker, 1)[0]
         path = rest.strip()
 
     return name, path
+
+
+def _parse_skill_hooks_digest(content: str) -> str:
+    """Return the hooks digest recorded in a skill message's header.
+
+    Empty when the message carries none (messages written before
+    digests were recorded): such a message proves no hooks definition
+    was confirmed, so derivation must not register hooks from it.
+    """
+    prefix = _skills_marker_prefix()
+    header = content.splitlines()[0] if content else ""
+    if not header.startswith(prefix):
+        return ""
+    _, separator, rest = header.partition(" hooks_sha256=")
+    if not separator:
+        return ""
+    return rest.split(" ", 1)[0].strip()
 
 
 def _same_path(a: str, b: str) -> bool:
