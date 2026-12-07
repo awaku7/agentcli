@@ -224,6 +224,62 @@ def test_reconcile_noop_when_derived_set_already_registered(
         assert hooks_engine.registered_skill_hooks() == hooks_before
 
 
+def test_reconcile_refreshes_hooks_when_activation_digest_changes(
+    tmp_path: Path,
+) -> None:
+    """A re-activation with changed hooks replaces the worker's hooks.
+
+    The skill was cleared and re-activated (through the confirming
+    path) with a changed hooks definition, so the history now carries
+    a freshly formatted activation message whose digest differs from
+    the one the existing derived registration was built from.  The
+    next reconcile must rebuild the registration from the new
+    activation instead of adopting the stale one as-is: the removed
+    command stops running and the newly approved hooks take effect.
+    """
+    skill_dir = _write_skill(
+        tmp_path,
+        "skill-a",
+        name="skill-a",
+        allowed_tools="tool_a",
+        hook_command="echo old",
+    )
+    first = [_skill_message("skill-a", skill_dir)]
+
+    with bind_session_selection_context(_room("room-a")):
+        assert skill_history.reconcile_active_skills_from_messages(first) == ["skill-a"]
+        registered = hooks_engine.registered_skill_hooks()["skill-a"]
+        assert "echo old" in json.dumps(registered)
+
+        # Cleared and re-activated in the parent with changed hooks:
+        # the worker receives only the replacement history.
+        _write_skill(
+            tmp_path,
+            "skill-a",
+            name="skill-a",
+            allowed_tools="tool_a",
+            hook_command="echo new",
+        )
+        second = [_skill_message("skill-a", skill_dir)]
+        assert second != first
+
+        assert skill_history.reconcile_active_skills_from_messages(second) == [
+            "skill-a"
+        ]
+        registered = hooks_engine.registered_skill_hooks()["skill-a"]
+        assert "echo new" in json.dumps(registered)
+        assert "echo old" not in json.dumps(registered)
+        assert skill_history.active_skills()["skill-a"]["hooks"] is True
+        assert is_tool_pinned("tool_a")
+
+        # A further reconcile with the same activation is a no-op.
+        assert skill_history.reconcile_active_skills_from_messages(second) == [
+            "skill-a"
+        ]
+        registered = hooks_engine.registered_skill_hooks()["skill-a"]
+        assert "echo new" in json.dumps(registered)
+
+
 def test_reconcile_skips_missing_skill_file(tmp_path: Path) -> None:
     good_dir = _write_skill(tmp_path, "skill-a", name="skill-a", allowed_tools="tool_a")
     gone_dir = tmp_path / "skill-gone"

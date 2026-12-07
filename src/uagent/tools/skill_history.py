@@ -58,6 +58,14 @@ def _new_skill_record(owner: str, key: str) -> dict[str, Any]:
         # registered by a load in this process.  Only derived records
         # are released when their message leaves the history.
         "derived": False,
+        # The hooks digest of the ``[SKILL]`` activation message a
+        # derived record was built from (or adopted).  A later
+        # activation message for the same skill carrying a different
+        # digest is a re-activation with a changed hooks definition:
+        # reconciliation rebuilds the record from it instead of
+        # adopting the stale registration.  Empty for records that no
+        # activation message has been reconciled against.
+        "hooks_digest": "",
     }
 
 
@@ -226,6 +234,7 @@ def active_skills() -> dict[str, dict[str, Any]]:
             "pinned_tools": sorted(record["pinned_tools"]),
             "hooks": bool(record["hooks"]),
             "derived": bool(record.get("derived")),
+            "hooks_digest": str(record.get("hooks_digest") or ""),
         }
         for record in _ACTIVE_SKILLS.values()
     }
@@ -338,6 +347,9 @@ def register_active_skill(
     # reconciliation must not release it when no ``[SKILL]`` message
     # backs it (``skills_load`` inserts none).
     record["derived"] = False
+    # Nor is it bound to an activation message's hooks digest:
+    # reconciliation re-binds it when it adopts the record.
+    record["hooks_digest"] = ""
     if isinstance(name, str) and name.strip():
         record["name"] = name.strip()
     if isinstance(path, str) and path.strip():
@@ -423,7 +435,13 @@ def reconcile_active_skills_from_messages(
     - a derived skill that is already registered is adopted as-is,
       so when the derived set matches the registered set this is a
       no-op and hosts sharing the turn path (in-process Web turns)
-      are unaffected.
+      are unaffected;
+    - a derived registration whose activation message now carries a
+      different hooks digest was re-activated with a changed hooks
+      definition (the skill was cleared and activated again through
+      a confirming path, which rewrote its message): the stale
+      registration is rebuilt from the new activation, so removed
+      commands stop running and newly approved hooks take effect.
 
     No confirmation is asked here, and the history is not trusted
     blindly for hooks.  A ``[SKILL]`` message records the digest of
@@ -481,13 +499,25 @@ def reconcile_active_skills_from_messages(
             ):
                 record = candidate
                 break
-        if record is not None:
-            # Already registered (by an earlier derivation or directly
-            # in this process): adopt it as history-backed and leave
-            # its pins and hooks exactly as they are.
+        if record is not None and not (
+            record.get("derived")
+            and str(record.get("hooks_digest") or "") != hooks_digest
+        ):
+            # Already registered (by an earlier derivation of this
+            # same activation or directly in this process): adopt it
+            # as history-backed and leave its pins and hooks exactly
+            # as they are.
             record["derived"] = True
+            record["hooks_digest"] = hooks_digest
             active.append(record["key"])
             continue
+        if record is not None:
+            # Derived from an earlier activation whose hooks digest
+            # no longer matches the history's message: the skill was
+            # re-activated with a changed hooks definition.  Release
+            # the stale registration and rebuild it from the new
+            # activation below.
+            unpin_skill_tools(record["key"], owner=owner)
         try:
             from .agent_skills_shared import load_skill_doc
 
@@ -516,6 +546,7 @@ def reconcile_active_skills_from_messages(
         record = _ACTIVE_SKILLS.get((owner, info["skill"]))
         if record is not None:
             record["derived"] = True
+            record["hooks_digest"] = hooks_digest
         active.append(info["skill"])
     return active
 
