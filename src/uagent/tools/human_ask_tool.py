@@ -489,6 +489,19 @@ def _run_tool_unserialized(args: dict[str, Any]) -> str:
 
         cb.human_ask_set_multiline_active(False)
 
+    # The ask is live and the wait is about to begin: this is the
+    # Notification hook point (the agent needs a human now), for
+    # plain questions and tool confirmations alike.
+    try:
+        from ..hooks_engine import fire_notification
+
+        fire_notification(
+            ask_message,
+            kind="approval" if confirmation_info is not None else "question",
+        )
+    except Exception:
+        pass
+
     try:
         # After all state is set, clear Busy so the frontend can show input.
         if cb.set_status:

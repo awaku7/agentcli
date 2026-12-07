@@ -218,6 +218,13 @@ class ResponsesManager:
         return responses.input_tokens.count(**kwargs)
 
     def compact(self, response_id: str, *, input: Any = None) -> Any:
+        try:
+            from ..hooks_engine import fire_pre_compact
+
+            fire_pre_compact()
+        except Exception:
+            # The PreCompact hook must never block or break compaction.
+            pass
         responses = self._require("compact")
         kwargs: dict[str, Any] = {"response_id": response_id}
         if input is not None:

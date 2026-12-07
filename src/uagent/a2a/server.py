@@ -1300,6 +1300,7 @@ def build_app(
                         return
 
         async def _agui_execute(task_id: str, user_text: str, run: AguiRun) -> None:
+            from ..hooks_engine import bind_hook_event_observer
             from ..llm_flow_helpers import bind_tool_event_sink
             from ..runtime.display_channel import DisplayChannel, bind_stream_relay
             from ..runtime.identity_context import (
@@ -1330,6 +1331,7 @@ def build_app(
                     bind_tool_event_sink(run.on_tool_event),
                     bind_external_interrupt(run),
                     bind_tool_hook_responder(run.run_pre_tool_hook),
+                    bind_hook_event_observer(run.on_hook_event),
                 ):
                     await _execute_task(task_id, user_text)
             except asyncio.CancelledError:

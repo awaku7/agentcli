@@ -120,6 +120,23 @@ def test_emitted_hook_event_conforms():
     assert run.run_pre_tool_hook("write_file", {}) is None
 
 
+def test_emitted_bridged_hook_event_conforms():
+    from uagent.a2a import agui as agui_mod
+
+    run = agui_mod.AguiRun(
+        run_id="run-schema", thread_id="thread-schema", task_id="task-schema"
+    )
+    run.on_hook_event("SubagentStart")
+    run.on_hook_event("PreToolUse", "read_file")
+    run.on_hook_event("Notification", None, {"message": "Proceed?", "kind": "approval"})
+    run.on_hook_event("PreCompact")
+    events = run.buffer.wait_events(0, timeout=5.0)
+    custom = [e for e in events if e.get("type") == "CUSTOM"]
+    assert len(custom) == 4
+    assert all(e["name"] == "hook_event" for e in custom)
+    _assert_conforms(_validator(), custom)
+
+
 def test_live_endpoint_events_conform(monkeypatch: pytest.MonkeyPatch):
     from uagent import core as core_mod
     from uagent.a2a import server
