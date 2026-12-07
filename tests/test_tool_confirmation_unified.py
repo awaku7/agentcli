@@ -676,3 +676,158 @@ def test_a2a_turn_confirmation_denies_without_asking(monkeypatch):
     finally:
         tool_policy.reset_confirmation_grants()
     assert seen == []
+
+
+def test_a2a_turn_confirmation_asks_when_external_interrupt_bound(monkeypatch):
+    """With an external interrupt responder bound (an AG-UI run),
+    an A2A confirmation takes the normal human_ask path instead of
+    the immediate denial, and the ask request carries the approval
+    shape (tool name + arguments) for the tool to publish."""
+    from uagent import core
+    from uagent.runtime.identity_context import bind_external_interrupt
+    from uagent.tools import tool_policy
+
+    monkeypatch.setattr(core, "_is_web", False, raising=False)
+    monkeypatch.delenv("UAGENT_CONFIRM_TOOLS", raising=False)
+    seen = []
+
+    def fake_ask(req):
+        seen.append(req)
+        return json.dumps({"user_reply": "yes", "cancelled": False})
+
+    monkeypatch.setattr("uagent.tools.human_ask_tool.run_tool", fake_ask)
+    turn = TurnContext(
+        principal_id="remote-user",
+        room_id="",
+        project_id="project",
+        session_id="a2a-session",
+        entry_point="a2a",
+        authenticated=True,
+        authn_kind="bearer",
+    )
+    tool_policy.reset_confirmation_grants()
+    try:
+        with bind_turn_context(turn), bind_external_interrupt():
+            assert tool_policy.default_confirmation_callback(
+                "delete_file",
+                {"path": "old.txt"},
+                tool_policy.policy_for("delete_file"),
+            )
+    finally:
+        tool_policy.reset_confirmation_grants()
+    assert len(seen) == 1
+    assert seen[0]["_auto_pilot_tool"] == "delete_file"
+    assert seen[0]["_confirmation_args"] == {"path": "old.txt"}
+
+
+def test_a2a_turn_confirmation_external_interrupt_still_denies_on_no(monkeypatch):
+    """The external responder's "no" denies, exactly like a local no."""
+    from uagent import core
+    from uagent.runtime.identity_context import bind_external_interrupt
+    from uagent.tools import tool_policy
+
+    monkeypatch.setattr(core, "_is_web", False, raising=False)
+    monkeypatch.delenv("UAGENT_CONFIRM_TOOLS", raising=False)
+    monkeypatch.setattr(
+        "uagent.tools.human_ask_tool.run_tool",
+        lambda req: json.dumps({"user_reply": "no", "cancelled": False}),
+    )
+    turn = TurnContext(
+        principal_id="remote-user",
+        room_id="",
+        project_id="project",
+        session_id="a2a-session",
+        entry_point="a2a",
+        authenticated=True,
+        authn_kind="bearer",
+    )
+    tool_policy.reset_confirmation_grants()
+    try:
+        with bind_turn_context(turn), bind_external_interrupt():
+            assert not tool_policy.default_confirmation_callback(
+                "delete_file", {}, tool_policy.policy_for("delete_file")
+            )
+    finally:
+        tool_policy.reset_confirmation_grants()
+
+
+def test_confirmation_metadata_is_serialized_with_its_ask(monkeypatch):
+    """Regression: the approval metadata must describe the ask that
+    is actually waiting.  A second confirmation queued behind the
+    human_ask serial lock must not overwrite the first ask's tool
+    name/arguments, and the first ask's cleanup must not clear the
+    second ask's metadata."""
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    from uagent.tools import human_ask_tool
+    from uagent.tools.context import ToolCallbacks
+
+    monkeypatch.delenv("UAGENT_NON_INTERACTIVE", raising=False)
+
+    state = {"active": False, "queue": None, "lines": []}
+    confirmation_log: list = []
+    first_registered = threading.Event()
+    second_registered = threading.Event()
+
+    def set_confirmation(value):
+        confirmation_log.append(value)
+        if value and value.get("tool") == "delete_file":
+            first_registered.set()
+        if value and value.get("tool") == "write_file":
+            second_registered.set()
+
+    callbacks = ToolCallbacks(
+        human_ask_lock=threading.RLock(),
+        human_ask_active_ref=lambda: state["active"],
+        human_ask_set_active=lambda v: state.__setitem__("active", bool(v)),
+        human_ask_queue_ref=lambda: state["queue"],
+        human_ask_set_queue=lambda q: state.__setitem__("queue", q),
+        human_ask_lines_ref=lambda: state["lines"],
+        human_ask_multiline_active_ref=lambda: False,
+        human_ask_set_multiline_active=lambda v: None,
+        human_ask_set_password=lambda v: None,
+        human_ask_set_message=lambda v: None,
+        human_ask_set_choices=lambda v: None,
+        human_ask_set_confirmation=set_confirmation,
+        is_auto_pilot_active=lambda: False,
+    )
+    monkeypatch.setattr(human_ask_tool, "get_callbacks", lambda: callbacks)
+
+    def ask(tool, path):
+        return human_ask_tool.run_tool(
+            {
+                "message": f"Allow {tool}?",
+                "choices": ["yes", "no"],
+                "confirmation": False,
+                "_auto_pilot_tool": tool,
+                "_confirmation_args": {"path": path},
+            }
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        first = executor.submit(ask, "delete_file", "a.txt")
+        assert first_registered.wait(timeout=5)
+        second = executor.submit(ask, "write_file", "b.txt")
+        # The second ask queues behind the serial lock; the pending
+        # metadata still describes the first ask.
+        import time
+
+        time.sleep(0.3)
+        assert confirmation_log == [{"tool": "delete_file", "args": {"path": "a.txt"}}]
+        state["queue"].put("yes")
+        first_payload = json.loads(first.result(timeout=5))
+        assert (first_payload.get("d") or first_payload)["user_reply"] == "yes"
+        # Only after the first ask fully finished may the second
+        # ask's metadata appear.
+        assert second_registered.wait(timeout=5)
+        state["queue"].put("no")
+        second_payload = json.loads(second.result(timeout=5))
+        assert (second_payload.get("d") or second_payload)["user_reply"] == "no"
+
+    assert confirmation_log == [
+        {"tool": "delete_file", "args": {"path": "a.txt"}},
+        None,
+        {"tool": "write_file", "args": {"path": "b.txt"}},
+        None,
+    ]

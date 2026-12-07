@@ -188,6 +188,22 @@ def _run_tool_unserialized(args: dict[str, Any]) -> str:
     choices = clean_choices(args, is_password=bool(is_password))
     ask_message = message + "\n" + format_choices(choices) if choices else message
 
+    # A tool confirmation (built by the confirmation callback) carries
+    # its tool name and arguments so frontends mirroring the ask state
+    # can present an approval instead of a plain question.  The
+    # metadata is published below, inside the same serialized
+    # registration as the ask queue, so it can never describe a
+    # different ask than the one actually waiting.
+    confirmation_info: dict[str, Any] | None = None
+    if "_confirmation_args" in args:
+        raw_confirmation_args = args.get("_confirmation_args")
+        confirmation_info = {
+            "tool": str(args.get("_auto_pilot_tool") or ""),
+            "args": (
+                raw_confirmation_args if isinstance(raw_confirmation_args, dict) else {}
+            ),
+        }
+
     # Background Jobs use the owner-aware CLI broker. Never fall through to
     # the legacy process-global human_ask path, which cannot safely attribute
     # a reply or cancel an individual Job.
@@ -442,6 +458,20 @@ def _run_tool_unserialized(args: dict[str, Any]) -> str:
         cb.human_ask_set_active(True)
         cb.human_ask_set_password(is_password)
         cb.human_ask_set_queue(local_q)
+        if cb.human_ask_set_confirmation is not None:
+            cb.human_ask_set_confirmation(confirmation_info)
+        if cb.human_ask_set_owner is not None:
+            # Publish which external responder this ask belongs to
+            # (the AG-UI run whose turn is asking), inside the same
+            # serialized registration, so a mirroring frontend can
+            # verify ownership before presenting the ask or accepting
+            # an answer for it.  None when no responder was bound.
+            try:
+                from ..runtime.identity_context import external_interrupt_owner
+
+                cb.human_ask_set_owner(external_interrupt_owner())
+            except Exception:
+                cb.human_ask_set_owner(None)
         if cb.human_ask_set_message is not None:
             # Expose the question text so other frontends (e.g. the Nostr
             # remote bridge) can forward it while the answer is pending.
@@ -575,6 +605,10 @@ def _run_tool_unserialized(args: dict[str, Any]) -> str:
             cb.human_ask_set_active(False)
             cb.human_ask_set_password(False)
             cb.human_ask_set_queue(None)
+            if cb.human_ask_set_confirmation is not None:
+                cb.human_ask_set_confirmation(None)
+            if cb.human_ask_set_owner is not None:
+                cb.human_ask_set_owner(None)
             cb.human_ask_set_multiline_active(False)
             if cb.human_ask_set_message is not None:
                 cb.human_ask_set_message("")

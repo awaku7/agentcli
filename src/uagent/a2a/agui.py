@@ -146,8 +146,12 @@ class AguiRun:
         The tool sink and the stream relay are bound per run, so
         only the task actually executing this run sets this — a run
         still queued behind the A2A concurrency semaphore does not.
-        The human_ask watcher uses it to avoid mirroring another
-        task's question into a queued run.
+        This is an activity signal only: it is not proof that a
+        pending ask belongs to this run (the ask's registered owner
+        is), and an owned ask can precede any activity — a
+        parallel-safe tool that needs confirmation runs before its
+        tool-start event is emitted, and a non-streaming turn emits
+        no deltas at all before its tools run.
         """
         return self._executing.is_set()
 
@@ -347,13 +351,27 @@ class AguiRun:
         choices: list[str],
         secret: bool,
         queue: Any = None,
+        approval: dict[str, Any] | None = None,
     ) -> None:
-        value = {
+        value: dict[str, Any] = {
             "askId": ask_id,
             "message": message,
             "choices": list(choices),
             "secret": bool(secret),
         }
+        if approval is not None:
+            # A tool confirmation, presented as an approval (the
+            # SDK's can_use_tool surface) rather than a plain
+            # question.  The arguments are masked and size-bounded
+            # here, exactly like tool-call arguments, so a raw secret
+            # never enters the event buffer.
+            value["kind"] = "approval"
+            value["toolName"] = str(approval.get("tool") or "")
+            raw_args = approval.get("args")
+            masked = mask_args(raw_args) if isinstance(raw_args, dict) else {}
+            value["toolArgs"] = _bound_args(masked)
+        else:
+            value["kind"] = "question"
         with self._lock:
             # The turn blocks here; text after the answer belongs to a
             # new message, so close any open one first.
@@ -474,10 +492,24 @@ class HumanAskWatcher(threading.Thread):
     - A question is identified by its queue object, not by the
       active flag's rising edge, so two successive asks whose
       inactive gap falls between polls are still told apart.
-    - A question is mirrored only while this run is the one
-      executing (see :attr:`AguiRun.is_executing`), so a run queued
-      behind the concurrency semaphore never adopts another task's
-      question.
+    - The ask's registered owner must be this run.  With a
+      concurrency limit above one, two runs can be executing at the
+      same time; the owner token the asking turn published with the
+      ask (see :func:`bind_external_interrupt`) is what tells them
+      apart, so one run's client can never answer — and thereby
+      authorize — another run's confirmation.  A run queued behind
+      the concurrency semaphore is never an ask's owner, so it never
+      adopts another task's question either.
+    - Ownership is the only gate: an owned ask is mirrored even
+      before this run has produced any stream or tool activity.
+      A parallel-safe tool that needs confirmation executes (and
+      blocks on the answer) before its tool-start event, and a
+      non-streaming turn produces no deltas before its tools run,
+      so requiring prior activity would strand exactly those
+      approvals until they timed out and were denied.
+    - The ask state is read as one snapshot under the human_ask
+      registration lock, so the fields of two different asks can
+      never be mixed into a single event.
     - The emitted ask captures its queue; the answer endpoint
       delivers into that exact queue (see
       :meth:`AguiRun.deliver_answer`).  The answer text itself is
@@ -508,30 +540,54 @@ class HumanAskWatcher(threading.Thread):
             self._stop_event.wait(self._poll_interval)
 
     def _poll_once(self, core_mod: Any) -> None:
-        active = bool(getattr(core_mod, "human_ask_active", False))
+        # Snapshot the whole ask state under the registration lock.
+        # The asking thread mutates these fields under the same lock
+        # (registration and cleanup), so without it a poll could pass
+        # the ownership check for one run's ask and then read the
+        # next ask's message and approval arguments — presenting one
+        # run's approval details in another run's stream, with an
+        # answer queue that no longer matches what is displayed.
+        import contextlib
+
+        lock = getattr(core_mod, "human_ask_lock", None)
+        with lock if lock is not None else contextlib.nullcontext():
+            active = bool(getattr(core_mod, "human_ask_active", False))
+            queue = getattr(core_mod, "human_ask_queue", None)
+            owner = getattr(core_mod, "human_ask_owner", None)
+            confirmation = getattr(core_mod, "human_ask_confirmation", None)
+            message = str(getattr(core_mod, "human_ask_message", "") or "")
+            choices = [
+                str(choice)
+                for choice in (getattr(core_mod, "human_ask_choices", None) or [])
+            ]
+            secret = bool(getattr(core_mod, "human_ask_is_password", False))
         if not active:
             if self._seen_queue is not None:
                 self._seen_queue = None
                 self._run.clear_pending_ask()
             return
-        queue = getattr(core_mod, "human_ask_queue", None)
         if queue is None or queue is self._seen_queue:
             # No queue registered yet, or the same question is still
             # waiting: nothing new to emit.
             return
-        if not self._run.is_executing:
-            # The waiting question belongs to another task; leave it
-            # unseen so this run's own later question (a different
-            # queue object) is still picked up.
+        if owner is not self._run:
+            # The waiting question was registered by a different run
+            # (or by no AG-UI run at all): another run executing at
+            # the same time — or one still queued behind the
+            # concurrency semaphore — must not present it as its own
+            # approval, because its client's answer would land in
+            # this queue.  Leave it unseen so this run's own later
+            # question (a different queue object) is still picked up.
+            # Ownership alone decides: an owned ask is emitted even
+            # if this run has not produced any stream or tool
+            # activity yet (see the class docstring).
             return
         self._seen_queue = queue
         self._run.emit_human_ask(
             ask_id=uuid4().hex,
-            message=str(getattr(core_mod, "human_ask_message", "") or ""),
-            choices=[
-                str(choice)
-                for choice in (getattr(core_mod, "human_ask_choices", None) or [])
-            ],
-            secret=bool(getattr(core_mod, "human_ask_is_password", False)),
+            message=message,
+            choices=choices,
+            secret=secret,
             queue=queue,
+            approval=confirmation if isinstance(confirmation, dict) else None,
         )
