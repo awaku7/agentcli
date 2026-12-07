@@ -193,6 +193,11 @@ def init_tools_callbacks(
             if hasattr(core, "human_ask_choices")
             else None
         ),
+        human_ask_set_confirmation=(
+            (lambda v: setattr(core, "human_ask_confirmation", v))
+            if hasattr(core, "human_ask_confirmation")
+            else None
+        ),
         is_auto_pilot_active=(
             (lambda: getattr(core, "auto_pilot_active", False))
             if hasattr(core, "auto_pilot_active")

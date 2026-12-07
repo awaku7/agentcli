@@ -593,26 +593,18 @@ def default_confirmation_callback(
                 else ""
             ),
         }
-        # Expose the approval shape while the ask is pending so
-        # frontends that mirror the human_ask state (the AG-UI
-        # watcher) can present this as a tool approval — tool name
-        # plus the arguments, masked when the event is built —
-        # instead of an indistinguishable free-text question.
-        core.human_ask_confirmation = {
-            "tool": tool_name,
-            "args": args,
-        }
-        try:
-            if web_turn:
-                from . import run_tool as frontend_run_tool
+        # The approval shape travels inside the ask request; the
+        # human_ask tool publishes it on the core ask state inside
+        # the same serialized registration as the ask queue, so the
+        # metadata can never describe a different (concurrent) ask.
+        if web_turn:
+            from . import run_tool as frontend_run_tool
 
-                result = json.loads(frontend_run_tool("human_ask", request))
-            else:
-                from .human_ask_tool import run_tool as human_ask
+            result = json.loads(frontend_run_tool("human_ask", request))
+        else:
+            from .human_ask_tool import run_tool as human_ask
 
-                result = json.loads(human_ask(request))
-        finally:
-            core.human_ask_confirmation = None
+            result = json.loads(human_ask(request))
         if isinstance(result, dict) and isinstance(result.get("d"), dict):
             # Standard envelope: the reply fields live in d.
             result = result["d"]
