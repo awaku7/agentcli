@@ -543,7 +543,16 @@ def test_temperature_dropped_when_sdk_has_no_sampling_params(monkeypatch):
 
     calls: list[dict] = []
 
-    def create(*, model, max_tokens, messages, system=None, tools=None, thinking=None):
+    def create(
+        *,
+        model,
+        max_tokens,
+        messages,
+        system=None,
+        tools=None,
+        thinking=None,
+        cache_control=None,
+    ):
         calls.append({"model": model, "thinking": thinking})
         return FakeResponse([Block("text", text="ok")])
 
@@ -551,3 +560,33 @@ def test_temperature_dropped_when_sdk_has_no_sampling_params(monkeypatch):
     text, _ = claude_chat_with_tools(client, "claude-opus-4-5", MSGS)
     assert text == "ok"
     assert len(calls) == 1
+
+
+def test_automatic_prompt_caching_enabled_for_direct_claude():
+    client = FakeClient([Block("text", text="ok")])
+    claude_chat_with_tools(client, "claude-opus-4-5", MSGS)
+    assert client.messages.calls[0]["cache_control"] == {"type": "ephemeral"}
+
+
+def test_automatic_prompt_caching_not_sent_to_gateways():
+    client = FakeClient([Block("text", text="ok")])
+    claude_chat_with_tools(client, "some-model", MSGS, provider="openrouter")
+    req = client.messages.calls[0]
+    assert "cache_control" not in req
+    assert "extra_body" not in req
+
+
+def test_cache_control_rejection_retries_without_it():
+    calls: list[dict] = []
+
+    def create(**kw):
+        calls.append(dict(kw))
+        if "cache_control" in kw:
+            raise Exception("400 invalid_request_error: cache_control is not permitted")
+        return FakeResponse([Block("text", text="ok")])
+
+    client = SimpleNamespace(messages=SimpleNamespace(create=create))
+    text, _ = claude_chat_with_tools(client, "claude-opus-4-5", MSGS)
+    assert text == "ok"
+    assert len(calls) == 2
+    assert "cache_control" not in calls[1]

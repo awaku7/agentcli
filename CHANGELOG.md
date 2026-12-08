@@ -10,6 +10,7 @@
 - Claude: pass `xhigh`/`max` effort according to documented per-model support, request summarized thinking on the direct Anthropic route, and omit sampling parameters on Claude 5+ and on SDKs that no longer accept them.
 - Claude: replay signed thinking blocks unchanged on tool-use turns, put `tool_result` blocks first in user messages, and surface `max_tokens`/`refusal`/`pause_turn` stop reasons.
 - Anthropic SDK 2.x: build the client with `httpx2` objects so the UAG timeout and TLS verification settings are no longer dropped, and send `X-Api-Key` explicitly to compatible gateways.
+- Claude: enable automatic prompt caching (top-level `cache_control`) on the direct Anthropic route so the growing conversation is read from cache.
 
 ## [0.8.12] - 2026-12-07
 

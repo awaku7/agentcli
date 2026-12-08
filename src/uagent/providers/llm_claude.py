@@ -1066,6 +1066,19 @@ def claude_chat_with_tools(
             except Exception:
                 pass
 
+    # Automatic prompt caching: a single top-level cache_control moves the
+    # breakpoint to the last cacheable block each request, so the growing
+    # conversation (not only system/tools) is read from cache. Explicit
+    # breakpoints on system and the first user message are kept (max 4 slots).
+    if provider == "claude":
+        if _messages_create_accepts(client, "cache_control"):
+            req_kwargs["cache_control"] = {"type": "ephemeral"}
+        else:
+            req_kwargs["extra_body"] = {
+                **(req_kwargs.get("extra_body") or {}),
+                "cache_control": {"type": "ephemeral"},
+            }
+
     if "temperature" in req_kwargs and not _messages_create_accepts(
         client, "temperature"
     ):
@@ -1078,8 +1091,40 @@ def claude_chat_with_tools(
         msg = str(e)
         ml = msg.lower()
 
+        # Case 0: top-level cache_control is rejected (for example by a
+        # platform without automatic caching). Retry without it.
+        if "cache_control" in ml and (
+            "cache_control" in req_kwargs
+            or "cache_control" in (req_kwargs.get("extra_body") or {})
+        ):
+            req_kwargs.pop("cache_control", None)
+            extra_body = dict(req_kwargs.get("extra_body") or {})
+            extra_body.pop("cache_control", None)
+            if extra_body:
+                req_kwargs["extra_body"] = extra_body
+            else:
+                req_kwargs.pop("extra_body", None)
+            try:
+                if callable(on_output_config_fallback):
+                    on_output_config_fallback(
+                        "[Claude] "
+                        + _(
+                            "cache_control rejected; retrying without automatic caching"
+                        )
+                    )
+                else:
+                    print(
+                        "[Claude] "
+                        + _(
+                            "cache_control rejected; retrying without automatic caching"
+                        )
+                    )
+            except Exception:
+                pass
+            response = client.messages.create(**req_kwargs)
+
         # Case 1: Temperature is rejected/deprecated
-        if "temperature" in ml and "temperature" in req_kwargs:
+        elif "temperature" in ml and "temperature" in req_kwargs:
             try:
                 try:
                     if callable(on_output_config_fallback):

@@ -10,6 +10,7 @@
 - Claude: `xhigh`/`max`のeffortをドキュメント記載のモデル別対応に従って送信し、直接のAnthropic接続ではthinkingの要約表示を要求。Claude 5以降と、サンプリングパラメータを受け付けないSDKでは送信しないように変更。
 - Claude: ツール使用ターンで署名付きthinkingブロックをそのまま再送し、userメッセージ内で`tool_result`ブロックを先頭に配置。`max_tokens`/`refusal`/`pause_turn`の停止理由を通知。
 - Anthropic SDK 2.x: クライアントを`httpx2`のオブジェクトで構築し、UAGのタイムアウトとTLS検証設定が失われないように修正。互換ゲートウェイには`X-Api-Key`を明示的に送信。
+- Claude: 直接のAnthropic接続で自動プロンプトキャッシュ（トップレベルの`cache_control`）を有効化し、伸びていく会話履歴もキャッシュから読み込まれるように変更。
 
 ## [0.8.12] - 2026-12-07
 
