@@ -29,7 +29,9 @@ class ToolCallbacks:
     log: Optional[Callable[[str], None]] = None
     error: Optional[Callable[[str], None]] = None
     exception: Optional[Callable[[str], None]] = None
-    finish_skill: Optional[Callable[[str], str]] = None
+    # finish_skill(message, skill=None): the optional second argument
+    # names one skill to finish; omitted means finish all active skills.
+    finish_skill: Optional[Callable[..., str]] = None
     rewrite_current_log_from_messages: Optional[Callable[[Any], str]] = None
     log_message: Optional[Callable[[dict[str, Any]], None]] = None
     image_event: Optional[Callable[[dict[str, Any]], None]] = None

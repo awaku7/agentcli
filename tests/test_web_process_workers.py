@@ -663,6 +663,15 @@ def test_worker_count_defaults_to_five(monkeypatch):
     assert room_worker_count(1) == 1
 
 
+def test_room_state_carries_the_skill_reset_generation():
+    from uagent.web_impl.process_workers import room_state
+
+    room = WebRoom("skills")
+    assert room_state(room)["skill_reset_generation"] == ""
+    room.skill_reset_generation = "after-clear"
+    assert room_state(room)["skill_reset_generation"] == "after-clear"
+
+
 @pytest.mark.parametrize("active", [True, False])
 def test_reconnect_uses_live_messages_only_during_process_turn(monkeypatch, active):
     room = WebRoom("reconnect")
@@ -1773,3 +1782,20 @@ def test_relay_copies_human_ask_choices_to_parent_room():
     )
     assert room.human_ask_pending
     assert room.human_ask_choices == ["Red", "Blue"]
+
+
+def test_room_state_carries_the_skill_activation_snapshot():
+    from uagent.web_impl.process_workers import room_state
+
+    room = WebRoom("skills")
+    assert room_state(room)["skill_activation_snapshot"] == []
+    snapshot = [
+        {
+            "name": "skill-a",
+            "path": "/skills/a",
+            "pinned_tools": [],
+            "hooks_digest": "x",
+        }
+    ]
+    room.skill_activation_snapshot = snapshot
+    assert room_state(room)["skill_activation_snapshot"] == snapshot

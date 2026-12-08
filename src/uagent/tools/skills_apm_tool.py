@@ -198,6 +198,104 @@ def _handle_apm_list(arg: str, **kwargs: Any) -> Any:
     return CommandResult()
 
 
+def _hooks_are_executable(hooks: Any) -> bool:
+    """True when a frontmatter ``hooks`` definition can execute something.
+
+    Shares the classification with the ``skills_load`` tool policy: only
+    ``command`` / ``http`` / ``mcp_tool`` hooks execute; prompt/agent
+    hooks do not count.
+    """
+    try:
+        from .tool_policy import _skill_hooks_are_executable
+
+        return _skill_hooks_are_executable(hooks)
+    except Exception:
+        return False
+
+
+def _run_hook_confirmation_ask(message: str) -> Any:
+    """Run the hook confirmation ask through the active frontend.
+
+    The Web frontend replaces ``uagent.tools.run_tool`` with a wrapper
+    that routes ``human_ask`` to the requesting room's Web confirmation
+    channel (``web_human_ask``). Calling ``human_ask_tool.run_tool``
+    directly would wait on the CLI/GUI ask queue, which no browser can
+    answer, so route through the dispatcher whenever a Web turn is
+    bound or the Web wrapper is installed — the same split
+    ``tool_policy.default_confirmation_callback`` makes. Everywhere
+    else the direct tool call is the frontend's channel.
+    """
+    web_route = False
+    try:
+        from ..runtime.identity_context import get_current_turn_context
+
+        turn = get_current_turn_context()
+        web_route = turn is not None and turn.entry_point == "web"
+    except Exception:
+        web_route = False
+    if not web_route:
+        try:
+            from . import run_tool as _dispatcher
+
+            web_route = bool(getattr(_dispatcher, "_uag_web_wrapped", False))
+        except Exception:
+            web_route = False
+    if web_route:
+        from . import run_tool as frontend_run_tool
+
+        return frontend_run_tool("human_ask", {"message": message})
+    from .human_ask_tool import run_tool as human_ask
+
+    return human_ask({"message": message})
+
+
+def _confirm_executable_hooks(name: str, skill_dir: str, hooks: Any) -> bool:
+    """Ask the host to confirm activating a skill's executable hooks.
+
+    This command path does not go through the tool dispatcher, so the
+    ``skills_load`` policy confirmation never runs for it; ask here
+    instead, before any hook is registered. Fail closed: an error, a
+    skipped ask (non-interactive / auto-pilot), or any reply other than
+    y/yes means the hooks are not confirmed.
+    """
+    import json
+
+    events = sorted(str(e) for e in hooks.keys()) if isinstance(hooks, dict) else []
+    try:
+        confirm_msg = _(
+            "msg.confirm_executable_hooks",
+            default=(
+                "This APM skill declares executable hooks that will run "
+                "on later events (command / http / mcp_tool).\n\n"
+                "Name: {name}\n"
+                "Path: {path}\n"
+                "Hook events: {events}\n\n"
+                "Activate this skill and its hooks? Enter y to run, or c to cancel."
+            ),
+        ).format(
+            name=name,
+            path=os.path.abspath(skill_dir),
+            events=", ".join(events),
+        )
+        conf_json = _run_hook_confirmation_ask(confirm_msg)
+        conf = conf_json if isinstance(conf_json, dict) else json.loads(conf_json)
+    except Exception:
+        return False
+    if isinstance(conf, dict) and isinstance(conf.get("d"), dict):
+        # Standard envelope: the reply lives in d.
+        conf = conf["d"]
+    if not isinstance(conf, dict):
+        return False
+    if (
+        conf.get("cancelled")
+        or conf.get("non_interactive_skipped")
+        or conf.get("auto_pilot_skipped")
+    ):
+        return False
+    reply = (conf.get("user_reply") or "").strip().lower()
+    return reply in ("y", "yes")
+
+
 def _handle_apm_use(arg: str, **kwargs: Any) -> Any:
     from ..util_tools import CommandResult
 
@@ -285,6 +383,26 @@ def _handle_apm_use(arg: str, **kwargs: Any) -> Any:
     if allowed_tools is not None:
         header_parts.append(f"allowed-tools={allowed_tools}")
 
+    # Bind the message to the exact hooks definition confirmed below,
+    # so re-derivation from this message in another process registers
+    # hooks only if the file still carries this definition.
+    from ..util_message import _skill_hooks_digest
+
+    header_parts.append(
+        f"hooks_sha256={_skill_hooks_digest(doc.frontmatter.get('hooks'))}"
+    )
+
+    # Stamp the activation with its sequence number (the header's
+    # last field), and pass the same stamp to the companion hooks
+    # registration below: writing this message is the activation
+    # event the sequence orders, so reconciliation can tell this
+    # activation apart from an older one -- and from a newer direct
+    # registration (an in-turn skills_load).
+    from .skill_history import next_skill_activation_seq
+
+    activation_seq = next_skill_activation_seq()
+    header_parts.append(f"seq={activation_seq}")
+
     header = " ".join(header_parts)
     body = (doc.body_markdown or "").strip()
     exec_instructions = (
@@ -306,6 +424,34 @@ def _handle_apm_use(arg: str, **kwargs: Any) -> Any:
     messages_ref = kwargs.get("messages_ref")
     core = kwargs.get("core")
     if messages_ref is not None:
+        # Activating executable frontmatter hooks needs host
+        # confirmation on this path too: it bypasses the tool
+        # dispatcher, so the skills_load policy check never runs.
+        # Without a confirmation the skill is not applied at all.
+        hooks = doc.frontmatter.get("hooks")
+        if _hooks_are_executable(hooks) and not _confirm_executable_hooks(
+            name, skill_dir, hooks
+        ):
+            print(
+                _(
+                    "msg.hooks_cancelled",
+                    default="[apm] Cancelled: executable hooks of skill {name} were not confirmed.",
+                ).format(name=name)
+            )
+            return CommandResult()
+
+        # Re-applying a skill replaces its previous activation
+        # message (as the local :skills apply path does), so the
+        # history carries exactly one activation per skill and a
+        # later re-derivation cannot pick up the stale hooks digest
+        # of the earlier activation.
+        try:
+            from .skill_history import _clear_skill_messages
+
+            _clear_skill_messages(messages_ref, skill=skill_dir)
+        except Exception:
+            pass
+
         idx = 0
         while idx < len(messages_ref) and messages_ref[idx].get("role") == "system":
             idx += 1
@@ -320,6 +466,20 @@ def _handle_apm_use(arg: str, **kwargs: Any) -> Any:
                 rewrite(messages_ref)
             elif core is not None:
                 core.rewrite_current_log_from_messages(messages_ref)
+        except Exception:
+            pass
+
+        # Register any frontmatter hooks the skill declares (hooks only:
+        # this path historically does not pin tools).
+        try:
+            from .skill_history import update_skill_hooks
+
+            update_skill_hooks(
+                name=name,
+                path=skill_dir,
+                hooks=doc.frontmatter.get("hooks"),
+                activation_seq=activation_seq,
+            )
         except Exception:
             pass
 

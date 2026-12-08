@@ -309,6 +309,59 @@ def _patch_deletes_file(args: dict[str, Any]) -> bool:
     return False
 
 
+_EXECUTABLE_SKILL_HOOK_TYPES = frozenset({"command", "http", "mcp_tool"})
+
+
+def _skill_hooks_are_executable(hooks: Any) -> bool:
+    """True when a SKILL.md ``hooks`` definition can execute something.
+
+    Walks both the flat form (``{"type": ...}``) and matcher groups
+    (``{"matcher": ..., "hooks": [...]}``). Prompt/agent hooks do not
+    execute in this version, so they do not count.
+    """
+    if not isinstance(hooks, dict):
+        return False
+    for hook_groups in hooks.values():
+        if not isinstance(hook_groups, list):
+            continue
+        for group in hook_groups:
+            if not isinstance(group, dict):
+                continue
+            candidates = [group]
+            nested = group.get("hooks")
+            if isinstance(nested, list):
+                candidates.extend(h for h in nested if isinstance(h, dict))
+            for hook in candidates:
+                hook_type = str(hook.get("type") or "").strip().lower()
+                if hook_type in _EXECUTABLE_SKILL_HOOK_TYPES:
+                    return True
+    return False
+
+
+def _skills_load_requires_confirmation(args: dict[str, Any]) -> bool:
+    """True when loading this skill would activate executable hooks.
+
+    ``skills_load`` registers a skill's frontmatter hooks with the hooks
+    engine, and command hooks then run on later tool events without any
+    further policy check. Loading such a skill is therefore not a plain
+    read: it needs the same host confirmation as a destructive tool.
+    A skill whose frontmatter cannot be read registers no hooks (the
+    load itself fails), so read errors do not require confirmation.
+    """
+    skill_dir = args.get("skill_dir")
+    if not isinstance(skill_dir, str) or not skill_dir.strip():
+        return False
+    try:
+        from .agent_skills_shared import load_skill_frontmatter_only
+
+        frontmatter = load_skill_frontmatter_only(skill_dir.strip())
+    except Exception:
+        return False
+    if not isinstance(frontmatter, dict):
+        return False
+    return _skill_hooks_are_executable(frontmatter.get("hooks"))
+
+
 def policy_for(tool_name: str, args: dict[str, Any] | None = None) -> ToolPolicy:
     args = args or {}
 
@@ -406,6 +459,19 @@ def policy_for(tool_name: str, args: dict[str, Any] | None = None) -> ToolPolicy
                 resource_key=_resource_key(tool_name, args),
                 requires_confirmation=True,
             )
+
+    # Loading a skill whose frontmatter declares executable hooks
+    # activates those hooks for the rest of the skill's lifetime, so it
+    # requires host confirmation at this common dispatcher layer (like
+    # ``delete_files``), even though reading the SKILL.md itself is a
+    # read. Skills without executable hooks keep the default policy.
+    if tool_name == "skills_load" and _skills_load_requires_confirmation(args):
+        return ToolPolicy(
+            SideEffect.DESTRUCTIVE,
+            resource_key=_resource_key(tool_name, args)
+            or f"skills_load:skill_dir:{str(args.get('skill_dir') or '').strip()}",
+            requires_confirmation=True,
+        )
 
     # ``lint_format`` is read-only in check mode, but ruff/black (and the
     # other formatters) can overwrite source files in fix mode.  Classify

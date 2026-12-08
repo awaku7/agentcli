@@ -14,6 +14,7 @@ events.
 
 from __future__ import annotations
 
+import copy
 import json
 import os
 import re
@@ -160,6 +161,227 @@ def _annotate_hook_group(
     return group
 
 
+# ---------------------------------------------------------------------------
+# Skill hook overlay (in-memory only)
+# ---------------------------------------------------------------------------
+#
+# Skills may declare Claude-style ``hooks`` in their SKILL.md frontmatter.
+# Those definitions live here, in memory only, keyed by (owner, skill
+# identity): they are never written into the plugin registry file, and
+# :func:`load_hooks_registry` merges them into every registry load so all
+# fire sites see them while the owning skill is active.  Unregistering a
+# skill (or clearing the overlay) removes exactly that skill's hooks.
+#
+# The owner key separates skill runtime state between the hosts that
+# share one process — above all the Web UI, where several rooms run in
+# a single process: one room's session switch or skill cleanup must
+# never release another room's pins or hooks, and a room's hooks must
+# only fire in that room.  See :func:`current_skill_owner`.
+
+_SKILL_HOOKS: dict[tuple[str, str], dict[str, Any]] = {}
+_SKILL_HOOK_ROOTS: dict[tuple[str, str], str] = {}
+
+#: Owner key for the single implicit owner (CLI and other ownerless
+#: contexts).  Legacy registrations without an owner land here.
+DEFAULT_SKILL_OWNER = ""
+
+
+def current_skill_owner() -> str:
+    """Resolve the owner key for skill runtime state in this context.
+
+    The key is derived from whichever host boundary the current
+    execution carries:
+
+    - a Web room, from the session-selection context the Web routes
+      bind around command handling (the room object), from the Web
+      room context the Web worker binds for the room it is running,
+      or from the bound turn context's ``room_id`` — all spell the
+      same key, so a skill registered by a ``:skills`` command and one
+      registered by an in-turn ``skills_load`` call land under the
+      same owner, and a worker dispatch that runs before the turn
+      context is bound (``UserPromptSubmit``) still resolves its room;
+    - an A2A session, from the bound turn context (A2A turns are the
+      isolation unit there; A2A has no session-switch command path);
+    - the default owner everywhere else (CLI, GUI, and any context
+      without a bound boundary), which keeps single-owner hosts
+      behaving exactly as before owner tracking existed.
+    """
+    try:
+        from .util_cmd_session import _SESSION_SELECTION_CONTEXT
+
+        selected = _SESSION_SELECTION_CONTEXT.get()
+    except Exception:
+        selected = None
+    room_id = getattr(selected, "room_id", None)
+    if isinstance(room_id, str) and room_id:
+        return f"web-room:{room_id}"
+    try:
+        from .web_impl.rooms import get_context_web_room
+
+        web_room = get_context_web_room()
+    except Exception:
+        web_room = None
+    room_id = getattr(web_room, "room_id", None)
+    if isinstance(room_id, str) and room_id:
+        return f"web-room:{room_id}"
+    try:
+        from .runtime.identity_context import get_current_turn_context
+
+        turn = get_current_turn_context()
+    except Exception:
+        turn = None
+    if turn is not None:
+        if turn.room_id:
+            return f"web-room:{turn.room_id}"
+        if turn.entry_point == "a2a" and turn.session_id:
+            return f"a2a:{turn.session_id}"
+    return DEFAULT_SKILL_OWNER
+
+
+# Payload fields the executors treat as strings, per hook type.  YAML
+# parses unquoted scalars such as ``command: true`` into non-strings, and
+# the executors assume string payloads (e.g. ``_expand_vars`` calls
+# ``re.sub`` on the command), so a non-string value must be rejected at
+# registration instead of raising at fire time and suppressing the
+# event's remaining hooks.
+_HOOK_STRING_PAYLOAD_FIELDS: dict[str, tuple[str, ...]] = {
+    COMMAND_TYPE: ("command",),
+    HTTP_TYPE: ("url", "method"),
+    MCP_TOOL_TYPE: ("server", "tool"),
+    PROMPT_TYPE: ("prompt",),
+    AGENT_TYPE: ("prompt",),
+}
+
+
+def _validate_hook_def(hook: dict[str, Any]) -> bool:
+    """Return True when one hook def's type and payload fields are usable."""
+    hook_type = hook.get("type")
+    if not isinstance(hook_type, str) or not hook_type:
+        return False
+    for field in _HOOK_STRING_PAYLOAD_FIELDS.get(hook_type, ()):
+        value = hook.get(field)
+        if value is not None and not isinstance(value, str):
+            return False
+    if hook_type == MCP_TOOL_TYPE:
+        args = hook.get("args")
+        if args is not None and not isinstance(args, dict):
+            return False
+    return True
+
+
+def validate_skill_hooks(hooks: Any) -> bool:
+    """Return True when *hooks* has the shape the engine can consume.
+
+    The accepted shape mirrors plugin hooks / Claude Code settings:
+    event name -> list of groups; each group is either a flat hook def
+    (``{"type": ...}``) or a matcher group (``{"matcher": ..., "hooks":
+    [...]}``) whose entries each carry a string ``type`` and string
+    type-specific payload fields (see :func:`_validate_hook_def`).
+    """
+    if not isinstance(hooks, dict):
+        return False
+    for event_name, hook_groups in hooks.items():
+        if not isinstance(event_name, str) or not event_name:
+            return False
+        if event_name.startswith("_"):
+            return False
+        if not isinstance(hook_groups, list):
+            return False
+        for group in hook_groups:
+            if not isinstance(group, dict):
+                return False
+            matcher = group.get("matcher")
+            if matcher is not None and not isinstance(matcher, str):
+                return False
+            if isinstance(matcher, str):
+                try:
+                    re.compile(matcher)
+                except re.error:
+                    return False
+            nested = group.get("hooks")
+            if nested is not None:
+                if not isinstance(nested, list):
+                    return False
+                for hook in nested:
+                    if not isinstance(hook, dict):
+                        return False
+                    if not _validate_hook_def(hook):
+                        return False
+            elif group.get("type") is not None:
+                if not _validate_hook_def(group):
+                    return False
+            else:
+                return False
+    return True
+
+
+def register_skill_hooks(
+    skill_key: str,
+    hooks: Any,
+    *,
+    root: str = "",
+    owner: str | None = None,
+) -> bool:
+    """Register one skill's frontmatter hooks in the in-memory overlay.
+
+    Re-registering the same key replaces its previous definition.
+    Returns False (registering nothing) when the definition is invalid.
+    ``root`` is the skill directory, used as the plugin-root analog for
+    ``${CLAUDE_PLUGIN_ROOT}`` expansion in the skill's hook commands.
+    ``owner`` is the skill owner key (see :func:`current_skill_owner`);
+    None resolves the current context's owner.
+    """
+    key = str(skill_key or "").strip()
+    if not key:
+        return False
+    if not validate_skill_hooks(hooks):
+        return False
+    owner_key = current_skill_owner() if owner is None else owner
+    _SKILL_HOOKS[(owner_key, key)] = copy.deepcopy(hooks)
+    _SKILL_HOOK_ROOTS[(owner_key, key)] = str(root or "")
+    return True
+
+
+def unregister_skill_hooks(skill_key: str, *, owner: str | None = None) -> bool:
+    """Remove one skill's hooks from the overlay. Returns True if any.
+
+    Only the given owner's entry is removed (None resolves the current
+    context's owner), so one room cannot unregister another's hooks.
+    """
+    key = str(skill_key or "").strip()
+    owner_key = current_skill_owner() if owner is None else owner
+    _SKILL_HOOK_ROOTS.pop((owner_key, key), None)
+    return _SKILL_HOOKS.pop((owner_key, key), None) is not None
+
+
+def clear_skill_hooks(owner: str | None = None) -> None:
+    """Remove skill hooks from the overlay.
+
+    With an explicit *owner*, only that owner's entries are removed.
+    With no owner, every entry is removed (the historical primitive;
+    owner-scoped callers pass their owner explicitly).
+    """
+    if owner is None:
+        _SKILL_HOOKS.clear()
+        _SKILL_HOOK_ROOTS.clear()
+        return
+    for compound in [compound for compound in _SKILL_HOOKS if compound[0] == owner]:
+        _SKILL_HOOKS.pop(compound, None)
+        _SKILL_HOOK_ROOTS.pop(compound, None)
+
+
+def registered_skill_hooks() -> dict[str, dict[str, Any]]:
+    """Return a snapshot of the overlay (skill key -> hooks definition).
+
+    Diagnostic view across all owners: when two owners registered the
+    same skill key, the later entry wins in this snapshot.
+    """
+    snapshot: dict[str, dict[str, Any]] = {}
+    for (_owner, key), hooks in _SKILL_HOOKS.items():
+        snapshot[key] = copy.deepcopy(hooks)
+    return snapshot
+
+
 def load_hooks_registry(registry_path: str | None = None) -> dict[str, Any]:
     """Load hooks from the registry file.
 
@@ -170,27 +392,36 @@ def load_hooks_registry(registry_path: str | None = None) -> dict[str, Any]:
       - ``_plugin_name``
       - ``_plugin_root`` (best-effort absolute plugin directory)
     so command expansion can resolve Claude Code's ``${CLAUDE_PLUGIN_ROOT}``.
+
+    Hooks registered in memory by active skills (see
+    :func:`register_skill_hooks`) are merged in, annotated with the
+    plugin name ``skill:<key>`` and the skill directory as root.  Only
+    the current owner's skill hooks are merged (see
+    :func:`current_skill_owner`): fire sites run inside a bound turn,
+    session-selection, or Web room context on every host, so a Web
+    room never fires another room's skill hooks.  With no skill hooks
+    registered for the current owner the result is exactly the plugin
+    merge.
     """
+    # Merge all hooks from all plugins, organized by event.  A missing
+    # or invalid registry file simply contributes no plugin hooks; the
+    # in-memory skill overlay below is merged either way.
+    merged: dict[str, list[dict[str, Any]]] = {}
+    plugins: dict[str, Any] = {}
+    roots_map: dict[str, Any] = {}
     path = registry_path or get_default_registry_path()
     rp = Path(path)
-    if not rp.is_file():
-        return {}
+    if rp.is_file():
+        try:
+            data = json.loads(rp.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            data = None
+        if isinstance(data, dict):
+            if isinstance(data.get("plugins"), dict):
+                plugins = data["plugins"]
+            if isinstance(data.get("plugin_roots"), dict):
+                roots_map = data["plugin_roots"]
 
-    try:
-        data = json.loads(rp.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, OSError):
-        return {}
-
-    plugins = data.get("plugins", {})
-    if not isinstance(plugins, dict):
-        return {}
-
-    roots_map = data.get("plugin_roots", {})
-    if not isinstance(roots_map, dict):
-        roots_map = {}
-
-    # Merge all hooks from all plugins, organized by event
-    merged: dict[str, list[dict[str, Any]]] = {}
     for plugin_name, plugin_hooks in plugins.items():
         if not isinstance(plugin_hooks, dict):
             continue
@@ -219,6 +450,29 @@ def load_hooks_registry(registry_path: str | None = None) -> dict[str, Any]:
                         group,
                         plugin_name=str(plugin_name),
                         plugin_root=plugin_root,
+                    )
+                )
+
+    # Merge the in-memory skill hooks overlay (never persisted to the
+    # registry file), scoped to the current owner.  Plugin groups keep
+    # their order; skill groups for the same event are appended after
+    # them.
+    owner = current_skill_owner()
+    for (hook_owner, skill_key), skill_hooks in _SKILL_HOOKS.items():
+        if hook_owner != owner:
+            continue
+        skill_root = _SKILL_HOOK_ROOTS.get((hook_owner, skill_key), "")
+        for event_name, hook_groups in skill_hooks.items():
+            if not isinstance(hook_groups, list):
+                continue
+            if event_name not in merged:
+                merged[event_name] = []
+            for group in hook_groups:
+                merged[event_name].append(
+                    _annotate_hook_group(
+                        group,
+                        plugin_name=f"skill:{skill_key}",
+                        plugin_root=skill_root,
                     )
                 )
 
@@ -285,20 +539,29 @@ def execute_hook(
             "error": f"Unsupported hook type: {hook_type}. Supported: {SUPPORTED_TYPES}",
         }
 
-    if hook_type == COMMAND_TYPE:
-        result = _execute_command_hook(
-            hook, timeout_ms=timeout_ms, stdin_data=stdin_data
-        )
-    elif hook_type == HTTP_TYPE:
-        result = _execute_http_hook(hook, timeout_ms=timeout_ms, stdin_data=stdin_data)
-    elif hook_type == PROMPT_TYPE:
-        result = _execute_prompt_hook(hook, timeout_ms=timeout_ms)
-    elif hook_type == MCP_TOOL_TYPE:
-        result = _execute_mcp_tool_hook(hook, timeout_ms=timeout_ms)
-    elif hook_type == AGENT_TYPE:
-        result = _execute_agent_hook(hook, timeout_ms=timeout_ms)
-    else:
-        return {"ok": False, "error": f"Unknown hook type: {hook_type}"}
+    # Isolate execution errors per hook: a malformed definition that
+    # bypassed validation (e.g. a plugin registry entry) must surface as
+    # this hook's error result, not raise and suppress the event's
+    # remaining hooks.
+    try:
+        if hook_type == COMMAND_TYPE:
+            result = _execute_command_hook(
+                hook, timeout_ms=timeout_ms, stdin_data=stdin_data
+            )
+        elif hook_type == HTTP_TYPE:
+            result = _execute_http_hook(
+                hook, timeout_ms=timeout_ms, stdin_data=stdin_data
+            )
+        elif hook_type == PROMPT_TYPE:
+            result = _execute_prompt_hook(hook, timeout_ms=timeout_ms)
+        elif hook_type == MCP_TOOL_TYPE:
+            result = _execute_mcp_tool_hook(hook, timeout_ms=timeout_ms)
+        elif hook_type == AGENT_TYPE:
+            result = _execute_agent_hook(hook, timeout_ms=timeout_ms)
+        else:
+            return {"ok": False, "error": f"Unknown hook type: {hook_type}"}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
 
     return _annotate_hook_result(result)
 
@@ -463,7 +726,11 @@ def find_matching_hooks(
 
         # If there's a matcher, check if it matches
         if matcher and tool_name:
-            if not re.search(matcher, tool_name):
+            try:
+                matched_by_regex = re.search(matcher, tool_name)
+            except re.error:
+                continue  # invalid regex: skip this group, keep others
+            if not matched_by_regex:
                 continue  # matcher didn't match, skip this group
         elif matcher and not tool_name:
             # Matcher exists but no tool_name context - skip

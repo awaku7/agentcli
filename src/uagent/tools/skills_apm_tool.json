@@ -13,7 +13,9 @@
     "err.load_failed": "[apm] فشل تحميل المهارة: {err}",
     "err.dir_not_found": "[apm] لم يتم العثور على الدليل: {path}",
     "err.unknown_subcommand": "[apm] أمر فرعي غير معروف: {cmd}",
-    "err.not_found": "[apm] لم يتم العثور على أي مهارة مطابقة لـ \"{name}\"."
+    "err.not_found": "[apm] لم يتم العثور على أي مهارة مطابقة لـ \"{name}\".",
+    "msg.confirm_executable_hooks": "تعلن مهارة APM هذه عن خطافات قابلة للتنفيذ ستعمل في أحداث لاحقة (command / http / mcp_tool).\n\nالاسم: {name}\nالمسار: {path}\nأحداث الخطافات: {events}\n\nهل تريد تفعيل هذه المهارة وخطافاتها؟ أدخل y للتشغيل، أو c للإلغاء.",
+    "msg.hooks_cancelled": "[apm] تم الإلغاء: لم يتم تأكيد الخطافات القابلة للتنفيذ للمهارة {name}."
   },
   "bn": {
     "help_text": "  :skills apm list                    APM apm_modules/ থেকে skill তালিকা দেখান\n  :skills apm use <name|#>            একটি APM skill লোড ও সক্রিয় করুন\n  :skills apm dir [path]              APM project root দেখান বা সেট করুন",
@@ -29,7 +31,9 @@
     "err.load_failed": "[apm] দক্ষতা লোড করতে ব্যর্থ হয়েছে: {err}",
     "err.dir_not_found": "[apm] ডিরেক্টরি পাওয়া যায়নি: {path}",
     "err.unknown_subcommand": "[apm] অজানা সাবকমান্ড: {cmd}",
-    "err.not_found": "[apm] '{name}'-এর সাথে মেলে কোনো দক্ষতা পাওয়া যায়নি।"
+    "err.not_found": "[apm] '{name}'-এর সাথে মেলে কোনো দক্ষতা পাওয়া যায়নি।",
+    "msg.confirm_executable_hooks": "এই APM skillটি executable hook ঘোষণা করে যা পরবর্তী eventগুলিতে চলবে (command / http / mcp_tool)।\n\nনাম: {name}\nপথ: {path}\nHook event: {events}\n\nএই skill এবং এর hookগুলি সক্রিয় করবেন? চালাতে y লিখুন, বা বাতিল করতে c লিখুন।",
+    "msg.hooks_cancelled": "[apm] বাতিল করা হয়েছে: {name} skillটির executable hook নিশ্চিত করা হয়নি।"
   },
   "cs": {
     "help_text": "  :skills apm list                    Vypsat dovednosti z APM apm_modules/\n  :skills apm use <name|#>            Načíst a aktivovat dovednost APM\n  :skills apm dir [path]              Zobrazit nebo nastavit kořen projektu APM",
@@ -45,7 +49,9 @@
     "err.load_failed": "[apm] Nepodařilo se načíst dovednost: {err}",
     "err.dir_not_found": "[apm] Adresář nenalezen: {path}",
     "err.unknown_subcommand": "[apm] Neznámý dílčí příkaz: {cmd}",
-    "err.not_found": "[apm] Nebyla nalezena žádná dovednost odpovídající '{name}'."
+    "err.not_found": "[apm] Nebyla nalezena žádná dovednost odpovídající '{name}'.",
+    "msg.confirm_executable_hooks": "Tato dovednost APM deklaruje spustitelné hooky, které se spustí při pozdějších událostech (command / http / mcp_tool).\n\nNázev: {name}\nCesta: {path}\nUdálosti hooků: {events}\n\nAktivovat tuto dovednost a její hooky? Zadejte y pro spuštění nebo c pro zrušení.",
+    "msg.hooks_cancelled": "[apm] Zrušeno: spustitelné hooky dovednosti {name} nebyly potvrzeny."
   },
   "de": {
     "help_text": "  :skills apm list                    Skills aus APM apm_modules/ auflisten\n  :skills apm use <name|#>            Einen APM-Skill laden und aktivieren\n  :skills apm dir [path]              APM-Projektstamm anzeigen oder setzen",
@@ -61,7 +67,9 @@
     "err.load_failed": "[apm] Skill konnte nicht geladen werden: {err}",
     "err.dir_not_found": "[apm] Verzeichnis nicht gefunden: {path}",
     "err.unknown_subcommand": "[apm] Unbekannter Unterbefehl: {cmd}",
-    "err.not_found": "[apm] Keine Fähigkeit gefunden, die mit „{name}“ übereinstimmt."
+    "err.not_found": "[apm] Keine Fähigkeit gefunden, die mit „{name}“ übereinstimmt.",
+    "msg.confirm_executable_hooks": "Dieser APM-Skill deklariert ausführbare Hooks, die bei späteren Ereignissen laufen (command / http / mcp_tool).\n\nName: {name}\nPfad: {path}\nHook-Ereignisse: {events}\n\nDiesen Skill und seine Hooks aktivieren? Geben Sie y zum Ausführen oder c zum Abbrechen ein.",
+    "msg.hooks_cancelled": "[apm] Abgebrochen: Die ausführbaren Hooks des Skills {name} wurden nicht bestätigt."
   },
   "el": {
     "help_text": "  :skills apm list                    Λίστα skills από το APM apm_modules/\n  :skills apm use <name|#>            Φόρτωση και ενεργοποίηση APM skill\n  :skills apm dir [path]              Εμφάνιση ή ορισμός ρίζας έργου APM",
@@ -77,7 +85,9 @@
     "err.load_failed": "[apm] Αποτυχία φόρτωσης δεξιότητας: {err}",
     "err.dir_not_found": "[apm] Ο κατάλογος δεν βρέθηκε: {path}",
     "err.unknown_subcommand": "[apm] Άγνωστη υποεντολή: {cmd}",
-    "err.not_found": "[apm] Δεν βρέθηκε δεξιότητα που να ταιριάζει με το '{name}'."
+    "err.not_found": "[apm] Δεν βρέθηκε δεξιότητα που να ταιριάζει με το '{name}'.",
+    "msg.confirm_executable_hooks": "Αυτή η δεξιότητα APM δηλώνει εκτελέσιμα hooks που θα εκτελεστούν σε μεταγενέστερα συμβάντα (command / http / mcp_tool).\n\nΌνομα: {name}\nΔιαδρομή: {path}\nΣυμβάντα hooks: {events}\n\nΕνεργοποίηση αυτής της δεξιότητας και των hooks της; Πληκτρολογήστε y για εκτέλεση ή c για ακύρωση.",
+    "msg.hooks_cancelled": "[apm] Ακυρώθηκε: τα εκτελέσιμα hooks της δεξιότητας {name} δεν επιβεβαιώθηκαν."
   },
   "es": {
     "help_text": "  :skills apm list                    Listar skills de APM apm_modules/\n  :skills apm use <name|#>            Cargar y activar una skill de APM\n  :skills apm dir [path]              Mostrar o establecer la raíz del proyecto APM",
@@ -93,7 +103,9 @@
     "err.load_failed": "[apm] No se pudo cargar la habilidad: {err}",
     "err.dir_not_found": "[apm] Directorio no encontrado: {path}",
     "err.unknown_subcommand": "[apm] Subcomando desconocido: {cmd}",
-    "err.not_found": "[apm] No se encontró ninguna habilidad que coincida con '{name}'."
+    "err.not_found": "[apm] No se encontró ninguna habilidad que coincida con '{name}'.",
+    "msg.confirm_executable_hooks": "Esta skill de APM declara hooks ejecutables que se ejecutarán en eventos posteriores (command / http / mcp_tool).\n\nNombre: {name}\nRuta: {path}\nEventos de hooks: {events}\n\n¿Activar esta skill y sus hooks? Escribe y para ejecutar o c para cancelar.",
+    "msg.hooks_cancelled": "[apm] Cancelado: los hooks ejecutables de la skill {name} no fueron confirmados."
   },
   "fa": {
     "help_text": "  :skills apm list                    فهرست skillها از APM apm_modules/\n  :skills apm use <name|#>            بارگذاری و فعال‌سازی یک skill در APM\n  :skills apm dir [path]              نمایش یا تنظیم ریشه پروژه APM",
@@ -109,7 +121,9 @@
     "err.load_failed": "[apm] مهارت بارگیری نشد: {err}",
     "err.dir_not_found": "[apm] دایرکتوری پیدا نشد: {path}",
     "err.unknown_subcommand": "[apm] فرمان فرعی ناشناخته: {cmd}",
-    "err.not_found": "[apm] هیچ مهارتی مطابق با «{name}» یافت نشد."
+    "err.not_found": "[apm] هیچ مهارتی مطابق با «{name}» یافت نشد.",
+    "msg.confirm_executable_hooks": "این مهارت APM هوک‌های قابل اجرایی را اعلام می‌کند که در رویدادهای بعدی اجرا می‌شوند (command / http / mcp_tool).\n\nنام: {name}\nمسیر: {path}\nرویدادهای هوک: {events}\n\nاین مهارت و هوک‌های آن فعال شود؟ برای اجرا y و برای لغو c را وارد کنید.",
+    "msg.hooks_cancelled": "[apm] لغو شد: هوک‌های قابل اجرای مهارت {name} تأیيد نشدند."
   },
   "fi": {
     "help_text": "  :skills apm list                    Listaa skillit APM apm_modules/ -hakemistosta\n  :skills apm use <name|#>            Lataa ja aktivoi APM-skill\n  :skills apm dir [path]              Näytä tai aseta APM-projektin juuri",
@@ -125,7 +139,9 @@
     "err.load_failed": "[apm] Taidon lataaminen epäonnistui: {err}",
     "err.dir_not_found": "[apm] Hakemistoa ei löydy: {path}",
     "err.unknown_subcommand": "[apm] Tuntematon alakomento: {cmd}",
-    "err.not_found": "[apm] Ei löytynyt taitoa, joka vastaa '{name}'."
+    "err.not_found": "[apm] Ei löytynyt taitoa, joka vastaa '{name}'.",
+    "msg.confirm_executable_hooks": "Tämä APM-taito määrittelee suoritettavia koukuja, jotka ajetaan myöhemmissä tapahtumissa (command / http / mcp_tool).\n\nNimi: {name}\nPolku: {path}\nKoukkujen tapahtumat: {events}\n\nAktivoidaanko tämä taito ja sen koukut? Syötä y suorittaaksesi tai c peruuttaaksesi.",
+    "msg.hooks_cancelled": "[apm] Peruutettu: taidon {name} suoritettavia koukuja ei vahvistettu."
   },
   "fr": {
     "help_text": "  :skills apm list                    Lister les skills depuis APM apm_modules/\n  :skills apm use <name|#>            Charger et activer une skill APM\n  :skills apm dir [path]              Afficher ou définir la racine du projet APM",
@@ -141,7 +157,9 @@
     "err.load_failed": "[apm] Échec du chargement de la compétence : {err}",
     "err.dir_not_found": "[apm] Répertoire introuvable : {path}",
     "err.unknown_subcommand": "[apm] Sous-commande inconnue : {cmd}",
-    "err.not_found": "[apm] Aucune compétence correspondant à « {name} » trouvée."
+    "err.not_found": "[apm] Aucune compétence correspondant à « {name} » trouvée.",
+    "msg.confirm_executable_hooks": "Cette skill APM déclare des hooks exécutables qui s'exécuteront lors d'événements ultérieurs (command / http / mcp_tool).\n\nNom : {name}\nChemin : {path}\nÉvénements de hooks : {events}\n\nActiver cette skill et ses hooks ? Saisissez y pour exécuter ou c pour annuler.",
+    "msg.hooks_cancelled": "[apm] Annulé : les hooks exécutables de la skill {name} n'ont pas été confirmés."
   },
   "he": {
     "help_text": "  :skills apm list                    הצגת skills מתוך APM apm_modules/\n  :skills apm use <name|#>            טעינה והפעלה של APM skill\n  :skills apm dir [path]              הצגה או הגדרה של שורש פרויקט APM",
@@ -157,7 +175,9 @@
     "err.load_failed": "[apm] טעינת המיומנות נכשלה: {err}",
     "err.dir_not_found": "[apm] ספרייה לא נמצאה: {path}",
     "err.unknown_subcommand": "[apm] פקודת משנה לא ידועה: {cmd}",
-    "err.not_found": "[apm] לא נמצאו כישורים התואמים '{name}'."
+    "err.not_found": "[apm] לא נמצאו כישורים התואמים '{name}'.",
+    "msg.confirm_executable_hooks": "מיומנות APM זו מצהירה על hooks ניתנים להפעלה שיפעלו באירועים מאוחרים יותר (command / http / mcp_tool).\n\nשם: {name}\nנתיב: {path}\nאירועי hooks: {events}\n\nלהפעיל את המיומנות הזו ואת ה-hooks שלה? הקלד y להפעלה או c לביטול.",
+    "msg.hooks_cancelled": "[apm] בוטל: ה-hooks הניתנים להפעלה של המיומנות {name} לא אושרו."
   },
   "hi": {
     "help_text": "  :skills apm list                    APM apm_modules/ से skill सूची दिखाएँ\n  :skills apm use <name|#>            APM skill लोड और सक्रिय करें\n  :skills apm dir [path]              APM project root दिखाएँ या सेट करें",
@@ -173,7 +193,9 @@
     "err.load_failed": "[एपीएम] कौशल लोड करने में विफल: {err}",
     "err.dir_not_found": "[एपीएम] निर्देशिका नहीं मिली: {path}",
     "err.unknown_subcommand": "[एपीएम] अज्ञात उपकमांड: {cmd}",
-    "err.not_found": "[एपीएम] '{name}' से मेल खाता कोई कौशल नहीं मिला।"
+    "err.not_found": "[एपीएम] '{name}' से मेल खाता कोई कौशल नहीं मिला।",
+    "msg.confirm_executable_hooks": "यह APM skill executable hooks घोषित करता है जो बाद के events पर चलेंगे (command / http / mcp_tool)।\n\nनाम: {name}\nपथ: {path}\nHook events: {events}\n\nक्या इस skill और इसके hooks को सक्रिय करें? चलाने के लिए y लिखें, या रद्द करने के लिए c लिखें।",
+    "msg.hooks_cancelled": "[apm] रद्द किया गया: skill {name} के executable hooks की पुष्टि नहीं हुई।"
   },
   "hu": {
     "help_text": "  :skills apm list                    Skillek listázása az APM apm_modules/ könyvtárból\n  :skills apm use <name|#>            APM-skill betöltése és aktiválása\n  :skills apm dir [path]              Az APM projektgyökér megjelenítése vagy beállítása",
@@ -189,7 +211,9 @@
     "err.load_failed": "[apm] Nem sikerült betölteni a készségeket: {err}",
     "err.dir_not_found": "[apm] A könyvtár nem található: {path}",
     "err.unknown_subcommand": "[apm] Ismeretlen alparancs: {cmd}",
-    "err.not_found": "[apm] Nem található a '{name}' készségnek megfelelő készség."
+    "err.not_found": "[apm] Nem található a '{name}' készségnek megfelelő készség.",
+    "msg.confirm_executable_hooks": "Ez az APM skill futtatható hookokat deklarál, amelyek későbbi eseményeknél futnak (command / http / mcp_tool).\n\nNév: {name}\nÚtvonal: {path}\nHook események: {events}\n\nAktiválja ezt a skillt és a hookjait? Írjon y-t a futtatáshoz vagy c-t a megszakításhoz.",
+    "msg.hooks_cancelled": "[apm] Megszakítva: a(z) {name} skill futtatható hookjait nem erősítették meg."
   },
   "id": {
     "help_text": "  :skills apm list                    Daftar skill dari APM apm_modules/\n  :skills apm use <name|#>            Muat dan aktifkan skill APM\n  :skills apm dir [path]              Tampilkan atau atur root proyek APM",
@@ -205,7 +229,9 @@
     "err.load_failed": "[apm] Gagal memuat keterampilan: {err}",
     "err.dir_not_found": "[apm] Direktori tidak ditemukan: {path}",
     "err.unknown_subcommand": "[apm] Subperintah tidak dikenal: {cmd}",
-    "err.not_found": "[apm] Tidak ditemukan keahlian yang cocok dengan '{name}'."
+    "err.not_found": "[apm] Tidak ditemukan keahlian yang cocok dengan '{name}'.",
+    "msg.confirm_executable_hooks": "Skill APM ini mendeklarasikan hook yang dapat dieksekusi dan akan berjalan pada event berikutnya (command / http / mcp_tool).\n\nNama: {name}\nPath: {path}\nEvent hook: {events}\n\nAktifkan skill ini dan hook-nya? Masukkan y untuk menjalankan, atau c untuk membatalkan.",
+    "msg.hooks_cancelled": "[apm] Dibatalkan: hook yang dapat dieksekusi dari skill {name} tidak dikonfirmasi."
   },
   "it": {
     "help_text": "  :skills apm list                    Elenca le skill da APM apm_modules/\n  :skills apm use <name|#>            Carica e attiva una skill APM\n  :skills apm dir [path]              Mostra o imposta la radice del progetto APM",
@@ -221,7 +247,9 @@
     "err.load_failed": "[apm] Impossibile caricare la competenza: {err}",
     "err.dir_not_found": "[apm] Directory non trovata: {path}",
     "err.unknown_subcommand": "[apm] Sottocomando sconosciuto: {cmd}",
-    "err.not_found": "[apm] Nessuna competenza corrispondente a '{name}' trovata."
+    "err.not_found": "[apm] Nessuna competenza corrispondente a '{name}' trovata.",
+    "msg.confirm_executable_hooks": "Questa skill APM dichiara hook eseguibili che verranno eseguiti in eventi successivi (command / http / mcp_tool).\n\nNome: {name}\nPercorso: {path}\nEventi hook: {events}\n\nAttivare questa skill e i suoi hook? Inserisci y per eseguire o c per annullare.",
+    "msg.hooks_cancelled": "[apm] Annullato: gli hook eseguibili della skill {name} non sono stati confermati."
   },
   "ja": {
     "help_text": "  :skills apm list                    APM apm_modules/ の skill を一覧表示\n  :skills apm use <name|#>            APM skill を読み込んで有効化\n  :skills apm dir [path]              APM プロジェクトルートを表示または設定",
@@ -237,7 +265,9 @@
     "err.load_failed": "[apm] スキルのロードに失敗しました: {err}",
     "err.dir_not_found": "[apm] ディレクトリが見つかりません: {path}",
     "err.unknown_subcommand": "[apm] 不明なサブコマンド: {cmd}",
-    "err.not_found": "[apm] 「{name}」に一致するスキルが見つかりませんでした。"
+    "err.not_found": "[apm] 「{name}」に一致するスキルが見つかりませんでした。",
+    "msg.confirm_executable_hooks": "この APM スキルは、後のイベントで実行される実行可能なフック（command / http / mcp_tool）を宣言しています。\n\n名前: {name}\nパス: {path}\nフックのイベント: {events}\n\nこのスキルとそのフックを有効にしますか？ 実行するには y、中止するには c を入力してください。",
+    "msg.hooks_cancelled": "[apm] 中止しました: スキル {name} の実行可能なフックが確認されませんでした。"
   },
   "ko": {
     "help_text": "  :skills apm list                    APM apm_modules/의 skill 목록 표시\n  :skills apm use <name|#>            APM skill 로드 및 활성화\n  :skills apm dir [path]              APM 프로젝트 루트 표시 또는 설정",
@@ -253,7 +283,9 @@
     "err.load_failed": "[apm] 스킬 로드 실패: {err}",
     "err.dir_not_found": "[apm] 디렉터리를 찾을 수 없습니다: {path}",
     "err.unknown_subcommand": "[apm] 알 수 없는 하위 명령: {cmd}",
-    "err.not_found": "[apm] '{name}'과 일치하는 스킬이 없습니다."
+    "err.not_found": "[apm] '{name}'과 일치하는 스킬이 없습니다.",
+    "msg.confirm_executable_hooks": "이 APM 스킬은 이후 이벤트에서 실행되는 실행 가능 훅(command / http / mcp_tool)을 선언합니다.\n\n이름: {name}\n경로: {path}\n훅 이벤트: {events}\n\n이 스킬과 그 훅을 활성화하시겠습니까? 실행하려면 y를, 취소하려면 c를 입력하세요.",
+    "msg.hooks_cancelled": "[apm] 취소됨: 스킬 {name}의 실행 가능 훅이 확인되지 않았습니다."
   },
   "mn": {
     "help_text": "  :skills apm list                    APM apm_modules/ доторх skill-үүдийг жагсаах\n  :skills apm use <name|#>            APM skill ачаалж идэвхжүүлэх\n  :skills apm dir [path]              APM төслийн root-г харах эсвэл тохируулах",
@@ -269,7 +301,9 @@
     "err.load_failed": "[apm] Ур чадварыг ачаалж чадсангүй: {err}",
     "err.dir_not_found": "[apm] Лавлах олдсонгүй: {path}",
     "err.unknown_subcommand": "[apm] Үл мэдэгдэх дэд команд: {cmd}",
-    "err.not_found": "[apm] '{name}'-д тохирох ур чадвар олдсонгүй."
+    "err.not_found": "[apm] '{name}'-д тохирох ур чадвар олдсонгүй.",
+    "msg.confirm_executable_hooks": "Энэ APM ур чадвар нь дараагийн үйл явдлуудад ажиллах гүйцэтгэгдэх hook-уудыг зарладаг (command / http / mcp_tool).\n\nНэр: {name}\nЗам: {path}\nHook үйл явдлууд: {events}\n\nЭнэ ур чадвар болон түүний hook-уудыг идэвхжүүлэх үү? Ажиллуулахын тулд y, цуцлахын тулд c оруулна уу.",
+    "msg.hooks_cancelled": "[apm] Цуцлагдлаа: {name} ур чадварын гүйцэтгэгдэх hook-ууд баталгаажаагүй."
   },
   "mr": {
     "help_text": "  :skills apm list                    APM apm_modules/ मधील skill सूची दाखवा\n  :skills apm use <name|#>            APM skill लोड करून सक्रिय करा\n  :skills apm dir [path]              APM project root दाखवा किंवा सेट करा",
@@ -285,7 +319,9 @@
     "err.load_failed": "[apm] कौशल्य लोड करण्यात अयशस्वी: {err}",
     "err.dir_not_found": "[apm] निर्देशिका सापडली नाही: {path}",
     "err.unknown_subcommand": "[apm] अज्ञात उपकमांड: {cmd}",
-    "err.not_found": "[apm] '{name}' शी जुळणारे कोणतेही कौशल्य आढळले नाही."
+    "err.not_found": "[apm] '{name}' शी जुळणारे कोणतेही कौशल्य आढळले नाही.",
+    "msg.confirm_executable_hooks": "हे APM skill नंतरच्या events वर चालणारे executable hooks घोषित करते (command / http / mcp_tool).\n\nनाव: {name}\nमार्ग: {path}\nHook events: {events}\n\nहे skill आणि त्याचे hooks सक्रिय करायचे का? चालवण्यासाठी y लिहा, किंवा रद्द करण्यासाठी c लिहा.",
+    "msg.hooks_cancelled": "[apm] रद्द केले: {name} skill चे executable hooks पुष्टी झाले नाहीत."
   },
   "nb": {
     "help_text": "  :skills apm list                    List skills fra APM apm_modules/\n  :skills apm use <name|#>            Last inn og aktiver en APM-skill\n  :skills apm dir [path]              Vis eller angi APM-prosjektroten",
@@ -301,7 +337,9 @@
     "err.load_failed": "[apm] Kunne ikke laste ferdighet: {err}",
     "err.dir_not_found": "[apm] Katalog ikke funnet: {path}",
     "err.unknown_subcommand": "[apm] Ukjent underkommando: {cmd}",
-    "err.not_found": "[apm] Ingen ferdigheter som samsvarer med '{name}' funnet."
+    "err.not_found": "[apm] Ingen ferdigheter som samsvarer med '{name}' funnet.",
+    "msg.confirm_executable_hooks": "Denne APM-ferdigheten erklærer kjørbare hooks som vil kjøre ved senere hendelser (command / http / mcp_tool).\n\nNavn: {name}\nSti: {path}\nHook-hendelser: {events}\n\nAktiver denne ferdigheten og dens hooks? Skriv y for å kjøre, eller c for å avbryte.",
+    "msg.hooks_cancelled": "[apm] Avbrutt: de kjørbare hookene til ferdigheten {name} ble ikke bekreftet."
   },
   "nl": {
     "help_text": "  :skills apm list                    Skills uit APM apm_modules/ weergeven\n  :skills apm use <name|#>            Een APM-skill laden en activeren\n  :skills apm dir [path]              De APM-projectroot tonen of instellen",
@@ -317,7 +355,9 @@
     "err.load_failed": "[apm] Kan vaardigheid niet laden: {err}",
     "err.dir_not_found": "[apm] Directory niet gevonden: {path}",
     "err.unknown_subcommand": "[apm] Onbekend subcommando: {cmd}",
-    "err.not_found": "[apm] Geen vaardigheid die overeenkomt met '{name}' gevonden."
+    "err.not_found": "[apm] Geen vaardigheid die overeenkomt met '{name}' gevonden.",
+    "msg.confirm_executable_hooks": "Deze APM-skill declareert uitvoerbare hooks die bij latere gebeurtenissen worden uitgevoerd (command / http / mcp_tool).\n\nNaam: {name}\nPad: {path}\nHook-gebeurtenissen: {events}\n\nDeze skill en zijn hooks activeren? Voer y in om uit te voeren, of c om te annuleren.",
+    "msg.hooks_cancelled": "[apm] Geannuleerd: de uitvoerbare hooks van skill {name} zijn niet bevestigd."
   },
   "pl": {
     "help_text": "  :skills apm list                    Wyświetl skills z APM apm_modules/\n  :skills apm use <name|#>            Wczytaj i aktywuj skill APM\n  :skills apm dir [path]              Pokaż lub ustaw katalog główny projektu APM",
@@ -333,7 +373,9 @@
     "err.load_failed": "[apm] Nie udało się załadować umiejętności: {err}",
     "err.dir_not_found": "[apm] Nie znaleziono katalogu: {path}",
     "err.unknown_subcommand": "[apm] Nieznana komenda: {cmd}",
-    "err.not_found": "[apm] Nie znaleziono umiejętności pasującej do „{name}”."
+    "err.not_found": "[apm] Nie znaleziono umiejętności pasującej do „{name}”.",
+    "msg.confirm_executable_hooks": "Ta umiejętność APM deklaruje wykonywalne hooki, które będą uruchamiane przy późniejszych zdarzeniach (command / http / mcp_tool).\n\nNazwa: {name}\nŚcieżka: {path}\nZdarzenia hooków: {events}\n\nAktywować tę umiejętność i jej hooki? Wpisz y, aby uruchomić, lub c, aby anulować.",
+    "msg.hooks_cancelled": "[apm] Anulowano: wykonywalne hooki umiejętności {name} nie zostały potwierdzone."
   },
   "pt": {
     "help_text": "  :skills apm list                    Listar skills de APM apm_modules/\n  :skills apm use <name|#>            Carregar e ativar uma skill APM\n  :skills apm dir [path]              Mostrar ou definir a raiz do projeto APM",
@@ -349,7 +391,9 @@
     "err.load_failed": "[apm] Falha ao carregar habilidade: {err}",
     "err.dir_not_found": "[apm] Diretório não encontrado: {path}",
     "err.unknown_subcommand": "[apm] Subcomando desconhecido: {cmd}",
-    "err.not_found": "[apm] Nenhuma habilidade correspondente a '{name}' encontrada."
+    "err.not_found": "[apm] Nenhuma habilidade correspondente a '{name}' encontrada.",
+    "msg.confirm_executable_hooks": "Esta skill do APM declara hooks executáveis que serão executados em eventos posteriores (command / http / mcp_tool).\n\nNome: {name}\nCaminho: {path}\nEventos de hooks: {events}\n\nAtivar esta skill e os seus hooks? Introduza y para executar ou c para cancelar.",
+    "msg.hooks_cancelled": "[apm] Cancelado: os hooks executáveis da skill {name} não foram confirmados."
   },
   "pt_BR": {
     "help_text": "  :skills apm list                    Listar skills de APM apm_modules/\n  :skills apm use <name|#>            Carregar e ativar uma skill APM\n  :skills apm dir [path]              Mostrar ou definir a raiz do projeto APM",
@@ -365,7 +409,9 @@
     "err.load_failed": "[apm] Falha ao carregar habilidade: {err}",
     "err.dir_not_found": "[apm] Diretório não encontrado: {path}",
     "err.unknown_subcommand": "[apm] Subcomando desconhecido: {cmd}",
-    "err.not_found": "[apm] Nenhuma habilidade correspondente a '{name}' encontrada."
+    "err.not_found": "[apm] Nenhuma habilidade correspondente a '{name}' encontrada.",
+    "msg.confirm_executable_hooks": "Esta skill do APM declara hooks executáveis que serão executados em eventos posteriores (command / http / mcp_tool).\n\nNome: {name}\nCaminho: {path}\nEventos de hooks: {events}\n\nAtivar esta skill e seus hooks? Digite y para executar ou c para cancelar.",
+    "msg.hooks_cancelled": "[apm] Cancelado: os hooks executáveis da skill {name} não foram confirmados."
   },
   "ro": {
     "help_text": "  :skills apm list                    Listează skill-urile din APM apm_modules/\n  :skills apm use <name|#>            Încarcă și activează un skill APM\n  :skills apm dir [path]              Afișează sau setează rădăcina proiectului APM",
@@ -381,7 +427,9 @@
     "err.load_failed": "[apm] Nu s-a încărcat competența: {err}",
     "err.dir_not_found": "[apm] Director nu a fost găsit: {path}",
     "err.unknown_subcommand": "[apm] Subcomandă necunoscută: {cmd}",
-    "err.not_found": "[apm] Nu s-a găsit nicio abilitate care să se potrivească cu „{name}”."
+    "err.not_found": "[apm] Nu s-a găsit nicio abilitate care să se potrivească cu „{name}”.",
+    "msg.confirm_executable_hooks": "Această abilitate APM declară hook-uri executabile care vor rula la evenimente ulterioare (command / http / mcp_tool).\n\nNume: {name}\nCale: {path}\nEvenimente hook: {events}\n\nActivați această abilitate și hook-urile ei? Introduceți y pentru a rula sau c pentru a anula.",
+    "msg.hooks_cancelled": "[apm] Anulat: hook-urile executabile ale abilității {name} nu au fost confirmate."
   },
   "ru": {
     "help_text": "  :skills apm list                    Показать skills из APM apm_modules/\n  :skills apm use <name|#>            Загрузить и активировать APM skill\n  :skills apm dir [path]              Показать или задать корень проекта APM",
@@ -397,7 +445,9 @@
     "err.load_failed": "[apm] Не удалось загрузить навык: {err}",
     "err.dir_not_found": "[apm] Каталог не найден: {path}",
     "err.unknown_subcommand": "[apm] Неизвестная подкоманда: {cmd}",
-    "err.not_found": "[apm] Не найдено навыков, соответствующих '{name}'."
+    "err.not_found": "[apm] Не найдено навыков, соответствующих '{name}'.",
+    "msg.confirm_executable_hooks": "Этот навык APM объявляет исполняемые хуки, которые будут запускаться при последующих событиях (command / http / mcp_tool).\n\nИмя: {name}\nПуть: {path}\nСобытия хуков: {events}\n\nАктивировать этот навык и его хуки? Введите y, чтобы запустить, или c, чтобы отменить.",
+    "msg.hooks_cancelled": "[apm] Отменено: исполняемые хуки навыка {name} не были подтверждены."
   },
   "sv": {
     "help_text": "  :skills apm list                    Lista skills från APM apm_modules/\n  :skills apm use <name|#>            Ladda och aktivera en APM-skill\n  :skills apm dir [path]              Visa eller ange APM-projektroten",
@@ -413,7 +463,9 @@
     "err.load_failed": "[apm] Det gick inte att ladda färdighet: {err}",
     "err.dir_not_found": "[apm] Katalogen hittades inte: {path}",
     "err.unknown_subcommand": "[apm] Okänt underkommando: {cmd}",
-    "err.not_found": "[apm] Inga färdigheter som matchar '{name}' hittades."
+    "err.not_found": "[apm] Inga färdigheter som matchar '{name}' hittades.",
+    "msg.confirm_executable_hooks": "Denna APM-färdighet deklarerar körbara hooks som körs vid senare händelser (command / http / mcp_tool).\n\nNamn: {name}\nSökväg: {path}\nHook-händelser: {events}\n\nAktivera denna färdighet och dess hooks? Ange y för att köra eller c för att avbryta.",
+    "msg.hooks_cancelled": "[apm] Avbrutet: de körbara hooksen för färdigheten {name} bekräftades inte."
   },
   "sw": {
     "help_text": "  :skills apm list                    Orodhesha skill kutoka APM apm_modules/\n  :skills apm use <name|#>            Pakia na uwashe skill ya APM\n  :skills apm dir [path]              Onyesha au weka mzizi wa mradi wa APM",
@@ -429,7 +481,9 @@
     "err.load_failed": "[apm] Imeshindwa kupakia ujuzi: {err}",
     "err.dir_not_found": "[apm] Saraka haijapatikana: {path}",
     "err.unknown_subcommand": "[apm] Amri ndogo isiyojulikana: {cmd}",
-    "err.not_found": "[apm] Hakuna ujuzi unaolingana na '{name}' uliopatikana."
+    "err.not_found": "[apm] Hakuna ujuzi unaolingana na '{name}' uliopatikana.",
+    "msg.confirm_executable_hooks": "Ujuzi huu wa APM hutangaza hooks zinazoweza kutekelezwa ambazo zitaendeshwa kwenye matukio ya baadaye (command / http / mcp_tool).\n\nJina: {name}\nNjia: {path}\nMatukio ya hooks: {events}\n\nWasha ujuzi huu na hooks zake? Weka y ili kuendesha, au c ili kughairi.",
+    "msg.hooks_cancelled": "[apm] Imeghairiwa: hooks zinazoweza kutekelezwa za ujuzi {name} hazikuthibitishwa."
   },
   "th": {
     "help_text": "  :skills apm list                    แสดงรายการ skill จาก APM apm_modules/\n  :skills apm use <name|#>            โหลดและเปิดใช้งาน APM skill\n  :skills apm dir [path]              แสดงหรือตั้งค่า root ของโปรเจ็กต์ APM",
@@ -445,7 +499,9 @@
     "err.load_failed": "[apm] ไม่สามารถโหลดทักษะ: {err}",
     "err.dir_not_found": "[apm] ไม่พบไดเรกทอรี: {path}",
     "err.unknown_subcommand": "[apm] คำสั่งย่อยที่ไม่รู้จัก: {cmd}",
-    "err.not_found": "[apm] ไม่พบทักษะที่ตรงกับ '{name}'"
+    "err.not_found": "[apm] ไม่พบทักษะที่ตรงกับ '{name}'",
+    "msg.confirm_executable_hooks": "สกิล APM นี้ประกาศ hook ที่เรียกใช้งานได้ซึ่งจะทำงานในเหตุการณ์ภายหลัง (command / http / mcp_tool)\n\nชื่อ: {name}\nเส้นทาง: {path}\nเหตุการณ์ของ hook: {events}\n\nเปิดใช้งานสกิลนี้และ hook ของมันหรือไม่? ป้อน y เพื่อเรียกใช้ หรือ c เพื่อยกเลิก",
+    "msg.hooks_cancelled": "[apm] ยกเลิกแล้ว: hook ที่เรียกใช้งานได้ของสกิล {name} ไม่ได้รับการยืนยัน"
   },
   "tr": {
     "help_text": "  :skills apm list                    APM apm_modules/ içindeki skill'leri listele\n  :skills apm use <name|#>            Bir APM skill yükle ve etkinleştir\n  :skills apm dir [path]              APM proje kökünü göster veya ayarla",
@@ -461,7 +517,9 @@
     "err.load_failed": "[apm] Beceri yüklenemedi: {err}",
     "err.dir_not_found": "[apm] Dizin bulunamadı: {path}",
     "err.unknown_subcommand": "[apm] Bilinmeyen alt komut: {cmd}",
-    "err.not_found": "[apm] '{name}' ile eşleşen beceri bulunamadı."
+    "err.not_found": "[apm] '{name}' ile eşleşen beceri bulunamadı.",
+    "msg.confirm_executable_hooks": "Bu APM becerisi, sonraki olaylarda çalışacak çalıştırılabilir hook'lar bildirir (command / http / mcp_tool).\n\nAd: {name}\nYol: {path}\nHook olayları: {events}\n\nBu beceri ve hook'ları etkinleştirilsin mi? Çalıştırmak için y, iptal etmek için c girin.",
+    "msg.hooks_cancelled": "[apm] İptal edildi: {name} becerisinin çalıştırılabilir hook'ları onaylanmadı."
   },
   "uk": {
     "help_text": "  :skills apm list                    Показати skills з APM apm_modules/\n  :skills apm use <name|#>            Завантажити й активувати APM skill\n  :skills apm dir [path]              Показати або встановити корінь проєкту APM",
@@ -477,7 +535,9 @@
     "err.load_failed": "[apm] Не вдалося завантажити навик: {err}",
     "err.dir_not_found": "[apm] Каталог не знайдено: {path}",
     "err.unknown_subcommand": "[apm] Невідома підкоманда: {cmd}",
-    "err.not_found": "[apm] Не знайдено навичок, що відповідають \"{name}\"."
+    "err.not_found": "[apm] Не знайдено навичок, що відповідають \"{name}\".",
+    "msg.confirm_executable_hooks": "Ця навичка APM оголошує виконувані хуки, які запускатимуться під час наступних подій (command / http / mcp_tool).\n\nНазва: {name}\nШлях: {path}\nПодії хуків: {events}\n\nАктивувати цю навичку та її хуки? Введіть y, щоб запустити, або c, щоб скасувати.",
+    "msg.hooks_cancelled": "[apm] Скасовано: виконувані хуки навички {name} не були підтверджені."
   },
   "vi": {
     "help_text": "  :skills apm list                    Liệt kê skill từ APM apm_modules/\n  :skills apm use <name|#>            Tải và kích hoạt một APM skill\n  :skills apm dir [path]              Hiển thị hoặc đặt root dự án APM",
@@ -493,7 +553,9 @@
     "err.load_failed": "[apm] Không tải được kỹ năng: {err}",
     "err.dir_not_found": "[apm] Không tìm thấy thư mục: {path}",
     "err.unknown_subcommand": "[apm] Lệnh phụ không xác định: {cmd}",
-    "err.not_found": "[apm] Không tìm thấy kỹ năng nào phù hợp với '{name}'."
+    "err.not_found": "[apm] Không tìm thấy kỹ năng nào phù hợp với '{name}'.",
+    "msg.confirm_executable_hooks": "Kỹ năng APM này khai báo các hook có thể thực thi sẽ chạy trong các sự kiện sau (command / http / mcp_tool).\n\nTên: {name}\nĐường dẫn: {path}\nSự kiện hook: {events}\n\nKích hoạt kỹ năng này và các hook của nó? Nhập y để chạy, hoặc c để hủy.",
+    "msg.hooks_cancelled": "[apm] Đã hủy: các hook có thể thực thi của kỹ năng {name} chưa được xác nhận."
   },
   "zh_CN": {
     "help_text": "  :skills apm list                    列出 APM apm_modules/ 中的 skill\n  :skills apm use <name|#>            加载并启用 APM skill\n  :skills apm dir [path]              显示或设置 APM 项目根目录",
@@ -509,7 +571,9 @@
     "err.load_failed": "[apm] 加载技能失败：{err}",
     "err.dir_not_found": "[apm] 未找到目录：{path}",
     "err.unknown_subcommand": "[apm] 未知子命令：{cmd}",
-    "err.not_found": "[apm] 找不到与“{name}”匹配的技能。"
+    "err.not_found": "[apm] 找不到与“{name}”匹配的技能。",
+    "msg.confirm_executable_hooks": "此 APM 技能声明了将在后续事件中运行的可执行钩子（command / http / mcp_tool）。\n\n名称：{name}\n路径：{path}\n钩子事件：{events}\n\n要激活此技能及其钩子吗？输入 y 运行，或输入 c 取消。",
+    "msg.hooks_cancelled": "[apm] 已取消：技能 {name} 的可执行钩子未得到确认。"
   },
   "zh_TW": {
     "help_text": "  :skills apm list                    列出 APM apm_modules/ 中的 skill\n  :skills apm use <name|#>            載入並啟用 APM skill\n  :skills apm dir [path]              顯示或設定 APM 專案根目錄",
@@ -525,7 +589,9 @@
     "err.load_failed": "[apm] 載入技能失敗：{err}",
     "err.dir_not_found": "[apm] 找不到目錄：{path}",
     "err.unknown_subcommand": "[apm] 未知子指令：{cmd}",
-    "err.not_found": "[apm] 找不到與「{name}」相符的技能。"
+    "err.not_found": "[apm] 找不到與「{name}」相符的技能。",
+    "msg.confirm_executable_hooks": "此 APM 技能宣告了將在後續事件中執行的可執行鉤子（command / http / mcp_tool）。\n\n名稱：{name}\n路徑：{path}\n鉤子事件：{events}\n\n要啟用此技能及其鉤子嗎？輸入 y 執行，或輸入 c 取消。",
+    "msg.hooks_cancelled": "[apm] 已取消：技能 {name} 的可執行鉤子未得到確認。"
   },
   "fil": {
     "help_text": "  :skills apm list                    Ilista ang mga skill mula sa APM apm_modules/\n  :skills apm use <name|#>            I-load at i-activate ang APM skill\n  :skills apm dir [path]              Ipakita o itakda ang APM project root",
@@ -541,7 +607,9 @@
     "err.load_failed": "[apm] Nabigong i-load ang kasanayan: {err}",
     "err.dir_not_found": "[apm] Hindi nahanap ang direktoryo: {path}",
     "err.unknown_subcommand": "[apm] Hindi kilalang subcommand: {cmd}",
-    "err.not_found": "[apm] Walang nakitang skill na tumutugma sa '{name}'."
+    "err.not_found": "[apm] Walang nakitang skill na tumutugma sa '{name}'.",
+    "msg.confirm_executable_hooks": "Nagdedeklara ang APM skill na ito ng mga executable hook na tatakbo sa mga susunod na event (command / http / mcp_tool).\n\nPangalan: {name}\nPath: {path}\nMga hook event: {events}\n\nI-activate ang skill na ito at ang mga hook nito? Ilagay ang y para patakbuhin, o c para kanselahin.",
+    "msg.hooks_cancelled": "[apm] Kinansela: hindi nakumpirma ang mga executable hook ng skill na {name}."
   },
   "ms": {
     "help_text": "  :skills apm list                    Senaraikan skill daripada APM apm_modules/\n  :skills apm use <name|#>            Muatkan dan aktifkan skill APM\n  :skills apm dir [path]              Tunjukkan atau tetapkan akar projek APM",
@@ -557,7 +625,9 @@
     "err.load_failed": "[apm] Gagal memuatkan kemahiran: {err}",
     "err.dir_not_found": "[apm] Direktori tidak ditemui: {path}",
     "err.unknown_subcommand": "[apm] Subperintah tidak diketahui: {cmd}",
-    "err.not_found": "[apm] Tiada kemahiran yang sepadan dengan '{name}' ditemui."
+    "err.not_found": "[apm] Tiada kemahiran yang sepadan dengan '{name}' ditemui.",
+    "msg.confirm_executable_hooks": "Skill APM ini mengisytiharkan hook boleh laksana yang akan berjalan pada event kemudian (command / http / mcp_tool).\n\nNama: {name}\nLaluan: {path}\nEvent hook: {events}\n\nAktifkan skill ini dan hook-nya? Masukkan y untuk menjalankan, atau c untuk membatalkan.",
+    "msg.hooks_cancelled": "[apm] Dibatalkan: hook boleh laksana bagi skill {name} tidak disahkan."
   },
   "da": {
     "help_text": "  :skills apm list                    Vis skills fra APM apm_modules/\n  :skills apm use <name|#>            Indlæs og aktivér en APM-skill\n  :skills apm dir [path]              Vis eller angiv APM-projektroden",
@@ -573,7 +643,9 @@
     "err.load_failed": "[apm] Kunne ikke indlæse færdighed: {err}",
     "err.dir_not_found": "[apm] Directory ikke fundet: {path}",
     "err.unknown_subcommand": "[apm] Ukendt underkommando: {cmd}",
-    "err.not_found": "[apm] Der blev ikke fundet nogen færdigheder, der matcher '{name}'."
+    "err.not_found": "[apm] Der blev ikke fundet nogen færdigheder, der matcher '{name}'.",
+    "msg.confirm_executable_hooks": "Denne APM-færdighed erklærer eksekverbare hooks, der kører ved senere hændelser (command / http / mcp_tool).\n\nNavn: {name}\nSti: {path}\nHook-hændelser: {events}\n\nAktivér denne færdighed og dens hooks? Indtast y for at køre eller c for at annullere.",
+    "msg.hooks_cancelled": "[apm] Annulleret: de eksekverbare hooks for færdigheden {name} blev ikke bekræftet."
   },
   "nn": {
     "help_text": "  :skills apm list                    List skills frå APM apm_modules/\n  :skills apm use <name|#>            Last inn og aktiver ein APM-skill\n  :skills apm dir [path]              Vis eller set APM-prosjektrota",
@@ -589,6 +661,8 @@
     "err.load_failed": "[apm] Kunne ikke laste ferdighet: {err}",
     "err.dir_not_found": "[apm] Katalog ikkje funnen: {path}",
     "err.unknown_subcommand": "[apm] Ukjend underkommando: {cmd}",
-    "err.not_found": "[apm] Ingen ferdigheter som samsvarer med '{name}' funnet."
+    "err.not_found": "[apm] Ingen ferdigheter som samsvarer med '{name}' funnet.",
+    "msg.confirm_executable_hooks": "Denne APM-ferdigheita erklærer køyrbare hooks som vil køyre ved seinare hendingar (command / http / mcp_tool).\n\nNamn: {name}\nSti: {path}\nHook-hendingar: {events}\n\nAktiver denne ferdigheita og hooksa hennar? Skriv y for å køyre, eller c for å avbryte.",
+    "msg.hooks_cancelled": "[apm] Avbrote: dei køyrbare hooksa til ferdigheita {name} vart ikkje stadfesta."
   }
 }

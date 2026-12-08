@@ -395,6 +395,7 @@ def _restore_sqlite_session_context(
     if not loaded:
         return None
     _restore_session_tools(loaded)
+    _clear_session_skills()
     restore_service = SessionCommandService(store)
     restore_plan = restore_service.build_restore_plan(
         target,
@@ -569,6 +570,56 @@ def _restore_session_tools(messages: list[dict[str, Any]]) -> list[str]:
     return restored
 
 
+def _note_skill_reset() -> None:
+    """Mark the bound Web room's skills as reset for its workers.
+
+    Clearing skills here only releases registrations in this process.
+    A pooled Web worker keeps its own registrations across turns --
+    including direct ones an in-turn ``skills_load`` made, which no
+    history message backs -- so the room carries a fresh reset token
+    with its state and the worker drops the room's registrations when
+    it sees the token change (``skill_history``'s
+    ``apply_skill_reset_generation``).  Outside Web command handling
+    no room is bound and there is no worker to notify.
+    """
+    try:
+        room = _SESSION_SELECTION_CONTEXT.get()
+        if room is None or not getattr(room, "room_id", None):
+            return
+        from uuid import uuid4
+
+        room.skill_reset_generation = uuid4().hex
+        # The reset also retires the room's direct-activation
+        # snapshot: a replacement worker restores from it at turn
+        # start, so leaving it would resurrect the skills this
+        # reset just cleared.
+        room.skill_activation_snapshot = []
+    except Exception:
+        pass
+
+
+def _clear_session_skills() -> None:
+    """Release the current owner's active skills on a session switch.
+
+    Without this the previous session's hooks would keep firing in the
+    loaded session, against its working directory. The release is
+    scoped to the current owner (the Web room bound by the routes
+    around command handling, or the default owner on the CLI): another
+    room's in-flight skills keep their pins and hooks. The loaded
+    session's own skills are not re-registered (the same treatment
+    tool pins already had): loading a skill again re-activates its
+    pins and hooks.
+    """
+    try:
+        from .tools.skill_history import clear_active_skills
+
+        clear_active_skills()
+    except Exception:
+        # A failure here must not make the session unloadable.
+        pass
+    _note_skill_reset()
+
+
 def _load_skill_tools() -> None:
     """Make the tools used by Agent Skills visible to the next LLM round.
 
@@ -637,6 +688,15 @@ def _handle_cmd_skills(
     a = (arg or "").strip()
     if a.lower() in ("clear", "off", "unset", "reset"):
         removed = _clear_skill_messages(messages_ref)
+        # Clearing the skill messages ends every active skill: release
+        # their tool pins and frontmatter hooks as well.
+        try:
+            from .tools.skill_history import clear_active_skills
+
+            clear_active_skills()
+        except Exception:
+            pass
+        _note_skill_reset()
         if removed <= 0:
             print(_("[skills] No active skill messages to clear."))
             return CommandResult()
@@ -806,9 +866,27 @@ def _handle_cmd_skills(
             print(_("[skills] Selected skill has no path."))
             return CommandResult()
 
+        # A [SKILL] message in the history alone is not "already
+        # active": after a session switch/restore the runtime pins and
+        # hooks were cleared while the messages stayed, so selecting
+        # the skill again is the explicit reactivation path and must
+        # reach confirmation and registration. Only a skill whose
+        # runtime state is still live is a duplicate selection.
+        reactivating_skill = False
         if _has_active_skill_path(messages_ref, skill_dir):
-            print(_("[skills] Already active: %(name)s") % {"name": name})
-            return CommandResult()
+            runtime_active = True
+            try:
+                from .tools.skill_history import is_skill_runtime_active
+
+                runtime_active = is_skill_runtime_active(
+                    name=skill.get("name"), path=skill_dir
+                )
+            except Exception:
+                runtime_active = True
+            if runtime_active:
+                print(_("[skills] Already active: %(name)s") % {"name": name})
+                return CommandResult()
+            reactivating_skill = True
 
         confirm_msg = _(
             "Run this skill as a system-level instruction and keep it active in this session?\n\n"
@@ -845,10 +923,13 @@ def _handle_cmd_skills(
         if not isinstance(doc, dict):
             raise ValueError("skills_load returned non-dict")
 
-        # Pin tools declared by the skill so the round-loop auto-unloader
-        # cannot remove them while the skill is active.
+        # Register the skill as active (per skill): pin the tools it
+        # declares so the round-loop auto-unloader cannot remove them
+        # while the skill is active, and register any frontmatter hooks.
+        # skills_load above already registered it; registering again under
+        # the same identity replaces the entry, so this stays idempotent.
         try:
-            from .tools.skill_history import pin_skill_tools
+            from .tools.skill_history import register_active_skill
 
             frontmatter = doc.get("frontmatter")
             if not isinstance(frontmatter, dict):
@@ -856,7 +937,12 @@ def _handle_cmd_skills(
             allowed_tools = frontmatter.get("allowed-tools")
             if allowed_tools is None:
                 allowed_tools = skill.get("allowed_tools")
-            pin_skill_tools(allowed_tools)
+            register_active_skill(
+                name=skill.get("name") or frontmatter.get("name"),
+                path=skill_dir,
+                allowed_tools=allowed_tools,
+                hooks=frontmatter.get("hooks"),
+            )
         except Exception:
             # Skill execution should still work if optional pinning fails.
             pass
@@ -878,6 +964,18 @@ def _handle_cmd_skills(
             doc=doc,
             include_finish_skill=has_finish_skill,
         )
+
+        if reactivating_skill:
+            # Drop the restored skill message before inserting the fresh
+            # one, so reactivation does not duplicate the instructions.
+            try:
+                from .tools.skill_history import (
+                    _clear_skill_messages as _clear_one_skill_messages,
+                )
+
+                _clear_one_skill_messages(messages_ref, skill=skill_dir)
+            except Exception:
+                pass
 
         skill_system_msg = {"role": "system", "content": content}
         _insert_cwd_system_message(messages_ref, skill_system_msg)
@@ -2123,6 +2221,7 @@ def _handle_cmd_load(
         return True
 
     _restore_session_tools(new_messages)
+    _clear_session_skills()
     new_messages = insert_tools_system_message(new_messages, core=core)
     _consolidate_outgoing_session(messages_ref, core=core)
     messages_ref.clear()

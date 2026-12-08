@@ -24,7 +24,10 @@ from ..providers import util_providers as providers
 from .. import uagent_llm as llm_util
 from ..runtime.logging_setup import log_event
 from ..runtime.execution import lifecycle_execution
-from ..runtime.turn_context_runtime import call_with_resolved_turn_context
+from ..runtime.turn_context_runtime import (
+    call_with_resolved_turn_context,
+    resolved_turn_context,
+)
 from ..runtime.session_store import project_id_from_path
 from ..runtime.identity_context import (
     IdentityContext,
@@ -833,6 +836,45 @@ def run_agent_worker(
             # History/instructions may already be initialized on websocket connect.
             _ensure_room_history_initialized(room)
 
+            # A Web turn may run in a worker process that never saw
+            # the parent process's :skills activation (active-skill
+            # registrations are process-local and do not travel with
+            # the room state). The history is the one activation
+            # record that does cross, so re-derive this room's active
+            # skills from it before any hook can fire for this turn.
+            # A :skills clear or session switch in the parent only
+            # changed the room's reset token: apply it first so this
+            # process also drops registrations the cleared history no
+            # longer backs (an in-turn skills_load made directly here
+            # leaves no message whose absence reconciliation could
+            # notice). Best-effort: a reconcile failure must not break
+            # the turn.
+            try:
+                from ..tools.skill_history import (
+                    apply_skill_reset_generation,
+                    reconcile_active_skills_from_messages,
+                    restore_active_skill_snapshot,
+                )
+
+                apply_skill_reset_generation(
+                    getattr(room, "skill_reset_generation", "")
+                )
+                # Direct registrations (an in-turn ``skills_load``)
+                # leave no history message for reconciliation, so
+                # they travel as the room's activation snapshot
+                # instead: restore them before reconciliation, which
+                # adopts any the history also backs.  The owner is
+                # spelled out because the turn context is not bound
+                # yet at this point of the dispatch.
+                if room.room_id:
+                    restore_active_skill_snapshot(
+                        getattr(room, "skill_activation_snapshot", []),
+                        owner=f"web-room:{room.room_id}",
+                    )
+                reconcile_active_skills_from_messages(room.history)
+            except Exception:
+                pass
+
             # UserPromptSubmit: stdin JSON + optional block (skip LLM turn)
             try:
                 from ..hooks_engine import (
@@ -841,20 +883,40 @@ def run_agent_worker(
                     collect_hook_block_decision,
                 )
 
-                _ups_results = fire_user_prompt_submit(user_input)
-                _ups_block = collect_hook_block_decision(_ups_results)
-                if _ups_block is not None:
-                    _reason = (_ups_block.get("reason") or "").strip()
-                    if not _reason:
-                        _reason = "Blocked by UserPromptSubmit hook."
-                    room.add_message({"role": "assistant", "content": _reason})
-                    return
-                inject_hook_context(
-                    room.history,
-                    _ups_results,
-                    event_name="UserPromptSubmit",
-                    replace_event=True,
-                )
+                # Skill hooks are owner-scoped, and the turn identity
+                # is only bound for the LLM rounds below. Bind it (or a
+                # resolved one for legacy local calls) around this
+                # dispatch as well, so the owner resolver sees this
+                # room instead of falling back to the default owner and
+                # silently skipping the room's skill hooks.
+                if turn_context is not None:
+                    _ups_scope = bind_turn_context(
+                        turn_context, identity_context=identity_context
+                    )
+                else:
+                    _ups_scope = resolved_turn_context(
+                        entry_point="web",
+                        room_id=str(getattr(room, "room_id", "") or ""),
+                        project_path=str(getattr(room, "base_dir", "") or os.getcwd()),
+                        session_id=str(
+                            room.session_id or getattr(core, "session_id", "") or ""
+                        ),
+                    )
+                with _ups_scope:
+                    _ups_results = fire_user_prompt_submit(user_input)
+                    _ups_block = collect_hook_block_decision(_ups_results)
+                    if _ups_block is not None:
+                        _reason = (_ups_block.get("reason") or "").strip()
+                        if not _reason:
+                            _reason = "Blocked by UserPromptSubmit hook."
+                        room.add_message({"role": "assistant", "content": _reason})
+                        return
+                    inject_hook_context(
+                        room.history,
+                        _ups_results,
+                        event_name="UserPromptSubmit",
+                        replace_event=True,
+                    )
             except Exception:
                 pass
 
@@ -1009,6 +1071,21 @@ def run_agent_worker(
             except Exception:
                 pass
         log_event("web.room.task.completed", room_id=getattr(room, "room_id", ""))
+        # Refresh the room's transferable snapshot of this room's
+        # direct skill registrations (an in-turn ``skills_load``
+        # leaves no history message), so a replacement worker can
+        # restore them at its first turn instead of losing the
+        # skill's pins and hooks with this worker.  The owner is
+        # spelled out for the same reason as at turn start.
+        try:
+            if room.room_id:
+                from ..tools.skill_history import active_skill_snapshot
+
+                room.skill_activation_snapshot = active_skill_snapshot(
+                    owner=f"web-room:{room.room_id}"
+                )
+        except Exception:
+            pass
         # Best-effort cleanup; never let one failure skip lock release / IDLE.
         try:
             if callable(_orig_log_message):
