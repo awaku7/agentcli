@@ -1,5 +1,11 @@
 ## [Unreleased]
 
+## [0.8.13] - 2026-12-08
+
+### Added
+
+- Default Alibaba Cloud/Qwen as the decision provider when the main provider is Alibaba.
+
 ### Changed
 
 - Raise the minimum `llmcapa` version to the latest published release, `0.6.13`, and align the startup version check.
@@ -10,7 +16,8 @@
 - Claude: pass `xhigh`/`max` effort according to documented per-model support, request summarized thinking on the direct Anthropic route, and omit sampling parameters on Claude 5+ and on SDKs that no longer accept them.
 - Claude: replay signed thinking blocks unchanged on tool-use turns, put `tool_result` blocks first in user messages, and surface `max_tokens`/`refusal`/`pause_turn` stop reasons.
 - Anthropic SDK 2.x: build the client with `httpx2` objects so the UAG timeout and TLS verification settings are no longer dropped, and send `X-Api-Key` explicitly to compatible gateways.
-- Claude: enable automatic prompt caching (top-level `cache_control`) on the direct Anthropic route so the growing conversation is read from cache.
+- Claude: enable automatic prompt caching (top-level `cache_control`) on the direct Anthropic route so the growing conversation is read from cache; log per-request cache usage when `UAGENT_DEBUG` is enabled.
+- Correct GeoIP attribution and third-party license notices; remove automatic installation of PyMuPDF in favor of pypdf.
 
 ## [0.8.12] - 2026-12-07
 
