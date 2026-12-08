@@ -420,3 +420,118 @@ def test_tool_result_blocks_precede_user_text():
     assert last["role"] == "user"
     assert last["content"][0]["type"] == "tool_result"
     assert last["content"][-1]["type"] == "text"
+
+
+# ---------------------------------------------------------------------------
+# Signed thinking blocks must survive tool-use turns
+# ---------------------------------------------------------------------------
+
+
+def _tool_use_response_blocks():
+    return [
+        Block("thinking", thinking="plan", signature="sig-abc"),
+        Block("tool_use", id="toolu_1", name="calculator", input={"expression": "1+1"}),
+    ]
+
+
+def test_thinking_blocks_saved_for_tool_use_turn():
+    core = SimpleNamespace()
+    client = FakeClient(_tool_use_response_blocks())
+    out_cfg = build_claude_output_config_for_effort("claude-opus-4-6", "high")
+    _text, calls = claude_chat_with_tools(
+        client, "claude-opus-4-6", MSGS, output_config=out_cfg, core=core
+    )
+    assert calls and calls[0]["id"] == "toolu_1"
+    saved = core._last_claude_content_blocks
+    assert saved is not None
+    assert saved[0]["type"] == "thinking"
+    assert saved[0]["signature"] == "sig-abc"
+    assert saved[1]["type"] == "tool_use"
+
+
+def test_thinking_without_tool_use_is_not_saved(monkeypatch):
+    from uagent.runtime import tool_discovery
+
+    # Isolate from native tool search, which preserves every block.
+    monkeypatch.setattr(
+        tool_discovery, "anthropic_messages_tool_search_variant", lambda *_a, **_k: None
+    )
+    core = SimpleNamespace()
+    client = FakeClient(
+        [Block("thinking", thinking="x", signature="s"), Block("text", text="hi")]
+    )
+    claude_chat_with_tools(client, "claude-opus-4-6", MSGS, core=core)
+    assert getattr(core, "_last_claude_content_blocks", None) is None
+
+
+def test_native_thinking_blocks_replayed_unchanged():
+    native = [
+        {"type": "thinking", "thinking": "plan", "signature": "sig-abc"},
+        {"type": "tool_use", "id": "toolu_1", "name": "calculator", "input": {}},
+    ]
+    msgs = [
+        {"role": "user", "content": "start"},
+        {
+            "role": "assistant",
+            "content": "<thinking>\nplan\n</thinking>\n",
+            "tool_calls": [
+                {
+                    "id": "toolu_1",
+                    "type": "function",
+                    "function": {"name": "calculator", "arguments": "{}"},
+                }
+            ],
+            "_anthropic_content_blocks": native,
+        },
+        {"role": "tool", "tool_call_id": "toolu_1", "content": "2"},
+    ]
+    client = FakeClient([Block("text", text="ok")])
+    claude_chat_with_tools(client, "claude-opus-4-6", msgs)
+    assistant = client.messages.calls[0]["messages"][1]
+    assert assistant["content"] == native
+
+
+def test_native_blocks_not_replayed_for_compatible_gateway():
+    native = [{"type": "thinking", "thinking": "plan", "signature": "sig-abc"}]
+    msgs = [
+        {"role": "user", "content": "start"},
+        {"role": "assistant", "content": "answer", "_anthropic_content_blocks": native},
+        {"role": "user", "content": "more"},
+    ]
+    client = FakeClient([Block("text", text="ok")])
+    claude_chat_with_tools(client, "some-model", msgs, provider="openrouter")
+    assistant = client.messages.calls[0]["messages"][1]
+    assert assistant["content"] == [{"type": "text", "text": "answer"}]
+
+
+# ---------------------------------------------------------------------------
+# stop_reason handling
+# ---------------------------------------------------------------------------
+
+
+def _client_with_stop(content, stop_reason):
+    client = FakeClient(content)
+    original = client.messages.create
+
+    def create(**kw):
+        resp = original(**kw)
+        resp.stop_reason = stop_reason
+        return resp
+
+    client.messages.create = create
+    return client
+
+
+def test_refusal_is_surfaced_instead_of_empty_text(capsys):
+    client = _client_with_stop([], "refusal")
+    text, calls = claude_chat_with_tools(client, "claude-opus-4-5", MSGS)
+    assert "refusal" in text
+    assert calls == []
+    assert "refusal" in capsys.readouterr().out
+
+
+def test_max_tokens_warns(capsys):
+    client = _client_with_stop([Block("text", text="partial")], "max_tokens")
+    text, _ = claude_chat_with_tools(client, "claude-opus-4-5", MSGS)
+    assert text == "partial"
+    assert "max_tokens" in capsys.readouterr().out

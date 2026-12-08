@@ -57,6 +57,22 @@ def _anthropic_block_to_dict(block: Any) -> dict[str, Any] | None:
     }
 
 
+_REASONING_BLOCK_TYPES = frozenset({"thinking", "redacted_thinking"})
+
+
+def _has_reasoning_blocks(blocks: Any) -> bool:
+    """True if any content block (dict or SDK object) is a thinking block."""
+    for block in blocks or []:
+        btype = (
+            block.get("type")
+            if isinstance(block, dict)
+            else getattr(block, "type", None)
+        )
+        if btype in _REASONING_BLOCK_TYPES:
+            return True
+    return False
+
+
 def _parse_claude_model(
     model_name: str,
 ) -> tuple[Optional[str], Optional[int], Optional[int]]:
@@ -482,10 +498,14 @@ def claude_chat_with_tools(
                 isinstance(native_blocks, list)
                 and native_blocks
                 and all(isinstance(block, dict) for block in native_blocks)
-                and messages_tool_search_active
+                and (
+                    messages_tool_search_active
+                    or (provider == "claude" and _has_reasoning_blocks(native_blocks))
+                )
             ):
                 # Messages endpoints require native blocks (including provider
-                # deferred-load state) to be replayed unchanged.
+                # deferred-load state and signed thinking blocks) to be
+                # replayed unchanged during tool-use turns.
                 new_content_blocks.extend(copy.deepcopy(native_blocks))
             else:
                 if content:
@@ -1146,7 +1166,13 @@ def claude_chat_with_tools(
     tool_calls_list: list[dict[str, Any]] = []
     thinking_text = ""
     _thinking_blocks = 0
-    if core is not None and messages_tool_search_active:
+    _response_blocks = getattr(response, "content", None) or []
+    _preserve_reasoning_blocks = (
+        provider == "claude"
+        and _has_reasoning_blocks(_response_blocks)
+        and any(getattr(b, "type", None) == "tool_use" for b in _response_blocks)
+    )
+    if core is not None and (messages_tool_search_active or _preserve_reasoning_blocks):
         raw_blocks = [
             serialized
             for block in (getattr(response, "content", None) or [])
@@ -1157,6 +1183,24 @@ def claude_chat_with_tools(
                 core._last_claude_content_blocks = raw_blocks
             except (AttributeError, TypeError):
                 pass
+    _stop_reason = getattr(response, "stop_reason", None)
+    _stop_notice = ""
+    if _stop_reason == "max_tokens":
+        _stop_notice = _(
+            "output truncated (stop_reason=max_tokens); raise UAGENT_MAX_TOKENS"
+        )
+    elif _stop_reason == "refusal":
+        _stop_notice = _("model refused to respond (stop_reason=refusal)")
+    elif _stop_reason == "pause_turn":
+        _stop_notice = _("turn paused by the server (stop_reason=pause_turn)")
+    if _stop_notice:
+        try:
+            if callable(on_output_config_fallback):
+                on_output_config_fallback("[Claude] " + _stop_notice)
+            else:
+                print("[Claude] " + _stop_notice)
+        except Exception:
+            pass
     _computer_tool_uses = [
         block
         for block in (getattr(response, "content", None) or [])
@@ -1236,6 +1280,10 @@ def claude_chat_with_tools(
     # 上位モジュールや会話履歴に思考プロセスを正しく伝播させる
     if thinking_text:
         assistant_text = f"<thinking>\n{thinking_text}\n</thinking>\n" + assistant_text
+
+    # A refusal carries no text; surface it instead of looping on an empty round.
+    if _stop_reason == "refusal" and not assistant_text.strip() and not tool_calls_list:
+        assistant_text = "[Claude] " + _stop_notice
 
     # Preserve the successfully completed API response's usage as a new
     # per-request snapshot. The fallback chat span maps it to standard GenAI
