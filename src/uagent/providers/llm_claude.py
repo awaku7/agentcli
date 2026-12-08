@@ -354,19 +354,28 @@ def _claude_adaptive_thinking_param(provider: str) -> dict[str, Any]:
     return param
 
 
-def _claude_stable_cache_control() -> dict[str, Any]:
-    """Build the cache_control directive for the stable Claude breakpoints.
+def _claude_layer_cache_control(*, system_layer: bool) -> dict[str, Any]:
+    """Build the cache_control directive for one stable Claude breakpoint.
 
-    The directive goes on the last tool definition and the system block.
-    These prefixes are written rarely and read on every turn, so the
-    1-hour cache is the default: UAGENT_CLAUDE_CACHE_TTL="5m" selects
-    the 5-minute ephemeral cache instead, and any other value keeps the
-    1-hour default. Longer-TTL breakpoints must precede shorter ones, so
-    the top-level automatic breakpoint stays at the 5-minute default.
+    The two stable breakpoints have different defaults because the layers
+    change at different rates: the tool set is rebuilt whenever tools are
+    loaded on demand, so its breakpoint defaults to the 5-minute cache,
+    while the system block changes rarely and defaults to the 1-hour
+    cache. UAGENT_CLAUDE_CACHE_TTL forces both layers ("5m" or "1h");
+    any other value keeps the per-layer defaults. Longer-TTL breakpoints
+    must precede shorter ones, so the top-level automatic breakpoint
+    stays at the 5-minute default.
     """
 
+    setting = (env_get("UAGENT_CLAUDE_CACHE_TTL") or "").strip().lower()
+    if setting == "1h":
+        one_hour = True
+    elif setting == "5m":
+        one_hour = False
+    else:
+        one_hour = system_layer
     directive: dict[str, Any] = {"type": "ephemeral"}
-    if (env_get("UAGENT_CLAUDE_CACHE_TTL") or "").strip().lower() != "5m":
+    if one_hour:
         directive["ttl"] = "1h"
     return directive
 
@@ -915,15 +924,19 @@ def claude_chat_with_tools(
     # gateways use their own cache policy and may reject this extension.
     # The stable breakpoints are the last regular (client-side) tool
     # definition and the system block; the tool_search server tool and the
-    # native computer tool never carry one. Both use the TTL selected by
-    # UAGENT_CLAUDE_CACHE_TTL (see _claude_stable_cache_control).
+    # native computer tool never carry one. Each uses the TTL selected by
+    # UAGENT_CLAUDE_CACHE_TTL (see _claude_layer_cache_control).
     if provider == "claude" and last_function_tool is not None:
-        last_function_tool["cache_control"] = _claude_stable_cache_control()
+        last_function_tool["cache_control"] = _claude_layer_cache_control(
+            system_layer=False
+        )
     system_blocks = []
     if system_content.strip():
         system_block = {"type": "text", "text": system_content.strip()}
         if provider == "claude":
-            system_block["cache_control"] = _claude_stable_cache_control()
+            system_block["cache_control"] = _claude_layer_cache_control(
+                system_layer=True
+            )
         system_blocks.append(system_block)
 
     # Normalize output_config (best-effort)
