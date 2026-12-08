@@ -900,7 +900,7 @@ def claude_chat_with_tools(
             }
         )
 
-    last_function_tool: dict[str, Any] | None = None
+    last_breakpoint_tool: dict[str, Any] | None = None
     for spec in _tool_specs_iter:
         fn = spec.get("function", {})
         name = fn.get("name", "")
@@ -915,19 +915,25 @@ def claude_chat_with_tools(
             anthropic_tool["input_examples"] = fn["input_examples"]
         if fn.get("strict") is not None:
             anthropic_tool["strict"] = fn["strict"]
-        if messages_tool_search_active and name not in eager_tool_names:
+        deferred = messages_tool_search_active and name not in eager_tool_names
+        if deferred:
             anthropic_tool["defer_loading"] = True
         anthropic_tools.append(anthropic_tool)
-        last_function_tool = anthropic_tool
+        if not deferred:
+            # A cache_control on a deferred tool is rejected by the API
+            # when tool search is active, so the breakpoint tracks the
+            # last non-deferred tool instead.
+            last_breakpoint_tool = anthropic_tool
 
     # Anthropic prompt-cache directives are provider-specific. Compatible
     # gateways use their own cache policy and may reject this extension.
-    # The stable breakpoints are the last regular (client-side) tool
-    # definition and the system block; the tool_search server tool and the
-    # native computer tool never carry one. Each uses the TTL selected by
-    # UAGENT_CLAUDE_CACHE_TTL (see _claude_layer_cache_control).
-    if provider == "claude" and last_function_tool is not None:
-        last_function_tool["cache_control"] = _claude_layer_cache_control(
+    # The stable breakpoints are the last non-deferred regular
+    # (client-side) tool definition and the system block; the tool_search
+    # server tool and the native computer tool never carry one. Each uses
+    # the TTL selected by UAGENT_CLAUDE_CACHE_TTL (see
+    # _claude_layer_cache_control).
+    if provider == "claude" and last_breakpoint_tool is not None:
+        last_breakpoint_tool["cache_control"] = _claude_layer_cache_control(
             system_layer=False
         )
     system_blocks = []

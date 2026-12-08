@@ -18,6 +18,7 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
+from uagent import tools as uag_tools  # noqa: E402
 from uagent.providers.llm_claude import (  # noqa: E402
     _ADAPTIVE_THINKING_MODELS,
     _claude_requires_adaptive_thinking,
@@ -671,6 +672,45 @@ def test_last_tool_definition_carries_breakpoint_for_claude(monkeypatch):
     assert "cache_control" not in tools[0]
     assert tools[-1]["cache_control"] == {"type": "ephemeral"}
     assert req["system"][0]["cache_control"] == {"type": "ephemeral", "ttl": "1h"}
+
+
+def test_breakpoint_skips_deferred_tools_with_tool_search(monkeypatch):
+    monkeypatch.setattr(
+        tool_discovery,
+        "anthropic_messages_tool_search_variant",
+        lambda *_args, **_kwargs: "regex",
+    )
+    # With tool search active the request inventory comes from
+    # get_tool_specs(); pin it so the deferred split is deterministic.
+    monkeypatch.setattr(
+        uag_tools,
+        "get_tool_specs",
+        lambda: [_function_spec(n) for n in ("alpha", "beta", "gamma", "delta")],
+    )
+    client = FakeClient([Block("text", text="ok")])
+    core = _core_with_tools("alpha", "beta")
+    claude_chat_with_tools(client, "claude-opus-4-5", _CACHE_MSGS, core=core)
+    req = client.messages.calls[0]
+    server_tools = [
+        t
+        for t in req["tools"]
+        if str(t.get("type", "")).startswith("tool_search_tool_")
+    ]
+    assert len(server_tools) == 1
+    assert "cache_control" not in server_tools[0]
+    fn_tools = [t for t in req["tools"] if "input_schema" in t]
+    assert [t["name"] for t in fn_tools] == ["alpha", "beta", "gamma", "delta"]
+    # The trailing tools are deferred; a cache_control on a deferred tool
+    # would be rejected, so exactly one breakpoint exists and it sits on
+    # the last non-deferred tool.
+    assert fn_tools[-1].get("defer_loading") is True
+    assert "cache_control" not in fn_tools[-1]
+    marked = [t for t in fn_tools if "cache_control" in t]
+    assert len(marked) == 1
+    assert marked[0].get("defer_loading") is not True
+    assert marked[0]["cache_control"] == {"type": "ephemeral"}
+    tail = fn_tools[fn_tools.index(marked[0]) + 1 :]
+    assert all(t.get("defer_loading") is True for t in tail)
 
 
 def test_breakpoints_not_sent_to_gateways(monkeypatch):
