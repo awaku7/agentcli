@@ -18,12 +18,15 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
+from uagent import tools as uag_tools  # noqa: E402
 from uagent.providers.llm_claude import (  # noqa: E402
     _ADAPTIVE_THINKING_MODELS,
     _claude_requires_adaptive_thinking,
+    _claude_stable_cache_control,
     build_claude_output_config_for_effort,
     claude_chat_with_tools,
 )
+from uagent.runtime import tool_discovery  # noqa: E402
 
 ENABLED_REJECT_ERR = (
     "Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', "
@@ -590,3 +593,165 @@ def test_cache_control_rejection_retries_without_it():
     assert text == "ok"
     assert len(calls) == 2
     assert "cache_control" not in calls[1]
+
+
+# ---------------------------------------------------------------------------
+# Stable cache breakpoints (last tool definition + system) and TTL setting
+# ---------------------------------------------------------------------------
+
+
+def _function_spec(name):
+    return {
+        "type": "function",
+        "function": {
+            "name": name,
+            "description": f"{name} tool",
+            "parameters": {"type": "object", "properties": {}},
+        },
+    }
+
+
+def _core_with_tools(*names):
+    return SimpleNamespace(context_tool_specs=[_function_spec(n) for n in names])
+
+
+def _no_tool_search(monkeypatch):
+    monkeypatch.setattr(
+        tool_discovery,
+        "anthropic_messages_tool_search_variant",
+        lambda *_args, **_kwargs: None,
+    )
+
+
+_CACHE_MSGS = [
+    {"role": "system", "content": "You are a test agent."},
+    {"role": "user", "content": "hello"},
+]
+
+
+def test_stable_cache_control_defaults_to_1h(monkeypatch):
+    monkeypatch.delenv("UAGENT_CLAUDE_CACHE_TTL", raising=False)
+    assert _claude_stable_cache_control() == {"type": "ephemeral", "ttl": "1h"}
+
+
+@pytest.mark.parametrize("value", ["1h", "bogus", "2h", ""])
+def test_stable_cache_control_non_5m_values_keep_1h(monkeypatch, value):
+    monkeypatch.setenv("UAGENT_CLAUDE_CACHE_TTL", value)
+    assert _claude_stable_cache_control() == {"type": "ephemeral", "ttl": "1h"}
+
+
+def test_stable_cache_control_5m(monkeypatch):
+    monkeypatch.setenv("UAGENT_CLAUDE_CACHE_TTL", "5m")
+    assert _claude_stable_cache_control() == {"type": "ephemeral"}
+
+
+def test_last_tool_definition_carries_breakpoint_for_claude(monkeypatch):
+    _no_tool_search(monkeypatch)
+    client = FakeClient([Block("text", text="ok")])
+    core = _core_with_tools("alpha", "beta")
+    claude_chat_with_tools(client, "claude-opus-4-5", _CACHE_MSGS, core=core)
+    req = client.messages.calls[0]
+    tools = req["tools"]
+    assert [t["name"] for t in tools] == ["alpha", "beta"]
+    assert "cache_control" not in tools[0]
+    assert tools[-1]["cache_control"] == {"type": "ephemeral", "ttl": "1h"}
+    assert req["system"][0]["cache_control"] == {"type": "ephemeral", "ttl": "1h"}
+
+
+def test_breakpoint_skips_deferred_tools_with_tool_search(monkeypatch):
+    monkeypatch.setattr(
+        tool_discovery,
+        "anthropic_messages_tool_search_variant",
+        lambda *_args, **_kwargs: "regex",
+    )
+    # With tool search active the request inventory comes from
+    # get_tool_specs(); pin it so the deferred split is deterministic.
+    monkeypatch.setattr(
+        uag_tools,
+        "get_tool_specs",
+        lambda: [_function_spec(n) for n in ("alpha", "beta", "gamma", "delta")],
+    )
+    client = FakeClient([Block("text", text="ok")])
+    core = _core_with_tools("alpha", "beta")
+    claude_chat_with_tools(client, "claude-opus-4-5", _CACHE_MSGS, core=core)
+    req = client.messages.calls[0]
+    server_tools = [
+        t
+        for t in req["tools"]
+        if str(t.get("type", "")).startswith("tool_search_tool_")
+    ]
+    assert len(server_tools) == 1
+    assert "cache_control" not in server_tools[0]
+    fn_tools = [t for t in req["tools"] if "input_schema" in t]
+    assert [t["name"] for t in fn_tools] == ["alpha", "beta", "gamma", "delta"]
+    # The trailing tools are deferred; a cache_control on a deferred tool
+    # would be rejected, so exactly one breakpoint exists and it sits on
+    # the last non-deferred tool.
+    assert fn_tools[-1].get("defer_loading") is True
+    assert "cache_control" not in fn_tools[-1]
+    marked = [t for t in fn_tools if "cache_control" in t]
+    assert len(marked) == 1
+    assert marked[0].get("defer_loading") is not True
+    assert marked[0]["cache_control"] == {"type": "ephemeral", "ttl": "1h"}
+    tail = fn_tools[fn_tools.index(marked[0]) + 1 :]
+    assert all(t.get("defer_loading") is True for t in tail)
+
+
+def test_breakpoints_not_sent_to_gateways(monkeypatch):
+    _no_tool_search(monkeypatch)
+    client = FakeClient([Block("text", text="ok")])
+    core = _core_with_tools("alpha", "beta")
+    claude_chat_with_tools(
+        client, "some-model", _CACHE_MSGS, provider="openrouter", core=core
+    )
+    req = client.messages.calls[0]
+    assert all("cache_control" not in t for t in req["tools"])
+    assert all("cache_control" not in b for b in req["system"])
+
+
+def test_first_user_message_blocks_have_no_cache_control(monkeypatch):
+    _no_tool_search(monkeypatch)
+    msgs = [
+        {"role": "system", "content": "You are a test agent."},
+        {
+            "role": "user",
+            "content": [
+                {"type": "text", "text": "first part"},
+                {"type": "text", "text": "second part"},
+            ],
+        },
+        {"role": "assistant", "content": "answer"},
+        {"role": "user", "content": "follow-up"},
+    ]
+    client = FakeClient([Block("text", text="ok")])
+    claude_chat_with_tools(client, "claude-opus-4-5", msgs, core=_core_with_tools())
+    req = client.messages.calls[0]
+    for message in req["messages"]:
+        for block in message["content"]:
+            assert "cache_control" not in block
+
+
+def test_cache_ttl_default_1h_applies_to_tools_and_system_only(monkeypatch):
+    _no_tool_search(monkeypatch)
+    monkeypatch.delenv("UAGENT_CLAUDE_CACHE_TTL", raising=False)
+    client = FakeClient([Block("text", text="ok")])
+    core = _core_with_tools("alpha", "beta")
+    claude_chat_with_tools(client, "claude-opus-4-5", _CACHE_MSGS, core=core)
+    req = client.messages.calls[0]
+    expected = {"type": "ephemeral", "ttl": "1h"}
+    assert req["tools"][-1]["cache_control"] == expected
+    assert req["system"][0]["cache_control"] == expected
+    # The top-level automatic breakpoint always stays at the 5-minute default.
+    assert req["cache_control"] == {"type": "ephemeral"}
+
+
+def test_cache_ttl_5m_opts_stable_breakpoints_back(monkeypatch):
+    _no_tool_search(monkeypatch)
+    monkeypatch.setenv("UAGENT_CLAUDE_CACHE_TTL", "5m")
+    client = FakeClient([Block("text", text="ok")])
+    core = _core_with_tools("alpha", "beta")
+    claude_chat_with_tools(client, "claude-opus-4-5", _CACHE_MSGS, core=core)
+    req = client.messages.calls[0]
+    assert req["tools"][-1]["cache_control"] == {"type": "ephemeral"}
+    assert req["system"][0]["cache_control"] == {"type": "ephemeral"}
+    assert req["cache_control"] == {"type": "ephemeral"}

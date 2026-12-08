@@ -354,6 +354,26 @@ def _claude_adaptive_thinking_param(provider: str) -> dict[str, Any]:
     return param
 
 
+def _claude_stable_cache_control() -> dict[str, Any]:
+    """Build the cache_control directive for the stable Claude breakpoints.
+
+    The directive goes on the last non-deferred tool definition and the
+    system block. Both layers share the 1-hour cache by default: with
+    server-side tool search the tool definitions are sent as one fixed
+    set, so the prefix is stable, and the longer lifetime covers pauses
+    over 5 minutes in interactive sessions. The layers must share one
+    TTL because a longer-TTL breakpoint may not follow a shorter one.
+    UAGENT_CLAUDE_CACHE_TTL="5m" selects the 5-minute ephemeral cache
+    instead; any other value keeps the 1-hour default. The top-level
+    automatic breakpoint stays at the 5-minute default.
+    """
+
+    directive: dict[str, Any] = {"type": "ephemeral"}
+    if (env_get("UAGENT_CLAUDE_CACHE_TTL") or "").strip().lower() != "5m":
+        directive["ttl"] = "1h"
+    return directive
+
+
 def _messages_create_accepts(client: Any, name: str) -> bool:
     """True if ``client.messages.create`` accepts the keyword ``name``.
 
@@ -874,6 +894,7 @@ def claude_chat_with_tools(
             }
         )
 
+    last_breakpoint_tool: dict[str, Any] | None = None
     for spec in _tool_specs_iter:
         fn = spec.get("function", {})
         name = fn.get("name", "")
@@ -888,30 +909,31 @@ def claude_chat_with_tools(
             anthropic_tool["input_examples"] = fn["input_examples"]
         if fn.get("strict") is not None:
             anthropic_tool["strict"] = fn["strict"]
-        if messages_tool_search_active and name not in eager_tool_names:
+        deferred = messages_tool_search_active and name not in eager_tool_names
+        if deferred:
             anthropic_tool["defer_loading"] = True
         anthropic_tools.append(anthropic_tool)
+        if not deferred:
+            # A cache_control on a deferred tool is rejected by the API
+            # when tool search is active, so the breakpoint tracks the
+            # last non-deferred tool instead.
+            last_breakpoint_tool = anthropic_tool
 
     # Anthropic prompt-cache directives are provider-specific. Compatible
     # gateways use their own cache policy and may reject this extension.
+    # The stable breakpoints are the last non-deferred regular
+    # (client-side) tool definition and the system block; the tool_search
+    # server tool and the native computer tool never carry one. Each uses
+    # the TTL selected by UAGENT_CLAUDE_CACHE_TTL (see
+    # _claude_stable_cache_control).
+    if provider == "claude" and last_breakpoint_tool is not None:
+        last_breakpoint_tool["cache_control"] = _claude_stable_cache_control()
     system_blocks = []
     if system_content.strip():
         system_block = {"type": "text", "text": system_content.strip()}
         if provider == "claude":
-            system_block["cache_control"] = {"type": "ephemeral"}
+            system_block["cache_control"] = _claude_stable_cache_control()
         system_blocks.append(system_block)
-
-    # The cache directive is only supported on the direct Anthropic route.
-    first_user_msg = next((m for m in anthropic_messages if m["role"] == "user"), None)
-    if (
-        provider == "claude"
-        and first_user_msg
-        and isinstance(first_user_msg["content"], list)
-    ):
-        for block in first_user_msg["content"]:
-            if block.get("type") == "text":
-                block["cache_control"] = {"type": "ephemeral"}
-                break
 
     # Normalize output_config (best-effort)
     out_cfg = None
@@ -1069,7 +1091,10 @@ def claude_chat_with_tools(
     # Automatic prompt caching: a single top-level cache_control moves the
     # breakpoint to the last cacheable block each request, so the growing
     # conversation (not only system/tools) is read from cache. Explicit
-    # breakpoints on system and the first user message are kept (max 4 slots).
+    # breakpoints on the last tool definition and the system block are kept
+    # (max 4 slots). This breakpoint always stays at the 5-minute default:
+    # the stable breakpoints may carry the 1-hour TTL, and longer-TTL
+    # entries must precede shorter ones.
     if provider == "claude":
         if _messages_create_accepts(client, "cache_control"):
             req_kwargs["cache_control"] = {"type": "ephemeral"}
