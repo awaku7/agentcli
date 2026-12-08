@@ -127,7 +127,7 @@ def test_fable5_sends_adaptive_first_request(capsys):
     # Exactly one API call: no 400 round-trip.
     assert len(client.messages.calls) == 1
     req = client.messages.calls[0]
-    assert req["thinking"] == {"type": "adaptive"}
+    assert req["thinking"] == {"type": "adaptive", "display": "summarized"}
     assert req["output_config"] == {"effort": "high"}
     assert "temperature" not in req
 
@@ -136,15 +136,15 @@ def test_haiku_5_5_uses_llmcapa_effort_and_adaptive_thinking():
     model = "claude-haiku-5-5"
     assert _claude_requires_adaptive_thinking(model) is True
     out_cfg = build_claude_output_config_for_effort(model, "xhigh")
-    assert out_cfg == {"effort": "max"}
+    assert out_cfg == {"effort": "xhigh"}
 
     client = FakeClient([Block("text", text="ok")], reject_enabled=True)
     text, _ = claude_chat_with_tools(client, model, MSGS, output_config=out_cfg)
     assert text == "ok"
     assert len(client.messages.calls) == 1
     req = client.messages.calls[0]
-    assert req["thinking"] == {"type": "adaptive"}
-    assert req["output_config"] == {"effort": "max"}
+    assert req["thinking"] == {"type": "adaptive", "display": "summarized"}
+    assert req["output_config"] == {"effort": "xhigh"}
 
 
 def test_legacy_modern_model_sends_enabled_budget():
@@ -211,7 +211,10 @@ def test_enabled_rejected_falls_back_to_adaptive_and_memoizes():
     # Two calls: enabled (400) then adaptive (success).
     assert len(client.messages.calls) == 2
     assert client.messages.calls[0]["thinking"]["type"] == "enabled"
-    assert client.messages.calls[1]["thinking"] == {"type": "adaptive"}
+    assert client.messages.calls[1]["thinking"] == {
+        "type": "adaptive",
+        "display": "summarized",
+    }
     assert client.messages.calls[1]["output_config"] == {"effort": "high"}
     # Model is memoized for the rest of the session.
     assert model in _ADAPTIVE_THINKING_MODELS
@@ -220,7 +223,10 @@ def test_enabled_rejected_falls_back_to_adaptive_and_memoizes():
     client2 = FakeClient(content, reject_enabled=True)
     claude_chat_with_tools(client2, model, MSGS, output_config=out_cfg)
     assert len(client2.messages.calls) == 1
-    assert client2.messages.calls[0]["thinking"] == {"type": "adaptive"}
+    assert client2.messages.calls[0]["thinking"] == {
+        "type": "adaptive",
+        "display": "summarized",
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -335,3 +341,83 @@ def test_claude_retry_only_records_final_successful_usage() -> None:
     assert len(client.messages.calls) == 2
     assert core._last_responses_usage["input_tokens"] == 62
     assert core._last_responses_usage["cache_read_input_tokens"] == 50
+
+
+# ---------------------------------------------------------------------------
+# Effort level mapping (documented support, independent of llmcapa catalog)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("model", "effort", "expected"),
+    [
+        ("claude-opus-4-6", "xhigh", "max"),
+        ("claude-sonnet-4-6", "xhigh", "max"),
+        ("claude-opus-4-7", "xhigh", "xhigh"),
+        ("claude-sonnet-5-5", "xhigh", "xhigh"),
+        ("claude-haiku-5-5", "xhigh", "xhigh"),
+        ("claude-opus-5-5", "xhigh", "xhigh"),
+        ("claude-opus-5-5", "max", "max"),
+        ("claude-opus-4-5", "xhigh", "high"),
+    ],
+)
+def test_effort_mapping_follows_documented_support(
+    model, effort, expected, monkeypatch
+):
+    from uagent.providers import llm_claude
+
+    # Simulate an empty/stale llmcapa catalog.
+    monkeypatch.setattr(llm_claude, "_claude_catalog_effort_levels", lambda _m: set())
+    out_cfg = build_claude_output_config_for_effort(model, effort)
+    assert out_cfg == {"effort": expected}
+
+
+def test_haiku_5_effort_supported_without_catalog(monkeypatch):
+    from uagent.providers import llm_claude
+
+    monkeypatch.setattr(llm_claude, "_claude_catalog_effort_levels", lambda _m: set())
+    monkeypatch.setattr(
+        "uagent.llmcapa_util.get_capability", lambda *_a, **_k: None, raising=False
+    )
+    assert llm_claude._claude_supports_effort("claude-haiku-5-5") is True
+
+
+def test_claude5_does_not_send_temperature(monkeypatch):
+    monkeypatch.setenv("UAGENT_CLAUDE_TEMPERATURE", "0.2")
+    client = FakeClient([Block("text", text="ok")])
+    claude_chat_with_tools(client, "claude-opus-5-5", MSGS)
+    assert "temperature" not in client.messages.calls[0]
+
+
+def test_compatible_gateway_adaptive_has_no_display():
+    from uagent.providers import llm_claude
+
+    assert llm_claude._claude_adaptive_thinking_param("openrouter") == {
+        "type": "adaptive"
+    }
+
+
+def test_tool_result_blocks_precede_user_text():
+    client = FakeClient([Block("text", text="ok")])
+    msgs = [
+        {"role": "user", "content": "start"},
+        {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+                {
+                    "id": "t1",
+                    "type": "function",
+                    "function": {"name": "calculator", "arguments": "{}"},
+                }
+            ],
+        },
+        {"role": "tool", "tool_call_id": "t1", "content": "42"},
+        {"role": "user", "content": "next"},
+    ]
+    claude_chat_with_tools(client, "claude-opus-4-5", msgs)
+    last = client.messages.calls[0]["messages"][-1]
+    assert last["role"] == "user"
+    assert last["content"][0]["type"] == "tool_result"
+    assert last["content"][-1]["type"] == "text"
+

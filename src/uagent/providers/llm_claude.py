@@ -146,25 +146,64 @@ def _claude_requires_adaptive_thinking(model_name: str) -> bool:
     return False
 
 
-def _claude_supports_max_effort(model_name: str) -> bool:
-    """Check if model supports "max" effort using llmcapa data."""
+def _claude_doc_effort_levels(model_name: str) -> set[str]:
+    """Effort levels per the Anthropic effort documentation (fallback data).
+
+    - max:   Opus 4.6+, Sonnet 4.6+, Haiku 5.5+, Fable/Mythos
+    - xhigh: Opus 4.7+, Sonnet 5+, Haiku 5.5+, Fable/Mythos
+    """
+
+    fam, major, minor = _parse_claude_model(model_name)
+    if fam is None or major is None:
+        return set()
+    ver = (major, minor or 0)
+    levels: set[str] = set()
+    if fam == "fable":
+        return {"max", "xhigh"}
+    if fam == "opus":
+        if ver >= (4, 6):
+            levels.add("max")
+        if ver >= (4, 7):
+            levels.add("xhigh")
+    elif fam == "sonnet":
+        if ver >= (4, 6):
+            levels.add("max")
+        if major >= 5:
+            levels.add("xhigh")
+    elif fam == "haiku":
+        if major >= 5:
+            levels.update({"max", "xhigh"})
+    return levels
+
+
+def _claude_catalog_effort_levels(model_name: str) -> set[str]:
+    """Effort levels advertised by llmcapa (may be stale or empty)."""
 
     try:
         from uagent.llmcapa_util import get_capability, current_provider
 
         cap = get_capability(model_name, current_provider() or None)
         if cap is not None and getattr(cap, "supports_reasoning_effort", False):
-            return "max" in (cap.get_reasoning_effort_values() or [])
+            return {str(v) for v in (cap.get_reasoning_effort_values() or [])}
     except Exception:
         pass
+    return set()
 
-    # Fallback: hardcoded check
-    fam, major, minor = _parse_claude_model(model_name)
-    if fam != "opus":
-        return False
-    if major is None or minor is None:
-        return False
-    return (major, minor) >= (4, 6)
+
+def _claude_supports_max_effort(model_name: str) -> bool:
+    """True if the model accepts effort "max" (llmcapa or documented support)."""
+
+    return "max" in (
+        _claude_catalog_effort_levels(model_name) | _claude_doc_effort_levels(model_name)
+    )
+
+
+def _claude_supports_xhigh_effort(model_name: str) -> bool:
+    """True if the model accepts effort "xhigh" (llmcapa or documented support)."""
+
+    return "xhigh" in (
+        _claude_catalog_effort_levels(model_name) | _claude_doc_effort_levels(model_name)
+    )
 
 
 def _claude_supports_effort(model_name: str) -> bool:
@@ -203,6 +242,8 @@ def _claude_supports_effort(model_name: str) -> bool:
         return (major, minor) >= (4, 5)
     if fam == "sonnet":
         return (major, minor) >= (4, 6)
+    if fam == "haiku" and major >= 5:
+        return True
     if major == 3 and minor >= 7:
         return True
     return False
@@ -260,26 +301,8 @@ def build_claude_output_config_for_effort(
     if not supports_effort:
         return None
 
-    try:
-        from uagent.llmcapa_util import get_capability, current_provider
-
-        cap = get_capability(model_name, current_provider() or None)
-        if cap is not None and getattr(cap, "supports_reasoning_effort", False):
-            valid = cap.get_reasoning_effort_values() or []
-            if e in valid:
-                # Map xhigh/max based on model support
-                if e in ("xhigh", "max"):
-                    if _claude_supports_max_effort(model_name):
-                        return {"effort": "max"}
-                    return {"effort": "high"}
-                # For other values, map minimal->low, otherwise pass through
-                if e == "minimal":
-                    return {"effort": "low"}
-                return {"effort": e}
-    except Exception:
-        pass
-
-    # Fallback: hardcoded mapping
+    # Map UAG levels (minimal|low|medium|high|xhigh) to Anthropic levels
+    # (low|medium|high|xhigh|max). Pass xhigh through only where supported.
     if e in ("minimal", "low"):
         return {"effort": "low"}
     if e == "medium":
@@ -287,10 +310,37 @@ def build_claude_output_config_for_effort(
     if e == "high":
         return {"effort": "high"}
     if e == "xhigh":
+        if _claude_supports_xhigh_effort(model_name):
+            return {"effort": "xhigh"}
+        if _claude_supports_max_effort(model_name):
+            return {"effort": "max"}
+        return {"effort": "high"}
+    if e == "max":
         if _claude_supports_max_effort(model_name):
             return {"effort": "max"}
         return {"effort": "high"}
     return None
+
+
+def _claude_adaptive_thinking_param(provider: str) -> dict[str, Any]:
+    """Build thinking={"type": "adaptive"} for the request.
+
+    Claude 5+ defaults to display="omitted" (empty thinking text). Request the
+    summarized form on the direct Anthropic route so reasoning can be shown.
+    Compatible gateways may reject the extra field, so it is not sent there.
+    """
+
+    param: dict[str, Any] = {"type": "adaptive"}
+    if provider == "claude":
+        param["display"] = "summarized"
+    return param
+
+
+def _claude_rejects_sampling_params(model_name: str) -> bool:
+    """Claude 5+ / Fable reject temperature (API 2026-10-21 and later)."""
+
+    fam, major, _minor = _parse_claude_model(model_name)
+    return fam == "fable" or (major is not None and major >= 5)
 
 
 def claude_chat_with_tools(
@@ -632,6 +682,22 @@ def claude_chat_with_tools(
                     {"role": new_role, "content": new_content_blocks}
                 )
 
+    # Messages API: tool_result blocks must come first in a user message.
+    # Merging consecutive same-role messages can place text before them.
+    for _msg in anthropic_messages:
+        if _msg.get("role") != "user" or not isinstance(_msg.get("content"), list):
+            continue
+        _blocks = _msg["content"]
+        _results = [
+            b for b in _blocks if isinstance(b, dict) and b.get("type") == "tool_result"
+        ]
+        if _results and len(_results) != len(_blocks):
+            _msg["content"] = _results + [
+                b
+                for b in _blocks
+                if not (isinstance(b, dict) and b.get("type") == "tool_result")
+            ]
+
     anthropic_tools = []
     native_tool = None
     if send_tools:
@@ -869,7 +935,7 @@ def claude_chat_with_tools(
         # Newer models (Fable 5+ / Claude 5+) reject thinking.type=enabled.
         # Send thinking.type=adaptive and keep output_config.effort.
         use_adaptive_thinking = True
-        thinking_param: dict[str, Any] = {"type": "adaptive"}
+        thinking_param: dict[str, Any] = _claude_adaptive_thinking_param(provider)
         claude_temp = None
     elif is_modern_claude and out_cfg is not None:
         eff = out_cfg.get("effort", "medium")
@@ -901,7 +967,12 @@ def claude_chat_with_tools(
     }
     # If output_config (thinking/effort) is used, temperature must be omitted.
     # Otherwise, only set temperature if explicitly configured.
-    if claude_temp is not None and out_cfg is None and thinking_param is None:
+    if (
+        claude_temp is not None
+        and out_cfg is None
+        and thinking_param is None
+        and not _claude_rejects_sampling_params(model_name)
+    ):
         req_kwargs["temperature"] = claude_temp
 
     if system_blocks:
@@ -1014,7 +1085,7 @@ def claude_chat_with_tools(
                         print(fb_msg)
                 except Exception:
                     pass
-                req_kwargs["thinking"] = {"type": "adaptive"}
+                req_kwargs["thinking"] = _claude_adaptive_thinking_param(provider)
                 if out_cfg is not None:
                     req_kwargs["output_config"] = out_cfg
                 try:
