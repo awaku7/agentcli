@@ -358,14 +358,15 @@ def _claude_stable_cache_control() -> dict[str, Any]:
     """Build the cache_control directive for the stable Claude breakpoints.
 
     The directive goes on the last tool definition and the system block.
-    UAGENT_CLAUDE_CACHE_TTL selects the TTL: "1h" uses the 1-hour cache,
-    "5m" (the default) and any other value keep the 5-minute ephemeral
-    cache. Longer-TTL breakpoints must precede shorter ones, so the
-    top-level automatic breakpoint stays at the 5-minute default.
+    These prefixes are written rarely and read on every turn, so the
+    1-hour cache is the default: UAGENT_CLAUDE_CACHE_TTL="5m" selects
+    the 5-minute ephemeral cache instead, and any other value keeps the
+    1-hour default. Longer-TTL breakpoints must precede shorter ones, so
+    the top-level automatic breakpoint stays at the 5-minute default.
     """
 
     directive: dict[str, Any] = {"type": "ephemeral"}
-    if (env_get("UAGENT_CLAUDE_CACHE_TTL") or "").strip().lower() == "1h":
+    if (env_get("UAGENT_CLAUDE_CACHE_TTL") or "").strip().lower() != "5m":
         directive["ttl"] = "1h"
     return directive
 
