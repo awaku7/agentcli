@@ -51,7 +51,7 @@ decision-laya = [
 providers = [
     "openai>=2.45.0",
     "lmstudio>=1.5.0",
-    "anthropic>=0.116.0",
+    "anthropic>=2.0.0",
     "google-genai[httpx]>=3.6.1,<4",
     "xai-sdk>=1.17.0",
     "openrouter",
@@ -140,7 +140,7 @@ test = [
     "tree-sitter-language-pack==1.25.0",
     "httpx>=0.28.1",
     "openai>=2.45.0",
-    "anthropic>=0.116.0",
+    "anthropic>=2.0.0",
     "pytest",
     "pygments",
     "pdfplumber",
