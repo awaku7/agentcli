@@ -64,6 +64,7 @@ def default_decision_provider_for_llm(provider: Any) -> str | None:
     normalized = str(provider or "").strip().lower()
     return {
         "openai": "openai",
+        "alibaba": "alibaba",
         "gemini": "google",
         "google": "google",
     }.get(normalized)

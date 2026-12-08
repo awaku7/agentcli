@@ -633,7 +633,9 @@ Key modules:
   - `settings.py` resolves `--decision-provider` > `UAGENT_DECISION_PROVIDER` >
     the main-provider default > `none` consistently across CLI/GUI/Web/A2A.
     OpenAI defaults to its Decisions API (`gpt-6-luna`); Gemini defaults to
-    Google's Decisions API (`gemini-decision-1`). `auto` routes catalogued
+    Google's Decisions API (`gemini-decision-1`); Alibaba Cloud/Qwen defaults to
+    the Alibaba System One adapter, which requires its workspace ID and API key.
+    `UAGENT_DECISION_PROVIDER` can explicitly override these defaults. `auto` routes catalogued
     models using `UAGENT_DECISION_MODEL` and optional
     `UAGENT_DECISION_MODEL_PROVIDER`. Azure uses the Microsoft Foundry
     `Microsoft-Decision-1.1` model through `auto`; setup asks for the Foundry

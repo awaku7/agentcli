@@ -50,6 +50,13 @@ def test_openai_main_provider_selects_openai_decision_provider_by_default():
     assert settings.enabled is True
 
 
+def test_alibaba_main_provider_selects_alibaba_decision_provider_by_default():
+    settings = resolve_decision_settings(environ={"UAGENT_PROVIDER": "alibaba"})
+
+    assert settings == DecisionSettings(provider="alibaba", source="provider_default")
+    assert settings.enabled is True
+
+
 def test_vllm_decision_provider_resolves_from_environment():
     settings = resolve_decision_settings(environ={"UAGENT_DECISION_PROVIDER": "vllm"})
 
