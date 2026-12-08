@@ -535,3 +535,19 @@ def test_max_tokens_warns(capsys):
     text, _ = claude_chat_with_tools(client, "claude-opus-4-5", MSGS)
     assert text == "partial"
     assert "max_tokens" in capsys.readouterr().out
+
+
+def test_temperature_dropped_when_sdk_has_no_sampling_params(monkeypatch):
+    """anthropic 2.x create() has no temperature parameter."""
+    monkeypatch.setenv("UAGENT_CLAUDE_TEMPERATURE", "0.2")
+
+    calls: list[dict] = []
+
+    def create(*, model, max_tokens, messages, system=None, tools=None, thinking=None):
+        calls.append({"model": model, "thinking": thinking})
+        return FakeResponse([Block("text", text="ok")])
+
+    client = SimpleNamespace(messages=SimpleNamespace(create=create))
+    text, _ = claude_chat_with_tools(client, "claude-opus-4-5", MSGS)
+    assert text == "ok"
+    assert len(calls) == 1

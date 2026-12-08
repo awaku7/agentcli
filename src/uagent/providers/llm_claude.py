@@ -354,6 +354,23 @@ def _claude_adaptive_thinking_param(provider: str) -> dict[str, Any]:
     return param
 
 
+def _messages_create_accepts(client: Any, name: str) -> bool:
+    """True if ``client.messages.create`` accepts the keyword ``name``.
+
+    anthropic 2.x removed temperature/top_p/top_k from the SDK. Unknown
+    signatures (mocks, wrappers) are treated as accepting everything.
+    """
+    try:
+        import inspect
+
+        params = inspect.signature(client.messages.create).parameters
+    except (AttributeError, TypeError, ValueError):
+        return True
+    if name in params:
+        return True
+    return any(p.kind is inspect.Parameter.VAR_KEYWORD for p in params.values())
+
+
 def _claude_rejects_sampling_params(model_name: str) -> bool:
     """Claude 5+ / Fable reject temperature (API 2026-10-21 and later)."""
 
@@ -1048,6 +1065,12 @@ def claude_chat_with_tools(
                     print(msg)
             except Exception:
                 pass
+
+    if "temperature" in req_kwargs and not _messages_create_accepts(
+        client, "temperature"
+    ):
+        # SDK 2.x / API 2026-10-21 no longer have sampling parameters.
+        req_kwargs.pop("temperature", None)
 
     try:
         response = client.messages.create(**req_kwargs)

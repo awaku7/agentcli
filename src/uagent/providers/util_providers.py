@@ -862,36 +862,88 @@ def iter_vertexai_stream_with_region_fallback(
             )
 
 
+def _construct_anthropic_client(anthropic_cls: Any, **base_kwargs: Any) -> Any:
+    """Create an Anthropic client with UAG's timeout and TLS settings.
+
+    anthropic 1.x accepts standard ``httpx`` objects; anthropic 2.x rejects them
+    and requires ``httpx2`` objects. Try the httpx objects first, then the
+    httpx2 equivalents, and only then fall back to SDK defaults so the timeout
+    and ``UAGENT_SSL_VERIFY`` settings are not silently dropped.
+    """
+    timeout = make_httpx_timeout()
+    http_client = make_httpx_client(timeout=timeout)
+    kwargs = dict(base_kwargs)
+    if timeout is not None:
+        kwargs["timeout"] = timeout
+    if http_client is not None:
+        kwargs["http_client"] = http_client
+    try:
+        return anthropic_cls(**kwargs)
+    except TypeError:
+        pass
+    if http_client is not None:
+        try:
+            http_client.close()
+        except Exception:
+            pass
+
+    try:
+        import httpx2  # type: ignore[import-not-found]
+    except Exception:
+        httpx2 = None
+    if httpx2 is not None and (timeout is not None or http_client is not None):
+        kwargs = dict(base_kwargs)
+        timeout2 = None
+        if timeout is not None:
+            timeout2 = httpx2.Timeout(
+                connect=getattr(timeout, "connect", None),
+                read=getattr(timeout, "read", None),
+                write=getattr(timeout, "write", None),
+                pool=getattr(timeout, "pool", None),
+            )
+            kwargs["timeout"] = timeout2
+        client_kwargs: dict[str, Any] = {}
+        if timeout2 is not None:
+            client_kwargs["timeout"] = timeout2
+        if is_ssl_verify_disabled():
+            client_kwargs["verify"] = False
+        try:
+            kwargs["http_client"] = httpx2.Client(**client_kwargs)
+            return anthropic_cls(**kwargs)
+        except TypeError:
+            pass
+
+    # Last resort: older SDKs without http_client/timeout support.
+    kwargs = dict(base_kwargs)
+    if timeout is not None:
+        try:
+            return anthropic_cls(**kwargs, timeout=timeout)
+        except TypeError:
+            pass
+    try:
+        return anthropic_cls(**kwargs)
+    except TypeError:
+        kwargs.pop("default_headers", None)
+        return anthropic_cls(**kwargs)
+
+
 def _make_anthropic_messages_client(
     *, api_key: str, base_url: str, default_headers: dict[str, str] | None = None
 ) -> Any:
     """Create the Anthropic SDK client used by compatible Messages gateways."""
     from anthropic import Anthropic
 
-    timeout = make_httpx_timeout()
-    http_client = make_httpx_client(timeout=timeout)
+    # anthropic 2.x sends the key as ``Authorization: Bearer``; 1.x sent
+    # ``X-Api-Key``. Third-party gateways may accept only one of them, so send
+    # the key in X-Api-Key explicitly to keep behavior identical across SDKs.
+    headers = {"X-Api-Key": api_key}
+    headers.update(default_headers or {})
     kwargs: dict[str, Any] = {
         "api_key": api_key,
         "base_url": base_url,
+        "default_headers": headers,
     }
-    if timeout is not None:
-        kwargs["timeout"] = timeout
-    if http_client is not None:
-        kwargs["http_client"] = http_client
-    if default_headers:
-        kwargs["default_headers"] = default_headers
-    try:
-        return Anthropic(**kwargs)
-    except TypeError:
-        # Support older Anthropic SDK releases while retaining the explicit
-        # gateway endpoint and authentication settings.
-        kwargs.pop("http_client", None)
-        kwargs.pop("timeout", None)
-        try:
-            return Anthropic(**kwargs)
-        except TypeError:
-            kwargs.pop("default_headers", None)
-            return Anthropic(**kwargs)
+    return _construct_anthropic_client(Anthropic, **kwargs)
 
 
 def make_client(core: Any) -> tuple[str, Any, str]:
@@ -1588,22 +1640,7 @@ def make_client(core: Any) -> tuple[str, Any, str]:
         if Anthropic is None:
             raise RuntimeError("[FATAL] " + _("anthropic package is not installed."))
 
-        timeout = make_httpx_timeout()
-        http_client = make_httpx_client(timeout=timeout)
-
-        try:
-            client = Anthropic(
-                api_key=api_key, timeout=timeout, http_client=http_client
-            )
-        except TypeError:
-            try:
-                # Fallback for older SDKs that don't accept http_client/timeout
-                if timeout is not None:
-                    client = Anthropic(api_key=api_key, timeout=timeout)
-                else:
-                    client = Anthropic(api_key=api_key)
-            except TypeError:
-                client = Anthropic(api_key=api_key)
+        client = _construct_anthropic_client(Anthropic, api_key=api_key)
 
         return provider, client, model_name
 
