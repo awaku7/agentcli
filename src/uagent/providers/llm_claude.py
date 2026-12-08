@@ -1360,6 +1360,20 @@ def claude_chat_with_tools(
         from ..runtime.telemetry import anthropic_usage_to_dict
 
         measured = anthropic_usage_to_dict(getattr(response, "usage", None))
+        if (env_get("UAGENT_DEBUG") or "").strip():
+            _u = getattr(response, "usage", None)
+            try:
+                print(
+                    "[Claude usage] "
+                    f"provider={provider} model={model_name} "
+                    f"input={getattr(_u, 'input_tokens', None)} "
+                    f"cache_read={getattr(_u, 'cache_read_input_tokens', None)} "
+                    f"cache_write={getattr(_u, 'cache_creation_input_tokens', None)} "
+                    f"cache_control={'cache_control' in req_kwargs or 'cache_control' in (req_kwargs.get('extra_body') or {})} "
+                    f"tools={len(req_kwargs.get('tools') or [])}"
+                )
+            except Exception:
+                pass
         if measured:
             from ..runtime.observability.runtime import response_metadata_snapshot
 
