@@ -354,6 +354,22 @@ def _claude_adaptive_thinking_param(provider: str) -> dict[str, Any]:
     return param
 
 
+def _claude_stable_cache_control() -> dict[str, Any]:
+    """Build the cache_control directive for the stable Claude breakpoints.
+
+    The directive goes on the last tool definition and the system block.
+    UAGENT_CLAUDE_CACHE_TTL selects the TTL: "1h" uses the 1-hour cache,
+    "5m" (the default) and any other value keep the 5-minute ephemeral
+    cache. Longer-TTL breakpoints must precede shorter ones, so the
+    top-level automatic breakpoint stays at the 5-minute default.
+    """
+
+    directive: dict[str, Any] = {"type": "ephemeral"}
+    if (env_get("UAGENT_CLAUDE_CACHE_TTL") or "").strip().lower() == "1h":
+        directive["ttl"] = "1h"
+    return directive
+
+
 def _messages_create_accepts(client: Any, name: str) -> bool:
     """True if ``client.messages.create`` accepts the keyword ``name``.
 
@@ -874,6 +890,7 @@ def claude_chat_with_tools(
             }
         )
 
+    last_function_tool: dict[str, Any] | None = None
     for spec in _tool_specs_iter:
         fn = spec.get("function", {})
         name = fn.get("name", "")
@@ -891,27 +908,22 @@ def claude_chat_with_tools(
         if messages_tool_search_active and name not in eager_tool_names:
             anthropic_tool["defer_loading"] = True
         anthropic_tools.append(anthropic_tool)
+        last_function_tool = anthropic_tool
 
     # Anthropic prompt-cache directives are provider-specific. Compatible
     # gateways use their own cache policy and may reject this extension.
+    # The stable breakpoints are the last regular (client-side) tool
+    # definition and the system block; the tool_search server tool and the
+    # native computer tool never carry one. Both use the TTL selected by
+    # UAGENT_CLAUDE_CACHE_TTL (see _claude_stable_cache_control).
+    if provider == "claude" and last_function_tool is not None:
+        last_function_tool["cache_control"] = _claude_stable_cache_control()
     system_blocks = []
     if system_content.strip():
         system_block = {"type": "text", "text": system_content.strip()}
         if provider == "claude":
-            system_block["cache_control"] = {"type": "ephemeral"}
+            system_block["cache_control"] = _claude_stable_cache_control()
         system_blocks.append(system_block)
-
-    # The cache directive is only supported on the direct Anthropic route.
-    first_user_msg = next((m for m in anthropic_messages if m["role"] == "user"), None)
-    if (
-        provider == "claude"
-        and first_user_msg
-        and isinstance(first_user_msg["content"], list)
-    ):
-        for block in first_user_msg["content"]:
-            if block.get("type") == "text":
-                block["cache_control"] = {"type": "ephemeral"}
-                break
 
     # Normalize output_config (best-effort)
     out_cfg = None
@@ -1069,7 +1081,10 @@ def claude_chat_with_tools(
     # Automatic prompt caching: a single top-level cache_control moves the
     # breakpoint to the last cacheable block each request, so the growing
     # conversation (not only system/tools) is read from cache. Explicit
-    # breakpoints on system and the first user message are kept (max 4 slots).
+    # breakpoints on the last tool definition and the system block are kept
+    # (max 4 slots). This breakpoint always stays at the 5-minute default:
+    # the stable breakpoints may carry the 1-hour TTL, and longer-TTL
+    # entries must precede shorter ones.
     if provider == "claude":
         if _messages_create_accepts(client, "cache_control"):
             req_kwargs["cache_control"] = {"type": "ephemeral"}
