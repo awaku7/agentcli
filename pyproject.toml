@@ -179,6 +179,9 @@ uagw = "uagent.web:main"
 
 uagg = "uagent.gui:main"
 
+[tool.setuptools]
+license-files = ["LICENSE", "LICENSE-THIRD-PARTY.md"]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 include = ["uagent", "uagent.*"]

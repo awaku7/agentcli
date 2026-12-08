@@ -160,6 +160,36 @@ def test_get_geoip_returns_parse_error_with_raw(
     assert "not-json" in payload["msg"]
 
 
+def test_get_geoip_local_result_includes_configured_dataset_attribution(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from types import SimpleNamespace
+
+    from uagent.tools import get_geoip_tool
+
+    record = {
+        "country": {"iso_code": "JP", "names": {"en": "Japan"}},
+        "city": {"names": {"en": "Tokyo"}},
+        "location": {"latitude": 35.68, "longitude": 139.69},
+    }
+    reader = SimpleNamespace(get=lambda _ip: record)
+    monkeypatch.setattr(get_geoip_tool, "_get_mmdb_reader", lambda: reader)
+    monkeypatch.setattr(
+        get_geoip_tool,
+        "env_get",
+        lambda name: (
+            "DB-IP Lite by DB-IP.com (CC BY 4.0)"
+            if name == "UAGENT_GEOIP_DB_ATTRIBUTION"
+            else ""
+        ),
+    )
+
+    result = get_geoip_tool._lookup_local("203.0.113.1")
+
+    assert result is not None
+    assert result["source"] == "DB-IP Lite by DB-IP.com (CC BY 4.0)"
+
+
 def test_fetch_url_extract_text_from_html(monkeypatch: pytest.MonkeyPatch) -> None:
     from uagent.tools import fetch_url_tool
 

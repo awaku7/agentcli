@@ -1,4 +1,6 @@
 include requirements.txt
+include LICENSE
+include LICENSE-THIRD-PARTY.md
 recursive-include src/uagent/tools *
 recursive-include src/uagent/prompts *
 recursive-include src/uagent/static *

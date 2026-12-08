@@ -263,3 +263,5 @@ and focused pull requests are welcome.
 <!-- README-SYNC:license -->
 
 UAG is released under the [Apache License 2.0](LICENSE).
+Third-party dependency and data licensing notes are in
+[LICENSE-THIRD-PARTY.md](LICENSE-THIRD-PARTY.md).

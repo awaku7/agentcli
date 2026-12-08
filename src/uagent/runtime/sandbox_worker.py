@@ -843,26 +843,15 @@ def _document_extract(args: dict[str, Any]) -> str:
     elif ext == ".pdf":
         try:
             from pypdf import PdfReader
-
-            reader = PdfReader(target, strict=False)
-            if reader.is_encrypted:
-                raise ValueError("encrypted PDF files are not supported")
-            if len(reader.pages) > 200:
-                raise ValueError("PDF extraction is limited to 200 pages")
-            for page in reader.pages:
-                add_text((page.extract_text() or "") + "\n")
-        except ImportError:
-            try:
-                import fitz
-            except ImportError as exc:
-                raise RuntimeError(
-                    "PDF extraction requires pypdf or PyMuPDF in the sandbox"
-                ) from exc
-            with fitz.open(target) as doc:
-                if len(doc) > 200:
-                    raise ValueError("PDF extraction is limited to 200 pages")
-                for page in doc:
-                    add_text(page.get_text() + "\n")
+        except ImportError as exc:
+            raise RuntimeError("PDF extraction requires pypdf in the sandbox") from exc
+        reader = PdfReader(target, strict=False)
+        if reader.is_encrypted:
+            raise ValueError("encrypted PDF files are not supported")
+        if len(reader.pages) > 200:
+            raise ValueError("PDF extraction is limited to 200 pages")
+        for page in reader.pages:
+            add_text((page.extract_text() or "") + "\n")
     elif ext in {".eml", ".rtf"}:
         if ext == ".eml":
             msg = BytesParser(policy=policy.default).parsebytes(target.read_bytes())

@@ -38,7 +38,8 @@ def _get_mmdb_reader() -> Any:
 
     db_path = env_get("UAGENT_GEOIP_DB_PATH") or ""
     if not db_path:
-        # Fall back to bundled DB-IP Lite database (src/uagent/tools/data/).
+        # Try the conventional path for an externally supplied DB-IP Lite
+        # database.
         db_path = os.path.join(
             os.path.dirname(__file__),
             "data",
@@ -150,6 +151,9 @@ def _lookup_local(ip: str) -> dict[str, Any] | None:
     if subdivisions:
         region_name = (subdivisions[0].get("names") or {}).get("en")
 
+    db_attribution = str(env_get("UAGENT_GEOIP_DB_ATTRIBUTION") or "").strip()
+    source = db_attribution or "local MMDB (check the supplied database's terms)"
+
     return {
         "ip": ip,
         "city": city_names.get("en"),
@@ -160,7 +164,7 @@ def _lookup_local(ip: str) -> dict[str, Any] | None:
         "org": rec.get("isp") or rec.get("organization"),
         "postal": rec.get("postal_code") or rec.get("zip_code"),
         "timezone": location.get("time_zone"),
-        "source": "db-ip-lite (local)",
+        "source": source,
     }
 
 
