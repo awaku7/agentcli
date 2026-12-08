@@ -194,7 +194,8 @@ def _claude_supports_max_effort(model_name: str) -> bool:
     """True if the model accepts effort "max" (llmcapa or documented support)."""
 
     return "max" in (
-        _claude_catalog_effort_levels(model_name) | _claude_doc_effort_levels(model_name)
+        _claude_catalog_effort_levels(model_name)
+        | _claude_doc_effort_levels(model_name)
     )
 
 
@@ -202,7 +203,8 @@ def _claude_supports_xhigh_effort(model_name: str) -> bool:
     """True if the model accepts effort "xhigh" (llmcapa or documented support)."""
 
     return "xhigh" in (
-        _claude_catalog_effort_levels(model_name) | _claude_doc_effort_levels(model_name)
+        _claude_catalog_effort_levels(model_name)
+        | _claude_doc_effort_levels(model_name)
     )
 
 

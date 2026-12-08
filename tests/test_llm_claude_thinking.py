@@ -420,4 +420,3 @@ def test_tool_result_blocks_precede_user_text():
     assert last["role"] == "user"
     assert last["content"][0]["type"] == "tool_result"
     assert last["content"][-1]["type"] == "text"
-
