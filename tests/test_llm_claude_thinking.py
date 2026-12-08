@@ -22,7 +22,7 @@ from uagent import tools as uag_tools  # noqa: E402
 from uagent.providers.llm_claude import (  # noqa: E402
     _ADAPTIVE_THINKING_MODELS,
     _claude_requires_adaptive_thinking,
-    _claude_layer_cache_control,
+    _claude_stable_cache_control,
     build_claude_output_config_for_effort,
     claude_chat_with_tools,
 )
@@ -629,36 +629,20 @@ _CACHE_MSGS = [
 ]
 
 
-def test_layer_cache_control_defaults_differ_by_layer(monkeypatch):
+def test_stable_cache_control_defaults_to_1h(monkeypatch):
     monkeypatch.delenv("UAGENT_CLAUDE_CACHE_TTL", raising=False)
-    assert _claude_layer_cache_control(system_layer=False) == {"type": "ephemeral"}
-    assert _claude_layer_cache_control(system_layer=True) == {
-        "type": "ephemeral",
-        "ttl": "1h",
-    }
+    assert _claude_stable_cache_control() == {"type": "ephemeral", "ttl": "1h"}
 
 
-@pytest.mark.parametrize("value", ["bogus", "2h", ""])
-def test_layer_cache_control_invalid_values_keep_layer_defaults(monkeypatch, value):
+@pytest.mark.parametrize("value", ["1h", "bogus", "2h", ""])
+def test_stable_cache_control_non_5m_values_keep_1h(monkeypatch, value):
     monkeypatch.setenv("UAGENT_CLAUDE_CACHE_TTL", value)
-    assert _claude_layer_cache_control(system_layer=False) == {"type": "ephemeral"}
-    assert _claude_layer_cache_control(system_layer=True) == {
-        "type": "ephemeral",
-        "ttl": "1h",
-    }
+    assert _claude_stable_cache_control() == {"type": "ephemeral", "ttl": "1h"}
 
 
-def test_layer_cache_control_5m_forces_both_layers(monkeypatch):
+def test_stable_cache_control_5m(monkeypatch):
     monkeypatch.setenv("UAGENT_CLAUDE_CACHE_TTL", "5m")
-    assert _claude_layer_cache_control(system_layer=False) == {"type": "ephemeral"}
-    assert _claude_layer_cache_control(system_layer=True) == {"type": "ephemeral"}
-
-
-def test_layer_cache_control_1h_forces_both_layers(monkeypatch):
-    monkeypatch.setenv("UAGENT_CLAUDE_CACHE_TTL", "1h")
-    expected = {"type": "ephemeral", "ttl": "1h"}
-    assert _claude_layer_cache_control(system_layer=False) == expected
-    assert _claude_layer_cache_control(system_layer=True) == expected
+    assert _claude_stable_cache_control() == {"type": "ephemeral"}
 
 
 def test_last_tool_definition_carries_breakpoint_for_claude(monkeypatch):
@@ -670,7 +654,7 @@ def test_last_tool_definition_carries_breakpoint_for_claude(monkeypatch):
     tools = req["tools"]
     assert [t["name"] for t in tools] == ["alpha", "beta"]
     assert "cache_control" not in tools[0]
-    assert tools[-1]["cache_control"] == {"type": "ephemeral"}
+    assert tools[-1]["cache_control"] == {"type": "ephemeral", "ttl": "1h"}
     assert req["system"][0]["cache_control"] == {"type": "ephemeral", "ttl": "1h"}
 
 
@@ -708,7 +692,7 @@ def test_breakpoint_skips_deferred_tools_with_tool_search(monkeypatch):
     marked = [t for t in fn_tools if "cache_control" in t]
     assert len(marked) == 1
     assert marked[0].get("defer_loading") is not True
-    assert marked[0]["cache_control"] == {"type": "ephemeral"}
+    assert marked[0]["cache_control"] == {"type": "ephemeral", "ttl": "1h"}
     tail = fn_tools[fn_tools.index(marked[0]) + 1 :]
     assert all(t.get("defer_loading") is True for t in tail)
 
@@ -747,24 +731,9 @@ def test_first_user_message_blocks_have_no_cache_control(monkeypatch):
             assert "cache_control" not in block
 
 
-def test_cache_ttl_defaults_apply_per_layer(monkeypatch):
+def test_cache_ttl_default_1h_applies_to_tools_and_system_only(monkeypatch):
     _no_tool_search(monkeypatch)
     monkeypatch.delenv("UAGENT_CLAUDE_CACHE_TTL", raising=False)
-    client = FakeClient([Block("text", text="ok")])
-    core = _core_with_tools("alpha", "beta")
-    claude_chat_with_tools(client, "claude-opus-4-5", _CACHE_MSGS, core=core)
-    req = client.messages.calls[0]
-    # Tools default to 5 minutes (the tool set changes as tools load);
-    # the system block defaults to 1 hour.
-    assert req["tools"][-1]["cache_control"] == {"type": "ephemeral"}
-    assert req["system"][0]["cache_control"] == {"type": "ephemeral", "ttl": "1h"}
-    # The top-level automatic breakpoint always stays at the 5-minute default.
-    assert req["cache_control"] == {"type": "ephemeral"}
-
-
-def test_cache_ttl_1h_forces_tools_and_system(monkeypatch):
-    _no_tool_search(monkeypatch)
-    monkeypatch.setenv("UAGENT_CLAUDE_CACHE_TTL", "1h")
     client = FakeClient([Block("text", text="ok")])
     core = _core_with_tools("alpha", "beta")
     claude_chat_with_tools(client, "claude-opus-4-5", _CACHE_MSGS, core=core)
@@ -772,6 +741,7 @@ def test_cache_ttl_1h_forces_tools_and_system(monkeypatch):
     expected = {"type": "ephemeral", "ttl": "1h"}
     assert req["tools"][-1]["cache_control"] == expected
     assert req["system"][0]["cache_control"] == expected
+    # The top-level automatic breakpoint always stays at the 5-minute default.
     assert req["cache_control"] == {"type": "ephemeral"}
 
 
