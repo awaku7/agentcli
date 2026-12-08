@@ -578,7 +578,7 @@ All entry points (CLI/GUI/Web/A2A) accept the following common options unless no
 | `--workdir` / `-C` | CLI, GUI, Web, A2A | Working directory. Priority: CLI arg > `UAGENT_WORKDIR` > current dir | `util_tools.py:parse_startup_args()` |
 | `--non-interactive` | CLI | Non-interactive mode. No stdin loop; exit after processing startup file (if any). | `util_tools.py:parse_startup_args()` |
 | `--use-tool` / `--no-use-tool` | CLI, GUI, Web, A2A | Enable/disable tool sending to LLM. Overrides `UAGENT_USE_TOOL` env var. | `util_tools.py:parse_startup_args()`, `a2a/server.py` |
-| `--decision-provider <none|auto|cloudflare|vllm|typesafe|openrouter|openai|google|laya>` | CLI, GUI, Web, A2A | Select the dedicated decision-provider backend. `auto` routes catalogued models from llmcapa protocol metadata. Priority: CLI arg > `UAGENT_DECISION_PROVIDER` > `none`. Provider adapters are loaded lazily by the decision registry; `uag_setup` configures the same setting. | `decision/settings.py`, `decision/catalog.py`, `setup_cli.py`, and entry-point parsers |
+| `--decision-provider <none|auto|cloudflare|vllm|typesafe|alibaba|openrouter|openai|google|laya>` | CLI, GUI, Web, A2A | Select the dedicated decision-provider backend. `auto` routes catalogued models from llmcapa protocol metadata. Priority: CLI arg > `UAGENT_DECISION_PROVIDER` > `none`. Provider adapters are loaded lazily by the decision registry; `uag_setup` configures the same setting. | `decision/settings.py`, `decision/catalog.py`, `setup_cli.py`, and entry-point parsers |
 | `--inject-message` / `-M <text>` | CLI | Inject a message into the LLM at startup and exit after completion. Implies `--non-interactive`. Used by OS-level scheduled timers. | `util_tools.py:parse_startup_args()`, `cli_startup.py` |
 | `--host` | A2A only | Bind address (default: `0.0.0.0`, overridable by `UAGENT_A2A_HOST`). | `a2a/server.py` |
 | `--port` | A2A only | Bind port (default: `8765`, overridable by `UAGENT_A2A_PORT`). If the port is in use and no `UAGENT_A2A_PUBLIC_BASE_URL` is set, the next free port is used instead and the change is printed at startup; the Agent Card and SSDP announcements follow the actual port. | `a2a/server.py` |
@@ -656,7 +656,15 @@ Key modules:
     model is `@cf/cloudflare/clef`; `clef-flash` and `clef-omni` IDs can be selected
     in configuration. Media inputs are not yet represented in the shared
     `DecisionRequest` model.
-  - `typesafe.py` implements the opt-in TypeSafe/Jev System One adapter using `httpx`. It maps UAG `boolean/choice/score` to TypeSafe `noul/choice/score` and reads `UAGENT_DECISION_TYPESAFE_DEPNAME`, `UAGENT_DECISION_TYPESAFE_BASE_URL`, and `UAGENT_DECISION_TYPESAFE_API_KEY` only on the TypeSafe path.
+  - `typesafe.py` implements the TypeSafe/Jev System One adapter using `httpx`;
+    `alibaba.py` reuses its typed request/response mapping for Alibaba Model
+    Studio's System One-compatible `decision-model` and
+    `decision-model-preview` APIs. Alibaba configuration uses
+    `UAGENT_DECISION_ALIBABA_DEPNAME`, `UAGENT_DECISION_ALIBABA_API_KEY` (also
+    accepts `UAGENT_ALIBABA_API_KEY` / `DASHSCOPE_API_KEY`), and either a full
+    `UAGENT_DECISION_ALIBABA_ENDPOINT` or
+    `UAGENT_DECISION_ALIBABA_WORKSPACE_ID` plus optional
+    `UAGENT_DECISION_ALIBABA_REGION` (default `ap-southeast-1`).
   - `catalog.py` implements the opt-in metadata router. It uses llmcapa
     endpoint/protocol and compatibility metadata for OpenAI Decisions, OpenRouter
     Decisions, TypeSafe/System One, Perplexity System One-compatible, and Microsoft
@@ -674,8 +682,8 @@ Key modules:
     - Runs the goal through iterative LLM rounds. Each round consists of a
       continuation query (Step A) followed by a reviewer judgment (Step B).
     - `uag_setup` can configure `none`, `auto`, `cloudflare`, `vllm`, `typesafe`,
-      `openrouter`, `openai`, `google`, or `laya` and writes provider-specific
-      Decision Provider settings to the generated environment.
+      `alibaba`, `openrouter`, `openai`, `google`, or `laya` and writes
+      provider-specific Decision Provider settings to the generated environment.
     - When Laya is selected, `uag_setup` attempts to install the optional `laya`
       runtime through the shared `UAGENT_AUTO_INSTALL=allow|prompt|off` policy.
       Model loading remains lazy until first inference; first use retries runtime
@@ -683,9 +691,9 @@ Key modules:
     - With `UAGENT_DECISION_PROVIDER=none`, judgment uses the same
       provider/code path as the main query via
       `run_llm_rounds(judgment_mode=True)`, including Responses API support.
-    - With `auto`, `cloudflare`, `typesafe`, `openrouter`, `openai`, `google`, or
-      `laya`, or `vllm`, auto-pilot first requests a typed `COMPLETE / CONTINUE`
-      Decision Provider judgment.
+    - With `auto`, `cloudflare`, `typesafe`, `alibaba`, `openrouter`, `openai`,
+      `google`, `laya`, or `vllm`, auto-pilot first requests a typed
+      `COMPLETE / CONTINUE` Decision Provider judgment.
       Provider failures or invalid output fall back to the existing LLM
       reviewer; confidence is logged only and is not used as a threshold.
     - **Exit mechanisms:**

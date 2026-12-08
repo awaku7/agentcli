@@ -409,3 +409,9 @@ def test_non_catalog_provider_keeps_its_existing_goal_completion_contract(
 
     assert provider_uses_atomic_goal_completion(provider) is False
     assert provider_supports_goal_completion(provider) is True
+
+
+def test_alibaba_system_one_uses_atomic_goal_completion():
+    provider = SimpleNamespace(name="alibaba", model="decision-model-preview")
+
+    assert provider_uses_atomic_goal_completion(provider) is True

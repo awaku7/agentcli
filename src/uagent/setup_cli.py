@@ -659,6 +659,7 @@ DECISION_PROVIDERS: list[tuple[str, str]] = [
     ("cloudflare", "Cloudflare Workers AI / Clef"),
     ("vllm", "vLLM Decisions API"),
     ("typesafe", "TypeSafe / Jev"),
+    ("alibaba", "Alibaba Cloud Model Studio Decision Model"),
     ("openrouter", "OpenRouter Decisions / Jev"),
     ("openai", "OpenAI Decisions API / GPT-6 Luna"),
     ("google", "Google Gemini Decisions API / Gemini Decision 1"),
@@ -762,6 +763,38 @@ DECISION_PROVIDER_FIELDS: dict[str, list[tuple[str, bool, str, str]]] = {
             "UAGENT_DECISION_TYPESAFE_API_KEY",
             True,
             _("TypeSafe API key"),
+            "",
+        ),
+    ],
+    "alibaba": [
+        (
+            "UAGENT_DECISION_ALIBABA_DEPNAME",
+            False,
+            _("Alibaba decision model name"),
+            "decision-model-preview",
+        ),
+        (
+            "UAGENT_DECISION_ALIBABA_WORKSPACE_ID",
+            True,
+            _("Alibaba Model Studio workspace ID"),
+            "",
+        ),
+        (
+            "UAGENT_DECISION_ALIBABA_REGION",
+            False,
+            _("Alibaba Model Studio region"),
+            "ap-southeast-1",
+        ),
+        (
+            "UAGENT_DECISION_ALIBABA_ENDPOINT",
+            False,
+            _("Full Alibaba System One endpoint (optional override)"),
+            "",
+        ),
+        (
+            "UAGENT_DECISION_ALIBABA_API_KEY",
+            True,
+            _("Alibaba Cloud Model Studio API key"),
             "",
         ),
     ],
@@ -1930,6 +1963,29 @@ def _env_lines_from_state(st: _WizardState) -> list[str]:
         out.append("# UAGENT_DECISION_OPENAI_API_KEY=")
         out.append("# UAGENT_DECISION_LAYA_DEPNAME=laya-multilingual")
         out.append("# UAGENT_DECISION_LAYA_DEVICE=auto")
+    elif st.decision_provider == "alibaba":
+        out.append(
+            "UAGENT_DECISION_ALIBABA_DEPNAME="
+            + decision_values.get(
+                "UAGENT_DECISION_ALIBABA_DEPNAME", "decision-model-preview"
+            )
+        )
+        out.append(
+            "UAGENT_DECISION_ALIBABA_WORKSPACE_ID="
+            + decision_values.get("UAGENT_DECISION_ALIBABA_WORKSPACE_ID", "")
+        )
+        out.append(
+            "UAGENT_DECISION_ALIBABA_REGION="
+            + decision_values.get("UAGENT_DECISION_ALIBABA_REGION", "ap-southeast-1")
+        )
+        out.append(
+            "UAGENT_DECISION_ALIBABA_ENDPOINT="
+            + decision_values.get("UAGENT_DECISION_ALIBABA_ENDPOINT", "")
+        )
+        out.append(
+            "UAGENT_DECISION_ALIBABA_API_KEY="
+            + decision_values.get("UAGENT_DECISION_ALIBABA_API_KEY", "")
+        )
     elif st.decision_provider == "openrouter":
         out.append("# UAGENT_DECISION_TYPESAFE_DEPNAME=jev-latest")
         out.append("# UAGENT_DECISION_TYPESAFE_BASE_URL=https://api.typesafe.ai")

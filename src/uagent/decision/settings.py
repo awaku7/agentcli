@@ -12,6 +12,7 @@ SUPPORTED_DECISION_PROVIDERS = (
     "auto",
     "cloudflare",
     "typesafe",
+    "alibaba",
     "openrouter",
     "openai",
     "google",

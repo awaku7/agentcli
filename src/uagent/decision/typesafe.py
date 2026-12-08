@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -48,8 +50,12 @@ class TypeSafeDecisionConfig:
     def from_environment(
         cls,
         environ: Mapping[str, str] | None = None,
+        *,
+        provider: str = "typesafe",
     ) -> "TypeSafeDecisionConfig":
         env = os.environ if environ is None else environ
+        if provider == "alibaba":
+            return _alibaba_config_from_environment(cls, env)
         model = (
             str(env.get("UAGENT_DECISION_TYPESAFE_DEPNAME") or "jev-latest").strip()
             or "jev-latest"
@@ -94,6 +100,103 @@ class TypeSafeDecisionConfig:
             endpoint=endpoint,
             auth_header=auth_header,
         )
+
+
+def _alibaba_config_from_environment(
+    config_class: type[TypeSafeDecisionConfig], env: Mapping[str, str]
+) -> TypeSafeDecisionConfig:
+    """Resolve Alibaba Model Studio's workspace-scoped System One endpoint."""
+    model = (
+        str(
+            env.get("UAGENT_DECISION_ALIBABA_DEPNAME") or "decision-model-preview"
+        ).strip()
+        or "decision-model-preview"
+    )
+    endpoint = str(env.get("UAGENT_DECISION_ALIBABA_ENDPOINT") or "").strip()
+    if not endpoint:
+        workspace_id = str(
+            env.get("UAGENT_DECISION_ALIBABA_WORKSPACE_ID") or ""
+        ).strip()
+        region = (
+            str(env.get("UAGENT_DECISION_ALIBABA_REGION") or "ap-southeast-1")
+            .strip()
+            .lower()
+        )
+        region_domains = {
+            "ap-southeast-1": "ap-southeast-1",
+            "cn-beijing": "cn-beijing",
+            "us-east-1": "us-east-1",
+            "eu-central-1": "eu-central-1",
+            "ap-northeast-1": "ap-northeast-1",
+            "cn-hongkong": "cn-hongkong",
+        }
+        if not workspace_id:
+            raise TypeSafeDecisionConfigurationError(
+                "Set UAGENT_DECISION_ALIBABA_ENDPOINT or "
+                "UAGENT_DECISION_ALIBABA_WORKSPACE_ID for Alibaba Model Studio."
+            )
+        if not re.fullmatch(r"[A-Za-z0-9-]+", workspace_id):
+            raise TypeSafeDecisionConfigurationError(
+                "UAGENT_DECISION_ALIBABA_WORKSPACE_ID contains invalid characters."
+            )
+        if region not in region_domains:
+            raise TypeSafeDecisionConfigurationError(
+                "Unsupported Alibaba Model Studio region in "
+                "UAGENT_DECISION_ALIBABA_REGION."
+            )
+        endpoint = (
+            f"https://{workspace_id}.{region_domains[region]}.maas.aliyuncs.com"
+            "/compatible-mode/v1/systemone"
+        )
+    parsed_endpoint = urlsplit(endpoint)
+    if (
+        parsed_endpoint.scheme != "https"
+        or not parsed_endpoint.netloc
+        or parsed_endpoint.username
+        or parsed_endpoint.password
+        or not parsed_endpoint.path.rstrip("/").endswith(
+            "/compatible-mode/v1/systemone"
+        )
+    ):
+        raise TypeSafeDecisionConfigurationError(
+            "UAGENT_DECISION_ALIBABA_ENDPOINT must be an HTTPS System One endpoint."
+        )
+
+    api_key = next(
+        (
+            str(env.get(name) or "").strip()
+            for name in (
+                "UAGENT_DECISION_ALIBABA_API_KEY",
+                "UAGENT_ALIBABA_API_KEY",
+                "DASHSCOPE_API_KEY",
+            )
+            if str(env.get(name) or "").strip()
+        ),
+        "",
+    )
+    if not api_key:
+        store = None
+        if env is os.environ:
+            try:
+                store = get_default_credential_store()
+            except Exception:
+                store = None
+        api_key = str(
+            get_provider_api_key("alibaba", store=store, environ=env) or ""
+        ).strip()
+    if not api_key:
+        raise TypeSafeDecisionConfigurationError(
+            "UAGENT_DECISION_ALIBABA_API_KEY, UAGENT_ALIBABA_API_KEY, or "
+            "DASHSCOPE_API_KEY is required for Alibaba Model Studio."
+        )
+
+    return config_class(
+        model=model,
+        base_url="",
+        api_key=api_key,
+        endpoint=endpoint,
+        auth_header="bearer",
+    )
 
 
 def _system_one_url(base_url: str) -> str:
@@ -367,13 +470,16 @@ class TypeSafeDecisionProvider:
         environ: Mapping[str, str] | None = None,
         client: Any = None,
     ) -> None:
-        if settings.provider != "typesafe":
+        if settings.provider not in {"typesafe", "alibaba"}:
             raise TypeSafeDecisionConfigurationError(
-                "TypeSafeDecisionProvider requires provider='typesafe'."
+                "System One decision provider requires provider='typesafe' or 'alibaba'."
             )
 
         self._settings = settings
-        self._config = TypeSafeDecisionConfig.from_environment(environ)
+        self._provider_name = settings.provider
+        self._config = TypeSafeDecisionConfig.from_environment(
+            environ, provider=self._provider_name
+        )
         self._owns_client = client is None
         if client is not None:
             self._client = client
@@ -383,7 +489,7 @@ class TypeSafeDecisionProvider:
 
     @property
     def name(self) -> str:
-        return "typesafe"
+        return self._provider_name
 
     @property
     def model(self) -> str:
@@ -407,7 +513,7 @@ class TypeSafeDecisionProvider:
                 "Decision request contains duplicate question ids."
             )
         decision_capability = validate_model_decision_request(
-            provider="typesafe",
+            provider=self._provider_name,
             model=self._config.model,
             request=request,
             question_kinds={
@@ -498,7 +604,7 @@ class TypeSafeDecisionProvider:
         latency_ms = (time.perf_counter() - started) * 1000.0
         response_model = str(data.get("model") or self._config.model)
         return DecisionResult(
-            provider="typesafe",
+            provider=self._provider_name,
             model=response_model,
             answers=answers,
             latency_ms=latency_ms,

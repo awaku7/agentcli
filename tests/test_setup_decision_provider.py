@@ -300,6 +300,70 @@ def test_setup_offers_vllm_as_a_decision_provider(monkeypatch):
     assert [required for _label, _default, required in asked] == [True, True, False]
 
 
+def test_setup_offers_alibaba_model_studio_decision_provider(monkeypatch):
+    state = _state("none")
+    selected = setup_cli.DECISION_PROVIDERS.index(
+        ("alibaba", "Alibaba Cloud Model Studio Decision Model")
+    )
+    monkeypatch.setattr(
+        setup_cli,
+        "_menu_choice",
+        lambda _title, _options, *, default_index, allow_back: str(selected + 1),
+    )
+    responses = iter(
+        [
+            "decision-model-preview",
+            "workspace-123",
+            "ap-southeast-1",
+            "",
+            "secret-key",
+        ]
+    )
+    asked = []
+
+    def fake_ask(label, *, default, required, allow_back):
+        asked.append((label, default, required))
+        return "ok", next(responses)
+
+    monkeypatch.setattr(setup_cli, "_ask_text", fake_ask)
+
+    assert setup_cli._ask_decision_provider(state) == "ok"
+    assert state.decision_provider == "alibaba"
+    assert state.values["UAGENT_DECISION_PROVIDER"] == "alibaba"
+    assert state.decision_values["UAGENT_DECISION_ALIBABA_WORKSPACE_ID"] == (
+        "workspace-123"
+    )
+    assert [required for _label, _default, required in asked] == [
+        False,
+        True,
+        False,
+        False,
+        True,
+    ]
+
+
+def test_setup_env_emits_alibaba_decision_settings():
+    lines = setup_cli._env_lines_from_state(
+        _state(
+            "alibaba",
+            {
+                "UAGENT_DECISION_ALIBABA_DEPNAME": "decision-model-preview",
+                "UAGENT_DECISION_ALIBABA_WORKSPACE_ID": "workspace-123",
+                "UAGENT_DECISION_ALIBABA_REGION": "ap-southeast-1",
+                "UAGENT_DECISION_ALIBABA_ENDPOINT": "",
+                "UAGENT_DECISION_ALIBABA_API_KEY": "secret-key",
+            },
+        )
+    )
+    text = "\n".join(lines)
+
+    assert "UAGENT_DECISION_PROVIDER=alibaba" in text
+    assert "UAGENT_DECISION_ALIBABA_DEPNAME=decision-model-preview" in text
+    assert "UAGENT_DECISION_ALIBABA_WORKSPACE_ID=workspace-123" in text
+    assert "UAGENT_DECISION_ALIBABA_REGION=ap-southeast-1" in text
+    assert "UAGENT_DECISION_ALIBABA_API_KEY=secret-key" in text
+
+
 def test_setup_infers_openai_decision_adapter_for_vllm_main_provider(monkeypatch):
     state = _state("none", {"UAGENT_DECISION_OPENAI_DEPNAME": "clef:27b"})
     state.provider = "vllm"

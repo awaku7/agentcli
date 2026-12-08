@@ -78,6 +78,7 @@ def provider_uses_atomic_goal_completion(decision_provider: Any) -> bool:
     provider = str(getattr(decision_provider, "name", "") or "").strip().lower()
     if provider in {
         "typesafe",
+        "alibaba",
         "openrouter",
         "openai",
     }:
