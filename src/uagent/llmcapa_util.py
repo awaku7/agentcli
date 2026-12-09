@@ -19,9 +19,9 @@ from .i18n import _
 from .providers.provider_caps import canonical_provider_name
 from .runtime.startup_timing import measure_detail
 
-# The catalog format requires at least 0.6.6; track the latest published
-# llmcapa release as the project floor and keep this in sync with pyproject.toml.
-LLMCAPA_VERSION_SPEC = ">=0.6.13"
+# The catalog format requires at least 0.6.6; keep the project floor in sync
+# with pyproject.toml and the llmcapa version validated in development.
+LLMCAPA_VERSION_SPEC = ">=0.6.14"
 
 
 def ensure_llmcapa_version(confirm_install=None) -> bool:
