@@ -342,9 +342,16 @@ def _apply_stop_continuations(
             except Exception:
                 pass
         run_turn()
-        if (
-            run_scope is not None and run_scope.stop_reason == "error"
-        ) or not _last_assistant_text(messages, boundary_idx):
+        # Budget exhaustion comes first: a continuation that spent
+        # the tool-round budget on tool calls, without producing a
+        # final text answer, ends the run with the max_tool_rounds
+        # outcome — a defined result, not a failed continuation.
+        if (run_scope is not None and run_scope.stop_reason == "error") or (
+            not _last_assistant_text(messages, boundary_idx)
+            and not (
+                run_scope is not None and run_scope.stop_reason == "max_tool_rounds"
+            )
+        ):
             return {
                 "code": "INTERNAL",
                 "message": _(

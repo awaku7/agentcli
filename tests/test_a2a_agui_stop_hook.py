@@ -230,6 +230,7 @@ class TestEngineStopContinuations:
         stop_reason=None,
         fail_from_round=None,
         silent_from_round=None,
+        budget_from_round=None,
     ):
         from uagent import core
         import uagent.uagent_llm as uagent_llm
@@ -256,6 +257,11 @@ class TestEngineStopContinuations:
                 bound = current_run_scope()
                 assert bound is not None
                 bound.stop_reason = "error"
+                return
+            if budget_from_round is not None and idx >= budget_from_round:
+                bound = current_run_scope()
+                assert bound is not None
+                bound.stop_reason = "max_tool_rounds"
                 return
             if silent_from_round is not None and idx >= silent_from_round:
                 return
@@ -481,6 +487,33 @@ class TestEngineStopContinuations:
         assert state["rounds"] == 2
         assert error is not None
         assert error["code"] == "INTERNAL"
+
+    def test_budget_spent_continuation_keeps_its_outcome(self, monkeypatch) -> None:
+        # A continuation that spends the tool-round budget on tool
+        # calls produces no new answer, but that is the defined
+        # max_tool_rounds outcome, not a failed continuation: the
+        # run finishes with the earlier answer and that outcome.
+        calls: list = []
+
+        def consultant(point, excerpt):
+            if point != "Stop":
+                return None
+            calls.append(point)
+            return "keep going"
+
+        scope = RunScope()
+        message, error, state = self._drive(
+            monkeypatch,
+            scope=scope,
+            consultant=consultant,
+            answers=["first"],
+            budget_from_round=1,
+        )
+        assert error is None
+        assert message["content"] == "first"
+        assert state["rounds"] == 2
+        assert calls == ["Stop"]  # consulted once, never again
+        assert scope.stop_reason == "max_tool_rounds"
 
     def test_continuation_clears_an_earlier_invalid_verdict(self, monkeypatch) -> None:
         # The mirror image: the first answer never validates, the
