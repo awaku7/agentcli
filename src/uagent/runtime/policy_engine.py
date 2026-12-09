@@ -95,16 +95,35 @@ def permission_from_environment() -> Permission | None:
     """Return the optional process-wide policy level.
 
     Unset means legacy behavior. Invalid values fail closed to read-only.
+
+    A bound hosted run may declare a permission mode on its run
+    scope: ``"plan"`` caps the level at read-only for that run.
+    The cap only ever tightens — a run can never raise the level
+    above what the process environment configured — and
+    ``"default"`` (or no scope) leaves the environment's answer
+    exactly as it was.
     """
     import os
 
     raw = os.environ.get("UAGENT_POLICY_LEVEL")
+    level: Permission | None
     if raw is None or not raw.strip():
-        return None
+        level = None
+    else:
+        try:
+            level = Permission[raw.strip().upper()]
+        except KeyError:
+            level = Permission.READ_ONLY
     try:
-        return Permission[raw.strip().upper()]
-    except KeyError:
-        return Permission.READ_ONLY
+        from .identity_context import current_run_scope
+
+        scope = current_run_scope()
+    except Exception:
+        scope = None
+    if scope is not None and scope.permission_mode == "plan":
+        if level is None or level > Permission.READ_ONLY:
+            level = Permission.READ_ONLY
+    return level
 
 
 def evaluate_tool(

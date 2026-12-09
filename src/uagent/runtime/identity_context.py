@@ -499,6 +499,11 @@ class RunScope:
     max_tool_rounds: int | None = None
     output_schema: dict[str, Any] | None = None
     external_tools: tuple[ExternalTool, ...] = ()
+    # The run's declared permission mode ("default" / "plan"), or
+    # None when the client declared none.  The policy layer reads
+    # it through permission_from_environment(): "plan" caps the
+    # run at read-only, "default" changes nothing.
+    permission_mode: str | None = None
     usage_totals: dict[str, int] = field(default_factory=dict)
     stop_reason: str = ""
     structured_output: Any = field(default_factory=lambda: _STRUCTURED_UNSET)

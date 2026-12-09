@@ -1622,7 +1622,13 @@ def build_app(
             the run's initial prompt, ``maxTurns`` caps the
             turn's tool rounds, and ``outputFormat`` declares a JSON
             Schema the run's final answer must match (the validated
-            value rides RUN_FINISHED as ``structuredOutput``).
+            value rides RUN_FINISHED as ``structuredOutput``), and
+            ``permissionMode`` selects the run's permission posture
+            (``"default"`` keeps the server's configured behavior;
+            ``"plan"`` caps the run's tool calls at read-only).
+            Modes beyond those two are not offered under names whose
+            behavior would differ from what the name promises, so
+            any other value is malformed here.
             Malformed values reject the run
             (400), the same contract as hook declarations: a client
             that asked for an option must not end up running without
@@ -1735,12 +1741,21 @@ def build_app(
                         message="outputFormat.schema is not a valid JSON Schema",
                     ) from None
                 output_schema = candidate
+            permission_mode = payload.get("permissionMode")
+            if permission_mode is not None:
+                if permission_mode not in ("default", "plan"):
+                    raise A2AHttpError(
+                        status_code=400,
+                        code="INVALID_ARGUMENT",
+                        message=('permissionMode must be "default" or "plan"'),
+                    )
             return RunScope(
                 model=model,
                 system_prompt_append=append,
                 max_tool_rounds=max_turns,
                 output_schema=output_schema,
                 external_tools=external_tools,
+                permission_mode=permission_mode,
             )
 
         def _agui_user_text(payload: dict[str, Any]) -> str:

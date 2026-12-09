@@ -396,6 +396,27 @@ def run_once_uag(
                 core.log_message(append_msg)
             except Exception:
                 pass
+        if run_scope is not None and run_scope.permission_mode == "plan":
+            # Plan mode: the policy layer caps this run's tool
+            # calls at read-only, so tell the model up front —
+            # it should investigate and present a plan instead of
+            # attempting changes that will be denied.
+            plan_msg = {
+                "role": "system",
+                "content": (
+                    "Permission mode for this run: plan. You may use "
+                    "read-only tools to investigate, but you must not "
+                    "modify anything: tool calls that write, send, or "
+                    "delete will be denied. Present a concrete plan "
+                    "for the user to approve instead of carrying it "
+                    "out."
+                ),
+            }
+            messages.append(plan_msg)
+            try:
+                core.log_message(plan_msg)
+            except Exception:
+                pass
         if run_scope is not None and run_scope.output_schema is not None:
             # Structured output for this run, expressed in the marker
             # form the provider adapters already read from system
