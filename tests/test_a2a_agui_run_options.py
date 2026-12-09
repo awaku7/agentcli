@@ -92,16 +92,20 @@ class TestRunOptionsReachTheTurn:
         assert finished["outcome"] == {"type": "success"}
         assert "usage" not in finished
 
-    def test_no_options_binds_no_scope(self, monkeypatch) -> None:
+    def test_no_options_binds_an_empty_scope(self, monkeypatch) -> None:
         seen: dict = {}
 
         def fake_run_once(*, user_text, task_id, history=None):
-            seen["scope"] = current_run_scope()
+            scope = current_run_scope()
+            assert scope is not None
+            seen["model"] = scope.model
+            seen["append"] = scope.system_prompt_append
+            seen["max"] = scope.max_tool_rounds
             return {"role": "assistant", "content": "done"}, None
 
         client = _serve(monkeypatch, fake_run_once)
         events = _run(client, dict(_BASE_PAYLOAD))
-        assert seen["scope"] is None
+        assert seen == {"model": None, "append": None, "max": None}
         assert _finished(events)["outcome"] == {"type": "success"}
 
 
@@ -127,6 +131,34 @@ class TestUsageAndStopReason:
             "input_tokens": 125,
             "output_tokens": 30,
             "total_tokens": 150,
+        }
+
+    def test_reporting_works_without_any_options(self, monkeypatch) -> None:
+        # Usage and the limit outcome must not depend on the client
+        # having declared an unrelated option.
+        def fake_run_once(*, user_text, task_id, history=None):
+            record_run_usage({"input_tokens_delta": 10})
+            record_run_stop_reason("max_tool_rounds")
+            return {"role": "assistant", "content": "partial"}, None
+
+        client = _serve(monkeypatch, fake_run_once)
+        events = _run(client, dict(_BASE_PAYLOAD))
+        finished = _finished(events)
+        assert finished["outcome"] == {"type": "max_tool_rounds"}
+        assert finished["usage"] == {"input_tokens": 10}
+
+    def test_explicitly_reported_zero_usage_is_kept(self, monkeypatch) -> None:
+        def fake_run_once(*, user_text, task_id, history=None):
+            record_run_usage(
+                {"cache_read_input_tokens_delta": 0, "output_tokens_delta": 0}
+            )
+            return {"role": "assistant", "content": "done"}, None
+
+        client = _serve(monkeypatch, fake_run_once)
+        events = _run(client, dict(_BASE_PAYLOAD))
+        assert _finished(events)["usage"] == {
+            "cache_read_input_tokens": 0,
+            "output_tokens": 0,
         }
 
     def test_other_stop_reasons_keep_success_outcome(self, monkeypatch) -> None:

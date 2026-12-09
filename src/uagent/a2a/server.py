@@ -1454,8 +1454,10 @@ def build_app(
             turn's tool rounds.  Malformed values reject the run
             (400), the same contract as hook declarations: a client
             that asked for an option must not end up running without
-            it.  Returns a RunScope, or None when the payload carries
-            no options.
+            it.  Always returns a RunScope — empty when the payload
+            carries no options — so the turn's usage and stop reason
+            are recorded for every AG-UI run, not only for runs that
+            happened to declare an option.
             """
             from ..runtime.identity_context import RunScope
 
@@ -1498,8 +1500,6 @@ def build_app(
                         code="INVALID_ARGUMENT",
                         message="maxTurns must be a positive integer",
                     )
-            if model is None and append is None and max_turns is None:
-                return None
             return RunScope(
                 model=model,
                 system_prompt_append=append,

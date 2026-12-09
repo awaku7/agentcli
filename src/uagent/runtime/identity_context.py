@@ -401,7 +401,11 @@ def record_run_usage(usage_delta: Any) -> None:
     for key, value in usage_delta.items():
         if not key.endswith("_delta"):
             continue
-        if not isinstance(value, int) or isinstance(value, bool) or value <= 0:
+        # Zero is a real report (a provider saying "none used"), not
+        # a missing value: reconcile_usage only emits fields the
+        # provider actually reported, so keep zeros and drop only
+        # negative or non-integer counts.
+        if not isinstance(value, int) or isinstance(value, bool) or value < 0:
             continue
         field_name = key[: -len("_delta")]
         scope.usage_totals[field_name] = scope.usage_totals.get(field_name, 0) + value
