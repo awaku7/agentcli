@@ -1,5 +1,12 @@
 ## [Unreleased]
 
+## [0.8.14] - 2026-12-09
+
+### Added
+
+- Add Anthropic server-side compaction for idle resumes, including compaction request usage in turn totals and validation that rejects empty summaries.
+- Add Claude tools prompt-cache breakpoints; default the stable system breakpoint to a one-hour TTL and the tools breakpoint to five minutes, while avoiding deferred tools.
+
 ### Changed
 
 - Raise the minimum `llmcapa` version to `0.6.14` and align the startup version check.
