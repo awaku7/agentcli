@@ -22,6 +22,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from uagent import tools as uag_tools  # noqa: E402
 from uagent.providers.llm_claude import (  # noqa: E402
+    _claude_messages_fingerprint,
     _claude_supports_on_demand_compaction,
     claude_chat_with_tools,
 )
@@ -69,6 +70,16 @@ class FakeMessages:
                 raise Exception("Error code: 500 - compaction unavailable")
             if self.compaction_mode == "end_turn":
                 return FakeResponse([Block("text", text="no summary")])
+            if self.compaction_mode == "null_content":
+                return FakeResponse(
+                    [Block("compaction", content=None, signature="sig-1")],
+                    stop_reason="compaction",
+                )
+            if self.compaction_mode == "blank_content":
+                return FakeResponse(
+                    [Block("compaction", content="   ", signature="sig-1")],
+                    stop_reason="compaction",
+                )
             return FakeResponse(
                 [Block("compaction", content=BLOCK["content"], signature="sig-1")],
                 stop_reason="compaction",
@@ -321,6 +332,56 @@ def test_no_summary_falls_back_to_full_history(core, trigger_env):
     sent = _turn_calls(client)[0]["messages"]
     assert sent[0]["content"][0].get("type") != "compaction"
     assert core.session_store.state["block"] is None
+
+
+@pytest.mark.parametrize("mode", ["null_content", "blank_content"])
+def test_summaryless_block_is_not_adopted(core, trigger_env, mode):
+    _seed_idle(core.session_store)
+    client = FakeClient(compaction_mode=mode)
+    msgs = _history() + [{"role": "user", "content": "next question"}]
+    text, _ = claude_chat_with_tools(client, MODEL, msgs, core=core)
+    assert text == "reply"
+    assert len(_compaction_calls(client)) == 1
+    sent = _turn_calls(client)[0]["messages"]
+    assert sent[0]["content"][0].get("type") != "compaction"
+    assert any(
+        "question 0" in b.get("text", "")
+        for m in sent
+        for b in m["content"]
+        if isinstance(b, dict)
+    )
+    assert core.session_store.state["block"] is None
+
+
+def test_stored_summaryless_block_is_dropped(core, trigger_env):
+    empty_block = {"type": "compaction", "content": None, "signature": "sig-1"}
+    history = _history()
+    anthropic_prefix = [
+        {
+            "role": m["role"],
+            "content": [{"type": "text", "text": m["content"]}],
+        }
+        for m in history[:3]
+    ]
+    _seed_idle(
+        core.session_store,
+        block=empty_block,
+        prefix_sha256=_claude_messages_fingerprint(anthropic_prefix),
+        prefix_count=3,
+    )
+    client = FakeClient()
+    msgs = _history() + [{"role": "user", "content": "next question"}]
+    text, _ = claude_chat_with_tools(client, MODEL, msgs, core=core)
+    assert text == "reply"
+    # The summaryless block must not be reapplied. The idle trigger may
+    # legitimately produce a fresh block instead; what matters is that
+    # any block sent or stored carries a real summary.
+    sent = _turn_calls(client)[0]["messages"]
+    first_block = sent[0]["content"][0]
+    if first_block.get("type") == "compaction":
+        assert first_block["content"] == BLOCK["content"]
+    stored = core.session_store.state["block"]
+    assert stored is None or stored["content"] == BLOCK["content"]
 
 
 def test_compaction_error_falls_back_to_full_history(core, trigger_env):

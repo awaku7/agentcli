@@ -545,6 +545,24 @@ def _claude_compaction_save(core: Any, state: dict[str, Any] | None) -> None:
         pass
 
 
+def _claude_compaction_block_has_summary(block: Any) -> bool:
+    """Whether a compaction block actually carries a summary.
+
+    When the summarization produces nothing, the API can still return
+    a compaction block with ``content: null``; the SDK documents those
+    blocks as no-ops. Adopting one would drop the whole summarized
+    prefix with no replacement summary, so only a block with non-empty
+    text content counts.
+    """
+
+    return (
+        isinstance(block, dict)
+        and block.get("type") == "compaction"
+        and isinstance(block.get("content"), str)
+        and bool(block["content"].strip())
+    )
+
+
 def _claude_compaction_block_message(
     block: dict[str, Any],
 ) -> dict[str, Any]:
@@ -602,7 +620,7 @@ def _request_claude_compaction_block(
         return None
     for block in getattr(response, "content", None) or []:
         block_dict = _anthropic_block_to_dict(block)
-        if isinstance(block_dict, dict) and block_dict.get("type") == "compaction":
+        if _claude_compaction_block_has_summary(block_dict):
             return block_dict
     return None
 
@@ -1282,8 +1300,7 @@ def claude_chat_with_tools(
         stored_block = compaction_state.get("block")
         prefix_count = int(compaction_state.get("prefix_count") or 0)
         if (
-            isinstance(stored_block, dict)
-            and stored_block.get("type") == "compaction"
+            _claude_compaction_block_has_summary(stored_block)
             and 0 < prefix_count <= len(anthropic_messages)
             and _claude_messages_fingerprint(anthropic_messages[:prefix_count])
             == str(compaction_state.get("prefix_sha256") or "")
