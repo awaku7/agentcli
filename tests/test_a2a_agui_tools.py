@@ -137,6 +137,75 @@ def test_dispatch_executor_failure_is_a_tool_error():
 
 
 # ---------------------------------------------------------------------------
+# Downstream selection filters (unit level)
+# ---------------------------------------------------------------------------
+
+
+def _spec(name: str) -> dict:
+    return {
+        "type": "function",
+        "function": {"name": name, "description": "", "parameters": {}},
+    }
+
+
+def test_registry_bootstrap_round_keeps_external_tools():
+    from uagent.llm_registry_round import _select_registry_tool_specs
+
+    class _Discovery:
+        uses_native_search = False
+
+        def uses_management_bootstrap(self, *, use_responses_api):
+            return True
+
+    specs = (_spec("tool_catalog"), _spec("read_file"), _spec("app__get_weather"))
+    selected = _select_registry_tool_specs(
+        specs, discovery=_Discovery(), use_responses_api=False, round_count=1
+    )
+    names = [spec["function"]["name"] for spec in selected]
+    assert "app__get_weather" in names
+    assert "tool_catalog" in names
+    assert "read_file" not in names
+
+
+def test_initial_chat_completion_tools_keeps_external_tools():
+    from uagent.runtime.chat_tool_policy import initial_chat_completion_tools
+
+    specs = [_spec("tool_catalog"), _spec("read_file"), _spec("app__get_weather")]
+    names = [spec["function"]["name"] for spec in initial_chat_completion_tools(specs)]
+    assert "app__get_weather" in names
+    assert "tool_catalog" in names
+    assert "read_file" not in names
+
+
+def test_limit_chat_completion_tools_keeps_external_tools():
+    from uagent.runtime.chat_tool_policy import (
+        CHAT_COMPLETIONS_MAX_TOOLS,
+        limit_chat_completion_tools,
+    )
+
+    specs = [_spec(f"tool_{i}") for i in range(200)]
+    specs.append(_spec("app__get_weather"))
+    result = limit_chat_completion_tools(specs, [])
+    names = [spec["function"]["name"] for spec in result]
+    assert len(result) <= CHAT_COMPLETIONS_MAX_TOOLS
+    assert "app__get_weather" in names
+
+
+def test_legacy_narrowing_keeps_external_tools():
+    from uagent.tools.llm_tool_narrowing import _select_tool_specs_legacy
+
+    scope = RunScope(external_tools=(_WEATHER,))
+    messages = [
+        {"role": "user", "content": "read the file report.txt and summarize it"}
+    ]
+    with bind_run_scope(scope):
+        narrowed = _select_tool_specs_legacy(messages)
+    assert narrowed is not None
+    names = [spec["function"]["name"] for spec in narrowed]
+    assert "app__get_weather" in names
+
+
+# ---------------------------------------------------------------------------
 # AguiRun round trip (unit level)
 # ---------------------------------------------------------------------------
 

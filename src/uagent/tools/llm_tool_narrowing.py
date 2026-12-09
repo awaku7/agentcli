@@ -337,6 +337,12 @@ def _select_tool_specs_legacy(
     if "create_file" in hit_names or "replace_in_file" in hit_names:
         selected_names.update({"python_compile", "lint_format"})
 
+    # Client-declared tools (a hosted run's own, under the reserved
+    # prefix) always pass through: they are not in the catalog, so
+    # discovery can never select them, and dropping them here would
+    # silently remove a capability the run declared.
+    from ..runtime.identity_context import EXTERNAL_TOOL_PREFIX
+
     narrowed: list[dict[str, Any]] = []
     for spec in helper_specs + list(specs):
         if not isinstance(spec, dict):
@@ -345,7 +351,7 @@ def _select_tool_specs_legacy(
         if not isinstance(fn, dict):
             continue
         name = str(fn.get("name") or "").strip()
-        if name in selected_names:
+        if name in selected_names or name.startswith(EXTERNAL_TOOL_PREFIX):
             narrowed.append(spec)
 
     return narrowed
