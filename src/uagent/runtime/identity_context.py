@@ -349,6 +349,35 @@ def tool_hook_responder() -> Any:
     return _TOOL_HOOK_RESPONDER.get()
 
 
+_MESSAGE_BOUNDARY: ContextVar[Any] = ContextVar("uagent_message_boundary", default=None)
+
+
+@contextmanager
+def bind_message_boundary(boundary: Any) -> Iterator[None]:
+    """Bind the streamed-answer boundary for this scope.
+
+    The boundary is a zero-argument callable that closes the answer
+    message currently being streamed, so the next delta opens a
+    fresh message with its own id.  The AG-UI endpoint binds its
+    run's ``close_open_message``; the engine calls it when a turn's
+    answer is superseded inside the same run (the structured-output
+    repair turn), so a client reconstructing the conversation from
+    text events never sees two answers concatenated into one
+    message.  Entry points without streamed messages leave this
+    unbound.
+    """
+    token = _MESSAGE_BOUNDARY.set(boundary)
+    try:
+        yield
+    finally:
+        _MESSAGE_BOUNDARY.reset(token)
+
+
+def message_boundary() -> Any:
+    """The bound streamed-answer boundary, or None."""
+    return _MESSAGE_BOUNDARY.get()
+
+
 _STRUCTURED_UNSET: Any = object()
 
 

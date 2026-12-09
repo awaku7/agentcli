@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import threading
 from pathlib import Path
@@ -121,6 +122,20 @@ def _last_assistant_text(messages: list, start_idx: int) -> str:
     return ""
 
 
+def _reject_json_constant(name: str) -> Any:
+    raise ValueError(f"non-standard JSON constant: {name}")
+
+
+def _contains_non_finite(value: Any) -> bool:
+    if isinstance(value, float):
+        return not math.isfinite(value)
+    if isinstance(value, dict):
+        return any(_contains_non_finite(item) for item in value.values())
+    if isinstance(value, list):
+        return any(_contains_non_finite(item) for item in value)
+    return False
+
+
 def _parse_structured_candidate(text: str) -> tuple[bool, Any]:
     """Parse the model's answer as JSON, tolerating one code fence."""
     raw = (text or "").strip()
@@ -129,9 +144,17 @@ def _parse_structured_candidate(text: str) -> tuple[bool, Any]:
         if len(lines) >= 2 and lines[-1].strip() == "```":
             raw = "\n".join(lines[1:-1]).strip()
     try:
-        return True, json.loads(raw)
+        value = json.loads(raw, parse_constant=_reject_json_constant)
     except Exception:
         return False, None
+    if _contains_non_finite(value):
+        # Python's parser accepts the non-standard NaN / Infinity
+        # constants (rejected above) and also maps overflow literals
+        # such as 1e400 to inf.  A non-finite number can never be
+        # re-serialized as strict JSON, so it counts as not
+        # matching, never as an accepted value.
+        return False, None
+    return True, value
 
 
 def _structured_validation_errors(schema: dict, value: Any) -> list[str]:
@@ -214,6 +237,18 @@ def _apply_structured_output(
             )
         else:
             detail = "the answer was not valid JSON"
+        # The failed answer was already streamed as one message:
+        # close it, so the repair's answer streams as a fresh
+        # message instead of being concatenated onto the failed one
+        # in a client's reconstruction of the conversation.
+        from ..runtime.identity_context import message_boundary
+
+        _boundary = message_boundary()
+        if _boundary is not None:
+            try:
+                _boundary()
+            except Exception:
+                pass
         correction = {
             "role": "user",
             "content": (

@@ -19,6 +19,7 @@ from uagent.a2a.task_store import InMemoryTaskStore
 from uagent.llm_turn_context import _resolve_max_tool_rounds
 from uagent.runtime.identity_context import (
     RunScope,
+    bind_message_boundary,
     bind_run_scope,
     current_run_scope,
     record_run_stop_reason,
@@ -253,7 +254,10 @@ class TestEngineAppliesRunScope:
         scope: RunScope | None,
         contents: list | None = None,
         reasons: list | None = None,
+        events_log: list | None = None,
     ) -> dict:
+        import contextlib
+
         from uagent import core
         import uagent.uagent_llm as uagent_llm
         import uagent.providers.util_providers as util_providers
@@ -272,6 +276,8 @@ class TestEngineAppliesRunScope:
         def fake_rounds(provider, client, depname, messages, **kwargs):
             captured["depname"] = depname
             captured["messages"] = messages
+            if events_log is not None:
+                events_log.append("turn")
             # A mid-turn client rebuild must keep the override too.
             _prov, _cli, rebuilt_dep = kwargs["make_client_fn"](core)
             captured["rebuilt_depname"] = rebuilt_dep
@@ -299,8 +305,13 @@ class TestEngineAppliesRunScope:
         monkeypatch.setattr(core, "log_message", lambda _message: None)
         monkeypatch.setattr(uagent_llm, "run_llm_rounds", fake_rounds)
 
+        boundary_ctx = (
+            bind_message_boundary(lambda: events_log.append("boundary"))
+            if events_log is not None
+            else contextlib.nullcontext()
+        )
         with lifecycle_execution():
-            with bind_run_scope(scope):
+            with bind_run_scope(scope), boundary_ctx:
                 message, error = run_once_uag(
                     user_text="hello", task_id="task-run-options"
                 )
@@ -522,6 +533,62 @@ class TestStructuredOutputEngine:
         from uagent.runtime.identity_context import structured_output_of
 
         assert structured_output_of(scope) == (True, {"name": "x", "count": 2})
+
+    def test_repair_separates_the_streamed_answers(self, monkeypatch) -> None:
+        # The failed answer was already streamed as one message:
+        # the boundary must land between the two turns so the
+        # repair streams as a fresh message, never concatenated.
+        events_log: list = []
+        scope = RunScope(output_schema=_OUTPUT_SCHEMA)
+        TestEngineAppliesRunScope()._drive(
+            monkeypatch,
+            scope,
+            contents=['{"name": "x"}', _VALID_JSON],
+            events_log=events_log,
+        )
+        assert events_log == ["turn", "boundary", "turn"]
+
+    def test_no_boundary_without_a_repair(self, monkeypatch) -> None:
+        events_log: list = []
+        scope = RunScope(output_schema=_OUTPUT_SCHEMA)
+        TestEngineAppliesRunScope()._drive(
+            monkeypatch, scope, contents=[_VALID_JSON], events_log=events_log
+        )
+        assert events_log == ["turn"]
+
+    _NUMBER_SCHEMA = {
+        "type": "object",
+        "properties": {"n": {"type": "number"}},
+        "required": ["n"],
+    }
+
+    def test_non_finite_numbers_are_repaired_not_accepted(self, monkeypatch) -> None:
+        scope = RunScope(output_schema=self._NUMBER_SCHEMA)
+        captured = TestEngineAppliesRunScope()._drive(
+            monkeypatch, scope, contents=['{"n": NaN}', '{"n": 5}']
+        )
+        assert captured["rounds"] == 2
+        from uagent.runtime.identity_context import structured_output_of
+
+        assert structured_output_of(scope) == (True, {"n": 5})
+
+    def test_overflow_numbers_never_match(self, monkeypatch) -> None:
+        scope = RunScope(output_schema=self._NUMBER_SCHEMA)
+        captured = TestEngineAppliesRunScope()._drive(
+            monkeypatch, scope, contents=['{"n": 1e400}', '{"n": Infinity}']
+        )
+        assert captured["rounds"] == 2
+        assert scope.structured_output_invalid is True
+
+    def test_parse_candidates_reject_non_finite(self) -> None:
+        from uagent.a2a.engine import _parse_structured_candidate
+
+        assert _parse_structured_candidate('{"n": 1.5}') == (True, {"n": 1.5})
+        assert _parse_structured_candidate('{"n": NaN}') == (False, None)
+        assert _parse_structured_candidate('{"n": Infinity}') == (False, None)
+        assert _parse_structured_candidate('{"n": -Infinity}') == (False, None)
+        assert _parse_structured_candidate('{"n": 1e400}') == (False, None)
+        assert _parse_structured_candidate("[1, [2, NaN]]") == (False, None)
 
 
 class TestMakeClientModelOverride:

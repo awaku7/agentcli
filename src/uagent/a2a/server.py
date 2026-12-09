@@ -1305,6 +1305,7 @@ def build_app(
             from ..runtime.display_channel import DisplayChannel, bind_stream_relay
             from ..runtime.identity_context import (
                 bind_external_interrupt,
+                bind_message_boundary,
                 bind_run_scope,
                 bind_tool_hook_responder,
             )
@@ -1333,6 +1334,7 @@ def build_app(
                     bind_external_interrupt(run),
                     bind_tool_hook_responder(run.run_pre_tool_hook),
                     bind_hook_event_observer(run.on_hook_event),
+                    bind_message_boundary(run.close_open_message),
                     bind_run_scope(run.run_scope),
                 ):
                     await _execute_task(task_id, user_text)

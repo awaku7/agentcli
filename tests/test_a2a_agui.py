@@ -377,6 +377,32 @@ def test_tool_event_notification_drains_queued_stream_deltas():
     ]
 
 
+def test_close_open_message_splits_streamed_answers():
+    from uagent.a2a.agui import AguiRun
+
+    run = AguiRun(run_id="r-split", thread_id="t", task_id="task-split")
+    run.on_stream_delta("{}", "answer")
+    # The structured-output repair turn supersedes the failed
+    # answer: the boundary gives its answer a fresh message instead
+    # of concatenating the two into one.
+    run.close_open_message()
+    run.on_stream_delta('{"x": 1}', "answer")
+    run.close_open_message()
+    events = run.buffer.wait_events(0, timeout=0.1)
+    assert [e["type"] for e in events] == [
+        "TEXT_MESSAGE_START",
+        "TEXT_MESSAGE_CONTENT",
+        "TEXT_MESSAGE_END",
+        "TEXT_MESSAGE_START",
+        "TEXT_MESSAGE_CONTENT",
+        "TEXT_MESSAGE_END",
+    ]
+    starts = [e for e in events if e["type"] == "TEXT_MESSAGE_START"]
+    assert starts[0]["messageId"] != starts[1]["messageId"]
+    contents = [e["delta"] for e in events if e["type"] == "TEXT_MESSAGE_CONTENT"]
+    assert contents == ["{}", '{"x": 1}']
+
+
 def test_tool_event_sink_swallows_sink_errors():
     def broken_sink(_event):
         raise RuntimeError("boom")
