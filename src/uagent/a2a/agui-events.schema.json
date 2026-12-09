@@ -48,33 +48,63 @@
       "type": "object"
     },
     "HookValue": {
-      "additionalProperties": false,
-      "properties": {
-        "hookId": {
-          "type": "string"
-        },
-        "kind": {
-          "const": "hook"
-        },
-        "point": {
-          "const": "PreToolUse"
-        },
-        "toolArgs": {
-          "additionalProperties": true,
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "hookId": {
+              "type": "string"
+            },
+            "kind": {
+              "const": "hook"
+            },
+            "point": {
+              "const": "PreToolUse"
+            },
+            "toolArgs": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "toolName": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "point",
+            "hookId",
+            "toolName",
+            "toolArgs"
+          ],
           "type": "object"
         },
-        "toolName": {
-          "type": "string"
+        {
+          "additionalProperties": false,
+          "properties": {
+            "hookId": {
+              "type": "string"
+            },
+            "kind": {
+              "const": "hook"
+            },
+            "point": {
+              "enum": [
+                "SessionStart",
+                "UserPromptSubmit"
+              ]
+            },
+            "prompt": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "point",
+            "hookId"
+          ],
+          "type": "object"
         }
-      },
-      "required": [
-        "kind",
-        "point",
-        "hookId",
-        "toolName",
-        "toolArgs"
-      ],
-      "type": "object"
+      ]
     },
     "HookEventCustomEvent": {
       "additionalProperties": false,

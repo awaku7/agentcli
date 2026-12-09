@@ -381,6 +381,34 @@ def message_boundary() -> Any:
 _STRUCTURED_UNSET: Any = object()
 
 
+_HOOK_CONSULTANT: ContextVar[Any] = ContextVar("uagent_hook_consultant", default=None)
+
+
+@contextmanager
+def bind_hook_consultant(consultant: Any) -> Iterator[None]:
+    """Bind the context-hook consultant for this scope.
+
+    The consultant is a callable ``(point, excerpt) -> str | None``
+    asked at the SessionStart and UserPromptSubmit points of a run;
+    a returned string is injected as context, None means no context.
+    Unlike the PreToolUse responder these points are advisory: no
+    answer (or a failing consultant) simply means no context, never
+    a blocked run.  The AG-UI endpoint binds its run's consultant;
+    every other entry point leaves this unbound and no consultation
+    happens.
+    """
+    token = _HOOK_CONSULTANT.set(consultant)
+    try:
+        yield
+    finally:
+        _HOOK_CONSULTANT.reset(token)
+
+
+def hook_consultant() -> Any:
+    """The bound context-hook consultant, or None."""
+    return _HOOK_CONSULTANT.get()
+
+
 @dataclass
 class RunScope:
     """Per-run options and outcome accumulators for one hosted run.

@@ -159,6 +159,7 @@ class AguiRun:
         thread_id: str,
         task_id: str,
         hook_matchers: list[re.Pattern[str] | None] | None = None,
+        hook_points: frozenset[str] | None = None,
         hook_timeout: float | None = None,
         run_scope: Any = None,
     ) -> None:
@@ -177,6 +178,9 @@ class AguiRun:
         # list of compiled name matchers (None entry = all tools),
         # or None when the run declared no hooks at all.
         self._hook_matchers = hook_matchers
+        # Context points (SessionStart / UserPromptSubmit) the client
+        # declared for this run; empty when none were declared.
+        self._hook_points = hook_points or frozenset()
         self._hook_timeout = hook_timeout
         self._pending_hooks: dict[str, queue.Queue] = {}
         # Set when the run is cancelled: pending hook waits are woken
@@ -509,6 +513,62 @@ class AguiRun:
     def has_hooks(self) -> bool:
         return bool(self._hook_matchers)
 
+    @property
+    def has_context_hooks(self) -> bool:
+        return bool(self._hook_points)
+
+    def _await_hook_answer(self, value: dict[str, Any]) -> tuple[str, Any]:
+        """Emit one ``hook`` event and park until the client answers.
+
+        Returns ``("answered", raw_answer)``, ``("timeout", None)``,
+        or ``("cancelled", None)`` when the run was already cancelled
+        (a cancellation during the wait arrives as an "answered"
+        denial delivered by :meth:`cancel_pending_hooks`).
+        """
+        hook_id = str(value["hookId"])
+        answer_queue: queue.Queue = queue.Queue()
+        with self._lock:
+            if self._hooks_cancelled.is_set():
+                return "cancelled", None
+            self._close_open_message_locked()
+            self._pending_hooks[hook_id] = answer_queue
+            self._emit({"type": "CUSTOM", "name": "hook", "value": value})
+        try:
+            return "answered", answer_queue.get(timeout=self._hook_timeout_sec())
+        except queue.Empty:
+            return "timeout", None
+        finally:
+            with self._lock:
+                self._pending_hooks.pop(hook_id, None)
+
+    def run_context_hook(self, point: str, excerpt: str = "") -> str | None:
+        """Ask the client for context at a declared context point.
+
+        Bound as the engine's hook consultant.  Emits the same
+        CUSTOM ``hook`` event as PreToolUse and waits for an answer
+        carrying ``additionalContext``.  These points are advisory,
+        the opposite of the PreToolUse gate: unanswered, cancelled,
+        or malformed consultations all return None (no context) and
+        the run proceeds — a missing answer must never trap a run
+        over optional context.
+        """
+        if point not in self._hook_points:
+            return None
+        value: dict[str, Any] = {
+            "kind": "hook",
+            "point": point,
+            "hookId": uuid4().hex,
+        }
+        if excerpt:
+            value["prompt"] = excerpt[:500]
+        status, answer = self._await_hook_answer(value)
+        if status != "answered" or not isinstance(answer, dict):
+            return None
+        context = answer.get("additionalContext")
+        if not isinstance(context, str) or not context:
+            return None
+        return context[:16384]
+
     def _hook_timeout_sec(self) -> float:
         if self._hook_timeout is not None:
             return self._hook_timeout
@@ -539,37 +599,27 @@ class AguiRun:
             matcher is None or matcher.search(name) for matcher in self._hook_matchers
         ):
             return None
-        hook_id = uuid4().hex
         value: dict[str, Any] = {
             "kind": "hook",
             "point": "PreToolUse",
-            "hookId": hook_id,
+            "hookId": uuid4().hex,
             "toolName": name,
             "toolArgs": _bound_args(mask_args(args)),
         }
-        answer_queue: queue.Queue = queue.Queue()
-        with self._lock:
-            if self._hooks_cancelled.is_set():
-                # The run was cancelled before this call reached its
-                # hook: deny at once instead of parking the (already
-                # detached) worker thread on a wait nobody will answer.
-                return {
-                    "behavior": "deny",
-                    "message": "the run was cancelled",
-                }
-            self._close_open_message_locked()
-            self._pending_hooks[hook_id] = answer_queue
-            self._emit({"type": "CUSTOM", "name": "hook", "value": value})
-        try:
-            decision = answer_queue.get(timeout=self._hook_timeout_sec())
-        except queue.Empty:
+        status, decision = self._await_hook_answer(value)
+        if status == "cancelled":
+            # The run was cancelled before this call reached its
+            # hook: deny at once instead of parking the (already
+            # detached) worker thread on a wait nobody will answer.
+            return {
+                "behavior": "deny",
+                "message": "the run was cancelled",
+            }
+        if status == "timeout":
             return {
                 "behavior": "deny",
                 "message": "PreToolUse hook timed out without an answer",
             }
-        finally:
-            with self._lock:
-                self._pending_hooks.pop(hook_id, None)
         if not isinstance(decision, dict):
             return {"behavior": "deny", "message": "invalid hook decision"}
         behavior = decision.get("behavior")

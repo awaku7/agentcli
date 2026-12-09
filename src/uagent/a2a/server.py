@@ -1305,6 +1305,7 @@ def build_app(
             from ..runtime.display_channel import DisplayChannel, bind_stream_relay
             from ..runtime.identity_context import (
                 bind_external_interrupt,
+                bind_hook_consultant,
                 bind_message_boundary,
                 bind_run_scope,
                 bind_tool_hook_responder,
@@ -1333,6 +1334,7 @@ def build_app(
                     bind_tool_event_sink(run.on_tool_event),
                     bind_external_interrupt(run),
                     bind_tool_hook_responder(run.run_pre_tool_hook),
+                    bind_hook_consultant(run.run_context_hook),
                     bind_hook_event_observer(run.on_hook_event),
                     bind_message_boundary(run.close_open_message),
                     bind_run_scope(run.run_scope),
@@ -1400,19 +1402,24 @@ def build_app(
 
         def _agui_parse_hooks(
             payload: dict[str, Any],
-        ) -> list[re.Pattern[str] | None] | None:
-            """Validate the run's optional PreToolUse hook declarations.
+        ) -> tuple[list[re.Pattern[str] | None] | None, frozenset[str]]:
+            """Validate the run's optional hook declarations.
 
-            Each entry is ``{"point": "PreToolUse", "matcher": ...}``;
-            the matcher is a regular expression searched against the
-            tool name, and an omitted matcher matches every tool.
-            Malformed declarations reject the run (400) rather than
-            being silently dropped: a client that declared a hook
-            must not end up running without it.
+            Each entry names a ``point``.  ``PreToolUse`` entries may
+            carry a ``matcher``: a regular expression searched
+            against the tool name (an omitted matcher matches every
+            tool).  ``SessionStart`` and ``UserPromptSubmit`` are
+            context points — the client answers with context to
+            inject — and take no matcher.  Returns the PreToolUse
+            matchers (None when no PreToolUse hook was declared) and
+            the set of declared context points.  Malformed
+            declarations reject the run (400) rather than being
+            silently dropped: a client that declared a hook must not
+            end up running without it.
             """
             raw = payload.get("hooks")
             if raw is None:
-                return None
+                return None, frozenset()
             if not isinstance(raw, list):
                 raise A2AHttpError(
                     status_code=400,
@@ -1420,6 +1427,7 @@ def build_app(
                     message="hooks must be a list",
                 )
             matchers: list[re.Pattern[str] | None] = []
+            points: set[str] = set()
             for entry in raw:
                 if not isinstance(entry, dict):
                     raise A2AHttpError(
@@ -1428,13 +1436,24 @@ def build_app(
                         message="each hook must be an object",
                     )
                 point = str(entry.get("point") or "")
+                matcher = entry.get("matcher")
+                if point in ("SessionStart", "UserPromptSubmit"):
+                    if matcher is not None:
+                        raise A2AHttpError(
+                            status_code=400,
+                            code="INVALID_ARGUMENT",
+                            message=(
+                                "hook matcher is only supported " "for PreToolUse"
+                            ),
+                        )
+                    points.add(point)
+                    continue
                 if point != "PreToolUse":
                     raise A2AHttpError(
                         status_code=400,
                         code="INVALID_ARGUMENT",
                         message=f"unsupported hook point: {point or '(missing)'}",
                     )
-                matcher = entry.get("matcher")
                 if matcher is None:
                     matchers.append(None)
                     continue
@@ -1452,7 +1471,7 @@ def build_app(
                         code="INVALID_ARGUMENT",
                         message=f"invalid hook matcher: {exc}",
                     ) from exc
-            return matchers or None
+            return matchers or None, frozenset(points)
 
         _SYSTEM_PROMPT_APPEND_MAX_CHARS = 16384
 
@@ -1635,7 +1654,7 @@ def build_app(
                     code="INVALID_ARGUMENT",
                     message="messages must include a user message",
                 )
-            hook_matchers = _agui_parse_hooks(payload)
+            hook_matchers, hook_points = _agui_parse_hooks(payload)
             run_scope = _agui_parse_run_options(payload)
             thread_id = str(payload.get("threadId") or "") or str(uuid4())
             run_id = str(payload.get("runId") or "") or str(uuid4())
@@ -1673,6 +1692,7 @@ def build_app(
                     thread_id=thread_id,
                     task_id=task_id,
                     hook_matchers=hook_matchers,
+                    hook_points=hook_points,
                     run_scope=run_scope,
                 )
             )
@@ -1709,30 +1729,45 @@ def build_app(
                 )
             hook_id = str(payload.get("hookId") or "")
             if hook_id:
-                # A PreToolUse hook decision for a hook this run
-                # emitted.  The decision is delivered to the exact
+                # A hook answer for a hook this run emitted, in one
+                # of two forms: a PreToolUse decision, or context for
+                # a SessionStart / UserPromptSubmit consultation.
+                # Either way the answer is delivered to the exact
                 # waiting call; it is never logged or echoed.
-                decision = payload.get("decision")
-                if not isinstance(decision, dict) or decision.get("behavior") not in (
-                    "allow",
-                    "deny",
-                ):
-                    raise A2AHttpError(
-                        status_code=400,
-                        code="INVALID_ARGUMENT",
-                        message=(
-                            "decision must be an object with behavior"
-                            " 'allow' or 'deny'"
-                        ),
-                    )
-                updated = decision.get("updatedArgs")
-                if updated is not None and not isinstance(updated, dict):
-                    raise A2AHttpError(
-                        status_code=400,
-                        code="INVALID_ARGUMENT",
-                        message="decision.updatedArgs must be an object",
-                    )
-                if not run.deliver_hook_answer(hook_id, decision):
+                if "additionalContext" in payload:
+                    context = payload.get("additionalContext")
+                    if not isinstance(context, str):
+                        raise A2AHttpError(
+                            status_code=400,
+                            code="INVALID_ARGUMENT",
+                            message="additionalContext must be a string",
+                        )
+                    answer: Any = {"additionalContext": context}
+                else:
+                    decision = payload.get("decision")
+                    if not isinstance(decision, dict) or decision.get(
+                        "behavior"
+                    ) not in (
+                        "allow",
+                        "deny",
+                    ):
+                        raise A2AHttpError(
+                            status_code=400,
+                            code="INVALID_ARGUMENT",
+                            message=(
+                                "decision must be an object with behavior"
+                                " 'allow' or 'deny'"
+                            ),
+                        )
+                    updated = decision.get("updatedArgs")
+                    if updated is not None and not isinstance(updated, dict):
+                        raise A2AHttpError(
+                            status_code=400,
+                            code="INVALID_ARGUMENT",
+                            message="decision.updatedArgs must be an object",
+                        )
+                    answer = decision
+                if not run.deliver_hook_answer(hook_id, answer):
                     raise A2AHttpError(
                         status_code=409,
                         code="CONFLICT",

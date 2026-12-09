@@ -255,6 +255,8 @@ class TestEngineAppliesRunScope:
         contents: list | None = None,
         reasons: list | None = None,
         events_log: list | None = None,
+        history=None,
+        consultant=None,
     ) -> dict:
         import contextlib
 
@@ -265,6 +267,7 @@ class TestEngineAppliesRunScope:
         from uagent.a2a.engine import run_once_uag
         from uagent.runtime import session_store
         from uagent.runtime.execution import lifecycle_execution
+        from uagent.runtime.identity_context import bind_hook_consultant
 
         captured: dict = {}
         scripted = list(contents or ["ok"])
@@ -310,10 +313,15 @@ class TestEngineAppliesRunScope:
             if events_log is not None
             else contextlib.nullcontext()
         )
+        consultant_ctx = (
+            bind_hook_consultant(consultant)
+            if consultant is not None
+            else contextlib.nullcontext()
+        )
         with lifecycle_execution():
-            with bind_run_scope(scope), boundary_ctx:
+            with bind_run_scope(scope), boundary_ctx, consultant_ctx:
                 message, error = run_once_uag(
-                    user_text="hello", task_id="task-run-options"
+                    user_text="hello", task_id="task-run-options", history=history
                 )
         assert error is None
         assert message["content"] == scripted[-1]
@@ -340,6 +348,60 @@ class TestEngineAppliesRunScope:
         assert captured["depname"] == "configured-model"
         assert captured["messages"][:1] == [
             {"role": "system", "content": "base prompt"}
+        ]
+
+    def test_context_hooks_inject_in_order(self, monkeypatch) -> None:
+        calls: list = []
+
+        def consultant(point, excerpt=""):
+            calls.append((point, excerpt))
+            return {"SessionStart": "SS-CTX", "UserPromptSubmit": "UPS-CTX"}[point]
+
+        captured = self._drive(monkeypatch, RunScope(), consultant=consultant)
+        assert calls == [
+            ("SessionStart", ""),
+            ("UserPromptSubmit", "hello"),
+        ]
+        # The captured list is live: the turn's own assistant reply
+        # is appended after the user message, so compare the prefix.
+        assert captured["messages"][:4] == [
+            {"role": "system", "content": "base prompt"},
+            {"role": "system", "content": "SS-CTX"},
+            {"role": "system", "content": "UPS-CTX"},
+            {"role": "user", "content": "hello"},
+        ]
+
+    def test_session_start_only_on_the_first_turn(self, monkeypatch) -> None:
+        calls: list = []
+
+        def consultant(point, excerpt=""):
+            calls.append(point)
+            return "CTX"
+
+        history = [
+            {"role": "user", "content": "earlier"},
+            {"role": "assistant", "content": "earlier answer"},
+        ]
+        captured = self._drive(
+            monkeypatch, RunScope(), history=history, consultant=consultant
+        )
+        assert calls == ["UserPromptSubmit"]
+        assert captured["messages"][:5] == [
+            {"role": "system", "content": "base prompt"},
+            {"role": "user", "content": "earlier"},
+            {"role": "assistant", "content": "earlier answer"},
+            {"role": "system", "content": "CTX"},
+            {"role": "user", "content": "hello"},
+        ]
+
+    def test_failing_consultant_means_no_context(self, monkeypatch) -> None:
+        def consultant(point, excerpt=""):
+            raise RuntimeError("client gone")
+
+        captured = self._drive(monkeypatch, RunScope(), consultant=consultant)
+        assert captured["messages"][:2] == [
+            {"role": "system", "content": "base prompt"},
+            {"role": "user", "content": "hello"},
         ]
 
 
