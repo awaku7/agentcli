@@ -220,7 +220,17 @@ def test_run_stop_hook_undeclared_point_emits_nothing() -> None:
 
 
 class TestEngineStopContinuations:
-    def _drive(self, monkeypatch, *, scope, consultant, answers, stop_reason=None):
+    def _drive(
+        self,
+        monkeypatch,
+        *,
+        scope,
+        consultant,
+        answers,
+        stop_reason=None,
+        fail_from_round=None,
+        silent_from_round=None,
+    ):
         from uagent import core
         import uagent.uagent_llm as uagent_llm
         import uagent.providers.util_providers as util_providers
@@ -242,6 +252,13 @@ class TestEngineStopContinuations:
                 bound = current_run_scope()
                 assert bound is not None
                 bound.stop_reason = stop_reason
+            if fail_from_round is not None and idx >= fail_from_round:
+                bound = current_run_scope()
+                assert bound is not None
+                bound.stop_reason = "error"
+                return
+            if silent_from_round is not None and idx >= silent_from_round:
+                return
             messages.append(
                 {"role": "assistant", "content": answers[min(idx, len(answers) - 1)]}
             )
@@ -271,8 +288,7 @@ class TestEngineStopContinuations:
                         task_id="task-stop-hook",
                         history=None,
                     )
-        assert error is None
-        return message, state
+        return message, error, state
 
     def test_one_continue_runs_a_second_turn(self, monkeypatch) -> None:
         calls: list = []
@@ -283,12 +299,13 @@ class TestEngineStopContinuations:
             calls.append((point, excerpt))
             return "check the tests too" if len(calls) == 1 else None
 
-        message, state = self._drive(
+        message, error, state = self._drive(
             monkeypatch,
             scope=RunScope(),
             consultant=consultant,
             answers=["first", "second"],
         )
+        assert error is None
         assert message["content"] == "second"
         assert state["rounds"] == 2
         assert calls[0] == ("Stop", "first")
@@ -305,12 +322,13 @@ class TestEngineStopContinuations:
             calls.append(point)
             return "keep going"
 
-        message, state = self._drive(
+        message, error, state = self._drive(
             monkeypatch,
             scope=RunScope(),
             consultant=consultant,
             answers=["a1", "a2", "a3", "a4"],
         )
+        assert error is None
         assert state["rounds"] == 4  # the first turn + 3 continuations
         assert len(calls) == 3
         assert message["content"] == "a4"
@@ -322,7 +340,7 @@ class TestEngineStopContinuations:
             calls.append(point)
             return "keep going"
 
-        _message, state = self._drive(
+        _message, error, state = self._drive(
             monkeypatch,
             scope=RunScope(),
             consultant=consultant,
@@ -339,7 +357,7 @@ class TestEngineStopContinuations:
             calls.append(point)
             return "keep going"
 
-        _message, state = self._drive(
+        _message, error, state = self._drive(
             monkeypatch,
             scope=RunScope(),
             consultant=consultant,
@@ -353,12 +371,13 @@ class TestEngineStopContinuations:
         def consultant(point, excerpt):
             raise RuntimeError("client gone")
 
-        message, state = self._drive(
+        message, error, state = self._drive(
             monkeypatch,
             scope=RunScope(),
             consultant=consultant,
             answers=["only"],
         )
+        assert error is None
         assert message["content"] == "only"
         assert state["rounds"] == 1
 
@@ -378,12 +397,13 @@ class TestEngineStopContinuations:
                 "properties": {"ok": {"type": "boolean"}},
             }
         )
-        message, state = self._drive(
+        message, error, state = self._drive(
             monkeypatch,
             scope=scope,
             consultant=consultant,
             answers=['{"ok": true}', '{"ok": false}'],
         )
+        assert error is None
         assert state["rounds"] == 2
         assert message["content"] == '{"ok": false}'
         from uagent.runtime.identity_context import structured_output_of
@@ -410,7 +430,7 @@ class TestEngineStopContinuations:
                 "properties": {"ok": {"type": "boolean"}},
             }
         )
-        _message, state = self._drive(
+        _message, error, state = self._drive(
             monkeypatch,
             scope=scope,
             consultant=consultant,
@@ -422,6 +442,45 @@ class TestEngineStopContinuations:
         present, _value = structured_output_of(scope)
         assert not present
         assert scope.structured_output_invalid is True
+
+    def test_failed_continuation_fails_the_run(self, monkeypatch) -> None:
+        # The client asked for a continuation and its turn failed
+        # without a new answer: the run must not quietly fall back
+        # to the earlier answer and report success.
+        def consultant(point, excerpt):
+            if point != "Stop":
+                return None
+            return "keep going"
+
+        _message, error, state = self._drive(
+            monkeypatch,
+            scope=RunScope(),
+            consultant=consultant,
+            answers=["first"],
+            fail_from_round=1,
+        )
+        assert state["rounds"] == 2
+        assert error is not None
+        assert error["code"] == "INTERNAL"
+
+    def test_answerless_continuation_fails_the_run(self, monkeypatch) -> None:
+        # Same when the continuation turn ends without an error but
+        # also without producing any new answer.
+        def consultant(point, excerpt):
+            if point != "Stop":
+                return None
+            return "keep going"
+
+        _message, error, state = self._drive(
+            monkeypatch,
+            scope=RunScope(),
+            consultant=consultant,
+            answers=["first"],
+            silent_from_round=1,
+        )
+        assert state["rounds"] == 2
+        assert error is not None
+        assert error["code"] == "INTERNAL"
 
     def test_continuation_clears_an_earlier_invalid_verdict(self, monkeypatch) -> None:
         # The mirror image: the first answer never validates, the
@@ -442,7 +501,7 @@ class TestEngineStopContinuations:
                 "properties": {"ok": {"type": "boolean"}},
             }
         )
-        _message, state = self._drive(
+        _message, error, state = self._drive(
             monkeypatch,
             scope=scope,
             consultant=consultant,

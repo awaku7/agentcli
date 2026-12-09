@@ -302,7 +302,7 @@ def _apply_stop_continuations(
     *,
     consult: Any,
     log_message: Any = None,
-) -> None:
+) -> dict[str, Any] | None:
     """Let a declared Stop hook continue a naturally finished turn.
 
     The consultant is asked only when the turn ended on its own —
@@ -315,6 +315,12 @@ def _apply_stop_continuations(
     ``_STOP_CONTINUE_LIMIT`` times per run.  No answer (or a failing
     consultant) simply ends the run: the consultation is advisory
     and fail-open, the opposite of the PreToolUse gate.
+
+    A continuation the client asked for is not advisory in the
+    same way: if its turn fails (recorded stop reason ``error``)
+    or produces no new answer, the run must not quietly fall back
+    to the earlier answer and report success — the failure is
+    returned as the run's error instead.
     """
     for _round in range(_STOP_CONTINUE_LIMIT):
         if run_scope is not None and run_scope.stop_reason:
@@ -322,11 +328,12 @@ def _apply_stop_continuations(
             # is consulted.  A spent budget (``max_tool_rounds``), a
             # failed turn (``error``), an interruption, or an
             # internal loop exit all end the run as they are.
-            return
+            return None
         reason = consult("Stop", _last_assistant_text(messages, start_idx))
         if not reason:
-            return
+            return None
         _close_streamed_answer()
+        boundary_idx = len(messages)
         note = {"role": "user", "content": reason}
         messages.append(note)
         if log_message is not None:
@@ -335,6 +342,16 @@ def _apply_stop_continuations(
             except Exception:
                 pass
         run_turn()
+        if (
+            run_scope is not None and run_scope.stop_reason == "error"
+        ) or not _last_assistant_text(messages, boundary_idx):
+            return {
+                "code": "INTERNAL",
+                "message": _(
+                    "The Stop continuation did not produce a new answer.",
+                    default="The Stop continuation did not produce a new answer.",
+                ),
+            }
         if run_scope is not None and run_scope.output_schema is not None:
             _apply_structured_output(
                 run_scope,
@@ -343,6 +360,7 @@ def _apply_stop_continuations(
                 run_turn,
                 log_message=log_message,
             )
+    return None
 
 
 def run_once_uag(
@@ -600,7 +618,7 @@ def run_once_uag(
                     _run_turn,
                     log_message=core.log_message,
                 )
-            _apply_stop_continuations(
+            _stop_error = _apply_stop_continuations(
                 run_scope,
                 messages,
                 start_idx,
@@ -608,6 +626,11 @@ def run_once_uag(
                 consult=_consult_hook,
                 log_message=core.log_message,
             )
+            if _stop_error is not None:
+                return (
+                    {"role": "assistant", "content": ""},
+                    _stop_error,
+                )
     finally:
         try:
             if sandbox_manager is not None and scope_activated:
