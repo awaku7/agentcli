@@ -291,7 +291,7 @@ def run_once_uag(
     from ..providers import util_providers as providers
     from .. import util_tools as tools_util
     from ..util_tools import build_initial_messages, image_file_to_data_url
-    from ..runtime.identity_context import current_run_scope
+    from ..runtime.identity_context import current_run_scope, hook_consultant
     from ..runtime.session_store import (
         attach_opt_in_session_store,
         detach_opt_in_session_store,
@@ -354,6 +354,35 @@ def run_once_uag(
         # A2A tasks have no local user to answer the instruction-file
         # selection prompt; never let a task block on console input.
         messages = build_initial_messages(core=core, skip_instruction_prompt=True)
+
+        def _consult_context(point: str, excerpt: str = "") -> str | None:
+            # Context hooks (SessionStart / UserPromptSubmit) are
+            # advisory: a consultant that fails, times out, or
+            # returns nothing simply means no context for this run.
+            consultant = hook_consultant()
+            if consultant is None:
+                return None
+            try:
+                text = consultant(point, excerpt)
+            except Exception:
+                return None
+            return text if isinstance(text, str) and text else None
+
+        def _append_context_message(text: str) -> None:
+            context_msg = {"role": "system", "content": text}
+            messages.append(context_msg)
+            try:
+                core.log_message(context_msg)
+            except Exception:
+                pass
+
+        if not history:
+            # First turn of this context: the session is starting,
+            # so a declared SessionStart hook gets its consultation
+            # and any context it returns joins the initial block.
+            _session_context = _consult_context("SessionStart")
+            if _session_context:
+                _append_context_message(_session_context)
         if run_scope is not None and run_scope.system_prompt_append:
             # Extra system text the hosting client supplied for this
             # run only: one more system message at the end of the
@@ -389,6 +418,13 @@ def run_once_uag(
             content = str(prior.get("content") or "")
             if role in ("user", "assistant") and content:
                 messages.append({"role": role, "content": content})
+        # The prompt is being submitted: a declared
+        # UserPromptSubmit hook may add context, which rides as a
+        # system message immediately before the user's own words
+        # (history replay never carries it — it stays this turn's).
+        _prompt_context = _consult_context("UserPromptSubmit", user_text)
+        if _prompt_context:
+            _append_context_message(_prompt_context)
         user_msg: dict[str, Any] = {"role": "user", "content": user_text}
         messages.append(user_msg)
         _capture_trusted_a2a_user_message(user_msg)
