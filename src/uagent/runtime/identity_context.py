@@ -11,7 +11,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from contextlib import contextmanager
 from contextvars import ContextVar, copy_context
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Callable, Iterator, TypeVar
 
 from ..env_utils import env_get
@@ -347,6 +347,75 @@ def bind_tool_hook_responder(responder: Any) -> Iterator[None]:
 def tool_hook_responder() -> Any:
     """The bound PreToolUse hook responder, or None."""
     return _TOOL_HOOK_RESPONDER.get()
+
+
+@dataclass
+class RunScope:
+    """Per-run options and outcome accumulators for one hosted run.
+
+    A hosting frontend that starts a run with caller-chosen options
+    (the AG-UI endpoint: model override, extra system prompt text, a
+    tool-round limit) binds one of these for the turn's duration.
+    The engine reads the options through :func:`current_run_scope`
+    and reports back into the same object as the turn runs: token
+    usage totals per round and the reason the round loop stopped.
+    Entry points that never bind a scope leave every consumer on its
+    existing defaults, so behavior outside hosted runs is unchanged.
+    """
+
+    model: str | None = None
+    system_prompt_append: str | None = None
+    max_tool_rounds: int | None = None
+    usage_totals: dict[str, int] = field(default_factory=dict)
+    stop_reason: str = ""
+
+
+_RUN_SCOPE: ContextVar[RunScope | None] = ContextVar("uagent_run_scope", default=None)
+
+
+@contextmanager
+def bind_run_scope(scope: RunScope | None) -> Iterator[None]:
+    """Bind the per-run scope for this context (None clears it)."""
+    token = _RUN_SCOPE.set(scope)
+    try:
+        yield
+    finally:
+        _RUN_SCOPE.reset(token)
+
+
+def current_run_scope() -> RunScope | None:
+    """The bound per-run scope, or None outside a hosted run."""
+    return _RUN_SCOPE.get()
+
+
+def record_run_usage(usage_delta: Any) -> None:
+    """Add one round's token usage delta into the bound run scope.
+
+    ``usage_delta`` uses the telemetry shape (``<field>_delta`` keys);
+    fields are stored under their plain names.  No-op when no scope
+    is bound or the delta carries nothing countable.
+    """
+    scope = _RUN_SCOPE.get()
+    if scope is None or not isinstance(usage_delta, dict):
+        return
+    for key, value in usage_delta.items():
+        if not key.endswith("_delta"):
+            continue
+        # Zero is a real report (a provider saying "none used"), not
+        # a missing value: reconcile_usage only emits fields the
+        # provider actually reported, so keep zeros and drop only
+        # negative or non-integer counts.
+        if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+            continue
+        field_name = key[: -len("_delta")]
+        scope.usage_totals[field_name] = scope.usage_totals.get(field_name, 0) + value
+
+
+def record_run_stop_reason(reason: str) -> None:
+    """Record why the round loop stopped into the bound run scope."""
+    scope = _RUN_SCOPE.get()
+    if scope is not None:
+        scope.stop_reason = str(reason or "")
 
 
 def get_current_identity_context() -> IdentityContext | None:

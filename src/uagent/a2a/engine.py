@@ -130,12 +130,26 @@ def run_once_uag(
     from ..providers import util_providers as providers
     from .. import util_tools as tools_util
     from ..util_tools import build_initial_messages, image_file_to_data_url
+    from ..runtime.identity_context import current_run_scope
     from ..runtime.session_store import (
         attach_opt_in_session_store,
         detach_opt_in_session_store,
     )
 
-    provider, client, depname = providers.make_client(core)
+    # A hosted run (AG-UI) may bind per-run options: a model override
+    # applies to this turn only (the provider stays the server's
+    # configured one).  The override goes INTO client construction —
+    # parts of it depend on the model, e.g. Gemini's preview API
+    # version — and mid-turn client rebuilds go through the same
+    # wrapper so it holds for the whole turn.
+    run_scope = current_run_scope()
+
+    def _make_client(core_obj):
+        if run_scope is not None and run_scope.model:
+            return providers.make_client(core_obj, model_override=run_scope.model)
+        return providers.make_client(core_obj)
+
+    provider, client, depname = _make_client(core)
     _SESSION_ATTACH_LOCK.acquire()
     if _a2a_task_cancelled_while_waiting():
         # Cancelled while blocked on the lock: do not attach a
@@ -179,6 +193,19 @@ def run_once_uag(
         # A2A tasks have no local user to answer the instruction-file
         # selection prompt; never let a task block on console input.
         messages = build_initial_messages(core=core, skip_instruction_prompt=True)
+        if run_scope is not None and run_scope.system_prompt_append:
+            # Extra system text the hosting client supplied for this
+            # run only: one more system message at the end of the
+            # initial block, before any replayed history.
+            append_msg = {
+                "role": "system",
+                "content": run_scope.system_prompt_append,
+            }
+            messages.append(append_msg)
+            try:
+                core.log_message(append_msg)
+            except Exception:
+                pass
         for prior in history or []:
             role = str(prior.get("role") or "")
             content = str(prior.get("content") or "")
@@ -245,7 +272,7 @@ def run_once_uag(
                 depname,
                 messages,
                 core=core,
-                make_client_fn=providers.make_client,
+                make_client_fn=_make_client,
                 append_result_to_outfile_fn=tools_util.append_result_to_outfile,
                 try_open_images_from_text_fn=tools_util.try_open_images_from_text,
             )

@@ -392,6 +392,16 @@ _DEFAULT_MAX_TOOL_ROUNDS = 512
 
 
 def _resolve_max_tool_rounds() -> int:
+    # A hosted run (AG-UI) may bind a per-run limit through its run
+    # scope; it wins over the process-wide setting for that turn.
+    try:
+        from .runtime.identity_context import current_run_scope
+
+        scope = current_run_scope()
+        if scope is not None and scope.max_tool_rounds is not None:
+            return max(1, int(scope.max_tool_rounds))
+    except Exception:
+        pass
     try:
         return max(
             1,

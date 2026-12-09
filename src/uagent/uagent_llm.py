@@ -1790,6 +1790,20 @@ def run_llm_rounds(
                     "assistant_chars": len(str(_round_text or "")),
                     "summary": round_summary.to_dict(),
                 }
+                # A hosted run (AG-UI) bound a run scope for this
+                # turn: accumulate the round's usage and stop reason
+                # there so the host can report them when the run ends.
+                # Unbound entry points skip this entirely.
+                try:
+                    from .runtime.identity_context import (
+                        record_run_stop_reason,
+                        record_run_usage,
+                    )
+
+                    record_run_usage(round_summary.usage_delta)
+                    record_run_stop_reason(round_reason)
+                except Exception:
+                    pass
                 usage_setting = (
                     str(env_get("UAGENT_SHOW_USAGE", "") or "").strip().lower()
                 )
