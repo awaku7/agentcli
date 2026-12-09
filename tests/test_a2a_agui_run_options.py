@@ -227,8 +227,9 @@ class TestEngineAppliesRunScope:
 
         captured: dict = {}
 
-        def fake_make_client(_core):
-            return "openai", object(), "configured-model"
+        def fake_make_client(_core, model_override=None):
+            captured["model_override"] = model_override
+            return "openai", object(), model_override or "configured-model"
 
         def fake_rounds(provider, client, depname, messages, **kwargs):
             captured["depname"] = depname
@@ -269,6 +270,9 @@ class TestEngineAppliesRunScope:
             monkeypatch,
             RunScope(model="override-model", system_prompt_append="Be terse."),
         )
+        # The override goes into client construction, not just the
+        # returned name, so model-dependent setup sees it too.
+        assert captured["model_override"] == "override-model"
         assert captured["depname"] == "override-model"
         assert captured["rebuilt_depname"] == "override-model"
         assert captured["messages"][:2] == [
@@ -278,7 +282,72 @@ class TestEngineAppliesRunScope:
 
     def test_no_scope_keeps_configured_model(self, monkeypatch) -> None:
         captured = self._drive(monkeypatch, None)
+        assert captured["model_override"] is None
         assert captured["depname"] == "configured-model"
         assert captured["messages"][:1] == [
             {"role": "system", "content": "base prompt"}
         ]
+
+
+class TestMakeClientModelOverride:
+    """make_client: construction decisions follow the effective model.
+
+    Gemini picks the preview API version (v1beta) from the model at
+    client construction time, while the round loop enables tool
+    retrieval from the model it was handed — an override swapped in
+    only after construction would pair a retrieval request with a
+    v1 client.
+    """
+
+    def _drive(self, monkeypatch, *, override):
+        import sys
+        import types
+
+        import uagent.providers.util_providers as util_providers
+
+        clients: list = []
+
+        class FakeGenaiClient:
+            def __init__(self, **kwargs):
+                clients.append(kwargs)
+
+        fake_google = types.ModuleType("google")
+        fake_genai = types.ModuleType("google.genai")
+        fake_genai.Client = FakeGenaiClient
+        fake_google.genai = fake_genai
+        monkeypatch.setitem(sys.modules, "google", fake_google)
+        monkeypatch.setitem(sys.modules, "google.genai", fake_genai)
+        monkeypatch.setattr(util_providers, "detect_provider", lambda: "gemini")
+        monkeypatch.setattr(util_providers, "get_model_name", lambda: "plain-model")
+        monkeypatch.setattr(
+            util_providers, "_ensure_provider_dependency", lambda _provider: None
+        )
+        monkeypatch.setattr(util_providers, "_google_genai_http_backend", lambda: "sdk")
+        monkeypatch.setattr(
+            util_providers,
+            "_gemini_tool_retrieval_supported",
+            lambda name, _provider: name == "retrieval-model",
+        )
+
+        class _Core:
+            def get_env(self, _name, default=None):
+                return "test-key"
+
+            def get_env_url(self, _name, default=None):
+                return default
+
+        provider, _client, model_name = util_providers.make_client(
+            _Core(), model_override=override
+        )
+        assert provider == "gemini"
+        return model_name, clients
+
+    def test_override_model_drives_construction(self, monkeypatch) -> None:
+        model_name, clients = self._drive(monkeypatch, override="retrieval-model")
+        assert model_name == "retrieval-model"
+        assert clients[0]["http_options"] == {"api_version": "v1beta"}
+
+    def test_configured_model_without_override(self, monkeypatch) -> None:
+        model_name, clients = self._drive(monkeypatch, override=None)
+        assert model_name == "plain-model"
+        assert clients[0]["http_options"] == {}

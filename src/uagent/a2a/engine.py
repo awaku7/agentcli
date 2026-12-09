@@ -137,17 +137,17 @@ def run_once_uag(
     )
 
     # A hosted run (AG-UI) may bind per-run options: a model override
-    # replaces the configured deployment name for this turn only (the
-    # provider and its client stay the server's configured ones, and
-    # mid-turn client rebuilds go through the same wrapper so the
-    # override holds for the whole turn).
+    # applies to this turn only (the provider stays the server's
+    # configured one).  The override goes INTO client construction —
+    # parts of it depend on the model, e.g. Gemini's preview API
+    # version — and mid-turn client rebuilds go through the same
+    # wrapper so it holds for the whole turn.
     run_scope = current_run_scope()
 
     def _make_client(core_obj):
-        prov, cli, dep = providers.make_client(core_obj)
         if run_scope is not None and run_scope.model:
-            dep = run_scope.model
-        return prov, cli, dep
+            return providers.make_client(core_obj, model_override=run_scope.model)
+        return providers.make_client(core_obj)
 
     provider, client, depname = _make_client(core)
     _SESSION_ATTACH_LOCK.acquire()

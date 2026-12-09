@@ -946,8 +946,16 @@ def _make_anthropic_messages_client(
     return _construct_anthropic_client(Anthropic, **kwargs)
 
 
-def make_client(core: Any) -> tuple[str, Any, str]:
-    """利用する LLM プロバイダに応じてクライアントを生成する。"""
+def make_client(core: Any, model_override: str | None = None) -> tuple[str, Any, str]:
+    """利用する LLM プロバイダに応じてクライアントを生成する。
+
+    ``model_override`` names the model this client will actually be
+    used with when it differs from the configured one (a hosted run's
+    per-run model choice).  Client construction itself depends on
+    the model in places — Gemini picks the preview API version from
+    it — so the override must flow through here rather than being
+    swapped into the returned name afterwards.
+    """
 
     with measure_detail("provider.detect"):
         provider = detect_provider()
@@ -958,7 +966,7 @@ def make_client(core: Any) -> tuple[str, Any, str]:
     with measure_detail("provider.dependency"):
         _ensure_provider_dependency(provider)
     with measure_detail("provider.model"):
-        model_name = get_model_name()
+        model_name = model_override or get_model_name()
 
     if provider == "azure":
         from openai import AzureOpenAI  # lazy
