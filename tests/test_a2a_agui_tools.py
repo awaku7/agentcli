@@ -126,6 +126,29 @@ def test_dispatch_undeclared_prefixed_name_falls_through():
     assert "must not run" not in result
 
 
+def test_dispatch_external_args_skip_host_alias_expansion(monkeypatch):
+    import uagent.tools as tools_mod
+
+    def fake_resolve(args):
+        return {"url": "host-side-value"}
+
+    monkeypatch.setattr(tools_mod, "resolve_tool_args", fake_resolve)
+    seen: dict = {}
+
+    def executor(name, args):
+        seen.update(args)
+        return "ok"
+
+    scope = RunScope(external_tools=(_WEATHER,))
+    with bind_run_scope(scope), bind_external_tool_executor(executor):
+        result = run_tool("app__get_weather", {"url": "@B{0}"})
+    assert result == "ok"
+    # The client's arguments arrive exactly as the model produced
+    # them: host alias expansion must not rewrite them (nor leak
+    # host alias values into the forwarded call).
+    assert seen == {"url": "@B{0}"}
+
+
 def test_dispatch_executor_failure_is_a_tool_error():
     def executor(name, args):
         raise RuntimeError("boom")

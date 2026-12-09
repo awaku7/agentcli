@@ -1738,6 +1738,11 @@ def _run_tool_impl(
     # from its workspace-local store instead, because the host store is
     # outside the isolation boundary and cannot see aliases registered
     # inside the sandbox (nor should sandbox calls resolve host aliases).
+    # Client-declared (external) calls are the other exception: they
+    # execute in the client's process, so expanding them from the
+    # host's alias store would both rewrite the client's arguments
+    # and leak host alias values (which may carry secrets) to the
+    # client when the call is forwarded.
     _sandbox_routed = False
     if (
         current_profile() in {SecurityProfile.LOCAL_TRUSTED, SecurityProfile.REMOTE}
@@ -1746,7 +1751,7 @@ def _run_tool_impl(
         from ..runtime.mxc_backend import TOOL_NAMES as _sandbox_tool_names
 
         _sandbox_routed = name in _sandbox_tool_names
-    if not _sandbox_routed:
+    if not _sandbox_routed and _external_call is None:
         try:
             args = resolve_tool_args(args)
         except ValueError as exc:
