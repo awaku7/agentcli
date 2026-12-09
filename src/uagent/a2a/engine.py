@@ -235,6 +235,13 @@ def _apply_structured_output(
         import jsonschema  # noqa: F401
     except Exception:
         return
+    # The verdict describes the answer that is final when this
+    # validation runs: clear whatever an earlier turn of this run
+    # left, so a Stop continuation cannot leak a stale value (or a
+    # stale invalid flag) into the run's reported result.
+    from ..runtime.identity_context import reset_structured_output
+
+    reset_structured_output(run_scope)
     for attempt in range(_STRUCTURED_REPAIR_ATTEMPTS + 1):
         parsed_ok, value = _parse_structured_candidate(
             _last_assistant_text(messages, start_idx)
@@ -298,10 +305,11 @@ def _apply_stop_continuations(
 ) -> None:
     """Let a declared Stop hook continue a naturally finished turn.
 
-    The consultant is asked only when the turn ended on its own: a
-    turn that spent the tool-round budget keeps its ``max_tool_rounds``
-    outcome and is never consulted, and errors and cancellations
-    never reach this point.  A returned reason is appended as a user
+    The consultant is asked only when the turn ended on its own —
+    no recorded stop reason: a turn that spent the tool-round
+    budget, failed, or was interrupted keeps its outcome and is
+    never consulted, and cancellations never reach this point.
+    A returned reason is appended as a user
     message and one more turn runs inside the same task — the same
     shape as the structured-output repair — at most
     ``_STOP_CONTINUE_LIMIT`` times per run.  No answer (or a failing
@@ -309,7 +317,11 @@ def _apply_stop_continuations(
     and fail-open, the opposite of the PreToolUse gate.
     """
     for _round in range(_STOP_CONTINUE_LIMIT):
-        if run_scope is not None and run_scope.stop_reason == "max_tool_rounds":
+        if run_scope is not None and run_scope.stop_reason:
+            # Only a natural completion — no recorded stop reason —
+            # is consulted.  A spent budget (``max_tool_rounds``), a
+            # failed turn (``error``), an interruption, or an
+            # internal loop exit all end the run as they are.
             return
         reason = consult("Stop", _last_assistant_text(messages, start_idx))
         if not reason:

@@ -572,6 +572,18 @@ def structured_output_of(scope: RunScope | None) -> tuple[bool, Any]:
     return True, scope.structured_output
 
 
+def reset_structured_output(scope: RunScope) -> None:
+    """Clear the scope's structured-output verdict.
+
+    Validation describes the answer that is final when it runs; a
+    run with several final answers (a Stop continuation) must not
+    let an earlier turn's value — or its invalid flag — leak into
+    the result the run reports.
+    """
+    scope.structured_output = _STRUCTURED_UNSET
+    scope.structured_output_invalid = False
+
+
 def get_current_identity_context() -> IdentityContext | None:
     """Return the identity bound to the current execution context."""
     return _CURRENT_IDENTITY.get()

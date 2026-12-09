@@ -332,6 +332,23 @@ class TestEngineStopContinuations:
         assert state["rounds"] == 1
         assert "Stop" not in calls
 
+    def test_no_consultation_after_a_failed_turn(self, monkeypatch) -> None:
+        calls: list = []
+
+        def consultant(point, excerpt):
+            calls.append(point)
+            return "keep going"
+
+        _message, state = self._drive(
+            monkeypatch,
+            scope=RunScope(),
+            consultant=consultant,
+            answers=["only"],
+            stop_reason="error",
+        )
+        assert state["rounds"] == 1
+        assert "Stop" not in calls
+
     def test_failing_consultant_is_fail_open(self, monkeypatch) -> None:
         def consultant(point, excerpt):
             raise RuntimeError("client gone")
@@ -373,3 +390,67 @@ class TestEngineStopContinuations:
 
         present, value = structured_output_of(scope)
         assert present and value == {"ok": False}
+
+    def test_continuation_replaces_the_structured_verdict(self, monkeypatch) -> None:
+        # A valid first answer, then a continuation whose answer
+        # (and its repair) never validates: the run must report the
+        # invalid outcome, not the first answer's stale value.
+        calls: list = []
+
+        def consultant(point, excerpt):
+            if point != "Stop":
+                return None
+            calls.append(point)
+            return "revise it" if len(calls) == 1 else None
+
+        scope = RunScope(
+            output_schema={
+                "type": "object",
+                "required": ["ok"],
+                "properties": {"ok": {"type": "boolean"}},
+            }
+        )
+        _message, state = self._drive(
+            monkeypatch,
+            scope=scope,
+            consultant=consultant,
+            answers=['{"ok": true}', "not json", "still not json"],
+        )
+        assert state["rounds"] == 3  # first, continuation, its repair
+        from uagent.runtime.identity_context import structured_output_of
+
+        present, _value = structured_output_of(scope)
+        assert not present
+        assert scope.structured_output_invalid is True
+
+    def test_continuation_clears_an_earlier_invalid_verdict(self, monkeypatch) -> None:
+        # The mirror image: the first answer never validates, the
+        # continuation's answer does — the invalid flag must not
+        # survive into the reported outcome.
+        calls: list = []
+
+        def consultant(point, excerpt):
+            if point != "Stop":
+                return None
+            calls.append(point)
+            return "try again" if len(calls) == 1 else None
+
+        scope = RunScope(
+            output_schema={
+                "type": "object",
+                "required": ["ok"],
+                "properties": {"ok": {"type": "boolean"}},
+            }
+        )
+        _message, state = self._drive(
+            monkeypatch,
+            scope=scope,
+            consultant=consultant,
+            answers=["bad", "bad again", '{"ok": true}'],
+        )
+        assert state["rounds"] == 3  # first, its repair, continuation
+        from uagent.runtime.identity_context import structured_output_of
+
+        present, value = structured_output_of(scope)
+        assert present and value == {"ok": True}
+        assert scope.structured_output_invalid is False
