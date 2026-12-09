@@ -1305,6 +1305,7 @@ def build_app(
             from ..runtime.display_channel import DisplayChannel, bind_stream_relay
             from ..runtime.identity_context import (
                 bind_external_interrupt,
+                bind_external_tool_executor,
                 bind_hook_consultant,
                 bind_message_boundary,
                 bind_run_scope,
@@ -1334,6 +1335,7 @@ def build_app(
                     bind_tool_event_sink(run.on_tool_event),
                     bind_external_interrupt(run),
                     bind_tool_hook_responder(run.run_pre_tool_hook),
+                    bind_external_tool_executor(run.run_external_tool),
                     bind_hook_consultant(run.run_context_hook),
                     bind_hook_event_observer(run.on_hook_event),
                     bind_message_boundary(run.close_open_message),
@@ -1475,7 +1477,139 @@ def build_app(
 
         _SYSTEM_PROMPT_APPEND_MAX_CHARS = 16384
 
-        def _agui_parse_run_options(payload: dict[str, Any]) -> Any:
+        def _agui_schema_has_external_ref(node: Any) -> bool:
+            # Only in-document fragment references ("#...") are
+            # allowed in a client-supplied schema: an external $ref
+            # could make the server process fetch that URL while the
+            # schema is interpreted — a request path outside the tool
+            # sandbox and its approvals.
+            if isinstance(node, dict):
+                for key, val in node.items():
+                    if key in ("$ref", "$dynamicRef"):
+                        if not (isinstance(val, str) and val.startswith("#")):
+                            return True
+                    elif _agui_schema_has_external_ref(val):
+                        return True
+            elif isinstance(node, list):
+                return any(_agui_schema_has_external_ref(item) for item in node)
+            return False
+
+        _AGUI_TOOL_NAME_MAX_CHARS = 64
+        _AGUI_TOOL_DESCRIPTION_MAX_CHARS = 4096
+        _AGUI_MAX_TOOLS = 32
+
+        def _agui_parse_tools(payload: dict[str, Any]) -> tuple[Any, ...]:
+            """Validate the run's optional client-declared tools.
+
+            Each entry is the Claude-shaped triple the SDK surface
+            accepts: ``name``, ``description``, ``inputSchema``.
+            The tools execute in the client's process; UAG only
+            offers them to the model (under a reserved name prefix,
+            so collisions with built-in tools are impossible) and
+            routes the calls back.  Malformed declarations reject
+            the run (400), the same contract as hook declarations.
+            """
+            from ..runtime.identity_context import (
+                EXTERNAL_TOOL_PREFIX,
+                ExternalTool,
+            )
+
+            raw = payload.get("tools")
+            if raw is None:
+                return ()
+            if not isinstance(raw, list):
+                raise A2AHttpError(
+                    status_code=400,
+                    code="INVALID_ARGUMENT",
+                    message="tools must be a list",
+                )
+            if len(raw) > _AGUI_MAX_TOOLS:
+                raise A2AHttpError(
+                    status_code=400,
+                    code="INVALID_ARGUMENT",
+                    message=f"at most {_AGUI_MAX_TOOLS} tools may be declared",
+                )
+            tools: list[ExternalTool] = []
+            seen: set[str] = set()
+            for entry in raw:
+                if not isinstance(entry, dict):
+                    raise A2AHttpError(
+                        status_code=400,
+                        code="INVALID_ARGUMENT",
+                        message="each tool must be an object",
+                    )
+                name = entry.get("name")
+                if (
+                    not isinstance(name, str)
+                    or re.fullmatch(r"[A-Za-z0-9_-]+", name) is None
+                    or len(name) > _AGUI_TOOL_NAME_MAX_CHARS
+                    or name.startswith(EXTERNAL_TOOL_PREFIX)
+                ):
+                    raise A2AHttpError(
+                        status_code=400,
+                        code="INVALID_ARGUMENT",
+                        message=(
+                            "tool name must be 1-64 characters of "
+                            "letters, digits, '_' or '-' and must not "
+                            "start with the reserved prefix "
+                            f"{EXTERNAL_TOOL_PREFIX!r}"
+                        ),
+                    )
+                if name in seen:
+                    raise A2AHttpError(
+                        status_code=400,
+                        code="INVALID_ARGUMENT",
+                        message=f"duplicate tool name: {name}",
+                    )
+                seen.add(name)
+                description = entry.get("description") or ""
+                if (
+                    not isinstance(description, str)
+                    or len(description) > _AGUI_TOOL_DESCRIPTION_MAX_CHARS
+                ):
+                    raise A2AHttpError(
+                        status_code=400,
+                        code="INVALID_ARGUMENT",
+                        message="tool description must be a string of at most "
+                        f"{_AGUI_TOOL_DESCRIPTION_MAX_CHARS} characters",
+                    )
+                schema = entry.get("inputSchema")
+                if schema is None:
+                    schema = {"type": "object", "properties": {}}
+                if not isinstance(schema, dict):
+                    raise A2AHttpError(
+                        status_code=400,
+                        code="INVALID_ARGUMENT",
+                        message="tool inputSchema must be an object",
+                    )
+                if _agui_schema_has_external_ref(schema):
+                    raise A2AHttpError(
+                        status_code=400,
+                        code="INVALID_ARGUMENT",
+                        message=(
+                            "tool inputSchema must not contain " "external references"
+                        ),
+                    )
+                if (
+                    len(json.dumps(schema, ensure_ascii=False))
+                    > _SYSTEM_PROMPT_APPEND_MAX_CHARS
+                ):
+                    raise A2AHttpError(
+                        status_code=400,
+                        code="INVALID_ARGUMENT",
+                        message=(
+                            "tool inputSchema exceeds "
+                            f"{_SYSTEM_PROMPT_APPEND_MAX_CHARS} characters"
+                        ),
+                    )
+                tools.append(
+                    ExternalTool(name=name, description=description, parameters=schema)
+                )
+            return tuple(tools)
+
+        def _agui_parse_run_options(
+            payload: dict[str, Any], external_tools: tuple[Any, ...] = ()
+        ) -> Any:
             """Validate the run's optional per-run options.
 
             ``model`` overrides the deployment / model name for this
@@ -1557,24 +1691,7 @@ def build_app(
                         message="outputFormat.schema must be an object",
                     )
 
-                def _has_external_ref(node: Any) -> bool:
-                    # Only in-document fragment references ("#...")
-                    # are allowed: an external $ref would make the
-                    # server process fetch that URL while validating
-                    # the answer — a request path outside the tool
-                    # sandbox and its approvals.
-                    if isinstance(node, dict):
-                        for key, val in node.items():
-                            if key in ("$ref", "$dynamicRef"):
-                                if not (isinstance(val, str) and val.startswith("#")):
-                                    return True
-                            elif _has_external_ref(val):
-                                return True
-                    elif isinstance(node, list):
-                        return any(_has_external_ref(item) for item in node)
-                    return False
-
-                if _has_external_ref(candidate):
+                if _agui_schema_has_external_ref(candidate):
                     raise A2AHttpError(
                         status_code=400,
                         code="INVALID_ARGUMENT",
@@ -1619,6 +1736,7 @@ def build_app(
                 system_prompt_append=append,
                 max_tool_rounds=max_turns,
                 output_schema=output_schema,
+                external_tools=external_tools,
             )
 
         def _agui_user_text(payload: dict[str, Any]) -> str:
@@ -1655,7 +1773,8 @@ def build_app(
                     message="messages must include a user message",
                 )
             hook_matchers, hook_points = _agui_parse_hooks(payload)
-            run_scope = _agui_parse_run_options(payload)
+            external_tools = _agui_parse_tools(payload)
+            run_scope = _agui_parse_run_options(payload, external_tools=external_tools)
             thread_id = str(payload.get("threadId") or "") or str(uuid4())
             run_id = str(payload.get("runId") or "") or str(uuid4())
             existing_run = _agui_get_run(run_id)
@@ -1694,6 +1813,7 @@ def build_app(
                     hook_matchers=hook_matchers,
                     hook_points=hook_points,
                     run_scope=run_scope,
+                    external_tools=external_tools,
                 )
             )
             runtime.asyncio_task = asyncio.create_task(
@@ -1727,6 +1847,40 @@ def build_app(
                 raise A2AHttpError(
                     status_code=404, code="NOT_FOUND", message="Run not found"
                 )
+            tool_call_id = str(payload.get("toolCallId") or "")
+            if tool_call_id:
+                # A result for a client-declared tool call this run
+                # emitted: exactly one of result / error, delivered
+                # to the exact waiting call.  The result is never
+                # logged or echoed.
+                has_result = "result" in payload
+                has_error = "error" in payload
+                if has_result == has_error:
+                    raise A2AHttpError(
+                        status_code=400,
+                        code="INVALID_ARGUMENT",
+                        message=(
+                            "a tool answer must carry exactly one of " "result or error"
+                        ),
+                    )
+                if has_error:
+                    error_text = payload.get("error")
+                    if not isinstance(error_text, str):
+                        raise A2AHttpError(
+                            status_code=400,
+                            code="INVALID_ARGUMENT",
+                            message="error must be a string",
+                        )
+                    tool_answer: Any = {"error": error_text}
+                else:
+                    tool_answer = {"result": payload.get("result")}
+                if not run.deliver_tool_answer(tool_call_id, tool_answer):
+                    raise A2AHttpError(
+                        status_code=409,
+                        code="CONFLICT",
+                        message="No matching pending tool call for this run",
+                    )
+                return {"ok": True, "toolCallId": tool_call_id}
             hook_id = str(payload.get("hookId") or "")
             if hook_id:
                 # A hook answer for a hook this run emitted, in one

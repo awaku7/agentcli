@@ -406,7 +406,11 @@ def _build_interaction_tools(
                 "description": str(function.get("description") or ""),
                 "parameters": deepcopy(parameters),
             }
-            if use_tool_retrieval:
+            # Client-declared tools (a hosted run's own tools) are
+            # always loaded: they are never deferred to retrieval.
+            from ..runtime.identity_context import EXTERNAL_TOOL_PREFIX
+
+            if use_tool_retrieval and not name.startswith(EXTERNAL_TOOL_PREFIX):
                 interaction_tool["defer_loading"] = True
             tools_list.append(interaction_tool)
     elif (

@@ -1049,6 +1049,38 @@ def _hide_analyze_image_for_chat_vision() -> bool:
         return False
 
 
+def _with_external_tool_specs(
+    specs: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Append the bound run's client-declared tools, when any.
+
+    A hosted run (the AG-UI endpoint) may declare its own tools:
+    they are offered on every turn of that run — always loaded,
+    never catalog-searched — under a reserved name prefix that
+    cannot collide with a registered tool.  The registered list is
+    never mutated; the merge happens on a copy, here at the one
+    place every provider path reads its specs from.
+    """
+    try:
+        from ..runtime.identity_context import current_run_scope
+
+        scope = current_run_scope()
+    except Exception:
+        return specs
+    if scope is None or not scope.external_tools:
+        return specs
+    present = {
+        spec.get("function", {}).get("name")
+        for spec in specs
+        if isinstance(spec, dict) and isinstance(spec.get("function"), dict)
+    }
+    merged = list(specs)
+    for tool in scope.external_tools:
+        if tool.wire_name not in present:
+            merged.append(tool.spec())
+    return merged
+
+
 def get_tool_specs() -> list[dict[str, Any]]:
     """Return tool specs for the LLM."""
     # In Sandbox mode, including Remote Web/A2A, never load Host plugins to
@@ -1082,7 +1114,7 @@ def get_tool_specs() -> list[dict[str, Any]]:
                     )
             except Exception:
                 pass
-            return sandbox_specs
+            return _with_external_tool_specs(sandbox_specs)
     except ImportError:
         pass
     global _TOOL_SPECS_CACHE, _TOOL_SPECS_DIRTY, _ANALYZE_IMAGE_HIDDEN
@@ -1111,8 +1143,8 @@ def get_tool_specs() -> list[dict[str, Any]]:
         and _ANALYZE_IMAGE_HIDDEN == hide_analyze_image
         and _TOOL_SPECS_CACHE_EMBEDDED == _embedded_now
     ):
-        return _filter_computer_use_specs(
-            _filter_sub_agent_job_tools(_TOOL_SPECS_CACHE)
+        return _with_external_tool_specs(
+            _filter_computer_use_specs(_filter_sub_agent_job_tools(_TOOL_SPECS_CACHE))
         )
 
     # Embedded mode hides management tools unless explicitly loaded. Native
@@ -1200,7 +1232,9 @@ def get_tool_specs() -> list[dict[str, Any]]:
     _TOOL_SPECS_DIRTY = False
     _TOOL_SPECS_CACHE_EMBEDDED = _embedded_now
     _ANALYZE_IMAGE_HIDDEN = hide_analyze_image
-    return _filter_computer_use_specs(_filter_sub_agent_job_tools(clean_specs))
+    return _with_external_tool_specs(
+        _filter_computer_use_specs(_filter_sub_agent_job_tools(clean_specs))
+    )
 
 
 def get_tool_catalog(
@@ -1598,6 +1632,38 @@ def _run_tool_impl(
             _hook_updated = _hook_decision.get("updatedArgs")
             if isinstance(_hook_updated, dict):
                 args = dict(_hook_updated)
+    # A client-declared tool call (a hosted run's own tools, offered
+    # under the reserved prefix) executes in the client's process,
+    # not here: the bound executor carries the call to the client
+    # and returns its result text, and everything downstream treats
+    # that text as the tool result.  The hook responder above has
+    # already judged the call (and may have replaced its arguments).
+    # A prefixed name the bound run did not declare — or any
+    # prefixed call with no executor bound — falls through to
+    # normal dispatch, which reports it as an unknown tool.
+    try:
+        from ..runtime.identity_context import (
+            EXTERNAL_TOOL_PREFIX,
+            current_run_scope,
+            external_tool_executor,
+        )
+
+        _external_scope = current_run_scope()
+        _external_executor = external_tool_executor()
+    except Exception:
+        _external_scope = None
+        _external_executor = None
+    if (
+        _external_scope is not None
+        and _external_executor is not None
+        and name.startswith(EXTERNAL_TOOL_PREFIX)
+    ):
+        _external_plain = name[len(EXTERNAL_TOOL_PREFIX) :]
+        if any(tool.name == _external_plain for tool in _external_scope.external_tools):
+            try:
+                return str(_external_executor(_external_plain, dict(args)))
+            except Exception:
+                return "[tool error] external tool executor failed"
     # Every ingress is routed before plugin loading, so rejected remote tools
     # cannot trigger lazy-import side effects. This stage has no sandbox backend.
     from ..runtime.execution_broker import (

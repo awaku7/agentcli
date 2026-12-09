@@ -162,6 +162,7 @@ class AguiRun:
         hook_points: frozenset[str] | None = None,
         hook_timeout: float | None = None,
         run_scope: Any = None,
+        external_tools: tuple[Any, ...] = (),
     ) -> None:
         self.run_id = run_id
         self.thread_id = thread_id
@@ -181,6 +182,10 @@ class AguiRun:
         # Context points (SessionStart / UserPromptSubmit) the client
         # declared for this run; empty when none were declared.
         self._hook_points = hook_points or frozenset()
+        # Plain names of the tools the client declared for this run
+        # (they execute in the client's process; see
+        # :meth:`run_external_tool`).
+        self._external_tool_names = frozenset(tool.name for tool in external_tools)
         self._hook_timeout = hook_timeout
         self._pending_hooks: dict[str, queue.Queue] = {}
         # Set when the run is cancelled: pending hook waits are woken
@@ -517,29 +522,36 @@ class AguiRun:
     def has_context_hooks(self) -> bool:
         return bool(self._hook_points)
 
-    def _await_hook_answer(self, value: dict[str, Any]) -> tuple[str, Any]:
-        """Emit one ``hook`` event and park until the client answers.
+    def _await_answer(
+        self, value: dict[str, Any], *, event_name: str
+    ) -> tuple[str, Any]:
+        """Emit one interrupt event and park until the client answers.
 
-        Returns ``("answered", raw_answer)``, ``("timeout", None)``,
-        or ``("cancelled", None)`` when the run was already cancelled
+        Shared by the ``hook`` events (PreToolUse decisions, context
+        consultations) and the ``tool_call`` event (client-declared
+        tools): the value carries the wait's id under ``hookId`` or
+        ``toolCallId``, and the answer endpoint delivers into the
+        queue registered under that exact id.  Returns
+        ``("answered", raw_answer)``, ``("timeout", None)``, or
+        ``("cancelled", None)`` when the run was already cancelled
         (a cancellation during the wait arrives as an "answered"
         denial delivered by :meth:`cancel_pending_hooks`).
         """
-        hook_id = str(value["hookId"])
+        answer_id = str(value.get("hookId") or value.get("toolCallId") or "")
         answer_queue: queue.Queue = queue.Queue()
         with self._lock:
             if self._hooks_cancelled.is_set():
                 return "cancelled", None
             self._close_open_message_locked()
-            self._pending_hooks[hook_id] = answer_queue
-            self._emit({"type": "CUSTOM", "name": "hook", "value": value})
+            self._pending_hooks[answer_id] = answer_queue
+            self._emit({"type": "CUSTOM", "name": event_name, "value": value})
         try:
             return "answered", answer_queue.get(timeout=self._hook_timeout_sec())
         except queue.Empty:
             return "timeout", None
         finally:
             with self._lock:
-                self._pending_hooks.pop(hook_id, None)
+                self._pending_hooks.pop(answer_id, None)
 
     def run_context_hook(self, point: str, excerpt: str = "") -> str | None:
         """Ask the client for context at a declared context point.
@@ -561,7 +573,7 @@ class AguiRun:
         }
         if excerpt:
             value["prompt"] = excerpt[:500]
-        status, answer = self._await_hook_answer(value)
+        status, answer = self._await_answer(value, event_name="hook")
         if status != "answered" or not isinstance(answer, dict):
             return None
         context = answer.get("additionalContext")
@@ -606,7 +618,7 @@ class AguiRun:
             "toolName": name,
             "toolArgs": _bound_args(mask_args(args)),
         }
-        status, decision = self._await_hook_answer(value)
+        status, decision = self._await_answer(value, event_name="hook")
         if status == "cancelled":
             # The run was cancelled before this call reached its
             # hook: deny at once instead of parking the (already
@@ -636,22 +648,80 @@ class AguiRun:
             }
         return {"behavior": "deny", "message": "invalid hook decision"}
 
-    def deliver_hook_answer(self, hook_id: str, decision: Any) -> bool:
-        """Deliver a client's hook decision to the waiting call.
+    def _deliver_pending_answer(self, answer_id: str, answer: Any) -> bool:
+        """Put ``answer`` into the queue waiting under ``answer_id``.
 
-        Returns False when no hook with ``hook_id`` is waiting.  The
-        decision is handed to the waiting dispatcher call as-is;
-        :meth:`run_pre_tool_hook` validates it there.
+        Returns False when nothing is waiting under that id.  The
+        answer is handed to the waiting call as-is; the waiter
+        validates it there.
         """
         with self._lock:
-            answer_queue = self._pending_hooks.get(hook_id)
+            answer_queue = self._pending_hooks.get(answer_id)
         if answer_queue is None:
             return False
         try:
-            answer_queue.put(decision)
+            answer_queue.put(answer)
         except Exception:
             return False
         return True
+
+    def deliver_hook_answer(self, hook_id: str, decision: Any) -> bool:
+        """Deliver a client's hook decision to the waiting call."""
+        return self._deliver_pending_answer(hook_id, decision)
+
+    # -- client-declared (external) tools --------------------------------
+
+    @property
+    def has_external_tools(self) -> bool:
+        return bool(self._external_tool_names)
+
+    def run_external_tool(self, name: str, args: dict[str, Any]) -> str:
+        """Carry one client-declared tool call to the client.
+
+        Bound as the dispatcher's external-tool executor for runs
+        whose client declared tools.  The call goes out as a CUSTOM
+        ``tool_call`` event carrying the plain tool name and the
+        call arguments (unmasked: the client executes the call, so
+        it needs the real arguments), and the call blocks until the
+        client answers through the answer endpoint with a result or
+        an error.  Every failure — unanswered, cancelled, malformed
+        — comes back as a tool-error text, so the run continues and
+        the model sees the call fail, exactly like a built-in tool
+        failing; only the client's own error text is its own.
+        """
+        if name not in self._external_tool_names:
+            return f"[tool error] undeclared external tool: {name}"
+        value: dict[str, Any] = {
+            "kind": "tool_call",
+            "toolCallId": uuid4().hex,
+            "toolName": name,
+            "toolArgs": dict(args),
+        }
+        status, answer = self._await_answer(value, event_name="tool_call")
+        if status == "cancelled":
+            return "[tool error] the run was cancelled"
+        if status == "timeout":
+            return "[tool error] the client did not answer the tool call in time"
+        if not isinstance(answer, dict):
+            return "[tool error] invalid tool answer"
+        error = answer.get("error")
+        if isinstance(error, str) and error:
+            return f"[tool error] {error[:2000]}"
+        if "result" not in answer:
+            # A cancellation wakes every pending wait with a denial
+            # (see cancel_pending_hooks); for a tool call that reads
+            # as a cancellation, not a malformed answer.
+            if answer.get("behavior") == "deny":
+                return "[tool error] the run was cancelled"
+            return "[tool error] invalid tool answer"
+        result = answer["result"]
+        if isinstance(result, str):
+            return result
+        return json.dumps(result, ensure_ascii=False)
+
+    def deliver_tool_answer(self, tool_call_id: str, answer: Any) -> bool:
+        """Deliver a client's tool result to the waiting call."""
+        return self._deliver_pending_answer(tool_call_id, answer)
 
     def cancel_pending_hooks(self) -> None:
         """Wake every pending hook wait with a denial (run cancelled).

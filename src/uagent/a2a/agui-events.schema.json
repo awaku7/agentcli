@@ -579,6 +579,65 @@
       ],
       "type": "object"
     },
+    "ToolCallCustomEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "metadata": {
+          "additionalProperties": true,
+          "properties": {
+            "seq": {
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
+        "name": {
+          "const": "tool_call"
+        },
+        "timestamp": {
+          "type": "integer"
+        },
+        "type": {
+          "const": "CUSTOM"
+        },
+        "value": {
+          "$ref": "#/$defs/ToolCallValue"
+        }
+      },
+      "required": [
+        "type",
+        "name",
+        "value",
+        "timestamp",
+        "metadata"
+      ],
+      "type": "object"
+    },
+    "ToolCallValue": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "tool_call"
+        },
+        "toolArgs": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "toolCallId": {
+          "type": "string"
+        },
+        "toolName": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "toolCallId",
+        "toolName",
+        "toolArgs"
+      ],
+      "type": "object"
+    },
     "ToolCallArgsEvent": {
       "additionalProperties": false,
       "properties": {
@@ -759,6 +818,9 @@
     },
     {
       "$ref": "#/$defs/ToolCallResultEvent"
+    },
+    {
+      "$ref": "#/$defs/ToolCallCustomEvent"
     },
     {
       "$ref": "#/$defs/HumanAskCustomEvent"

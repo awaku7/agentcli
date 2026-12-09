@@ -409,13 +409,84 @@ def hook_consultant() -> Any:
     return _HOOK_CONSULTANT.get()
 
 
+# Wire-name prefix for client-declared (external) tools.  A tool the
+# hosting application declares for one run is offered to the model
+# under this prefix, so its name can never collide with a built-in
+# tool name, and the dispatcher recognizes the call by the prefix
+# alone.  The prefix exists only on the wire: declarations, events,
+# and the application's own handler all use the plain name.
+EXTERNAL_TOOL_PREFIX = "app__"
+
+
+@dataclass(frozen=True)
+class ExternalTool:
+    """One client-declared tool for a hosted run.
+
+    The declaration is the Claude-shaped triple (name, description,
+    input schema); the tool executes in the client's process, never
+    in this one — the dispatcher routes the call to the bound
+    external-tool executor instead of a registered runner.
+    """
+
+    name: str
+    description: str = ""
+    parameters: dict[str, Any] = field(
+        default_factory=lambda: {"type": "object", "properties": {}}
+    )
+
+    @property
+    def wire_name(self) -> str:
+        """The name the model sees: the plain name plus the prefix."""
+        return f"{EXTERNAL_TOOL_PREFIX}{self.name}"
+
+    def spec(self) -> dict[str, Any]:
+        """The provider-facing function spec for this tool."""
+        return {
+            "type": "function",
+            "function": {
+                "name": self.wire_name,
+                "description": self.description,
+                "parameters": self.parameters,
+            },
+        }
+
+
+_EXTERNAL_TOOL_EXECUTOR: ContextVar[Any] = ContextVar(
+    "uagent_external_tool_executor", default=None
+)
+
+
+@contextmanager
+def bind_external_tool_executor(executor: Any) -> Iterator[None]:
+    """Bind the external-tool executor for this scope.
+
+    The executor is a callable ``(plain_name, args) -> str`` that
+    carries one client-declared tool call to the client and returns
+    its result text.  The AG-UI endpoint binds its run's executor;
+    every other entry point leaves this unbound, and a prefixed call
+    then falls through to normal dispatch (which reports it as an
+    unknown tool).
+    """
+    token = _EXTERNAL_TOOL_EXECUTOR.set(executor)
+    try:
+        yield
+    finally:
+        _EXTERNAL_TOOL_EXECUTOR.reset(token)
+
+
+def external_tool_executor() -> Any:
+    """The bound external-tool executor, or None."""
+    return _EXTERNAL_TOOL_EXECUTOR.get()
+
+
 @dataclass
 class RunScope:
     """Per-run options and outcome accumulators for one hosted run.
 
     A hosting frontend that starts a run with caller-chosen options
     (the AG-UI endpoint: model override, extra system prompt text, a
-    tool-round limit) binds one of these for the turn's duration.
+    tool-round limit, client-declared tools) binds one of these for
+    the turn's duration.
     The engine reads the options through :func:`current_run_scope`
     and reports back into the same object as the turn runs: token
     usage totals per round and the reason the round loop stopped.
@@ -427,6 +498,7 @@ class RunScope:
     system_prompt_append: str | None = None
     max_tool_rounds: int | None = None
     output_schema: dict[str, Any] | None = None
+    external_tools: tuple[ExternalTool, ...] = ()
     usage_totals: dict[str, int] = field(default_factory=dict)
     stop_reason: str = ""
     structured_output: Any = field(default_factory=lambda: _STRUCTURED_UNSET)

@@ -876,11 +876,17 @@ def build_responses_request(
             meta_native_added = provider == "meta"
         if native_openrouter_search:
             deferred_any = False
+            # Client-declared tools (a hosted run's own tools) are
+            # always loaded: they are never deferred to tool search.
+            from ..runtime.identity_context import EXTERNAL_TOOL_PREFIX
+
             for item in flat_tools:
                 if item.get("type") != "function":
                     continue
                 name = str(item.get("name") or "")
                 if name in _OPENROUTER_EAGER_TOOL_NAMES:
+                    continue
+                if name.startswith(EXTERNAL_TOOL_PREFIX):
                     continue
                 item["defer_loading"] = True
                 deferred_any = True
@@ -889,11 +895,19 @@ def build_responses_request(
             else:
                 native_openrouter_search = False
         if native_deepseek_search:
+            # Client-declared tools (a hosted run's own tools) stay
+            # in the request alongside the eager set: always loaded,
+            # never searched for.
+            from ..runtime.identity_context import EXTERNAL_TOOL_PREFIX
+
             eager_tools = [
                 item
                 for item in flat_tools
                 if item.get("type") == "function"
-                and str(item.get("name") or "") in _DEEPSEEK_TOOL_SEARCH_EAGER_NAMES
+                and (
+                    str(item.get("name") or "") in _DEEPSEEK_TOOL_SEARCH_EAGER_NAMES
+                    or str(item.get("name") or "").startswith(EXTERNAL_TOOL_PREFIX)
+                )
             ]
             flat_tools = [
                 {
