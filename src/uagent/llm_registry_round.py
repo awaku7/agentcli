@@ -170,12 +170,23 @@ def _select_registry_tool_specs(
     if round_count <= 1 and discovery.uses_management_bootstrap(
         use_responses_api=use_responses_api
     ):
+        # Client-declared tools (a hosted run's own, under the
+        # reserved prefix) ride along with the bootstrap set: they
+        # are always loaded, never discovered, so a bootstrap round
+        # that dropped them would hide them from the model.
+        from .runtime.identity_context import EXTERNAL_TOOL_PREFIX
+
         management_specs = tuple(
             spec
             for spec in specs
             if isinstance(spec, dict)
             and isinstance(spec.get("function"), dict)
-            and spec["function"].get("name") in _MGMT_TOOLS
+            and (
+                spec["function"].get("name") in _MGMT_TOOLS
+                or str(spec["function"].get("name") or "").startswith(
+                    EXTERNAL_TOOL_PREFIX
+                )
+            )
         )
         if management_specs:
             return management_specs

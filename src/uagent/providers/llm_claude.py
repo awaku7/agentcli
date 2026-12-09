@@ -1191,7 +1191,15 @@ def claude_chat_with_tools(
             anthropic_tool["input_examples"] = fn["input_examples"]
         if fn.get("strict") is not None:
             anthropic_tool["strict"] = fn["strict"]
-        deferred = messages_tool_search_active and name not in eager_tool_names
+        # Client-declared tools (a hosted run's own tools) are
+        # always loaded: they are never deferred to tool search.
+        from ..runtime.identity_context import EXTERNAL_TOOL_PREFIX
+
+        deferred = (
+            messages_tool_search_active
+            and name not in eager_tool_names
+            and not name.startswith(EXTERNAL_TOOL_PREFIX)
+        )
         if deferred:
             anthropic_tool["defer_loading"] = True
         anthropic_tools.append(anthropic_tool)

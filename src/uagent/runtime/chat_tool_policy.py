@@ -10,9 +10,19 @@ from typing import Any
 
 from .context_budget import ContextBudget
 from .context_tools import select_tool_definitions
+from .identity_context import EXTERNAL_TOOL_PREFIX
 
 CHAT_COMPLETIONS_MAX_TOOLS = 128
 CHAT_TOOL_HELPERS = frozenset({"tool_catalog", "tool_load", "unload_tool", "human_ask"})
+
+
+def _is_external_spec(spec: Any) -> bool:
+    """Whether the spec is a client-declared tool (reserved prefix).
+
+    A hosted run's own tools are always loaded: no selection or
+    truncation in this module may drop them.
+    """
+    return _tool_spec_name(spec).startswith(EXTERNAL_TOOL_PREFIX)
 
 
 def _tool_spec_name(spec: Any) -> str:
@@ -58,7 +68,9 @@ def limit_chat_completion_tools(
 
     selected_names = {_tool_spec_name(spec) for spec in selected}
     helper_specs = [
-        spec for spec in specs if _tool_spec_name(spec) in CHAT_TOOL_HELPERS
+        spec
+        for spec in specs
+        if _tool_spec_name(spec) in CHAT_TOOL_HELPERS or _is_external_spec(spec)
     ]
     selected_names.update(_tool_spec_name(spec) for spec in helper_specs)
     result: list[dict[str, Any]] = []
@@ -89,6 +101,7 @@ def initial_chat_completion_tools(tool_specs: Any) -> list[dict[str, Any]]:
         spec
         for spec in specs
         if _tool_spec_name(spec) in {"tool_catalog", "tool_load", "unload_tool"}
+        or _is_external_spec(spec)
     ]
     return initial or limit_chat_completion_tools(specs, [])
 
@@ -99,5 +112,9 @@ def initial_sarashina_chat_completion_tools(
     """Bootstrap Sarashina with the three minimal tool-discovery helpers."""
     specs = [spec for spec in (tool_specs or []) if isinstance(spec, dict)]
     discovery_names = {"tool_catalog", "tool_load", "unload_tool"}
-    discovery = [spec for spec in specs if _tool_spec_name(spec) in discovery_names]
+    discovery = [
+        spec
+        for spec in specs
+        if _tool_spec_name(spec) in discovery_names or _is_external_spec(spec)
+    ]
     return discovery or initial_chat_completion_tools(specs)

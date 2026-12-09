@@ -346,6 +346,36 @@ def _inject_retrieved_tool_context(messages: list[dict[str, Any]], core: Any) ->
     return True
 
 
+def _preserve_external_tool_specs(
+    specs: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Re-append the bound run's client-declared tools, when any.
+
+    Budget selection may drop a hosted run's own tools (their size
+    counts against the context budget like any other), but they
+    cannot be recovered through catalog discovery, so a selection
+    without them would silently remove a declared capability.
+    """
+    try:
+        from .runtime.identity_context import current_run_scope
+
+        scope = current_run_scope()
+    except Exception:
+        return specs
+    if scope is None or not scope.external_tools:
+        return specs
+    present = {
+        spec.get("function", {}).get("name")
+        for spec in specs
+        if isinstance(spec, dict) and isinstance(spec.get("function"), dict)
+    }
+    merged = list(specs)
+    for tool in scope.external_tools:
+        if tool.wire_name not in present:
+            merged.append(tool.spec())
+    return merged
+
+
 def _refresh_context_tool_specs(messages: list[dict[str, Any]], core: Any) -> None:
     """Refresh budgeted tool definitions after tool_load/unload operations."""
     context_manager = getattr(core, "context_manager", None)
@@ -366,7 +396,7 @@ def _refresh_context_tool_specs(messages: list[dict[str, Any]], core: Any) -> No
             _tools.get_tool_specs(),
             task=task_text,
         )
-        core.context_tool_specs = tool_selection.specs
+        core.context_tool_specs = _preserve_external_tool_specs(tool_selection.specs)
         core.context_tool_decisions = tool_selection.decisions
         core.context_tool_report = {
             "raw_chars": tool_selection.raw_chars,
@@ -489,7 +519,7 @@ def _select_turn_tool_specs(messages: list[dict[str, Any]], core: Any) -> None:
         _tools.get_tool_specs(),
         task=task_text,
     )
-    core.context_tool_specs = tool_selection.specs
+    core.context_tool_specs = _preserve_external_tool_specs(tool_selection.specs)
     core.context_tool_decisions = tool_selection.decisions
     core.context_tool_report = {
         "raw_chars": tool_selection.raw_chars,
