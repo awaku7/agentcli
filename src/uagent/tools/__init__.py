@@ -1550,6 +1550,60 @@ def _record_policy_audit(
         pass
 
 
+def _confirmation_gate(
+    name: str,
+    args: dict[str, Any],
+    policy: Any,
+    *,
+    tool_call_id: str,
+) -> str | None:
+    """Run the common confirmation callback for one call.
+
+    Returns None when the call may proceed (no confirmation needed,
+    or the user approved), otherwise the dispatcher's error text.
+    Shared by the local execution path and the client-declared
+    (external) tool path, so a configured confirmation requirement
+    is enforced identically wherever the call executes.
+    """
+    if not policy.requires_confirmation:
+        return None
+    if _CONFIRMATION_CALLBACK is None:
+        _record_policy_audit(
+            tool_name=name,
+            args=args,
+            decision="deny",
+            reason="confirmation unavailable",
+            tool_call_id=tool_call_id,
+        )
+        return "[tool policy] confirmation unavailable"
+    _approved_args = json.dumps(args, sort_keys=True, ensure_ascii=False, default=str)
+    try:
+        if not bool(_CONFIRMATION_CALLBACK(name, args, policy)):
+            _record_policy_audit(
+                tool_name=name,
+                args=args,
+                decision="deny",
+                reason="confirmation denied",
+                tool_call_id=tool_call_id,
+            )
+            return "[tool policy] confirmation denied"
+        if (
+            json.dumps(args, sort_keys=True, ensure_ascii=False, default=str)
+            != _approved_args
+        ):
+            _record_policy_audit(
+                tool_name=name,
+                args=args,
+                decision="deny",
+                reason="arguments changed during confirmation",
+                tool_call_id=tool_call_id,
+            )
+            return "[tool policy] confirmation invalidated"
+    except Exception as exc:
+        return f"[tool policy] confirmation failed: {type(exc).__name__}"
+    return None
+
+
 def get_tool_describer(tool_name: str) -> Optional[Callable[..., Any]]:
     """Return the registered action describer for ``tool_name`` (if any)."""
 
@@ -1634,13 +1688,16 @@ def _run_tool_impl(
                 args = dict(_hook_updated)
     # A client-declared tool call (a hosted run's own tools, offered
     # under the reserved prefix) executes in the client's process,
-    # not here: the bound executor carries the call to the client
-    # and returns its result text, and everything downstream treats
-    # that text as the tool result.  The hook responder above has
-    # already judged the call (and may have replaced its arguments).
-    # A prefixed name the bound run did not declare — or any
-    # prefixed call with no executor bound — falls through to
-    # normal dispatch, which reports it as an unknown tool.
+    # not here.  Detect it now — the hook responder above has
+    # already judged the call and may have replaced its arguments —
+    # but dispatch to the bound executor only after the configured
+    # policy gates below have run (see the dispatch point after the
+    # unified-policy block): a policy that denies or requires
+    # confirmation for the tool applies exactly as it would to a
+    # local tool.  A prefixed name the bound run did not declare —
+    # or any prefixed call with no executor bound — falls through
+    # to normal dispatch, which reports it as an unknown tool.
+    _external_call: tuple[Any, str] | None = None
     try:
         from ..runtime.identity_context import (
             EXTERNAL_TOOL_PREFIX,
@@ -1660,10 +1717,7 @@ def _run_tool_impl(
     ):
         _external_plain = name[len(EXTERNAL_TOOL_PREFIX) :]
         if any(tool.name == _external_plain for tool in _external_scope.external_tools):
-            try:
-                return str(_external_executor(_external_plain, dict(args)))
-            except Exception:
-                return "[tool error] external tool executor failed"
+            _external_call = (_external_executor, _external_plain)
     # Every ingress is routed before plugin loading, so rejected remote tools
     # cannot trigger lazy-import side effects. This stage has no sandbox backend.
     from ..runtime.execution_broker import (
@@ -1772,6 +1826,31 @@ def _run_tool_impl(
             )
     except Exception as exc:
         return f"[tool policy] unified policy error: {type(exc).__name__}: {exc}"
+
+    if _external_call is not None:
+        # The configured-policy gates have run: a denial already
+        # returned above, and a confirmation requirement is enforced
+        # through the same gate the local path uses.  The routing
+        # and sandbox selection below govern local execution sites
+        # and do not apply to a call that executes in the client's
+        # process, so dispatch to the bound executor here.
+        _record_policy_audit(
+            tool_name=name,
+            args=args,
+            decision="confirm" if policy.requires_confirmation else "allow",
+            reason="tool policy",
+            tool_call_id=tool_call_id,
+        )
+        _confirmation_error = _confirmation_gate(
+            name, args, policy, tool_call_id=tool_call_id
+        )
+        if _confirmation_error is not None:
+            return _confirmation_error
+        _executor, _plain_name = _external_call
+        try:
+            return str(_executor(_plain_name, dict(args)))
+        except Exception:
+            return "[tool error] external tool executor failed"
 
     # Authorization and side-effect policy are settled before execution class
     # selection. Capability rejection happens before a confirmation or Runner.
@@ -1928,48 +2007,19 @@ def _run_tool_impl(
         )
     except Exception:
         pass
-    if policy.requires_confirmation:
-        if _CONFIRMATION_CALLBACK is None:
-            _record_policy_audit(
-                tool_name=name,
-                args=args,
-                decision="deny",
-                reason="confirmation unavailable",
-                tool_call_id=tool_call_id,
-            )
-            return "[tool policy] confirmation unavailable"
-        _approved_args = json.dumps(
-            args, sort_keys=True, ensure_ascii=False, default=str
-        )
+    _confirmation_error = _confirmation_gate(
+        name, args, policy, tool_call_id=tool_call_id
+    )
+    if _confirmation_error is not None:
+        return _confirmation_error
+    if policy.requires_confirmation and name == "rename_path":
         try:
-            if not bool(_CONFIRMATION_CALLBACK(name, args, policy)):
-                _record_policy_audit(
-                    tool_name=name,
-                    args=args,
-                    decision="deny",
-                    reason="confirmation denied",
-                    tool_call_id=tool_call_id,
-                )
-                return "[tool policy] confirmation denied"
-            if (
-                json.dumps(args, sort_keys=True, ensure_ascii=False, default=str)
-                != _approved_args
-            ):
-                _record_policy_audit(
-                    tool_name=name,
-                    args=args,
-                    decision="deny",
-                    reason="arguments changed during confirmation",
-                    tool_call_id=tool_call_id,
-                )
-                return "[tool policy] confirmation invalidated"
-            if name == "rename_path":
-                from .tool_policy import (
-                    CONFIRMATION_GRANTED_ARG,
-                    CONFIRMATION_GRANTED_TOKEN,
-                )
+            from .tool_policy import (
+                CONFIRMATION_GRANTED_ARG,
+                CONFIRMATION_GRANTED_TOKEN,
+            )
 
-                args[CONFIRMATION_GRANTED_ARG] = CONFIRMATION_GRANTED_TOKEN
+            args[CONFIRMATION_GRANTED_ARG] = CONFIRMATION_GRANTED_TOKEN
         except Exception as exc:
             return f"[tool policy] confirmation failed: {type(exc).__name__}"
 

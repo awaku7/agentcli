@@ -1494,7 +1494,10 @@ def build_app(
                 return any(_agui_schema_has_external_ref(item) for item in node)
             return False
 
-        _AGUI_TOOL_NAME_MAX_CHARS = 64
+        # Plain names are capped so the wire name (the reserved
+        # prefix plus the plain name) still fits the 64-character
+        # function-name limit the providers enforce.
+        _AGUI_TOOL_NAME_MAX_CHARS = 59
         _AGUI_TOOL_DESCRIPTION_MAX_CHARS = 4096
         _AGUI_MAX_TOOLS = 32
 
@@ -1549,7 +1552,8 @@ def build_app(
                         status_code=400,
                         code="INVALID_ARGUMENT",
                         message=(
-                            "tool name must be 1-64 characters of "
+                            "tool name must be 1-"
+                            f"{_AGUI_TOOL_NAME_MAX_CHARS} characters of "
                             "letters, digits, '_' or '-' and must not "
                             "start with the reserved prefix "
                             f"{EXTERNAL_TOOL_PREFIX!r}"

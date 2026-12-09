@@ -136,6 +136,76 @@ def test_dispatch_executor_failure_is_a_tool_error():
     assert result.startswith("[tool error]")
 
 
+def _write_policy(tmp_path, action: str) -> str:
+    policy_file = tmp_path / "policy.json"
+    policy_file.write_text(
+        json.dumps({"tools": {"app__get_weather": action}}),
+        encoding="utf-8",
+    )
+    return str(policy_file)
+
+
+def test_dispatch_policy_deny_blocks_the_executor(monkeypatch, tmp_path):
+    monkeypatch.setenv("UAGENT_POLICY_FILE", _write_policy(tmp_path, "deny"))
+    monkeypatch.delenv("UAGENT_POLICY_LEVEL", raising=False)
+    called: list = []
+    scope = RunScope(external_tools=(_WEATHER,))
+    with (
+        bind_run_scope(scope),
+        bind_external_tool_executor(
+            lambda name, args: called.append(name) or "must not run"
+        ),
+    ):
+        result = run_tool("app__get_weather", {"city": "Tokyo"})
+    assert result == "[tool policy] denied by configured policy"
+    assert called == []
+
+
+def test_dispatch_policy_confirm_without_callback_blocks(monkeypatch, tmp_path):
+    import uagent.tools as tools_mod
+
+    monkeypatch.setenv("UAGENT_POLICY_FILE", _write_policy(tmp_path, "confirm"))
+    monkeypatch.delenv("UAGENT_POLICY_LEVEL", raising=False)
+    monkeypatch.setattr(tools_mod, "_CONFIRMATION_CALLBACK", None)
+    called: list = []
+    scope = RunScope(external_tools=(_WEATHER,))
+    with (
+        bind_run_scope(scope),
+        bind_external_tool_executor(
+            lambda name, args: called.append(name) or "must not run"
+        ),
+    ):
+        result = run_tool("app__get_weather", {"city": "Tokyo"})
+    assert result == "[tool policy] confirmation unavailable"
+    assert called == []
+
+
+def test_dispatch_policy_confirm_approved_runs_the_executor(monkeypatch, tmp_path):
+    import uagent.tools as tools_mod
+
+    monkeypatch.setenv("UAGENT_POLICY_FILE", _write_policy(tmp_path, "confirm"))
+    monkeypatch.delenv("UAGENT_POLICY_LEVEL", raising=False)
+    monkeypatch.setattr(
+        tools_mod, "_CONFIRMATION_CALLBACK", lambda name, args, policy: True
+    )
+    scope = RunScope(external_tools=(_WEATHER,))
+    with bind_run_scope(scope), bind_external_tool_executor(lambda name, args: "sunny"):
+        result = run_tool("app__get_weather", {"city": "Tokyo"})
+    assert result == "sunny"
+
+
+def test_preserve_external_tool_specs_after_budget_selection():
+    from uagent.llm_turn_context import _preserve_external_tool_specs
+
+    base = [_spec("tool_catalog")]
+    assert _preserve_external_tool_specs(base) == base
+    scope = RunScope(external_tools=(_WEATHER,))
+    with bind_run_scope(scope):
+        merged = _preserve_external_tool_specs(base)
+    names = [spec["function"]["name"] for spec in merged]
+    assert names == ["tool_catalog", "app__get_weather"]
+
+
 # ---------------------------------------------------------------------------
 # Downstream selection filters (unit level)
 # ---------------------------------------------------------------------------
@@ -453,6 +523,7 @@ def _serve_noop(monkeypatch) -> TestClient:
         [{"name": ""}],  # empty name
         [{"name": "has space"}],  # invalid characters
         [{"name": "app__sneaky"}],  # reserved prefix
+        [{"name": "x" * 60}],  # wire name would exceed 64 characters
         [{"name": "x" * 65}],  # name too long
         [{"name": "dup"}, {"name": "dup"}],  # duplicate
         [{"name": "ok", "description": 5}],  # description not a string
@@ -476,4 +547,10 @@ def test_tool_declaration_rejected(monkeypatch, tools):
 def test_tool_declaration_minimal_accepted(monkeypatch):
     client = _serve_noop(monkeypatch)
     events = _run_streaming(client, _payload(tools=[{"name": "noop_tool"}]), None)
+    assert any(e["type"] == "RUN_FINISHED" for e in events)
+
+
+def test_tool_declaration_max_length_name_accepted(monkeypatch):
+    client = _serve_noop(monkeypatch)
+    events = _run_streaming(client, _payload(tools=[{"name": "x" * 59}]), None)
     assert any(e["type"] == "RUN_FINISHED" for e in events)
