@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import re
+import time
 from typing import Any, Optional
 
 from ..env_utils import env_get
@@ -372,6 +374,237 @@ def _claude_stable_cache_control() -> dict[str, Any]:
     if (env_get("UAGENT_CLAUDE_CACHE_TTL") or "").strip().lower() != "5m":
         directive["ttl"] = "1h"
     return directive
+
+
+_CLAUDE_COMPACTION_BETA = "compact-2026-09-04"
+
+
+def _claude_compaction_model_version(
+    model_name: str,
+) -> tuple[str, int | None, int | None]:
+    """(family, major, minor) parsed for the compaction support check.
+
+    Unlike ``_parse_claude_model``, date suffixes (``-20250929``) are
+    not mistaken for a minor version, and the mythos family is
+    recognized. Version numbers are read from after the family keyword
+    (family-first IDs), falling back to before it (version-first IDs).
+    """
+
+    name = (model_name or "").lower()
+    family = ""
+    family_at = -1
+    for keyword in ("fable", "mythos", "opus", "sonnet", "haiku"):
+        at = name.find(keyword)
+        if at >= 0:
+            family, family_at = keyword, at
+            break
+    if not family:
+        return "", None, None
+    groups = [
+        (m.start(), int(m.group()))
+        for m in re.finditer(r"\d+", name)
+        if len(m.group()) < 8
+    ]
+    after = [value for pos, value in groups if pos > family_at]
+    before = [value for pos, value in groups if pos < family_at]
+    version = after if after else before
+    major = version[0] if version else None
+    minor = version[1] if len(version) > 1 else None
+    return family, major, minor
+
+
+def _claude_supports_on_demand_compaction(model_name: str) -> bool:
+    """Whether the model supports Anthropic on-demand compaction.
+
+    Model list per the compaction documentation (beta
+    ``compact-2026-09-04``): Fable 5+, Mythos 5+ (including Preview),
+    Opus 4.6+ / 5+, Sonnet 4.6+ / 5+, Haiku 5.5+. Unknown shapes fail
+    closed.
+    """
+
+    family, major, minor = _claude_compaction_model_version(model_name)
+    if family in {"fable", "mythos"}:
+        if major is not None:
+            return major >= 5
+        return "preview" in (model_name or "").lower()
+    if family in {"opus", "sonnet"}:
+        return (major or 0) > 4 or (major == 4 and (minor or 0) >= 6)
+    if family == "haiku":
+        return (major or 0) > 5 or (major == 5 and (minor or 0) >= 5)
+    return False
+
+
+def _claude_server_compaction_enabled() -> bool:
+    """Server compaction is on unless UAGENT_CLAUDE_SERVER_COMPACTION opts out."""
+
+    raw = (env_get("UAGENT_CLAUDE_SERVER_COMPACTION") or "").strip().lower()
+    return raw not in {"off", "0", "false", "no"}
+
+
+def _claude_compaction_idle_seconds() -> float:
+    """Idle gap that must pass before a resume may compact (default 10 min)."""
+
+    raw = (env_get("UAGENT_CLAUDE_COMPACTION_IDLE_MIN") or "").strip()
+    try:
+        minutes = float(raw) if raw else 10.0
+    except ValueError:
+        minutes = 10.0
+    return max(0.0, minutes) * 60.0
+
+
+def _claude_compaction_min_tokens() -> int:
+    """Estimated history size a compaction must save to be worth its call."""
+
+    raw = (env_get("UAGENT_CLAUDE_COMPACTION_MIN_TOKENS") or "").strip()
+    try:
+        value = int(raw) if raw else 50000
+    except ValueError:
+        value = 50000
+    return max(0, value)
+
+
+def _claude_messages_fingerprint(messages: list[dict[str, Any]]) -> str:
+    """Stable hash of a converted-message prefix (compaction bookkeeping)."""
+
+    payload = json.dumps(messages, ensure_ascii=False, sort_keys=True, default=str)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def _claude_messages_token_estimate(messages: list[dict[str, Any]]) -> int:
+    """Rough token estimate for the compaction trigger (JSON size / 3)."""
+
+    try:
+        size = len(json.dumps(messages, ensure_ascii=False, default=str))
+    except Exception:
+        size = 0
+    return size // 3
+
+
+def _claude_compaction_session_id(core: Any) -> str:
+    if core is None:
+        return ""
+    return str(
+        getattr(core, "_session_store_active_id", None)
+        or getattr(core, "session_id", None)
+        or ""
+    )
+
+
+def _claude_compaction_load(core: Any) -> dict[str, Any] | None:
+    """Load the session's compaction state (core memo, else the store)."""
+
+    if core is None:
+        return None
+    session_id = _claude_compaction_session_id(core)
+    memo = getattr(core, "_claude_compaction_memo", None)
+    if isinstance(memo, dict) and session_id and memo.get("session_id") == session_id:
+        return memo.get("state")
+    store = getattr(core, "session_store", None)
+    if store is None or not session_id:
+        return None
+    state = None
+    try:
+        state = store.get_claude_compaction_state(session_id)
+    except Exception:
+        state = None
+    try:
+        core._claude_compaction_memo = {
+            "session_id": session_id,
+            "state": state,
+        }
+    except (AttributeError, TypeError):
+        pass
+    return state
+
+
+def _claude_compaction_save(core: Any, state: dict[str, Any] | None) -> None:
+    """Persist compaction state (core memo, and the store when available)."""
+
+    if core is None:
+        return
+    session_id = _claude_compaction_session_id(core)
+    try:
+        core._claude_compaction_memo = {
+            "session_id": session_id,
+            "state": state,
+        }
+    except (AttributeError, TypeError):
+        pass
+    store = getattr(core, "session_store", None)
+    if store is None or not session_id:
+        return
+    try:
+        store.save_claude_compaction_state(
+            session_id,
+            block=(state or {}).get("block"),
+            prefix_sha256=str((state or {}).get("prefix_sha256") or ""),
+            prefix_count=int((state or {}).get("prefix_count") or 0),
+            last_turn_at=float((state or {}).get("last_turn_at") or 0.0),
+        )
+    except Exception:
+        pass
+
+
+def _claude_compaction_block_message(
+    block: dict[str, Any],
+) -> dict[str, Any]:
+    """Wrap a stored compaction block as the first request message.
+
+    The block itself is sent verbatim; only the request-side
+    ``cache_control`` is added, which places a 5-minute breakpoint
+    right after the summary.
+    """
+
+    return {
+        "role": "assistant",
+        "content": [{**copy.deepcopy(block), "cache_control": {"type": "ephemeral"}}],
+    }
+
+
+def _request_claude_compaction_block(
+    client: Any,
+    *,
+    model_name: str,
+    history_messages: list[dict[str, Any]],
+    system_blocks: list[dict[str, Any]],
+    anthropic_tools: list[dict[str, Any]],
+    max_tokens: int,
+) -> dict[str, Any] | None:
+    """Ask Anthropic to summarize ``history_messages`` server-side.
+
+    Returns the verbatim compaction block, or None when no summary was
+    produced (any error, or a stop_reason other than "compaction"):
+    the caller then proceeds with the full history. The request sends
+    the conversation's own system prompt and tools, as the API
+    expects, and omits the fields a summarization call rejects
+    (output_config, temperature, top-level cache_control).
+    """
+
+    kwargs: dict[str, Any] = {
+        "model": model_name,
+        "max_tokens": max_tokens,
+        "messages": history_messages,
+        "extra_headers": {"anthropic-beta": _CLAUDE_COMPACTION_BETA},
+    }
+    if system_blocks:
+        kwargs["system"] = system_blocks
+    if anthropic_tools:
+        kwargs["tools"] = anthropic_tools
+    if _messages_create_accepts(client, "compaction"):
+        kwargs["compaction"] = {"type": "summarize"}
+    else:
+        kwargs["extra_body"] = {"compaction": {"type": "summarize"}}
+    try:
+        response = client.messages.create(**kwargs)
+    except Exception:
+        return None
+    if getattr(response, "stop_reason", None) != "compaction":
+        return None
+    for block in getattr(response, "content", None) or []:
+        block_dict = _anthropic_block_to_dict(block)
+        if isinstance(block_dict, dict) and block_dict.get("type") == "compaction":
+            return block_dict
+    return None
 
 
 def _messages_create_accepts(client: Any, name: str) -> bool:
@@ -1021,10 +1254,115 @@ def claude_chat_with_tools(
             # We omit it by setting claude_temp to None.
             claude_temp = None
 
+    # Anthropic on-demand server compaction (beta compact-2026-09-04).
+    # When a Claude session resumes after a long idle gap with a large
+    # history, the history is first replaced by a server-written summary
+    # block, so the resumed turn does not rewrite the whole history into
+    # the prompt cache at the cache-write rate. A stored block is
+    # reapplied on later turns while the converted history still starts
+    # with the messages it replaced; when it no longer does (the history
+    # was rewritten locally), the block is dropped and the full history
+    # is sent. Mid-loop rounds end in tool results and never trigger a
+    # new compaction.
+    effective_messages = anthropic_messages
+    compaction_block_active = False
+    compaction_state: dict[str, Any] | None = None
+    if (
+        provider == "claude"
+        and core is not None
+        and _claude_server_compaction_enabled()
+        and _claude_supports_on_demand_compaction(model_name)
+    ):
+        compaction_state = _claude_compaction_load(core) or {
+            "block": None,
+            "prefix_sha256": "",
+            "prefix_count": 0,
+            "last_turn_at": 0.0,
+        }
+        stored_block = compaction_state.get("block")
+        prefix_count = int(compaction_state.get("prefix_count") or 0)
+        if (
+            isinstance(stored_block, dict)
+            and stored_block.get("type") == "compaction"
+            and 0 < prefix_count <= len(anthropic_messages)
+            and _claude_messages_fingerprint(anthropic_messages[:prefix_count])
+            == str(compaction_state.get("prefix_sha256") or "")
+        ):
+            effective_messages = [_claude_compaction_block_message(stored_block)] + (
+                anthropic_messages[prefix_count:]
+            )
+            compaction_block_active = True
+        else:
+            if stored_block is not None:
+                compaction_state = {
+                    "block": None,
+                    "prefix_sha256": "",
+                    "prefix_count": 0,
+                    "last_turn_at": float(compaction_state.get("last_turn_at") or 0.0),
+                }
+                _claude_compaction_save(core, compaction_state)
+            last_message = anthropic_messages[-1] if anthropic_messages else None
+            history_part = anthropic_messages[:-1]
+            last_turn_at = float(compaction_state.get("last_turn_at") or 0.0)
+            last_blocks = (
+                (last_message or {}).get("content")
+                if isinstance(last_message, dict)
+                else None
+            )
+            if (
+                history_part
+                and isinstance(last_message, dict)
+                and last_message.get("role") == "user"
+                and isinstance(last_blocks, list)
+                and any(
+                    isinstance(b, dict) and b.get("type") == "text" for b in last_blocks
+                )
+                and not any(
+                    isinstance(b, dict) and b.get("type") == "tool_result"
+                    for b in last_blocks
+                )
+                and last_turn_at > 0
+                and time.time() - last_turn_at >= _claude_compaction_idle_seconds()
+                and _claude_messages_token_estimate(history_part)
+                >= _claude_compaction_min_tokens()
+            ):
+                new_block = _request_claude_compaction_block(
+                    client,
+                    model_name=model_name,
+                    history_messages=history_part,
+                    system_blocks=system_blocks,
+                    anthropic_tools=anthropic_tools,
+                    max_tokens=max_tokens,
+                )
+                if new_block is not None:
+                    compaction_state = {
+                        "block": new_block,
+                        "prefix_sha256": _claude_messages_fingerprint(history_part),
+                        "prefix_count": len(history_part),
+                        "last_turn_at": last_turn_at,
+                    }
+                    _claude_compaction_save(core, compaction_state)
+                    effective_messages = [
+                        _claude_compaction_block_message(new_block),
+                        last_message,
+                    ]
+                    compaction_block_active = True
+                    try:
+                        info_msg = (
+                            "[Claude] server compaction: replaced "
+                            f"{len(history_part)} history messages with a summary"
+                        )
+                        if callable(on_output_config_info):
+                            on_output_config_info(info_msg)
+                        else:
+                            print(info_msg)
+                    except Exception:
+                        pass
+
     req_kwargs: dict[str, Any] = {
         "model": model_name,
         "max_tokens": max_tokens,
-        "messages": anthropic_messages,
+        "messages": effective_messages,
     }
     # If output_config (thinking/effort) is used, temperature must be omitted.
     # Otherwise, only set temperature if explicitly configured.
@@ -1043,8 +1381,11 @@ def claude_chat_with_tools(
     native_headers = (
         getattr(core, "computer_use_native_headers", None) if core is not None else None
     )
-    if native_headers:
-        req_kwargs["extra_headers"] = {"anthropic-beta": ",".join(native_headers)}
+    beta_headers = [str(h) for h in (native_headers or []) if str(h)]
+    if compaction_block_active and _CLAUDE_COMPACTION_BETA not in beta_headers:
+        beta_headers.append(_CLAUDE_COMPACTION_BETA)
+    if beta_headers:
+        req_kwargs["extra_headers"] = {"anthropic-beta": ",".join(beta_headers)}
 
     if use_adaptive_thinking and thinking_param is not None:
         req_kwargs["thinking"] = thinking_param
@@ -1116,9 +1457,49 @@ def claude_chat_with_tools(
         msg = str(e)
         ml = msg.lower()
 
+        # Case C: a stored compaction block was rejected (misplaced,
+        # signature invalid, or the beta is unavailable on this route).
+        # Drop the block and retry once with the full history.
+        if compaction_block_active and "compaction" in ml:
+            compaction_block_active = False
+            if compaction_state is not None:
+                compaction_state = {
+                    "block": None,
+                    "prefix_sha256": "",
+                    "prefix_count": 0,
+                    "last_turn_at": float(compaction_state.get("last_turn_at") or 0.0),
+                }
+                _claude_compaction_save(core, compaction_state)
+            req_kwargs["messages"] = anthropic_messages
+            remaining_headers = [
+                h
+                for h in str(
+                    (req_kwargs.get("extra_headers") or {}).get("anthropic-beta", "")
+                ).split(",")
+                if h and h != _CLAUDE_COMPACTION_BETA
+            ]
+            if remaining_headers:
+                req_kwargs["extra_headers"] = {
+                    "anthropic-beta": ",".join(remaining_headers)
+                }
+            else:
+                req_kwargs.pop("extra_headers", None)
+            try:
+                fb_msg = (
+                    "[Claude] compaction block rejected; "
+                    "retrying with the full history"
+                )
+                if callable(on_output_config_fallback):
+                    on_output_config_fallback(fb_msg)
+                else:
+                    print(fb_msg)
+            except Exception:
+                pass
+            response = client.messages.create(**req_kwargs)
+
         # Case 0: top-level cache_control is rejected (for example by a
         # platform without automatic caching). Retry without it.
-        if "cache_control" in ml and (
+        elif "cache_control" in ml and (
             "cache_control" in req_kwargs
             or "cache_control" in (req_kwargs.get("extra_body") or {})
         ):
@@ -1407,5 +1788,11 @@ def claude_chat_with_tools(
                 core._last_responses_usage = measured
             except (AttributeError, TypeError):
                 pass
+
+    if compaction_state is not None:
+        # Record the turn time even when nothing compacted: the next
+        # resume measures its idle gap from it.
+        compaction_state = {**compaction_state, "last_turn_at": time.time()}
+        _claude_compaction_save(core, compaction_state)
 
     return assistant_text, tool_calls_list
