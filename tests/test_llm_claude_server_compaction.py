@@ -44,9 +44,10 @@ class Block:
 
 
 class FakeResponse:
-    def __init__(self, content, stop_reason="end_turn"):
+    def __init__(self, content, stop_reason="end_turn", usage=None):
         self.content = content
         self.stop_reason = stop_reason
+        self.usage = usage
 
 
 class FakeMessages:
@@ -83,6 +84,7 @@ class FakeMessages:
             return FakeResponse(
                 [Block("compaction", content=BLOCK["content"], signature="sig-1")],
                 stop_reason="compaction",
+                usage=SimpleNamespace(input_tokens=50000, output_tokens=1000),
             )
         messages = kw.get("messages") or []
         first = messages[0] if messages else {}
@@ -94,7 +96,10 @@ class FakeMessages:
                 "Error code: 400 - compaction_block_misplaced: "
                 "summarized messages remain in front of the block"
             )
-        return FakeResponse([Block("text", text="reply")])
+        return FakeResponse(
+            [Block("text", text="reply")],
+            usage=SimpleNamespace(input_tokens=100, output_tokens=10),
+        )
 
 
 class FakeClient:
@@ -433,6 +438,17 @@ def test_rejected_block_retries_with_full_history(core, trigger_env):
     beta = (turns[1].get("extra_headers") or {}).get("anthropic-beta", "")
     assert "compact-2026-09-04" not in beta
     assert core.session_store.state["block"] is None
+
+
+def test_compaction_usage_is_included_in_turn_usage(core, trigger_env):
+    _seed_idle(core.session_store)
+    client = FakeClient()
+    msgs = _history() + [{"role": "user", "content": "next question"}]
+    claude_chat_with_tools(client, MODEL, msgs, core=core)
+    usage = core._last_responses_usage
+    assert usage["input_tokens"] == 50100
+    assert usage["output_tokens"] == 1010
+    assert usage["total_tokens"] == 51110
 
 
 def test_last_turn_time_recorded_without_compaction(core, trigger_env):

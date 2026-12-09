@@ -579,6 +579,33 @@ def _claude_compaction_block_message(
     }
 
 
+def _merge_usage_totals(
+    base: dict[str, Any], extra: dict[str, Any] | None
+) -> dict[str, Any]:
+    """Add one response's normalized usage totals into another's.
+
+    Used to fold the compaction request's usage into the turn's
+    published usage snapshot: the summarization call is billed like
+    any other request, so leaving it out would understate consumption
+    precisely for the large histories that trigger compaction.
+    """
+
+    if not extra:
+        return base
+    merged = dict(base)
+    for key in (
+        "input_tokens",
+        "output_tokens",
+        "cache_read_input_tokens",
+        "cache_write_input_tokens",
+    ):
+        if key in extra:
+            merged[key] = int(merged.get(key, 0)) + int(extra[key])
+    if "input_tokens" in merged and "output_tokens" in merged:
+        merged["total_tokens"] = merged["input_tokens"] + merged["output_tokens"]
+    return merged
+
+
 def _request_claude_compaction_block(
     client: Any,
     *,
@@ -587,15 +614,17 @@ def _request_claude_compaction_block(
     system_blocks: list[dict[str, Any]],
     anthropic_tools: list[dict[str, Any]],
     max_tokens: int,
-) -> dict[str, Any] | None:
+) -> tuple[dict[str, Any] | None, dict[str, Any]]:
     """Ask Anthropic to summarize ``history_messages`` server-side.
 
-    Returns the verbatim compaction block, or None when no summary was
-    produced (any error, or a stop_reason other than "compaction"):
-    the caller then proceeds with the full history. The request sends
-    the conversation's own system prompt and tools, as the API
-    expects, and omits the fields a summarization call rejects
-    (output_config, temperature, top-level cache_control).
+    Returns ``(block, usage)``: the verbatim compaction block and the
+    summarization call's normalized usage totals. The block is None
+    when no summary was produced (any error, or a stop_reason other
+    than "compaction"): the caller then proceeds with the full
+    history. The request sends the conversation's own system prompt
+    and tools, as the API expects, and omits the fields a
+    summarization call rejects (output_config, temperature, top-level
+    cache_control).
     """
 
     kwargs: dict[str, Any] = {
@@ -615,14 +644,16 @@ def _request_claude_compaction_block(
     try:
         response = client.messages.create(**kwargs)
     except Exception:
-        return None
+        return None, {}
     if getattr(response, "stop_reason", None) != "compaction":
-        return None
+        return None, {}
     for block in getattr(response, "content", None) or []:
         block_dict = _anthropic_block_to_dict(block)
         if _claude_compaction_block_has_summary(block_dict):
-            return block_dict
-    return None
+            from ..runtime.telemetry import anthropic_usage_to_dict
+
+            return block_dict, anthropic_usage_to_dict(getattr(response, "usage", None))
+    return None, {}
 
 
 def _messages_create_accepts(client: Any, name: str) -> bool:
@@ -1284,6 +1315,7 @@ def claude_chat_with_tools(
     # new compaction.
     effective_messages = anthropic_messages
     compaction_block_active = False
+    compaction_usage: dict[str, Any] = {}
     compaction_state: dict[str, Any] | None = None
     if (
         provider == "claude"
@@ -1343,7 +1375,7 @@ def claude_chat_with_tools(
                 and _claude_messages_token_estimate(history_part)
                 >= _claude_compaction_min_tokens()
             ):
-                new_block = _request_claude_compaction_block(
+                new_block, compaction_usage = _request_claude_compaction_block(
                     client,
                     model_name=model_name,
                     history_messages=history_part,
@@ -1783,6 +1815,10 @@ def claude_chat_with_tools(
         from ..runtime.telemetry import anthropic_usage_to_dict
 
         measured = anthropic_usage_to_dict(getattr(response, "usage", None))
+        if compaction_usage:
+            # The compaction request is a separate billed call made on
+            # this turn's behalf; fold its totals into the snapshot.
+            measured = _merge_usage_totals(measured, compaction_usage)
         if (env_get("UAGENT_DEBUG") or "").strip():
             _u = getattr(response, "usage", None)
             try:
