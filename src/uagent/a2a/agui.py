@@ -31,14 +31,19 @@ and tool arguments are secret-masked and size-bounded before an
 event is built.
 
 A run may also carry per-run options declared in the run payload
-(``model``, ``systemPromptAppend``, ``maxTurns``): the server parses
-them into a run scope and binds it for the turn, the A2A engine
-applies the model override and the extra system text, and the round
-loop resolves its tool-round limit from it.  The turn accumulates
-token usage and its stop reason into the same scope; RUN_FINISHED
-carries the usage totals when any were reported, and a turn that
-stopped at the round limit finishes with the ``max_tool_rounds``
-outcome instead of ``success``.
+(``model``, ``systemPromptAppend``, ``maxTurns``, ``outputFormat``):
+the server parses them into a run scope and binds it for the turn,
+the A2A engine applies the model override and the extra system
+text, and the round loop resolves its tool-round limit from it.
+The turn accumulates token usage and its stop reason into the
+same scope; RUN_FINISHED carries the usage totals when any were
+reported, and a turn that stopped at the round limit finishes
+with the ``max_tool_rounds`` outcome instead of ``success``.  A
+run that declared an output schema gets its final answer
+validated by the engine (with one repair turn); a match rides
+RUN_FINISHED as ``structuredOutput``, and a final answer that
+still does not match finishes with the
+``structured_output_invalid`` outcome.
 
 The run is also bound as the hooks engine's event observer for its
 turn: engine events fired while the turn runs (SubagentStart /
@@ -260,6 +265,14 @@ class AguiRun:
         scope = self.run_scope
         if scope is not None and getattr(scope, "usage_totals", None):
             event["usage"] = dict(scope.usage_totals)
+        # The validated structured output, when the run declared an
+        # output schema and its final answer matched it.
+        if scope is not None:
+            from ..runtime.identity_context import structured_output_of
+
+            present, value = structured_output_of(scope)
+            if present:
+                event["structuredOutput"] = value
         self._emit(event)
 
     def emit_run_error(self, *, code: str, message: str) -> None:

@@ -349,6 +349,9 @@ def tool_hook_responder() -> Any:
     return _TOOL_HOOK_RESPONDER.get()
 
 
+_STRUCTURED_UNSET: Any = object()
+
+
 @dataclass
 class RunScope:
     """Per-run options and outcome accumulators for one hosted run.
@@ -366,8 +369,11 @@ class RunScope:
     model: str | None = None
     system_prompt_append: str | None = None
     max_tool_rounds: int | None = None
+    output_schema: dict[str, Any] | None = None
     usage_totals: dict[str, int] = field(default_factory=dict)
     stop_reason: str = ""
+    structured_output: Any = field(default_factory=lambda: _STRUCTURED_UNSET)
+    structured_output_invalid: bool = False
 
 
 _RUN_SCOPE: ContextVar[RunScope | None] = ContextVar("uagent_run_scope", default=None)
@@ -416,6 +422,17 @@ def record_run_stop_reason(reason: str) -> None:
     scope = _RUN_SCOPE.get()
     if scope is not None:
         scope.stop_reason = str(reason or "")
+
+
+def structured_output_of(scope: RunScope | None) -> tuple[bool, Any]:
+    """(present, value) for the scope's validated structured output.
+
+    A separate presence check is needed because a schema may
+    legitimately validate the JSON value ``null``.
+    """
+    if scope is None or scope.structured_output is _STRUCTURED_UNSET:
+        return False, None
+    return True, scope.structured_output
 
 
 def get_current_identity_context() -> IdentityContext | None:

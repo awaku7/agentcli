@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 import threading
 from pathlib import Path
@@ -108,6 +109,105 @@ def _trusted_a2a_task_scope(task_id: str, project_path: str) -> Any:
     )
 
 
+_STRUCTURED_REPAIR_ATTEMPTS = 1
+
+
+def _last_assistant_text(messages: list, start_idx: int) -> str:
+    for msg in reversed(messages[start_idx:]):
+        if isinstance(msg, dict) and msg.get("role") == "assistant":
+            content = msg.get("content")
+            if isinstance(content, str):
+                return content
+    return ""
+
+
+def _parse_structured_candidate(text: str) -> tuple[bool, Any]:
+    """Parse the model's answer as JSON, tolerating one code fence."""
+    raw = (text or "").strip()
+    if raw.startswith("```"):
+        lines = raw.splitlines()
+        if len(lines) >= 2 and lines[-1].strip() == "```":
+            raw = "\n".join(lines[1:-1]).strip()
+    try:
+        return True, json.loads(raw)
+    except Exception:
+        return False, None
+
+
+def _structured_validation_errors(schema: dict, value: Any) -> list[str]:
+    import jsonschema
+
+    validator = jsonschema.validators.validator_for(schema)(schema)
+    errors = sorted(
+        validator.iter_errors(value), key=lambda e: [str(p) for p in e.path]
+    )
+    out: list[str] = []
+    for error in errors[:5]:
+        path = ".".join(str(p) for p in error.path) or "(root)"
+        out.append(f"{path}: {error.message}"[:200])
+    return out
+
+
+def _apply_structured_output(
+    run_scope: Any,
+    messages: list,
+    start_idx: int,
+    run_turn: Any,
+    *,
+    log_message: Any = None,
+) -> None:
+    """Validate the turn's final answer against the run's schema.
+
+    On a mismatch, one repair turn runs inside the same task: the
+    problem goes back as a user message (the failed answer stays in
+    the history) and the model answers again.  The outcome lands on
+    the scope either way: ``structured_output`` on success, or
+    ``structured_output_invalid`` when the last answer still does
+    not match — the run itself still succeeds with its text.
+    """
+    schema = run_scope.output_schema
+    if not isinstance(schema, dict):
+        return
+    try:
+        import jsonschema  # noqa: F401
+    except Exception:
+        return
+    for attempt in range(_STRUCTURED_REPAIR_ATTEMPTS + 1):
+        parsed_ok, value = _parse_structured_candidate(
+            _last_assistant_text(messages, start_idx)
+        )
+        errors = _structured_validation_errors(schema, value) if parsed_ok else []
+        if parsed_ok and not errors:
+            run_scope.structured_output = value
+            return
+        if attempt >= _STRUCTURED_REPAIR_ATTEMPTS:
+            break
+        if parsed_ok:
+            detail = "the answer did not match the schema:\n" + "\n".join(
+                f"- {line}" for line in errors
+            )
+        else:
+            detail = "the answer was not valid JSON"
+        correction = {
+            "role": "user",
+            "content": (
+                "Your previous answer could not be used as the "
+                f"structured result: {detail}.\n\nReply with only the "
+                "corrected JSON value that matches the response "
+                "schema. Do not add explanations, prose, or code "
+                "fences."
+            ),
+        }
+        messages.append(correction)
+        if log_message is not None:
+            try:
+                log_message(correction)
+            except Exception:
+                pass
+        run_turn()
+    run_scope.structured_output_invalid = True
+
+
 def run_once_uag(
     *,
     user_text: str,
@@ -206,6 +306,23 @@ def run_once_uag(
                 core.log_message(append_msg)
             except Exception:
                 pass
+        if run_scope is not None and run_scope.output_schema is not None:
+            # Structured output for this run, expressed in the marker
+            # form the provider adapters already read from system
+            # messages (native json_schema where llmcapa confirms
+            # support, the marker text itself as the instruction
+            # everywhere else).  Validation of the final answer
+            # happens after the turn, below.
+            marker_msg = {
+                "role": "system",
+                "content": "response_mode: json\n\nresponse_schema:\n"
+                + json.dumps(run_scope.output_schema, ensure_ascii=False, indent=2),
+            }
+            messages.append(marker_msg)
+            try:
+                core.log_message(marker_msg)
+            except Exception:
+                pass
         for prior in history or []:
             role = str(prior.get("role") or "")
             content = str(prior.get("content") or "")
@@ -276,6 +393,24 @@ def run_once_uag(
                 append_result_to_outfile_fn=tools_util.append_result_to_outfile,
                 try_open_images_from_text_fn=tools_util.try_open_images_from_text,
             )
+            if run_scope is not None and run_scope.output_schema is not None:
+                _apply_structured_output(
+                    run_scope,
+                    messages,
+                    start_idx,
+                    lambda: _run_a2a_turn(
+                        llm_util.run_llm_rounds,
+                        provider,
+                        client,
+                        depname,
+                        messages,
+                        core=core,
+                        make_client_fn=_make_client,
+                        append_result_to_outfile_fn=tools_util.append_result_to_outfile,
+                        try_open_images_from_text_fn=tools_util.try_open_images_from_text,
+                    ),
+                    log_message=core.log_message,
+                )
     finally:
         try:
             if sandbox_manager is not None and scope_activated:
