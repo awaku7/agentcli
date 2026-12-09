@@ -41,8 +41,6 @@ from uagent.llmcapa_util import (
     supports_vision,
     supports_audio_input,
     supports_audio_output,
-    supports_embedding,
-    supports_image_output,
     openai_uses_max_completion_tokens,
 )
 
@@ -70,15 +68,71 @@ _SCAN_PROVIDERS = (
 _fixture_cache: dict[str, tuple[str, str] | None] = {}
 
 
-def _find_model(flag_fn, want: bool) -> tuple[str, str] | None:
-    """First catalog (provider, model_id) whose flag resolves to ``want``."""
+def _raw_flag(cap, feature: str) -> bool | None:
+    """A capability flag read straight from a raw llmcapa record.
 
-    key = f"{flag_fn.__name__}:{want}"
+    Fixture selection must stay independent of the llmcapa_util
+    helpers under test: if a helper regressed to returning its
+    default, fixtures chosen through it would vanish and the tests
+    would skip instead of failing. The derivations mirror the ones
+    llmcapa_util performs, but read only the llmcapa record.
+    """
+
+    try:
+        if feature == "vision":
+            if cap.supports("vision") or cap.supports("image_input"):
+                return True
+            if getattr(cap, "supports_vision", None) is False:
+                return False
+            mods = set(cap.input_modalities or [])
+            if "image" in mods:
+                return True
+            return False if mods else None
+        if feature == "audio_input":
+            if cap.supports("audio_input"):
+                return True
+            mods = set(cap.input_modalities or [])
+            if "audio" in mods:
+                return True
+            return False if mods else None
+        if feature == "audio_output":
+            if cap.supports("audio_output") or cap.supports("audio"):
+                return True
+            mods = set(cap.output_modalities or [])
+            if "audio" in mods:
+                return True
+            return False if mods else None
+        if feature == "image_output":
+            if cap.supports("image_output"):
+                return True
+            mods = set(cap.output_modalities or [])
+            if "image" in mods:
+                return True
+            return False if mods else None
+        if feature == "embedding":
+            mods = set(cap.output_modalities or [])
+            if "embedding" in mods or "embeddings" in mods:
+                return True
+            mid = (cap.model_id or "").lower()
+            if "embed" in mid:
+                return True
+            if mods and "embed" not in mid:
+                return False
+            return None
+    except Exception:
+        return None
+    return None
+
+
+def _find_model(feature: str, want: bool) -> tuple[str, str] | None:
+    """First catalog (provider, model_id) whose raw flag is ``want``."""
+
+    key = f"{feature}:{want}"
     if key not in _fixture_cache:
         found: tuple[str, str] | None = None
         for prov in _SCAN_PROVIDERS:
             for m in llmcapa.list_models(provider=prov):
-                if flag_fn(m.model_id, prov, default=None) is want:
+                if _raw_flag(m, feature) is want:
                     found = (prov, m.model_id)
                     break
             if found is not None:
@@ -102,6 +156,19 @@ def _model_with_output_limit() -> tuple[str, str, int]:
             if limit:
                 return prov, m.model_id, limit
     pytest.skip("no catalog model with a known output limit")
+
+
+def _first_model_with_context(provider: str) -> tuple[str, int]:
+    """First catalog model of ``provider`` with a known context window.
+
+    Records may carry context_window == 0 for "unknown", which the
+    helpers normalize to None, so equality checks need a positive one.
+    """
+
+    for m in llmcapa.list_models(provider=provider):
+        if m.context_window > 0:
+            return m.model_id, m.context_window
+    pytest.skip(f"no {provider} model with a known context window")
 
 
 def test_openai_token_parameter_uses_llmcapa_reasoning_evidence(monkeypatch) -> None:
@@ -272,20 +339,18 @@ class TestGetCapability:
         assert util.get_context_window("studio-loaded-model", "lmstudio") == 8192
 
     def test_known_model_lookup(self) -> None:
-        models = llmcapa.list_models(provider="openai")
-        assert models, "openai has no models in the catalog"
-        model_id = models[0].model_id
+        model_id, ctx = _first_model_with_context("openai")
         cap = get_capability(model_id, "openai")
         assert cap is not None
-        assert get_context_window(model_id, "openai") == cap.context_window
+        assert cap.context_window == ctx
+        assert get_context_window(model_id, "openai") == ctx
 
     def test_gemini_alias_provider(self) -> None:
-        models = llmcapa.list_models(provider="google")
-        assert models, "google has no models in the catalog"
-        model_id = models[0].model_id
+        model_id, ctx = _first_model_with_context("google")
         cap = get_capability(model_id, "gemini")
         assert cap is not None
-        assert get_context_window(model_id, "gemini") == cap.context_window
+        assert cap.context_window == ctx
+        assert get_context_window(model_id, "gemini") == ctx
 
     def test_unknown_returns_none(self) -> None:
         assert get_capability("definitely-not-a-real-model-xyz", "openai") is None
@@ -383,7 +448,7 @@ class TestGetCapability:
 
 class TestSupportsVision:
     def test_vision_model_true(self) -> None:
-        prov, mid = _require(_find_model(supports_vision, True), "vision support")
+        prov, mid = _require(_find_model("vision", True), "vision support")
         assert supports_vision(mid, prov) is True
 
     def test_unknown_default(self) -> None:
@@ -450,7 +515,7 @@ class TestProviderAllowsChatVision:
     def _find(self, want: bool) -> tuple[str, str] | None:
         for uag_prov, cat_prov in self._CHAT_PROVIDERS:
             for m in llmcapa.list_models(provider=cat_prov):
-                if supports_vision(m.model_id, cat_prov, default=None) is want:
+                if _raw_flag(m, "vision") is want:
                     return uag_prov, m.model_id
         return None
 
@@ -555,13 +620,13 @@ class TestCostAndDeprecated:
 
 class TestVisionToolHelpers:
     def test_check_vision_support_blocks_text_only(self) -> None:
-        prov, mid = _require(_find_model(supports_vision, False), "no vision support")
+        prov, mid = _require(_find_model("vision", False), "no vision support")
         err = check_vision_support(mid, prov)
         assert err is not None
         assert "does not support vision" in err.lower() or "vision" in err.lower()
 
     def test_check_vision_support_allows_vision_model(self) -> None:
-        prov, mid = _require(_find_model(supports_vision, True), "vision support")
+        prov, mid = _require(_find_model("vision", True), "vision support")
         assert check_vision_support(mid, prov) is None
 
     def test_vision_completion_max_tokens_positive(self) -> None:
@@ -573,25 +638,21 @@ class TestVisionToolHelpers:
 
 class TestImageAndEmbeddingHelpers:
     def test_image_output_supported(self) -> None:
-        prov, mid = _require(
-            _find_model(supports_image_output, True), "image output support"
-        )
+        prov, mid = _require(_find_model("image_output", True), "image output support")
         assert check_image_output_support(mid, prov) is None
 
     def test_image_output_blocks_non_image_model(self) -> None:
         prov, mid = _require(
-            _find_model(supports_image_output, False), "no image output support"
+            _find_model("image_output", False), "no image output support"
         )
         assert check_image_output_support(mid, prov) is not None
 
     def test_embedding_model(self) -> None:
-        prov, mid = _require(_find_model(supports_embedding, True), "embedding support")
+        prov, mid = _require(_find_model("embedding", True), "embedding support")
         assert check_embedding_support(mid, prov) is None
 
     def test_embedding_blocks_non_embedding_model(self) -> None:
-        prov, mid = _require(
-            _find_model(supports_embedding, False), "no embedding support"
-        )
+        prov, mid = _require(_find_model("embedding", False), "no embedding support")
         assert check_embedding_support(mid, prov) is not None
 
     def test_apply_shared_max_tokens(self, monkeypatch) -> None:
@@ -605,15 +666,13 @@ class TestImageAndEmbeddingHelpers:
 
 class TestAudioOutputHelpers:
     def test_audio_output_supported(self) -> None:
-        prov, mid = _require(
-            _find_model(supports_audio_output, True), "audio output support"
-        )
+        prov, mid = _require(_find_model("audio_output", True), "audio output support")
         assert supports_audio_output(mid, prov) is True
         assert check_audio_output_support(mid, prov) is None
 
     def test_non_audio_model_blocked(self) -> None:
         prov, mid = _require(
-            _find_model(supports_audio_output, False), "no audio output support"
+            _find_model("audio_output", False), "no audio output support"
         )
         err = check_audio_output_support(mid, prov)
         assert err is not None
@@ -631,15 +690,13 @@ class TestAudioOutputHelpers:
 
 class TestAudioInputHelpers:
     def test_audio_input_supported(self) -> None:
-        prov, mid = _require(
-            _find_model(supports_audio_input, True), "audio input support"
-        )
+        prov, mid = _require(_find_model("audio_input", True), "audio input support")
         assert supports_audio_input(mid, prov) is True
         assert check_audio_input_support(mid, prov) is None
 
     def test_non_audio_model_blocked(self) -> None:
         prov, mid = _require(
-            _find_model(supports_audio_input, False), "no audio input support"
+            _find_model("audio_input", False), "no audio input support"
         )
         err = check_audio_input_support(mid, prov)
         assert err is not None
