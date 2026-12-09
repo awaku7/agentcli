@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+import math
 import os
 import threading
 from pathlib import Path
@@ -108,6 +110,165 @@ def _trusted_a2a_task_scope(task_id: str, project_path: str) -> Any:
     )
 
 
+_STRUCTURED_REPAIR_ATTEMPTS = 1
+
+
+def _last_assistant_text(messages: list, start_idx: int) -> str:
+    for msg in reversed(messages[start_idx:]):
+        if isinstance(msg, dict) and msg.get("role") == "assistant":
+            content = msg.get("content")
+            if isinstance(content, str):
+                return content
+    return ""
+
+
+def _reject_json_constant(name: str) -> Any:
+    raise ValueError(f"non-standard JSON constant: {name}")
+
+
+def _contains_non_finite(value: Any) -> bool:
+    if isinstance(value, float):
+        return not math.isfinite(value)
+    if isinstance(value, dict):
+        return any(_contains_non_finite(item) for item in value.values())
+    if isinstance(value, list):
+        return any(_contains_non_finite(item) for item in value)
+    return False
+
+
+def _parse_structured_candidate(text: str) -> tuple[bool, Any]:
+    """Parse the model's answer as JSON, tolerating one code fence."""
+    raw = (text or "").strip()
+    if raw.startswith("```"):
+        lines = raw.splitlines()
+        if len(lines) >= 2 and lines[-1].strip() == "```":
+            raw = "\n".join(lines[1:-1]).strip()
+    try:
+        value = json.loads(raw, parse_constant=_reject_json_constant)
+    except Exception:
+        return False, None
+    if _contains_non_finite(value):
+        # Python's parser accepts the non-standard NaN / Infinity
+        # constants (rejected above) and also maps overflow literals
+        # such as 1e400 to inf.  A non-finite number can never be
+        # re-serialized as strict JSON, so it counts as not
+        # matching, never as an accepted value.
+        return False, None
+    return True, value
+
+
+def _structured_validation_errors(schema: dict, value: Any) -> list[str]:
+    import jsonschema
+    import referencing
+    from referencing.exceptions import Unresolvable
+
+    def _never_retrieve(uri: str) -> Any:
+        # A client-supplied schema must never make this process
+        # fetch a reference (that would be a server-side request
+        # outside the tool sandbox and its approvals).  Only
+        # in-document fragment references can resolve; the run
+        # endpoint already rejects external ones, and this registry
+        # is the second line of defence.
+        raise Unresolvable(ref=uri)
+
+    try:
+        registry = referencing.Registry(retrieve=_never_retrieve)
+        validator = jsonschema.validators.validator_for(schema)(
+            schema, registry=registry
+        )
+        errors = sorted(
+            validator.iter_errors(value),
+            key=lambda e: [str(p) for p in e.path],
+        )
+    except Exception:
+        # A schema that cannot be applied (an unresolvable reference
+        # is the realistic case) must not fail the run: the answer
+        # simply counts as not matching.
+        return ["(root): the answer could not be checked against the schema"]
+    out: list[str] = []
+    for error in errors[:5]:
+        path = ".".join(str(p) for p in error.path) or "(root)"
+        out.append(f"{path}: {error.message}"[:200])
+    return out
+
+
+def _apply_structured_output(
+    run_scope: Any,
+    messages: list,
+    start_idx: int,
+    run_turn: Any,
+    *,
+    log_message: Any = None,
+) -> None:
+    """Validate the turn's final answer against the run's schema.
+
+    On a mismatch, one repair turn runs inside the same task: the
+    problem goes back as a user message (the failed answer stays in
+    the history) and the model answers again.  The outcome lands on
+    the scope either way: ``structured_output`` on success, or
+    ``structured_output_invalid`` when the last answer still does
+    not match — the run itself still succeeds with its text.
+    """
+    schema = run_scope.output_schema
+    if not isinstance(schema, dict):
+        return
+    try:
+        import jsonschema  # noqa: F401
+    except Exception:
+        return
+    for attempt in range(_STRUCTURED_REPAIR_ATTEMPTS + 1):
+        parsed_ok, value = _parse_structured_candidate(
+            _last_assistant_text(messages, start_idx)
+        )
+        errors = _structured_validation_errors(schema, value) if parsed_ok else []
+        if parsed_ok and not errors:
+            run_scope.structured_output = value
+            return
+        if attempt >= _STRUCTURED_REPAIR_ATTEMPTS:
+            break
+        if run_scope.stop_reason == "max_tool_rounds":
+            # The turn already spent the tool-round budget: a
+            # repair turn would restart that budget from zero and
+            # bury the limit stop.  Keep what there is and finish.
+            break
+        if parsed_ok:
+            detail = "the answer did not match the schema:\n" + "\n".join(
+                f"- {line}" for line in errors
+            )
+        else:
+            detail = "the answer was not valid JSON"
+        # The failed answer was already streamed as one message:
+        # close it, so the repair's answer streams as a fresh
+        # message instead of being concatenated onto the failed one
+        # in a client's reconstruction of the conversation.
+        from ..runtime.identity_context import message_boundary
+
+        _boundary = message_boundary()
+        if _boundary is not None:
+            try:
+                _boundary()
+            except Exception:
+                pass
+        correction = {
+            "role": "user",
+            "content": (
+                "Your previous answer could not be used as the "
+                f"structured result: {detail}.\n\nReply with only the "
+                "corrected JSON value that matches the response "
+                "schema. Do not add explanations, prose, or code "
+                "fences."
+            ),
+        }
+        messages.append(correction)
+        if log_message is not None:
+            try:
+                log_message(correction)
+            except Exception:
+                pass
+        run_turn()
+    run_scope.structured_output_invalid = True
+
+
 def run_once_uag(
     *,
     user_text: str,
@@ -206,6 +367,23 @@ def run_once_uag(
                 core.log_message(append_msg)
             except Exception:
                 pass
+        if run_scope is not None and run_scope.output_schema is not None:
+            # Structured output for this run, expressed in the marker
+            # form the provider adapters already read from system
+            # messages (native json_schema where llmcapa confirms
+            # support, the marker text itself as the instruction
+            # everywhere else).  Validation of the final answer
+            # happens after the turn, below.
+            marker_msg = {
+                "role": "system",
+                "content": "response_mode: json\n\nresponse_schema:\n"
+                + json.dumps(run_scope.output_schema, ensure_ascii=False, indent=2),
+            }
+            messages.append(marker_msg)
+            try:
+                core.log_message(marker_msg)
+            except Exception:
+                pass
         for prior in history or []:
             role = str(prior.get("role") or "")
             content = str(prior.get("content") or "")
@@ -276,6 +454,24 @@ def run_once_uag(
                 append_result_to_outfile_fn=tools_util.append_result_to_outfile,
                 try_open_images_from_text_fn=tools_util.try_open_images_from_text,
             )
+            if run_scope is not None and run_scope.output_schema is not None:
+                _apply_structured_output(
+                    run_scope,
+                    messages,
+                    start_idx,
+                    lambda: _run_a2a_turn(
+                        llm_util.run_llm_rounds,
+                        provider,
+                        client,
+                        depname,
+                        messages,
+                        core=core,
+                        make_client_fn=_make_client,
+                        append_result_to_outfile_fn=tools_util.append_result_to_outfile,
+                        try_open_images_from_text_fn=tools_util.try_open_images_from_text,
+                    ),
+                    log_message=core.log_message,
+                )
     finally:
         try:
             if sandbox_manager is not None and scope_activated:

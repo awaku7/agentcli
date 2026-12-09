@@ -395,6 +395,7 @@
         "runId": {
           "type": "string"
         },
+        "structuredOutput": {},
         "threadId": {
           "type": "string"
         },

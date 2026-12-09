@@ -1,4 +1,4 @@
-"""AG-UI run options: model, systemPromptAppend, maxTurns, usage.
+"""AG-UI run options: model, prompt append, maxTurns, usage, output.
 
 The endpoint parses the three options into a run scope and binds it
 for the turn; the fake turn reads the scope through the same
@@ -19,6 +19,7 @@ from uagent.a2a.task_store import InMemoryTaskStore
 from uagent.llm_turn_context import _resolve_max_tool_rounds
 from uagent.runtime.identity_context import (
     RunScope,
+    bind_message_boundary,
     bind_run_scope,
     current_run_scope,
     record_run_stop_reason,
@@ -185,6 +186,37 @@ class TestRunOptionValidation:
             {"maxTurns": "3"},
             {"maxTurns": True},
             {"maxTurns": 1.5},
+            {"outputFormat": "json"},
+            {"outputFormat": {"type": "json_object", "schema": {}}},
+            {"outputFormat": {"type": "json_schema"}},
+            {"outputFormat": {"type": "json_schema", "schema": "x"}},
+            {
+                "outputFormat": {
+                    "type": "json_schema",
+                    "schema": {"type": "nonsense"},
+                }
+            },
+            {
+                "outputFormat": {
+                    "type": "json_schema",
+                    "schema": {"$ref": "http://127.0.0.1:8765/x"},
+                }
+            },
+            {
+                "outputFormat": {
+                    "type": "json_schema",
+                    "schema": {
+                        "type": "object",
+                        "properties": {"a": {"$ref": "https://example.com/s.json"}},
+                    },
+                }
+            },
+            {
+                "outputFormat": {
+                    "type": "json_schema",
+                    "schema": {"$dynamicRef": "other.json#frag"},
+                }
+            },
         ],
     )
     def test_malformed_options_reject_the_run(self, monkeypatch, options) -> None:
@@ -216,7 +248,16 @@ class TestMaxToolRoundsResolution:
 class TestEngineAppliesRunScope:
     """run_once_uag: the model override and the prompt append."""
 
-    def _drive(self, monkeypatch, scope: RunScope | None) -> dict:
+    def _drive(
+        self,
+        monkeypatch,
+        scope: RunScope | None,
+        contents: list | None = None,
+        reasons: list | None = None,
+        events_log: list | None = None,
+    ) -> dict:
+        import contextlib
+
         from uagent import core
         import uagent.uagent_llm as uagent_llm
         import uagent.providers.util_providers as util_providers
@@ -226,6 +267,7 @@ class TestEngineAppliesRunScope:
         from uagent.runtime.execution import lifecycle_execution
 
         captured: dict = {}
+        scripted = list(contents or ["ok"])
 
         def fake_make_client(_core, model_override=None):
             captured["model_override"] = model_override
@@ -233,11 +275,18 @@ class TestEngineAppliesRunScope:
 
         def fake_rounds(provider, client, depname, messages, **kwargs):
             captured["depname"] = depname
-            captured["messages"] = [dict(m) for m in messages]
+            captured["messages"] = messages
+            if events_log is not None:
+                events_log.append("turn")
             # A mid-turn client rebuild must keep the override too.
             _prov, _cli, rebuilt_dep = kwargs["make_client_fn"](core)
             captured["rebuilt_depname"] = rebuilt_dep
-            messages.append({"role": "assistant", "content": "ok"})
+            idx = captured.get("rounds", 0)
+            captured["rounds"] = idx + 1
+            content = scripted[min(idx, len(scripted) - 1)]
+            messages.append({"role": "assistant", "content": content})
+            if reasons:
+                record_run_stop_reason(reasons[min(idx, len(reasons) - 1)])
 
         monkeypatch.setattr(util_providers, "make_client", fake_make_client)
         monkeypatch.setattr(
@@ -256,13 +305,18 @@ class TestEngineAppliesRunScope:
         monkeypatch.setattr(core, "log_message", lambda _message: None)
         monkeypatch.setattr(uagent_llm, "run_llm_rounds", fake_rounds)
 
+        boundary_ctx = (
+            bind_message_boundary(lambda: events_log.append("boundary"))
+            if events_log is not None
+            else contextlib.nullcontext()
+        )
         with lifecycle_execution():
-            with bind_run_scope(scope):
+            with bind_run_scope(scope), boundary_ctx:
                 message, error = run_once_uag(
                     user_text="hello", task_id="task-run-options"
                 )
         assert error is None
-        assert message["content"] == "ok"
+        assert message["content"] == scripted[-1]
         return captured
 
     def test_model_override_and_prompt_append(self, monkeypatch) -> None:
@@ -287,6 +341,254 @@ class TestEngineAppliesRunScope:
         assert captured["messages"][:1] == [
             {"role": "system", "content": "base prompt"}
         ]
+
+
+_OUTPUT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "name": {"type": "string"},
+        "count": {"type": "integer"},
+    },
+    "required": ["name", "count"],
+    "additionalProperties": False,
+}
+
+_VALID_JSON = '{"name": "x", "count": 2}'
+
+
+class TestStructuredOutputEndpoint:
+    def test_schema_arrives_in_the_bound_scope(self, monkeypatch) -> None:
+        seen: dict = {}
+
+        def fake_run_once(*, user_text, task_id, history=None):
+            scope = current_run_scope()
+            assert scope is not None
+            seen["schema"] = scope.output_schema
+            return {"role": "assistant", "content": _VALID_JSON}, None
+
+        client = _serve(monkeypatch, fake_run_once)
+        _run(
+            client,
+            {
+                **_BASE_PAYLOAD,
+                "outputFormat": {
+                    "type": "json_schema",
+                    "schema": _OUTPUT_SCHEMA,
+                },
+            },
+        )
+        assert seen["schema"] == _OUTPUT_SCHEMA
+
+    def test_validated_output_rides_run_finished(self, monkeypatch) -> None:
+        def fake_run_once(*, user_text, task_id, history=None):
+            scope = current_run_scope()
+            assert scope is not None
+            scope.structured_output = {"name": "x", "count": 2}
+            return {"role": "assistant", "content": _VALID_JSON}, None
+
+        client = _serve(monkeypatch, fake_run_once)
+        events = _run(client, dict(_BASE_PAYLOAD))
+        finished = _finished(events)
+        assert finished["outcome"] == {"type": "success"}
+        assert finished["structuredOutput"] == {"name": "x", "count": 2}
+
+    def test_invalid_output_gets_its_own_outcome(self, monkeypatch) -> None:
+        def fake_run_once(*, user_text, task_id, history=None):
+            scope = current_run_scope()
+            assert scope is not None
+            scope.structured_output_invalid = True
+            return {"role": "assistant", "content": "not json"}, None
+
+        client = _serve(monkeypatch, fake_run_once)
+        events = _run(client, dict(_BASE_PAYLOAD))
+        finished = _finished(events)
+        assert finished["outcome"] == {"type": "structured_output_invalid"}
+        assert "structuredOutput" not in finished
+
+    def test_limit_outcome_wins_over_invalid_output(self, monkeypatch) -> None:
+        def fake_run_once(*, user_text, task_id, history=None):
+            scope = current_run_scope()
+            assert scope is not None
+            scope.structured_output_invalid = True
+            record_run_stop_reason("max_tool_rounds")
+            return {"role": "assistant", "content": "not json"}, None
+
+        client = _serve(monkeypatch, fake_run_once)
+        events = _run(client, dict(_BASE_PAYLOAD))
+        assert _finished(events)["outcome"] == {"type": "max_tool_rounds"}
+
+
+class TestStructuredOutputEngine:
+    """run_once_uag: marker in the prompt, validation, one repair."""
+
+    def test_valid_answer_needs_no_repair(self, monkeypatch) -> None:
+        scope = RunScope(output_schema=_OUTPUT_SCHEMA)
+        captured = TestEngineAppliesRunScope()._drive(
+            monkeypatch, scope, contents=[_VALID_JSON]
+        )
+        assert captured["rounds"] == 1
+        markers = [
+            m
+            for m in captured["messages"]
+            if m.get("role") == "system"
+            and "response_mode: json" in str(m.get("content") or "")
+        ]
+        assert len(markers) == 1
+        from uagent.runtime.identity_context import structured_output_of
+
+        assert structured_output_of(scope) == (True, {"name": "x", "count": 2})
+        assert scope.structured_output_invalid is False
+
+    def test_fenced_answer_is_accepted(self, monkeypatch) -> None:
+        scope = RunScope(output_schema=_OUTPUT_SCHEMA)
+        captured = TestEngineAppliesRunScope()._drive(
+            monkeypatch, scope, contents=[f"```json\n{_VALID_JSON}\n```"]
+        )
+        assert captured["rounds"] == 1
+        assert scope.structured_output_invalid is False
+
+    def test_invalid_answer_is_repaired_once(self, monkeypatch) -> None:
+        scope = RunScope(output_schema=_OUTPUT_SCHEMA)
+        captured = TestEngineAppliesRunScope()._drive(
+            monkeypatch, scope, contents=['{"name": "x"}', _VALID_JSON]
+        )
+        assert captured["rounds"] == 2
+        corrections = [
+            m
+            for m in captured["messages"]
+            if m.get("role") == "user"
+            and "structured result" in str(m.get("content") or "")
+        ]
+        assert len(corrections) == 1
+        from uagent.runtime.identity_context import structured_output_of
+
+        assert structured_output_of(scope) == (True, {"name": "x", "count": 2})
+        assert scope.structured_output_invalid is False
+
+    def test_still_invalid_after_repair_is_flagged(self, monkeypatch) -> None:
+        scope = RunScope(output_schema=_OUTPUT_SCHEMA)
+        captured = TestEngineAppliesRunScope()._drive(
+            monkeypatch,
+            scope,
+            contents=["not json", '{"name": 1, "count": "z"}'],
+        )
+        assert captured["rounds"] == 2
+        assert scope.structured_output_invalid is True
+        from uagent.runtime.identity_context import structured_output_of
+
+        assert structured_output_of(scope) == (False, None)
+
+    _REF_SCHEMA = {
+        "$defs": {"word": {"type": "string"}},
+        "type": "object",
+        "properties": {"name": {"$ref": "#/$defs/word"}},
+        "required": ["name"],
+    }
+
+    def test_internal_reference_schema_validates(self, monkeypatch) -> None:
+        scope = RunScope(output_schema=self._REF_SCHEMA)
+        captured = TestEngineAppliesRunScope()._drive(
+            monkeypatch, scope, contents=['{"name": "x"}']
+        )
+        assert captured["rounds"] == 1
+        from uagent.runtime.identity_context import structured_output_of
+
+        assert structured_output_of(scope) == (True, {"name": "x"})
+
+    def test_external_reference_schema_never_fetches(self, monkeypatch) -> None:
+        # Even if a schema with an external $ref reached the engine,
+        # validation must degrade to "not matching" — never a fetch,
+        # never a crashed run.
+        scope = RunScope(output_schema={"$ref": "http://127.0.0.1:9/never-fetched"})
+        captured = TestEngineAppliesRunScope()._drive(
+            monkeypatch, scope, contents=['{"name": "x"}', '{"name": "y"}']
+        )
+        assert captured["rounds"] == 2
+        assert scope.structured_output_invalid is True
+
+    def test_no_repair_after_the_round_limit(self, monkeypatch) -> None:
+        # The budget the client allowed is spent: a repair turn
+        # would restart it from zero and bury the limit stop.
+        scope = RunScope(output_schema=_OUTPUT_SCHEMA)
+        captured = TestEngineAppliesRunScope()._drive(
+            monkeypatch,
+            scope,
+            contents=['{"name": "x"}'],
+            reasons=["max_tool_rounds"],
+        )
+        assert captured["rounds"] == 1
+        assert scope.structured_output_invalid is True
+        assert scope.stop_reason == "max_tool_rounds"
+
+    def test_valid_answer_at_the_round_limit_still_counts(self, monkeypatch) -> None:
+        scope = RunScope(output_schema=_OUTPUT_SCHEMA)
+        captured = TestEngineAppliesRunScope()._drive(
+            monkeypatch,
+            scope,
+            contents=[_VALID_JSON],
+            reasons=["max_tool_rounds"],
+        )
+        assert captured["rounds"] == 1
+        assert scope.structured_output_invalid is False
+        from uagent.runtime.identity_context import structured_output_of
+
+        assert structured_output_of(scope) == (True, {"name": "x", "count": 2})
+
+    def test_repair_separates_the_streamed_answers(self, monkeypatch) -> None:
+        # The failed answer was already streamed as one message:
+        # the boundary must land between the two turns so the
+        # repair streams as a fresh message, never concatenated.
+        events_log: list = []
+        scope = RunScope(output_schema=_OUTPUT_SCHEMA)
+        TestEngineAppliesRunScope()._drive(
+            monkeypatch,
+            scope,
+            contents=['{"name": "x"}', _VALID_JSON],
+            events_log=events_log,
+        )
+        assert events_log == ["turn", "boundary", "turn"]
+
+    def test_no_boundary_without_a_repair(self, monkeypatch) -> None:
+        events_log: list = []
+        scope = RunScope(output_schema=_OUTPUT_SCHEMA)
+        TestEngineAppliesRunScope()._drive(
+            monkeypatch, scope, contents=[_VALID_JSON], events_log=events_log
+        )
+        assert events_log == ["turn"]
+
+    _NUMBER_SCHEMA = {
+        "type": "object",
+        "properties": {"n": {"type": "number"}},
+        "required": ["n"],
+    }
+
+    def test_non_finite_numbers_are_repaired_not_accepted(self, monkeypatch) -> None:
+        scope = RunScope(output_schema=self._NUMBER_SCHEMA)
+        captured = TestEngineAppliesRunScope()._drive(
+            monkeypatch, scope, contents=['{"n": NaN}', '{"n": 5}']
+        )
+        assert captured["rounds"] == 2
+        from uagent.runtime.identity_context import structured_output_of
+
+        assert structured_output_of(scope) == (True, {"n": 5})
+
+    def test_overflow_numbers_never_match(self, monkeypatch) -> None:
+        scope = RunScope(output_schema=self._NUMBER_SCHEMA)
+        captured = TestEngineAppliesRunScope()._drive(
+            monkeypatch, scope, contents=['{"n": 1e400}', '{"n": Infinity}']
+        )
+        assert captured["rounds"] == 2
+        assert scope.structured_output_invalid is True
+
+    def test_parse_candidates_reject_non_finite(self) -> None:
+        from uagent.a2a.engine import _parse_structured_candidate
+
+        assert _parse_structured_candidate('{"n": 1.5}') == (True, {"n": 1.5})
+        assert _parse_structured_candidate('{"n": NaN}') == (False, None)
+        assert _parse_structured_candidate('{"n": Infinity}') == (False, None)
+        assert _parse_structured_candidate('{"n": -Infinity}') == (False, None)
+        assert _parse_structured_candidate('{"n": 1e400}') == (False, None)
+        assert _parse_structured_candidate("[1, [2, NaN]]") == (False, None)
 
 
 class TestMakeClientModelOverride:

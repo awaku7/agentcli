@@ -1305,6 +1305,7 @@ def build_app(
             from ..runtime.display_channel import DisplayChannel, bind_stream_relay
             from ..runtime.identity_context import (
                 bind_external_interrupt,
+                bind_message_boundary,
                 bind_run_scope,
                 bind_tool_hook_responder,
             )
@@ -1333,6 +1334,7 @@ def build_app(
                     bind_external_interrupt(run),
                     bind_tool_hook_responder(run.run_pre_tool_hook),
                     bind_hook_event_observer(run.on_hook_event),
+                    bind_message_boundary(run.close_open_message),
                     bind_run_scope(run.run_scope),
                 ):
                     await _execute_task(task_id, user_text)
@@ -1366,11 +1368,21 @@ def build_app(
                     outcome = "success"
                     scope = run.run_scope
                     if scope is not None and scope.stop_reason == "max_tool_rounds":
-                        # The turn stopped at the tool-round limit:
-                        # its own outcome, not a plain success, so
-                        # the client can tell the answer may be cut
-                        # short by the limit it asked for.
+                        # The final turn stopped at the tool-round
+                        # limit: the harder fact, reported first —
+                        # the answer was cut short by the limit the
+                        # client itself asked for.  (A structured
+                        # match can still ride along as
+                        # structuredOutput.)
                         outcome = "max_tool_rounds"
+                    elif scope is not None and scope.structured_output_invalid:
+                        # The run worked and its final turn ended on
+                        # its own, but the answer never matched the
+                        # declared output schema (one repair turn
+                        # included): its own outcome, so the client
+                        # can tell the structured result is missing
+                        # even though the text arrived.
+                        outcome = "structured_output_invalid"
                     run.emit_run_finished(outcome=outcome, result=result_text)
                 elif rec is not None and rec.status == TaskStatus.CANCELLED.value:
                     run.emit_run_finished(outcome="cancelled")
@@ -1450,8 +1462,11 @@ def build_app(
             ``model`` overrides the deployment / model name for this
             run only (the provider stays the server's configured
             one), ``systemPromptAppend`` adds one system message to
-            the run's initial prompt, and ``maxTurns`` caps the
-            turn's tool rounds.  Malformed values reject the run
+            the run's initial prompt, ``maxTurns`` caps the
+            turn's tool rounds, and ``outputFormat`` declares a JSON
+            Schema the run's final answer must match (the validated
+            value rides RUN_FINISHED as ``structuredOutput``).
+            Malformed values reject the run
             (400), the same contract as hook declarations: a client
             that asked for an option must not end up running without
             it.  Always returns a RunScope — empty when the payload
@@ -1500,10 +1515,91 @@ def build_app(
                         code="INVALID_ARGUMENT",
                         message="maxTurns must be a positive integer",
                     )
+            output_format = payload.get("outputFormat")
+            output_schema = None
+            if output_format is not None:
+                if not isinstance(output_format, dict):
+                    raise A2AHttpError(
+                        status_code=400,
+                        code="INVALID_ARGUMENT",
+                        message="outputFormat must be an object",
+                    )
+                if output_format.get("type") != "json_schema":
+                    raise A2AHttpError(
+                        status_code=400,
+                        code="INVALID_ARGUMENT",
+                        message='outputFormat.type must be "json_schema"',
+                    )
+                candidate = output_format.get("schema")
+                if not isinstance(candidate, dict):
+                    raise A2AHttpError(
+                        status_code=400,
+                        code="INVALID_ARGUMENT",
+                        message="outputFormat.schema must be an object",
+                    )
+
+                def _has_external_ref(node: Any) -> bool:
+                    # Only in-document fragment references ("#...")
+                    # are allowed: an external $ref would make the
+                    # server process fetch that URL while validating
+                    # the answer — a request path outside the tool
+                    # sandbox and its approvals.
+                    if isinstance(node, dict):
+                        for key, val in node.items():
+                            if key in ("$ref", "$dynamicRef"):
+                                if not (isinstance(val, str) and val.startswith("#")):
+                                    return True
+                            elif _has_external_ref(val):
+                                return True
+                    elif isinstance(node, list):
+                        return any(_has_external_ref(item) for item in node)
+                    return False
+
+                if _has_external_ref(candidate):
+                    raise A2AHttpError(
+                        status_code=400,
+                        code="INVALID_ARGUMENT",
+                        message=(
+                            "outputFormat.schema must not contain "
+                            "external references"
+                        ),
+                    )
+                if (
+                    len(json.dumps(candidate, ensure_ascii=False))
+                    > _SYSTEM_PROMPT_APPEND_MAX_CHARS
+                ):
+                    raise A2AHttpError(
+                        status_code=400,
+                        code="INVALID_ARGUMENT",
+                        message=(
+                            "outputFormat.schema exceeds "
+                            f"{_SYSTEM_PROMPT_APPEND_MAX_CHARS} characters"
+                        ),
+                    )
+                try:
+                    import jsonschema
+
+                    jsonschema.validators.validator_for(candidate).check_schema(
+                        candidate
+                    )
+                except ImportError:
+                    raise A2AHttpError(
+                        status_code=400,
+                        code="INVALID_ARGUMENT",
+                        message="outputFormat requires the jsonschema package",
+                    ) from None
+                except Exception:
+                    raise A2AHttpError(
+                        status_code=400,
+                        code="INVALID_ARGUMENT",
+                        message="outputFormat.schema is not a valid JSON Schema",
+                    ) from None
+                output_schema = candidate
             return RunScope(
                 model=model,
                 system_prompt_append=append,
                 max_tool_rounds=max_turns,
+                output_schema=output_schema,
             )
 
         def _agui_user_text(payload: dict[str, Any]) -> str:

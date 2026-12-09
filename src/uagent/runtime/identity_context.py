@@ -349,6 +349,38 @@ def tool_hook_responder() -> Any:
     return _TOOL_HOOK_RESPONDER.get()
 
 
+_MESSAGE_BOUNDARY: ContextVar[Any] = ContextVar("uagent_message_boundary", default=None)
+
+
+@contextmanager
+def bind_message_boundary(boundary: Any) -> Iterator[None]:
+    """Bind the streamed-answer boundary for this scope.
+
+    The boundary is a zero-argument callable that closes the answer
+    message currently being streamed, so the next delta opens a
+    fresh message with its own id.  The AG-UI endpoint binds its
+    run's ``close_open_message``; the engine calls it when a turn's
+    answer is superseded inside the same run (the structured-output
+    repair turn), so a client reconstructing the conversation from
+    text events never sees two answers concatenated into one
+    message.  Entry points without streamed messages leave this
+    unbound.
+    """
+    token = _MESSAGE_BOUNDARY.set(boundary)
+    try:
+        yield
+    finally:
+        _MESSAGE_BOUNDARY.reset(token)
+
+
+def message_boundary() -> Any:
+    """The bound streamed-answer boundary, or None."""
+    return _MESSAGE_BOUNDARY.get()
+
+
+_STRUCTURED_UNSET: Any = object()
+
+
 @dataclass
 class RunScope:
     """Per-run options and outcome accumulators for one hosted run.
@@ -366,8 +398,11 @@ class RunScope:
     model: str | None = None
     system_prompt_append: str | None = None
     max_tool_rounds: int | None = None
+    output_schema: dict[str, Any] | None = None
     usage_totals: dict[str, int] = field(default_factory=dict)
     stop_reason: str = ""
+    structured_output: Any = field(default_factory=lambda: _STRUCTURED_UNSET)
+    structured_output_invalid: bool = False
 
 
 _RUN_SCOPE: ContextVar[RunScope | None] = ContextVar("uagent_run_scope", default=None)
@@ -416,6 +451,17 @@ def record_run_stop_reason(reason: str) -> None:
     scope = _RUN_SCOPE.get()
     if scope is not None:
         scope.stop_reason = str(reason or "")
+
+
+def structured_output_of(scope: RunScope | None) -> tuple[bool, Any]:
+    """(present, value) for the scope's validated structured output.
+
+    A separate presence check is needed because a schema may
+    legitimately validate the JSON value ``null``.
+    """
+    if scope is None or scope.structured_output is _STRUCTURED_UNSET:
+        return False, None
+    return True, scope.structured_output
 
 
 def get_current_identity_context() -> IdentityContext | None:
