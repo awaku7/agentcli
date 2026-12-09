@@ -136,11 +136,32 @@ def _parse_structured_candidate(text: str) -> tuple[bool, Any]:
 
 def _structured_validation_errors(schema: dict, value: Any) -> list[str]:
     import jsonschema
+    import referencing
+    from referencing.exceptions import Unresolvable
 
-    validator = jsonschema.validators.validator_for(schema)(schema)
-    errors = sorted(
-        validator.iter_errors(value), key=lambda e: [str(p) for p in e.path]
-    )
+    def _never_retrieve(uri: str) -> Any:
+        # A client-supplied schema must never make this process
+        # fetch a reference (that would be a server-side request
+        # outside the tool sandbox and its approvals).  Only
+        # in-document fragment references can resolve; the run
+        # endpoint already rejects external ones, and this registry
+        # is the second line of defence.
+        raise Unresolvable(ref=uri)
+
+    try:
+        registry = referencing.Registry(retrieve=_never_retrieve)
+        validator = jsonschema.validators.validator_for(schema)(
+            schema, registry=registry
+        )
+        errors = sorted(
+            validator.iter_errors(value),
+            key=lambda e: [str(p) for p in e.path],
+        )
+    except Exception:
+        # A schema that cannot be applied (an unresolvable reference
+        # is the realistic case) must not fail the run: the answer
+        # simply counts as not matching.
+        return ["(root): the answer could not be checked against the schema"]
     out: list[str] = []
     for error in errors[:5]:
         path = ".".join(str(p) for p in error.path) or "(root)"
@@ -181,6 +202,11 @@ def _apply_structured_output(
             run_scope.structured_output = value
             return
         if attempt >= _STRUCTURED_REPAIR_ATTEMPTS:
+            break
+        if run_scope.stop_reason == "max_tool_rounds":
+            # The turn already spent the tool-round budget: a
+            # repair turn would restart that budget from zero and
+            # bury the limit stop.  Keep what there is and finish.
             break
         if parsed_ok:
             detail = "the answer did not match the schema:\n" + "\n".join(

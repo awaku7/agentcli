@@ -1365,19 +1365,22 @@ def build_app(
                     run.emit_answer_if_not_streamed(result_text)
                     outcome = "success"
                     scope = run.run_scope
-                    if scope is not None and scope.structured_output_invalid:
-                        # The run worked, but its final answer never
-                        # matched the declared output schema (one
-                        # repair turn included): its own outcome, so
-                        # the client can tell the structured result
-                        # is missing even though the text arrived.
-                        outcome = "structured_output_invalid"
-                    elif scope is not None and scope.stop_reason == "max_tool_rounds":
-                        # The turn stopped at the tool-round limit:
-                        # its own outcome, not a plain success, so
-                        # the client can tell the answer may be cut
-                        # short by the limit it asked for.
+                    if scope is not None and scope.stop_reason == "max_tool_rounds":
+                        # The final turn stopped at the tool-round
+                        # limit: the harder fact, reported first —
+                        # the answer was cut short by the limit the
+                        # client itself asked for.  (A structured
+                        # match can still ride along as
+                        # structuredOutput.)
                         outcome = "max_tool_rounds"
+                    elif scope is not None and scope.structured_output_invalid:
+                        # The run worked and its final turn ended on
+                        # its own, but the answer never matched the
+                        # declared output schema (one repair turn
+                        # included): its own outcome, so the client
+                        # can tell the structured result is missing
+                        # even though the text arrived.
+                        outcome = "structured_output_invalid"
                     run.emit_run_finished(outcome=outcome, result=result_text)
                 elif rec is not None and rec.status == TaskStatus.CANCELLED.value:
                     run.emit_run_finished(outcome="cancelled")
@@ -1531,6 +1534,33 @@ def build_app(
                         status_code=400,
                         code="INVALID_ARGUMENT",
                         message="outputFormat.schema must be an object",
+                    )
+
+                def _has_external_ref(node: Any) -> bool:
+                    # Only in-document fragment references ("#...")
+                    # are allowed: an external $ref would make the
+                    # server process fetch that URL while validating
+                    # the answer — a request path outside the tool
+                    # sandbox and its approvals.
+                    if isinstance(node, dict):
+                        for key, val in node.items():
+                            if key in ("$ref", "$dynamicRef"):
+                                if not (isinstance(val, str) and val.startswith("#")):
+                                    return True
+                            elif _has_external_ref(val):
+                                return True
+                    elif isinstance(node, list):
+                        return any(_has_external_ref(item) for item in node)
+                    return False
+
+                if _has_external_ref(candidate):
+                    raise A2AHttpError(
+                        status_code=400,
+                        code="INVALID_ARGUMENT",
+                        message=(
+                            "outputFormat.schema must not contain "
+                            "external references"
+                        ),
                     )
                 if (
                     len(json.dumps(candidate, ensure_ascii=False))
