@@ -391,6 +391,9 @@ def bind_hook_consultant(consultant: Any) -> Iterator[None]:
     The consultant is a callable ``(point, excerpt) -> str | None``
     asked at the SessionStart and UserPromptSubmit points of a run;
     a returned string is injected as context, None means no context.
+    At the Stop point the same consultant is asked whether the run
+    should continue: a returned string is the reason, appended as a
+    user message for one more turn; None ends the run.
     Unlike the PreToolUse responder these points are advisory: no
     answer (or a failing consultant) simply means no context, never
     a blocked run.  The AG-UI endpoint binds its run's consultant;

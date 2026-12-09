@@ -355,12 +355,13 @@ class TestEngineAppliesRunScope:
 
         def consultant(point, excerpt=""):
             calls.append((point, excerpt))
-            return {"SessionStart": "SS-CTX", "UserPromptSubmit": "UPS-CTX"}[point]
+            return {"SessionStart": "SS-CTX", "UserPromptSubmit": "UPS-CTX"}.get(point)
 
         captured = self._drive(monkeypatch, RunScope(), consultant=consultant)
         assert calls == [
             ("SessionStart", ""),
             ("UserPromptSubmit", "hello"),
+            ("Stop", "ok"),
         ]
         # The captured list is live: the turn's own assistant reply
         # is appended after the user message, so compare the prefix.
@@ -376,7 +377,7 @@ class TestEngineAppliesRunScope:
 
         def consultant(point, excerpt=""):
             calls.append(point)
-            return "CTX"
+            return "CTX" if point != "Stop" else None
 
         history = [
             {"role": "user", "content": "earlier"},
@@ -385,7 +386,7 @@ class TestEngineAppliesRunScope:
         captured = self._drive(
             monkeypatch, RunScope(), history=history, consultant=consultant
         )
-        assert calls == ["UserPromptSubmit"]
+        assert calls == ["UserPromptSubmit", "Stop"]
         assert captured["messages"][:5] == [
             {"role": "system", "content": "base prompt"},
             {"role": "user", "content": "earlier"},
