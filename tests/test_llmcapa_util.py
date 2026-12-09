@@ -1,10 +1,19 @@
-"""Tests for uagent.llmcapa_util shared capability helpers."""
+"""Tests for uagent.llmcapa_util shared capability helpers.
+
+Tests that need a catalog model with (or without) a given capability
+pick one from the installed llmcapa catalog at runtime instead of
+naming specific models: the catalog is a living dataset maintained
+in the llmcapa repository, and naming models made these tests fail
+whenever llmcapa corrected or retired entries.
+"""
 
 from __future__ import annotations
 
 import pytest
 
 pytest.importorskip("llmcapa")
+
+import llmcapa
 
 from uagent.llmcapa_util import (
     check_audio_input_support,
@@ -43,6 +52,125 @@ def _clear_cache() -> None:
     clear_capability_cache()
 
 
+# Providers sampled when a test needs a catalog model with a given
+# property. Fixtures are chosen by property, never by model name.
+_SCAN_PROVIDERS = (
+    "openai",
+    "anthropic",
+    "google",
+    "xai",
+    "amazon",
+    "deepseek",
+    "meta",
+    "mistral",
+)
+
+_fixture_cache: dict[str, tuple[str, str] | None] = {}
+
+
+def _raw_flag(cap, feature: str) -> bool | None:
+    """A capability flag read straight from a raw llmcapa record.
+
+    Fixture selection must stay independent of the llmcapa_util
+    helpers under test: if a helper regressed to returning its
+    default, fixtures chosen through it would vanish and the tests
+    would skip instead of failing. The derivations mirror the ones
+    llmcapa_util performs, but read only the llmcapa record.
+    """
+
+    try:
+        if feature == "vision":
+            if cap.supports("vision") or cap.supports("image_input"):
+                return True
+            if getattr(cap, "supports_vision", None) is False:
+                return False
+            mods = set(cap.input_modalities or [])
+            if "image" in mods:
+                return True
+            return False if mods else None
+        if feature == "audio_input":
+            if cap.supports("audio_input"):
+                return True
+            mods = set(cap.input_modalities or [])
+            if "audio" in mods:
+                return True
+            return False if mods else None
+        if feature == "audio_output":
+            if cap.supports("audio_output") or cap.supports("audio"):
+                return True
+            mods = set(cap.output_modalities or [])
+            if "audio" in mods:
+                return True
+            return False if mods else None
+        if feature == "image_output":
+            if cap.supports("image_output"):
+                return True
+            mods = set(cap.output_modalities or [])
+            if "image" in mods:
+                return True
+            return False if mods else None
+        if feature == "embedding":
+            mods = set(cap.output_modalities or [])
+            if "embedding" in mods or "embeddings" in mods:
+                return True
+            mid = (cap.model_id or "").lower()
+            if "embed" in mid:
+                return True
+            if mods and "embed" not in mid:
+                return False
+            return None
+    except Exception:
+        return None
+    return None
+
+
+def _find_model(feature: str, want: bool) -> tuple[str, str] | None:
+    """First catalog (provider, model_id) whose raw flag is ``want``."""
+
+    key = f"{feature}:{want}"
+    if key not in _fixture_cache:
+        found: tuple[str, str] | None = None
+        for prov in _SCAN_PROVIDERS:
+            for m in llmcapa.list_models(provider=prov):
+                if _raw_flag(m, feature) is want:
+                    found = (prov, m.model_id)
+                    break
+            if found is not None:
+                break
+        _fixture_cache[key] = found
+    return _fixture_cache[key]
+
+
+def _require(found: tuple[str, str] | None, what: str) -> tuple[str, str]:
+    if found is None:
+        pytest.skip(f"no catalog model found with {what}")
+    return found
+
+
+def _model_with_output_limit() -> tuple[str, str, int]:
+    """First sampled catalog model with a known max output token limit."""
+
+    for prov in _SCAN_PROVIDERS:
+        for m in llmcapa.list_models(provider=prov):
+            limit = get_max_output_tokens(m.model_id, prov)
+            if limit:
+                return prov, m.model_id, limit
+    pytest.skip("no catalog model with a known output limit")
+
+
+def _first_model_with_context(provider: str) -> tuple[str, int]:
+    """First catalog model of ``provider`` with a known context window.
+
+    Records may carry context_window == 0 for "unknown", which the
+    helpers normalize to None, so equality checks need a positive one.
+    """
+
+    for m in llmcapa.list_models(provider=provider):
+        if m.context_window > 0:
+            return m.model_id, m.context_window
+    pytest.skip(f"no {provider} model with a known context window")
+
+
 def test_openai_token_parameter_uses_llmcapa_reasoning_evidence(monkeypatch) -> None:
     import uagent.llmcapa_util as util
 
@@ -77,10 +205,6 @@ def test_openai_token_parameter_keeps_legacy_prefix_fallback(monkeypatch) -> Non
         assert openai_uses_max_completion_tokens(model, "openai")
     assert not openai_uses_max_completion_tokens("custom-model", "openai")
     assert not openai_is_reasoning_model("gpt-4.1-mini", "openai")
-
-
-def test_installed_llmcapa_marks_gpt6_as_a_reasoning_model() -> None:
-    assert openai_uses_max_completion_tokens("gpt-6-luna", "openai")
 
 
 class TestProviderCandidates:
@@ -214,16 +338,19 @@ class TestGetCapability:
 
         assert util.get_context_window("studio-loaded-model", "lmstudio") == 8192
 
-    def test_openai_gpt4o(self) -> None:
-        cap = get_capability("gpt-4o", "openai")
+    def test_known_model_lookup(self) -> None:
+        model_id, ctx = _first_model_with_context("openai")
+        cap = get_capability(model_id, "openai")
         assert cap is not None
-        assert cap.context_window >= 128000
-        assert cap.supports_vision is True
+        assert cap.context_window == ctx
+        assert get_context_window(model_id, "openai") == ctx
 
     def test_gemini_alias_provider(self) -> None:
-        cap = get_capability("gemini-2.0-flash", "gemini")
+        model_id, ctx = _first_model_with_context("google")
+        cap = get_capability(model_id, "gemini")
         assert cap is not None
-        assert get_context_window("gemini-2.0-flash", "gemini") == cap.context_window
+        assert cap.context_window == ctx
+        assert get_context_window(model_id, "gemini") == ctx
 
     def test_unknown_returns_none(self) -> None:
         assert get_capability("definitely-not-a-real-model-xyz", "openai") is None
@@ -320,8 +447,9 @@ class TestGetCapability:
 
 
 class TestSupportsVision:
-    def test_gpt4o_true(self) -> None:
-        assert supports_vision("gpt-4o", "openai") is True
+    def test_vision_model_true(self) -> None:
+        prov, mid = _require(_find_model("vision", True), "vision support")
+        assert supports_vision(mid, prov) is True
 
     def test_unknown_default(self) -> None:
         assert (
@@ -332,14 +460,12 @@ class TestSupportsVision:
 
 class TestClampMaxTokens:
     def test_clamps_to_model_max(self) -> None:
-        limit = get_max_output_tokens("gpt-4o", "openai")
-        assert limit is not None and limit > 0
-        assert clamp_max_tokens(limit * 10, "gpt-4o", "openai") == limit
+        prov, mid, limit = _model_with_output_limit()
+        assert clamp_max_tokens(limit * 10, mid, prov) == limit
 
     def test_leaves_smaller_value(self) -> None:
-        limit = get_max_output_tokens("gpt-4o", "openai")
-        assert limit is not None
-        assert clamp_max_tokens(100, "gpt-4o", "openai") == 100
+        prov, mid, _limit = _model_with_output_limit()
+        assert clamp_max_tokens(1, mid, prov) == 1
 
 
 class TestFormatLines:
@@ -347,10 +473,12 @@ class TestFormatLines:
         from uagent.i18n import set_thread_lang
 
         set_thread_lang("en")
-        cap = get_capability("gpt-4o", "openai")
+        prov, mid, _limit = _model_with_output_limit()
+        cap = get_capability(mid, prov)
+        assert cap is not None
         lines = format_capability_lines(cap)
+        assert lines
         assert any("Context Window" in ln for ln in lines)
-        assert any("Features" in ln for ln in lines)
 
     def test_format_uses_complete_feature_list_when_available(self) -> None:
         class Capability:
@@ -380,94 +508,102 @@ class TestFormatLines:
 
 
 class TestProviderAllowsChatVision:
+    # (uag provider name, catalog provider name) pairs whose providers
+    # are chat-vision capable at the provider level.
+    _CHAT_PROVIDERS = (("openai", "openai"), ("deepseek", "deepseek"), ("grok", "xai"))
+
+    def _find(self, want: bool) -> tuple[str, str] | None:
+        for uag_prov, cat_prov in self._CHAT_PROVIDERS:
+            for m in llmcapa.list_models(provider=cat_prov):
+                if _raw_flag(m, "vision") is want:
+                    return uag_prov, m.model_id
+        return None
+
     def test_non_vision_model_blocked(self) -> None:
         from uagent.util_tools import provider_allows_chat_vision
 
-        # grok-3 is text-only in llmcapa; provider is chat-vision capable.
+        found = self._find(False)
+        if found is None:
+            pytest.skip("no text-only model in the sampled chat providers")
+        prov, mid = found
         assert (
-            provider_allows_chat_vision(
-                "grok", model_id="grok-3", use_responses_api=False
-            )
-            is False
-        )
-
-        assert (
-            provider_allows_chat_vision(
-                "openai", model_id="openai/o3-mini", use_responses_api=False
-            )
+            provider_allows_chat_vision(prov, model_id=mid, use_responses_api=False)
             is False
         )
 
     def test_chat_vision_provider_with_vision_model(self) -> None:
         from uagent.util_tools import provider_allows_chat_vision
 
+        found = self._find(True)
+        if found is None:
+            pytest.skip("no vision model in the sampled chat providers")
+        prov, mid = found
         assert (
-            provider_allows_chat_vision(
-                "openai", model_id="gpt-4o", use_responses_api=False
-            )
+            provider_allows_chat_vision(prov, model_id=mid, use_responses_api=False)
             is True
-        )
-
-        # DeepSeek exposes vision through standard Chat Completions image_url
-        # blocks. The v4 Flash model now accepts image input as well.
-        assert (
-            provider_allows_chat_vision(
-                "deepseek",
-                model_id="deepseek-v4-flash-vision-exp",
-                use_responses_api=False,
-            )
-            is True
-        )
-        assert (
-            provider_allows_chat_vision(
-                "deepseek",
-                model_id="deepseek-v4-flash",
-                use_responses_api=False,
-            )
-            is True
-        )
-        assert (
-            provider_allows_chat_vision(
-                "deepseek",
-                model_id="deepseek-v3.2",
-                use_responses_api=False,
-            )
-            is False
         )
 
 
 class TestResponsesAndFimGates:
     def test_openai_responses_provider_allowed(self) -> None:
-        assert provider_allows_responses_api("openai", "gpt-4o") is True
+        found = None
+        for m in llmcapa.list_models(provider="openai"):
+            if m.supports_responses_api is True:
+                found = m.model_id
+                break
+        if found is None:
+            pytest.skip("no openai model with responses_api support in catalog")
+        assert provider_allows_responses_api("openai", found) is True
 
     def test_claude_not_in_responses_providers(self) -> None:
-        assert provider_allows_responses_api("claude", "claude-sonnet-4") is False
+        models = llmcapa.list_models(provider="anthropic")
+        assert models, "anthropic has no models in the catalog"
+        assert provider_allows_responses_api("claude", models[0].model_id) is False
 
     def test_fim_provider_gate(self) -> None:
         # Provider must be in FIM_SUPPORTED_PROVIDERS first.
-        assert provider_allows_fim("openai", "gpt-4o") is False
+        models = llmcapa.list_models(provider="openai")
+        assert models, "openai has no models in the catalog"
+        assert provider_allows_fim("openai", models[0].model_id) is False
         # deepseek/ollama stay allowed when model capability is unknown/true.
-        assert provider_allows_fim("deepseek", "DeepSeek-V3") in (True, False)
+        models = llmcapa.list_models(provider="deepseek")
+        assert models, "deepseek has no models in the catalog"
+        assert provider_allows_fim("deepseek", models[0].model_id) in (True, False)
 
 
 class TestTokenCountResolve:
     def test_resolve_model_id(self) -> None:
-        mid = resolve_model_id_for_tokenizer("gpt-4o", "openai")
-        assert mid
-        assert "gpt-4o" in mid
+        models = llmcapa.list_models(provider="openai")
+        assert models, "openai has no models in the catalog"
+        model_id = models[0].model_id
+        mid = resolve_model_id_for_tokenizer(model_id, "openai")
+        assert mid == model_id
 
     def test_count_messages_tokens(self) -> None:
+        models = llmcapa.list_models(provider="openai")
+        assert models, "openai has no models in the catalog"
         n = count_messages_tokens(
             [{"role": "user", "content": "hello"}],
-            "gpt-4o",
+            models[0].model_id,
             "openai",
         )
         assert n is not None and n > 0
 
 
 class TestCostAndDeprecated:
-    def test_estimate_cost_gpt4o(self) -> None:
-        est = estimate_cost(1_000_000, 1_000_000, "gpt-4o", "openai")
+    def test_estimate_cost_priced_model(self) -> None:
+        found: tuple[str, str] | None = None
+        for prov in _SCAN_PROVIDERS:
+            for m in llmcapa.list_models(provider=prov):
+                if (m.pricing or {}).get("input_per_1m"):
+                    found = (prov, m.model_id)
+                    break
+            if found is not None:
+                break
+        if found is None:
+            pytest.skip("no priced model in the sampled providers")
+        prov, mid = found
+        est = estimate_cost(1_000_000, 1_000_000, mid, prov)
         assert est is not None
         assert float(est.get("cost", 0)) > 0
 
@@ -475,57 +611,70 @@ class TestCostAndDeprecated:
         from uagent.i18n import set_thread_lang
 
         set_thread_lang("en")
-        # gpt-4o is marked deprecated in current llmcapa; accept warn or None if data changes
-        warn = deprecated_model_warning("gpt-4o", "openai")
+        # Accept warn or None; the catalog decides which models are deprecated.
+        models = llmcapa.list_models(provider="openai")
+        assert models, "openai has no models in the catalog"
+        warn = deprecated_model_warning(models[0].model_id, "openai")
         assert warn is None or "deprecated" in warn.lower()
 
 
 class TestVisionToolHelpers:
     def test_check_vision_support_blocks_text_only(self) -> None:
-        err = check_vision_support("grok-3", "grok")
+        prov, mid = _require(_find_model("vision", False), "no vision support")
+        err = check_vision_support(mid, prov)
         assert err is not None
         assert "does not support vision" in err.lower() or "vision" in err.lower()
 
-    def test_check_vision_support_allows_gpt4o(self) -> None:
-        assert check_vision_support("gpt-4o", "openai") is None
+    def test_check_vision_support_allows_vision_model(self) -> None:
+        prov, mid = _require(_find_model("vision", True), "vision support")
+        assert check_vision_support(mid, prov) is None
 
     def test_vision_completion_max_tokens_positive(self) -> None:
-        n = vision_completion_max_tokens("gpt-4o", "openai", default=1024)
+        prov, mid, _limit = _model_with_output_limit()
+        n = vision_completion_max_tokens(mid, prov, default=1024)
         assert isinstance(n, int) and n > 0
-        assert n <= 16384
+        assert n <= 1024
 
 
 class TestImageAndEmbeddingHelpers:
-    def test_image_output_gpt_image(self) -> None:
-        assert check_image_output_support("gpt-image-1", "openai") is None
+    def test_image_output_supported(self) -> None:
+        prov, mid = _require(_find_model("image_output", True), "image output support")
+        assert check_image_output_support(mid, prov) is None
 
-    def test_image_output_blocks_chat_model(self) -> None:
-        err = check_image_output_support("gpt-4o", "openai")
-        # gpt-4o is text output only
-        assert err is not None
+    def test_image_output_blocks_non_image_model(self) -> None:
+        prov, mid = _require(
+            _find_model("image_output", False), "no image output support"
+        )
+        assert check_image_output_support(mid, prov) is not None
 
     def test_embedding_model(self) -> None:
-        assert check_embedding_support("text-embedding-3-small", "openai") is None
+        prov, mid = _require(_find_model("embedding", True), "embedding support")
+        assert check_embedding_support(mid, prov) is None
 
-    def test_embedding_blocks_chat_model(self) -> None:
-        err = check_embedding_support("gpt-4o", "openai")
-        assert err is not None
+    def test_embedding_blocks_non_embedding_model(self) -> None:
+        prov, mid = _require(_find_model("embedding", False), "no embedding support")
+        assert check_embedding_support(mid, prov) is not None
 
     def test_apply_shared_max_tokens(self, monkeypatch) -> None:
+        prov, mid, limit = _model_with_output_limit()
         monkeypatch.setenv("UAGENT_MAX_TOKENS", "999999")
         kw: dict = {}
-        apply_shared_max_tokens(kw, model_id="gpt-4o", provider="openai")
+        apply_shared_max_tokens(kw, model_id=mid, provider=prov)
         assert "max_tokens" in kw
-        assert kw["max_tokens"] <= 16384
+        assert 0 < kw["max_tokens"] <= limit
 
 
 class TestAudioOutputHelpers:
-    def test_grok_tts_supported(self) -> None:
-        assert supports_audio_output("grok-tts", "grok") is True
-        assert check_audio_output_support("grok-tts", "grok") is None
+    def test_audio_output_supported(self) -> None:
+        prov, mid = _require(_find_model("audio_output", True), "audio output support")
+        assert supports_audio_output(mid, prov) is True
+        assert check_audio_output_support(mid, prov) is None
 
-    def test_chat_model_blocked(self) -> None:
-        err = check_audio_output_support("gpt-4o", "openai")
+    def test_non_audio_model_blocked(self) -> None:
+        prov, mid = _require(
+            _find_model("audio_output", False), "no audio output support"
+        )
+        err = check_audio_output_support(mid, prov)
         assert err is not None
         assert "audio" in err.lower() or "tts" in err.lower()
 
@@ -540,19 +689,18 @@ class TestAudioOutputHelpers:
 
 
 class TestAudioInputHelpers:
-    def test_grok_stt_supported(self) -> None:
-        assert supports_audio_input("grok-stt-batch", "grok") is True
-        assert check_audio_input_support("grok-stt-batch", "grok") is None
+    def test_audio_input_supported(self) -> None:
+        prov, mid = _require(_find_model("audio_input", True), "audio input support")
+        assert supports_audio_input(mid, prov) is True
+        assert check_audio_input_support(mid, prov) is None
 
-    def test_tts_model_blocked(self) -> None:
-        err = check_audio_input_support("grok-tts", "grok")
+    def test_non_audio_model_blocked(self) -> None:
+        prov, mid = _require(
+            _find_model("audio_input", False), "no audio input support"
+        )
+        err = check_audio_input_support(mid, prov)
         assert err is not None
         assert "audio" in err.lower() or "stt" in err.lower()
-
-    def test_chat_model_blocked(self) -> None:
-        # openai gpt-4o has no audio input in catalog
-        err = check_audio_input_support("gpt-4o", "openai")
-        assert err is not None
 
     def test_catalog_miss_allows(self) -> None:
         # Unknown model id => catalog miss => allow (default=None)
