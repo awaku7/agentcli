@@ -47,6 +47,7 @@ from .session_store_agent_state import _AgentStateMixin
 from .session_store_skill_objects import _SkillObjectInstancesMixin
 from .session_store_receipts import _SubAgentReceiptMixin
 from .session_store_compaction import _CompactionRecordMixin
+from .session_store_claude_compaction import _ClaudeCompactionMixin
 from .session_store_index import _SearchIndexMixin
 
 _SQLITE_LOCK_RETRIES = 3
@@ -103,6 +104,7 @@ class SessionStore(
     _SkillObjectInstancesMixin,
     _SubAgentReceiptMixin,
     _CompactionRecordMixin,
+    _ClaudeCompactionMixin,
     _SearchIndexMixin,
 ):
     """Small repository for durable session data.
@@ -335,6 +337,15 @@ class SessionStore(
                         (application_status = 'applied' AND result_revision = base_revision + 1)
                         OR (application_status = 'comparison_only' AND result_revision IS NULL)
                     )
+                );
+                CREATE TABLE IF NOT EXISTS claude_compaction_states (
+                    session_id TEXT PRIMARY KEY
+                        REFERENCES sessions(session_id) ON DELETE CASCADE,
+                    block_json TEXT,
+                    prefix_sha256 TEXT NOT NULL DEFAULT '',
+                    prefix_count INTEGER NOT NULL DEFAULT 0,
+                    last_turn_at REAL NOT NULL DEFAULT 0,
+                    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
                 );
                 CREATE TABLE IF NOT EXISTS policy_decisions (
                     decision_id INTEGER PRIMARY KEY AUTOINCREMENT,
