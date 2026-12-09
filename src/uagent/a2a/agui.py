@@ -581,6 +581,47 @@ class AguiRun:
             return None
         return context[:16384]
 
+    def run_consult_hook(self, point: str, excerpt: str = "") -> str | None:
+        """Dispatch one engine consultation to its point handler.
+
+        Bound as the engine's hook consultant: the context points
+        ask for context to inject, the Stop point asks whether the
+        run should continue and returns the reason when it should.
+        """
+        if point == "Stop":
+            return self.run_stop_hook(excerpt)
+        return self.run_context_hook(point, excerpt)
+
+    def run_stop_hook(self, excerpt: str = "") -> str | None:
+        """Ask the client whether this run should continue.
+
+        Emits the CUSTOM ``hook`` event at the Stop point with an
+        excerpt of the final answer and waits for the client's
+        verdict.  Only an explicit ``continue`` answer carrying a
+        reason continues the run; ``stop``, no answer, cancellation,
+        and malformed answers all return None and the run ends
+        normally — like the context points, this consultation is
+        advisory and fail-open, the opposite of the PreToolUse gate.
+        """
+        if "Stop" not in self._hook_points:
+            return None
+        value: dict[str, Any] = {
+            "kind": "hook",
+            "point": "Stop",
+            "hookId": uuid4().hex,
+        }
+        if excerpt:
+            value["response"] = excerpt[:500]
+        status, answer = self._await_answer(value, event_name="hook")
+        if status != "answered" or not isinstance(answer, dict):
+            return None
+        if answer.get("decision") != "continue":
+            return None
+        reason = answer.get("reason")
+        if not isinstance(reason, str) or not reason:
+            return None
+        return reason[:2000]
+
     def _hook_timeout_sec(self) -> float:
         if self._hook_timeout is not None:
             return self._hook_timeout

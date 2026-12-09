@@ -391,6 +391,9 @@ def bind_hook_consultant(consultant: Any) -> Iterator[None]:
     The consultant is a callable ``(point, excerpt) -> str | None``
     asked at the SessionStart and UserPromptSubmit points of a run;
     a returned string is injected as context, None means no context.
+    At the Stop point the same consultant is asked whether the run
+    should continue: a returned string is the reason, appended as a
+    user message for one more turn; None ends the run.
     Unlike the PreToolUse responder these points are advisory: no
     answer (or a failing consultant) simply means no context, never
     a blocked run.  The AG-UI endpoint binds its run's consultant;
@@ -567,6 +570,18 @@ def structured_output_of(scope: RunScope | None) -> tuple[bool, Any]:
     if scope is None or scope.structured_output is _STRUCTURED_UNSET:
         return False, None
     return True, scope.structured_output
+
+
+def reset_structured_output(scope: RunScope) -> None:
+    """Clear the scope's structured-output verdict.
+
+    Validation describes the answer that is final when it runs; a
+    run with several final answers (a Stop continuation) must not
+    let an earlier turn's value — or its invalid flag — leak into
+    the result the run reports.
+    """
+    scope.structured_output = _STRUCTURED_UNSET
+    scope.structured_output_invalid = False
 
 
 def get_current_identity_context() -> IdentityContext | None:

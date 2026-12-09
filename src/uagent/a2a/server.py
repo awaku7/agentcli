@@ -1336,7 +1336,7 @@ def build_app(
                     bind_external_interrupt(run),
                     bind_tool_hook_responder(run.run_pre_tool_hook),
                     bind_external_tool_executor(run.run_external_tool),
-                    bind_hook_consultant(run.run_context_hook),
+                    bind_hook_consultant(run.run_consult_hook),
                     bind_hook_event_observer(run.on_hook_event),
                     bind_message_boundary(run.close_open_message),
                     bind_run_scope(run.run_scope),
@@ -1412,9 +1412,11 @@ def build_app(
             against the tool name (an omitted matcher matches every
             tool).  ``SessionStart`` and ``UserPromptSubmit`` are
             context points — the client answers with context to
-            inject — and take no matcher.  Returns the PreToolUse
+            inject.  ``Stop`` is the turn-end consultation: the
+            client answers whether the run should continue, and why.
+            Neither takes a matcher.  Returns the PreToolUse
             matchers (None when no PreToolUse hook was declared) and
-            the set of declared context points.  Malformed
+            the set of declared non-PreToolUse points.  Malformed
             declarations reject the run (400) rather than being
             silently dropped: a client that declared a hook must not
             end up running without it.
@@ -1439,7 +1441,7 @@ def build_app(
                     )
                 point = str(entry.get("point") or "")
                 matcher = entry.get("matcher")
-                if point in ("SessionStart", "UserPromptSubmit"):
+                if point in ("SessionStart", "UserPromptSubmit", "Stop"):
                     if matcher is not None:
                         raise A2AHttpError(
                             status_code=400,
@@ -1903,10 +1905,11 @@ def build_app(
             hook_id = str(payload.get("hookId") or "")
             if hook_id:
                 # A hook answer for a hook this run emitted, in one
-                # of two forms: a PreToolUse decision, or context for
-                # a SessionStart / UserPromptSubmit consultation.
-                # Either way the answer is delivered to the exact
-                # waiting call; it is never logged or echoed.
+                # of three forms: a PreToolUse decision, context for
+                # a SessionStart / UserPromptSubmit consultation, or
+                # a Stop verdict.  Either way the answer is delivered
+                # to the exact waiting call; it is never logged or
+                # echoed.
                 if "additionalContext" in payload:
                     context = payload.get("additionalContext")
                     if not isinstance(context, str):
@@ -1916,6 +1919,29 @@ def build_app(
                             message="additionalContext must be a string",
                         )
                     answer: Any = {"additionalContext": context}
+                elif isinstance(payload.get("decision"), str):
+                    # A Stop verdict: "continue" with the reason the
+                    # next turn should act on, or "stop".
+                    decision_text = str(payload["decision"])
+                    if decision_text == "continue":
+                        reason = payload.get("reason")
+                        if not isinstance(reason, str) or not reason:
+                            raise A2AHttpError(
+                                status_code=400,
+                                code="INVALID_ARGUMENT",
+                                message=(
+                                    "a continue decision needs a " "reason string"
+                                ),
+                            )
+                        answer = {"decision": "continue", "reason": reason}
+                    elif decision_text == "stop":
+                        answer = {"decision": "stop"}
+                    else:
+                        raise A2AHttpError(
+                            status_code=400,
+                            code="INVALID_ARGUMENT",
+                            message=(f"unsupported hook decision: {decision_text}"),
+                        )
                 else:
                     decision = payload.get("decision")
                     if not isinstance(decision, dict) or decision.get(

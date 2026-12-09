@@ -192,6 +192,25 @@ def _structured_validation_errors(schema: dict, value: Any) -> list[str]:
     return out
 
 
+def _close_streamed_answer() -> None:
+    """Close the streamed answer before another turn appends text.
+
+    A turn's answer may already have streamed as one message; the
+    next turn's text must stream as a fresh message instead of being
+    concatenated onto it in a client's reconstruction of the
+    conversation.  Only the AG-UI layer binds a boundary; every
+    other entry point leaves this a no-op.
+    """
+    from ..runtime.identity_context import message_boundary
+
+    boundary = message_boundary()
+    if boundary is not None:
+        try:
+            boundary()
+        except Exception:
+            pass
+
+
 def _apply_structured_output(
     run_scope: Any,
     messages: list,
@@ -216,6 +235,13 @@ def _apply_structured_output(
         import jsonschema  # noqa: F401
     except Exception:
         return
+    # The verdict describes the answer that is final when this
+    # validation runs: clear whatever an earlier turn of this run
+    # left, so a Stop continuation cannot leak a stale value (or a
+    # stale invalid flag) into the run's reported result.
+    from ..runtime.identity_context import reset_structured_output
+
+    reset_structured_output(run_scope)
     for attempt in range(_STRUCTURED_REPAIR_ATTEMPTS + 1):
         parsed_ok, value = _parse_structured_candidate(
             _last_assistant_text(messages, start_idx)
@@ -241,14 +267,7 @@ def _apply_structured_output(
         # close it, so the repair's answer streams as a fresh
         # message instead of being concatenated onto the failed one
         # in a client's reconstruction of the conversation.
-        from ..runtime.identity_context import message_boundary
-
-        _boundary = message_boundary()
-        if _boundary is not None:
-            try:
-                _boundary()
-            except Exception:
-                pass
+        _close_streamed_answer()
         correction = {
             "role": "user",
             "content": (
@@ -267,6 +286,88 @@ def _apply_structured_output(
                 pass
         run_turn()
     run_scope.structured_output_invalid = True
+
+
+# How many times a Stop consultation may continue one run.  Fixed
+# on purpose: the cap is a safety property of the run, not a tuning
+# knob, and a client that could raise it could loop a run forever.
+_STOP_CONTINUE_LIMIT = 3
+
+
+def _apply_stop_continuations(
+    run_scope: Any,
+    messages: list,
+    start_idx: int,
+    run_turn: Any,
+    *,
+    consult: Any,
+    log_message: Any = None,
+) -> dict[str, Any] | None:
+    """Let a declared Stop hook continue a naturally finished turn.
+
+    The consultant is asked only when the turn ended on its own —
+    no recorded stop reason: a turn that spent the tool-round
+    budget, failed, or was interrupted keeps its outcome and is
+    never consulted, and cancellations never reach this point.
+    A returned reason is appended as a user
+    message and one more turn runs inside the same task — the same
+    shape as the structured-output repair — at most
+    ``_STOP_CONTINUE_LIMIT`` times per run.  No answer (or a failing
+    consultant) simply ends the run: the consultation is advisory
+    and fail-open, the opposite of the PreToolUse gate.
+
+    A continuation the client asked for is not advisory in the
+    same way: if its turn fails (recorded stop reason ``error``)
+    or produces no new answer, the run must not quietly fall back
+    to the earlier answer and report success — the failure is
+    returned as the run's error instead.
+    """
+    for _round in range(_STOP_CONTINUE_LIMIT):
+        if run_scope is not None and run_scope.stop_reason:
+            # Only a natural completion — no recorded stop reason —
+            # is consulted.  A spent budget (``max_tool_rounds``), a
+            # failed turn (``error``), an interruption, or an
+            # internal loop exit all end the run as they are.
+            return None
+        reason = consult("Stop", _last_assistant_text(messages, start_idx))
+        if not reason:
+            return None
+        _close_streamed_answer()
+        boundary_idx = len(messages)
+        note = {"role": "user", "content": reason}
+        messages.append(note)
+        if log_message is not None:
+            try:
+                log_message(note)
+            except Exception:
+                pass
+        run_turn()
+        # Budget exhaustion comes first: a continuation that spent
+        # the tool-round budget on tool calls, without producing a
+        # final text answer, ends the run with the max_tool_rounds
+        # outcome — a defined result, not a failed continuation.
+        if (run_scope is not None and run_scope.stop_reason == "error") or (
+            not _last_assistant_text(messages, boundary_idx)
+            and not (
+                run_scope is not None and run_scope.stop_reason == "max_tool_rounds"
+            )
+        ):
+            return {
+                "code": "INTERNAL",
+                "message": _(
+                    "The Stop continuation did not produce a new answer.",
+                    default="The Stop continuation did not produce a new answer.",
+                ),
+            }
+        if run_scope is not None and run_scope.output_schema is not None:
+            _apply_structured_output(
+                run_scope,
+                messages,
+                start_idx,
+                run_turn,
+                log_message=log_message,
+            )
+    return None
 
 
 def run_once_uag(
@@ -355,10 +456,11 @@ def run_once_uag(
         # selection prompt; never let a task block on console input.
         messages = build_initial_messages(core=core, skip_instruction_prompt=True)
 
-        def _consult_context(point: str, excerpt: str = "") -> str | None:
-            # Context hooks (SessionStart / UserPromptSubmit) are
-            # advisory: a consultant that fails, times out, or
-            # returns nothing simply means no context for this run.
+        def _consult_hook(point: str, excerpt: str = "") -> str | None:
+            # The hook consultations (SessionStart / UserPromptSubmit
+            # context, the Stop verdict) are advisory: a consultant
+            # that fails, times out, or returns nothing simply means
+            # no context — or no continuation — for this run.
             consultant = hook_consultant()
             if consultant is None:
                 return None
@@ -380,7 +482,7 @@ def run_once_uag(
             # First turn of this context: the session is starting,
             # so a declared SessionStart hook gets its consultation
             # and any context it returns joins the initial block.
-            _session_context = _consult_context("SessionStart")
+            _session_context = _consult_hook("SessionStart")
             if _session_context:
                 _append_context_message(_session_context)
         if run_scope is not None and run_scope.system_prompt_append:
@@ -443,7 +545,7 @@ def run_once_uag(
         # UserPromptSubmit hook may add context, which rides as a
         # system message immediately before the user's own words
         # (history replay never carries it — it stays this turn's).
-        _prompt_context = _consult_context("UserPromptSubmit", user_text)
+        _prompt_context = _consult_hook("UserPromptSubmit", user_text)
         if _prompt_context:
             _append_context_message(_prompt_context)
         user_msg: dict[str, Any] = {"role": "user", "content": user_text}
@@ -500,34 +602,41 @@ def run_once_uag(
                         ),
                     },
                 )
-            _run_a2a_turn(
-                llm_util.run_llm_rounds,
-                provider,
-                client,
-                depname,
-                messages,
-                core=core,
-                make_client_fn=_make_client,
-                append_result_to_outfile_fn=tools_util.append_result_to_outfile,
-                try_open_images_from_text_fn=tools_util.try_open_images_from_text,
-            )
+
+            def _run_turn() -> None:
+                _run_a2a_turn(
+                    llm_util.run_llm_rounds,
+                    provider,
+                    client,
+                    depname,
+                    messages,
+                    core=core,
+                    make_client_fn=_make_client,
+                    append_result_to_outfile_fn=tools_util.append_result_to_outfile,
+                    try_open_images_from_text_fn=tools_util.try_open_images_from_text,
+                )
+
+            _run_turn()
             if run_scope is not None and run_scope.output_schema is not None:
                 _apply_structured_output(
                     run_scope,
                     messages,
                     start_idx,
-                    lambda: _run_a2a_turn(
-                        llm_util.run_llm_rounds,
-                        provider,
-                        client,
-                        depname,
-                        messages,
-                        core=core,
-                        make_client_fn=_make_client,
-                        append_result_to_outfile_fn=tools_util.append_result_to_outfile,
-                        try_open_images_from_text_fn=tools_util.try_open_images_from_text,
-                    ),
+                    _run_turn,
                     log_message=core.log_message,
+                )
+            _stop_error = _apply_stop_continuations(
+                run_scope,
+                messages,
+                start_idx,
+                _run_turn,
+                consult=_consult_hook,
+                log_message=core.log_message,
+            )
+            if _stop_error is not None:
+                return (
+                    {"role": "assistant", "content": ""},
+                    _stop_error,
                 )
     finally:
         try:

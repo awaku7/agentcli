@@ -103,6 +103,29 @@
             "hookId"
           ],
           "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "hookId": {
+              "type": "string"
+            },
+            "kind": {
+              "const": "hook"
+            },
+            "point": {
+              "const": "Stop"
+            },
+            "response": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "point",
+            "hookId"
+          ],
+          "type": "object"
         }
       ]
     },
