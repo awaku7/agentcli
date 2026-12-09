@@ -403,6 +403,27 @@
         },
         "type": {
           "const": "RUN_FINISHED"
+        },
+        "usage": {
+          "additionalProperties": false,
+          "properties": {
+            "cache_read_input_tokens": {
+              "type": "integer"
+            },
+            "cache_write_input_tokens": {
+              "type": "integer"
+            },
+            "input_tokens": {
+              "type": "integer"
+            },
+            "output_tokens": {
+              "type": "integer"
+            },
+            "total_tokens": {
+              "type": "integer"
+            }
+          },
+          "type": "object"
         }
       },
       "required": [

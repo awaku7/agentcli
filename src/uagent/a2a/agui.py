@@ -30,6 +30,16 @@ never logged or emitted here -- only the question leaves the process,
 and tool arguments are secret-masked and size-bounded before an
 event is built.
 
+A run may also carry per-run options declared in the run payload
+(``model``, ``systemPromptAppend``, ``maxTurns``): the server parses
+them into a run scope and binds it for the turn, the A2A engine
+applies the model override and the extra system text, and the round
+loop resolves its tool-round limit from it.  The turn accumulates
+token usage and its stop reason into the same scope; RUN_FINISHED
+carries the usage totals when any were reported, and a turn that
+stopped at the round limit finishes with the ``max_tool_rounds``
+outcome instead of ``success``.
+
 The run is also bound as the hooks engine's event observer for its
 turn: engine events fired while the turn runs (SubagentStart /
 SubagentStop, PreCompact, Notification, the tool events, ...) are
@@ -145,10 +155,16 @@ class AguiRun:
         task_id: str,
         hook_matchers: list[re.Pattern[str] | None] | None = None,
         hook_timeout: float | None = None,
+        run_scope: Any = None,
     ) -> None:
         self.run_id = run_id
         self.thread_id = thread_id
         self.task_id = task_id
+        # Per-run options the client declared (model override, extra
+        # system prompt text, tool-round limit) plus the outcome the
+        # turn accumulates into it (usage totals, stop reason).  The
+        # server binds this same object as the turn's run scope.
+        self.run_scope = run_scope
         self.buffer = AguiEventBuffer()
         self.pending_ask: dict[str, Any] | None = None
         self._pending_queue: Any = None
@@ -238,6 +254,12 @@ class AguiRun:
         }
         if result:
             event["result"] = result
+        # Token usage the turn accumulated into the run scope, when
+        # the providers reported any.  Fields a provider never
+        # reported stay absent rather than reading as zero.
+        scope = self.run_scope
+        if scope is not None and getattr(scope, "usage_totals", None):
+            event["usage"] = dict(scope.usage_totals)
         self._emit(event)
 
     def emit_run_error(self, *, code: str, message: str) -> None:

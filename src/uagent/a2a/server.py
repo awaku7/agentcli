@@ -1305,6 +1305,7 @@ def build_app(
             from ..runtime.display_channel import DisplayChannel, bind_stream_relay
             from ..runtime.identity_context import (
                 bind_external_interrupt,
+                bind_run_scope,
                 bind_tool_hook_responder,
             )
 
@@ -1332,6 +1333,7 @@ def build_app(
                     bind_external_interrupt(run),
                     bind_tool_hook_responder(run.run_pre_tool_hook),
                     bind_hook_event_observer(run.on_hook_event),
+                    bind_run_scope(run.run_scope),
                 ):
                     await _execute_task(task_id, user_text)
             except asyncio.CancelledError:
@@ -1361,7 +1363,15 @@ def build_app(
                     # Answers that never streamed (e.g. streaming
                     # disabled) still surface as a text message.
                     run.emit_answer_if_not_streamed(result_text)
-                    run.emit_run_finished(outcome="success", result=result_text)
+                    outcome = "success"
+                    scope = run.run_scope
+                    if scope is not None and scope.stop_reason == "max_tool_rounds":
+                        # The turn stopped at the tool-round limit:
+                        # its own outcome, not a plain success, so
+                        # the client can tell the answer may be cut
+                        # short by the limit it asked for.
+                        outcome = "max_tool_rounds"
+                    run.emit_run_finished(outcome=outcome, result=result_text)
                 elif rec is not None and rec.status == TaskStatus.CANCELLED.value:
                     run.emit_run_finished(outcome="cancelled")
                 elif rec is not None and rec.status == TaskStatus.FAILED.value:
@@ -1432,6 +1442,70 @@ def build_app(
                     ) from exc
             return matchers or None
 
+        _SYSTEM_PROMPT_APPEND_MAX_CHARS = 16384
+
+        def _agui_parse_run_options(payload: dict[str, Any]) -> Any:
+            """Validate the run's optional per-run options.
+
+            ``model`` overrides the deployment / model name for this
+            run only (the provider stays the server's configured
+            one), ``systemPromptAppend`` adds one system message to
+            the run's initial prompt, and ``maxTurns`` caps the
+            turn's tool rounds.  Malformed values reject the run
+            (400), the same contract as hook declarations: a client
+            that asked for an option must not end up running without
+            it.  Returns a RunScope, or None when the payload carries
+            no options.
+            """
+            from ..runtime.identity_context import RunScope
+
+            model = payload.get("model")
+            if model is not None:
+                if not isinstance(model, str) or not model.strip():
+                    raise A2AHttpError(
+                        status_code=400,
+                        code="INVALID_ARGUMENT",
+                        message="model must be a non-empty string",
+                    )
+                model = model.strip()
+            append = payload.get("systemPromptAppend")
+            if append is not None:
+                if not isinstance(append, str):
+                    raise A2AHttpError(
+                        status_code=400,
+                        code="INVALID_ARGUMENT",
+                        message="systemPromptAppend must be a string",
+                    )
+                if len(append) > _SYSTEM_PROMPT_APPEND_MAX_CHARS:
+                    raise A2AHttpError(
+                        status_code=400,
+                        code="INVALID_ARGUMENT",
+                        message=(
+                            "systemPromptAppend exceeds "
+                            f"{_SYSTEM_PROMPT_APPEND_MAX_CHARS} characters"
+                        ),
+                    )
+                append = append or None
+            max_turns = payload.get("maxTurns")
+            if max_turns is not None:
+                if (
+                    isinstance(max_turns, bool)
+                    or not isinstance(max_turns, int)
+                    or max_turns < 1
+                ):
+                    raise A2AHttpError(
+                        status_code=400,
+                        code="INVALID_ARGUMENT",
+                        message="maxTurns must be a positive integer",
+                    )
+            if model is None and append is None and max_turns is None:
+                return None
+            return RunScope(
+                model=model,
+                system_prompt_append=append,
+                max_tool_rounds=max_turns,
+            )
+
         def _agui_user_text(payload: dict[str, Any]) -> str:
             messages = payload.get("messages")
             if isinstance(messages, list):
@@ -1466,6 +1540,7 @@ def build_app(
                     message="messages must include a user message",
                 )
             hook_matchers = _agui_parse_hooks(payload)
+            run_scope = _agui_parse_run_options(payload)
             thread_id = str(payload.get("threadId") or "") or str(uuid4())
             run_id = str(payload.get("runId") or "") or str(uuid4())
             existing_run = _agui_get_run(run_id)
@@ -1502,6 +1577,7 @@ def build_app(
                     thread_id=thread_id,
                     task_id=task_id,
                     hook_matchers=hook_matchers,
+                    run_scope=run_scope,
                 )
             )
             runtime.asyncio_task = asyncio.create_task(
