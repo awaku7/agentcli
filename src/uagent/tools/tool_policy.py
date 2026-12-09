@@ -524,6 +524,20 @@ def policy_for(tool_name: str, args: dict[str, Any] | None = None) -> ToolPolicy
             resource_key=_resource_key(tool_name, args),
             requires_confirmation=True,
         )
+    if tool_name in {"tool_catalog", "tool_load", "unload_tool"}:
+        # Discovery only: searching the catalog and loading or
+        # unloading a tool's schema changes nothing outside the
+        # session, and the discovered tool is judged on its own
+        # policy when it is actually called.  Classifying these as
+        # writes would deny discovery itself under a read-only
+        # permission level (a hosted run's plan mode, or
+        # UAGENT_POLICY_LEVEL=READ_ONLY), leaving even read-only
+        # tools unreachable in catalog-based discovery modes.
+        return ToolPolicy(
+            SideEffect.READ_ONLY,
+            parallel_safe=False,
+            resource_key=_resource_key(tool_name, args),
+        )
     if tool_name in _READ_ONLY:
         if tool_name == "http_request":
             method = str(args.get("method") or "GET").upper()

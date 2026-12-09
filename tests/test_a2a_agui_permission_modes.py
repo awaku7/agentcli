@@ -145,6 +145,22 @@ class TestPermissionComposition:
                 policy.decide("delete_file", {"path": "a.txt"}) is PolicyDecision.DENY
             )
 
+    def test_plan_allows_tool_discovery(self, monkeypatch) -> None:
+        # Catalog-based discovery is how a plan-mode run reaches
+        # read-only tools at all: the catalog search and the load
+        # step execute nothing, and the discovered tool is judged
+        # on its own policy when called.
+        monkeypatch.delenv("UAGENT_POLICY_LEVEL", raising=False)
+        with bind_run_scope(RunScope(permission_mode="plan")):
+            policy = UnifiedPolicy.from_environment()
+            for name in ("tool_catalog", "tool_load", "unload_tool"):
+                assert policy.decide(name, {}) is PolicyDecision.ALLOW, name
+            # Loading a write tool does not launder it: the call
+            # itself is still denied under the cap.
+            assert (
+                policy.decide("delete_file", {"path": "a.txt"}) is PolicyDecision.DENY
+            )
+
     def test_without_a_mode_the_same_write_is_allowed(self, monkeypatch) -> None:
         monkeypatch.delenv("UAGENT_POLICY_LEVEL", raising=False)
         policy = UnifiedPolicy.from_environment()
