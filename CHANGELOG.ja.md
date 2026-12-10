@@ -1,5 +1,7 @@
 ## [未リリース]
 
+## [0.8.15] - 2026-12-11
+
 ### 追加
 
 - AG-UI：`GET /agui/sessions`でセッション（A2Aのコンテキスト）を最後の動きが新しい順に、ターン数・`active`フラグ・冒頭の文とともに一覧できるようにし、`GET /agui/sessions/{threadId}/messages`でセッションのユーザーとアシスタントの履歴を全部取れるようにしました。どちらも`UAGENT_A2A_AGUI_ENABLED`とbearer認証の下にあり、`pageSize`／`pageToken`でページを送ります。SQLiteタスクストアには、コンテキスト別の問い合わせ用にcontextIdのインデックスを追加しました。
@@ -10,6 +12,7 @@
 
 ### 変更
 
+- `llmcapa`の最低バージョンを最新公開版の`0.6.16`へ引き上げ、起動時のバージョン確認も統一。
 - サーバー側コンパクションに対応するかを、llmcapaがそのモデルを知っていればllmcapaの`server_compaction_forms`で決めるようにしました（Claudeはオンデマンド方式、OpenAI/AzureのResponsesはthreshold方式）。llmcapaにコンパクションの情報が無いモデルは、これまでの規則のままです（Claudeはモデル名の規則、OpenAI/Azureは有効）。llmcapaはモデルごとにコンパクションを止めることはできますが、経路が対応していないプロバイダで動かすことはありません。
 - セッションストア：サーバー側コンパクションの状態を、プロバイダごとに`server_compaction_states`へ保存するようにしました。既存のClaudeの行は、開いたときに`claude_compaction_states`から移します。
 - AG-UI：forkしたレコードの`updated_at`をfork時刻にしました（`created_at`は元のターンのまま）。新しいforkは保存期間の判断で最近の動きとして扱われ、セッション一覧の先頭に出ます。

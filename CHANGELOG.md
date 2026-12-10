@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [0.8.15] - 2026-12-11
+
 ### Added
 
 - AG-UI: `GET /agui/sessions` lists sessions (A2A contexts) newest activity first, with turn count, an `active` flag and a preview, and `GET /agui/sessions/{threadId}/messages` returns a session's complete user/assistant history. Both are behind `UAGENT_A2A_AGUI_ENABLED` and bearer auth, and page with `pageSize` / `pageToken`. The SQLite task store gains an index on the contextId for per-context queries.
@@ -10,6 +12,7 @@
 
 ### Changed
 
+- Raise the minimum `llmcapa` version to the latest published release, `0.6.16`, and align the startup version check.
 - Server-side compaction support is decided by llmcapa's `server_compaction_forms` per model when llmcapa knows the model: on-demand compaction for Claude, threshold compaction for OpenAI/Azure Responses. Models llmcapa has no compaction data for keep the previous rules (Claude's model-name rule; on for OpenAI/Azure). llmcapa can switch compaction off for a model, but never on for a provider whose transport does not support it.
 - Session store: server compaction state is kept per provider in `server_compaction_states`; existing Claude rows are moved from `claude_compaction_states` on open.
 - AG-UI: a fork's records take the fork time as `updated_at` (`created_at` stays the source turn's), so a new fork counts as recent activity for retention and sorts first in the session list.

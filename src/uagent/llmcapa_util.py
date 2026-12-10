@@ -21,7 +21,7 @@ from .runtime.startup_timing import measure_detail
 
 # The catalog format requires at least 0.6.6; keep the project floor in sync
 # with pyproject.toml and the llmcapa version validated in development.
-LLMCAPA_VERSION_SPEC = ">=0.6.14"
+LLMCAPA_VERSION_SPEC = ">=0.6.16"
 
 
 def ensure_llmcapa_version(confirm_install=None) -> bool:
