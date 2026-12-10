@@ -5589,3 +5589,75 @@ msgstr "Esc: iptal"
 
 msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for timeout, \"cx\" for cancelled, \"perm\" for permission denied, \"pol\" for policy denial, or \"args\" for invalid arguments), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
 msgstr "Birçok araç sonuçları \"ok\" (çağrının başarılı olup olmadığı), \"st\" (sonuç kodu: \"ok\", \"err\", zaman aşımında \"tout\", iptalde \"cx\" veya izin reddinde \"perm\" veya politika reddinde \"pol\" veya geçersiz argümanlarda \"args\"), \"msg\" (bir özet) ve \"d\" (ayrıntılar) içeren JSON olarak döndürür. Sonucu \"d\" içindeki ifadelere göre değil, \"ok\" ve \"st\" değerlerine göre değerlendirin."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] The task store for this listener keeps tasks in memory (UAGENT_TASK_STORE=memory or --port 0); nothing is stored to prune."
+msgstr "[a2a] Bu dinleyicinin görev deposu görevleri bellekte tutuyor (UAGENT_TASK_STORE=memory veya --port 0); temizlenecek kayıtlı bir şey yok."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Retention is disabled (UAGENT_TASK_STORE_RETENTION_DAYS=0); pass --older-than-days N to prune."
+msgstr "[a2a] Saklama süresine göre temizleme devre dışı (UAGENT_TASK_STORE_RETENTION_DAYS=0); temizlemek için --older-than-days N verin."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Task store: %(path)s"
+msgstr "[a2a] Görev deposu: %(path)s"
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Inactive for more than %(days)d days: %(contexts)d conversation(s), %(tasks)d task(s)"
+msgstr "[a2a] %(days)d günden uzun süredir etkin olmayan: %(contexts)d konuşma, %(tasks)d görev"
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Last activity between %(oldest)s and %(newest)s"
+msgstr "[a2a] Son etkinlik %(oldest)s ile %(newest)s arasında"
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Dry run; nothing deleted."
+msgstr "[a2a] Deneme çalıştırması; hiçbir şey silinmedi."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Compacted the database file."
+msgstr "[a2a] Veritabanı dosyası sıkıştırıldı."
+
+#: src/uagent/a2a/server.py
+msgid "Enable OpenTelemetry observability for this process."
+msgstr "Bu süreç için OpenTelemetry gözlemlenebilirliğini etkinleştir."
+
+#: src/uagent/a2a/server.py
+msgid "Disable OpenTelemetry observability for this process."
+msgstr "Bu süreç için OpenTelemetry gözlemlenebilirliğini devre dışı bırak."
+
+#: src/uagent/a2a/server.py
+msgid "Capture reviewed conversation and tool content (requires OTel)."
+msgstr "İncelenmiş konuşma ve araç içeriğini kaydet (OTel gerektirir)."
+
+#: src/uagent/a2a/server.py
+msgid "Delete stored conversations inactive for the retention period from the task store this server would use, then exit without serving."
+msgstr "Bu sunucunun kullanacağı görev deposundan saklama süresinden uzun süredir etkin olmayan kayıtlı konuşmaları sil, ardından hizmet vermeden çık."
+
+#: src/uagent/a2a/server.py
+msgid "With --prune-tasks: days of inactivity to prune (default: UAGENT_TASK_STORE_RETENTION_DAYS, 30)."
+msgstr "--prune-tasks ile: temizleme için etkinsizlik gün sayısı (varsayılan: UAGENT_TASK_STORE_RETENTION_DAYS, 30)."
+
+#: src/uagent/a2a/server.py
+msgid "With --prune-tasks: report what would be deleted, delete nothing."
+msgstr "--prune-tasks ile: neyin silineceğini bildir, hiçbir şeyi silme."
+
+#: src/uagent/a2a/server.py
+msgid "With --prune-tasks: compact the SQLite file afterwards."
+msgstr "--prune-tasks ile: ardından SQLite dosyasını sıkıştır."
+
+#: src/uagent/a2a/server.py
+msgid "--older-than-days, --dry-run and --vacuum need --prune-tasks"
+msgstr "--older-than-days, --dry-run ve --vacuum için --prune-tasks gerekir"
+
+#: src/uagent/a2a/server.py
+msgid "--older-than-days must be at least 1"
+msgstr "--older-than-days en az 1 olmalıdır"
+
+#: src/uagent/a2a/engine.py
+msgid "The Stop continuation did not produce a new answer."
+msgstr "Stop devamı yeni bir yanıt üretmedi."
+
+#: src/uagent/a2a/engine.py
+msgid "A2A task was cancelled before its turn started."
+msgstr "A2A görevi, sırası başlamadan önce iptal edildi."

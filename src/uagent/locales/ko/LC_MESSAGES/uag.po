@@ -5361,3 +5361,75 @@ msgstr "Esc: 취소"
 
 msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for timeout, \"cx\" for cancelled, \"perm\" for permission denied, \"pol\" for policy denial, or \"args\" for invalid arguments), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
 msgstr "많은 도구가 결과를 JSON으로 반환합니다. \"ok\"는 호출 성공 여부, \"st\"는 결과 코드(\"ok\", \"err\", 시간 초과는 \"tout\", 취소는 \"cx\", 권한 거부는 \"perm\", 정책 거부는 \"pol\", 잘못된 인수는 \"args\"), \"msg\"는 요약, \"d\"는 세부 내용입니다. 결과는 \"d\" 안의 문구가 아니라 \"ok\"와 \"st\"로 판단하세요."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] The task store for this listener keeps tasks in memory (UAGENT_TASK_STORE=memory or --port 0); nothing is stored to prune."
+msgstr "[a2a] 이 리스너의 작업 저장소는 작업을 메모리에 보관합니다(UAGENT_TASK_STORE=memory 또는 --port 0). 정리할 저장 데이터가 없습니다."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Retention is disabled (UAGENT_TASK_STORE_RETENTION_DAYS=0); pass --older-than-days N to prune."
+msgstr "[a2a] 보존 기간 정리가 비활성화되어 있습니다(UAGENT_TASK_STORE_RETENTION_DAYS=0). 정리하려면 --older-than-days N을 지정하세요."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Task store: %(path)s"
+msgstr "[a2a] 작업 저장소: %(path)s"
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Inactive for more than %(days)d days: %(contexts)d conversation(s), %(tasks)d task(s)"
+msgstr "[a2a] %(days)d일 넘게 활동 없음: 대화 %(contexts)d개, 작업 %(tasks)d개"
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Last activity between %(oldest)s and %(newest)s"
+msgstr "[a2a] 마지막 활동 범위: %(oldest)s ~ %(newest)s"
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Dry run; nothing deleted."
+msgstr "[a2a] 시험 실행입니다. 아무것도 삭제하지 않았습니다."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Compacted the database file."
+msgstr "[a2a] 데이터베이스 파일을 압축했습니다."
+
+#: src/uagent/a2a/server.py
+msgid "Enable OpenTelemetry observability for this process."
+msgstr "이 프로세스에서 OpenTelemetry 관측을 활성화합니다."
+
+#: src/uagent/a2a/server.py
+msgid "Disable OpenTelemetry observability for this process."
+msgstr "이 프로세스에서 OpenTelemetry 관측을 비활성화합니다."
+
+#: src/uagent/a2a/server.py
+msgid "Capture reviewed conversation and tool content (requires OTel)."
+msgstr "검토된 대화 및 도구 내용을 기록합니다(OTel 필요)."
+
+#: src/uagent/a2a/server.py
+msgid "Delete stored conversations inactive for the retention period from the task store this server would use, then exit without serving."
+msgstr "이 서버가 사용할 작업 저장소에서 보존 기간 동안 활동이 없는 대화를 삭제한 뒤, 서비스를 시작하지 않고 종료합니다."
+
+#: src/uagent/a2a/server.py
+msgid "With --prune-tasks: days of inactivity to prune (default: UAGENT_TASK_STORE_RETENTION_DAYS, 30)."
+msgstr "--prune-tasks와 함께 사용: 정리 기준이 되는 비활동 일수(기본값: UAGENT_TASK_STORE_RETENTION_DAYS, 30)."
+
+#: src/uagent/a2a/server.py
+msgid "With --prune-tasks: report what would be deleted, delete nothing."
+msgstr "--prune-tasks와 함께 사용: 삭제될 항목만 보고하고 아무것도 삭제하지 않습니다."
+
+#: src/uagent/a2a/server.py
+msgid "With --prune-tasks: compact the SQLite file afterwards."
+msgstr "--prune-tasks와 함께 사용: 이후 SQLite 파일을 압축합니다."
+
+#: src/uagent/a2a/server.py
+msgid "--older-than-days, --dry-run and --vacuum need --prune-tasks"
+msgstr "--older-than-days, --dry-run, --vacuum에는 --prune-tasks가 필요합니다"
+
+#: src/uagent/a2a/server.py
+msgid "--older-than-days must be at least 1"
+msgstr "--older-than-days는 1 이상이어야 합니다"
+
+#: src/uagent/a2a/engine.py
+msgid "The Stop continuation did not produce a new answer."
+msgstr "Stop 계속 실행으로 새 답변이 생성되지 않았습니다."
+
+#: src/uagent/a2a/engine.py
+msgid "A2A task was cancelled before its turn started."
+msgstr "A2A 작업이 해당 턴이 시작되기 전에 취소되었습니다."

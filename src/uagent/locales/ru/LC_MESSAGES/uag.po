@@ -5636,3 +5636,75 @@ msgstr "Esc: отмена"
 
 msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for timeout, \"cx\" for cancelled, \"perm\" for permission denied, \"pol\" for policy denial, or \"args\" for invalid arguments), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
 msgstr "Многие инструменты возвращают результаты в формате JSON с полями \"ok\" (успешность вызова), \"st\" (код результата: \"ok\", \"err\", \"tout\" при тайм-ауте, \"cx\" при отмене или \"perm\" при отказе в доступе, \"pol\" при запрете по политике, \"args\" при недопустимых аргументах), \"msg\" (краткое описание) и \"d\" (подробности). Оценивайте результат по полям \"ok\" и \"st\", а не по тексту внутри \"d\"."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] The task store for this listener keeps tasks in memory (UAGENT_TASK_STORE=memory or --port 0); nothing is stored to prune."
+msgstr "[a2a] Хранилище задач этого слушателя хранит задачи в памяти (UAGENT_TASK_STORE=memory или --port 0); сохранённых данных для очистки нет."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Retention is disabled (UAGENT_TASK_STORE_RETENTION_DAYS=0); pass --older-than-days N to prune."
+msgstr "[a2a] Очистка по сроку хранения отключена (UAGENT_TASK_STORE_RETENTION_DAYS=0); для очистки укажите --older-than-days N."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Task store: %(path)s"
+msgstr "[a2a] Хранилище задач: %(path)s"
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Inactive for more than %(days)d days: %(contexts)d conversation(s), %(tasks)d task(s)"
+msgstr "[a2a] Без активности более %(days)d дн.: разговоров — %(contexts)d, задач — %(tasks)d"
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Last activity between %(oldest)s and %(newest)s"
+msgstr "[a2a] Последняя активность с %(oldest)s по %(newest)s"
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Dry run; nothing deleted."
+msgstr "[a2a] Пробный запуск; ничего не удалено."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Compacted the database file."
+msgstr "[a2a] Файл базы данных сжат."
+
+#: src/uagent/a2a/server.py
+msgid "Enable OpenTelemetry observability for this process."
+msgstr "Включить наблюдаемость OpenTelemetry для этого процесса."
+
+#: src/uagent/a2a/server.py
+msgid "Disable OpenTelemetry observability for this process."
+msgstr "Отключить наблюдаемость OpenTelemetry для этого процесса."
+
+#: src/uagent/a2a/server.py
+msgid "Capture reviewed conversation and tool content (requires OTel)."
+msgstr "Записывать проверенное содержимое разговоров и инструментов (требуется OTel)."
+
+#: src/uagent/a2a/server.py
+msgid "Delete stored conversations inactive for the retention period from the task store this server would use, then exit without serving."
+msgstr "Удалить сохранённые разговоры без активности дольше срока хранения из хранилища задач, которое использовал бы этот сервер, и завершить работу без запуска сервиса."
+
+#: src/uagent/a2a/server.py
+msgid "With --prune-tasks: days of inactivity to prune (default: UAGENT_TASK_STORE_RETENTION_DAYS, 30)."
+msgstr "С --prune-tasks: число дней без активности для очистки (по умолчанию: UAGENT_TASK_STORE_RETENTION_DAYS, 30)."
+
+#: src/uagent/a2a/server.py
+msgid "With --prune-tasks: report what would be deleted, delete nothing."
+msgstr "С --prune-tasks: показать, что было бы удалено, ничего не удаляя."
+
+#: src/uagent/a2a/server.py
+msgid "With --prune-tasks: compact the SQLite file afterwards."
+msgstr "С --prune-tasks: затем сжать файл SQLite."
+
+#: src/uagent/a2a/server.py
+msgid "--older-than-days, --dry-run and --vacuum need --prune-tasks"
+msgstr "Для --older-than-days, --dry-run и --vacuum требуется --prune-tasks"
+
+#: src/uagent/a2a/server.py
+msgid "--older-than-days must be at least 1"
+msgstr "Значение --older-than-days должно быть не меньше 1"
+
+#: src/uagent/a2a/engine.py
+msgid "The Stop continuation did not produce a new answer."
+msgstr "Продолжение Stop не дало нового ответа."
+
+#: src/uagent/a2a/engine.py
+msgid "A2A task was cancelled before its turn started."
+msgstr "Задача A2A была отменена до начала её хода."

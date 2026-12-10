@@ -5281,3 +5281,75 @@ msgstr "Esc: Batal"
 
 msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for timeout, \"cx\" for cancelled, \"perm\" for permission denied, \"pol\" for policy denial, or \"args\" for invalid arguments), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
 msgstr "Banyak alat mengembalikan hasil sebagai JSON dengan \"ok\" (sama ada panggilan berjaya), \"st\" (kod hasil: \"ok\", \"err\", \"tout\" untuk tamat masa, \"cx\" untuk dibatalkan, atau \"perm\" untuk kebenaran ditolak, \"pol\" untuk penolakan dasar, \"args\" untuk argumen tidak sah), \"msg\" (ringkasan), dan \"d\" (butiran). Nilailah hasil berdasarkan \"ok\" dan \"st\", bukan berdasarkan perkataan di dalam \"d\"."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] The task store for this listener keeps tasks in memory (UAGENT_TASK_STORE=memory or --port 0); nothing is stored to prune."
+msgstr "[a2a] Stor tugas untuk pendengar ini menyimpan tugas dalam memori (UAGENT_TASK_STORE=memory atau --port 0); tiada apa-apa yang disimpan untuk dibersihkan."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Retention is disabled (UAGENT_TASK_STORE_RETENTION_DAYS=0); pass --older-than-days N to prune."
+msgstr "[a2a] Pembersihan mengikut tempoh simpanan dinyahdayakan (UAGENT_TASK_STORE_RETENTION_DAYS=0); berikan --older-than-days N untuk membersihkan."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Task store: %(path)s"
+msgstr "[a2a] Stor tugas: %(path)s"
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Inactive for more than %(days)d days: %(contexts)d conversation(s), %(tasks)d task(s)"
+msgstr "[a2a] Tidak aktif lebih daripada %(days)d hari: %(contexts)d perbualan, %(tasks)d tugas"
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Last activity between %(oldest)s and %(newest)s"
+msgstr "[a2a] Aktiviti terakhir antara %(oldest)s dan %(newest)s"
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Dry run; nothing deleted."
+msgstr "[a2a] Larian cubaan; tiada apa-apa dipadam."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Compacted the database file."
+msgstr "[a2a] Fail pangkalan data telah dipadatkan."
+
+#: src/uagent/a2a/server.py
+msgid "Enable OpenTelemetry observability for this process."
+msgstr "Dayakan kebolehcerapan OpenTelemetry untuk proses ini."
+
+#: src/uagent/a2a/server.py
+msgid "Disable OpenTelemetry observability for this process."
+msgstr "Nyahdayakan kebolehcerapan OpenTelemetry untuk proses ini."
+
+#: src/uagent/a2a/server.py
+msgid "Capture reviewed conversation and tool content (requires OTel)."
+msgstr "Rakam kandungan perbualan dan alat yang telah disemak (memerlukan OTel)."
+
+#: src/uagent/a2a/server.py
+msgid "Delete stored conversations inactive for the retention period from the task store this server would use, then exit without serving."
+msgstr "Padam perbualan tersimpan yang tidak aktif melebihi tempoh simpanan daripada stor tugas yang akan digunakan oleh pelayan ini, kemudian keluar tanpa memberi perkhidmatan."
+
+#: src/uagent/a2a/server.py
+msgid "With --prune-tasks: days of inactivity to prune (default: UAGENT_TASK_STORE_RETENTION_DAYS, 30)."
+msgstr "Dengan --prune-tasks: bilangan hari tidak aktif sebelum dibersihkan (lalai: UAGENT_TASK_STORE_RETENTION_DAYS, 30)."
+
+#: src/uagent/a2a/server.py
+msgid "With --prune-tasks: report what would be deleted, delete nothing."
+msgstr "Dengan --prune-tasks: laporkan perkara yang akan dipadam, tanpa memadam apa-apa."
+
+#: src/uagent/a2a/server.py
+msgid "With --prune-tasks: compact the SQLite file afterwards."
+msgstr "Dengan --prune-tasks: padatkan fail SQLite selepas itu."
+
+#: src/uagent/a2a/server.py
+msgid "--older-than-days, --dry-run and --vacuum need --prune-tasks"
+msgstr "--older-than-days, --dry-run dan --vacuum memerlukan --prune-tasks"
+
+#: src/uagent/a2a/server.py
+msgid "--older-than-days must be at least 1"
+msgstr "--older-than-days mestilah sekurang-kurangnya 1"
+
+#: src/uagent/a2a/engine.py
+msgid "The Stop continuation did not produce a new answer."
+msgstr "Sambungan Stop tidak menghasilkan jawapan baharu."
+
+#: src/uagent/a2a/engine.py
+msgid "A2A task was cancelled before its turn started."
+msgstr "Tugas A2A telah dibatalkan sebelum gilirannya bermula."

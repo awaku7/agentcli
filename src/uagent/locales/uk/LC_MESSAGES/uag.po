@@ -5624,3 +5624,75 @@ msgstr "Esc: скасувати"
 
 msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for timeout, \"cx\" for cancelled, \"perm\" for permission denied, \"pol\" for policy denial, or \"args\" for invalid arguments), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
 msgstr "Багато інструментів повертають результати у форматі JSON із полями \"ok\" (чи був виклик успішним), \"st\" (код результату: \"ok\", \"err\", \"tout\" у разі тайм-ауту, \"cx\" у разі скасування або \"perm\" у разі відмови в доступі, \"pol\" у разі заборони за політикою, \"args\" у разі неприпустимих аргументів), \"msg\" (стислий опис) і \"d\" (подробиці). Оцінюйте результат за полями \"ok\" і \"st\", а не за текстом усередині \"d\"."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] The task store for this listener keeps tasks in memory (UAGENT_TASK_STORE=memory or --port 0); nothing is stored to prune."
+msgstr "[a2a] Сховище завдань цього слухача зберігає завдання в пам'яті (UAGENT_TASK_STORE=memory або --port 0); збережених даних для очищення немає."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Retention is disabled (UAGENT_TASK_STORE_RETENTION_DAYS=0); pass --older-than-days N to prune."
+msgstr "[a2a] Очищення за терміном зберігання вимкнено (UAGENT_TASK_STORE_RETENTION_DAYS=0); для очищення вкажіть --older-than-days N."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Task store: %(path)s"
+msgstr "[a2a] Сховище завдань: %(path)s"
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Inactive for more than %(days)d days: %(contexts)d conversation(s), %(tasks)d task(s)"
+msgstr "[a2a] Без активності понад %(days)d дн.: розмов — %(contexts)d, завдань — %(tasks)d"
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Last activity between %(oldest)s and %(newest)s"
+msgstr "[a2a] Остання активність з %(oldest)s по %(newest)s"
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Dry run; nothing deleted."
+msgstr "[a2a] Пробний запуск; нічого не видалено."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Compacted the database file."
+msgstr "[a2a] Файл бази даних стиснуто."
+
+#: src/uagent/a2a/server.py
+msgid "Enable OpenTelemetry observability for this process."
+msgstr "Увімкнути спостережуваність OpenTelemetry для цього процесу."
+
+#: src/uagent/a2a/server.py
+msgid "Disable OpenTelemetry observability for this process."
+msgstr "Вимкнути спостережуваність OpenTelemetry для цього процесу."
+
+#: src/uagent/a2a/server.py
+msgid "Capture reviewed conversation and tool content (requires OTel)."
+msgstr "Записувати перевірений вміст розмов та інструментів (потрібен OTel)."
+
+#: src/uagent/a2a/server.py
+msgid "Delete stored conversations inactive for the retention period from the task store this server would use, then exit without serving."
+msgstr "Видалити збережені розмови без активності довше за термін зберігання зі сховища завдань, яке використовував би цей сервер, і завершити роботу без запуску сервісу."
+
+#: src/uagent/a2a/server.py
+msgid "With --prune-tasks: days of inactivity to prune (default: UAGENT_TASK_STORE_RETENTION_DAYS, 30)."
+msgstr "З --prune-tasks: кількість днів без активності для очищення (типово: UAGENT_TASK_STORE_RETENTION_DAYS, 30)."
+
+#: src/uagent/a2a/server.py
+msgid "With --prune-tasks: report what would be deleted, delete nothing."
+msgstr "З --prune-tasks: показати, що було б видалено, нічого не видаляючи."
+
+#: src/uagent/a2a/server.py
+msgid "With --prune-tasks: compact the SQLite file afterwards."
+msgstr "З --prune-tasks: потім стиснути файл SQLite."
+
+#: src/uagent/a2a/server.py
+msgid "--older-than-days, --dry-run and --vacuum need --prune-tasks"
+msgstr "Для --older-than-days, --dry-run і --vacuum потрібен --prune-tasks"
+
+#: src/uagent/a2a/server.py
+msgid "--older-than-days must be at least 1"
+msgstr "Значення --older-than-days має бути не менше 1"
+
+#: src/uagent/a2a/engine.py
+msgid "The Stop continuation did not produce a new answer."
+msgstr "Продовження Stop не дало нової відповіді."
+
+#: src/uagent/a2a/engine.py
+msgid "A2A task was cancelled before its turn started."
+msgstr "Завдання A2A скасовано до початку його ходу."

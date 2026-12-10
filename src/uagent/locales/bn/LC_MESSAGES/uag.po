@@ -5547,3 +5547,75 @@ msgstr "Esc: বাতিল"
 
 msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for timeout, \"cx\" for cancelled, \"perm\" for permission denied, \"pol\" for policy denial, or \"args\" for invalid arguments), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
 msgstr "অনেক টুল ফলাফল JSON হিসেবে ফেরত দেয়, যেখানে \"ok\" (কলটি সফল হয়েছে কিনা), \"st\" (ফলাফলের কোড: \"ok\", \"err\", সময় শেষ হলে \"tout\", বাতিল হলে \"cx\" বা অনুমতি প্রত্যাখ্যাত হলে \"perm\" বা নীতির কারণে প্রত্যাখ্যাত হলে \"pol\" বা অবৈধ আর্গুমেন্টের ক্ষেত্রে \"args\"), \"msg\" (সারাংশ) এবং \"d\" (বিস্তারিত) থাকে। \"d\"-র ভেতরের শব্দ দেখে নয়, \"ok\" এবং \"st\" দেখে ফলাফল বিচার করুন।"
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] The task store for this listener keeps tasks in memory (UAGENT_TASK_STORE=memory or --port 0); nothing is stored to prune."
+msgstr "[a2a] এই লিসেনারের টাস্ক স্টোর টাস্কগুলো মেমরিতে রাখে (UAGENT_TASK_STORE=memory অথবা --port 0); পরিষ্কার করার মতো কিছু সংরক্ষিত নেই।"
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Retention is disabled (UAGENT_TASK_STORE_RETENTION_DAYS=0); pass --older-than-days N to prune."
+msgstr "[a2a] রিটেনশন অনুযায়ী পরিষ্কার করা নিষ্ক্রিয় (UAGENT_TASK_STORE_RETENTION_DAYS=0); পরিষ্কার করতে --older-than-days N দিন।"
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Task store: %(path)s"
+msgstr "[a2a] টাস্ক স্টোর: %(path)s"
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Inactive for more than %(days)d days: %(contexts)d conversation(s), %(tasks)d task(s)"
+msgstr "[a2a] %(days)d দিনের বেশি নিষ্ক্রিয়: %(contexts)dটি কথোপকথন, %(tasks)dটি টাস্ক"
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Last activity between %(oldest)s and %(newest)s"
+msgstr "[a2a] শেষ কার্যকলাপ %(oldest)s থেকে %(newest)s এর মধ্যে"
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Dry run; nothing deleted."
+msgstr "[a2a] ড্রাই রান; কিছুই মোছা হয়নি।"
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Compacted the database file."
+msgstr "[a2a] ডেটাবেস ফাইল কমপ্যাক্ট করা হয়েছে।"
+
+#: src/uagent/a2a/server.py
+msgid "Enable OpenTelemetry observability for this process."
+msgstr "এই প্রসেসের জন্য OpenTelemetry পর্যবেক্ষণযোগ্যতা চালু করুন।"
+
+#: src/uagent/a2a/server.py
+msgid "Disable OpenTelemetry observability for this process."
+msgstr "এই প্রসেসের জন্য OpenTelemetry পর্যবেক্ষণযোগ্যতা বন্ধ করুন।"
+
+#: src/uagent/a2a/server.py
+msgid "Capture reviewed conversation and tool content (requires OTel)."
+msgstr "পর্যালোচিত কথোপকথন ও টুলের বিষয়বস্তু সংরক্ষণ করুন (OTel প্রয়োজন)।"
+
+#: src/uagent/a2a/server.py
+msgid "Delete stored conversations inactive for the retention period from the task store this server would use, then exit without serving."
+msgstr "এই সার্ভার যে টাস্ক স্টোর ব্যবহার করবে সেখান থেকে রিটেনশন সময়ের বেশি নিষ্ক্রিয় সংরক্ষিত কথোপকথন মুছুন, তারপর সার্ভিস চালু না করে বেরিয়ে যান।"
+
+#: src/uagent/a2a/server.py
+msgid "With --prune-tasks: days of inactivity to prune (default: UAGENT_TASK_STORE_RETENTION_DAYS, 30)."
+msgstr "--prune-tasks এর সাথে: পরিষ্কার করার জন্য নিষ্ক্রিয়তার দিন (ডিফল্ট: UAGENT_TASK_STORE_RETENTION_DAYS, 30)।"
+
+#: src/uagent/a2a/server.py
+msgid "With --prune-tasks: report what would be deleted, delete nothing."
+msgstr "--prune-tasks এর সাথে: কী মোছা হবে তা জানান, কিছুই মুছবেন না।"
+
+#: src/uagent/a2a/server.py
+msgid "With --prune-tasks: compact the SQLite file afterwards."
+msgstr "--prune-tasks এর সাথে: পরে SQLite ফাইল কমপ্যাক্ট করুন।"
+
+#: src/uagent/a2a/server.py
+msgid "--older-than-days, --dry-run and --vacuum need --prune-tasks"
+msgstr "--older-than-days, --dry-run এবং --vacuum এর জন্য --prune-tasks প্রয়োজন"
+
+#: src/uagent/a2a/server.py
+msgid "--older-than-days must be at least 1"
+msgstr "--older-than-days কমপক্ষে 1 হতে হবে"
+
+#: src/uagent/a2a/engine.py
+msgid "The Stop continuation did not produce a new answer."
+msgstr "Stop ধারাবাহিকতায় নতুন কোনো উত্তর তৈরি হয়নি।"
+
+#: src/uagent/a2a/engine.py
+msgid "A2A task was cancelled before its turn started."
+msgstr "A2A টাস্কের পালা শুরু হওয়ার আগেই সেটি বাতিল করা হয়েছে।"

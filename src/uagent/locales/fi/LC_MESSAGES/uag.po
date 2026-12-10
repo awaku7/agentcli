@@ -5591,3 +5591,75 @@ msgstr "Esc: peruuta"
 
 msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for timeout, \"cx\" for cancelled, \"perm\" for permission denied, \"pol\" for policy denial, or \"args\" for invalid arguments), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
 msgstr "Monet työkalut palauttavat tulokset JSON-muodossa, jossa on \"ok\" (onnistuiko kutsu), \"st\" (tuloskoodi: \"ok\", \"err\", \"tout\" aikakatkaisussa, \"cx\" peruutettaessa tai \"perm\" käyttöoikeuden epäämisessä tai \"pol\" säännön estäessä tai \"args\" virheellisillä argumenteilla), \"msg\" (yhteenveto) ja \"d\" (tiedot). Arvioi tulos kenttien \"ok\" ja \"st\" perusteella, älä \"d\"-kentän sanamuotojen perusteella."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] The task store for this listener keeps tasks in memory (UAGENT_TASK_STORE=memory or --port 0); nothing is stored to prune."
+msgstr "[a2a] Tämän kuuntelijan tehtävävarasto pitää tehtävät muistissa (UAGENT_TASK_STORE=memory tai --port 0); siivottavaa tallennettua tietoa ei ole."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Retention is disabled (UAGENT_TASK_STORE_RETENTION_DAYS=0); pass --older-than-days N to prune."
+msgstr "[a2a] Säilytysajan mukainen siivous on pois käytöstä (UAGENT_TASK_STORE_RETENTION_DAYS=0); anna --older-than-days N siivotaksesi."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Task store: %(path)s"
+msgstr "[a2a] Tehtävävarasto: %(path)s"
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Inactive for more than %(days)d days: %(contexts)d conversation(s), %(tasks)d task(s)"
+msgstr "[a2a] Yli %(days)d päivää ilman toimintaa: %(contexts)d keskustelua, %(tasks)d tehtävää"
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Last activity between %(oldest)s and %(newest)s"
+msgstr "[a2a] Viimeisin toiminta välillä %(oldest)s – %(newest)s"
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Dry run; nothing deleted."
+msgstr "[a2a] Kuivaharjoitus; mitään ei poistettu."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Compacted the database file."
+msgstr "[a2a] Tietokantatiedosto tiivistettiin."
+
+#: src/uagent/a2a/server.py
+msgid "Enable OpenTelemetry observability for this process."
+msgstr "Ota OpenTelemetry-havainnointi käyttöön tälle prosessille."
+
+#: src/uagent/a2a/server.py
+msgid "Disable OpenTelemetry observability for this process."
+msgstr "Poista OpenTelemetry-havainnointi käytöstä tältä prosessilta."
+
+#: src/uagent/a2a/server.py
+msgid "Capture reviewed conversation and tool content (requires OTel)."
+msgstr "Tallenna tarkistettu keskustelu- ja työkalusisältö (vaatii OTel)."
+
+#: src/uagent/a2a/server.py
+msgid "Delete stored conversations inactive for the retention period from the task store this server would use, then exit without serving."
+msgstr "Poista tallennetut keskustelut, joissa ei ole ollut toimintaa säilytysaikaan, tämän palvelimen käyttämästä tehtävävarastosta ja lopeta sitten käynnistämättä palvelua."
+
+#: src/uagent/a2a/server.py
+msgid "With --prune-tasks: days of inactivity to prune (default: UAGENT_TASK_STORE_RETENTION_DAYS, 30)."
+msgstr "Yhdessä --prune-tasks kanssa: toimettomuuspäivät ennen siivousta (oletus: UAGENT_TASK_STORE_RETENTION_DAYS, 30)."
+
+#: src/uagent/a2a/server.py
+msgid "With --prune-tasks: report what would be deleted, delete nothing."
+msgstr "Yhdessä --prune-tasks kanssa: näytä, mitä poistettaisiin, älä poista mitään."
+
+#: src/uagent/a2a/server.py
+msgid "With --prune-tasks: compact the SQLite file afterwards."
+msgstr "Yhdessä --prune-tasks kanssa: tiivistä SQLite-tiedosto lopuksi."
+
+#: src/uagent/a2a/server.py
+msgid "--older-than-days, --dry-run and --vacuum need --prune-tasks"
+msgstr "--older-than-days, --dry-run ja --vacuum vaativat --prune-tasks"
+
+#: src/uagent/a2a/server.py
+msgid "--older-than-days must be at least 1"
+msgstr "--older-than-days on oltava vähintään 1"
+
+#: src/uagent/a2a/engine.py
+msgid "The Stop continuation did not produce a new answer."
+msgstr "Stop-jatko ei tuottanut uutta vastausta."
+
+#: src/uagent/a2a/engine.py
+msgid "A2A task was cancelled before its turn started."
+msgstr "A2A-tehtävä peruttiin ennen kuin sen vuoro alkoi."

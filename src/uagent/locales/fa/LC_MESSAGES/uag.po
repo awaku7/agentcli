@@ -5503,3 +5503,75 @@ msgstr "Esc: لغو"
 
 msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for timeout, \"cx\" for cancelled, \"perm\" for permission denied, \"pol\" for policy denial, or \"args\" for invalid arguments), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
 msgstr "بسیاری از ابزارها نتایج را به صورت JSON با \"ok\" (موفق بودن فراخوانی)، \"st\" (کد نتیجه: \"ok\" ،\"err\" ،\"tout\" برای پایان مهلت، \"cx\" برای لغو یا \"perm\" برای رد دسترسی، \"pol\" برای رد شدن توسط خط‌مشی، \"args\" برای آرگومان‌های نامعتبر)، \"msg\" (خلاصه) و \"d\" (جزئیات) برمی‌گردانند. نتیجه را بر اساس \"ok\" و \"st\" قضاوت کنید، نه بر اساس عبارت‌های داخل \"d\"."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] The task store for this listener keeps tasks in memory (UAGENT_TASK_STORE=memory or --port 0); nothing is stored to prune."
+msgstr "[a2a] مخزن وظایف این شنونده وظایف را در حافظه نگه می‌دارد (UAGENT_TASK_STORE=memory یا --port 0)؛ چیزی برای پاک‌سازی ذخیره نشده است."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Retention is disabled (UAGENT_TASK_STORE_RETENTION_DAYS=0); pass --older-than-days N to prune."
+msgstr "[a2a] پاک‌سازی بر اساس مدت نگهداری غیرفعال است (UAGENT_TASK_STORE_RETENTION_DAYS=0)؛ برای پاک‌سازی --older-than-days N را بدهید."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Task store: %(path)s"
+msgstr "[a2a] مخزن وظایف: %(path)s"
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Inactive for more than %(days)d days: %(contexts)d conversation(s), %(tasks)d task(s)"
+msgstr "[a2a] بیش از %(days)d روز بدون فعالیت: %(contexts)d گفتگو، %(tasks)d وظیفه"
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Last activity between %(oldest)s and %(newest)s"
+msgstr "[a2a] آخرین فعالیت بین %(oldest)s و %(newest)s"
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Dry run; nothing deleted."
+msgstr "[a2a] اجرای آزمایشی؛ چیزی حذف نشد."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Compacted the database file."
+msgstr "[a2a] فایل پایگاه داده فشرده شد."
+
+#: src/uagent/a2a/server.py
+msgid "Enable OpenTelemetry observability for this process."
+msgstr "فعال‌سازی مشاهده‌پذیری OpenTelemetry برای این فرایند."
+
+#: src/uagent/a2a/server.py
+msgid "Disable OpenTelemetry observability for this process."
+msgstr "غیرفعال‌سازی مشاهده‌پذیری OpenTelemetry برای این فرایند."
+
+#: src/uagent/a2a/server.py
+msgid "Capture reviewed conversation and tool content (requires OTel)."
+msgstr "ثبت محتوای بازبینی‌شدهٔ گفتگوها و ابزارها (نیازمند OTel)."
+
+#: src/uagent/a2a/server.py
+msgid "Delete stored conversations inactive for the retention period from the task store this server would use, then exit without serving."
+msgstr "گفتگوهای ذخیره‌شده‌ای را که بیش از مدت نگهداری بدون فعالیت بوده‌اند از مخزن وظایفی که این سرور استفاده می‌کرد حذف کن و سپس بدون ارائهٔ سرویس خارج شو."
+
+#: src/uagent/a2a/server.py
+msgid "With --prune-tasks: days of inactivity to prune (default: UAGENT_TASK_STORE_RETENTION_DAYS, 30)."
+msgstr "همراه با --prune-tasks: تعداد روزهای بی‌فعالیتی برای پاک‌سازی (پیش‌فرض: UAGENT_TASK_STORE_RETENTION_DAYS، 30)."
+
+#: src/uagent/a2a/server.py
+msgid "With --prune-tasks: report what would be deleted, delete nothing."
+msgstr "همراه با --prune-tasks: آنچه حذف می‌شد را گزارش کن و چیزی حذف نکن."
+
+#: src/uagent/a2a/server.py
+msgid "With --prune-tasks: compact the SQLite file afterwards."
+msgstr "همراه با --prune-tasks: سپس فایل SQLite را فشرده کن."
+
+#: src/uagent/a2a/server.py
+msgid "--older-than-days, --dry-run and --vacuum need --prune-tasks"
+msgstr "--older-than-days، --dry-run و --vacuum به --prune-tasks نیاز دارند"
+
+#: src/uagent/a2a/server.py
+msgid "--older-than-days must be at least 1"
+msgstr "--older-than-days باید دست‌کم 1 باشد"
+
+#: src/uagent/a2a/engine.py
+msgid "The Stop continuation did not produce a new answer."
+msgstr "ادامهٔ Stop پاسخ تازه‌ای تولید نکرد."
+
+#: src/uagent/a2a/engine.py
+msgid "A2A task was cancelled before its turn started."
+msgstr "وظیفهٔ A2A پیش از شروع نوبتش لغو شد."
