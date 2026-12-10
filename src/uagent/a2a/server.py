@@ -9,9 +9,9 @@ import argparse
 import asyncio
 import threading
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import json
-from contextlib import asynccontextmanager, nullcontext
+from contextlib import asynccontextmanager, nullcontext, suppress
 from contextvars import copy_context
 from typing import Any, AsyncIterator, Optional
 from uuid import uuid4
@@ -26,13 +26,13 @@ except ImportError:
 
 try:
     from fastapi import Depends, FastAPI, Request
-    from fastapi.responses import JSONResponse, StreamingResponse
+    from fastapi.responses import JSONResponse, Response, StreamingResponse
 except ImportError:
     from .._pip_auto import install_with_status as _install_fa
 
     _install_fa("fastapi")
     from fastapi import Depends, FastAPI, Request
-    from fastapi.responses import JSONResponse, StreamingResponse
+    from fastapi.responses import JSONResponse, Response, StreamingResponse
 
 from ..fastapi_compat import telemetry_off_kwargs
 
@@ -86,10 +86,12 @@ from .models import (
 )
 from .task_store import (
     InMemoryTaskStore,
+    PruneResult,
     SQLiteTaskStore,
     TaskRecord,
     TaskRuntime,
     TaskStatus,
+    _now_iso,
 )
 from ..runtime.execution import lifecycle_execution
 from ..runtime.lifecycle import InvalidLifecycleTransition
@@ -252,6 +254,57 @@ def _build_task_store() -> InMemoryTaskStore | SQLiteTaskStore:
     return InMemoryTaskStore()
 
 
+# Retention (docs/unimplemented/A2A_TASK_STORE_RETENTION_DESIGN.md, R2/R4).
+_DEFAULT_TASK_STORE_RETENTION_DAYS = 30
+_TASK_STORE_SWEEP_INTERVAL_SEC = 6 * 3600
+
+
+def _task_store_retention_days() -> int:
+    """Days of inactivity after which a context is deleted; 0 = never.
+
+    UAGENT_TASK_STORE_RETENTION_DAYS, default 30. A value that is not
+    a non-negative integer falls back to the default (and is logged)
+    rather than silently disabling cleanup or failing startup.
+    """
+    raw = (env_get("UAGENT_TASK_STORE_RETENTION_DAYS", "") or "").strip()
+    if not raw:
+        return _DEFAULT_TASK_STORE_RETENTION_DAYS
+    try:
+        days = int(raw)
+    except ValueError:
+        days = -1
+    if days < 0:
+        log_event(
+            "task_store.retention_invalid",
+            value=raw[:32],
+            fallback_days=_DEFAULT_TASK_STORE_RETENTION_DAYS,
+        )
+        return _DEFAULT_TASK_STORE_RETENTION_DAYS
+    return days
+
+
+def _sweep_task_store(
+    store: Any, days: int, *, trigger: str, dry_run: bool = False
+) -> PruneResult | None:
+    """Delete contexts inactive for ``days`` days; None when ``days`` is 0.
+
+    Logs counts only (task_store.pruned), never message content.
+    """
+    if days <= 0:
+        return None
+    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+    result = store.prune_contexts(cutoff, dry_run=dry_run)
+    log_event(
+        "task_store.pruned",
+        trigger=trigger,
+        retention_days=days,
+        dry_run=dry_run,
+        contexts=result.contexts,
+        tasks=result.tasks,
+    )
+    return result
+
+
 def build_app(
     *,
     credential_store: CredentialStore | None = None,
@@ -263,9 +316,30 @@ def build_app(
     shutdown_callback: Any = None
     local_messaging_host: Any = None
 
+    async def _periodic_task_store_sweep() -> None:
+        # Every _TASK_STORE_SWEEP_INTERVAL_SEC (read each round, so it
+        # can be changed for tests); retention is re-read too, so a
+        # changed setting applies without a restart of the loop.
+        while True:
+            await asyncio.sleep(_TASK_STORE_SWEEP_INTERVAL_SEC)
+            try:
+                await asyncio.to_thread(
+                    _sweep_task_store,
+                    store,
+                    _task_store_retention_days(),
+                    trigger="periodic",
+                )
+            except Exception as exc:
+                log_event(
+                    "task_store.prune_failed",
+                    trigger="periodic",
+                    error=type(exc).__name__,
+                )
+
     @asynccontextmanager
     async def _lifespan(_app: FastAPI):
         nonlocal sandbox_manager, local_messaging_host
+        sweeper: asyncio.Task[None] | None = None
         try:
             if sandbox_required:
                 from ..runtime.execution_broker import (
@@ -338,8 +412,16 @@ def build_app(
                         f"{type(exc).__name__}: {exc}",
                         file=sys.stderr,
                     )
+            if recover_tasks:
+                # The serving process (main) also sweeps periodically,
+                # so a server that runs for months is cleaned too.
+                sweeper = asyncio.create_task(_periodic_task_store_sweep())
             yield
         finally:
+            if sweeper is not None:
+                sweeper.cancel()
+                with suppress(asyncio.CancelledError):
+                    await sweeper
             if shutdown_callback is not None:
                 await shutdown_callback()
 
@@ -360,6 +442,15 @@ def build_app(
         if recovered:
             log_event(
                 "task.recovered_after_restart", count=len(recovered), status="failed"
+            )
+        # Retention sweep right after recovery, so tasks it just marked
+        # FAILED are judged like any other finished task. A failure
+        # (e.g. the file is locked) must never keep the server down.
+        try:
+            _sweep_task_store(store, _task_store_retention_days(), trigger="startup")
+        except Exception as exc:
+            log_event(
+                "task_store.prune_failed", trigger="startup", error=type(exc).__name__
             )
     # Tool confirmation is configured by the executable entry point. Keeping
     # app construction free of the large tools package makes unit tests and
@@ -2370,12 +2461,18 @@ def build_app(
         ) -> list[TaskRecord]:
             """Copies of ``source`` (oldest first) under ``new_thread_id``.
 
-            Timestamps are kept, so the fork's history shows when each
-            turn really happened. Both stores break timestamp ties by
-            task id, so fresh ids are drawn, sorted and handed out in
-            source order: ids then increase along the source order and
-            tied turns replay in the same order from the fork.
+            ``created_at`` is kept, so the fork's history shows when each
+            turn really happened and replays in the same order;
+            ``updated_at`` (when this record was written) is the fork
+            time, so a fresh fork of an old conversation counts as
+            recent activity: retention does not sweep it right away,
+            and it sorts first in the session list (retention R8).
+            Both stores break creation ties by task id, so fresh ids are
+            drawn, sorted and handed out in source order: ids then
+            increase along the source order and tied turns replay in
+            the same order from the fork.
             """
+            forked_at = _now_iso()
             new_ids = sorted(str(uuid4()) for _ in source)
             copies: list[TaskRecord] = []
             for rec, new_id in zip(source, new_ids):
@@ -2401,7 +2498,7 @@ def build_app(
                     TaskRecord(
                         id=new_id,
                         created_at=rec.created_at,
-                        updated_at=rec.updated_at,
+                        updated_at=forked_at,
                         status=TaskStatus.SUCCEEDED.value,
                         input_message=input_message,
                         output_message=output_message,
@@ -2478,6 +2575,28 @@ def build_app(
                 "sourceThreadId": thread_id,
                 "turns": len(copies),
             }
+
+        @app.delete("/agui/sessions/{thread_id:path}", status_code=204)
+        async def agui_delete_session(
+            thread_id: str,
+            _auth: Any = Depends(require_bearer_auth),
+        ):
+            # Every task of the session goes, atomically, unless one is
+            # still running or being cancelled: its runtime, run buffer
+            # and sub-agent jobs still refer to it (retention R3/R6).
+            outcome = await asyncio.to_thread(store.delete_context, thread_id)
+            if outcome == "missing":
+                raise A2AHttpError(
+                    status_code=404, code="NOT_FOUND", message="Session not found"
+                )
+            if outcome == "active":
+                raise A2AHttpError(
+                    status_code=409,
+                    code="CONFLICT",
+                    message="session has a running task; cancel it first",
+                )
+            log_event("a2a.agui.session_deleted", thread_id=thread_id)
+            return Response(status_code=204)
 
     shutdown_callback = _shutdown_job_manager
     return app
@@ -2646,6 +2765,61 @@ def _print_pairing_code() -> None:
     )
 
 
+def _run_prune_tasks(args: argparse.Namespace) -> int:
+    """`uaga --prune-tasks`: sweep this listener's task store once.
+
+    Prints counts and the activity range of what was (or, with
+    --dry-run, would be) deleted — never message text. Returns the
+    process exit code.
+    """
+    store = _build_task_store()
+    if not isinstance(store, SQLiteTaskStore):
+        print(
+            _(
+                "[a2a] The task store for this listener keeps tasks in memory "
+                "(UAGENT_TASK_STORE=memory or --port 0); nothing is stored "
+                "to prune."
+            )
+        )
+        return 0
+    days = args.older_than_days or _task_store_retention_days()
+    if days <= 0:
+        print(
+            _(
+                "[a2a] Retention is disabled (UAGENT_TASK_STORE_RETENTION_DAYS=0); "
+                "pass --older-than-days N to prune."
+            ),
+            file=sys.stderr,
+        )
+        return 2
+    result = _sweep_task_store(store, days, trigger="manual", dry_run=args.dry_run)
+    if result is None:  # days > 0 here, so a sweep always runs
+        return 0
+    print(_("[a2a] Task store: %(path)s") % {"path": store.path})
+    print(
+        _(
+            "[a2a] Inactive for more than %(days)d days: %(contexts)d "
+            "conversation(s), %(tasks)d task(s)"
+        )
+        % {"days": days, "contexts": result.contexts, "tasks": result.tasks}
+    )
+    if result.oldest_activity:
+        print(
+            _("[a2a] Last activity between %(oldest)s and %(newest)s")
+            % {
+                "oldest": result.oldest_activity,
+                "newest": result.newest_activity,
+            }
+        )
+    if args.dry_run:
+        print(_("[a2a] Dry run; nothing deleted."))
+        return 0
+    if args.vacuum:
+        store.vacuum()
+        print(_("[a2a] Compacted the database file."))
+    return 0
+
+
 def main(argv: Optional[list[str]] = None) -> None:
     import sys
 
@@ -2724,8 +2898,45 @@ def main(argv: Optional[list[str]] = None) -> None:
         default=False,
         help=_("Capture reviewed conversation and tool content (requires OTel)."),
     )
+    parser.add_argument(
+        "--prune-tasks",
+        action="store_true",
+        default=False,
+        help=_(
+            "Delete stored conversations inactive for the retention period "
+            "from the task store this server would use, then exit "
+            "without serving."
+        ),
+    )
+    parser.add_argument(
+        "--older-than-days",
+        type=int,
+        default=None,
+        help=_(
+            "With --prune-tasks: days of inactivity to prune "
+            "(default: UAGENT_TASK_STORE_RETENTION_DAYS, 30)."
+        ),
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        default=False,
+        help=_("With --prune-tasks: report what would be deleted, delete nothing."),
+    )
+    parser.add_argument(
+        "--vacuum",
+        action="store_true",
+        default=False,
+        help=_("With --prune-tasks: compact the SQLite file afterwards."),
+    )
 
     args = parser.parse_args(argv)
+    if not args.prune_tasks and (
+        args.older_than_days is not None or args.dry_run or args.vacuum
+    ):
+        parser.error(_("--older-than-days, --dry-run and --vacuum need --prune-tasks"))
+    if args.older_than_days is not None and args.older_than_days < 1:
+        parser.error(_("--older-than-days must be at least 1"))
 
     if getattr(args, "otel_enabled", None) is not None:
         from ..runtime.observability.settings import (
@@ -2754,6 +2965,13 @@ def main(argv: Optional[list[str]] = None) -> None:
         os.environ["UAGENT_EMBEDDED"] = "1"
 
     reload_dotenv_custom()
+    if args.prune_tasks:
+        # One-shot maintenance: no provider settings are needed, and the
+        # requested host/port are used as given (no in-use fallback, which
+        # would point at another listener's file while a server runs).
+        os.environ["UAGENT_A2A_HOST"] = str(args.host)
+        os.environ["UAGENT_A2A_PORT"] = str(args.port)
+        raise SystemExit(_run_prune_tasks(args))
     if getattr(args, "computer_use", None) is not None:
         os.environ["UAGENT_COMPUTER_USE"] = "1" if args.computer_use else "0"
     configure_decision_settings(cli_provider=getattr(args, "decision_provider", None))

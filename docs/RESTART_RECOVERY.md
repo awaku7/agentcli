@@ -39,9 +39,34 @@ To keep tasks only in process memory (nothing written to disk; all tasks, conver
 UAGENT_TASK_STORE=memory
 ```
 
-The stored tasks include each turn's user input and agent reply. Old tasks are not pruned automatically yet.
+The stored tasks include each turn's user input and agent reply. Old conversations are deleted automatically; see Retention.
 
 Every server process that uses the same file shares its tasks, and on startup each one marks every unfinished task in that file as interrupted. The per-listener default keeps servers running side by side on one machine apart automatically. An explicit `UAGENT_TASK_STORE_PATH` turns that off: if several servers run at the same time, give each its own path.
+
+## Retention
+
+Stored conversations are deleted after a period without activity, so the file does not grow forever.
+
+- **What goes:** whole conversations (A2A contexts), never part of one. A conversation qualifies when its most recent activity is older than the retention period and none of its tasks is still running or being cancelled. A task without a conversation is judged on its own.
+- **How long:** `UAGENT_TASK_STORE_RETENTION_DAYS`, default `30`. `0` turns automatic deletion off. A value that is not a non-negative integer falls back to 30.
+- **When:** each time the server starts (right after restart recovery) and every 6 hours while it runs. Each sweep logs a `task_store.pruned` event with counts only, never message text.
+- **Safe with concurrent writers:** the check and the deletion happen in one transaction, so a turn that starts or finishes in a conversation during a sweep keeps that conversation, even when another process uses the same file.
+- **Forks** count as new activity: a fork's records take the fork time as their last activity, so forking an old conversation does not get the fork deleted at the next sweep.
+
+Manual cleanup runs once and exits without serving. It uses the task store of the listener given by `--host` / `--port` (or `UAGENT_TASK_STORE_PATH`), exactly as given:
+
+```text
+uaga --prune-tasks --dry-run                 # report what would be deleted
+uaga --prune-tasks                           # delete (retention period)
+uaga --prune-tasks --older-than-days 7       # delete with another period
+uaga --prune-tasks --vacuum                  # delete, then compact the file
+```
+
+Deleted rows leave free space that SQLite reuses for new rows, so the file stops growing; it only shrinks with `--vacuum`, which rewrites the file and blocks writers while it runs.
+
+With the AG-UI endpoint enabled, `DELETE /agui/sessions/{threadId}` deletes one conversation at once (409 while it has a running task).
+
+Deleted tasks are gone for every API: `GET /tasks/{id}` and its checkpoint return 404 afterwards.
 
 ## I18N
 

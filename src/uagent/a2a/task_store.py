@@ -278,6 +278,51 @@ def _latest_by_creation(records: list[TaskRecord], limit: int) -> list[TaskRecor
     return ordered[-limit:]
 
 
+@dataclass
+class PruneResult:
+    """What a retention sweep deleted (or, in a dry run, would delete).
+
+    ``contexts`` counts whole conversations; ``tasks`` counts every
+    deleted task, including tasks that carry no contextId. The two
+    activity bounds span the deleted contexts' and context-less tasks'
+    last activity (None when nothing qualified). Never message text.
+    """
+
+    contexts: int = 0
+    tasks: int = 0
+    oldest_activity: Optional[str] = None
+    newest_activity: Optional[str] = None
+
+
+def _iso_utc(instant: datetime) -> str:
+    """``instant`` in the stores' own timestamp format (see _now_iso)."""
+    return (
+        instant.astimezone(timezone.utc)
+        .isoformat(timespec="microseconds")
+        .replace("+00:00", "Z")
+    )
+
+
+def _prune_result(rows: list[tuple[str, str, str]]) -> PruneResult:
+    """Summarize removed rows given as (context_id or "", updated_at, id)."""
+    oldest = _oldest_instant()
+    last_by_unit: dict[str, tuple[datetime, str]] = {}
+    contexts: set[str] = set()
+    for context_id, updated_at, task_id in rows:
+        unit = f"c:{context_id}" if context_id else f"t:{task_id}"
+        if context_id:
+            contexts.add(context_id)
+        instant = _parse_timestamp(updated_at) or oldest
+        current = last_by_unit.get(unit)
+        if current is None or instant > current[0]:
+            last_by_unit[unit] = (instant, updated_at)
+    result = PruneResult(contexts=len(contexts), tasks=len(rows))
+    if last_by_unit:
+        result.oldest_activity = min(last_by_unit.values(), key=lambda b: b[0])[1]
+        result.newest_activity = max(last_by_unit.values(), key=lambda b: b[0])[1]
+    return result
+
+
 def _by_creation(records: list[TaskRecord]) -> list[TaskRecord]:
     """All ``records``, oldest first, in _latest_by_creation's order."""
     return _latest_by_creation(records, len(records)) if records else []
@@ -535,6 +580,27 @@ class TaskStore(Protocol):
         """
         ...
 
+    def prune_contexts(self, cutoff: datetime, *, dry_run: bool = False) -> PruneResult:
+        """Delete whole contexts whose last activity is before ``cutoff``.
+
+        A context qualifies only when its newest ``updated_at`` is
+        older than ``cutoff`` and none of its tasks is IN_PROGRESS or
+        CANCEL_REQUESTED; then every one of its tasks goes, so a
+        conversation is either complete or gone. A task without a
+        contextId is judged on its own. The check and the deletion are
+        one atomic step, so a turn that starts or finishes meanwhile
+        keeps its context. ``dry_run`` reports without deleting.
+        """
+        ...
+
+    def delete_context(self, context_id: str) -> str:
+        """Delete every task of one context, atomically.
+
+        Returns "deleted", "missing" (no task for it) or "active" (a
+        task is running or being cancelled; nothing is deleted).
+        """
+        ...
+
     def count(self) -> int: ...
 
     def update(self, task_id: str, **kwargs: Any) -> Optional[TaskRecord]: ...
@@ -706,6 +772,57 @@ class InMemoryTaskStore:
             for rec in records:
                 self._tasks[rec.id] = rec
                 self._order.append(rec.id)
+
+    def _remove(self, ids: set[str]) -> None:
+        # Caller holds the lock.
+        for task_id in ids:
+            self._tasks.pop(task_id, None)
+            self._runtimes.pop(task_id, None)
+        self._order = [task_id for task_id in self._order if task_id not in ids]
+
+    def prune_contexts(self, cutoff: datetime, *, dry_run: bool = False) -> PruneResult:
+        oldest = _oldest_instant()
+        with self._lock:
+            # Units of deletion: each context whole, and each task
+            # without a contextId on its own (no conversation to keep).
+            units: dict[str, list[TaskRecord]] = {}
+            for task_id in self._order:
+                rec = self._tasks.get(task_id)
+                if rec is None:
+                    continue
+                context_id = _entry_context_id(rec.input_message)
+                if isinstance(context_id, str) and context_id:
+                    units.setdefault(f"c:{context_id}", []).append(rec)
+                else:
+                    units[f"t:{rec.id}"] = [rec]
+            removed: list[tuple[str, str, str]] = []
+            for unit, records in units.items():
+                if any(rec.status in _ACTIVE_STATUSES for rec in records):
+                    continue
+                last = max(_parse_timestamp(r.updated_at) or oldest for r in records)
+                if last >= cutoff:
+                    continue
+                context_id = unit[2:] if unit.startswith("c:") else ""
+                removed.extend((context_id, r.updated_at, r.id) for r in records)
+            if removed and not dry_run:
+                self._remove({task_id for _c, _u, task_id in removed})
+            return _prune_result(removed)
+
+    def delete_context(self, context_id: str) -> str:
+        if not context_id:
+            return "missing"
+        with self._lock:
+            records = [
+                rec
+                for rec in self._tasks.values()
+                if _entry_context_id(rec.input_message) == context_id
+            ]
+            if not records:
+                return "missing"
+            if any(rec.status in _ACTIVE_STATUSES for rec in records):
+                return "active"
+            self._remove({rec.id for rec in records})
+            return "deleted"
 
     def count(self) -> int:
         with self._lock:
@@ -1136,6 +1253,97 @@ class SQLiteTaskStore:
                 conn.execute("ROLLBACK")
                 raise
             conn.execute("COMMIT")
+
+    # Rows a retention sweep removes: every task of a context whose
+    # newest updated_at is before :cutoff and that has no running or
+    # cancelling task, plus context-less tasks judged on their own.
+    # Timestamps compare as strings here; _now_iso writes a fixed
+    # format, so only second-precision legacy rows within the cutoff's
+    # own second could be misjudged, which is irrelevant at day scale.
+    _PRUNE_CONDITION = (
+        f"(({_SQL_CONTEXT_ID}) IN ("
+        f"SELECT {_SQL_CONTEXT_ID} FROM tasks "
+        f"WHERE typeof({_SQL_CONTEXT_ID}) = 'text' AND {_SQL_CONTEXT_ID} != '' "
+        f"GROUP BY {_SQL_CONTEXT_ID} "
+        "HAVING MAX(updated_at) < :cutoff "
+        "AND SUM(status IN (:running, :cancelling)) = 0)) "
+        f"OR ((typeof({_SQL_CONTEXT_ID}) != 'text' OR {_SQL_CONTEXT_ID} = '') "
+        "AND updated_at < :cutoff AND status NOT IN (:running, :cancelling))"
+    )
+
+    def prune_contexts(self, cutoff: datetime, *, dry_run: bool = False) -> PruneResult:
+        params = {
+            "cutoff": _iso_utc(cutoff),
+            "running": TaskStatus.IN_PROGRESS.value,
+            "cancelling": TaskStatus.CANCEL_REQUESTED.value,
+        }
+        with self._lock, self._connect() as conn:
+            # IMMEDIATE takes the write lock first, so the rows counted
+            # below are exactly the rows deleted, even when another
+            # process writes to the same file meanwhile.
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                rows = conn.execute(
+                    "SELECT id, updated_at, "
+                    f"CASE WHEN typeof({_SQL_CONTEXT_ID}) = 'text' "
+                    f"THEN {_SQL_CONTEXT_ID} END AS context_id "
+                    f"FROM tasks WHERE {self._PRUNE_CONDITION}",
+                    params,
+                ).fetchall()
+                if rows and not dry_run:
+                    conn.execute(
+                        f"DELETE FROM tasks WHERE {self._PRUNE_CONDITION}", params
+                    )
+            except BaseException:
+                conn.execute("ROLLBACK")
+                raise
+            conn.execute("ROLLBACK" if dry_run or not rows else "COMMIT")
+            if not dry_run:
+                for row in rows:
+                    self._runtimes.pop(str(row["id"]), None)
+        return _prune_result(
+            [
+                (str(row["context_id"] or ""), str(row["updated_at"]), str(row["id"]))
+                for row in rows
+            ]
+        )
+
+    def delete_context(self, context_id: str) -> str:
+        if not context_id:
+            return "missing"
+        with self._lock, self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                rows = conn.execute(
+                    f"SELECT id, status FROM tasks WHERE {_SQL_CONTEXT_ID} = ?",
+                    (context_id,),
+                ).fetchall()
+                if not rows:
+                    outcome = "missing"
+                elif any(str(row["status"]) in _ACTIVE_STATUSES for row in rows):
+                    outcome = "active"
+                else:
+                    conn.execute(
+                        f"DELETE FROM tasks WHERE {_SQL_CONTEXT_ID} = ?", (context_id,)
+                    )
+                    outcome = "deleted"
+            except BaseException:
+                conn.execute("ROLLBACK")
+                raise
+            conn.execute("COMMIT" if outcome == "deleted" else "ROLLBACK")
+            if outcome == "deleted":
+                for row in rows:
+                    self._runtimes.pop(str(row["id"]), None)
+            return outcome
+
+    def vacuum(self) -> None:
+        """Rewrite the file to return the space of deleted rows.
+
+        Not part of the TaskStore protocol (memory has nothing to
+        reclaim). Blocks writers while it runs; only on request.
+        """
+        with self._lock, self._connect() as conn:
+            conn.execute("VACUUM")
 
     def count(self) -> int:
         with self._lock, self._connect() as conn:

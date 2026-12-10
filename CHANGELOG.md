@@ -4,9 +4,12 @@
 
 - AG-UI: `GET /agui/sessions` lists sessions (A2A contexts) newest activity first, with turn count, an `active` flag and a preview, and `GET /agui/sessions/{threadId}/messages` returns a session's complete user/assistant history. Both are behind `UAGENT_A2A_AGUI_ENABLED` and bearer auth, and page with `pageSize` / `pageToken`. The SQLite task store gains an index on the contextId for per-context queries.
 - AG-UI: `POST /agui/sessions/{threadId}/fork` copies a session's completed turns (all, or the first `throughTurn`) into a new session that can be resumed independently; the source is left unchanged.
+- A2A: delete stored conversations after 30 days without activity (`UAGENT_TASK_STORE_RETENTION_DAYS`, `0` disables). Whole conversations go, never one with a running task, on server start and every 6 hours. `uaga --prune-tasks [--older-than-days N] [--dry-run] [--vacuum]` runs a sweep once and exits.
+- AG-UI: `DELETE /agui/sessions/{threadId}` deletes a session (409 while a task of it is running).
 
 ### Changed
 
+- AG-UI: a fork's records take the fork time as `updated_at` (`created_at` stays the source turn's), so a new fork counts as recent activity for retention and sorts first in the session list.
 - A2A: store tasks in SQLite by default, so conversation continuation and restart recovery survive a server restart. Each listener gets its own file under `<state dir>/a2a/` (`tasks.sqlite3` for the default `0.0.0.0:8765`, `tasks-<port>.sqlite3` for other ports on `0.0.0.0`, `tasks-<address>-<port>.sqlite3` for other bind addresses), so servers running side by side, including on the same port with different addresses, never mark each other's running tasks as interrupted; an OS-assigned port (`--port 0`) keeps tasks in memory. Set `UAGENT_TASK_STORE=memory` for the previous in-memory behavior, or `UAGENT_TASK_STORE_PATH` to choose the file.
 
 ### Fixed

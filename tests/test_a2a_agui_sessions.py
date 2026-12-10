@@ -360,8 +360,10 @@ def test_fork_rewrites_ids_and_drops_job_reports(monkeypatch) -> None:
     assert "background_jobs_truncated" not in rec.output_message
     assert rec.checkpoint is None
     assert rec.status == SUCCEEDED
-    # Timestamps are the source turn's own.
-    assert (rec.created_at, rec.updated_at) == (_ts(1), _ts(1))
+    # created_at is the source turn's own; updated_at is the fork time
+    # (retention R8), so the fork counts as fresh activity.
+    assert rec.created_at == _ts(1)
+    assert rec.updated_at > "2026-06"
     # The source record is untouched.
     original = store.get("t1")
     assert original.input_message["contextId"] == "S"
@@ -491,6 +493,7 @@ _SESSION_ROUTES = [
     ("GET", "/agui/sessions"),
     ("GET", "/agui/sessions/S/messages"),
     ("POST", "/agui/sessions/S/fork"),
+    ("DELETE", "/agui/sessions/S"),
 ]
 
 
@@ -519,4 +522,80 @@ def test_session_routes_require_the_bearer_token(monkeypatch, method, path) -> N
     authorized = client.request(
         method, path, headers={"Authorization": "Bearer session-test-token"}
     )
-    assert authorized.status_code in (200, 201)
+    assert authorized.status_code in (200, 201, 204)
+
+
+# --- retention interplay (R8) and DELETE /agui/sessions/{threadId} -----
+
+
+def test_a_fresh_fork_of_an_old_conversation_survives_a_sweep(monkeypatch) -> None:
+    # The source turns are from 2026-01-01, far older than 30 days.
+    store = _store(_task("t1", "S", created=1), _task("t2", "S", created=2))
+    client = _serve(monkeypatch, store)
+    fork = client.post("/agui/sessions/S/fork").json()["threadId"]
+
+    server._sweep_task_store(store, 30, trigger="test")
+
+    assert client.get("/agui/sessions/S/messages").status_code == 404
+    assert len(client.get(f"/agui/sessions/{fork}/messages").json()["turns"]) == 2
+    # A fresh fork sorts first: its last activity is the fork time.
+    store.create(_task("x", "OLDER", created=3))
+    assert client.get("/agui/sessions").json()["sessions"][0]["threadId"] == fork
+
+
+def test_delete_session_removes_every_turn(monkeypatch) -> None:
+    store = _store(
+        _task("t1", "S", created=1),
+        _task("t2", "S", created=2, status=FAILED),
+        _task("o", "OTHER", created=3),
+    )
+    client = _serve(monkeypatch, store)
+
+    response = client.delete("/agui/sessions/S")
+
+    assert response.status_code == 204
+    assert response.content == b""
+    assert client.get("/agui/sessions/S/messages").status_code == 404
+    assert [s["threadId"] for s in client.get("/agui/sessions").json()["sessions"]] == [
+        "OTHER"
+    ]
+
+
+def test_delete_session_unknown_is_404(monkeypatch) -> None:
+    client = _serve(monkeypatch, _store(_task("t", "S", created=1)))
+
+    response = client.delete("/agui/sessions/nope")
+
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "NOT_FOUND"
+
+
+def test_delete_session_with_a_running_task_is_409(monkeypatch) -> None:
+    store = _store(
+        _task("t1", "S", created=1),
+        _task("t2", "S", created=2, status=IN_PROGRESS),
+    )
+    client = _serve(monkeypatch, store)
+
+    response = client.delete("/agui/sessions/S")
+
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "CONFLICT"
+    assert len(client.get("/agui/sessions/S/messages").json()["turns"]) == 1
+
+
+def test_delete_session_thread_id_with_a_slash(monkeypatch) -> None:
+    client = _serve(monkeypatch, _store(_task("t", "team/alpha", created=1)))
+
+    assert client.delete("/agui/sessions/team/alpha").status_code == 204
+    assert client.get("/agui/sessions/team/alpha/messages").status_code == 404
+
+
+def test_delete_route_does_not_shadow_the_session_list(monkeypatch) -> None:
+    # DELETE /agui/sessions/{threadId:path} must not catch other methods
+    # or the other session routes.
+    client = _serve(monkeypatch, _store(_task("t", "S", created=1)))
+
+    assert client.get("/agui/sessions").status_code == 200
+    assert client.get("/agui/sessions/S/messages").status_code == 200
+    assert client.post("/agui/sessions/S/fork").status_code == 201
