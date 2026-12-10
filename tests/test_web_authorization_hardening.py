@@ -5,6 +5,7 @@ import hashlib
 import json
 import threading
 
+import pytest
 from fastapi.testclient import TestClient
 
 from uagent.runtime.enterprise_identity import register_directory_group_policy_adapter
@@ -13,6 +14,19 @@ from uagent.runtime.memory_store import MemoryStore
 from uagent.runtime.project_access import ProjectAccessPolicy
 from uagent.web_impl import routes_api
 from uagent.web_impl.app import app
+
+
+@pytest.fixture(autouse=True)
+def _idle_web_process(monkeypatch):
+    """Start every test from an idle process.
+
+    Mutating endpoints such as ``POST /api/tools-enabled`` answer 409 while
+    the process is busy. Depending on which tests ran earlier in the same
+    process (the PR suite is sharded), ``core.status_busy`` or a room worker
+    pool could otherwise be left over, so pin the idle state here.
+    """
+    monkeypatch.setattr(routes_api.core, "status_busy", False, raising=False)
+    monkeypatch.setattr(routes_api.web_manager, "room_worker_pool", None, raising=False)
 
 
 class _Resolver:
