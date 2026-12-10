@@ -22,6 +22,12 @@ the option marked "recommended" is the decision.
   `updated_at` (changes #653).
 - Disk: A — no automatic `VACUUM`; `--vacuum` on request.
 
+**Implemented** in #655 (closes #648). The current behavior is
+documented in `docs/RESTART_RECOVERY.md` (Retention) and
+`src/uagent/docs/DEVELOP.md` (Task store and AG-UI rows); this memo
+records the reasoning. "What exists today" and the implementation
+sketch describe the code as it stood before the work began.
+
 ## Why now
 
 - #649 made SQLite the default task store. Every A2A or AG-UI turn now

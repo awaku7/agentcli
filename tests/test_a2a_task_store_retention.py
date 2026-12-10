@@ -1,6 +1,6 @@
 """Retention sweeps and explicit context deletion in the A2A task store.
 
-Design: docs/unimplemented/A2A_TASK_STORE_RETENTION_DESIGN.md (R1, R3,
+Design: docs/A2A_TASK_STORE_RETENTION_DESIGN.md (R1, R3,
 R7). Every behavior is checked against both store implementations.
 """
 
