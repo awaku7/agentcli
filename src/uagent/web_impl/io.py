@@ -82,7 +82,7 @@ def _web_human_ask_unlocked(room: WebRoom, args: dict[str, Any]) -> str:
         if choices
         else str(message or "")
     )
-    room.human_ask_message = str(message or "")
+    room.human_ask_message = ask_message
     room.human_ask_choices = choices
     room.human_ask_job_id = job_id
     room.human_ask_result = None  # None = no answer yet
@@ -104,7 +104,7 @@ def _web_human_ask_unlocked(room: WebRoom, args: dict[str, Any]) -> str:
     if room.loop:
         payload = {
             "type": "human_ask",
-            "message": str(message or ""),
+            "message": ask_message,
             "is_password": is_password,
             "choices": choices,
         }
