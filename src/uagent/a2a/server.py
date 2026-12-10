@@ -162,26 +162,65 @@ def _task_store_port() -> int | None:
         return None
 
 
-def _default_task_store_path(port: int | None) -> str | None:
-    """Default SQLite file for a server on ``port``; None for no file.
+_DEFAULT_A2A_HOST = "0.0.0.0"
 
-    Each port gets its own file, because a server marks every
-    unfinished task in its file as interrupted when it starts: two
-    servers sharing one file would fail each other's running tasks.
-    The default port (and an unknown port) keeps the original name
-    ``tasks.sqlite3`` so existing data stays where it was. An
-    OS-assigned port (0 or less) changes on every start, so there is
-    no stable file to reuse: None, and the caller keeps tasks in
-    memory.
+
+def _task_store_host() -> str | None:
+    """The bind address this server listens on, as main() synced it.
+
+    Normalized for comparison (trimmed, lower-case, IPv6 brackets
+    removed). None when missing or the default wildcard address.
+    """
+    raw = (env_get("UAGENT_A2A_HOST", "") or "").strip().strip("[]").lower()
+    if not raw or raw == _DEFAULT_A2A_HOST:
+        return None
+    return raw
+
+
+def _task_store_host_label(host: str) -> str:
+    """A file-name-safe label that stays unique per address.
+
+    Characters outside ``[a-z0-9.-]`` (e.g. the colons of an IPv6
+    address) become ``_``; when anything was replaced, a short hash
+    of the address is appended so two addresses that differ only in
+    replaced characters still get different files.
+    """
+    import hashlib
+
+    label = re.sub(r"[^a-z0-9.-]", "_", host)
+    if label != host:
+        digest = hashlib.sha256(host.encode("utf-8")).hexdigest()[:8]
+        label = f"{label}-{digest}"
+    return label
+
+
+def _default_task_store_path(port: int | None, host: str | None = None) -> str | None:
+    """Default SQLite file for a server on ``host``:``port``; None for no file.
+
+    Each listener (bind address and port) gets its own file, because
+    a server marks every unfinished task in its file as interrupted
+    when it starts: two servers sharing one file would fail each
+    other's running tasks. Two servers can share a port when they
+    bind different addresses (e.g. 127.0.0.1 and 127.0.0.2), so the
+    port alone is not enough. On the default wildcard address the
+    default port (and an unknown port) keeps the original name
+    ``tasks.sqlite3`` so existing data stays where it was, and other
+    ports use ``tasks-<port>.sqlite3``; any other address uses
+    ``tasks-<address>-<port>.sqlite3``. An OS-assigned port (0 or
+    less) changes on every start, so there is no stable file to
+    reuse: None, and the caller keeps tasks in memory.
     """
     from ..utils.paths import get_state_dir
 
     base = get_state_dir() / "a2a"
-    if port is None or port == _DEFAULT_A2A_PORT:
-        return str(base / "tasks.sqlite3")
-    if port <= 0:
+    if port is not None and port <= 0:
         return None
-    return str(base / f"tasks-{port}.sqlite3")
+    if host is None:
+        if port is None or port == _DEFAULT_A2A_PORT:
+            return str(base / "tasks.sqlite3")
+        return str(base / f"tasks-{port}.sqlite3")
+    effective_port = _DEFAULT_A2A_PORT if port is None else port
+    return str(base / f"tasks-{_task_store_host_label(host)}-{effective_port}.sqlite3")
 
 
 def _build_task_store() -> InMemoryTaskStore | SQLiteTaskStore:
@@ -193,7 +232,7 @@ def _build_task_store() -> InMemoryTaskStore | SQLiteTaskStore:
         path = env_get("UAGENT_TASK_STORE_PATH", "") or ""
         if not path:
             port = _task_store_port()
-            default_path = _default_task_store_path(port)
+            default_path = _default_task_store_path(port, _task_store_host())
             if default_path is None:
                 log_event(
                     "a2a.task_store.memory_for_ephemeral_port",

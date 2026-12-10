@@ -1,14 +1,15 @@
 # Restart Recovery
 
-The A2A server stores tasks in SQLite by default, in one file per listening port under `<state dir>/a2a/` (the state dir is `~/.uag` unless `UAGENT_STATE_DIR` overrides it). The directory is created on first start.
+The A2A server stores tasks in SQLite by default, in one file per listener (bind address and port) under `<state dir>/a2a/` (the state dir is `~/.uag` unless `UAGENT_STATE_DIR` overrides it). The directory is created on first start.
 
-| Port the server listens on | Default file |
+| The server listens on | Default file |
 | --- | --- |
-| 8765 (the default port) | `tasks.sqlite3` |
-| Any other port, e.g. 8766 | `tasks-8766.sqlite3` |
-| 0 (OS-assigned, changes on every start) | none: tasks stay in memory |
+| `0.0.0.0` (the default address), port 8765 (the default port) | `tasks.sqlite3` |
+| `0.0.0.0`, any other port, e.g. 8766 | `tasks-8766.sqlite3` |
+| Any other address, e.g. `127.0.0.1` port 8765 | `tasks-127.0.0.1-8765.sqlite3` |
+| Port 0 (OS-assigned, changes on every start), any address | none: tasks stay in memory |
 
-The port is the one the server actually binds: when the requested port is in use and the server moves to the next free one, it also uses that port's file. A server restarted on the same port finds its earlier tasks again.
+The address and port are the ones the server actually binds: when the requested port is in use and the server moves to the next free one, it also uses that port's file. Two servers on the same port but different addresses (e.g. `127.0.0.1` and `127.0.0.2`) get different files. A server restarted on the same address and port finds its earlier tasks again. The address is compared as written (lower-cased, IPv6 brackets removed), so `localhost` and `127.0.0.1` are different files; characters that are not file-name safe, such as IPv6 colons, are replaced and a short hash of the address is appended.
 
 When the A2A server starts with a persistent SQLite TaskStore, tasks left in `IN_PROGRESS` or `CANCEL_REQUESTED` are detected and marked `FAILED` with the stable error code `TASK_INTERRUPTED_BY_RESTART`.
 
@@ -40,7 +41,7 @@ UAGENT_TASK_STORE=memory
 
 The stored tasks include each turn's user input and agent reply. Old tasks are not pruned automatically yet.
 
-Every server process that uses the same file shares its tasks, and on startup each one marks every unfinished task in that file as interrupted. The per-port default keeps servers running side by side on one machine apart automatically. An explicit `UAGENT_TASK_STORE_PATH` turns that off: if several servers run at the same time, give each its own path.
+Every server process that uses the same file shares its tasks, and on startup each one marks every unfinished task in that file as interrupted. The per-listener default keeps servers running side by side on one machine apart automatically. An explicit `UAGENT_TASK_STORE_PATH` turns that off: if several servers run at the same time, give each its own path.
 
 ## I18N
 

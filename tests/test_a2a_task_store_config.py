@@ -16,11 +16,13 @@ def _state_a2a_dir() -> Path:
 
 @pytest.fixture()
 def default_sqlite_env(monkeypatch):
-    # main() writes UAGENT_A2A_PORT straight into os.environ, so another
-    # test may have left one behind: every test here sets it explicitly.
+    # main() writes UAGENT_A2A_HOST / UAGENT_A2A_PORT straight into
+    # os.environ, so another test may have left them behind: every test
+    # here sets them explicitly.
     monkeypatch.delenv("UAGENT_TASK_STORE", raising=False)
     monkeypatch.delenv("UAGENT_TASK_STORE_PATH", raising=False)
     monkeypatch.delenv("UAGENT_A2A_PORT", raising=False)
+    monkeypatch.delenv("UAGENT_A2A_HOST", raising=False)
     return monkeypatch
 
 
@@ -77,6 +79,56 @@ def test_task_store_servers_on_two_ports_do_not_recover_each_other(
     rec = running.get("live-task")
     assert rec is not None
     assert rec.status == TaskStatus.IN_PROGRESS.value
+
+
+@pytest.mark.parametrize("host", ["0.0.0.0", " 0.0.0.0 ", ""])
+def test_task_store_wildcard_host_keeps_port_only_names(
+    default_sqlite_env, host
+) -> None:
+    default_sqlite_env.setenv("UAGENT_A2A_HOST", host)
+    default_sqlite_env.setenv("UAGENT_A2A_PORT", "8765")
+    first = _build_task_store()
+    default_sqlite_env.setenv("UAGENT_A2A_PORT", "8766")
+    second = _build_task_store()
+    assert Path(first.path) == _state_a2a_dir() / "tasks.sqlite3"
+    assert Path(second.path) == _state_a2a_dir() / "tasks-8766.sqlite3"
+
+
+def test_task_store_same_port_different_hosts_get_separate_files(
+    default_sqlite_env,
+) -> None:
+    # Two servers can bind the same port on different addresses
+    # (127.0.0.1 and 127.0.0.2); they must not share a file, or the
+    # second one's startup recovery fails the first one's running task.
+    from uagent.a2a.task_store import TaskRecord, TaskStatus
+
+    default_sqlite_env.setenv("UAGENT_A2A_PORT", "8765")
+    default_sqlite_env.setenv("UAGENT_A2A_HOST", "127.0.0.1")
+    running = _build_task_store()
+    running.create(TaskRecord(id="live-task"))
+    default_sqlite_env.setenv("UAGENT_A2A_HOST", "127.0.0.2")
+    starting = _build_task_store()
+    assert Path(running.path) == _state_a2a_dir() / "tasks-127.0.0.1-8765.sqlite3"
+    assert Path(starting.path) == _state_a2a_dir() / "tasks-127.0.0.2-8765.sqlite3"
+    assert starting.recover_incomplete() == []
+    rec = running.get("live-task")
+    assert rec is not None
+    assert rec.status == TaskStatus.IN_PROGRESS.value
+
+
+def test_task_store_host_label_is_file_safe_and_unique(default_sqlite_env) -> None:
+    # IPv6 colons are not file-name safe; replacing them must not make
+    # two different addresses collide.
+    default_sqlite_env.setenv("UAGENT_A2A_PORT", "9000")
+    names = set()
+    for host in ("::1", "[::1]", "__1", "LOCALHOST", "localhost"):
+        default_sqlite_env.setenv("UAGENT_A2A_HOST", host)
+        name = Path(_build_task_store().path).name
+        assert ":" not in name and "[" not in name
+        names.add(name)
+    # "::1" and "[::1]" are the same address; so are the two spellings
+    # of localhost. "__1" is a different (if odd) host name.
+    assert len(names) == 3
 
 
 @pytest.mark.parametrize("port", ["0", "-1"])
