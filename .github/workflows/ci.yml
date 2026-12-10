@@ -84,7 +84,8 @@ jobs:
               # Markdown used as prompts, skills, or fixtures still needs tests.
               return (
                   path in {"AGENTS.md", "tests/README.md"}
-                  or ("/" not in path and path.startswith("README") and path.endswith(".md"))
+                  or ("/" not in path and path.startswith(("README", "CHANGELOG"))
+                      and path.endswith(".md"))
                   or (path.startswith("docs/") and path.endswith(".md"))
                   or (path.startswith("src/uagent/docs/") and path.endswith(".md"))
               )
@@ -222,7 +223,38 @@ jobs:
           # Keep this map explicit and conservative. If production code changes
           # without a reviewed mapping, run the full suite rather than silently
           # skipping tests.
+          # Tests that import the A2A server or its task store. task_store.py is
+          # only imported by server.py, so both map to the same set.
+          a2a_server_tests = [
+              "tests/test_a2a_advertise.py",
+              "tests/test_a2a_agui.py",
+              "tests/test_a2a_agui_agents.py",
+              "tests/test_a2a_agui_hook_events.py",
+              "tests/test_a2a_agui_hooks.py",
+              "tests/test_a2a_agui_permission_modes.py",
+              "tests/test_a2a_agui_run_options.py",
+              "tests/test_a2a_agui_schema.py",
+              "tests/test_a2a_agui_stop_hook.py",
+              "tests/test_a2a_agui_tools.py",
+              "tests/test_a2a_context_continuation.py",
+              "tests/test_a2a_credential_store.py",
+              "tests/test_a2a_discovery.py",
+              "tests/test_a2a_observability_cli.py",
+              "tests/test_a2a_pairing.py",
+              "tests/test_a2a_servers_discovery.py",
+              "tests/test_a2a_sub_agent_jobs.py",
+              "tests/test_a2a_task_store.py",
+              "tests/test_a2a_task_store_config.py",
+              "tests/test_fastapi_telemetry_compat.py",
+              "tests/test_local_messaging_tool.py",
+              "tests/test_observability_phase3_a2a.py",
+              "tests/test_secrets_lazy_backend.py",
+              "tests/test_sqlite_task_store.py",
+          ]
+
           source_tests = {
+              "src/uagent/a2a/server.py": a2a_server_tests,
+              "src/uagent/a2a/task_store.py": a2a_server_tests,
               "src/uagent/cli_impl/main.py": [
                   "tests/test_nostr_remote_interrupt.py",
                   "tests/test_nostr_remote_status.py",
@@ -265,7 +297,8 @@ jobs:
           def documentation(path):
               return (
                   path in {"AGENTS.md", "tests/README.md"}
-                  or ("/" not in path and path.startswith("README") and path.endswith(".md"))
+                  or ("/" not in path and path.startswith(("README", "CHANGELOG"))
+                      and path.endswith(".md"))
                   or (path.startswith("docs/") and path.endswith(".md"))
                   or (path.startswith("src/uagent/docs/") and path.endswith(".md"))
               )
