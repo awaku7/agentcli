@@ -2,6 +2,7 @@
 
 ### Changed
 
+- Skills: the skill message now says where the skill's supporting files are and to read them with `skills_read_file` only when needed. `skills_read_file` returns a line range (`start_line` / `max_lines`, 500 lines by default) with `total_lines` and `next_start_line` to continue, instead of the whole file. Listing skills reads each SKILL.md only up to the end of its frontmatter.
 - `:skills`: the confirmation now lists the hooks the skill registers (with the command, HTTP target or MCP tool each runs), warns when any of them executes something, and shows the skill's validation errors and warnings. If SKILL.md's hooks change between the confirmation and the load, the activation is undone and cancelled.
 
 ## [0.8.15] - 2026-12-11

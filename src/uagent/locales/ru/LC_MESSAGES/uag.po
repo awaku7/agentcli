@@ -5725,3 +5725,12 @@ msgstr "Проблемы проверки, найденные в этом нав
 #, python-format
 msgid "[skills] Cancelled: the hooks of %(name)s changed after confirmation. Run :skills again to review them."
 msgstr "[skills] Отменено: хуки %(name)s изменились после подтверждения. Запустите :skills ещё раз, чтобы проверить их."
+
+#: src/uagent/util_message.py
+#, python-format
+msgid ""
+"[Skill files]\n"
+"Other files of this skill (for example references/, scripts/, assets/) are under %(skill_dir)s. Read one only when the skill needs it, with `skills_read_file` (skill_dir=%(skill_dir)s, relative_path relative to that directory). It returns up to 500 lines per call; pass start_line=next_start_line to read on.\n"
+msgstr ""
+"[Файлы навыка]\n"
+"Другие файлы этого навыка (например, references/, scripts/, assets/) находятся в %(skill_dir)s. Читайте файл только тогда, когда он нужен навыку, с помощью `skills_read_file` (skill_dir=%(skill_dir)s, relative_path относительно этого каталога). За один вызов возвращается до 500 строк; чтобы читать дальше, передайте start_line=next_start_line.\n"

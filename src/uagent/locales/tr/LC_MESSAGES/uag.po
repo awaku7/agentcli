@@ -5678,3 +5678,12 @@ msgstr "Bu beceride bulunan doğrulama sorunları:"
 #, python-format
 msgid "[skills] Cancelled: the hooks of %(name)s changed after confirmation. Run :skills again to review them."
 msgstr "[skills] İptal edildi: %(name)s hook'ları onaydan sonra değişti. İncelemek için :skills komutunu yeniden çalıştırın."
+
+#: src/uagent/util_message.py
+#, python-format
+msgid ""
+"[Skill files]\n"
+"Other files of this skill (for example references/, scripts/, assets/) are under %(skill_dir)s. Read one only when the skill needs it, with `skills_read_file` (skill_dir=%(skill_dir)s, relative_path relative to that directory). It returns up to 500 lines per call; pass start_line=next_start_line to read on.\n"
+msgstr ""
+"[Beceri dosyaları]\n"
+"Bu becerinin diğer dosyaları (örneğin references/, scripts/, assets/) %(skill_dir)s altındadır. Bir dosyayı yalnızca beceri ona ihtiyaç duyduğunda `skills_read_file` ile okuyun (skill_dir=%(skill_dir)s, relative_path o dizine göre). Her çağrıda en fazla 500 satır döndürür; okumaya devam etmek için start_line=next_start_line verin.\n"

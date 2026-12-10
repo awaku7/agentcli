@@ -5450,3 +5450,12 @@ msgstr "이 스킬에서 발견된 검증 문제:"
 #, python-format
 msgid "[skills] Cancelled: the hooks of %(name)s changed after confirmation. Run :skills again to review them."
 msgstr "[skills] 취소됨: 확인 후 %(name)s의 훅이 변경되었습니다. 확인하려면 :skills를 다시 실행하세요."
+
+#: src/uagent/util_message.py
+#, python-format
+msgid ""
+"[Skill files]\n"
+"Other files of this skill (for example references/, scripts/, assets/) are under %(skill_dir)s. Read one only when the skill needs it, with `skills_read_file` (skill_dir=%(skill_dir)s, relative_path relative to that directory). It returns up to 500 lines per call; pass start_line=next_start_line to read on.\n"
+msgstr ""
+"[스킬 파일]\n"
+"이 스킬의 다른 파일(예: references/, scripts/, assets/)은 %(skill_dir)s 아래에 있습니다. 스킬에 필요할 때만 `skills_read_file`로 파일을 읽으세요(skill_dir=%(skill_dir)s, relative_path는 그 디렉터리 기준 상대 경로). 호출당 최대 500줄을 반환하며, 이어 읽으려면 start_line=next_start_line을 전달하세요.\n"

@@ -20,6 +20,13 @@ from .agent_skills_shared import (
 
 STATUS_LABEL = "tool:skills_read_file"
 
+# One call returns at most this many lines (``max_lines`` default) and
+# never more than ``_MAX_RETURN_CHARS`` characters, so a single large
+# reference cannot fill the context; ``next_start_line`` continues.
+DEFAULT_MAX_LINES = 500
+_MAX_LINES_LIMIT = 5000
+_MAX_RETURN_CHARS = 60_000
+
 TOOL_SPEC: dict[str, Any] = {
     "type": "function",
     "tool_level": 1,
@@ -30,7 +37,7 @@ TOOL_SPEC: dict[str, Any] = {
         "name": "skills_read_file",
         "description": _(
             "tool.description",
-            default="Safely reads a file under a skill directory using a relative path. Path traversal is blocked.",
+            default="Safely reads a text file under a skill directory using a relative path, a range of lines at a time (start_line / max_lines; 500 lines by default). The result reports total_lines and next_start_line to continue. Path traversal is blocked.",
         ),
         "x_search_terms": _(
             "x_search_terms",
@@ -66,6 +73,22 @@ TOOL_SPEC: dict[str, Any] = {
                         "param.relative_path.description",
                         default="The relative path from the skill root (e.g., references/REFERENCE.md).",
                     ),
+                },
+                "start_line": {
+                    "type": "integer",
+                    "description": _(
+                        "param.start_line.description",
+                        default="First line to return, counting from 1 (default: 1).",
+                    ),
+                    "default": 1,
+                },
+                "max_lines": {
+                    "type": "integer",
+                    "description": _(
+                        "param.max_lines.description",
+                        default="Maximum number of lines to return (default: 500, at most 5000).",
+                    ),
+                    "default": DEFAULT_MAX_LINES,
                 },
                 "maxb": {
                     "type": "integer",
@@ -122,6 +145,39 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             status="invalid_args",
         )
 
+    start_line = args.get("start_line", 1)
+    max_lines = args.get("max_lines", DEFAULT_MAX_LINES)
+    if start_line is None:
+        start_line = 1
+    if max_lines is None:
+        max_lines = DEFAULT_MAX_LINES
+    if (
+        isinstance(start_line, bool)
+        or not isinstance(start_line, int)
+        or start_line < 1
+    ):
+        return make_std_response(
+            False,
+            _(
+                "err.start_line_positive",
+                default="[tool error] start_line must be an integer of 1 or more",
+            ),
+            status="invalid_args",
+        )
+    if (
+        isinstance(max_lines, bool)
+        or not isinstance(max_lines, int)
+        or not 1 <= max_lines <= _MAX_LINES_LIMIT
+    ):
+        return make_std_response(
+            False,
+            _(
+                "err.max_lines_range",
+                default="[tool error] max_lines must be an integer from 1 to 5000",
+            ),
+            status="invalid_args",
+        )
+
     skill_dir = skill_dir.strip()
     relative_path = relative_path.strip()
 
@@ -173,8 +229,53 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
 
     content = _read_text_file(resolved, max_bytes=max_bytes)
     return json.dumps(
-        {"ok": True, "path": resolved, "content": content}, ensure_ascii=False, indent=2
+        _select_lines(resolved, content, start_line=start_line, max_lines=max_lines),
+        ensure_ascii=False,
+        indent=2,
     )
+
+
+def _select_lines(
+    path: str, content: str, *, start_line: int, max_lines: int
+) -> dict[str, Any]:
+    """The requested line range of ``content`` plus what is needed to go on.
+
+    ``end_line`` is the last line returned (``start_line - 1`` when the
+    start is past the end). A line longer than the character budget is
+    cut; ``line_truncated`` says so and the next call starts after it.
+    """
+    lines = content.splitlines(keepends=True)
+    total = len(lines)
+    picked: list[str] = []
+    used = 0
+    line_truncated = False
+    index = start_line - 1
+    while index < total and len(picked) < max_lines:
+        line = lines[index]
+        if used + len(line) > _MAX_RETURN_CHARS:
+            if not picked:
+                picked.append(line[:_MAX_RETURN_CHARS])
+                line_truncated = True
+                index += 1
+            break
+        picked.append(line)
+        used += len(line)
+        index += 1
+    end_line = start_line - 1 + len(picked)
+    result: dict[str, Any] = {
+        "ok": True,
+        "path": path,
+        "content": "".join(picked),
+        "start_line": start_line,
+        "end_line": end_line,
+        "total_lines": total,
+        "has_more": end_line < total,
+    }
+    if end_line < total:
+        result["next_start_line"] = end_line + 1
+    if line_truncated:
+        result["line_truncated"] = True
+    return result
 
 
 def run_tool(args: dict[str, Any]) -> str:

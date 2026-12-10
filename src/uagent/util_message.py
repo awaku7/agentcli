@@ -214,6 +214,16 @@ def _format_skill_system_content(
         "If the skill contains tasks, continue until they are complete.\n"
         "Use tools as needed.\n"
     )
+    if path:
+        # Supporting files are not loaded up front (progressive
+        # disclosure); say where they are and how to read them.
+        exec_instructions += "\n" + _(
+            "[Skill files]\n"
+            "Other files of this skill (for example references/, scripts/, assets/) are under %(skill_dir)s. "
+            "Read one only when the skill needs it, with `skills_read_file` "
+            "(skill_dir=%(skill_dir)s, relative_path relative to that directory). "
+            "It returns up to 500 lines per call; pass start_line=next_start_line to read on.\n"
+        ) % {"skill_dir": os.path.abspath(path)}
     if include_finish_skill:
         exec_instructions += _(
             "When finished, always call `finish_skill` if available.\n"

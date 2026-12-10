@@ -5592,3 +5592,12 @@ msgstr "مشکلات اعتبارسنجی یافت‌شده در این مهار
 #, python-format
 msgid "[skills] Cancelled: the hooks of %(name)s changed after confirmation. Run :skills again to review them."
 msgstr "[skills] لغو شد: هوک‌های %(name)s پس از تأیید تغییر کردند. برای بررسی آن‌ها دوباره ‎:skills را اجرا کنید."
+
+#: src/uagent/util_message.py
+#, python-format
+msgid ""
+"[Skill files]\n"
+"Other files of this skill (for example references/, scripts/, assets/) are under %(skill_dir)s. Read one only when the skill needs it, with `skills_read_file` (skill_dir=%(skill_dir)s, relative_path relative to that directory). It returns up to 500 lines per call; pass start_line=next_start_line to read on.\n"
+msgstr ""
+"[فایل‌های مهارت]\n"
+"فایل‌های دیگر این مهارت (برای نمونه references/، scripts/، assets/) در %(skill_dir)s هستند. فایل را فقط وقتی مهارت به آن نیاز دارد با `skills_read_file` بخوانید (skill_dir=%(skill_dir)s و relative_path نسبت به همان پوشه). در هر فراخوانی تا ۵۰۰ خط برمی‌گرداند؛ برای ادامه، start_line=next_start_line را بدهید.\n"

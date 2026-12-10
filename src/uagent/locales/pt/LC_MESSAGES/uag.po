@@ -5686,3 +5686,12 @@ msgstr "Problemas de validação encontrados nesta skill:"
 #, python-format
 msgid "[skills] Cancelled: the hooks of %(name)s changed after confirmation. Run :skills again to review them."
 msgstr "[skills] Cancelado: os hooks de %(name)s mudaram após a confirmação. Execute :skills novamente para os rever."
+
+#: src/uagent/util_message.py
+#, python-format
+msgid ""
+"[Skill files]\n"
+"Other files of this skill (for example references/, scripts/, assets/) are under %(skill_dir)s. Read one only when the skill needs it, with `skills_read_file` (skill_dir=%(skill_dir)s, relative_path relative to that directory). It returns up to 500 lines per call; pass start_line=next_start_line to read on.\n"
+msgstr ""
+"[Ficheiros da skill]\n"
+"Os outros ficheiros desta skill (por exemplo references/, scripts/, assets/) estão em %(skill_dir)s. Leia um ficheiro apenas quando a skill precisar dele, com `skills_read_file` (skill_dir=%(skill_dir)s, relative_path relativo a essa pasta). Devolve até 500 linhas por chamada; passe start_line=next_start_line para continuar a ler.\n"

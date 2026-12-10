@@ -5507,3 +5507,12 @@ msgstr "Masalah validasi yang ditemukan pada skill ini:"
 #, python-format
 msgid "[skills] Cancelled: the hooks of %(name)s changed after confirmation. Run :skills again to review them."
 msgstr "[skills] Dibatalkan: hook %(name)s berubah setelah konfirmasi. Jalankan :skills lagi untuk meninjaunya."
+
+#: src/uagent/util_message.py
+#, python-format
+msgid ""
+"[Skill files]\n"
+"Other files of this skill (for example references/, scripts/, assets/) are under %(skill_dir)s. Read one only when the skill needs it, with `skills_read_file` (skill_dir=%(skill_dir)s, relative_path relative to that directory). It returns up to 500 lines per call; pass start_line=next_start_line to read on.\n"
+msgstr ""
+"[File skill]\n"
+"File lain dari skill ini (misalnya references/, scripts/, assets/) ada di bawah %(skill_dir)s. Baca file hanya saat skill membutuhkannya, dengan `skills_read_file` (skill_dir=%(skill_dir)s, relative_path relatif terhadap direktori itu). Alat ini mengembalikan hingga 500 baris per panggilan; berikan start_line=next_start_line untuk melanjutkan.\n"

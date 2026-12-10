@@ -280,11 +280,62 @@ def load_skill_doc(skill_dir: str) -> SkillDoc:
     return SkillDoc(path=skill_dir, frontmatter=fm, body_markdown=body)
 
 
-def load_skill_frontmatter_only(skill_dir: str) -> dict[str, Any]:
-    """Load only YAML frontmatter from SKILL.md (progressive disclosure)."""
+def _read_frontmatter_text(path: str, max_bytes: int) -> str:
+    """SKILL.md up to its closing frontmatter delimiter (not the body).
 
-    text = read_skill_md(skill_dir)
-    fm_text, _ = split_frontmatter(text)
+    Keeps ``_read_text_file``'s size limit (checked on the file size) and
+    decoding, but stops reading at the closing ``---``; when the file does
+    not start with a delimiter it stops at the first non-empty line, and
+    ``split_frontmatter`` then reports the missing frontmatter as before.
+    """
+    if os.path.getsize(path) > max_bytes:
+        raise ValueError(
+            _(
+                "err.file_too_large",
+                default="File too large to read safely: {path} (>{max_bytes} bytes)",
+            ).format(path=path, max_bytes=max_bytes)
+        )
+    chunks: list[bytes] = []
+    opened = False
+    read = 0
+    with open(path, "rb") as f:
+        for raw in f:
+            read += len(raw)
+            if read > max_bytes:
+                break
+            chunks.append(raw)
+            stripped = raw.decode("utf-8", errors="replace").strip()
+            if not opened:
+                if not stripped:
+                    continue
+                if stripped != _FRONTMATTER_DELIM:
+                    break
+                opened = True
+            elif stripped == _FRONTMATTER_DELIM:
+                break
+    data = b"".join(chunks)
+    try:
+        return _sanitize_for_json(data).decode("utf-8")
+    except UnicodeDecodeError:
+        return _sanitize_for_json(data).decode("utf-8", errors="replace")
+
+
+def load_skill_frontmatter_only(skill_dir: str) -> dict[str, Any]:
+    """Load only YAML frontmatter from SKILL.md (progressive disclosure).
+
+    Reads up to the closing ``---`` only, so listing many skills does not
+    read their bodies.
+    """
+
+    path = skill_md_path(skill_dir)
+    if not os.path.isfile(path):
+        raise FileNotFoundError(
+            _("err.skill_md_not_found", default="{filename} not found: {path}").format(
+                filename=SKILL_MD_FILENAME, path=path
+            )
+        )
+    text = _read_frontmatter_text(path, DEFAULT_MAX_SKILL_MD_BYTES)
+    fm_text, _body = split_frontmatter(text)
     return parse_frontmatter_yaml(fm_text)
 
 

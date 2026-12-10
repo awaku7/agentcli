@@ -997,6 +997,8 @@ See `TOOL_FLOW.md` for full details.
 
 - `:skills` injects the selected skill as a dedicated `[SKILL] ...` system message.
 - Skill messages are persisted to the session log and restored on reload.
+- Supporting files are not loaded up front. The skill message ends with a `[Skill files]` note giving the skill directory and telling the model to read a file only when needed with `skills_read_file`. That tool returns a line range (`start_line` from 1, `max_lines` default 500, at most 5000; never more than 60,000 characters, cutting an oversized single line with `line_truncated`) and reports `start_line` / `end_line` / `total_lines` / `has_more` / `next_start_line`. The `maxb` file-size limit is unchanged.
+- `load_skill_frontmatter_only` (used when listing skills) reads SKILL.md only up to the closing `---`; the 2 MB size limit is still checked on the file size.
 - `:skills status` shows active skill messages; `:skills clear` removes them.
 - Keep skill instructions separate from the base `SYSTEM_PROMPT`.
 - Active skills are tracked per skill in `tools/skill_history.py`, keyed by (owner, frontmatter `name`) — the name falling back to the skill directory path. Each record holds the tools that skill pinned, so finishing one skill releases only its own messages and pins; a tool pinned by several skills stays pinned until the last of them finishes. `finish_skill` without a `skill` argument finishes all of the current owner's active skills (the historical behavior); with `skill` (a name or directory path) it finishes only that one.
