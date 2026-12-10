@@ -79,6 +79,7 @@ def build_provider_runtime_registry(
     options: Mapping[str, Any] | None = None,
     capability_resolver: CapabilityResolverPort | None = None,
     transport_selection: RoundTransportSelection | None = None,
+    core: Any = None,
 ) -> ProviderRuntimeRegistry:
     """Build a registry for one migrated provider family.
 
@@ -114,6 +115,7 @@ def build_provider_runtime_registry(
             streaming=streaming,
             options=options,
             capability_resolver=capability_resolver,
+            core=core,
         )
     elif provider_key == "pfn":
         runtime = PfnProviderRuntime(

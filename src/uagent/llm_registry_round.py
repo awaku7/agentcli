@@ -360,6 +360,7 @@ def _try_registry_simple_chat_round(
             transport=transport,
             streaming=stream_responses,
             transport_selection=transport_selection,
+            core=core,
             options=options,
         )
         foundry_progress_observer: Any = None
@@ -439,6 +440,7 @@ def _try_registry_simple_chat_round(
                     transport=transport,
                     streaming=stream_responses,
                     transport_selection=transport_selection,
+                    core=core,
                     options=retry_options,
                 )
                 result = (

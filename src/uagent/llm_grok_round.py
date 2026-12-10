@@ -162,11 +162,25 @@ def _call_grok_round(
         parse_xai_response,
         parse_xai_stream,
     )
+    from .providers.xai_compaction import (
+        discard_item,
+        merge_usage,
+        prepare_xai_messages,
+    )
+
+    prepared = None
 
     while True:
         try:
             # --- Build messages and tools ---
-            instructions_str, xai_msgs = build_xai_messages(call_messages)
+            prepared = prepare_xai_messages(
+                call_messages,
+                core=core,
+                client=client,
+                model=depname,
+                build=build_xai_messages,
+            )
+            xai_msgs = prepared.messages
             req_tools = build_xai_tools(
                 send_tools_this_round, call_messages=call_messages, core=core
             )
@@ -279,6 +293,7 @@ def _call_grok_round(
 
             # --- Call API via xai_sdk ---
             # Create a new chat instance each round (simpler than reusing chat objects)
+            usage_before = getattr(core, "_last_responses_usage", None)
             chat = client.chat.create(**create_kwargs)
 
             if stream_responses:
@@ -317,10 +332,29 @@ def _call_grok_round(
             # (check_mgmt_tool_loop). Do not count here to avoid double-counting
             # when Grok loads several tools in parallel.
 
+            # Fold the compaction call's usage into this round's usage
+            # (only when the round recorded fresh usage).
+            usage_after = getattr(core, "_last_responses_usage", None)
+            if (
+                prepared.usage
+                and isinstance(usage_after, dict)
+                and usage_after is not usage_before
+            ):
+                try:
+                    core._last_responses_usage = merge_usage(
+                        usage_after, prepared.usage
+                    )
+                except (AttributeError, TypeError):
+                    pass
+
             # Break out of retry loop on success
             break
 
         except Exception as e:
+            if prepared is not None and prepared.compaction_active:
+                # The API may have rejected the compaction item; a retry
+                # sends the full history instead.
+                discard_item(core)
             # gRPC errors from xai_sdk
             import grpc
 
