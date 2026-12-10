@@ -127,13 +127,37 @@ def is_server_side_compaction_enabled(
     *,
     use_responses_api: bool,
     compact_threshold: int,
+    model: str | None = None,
 ) -> bool:
-    """Whether this request will actually delegate compaction to the server."""
-    return bool(
+    """Whether this request will actually delegate compaction to the server.
+
+    The provider table says whether UAG's transport for the provider
+    sends ``context_management`` compaction at all; only those
+    providers can compact on the server. Within them, llmcapa decides
+    per model when it knows the model (its ``server_compaction_forms``
+    must contain ``"threshold"``, the form this request uses). For a
+    model llmcapa has no compaction data for — e.g. an Azure
+    deployment under its own name — the provider table's answer
+    stands, as before. llmcapa can therefore turn compaction off for a
+    model, never on for a provider whose transport lacks it.
+
+    Every caller deciding about the same request must pass the same
+    ``model``, so request gating and the local auto-shrink skip stay
+    in sync.
+    """
+    if not (
         use_responses_api
         and compact_threshold > 0
         and get_responses_capabilities(provider).server_side_compaction
-    )
+    ):
+        return False
+    if model:
+        from ..llmcapa_util import server_compaction_forms
+
+        forms = server_compaction_forms(model, provider)
+        if forms is not None:
+            return "threshold" in forms
+    return True
 
 
 def cancel_active_response(core: Any) -> bool:

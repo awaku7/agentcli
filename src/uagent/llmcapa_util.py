@@ -458,6 +458,40 @@ def structured_output_provenance(
     return result
 
 
+_SERVER_COMPACTION_FORMS = frozenset({"threshold", "on_demand"})
+
+
+def server_compaction_forms(
+    model_id: str | None, provider: str | None
+) -> frozenset[str] | None:
+    """The server-side compaction forms llmcapa reports for a model.
+
+    Returns the set of forms (``"threshold"`` and/or ``"on_demand"``)
+    when llmcapa knows: an empty set when it reports the model as not
+    supporting server compaction. Returns None when llmcapa has no
+    answer — the model is not in the catalog, the catalog has no
+    compaction data for it, or it reports support without saying
+    which forms — so callers keep their own default.
+
+    The lookup is scoped to the provider (no prefix search), so a
+    model missing from the catalog never borrows a similarly named
+    model's row.
+    """
+    cap = get_capability(model_id, provider, scoped_only=True)
+    if cap is None:
+        return None
+    supported = getattr(cap, "supports_server_compaction", None)
+    if supported is None:
+        return None
+    if not supported:
+        return frozenset()
+    forms = getattr(cap, "server_compaction_forms", None)
+    if not forms:
+        return None
+    known = frozenset(str(form) for form in forms) & _SERVER_COMPACTION_FORMS
+    return known or None
+
+
 def supports_vision(
     model_id: str | None = None,
     provider: str | None = None,
