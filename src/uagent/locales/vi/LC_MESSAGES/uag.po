@@ -5486,3 +5486,12 @@ msgstr "Các vấn đề xác thực tìm thấy trong skill này:"
 #, python-format
 msgid "[skills] Cancelled: the hooks of %(name)s changed after confirmation. Run :skills again to review them."
 msgstr "[skills] Đã hủy: hook của %(name)s đã thay đổi sau khi xác nhận. Hãy chạy lại :skills để xem lại."
+
+#: src/uagent/util_message.py
+#, python-format
+msgid ""
+"[Skill files]\n"
+"Other files of this skill (for example references/, scripts/, assets/) are under %(skill_dir)s. Read one only when the skill needs it, with `skills_read_file` (skill_dir=%(skill_dir)s, relative_path relative to that directory). It returns up to 500 lines per call; pass start_line=next_start_line to read on.\n"
+msgstr ""
+"[Tệp của skill]\n"
+"Các tệp khác của skill này (ví dụ references/, scripts/, assets/) nằm trong %(skill_dir)s. Chỉ đọc một tệp khi skill cần đến, bằng `skills_read_file` (skill_dir=%(skill_dir)s, relative_path tương đối với thư mục đó). Mỗi lần gọi trả về tối đa 500 dòng; truyền start_line=next_start_line để đọc tiếp.\n"

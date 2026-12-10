@@ -6,7 +6,7 @@
     "err.skill_dir_required": "[ツールエラー] skill_dir は空でない文字列である必要があります",
     "param.relative_path.description": "スキルルートからの相対パス（例: references/REFERENCE.md）",
     "param.skill_dir.description": "スキルディレクトリ",
-    "tool.description": "Agent Skills のスキル配下ファイルを相対パスで安全に読み込みます（references/assets/scripts 等）。ディレクトリトラバーサルは拒否します。",
+    "tool.description": "スキルのディレクトリ配下のテキストファイルを相対パスで安全に読み込みます。1回に読むのは行の範囲です（start_line / max_lines、既定は500行）。結果には total_lines と、続きを読むための next_start_line が入ります。ディレクトリトラバーサルは拒否します。",
     "x_search_terms": [
       "スキル読み取り",
       "スキルファイルを読み取る",
@@ -19,7 +19,11 @@
       "スキルコード",
       "リファレンスを読み取る"
     ],
-    "param.maxb.description": "読み込み上限バイト数（既定: 5000000）"
+    "param.maxb.description": "読み込み上限バイト数（既定: 5000000）",
+    "param.start_line.description": "返す最初の行（1から数えます。既定: 1）",
+    "param.max_lines.description": "返す行数の上限（既定: 500、最大 5000）",
+    "err.start_line_positive": "[ツールエラー] start_line は1以上の整数である必要があります",
+    "err.max_lines_range": "[ツールエラー] max_lines は1から5000までの整数である必要があります"
   },
   "es": {
     "err.invalid_args": "[error de herramienta] argumentos no válidos",
@@ -28,7 +32,7 @@
     "err.skill_dir_required": "[error de herramienta] Skill_dir debe ser una cadena que no esté vacía",
     "param.relative_path.description": "Ruta relativa a la raíz del skill (por ejemplo, references/REFERENCE.md)",
     "param.skill_dir.description": "directorio del skill",
-    "tool.description": "Lee de forma segura un archivo dentro de un directorio de skill usando una ruta relativa.",
+    "tool.description": "Lee de forma segura un archivo de texto dentro de un directorio de skill mediante una ruta relativa, un rango de líneas cada vez (start_line / max_lines; 500 líneas por defecto). El resultado indica total_lines y next_start_line para continuar. Se bloquea el recorrido de rutas.",
     "x_search_terms": [
       "lectura de habilidad",
       "leer archivo de habilidad",
@@ -41,7 +45,11 @@
       "código de habilidad",
       "leer referencia"
     ],
-    "param.maxb.description": "Número máximo de bytes para leer (predeterminado: 5000000)"
+    "param.maxb.description": "Número máximo de bytes para leer (predeterminado: 5000000)",
+    "param.start_line.description": "Primera línea que se devuelve, contando desde 1 (predeterminado: 1).",
+    "param.max_lines.description": "Número máximo de líneas que se devuelven (predeterminado: 500, como máximo 5000).",
+    "err.start_line_positive": "[error de herramienta] start_line debe ser un entero igual o mayor que 1",
+    "err.max_lines_range": "[error de herramienta] max_lines debe ser un entero entre 1 y 5000"
   },
   "fr": {
     "err.invalid_args": "[erreur de l'outil] arguments invalides",
@@ -50,7 +58,7 @@
     "err.skill_dir_required": "[erreur de l'outil] skill_dir doit être une chaîne non vide",
     "param.relative_path.description": "Chemin relatif à la racine du skill (par exemple, references/REFERENCE.md)",
     "param.skill_dir.description": "répertoire du skill",
-    "tool.description": "Lit en toute sécurité un fichier sous un répertoire de skill à l’aide d’un chemin relatif.",
+    "tool.description": "Lit en toute sécurité un fichier texte d’un répertoire de skill via un chemin relatif, une plage de lignes à la fois (start_line / max_lines ; 500 lignes par défaut). Le résultat indique total_lines et next_start_line pour continuer. La traversée de chemin est bloquée.",
     "x_search_terms": [
       "lecture de compétence",
       "lire le fichier de compétence",
@@ -63,7 +71,11 @@
       "code de compétence",
       "lire la référence"
     ],
-    "param.maxb.description": "Nombre maximum d'octets à lire (par défaut : 5 000 000)"
+    "param.maxb.description": "Nombre maximum d'octets à lire (par défaut : 5 000 000)",
+    "param.start_line.description": "Première ligne renvoyée, en comptant à partir de 1 (par défaut : 1).",
+    "param.max_lines.description": "Nombre maximal de lignes renvoyées (par défaut : 500, au plus 5000).",
+    "err.start_line_positive": "[erreur de l'outil] start_line doit être un entier supérieur ou égal à 1",
+    "err.max_lines_range": "[erreur de l'outil] max_lines doit être un entier compris entre 1 et 5000"
   },
   "ko": {
     "err.invalid_args": "[도구 오류] 잘못된 인수",
@@ -72,7 +84,7 @@
     "err.skill_dir_required": "[도구 오류] skill_dir은 비어 있지 않은 문자열이어야 합니다.",
     "param.relative_path.description": "스킬 루트의 상대 경로(예: references/REFERENCE.md)",
     "param.skill_dir.description": "스킬 디렉터리",
-    "tool.description": "상대 경로를 사용해 스킬 디렉터리 아래의 파일을 안전하게 읽습니다. 경로 탐색은 차단됩니다.",
+    "tool.description": "상대 경로로 스킬 디렉터리 안의 텍스트 파일을 안전하게 읽으며, 한 번에 일정 범위의 줄을 읽습니다(start_line / max_lines, 기본 500줄). 결과에는 total_lines와 이어 읽기 위한 next_start_line이 포함됩니다. 경로 탐색은 차단됩니다.",
     "x_search_terms": [
       "스킬 읽기",
       "스킬 파일 읽기",
@@ -85,7 +97,11 @@
       "스킬 코드",
       "참고자료 읽기"
     ],
-    "param.maxb.description": "읽을 최대 바이트 수(기본값: 5000000)"
+    "param.maxb.description": "읽을 최대 바이트 수(기본값: 5000000)",
+    "param.start_line.description": "반환할 첫 줄(1부터 셈, 기본값: 1).",
+    "param.max_lines.description": "반환할 최대 줄 수(기본값: 500, 최대 5000).",
+    "err.start_line_positive": "[도구 오류] start_line은 1 이상의 정수여야 합니다",
+    "err.max_lines_range": "[도구 오류] max_lines는 1에서 5000 사이의 정수여야 합니다"
   },
   "de": {
     "err.invalid_args": "[Tool-Fehler] ungültige Argumente",
@@ -94,7 +110,7 @@
     "err.skill_dir_required": "[Tool-Fehler] Skill_dir muss eine nicht leere Zeichenfolge sein",
     "param.relative_path.description": "Pfad relativ zur Skill-Wurzel (z. B. references/REFERENCE.md)",
     "param.skill_dir.description": "Skill-Verzeichnis",
-    "tool.description": "Liest eine Datei unter einem Skill-Verzeichnis sicher über einen relativen Pfad.",
+    "tool.description": "Liest eine Textdatei in einem Skill-Verzeichnis sicher über einen relativen Pfad, jeweils einen Zeilenbereich (start_line / max_lines; standardmäßig 500 Zeilen). Das Ergebnis meldet total_lines und next_start_line zum Weiterlesen. Pfad-Traversierung wird blockiert.",
     "x_search_terms": [
       "Skill lesen",
       "Skill-Datei lesen",
@@ -107,7 +123,11 @@
       "Skill-Code",
       "Referenz lesen"
     ],
-    "param.maxb.description": "Maximale Anzahl der zu lesenden Bytes (Standard: 5000000)"
+    "param.maxb.description": "Maximale Anzahl der zu lesenden Bytes (Standard: 5000000)",
+    "param.start_line.description": "Erste zurückgegebene Zeile, gezählt ab 1 (Standard: 1).",
+    "param.max_lines.description": "Maximale Anzahl zurückgegebener Zeilen (Standard: 500, höchstens 5000).",
+    "err.start_line_positive": "[Tool-Fehler] start_line muss eine Ganzzahl von 1 oder größer sein",
+    "err.max_lines_range": "[Tool-Fehler] max_lines muss eine Ganzzahl von 1 bis 5000 sein"
   },
   "it": {
     "err.invalid_args": "[errore strumento] argomenti non validi",
@@ -116,7 +136,7 @@
     "err.skill_dir_required": "[errore strumento] dir_competenza deve essere una stringa non vuota",
     "param.relative_path.description": "Percorso relativo alla radice dello skill (ad es. references/REFERENCE.md)",
     "param.skill_dir.description": "directory dello skill",
-    "tool.description": "Legge in modo sicuro un file sotto una directory dello skill usando un percorso relativo.",
+    "tool.description": "Legge in modo sicuro un file di testo in una directory della skill tramite un percorso relativo, un intervallo di righe alla volta (start_line / max_lines; 500 righe per impostazione predefinita). Il risultato riporta total_lines e next_start_line per continuare. L’attraversamento dei percorsi è bloccato.",
     "x_search_terms": [
       "lettura abilità",
       "leggi file abilità",
@@ -129,7 +149,11 @@
       "codice abilità",
       "leggi riferimento"
     ],
-    "param.maxb.description": "Numero massimo di byte da leggere (predefinito: 5000000)"
+    "param.maxb.description": "Numero massimo di byte da leggere (predefinito: 5000000)",
+    "param.start_line.description": "Prima riga restituita, contando da 1 (predefinito: 1).",
+    "param.max_lines.description": "Numero massimo di righe restituite (predefinito: 500, al massimo 5000).",
+    "err.start_line_positive": "[errore strumento] start_line deve essere un intero maggiore o uguale a 1",
+    "err.max_lines_range": "[errore strumento] max_lines deve essere un intero compreso tra 1 e 5000"
   },
   "ru": {
     "err.invalid_args": "[ошибка инструмента] неверные аргументы",
@@ -138,7 +162,7 @@
     "err.skill_dir_required": "[ошибка инструмента] Skill_dir должен быть непустой строкой",
     "param.relative_path.description": "Относительный путь от корня навыка (например, references/REFERENCE.md)",
     "param.skill_dir.description": "каталог навыка",
-    "tool.description": "Безопасно читает файл в каталоге навыка по относительному пути. Обход пути блокируется.",
+    "tool.description": "Безопасно читает текстовый файл в каталоге навыка по относительному пути, по диапазону строк за раз (start_line / max_lines; по умолчанию 500 строк). Результат сообщает total_lines и next_start_line для продолжения. Выход за пределы каталога заблокирован.",
     "x_search_terms": [
       "чтение навыка",
       "прочитать файл навыка",
@@ -151,7 +175,11 @@
       "код навыка",
       "прочитать ссылку"
     ],
-    "param.maxb.description": "Максимальное число байт для чтения (по умолчанию: 5000000)"
+    "param.maxb.description": "Максимальное число байт для чтения (по умолчанию: 5000000)",
+    "param.start_line.description": "Первая возвращаемая строка, счёт с 1 (по умолчанию: 1).",
+    "param.max_lines.description": "Максимальное число возвращаемых строк (по умолчанию: 500, не более 5000).",
+    "err.start_line_positive": "[ошибка инструмента] start_line должен быть целым числом не меньше 1",
+    "err.max_lines_range": "[ошибка инструмента] max_lines должен быть целым числом от 1 до 5000"
   },
   "pt_BR": {
     "err.invalid_args": "[erro de ferramenta] argumentos inválidos",
@@ -160,7 +188,7 @@
     "err.skill_dir_required": "[erro de ferramenta] skill_dir deve ser uma string não vazia",
     "param.relative_path.description": "Caminho relativo à raiz do skill (por exemplo, references/REFERENCE.md)",
     "param.skill_dir.description": "diretório do skill",
-    "tool.description": "Lê com segurança um arquivo dentro de um diretório de skill usando um caminho relativo.",
+    "tool.description": "Lê com segurança um arquivo de texto em um diretório de skill por meio de um caminho relativo, um intervalo de linhas por vez (start_line / max_lines; 500 linhas por padrão). O resultado informa total_lines e next_start_line para continuar. A travessia de caminhos é bloqueada.",
     "x_search_terms": [
       "leitura de habilidade",
       "ler arquivo de habilidade",
@@ -173,7 +201,11 @@
       "código de habilidade",
       "ler referência"
     ],
-    "param.maxb.description": "Número máximo de bytes para ler (padrão: 5000000)"
+    "param.maxb.description": "Número máximo de bytes para ler (padrão: 5000000)",
+    "param.start_line.description": "Primeira linha retornada, contando a partir de 1 (padrão: 1).",
+    "param.max_lines.description": "Número máximo de linhas retornadas (padrão: 500, no máximo 5000).",
+    "err.start_line_positive": "[erro de ferramenta] start_line deve ser um inteiro igual ou maior que 1",
+    "err.max_lines_range": "[erro de ferramenta] max_lines deve ser um inteiro de 1 a 5000"
   },
   "pt": {
     "err.invalid_args": "[erro de ferramenta] argumentos inválidos",
@@ -182,7 +214,7 @@
     "err.skill_dir_required": "[erro de ferramenta] skill_dir deve ser uma string não vazia",
     "param.relative_path.description": "Caminho relativo à raiz da habilidade (por exemplo, references/REFERENCE.md)",
     "param.skill_dir.description": "O que é isso?",
-    "tool.description": "Lê com segurança um arquivo em um diretório de habilidade usando um caminho relativo.",
+    "tool.description": "Lê com segurança um ficheiro de texto numa pasta de skill através de um caminho relativo, um intervalo de linhas de cada vez (start_line / max_lines; 500 linhas por predefinição). O resultado indica total_lines e next_start_line para continuar. O percurso de caminhos é bloqueado.",
     "x_search_terms": [
       "leitura de habilidade",
       "ler arquivo de habilidade",
@@ -195,7 +227,11 @@
       "código de habilidade",
       "ler referência"
     ],
-    "param.maxb.description": "Número máximo de bytes a serem lidos (padrão: 5000000)"
+    "param.maxb.description": "Número máximo de bytes a serem lidos (padrão: 5000000)",
+    "param.start_line.description": "Primeira linha devolvida, contando a partir de 1 (predefinição: 1).",
+    "param.max_lines.description": "Número máximo de linhas devolvidas (predefinição: 500, no máximo 5000).",
+    "err.start_line_positive": "[erro de ferramenta] start_line tem de ser um inteiro igual ou superior a 1",
+    "err.max_lines_range": "[erro de ferramenta] max_lines tem de ser um inteiro entre 1 e 5000"
   },
   "id": {
     "err.invalid_args": "[kesalahan alat] argumen tidak valid",
@@ -204,7 +240,7 @@
     "err.skill_dir_required": "[tool error] skill_dir harus berupa string non-kosong",
     "param.relative_path.description": "Path relatif terhadap root skill (mis. references/REFERENCE.md)",
     "param.skill_dir.description": "direktori skill",
-    "tool.description": "Membaca file di bawah direktori skill secara aman menggunakan path relatif. Path traversal diblokir.",
+    "tool.description": "Membaca file teks di dalam direktori skill dengan aman menggunakan jalur relatif, satu rentang baris setiap kali (start_line / max_lines; default 500 baris). Hasilnya melaporkan total_lines dan next_start_line untuk melanjutkan. Penelusuran jalur diblokir.",
     "x_search_terms": [
       "keterampilan membaca",
       "membaca file keterampilan",
@@ -217,7 +253,11 @@
       "kode keterampilan",
       "membaca referensi"
     ],
-    "param.maxb.description": "Jumlah maksimum byte yang dibaca (default: 5000000)"
+    "param.maxb.description": "Jumlah maksimum byte yang dibaca (default: 5000000)",
+    "param.start_line.description": "Baris pertama yang dikembalikan, dihitung dari 1 (default: 1).",
+    "param.max_lines.description": "Jumlah baris maksimum yang dikembalikan (default: 500, paling banyak 5000).",
+    "err.start_line_positive": "[kesalahan alat] start_line harus berupa bilangan bulat 1 atau lebih",
+    "err.max_lines_range": "[kesalahan alat] max_lines harus berupa bilangan bulat dari 1 sampai 5000"
   },
   "vi": {
     "err.invalid_args": "[lỗi công cụ] đối số không hợp lệ",
@@ -226,7 +266,7 @@
     "err.skill_dir_required": "[lỗi công cụ] Skill_dir phải là một chuỗi không trống",
     "param.relative_path.description": "Đường dẫn tương đối tới gốc kỹ năng (ví dụ: references/REFERENCE.md)",
     "param.skill_dir.description": "thư mục kỹ năng",
-    "tool.description": "Đọc an toàn một tệp trong thư mục kỹ năng bằng đường dẫn tương đối. Đường dẫn bị chặn.",
+    "tool.description": "Đọc an toàn một tệp văn bản trong thư mục skill bằng đường dẫn tương đối, mỗi lần một khoảng dòng (start_line / max_lines; mặc định 500 dòng). Kết quả cho biết total_lines và next_start_line để đọc tiếp. Việc duyệt đường dẫn bị chặn.",
     "x_search_terms": [
       "đọc kỹ năng",
       "đọc tệp kỹ năng",
@@ -239,7 +279,11 @@
       "mã kỹ năng",
       "đọc tài liệu tham khảo"
     ],
-    "param.maxb.description": "Số byte tối đa cần đọc (mặc định: 5000000)"
+    "param.maxb.description": "Số byte tối đa cần đọc (mặc định: 5000000)",
+    "param.start_line.description": "Dòng đầu tiên được trả về, đếm từ 1 (mặc định: 1).",
+    "param.max_lines.description": "Số dòng tối đa được trả về (mặc định: 500, tối đa 5000).",
+    "err.start_line_positive": "[lỗi công cụ] start_line phải là số nguyên từ 1 trở lên",
+    "err.max_lines_range": "[lỗi công cụ] max_lines phải là số nguyên từ 1 đến 5000"
   },
   "pl": {
     "err.invalid_args": "[błąd narzędzia] nieprawidłowe argumenty",
@@ -248,7 +292,7 @@
     "err.skill_dir_required": "[błąd narzędzia] katalog_umiejętności musi być niepustym ciągiem znaków",
     "param.relative_path.description": "Ścieżka względna względem korzenia umiejętności (np. references/REFERENCE.md)",
     "param.skill_dir.description": "katalog umiejętności",
-    "tool.description": "Bezpiecznie odczytuje plik w katalogu umiejętności, używając ścieżki względnej.",
+    "tool.description": "Bezpiecznie odczytuje plik tekstowy w katalogu umiejętności za pomocą ścieżki względnej, za każdym razem zakres wierszy (start_line / max_lines; domyślnie 500 wierszy). Wynik podaje total_lines i next_start_line do kontynuacji. Przechodzenie ścieżek jest blokowane.",
     "x_search_terms": [
       "odczyt umiejętności",
       "przeczytaj plik umiejętności",
@@ -261,7 +305,11 @@
       "kod umiejętności",
       "przeczytaj referencje"
     ],
-    "param.maxb.description": "Maksymalna liczba bajtów do odczytania (domyślnie: 5000000)"
+    "param.maxb.description": "Maksymalna liczba bajtów do odczytania (domyślnie: 5000000)",
+    "param.start_line.description": "Pierwszy zwracany wiersz, licząc od 1 (domyślnie: 1).",
+    "param.max_lines.description": "Maksymalna liczba zwracanych wierszy (domyślnie: 500, najwyżej 5000).",
+    "err.start_line_positive": "[błąd narzędzia] start_line musi być liczbą całkowitą równą 1 lub większą",
+    "err.max_lines_range": "[błąd narzędzia] max_lines musi być liczbą całkowitą od 1 do 5000"
   },
   "hi": {
     "err.invalid_args": "[टूल त्रुटि] अमान्य तर्क",
@@ -270,7 +318,7 @@
     "err.skill_dir_required": "स्किल_डीआईआर एक गैर-रिक्त स्ट्रिंग होनी चाहिए",
     "param.relative_path.description": "कौशल मूल के सापेक्ष पथ (उदा. references/REFERENCE.md)",
     "param.skill_dir.description": "कौशल निर्देशिका",
-    "tool.description": "किसी सापेक्ष पथ का उपयोग करके किसी फ़ाइल को सुरक्षित रूप से पढ़ता है।",
+    "tool.description": "सापेक्ष पथ से स्किल निर्देशिका के अंदर की टेक्स्ट फ़ाइल को सुरक्षित रूप से पढ़ता है, हर बार पंक्तियों की एक सीमा (start_line / max_lines; डिफ़ॉल्ट 500 पंक्तियाँ)। परिणाम total_lines और आगे पढ़ने के लिए next_start_line बताता है। पथ ट्रैवर्सल अवरुद्ध है।",
     "x_search_terms": [
       "कौशल पढ़ना",
       "कौशल फ़ाइल पढ़ें",
@@ -283,7 +331,11 @@
       "कौशल कोड",
       "संदर्भ पढ़ें"
     ],
-    "param.maxb.description": "पढ़ने के लिए बाइट्स की अधिकतम संख्या (डिफ़ॉल्ट: 5000000)"
+    "param.maxb.description": "पढ़ने के लिए बाइट्स की अधिकतम संख्या (डिफ़ॉल्ट: 5000000)",
+    "param.start_line.description": "लौटाई जाने वाली पहली पंक्ति, 1 से गिनती (डिफ़ॉल्ट: 1)।",
+    "param.max_lines.description": "लौटाई जाने वाली अधिकतम पंक्तियाँ (डिफ़ॉल्ट: 500, अधिकतम 5000)।",
+    "err.start_line_positive": "[टूल त्रुटि] start_line 1 या उससे अधिक पूर्णांक होना चाहिए",
+    "err.max_lines_range": "[टूल त्रुटि] max_lines 1 से 5000 के बीच पूर्णांक होना चाहिए"
   },
   "ar": {
     "err.invalid_args": "[خطأ في الأداة] وسيطات غير صالحة",
@@ -292,7 +344,7 @@
     "err.skill_dir_required": "[خطأ في الأداة] يجب أن تكون Skill_dir سلسلة غير فارغة",
     "param.relative_path.description": "مسار نسبي إلى جذر المهارة (على سبيل المثال، references/REFERENCE.md)",
     "param.skill_dir.description": "دليل المهارة",
-    "tool.description": "يقرأ ملفًا بأمان ضمن دليل المهارة باستخدام مسار نسبي. يتم حظر اجتياز المسار.",
+    "tool.description": "يقرأ بأمان ملفًا نصيًا داخل مجلد المهارة عبر مسار نسبي، نطاقًا من الأسطر في كل مرة (start_line / max_lines؛ 500 سطر افتراضيًا). تُرجع النتيجة total_lines وnext_start_line للمتابعة. يُمنع اجتياز المسارات.",
     "x_search_terms": [
       "قراءة المهارة",
       "قراءة ملف المهارة",
@@ -305,7 +357,11 @@
       "رمز المهارة",
       "قراءة المرجع"
     ],
-    "param.maxb.description": "الحد الأقصى لعدد البايتات المراد قراءتها (الافتراضي: 5000000)"
+    "param.maxb.description": "الحد الأقصى لعدد البايتات المراد قراءتها (الافتراضي: 5000000)",
+    "param.start_line.description": "أول سطر يُرجع، بدءًا من 1 (الافتراضي: 1).",
+    "param.max_lines.description": "أقصى عدد من الأسطر يُرجع (الافتراضي: 500، وبحد أقصى 5000).",
+    "err.start_line_positive": "[خطأ في الأداة] يجب أن يكون start_line عددًا صحيحًا يساوي 1 أو أكثر",
+    "err.max_lines_range": "[خطأ في الأداة] يجب أن يكون max_lines عددًا صحيحًا من 1 إلى 5000"
   },
   "sv": {
     "err.invalid_args": "[verktygsfel] ogiltiga args",
@@ -314,7 +370,7 @@
     "err.skill_dir_required": "[verktygsfel] skill_dir måste vara en icke-tom sträng",
     "param.relative_path.description": "Sökväg relativt skill-rot (t.ex. references/REFERENCE.md)",
     "param.skill_dir.description": "skill-katalog",
-    "tool.description": "Läser en fil säkert under en skill-katalog med en relativ sökväg. Sökvägstraversering blockeras.",
+    "tool.description": "Läser säkert en textfil i en skill-katalog via en relativ sökväg, ett radintervall i taget (start_line / max_lines; 500 rader som standard). Resultatet anger total_lines och next_start_line för att fortsätta. Sökvägstraversering blockeras.",
     "x_search_terms": [
       "färdighetsläs",
       "läs färdighetsfil",
@@ -327,7 +383,11 @@
       "färdighetskod",
       "läs referens"
     ],
-    "param.maxb.description": "Maximalt antal bytes att läsa (standard: 5000000)"
+    "param.maxb.description": "Maximalt antal bytes att läsa (standard: 5000000)",
+    "param.start_line.description": "Första raden som returneras, räknat från 1 (standard: 1).",
+    "param.max_lines.description": "Högsta antal rader som returneras (standard: 500, högst 5000).",
+    "err.start_line_positive": "[verktygsfel] start_line måste vara ett heltal på 1 eller mer",
+    "err.max_lines_range": "[verktygsfel] max_lines måste vara ett heltal från 1 till 5000"
   },
   "sw": {
     "err.invalid_args": "[hitilafu ya zana] args batili",
@@ -336,7 +396,7 @@
     "err.skill_dir_required": "[hitilafu ya zana] skill_dir lazima iwe mfuatano usio tupu",
     "param.relative_path.description": "Njia ya jamaa kutoka mzizi wa skill (mfano: references/REFERENCE.md)",
     "param.skill_dir.description": "saraka ya skill",
-    "tool.description": "Husoma kwa usalama faili ndani ya saraka ya skill kwa kutumia njia ya jamaa. Path traversal imezuiwa.",
+    "tool.description": "Husoma kwa usalama faili la maandishi ndani ya saraka ya ujuzi kwa njia ya jamaa, safu ya mistari kwa kila mara (start_line / max_lines; mistari 500 kwa chaguo-msingi). Matokeo huripoti total_lines na next_start_line ili kuendelea. Upitaji wa njia umezuiwa.",
     "x_search_terms": [
       "ustadi wa kusoma",
       "soma faili la ustadi",
@@ -349,7 +409,11 @@
       "msimbo wa ujuzi",
       "soma marejeleo"
     ],
-    "param.maxb.description": "Idadi ya juu ya baiti za kusoma (chaguomsingi: 5000000)"
+    "param.maxb.description": "Idadi ya juu ya baiti za kusoma (chaguomsingi: 5000000)",
+    "param.start_line.description": "Mstari wa kwanza utakaorudishwa, ukihesabu kuanzia 1 (chaguo-msingi: 1).",
+    "param.max_lines.description": "Idadi ya juu ya mistari itakayorudishwa (chaguo-msingi: 500, isizidi 5000).",
+    "err.start_line_positive": "[hitilafu ya zana] start_line lazima iwe nambari kamili ya 1 au zaidi",
+    "err.max_lines_range": "[hitilafu ya zana] max_lines lazima iwe nambari kamili kutoka 1 hadi 5000"
   },
   "nb": {
     "err.invalid_args": "[verktøyfeil] ugyldige args",
@@ -358,7 +422,7 @@
     "err.skill_dir_required": "[verktøyfeil] skill_dir må være en ikke-tom streng",
     "param.relative_path.description": "Sti relativt til skill-rot (f.eks. references/REFERENCE.md)",
     "param.skill_dir.description": "skill-katalog",
-    "tool.description": "Leser en fil sikkert under en skill-katalog ved hjelp av en relativ sti. Stitraversering blokkeres.",
+    "tool.description": "Leser trygt en tekstfil i en skill-mappe via en relativ sti, et område av linjer om gangen (start_line / max_lines; 500 linjer som standard). Resultatet oppgir total_lines og next_start_line for å fortsette. Stitraversering blokkeres.",
     "x_search_terms": [
       "ferdighet les",
       "les ferdighetsfil",
@@ -371,7 +435,11 @@
       "ferdighetskode",
       "les referanse"
     ],
-    "param.maxb.description": "Maksimalt antall byte som skal leses (standard: 5000000)"
+    "param.maxb.description": "Maksimalt antall byte som skal leses (standard: 5000000)",
+    "param.start_line.description": "Første linje som returneres, telt fra 1 (standard: 1).",
+    "param.max_lines.description": "Maksimalt antall linjer som returneres (standard: 500, høyst 5000).",
+    "err.start_line_positive": "[verktøyfeil] start_line må være et heltall på 1 eller mer",
+    "err.max_lines_range": "[verktøyfeil] max_lines må være et heltall fra 1 til 5000"
   },
   "nl": {
     "err.invalid_args": "[toolfout] ongeldige argumenten",
@@ -380,7 +448,7 @@
     "err.skill_dir_required": "[toolfout] skill_dir moet een niet-lege string zijn",
     "param.relative_path.description": "Pad relatief aan de skill-root (bijv. references/REFERENCE.md)",
     "param.skill_dir.description": "skills-map",
-    "tool.description": "Leest veilig een bestand onder een skills-map met een relatief pad. Pad-traversal wordt geblokkeerd.",
+    "tool.description": "Leest veilig een tekstbestand in een skillmap via een relatief pad, telkens een bereik van regels (start_line / max_lines; standaard 500 regels). Het resultaat meldt total_lines en next_start_line om verder te lezen. Padtraversal wordt geblokkeerd.",
     "x_search_terms": [
       "vaardigheid lezen",
       "lees vaardigheidsbestand",
@@ -393,7 +461,11 @@
       "vaardigheidscode",
       "lees referentie"
     ],
-    "param.maxb.description": "Maximaal aantal bytes om te lezen (standaard: 5000000)"
+    "param.maxb.description": "Maximaal aantal bytes om te lezen (standaard: 5000000)",
+    "param.start_line.description": "Eerste regel die wordt teruggegeven, geteld vanaf 1 (standaard: 1).",
+    "param.max_lines.description": "Maximaal aantal regels dat wordt teruggegeven (standaard: 500, hoogstens 5000).",
+    "err.start_line_positive": "[toolfout] start_line moet een geheel getal van 1 of meer zijn",
+    "err.max_lines_range": "[toolfout] max_lines moet een geheel getal van 1 tot en met 5000 zijn"
   },
   "fi": {
     "err.invalid_args": "[työkaluvirhe] virheelliset argit",
@@ -402,7 +474,7 @@
     "err.skill_dir_required": "[työkaluvirhe] skill_dir on ei-tyhjä merkkijono",
     "param.relative_path.description": "Polku suhteessa skill-juureen (esim. references/REFERENCE.md)",
     "param.skill_dir.description": "skill-hakemisto",
-    "tool.description": "Lukee tiedoston turvallisesti skill-hakemiston alta suhteellisella polulla. Polun läpikäynti estetään.",
+    "tool.description": "Lukee turvallisesti taidon hakemistossa olevan tekstitiedoston suhteellisella polulla, rivialue kerrallaan (start_line / max_lines; oletuksena 500 riviä). Tulos kertoo total_lines- ja next_start_line-arvot jatkamista varten. Polun ohittaminen estetään.",
     "x_search_terms": [
       "taito lukea",
       "lukea taitotiedosto",
@@ -415,7 +487,11 @@
       "taitokoodi",
       "lue viite"
     ],
-    "param.maxb.description": "Luettavien tavujen enimmäismäärä (oletus: 5000000)"
+    "param.maxb.description": "Luettavien tavujen enimmäismäärä (oletus: 5000000)",
+    "param.start_line.description": "Ensimmäinen palautettava rivi, laskettuna 1:stä (oletus: 1).",
+    "param.max_lines.description": "Palautettavien rivien enimmäismäärä (oletus: 500, enintään 5000).",
+    "err.start_line_positive": "[työkaluvirhe] start_line on oltava kokonaisluku, joka on 1 tai suurempi",
+    "err.max_lines_range": "[työkaluvirhe] max_lines on oltava kokonaisluku väliltä 1–5000"
   },
   "cs": {
     "err.invalid_args": "[chyba nástroje] neplatné argumenty",
@@ -424,7 +500,7 @@
     "err.skill_dir_required": "[chyba nástroje] skill_dir musí být neprázdný řetězec",
     "param.relative_path.description": "Relativní cesta ke kořeni skillu (např. references/REFERENCE.md)",
     "param.skill_dir.description": "adresář skillu",
-    "tool.description": "Bezpečně čte soubor v adresáři skillu pomocí relativní cesty. Traversal cesty je blokován.",
+    "tool.description": "Bezpečně čte textový soubor v adresáři dovednosti pomocí relativní cesty, vždy po rozsahu řádků (start_line / max_lines; výchozí 500 řádků). Výsledek uvádí total_lines a next_start_line pro pokračování. Procházení mimo adresář je blokováno.",
     "x_search_terms": [
       "dovednost číst",
       "číst soubor dovedností",
@@ -437,7 +513,11 @@
       "kód dovednosti",
       "číst reference"
     ],
-    "param.maxb.description": "Maximální počet bajtů k přečtení (výchozí: 5000000)"
+    "param.maxb.description": "Maximální počet bajtů k přečtení (výchozí: 5000000)",
+    "param.start_line.description": "První vracený řádek, počítáno od 1 (výchozí: 1).",
+    "param.max_lines.description": "Maximální počet vracených řádků (výchozí: 500, nejvýše 5000).",
+    "err.start_line_positive": "[chyba nástroje] start_line musí být celé číslo 1 nebo větší",
+    "err.max_lines_range": "[chyba nástroje] max_lines musí být celé číslo od 1 do 5000"
   },
   "uk": {
     "err.invalid_args": "[помилка інструмента] недійсні аргументи",
@@ -446,7 +526,7 @@
     "err.skill_dir_required": "[помилка інструмента] skill_dir має бути непорожнім рядком",
     "param.relative_path.description": "Відносний шлях від кореня skill (наприклад, references/REFERENCE.md)",
     "param.skill_dir.description": "каталог skill",
-    "tool.description": "Безпечно читає файл у каталозі skill за відносним шляхом. Обхід шляху заблоковано.",
+    "tool.description": "Безпечно читає текстовий файл у каталозі навику за відносним шляхом, по діапазону рядків за раз (start_line / max_lines; типово 500 рядків). Результат повідомляє total_lines і next_start_line для продовження. Вихід за межі каталогу заблоковано.",
     "x_search_terms": [
       "навичка читати",
       "читати файл навичок",
@@ -459,7 +539,11 @@
       "код навичок",
       "читати посилання"
     ],
-    "param.maxb.description": "Максимальна кількість байтів для читання (типово: 5000000)"
+    "param.maxb.description": "Максимальна кількість байтів для читання (типово: 5000000)",
+    "param.start_line.description": "Перший рядок, що повертається, лік від 1 (типово: 1).",
+    "param.max_lines.description": "Максимальна кількість рядків, що повертаються (типово: 500, не більше 5000).",
+    "err.start_line_positive": "[помилка інструмента] start_line має бути цілим числом не менше 1",
+    "err.max_lines_range": "[помилка інструмента] max_lines має бути цілим числом від 1 до 5000"
   },
   "tr": {
     "err.invalid_args": "[araç hatası] geçersiz argümanlar",
@@ -468,7 +552,7 @@
     "err.skill_dir_required": "[araç hatası] skill_dir boş olmayan bir dize olmalıdır",
     "param.relative_path.description": "Beceri köküne göre göreli yol (örn. references/REFERENCE.md)",
     "param.skill_dir.description": "beceri dizini",
-    "tool.description": "Göreli bir yol kullanarak bir beceri dizini altındaki dosyayı güvenli biçimde okur.",
+    "tool.description": "Bir beceri dizinindeki metin dosyasını göreli yol ile güvenle okur, her seferinde bir satır aralığı (start_line / max_lines; varsayılan 500 satır). Sonuç, total_lines ve devam etmek için next_start_line değerini bildirir. Yol geçişi engellenir.",
     "x_search_terms": [
       "beceri okuma",
       "beceri dosyasını oku",
@@ -481,7 +565,11 @@
       "beceri kodu",
       "referansı oku"
     ],
-    "param.maxb.description": "Okunacak azami bayt sayısı (varsayılan: 5000000)"
+    "param.maxb.description": "Okunacak azami bayt sayısı (varsayılan: 5000000)",
+    "param.start_line.description": "Döndürülecek ilk satır, 1'den sayılır (varsayılan: 1).",
+    "param.max_lines.description": "Döndürülecek en fazla satır sayısı (varsayılan: 500, en çok 5000).",
+    "err.start_line_positive": "[araç hatası] start_line 1 veya daha büyük bir tamsayı olmalıdır",
+    "err.max_lines_range": "[araç hatası] max_lines 1 ile 5000 arasında bir tamsayı olmalıdır"
   },
   "th": {
     "err.invalid_args": "[ข้อผิดพลาดของเครื่องมือ] args ไม่ถูกต้อง",
@@ -490,7 +578,7 @@
     "err.skill_dir_required": "[ข้อผิดพลาดของเครื่องมือ] Skill_dir ต้องเป็นสตริงที่ไม่ว่างเปล่า",
     "param.relative_path.description": "พาธสัมพัทธ์จากรากของสกิล (เช่น references/REFERENCE.md)",
     "param.skill_dir.description": "ไดเรกทอรีสกิล",
-    "tool.description": "อ่านไฟล์ในไดเรกทอรีสกิลอย่างปลอดภัยโดยใช้พาธสัมพัทธ์ โดยบล็อกการไต่ระดับพาธ",
+    "tool.description": "อ่านไฟล์ข้อความภายในไดเรกทอรีของสกิลอย่างปลอดภัยด้วยพาธแบบสัมพัทธ์ ครั้งละช่วงบรรทัด (start_line / max_lines ค่าเริ่มต้น 500 บรรทัด) ผลลัพธ์จะระบุ total_lines และ next_start_line สำหรับอ่านต่อ การข้ามพาธจะถูกบล็อก",
     "x_search_terms": [
       "ทักษะการอ่าน",
       "อ่านไฟล์ทักษะ",
@@ -503,7 +591,11 @@
       "รหัสทักษะ",
       "อ้างอิงการอ่าน"
     ],
-    "param.maxb.description": "จำนวนไบต์สูงสุดที่จะอ่าน (ค่าเริ่มต้น: 5000000)"
+    "param.maxb.description": "จำนวนไบต์สูงสุดที่จะอ่าน (ค่าเริ่มต้น: 5000000)",
+    "param.start_line.description": "บรรทัดแรกที่จะส่งกลับ นับจาก 1 (ค่าเริ่มต้น: 1)",
+    "param.max_lines.description": "จำนวนบรรทัดสูงสุดที่จะส่งกลับ (ค่าเริ่มต้น: 500 ไม่เกิน 5000)",
+    "err.start_line_positive": "[ข้อผิดพลาดของเครื่องมือ] start_line ต้องเป็นจำนวนเต็มตั้งแต่ 1 ขึ้นไป",
+    "err.max_lines_range": "[ข้อผิดพลาดของเครื่องมือ] max_lines ต้องเป็นจำนวนเต็มตั้งแต่ 1 ถึง 5000"
   },
   "zh_CN": {
     "err.invalid_args": "[工具错误] 无效参数",
@@ -512,7 +604,7 @@
     "err.skill_dir_required": "[工具错误] skill_dir 必须是非空字符串",
     "param.relative_path.description": "相对于技能根目录的路径（例如：references/REFERENCE.md）",
     "param.skill_dir.description": "技能目录",
-    "tool.description": "使用相对路径安全读取技能目录下的文件。会阻止路径穿越。",
+    "tool.description": "通过相对路径安全读取技能目录下的文本文件，每次读取一段行范围（start_line / max_lines；默认 500 行）。结果会给出 total_lines 以及用于继续读取的 next_start_line。禁止目录遍历。",
     "x_search_terms": [
       "技能读取",
       "读取技能文件",
@@ -525,7 +617,11 @@
       "技能代码",
       "阅读参考"
     ],
-    "param.maxb.description": "读取的最大字节数（默认值：5000000）"
+    "param.maxb.description": "读取的最大字节数（默认值：5000000）",
+    "param.start_line.description": "返回的第一行，从 1 开始计数（默认：1）。",
+    "param.max_lines.description": "返回的最大行数（默认：500，最多 5000）。",
+    "err.start_line_positive": "[工具错误] start_line 必须是大于或等于 1 的整数",
+    "err.max_lines_range": "[工具错误] max_lines 必须是 1 到 5000 之间的整数"
   },
   "zh_TW": {
     "err.invalid_args": "[工具錯誤] 無效參數",
@@ -534,7 +630,7 @@
     "err.skill_dir_required": "[工具錯誤] skill_dir 必須是非空字串",
     "param.relative_path.description": "相對於技能根目錄的路徑（例如：references/REFERENCE.md）",
     "param.skill_dir.description": "技能目錄",
-    "tool.description": "使用相對路徑安全讀取技能目錄下的檔案。會阻止路徑穿越。",
+    "tool.description": "透過相對路徑安全讀取技能目錄下的文字檔，每次讀取一段行範圍（start_line / max_lines；預設 500 行）。結果會提供 total_lines 及用於繼續讀取的 next_start_line。禁止目錄遍歷。",
     "x_search_terms": [
       "技能讀取",
       "讀取技能文件",
@@ -547,7 +643,11 @@
       "技能碼",
       "閱讀參考"
     ],
-    "param.maxb.description": "讀取的最大位元組數（預設值：5000000）"
+    "param.maxb.description": "讀取的最大位元組數（預設值：5000000）",
+    "param.start_line.description": "傳回的第一行，從 1 開始計數（預設：1）。",
+    "param.max_lines.description": "傳回的最大行數（預設：500，最多 5000）。",
+    "err.start_line_positive": "[工具錯誤] start_line 必須是大於或等於 1 的整數",
+    "err.max_lines_range": "[工具錯誤] max_lines 必須是 1 到 5000 之間的整數"
   },
   "bn": {
     "err.invalid_args": "[টুল ত্রুটি] অবৈধ আর্গস",
@@ -556,7 +656,7 @@
     "err.skill_dir_required": "[টুল ত্রুটি] skill_dir অবশ্যই একটি অ-খালি স্ট্রিং হতে হবে",
     "param.relative_path.description": "skill root-এর আপেক্ষিক path (যেমন references/REFERENCE.md)",
     "param.skill_dir.description": "skills directory",
-    "tool.description": "relative path ব্যবহার করে skill directory-এর ভেতরের ফাইল নিরাপদে পড়ে। path traversal আটকানো হয়।",
+    "tool.description": "আপেক্ষিক পথ ব্যবহার করে স্কিল ডিরেক্টরির ভেতরের একটি টেক্সট ফাইল নিরাপদে পড়ে, প্রতিবার কিছু লাইনের পরিসর (start_line / max_lines; ডিফল্ট 500 লাইন)। ফলাফলে total_lines এবং চালিয়ে যাওয়ার জন্য next_start_line থাকে। পথ অতিক্রম (traversal) আটকানো হয়।",
     "x_search_terms": [
       "দক্ষতা পড়া",
       "স্কিল ফাইল পড়া",
@@ -569,7 +669,11 @@
       "স্কিল কোড",
       " রেফারেন্স পড়া"
     ],
-    "param.maxb.description": "পড়ার সর্বোচ্চ বাইট সংখ্যা (ডিফল্ট: 5000000)"
+    "param.maxb.description": "পড়ার সর্বোচ্চ বাইট সংখ্যা (ডিফল্ট: 5000000)",
+    "param.start_line.description": "ফেরত দেওয়ার প্রথম লাইন, 1 থেকে গণনা (ডিফল্ট: 1)।",
+    "param.max_lines.description": "ফেরত দেওয়ার সর্বোচ্চ লাইন সংখ্যা (ডিফল্ট: 500, সর্বোচ্চ 5000)।",
+    "err.start_line_positive": "[টুল ত্রুটি] start_line অবশ্যই 1 বা তার বেশি পূর্ণসংখ্যা হতে হবে",
+    "err.max_lines_range": "[টুল ত্রুটি] max_lines অবশ্যই 1 থেকে 5000 এর মধ্যে পূর্ণসংখ্যা হতে হবে"
   },
   "fa": {
     "err.invalid_args": "[خطای ابزار] آرگ نامعتبر",
@@ -578,7 +682,7 @@
     "err.skill_dir_required": "[خطای ابزار] skill_dir باید یک رشتهٔ غیرخالی باشد",
     "param.relative_path.description": "مسیر نسبی نسبت به ریشهٔ skill (مثلاً references/REFERENCE.md)",
     "param.skill_dir.description": "پوشهٔ skillها",
-    "tool.description": "فایلی را درون یک پوشهٔ skill با استفاده از مسیر نسبی، به‌صورت امن می‌خواند. عبور از مسیر مسدود می‌شود.",
+    "tool.description": "یک فایل متنی را در پوشه مهارت با مسیر نسبی به‌صورت امن می‌خواند، هر بار بازه‌ای از خطوط (start_line / max_lines؛ پیش‌فرض ۵۰۰ خط). نتیجه total_lines و next_start_line را برای ادامه گزارش می‌کند. پیمایش مسیر مسدود است.",
     "x_search_terms": [
       "مهارت خواندن",
       "فایل مهارت خواندن",
@@ -591,7 +695,11 @@
       "کد مهارت",
       "مرجع خواندن"
     ],
-    "param.maxb.description": "حداکثر تعداد بایت برای خواندن (پیش‌فرض: 5000000)"
+    "param.maxb.description": "حداکثر تعداد بایت برای خواندن (پیش‌فرض: 5000000)",
+    "param.start_line.description": "نخستین خطی که برگردانده می‌شود، شمارش از ۱ (پیش‌فرض: ۱).",
+    "param.max_lines.description": "بیشترین تعداد خطوطی که برگردانده می‌شود (پیش‌فرض: ۵۰۰، حداکثر ۵۰۰۰).",
+    "err.start_line_positive": "[خطای ابزار] start_line باید عدد صحیحِ ۱ یا بیشتر باشد",
+    "err.max_lines_range": "[خطای ابزار] max_lines باید عدد صحیحی از ۱ تا ۵۰۰۰ باشد"
   },
   "mn": {
     "err.invalid_args": "[хэрэгслийн алдаа] буруу args",
@@ -600,7 +708,7 @@
     "err.skill_dir_required": "[хэрэгслийн алдаа] skill_dir хоосон биш мөр байх ёстой",
     "param.relative_path.description": "skill root-д харьцангуй зам (ж. references/REFERENCE.md)",
     "param.skill_dir.description": "skill-ийн лавлах",
-    "tool.description": "Харьцангуй зам ашиглан skill directory доторх файлыг аюулгүй уншина. Path traversal-ийг хориглоно.",
+    "tool.description": "Ур чадварын хавтас доторх текст файлыг харьцангуй замаар аюулгүй уншина, нэг удаад мөрийн нэг мужийг (start_line / max_lines; өгөгдмөлөөр 500 мөр). Үр дүн нь total_lines болон үргэлжлүүлэхэд зориулсан next_start_line-ийг мэдээлнэ. Замын дамжлагыг хориглоно.",
     "x_search_terms": [
       "ур чадвар унших",
       " ур чадварын файлыг унших",
@@ -613,7 +721,11 @@
       " ур чадварын код ",
       " лавлагаа унших"
     ],
-    "param.maxb.description": "Унших дээд хэмжээний байт (анхдагч: 5000000)"
+    "param.maxb.description": "Унших дээд хэмжээний байт (анхдагч: 5000000)",
+    "param.start_line.description": "Буцаах эхний мөр, 1-ээс тоолно (өгөгдмөл: 1).",
+    "param.max_lines.description": "Буцаах мөрийн дээд тоо (өгөгдмөл: 500, дээд тал нь 5000).",
+    "err.start_line_positive": "[хэрэгслийн алдаа] start_line нь 1 буюу түүнээс их бүхэл тоо байх ёстой",
+    "err.max_lines_range": "[хэрэгслийн алдаа] max_lines нь 1-ээс 5000 хүртэлх бүхэл тоо байх ёстой"
   },
   "mr": {
     "err.invalid_args": "[साधन त्रुटी] अवैध आर्ग्स",
@@ -622,7 +734,7 @@
     "err.skill_dir_required": "[साधन त्रुटी] skill_dir ही रिक्त नसलेली स्ट्रिंग असणे आवश्यक आहे",
     "param.relative_path.description": "skill root च्या सापेक्ष path (उदा. references/REFERENCE.md)",
     "param.skill_dir.description": "skills directory",
-    "tool.description": "relative path वापरून skill directory मधील फाइल सुरक्षितपणे वाचते. path traversal रोखले जाते.",
+    "tool.description": "सापेक्ष पथ वापरून स्किल निर्देशिकेतील मजकूर फाइल सुरक्षितपणे वाचते, प्रत्येक वेळी ओळींची एक श्रेणी (start_line / max_lines; डीफॉल्ट 500 ओळी). निकालात total_lines आणि पुढे वाचण्यासाठी next_start_line दिले जाते. पथ ट्रॅव्हर्सल रोखले जाते.",
     "x_search_terms": [
       "कौशल्य वाचन",
       "कौशल्य फाइल वाचा",
@@ -635,7 +747,11 @@
       "कौशल्य कोड",
       " संदर्भ वाचा"
     ],
-    "param.maxb.description": "वाचायच्या बाइट्सची कमाल संख्या (डीफॉल्ट: 5000000)"
+    "param.maxb.description": "वाचायच्या बाइट्सची कमाल संख्या (डीफॉल्ट: 5000000)",
+    "param.start_line.description": "परत केली जाणारी पहिली ओळ, 1 पासून मोजणी (डीफॉल्ट: 1).",
+    "param.max_lines.description": "परत केल्या जाणाऱ्या कमाल ओळी (डीफॉल्ट: 500, जास्तीत जास्त 5000).",
+    "err.start_line_positive": "[साधन त्रुटी] start_line हा 1 किंवा त्याहून मोठा पूर्णांक असावा",
+    "err.max_lines_range": "[साधन त्रुटी] max_lines हा 1 ते 5000 मधील पूर्णांक असावा"
   },
   "el": {
     "err.invalid_args": "skills_load",
@@ -644,7 +760,7 @@
     "err.skill_dir_required": "Το [σφάλμα εργαλείου] skill_dir πρέπει να είναι μια μη κενή συμβολοσειρά",
     "param.relative_path.description": "Διαδρομή σε σχέση με τη ρίζα (mRE.FdER) CE.",
     "param.skill_dir.description": "Κατάλογος δεξιοτήτων.",
-    "tool.description": "Διαβάζει με ασφάλεια ένα αρχείο κάτω από έναν κατάλογο δεξιοτήτων χρησιμοποιώντας μια σχετική διαδρομή. Η διέλευση της διαδρομής είναι αποκλεισμένη.",
+    "tool.description": "Διαβάζει με ασφάλεια ένα αρχείο κειμένου σε κατάλογο δεξιότητας μέσω σχετικής διαδρομής, ένα εύρος γραμμών κάθε φορά (start_line / max_lines· 500 γραμμές από προεπιλογή). Το αποτέλεσμα αναφέρει total_lines και next_start_line για συνέχεια. Η διάσχιση διαδρομών αποκλείεται.",
     "x_search_terms": [
       "ανάγνωση δεξιοτήτων",
       "αρχείο ανάγνωσης δεξιοτήτων",
@@ -657,7 +773,11 @@
       "κώδικας δεξιοτήτων",
       "αναφορά ανάγνωσης"
     ],
-    "param.maxb.description": "Μέγιστος αριθμός byte προς ανάγνωση (προεπιλογή: 5000000)"
+    "param.maxb.description": "Μέγιστος αριθμός byte προς ανάγνωση (προεπιλογή: 5000000)",
+    "param.start_line.description": "Πρώτη γραμμή που επιστρέφεται, μετρώντας από 1 (προεπιλογή: 1).",
+    "param.max_lines.description": "Μέγιστος αριθμός γραμμών που επιστρέφονται (προεπιλογή: 500, έως 5000).",
+    "err.start_line_positive": "[tool error] το start_line πρέπει να είναι ακέραιος 1 ή μεγαλύτερος",
+    "err.max_lines_range": "[tool error] το max_lines πρέπει να είναι ακέραιος από 1 έως 5000"
   },
   "he": {
     "err.invalid_args": "skills_load",
@@ -666,7 +786,7 @@
     "err.skill_dir_required": "טעינת מיומנויות",
     "param.relative_path.description": "נתיב ביחס לשורש המיומנות (לדוגמה, references/REFERENCE.md)",
     "param.skill_dir.description": "ספריית skill.",
-    "tool.description": "קורא בבטחה קובץ תחת ספריית מיומנות באמצעות נתיב יחסי. מעבר נתיב חסום.",
+    "tool.description": "קורא בבטחה קובץ טקסט בתיקיית מיומנות לפי נתיב יחסי, טווח שורות בכל פעם (start_line / max_lines; ‏500 שורות כברירת מחדל). התוצאה מדווחת על total_lines ועל next_start_line להמשך. מעבר בין נתיבים חסום.",
     "x_search_terms": [
       "מיומנות קריאה",
       "קריאת קובץ מיומנות",
@@ -679,7 +799,11 @@
       "קוד מיומנות",
       "קרא הפניה"
     ],
-    "param.maxb.description": "שם התיקיה של המיומנות להסרה."
+    "param.maxb.description": "שם התיקיה של המיומנות להסרה.",
+    "param.start_line.description": "השורה הראשונה שמוחזרת, בספירה מ-1 (ברירת מחדל: 1).",
+    "param.max_lines.description": "מספר השורות המרבי שמוחזר (ברירת מחדל: 500, לכל היותר 5000).",
+    "err.start_line_positive": "[tool error] start_line חייב להיות מספר שלם 1 ומעלה",
+    "err.max_lines_range": "[tool error] max_lines חייב להיות מספר שלם מ-1 עד 5000"
   },
   "hu": {
     "err.invalid_args": "betölti a front-A és a Skillmattert. body",
@@ -688,7 +812,7 @@
     "err.skill_dir_required": "[eszközhiba] A skill_dir nem lehet üres karakterlánc",
     "param.relative_path.description": "A készség gyökeréhez viszonyított elérési út (pl. referenciák/REFERENCE.md)",
     "param.skill_dir.description": "Skill könyvtár.",
-    "tool.description": "Biztonságosan beolvas egy fájlt egy készségkönyvtárban egy relatív elérési út használatával. Az útvonal bejárása blokkolva van.",
+    "tool.description": "Biztonságosan beolvas egy szöveges fájlt a skill könyvtárában relatív útvonallal, egyszerre egy sortartományt (start_line / max_lines; alapértelmezés 500 sor). Az eredmény megadja a total_lines és a folytatáshoz a next_start_line értéket. Az útvonal-bejárás tiltva van.",
     "x_search_terms": [
       "készség olvasás",
       "készségfájl olvasása",
@@ -701,7 +825,11 @@
       "készségkód",
       "referencia olvasása"
     ],
-    "param.maxb.description": "Az eltávolítandó készség mappájának neve."
+    "param.maxb.description": "Az eltávolítandó készség mappájának neve.",
+    "param.start_line.description": "Az első visszaadott sor, 1-től számolva (alapértelmezés: 1).",
+    "param.max_lines.description": "A visszaadott sorok legnagyobb száma (alapértelmezés: 500, legfeljebb 5000).",
+    "err.start_line_positive": "[tool error] a start_line értékének legalább 1 egész számnak kell lennie",
+    "err.max_lines_range": "[tool error] a max_lines értékének 1 és 5000 közötti egész számnak kell lennie"
   },
   "ro": {
     "err.invalid_args": "skills_load",
@@ -710,7 +838,7 @@
     "err.skill_dir_required": "[eroare instrument] skill_dir trebuie să fie un șir nevid",
     "param.relative_path.description": "Calea relativă la rădăcina aptitudinii (de exemplu, referințe/REFERENCE)",
     "param.skill_dir.description": "Directorul de aptitudini.",
-    "tool.description": "Citește în siguranță un fișier dintr-un director de abilități folosind o cale relativă. Traversarea căii este blocată.",
+    "tool.description": "Citește în siguranță un fișier text dintr-un director de abilitate folosind o cale relativă, câte un interval de linii o dată (start_line / max_lines; implicit 500 de linii). Rezultatul raportează total_lines și next_start_line pentru continuare. Traversarea căilor este blocată.",
     "x_search_terms": [
       "abilități citiți",
       "citește fișierul abilități",
@@ -723,7 +851,11 @@
       "codul abilităților",
       "citește referința"
     ],
-    "param.maxb.description": "Număr maxim de octeți de citit (implicit: 5000000)"
+    "param.maxb.description": "Număr maxim de octeți de citit (implicit: 5000000)",
+    "param.start_line.description": "Prima linie returnată, numărând de la 1 (implicit: 1).",
+    "param.max_lines.description": "Numărul maxim de linii returnate (implicit: 500, cel mult 5000).",
+    "err.start_line_positive": "[tool error] start_line trebuie să fie un întreg mai mare sau egal cu 1",
+    "err.max_lines_range": "[tool error] max_lines trebuie să fie un întreg de la 1 la 5000"
   },
   "fil": {
     "err.invalid_args": "[tool error] di-wastong args",
@@ -732,7 +864,7 @@
     "err.skill_dir_required": "[tool error] skill_dir ay dapat na isang walang laman na string",
     "param.relative_path.description": "Path na nauugnay sa ugat ng kasanayan (hal. references/REFERENCE.md)",
     "param.skill_dir.description": "Direktoryo ng kasanayan.",
-    "tool.description": "Ligtas na nagbabasa ng isang file sa ilalim ng isang direktoryo ng kasanayan gamit ang isang kamag-anak na landas. Naka-block ang path traversal.",
+    "tool.description": "Ligtas na binabasa ang isang text file sa ilalim ng skill directory gamit ang relative path, isang hanay ng mga linya sa bawat pagkakataon (start_line / max_lines; 500 linya bilang default). Iniuulat ng resulta ang total_lines at next_start_line para magpatuloy. Hinaharangan ang path traversal.",
     "x_search_terms": [
       "pagbabasa ng kasanayan",
       "basahin ang file ng kasanayan",
@@ -745,7 +877,11 @@
       "code ng kasanayan",
       "pagbasa ng sanggunian"
     ],
-    "param.maxb.description": "Maximum na bilang ng mga byte na babasahin (default: 5000000)"
+    "param.maxb.description": "Maximum na bilang ng mga byte na babasahin (default: 5000000)",
+    "param.start_line.description": "Unang linyang ibabalik, binibilang mula 1 (default: 1).",
+    "param.max_lines.description": "Pinakamaraming bilang ng linyang ibabalik (default: 500, hanggang 5000).",
+    "err.start_line_positive": "[tool error] ang start_line ay dapat na integer na 1 o higit pa",
+    "err.max_lines_range": "[tool error] ang max_lines ay dapat na integer mula 1 hanggang 5000"
   },
   "ms": {
     "err.invalid_args": "[ralat alat] hujah tidak sah",
@@ -754,7 +890,7 @@
     "err.skill_dir_required": "[tool error] skill_dir mestilah rentetan bukan kosong",
     "param.relative_path.description": "Laluan relatif kepada akar kemahiran (cth. rujukan/RUJUKAN.md)",
     "param.skill_dir.description": "Direktori kemahiran.",
-    "tool.description": "Membaca fail dengan selamat di bawah direktori kemahiran menggunakan laluan relatif. Laluan laluan disekat.",
+    "tool.description": "Membaca fail teks di bawah direktori skill dengan selamat menggunakan laluan relatif, satu julat baris pada satu masa (start_line / max_lines; lalai 500 baris). Hasil melaporkan total_lines dan next_start_line untuk meneruskan. Lintasan laluan disekat.",
     "x_search_terms": [
       "kemahiran membaca",
       "membaca fail kemahiran",
@@ -767,7 +903,11 @@
       "kod kemahiran",
       "membaca rujukan"
     ],
-    "param.maxb.description": "Bilangan maksimum bait untuk dibaca (lalai: 5000000)"
+    "param.maxb.description": "Bilangan maksimum bait untuk dibaca (lalai: 5000000)",
+    "param.start_line.description": "Baris pertama yang dikembalikan, dikira dari 1 (lalai: 1).",
+    "param.max_lines.description": "Bilangan maksimum baris yang dikembalikan (lalai: 500, paling banyak 5000).",
+    "err.start_line_positive": "[ralat alat] start_line mestilah integer 1 atau lebih",
+    "err.max_lines_range": "[ralat alat] max_lines mestilah integer dari 1 hingga 5000"
   },
   "da": {
     "err.invalid_args": "[værktøjsfejl] ugyldige argumenter",
@@ -776,7 +916,7 @@
     "err.skill_dir_required": "[værktøjsfejl] skill_dir skal være en ikke-tom streng",
     "param.relative_path.description": "Sti i forhold til færdighedsrod (f.eks. referencer/REFERENCE.md)",
     "param.skill_dir.description": "Færdighedsmappe.",
-    "tool.description": "Læser sikkert en fil under en færdighedsmappe ved hjælp af en relativ sti. Stigennemgang er blokeret.",
+    "tool.description": "Læser sikkert en tekstfil i en skill-mappe via en relativ sti, et område af linjer ad gangen (start_line / max_lines; 500 linjer som standard). Resultatet angiver total_lines og next_start_line til at fortsætte. Stigennemgang blokeres.",
     "x_search_terms": [
       "færdighed læs",
       "læs færdighedsfil",
@@ -789,7 +929,11 @@
       "færdighedskode",
       "læs reference"
     ],
-    "param.maxb.description": "Maksimalt antal bytes at læse (standard: 5000000)"
+    "param.maxb.description": "Maksimalt antal bytes at læse (standard: 5000000)",
+    "param.start_line.description": "Første linje, der returneres, talt fra 1 (standard: 1).",
+    "param.max_lines.description": "Maksimalt antal linjer, der returneres (standard: 500, højst 5000).",
+    "err.start_line_positive": "[værktøjsfejl] start_line skal være et heltal på 1 eller mere",
+    "err.max_lines_range": "[værktøjsfejl] max_lines skal være et heltal fra 1 til 5000"
   },
   "nn": {
     "err.invalid_args": "[verktøyfeil] ugyldige argumenter",
@@ -798,7 +942,7 @@
     "err.skill_dir_required": "[verktøyfeil] skill_dir må være en ikke-tom streng",
     "param.relative_path.description": "Bane i forhold til ferdighetsroten (f.eks. referanser/REFERANSE.md)",
     "param.skill_dir.description": "Ferdighetskatalog.",
-    "tool.description": "Leser trygt en fil under en ferdighetskatalog ved hjelp av en relativ bane. Traversering av sti er blokkert.",
+    "tool.description": "Les trygt ei tekstfil i ei skill-mappe via ein relativ sti, eit område av linjer om gongen (start_line / max_lines; 500 linjer som standard). Resultatet oppgjev total_lines og next_start_line for å halde fram. Stitraversering vert blokkert.",
     "x_search_terms": [
       "ferdighet les",
       "les ferdighetsfil",
@@ -811,6 +955,10 @@
       "ferdighetskode",
       "les referanse"
     ],
-    "param.maxb.description": "Maksimalt antall byte å lese (standard: 5000000)"
+    "param.maxb.description": "Maksimalt antall byte å lese (standard: 5000000)",
+    "param.start_line.description": "Første linja som vert returnert, talt frå 1 (standard: 1).",
+    "param.max_lines.description": "Maksimalt tal på linjer som vert returnerte (standard: 500, høgst 5000).",
+    "err.start_line_positive": "[verktøyfeil] start_line må vere eit heiltal på 1 eller meir",
+    "err.max_lines_range": "[verktøyfeil] max_lines må vere eit heiltal frå 1 til 5000"
   }
 }

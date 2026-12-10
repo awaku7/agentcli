@@ -5607,3 +5607,12 @@ msgstr "या स्किलमध्ये आढळलेल्या पड
 #, python-format
 msgid "[skills] Cancelled: the hooks of %(name)s changed after confirmation. Run :skills again to review them."
 msgstr "[skills] रद्द: पुष्टीनंतर %(name)s चे हुक बदलले. त्यांचे पुनरावलोकन करण्यासाठी :skills पुन्हा चालवा."
+
+#: src/uagent/util_message.py
+#, python-format
+msgid ""
+"[Skill files]\n"
+"Other files of this skill (for example references/, scripts/, assets/) are under %(skill_dir)s. Read one only when the skill needs it, with `skills_read_file` (skill_dir=%(skill_dir)s, relative_path relative to that directory). It returns up to 500 lines per call; pass start_line=next_start_line to read on.\n"
+msgstr ""
+"[स्किल फाइल्स]\n"
+"या स्किलच्या इतर फाइल्स (उदा. references/, scripts/, assets/) %(skill_dir)s अंतर्गत आहेत. स्किलला गरज असेल तेव्हाच फाइल `skills_read_file` ने वाचा (skill_dir=%(skill_dir)s, relative_path त्या निर्देशिकेच्या सापेक्ष). प्रत्येक कॉलमध्ये जास्तीत जास्त 500 ओळी परत येतात; पुढे वाचण्यासाठी start_line=next_start_line द्या.\n"

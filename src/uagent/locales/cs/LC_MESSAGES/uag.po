@@ -5673,3 +5673,12 @@ msgstr "Problémy ověření nalezené v této dovednosti:"
 #, python-format
 msgid "[skills] Cancelled: the hooks of %(name)s changed after confirmation. Run :skills again to review them."
 msgstr "[skills] Zrušeno: háčky dovednosti %(name)s se po potvrzení změnily. Spusťte znovu :skills a zkontrolujte je."
+
+#: src/uagent/util_message.py
+#, python-format
+msgid ""
+"[Skill files]\n"
+"Other files of this skill (for example references/, scripts/, assets/) are under %(skill_dir)s. Read one only when the skill needs it, with `skills_read_file` (skill_dir=%(skill_dir)s, relative_path relative to that directory). It returns up to 500 lines per call; pass start_line=next_start_line to read on.\n"
+msgstr ""
+"[Soubory dovednosti]\n"
+"Další soubory této dovednosti (například references/, scripts/, assets/) jsou v %(skill_dir)s. Soubor čtěte jen tehdy, když ho dovednost potřebuje, pomocí `skills_read_file` (skill_dir=%(skill_dir)s, relative_path relativně k tomuto adresáři). Vrací nejvýše 500 řádků na volání; pro pokračování předejte start_line=next_start_line.\n"

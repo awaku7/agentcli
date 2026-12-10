@@ -5985,3 +5985,12 @@ msgstr "このスキルで見つかった検証の問題:"
 #, python-format
 msgid "[skills] Cancelled: the hooks of %(name)s changed after confirmation. Run :skills again to review them."
 msgstr "[skills] キャンセルしました: 確認の後で %(name)s のフックが変わりました。:skills をもう一度実行して確認してください。"
+
+#: src/uagent/util_message.py
+#, python-format
+msgid ""
+"[Skill files]\n"
+"Other files of this skill (for example references/, scripts/, assets/) are under %(skill_dir)s. Read one only when the skill needs it, with `skills_read_file` (skill_dir=%(skill_dir)s, relative_path relative to that directory). It returns up to 500 lines per call; pass start_line=next_start_line to read on.\n"
+msgstr ""
+"[スキルのファイル]\n"
+"このスキルのほかのファイル（references/、scripts/、assets/ など）は %(skill_dir)s の下にあります。スキルが必要とするときだけ、`skills_read_file` で読んでください（skill_dir=%(skill_dir)s、relative_path はそのディレクトリからの相対パス）。1回の呼び出しで最大500行を返します。続きは start_line=next_start_line を指定して読んでください。\n"

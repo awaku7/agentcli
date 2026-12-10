@@ -5716,3 +5716,12 @@ msgstr "Probleme de validare găsite în această abilitate:"
 #, python-format
 msgid "[skills] Cancelled: the hooks of %(name)s changed after confirmation. Run :skills again to review them."
 msgstr "[skills] Anulat: hook-urile pentru %(name)s s-au schimbat după confirmare. Rulați din nou :skills pentru a le verifica."
+
+#: src/uagent/util_message.py
+#, python-format
+msgid ""
+"[Skill files]\n"
+"Other files of this skill (for example references/, scripts/, assets/) are under %(skill_dir)s. Read one only when the skill needs it, with `skills_read_file` (skill_dir=%(skill_dir)s, relative_path relative to that directory). It returns up to 500 lines per call; pass start_line=next_start_line to read on.\n"
+msgstr ""
+"[Fișierele abilității]\n"
+"Celelalte fișiere ale acestei abilități (de exemplu references/, scripts/, assets/) se află în %(skill_dir)s. Citiți un fișier doar când abilitatea are nevoie de el, cu `skills_read_file` (skill_dir=%(skill_dir)s, relative_path relativ la acel director). Returnează până la 500 de linii pe apel; transmiteți start_line=next_start_line pentru a continua.\n"
