@@ -6,3 +6,4 @@
 - [Object-Oriented Skills 設計](UAG_OBJECT_ORIENTED_SKILLS_DESIGN.md) — 文書自体に「実装未着手」と明記された提案。設計根拠は [Object-Oriented Skills 設計根拠](UAG_OBJECT_ORIENTED_SKILLS_RATIONALE.md) を参照。
 - [Workspace File Coordination 設計](UAG_WORKSPACE_FILE_COORDINATION_DESIGN.md) — presence によるファイル書き込み競合の調整案。コード側に実装の痕跡なし。
 - [ツール結果のアンカー差し込み設計](UAG_TOOL_RESULT_ANCHOR_INSERTION_DESIGN.md) — ツール結果行の差し込みを、文字数ブックマークから呼び出し行の Segment を目印にする方式へ移す設計メモ。実装未着手。
+- [AG-UI セッション管理設計](AGUI_SESSION_MANAGEMENT_DESIGN.md) — AG-UI 実行のセッション（A2A コンテキスト）の一覧・履歴・分岐を、既存のタスクストアに乗せる設計メモ。判断 G1〜G6 は未決定、実装未着手。
