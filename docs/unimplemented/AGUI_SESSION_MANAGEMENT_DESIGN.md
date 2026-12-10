@@ -10,8 +10,9 @@ added the store and message facts the first draft missed, the
 field, paging and validation details of G2–G4, the id rewriting,
 timestamp and atomicity rules a fork needs, G7 (persistence and
 indexing) and an explicit out-of-scope list. Then: the fork
-snapshot is defined as one read of the exact records (review
-finding on #647), and the G7 persistence choice is decided.
+snapshot is defined as one read of the exact records, new fork ids
+are assigned so tied timestamps keep their order (review findings
+on #647), and the G7 persistence choice is decided.
 
 ## What exists today (verified in origin/main ffc70cf54, rechecked at e7c032b)
 
@@ -207,8 +208,9 @@ Timestamps: history and continuation order turns by `created_at`
 (then id).
 
 - A (recommended): keep each source turn's original `created_at` /
-  `updated_at`. Order is preserved exactly and the fork's history
-  shows when each turn really happened; the fork's `createdAt`
+  `updated_at`, **and assign the new task ids in an order that
+  preserves ties** (below). The fork's history then shows when each
+  turn really happened; the fork's `createdAt`
   in the list then predates the fork call, which is accurate for a
   copy of an older conversation. Side effect: since the list sorts
   by last activity, a fresh fork sits at its last copied turn's
@@ -219,6 +221,31 @@ Timestamps: history and continuation order turns by `created_at`
   increasing timestamps per copy (`_now_iso` has microsecond
   precision, so a tight loop can still collide and fall back to
   random-id order) — fragile.
+
+Tie order (needed by A): both stores order turns by `created_at`
+and break ties by **task id** (SQLite `ORDER BY created_at, id`;
+`_latest_by_creation` sorts by parsed timestamp, then id). Ties
+are real: records written before timestamps kept microseconds
+share second-precision values, and `_latest_by_creation` exists to
+read those. Keeping the timestamps but drawing a fresh random id
+per copy re-sorts every tied group by the new ids — two tied
+turns replayed as `first, second` in the source can replay as
+`second, first` in the fork, feeding the model a reordered
+conversation on resume (review finding on #647, reproduced with
+`InMemoryTaskStore`).
+
+Rule: take the captured source turns in the stores' own order
+(`created_at`, then source id), draw one fresh `uuid4` per turn,
+**sort the new ids**, and assign them to the turns in that order.
+New ids then increase along the source order, so every tied group
+keeps its order under the same comparison (lower-case hex uuids
+compare the same as strings in SQLite and in Python), with no
+change to the id format, the timestamps or the stores.
+
+(Rejected alternatives: nudging tied copies' timestamps by a
+microsecond — falsifies the recorded time and can collide with the
+next real timestamp; a separate sequence column — a schema change
+for every store.)
 
 Atomicity: `store.create` writes one record per call and there is
 no batch method. A failure mid-copy leaves a partial fork that is
@@ -357,8 +384,9 @@ the first version.
   store calls are synchronous: run them with `asyncio.to_thread`,
   as `_execute_task` does for `_context_history`.
   Fork = capture the source's SUCCEEDED records in one read (G4
-  snapshot), apply `throughTurn` to that list, rewrite ids /
-  contextId / extras (G4), then one `create_many`.
+  snapshot), apply `throughTurn` to that list, assign sorted fresh
+  ids in source order (G4 tie order), rewrite ids / contextId /
+  extras (G4), then one `create_many`.
 - No event-schema change (these are plain JSON endpoints, not SSE
   events). DEVELOP.md / DEVELOP.ja.md AG-UI sections updated,
   including the in-memory caveat (G7) and the relation to
@@ -372,5 +400,8 @@ the first version.
   turns, **the source's history and turn count are unchanged after
   a fork**, copied records carry the new contextId / taskId and no
   `background_jobs`, turn order and timestamps preserved,
+  **source turns sharing a `created_at` (including
+  second-precision legacy records) replay in the same order from
+  the fork, on both stores**,
   `throughTurn` validation, fork of unknown threadId → 404, fork
   of a zero-turn source → 400, gate off → 404).
