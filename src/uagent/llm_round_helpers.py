@@ -761,6 +761,7 @@ def _call_openai_azure_round(
                     provider,
                     use_responses_api=use_responses_api,
                     compact_threshold=_compact_threshold,
+                    model=depname,
                 ):
                     # Keep request capability gating and local auto-shrink
                     # gating in sync: if this request delegates compaction to

@@ -416,6 +416,22 @@ def _claude_compaction_model_version(
 def _claude_supports_on_demand_compaction(model_name: str) -> bool:
     """Whether the model supports Anthropic on-demand compaction.
 
+    llmcapa decides when it knows the model (``server_compaction_forms``
+    contains ``"on_demand"``). For a model llmcapa has no compaction
+    data for, the model-name rule below keeps today's behavior.
+    """
+
+    from ..llmcapa_util import server_compaction_forms
+
+    forms = server_compaction_forms(model_name, "claude")
+    if forms is not None:
+        return "on_demand" in forms
+    return _claude_on_demand_compaction_by_name(model_name)
+
+
+def _claude_on_demand_compaction_by_name(model_name: str) -> bool:
+    """Fallback for models llmcapa does not know.
+
     Model list per the compaction documentation (beta
     ``compact-2026-09-04``): Fable 5+, Mythos 5+ (including Preview),
     Opus 4.6+ / 5+, Sonnet 4.6+ / 5+, Haiku 5.5+. Unknown shapes fail

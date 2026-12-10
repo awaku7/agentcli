@@ -9,6 +9,7 @@
 
 ### Changed
 
+- Server-side compaction support is decided by llmcapa's `server_compaction_forms` per model when llmcapa knows the model: on-demand compaction for Claude, threshold compaction for OpenAI/Azure Responses. Models llmcapa has no compaction data for keep the previous rules (Claude's model-name rule; on for OpenAI/Azure). llmcapa can switch compaction off for a model, but never on for a provider whose transport does not support it.
 - AG-UI: a fork's records take the fork time as `updated_at` (`created_at` stays the source turn's), so a new fork counts as recent activity for retention and sorts first in the session list.
 - A2A: store tasks in SQLite by default, so conversation continuation and restart recovery survive a server restart. Each listener gets its own file under `<state dir>/a2a/` (`tasks.sqlite3` for the default `0.0.0.0:8765`, `tasks-<port>.sqlite3` for other ports on `0.0.0.0`, `tasks-<address>-<port>.sqlite3` for other bind addresses), so servers running side by side, including on the same port with different addresses, never mark each other's running tasks as interrupted; an OS-assigned port (`--port 0`) keeps tasks in memory. Set `UAGENT_TASK_STORE=memory` for the previous in-memory behavior, or `UAGENT_TASK_STORE_PATH` to choose the file.
 

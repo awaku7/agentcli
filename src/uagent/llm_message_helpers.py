@@ -333,6 +333,7 @@ def _maybe_auto_shrink_messages(
         provider,
         use_responses_api=use_responses_api,
         compact_threshold=shrink_max_tokens,
+        model=depname,
     ):
         return gemini_cache_name
 
@@ -597,6 +598,7 @@ def build_structured_auto_shrink_projection(
         provider,
         use_responses_api=use_responses_api,
         compact_threshold=_get_shrink_max_tokens(depname),
+        model=depname,
     ):
         return None
 
