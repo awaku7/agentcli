@@ -302,6 +302,22 @@ def _messages_have_history_summary(
     return False
 
 
+def _xai_effective_messages(
+    core: Any, provider: str, depname: str, messages: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Messages a Grok request carries after xAI compaction (else ``messages``)."""
+
+    if str(provider or "").strip().lower() != "grok":
+        return messages
+    try:
+        from .providers.xai_compaction import effective_messages_for_shrink
+
+        effective = effective_messages_for_shrink(core, provider, depname, messages)
+    except Exception:
+        effective = None
+    return effective if effective is not None else messages
+
+
 def _maybe_auto_shrink_messages(
     *,
     provider: str,
@@ -337,12 +353,17 @@ def _maybe_auto_shrink_messages(
     ):
         return gemini_cache_name
 
+    # A Grok request whose earlier history is replaced by a stored xAI
+    # compaction item is judged by what it really sends; when even that is
+    # too large, the full history is shrunk below (the safety net).
+    decision_messages = _xai_effective_messages(core, provider, depname, messages)
+
     # Count non-system messages (same rule as core.shrink_messages)
     # History-summary system messages are excluded: they are rolling context,
     # not permanent instructions, and must not inflate others_count / hysteresis.
     others_count = 0
     hit_non_system = False
-    for m in messages:
+    for m in decision_messages:
         if _is_history_summary_message(m):
             hit_non_system = True
             continue
@@ -364,7 +385,7 @@ def _maybe_auto_shrink_messages(
         if shrink_max_tokens <= 0:
             return gemini_cache_name
         try:
-            if _count_messages_tokens(messages, depname) < shrink_max_tokens:
+            if _count_messages_tokens(decision_messages, depname) < shrink_max_tokens:
                 return gemini_cache_name
         except Exception:
             return gemini_cache_name
@@ -372,7 +393,7 @@ def _maybe_auto_shrink_messages(
     # After a prior LLM summary exists, require enough NEW tail growth
     # (hysteresis) so we do not re-shrink immediately on the next tool round.
     should_shrink = False
-    has_summary = _messages_have_history_summary(messages)
+    has_summary = _messages_have_history_summary(decision_messages)
     if has_summary:
         # Need more than keep_last messages after the previous compress.
         # Default hysteresis: re-trigger only when others_count >= keep_last * 2
@@ -383,14 +404,14 @@ def _maybe_auto_shrink_messages(
         if others_count >= re_cnt:
             should_shrink = True
         elif shrink_max_tokens > 0:
-            total_tokens = _count_messages_tokens(messages, depname)
+            total_tokens = _count_messages_tokens(decision_messages, depname)
             if total_tokens >= shrink_max_tokens:
                 should_shrink = True
     else:
         if shrink_cnt > 0 and others_count >= shrink_cnt:
             should_shrink = True
         elif shrink_max_tokens > 0:
-            total_tokens = _count_messages_tokens(messages, depname)
+            total_tokens = _count_messages_tokens(decision_messages, depname)
             if total_tokens >= shrink_max_tokens:
                 should_shrink = True
 
@@ -700,10 +721,14 @@ def build_structured_auto_shrink_projection(
             shrink_cnt = 0
         re_cnt = max(keep_last * 2, keep_last + 10, shrink_cnt)
         token_limit = _get_shrink_max_tokens(depname)
+        # Judge a Grok request by what it sends after xAI compaction.
+        effective_source = _xai_effective_messages(core, provider, depname, source)
+        recent_count = max(0, len(recent) - (len(source) - len(effective_source)))
         token_trigger = (
-            token_limit > 0 and _count_messages_tokens(source, depname) >= token_limit
+            token_limit > 0
+            and _count_messages_tokens(effective_source, depname) >= token_limit
         )
-        if len(recent) < re_cnt and not token_trigger:
+        if recent_count < re_cnt and not token_trigger:
             if previous_response_id:
                 return None
             projected = source

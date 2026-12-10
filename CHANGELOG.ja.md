@@ -6,10 +6,12 @@
 - AG-UI：`POST /agui/sessions/{threadId}/fork`で、セッションの完了したターン（全部、または先頭から`throughTurn`件）を新しいセッションにコピーし、元とは別に続けられるようにしました。元のセッションは変わりません。
 - A2A：動きのない状態が30日続いた会話を自動で削除するようにしました（`UAGENT_TASK_STORE_RETENTION_DAYS`、`0`で無効）。会話は丸ごと消し、実行中のタスクがある会話は消しません。サーバーの起動時と6時間ごとに動きます。`uaga --prune-tasks [--older-than-days N] [--dry-run] [--vacuum]`で1回だけ掃除して終了できます。
 - AG-UI：`DELETE /agui/sessions/{threadId}`でセッションを削除できるようにしました（タスクの実行中は409）。
+- Grok：llmcapaが`"on_demand"`方式を持つと報告するモデルで、xAIのオンデマンドのサーバー側コンパクションを使うようにしました。新しいユーザーターンで、それより前の履歴が`UAGENT_XAI_COMPACTION_MIN_TOKENS`（50000）以上あるとき、`UAGENT_XAI_COMPACTION_IDLE_MIN`（10）分以上空いた後か、リクエストがモデルの長文脈料金のしきい値に届く前に圧縮し、履歴とモデルが変わらない間は圧縮結果を使い続けます。失敗したときは履歴全体を送ります。`UAGENT_XAI_SERVER_COMPACTION=off`で無効にできます。
 
 ### 変更
 
 - サーバー側コンパクションに対応するかを、llmcapaがそのモデルを知っていればllmcapaの`server_compaction_forms`で決めるようにしました（Claudeはオンデマンド方式、OpenAI/AzureのResponsesはthreshold方式）。llmcapaにコンパクションの情報が無いモデルは、これまでの規則のままです（Claudeはモデル名の規則、OpenAI/Azureは有効）。llmcapaはモデルごとにコンパクションを止めることはできますが、経路が対応していないプロバイダで動かすことはありません。
+- セッションストア：サーバー側コンパクションの状態を、プロバイダごとに`server_compaction_states`へ保存するようにしました。既存のClaudeの行は、開いたときに`claude_compaction_states`から移します。
 - AG-UI：forkしたレコードの`updated_at`をfork時刻にしました（`created_at`は元のターンのまま）。新しいforkは保存期間の判断で最近の動きとして扱われ、セッション一覧の先頭に出ます。
 - A2A：タスクの保存先を既定でSQLiteに変更し、会話の継続と再起動後の復旧がサーバー再起動後も働くようにしました。保存ファイルは待ち受け先（アドレスとポート）ごとに`<状態ディレクトリ>/a2a/`の下に分かれます（既定の`0.0.0.0:8765`は`tasks.sqlite3`、`0.0.0.0`のそれ以外のポートは`tasks-<ポート>.sqlite3`、それ以外のアドレスは`tasks-<アドレス>-<ポート>.sqlite3`）。そのため、同時に動く複数のサーバーが（同じポートでアドレスが違う場合も含めて）互いの実行中タスクを中断扱いにすることはありません。OSに任せたポート（`--port 0`）ではメモリに保存します。従来のメモリ保存に戻すには`UAGENT_TASK_STORE=memory`、保存ファイルを指定するには`UAGENT_TASK_STORE_PATH`を設定します。
 

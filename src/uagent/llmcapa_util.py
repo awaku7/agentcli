@@ -492,6 +492,31 @@ def server_compaction_forms(
     return known or None
 
 
+def long_context_threshold_tokens(
+    model_id: str | None, provider: str | None
+) -> int | None:
+    """Input size above which llmcapa reports a higher (long-context) price.
+
+    Read from the catalog's ``extra.long_context_threshold_tokens``
+    (scoped lookup, like ``server_compaction_forms``). Returns None when
+    the model is unknown or the catalog has no positive value.
+    """
+    cap = get_capability(model_id, provider, scoped_only=True)
+    if cap is None:
+        return None
+    extra = getattr(cap, "extra", None)
+    if not isinstance(extra, dict):
+        return None
+    value = extra.get("long_context_threshold_tokens")
+    if isinstance(value, bool):
+        return None
+    try:
+        tokens = int(value)
+    except (TypeError, ValueError):
+        return None
+    return tokens if tokens > 0 else None
+
+
 def supports_vision(
     model_id: str | None = None,
     provider: str | None = None,

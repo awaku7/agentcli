@@ -18,11 +18,20 @@ from .llm_grok import (
     parse_xai_response,
 )
 from .openai_compatible_runtime import OpenAICompatibleRuntime
+from .xai_compaction import discard_item, merge_usage, prepare_xai_messages
 from ..llm_helpers import stream_stop_requested
 
 
 class GrokGrpcProviderRuntime(OpenAICompatibleRuntime):
-    """Adapt xAI SDK/gRPC responses to the provider-neutral event contract."""
+    """Adapt xAI SDK/gRPC responses to the provider-neutral event contract.
+
+    ``core`` (optional) is the session the round belongs to; with it the
+    runtime applies xAI server compaction (``xai_compaction.py``).
+    """
+
+    def __init__(self, *args: Any, core: Any = None, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self._core = core
 
     def run(
         self, request: SerializedRequest, cancellation: CancellationToken
@@ -30,7 +39,14 @@ class GrokGrpcProviderRuntime(OpenAICompatibleRuntime):
         self._sequence = 0
         payload = request.payload
         call_messages = list(payload.get("messages") or ())
-        instructions, xai_messages = build_xai_messages(call_messages)
+        prepared = prepare_xai_messages(
+            call_messages,
+            core=self._core,
+            client=self._client,
+            model=request.model,
+            build=build_xai_messages,
+        )
+        instructions, xai_messages = prepared.instructions, prepared.messages
         request_tools = build_xai_tools(
             bool(payload.get("tools")),
             call_messages=call_messages,
@@ -123,10 +139,15 @@ class GrokGrpcProviderRuntime(OpenAICompatibleRuntime):
                 normalized, tool_events = self._normalize_tool_calls(tool_calls)
                 yield from tool_events
                 yield from self._complete_tools(normalized)
+            latest_usage = merge_usage(latest_usage, prepared.usage)
             terminal_data = {"usage": latest_usage} if latest_usage else {}
             terminal_data.update(latest_metadata)
             yield self._event("ResponseCompleted", terminal_data)
         except Exception as exc:
+            if prepared.compaction_active:
+                # The API may have rejected the compaction item; the next
+                # attempt sends the full history instead.
+                discard_item(self._core)
             yield self._event(
                 "ResponseFailed",
                 {"message": str(exc), "error_type": type(exc).__name__},
