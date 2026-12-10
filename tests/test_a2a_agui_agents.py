@@ -226,6 +226,27 @@ class TestDeclaredAgentRun:
         assert seen["depname"] == "declared-model"
         assert seen["model_name"] == "declared-model"
 
+    def test_declared_model_applies_without_a_provider_argument(
+        self, monkeypatch
+    ) -> None:
+        # The common configuration: no provider argument and no
+        # sub-agent provider env — the client inherits the server's
+        # provider, and the declared model must still apply (the
+        # inherit branch sets the detected provider's depname env
+        # around client construction) instead of silently falling
+        # back to the configured model.
+        import uagent.providers.util_providers as util_providers
+
+        monkeypatch.setattr(util_providers, "detect_provider", lambda: "openai")
+        monkeypatch.setenv("UAGENT_OPENAI_DEPNAME", "configured-model")
+        monkeypatch.delenv("UAGENT_SUB_AGENT_PROVIDER", raising=False)
+        monkeypatch.delenv("UAGENT_SUB_AGENT_DEPNAME", raising=False)
+        _result, seen = self._drive(monkeypatch, call_kwargs={})
+        assert seen["depname"] == "declared-model"
+        assert seen["model_name"] == "declared-model"
+        # The temporary env override is restored afterwards.
+        assert os.environ.get("UAGENT_OPENAI_DEPNAME") == "configured-model"
+
     def test_call_model_wins_over_the_definition(self, monkeypatch) -> None:
         _result, seen = self._drive(
             monkeypatch,

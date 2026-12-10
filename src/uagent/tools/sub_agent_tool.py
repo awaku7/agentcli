@@ -1958,7 +1958,30 @@ class SubAgentRunner:
                                 os.environ.pop(key_key, None)
             else:
                 with _SUB_AGENT_ENV_LOCK:
-                    provider, client, model_name = make_client(cb)
+                    if sub_depname:
+                        # No provider override: the client inherits
+                        # the server's provider, but a requested
+                        # model (a call argument, an env depname, or
+                        # a declared definition's model) must still
+                        # apply — set the depname env for the
+                        # provider client construction will detect,
+                        # mirroring the explicit-provider branch,
+                        # instead of letting make_client silently
+                        # fall back to the configured model.
+                        from ..providers.util_providers import detect_provider
+
+                        dep_key = f"UAGENT_{detect_provider().upper()}_DEPNAME"
+                        orig_depname = os.environ.get(dep_key)
+                        os.environ[dep_key] = sub_depname
+                        try:
+                            provider, client, model_name = make_client(cb)
+                        finally:
+                            if orig_depname is not None:
+                                os.environ[dep_key] = orig_depname
+                            else:
+                                os.environ.pop(dep_key, None)
+                    else:
+                        provider, client, model_name = make_client(cb)
         except Exception as exc:
             return (
                 json.dumps(
