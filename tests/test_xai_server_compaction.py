@@ -577,3 +577,87 @@ def test_local_auto_shrink_judges_the_compacted_request(monkeypatch, item_active
     # 12 history messages + 1: the count trigger (8) fires on the full
     # history, but the compacted request carries only the new turn.
     assert called["n"] == (0 if item_active else 1)
+
+
+class _GrpcError(Exception):
+    def __init__(self, code):
+        super().__init__("INVALID_ARGUMENT: bad compaction item")
+        self._code = code
+
+    def code(self):
+        return self._code
+
+
+def _legacy_round(monkeypatch, outcomes):
+    """Run llm_grok_round._call_grok_round with fakes; returns (result, sent)."""
+    import sys
+    import types
+
+    from uagent import llm_grok_round
+    from uagent.providers import llm_grok
+
+    fake_grpc = types.ModuleType("grpc")
+    fake_grpc.RpcError = _GrpcError
+    fake_grpc.StatusCode = SimpleNamespace(
+        INVALID_ARGUMENT="INVALID_ARGUMENT",
+        RESOURCE_EXHAUSTED="RESOURCE_EXHAUSTED",
+        UNAVAILABLE="UNAVAILABLE",
+        DEADLINE_EXCEEDED="DEADLINE_EXCEEDED",
+        UNAUTHENTICATED="UNAUTHENTICATED",
+        PERMISSION_DENIED="PERMISSION_DENIED",
+    )
+    monkeypatch.setitem(sys.modules, "grpc", fake_grpc)
+    monkeypatch.setattr(llm_grok, "build_xai_messages", _build)
+    monkeypatch.setattr(llm_grok, "build_xai_tools", lambda *a, **k: [])
+    monkeypatch.setattr(
+        llm_grok, "parse_xai_response", lambda resp, core=None: ("done", [])
+    )
+    monkeypatch.setattr(xc, "_item_message", lambda block: ("ITEM", block["id"]))
+
+    core = _core()
+    history = _compacted(core)  # a usable item covers the history
+    messages = _turn(history, "follow-up")
+    sent = []
+    pending = list(outcomes)
+
+    def create(**kwargs):
+        sent.append(kwargs["messages"])
+        outcome = pending.pop(0)
+        if isinstance(outcome, Exception):
+            raise outcome
+        return SimpleNamespace(sample=lambda: SimpleNamespace(usage=None))
+
+    client = SimpleNamespace(chat=SimpleNamespace(create=create, compact_context=None))
+    result = llm_grok_round._call_grok_round(
+        provider="grok",
+        client=client,
+        depname=MODEL,
+        call_messages=messages,
+        core=core,
+        make_client_fn=lambda *a, **k: client,
+        call_maybe_thread_fn=lambda fn: fn(),
+        use_responses_api=False,
+        stream_responses=False,
+        send_tools_this_round=False,
+        max_retries_429=0,
+        retry_base=0.0,
+        retry_cap=0.0,
+    )
+    return result, sent, messages, core
+
+
+def test_legacy_path_retries_a_rejected_item_with_the_full_history(monkeypatch):
+    error = _GrpcError("INVALID_ARGUMENT")
+    result, sent, messages, core = _legacy_round(monkeypatch, [error, "ok"])
+    assert result[0] is True and result[2].strip() == "done"
+    assert len(sent) == 2
+    assert ("ITEM", "cmp_1") in sent[0]
+    assert sent[1] == _build(messages)[1]  # full history, no item
+    assert core.session_store.rows[("s1", "grok")]["block"] is None
+
+
+def test_legacy_path_full_history_failure_uses_normal_handling(monkeypatch):
+    errors = [_GrpcError("INVALID_ARGUMENT"), _GrpcError("INVALID_ARGUMENT")]
+    result, sent, _, _ = _legacy_round(monkeypatch, errors)
+    assert result[0] is False
+    assert len(sent) == 2  # one fallback attempt only

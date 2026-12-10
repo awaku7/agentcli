@@ -169,6 +169,7 @@ def _call_grok_round(
     )
 
     prepared = None
+    compaction_fallback_used = False
 
     while True:
         try:
@@ -351,10 +352,19 @@ def _call_grok_round(
             break
 
         except Exception as e:
-            if prepared is not None and prepared.compaction_active:
-                # The API may have rejected the compaction item; a retry
-                # sends the full history instead.
+            if (
+                prepared is not None
+                and prepared.compaction_active
+                and not compaction_fallback_used
+            ):
+                # The API may have rejected the compaction item: drop it and
+                # retry once with the full history (discard_item also stops
+                # this turn from compacting again). A failure of that attempt
+                # goes through the normal error handling below.
                 discard_item(core)
+                compaction_fallback_used = True
+                _debug_log("xai_compaction_fallback", error=str(e))
+                continue
             # gRPC errors from xai_sdk
             import grpc
 
