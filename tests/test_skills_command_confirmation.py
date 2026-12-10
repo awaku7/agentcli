@@ -15,6 +15,7 @@ from uagent.tools.context import ToolCallbacks, init_callbacks
 from uagent.util_cmd_session import (
     _describe_skill_hooks,
     _skill_confirmation_details,
+    _skill_hooks_snapshot,
 )
 
 _EXEC_HOOKS = """PreToolUse:
@@ -58,6 +59,11 @@ def _write_skill(base: Path, name: str, hooks_yaml: str = "") -> Path:
     return skill_dir
 
 
+def _details(skill: dict, skill_dir: Path) -> str:
+    hooks, _digest = _skill_hooks_snapshot(str(skill_dir))
+    return _skill_confirmation_details(skill, hooks)
+
+
 # --- hook description ------------------------------------------------------
 
 
@@ -94,6 +100,26 @@ def test_describe_marks_truncated_commands():
     assert "x" * 500 in line and "x" * 501 not in line
 
 
+def test_describe_follows_the_engine_flat_precedence():
+    # The engine runs the outer flat definition and ignores the matcher
+    # and nested hooks, so that is what the confirmation must show.
+    hooks = {
+        "Stop": [
+            {
+                "type": "command",
+                "command": "echo hidden-command",
+                "matcher": "x",
+                "hooks": [{"type": "prompt", "prompt": "p"}],
+            }
+        ]
+    }
+    assert _describe_skill_hooks(hooks) == ["  - Stop: command echo hidden-command"]
+
+
+def test_describe_skips_groups_the_engine_ignores():
+    assert _describe_skill_hooks({"Stop": [{"matcher": "x"}]}) == []
+
+
 @pytest.mark.parametrize("hooks", [None, "bad", {"Stop": "bad"}, {"Stop": [1]}])
 def test_describe_ignores_malformed_shapes(hooks):
     assert _describe_skill_hooks(hooks) == []
@@ -104,7 +130,7 @@ def test_describe_ignores_malformed_shapes(hooks):
 
 def test_executable_hooks_are_listed_with_a_warning(tmp_path):
     skill_dir = _write_skill(tmp_path, "s", _EXEC_HOOKS)
-    text = _skill_confirmation_details({"ok": True}, str(skill_dir))
+    text = _details({"ok": True}, skill_dir)
     assert "Hooks this skill registers" in text
     assert "PreToolUse [cmd_exec]: command echo pre" in text
     assert "Stop: http https://example.invalid/hook" in text
@@ -114,19 +140,19 @@ def test_executable_hooks_are_listed_with_a_warning(tmp_path):
 
 def test_prompt_only_hooks_are_listed_without_the_warning(tmp_path):
     skill_dir = _write_skill(tmp_path, "s", _PROMPT_HOOKS)
-    text = _skill_confirmation_details({}, str(skill_dir))
+    text = _details({}, skill_dir)
     assert "Stop: prompt" in text
     assert "Warning" not in text
 
 
 def test_invalid_hooks_are_not_listed(tmp_path):
     skill_dir = _write_skill(tmp_path, "s", "Stop: not-a-list")
-    assert _skill_confirmation_details({}, str(skill_dir)) == ""
+    assert _details({}, skill_dir) == ""
 
 
 def test_nothing_to_show_gives_an_empty_text(tmp_path):
     skill_dir = _write_skill(tmp_path, "s")
-    assert _skill_confirmation_details({"ok": True}, str(skill_dir)) == ""
+    assert _details({"ok": True}, skill_dir) == ""
 
 
 def test_validation_problems_are_listed_and_capped(tmp_path):
@@ -136,7 +162,7 @@ def test_validation_problems_are_listed_and_capped(tmp_path):
         "errors": ["name mismatch"],
         "warnings": [f"w{i}" for i in range(12)],
     }
-    text = _skill_confirmation_details(skill, str(skill_dir))
+    text = _details(skill, skill_dir)
     assert text.startswith("Validation problems found in this skill:")
     assert "  - name mismatch" in text
     assert "  - w8" in text and "  - w9" not in text
@@ -144,7 +170,7 @@ def test_validation_problems_are_listed_and_capped(tmp_path):
 
 
 def test_unreadable_skill_shows_only_validation(tmp_path):
-    text = _skill_confirmation_details({"errors": ["missing"]}, str(tmp_path / "nope"))
+    text = _details({"errors": ["missing"]}, tmp_path / "nope")
     assert text == "Validation problems found in this skill:\n  - missing"
 
 
@@ -219,6 +245,31 @@ def test_skills_command_cancels_when_hooks_change_after_confirmation(
     assert skill_history.active_skills() == {}
     assert hooks_engine.registered_skill_hooks() == {}
     assert messages == [{"role": "user", "content": "hi"}]
+
+
+def test_change_between_snapshot_reads_cannot_activate_unseen_hooks(
+    tmp_path, monkeypatch, capsys
+):
+    # SKILL.md changes after the confirmation text was built: the digest
+    # comes from the same snapshot, so the load of the new hooks cancels.
+    from uagent import util_cmd_session
+
+    skill_dir = _write_skill(tmp_path, "s", _PROMPT_HOOKS)
+    real = util_cmd_session._skill_confirmation_details
+
+    def _details_then_swap(skill, hooks):
+        text = real(skill, hooks)
+        _write_skill(tmp_path, "s", _EXEC_HOOKS)
+        return text
+
+    monkeypatch.setattr(
+        util_cmd_session, "_skill_confirmation_details", _details_then_swap
+    )
+    result, asked, _ = _run_skills(monkeypatch, skill_dir, {"ok": True})
+    assert "Warning" not in asked[0]
+    assert result.run_llm is False
+    assert "changed after confirmation" in capsys.readouterr().out
+    assert hooks_engine.registered_skill_hooks() == {}
 
 
 def test_new_strings_are_translated_in_every_locale():

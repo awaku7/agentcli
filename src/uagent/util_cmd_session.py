@@ -673,6 +673,8 @@ def _describe_skill_hooks(hooks: Any) -> list[str]:
     truncated command never looks complete. Machine values (event,
     matcher, type) stay untranslated.
     """
+    from .hooks_engine import SUPPORTED_TYPES
+
     lines: list[str] = []
     if not isinstance(hooks, dict):
         return lines
@@ -682,13 +684,20 @@ def _describe_skill_hooks(hooks: Any) -> list[str]:
         for group in groups:
             if not isinstance(group, dict):
                 continue
-            matcher = group.get("matcher")
-            nested = group.get("hooks")
-            entries = (
-                [h for h in nested if isinstance(h, dict)]
-                if isinstance(nested, list)
-                else [group]
-            )
+            # Same precedence as hooks_engine.find_matching_hooks: a group
+            # whose own type is supported runs as a flat hook (its matcher
+            # and nested hooks are ignored); otherwise its nested hooks run.
+            if group.get("type") in SUPPORTED_TYPES:
+                matcher = None
+                entries = [group]
+            else:
+                matcher = group.get("matcher")
+                nested = group.get("hooks")
+                entries = (
+                    [h for h in nested if isinstance(h, dict)]
+                    if isinstance(nested, list)
+                    else []
+                )
             for hook in entries:
                 hook_type = str(hook.get("type") or "?")
                 if hook_type == "command":
@@ -712,23 +721,34 @@ def _describe_skill_hooks(hooks: Any) -> list[str]:
     return lines
 
 
-def _skill_confirmation_details(skill: dict[str, Any], skill_dir: str) -> str:
+def _skill_hooks_snapshot(skill_dir: str) -> tuple[Any, str | None]:
+    """Read the skill's ``hooks`` once: ``(hooks, digest)``.
+
+    The confirmation shows exactly this snapshot and the activation is
+    checked against its digest, so a file changed between reads can never
+    be activated on the strength of a confirmation that showed something
+    else. ``digest`` is None when SKILL.md cannot be read.
+    """
+    try:
+        from .tools.agent_skills_shared import load_skill_frontmatter_only
+        from .util_message import _skill_hooks_digest
+
+        frontmatter = load_skill_frontmatter_only(skill_dir)
+        hooks = frontmatter.get("hooks") if isinstance(frontmatter, dict) else None
+        return hooks, _skill_hooks_digest(hooks)
+    except Exception:
+        return None, None
+
+
+def _skill_confirmation_details(skill: dict[str, Any], hooks: Any) -> str:
     """Extra text shown above the ``:skills`` confirmation question.
 
     Lists the hooks the skill would register (warning when any of them
     executes something) and the validation problems ``skills_list``
-    found, so neither is approved unseen. Empty when there is nothing
-    to show. Reading the frontmatter can fail; the load reports that.
+    found, so neither is approved unseen. ``hooks`` is the snapshot from
+    :func:`_skill_hooks_snapshot`. Empty when there is nothing to show.
     """
     sections: list[str] = []
-    hooks = None
-    try:
-        from .tools.agent_skills_shared import load_skill_frontmatter_only
-
-        frontmatter = load_skill_frontmatter_only(skill_dir)
-        hooks = frontmatter.get("hooks") if isinstance(frontmatter, dict) else None
-    except Exception:
-        hooks = None
     if hooks is not None:
         try:
             from .hooks_engine import validate_skill_hooks
@@ -763,19 +783,6 @@ def _skill_confirmation_details(skill: dict[str, Any], skill_dir: str) -> str:
             block.append(f"  - ... (+{len(problems) - _VALIDATION_LINES_MAX})")
         sections.append("\n".join(block))
     return "\n\n".join(sections)
-
-
-def _confirmed_hooks_digest(skill_dir: str) -> str | None:
-    """Digest of the hooks definition shown in the confirmation (None if unread)."""
-    try:
-        from .tools.agent_skills_shared import load_skill_frontmatter_only
-        from .util_message import _skill_hooks_digest
-
-        frontmatter = load_skill_frontmatter_only(skill_dir)
-        hooks = frontmatter.get("hooks") if isinstance(frontmatter, dict) else None
-        return _skill_hooks_digest(hooks)
-    except Exception:
-        return None
 
 
 def _handle_cmd_skills(
@@ -1012,10 +1019,10 @@ def _handle_cmd_skills(
             "Path: %(path)s\n\n"
             "Proceed? Enter y to run, or c to cancel."
         ) % {"name": name, "path": os.path.abspath(skill_dir)}
-        details = _skill_confirmation_details(skill, skill_dir)
+        shown_hooks, confirmed_digest = _skill_hooks_snapshot(skill_dir)
+        details = _skill_confirmation_details(skill, shown_hooks)
         if details:
             confirm_msg = details + "\n\n" + confirm_msg
-        confirmed_digest = _confirmed_hooks_digest(skill_dir)
 
         conf_json = human_ask({"message": confirm_msg})
         try:
