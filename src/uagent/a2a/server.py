@@ -1613,8 +1613,162 @@ def build_app(
                 )
             return tuple(tools)
 
+        _AGUI_MAX_AGENTS = 16
+        _AGUI_AGENT_NAME_MAX_CHARS = 64
+        _AGUI_AGENT_DESCRIPTION_MAX_CHARS = 1024
+        _AGUI_AGENT_PROMPT_MAX_CHARS = 16384
+        _AGUI_AGENT_MAX_TOOLS = 64
+
+        def _agui_parse_agents(payload: dict[str, Any]) -> tuple[Any, ...]:
+            """Validate the run's optional declared sub-agents.
+
+            Each entry is Claude-shaped: ``name``, ``description``
+            (when to use it), ``prompt`` (its system prompt), and the
+            optional ``tools`` allowlist and ``model``.  The model
+            calls a declared agent through the existing
+            ``run_sub_agent`` tool, which resolves the name against
+            the bound run scope after its built-in and file-loaded
+            roles — so a declared name that collides with one of
+            those roles is malformed here rather than shadowing it.
+            The ``tools`` list only narrows the sub-agent tool set's
+            safe read-only base; it never widens it.  Malformed
+            declarations reject the run (400), the same contract as
+            the other run declarations.
+            """
+            from ..runtime.identity_context import DeclaredSubAgent
+
+            raw = payload.get("agents")
+            if raw is None:
+                return ()
+            if not isinstance(raw, list):
+                raise A2AHttpError(
+                    status_code=400,
+                    code="INVALID_ARGUMENT",
+                    message="agents must be a list",
+                )
+            if len(raw) > _AGUI_MAX_AGENTS:
+                raise A2AHttpError(
+                    status_code=400,
+                    code="INVALID_ARGUMENT",
+                    message=f"at most {_AGUI_MAX_AGENTS} agents may be declared",
+                )
+            reserved: set[str] | None = None
+            agents: list[DeclaredSubAgent] = []
+            seen: set[str] = set()
+            for entry in raw:
+                if not isinstance(entry, dict):
+                    raise A2AHttpError(
+                        status_code=400,
+                        code="INVALID_ARGUMENT",
+                        message="each agent must be an object",
+                    )
+                name = entry.get("name")
+                if (
+                    not isinstance(name, str)
+                    or re.fullmatch(r"[A-Za-z0-9_-]+", name) is None
+                    or len(name) > _AGUI_AGENT_NAME_MAX_CHARS
+                ):
+                    raise A2AHttpError(
+                        status_code=400,
+                        code="INVALID_ARGUMENT",
+                        message=(
+                            "agent name must be 1-"
+                            f"{_AGUI_AGENT_NAME_MAX_CHARS} characters of "
+                            "letters, digits, '_' or '-'"
+                        ),
+                    )
+                if name in seen:
+                    raise A2AHttpError(
+                        status_code=400,
+                        code="INVALID_ARGUMENT",
+                        message=f"duplicate agent name: {name}",
+                    )
+                seen.add(name)
+                if reserved is None:
+                    from ..tools.sub_agent_tool import SubAgentRunner
+
+                    reserved = set(SubAgentRunner().specs)
+                if name in reserved:
+                    raise A2AHttpError(
+                        status_code=400,
+                        code="INVALID_ARGUMENT",
+                        message=(
+                            f"agent name {name!r} collides with an "
+                            "existing sub-agent role"
+                        ),
+                    )
+                description = entry.get("description")
+                if (
+                    not isinstance(description, str)
+                    or not description.strip()
+                    or len(description) > _AGUI_AGENT_DESCRIPTION_MAX_CHARS
+                ):
+                    raise A2AHttpError(
+                        status_code=400,
+                        code="INVALID_ARGUMENT",
+                        message=(
+                            "agent description must be a non-empty string "
+                            f"of at most {_AGUI_AGENT_DESCRIPTION_MAX_CHARS} "
+                            "characters"
+                        ),
+                    )
+                prompt = entry.get("prompt")
+                if (
+                    not isinstance(prompt, str)
+                    or not prompt.strip()
+                    or len(prompt) > _AGUI_AGENT_PROMPT_MAX_CHARS
+                ):
+                    raise A2AHttpError(
+                        status_code=400,
+                        code="INVALID_ARGUMENT",
+                        message=(
+                            "agent prompt must be a non-empty string of "
+                            f"at most {_AGUI_AGENT_PROMPT_MAX_CHARS} characters"
+                        ),
+                    )
+                raw_tools = entry.get("tools")
+                agent_tools: tuple[str, ...] = ()
+                if raw_tools is not None:
+                    if (
+                        not isinstance(raw_tools, list)
+                        or len(raw_tools) > _AGUI_AGENT_MAX_TOOLS
+                        or any(
+                            not isinstance(item, str) or not item for item in raw_tools
+                        )
+                    ):
+                        raise A2AHttpError(
+                            status_code=400,
+                            code="INVALID_ARGUMENT",
+                            message=(
+                                "agent tools must be a list of at most "
+                                f"{_AGUI_AGENT_MAX_TOOLS} tool names"
+                            ),
+                        )
+                    agent_tools = tuple(dict.fromkeys(raw_tools))
+                agent_model = entry.get("model")
+                if agent_model is not None:
+                    if not isinstance(agent_model, str) or not agent_model.strip():
+                        raise A2AHttpError(
+                            status_code=400,
+                            code="INVALID_ARGUMENT",
+                            message="agent model must be a non-empty string",
+                        )
+                    agent_model = agent_model.strip()
+                agents.append(
+                    DeclaredSubAgent(
+                        name=name,
+                        description=description,
+                        prompt=prompt,
+                        tools=agent_tools,
+                        model=agent_model or "",
+                    )
+                )
+            return tuple(agents)
+
         def _agui_parse_run_options(
-            payload: dict[str, Any], external_tools: tuple[Any, ...] = ()
+            payload: dict[str, Any],
+            external_tools: tuple[Any, ...] = (),
+            sub_agents: tuple[Any, ...] = (),
         ) -> Any:
             """Validate the run's optional per-run options.
 
@@ -1630,7 +1784,9 @@ def build_app(
             ``"plan"`` caps the run's tool calls at read-only).
             Modes beyond those two are not offered under names whose
             behavior would differ from what the name promises, so
-            any other value is malformed here.
+            any other value is malformed here.  Declared sub-agents
+            (``agents``, validated by ``_agui_parse_agents``) ride
+            the scope as-is.
             Malformed values reject the run
             (400), the same contract as hook declarations: a client
             that asked for an option must not end up running without
@@ -1757,6 +1913,7 @@ def build_app(
                 max_tool_rounds=max_turns,
                 output_schema=output_schema,
                 external_tools=external_tools,
+                sub_agents=sub_agents,
                 permission_mode=permission_mode,
             )
 
@@ -1795,7 +1952,10 @@ def build_app(
                 )
             hook_matchers, hook_points = _agui_parse_hooks(payload)
             external_tools = _agui_parse_tools(payload)
-            run_scope = _agui_parse_run_options(payload, external_tools=external_tools)
+            sub_agents = _agui_parse_agents(payload)
+            run_scope = _agui_parse_run_options(
+                payload, external_tools=external_tools, sub_agents=sub_agents
+            )
             thread_id = str(payload.get("threadId") or "") or str(uuid4())
             run_id = str(payload.get("runId") or "") or str(uuid4())
             existing_run = _agui_get_run(run_id)

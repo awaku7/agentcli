@@ -247,6 +247,51 @@ class AgentSpec:
     allowed_tools: List[str] = field(default_factory=list)
     default_required_fields: List[str] = field(default_factory=list)
     default_response_mode: str = "json"
+    default_model: str = ""
+
+
+def _run_scope_key() -> str:
+    """The bound run scope's unique id, or "" outside a hosted run."""
+    try:
+        from ..runtime.identity_context import current_run_scope
+
+        scope = current_run_scope()
+    except Exception:
+        return ""
+    return scope.scope_id if scope is not None else ""
+
+
+def _declared_agent_spec(agent_name: str) -> Optional[AgentSpec]:
+    """Resolve a run-declared sub-agent (AG-UI ``agents``) to a spec.
+
+    Declared definitions ride the bound run scope and are consulted
+    only after the built-in and file-loaded roles.  The definition's
+    tool list becomes the role allowlist — it narrows the safe
+    read-only base set, it never widens it — its prompt is the
+    system prompt, its model is the call's default model, and its
+    answer comes back as plain text: the Claude shape, where the
+    sub-agent's final message is the result.
+    """
+    try:
+        from ..runtime.identity_context import current_run_scope
+
+        scope = current_run_scope()
+    except Exception:
+        return None
+    if scope is None:
+        return None
+    for declared in scope.sub_agents:
+        if declared.name == agent_name:
+            return AgentSpec(
+                name=declared.name,
+                description=declared.description,
+                system_prompt=declared.prompt,
+                permission_level=PermissionLevel.READ_ONLY,
+                allowed_tools=list(declared.tools),
+                default_response_mode="text",
+                default_model=declared.model,
+            )
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -260,16 +305,25 @@ class DuplicateCallGuard:
         self.counts: Dict[str, int] = {}
         self.cache_dir = cache_dir
 
-    def fingerprint(self, agent_name: str, task: SubAgentTask) -> str:
+    def fingerprint(
+        self, agent_name: str, task: SubAgentTask, scope_key: str = ""
+    ) -> str:
         if task.handoff_dispatch_id is not None:
             return self.dispatch_fingerprint(task.handoff_dispatch_id)
+        payload: Dict[str, Any] = {
+            "agent_name": agent_name,
+            "parent_goal": task.parent_goal,
+            "task": task.task,
+            "scope_files": sorted(task.scope_files),
+        }
+        if scope_key:
+            # Run-scoped calls (AG-UI declared agents): the guard is
+            # shared process-wide, so without the run's key a later
+            # run declaring the same name with the same task would
+            # be blocked by an earlier run's identical call.
+            payload["scope_key"] = scope_key
         normalized = json.dumps(
-            {
-                "agent_name": agent_name,
-                "parent_goal": task.parent_goal,
-                "task": task.task,
-                "scope_files": sorted(task.scope_files),
-            },
+            payload,
             ensure_ascii=False,
             sort_keys=True,
         )
@@ -284,26 +338,30 @@ class DuplicateCallGuard:
         )
         return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
 
-    def check_and_record(self, agent_name: str, task: SubAgentTask) -> bool:
-        fp = self.fingerprint(agent_name, task)
+    def check_and_record(
+        self, agent_name: str, task: SubAgentTask, scope_key: str = ""
+    ) -> bool:
+        fp = self.fingerprint(agent_name, task, scope_key)
         current = self.counts.get(fp, 0)
         if current >= self.max_repeats:
             return False
         self.counts[fp] = current + 1
         return True
 
-    def release(self, agent_name: str, task: SubAgentTask) -> None:
-        fp = self.fingerprint(agent_name, task)
+    def release(self, agent_name: str, task: SubAgentTask, scope_key: str = "") -> None:
+        fp = self.fingerprint(agent_name, task, scope_key)
         current = self.counts.get(fp, 0)
         if current > 1:
             self.counts[fp] = current - 1
         elif current == 1:
             self.counts.pop(fp, None)
 
-    def get_cached(self, agent_name: str, task: SubAgentTask) -> Optional[str]:
+    def get_cached(
+        self, agent_name: str, task: SubAgentTask, scope_key: str = ""
+    ) -> Optional[str]:
         if not self.cache_dir:
             return None
-        fp = self.fingerprint(agent_name, task)
+        fp = self.fingerprint(agent_name, task, scope_key)
         cache_file = self.cache_dir / f"{fp}.json"
         if cache_file.exists():
             try:
@@ -312,10 +370,12 @@ class DuplicateCallGuard:
                 return None
         return None
 
-    def store_cache(self, agent_name: str, task: SubAgentTask, result: str) -> None:
+    def store_cache(
+        self, agent_name: str, task: SubAgentTask, result: str, scope_key: str = ""
+    ) -> None:
         if not self.cache_dir:
             return
-        fp = self.fingerprint(agent_name, task)
+        fp = self.fingerprint(agent_name, task, scope_key)
         cache_file = self.cache_dir / f"{fp}.json"
         try:
             cache_file.parent.mkdir(parents=True, exist_ok=True)
@@ -1623,6 +1683,15 @@ class SubAgentRunner:
                 raise ValueError("task must match the captured dispatch objective")
         permission_level = self._normalize_permission_level(permission_level)
         spec = self.specs.get(agent_name)
+        guard_scope_key = ""
+        if spec is None:
+            spec = _declared_agent_spec(agent_name)
+            if spec is not None:
+                # Declared agents belong to one run: scope the
+                # duplicate guard (and its result cache) to that
+                # run, so another run's identical call is not
+                # blocked by this run's.
+                guard_scope_key = _run_scope_key()
         if not spec:
             if handoff_dispatch is not None:
                 result = json.dumps(
@@ -1655,6 +1724,11 @@ class SubAgentRunner:
             )
             self._write_log(agent_name, None, result, "error")
             return result
+
+        if not model_name and spec.default_model:
+            # A declared definition's model is the default for its
+            # calls; an explicit model argument from the caller wins.
+            model_name = spec.default_model
 
         goal = (
             handoff_dispatch.objective
@@ -1703,7 +1777,9 @@ class SubAgentRunner:
         )
 
         with _SUB_AGENT_ENV_LOCK:
-            if not self.duplicate_guard.check_and_record(agent_name, task):
+            if not self.duplicate_guard.check_and_record(
+                agent_name, task, guard_scope_key
+            ):
                 result = json.dumps(
                     {
                         "status": "blocked",
@@ -1717,7 +1793,7 @@ class SubAgentRunner:
         # A structured dispatch needs output from this execution, not an older
         # cached response with unrelated provenance/revision.
         if cache_ttl > 0 and handoff_dispatch is None:
-            cached = self.duplicate_guard.get_cached(agent_name, task)
+            cached = self.duplicate_guard.get_cached(agent_name, task, guard_scope_key)
             if cached is not None:
                 self._write_log(agent_name, task, cached, "cache_hit")
                 return cached
@@ -1726,7 +1802,7 @@ class SubAgentRunner:
         if agent_name in call_chain:
             if handoff_dispatch is not None:
                 with _SUB_AGENT_ENV_LOCK:
-                    self.duplicate_guard.release(agent_name, task)
+                    self.duplicate_guard.release(agent_name, task, guard_scope_key)
             result = json.dumps(
                 {
                     "status": "error",
@@ -1785,6 +1861,7 @@ class SubAgentRunner:
                     max_agent_rounds=max_agent_rounds,
                     completion_sentinel=completion_sentinel,
                     completion_regex=completion_regex,
+                    guard_scope_key=guard_scope_key,
                 )
                 if handoff_dispatch is not None:
                     # Keep finished output private while persistence is retried;
@@ -1818,7 +1895,7 @@ class SubAgentRunner:
         except BaseException as exc:
             if handoff_dispatch is not None and not result_recorded:
                 with _SUB_AGENT_ENV_LOCK:
-                    self.duplicate_guard.release(agent_name, task)
+                    self.duplicate_guard.release(agent_name, task, guard_scope_key)
                     dispatch_id = handoff_dispatch.dispatch_id
                     if isinstance(
                         exc, (SubAgentJobCancelled, SubAgentJobDeadlineExceeded)
@@ -1854,6 +1931,7 @@ class SubAgentRunner:
         max_agent_rounds: int = 3,
         completion_sentinel: bool = False,
         completion_regex: str = "",
+        guard_scope_key: str = "",
     ) -> tuple[str, Dict[str, int], int]:
         cb = get_callbacks()
         agent_upper = agent_name.upper()
@@ -1917,7 +1995,30 @@ class SubAgentRunner:
                                 os.environ.pop(key_key, None)
             else:
                 with _SUB_AGENT_ENV_LOCK:
-                    provider, client, model_name = make_client(cb)
+                    if sub_depname:
+                        # No provider override: the client inherits
+                        # the server's provider, but a requested
+                        # model (a call argument, an env depname, or
+                        # a declared definition's model) must still
+                        # apply — set the depname env for the
+                        # provider client construction will detect,
+                        # mirroring the explicit-provider branch,
+                        # instead of letting make_client silently
+                        # fall back to the configured model.
+                        from ..providers.util_providers import detect_provider
+
+                        dep_key = f"UAGENT_{detect_provider().upper()}_DEPNAME"
+                        orig_depname = os.environ.get(dep_key)
+                        os.environ[dep_key] = sub_depname
+                        try:
+                            provider, client, model_name = make_client(cb)
+                        finally:
+                            if orig_depname is not None:
+                                os.environ[dep_key] = orig_depname
+                            else:
+                                os.environ.pop(dep_key, None)
+                    else:
+                        provider, client, model_name = make_client(cb)
         except Exception as exc:
             return (
                 json.dumps(
@@ -2255,7 +2356,9 @@ class SubAgentRunner:
                 self._shared_store[store_key] = result_str
 
         if cache_ttl > 0:
-            self.duplicate_guard.store_cache(agent_name, task, result_str)
+            self.duplicate_guard.store_cache(
+                agent_name, task, result_str, guard_scope_key
+            )
 
         return (result_str, llm_usage, total_retries)
 
@@ -2663,6 +2766,15 @@ def run_tool(
         evidence_required = args.get("evidence_required", False)
         evidence_min_items = args.get("evidence_min_items", 0)
         permission_level = args.get("permission_level", "none")
+        if (
+            "permission_level" not in args
+            and _declared_agent_spec(agent_name) is not None
+        ):
+            # A declared definition's tool list is its working set:
+            # with no explicit level from the caller, run at
+            # read_only so the list takes effect (the allowlist
+            # intersection still narrows it to the safe base set).
+            permission_level = "read_only"
         cache_ttl = args.get("cache_ttl", 0)
         store_key = args.get("store_key")
         load_keys = args.get("load_keys")

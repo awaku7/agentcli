@@ -519,6 +519,28 @@ def run_once_uag(
                 core.log_message(plan_msg)
             except Exception:
                 pass
+        if run_scope is not None and run_scope.sub_agents:
+            # Declared sub-agents: advertise them up front so the
+            # model knows the extra agent_name values the
+            # run_sub_agent tool accepts for this run (the tool's
+            # own description lists only the built-in roles).
+            agents_msg = {
+                "role": "system",
+                "content": (
+                    "Additional sub-agents are defined for this run. "
+                    "Delegate a task to one by calling the run_sub_agent "
+                    "tool with its name as agent_name:\n"
+                    + "\n".join(
+                        f"- {agent.name}: {agent.description}"
+                        for agent in run_scope.sub_agents
+                    )
+                ),
+            }
+            messages.append(agents_msg)
+            try:
+                core.log_message(agents_msg)
+            except Exception:
+                pass
         if run_scope is not None and run_scope.output_schema is not None:
             # Structured output for this run, expressed in the marker
             # form the provider adapters already read from system
