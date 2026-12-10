@@ -3,7 +3,8 @@
 Requested 2026-12-10 via the UAG SDK side chat (user-approved there).
 Design-first, like items 5, 8 and 9. Decisions G1–G6 below are
 Muse's recommendations; G7 and the details added to G2–G4 come
-from the revision below. All are pending the user's call.
+from the revision below. All are now decided: see the decision
+record.
 
 Revised 2026-12-10 after a check against the code at e7c032b:
 added the store and message facts the first draft missed, the
@@ -13,6 +14,38 @@ indexing) and an explicit out-of-scope list. Then: the fork
 snapshot is defined as one read of the exact records, new fork ids
 are assigned so tied timestamps keep their order (review findings
 on #647), and the G7 persistence choice is decided.
+
+## Decision record (2026-12-10)
+
+The user accepted every recommendation in this memo as written.
+Where a section lists options, the one marked "recommended" is the
+decision; bracketed recommendations in the "to pin down" lists are
+decided the same way. In short:
+
+- **G1**: A — `GET /agui/sessions`,
+  `GET /agui/sessions/{threadId}/messages`,
+  `POST /agui/sessions/{threadId}/fork`; no resume endpoint.
+- **G2**: list fields as specified plus `active`; all statuses
+  count for `createdAt` / `updatedAt` / `preview`; zero-turn
+  contexts are listed; own context page token; scope A (all
+  contexts, plain A2A included).
+- **G3**: A — per-turn message pairs, SUCCEEDED only, oldest
+  first; empty side as `null`; unknown threadId → 404, a context
+  without SUCCEEDED turns → `turns: []`.
+- **G4**: A — copy records with the listed rewrites; timestamps A
+  (keep originals) with sorted fresh ids for tie order; atomicity A
+  (`create_many`); one-read snapshot; validation as listed;
+  SessionStart A (not consulted on a fork's first run).
+- **G5**: A — existing bearer auth, server-wide, no tenancy.
+- **G6**: `threadId` stays; `pageSize` / `pageToken` /
+  `nextPageToken`.
+- **G7**: persistence decided earlier (SQLite default, #649);
+  indexing A (expression index on the contextId in
+  `SQLiteTaskStore.__init__`); no contexts summary table.
+
+Implementation starts after #649 is merged, since sessions only
+persist with the SQLite default. The memo moves out of
+`docs/unimplemented/` when implementation begins.
 
 ## What exists today (verified in origin/main ffc70cf54, rechecked at e7c032b)
 
