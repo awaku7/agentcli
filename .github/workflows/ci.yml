@@ -183,7 +183,15 @@ jobs:
   pull-request-tests:
     needs: changes
     if: needs.changes.outputs.run-python == 'true' && github.event_name == 'pull_request'
+    name: pull-request-tests (${{ matrix.shard }}/4)
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      PYTHONPATH: src
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -196,216 +204,22 @@ jobs:
           python-version: "3.12"
           cache: pip
 
+      # Decide (stdlib + git only) whether this PR runs mapped tests or the
+      # full suite. Mapped tests run on shard 1 only; the full suite is
+      # split across the four shards by scripts/ci_pr_tests.py.
+      - name: Plan tests
+        id: plan
+        run: python scripts/ci_pr_tests.py plan
+
       - name: Install dependencies
+        if: steps.plan.outputs.mode == 'full' || matrix.shard == 1
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[core,providers,test,quality]"
 
-      - name: Run changed-area tests (full-suite fallback for unmapped changes)
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          PYTHONPATH: src
-        run: |
-          python - <<'PY'
-          import os
-          import subprocess
-          import sys
-          from pathlib import Path
-
-          base = subprocess.check_output(
-              ["git", "merge-base", "HEAD", os.environ["BASE_SHA"]], text=True
-          ).strip()
-          changed = subprocess.check_output(
-              ["git", "diff", "--name-only", "--no-renames", base, "HEAD"],
-              text=True,
-          ).splitlines()
-
-          # Keep this map explicit and conservative. If production code changes
-          # without a reviewed mapping, run the full suite rather than silently
-          # skipping tests.
-          # Tests that import the A2A server or its task store. task_store.py is
-          # only imported by server.py, so both map to the same set.
-          a2a_server_tests = [
-              "tests/test_a2a_advertise.py",
-              "tests/test_a2a_agui.py",
-              "tests/test_a2a_agui_agents.py",
-              "tests/test_a2a_agui_hook_events.py",
-              "tests/test_a2a_agui_hooks.py",
-              "tests/test_a2a_agui_permission_modes.py",
-              "tests/test_a2a_agui_run_options.py",
-              "tests/test_a2a_agui_schema.py",
-              "tests/test_a2a_agui_sessions.py",
-              "tests/test_a2a_agui_stop_hook.py",
-              "tests/test_a2a_agui_tools.py",
-              "tests/test_a2a_context_continuation.py",
-              "tests/test_a2a_credential_store.py",
-              "tests/test_a2a_discovery.py",
-              "tests/test_a2a_observability_cli.py",
-              "tests/test_a2a_pairing.py",
-              "tests/test_a2a_servers_discovery.py",
-              "tests/test_a2a_sub_agent_jobs.py",
-              "tests/test_a2a_task_store.py",
-              "tests/test_a2a_task_store_config.py",
-              "tests/test_a2a_task_store_contexts.py",
-              "tests/test_a2a_task_store_retention.py",
-              "tests/test_a2a_task_store_retention_server.py",
-              "tests/test_fastapi_telemetry_compat.py",
-              "tests/test_local_messaging_tool.py",
-              "tests/test_observability_phase3_a2a.py",
-              "tests/test_secrets_lazy_backend.py",
-              "tests/test_sqlite_task_store.py",
-          ]
-
-          # Tests that read the gettext catalogs directly, assert translated
-          # (non-English) output, or check i18n structure. A change limited to
-          # .po/.mo/.pot files under src/uagent/locales/ runs these.
-          locale_tests = [
-              "tests/forecast/test_forecast_tool.py",
-              "tests/test_ble_i18n_invariants.py",
-              "tests/test_computer_use_final_phase.py",
-              "tests/test_computer_use_navigation_i18n.py",
-              "tests/test_console_view.py",
-              "tests/test_coverage_report_i18n.py",
-              "tests/test_delete_system_prompt_i18n.py",
-              "tests/test_general_tool_loop.py",
-              "tests/test_gettext_placeholder_artifacts.py",
-              "tests/test_i18n_command_syntax.py",
-              "tests/test_i18n_structure_audit.py",
-              "tests/test_i18n_validate.py",
-              "tests/test_llmcapa_util.py",
-              "tests/test_local_peer_i18n.py",
-              "tests/test_model_auth_display.py",
-              "tests/test_nostr_remote_readback.py",
-              "tests/test_nostr_setup.py",
-              "tests/test_otel_delivery_status.py",
-              "tests/test_package_i18n_invariants.py",
-              "tests/test_po_i18n_batch.py",
-              "tests/test_po_translation_regressions.py",
-              "tests/test_repair_tool_json_i18n.py",
-              "tests/test_runtime_banner_audio_model.py",
-              "tests/test_runtime_banner_decision.py",
-              "tests/test_runtime_identifier_i18n_invariants.py",
-              "tests/test_sandbox_cli_option.py",
-              "tests/test_search_web_i18n_invariants.py",
-              "tests/test_session_resume_time_ranges.py",
-              "tests/test_session_resume_tool.py",
-              "tests/test_session_search_command.py",
-              "tests/test_session_term_index.py",
-              "tests/test_shrink_llm.py",
-              "tests/test_system_prompt_route_reconcile.py",
-              "tests/test_tool_confirmation_unified.py",
-              "tests/test_tool_i18n_helper.py",
-              "tests/test_tool_json_i18n_batch.py",
-              "tests/test_tool_json_specs_i18n.py",
-              "tests/test_tool_result_display.py",
-              "tests/test_tool_result_standard.py",
-              "tests/test_tools_i18n_smoke.py",
-              "tests/test_tools_impl_i18n.py",
-              "tests/test_tools_utilities_i18n.py",
-              "tests/test_translate_text_i18n_invariants.py",
-              "tests/test_vision_i18n_invariants.py",
-              "tests/test_web_human_ask_parallel.py",
-          ]
-
-          source_tests = {
-              "src/uagent/a2a/server.py": a2a_server_tests,
-              "src/uagent/a2a/task_store.py": a2a_server_tests,
-              "src/uagent/cli_impl/main.py": [
-                  "tests/test_nostr_remote_interrupt.py",
-                  "tests/test_nostr_remote_status.py",
-              ],
-              "src/uagent/nostr_remote_dispatch.py": [
-                  "tests/test_nostr_remote_dispatch.py",
-              ],
-              "src/uagent/nostr_remote_outbox.py": [
-                  "tests/test_nostr_remote_outbox.py",
-                  "tests/test_nostr_remote_reply.py",
-              ],
-              "src/uagent/nostr_remote_runtime.py": [
-                  "tests/test_nostr_remote_runtime.py",
-                  "tests/test_nostr_remote_outbox_runtime.py",
-                  "tests/test_nostr_remote_reply.py",
-                  "tests/test_nostr_remote_status.py",
-              ],
-              "src/uagent/runtime/memory_scope.py": [
-                  "tests/test_memory_scope_metadata.py",
-                  "tests/test_memory_projection.py",
-                  "tests/test_memory_v2_acceptance.py",
-                  "tests/test_memory_v3_projection.py",
-                  "tests/test_memory_v3_web_api.py",
-              ],
-              "src/uagent/web_impl/routes_api.py": [
-                  "tests/test_memory_v3_web_api.py",
-                  "tests/test_web_authorization_hardening.py",
-                  "tests/test_web_memory_store_lifetime.py",
-                  "tests/test_web_room_lifecycle.py",
-                  "tests/test_web_session_portability.py",
-                  "tests/test_observability_phase4_trace_query_final_revalidation.py",
-                  "tests/test_observability_phase4_trace_query_projection.py",
-                  "tests/test_observability_phase4_trace_query_route.py",
-              ],
-          }
-
-          selected = set()
-          fallback_reason = None
-
-          def documentation(path):
-              return (
-                  path in {"AGENTS.md", "tests/README.md"}
-                  or ("/" not in path and path.startswith(("README", "CHANGELOG"))
-                      and path.endswith(".md"))
-                  or (path.startswith("docs/") and path.endswith(".md"))
-                  or (path.startswith("src/uagent/docs/") and path.endswith(".md"))
-              )
-
-          for path in changed:
-              if documentation(path):
-                  continue
-              # A CI workflow change is exercised by GitHub Actions itself.
-              # If it is the only non-documentation change, the empty selection
-              # below still falls back to the full suite.
-              if path == ".github/workflows/ci.yml":
-                  continue
-              if path.startswith("tests/test_") and path.endswith(".py"):
-                  if Path(path).is_file():
-                      selected.add(path)
-                  else:
-                      fallback_reason = f"changed test is absent from checkout: {path}"
-                      break
-                  continue
-              if path.startswith("src/uagent/locales/") and path.endswith(
-                  (".po", ".mo", ".pot")
-              ):
-                  if all(Path(test).is_file() for test in locale_tests):
-                      selected.update(locale_tests)
-                  else:
-                      fallback_reason = "a locale test is absent from checkout"
-                      break
-                  continue
-              if path.startswith("src/uagent/") and path.endswith(".py"):
-                  mapped = source_tests.get(path)
-                  if mapped and all(Path(test).is_file() for test in mapped):
-                      selected.update(mapped)
-                  else:
-                      fallback_reason = f"no reviewed test mapping for source file: {path}"
-                      break
-                  continue
-              fallback_reason = f"unclassified changed path: {path}"
-              break
-
-          if not selected and fallback_reason is None:
-              fallback_reason = "no changed-area tests were selected"
-
-          if fallback_reason:
-              print(f"Running full suite: {fallback_reason}", flush=True)
-              command = [sys.executable, "-m", "pytest", "-q", ".", "--durations=30"]
-          else:
-              tests = sorted(selected)
-              print("Running changed-area tests:", *tests, sep="\n  ", flush=True)
-              command = [sys.executable, "-m", "pytest", "-q", *tests, "--durations=30"]
-
-          raise SystemExit(subprocess.call(command))
-          PY
+      - name: Run tests (changed area, or this shard of the full suite)
+        if: steps.plan.outputs.mode == 'full' || matrix.shard == 1
+        run: python scripts/ci_pr_tests.py run --shard ${{ matrix.shard }} --total 4
 
   mxc-linux-integration:
     needs: changes
