@@ -104,7 +104,15 @@ Kung iuulat ng provider na nalampasan ang kontekstong bintana, tinutukoy ng uag 
 
 ## 9. Pagpapatuloy at pag-compact sa panig ng provider
 
-Kung sinusuportahan, ginagamit ng Responses API ang `previous_response_id` upang ipagpatuloy ang isang kadena ng tugon nang hindi muling ipinapadala ang buong kasaysayan ng tugon na pinamamahalaan ng provider mula sa kliyente.Ang mga daloy ng Responses API ay nagpapadala rin ng konfigurasyon ng pag-compact sa panig ng provider gamit ang parehong lokal na threshold ng pag-shrink. Ang eksaktong pag-uugali ay nakadepende sa provider; ang lokal na Artifact at mga polisiya ng kasaysayan ay nananatiling mga panseguro na hindi nakadepende sa provider. Epekto sa pagbibilang ng token
+Kung sinusuportahan, ginagamit ng Responses API ang `previous_response_id` upang ipagpatuloy ang isang kadena ng tugon nang hindi muling ipinapadala ang buong kasaysayan ng tugon na pinamamahalaan ng provider mula sa kliyente.
+
+Nagpapadala rin ang mga daloy ng OpenAI/Azure Responses API ng configuration ng pag-compact sa panig ng provider gamit ang parehong lokal na threshold ng pagpapaliit, maliban kung iniuulat ng llmcapa na hindi sinusuportahan ng model ang pag-compact batay sa threshold.
+
+Sa halip, ginagamit ng Claude at Grok (xAI) ang on-demand na pag-compact ng provider. Kapag nagpatuloy ang isang session sa bagong turn ng user matapos ang idle na pagitan (10 minuto bilang default) at malaki ang history (mga 50,000 token bilang default), hinihiling ng uag sa provider na i-compact ang naunang history at ipinapadala ang na-compact na item bilang kapalit nito sa mga susunod na turn. Sa Grok, nangyayari rin ito bago maabot ng request ang threshold ng presyo ng mahabang konteksto ng model. Ang llmcapa ang nagpapasya kung aling mga model ang kwalipikado (para sa Claude, may panuntunan sa pangalan ng model para sa mga model na hindi kilala ng llmcapa). Itinatapon ang item at ipinapadala ang buong history kapag hindi na tumutugma ang history, nagbago ang model, o tinanggihan ito ng provider. Pinapatay ng `UAGENT_CLAUDE_SERVER_COMPACTION=off` at `UAGENT_XAI_SERVER_COMPACTION=off` ang feature.
+
+Nakadepende sa provider ang eksaktong gawi; nananatiling mga pananggalang na neutral sa provider ang mga lokal na patakaran ng Artifact at history.
+
+## 10. Kahusayan sa pagbibilang ng token
 
 Ang mga bilang ng token na ginagamit para sa mga desisyon sa compression ay naka-cache at unti-unting ina-update kapag mga bagong mensahe lamang ang nadagdag. Hindi nito direktang binabawasan ang konteksto ng modelo, ngunit binabawasan nito ang gastos sa CPU at ang pagkaantala sa pagpapasya kung kailan kinakailangan ang compression.
 

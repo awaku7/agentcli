@@ -106,7 +106,11 @@ UAGENT_SHRINK_SINGLE_SHOT=1
 
 在受支援的情況下，Responses API 會使用 `previous_response_id` 來延續回應鏈，而無需從客戶端重新傳送整個由提供者管理的回應歷史紀錄。
 
-Responses API 流程亦會使用相同的本地壓縮閾值，傳送供應商端的壓縮配置。確切的行為取決於供應商；本地 Artifact 及歷史記錄政策仍為供應商中立的防護措施。
+OpenAI/Azure Responses API 流程亦會使用相同的本地壓縮閾值，傳送供應商端的壓縮配置，除非 llmcapa 回報該模型不支援以閾值為基礎的壓縮。
+
+Claude 與 Grok（xAI）則改用供應商的按需壓縮。當工作階段在閒置一段時間（預設 10 分鐘）後以新的使用者回合恢復，且歷史記錄較大（預設約 50,000 個 token）時，uag 會請供應商壓縮先前的歷史記錄，並在之後的回合以壓縮後的項目取代它傳送。對於 Grok，在請求即將達到模型的長上下文計價閾值之前也會進行壓縮。哪些模型適用由 llmcapa 決定（對於 Claude，llmcapa 不認識的模型依模型名稱規則判斷）。當歷史記錄不再相符、模型變更或供應商拒絕該項目時，會捨棄該項目並傳送完整歷史記錄。`UAGENT_CLAUDE_SERVER_COMPACTION=off` 與 `UAGENT_XAI_SERVER_COMPACTION=off` 可關閉此功能。
+
+確切的行為取決於供應商；本地 Artifact 及歷史記錄政策仍是與供應商無關的保障措施。
 
 ## 10. 標記計數效率
 

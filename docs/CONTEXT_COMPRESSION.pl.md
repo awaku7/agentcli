@@ -106,7 +106,11 @@ Jeśli dostawca zgłasza przekroczenie okna kontekstowego, uag identyfikuje duż
 
 Tam, gdzie jest to obsługiwane, Responses API wykorzystuje `previous_response_id` do kontynuowania łańcucha odpowiedzi bez ponownego wysyłania z klienta całej historii odpowiedzi zarządzanej przez dostawcę.
 
-Przepływy Responses API wysyłają również konfigurację kompresji po stronie dostawcy, wykorzystując ten sam lokalny próg kompresji. Dokładne zachowanie zależy od dostawcy; lokalne Artifact i zasady dotyczące historii pozostają zabezpieczeniami niezależnymi od dostawcy.
+Przepływy OpenAI/Azure Responses API wysyłają również konfigurację kompresji po stronie dostawcy z tym samym lokalnym progiem zmniejszania, chyba że llmcapa zgłasza, że model nie obsługuje kompresji progowej.
+
+Claude i Grok (xAI) korzystają zamiast tego z kompresji dostawcy na żądanie. Gdy sesja zostaje wznowiona nową turą użytkownika po okresie bezczynności (domyślnie 10 minut) przy dużej historii (domyślnie ok. 50 000 tokenów), uag prosi dostawcę o skompresowanie wcześniejszej historii i w kolejnych turach wysyła zamiast niej skompresowany element. W przypadku Groka dzieje się tak również, zanim żądanie osiągnie próg cenowy długiego kontekstu modelu. To, które modele się kwalifikują, określa llmcapa (dla Claude modele nieznane llmcapa obejmuje reguła nazw modeli). Element jest odrzucany i wysyłana jest pełna historia, gdy historia przestaje się zgadzać, zmienia się model lub dostawca go odrzuca. `UAGENT_CLAUDE_SERVER_COMPACTION=off` i `UAGENT_XAI_SERVER_COMPACTION=off` wyłączają tę funkcję.
+
+Dokładne działanie zależy od dostawcy; lokalne zasady dotyczące Artifact i historii pozostają zabezpieczeniami niezależnymi od dostawcy.
 
 ## 10. Efektywność zliczania tokenów
 

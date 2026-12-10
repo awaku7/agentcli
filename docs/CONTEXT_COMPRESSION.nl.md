@@ -106,7 +106,11 @@ Als een provider meldt dat het contextvenster is overschreden, identificeert uag
 
 Waar ondersteund, gebruikt de Responses API `previous_response_id` om een responsketen voort te zetten zonder de volledige, door de provider beheerde responsgeschiedenis vanaf de client opnieuw te verzenden.
 
-Responses API-stromen verzenden ook configuratie voor verdichting aan de kant van de provider met dezelfde lokale verdichtingsdrempel. Het exacte gedrag is afhankelijk van de provider; lokale Artifact- en geschiedenisbeleidsregels blijven de providerneutrale waarborgen.
+OpenAI/Azure Responses API-stromen verzenden ook configuratie voor verdichting aan de kant van de provider met dezelfde lokale verkleiningsdrempel, tenzij llmcapa meldt dat het model geen verdichting op basis van een drempel ondersteunt.
+
+Claude en Grok (xAI) gebruiken in plaats daarvan de verdichting op aanvraag van de provider. Wanneer een sessie na een inactieve pauze (standaard 10 minuten) met een nieuwe gebruikersbeurt en een grote geschiedenis (standaard ongeveer 50.000 tokens) wordt hervat, vraagt uag de provider de eerdere geschiedenis te verdichten en stuurt het in latere beurten het verdichte item in plaats daarvan. Bij Grok gebeurt dit ook voordat een verzoek de prijsdrempel voor lange context van het model zou bereiken. Welke modellen in aanmerking komen, bepaalt llmcapa (voor Claude dekt een regel op modelnaam de modellen die llmcapa niet kent). Het item wordt verworpen en de volledige geschiedenis wordt verzonden zodra de geschiedenis niet meer overeenkomt, het model verandert of de provider het weigert. `UAGENT_CLAUDE_SERVER_COMPACTION=off` en `UAGENT_XAI_SERVER_COMPACTION=off` schakelen de functie uit.
+
+Het precieze gedrag hangt af van de provider; lokale Artifact- en geschiedenisbeleid blijven de providerneutrale waarborgen.
 
 ## 10. Efficiëntie bij het tellen van tokens
 

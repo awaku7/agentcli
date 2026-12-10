@@ -106,7 +106,11 @@ Pokud poskytovatel nahlásí, že bylo překročeno okno kontextu, uag identifik
 
 Tam, kde je to podporováno, používá Responses API `previous_response_id` k pokračování řetězce odpovědí, aniž by bylo nutné znovu odesílat celou historii odpovědí spravovanou poskytovatelem z klienta.
 
-Toky Responses API také odesílají konfiguraci zhušťování na straně poskytovatele s použitím stejné lokální prahové hodnoty pro zmenšení. Přesné chování závisí na poskytovateli; lokální Artifact a zásady týkající se historie zůstávají ochrannými opatřeními nezávislými na poskytovateli.
+Toky OpenAI/Azure Responses API také odesílají konfiguraci zhušťování na straně poskytovatele se stejným místním prahem zmenšení, pokud llmcapa neuvádí, že model zhušťování podle prahu nepodporuje.
+
+Claude a Grok (xAI) místo toho používají zhušťování poskytovatele na vyžádání. Když se relace po nečinnosti (výchozí 10 minut) obnoví novým tahem uživatele a historie je velká (výchozí přibližně 50 000 tokenů), uag požádá poskytovatele o zhuštění dosavadní historie a v dalších tazích posílá místo ní zhuštěnou položku. U Groku se to děje také předtím, než by požadavek dosáhl cenového prahu dlouhého kontextu modelu. Které modely jsou způsobilé, určuje llmcapa (u Claude pokrývá modely, které llmcapa nezná, pravidlo podle názvu modelu). Položka se zahodí a odešle se celá historie, kdykoli historie přestane odpovídat, změní se model nebo ji poskytovatel odmítne. `UAGENT_CLAUDE_SERVER_COMPACTION=off` a `UAGENT_XAI_SERVER_COMPACTION=off` funkci vypínají.
+
+Přesné chování závisí na poskytovateli; místní zásady pro Artifact a historii zůstávají ochranou nezávislou na poskytovateli.
 
 ## 10. Účinnost počítání tokenů
 

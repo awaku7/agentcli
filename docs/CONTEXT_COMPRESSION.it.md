@@ -106,7 +106,11 @@ Se un provider segnala che la finestra di contesto è stata superata, uag identi
 
 Laddove supportato, Responses API utilizza `previous_response_id` per continuare una catena di risposte senza inviare nuovamente dal client l’intera cronologia delle risposte gestita dal provider.
 
-I flussi Responses API inviano anche la configurazione di compattazione lato provider utilizzando la stessa soglia di riduzione locale. Il comportamento esatto dipende dal provider; il Artifact locale e le politiche relative alla cronologia rimangono le misure di sicurezza indipendenti dal provider.
+I flussi OpenAI/Azure Responses API inviano anche la configurazione di compattazione lato provider con la stessa soglia locale di riduzione, a meno che llmcapa non indichi che il modello non supporta la compattazione a soglia.
+
+Claude e Grok (xAI) usano invece la compattazione su richiesta del provider. Quando una sessione riprende con un nuovo turno utente dopo un periodo di inattività (10 minuti per impostazione predefinita) e con una cronologia ampia (circa 50.000 token per impostazione predefinita), uag chiede al provider di compattare la cronologia precedente e nei turni successivi invia al suo posto l’elemento compattato. Per Grok ciò avviene anche prima che una richiesta raggiunga la soglia di prezzo del contesto lungo del modello. I modelli idonei sono stabiliti da llmcapa (per Claude, una regola sui nomi dei modelli copre quelli che llmcapa non conosce). L’elemento viene scartato e viene inviata l’intera cronologia quando la cronologia non corrisponde più, il modello cambia o il provider lo rifiuta. `UAGENT_CLAUDE_SERVER_COMPACTION=off` e `UAGENT_XAI_SERVER_COMPACTION=off` disattivano la funzionalità.
+
+Il comportamento esatto dipende dal provider; le politiche locali di Artifact e cronologia restano le salvaguardie neutrali rispetto al provider.
 
 ## 10. Efficienza nel conteggio dei token
 

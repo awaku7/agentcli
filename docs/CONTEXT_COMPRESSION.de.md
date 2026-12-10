@@ -106,7 +106,11 @@ Wenn ein Anbieter meldet, dass das Kontextfenster überschritten wurde, identifi
 
 Sofern unterstützt, verwendet Responses API die `previous_response_id`, um eine Antwortkette fortzusetzen, ohne den gesamten vom Anbieter verwalteten Antwortverlauf vom Client erneut senden zu müssen.
 
-Responses API-Abläufe senden zudem eine anbieterseitige Komprimierungskonfiguration unter Verwendung desselben lokalen Schrumpfungsschwellenwerts. Das genaue Verhalten ist anbieterabhängig; lokale Artifact- und Verlaufsrichtlinien bleiben die anbieterunabhängigen Sicherheitsvorkehrungen.
+OpenAI/Azure-Responses-API-Abläufe senden zudem eine anbieterseitige Komprimierungskonfiguration mit demselben lokalen Verkleinerungsschwellenwert, sofern llmcapa nicht meldet, dass das Modell schwellenwertbasierte Komprimierung nicht unterstützt.
+
+Claude und Grok (xAI) nutzen stattdessen die Komprimierung des Anbieters auf Anforderung. Wird eine Sitzung nach einer Leerlaufpause (standardmäßig 10 Minuten) mit einem neuen Benutzerzug und großem Verlauf (standardmäßig etwa 50.000 Token) fortgesetzt, lässt uag den bisherigen Verlauf vom Anbieter komprimieren und sendet in späteren Zügen stattdessen das komprimierte Element. Bei Grok geschieht dies auch, bevor eine Anfrage den Preisschwellenwert des Modells für langen Kontext erreichen würde. Welche Modelle in Frage kommen, bestimmt llmcapa (bei Claude deckt eine Modellnamensregel Modelle ab, die llmcapa nicht kennt). Das Element wird verworfen und der vollständige Verlauf gesendet, sobald der Verlauf nicht mehr übereinstimmt, das Modell wechselt oder der Anbieter es ablehnt. `UAGENT_CLAUDE_SERVER_COMPACTION=off` und `UAGENT_XAI_SERVER_COMPACTION=off` schalten die Funktion ab.
+
+Das genaue Verhalten ist anbieterabhängig; lokale Artifact- und Verlaufsrichtlinien bleiben die anbieterneutralen Schutzmechanismen.
 
 ## 10. Effizienz bei der Token-Zählung
 

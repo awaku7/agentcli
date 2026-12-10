@@ -106,7 +106,11 @@ Jika penyedia melaporkan bahwa jendela konteks terlampaui, uag mengidentifikasi 
 
 Jika didukung, Responses API menggunakan `previous_response_id` untuk melanjutkan rantai respons tanpa mengirim ulang seluruh riwayat respons yang dikelola penyedia dari klien.
 
-Alur Responses API juga mengirimkan konfigurasi pemadatan di sisi penyedia menggunakan ambang batas penyusutan lokal yang sama. Perilaku pastinya bergantung pada penyedia; Artifact lokal dan kebijakan riwayat tetap menjadi pengaman yang netral terhadap penyedia.
+Alur OpenAI/Azure Responses API juga mengirimkan konfigurasi pemadatan di sisi penyedia dengan ambang penyusutan lokal yang sama, kecuali llmcapa melaporkan bahwa model tidak mendukung pemadatan berbasis ambang.
+
+Claude dan Grok (xAI) menggunakan pemadatan sesuai permintaan dari penyedia sebagai gantinya. Saat sesi dilanjutkan pada giliran pengguna baru setelah jeda tidak aktif (default 10 menit) dengan riwayat besar (default sekitar 50.000 token), uag meminta penyedia memadatkan riwayat sebelumnya dan mengirim item hasil pemadatan sebagai penggantinya pada giliran berikutnya. Pada Grok, hal ini juga terjadi sebelum permintaan mencapai ambang harga konteks panjang model. Model yang memenuhi syarat ditentukan oleh llmcapa (untuk Claude, aturan nama model mencakup model yang tidak dikenal llmcapa). Item dibuang dan seluruh riwayat dikirim setiap kali riwayat tidak lagi cocok, model berganti, atau penyedia menolaknya. `UAGENT_CLAUDE_SERVER_COMPACTION=off` dan `UAGENT_XAI_SERVER_COMPACTION=off` mematikan fitur ini.
+
+Perilaku pastinya bergantung pada penyedia; kebijakan Artifact dan riwayat lokal tetap menjadi pengaman yang netral terhadap penyedia.
 
 ## 10. Efisiensi penghitungan token
 

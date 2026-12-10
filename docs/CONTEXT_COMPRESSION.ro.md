@@ -106,7 +106,11 @@ Dacă un furnizor raportează că fereastra de context a fost depășită, uag i
 
 Acolo unde este acceptat, Responses API utilizează `previous_response_id` pentru a continua un lanț de răspunsuri fără a retrimite de la client întregul istoric al răspunsurilor gestionat de furnizor.
 
-Fluxurile Responses API trimit, de asemenea, configurația de compactare din partea furnizorului, utilizând același prag local de reducere. Comportamentul exact depinde de furnizor; Artifact local și politicile privind istoricul rămân măsurile de protecție neutre față de furnizor.
+Fluxurile OpenAI/Azure Responses API trimit, de asemenea, configurația de compactare din partea furnizorului folosind același prag local de reducere, cu excepția cazului în care llmcapa raportează că modelul nu acceptă compactarea pe bază de prag.
+
+Claude și Grok (xAI) folosesc în schimb compactarea la cerere a furnizorului. Când o sesiune este reluată cu o nouă tură a utilizatorului după o pauză de inactivitate (implicit 10 minute) și cu un istoric mare (implicit aproximativ 50.000 de tokenuri), uag îi cere furnizorului să compacteze istoricul anterior și, în turele următoare, trimite în locul lui elementul compactat. La Grok, acest lucru se întâmplă și înainte ca o cerere să atingă pragul de preț pentru context lung al modelului. Modelele eligibile sunt stabilite de llmcapa (la Claude, o regulă după numele modelului acoperă modelele pe care llmcapa nu le cunoaște). Elementul este renunțat și se trimite istoricul complet ori de câte ori istoricul nu mai corespunde, modelul se schimbă sau furnizorul îl respinge. `UAGENT_CLAUDE_SERVER_COMPACTION=off` și `UAGENT_XAI_SERVER_COMPACTION=off` dezactivează funcția.
+
+Comportamentul exact depinde de furnizor; politicile locale de Artifact și istoric rămân măsurile de protecție neutre față de furnizor.
 
 ## 10. Eficiența numărării token-urilor
 
