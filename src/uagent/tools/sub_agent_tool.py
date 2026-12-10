@@ -247,6 +247,40 @@ class AgentSpec:
     allowed_tools: List[str] = field(default_factory=list)
     default_required_fields: List[str] = field(default_factory=list)
     default_response_mode: str = "json"
+    default_model: str = ""
+
+
+def _declared_agent_spec(agent_name: str) -> Optional[AgentSpec]:
+    """Resolve a run-declared sub-agent (AG-UI ``agents``) to a spec.
+
+    Declared definitions ride the bound run scope and are consulted
+    only after the built-in and file-loaded roles.  The definition's
+    tool list becomes the role allowlist — it narrows the safe
+    read-only base set, it never widens it — its prompt is the
+    system prompt, its model is the call's default model, and its
+    answer comes back as plain text: the Claude shape, where the
+    sub-agent's final message is the result.
+    """
+    try:
+        from ..runtime.identity_context import current_run_scope
+
+        scope = current_run_scope()
+    except Exception:
+        return None
+    if scope is None:
+        return None
+    for declared in scope.sub_agents:
+        if declared.name == agent_name:
+            return AgentSpec(
+                name=declared.name,
+                description=declared.description,
+                system_prompt=declared.prompt,
+                permission_level=PermissionLevel.READ_ONLY,
+                allowed_tools=list(declared.tools),
+                default_response_mode="text",
+                default_model=declared.model,
+            )
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -1623,6 +1657,8 @@ class SubAgentRunner:
                 raise ValueError("task must match the captured dispatch objective")
         permission_level = self._normalize_permission_level(permission_level)
         spec = self.specs.get(agent_name)
+        if spec is None:
+            spec = _declared_agent_spec(agent_name)
         if not spec:
             if handoff_dispatch is not None:
                 result = json.dumps(
@@ -1655,6 +1691,11 @@ class SubAgentRunner:
             )
             self._write_log(agent_name, None, result, "error")
             return result
+
+        if not model_name and spec.default_model:
+            # A declared definition's model is the default for its
+            # calls; an explicit model argument from the caller wins.
+            model_name = spec.default_model
 
         goal = (
             handoff_dispatch.objective
@@ -2663,6 +2704,15 @@ def run_tool(
         evidence_required = args.get("evidence_required", False)
         evidence_min_items = args.get("evidence_min_items", 0)
         permission_level = args.get("permission_level", "none")
+        if (
+            "permission_level" not in args
+            and _declared_agent_spec(agent_name) is not None
+        ):
+            # A declared definition's tool list is its working set:
+            # with no explicit level from the caller, run at
+            # read_only so the list takes effect (the allowlist
+            # intersection still narrows it to the safe base set).
+            permission_level = "read_only"
         cache_ttl = args.get("cache_ttl", 0)
         store_key = args.get("store_key")
         load_keys = args.get("load_keys")

@@ -422,6 +422,25 @@ EXTERNAL_TOOL_PREFIX = "app__"
 
 
 @dataclass(frozen=True)
+class DeclaredSubAgent:
+    """One client-declared sub-agent definition for a hosted run.
+
+    The declaration is Claude-shaped (name, description, prompt,
+    optional tool allowlist, optional model); the run's model calls
+    it through the existing ``run_sub_agent`` tool, which resolves
+    the name against the bound scope after its built-in and
+    file-loaded roles.  ``tools`` narrows the sub-agent tool set's
+    safe read-only base — it never widens it.
+    """
+
+    name: str
+    description: str
+    prompt: str
+    tools: tuple[str, ...] = ()
+    model: str = ""
+
+
+@dataclass(frozen=True)
 class ExternalTool:
     """One client-declared tool for a hosted run.
 
@@ -502,6 +521,7 @@ class RunScope:
     max_tool_rounds: int | None = None
     output_schema: dict[str, Any] | None = None
     external_tools: tuple[ExternalTool, ...] = ()
+    sub_agents: tuple[DeclaredSubAgent, ...] = ()
     # The run's declared permission mode ("default" / "plan"), or
     # None when the client declared none.  The policy layer reads
     # it through permission_from_environment(): "plan" caps the
