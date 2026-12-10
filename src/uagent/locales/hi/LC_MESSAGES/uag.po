@@ -5618,3 +5618,20 @@ msgstr "Stop निरंतरता से कोई नया उत्तर
 #: src/uagent/a2a/engine.py
 msgid "A2A task was cancelled before its turn started."
 msgstr "A2A टास्क की बारी शुरू होने से पहले ही उसे रद्द कर दिया गया।"
+
+#: src/uagent/util_cmd_session.py
+msgid "Hooks this skill registers (they run on later events):"
+msgstr "यह स्किल जो हुक पंजीकृत करती है (ये बाद की घटनाओं पर चलते हैं):"
+
+#: src/uagent/util_cmd_session.py
+msgid "Warning: these hooks run commands or call services (command / http / mcp_tool) without asking again."
+msgstr "चेतावनी: ये हुक दोबारा पूछे बिना कमांड चलाते हैं या सेवाओं को कॉल करते हैं (command / http / mcp_tool)।"
+
+#: src/uagent/util_cmd_session.py
+msgid "Validation problems found in this skill:"
+msgstr "इस स्किल में मिली सत्यापन समस्याएँ:"
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[skills] Cancelled: the hooks of %(name)s changed after confirmation. Run :skills again to review them."
+msgstr "[skills] रद्द: पुष्टि के बाद %(name)s के हुक बदल गए। उनकी समीक्षा के लिए :skills फिर से चलाएँ।"

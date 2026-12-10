@@ -660,6 +660,131 @@ def _load_skill_tools() -> None:
         pass
 
 
+_HOOK_DETAIL_MAX_CHARS = 500
+_VALIDATION_LINES_MAX = 10
+
+
+def _describe_skill_hooks(hooks: Any) -> list[str]:
+    """One line per hook of a frontmatter ``hooks`` definition.
+
+    Shows what each hook would do (the command, the HTTP target, the MCP
+    tool) so the user approves the hooks themselves, not only the skill
+    name. Long payloads are cut with an explicit "+N chars" marker so a
+    truncated command never looks complete. Machine values (event,
+    matcher, type) stay untranslated.
+    """
+    from .hooks_engine import SUPPORTED_TYPES
+
+    lines: list[str] = []
+    if not isinstance(hooks, dict):
+        return lines
+    for event, groups in hooks.items():
+        if not isinstance(groups, list):
+            continue
+        for group in groups:
+            if not isinstance(group, dict):
+                continue
+            # Same precedence as hooks_engine.find_matching_hooks: a group
+            # whose own type is supported runs as a flat hook (its matcher
+            # and nested hooks are ignored); otherwise its nested hooks run.
+            if group.get("type") in SUPPORTED_TYPES:
+                matcher = None
+                entries = [group]
+            else:
+                matcher = group.get("matcher")
+                nested = group.get("hooks")
+                entries = (
+                    [h for h in nested if isinstance(h, dict)]
+                    if isinstance(nested, list)
+                    else []
+                )
+            for hook in entries:
+                hook_type = str(hook.get("type") or "?")
+                if hook_type == "command":
+                    detail = str(hook.get("command") or "")
+                elif hook_type == "http":
+                    detail = " ".join(
+                        str(hook.get(k) or "") for k in ("method", "url") if hook.get(k)
+                    )
+                elif hook_type == "mcp_tool":
+                    detail = "/".join(
+                        str(hook.get(k) or "") for k in ("server", "tool")
+                    )
+                else:
+                    detail = ""
+                detail = detail.replace("\r", "\\r").replace("\n", "\\n")
+                if len(detail) > _HOOK_DETAIL_MAX_CHARS:
+                    rest = len(detail) - _HOOK_DETAIL_MAX_CHARS
+                    detail = f"{detail[:_HOOK_DETAIL_MAX_CHARS]}... (+{rest} chars)"
+                where = f"{event} [{matcher}]" if matcher else str(event)
+                lines.append(f"  - {where}: {hook_type} {detail}".rstrip())
+    return lines
+
+
+def _skill_hooks_snapshot(skill_dir: str) -> tuple[Any, str | None]:
+    """Read the skill's ``hooks`` once: ``(hooks, digest)``.
+
+    The confirmation shows exactly this snapshot and the activation is
+    checked against its digest, so a file changed between reads can never
+    be activated on the strength of a confirmation that showed something
+    else. ``digest`` is None when SKILL.md cannot be read.
+    """
+    try:
+        from .tools.agent_skills_shared import load_skill_frontmatter_only
+        from .util_message import _skill_hooks_digest
+
+        frontmatter = load_skill_frontmatter_only(skill_dir)
+        hooks = frontmatter.get("hooks") if isinstance(frontmatter, dict) else None
+        return hooks, _skill_hooks_digest(hooks)
+    except Exception:
+        return None, None
+
+
+def _skill_confirmation_details(skill: dict[str, Any], hooks: Any) -> str:
+    """Extra text shown above the ``:skills`` confirmation question.
+
+    Lists the hooks the skill would register (warning when any of them
+    executes something) and the validation problems ``skills_list``
+    found, so neither is approved unseen. ``hooks`` is the snapshot from
+    :func:`_skill_hooks_snapshot`. Empty when there is nothing to show.
+    """
+    sections: list[str] = []
+    if hooks is not None:
+        try:
+            from .hooks_engine import validate_skill_hooks
+            from .tools.tool_policy import _skill_hooks_are_executable
+
+            valid = validate_skill_hooks(hooks)
+            executable = valid and _skill_hooks_are_executable(hooks)
+        except Exception:
+            valid, executable = False, False
+        hook_lines = _describe_skill_hooks(hooks) if valid else []
+        if hook_lines:
+            block = [_("Hooks this skill registers (they run on later events):")]
+            block.extend(hook_lines)
+            if executable:
+                block.append(
+                    _(
+                        "Warning: these hooks run commands or call services "
+                        "(command / http / mcp_tool) without asking again."
+                    )
+                )
+            sections.append("\n".join(block))
+
+    problems: list[str] = []
+    for key in ("errors", "warnings"):
+        values = skill.get(key) if isinstance(skill, dict) else None
+        if isinstance(values, list):
+            problems.extend(str(v) for v in values if str(v).strip())
+    if problems:
+        block = [_("Validation problems found in this skill:")]
+        block.extend(f"  - {p}" for p in problems[:_VALIDATION_LINES_MAX])
+        if len(problems) > _VALIDATION_LINES_MAX:
+            block.append(f"  - ... (+{len(problems) - _VALIDATION_LINES_MAX})")
+        sections.append("\n".join(block))
+    return "\n\n".join(sections)
+
+
 def _handle_cmd_skills(
     arg: str,
     messages_ref: list[dict[str, Any]],
@@ -894,6 +1019,10 @@ def _handle_cmd_skills(
             "Path: %(path)s\n\n"
             "Proceed? Enter y to run, or c to cancel."
         ) % {"name": name, "path": os.path.abspath(skill_dir)}
+        shown_hooks, confirmed_digest = _skill_hooks_snapshot(skill_dir)
+        details = _skill_confirmation_details(skill, shown_hooks)
+        if details:
+            confirm_msg = details + "\n\n" + confirm_msg
 
         conf_json = human_ask({"message": confirm_msg})
         try:
@@ -922,6 +1051,38 @@ def _handle_cmd_skills(
             ) from exc
         if not isinstance(doc, dict):
             raise ValueError("skills_load returned non-dict")
+
+        # The hooks registered by skills_load must be the ones the user
+        # just saw: if SKILL.md changed in between, undo the activation.
+        loaded_frontmatter = doc.get("frontmatter")
+        if not isinstance(loaded_frontmatter, dict):
+            loaded_frontmatter = {}
+        try:
+            from .util_message import _skill_hooks_digest
+
+            loaded_digest = _skill_hooks_digest(loaded_frontmatter.get("hooks"))
+        except Exception:
+            loaded_digest = None
+        if confirmed_digest is None or loaded_digest != confirmed_digest:
+            try:
+                from .tools.skill_history import _skill_key, unpin_skill_tools
+
+                unpin_skill_tools(
+                    _skill_key(
+                        loaded_frontmatter.get("name") or skill.get("name"),
+                        skill_dir,
+                    )
+                )
+            except Exception:
+                pass
+            print(
+                _(
+                    "[skills] Cancelled: the hooks of %(name)s changed after "
+                    "confirmation. Run :skills again to review them."
+                )
+                % {"name": name}
+            )
+            return CommandResult()
 
         # Register the skill as active (per skill): pin the tools it
         # declares so the round-loop auto-unloader cannot remove them

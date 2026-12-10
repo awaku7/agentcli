@@ -5708,3 +5708,20 @@ msgstr "Продолжение Stop не дало нового ответа."
 #: src/uagent/a2a/engine.py
 msgid "A2A task was cancelled before its turn started."
 msgstr "Задача A2A была отменена до начала её хода."
+
+#: src/uagent/util_cmd_session.py
+msgid "Hooks this skill registers (they run on later events):"
+msgstr "Хуки, которые регистрирует этот навык (запускаются при последующих событиях):"
+
+#: src/uagent/util_cmd_session.py
+msgid "Warning: these hooks run commands or call services (command / http / mcp_tool) without asking again."
+msgstr "Внимание: эти хуки выполняют команды или вызывают сервисы (command / http / mcp_tool), не спрашивая повторно."
+
+#: src/uagent/util_cmd_session.py
+msgid "Validation problems found in this skill:"
+msgstr "Проблемы проверки, найденные в этом навыке:"
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[skills] Cancelled: the hooks of %(name)s changed after confirmation. Run :skills again to review them."
+msgstr "[skills] Отменено: хуки %(name)s изменились после подтверждения. Запустите :skills ещё раз, чтобы проверить их."

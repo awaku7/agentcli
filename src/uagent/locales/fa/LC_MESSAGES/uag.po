@@ -5575,3 +5575,20 @@ msgstr "ادامهٔ Stop پاسخ تازه‌ای تولید نکرد."
 #: src/uagent/a2a/engine.py
 msgid "A2A task was cancelled before its turn started."
 msgstr "وظیفهٔ A2A پیش از شروع نوبتش لغو شد."
+
+#: src/uagent/util_cmd_session.py
+msgid "Hooks this skill registers (they run on later events):"
+msgstr "هوک‌هایی که این مهارت ثبت می‌کند (در رویدادهای بعدی اجرا می‌شوند):"
+
+#: src/uagent/util_cmd_session.py
+msgid "Warning: these hooks run commands or call services (command / http / mcp_tool) without asking again."
+msgstr "هشدار: این هوک‌ها بدون پرسیدن دوباره، فرمان اجرا می‌کنند یا سرویس فرا می‌خوانند (command / http / mcp_tool)."
+
+#: src/uagent/util_cmd_session.py
+msgid "Validation problems found in this skill:"
+msgstr "مشکلات اعتبارسنجی یافت‌شده در این مهارت:"
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[skills] Cancelled: the hooks of %(name)s changed after confirmation. Run :skills again to review them."
+msgstr "[skills] لغو شد: هوک‌های %(name)s پس از تأیید تغییر کردند. برای بررسی آن‌ها دوباره ‎:skills را اجرا کنید."

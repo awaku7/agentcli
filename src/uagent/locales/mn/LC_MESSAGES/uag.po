@@ -5676,3 +5676,20 @@ msgstr "Stop үргэлжлэл шинэ хариулт гаргасангүй."
 #: src/uagent/a2a/engine.py
 msgid "A2A task was cancelled before its turn started."
 msgstr "A2A даалгавар ээлж нь эхлэхээс өмнө цуцлагдсан."
+
+#: src/uagent/util_cmd_session.py
+msgid "Hooks this skill registers (they run on later events):"
+msgstr "Энэ ур чадварын бүртгэх hook-ууд (дараагийн үйл явдлуудад ажиллана):"
+
+#: src/uagent/util_cmd_session.py
+msgid "Warning: these hooks run commands or call services (command / http / mcp_tool) without asking again."
+msgstr "Анхааруулга: эдгээр hook-ууд дахин асуухгүйгээр команд ажиллуулж эсвэл үйлчилгээ дуудна (command / http / mcp_tool)."
+
+#: src/uagent/util_cmd_session.py
+msgid "Validation problems found in this skill:"
+msgstr "Энэ ур чадвараас олдсон баталгаажуулалтын асуудлууд:"
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[skills] Cancelled: the hooks of %(name)s changed after confirmation. Run :skills again to review them."
+msgstr "[skills] Цуцалсан: баталгаажуулсны дараа %(name)s-ийн hook-ууд өөрчлөгдсөн. Тэдгээрийг шалгахын тулд :skills-ийг дахин ажиллуулна уу."

@@ -5586,3 +5586,20 @@ msgstr "การทำต่อของ Stop ไม่ได้สร้าง
 #: src/uagent/a2a/engine.py
 msgid "A2A task was cancelled before its turn started."
 msgstr "งาน A2A ถูกยกเลิกก่อนที่รอบของงานจะเริ่ม"
+
+#: src/uagent/util_cmd_session.py
+msgid "Hooks this skill registers (they run on later events):"
+msgstr "ฮุกที่สกิลนี้ลงทะเบียน (ทำงานในเหตุการณ์ภายหลัง):"
+
+#: src/uagent/util_cmd_session.py
+msgid "Warning: these hooks run commands or call services (command / http / mcp_tool) without asking again."
+msgstr "คำเตือน: ฮุกเหล่านี้จะรันคำสั่งหรือเรียกบริการ (command / http / mcp_tool) โดยไม่ถามอีก"
+
+#: src/uagent/util_cmd_session.py
+msgid "Validation problems found in this skill:"
+msgstr "ปัญหาการตรวจสอบที่พบในสกิลนี้:"
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[skills] Cancelled: the hooks of %(name)s changed after confirmation. Run :skills again to review them."
+msgstr "[skills] ยกเลิกแล้ว: ฮุกของ %(name)s เปลี่ยนไปหลังการยืนยัน เรียกใช้ :skills อีกครั้งเพื่อตรวจสอบ"

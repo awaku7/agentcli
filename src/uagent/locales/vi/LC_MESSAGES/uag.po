@@ -5469,3 +5469,20 @@ msgstr "Lần tiếp tục Stop không tạo ra câu trả lời mới."
 #: src/uagent/a2a/engine.py
 msgid "A2A task was cancelled before its turn started."
 msgstr "Tác vụ A2A đã bị hủy trước khi lượt của nó bắt đầu."
+
+#: src/uagent/util_cmd_session.py
+msgid "Hooks this skill registers (they run on later events):"
+msgstr "Các hook mà skill này đăng ký (chạy ở các sự kiện sau):"
+
+#: src/uagent/util_cmd_session.py
+msgid "Warning: these hooks run commands or call services (command / http / mcp_tool) without asking again."
+msgstr "Cảnh báo: các hook này chạy lệnh hoặc gọi dịch vụ (command / http / mcp_tool) mà không hỏi lại."
+
+#: src/uagent/util_cmd_session.py
+msgid "Validation problems found in this skill:"
+msgstr "Các vấn đề xác thực tìm thấy trong skill này:"
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[skills] Cancelled: the hooks of %(name)s changed after confirmation. Run :skills again to review them."
+msgstr "[skills] Đã hủy: hook của %(name)s đã thay đổi sau khi xác nhận. Hãy chạy lại :skills để xem lại."

@@ -5693,3 +5693,20 @@ msgstr "A Stop folytatás nem hozott létre új választ."
 #: src/uagent/a2a/engine.py
 msgid "A2A task was cancelled before its turn started."
 msgstr "Az A2A feladatot a köre megkezdése előtt megszakították."
+
+#: src/uagent/util_cmd_session.py
+msgid "Hooks this skill registers (they run on later events):"
+msgstr "A skill által regisztrált hookok (későbbi eseményeknél futnak):"
+
+#: src/uagent/util_cmd_session.py
+msgid "Warning: these hooks run commands or call services (command / http / mcp_tool) without asking again."
+msgstr "Figyelem: ezek a hookok újabb kérdés nélkül parancsokat futtatnak vagy szolgáltatásokat hívnak (command / http / mcp_tool)."
+
+#: src/uagent/util_cmd_session.py
+msgid "Validation problems found in this skill:"
+msgstr "A skillben talált ellenőrzési problémák:"
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[skills] Cancelled: the hooks of %(name)s changed after confirmation. Run :skills again to review them."
+msgstr "[skills] Megszakítva: %(name)s hookjai a megerősítés után megváltoztak. Futtassa újra a :skills parancsot az ellenőrzésükhöz."

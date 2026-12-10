@@ -5663,3 +5663,20 @@ msgstr "Stop-jatko ei tuottanut uutta vastausta."
 #: src/uagent/a2a/engine.py
 msgid "A2A task was cancelled before its turn started."
 msgstr "A2A-tehtävä peruttiin ennen kuin sen vuoro alkoi."
+
+#: src/uagent/util_cmd_session.py
+msgid "Hooks this skill registers (they run on later events):"
+msgstr "Tämän taidon rekisteröimät koukut (suoritetaan myöhemmissä tapahtumissa):"
+
+#: src/uagent/util_cmd_session.py
+msgid "Warning: these hooks run commands or call services (command / http / mcp_tool) without asking again."
+msgstr "Varoitus: nämä koukut suorittavat komentoja tai kutsuvat palveluja (command / http / mcp_tool) kysymättä uudelleen."
+
+#: src/uagent/util_cmd_session.py
+msgid "Validation problems found in this skill:"
+msgstr "Tästä taidosta löytyneet validointiongelmat:"
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[skills] Cancelled: the hooks of %(name)s changed after confirmation. Run :skills again to review them."
+msgstr "[skills] Peruttu: taidon %(name)s koukut muuttuivat vahvistuksen jälkeen. Tarkista ne suorittamalla :skills uudelleen."

@@ -5590,3 +5590,20 @@ msgstr "Stop पुढे चालू ठेवल्याने नवीन 
 #: src/uagent/a2a/engine.py
 msgid "A2A task was cancelled before its turn started."
 msgstr "A2A टास्कची पाळी सुरू होण्यापूर्वीच तो रद्द केला गेला."
+
+#: src/uagent/util_cmd_session.py
+msgid "Hooks this skill registers (they run on later events):"
+msgstr "हे स्किल नोंदवणारे हुक (नंतरच्या घटनांवर चालतात):"
+
+#: src/uagent/util_cmd_session.py
+msgid "Warning: these hooks run commands or call services (command / http / mcp_tool) without asking again."
+msgstr "इशारा: हे हुक पुन्हा न विचारता कमांड चालवतात किंवा सेवा कॉल करतात (command / http / mcp_tool)."
+
+#: src/uagent/util_cmd_session.py
+msgid "Validation problems found in this skill:"
+msgstr "या स्किलमध्ये आढळलेल्या पडताळणी समस्या:"
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[skills] Cancelled: the hooks of %(name)s changed after confirmation. Run :skills again to review them."
+msgstr "[skills] रद्द: पुष्टीनंतर %(name)s चे हुक बदलले. त्यांचे पुनरावलोकन करण्यासाठी :skills पुन्हा चालवा."
