@@ -40,9 +40,7 @@ def test_task_store_config_defaults_to_sqlite_in_state_dir(
 
 
 @pytest.mark.parametrize("port", ["8765", "not-a-port", ""])
-def test_task_store_default_port_keeps_original_file(
-    default_sqlite_env, port
-) -> None:
+def test_task_store_default_port_keeps_original_file(default_sqlite_env, port) -> None:
     # The default port and an unreadable port keep the original file
     # name, so data stored before per-port files existed stays in use.
     default_sqlite_env.setenv("UAGENT_A2A_PORT", port)
@@ -139,9 +137,7 @@ def test_task_store_ephemeral_port_uses_memory(default_sqlite_env, port) -> None
     assert not (_state_a2a_dir() / "tasks-0.sqlite3").exists()
 
 
-def test_task_store_explicit_path_wins_over_port(
-    default_sqlite_env, tmp_path
-) -> None:
+def test_task_store_explicit_path_wins_over_port(default_sqlite_env, tmp_path) -> None:
     target = tmp_path / "shared.db"
     default_sqlite_env.setenv("UAGENT_A2A_PORT", "0")
     default_sqlite_env.setenv("UAGENT_TASK_STORE_PATH", str(target))
@@ -164,9 +160,7 @@ def test_task_store_config_supports_sqlite(monkeypatch, tmp_path) -> None:
     assert (tmp_path / "tasks.db").exists()
 
 
-def test_task_store_config_sqlite_creates_missing_parent(
-    monkeypatch, tmp_path
-) -> None:
+def test_task_store_config_sqlite_creates_missing_parent(monkeypatch, tmp_path) -> None:
     target = tmp_path / "nested" / "dir" / "tasks.db"
     monkeypatch.setenv("UAGENT_TASK_STORE", "sqlite")
     monkeypatch.setenv("UAGENT_TASK_STORE_PATH", str(target))
