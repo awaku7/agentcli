@@ -2,7 +2,7 @@
 
 ### Changed
 
-- A2A: store tasks in SQLite by default (`<state dir>/a2a/tasks.sqlite3`), so conversation continuation and restart recovery survive a server restart. Set `UAGENT_TASK_STORE=memory` for the previous in-memory behavior. Run concurrent A2A servers with separate `UAGENT_TASK_STORE_PATH` values.
+- A2A: store tasks in SQLite by default, so conversation continuation and restart recovery survive a server restart. Each listening port gets its own file under `<state dir>/a2a/` (`tasks.sqlite3` for the default port 8765, `tasks-<port>.sqlite3` otherwise), so servers running side by side never mark each other's running tasks as interrupted; an OS-assigned port (`--port 0`) keeps tasks in memory. Set `UAGENT_TASK_STORE=memory` for the previous in-memory behavior, or `UAGENT_TASK_STORE_PATH` to choose the file.
 
 ### Fixed
 

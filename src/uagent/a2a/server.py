@@ -144,6 +144,46 @@ def _lifecycle_transition(runtime: TaskRuntime | None, method: str) -> None:
         pass
 
 
+_DEFAULT_A2A_PORT = 8765
+
+
+def _task_store_port() -> int | None:
+    """The port this server listens on, as main() synced it.
+
+    main() writes the port it actually binds (after the in-use
+    fallback) to UAGENT_A2A_PORT before building the app. None when
+    the value is missing or not a number (e.g. an embedder that
+    builds the app without main()).
+    """
+    raw = (env_get("UAGENT_A2A_PORT", "") or "").strip()
+    try:
+        return int(raw) if raw else None
+    except ValueError:
+        return None
+
+
+def _default_task_store_path(port: int | None) -> str | None:
+    """Default SQLite file for a server on ``port``; None for no file.
+
+    Each port gets its own file, because a server marks every
+    unfinished task in its file as interrupted when it starts: two
+    servers sharing one file would fail each other's running tasks.
+    The default port (and an unknown port) keeps the original name
+    ``tasks.sqlite3`` so existing data stays where it was. An
+    OS-assigned port (0 or less) changes on every start, so there is
+    no stable file to reuse: None, and the caller keeps tasks in
+    memory.
+    """
+    from ..utils.paths import get_state_dir
+
+    base = get_state_dir() / "a2a"
+    if port is None or port == _DEFAULT_A2A_PORT:
+        return str(base / "tasks.sqlite3")
+    if port <= 0:
+        return None
+    return str(base / f"tasks-{port}.sqlite3")
+
+
 def _build_task_store() -> InMemoryTaskStore | SQLiteTaskStore:
     # SQLite is the default so tasks, conversation continuation and
     # restart recovery survive a server restart. UAGENT_TASK_STORE=memory
@@ -152,9 +192,16 @@ def _build_task_store() -> InMemoryTaskStore | SQLiteTaskStore:
     if backend == "sqlite":
         path = env_get("UAGENT_TASK_STORE_PATH", "") or ""
         if not path:
-            from ..utils.paths import get_state_dir
-
-            path = str(get_state_dir() / "a2a" / "tasks.sqlite3")
+            port = _task_store_port()
+            default_path = _default_task_store_path(port)
+            if default_path is None:
+                log_event(
+                    "a2a.task_store.memory_for_ephemeral_port",
+                    port=port,
+                    status="memory",
+                )
+                return InMemoryTaskStore()
+            path = default_path
         return SQLiteTaskStore(path)
     if backend not in {"memory", "inmemory"}:
         raise ValueError(f"unsupported UAGENT_TASK_STORE backend: {backend}")

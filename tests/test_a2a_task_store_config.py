@@ -8,19 +8,94 @@ from uagent.a2a.server import _build_task_store
 from uagent.a2a.task_store import InMemoryTaskStore, SQLiteTaskStore
 
 
-def test_task_store_config_defaults_to_sqlite_in_state_dir(monkeypatch) -> None:
+def _state_a2a_dir() -> Path:
+    from uagent.utils.paths import get_state_dir
+
+    return get_state_dir() / "a2a"
+
+
+@pytest.fixture()
+def default_sqlite_env(monkeypatch):
+    # main() writes UAGENT_A2A_PORT straight into os.environ, so another
+    # test may have left one behind: every test here sets it explicitly.
+    monkeypatch.delenv("UAGENT_TASK_STORE", raising=False)
+    monkeypatch.delenv("UAGENT_TASK_STORE_PATH", raising=False)
+    monkeypatch.delenv("UAGENT_A2A_PORT", raising=False)
+    return monkeypatch
+
+
+def test_task_store_config_defaults_to_sqlite_in_state_dir(
+    default_sqlite_env,
+) -> None:
     # conftest points UAGENT_STATE_DIR at a per-test temporary directory,
     # whose a2a/ subdirectory does not exist yet: the default store must
     # create it rather than fail to open the database.
-    monkeypatch.delenv("UAGENT_TASK_STORE", raising=False)
-    monkeypatch.delenv("UAGENT_TASK_STORE_PATH", raising=False)
     store = _build_task_store()
     assert isinstance(store, SQLiteTaskStore)
-    from uagent.utils.paths import get_state_dir
-
-    expected = get_state_dir() / "a2a" / "tasks.sqlite3"
+    expected = _state_a2a_dir() / "tasks.sqlite3"
     assert Path(store.path) == expected
     assert expected.exists()
+
+
+@pytest.mark.parametrize("port", ["8765", "not-a-port", ""])
+def test_task_store_default_port_keeps_original_file(
+    default_sqlite_env, port
+) -> None:
+    # The default port and an unreadable port keep the original file
+    # name, so data stored before per-port files existed stays in use.
+    default_sqlite_env.setenv("UAGENT_A2A_PORT", port)
+    store = _build_task_store()
+    assert isinstance(store, SQLiteTaskStore)
+    assert Path(store.path) == _state_a2a_dir() / "tasks.sqlite3"
+
+
+def test_task_store_other_port_gets_its_own_file(default_sqlite_env) -> None:
+    default_sqlite_env.setenv("UAGENT_A2A_PORT", "8766")
+    first = _build_task_store()
+    default_sqlite_env.setenv("UAGENT_A2A_PORT", "9000")
+    second = _build_task_store()
+    assert isinstance(first, SQLiteTaskStore)
+    assert isinstance(second, SQLiteTaskStore)
+    assert Path(first.path) == _state_a2a_dir() / "tasks-8766.sqlite3"
+    assert Path(second.path) == _state_a2a_dir() / "tasks-9000.sqlite3"
+
+
+def test_task_store_servers_on_two_ports_do_not_recover_each_other(
+    default_sqlite_env,
+) -> None:
+    # The reason for per-port files: starting a server marks every
+    # unfinished task in its file as failed, which must not reach a
+    # task another server (on another port) is still running.
+    from uagent.a2a.task_store import TaskRecord, TaskStatus
+
+    default_sqlite_env.setenv("UAGENT_A2A_PORT", "8765")
+    running = _build_task_store()
+    running.create(TaskRecord(id="live-task"))
+    default_sqlite_env.setenv("UAGENT_A2A_PORT", "8766")
+    starting = _build_task_store()
+    assert starting.recover_incomplete() == []
+    rec = running.get("live-task")
+    assert rec is not None
+    assert rec.status == TaskStatus.IN_PROGRESS.value
+
+
+@pytest.mark.parametrize("port", ["0", "-1"])
+def test_task_store_ephemeral_port_uses_memory(default_sqlite_env, port) -> None:
+    # An OS-assigned port changes on every start: no stable file to reuse.
+    default_sqlite_env.setenv("UAGENT_A2A_PORT", port)
+    assert isinstance(_build_task_store(), InMemoryTaskStore)
+    assert not (_state_a2a_dir() / "tasks-0.sqlite3").exists()
+
+
+def test_task_store_explicit_path_wins_over_port(
+    default_sqlite_env, tmp_path
+) -> None:
+    target = tmp_path / "shared.db"
+    default_sqlite_env.setenv("UAGENT_A2A_PORT", "0")
+    default_sqlite_env.setenv("UAGENT_TASK_STORE_PATH", str(target))
+    store = _build_task_store()
+    assert isinstance(store, SQLiteTaskStore)
+    assert Path(store.path) == target
 
 
 @pytest.mark.parametrize("value", ["memory", "inmemory", " Memory "])
