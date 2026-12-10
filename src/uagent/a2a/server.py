@@ -146,6 +146,10 @@ def _lifecycle_transition(runtime: TaskRuntime | None, method: str) -> None:
 
 _DEFAULT_A2A_PORT = 8765
 
+# AG-UI session management (GET /agui/sessions, .../messages).
+_AGUI_SESSION_PAGE_DEFAULT = 50
+_AGUI_SESSION_PREVIEW_CHARS = 200
+
 
 def _task_store_port() -> int | None:
     """The port this server listens on, as main() synced it.
@@ -2253,6 +2257,112 @@ def build_app(
                     status_code=404, code="NOT_FOUND", message="Run not found"
                 )
             return await cancel_task(run.task_id)
+
+        # Session management. A session is an A2A context (threadId ==
+        # contextId); it exists as long as the store holds a task for
+        # it. Resuming needs no route: a run with the same threadId
+        # continues the conversation. Design:
+        # docs/unimplemented/AGUI_SESSION_MANAGEMENT_DESIGN.md (G1-G7).
+
+        def _agui_page_size(page_size: int) -> int:
+            # Clamped like GET /tasks, not rejected: 0 means the default.
+            return max(1, min(int(page_size or _AGUI_SESSION_PAGE_DEFAULT), 200))
+
+        def _agui_stored_text(
+            stored: Any, *, fallback_id: str, role: str
+        ) -> str | None:
+            message = message_from_stored(
+                stored, fallback_id=fallback_id, default_role=role
+            )
+            text = message.text_content() if message is not None else ""
+            return text or None
+
+        def _agui_invalid_page_token() -> A2AHttpError:
+            return A2AHttpError(
+                status_code=400,
+                code="INVALID_ARGUMENT",
+                message="pageToken is not valid",
+            )
+
+        @app.get("/agui/sessions")
+        async def agui_list_sessions(
+            pageSize: int = 0,
+            pageToken: str = "",
+            _auth: Any = Depends(require_bearer_auth),
+        ):
+            try:
+                summaries, next_token = await asyncio.to_thread(
+                    store.list_contexts,
+                    page_size=_agui_page_size(pageSize),
+                    page_token=pageToken,
+                )
+            except ValueError:
+                raise _agui_invalid_page_token()
+            sessions = []
+            for summary in summaries:
+                preview = _agui_stored_text(
+                    summary.first_input_message,
+                    fallback_id=f"{summary.first_task_id}:input",
+                    role="ROLE_USER",
+                )
+                sessions.append(
+                    {
+                        "threadId": summary.context_id,
+                        "createdAt": summary.created_at,
+                        "updatedAt": summary.updated_at,
+                        "turns": summary.turns,
+                        "active": summary.active,
+                        "preview": (preview or "")[:_AGUI_SESSION_PREVIEW_CHARS],
+                    }
+                )
+            return {"sessions": sessions, "nextPageToken": next_token}
+
+        @app.get("/agui/sessions/{thread_id:path}/messages")
+        async def agui_session_messages(
+            thread_id: str,
+            pageSize: int = 0,
+            pageToken: str = "",
+            _auth: Any = Depends(require_bearer_auth),
+        ):
+            try:
+                page = await asyncio.to_thread(
+                    store.context_turns_page,
+                    thread_id,
+                    page_size=_agui_page_size(pageSize),
+                    page_token=pageToken,
+                )
+            except ValueError:
+                raise _agui_invalid_page_token()
+            if page is None:
+                raise A2AHttpError(
+                    status_code=404, code="NOT_FOUND", message="Session not found"
+                )
+            records, next_token = page
+            # The same projection _context_history replays, complete
+            # and grouped per turn; an empty side is null.
+            turns = [
+                {
+                    "taskId": rec.id,
+                    "createdAt": rec.created_at,
+                    "updatedAt": rec.updated_at,
+                    "user": _agui_stored_text(
+                        rec.input_message,
+                        fallback_id=f"{rec.id}:input",
+                        role="ROLE_USER",
+                    ),
+                    "assistant": _agui_stored_text(
+                        rec.output_message,
+                        fallback_id=f"{rec.id}:output",
+                        role="ROLE_AGENT",
+                    ),
+                }
+                for rec in records
+            ]
+            return {
+                "threadId": thread_id,
+                "turns": turns,
+                "nextPageToken": next_token,
+            }
 
     shutdown_callback = _shutdown_job_manager
     return app
