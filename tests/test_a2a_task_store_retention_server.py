@@ -1,6 +1,6 @@
 """Retention wiring on the A2A server: setting, sweeps, one-shot prune.
 
-Design: docs/unimplemented/A2A_TASK_STORE_RETENTION_DESIGN.md (R2, R4,
+Design: docs/A2A_TASK_STORE_RETENTION_DESIGN.md (R2, R4,
 R5). Store-level behavior lives in test_a2a_task_store_retention.py.
 """
 

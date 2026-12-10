@@ -254,7 +254,7 @@ def _build_task_store() -> InMemoryTaskStore | SQLiteTaskStore:
     return InMemoryTaskStore()
 
 
-# Retention (docs/unimplemented/A2A_TASK_STORE_RETENTION_DESIGN.md, R2/R4).
+# Retention (docs/A2A_TASK_STORE_RETENTION_DESIGN.md, R2/R4).
 _DEFAULT_TASK_STORE_RETENTION_DAYS = 30
 _TASK_STORE_SWEEP_INTERVAL_SEC = 6 * 3600
 
