@@ -117,7 +117,11 @@ If a provider reports that the context window was exceeded, uag identifies a lar
 
 Where supported, the Responses API uses `previous_response_id` to continue a response chain without resending the entire provider-managed response history from the client.
 
-Responses API flows also send provider-side compaction configuration using the same local shrink threshold. The exact behavior is provider-dependent; local Artifact and history policies remain the provider-neutral safeguards.
+OpenAI/Azure Responses API flows also send provider-side compaction configuration using the same local shrink threshold, unless llmcapa reports that the model does not support threshold compaction.
+
+Claude and Grok (xAI) use the providers' on-demand compaction instead. When a session resumes on a new user turn after an idle gap (10 minutes by default) with a large history (about 50,000 tokens by default), uag asks the provider to compact the earlier history and sends the compacted item in its place on later turns. For Grok this also happens before a request would reach the model's long-context price threshold. Which models qualify comes from llmcapa (for Claude, a model-name rule covers models llmcapa does not know). The item is dropped, and the full history is sent, whenever the history no longer matches, the model changes, or the provider rejects it. `UAGENT_CLAUDE_SERVER_COMPACTION=off` and `UAGENT_XAI_SERVER_COMPACTION=off` turn the feature off.
+
+The exact behavior is provider-dependent; local Artifact and history policies remain the provider-neutral safeguards.
 
 ## 10. Token-counting efficiency
 

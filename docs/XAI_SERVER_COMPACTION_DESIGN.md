@@ -22,8 +22,26 @@ the option marked "recommended" is the decision.
   `UAGENT_XAI_COMPACTION_IDLE_MIN`, `UAGENT_XAI_COMPACTION_MIN_TOKENS`.
 - **X7**: A — llmcapa only (`"on_demand"` in the model's forms).
 
-"What exists today" and the implementation sketch describe the code
-as it stood before the work began.
+**Implemented** in #661 (closes #639). The current behavior is
+documented in `src/uagent/docs/DEVELOP.md` ("xAI (Grok) server
+compaction"); this memo records the reasoning. "What exists today" and
+the implementation sketch describe the code as it stood before the work
+began.
+
+Changes made during review of #661 (they refine X3 and the fallbacks):
+
+- **Retries after a rejected item.** When a request that uses an item
+  fails, the item is dropped and the rest of that user turn sends the
+  full history without compacting again, so a retry cannot recreate the
+  rejected item. The next user turn may compact anew.
+- **Fallback path.** With the provider registry off
+  (`llm_grok_round.py`), such a failure is retried once with the full
+  history before the normal error handling; the registry path already
+  falls back through the same retry.
+- **Local auto-shrink judges the compacted request** (X3). Both the
+  plain and the structured auto-shrink decide by what the request really
+  sends (the history minus the prefix a usable item replaces). Only when
+  that is still over the limit is the full history shrunk, as before.
 
 ## What xAI offers (checked 2026-12-10)
 
