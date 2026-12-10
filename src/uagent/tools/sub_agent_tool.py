@@ -250,6 +250,17 @@ class AgentSpec:
     default_model: str = ""
 
 
+def _run_scope_key() -> str:
+    """The bound run scope's unique id, or "" outside a hosted run."""
+    try:
+        from ..runtime.identity_context import current_run_scope
+
+        scope = current_run_scope()
+    except Exception:
+        return ""
+    return scope.scope_id if scope is not None else ""
+
+
 def _declared_agent_spec(agent_name: str) -> Optional[AgentSpec]:
     """Resolve a run-declared sub-agent (AG-UI ``agents``) to a spec.
 
@@ -294,16 +305,25 @@ class DuplicateCallGuard:
         self.counts: Dict[str, int] = {}
         self.cache_dir = cache_dir
 
-    def fingerprint(self, agent_name: str, task: SubAgentTask) -> str:
+    def fingerprint(
+        self, agent_name: str, task: SubAgentTask, scope_key: str = ""
+    ) -> str:
         if task.handoff_dispatch_id is not None:
             return self.dispatch_fingerprint(task.handoff_dispatch_id)
+        payload: Dict[str, Any] = {
+            "agent_name": agent_name,
+            "parent_goal": task.parent_goal,
+            "task": task.task,
+            "scope_files": sorted(task.scope_files),
+        }
+        if scope_key:
+            # Run-scoped calls (AG-UI declared agents): the guard is
+            # shared process-wide, so without the run's key a later
+            # run declaring the same name with the same task would
+            # be blocked by an earlier run's identical call.
+            payload["scope_key"] = scope_key
         normalized = json.dumps(
-            {
-                "agent_name": agent_name,
-                "parent_goal": task.parent_goal,
-                "task": task.task,
-                "scope_files": sorted(task.scope_files),
-            },
+            payload,
             ensure_ascii=False,
             sort_keys=True,
         )
@@ -318,26 +338,30 @@ class DuplicateCallGuard:
         )
         return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
 
-    def check_and_record(self, agent_name: str, task: SubAgentTask) -> bool:
-        fp = self.fingerprint(agent_name, task)
+    def check_and_record(
+        self, agent_name: str, task: SubAgentTask, scope_key: str = ""
+    ) -> bool:
+        fp = self.fingerprint(agent_name, task, scope_key)
         current = self.counts.get(fp, 0)
         if current >= self.max_repeats:
             return False
         self.counts[fp] = current + 1
         return True
 
-    def release(self, agent_name: str, task: SubAgentTask) -> None:
-        fp = self.fingerprint(agent_name, task)
+    def release(self, agent_name: str, task: SubAgentTask, scope_key: str = "") -> None:
+        fp = self.fingerprint(agent_name, task, scope_key)
         current = self.counts.get(fp, 0)
         if current > 1:
             self.counts[fp] = current - 1
         elif current == 1:
             self.counts.pop(fp, None)
 
-    def get_cached(self, agent_name: str, task: SubAgentTask) -> Optional[str]:
+    def get_cached(
+        self, agent_name: str, task: SubAgentTask, scope_key: str = ""
+    ) -> Optional[str]:
         if not self.cache_dir:
             return None
-        fp = self.fingerprint(agent_name, task)
+        fp = self.fingerprint(agent_name, task, scope_key)
         cache_file = self.cache_dir / f"{fp}.json"
         if cache_file.exists():
             try:
@@ -346,10 +370,12 @@ class DuplicateCallGuard:
                 return None
         return None
 
-    def store_cache(self, agent_name: str, task: SubAgentTask, result: str) -> None:
+    def store_cache(
+        self, agent_name: str, task: SubAgentTask, result: str, scope_key: str = ""
+    ) -> None:
         if not self.cache_dir:
             return
-        fp = self.fingerprint(agent_name, task)
+        fp = self.fingerprint(agent_name, task, scope_key)
         cache_file = self.cache_dir / f"{fp}.json"
         try:
             cache_file.parent.mkdir(parents=True, exist_ok=True)
@@ -1657,8 +1683,15 @@ class SubAgentRunner:
                 raise ValueError("task must match the captured dispatch objective")
         permission_level = self._normalize_permission_level(permission_level)
         spec = self.specs.get(agent_name)
+        guard_scope_key = ""
         if spec is None:
             spec = _declared_agent_spec(agent_name)
+            if spec is not None:
+                # Declared agents belong to one run: scope the
+                # duplicate guard (and its result cache) to that
+                # run, so another run's identical call is not
+                # blocked by this run's.
+                guard_scope_key = _run_scope_key()
         if not spec:
             if handoff_dispatch is not None:
                 result = json.dumps(
@@ -1744,7 +1777,9 @@ class SubAgentRunner:
         )
 
         with _SUB_AGENT_ENV_LOCK:
-            if not self.duplicate_guard.check_and_record(agent_name, task):
+            if not self.duplicate_guard.check_and_record(
+                agent_name, task, guard_scope_key
+            ):
                 result = json.dumps(
                     {
                         "status": "blocked",
@@ -1758,7 +1793,7 @@ class SubAgentRunner:
         # A structured dispatch needs output from this execution, not an older
         # cached response with unrelated provenance/revision.
         if cache_ttl > 0 and handoff_dispatch is None:
-            cached = self.duplicate_guard.get_cached(agent_name, task)
+            cached = self.duplicate_guard.get_cached(agent_name, task, guard_scope_key)
             if cached is not None:
                 self._write_log(agent_name, task, cached, "cache_hit")
                 return cached
@@ -1767,7 +1802,7 @@ class SubAgentRunner:
         if agent_name in call_chain:
             if handoff_dispatch is not None:
                 with _SUB_AGENT_ENV_LOCK:
-                    self.duplicate_guard.release(agent_name, task)
+                    self.duplicate_guard.release(agent_name, task, guard_scope_key)
             result = json.dumps(
                 {
                     "status": "error",
@@ -1826,6 +1861,7 @@ class SubAgentRunner:
                     max_agent_rounds=max_agent_rounds,
                     completion_sentinel=completion_sentinel,
                     completion_regex=completion_regex,
+                    guard_scope_key=guard_scope_key,
                 )
                 if handoff_dispatch is not None:
                     # Keep finished output private while persistence is retried;
@@ -1859,7 +1895,7 @@ class SubAgentRunner:
         except BaseException as exc:
             if handoff_dispatch is not None and not result_recorded:
                 with _SUB_AGENT_ENV_LOCK:
-                    self.duplicate_guard.release(agent_name, task)
+                    self.duplicate_guard.release(agent_name, task, guard_scope_key)
                     dispatch_id = handoff_dispatch.dispatch_id
                     if isinstance(
                         exc, (SubAgentJobCancelled, SubAgentJobDeadlineExceeded)
@@ -1895,6 +1931,7 @@ class SubAgentRunner:
         max_agent_rounds: int = 3,
         completion_sentinel: bool = False,
         completion_regex: str = "",
+        guard_scope_key: str = "",
     ) -> tuple[str, Dict[str, int], int]:
         cb = get_callbacks()
         agent_upper = agent_name.upper()
@@ -2319,7 +2356,9 @@ class SubAgentRunner:
                 self._shared_store[store_key] = result_str
 
         if cache_ttl > 0:
-            self.duplicate_guard.store_cache(agent_name, task, result_str)
+            self.duplicate_guard.store_cache(
+                agent_name, task, result_str, guard_scope_key
+            )
 
         return (result_str, llm_usage, total_retries)
 

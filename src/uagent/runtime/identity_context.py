@@ -13,6 +13,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar, copy_context
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterator, TypeVar
+from uuid import uuid4
 
 from ..env_utils import env_get
 
@@ -516,6 +517,10 @@ class RunScope:
     existing defaults, so behavior outside hosted runs is unchanged.
     """
 
+    # Unique per scope instance: lets per-run state shared across
+    # runs (such as the sub-agent duplicate guard) tell two runs
+    # apart without either run knowing the other's identity.
+    scope_id: str = field(default_factory=lambda: uuid4().hex)
     model: str | None = None
     system_prompt_append: str | None = None
     max_tool_rounds: int | None = None

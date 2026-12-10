@@ -247,6 +247,69 @@ class TestDeclaredAgentRun:
         # The temporary env override is restored afterwards.
         assert os.environ.get("UAGENT_OPENAI_DEPNAME") == "configured-model"
 
+    def test_duplicate_guard_is_scoped_to_the_run(self, monkeypatch) -> None:
+        # The runner (and its duplicate guard) is shared
+        # process-wide: the same declared name + task in a SECOND
+        # run must execute, while a repeat inside the SAME run is
+        # still blocked as a duplicate.
+        _disable_decision_provider(monkeypatch)
+        runner = sub_agent_tool.SubAgentRunner()
+        monkeypatch.setattr(runner, "_write_log", lambda *a, **k: None)
+        monkeypatch.setattr(
+            sub_agent_tool,
+            "make_client",
+            lambda _cb: ("openai", object(), "test-model"),
+        )
+        calls: list = []
+
+        def fake_call(
+            provider,
+            client,
+            model_name,
+            system_prompt,
+            user_prompt,
+            timeout,
+            max_retries,
+            response_mode,
+        ):
+            if system_prompt.startswith("You are a conservative completion reviewer"):
+                return (
+                    "COMPLETE",
+                    0,
+                    {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2},
+                )
+            calls.append(user_prompt)
+            return (
+                "the final answer",
+                0,
+                {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2},
+            )
+
+        monkeypatch.setattr(runner, "_call_with_retry", fake_call)
+
+        def scope() -> RunScope:
+            return RunScope(
+                sub_agents=(
+                    DeclaredSubAgent(
+                        name="helper", description="d", prompt="You help."
+                    ),
+                )
+            )
+
+        first_scope = scope()
+        with bind_run_scope(first_scope):
+            first = runner.run("helper", "same task")
+        assert "the final answer" in first
+
+        with bind_run_scope(first_scope):
+            repeat = runner.run("helper", "same task")
+        assert '"blocked"' in repeat
+
+        with bind_run_scope(scope()):
+            second_run = runner.run("helper", "same task")
+        assert "the final answer" in second_run
+        assert len(calls) == 2
+
     def test_call_model_wins_over_the_definition(self, monkeypatch) -> None:
         _result, seen = self._drive(
             monkeypatch,
