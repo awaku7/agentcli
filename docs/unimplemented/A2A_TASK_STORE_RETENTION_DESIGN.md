@@ -1,8 +1,26 @@
 # A2A task store retention and cleanup — design memo (#648)
 
 Design-first, like the AG-UI session management memo
-(`docs/AGUI_SESSION_MANAGEMENT_DESIGN.md`). Decisions R1–R8 below are
-recommendations, pending the user's call.
+(`docs/AGUI_SESSION_MANAGEMENT_DESIGN.md`).
+
+## Decision record (2026-12-10)
+
+The user accepted every recommendation as written: in each section
+the option marked "recommended" is the decision.
+
+- **R1**: A — whole contexts; tasks without a contextId on their own.
+- **R2**: A — age by last activity, `UAGENT_TASK_STORE_RETENTION_DAYS`,
+  default 30, `0` disables automatic cleanup.
+- **R3**: A — never a context with an IN_PROGRESS or CANCEL_REQUESTED
+  task; no checkpoint exception.
+- **R4**: A — on start (after restart recovery) and every 6 hours.
+- **R5**: A — `uaga --prune-tasks [--older-than-days N] [--dry-run]
+  [--vacuum]`; no HTTP prune endpoint.
+- **R6**: A — `DELETE /agui/sessions/{threadId}` (204 / 404 / 409).
+- **R7**: A — one re-checking `DELETE` statement per sweep.
+- **R8**: A — fork copies keep `created_at`, take the fork time as
+  `updated_at` (changes #653).
+- Disk: A — no automatic `VACUUM`; `--vacuum` on request.
 
 ## Why now
 
