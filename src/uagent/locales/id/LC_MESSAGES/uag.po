@@ -5418,3 +5418,75 @@ msgstr "Esc: Batal"
 
 msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for timeout, \"cx\" for cancelled, \"perm\" for permission denied, \"pol\" for policy denial, or \"args\" for invalid arguments), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
 msgstr "Banyak alat mengembalikan hasil sebagai JSON dengan \"ok\" (apakah panggilan berhasil), \"st\" (kode hasil: \"ok\", \"err\", \"tout\" untuk waktu habis, \"cx\" untuk dibatalkan, atau \"perm\" untuk izin ditolak, \"pol\" untuk penolakan kebijakan, \"args\" untuk argumen tidak valid), \"msg\" (ringkasan), dan \"d\" (detail). Nilailah hasil berdasarkan \"ok\" dan \"st\", bukan berdasarkan kata-kata di dalam \"d\"."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] The task store for this listener keeps tasks in memory (UAGENT_TASK_STORE=memory or --port 0); nothing is stored to prune."
+msgstr "[a2a] Penyimpanan tugas untuk listener ini menyimpan tugas di memori (UAGENT_TASK_STORE=memory atau --port 0); tidak ada yang tersimpan untuk dibersihkan."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Retention is disabled (UAGENT_TASK_STORE_RETENTION_DAYS=0); pass --older-than-days N to prune."
+msgstr "[a2a] Pembersihan berdasarkan masa simpan dinonaktifkan (UAGENT_TASK_STORE_RETENTION_DAYS=0); berikan --older-than-days N untuk membersihkan."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Task store: %(path)s"
+msgstr "[a2a] Penyimpanan tugas: %(path)s"
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Inactive for more than %(days)d days: %(contexts)d conversation(s), %(tasks)d task(s)"
+msgstr "[a2a] Tidak aktif lebih dari %(days)d hari: %(contexts)d percakapan, %(tasks)d tugas"
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Last activity between %(oldest)s and %(newest)s"
+msgstr "[a2a] Aktivitas terakhir antara %(oldest)s dan %(newest)s"
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Dry run; nothing deleted."
+msgstr "[a2a] Uji coba; tidak ada yang dihapus."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Compacted the database file."
+msgstr "[a2a] File database telah dipadatkan."
+
+#: src/uagent/a2a/server.py
+msgid "Enable OpenTelemetry observability for this process."
+msgstr "Aktifkan observabilitas OpenTelemetry untuk proses ini."
+
+#: src/uagent/a2a/server.py
+msgid "Disable OpenTelemetry observability for this process."
+msgstr "Nonaktifkan observabilitas OpenTelemetry untuk proses ini."
+
+#: src/uagent/a2a/server.py
+msgid "Capture reviewed conversation and tool content (requires OTel)."
+msgstr "Rekam konten percakapan dan alat yang telah ditinjau (memerlukan OTel)."
+
+#: src/uagent/a2a/server.py
+msgid "Delete stored conversations inactive for the retention period from the task store this server would use, then exit without serving."
+msgstr "Hapus percakapan tersimpan yang tidak aktif melebihi masa simpan dari penyimpanan tugas yang akan digunakan server ini, lalu keluar tanpa melayani."
+
+#: src/uagent/a2a/server.py
+msgid "With --prune-tasks: days of inactivity to prune (default: UAGENT_TASK_STORE_RETENTION_DAYS, 30)."
+msgstr "Dengan --prune-tasks: jumlah hari tidak aktif sebelum dibersihkan (default: UAGENT_TASK_STORE_RETENTION_DAYS, 30)."
+
+#: src/uagent/a2a/server.py
+msgid "With --prune-tasks: report what would be deleted, delete nothing."
+msgstr "Dengan --prune-tasks: laporkan apa yang akan dihapus, tanpa menghapus apa pun."
+
+#: src/uagent/a2a/server.py
+msgid "With --prune-tasks: compact the SQLite file afterwards."
+msgstr "Dengan --prune-tasks: padatkan file SQLite setelahnya."
+
+#: src/uagent/a2a/server.py
+msgid "--older-than-days, --dry-run and --vacuum need --prune-tasks"
+msgstr "--older-than-days, --dry-run, dan --vacuum memerlukan --prune-tasks"
+
+#: src/uagent/a2a/server.py
+msgid "--older-than-days must be at least 1"
+msgstr "--older-than-days minimal harus 1"
+
+#: src/uagent/a2a/engine.py
+msgid "The Stop continuation did not produce a new answer."
+msgstr "Kelanjutan Stop tidak menghasilkan jawaban baru."
+
+#: src/uagent/a2a/engine.py
+msgid "A2A task was cancelled before its turn started."
+msgstr "Tugas A2A dibatalkan sebelum gilirannya dimulai."

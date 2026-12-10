@@ -5518,3 +5518,75 @@ msgstr "Esc: रद्द करा"
 
 msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for timeout, \"cx\" for cancelled, \"perm\" for permission denied, \"pol\" for policy denial, or \"args\" for invalid arguments), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
 msgstr "अनेक साधने निकाल JSON म्हणून परत करतात, ज्यात \"ok\" (कॉल यशस्वी झाला का), \"st\" (निकाल कोड: \"ok\", \"err\", वेळ संपल्यास \"tout\", रद्द झाल्यास \"cx\" किंवा परवानगी नाकारल्यास \"perm\" किंवा धोरणाने नाकारल्यास \"pol\" किंवा अवैध वितर्कांसाठी \"args\"), \"msg\" (सारांश) आणि \"d\" (तपशील) असतात. निकालाचे मूल्यमापन \"d\" मधील शब्दांवरून न करता \"ok\" आणि \"st\" वरून करा."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] The task store for this listener keeps tasks in memory (UAGENT_TASK_STORE=memory or --port 0); nothing is stored to prune."
+msgstr "[a2a] या लिसनरचे टास्क स्टोअर टास्क मेमरीमध्ये ठेवते (UAGENT_TASK_STORE=memory किंवा --port 0); साफ करण्यासाठी काहीही संग्रहित नाही."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Retention is disabled (UAGENT_TASK_STORE_RETENTION_DAYS=0); pass --older-than-days N to prune."
+msgstr "[a2a] रिटेन्शननुसार साफसफाई अक्षम आहे (UAGENT_TASK_STORE_RETENTION_DAYS=0); साफ करण्यासाठी --older-than-days N द्या."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Task store: %(path)s"
+msgstr "[a2a] टास्क स्टोअर: %(path)s"
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Inactive for more than %(days)d days: %(contexts)d conversation(s), %(tasks)d task(s)"
+msgstr "[a2a] %(days)d दिवसांपेक्षा जास्त निष्क्रिय: %(contexts)d संभाषणे, %(tasks)d टास्क"
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Last activity between %(oldest)s and %(newest)s"
+msgstr "[a2a] शेवटची क्रिया %(oldest)s आणि %(newest)s दरम्यान"
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Dry run; nothing deleted."
+msgstr "[a2a] ड्राय रन; काहीही हटवले नाही."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Compacted the database file."
+msgstr "[a2a] डेटाबेस फाइल कॉम्पॅक्ट केली."
+
+#: src/uagent/a2a/server.py
+msgid "Enable OpenTelemetry observability for this process."
+msgstr "या प्रक्रियेसाठी OpenTelemetry निरीक्षणक्षमता सक्षम करा."
+
+#: src/uagent/a2a/server.py
+msgid "Disable OpenTelemetry observability for this process."
+msgstr "या प्रक्रियेसाठी OpenTelemetry निरीक्षणक्षमता अक्षम करा."
+
+#: src/uagent/a2a/server.py
+msgid "Capture reviewed conversation and tool content (requires OTel)."
+msgstr "पुनरावलोकन केलेली संभाषण आणि टूल सामग्री नोंदवा (OTel आवश्यक)."
+
+#: src/uagent/a2a/server.py
+msgid "Delete stored conversations inactive for the retention period from the task store this server would use, then exit without serving."
+msgstr "हा सर्व्हर वापरेल त्या टास्क स्टोअरमधून रिटेन्शन कालावधीपेक्षा जास्त निष्क्रिय संग्रहित संभाषणे हटवा, नंतर सेवा सुरू न करता बाहेर पडा."
+
+#: src/uagent/a2a/server.py
+msgid "With --prune-tasks: days of inactivity to prune (default: UAGENT_TASK_STORE_RETENTION_DAYS, 30)."
+msgstr "--prune-tasks सोबत: साफसफाईसाठी निष्क्रियतेचे दिवस (डीफॉल्ट: UAGENT_TASK_STORE_RETENTION_DAYS, 30)."
+
+#: src/uagent/a2a/server.py
+msgid "With --prune-tasks: report what would be deleted, delete nothing."
+msgstr "--prune-tasks सोबत: काय हटवले जाईल ते सांगा, काहीही हटवू नका."
+
+#: src/uagent/a2a/server.py
+msgid "With --prune-tasks: compact the SQLite file afterwards."
+msgstr "--prune-tasks सोबत: नंतर SQLite फाइल कॉम्पॅक्ट करा."
+
+#: src/uagent/a2a/server.py
+msgid "--older-than-days, --dry-run and --vacuum need --prune-tasks"
+msgstr "--older-than-days, --dry-run आणि --vacuum साठी --prune-tasks आवश्यक आहे"
+
+#: src/uagent/a2a/server.py
+msgid "--older-than-days must be at least 1"
+msgstr "--older-than-days किमान 1 असणे आवश्यक आहे"
+
+#: src/uagent/a2a/engine.py
+msgid "The Stop continuation did not produce a new answer."
+msgstr "Stop पुढे चालू ठेवल्याने नवीन उत्तर तयार झाले नाही."
+
+#: src/uagent/a2a/engine.py
+msgid "A2A task was cancelled before its turn started."
+msgstr "A2A टास्कची पाळी सुरू होण्यापूर्वीच तो रद्द केला गेला."

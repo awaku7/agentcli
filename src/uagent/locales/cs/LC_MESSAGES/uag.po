@@ -5584,3 +5584,75 @@ msgstr "Esc: zrušit"
 
 msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for timeout, \"cx\" for cancelled, \"perm\" for permission denied, \"pol\" for policy denial, or \"args\" for invalid arguments), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
 msgstr "Mnoho nástrojů vrací výsledky jako JSON s poli \"ok\" (zda volání uspělo), \"st\" (kód výsledku: \"ok\", \"err\", \"tout\" při vypršení času, \"cx\" při zrušení nebo \"perm\" při odepření oprávnění nebo \"pol\" při zákazu zásadami nebo \"args\" při neplatných argumentech), \"msg\" (shrnutí) a \"d\" (podrobnosti). Výsledek posuzujte podle polí \"ok\" a \"st\", nikoli podle formulací uvnitř \"d\"."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] The task store for this listener keeps tasks in memory (UAGENT_TASK_STORE=memory or --port 0); nothing is stored to prune."
+msgstr "[a2a] Úložiště úloh tohoto naslouchače uchovává úlohy v paměti (UAGENT_TASK_STORE=memory nebo --port 0); není uloženo nic k vyčištění."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Retention is disabled (UAGENT_TASK_STORE_RETENTION_DAYS=0); pass --older-than-days N to prune."
+msgstr "[a2a] Čištění podle doby uchovávání je vypnuto (UAGENT_TASK_STORE_RETENTION_DAYS=0); pro vyčištění zadejte --older-than-days N."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Task store: %(path)s"
+msgstr "[a2a] Úložiště úloh: %(path)s"
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Inactive for more than %(days)d days: %(contexts)d conversation(s), %(tasks)d task(s)"
+msgstr "[a2a] Neaktivní déle než %(days)d dní: konverzace: %(contexts)d, úlohy: %(tasks)d"
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Last activity between %(oldest)s and %(newest)s"
+msgstr "[a2a] Poslední aktivita mezi %(oldest)s a %(newest)s"
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Dry run; nothing deleted."
+msgstr "[a2a] Zkušební běh; nic nebylo smazáno."
+
+#: src/uagent/a2a/server.py
+msgid "[a2a] Compacted the database file."
+msgstr "[a2a] Soubor databáze byl zkomprimován."
+
+#: src/uagent/a2a/server.py
+msgid "Enable OpenTelemetry observability for this process."
+msgstr "Povolit pozorovatelnost OpenTelemetry pro tento proces."
+
+#: src/uagent/a2a/server.py
+msgid "Disable OpenTelemetry observability for this process."
+msgstr "Zakázat pozorovatelnost OpenTelemetry pro tento proces."
+
+#: src/uagent/a2a/server.py
+msgid "Capture reviewed conversation and tool content (requires OTel)."
+msgstr "Zaznamenávat zkontrolovaný obsah konverzací a nástrojů (vyžaduje OTel)."
+
+#: src/uagent/a2a/server.py
+msgid "Delete stored conversations inactive for the retention period from the task store this server would use, then exit without serving."
+msgstr "Smazat uložené konverzace neaktivní déle než doba uchovávání z úložiště úloh, které by tento server používal, a poté skončit bez spuštění služby."
+
+#: src/uagent/a2a/server.py
+msgid "With --prune-tasks: days of inactivity to prune (default: UAGENT_TASK_STORE_RETENTION_DAYS, 30)."
+msgstr "S --prune-tasks: počet dní bez aktivity pro vyčištění (výchozí: UAGENT_TASK_STORE_RETENTION_DAYS, 30)."
+
+#: src/uagent/a2a/server.py
+msgid "With --prune-tasks: report what would be deleted, delete nothing."
+msgstr "S --prune-tasks: vypsat, co by bylo smazáno, nic nemazat."
+
+#: src/uagent/a2a/server.py
+msgid "With --prune-tasks: compact the SQLite file afterwards."
+msgstr "S --prune-tasks: poté zkomprimovat soubor SQLite."
+
+#: src/uagent/a2a/server.py
+msgid "--older-than-days, --dry-run and --vacuum need --prune-tasks"
+msgstr "--older-than-days, --dry-run a --vacuum vyžadují --prune-tasks"
+
+#: src/uagent/a2a/server.py
+msgid "--older-than-days must be at least 1"
+msgstr "--older-than-days musí být alespoň 1"
+
+#: src/uagent/a2a/engine.py
+msgid "The Stop continuation did not produce a new answer."
+msgstr "Pokračování Stop nevytvořilo novou odpověď."
+
+#: src/uagent/a2a/engine.py
+msgid "A2A task was cancelled before its turn started."
+msgstr "Úloha A2A byla zrušena dříve, než začal její tah."
