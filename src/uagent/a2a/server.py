@@ -145,7 +145,10 @@ def _lifecycle_transition(runtime: TaskRuntime | None, method: str) -> None:
 
 
 def _build_task_store() -> InMemoryTaskStore | SQLiteTaskStore:
-    backend = (env_get("UAGENT_TASK_STORE", "memory") or "memory").strip().lower()
+    # SQLite is the default so tasks, conversation continuation and
+    # restart recovery survive a server restart. UAGENT_TASK_STORE=memory
+    # keeps everything in process memory (nothing is written to disk).
+    backend = (env_get("UAGENT_TASK_STORE", "sqlite") or "sqlite").strip().lower()
     if backend == "sqlite":
         path = env_get("UAGENT_TASK_STORE_PATH", "") or ""
         if not path:

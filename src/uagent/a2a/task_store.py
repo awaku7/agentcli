@@ -10,6 +10,7 @@ from functools import cmp_to_key
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
+from pathlib import Path
 from typing import Any, Optional, Protocol, runtime_checkable
 
 from ..runtime.lifecycle import AgentLifecycle
@@ -509,6 +510,10 @@ class SQLiteTaskStore:
         self.path = str(path)
         self._lock = threading.RLock()
         self._runtimes: dict[str, TaskRuntime] = {}
+        if self.path != ":memory:":
+            # The default location (<state dir>/a2a/) does not exist on
+            # a fresh install, and sqlite3 does not create directories.
+            Path(self.path).parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as conn:
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS tasks (

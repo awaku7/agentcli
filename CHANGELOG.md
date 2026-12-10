@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+### Changed
+
+- A2A: store tasks in SQLite by default (`<state dir>/a2a/tasks.sqlite3`), so conversation continuation and restart recovery survive a server restart. Set `UAGENT_TASK_STORE=memory` for the previous in-memory behavior. Run concurrent A2A servers with separate `UAGENT_TASK_STORE_PATH` values.
+
+### Fixed
+
+- A2A: the SQLite task store creates the database's parent directory instead of failing when it does not exist.
+
 ## [0.8.14] - 2026-12-09
 
 ### Added
