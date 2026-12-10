@@ -1,10 +1,10 @@
 Network Working Group                                          H. Ukawa
 Internet-Draft                                                  UAG Project
-Intended status: Informational                           4 December 2026
-Expires: 7 June 2027
+Intended status: Informational                           10 December 2026
+Expires: 10 June 2027
 
         A2A Extension: UPnP Discovery for A2A Agents on a Local Network
-                      draft-ukawa-a2a-upnp-discovery-06
+                      draft-ukawa-a2a-upnp-discovery-07
 
 Abstract
 
@@ -31,7 +31,7 @@ Status of This Memo
    It is inappropriate to use it as reference material or to cite it
    other than as "work in progress."
 
-   This document will expire on 7 June 2027.
+   This document will expire on 10 June 2027.
 
 Copyright Notice
 
@@ -344,6 +344,20 @@ Table of Contents
        the agent's base URL, the agent UUID, the fingerprint, and a
        reference to the credential to use with this agent (an
        identifier in the client's credential store).
+
+   The base URL stored in step 4 is the URL of the interface the
+   client will use: for an agent found through this extension,
+   the "HTTP+JSON" entry in the card's "supportedInterfaces".  An
+   agent bound to a wildcard address cannot know which of its
+   addresses a given client arrived through, and commonly
+   declares a loopback address in that entry.  If the host of the
+   declared URL is a loopback address, the wildcard address, or
+   absent, and the card was in fact fetched from a different,
+   non-loopback origin, the client uses the origin the card was
+   fetched from (its scheme, host, and port) as the base URL
+   instead.  If the card declares no interface URL the client
+   will use, the fetched origin is likewise the base URL.  In
+   every other case, the declared URL is used as it stands.
 
    Credentials themselves MUST NOT be carried in SSDP messages and
    MUST NOT be stored in the registry entry; only the reference is
