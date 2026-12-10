@@ -175,12 +175,93 @@ def save_state(core: Any, state: dict[str, Any] | None) -> None:
 
 
 def discard_item(core: Any) -> None:
-    """Drop the stored item (e.g. after the API rejected a request using it)."""
+    """Drop the stored item after a request using it failed.
 
+    The API may have rejected the item, so the rest of the current turn
+    (its retries included) sends the full history without compacting
+    again; the next user turn may compact anew.
+    """
+
+    if core is None:
+        return
+    try:
+        core._xai_compaction_bypass_turn = getattr(
+            core, "_xai_compaction_turn_key", None
+        )
+    except (AttributeError, TypeError):
+        pass
     state = load_state(core)
     if not state or state.get("block") is None:
         return
     save_state(core, _empty_state(float(state.get("last_turn_at") or 0.0)))
+
+
+def _turn_key(body: list[dict[str, Any]]) -> str:
+    """Identify the current user turn (position and text of its user message)."""
+
+    for index in range(len(body) - 1, -1, -1):
+        message = body[index]
+        if isinstance(message, dict) and message.get("role") == "user":
+            return f"{index}:{_fingerprint([message])}"
+    return ""
+
+
+def _split_lead(
+    messages: list[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    lead_count = 0
+    for message in messages:
+        if not isinstance(message, dict) or message.get("role") != "system":
+            break
+        lead_count += 1
+    return messages[:lead_count], messages[lead_count:]
+
+
+def _covered_prefix(
+    state: dict[str, Any] | None, body: list[dict[str, Any]], model: str
+) -> int:
+    """Length of the body prefix the stored item replaces (0 when unusable)."""
+
+    if not state:
+        return 0
+    prefix_count = int(state.get("prefix_count") or 0)
+    if (
+        _item_usable(state.get("block"), model)
+        and 0 < prefix_count <= len(body)
+        and _fingerprint(body[:prefix_count]) == str(state.get("prefix_sha256") or "")
+    ):
+        return prefix_count
+    return 0
+
+
+def effective_messages_for_shrink(
+    core: Any, provider: str, model: str, messages: list[dict[str, Any]]
+) -> list[dict[str, Any]] | None:
+    """The messages a Grok request will really carry, for the local shrink check.
+
+    When a stored item replaces a prefix of ``messages``, returns the
+    messages without that prefix (leading system messages kept), so the
+    local auto-shrink judges the compacted request rather than the full
+    history. Returns None when no item applies (judge ``messages``).
+    """
+
+    if (
+        str(provider or "").strip().lower() != PROVIDER
+        or core is None
+        or not messages
+        or not xai_server_compaction_enabled()
+    ):
+        return None
+    try:
+        if not xai_supports_on_demand_compaction(model):
+            return None
+        lead, body = _split_lead(list(messages))
+        covered = _covered_prefix(load_state(core), body, model)
+    except Exception:
+        return None
+    if covered <= 0:
+        return None
+    return lead + body[covered:]
 
 
 def _item_message(block: dict[str, Any]) -> Any:
@@ -295,23 +376,22 @@ def prepare_xai_messages(
         instructions, xai_messages = build(messages)
         return XaiPreparedMessages(instructions, xai_messages)
 
-    lead_count = 0
-    for message in messages:
-        if not isinstance(message, dict) or message.get("role") != "system":
-            break
-        lead_count += 1
-    lead = messages[:lead_count]
-    body = messages[lead_count:]
+    lead, body = _split_lead(messages)
+    lead_count = len(lead)
+    turn_key = _turn_key(body)
+    try:
+        core._xai_compaction_turn_key = turn_key
+    except (AttributeError, TypeError):
+        pass
+    bypass = bool(turn_key) and turn_key == getattr(
+        core, "_xai_compaction_bypass_turn", None
+    )
 
     state = load_state(core) or _empty_state()
     last_turn_at = float(state.get("last_turn_at") or 0.0)
     block = state.get("block")
-    prefix_count = int(state.get("prefix_count") or 0)
-    active = (
-        _item_usable(block, model)
-        and 0 < prefix_count <= len(body)
-        and _fingerprint(body[:prefix_count]) == str(state.get("prefix_sha256") or "")
-    )
+    prefix_count = _covered_prefix(state, body, model)
+    active = prefix_count > 0
     if not active:
         if block is not None:
             # Prefix rewritten locally, or another model: the item no longer
@@ -323,7 +403,7 @@ def prepare_xai_messages(
     usage: dict[str, int] = {}
     last = body[-1] if body else None
     new_turn = isinstance(last, dict) and last.get("role") == "user"
-    uncovered = body[prefix_count:-1] if new_turn else []
+    uncovered = body[prefix_count:-1] if new_turn and not bypass else []
     if new_turn and uncovered:
         history_tokens = _token_estimate(uncovered)
         idle = (
@@ -386,6 +466,7 @@ def prepare_xai_messages(
 __all__ = [
     "XaiPreparedMessages",
     "discard_item",
+    "effective_messages_for_shrink",
     "load_state",
     "merge_usage",
     "prepare_xai_messages",

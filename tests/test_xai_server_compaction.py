@@ -489,3 +489,91 @@ def test_store_moves_old_claude_rows(tmp_path):
                 )
             }
             assert "claude_compaction_states" not in tables
+
+
+# --- review fixes: retry bypass, local shrink sees the compacted request ---
+
+
+def test_retry_after_a_rejected_item_sends_the_full_history(monkeypatch):
+    monkeypatch.setattr(
+        llmcapa_util, "long_context_threshold_tokens", lambda model, provider: 500
+    )
+    core, client = _core(), _client()
+    messages = _turn(_history())
+    first = _prepare(messages, core, client)
+    assert first.compaction_active and len(client.chat.calls) == 1
+
+    xc.discard_item(core)  # the request using the item failed
+    retry = _prepare(messages, core, client, now=NOW + 1)
+    assert len(client.chat.calls) == 1  # no second compaction this turn
+    assert not retry.compaction_active
+    assert retry.messages == _build(messages)[1]
+
+    later = _turn(messages + [{"role": "assistant", "content": "ok"}], "next")
+    again = _prepare(later, core, client, now=NOW + 2)
+    assert len(client.chat.calls) == 2  # a new user turn may compact again
+    assert again.compaction_active
+
+
+def test_effective_messages_for_shrink():
+    core = _core()
+    history = _compacted(core)
+    tail = [
+        {"role": "user", "content": "new question"},
+        {"role": "assistant", "content": "answer"},
+    ]
+    messages = history + tail
+    assert (
+        xc.effective_messages_for_shrink(core, "grok", MODEL, messages)
+        == [history[0]] + tail
+    )
+    assert xc.effective_messages_for_shrink(core, "openai", MODEL, messages) is None
+    assert xc.effective_messages_for_shrink(core, "grok", "grok-4.6", messages) is None
+    assert xc.effective_messages_for_shrink(None, "grok", MODEL, messages) is None
+    rewritten = [history[0], {"role": "system", "content": "s"}] + tail
+    assert xc.effective_messages_for_shrink(core, "grok", MODEL, rewritten) is None
+
+
+def test_effective_messages_respect_the_switch(monkeypatch):
+    core = _core()
+    messages = _compacted(core) + [{"role": "user", "content": "new question"}]
+    monkeypatch.setenv("UAGENT_XAI_SERVER_COMPACTION", "off")
+    assert xc.effective_messages_for_shrink(core, "grok", MODEL, messages) is None
+
+
+@pytest.mark.parametrize("item_active", [True, False])
+def test_local_auto_shrink_judges_the_compacted_request(monkeypatch, item_active):
+    from unittest import mock
+
+    from uagent import llm_message_helpers as lmh
+
+    monkeypatch.setenv("UAGENT_SHRINK_KEEP_LAST", "2")
+    monkeypatch.setenv("UAGENT_SHRINK_CNT", "8")
+    monkeypatch.setenv("UAGENT_SHRINK_MAX_TOKENS", "0")
+    core = _core()
+    history = _compacted(core) if item_active else _history()
+    messages = history + [{"role": "user", "content": "new question"}]
+    called = {"n": 0}
+
+    def _fake_compress(**kwargs):
+        called["n"] += 1
+        return list(kwargs["messages"])
+
+    core.compress_history_with_llm = _fake_compress
+    core.rewrite_current_log_from_messages = lambda m: None
+    with mock.patch.object(lmh, "get_callbacks", return_value=SimpleNamespace()):
+        lmh._maybe_auto_shrink_messages(
+            provider="grok",
+            client=object(),
+            depname=MODEL,
+            messages=messages,
+            core=core,
+            cache_mgr=SimpleNamespace(clear_cache=lambda c: None),
+            gemini_cache_name=None,
+            call_maybe_thread_fn=lambda fn: fn(),
+            use_responses_api=False,
+            persist=False,
+        )
+    # 12 history messages + 1: the count trigger (8) fires on the full
+    # history, but the compacted request carries only the new turn.
+    assert called["n"] == (0 if item_active else 1)
