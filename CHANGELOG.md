@@ -3,6 +3,7 @@
 ### Added
 
 - AG-UI: `GET /agui/sessions` lists sessions (A2A contexts) newest activity first, with turn count, an `active` flag and a preview, and `GET /agui/sessions/{threadId}/messages` returns a session's complete user/assistant history. Both are behind `UAGENT_A2A_AGUI_ENABLED` and bearer auth, and page with `pageSize` / `pageToken`. The SQLite task store gains an index on the contextId for per-context queries.
+- AG-UI: `POST /agui/sessions/{threadId}/fork` copies a session's completed turns (all, or the first `throughTurn`) into a new session that can be resumed independently; the source is left unchanged.
 
 ### Changed
 

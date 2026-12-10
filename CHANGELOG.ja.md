@@ -3,6 +3,7 @@
 ### 追加
 
 - AG-UI：`GET /agui/sessions`でセッション（A2Aのコンテキスト）を最後の動きが新しい順に、ターン数・`active`フラグ・冒頭の文とともに一覧できるようにし、`GET /agui/sessions/{threadId}/messages`でセッションのユーザーとアシスタントの履歴を全部取れるようにしました。どちらも`UAGENT_A2A_AGUI_ENABLED`とbearer認証の下にあり、`pageSize`／`pageToken`でページを送ります。SQLiteタスクストアには、コンテキスト別の問い合わせ用にcontextIdのインデックスを追加しました。
+- AG-UI：`POST /agui/sessions/{threadId}/fork`で、セッションの完了したターン（全部、または先頭から`throughTurn`件）を新しいセッションにコピーし、元とは別に続けられるようにしました。元のセッションは変わりません。
 
 ### 変更
 

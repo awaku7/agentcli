@@ -23,11 +23,17 @@ async def _allow_auth():
 
 
 def _serve(
-    monkeypatch: pytest.MonkeyPatch, store: InMemoryTaskStore, *, gate: bool = True
+    monkeypatch: pytest.MonkeyPatch,
+    store: InMemoryTaskStore,
+    *,
+    gate: bool = True,
+    run_once=None,
 ) -> TestClient:
     monkeypatch.setenv("UAGENT_A2A_AGUI_ENABLED", "1" if gate else "0")
     monkeypatch.setattr(server, "require_bearer_auth", _allow_auth)
     monkeypatch.setattr(server, "_build_task_store", lambda: store)
+    if run_once is not None:
+        monkeypatch.setattr(server, "run_once", run_once)
     app = server.build_app(credential_store=object(), sandbox_required=False)
     return TestClient(app)
 
@@ -277,18 +283,228 @@ def test_session_messages_thread_id_may_contain_a_slash(monkeypatch) -> None:
     assert [t["taskId"] for t in response.json()["turns"]] == ["t"]
 
 
+# --- POST /agui/sessions/{threadId}/fork -----------------------------
+
+
+def _history(client: TestClient, thread: str) -> list[tuple]:
+    body = client.get(f"/agui/sessions/{thread}/messages").json()
+    return [(t["user"], t["assistant"]) for t in body["turns"]]
+
+
+def test_fork_copies_every_completed_turn(monkeypatch) -> None:
+    store = _store(
+        _task("t1", "S", created=1, text="q1", reply="a1"),
+        _task("t2", "S", created=2, text="q2", reply="a2"),
+        _task("bad", "S", created=3, status=FAILED, text="lost"),
+        _task("run", "S", created=4, status=IN_PROGRESS, text="running"),
+    )
+    client = _serve(monkeypatch, store)
+
+    response = client.post("/agui/sessions/S/fork")
+
+    assert response.status_code == 201
+    body = response.json()
+    fork = body["threadId"]
+    assert fork != "S"
+    assert body["sourceThreadId"] == "S"
+    assert body["turns"] == 2
+    # Only completed turns are copied, in order.
+    assert _history(client, fork) == [("q1", "a1"), ("q2", "a2")]
+
+
+def test_fork_leaves_the_source_unchanged(monkeypatch) -> None:
+    store = _store(
+        _task("t1", "S", created=1, text="q1"),
+        _task("t2", "S", created=2, text="q2"),
+    )
+    client = _serve(monkeypatch, store)
+    before = client.get("/agui/sessions/S/messages").json()
+
+    fork = client.post("/agui/sessions/S/fork").json()["threadId"]
+
+    assert client.get("/agui/sessions/S/messages").json() == before
+    sessions = {
+        s["threadId"]: s for s in client.get("/agui/sessions").json()["sessions"]
+    }
+    assert sessions["S"]["turns"] == 2
+    assert sessions[fork]["turns"] == 2
+
+
+def test_fork_rewrites_ids_and_drops_job_reports(monkeypatch) -> None:
+    source = _task("t1", "S", created=1)
+    source.output_message = {
+        "role": "ROLE_AGENT",
+        "parts": [{"text": "done"}],
+        "contextId": "S",
+        "taskId": "t1",
+        "messageId": "out-1",
+        "background_jobs": [{"job_id": "j1"}],
+        "background_jobs_truncated": True,
+    }
+    source.checkpoint = {"step": 3}
+    store = _store(source)
+    client = _serve(monkeypatch, store)
+
+    fork = client.post("/agui/sessions/S/fork").json()["threadId"]
+
+    (copy_turn,) = client.get(f"/agui/sessions/{fork}/messages").json()["turns"]
+    rec = store.get(copy_turn["taskId"])
+    assert rec.id != "t1"
+    assert rec.input_message["contextId"] == fork
+    assert rec.input_message["taskId"] == rec.id
+    assert rec.input_message["messageId"] != "m-t1"
+    assert rec.output_message["contextId"] == fork
+    assert rec.output_message["taskId"] == rec.id
+    assert rec.output_message["messageId"] != "out-1"
+    assert "background_jobs" not in rec.output_message
+    assert "background_jobs_truncated" not in rec.output_message
+    assert rec.checkpoint is None
+    assert rec.status == SUCCEEDED
+    # Timestamps are the source turn's own.
+    assert (rec.created_at, rec.updated_at) == (_ts(1), _ts(1))
+    # The source record is untouched.
+    original = store.get("t1")
+    assert original.input_message["contextId"] == "S"
+    assert original.output_message["background_jobs"] == [{"job_id": "j1"}]
+
+
+def test_fork_keeps_the_order_of_turns_with_tied_timestamps(monkeypatch) -> None:
+    # Ties break by task id; random fresh ids would reorder tied turns
+    # about half the time, so repeat the fork to catch that.
+    store = _store(
+        _task("bbb", "S", created=1, text="first"),
+        _task("aaa", "S", created=1, text="second"),
+    )
+    client = _serve(monkeypatch, store)
+    expected = _history(client, "S")
+
+    for _ in range(20):
+        fork = client.post("/agui/sessions/S/fork").json()["threadId"]
+        assert _history(client, fork) == expected
+
+
+def test_fork_through_turn_copies_a_prefix(monkeypatch) -> None:
+    store = _store(
+        *(_task(f"t{i}", "S", created=i + 1, text=f"q{i}") for i in range(3))
+    )
+    client = _serve(monkeypatch, store)
+
+    response = client.post("/agui/sessions/S/fork", json={"throughTurn": 2})
+
+    assert response.status_code == 201
+    assert response.json()["turns"] == 2
+    fork = response.json()["threadId"]
+    assert [u for u, _ in _history(client, fork)] == ["q0", "q1"]
+
+
+@pytest.mark.parametrize("value", [0, -1, "2", True, 1.5, 4])
+def test_fork_rejects_a_bad_through_turn(monkeypatch, value) -> None:
+    store = _store(*(_task(f"t{i}", "S", created=i + 1) for i in range(3)))
+    client = _serve(monkeypatch, store)
+
+    response = client.post("/agui/sessions/S/fork", json={"throughTurn": value})
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "INVALID_ARGUMENT"
+    # Nothing was written.
+    assert len(client.get("/agui/sessions").json()["sessions"]) == 1
+
+
+@pytest.mark.parametrize("body", [b"[1]", b'"x"', b"{not json"])
+def test_fork_rejects_a_body_that_is_not_an_object(monkeypatch, body) -> None:
+    client = _serve(monkeypatch, _store(_task("t", "S", created=1)))
+
+    response = client.post(
+        "/agui/sessions/S/fork",
+        content=body,
+        headers={"Content-Type": "application/json"},
+    )
+
+    assert response.status_code == 400
+
+
+def test_fork_unknown_thread_is_404(monkeypatch) -> None:
+    client = _serve(monkeypatch, _store(_task("t", "S", created=1)))
+
+    response = client.post("/agui/sessions/nope/fork")
+
+    assert response.status_code == 404
+
+
+def test_fork_of_a_thread_without_completed_turns_is_400(monkeypatch) -> None:
+    client = _serve(monkeypatch, _store(_task("f", "S", created=1, status=FAILED)))
+
+    response = client.post("/agui/sessions/S/fork")
+
+    assert response.status_code == 400
+    assert len(client.get("/agui/sessions").json()["sessions"]) == 1
+
+
+def test_fork_of_a_thread_id_with_a_slash(monkeypatch) -> None:
+    client = _serve(monkeypatch, _store(_task("t", "team/alpha", created=1)))
+
+    response = client.post("/agui/sessions/team/alpha/fork")
+
+    assert response.status_code == 201
+    assert response.json()["sourceThreadId"] == "team/alpha"
+
+
+def test_resuming_a_fork_replays_the_copied_turns(monkeypatch) -> None:
+    seen: list = []
+
+    def fake_run_once(*, user_text, task_id, history=None):
+        seen.append(list(history or []))
+        return {"role": "assistant", "content": f"reply: {user_text}"}, None
+
+    store = _store(
+        _task("t1", "S", created=1, text="q1", reply="a1"),
+        _task("t2", "S", created=2, text="q2", reply="a2"),
+    )
+    client = _serve(monkeypatch, store, run_once=fake_run_once)
+    fork = client.post("/agui/sessions/S/fork", json={"throughTurn": 1}).json()[
+        "threadId"
+    ]
+
+    response = client.post(
+        "/message:send",
+        json={
+            "message": {
+                "role": "ROLE_USER",
+                "parts": [{"text": "next"}],
+                "contextId": fork,
+            }
+        },
+    )
+
+    assert response.status_code == 200
+    assert seen == [
+        [{"role": "user", "content": "q1"}, {"role": "assistant", "content": "a1"}]
+    ]
+    # The new turn landed in the fork, not in the source.
+    assert [u for u, _ in _history(client, fork)] == ["q1", "next"]
+    assert [u for u, _ in _history(client, "S")] == ["q1", "q2"]
+
+
 # --- gate and auth ---------------------------------------------------
 
+_SESSION_ROUTES = [
+    ("GET", "/agui/sessions"),
+    ("GET", "/agui/sessions/S/messages"),
+    ("POST", "/agui/sessions/S/fork"),
+]
 
-@pytest.mark.parametrize("path", ["/agui/sessions", "/agui/sessions/S/messages"])
-def test_session_routes_do_not_exist_with_the_gate_off(monkeypatch, path) -> None:
+
+@pytest.mark.parametrize("method,path", _SESSION_ROUTES)
+def test_session_routes_do_not_exist_with_the_gate_off(
+    monkeypatch, method, path
+) -> None:
     client = _serve(monkeypatch, _store(_task("t", "S", created=1)), gate=False)
 
-    assert client.get(path).status_code == 404
+    assert client.request(method, path).status_code == 404
 
 
-@pytest.mark.parametrize("path", ["/agui/sessions", "/agui/sessions/S/messages"])
-def test_session_routes_require_the_bearer_token(monkeypatch, path) -> None:
+@pytest.mark.parametrize("method,path", _SESSION_ROUTES)
+def test_session_routes_require_the_bearer_token(monkeypatch, method, path) -> None:
     store = _store(_task("t", "S", created=1))
     monkeypatch.setenv("UAGENT_A2A_AGUI_ENABLED", "1")
     monkeypatch.setenv("UAGENT_A2A_TOKEN", "session-test-token")
@@ -299,8 +515,8 @@ def test_session_routes_require_the_bearer_token(monkeypatch, path) -> None:
         )
     )
 
-    assert client.get(path).status_code == 401
-    authorized = client.get(
-        path, headers={"Authorization": "Bearer session-test-token"}
+    assert client.request(method, path).status_code == 401
+    authorized = client.request(
+        method, path, headers={"Authorization": "Bearer session-test-token"}
     )
-    assert authorized.status_code == 200
+    assert authorized.status_code in (200, 201)

@@ -278,6 +278,11 @@ def _latest_by_creation(records: list[TaskRecord], limit: int) -> list[TaskRecor
     return ordered[-limit:]
 
 
+def _by_creation(records: list[TaskRecord]) -> list[TaskRecord]:
+    """All ``records``, oldest first, in _latest_by_creation's order."""
+    return _latest_by_creation(records, len(records)) if records else []
+
+
 # --- Conversation (context) views -----------------------------------
 #
 # AG-UI session management lists the A2A contexts in the store and
@@ -510,6 +515,26 @@ class TaskStore(Protocol):
         """
         ...
 
+    def context_succeeded_snapshot(self, context_id: str) -> Optional[list[TaskRecord]]:
+        """Every SUCCEEDED task of a context, oldest first, from ONE read.
+
+        A single statement (SQLite) or one lock hold (memory), so turns
+        that complete while the caller works cannot change which
+        records it got: concurrent runs on one thread can finish out
+        of creation order, and re-reading would select a different
+        prefix. Order is creation timestamp, then task id. None when
+        the store holds no task at all for the context.
+        """
+        ...
+
+    def create_many(self, records: list[TaskRecord]) -> None:
+        """Create all records or none of them.
+
+        Raises ValueError, writing nothing, when a record's id already
+        exists or repeats within ``records``.
+        """
+        ...
+
     def count(self) -> int: ...
 
     def update(self, task_id: str, **kwargs: Any) -> Optional[TaskRecord]: ...
@@ -656,6 +681,31 @@ class InMemoryTaskStore:
                 entries, page_size=page_size, page_token=page_token
             )
             return [self._tasks[i] for i in ids if i in self._tasks], next_token
+
+    def context_succeeded_snapshot(self, context_id: str) -> Optional[list[TaskRecord]]:
+        if not context_id:
+            return None
+        with self._lock:
+            records = [
+                rec
+                for task_id in self._order
+                if (rec := self._tasks.get(task_id)) is not None
+                and _entry_context_id(rec.input_message) == context_id
+            ]
+            if not records:
+                return None
+            return _by_creation(
+                [rec for rec in records if rec.status == TaskStatus.SUCCEEDED.value]
+            )
+
+    def create_many(self, records: list[TaskRecord]) -> None:
+        ids = [rec.id for rec in records]
+        with self._lock:
+            if len(set(ids)) != len(ids) or any(i in self._tasks for i in ids):
+                raise ValueError("task id already exists")
+            for rec in records:
+                self._tasks[rec.id] = rec
+                self._order.append(rec.id)
 
     def count(self) -> int:
         with self._lock:
@@ -1027,6 +1077,65 @@ class SQLiteTaskStore:
             )
             by_id = self._records_by_id(conn, ids)
             return [by_id[i] for i in ids if i in by_id], next_token
+
+    def context_succeeded_snapshot(self, context_id: str) -> Optional[list[TaskRecord]]:
+        if not context_id:
+            return None
+        with self._lock, self._connect() as conn:
+            # One SELECT is one consistent read in SQLite: a turn that
+            # completes meanwhile is either wholly in it or not at all.
+            rows = conn.execute(
+                f"SELECT * FROM tasks WHERE {_SQL_CONTEXT_ID} = ?", (context_id,)
+            ).fetchall()
+        if not rows:
+            return None
+        return _by_creation(
+            [
+                self._record(row)
+                for row in rows
+                if str(row["status"]) == TaskStatus.SUCCEEDED.value
+            ]
+        )
+
+    def create_many(self, records: list[TaskRecord]) -> None:
+        if not records:
+            return
+        ids = [rec.id for rec in records]
+        if len(set(ids)) != len(ids):
+            raise ValueError("task id already exists")
+        with self._lock, self._connect() as conn:
+            # Plain INSERT (not OR REPLACE) inside one transaction: an
+            # existing id aborts the whole batch and nothing is written.
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                conn.executemany(
+                    """
+                    INSERT INTO tasks
+                    (id, created_at, updated_at, status, input_message,
+                     output_message, error, checkpoint)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    [
+                        (
+                            rec.id,
+                            rec.created_at,
+                            rec.updated_at,
+                            rec.status,
+                            self._json(rec.input_message),
+                            self._json(rec.output_message),
+                            self._json(rec.error),
+                            self._json(rec.checkpoint),
+                        )
+                        for rec in records
+                    ],
+                )
+            except sqlite3.IntegrityError as exc:
+                conn.execute("ROLLBACK")
+                raise ValueError("task id already exists") from exc
+            except BaseException:
+                conn.execute("ROLLBACK")
+                raise
+            conn.execute("COMMIT")
 
     def count(self) -> int:
         with self._lock, self._connect() as conn:
