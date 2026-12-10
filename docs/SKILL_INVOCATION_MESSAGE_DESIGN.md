@@ -1,7 +1,7 @@
 # Explicit skill invocation as a user message — design memo
 
-Design-first, like `docs/XAI_SERVER_COMPACTION_DESIGN.md`. Nothing is
-implemented yet; each decision below has a recommended option.
+Design-first, like `docs/XAI_SERVER_COMPACTION_DESIGN.md`. Issue #665.
+Nothing is implemented yet.
 
 ## Decision record
 
@@ -12,7 +12,8 @@ Settled when the memo was requested (2026-12-11):
 - Today's behavior (a `[SKILL]` system message inserted at the end of
   the leading system block) stays available, but only **as an opt-in**.
 
-The remaining decisions (S1–S7) are open.
+The remaining decisions were settled the same day: every option marked
+"recommended" below is the decision (S1–S7 = A).
 
 ## Problem
 
