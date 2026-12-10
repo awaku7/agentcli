@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Changed
+
+- `:skills`: the confirmation now lists the hooks the skill registers (with the command, HTTP target or MCP tool each runs), warns when any of them executes something, and shows the skill's validation errors and warnings. If SKILL.md's hooks change between the confirmation and the load, the activation is undone and cancelled.
+
 ## [0.8.15] - 2026-12-11
 
 ### Added

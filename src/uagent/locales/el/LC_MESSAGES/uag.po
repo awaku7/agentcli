@@ -5736,3 +5736,20 @@ msgstr "Η συνέχιση Stop δεν παρήγαγε νέα απάντηση
 #: src/uagent/a2a/engine.py
 msgid "A2A task was cancelled before its turn started."
 msgstr "Η εργασία A2A ακυρώθηκε πριν ξεκινήσει η σειρά της."
+
+#: src/uagent/util_cmd_session.py
+msgid "Hooks this skill registers (they run on later events):"
+msgstr "Hooks που καταχωρεί αυτή η δεξιότητα (εκτελούνται σε μεταγενέστερα συμβάντα):"
+
+#: src/uagent/util_cmd_session.py
+msgid "Warning: these hooks run commands or call services (command / http / mcp_tool) without asking again."
+msgstr "Προειδοποίηση: αυτά τα hooks εκτελούν εντολές ή καλούν υπηρεσίες (command / http / mcp_tool) χωρίς να ρωτήσουν ξανά."
+
+#: src/uagent/util_cmd_session.py
+msgid "Validation problems found in this skill:"
+msgstr "Προβλήματα επικύρωσης που βρέθηκαν σε αυτή τη δεξιότητα:"
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[skills] Cancelled: the hooks of %(name)s changed after confirmation. Run :skills again to review them."
+msgstr "[skills] Ακυρώθηκε: τα hooks του %(name)s άλλαξαν μετά την επιβεβαίωση. Εκτελέστε ξανά :skills για να τα ελέγξετε."

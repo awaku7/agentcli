@@ -5699,3 +5699,20 @@ msgstr "Continuarea Stop nu a produs un răspuns nou."
 #: src/uagent/a2a/engine.py
 msgid "A2A task was cancelled before its turn started."
 msgstr "Sarcina A2A a fost anulată înainte de începerea rândului său."
+
+#: src/uagent/util_cmd_session.py
+msgid "Hooks this skill registers (they run on later events):"
+msgstr "Hook-uri pe care le înregistrează această abilitate (rulează la evenimente ulterioare):"
+
+#: src/uagent/util_cmd_session.py
+msgid "Warning: these hooks run commands or call services (command / http / mcp_tool) without asking again."
+msgstr "Avertisment: aceste hook-uri rulează comenzi sau apelează servicii (command / http / mcp_tool) fără să mai întrebe."
+
+#: src/uagent/util_cmd_session.py
+msgid "Validation problems found in this skill:"
+msgstr "Probleme de validare găsite în această abilitate:"
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[skills] Cancelled: the hooks of %(name)s changed after confirmation. Run :skills again to review them."
+msgstr "[skills] Anulat: hook-urile pentru %(name)s s-au schimbat după confirmare. Rulați din nou :skills pentru a le verifica."

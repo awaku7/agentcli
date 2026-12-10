@@ -5968,3 +5968,20 @@ msgstr "Stop による継続で新しい回答が得られませんでした。"
 #: src/uagent/a2a/engine.py
 msgid "A2A task was cancelled before its turn started."
 msgstr "A2A タスクはターンの開始前にキャンセルされました。"
+
+#: src/uagent/util_cmd_session.py
+msgid "Hooks this skill registers (they run on later events):"
+msgstr "このスキルが登録するフック（後のイベントで実行されます）:"
+
+#: src/uagent/util_cmd_session.py
+msgid "Warning: these hooks run commands or call services (command / http / mcp_tool) without asking again."
+msgstr "警告: これらのフックは、改めて確認せずにコマンドを実行したりサービスを呼び出したりします（command / http / mcp_tool）。"
+
+#: src/uagent/util_cmd_session.py
+msgid "Validation problems found in this skill:"
+msgstr "このスキルで見つかった検証の問題:"
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[skills] Cancelled: the hooks of %(name)s changed after confirmation. Run :skills again to review them."
+msgstr "[skills] キャンセルしました: 確認の後で %(name)s のフックが変わりました。:skills をもう一度実行して確認してください。"

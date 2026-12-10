@@ -5656,3 +5656,20 @@ msgstr "Pokračování Stop nevytvořilo novou odpověď."
 #: src/uagent/a2a/engine.py
 msgid "A2A task was cancelled before its turn started."
 msgstr "Úloha A2A byla zrušena dříve, než začal její tah."
+
+#: src/uagent/util_cmd_session.py
+msgid "Hooks this skill registers (they run on later events):"
+msgstr "Háčky, které tato dovednost registruje (spouštějí se při pozdějších událostech):"
+
+#: src/uagent/util_cmd_session.py
+msgid "Warning: these hooks run commands or call services (command / http / mcp_tool) without asking again."
+msgstr "Upozornění: tyto háčky spouštějí příkazy nebo volají služby (command / http / mcp_tool) bez dalšího dotazu."
+
+#: src/uagent/util_cmd_session.py
+msgid "Validation problems found in this skill:"
+msgstr "Problémy ověření nalezené v této dovednosti:"
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[skills] Cancelled: the hooks of %(name)s changed after confirmation. Run :skills again to review them."
+msgstr "[skills] Zrušeno: háčky dovednosti %(name)s se po potvrzení změnily. Spusťte znovu :skills a zkontrolujte je."

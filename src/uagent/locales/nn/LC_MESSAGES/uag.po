@@ -5346,3 +5346,20 @@ msgstr "Stop-framhaldet gav ikkje eit nytt svar."
 #: src/uagent/a2a/engine.py
 msgid "A2A task was cancelled before its turn started."
 msgstr "A2A-oppgåva vart avbroten før turen hennar byrja."
+
+#: src/uagent/util_cmd_session.py
+msgid "Hooks this skill registers (they run on later events):"
+msgstr "Hooks som denne skillen registrerer (dei køyrer ved seinare hendingar):"
+
+#: src/uagent/util_cmd_session.py
+msgid "Warning: these hooks run commands or call services (command / http / mcp_tool) without asking again."
+msgstr "Åtvaring: desse hooksa køyrer kommandoar eller kallar tenester (command / http / mcp_tool) utan å spørje igjen."
+
+#: src/uagent/util_cmd_session.py
+msgid "Validation problems found in this skill:"
+msgstr "Valideringsproblem funne i denne skillen:"
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[skills] Cancelled: the hooks of %(name)s changed after confirmation. Run :skills again to review them."
+msgstr "[skills] Avbrote: hooksa til %(name)s vart endra etter stadfestinga. Køyr :skills igjen for å gå gjennom dei."

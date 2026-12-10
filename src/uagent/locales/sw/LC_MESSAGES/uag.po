@@ -5532,3 +5532,20 @@ msgstr "Uendelezaji wa Stop haukutoa jibu jipya."
 #: src/uagent/a2a/engine.py
 msgid "A2A task was cancelled before its turn started."
 msgstr "Kazi ya A2A ilighairiwa kabla ya zamu yake kuanza."
+
+#: src/uagent/util_cmd_session.py
+msgid "Hooks this skill registers (they run on later events):"
+msgstr "Hooks ambazo ujuzi huu husajili (huendeshwa katika matukio ya baadaye):"
+
+#: src/uagent/util_cmd_session.py
+msgid "Warning: these hooks run commands or call services (command / http / mcp_tool) without asking again."
+msgstr "Onyo: hooks hizi huendesha amri au huita huduma (command / http / mcp_tool) bila kuuliza tena."
+
+#: src/uagent/util_cmd_session.py
+msgid "Validation problems found in this skill:"
+msgstr "Matatizo ya uthibitishaji yaliyopatikana katika ujuzi huu:"
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[skills] Cancelled: the hooks of %(name)s changed after confirmation. Run :skills again to review them."
+msgstr "[skills] Imeghairiwa: hooks za %(name)s zilibadilika baada ya uthibitisho. Endesha :skills tena ili kuzikagua."

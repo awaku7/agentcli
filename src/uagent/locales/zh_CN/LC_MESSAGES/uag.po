@@ -5415,3 +5415,20 @@ msgstr "Stop 续写未生成新的回答。"
 #: src/uagent/a2a/engine.py
 msgid "A2A task was cancelled before its turn started."
 msgstr "A2A 任务在其轮次开始前已被取消。"
+
+#: src/uagent/util_cmd_session.py
+msgid "Hooks this skill registers (they run on later events):"
+msgstr "此技能注册的钩子（在后续事件中运行）："
+
+#: src/uagent/util_cmd_session.py
+msgid "Warning: these hooks run commands or call services (command / http / mcp_tool) without asking again."
+msgstr "警告：这些钩子会在不再次询问的情况下运行命令或调用服务（command / http / mcp_tool）。"
+
+#: src/uagent/util_cmd_session.py
+msgid "Validation problems found in this skill:"
+msgstr "在此技能中发现的验证问题："
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[skills] Cancelled: the hooks of %(name)s changed after confirmation. Run :skills again to review them."
+msgstr "[skills] 已取消：%(name)s 的钩子在确认后发生了变化。请再次运行 :skills 进行检查。"
