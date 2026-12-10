@@ -256,6 +256,57 @@ jobs:
               "tests/test_sqlite_task_store.py",
           ]
 
+          # Tests that read the gettext catalogs directly, assert translated
+          # (non-English) output, or check i18n structure. A change limited to
+          # .po/.mo/.pot files under src/uagent/locales/ runs these.
+          locale_tests = [
+              "tests/forecast/test_forecast_tool.py",
+              "tests/test_ble_i18n_invariants.py",
+              "tests/test_computer_use_final_phase.py",
+              "tests/test_computer_use_navigation_i18n.py",
+              "tests/test_console_view.py",
+              "tests/test_coverage_report_i18n.py",
+              "tests/test_delete_system_prompt_i18n.py",
+              "tests/test_general_tool_loop.py",
+              "tests/test_gettext_placeholder_artifacts.py",
+              "tests/test_i18n_command_syntax.py",
+              "tests/test_i18n_structure_audit.py",
+              "tests/test_i18n_validate.py",
+              "tests/test_llmcapa_util.py",
+              "tests/test_local_peer_i18n.py",
+              "tests/test_model_auth_display.py",
+              "tests/test_nostr_remote_readback.py",
+              "tests/test_nostr_setup.py",
+              "tests/test_otel_delivery_status.py",
+              "tests/test_package_i18n_invariants.py",
+              "tests/test_po_i18n_batch.py",
+              "tests/test_po_translation_regressions.py",
+              "tests/test_repair_tool_json_i18n.py",
+              "tests/test_runtime_banner_audio_model.py",
+              "tests/test_runtime_banner_decision.py",
+              "tests/test_runtime_identifier_i18n_invariants.py",
+              "tests/test_sandbox_cli_option.py",
+              "tests/test_search_web_i18n_invariants.py",
+              "tests/test_session_resume_time_ranges.py",
+              "tests/test_session_resume_tool.py",
+              "tests/test_session_search_command.py",
+              "tests/test_session_term_index.py",
+              "tests/test_shrink_llm.py",
+              "tests/test_system_prompt_route_reconcile.py",
+              "tests/test_tool_confirmation_unified.py",
+              "tests/test_tool_i18n_helper.py",
+              "tests/test_tool_json_i18n_batch.py",
+              "tests/test_tool_json_specs_i18n.py",
+              "tests/test_tool_result_display.py",
+              "tests/test_tool_result_standard.py",
+              "tests/test_tools_i18n_smoke.py",
+              "tests/test_tools_impl_i18n.py",
+              "tests/test_tools_utilities_i18n.py",
+              "tests/test_translate_text_i18n_invariants.py",
+              "tests/test_vision_i18n_invariants.py",
+              "tests/test_web_human_ask_parallel.py",
+          ]
+
           source_tests = {
               "src/uagent/a2a/server.py": a2a_server_tests,
               "src/uagent/a2a/task_store.py": a2a_server_tests,
@@ -320,6 +371,15 @@ jobs:
                       selected.add(path)
                   else:
                       fallback_reason = f"changed test is absent from checkout: {path}"
+                      break
+                  continue
+              if path.startswith("src/uagent/locales/") and path.endswith(
+                  (".po", ".mo", ".pot")
+              ):
+                  if all(Path(test).is_file() for test in locale_tests):
+                      selected.update(locale_tests)
+                  else:
+                      fallback_reason = "a locale test is absent from checkout"
                       break
                   continue
               if path.startswith("src/uagent/") and path.endswith(".py"):
