@@ -278,6 +278,182 @@ def _latest_by_creation(records: list[TaskRecord], limit: int) -> list[TaskRecor
     return ordered[-limit:]
 
 
+# --- Conversation (context) views -----------------------------------
+#
+# AG-UI session management lists the A2A contexts in the store and
+# pages the completed turns of one context. Contexts are not stored
+# anywhere on their own: they are derived from the contextId each
+# task's input message carries. Timestamps are compared parsed, not
+# as strings, so records stored before timestamps kept microseconds
+# order correctly against newer ones (see _latest_by_creation).
+
+_ACTIVE_STATUSES = frozenset(
+    {TaskStatus.IN_PROGRESS.value, TaskStatus.CANCEL_REQUESTED.value}
+)
+_CONTEXT_TOKEN_KIND = "ctx"
+_TURN_TOKEN_KIND = "turn"
+
+
+@dataclass
+class ContextSummary:
+    """One context (conversation) in the store, as the session list shows it.
+
+    ``created_at`` / ``updated_at`` span every task of the context,
+    whatever its status; ``turns`` counts only SUCCEEDED tasks;
+    ``active`` is true while a task is running or being cancelled.
+    ``first_input_message`` is the earliest task's input (the
+    preview), filled in only for the summaries of a returned page.
+    """
+
+    context_id: str
+    created_at: str
+    updated_at: str
+    turns: int
+    active: bool
+    first_task_id: str
+    first_input_message: Optional[dict[str, Any]] = None
+
+
+def _oldest_instant() -> datetime:
+    return datetime.min.replace(tzinfo=timezone.utc)
+
+
+def _encode_position_token(kind: str, instant: datetime, key: str) -> str:
+    """An opaque page token for a (kind, timestamp, key) position.
+
+    The kind tag keeps context and turn tokens from being accepted
+    where the other (or a task listing token) is expected.
+    """
+    payload = json.dumps(
+        [kind, instant.isoformat(), key], separators=(",", ":")
+    ).encode("utf-8")
+    return base64.urlsafe_b64encode(payload).decode("ascii").rstrip("=")
+
+
+def _decode_position_token(token: str, kind: str) -> tuple[datetime, str]:
+    """Decode a token from _encode_position_token; ValueError if invalid."""
+    try:
+        padded = token + "=" * (-len(token) % 4)
+        raw = json.loads(base64.urlsafe_b64decode(padded.encode("ascii")))
+        if not isinstance(raw, list) or len(raw) != 3 or raw[0] != kind:
+            raise ValueError("page token kind is not valid")
+        _, raw_instant, key = raw
+        if not isinstance(raw_instant, str) or not isinstance(key, str) or not key:
+            raise ValueError("page token is not valid")
+        instant = _parse_timestamp(raw_instant)
+        if instant is None:
+            raise ValueError("page token timestamp is not valid")
+    except (ValueError, TypeError, binascii.Error, UnicodeDecodeError) as exc:
+        raise ValueError("pageToken is not valid") from exc
+    return instant, key
+
+
+def _summarize_contexts(entries: list[_ListEntry]) -> list[ContextSummary]:
+    """Group listing entries by contextId, newest activity first.
+
+    Entries without a string contextId belong to no conversation and
+    are skipped. Order: last activity (latest ``updated_at``), then
+    contextId, both descending.
+    """
+    oldest = _oldest_instant()
+    groups: dict[str, dict[str, Any]] = {}
+    for entry in entries:
+        context_id = entry.context_id
+        if not isinstance(context_id, str) or not context_id:
+            continue
+        created = _parse_timestamp(entry.created_at) or oldest
+        updated = _parse_timestamp(entry.updated_at) or oldest
+        group = groups.get(context_id)
+        if group is None:
+            groups[context_id] = {
+                "first": (created, entry.id),
+                "created_at": entry.created_at,
+                "last": updated,
+                "updated_at": entry.updated_at,
+                "turns": int(entry.status == TaskStatus.SUCCEEDED.value),
+                "active": entry.status in _ACTIVE_STATUSES,
+            }
+            continue
+        if (created, entry.id) < group["first"]:
+            group["first"] = (created, entry.id)
+            group["created_at"] = entry.created_at
+        if updated > group["last"]:
+            group["last"] = updated
+            group["updated_at"] = entry.updated_at
+        group["turns"] += int(entry.status == TaskStatus.SUCCEEDED.value)
+        group["active"] = group["active"] or entry.status in _ACTIVE_STATUSES
+    ordered = sorted(
+        groups.items(), key=lambda item: (item[1]["last"], item[0]), reverse=True
+    )
+    return [
+        ContextSummary(
+            context_id=context_id,
+            created_at=group["created_at"],
+            updated_at=group["updated_at"],
+            turns=group["turns"],
+            active=group["active"],
+            first_task_id=group["first"][1],
+        )
+        for context_id, group in ordered
+    ]
+
+
+def _select_context_page(
+    summaries: list[ContextSummary], *, page_size: int, page_token: str
+) -> tuple[list[ContextSummary], str]:
+    """One page of ``summaries`` (already newest first) and the next token.
+
+    The token names the last returned context's (last activity,
+    contextId). A context that gains activity while a client pages
+    moves ahead of the token: it is not returned again on later
+    pages, and if it had not been returned yet it is missed until
+    a fresh listing — the same trade-off as the task listing.
+    """
+    oldest = _oldest_instant()
+
+    def position(summary: ContextSummary) -> tuple[datetime, str]:
+        return (_parse_timestamp(summary.updated_at) or oldest, summary.context_id)
+
+    if page_token:
+        after = _decode_position_token(page_token, _CONTEXT_TOKEN_KIND)
+        summaries = [s for s in summaries if position(s) < after]
+    size = max(1, int(page_size))
+    page = summaries[:size]
+    next_token = ""
+    if page and len(summaries) > size:
+        instant, key = position(page[-1])
+        next_token = _encode_position_token(_CONTEXT_TOKEN_KIND, instant, key)
+    return page, next_token
+
+
+def _select_turn_page(
+    entries: list[_ListEntry], *, page_size: int, page_token: str
+) -> tuple[list[str], str]:
+    """The ids of one page of SUCCEEDED turns, oldest first, and the next token.
+
+    Turns are ordered by creation timestamp, then task id — the same
+    order conversation continuation replays them in.
+    """
+    oldest = _oldest_instant()
+
+    def position(entry: _ListEntry) -> tuple[datetime, str]:
+        return (_parse_timestamp(entry.created_at) or oldest, entry.id)
+
+    turns = sorted(
+        (e for e in entries if e.status == TaskStatus.SUCCEEDED.value), key=position
+    )
+    if page_token:
+        after = _decode_position_token(page_token, _TURN_TOKEN_KIND)
+        turns = [e for e in turns if position(e) > after]
+    size = max(1, int(page_size))
+    page = turns[:size]
+    next_token = ""
+    if page and len(turns) > size:
+        instant, key = position(page[-1])
+        next_token = _encode_position_token(_TURN_TOKEN_KIND, instant, key)
+    return [e.id for e in page], next_token
+
+
 @runtime_checkable
 class TaskStore(Protocol):
     def create(self, rec: TaskRecord) -> None: ...
@@ -308,6 +484,29 @@ class TaskStore(Protocol):
 
         A single bounded query: implementations must not page
         through the whole listing to build the result.
+        """
+        ...
+
+    def list_contexts(
+        self, *, page_size: int = 50, page_token: str = ""
+    ) -> tuple[list[ContextSummary], str]:
+        """One page of contexts, newest activity first, and the next token.
+
+        Reads every task's light fields (like ``list_page``) and loads
+        only the page's preview messages. Raises ValueError for a
+        page token that is not a context token.
+        """
+        ...
+
+    def context_turns_page(
+        self, context_id: str, *, page_size: int = 50, page_token: str = ""
+    ) -> Optional[tuple[list[TaskRecord], str]]:
+        """One page of a context's SUCCEEDED turns, oldest first.
+
+        Returns None when the store holds no task at all for the
+        context (an unknown thread), and an empty page for a context
+        whose tasks never succeeded. Raises ValueError for a page
+        token that is not a turn token.
         """
         ...
 
@@ -414,6 +613,50 @@ class InMemoryTaskStore:
             ]
             return _latest_by_creation(records, limit)
 
+    def _light_entries(self, context_id: str = "") -> list[_ListEntry]:
+        # Caller holds the lock.
+        return [
+            _ListEntry(
+                id=rec.id,
+                status=rec.status,
+                updated_at=rec.updated_at,
+                context_id=_entry_context_id(rec.input_message),
+                created_at=rec.created_at,
+            )
+            for task_id in self._order
+            if (rec := self._tasks.get(task_id)) is not None
+            and (not context_id or _entry_context_id(rec.input_message) == context_id)
+        ]
+
+    def list_contexts(
+        self, *, page_size: int = 50, page_token: str = ""
+    ) -> tuple[list[ContextSummary], str]:
+        with self._lock:
+            summaries = _summarize_contexts(self._light_entries())
+            page, next_token = _select_context_page(
+                summaries, page_size=page_size, page_token=page_token
+            )
+            for summary in page:
+                first = self._tasks.get(summary.first_task_id)
+                summary.first_input_message = first.input_message if first else None
+            return page, next_token
+
+    def context_turns_page(
+        self, context_id: str, *, page_size: int = 50, page_token: str = ""
+    ) -> Optional[tuple[list[TaskRecord], str]]:
+        if page_token:
+            _decode_position_token(page_token, _TURN_TOKEN_KIND)
+        if not context_id:
+            return None
+        with self._lock:
+            entries = self._light_entries(context_id)
+            if not entries:
+                return None
+            ids, next_token = _select_turn_page(
+                entries, page_size=page_size, page_token=page_token
+            )
+            return [self._tasks[i] for i in ids if i in self._tasks], next_token
+
     def count(self) -> int:
         with self._lock:
             return len(self._tasks)
@@ -503,6 +746,11 @@ class InMemoryTaskStore:
         )
 
 
+# The contextId lives inside the input message JSON. Queries must use
+# exactly this expression for SQLite to use idx_tasks_context_created.
+_SQL_CONTEXT_ID = "json_extract(input_message, '$.contextId')"
+
+
 class SQLiteTaskStore:
     """SQLite-backed TaskStore; runtime handles remain process-local."""
 
@@ -537,6 +785,14 @@ class SQLiteTaskStore:
             conn.execute(
                 "CREATE INDEX IF NOT EXISTS idx_tasks_status_updated "
                 "ON tasks(status, updated_at)"
+            )
+            # Per-context lookups (conversation continuation, session
+            # history) read only one context's rows through this index
+            # instead of scanning the table. IF NOT EXISTS adds it to
+            # existing databases on their next start.
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_tasks_context_created "
+                f"ON tasks({_SQL_CONTEXT_ID}, created_at, id)"
             )
 
     def _connect(self) -> sqlite3.Connection:
@@ -693,6 +949,84 @@ class SQLiteTaskStore:
                 values,
             ).fetchall()
             return _latest_by_creation([self._record(row) for row in rows], limit)
+
+    def _records_by_id(
+        self, conn: sqlite3.Connection, ids: list[str]
+    ) -> dict[str, TaskRecord]:
+        if not ids:
+            return {}
+        placeholders = ", ".join("?" for _ in ids)
+        rows = conn.execute(
+            f"SELECT * FROM tasks WHERE id IN ({placeholders})", ids
+        ).fetchall()
+        return {str(row["id"]): self._record(row) for row in rows}
+
+    def list_contexts(
+        self, *, page_size: int = 50, page_token: str = ""
+    ) -> tuple[list[ContextSummary], str]:
+        with self._lock, self._connect() as conn:
+            # Light fields of every task (the contextId pulled out of
+            # the input message inside SQLite), grouped in Python so
+            # timestamps compare parsed; only the page's first input
+            # messages are loaded for the previews.
+            rows = conn.execute(
+                "SELECT id, created_at, status, updated_at, "
+                f"{_SQL_CONTEXT_ID} AS context_id FROM tasks"
+            ).fetchall()
+            summaries = _summarize_contexts(
+                [
+                    _ListEntry(
+                        id=str(row["id"]),
+                        status=str(row["status"]),
+                        updated_at=str(row["updated_at"]),
+                        context_id=row["context_id"],
+                        created_at=str(row["created_at"]),
+                    )
+                    for row in rows
+                ]
+            )
+            page, next_token = _select_context_page(
+                summaries, page_size=page_size, page_token=page_token
+            )
+            firsts = self._records_by_id(conn, [s.first_task_id for s in page])
+            for summary in page:
+                first = firsts.get(summary.first_task_id)
+                summary.first_input_message = first.input_message if first else None
+            return page, next_token
+
+    def context_turns_page(
+        self, context_id: str, *, page_size: int = 50, page_token: str = ""
+    ) -> Optional[tuple[list[TaskRecord], str]]:
+        if page_token:
+            _decode_position_token(page_token, _TURN_TOKEN_KIND)
+        if not context_id:
+            return None
+        with self._lock, self._connect() as conn:
+            # Served by idx_tasks_context_created: only this context's
+            # rows are read, then just the page's records are loaded.
+            rows = conn.execute(
+                "SELECT id, created_at, status, updated_at FROM tasks "
+                f"WHERE {_SQL_CONTEXT_ID} = ?",
+                (context_id,),
+            ).fetchall()
+            if not rows:
+                return None
+            ids, next_token = _select_turn_page(
+                [
+                    _ListEntry(
+                        id=str(row["id"]),
+                        status=str(row["status"]),
+                        updated_at=str(row["updated_at"]),
+                        context_id=context_id,
+                        created_at=str(row["created_at"]),
+                    )
+                    for row in rows
+                ],
+                page_size=page_size,
+                page_token=page_token,
+            )
+            by_id = self._records_by_id(conn, ids)
+            return [by_id[i] for i in ids if i in by_id], next_token
 
     def count(self) -> int:
         with self._lock, self._connect() as conn:
