@@ -43,9 +43,12 @@ decided the same way. In short:
   indexing A (expression index on the contextId in
   `SQLiteTaskStore.__init__`); no contexts summary table.
 
-Implementation starts after #649 is merged, since sessions only
-persist with the SQLite default. The memo moves out of
-`docs/unimplemented/` when implementation begins.
+**Implemented**: list and history in #652, fork in the follow-up
+PR, both on top of the SQLite default (#649). The current behavior
+is documented in `src/uagent/docs/DEVELOP.md` (AG-UI endpoint row);
+this memo records the reasoning behind it. The sections below
+("What exists today", the implementation sketch) describe the code
+as it stood before the work began.
 
 ## What exists today (verified in origin/main ffc70cf54, rechecked at e7c032b)
 

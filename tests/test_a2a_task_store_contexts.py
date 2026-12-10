@@ -307,3 +307,84 @@ def test_sqlite_per_context_queries_use_the_context_index(tmp_path) -> None:
         )
 
     assert "idx_tasks_context_created" in plan
+
+
+# --- context_succeeded_snapshot --------------------------------------
+
+
+def test_snapshot_unknown_context_is_none(store) -> None:
+    store.create(_task("t", "C", created=_ts(1)))
+
+    assert store.context_succeeded_snapshot("nope") is None
+    assert store.context_succeeded_snapshot("") is None
+
+
+def test_snapshot_context_without_success_is_empty(store) -> None:
+    store.create(_task("f", "C", created=_ts(1), status=FAILED))
+
+    assert store.context_succeeded_snapshot("C") == []
+
+
+def test_snapshot_returns_succeeded_turns_in_replay_order(store) -> None:
+    store.create(_task("late", "C", created=_ts(5, 500000)))
+    store.create(_task("bbb", "C", created=_ts(5)))  # legacy precision, tied
+    store.create(_task("aaa", "C", created=_ts(5)))
+    store.create(_task("bad", "C", created=_ts(4), status=FAILED))
+    store.create(_task("run", "C", created=_ts(6), status=IN_PROGRESS))
+    store.create(_task("other", "D", created=_ts(1)))
+
+    snapshot = store.context_succeeded_snapshot("C")
+
+    assert [rec.id for rec in snapshot] == ["aaa", "bbb", "late"]
+    # The same order conversation continuation replays.
+    assert [rec.id for rec in snapshot] == [
+        rec.id
+        for rec in store.recent_context_tasks(
+            "C", internal_statuses=(SUCCEEDED,), limit=10
+        )
+    ]
+    assert snapshot[0].output_message["parts"][0]["text"] == "re:aaa"
+
+
+# --- create_many -------------------------------------------------------
+
+
+def test_create_many_writes_every_record(store) -> None:
+    store.create_many(
+        [_task("n1", "N", created=_ts(1)), _task("n2", "N", created=_ts(2))]
+    )
+
+    turns, _ = store.context_turns_page("N")
+    assert [rec.id for rec in turns] == ["n1", "n2"]
+    assert store.get("n2").input_message["contextId"] == "N"
+
+
+def test_create_many_with_an_existing_id_writes_nothing(store) -> None:
+    store.create(_task("taken", "OLD", created=_ts(1)))
+
+    with pytest.raises(ValueError):
+        store.create_many(
+            [
+                _task("fresh", "N", created=_ts(2)),
+                _task("taken", "N", created=_ts(3)),
+            ]
+        )
+
+    assert store.get("fresh") is None
+    assert store.get("taken").input_message["contextId"] == "OLD"
+    assert store.context_turns_page("N") is None
+
+
+def test_create_many_with_a_repeated_id_writes_nothing(store) -> None:
+    with pytest.raises(ValueError):
+        store.create_many(
+            [_task("dup", "N", created=_ts(1)), _task("dup", "N", created=_ts(2))]
+        )
+
+    assert store.get("dup") is None
+
+
+def test_create_many_empty_is_a_no_op(store) -> None:
+    store.create_many([])
+
+    assert store.count() == 0

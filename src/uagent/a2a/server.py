@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import os
 import re
 import sys
@@ -2262,7 +2263,7 @@ def build_app(
         # contextId); it exists as long as the store holds a task for
         # it. Resuming needs no route: a run with the same threadId
         # continues the conversation. Design:
-        # docs/unimplemented/AGUI_SESSION_MANAGEMENT_DESIGN.md (G1-G7).
+        # docs/AGUI_SESSION_MANAGEMENT_DESIGN.md (G1-G7).
 
         def _agui_page_size(page_size: int) -> int:
             # Clamped like GET /tasks, not rejected: 0 means the default.
@@ -2362,6 +2363,120 @@ def build_app(
                 "threadId": thread_id,
                 "turns": turns,
                 "nextPageToken": next_token,
+            }
+
+        def _agui_fork_copies(
+            source: list[TaskRecord], new_thread_id: str
+        ) -> list[TaskRecord]:
+            """Copies of ``source`` (oldest first) under ``new_thread_id``.
+
+            Timestamps are kept, so the fork's history shows when each
+            turn really happened. Both stores break timestamp ties by
+            task id, so fresh ids are drawn, sorted and handed out in
+            source order: ids then increase along the source order and
+            tied turns replay in the same order from the fork.
+            """
+            new_ids = sorted(str(uuid4()) for _ in source)
+            copies: list[TaskRecord] = []
+            for rec, new_id in zip(source, new_ids):
+                input_message = copy.deepcopy(rec.input_message or {})
+                # The store finds a task's context only through this
+                # field: a copy that kept it would land in the source.
+                input_message["contextId"] = new_thread_id
+                input_message["taskId"] = new_id
+                input_message["messageId"] = str(uuid4())
+                output_message = copy.deepcopy(rec.output_message)
+                if isinstance(output_message, dict):
+                    # Background job reports describe jobs owned by the
+                    # source task; they cannot be looked up from a copy.
+                    output_message.pop("background_jobs", None)
+                    output_message.pop("background_jobs_truncated", None)
+                    if "contextId" in output_message:
+                        output_message["contextId"] = new_thread_id
+                    if "taskId" in output_message:
+                        output_message["taskId"] = new_id
+                    if "messageId" in output_message:
+                        output_message["messageId"] = str(uuid4())
+                copies.append(
+                    TaskRecord(
+                        id=new_id,
+                        created_at=rec.created_at,
+                        updated_at=rec.updated_at,
+                        status=TaskStatus.SUCCEEDED.value,
+                        input_message=input_message,
+                        output_message=output_message,
+                        error=None,
+                        checkpoint=None,
+                    )
+                )
+            return copies
+
+        @app.post("/agui/sessions/{thread_id:path}/fork", status_code=201)
+        async def agui_fork_session(
+            thread_id: str,
+            request: Request,
+            _auth: Any = Depends(require_bearer_auth),
+        ):
+            raw = await request.body()
+            try:
+                payload = json.loads(raw) if raw.strip() else {}
+            except ValueError:
+                payload = None
+            if not isinstance(payload, dict):
+                raise A2AHttpError(
+                    status_code=400,
+                    code="INVALID_ARGUMENT",
+                    message="body must be a JSON object",
+                )
+            through_turn = payload.get("throughTurn")
+            if through_turn is not None and (
+                isinstance(through_turn, bool)
+                or not isinstance(through_turn, int)
+                or through_turn < 1
+            ):
+                raise A2AHttpError(
+                    status_code=400,
+                    code="INVALID_ARGUMENT",
+                    message="throughTurn must be a positive integer",
+                )
+            # One read of the exact source records: turns that finish
+            # meanwhile cannot change which prefix throughTurn selects.
+            source = await asyncio.to_thread(
+                store.context_succeeded_snapshot, thread_id
+            )
+            if source is None:
+                raise A2AHttpError(
+                    status_code=404, code="NOT_FOUND", message="Session not found"
+                )
+            if not source:
+                raise A2AHttpError(
+                    status_code=400,
+                    code="INVALID_ARGUMENT",
+                    message="session has no completed turn to fork",
+                )
+            if through_turn is not None:
+                if through_turn > len(source):
+                    # Not clamped: a client never gets a shorter fork
+                    # than it asked for without noticing.
+                    raise A2AHttpError(
+                        status_code=400,
+                        code="INVALID_ARGUMENT",
+                        message="throughTurn exceeds the session's completed turns",
+                    )
+                source = source[:through_turn]
+            new_thread_id = str(uuid4())
+            copies = _agui_fork_copies(source, new_thread_id)
+            await asyncio.to_thread(store.create_many, copies)
+            log_event(
+                "a2a.agui.session_forked",
+                source_thread_id=thread_id,
+                thread_id=new_thread_id,
+                turns=len(copies),
+            )
+            return {
+                "threadId": new_thread_id,
+                "sourceThreadId": thread_id,
+                "turns": len(copies),
             }
 
     shutdown_callback = _shutdown_job_manager
