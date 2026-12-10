@@ -4,12 +4,26 @@ Design-first, like the task store retention memo
 (`docs/A2A_TASK_STORE_RETENTION_DESIGN.md`). Part 1 of #639 (#659)
 moved the "does this model support server compaction" decision for the
 Claude and OpenAI/Azure Responses paths to llmcapa. This memo covers
-the remaining part: using xAI's compaction on the Grok path. Nothing is
-implemented yet; each decision below has a recommended option.
+the remaining part: using xAI's compaction on the Grok path.
 
-## Decision record
+## Decision record (2026-12-10)
 
-Not decided yet.
+The user accepted every recommendation as written: in each section
+the option marked "recommended" is the decision.
+
+- **X1**: A — `xai_sdk` `compact_context` on the existing gRPC client.
+- **X2**: A — new user turn, history ≥ `UAGENT_XAI_COMPACTION_MIN_TOKENS`
+  (50000), and idle ≥ `UAGENT_XAI_COMPACTION_IDLE_MIN` (10) minutes or
+  about to cross the model's long-context threshold.
+- **X3**: A — local auto-shrink stays as the safety net.
+- **X4**: A — one compaction state table with a provider column.
+- **X5**: A — drop the item when the model changes.
+- **X6**: A — `UAGENT_XAI_SERVER_COMPACTION`,
+  `UAGENT_XAI_COMPACTION_IDLE_MIN`, `UAGENT_XAI_COMPACTION_MIN_TOKENS`.
+- **X7**: A — llmcapa only (`"on_demand"` in the model's forms).
+
+"What exists today" and the implementation sketch describe the code
+as it stood before the work began.
 
 ## What xAI offers (checked 2026-12-10)
 
