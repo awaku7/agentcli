@@ -106,7 +106,11 @@ Si un fournisseur signale que la fenêtre de contexte a été dépassée, uag id
 
 Lorsque cela est pris en charge, le Responses API utilise `previous_response_id` pour poursuivre une chaîne de réponses sans renvoyer depuis le client l’intégralité de l’historique des réponses géré par le fournisseur.
 
-Les flux Responses API envoient également la configuration de compaction côté fournisseur en utilisant le même seuil de réduction local. Le comportement exact dépend du fournisseur ; les Artifact locaux et les politiques d’historique restent les mesures de sécurité indépendantes du fournisseur.
+Les flux OpenAI/Azure Responses API envoient également la configuration de compaction côté fournisseur avec le même seuil local de réduction, sauf si llmcapa indique que le modèle ne prend pas en charge la compaction par seuil.
+
+Claude et Grok (xAI) utilisent plutôt la compaction à la demande du fournisseur. Lorsqu’une session reprend sur un nouveau tour utilisateur après une période d’inactivité (10 minutes par défaut) avec un historique volumineux (environ 50 000 tokens par défaut), uag demande au fournisseur de compacter l’historique antérieur et envoie l’élément compacté à sa place lors des tours suivants. Pour Grok, cela se produit aussi avant qu’une requête n’atteigne le seuil de prix du contexte long du modèle. Les modèles éligibles sont déterminés par llmcapa (pour Claude, une règle sur les noms de modèles couvre ceux que llmcapa ne connaît pas). L’élément est abandonné et l’historique complet est envoyé dès que l’historique ne correspond plus, que le modèle change ou que le fournisseur le rejette. `UAGENT_CLAUDE_SERVER_COMPACTION=off` et `UAGENT_XAI_SERVER_COMPACTION=off` désactivent la fonctionnalité.
+
+Le comportement exact dépend du fournisseur ; les politiques locales d’Artifact et d’historique restent les garde-fous indépendants du fournisseur.
 
 ## 10. Efficacité du comptage des jetons
 

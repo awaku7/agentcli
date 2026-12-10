@@ -30,7 +30,10 @@ responses_tool_specs = None  # build_responses_request calls get_tool_specs()
 - Auto-unload is skipped when `_is_gpt54_tool_search_target()` is true.
 - For eligible OpenAI/Azure Responses requests, UAG explicitly opts in with
   `context_management: [{"type": "compaction", "compact_threshold": ...}]`,
-  using `_get_shrink_max_tokens()` for the threshold.
+  using `_get_shrink_max_tokens()` for the threshold. Eligibility is decided
+  by `is_server_side_compaction_enabled()`: only OpenAI and Azure can send it,
+  and when llmcapa knows the model it must list the `"threshold"` form
+  (models llmcapa has no compaction data for stay eligible).
 - After opt-in, OpenAI performs compaction server-side when the rendered token
   count crosses that threshold. UAG does not separately call `/responses/compact`
   on this path; it also avoids sending a locally compressed projection.

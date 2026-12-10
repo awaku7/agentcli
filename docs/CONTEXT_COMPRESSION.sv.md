@@ -106,7 +106,11 @@ Om en leverantör rapporterar att kontextfönstret har överskridits identifiera
 
 Där detta stöds använder Responses API `previous_response_id` för att fortsätta en svarskedja utan att skicka om hela den leverantörshanterade svarhistoriken från klienten.
 
-Responses API-flöden skickar även konfiguration för komprimering på leverantörssidan med samma lokala komprimeringströskel. Det exakta beteendet är leverantörsberoende; lokala Artifact och historikpolicyer förblir de leverantörsneutrala säkerhetsåtgärderna.
+OpenAI/Azure Responses API-flöden skickar även konfiguration för komprimering på leverantörssidan med samma lokala krympningströskel, såvida inte llmcapa anger att modellen inte stöder tröskelbaserad komprimering.
+
+Claude och Grok (xAI) använder i stället leverantörens komprimering på begäran. När en session återupptas med en ny användartur efter ett inaktivt uppehåll (som standard 10 minuter) med en stor historik (som standard cirka 50 000 tokens) ber uag leverantören att komprimera den tidigare historiken och skickar i senare turer det komprimerade objektet i dess ställe. För Grok sker detta även innan en begäran når modellens prisgräns för lång kontext. Vilka modeller som omfattas avgörs av llmcapa (för Claude täcker en regel för modellnamn de modeller som llmcapa inte känner till). Objektet kasseras och hela historiken skickas när historiken inte längre stämmer, modellen byts eller leverantören avvisar det. `UAGENT_CLAUDE_SERVER_COMPACTION=off` och `UAGENT_XAI_SERVER_COMPACTION=off` stänger av funktionen.
+
+Det exakta beteendet beror på leverantören; lokala policyer för Artifact och historik förblir de leverantörsneutrala skyddsåtgärderna.
 
 ## 10. Effektivitet vid tokenräkning
 

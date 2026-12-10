@@ -106,7 +106,11 @@ Ha egy szolgáltató jelenti, hogy a kontextusablak mérete túllépte a határt
 
 Ahol támogatott, a Responses API a `previous_response_id`-t használja a válaszlánc folytatásához anélkül, hogy a kliensről újra elküldené a szolgáltató által kezelt teljes válaszelőzményeket.
 
-A Responses API-folyamatok ugyanazt a helyi zsugorítási küszöbértéket használva szolgáltatói oldali tömörítési konfigurációt is elküldenek. A pontos viselkedés szolgáltatótól függ; a helyi Artifact és az előzmény-szabályok továbbra is szolgáltató-semleges biztosítékok maradnak.
+Az OpenAI/Azure Responses API-folyamatok ugyanazzal a helyi zsugorítási küszöbértékkel szolgáltatói oldali tömörítési beállítást is küldenek, kivéve ha az llmcapa szerint a modell nem támogatja a küszöbalapú tömörítést.
+
+A Claude és a Grok (xAI) ehelyett a szolgáltató igény szerinti tömörítését használja. Ha egy munkamenet tétlen szünet (alapértelmezés szerint 10 perc) után új felhasználói körrel folytatódik, és az előzmények nagyok (alapértelmezés szerint kb. 50 000 token), az uag megkéri a szolgáltatót a korábbi előzmények tömörítésére, és a későbbi körökben ezek helyett a tömörített elemet küldi. Grok esetén ez akkor is megtörténik, mielőtt egy kérés elérné a modell hosszú kontextusra vonatkozó árküszöbét. Hogy mely modellek jogosultak, azt az llmcapa határozza meg (Claude esetén a modellnév-szabály fedi le az llmcapa által nem ismert modelleket). Az elemet eldobja, és a teljes előzményt küldi, ha az előzmények már nem egyeznek, a modell megváltozik, vagy a szolgáltató elutasítja. A `UAGENT_CLAUDE_SERVER_COMPACTION=off` és a `UAGENT_XAI_SERVER_COMPACTION=off` kikapcsolja a funkciót.
+
+A pontos viselkedés szolgáltatófüggő; a helyi Artifact- és előzményszabályok maradnak a szolgáltatótól független védőkorlátok.
 
 ## 10. A tokenek számlálásának hatékonysága
 

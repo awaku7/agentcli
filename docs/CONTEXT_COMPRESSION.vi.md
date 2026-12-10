@@ -106,7 +106,11 @@ Nếu nhà cung cấp báo cáo rằng cửa sổ bối cảnh đã bị vượt
 
 Ở những nơi được hỗ trợ, Responses API sử dụng `previous_response_id` để tiếp tục chuỗi phản hồi mà không cần gửi lại toàn bộ lịch sử phản hồi do nhà cung cấp quản lý từ phía khách hàng.
 
-Các luồng Responses API cũng gửi cấu hình nén phía nhà cung cấp bằng cách sử dụng cùng một ngưỡng thu nhỏ cục bộ. Hành vi chính xác phụ thuộc vào nhà cung cấp; các chính sách Artifact và lịch sử cục bộ vẫn là các biện pháp bảo vệ trung lập đối với nhà cung cấp.
+Các luồng OpenAI/Azure Responses API cũng gửi cấu hình nén phía nhà cung cấp bằng cùng ngưỡng thu nhỏ cục bộ, trừ khi llmcapa báo rằng mô hình không hỗ trợ nén theo ngưỡng.
+
+Claude và Grok (xAI) thay vào đó dùng tính năng nén theo yêu cầu của nhà cung cấp. Khi một phiên tiếp tục bằng lượt người dùng mới sau một khoảng không hoạt động (mặc định 10 phút) với lịch sử lớn (mặc định khoảng 50.000 token), uag yêu cầu nhà cung cấp nén phần lịch sử trước đó và ở các lượt sau sẽ gửi mục đã nén thay cho nó. Với Grok, việc này cũng diễn ra trước khi yêu cầu chạm tới ngưỡng giá ngữ cảnh dài của mô hình. Mô hình nào đủ điều kiện do llmcapa quyết định (với Claude, quy tắc theo tên mô hình áp dụng cho các mô hình llmcapa không biết). Mục bị loại bỏ và toàn bộ lịch sử được gửi bất cứ khi nào lịch sử không còn khớp, mô hình thay đổi hoặc nhà cung cấp từ chối nó. `UAGENT_CLAUDE_SERVER_COMPACTION=off` và `UAGENT_XAI_SERVER_COMPACTION=off` tắt tính năng này.
+
+Hành vi chính xác phụ thuộc vào nhà cung cấp; các chính sách Artifact và lịch sử cục bộ vẫn là các biện pháp bảo vệ trung lập với nhà cung cấp.
 
 ## 10. Hiệu quả đếm token
 

@@ -104,7 +104,13 @@ Ikiwa mtoa huduma ataripoti kuwa dirisha la muktadha limezidiwa, uag hutambua uj
 
 ## 9. Uendelezaji na Ufinyaji upande wa mtoa huduma
 
-Pale inapoungwa mkono, Responses API hutumia `previous_response_id` kuendeleza mnyororo wa majibu bila kutuma tena historia nzima ya majibu inayosimamiwa na mtoa huduma kutoka kwa mteja.Mtiririko wa Responses API pia hutuma usanidi wa ukandamizaji upande wa mtoa huduma kwa kutumia kizingiti sawa cha kupunguza cha ndani. Utendaji halisi hutegemea mtoa huduma; sera za ndani za Artifact na historia hubaki kuwa kinga zisizoegemea upande wowote wa mtoa huduma.
+Pale inapoungwa mkono, Responses API hutumia `previous_response_id` kuendeleza mnyororo wa majibu bila kutuma tena historia nzima ya majibu inayosimamiwa na mtoa huduma kutoka kwa mteja.
+
+Mtiririko wa OpenAI/Azure Responses API pia hutuma usanidi wa ukandamizaji upande wa mtoa huduma kwa kutumia kizingiti sawa cha kupunguza cha ndani, isipokuwa llmcapa iripoti kwamba modeli haiungi mkono ukandamizaji unaotegemea kizingiti.
+
+Badala yake, Claude na Grok (xAI) hutumia ukandamizaji wa mtoa huduma unapohitajika. Kipindi kinapoendelea kwa zamu mpya ya mtumiaji baada ya muda wa kutotumika (dakika 10 kwa chaguo-msingi) na historia kubwa (takriban tokeni 50,000 kwa chaguo-msingi), uag humwomba mtoa huduma akandamize historia ya awali na hutuma kipengee kilichokandamizwa mahali pake katika zamu zinazofuata. Kwa Grok, hili pia hutokea kabla ombi halijafikia kizingiti cha bei ya muktadha mrefu cha modeli. Modeli zinazostahili huamuliwa na llmcapa (kwa Claude, kanuni ya majina ya modeli inashughulikia modeli ambazo llmcapa haizijui). Kipengee hutupwa na historia nzima hutumwa kila historia isipolingana tena, modeli inapobadilika, au mtoa huduma anapokikataa. `UAGENT_CLAUDE_SERVER_COMPACTION=off` na `UAGENT_XAI_SERVER_COMPACTION=off` huzima kipengele hiki.
+
+Utendaji halisi hutegemea mtoa huduma; sera za ndani za Artifact na historia hubaki kuwa kinga zisizoegemea upande wowote wa mtoa huduma.
 
 ## 10. Ufanisi wa kuhesabu tokeni
 

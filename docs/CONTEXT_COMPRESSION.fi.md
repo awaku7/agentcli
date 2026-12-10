@@ -106,7 +106,11 @@ Jos palveluntarjoaja ilmoittaa, että konteksti-ikkuna ylittyi, uag tunnistaa su
 
 Siellä missä se tuetaan, Responses API käyttää `previous_response_id`:tä jatkaakseen vastausketjua ilman, että koko palveluntarjoajan hallinnoimaa vastaushistoriaa lähetetään uudelleen asiakkaalta.
 
-Responses API-virrat lähettävät myös palveluntarjoajan puolella tapahtuvan tiivistämisen määritykset käyttäen samaa paikallista tiivistämiskynnystä. Tarkka käyttäytyminen riippuu palveluntarjoajasta; paikalliset Artifact- ja historiakäytännöt pysyvät palveluntarjoajasta riippumattomina suojatoimina.
+OpenAI/Azure Responses API -virrat lähettävät myös palveluntarjoajan puolen tiivistysmäärityksen samalla paikallisella pienennyskynnyksellä, ellei llmcapa ilmoita, ettei malli tue kynnysarvoon perustuvaa tiivistystä.
+
+Claude ja Grok (xAI) käyttävät sen sijaan palveluntarjoajan tiivistystä pyynnöstä. Kun istunto jatkuu uudella käyttäjän vuorolla joutoajan (oletuksena 10 minuuttia) jälkeen ja historia on suuri (oletuksena noin 50 000 tokenia), uag pyytää palveluntarjoajaa tiivistämään aiemman historian ja lähettää myöhemmillä vuoroilla sen tilalla tiivistetyn kohteen. Grokissa näin tapahtuu myös ennen kuin pyyntö saavuttaisi mallin pitkän kontekstin hintakynnyksen. Kelpaavat mallit määrittää llmcapa (Claudella mallinimisääntö kattaa mallit, joita llmcapa ei tunne). Kohde hylätään ja koko historia lähetetään aina, kun historia ei enää täsmää, malli vaihtuu tai palveluntarjoaja hylkää kohteen. `UAGENT_CLAUDE_SERVER_COMPACTION=off` ja `UAGENT_XAI_SERVER_COMPACTION=off` poistavat toiminnon käytöstä.
+
+Tarkka toiminta riippuu palveluntarjoajasta; paikalliset Artifact- ja historiakäytännöt pysyvät palveluntarjoajasta riippumattomina suojakeinoina.
 
 ## 10. Tunnisteiden laskennan tehokkuus
 

@@ -102,7 +102,15 @@ Jika penyedia melaporkan bahawa tetingkap konteks telah melebihi, uag mengenal p
 
 ## 9. Sambungan dan pemampatan pihak penyedia
 
-Di mana disokong, Responses API menggunakan `previous_response_id` untuk meneruskan rantaian respons tanpa menghantar semula keseluruhan sejarah respons yang diuruskan oleh penyedia dari klien.Aliran Responses API juga menghantar konfigurasi pemampatan pihak penyedia menggunakan ambang pengecutan tempatan yang sama. Perilaku sebenar bergantung pada penyedia; dasar Artifact tempatan dan sejarah kekal sebagai langkah keselamatan neutral penyedia. Kecekapan pengiraan token
+Di mana disokong, Responses API menggunakan `previous_response_id` untuk meneruskan rantaian respons tanpa menghantar semula keseluruhan sejarah respons yang diuruskan oleh penyedia dari klien.
+
+Aliran OpenAI/Azure Responses API juga menghantar konfigurasi pemampatan pihak penyedia menggunakan ambang pengecilan setempat yang sama, melainkan llmcapa melaporkan bahawa model tidak menyokong pemampatan berasaskan ambang.
+
+Claude dan Grok (xAI) sebaliknya menggunakan pemampatan atas permintaan oleh penyedia. Apabila sesi disambung semula pada giliran pengguna baharu selepas tempoh terbiar (lalai 10 minit) dengan sejarah yang besar (lalai kira-kira 50,000 token), uag meminta penyedia memampatkan sejarah terdahulu dan menghantar item yang dimampatkan sebagai gantinya pada giliran seterusnya. Bagi Grok, ini juga berlaku sebelum permintaan mencapai ambang harga konteks panjang model. Model yang layak ditentukan oleh llmcapa (bagi Claude, peraturan nama model meliputi model yang tidak dikenali llmcapa). Item dibuang dan keseluruhan sejarah dihantar apabila sejarah tidak lagi sepadan, model bertukar, atau penyedia menolaknya. `UAGENT_CLAUDE_SERVER_COMPACTION=off` dan `UAGENT_XAI_SERVER_COMPACTION=off` mematikan ciri ini.
+
+Tingkah laku sebenar bergantung pada penyedia; dasar Artifact dan sejarah setempat kekal sebagai perlindungan yang neutral terhadap penyedia.
+
+## 10. Kecekapan pengiraan token
 
 Pengiraan token yang digunakan untuk keputusan pemampatan disimpan dalam cache dan dikemas kini secara berperingkat apabila hanya mesej baru yang ditambah. Ini tidak secara langsung mengurangkan konteks model, tetapi ia mengurangkan kos CPU dan latensi dalam membuat keputusan bila pemampatan diperlukan.
 

@@ -106,7 +106,11 @@ Bir sağlayıcı, bağlam penceresinin aşıldığını bildirirse, uag yakın z
 
 Desteklendiği durumlarda, Responses API, `previous_response_id` kullanarak, istemciden sağlayıcı tarafından yönetilen yanıt geçmişinin tamamını yeniden göndermeden bir yanıt zincirini devam ettirir.
 
-Responses API akışları ayrıca aynı yerel küçültme eşiğini kullanarak sağlayıcı tarafında sıkıştırma yapılandırması gönderir. Kesin davranış sağlayıcıya bağlıdır; yerel Artifact ve geçmiş politikaları, sağlayıcıdan bağımsız koruma önlemleri olarak kalır.
+OpenAI/Azure Responses API akışları ayrıca aynı yerel küçültme eşiğini kullanarak sağlayıcı tarafı sıkıştırma yapılandırmasını da gönderir; ancak llmcapa modelin eşik tabanlı sıkıştırmayı desteklemediğini bildirirse göndermez.
+
+Claude ve Grok (xAI) bunun yerine sağlayıcının isteğe bağlı sıkıştırmasını kullanır. Bir oturum boşta geçen bir aradan (varsayılan 10 dakika) sonra büyük bir geçmişle (varsayılan yaklaşık 50.000 token) yeni bir kullanıcı turuyla sürdürüldüğünde, uag sağlayıcıdan önceki geçmişi sıkıştırmasını ister ve sonraki turlarda onun yerine sıkıştırılmış öğeyi gönderir. Grok'ta bu, bir istek modelin uzun bağlam fiyat eşiğine ulaşmadan önce de yapılır. Hangi modellerin uygun olduğunu llmcapa belirler (Claude için llmcapa'nın bilmediği modellerde model adı kuralı uygulanır). Geçmiş artık eşleşmediğinde, model değiştiğinde veya sağlayıcı reddettiğinde öğe atılır ve geçmişin tamamı gönderilir. `UAGENT_CLAUDE_SERVER_COMPACTION=off` ve `UAGENT_XAI_SERVER_COMPACTION=off` özelliği kapatır.
+
+Kesin davranış sağlayıcıya bağlıdır; yerel Artifact ve geçmiş politikaları sağlayıcıdan bağımsız güvenlik önlemleri olarak kalır.
 
 ## 10. Jeton sayma verimliliği
 
