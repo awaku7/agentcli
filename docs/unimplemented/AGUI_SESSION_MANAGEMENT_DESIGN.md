@@ -9,7 +9,9 @@ Revised 2026-12-10 after a check against the code at e7c032b:
 added the store and message facts the first draft missed, the
 field, paging and validation details of G2–G4, the id rewriting,
 timestamp and atomicity rules a fork needs, G7 (persistence and
-indexing) and an explicit out-of-scope list.
+indexing) and an explicit out-of-scope list. Then: the fork
+snapshot is defined as one read of the exact records (review
+finding on #647), and the G7 persistence choice is decided.
 
 ## What exists today (verified in origin/main ffc70cf54, rechecked at e7c032b)
 
@@ -40,7 +42,8 @@ indexing) and an explicit out-of-scope list.
 - The default task store is **in-memory** (`UAGENT_TASK_STORE`
   defaults to `memory`). With it, every session, its history and
   every fork vanish on a server restart; only
-  `UAGENT_TASK_STORE=sqlite` keeps them. See G7.
+  `UAGENT_TASK_STORE=sqlite` keeps them. #649 makes SQLite the
+  default (G7).
 - The contextId is not a column: it lives inside the
   `input_message` JSON, which also carries the task's own `taskId`
   and `messageId`. SQLite reads it with `json_extract`, and no index
@@ -227,10 +230,34 @@ already listable and resumable under the new threadId.
 - B: copy one by one and accept partial forks (the new threadId is
   only returned on success, but the records stay).
 
-Snapshot: the source can gain a turn while the fork reads it. The
-fork copies the SUCCEEDED turns that exist when it starts reading
-(fix the count first, then read by creation order), so `throughTurn`
-means the same thing for the whole call.
+Snapshot: the source can gain a turn while the fork reads it, and
+turns do not complete in creation order. `/agui/run` rejects only a
+duplicate `runId`, not a second concurrent run on the same
+`threadId`, so an older task A can still be running while a newer
+task B has already SUCCEEDED. Fixing only the **count** first is
+therefore not a snapshot: with A running and B done the count is 1;
+if A then succeeds before the records are read, "the first SUCCEEDED
+turn by creation order" is A, not B, and `throughTurn` selects a
+different prefix than the one that existed when the call began.
+
+The fork must capture the exact source records in **one read**:
+a single store call that returns the SUCCEEDED tasks of the context
+in creation order inside one SQLite read transaction (one
+`SELECT`, or `BEGIN` … `COMMIT` around several) or under one hold
+of the in-memory lock. `throughTurn` is applied to that captured
+list, and only those records are rewritten and written by
+`create_many`. Nothing re-queries the source after the capture.
+The source must not be paged across separate calls for a fork; if a
+very long context needs a cap, the cap is a 400, not a second read.
+
+Accepted consequence, stated in the API docs: with concurrent runs
+on one thread, "turn N" is defined by creation order among the turns
+that had SUCCEEDED at capture time. A turn that was still running
+then and completes later sorts **before** newer completed turns in
+the source's history afterwards, so the same `throughTurn` can
+select a different prefix on a later call. A client that needs a
+stable prefix should fork only when the source has no active run
+(the `active` flag in G2).
 
 Validation (all 400 `INVALID_ARGUMENT` unless noted):
 `throughTurn` not a positive integer; `throughTurn` greater than
@@ -274,15 +301,17 @@ server. Bad tokens → 400 `INVALID_ARGUMENT`, as `GET /tasks` does.
 
 ### G7 — Storage: persistence and indexing
 
-Persistence:
+Persistence — **decided (2026-12-10)**: SQLite becomes the default
+task store for every A2A server, not only with the AG-UI gate on
+(#649). `UAGENT_TASK_STORE=memory` remains as an opt-out; with it,
+sessions and forks are lost on restart, which the AG-UI docs should
+state. Retention and cleanup of the now-persistent store are a
+separate item (#648); session deletion stays out of scope here
+until that lands.
 
-- A (recommended): no change; document that session management
-  is only meaningful with `UAGENT_TASK_STORE=sqlite`, and that with
-  the default in-memory store all sessions and forks are lost on
-  restart. The startup banner or the list response could say which
-  store is active, so a client is not surprised.
-- B: make SQLite the default when the AG-UI gate is on — a
-  behavior change for existing deployments; a separate item.
+(Options considered: A — keep the in-memory default and document
+the SQLite requirement; B — SQLite by default only when the AG-UI
+gate is on. Both were dropped in favor of a server-wide default.)
 
 SQLite indexing for the per-context queries (history, fork, and
 the existing `recent_context_tasks`):
@@ -304,7 +333,8 @@ the first version.
 ## Out of scope (say so explicitly)
 
 - Deleting, renaming or titling a session, and any retention or
-  pruning of old contexts — the store has no delete today.
+  pruning of old contexts — the store has no delete today; tracked
+  in #648.
 - Per-user ownership (G5).
 - Replaying a past run's events or tool calls (not stored).
 - The SDK side: the client methods that call these endpoints live
@@ -326,9 +356,9 @@ the first version.
   malformed paging/fork bodies → 400 like the other parsers. The
   store calls are synchronous: run them with `asyncio.to_thread`,
   as `_execute_task` does for `_context_history`.
-  Fork = fix the source's SUCCEEDED count, read the turns by
-  creation order, rewrite ids / contextId / extras (G4), then one
-  `create_many`.
+  Fork = capture the source's SUCCEEDED records in one read (G4
+  snapshot), apply `throughTurn` to that list, rewrite ids /
+  contextId / extras (G4), then one `create_many`.
 - No event-schema change (these are plain JSON endpoints, not SSE
   events). DEVELOP.md / DEVELOP.ja.md AG-UI sections updated,
   including the in-memory caveat (G7) and the relation to
