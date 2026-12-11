@@ -684,3 +684,101 @@ def test_the_message_names_the_tool_that_reads_the_file(
 
     assert "[Not inlined: " in content
     assert hint in content
+
+
+# --- download: GET /agui/sessions/{threadId}/messages/{taskId}/attachments/{n}
+
+
+def _run_with_files(client, thread="T"):
+    _run(
+        client,
+        {
+            "threadId": thread,
+            "messages": [{"role": "user", "content": "x"}],
+            "attachments": [
+                {"name": "notes.txt", "mediaType": "text/plain", "data": _b64(b"hi")},
+                {"name": "a b é.png", "mediaType": "image/png", "data": _b64(PNG)},
+            ],
+        },
+    )
+    (turn,) = client.get(f"/agui/sessions/{thread}/messages").json()["turns"]
+    return turn["taskId"]
+
+
+def test_download_returns_the_saved_bytes(monkeypatch):
+    client = _serve(monkeypatch, InMemoryTaskStore(), _Recorder())
+    task_id = _run_with_files(client)
+
+    first = client.get(f"/agui/sessions/T/messages/{task_id}/attachments/0")
+    second = client.get(f"/agui/sessions/T/messages/{task_id}/attachments/1")
+
+    assert first.status_code == 200
+    assert first.content == b"hi"
+    assert first.headers["content-type"].startswith("text/plain")
+    assert first.headers["x-content-type-options"] == "nosniff"
+    assert first.headers["content-disposition"].startswith(
+        'attachment; filename="notes.txt"'
+    )
+    assert second.content == PNG
+    assert second.headers["content-type"] == "image/png"
+    assert (
+        "filename*=UTF-8''a%20b%20%C3%A9.png" in second.headers["content-disposition"]
+    )
+
+
+def test_download_of_another_sessions_turn_is_404(monkeypatch):
+    client = _serve(monkeypatch, InMemoryTaskStore(), _Recorder())
+    task_id = _run_with_files(client, thread="T")
+    _run(client, {"threadId": "U", "messages": [{"role": "user", "content": "y"}]})
+
+    response = client.get(f"/agui/sessions/U/messages/{task_id}/attachments/0")
+
+    assert response.status_code == 404
+
+
+@pytest.mark.parametrize("index,status", [("2", 404), ("-1", 400), ("x", 400)])
+def test_download_rejects_a_bad_index(monkeypatch, index, status):
+    client = _serve(monkeypatch, InMemoryTaskStore(), _Recorder())
+    task_id = _run_with_files(client)
+
+    response = client.get(f"/agui/sessions/T/messages/{task_id}/attachments/{index}")
+
+    assert response.status_code == status
+
+
+def test_download_after_the_file_is_gone_is_404(monkeypatch, _workdir):
+    import shutil
+
+    store = InMemoryTaskStore()
+    client = _serve(monkeypatch, store, _Recorder())
+    task_id = _run_with_files(client)
+    shutil.rmtree(att.upload_base(_workdir, store) / task_id)
+
+    response = client.get(f"/agui/sessions/T/messages/{task_id}/attachments/0")
+
+    assert response.status_code == 404
+    assert "no longer available" in response.json()["error"]["message"]
+
+
+def test_a_forked_turn_downloads_the_source_file(monkeypatch):
+    client = _serve(monkeypatch, InMemoryTaskStore(), _Recorder())
+    _run_with_files(client)
+    fork = client.post("/agui/sessions/T/fork", json={}).json()["threadId"]
+    (turn,) = client.get(f"/agui/sessions/{fork}/messages").json()["turns"]
+
+    response = client.get(
+        f"/agui/sessions/{fork}/messages/{turn['taskId']}/attachments/0"
+    )
+
+    assert response.status_code == 200
+    assert response.content == b"hi"
+
+
+def test_download_works_with_a_slash_in_the_thread_id(monkeypatch):
+    client = _serve(monkeypatch, InMemoryTaskStore(), _Recorder())
+    task_id = _run_with_files(client, thread="team/T")
+
+    response = client.get(f"/agui/sessions/team/T/messages/{task_id}/attachments/1")
+
+    assert response.status_code == 200
+    assert response.content == PNG
