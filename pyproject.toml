@@ -49,14 +49,14 @@ decision-laya = [
     "laya>=0.3.23,<0.4",
 ]
 providers = [
-    "openai>=2.45.0",
+    "openai>=3.66.0",
     "lmstudio>=1.5.0",
-    "anthropic>=2.0.0",
-    "google-genai[httpx]>=3.6.1,<4",
-    "xai-sdk>=1.17.0",
-    "openrouter",
-    "zai-sdk",
-    "together",
+    "anthropic>=2.20.0",
+    "google-genai[httpx]>=3.9.0,<4",
+    "xai-sdk>=1.21.0",
+    "openrouter>=1.3.277",
+    "zai-sdk>=0.2.3",
+    "together>=3.6.0",
 ]
 tools = [
     "asyncua",
@@ -139,8 +139,8 @@ test = [
     "tree-sitter==0.26.1",
     "tree-sitter-language-pack==1.25.0",
     "httpx>=0.28.1",
-    "openai>=2.45.0",
-    "anthropic>=2.0.0",
+    "openai>=3.66.0",
+    "anthropic>=2.20.0",
     "pytest",
     "pygments",
     "pdfplumber",

@@ -625,7 +625,7 @@ def gemini_interactions_chat_with_tools(
     if not callable(create):
         raise RuntimeError(
             "The configured google-genai client has no Interactions API; "
-            "install the supported google-genai 3.6.1+ SDK."
+            "install the supported google-genai 3.9.0+ SDK."
         )
 
     try:

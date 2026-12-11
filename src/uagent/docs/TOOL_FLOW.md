@@ -86,7 +86,7 @@ Retrieval automatically:
 - Lazy tool specs are pre-registered, and catalog steering/auto-unload are
   disabled for this route.
 
-The `providers` extra requires `google-genai[httpx]>=3.6.1,<4`. Gemini
+The `providers` extra requires `google-genai[httpx]>=3.9.0,<4`. Gemini
 Developer API requests using Tool Retrieval explicitly select `v1beta` because
 google-genai 3.x defaults to `v1`; Vertex AI keeps its SDK `v1beta1` default.
 UAG selects the SDK's `httpx` backend when it supplies its shared `httpx.Client`.

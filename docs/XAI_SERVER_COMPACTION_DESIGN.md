@@ -51,7 +51,7 @@ Changes made during review of #661 (they refine X3 and the fallbacks):
   `context_management.compact_threshold`. When to compact is the
   client's decision.
 - **The SDK already has it.** `xai_sdk` added context compaction in
-  1.13/1.15 (sources differ); UAG requires `xai-sdk>=1.17.0`, so every
+  1.13/1.15 (sources differ); UAG requires `xai-sdk>=1.21.0`, so every
   supported install has it:
   - `client.chat.compact_context(model=..., messages=...)` returns a
     `CompactContextResponse` (`id`, `dropped_message_count`, `usage`).
