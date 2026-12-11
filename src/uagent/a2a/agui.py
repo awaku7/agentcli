@@ -803,6 +803,10 @@ _RUNS_LOCK = threading.Lock()
 
 def register_run(run: AguiRun) -> AguiRun:
     with _RUNS_LOCK:
+        # A reused (finished) runId moves to the end: the registry's
+        # order is registration order, which both eviction and
+        # active_runs_by_thread rely on.
+        _RUNS.pop(run.run_id, None)
         _RUNS[run.run_id] = run
         while len(_RUNS) > _RUN_REGISTRY_MAX:
             # Only finished runs are evicted: dropping a run that is
@@ -824,6 +828,23 @@ def register_run(run: AguiRun) -> AguiRun:
 def get_run(run_id: str) -> AguiRun | None:
     with _RUNS_LOCK:
         return _RUNS.get(run_id)
+
+
+def active_runs_by_thread() -> dict[str, str]:
+    """threadId -> runId of the run still running on that thread.
+
+    A run counts until its terminal event (RUN_FINISHED / RUN_ERROR)
+    is in its buffer, queued runs included.  When one thread has more
+    than one such run, the most recently registered one wins.  Read
+    from the registry only; finished runs are irrelevant here, so the
+    registry's eviction of finished runs cannot hide a running one.
+    """
+    with _RUNS_LOCK:
+        active: dict[str, str] = {}
+        for run in _RUNS.values():  # registration order
+            if not run.finished:
+                active[run.thread_id] = run.run_id
+        return active
 
 
 # ---------------------------------------------------------------------------

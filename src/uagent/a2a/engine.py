@@ -375,6 +375,7 @@ def run_once_uag(
     user_text: str,
     task_id: str = "",
     history: list[dict[str, Any]] | None = None,
+    attachments: list[Any] | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any] | None]:
     """Run one uagent round-trip and return (assistant_message, error).
 
@@ -382,6 +383,8 @@ def run_once_uag(
     user/assistant message dicts, oldest first); they are placed after
     the initial messages and before the new user message so the round
     continues the conversation instead of starting over.
+    ``attachments`` are the AG-UI run's validated attachments
+    (:mod:`.agui_attachments`); they shape the new user message.
     """
     if not str(task_id or "").strip():
         raise ValueError("A2A task_id is required for tool execution scope")
@@ -570,7 +573,13 @@ def run_once_uag(
         _prompt_context = _consult_hook("UserPromptSubmit", user_text)
         if _prompt_context:
             _append_context_message(_prompt_context)
-        user_msg: dict[str, Any] = {"role": "user", "content": user_text}
+        user_msg: dict[str, Any]
+        if attachments:
+            from .agui_attachments import build_user_message
+
+            user_msg = build_user_message(user_text, list(attachments))
+        else:
+            user_msg = {"role": "user", "content": user_text}
         messages.append(user_msg)
         _capture_trusted_a2a_user_message(user_msg)
         try:
@@ -787,6 +796,7 @@ def run_once(
     user_text: str,
     task_id: str = "",
     history: list[dict[str, Any]] | None = None,
+    attachments: list[Any] | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any] | None]:
     with resolved_turn_context(
         entry_point="a2a",
@@ -806,7 +816,10 @@ def run_once(
         elif mode in ("uag", "uagent"):
             try:
                 result = run_once_uag(
-                    user_text=user_text, task_id=task_id, history=history
+                    user_text=user_text,
+                    task_id=task_id,
+                    history=history,
+                    attachments=attachments,
                 )
             except (SystemExit, ValueError, RuntimeError) as e:
                 result = (

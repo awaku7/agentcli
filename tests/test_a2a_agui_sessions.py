@@ -105,6 +105,10 @@ def test_list_sessions_shape_and_order(monkeypatch) -> None:
             "updatedAt": _ts(4),
             "turns": 1,
             "active": True,
+            # The task is IN_PROGRESS in the store, but no AG-UI run
+            # is registered for it: no run id to watch.
+            "activeRunId": None,
+            "title": None,
             "preview": "hello B",
         },
         {
@@ -113,6 +117,8 @@ def test_list_sessions_shape_and_order(monkeypatch) -> None:
             "updatedAt": _ts(2),
             "turns": 1,
             "active": False,
+            "activeRunId": None,
+            "title": None,
             # The first task's text even though that turn failed.
             "preview": "hello A",
         },
