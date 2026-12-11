@@ -403,6 +403,9 @@ def run_agent_worker(
     _had_active_session_id = False
     _private_callback_state = None
     _room_session_runtime = None
+    # The history message carrying this turn's natively routed PDFs; they
+    # are dropped from it when the turn ends (see below).
+    _turn_native_msg: dict[str, Any] | None = None
     # Bind the trusted startup profile for the entire Turn, including hooks,
     # tool loading checks and direct Computer Use dispatch.
     _web_execution_context_entered = False
@@ -1023,6 +1026,22 @@ def run_agent_worker(
             # accumulating large data_urls that cause API context overflow on subsequent turns.
             history_msg = dict(user_msg)
             history_msg.pop("attachments", None)
+            # Except the PDFs routed natively for this turn (e.g. to
+            # Claude): the model request is built from room.history, so
+            # they ride this turn's message and are dropped when the turn
+            # ends, not kept for later turns.
+            turn_pdfs = [
+                att
+                for att in user_msg.get("attachments") or []
+                if isinstance(att, dict)
+                and att.get("native") is not False
+                and att.get("data_url")
+                and att.get("pages")
+                and str(att.get("mime") or "").lower() == "application/pdf"
+            ]
+            if turn_pdfs:
+                history_msg["attachments"] = turn_pdfs
+                _turn_native_msg = history_msg
             room.history.append(history_msg)
             if not room.private_session:
                 _save_input_history(user_input)
@@ -1164,6 +1183,9 @@ def run_agent_worker(
             room.add_message({"role": "assistant", "content": msg})
 
     finally:
+        if _turn_native_msg is not None:
+            # This turn's native PDFs are not kept in the history.
+            _turn_native_msg.pop("attachments", None)
         if _web_execution_context_entered:
             try:
                 _web_execution_context.__exit__(None, None, None)
