@@ -127,8 +127,26 @@ models without vision). The native switch and size ceiling also apply to the
 GUI's llama.cpp video parts; a video they exclude is named by path. Documents, audio and video need an entry in
 `attachment_routing.ADAPTER_NATIVE_INPUTS` and llmcapa support (file / audio /
 video input, `document.input_mime_types`, `document.max_input_bytes`); an
-unknown model goes by path. The table lists only what an adapter already sends
-natively — Gemini / Vertex AI audio (up to 10 MB) so far. An attachment routed to
+unknown model goes by path. The table lists what an adapter sends natively:
+Gemini / Vertex AI audio (up to 10 MB), and Claude PDFs as base64 `document`
+blocks (`providers/llm_claude.py`, placed before the text; up to 24 MiB per file
+because Claude's request limit is platform-dependent and covers the whole
+request, and up to 100 pages, the limit below a 1M-token context). A PDF's pages
+are counted with pypdf (`attachment_routing.pdf_page_count`); a PDF whose pages
+cannot be counted (pypdf missing, damaged or encrypted) goes by path. AG-UI and
+the Web UI put the PDF's data URL on its attachment entry when it is routed
+natively, and the GUI adds entries for natively routed files
+(`attachment_routing.native_file_attachments`). Claude needs llmcapa to report
+file input for the model (the Anthropic catalog derives it from the official PDF
+support page). Claude's page and size limits cover the whole request, so the adapter
+budgets them across the outgoing conversation (100 pages, 24 MiB), newest PDFs
+first; an attachment entry carries its `pages`, and a PDF without a known page
+count or over the remaining budget is not sent as a document (its path is still
+in the text). The Web UI strips attachments from the history it keeps, so it keeps only this
+turn's natively routed PDFs on the turn's history message and drops them when the
+turn ends; later turns see the path only. In the GUI the PDF stays in the
+conversation history like an image does, so it is sent again on later turns while
+it fits the budget. An attachment routed to
 the path is marked `"native": False` in the message's `attachments`, and the
 Gemini adapter, which reads every attachment, skips it. The saved file and its
 path stay in every case.
