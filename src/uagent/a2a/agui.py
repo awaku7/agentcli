@@ -803,6 +803,10 @@ _RUNS_LOCK = threading.Lock()
 
 def register_run(run: AguiRun) -> AguiRun:
     with _RUNS_LOCK:
+        # A reused (finished) runId moves to the end: the registry's
+        # order is registration order, which both eviction and
+        # active_runs_by_thread rely on.
+        _RUNS.pop(run.run_id, None)
         _RUNS[run.run_id] = run
         while len(_RUNS) > _RUN_REGISTRY_MAX:
             # Only finished runs are evicted: dropping a run that is

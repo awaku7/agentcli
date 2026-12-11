@@ -262,3 +262,13 @@ def test_title_route_does_not_exist_with_the_gate_off(monkeypatch):
     assert client.post("/agui/sessions/A/title", json={"title": "x"}).status_code == (
         404
     )
+
+
+def test_a_reused_run_id_counts_as_the_latest_registration(empty_registry):
+    first = agui.register_run(AguiRun(run_id="r1", thread_id="T", task_id="x1"))
+    first.emit_run_finished(outcome="success")
+    agui.register_run(AguiRun(run_id="r2", thread_id="T", task_id="x2"))
+    agui.register_run(AguiRun(run_id="r1", thread_id="T", task_id="x3"))
+
+    assert agui.active_runs_by_thread() == {"T": "r1"}
+    assert list(agui._RUNS) == ["r2", "r1"]

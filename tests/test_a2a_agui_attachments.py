@@ -93,6 +93,24 @@ def test_parse_rejects_malformed_declarations(raw):
         att.parse_attachments(raw)
 
 
+def test_parse_accepts_one_attachment_at_the_exact_cap():
+    data = b"x" * att.MAX_TOTAL_BYTES
+
+    (item,) = att.parse_attachments(
+        [{"mediaType": "application/octet-stream", "data": _b64(data)}]
+    )
+
+    assert len(item.data) == att.MAX_TOTAL_BYTES
+
+
+def test_parse_rejects_one_attachment_just_over_the_cap():
+    data = b"x" * (att.MAX_TOTAL_BYTES + 1)
+    with pytest.raises(att.AttachmentError, match="total"):
+        att.parse_attachments(
+            [{"mediaType": "application/octet-stream", "data": _b64(data)}]
+        )
+
+
 def test_parse_caps_the_total_size():
     half = b"x" * (att.MAX_TOTAL_BYTES // 2 + 1)
     with pytest.raises(att.AttachmentError, match="total"):

@@ -127,8 +127,9 @@ def parse_attachments(raw: Any) -> list[Attachment]:
         data = entry.get("data")
         if not isinstance(data, str):
             raise AttachmentError("attachment data must be a base64 string")
-        # Reject an oversized body before decoding it.
-        if (len(data) // 4) * 3 > MAX_TOTAL_BYTES:
+        # Reject an oversized body before decoding it: longer than the
+        # base64 length of MAX_TOTAL_BYTES (padding included).
+        if len(data) > ((MAX_TOTAL_BYTES + 2) // 3) * 4:
             raise AttachmentError(
                 f"attachments may total at most {MAX_TOTAL_BYTES} bytes"
             )
