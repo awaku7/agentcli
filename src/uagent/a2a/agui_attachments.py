@@ -497,7 +497,12 @@ def build_user_message(
         # reads ``data_url``); otherwise no adapter may.
         native_file = False
         if provider is not None:
-            from ..attachment_routing import NATIVE, route_attachment
+            from ..attachment_routing import (
+                NATIVE,
+                needs_page_count,
+                pdf_page_count,
+                route_attachment,
+            )
 
             native_file = (
                 route_attachment(
@@ -506,6 +511,11 @@ def build_user_message(
                     provider=provider,
                     model=model,
                     settings=settings,
+                    page_count=(
+                        pdf_page_count(item.data)
+                        if needs_page_count(item.media_type)
+                        else None
+                    ),
                 )
                 == NATIVE
             )

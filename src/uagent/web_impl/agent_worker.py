@@ -765,23 +765,47 @@ def run_agent_worker(
                 # Shared routing (attachment_routing) for every attachment:
                 # one routed to the path is marked so no adapter sends it
                 # natively (the Gemini reader looks at every attachment).
-                from ..attachment_routing import NATIVE, route_attachment
+                from ..attachment_routing import (
+                    NATIVE,
+                    needs_page_count,
+                    pdf_page_count,
+                    route_attachment,
+                )
 
                 try:
                     file_size = os.path.getsize(path)
                 except OSError:
                     file_size = 0
                 if not is_image and mime and "/" in mime:
+                    # A PDF's pages are counted (an adapter may cap them);
+                    # its bytes become the data URL if it goes natively.
+                    pdf_bytes: bytes | None = None
+                    page_count: int | None = None
+                    if needs_page_count(mime) and file_size <= 32 * 1024 * 1024:
+                        try:
+                            with open(path, "rb") as handle:
+                                pdf_bytes = handle.read()
+                            page_count = pdf_page_count(pdf_bytes)
+                        except OSError:
+                            pdf_bytes = None
                     if (
                         route_attachment(
                             media_type=mime,
                             size=file_size,
                             provider=str(provider_name or ""),
                             model=str(depname or "") or None,
+                            page_count=page_count,
                         )
                         != NATIVE
                     ):
                         item["native"] = False
+                    elif pdf_bytes is not None and not item.get("data_url"):
+                        import base64
+
+                        item["data_url"] = (
+                            "data:application/pdf;base64,"
+                            + base64.b64encode(pdf_bytes).decode("ascii")
+                        )
                 if is_image:
                     # Shared routing (attachment_routing): an image goes as an
                     # image part only when the provider and model take it;

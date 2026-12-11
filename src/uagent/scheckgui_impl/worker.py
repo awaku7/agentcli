@@ -109,6 +109,23 @@ class ScheckWorker(QtCore.QObject):
         self._client = None
         self._depname = ""
 
+    def _attach_native_files(self, message, files, provider, use_responses_api):
+        """Add the files the shared routing sends natively (e.g. a PDF to
+        Claude) to the message's attachments; others stay named by path."""
+        try:
+            from ..attachment_routing import native_file_attachments
+
+            extra = native_file_attachments(
+                list(files or []),
+                provider=provider,
+                model=getattr(self, "_depname", None),
+                use_responses_api=use_responses_api,
+            )
+        except Exception:
+            return
+        if extra:
+            message["attachments"] = list(message.get("attachments") or []) + extra
+
     def _run_gui_turn(self, fn, *args, **kwargs):
         from .sub_agent_jobs import refresh_gui_job_owner
 
@@ -714,6 +731,7 @@ class ScheckWorker(QtCore.QObject):
                                 provider=prov,
                                 use_responses_api=use_responses_api,
                             )
+                            self._attach_native_files(m, files, prov, use_responses_api)
                             self.messages.append(m)
                             _log_gui_user_message(
                                 m, attachment_derived=attachment_derived
@@ -772,6 +790,7 @@ class ScheckWorker(QtCore.QObject):
                                 )
                         if text.strip():
                             m = {"role": "user", "content": text.strip()}
+                            self._attach_native_files(m, files, prov, use_responses_api)
                             self.messages.append(m)
                             _log_gui_user_message(
                                 m, attachment_derived=attachment_derived

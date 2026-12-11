@@ -63,6 +63,9 @@ class NativeInput:
 
     media_types: frozenset[str]
     max_bytes: int = 0  # 0 = no adapter-side limit
+    # PDF page limit (0 = none). The page count must be known: a PDF
+    # whose pages cannot be counted goes by path.
+    max_pages: int = 0
 
     def accepts(self, media_type: str) -> bool:
         if media_type in self.media_types:
@@ -77,10 +80,42 @@ class NativeInput:
 # Vertex AI adapter turns audio attachments into inline parts
 # (providers/llm_gemini.py, files read from disk up to 10 MB).
 _GEMINI_AUDIO = NativeInput(media_types=frozenset({"audio/*"}), max_bytes=10_000_000)
+# Claude: PDF as a base64 ``document`` block (providers/llm_claude.py).
+# The request limit is platform-dependent (128 MB on the first-party API)
+# and applies to the whole request, so one file is capped well below it
+# (24 MiB, about 32 MB as base64); the page limit is 600, or 100 below a
+# 1M-token context, so the lower one is used for every model.
+_CLAUDE_PDF = NativeInput(
+    media_types=frozenset({"application/pdf"}),
+    max_bytes=24 * 1024 * 1024,
+    max_pages=100,
+)
 ADAPTER_NATIVE_INPUTS: dict[str, dict[str, NativeInput]] = {
     "gemini": {"audio": _GEMINI_AUDIO},
     "vertexai": {"audio": _GEMINI_AUDIO},
+    "claude": {"document": _CLAUDE_PDF},
 }
+
+
+def pdf_page_count(data: bytes) -> int | None:
+    """Pages of a PDF, or None when it cannot be read (pypdf missing,
+    damaged or encrypted file).  Callers pass this to
+    :func:`route_attachment` for PDFs."""
+    try:
+        import io
+
+        from pypdf import PdfReader
+
+        reader = PdfReader(io.BytesIO(data))
+        if reader.is_encrypted:
+            return None
+        return len(reader.pages)
+    except Exception:
+        return None
+
+
+def needs_page_count(media_type: str) -> bool:
+    return (media_type or "").strip().lower() == "application/pdf"
 
 
 def media_kind(media_type: str) -> str:
@@ -139,6 +174,7 @@ def route_attachment(
     use_responses_api: bool | None = None,
     settings: AttachmentSettings | None = None,
     table: Mapping[str, Mapping[str, NativeInput]] | None = None,
+    page_count: int | None = None,
 ) -> str:
     """``NATIVE`` or ``PATH`` for one attachment (see the module docstring)."""
     settings = settings or attachment_settings()
@@ -169,6 +205,73 @@ def route_attachment(
         return PATH
     if entry.max_bytes and size > entry.max_bytes:
         return PATH
+    if entry.max_pages and (page_count is None or page_count > entry.max_pages):
+        return PATH
     if _model_supports(kind, mt, size, model, prov) is not True:
         return PATH
     return NATIVE
+
+
+def native_file_attachments(
+    paths: list[str],
+    *,
+    provider: str,
+    model: str | None = None,
+    use_responses_api: bool | None = None,
+    settings: AttachmentSettings | None = None,
+) -> list[dict[str, Any]]:
+    """Message ``attachments`` entries for local files routed natively.
+
+    For entry points that name files by path (the GUI): each file the
+    routing sends natively gets ``{type, mime, name, saved_path}`` and, for
+    a PDF, its ``data_url``. Files routed to the path get nothing here; the
+    caller already names them in the text.
+    """
+    import base64
+    import mimetypes
+    import os
+
+    settings = settings or attachment_settings()
+    entries: list[dict[str, Any]] = []
+    for path in paths or []:
+        if not isinstance(path, str) or not os.path.isfile(path):
+            continue
+        media_type = (mimetypes.guess_type(path)[0] or "").lower()
+        kind = media_kind(media_type)
+        if kind not in (KIND_DOCUMENT, KIND_AUDIO, KIND_VIDEO):
+            continue
+        size = os.path.getsize(path)
+        data: bytes | None = None
+        pages: int | None = None
+        if needs_page_count(media_type) and size <= 32 * 1024 * 1024:
+            try:
+                with open(path, "rb") as handle:
+                    data = handle.read()
+            except OSError:
+                continue
+            pages = pdf_page_count(data)
+        if (
+            route_attachment(
+                media_type=media_type,
+                size=size,
+                provider=provider,
+                model=model,
+                use_responses_api=use_responses_api,
+                settings=settings,
+                page_count=pages,
+            )
+            != NATIVE
+        ):
+            continue
+        entry: dict[str, Any] = {
+            "type": "file",
+            "mime": media_type,
+            "name": os.path.basename(path),
+            "saved_path": path,
+        }
+        if data is not None:
+            entry["data_url"] = f"data:{media_type};base64," + base64.b64encode(
+                data
+            ).decode("ascii")
+        entries.append(entry)
+    return entries

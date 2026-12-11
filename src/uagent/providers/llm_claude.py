@@ -743,6 +743,38 @@ def _claude_rejects_sampling_params(model_name: str) -> bool:
     return fam == "fable" or (major is not None and major >= 5)
 
 
+def _attachment_document_blocks(message: dict[str, Any]) -> list[dict[str, Any]]:
+    """``document`` blocks for the message's natively routed PDF attachments.
+
+    An attachment qualifies when it is a PDF (``mime``) with a base64
+    ``data_url`` and the routing did not mark it ``"native": False``
+    (attachment_routing.route_attachment); anything else stays text.
+    """
+    blocks: list[dict[str, Any]] = []
+    for att in message.get("attachments") or []:
+        if not isinstance(att, dict) or att.get("native") is False:
+            continue
+        if str(att.get("mime") or "").strip().lower() != "application/pdf":
+            continue
+        data_url = att.get("data_url")
+        if not isinstance(data_url, str) or not data_url.startswith("data:"):
+            continue
+        header, _, data = data_url.partition(",")
+        if ";base64" not in header or not data:
+            continue
+        blocks.append(
+            {
+                "type": "document",
+                "source": {
+                    "type": "base64",
+                    "media_type": "application/pdf",
+                    "data": data,
+                },
+            }
+        )
+    return blocks
+
+
 def claude_chat_with_tools(
     client: Any,
     model_name: str,
@@ -838,6 +870,10 @@ def claude_chat_with_tools(
 
         if role == "user":
             new_role = "user"
+            # PDFs the shared attachment routing sends natively ride the
+            # message's ``attachments`` with a data URL; Claude takes them
+            # as document blocks, placed before the text.
+            new_content_blocks.extend(_attachment_document_blocks(m))
             if isinstance(content, str):
                 new_content_blocks.append({"type": "text", "text": content})
             elif isinstance(content, list):

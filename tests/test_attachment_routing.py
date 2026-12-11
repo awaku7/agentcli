@@ -140,12 +140,14 @@ def test_the_adapter_size_limit_applies(capability):
     assert _route("application/pdf", size=11, table=_table(10)) == routing.PATH
 
 
-def test_the_shipped_table_lists_only_what_adapters_already_send():
-    # Step 1 of #680 adds no new native delivery: the table records the
-    # Gemini / Vertex AI audio parts that adapter already builds.
-    assert set(routing.ADAPTER_NATIVE_INPUTS) == {"gemini", "vertexai"}
-    for kinds in routing.ADAPTER_NATIVE_INPUTS.values():
-        assert set(kinds) == {"audio"}
+def test_the_shipped_table():
+    # Gemini / Vertex AI audio (built by that adapter already) and Claude
+    # PDF documents (#680 step 3).
+    table = routing.ADAPTER_NATIVE_INPUTS
+    assert set(table) == {"gemini", "vertexai", "claude"}
+    assert set(table["gemini"]) == set(table["vertexai"]) == {"audio"}
+    assert set(table["claude"]) == {"document"}
+    assert table["claude"]["document"].media_types == frozenset({"application/pdf"})
 
 
 def test_wildcard_media_types_match_their_major_type():
@@ -165,3 +167,81 @@ def test_gemini_audio_follows_llmcapa(capability):
 
     capability["cap"] = None
     assert _route("audio/wav", provider="gemini") == routing.PATH
+
+
+# --- Claude PDF (#680 step 3) --------------------------------------------
+
+
+def _pdf(pages=1):
+    import io
+
+    pypdf = pytest.importorskip("pypdf")
+    writer = pypdf.PdfWriter()
+    for _ in range(pages):
+        writer.add_blank_page(width=72, height=72)
+    buffer = io.BytesIO()
+    writer.write(buffer)
+    return buffer.getvalue()
+
+
+def test_pdf_page_count():
+    assert routing.pdf_page_count(_pdf(3)) == 3
+    assert routing.pdf_page_count(b"not a pdf") is None
+
+
+def test_claude_takes_pdfs_natively_within_its_limits(capability):
+    capability["cap"] = _cap()
+    pdf = "application/pdf"
+
+    assert _route(pdf, page_count=10) == routing.NATIVE
+    # Pages unknown, over the limit, or the file over the adapter cap.
+    assert _route(pdf, page_count=None) == routing.PATH
+    assert _route(pdf, page_count=101) == routing.PATH
+    assert _route(pdf, page_count=1, size=24 * 1024 * 1024 + 1) == routing.PATH
+    # Only PDFs; other providers have no document entry.
+    assert _route("application/msword", page_count=1) == routing.PATH
+    assert _route(pdf, provider="openai", page_count=1) == routing.PATH
+
+
+def test_claude_pdfs_follow_llmcapa(capability):
+    capability["cap"] = _cap(file_input=False)
+    assert _route("application/pdf", page_count=1) == routing.PATH
+
+    capability["cap"] = None
+    assert _route("application/pdf", page_count=1) == routing.PATH
+
+
+def test_native_file_attachments_carry_a_pdf_data_url(capability, tmp_path):
+    import base64
+
+    capability["cap"] = _cap()
+    pdf = tmp_path / "r.pdf"
+    pdf.write_bytes(_pdf(2))
+    other = tmp_path / "notes.txt"
+    other.write_text("x")
+
+    entries = routing.native_file_attachments(
+        [str(pdf), str(other), str(tmp_path / "missing.pdf")],
+        provider="claude",
+        model="claude-opus-5-5",
+        settings=AUTO,
+    )
+
+    (entry,) = entries
+    assert entry["mime"] == "application/pdf"
+    assert entry["saved_path"] == str(pdf)
+    assert entry["data_url"] == "data:application/pdf;base64," + (
+        base64.b64encode(pdf.read_bytes()).decode()
+    )
+
+
+def test_native_file_attachments_skip_files_routed_to_the_path(capability, tmp_path):
+    capability["cap"] = _cap()
+    pdf = tmp_path / "r.pdf"
+    pdf.write_bytes(_pdf(1))
+
+    assert (
+        routing.native_file_attachments([str(pdf)], provider="claude", settings=OFF)
+        == []
+    )
+    assert routing.native_file_attachments([str(pdf)], provider="openai") == []

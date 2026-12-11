@@ -979,3 +979,27 @@ def test_an_audio_file_names_the_transcription_tool(tmp_path):
     content = att.build_user_message("", items)["content"]
 
     assert "audio_transcribe on the path above" in content
+
+
+def test_a_pdf_for_claude_is_routed_with_its_page_count(monkeypatch):
+    import io
+
+    pypdf = pytest.importorskip("pypdf")
+    from uagent import attachment_routing
+
+    writer = pypdf.PdfWriter()
+    writer.add_blank_page(width=72, height=72)
+    buffer = io.BytesIO()
+    writer.write(buffer)
+    pdf = buffer.getvalue()
+    monkeypatch.setattr(attachment_routing, "_model_supports", lambda *a: True)
+    items = att.parse_attachments(
+        [{"name": "r.pdf", "mediaType": "application/pdf", "data": _b64(pdf)}]
+    )
+
+    (entry,) = att.build_user_message(
+        "summarize", items, provider="claude", model="claude-opus-5-5"
+    )["attachments"]
+
+    assert entry["data_url"] == "data:application/pdf;base64," + _b64(pdf)
+    assert "native" not in entry
