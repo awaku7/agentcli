@@ -92,7 +92,7 @@ deadline before the child handles the interrupt.
 Uploads are saved under `<room base>/.uagent_web_uploads/<room>/`. With the
 Sandbox on, the Room's tools only see its isolated workspace and accept only
 workspace-relative paths, so before a turn runs its uploads are copied into the
-workspace as `attachments/<saved name>` through the manager's trusted
+workspace as `attachments/<saved name>` (a name over 150 characters is shortened, keeping its head, a hash and its extension) through the manager's trusted
 `stage_files` (`web_impl/upload_staging.py`; the parent stages before handing the
 turn to a child worker, an in-process run stages after binding its scope). The
 message then names the workspace path instead of the host path. Attachment

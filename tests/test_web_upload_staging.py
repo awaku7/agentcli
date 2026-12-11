@@ -148,3 +148,30 @@ def test_room_upload_dir_matches_the_upload_route(tmp_path):
     assert staging.room_upload_dir(room) == (
         tmp_path / staging.WEB_UPLOAD_DIR_NAME / "a_b_c"
     )
+
+
+def test_a_long_saved_name_is_staged_under_a_shorter_name(tmp_path):
+    long_name = "20261211_123456_789012_" + "a" * 184 + ".pdf"
+    other = "20261211_123456_789012_" + "a" * 183 + "b.pdf"
+    path = _upload(tmp_path, long_name)
+    path_other = _upload(tmp_path, other)
+    manager = _Manager()
+
+    result = staging.stage_room_uploads(
+        [{"saved_path": path}, {"saved_path": path_other}],
+        room=_room(tmp_path),
+        manager=manager,
+        scope="s",
+    )
+
+    first, second = (item["workspace_path"] for item in result)
+    assert first != second
+    for rel in (first, second):
+        name = rel.split("/", 1)[1]
+        assert len(name) <= 150
+        assert name.endswith(".pdf")
+    assert [src for _rel, src in manager.calls[0][1]] == [path, path_other]
+
+
+def test_short_names_are_kept_as_they_are():
+    assert staging.workspace_name("20261211_a.png") == "20261211_a.png"

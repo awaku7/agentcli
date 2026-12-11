@@ -17,6 +17,7 @@ is left as it was (and never copied into the sandbox).
 
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 import stat
@@ -25,7 +26,10 @@ from typing import Any
 
 WEB_UPLOAD_DIR_NAME = ".uagent_web_uploads"
 WORKSPACE_DIR_NAME = "attachments"
-_SAFE_FILE_RE = re.compile(r"^[A-Za-z0-9._-]{1,200}$")
+# The upload route reduces names to these characters; it imposes no
+# length limit, so any length the filesystem accepted is fine here.
+_SAFE_FILE_RE = re.compile(r"^[A-Za-z0-9._-]+$")
+_WORKSPACE_NAME_MAX = 150
 _UNSAFE_ROOM_CHARS = re.compile(r"[^A-Za-z0-9._-]+")
 
 
@@ -55,6 +59,21 @@ def _host_upload(item: dict[str, Any], upload_dir: Path) -> Path | None:
     return candidate
 
 
+def workspace_name(saved_name: str) -> str:
+    """The workspace file name for a saved upload (long names shortened).
+
+    A long name keeps its head and its extension around a short hash of
+    the full name, so different long names never collide.
+    """
+    if len(saved_name) <= _WORKSPACE_NAME_MAX:
+        return saved_name
+    digest = hashlib.sha256(saved_name.encode("utf-8")).hexdigest()[:12]
+    stem, dot, suffix = saved_name.rpartition(".")
+    extension = f".{suffix}" if dot and stem and len(suffix) <= 16 else ""
+    head = saved_name[: _WORKSPACE_NAME_MAX - len(extension) - len(digest) - 1]
+    return f"{head}_{digest}{extension}"
+
+
 def stage_room_uploads(
     attachments: list[Any] | None, *, room: Any, manager: Any, scope: Any
 ) -> list[Any] | None:
@@ -82,7 +101,7 @@ def stage_room_uploads(
         if host is None:
             staged.append(item)
             continue
-        relative = f"{WORKSPACE_DIR_NAME}/{host.name}"
+        relative = f"{WORKSPACE_DIR_NAME}/{workspace_name(host.name)}"
         pairs.append((relative, host))
         pending.append((len(staged), relative))
         staged.append(dict(item))
