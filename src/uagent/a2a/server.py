@@ -68,6 +68,7 @@ from .agui_attachments import (
     public_metadata as _agui_public_attachment_metadata,
     discard_namespace as _agui_discard_namespace,
     discard_uploads as _agui_discard_uploads,
+    is_valid_media_type as _agui_is_valid_media_type,
     save_attachments as _agui_save_attachments,
     stored_metadata as _agui_attachment_metadata,
     sweep_orphan_uploads as _agui_sweep_orphan_uploads,
@@ -184,6 +185,25 @@ def _stored_attachment_metadata(stored: Any) -> list[dict[str, Any]]:
     if not isinstance(items, list):
         return []
     return [item for item in items if isinstance(item, dict)]
+
+
+def _read_file_bytes(path: str) -> bytes:
+    with open(path, "rb") as handle:
+        return handle.read()
+
+
+def _content_disposition(name: str) -> str:
+    """``attachment`` with an ASCII fallback and the RFC 5987 UTF-8 name."""
+    from urllib.parse import quote
+
+    ascii_name = (
+        "".join(ch if 32 <= ord(ch) < 127 and ch not in '"\\' else "_" for ch in name)
+        or "attachment"
+    )
+    return (
+        f'attachment; filename="{ascii_name}"; '
+        f"filename*=UTF-8''{quote(name, safe='')}"
+    )
 
 
 def _agui_attachment_note(stored: Any) -> str:
@@ -2558,6 +2578,74 @@ def build_app(
                     }
                 )
             return {"sessions": sessions, "nextPageToken": next_token}
+
+        @app.get(
+            "/agui/sessions/{thread_id:path}/messages/{task_id}/attachments/{index}"
+        )
+        async def agui_session_attachment(
+            thread_id: str,
+            task_id: str,
+            index: str,
+            _auth: Any = Depends(require_bearer_auth),
+        ):
+            # One saved attachment of one turn, by its position in that
+            # turn's ``attachments`` list (0-based).  The bytes are the
+            # copy saved at run start; once the turn's files are swept
+            # (session deleted, retention) they are gone: 404.
+            # ASCII digits only: str.isdigit() also accepts "²".
+            if not (index.isascii() and index.isdigit()) or len(index) > 3:
+                raise A2AHttpError(
+                    status_code=400,
+                    code="INVALID_ARGUMENT",
+                    message="index must be a non-negative integer",
+                )
+            rec = await asyncio.to_thread(store.get, task_id)
+            stored = rec.input_message if rec is not None else None
+            if not isinstance(stored, dict) or stored.get("contextId") != thread_id:
+                raise A2AHttpError(
+                    status_code=404, code="NOT_FOUND", message="Turn not found"
+                )
+            items = _stored_attachment_metadata(stored)
+            position = int(index)
+            if position >= len(items):
+                raise A2AHttpError(
+                    status_code=404, code="NOT_FOUND", message="Attachment not found"
+                )
+            item = items[position]
+            located = await asyncio.to_thread(
+                _agui_workspace_files,
+                [item],
+                _agui_upload_base(os.getcwd(), store),
+            )
+            if not located:
+                raise A2AHttpError(
+                    status_code=404,
+                    code="NOT_FOUND",
+                    message="the attachment file is no longer available",
+                )
+            try:
+                data = await asyncio.to_thread(_read_file_bytes, located[0][1])
+            except OSError:
+                raise A2AHttpError(
+                    status_code=404,
+                    code="NOT_FOUND",
+                    message="the attachment file is no longer available",
+                ) from None
+            # Stored before the ASCII rule? Never put it in a header.
+            media_type = item.get("mediaType")
+            if not _agui_is_valid_media_type(media_type):
+                media_type = "application/octet-stream"
+            name = str(item.get("name") or f"attachment-{position + 1}")
+            return Response(
+                content=data,
+                media_type=media_type,
+                headers={
+                    # Always a download, never rendered on this origin.
+                    "Content-Disposition": _content_disposition(name),
+                    "X-Content-Type-Options": "nosniff",
+                    "Cache-Control": "private, no-store",
+                },
+            )
 
         @app.get("/agui/sessions/{thread_id:path}/messages")
         async def agui_session_messages(

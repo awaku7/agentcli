@@ -56,7 +56,8 @@ ORPHAN_MIN_AGE_SECONDS = 600.0
 _TASK_DIR_RE = re.compile(r"^[A-Za-z0-9-]{1,64}$")
 _UNSAFE_NAME_CHARS = re.compile(r"[^A-Za-z0-9._-]+")
 
-_MEDIA_TYPE_RE = re.compile(r"^[A-Za-z0-9][\w.+-]*/[A-Za-z0-9][\w.+-]*$")
+# ASCII only: the media type becomes a Content-Type header on download.
+_MEDIA_TYPE_RE = re.compile(r"^[A-Za-z0-9][\w.+-]*/[A-Za-z0-9][\w.+-]*$", re.ASCII)
 _TEXT_MEDIA_TYPES = frozenset(
     {
         "application/json",
@@ -172,6 +173,14 @@ def parse_attachments(raw: Any) -> list[Attachment]:
             )
         items.append(Attachment(name=name, media_type=media_type, data=decoded))
     return items
+
+
+def is_valid_media_type(value: Any) -> bool:
+    return (
+        isinstance(value, str)
+        and len(value) <= MEDIA_TYPE_MAX_CHARS
+        and bool(_MEDIA_TYPE_RE.match(value))
+    )
 
 
 def upload_root(workdir: str | os.PathLike[str]) -> Path:

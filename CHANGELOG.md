@@ -6,6 +6,7 @@
 
 ### Added
 
+- AG-UI: `GET /agui/sessions/{threadId}/messages/{taskId}/attachments/{n}` downloads a past turn's saved attachment (always as a download, with the stored media type), so a client can show attachments from the history.
 - AG-UI: attachments are saved under the server's working directory (`.uagent_agui_uploads/<store namespace>/<taskId>/`, one namespace per task store so listeners sharing a working directory stay apart) and copied into each turn's isolated tool workspace (`attachments/<taskId>/…`); the model is given that path, so PDFs, Office files, archives and other files can be processed with the sandbox tools; the message names `document_extract` for PDF/Office/EML/RTF and `archive_ops` for zip. The files go when their session is deleted or swept by retention.
 - AG-UI: `POST /agui/run` accepts `attachments` (`[{name?, mediaType, data}]`, base64; at most 8 and 10 MiB in total). Images reach the model as image input and text files are also inlined. The task record stores only name, type, size and saved path; later turns and the session history keep that record.
 - AG-UI: the session list gains `activeRunId` (the run still running on the thread, or `null`) and `title`, and `POST /agui/sessions/{threadId}/title` sets or clears a session's title (at most 200 characters), stored in both task stores.
