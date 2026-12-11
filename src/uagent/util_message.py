@@ -180,7 +180,9 @@ def _format_skill_system_content(
     if allowed_tools is None:
         allowed_tools = (skill or {}).get("allowed_tools")
     if allowed_tools is not None:
-        header_parts.append(f"allowed-tools={allowed_tools}")
+        from .tools.agent_skills_shared import format_allowed_tools
+
+        header_parts.append(f"allowed-tools={format_allowed_tools(allowed_tools)}")
 
     # Bind the message to the exact hooks definition being activated:
     # re-derivation from this message (e.g. in a Web worker process)

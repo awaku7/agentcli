@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import json
-import re
 from typing import Any
 
 from .i18n_helper import make_tool_translator
@@ -91,6 +90,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
     # skill execution ends, and register any frontmatter hooks it declares
     # with the hooks engine for as long as the skill stays active.
     skill_info: dict[str, Any] = {}
+    ignored_tools: list[str] = []
     try:
         from .skill_history import register_active_skill
 
@@ -104,17 +104,21 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
 
         # Load every tool explicitly declared by the skill.  This is needed
         # for direct LLM calls to skills_load; the :skills command only
-        # preloads the core skill-management tools.
-        if isinstance(allowed_tools, str):
-            from ._tool_load_util import enable_single_tool
+        # preloads the core skill-management tools.  The declaration may be
+        # a string or a list, and Claude Code tool names are mapped
+        # (parse_allowed_tools).
+        from ._tool_load_util import enable_single_tool
+        from .agent_skills_shared import parse_allowed_tools
 
-            management_tools = {"tool_catalog", "tool_load", "unload_tool"}
-            for tool_name in re.split(r"[\s,]+", allowed_tools.strip()):
-                if tool_name and tool_name not in management_tools:
-                    try:
-                        enable_single_tool(tool_name)
-                    except Exception:
-                        pass
+        parsed_tools = parse_allowed_tools(allowed_tools)
+        ignored_tools = list(parsed_tools.unmapped)
+        management_tools = {"tool_catalog", "tool_load", "unload_tool"}
+        for tool_name in parsed_tools.names:
+            if tool_name not in management_tools:
+                try:
+                    enable_single_tool(tool_name)
+                except Exception:
+                    pass
     except Exception:
         # Loading a skill must remain usable even if optional pinning/loading fails.
         pass
@@ -128,6 +132,9 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
         # Events whose hooks were actually registered (empty when the
         # definition was invalid and the skill loaded without hooks).
         out["hooks_registered"] = skill_info.get("hook_events") or []
+    if ignored_tools:
+        # Claude Code tools in allowed-tools that uag has no counterpart for.
+        out["allowed_tools_ignored"] = ignored_tools
     return json.dumps(out, ensure_ascii=False, indent=2)
 
 

@@ -6,7 +6,8 @@
     "skill.warn.rewrite_failed": "[{label} تحذير] فشل إعادة كتابة السجل الحالي: {error}",
     "skill.clear_log_compat": " (تم مسح {removed} من رسائل skill)",
     "skill.hooks_registered": "[المهارات] سجّلت {name} خطافات ({events})",
-    "skill.hooks_invalid": "[المهارات] يتم تجاهل تعريف الخطافات غير الصالح للمهارة {name}."
+    "skill.hooks_invalid": "[المهارات] يتم تجاهل تعريف الخطافات غير الصالح للمهارة {name}.",
+    "skill.err.ambiguous_name": "توجد عدة مهارات نشطة باسم {name}؛ مرّر مسار مجلد المهارة بدلًا من ذلك: {paths}"
   },
   "bn": {
     "skill.prefix": "[দক্ষতা]",
@@ -15,7 +16,8 @@
     "skill.warn.rewrite_failed": "[{label} সতর্কতা] বর্তমান লগ পুনরায় লিখতে ব্যর্থ: {error}",
     "skill.clear_log_compat": " ({removed}টি skill বার্তা মুছে ফেলা হয়েছে)",
     "skill.hooks_registered": "[স্কিল] {name} হুক নিবন্ধন করেছে ({events})",
-    "skill.hooks_invalid": "[স্কিল] {name} স্কিলের অবৈধ হুক সংজ্ঞা উপেক্ষা করা হচ্ছে।"
+    "skill.hooks_invalid": "[স্কিল] {name} স্কিলের অবৈধ হুক সংজ্ঞা উপেক্ষা করা হচ্ছে।",
+    "skill.err.ambiguous_name": "{name} নামে একাধিক সক্রিয় স্কিল আছে; এর বদলে স্কিল ডিরেক্টরির পথ দিন: {paths}"
   },
   "cs": {
     "skill.prefix": "[DOVEDNOST]",
@@ -24,7 +26,8 @@
     "skill.warn.rewrite_failed": "[{label} varování] Nepodařilo se přepsat aktuální log: {error}",
     "skill.clear_log_compat": " (Vymazáno {removed} zpráv skill)",
     "skill.hooks_registered": "[skills] {name} zaregistroval hooky ({events})",
-    "skill.hooks_invalid": "[skills] Neplatná definice hooků dovednosti {name} se ignoruje."
+    "skill.hooks_invalid": "[skills] Neplatná definice hooků dovednosti {name} se ignoruje.",
+    "skill.err.ambiguous_name": "Aktivních dovedností s názvem {name} je více; zadejte místo toho cestu k adresáři dovednosti: {paths}"
   },
   "da": {
     "skill.prefix": "[SKILL] ",
@@ -33,7 +36,8 @@
     "skill.warn.rewrite_failed": "[{label} advarsel] Kunne ikke omskrive den aktuelle log: {error}",
     "skill.clear_log_compat": " (Ryddede {removed} skill-meddelelser)",
     "skill.hooks_registered": "[skills] {name} registrerede hooks ({events})",
-    "skill.hooks_invalid": "[skills] Den ugyldige hooks-definition for færdigheden {name} ignoreres."
+    "skill.hooks_invalid": "[skills] Den ugyldige hooks-definition for færdigheden {name} ignoreres.",
+    "skill.err.ambiguous_name": "Flere aktive skills hedder {name}; angiv i stedet stien til skill-mappen: {paths}"
   },
   "de": {
     "skill.prefix": "[FÄHIGKEIT]",
@@ -42,7 +46,8 @@
     "skill.warn.rewrite_failed": "[{label} Warnung] Aktuelles Log konnte nicht neu geschrieben werden: {error}",
     "skill.clear_log_compat": " ({removed} Skill-Nachrichten gelöscht)",
     "skill.hooks_registered": "[Skills] {name} hat Hooks registriert ({events})",
-    "skill.hooks_invalid": "[Skills] Die ungültige Hook-Definition des Skills {name} wird ignoriert."
+    "skill.hooks_invalid": "[Skills] Die ungültige Hook-Definition des Skills {name} wird ignoriert.",
+    "skill.err.ambiguous_name": "Mehrere aktive Skills heißen {name}; gib stattdessen den Pfad des Skill-Verzeichnisses an: {paths}"
   },
   "el": {
     "skill.prefix": "[ΕΠΙΔΕΞΙΟΤΗΤΑ]",
@@ -51,7 +56,8 @@
     "skill.warn.rewrite_failed": "[{label} προειδοποίηση] Αποτυχία επανεγγραφής του τρέχοντος log: {error}",
     "skill.clear_log_compat": " (Διαγράφηκαν {removed} μηνύματα skill)",
     "skill.hooks_registered": "[skills] το {name} κατέγραψε hooks ({events})",
-    "skill.hooks_invalid": "[skills] Ο μη έγκυρος ορισμός hooks της δεξιότητας {name} αγνοείται."
+    "skill.hooks_invalid": "[skills] Ο μη έγκυρος ορισμός hooks της δεξιότητας {name} αγνοείται.",
+    "skill.err.ambiguous_name": "Πολλές ενεργές δεξιότητες ονομάζονται {name}· δώσε αντί γι' αυτό τη διαδρομή του καταλόγου της δεξιότητας: {paths}"
   },
   "es": {
     "skill.prefix": "[HABILIDAD]",
@@ -60,7 +66,8 @@
     "skill.warn.rewrite_failed": "[{label} aviso] No se pudo reescribir el registro actual: {error}",
     "skill.clear_log_compat": " (Se borraron {removed} mensajes de skill)",
     "skill.hooks_registered": "[skills] {name} registró hooks ({events})",
-    "skill.hooks_invalid": "[skills] Se ignora la definición de hooks no válida de la skill {name}."
+    "skill.hooks_invalid": "[skills] Se ignora la definición de hooks no válida de la skill {name}.",
+    "skill.err.ambiguous_name": "Hay varias skills activas llamadas {name}; indica en su lugar la ruta del directorio de la skill: {paths}"
   },
   "fa": {
     "skill.prefix": "[مهارت]",
@@ -69,7 +76,8 @@
     "skill.warn.rewrite_failed": "[{label} هشدار] بازنویسی گزارش فعلی ناموفق بود: {error}",
     "skill.clear_log_compat": " ({removed} پیام skill پاک شد)",
     "skill.hooks_registered": "[مهارت‌ها] {name} هوک‌ها را ثبت کرد ({events})",
-    "skill.hooks_invalid": "[مهارت‌ها] تعریف نامعتبر هوک‌های مهارت {name} نادیده گرفته می‌شود."
+    "skill.hooks_invalid": "[مهارت‌ها] تعریف نامعتبر هوک‌های مهارت {name} نادیده گرفته می‌شود.",
+    "skill.err.ambiguous_name": "چند مهارت فعال با نام {name} وجود دارد؛ به‌جای آن مسیر پوشه مهارت را بدهید: {paths}"
   },
   "fi": {
     "skill.prefix": "[TAITO]",
@@ -78,7 +86,8 @@
     "skill.warn.rewrite_failed": "[{label} varoitus] Nykyisen lokin uudelleenkirjoitus epäonnistui: {error}",
     "skill.clear_log_compat": " (Tyhjennettiin {removed} skill-viestiä)",
     "skill.hooks_registered": "[skills] {name} rekisteröi hookit ({events})",
-    "skill.hooks_invalid": "[skills] Taidon {name} virheellinen hooks-määritelmä ohitetaan."
+    "skill.hooks_invalid": "[skills] Taidon {name} virheellinen hooks-määritelmä ohitetaan.",
+    "skill.err.ambiguous_name": "Useamman aktiivisen taidon nimi on {name}; anna sen sijaan taidon hakemiston polku: {paths}"
   },
   "fil": {
     "skill.prefix": "[SKILL] ",
@@ -87,7 +96,8 @@
     "skill.warn.rewrite_failed": "[{label} babala] Nabigong muling isulat ang kasalukuyang log: {error}",
     "skill.clear_log_compat": " (Na-clear ang {removed} skill messages)",
     "skill.hooks_registered": "[skills] nagrehistro ng hooks ang {name} ({events})",
-    "skill.hooks_invalid": "[skills] Binabalewala ang di-wastong kahulugan ng hooks ng skill na {name}."
+    "skill.hooks_invalid": "[skills] Binabalewala ang di-wastong kahulugan ng hooks ng skill na {name}.",
+    "skill.err.ambiguous_name": "Maraming aktibong skill ang may pangalang {name}; ibigay na lang ang path ng directory ng skill: {paths}"
   },
   "fr": {
     "skill.prefix": "[COMPÉTENCE]",
@@ -96,7 +106,8 @@
     "skill.warn.rewrite_failed": "[{label} avertissement] Échec de la réécriture du journal courant : {error}",
     "skill.clear_log_compat": " ({removed} messages de skill effacés)",
     "skill.hooks_registered": "[skills] {name} a enregistré des hooks ({events})",
-    "skill.hooks_invalid": "[skills] La définition de hooks non valide de la skill {name} est ignorée."
+    "skill.hooks_invalid": "[skills] La définition de hooks non valide de la skill {name} est ignorée.",
+    "skill.err.ambiguous_name": "Plusieurs skills actives s’appellent {name} ; indiquez plutôt le chemin du répertoire de la skill : {paths}"
   },
   "he": {
     "skill.prefix": "[מְיוּמָנוּת]",
@@ -105,7 +116,8 @@
     "skill.warn.rewrite_failed": "[{label} אזהרה] כתיבת הלוג הנוכחי מחדש נכשלה: {error}",
     "skill.clear_log_compat": " (נוקו {removed} הודעות skill)",
     "skill.hooks_registered": "[skills] {name} רשם hooks ({events})",
-    "skill.hooks_invalid": "[skills] מתעלמים מהגדרת ה-hooks הלא תקינה של הסקיל {name}."
+    "skill.hooks_invalid": "[skills] מתעלמים מהגדרת ה-hooks הלא תקינה של הסקיל {name}.",
+    "skill.err.ambiguous_name": "יש כמה מיומנויות פעילות בשם {name}; העבירו במקום זאת את נתיב תיקיית המיומנות: {paths}"
   },
   "hi": {
     "skill.prefix": "[कौशल]",
@@ -114,7 +126,8 @@
     "skill.warn.rewrite_failed": "[{label} चेतावनी] वर्तमान लॉग फिर से लिखने में विफल: {error}",
     "skill.clear_log_compat": " ({removed} skill संदेश साफ़ किए गए)",
     "skill.hooks_registered": "[skills] {name} ने hooks पंजीकृत किए ({events})",
-    "skill.hooks_invalid": "[skills] {name} स्किल की अमान्य hooks परिभाषा को अनदेखा किया जा रहा है।"
+    "skill.hooks_invalid": "[skills] {name} स्किल की अमान्य hooks परिभाषा को अनदेखा किया जा रहा है।",
+    "skill.err.ambiguous_name": "{name} नाम की कई सक्रिय स्किल हैं; इसके बजाय स्किल निर्देशिका का पथ दें: {paths}"
   },
   "hu": {
     "skill.prefix": "A forrás URL vagy elérési útja (Git URL, HTTP ZIP URL, helyi könyvtár vagy helyi ZIP).",
@@ -123,7 +136,8 @@
     "skill.warn.rewrite_failed": "[{label} figyelmeztetés] Az aktuális napló újraírása sikertelen: {error}",
     "skill.clear_log_compat": " ({removed} skill-üzenet törölve)",
     "skill.hooks_registered": "[skills] a(z) {name} hookokat regisztrált ({events})",
-    "skill.hooks_invalid": "[skills] A(z) {name} skill érvénytelen hookdefiníciója figyelmen kívül lesz hagyva."
+    "skill.hooks_invalid": "[skills] A(z) {name} skill érvénytelen hookdefiníciója figyelmen kívül lesz hagyva.",
+    "skill.err.ambiguous_name": "Több aktív skill neve {name}; adja meg helyette a skill könyvtárának útvonalát: {paths}"
   },
   "id": {
     "skill.prefix": "[Keterampilan]",
@@ -132,7 +146,8 @@
     "skill.warn.rewrite_failed": "[{label} peringatan] Gagal menulis ulang log saat ini: {error}",
     "skill.clear_log_compat": " ({removed} pesan skill dibersihkan)",
     "skill.hooks_registered": "[skills] {name} mendaftarkan hooks ({events})",
-    "skill.hooks_invalid": "[skills] Definisi hooks yang tidak valid dari skill {name} diabaikan."
+    "skill.hooks_invalid": "[skills] Definisi hooks yang tidak valid dari skill {name} diabaikan.",
+    "skill.err.ambiguous_name": "Ada beberapa skill aktif bernama {name}; berikan jalur direktori skill sebagai gantinya: {paths}"
   },
   "it": {
     "skill.prefix": "[ABILITA']",
@@ -141,7 +156,8 @@
     "skill.warn.rewrite_failed": "[{label} avviso] Impossibile riscrivere il log corrente: {error}",
     "skill.clear_log_compat": " (Cancellati {removed} messaggi skill)",
     "skill.hooks_registered": "[skills] {name} ha registrato degli hook ({events})",
-    "skill.hooks_invalid": "[skills] La definizione di hook non valida della skill {name} viene ignorata."
+    "skill.hooks_invalid": "[skills] La definizione di hook non valida della skill {name} viene ignorata.",
+    "skill.err.ambiguous_name": "Più skill attive si chiamano {name}; indica invece il percorso della directory della skill: {paths}"
   },
   "ja": {
     "skill.prefix": "【スキル】",
@@ -150,7 +166,8 @@
     "skill.warn.rewrite_failed": "[{label} 警告] 現在のログの書き換えに失敗しました: {error}",
     "skill.clear_log_compat": "（{removed} 件の skill メッセージをクリアしました）",
     "skill.hooks_registered": "[skills] {name} がフックを登録しました ({events})",
-    "skill.hooks_invalid": "[skills] スキル {name} の無効なフック定義を無視します。"
+    "skill.hooks_invalid": "[skills] スキル {name} の無効なフック定義を無視します。",
+    "skill.err.ambiguous_name": "{name} という名前の有効なスキルが複数あります。代わりにスキルのディレクトリのパスを指定してください: {paths}"
   },
   "ko": {
     "skill.prefix": "[스킬]",
@@ -159,7 +176,8 @@
     "skill.warn.rewrite_failed": "[{label} 경고] 현재 로그를 다시 쓰지 못했습니다: {error}",
     "skill.clear_log_compat": " ({removed}개의 skill 메시지를 지웠습니다)",
     "skill.hooks_registered": "[skills] {name}이(가) 훅을 등록했습니다 ({events})",
-    "skill.hooks_invalid": "[skills] {name} 스킬의 잘못된 훅 정의를 무시합니다."
+    "skill.hooks_invalid": "[skills] {name} 스킬의 잘못된 훅 정의를 무시합니다.",
+    "skill.err.ambiguous_name": "{name}(이)라는 이름의 활성 스킬이 여러 개 있습니다. 대신 스킬 디렉터리 경로를 지정하세요: {paths}"
   },
   "mn": {
     "skill.prefix": "[ЧАДВАР]",
@@ -168,7 +186,8 @@
     "skill.warn.rewrite_failed": "[{label} анхааруулга] Одоогийн логийг дахин бичиж чадсангүй: {error}",
     "skill.clear_log_compat": " ({removed} skill мессежийг цэвэрлэв)",
     "skill.hooks_registered": "[skills] {name} hook бүртгэлээ ({events})",
-    "skill.hooks_invalid": "[skills] {name} ур чадварын буруу hook тодорхойлолтыг үл тоомсорлож байна."
+    "skill.hooks_invalid": "[skills] {name} ур чадварын буруу hook тодорхойлолтыг үл тоомсорлож байна.",
+    "skill.err.ambiguous_name": "{name} нэртэй идэвхтэй ур чадвар хэд хэд байна; оронд нь ур чадварын хавтасны замыг өгнө үү: {paths}"
   },
   "mr": {
     "skill.prefix": "[कौशल्य]",
@@ -177,7 +196,8 @@
     "skill.warn.rewrite_failed": "[{label} चेतावणी] सध्याचा लॉग पुन्हा लिहिता आला नाही: {error}",
     "skill.clear_log_compat": " ({removed} skill संदेश साफ केले)",
     "skill.hooks_registered": "[skills] {name} ने hooks नोंदणीकृत केले ({events})",
-    "skill.hooks_invalid": "[skills] {name} स्किलची अवैध hooks व्याख्या दुर्लक्षित केली जात आहे."
+    "skill.hooks_invalid": "[skills] {name} स्किलची अवैध hooks व्याख्या दुर्लक्षित केली जात आहे.",
+    "skill.err.ambiguous_name": "{name} नावाच्या अनेक सक्रिय स्किल आहेत; त्याऐवजी स्किल निर्देशिकेचा पथ द्या: {paths}"
   },
   "ms": {
     "skill.prefix": "[SKILL] ",
@@ -186,7 +206,8 @@
     "skill.warn.rewrite_failed": "[{label} amaran] Gagal menulis semula log semasa: {error}",
     "skill.clear_log_compat": " ({removed} mesej skill dikosongkan)",
     "skill.hooks_registered": "[skills] {name} mendaftarkan hooks ({events})",
-    "skill.hooks_invalid": "[skills] Definisi hooks tidak sah bagi skill {name} diabaikan."
+    "skill.hooks_invalid": "[skills] Definisi hooks tidak sah bagi skill {name} diabaikan.",
+    "skill.err.ambiguous_name": "Terdapat beberapa skill aktif bernama {name}; berikan laluan direktori skill sebaliknya: {paths}"
   },
   "nb": {
     "skill.prefix": "[FERDIGHET]",
@@ -195,7 +216,8 @@
     "skill.warn.rewrite_failed": "[{label} advarsel] Kunne ikke skrive om gjeldende logg: {error}",
     "skill.clear_log_compat": " (Fjernet {removed} skill-meldinger)",
     "skill.hooks_registered": "[skills] {name} registrerte hooks ({events})",
-    "skill.hooks_invalid": "[skills] Den ugyldige hooks-definisjonen for ferdigheten {name} ignoreres."
+    "skill.hooks_invalid": "[skills] Den ugyldige hooks-definisjonen for ferdigheten {name} ignoreres.",
+    "skill.err.ambiguous_name": "Flere aktive skills heter {name}; oppgi heller stien til skill-mappen: {paths}"
   },
   "nl": {
     "skill.prefix": "[VAARDIGHEID]",
@@ -204,7 +226,8 @@
     "skill.warn.rewrite_failed": "[{label} waarschuwing] Huidig logboek kon niet worden herschreven: {error}",
     "skill.clear_log_compat": " ({removed} skill-berichten gewist)",
     "skill.hooks_registered": "[skills] {name} heeft hooks geregistreerd ({events})",
-    "skill.hooks_invalid": "[skills] De ongeldige hooks-definitie van skill {name} wordt genegeerd."
+    "skill.hooks_invalid": "[skills] De ongeldige hooks-definitie van skill {name} wordt genegeerd.",
+    "skill.err.ambiguous_name": "Er zijn meerdere actieve skills met de naam {name}; geef in plaats daarvan het pad van de skillmap op: {paths}"
   },
   "nn": {
     "skill.prefix": "[SKILL] ",
@@ -213,7 +236,8 @@
     "skill.warn.rewrite_failed": "[{label} åtvaring] Klarte ikkje å skrive om gjeldande logg: {error}",
     "skill.clear_log_compat": " (Fjerna {removed} skill-meldingar)",
     "skill.hooks_registered": "[skills] {name} registrerte hooks ({events})",
-    "skill.hooks_invalid": "[skills] Den ugyldige hooks-definisjonen for ferdigheita {name} blir ignorert."
+    "skill.hooks_invalid": "[skills] Den ugyldige hooks-definisjonen for ferdigheita {name} blir ignorert.",
+    "skill.err.ambiguous_name": "Fleire aktive skills heiter {name}; oppgje heller stien til skill-mappa: {paths}"
   },
   "pl": {
     "skill.prefix": "[UMIEJĘTNOŚCI]",
@@ -222,7 +246,8 @@
     "skill.warn.rewrite_failed": "[{label} ostrzeżenie] Nie udało się przepisać bieżącego logu: {error}",
     "skill.clear_log_compat": " (Wyczyszczono {removed} wiadomości skill)",
     "skill.hooks_registered": "[skills] {name} zarejestrował hooki ({events})",
-    "skill.hooks_invalid": "[skills] Nieprawidłowa definicja hooków skilla {name} jest ignorowana."
+    "skill.hooks_invalid": "[skills] Nieprawidłowa definicja hooków skilla {name} jest ignorowana.",
+    "skill.err.ambiguous_name": "Kilka aktywnych umiejętności nazywa się {name}; zamiast tego podaj ścieżkę katalogu umiejętności: {paths}"
   },
   "pt": {
     "skill.prefix": "[HABILIDADE]",
@@ -231,7 +256,8 @@
     "skill.warn.rewrite_failed": "[{label} aviso] Falha ao reescrever o registo atual: {error}",
     "skill.clear_log_compat": " ({removed} mensagens de skill limpas)",
     "skill.hooks_registered": "[skills] {name} registrou hooks ({events})",
-    "skill.hooks_invalid": "[skills] A definição de hooks inválida da skill {name} será ignorada."
+    "skill.hooks_invalid": "[skills] A definição de hooks inválida da skill {name} será ignorada.",
+    "skill.err.ambiguous_name": "Há várias skills ativas chamadas {name}; indique antes o caminho da pasta da skill: {paths}"
   },
   "pt_BR": {
     "skill.prefix": "[HABILIDADE]",
@@ -240,7 +266,8 @@
     "skill.warn.rewrite_failed": "[{label} aviso] Falha ao reescrever o log atual: {error}",
     "skill.clear_log_compat": " ({removed} mensagens de skill limpas)",
     "skill.hooks_registered": "[skills] {name} registrou hooks ({events})",
-    "skill.hooks_invalid": "[skills] A definição de hooks inválida da skill {name} será ignorada."
+    "skill.hooks_invalid": "[skills] A definição de hooks inválida da skill {name} será ignorada.",
+    "skill.err.ambiguous_name": "Há várias skills ativas chamadas {name}; informe o caminho do diretório da skill: {paths}"
   },
   "ro": {
     "skill.prefix": "[ABILITATE]",
@@ -249,7 +276,8 @@
     "skill.warn.rewrite_failed": "[{label} avertisment] Nu s-a putut rescrie jurnalul curent: {error}",
     "skill.clear_log_compat": " (Au fost șterse {removed} mesaje skill)",
     "skill.hooks_registered": "[skills] {name} a înregistrat hook-uri ({events})",
-    "skill.hooks_invalid": "[skills] Definiția de hook-uri nevalidă a skill-ului {name} este ignorată."
+    "skill.hooks_invalid": "[skills] Definiția de hook-uri nevalidă a skill-ului {name} este ignorată.",
+    "skill.err.ambiguous_name": "Mai multe abilități active se numesc {name}; transmiteți în schimb calea directorului abilității: {paths}"
   },
   "ru": {
     "skill.prefix": "[НАВЫКИ]",
@@ -258,7 +286,8 @@
     "skill.warn.rewrite_failed": "[{label} предупреждение] Не удалось перезаписать текущий лог: {error}",
     "skill.clear_log_compat": " (Удалено {removed} сообщений skill)",
     "skill.hooks_registered": "[skills] {name} зарегистрировал хуки ({events})",
-    "skill.hooks_invalid": "[skills] Недопустимое определение хуков навыка {name} игнорируется."
+    "skill.hooks_invalid": "[skills] Недопустимое определение хуков навыка {name} игнорируется.",
+    "skill.err.ambiguous_name": "Несколько активных навыков называются {name}; укажите вместо этого путь к каталогу навыка: {paths}"
   },
   "sv": {
     "skill.prefix": "[SKILL]",
@@ -267,7 +296,8 @@
     "skill.warn.rewrite_failed": "[{label} varning] Det gick inte att skriva om den aktuella loggen: {error}",
     "skill.clear_log_compat": " (Rensade {removed} skill-meddelanden)",
     "skill.hooks_registered": "[skills] {name} registrerade hooks ({events})",
-    "skill.hooks_invalid": "[skills] Den ogiltiga hooks-definitionen för skillen {name} ignoreras."
+    "skill.hooks_invalid": "[skills] Den ogiltiga hooks-definitionen för skillen {name} ignoreras.",
+    "skill.err.ambiguous_name": "Flera aktiva skills heter {name}; ange i stället sökvägen till skill-katalogen: {paths}"
   },
   "sw": {
     "skill.prefix": "[SKILL]",
@@ -276,7 +306,8 @@
     "skill.warn.rewrite_failed": "[{label} onyo] Imeshindwa kuandika upya logi ya sasa: {error}",
     "skill.clear_log_compat": " (Imefuta ujumbe {removed} wa skill)",
     "skill.hooks_registered": "[skills] {name} imesajili hooks ({events})",
-    "skill.hooks_invalid": "[skills] Ufafanuzi usio sahihi wa hooks wa skill {name} unapuuzwa."
+    "skill.hooks_invalid": "[skills] Ufafanuzi usio sahihi wa hooks wa skill {name} unapuuzwa.",
+    "skill.err.ambiguous_name": "Kuna ujuzi kadhaa amilifu unaoitwa {name}; badala yake toa njia ya saraka ya ujuzi: {paths}"
   },
   "th": {
     "skill.prefix": "[ทักษะ]",
@@ -285,7 +316,8 @@
     "skill.warn.rewrite_failed": "[{label} คำเตือน] เขียน log ปัจจุบันใหม่ไม่สำเร็จ: {error}",
     "skill.clear_log_compat": " (ล้างข้อความ skill จำนวน {removed} รายการ)",
     "skill.hooks_registered": "[skills] {name} ได้ลงทะเบียน hooks ({events})",
-    "skill.hooks_invalid": "[skills] กำลังละเว้นคำจำกัดความ hooks ที่ไม่ถูกต้องของสกิล {name}"
+    "skill.hooks_invalid": "[skills] กำลังละเว้นคำจำกัดความ hooks ที่ไม่ถูกต้องของสกิล {name}",
+    "skill.err.ambiguous_name": "มีสกิลที่ใช้งานอยู่หลายรายการชื่อ {name} ให้ระบุพาธของไดเรกทอรีสกิลแทน: {paths}"
   },
   "tr": {
     "skill.prefix": "[BECERİ]",
@@ -294,7 +326,8 @@
     "skill.warn.rewrite_failed": "[{label} uyarı] Geçerli günlük yeniden yazılamadı: {error}",
     "skill.clear_log_compat": " ({removed} skill mesajı temizlendi)",
     "skill.hooks_registered": "[skills] {name} hook'ları kaydetti ({events})",
-    "skill.hooks_invalid": "[skills] {name} becerisinin geçersiz hook tanımı yoksayılıyor."
+    "skill.hooks_invalid": "[skills] {name} becerisinin geçersiz hook tanımı yoksayılıyor.",
+    "skill.err.ambiguous_name": "{name} adlı birden çok etkin beceri var; bunun yerine beceri dizininin yolunu verin: {paths}"
   },
   "uk": {
     "skill.prefix": "[НАВИЩІСТЬ]",
@@ -303,7 +336,8 @@
     "skill.warn.rewrite_failed": "[{label} попередження] Не вдалося переписати поточний журнал: {error}",
     "skill.clear_log_compat": " (Очищено {removed} повідомлень skill)",
     "skill.hooks_registered": "[skills] {name} зареєстрував хуки ({events})",
-    "skill.hooks_invalid": "[skills] Недопустиме визначення хуків навички {name} ігнорується."
+    "skill.hooks_invalid": "[skills] Недопустиме визначення хуків навички {name} ігнорується.",
+    "skill.err.ambiguous_name": "Кілька активних навиків мають назву {name}; натомість вкажіть шлях до каталогу навику: {paths}"
   },
   "vi": {
     "skill.prefix": "[KỸ NĂNG]",
@@ -312,7 +346,8 @@
     "skill.warn.rewrite_failed": "[{label} cảnh báo] Không thể ghi lại log hiện tại: {error}",
     "skill.clear_log_compat": " (Đã xóa {removed} thông báo skill)",
     "skill.hooks_registered": "[skills] {name} đã đăng ký hooks ({events})",
-    "skill.hooks_invalid": "[skills] Đang bỏ qua định nghĩa hooks không hợp lệ của skill {name}."
+    "skill.hooks_invalid": "[skills] Đang bỏ qua định nghĩa hooks không hợp lệ của skill {name}.",
+    "skill.err.ambiguous_name": "Có nhiều skill đang hoạt động tên {name}; hãy truyền đường dẫn thư mục của skill: {paths}"
   },
   "zh_CN": {
     "skill.prefix": "[技能]",
@@ -321,7 +356,8 @@
     "skill.warn.rewrite_failed": "[{label} 警告] 无法重写当前日志：{error}",
     "skill.clear_log_compat": "（已清除 {removed} 条 skill 消息）",
     "skill.hooks_registered": "[skills] {name} 已注册钩子 ({events})",
-    "skill.hooks_invalid": "[skills] 已忽略技能 {name} 的无效钩子定义。"
+    "skill.hooks_invalid": "[skills] 已忽略技能 {name} 的无效钩子定义。",
+    "skill.err.ambiguous_name": "有多个名为 {name} 的活动技能；请改为传入技能目录路径：{paths}"
   },
   "zh_TW": {
     "skill.prefix": "[技能]",
@@ -330,6 +366,7 @@
     "skill.warn.rewrite_failed": "[{label} 警告] 無法重寫目前日誌：{error}",
     "skill.clear_log_compat": "（已清除 {removed} 則 skill 訊息）",
     "skill.hooks_registered": "[skills] {name} 已註冊鉤子 ({events})",
-    "skill.hooks_invalid": "[skills] 已忽略技能 {name} 的無效鉤子定義。"
+    "skill.hooks_invalid": "[skills] 已忽略技能 {name} 的無效鉤子定義。",
+    "skill.err.ambiguous_name": "有多個名為 {name} 的作用中技能；請改為傳入技能目錄路徑：{paths}"
   }
 }

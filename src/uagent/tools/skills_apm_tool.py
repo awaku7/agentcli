@@ -381,7 +381,9 @@ def _handle_apm_use(arg: str, **kwargs: Any) -> Any:
 
     allowed_tools = selected.get("allowed_tools")
     if allowed_tools is not None:
-        header_parts.append(f"allowed-tools={allowed_tools}")
+        from .agent_skills_shared import format_allowed_tools
+
+        header_parts.append(f"allowed-tools={format_allowed_tools(allowed_tools)}")
 
     # Bind the message to the exact hooks definition confirmed below,
     # so re-derivation from this message in another process registers

@@ -27,6 +27,26 @@ from uagent.tools.finish_skill_tool import run_tool as finish_skill_run_tool
 from uagent.tools.skills_load_tool import run_tool as skills_load_run_tool
 
 
+def _by_name() -> dict:
+    """Active skill records keyed by skill name (keys are paths, #668)."""
+    return {rec["name"]: rec for rec in skill_history.active_skills().values()}
+
+
+def _names(keys) -> list:
+    """Skill names of the record keys returned by the skill_history API."""
+    records = skill_history.active_skills()
+    return [records[k]["name"] if k in records else k for k in keys]
+
+
+def _hooks_by_name() -> dict:
+    """Registered skill hooks keyed by skill name (engine keys are paths)."""
+    names = {rec["key"]: rec["name"] for rec in skill_history._ACTIVE_SKILLS.values()}
+    return {
+        names.get(key, key): value
+        for key, value in hooks_engine.registered_skill_hooks().items()
+    }
+
+
 @pytest.fixture(autouse=True)
 def _clean_skill_state():
     # Full (all-owner) reset: some tests register skills under a Web
@@ -122,7 +142,7 @@ def test_two_skills_finish_one_keeps_other(tmp_path: Path) -> None:
     assert not is_tool_pinned("tool_a")
     assert is_tool_pinned("tool_b")
     assert is_tool_pinned("shared_tool")
-    assert set(skill_history.active_skills()) == {"skill-b"}
+    assert set(_by_name()) == {"skill-b"}
 
     # Finishing the second skill releases the shared pin too.
     finish("done with b", "skill-b")
@@ -210,7 +230,9 @@ def test_skill_hooks_fire_while_active_and_stop_on_finish(tmp_path: Path) -> Non
 
     # The merged group is annotated with the owning skill.
     merged = hooks_engine.load_hooks_registry(missing_registry)
-    assert merged["Stop"][0]["_plugin_name"] == "skill:skill-a"
+    assert merged["Stop"][0]["_plugin_name"] == (
+        "skill:" + skill_history._skill_key("skill-a", str(dir_a))
+    )
 
     messages = [_skill_message("skill-a", str(dir_a))]
     finish = skill_history.make_finish_skill_handler(messages, _core())
@@ -440,7 +462,7 @@ def test_reload_replaces_hooks_and_pins(tmp_path: Path) -> None:
 
     assert not is_tool_pinned("tool_a")
     assert is_tool_pinned("tool_b")
-    assert list(skill_history.active_skills()) == ["skill-a"]
+    assert list(_by_name()) == ["skill-a"]
 
     missing_registry = str(tmp_path / "none.json")
     results = _fire_stop(missing_registry)
@@ -457,7 +479,7 @@ def test_reload_without_hooks_drops_previous_hooks(tmp_path: Path) -> None:
     data = _load(dir_a)
     assert "hooks_registered" not in data
     assert hooks_engine.registered_skill_hooks() == {}
-    assert skill_history.active_skills()["skill-a"]["hooks"] is False
+    assert _by_name()["skill-a"]["hooks"] is False
 
 
 def test_no_skill_hooks_registry_load_is_plugin_only(tmp_path: Path) -> None:
@@ -569,7 +591,7 @@ def test_apm_use_executable_hooks_with_confirmation_registers_hooks(
 
     assert result.run_llm is True
     assert len(messages) == 1
-    assert set(skill_history.active_skills()) == {"skill-a"}
+    assert set(_by_name()) == {"skill-a"}
     results = _fire_stop(str(tmp_path / "none.json"))
     assert len(results) == 1
     assert "skill-a stop hook" in results[0].get("stdout", "")
@@ -595,8 +617,10 @@ def test_apm_use_message_binds_confirmed_hooks_for_rederivation(
     # Simulate a fresh worker process: no registrations at all.
     skill_history.clear_all_active_skills()
     hooks_engine.clear_skill_hooks()
-    assert skill_history.reconcile_active_skills_from_messages(messages) == ["skill-a"]
-    assert set(hooks_engine.registered_skill_hooks()) == {"skill-a"}
+    assert _names(skill_history.reconcile_active_skills_from_messages(messages)) == [
+        "skill-a"
+    ]
+    assert set(_hooks_by_name()) == {"skill-a"}
 
 
 def test_apm_use_reapplication_replaces_previous_activation(
@@ -631,8 +655,10 @@ def test_apm_use_reapplication_replaces_previous_activation(
     # A fresh worker re-derives the currently approved hooks only.
     skill_history.clear_all_active_skills()
     hooks_engine.clear_skill_hooks()
-    assert skill_history.reconcile_active_skills_from_messages(messages) == ["skill-a"]
-    registered = json.dumps(hooks_engine.registered_skill_hooks()["skill-a"])
+    assert _names(skill_history.reconcile_active_skills_from_messages(messages)) == [
+        "skill-a"
+    ]
+    registered = json.dumps(_hooks_by_name()["skill-a"])
     assert "skill-a new stop hook" in registered
     assert "skill-a stop hook" not in registered
 
@@ -700,7 +726,7 @@ def test_apm_use_confirmation_routes_to_web_room_on_web_turn(
 
     assert result.run_llm is True
     assert len(messages) == 1
-    assert set(skill_history.active_skills()) == {"skill-a"}
+    assert set(_by_name()) == {"skill-a"}
     assert hooks_engine.registered_skill_hooks() != {}
 
 
@@ -718,7 +744,7 @@ def test_apm_use_confirmation_routes_to_web_room_from_command_dispatch(
 
     assert result.run_llm is True
     assert len(messages) == 1
-    assert set(skill_history.active_skills()) == {"skill-a"}
+    assert set(_by_name()) == {"skill-a"}
     assert hooks_engine.registered_skill_hooks() != {}
 
 
@@ -814,7 +840,7 @@ def test_finish_by_absolute_path_after_relative_load_and_chdir(
     _load(Path("skills/demo"))
 
     # The stored path is canonical/absolute, not the relative form.
-    record = skill_history.active_skills()["demo"]
+    record = _by_name()["demo"]
     assert record["path"] == os.path.normcase(os.path.realpath(str(dir_a)))
     assert is_tool_pinned("tool_a")
     assert hooks_engine.registered_skill_hooks() != {}
@@ -851,7 +877,7 @@ def test_update_skill_hooks_canonicalizes_relative_path(
     )
 
     assert result["hooks_registered"] is True
-    record = skill_history.active_skills()["demo"]
+    record = _by_name()["demo"]
     assert record["path"] == os.path.normcase(os.path.realpath(str(dir_a)))
     assert record["hooks"] is True
 
@@ -929,7 +955,7 @@ def test_restored_skill_can_be_reactivated_via_skills_command(
     # rather than duplicated.
     assert result.run_llm is True
     assert is_tool_pinned("tool_a")
-    assert set(skill_history.active_skills()) == {"skill-a"}
+    assert set(_by_name()) == {"skill-a"}
     assert hooks_engine.registered_skill_hooks() != {}
     skill_messages = [
         m

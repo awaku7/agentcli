@@ -33,6 +33,17 @@ from uagent.tools.skills_load_tool import run_tool as skills_load_run_tool
 from uagent.util_cmd_session import bind_session_selection_context
 
 
+def _hook_names() -> set:
+    """Skill names of the registered skill hooks (engine keys are paths)."""
+    by_key = {rec["key"]: rec["name"] for rec in skill_history._ACTIVE_SKILLS.values()}
+    return {by_key.get(k, k) for k in hooks_engine.registered_skill_hooks()}
+
+
+def _by_name() -> dict:
+    """Active skill records keyed by skill name (keys are paths, #668)."""
+    return {rec["name"]: rec for rec in skill_history.active_skills().values()}
+
+
 def _room(room_id: str) -> SimpleNamespace:
     return SimpleNamespace(room_id=room_id)
 
@@ -88,7 +99,10 @@ def _merged_skill_names(registry_path: str) -> set[str]:
             plugin_name = group.get("_plugin_name", "")
             if plugin_name.startswith("skill:"):
                 names.add(plugin_name[len("skill:") :])
-    return names
+    # The engine labels hooks with the skill key (its directory, #668);
+    # report the skill names the tests are written in.
+    by_key = {rec["key"]: rec["name"] for rec in skill_history._ACTIVE_SKILLS.values()}
+    return {by_key.get(key, key) for key in names}
 
 
 def _web_turn(room_id: str) -> TurnContext:
@@ -131,18 +145,18 @@ def test_clear_scoped_to_owner(tmp_path: Path) -> None:
     assert is_tool_pinned("tool_a")
     assert is_tool_pinned("tool_b")
     assert is_tool_pinned("shared_tool")
-    assert set(skill_history.active_skills()) == {"skill-a", "skill-b"}
+    assert set(_by_name()) == {"skill-a", "skill-b"}
 
     # Clearing room-a (e.g. its session switch) releases only room-a's
     # state; room-b's pins and hooks survive, including the shared pin.
     with bind_session_selection_context(_room("room-a")):
         skill_history.clear_active_skills()
 
-    assert set(skill_history.active_skills()) == {"skill-b"}
+    assert set(_by_name()) == {"skill-b"}
     assert not is_tool_pinned("tool_a")
     assert is_tool_pinned("tool_b")
     assert is_tool_pinned("shared_tool")
-    assert set(hooks_engine.registered_skill_hooks()) == {"skill-b"}
+    assert set(_hook_names()) == {"skill-b"}
 
     # Clearing room-b then releases the shared pin as well.
     with bind_session_selection_context(_room("room-b")):
@@ -180,10 +194,10 @@ def test_session_switch_clear_keeps_other_room(tmp_path: Path) -> None:
     with bind_session_selection_context(_room("room-b")):
         _clear_session_skills()
 
-    assert set(skill_history.active_skills()) == {"skill-a"}
+    assert set(_by_name()) == {"skill-a"}
     assert is_tool_pinned("tool_a")
     assert not is_tool_pinned("tool_b")
-    assert set(hooks_engine.registered_skill_hooks()) == {"skill-a"}
+    assert set(_hook_names()) == {"skill-a"}
 
 
 def test_default_owner_isolated_from_rooms(tmp_path: Path) -> None:
@@ -195,7 +209,7 @@ def test_default_owner_isolated_from_rooms(tmp_path: Path) -> None:
     # A room's session switch does not touch the default owner's state.
     with bind_session_selection_context(_room("room-a")):
         _clear_session_skills()
-    assert set(skill_history.active_skills()) == {"skill-a"}
+    assert set(_by_name()) == {"skill-a"}
     assert is_tool_pinned("tool_a")
 
     # The default owner's own switch still clears it.
@@ -252,7 +266,7 @@ def test_turn_and_command_contexts_share_owner(tmp_path: Path) -> None:
     # Registered during a Web turn (skills_load inside the round loop).
     with bind_turn_context(_web_turn("room-a")):
         _load(dir_a)
-    assert set(skill_history.active_skills()) == {"skill-a"}
+    assert set(_by_name()) == {"skill-a"}
 
     missing = str(tmp_path / "no-plugin-registry.json")
     # The room's turn fires the hooks; another room's turn does not.
@@ -314,7 +328,7 @@ def test_same_skill_two_owners_finish_scoped(tmp_path: Path) -> None:
     # Room A's record is gone; room B's same-named skill is untouched.
     assert not is_tool_pinned("tool_a")
     assert is_tool_pinned("tool_b")
-    remaining = skill_history.active_skills()
+    remaining = _by_name()
     assert set(remaining) == {"demo"}
     assert remaining["demo"]["owner"] == "web-room:room-b"
     assert hooks_engine.registered_skill_hooks() != {}
