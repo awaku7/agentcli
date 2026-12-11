@@ -16,7 +16,8 @@ Design-first, like `docs/XAI_SERVER_COMPACTION_DESIGN.md`. Issue #665.
 - Provider-bound copies carry no record, so the Claude/xAI compaction
   paths recognize an active skill message by its text, which skill
   history keeps per active record (S4).
-- `:skills apm use` keeps its own system message (out of scope).
+- `:skills apm use` was left out at first and then aligned in a follow-up: it
+  follows `UAGENT_SKILL_INJECTION` the same way.
 
 ## Decision record
 

@@ -454,10 +454,36 @@ def _handle_apm_use(arg: str, **kwargs: Any) -> Any:
         except Exception:
             pass
 
-        idx = 0
-        while idx < len(messages_ref) and messages_ref[idx].get("role") == "system":
-            idx += 1
-        messages_ref.insert(idx, skill_msg)
+        from ..util_message import build_skill_user_message, skill_injection_mode
+
+        user_form = skill_injection_mode() != "system"
+        if user_form:
+            # Default (UAGENT_SKILL_INJECTION unset or "user"): like
+            # :skills, the skill is this turn's user message at the end of
+            # the history, built by the shared builder (#665). Its record
+            # carries the activation seq that the hooks registration below
+            # takes as well. The message built above is used only for the
+            # opt-in system form.
+            skill_msg = build_skill_user_message(
+                skill={
+                    "name": name,
+                    "path": skill_dir,
+                    "skill_md": selected.get("skill_md") or "",
+                    "allowed_tools": allowed_tools,
+                },
+                doc={
+                    "frontmatter": doc.frontmatter,
+                    "body_markdown": doc.body_markdown or "",
+                },
+                include_finish_skill=True,
+            )
+            activation_seq = int(skill_msg["_uagent_skill"].get("seq") or 0)
+            messages_ref.append(skill_msg)
+        else:
+            idx = 0
+            while idx < len(messages_ref) and messages_ref[idx].get("role") == "system":
+                idx += 1
+            messages_ref.insert(idx, skill_msg)
 
         try:
             cb = __import__(
@@ -484,6 +510,13 @@ def _handle_apm_use(arg: str, **kwargs: Any) -> Any:
             )
         except Exception:
             pass
+        if user_form:
+            try:
+                from .skill_history import set_skill_message_content
+
+                set_skill_message_content(skill_dir, skill_msg["content"])
+            except Exception:
+                pass
 
         print(
             _(

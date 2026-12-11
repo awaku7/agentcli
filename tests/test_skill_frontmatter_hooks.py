@@ -628,7 +628,8 @@ def test_apm_use_message_binds_confirmed_hooks_for_rederivation(
     result = _apm_use(tmp_path, messages, monkeypatch, "y")
 
     assert result.run_llm is True
-    assert "hooks_sha256=" in messages[0]["content"].splitlines()[0]
+    # Default user form: the digest travels in the activation record.
+    assert len(messages[0]["_uagent_skill"]["hooks_sha256"]) == 64
 
     # Simulate a fresh worker process: no registrations at all.
     skill_history.clear_all_active_skills()
@@ -655,7 +656,7 @@ def test_apm_use_reapplication_replaces_previous_activation(
 
     result = _apm_use(tmp_path, messages, monkeypatch, "y")
     assert result.run_llm is True
-    assert len(messages) == 1
+    assert len(_activation_messages(messages)) == 1
 
     _write_apm_skill(
         tmp_path,
@@ -666,7 +667,10 @@ def test_apm_use_reapplication_replaces_previous_activation(
     )
     result = _apm_use(tmp_path, messages, monkeypatch, "y")
     assert result.run_llm is True
-    assert len(messages) == 1
+    # Exactly one activation: the earlier user-form message stays in the
+    # history but is marked finished (#665).
+    assert len(_activation_messages(messages)) == 1
+    assert messages[-1] is _activation_messages(messages)[0]
 
     # A fresh worker re-derives the currently approved hooks only.
     skill_history.clear_all_active_skills()
@@ -677,6 +681,47 @@ def test_apm_use_reapplication_replaces_previous_activation(
     registered = json.dumps(_hooks_by_name()["skill-a"])
     assert "skill-a new stop hook" in registered
     assert "skill-a stop hook" not in registered
+
+
+def test_apm_use_system_mode_inserts_the_skill_system_message(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """UAGENT_SKILL_INJECTION=system keeps the earlier [SKILL] insertion."""
+    monkeypatch.setenv("UAGENT_SKILL_INJECTION", "system")
+    _write_apm_skill(tmp_path)
+    messages: list = [
+        {"role": "system", "content": "SP"},
+        {"role": "user", "content": "hi"},
+    ]
+    result = _apm_use(tmp_path, messages, monkeypatch, "y")
+    assert result.run_llm is True
+    header = messages[1]["content"].splitlines()[0]
+    assert header.startswith("[SKILL] name=skill-a ")
+    assert "hooks_sha256=" in header
+    assert messages[2] == {"role": "user", "content": "hi"}
+    assert len(_activation_messages(messages)) == 1
+
+
+def test_apm_use_user_mode_appends_after_the_history(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """By default APM appends the skill as this turn's user message."""
+    monkeypatch.delenv("UAGENT_SKILL_INJECTION", raising=False)
+    _write_apm_skill(tmp_path)
+    history = [
+        {"role": "system", "content": "SP"},
+        {"role": "user", "content": "hi"},
+    ]
+    messages = [dict(m) for m in history]
+    result = _apm_use(tmp_path, messages, monkeypatch, "y")
+    assert result.run_llm is True
+    assert messages[:2] == history
+    last = messages[-1]
+    assert last["role"] == "user"
+    assert last["content"].startswith("[Skill] skill-a (")
+    assert "finish_skill" in last["content"]
+    assert last["_uagent_skill"]["active"] is True
+    assert skill_history.active_skill_message_contents() == [last["content"]]
 
 
 def _apm_use_via_web_dispatcher(
