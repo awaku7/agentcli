@@ -541,7 +541,10 @@ def test_interactions_continues_long_decode_and_preserves_all_steps(
         "model": "gemini-4-hydrogen",
         "continuation_token": "opaque-token",
         "store": False,
+        "extra_headers": {"Api-Revision": "2026-05-20"},
     }
+    # Every request pins the response schema this module reads.
+    assert api.requests[0]["extra_headers"] == {"Api-Revision": "2026-05-20"}
     assert len(content_dump["_gemini_interactions_steps"]) == 2
 
 

@@ -94,7 +94,7 @@ ______________________________________________________________________
 
 ### Gemini / Vertex API mode
 
-`UAGENT_GEMINI_API_MODE` は `gemini` と `vertexai` のメインチャット経路を明示的に上書きします。未設定時は `gemini_api_mode(model, provider)` が、llmcapaで該当モデル・プロバイダーの `interactions_api` 対応が確認できた場合のみInteractionsを選択し、不明・非対応なら従来の `generate_content` を使います。Interactionsを明示指定しても、カタログ上で非対応のモデルは拒否します。Interactionsは `providers/llm_gemini_interactions.py` にディスパッチし、`store=false` のステートレス要求でUAGの会話履歴を送ります。思考署名やツール呼び出し履歴を再送できるよう、Interactionsの生ステップをassistantメッセージの `_gemini_content` に保持します。このモードではGenerateContent用キャッシュを作成せず、ストリーミングが有効でもAPI応答完了後に既存コールバック経由で一括表示します。
+`UAGENT_GEMINI_API_MODE` は `gemini` と `vertexai` のメインチャット経路を明示的に上書きします。未設定時は `gemini_api_mode(model, provider)` が、llmcapaで該当モデル・プロバイダーの `interactions_api` 対応が確認できた場合のみInteractionsを選択し、不明・非対応なら従来の `generate_content` を使います。Interactionsを明示指定しても、カタログ上で非対応のモデルは拒否します。Interactionsは `providers/llm_gemini_interactions.py` にディスパッチし、`store=false` のステートレス要求でUAGの会話履歴を送ります。思考署名やツール呼び出し履歴を再送できるよう、Interactionsの生ステップをassistantメッセージの `_gemini_content` に保持します。アダプターは Interactions API の改訂 `2026-05-20`（2026年5月26日からの既定）の `steps` 形式の応答を読み、すべての `interactions.create` で公式に記載された `Api-Revision: 2026-05-20` ヘッダーを付けて、その改訂に固定します（`_INTERACTIONS_API_REVISION`。Gemini API と Vertex AI の両方）。Google が既定の改訂を変えても、応答の形は変わりません。google-genai がこのヘッダーを付けるのは Live の Interactions だけです。新しい改訂へは、応答の読み取りと一緒に、意図して移ります。このモードではGenerateContent用キャッシュを作成せず、ストリーミングが有効でもAPI応答完了後に既存コールバック経由で一括表示します。
 
 ______________________________________________________________________
 
