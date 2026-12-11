@@ -89,6 +89,18 @@ revoking a parked Room scope removes its workspace. A Stop request cannot cancel
 an MXC call already running in the parent; it completes under the tool's bounded
 deadline before the child handles the interrupt.
 
+Uploads are saved under `<room base>/.uagent_web_uploads/<room>/`. With the
+Sandbox on, the Room's tools only see its isolated workspace and accept only
+workspace-relative paths, so before a turn runs its uploads are copied into the
+workspace as `attachments/<saved name>` through the manager's trusted
+`stage_files` (`web_impl/upload_staging.py`; the parent stages before handing the
+turn to a child worker, an in-process run stages after binding its scope). The
+message then names the workspace path instead of the host path. Attachment
+entries come from the browser, so only regular files directly inside the Room's
+upload directory are copied; a staging failure is logged and the turn keeps the
+host paths. Non-image files are also named when the message is multimodal (an
+image sent with a PDF), which used to drop them.
+
 This document is developer-facing notes for **uag** (a local tool-execution agent).
 
 ## Local CLI messaging
