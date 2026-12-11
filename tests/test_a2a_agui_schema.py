@@ -271,8 +271,10 @@ def test_run_attachment_definition_matches_the_validator():
 
 
 def test_live_session_list_and_turn_attachments_conform(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, tmp_path
 ):
+    # Attachments are saved under the server's working directory.
+    monkeypatch.chdir(tmp_path)
     import base64
 
     from uagent.a2a import server

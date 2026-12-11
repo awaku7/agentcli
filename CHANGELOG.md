@@ -2,7 +2,8 @@
 
 ### Added
 
-- AG-UI: `POST /agui/run` accepts `attachments` (`[{name?, mediaType, data}]`, base64; at most 8 and 10 MiB in total). Images reach the model as image input, text files are inlined, other files are named. Only their name, type and size are stored; later turns and the session history keep that record.
+- AG-UI: attachments are saved under the server's working directory (`.uagent_agui_uploads/<taskId>/`) and the model is given each file's path, so PDFs, Office files, archives and other files can be processed with tools. The files go when their session is deleted or swept by retention.
+- AG-UI: `POST /agui/run` accepts `attachments` (`[{name?, mediaType, data}]`, base64; at most 8 and 10 MiB in total). Images reach the model as image input and text files are also inlined. The task record stores only name, type, size and saved path; later turns and the session history keep that record.
 - AG-UI: the session list gains `activeRunId` (the run still running on the thread, or `null`) and `title`, and `POST /agui/sessions/{threadId}/title` sets or clears a session's title (at most 200 characters), stored in both task stores.
 
 ### Changed
