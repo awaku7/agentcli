@@ -8,6 +8,7 @@
 
 ### 変更
 
+- Gemini・Vertex AI の Interactions API：UAG が読む応答の形を、すべてのリクエストで `Api-Revision: 2026-05-20` ヘッダー（現在の既定）により固定するようにしました。Google が既定の改訂を変えても、応答の形が知らないうちに変わることはありません。
 - 添付（AG-UI・Web UI・GUI）：上限をオプションで変えられるようにしました。`uag`・`uaga`・`uagw`・`uagg` の `--attachment-max-count`、`--attachment-max-total-bytes`、`--attachment-inline-max-chars`、`--attachment-native auto|off`、`--attachment-native-max-bytes`、または対応する `UAGENT_ATTACHMENT_*` 環境変数で指定します。`GET /agui/capabilities` で AG-UI の実際の上限を取れます。添付をモデル自身の入力形式でも送るか、パスだけで渡すかを、1つの共通の判断で決めます。AG-UI と Web UI は、プロバイダーとモデルが画像を受け付けるときだけ画像として送るようになりました（GUI と CLI が使っていた確認と同じです）。受け付けないときはパスで渡します。
 
 ## [0.8.16] - 2026-12-11
