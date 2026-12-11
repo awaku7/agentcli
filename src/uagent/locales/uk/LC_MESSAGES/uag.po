@@ -5722,3 +5722,25 @@ msgid ""
 msgstr ""
 "[Файли навику]\n"
 "Інші файли цього навику (наприклад, references/, scripts/, assets/) містяться в %(skill_dir)s. Читайте файл лише тоді, коли він потрібен навику, за допомогою `skills_read_file` (skill_dir=%(skill_dir)s, relative_path відносно цього каталогу). За один виклик повертається до 500 рядків; щоб читати далі, передайте start_line=next_start_line.\n"
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid ""
+"Run this skill and keep it active in this session?\n"
+"\n"
+"Name: %(name)s\n"
+"Path: %(path)s\n"
+"\n"
+"Proceed? Enter y to run, or c to cancel."
+msgstr ""
+"Запустити цей навик і залишити його активним у цьому сеансі?\n"
+"\n"
+"Назва: %(name)s\n"
+"Шлях: %(path)s\n"
+"\n"
+"Продовжити? Введіть y для запуску або c для скасування."
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[Skill finished] %(names)s. Stop following the instructions of these skills."
+msgstr "[Навик завершено] %(names)s. Більше не виконуйте інструкцій цих навиків."

@@ -5372,3 +5372,25 @@ msgid ""
 msgstr ""
 "[Skill-filer]\n"
 "Andre filer i denne skillen (til dømes references/, scripts/, assets/) ligg under %(skill_dir)s. Les ei fil berre når skillen treng henne, med `skills_read_file` (skill_dir=%(skill_dir)s, relative_path relativt til den mappa). Han returnerer opptil 500 linjer per kall; gje start_line=next_start_line for å lese vidare.\n"
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid ""
+"Run this skill and keep it active in this session?\n"
+"\n"
+"Name: %(name)s\n"
+"Path: %(path)s\n"
+"\n"
+"Proceed? Enter y to run, or c to cancel."
+msgstr ""
+"Køyre denne skillen og halde han aktiv i denne økta?\n"
+"\n"
+"Namn: %(name)s\n"
+"Sti: %(path)s\n"
+"\n"
+"Halde fram? Skriv y for å køyre eller c for å avbryte."
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[Skill finished] %(names)s. Stop following the instructions of these skills."
+msgstr "[Skill avslutta] %(names)s. Slutt å følgje instruksjonane til desse skillane."

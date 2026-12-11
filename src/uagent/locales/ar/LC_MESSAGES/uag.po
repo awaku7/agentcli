@@ -5600,3 +5600,25 @@ msgid ""
 msgstr ""
 "[ملفات المهارة]\n"
 "توجد ملفات أخرى لهذه المهارة (مثل references/ وscripts/ وassets/) ضمن %(skill_dir)s. اقرأ الملف فقط عندما تحتاجه المهارة، باستخدام `skills_read_file` (skill_dir=%(skill_dir)s، وrelative_path نسبةً إلى ذلك المجلد). يُرجع حتى 500 سطر في كل استدعاء؛ مرّر start_line=next_start_line لمتابعة القراءة.\n"
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid ""
+"Run this skill and keep it active in this session?\n"
+"\n"
+"Name: %(name)s\n"
+"Path: %(path)s\n"
+"\n"
+"Proceed? Enter y to run, or c to cancel."
+msgstr ""
+"هل تريد تشغيل هذه المهارة وإبقاءها نشطة في هذه الجلسة؟\n"
+"\n"
+"الاسم: %(name)s\n"
+"المسار: %(path)s\n"
+"\n"
+"هل تريد المتابعة؟ أدخل y للتشغيل أو c للإلغاء."
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[Skill finished] %(names)s. Stop following the instructions of these skills."
+msgstr "[انتهت المهارة] %(names)s. توقّف عن اتباع تعليمات هذه المهارات."

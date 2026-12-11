@@ -5702,3 +5702,25 @@ msgid ""
 msgstr ""
 "[Ур чадварын файлууд]\n"
 "Энэ ур чадварын бусад файлууд (жишээ нь references/, scripts/, assets/) %(skill_dir)s дотор байна. Ур чадварт хэрэгтэй үед л файлыг `skills_read_file`-ээр уншина уу (skill_dir=%(skill_dir)s, relative_path нь тэр хавтаснаас харьцангуй зам). Нэг дуудлагад 500 хүртэл мөр буцаана; үргэлжлүүлэн уншихын тулд start_line=next_start_line өгнө үү.\n"
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid ""
+"Run this skill and keep it active in this session?\n"
+"\n"
+"Name: %(name)s\n"
+"Path: %(path)s\n"
+"\n"
+"Proceed? Enter y to run, or c to cancel."
+msgstr ""
+"Энэ ур чадварыг ажиллуулж, энэ сессэд идэвхтэй хэвээр байлгах уу?\n"
+"\n"
+"Нэр: %(name)s\n"
+"Зам: %(path)s\n"
+"\n"
+"Үргэлжлүүлэх үү? Ажиллуулахын тулд y, цуцлахын тулд c оруулна уу."
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[Skill finished] %(names)s. Stop following the instructions of these skills."
+msgstr "[Ур чадвар дууссан] %(names)s. Эдгээр ур чадварын зааврыг дагахаа больно уу."

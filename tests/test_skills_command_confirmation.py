@@ -224,7 +224,7 @@ def test_skills_command_without_hooks_keeps_the_plain_question(tmp_path, monkeyp
     skill_dir = _write_skill(tmp_path, "s")
     result, asked, _ = _run_skills(monkeypatch, skill_dir, {"ok": True})
     assert result.run_llm is True
-    assert asked[0].startswith("Run this skill as a system-level instruction")
+    assert asked[0].startswith("Run this skill and keep it active in this session?")
 
 
 def test_skills_command_cancels_when_hooks_change_after_confirmation(

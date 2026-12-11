@@ -5379,3 +5379,25 @@ msgid ""
 msgstr ""
 "[Fail skill]\n"
 "Fail lain skill ini (contohnya references/, scripts/, assets/) berada di bawah %(skill_dir)s. Baca fail hanya apabila skill memerlukannya, dengan `skills_read_file` (skill_dir=%(skill_dir)s, relative_path relatif kepada direktori itu). Ia mengembalikan sehingga 500 baris setiap panggilan; berikan start_line=next_start_line untuk meneruskan bacaan.\n"
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid ""
+"Run this skill and keep it active in this session?\n"
+"\n"
+"Name: %(name)s\n"
+"Path: %(path)s\n"
+"\n"
+"Proceed? Enter y to run, or c to cancel."
+msgstr ""
+"Jalankan skill ini dan kekalkannya aktif dalam sesi ini?\n"
+"\n"
+"Nama: %(name)s\n"
+"Laluan: %(path)s\n"
+"\n"
+"Teruskan? Masukkan y untuk menjalankan, atau c untuk membatalkan."
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[Skill finished] %(names)s. Stop following the instructions of these skills."
+msgstr "[Skill tamat] %(names)s. Berhenti mengikut arahan skill ini."

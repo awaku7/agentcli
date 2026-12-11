@@ -5689,3 +5689,25 @@ msgid ""
 msgstr ""
 "[Taidon tiedostot]\n"
 "Tämän taidon muut tiedostot (esimerkiksi references/, scripts/, assets/) ovat hakemistossa %(skill_dir)s. Lue tiedosto vain, kun taito tarvitsee sitä, työkalulla `skills_read_file` (skill_dir=%(skill_dir)s, relative_path suhteessa tähän hakemistoon). Se palauttaa enintään 500 riviä kutsua kohden; jatka antamalla start_line=next_start_line.\n"
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid ""
+"Run this skill and keep it active in this session?\n"
+"\n"
+"Name: %(name)s\n"
+"Path: %(path)s\n"
+"\n"
+"Proceed? Enter y to run, or c to cancel."
+msgstr ""
+"Suoritetaanko tämä taito ja pidetäänkö se aktiivisena tässä istunnossa?\n"
+"\n"
+"Nimi: %(name)s\n"
+"Polku: %(path)s\n"
+"\n"
+"Jatketaanko? Kirjoita y suorittaaksesi tai c peruuttaaksesi."
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[Skill finished] %(names)s. Stop following the instructions of these skills."
+msgstr "[Taito päättyi] %(names)s. Lopeta näiden taitojen ohjeiden noudattaminen."

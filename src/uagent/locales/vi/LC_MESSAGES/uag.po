@@ -5495,3 +5495,25 @@ msgid ""
 msgstr ""
 "[Tệp của skill]\n"
 "Các tệp khác của skill này (ví dụ references/, scripts/, assets/) nằm trong %(skill_dir)s. Chỉ đọc một tệp khi skill cần đến, bằng `skills_read_file` (skill_dir=%(skill_dir)s, relative_path tương đối với thư mục đó). Mỗi lần gọi trả về tối đa 500 dòng; truyền start_line=next_start_line để đọc tiếp.\n"
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid ""
+"Run this skill and keep it active in this session?\n"
+"\n"
+"Name: %(name)s\n"
+"Path: %(path)s\n"
+"\n"
+"Proceed? Enter y to run, or c to cancel."
+msgstr ""
+"Chạy skill này và giữ nó hoạt động trong phiên này?\n"
+"\n"
+"Tên: %(name)s\n"
+"Đường dẫn: %(path)s\n"
+"\n"
+"Tiếp tục? Nhập y để chạy hoặc c để hủy."
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[Skill finished] %(names)s. Stop following the instructions of these skills."
+msgstr "[Skill đã kết thúc] %(names)s. Ngừng làm theo hướng dẫn của các skill này."

@@ -207,6 +207,11 @@ def _new_skill_record(owner: str, key: str) -> dict[str, Any]:
         # Empty for records that no activation message has been
         # reconciled against.
         "activation_allowed_tools": (),
+        # The text of the user-form activation message (``:skills`` in the
+        # default ``user`` injection mode), so providers can recognize it
+        # in a compacted prefix and re-send it while the skill is active.
+        # Empty for system-form activations and direct loads.
+        "message_content": "",
         # The canonical directory path recorded by the ``[SKILL]``
         # activation message a derived record was built from (or
         # adopted).  The path is part of the activation metadata
@@ -610,6 +615,31 @@ def is_skill_runtime_active(*, name: object = None, path: object = None) -> bool
     return False
 
 
+def set_skill_message_content(path: str, content: str) -> None:
+    """Remember the user-form activation text of the owner's skill at *path*."""
+    record = _find_record_by_path(str(path or ""), _current_owner())
+    if record is not None:
+        record["message_content"] = str(content or "")
+
+
+def active_skill_message_contents(owner: str | None = None) -> list[str]:
+    """Texts of the owner's active user-form skill messages, oldest first.
+
+    Providers that replace a history prefix with a server compaction item
+    (Claude, xAI) re-send these right after the item when the prefix
+    contains them, so an active skill's instructions stay verbatim
+    instead of living only in the provider-written summary.
+    """
+    owner_key = _current_owner() if owner is None else owner
+    records = [
+        record
+        for record in _ACTIVE_SKILLS.values()
+        if record["owner"] == owner_key and record.get("message_content")
+    ]
+    records.sort(key=lambda r: (int(r.get("activation_seq") or 0), r["key"]))
+    return [str(record["message_content"]) for record in records]
+
+
 # ---------------------------------------------------------------------------
 # Frontmatter hooks (engine overlay)
 # ---------------------------------------------------------------------------
@@ -946,26 +976,31 @@ def reconcile_active_skills_from_messages(
     was recorded) falls back to the file's current declaration.
     """
     owner = _current_owner()
-    prefix = _skills_marker_prefix()
     derived: dict[str, tuple[str, str, str, tuple[str, ...] | None, int]] = {}
+    # Text of the user-form activation message per skill (the providers
+    # re-send it after a server compaction item; see
+    # active_skill_message_contents).
+    derived_content: dict[str, str] = {}
     for message in messages or []:
-        if not isinstance(message, dict) or message.get("role") != "system":
+        identity = _skill_message_identity(message)
+        if identity is None:
             continue
-        content = message.get("content")
-        if not isinstance(content, str) or not content.startswith(prefix):
-            continue
-        name, path = _parse_skill_header(content)
+        form, name, path = identity
         if not path:
             continue
         key = _skill_key(name, path)
-        if key:
-            # A later activation message for the same skill supersedes
-            # an earlier one still in the history (a history can carry
-            # two when an apply path appended a fresh activation
-            # instead of replacing the previous one): the latest
-            # message is the activation approved most recently, so it
-            # -- not the first -- decides the metadata checked below.
-            derived.pop(key, None)
+        if not key:
+            continue
+        # A later activation message for the same skill supersedes an
+        # earlier one still in the history (a history can carry two when
+        # an apply path appended a fresh activation instead of replacing
+        # the previous one): the latest message is the activation
+        # approved most recently, so it -- not the first -- decides the
+        # metadata checked below.
+        derived.pop(key, None)
+        derived_content.pop(key, None)
+        if form == "system":
+            content = str(message.get("content") or "")
             derived[key] = (
                 name,
                 path,
@@ -973,6 +1008,26 @@ def reconcile_active_skills_from_messages(
                 _parse_skill_allowed_tools(content),
                 _parse_skill_activation_seq(content),
             )
+            continue
+        from ..util_message import skill_record_of
+
+        record = skill_record_of(message) or {}
+        raw_tools = record.get("allowed_tools")
+        seq = record.get("seq")
+        derived[key] = (
+            name,
+            path,
+            str(record.get("hooks_sha256") or ""),
+            (
+                tuple(sorted(set(_parse_allowed_tools(raw_tools))))
+                if raw_tools is not None
+                else None
+            ),
+            int(seq) if isinstance(seq, int) and not isinstance(seq, bool) else 0,
+        )
+        content = message.get("content")
+        if isinstance(content, str):
+            derived_content[key] = content
     # This process may have started after these activations were
     # stamped (a restarted server, a fresh worker): never allocate a
     # sequence number an activation in this history already carries.
@@ -1119,6 +1174,10 @@ def reconcile_active_skills_from_messages(
             record["activation_path"] = activation_path
             record["activation_seq"] = activation_seq
         active.append(info["skill"])
+    for key in active:
+        record = _ACTIVE_SKILLS.get((owner, key))
+        if record is not None and key in derived_content:
+            record["message_content"] = derived_content[key]
     return active
 
 
@@ -1277,10 +1336,9 @@ def _find_skill_record(skill: str, owner: str) -> dict[str, Any] | None:
     return named[0] if len(named) == 1 else None
 
 
-def _message_matches_skill(
-    content: str, record: dict[str, Any] | None, raw: str
+def _identity_matches(
+    msg_name: str, msg_path: str, record: dict[str, Any] | None, raw: str
 ) -> bool:
-    msg_name, msg_path = _parse_skill_header(content)
     if record is not None:
         # The path decides when both sides have one: a same-named skill
         # from another directory is a different skill.
@@ -1297,28 +1355,79 @@ def _message_matches_skill(
     return False
 
 
+def _message_matches_skill(
+    content: str, record: dict[str, Any] | None, raw: str
+) -> bool:
+    msg_name, msg_path = _parse_skill_header(content)
+    return _identity_matches(msg_name, msg_path, record, raw)
+
+
+def _skill_message_identity(message: Any) -> tuple[str, str, str] | None:
+    """``(form, name, path)`` of an activation message, else None.
+
+    ``form`` is ``"system"`` for a ``[SKILL]`` system message and
+    ``"user"`` for a user message carrying an active ``_uagent_skill``
+    record (a finished one is no longer an activation).
+    """
+    if not isinstance(message, dict):
+        return None
+    if message.get("role") == "system":
+        content = message.get("content")
+        if isinstance(content, str) and content.startswith(_skills_marker_prefix()):
+            name, path = _parse_skill_header(content)
+            return "system", name, path
+        return None
+    from ..util_message import is_active_skill_user_message, skill_record_of
+
+    if is_active_skill_user_message(message):
+        record = skill_record_of(message) or {}
+        return "user", str(record.get("name") or ""), str(record.get("path") or "")
+    return None
+
+
+def _clear_skill_messages_detailed(
+    messages_ref: list[dict[str, Any]], skill: str | None = None
+) -> tuple[int, list[str]]:
+    """End skill activations in the history: one skill's, or all.
+
+    A ``[SKILL]`` system message is removed (the earlier behavior). A
+    user-form activation is not deleted -- removing a past user message
+    would rewrite the history, breaking the prompt cache and any server
+    compaction item -- but its ``_uagent_skill`` record is marked
+    ``active: false``; the message then stays as ordinary history.
+    Returns the number of activations ended and the names of the
+    user-form skills that were marked finished (in history order).
+    """
+    from ..util_message import SKILL_RECORD_KEY
+
+    record = _find_skill_record(skill, _current_owner()) if skill else None
+    kept: list[dict[str, Any]] = []
+    count = 0
+    finished: list[str] = []
+    for message in messages_ref:
+        identity = _skill_message_identity(message)
+        if identity is None or (
+            skill is not None
+            and not _identity_matches(identity[1], identity[2], record, skill)
+        ):
+            kept.append(message)
+            continue
+        count += 1
+        if identity[0] == "system":
+            continue
+        message[SKILL_RECORD_KEY] = {**message[SKILL_RECORD_KEY], "active": False}
+        if identity[1] and identity[1] not in finished:
+            finished.append(identity[1])
+        kept.append(message)
+    messages_ref[:] = kept
+    return count, finished
+
+
 def _clear_skill_messages(
     messages_ref: list[dict[str, Any]], skill: str | None = None
 ) -> int:
-    """Remove skill messages: one skill's, or all when *skill* is None."""
-    prefix = _skills_marker_prefix()
-    record = _find_skill_record(skill, _current_owner()) if skill else None
-
-    def _is_target(m: Any) -> bool:
-        if not isinstance(m, dict):
-            return False
-        if m.get("role") != "system":
-            return False
-        content = m.get("content")
-        if not isinstance(content, str) or not content.startswith(prefix):
-            return False
-        if skill is None:
-            return True
-        return _message_matches_skill(content, record, skill)
-
-    before = len(messages_ref)
-    messages_ref[:] = [m for m in messages_ref if not _is_target(m)]
-    return before - len(messages_ref)
+    """End skill activations: one skill's, or all when *skill* is None."""
+    return _clear_skill_messages_detailed(messages_ref, skill)[0]
 
 
 def _persist_messages_with_warn(
@@ -1374,29 +1483,38 @@ def make_finish_skill_handler(
                     },
                     ensure_ascii=False,
                 )
-            removed = _clear_skill_messages(messages_ref, skill=target)
             record = _find_skill_record(target, _current_owner())
+            removed, finished = _clear_skill_messages_detailed(
+                messages_ref, skill=target
+            )
             unpin_skill_tools(record["key"] if record is not None else target)
         else:
-            removed = _clear_skill_messages(messages_ref)
+            removed, finished = _clear_skill_messages_detailed(messages_ref)
             unpin_skill_tools()
         if removed > 0:
             _persist_messages_with_warn(messages_ref, core=core, label="finish_skill")
+            text = _(
+                "skill.clear_log",
+                default="{message} (Cleared {removed} skill messages)",
+                message=message,
+                removed=removed,
+            ) + _(
+                "skill.clear_log_compat",
+                default=" (Cleared {removed} skill messages)",
+                removed=removed,
+            )
+            if finished:
+                # A user-form skill message stays in the history as
+                # ordinary text; this tool result is what tells the model
+                # to stop following it (no message can be inserted
+                # between the tool call and its result).
+                text += " " + _(
+                    "skill.finished_note",
+                    default="The skill {names} is finished; stop following its instructions.",
+                    names=", ".join(finished),
+                )
             return json.dumps(
-                {
-                    "status": "ok",
-                    "message": _(
-                        "skill.clear_log",
-                        default="{message} (Cleared {removed} skill messages)",
-                        message=message,
-                        removed=removed,
-                    )
-                    + _(
-                        "skill.clear_log_compat",
-                        default=" (Cleared {removed} skill messages)",
-                        removed=removed,
-                    ),
-                },
+                {"status": "ok", "message": text},
                 ensure_ascii=False,
             )
         return json.dumps(

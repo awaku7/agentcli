@@ -27,7 +27,6 @@ from .runtime.session_command_service import SessionCommandService
 from .runtime.session_restore import apply_persisted_state, bind_session
 from .util_common import CommandResult
 from .util_message import (
-    _clear_skill_messages,
     _extract_last_cwd_from_messages,
     _format_cwd_system_content,
     _format_skill_system_content,
@@ -812,7 +811,25 @@ def _handle_cmd_skills(
 
     a = (arg or "").strip()
     if a.lower() in ("clear", "off", "unset", "reset"):
-        removed = _clear_skill_messages(messages_ref)
+        from .tools.skill_history import _clear_skill_messages_detailed
+
+        removed, finished = _clear_skill_messages_detailed(messages_ref)
+        if finished:
+            # User-form skill messages stay in the history as ordinary
+            # text (deleting them would rewrite the history); tell the
+            # model, once, that these skills no longer apply.
+            from .util_message import SKILL_NOTE_KEY
+
+            messages_ref.append(
+                {
+                    "role": "user",
+                    "content": _(
+                        "[Skill finished] %(names)s. Stop following the instructions of these skills."
+                    )
+                    % {"names": ", ".join(finished)},
+                    SKILL_NOTE_KEY: True,
+                }
+            )
         # Clearing the skill messages ends every active skill: release
         # their tool pins and frontmatter hooks as well.
         try:
@@ -832,8 +849,16 @@ def _handle_cmd_skills(
     if a.lower() in ("active", "status", "show", "list"):
         prefix = _skills_marker_prefix()
         active = []
+        from .util_message import is_active_skill_user_message, skill_record_of
+
         for m in messages_ref or []:
             if not isinstance(m, dict):
+                continue
+            if is_active_skill_user_message(m):
+                record = skill_record_of(m) or {}
+                active.append(
+                    f"name={record.get('name') or ''} path={record.get('path')}"
+                )
                 continue
             if m.get("role") != "system":
                 continue
@@ -1013,12 +1038,23 @@ def _handle_cmd_skills(
                 return CommandResult()
             reactivating_skill = True
 
-        confirm_msg = _(
-            "Run this skill as a system-level instruction and keep it active in this session?\n\n"
-            "Name: %(name)s\n"
-            "Path: %(path)s\n\n"
-            "Proceed? Enter y to run, or c to cancel."
-        ) % {"name": name, "path": os.path.abspath(skill_dir)}
+        from .util_message import skill_injection_mode
+
+        injection_mode = skill_injection_mode()
+        if injection_mode == "system":
+            confirm_msg = _(
+                "Run this skill as a system-level instruction and keep it active in this session?\n\n"
+                "Name: %(name)s\n"
+                "Path: %(path)s\n\n"
+                "Proceed? Enter y to run, or c to cancel."
+            ) % {"name": name, "path": os.path.abspath(skill_dir)}
+        else:
+            confirm_msg = _(
+                "Run this skill and keep it active in this session?\n\n"
+                "Name: %(name)s\n"
+                "Path: %(path)s\n\n"
+                "Proceed? Enter y to run, or c to cancel."
+            ) % {"name": name, "path": os.path.abspath(skill_dir)}
         shown_hooks, confirmed_digest = _skill_hooks_snapshot(skill_dir)
         details = _skill_confirmation_details(skill, shown_hooks)
         if details:
@@ -1120,15 +1156,10 @@ def _handle_cmd_skills(
             and spec["function"].get("name") == "finish_skill"
             for spec in (tool_specs or [])
         )
-        content = _format_skill_system_content(
-            skill=skill,
-            doc=doc,
-            include_finish_skill=has_finish_skill,
-        )
-
         if reactivating_skill:
-            # Drop the restored skill message before inserting the fresh
-            # one, so reactivation does not duplicate the instructions.
+            # End the restored activation before adding the fresh one, so
+            # reactivation does not duplicate the instructions (a system
+            # message is removed; a user-form message is marked finished).
             try:
                 from .tools.skill_history import (
                     _clear_skill_messages as _clear_one_skill_messages,
@@ -1138,6 +1169,34 @@ def _handle_cmd_skills(
             except Exception:
                 pass
 
+        if injection_mode != "system":
+            # Default: the skill is this turn's user message, appended at
+            # the current position. The history before it is unchanged, so
+            # the prompt cache, the Responses continuation and the Gemini
+            # cache all stay valid (nothing to clear).
+            from .util_message import build_skill_user_message
+
+            skill_user_msg = build_skill_user_message(
+                skill=skill,
+                doc=doc,
+                include_finish_skill=has_finish_skill,
+            )
+            messages_ref.append(skill_user_msg)
+            try:
+                from .tools.skill_history import set_skill_message_content
+
+                set_skill_message_content(skill_dir, skill_user_msg["content"])
+            except Exception:
+                pass
+            _persist_messages_with_warn(messages_ref, core=core, label="skills")
+            print(_("[skills] Applied: %(name)s") % {"name": name})
+            return CommandResult(run_llm=True)
+
+        content = _format_skill_system_content(
+            skill=skill,
+            doc=doc,
+            include_finish_skill=has_finish_skill,
+        )
         skill_system_msg = {"role": "system", "content": content}
         _insert_cwd_system_message(messages_ref, skill_system_msg)
 

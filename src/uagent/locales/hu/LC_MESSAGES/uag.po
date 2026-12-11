@@ -5719,3 +5719,25 @@ msgid ""
 msgstr ""
 "[A skill fájljai]\n"
 "A skill további fájljai (például references/, scripts/, assets/) itt vannak: %(skill_dir)s. Csak akkor olvasson be egy fájlt, ha a skillnek szüksége van rá, a `skills_read_file` eszközzel (skill_dir=%(skill_dir)s, relative_path ehhez a könyvtárhoz viszonyítva). Hívásonként legfeljebb 500 sort ad vissza; a folytatáshoz adja meg: start_line=next_start_line.\n"
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid ""
+"Run this skill and keep it active in this session?\n"
+"\n"
+"Name: %(name)s\n"
+"Path: %(path)s\n"
+"\n"
+"Proceed? Enter y to run, or c to cancel."
+msgstr ""
+"Futtassa ezt a skillt, és maradjon aktív ebben a munkamenetben?\n"
+"\n"
+"Név: %(name)s\n"
+"Útvonal: %(path)s\n"
+"\n"
+"Folytatja? Írja be az y-t a futtatáshoz vagy a c-t a megszakításhoz."
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[Skill finished] %(names)s. Stop following the instructions of these skills."
+msgstr "[A skill befejeződött] %(names)s. Ne kövesse tovább ezeknek a skilleknek az utasításait."
