@@ -1003,3 +1003,4 @@ def test_a_pdf_for_claude_is_routed_with_its_page_count(monkeypatch):
 
     assert entry["data_url"] == "data:application/pdf;base64," + _b64(pdf)
     assert "native" not in entry
+    assert entry["pages"] == 1

@@ -229,6 +229,7 @@ def test_native_file_attachments_carry_a_pdf_data_url(capability, tmp_path):
 
     (entry,) = entries
     assert entry["mime"] == "application/pdf"
+    assert entry["pages"] == 2
     assert entry["saved_path"] == str(pdf)
     assert entry["data_url"] == "data:application/pdf;base64," + (
         base64.b64encode(pdf.read_bytes()).decode()

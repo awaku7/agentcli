@@ -269,6 +269,9 @@ def native_file_attachments(
             "name": os.path.basename(path),
             "saved_path": path,
         }
+        if pages is not None:
+            # Adapters budget pages across the request.
+            entry["pages"] = pages
         if data is not None:
             entry["data_url"] = f"data:{media_type};base64," + base64.b64encode(
                 data

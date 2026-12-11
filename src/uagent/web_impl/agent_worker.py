@@ -802,6 +802,9 @@ def run_agent_worker(
                     elif pdf_bytes is not None and not item.get("data_url"):
                         import base64
 
+                        if page_count is not None:
+                            # Adapters budget pages across the request.
+                            item["pages"] = page_count
                         item["data_url"] = (
                             "data:application/pdf;base64,"
                             + base64.b64encode(pdf_bytes).decode("ascii")

@@ -743,24 +743,76 @@ def _claude_rejects_sampling_params(model_name: str) -> bool:
     return fam == "fable" or (major is not None and major >= 5)
 
 
-def _attachment_document_blocks(message: dict[str, Any]) -> list[dict[str, Any]]:
+# Claude's PDF limits apply to the whole request (docs: PDF support,
+# "Both limits are on the entire request payload"): at most 100 pages
+# below a 1M-token context, and a platform-dependent request size.
+# attachment_routing caps one file at the same values; across the
+# conversation the adapter keeps the newest PDFs within them.
+_REQUEST_PDF_PAGE_BUDGET = 100
+_REQUEST_PDF_BYTE_BUDGET = 24 * 1024 * 1024
+
+
+def _pdf_attachment_data(att: Any) -> tuple[str, int] | None:
+    """(base64 data, pages) of a natively routed PDF attachment, or None.
+
+    It qualifies when it is a PDF (``mime``) with a base64 ``data_url``,
+    a known page count (``pages``) and is not marked ``"native": False``.
+    """
+    if not isinstance(att, dict) or att.get("native") is False:
+        return None
+    if str(att.get("mime") or "").strip().lower() != "application/pdf":
+        return None
+    data_url = att.get("data_url")
+    if not isinstance(data_url, str) or not data_url.startswith("data:"):
+        return None
+    header, _, data = data_url.partition(",")
+    if ";base64" not in header or not data:
+        return None
+    pages = att.get("pages")
+    if isinstance(pages, bool) or not isinstance(pages, int) or pages < 1:
+        return None
+    return data, pages
+
+
+def _request_pdf_allowance(messages: list[dict[str, Any]]) -> set[int]:
+    """ids of the PDF attachments that fit the request's budgets.
+
+    Newest first: the latest PDFs are kept, older ones that would push
+    the request over the page or size budget stay path-only (the text
+    still names their path).
+    """
+    allowed: set[int] = set()
+    pages_left = _REQUEST_PDF_PAGE_BUDGET
+    bytes_left = _REQUEST_PDF_BYTE_BUDGET
+    for message in reversed(messages):
+        if not isinstance(message, dict) or message.get("role") != "user":
+            continue
+        for att in reversed(message.get("attachments") or []):
+            found = _pdf_attachment_data(att)
+            if found is None:
+                continue
+            data, pages = found
+            size = len(data) * 3 // 4
+            if pages > pages_left or size > bytes_left:
+                continue
+            pages_left -= pages
+            bytes_left -= size
+            allowed.add(id(att))
+    return allowed
+
+
+def _attachment_document_blocks(
+    message: dict[str, Any], allowed: set[int] | None = None
+) -> list[dict[str, Any]]:
     """``document`` blocks for the message's natively routed PDF attachments.
 
-    An attachment qualifies when it is a PDF (``mime``) with a base64
-    ``data_url`` and the routing did not mark it ``"native": False``
-    (attachment_routing.route_attachment); anything else stays text.
+    ``allowed`` (from :func:`_request_pdf_allowance`) limits them to the
+    request's budgets; without it every qualifying PDF is included.
     """
     blocks: list[dict[str, Any]] = []
     for att in message.get("attachments") or []:
-        if not isinstance(att, dict) or att.get("native") is False:
-            continue
-        if str(att.get("mime") or "").strip().lower() != "application/pdf":
-            continue
-        data_url = att.get("data_url")
-        if not isinstance(data_url, str) or not data_url.startswith("data:"):
-            continue
-        header, _, data = data_url.partition(",")
-        if ";base64" not in header or not data:
+        found = _pdf_attachment_data(att)
+        if found is None or (allowed is not None and id(att) not in allowed):
             continue
         blocks.append(
             {
@@ -768,7 +820,7 @@ def _attachment_document_blocks(message: dict[str, Any]) -> list[dict[str, Any]]
                 "source": {
                     "type": "base64",
                     "media_type": "application/pdf",
-                    "data": data,
+                    "data": found[0],
                 },
             }
         )
@@ -850,6 +902,7 @@ def claude_chat_with_tools(
 
     anthropic_messages: list[dict[str, Any]] = []
     system_content = ""
+    pdf_allowed = _request_pdf_allowance(messages)
 
     # OpenAI 形式のメッセージ履歴を Anthropic 形式に変換
     # - System は system パラメータへ
@@ -873,7 +926,7 @@ def claude_chat_with_tools(
             # PDFs the shared attachment routing sends natively ride the
             # message's ``attachments`` with a data URL; Claude takes them
             # as document blocks, placed before the text.
-            new_content_blocks.extend(_attachment_document_blocks(m))
+            new_content_blocks.extend(_attachment_document_blocks(m, pdf_allowed))
             if isinstance(content, str):
                 new_content_blocks.append({"type": "text", "text": content})
             elif isinstance(content, list):

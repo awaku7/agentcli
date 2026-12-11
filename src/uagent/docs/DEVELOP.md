@@ -138,8 +138,13 @@ the Web UI put the PDF's data URL on its attachment entry when it is routed
 natively, and the GUI adds entries for natively routed files
 (`attachment_routing.native_file_attachments`). Claude needs llmcapa to report
 file input for the model (the Anthropic catalog derives it from the official PDF
-support page). In the Web UI and GUI the PDF stays in the conversation history
-like an image does, so it is sent again on later turns. An attachment routed to
+support page). Claude's page and size limits cover the whole request, so the adapter
+budgets them across the outgoing conversation (100 pages, 24 MiB), newest PDFs
+first; an attachment entry carries its `pages`, and a PDF without a known page
+count or over the remaining budget is not sent as a document (its path is still
+in the text). In the Web UI and GUI the PDF stays in the conversation history
+like an image does, so it is sent again on later turns while it fits the
+budget. An attachment routed to
 the path is marked `"native": False` in the message's `attachments`, and the
 Gemini adapter, which reads every attachment, skips it. The saved file and its
 path stay in every case.
