@@ -677,6 +677,7 @@ def build_structured_auto_shrink_projection(
 
     recent = raw_messages
     summary_message = None
+    pinned_skills: list[dict[str, Any]] = []
     if checkpoints:
         from .runtime.structured_compaction import project_agent_state
 
@@ -686,6 +687,17 @@ def build_structured_auto_shrink_projection(
                 message
                 for item, message in zip(indexed, raw_messages)
                 if int(item["session_seq"]) > checkpoint_end
+            ]
+            # An active user-form skill message older than the checkpoint
+            # is folded into the summary; keep it verbatim right after the
+            # summary instead, so the skill's instructions stay in force.
+            from .util_message import is_active_skill_user_message
+
+            pinned_skills = [
+                message
+                for item, message in zip(indexed, raw_messages)
+                if int(item["session_seq"]) <= checkpoint_end
+                and is_active_skill_user_message(message)
             ]
             summary = project_agent_state(store.get_agent_state(str(session_id)) or {})
             if not summary:
@@ -697,7 +709,12 @@ def build_structured_auto_shrink_projection(
         except Exception:
             return None
 
-    source = system_prefix + ([summary_message] if summary_message else []) + recent
+    source = (
+        system_prefix
+        + ([summary_message] if summary_message else [])
+        + (pinned_skills if summary_message else [])
+        + recent
+    )
     if not source or not recent:
         return None
     original_count = len(messages)

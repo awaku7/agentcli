@@ -5747,3 +5747,25 @@ msgid ""
 msgstr ""
 "[Fichiers de la skill]\n"
 "Les autres fichiers de cette skill (par exemple references/, scripts/, assets/) se trouvent sous %(skill_dir)s. Ne lisez un fichier que lorsque la skill en a besoin, avec `skills_read_file` (skill_dir=%(skill_dir)s, relative_path relatif à ce répertoire). Il renvoie jusqu’à 500 lignes par appel ; passez start_line=next_start_line pour continuer.\n"
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid ""
+"Run this skill and keep it active in this session?\n"
+"\n"
+"Name: %(name)s\n"
+"Path: %(path)s\n"
+"\n"
+"Proceed? Enter y to run, or c to cancel."
+msgstr ""
+"Exécuter cette skill et la garder active dans cette session ?\n"
+"\n"
+"Nom: %(name)s\n"
+"Chemin: %(path)s\n"
+"\n"
+"Continuer ? Saisissez y pour exécuter ou c pour annuler."
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[Skill finished] %(names)s. Stop following the instructions of these skills."
+msgstr "[Skill terminée] %(names)s. Cessez de suivre les instructions de ces skills."

@@ -579,6 +579,47 @@ def _claude_compaction_block_has_summary(block: Any) -> bool:
     )
 
 
+def _claude_message_text(message: dict[str, Any]) -> str:
+    content = message.get("content")
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return "".join(
+            str(block.get("text") or "")
+            for block in content
+            if isinstance(block, dict) and block.get("type") == "text"
+        )
+    return ""
+
+
+def _claude_active_skill_messages_in(
+    messages: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Active skill activations among the messages a compaction block replaces.
+
+    An explicitly invoked skill (``:skills``, default ``user`` injection) is
+    a user message; when the compaction block covers it, it is re-sent
+    right after the block so the skill's instructions stay verbatim while
+    the skill is active. Recognized by text, since the converted messages
+    carry no ``_uagent_skill`` record.
+    """
+    try:
+        from ..tools.skill_history import active_skill_message_contents
+
+        texts = set(active_skill_message_contents())
+    except Exception:
+        return []
+    if not texts:
+        return []
+    return [
+        copy.deepcopy(m)
+        for m in messages
+        if isinstance(m, dict)
+        and m.get("role") == "user"
+        and _claude_message_text(m) in texts
+    ]
+
+
 def _claude_compaction_block_message(
     block: dict[str, Any],
 ) -> dict[str, Any]:
@@ -1361,8 +1402,10 @@ def claude_chat_with_tools(
             and _claude_messages_fingerprint(anthropic_messages[:prefix_count])
             == str(compaction_state.get("prefix_sha256") or "")
         ):
-            effective_messages = [_claude_compaction_block_message(stored_block)] + (
-                anthropic_messages[prefix_count:]
+            effective_messages = (
+                [_claude_compaction_block_message(stored_block)]
+                + _claude_active_skill_messages_in(anthropic_messages[:prefix_count])
+                + anthropic_messages[prefix_count:]
             )
             compaction_block_active = True
         else:
@@ -1415,10 +1458,11 @@ def claude_chat_with_tools(
                         "last_turn_at": last_turn_at,
                     }
                     _claude_compaction_save(core, compaction_state)
-                    effective_messages = [
-                        _claude_compaction_block_message(new_block),
-                        last_message,
-                    ]
+                    effective_messages = (
+                        [_claude_compaction_block_message(new_block)]
+                        + _claude_active_skill_messages_in(history_part)
+                        + [last_message]
+                    )
                     compaction_block_active = True
                     try:
                         info_msg = (

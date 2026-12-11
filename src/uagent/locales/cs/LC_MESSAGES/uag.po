@@ -5682,3 +5682,25 @@ msgid ""
 msgstr ""
 "[Soubory dovednosti]\n"
 "Další soubory této dovednosti (například references/, scripts/, assets/) jsou v %(skill_dir)s. Soubor čtěte jen tehdy, když ho dovednost potřebuje, pomocí `skills_read_file` (skill_dir=%(skill_dir)s, relative_path relativně k tomuto adresáři). Vrací nejvýše 500 řádků na volání; pro pokračování předejte start_line=next_start_line.\n"
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid ""
+"Run this skill and keep it active in this session?\n"
+"\n"
+"Name: %(name)s\n"
+"Path: %(path)s\n"
+"\n"
+"Proceed? Enter y to run, or c to cancel."
+msgstr ""
+"Spustit tuto dovednost a ponechat ji aktivní v této relaci?\n"
+"\n"
+"Název: %(name)s\n"
+"Cesta: %(path)s\n"
+"\n"
+"Pokračovat? Zadejte y pro spuštění, nebo c pro zrušení."
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[Skill finished] %(names)s. Stop following the instructions of these skills."
+msgstr "[Dovednost ukončena] %(names)s. Přestaňte se řídit pokyny těchto dovedností."

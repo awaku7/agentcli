@@ -5558,3 +5558,25 @@ msgid ""
 msgstr ""
 "[Faili za ujuzi]\n"
 "Faili nyingine za ujuzi huu (kwa mfano references/, scripts/, assets/) ziko chini ya %(skill_dir)s. Soma faili pale tu ujuzi unapoihitaji, kwa `skills_read_file` (skill_dir=%(skill_dir)s, relative_path ikiwa jamaa na saraka hiyo). Hurudisha hadi mistari 500 kwa kila mwito; toa start_line=next_start_line ili kuendelea kusoma.\n"
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid ""
+"Run this skill and keep it active in this session?\n"
+"\n"
+"Name: %(name)s\n"
+"Path: %(path)s\n"
+"\n"
+"Proceed? Enter y to run, or c to cancel."
+msgstr ""
+"Endesha ujuzi huu na uuache ukiwa amilifu katika kipindi hiki?\n"
+"\n"
+"Jina: %(name)s\n"
+"Njia: %(path)s\n"
+"\n"
+"Endelea? Weka y ili kuendesha, au c ili kughairi."
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[Skill finished] %(names)s. Stop following the instructions of these skills."
+msgstr "[Ujuzi umekamilika] %(names)s. Acha kufuata maagizo ya ujuzi huu."

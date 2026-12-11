@@ -5553,3 +5553,25 @@ msgid ""
 msgstr ""
 "[קבצי המיומנות]\n"
 "קבצים אחרים של המיומנות הזו (למשל references/‏, scripts/‏, assets/) נמצאים תחת %(skill_dir)s. קראו קובץ רק כשהמיומנות צריכה אותו, באמצעות `skills_read_file` (skill_dir=%(skill_dir)s, ו-relative_path יחסית לתיקייה הזו). הוא מחזיר עד 500 שורות בכל קריאה; העבירו start_line=next_start_line כדי להמשיך.\n"
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid ""
+"Run this skill and keep it active in this session?\n"
+"\n"
+"Name: %(name)s\n"
+"Path: %(path)s\n"
+"\n"
+"Proceed? Enter y to run, or c to cancel."
+msgstr ""
+"להפעיל את המיומנות הזו ולהשאיר אותה פעילה בסשן הזה?\n"
+"\n"
+"שם: %(name)s\n"
+"נתיב: %(path)s\n"
+"\n"
+"להמשיך? הקלידו y להפעלה או c לביטול."
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[Skill finished] %(names)s. Stop following the instructions of these skills."
+msgstr "[המיומנות הסתיימה] %(names)s. הפסיקו לפעול לפי ההוראות של המיומנויות האלה."

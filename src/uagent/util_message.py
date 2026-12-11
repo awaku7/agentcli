@@ -153,58 +153,82 @@ def _skill_hooks_digest(hooks: Any) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
-def _format_skill_system_content(
-    *,
-    skill: dict[str, Any],
-    doc: dict[str, Any],
-    include_finish_skill: bool = False,
-) -> str:
+SKILL_RECORD_KEY = "_uagent_skill"
+"""Message key carrying the activation record of a user-form skill message.
+
+``_uagent_*`` keys are kept in session logs and the session store but
+stripped before any provider call (``project_messages_for_provider``).
+"""
+
+SKILL_NOTE_KEY = "_uagent_skill_note"
+"""Message key marking the note ``:skills clear`` appends (names finished)."""
+
+
+def skill_injection_mode() -> str:
+    """``user`` (default) or ``system`` (``UAGENT_SKILL_INJECTION=system``).
+
+    ``user`` appends an explicitly invoked skill as a user message at the
+    current position; ``system`` keeps the earlier behavior of a
+    ``[SKILL]`` system message at the end of the leading system block.
+    """
+    from .env_utils import env_get
+
+    raw = (env_get("UAGENT_SKILL_INJECTION") or "").strip().lower()
+    return "system" if raw == "system" else "user"
+
+
+def _skill_activation_fields(
+    skill: dict[str, Any], doc: dict[str, Any]
+) -> dict[str, Any]:
+    """The activation metadata of one ``:skills`` activation.
+
+    Shared by both message forms: name, path, skill_md, the declared
+    ``allowed-tools`` (header form, or None), the hooks digest and the
+    activation sequence number. Allocating the sequence number is the
+    activation event; an allocation failure leaves it unset (read as the
+    oldest possible activation).
+    """
     name = str((skill or {}).get("name") or "(unknown)").strip()
     path = str((skill or {}).get("path") or "").strip()
     skill_md = str((skill or {}).get("skill_md") or "").strip()
-
     fm = (doc or {}).get("frontmatter")
-    body = (doc or {}).get("body_markdown")
     if not isinstance(fm, dict):
         fm = {}
-    if not isinstance(body, str):
-        body = ""
-
-    header_parts: list[str] = [f"{_skills_marker_prefix()}name={name}"]
-    if path:
-        header_parts.append(f"path={path}")
-    if skill_md:
-        header_parts.append(f"skill_md={skill_md}")
-
     allowed_tools = fm.get("allowed-tools")
     if allowed_tools is None:
         allowed_tools = (skill or {}).get("allowed_tools")
+    allowed_text = None
     if allowed_tools is not None:
         from .tools.agent_skills_shared import format_allowed_tools
 
-        header_parts.append(f"allowed-tools={format_allowed_tools(allowed_tools)}")
-
-    # Bind the message to the exact hooks definition being activated:
-    # re-derivation from this message (e.g. in a Web worker process)
-    # registers hooks only if the file still carries this definition.
-    header_parts.append(f"hooks_sha256={_skill_hooks_digest(fm.get('hooks'))}")
-
-    # Stamp the activation with its sequence number (the header's
-    # last field): writing this message is the activation event the
-    # sequence orders, so reconciliation can tell this activation
-    # apart from an older one -- and from a newer direct registration
-    # (an in-turn skills_load) that never rewrote the message.  An
-    # allocation failure must not break the apply: the message then
-    # goes out unstamped, which reconciliation reads as the oldest
-    # possible activation.
+        allowed_text = format_allowed_tools(allowed_tools)
+    seq: int | None = None
     try:
         from .tools.skill_history import next_skill_activation_seq
 
-        header_parts.append(f"seq={next_skill_activation_seq()}")
+        seq = int(next_skill_activation_seq())
     except Exception:
-        pass
+        seq = None
+    return {
+        "name": name,
+        "path": path,
+        "skill_md": skill_md,
+        "allowed_tools": allowed_text,
+        "hooks_sha256": _skill_hooks_digest(fm.get("hooks")),
+        "seq": seq,
+    }
 
-    header = " ".join(header_parts)
+
+def _skill_instruction_text(
+    *,
+    path: str,
+    doc: dict[str, Any],
+    include_finish_skill: bool,
+) -> str:
+    """The skill body followed by the execution instructions (both forms)."""
+    body = (doc or {}).get("body_markdown")
+    if not isinstance(body, str):
+        body = ""
     body_text = body.strip()
     exec_instructions = "\n\n" + _(
         "[Skill selected by the user]\n"
@@ -231,8 +255,96 @@ def _format_skill_system_content(
             "When finished, always call `finish_skill` if available.\n"
         )
     if body_text:
-        return header + "\n\n" + body_text + exec_instructions + "\n"
-    return header + exec_instructions + "\n"
+        return "\n\n" + body_text + exec_instructions + "\n"
+    return exec_instructions + "\n"
+
+
+def _format_skill_system_content(
+    *,
+    skill: dict[str, Any],
+    doc: dict[str, Any],
+    include_finish_skill: bool = False,
+) -> str:
+    """``[SKILL]`` system message content (``UAGENT_SKILL_INJECTION=system``).
+
+    The header carries the activation metadata (name, path, skill_md,
+    allowed-tools, hooks digest, seq) that re-derivation reads back.
+    """
+    fields = _skill_activation_fields(skill, doc)
+    header_parts: list[str] = [f"{_skills_marker_prefix()}name={fields['name']}"]
+    if fields["path"]:
+        header_parts.append(f"path={fields['path']}")
+    if fields["skill_md"]:
+        header_parts.append(f"skill_md={fields['skill_md']}")
+    if fields["allowed_tools"] is not None:
+        header_parts.append(f"allowed-tools={fields['allowed_tools']}")
+    # Bind the message to the exact hooks definition being activated:
+    # re-derivation from this message (e.g. in a Web worker process)
+    # registers hooks only if the file still carries this definition.
+    header_parts.append(f"hooks_sha256={fields['hooks_sha256']}")
+    # Stamp the activation with its sequence number (the header's last
+    # field) so reconciliation can order this activation against older
+    # ones and against a newer direct registration (an in-turn
+    # skills_load) that never rewrote the message.
+    if fields["seq"] is not None:
+        header_parts.append(f"seq={fields['seq']}")
+    return " ".join(header_parts) + _skill_instruction_text(
+        path=fields["path"], doc=doc, include_finish_skill=include_finish_skill
+    )
+
+
+def build_skill_user_message(
+    *,
+    skill: dict[str, Any],
+    doc: dict[str, Any],
+    include_finish_skill: bool = False,
+) -> dict[str, Any]:
+    """The user message an explicit ``:skills`` invocation appends (default).
+
+    The text starts with a readable ``[Skill] <name> (<path>)`` line (no
+    bookkeeping fields) followed by the skill body and the execution
+    instructions. The activation record travels in ``_uagent_skill``,
+    which the session log keeps and provider requests never carry.
+    """
+    fields = _skill_activation_fields(skill, doc)
+    path = fields["path"]
+    shown_path = os.path.abspath(path) if path else ""
+    first_line = (
+        f"[Skill] {fields['name']} ({shown_path})"
+        if shown_path
+        else f"[Skill] {fields['name']}"
+    )
+    content = first_line + _skill_instruction_text(
+        path=path, doc=doc, include_finish_skill=include_finish_skill
+    )
+    record = {
+        "name": fields["name"],
+        "path": shown_path,
+        "skill_md": fields["skill_md"],
+        "allowed_tools": fields["allowed_tools"],
+        "hooks_sha256": fields["hooks_sha256"],
+        "seq": fields["seq"] if fields["seq"] is not None else 0,
+        "active": True,
+    }
+    return {"role": "user", "content": content, SKILL_RECORD_KEY: record}
+
+
+def skill_record_of(message: Any) -> dict[str, Any] | None:
+    """The ``_uagent_skill`` record of a user-form skill message, else None."""
+    if not isinstance(message, dict) or message.get("role") != "user":
+        return None
+    record = message.get(SKILL_RECORD_KEY)
+    if not isinstance(record, dict):
+        return None
+    if not isinstance(record.get("path"), str) or not record.get("path"):
+        return None
+    return record
+
+
+def is_active_skill_user_message(message: Any) -> bool:
+    """True for a user-form skill message whose record is still active."""
+    record = skill_record_of(message)
+    return bool(record and record.get("active") is True)
 
 
 def _has_any_user_message(messages_ref: list[dict[str, Any]]) -> bool:
@@ -252,19 +364,14 @@ def _trim_messages_after_last_user(messages_ref: list[dict[str, Any]]) -> bool:
 
 
 def _clear_skill_messages(messages_ref: list[dict[str, Any]]) -> int:
-    prefix = _skills_marker_prefix()
-    before = len(messages_ref)
-    messages_ref[:] = [
-        m
-        for m in messages_ref
-        if not (
-            isinstance(m, dict)
-            and m.get("role") == "system"
-            and isinstance(m.get("content"), str)
-            and m.get("content").startswith(prefix)
-        )
-    ]
-    return before - len(messages_ref)
+    """End every skill activation in the history (both message forms).
+
+    ``[SKILL]`` system messages are removed; user-form activations are
+    marked finished in place (see ``skill_history._clear_skill_messages``).
+    """
+    from .tools.skill_history import _clear_skill_messages as _clear_all
+
+    return _clear_all(messages_ref)
 
 
 def _has_active_skill_path(messages_ref: list[dict[str, Any]], skill_dir: str) -> bool:
@@ -276,6 +383,17 @@ def _has_active_skill_path(messages_ref: list[dict[str, Any]], skill_dir: str) -
 
     prefix = _skills_marker_prefix()
     for message in messages_ref or []:
+        if is_active_skill_user_message(message):
+            record = skill_record_of(message) or {}
+            try:
+                record_path = os.path.normcase(
+                    os.path.realpath(os.path.abspath(str(record.get("path") or "")))
+                )
+            except (OSError, TypeError, ValueError):
+                continue
+            if record_path == target_path:
+                return True
+            continue
         if not isinstance(message, dict) or message.get("role") != "system":
             continue
         content = message.get("content")

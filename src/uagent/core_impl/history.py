@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import sys
 import time
+import dataclasses
 from dataclasses import dataclass
 from typing import Any, Callable, Optional
 
@@ -154,6 +155,15 @@ def normalize_message_from_log(obj: dict[str, Any]) -> Optional[dict[str, Any]]:
     for key in ("attachments", "saved_path", "saved_files"):
         if key in obj:
             msg[key] = obj.get(key)
+
+    # A user-form skill activation keeps its record (and the note
+    # ``:skills clear`` appends keeps its marker) across a reload, so the
+    # loaded history still says which skill is active. These ``_uagent_*``
+    # keys never reach a provider (project_messages_for_provider).
+    if role == "user":
+        for key in ("_uagent_skill", "_uagent_skill_note"):
+            if key in obj:
+                msg[key] = obj.get(key)
 
     # If tool_calls was present in past logs, keep it aligned with the current format
     tcs = obj.get("tool_calls")
@@ -332,7 +342,7 @@ def load_conversation_from_log(
     return list(messages)
 
 
-def shrink_messages(
+def _shrink_messages_impl(
     messages: list[dict[str, Any]], keep_last: int = 40
 ) -> list[dict[str, Any]]:
     """
@@ -694,7 +704,7 @@ class HistoryCompressionOutcome:
     structured_status: str = "legacy"
 
 
-def compress_history_with_llm(
+def _compress_history_with_llm_impl(
     client: Any,
     depname: str,
     messages: list[dict[str, Any]],
@@ -1681,3 +1691,83 @@ def compress_history_with_llm(
             file=sys.stderr,
         )
         return _finish(_deterministic_structured_fallback())
+
+
+def _keep_active_skill_messages(
+    original: list[dict[str, Any]], result: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Put active user-form skill messages back after a shrink.
+
+    A skill invoked with ``:skills`` (default ``user`` injection) is a user
+    message in the conversation; summarizing or trimming it would lose the
+    instructions the skill is still running under. Every active skill
+    message of *original* missing from *result* is re-inserted right after
+    the leading system block of *result* (the system prompt and the
+    summary), in its original order. A finished skill's message is
+    summarized like any other.
+    """
+    from ..util_message import is_active_skill_user_message
+
+    active = [m for m in original if is_active_skill_user_message(m)]
+    if not active:
+        return result
+    present = {id(m) for m in result}
+    missing = [m for m in active if id(m) not in present and m not in result]
+    if not missing:
+        return result
+    index = 0
+    while index < len(result) and result[index].get("role") == "system":
+        index += 1
+    return result[:index] + missing + result[index:]
+
+
+def shrink_messages(
+    messages: list[dict[str, Any]], keep_last: int = 40
+) -> list[dict[str, Any]]:
+    """Keep the leading system messages and the last *keep_last* others.
+
+    Active user-form skill messages are kept as well (see
+    :func:`_keep_active_skill_messages`).
+    """
+    return _keep_active_skill_messages(
+        messages, _shrink_messages_impl(messages, keep_last=keep_last)
+    )
+
+
+def compress_history_with_llm(
+    client: Any,
+    depname: str,
+    messages: list[dict[str, Any]],
+    keep_last: int = 20,
+    use_responses_api: bool = False,
+    emit_log: bool = True,
+    structured_compaction: bool = False,
+    return_outcome: bool = False,
+    structured_store: Any = None,
+    structured_session_id: str | None = None,
+) -> list[dict[str, Any]] | HistoryCompressionOutcome:
+    """Summarize old history into one system message (see the impl).
+
+    Active user-form skill messages are not summarized away: they are put
+    back after the summary (see :func:`_keep_active_skill_messages`).
+    """
+    result = _compress_history_with_llm_impl(
+        client,
+        depname,
+        messages,
+        keep_last=keep_last,
+        use_responses_api=use_responses_api,
+        emit_log=emit_log,
+        structured_compaction=structured_compaction,
+        return_outcome=return_outcome,
+        structured_store=structured_store,
+        structured_session_id=structured_session_id,
+    )
+    if isinstance(result, HistoryCompressionOutcome):
+        return dataclasses.replace(
+            result,
+            messages=_keep_active_skill_messages(messages, result.messages),
+        )
+    if isinstance(result, list):
+        return _keep_active_skill_messages(messages, result)
+    return result

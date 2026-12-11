@@ -2,6 +2,7 @@
 
 ### Changed
 
+- `:skills`: an explicitly invoked skill is now added as this turn's user message at the end of the history instead of a system message inserted before the whole conversation, so applying a skill mid-session no longer resends the history without cache discount. Active skill messages are kept through local shrinking and Claude/xAI server compaction; finishing a skill marks it finished instead of deleting it. `UAGENT_SKILL_INJECTION=system` restores the previous behavior.
 - Skills: a skill is identified by its directory instead of its frontmatter name, so two skills with the same name from different roots (for example `~/.claude/skills` and `./skills`) no longer overwrite each other's pins and hooks. `finish_skill` with a name shared by several active skills returns an error listing their paths instead of finishing an arbitrary one.
 - Skills: `allowed-tools` accepts a list of strings as well as a string, and Claude Code tool names (`Read`, `Bash(git log:*)`, `Grep`, …) map to the matching uag tools. Claude Code tools with no uag counterpart are reported by validation and in `skills_load`'s `allowed_tools_ignored` instead of being dropped silently.
 - Skills: the skill message now says where the skill's supporting files are and to read them with `skills_read_file` only when needed. `skills_read_file` returns a line range (`start_line` / `max_lines`, 500 lines by default) with `total_lines` and `next_start_line` to continue, instead of the whole file. Listing skills reads each SKILL.md only up to the end of its frontmatter.

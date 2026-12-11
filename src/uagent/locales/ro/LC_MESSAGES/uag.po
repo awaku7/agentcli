@@ -5725,3 +5725,25 @@ msgid ""
 msgstr ""
 "[Fișierele abilității]\n"
 "Celelalte fișiere ale acestei abilități (de exemplu references/, scripts/, assets/) se află în %(skill_dir)s. Citiți un fișier doar când abilitatea are nevoie de el, cu `skills_read_file` (skill_dir=%(skill_dir)s, relative_path relativ la acel director). Returnează până la 500 de linii pe apel; transmiteți start_line=next_start_line pentru a continua.\n"
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid ""
+"Run this skill and keep it active in this session?\n"
+"\n"
+"Name: %(name)s\n"
+"Path: %(path)s\n"
+"\n"
+"Proceed? Enter y to run, or c to cancel."
+msgstr ""
+"Rulați această abilitate și o păstrați activă în această sesiune?\n"
+"\n"
+"Nume: %(name)s\n"
+"Cale: %(path)s\n"
+"\n"
+"Continuați? Introduceți y pentru a rula sau c pentru a anula."
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[Skill finished] %(names)s. Stop following the instructions of these skills."
+msgstr "[Abilitate încheiată] %(names)s. Nu mai urmați instrucțiunile acestor abilități."

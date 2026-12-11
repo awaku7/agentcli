@@ -261,7 +261,7 @@ def effective_messages_for_shrink(
         return None
     if covered <= 0:
         return None
-    return lead + body[covered:]
+    return lead + _active_skill_messages_in(body[:covered], core) + body[covered:]
 
 
 def _item_message(block: dict[str, Any]) -> Any:
@@ -347,6 +347,32 @@ def _notify(core: Any, on_info: Callable[[str], None] | None, text: str) -> None
             print(text)
     except Exception:
         pass
+
+
+def _active_skill_messages_in(
+    messages: list[dict[str, Any]], core: Any
+) -> list[dict[str, Any]]:
+    """User messages of *messages* that are active skill activations.
+
+    Recognized by their text (``skill_history.active_skill_message_contents``):
+    the provider-bound copies no longer carry the ``_uagent_skill`` record.
+    """
+    try:
+        from ..tools.skill_history import active_skill_message_contents
+
+        texts = set(active_skill_message_contents())
+    except Exception:
+        return []
+    if not texts:
+        return []
+    return [
+        m
+        for m in messages
+        if isinstance(m, dict)
+        and m.get("role") == "user"
+        and isinstance(m.get("content"), str)
+        and m["content"] in texts
+    ]
 
 
 def prepare_xai_messages(
@@ -452,7 +478,10 @@ def prepare_xai_messages(
     if not active or not block:
         instructions, xai_messages = build(messages)
         return XaiPreparedMessages(instructions, xai_messages, usage=usage)
-    instructions, xai_messages = build(lead + body[prefix_count:])
+    # Active skill messages the item replaced are re-sent right after it,
+    # so the skill's instructions stay verbatim (not only summarized).
+    resend = _active_skill_messages_in(body[:prefix_count], core)
+    instructions, xai_messages = build(lead + resend + body[prefix_count:])
     # build() turns each leading system message into exactly one message,
     # so the item goes right after them.
     xai_messages = (

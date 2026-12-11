@@ -5441,3 +5441,25 @@ msgid ""
 msgstr ""
 "[技能文件]\n"
 "此技能的其他文件（例如 references/、scripts/、assets/）位于 %(skill_dir)s 下。仅在技能需要时，用 `skills_read_file` 读取文件（skill_dir=%(skill_dir)s，relative_path 为相对于该目录的路径）。每次调用最多返回 500 行；如需继续读取，请传入 start_line=next_start_line。\n"
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid ""
+"Run this skill and keep it active in this session?\n"
+"\n"
+"Name: %(name)s\n"
+"Path: %(path)s\n"
+"\n"
+"Proceed? Enter y to run, or c to cancel."
+msgstr ""
+"运行此技能并在本会话中保持启用？\n"
+"\n"
+"名称: %(name)s\n"
+"路径: %(path)s\n"
+"\n"
+"是否继续？输入 y 运行，或输入 c 取消。"
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[Skill finished] %(names)s. Stop following the instructions of these skills."
+msgstr "[技能已结束] %(names)s。请不要再遵循这些技能的指示。"

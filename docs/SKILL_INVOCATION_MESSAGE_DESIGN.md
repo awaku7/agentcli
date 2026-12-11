@@ -1,7 +1,22 @@
 # Explicit skill invocation as a user message — design memo
 
 Design-first, like `docs/XAI_SERVER_COMPACTION_DESIGN.md`. Issue #665.
-Nothing is implemented yet.
+
+**Implemented** (closes #665). Current behavior: `src/uagent/docs/DEVELOP.md`
+3.7. Differences from the sketch below, decided while implementing:
+
+- The record key is `_uagent_skill` (not `uag_skill`): `_uagent_*` keys are
+  already stripped before every provider call by
+  `project_messages_for_provider`, so no new stripping point was needed.
+  `normalize_message_from_log` keeps it on reload.
+- `finish_skill` runs inside a tool call, where no message may be inserted
+  before the tool result; it states in its result that the skill is
+  finished instead of appending a note (S5). `:skills clear` appends the
+  note.
+- Provider-bound copies carry no record, so the Claude/xAI compaction
+  paths recognize an active skill message by its text, which skill
+  history keeps per active record (S4).
+- `:skills apm use` keeps its own system message (out of scope).
 
 ## Decision record
 

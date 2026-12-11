@@ -5687,3 +5687,25 @@ msgid ""
 msgstr ""
 "[Beceri dosyaları]\n"
 "Bu becerinin diğer dosyaları (örneğin references/, scripts/, assets/) %(skill_dir)s altındadır. Bir dosyayı yalnızca beceri ona ihtiyaç duyduğunda `skills_read_file` ile okuyun (skill_dir=%(skill_dir)s, relative_path o dizine göre). Her çağrıda en fazla 500 satır döndürür; okumaya devam etmek için start_line=next_start_line verin.\n"
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid ""
+"Run this skill and keep it active in this session?\n"
+"\n"
+"Name: %(name)s\n"
+"Path: %(path)s\n"
+"\n"
+"Proceed? Enter y to run, or c to cancel."
+msgstr ""
+"Bu beceri çalıştırılsın ve bu oturumda etkin kalsın mı?\n"
+"\n"
+"Ad: %(name)s\n"
+"Yol: %(path)s\n"
+"\n"
+"Devam edilsin mi? Çalıştırmak için y, iptal etmek için c girin."
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[Skill finished] %(names)s. Stop following the instructions of these skills."
+msgstr "[Beceri bitti] %(names)s. Bu becerilerin talimatlarını izlemeyi bırakın."

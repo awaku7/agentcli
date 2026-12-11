@@ -5601,3 +5601,25 @@ msgid ""
 msgstr ""
 "[فایل‌های مهارت]\n"
 "فایل‌های دیگر این مهارت (برای نمونه references/، scripts/، assets/) در %(skill_dir)s هستند. فایل را فقط وقتی مهارت به آن نیاز دارد با `skills_read_file` بخوانید (skill_dir=%(skill_dir)s و relative_path نسبت به همان پوشه). در هر فراخوانی تا ۵۰۰ خط برمی‌گرداند؛ برای ادامه، start_line=next_start_line را بدهید.\n"
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid ""
+"Run this skill and keep it active in this session?\n"
+"\n"
+"Name: %(name)s\n"
+"Path: %(path)s\n"
+"\n"
+"Proceed? Enter y to run, or c to cancel."
+msgstr ""
+"این مهارت اجرا شود و در این جلسه فعال بماند؟\n"
+"\n"
+"نام: %(name)s\n"
+"مسیر: %(path)s\n"
+"\n"
+"ادامه می‌دهید؟ برای اجرا y و برای لغو c را وارد کنید."
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[Skill finished] %(names)s. Stop following the instructions of these skills."
+msgstr "[مهارت پایان یافت] %(names)s. دیگر از دستورهای این مهارت‌ها پیروی نکنید."

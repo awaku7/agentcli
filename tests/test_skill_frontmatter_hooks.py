@@ -27,6 +27,22 @@ from uagent.tools.finish_skill_tool import run_tool as finish_skill_run_tool
 from uagent.tools.skills_load_tool import run_tool as skills_load_run_tool
 
 
+def _activation_messages(messages) -> list:
+    """Skill activations in a history: [SKILL] system or active user form."""
+    from uagent.util_message import is_active_skill_user_message
+
+    return [
+        m
+        for m in messages
+        if is_active_skill_user_message(m)
+        or (
+            m.get("role") == "system"
+            and isinstance(m.get("content"), str)
+            and m["content"].startswith("[SKILL] ")
+        )
+    ]
+
+
 def _by_name() -> dict:
     """Active skill records keyed by skill name (keys are paths, #668)."""
     return {rec["name"]: rec for rec in skill_history.active_skills().values()}
@@ -957,11 +973,7 @@ def test_restored_skill_can_be_reactivated_via_skills_command(
     assert is_tool_pinned("tool_a")
     assert set(_by_name()) == {"skill-a"}
     assert hooks_engine.registered_skill_hooks() != {}
-    skill_messages = [
-        m
-        for m in messages
-        if isinstance(m.get("content"), str) and m["content"].startswith("[SKILL] ")
-    ]
+    skill_messages = _activation_messages(messages)
     assert len(skill_messages) == 1
 
     # Selecting it again while its runtime state is live is a duplicate.
@@ -969,9 +981,5 @@ def test_restored_skill_can_be_reactivated_via_skills_command(
         "1", messages, None, "dep", core=core, tr=lambda text: text
     )
     assert result.run_llm is False
-    skill_messages = [
-        m
-        for m in messages
-        if isinstance(m.get("content"), str) and m["content"].startswith("[SKILL] ")
-    ]
+    skill_messages = _activation_messages(messages)
     assert len(skill_messages) == 1
