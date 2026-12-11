@@ -187,7 +187,7 @@ PDF・スクリーンショット・MCP バイナリのインラインデータ�
 
 **`UAGENT_GPT54_TOOL_SEARCH=native`**（明示指定）: デフォルトと同じですが、管理ツールが除外されます。`_should_preload_lazy_specs()` が True になり、サーバー側の絞り込み用に利用可能なツール定義が登録されます。
 
-**Gemini/Vertex Interactions Tool Retrieval**: 選択中のモデルについて llmcapa が `tool_search` を肯定し、Gemini API モードが `interactions` の場合、UAG は `{"type":"tool_search"}` と `defer_loading: true` を付けた関数定義を送ります。スキーマはプロバイダ側が必要時に取得しますが、関数の実行は通常の権限チェックを通して UAG が行います。能力情報が不明なら既存の `tool_catalog` フローを使います。`UAGENT_GPT54_TOOL_SEARCH` とは独立しています。Provider extra は `google-genai[httpx]>=3.6.1,<4` を使用します。SDK 3.x の既定が `v1` のため、Gemini Developer API の Tool Retrieval では `v1beta` を明示します。
+**Gemini/Vertex Interactions Tool Retrieval**: 選択中のモデルについて llmcapa が `tool_search` を肯定し、Gemini API モードが `interactions` の場合、UAG は `{"type":"tool_search"}` と `defer_loading: true` を付けた関数定義を送ります。スキーマはプロバイダ側が必要時に取得しますが、関数の実行は通常の権限チェックを通して UAG が行います。能力情報が不明なら既存の `tool_catalog` フローを使います。`UAGENT_GPT54_TOOL_SEARCH` とは独立しています。Provider extra は `google-genai[httpx]>=3.9.0,<4` を使用します。SDK 3.x の既定が `v1` のため、Gemini Developer API の Tool Retrieval では `v1beta` を明示します。
 
 **Anthropic Messages の Tool Search**: 選択中の Claude モデルについて、llmcapa が Messages API 上のサーバー側 `tool_search` を肯定した場合、公式の `tool_search_tool_bm25_20251119` と登録済みツール定義を送りますが、冗長な管理用ブートストラップの `tool_catalog` / `tool_load` / `unload_tool` は除外します。遅延定義には `defer_loading: true` を付け、よく使うツールの一部は即時利用できる状態にします。`server_tool_use` / `tool_search_tool_result` を含む Anthropic の応答ブロックはそのまま履歴に保持して次のリクエストへ再送し、発見された通常の `tool_use` は従来どおり UAG の権限チェックを通して実行します。能力情報が不明なら既存フローにフォールバックします。`UAGENT_ANTHROPIC_TOOL_SEARCH` は `native`（デフォルト、BM25 優先）、`bm25`、`regex`、`off` を指定できます。選択された形式も llmcapa の能力情報で検証します。
 

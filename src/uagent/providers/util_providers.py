@@ -1621,7 +1621,7 @@ def make_client(core: Any, model_override: str | None = None) -> tuple[str, Any,
         except TypeError:
             if http_options.get("api_version") == "v1beta":
                 raise RuntimeError(
-                    "Gemini Tool Retrieval requires google-genai 3.6.1 or newer "
+                    "Gemini Tool Retrieval requires google-genai 3.9.0 or newer "
                     "with per-client v1beta support."
                 )
             client = genai.Client(api_key=api_key)
