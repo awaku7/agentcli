@@ -737,7 +737,10 @@ def test_download_of_another_sessions_turn_is_404(monkeypatch):
     assert response.status_code == 404
 
 
-@pytest.mark.parametrize("index,status", [("2", 404), ("-1", 400), ("x", 400)])
+@pytest.mark.parametrize(
+    "index,status",
+    [("2", 404), ("-1", 400), ("x", 400), ("\u00b2", 400), ("\u0661", 400)],
+)
 def test_download_rejects_a_bad_index(monkeypatch, index, status):
     client = _serve(monkeypatch, InMemoryTaskStore(), _Recorder())
     task_id = _run_with_files(client)

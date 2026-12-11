@@ -2592,7 +2592,8 @@ def build_app(
             # turn's ``attachments`` list (0-based).  The bytes are the
             # copy saved at run start; once the turn's files are swept
             # (session deleted, retention) they are gone: 404.
-            if not index.isdigit() or len(index) > 3:
+            # ASCII digits only: str.isdigit() also accepts "²".
+            if not (index.isascii() and index.isdigit()) or len(index) > 3:
                 raise A2AHttpError(
                     status_code=400,
                     code="INVALID_ARGUMENT",
