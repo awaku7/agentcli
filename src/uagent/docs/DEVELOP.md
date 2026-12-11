@@ -140,10 +140,12 @@ sandbox tool specs (static spec, no `url`) and routed like a sandbox tool
 (`mxc_backend.sandbox_routed_tool_names`). `MxcSessionManager.run_tool` checks the
 scope out as for any sandbox call, then the host reads the named file from that
 scope's own workspace: a plain workspace-relative path only (no absolute path,
-`..`, `\` or `:`), every directory opened relative to the previous one with
-`O_NOFOLLOW` where the platform has `dir_fd` (else symlinks refused on the way and
-the result confirmed inside the workspace), the file checked as regular on the
-open handle, and capped by `--attachment-transcribe-max-bytes` (default
+`..`, `\` or `:`), every directory and the file opened relative to the previous
+one with `O_NOFOLLOW` and `O_NONBLOCK` where the platform has `dir_fd` (so a FIFO
+cannot block the host); without `dir_fd` (Windows) the path is walked before and
+after the open refusing symlinks and junctions, and the opened handle must be the
+same file (volume and file number) as the one found inside the workspace; the
+file checked as regular on the open handle, and capped by `--attachment-transcribe-max-bytes` (default
 26214400). The bytes are copied to a host temporary file, so the sandbox cannot
 swap what is sent, and transcribed with the host's `UAGENT_AUDIO_TRANSCRIBE_*`
 configuration through `audio_transcribe_tool.transcribe_trusted_file`, which

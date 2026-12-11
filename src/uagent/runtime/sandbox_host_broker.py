@@ -127,6 +127,28 @@ def _check_relative(relative: Any) -> str:
     return relative
 
 
+def _is_link(info: os.stat_result) -> bool:
+    attributes = getattr(info, "st_file_attributes", 0)
+    reparse = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
+    return stat.S_ISLNK(info.st_mode) or bool(attributes & reparse)
+
+
+def _walk_without_links(root: Path, parts: list[str], relative: str):
+    """lstat each step under ``root``; the final entry's stat, or ValueError."""
+    cursor = root
+    info = None
+    for part in parts:
+        cursor = cursor / part
+        try:
+            info = os.lstat(cursor)
+        except OSError:
+            raise ValueError(f"file not found in the workspace: {relative}") from None
+        if _is_link(info):
+            raise ValueError("path crosses a symbolic link or junction")
+    assert info is not None
+    return info
+
+
 def read_workspace_file(workspace: Path, relative: Any, max_bytes: int) -> bytes:
     """The bytes of the regular file ``relative`` names inside ``workspace``.
 
@@ -140,13 +162,18 @@ def read_workspace_file(workspace: Path, relative: Any, max_bytes: int) -> bytes
     parts = relative.split("/")
     nofollow = getattr(os, "O_NOFOLLOW", 0)
     directory_flag = getattr(os, "O_DIRECTORY", 0)
+    # Never block on a FIFO or device the sandbox put in its workspace:
+    # the type is checked on the handle right after opening.
+    nonblock = getattr(os, "O_NONBLOCK", 0)
     if os.open in os.supports_dir_fd and nofollow:
         fd = os.open(str(workspace), os.O_RDONLY | directory_flag)
         try:
             for part in parts[:-1]:
                 try:
                     next_fd = os.open(
-                        part, os.O_RDONLY | directory_flag | nofollow, dir_fd=fd
+                        part,
+                        os.O_RDONLY | directory_flag | nofollow | nonblock,
+                        dir_fd=fd,
                     )
                 except OSError:
                     raise ValueError(
@@ -155,7 +182,9 @@ def read_workspace_file(workspace: Path, relative: Any, max_bytes: int) -> bytes
                 os.close(fd)
                 fd = next_fd
             try:
-                file_fd = os.open(parts[-1], os.O_RDONLY | nofollow, dir_fd=fd)
+                file_fd = os.open(
+                    parts[-1], os.O_RDONLY | nofollow | nonblock, dir_fd=fd
+                )
             except OSError:
                 raise ValueError(
                     f"file not found in the workspace (or a link): {relative}"
@@ -163,25 +192,32 @@ def read_workspace_file(workspace: Path, relative: Any, max_bytes: int) -> bytes
         finally:
             os.close(fd)
     else:
-        # No dir_fd (Windows): refuse links on the way, then confirm the
-        # opened file is still inside the workspace.
+        # No dir_fd (Windows): the path is walked before and after the
+        # open, refusing links and reparse points (junctions), and the
+        # opened handle must be the very file found inside the workspace
+        # (same volume and file number), so a swap in between is refused.
         root = Path(workspace).resolve()
-        cursor = root
-        for part in parts:
-            cursor = cursor / part
-            try:
-                if stat.S_ISLNK(os.lstat(cursor).st_mode):
-                    raise ValueError("path crosses a symbolic link")
-            except OSError:
-                raise ValueError(
-                    f"file not found in the workspace: {relative}"
-                ) from None
-        if root not in cursor.resolve().parents:
-            raise ValueError("path escapes the workspace")
+        before = _walk_without_links(root, parts, relative)
+        target = root.joinpath(*parts)
         try:
-            file_fd = os.open(str(cursor), os.O_RDONLY | getattr(os, "O_BINARY", 0))
+            file_fd = os.open(
+                str(target), os.O_RDONLY | getattr(os, "O_BINARY", 0) | nonblock
+            )
         except OSError:
             raise ValueError(f"file not found in the workspace: {relative}") from None
+        try:
+            opened = os.fstat(file_fd)
+            after = _walk_without_links(root, parts, relative)
+            identity = (opened.st_dev, opened.st_ino)
+            if (
+                not opened.st_ino
+                or identity != (before.st_dev, before.st_ino)
+                or identity != (after.st_dev, after.st_ino)
+            ):
+                raise ValueError("the file changed while it was being opened")
+        except BaseException:
+            os.close(file_fd)
+            raise
     info = os.fstat(file_fd)
     if not stat.S_ISREG(info.st_mode):
         os.close(file_fd)

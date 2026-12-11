@@ -172,3 +172,67 @@ def test_the_manager_runs_brokered_operations_in_the_scope_workspace(
     assert json.loads(result)["text"] == "hello"
     assert checked == ["key"]
     assert manager.run_tool(None, "audio_transcribe", {}).startswith("[sandbox error]")
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="needs FIFOs")
+def test_a_fifo_is_refused_without_blocking(workspace):
+    import threading
+
+    os.mkfifo(workspace / "pipe.wav")
+    outcome = {}
+
+    def attempt():
+        try:
+            broker.read_workspace_file(workspace, "pipe.wav", 100)
+        except ValueError as exc:
+            outcome["error"] = str(exc)
+
+    worker = threading.Thread(target=attempt, daemon=True)
+    worker.start()
+    worker.join(timeout=5)
+
+    assert not worker.is_alive(), "opening a FIFO blocked the host"
+    assert "regular file" in outcome["error"]
+
+
+@pytest.fixture
+def without_dir_fd(monkeypatch):
+    # Force the fallback used where os.open has no dir_fd (Windows).
+    monkeypatch.setattr(os, "supports_dir_fd", set())
+
+
+def test_the_fallback_reads_a_workspace_file(workspace, without_dir_fd):
+    assert broker.read_workspace_file(workspace, "attachments/t1/01_a.wav", 100) == (
+        b"RIFFdata"
+    )
+
+
+@pytest.mark.skipif(not hasattr(os, "symlink"), reason="needs symlinks")
+def test_the_fallback_refuses_links(workspace, tmp_path, without_dir_fd):
+    (tmp_path / "out").mkdir()
+    (tmp_path / "out" / "secret.wav").write_bytes(b"secret")
+    os.symlink(tmp_path / "out", workspace / "linked")
+
+    with pytest.raises(ValueError, match="link"):
+        broker.read_workspace_file(workspace, "linked/secret.wav", 100)
+
+
+def test_the_fallback_refuses_a_file_swapped_while_opening(
+    workspace, tmp_path, without_dir_fd, monkeypatch
+):
+    outside = tmp_path / "secret.wav"
+    outside.write_bytes(b"host secret")
+    real_open = os.open
+    target = str((workspace / "attachments" / "t1" / "01_a.wav").resolve())
+
+    def swapped_open(path, flags, *args, **kwargs):
+        # The sandbox swaps a directory for a junction right before the
+        # host opens: the handle is a file outside the workspace.
+        if str(path) == target:
+            return real_open(str(outside), flags, *args, **kwargs)
+        return real_open(path, flags, *args, **kwargs)
+
+    monkeypatch.setattr(os, "open", swapped_open)
+
+    with pytest.raises(ValueError, match="changed"):
+        broker.read_workspace_file(workspace, "attachments/t1/01_a.wav", 100)
