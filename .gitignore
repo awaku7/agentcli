@@ -51,3 +51,6 @@ _or_check.json
 tmp/
 # Local runtime state
 .uag/
+
+# Per-shard JUnit reports written by scripts/ci_pr_tests.py
+test-results/

@@ -221,6 +221,18 @@ jobs:
         if: steps.plan.outputs.mode == 'full' || matrix.shard == 1
         run: python scripts/ci_pr_tests.py run --shard ${{ matrix.shard }} --total 4
 
+      # Per-file timings of this shard; merge the four reports with
+      # `python scripts/ci_pr_tests.py durations <dir>` to refresh
+      # scripts/ci_test_durations.json, which balances the shards.
+      - name: Upload test timings
+        if: always() && steps.plan.outputs.mode == 'full'
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-shard-${{ matrix.shard }}
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 30
+
   mxc-linux-integration:
     needs: changes
     if: needs.changes.outputs.run-python == 'true'
