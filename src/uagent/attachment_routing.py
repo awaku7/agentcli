@@ -18,7 +18,7 @@ did before); for the other kinds an unknown model goes by path, so a
 guess never turns into a failed request.
 
 The adapter support table lists only what an adapter already sends
-natively (Gemini / Vertex AI audio); further pairs are added one at a
+natively (Gemini / Vertex AI audio, Claude and Gemini API PDFs); further pairs are added one at a
 time as each adapter gains its native part shape (issue #680, route
 A).  A message attachment routed to the path is marked
 ``"native": False`` so no adapter sends it natively anyway.
@@ -90,8 +90,20 @@ _CLAUDE_PDF = NativeInput(
     max_bytes=24 * 1024 * 1024,
     max_pages=100,
 )
+# Gemini API (not Vertex AI, whose PDF limits differ by model): inline
+# PDFs up to 50 MB and 1000 pages; inline data is 100 MB per request
+# (docs: Document understanding, File input methods).  One file is capped
+# at 32 MiB (the most any entry point reads to count pages) so its base64
+# form stays well inside the request; the page limit applies to the whole
+# request, so the adapter budgets it too.
+_GEMINI_PDF = NativeInput(
+    media_types=frozenset({"application/pdf"}),
+    max_bytes=32 * 1024 * 1024,
+    max_pages=1000,
+)
+
 ADAPTER_NATIVE_INPUTS: dict[str, dict[str, NativeInput]] = {
-    "gemini": {"audio": _GEMINI_AUDIO},
+    "gemini": {"audio": _GEMINI_AUDIO, "document": _GEMINI_PDF},
     "vertexai": {"audio": _GEMINI_AUDIO},
     "claude": {"document": _CLAUDE_PDF},
 }
@@ -116,6 +128,59 @@ def pdf_page_count(data: bytes) -> int | None:
 
 def needs_page_count(media_type: str) -> bool:
     return (media_type or "").strip().lower() == "application/pdf"
+
+
+def pdf_attachment_data(att: Any) -> tuple[str, int] | None:
+    """(base64 data, pages) of a natively routed PDF attachment, or None.
+
+    It qualifies when it is a PDF (``mime``) with a base64 ``data_url``,
+    a known page count (``pages``) and is not marked ``"native": False``.
+    Adapters send only these.
+    """
+    if not isinstance(att, dict) or att.get("native") is False:
+        return None
+    if str(att.get("mime") or "").strip().lower() != "application/pdf":
+        return None
+    data_url = att.get("data_url")
+    if not isinstance(data_url, str) or not data_url.startswith("data:"):
+        return None
+    header, _, data = data_url.partition(",")
+    if ";base64" not in header or not data:
+        return None
+    pages = att.get("pages")
+    if isinstance(pages, bool) or not isinstance(pages, int) or pages < 1:
+        return None
+    return data, pages
+
+
+def request_pdf_allowance(
+    messages: list[dict[str, Any]], *, page_budget: int, byte_budget: int
+) -> set[int]:
+    """ids of the PDF attachments that fit one request's budgets.
+
+    Providers limit PDF pages (and size) per request, and a conversation
+    keeps earlier PDFs.  Newest first: the latest PDFs are kept, older
+    ones that would push the request over a budget stay path-only (the
+    text still names their path).
+    """
+    allowed: set[int] = set()
+    pages_left = page_budget
+    bytes_left = byte_budget
+    for message in reversed(messages):
+        if not isinstance(message, dict) or message.get("role") != "user":
+            continue
+        for att in reversed(message.get("attachments") or []):
+            found = pdf_attachment_data(att)
+            if found is None:
+                continue
+            data, pages = found
+            size = len(data) * 3 // 4
+            if pages > pages_left or size > bytes_left:
+                continue
+            pages_left -= pages
+            bytes_left -= size
+            allowed.add(id(att))
+    return allowed
 
 
 def media_kind(media_type: str) -> str:

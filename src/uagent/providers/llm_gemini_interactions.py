@@ -82,14 +82,20 @@ def _native_interaction_steps(message: dict[str, Any]) -> list[dict[str, Any]]:
     return [step for step in steps if isinstance(step, dict)]
 
 
-def _media_content_from_attachment(attachment: Any) -> dict[str, Any] | None:
-    """Reuse the Gemini attachment reader and map its bytes to Interactions."""
+def _media_content_from_attachment(
+    attachment: Any, pdf_allowed: set[int] | None = None
+) -> dict[str, Any] | None:
+    """Reuse the Gemini attachment reader and map its bytes to Interactions.
+
+    ``pdf_allowed`` is passed through to the reader: PDFs are sent only
+    within the request's budgets.
+    """
     if not isinstance(attachment, dict):
         return None
     try:
         from .llm_gemini import _attachment_to_gemini_part
 
-        part = _attachment_to_gemini_part(attachment)
+        part = _attachment_to_gemini_part(attachment, pdf_allowed)
     except Exception:
         return None
     if part is None:
@@ -108,6 +114,8 @@ def _media_content_from_attachment(attachment: Any) -> dict[str, Any] | None:
         kind = "image"
     elif mime.startswith("audio/"):
         kind = "audio"
+    elif mime == "application/pdf":
+        kind = "document"
     else:
         return None
     return {"type": kind, "mime_type": mime, "data": data}
@@ -163,6 +171,9 @@ def _build_interaction_input(
 ) -> tuple[list[dict[str, Any]], str | None]:
     steps: list[dict[str, Any]] = []
     system_parts: list[str] = []
+    from .llm_gemini import _request_pdf_allowance
+
+    pdf_allowed = _request_pdf_allowance([m for m in messages if isinstance(m, dict)])
     for message in messages:
         if not isinstance(message, dict):
             continue
@@ -213,7 +224,7 @@ def _build_interaction_input(
                 content.append({"type": "text", "text": text})
             if has_attachments:
                 for attachment in attachments:
-                    part = _media_content_from_attachment(attachment)
+                    part = _media_content_from_attachment(attachment, pdf_allowed)
                     if part is not None:
                         content.append(part)
             if content:

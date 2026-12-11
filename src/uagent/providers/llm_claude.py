@@ -753,52 +753,20 @@ _REQUEST_PDF_BYTE_BUDGET = 24 * 1024 * 1024
 
 
 def _pdf_attachment_data(att: Any) -> tuple[str, int] | None:
-    """(base64 data, pages) of a natively routed PDF attachment, or None.
+    from ..attachment_routing import pdf_attachment_data
 
-    It qualifies when it is a PDF (``mime``) with a base64 ``data_url``,
-    a known page count (``pages``) and is not marked ``"native": False``.
-    """
-    if not isinstance(att, dict) or att.get("native") is False:
-        return None
-    if str(att.get("mime") or "").strip().lower() != "application/pdf":
-        return None
-    data_url = att.get("data_url")
-    if not isinstance(data_url, str) or not data_url.startswith("data:"):
-        return None
-    header, _, data = data_url.partition(",")
-    if ";base64" not in header or not data:
-        return None
-    pages = att.get("pages")
-    if isinstance(pages, bool) or not isinstance(pages, int) or pages < 1:
-        return None
-    return data, pages
+    return pdf_attachment_data(att)
 
 
 def _request_pdf_allowance(messages: list[dict[str, Any]]) -> set[int]:
-    """ids of the PDF attachments that fit the request's budgets.
+    """ids of the PDF attachments that fit this request's budgets."""
+    from ..attachment_routing import request_pdf_allowance
 
-    Newest first: the latest PDFs are kept, older ones that would push
-    the request over the page or size budget stay path-only (the text
-    still names their path).
-    """
-    allowed: set[int] = set()
-    pages_left = _REQUEST_PDF_PAGE_BUDGET
-    bytes_left = _REQUEST_PDF_BYTE_BUDGET
-    for message in reversed(messages):
-        if not isinstance(message, dict) or message.get("role") != "user":
-            continue
-        for att in reversed(message.get("attachments") or []):
-            found = _pdf_attachment_data(att)
-            if found is None:
-                continue
-            data, pages = found
-            size = len(data) * 3 // 4
-            if pages > pages_left or size > bytes_left:
-                continue
-            pages_left -= pages
-            bytes_left -= size
-            allowed.add(id(att))
-    return allowed
+    return request_pdf_allowance(
+        messages,
+        page_budget=_REQUEST_PDF_PAGE_BUDGET,
+        byte_budget=_REQUEST_PDF_BYTE_BUDGET,
+    )
 
 
 def _attachment_document_blocks(
