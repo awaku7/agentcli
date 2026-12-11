@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Added
+
+- AG-UI: `POST /agui/run` accepts `attachments` (`[{name?, mediaType, data}]`, base64; at most 8 and 10 MiB in total). Images reach the model as image input, text files are inlined, other files are named. Only their name, type and size are stored; later turns and the session history keep that record.
+- AG-UI: the session list gains `activeRunId` (the run still running on the thread, or `null`) and `title`, and `POST /agui/sessions/{threadId}/title` sets or clears a session's title (at most 200 characters), stored in both task stores.
+
 ### Changed
 
 - `:skills apm use`: follows `UAGENT_SKILL_INJECTION` like `:skills`. By default the APM skill is added as this turn's user message (with the same execution instructions and supporting-file guidance as `:skills`); `system` keeps the previous `[SKILL]` system message.

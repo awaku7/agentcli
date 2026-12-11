@@ -56,9 +56,16 @@ from .auth import require_bearer_auth
 from .agui import (
     AguiRun,
     HumanAskWatcher,
+    active_runs_by_thread as _agui_active_runs_by_thread,
     get_run as _agui_get_run,
     pump_display_channel as _agui_pump_channel,
     register_run as _agui_register_run,
+)
+from .agui_attachments import (
+    AttachmentError as _AguiAttachmentError,
+    metadata_note as _agui_metadata_note,
+    parse_attachments as _agui_parse_attachments,
+    stored_metadata as _agui_attachment_metadata,
 )
 from .discovery import (
     A2A_PROTOCOL_VERSION,
@@ -152,6 +159,28 @@ _DEFAULT_A2A_PORT = 8765
 # AG-UI session management (GET /agui/sessions, .../messages).
 _AGUI_SESSION_PAGE_DEFAULT = 50
 _AGUI_SESSION_PREVIEW_CHARS = 200
+_AGUI_SESSION_TITLE_MAX_CHARS = 200
+# Where an AG-UI turn's attachment metadata rides in its stored input
+# message (a key of its own, so a plain A2A client's message metadata
+# is never read as AG-UI attachments).
+_AGUI_ATTACHMENTS_METADATA_KEY = "aguiAttachments"
+
+
+def _stored_attachment_metadata(stored: Any) -> list[dict[str, Any]]:
+    """An AG-UI turn's attachment metadata from its stored input message."""
+    if not isinstance(stored, dict):
+        return []
+    metadata = stored.get("metadata")
+    if not isinstance(metadata, dict):
+        return []
+    items = metadata.get(_AGUI_ATTACHMENTS_METADATA_KEY)
+    if not isinstance(items, list):
+        return []
+    return [item for item in items if isinstance(item, dict)]
+
+
+def _agui_attachment_note(stored: Any) -> str:
+    return _agui_metadata_note(_stored_attachment_metadata(stored))
 
 
 def _task_store_port() -> int | None:
@@ -809,8 +838,14 @@ def build_app(
                 fallback_id=f"{rec.id}:input",
                 default_role="ROLE_USER",
             )
-            if user is not None and user.text_content():
-                history.append({"role": "user", "content": user.text_content()})
+            user_text = user.text_content() if user is not None else ""
+            # An AG-UI turn's attachments are stored as metadata only;
+            # replaying a note keeps the fact that they were sent.
+            note = _agui_attachment_note(rec.input_message)
+            if note:
+                user_text = f"{user_text}\n\n{note}" if user_text else note
+            if user_text:
+                history.append({"role": "user", "content": user_text})
             agent = message_from_stored(
                 rec.output_message,
                 fallback_id=f"{rec.id}:output",
@@ -820,7 +855,9 @@ def build_app(
                 history.append({"role": "assistant", "content": agent.text_content()})
         return history
 
-    async def _execute_task(task_id: str, user_text: str) -> None:
+    async def _execute_task(
+        task_id: str, user_text: str, attachments: list[Any] | None = None
+    ) -> None:
         runtime = store.runtime(task_id)
         manager = _get_job_manager()
         owner = _task_job_owner(task_id)
@@ -863,12 +900,15 @@ def build_app(
                             str(stored_input.get("contextId") or ""),
                             exclude_task_id=task_id,
                         )
+                        run_kwargs: dict[str, Any] = {
+                            "user_text": user_text,
+                            "task_id": task_id,
+                            "history": history,
+                        }
+                        if attachments:
+                            run_kwargs["attachments"] = attachments
                         assistant_msg, err = await asyncio.to_thread(
-                            ctx.run,
-                            run_once,
-                            user_text=user_text,
-                            task_id=task_id,
-                            history=history,
+                            ctx.run, run_once, **run_kwargs
                         )
                     if err is None:
                         child_jobs, jobs_truncated = await _wait_for_owned_jobs(
@@ -1484,7 +1524,12 @@ def build_app(
                     if event.get("type") in ("RUN_FINISHED", "RUN_ERROR"):
                         return
 
-        async def _agui_execute(task_id: str, user_text: str, run: AguiRun) -> None:
+        async def _agui_execute(
+            task_id: str,
+            user_text: str,
+            run: AguiRun,
+            attachments: list[Any] | None = None,
+        ) -> None:
             from ..hooks_engine import bind_hook_event_observer
             from ..llm_flow_helpers import bind_tool_event_sink
             from ..runtime.display_channel import DisplayChannel, bind_stream_relay
@@ -1526,7 +1571,7 @@ def build_app(
                     bind_message_boundary(run.close_open_message),
                     bind_run_scope(run.run_scope),
                 ):
-                    await _execute_task(task_id, user_text)
+                    await _execute_task(task_id, user_text, attachments)
             except asyncio.CancelledError:
                 # cancel_task already transitioned the record; the
                 # terminal event below reports the cancelled outcome.
@@ -2129,7 +2174,13 @@ def build_app(
             _auth: Any = Depends(require_bearer_auth),
         ):
             user_text = _agui_user_text(payload)
-            if not user_text:
+            try:
+                attachments = _agui_parse_attachments(payload.get("attachments"))
+            except _AguiAttachmentError as exc:
+                raise A2AHttpError(
+                    status_code=400, code="INVALID_ARGUMENT", message=str(exc)
+                ) from None
+            if not user_text and not attachments:
                 raise A2AHttpError(
                     status_code=400,
                     code="INVALID_ARGUMENT",
@@ -2161,6 +2212,14 @@ def build_app(
                     "taskId": task_id,
                 },
             )
+            if attachments:
+                # Metadata only: the bytes reach this turn's engine
+                # call and are not persisted.
+                rec.input_message["metadata"] = {
+                    _AGUI_ATTACHMENTS_METADATA_KEY: _agui_attachment_metadata(
+                        attachments
+                    )
+                }
             store.create(rec)
             log_event("a2a.agui.run_created", task_id=task_id, run_id=run_id)
             runtime = TaskRuntime(
@@ -2183,7 +2242,7 @@ def build_app(
                 )
             )
             runtime.asyncio_task = asyncio.create_task(
-                _agui_execute(task_id, user_text, run)
+                _agui_execute(task_id, user_text, run, attachments)
             )
             return StreamingResponse(_agui_sse(run, 0), media_type="text/event-stream")
 
@@ -2390,6 +2449,7 @@ def build_app(
                 )
             except ValueError:
                 raise _agui_invalid_page_token()
+            active_runs = _agui_active_runs_by_thread()
             sessions = []
             for summary in summaries:
                 preview = _agui_stored_text(
@@ -2404,6 +2464,8 @@ def build_app(
                         "updatedAt": summary.updated_at,
                         "turns": summary.turns,
                         "active": summary.active,
+                        "activeRunId": active_runs.get(summary.context_id),
+                        "title": summary.title,
                         "preview": (preview or "")[:_AGUI_SESSION_PREVIEW_CHARS],
                     }
                 )
@@ -2432,8 +2494,9 @@ def build_app(
             records, next_token = page
             # The same projection _context_history replays, complete
             # and grouped per turn; an empty side is null.
-            turns = [
-                {
+            turns = []
+            for rec in records:
+                turn: dict[str, Any] = {
                     "taskId": rec.id,
                     "createdAt": rec.created_at,
                     "updatedAt": rec.updated_at,
@@ -2448,8 +2511,12 @@ def build_app(
                         role="ROLE_AGENT",
                     ),
                 }
-                for rec in records
-            ]
+                # Only turns that carried attachments get the field
+                # (metadata: name, mediaType, size; never the bytes).
+                attached = _stored_attachment_metadata(rec.input_message)
+                if attached:
+                    turn["attachments"] = attached
+                turns.append(turn)
             return {
                 "threadId": thread_id,
                 "turns": turns,
@@ -2575,6 +2642,50 @@ def build_app(
                 "sourceThreadId": thread_id,
                 "turns": len(copies),
             }
+
+        @app.post("/agui/sessions/{thread_id:path}/title")
+        async def agui_set_session_title(
+            thread_id: str,
+            request: Request,
+            _auth: Any = Depends(require_bearer_auth),
+        ):
+            # A mutable display title for the session, stored next to
+            # the tasks; an empty (or whitespace-only) title clears it.
+            raw = await request.body()
+            try:
+                payload = json.loads(raw) if raw.strip() else None
+            except ValueError:
+                payload = None
+            if not isinstance(payload, dict):
+                raise A2AHttpError(
+                    status_code=400,
+                    code="INVALID_ARGUMENT",
+                    message="body must be a JSON object",
+                )
+            title = payload.get("title")
+            if not isinstance(title, str):
+                raise A2AHttpError(
+                    status_code=400,
+                    code="INVALID_ARGUMENT",
+                    message="title must be a string",
+                )
+            title = title.strip()
+            if len(title) > _AGUI_SESSION_TITLE_MAX_CHARS:
+                raise A2AHttpError(
+                    status_code=400,
+                    code="INVALID_ARGUMENT",
+                    message=(
+                        "title must be at most "
+                        f"{_AGUI_SESSION_TITLE_MAX_CHARS} characters"
+                    ),
+                )
+            found = await asyncio.to_thread(store.set_context_title, thread_id, title)
+            if not found:
+                raise A2AHttpError(
+                    status_code=404, code="NOT_FOUND", message="Session not found"
+                )
+            log_event("a2a.agui.session_titled", thread_id=thread_id)
+            return {"threadId": thread_id, "title": title or None}
 
         @app.delete("/agui/sessions/{thread_id:path}", status_code=204)
         async def agui_delete_session(

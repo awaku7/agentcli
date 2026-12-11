@@ -1,5 +1,5 @@
 {
-  "$comment": "The AG-UI event stream as emitted by UAG's A2A server (src/uagent/a2a/agui.py, PRs #629/#630), restricted to the events UAG actually sends, with UAG's extensions (protocolVersion on RUN_STARTED, metadata.seq on every event, the human_ask CUSTOM value). This file is the schema's home of record (design memo section 13); the uag-sdk repository pins a copy for its type generation. tests/test_a2a_agui_schema.py validates the recorded fixtures and live endpoint output against it, so a server-side shape change fails there first. human_ask value.kind is optional because servers before PR #630 did not send it; consumers treat a missing kind as a question.",
+  "$comment": "The AG-UI event stream as emitted by UAG's A2A server (src/uagent/a2a/agui.py, PRs #629/#630), restricted to the events UAG actually sends, with UAG's extensions (protocolVersion on RUN_STARTED, metadata.seq on every event, the human_ask CUSTOM value). This file is the schema's home of record (design memo section 13); the uag-sdk repository pins a copy for its type generation. tests/test_a2a_agui_schema.py validates the recorded fixtures and live endpoint output against it, so a server-side shape change fails there first. human_ask value.kind is optional because servers before PR #630 did not send it; consumers treat a missing kind as a question. The $defs RunAttachment, AttachmentMetadata and SessionListItem describe request/response bodies of the run and session routes; they are not part of the event union (anyOf).",
   "$defs": {
     "EventMetadata": {
       "additionalProperties": false,
@@ -790,6 +790,101 @@
         "toolCallName",
         "timestamp",
         "metadata"
+      ],
+      "type": "object"
+    },
+    "RunAttachment": {
+      "$comment": "One entry of POST /agui/run attachments (request side, not an event). data is base64; at most 8 entries and 10 MiB decoded in total per run.",
+      "additionalProperties": false,
+      "properties": {
+        "data": {
+          "contentEncoding": "base64",
+          "type": "string"
+        },
+        "mediaType": {
+          "maxLength": 127,
+          "pattern": "^[A-Za-z0-9][\\w.+-]*/[A-Za-z0-9][\\w.+-]*$",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 255,
+          "type": "string"
+        }
+      },
+      "required": [
+        "mediaType",
+        "data"
+      ],
+      "type": "object"
+    },
+    "AttachmentMetadata": {
+      "$comment": "Stored metadata of an attachment (GET /agui/sessions/{threadId}/messages turns[].attachments); the bytes are never stored.",
+      "additionalProperties": false,
+      "properties": {
+        "mediaType": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "size": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "mediaType",
+        "size"
+      ],
+      "type": "object"
+    },
+    "SessionListItem": {
+      "$comment": "One entry of GET /agui/sessions sessions[] (response side, not an event). activeRunId is the run still running on the thread, or null; title is set through POST /agui/sessions/{threadId}/title, or null.",
+      "additionalProperties": false,
+      "properties": {
+        "active": {
+          "type": "boolean"
+        },
+        "activeRunId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "preview": {
+          "type": "string"
+        },
+        "threadId": {
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 200,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "turns": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "threadId",
+        "createdAt",
+        "updatedAt",
+        "turns",
+        "active",
+        "activeRunId",
+        "title",
+        "preview"
       ],
       "type": "object"
     }

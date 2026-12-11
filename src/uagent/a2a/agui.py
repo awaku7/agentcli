@@ -826,6 +826,23 @@ def get_run(run_id: str) -> AguiRun | None:
         return _RUNS.get(run_id)
 
 
+def active_runs_by_thread() -> dict[str, str]:
+    """threadId -> runId of the run still running on that thread.
+
+    A run counts until its terminal event (RUN_FINISHED / RUN_ERROR)
+    is in its buffer, queued runs included.  When one thread has more
+    than one such run, the most recently registered one wins.  Read
+    from the registry only; finished runs are irrelevant here, so the
+    registry's eviction of finished runs cannot hide a running one.
+    """
+    with _RUNS_LOCK:
+        active: dict[str, str] = {}
+        for run in _RUNS.values():  # registration order
+            if not run.finished:
+                active[run.thread_id] = run.run_id
+        return active
+
+
 # ---------------------------------------------------------------------------
 # Display channel pump
 # ---------------------------------------------------------------------------

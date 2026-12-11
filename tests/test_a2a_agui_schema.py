@@ -235,3 +235,87 @@ def test_live_endpoint_events_conform(monkeypatch: pytest.MonkeyPatch):
                 break
     assert events[-1]["type"] == "RUN_FINISHED"
     _assert_conforms(_validator(), events)
+
+
+def _def_validator(name: str):
+    """A validator for one request/response ``$defs`` entry."""
+    import jsonschema
+
+    schema = json.loads(_SCHEMA_PATH.read_text(encoding="utf-8"))
+    schema.pop("anyOf", None)
+    schema["$ref"] = f"#/$defs/{name}"
+    return jsonschema.Draft202012Validator(schema)
+
+
+def test_run_attachment_definition_matches_the_validator():
+    import base64
+
+    from uagent.a2a import agui_attachments as att
+
+    validator = _def_validator("RunAttachment")
+    good = {
+        "name": "a.png",
+        "mediaType": "image/png",
+        "data": base64.b64encode(b"x").decode(),
+    }
+    assert not list(validator.iter_errors(good))
+    assert att.parse_attachments([good])
+    for bad in (
+        {"data": "eA=="},
+        {"mediaType": "png", "data": "eA=="},
+        {"mediaType": "image/png", "data": "eA==", "url": "x"},
+    ):
+        assert list(validator.iter_errors(bad)), bad
+        with pytest.raises(att.AttachmentError):
+            att.parse_attachments([bad])
+
+
+def test_live_session_list_and_turn_attachments_conform(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    import base64
+
+    from uagent.a2a import server
+    from uagent.a2a.task_store import InMemoryTaskStore
+
+    def fake_run_once(*, user_text, task_id, history=None, attachments=None):
+        return {"role": "assistant", "content": "ok"}, None
+
+    store = InMemoryTaskStore()
+    monkeypatch.setenv("UAGENT_A2A_AGUI_ENABLED", "1")
+
+    async def _allow_auth():
+        return {"subject": "test"}
+
+    monkeypatch.setattr(server, "require_bearer_auth", _allow_auth)
+    monkeypatch.setattr(server, "_build_task_store", lambda: store)
+    monkeypatch.setattr(server, "run_once", fake_run_once)
+    client = TestClient(
+        server.build_app(credential_store=object(), sandbox_required=False)
+    )
+    client.post(
+        "/agui/run",
+        json={
+            "threadId": "S",
+            "messages": [{"role": "user", "content": "hi"}],
+            "attachments": [
+                {
+                    "name": "n.txt",
+                    "mediaType": "text/plain",
+                    "data": base64.b64encode(b"note").decode(),
+                }
+            ],
+        },
+    )
+    client.post("/agui/sessions/S/title", json={"title": "Titled"})
+
+    sessions = client.get("/agui/sessions").json()["sessions"]
+    turns = client.get("/agui/sessions/S/messages").json()["turns"]
+
+    item_validator = _def_validator("SessionListItem")
+    for item in sessions:
+        assert not [e.message for e in item_validator.iter_errors(item)]
+    assert sessions[0]["title"] == "Titled"
+    meta_validator = _def_validator("AttachmentMetadata")
+    (meta,) = turns[0]["attachments"]
+    assert not [e.message for e in meta_validator.iter_errors(meta)]

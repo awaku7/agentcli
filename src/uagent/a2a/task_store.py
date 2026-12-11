@@ -352,7 +352,9 @@ class ContextSummary:
     whatever its status; ``turns`` counts only SUCCEEDED tasks;
     ``active`` is true while a task is running or being cancelled.
     ``first_input_message`` is the earliest task's input (the
-    preview), filled in only for the summaries of a returned page.
+    preview) and ``title`` the session title set through the AG-UI
+    title route (None when unset); both are filled in only for the
+    summaries of a returned page.
     """
 
     context_id: str
@@ -362,6 +364,7 @@ class ContextSummary:
     active: bool
     first_task_id: str
     first_input_message: Optional[dict[str, Any]] = None
+    title: Optional[str] = None
 
 
 def _oldest_instant() -> datetime:
@@ -593,6 +596,15 @@ class TaskStore(Protocol):
         """
         ...
 
+    def set_context_title(self, context_id: str, title: str) -> bool:
+        """Set (or, with an empty ``title``, clear) a context's title.
+
+        Returns False, storing nothing, when the store holds no task
+        for the context.  The title goes away with the context
+        (``delete_context`` / ``prune_contexts``).
+        """
+        ...
+
     def delete_context(self, context_id: str) -> str:
         """Delete every task of one context, atomically.
 
@@ -630,6 +642,7 @@ class InMemoryTaskStore:
         self._tasks: dict[str, TaskRecord] = {}
         self._runtimes: dict[str, TaskRuntime] = {}
         self._order: list[str] = []
+        self._titles: dict[str, str] = {}
 
     def create(self, rec: TaskRecord) -> None:
         with self._lock:
@@ -730,6 +743,7 @@ class InMemoryTaskStore:
             for summary in page:
                 first = self._tasks.get(summary.first_task_id)
                 summary.first_input_message = first.input_message if first else None
+                summary.title = self._titles.get(summary.context_id)
             return page, next_token
 
     def context_turns_page(
@@ -779,6 +793,27 @@ class InMemoryTaskStore:
             self._tasks.pop(task_id, None)
             self._runtimes.pop(task_id, None)
         self._order = [task_id for task_id in self._order if task_id not in ids]
+        if self._titles:
+            remaining = {
+                _entry_context_id(rec.input_message) for rec in self._tasks.values()
+            }
+            for context_id in [c for c in self._titles if c not in remaining]:
+                self._titles.pop(context_id, None)
+
+    def set_context_title(self, context_id: str, title: str) -> bool:
+        if not context_id:
+            return False
+        with self._lock:
+            if not any(
+                _entry_context_id(rec.input_message) == context_id
+                for rec in self._tasks.values()
+            ):
+                return False
+            if title:
+                self._titles[context_id] = title
+            else:
+                self._titles.pop(context_id, None)
+            return True
 
     def prune_contexts(self, cutoff: datetime, *, dry_run: bool = False) -> PruneResult:
         oldest = _oldest_instant()
@@ -961,6 +996,14 @@ class SQLiteTaskStore:
                 "CREATE INDEX IF NOT EXISTS idx_tasks_context_created "
                 f"ON tasks({_SQL_CONTEXT_ID}, created_at, id)"
             )
+            # Session titles (AG-UI): one row per titled context; the
+            # row goes with the context's last task.
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS context_titles (
+                    context_id TEXT PRIMARY KEY,
+                    title TEXT NOT NULL
+                )
+                """)
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(
@@ -1156,10 +1199,55 @@ class SQLiteTaskStore:
                 summaries, page_size=page_size, page_token=page_token
             )
             firsts = self._records_by_id(conn, [s.first_task_id for s in page])
+            titles = self._titles_by_context(conn, [s.context_id for s in page])
             for summary in page:
                 first = firsts.get(summary.first_task_id)
                 summary.first_input_message = first.input_message if first else None
+                summary.title = titles.get(summary.context_id)
             return page, next_token
+
+    @staticmethod
+    def _titles_by_context(
+        conn: sqlite3.Connection, context_ids: list[str]
+    ) -> dict[str, str]:
+        if not context_ids:
+            return {}
+        marks = ",".join("?" for _ in context_ids)
+        rows = conn.execute(
+            "SELECT context_id, title FROM context_titles "
+            f"WHERE context_id IN ({marks})",
+            context_ids,
+        ).fetchall()
+        return {str(row["context_id"]): str(row["title"]) for row in rows}
+
+    def set_context_title(self, context_id: str, title: str) -> bool:
+        if not context_id:
+            return False
+        with self._lock, self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                exists = conn.execute(
+                    f"SELECT 1 FROM tasks WHERE {_SQL_CONTEXT_ID} = ? LIMIT 1",
+                    (context_id,),
+                ).fetchone()
+                if exists is not None:
+                    if title:
+                        conn.execute(
+                            "INSERT INTO context_titles(context_id, title) "
+                            "VALUES (?, ?) ON CONFLICT(context_id) "
+                            "DO UPDATE SET title = excluded.title",
+                            (context_id, title),
+                        )
+                    else:
+                        conn.execute(
+                            "DELETE FROM context_titles WHERE context_id = ?",
+                            (context_id,),
+                        )
+            except BaseException:
+                conn.execute("ROLLBACK")
+                raise
+            conn.execute("COMMIT" if exists is not None else "ROLLBACK")
+            return exists is not None
 
     def context_turns_page(
         self, context_id: str, *, page_size: int = 50, page_token: str = ""
@@ -1294,6 +1382,9 @@ class SQLiteTaskStore:
                     conn.execute(
                         f"DELETE FROM tasks WHERE {self._PRUNE_CONDITION}", params
                     )
+                    self._drop_orphan_titles(
+                        conn, {str(row["context_id"] or "") for row in rows}
+                    )
             except BaseException:
                 conn.execute("ROLLBACK")
                 raise
@@ -1326,6 +1417,10 @@ class SQLiteTaskStore:
                     conn.execute(
                         f"DELETE FROM tasks WHERE {_SQL_CONTEXT_ID} = ?", (context_id,)
                     )
+                    conn.execute(
+                        "DELETE FROM context_titles WHERE context_id = ?",
+                        (context_id,),
+                    )
                     outcome = "deleted"
             except BaseException:
                 conn.execute("ROLLBACK")
@@ -1335,6 +1430,18 @@ class SQLiteTaskStore:
                 for row in rows:
                     self._runtimes.pop(str(row["id"]), None)
             return outcome
+
+    @staticmethod
+    def _drop_orphan_titles(conn: sqlite3.Connection, context_ids: set[str]) -> None:
+        """Delete the titles of contexts that no longer have a task."""
+        for context_id in context_ids:
+            if not context_id:
+                continue
+            conn.execute(
+                "DELETE FROM context_titles WHERE context_id = ? AND NOT EXISTS "
+                f"(SELECT 1 FROM tasks WHERE {_SQL_CONTEXT_ID} = ?)",
+                (context_id, context_id),
+            )
 
     def vacuum(self) -> None:
         """Rewrite the file to return the space of deleted rows.
