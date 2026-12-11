@@ -657,6 +657,9 @@ def main():
 
     add_attachment_arguments(parser)
     web_args, _web_unknown = parser.parse_known_args()
+    # Before the first .env load, so the values join the startup snapshot
+    # that wins over .env and survives later reloads.
+    apply_attachment_arguments(web_args)
     if getattr(web_args, "embedded", False):
         os.environ["UAGENT_SESSION_STORE"] = "0"
         os.environ["UAGENT_EMBEDDED"] = "1"
@@ -683,8 +686,6 @@ def main():
             print("[WARN] Session store unavailable: " + str(exc), file=sys.stderr)
         if getattr(web_args, "computer_use", None) is not None:
             os.environ["UAGENT_COMPUTER_USE"] = "1" if web_args.computer_use else "0"
-        # After .env: an explicit option wins over the file.
-        apply_attachment_arguments(web_args)
         configure_decision_settings(
             cli_provider=getattr(web_args, "decision_provider", None)
         )

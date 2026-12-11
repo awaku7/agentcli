@@ -364,6 +364,9 @@ def parse_startup_args() -> tuple[dict[str, Any], list[str]]:
         default=None,
         help=_("Load a plugin from a directory (can be specified multiple times)."),
     )
+    from .runtime.attachment_settings import add_attachment_arguments
+
+    add_attachment_arguments(parser)
     args, unknown = parser.parse_known_args(argv)
     if args.scheduled_payload_id:
         from .scheduler.os_payload import consume_scheduled_payload

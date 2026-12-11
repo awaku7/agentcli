@@ -3248,6 +3248,9 @@ def main(argv: Optional[list[str]] = None) -> None:
 
     add_attachment_arguments(parser)
     args = parser.parse_args(argv)
+    # Before the first .env load, so the values join the startup snapshot
+    # that wins over .env and survives later reloads.
+    apply_attachment_arguments(args)
     if not args.prune_tasks and (
         args.older_than_days is not None or args.dry_run or args.vacuum
     ):
@@ -3291,8 +3294,6 @@ def main(argv: Optional[list[str]] = None) -> None:
         raise SystemExit(_run_prune_tasks(args))
     if getattr(args, "computer_use", None) is not None:
         os.environ["UAGENT_COMPUTER_USE"] = "1" if args.computer_use else "0"
-    # After .env: an explicit option wins over the file, like the others.
-    apply_attachment_arguments(args)
     configure_decision_settings(cli_provider=getattr(args, "decision_provider", None))
     validate_or_exit_startup_env(context="a2a")
 

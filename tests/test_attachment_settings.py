@@ -134,3 +134,32 @@ def test_apply_accepts_a_dict(monkeypatch):
     st.apply_attachment_arguments({"attachment_native": "off"})
 
     assert st.attachment_settings().native == "off"
+
+
+def test_the_cli_parser_takes_the_options(monkeypatch):
+    from uagent import util_common
+
+    monkeypatch.setattr("sys.argv", ["uag", "--attachment-native", "off", "notes.txt"])
+
+    parsed, unknown = util_common.parse_startup_args()
+
+    assert parsed["attachment_native"] == "off"
+    # Not mistaken for the initial file argument.
+    assert unknown == ["notes.txt"]
+
+
+def test_an_option_applied_before_dotenv_wins_and_survives_reloads(
+    monkeypatch, tmp_path
+):
+    pytest.importorskip("dotenv")
+    from uagent.runtime import runtime_init
+
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".env").write_text("UAGENT_ATTACHMENT_NATIVE=auto\n")
+    monkeypatch.setattr(runtime_init, "_STARTUP_UAGENT_ENV_SNAPSHOT", None)
+
+    st.apply_attachment_arguments({"attachment_native": "off"})
+    runtime_init.load_dotenv_custom()
+    runtime_init.load_dotenv_custom()
+
+    assert st.attachment_settings().native == "off"

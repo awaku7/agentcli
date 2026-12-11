@@ -144,6 +144,9 @@ def main():
 
     add_attachment_arguments(parser)
     args, unknown = parser.parse_known_args()
+    # Before the first .env load, so the values join the startup snapshot
+    # that wins over .env and survives later reloads.
+    apply_attachment_arguments(args)
     app = QtWidgets.QApplication(sys.argv)
     if getattr(args, "embedded", False):
         os.environ["UAGENT_SESSION_STORE"] = "0"
@@ -180,8 +183,6 @@ def main():
         print("[WARN] Session store unavailable: " + str(exc), file=sys.stderr)
     if getattr(args, "computer_use", None) is not None:
         os.environ["UAGENT_COMPUTER_USE"] = "1" if args.computer_use else "0"
-    # After .env: an explicit option wins over the file.
-    apply_attachment_arguments(args)
 
     configure_decision_settings(cli_provider=getattr(args, "decision_provider", None))
     _runtime_init.validate_or_exit_startup_env(context="gui")

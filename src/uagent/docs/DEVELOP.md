@@ -106,9 +106,10 @@ the GUI. `runtime/attachment_settings.py` holds the limits that used to be
 constants: `--attachment-max-count` (8), `--attachment-max-total-bytes`
 (10485760), `--attachment-inline-max-chars` (100000; 0 inlines nothing),
 `--attachment-native auto|off` and `--attachment-native-max-bytes` (0 = no
-ceiling beyond the model's). Each is an option of `uaga`, `uagw` and `uagg` that
-sets the matching `UAGENT_ATTACHMENT_*` variable after `.env` is loaded (option
-over environment over default); an invalid environment value falls back to the
+ceiling beyond the model's). Each is an option of `uag`, `uaga`, `uagw` and `uagg`
+that sets the matching `UAGENT_ATTACHMENT_*` variable right after parsing, before
+the first `.env` load, so it joins the startup snapshot that wins over `.env` and
+survives later reloads (option over environment over default); an invalid environment value falls back to the
 default and is logged. `GET /agui/capabilities` (AG-UI gate and bearer auth)
 reports the effective request caps, so clients need not hard-code them.
 `attachment_routing.route_attachment` decides per attachment whether it also goes
@@ -117,7 +118,9 @@ in the provider's own input form (`native`) or by path only: native needs
 support. For images the adapter and model check is the existing
 `util_image.provider_allows_chat_vision` (provider registry chat-vision transport
 plus llmcapa vision; an unknown model keeps the image), now applied by AG-UI and
-the Web UI as well as the GUI and CLI. A non-native image is given by path like
+the Web UI as well as the GUI and CLI (the CLI also skips embedding an image or
+llama.cpp video the routing or settings exclude; its path is already in the
+text). A non-native image is given by path like
 any other file (in the GUI too; its `analyze_image` route stays for providers and
 models without vision). The native switch and size ceiling also apply to the
 GUI's llama.cpp video parts; a video they exclude is named by path. Documents, audio and video need an entry in
