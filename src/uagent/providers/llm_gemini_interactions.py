@@ -82,6 +82,17 @@ def _native_interaction_steps(message: dict[str, Any]) -> list[dict[str, Any]]:
     return [step for step in steps if isinstance(step, dict)]
 
 
+# The Interactions API is in beta and changes its response schema by
+# revision (docs: "Interactions API: Breaking changes migration guide (May
+# 2026)"). This module reads the 2026-05-20 schema (``steps``), which has
+# been the default since May 26, 2026. Requests pin it with the documented
+# ``Api-Revision`` header (Gemini API and Vertex AI), so a later default
+# does not change the response shape under us. google-genai sends this
+# header only for Live interactions, not for ``interactions.create``.
+_INTERACTIONS_API_REVISION = "2026-05-20"
+_INTERACTIONS_HEADERS = {"Api-Revision": _INTERACTIONS_API_REVISION}
+
+
 def _media_content_from_attachment(
     attachment: Any, pdf_allowed: set[int] | None = None
 ) -> dict[str, Any] | None:
@@ -810,7 +821,9 @@ def gemini_interactions_chat_with_tools(
             if deferred_tools is not None:
                 request_extra_body["tools"] = deferred_tools
         return request_client.interactions.create(
-            **request_body, extra_body=request_extra_body
+            **request_body,
+            extra_body=request_extra_body,
+            extra_headers=dict(_INTERACTIONS_HEADERS),
         )
 
     try:
@@ -850,6 +863,7 @@ def gemini_interactions_chat_with_tools(
                 model=model_name,
                 continuation_token=continuation_token,
                 store=False,
+                extra_headers=dict(_INTERACTIONS_HEADERS),
             )
         except Exception:
             _notify_stream_failure()

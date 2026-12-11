@@ -869,7 +869,13 @@ catalogued model marked unsupported. The Interactions mode dispatches to
 `providers/llm_gemini_interactions.py`. That adapter
 serializes provider-native Interactions steps into `_gemini_content` so stateless
 follow-up requests (`store=false`) can replay thought signatures and tool-call
-history. `llm_message_helpers._init_gemini_cache()` must not create or clear
+history. The adapter reads the `steps` response schema of Interactions API
+revision `2026-05-20` (the default since May 26, 2026) and pins it on every
+`interactions.create` call with the documented `Api-Revision: 2026-05-20`
+header (`_INTERACTIONS_API_REVISION`; Gemini API and Vertex AI), so a later
+default revision does not change the response shape. google-genai sends this
+header only for Live interactions. Move to a newer revision deliberately, together
+with the response parsing. `llm_message_helpers._init_gemini_cache()` must not create or clear
 GenerateContent caches in Interactions mode. The SDK call is currently buffered
 even when UAG streaming is enabled, then rendered through the existing stream
 callbacks after completion.
