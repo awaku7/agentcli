@@ -5751,3 +5751,28 @@ msgstr ""
 #, python-format
 msgid "[Skill finished] %(names)s. Stop following the instructions of these skills."
 msgstr "[Umiejętność zakończona] %(names)s. Przestań stosować się do instrukcji tych umiejętności."
+
+#: src/uagent/runtime/attachment_settings.py
+#, python-format
+msgid "must be an integer from %(low)d to %(high)d"
+msgstr "musi być liczbą całkowitą od %(low)d do %(high)d"
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Maximum number of attachments per run (default: 8). Overrides UAGENT_ATTACHMENT_MAX_COUNT."
+msgstr "Maksymalna liczba załączników na uruchomienie (domyślnie: 8). Zastępuje UAGENT_ATTACHMENT_MAX_COUNT."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Maximum total size of a run's attachments in bytes (default: 10485760). Overrides UAGENT_ATTACHMENT_MAX_TOTAL_BYTES."
+msgstr "Maksymalny łączny rozmiar załączników uruchomienia w bajtach (domyślnie: 10485760). Zastępuje UAGENT_ATTACHMENT_MAX_TOTAL_BYTES."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Characters of a text attachment inlined into the message (default: 100000; 0 inlines nothing). Overrides UAGENT_ATTACHMENT_INLINE_MAX_CHARS."
+msgstr "Liczba znaków załącznika tekstowego wstawianych do wiadomości (domyślnie: 100000; 0 nic nie wstawia). Zastępuje UAGENT_ATTACHMENT_INLINE_MAX_CHARS."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Send attachments in the model's own input form when the model and provider support it (auto, default) or always give them by path only (off). Overrides UAGENT_ATTACHMENT_NATIVE."
+msgstr "Wysyłaj załączniki we własnym formacie wejściowym modelu, gdy model i dostawca to obsługują (auto, domyślnie), lub zawsze przekazuj je tylko jako ścieżkę (off). Zastępuje UAGENT_ATTACHMENT_NATIVE."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Largest file sent in the model's own input form, in bytes (default: 0, no limit beyond the model's). Overrides UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."
+msgstr "Największy plik wysyłany we własnym formacie wejściowym modelu, w bajtach (domyślnie: 0, brak limitu poza limitem modelu). Zastępuje UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."

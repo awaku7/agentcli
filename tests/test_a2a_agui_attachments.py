@@ -803,3 +803,110 @@ def test_download_falls_back_for_a_stored_non_ascii_media_type(monkeypatch, _wor
     assert response.status_code == 200
     assert response.headers["content-type"] == "application/octet-stream"
     assert response.content == b"hi"
+
+
+# --- configurable caps and shared routing (#680 step 1) -----------------
+
+
+def test_parse_uses_the_configured_caps():
+    from uagent.runtime.attachment_settings import AttachmentSettings
+
+    tight = AttachmentSettings(max_count=1, max_total_bytes=3)
+    one = {"mediaType": "text/plain", "data": _b64(b"abc")}
+
+    assert att.parse_attachments([one], tight)
+    with pytest.raises(att.AttachmentError, match="at most 1 attachments"):
+        att.parse_attachments([one, one], tight)
+    with pytest.raises(att.AttachmentError, match="at most 3 bytes"):
+        att.parse_attachments(
+            [{"mediaType": "text/plain", "data": _b64(b"abcd")}], tight
+        )
+
+
+def test_an_image_the_model_cannot_take_goes_by_path(monkeypatch, tmp_path):
+    from uagent import attachment_routing
+
+    seen = []
+
+    def route(**kw):
+        seen.append((kw["provider"], kw["model"]))
+        return attachment_routing.PATH
+
+    monkeypatch.setattr(attachment_routing, "route_attachment", route)
+    items = att.save_attachments(
+        att.parse_attachments(
+            [{"name": "a.png", "mediaType": "image/png", "data": _b64(PNG)}]
+        ),
+        tmp_path,
+        "t",
+    )
+
+    message = att.build_user_message(
+        "look", items, provider="deepseek", model="deepseek-chat"
+    )
+
+    assert seen == [("deepseek", "deepseek-chat")]
+    assert isinstance(message["content"], str)
+    assert f"[Image Path] {items[0].path}" in message["content"]
+    assert "Not sent as an image" in message["content"]
+    assert message["attachments"][0]["type"] == "file"
+    assert "data_url" not in message["attachments"][0]
+
+
+def test_an_image_the_model_takes_still_goes_as_an_image(monkeypatch):
+    from uagent import attachment_routing
+
+    monkeypatch.setattr(
+        attachment_routing, "route_attachment", lambda **kw: attachment_routing.NATIVE
+    )
+    items = att.parse_attachments([{"mediaType": "image/png", "data": _b64(PNG)}])
+
+    message = att.build_user_message("look", items, provider="claude")
+
+    assert message["content"][1]["type"] == "image_url"
+
+
+def test_inlining_can_be_turned_off(tmp_path):
+    from uagent.runtime.attachment_settings import AttachmentSettings
+
+    items = att.save_attachments(
+        att.parse_attachments(
+            [{"name": "n.md", "mediaType": "text/markdown", "data": _b64(b"# hi")}]
+        ),
+        tmp_path,
+        "t",
+    )
+
+    content = att.build_user_message(
+        "", items, settings=AttachmentSettings(inline_max_chars=0)
+    )["content"]
+
+    assert "```" not in content
+    assert "read_file on the path above" in content
+
+
+def test_capabilities_report_the_configured_limits(monkeypatch):
+    monkeypatch.setenv("UAGENT_ATTACHMENT_MAX_COUNT", "3")
+    monkeypatch.setenv("UAGENT_ATTACHMENT_MAX_TOTAL_BYTES", "4096")
+    client = _serve(monkeypatch, InMemoryTaskStore(), _Recorder())
+
+    body = client.get("/agui/capabilities").json()
+
+    assert body == {
+        "attachments": {
+            "maxCount": 3,
+            "maxTotalBytes": 4096,
+            "inlineTextMaxChars": 100000,
+            "nameMaxChars": 255,
+            "mediaTypeMaxChars": 127,
+        }
+    }
+    too_many = _run(
+        client,
+        {
+            "messages": [{"role": "user", "content": "x"}],
+            "attachments": [{"mediaType": "text/plain", "data": _b64(b"x")}] * 4,
+        },
+    )
+    assert too_many.status_code == 400
+    assert "at most 3" in too_many.json()["error"]["message"]

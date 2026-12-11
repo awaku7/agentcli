@@ -762,6 +762,25 @@ def run_agent_worker(
                     .strip()
                 )
                 is_image = mime.startswith("image/") or mime == "image"
+                if is_image:
+                    # Shared routing (attachment_routing): an image goes as an
+                    # image part only when the provider and model take it;
+                    # otherwise it is given by path like any other file.
+                    from ..attachment_routing import NATIVE, route_attachment
+
+                    try:
+                        image_size = os.path.getsize(path)
+                    except OSError:
+                        image_size = 0
+                    is_image = (
+                        route_attachment(
+                            media_type=mime if "/" in mime else "image/unknown",
+                            size=image_size,
+                            provider=str(provider_name or ""),
+                            model=str(depname or "") or None,
+                        )
+                        == NATIVE
+                    )
                 is_video = (
                     mime.startswith("video/") and os.path.getsize(path) <= 50_000_000
                 )

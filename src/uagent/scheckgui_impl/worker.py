@@ -633,6 +633,13 @@ class ScheckWorker(QtCore.QObject):
                             use_responses_api=use_responses_api,
                             model_id=getattr(self, "_depname", None),
                         )
+                        from ..attachment_routing import NATIVE, route_attachment
+                        from ..runtime.attachment_settings import attachment_settings
+
+                        attach_settings = attachment_settings()
+                        if attach_settings.native == "off":
+                            # Never native: images go the tool route below.
+                            allow_multimodal = False
 
                         if allow_multimodal:
                             img_paths = [
@@ -640,6 +647,34 @@ class ScheckWorker(QtCore.QObject):
                                 for p in (ev.get("images") or [])
                                 if isinstance(p, str) and os.path.isfile(p)
                             ]
+                            # Shared routing: an image over the native size
+                            # limit is given by path only.
+                            path_only = [
+                                p
+                                for p in img_paths
+                                if route_attachment(
+                                    media_type="image/unknown",
+                                    size=os.path.getsize(p),
+                                    provider=prov,
+                                    model=getattr(self, "_depname", None),
+                                    use_responses_api=use_responses_api,
+                                    settings=attach_settings,
+                                )
+                                != NATIVE
+                            ]
+                            if path_only:
+                                img_paths = [p for p in img_paths if p not in path_only]
+                                image_lines = []
+                                for p in path_only:
+                                    image_lines.append(
+                                        _("[Attached Image] %(path)s") % {"path": p}
+                                    )
+                                    image_lines.append(
+                                        _("[Image Path] %(path)s") % {"path": p}
+                                    )
+                                text = (
+                                    (text.rstrip() + "\n\n") if text.strip() else ""
+                                ) + "\n".join(image_lines)
                             video_paths = [
                                 p
                                 for p in (ev.get("videos") or [])

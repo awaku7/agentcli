@@ -5394,3 +5394,28 @@ msgstr ""
 #, python-format
 msgid "[Skill finished] %(names)s. Stop following the instructions of these skills."
 msgstr "[Skill avslutta] %(names)s. Slutt å følgje instruksjonane til desse skillane."
+
+#: src/uagent/runtime/attachment_settings.py
+#, python-format
+msgid "must be an integer from %(low)d to %(high)d"
+msgstr "må vere eit heiltal frå %(low)d til %(high)d"
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Maximum number of attachments per run (default: 8). Overrides UAGENT_ATTACHMENT_MAX_COUNT."
+msgstr "Høgste tal på vedlegg per køyring (standard: 8). Overstyrer UAGENT_ATTACHMENT_MAX_COUNT."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Maximum total size of a run's attachments in bytes (default: 10485760). Overrides UAGENT_ATTACHMENT_MAX_TOTAL_BYTES."
+msgstr "Høgste samla storleik på vedlegga i ei køyring, i byte (standard: 10485760). Overstyrer UAGENT_ATTACHMENT_MAX_TOTAL_BYTES."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Characters of a text attachment inlined into the message (default: 100000; 0 inlines nothing). Overrides UAGENT_ATTACHMENT_INLINE_MAX_CHARS."
+msgstr "Tal på teikn frå eit tekstvedlegg som vert sett inn i meldinga (standard: 100000; 0 set ikkje inn noko). Overstyrer UAGENT_ATTACHMENT_INLINE_MAX_CHARS."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Send attachments in the model's own input form when the model and provider support it (auto, default) or always give them by path only (off). Overrides UAGENT_ATTACHMENT_NATIVE."
+msgstr "Send vedlegg i modellen si eiga inndataform når modellen og leverandøren støttar det (auto, standard), eller gje dei alltid berre som sti (off). Overstyrer UAGENT_ATTACHMENT_NATIVE."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Largest file sent in the model's own input form, in bytes (default: 0, no limit beyond the model's). Overrides UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."
+msgstr "Største fil som vert send i modellen si eiga inndataform, i byte (standard: 0, inga grense utover modellen si). Overstyrer UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."

@@ -1,5 +1,5 @@
 {
-  "$comment": "The AG-UI event stream as emitted by UAG's A2A server (src/uagent/a2a/agui.py, PRs #629/#630), restricted to the events UAG actually sends, with UAG's extensions (protocolVersion on RUN_STARTED, metadata.seq on every event, the human_ask CUSTOM value). This file is the schema's home of record (design memo section 13); the uag-sdk repository pins a copy for its type generation. tests/test_a2a_agui_schema.py validates the recorded fixtures and live endpoint output against it, so a server-side shape change fails there first. human_ask value.kind is optional because servers before PR #630 did not send it; consumers treat a missing kind as a question. The $defs RunAttachment, AttachmentMetadata and SessionListItem describe request/response bodies of the run and session routes; they are not part of the event union (anyOf).",
+  "$comment": "The AG-UI event stream as emitted by UAG's A2A server (src/uagent/a2a/agui.py, PRs #629/#630), restricted to the events UAG actually sends, with UAG's extensions (protocolVersion on RUN_STARTED, metadata.seq on every event, the human_ask CUSTOM value). This file is the schema's home of record (design memo section 13); the uag-sdk repository pins a copy for its type generation. tests/test_a2a_agui_schema.py validates the recorded fixtures and live endpoint output against it, so a server-side shape change fails there first. human_ask value.kind is optional because servers before PR #630 did not send it; consumers treat a missing kind as a question. The $defs RunAttachment, AttachmentMetadata, SessionListItem and AguiCapabilities describe request/response bodies of the run and session routes; they are not part of the event union (anyOf).",
   "$defs": {
     "EventMetadata": {
       "additionalProperties": false,
@@ -794,7 +794,7 @@
       "type": "object"
     },
     "RunAttachment": {
-      "$comment": "One entry of POST /agui/run attachments (request side, not an event). data is base64; at most 8 entries and 10 MiB decoded in total per run.",
+      "$comment": "One entry of POST /agui/run attachments (request side, not an event). data is base64; the per-run count and total-size caps are configurable (defaults 8 entries, 10 MiB decoded) and reported by GET /agui/capabilities.",
       "additionalProperties": false,
       "properties": {
         "data": {
@@ -885,6 +885,49 @@
         "activeRunId",
         "title",
         "preview"
+      ],
+      "type": "object"
+    },
+    "AguiCapabilities": {
+      "$comment": "GET /agui/capabilities (response side, not an event): the limits this server applies to a run's attachments. They are configurable (--attachment-* options / UAGENT_ATTACHMENT_* environment), so clients should read them instead of hard-coding the defaults (8 files, 10 MiB).",
+      "additionalProperties": false,
+      "properties": {
+        "attachments": {
+          "additionalProperties": false,
+          "properties": {
+            "maxCount": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "maxTotalBytes": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "inlineTextMaxChars": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "nameMaxChars": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "mediaTypeMaxChars": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "maxCount",
+            "maxTotalBytes",
+            "inlineTextMaxChars",
+            "nameMaxChars",
+            "mediaTypeMaxChars"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "attachments"
       ],
       "type": "object"
     }

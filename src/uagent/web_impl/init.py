@@ -650,6 +650,12 @@ def main():
             "and hides tool management tools (tool_catalog, tool_load, unload_tool)."
         ),
     )
+    from ..runtime.attachment_settings import (
+        add_attachment_arguments,
+        apply_attachment_arguments,
+    )
+
+    add_attachment_arguments(parser)
     web_args, _web_unknown = parser.parse_known_args()
     if getattr(web_args, "embedded", False):
         os.environ["UAGENT_SESSION_STORE"] = "0"
@@ -677,6 +683,8 @@ def main():
             print("[WARN] Session store unavailable: " + str(exc), file=sys.stderr)
         if getattr(web_args, "computer_use", None) is not None:
             os.environ["UAGENT_COMPUTER_USE"] = "1" if web_args.computer_use else "0"
+        # After .env: an explicit option wins over the file.
+        apply_attachment_arguments(web_args)
         configure_decision_settings(
             cli_provider=getattr(web_args, "decision_provider", None)
         )

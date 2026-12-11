@@ -5401,3 +5401,28 @@ msgstr ""
 #, python-format
 msgid "[Skill finished] %(names)s. Stop following the instructions of these skills."
 msgstr "[Skill tamat] %(names)s. Berhenti mengikut arahan skill ini."
+
+#: src/uagent/runtime/attachment_settings.py
+#, python-format
+msgid "must be an integer from %(low)d to %(high)d"
+msgstr "mestilah integer dari %(low)d hingga %(high)d"
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Maximum number of attachments per run (default: 8). Overrides UAGENT_ATTACHMENT_MAX_COUNT."
+msgstr "Bilangan maksimum lampiran bagi setiap larian (lalai: 8). Mengatasi UAGENT_ATTACHMENT_MAX_COUNT."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Maximum total size of a run's attachments in bytes (default: 10485760). Overrides UAGENT_ATTACHMENT_MAX_TOTAL_BYTES."
+msgstr "Saiz keseluruhan maksimum lampiran bagi satu larian, dalam bait (lalai: 10485760). Mengatasi UAGENT_ATTACHMENT_MAX_TOTAL_BYTES."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Characters of a text attachment inlined into the message (default: 100000; 0 inlines nothing). Overrides UAGENT_ATTACHMENT_INLINE_MAX_CHARS."
+msgstr "Bilangan aksara lampiran teks yang disisipkan ke dalam mesej (lalai: 100000; 0 tidak menyisipkan apa-apa). Mengatasi UAGENT_ATTACHMENT_INLINE_MAX_CHARS."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Send attachments in the model's own input form when the model and provider support it (auto, default) or always give them by path only (off). Overrides UAGENT_ATTACHMENT_NATIVE."
+msgstr "Hantar lampiran dalam bentuk input model itu sendiri apabila model dan pembekal menyokongnya (auto, lalai), atau sentiasa berikan sebagai laluan sahaja (off). Mengatasi UAGENT_ATTACHMENT_NATIVE."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Largest file sent in the model's own input form, in bytes (default: 0, no limit beyond the model's). Overrides UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."
+msgstr "Fail terbesar yang dihantar dalam bentuk input model itu sendiri, dalam bait (lalai: 0, tiada had selain had model). Mengatasi UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."

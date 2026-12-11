@@ -5667,3 +5667,28 @@ msgstr ""
 #, python-format
 msgid "[Skill finished] %(names)s. Stop following the instructions of these skills."
 msgstr "[স্কিল শেষ] %(names)s। এই স্কিলগুলোর নির্দেশনা আর অনুসরণ করবেন না।"
+
+#: src/uagent/runtime/attachment_settings.py
+#, python-format
+msgid "must be an integer from %(low)d to %(high)d"
+msgstr "%(low)d থেকে %(high)d পর্যন্ত একটি পূর্ণসংখ্যা হতে হবে"
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Maximum number of attachments per run (default: 8). Overrides UAGENT_ATTACHMENT_MAX_COUNT."
+msgstr "প্রতি রানে সংযুক্তির সর্বোচ্চ সংখ্যা (ডিফল্ট: 8)। UAGENT_ATTACHMENT_MAX_COUNT ওভাররাইড করে।"
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Maximum total size of a run's attachments in bytes (default: 10485760). Overrides UAGENT_ATTACHMENT_MAX_TOTAL_BYTES."
+msgstr "একটি রানের সংযুক্তিগুলোর সর্বোচ্চ মোট আকার, বাইটে (ডিফল্ট: 10485760)। UAGENT_ATTACHMENT_MAX_TOTAL_BYTES ওভাররাইড করে।"
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Characters of a text attachment inlined into the message (default: 100000; 0 inlines nothing). Overrides UAGENT_ATTACHMENT_INLINE_MAX_CHARS."
+msgstr "টেক্সট সংযুক্তির যতগুলো অক্ষর বার্তায় যুক্ত হয় (ডিফল্ট: 100000; 0 হলে কিছুই যুক্ত হয় না)। UAGENT_ATTACHMENT_INLINE_MAX_CHARS ওভাররাইড করে।"
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Send attachments in the model's own input form when the model and provider support it (auto, default) or always give them by path only (off). Overrides UAGENT_ATTACHMENT_NATIVE."
+msgstr "মডেল ও প্রদানকারী সমর্থন করলে সংযুক্তি মডেলের নিজস্ব ইনপুট রূপে পাঠায় (auto, ডিফল্ট), অথবা সবসময় শুধু পাথ হিসেবে দেয় (off)। UAGENT_ATTACHMENT_NATIVE ওভাররাইড করে।"
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Largest file sent in the model's own input form, in bytes (default: 0, no limit beyond the model's). Overrides UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."
+msgstr "মডেলের নিজস্ব ইনপুট রূপে পাঠানো সবচেয়ে বড় ফাইল, বাইটে (ডিফল্ট: 0, মডেলের সীমা ছাড়া কোনো সীমা নেই)। UAGENT_ATTACHMENT_NATIVE_MAX_BYTES ওভাররাইড করে।"

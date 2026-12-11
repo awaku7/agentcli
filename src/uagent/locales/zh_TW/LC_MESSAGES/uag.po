@@ -5461,3 +5461,28 @@ msgstr ""
 #, python-format
 msgid "[Skill finished] %(names)s. Stop following the instructions of these skills."
 msgstr "[技能已結束] %(names)s。請不要再遵循這些技能的指示。"
+
+#: src/uagent/runtime/attachment_settings.py
+#, python-format
+msgid "must be an integer from %(low)d to %(high)d"
+msgstr "必須是 %(low)d 到 %(high)d 之間的整數"
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Maximum number of attachments per run (default: 8). Overrides UAGENT_ATTACHMENT_MAX_COUNT."
+msgstr "每次執行的附件數量上限（預設：8）。優先於 UAGENT_ATTACHMENT_MAX_COUNT。"
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Maximum total size of a run's attachments in bytes (default: 10485760). Overrides UAGENT_ATTACHMENT_MAX_TOTAL_BYTES."
+msgstr "每次執行的附件總大小上限，單位為位元組（預設：10485760）。優先於 UAGENT_ATTACHMENT_MAX_TOTAL_BYTES。"
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Characters of a text attachment inlined into the message (default: 100000; 0 inlines nothing). Overrides UAGENT_ATTACHMENT_INLINE_MAX_CHARS."
+msgstr "文字附件內嵌到訊息中的字元數（預設：100000；0 表示不內嵌）。優先於 UAGENT_ATTACHMENT_INLINE_MAX_CHARS。"
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Send attachments in the model's own input form when the model and provider support it (auto, default) or always give them by path only (off). Overrides UAGENT_ATTACHMENT_NATIVE."
+msgstr "當模型與提供者支援時，以模型本身的輸入形式傳送附件（auto，預設）；off 則一律只提供路徑。優先於 UAGENT_ATTACHMENT_NATIVE。"
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Largest file sent in the model's own input form, in bytes (default: 0, no limit beyond the model's). Overrides UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."
+msgstr "以模型本身輸入形式傳送的檔案大小上限，單位為位元組（預設：0，除模型本身限制外不設限制）。優先於 UAGENT_ATTACHMENT_NATIVE_MAX_BYTES。"
