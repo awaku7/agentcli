@@ -105,8 +105,9 @@ Attachment settings and routing (issue #680) are shared by AG-UI, the Web UI and
 the GUI. `runtime/attachment_settings.py` holds the limits that used to be
 constants: `--attachment-max-count` (8), `--attachment-max-total-bytes`
 (10485760), `--attachment-inline-max-chars` (100000; 0 inlines nothing),
-`--attachment-native auto|off` and `--attachment-native-max-bytes` (0 = no
-ceiling beyond the model's). Each is an option of `uag`, `uaga`, `uagw` and `uagg`
+`--attachment-native auto|off`, `--attachment-native-max-bytes` (0 = no
+ceiling beyond the model's) and `--attachment-transcribe-max-bytes` (26214400,
+see host-brokered operations below). Each is an option of `uag`, `uaga`, `uagw` and `uagg`
 that sets the matching `UAGENT_ATTACHMENT_*` variable right after parsing, before
 the first `.env` load, so it joins the startup snapshot that wins over `.env` and
 survives later reloads (option over environment over default); an invalid environment value falls back to the
@@ -131,6 +132,28 @@ natively — Gemini / Vertex AI audio (up to 10 MB) so far. An attachment routed
 the path is marked `"native": False` in the message's `attachments`, and the
 Gemini adapter, which reads every attachment, skips it. The saved file and its
 path stay in every case.
+
+Host-brokered operations (`runtime/sandbox_host_broker.py`) let a sandboxed turn
+use a service the isolated worker cannot reach, without giving the sandbox the
+network or an API key. Today there is one: `audio_transcribe`, offered with the
+sandbox tool specs (static spec, no `url`) and routed like a sandbox tool
+(`mxc_backend.sandbox_routed_tool_names`). `MxcSessionManager.run_tool` checks the
+scope out as for any sandbox call, then the host reads the named file from that
+scope's own workspace: a plain workspace-relative path only (no absolute path,
+`..`, `\` or `:`), every directory and the file opened relative to the previous
+one with `O_NOFOLLOW` and `O_NONBLOCK` where the platform has `dir_fd` (so a FIFO
+cannot block the host); without `dir_fd` (Windows) the path is walked before and
+after the open refusing symlinks and junctions, and the opened handle must be the
+same file (volume and file number) as the one found inside the workspace; the
+file checked as regular on the open handle, and capped by `--attachment-transcribe-max-bytes` (default
+26214400). The bytes are copied to a host temporary file, so the sandbox cannot
+swap what is sent, and transcribed with the host's `UAGENT_AUDIO_TRANSCRIBE_*`
+configuration through `audio_transcribe_tool.transcribe_trusted_file`, which
+skips the workdir check and names the workspace path, never the host path, in its
+result. Unknown arguments (including `url`) are refused. In Web process workers
+the call goes over the sandbox RPC to the parent, which owns the manager; brokered
+calls wait up to 660 seconds instead of the RPC's 120. AG-UI tells the model to
+use `audio_transcribe` for an audio attachment.
 
 This document is developer-facing notes for **uag** (a local tool-execution agent).
 

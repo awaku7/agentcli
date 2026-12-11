@@ -5659,3 +5659,7 @@ msgstr "ส่งไฟล์แนบในรูปแบบอินพุต
 #: src/uagent/runtime/attachment_settings.py
 msgid "Largest file sent in the model's own input form, in bytes (default: 0, no limit beyond the model's). Overrides UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."
 msgstr "ไฟล์ใหญ่ที่สุดที่ส่งในรูปแบบอินพุตของโมเดลเอง เป็นไบต์ (ค่าเริ่มต้น: 0 ไม่จำกัดนอกจากขีดจำกัดของโมเดล) ใช้แทน UAGENT_ATTACHMENT_NATIVE_MAX_BYTES"
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Largest file the host transcribes for a sandboxed turn, in bytes (default: 26214400). Overrides UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."
+msgstr "ไฟล์ใหญ่ที่สุดที่โฮสต์ถอดเสียงให้สำหรับรอบในแซนด์บ็อกซ์ เป็นไบต์ (ค่าเริ่มต้น: 26214400) ใช้แทน UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES"

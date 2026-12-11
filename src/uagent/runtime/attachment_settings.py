@@ -17,6 +17,8 @@ never disables a limit.
   never does, so every attachment is given by path only.
 - ``native_max_bytes``: an optional per-file ceiling for native
   delivery (0 = none); a larger file is given by path only.
+- ``transcribe_max_bytes``: the largest workspace file the host
+  transcribes for a sandboxed turn (runtime/sandbox_host_broker.py).
 """
 
 from __future__ import annotations
@@ -33,12 +35,14 @@ ENV_MAX_TOTAL_BYTES = "UAGENT_ATTACHMENT_MAX_TOTAL_BYTES"
 ENV_INLINE_MAX_CHARS = "UAGENT_ATTACHMENT_INLINE_MAX_CHARS"
 ENV_NATIVE = "UAGENT_ATTACHMENT_NATIVE"
 ENV_NATIVE_MAX_BYTES = "UAGENT_ATTACHMENT_NATIVE_MAX_BYTES"
+ENV_TRANSCRIBE_MAX_BYTES = "UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES"
 
 DEFAULT_MAX_COUNT = 8
 DEFAULT_MAX_TOTAL_BYTES = 10 * 1024 * 1024
 DEFAULT_INLINE_MAX_CHARS = 100_000
 DEFAULT_NATIVE = "auto"
 DEFAULT_NATIVE_MAX_BYTES = 0
+DEFAULT_TRANSCRIBE_MAX_BYTES = 25 * 1024 * 1024
 
 NATIVE_MODES = ("auto", "off")
 
@@ -48,6 +52,7 @@ _MAX_COUNT_RANGE = (1, 256)
 _MAX_TOTAL_BYTES_RANGE = (1, 1024 * 1024 * 1024)
 _INLINE_MAX_CHARS_RANGE = (0, 10_000_000)
 _NATIVE_MAX_BYTES_RANGE = (0, 1024 * 1024 * 1024)
+_TRANSCRIBE_MAX_BYTES_RANGE = (1, 1024 * 1024 * 1024)
 
 
 @dataclass(frozen=True)
@@ -57,6 +62,7 @@ class AttachmentSettings:
     inline_max_chars: int = DEFAULT_INLINE_MAX_CHARS
     native: str = DEFAULT_NATIVE
     native_max_bytes: int = DEFAULT_NATIVE_MAX_BYTES
+    transcribe_max_bytes: int = DEFAULT_TRANSCRIBE_MAX_BYTES
 
 
 def _int_in_range(raw: str, bounds: tuple[int, int]) -> int | None:
@@ -110,6 +116,11 @@ def attachment_settings() -> AttachmentSettings:
         native=native,
         native_max_bytes=_env_int(
             ENV_NATIVE_MAX_BYTES, DEFAULT_NATIVE_MAX_BYTES, _NATIVE_MAX_BYTES_RANGE
+        ),
+        transcribe_max_bytes=_env_int(
+            ENV_TRANSCRIBE_MAX_BYTES,
+            DEFAULT_TRANSCRIBE_MAX_BYTES,
+            _TRANSCRIBE_MAX_BYTES_RANGE,
         ),
     )
 
@@ -185,9 +196,20 @@ def add_attachment_arguments(parser: argparse.ArgumentParser) -> None:
             "UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."
         ),
     )
+    parser.add_argument(
+        "--attachment-transcribe-max-bytes",
+        dest="attachment_transcribe_max_bytes",
+        type=_bounded_int(_TRANSCRIBE_MAX_BYTES_RANGE),
+        default=None,
+        help=_(
+            "Largest file the host transcribes for a sandboxed turn, in bytes "
+            "(default: 26214400). Overrides UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."
+        ),
+    )
 
 
 _ARG_TO_ENV = {
+    "attachment_transcribe_max_bytes": ENV_TRANSCRIBE_MAX_BYTES,
     "attachment_max_count": ENV_MAX_COUNT,
     "attachment_max_total_bytes": ENV_MAX_TOTAL_BYTES,
     "attachment_inline_max_chars": ENV_INLINE_MAX_CHARS,

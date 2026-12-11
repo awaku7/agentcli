@@ -1002,7 +1002,18 @@ TOOL_SPECS += (
 
 
 def sandbox_tool_specs() -> list[dict[str, Any]]:
-    return json.loads(json.dumps(TOOL_SPECS))
+    """The worker's tools plus the host-brokered operations."""
+    from .sandbox_host_broker import host_brokered_tool_specs
+
+    return json.loads(json.dumps(TOOL_SPECS)) + host_brokered_tool_specs()
+
+
+def sandbox_routed_tool_names() -> frozenset[str]:
+    """Names that execute for a sandboxed scope: worker tools and the
+    operations the host runs on its behalf (sandbox_host_broker)."""
+    from .sandbox_host_broker import HOST_BROKERED_TOOL_NAMES
+
+    return TOOL_NAMES | HOST_BROKERED_TOOL_NAMES
 
 
 def _trusted_home() -> Path:
@@ -2496,13 +2507,20 @@ class MxcSessionManager:
         error = self._scope_error(scope)
         if error:
             return error
-        if name not in TOOL_NAMES:
+        from .sandbox_host_broker import HOST_BROKERED_TOOL_NAMES, run_host_brokered
+
+        brokered = name in HOST_BROKERED_TOOL_NAMES
+        if name not in TOOL_NAMES and not brokered:
             return "[sandbox policy] tool is not in the local sandbox allowlist"
         checked_out = self._checkout(scope)
         if isinstance(checked_out, str):
             return checked_out
         key, session = checked_out
         try:
+            if brokered:
+                # Runs on the host for this scope, reading only its
+                # workspace (see sandbox_host_broker).
+                return run_host_brokered(Path(session.workspace), name, args)
             return session.run(name, args)
         except Exception as exc:
             self._discard_session(key, session)

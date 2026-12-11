@@ -1035,7 +1035,7 @@ def test_computer_use_tool_specs_are_filtered_for_remote_and_sandbox_profiles(
     with execution_profile(SecurityProfile.LOCAL_TRUSTED, sandbox_enabled=True):
         sandbox_specs = tools.get_tool_specs()
     assert {spec["function"]["name"] for spec in sandbox_specs} == set(
-        mxc_backend.TOOL_NAMES
+        mxc_backend.sandbox_routed_tool_names()
     )
 
 

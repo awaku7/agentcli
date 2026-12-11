@@ -5488,3 +5488,7 @@ msgstr "当模型和提供方支持时，以模型自身的输入形式发送附
 #: src/uagent/runtime/attachment_settings.py
 msgid "Largest file sent in the model's own input form, in bytes (default: 0, no limit beyond the model's). Overrides UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."
 msgstr "以模型自身输入形式发送的文件大小上限，单位为字节（默认：0，除模型自身限制外不设限制）。优先于 UAGENT_ATTACHMENT_NATIVE_MAX_BYTES。"
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Largest file the host transcribes for a sandboxed turn, in bytes (default: 26214400). Overrides UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."
+msgstr "主机为沙盒回合转写的文件大小上限，单位为字节（默认：26214400）。优先于 UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES。"

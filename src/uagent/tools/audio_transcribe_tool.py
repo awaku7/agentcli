@@ -531,8 +531,31 @@ def _record_tool_error(exc: BaseException, *, provider: str, model: str) -> None
 
 
 def run_tool(args: dict[str, Any]) -> str:
-    raw_path = get_path(args, "path", "")
-    remote_url = get_str(args, "url", "")
+    return _run(args)
+
+
+def transcribe_trusted_file(
+    path: str, args: dict[str, Any], *, display_path: str
+) -> str:
+    """Transcribe a file the caller has already resolved and checked.
+
+    Used by the sandbox host broker (runtime/sandbox_host_broker.py): the
+    file lives in a scope's isolated workspace, outside the workdir, so
+    the workdir check of :func:`run_tool` does not apply.  ``url`` is
+    never used, and results name ``display_path`` (the workspace-relative
+    path) instead of the host path.
+    """
+    return _run(args, trusted_path=path, display_path=display_path)
+
+
+def _run(
+    args: dict[str, Any],
+    *,
+    trusted_path: str | None = None,
+    display_path: str | None = None,
+) -> str:
+    raw_path = "" if trusted_path else get_path(args, "path", "")
+    remote_url = "" if trusted_path else get_str(args, "url", "")
 
     try:
         provider = _provider()
@@ -554,7 +577,9 @@ def run_tool(args: dict[str, Any]) -> str:
         return make_std_response(False, gate_err)
 
     safe_path = ""
-    if raw_path:
+    if trusted_path:
+        safe_path = trusted_path
+    elif raw_path:
         try:
             safe_path = ensure_within_workdir(raw_path)
         except Exception as exc:
@@ -565,7 +590,7 @@ def run_tool(args: dict[str, Any]) -> str:
                 _(
                     "err.file_not_found",
                     default="audio file not found: {path}",
-                ).format(path=safe_path),
+                ).format(path=display_path or safe_path),
             )
     elif provider != "grok" or not remote_url:
         return make_std_response(
@@ -609,7 +634,7 @@ def run_tool(args: dict[str, Any]) -> str:
                     default="Audio transcription failed: {err}",
                 ).format(err=repr(exc)),
                 {
-                    "path": safe_path or None,
+                    "path": display_path or safe_path or None,
                     "url": remote_url or None,
                     "provider": provider,
                     "model": model,
@@ -643,7 +668,11 @@ def run_tool(args: dict[str, Any]) -> str:
                     "err.transcribe_failed",
                     default="Audio transcription failed: {err}",
                 ).format(err=repr(exc)),
-                {"path": safe_path, "provider": provider, "model": model},
+                {
+                    "path": display_path or safe_path,
+                    "provider": provider,
+                    "model": model,
+                },
             )
         text = str(payload.get("text") or "").strip()
         resp_language = str(payload.get("language") or language or "").strip()
@@ -731,7 +760,11 @@ def run_tool(args: dict[str, Any]) -> str:
                     "err.transcribe_failed",
                     default="Audio transcription failed: {err}",
                 ).format(err=repr(exc)),
-                {"path": safe_path, "provider": provider, "model": model},
+                {
+                    "path": display_path or safe_path,
+                    "provider": provider,
+                    "model": model,
+                },
             )
     else:
         if not safe_path:
@@ -767,7 +800,11 @@ def run_tool(args: dict[str, Any]) -> str:
                     "err.transcribe_failed",
                     default="Audio transcription failed: {err}",
                 ).format(err=repr(exc)),
-                {"path": safe_path, "provider": provider, "model": model},
+                {
+                    "path": display_path or safe_path,
+                    "provider": provider,
+                    "model": model,
+                },
             )
 
         if isinstance(resp, str):
@@ -792,7 +829,7 @@ def run_tool(args: dict[str, Any]) -> str:
         text = _("warn.empty_transcript", default="[WARN] empty transcript")
 
     data: dict[str, Any] = {
-        "path": safe_path or None,
+        "path": display_path or safe_path or None,
         "provider": provider,
         "model": model,
         "text": text,

@@ -5809,3 +5809,7 @@ msgstr "Αποστολή συνημμένων στη δική του μορφή 
 #: src/uagent/runtime/attachment_settings.py
 msgid "Largest file sent in the model's own input form, in bytes (default: 0, no limit beyond the model's). Overrides UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."
 msgstr "Μεγαλύτερο αρχείο που αποστέλλεται στη δική του μορφή εισόδου του μοντέλου, σε byte (προεπιλογή: 0, χωρίς όριο πέρα από του μοντέλου). Υπερισχύει του UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Largest file the host transcribes for a sandboxed turn, in bytes (default: 26214400). Overrides UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."
+msgstr "Μεγαλύτερο αρχείο που απομαγνητοφωνεί ο κεντρικός υπολογιστής για έναν γύρο στο sandbox, σε byte (προεπιλογή: 26214400). Υπερισχύει του UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."

@@ -5663,3 +5663,7 @@ msgstr "मॉडेल आणि प्रदाता समर्थन क�
 #: src/uagent/runtime/attachment_settings.py
 msgid "Largest file sent in the model's own input form, in bytes (default: 0, no limit beyond the model's). Overrides UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."
 msgstr "मॉडेलच्या स्वतःच्या इनपुट स्वरूपात पाठवली जाणारी सर्वात मोठी फाइल, बाइटमध्ये (डीफॉल्ट: 0, मॉडेलच्या मर्यादेशिवाय कोणतीही मर्यादा नाही). UAGENT_ATTACHMENT_NATIVE_MAX_BYTES ओव्हरराइड करते."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Largest file the host transcribes for a sandboxed turn, in bytes (default: 26214400). Overrides UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."
+msgstr "सँडबॉक्स टर्नसाठी होस्ट लिप्यंतरित करणारी सर्वात मोठी फाइल, बाइटमध्ये (डीफॉल्ट: 26214400). UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES ओव्हरराइड करते."

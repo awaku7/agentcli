@@ -275,8 +275,12 @@ def test_sandbox_tool_catalog_is_static_and_does_not_load_host_plugins(
         SecurityProfile.LOCAL_TRUSTED, sandbox_enabled=True, scope=local_scope
     ):
         names = {spec["function"]["name"] for spec in tools.get_tool_specs()}
-    assert names == set(mxc_backend.TOOL_NAMES)
-    assert names == sandbox_worker._ALLOWED
+    # The worker's own tools plus the operations the host runs for the
+    # sandbox (sandbox_host_broker); the worker allowlist itself is
+    # unchanged.
+    assert names == set(mxc_backend.sandbox_routed_tool_names())
+    assert set(mxc_backend.TOOL_NAMES) == sandbox_worker._ALLOWED
+    assert names - set(mxc_backend.TOOL_NAMES) == {"audio_transcribe"}
     assert "command_exec" in names
     command = next(
         spec

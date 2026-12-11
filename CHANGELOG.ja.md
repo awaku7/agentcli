@@ -1,5 +1,9 @@
 ## [未リリース]
 
+### 追加
+
+- サンドボックス：サンドボックスで動くターン（AG-UI/A2A、サンドボックスを有効にした Web・GUI・CLI）でも `audio_transcribe` を使えるようにしました。ターン自身の作業場所にあるファイルを、ホストが代わりに文字起こしするので、API キーとネットワークはサンドボックスに渡りません。受け付けるのは作業場所の相対パスだけで、リンクは断り、ファイルの大きさは `--attachment-transcribe-max-bytes`（既定 25 MiB）で制限します。AG-UI は、音声の添付にはこのツールを使うようモデルに伝えます。
+
 ### 変更
 
 - 添付（AG-UI・Web UI・GUI）：上限をオプションで変えられるようにしました。`uag`・`uaga`・`uagw`・`uagg` の `--attachment-max-count`、`--attachment-max-total-bytes`、`--attachment-inline-max-chars`、`--attachment-native auto|off`、`--attachment-native-max-bytes`、または対応する `UAGENT_ATTACHMENT_*` 環境変数で指定します。`GET /agui/capabilities` で AG-UI の実際の上限を取れます。添付をモデル自身の入力形式でも送るか、パスだけで渡すかを、1つの共通の判断で決めます。AG-UI と Web UI は、プロバイダーとモデルが画像を受け付けるときだけ画像として送るようになりました（GUI と CLI が使っていた確認と同じです）。受け付けないときはパスで渡します。

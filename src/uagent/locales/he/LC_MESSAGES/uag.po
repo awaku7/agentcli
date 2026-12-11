@@ -5600,3 +5600,7 @@ msgstr "שליחת קבצים מצורפים בצורת הקלט של המודל
 #: src/uagent/runtime/attachment_settings.py
 msgid "Largest file sent in the model's own input form, in bytes (default: 0, no limit beyond the model's). Overrides UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."
 msgstr "הקובץ הגדול ביותר שנשלח בצורת הקלט של המודל עצמו, בבתים (ברירת מחדל: 0, ללא מגבלה מעבר לזו של המודל). עוקף את UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Largest file the host transcribes for a sandboxed turn, in bytes (default: 26214400). Overrides UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."
+msgstr "הקובץ הגדול ביותר שהמארח מתמלל עבור תור בארגז החול, בבתים (ברירת מחדל: 26214400). עוקף את UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."

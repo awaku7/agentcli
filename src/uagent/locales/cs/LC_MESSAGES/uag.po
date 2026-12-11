@@ -5729,3 +5729,7 @@ msgstr "Odesílat přílohy ve vlastní vstupní podobě modelu, když to model 
 #: src/uagent/runtime/attachment_settings.py
 msgid "Largest file sent in the model's own input form, in bytes (default: 0, no limit beyond the model's). Overrides UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."
 msgstr "Největší soubor odesílaný ve vlastní vstupní podobě modelu, v bajtech (výchozí: 0, bez limitu nad rámec modelu). Přepisuje UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Largest file the host transcribes for a sandboxed turn, in bytes (default: 26214400). Overrides UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."
+msgstr "Největší soubor, který hostitel přepíše pro tah v sandboxu, v bajtech (výchozí: 26214400). Přepisuje UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."
