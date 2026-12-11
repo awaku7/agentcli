@@ -2519,7 +2519,21 @@ class MxcSessionManager:
         try:
             if brokered:
                 # Runs on the host for this scope, reading only its
-                # workspace (see sandbox_host_broker).
+                # workspace (see sandbox_host_broker).  Workspace aliases
+                # (@A{n}/...) expand to workspace-relative paths first,
+                # as for the one-shot exec tools; the broker then checks
+                # the result like any other path.
+                if isinstance(args, dict):
+                    from . import sandbox_worker as _worker_module
+
+                    try:
+                        args = _worker_module.expand_aliases_in_args(
+                            args, Path(session.workspace)
+                        )
+                    except ValueError as exc:
+                        return json.dumps(
+                            {"ok": False, "error": str(exc)}, ensure_ascii=False
+                        )
                 return run_host_brokered(Path(session.workspace), name, args)
             return session.run(name, args)
         except Exception as exc:

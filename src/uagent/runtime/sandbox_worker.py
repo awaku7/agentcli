@@ -3551,14 +3551,32 @@ def _alias_store_path(
     return store_dir / filename
 
 
+_ALIAS_STORE_MAX_BYTES = 64 * 1024
+
+
 def _load_aliases(filename: str, root: Path | None = None) -> dict[int, str]:
-    path = _alias_store_path(filename, root=root)
-    if not path.is_file():
-        return {}
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
+    if root is not None:
+        # Host side (one-shot exec tools, brokered calls): the workspace
+        # is sandbox-controlled, so read the store without following links
+        # and with a size bound (sandbox_host_broker.read_workspace_file).
+        # Imported here only: inside the sandbox this module runs alone.
+        from uagent.runtime.sandbox_host_broker import read_workspace_file
+
+        try:
+            raw = read_workspace_file(
+                Path(root), f".uag/{filename}", _ALIAS_STORE_MAX_BYTES
+            )
+            data = json.loads(raw.decode("utf-8"))
+        except (OSError, ValueError):
+            return {}
+    else:
+        path = _alias_store_path(filename, root=root)
+        if not path.is_file():
+            return {}
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
     result: dict[int, str] = {}
     if isinstance(data, dict):
         for key, value in data.items():

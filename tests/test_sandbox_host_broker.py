@@ -236,3 +236,68 @@ def test_the_fallback_refuses_a_file_swapped_while_opening(
 
     with pytest.raises(ValueError, match="changed"):
         broker.read_workspace_file(workspace, "attachments/t1/01_a.wav", 100)
+
+
+def _brokering_manager(workspace):
+    from uagent.runtime import mxc_backend
+    from uagent.runtime.execution_broker import TrustedSandboxScope
+
+    manager = object.__new__(mxc_backend.MxcSessionManager)
+    session = SimpleNamespace(workspace=workspace)
+    manager._checkout = lambda scope: ("key", session)
+    manager._checkin = lambda key, sess: None
+    scope = TrustedSandboxScope(
+        deployment_id="a2a",
+        principal_id="a2a-service",
+        project_id="p",
+        scope_kind="a2a-task",
+        scope_id="t1",
+        settings_session_id="t1",
+    )
+    return manager, scope
+
+
+def test_workspace_aliases_expand_before_brokering(workspace, transcribe):
+    from uagent.runtime import sandbox_worker
+
+    manager, scope = _brokering_manager(workspace)
+    # The store the worker's path_alias tool writes in the workspace.
+    aliases_file = sandbox_worker._alias_store_path(
+        "path_aliases.json", create=True, root=workspace
+    )
+    aliases_file.write_text(json.dumps({"1": "attachments/t1"}))
+
+    result = manager.run_tool(scope, "audio_transcribe", {"path": "@A{1}/01_a.wav"})
+
+    assert json.loads(result)["path"] == "attachments/t1/01_a.wav"
+    assert transcribe[0].display == "attachments/t1/01_a.wav"
+
+
+def test_an_alias_cannot_escape_its_root(workspace, transcribe):
+    manager, scope = _brokering_manager(workspace)
+
+    result = manager.run_tool(scope, "audio_transcribe", {"path": "@A{0}/../x.wav"})
+
+    assert json.loads(result)["ok"] is False
+    assert transcribe == []
+
+
+@pytest.mark.skipif(not hasattr(os, "symlink"), reason="needs symlinks")
+@pytest.mark.parametrize("linked", ["file", "directory"])
+def test_a_linked_alias_store_is_not_followed(workspace, tmp_path, transcribe, linked):
+    outside = tmp_path / "other-scope"
+    outside.mkdir()
+    (outside / "path_aliases.json").write_text(json.dumps({"1": "host-private"}))
+    if linked == "directory":
+        os.symlink(outside, workspace / ".uag")
+    else:
+        (workspace / ".uag").mkdir()
+        os.symlink(
+            outside / "path_aliases.json", workspace / ".uag" / "path_aliases.json"
+        )
+    manager, scope = _brokering_manager(workspace)
+
+    result = manager.run_tool(scope, "audio_transcribe", {"path": "@A{1}/clip.wav"})
+
+    assert "host-private" not in result
+    assert transcribe == []
