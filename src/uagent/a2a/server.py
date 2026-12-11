@@ -68,6 +68,7 @@ from .agui_attachments import (
     public_metadata as _agui_public_attachment_metadata,
     discard_namespace as _agui_discard_namespace,
     discard_uploads as _agui_discard_uploads,
+    is_valid_media_type as _agui_is_valid_media_type,
     save_attachments as _agui_save_attachments,
     stored_metadata as _agui_attachment_metadata,
     sweep_orphan_uploads as _agui_sweep_orphan_uploads,
@@ -2629,7 +2630,10 @@ def build_app(
                     code="NOT_FOUND",
                     message="the attachment file is no longer available",
                 ) from None
-            media_type = str(item.get("mediaType") or "application/octet-stream")
+            # Stored before the ASCII rule? Never put it in a header.
+            media_type = item.get("mediaType")
+            if not _agui_is_valid_media_type(media_type):
+                media_type = "application/octet-stream"
             name = str(item.get("name") or f"attachment-{position + 1}")
             return Response(
                 content=data,

@@ -103,6 +103,7 @@ def test_parse_absent_is_empty():
         [{"mediaType": "image/png", "data": _b64(b"x"), "name": 3}],
         [{"mediaType": "image/png", "data": _b64(b"x"), "name": "a\nb"}],
         [{"mediaType": "image/png", "data": _b64(b"x"), "name": "n" * 256}],
+        [{"mediaType": "application/x\u4e2d", "data": _b64(b"x")}],
         [{"mediaType": "text/plain", "data": _b64(b"x")}] * (att.MAX_ATTACHMENTS + 1),
     ],
 )
@@ -782,3 +783,20 @@ def test_download_works_with_a_slash_in_the_thread_id(monkeypatch):
 
     assert response.status_code == 200
     assert response.content == PNG
+
+
+def test_download_falls_back_for_a_stored_non_ascii_media_type(monkeypatch, _workdir):
+    store = InMemoryTaskStore()
+    client = _serve(monkeypatch, store, _Recorder())
+    task_id = _run_with_files(client)
+    # A record written before media types were restricted to ASCII.
+    rec = store.get(task_id)
+    rec.input_message["metadata"]["aguiAttachments"][0][
+        "mediaType"
+    ] = "application/x\u4e2d"
+
+    response = client.get(f"/agui/sessions/T/messages/{task_id}/attachments/0")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "application/octet-stream"
+    assert response.content == b"hi"
