@@ -366,6 +366,24 @@ def metadata_note(meta: Any) -> str:
     return "\n".join(lines)
 
 
+# Formats the sandbox tools read directly (see runtime/sandbox_worker.py):
+# document_extract dispatches on the file suffix, archive_ops reads zip.
+_DOCUMENT_SUFFIXES = frozenset(
+    {".pdf", ".docx", ".pptx", ".xlsx", ".odt", ".eml", ".rtf"}
+)
+_ARCHIVE_SUFFIXES = frozenset({".zip"})
+
+
+def _tool_hint(path: str) -> str:
+    """Which sandbox tool reads a saved file, for the model."""
+    suffix = Path(path).suffix.lower()
+    if suffix in _DOCUMENT_SUFFIXES:
+        return "[Not inlined: read its text with document_extract on the path " "above]"
+    if suffix in _ARCHIVE_SUFFIXES:
+        return "[Not inlined: list or extract it with archive_ops on the path above]"
+    return "[Not inlined: process the file at the path above with tools]"
+
+
 def build_user_message(text: str, items: list[Attachment]) -> dict[str, Any]:
     """The engine's user message for ``text`` plus ``items``."""
     sections: list[str] = [text] if text.strip() else []
@@ -415,10 +433,7 @@ def build_user_message(text: str, items: list[Attachment]) -> dict[str, Any]:
                 )
             sections.append(f"{header}\n```\n{body}\n```")
         elif item.path:
-            sections.append(
-                f"{header}\n[Not inlined: process the file at the path above "
-                "with tools]"
-            )
+            sections.append(f"{header}\n{_tool_hint(item.path)}")
         else:
             sections.append(f"{header}\n[Content not available here]")
     content_text = "\n\n".join(sections)
