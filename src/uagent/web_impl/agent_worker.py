@@ -424,6 +424,27 @@ def run_agent_worker(
             sandbox_scope = current_scope()
             if sandbox_scope is not None:
                 web_manager.bind_sandbox_scope(room, sandbox_scope)
+        # With the sandbox on, the Room's tools only see its isolated
+        # workspace: copy this turn's uploads in, after the scope is bound
+        # (activated) above (in-process runs; a process worker's parent
+        # has already done it and the worker's RPC manager cannot stage).
+        try:
+            from ..runtime.execution_broker import (
+                current_sandbox_enabled as _sandbox_on,
+                current_scope as _turn_scope,
+            )
+            from ..runtime.mxc_backend import current_session_manager
+            from .upload_staging import stage_room_uploads
+
+            if attachments and _sandbox_on():
+                attachments = stage_room_uploads(
+                    attachments,
+                    room=room,
+                    manager=current_session_manager(),
+                    scope=_turn_scope(),
+                )
+        except Exception:
+            pass
         # A queued turn already owns this room's lock. Expose that reservation
         # so clients do not mistake it for an idle room and submit another turn.
         room.set_status(True, "QUEUED")
@@ -713,6 +734,9 @@ def run_agent_worker(
 
             user_input = str(user_input or "")
             attachment_lines: list[str] = []
+            # Non-image files: their lines also ride the multimodal
+            # message, or a file sent with an image would go unnamed.
+            file_lines: list[str] = []
             clean_attachments: list[dict[str, Any]] = []
             for att in attachments or []:
                 if not isinstance(att, dict):
@@ -742,17 +766,23 @@ def run_agent_worker(
                     mime.startswith("video/") and os.path.getsize(path) <= 50_000_000
                 )
                 label = os.path.basename(name) or os.path.basename(path) or path
+                # A sandboxed Room's tools read the workspace copy.
+                shown_path = str(item.get("workspace_path") or path)
                 if is_image:
                     attachment_lines.append(
                         _("[Attached Image] %(name)s") % {"name": label}
                     )
-                    attachment_lines.append(_("[Image Path] %(path)s") % {"path": path})
+                    attachment_lines.append(
+                        _("[Image Path] %(path)s") % {"path": shown_path}
+                    )
                     item["type"] = "image"
                 else:
-                    attachment_lines.append(
-                        _("[Attached File] %(name)s") % {"name": label}
-                    )
-                    attachment_lines.append(_("[File Path] %(path)s") % {"path": path})
+                    lines = [
+                        _("[Attached File] %(name)s") % {"name": label},
+                        _("[File Path] %(path)s") % {"path": shown_path},
+                    ]
+                    attachment_lines.extend(lines)
+                    file_lines.extend(lines)
                     item["type"] = "file"
                 item["saved_path"] = path
                 if mime:
@@ -782,8 +812,13 @@ def run_agent_worker(
             )
             if has_image or has_video:
                 # Use multimodal format (Chat Completions standard image_url)
+                text_part = user_input
+                if file_lines:
+                    text_part = (
+                        (text_part.rstrip() + "\n\n") if text_part.strip() else ""
+                    ) + "\n".join(file_lines)
                 parts: list[dict[str, Any]] = (
-                    [{"type": "text", "text": user_input}] if user_input.strip() else []
+                    [{"type": "text", "text": text_part}] if text_part.strip() else []
                 )
                 for att in clean_attachments or []:
                     data_url = att.get("data_url")

@@ -1215,6 +1215,14 @@ class RoomWorkerPool:
                 ):
                     raise RuntimeError("Web Sandbox broker is not ready")
                 web_manager.bind_sandbox_scope(room, sandbox_scope)
+                # The Room's tools only see its isolated workspace: copy
+                # this turn's uploads in, so the worker can give the model
+                # workspace paths instead of host paths.
+                from .upload_staging import stage_room_uploads
+
+                attachments = stage_room_uploads(
+                    attachments, room=room, manager=manager, scope=sandbox_scope
+                )
             if getattr(
                 web_manager, "execution_profile", "remote"
             ) == "local_trusted" and not bool(
