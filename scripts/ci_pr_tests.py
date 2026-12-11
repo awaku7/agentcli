@@ -21,6 +21,7 @@ reviewed mapping runs the full suite rather than silently skipping tests.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import subprocess
@@ -272,12 +273,14 @@ def plan(changed: list[str]) -> tuple[list[str] | None, str | None]:
     for path in changed:
         if documentation(path):
             continue
-        # A CI workflow change is exercised by GitHub Actions itself. If it
+        # A CI workflow change (or a refreshed durations record, which only
+        # changes how the full suite is split) is exercised by GitHub
+        # Actions itself. If it
         # is the only non-documentation change, the empty selection below
         # still falls back to the full suite. A change to this script is
         # unclassified on purpose: it changes the selection, so it runs
         # the full suite (sharded).
-        if path == ".github/workflows/ci.yml":
+        if path in {".github/workflows/ci.yml", str(DURATIONS_PATH)}:
             continue
         if path.startswith("tests/test_") and path.endswith(".py"):
             if Path(path).is_file():
@@ -337,15 +340,94 @@ def parse_collection(output: str) -> dict[str, int]:
     return counts
 
 
-def shard_files(counts: dict[str, int], total: int) -> list[list[str]]:
-    """Greedy split by test count (largest first, then by path)."""
+DURATIONS_PATH = Path("scripts/ci_test_durations.json")
+JUNIT_DIR = Path("test-results")
+
+
+def load_durations(path: Path = DURATIONS_PATH) -> dict[str, float]:
+    """Seconds per test file from the last recorded full run ({} if none)."""
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    files = raw.get("files") if isinstance(raw, dict) else None
+    if not isinstance(files, dict):
+        return {}
+    return {
+        str(name): float(seconds)
+        for name, seconds in files.items()
+        if isinstance(seconds, (int, float))
+        and not isinstance(seconds, bool)
+        and seconds >= 0
+    }
+
+
+def file_weights(
+    counts: dict[str, int], durations: dict[str, float] | None = None
+) -> dict[str, float]:
+    """Expected cost per collected file.
+
+    A file with a recorded duration weighs its seconds. A file without
+    one (new, or renamed since the record) weighs its test count times
+    the average seconds per test of the recorded files, so stale data
+    degrades towards the plain count split instead of skewing it. With
+    no usable record at all, the weight is the test count.
+    """
+    durations = durations or {}
+    known = [path for path in counts if path in durations]
+    known_tests = sum(counts[path] for path in known)
+    if not known or known_tests <= 0:
+        return {path: float(count) for path, count in counts.items()}
+    per_test = sum(durations[path] for path in known) / known_tests
+    return {
+        path: (durations[path] if path in durations else count * per_test)
+        for path, count in counts.items()
+    }
+
+
+def shard_files(
+    counts: dict[str, int],
+    total: int,
+    durations: dict[str, float] | None = None,
+) -> list[list[str]]:
+    """Greedy split by expected cost (largest first, then by path).
+
+    The cost is :func:`file_weights` (recorded seconds, else test count).
+    """
+    weights = file_weights(counts, durations)
     shards: list[list[str]] = [[] for _ in range(total)]
-    loads = [0] * total
-    for path, count in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])):
+    loads = [0.0] * total
+    for path, weight in sorted(weights.items(), key=lambda kv: (-kv[1], kv[0])):
         index = min(range(total), key=lambda i: (loads[i], i))
         shards[index].append(path)
-        loads[index] += count
+        loads[index] += weight
     return [sorted(files) for files in shards]
+
+
+def junit_file_seconds(xml_paths: list[Path]) -> dict[str, float]:
+    """Sum testcase times per file from xunit1 JUnit reports.
+
+    ``run`` writes the reports with ``junit_family=xunit1``, whose
+    testcases carry a ``file`` attribute (relative to the rootdir).
+    """
+    import xml.etree.ElementTree as ElementTree
+
+    seconds: dict[str, float] = {}
+    for xml_path in xml_paths:
+        try:
+            tree = ElementTree.parse(xml_path)
+        except (OSError, ElementTree.ParseError):
+            continue
+        for case in tree.iter("testcase"):
+            name = case.get("file")
+            if not name:
+                continue
+            try:
+                value = float(case.get("time") or 0.0)
+            except ValueError:
+                continue
+            seconds[name] = seconds.get(name, 0.0) + value
+    return seconds
 
 
 def _pytest(args: list[str]) -> int:
@@ -389,16 +471,51 @@ def cmd_run(shard: int, total: int) -> int:
             return 0
         print(collected.stdout[-4000:], collected.stderr[-4000:], sep="\n")
         return _pytest(["."])
-    files = shard_files(counts, total)[shard - 1]
+    durations = load_durations()
+    weights = file_weights(counts, durations)
+    shards = shard_files(counts, total, durations)
+    files = shards[shard - 1]
     tests_in_shard = sum(counts[path] for path in files)
+    basis = "recorded durations" if durations else "test counts"
+    estimates = ", ".join(f"{sum(weights[p] for p in part):.0f}" for part in shards)
     print(
         f"Shard {shard}/{total}: {len(files)} files, {tests_in_shard} of "
-        f"{sum(counts.values())} tests",
+        f"{sum(counts.values())} tests (split by {basis}; estimated cost per "
+        f"shard: {estimates})",
         flush=True,
     )
     if not files:
         return 0
-    return _pytest(files)
+    # Per-file timings for refreshing scripts/ci_test_durations.json
+    # (``durations`` subcommand); uploaded as an artifact by the workflow.
+    JUNIT_DIR.mkdir(exist_ok=True)
+    report = JUNIT_DIR / f"shard-{shard}.xml"
+    return _pytest([*files, f"--junitxml={report}", "-o", "junit_family=xunit1"])
+
+
+def cmd_durations(reports: list[str], output: str) -> int:
+    """Write per-file seconds from JUnit reports to the durations file."""
+    paths: list[Path] = []
+    for item in reports:
+        path = Path(item)
+        paths.extend(sorted(path.rglob("*.xml")) if path.is_dir() else [path])
+    seconds = junit_file_seconds(paths)
+    if not seconds:
+        print("No testcase timings found.", file=sys.stderr)
+        return 1
+    payload = {
+        "note": (
+            "Seconds per test file from a full pull-request-tests run; "
+            "used to balance the shards. Refresh with: python "
+            "scripts/ci_pr_tests.py durations <junit reports>"
+        ),
+        "files": {name: round(seconds[name], 2) for name in sorted(seconds)},
+    }
+    Path(output).write_text(
+        json.dumps(payload, indent=1, sort_keys=False) + "\n", encoding="utf-8"
+    )
+    print(f"Wrote {len(seconds)} files, {sum(seconds.values()):.0f}s total to {output}")
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -408,9 +525,14 @@ def main(argv: list[str] | None = None) -> int:
     run = sub.add_parser("run")
     run.add_argument("--shard", type=int, default=1)
     run.add_argument("--total", type=int, default=1)
+    durations = sub.add_parser("durations")
+    durations.add_argument("reports", nargs="+", help="JUnit XML files or folders")
+    durations.add_argument("--output", default=str(DURATIONS_PATH))
     args = parser.parse_args(argv)
     if args.command == "plan":
         return cmd_plan()
+    if args.command == "durations":
+        return cmd_durations(args.reports, args.output)
     if not 1 <= args.shard <= args.total:
         parser.error("--shard must be between 1 and --total")
     return cmd_run(args.shard, args.total)
