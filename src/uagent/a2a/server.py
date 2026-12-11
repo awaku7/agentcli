@@ -70,6 +70,7 @@ from .agui_attachments import (
     save_attachments as _agui_save_attachments,
     stored_metadata as _agui_attachment_metadata,
     sweep_orphan_uploads as _agui_sweep_orphan_uploads,
+    workspace_files as _agui_workspace_files,
 )
 from .discovery import (
     A2A_PROTOCOL_VERSION,
@@ -830,7 +831,10 @@ def build_app(
     _CONTEXT_HISTORY_MAX_TASKS = 10
 
     def _context_history(
-        context_id: str, *, exclude_task_id: str
+        context_id: str,
+        *,
+        exclude_task_id: str,
+        attachments_out: list[dict[str, Any]] | None = None,
     ) -> list[dict[str, Any]]:
         """Earlier completed turns of one A2A context, oldest first.
 
@@ -866,6 +870,8 @@ def build_app(
             user_text = user.text_content() if user is not None else ""
             # An AG-UI turn's attachments are stored as metadata only;
             # replaying a note keeps the fact that they were sent.
+            if attachments_out is not None:
+                attachments_out.extend(_stored_attachment_metadata(rec.input_message))
             note = _agui_attachment_note(rec.input_message)
             if note:
                 user_text = f"{user_text}\n\n{note}" if user_text else note
@@ -920,10 +926,25 @@ def build_app(
                         # The store query is synchronous (SQLite /
                         # in-memory scan); keep it off the event loop
                         # so other requests are not blocked behind it.
+                        thread_attachments: list[dict[str, Any]] = []
                         history = await asyncio.to_thread(
                             _context_history,
                             str(stored_input.get("contextId") or ""),
                             exclude_task_id=task_id,
+                            attachments_out=thread_attachments,
+                        )
+                        # Files attached on this thread (earlier turns
+                        # and this one) are copied into this turn's
+                        # isolated tool workspace by the engine.
+                        thread_attachments.extend(
+                            _stored_attachment_metadata(stored_input)
+                        )
+                        staged = (
+                            await asyncio.to_thread(
+                                _agui_workspace_files, thread_attachments, os.getcwd()
+                            )
+                            if thread_attachments
+                            else []
                         )
                         run_kwargs: dict[str, Any] = {
                             "user_text": user_text,
@@ -932,6 +953,8 @@ def build_app(
                         }
                         if attachments:
                             run_kwargs["attachments"] = attachments
+                        if staged:
+                            run_kwargs["workspace_files"] = staged
                         assistant_msg, err = await asyncio.to_thread(
                             ctx.run, run_once, **run_kwargs
                         )

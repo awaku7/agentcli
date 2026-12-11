@@ -9,10 +9,13 @@ declaration, then turns it into what the engine consumes:
   shape the Web UI path builds, so every provider sees them the way
   it already does for Web uploads;
 - every attachment is also saved under the server's working
-  directory (``.uagent_agui_uploads/<taskId>/``), the way the Web UI
-  saves uploads, and the message gives its path, so the model can
-  process it with tools (markitdown, the PDF and archive tools,
-  ``python_exec`` …) — native file input per model is a later step;
+  directory (``.uagent_agui_uploads/<taskId>/``), and each turn of the
+  thread copies the thread's saved files into its isolated tool
+  workspace (``attachments/<taskId>/…``, see
+  ``MxcSessionManager.stage_files``).  The message gives that
+  workspace-relative path, so the model can process the file with the
+  sandbox tools (``read_file``, ``archive_ops``, ``python_exec`` …) —
+  native file input per model is a later step (#680);
 - text files (``text/*`` and the common structured text types that
   decode as UTF-8) are also inlined into the message text.
 
@@ -43,6 +46,10 @@ NAME_MAX_CHARS = 255
 MEDIA_TYPE_MAX_CHARS = 127
 INLINE_TEXT_MAX_CHARS = 100_000
 UPLOAD_DIR_NAME = ".uagent_agui_uploads"
+WORKSPACE_DIR_NAME = "attachments"
+_WORKSPACE_PATH_RE = re.compile(
+    r"^attachments/(?P<task>[A-Za-z0-9-]{1,64})/(?P<file>[0-9]{2}_[A-Za-z0-9._-]{1,120})$"
+)
 ORPHAN_MIN_AGE_SECONDS = 600.0
 _TASK_DIR_RE = re.compile(r"^[A-Za-z0-9-]{1,64}$")
 _UNSAFE_NAME_CHARS = re.compile(r"[^A-Za-z0-9._-]+")
@@ -74,6 +81,7 @@ class Attachment:
     name: str
     media_type: str
     data: bytes
+    # Workspace-relative path (attachments/<taskId>/NN_name) once saved.
     path: str | None = None
 
     @property
@@ -173,7 +181,8 @@ def save_attachments(
 ) -> list[Attachment]:
     """Write ``items`` under ``<workdir>/.uagent_agui_uploads/<task_id>/``.
 
-    Returns the items with ``path`` set.  File names are the
+    Returns the items with ``path`` set to the workspace-relative path
+    the turn's tools will see (``attachments/<task_id>/NN_name``).  File names are the
     attachment's name reduced to safe characters, prefixed with its
     position so two attachments never collide.  On a write error the
     task's directory is removed again and the error propagates.
@@ -188,14 +197,49 @@ def save_attachments(
     try:
         for index, item in enumerate(items, start=1):
             safe = _UNSAFE_NAME_CHARS.sub("_", item.name).strip("._") or "attachment"
-            target = task_dir / f"{index:02d}_{safe[:120]}"
-            with open(target, "xb") as handle:
+            file_name = f"{index:02d}_{safe[:120]}"
+            with open(task_dir / file_name, "xb") as handle:
                 handle.write(item.data)
-            saved.append(replace(item, path=str(target.resolve())))
+            saved.append(
+                replace(item, path=f"{WORKSPACE_DIR_NAME}/{task_id}/{file_name}")
+            )
     except BaseException:
         shutil.rmtree(task_dir, ignore_errors=True)
         raise
     return saved
+
+
+def workspace_files(
+    metadata: list[dict[str, Any]], workdir: str | os.PathLike[str]
+) -> list[tuple[str, str]]:
+    """(workspace path, host file) for stored attachments still on disk.
+
+    Only paths of the shape this module writes are accepted, and the
+    host file must be a regular file (not a symlink) under the upload
+    root, so stored metadata can never name another host file.
+    """
+    root = upload_root(workdir)
+    pairs: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for item in metadata:
+        if not isinstance(item, dict):
+            continue
+        path = item.get("path")
+        if not isinstance(path, str) or path in seen:
+            continue
+        match = _WORKSPACE_PATH_RE.match(path)
+        if match is None:
+            continue
+        host = root / match.group("task") / match.group("file")
+        try:
+            mode = os.lstat(host).st_mode
+        except OSError:
+            continue
+        if not stat.S_ISREG(mode):
+            continue
+        seen.add(path)
+        pairs.append((path, str(host)))
+    return pairs
 
 
 def discard_uploads(workdir: str | os.PathLike[str], task_id: str) -> None:

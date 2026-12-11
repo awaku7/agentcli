@@ -28,12 +28,21 @@ class _Recorder:
     def __init__(self) -> None:
         self.calls: list[dict] = []
 
-    def __call__(self, *, user_text, task_id, history=None, attachments=None):
+    def __call__(
+        self,
+        *,
+        user_text,
+        task_id,
+        history=None,
+        attachments=None,
+        workspace_files=None,
+    ):
         self.calls.append(
             {
                 "user_text": user_text,
                 "history": list(history or []),
                 "attachments": attachments,
+                "workspace_files": workspace_files,
             }
         )
         return {"role": "assistant", "content": "ok"}, None
@@ -217,13 +226,16 @@ def test_save_writes_each_file_and_sets_its_path(tmp_path):
     saved = att.save_attachments(items, tmp_path, "task-1")
 
     task_dir = tmp_path / att.UPLOAD_DIR_NAME / "task-1"
-    assert [os.path.basename(i.path) for i in saved] == [
-        "01_evil_name.pdf",
-        "02_a.png",
+    assert [i.path for i in saved] == [
+        "attachments/task-1/01_evil_name.pdf",
+        "attachments/task-1/02_a.png",
     ]
-    assert all(os.path.dirname(i.path) == str(task_dir.resolve()) for i in saved)
     assert (task_dir / "01_evil_name.pdf").read_bytes() == b"%PDF"
     assert saved[0].metadata()["path"] == saved[0].path
+    assert att.workspace_files([i.metadata() for i in saved], tmp_path) == [
+        ("attachments/task-1/01_evil_name.pdf", str(task_dir / "01_evil_name.pdf")),
+        ("attachments/task-1/02_a.png", str(task_dir / "02_a.png")),
+    ]
 
 
 def test_save_refuses_an_unsafe_task_id(tmp_path):
@@ -247,6 +259,28 @@ def test_message_points_to_the_saved_file(tmp_path):
     assert f"[File Path] {items[0].path}" in message["content"]
     assert "process the file at the path above with tools" in message["content"]
     assert message["attachments"][0]["saved_path"] == items[0].path
+
+
+def test_workspace_files_accepts_only_saved_upload_paths(tmp_path):
+    (tmp_path / "secret.txt").write_text("s")
+    task_dir = tmp_path / att.UPLOAD_DIR_NAME / "t1"
+    task_dir.mkdir(parents=True)
+    (task_dir / "01_a.txt").write_text("a")
+    os.symlink(tmp_path / "secret.txt", task_dir / "02_link.txt")
+    meta = [
+        {"path": "attachments/t1/01_a.txt"},
+        {"path": "attachments/t1/01_a.txt"},  # duplicate
+        {"path": "attachments/t1/02_link.txt"},  # symlink
+        {"path": "attachments/t1/03_missing.txt"},
+        {"path": "attachments/../secret.txt"},
+        {"path": "/etc/passwd"},
+        {"path": "attachments/t1/x.txt"},
+        "junk",
+    ]
+
+    assert att.workspace_files(meta, tmp_path) == [
+        ("attachments/t1/01_a.txt", str(task_dir / "01_a.txt"))
+    ]
 
 
 def test_sweep_removes_only_old_directories_of_missing_tasks(tmp_path):
@@ -302,7 +336,10 @@ def test_run_passes_attachments_and_stores_only_metadata(monkeypatch):
         "size": len(PNG),
     }
     assert meta["path"] == call["attachments"][0].path
-    with open(meta["path"], "rb") as handle:
+    assert meta["path"].startswith(f"attachments/{rec.id}/")
+    ((rel, host),) = call["workspace_files"]
+    assert rel == meta["path"]
+    with open(host, "rb") as handle:
         assert handle.read() == PNG
     assert _b64(PNG) not in str(rec.input_message)
 
@@ -396,6 +433,8 @@ def test_follow_up_run_replays_the_attachment_note(monkeypatch):
         },
         {"role": "assistant", "content": "ok"},
     ]
+    # The later turn gets the earlier turn's file in its workspace too.
+    assert [rel for rel, _host in recorder.calls[1]["workspace_files"]] == [path]
 
 
 def test_session_messages_list_the_attachment_metadata(monkeypatch):
@@ -460,8 +499,8 @@ def test_deleting_the_session_removes_its_saved_files(monkeypatch, _workdir):
             "attachments": [{"mediaType": "text/plain", "data": _b64(b"x")}],
         },
     )
-    path = recorder.calls[0]["attachments"][0].path
-    task_dir = os.path.dirname(path)
+    ((_rel, host),) = recorder.calls[0]["workspace_files"]
+    task_dir = os.path.dirname(host)
     old = time.time() - 3600
     os.utime(task_dir, (old, old))
 
@@ -549,3 +588,20 @@ def test_a_dry_run_sweep_keeps_orphan_uploads(_workdir):
     server._sweep_task_store(InMemoryTaskStore(), 30, trigger="test", dry_run=True)
 
     assert orphan.exists()
+
+
+def test_engine_stages_files_through_the_manager_and_survives_errors():
+    from uagent.a2a import engine
+
+    calls = []
+
+    class Manager:
+        def stage_files(self, scope, files):
+            calls.append((scope, files))
+            return "[sandbox error] staging failed"
+
+    engine._stage_workspace_files(Manager(), "scope", [("attachments/t/01_a", "/h/a")])
+
+    ((scope, files),) = calls
+    assert scope == "scope"
+    assert [(rel, str(src)) for rel, src in files] == [("attachments/t/01_a", "/h/a")]

@@ -2493,6 +2493,60 @@ class MxcSessionManager:
     def run_tool(
         self, scope: TrustedSandboxScope | None, name: str, args: dict[str, Any]
     ) -> str:
+        error = self._scope_error(scope)
+        if error:
+            return error
+        if name not in TOOL_NAMES:
+            return "[sandbox policy] tool is not in the local sandbox allowlist"
+        checked_out = self._checkout(scope)
+        if isinstance(checked_out, str):
+            return checked_out
+        key, session = checked_out
+        try:
+            return session.run(name, args)
+        except Exception as exc:
+            self._discard_session(key, session)
+            return f"[sandbox error] isolated session terminated: {type(exc).__name__}: {exc}"
+        finally:
+            self._checkin(key, session)
+
+    def stage_files(
+        self,
+        scope: TrustedSandboxScope | None,
+        files: list[tuple[str, Path]],
+    ) -> str | None:
+        """Copy host files into the scope's isolated workspace (trusted path).
+
+        ``files`` pairs a workspace-relative destination with a host
+        source file.  The host process writes the copies itself, before
+        the turn's tools run, so the worker only ever sees them as
+        ordinary workspace files.  Destinations must be plain relative
+        paths (no traversal, no symlinked component); an existing file
+        is replaced.  Returns None on success, else an error string.
+        """
+        error = self._scope_error(scope)
+        if error:
+            return error
+        checked_out = self._checkout(scope)
+        if isinstance(checked_out, str):
+            return checked_out
+        key, session = checked_out
+        try:
+            root = Path(session.workspace)
+            for relative, source in files:
+                target = _staging_target(root, relative)
+                target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+                if target.is_symlink():
+                    return "[sandbox error] staging target is a symbolic link"
+                shutil.copyfile(source, target, follow_symlinks=False)
+            return None
+        except (OSError, ValueError) as exc:
+            return f"[sandbox error] staging failed: {type(exc).__name__}: {exc}"
+        finally:
+            self._checkin(key, session)
+
+    @staticmethod
+    def _scope_error(scope: TrustedSandboxScope | None) -> str | None:
         allowed_scope_deployments = {
             "cli-session": "cli",
             "gui-session": "gui",
@@ -2504,8 +2558,10 @@ class MxcSessionManager:
             or allowed_scope_deployments.get(scope.scope_kind) != scope.deployment_id
         ):
             return "[sandbox error] a trusted local CLI/GUI/Web Room scope is required"
-        if name not in TOOL_NAMES:
-            return "[sandbox policy] tool is not in the local sandbox allowlist"
+        return None
+
+    def _checkout(self, scope: TrustedSandboxScope) -> tuple[str, Any] | str:
+        """The scope's live session (created on demand), marked in flight."""
         key = _scope_key(scope)
         with self._lock:
             if scope.scope_kind == "web-room" and scope not in self._active_web_scopes:
@@ -2548,28 +2604,28 @@ class MxcSessionManager:
                 if resume_workspace:
                     self._dormant_web_scopes.pop(key, None)
             self._session_inflight[key] = self._session_inflight.get(key, 0) + 1
-        try:
-            return session.run(name, args)
-        except Exception as exc:
-            revoke = getattr(session, "revoke", None)
-            if callable(revoke):
-                revoke()
-            session.close()
-            with self._lock:
-                if self._sessions.get(key) is session:
-                    self._sessions.pop(key, None)
-                self._session_last_used.pop(key, None)
-                self._dormant_web_scopes.pop(key, None)
-            return f"[sandbox error] isolated session terminated: {type(exc).__name__}: {exc}"
-        finally:
-            with self._lock:
-                in_flight = self._session_inflight.get(key, 0)
-                if in_flight <= 1:
-                    self._session_inflight.pop(key, None)
-                else:
-                    self._session_inflight[key] = in_flight - 1
-                if self._sessions.get(key) is session:
-                    self._session_last_used[key] = time.monotonic()
+        return key, session
+
+    def _discard_session(self, key: str, session: Any) -> None:
+        revoke = getattr(session, "revoke", None)
+        if callable(revoke):
+            revoke()
+        session.close()
+        with self._lock:
+            if self._sessions.get(key) is session:
+                self._sessions.pop(key, None)
+            self._session_last_used.pop(key, None)
+            self._dormant_web_scopes.pop(key, None)
+
+    def _checkin(self, key: str, session: Any) -> None:
+        with self._lock:
+            in_flight = self._session_inflight.get(key, 0)
+            if in_flight <= 1:
+                self._session_inflight.pop(key, None)
+            else:
+                self._session_inflight[key] = in_flight - 1
+            if self._sessions.get(key) is session:
+                self._session_last_used[key] = time.monotonic()
 
     def revoke_scope(self, scope: TrustedSandboxScope) -> Callable[[], None] | None:
         """Fence a scope and return cleanup for its active or parked workspace."""
@@ -2628,6 +2684,26 @@ def install_session_manager(manager: MxcSessionManager | None) -> None:
         _manager = manager
     if old is not None and old is not manager:
         old.close_all()
+
+
+def _staging_target(root: Path, relative: str) -> Path:
+    """``root / relative`` for a plain relative path, or ValueError."""
+    candidate = Path(relative)
+    if (
+        not relative
+        or candidate.is_absolute()
+        or candidate.drive
+        or "\\" in relative
+        or ":" in relative
+        or any(part in {"..", ".", ""} for part in relative.split("/"))
+    ):
+        raise ValueError("staging path must be a plain relative path")
+    cursor = root
+    for part in candidate.parts[:-1]:
+        cursor = cursor / part
+        if cursor.is_symlink():
+            raise ValueError("staging path crosses a symbolic link")
+    return root / candidate
 
 
 def current_session_manager() -> MxcSessionManager | None:
