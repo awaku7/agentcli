@@ -20,6 +20,9 @@ RPC_TOOL_RESPONSE = "sandbox_tool_response"
 RPC_SCOPE_REVOKE = "sandbox_scope_revoke"
 MAX_PENDING_RPC = 8
 RPC_TIMEOUT_SECONDS = 120
+# A host-brokered operation (speech-to-text) can take as long as its
+# provider call, up to 600 seconds, plus the upload.
+BROKER_RPC_TIMEOUT_SECONDS = 660
 
 
 def _json_frame_size(value: Any) -> int:
@@ -64,6 +67,16 @@ def decode_rpc_message(raw: bytes) -> dict[str, Any]:
     return message
 
 
+def _routed_names() -> frozenset[str]:
+    # Worker tools plus the operations the parent's host broker runs.
+    from ..runtime.sandbox_host_broker import HOST_BROKERED_TOOL_NAMES
+
+    return TOOL_NAMES | HOST_BROKERED_TOOL_NAMES
+
+
+_ROUTED_NAMES = _routed_names()
+
+
 def validate_tool_request(message: Any) -> tuple[str, str, dict[str, Any]]:
     """Validate the exact child-to-parent request envelope and its bounds."""
     if not isinstance(message, dict) or set(message) != {
@@ -83,7 +96,7 @@ def validate_tool_request(message: Any) -> tuple[str, str, dict[str, Any]]:
         or not request_id
         or len(request_id) > 64
         or not isinstance(name, str)
-        or name not in TOOL_NAMES
+        or name not in _ROUTED_NAMES
         or not isinstance(args, dict)
         or any(not isinstance(key, str) for key in args)
     ):
@@ -148,7 +161,7 @@ class SandboxToolRPCClient:
             return "[sandbox error] Web Room Sandbox RPC is unavailable"
         if scope != self.scope:
             return "[sandbox error] Web Room Sandbox scope mismatch"
-        if name not in TOOL_NAMES:
+        if name not in _ROUTED_NAMES:
             return "[sandbox policy] tool is not in the local sandbox allowlist"
         if not isinstance(args, dict) or any(not isinstance(key, str) for key in args):
             return "[sandbox error] invalid Sandbox tool arguments"
@@ -184,7 +197,12 @@ class SandboxToolRPCClient:
             self._slots.release()
             return "[sandbox error] unable to contact the Web Sandbox broker"
 
-        if not event.wait(self._timeout):
+        timeout = (
+            self._timeout
+            if name in TOOL_NAMES
+            else max(self._timeout, BROKER_RPC_TIMEOUT_SECONDS)
+        )
+        if not event.wait(timeout):
             with self._lock:
                 self._pending.pop(request_id, None)
             self._slots.release()

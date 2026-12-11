@@ -965,3 +965,17 @@ def test_three_digit_positions_map_back_to_their_files(tmp_path):
 
     assert len(mapped) == 101
     assert mapped[-1][0] == "attachments/t/101_attachment-101"
+
+
+def test_an_audio_file_names_the_transcription_tool(tmp_path):
+    items = att.save_attachments(
+        att.parse_attachments(
+            [{"name": "v.wav", "mediaType": "audio/wav", "data": _b64(b"RIFF")}]
+        ),
+        tmp_path,
+        "t",
+    )
+
+    content = att.build_user_message("", items)["content"]
+
+    assert "audio_transcribe on the path above" in content

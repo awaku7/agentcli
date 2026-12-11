@@ -5794,3 +5794,7 @@ msgstr "Enviar los adjuntos en el formato de entrada propio del modelo cuando el
 #: src/uagent/runtime/attachment_settings.py
 msgid "Largest file sent in the model's own input form, in bytes (default: 0, no limit beyond the model's). Overrides UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."
 msgstr "Tamaño máximo de un archivo enviado en el formato de entrada propio del modelo, en bytes (predeterminado: 0, sin límite aparte del del modelo). Anula UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Largest file the host transcribes for a sandboxed turn, in bytes (default: 26214400). Overrides UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."
+msgstr "Tamaño máximo de un archivo que el host transcribe para un turno en el sandbox, en bytes (predeterminado: 26214400). Anula UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."

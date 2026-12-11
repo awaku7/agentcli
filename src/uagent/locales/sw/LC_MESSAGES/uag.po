@@ -5605,3 +5605,7 @@ msgstr "Tuma viambatisho kwa umbo la ingizo la modeli yenyewe wakati modeli na m
 #: src/uagent/runtime/attachment_settings.py
 msgid "Largest file sent in the model's own input form, in bytes (default: 0, no limit beyond the model's). Overrides UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."
 msgstr "Faili kubwa zaidi inayotumwa kwa umbo la ingizo la modeli yenyewe, kwa baiti (chaguo-msingi: 0, hakuna kikomo zaidi ya cha modeli). Inabatilisha UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Largest file the host transcribes for a sandboxed turn, in bytes (default: 26214400). Overrides UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."
+msgstr "Faili kubwa zaidi ambayo mwenyeji hunakili kwa zamu ya sandbox, kwa baiti (chaguo-msingi: 26214400). Inabatilisha UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."

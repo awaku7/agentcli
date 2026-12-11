@@ -5542,3 +5542,7 @@ msgstr "Gửi tệp đính kèm theo dạng đầu vào riêng của mô hình k
 #: src/uagent/runtime/attachment_settings.py
 msgid "Largest file sent in the model's own input form, in bytes (default: 0, no limit beyond the model's). Overrides UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."
 msgstr "Tệp lớn nhất được gửi theo dạng đầu vào riêng của mô hình, tính bằng byte (mặc định: 0, không giới hạn ngoài giới hạn của mô hình). Ghi đè UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Largest file the host transcribes for a sandboxed turn, in bytes (default: 26214400). Overrides UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."
+msgstr "Tệp lớn nhất mà máy chủ chuyển giọng nói thành văn bản cho một lượt trong sandbox, tính bằng byte (mặc định: 26214400). Ghi đè UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."

@@ -5426,3 +5426,7 @@ msgstr "Hantar lampiran dalam bentuk input model itu sendiri apabila model dan p
 #: src/uagent/runtime/attachment_settings.py
 msgid "Largest file sent in the model's own input form, in bytes (default: 0, no limit beyond the model's). Overrides UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."
 msgstr "Fail terbesar yang dihantar dalam bentuk input model itu sendiri, dalam bait (lalai: 0, tiada had selain had model). Mengatasi UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Largest file the host transcribes for a sandboxed turn, in bytes (default: 26214400). Overrides UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."
+msgstr "Fail terbesar yang ditranskripsi oleh hos untuk giliran dalam kotak pasir, dalam bait (lalai: 26214400). Mengatasi UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."

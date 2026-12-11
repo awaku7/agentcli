@@ -5769,3 +5769,7 @@ msgstr "Надсилати вкладення у власному форматі
 #: src/uagent/runtime/attachment_settings.py
 msgid "Largest file sent in the model's own input form, in bytes (default: 0, no limit beyond the model's). Overrides UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."
 msgstr "Найбільший файл, що надсилається у власному форматі введення моделі, у байтах (за замовчуванням: 0 — без обмежень, окрім обмеження моделі). Перевизначає UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Largest file the host transcribes for a sandboxed turn, in bytes (default: 26214400). Overrides UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."
+msgstr "Найбільший файл, який хост розшифровує для ходу в пісочниці, у байтах (за замовчуванням: 26214400). Перевизначає UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."

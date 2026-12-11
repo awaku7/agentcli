@@ -5736,3 +5736,7 @@ msgstr "Lähetä liitteet mallin omassa syötemuodossa, kun malli ja palveluntar
 #: src/uagent/runtime/attachment_settings.py
 msgid "Largest file sent in the model's own input form, in bytes (default: 0, no limit beyond the model's). Overrides UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."
 msgstr "Suurin mallin omassa syötemuodossa lähetettävä tiedosto tavuina (oletus: 0, ei rajaa mallin oman rajan lisäksi). Ohittaa UAGENT_ATTACHMENT_NATIVE_MAX_BYTES-arvon."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Largest file the host transcribes for a sandboxed turn, in bytes (default: 26214400). Overrides UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."
+msgstr "Suurin tiedosto, jonka isäntä litteroi hiekkalaatikon vuorolle, tavuina (oletus: 26214400). Ohittaa UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES-arvon."

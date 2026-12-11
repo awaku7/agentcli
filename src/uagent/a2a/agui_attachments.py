@@ -394,8 +394,12 @@ _DOCUMENT_SUFFIXES = frozenset(
 _ARCHIVE_SUFFIXES = frozenset({".zip"})
 
 
-def _tool_hint(path: str) -> str:
+def _tool_hint(path: str, media_type: str = "") -> str:
     """Which sandbox tool reads a saved file, for the model."""
+    if media_type.startswith("audio/"):
+        # Transcribed by the host on the sandbox's behalf
+        # (runtime/sandbox_host_broker.py).
+        return "[Not inlined: transcribe it with audio_transcribe on the path above]"
     suffix = Path(path).suffix.lower()
     if suffix in _DOCUMENT_SUFFIXES:
         return "[Not inlined: read its text with document_extract on the path " "above]"
@@ -533,7 +537,7 @@ def build_user_message(
                 f"{header}\n[Not inlined: read it with read_file on the path above]"
             )
         elif item.path:
-            sections.append(f"{header}\n{_tool_hint(item.path)}")
+            sections.append(f"{header}\n{_tool_hint(item.path, item.media_type)}")
         else:
             sections.append(f"{header}\n[Content not available here]")
     content_text = "\n\n".join(sections)

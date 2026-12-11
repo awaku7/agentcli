@@ -5734,3 +5734,7 @@ msgstr "Model ve sağlayıcı destekliyorsa ekleri modelin kendi girdi biçimind
 #: src/uagent/runtime/attachment_settings.py
 msgid "Largest file sent in the model's own input form, in bytes (default: 0, no limit beyond the model's). Overrides UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."
 msgstr "Modelin kendi girdi biçiminde gönderilen en büyük dosya, bayt cinsinden (varsayılan: 0, modelin sınırı dışında sınır yok). UAGENT_ATTACHMENT_NATIVE_MAX_BYTES değerini geçersiz kılar."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Largest file the host transcribes for a sandboxed turn, in bytes (default: 26214400). Overrides UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."
+msgstr "Ana makinenin bir sanal alan turu için yazıya döktüğü en büyük dosya, bayt cinsinden (varsayılan: 26214400). UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES değerini geçersiz kılar."

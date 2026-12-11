@@ -5766,3 +5766,7 @@ msgstr "A mellékletek küldése a modell saját bemeneti formájában, ha a mod
 #: src/uagent/runtime/attachment_settings.py
 msgid "Largest file sent in the model's own input form, in bytes (default: 0, no limit beyond the model's). Overrides UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."
 msgstr "A modell saját bemeneti formájában küldött legnagyobb fájl bájtban (alapértelmezett: 0, a modell korlátján túl nincs korlát). Felülírja az UAGENT_ATTACHMENT_NATIVE_MAX_BYTES értéket."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Largest file the host transcribes for a sandboxed turn, in bytes (default: 26214400). Overrides UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."
+msgstr "A gazdagép által egy homokozós körhöz átírt legnagyobb fájl bájtban (alapértelmezett: 26214400). Felülírja az UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES értéket."

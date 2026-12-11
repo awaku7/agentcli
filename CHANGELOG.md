@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Added
+
+- Sandbox: `audio_transcribe` is available to sandboxed turns (AG-UI/A2A and sandboxed Web, GUI and CLI). The host transcribes a file from the turn's own workspace on its behalf, so API keys and the network stay out of the sandbox; only workspace-relative paths are accepted, links are refused, and `--attachment-transcribe-max-bytes` (default 25 MiB) caps the file. AG-UI points the model to it for audio attachments.
+
 ### Changed
 
 - Attachments (AG-UI, Web UI, GUI): the limits are options now — `--attachment-max-count`, `--attachment-max-total-bytes`, `--attachment-inline-max-chars`, `--attachment-native auto|off`, `--attachment-native-max-bytes` on `uag` / `uaga` / `uagw` / `uagg`, or the matching `UAGENT_ATTACHMENT_*` variables — and `GET /agui/capabilities` reports the effective AG-UI limits. One shared decision says whether an attachment also goes in the model's own input form or by path only. AG-UI and the Web UI now send an image as an image only when the provider and model take images (the check the GUI and CLI already used); otherwise the image is given by path.

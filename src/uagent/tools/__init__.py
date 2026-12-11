@@ -1748,9 +1748,9 @@ def _run_tool_impl(
         current_profile() in {SecurityProfile.LOCAL_TRUSTED, SecurityProfile.REMOTE}
         and current_sandbox_enabled()
     ):
-        from ..runtime.mxc_backend import TOOL_NAMES as _sandbox_tool_names
+        from ..runtime.mxc_backend import sandbox_routed_tool_names
 
-        _sandbox_routed = name in _sandbox_tool_names
+        _sandbox_routed = name in sandbox_routed_tool_names()
     if not _sandbox_routed and _external_call is None:
         try:
             args = resolve_tool_args(args)
@@ -1870,9 +1870,11 @@ def _run_tool_impl(
     sandbox_tool_names: frozenset[str] = frozenset()
     if sandboxed_execution:
         from ..runtime.mxc_backend import (
-            TOOL_NAMES as sandbox_tool_names,
             current_session_manager,
+            sandbox_routed_tool_names,
         )
+
+        sandbox_tool_names = sandbox_routed_tool_names()
 
         sandbox_manager = current_session_manager()
         sandbox_capabilities = getattr(sandbox_manager, "capabilities", None)

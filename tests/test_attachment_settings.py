@@ -14,6 +14,7 @@ _ENVS = (
     st.ENV_INLINE_MAX_CHARS,
     st.ENV_NATIVE,
     st.ENV_NATIVE_MAX_BYTES,
+    st.ENV_TRANSCRIBE_MAX_BYTES,
 )
 
 
@@ -163,3 +164,14 @@ def test_an_option_applied_before_dotenv_wins_and_survives_reloads(
     runtime_init.load_dotenv_custom()
 
     assert st.attachment_settings().native == "off"
+
+
+def test_the_transcription_size_cap(monkeypatch):
+    assert st.attachment_settings().transcribe_max_bytes == 25 * 1024 * 1024
+
+    args = _parser().parse_args(["--attachment-transcribe-max-bytes", "1000"])
+    st.apply_attachment_arguments(args)
+
+    assert st.attachment_settings().transcribe_max_bytes == 1000
+    with pytest.raises(SystemExit):
+        _parser().parse_args(["--attachment-transcribe-max-bytes", "0"])
