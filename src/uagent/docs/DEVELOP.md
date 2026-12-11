@@ -131,7 +131,12 @@ unknown model goes by path. The table lists what an adapter sends natively:
 Gemini / Vertex AI audio (up to 10 MB), and Claude PDFs as base64 `document`
 blocks (`providers/llm_claude.py`, placed before the text; up to 24 MiB per file
 because Claude's request limit is platform-dependent and covers the whole
-request, and up to 100 pages, the limit below a 1M-token context). A PDF's pages
+request, and up to 100 pages, the limit below a 1M-token context), and Gemini API
+PDFs as inline parts (`providers/llm_gemini.py`, an `inline_data` part for
+generateContent and a `document` content for the Interactions API; up to 32 MiB
+per file and 1000 pages; the docs allow 50 MB and 1000 pages per file, 1000
+pages per request and 100 MB of inline data per request). Vertex AI is not
+listed for PDFs because its PDF limits differ by model. A PDF's pages
 are counted with pypdf (`attachment_routing.pdf_page_count`); a PDF whose pages
 cannot be counted (pypdf missing, damaged or encrypted) goes by path. AG-UI and
 the Web UI put the PDF's data URL on its attachment entry when it is routed
@@ -140,7 +145,8 @@ natively, and the GUI adds entries for natively routed files
 file input for the model (the Anthropic catalog derives it from the official PDF
 support page). Claude's page and size limits cover the whole request, so the adapter
 budgets them across the outgoing conversation (100 pages, 24 MiB), newest PDFs
-first; an attachment entry carries its `pages`, and a PDF without a known page
+first; the Gemini adapter does the same (1000 pages, 48 MiB), and both use
+`attachment_routing.pdf_attachment_data` / `request_pdf_allowance`; an attachment entry carries its `pages`, and a PDF without a known page
 count or over the remaining budget is not sent as a document (its path is still
 in the text). The Web UI strips attachments from the history it keeps, so it keeps only this
 turn's natively routed PDFs on the turn's history message and drops them when the

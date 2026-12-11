@@ -430,8 +430,35 @@ def _normalize_gemini_content_turns(
     return normalized, repaired
 
 
-def _attachment_to_gemini_part(att: dict[str, Any]) -> Any | None:
-    """Convert an attachment dict to a Gemini image Part when possible."""
+# Gemini API PDF limits for the whole request (docs: Document
+# understanding, "up to 1000 pages in a single request"; inline data is
+# 100 MB per request).  attachment_routing caps one file below these;
+# across the conversation the newest PDFs are kept within them.
+_REQUEST_PDF_PAGE_BUDGET = 1000
+_REQUEST_PDF_BYTE_BUDGET = 48 * 1024 * 1024
+
+
+def _request_pdf_allowance(messages: list[dict[str, Any]]) -> set[int]:
+    """ids of the PDF attachments that fit this request's budgets."""
+    from ..attachment_routing import request_pdf_allowance
+
+    return request_pdf_allowance(
+        messages,
+        page_budget=_REQUEST_PDF_PAGE_BUDGET,
+        byte_budget=_REQUEST_PDF_BYTE_BUDGET,
+    )
+
+
+def _attachment_to_gemini_part(
+    att: dict[str, Any], pdf_allowed: set[int] | None = None
+) -> Any | None:
+    """Convert an attachment dict to a Gemini image, audio or PDF Part.
+
+    A PDF is sent only when the shared routing sent it natively (see
+    :func:`attachment_routing.pdf_attachment_data`) and, given
+    ``pdf_allowed`` (from :func:`_request_pdf_allowance`), it fits the
+    request's budgets.  Without ``pdf_allowed`` no PDF is sent.
+    """
 
     if not isinstance(att, dict):
         return None
@@ -439,6 +466,24 @@ def _attachment_to_gemini_part(att: dict[str, Any]) -> Any | None:
     # (attachment_routing.route_attachment): never send it natively.
     if att.get("native") is False:
         return None
+
+    att_mime = str(att.get("mime") or "").strip().lower()
+    if att_mime == "application/pdf":
+        from ..attachment_routing import pdf_attachment_data
+
+        found = pdf_attachment_data(att)
+        if found is None or pdf_allowed is None or id(att) not in pdf_allowed:
+            return None
+        try:
+            import base64
+
+            from google.genai import types as gemini_types  # lazy
+
+            return gemini_types.Part.from_bytes(
+                data=base64.b64decode(found[0]), mime_type="application/pdf"
+            )
+        except Exception:
+            return None
 
     try:
         import base64
@@ -503,6 +548,16 @@ def _attachment_to_gemini_part(att: dict[str, Any]) -> Any | None:
         try:
             header, b64 = data_url.split(",", 1)
             data_mime = header[5:].split(";", 1)[0].strip()
+            if (
+                data_mime
+                and not data_mime.lower().startswith(("image/", "audio/"))
+                and mime
+                and not mime.startswith(("image/", "audio/"))
+                and mime not in ("image", "audio")
+            ):
+                # Only images and audio go this way (PDFs are handled
+                # above); never relabel another type as an image.
+                return None
             payload = base64.b64decode(b64)
             return gemini_types.Part.from_bytes(
                 data=payload,
@@ -1040,6 +1095,8 @@ def gemini_chat_with_tools(
         else:
             print(delta_text, end="", flush=True)
 
+    pdf_allowed = _request_pdf_allowance(messages)
+
     for m in messages:
         if not isinstance(m, dict):
             continue
@@ -1123,7 +1180,7 @@ def gemini_chat_with_tools(
 
             if has_attachments:
                 for att in attachments:
-                    part = _attachment_to_gemini_part(att)
+                    part = _attachment_to_gemini_part(att, pdf_allowed)
                     if part is not None:
                         user_parts.append(part)
 

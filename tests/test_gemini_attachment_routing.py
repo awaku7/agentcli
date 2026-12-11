@@ -34,3 +34,73 @@ def test_an_unmarked_image_is_still_sent():
     att = {"type": "image", "mime": "image/png", "data_url": DATA_URL}
 
     assert _attachment_to_gemini_part(att) is not None
+
+
+# --- PDF (#680) ------------------------------------------------------------
+
+PDF = b"%PDF-1.4\n"
+PDF_URL = "data:application/pdf;base64," + base64.b64encode(PDF).decode()
+
+
+def _pdf(pages=1, **extra):
+    return dict(
+        {"type": "file", "mime": "application/pdf", "data_url": PDF_URL},
+        pages=pages,
+        **extra,
+    )
+
+
+def _inline(part):
+    inline = part.inline_data
+    return inline.mime_type, inline.data
+
+
+def test_a_routed_pdf_becomes_an_inline_pdf_part_within_the_budget():
+    att = _pdf()
+
+    part = _attachment_to_gemini_part(att, {id(att)})
+    assert _inline(part) == ("application/pdf", PDF)
+    # Without an allowance, or outside it, the PDF is not sent.
+    assert _attachment_to_gemini_part(att) is None
+    assert _attachment_to_gemini_part(att, set()) is None
+
+
+def test_a_pdf_the_routing_did_not_send_is_never_sent():
+    for att in (_pdf(native=False), _pdf(pages=None)):
+        assert _attachment_to_gemini_part(att, {id(att)}) is None
+
+
+def test_another_document_is_not_relabelled_as_an_image():
+    docx = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    att = {"type": "file", "mime": docx, "data_url": f"data:{docx};base64,UEsDBA=="}
+
+    assert _attachment_to_gemini_part(att) is None
+
+
+def test_the_request_keeps_the_newest_pdfs_within_1000_pages():
+    from uagent.providers.llm_gemini import _request_pdf_allowance
+
+    old, new = _pdf(600), _pdf(600)
+    messages = [
+        {"role": "user", "content": "a", "attachments": [old]},
+        {"role": "user", "content": "b", "attachments": [new]},
+    ]
+
+    assert _request_pdf_allowance(messages) == {id(new)}
+
+
+def test_the_interactions_input_carries_a_document():
+    from uagent.providers.llm_gemini_interactions import _build_interaction_input
+
+    messages = [{"role": "user", "content": "Summarize", "attachments": [_pdf()]}]
+
+    steps, _system = _build_interaction_input(messages)
+    (step,) = steps
+    document = [c for c in step["content"] if c["type"] == "document"]
+    assert document == [
+        {
+            "type": "document",
+            "mime_type": "application/pdf",
+            "data": base64.b64encode(PDF).decode(),
+        }
+    ]

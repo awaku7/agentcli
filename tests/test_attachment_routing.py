@@ -141,13 +141,16 @@ def test_the_adapter_size_limit_applies(capability):
 
 
 def test_the_shipped_table():
-    # Gemini / Vertex AI audio (built by that adapter already) and Claude
-    # PDF documents (#680 step 3).
+    # Gemini / Vertex AI audio (built by that adapter already), Claude
+    # PDF documents (#680 step 3) and Gemini API PDF documents (not Vertex
+    # AI, whose PDF limits differ by model).
     table = routing.ADAPTER_NATIVE_INPUTS
     assert set(table) == {"gemini", "vertexai", "claude"}
-    assert set(table["gemini"]) == set(table["vertexai"]) == {"audio"}
+    assert set(table["gemini"]) == {"audio", "document"}
+    assert set(table["vertexai"]) == {"audio"}
     assert set(table["claude"]) == {"document"}
-    assert table["claude"]["document"].media_types == frozenset({"application/pdf"})
+    for provider in ("claude", "gemini"):
+        assert table[provider]["document"].media_types == frozenset({"application/pdf"})
 
 
 def test_wildcard_media_types_match_their_major_type():
@@ -209,6 +212,54 @@ def test_claude_pdfs_follow_llmcapa(capability):
 
     capability["cap"] = None
     assert _route("application/pdf", page_count=1) == routing.PATH
+
+
+def test_gemini_takes_pdfs_natively_within_its_limits(capability):
+    capability["cap"] = _cap()
+    pdf = "application/pdf"
+
+    assert _route(pdf, provider="gemini", page_count=1000) == routing.NATIVE
+    assert _route(pdf, provider="gemini", page_count=1001) == routing.PATH
+    assert _route(pdf, provider="gemini", page_count=None) == routing.PATH
+    size = 32 * 1024 * 1024 + 1
+    assert _route(pdf, provider="gemini", page_count=1, size=size) == routing.PATH
+    assert _route(pdf, provider="vertexai", page_count=1) == routing.PATH
+
+
+def _pdf_att(pages, data="JVBERi0xLjQK", **extra):
+    return dict(
+        {
+            "type": "file",
+            "mime": "application/pdf",
+            "data_url": "data:application/pdf;base64," + data,
+            "pages": pages,
+        },
+        **extra,
+    )
+
+
+def test_pdf_attachment_data_needs_a_routed_pdf():
+    assert routing.pdf_attachment_data(_pdf_att(2)) == ("JVBERi0xLjQK", 2)
+    assert routing.pdf_attachment_data(_pdf_att(2, native=False)) is None
+    assert routing.pdf_attachment_data(_pdf_att(None)) is None
+    assert routing.pdf_attachment_data(_pdf_att(True)) is None
+    assert routing.pdf_attachment_data(dict(_pdf_att(1), mime="image/png")) is None
+    assert routing.pdf_attachment_data(dict(_pdf_att(1), data_url="x")) is None
+
+
+def test_request_pdf_allowance_keeps_the_newest_within_budget():
+    old, mid, new = _pdf_att(6), _pdf_att(5), _pdf_att(3)
+    messages = [
+        {"role": "user", "attachments": [old]},
+        {"role": "assistant", "content": "ok"},
+        {"role": "user", "attachments": [mid, new]},
+    ]
+
+    allowed = routing.request_pdf_allowance(messages, page_budget=10, byte_budget=1024)
+    assert allowed == {id(mid), id(new)}
+    # The size budget counts the decoded bytes (9 here per PDF).
+    allowed = routing.request_pdf_allowance(messages, page_budget=100, byte_budget=9)
+    assert allowed == {id(new)}
 
 
 def test_native_file_attachments_carry_a_pdf_data_url(capability, tmp_path):
