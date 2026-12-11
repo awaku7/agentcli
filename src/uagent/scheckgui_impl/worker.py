@@ -637,9 +637,13 @@ class ScheckWorker(QtCore.QObject):
                         from ..runtime.attachment_settings import attachment_settings
 
                         attach_settings = attachment_settings()
-                        if attach_settings.native == "off":
-                            # Never native: images go the tool route below.
-                            allow_multimodal = False
+
+                        def _native_size_ok(path: str) -> bool:
+                            # The shared native switch and size ceiling.
+                            if attach_settings.native == "off":
+                                return False
+                            ceiling = attach_settings.native_max_bytes
+                            return not ceiling or os.path.getsize(path) <= ceiling
 
                         if allow_multimodal:
                             img_paths = [
@@ -647,8 +651,9 @@ class ScheckWorker(QtCore.QObject):
                                 for p in (ev.get("images") or [])
                                 if isinstance(p, str) and os.path.isfile(p)
                             ]
-                            # Shared routing: an image over the native size
-                            # limit is given by path only.
+                            # Shared routing: an image routed to the path
+                            # (native off, over the size ceiling) is given by
+                            # path only.
                             path_only = [
                                 p
                                 for p in img_paths
@@ -685,6 +690,23 @@ class ScheckWorker(QtCore.QObject):
                                     and prov == "llama_cpp"
                                 )
                             ]
+                            # The native switch and size ceiling apply to
+                            # videos too; those are given by path instead.
+                            path_videos = [
+                                p for p in video_paths if not _native_size_ok(p)
+                            ]
+                            if path_videos:
+                                video_paths = [
+                                    p for p in video_paths if p not in path_videos
+                                ]
+                                video_lines = [
+                                    _("[Attached File] %(name)s (%(path)s)")
+                                    % {"name": os.path.basename(p), "path": p}
+                                    for p in path_videos
+                                ]
+                                text = (
+                                    (text.rstrip() + "\n\n") if text.strip() else ""
+                                ) + "\n".join(video_lines)
                             m = build_multimodal_user_message(
                                 text.strip(),
                                 img_paths,

@@ -118,8 +118,9 @@ support. For images the adapter and model check is the existing
 `util_image.provider_allows_chat_vision` (provider registry chat-vision transport
 plus llmcapa vision; an unknown model keeps the image), now applied by AG-UI and
 the Web UI as well as the GUI and CLI. A non-native image is given by path like
-any other file (the GUI with `--attachment-native off` takes its `analyze_image`
-route). Documents, audio and video need an entry in
+any other file (in the GUI too; its `analyze_image` route stays for providers and
+models without vision). The native switch and size ceiling also apply to the
+GUI's llama.cpp video parts; a video they exclude is named by path. Documents, audio and video need an entry in
 `attachment_routing.ADAPTER_NATIVE_INPUTS` and llmcapa support (file / audio /
 video input, `document.input_mime_types`, `document.max_input_bytes`); an
 unknown model goes by path. The table lists only what an adapter already sends
