@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [0.8.16] - 2026-12-11
+
 ### Fixed
 
 - Web UI: with the Sandbox on, uploaded files are copied into the Room's sandbox workspace before the turn and the model is given that path, so tools can read them (the host path was not readable from the sandbox). A file sent together with an image is now named in the message too.
