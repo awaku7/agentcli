@@ -17,9 +17,11 @@ is over a size limit, the attachment goes by path only.  For images an
 did before); for the other kinds an unknown model goes by path, so a
 guess never turns into a failed request.
 
-The adapter support table is empty for documents, audio and video
-until each provider adapter gains its native part shape; pairs are
-added one at a time (issue #680, route A).
+The adapter support table lists only what an adapter already sends
+natively (Gemini / Vertex AI audio); further pairs are added one at a
+time as each adapter gains its native part shape (issue #680, route
+A).  A message attachment routed to the path is marked
+``"native": False`` so no adapter sends it natively anyway.
 """
 
 from __future__ import annotations
@@ -54,15 +56,31 @@ _DOCUMENT_TYPES = frozenset(
 
 @dataclass(frozen=True)
 class NativeInput:
-    """What one adapter can send natively for one kind of attachment."""
+    """What one adapter can send natively for one kind of attachment.
+
+    ``media_types`` holds exact types or ``type/*`` wildcards.
+    """
 
     media_types: frozenset[str]
     max_bytes: int = 0  # 0 = no adapter-side limit
 
+    def accepts(self, media_type: str) -> bool:
+        if media_type in self.media_types:
+            return True
+        major = media_type.split("/", 1)[0]
+        return f"{major}/*" in self.media_types
+
 
 # provider -> kind -> NativeInput.  Images are not listed: their
-# transport is the provider registry's chat-vision format.
-ADAPTER_NATIVE_INPUTS: dict[str, dict[str, NativeInput]] = {}
+# transport is the provider registry's chat-vision format.  Entries
+# record what an adapter already sends natively today: the Gemini /
+# Vertex AI adapter turns audio attachments into inline parts
+# (providers/llm_gemini.py, files read from disk up to 10 MB).
+_GEMINI_AUDIO = NativeInput(media_types=frozenset({"audio/*"}), max_bytes=10_000_000)
+ADAPTER_NATIVE_INPUTS: dict[str, dict[str, NativeInput]] = {
+    "gemini": {"audio": _GEMINI_AUDIO},
+    "vertexai": {"audio": _GEMINI_AUDIO},
+}
 
 
 def media_kind(media_type: str) -> str:
@@ -147,7 +165,7 @@ def route_attachment(
     adapters = ADAPTER_NATIVE_INPUTS if table is None else table
     entry = (adapters.get(prov) or {}).get(kind)
     mt = (media_type or "").strip().lower()
-    if entry is None or mt not in entry.media_types:
+    if entry is None or not entry.accepts(mt):
         return PATH
     if entry.max_bytes and size > entry.max_bytes:
         return PATH

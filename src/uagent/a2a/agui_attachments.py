@@ -446,6 +446,7 @@ def build_user_message(
                 "mime": item.media_type,
                 "name": item.name,
                 "size": len(item.data),
+                "native": False,
             }
             if item.path:
                 entry["saved_path"] = item.path
@@ -486,6 +487,28 @@ def build_user_message(
         }
         if item.path:
             entry["saved_path"] = item.path
+        # The shared routing may send this file natively too (an adapter
+        # reads ``data_url``); otherwise no adapter may.
+        native_file = False
+        if provider is not None:
+            from ..attachment_routing import NATIVE, route_attachment
+
+            native_file = (
+                route_attachment(
+                    media_type=item.media_type,
+                    size=len(item.data),
+                    provider=provider,
+                    model=model,
+                    settings=settings,
+                )
+                == NATIVE
+            )
+        if native_file:
+            entry["data_url"] = f"data:{item.media_type};base64," + base64.b64encode(
+                item.data
+            ).decode("ascii")
+        else:
+            entry["native"] = False
         message_attachments.append(entry)
         header = (
             f"[Attached File] {item.name} ({item.media_type}, {len(item.data)} bytes)"

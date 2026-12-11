@@ -140,6 +140,28 @@ def test_the_adapter_size_limit_applies(capability):
     assert _route("application/pdf", size=11, table=_table(10)) == routing.PATH
 
 
-def test_the_shipped_adapter_table_has_no_native_pairs_yet():
-    # Step 1 of #680 changes no delivery: pairs are added per adapter later.
-    assert routing.ADAPTER_NATIVE_INPUTS == {}
+def test_the_shipped_table_lists_only_what_adapters_already_send():
+    # Step 1 of #680 adds no new native delivery: the table records the
+    # Gemini / Vertex AI audio parts that adapter already builds.
+    assert set(routing.ADAPTER_NATIVE_INPUTS) == {"gemini", "vertexai"}
+    for kinds in routing.ADAPTER_NATIVE_INPUTS.values():
+        assert set(kinds) == {"audio"}
+
+
+def test_wildcard_media_types_match_their_major_type():
+    entry = routing.NativeInput(media_types=frozenset({"audio/*"}))
+
+    assert entry.accepts("audio/wav")
+    assert not entry.accepts("video/mp4")
+
+
+def test_gemini_audio_follows_llmcapa(capability):
+    capability["cap"] = SimpleNamespace(
+        supports=lambda feature: feature == "audio_input", document=None
+    )
+    assert _route("audio/wav", provider="gemini") == routing.NATIVE
+    assert _route("audio/wav", provider="gemini", size=10_000_001) == routing.PATH
+    assert _route("audio/wav", provider="claude") == routing.PATH
+
+    capability["cap"] = None
+    assert _route("audio/wav", provider="gemini") == routing.PATH

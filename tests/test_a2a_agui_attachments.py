@@ -910,3 +910,45 @@ def test_capabilities_report_the_configured_limits(monkeypatch):
     )
     assert too_many.status_code == 400
     assert "at most 3" in too_many.json()["error"]["message"]
+
+
+def test_files_routed_to_the_path_are_marked_not_native(tmp_path):
+    items = att.save_attachments(
+        att.parse_attachments(
+            [{"name": "v.wav", "mediaType": "audio/wav", "data": _b64(b"RIFF")}]
+        ),
+        tmp_path,
+        "t",
+    )
+
+    (entry,) = att.build_user_message("", items)["attachments"]
+
+    assert entry["native"] is False
+    assert "data_url" not in entry
+
+
+def test_a_file_routed_native_carries_its_bytes(monkeypatch):
+    from uagent import attachment_routing
+
+    monkeypatch.setattr(
+        attachment_routing, "route_attachment", lambda **kw: attachment_routing.NATIVE
+    )
+    items = att.parse_attachments([{"mediaType": "audio/wav", "data": _b64(b"RIFF")}])
+
+    (entry,) = att.build_user_message("", items, provider="gemini")["attachments"]
+
+    assert "native" not in entry
+    assert entry["data_url"] == "data:audio/wav;base64," + _b64(b"RIFF")
+
+
+def test_a_path_only_image_is_marked_not_native(monkeypatch):
+    from uagent import attachment_routing
+
+    monkeypatch.setattr(
+        attachment_routing, "route_attachment", lambda **kw: attachment_routing.PATH
+    )
+    items = att.parse_attachments([{"mediaType": "image/png", "data": _b64(PNG)}])
+
+    (entry,) = att.build_user_message("", items, provider="gemini")["attachments"]
+
+    assert entry["native"] is False

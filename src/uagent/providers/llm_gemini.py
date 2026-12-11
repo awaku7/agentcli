@@ -435,6 +435,10 @@ def _attachment_to_gemini_part(att: dict[str, Any]) -> Any | None:
 
     if not isinstance(att, dict):
         return None
+    # The shared attachment routing decided this one goes by path only
+    # (attachment_routing.route_attachment): never send it natively.
+    if att.get("native") is False:
+        return None
 
     try:
         import base64

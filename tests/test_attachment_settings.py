@@ -19,8 +19,12 @@ _ENVS = (
 
 @pytest.fixture(autouse=True)
 def _clean_env(monkeypatch):
+    # setenv first so monkeypatch records the original state (absent or
+    # not) and restores it after the test, including values exported by
+    # apply_attachment_arguments through os.environ.
     for name in _ENVS:
-        monkeypatch.delenv(name, raising=False)
+        monkeypatch.setenv(name, "")
+        monkeypatch.delenv(name)
 
 
 def test_defaults_match_the_previous_constants():
