@@ -280,7 +280,7 @@ def test_live_session_list_and_turn_attachments_conform(
     from uagent.a2a import server
     from uagent.a2a.task_store import InMemoryTaskStore
 
-    def fake_run_once(*, user_text, task_id, history=None, attachments=None):
+    def fake_run_once(*, user_text, task_id, history=None, **_attachment_kwargs):
         return {"role": "assistant", "content": "ok"}, None
 
     store = InMemoryTaskStore()
@@ -313,6 +313,7 @@ def test_live_session_list_and_turn_attachments_conform(
 
     sessions = client.get("/agui/sessions").json()["sessions"]
     turns = client.get("/agui/sessions/S/messages").json()["turns"]
+    assert len(turns) == 1, "the run must have succeeded"
 
     item_validator = _def_validator("SessionListItem")
     for item in sessions:
