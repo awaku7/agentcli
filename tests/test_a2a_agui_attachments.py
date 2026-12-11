@@ -257,7 +257,7 @@ def test_message_points_to_the_saved_file(tmp_path):
     message = att.build_user_message("summarize", items)
 
     assert f"[File Path] {items[0].path}" in message["content"]
-    assert "process the file at the path above with tools" in message["content"]
+    assert "document_extract on the path above" in message["content"]
     assert message["attachments"][0]["saved_path"] == items[0].path
 
 
@@ -654,3 +654,33 @@ def test_engine_stages_files_through_the_manager_and_survives_errors():
     ((scope, files),) = calls
     assert scope == "scope"
     assert [(rel, str(src)) for rel, src in files] == [("attachments/t/01_a", "/h/a")]
+
+
+@pytest.mark.parametrize(
+    "name,media_type,hint",
+    [
+        ("r.PDF", "application/pdf", "document_extract"),
+        (
+            "s.xlsx",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "document_extract",
+        ),
+        ("a.zip", "application/zip", "archive_ops"),
+        ("b.bin", "application/octet-stream", "with tools"),
+    ],
+)
+def test_the_message_names_the_tool_that_reads_the_file(
+    tmp_path, name, media_type, hint
+):
+    items = att.save_attachments(
+        att.parse_attachments(
+            [{"name": name, "mediaType": media_type, "data": _b64(b"\x00\x01")}]
+        ),
+        tmp_path,
+        "t",
+    )
+
+    content = att.build_user_message("", items)["content"]
+
+    assert "[Not inlined: " in content
+    assert hint in content
