@@ -52,8 +52,10 @@ MEDIA_TYPE_MAX_CHARS = 127
 INLINE_TEXT_MAX_CHARS = 100_000
 UPLOAD_DIR_NAME = ".uagent_agui_uploads"
 WORKSPACE_DIR_NAME = "attachments"
+# NN_ or NNN_: the position prefix has three digits from the 100th file
+# on (--attachment-max-count allows up to 256).
 _WORKSPACE_PATH_RE = re.compile(
-    r"^attachments/(?P<task>[A-Za-z0-9-]{1,64})/(?P<file>[0-9]{2}_[A-Za-z0-9._-]{1,120})$"
+    r"^attachments/(?P<task>[A-Za-z0-9-]{1,64})/(?P<file>[0-9]{2,3}_[A-Za-z0-9._-]{1,120})$"
 )
 ORPHAN_MIN_AGE_SECONDS = 600.0
 _TASK_DIR_RE = re.compile(r"^[A-Za-z0-9-]{1,64}$")

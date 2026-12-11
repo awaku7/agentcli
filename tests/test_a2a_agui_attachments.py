@@ -952,3 +952,16 @@ def test_a_path_only_image_is_marked_not_native(monkeypatch):
     (entry,) = att.build_user_message("", items, provider="gemini")["attachments"]
 
     assert entry["native"] is False
+
+
+def test_three_digit_positions_map_back_to_their_files(tmp_path):
+    from uagent.runtime.attachment_settings import AttachmentSettings
+
+    many = [{"mediaType": "text/plain", "data": _b64(b"x")}] * 101
+    items = att.parse_attachments(many, AttachmentSettings(max_count=101))
+    saved = att.save_attachments(items, tmp_path, "t")
+
+    mapped = att.workspace_files([i.metadata() for i in saved], tmp_path)
+
+    assert len(mapped) == 101
+    assert mapped[-1][0] == "attachments/t/101_attachment-101"
