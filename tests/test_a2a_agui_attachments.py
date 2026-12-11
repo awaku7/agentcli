@@ -487,3 +487,65 @@ def test_a_failed_save_rejects_the_run(monkeypatch, _workdir):
     assert response.status_code == 500
     assert recorder.calls == []
     assert store.count() == 0
+
+
+def test_a_run_id_taken_during_the_save_is_refused(monkeypatch, _workdir):
+    from uagent.a2a import agui
+
+    real_save = server._agui_save_attachments
+    rival = agui.AguiRun(run_id="shared", thread_id="other", task_id="rival")
+
+    def save_while_another_request_registers(items, workdir, task_id):
+        # Another request with the same runId gets in while this one
+        # is saving its files (the save yields to the event loop).
+        agui.register_run(rival)
+        return real_save(items, workdir, task_id)
+
+    monkeypatch.setattr(
+        server, "_agui_save_attachments", save_while_another_request_registers
+    )
+    recorder = _Recorder()
+    store = InMemoryTaskStore()
+    client = _serve(monkeypatch, store, recorder)
+    try:
+        response = _run(
+            client,
+            {
+                "runId": "shared",
+                "messages": [{"role": "user", "content": "x"}],
+                "attachments": [{"mediaType": "text/plain", "data": _b64(b"x")}],
+            },
+        )
+
+        assert response.status_code == 409
+        assert agui.get_run("shared") is rival
+        assert recorder.calls == []
+        assert store.count() == 0
+        root = _workdir / att.UPLOAD_DIR_NAME
+        assert not any(root.iterdir())
+    finally:
+        rival.emit_run_finished(outcome="cancelled")
+
+
+@pytest.mark.parametrize("days", [0, 30])
+def test_every_retention_sweep_removes_orphan_uploads(_workdir, days):
+    store = InMemoryTaskStore()
+    orphan = _workdir / att.UPLOAD_DIR_NAME / "gone-task"
+    orphan.mkdir(parents=True)
+    old = time.time() - 3600
+    os.utime(orphan, (old, old))
+
+    server._sweep_task_store(store, days, trigger="test")
+
+    assert not orphan.exists()
+
+
+def test_a_dry_run_sweep_keeps_orphan_uploads(_workdir):
+    orphan = _workdir / att.UPLOAD_DIR_NAME / "gone-task"
+    orphan.mkdir(parents=True)
+    old = time.time() - 3600
+    os.utime(orphan, (old, old))
+
+    server._sweep_task_store(InMemoryTaskStore(), 30, trigger="test", dry_run=True)
+
+    assert orphan.exists()

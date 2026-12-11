@@ -66,6 +66,7 @@ from .agui_attachments import (
     metadata_note as _agui_metadata_note,
     parse_attachments as _agui_parse_attachments,
     public_metadata as _agui_public_attachment_metadata,
+    discard_uploads as _agui_discard_uploads,
     save_attachments as _agui_save_attachments,
     stored_metadata as _agui_attachment_metadata,
     sweep_orphan_uploads as _agui_sweep_orphan_uploads,
@@ -334,12 +335,18 @@ def _sweep_task_store(
     """Delete contexts inactive for ``days`` days; None when ``days`` is 0.
 
     Logs counts only (task_store.pruned), never message content.
+    Every non-dry sweep also removes saved AG-UI attachments whose task
+    is gone, whatever retention removed (or with retention off): a
+    directory skipped by the age guard at session deletion is caught by
+    the next sweep.
     """
     if days <= 0:
+        if not dry_run:
+            _sweep_agui_uploads(store)
         return None
     cutoff = datetime.now(timezone.utc) - timedelta(days=days)
     result = store.prune_contexts(cutoff, dry_run=dry_run)
-    if not dry_run and result.tasks:
+    if not dry_run:
         _sweep_agui_uploads(store)
     log_event(
         "task_store.pruned",
@@ -2233,6 +2240,17 @@ def build_app(
                         code="INTERNAL",
                         message=f"attachments could not be saved: {type(exc).__name__}",
                     ) from None
+                # The save yielded to the event loop: another request
+                # may have taken this runId meanwhile.  From here to
+                # register_run nothing awaits, so this check holds.
+                existing_run = _agui_get_run(run_id)
+                if existing_run is not None and not existing_run.buffer.finished:
+                    await asyncio.to_thread(_agui_discard_uploads, os.getcwd(), task_id)
+                    raise A2AHttpError(
+                        status_code=409,
+                        code="CONFLICT",
+                        message="runId is already in use by an active run",
+                    )
             rec = TaskRecord(
                 id=task_id,
                 input_message={

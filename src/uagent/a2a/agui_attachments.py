@@ -198,6 +198,13 @@ def save_attachments(
     return saved
 
 
+def discard_uploads(workdir: str | os.PathLike[str], task_id: str) -> None:
+    """Remove one task's upload directory (a run rejected after saving)."""
+    if not _TASK_DIR_RE.match(task_id):
+        return
+    shutil.rmtree(upload_root(workdir) / task_id, ignore_errors=True)
+
+
 def sweep_orphan_uploads(
     workdir: str | os.PathLike[str],
     task_exists: Callable[[str], bool],
