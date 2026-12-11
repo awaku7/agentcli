@@ -18,7 +18,7 @@ did before); for the other kinds an unknown model goes by path, so a
 guess never turns into a failed request.
 
 The adapter support table lists only what an adapter already sends
-natively (Gemini / Vertex AI audio, Claude and Gemini API PDFs); further pairs are added one at a
+natively (Gemini / Vertex AI audio, Claude, Gemini API and OpenAI PDFs); further pairs are added one at a
 time as each adapter gains its native part shape (issue #680, route
 A).  A message attachment routed to the path is marked
 ``"native": False`` so no adapter sends it natively anyway.
@@ -63,8 +63,9 @@ class NativeInput:
 
     media_types: frozenset[str]
     max_bytes: int = 0  # 0 = no adapter-side limit
-    # PDF page limit (0 = none). The page count must be known: a PDF
-    # whose pages cannot be counted goes by path.
+    # PDF page limit (0 = none).  Every PDF needs a known page count to
+    # go natively (adapters budget pages per request and send only PDFs
+    # with ``pages``); one whose pages cannot be counted goes by path.
     max_pages: int = 0
 
     def accepts(self, media_type: str) -> bool:
@@ -102,10 +103,21 @@ _GEMINI_PDF = NativeInput(
     max_pages=1000,
 )
 
+# OpenAI (Chat Completions ``file`` parts, Responses ``input_file``): each
+# file under 50 MB and 50 MB across the request's files (docs: File
+# inputs); no page limit is documented.  One file is capped at 32 MiB, like
+# Gemini; the request-wide size is budgeted where the parts are built
+# (runtime/provider_context.py).
+_OPENAI_PDF = NativeInput(
+    media_types=frozenset({"application/pdf"}),
+    max_bytes=32 * 1024 * 1024,
+)
+
 ADAPTER_NATIVE_INPUTS: dict[str, dict[str, NativeInput]] = {
     "gemini": {"audio": _GEMINI_AUDIO, "document": _GEMINI_PDF},
     "vertexai": {"audio": _GEMINI_AUDIO},
     "claude": {"document": _CLAUDE_PDF},
+    "openai": {"document": _OPENAI_PDF},
 }
 
 
@@ -270,7 +282,9 @@ def route_attachment(
         return PATH
     if entry.max_bytes and size > entry.max_bytes:
         return PATH
-    if entry.max_pages and (page_count is None or page_count > entry.max_pages):
+    if needs_page_count(mt) and page_count is None:
+        return PATH
+    if entry.max_pages and page_count is not None and page_count > entry.max_pages:
         return PATH
     if _model_supports(kind, mt, size, model, prov) is not True:
         return PATH

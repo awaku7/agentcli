@@ -85,6 +85,6 @@ def test_a_routed_pdf_reaches_the_claude_request_on_its_turn(monkeypatch, tmp_pa
 
 
 def test_a_provider_without_pdf_support_gets_no_document(monkeypatch, tmp_path):
-    _room, seen = _serve_turn(monkeypatch, tmp_path, "openai")
+    _room, seen = _serve_turn(monkeypatch, tmp_path, "azure")
 
     assert seen == [[]]
