@@ -136,7 +136,16 @@ PDFs as inline parts (`providers/llm_gemini.py`, an `inline_data` part for
 generateContent and a `document` content for the Interactions API; up to 32 MiB
 per file and 1000 pages; the docs allow 50 MB and 1000 pages per file, 1000
 pages per request and 100 MB of inline data per request). Vertex AI is not
-listed for PDFs because its PDF limits differ by model. A PDF's pages
+listed for PDFs because its PDF limits differ by model. OpenAI PDFs go as
+Chat Completions `file` parts (`{"type": "file", "file": {"filename",
+"file_data": <data URL>}}`), which `responses_common.normalize_content_items`
+turns into Responses `input_file` items; up to 32 MiB per file (the docs allow
+under 50 MB per file and 50 MB across a request's files, and document no page
+limit). `runtime/provider_context.project_messages_for_provider` builds the parts
+for `openai`, so the registry and legacy paths both send them; it budgets 45 MiB
+across the request, newest PDFs first, and removes converted or over-budget PDFs
+from the projected copy's `attachments`. Every PDF needs a known page count to
+go natively, whether or not the provider has a page limit. A PDF's pages
 are counted with pypdf (`attachment_routing.pdf_page_count`); a PDF whose pages
 cannot be counted (pypdf missing, damaged or encrypted) goes by path. AG-UI and
 the Web UI put the PDF's data URL on its attachment entry when it is routed

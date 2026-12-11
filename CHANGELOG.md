@@ -4,6 +4,7 @@
 
 - Attachments: a PDF goes to Claude as a native `document` block (AG-UI, Web UI, GUI) when the model reports file input in llmcapa, the file is at most 24 MiB and 100 pages, and `--attachment-native` is `auto`; otherwise it is given by path as before.
 - Attachments: a PDF goes to Gemini API models as an inline part (generateContent and the Interactions API; AG-UI, Web UI, GUI) when the model reports file input in llmcapa, the file is at most 32 MiB and 1000 pages, and `--attachment-native` is `auto`; across a conversation the newest PDFs up to 1000 pages are sent. Vertex AI still gets PDFs by path.
+- Attachments: a PDF goes to OpenAI models natively (a Chat Completions `file` part or a Responses `input_file`; AG-UI, Web UI, GUI) when the model reports file input in llmcapa, the file is at most 32 MiB with a countable page count, and `--attachment-native` is `auto`; across a conversation the newest PDFs up to 45 MiB are sent. Azure OpenAI still gets PDFs by path.
 - Sandbox: `audio_transcribe` is available to sandboxed turns (AG-UI/A2A and sandboxed Web, GUI and CLI). The host transcribes a file from the turn's own workspace on its behalf, so API keys and the network stay out of the sandbox; only workspace-relative paths are accepted, links are refused, and `--attachment-transcribe-max-bytes` (default 25 MiB) caps the file. AG-UI points the model to it for audio attachments.
 
 ### Changed

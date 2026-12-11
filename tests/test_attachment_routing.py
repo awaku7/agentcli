@@ -110,10 +110,15 @@ def _cap(file_input=True, mime_types=(), max_input_bytes=None):
 def test_a_document_goes_native_only_with_adapter_and_model_support(capability):
     capability["cap"] = _cap()
 
-    assert _route("application/pdf", table=_table()) == routing.NATIVE
+    assert _route("application/pdf", table=_table(), page_count=1) == routing.NATIVE
     # The adapter lacks the type, or the provider has no entry.
     assert _route("application/msword", table=_table()) == routing.PATH
-    assert _route("application/pdf", provider="openai", table=_table()) == routing.PATH
+    assert (
+        _route("application/pdf", provider="openai", table=_table(), page_count=1)
+        == routing.PATH
+    )
+    # A PDF also needs a known page count.
+    assert _route("application/pdf", table=_table()) == routing.PATH
 
 
 def test_an_unknown_model_gives_documents_by_path(capability):
@@ -131,7 +136,10 @@ def test_llmcapa_limits_and_types_apply(capability):
 
     capability["cap"] = _cap(max_input_bytes=5)
     assert _route("application/pdf", size=6, table=_table()) == routing.PATH
-    assert _route("application/pdf", size=5, table=_table()) == routing.NATIVE
+    assert (
+        _route("application/pdf", size=5, table=_table(), page_count=1)
+        == routing.NATIVE
+    )
 
 
 def test_the_adapter_size_limit_applies(capability):
@@ -144,12 +152,13 @@ def test_the_shipped_table():
     # Gemini / Vertex AI audio (built by that adapter already), Claude
     # PDF documents (#680 step 3) and Gemini API PDF documents (not Vertex
     # AI, whose PDF limits differ by model).
+    # OpenAI PDFs go as Chat Completions file parts / Responses input_file.
     table = routing.ADAPTER_NATIVE_INPUTS
-    assert set(table) == {"gemini", "vertexai", "claude"}
+    assert set(table) == {"gemini", "vertexai", "claude", "openai"}
     assert set(table["gemini"]) == {"audio", "document"}
     assert set(table["vertexai"]) == {"audio"}
-    assert set(table["claude"]) == {"document"}
-    for provider in ("claude", "gemini"):
+    assert set(table["claude"]) == set(table["openai"]) == {"document"}
+    for provider in ("claude", "gemini", "openai"):
         assert table[provider]["document"].media_types == frozenset({"application/pdf"})
 
 
@@ -203,7 +212,7 @@ def test_claude_takes_pdfs_natively_within_its_limits(capability):
     assert _route(pdf, page_count=1, size=24 * 1024 * 1024 + 1) == routing.PATH
     # Only PDFs; other providers have no document entry.
     assert _route("application/msword", page_count=1) == routing.PATH
-    assert _route(pdf, provider="openai", page_count=1) == routing.PATH
+    assert _route(pdf, provider="azure", page_count=1) == routing.PATH
 
 
 def test_claude_pdfs_follow_llmcapa(capability):
@@ -224,6 +233,18 @@ def test_gemini_takes_pdfs_natively_within_its_limits(capability):
     size = 32 * 1024 * 1024 + 1
     assert _route(pdf, provider="gemini", page_count=1, size=size) == routing.PATH
     assert _route(pdf, provider="vertexai", page_count=1) == routing.PATH
+
+
+def test_openai_takes_pdfs_up_to_32_mib_with_a_known_page_count(capability):
+    capability["cap"] = _cap()
+    pdf = "application/pdf"
+
+    # No page limit is documented, but the page count must be known.
+    assert _route(pdf, provider="openai", page_count=5000) == routing.NATIVE
+    assert _route(pdf, provider="openai", page_count=None) == routing.PATH
+    size = 32 * 1024 * 1024 + 1
+    assert _route(pdf, provider="openai", page_count=1, size=size) == routing.PATH
+    assert _route(pdf, provider="azure", page_count=1) == routing.PATH
 
 
 def _pdf_att(pages, data="JVBERi0xLjQK", **extra):
@@ -296,4 +317,4 @@ def test_native_file_attachments_skip_files_routed_to_the_path(capability, tmp_p
         routing.native_file_attachments([str(pdf)], provider="claude", settings=OFF)
         == []
     )
-    assert routing.native_file_attachments([str(pdf)], provider="openai") == []
+    assert routing.native_file_attachments([str(pdf)], provider="azure") == []

@@ -47,6 +47,68 @@ def apply_recovery_projection(
     ]
 
 
+# Providers whose OpenAI-format request takes natively routed PDFs as
+# Chat Completions ``file`` content parts (the Responses builder turns them
+# into ``input_file`` items).  The size budget is the documented 50 MB
+# across a request's files, with headroom; OpenAI documents no page limit.
+_FILE_PART_PROVIDERS = frozenset({"openai"})
+_FILE_PART_BYTE_BUDGET = 45 * 1024 * 1024
+_FILE_PART_PAGE_BUDGET = 1_000_000
+
+
+def _pdf_file_part(att: Mapping[str, Any]) -> dict[str, Any]:
+    name = str(att.get("name") or "").strip()
+    if not name:
+        saved = str(att.get("saved_path") or "").replace("\\", "/")
+        name = saved.rsplit("/", 1)[-1] or "attachment.pdf"
+    return {
+        "type": "file",
+        "file": {"filename": name, "file_data": str(att.get("data_url"))},
+    }
+
+
+def _move_pdfs_into_file_parts(messages: list[dict[str, Any]]) -> None:
+    """Turn natively routed PDF attachments into ``file`` content parts.
+
+    Newest PDFs first, within the request budget; the rest stay path-only
+    (the text names their path).  Converted attachments leave the copy's
+    ``attachments``, so projecting the result again adds nothing.
+    """
+    from ..attachment_routing import pdf_attachment_data, request_pdf_allowance
+
+    allowed = request_pdf_allowance(
+        messages,
+        page_budget=_FILE_PART_PAGE_BUDGET,
+        byte_budget=_FILE_PART_BYTE_BUDGET,
+    )
+    for message in messages:
+        attachments = message.get("attachments")
+        if message.get("role") != "user" or not isinstance(attachments, list):
+            continue
+        parts: list[dict[str, Any]] = []
+        kept: list[Any] = []
+        for att in attachments:
+            if pdf_attachment_data(att) is not None and id(att) in allowed:
+                parts.append(_pdf_file_part(att))
+            elif pdf_attachment_data(att) is None:
+                kept.append(att)
+            # A routed PDF outside the budget is dropped from the copy: it
+            # must not be sent, and its path is already in the text.
+        if len(kept) != len(attachments):
+            if kept:
+                message["attachments"] = kept
+            else:
+                message.pop("attachments", None)
+        if not parts:
+            continue
+        content = message.get("content")
+        if isinstance(content, list):
+            message["content"] = parts + list(content)
+        else:
+            text = "" if content is None else str(content)
+            message["content"] = parts + [{"type": "text", "text": text}]
+
+
 def project_messages_for_provider(
     messages: list[dict[str, Any]],
     *,
@@ -102,6 +164,8 @@ def project_messages_for_provider(
         if provider_name in {"gemini", "vertexai"} and item.get("content") is None:
             item["content"] = ""
         projected.append(item)
+    if provider_name in _FILE_PART_PROVIDERS:
+        _move_pdfs_into_file_parts(projected)
     return projected
 
 

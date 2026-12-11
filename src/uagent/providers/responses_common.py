@@ -422,6 +422,21 @@ def normalize_content_items(content: Any, *, role: str) -> list[dict[str, Any]]:
                     )
                     continue
 
+                if t in ("file", "input_file") and role != "assistant":
+                    # A Chat Completions ``file`` part (natively routed
+                    # PDFs, see runtime/provider_context.py) becomes a
+                    # Responses ``input_file`` item.
+                    file_obj = item.get("file") if t == "file" else item
+                    if isinstance(file_obj, dict) and (
+                        file_obj.get("file_data") or file_obj.get("file_id")
+                    ):
+                        converted = {"type": "input_file"}
+                        for key in ("filename", "file_data", "file_id"):
+                            if file_obj.get(key):
+                                converted[key] = as_str(file_obj.get(key))
+                        out.append(converted)
+                        continue
+
                 out.append(
                     {
                         "type": text_type,
