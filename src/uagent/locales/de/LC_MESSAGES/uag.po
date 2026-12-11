@@ -5765,3 +5765,28 @@ msgstr ""
 #, python-format
 msgid "[Skill finished] %(names)s. Stop following the instructions of these skills."
 msgstr "[Skill beendet] %(names)s. Befolge die Anweisungen dieser Skills nicht mehr."
+
+#: src/uagent/runtime/attachment_settings.py
+#, python-format
+msgid "must be an integer from %(low)d to %(high)d"
+msgstr "muss eine ganze Zahl von %(low)d bis %(high)d sein"
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Maximum number of attachments per run (default: 8). Overrides UAGENT_ATTACHMENT_MAX_COUNT."
+msgstr "Maximale Anzahl an Anhängen pro Lauf (Standard: 8). Überschreibt UAGENT_ATTACHMENT_MAX_COUNT."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Maximum total size of a run's attachments in bytes (default: 10485760). Overrides UAGENT_ATTACHMENT_MAX_TOTAL_BYTES."
+msgstr "Maximale Gesamtgröße der Anhänge eines Laufs in Bytes (Standard: 10485760). Überschreibt UAGENT_ATTACHMENT_MAX_TOTAL_BYTES."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Characters of a text attachment inlined into the message (default: 100000; 0 inlines nothing). Overrides UAGENT_ATTACHMENT_INLINE_MAX_CHARS."
+msgstr "Anzahl der Zeichen eines Textanhangs, die in die Nachricht eingefügt werden (Standard: 100000; 0 fügt nichts ein). Überschreibt UAGENT_ATTACHMENT_INLINE_MAX_CHARS."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Send attachments in the model's own input form when the model and provider support it (auto, default) or always give them by path only (off). Overrides UAGENT_ATTACHMENT_NATIVE."
+msgstr "Anhänge im eigenen Eingabeformat des Modells senden, wenn Modell und Anbieter es unterstützen (auto, Standard), oder immer nur per Pfad übergeben (off). Überschreibt UAGENT_ATTACHMENT_NATIVE."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Largest file sent in the model's own input form, in bytes (default: 0, no limit beyond the model's). Overrides UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."
+msgstr "Größte Datei, die im eigenen Eingabeformat des Modells gesendet wird, in Bytes (Standard: 0, keine Grenze außer der des Modells). Überschreibt UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."

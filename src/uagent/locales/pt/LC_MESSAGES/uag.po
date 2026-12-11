@@ -5717,3 +5717,28 @@ msgstr ""
 #, python-format
 msgid "[Skill finished] %(names)s. Stop following the instructions of these skills."
 msgstr "[Skill terminada] %(names)s. Deixe de seguir as instruções destas skills."
+
+#: src/uagent/runtime/attachment_settings.py
+#, python-format
+msgid "must be an integer from %(low)d to %(high)d"
+msgstr "tem de ser um número inteiro de %(low)d a %(high)d"
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Maximum number of attachments per run (default: 8). Overrides UAGENT_ATTACHMENT_MAX_COUNT."
+msgstr "Número máximo de anexos por execução (predefinição: 8). Substitui UAGENT_ATTACHMENT_MAX_COUNT."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Maximum total size of a run's attachments in bytes (default: 10485760). Overrides UAGENT_ATTACHMENT_MAX_TOTAL_BYTES."
+msgstr "Tamanho total máximo dos anexos de uma execução, em bytes (predefinição: 10485760). Substitui UAGENT_ATTACHMENT_MAX_TOTAL_BYTES."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Characters of a text attachment inlined into the message (default: 100000; 0 inlines nothing). Overrides UAGENT_ATTACHMENT_INLINE_MAX_CHARS."
+msgstr "Caracteres de um anexo de texto incorporados na mensagem (predefinição: 100000; 0 não incorpora nada). Substitui UAGENT_ATTACHMENT_INLINE_MAX_CHARS."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Send attachments in the model's own input form when the model and provider support it (auto, default) or always give them by path only (off). Overrides UAGENT_ATTACHMENT_NATIVE."
+msgstr "Enviar os anexos no formato de entrada próprio do modelo quando o modelo e o fornecedor o suportam (auto, predefinição) ou fornecê-los sempre apenas por caminho (off). Substitui UAGENT_ATTACHMENT_NATIVE."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Largest file sent in the model's own input form, in bytes (default: 0, no limit beyond the model's). Overrides UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."
+msgstr "Tamanho máximo de um ficheiro enviado no formato de entrada próprio do modelo, em bytes (predefinição: 0, sem limite além do do modelo). Substitui UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."

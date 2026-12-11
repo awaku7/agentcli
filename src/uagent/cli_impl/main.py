@@ -1701,6 +1701,37 @@ def main() -> int:
                             except Exception as e:
                                 infos.append(f"- {p} (error: {type(e).__name__}: {e})")
 
+                        # Shared attachment routing and settings: a file
+                        # routed to the path is not embedded. Its path is
+                        # already in the text the user typed.
+                        from ..attachment_routing import NATIVE, route_attachment
+                        from ..runtime.attachment_settings import attachment_settings
+
+                        attach_settings = attachment_settings()
+                        ok_paths = [
+                            p
+                            for p in ok_paths
+                            if route_attachment(
+                                media_type="image/unknown",
+                                size=os.path.getsize(p),
+                                provider=prov,
+                                model=depname,
+                                use_responses_api=use_responses_api,
+                                settings=attach_settings,
+                            )
+                            == NATIVE
+                        ]
+                        ok_video_paths = [
+                            p
+                            for p in ok_video_paths
+                            if attach_settings.native != "off"
+                            and (
+                                not attach_settings.native_max_bytes
+                                or os.path.getsize(p)
+                                <= attach_settings.native_max_bytes
+                            )
+                        ]
+
                         if ok_paths or ok_video_paths:
                             msg = (
                                 _(

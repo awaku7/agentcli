@@ -602,7 +602,14 @@ def run_once_uag(
         if attachments:
             from .agui_attachments import build_user_message
 
-            user_msg = build_user_message(user_text, list(attachments))
+            # The run's model override, else the client's model: the
+            # routing asks llmcapa about the model that answers.
+            user_msg = build_user_message(
+                user_text,
+                list(attachments),
+                provider=str(provider or ""),
+                model=(run_scope.model if run_scope is not None else None) or depname,
+            )
         else:
             user_msg = {"role": "user", "content": user_text}
         messages.append(user_msg)

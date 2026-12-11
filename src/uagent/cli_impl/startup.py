@@ -89,6 +89,12 @@ _computer_use_arg = _startup_args.get("computer_use")
 if _computer_use_arg is not None:
     os.environ["UAGENT_COMPUTER_USE"] = "1" if _computer_use_arg else "0"
 
+# Attachment options (--attachment-*): exported before the first .env load
+# so they join the startup snapshot that wins over .env.
+from ..runtime.attachment_settings import apply_attachment_arguments  # noqa: E402
+
+apply_attachment_arguments(_startup_args)
+
 # Initialize runtime tools_enabled flag.
 # Priority: --use-tool / --no-use-tool CLI arg > UAGENT_USE_TOOL env var > default ON.
 _use_tool_arg = _startup_args.get("use_tool")

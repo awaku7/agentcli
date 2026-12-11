@@ -42,6 +42,9 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Callable
 
+# Defaults of the configurable caps (runtime/attachment_settings.py;
+# --attachment-max-count / --attachment-max-total-bytes /
+# --attachment-inline-max-chars on the entry points).
 MAX_ATTACHMENTS = 8
 MAX_TOTAL_BYTES = 10 * 1024 * 1024
 NAME_MAX_CHARS = 255
@@ -49,8 +52,10 @@ MEDIA_TYPE_MAX_CHARS = 127
 INLINE_TEXT_MAX_CHARS = 100_000
 UPLOAD_DIR_NAME = ".uagent_agui_uploads"
 WORKSPACE_DIR_NAME = "attachments"
+# NN_ or NNN_: the position prefix has three digits from the 100th file
+# on (--attachment-max-count allows up to 256).
 _WORKSPACE_PATH_RE = re.compile(
-    r"^attachments/(?P<task>[A-Za-z0-9-]{1,64})/(?P<file>[0-9]{2}_[A-Za-z0-9._-]{1,120})$"
+    r"^attachments/(?P<task>[A-Za-z0-9-]{1,64})/(?P<file>[0-9]{2,3}_[A-Za-z0-9._-]{1,120})$"
 )
 ORPHAN_MIN_AGE_SECONDS = 600.0
 _TASK_DIR_RE = re.compile(r"^[A-Za-z0-9-]{1,64}$")
@@ -117,14 +122,24 @@ class Attachment:
         return meta
 
 
-def parse_attachments(raw: Any) -> list[Attachment]:
-    """Validate a run's ``attachments`` field; raise AttachmentError."""
+def parse_attachments(raw: Any, settings: Any = None) -> list[Attachment]:
+    """Validate a run's ``attachments`` field; raise AttachmentError.
+
+    The count and total-size caps come from ``settings`` (default: the
+    process's :func:`attachment_settings`).
+    """
     if raw is None:
         return []
+    if settings is None:
+        from ..runtime.attachment_settings import attachment_settings
+
+        settings = attachment_settings()
+    max_count = settings.max_count
+    max_total = settings.max_total_bytes
     if not isinstance(raw, list):
         raise AttachmentError("attachments must be a list")
-    if len(raw) > MAX_ATTACHMENTS:
-        raise AttachmentError(f"at most {MAX_ATTACHMENTS} attachments may be sent")
+    if len(raw) > max_count:
+        raise AttachmentError(f"at most {max_count} attachments may be sent")
     items: list[Attachment] = []
     total = 0
     for index, entry in enumerate(raw):
@@ -158,19 +173,15 @@ def parse_attachments(raw: Any) -> list[Attachment]:
             raise AttachmentError("attachment data must be a base64 string")
         # Reject an oversized body before decoding it: longer than the
         # base64 length of MAX_TOTAL_BYTES (padding included).
-        if len(data) > ((MAX_TOTAL_BYTES + 2) // 3) * 4:
-            raise AttachmentError(
-                f"attachments may total at most {MAX_TOTAL_BYTES} bytes"
-            )
+        if len(data) > ((max_total + 2) // 3) * 4:
+            raise AttachmentError(f"attachments may total at most {max_total} bytes")
         try:
             decoded = base64.b64decode(data, validate=True)
         except (binascii.Error, ValueError):
             raise AttachmentError("attachment data is not valid base64") from None
         total += len(decoded)
-        if total > MAX_TOTAL_BYTES:
-            raise AttachmentError(
-                f"attachments may total at most {MAX_TOTAL_BYTES} bytes"
-            )
+        if total > max_total:
+            raise AttachmentError(f"attachments may total at most {max_total} bytes")
         items.append(Attachment(name=name, media_type=media_type, data=decoded))
     return items
 
@@ -393,12 +404,65 @@ def _tool_hint(path: str) -> str:
     return "[Not inlined: process the file at the path above with tools]"
 
 
-def build_user_message(text: str, items: list[Attachment]) -> dict[str, Any]:
-    """The engine's user message for ``text`` plus ``items``."""
+def build_user_message(
+    text: str,
+    items: list[Attachment],
+    *,
+    provider: str | None = None,
+    model: str | None = None,
+    settings: Any = None,
+) -> dict[str, Any]:
+    """The engine's user message for ``text`` plus ``items``.
+
+    With ``provider`` given, :func:`attachment_routing.route_attachment`
+    decides whether an image also goes as an image part (else by path
+    only).  Without it every image goes as an image part, as before.
+    """
+    if settings is None:
+        from ..runtime.attachment_settings import attachment_settings
+
+        settings = attachment_settings()
+    inline_max = settings.inline_max_chars
     sections: list[str] = [text] if text.strip() else []
     message_attachments: list[dict[str, Any]] = []
     image_parts: list[dict[str, Any]] = []
     for item in items:
+        native_image = item.is_image
+        if native_image and provider is not None:
+            from ..attachment_routing import NATIVE, route_attachment
+
+            native_image = (
+                route_attachment(
+                    media_type=item.media_type,
+                    size=len(item.data),
+                    provider=provider,
+                    model=model,
+                    settings=settings,
+                )
+                == NATIVE
+            )
+        if item.is_image and not native_image:
+            # By path only: the model reads it with tools, if at all.
+            entry = {
+                "type": "file",
+                "mime": item.media_type,
+                "name": item.name,
+                "size": len(item.data),
+                "native": False,
+            }
+            if item.path:
+                entry["saved_path"] = item.path
+                sections.append(
+                    f"[Attached Image] {item.name}\n[Image Path] {item.path}\n"
+                    "[Not sent as an image to this model: process the file at "
+                    "the path above with tools]"
+                )
+            else:
+                sections.append(
+                    f"[Attached Image] {item.name}\n[Content not available here]"
+                )
+            message_attachments.append(entry)
+            continue
         if item.is_image:
             data_url = f"data:{item.media_type};base64," + base64.b64encode(
                 item.data
@@ -425,22 +489,49 @@ def build_user_message(text: str, items: list[Attachment]) -> dict[str, Any]:
         }
         if item.path:
             entry["saved_path"] = item.path
+        # The shared routing may send this file natively too (an adapter
+        # reads ``data_url``); otherwise no adapter may.
+        native_file = False
+        if provider is not None:
+            from ..attachment_routing import NATIVE, route_attachment
+
+            native_file = (
+                route_attachment(
+                    media_type=item.media_type,
+                    size=len(item.data),
+                    provider=provider,
+                    model=model,
+                    settings=settings,
+                )
+                == NATIVE
+            )
+        if native_file:
+            entry["data_url"] = f"data:{item.media_type};base64," + base64.b64encode(
+                item.data
+            ).decode("ascii")
+        else:
+            entry["native"] = False
         message_attachments.append(entry)
         header = (
             f"[Attached File] {item.name} ({item.media_type}, {len(item.data)} bytes)"
         )
         if item.path:
             header += f"\n[File Path] {item.path}"
-        body = item.text()
+        body = item.text() if inline_max > 0 else None
         if body is not None:
-            truncated = len(body) > INLINE_TEXT_MAX_CHARS
+            truncated = len(body) > inline_max
             if truncated:
-                body = body[:INLINE_TEXT_MAX_CHARS]
+                body = body[:inline_max]
                 header += (
-                    f"\n[Inline copy truncated to {INLINE_TEXT_MAX_CHARS} characters;"
+                    f"\n[Inline copy truncated to {inline_max} characters;"
                     " read the file for the rest]"
                 )
             sections.append(f"{header}\n```\n{body}\n```")
+        elif item.path and item.text() is not None:
+            # A text file with inlining turned off.
+            sections.append(
+                f"{header}\n[Not inlined: read it with read_file on the path above]"
+            )
         elif item.path:
             sections.append(f"{header}\n{_tool_hint(item.path)}")
         else:

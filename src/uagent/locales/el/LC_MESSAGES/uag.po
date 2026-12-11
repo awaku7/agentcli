@@ -5784,3 +5784,28 @@ msgstr ""
 #, python-format
 msgid "[Skill finished] %(names)s. Stop following the instructions of these skills."
 msgstr "[Η δεξιότητα ολοκληρώθηκε] %(names)s. Σταμάτα να ακολουθείς τις οδηγίες αυτών των δεξιοτήτων."
+
+#: src/uagent/runtime/attachment_settings.py
+#, python-format
+msgid "must be an integer from %(low)d to %(high)d"
+msgstr "πρέπει να είναι ακέραιος από %(low)d έως %(high)d"
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Maximum number of attachments per run (default: 8). Overrides UAGENT_ATTACHMENT_MAX_COUNT."
+msgstr "Μέγιστος αριθμός συνημμένων ανά εκτέλεση (προεπιλογή: 8). Υπερισχύει του UAGENT_ATTACHMENT_MAX_COUNT."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Maximum total size of a run's attachments in bytes (default: 10485760). Overrides UAGENT_ATTACHMENT_MAX_TOTAL_BYTES."
+msgstr "Μέγιστο συνολικό μέγεθος των συνημμένων μιας εκτέλεσης σε byte (προεπιλογή: 10485760). Υπερισχύει του UAGENT_ATTACHMENT_MAX_TOTAL_BYTES."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Characters of a text attachment inlined into the message (default: 100000; 0 inlines nothing). Overrides UAGENT_ATTACHMENT_INLINE_MAX_CHARS."
+msgstr "Χαρακτήρες ενός συνημμένου κειμένου που ενσωματώνονται στο μήνυμα (προεπιλογή: 100000· το 0 δεν ενσωματώνει τίποτα). Υπερισχύει του UAGENT_ATTACHMENT_INLINE_MAX_CHARS."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Send attachments in the model's own input form when the model and provider support it (auto, default) or always give them by path only (off). Overrides UAGENT_ATTACHMENT_NATIVE."
+msgstr "Αποστολή συνημμένων στη δική του μορφή εισόδου του μοντέλου όταν το μοντέλο και ο πάροχος το υποστηρίζουν (auto, προεπιλογή) ή πάντα μόνο μέσω διαδρομής (off). Υπερισχύει του UAGENT_ATTACHMENT_NATIVE."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Largest file sent in the model's own input form, in bytes (default: 0, no limit beyond the model's). Overrides UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."
+msgstr "Μεγαλύτερο αρχείο που αποστέλλεται στη δική του μορφή εισόδου του μοντέλου, σε byte (προεπιλογή: 0, χωρίς όριο πέρα από του μοντέλου). Υπερισχύει του UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."

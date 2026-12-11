@@ -5747,3 +5747,28 @@ msgstr ""
 #, python-format
 msgid "[Skill finished] %(names)s. Stop following the instructions of these skills."
 msgstr "[Abilitate încheiată] %(names)s. Nu mai urmați instrucțiunile acestor abilități."
+
+#: src/uagent/runtime/attachment_settings.py
+#, python-format
+msgid "must be an integer from %(low)d to %(high)d"
+msgstr "trebuie să fie un număr întreg de la %(low)d la %(high)d"
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Maximum number of attachments per run (default: 8). Overrides UAGENT_ATTACHMENT_MAX_COUNT."
+msgstr "Numărul maxim de atașamente per rulare (implicit: 8). Suprascrie UAGENT_ATTACHMENT_MAX_COUNT."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Maximum total size of a run's attachments in bytes (default: 10485760). Overrides UAGENT_ATTACHMENT_MAX_TOTAL_BYTES."
+msgstr "Dimensiunea totală maximă a atașamentelor unei rulări, în octeți (implicit: 10485760). Suprascrie UAGENT_ATTACHMENT_MAX_TOTAL_BYTES."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Characters of a text attachment inlined into the message (default: 100000; 0 inlines nothing). Overrides UAGENT_ATTACHMENT_INLINE_MAX_CHARS."
+msgstr "Numărul de caractere dintr-un atașament text inserate în mesaj (implicit: 100000; 0 nu inserează nimic). Suprascrie UAGENT_ATTACHMENT_INLINE_MAX_CHARS."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Send attachments in the model's own input form when the model and provider support it (auto, default) or always give them by path only (off). Overrides UAGENT_ATTACHMENT_NATIVE."
+msgstr "Trimite atașamentele în forma de intrare proprie modelului când modelul și furnizorul o acceptă (auto, implicit) sau le furnizează mereu doar prin cale (off). Suprascrie UAGENT_ATTACHMENT_NATIVE."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Largest file sent in the model's own input form, in bytes (default: 0, no limit beyond the model's). Overrides UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."
+msgstr "Cel mai mare fișier trimis în forma de intrare proprie modelului, în octeți (implicit: 0, fără limită în afara celei a modelului). Suprascrie UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."

@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Changed
+
+- Attachments (AG-UI, Web UI, GUI): the limits are options now — `--attachment-max-count`, `--attachment-max-total-bytes`, `--attachment-inline-max-chars`, `--attachment-native auto|off`, `--attachment-native-max-bytes` on `uag` / `uaga` / `uagw` / `uagg`, or the matching `UAGENT_ATTACHMENT_*` variables — and `GET /agui/capabilities` reports the effective AG-UI limits. One shared decision says whether an attachment also goes in the model's own input form or by path only. AG-UI and the Web UI now send an image as an image only when the provider and model take images (the check the GUI and CLI already used); otherwise the image is given by path.
+
 ## [0.8.16] - 2026-12-11
 
 ### Fixed

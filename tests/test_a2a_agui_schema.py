@@ -322,3 +322,24 @@ def test_live_session_list_and_turn_attachments_conform(
     meta_validator = _def_validator("AttachmentMetadata")
     (meta,) = turns[0]["attachments"]
     assert not [e.message for e in meta_validator.iter_errors(meta)]
+
+
+def test_live_capabilities_conform(monkeypatch: pytest.MonkeyPatch):
+    from uagent.a2a import server
+    from uagent.a2a.task_store import InMemoryTaskStore
+
+    monkeypatch.setenv("UAGENT_A2A_AGUI_ENABLED", "1")
+
+    async def _allow_auth():
+        return {"subject": "test"}
+
+    monkeypatch.setattr(server, "require_bearer_auth", _allow_auth)
+    monkeypatch.setattr(server, "_build_task_store", InMemoryTaskStore)
+    client = TestClient(
+        server.build_app(credential_store=object(), sandbox_required=False)
+    )
+
+    body = client.get("/agui/capabilities").json()
+
+    validator = _def_validator("AguiCapabilities")
+    assert not [e.message for e in validator.iter_errors(body)]

@@ -5638,3 +5638,28 @@ msgstr ""
 #, python-format
 msgid "[Skill finished] %(names)s. Stop following the instructions of these skills."
 msgstr "[स्किल संपले] %(names)s. या स्किलच्या सूचनांचे पालन करणे थांबवा."
+
+#: src/uagent/runtime/attachment_settings.py
+#, python-format
+msgid "must be an integer from %(low)d to %(high)d"
+msgstr "%(low)d ते %(high)d मधील पूर्णांक असणे आवश्यक आहे"
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Maximum number of attachments per run (default: 8). Overrides UAGENT_ATTACHMENT_MAX_COUNT."
+msgstr "प्रत्येक रनमधील संलग्नकांची कमाल संख्या (डीफॉल्ट: 8). UAGENT_ATTACHMENT_MAX_COUNT ओव्हरराइड करते."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Maximum total size of a run's attachments in bytes (default: 10485760). Overrides UAGENT_ATTACHMENT_MAX_TOTAL_BYTES."
+msgstr "एका रनच्या संलग्नकांचा कमाल एकूण आकार, बाइटमध्ये (डीफॉल्ट: 10485760). UAGENT_ATTACHMENT_MAX_TOTAL_BYTES ओव्हरराइड करते."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Characters of a text attachment inlined into the message (default: 100000; 0 inlines nothing). Overrides UAGENT_ATTACHMENT_INLINE_MAX_CHARS."
+msgstr "मजकूर संलग्नकातील संदेशात समाविष्ट होणारी अक्षरे (डीफॉल्ट: 100000; 0 काहीही समाविष्ट करत नाही). UAGENT_ATTACHMENT_INLINE_MAX_CHARS ओव्हरराइड करते."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Send attachments in the model's own input form when the model and provider support it (auto, default) or always give them by path only (off). Overrides UAGENT_ATTACHMENT_NATIVE."
+msgstr "मॉडेल आणि प्रदाता समर्थन करत असल्यास संलग्नके मॉडेलच्या स्वतःच्या इनपुट स्वरूपात पाठवा (auto, डीफॉल्ट), किंवा नेहमी फक्त पथ म्हणून द्या (off). UAGENT_ATTACHMENT_NATIVE ओव्हरराइड करते."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Largest file sent in the model's own input form, in bytes (default: 0, no limit beyond the model's). Overrides UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."
+msgstr "मॉडेलच्या स्वतःच्या इनपुट स्वरूपात पाठवली जाणारी सर्वात मोठी फाइल, बाइटमध्ये (डीफॉल्ट: 0, मॉडेलच्या मर्यादेशिवाय कोणतीही मर्यादा नाही). UAGENT_ATTACHMENT_NATIVE_MAX_BYTES ओव्हरराइड करते."

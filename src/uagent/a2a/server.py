@@ -2244,6 +2244,27 @@ def build_app(
                             return text
             return ""
 
+        @app.get("/agui/capabilities")
+        async def agui_capabilities(
+            _auth: Any = Depends(require_bearer_auth),
+        ):
+            # The limits this server applies to a run's attachments, so a
+            # client can check before sending (they are configurable:
+            # runtime/attachment_settings.py).
+            from ..runtime.attachment_settings import attachment_settings
+            from .agui_attachments import MEDIA_TYPE_MAX_CHARS, NAME_MAX_CHARS
+
+            settings = attachment_settings()
+            return {
+                "attachments": {
+                    "maxCount": settings.max_count,
+                    "maxTotalBytes": settings.max_total_bytes,
+                    "inlineTextMaxChars": settings.inline_max_chars,
+                    "nameMaxChars": NAME_MAX_CHARS,
+                    "mediaTypeMaxChars": MEDIA_TYPE_MAX_CHARS,
+                }
+            }
+
         @app.post("/agui/run")
         async def agui_run(
             payload: dict[str, Any],
@@ -3220,7 +3241,16 @@ def main(argv: Optional[list[str]] = None) -> None:
         help=_("With --prune-tasks: compact the SQLite file afterwards."),
     )
 
+    from ..runtime.attachment_settings import (
+        add_attachment_arguments,
+        apply_attachment_arguments,
+    )
+
+    add_attachment_arguments(parser)
     args = parser.parse_args(argv)
+    # Before the first .env load, so the values join the startup snapshot
+    # that wins over .env and survives later reloads.
+    apply_attachment_arguments(args)
     if not args.prune_tasks and (
         args.older_than_days is not None or args.dry_run or args.vacuum
     ):

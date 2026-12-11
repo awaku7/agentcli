@@ -762,6 +762,43 @@ def run_agent_worker(
                     .strip()
                 )
                 is_image = mime.startswith("image/") or mime == "image"
+                # Shared routing (attachment_routing) for every attachment:
+                # one routed to the path is marked so no adapter sends it
+                # natively (the Gemini reader looks at every attachment).
+                from ..attachment_routing import NATIVE, route_attachment
+
+                try:
+                    file_size = os.path.getsize(path)
+                except OSError:
+                    file_size = 0
+                if not is_image and mime and "/" in mime:
+                    if (
+                        route_attachment(
+                            media_type=mime,
+                            size=file_size,
+                            provider=str(provider_name or ""),
+                            model=str(depname or "") or None,
+                        )
+                        != NATIVE
+                    ):
+                        item["native"] = False
+                if is_image:
+                    # Shared routing (attachment_routing): an image goes as an
+                    # image part only when the provider and model take it;
+                    # otherwise it is given by path like any other file.
+                    is_image = (
+                        route_attachment(
+                            media_type=mime if "/" in mime else "image/unknown",
+                            size=file_size,
+                            provider=str(provider_name or ""),
+                            model=str(depname or "") or None,
+                        )
+                        == NATIVE
+                    )
+                    if not is_image:
+                        # By path only: no image bytes for any adapter.
+                        item["native"] = False
+                        item.pop("data_url", None)
                 is_video = (
                     mime.startswith("video/") and os.path.getsize(path) <= 50_000_000
                 )

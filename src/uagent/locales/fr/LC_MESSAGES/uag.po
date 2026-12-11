@@ -5769,3 +5769,28 @@ msgstr ""
 #, python-format
 msgid "[Skill finished] %(names)s. Stop following the instructions of these skills."
 msgstr "[Skill terminée] %(names)s. Cessez de suivre les instructions de ces skills."
+
+#: src/uagent/runtime/attachment_settings.py
+#, python-format
+msgid "must be an integer from %(low)d to %(high)d"
+msgstr "doit être un entier de %(low)d à %(high)d"
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Maximum number of attachments per run (default: 8). Overrides UAGENT_ATTACHMENT_MAX_COUNT."
+msgstr "Nombre maximal de pièces jointes par exécution (par défaut : 8). Remplace UAGENT_ATTACHMENT_MAX_COUNT."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Maximum total size of a run's attachments in bytes (default: 10485760). Overrides UAGENT_ATTACHMENT_MAX_TOTAL_BYTES."
+msgstr "Taille totale maximale des pièces jointes d'une exécution, en octets (par défaut : 10485760). Remplace UAGENT_ATTACHMENT_MAX_TOTAL_BYTES."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Characters of a text attachment inlined into the message (default: 100000; 0 inlines nothing). Overrides UAGENT_ATTACHMENT_INLINE_MAX_CHARS."
+msgstr "Nombre de caractères d'une pièce jointe texte insérés dans le message (par défaut : 100000 ; 0 n'insère rien). Remplace UAGENT_ATTACHMENT_INLINE_MAX_CHARS."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Send attachments in the model's own input form when the model and provider support it (auto, default) or always give them by path only (off). Overrides UAGENT_ATTACHMENT_NATIVE."
+msgstr "Envoyer les pièces jointes dans le format d'entrée propre au modèle lorsque le modèle et le fournisseur le prennent en charge (auto, par défaut) ou toujours les transmettre uniquement par chemin (off). Remplace UAGENT_ATTACHMENT_NATIVE."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Largest file sent in the model's own input form, in bytes (default: 0, no limit beyond the model's). Overrides UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."
+msgstr "Taille maximale d'un fichier envoyé dans le format d'entrée propre au modèle, en octets (par défaut : 0, aucune limite autre que celle du modèle). Remplace UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."

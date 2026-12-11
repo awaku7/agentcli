@@ -650,7 +650,16 @@ def main():
             "and hides tool management tools (tool_catalog, tool_load, unload_tool)."
         ),
     )
+    from ..runtime.attachment_settings import (
+        add_attachment_arguments,
+        apply_attachment_arguments,
+    )
+
+    add_attachment_arguments(parser)
     web_args, _web_unknown = parser.parse_known_args()
+    # Before the first .env load, so the values join the startup snapshot
+    # that wins over .env and survives later reloads.
+    apply_attachment_arguments(web_args)
     if getattr(web_args, "embedded", False):
         os.environ["UAGENT_SESSION_STORE"] = "0"
         os.environ["UAGENT_EMBEDDED"] = "1"

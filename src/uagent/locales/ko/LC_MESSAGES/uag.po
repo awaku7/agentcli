@@ -5481,3 +5481,28 @@ msgstr ""
 #, python-format
 msgid "[Skill finished] %(names)s. Stop following the instructions of these skills."
 msgstr "[스킬 종료] %(names)s. 이 스킬들의 지시를 더 이상 따르지 마세요."
+
+#: src/uagent/runtime/attachment_settings.py
+#, python-format
+msgid "must be an integer from %(low)d to %(high)d"
+msgstr "%(low)d에서 %(high)d 사이의 정수여야 합니다"
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Maximum number of attachments per run (default: 8). Overrides UAGENT_ATTACHMENT_MAX_COUNT."
+msgstr "실행당 첨부 파일 최대 개수 (기본값: 8). UAGENT_ATTACHMENT_MAX_COUNT보다 우선합니다."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Maximum total size of a run's attachments in bytes (default: 10485760). Overrides UAGENT_ATTACHMENT_MAX_TOTAL_BYTES."
+msgstr "실행당 첨부 파일 전체 크기 상한(바이트, 기본값: 10485760). UAGENT_ATTACHMENT_MAX_TOTAL_BYTES보다 우선합니다."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Characters of a text attachment inlined into the message (default: 100000; 0 inlines nothing). Overrides UAGENT_ATTACHMENT_INLINE_MAX_CHARS."
+msgstr "텍스트 첨부 파일을 메시지에 포함할 문자 수 (기본값: 100000, 0이면 포함하지 않음). UAGENT_ATTACHMENT_INLINE_MAX_CHARS보다 우선합니다."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Send attachments in the model's own input form when the model and provider support it (auto, default) or always give them by path only (off). Overrides UAGENT_ATTACHMENT_NATIVE."
+msgstr "모델과 공급자가 지원하면 첨부 파일을 모델 자체 입력 형식으로 보냅니다 (auto, 기본값). off이면 항상 경로만 전달합니다. UAGENT_ATTACHMENT_NATIVE보다 우선합니다."
+
+#: src/uagent/runtime/attachment_settings.py
+msgid "Largest file sent in the model's own input form, in bytes (default: 0, no limit beyond the model's). Overrides UAGENT_ATTACHMENT_NATIVE_MAX_BYTES."
+msgstr "모델 자체 입력 형식으로 보낼 파일의 최대 크기(바이트, 기본값: 0은 모델 한도 외 제한 없음). UAGENT_ATTACHMENT_NATIVE_MAX_BYTES보다 우선합니다."
