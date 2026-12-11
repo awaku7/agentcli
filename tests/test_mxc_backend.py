@@ -2233,3 +2233,85 @@ def test_invalid_git_override_fails_before_lease(monkeypatch, tmp_path, local_sc
     # The invalid override must surface before any session resource
     # (workspace lease, helper process) is acquired, so nothing leaks.
     assert lease_calls == []
+
+
+# --- trusted staging into a scope's workspace (AG-UI attachments) -------
+
+
+def _staging_manager(workspace):
+    from uagent.runtime import mxc_backend
+
+    manager = object.__new__(mxc_backend.MxcSessionManager)
+    session = SimpleNamespace(workspace=workspace)
+    checked = []
+    manager._checkout = lambda scope: ("key", session)
+    manager._checkin = lambda key, sess: checked.append(key)
+    return manager, checked
+
+
+def _a2a_scope():
+    from uagent.runtime.execution_broker import TrustedSandboxScope
+
+    return TrustedSandboxScope(
+        deployment_id="a2a",
+        principal_id="a2a-service",
+        project_id="p",
+        scope_kind="a2a-task",
+        scope_id="task-1",
+        settings_session_id="task-1",
+    )
+
+
+def test_stage_files_copies_into_the_workspace(tmp_path):
+    source = tmp_path / "src.pdf"
+    source.write_bytes(b"%PDF")
+    workspace = tmp_path / "ws"
+    workspace.mkdir()
+    manager, checked = _staging_manager(workspace)
+
+    error = manager.stage_files(
+        _a2a_scope(), [("attachments/task-1/01_src.pdf", source)]
+    )
+
+    assert error is None
+    assert (workspace / "attachments/task-1/01_src.pdf").read_bytes() == b"%PDF"
+    assert checked == ["key"]
+
+
+@pytest.mark.parametrize(
+    "relative", ["/abs/x", "../x", "a/../x", "a\\\\b", "c:x", "", "a//b", "./x"]
+)
+def test_stage_files_rejects_unsafe_destinations(tmp_path, relative):
+    source = tmp_path / "s"
+    source.write_bytes(b"x")
+    workspace = tmp_path / "ws"
+    workspace.mkdir()
+    manager, checked = _staging_manager(workspace)
+
+    error = manager.stage_files(_a2a_scope(), [(relative, source)])
+
+    assert error and "staging failed" in error
+    assert checked == ["key"]
+
+
+def test_stage_files_refuses_a_symlinked_directory(tmp_path):
+    source = tmp_path / "s"
+    source.write_bytes(b"x")
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    workspace = tmp_path / "ws"
+    workspace.mkdir()
+    (workspace / "attachments").symlink_to(outside)
+    manager, _checked = _staging_manager(workspace)
+
+    error = manager.stage_files(_a2a_scope(), [("attachments/f", source)])
+
+    assert error
+    assert not (outside / "f").exists()
+
+
+def test_stage_files_requires_a_trusted_scope(tmp_path):
+    manager, checked = _staging_manager(tmp_path)
+
+    assert manager.stage_files(None, []) is not None
+    assert checked == []

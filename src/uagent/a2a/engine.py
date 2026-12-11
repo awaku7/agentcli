@@ -110,6 +110,27 @@ def _trusted_a2a_task_scope(task_id: str, project_path: str) -> Any:
     )
 
 
+def _stage_workspace_files(
+    manager: Any, scope: Any, files: list[tuple[str, str]]
+) -> None:
+    """Copy the thread's saved attachments into the task's tool workspace.
+
+    Best effort: a staging failure is logged and the turn goes on (the
+    model then finds the path missing and can say so).
+    """
+    try:
+        error = manager.stage_files(scope, [(rel, Path(src)) for rel, src in files])
+    except Exception as exc:
+        error = f"{type(exc).__name__}: {exc}"
+    if error:
+        try:
+            from ..runtime.logging_setup import log_event
+
+            log_event("a2a.agui.attachments_not_staged", error=str(error)[:200])
+        except Exception:
+            pass
+
+
 _STRUCTURED_REPAIR_ATTEMPTS = 1
 
 
@@ -376,6 +397,7 @@ def run_once_uag(
     task_id: str = "",
     history: list[dict[str, Any]] | None = None,
     attachments: list[Any] | None = None,
+    workspace_files: list[tuple[str, str]] | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any] | None]:
     """Run one uagent round-trip and return (assistant_message, error).
 
@@ -385,6 +407,9 @@ def run_once_uag(
     continues the conversation instead of starting over.
     ``attachments`` are the AG-UI run's validated attachments
     (:mod:`.agui_attachments`); they shape the new user message.
+    ``workspace_files`` pairs workspace-relative paths with saved host
+    files (the thread's attachments): they are copied into the task's
+    isolated tool workspace once its scope is active.
     """
     if not str(task_id or "").strip():
         raise ValueError("A2A task_id is required for tool execution scope")
@@ -611,6 +636,8 @@ def run_once_uag(
         if sandbox_enabled and sandbox_manager is not None:
             sandbox_manager.activate_scope(scope)
             scope_activated = True
+            if workspace_files:
+                _stage_workspace_files(sandbox_manager, scope, workspace_files)
         with execution_profile(
             SecurityProfile.REMOTE,
             sandbox_enabled=sandbox_enabled,
@@ -797,6 +824,7 @@ def run_once(
     task_id: str = "",
     history: list[dict[str, Any]] | None = None,
     attachments: list[Any] | None = None,
+    workspace_files: list[tuple[str, str]] | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any] | None]:
     with resolved_turn_context(
         entry_point="a2a",
@@ -820,6 +848,7 @@ def run_once(
                     task_id=task_id,
                     history=history,
                     attachments=attachments,
+                    workspace_files=workspace_files,
                 )
             except (SystemExit, ValueError, RuntimeError) as e:
                 result = (

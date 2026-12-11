@@ -8,34 +8,53 @@ declaration, then turns it into what the engine consumes:
   ``attachments`` list (``{type, mime, name, data_url}``), the same
   shape the Web UI path builds, so every provider sees them the way
   it already does for Web uploads;
+- every attachment is also saved under the server's working
+  directory (``.uagent_agui_uploads/<store namespace>/<taskId>/``), and each turn of the
+  thread copies the thread's saved files into its isolated tool
+  workspace (``attachments/<taskId>/…``, see
+  ``MxcSessionManager.stage_files``).  The message gives that
+  workspace-relative path, so the model can process the file with the
+  sandbox tools (``read_file``, ``archive_ops``, ``python_exec`` …) —
+  native file input per model is a later step (#680);
 - text files (``text/*`` and the common structured text types that
-  decode as UTF-8) are inlined into the message text, because the
-  A2A turn runs in an isolated task scope with no upload directory
-  its tools could read;
-- other files are named in the message text with their media type
-  and size, so the model knows they were sent even though it cannot
-  read their bytes.
+  decode as UTF-8) are also inlined into the message text.
 
 The stored input message keeps only metadata (name, media type,
-size) under ``metadata.aguiAttachments``; the bytes are not persisted.
-Follow-up turns replay that metadata as a note in the user text, so
-the conversation does not silently lose the fact that a file was
-sent.
+size, saved path) under ``metadata.aguiAttachments``; the bytes live
+in the saved file.  Follow-up turns replay that metadata as a note in
+the user text, so later turns still know the file and where it is.
+A task's upload directory is removed once the task is no longer in
+the store (session deletion, retention sweep).
 """
 
 from __future__ import annotations
 
 import base64
 import binascii
+import hashlib
+import os
 import re
-from dataclasses import dataclass
-from typing import Any
+import shutil
+import stat
+import time
+import uuid
+from dataclasses import dataclass, replace
+from pathlib import Path
+from typing import Any, Callable
 
 MAX_ATTACHMENTS = 8
 MAX_TOTAL_BYTES = 10 * 1024 * 1024
 NAME_MAX_CHARS = 255
 MEDIA_TYPE_MAX_CHARS = 127
 INLINE_TEXT_MAX_CHARS = 100_000
+UPLOAD_DIR_NAME = ".uagent_agui_uploads"
+WORKSPACE_DIR_NAME = "attachments"
+_WORKSPACE_PATH_RE = re.compile(
+    r"^attachments/(?P<task>[A-Za-z0-9-]{1,64})/(?P<file>[0-9]{2}_[A-Za-z0-9._-]{1,120})$"
+)
+ORPHAN_MIN_AGE_SECONDS = 600.0
+_TASK_DIR_RE = re.compile(r"^[A-Za-z0-9-]{1,64}$")
+_UNSAFE_NAME_CHARS = re.compile(r"[^A-Za-z0-9._-]+")
 
 _MEDIA_TYPE_RE = re.compile(r"^[A-Za-z0-9][\w.+-]*/[A-Za-z0-9][\w.+-]*$")
 _TEXT_MEDIA_TYPES = frozenset(
@@ -64,6 +83,8 @@ class Attachment:
     name: str
     media_type: str
     data: bytes
+    # Workspace-relative path (attachments/<taskId>/NN_name) once saved.
+    path: str | None = None
 
     @property
     def is_image(self) -> bool:
@@ -85,7 +106,14 @@ class Attachment:
             return None
 
     def metadata(self) -> dict[str, Any]:
-        return {"name": self.name, "mediaType": self.media_type, "size": len(self.data)}
+        meta: dict[str, Any] = {
+            "name": self.name,
+            "mediaType": self.media_type,
+            "size": len(self.data),
+        }
+        if self.path:
+            meta["path"] = self.path
+        return meta
 
 
 def parse_attachments(raw: Any) -> list[Attachment]:
@@ -146,6 +174,176 @@ def parse_attachments(raw: Any) -> list[Attachment]:
     return items
 
 
+def upload_root(workdir: str | os.PathLike[str]) -> Path:
+    return Path(workdir) / UPLOAD_DIR_NAME
+
+
+def upload_namespace(store: Any) -> str:
+    """The upload directory name that belongs to one task store.
+
+    Listeners started from the same working directory keep separate
+    task stores, so each store gets its own directory under the upload
+    root and every sweep stays inside it: a SQLite store is named after
+    its database file, a store without a file gets a per-instance name
+    (its uploads go with it, see ``discard_namespace``).
+    """
+    cached = getattr(store, "_agui_upload_namespace", None)
+    if isinstance(cached, str) and cached:
+        return cached
+    path = getattr(store, "path", None)
+    if isinstance(path, str) and path and path != ":memory:":
+        digest = hashlib.sha256(str(Path(path).resolve()).encode("utf-8")).hexdigest()
+        namespace = f"db-{digest[:16]}"
+    else:
+        namespace = f"mem-{uuid.uuid4().hex[:16]}"
+    try:
+        setattr(store, "_agui_upload_namespace", namespace)
+    except Exception:
+        pass
+    return namespace
+
+
+def upload_base(workdir: str | os.PathLike[str], store: Any) -> Path:
+    """``<workdir>/.uagent_agui_uploads/<namespace of store>``."""
+    return upload_root(workdir) / upload_namespace(store)
+
+
+def discard_namespace(workdir: str | os.PathLike[str], store: Any) -> None:
+    """Remove a file-less store's uploads (they cannot outlive it)."""
+    namespace = upload_namespace(store)
+    if namespace.startswith("mem-"):
+        shutil.rmtree(upload_root(workdir) / namespace, ignore_errors=True)
+
+
+def save_attachments(
+    items: list[Attachment], base: str | os.PathLike[str], task_id: str
+) -> list[Attachment]:
+    """Write ``items`` under ``<base>/<task_id>/`` (``base``: ``upload_base``).
+
+    Returns the items with ``path`` set to the workspace-relative path
+    the turn's tools will see (``attachments/<task_id>/NN_name``).  File names are the
+    attachment's name reduced to safe characters, prefixed with its
+    position so two attachments never collide.  On a write error the
+    task's directory is removed again and the error propagates.
+    """
+    if not items:
+        return []
+    if not _TASK_DIR_RE.match(task_id):
+        raise ValueError("task id is not a safe directory name")
+    task_dir = Path(base) / task_id
+    task_dir.mkdir(parents=True, exist_ok=False)
+    saved: list[Attachment] = []
+    try:
+        for index, item in enumerate(items, start=1):
+            safe = _UNSAFE_NAME_CHARS.sub("_", item.name).strip("._") or "attachment"
+            file_name = f"{index:02d}_{safe[:120]}"
+            with open(task_dir / file_name, "xb") as handle:
+                handle.write(item.data)
+            saved.append(
+                replace(item, path=f"{WORKSPACE_DIR_NAME}/{task_id}/{file_name}")
+            )
+    except BaseException:
+        shutil.rmtree(task_dir, ignore_errors=True)
+        raise
+    return saved
+
+
+def workspace_files(
+    metadata: list[dict[str, Any]], base: str | os.PathLike[str]
+) -> list[tuple[str, str]]:
+    """(workspace path, host file) for stored attachments still on disk.
+
+    Only paths of the shape this module writes are accepted, and the
+    host file must be a regular file (not a symlink) under ``base``, so
+    stored metadata can never name another host file.
+    """
+    root = Path(base)
+    pairs: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for item in metadata:
+        if not isinstance(item, dict):
+            continue
+        path = item.get("path")
+        if not isinstance(path, str) or path in seen:
+            continue
+        match = _WORKSPACE_PATH_RE.match(path)
+        if match is None:
+            continue
+        host = root / match.group("task") / match.group("file")
+        try:
+            mode = os.lstat(host).st_mode
+        except OSError:
+            continue
+        if not stat.S_ISREG(mode):
+            continue
+        seen.add(path)
+        pairs.append((path, str(host)))
+    return pairs
+
+
+def discard_uploads(base: str | os.PathLike[str], task_id: str) -> None:
+    """Remove one task's upload directory (a run rejected after saving)."""
+    if not _TASK_DIR_RE.match(task_id):
+        return
+    shutil.rmtree(Path(base) / task_id, ignore_errors=True)
+
+
+def sweep_orphan_uploads(
+    base: str | os.PathLike[str],
+    task_exists: Callable[[str], bool],
+    *,
+    min_age_seconds: float = ORPHAN_MIN_AGE_SECONDS,
+) -> int:
+    """Remove upload directories whose task is no longer stored.
+
+    Only plain directories with task-id-shaped names directly under
+    ``base`` (one store's namespace) are considered; symlinks are never followed.  A
+    directory younger than ``min_age_seconds`` is left alone: a run
+    saves its files just before its task record is created, and a
+    sweep in between must not take them.  Returns how many
+    directories were removed.
+    """
+    now = time.time()
+    try:
+        entries = list(os.scandir(base))
+    except OSError:
+        return 0
+    removed = 0
+    for entry in entries:
+        if not _TASK_DIR_RE.match(entry.name):
+            continue
+        try:
+            mode = entry.stat(follow_symlinks=False).st_mode
+        except OSError:
+            continue
+        if not stat.S_ISDIR(mode):
+            continue
+        try:
+            if now - entry.stat(follow_symlinks=False).st_mtime < min_age_seconds:
+                continue
+        except OSError:
+            continue
+        try:
+            if task_exists(entry.name):
+                continue
+        except Exception:
+            continue
+        shutil.rmtree(entry.path, ignore_errors=True)
+        removed += 1
+    return removed
+
+
+def public_metadata(meta: Any) -> list[dict[str, Any]]:
+    """Stored metadata as the session history returns it (no server path)."""
+    if not isinstance(meta, list):
+        return []
+    return [
+        {key: item[key] for key in ("name", "mediaType", "size") if key in item}
+        for item in meta
+        if isinstance(item, dict)
+    ]
+
+
 def stored_metadata(items: list[Attachment]) -> list[dict[str, Any]]:
     return [item.metadata() for item in items]
 
@@ -160,7 +358,11 @@ def metadata_note(meta: Any) -> str:
             continue
         name = str(item.get("name") or "attachment")
         media_type = str(item.get("mediaType") or "application/octet-stream")
-        lines.append(f"[Attached: {name} ({media_type})]")
+        path = item.get("path")
+        if isinstance(path, str) and path:
+            lines.append(f"[Attached: {name} ({media_type}) at {path}]")
+        else:
+            lines.append(f"[Attached: {name} ({media_type})]")
     return "\n".join(lines)
 
 
@@ -175,37 +377,50 @@ def build_user_message(text: str, items: list[Attachment]) -> dict[str, Any]:
                 item.data
             ).decode("ascii")
             image_parts.append({"type": "image_url", "image_url": {"url": data_url}})
-            message_attachments.append(
-                {
-                    "type": "image",
-                    "mime": item.media_type,
-                    "name": item.name,
-                    "data_url": data_url,
-                }
-            )
-            continue
-        message_attachments.append(
-            {
-                "type": "file",
+            entry: dict[str, Any] = {
+                "type": "image",
                 "mime": item.media_type,
                 "name": item.name,
-                "size": len(item.data),
+                "data_url": data_url,
             }
+            if item.path:
+                entry["saved_path"] = item.path
+                sections.append(
+                    f"[Attached Image] {item.name}\n[Image Path] {item.path}"
+                )
+            message_attachments.append(entry)
+            continue
+        entry = {
+            "type": "file",
+            "mime": item.media_type,
+            "name": item.name,
+            "size": len(item.data),
+        }
+        if item.path:
+            entry["saved_path"] = item.path
+        message_attachments.append(entry)
+        header = (
+            f"[Attached File] {item.name} ({item.media_type}, {len(item.data)} bytes)"
         )
+        if item.path:
+            header += f"\n[File Path] {item.path}"
         body = item.text()
         if body is not None:
             truncated = len(body) > INLINE_TEXT_MAX_CHARS
             if truncated:
                 body = body[:INLINE_TEXT_MAX_CHARS]
-            header = f"[Attached File] {item.name} ({item.media_type})"
-            if truncated:
-                header += f" [truncated to {INLINE_TEXT_MAX_CHARS} characters]"
+                header += (
+                    f"\n[Inline copy truncated to {INLINE_TEXT_MAX_CHARS} characters;"
+                    " read the file for the rest]"
+                )
             sections.append(f"{header}\n```\n{body}\n```")
-        else:
+        elif item.path:
             sections.append(
-                f"[Attached File] {item.name} ({item.media_type}, "
-                f"{len(item.data)} bytes; binary content is not readable here)"
+                f"{header}\n[Not inlined: process the file at the path above "
+                "with tools]"
             )
+        else:
+            sections.append(f"{header}\n[Content not available here]")
     content_text = "\n\n".join(sections)
     message: dict[str, Any]
     if image_parts:

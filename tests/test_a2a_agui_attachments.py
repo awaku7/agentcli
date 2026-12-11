@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import base64
+import os
+import time
 
 import pytest
 from fastapi.testclient import TestClient
@@ -26,15 +28,31 @@ class _Recorder:
     def __init__(self) -> None:
         self.calls: list[dict] = []
 
-    def __call__(self, *, user_text, task_id, history=None, attachments=None):
+    def __call__(
+        self,
+        *,
+        user_text,
+        task_id,
+        history=None,
+        attachments=None,
+        workspace_files=None,
+    ):
         self.calls.append(
             {
                 "user_text": user_text,
                 "history": list(history or []),
                 "attachments": attachments,
+                "workspace_files": workspace_files,
             }
         )
         return {"role": "assistant", "content": "ok"}, None
+
+
+@pytest.fixture(autouse=True)
+def _workdir(tmp_path, monkeypatch):
+    # Attachments are saved under the server's working directory.
+    monkeypatch.chdir(tmp_path)
+    return tmp_path
 
 
 def _serve(monkeypatch, store, run_once) -> TestClient:
@@ -158,9 +176,11 @@ def test_text_file_is_inlined_and_binary_file_is_named():
 
     content = message["content"]
     assert isinstance(content, str)
-    assert content.startswith("read these\n\n[Attached File] n.md (text/markdown)")
+    assert content.startswith(
+        "read these\n\n[Attached File] n.md (text/markdown, 4 bytes)"
+    )
     assert "```\n# hi\n```" in content
-    assert "[Attached File] b.bin (application/octet-stream, 2 bytes;" in content
+    assert "[Attached File] b.bin (application/octet-stream, 2 bytes)" in content
     assert [a["type"] for a in message["attachments"]] == ["file", "file"]
     assert all("data_url" not in a for a in message["attachments"])
 
@@ -172,7 +192,8 @@ def test_text_file_that_is_not_utf8_is_treated_as_binary():
 
     content = att.build_user_message("", items)["content"]
 
-    assert "binary content is not readable here" in content
+    assert "```" not in content
+    assert "[Content not available here]" in content
 
 
 def test_long_text_file_is_truncated():
@@ -183,8 +204,151 @@ def test_long_text_file_is_truncated():
 
     content = att.build_user_message("", items)["content"]
 
-    assert "[truncated to" in content
+    assert "[Inline copy truncated to" in content
     assert "a" * (att.INLINE_TEXT_MAX_CHARS + 1) not in content
+
+
+# --- saved files (unit) -----------------------------------------------
+
+
+def test_save_writes_each_file_and_sets_its_path(tmp_path):
+    items = att.parse_attachments(
+        [
+            {
+                "name": "../evil name.pdf",
+                "mediaType": "application/pdf",
+                "data": _b64(b"%PDF"),
+            },
+            {"name": "a.png", "mediaType": "image/png", "data": _b64(PNG)},
+        ]
+    )
+
+    saved = att.save_attachments(items, tmp_path, "task-1")
+
+    task_dir = tmp_path / "task-1"
+    assert [i.path for i in saved] == [
+        "attachments/task-1/01_evil_name.pdf",
+        "attachments/task-1/02_a.png",
+    ]
+    assert (task_dir / "01_evil_name.pdf").read_bytes() == b"%PDF"
+    assert saved[0].metadata()["path"] == saved[0].path
+    assert att.workspace_files([i.metadata() for i in saved], tmp_path) == [
+        ("attachments/task-1/01_evil_name.pdf", str(task_dir / "01_evil_name.pdf")),
+        ("attachments/task-1/02_a.png", str(task_dir / "02_a.png")),
+    ]
+
+
+def test_save_refuses_an_unsafe_task_id(tmp_path):
+    items = att.parse_attachments([{"mediaType": "text/plain", "data": _b64(b"x")}])
+
+    with pytest.raises(ValueError):
+        att.save_attachments(items, tmp_path, "../x")
+
+
+def test_message_points_to_the_saved_file(tmp_path):
+    items = att.save_attachments(
+        att.parse_attachments(
+            [{"name": "r.pdf", "mediaType": "application/pdf", "data": _b64(b"%PDF")}]
+        ),
+        tmp_path,
+        "t",
+    )
+
+    message = att.build_user_message("summarize", items)
+
+    assert f"[File Path] {items[0].path}" in message["content"]
+    assert "process the file at the path above with tools" in message["content"]
+    assert message["attachments"][0]["saved_path"] == items[0].path
+
+
+def test_workspace_files_accepts_only_saved_upload_paths(tmp_path):
+    (tmp_path / "secret.txt").write_text("s")
+    task_dir = tmp_path / "base" / "t1"
+    task_dir.mkdir(parents=True)
+    (task_dir / "01_a.txt").write_text("a")
+    os.symlink(tmp_path / "secret.txt", task_dir / "02_link.txt")
+    meta = [
+        {"path": "attachments/t1/01_a.txt"},
+        {"path": "attachments/t1/01_a.txt"},  # duplicate
+        {"path": "attachments/t1/02_link.txt"},  # symlink
+        {"path": "attachments/t1/03_missing.txt"},
+        {"path": "attachments/../secret.txt"},
+        {"path": "/etc/passwd"},
+        {"path": "attachments/t1/x.txt"},
+        "junk",
+    ]
+
+    assert att.workspace_files(meta, tmp_path / "base") == [
+        ("attachments/t1/01_a.txt", str(task_dir / "01_a.txt"))
+    ]
+
+
+def test_sweep_removes_only_old_directories_of_missing_tasks(tmp_path):
+    root = tmp_path
+    for name in ("kept", "gone", "young"):
+        (root / name).mkdir(parents=True)
+    old = time.time() - 3600
+    os.utime(root / "kept", (old, old))
+    os.utime(root / "gone", (old, old))
+    (root / "not a task").mkdir()
+    os.utime(root / "not a task", (old, old))
+
+    removed = att.sweep_orphan_uploads(tmp_path, lambda task_id: task_id == "kept")
+
+    assert removed == 1
+    assert sorted(p.name for p in root.iterdir()) == ["kept", "not a task", "young"]
+
+
+def test_upload_namespaces_separate_stores(tmp_path):
+    from uagent.a2a.task_store import SQLiteTaskStore
+
+    first = SQLiteTaskStore(str(tmp_path / "a.sqlite3"))
+    again = SQLiteTaskStore(str(tmp_path / "a.sqlite3"))
+    other = SQLiteTaskStore(str(tmp_path / "b.sqlite3"))
+    memory = InMemoryTaskStore()
+
+    assert att.upload_namespace(first) == att.upload_namespace(again)
+    assert att.upload_namespace(first) != att.upload_namespace(other)
+    assert att.upload_namespace(first).startswith("db-")
+    assert att.upload_namespace(memory).startswith("mem-")
+    assert att.upload_namespace(memory) == att.upload_namespace(memory)
+    assert att.upload_namespace(memory) != att.upload_namespace(InMemoryTaskStore())
+
+
+def test_a_sweep_stays_inside_its_own_store_namespace(tmp_path):
+    from uagent.a2a.task_store import SQLiteTaskStore
+
+    mine = SQLiteTaskStore(str(tmp_path / "a.sqlite3"))
+    theirs = SQLiteTaskStore(str(tmp_path / "b.sqlite3"))
+    old = time.time() - 3600
+    for store in (mine, theirs):
+        task_dir = att.upload_base(tmp_path, store) / "task-x"
+        task_dir.mkdir(parents=True)
+        os.utime(task_dir, (old, old))
+
+    att.sweep_orphan_uploads(att.upload_base(tmp_path, mine), lambda _id: False)
+
+    assert not (att.upload_base(tmp_path, mine) / "task-x").exists()
+    assert (att.upload_base(tmp_path, theirs) / "task-x").exists()
+
+
+def test_discard_namespace_removes_only_file_less_stores(tmp_path):
+    from uagent.a2a.task_store import SQLiteTaskStore
+
+    memory = InMemoryTaskStore()
+    sqlite = SQLiteTaskStore(str(tmp_path / "a.sqlite3"))
+    for store in (memory, sqlite):
+        (att.upload_base(tmp_path, store) / "t").mkdir(parents=True)
+
+    att.discard_namespace(tmp_path, memory)
+    att.discard_namespace(tmp_path, sqlite)
+
+    assert not att.upload_base(tmp_path, memory).exists()
+    assert att.upload_base(tmp_path, sqlite).exists()
+
+
+def test_sweep_without_an_upload_root_is_a_no_op(tmp_path):
+    assert att.sweep_orphan_uploads(tmp_path / "missing", lambda _id: False) == 0
 
 
 # --- route -------------------------------------------------------------
@@ -213,11 +377,18 @@ def test_run_passes_attachments_and_stores_only_metadata(monkeypatch):
         ("a.png", "image/png", PNG)
     ]
     (rec,) = store.list()
-    assert rec.input_message["metadata"] == {
-        "aguiAttachments": [
-            {"name": "a.png", "mediaType": "image/png", "size": len(PNG)}
-        ]
+    (meta,) = rec.input_message["metadata"]["aguiAttachments"]
+    assert {k: meta[k] for k in ("name", "mediaType", "size")} == {
+        "name": "a.png",
+        "mediaType": "image/png",
+        "size": len(PNG),
     }
+    assert meta["path"] == call["attachments"][0].path
+    assert meta["path"].startswith(f"attachments/{rec.id}/")
+    ((rel, host),) = call["workspace_files"]
+    assert rel == meta["path"]
+    with open(host, "rb") as handle:
+        assert handle.read() == PNG
     assert _b64(PNG) not in str(rec.input_message)
 
 
@@ -301,10 +472,17 @@ def test_follow_up_run_replays_the_attachment_note(monkeypatch):
         },
     )
 
-    assert recorder.calls[1]["history"] == [
-        {"role": "user", "content": "see this\n\n[Attached: a.png (image/png)]"},
+    history = recorder.calls[1]["history"]
+    path = recorder.calls[0]["attachments"][0].path
+    assert history == [
+        {
+            "role": "user",
+            "content": f"see this\n\n[Attached: a.png (image/png) at {path}]",
+        },
         {"role": "assistant", "content": "ok"},
     ]
+    # The later turn gets the earlier turn's file in its workspace too.
+    assert [rel for rel, _host in recorder.calls[1]["workspace_files"]] == [path]
 
 
 def test_session_messages_list_the_attachment_metadata(monkeypatch):
@@ -355,3 +533,124 @@ def test_plain_a2a_message_metadata_is_not_read_as_attachments(monkeypatch):
     )
 
     assert recorder.calls[1]["history"][0] == {"role": "user", "content": "first"}
+
+
+def test_deleting_the_session_removes_its_saved_files(monkeypatch, _workdir):
+    store = InMemoryTaskStore()
+    recorder = _Recorder()
+    client = _serve(monkeypatch, store, recorder)
+    _run(
+        client,
+        {
+            "threadId": "T",
+            "messages": [{"role": "user", "content": "x"}],
+            "attachments": [{"mediaType": "text/plain", "data": _b64(b"x")}],
+        },
+    )
+    ((_rel, host),) = recorder.calls[0]["workspace_files"]
+    task_dir = os.path.dirname(host)
+    old = time.time() - 3600
+    os.utime(task_dir, (old, old))
+
+    assert client.delete("/agui/sessions/T").status_code == 204
+
+    assert not os.path.exists(task_dir)
+
+
+def test_a_failed_save_rejects_the_run(monkeypatch, _workdir):
+    (_workdir / att.UPLOAD_DIR_NAME).write_text("not a directory")
+    recorder = _Recorder()
+    store = InMemoryTaskStore()
+    client = _serve(monkeypatch, store, recorder)
+
+    response = _run(
+        client,
+        {
+            "messages": [{"role": "user", "content": "x"}],
+            "attachments": [{"mediaType": "text/plain", "data": _b64(b"x")}],
+        },
+    )
+
+    assert response.status_code == 500
+    assert recorder.calls == []
+    assert store.count() == 0
+
+
+def test_a_run_id_taken_during_the_save_is_refused(monkeypatch, _workdir):
+    from uagent.a2a import agui
+
+    real_save = server._agui_save_attachments
+    rival = agui.AguiRun(run_id="shared", thread_id="other", task_id="rival")
+
+    def save_while_another_request_registers(items, workdir, task_id):
+        # Another request with the same runId gets in while this one
+        # is saving its files (the save yields to the event loop).
+        agui.register_run(rival)
+        return real_save(items, workdir, task_id)
+
+    monkeypatch.setattr(
+        server, "_agui_save_attachments", save_while_another_request_registers
+    )
+    recorder = _Recorder()
+    store = InMemoryTaskStore()
+    client = _serve(monkeypatch, store, recorder)
+    try:
+        response = _run(
+            client,
+            {
+                "runId": "shared",
+                "messages": [{"role": "user", "content": "x"}],
+                "attachments": [{"mediaType": "text/plain", "data": _b64(b"x")}],
+            },
+        )
+
+        assert response.status_code == 409
+        assert agui.get_run("shared") is rival
+        assert recorder.calls == []
+        assert store.count() == 0
+        root = _workdir / att.UPLOAD_DIR_NAME
+        assert not [p for p in root.rglob("*") if p.is_file()]
+    finally:
+        rival.emit_run_finished(outcome="cancelled")
+
+
+@pytest.mark.parametrize("days", [0, 30])
+def test_every_retention_sweep_removes_orphan_uploads(_workdir, days):
+    store = InMemoryTaskStore()
+    orphan = att.upload_base(_workdir, store) / "gone-task"
+    orphan.mkdir(parents=True)
+    old = time.time() - 3600
+    os.utime(orphan, (old, old))
+
+    server._sweep_task_store(store, days, trigger="test")
+
+    assert not orphan.exists()
+
+
+def test_a_dry_run_sweep_keeps_orphan_uploads(_workdir):
+    store = InMemoryTaskStore()
+    orphan = att.upload_base(_workdir, store) / "gone-task"
+    orphan.mkdir(parents=True)
+    old = time.time() - 3600
+    os.utime(orphan, (old, old))
+
+    server._sweep_task_store(store, 30, trigger="test", dry_run=True)
+
+    assert orphan.exists()
+
+
+def test_engine_stages_files_through_the_manager_and_survives_errors():
+    from uagent.a2a import engine
+
+    calls = []
+
+    class Manager:
+        def stage_files(self, scope, files):
+            calls.append((scope, files))
+            return "[sandbox error] staging failed"
+
+    engine._stage_workspace_files(Manager(), "scope", [("attachments/t/01_a", "/h/a")])
+
+    ((scope, files),) = calls
+    assert scope == "scope"
+    assert [(rel, str(src)) for rel, src in files] == [("attachments/t/01_a", "/h/a")]

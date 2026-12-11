@@ -65,7 +65,14 @@ from .agui_attachments import (
     AttachmentError as _AguiAttachmentError,
     metadata_note as _agui_metadata_note,
     parse_attachments as _agui_parse_attachments,
+    public_metadata as _agui_public_attachment_metadata,
+    discard_namespace as _agui_discard_namespace,
+    discard_uploads as _agui_discard_uploads,
+    save_attachments as _agui_save_attachments,
     stored_metadata as _agui_attachment_metadata,
+    sweep_orphan_uploads as _agui_sweep_orphan_uploads,
+    upload_base as _agui_upload_base,
+    workspace_files as _agui_workspace_files,
 )
 from .discovery import (
     A2A_PROTOCOL_VERSION,
@@ -312,17 +319,39 @@ def _task_store_retention_days() -> int:
     return days
 
 
+def _sweep_agui_uploads(store: Any) -> int:
+    """Remove saved AG-UI attachments whose task is gone from the store."""
+    try:
+        removed = _agui_sweep_orphan_uploads(
+            _agui_upload_base(os.getcwd(), store),
+            lambda task_id: store.get(task_id) is not None,
+        )
+    except Exception:
+        return 0
+    if removed:
+        log_event("a2a.agui.uploads_swept", directories=removed)
+    return removed
+
+
 def _sweep_task_store(
     store: Any, days: int, *, trigger: str, dry_run: bool = False
 ) -> PruneResult | None:
     """Delete contexts inactive for ``days`` days; None when ``days`` is 0.
 
     Logs counts only (task_store.pruned), never message content.
+    Every non-dry sweep also removes saved AG-UI attachments whose task
+    is gone, whatever retention removed (or with retention off): a
+    directory skipped by the age guard at session deletion is caught by
+    the next sweep.
     """
     if days <= 0:
+        if not dry_run:
+            _sweep_agui_uploads(store)
         return None
     cutoff = datetime.now(timezone.utc) - timedelta(days=days)
     result = store.prune_contexts(cutoff, dry_run=dry_run)
+    if not dry_run:
+        _sweep_agui_uploads(store)
     log_event(
         "task_store.pruned",
         trigger=trigger,
@@ -453,6 +482,10 @@ def build_app(
                     await sweeper
             if shutdown_callback is not None:
                 await shutdown_callback()
+            # A store without a file loses its tasks with the process:
+            # its saved attachments go too.
+            with suppress(Exception):
+                _agui_discard_namespace(os.getcwd(), store)
 
     app = FastAPI(title=_("uagent A2A"), lifespan=_lifespan, **telemetry_off_kwargs())
     app.state.credential_store = credential_store or get_default_credential_store()
@@ -805,7 +838,10 @@ def build_app(
     _CONTEXT_HISTORY_MAX_TASKS = 10
 
     def _context_history(
-        context_id: str, *, exclude_task_id: str
+        context_id: str,
+        *,
+        exclude_task_id: str,
+        attachments_out: list[dict[str, Any]] | None = None,
     ) -> list[dict[str, Any]]:
         """Earlier completed turns of one A2A context, oldest first.
 
@@ -841,6 +877,8 @@ def build_app(
             user_text = user.text_content() if user is not None else ""
             # An AG-UI turn's attachments are stored as metadata only;
             # replaying a note keeps the fact that they were sent.
+            if attachments_out is not None:
+                attachments_out.extend(_stored_attachment_metadata(rec.input_message))
             note = _agui_attachment_note(rec.input_message)
             if note:
                 user_text = f"{user_text}\n\n{note}" if user_text else note
@@ -895,10 +933,27 @@ def build_app(
                         # The store query is synchronous (SQLite /
                         # in-memory scan); keep it off the event loop
                         # so other requests are not blocked behind it.
+                        thread_attachments: list[dict[str, Any]] = []
                         history = await asyncio.to_thread(
                             _context_history,
                             str(stored_input.get("contextId") or ""),
                             exclude_task_id=task_id,
+                            attachments_out=thread_attachments,
+                        )
+                        # Files attached on this thread (earlier turns
+                        # and this one) are copied into this turn's
+                        # isolated tool workspace by the engine.
+                        thread_attachments.extend(
+                            _stored_attachment_metadata(stored_input)
+                        )
+                        staged = (
+                            await asyncio.to_thread(
+                                _agui_workspace_files,
+                                thread_attachments,
+                                _agui_upload_base(os.getcwd(), store),
+                            )
+                            if thread_attachments
+                            else []
                         )
                         run_kwargs: dict[str, Any] = {
                             "user_text": user_text,
@@ -907,6 +962,8 @@ def build_app(
                         }
                         if attachments:
                             run_kwargs["attachments"] = attachments
+                        if staged:
+                            run_kwargs["workspace_files"] = staged
                         assistant_msg, err = await asyncio.to_thread(
                             ctx.run, run_once, **run_kwargs
                         )
@@ -2202,6 +2259,37 @@ def build_app(
                     message="runId is already in use by an active run",
                 )
             task_id = str(uuid4())
+            if attachments:
+                # Saved where the turn's tools can read them, like Web
+                # UI uploads (see agui_attachments).
+                try:
+                    attachments = await asyncio.to_thread(
+                        _agui_save_attachments,
+                        attachments,
+                        _agui_upload_base(os.getcwd(), store),
+                        task_id,
+                    )
+                except OSError as exc:
+                    raise A2AHttpError(
+                        status_code=500,
+                        code="INTERNAL",
+                        message=f"attachments could not be saved: {type(exc).__name__}",
+                    ) from None
+                # The save yielded to the event loop: another request
+                # may have taken this runId meanwhile.  From here to
+                # register_run nothing awaits, so this check holds.
+                existing_run = _agui_get_run(run_id)
+                if existing_run is not None and not existing_run.buffer.finished:
+                    await asyncio.to_thread(
+                        _agui_discard_uploads,
+                        _agui_upload_base(os.getcwd(), store),
+                        task_id,
+                    )
+                    raise A2AHttpError(
+                        status_code=409,
+                        code="CONFLICT",
+                        message="runId is already in use by an active run",
+                    )
             rec = TaskRecord(
                 id=task_id,
                 input_message={
@@ -2513,7 +2601,9 @@ def build_app(
                 }
                 # Only turns that carried attachments get the field
                 # (metadata: name, mediaType, size; never the bytes).
-                attached = _stored_attachment_metadata(rec.input_message)
+                attached = _agui_public_attachment_metadata(
+                    _stored_attachment_metadata(rec.input_message)
+                )
                 if attached:
                     turn["attachments"] = attached
                 turns.append(turn)
@@ -2707,6 +2797,7 @@ def build_app(
                     message="session has a running task; cancel it first",
                 )
             log_event("a2a.agui.session_deleted", thread_id=thread_id)
+            await asyncio.to_thread(_sweep_agui_uploads, store)
             return Response(status_code=204)
 
     shutdown_callback = _shutdown_job_manager
