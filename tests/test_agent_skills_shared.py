@@ -119,7 +119,7 @@ def test_validate_skill_frontmatter_optional_type_errors(repo_tmp_path: Path) ->
     fm["license"] = 123
     fm["compatibility"] = 456
     fm["metadata"] = "bad"
-    fm["allowed-tools"] = ["x"]
+    fm["allowed-tools"] = 789  # a list of strings is accepted (#668)
 
     ok, errors, _warnings = validate_skill_frontmatter(str(skill_dir), fm, strict=False)
     assert ok is False

@@ -349,6 +349,98 @@ def _skill_dir_basename(skill_dir: str) -> str:
     return os.path.basename(p)
 
 
+# ``allowed-tools`` lists tools the skill wants loaded and pinned while
+# it is active (uag does not use it to restrict tool use). Skills written
+# for Claude Code name Claude Code's tools; map those to uag tools. A
+# pattern such as ``Bash(git log:*)`` restricts arguments in Claude Code;
+# uag pins the whole tool, so the pattern is dropped. Claude Code tools
+# with no uag counterpart are reported (validation warning) and ignored.
+CLAUDE_CODE_TOOL_ALIASES: dict[str, str] = {
+    "Read": "read_file",
+    "Write": "create_file",
+    "Edit": "replace_in_file",
+    "MultiEdit": "replace_in_file",
+    "Bash": "bash_exec",
+    "Grep": "file_grep",
+    "Glob": "search_files",
+    "LS": "list_dir",
+    "WebFetch": "fetch_url",
+    "WebSearch": "search_web",
+}
+CLAUDE_CODE_TOOLS_WITHOUT_EQUIVALENT = frozenset(
+    {
+        "Agent",
+        "BashOutput",
+        "ExitPlanMode",
+        "KillBash",
+        "KillShell",
+        "NotebookEdit",
+        "NotebookRead",
+        "SlashCommand",
+        "Skill",
+        "Task",
+        "TodoRead",
+        "TodoWrite",
+    }
+)
+_ALLOWED_TOOL_TOKEN = re.compile(r"[^\s,()]+(?:\([^)]*\))?")
+
+
+@dataclass(frozen=True)
+class AllowedTools:
+    """Normalized ``allowed-tools``: uag tool names, ignored names, validity."""
+
+    names: tuple[str, ...] = ()
+    unmapped: tuple[str, ...] = ()
+    valid: bool = True
+
+
+def parse_allowed_tools(value: object) -> AllowedTools:
+    """Normalize a frontmatter ``allowed-tools`` value.
+
+    Accepts a string (names separated by commas and/or whitespace) or a
+    list of strings. Each entry may carry a Claude Code argument pattern
+    (``Bash(git log:*)``), which is dropped; Claude Code tool names map
+    to uag tools (``CLAUDE_CODE_TOOL_ALIASES``); other names are kept as
+    uag tool names. Order is kept and duplicates removed. Anything else
+    (a number, a mapping, a list with non-strings) is ``valid=False``.
+    """
+    if value is None:
+        return AllowedTools()
+    if isinstance(value, str):
+        items = [value]
+    elif isinstance(value, (list, tuple)) and all(isinstance(v, str) for v in value):
+        items = list(value)
+    else:
+        return AllowedTools(valid=False)
+    names: list[str] = []
+    unmapped: list[str] = []
+    for item in items:
+        for token in _ALLOWED_TOOL_TOKEN.findall(item):
+            base = token.split("(", 1)[0].strip()
+            if not base:
+                continue
+            if base in CLAUDE_CODE_TOOLS_WITHOUT_EQUIVALENT:
+                if base not in unmapped:
+                    unmapped.append(base)
+                continue
+            name = CLAUDE_CODE_TOOL_ALIASES.get(base, base)
+            if name not in names:
+                names.append(name)
+    return AllowedTools(tuple(names), tuple(unmapped), True)
+
+
+def format_allowed_tools(value: object) -> str:
+    """``allowed-tools`` as written in a ``[SKILL]`` header (declared form).
+
+    A list is joined with ", " so the header never carries a Python
+    list repr; :func:`parse_allowed_tools` reads it back the same way.
+    """
+    if isinstance(value, (list, tuple)):
+        return ", ".join(str(v) for v in value)
+    return str(value)
+
+
 def validate_skill_frontmatter(
     skill_dir: str, frontmatter: dict[str, Any], strict: bool = False
 ) -> tuple[bool, list[str], list[str]]:
@@ -495,14 +587,21 @@ def validate_skill_frontmatter(
                     )
                     break
 
-    # allowed-tools (optional)
-    allowed = frontmatter.get("allowed-tools")
-    if allowed is not None and not isinstance(allowed, str):
+    # allowed-tools (optional): a string or a list of strings.
+    allowed = parse_allowed_tools(frontmatter.get("allowed-tools"))
+    if not allowed.valid:
         errors.append(
             _(
                 "err.fm_allowed_tools_type",
-                default="frontmatter.allowed-tools must be a string if provided",
+                default="frontmatter.allowed-tools must be a string or a list of strings if provided",
             )
+        )
+    elif allowed.unmapped:
+        warnings.append(
+            _(
+                "warn.fm_allowed_tools_unmapped",
+                default="frontmatter.allowed-tools: {names} have no uag equivalent and are ignored",
+            ).format(names=", ".join(allowed.unmapped))
         )
 
     ok = len(errors) == 0 and (not strict or len(warnings) == 0)

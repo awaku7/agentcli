@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import sys
 from typing import Any, Callable
 
@@ -263,10 +262,19 @@ def _canonical_skill_path(path: object) -> str:
 
 
 def _skill_key(name: object, path: object) -> str:
-    """Skill identity: frontmatter name first, then the directory path."""
+    """Skill identity: the canonical directory path, else the name.
+
+    Skills are discovered across several roots (``~/.uag/skills``,
+    ``~/.claude/skills``, ``./skills``, plugins), so two different skills
+    often share a frontmatter name. Keying by the directory keeps their
+    pins and hooks apart; the name is only the display label and the key
+    of a registration that has no path.
+    """
+    if isinstance(path, str) and path.strip():
+        return _canonical_skill_path(path)
     if isinstance(name, str) and name.strip():
         return name.strip()
-    return _canonical_skill_path(path) or _ANONYMOUS_SKILL_KEY
+    return _ANONYMOUS_SKILL_KEY
 
 
 def _sync_pinned_union() -> None:
@@ -278,13 +286,19 @@ def _sync_pinned_union() -> None:
 
 
 def _parse_allowed_tools(allowed_tools: object) -> list[str]:
-    if not isinstance(allowed_tools, str):
-        return []
-    names: list[str] = []
-    for name in re.split(r"[\s,]+", allowed_tools.strip()):
-        if name and name not in _MANAGEMENT_TOOLS:
-            names.append(name)
-    return names
+    """uag tool names an ``allowed-tools`` value pins (string or list).
+
+    Claude Code names are mapped and argument patterns dropped by
+    :func:`agent_skills_shared.parse_allowed_tools`; the skill-management
+    tools are never pinned by a skill.
+    """
+    from .agent_skills_shared import parse_allowed_tools
+
+    return [
+        name
+        for name in parse_allowed_tools(allowed_tools).names
+        if name not in _MANAGEMENT_TOOLS
+    ]
 
 
 def _release_record_pins(record: dict[str, Any]) -> list[str]:
@@ -342,7 +356,8 @@ def unpin_skill_tools(
 ) -> list[str]:
     """Release tool pins created for one skill, or for the owner's skills.
 
-    With *skill_key*, only that skill's pins are released (tools
+    With *skill_key* (a record key, a skill path, or a name that
+    identifies one active skill), only that skill's pins are released (tools
     another active skill also pins stay pinned — including skills of
     other owners) and only its hooks are unregistered. Without it,
     every skill of the owner is released (the historical clear-all,
@@ -362,10 +377,15 @@ def unpin_skill_tools(
 
     record = _ACTIVE_SKILLS.pop((owner_key, skill_key), None)
     if record is None:
-        return []
+        # Not a key: accept a skill path or a name that identifies exactly
+        # one active skill (an ambiguous name releases nothing).
+        found = _find_skill_record(skill_key, owner_key)
+        if found is None:
+            return []
+        record = _ACTIVE_SKILLS.pop((owner_key, found["key"]))
     released = _release_record_pins(record)
     if record.get("hooks"):
-        _unregister_engine_skill_hooks(skill_key, owner=owner_key)
+        _unregister_engine_skill_hooks(record["key"], owner=owner_key)
     return released
 
 
@@ -582,10 +602,11 @@ def is_skill_runtime_active(*, name: object = None, path: object = None) -> bool
     a skill can (and must) be activated again explicitly.
     """
     owner = _current_owner()
-    for candidate in (name, path):
-        if isinstance(candidate, str) and candidate.strip():
-            if _find_skill_record(candidate.strip(), owner) is not None:
-                return True
+    # The path identifies the skill; a name alone is used only without one.
+    if isinstance(path, str) and path.strip():
+        return _find_record_by_path(path.strip(), owner) is not None
+    if isinstance(name, str) and name.strip():
+        return _find_skill_record(name.strip(), owner) is not None
     return False
 
 
@@ -1208,21 +1229,52 @@ def _same_path(a: str, b: str) -> bool:
         return False
 
 
-def _find_skill_record(skill: str, owner: str) -> dict[str, Any] | None:
-    """Resolve a skill name/path string to the owner's active record."""
+def _records_named(skill: str, owner: str) -> list[dict[str, Any]]:
+    return [
+        candidate
+        for candidate in _ACTIVE_SKILLS.values()
+        if candidate["owner"] == owner
+        and candidate["name"]
+        and candidate["name"] == skill
+    ]
+
+
+def _skill_name_is_ambiguous(skill: str, owner: str) -> bool:
+    """True when *skill* names more than one active skill (and no path)."""
     if not skill:
-        return None
+        return False
+    if _find_record_by_path(skill, owner) is not None:
+        return False
+    return len(_records_named(skill, owner)) > 1
+
+
+def _find_record_by_path(skill: str, owner: str) -> dict[str, Any] | None:
     record = _ACTIVE_SKILLS.get((owner, skill))
     if record is not None:
         return record
     for candidate in _ACTIVE_SKILLS.values():
         if candidate["owner"] != owner:
             continue
-        if candidate["name"] and candidate["name"] == skill:
-            return candidate
         if candidate["path"] and _same_path(candidate["path"], skill):
             return candidate
     return None
+
+
+def _find_skill_record(skill: str, owner: str) -> dict[str, Any] | None:
+    """Resolve a skill path or name to the owner's active record.
+
+    A path (or exact key) wins. A name resolves only when exactly one
+    active skill carries it; two same-named skills from different
+    directories are ambiguous and resolve to None rather than to an
+    arbitrary one of them.
+    """
+    if not skill:
+        return None
+    record = _find_record_by_path(skill, owner)
+    if record is not None:
+        return record
+    named = _records_named(skill, owner)
+    return named[0] if len(named) == 1 else None
 
 
 def _message_matches_skill(
@@ -1230,10 +1282,13 @@ def _message_matches_skill(
 ) -> bool:
     msg_name, msg_path = _parse_skill_header(content)
     if record is not None:
+        # The path decides when both sides have one: a same-named skill
+        # from another directory is a different skill.
+        if record["path"] and msg_path:
+            return _same_path(msg_path, record["path"])
         if record["name"] and msg_name and msg_name == record["name"]:
             return True
-        if record["path"] and msg_path and _same_path(msg_path, record["path"]):
-            return True
+        return False
     if raw:
         if msg_name and msg_name == raw:
             return True
@@ -1302,6 +1357,23 @@ def make_finish_skill_handler(
 
         if isinstance(skill, str) and skill.strip():
             target = skill.strip()
+            if _skill_name_is_ambiguous(target, _current_owner()):
+                paths = sorted(
+                    record["path"]
+                    for record in _records_named(target, _current_owner())
+                )
+                return json.dumps(
+                    {
+                        "status": "error",
+                        "message": _(
+                            "skill.err.ambiguous_name",
+                            default="Several active skills are named {name}; pass the skill directory path instead: {paths}",
+                            name=target,
+                            paths=", ".join(paths),
+                        ),
+                    },
+                    ensure_ascii=False,
+                )
             removed = _clear_skill_messages(messages_ref, skill=target)
             record = _find_skill_record(target, _current_owner())
             unpin_skill_tools(record["key"] if record is not None else target)

@@ -3,7 +3,7 @@
     "err.abs_path_not_allowed": "غير مسموح بالمسارات المطلقة",
     "err.dotdot_not_allowed": "\"..\" غير مسموح به في المسار النسبي",
     "err.file_too_large": "الملف كبير جدًا بحيث لا يمكن قراءته بأمان: {path} (>{max_bytes} بايت)",
-    "err.fm_allowed_tools_type": "يجب أن تكون أدوات frontmatter.allowed سلسلة إذا تم توفيرها",
+    "err.fm_allowed_tools_type": "يجب أن يكون frontmatter.allowed-tools، إن وُجد، سلسلة نصية أو قائمة من السلاسل النصية",
     "err.fm_compat_empty": "يجب أن يكون frontmatter.compatibility غير فارغ إذا تم توفيره",
     "err.fm_compat_too_long": "يجب أن يكون حجم frontmatter.compatibility <= {max_len} من الأحرف",
     "err.fm_compat_type": "يجب أن يكون frontmatter.compatibility عبارة عن سلسلة إذا تم توفيرها",
@@ -26,13 +26,14 @@
     "err.path_traversal": "تم اكتشاف اجتياز المسار: يفلت المسار الذي تم حله من Skill_dir",
     "err.relpath_points_to_root": "يجب أن يشير المسار النسبي إلى ملف، وليس إلى جذر المهارة",
     "err.relpath_required": "يجب أن يكونأقارب_المسار عبارة عن سلسلة غير فارغة",
-    "err.skill_md_not_found": "لم يتم العثور على {filename}: {path}"
+    "err.skill_md_not_found": "لم يتم العثور على {filename}: {path}",
+    "warn.fm_allowed_tools_unmapped": "frontmatter.allowed-tools: لا مقابل في uag لـ {names}، وسيتم تجاهلها"
   },
   "bn": {
     "err.abs_path_not_allowed": "পরম পাথ অনুমোদিত নয়",
     "err.dotdot_not_allowed": "আপেক্ষিক_পথে '..' অনুমোদিত নয়",
     "err.file_too_large": "নিরাপদে পড়ার জন্য ফাইলটি খুব বড়: {path} (>{max_bytes} বাইট)",
-    "err.fm_allowed_tools_type": "frontmatter.allowed-tools প্রদান করা হলে অবশ্যই একটি স্ট্রিং হতে হবে",
+    "err.fm_allowed_tools_type": "frontmatter.allowed-tools দেওয়া হলে তা অবশ্যই একটি স্ট্রিং বা স্ট্রিংয়ের তালিকা হতে হবে",
     "err.fm_compat_empty": "frontmatter.compatibility প্রদান করা হলে অ-খালি হতে হবে",
     "err.fm_compat_too_long": "frontmatter.compatibility অবশ্যই <= {max_len} অক্ষর হতে হবে",
     "err.fm_compat_type": "frontmatter.compatibility প্রদান করা হলে অবশ্যই একটি স্ট্রিং হতে হবে",
@@ -55,13 +56,14 @@
     "err.path_traversal": "পাথ ট্রাভার্সাল সনাক্ত করা হয়েছে: সমাধান করা পাথ এস্কেপ দক্ষতা_ডির",
     "err.relpath_points_to_root": "সম্পর্কিত_পথ একটি ফাইল নির্দেশ করতে হবে, দক্ষতা রুট নয়",
     "err.relpath_required": "আপেক্ষিক_পথ একটি অ-খালি স্ট্রিং হতে হবে",
-    "err.skill_md_not_found": "{filename} পাওয়া যায়নি: {path}"
+    "err.skill_md_not_found": "{filename} পাওয়া যায়নি: {path}",
+    "warn.fm_allowed_tools_unmapped": "frontmatter.allowed-tools: {names}-এর uag-এ কোনো সমতুল্য নেই এবং উপেক্ষা করা হবে"
   },
   "cs": {
     "err.abs_path_not_allowed": "Absolutní cesty nejsou povoleny",
     "err.dotdot_not_allowed": "'..' není v relative_path povoleno",
     "err.file_too_large": "Soubor je příliš velký pro bezpečné čtení: {path} (>{max_bytes} bajtů)",
-    "err.fm_allowed_tools_type": "frontmatter.allowed-tools musí být řetězec, pokud je zadán",
+    "err.fm_allowed_tools_type": "frontmatter.allowed-tools musí být, pokud je uvedeno, řetězec nebo seznam řetězců",
     "err.fm_compat_empty": "frontmatter.compatibility nesmí být prázdné, pokud je zadáno",
     "err.fm_compat_too_long": "frontmatter.compatibility musí mít nejvýše {max_len} znaků",
     "err.fm_compat_type": "frontmatter.compatibility musí být řetězec, pokud je zadán",
@@ -84,13 +86,14 @@
     "err.path_traversal": "Detekován path traversal: vyřešená cesta opouští skill_dir",
     "err.relpath_points_to_root": "relative_path musí odkazovat na soubor, ne na kořen skillu",
     "err.relpath_required": "relative_path musí být neprázdný řetězec",
-    "err.skill_md_not_found": "{filename} nebyl nalezen: {path}"
+    "err.skill_md_not_found": "{filename} nebyl nalezen: {path}",
+    "warn.fm_allowed_tools_unmapped": "frontmatter.allowed-tools: {names} nemají v uag obdobu a budou ignorovány"
   },
   "da": {
     "err.abs_path_not_allowed": "absolutte stier er ikke tilladt",
     "err.dotdot_not_allowed": "'..' er ikke tilladt i relative_path",
     "err.file_too_large": "Filen er for stor til at kunne læses sikkert: {path} (>{max_bytes} byte)",
-    "err.fm_allowed_tools_type": "frontmatter.allowed-tools skal være en streng, hvis den angives",
+    "err.fm_allowed_tools_type": "frontmatter.allowed-tools skal, hvis angivet, være en streng eller en liste af strenge",
     "err.fm_compat_empty": "frontmatter.compatibility må ikke være tom, hvis den angives",
     "err.fm_compat_too_long": "frontmatter.compatibility skal være <= {max_len} tegn",
     "err.fm_compat_type": "frontmatter.compatibility skal være en streng, hvis den angives",
@@ -113,13 +116,14 @@
     "err.path_traversal": "path traversal registreret: den opløste sti går uden for skill_dir",
     "err.relpath_points_to_root": "relative_path skal pege på en fil, ikke på skill-roden",
     "err.relpath_required": "relative_path skal være en ikke-tom streng",
-    "err.skill_md_not_found": "{filename} blev ikke fundet: {path}"
+    "err.skill_md_not_found": "{filename} blev ikke fundet: {path}",
+    "warn.fm_allowed_tools_unmapped": "frontmatter.allowed-tools: {names} har ingen tilsvarende i uag og ignoreres"
   },
   "de": {
     "err.abs_path_not_allowed": "absolute Pfade sind nicht erlaubt",
     "err.dotdot_not_allowed": "'..' ist in relative_path nicht erlaubt",
     "err.file_too_large": "Datei zu groß, um sicher gelesen zu werden: {path} (>{max_bytes} Bytes)",
-    "err.fm_allowed_tools_type": "frontmatter.allowed-tools muss, sofern angegeben, eine Zeichenfolge sein",
+    "err.fm_allowed_tools_type": "frontmatter.allowed-tools muss, sofern angegeben, eine Zeichenfolge oder eine Liste von Zeichenfolgen sein",
     "err.fm_compat_empty": "frontmatter.compatibility muss, sofern angegeben, nicht leer sein",
     "err.fm_compat_too_long": "frontmatter.compatibility darf höchstens {max_len} Zeichen lang sein",
     "err.fm_compat_type": "frontmatter.compatibility muss, sofern angegeben, eine Zeichenfolge sein",
@@ -142,13 +146,14 @@
     "err.path_traversal": "Pfadtraversierung erkannt: Aufgelöster Pfad verlässt skill_dir",
     "err.relpath_points_to_root": "relative_path muss auf eine Datei verweisen, nicht auf das Skill-Stammverzeichnis",
     "err.relpath_required": "relative_path muss eine nicht leere Zeichenfolge sein",
-    "err.skill_md_not_found": "{filename} nicht gefunden: {path}"
+    "err.skill_md_not_found": "{filename} nicht gefunden: {path}",
+    "warn.fm_allowed_tools_unmapped": "frontmatter.allowed-tools: {names} haben in uag keine Entsprechung und werden ignoriert"
   },
   "el": {
     "err.abs_path_not_allowed": "δεν επιτρέπονται απόλυτες διαδρομές",
     "err.dotdot_not_allowed": "Το '..' δεν επιτρέπεται στο relative_path",
     "err.file_too_large": "Το αρχείο είναι πολύ μεγάλο για ασφαλή ανάγνωση: {path} (>{max_bytes} byte)",
-    "err.fm_allowed_tools_type": "Τα frontmatter.allowed-tools πρέπει να είναι συμβολοσειρά, εάν παρέχονται",
+    "err.fm_allowed_tools_type": "Το frontmatter.allowed-tools, αν δοθεί, πρέπει να είναι συμβολοσειρά ή λίστα συμβολοσειρών",
     "err.fm_compat_empty": "Το frontmatter.compatibility δεν πρέπει να είναι κενό εάν παρέχεται",
     "err.fm_compat_too_long": "Το frontmatter.compatibility πρέπει να είναι <= {max_len} χαρακτήρες",
     "err.fm_compat_type": "Το frontmatter.compatibility πρέπει να είναι συμβολοσειρά εάν παρέχεται",
@@ -171,13 +176,14 @@
     "err.path_traversal": "Εντοπίστηκε διέλευση διαδρομής: επιλυμένη διαδρομή διαφεύγει skill_dir",
     "err.relpath_points_to_root": "Το relative_path πρέπει να δείχνει σε ένα αρχείο, όχι στη ρίζα δεξιοτήτων",
     "err.relpath_required": "relative_path πρέπει να είναι μια μη κενή συμβολοσειρά",
-    "err.skill_md_not_found": "Το {filename} δεν βρέθηκε: {path}"
+    "err.skill_md_not_found": "Το {filename} δεν βρέθηκε: {path}",
+    "warn.fm_allowed_tools_unmapped": "frontmatter.allowed-tools: τα {names} δεν έχουν αντίστοιχο στο uag και αγνοούνται"
   },
   "es": {
     "err.abs_path_not_allowed": "No se permiten rutas absolutas",
     "err.dotdot_not_allowed": "'..' no está permitido en relative_path",
     "err.file_too_large": "El archivo es demasiado grande para leerlo de forma segura: {path} (>{max_bytes} bytes)",
-    "err.fm_allowed_tools_type": "frontmatter.allowed-tools debe ser una cadena si se proporciona",
+    "err.fm_allowed_tools_type": "frontmatter.allowed-tools, si se indica, debe ser una cadena o una lista de cadenas",
     "err.fm_compat_empty": "frontmatter.compatibility no debe estar vacío si se proporciona",
     "err.fm_compat_too_long": "frontmatter.compatibility debe tener como máximo {max_len} caracteres",
     "err.fm_compat_type": "frontmatter.compatibility debe ser una cadena si se proporciona",
@@ -200,13 +206,14 @@
     "err.path_traversal": "Se detectó una traversía de ruta: la ruta resuelta sale de skill_dir",
     "err.relpath_points_to_root": "relative_path debe apuntar a un archivo, no a la raíz de la habilidad",
     "err.relpath_required": "relative_path debe ser una cadena no vacía",
-    "err.skill_md_not_found": "No se encontró {filename}: {path}"
+    "err.skill_md_not_found": "No se encontró {filename}: {path}",
+    "warn.fm_allowed_tools_unmapped": "frontmatter.allowed-tools: {names} no tienen equivalente en uag y se ignoran"
   },
   "fa": {
     "err.abs_path_not_allowed": "مسیرهای مطلق مجاز نیستند",
     "err.dotdot_not_allowed": "'..' در relative_path مجاز نیست",
     "err.file_too_large": "فایل برای خواندن ایمن بسیار بزرگ است: {path} (>{max_bytes} بایت)",
-    "err.fm_allowed_tools_type": "frontmatter.allowed-tools در صورت ارائه باید یک رشته باشد",
+    "err.fm_allowed_tools_type": "frontmatter.allowed-tools در صورت ارائه باید یک رشته یا فهرستی از رشته‌ها باشد",
     "err.fm_compat_empty": "در صورت ارائه frontmatter.compatibility باید خالی نباشد",
     "err.fm_compat_too_long": "frontmatter.compatibility باید <= {max_len} کاراکتر باشد",
     "err.fm_compat_type": "frontmatter.compatibility در صورت ارائه باید یک رشته باشد",
@@ -229,13 +236,14 @@
     "err.path_traversal": "پیمایش مسیر شناسایی شد: مسیر حل شده از skill_dir فرار می کند",
     "err.relpath_points_to_root": "relative_path باید به یک فایل اشاره کند نه ریشه مهارت",
     "err.relpath_required": "relative_path باید یک رشته غیر خالی باشد",
-    "err.skill_md_not_found": "{filename} یافت نشد: {path}"
+    "err.skill_md_not_found": "{filename} یافت نشد: {path}",
+    "warn.fm_allowed_tools_unmapped": "frontmatter.allowed-tools: {names} در uag معادلی ندارند و نادیده گرفته می‌شوند"
   },
   "fi": {
     "err.abs_path_not_allowed": "absoluuttiset polut eivät ole sallittuja",
     "err.dotdot_not_allowed": "\"..\" ei ole sallittu relatiivisessa_polussa",
     "err.file_too_large": "Tiedosto on liian suuri turvallisesti luettavaksi: {path} (>{max_bytes} tavua)",
-    "err.fm_allowed_tools_type": "frontmatter.allowed-tools on oltava merkkijono, jos se on annettu",
+    "err.fm_allowed_tools_type": "frontmatter.allowed-tools on oltava, jos se annetaan, merkkijono tai merkkijonojen luettelo",
     "err.fm_compat_empty": "frontmatter.compatibility ei saa olla tyhjä, jos se on annettu",
     "err.fm_compat_too_long": "frontmatter.compatibilityssä on oltava <= {max_len} merkkiä",
     "err.fm_compat_type": "frontmatter.compatibility on merkkijono, jos se on annettu",
@@ -258,13 +266,14 @@
     "err.path_traversal": "polun läpikulku havaittu: ratkaistu polku pakottaa skill_dir",
     "err.relpath_points_to_root": "suhteellisen_polun on osoitettava tiedostoon, ei taidon juureen",
     "err.relpath_required": "suhteellisen_polun on oltava ei-tyhjä merkkijono",
-    "err.skill_md_not_found": "{filename} ei löytynyt: {path}"
+    "err.skill_md_not_found": "{filename} ei löytynyt: {path}",
+    "warn.fm_allowed_tools_unmapped": "frontmatter.allowed-tools: kohteille {names} ei ole vastinetta uagissa, ja ne ohitetaan"
   },
   "fil": {
     "err.abs_path_not_allowed": "Hindi pinapayagan ang mga absolute path",
     "err.dotdot_not_allowed": "Hindi pinapayagan ang '..' sa relative_path",
     "err.file_too_large": "Masyadong malaki ang file para ligtas na basahin: {path} (>{max_bytes} bytes)",
-    "err.fm_allowed_tools_type": "Dapat string ang frontmatter.allowed-tools kung ibinigay",
+    "err.fm_allowed_tools_type": "Kung ibinigay, ang frontmatter.allowed-tools ay dapat na string o listahan ng mga string",
     "err.fm_compat_empty": "Hindi dapat walang laman ang frontmatter.compatibility kung ibinigay",
     "err.fm_compat_too_long": "Dapat <= {max_len} character ang frontmatter.compatibility",
     "err.fm_compat_type": "Dapat string ang frontmatter.compatibility kung ibinigay",
@@ -287,13 +296,14 @@
     "err.path_traversal": "May natukoy na path traversal: lumalabas sa skill_dir ang resolved path",
     "err.relpath_points_to_root": "Dapat tumukoy ang relative_path sa isang file, hindi sa skill root",
     "err.relpath_required": "Dapat hindi-empty na string ang relative_path",
-    "err.skill_md_not_found": "Hindi nakita ang {filename}: {path}"
+    "err.skill_md_not_found": "Hindi nakita ang {filename}: {path}",
+    "warn.fm_allowed_tools_unmapped": "frontmatter.allowed-tools: walang katumbas sa uag ang {names} at hindi papansinin"
   },
   "fr": {
     "err.abs_path_not_allowed": "les chemins absolus ne sont pas autorisés",
     "err.dotdot_not_allowed": "'..' n'est pas autorisé dans relative_path",
     "err.file_too_large": "Fichier trop volumineux pour être lu en toute sécurité : {path} (>{max_bytes} octets)",
-    "err.fm_allowed_tools_type": "frontmatter.allowed-tools doit être une chaîne si elle est fournie",
+    "err.fm_allowed_tools_type": "frontmatter.allowed-tools, s’il est fourni, doit être une chaîne ou une liste de chaînes",
     "err.fm_compat_empty": "frontmatter.compatibility doit être non vide si elle est fournie",
     "err.fm_compat_too_long": "frontmatter.compatibility doit contenir au plus {max_len} caractères",
     "err.fm_compat_type": "frontmatter.compatibility doit être une chaîne si elle est fournie",
@@ -316,13 +326,14 @@
     "err.path_traversal": "Traversée de chemin détectée : le chemin résolu sort de skill_dir",
     "err.relpath_points_to_root": "relative_path doit pointer vers un fichier, et non vers la racine du skill",
     "err.relpath_required": "relative_path doit être une chaîne non vide",
-    "err.skill_md_not_found": "{filename} introuvable : {path}"
+    "err.skill_md_not_found": "{filename} introuvable : {path}",
+    "warn.fm_allowed_tools_unmapped": "frontmatter.allowed-tools : {names} n’ont pas d’équivalent dans uag et sont ignorés"
   },
   "he": {
     "err.abs_path_not_allowed": "נתיבים מוחלטים אינם מותרים",
     "err.dotdot_not_allowed": "'..' אסור ב-relative_path",
     "err.file_too_large": "קובץ גדול מדי לקריאה בטוחה: {path} (>{max_bytes} בתים)",
-    "err.fm_allowed_tools_type": "frontmatter.allowed-tools חייב להיות מחרוזת אם מסופקים",
+    "err.fm_allowed_tools_type": "אם מצוין, frontmatter.allowed-tools חייב להיות מחרוזת או רשימה של מחרוזות",
     "err.fm_compat_empty": "frontmatter.compatibility חייבת להיות לא ריקה אם היא מסופקת",
     "err.fm_compat_too_long": "frontmatter.compatibility חייב להיות <= {max_len} תווים",
     "err.fm_compat_type": "frontmatter.compatibility חייבת להיות מחרוזת אם מסופקת",
@@ -345,13 +356,14 @@
     "err.path_traversal": "זוהתה חציית נתיב: נתיב נפתר נמלט skill_dir",
     "err.relpath_points_to_root": "relative_path חייב להצביע על קובץ, לא על שורש המיומנות",
     "err.relpath_required": "relative_path חייב להיות מחרוזת לא ריקה",
-    "err.skill_md_not_found": "{filename} לא נמצא: {path}"
+    "err.skill_md_not_found": "{filename} לא נמצא: {path}",
+    "warn.fm_allowed_tools_unmapped": "frontmatter.allowed-tools: ל-{names} אין מקבילה ב-uag והם יידלגו"
   },
   "hi": {
     "err.abs_path_not_allowed": "पूर्ण पथों की अनुमति नहीं है",
     "err.dotdot_not_allowed": "relative_path में '..' की अनुमति नहीं है",
     "err.file_too_large": "फ़ाइल सुरक्षित रूप से पढ़ने के लिए बहुत बड़ी है: {path} (>{max_bytes} बाइट)",
-    "err.fm_allowed_tools_type": "यदि दिया गया हो, तो frontmatter.allowed-tools एक स्ट्रिंग होना चाहिए",
+    "err.fm_allowed_tools_type": "यदि दिया गया हो, तो frontmatter.allowed-tools एक स्ट्रिंग या स्ट्रिंग्स की सूची होना चाहिए",
     "err.fm_compat_empty": "यदि दिया गया हो, तो frontmatter.compatibility खाली नहीं होनी चाहिए",
     "err.fm_compat_too_long": "frontmatter.compatibility {max_len} वर्णों से अधिक नहीं होनी चाहिए",
     "err.fm_compat_type": "यदि दिया गया हो, तो frontmatter.compatibility एक स्ट्रिंग होना चाहिए",
@@ -374,13 +386,14 @@
     "err.path_traversal": "पाथ ट्रैवर्सल का पता चला: हल किया गया पथ skill_dir के बाहर निकलता है",
     "err.relpath_points_to_root": "relative_path को किसी फ़ाइल की ओर इंगित करना चाहिए, skill root की ओर नहीं",
     "err.relpath_required": "relative_path एक गैर-रिक्त स्ट्रिंग होनी चाहिए",
-    "err.skill_md_not_found": "{filename} नहीं मिला: {path}"
+    "err.skill_md_not_found": "{filename} नहीं मिला: {path}",
+    "warn.fm_allowed_tools_unmapped": "frontmatter.allowed-tools: {names} का uag में कोई समकक्ष नहीं है और इन्हें अनदेखा किया जाएगा"
   },
   "hu": {
     "err.abs_path_not_allowed": "abszolút utak nem megengedettek",
     "err.dotdot_not_allowed": "A '..' nem engedélyezett a relatív_útvonalban",
     "err.file_too_large": "A fájl túl nagy a biztonságos olvasáshoz: {path} (>{max_bytes} bájt)",
-    "err.fm_allowed_tools_type": "A frontmatter.allowed-tools karakterláncnak kell lennie, ha megadja",
+    "err.fm_allowed_tools_type": "A frontmatter.allowed-tools értéke, ha meg van adva, karakterlánc vagy karakterláncok listája kell legyen",
     "err.fm_compat_empty": "A frontmatter.compatibility mezőnek nem szabad üresnek lennie, ha megadja",
     "err.fm_compat_too_long": "A frontmatter.compatibility legfeljebb {max_len} karakterből állhat",
     "err.fm_compat_type": "A frontmatter.compatibility karakterláncnak kell lennie, ha megadja",
@@ -403,13 +416,14 @@
     "err.path_traversal": "útvonal bejárás észlelve: a megoldott útvonal kikerüli a skill_dir-t",
     "err.relpath_points_to_root": "A relatív_útvonalnak egy fájlra kell mutatnia, nem a készséggyökérre",
     "err.relpath_required": "A relatív_útvonalnak nem üres karakterláncnak kell lennie",
-    "err.skill_md_not_found": "{filename} nem található: {path}"
+    "err.skill_md_not_found": "{filename} nem található: {path}",
+    "warn.fm_allowed_tools_unmapped": "frontmatter.allowed-tools: a(z) {names} elemeknek nincs megfelelője az uag-ban, ezért figyelmen kívül maradnak"
   },
   "id": {
     "err.abs_path_not_allowed": "path absolut tidak diperbolehkan",
     "err.dotdot_not_allowed": "'..' tidak diperbolehkan dalam relative_path",
     "err.file_too_large": "File terlalu besar untuk dibaca dengan aman: {path} (>{max_bytes} byte)",
-    "err.fm_allowed_tools_type": "frontmatter.allowed-tools harus berupa string jika diberikan",
+    "err.fm_allowed_tools_type": "Jika diberikan, frontmatter.allowed-tools harus berupa string atau daftar string",
     "err.fm_compat_empty": "frontmatter.compatibility harus tidak kosong jika diberikan",
     "err.fm_compat_too_long": "frontmatter.compatibility harus <= {max_len} karakter",
     "err.fm_compat_type": "frontmatter.compatibility harus berupa string jika diberikan",
@@ -432,13 +446,14 @@
     "err.path_traversal": "path traversal terdeteksi: path ter-resolve keluar dari skill_dir",
     "err.relpath_points_to_root": "relative_path harus menunjuk ke file, bukan root skill",
     "err.relpath_required": "relative_path harus berupa string non-kosong",
-    "err.skill_md_not_found": "{filename} tidak ditemukan: {path}"
+    "err.skill_md_not_found": "{filename} tidak ditemukan: {path}",
+    "warn.fm_allowed_tools_unmapped": "frontmatter.allowed-tools: {names} tidak memiliki padanan di uag dan diabaikan"
   },
   "it": {
     "err.abs_path_not_allowed": "i percorsi assoluti non sono consentiti",
     "err.dotdot_not_allowed": "'..' non è consentito in relative_path",
     "err.file_too_large": "File troppo grande per essere letto in sicurezza: {path} (>{max_bytes} byte)",
-    "err.fm_allowed_tools_type": "frontmatter.allowed-tools deve essere una stringa, se fornita",
+    "err.fm_allowed_tools_type": "frontmatter.allowed-tools, se indicato, deve essere una stringa o un elenco di stringhe",
     "err.fm_compat_empty": "frontmatter.compatibility deve essere non vuota, se fornita",
     "err.fm_compat_too_long": "frontmatter.compatibility deve contenere al massimo {max_len} caratteri",
     "err.fm_compat_type": "frontmatter.compatibility deve essere una stringa, se fornita",
@@ -461,13 +476,14 @@
     "err.path_traversal": "Rilevato path traversal: il percorso risolto esce da skill_dir",
     "err.relpath_points_to_root": "relative_path deve puntare a un file, non alla radice dello skill",
     "err.relpath_required": "relative_path deve essere una stringa non vuota",
-    "err.skill_md_not_found": "{filename} non trovato: {path}"
+    "err.skill_md_not_found": "{filename} non trovato: {path}",
+    "warn.fm_allowed_tools_unmapped": "frontmatter.allowed-tools: {names} non hanno un equivalente in uag e vengono ignorati"
   },
   "ja": {
     "err.abs_path_not_allowed": "絶対パスは許可されません",
     "err.dotdot_not_allowed": "relative_path に '..' は使えません",
     "err.file_too_large": "安全に読み取れないサイズです: {path} (>{max_bytes} bytes)",
-    "err.fm_allowed_tools_type": "frontmatter.allowed-tools は指定する場合、文字列である必要があります",
+    "err.fm_allowed_tools_type": "frontmatter.allowed-tools は指定する場合、文字列か文字列のリストである必要があります",
     "err.fm_compat_empty": "frontmatter.compatibility は指定する場合、空にできません",
     "err.fm_compat_too_long": "frontmatter.compatibility は {max_len} 文字以内である必要があります",
     "err.fm_compat_type": "frontmatter.compatibility は指定する場合、文字列である必要があります",
@@ -490,13 +506,14 @@
     "err.path_traversal": "パストラバーサルを検出しました: 解決後のパスが skill_dir を越えています",
     "err.relpath_points_to_root": "relative_path はスキルのルートではなくファイルを指す必要があります",
     "err.relpath_required": "relative_path は空でない文字列である必要があります",
-    "err.skill_md_not_found": "{filename} が見つかりません: {path}"
+    "err.skill_md_not_found": "{filename} が見つかりません: {path}",
+    "warn.fm_allowed_tools_unmapped": "frontmatter.allowed-tools: {names} には uag で対応するツールがないため、無視します"
   },
   "ko": {
     "err.abs_path_not_allowed": "절대 경로는 허용되지 않습니다",
     "err.dotdot_not_allowed": "상대 경로에는 '..'를 사용할 수 없습니다",
     "err.file_too_large": "파일이 너무 커서 안전하게 읽을 수 없습니다: {path} (>{max_bytes}바이트)",
-    "err.fm_allowed_tools_type": "frontmatter.allowed-tools는 제공할 경우 문자열이어야 합니다",
+    "err.fm_allowed_tools_type": "frontmatter.allowed-tools를 지정하는 경우 문자열 또는 문자열 목록이어야 합니다",
     "err.fm_compat_empty": "frontmatter.compatibility는 제공할 경우 비어 있으면 안 됩니다",
     "err.fm_compat_too_long": "frontmatter.compatibility는 {max_len}자 이하여야 합니다",
     "err.fm_compat_type": "frontmatter.compatibility는 제공할 경우 문자열이어야 합니다",
@@ -519,13 +536,14 @@
     "err.path_traversal": "경로 순회가 감지되었습니다: 확인된 경로가 skill_dir를 벗어납니다",
     "err.relpath_points_to_root": "relative_path는 스킬 루트가 아니라 파일을 가리켜야 합니다",
     "err.relpath_required": "relative_path는 비어 있지 않은 문자열이어야 합니다",
-    "err.skill_md_not_found": "{filename}을 찾을 수 없습니다: {path}"
+    "err.skill_md_not_found": "{filename}을 찾을 수 없습니다: {path}",
+    "warn.fm_allowed_tools_unmapped": "frontmatter.allowed-tools: {names}에 해당하는 uag 도구가 없어 무시됩니다"
   },
   "mn": {
     "err.abs_path_not_allowed": "үнэмлэхүй замыг зөвшөөрөхгүй",
     "err.dotdot_not_allowed": "'..'-г харьцангуй_замд зөвшөөрөхгүй",
     "err.file_too_large": "Аюулгүй уншихад хэт том файл: {path} (>{max_bytes} байт)",
-    "err.fm_allowed_tools_type": "frontmatter.allowed-tools нь заасан бол мөр байх ёстой",
+    "err.fm_allowed_tools_type": "frontmatter.allowed-tools-ийг заасан бол мөр эсвэл мөрүүдийн жагсаалт байх ёстой",
     "err.fm_compat_empty": "frontmatter.compatibility заасан бол хоосон биш байх ёстой",
     "err.fm_compat_too_long": "frontmatter.compatibility нь <= {max_len} тэмдэгт байх ёстой",
     "err.fm_compat_type": "frontmatter.compatibility заасан бол тэмдэгт мөр байх ёстой",
@@ -548,13 +566,14 @@
     "err.path_traversal": "зам хөндлөн гарах нь илэрсэн: шийдвэрлэсэн зам зугтах skill_dir",
     "err.relpath_points_to_root": "харьцангуй_зам нь ур чадварын үндэс биш харин файл руу заах ёстой",
     "err.relpath_required": "харьцангуй_зам нь хоосон биш мөр байх ёстой",
-    "err.skill_md_not_found": "{filename} олдсонгүй: {path}"
+    "err.skill_md_not_found": "{filename} олдсонгүй: {path}",
+    "warn.fm_allowed_tools_unmapped": "frontmatter.allowed-tools: {names}-д uag-д тохирох зүйл байхгүй тул үл тооно"
   },
   "mr": {
     "err.abs_path_not_allowed": "परिपूर्ण मार्गांना परवानगी नाही",
     "err.dotdot_not_allowed": "सापेक्ष_पथ मध्ये '..' ला अनुमती नाही",
     "err.file_too_large": "सुरक्षितपणे वाचण्यासाठी फाइल खूप मोठी आहे: {path} (>{max_bytes} बाइट)",
-    "err.fm_allowed_tools_type": "frontmatter.allowed-tools प्रदान केल्यास एक स्ट्रिंग असणे आवश्यक आहे",
+    "err.fm_allowed_tools_type": "दिलेले असल्यास frontmatter.allowed-tools ही स्ट्रिंग किंवा स्ट्रिंग्सची सूची असावी",
     "err.fm_compat_empty": "frontmatter.compatibility प्रदान केल्यास रिक्त नसणे आवश्यक आहे",
     "err.fm_compat_too_long": "frontmatter.compatibility <= {max_len} वर्णांची असणे आवश्यक आहे",
     "err.fm_compat_type": "frontmatter.compatibility प्रदान केल्यास स्ट्रिंग असणे आवश्यक आहे",
@@ -577,13 +596,14 @@
     "err.path_traversal": "पाथ ट्रॅव्हर्सल आढळले: निराकरण केलेला मार्ग स्किल_डिर",
     "err.relpath_points_to_root": "नातेवाईक_पाथने फाइलकडे निर्देश करणे आवश्यक आहे, कौशल्य रूट नाही",
     "err.relpath_required": "सापेक्ष_पाथ एक नॉन-रिक्त स्ट्रिंग असणे आवश्यक आहे",
-    "err.skill_md_not_found": "{filename} आढळले नाही: {path}"
+    "err.skill_md_not_found": "{filename} आढळले नाही: {path}",
+    "warn.fm_allowed_tools_unmapped": "frontmatter.allowed-tools: {names} ला uag मध्ये समकक्ष नाही आणि त्यांकडे दुर्लक्ष केले जाते"
   },
   "ms": {
     "err.abs_path_not_allowed": "Laluan mutlak tidak dibenarkan",
     "err.dotdot_not_allowed": "'..' tidak dibenarkan dalam relative_path",
     "err.file_too_large": "Fail terlalu besar untuk dibaca dengan selamat: {path} (>{max_bytes} bait)",
-    "err.fm_allowed_tools_type": "frontmatter.allowed-tools mesti berupa rentetan jika diberikan",
+    "err.fm_allowed_tools_type": "Jika diberikan, frontmatter.allowed-tools mestilah rentetan atau senarai rentetan",
     "err.fm_compat_empty": "frontmatter.compatibility tidak boleh kosong jika diberikan",
     "err.fm_compat_too_long": "frontmatter.compatibility mesti <= {max_len} aksara",
     "err.fm_compat_type": "frontmatter.compatibility mesti berupa rentetan jika diberikan",
@@ -606,13 +626,14 @@
     "err.path_traversal": "Path traversal dikesan: laluan yang diselesaikan keluar daripada skill_dir",
     "err.relpath_points_to_root": "relative_path mesti menunjuk kepada fail, bukan akar skill",
     "err.relpath_required": "relative_path mesti berupa rentetan yang tidak kosong",
-    "err.skill_md_not_found": "{filename} tidak ditemui: {path}"
+    "err.skill_md_not_found": "{filename} tidak ditemui: {path}",
+    "warn.fm_allowed_tools_unmapped": "frontmatter.allowed-tools: {names} tiada padanan dalam uag dan diabaikan"
   },
   "nb": {
     "err.abs_path_not_allowed": "absolutte stier er ikke tillatt",
     "err.dotdot_not_allowed": "'..' er ikke tillatt i relative_path",
     "err.file_too_large": "Filen er for stor til å leses trygt: {path} (>{max_bytes} byte)",
-    "err.fm_allowed_tools_type": "frontmatter.allowed-tools må være en streng hvis den er angitt",
+    "err.fm_allowed_tools_type": "frontmatter.allowed-tools må, hvis oppgitt, være en streng eller en liste med strenger",
     "err.fm_compat_empty": "frontmatter.compatibility må ikke være tom hvis den er angitt",
     "err.fm_compat_too_long": "frontmatter.compatibility må være på høyst {max_len} tegn",
     "err.fm_compat_type": "frontmatter.compatibility må være en streng hvis den er angitt",
@@ -635,13 +656,14 @@
     "err.path_traversal": "Oppdaget path traversal: den løste stien går utenfor skill_dir",
     "err.relpath_points_to_root": "relative_path må peke til en fil, ikke til skill-roten",
     "err.relpath_required": "relative_path må være en ikke-tom streng",
-    "err.skill_md_not_found": "{filename} ble ikke funnet: {path}"
+    "err.skill_md_not_found": "{filename} ble ikke funnet: {path}",
+    "warn.fm_allowed_tools_unmapped": "frontmatter.allowed-tools: {names} har ingen motsvarighet i uag og ignoreres"
   },
   "nl": {
     "err.abs_path_not_allowed": "absolute paden zijn niet toegestaan",
     "err.dotdot_not_allowed": "'..' is niet toegestaan in relatief_pad",
     "err.file_too_large": "Bestand te groot om veilig te lezen: {path} (>{max_bytes} bytes)",
-    "err.fm_allowed_tools_type": "frontmatter.allowed-tools moet een tekenreeks zijn, indien opgegeven",
+    "err.fm_allowed_tools_type": "frontmatter.allowed-tools moet, indien opgegeven, een string of een lijst van strings zijn",
     "err.fm_compat_empty": "frontmatter.compatibility mag niet leeg zijn, indien aanwezig",
     "err.fm_compat_too_long": "frontmatter.compatibiliteit moet <= {max_len} tekens zijn",
     "err.fm_compat_type": "frontmatter.compatibility moet een tekenreeks zijn, indien opgegeven",
@@ -664,13 +686,14 @@
     "err.path_traversal": "padtraversal gedetecteerd: opgelost pad ontsnapt aan skill_dir",
     "err.relpath_points_to_root": "relatief_pad moet naar een bestand verwijzen, niet naar de root van de vaardigheid",
     "err.relpath_required": "relatief_pad moet een niet-lege tekenreeks zijn",
-    "err.skill_md_not_found": "{filename} niet gevonden: {path}"
+    "err.skill_md_not_found": "{filename} niet gevonden: {path}",
+    "warn.fm_allowed_tools_unmapped": "frontmatter.allowed-tools: {names} hebben geen tegenhanger in uag en worden genegeerd"
   },
   "nn": {
     "err.abs_path_not_allowed": "Absolutte stiar er ikkje tillatne",
     "err.dotdot_not_allowed": "'..' er ikkje tillate i relative_path",
     "err.file_too_large": "Fila er for stor til å lesast trygt: {path} (>{max_bytes} byte)",
-    "err.fm_allowed_tools_type": "frontmatter.allowed-tools må vere ein streng dersom feltet er oppgitt",
+    "err.fm_allowed_tools_type": "frontmatter.allowed-tools må, viss oppgjeve, vere ein streng eller ei liste med strengar",
     "err.fm_compat_empty": "frontmatter.compatibility kan ikkje vere tom dersom feltet er oppgitt",
     "err.fm_compat_too_long": "frontmatter.compatibility må vere <= {max_len} teikn",
     "err.fm_compat_type": "frontmatter.compatibility må vere ein streng dersom feltet er oppgitt",
@@ -693,13 +716,14 @@
     "err.path_traversal": "Path traversal oppdaga: den oppløyste stien går utanfor skill_dir",
     "err.relpath_points_to_root": "relative_path må peike på ei fil, ikkje på skill-rota",
     "err.relpath_required": "relative_path må vere ein ikkje-tom streng",
-    "err.skill_md_not_found": "{filename} vart ikkje funnen: {path}"
+    "err.skill_md_not_found": "{filename} vart ikkje funnen: {path}",
+    "warn.fm_allowed_tools_unmapped": "frontmatter.allowed-tools: {names} har ingen motsvar i uag og vert ignorerte"
   },
   "pl": {
     "err.abs_path_not_allowed": "ścieżki bezwzględne są niedozwolone",
     "err.dotdot_not_allowed": "„..” nie jest dozwolone w ścieżce względnej",
     "err.file_too_large": "Plik jest zbyt duży, aby można go było bezpiecznie odczytać: {path} (>{max_bytes} bajtów)",
-    "err.fm_allowed_tools_type": "frontmatter.allowed-tools musi być ciągiem znaków, jeśli został podany",
+    "err.fm_allowed_tools_type": "frontmatter.allowed-tools, jeśli podano, musi być ciągiem znaków lub listą ciągów znaków",
     "err.fm_compat_empty": "frontmatter.compatibility nie może być pusty, jeśli został podany",
     "err.fm_compat_too_long": "frontmatter.compatibility musi mieć <= {max_len} znaków",
     "err.fm_compat_type": "frontmatter.compatibility musi być ciągiem znaków, jeśli został podany",
@@ -722,13 +746,14 @@
     "err.path_traversal": "Wykryto przejście ścieżki: rozwiązana ścieżka ucieka z katalogu umiejętności",
     "err.relpath_points_to_root": "ścieżka_względna musi wskazywać plik, a nie katalog główny umiejętności",
     "err.relpath_required": "ścieżka_względna musi być niepustym ciągiem",
-    "err.skill_md_not_found": "{filename} nie znaleziono: {path}"
+    "err.skill_md_not_found": "{filename} nie znaleziono: {path}",
+    "warn.fm_allowed_tools_unmapped": "frontmatter.allowed-tools: {names} nie mają odpowiednika w uag i są pomijane"
   },
   "pt": {
     "err.abs_path_not_allowed": "caminhos absolutos não são permitidos",
     "err.dotdot_not_allowed": "'..' não é permitido em relative_path",
     "err.file_too_large": "Arquivo grande demais para ser lido com segurança: {path} (>{max_bytes} bytes)",
-    "err.fm_allowed_tools_type": "frontmatter.allowed-tools deve ser uma string, se fornecido",
+    "err.fm_allowed_tools_type": "frontmatter.allowed-tools, se indicado, tem de ser uma cadeia ou uma lista de cadeias",
     "err.fm_compat_empty": "frontmatter.compatibility não deve estar vazio, se fornecido",
     "err.fm_compat_too_long": "frontmatter.compatibility deve ter no máximo {max_len} caracteres",
     "err.fm_compat_type": "frontmatter.compatibility deve ser uma string, se fornecido",
@@ -751,13 +776,14 @@
     "err.path_traversal": "Travessia de caminho detectada: o caminho resolvido sai de skill_dir",
     "err.relpath_points_to_root": "relative_path deve apontar para um arquivo, não para a raiz da habilidade",
     "err.relpath_required": "relative_path deve ser uma string não vazia",
-    "err.skill_md_not_found": "{filename} não encontrado: {path}"
+    "err.skill_md_not_found": "{filename} não encontrado: {path}",
+    "warn.fm_allowed_tools_unmapped": "frontmatter.allowed-tools: {names} não têm equivalente no uag e são ignorados"
   },
   "pt_BR": {
     "err.abs_path_not_allowed": "caminhos absolutos não são permitidos",
     "err.dotdot_not_allowed": "'..' não é permitido em relative_path",
     "err.file_too_large": "Arquivo grande demais para ser lido com segurança: {path} (>{max_bytes} bytes)",
-    "err.fm_allowed_tools_type": "frontmatter.allowed-tools deve ser uma string, se fornecido",
+    "err.fm_allowed_tools_type": "frontmatter.allowed-tools, se informado, deve ser uma string ou uma lista de strings",
     "err.fm_compat_empty": "frontmatter.compatibility não deve estar vazio, se fornecido",
     "err.fm_compat_too_long": "frontmatter.compatibility deve ter no máximo {max_len} caracteres",
     "err.fm_compat_type": "frontmatter.compatibility deve ser uma string, se fornecido",
@@ -780,13 +806,14 @@
     "err.path_traversal": "Travessia de caminho detectada: o caminho resolvido sai de skill_dir",
     "err.relpath_points_to_root": "relative_path deve apontar para um arquivo, não para a raiz da habilidade",
     "err.relpath_required": "relative_path deve ser uma string não vazia",
-    "err.skill_md_not_found": "{filename} não encontrado: {path}"
+    "err.skill_md_not_found": "{filename} não encontrado: {path}",
+    "warn.fm_allowed_tools_unmapped": "frontmatter.allowed-tools: {names} não têm equivalente no uag e são ignorados"
   },
   "ro": {
     "err.abs_path_not_allowed": "căile absolute nu sunt permise",
     "err.dotdot_not_allowed": "„..” nu este permis în relative_path",
     "err.file_too_large": "Fișier prea mare pentru a fi citit în siguranță: {path} (>{max_bytes} octeți)",
-    "err.fm_allowed_tools_type": "frontmatter.allowed-tools trebuie să fie un șir dacă este furnizat",
+    "err.fm_allowed_tools_type": "frontmatter.allowed-tools, dacă este specificat, trebuie să fie un șir sau o listă de șiruri",
     "err.fm_compat_empty": "frontmatter.compatibility trebuie să fie nevide dacă este furnizat",
     "err.fm_compat_too_long": "frontmatter.compatibility trebuie să aibă <= {max_len} caractere",
     "err.fm_compat_type": "frontmatter.compatibility trebuie să fie un șir dacă este furnizat",
@@ -809,13 +836,14 @@
     "err.path_traversal": "traversarea căii detectată: calea rezolvată scapă skill_dir",
     "err.relpath_points_to_root": "relative_path trebuie să indice către un fișier, nu către rădăcina abilității",
     "err.relpath_required": "relative_path trebuie să fie un șir nevid",
-    "err.skill_md_not_found": "{filename} nu a fost găsit: {path}"
+    "err.skill_md_not_found": "{filename} nu a fost găsit: {path}",
+    "warn.fm_allowed_tools_unmapped": "frontmatter.allowed-tools: {names} nu au echivalent în uag și sunt ignorate"
   },
   "ru": {
     "err.abs_path_not_allowed": "абсолютные пути не допускаются",
     "err.dotdot_not_allowed": "'..' не разрешено в relative_path",
     "err.file_too_large": "Файл слишком велик для безопасного чтения: {path} (>{max_bytes} байт)",
-    "err.fm_allowed_tools_type": "frontmatter.allowed-tools, если указан, должен быть строкой",
+    "err.fm_allowed_tools_type": "frontmatter.allowed-tools, если указан, должен быть строкой или списком строк",
     "err.fm_compat_empty": "frontmatter.compatibility, если указан, не должен быть пустым",
     "err.fm_compat_too_long": "frontmatter.compatibility должен содержать не более {max_len} символов",
     "err.fm_compat_type": "frontmatter.compatibility, если указан, должен быть строкой",
@@ -838,13 +866,14 @@
     "err.path_traversal": "Обнаружен обход пути: разрешенный путь выходит за пределы skill_dir",
     "err.relpath_points_to_root": "relative_path должен указывать на файл, а не на корень навыка",
     "err.relpath_required": "relative_path должен быть непустой строкой",
-    "err.skill_md_not_found": "{filename} не найден: {path}"
+    "err.skill_md_not_found": "{filename} не найден: {path}",
+    "warn.fm_allowed_tools_unmapped": "frontmatter.allowed-tools: для {names} нет соответствия в uag, они игнорируются"
   },
   "sv": {
     "err.abs_path_not_allowed": "absoluta sökvägar är inte tillåtna",
     "err.dotdot_not_allowed": "'..' är inte tillåtet i relative_path",
     "err.file_too_large": "Filen är för stor för att kunna läsas säkert: {path} (>{max_bytes} byte)",
-    "err.fm_allowed_tools_type": "frontmatter.allowed-tools måste vara en sträng om den anges",
+    "err.fm_allowed_tools_type": "frontmatter.allowed-tools måste, om det anges, vara en sträng eller en lista med strängar",
     "err.fm_compat_empty": "frontmatter.compatibility får inte vara tom om den anges",
     "err.fm_compat_too_long": "frontmatter.compatibility får vara högst {max_len} tecken",
     "err.fm_compat_type": "frontmatter.compatibility måste vara en sträng om den anges",
@@ -867,13 +896,14 @@
     "err.path_traversal": "Path traversal upptäckt: den lösta sökvägen lämnar skill_dir",
     "err.relpath_points_to_root": "relative_path måste peka på en fil, inte på skill-roten",
     "err.relpath_required": "relative_path måste vara en icke-tom sträng",
-    "err.skill_md_not_found": "{filename} hittades inte: {path}"
+    "err.skill_md_not_found": "{filename} hittades inte: {path}",
+    "warn.fm_allowed_tools_unmapped": "frontmatter.allowed-tools: {names} har ingen motsvarighet i uag och ignoreras"
   },
   "sw": {
     "err.abs_path_not_allowed": "Njia kamili haziruhusiwi",
     "err.dotdot_not_allowed": "'..' hairuhusiwi katika relative_path",
     "err.file_too_large": "Faili ni kubwa mno kusomwa kwa usalama: {path} (>{max_bytes} bytes)",
-    "err.fm_allowed_tools_type": "Ikiwa imetolewa, frontmatter.allowed-tools lazima iwe mfuatano",
+    "err.fm_allowed_tools_type": "Ikitolewa, frontmatter.allowed-tools lazima iwe mfuatano wa herufi au orodha ya mifuatano",
     "err.fm_compat_empty": "Ikiwa imetolewa, frontmatter.compatibility haiwezi kuwa tupu",
     "err.fm_compat_too_long": "frontmatter.compatibility lazima iwe na herufi zisizozidi {max_len}",
     "err.fm_compat_type": "Ikiwa imetolewa, frontmatter.compatibility lazima iwe mfuatano",
@@ -896,13 +926,14 @@
     "err.path_traversal": "Ugunduzi wa path traversal: njia iliyoamuliwa inatoka nje ya skill_dir",
     "err.relpath_points_to_root": "relative_path lazima ielekeze kwenye faili, si mzizi wa skill",
     "err.relpath_required": "relative_path lazima iwe mfuatano usio tupu",
-    "err.skill_md_not_found": "{filename} haikupatikana: {path}"
+    "err.skill_md_not_found": "{filename} haikupatikana: {path}",
+    "warn.fm_allowed_tools_unmapped": "frontmatter.allowed-tools: {names} hazina kifaa sawa katika uag na zitapuuzwa"
   },
   "th": {
     "err.abs_path_not_allowed": "ไม่อนุญาตให้ใช้พาธแบบสัมบูรณ์",
     "err.dotdot_not_allowed": "ไม่อนุญาตให้ใช้ '..' ใน relative_path",
     "err.file_too_large": "ไฟล์มีขนาดใหญ่เกินกว่าจะอ่านได้อย่างปลอดภัย: {path} (>{max_bytes} ไบต์)",
-    "err.fm_allowed_tools_type": "frontmatter.allowed-tools ต้องเป็นสตริงหากมีการระบุ",
+    "err.fm_allowed_tools_type": "หากระบุ frontmatter.allowed-tools ต้องเป็นสตริงหรือรายการของสตริง",
     "err.fm_compat_empty": "frontmatter.compatibility ต้องไม่ว่างหากมีการระบุ",
     "err.fm_compat_too_long": "frontmatter.compatibility ต้องมีความยาวไม่เกิน {max_len} อักขระ",
     "err.fm_compat_type": "frontmatter.compatibility ต้องเป็นสตริงหากมีการระบุ",
@@ -925,13 +956,14 @@
     "err.path_traversal": "ตรวจพบ path traversal: พาธที่แก้ไขแล้วออกนอก skill_dir",
     "err.relpath_points_to_root": "relative_path ต้องชี้ไปที่ไฟล์ ไม่ใช่รากของสกิล",
     "err.relpath_required": "relative_path ต้องเป็นสตริงที่ไม่ว่าง",
-    "err.skill_md_not_found": "ไม่พบ {filename}: {path}"
+    "err.skill_md_not_found": "ไม่พบ {filename}: {path}",
+    "warn.fm_allowed_tools_unmapped": "frontmatter.allowed-tools: {names} ไม่มีเครื่องมือที่เทียบเท่าใน uag และจะถูกละเว้น"
   },
   "tr": {
     "err.abs_path_not_allowed": "mutlak yollara izin verilmez",
     "err.dotdot_not_allowed": "'..' göreceli_yolda izin verilmiyor",
     "err.file_too_large": "Dosya güvenli bir şekilde okunamayacak kadar büyük: {path} (>{max_bytes} bayt)",
-    "err.fm_allowed_tools_type": "frontmatter.allowed-tools sağlanmışsa bir dize olmalıdır",
+    "err.fm_allowed_tools_type": "frontmatter.allowed-tools belirtilirse bir dize veya dize listesi olmalıdır",
     "err.fm_compat_empty": "frontmatter.compatibility sağlanmışsa boş olmamalıdır",
     "err.fm_compat_too_long": "frontmatter.compatibility <= {max_len} karakter olmalıdır",
     "err.fm_compat_type": "frontmatter.compatibility sağlanmışsa bir dize olmalıdır",
@@ -954,13 +986,14 @@
     "err.path_traversal": "yol geçişi algılandı: çözümlenen yol skill_dir'den kaçıyor",
     "err.relpath_points_to_root": "göreceli_yol beceri köküne değil, bir dosyaya işaret etmelidir",
     "err.relpath_required": "göreceli_yol boş olmayan bir dize olmalıdır",
-    "err.skill_md_not_found": "{filename} bulunamadı: {path}"
+    "err.skill_md_not_found": "{filename} bulunamadı: {path}",
+    "warn.fm_allowed_tools_unmapped": "frontmatter.allowed-tools: {names} için uag'da karşılık yok, yok sayılıyor"
   },
   "uk": {
     "err.abs_path_not_allowed": "Абсолютні шляхи не дозволені",
     "err.dotdot_not_allowed": "'..' не дозволено в relative_path",
     "err.file_too_large": "Файл завеликий, щоб безпечно його читати: {path} (>{max_bytes} байт)",
-    "err.fm_allowed_tools_type": "Якщо вказано, frontmatter.allowed-tools має бути рядком",
+    "err.fm_allowed_tools_type": "frontmatter.allowed-tools, якщо вказано, має бути рядком або списком рядків",
     "err.fm_compat_empty": "Якщо вказано, frontmatter.compatibility не може бути порожнім",
     "err.fm_compat_too_long": "frontmatter.compatibility має містити не більше {max_len} символів",
     "err.fm_compat_type": "Якщо вказано, frontmatter.compatibility має бути рядком",
@@ -983,13 +1016,14 @@
     "err.path_traversal": "Виявлено обходження шляху: розв'язаний шлях виходить за межі skill_dir",
     "err.relpath_points_to_root": "relative_path має вказувати на файл, а не на корінь skill",
     "err.relpath_required": "relative_path має бути непорожнім рядком",
-    "err.skill_md_not_found": "{filename} не знайдено: {path}"
+    "err.skill_md_not_found": "{filename} не знайдено: {path}",
+    "warn.fm_allowed_tools_unmapped": "frontmatter.allowed-tools: для {names} немає відповідника в uag, їх буде проігноровано"
   },
   "vi": {
     "err.abs_path_not_allowed": "đường dẫn tuyệt đối không được phép",
     "err.dotdot_not_allowed": "'..' không được phép trongrel_path",
     "err.file_too_large": "Tệp quá lớn để đọc an toàn: {path} (>{max_bytes} byte)",
-    "err.fm_allowed_tools_type": "frontmatter.allowed-tools phải là một chuỗi nếu được cung cấp",
+    "err.fm_allowed_tools_type": "Nếu được cung cấp, frontmatter.allowed-tools phải là chuỗi hoặc danh sách chuỗi",
     "err.fm_compat_empty": "khả năng tương thích của frontmatter.compatibility phải không trống nếu được cung cấp",
     "err.fm_compat_too_long": "khả năng tương thích của frontmatter phải có <= {max_len} ký tự",
     "err.fm_compat_type": "frontmatter.compatibility phải là một chuỗi nếu được cung cấp",
@@ -1012,13 +1046,14 @@
     "err.path_traversal": "Đã phát hiện truyền tải đường dẫn: đường dẫn đã giải quyết thoát khỏi Skill_dir",
     "err.relpath_points_to_root": "đường dẫn tương đối phải trỏ đến một tập tin, không phải gốc kỹ năng",
     "err.relpath_required": "đường dẫn tương đối phải là một chuỗi không trống",
-    "err.skill_md_not_found": "{filename} không tìm thấy: {path}"
+    "err.skill_md_not_found": "{filename} không tìm thấy: {path}",
+    "warn.fm_allowed_tools_unmapped": "frontmatter.allowed-tools: {names} không có công cụ tương ứng trong uag và sẽ bị bỏ qua"
   },
   "zh_CN": {
     "err.abs_path_not_allowed": "不允许使用绝对路径",
     "err.dotdot_not_allowed": "相对路径中不允许使用“..”",
     "err.file_too_large": "文件过大，无法安全读取：{path}（>{max_bytes} 字节）",
-    "err.fm_allowed_tools_type": "如果提供，frontmatter.allowed-tools 必须是字符串",
+    "err.fm_allowed_tools_type": "如果提供，frontmatter.allowed-tools 必须是字符串或字符串列表",
     "err.fm_compat_empty": "如果提供，frontmatter.compatibility 不能为空",
     "err.fm_compat_too_long": "frontmatter.compatibility 的长度必须不超过 {max_len} 个字符",
     "err.fm_compat_type": "如果提供，frontmatter.compatibility 必须是字符串",
@@ -1041,13 +1076,14 @@
     "err.path_traversal": "检测到路径穿越：解析后的路径超出了 skill_dir",
     "err.relpath_points_to_root": "relative_path 必须指向文件，而不是技能根目录",
     "err.relpath_required": "relative_path 必须是非空字符串",
-    "err.skill_md_not_found": "未找到 {filename}：{path}"
+    "err.skill_md_not_found": "未找到 {filename}：{path}",
+    "warn.fm_allowed_tools_unmapped": "frontmatter.allowed-tools：{names} 在 uag 中没有对应的工具，将被忽略"
   },
   "zh_TW": {
     "err.abs_path_not_allowed": "不允許使用絕對路徑",
     "err.dotdot_not_allowed": "相對路徑中不允許使用「..」",
     "err.file_too_large": "檔案過大，無法安全讀取：{path}（>{max_bytes} 位元組）",
-    "err.fm_allowed_tools_type": "如果有提供，frontmatter.allowed-tools 必須是字串",
+    "err.fm_allowed_tools_type": "如有提供，frontmatter.allowed-tools 必須是字串或字串清單",
     "err.fm_compat_empty": "如果有提供，frontmatter.compatibility 不可為空",
     "err.fm_compat_too_long": "frontmatter.compatibility 的長度必須不超過 {max_len} 個字元",
     "err.fm_compat_type": "如果有提供，frontmatter.compatibility 必須是字串",
@@ -1070,6 +1106,7 @@
     "err.path_traversal": "偵測到路徑穿越：解析後的路徑超出 skill_dir",
     "err.relpath_points_to_root": "relative_path 必須指向檔案，而不是技能根目錄",
     "err.relpath_required": "relative_path 必須是非空字串",
-    "err.skill_md_not_found": "找不到 {filename}：{path}"
+    "err.skill_md_not_found": "找不到 {filename}：{path}",
+    "warn.fm_allowed_tools_unmapped": "frontmatter.allowed-tools：{names} 在 uag 中沒有對應的工具，將被忽略"
   }
 }

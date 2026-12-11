@@ -34,6 +34,26 @@ from uagent.util_cmd_session import bind_session_selection_context
 from uagent.util_message import _format_skill_system_content
 
 
+def _by_name() -> dict:
+    """Active skill records keyed by skill name (keys are paths, #668)."""
+    return {rec["name"]: rec for rec in skill_history.active_skills().values()}
+
+
+def _names(keys) -> list:
+    """Skill names of the record keys returned by the skill_history API."""
+    records = skill_history.active_skills()
+    return [records[k]["name"] if k in records else k for k in keys]
+
+
+def _hooks_by_name() -> dict:
+    """Registered skill hooks keyed by skill name (engine keys are paths)."""
+    names = {rec["key"]: rec["name"] for rec in skill_history._ACTIVE_SKILLS.values()}
+    return {
+        names.get(key, key): value
+        for key, value in hooks_engine.registered_skill_hooks().items()
+    }
+
+
 @pytest.fixture(autouse=True)
 def _clean_skill_state():
     skill_history.clear_all_active_skills()
@@ -128,14 +148,14 @@ def test_reconcile_registers_pins_and_hooks_from_history(tmp_path: Path) -> None
     messages = [_skill_message("skill-a", skill_dir)]
 
     with bind_session_selection_context(_room("room-a")):
-        assert skill_history.reconcile_active_skills_from_messages(messages) == [
-            "skill-a"
-        ]
+        assert _names(
+            skill_history.reconcile_active_skills_from_messages(messages)
+        ) == ["skill-a"]
         assert is_tool_pinned("tool_a")
-        record = skill_history.active_skills()["skill-a"]
+        record = _by_name()["skill-a"]
         assert record["owner"] == "web-room:room-a"
         assert record["derived"] is True
-        assert set(hooks_engine.registered_skill_hooks()) == {"skill-a"}
+        assert set(_hooks_by_name()) == {"skill-a"}
 
         # The derived hooks actually fire for this owner.
         missing = str(tmp_path / "no-plugin-registry.json")
@@ -146,8 +166,8 @@ def test_reconcile_registers_pins_and_hooks_from_history(tmp_path: Path) -> None
 
     # Another room neither derives nor sees room-a's skill.
     with bind_session_selection_context(_room("room-b")):
-        assert skill_history.reconcile_active_skills_from_messages([]) == []
-        assert skill_history.active_skills()["skill-a"]["owner"] == "web-room:room-a"
+        assert _names(skill_history.reconcile_active_skills_from_messages([])) == []
+        assert _by_name()["skill-a"]["owner"] == "web-room:room-a"
 
 
 def test_reconcile_releases_derived_skill_removed_from_history(
@@ -168,7 +188,7 @@ def test_reconcile_releases_derived_skill_removed_from_history(
 
         # The skill was finished where its message was removed; the
         # next turn's history no longer backs the registration.
-        assert skill_history.reconcile_active_skills_from_messages([]) == []
+        assert _names(skill_history.reconcile_active_skills_from_messages([])) == []
         assert skill_history.active_skills() == {}
         assert not is_tool_pinned("tool_a")
         assert hooks_engine.registered_skill_hooks() == {}
@@ -187,12 +207,12 @@ def test_reconcile_keeps_direct_registration_not_in_history(
     )
     with bind_session_selection_context(_room("room-a")):
         _load(skill_dir)
-        assert skill_history.active_skills()["skill-a"]["derived"] is False
+        assert _by_name()["skill-a"]["derived"] is False
 
-        assert skill_history.reconcile_active_skills_from_messages([]) == []
-        assert set(skill_history.active_skills()) == {"skill-a"}
+        assert _names(skill_history.reconcile_active_skills_from_messages([])) == []
+        assert set(_by_name()) == {"skill-a"}
         assert is_tool_pinned("tool_a")
-        assert set(hooks_engine.registered_skill_hooks()) == {"skill-a"}
+        assert set(_hooks_by_name()) == {"skill-a"}
 
 
 def test_reconcile_noop_when_derived_set_already_registered(
@@ -213,19 +233,19 @@ def test_reconcile_noop_when_derived_set_already_registered(
         _load(skill_dir)
         hooks_before = hooks_engine.registered_skill_hooks()
 
-        assert skill_history.reconcile_active_skills_from_messages(messages) == [
-            "skill-a"
-        ]
+        assert _names(
+            skill_history.reconcile_active_skills_from_messages(messages)
+        ) == ["skill-a"]
         # Adopted as history-backed, but pins and hooks are untouched:
         # the overlay entry is the very same object content.
         assert hooks_engine.registered_skill_hooks() == hooks_before
-        assert skill_history.active_skills()["skill-a"]["derived"] is True
+        assert _by_name()["skill-a"]["derived"] is True
         assert is_tool_pinned("tool_a")
 
         # A second reconcile is equally inert.
-        assert skill_history.reconcile_active_skills_from_messages(messages) == [
-            "skill-a"
-        ]
+        assert _names(
+            skill_history.reconcile_active_skills_from_messages(messages)
+        ) == ["skill-a"]
         assert hooks_engine.registered_skill_hooks() == hooks_before
 
 
@@ -254,8 +274,8 @@ def test_reconcile_rebuilds_direct_registration_when_activation_changes(
     )
     with bind_session_selection_context(_room("room-a")):
         _load(skill_dir)
-        assert skill_history.active_skills()["skill-a"]["derived"] is False
-        registered = hooks_engine.registered_skill_hooks()["skill-a"]
+        assert _by_name()["skill-a"]["derived"] is False
+        registered = _hooks_by_name()["skill-a"]
         assert "echo old" in json.dumps(registered)
 
         # Re-activated in the parent with changed hooks: the worker
@@ -269,22 +289,22 @@ def test_reconcile_rebuilds_direct_registration_when_activation_changes(
         )
         second = [_skill_message("skill-a", skill_dir)]
 
-        assert skill_history.reconcile_active_skills_from_messages(second) == [
+        assert _names(skill_history.reconcile_active_skills_from_messages(second)) == [
             "skill-a"
         ]
-        registered = hooks_engine.registered_skill_hooks()["skill-a"]
+        registered = _hooks_by_name()["skill-a"]
         assert "echo new" in json.dumps(registered)
         assert "echo old" not in json.dumps(registered)
-        record = skill_history.active_skills()["skill-a"]
+        record = _by_name()["skill-a"]
         assert record["derived"] is True
         assert record["hooks"] is True
         assert is_tool_pinned("tool_a")
 
         # A further reconcile with the same activation is a no-op.
-        assert skill_history.reconcile_active_skills_from_messages(second) == [
+        assert _names(skill_history.reconcile_active_skills_from_messages(second)) == [
             "skill-a"
         ]
-        registered = hooks_engine.registered_skill_hooks()["skill-a"]
+        registered = _hooks_by_name()["skill-a"]
         assert "echo new" in json.dumps(registered)
 
 
@@ -316,14 +336,12 @@ def test_reconcile_rebuilds_direct_registration_when_activation_pins_change(
         )
         second = [_skill_message("skill-a", skill_dir)]
 
-        assert skill_history.reconcile_active_skills_from_messages(second) == [
+        assert _names(skill_history.reconcile_active_skills_from_messages(second)) == [
             "skill-a"
         ]
         assert is_tool_pinned("new_tool")
         assert not is_tool_pinned("old_tool")
-        assert skill_history.active_skills()["skill-a"]["activation_allowed_tools"] == [
-            "new_tool"
-        ]
+        assert _by_name()["skill-a"]["activation_allowed_tools"] == ["new_tool"]
 
 
 def test_reconcile_refreshes_hooks_when_activation_digest_changes(
@@ -349,8 +367,10 @@ def test_reconcile_refreshes_hooks_when_activation_digest_changes(
     first = [_skill_message("skill-a", skill_dir)]
 
     with bind_session_selection_context(_room("room-a")):
-        assert skill_history.reconcile_active_skills_from_messages(first) == ["skill-a"]
-        registered = hooks_engine.registered_skill_hooks()["skill-a"]
+        assert _names(skill_history.reconcile_active_skills_from_messages(first)) == [
+            "skill-a"
+        ]
+        registered = _hooks_by_name()["skill-a"]
         assert "echo old" in json.dumps(registered)
 
         # Cleared and re-activated in the parent with changed hooks:
@@ -365,20 +385,20 @@ def test_reconcile_refreshes_hooks_when_activation_digest_changes(
         second = [_skill_message("skill-a", skill_dir)]
         assert second != first
 
-        assert skill_history.reconcile_active_skills_from_messages(second) == [
+        assert _names(skill_history.reconcile_active_skills_from_messages(second)) == [
             "skill-a"
         ]
-        registered = hooks_engine.registered_skill_hooks()["skill-a"]
+        registered = _hooks_by_name()["skill-a"]
         assert "echo new" in json.dumps(registered)
         assert "echo old" not in json.dumps(registered)
-        assert skill_history.active_skills()["skill-a"]["hooks"] is True
+        assert _by_name()["skill-a"]["hooks"] is True
         assert is_tool_pinned("tool_a")
 
         # A further reconcile with the same activation is a no-op.
-        assert skill_history.reconcile_active_skills_from_messages(second) == [
+        assert _names(skill_history.reconcile_active_skills_from_messages(second)) == [
             "skill-a"
         ]
-        registered = hooks_engine.registered_skill_hooks()["skill-a"]
+        registered = _hooks_by_name()["skill-a"]
         assert "echo new" in json.dumps(registered)
 
 
@@ -404,12 +424,12 @@ def test_reconcile_refreshes_pins_when_only_allowed_tools_change(
     first = [_skill_message("skill-a", skill_dir)]
 
     with bind_session_selection_context(_room("room-a")):
-        assert skill_history.reconcile_active_skills_from_messages(first) == ["skill-a"]
+        assert _names(skill_history.reconcile_active_skills_from_messages(first)) == [
+            "skill-a"
+        ]
         assert is_tool_pinned("old_tool")
         assert not is_tool_pinned("new_tool")
-        first_fingerprint = skill_history.active_skills()["skill-a"][
-            "activation_allowed_tools"
-        ]
+        first_fingerprint = _by_name()["skill-a"]["activation_allowed_tools"]
         assert first_fingerprint == ["old_tool"]
 
         # Cleared and re-activated in the parent after editing only
@@ -424,17 +444,15 @@ def test_reconcile_refreshes_pins_when_only_allowed_tools_change(
         second = [_skill_message("skill-a", skill_dir)]
         assert second != first
 
-        assert skill_history.reconcile_active_skills_from_messages(second) == [
+        assert _names(skill_history.reconcile_active_skills_from_messages(second)) == [
             "skill-a"
         ]
         assert is_tool_pinned("new_tool")
         assert not is_tool_pinned("old_tool")
-        assert skill_history.active_skills()["skill-a"]["activation_allowed_tools"] == [
-            "new_tool"
-        ]
+        assert _by_name()["skill-a"]["activation_allowed_tools"] == ["new_tool"]
 
         # A further reconcile with the same activation is a no-op.
-        assert skill_history.reconcile_active_skills_from_messages(second) == [
+        assert _names(skill_history.reconcile_active_skills_from_messages(second)) == [
             "skill-a"
         ]
         assert is_tool_pinned("new_tool")
@@ -472,19 +490,19 @@ def test_reconcile_restores_pins_from_activation_not_edited_file(
     )
 
     with bind_session_selection_context(_room("room-a")):
-        assert skill_history.reconcile_active_skills_from_messages(messages) == [
-            "skill-a"
-        ]
+        assert _names(
+            skill_history.reconcile_active_skills_from_messages(messages)
+        ) == ["skill-a"]
         assert is_tool_pinned("old_tool")
         assert not is_tool_pinned("new_tool")
-        record = skill_history.active_skills()["skill-a"]
+        record = _by_name()["skill-a"]
         assert record["activation_allowed_tools"] == ["old_tool"]
         assert record["pinned_tools"] == ["old_tool"]
 
         # A further reconcile with the same history is a no-op.
-        assert skill_history.reconcile_active_skills_from_messages(messages) == [
-            "skill-a"
-        ]
+        assert _names(
+            skill_history.reconcile_active_skills_from_messages(messages)
+        ) == ["skill-a"]
         assert is_tool_pinned("old_tool")
         assert not is_tool_pinned("new_tool")
 
@@ -522,13 +540,13 @@ def test_reconcile_latest_activation_wins_over_earlier_duplicate(
     assert second != first
 
     with bind_session_selection_context(_room("room-a")):
-        assert skill_history.reconcile_active_skills_from_messages([first, second]) == [
-            "skill-a"
-        ]
-        registered = hooks_engine.registered_skill_hooks()["skill-a"]
+        assert _names(
+            skill_history.reconcile_active_skills_from_messages([first, second])
+        ) == ["skill-a"]
+        registered = _hooks_by_name()["skill-a"]
         assert "echo new" in json.dumps(registered)
         assert "echo old" not in json.dumps(registered)
-        assert skill_history.active_skills()["skill-a"]["hooks"] is True
+        assert _by_name()["skill-a"]["hooks"] is True
 
 
 def test_reconcile_refreshes_when_duplicate_activation_is_appended(
@@ -552,10 +570,10 @@ def test_reconcile_refreshes_when_duplicate_activation_is_appended(
     first = _skill_message("skill-a", skill_dir)
 
     with bind_session_selection_context(_room("room-a")):
-        assert skill_history.reconcile_active_skills_from_messages([first]) == [
+        assert _names(skill_history.reconcile_active_skills_from_messages([first])) == [
             "skill-a"
         ]
-        registered = hooks_engine.registered_skill_hooks()["skill-a"]
+        registered = _hooks_by_name()["skill-a"]
         assert "echo old" in json.dumps(registered)
 
         _write_skill(
@@ -567,13 +585,13 @@ def test_reconcile_refreshes_when_duplicate_activation_is_appended(
         )
         second = _skill_message("skill-a", skill_dir)
 
-        assert skill_history.reconcile_active_skills_from_messages([first, second]) == [
-            "skill-a"
-        ]
-        registered = hooks_engine.registered_skill_hooks()["skill-a"]
+        assert _names(
+            skill_history.reconcile_active_skills_from_messages([first, second])
+        ) == ["skill-a"]
+        registered = _hooks_by_name()["skill-a"]
         assert "echo new" in json.dumps(registered)
         assert "echo old" not in json.dumps(registered)
-        assert skill_history.active_skills()["skill-a"]["hooks"] is True
+        assert _by_name()["skill-a"]["hooks"] is True
         assert is_tool_pinned("tool_a")
 
 
@@ -588,10 +606,10 @@ def test_reconcile_skips_missing_skill_file(tmp_path: Path) -> None:
     with bind_session_selection_context(_room("room-a")):
         # The vanished skill is skipped; the turn (and the valid
         # skill's derivation) carries on.
-        assert skill_history.reconcile_active_skills_from_messages(messages) == [
-            "skill-a"
-        ]
-        assert set(skill_history.active_skills()) == {"skill-a"}
+        assert _names(
+            skill_history.reconcile_active_skills_from_messages(messages)
+        ) == ["skill-a"]
+        assert set(_by_name()) == {"skill-a"}
         assert is_tool_pinned("tool_a")
 
 
@@ -623,12 +641,12 @@ def test_reconcile_skips_hooks_added_after_activation(tmp_path: Path) -> None:
     )
 
     with bind_session_selection_context(_room("room-a")):
-        assert skill_history.reconcile_active_skills_from_messages(messages) == [
-            "skill-a"
-        ]
+        assert _names(
+            skill_history.reconcile_active_skills_from_messages(messages)
+        ) == ["skill-a"]
         # The skill and its pins derive; the unapproved hook does not.
         assert is_tool_pinned("tool_a")
-        record = skill_history.active_skills()["skill-a"]
+        record = _by_name()["skill-a"]
         assert record["hooks"] is False
         assert hooks_engine.registered_skill_hooks() == {}
 
@@ -651,10 +669,10 @@ def test_reconcile_skips_hooks_changed_after_activation(tmp_path: Path) -> None:
     )
 
     with bind_session_selection_context(_room("room-a")):
-        assert skill_history.reconcile_active_skills_from_messages(messages) == [
-            "skill-a"
-        ]
-        assert skill_history.active_skills()["skill-a"]["hooks"] is False
+        assert _names(
+            skill_history.reconcile_active_skills_from_messages(messages)
+        ) == ["skill-a"]
+        assert _by_name()["skill-a"]["hooks"] is False
         assert hooks_engine.registered_skill_hooks() == {}
 
 
@@ -678,11 +696,11 @@ def test_reconcile_skips_hooks_for_message_without_digest(tmp_path: Path) -> Non
     }
 
     with bind_session_selection_context(_room("room-a")):
-        assert skill_history.reconcile_active_skills_from_messages([legacy]) == [
-            "skill-a"
-        ]
+        assert _names(
+            skill_history.reconcile_active_skills_from_messages([legacy])
+        ) == ["skill-a"]
         assert is_tool_pinned("tool_a")
-        assert skill_history.active_skills()["skill-a"]["hooks"] is False
+        assert _by_name()["skill-a"]["hooks"] is False
         assert hooks_engine.registered_skill_hooks() == {}
 
 
@@ -770,7 +788,7 @@ def test_web_worker_turn_derives_skill_hooks_from_history(
         for message in room.messages
     )
     # And its runtime state is registered under the room's owner.
-    record = skill_history.active_skills()["derive-skill"]
+    record = _by_name()["derive-skill"]
     assert record["owner"] == "web-room:derive-room"
     assert record["derived"] is True
     assert is_tool_pinned("derive_tool")
@@ -817,15 +835,17 @@ def test_reconcile_rebuilds_when_activation_path_changes(tmp_path: Path) -> None
         return results[0].get("stdout", "")
 
     with bind_session_selection_context(_room("room-a")):
-        assert skill_history.reconcile_active_skills_from_messages(first) == ["skill-a"]
+        assert _names(skill_history.reconcile_active_skills_from_messages(first)) == [
+            "skill-a"
+        ]
         assert skill_history._canonical_skill_path(str(dir_a)) in _fired_root()
 
         # Cleared in the parent and re-activated from the other
         # directory: the worker receives only the replacement history.
-        assert skill_history.reconcile_active_skills_from_messages(second) == [
+        assert _names(skill_history.reconcile_active_skills_from_messages(second)) == [
             "skill-a"
         ]
-        record = skill_history.active_skills()["skill-a"]
+        record = _by_name()["skill-a"]
         assert record["path"] == skill_history._canonical_skill_path(str(dir_b))
         assert record["activation_path"] == record["path"]
         fired = _fired_root()
@@ -834,7 +854,7 @@ def test_reconcile_rebuilds_when_activation_path_changes(tmp_path: Path) -> None
         assert is_tool_pinned("tool_a")
 
         # A further reconcile with the same activation is a no-op.
-        assert skill_history.reconcile_active_skills_from_messages(second) == [
+        assert _names(skill_history.reconcile_active_skills_from_messages(second)) == [
             "skill-a"
         ]
         assert skill_history._canonical_skill_path(str(dir_b)) in _fired_root()
@@ -865,11 +885,11 @@ def test_skill_reset_generation_releases_direct_registration(
     )
     with bind_session_selection_context(_room("room-reset")):
         _load(skill_dir)
-        assert skill_history.active_skills()["skill-a"]["derived"] is False
+        assert _by_name()["skill-a"]["derived"] is False
 
         # No reset has reached this process yet.
         assert skill_history.apply_skill_reset_generation("") is False
-        assert set(skill_history.active_skills()) == {"skill-a"}
+        assert set(_by_name()) == {"skill-a"}
 
         # The parent cleared the room's skills: pins and hooks go too.
         assert skill_history.apply_skill_reset_generation("reset-1") is True
@@ -881,7 +901,7 @@ def test_skill_reset_generation_releases_direct_registration(
         # reset survives until the next one.
         _load(skill_dir)
         assert skill_history.apply_skill_reset_generation("reset-1") is False
-        assert set(skill_history.active_skills()) == {"skill-a"}
+        assert set(_by_name()) == {"skill-a"}
         assert skill_history.apply_skill_reset_generation("reset-2") is True
         assert skill_history.active_skills() == {}
 
@@ -898,7 +918,7 @@ def test_skill_reset_generation_is_scoped_to_the_owner(tmp_path: Path) -> None:
     with bind_session_selection_context(_room("room-a")):
         assert skill_history.apply_skill_reset_generation("reset-a") is True
     remaining = {
-        record["key"]: record["owner"]
+        record["name"]: record["owner"]
         for record in skill_history._ACTIVE_SKILLS.values()
     }
     assert remaining == {"skill-b": "web-room:room-b"}
@@ -1034,13 +1054,13 @@ def test_direct_activation_snapshot_restores_after_worker_replacement(
 
     with bind_session_selection_context(_room("room-a")):
         restored = skill_history.restore_active_skill_snapshot(snapshot)
-        assert restored == ["skill-a"]
-        assert set(skill_history.active_skills()) == {"skill-a"}
-        assert skill_history.active_skills()["skill-a"]["derived"] is False
+        assert _names(restored) == ["skill-a"]
+        assert set(_by_name()) == {"skill-a"}
+        assert _by_name()["skill-a"]["derived"] is False
         assert is_tool_pinned("tool_a")
-        assert set(hooks_engine.registered_skill_hooks()) == {"skill-a"}
+        assert set(_hooks_by_name()) == {"skill-a"}
         # Restoring again is a no-op: the registration is already live.
-        assert skill_history.restore_active_skill_snapshot(snapshot) == []
+        assert _names(skill_history.restore_active_skill_snapshot(snapshot)) == []
 
 
 def test_snapshot_excludes_history_derived_registrations(tmp_path: Path) -> None:
@@ -1054,9 +1074,9 @@ def test_snapshot_excludes_history_derived_registrations(tmp_path: Path) -> None
     )
     message = _skill_message("skill-a", skill_dir)
     with bind_session_selection_context(_room("room-a")):
-        assert skill_history.reconcile_active_skills_from_messages([message]) == [
-            "skill-a"
-        ]
+        assert _names(
+            skill_history.reconcile_active_skills_from_messages([message])
+        ) == ["skill-a"]
         assert skill_history.active_skill_snapshot() == []
 
 
@@ -1091,8 +1111,10 @@ def test_restore_skips_hooks_changed_after_direct_activation(
         hook_command="changed hook",
     )
     with bind_session_selection_context(_room("room-a")):
-        assert skill_history.restore_active_skill_snapshot(snapshot) == ["skill-a"]
-        assert set(skill_history.active_skills()) == {"skill-a"}
+        assert _names(skill_history.restore_active_skill_snapshot(snapshot)) == [
+            "skill-a"
+        ]
+        assert set(_by_name()) == {"skill-a"}
         assert is_tool_pinned("tool_a")
         assert hooks_engine.registered_skill_hooks() == {}
 
@@ -1167,19 +1189,19 @@ def test_reconcile_keeps_newer_direct_registration_over_older_history(
             hook_command="echo new",
         )
         _load(skill_dir)
-        record = skill_history.active_skills()["skill-a"]
+        record = _by_name()["skill-a"]
         assert record["derived"] is False
         assert record["activation_seq"] > message_seq
 
         # The next turn reconciles against the history, which still
         # holds only the older activation message.
-        assert skill_history.reconcile_active_skills_from_messages(history) == [
+        assert _names(skill_history.reconcile_active_skills_from_messages(history)) == [
             "skill-a"
         ]
-        record = skill_history.active_skills()["skill-a"]
+        record = _by_name()["skill-a"]
         assert record["derived"] is False
         assert record["activation_seq"] > message_seq
-        registered = hooks_engine.registered_skill_hooks()["skill-a"]
+        registered = _hooks_by_name()["skill-a"]
         assert "echo new" in json.dumps(registered)
         assert "echo old" not in json.dumps(registered)
         assert is_tool_pinned("tool_new")
@@ -1188,13 +1210,15 @@ def test_reconcile_keeps_newer_direct_registration_over_older_history(
         # A newer activation message for the edited skill supersedes
         # the direct registration: it is adopted as history-backed.
         newer = [_skill_message("skill-a", skill_dir)]
-        assert skill_history.reconcile_active_skills_from_messages(newer) == ["skill-a"]
-        record = skill_history.active_skills()["skill-a"]
+        assert _names(skill_history.reconcile_active_skills_from_messages(newer)) == [
+            "skill-a"
+        ]
+        record = _by_name()["skill-a"]
         assert record["derived"] is True
         assert record["activation_seq"] == skill_history._parse_skill_activation_seq(
             newer[0]["content"]
         )
-        registered = hooks_engine.registered_skill_hooks()["skill-a"]
+        registered = _hooks_by_name()["skill-a"]
         assert "echo new" in json.dumps(registered)
         assert is_tool_pinned("tool_new")
 
@@ -1229,12 +1253,12 @@ def test_reconcile_legacy_unstamped_history_loses_to_stamped_direct(
         )
         _load(skill_dir)
 
-        assert skill_history.reconcile_active_skills_from_messages([legacy]) == [
-            "skill-a"
-        ]
-        record = skill_history.active_skills()["skill-a"]
+        assert _names(
+            skill_history.reconcile_active_skills_from_messages([legacy])
+        ) == ["skill-a"]
+        record = _by_name()["skill-a"]
         assert record["derived"] is False
-        registered = hooks_engine.registered_skill_hooks()["skill-a"]
+        registered = _hooks_by_name()["skill-a"]
         assert "echo new" in json.dumps(registered)
         assert "echo old" not in json.dumps(registered)
 
@@ -1255,13 +1279,13 @@ def test_reconcile_derives_from_legacy_unstamped_history(tmp_path: Path) -> None
     )
     legacy = _unstamped(_skill_message("skill-a", skill_dir))
     with bind_session_selection_context(_room("room-a")):
-        assert skill_history.reconcile_active_skills_from_messages([legacy]) == [
-            "skill-a"
-        ]
-        record = skill_history.active_skills()["skill-a"]
+        assert _names(
+            skill_history.reconcile_active_skills_from_messages([legacy])
+        ) == ["skill-a"]
+        record = _by_name()["skill-a"]
         assert record["derived"] is True
         assert record["activation_seq"] == 0
-        registered = hooks_engine.registered_skill_hooks()["skill-a"]
+        registered = _hooks_by_name()["skill-a"]
         assert "echo legacy" in json.dumps(registered)
         assert is_tool_pinned("tool_a")
 
@@ -1283,14 +1307,14 @@ def test_activation_sequence_does_not_rewind_across_reset(tmp_path: Path) -> Non
     )
     with bind_session_selection_context(_room("room-reset")):
         _load(skill_dir)
-        first_seq = skill_history.active_skills()["skill-a"]["activation_seq"]
+        first_seq = _by_name()["skill-a"]["activation_seq"]
         assert first_seq > 0
 
         assert skill_history.apply_skill_reset_generation("reset-1") is True
         assert skill_history.active_skills() == {}
 
         _load(skill_dir)
-        second_seq = skill_history.active_skills()["skill-a"]["activation_seq"]
+        second_seq = _by_name()["skill-a"]["activation_seq"]
         assert second_seq > first_seq
 
 
@@ -1334,16 +1358,18 @@ def test_snapshot_carries_activation_sequence_through_restore(
     skill_history._ACTIVATION_SEQ = 0
 
     with bind_session_selection_context(_room("room-a")):
-        assert skill_history.restore_active_skill_snapshot(snapshot) == ["skill-a"]
-        record = skill_history.active_skills()["skill-a"]
-        assert record["activation_seq"] == snapshot[0]["activation_seq"]
-
-        assert skill_history.reconcile_active_skills_from_messages([message]) == [
+        assert _names(skill_history.restore_active_skill_snapshot(snapshot)) == [
             "skill-a"
         ]
-        record = skill_history.active_skills()["skill-a"]
+        record = _by_name()["skill-a"]
+        assert record["activation_seq"] == snapshot[0]["activation_seq"]
+
+        assert _names(
+            skill_history.reconcile_active_skills_from_messages([message])
+        ) == ["skill-a"]
+        record = _by_name()["skill-a"]
         assert record["derived"] is False
-        registered = hooks_engine.registered_skill_hooks()["skill-a"]
+        registered = _hooks_by_name()["skill-a"]
         assert "echo new" in json.dumps(registered)
         assert "echo old" not in json.dumps(registered)
         assert is_tool_pinned("tool_new")
