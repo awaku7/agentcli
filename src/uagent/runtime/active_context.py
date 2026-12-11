@@ -196,7 +196,13 @@ def _history_priority(
     role = str(message.get("role") or "")
     content = str(message.get("content") or "").casefold()
     recent = 1 if index >= max(0, total - 2) else 0
-    if role == "system":
+    # An active skill invoked with ``:skills`` is a user message (default
+    # injection mode) carrying instructions the session still runs under:
+    # protect it like the system instructions it replaced.
+    from ..util_message import is_active_skill_user_message
+
+    protected = role == "system" or is_active_skill_user_message(message)
+    if protected:
         importance = 3
     elif role == "tool":
         importance = 0
@@ -216,7 +222,7 @@ def _history_priority(
         importance = 2
     else:
         importance = 1
-    return (1 if role == "system" else 0, recent, importance, index)
+    return (1 if protected else 0, recent, importance, index)
 
 
 class ActiveContextBuilder:

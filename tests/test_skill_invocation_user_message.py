@@ -458,6 +458,67 @@ def test_claude_resends_active_skill_messages_from_the_covered_prefix(tmp_path):
     assert _claude_active_skill_messages_in(covered) == []
 
 
+def test_claude_finds_an_activation_merged_with_a_preceding_note(tmp_path):
+    from uagent.providers.llm_claude import _claude_active_skill_messages_in
+
+    skill_dir = _write_skill(tmp_path)
+    skill = build_skill_user_message(
+        skill={"name": "demo", "path": str(skill_dir)},
+        doc={"frontmatter": {"allowed-tools": "tool_a"}, "body_markdown": "B"},
+    )
+    skill_history.reconcile_active_skills_from_messages([skill])
+    # ``:skills clear`` note + new activation: consecutive user messages
+    # that the Anthropic conversion merges into one message.
+    merged = {
+        "role": "user",
+        "content": [
+            {"type": "text", "text": "[Skill finished] old. Stop following ..."},
+            {"type": "text", "text": skill["content"]},
+        ],
+    }
+    assert _claude_active_skill_messages_in([merged]) == [
+        {"role": "user", "content": [{"type": "text", "text": skill["content"]}]}
+    ]
+
+
+def test_bounded_context_protects_an_active_skill_like_system(tmp_path):
+    from uagent.runtime.active_context import _history_priority
+
+    skill = build_skill_user_message(
+        skill={"name": "demo", "path": str(tmp_path)},
+        doc={"frontmatter": {}, "body_markdown": "B"},
+    )
+    plain = {"role": "user", "content": "hello"}
+    system = {"role": "system", "content": "SP"}
+    total = 10
+    assert _history_priority(skill, 1, total)[0] == 1
+    assert (
+        _history_priority(skill, 1, total)[:3]
+        == _history_priority(system, 1, total)[:3]
+    )
+    assert _history_priority(plain, 1, total)[0] == 0
+    skill[SKILL_RECORD_KEY]["active"] = False
+    assert _history_priority(skill, 1, total)[0] == 0
+
+
+def test_bounded_context_keeps_the_skill_text_while_trimming_history(tmp_path):
+    from uagent.runtime.active_context import ActiveContextBuilder
+    from uagent.runtime.context_budget import ContextBudget
+
+    skill = build_skill_user_message(
+        skill={"name": "demo", "path": str(tmp_path)},
+        doc={"frontmatter": {}, "body_markdown": "SKILL BODY " * 20},
+    )
+    history = [{"role": "system", "content": "SP"}, skill] + [
+        {"role": "user", "content": "chatter " * 200} for _ in range(6)
+    ]
+    budget = ContextBudget(total_chars=len(skill["content"]) + 3000)
+    result = ActiveContextBuilder(budget=budget).build_message_context(history)
+    contents = [m.get("content") for m in result.messages]
+    assert skill["content"] in contents  # untouched
+    assert any(c != "chatter " * 200 for c in contents[2:])  # history trimmed
+
+
 # --- translations -------------------------------------------------------------------
 
 

@@ -579,19 +579,6 @@ def _claude_compaction_block_has_summary(block: Any) -> bool:
     )
 
 
-def _claude_message_text(message: dict[str, Any]) -> str:
-    content = message.get("content")
-    if isinstance(content, str):
-        return content
-    if isinstance(content, list):
-        return "".join(
-            str(block.get("text") or "")
-            for block in content
-            if isinstance(block, dict) and block.get("type") == "text"
-        )
-    return ""
-
-
 def _claude_active_skill_messages_in(
     messages: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
@@ -611,13 +598,32 @@ def _claude_active_skill_messages_in(
         return []
     if not texts:
         return []
-    return [
-        copy.deepcopy(m)
-        for m in messages
-        if isinstance(m, dict)
-        and m.get("role") == "user"
-        and _claude_message_text(m) in texts
-    ]
+    # Converting to Anthropic messages merges consecutive user messages
+    # into one message whose content keeps one text block per source
+    # message (e.g. a ``:skills clear`` note followed by a new
+    # activation), so compare block by block and re-send only the
+    # activation's own block.
+    found: list[dict[str, Any]] = []
+    for message in messages:
+        if not isinstance(message, dict) or message.get("role") != "user":
+            continue
+        content = message.get("content")
+        if isinstance(content, str):
+            if content in texts:
+                found.append({"role": "user", "content": content})
+            continue
+        if not isinstance(content, list):
+            continue
+        blocks = [
+            copy.deepcopy(block)
+            for block in content
+            if isinstance(block, dict)
+            and block.get("type") == "text"
+            and str(block.get("text") or "") in texts
+        ]
+        if blocks:
+            found.append({"role": "user", "content": blocks})
+    return found
 
 
 def _claude_compaction_block_message(
