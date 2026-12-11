@@ -280,3 +280,24 @@ def test_an_alias_cannot_escape_its_root(workspace, transcribe):
 
     assert json.loads(result)["ok"] is False
     assert transcribe == []
+
+
+@pytest.mark.skipif(not hasattr(os, "symlink"), reason="needs symlinks")
+@pytest.mark.parametrize("linked", ["file", "directory"])
+def test_a_linked_alias_store_is_not_followed(workspace, tmp_path, transcribe, linked):
+    outside = tmp_path / "other-scope"
+    outside.mkdir()
+    (outside / "path_aliases.json").write_text(json.dumps({"1": "host-private"}))
+    if linked == "directory":
+        os.symlink(outside, workspace / ".uag")
+    else:
+        (workspace / ".uag").mkdir()
+        os.symlink(
+            outside / "path_aliases.json", workspace / ".uag" / "path_aliases.json"
+        )
+    manager, scope = _brokering_manager(workspace)
+
+    result = manager.run_tool(scope, "audio_transcribe", {"path": "@A{1}/clip.wav"})
+
+    assert "host-private" not in result
+    assert transcribe == []

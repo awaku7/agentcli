@@ -139,7 +139,9 @@ network or an API key. Today there is one: `audio_transcribe`, offered with the
 sandbox tool specs (static spec, no `url`) and routed like a sandbox tool
 (`mxc_backend.sandbox_routed_tool_names`). `MxcSessionManager.run_tool` checks the
 scope out as for any sandbox call, expands workspace path aliases (`@A{n}/...`)
-to workspace-relative paths as for the one-shot exec tools, then the host reads
+to workspace-relative paths as for the one-shot exec tools (host-side alias
+stores under `.uag/` are read with the same no-follow, size-bounded reader, for
+the exec tools too), then the host reads
 the named file from that scope's own workspace: a plain workspace-relative path only (no absolute path,
 `..`, `\` or `:`), every directory and the file opened relative to the previous
 one with `O_NOFOLLOW` and `O_NONBLOCK` where the platform has `dir_fd` (so a FIFO
