@@ -66,10 +66,12 @@ from .agui_attachments import (
     metadata_note as _agui_metadata_note,
     parse_attachments as _agui_parse_attachments,
     public_metadata as _agui_public_attachment_metadata,
+    discard_namespace as _agui_discard_namespace,
     discard_uploads as _agui_discard_uploads,
     save_attachments as _agui_save_attachments,
     stored_metadata as _agui_attachment_metadata,
     sweep_orphan_uploads as _agui_sweep_orphan_uploads,
+    upload_base as _agui_upload_base,
     workspace_files as _agui_workspace_files,
 )
 from .discovery import (
@@ -321,7 +323,8 @@ def _sweep_agui_uploads(store: Any) -> int:
     """Remove saved AG-UI attachments whose task is gone from the store."""
     try:
         removed = _agui_sweep_orphan_uploads(
-            os.getcwd(), lambda task_id: store.get(task_id) is not None
+            _agui_upload_base(os.getcwd(), store),
+            lambda task_id: store.get(task_id) is not None,
         )
     except Exception:
         return 0
@@ -479,6 +482,10 @@ def build_app(
                     await sweeper
             if shutdown_callback is not None:
                 await shutdown_callback()
+            # A store without a file loses its tasks with the process:
+            # its saved attachments go too.
+            with suppress(Exception):
+                _agui_discard_namespace(os.getcwd(), store)
 
     app = FastAPI(title=_("uagent A2A"), lifespan=_lifespan, **telemetry_off_kwargs())
     app.state.credential_store = credential_store or get_default_credential_store()
@@ -941,7 +948,9 @@ def build_app(
                         )
                         staged = (
                             await asyncio.to_thread(
-                                _agui_workspace_files, thread_attachments, os.getcwd()
+                                _agui_workspace_files,
+                                thread_attachments,
+                                _agui_upload_base(os.getcwd(), store),
                             )
                             if thread_attachments
                             else []
@@ -2255,7 +2264,10 @@ def build_app(
                 # UI uploads (see agui_attachments).
                 try:
                     attachments = await asyncio.to_thread(
-                        _agui_save_attachments, attachments, os.getcwd(), task_id
+                        _agui_save_attachments,
+                        attachments,
+                        _agui_upload_base(os.getcwd(), store),
+                        task_id,
                     )
                 except OSError as exc:
                     raise A2AHttpError(
@@ -2268,7 +2280,11 @@ def build_app(
                 # register_run nothing awaits, so this check holds.
                 existing_run = _agui_get_run(run_id)
                 if existing_run is not None and not existing_run.buffer.finished:
-                    await asyncio.to_thread(_agui_discard_uploads, os.getcwd(), task_id)
+                    await asyncio.to_thread(
+                        _agui_discard_uploads,
+                        _agui_upload_base(os.getcwd(), store),
+                        task_id,
+                    )
                     raise A2AHttpError(
                         status_code=409,
                         code="CONFLICT",

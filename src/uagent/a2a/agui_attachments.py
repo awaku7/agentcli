@@ -9,7 +9,7 @@ declaration, then turns it into what the engine consumes:
   shape the Web UI path builds, so every provider sees them the way
   it already does for Web uploads;
 - every attachment is also saved under the server's working
-  directory (``.uagent_agui_uploads/<taskId>/``), and each turn of the
+  directory (``.uagent_agui_uploads/<store namespace>/<taskId>/``), and each turn of the
   thread copies the thread's saved files into its isolated tool
   workspace (``attachments/<taskId>/…``, see
   ``MxcSessionManager.stage_files``).  The message gives that
@@ -31,11 +31,13 @@ from __future__ import annotations
 
 import base64
 import binascii
+import hashlib
 import os
 import re
 import shutil
 import stat
 import time
+import uuid
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Callable
@@ -176,10 +178,47 @@ def upload_root(workdir: str | os.PathLike[str]) -> Path:
     return Path(workdir) / UPLOAD_DIR_NAME
 
 
+def upload_namespace(store: Any) -> str:
+    """The upload directory name that belongs to one task store.
+
+    Listeners started from the same working directory keep separate
+    task stores, so each store gets its own directory under the upload
+    root and every sweep stays inside it: a SQLite store is named after
+    its database file, a store without a file gets a per-instance name
+    (its uploads go with it, see ``discard_namespace``).
+    """
+    cached = getattr(store, "_agui_upload_namespace", None)
+    if isinstance(cached, str) and cached:
+        return cached
+    path = getattr(store, "path", None)
+    if isinstance(path, str) and path and path != ":memory:":
+        digest = hashlib.sha256(str(Path(path).resolve()).encode("utf-8")).hexdigest()
+        namespace = f"db-{digest[:16]}"
+    else:
+        namespace = f"mem-{uuid.uuid4().hex[:16]}"
+    try:
+        setattr(store, "_agui_upload_namespace", namespace)
+    except Exception:
+        pass
+    return namespace
+
+
+def upload_base(workdir: str | os.PathLike[str], store: Any) -> Path:
+    """``<workdir>/.uagent_agui_uploads/<namespace of store>``."""
+    return upload_root(workdir) / upload_namespace(store)
+
+
+def discard_namespace(workdir: str | os.PathLike[str], store: Any) -> None:
+    """Remove a file-less store's uploads (they cannot outlive it)."""
+    namespace = upload_namespace(store)
+    if namespace.startswith("mem-"):
+        shutil.rmtree(upload_root(workdir) / namespace, ignore_errors=True)
+
+
 def save_attachments(
-    items: list[Attachment], workdir: str | os.PathLike[str], task_id: str
+    items: list[Attachment], base: str | os.PathLike[str], task_id: str
 ) -> list[Attachment]:
-    """Write ``items`` under ``<workdir>/.uagent_agui_uploads/<task_id>/``.
+    """Write ``items`` under ``<base>/<task_id>/`` (``base``: ``upload_base``).
 
     Returns the items with ``path`` set to the workspace-relative path
     the turn's tools will see (``attachments/<task_id>/NN_name``).  File names are the
@@ -191,7 +230,7 @@ def save_attachments(
         return []
     if not _TASK_DIR_RE.match(task_id):
         raise ValueError("task id is not a safe directory name")
-    task_dir = upload_root(workdir) / task_id
+    task_dir = Path(base) / task_id
     task_dir.mkdir(parents=True, exist_ok=False)
     saved: list[Attachment] = []
     try:
@@ -210,15 +249,15 @@ def save_attachments(
 
 
 def workspace_files(
-    metadata: list[dict[str, Any]], workdir: str | os.PathLike[str]
+    metadata: list[dict[str, Any]], base: str | os.PathLike[str]
 ) -> list[tuple[str, str]]:
     """(workspace path, host file) for stored attachments still on disk.
 
     Only paths of the shape this module writes are accepted, and the
-    host file must be a regular file (not a symlink) under the upload
-    root, so stored metadata can never name another host file.
+    host file must be a regular file (not a symlink) under ``base``, so
+    stored metadata can never name another host file.
     """
-    root = upload_root(workdir)
+    root = Path(base)
     pairs: list[tuple[str, str]] = []
     seen: set[str] = set()
     for item in metadata:
@@ -242,15 +281,15 @@ def workspace_files(
     return pairs
 
 
-def discard_uploads(workdir: str | os.PathLike[str], task_id: str) -> None:
+def discard_uploads(base: str | os.PathLike[str], task_id: str) -> None:
     """Remove one task's upload directory (a run rejected after saving)."""
     if not _TASK_DIR_RE.match(task_id):
         return
-    shutil.rmtree(upload_root(workdir) / task_id, ignore_errors=True)
+    shutil.rmtree(Path(base) / task_id, ignore_errors=True)
 
 
 def sweep_orphan_uploads(
-    workdir: str | os.PathLike[str],
+    base: str | os.PathLike[str],
     task_exists: Callable[[str], bool],
     *,
     min_age_seconds: float = ORPHAN_MIN_AGE_SECONDS,
@@ -258,16 +297,15 @@ def sweep_orphan_uploads(
     """Remove upload directories whose task is no longer stored.
 
     Only plain directories with task-id-shaped names directly under
-    the upload root are considered; symlinks are never followed.  A
+    ``base`` (one store's namespace) are considered; symlinks are never followed.  A
     directory younger than ``min_age_seconds`` is left alone: a run
     saves its files just before its task record is created, and a
     sweep in between must not take them.  Returns how many
     directories were removed.
     """
     now = time.time()
-    root = upload_root(workdir)
     try:
-        entries = list(os.scandir(root))
+        entries = list(os.scandir(base))
     except OSError:
         return 0
     removed = 0

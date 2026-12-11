@@ -225,7 +225,7 @@ def test_save_writes_each_file_and_sets_its_path(tmp_path):
 
     saved = att.save_attachments(items, tmp_path, "task-1")
 
-    task_dir = tmp_path / att.UPLOAD_DIR_NAME / "task-1"
+    task_dir = tmp_path / "task-1"
     assert [i.path for i in saved] == [
         "attachments/task-1/01_evil_name.pdf",
         "attachments/task-1/02_a.png",
@@ -263,7 +263,7 @@ def test_message_points_to_the_saved_file(tmp_path):
 
 def test_workspace_files_accepts_only_saved_upload_paths(tmp_path):
     (tmp_path / "secret.txt").write_text("s")
-    task_dir = tmp_path / att.UPLOAD_DIR_NAME / "t1"
+    task_dir = tmp_path / "base" / "t1"
     task_dir.mkdir(parents=True)
     (task_dir / "01_a.txt").write_text("a")
     os.symlink(tmp_path / "secret.txt", task_dir / "02_link.txt")
@@ -278,13 +278,13 @@ def test_workspace_files_accepts_only_saved_upload_paths(tmp_path):
         "junk",
     ]
 
-    assert att.workspace_files(meta, tmp_path) == [
+    assert att.workspace_files(meta, tmp_path / "base") == [
         ("attachments/t1/01_a.txt", str(task_dir / "01_a.txt"))
     ]
 
 
 def test_sweep_removes_only_old_directories_of_missing_tasks(tmp_path):
-    root = tmp_path / att.UPLOAD_DIR_NAME
+    root = tmp_path
     for name in ("kept", "gone", "young"):
         (root / name).mkdir(parents=True)
     old = time.time() - 3600
@@ -299,8 +299,56 @@ def test_sweep_removes_only_old_directories_of_missing_tasks(tmp_path):
     assert sorted(p.name for p in root.iterdir()) == ["kept", "not a task", "young"]
 
 
+def test_upload_namespaces_separate_stores(tmp_path):
+    from uagent.a2a.task_store import SQLiteTaskStore
+
+    first = SQLiteTaskStore(str(tmp_path / "a.sqlite3"))
+    again = SQLiteTaskStore(str(tmp_path / "a.sqlite3"))
+    other = SQLiteTaskStore(str(tmp_path / "b.sqlite3"))
+    memory = InMemoryTaskStore()
+
+    assert att.upload_namespace(first) == att.upload_namespace(again)
+    assert att.upload_namespace(first) != att.upload_namespace(other)
+    assert att.upload_namespace(first).startswith("db-")
+    assert att.upload_namespace(memory).startswith("mem-")
+    assert att.upload_namespace(memory) == att.upload_namespace(memory)
+    assert att.upload_namespace(memory) != att.upload_namespace(InMemoryTaskStore())
+
+
+def test_a_sweep_stays_inside_its_own_store_namespace(tmp_path):
+    from uagent.a2a.task_store import SQLiteTaskStore
+
+    mine = SQLiteTaskStore(str(tmp_path / "a.sqlite3"))
+    theirs = SQLiteTaskStore(str(tmp_path / "b.sqlite3"))
+    old = time.time() - 3600
+    for store in (mine, theirs):
+        task_dir = att.upload_base(tmp_path, store) / "task-x"
+        task_dir.mkdir(parents=True)
+        os.utime(task_dir, (old, old))
+
+    att.sweep_orphan_uploads(att.upload_base(tmp_path, mine), lambda _id: False)
+
+    assert not (att.upload_base(tmp_path, mine) / "task-x").exists()
+    assert (att.upload_base(tmp_path, theirs) / "task-x").exists()
+
+
+def test_discard_namespace_removes_only_file_less_stores(tmp_path):
+    from uagent.a2a.task_store import SQLiteTaskStore
+
+    memory = InMemoryTaskStore()
+    sqlite = SQLiteTaskStore(str(tmp_path / "a.sqlite3"))
+    for store in (memory, sqlite):
+        (att.upload_base(tmp_path, store) / "t").mkdir(parents=True)
+
+    att.discard_namespace(tmp_path, memory)
+    att.discard_namespace(tmp_path, sqlite)
+
+    assert not att.upload_base(tmp_path, memory).exists()
+    assert att.upload_base(tmp_path, sqlite).exists()
+
+
 def test_sweep_without_an_upload_root_is_a_no_op(tmp_path):
-    assert att.sweep_orphan_uploads(tmp_path, lambda _id: False) == 0
+    assert att.sweep_orphan_uploads(tmp_path / "missing", lambda _id: False) == 0
 
 
 # --- route -------------------------------------------------------------
@@ -561,7 +609,7 @@ def test_a_run_id_taken_during_the_save_is_refused(monkeypatch, _workdir):
         assert recorder.calls == []
         assert store.count() == 0
         root = _workdir / att.UPLOAD_DIR_NAME
-        assert not any(root.iterdir())
+        assert not [p for p in root.rglob("*") if p.is_file()]
     finally:
         rival.emit_run_finished(outcome="cancelled")
 
@@ -569,7 +617,7 @@ def test_a_run_id_taken_during_the_save_is_refused(monkeypatch, _workdir):
 @pytest.mark.parametrize("days", [0, 30])
 def test_every_retention_sweep_removes_orphan_uploads(_workdir, days):
     store = InMemoryTaskStore()
-    orphan = _workdir / att.UPLOAD_DIR_NAME / "gone-task"
+    orphan = att.upload_base(_workdir, store) / "gone-task"
     orphan.mkdir(parents=True)
     old = time.time() - 3600
     os.utime(orphan, (old, old))
@@ -580,12 +628,13 @@ def test_every_retention_sweep_removes_orphan_uploads(_workdir, days):
 
 
 def test_a_dry_run_sweep_keeps_orphan_uploads(_workdir):
-    orphan = _workdir / att.UPLOAD_DIR_NAME / "gone-task"
+    store = InMemoryTaskStore()
+    orphan = att.upload_base(_workdir, store) / "gone-task"
     orphan.mkdir(parents=True)
     old = time.time() - 3600
     os.utime(orphan, (old, old))
 
-    server._sweep_task_store(InMemoryTaskStore(), 30, trigger="test", dry_run=True)
+    server._sweep_task_store(store, 30, trigger="test", dry_run=True)
 
     assert orphan.exists()
 
