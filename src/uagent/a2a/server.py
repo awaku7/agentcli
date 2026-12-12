@@ -10,6 +10,7 @@ import asyncio
 import threading
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
+import hashlib
 import json
 from contextlib import asynccontextmanager, nullcontext, suppress
 from contextvars import copy_context
@@ -90,6 +91,7 @@ from .discovery import (
 )
 from .engine import run_once
 from .errors import (
+    CONTENT_TYPE_NOT_SUPPORTED,
     PUSH_NOTIFICATION_NOT_SUPPORTED,
     TASK_NOT_CANCELABLE,
     TASK_NOT_FOUND,
@@ -129,6 +131,37 @@ try:
     from .. import __version__ as _UAG_VERSION
 except Exception:  # pragma: no cover - source tree without metadata
     _UAG_VERSION = "unknown"
+
+
+_AGENT_CARD_CACHE_CONTROL = "public, max-age=300"
+
+
+class A2AJSONResponse(JSONResponse):
+    """JSON response with the A2A media type (A2A 1.0 §11.1)."""
+
+    media_type = "application/a2a+json"
+
+
+def _is_a2a_operation_path(path: str) -> bool:
+    return (
+        path.startswith("/message:")
+        or path == "/tasks"
+        or path.startswith("/tasks/")
+        or path == "/extendedAgentCard"
+    )
+
+
+# Media types a message part may carry (A2A Agent Card defaultInputModes).
+# Any text/* type and JSON (including +json types) are accepted as well.
+_INPUT_MEDIA_TYPES = ("text/plain", "application/json")
+
+
+def _accepted_input_media_type(media_type: str) -> bool:
+    return (
+        media_type.startswith("text/")
+        or media_type == "application/json"
+        or (media_type.startswith("application/") and media_type.endswith("+json"))
+    )
 
 
 def _parse_status_timestamp(value: str) -> datetime | None:
@@ -665,8 +698,13 @@ def build_app(
                 await asyncio.to_thread(sandbox_manager.close_all)
 
     @app.exception_handler(A2AHttpError)
-    async def _handle_a2a_http_error(_req: Request, exc: A2AHttpError):
-        return JSONResponse(status_code=exc.status_code, content=error_body(exc))
+    async def _handle_a2a_http_error(req: Request, exc: A2AHttpError):
+        # A2A 1.0 §11.1: A2A responses SHOULD use application/a2a+json;
+        # AG-UI and other routes keep application/json.
+        response_class = (
+            A2AJSONResponse if _is_a2a_operation_path(req.url.path) else JSONResponse
+        )
+        return response_class(status_code=exc.status_code, content=error_body(exc))
 
     async def require_a2a_version(request: Request) -> str:
         # A2A 1.0 service parameter: every A2A operation names the
@@ -726,6 +764,27 @@ def build_app(
                 "without taskId"
             ),
         )
+
+    def _validate_part_media_types(req: SendMessageRequest) -> None:
+        # A2A 1.0 §3.3.2: a part whose media type the agent does not
+        # accept is a ContentTypeNotSupportedError, not silently read as
+        # text. The agent reads text (any text/*) and JSON; a part that
+        # names no media type is taken as its content field says.
+        for index, part in enumerate(req.message.parts):
+            media_type = (part.mediaType or "").split(";", 1)[0].strip().lower()
+            if not media_type or _accepted_input_media_type(media_type):
+                continue
+            raise A2AHttpError(
+                status_code=400,
+                code="INVALID_ARGUMENT",
+                reason=CONTENT_TYPE_NOT_SUPPORTED,
+                message=f"Media type {media_type} is not supported",
+                details={
+                    "part": str(index),
+                    "mediaType": media_type,
+                    "supportedMediaTypes": ",".join(_INPUT_MEDIA_TYPES),
+                },
+            )
 
     def _agent_card_payload() -> dict[str, Any]:
         # Standard A2A 1.0 Agent Card (see the UPnP discovery
@@ -796,7 +855,7 @@ def build_app(
                 "bearer": {"httpAuthSecurityScheme": {"scheme": "bearer"}},
             },
             "securityRequirements": [{"schemes": {"bearer": {"list": []}}}],
-            "defaultInputModes": ["text/plain"],
+            "defaultInputModes": list(_INPUT_MEDIA_TYPES),
             "defaultOutputModes": ["text/plain"],
             "skills": [
                 {
@@ -811,10 +870,25 @@ def build_app(
         }
 
     @app.get("/.well-known/agent-card.json")
-    async def agent_card() -> dict[str, Any]:
-        return _agent_card_payload()
+    async def agent_card(request: Request) -> Response:
+        # A2A 1.0 §8.6 (caching): the card carries Cache-Control and an
+        # ETag, and a matching If-None-Match is answered with 304.
+        body = json.dumps(
+            _agent_card_payload(), ensure_ascii=False, sort_keys=True
+        ).encode("utf-8")
+        etag = '"' + hashlib.sha256(body).hexdigest()[:32] + '"'
+        headers = {"Cache-Control": _AGENT_CARD_CACHE_CONTROL, "ETag": etag}
+        candidates = {
+            tag.strip()
+            for tag in (request.headers.get("If-None-Match") or "").split(",")
+        }
+        if etag in candidates or "*" in candidates:
+            return Response(status_code=304, headers=headers)
+        return Response(content=body, media_type="application/json", headers=headers)
 
-    @app.get("/extendedAgentCard", dependencies=a2a_operation)
+    @app.get(
+        "/extendedAgentCard", dependencies=a2a_operation, response_class=A2AJSONResponse
+    )
     async def extended_agent_card(
         _auth: Any = Depends(require_bearer_auth),
     ) -> dict[str, Any]:
@@ -1066,7 +1140,11 @@ def build_app(
             reset_event_context(event_token)
 
     @app.post(
-        "/message:send", response_model=SendMessageResponse, dependencies=a2a_operation
+        "/message:send",
+        response_model=SendMessageResponse,
+        response_model_exclude_none=True,
+        response_class=A2AJSONResponse,
+        dependencies=a2a_operation,
     )
     async def message_send(
         req: SendMessageRequest,
@@ -1074,6 +1152,7 @@ def build_app(
         _auth: Any = Depends(require_bearer_auth),
     ) -> SendMessageResponse:
         _validate_supplied_task_id(req)
+        _validate_part_media_types(req)
         if not req.message.contextId:
             # The A2A contract leaves context creation to the server
             # when the client starts a conversation without naming one;
@@ -1130,6 +1209,7 @@ def build_app(
         # SSE stream of StreamResponse objects (task / statusUpdate /
         # artifactUpdate).
         _validate_supplied_task_id(req)
+        _validate_part_media_types(req)
         if not req.message.contextId:
             req.message.contextId = str(uuid4())
         user_text = req.message.text_content()
@@ -1162,13 +1242,13 @@ def build_app(
 
             with manager:
                 initial = task_to_model(rec, history_length=req.history_length())
-                yield _emit({"task": initial.model_dump()})
+                yield _emit({"task": initial.model_dump(exclude_none=True)})
                 yield _emit(
                     {
                         "statusUpdate": {
                             "taskId": task_id,
                             "contextId": initial.contextId or "",
-                            "status": initial.status.model_dump(),
+                            "status": initial.status.model_dump(exclude_none=True),
                         }
                     }
                 )
@@ -1202,7 +1282,7 @@ def build_app(
                             "artifactUpdate": {
                                 "taskId": task_id,
                                 "contextId": final.contextId or "",
-                                "artifact": artifact.model_dump(),
+                                "artifact": artifact.model_dump(exclude_none=True),
                                 "lastChunk": True,
                             }
                         }
@@ -1212,7 +1292,7 @@ def build_app(
                         "statusUpdate": {
                             "taskId": task_id,
                             "contextId": final.contextId or "",
-                            "status": final.status.model_dump(),
+                            "status": final.status.model_dump(exclude_none=True),
                         }
                     }
                 )
@@ -1269,16 +1349,16 @@ def build_app(
                     # The subscription contract opens with one Task
                     # snapshot; everything after it is delivered as
                     # status/artifact updates, not more snapshots.
-                    yield _emit({"task": model.model_dump()})
+                    yield _emit({"task": model.model_dump(exclude_none=True)})
                     first = False
-                    last_status = model.status.model_dump()
+                    last_status = model.status.model_dump(exclude_none=True)
                     sent_artifact_ids = {a.artifactId for a in model.artifacts}
                     if rec.status in terminal:
                         return
                     await asyncio.sleep(0.25)
                     continue
 
-                status_dump = model.status.model_dump()
+                status_dump = model.status.model_dump(exclude_none=True)
                 new_artifacts = [
                     a for a in model.artifacts if a.artifactId not in sent_artifact_ids
                 ]
@@ -1293,7 +1373,7 @@ def build_app(
                             "artifactUpdate": {
                                 "taskId": task_id,
                                 "contextId": model.contextId or "",
-                                "artifact": artifact.model_dump(),
+                                "artifact": artifact.model_dump(exclude_none=True),
                                 "lastChunk": True,
                             }
                         }
@@ -1324,7 +1404,9 @@ def build_app(
 
         return StreamingResponse(gen(), media_type="text/event-stream")
 
-    @app.get("/tasks/{task_id}", dependencies=a2a_operation)
+    @app.get(
+        "/tasks/{task_id}", dependencies=a2a_operation, response_class=A2AJSONResponse
+    )
     async def get_task(
         task_id: str,
         historyLength: Optional[int] = None,
@@ -1338,7 +1420,9 @@ def build_app(
                 reason=TASK_NOT_FOUND,
                 message="Task not found",
             )
-        return task_to_model(rec, history_length=historyLength).model_dump()
+        return task_to_model(rec, history_length=historyLength).model_dump(
+            exclude_none=True
+        )
 
     @app.get("/tasks/{task_id}/checkpoint")
     async def get_checkpoint(task_id: str, _auth: Any = Depends(require_bearer_auth)):
@@ -1473,7 +1557,13 @@ def build_app(
         saved = store.save_checkpoint(task_id, checkpoint)
         return {"task_id": task_id, "checkpoint": saved.checkpoint if saved else None}
 
-    @app.get("/tasks", response_model=ListTasksResponse, dependencies=a2a_operation)
+    @app.get(
+        "/tasks",
+        response_model=ListTasksResponse,
+        response_model_exclude_none=True,
+        response_class=A2AJSONResponse,
+        dependencies=a2a_operation,
+    )
     async def list_tasks(
         pageSize: int = 0,
         pageToken: str = "",
@@ -1610,7 +1700,11 @@ def build_app(
     ) -> None:
         _push_notifications_not_supported()
 
-    @app.post("/tasks/{task_id}:cancel", dependencies=a2a_operation)
+    @app.post(
+        "/tasks/{task_id}:cancel",
+        dependencies=a2a_operation,
+        response_class=A2AJSONResponse,
+    )
     async def cancel_task(
         task_id: str,
         _auth: Any = Depends(require_bearer_auth),
@@ -1663,7 +1757,7 @@ def build_app(
                 TaskStatus.CANCELLED.value,
             )
         rec2 = store.get(task_id)
-        return task_to_model(rec2).model_dump()  # type: ignore[arg-type]
+        return task_to_model(rec2).model_dump(exclude_none=True)  # type: ignore[arg-type]
 
     # ------------------------------------------------------------------
     # AG-UI prototype (gated by UAGENT_A2A_AGUI_ENABLED)

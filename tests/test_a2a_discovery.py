@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from uuid import UUID
 
@@ -2017,3 +2018,148 @@ def test_push_notification_config_operations_are_not_supported(
     )
     assert response.status_code == 400
     assert _error_info(response)["reason"] == "PUSH_NOTIFICATION_NOT_SUPPORTED"
+
+
+# --- A2A TCK findings: null fields, media types, content type, caching ---
+
+
+def _no_nulls(value, path="$"):
+    if isinstance(value, dict):
+        for key, item in value.items():
+            assert item is not None, f"{path}.{key} is null"
+            _no_nulls(item, f"{path}.{key}")
+    elif isinstance(value, list):
+        for index, item in enumerate(value):
+            _no_nulls(item, f"{path}[{index}]")
+
+
+def _echo_app(monkeypatch):
+    from uagent.a2a import server as a2a_server
+
+    monkeypatch.setattr(
+        a2a_server,
+        "run_once",
+        lambda *, user_text, task_id, history=None: (
+            {"role": "assistant", "content": f"echo: {user_text}"},
+            None,
+        ),
+    )
+    return build_app(credential_store=_store(), sandbox_required=False)
+
+
+def test_responses_omit_unset_fields(state_dir: Path, monkeypatch) -> None:
+    client = TestClient(_echo_app(monkeypatch), headers={"A2A-Version": "1.0"})
+    headers = {"Authorization": "Bearer stored-token"}
+
+    sent = client.post(
+        "/message:send",
+        json={
+            "message": {
+                "messageId": "m",
+                "role": "ROLE_USER",
+                "parts": [{"text": "hi"}],
+            }
+        },
+        headers=headers,
+    )
+    assert sent.status_code == 200
+    assert sent.headers["content-type"].startswith("application/a2a+json")
+    _no_nulls(sent.json())
+    task_id = sent.json()["task"]["id"]
+
+    fetched = client.get(f"/tasks/{task_id}", headers=headers)
+    assert fetched.headers["content-type"].startswith("application/a2a+json")
+    _no_nulls(fetched.json())
+    listed = client.get("/tasks", headers=headers)
+    assert listed.headers["content-type"].startswith("application/a2a+json")
+    _no_nulls(listed.json())
+
+    with client.stream(
+        "POST",
+        "/message:stream",
+        json={
+            "message": {
+                "messageId": "m2",
+                "role": "ROLE_USER",
+                "parts": [{"text": "hi"}],
+            }
+        },
+        headers=headers,
+    ) as streamed:
+        events = [
+            json.loads(line[len("data: ") :])
+            for line in streamed.iter_lines()
+            if line.startswith("data: ")
+        ]
+    assert events
+    for event in events:
+        _no_nulls(event)
+
+
+def test_errors_on_a2a_routes_use_the_a2a_media_type(state_dir: Path) -> None:
+    app = build_app(credential_store=_store(), sandbox_required=False)
+    client = TestClient(app, headers={"A2A-Version": "1.0"})
+
+    missing = client.get(
+        "/tasks/missing", headers={"Authorization": "Bearer stored-token"}
+    )
+    assert missing.status_code == 404
+    assert missing.headers["content-type"].startswith("application/a2a+json")
+
+
+@pytest.mark.parametrize(
+    "media_type,accepted",
+    [
+        ("text/plain", True),
+        ("text/markdown", True),
+        ("application/json", True),
+        ("application/ld+json", True),
+        ("Text/Plain; charset=utf-8", True),
+        ("image/png", False),
+        ("application/x-unsupported", False),
+    ],
+)
+def test_unsupported_part_media_types_are_rejected(
+    state_dir: Path, monkeypatch, media_type: str, accepted: bool
+) -> None:
+    client = TestClient(_echo_app(monkeypatch), headers={"A2A-Version": "1.0"})
+    response = client.post(
+        "/message:send",
+        json={
+            "message": {
+                "messageId": "m",
+                "role": "ROLE_USER",
+                "parts": [{"text": "hi", "mediaType": media_type}],
+            }
+        },
+        headers={"Authorization": "Bearer stored-token"},
+    )
+    if accepted:
+        assert response.status_code == 200
+        return
+    assert response.status_code == 400
+    assert response.json()["error"]["status"] == "INVALID_ARGUMENT"
+    info = _error_info(response)
+    assert info["reason"] == "CONTENT_TYPE_NOT_SUPPORTED"
+    assert info["domain"] == "a2a-protocol.org"
+
+
+def test_agent_card_supports_http_caching(state_dir: Path) -> None:
+    app = build_app(credential_store=_store(), sandbox_required=False)
+    client = TestClient(app)
+
+    first = client.get("/.well-known/agent-card.json")
+    assert first.status_code == 200
+    assert first.headers["content-type"].startswith("application/json")
+    assert "max-age=" in first.headers["cache-control"]
+    etag = first.headers["etag"]
+    assert etag.startswith('"') and etag.endswith('"')
+    assert "application/json" in first.json()["defaultInputModes"]
+
+    cached = client.get("/.well-known/agent-card.json", headers={"If-None-Match": etag})
+    assert cached.status_code == 304
+    assert cached.headers["etag"] == etag
+    stale = client.get(
+        "/.well-known/agent-card.json", headers={"If-None-Match": '"other"'}
+    )
+    assert stale.status_code == 200
