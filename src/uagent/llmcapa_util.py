@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import threading
+import time
 from functools import lru_cache
 from typing import Any
 from urllib.parse import quote, urlsplit, urlunsplit
@@ -184,11 +185,37 @@ def _lookup_capability(
     model_id: str, provider_key: str, scoped_only: bool = False
 ) -> Any | None:
     """Uncached llmcapa.get with provider/model candidate fallbacks."""
+    result, _definitive = _lookup_capability_detailed(
+        model_id, provider_key, scoped_only
+    )
+    return result
+
+
+def _lookup_capability_detailed(
+    model_id: str, provider_key: str, scoped_only: bool = False
+) -> tuple[Any | None, bool]:
+    """Lookup plus whether a miss is definitive.
+
+    A miss is definitive when the catalog was fully consulted: every
+    ``llmcapa.get`` attempt either returned or raised
+    ``ModelNotFoundError``, and the prefix search, when used, ran to
+    completion. Any other exception (e.g. the catalog still loading in
+    another thread, which surfaces as an arbitrary error) makes the
+    miss non-definitive, so the caller must not cache it.
+    """
     try:
         with measure_detail("llmcapa.catalog_import"):
             import llmcapa
     except Exception:
-        return None
+        return None, False
+
+    not_found_error = getattr(llmcapa, "ModelNotFoundError", None)
+    definitive = True
+
+    def note_get_error(exc: Exception) -> None:
+        nonlocal definitive
+        if not_found_error is None or not isinstance(exc, not_found_error):
+            definitive = False
 
     model_ids = model_id_candidates(model_id)
     if provider_key and scoped_only:
@@ -210,12 +237,13 @@ def _lookup_capability(
                     else:
                         cap = llmcapa.get(mid, provider=prov)
                 if cap is not None:
-                    return cap
-            except Exception:
+                    return cap, True
+            except Exception as exc:
+                note_get_error(exc)
                 continue
 
     if scoped_only:
-        return None
+        return None, definitive
 
     # 2) Unscoped lookup (native/first-registered)
     if provider_key:
@@ -224,8 +252,9 @@ def _lookup_capability(
                 with measure_detail("llmcapa.unscoped_get"):
                     cap = llmcapa.get(mid)
                 if cap is not None:
-                    return cap
-            except Exception:
+                    return cap, True
+            except Exception as exc:
+                note_get_error(exc)
                 continue
 
     # 3) Prefix search as last resort (prefer requested provider family)
@@ -244,30 +273,49 @@ def _lookup_capability(
                     cand_set = set(provider_candidates(provider_key))
                     for hit in hits:
                         if getattr(hit, "provider", None) in cand_set:
-                            return hit
-                return hits[0]
+                            return hit, True
+                return hits[0], True
     except Exception:
-        pass
-    return None
+        definitive = False
+    return None, definitive
 
 
 _capability_cache: dict[tuple[str, str, bool], Any] = {}
+_capability_miss_cache: dict[tuple[str, str, bool], float] = {}
 _CAPABILITY_CACHE_MAXSIZE = 256
+_CAPABILITY_MISS_TTL_SEC = 60.0
 _lookup_lock = threading.Lock()
+
+
+def _miss_is_fresh(key: tuple[str, str, bool]) -> bool:
+    stamp = _capability_miss_cache.get(key)
+    return stamp is not None and time.monotonic() - stamp < _CAPABILITY_MISS_TTL_SEC
 
 
 def _get_capability_cached(
     model_id: str, provider_key: str, scoped_only: bool = False
 ) -> Any | None:
-    """Cached capability lookup; only successful results are cached.
+    """Cached capability lookup.
 
-    A miss can be transient: while llmcapa's first catalog load is still
-    running in another thread, its lookups raise ModelNotFoundError even
-    for models that exist. Caching that None (as an lru_cache did) pins
-    the failure for the whole process, so later rounds keep resolving
-    the model as unknown. Misses are therefore looked up again on the
-    next call; once the catalog is loaded they are cheap in-memory
-    lookups.
+    Successful results are cached for the life of the process. A miss
+    is cached only when it is definitive — the catalog was fully
+    consulted and the model is genuinely absent (see
+    ``_lookup_capability_detailed``) — and only for
+    ``_CAPABILITY_MISS_TTL_SEC``. A non-definitive miss can be
+    transient: while llmcapa's first catalog load is still running in
+    another thread, its lookups can fail even for models that exist.
+    Caching that None (as an lru_cache did) pins the failure for the
+    whole process, so later rounds keep resolving the model as
+    unknown; such misses are looked up again on the next call. The
+    short TTL on definitive misses also bounds staleness when the
+    catalog gains models at runtime (``load_extra`` / provider
+    fetches) without going through ``clear_capability_cache``.
+
+    Definitive misses are worth caching because a catalog-absent model
+    (e.g. a local server model under a custom name) otherwise pays the
+    full multi-stage lookup — including the prefix search over every
+    provider catalog — on every call, and capability resolution runs
+    several lookups per round.
 
     Cache misses are serialized on ``_lookup_lock``: the first catalog
     load parses the whole bundled catalog, and two threads missing at
@@ -279,19 +327,31 @@ def _get_capability_cached(
     key = (model_id, provider_key, scoped_only)
     if key in _capability_cache:
         return _capability_cache[key]
+    if _miss_is_fresh(key):
+        return None
     with _lookup_lock:
         if key in _capability_cache:
             return _capability_cache[key]
-        result = _lookup_capability(model_id, provider_key, scoped_only)
+        if _miss_is_fresh(key):
+            return None
+        result, definitive = _lookup_capability_detailed(
+            model_id, provider_key, scoped_only
+        )
         if result is not None:
             if len(_capability_cache) >= _CAPABILITY_CACHE_MAXSIZE:
                 _capability_cache.clear()
             _capability_cache[key] = result
+            _capability_miss_cache.pop(key, None)
+        elif definitive:
+            if len(_capability_miss_cache) >= _CAPABILITY_CACHE_MAXSIZE:
+                _capability_miss_cache.clear()
+            _capability_miss_cache[key] = time.monotonic()
         return result
 
 
 def _clear_capability_cache() -> None:
     _capability_cache.clear()
+    _capability_miss_cache.clear()
 
 
 # Kept for callers that clear the lookup cache through the function.
