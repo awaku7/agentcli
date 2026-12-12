@@ -118,7 +118,9 @@ def test_a2a_server_auth_with_unloaded_backend(state_dir, monkeypatch):
         sandbox_required=False,
     )
     _unload_backend(monkeypatch)
-    client = TestClient(app, raise_server_exceptions=False)
+    client = TestClient(
+        app, raise_server_exceptions=False, headers={"A2A-Version": "1.0"}
+    )
     response = client.get("/tasks", headers={"Authorization": f"Bearer {_TOKEN}"})
     assert response.status_code == 200
     rejected = client.get("/tasks", headers={"Authorization": "Bearer wrong"})

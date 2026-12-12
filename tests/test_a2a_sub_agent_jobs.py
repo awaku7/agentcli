@@ -68,7 +68,7 @@ def test_a2a_sandbox_is_initialized_and_closed_with_server_lifespan(
     )
     monkeypatch.setattr(mxc_backend, "describe_probe", lambda _report: "test backend")
     app = server.build_app(credential_store=object())
-    with TestClient(app):
+    with TestClient(app, headers={"A2A-Version": "1.0"}):
         assert app.state.sandbox_session_manager is manager
         assert mxc_backend.current_session_manager() is manager
     assert manager.close_all_calls == 1
@@ -96,7 +96,7 @@ def test_a2a_task_waits_for_child_jobs_and_returns_results(monkeypatch):
 
     monkeypatch.setattr(server, "run_once", fake_run_once)
     app = server.build_app(credential_store=object(), sandbox_required=False)
-    with TestClient(app) as client:
+    with TestClient(app, headers={"A2A-Version": "1.0"}) as client:
         response = client.post(
             "/message:send",
             json={
@@ -159,7 +159,7 @@ def test_a2a_task_cancel_cancels_jobs_owned_by_that_task(monkeypatch):
 
     monkeypatch.setattr(server, "run_once", fake_run_once)
     app = server.build_app(credential_store=object(), sandbox_required=False)
-    with TestClient(app) as client:
+    with TestClient(app, headers={"A2A-Version": "1.0"}) as client:
         response = client.post(
             "/message:send",
             json={
@@ -204,7 +204,7 @@ def test_a2a_stream_route_registers_runtime_and_completes(monkeypatch):
 
     monkeypatch.setattr(server, "run_once", fake_run_once)
     app = server.build_app(credential_store=object(), sandbox_required=False)
-    with TestClient(app) as client:
+    with TestClient(app, headers={"A2A-Version": "1.0"}) as client:
         response = client.post(
             "/message:stream",
             json={

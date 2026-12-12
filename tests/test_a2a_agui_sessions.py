@@ -169,7 +169,7 @@ def test_list_sessions_rejects_bad_page_token(monkeypatch) -> None:
     response = client.get("/agui/sessions", params={"pageToken": "garbage"})
 
     assert response.status_code == 400
-    assert response.json()["error"]["code"] == "INVALID_ARGUMENT"
+    assert response.json()["error"]["status"] == "INVALID_ARGUMENT"
 
 
 def test_list_sessions_empty_store(monkeypatch) -> None:
@@ -234,7 +234,7 @@ def test_session_messages_unknown_thread_is_404(monkeypatch) -> None:
     response = client.get("/agui/sessions/nope/messages")
 
     assert response.status_code == 404
-    assert response.json()["error"]["code"] == "NOT_FOUND"
+    assert response.json()["error"]["status"] == "NOT_FOUND"
 
 
 def test_session_messages_thread_without_success_is_empty(monkeypatch) -> None:
@@ -413,7 +413,7 @@ def test_fork_rejects_a_bad_through_turn(monkeypatch, value) -> None:
     response = client.post("/agui/sessions/S/fork", json={"throughTurn": value})
 
     assert response.status_code == 400
-    assert response.json()["error"]["code"] == "INVALID_ARGUMENT"
+    assert response.json()["error"]["status"] == "INVALID_ARGUMENT"
     # Nothing was written.
     assert len(client.get("/agui/sessions").json()["sessions"]) == 1
 
@@ -573,7 +573,7 @@ def test_delete_session_unknown_is_404(monkeypatch) -> None:
     response = client.delete("/agui/sessions/nope")
 
     assert response.status_code == 404
-    assert response.json()["error"]["code"] == "NOT_FOUND"
+    assert response.json()["error"]["status"] == "NOT_FOUND"
 
 
 def test_delete_session_with_a_running_task_is_409(monkeypatch) -> None:
@@ -586,7 +586,7 @@ def test_delete_session_with_a_running_task_is_409(monkeypatch) -> None:
     response = client.delete("/agui/sessions/S")
 
     assert response.status_code == 409
-    assert response.json()["error"]["code"] == "CONFLICT"
+    assert response.json()["error"]["details"][0]["reason"] == "CONFLICT"
     assert len(client.get("/agui/sessions/S/messages").json()["turns"]) == 1
 
 

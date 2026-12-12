@@ -82,7 +82,7 @@ def _serve(monkeypatch: pytest.MonkeyPatch, seen: list) -> TestClient:
 
     monkeypatch.setattr(server, "run_once", fake_run_once)
     app = server.build_app(credential_store=object(), sandbox_required=False)
-    return TestClient(app)
+    return TestClient(app, headers={"A2A-Version": "1.0"})
 
 
 def _send(client: TestClient, text: str, context_id: str | None = None) -> dict:
@@ -161,7 +161,7 @@ def test_server_history_survives_many_unrelated_tasks(monkeypatch):
 
     monkeypatch.setattr(server, "run_once", fake_run_once)
     app = server.build_app(credential_store=object(), sandbox_required=False)
-    with TestClient(app) as client:
+    with TestClient(app, headers={"A2A-Version": "1.0"}) as client:
         _send(client, "next question", "ctx-target")
     assert seen[0]["history"] == [
         {"role": "user", "content": "kept question"},
@@ -201,7 +201,7 @@ def test_server_history_limits_long_context_to_latest_turns(monkeypatch):
 
     monkeypatch.setattr(server, "run_once", fake_run_once)
     app = server.build_app(credential_store=object(), sandbox_required=False)
-    with TestClient(app) as client:
+    with TestClient(app, headers={"A2A-Version": "1.0"}) as client:
         _send(client, "next question", "ctx-long")
     expected: list = []
     for i in range(5, 15):
@@ -245,7 +245,7 @@ def test_server_skips_failed_turns_in_history(monkeypatch):
 
     monkeypatch.setattr(server, "run_once", flaky_run_once)
     app = server.build_app(credential_store=object(), sandbox_required=False)
-    with TestClient(app) as client:
+    with TestClient(app, headers={"A2A-Version": "1.0"}) as client:
         first = _send(client, "will fail")
         _send(client, "after failure", first["contextId"])
         # The failed turn contributed neither its question nor a reply.
