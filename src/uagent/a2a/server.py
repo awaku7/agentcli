@@ -100,7 +100,10 @@ from .errors import (
     error_body,
 )
 from .versioning import negotiate_a2a_version
+from . import tck_scenarios
 from .models import (
+    ROLE_AGENT,
+    A2AMessage,
     ListTasksResponse,
     SendMessageRequest,
     SendMessageResponse,
@@ -430,8 +433,14 @@ def build_app(
     recover_tasks: bool = False,
     sandbox_manager: Any | None = None,
     sandbox_required: bool = True,
+    tck_scenarios_enabled: bool = False,
 ) -> FastAPI:
-    """Build the Remote A2A app; require MXC unless explicitly tool-less."""
+    """Build the Remote A2A app; require MXC unless explicitly tool-less.
+
+    ``tck_scenarios_enabled`` answers A2A TCK scripted messages from the
+    script instead of the model (see ``a2a/tck_scenarios.py``); test use
+    only.
+    """
     shutdown_callback: Any = None
     local_messaging_host: Any = None
 
@@ -1010,8 +1019,40 @@ def build_app(
                 history.append({"role": "assistant", "content": agent.text_content()})
         return history
 
+    def _scenario_for(req: SendMessageRequest) -> tck_scenarios.Scenario | None:
+        if not tck_scenarios_enabled:
+            return None
+        return tck_scenarios.match(req.message.messageId)
+
+    async def _scripted_output(
+        scenario: tck_scenarios.Scenario,
+    ) -> tuple[dict[str, Any] | None, None]:
+        # TCK scripted answer: no model call. A delay keeps the task
+        # working (and cancelable) for the resubscription scenario.
+        if scenario.delay > 0:
+            await asyncio.sleep(scenario.delay)
+        parts = tck_scenarios.output_parts(scenario)
+        if not parts:
+            return None, None
+        return {"role": ROLE_AGENT, "parts": parts}, None
+
+    def _scripted_message(
+        req: SendMessageRequest, scenario: tck_scenarios.Scenario
+    ) -> A2AMessage:
+        return A2AMessage.model_validate(
+            {
+                "messageId": str(uuid4()),
+                "contextId": req.message.contextId,
+                "role": ROLE_AGENT,
+                "parts": tck_scenarios.output_parts(scenario),
+            }
+        )
+
     async def _execute_task(
-        task_id: str, user_text: str, attachments: list[Any] | None = None
+        task_id: str,
+        user_text: str,
+        attachments: list[Any] | None = None,
+        scenario: tck_scenarios.Scenario | None = None,
     ) -> None:
         runtime = store.runtime(task_id)
         manager = _get_job_manager()
@@ -1081,9 +1122,12 @@ def build_app(
                             run_kwargs["attachments"] = attachments
                         if staged:
                             run_kwargs["workspace_files"] = staged
-                        assistant_msg, err = await asyncio.to_thread(
-                            ctx.run, run_once, **run_kwargs
-                        )
+                        if scenario is not None:
+                            assistant_msg, err = await _scripted_output(scenario)
+                        else:
+                            assistant_msg, err = await asyncio.to_thread(
+                                ctx.run, run_once, **run_kwargs
+                            )
                     if err is None:
                         child_jobs, jobs_truncated = await _wait_for_owned_jobs(
                             task_id, runtime
@@ -1159,6 +1203,10 @@ def build_app(
             # assigning it here lets the client continue this context
             # with later messages.
             req.message.contextId = str(uuid4())
+        scenario = _scenario_for(req)
+        if scenario is not None and scenario.message_only:
+            # A direct Message answer creates no task (A2A §3.1.1).
+            return SendMessageResponse(message=_scripted_message(req, scenario))
         user_text = req.message.text_content()
         task_id = str(uuid4())
         if not req.message.messageId:
@@ -1184,7 +1232,7 @@ def build_app(
         # Execute synchronously unless returnImmediately is set.
         if req.return_immediately():
             runtime.asyncio_task = asyncio.create_task(
-                _execute_task(task_id, user_text)
+                _execute_task(task_id, user_text, scenario=scenario)
             )
             return SendMessageResponse(
                 task=task_to_model(
@@ -1192,7 +1240,7 @@ def build_app(
                 )
             )  # type: ignore[arg-type]
 
-        await _execute_task(task_id, user_text)
+        await _execute_task(task_id, user_text, scenario=scenario)
         r = store.get(task_id)
         if not r:
             raise A2AHttpError(status_code=500, code="INTERNAL", message="Task missing")
@@ -1212,6 +1260,18 @@ def build_app(
         _validate_part_media_types(req)
         if not req.message.contextId:
             req.message.contextId = str(uuid4())
+        scenario = _scenario_for(req)
+        if scenario is not None and scenario.message_only:
+            message = _scripted_message(req, scenario)
+
+            async def message_only() -> AsyncIterator[bytes]:
+                # A stream answered by a single Message, then closed.
+                payload = {"message": message.model_dump(exclude_none=True)}
+                yield (
+                    "data: " + json.dumps(payload, ensure_ascii=False) + "\n\n"
+                ).encode("utf-8")
+
+            return StreamingResponse(message_only(), media_type="text/event-stream")
         user_text = req.message.text_content()
         task_id = str(uuid4())
         if not req.message.messageId:
@@ -1227,7 +1287,9 @@ def build_app(
             ),
         )
         store.register_runtime(task_id, runtime)
-        runtime.asyncio_task = asyncio.create_task(_execute_task(task_id, user_text))
+        runtime.asyncio_task = asyncio.create_task(
+            _execute_task(task_id, user_text, scenario=scenario)
+        )
 
         async def gen() -> AsyncIterator[bytes]:
             def _emit(obj: dict[str, Any]) -> bytes:
@@ -1276,7 +1338,29 @@ def build_app(
                 # processing once it sees the terminal state and the
                 # stream closes there, so the answer must not wait for
                 # a Task snapshot sent after it.
-                for artifact in final.artifacts:
+                if scenario is not None and scenario.chunks and final.artifacts:
+                    # TCK chunked-artifact scenario: the one artifact
+                    # arrives in parts, appended, the last one marked.
+                    artifact_id = final.artifacts[0].artifactId
+                    for index, chunk in enumerate(scenario.chunks):
+                        yield _emit(
+                            {
+                                "artifactUpdate": {
+                                    "taskId": task_id,
+                                    "contextId": final.contextId or "",
+                                    "artifact": {
+                                        "artifactId": artifact_id,
+                                        "parts": [dict(part) for part in chunk],
+                                    },
+                                    "append": index > 0,
+                                    "lastChunk": index == len(scenario.chunks) - 1,
+                                }
+                            }
+                        )
+                    artifacts_to_send: list[Any] = []
+                else:
+                    artifacts_to_send = list(final.artifacts)
+                for artifact in artifacts_to_send:
                     yield _emit(
                         {
                             "artifactUpdate": {
@@ -3427,6 +3511,16 @@ def main(argv: Optional[list[str]] = None) -> None:
         help=_("With --prune-tasks: report what would be deleted, delete nothing."),
     )
     parser.add_argument(
+        "--tck-scenarios",
+        action="store_true",
+        default=False,
+        help=_(
+            "Answer A2A TCK scripted messages (messageId prefixes such as "
+            "tck-artifact-text) from the script instead of the model. For "
+            "A2A TCK runs only; never enable on a server used by real users."
+        ),
+    )
+    parser.add_argument(
         "--vacuum",
         action="store_true",
         default=False,
@@ -3555,9 +3649,17 @@ def main(argv: Optional[list[str]] = None) -> None:
     from ..tools import configure_default_confirmation
 
     configure_default_confirmation()
+    if args.tck_scenarios:
+        print(
+            "[a2a] WARNING: --tck-scenarios is on: messages whose messageId "
+            "starts with a TCK scenario prefix get scripted answers instead "
+            "of the model. Use only for A2A TCK runs, never for real users.",
+            file=sys.stderr,
+        )
     app = build_app(
         recover_tasks=True,
         sandbox_required=bool(_core_module.tools_enabled),
+        tck_scenarios_enabled=bool(args.tck_scenarios),
     )
 
     # SSDP advertisement (opt-in): announce this agent on the local

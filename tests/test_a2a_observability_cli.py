@@ -58,7 +58,8 @@ def test_a2a_main_accepts_explicit_otel_argv(
     app = object()
     build_app_calls = []
 
-    def fake_build_app(*, recover_tasks, sandbox_required):
+    def fake_build_app(*, recover_tasks, sandbox_required, tck_scenarios_enabled):
+        assert tck_scenarios_enabled is False
         build_app_calls.append((recover_tasks, sandbox_required))
         return app
 

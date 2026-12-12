@@ -232,7 +232,10 @@ class Task(BaseModel):
 
 
 class SendMessageResponse(BaseModel):
-    task: Task
+    """SendMessage result: a Task, or a Message when the agent answers directly."""
+
+    task: Optional[Task] = None
+    message: Optional[A2AMessage] = None
 
 
 class ListTasksResponse(BaseModel):
