@@ -335,3 +335,14 @@ def test_schema_error_in_extracted_items_goes_through_repair(tmp_path):
         assert "quote" in prompts[1][1]["content"]
         assert "Only decisions take a quote" in prompts[0][0]["content"]
         assert "- Do not deploy this time" in outcome.summary
+
+
+def test_prompt_only_asks_for_fields_each_item_type_accepts():
+    from uagent.runtime.structured_compaction import _generation_messages
+
+    window = type("W", (), {"refs": (), "messages": ()})()
+    system = _generation_messages(window, {}, locale="en")[0]["content"]
+
+    assert "on a decision, constraint or fact put it in caveats" in system
+    assert "observations, next actions and narrative items have no caveats" in system
+    assert "Only decisions take a quote" in system
