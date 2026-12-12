@@ -457,37 +457,35 @@ def _source_window_id(session_id: str, window: _SourceWindow) -> str:
     return uuid.uuid5(uuid.NAMESPACE_URL, material).hex
 
 
-def _format_records(items: Any, field: str, *, limit: int = 8) -> list[str]:
+def _format_item(item: Mapping[str, Any], field: str) -> str:
+    if field == "observation":
+        text = str(item.get("text") or "").strip()
+    elif field == "decision":
+        text = str(item.get("decision") or "").strip()
+        rationale = str(item.get("rationale") or "").strip()
+        if rationale:
+            text += f" — {rationale}"
+        if text and item.get("status") == "tentative":
+            text = f"[tentative] {text}"
+    elif field == "constraint":
+        text = str(item.get("constraint") or "").strip()
+        if text and item.get("status") == "tentative":
+            text = f"[tentative] {text}"
+    else:
+        text = str(item.get("fact") or "").strip()
+    if len(text) > 240:
+        text = text[:237].rstrip() + "…"
+    return f"- {text}" if text else ""
+
+
+def _record_values(items: Any) -> list[dict[str, Any]]:
     if isinstance(items, dict):
         values = list(items.values())
     elif isinstance(items, list):
         values = items
     else:
         return []
-    lines: list[str] = []
-    for item in values[-limit:]:
-        if not isinstance(item, dict):
-            continue
-        if field == "observation":
-            text = str(item.get("text") or "").strip()
-        elif field == "decision":
-            text = str(item.get("decision") or "").strip()
-            rationale = str(item.get("rationale") or "").strip()
-            if rationale:
-                text += f" — {rationale}"
-            if text and item.get("status") == "tentative":
-                text = f"[tentative] {text}"
-        elif field == "constraint":
-            text = str(item.get("constraint") or "").strip()
-            if text and item.get("status") == "tentative":
-                text = f"[tentative] {text}"
-        else:
-            text = str(item.get("fact") or "").strip()
-        if text:
-            if len(text) > 240:
-                text = text[:237].rstrip() + "…"
-            lines.append(f"- {text}")
-    return lines
+    return [item for item in values if isinstance(item, dict)]
 
 
 def _visible_lifecycle_items(items: Any) -> Any:
@@ -506,26 +504,120 @@ def _visible_lifecycle_items(items: Any) -> Any:
     return items
 
 
+_TRUNCATION_MARKER = "[projection truncated; AgentState retains full details]"
+
+
 def _clip_projection_text(text: str, limit: int) -> str:
     if len(text) <= limit:
         return text
-    marker = "\n[projection truncated; AgentState retains full details]"
+    marker = "\n" + _TRUNCATION_MARKER
     if limit <= len(marker):
         return text[:limit]
     return text[: limit - len(marker)].rstrip() + marker
 
 
+@dataclass
+class _ProjectionSection:
+    """One projected list: whole items only, with counts of what is not shown.
+
+    ``lines`` are the rendered items, oldest first. ``hidden`` counts current
+    items left out (per-section limit or character budget) and ``folded``
+    counts items no longer current (superseded, reverted, revoked), which
+    stay in AgentState history but are never projected.
+    """
+
+    heading: str
+    lines: list[str]
+    hidden: int = 0
+    folded: int = 0
+
+    def note(self) -> str:
+        parts = []
+        if self.hidden:
+            parts.append(f"{self.hidden} more not shown")
+        if self.folded:
+            parts.append(f"{self.folded} no longer current, kept in history")
+        return f"({'; '.join(parts)})" if parts else ""
+
+    def render(self) -> str:
+        if not self.lines and not self.hidden and not self.folded:
+            return ""
+        body = [self.heading, *self.lines]
+        note = self.note()
+        if note:
+            body.append(note)
+        return "\n".join(body)
+
+    def drop_oldest(self) -> bool:
+        if not self.lines:
+            return False
+        self.lines.pop(0)
+        self.hidden += 1
+        return True
+
+
+def _section(
+    heading: str, items: Any, field: str, *, limit: int, lifecycle: bool = False
+) -> _ProjectionSection:
+    values = _record_values(items)
+    folded = 0
+    if lifecycle:
+        current = _record_values(_visible_lifecycle_items(values))
+        folded = len(values) - len(current)
+        values = current
+    lines = [line for line in (_format_item(item, field) for item in values) if line]
+    shown = lines[-limit:] if limit > 0 else []
+    return _ProjectionSection(
+        heading=heading, lines=shown, hidden=len(lines) - len(shown), folded=folded
+    )
+
+
+def _fit_section(section: _ProjectionSection, budget: int) -> bool:
+    """Drop whole items, oldest first, until the section fits ``budget``."""
+    while len(section.render()) > budget:
+        if not section.drop_oldest():
+            return False
+    return True
+
+
+def _render_goal(title: str, sections: list[_ProjectionSection]) -> str:
+    parts = [f"### Goal: {title}"]
+    parts.extend(rendered for rendered in (s.render() for s in sections) if rendered)
+    return "\n".join(parts)
+
+
+def _fit_goal(title: str, sections: list[_ProjectionSection], budget: int) -> str:
+    """Drop whole items from the fullest section until the goal fits."""
+    rendered = _render_goal(title, sections)
+    while len(rendered) > budget:
+        fullest = max(
+            (s for s in reversed(sections) if s.lines),
+            key=lambda s: len(s.lines),
+            default=None,
+        )
+        if fullest is None:
+            return ""
+        fullest.drop_oldest()
+        rendered = _render_goal(title, sections)
+    return rendered
+
+
 def project_agent_state(
     agent_state: Mapping[str, Any], *, max_chars: int = _MAX_PROJECTION_CHARS
 ) -> str:
-    """Create a bounded legacy system-summary projection of materialized state."""
+    """Create a bounded legacy system-summary projection of materialized state.
+
+    The budget is met by leaving out whole items, never by cutting the text
+    mid-item, and every section says how many current items it does not show
+    and how many items are no longer current.
+    """
     max_chars = max(500, min(int(max_chars), 30_000))
     structured = agent_state.get("structured_compaction")
     if not isinstance(structured, dict) or not is_supported_state(structured):
         # Another release's schema is kept read-only and never projected.
         return ""
 
-    goal_sections: list[str] = []
+    goals_in: list[tuple[str, list[_ProjectionSection]]] = []
     goals = structured.get("goals")
     if isinstance(goals, dict):
         # The reducer preserves insertion order; newly created Goals are
@@ -534,68 +626,107 @@ def project_agent_state(
             if not isinstance(goal, dict):
                 continue
             title = str(goal.get("title") or goal_id).strip()[:180]
-            lines = [f"### Goal: {title}"]
-            for label, key in (
-                ("Status", "status_observations"),
-                ("Progress", "progress_events"),
-                ("Next actions", "next_action_observations"),
-            ):
-                rendered = _format_records(goal.get(key), "observation", limit=2)
-                if rendered:
-                    lines.append(f"{label}:\n" + "\n".join(rendered))
+            sections = [
+                _section(f"{label}:", goal.get(key), "observation", limit=2)
+                for label, key in (
+                    ("Status", "status_observations"),
+                    ("Progress", "progress_events"),
+                    ("Next actions", "next_action_observations"),
+                )
+            ]
+            sections.extend(
+                _section(
+                    f"{label}:",
+                    goal.get(key),
+                    field,
+                    limit=2,
+                    lifecycle=key in {"decisions", "constraints"},
+                )
+                for key, label, field in (
+                    ("decisions", "Decisions", "decision"),
+                    ("constraints", "Constraints", "constraint"),
+                    ("facts", "Facts", "fact"),
+                )
+            )
+            goals_in.append((title, sections))
+
+    global_in = [
+        section
+        for section in (
+            _section(
+                f"## {label}",
+                structured.get(key),
+                field,
+                limit=3,
+                # Superseded and revoked shared constraints stay in AgentState
+                # as history; the projection shows current state only.
+                lifecycle=key == "shared_constraints",
+            )
             for key, label, field in (
-                ("decisions", "Decisions", "decision"),
-                ("constraints", "Constraints", "constraint"),
-                ("facts", "Facts", "fact"),
-            ):
-                items = goal.get(key)
-                if key in {"decisions", "constraints"}:
-                    items = _visible_lifecycle_items(items)
-                rendered = _format_records(items, field, limit=2)
-                if rendered:
-                    lines.append(f"{label}:\n" + "\n".join(rendered))
-            goal_sections.append("\n".join(lines))
-
-    global_sections: list[str] = []
-    for key, label, field in (
-        ("shared_constraints", "Shared constraints", "constraint"),
-        ("shared_facts", "Shared facts", "fact"),
-        ("critical_context", "Critical context", "fact"),
-        ("narrative_continuation", "Narrative continuation", "observation"),
-    ):
-        items = structured.get(key)
-        if key == "shared_constraints":
-            # Superseded and revoked shared constraints stay in AgentState as
-            # history; the decision-facing projection shows current state only.
-            items = _visible_lifecycle_items(items)
-        rendered = _format_records(items, field, limit=3)
-        if rendered:
-            global_sections.append(f"## {label}\n" + "\n".join(rendered))
-
-    if global_sections and goal_sections:
-        global_budget = max_chars // 3
-    elif global_sections:
-        global_budget = max_chars
-    else:
-        global_budget = 0
-    if global_sections:
-        separator_budget = 2 * (len(global_sections) - 1)
-        per_section = max(1, (global_budget - separator_budget) // len(global_sections))
-        global_text = "\n\n".join(
-            _clip_projection_text(section, per_section) for section in global_sections
+                ("shared_constraints", "Shared constraints", "constraint"),
+                ("shared_facts", "Shared facts", "fact"),
+                ("critical_context", "Critical context", "fact"),
+                ("narrative_continuation", "Narrative continuation", "observation"),
+            )
         )
-    else:
-        global_text = ""
+        if section.render()
+    ]
 
-    if goal_sections:
-        goal_header = "## Goals (newly created first)\n"
-        goal_budget = max(0, max_chars - len(global_text) - len(goal_header))
-        goal_text = _clip_projection_text("\n\n".join(goal_sections), goal_budget)
-        goal_block = goal_header + goal_text
-    else:
-        goal_block = ""
-    sections = [section for section in (global_text, goal_block) if section]
-    return _clip_projection_text("\n\n".join(sections).strip(), max_chars)
+    # The marker is reserved up front so adding it never breaks the bound.
+    available = max_chars - len(_TRUNCATION_MARKER) - 2
+    truncated = False
+
+    global_blocks: list[str] = []
+    if global_in:
+        global_budget = available // 3 if goals_in else available
+        separator_budget = 2 * (len(global_in) - 1)
+        per_section = max(1, (global_budget - separator_budget) // len(global_in))
+        for section in global_in:
+            before = section.hidden
+            fits = _fit_section(section, per_section)
+            truncated = truncated or not fits or section.hidden != before
+            if fits:
+                global_blocks.append(section.render())
+    global_text = "\n\n".join(global_blocks)
+
+    goal_block = ""
+    if goals_in:
+        goal_header = "## Goals (newly created first)"
+        remaining = (
+            available
+            - len(global_text)
+            - (2 if global_text else 0)
+            - len(goal_header)
+            - 1
+        )
+        rendered_goals: list[str] = []
+        omitted = 0
+        for index, (title, sections) in enumerate(goals_in):
+            # Keep room to say how many older goals are left out.
+            later = len(goals_in) - index - 1
+            reserve = len(f"\n\n({later} older goals not shown)") if later else 0
+            separator = 2 if rendered_goals else 0
+            budget = remaining - separator - reserve
+            hidden_before = sum(s.hidden for s in sections)
+            rendered = _fit_goal(title, sections, budget) if budget > 0 else ""
+            if not rendered:
+                omitted = len(goals_in) - index
+                truncated = True
+                break
+            if sum(s.hidden for s in sections) != hidden_before:
+                truncated = True
+            rendered_goals.append(rendered)
+            remaining -= separator + len(rendered)
+        if omitted:
+            rendered_goals.append(f"({omitted} older goals not shown)")
+        if rendered_goals:
+            goal_block = goal_header + "\n" + "\n\n".join(rendered_goals)
+
+    text = "\n\n".join(part for part in (global_text, goal_block) if part).strip()
+    if truncated:
+        text = (text + "\n" if text else "") + _TRUNCATION_MARKER
+    # Whole-item fitting keeps the bound; clipping is only a last safeguard.
+    return _clip_projection_text(text, max_chars)
 
 
 def _record_telemetry(
