@@ -64,6 +64,23 @@ def classify_a2a_error(exc: BaseException) -> tuple[str, str]:
     return type(exc).__name__, str(exc)
 
 
+def _is_terminal_subscribe(response: Any) -> bool:
+    """Whether a 400 is the UnsupportedOperationError for a terminal task."""
+    try:
+        response.read()
+        body = response.json()
+    except Exception:
+        return False
+    error = body.get("error") if isinstance(body, dict) else None
+    details = error.get("details") if isinstance(error, dict) else None
+    return any(
+        isinstance(item, dict)
+        and item.get("reason") == "UNSUPPORTED_OPERATION"
+        and item.get("domain") == "a2a-protocol.org"
+        for item in (details or ())
+    )
+
+
 def _requires_legacy_message_content(response: Any) -> bool:
     """Whether a 422 is the pre-upgrade server requiring message.content.
 
@@ -386,6 +403,11 @@ class A2AClient:
         with self._client.stream(
             "POST", f"/tasks/{task_id}:subscribe", headers=self._standard_headers()
         ) as response:
+            if response.status_code == 400 and _is_terminal_subscribe(response):
+                # A2A 1.0: a terminal task cannot be subscribed to; its
+                # final state is the only event left, so yield it once.
+                yield {"task": self.get_task(task_id)}
+                return
             response.raise_for_status()
             data: list[str] = []
             for line in response.iter_lines():

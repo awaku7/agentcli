@@ -136,20 +136,28 @@ def test_agent_card_brackets_an_ipv6_hint_host(
     # loopback for "::" and a bracketed literal otherwise.
     monkeypatch.setenv("UAGENT_A2A_HOST", "::")
     app = build_app(credential_store=_store(), sandbox_required=False)
-    card = TestClient(app).get("/.well-known/agent-card.json").json()
+    card = (
+        TestClient(app, headers={"A2A-Version": "1.0"})
+        .get("/.well-known/agent-card.json")
+        .json()
+    )
     urls = [i["url"] for i in card["supportedInterfaces"]]
     assert urls and all(u.startswith("http://[::1]:") for u in urls)
 
     monkeypatch.setenv("UAGENT_A2A_HOST", "2001:db8::5")
     app = build_app(credential_store=_store(), sandbox_required=False)
-    card = TestClient(app).get("/.well-known/agent-card.json").json()
+    card = (
+        TestClient(app, headers={"A2A-Version": "1.0"})
+        .get("/.well-known/agent-card.json")
+        .json()
+    )
     urls = [i["url"] for i in card["supportedInterfaces"]]
     assert urls and all(u.startswith("http://[2001:db8::5]:") for u in urls)
 
 
 def test_agent_card_is_standard_shape(state_dir: Path) -> None:
     app = build_app(credential_store=_store(), sandbox_required=False)
-    client = TestClient(app)
+    client = TestClient(app, headers={"A2A-Version": "1.0"})
     response = client.get("/.well-known/agent-card.json")
     assert response.status_code == 200
     card = response.json()
@@ -206,7 +214,7 @@ def test_agent_card_survives_identity_persistence_failure(
 
     monkeypatch.setattr(a2a_server, "load_or_create_identity", _fail)
     app = build_app(credential_store=_store(), sandbox_required=False)
-    client = TestClient(app)
+    client = TestClient(app, headers={"A2A-Version": "1.0"})
 
     first = client.get("/.well-known/agent-card.json")
     assert first.status_code == 200
@@ -222,7 +230,7 @@ def test_agent_card_survives_identity_persistence_failure(
 
 def test_extended_agent_card_matches_public_card(state_dir: Path) -> None:
     app = build_app(credential_store=_store(), sandbox_required=False)
-    client = TestClient(app)
+    client = TestClient(app, headers={"A2A-Version": "1.0"})
 
     unauthenticated = client.get("/extendedAgentCard")
     assert unauthenticated.status_code in (401, 403, 503)
@@ -248,7 +256,7 @@ def test_standard_message_round_trip(state_dir: Path, monkeypatch) -> None:
         ),
     )
     app = build_app(credential_store=_store(), sandbox_required=False)
-    client = TestClient(app)
+    client = TestClient(app, headers={"A2A-Version": "1.0"})
     headers = {"Authorization": "Bearer stored-token"}
 
     response = client.post(
@@ -319,7 +327,7 @@ def test_serialized_parts_carry_only_the_active_content_field(
         ),
     )
     app = build_app(credential_store=_store(), sandbox_required=False)
-    client = TestClient(app)
+    client = TestClient(app, headers={"A2A-Version": "1.0"})
     headers = {"Authorization": "Bearer stored-token"}
 
     response = client.post(
@@ -357,7 +365,7 @@ def test_output_message_carries_task_and_context_ids(
         ),
     )
     app = build_app(credential_store=_store(), sandbox_required=False)
-    client = TestClient(app)
+    client = TestClient(app, headers={"A2A-Version": "1.0"})
     headers = {"Authorization": "Bearer stored-token"}
 
     response = client.post(
@@ -404,7 +412,7 @@ def test_completed_task_publishes_output_as_artifact(
         ),
     )
     app = build_app(credential_store=_store(), sandbox_required=False)
-    client = TestClient(app)
+    client = TestClient(app, headers={"A2A-Version": "1.0"})
     headers = {"Authorization": "Bearer stored-token"}
 
     response = client.post(
@@ -442,7 +450,7 @@ def test_history_length_limits_send_response_only(state_dir: Path, monkeypatch) 
         ),
     )
     app = build_app(credential_store=_store(), sandbox_required=False)
-    client = TestClient(app)
+    client = TestClient(app, headers={"A2A-Version": "1.0"})
     headers = {"Authorization": "Bearer stored-token"}
 
     def _send(history_length: int) -> dict:
@@ -489,7 +497,7 @@ def test_history_length_applies_to_task_retrieval(state_dir: Path, monkeypatch) 
         ),
     )
     app = build_app(credential_store=_store(), sandbox_required=False)
-    client = TestClient(app)
+    client = TestClient(app, headers={"A2A-Version": "1.0"})
     headers = {"Authorization": "Bearer stored-token"}
 
     response = client.post(
@@ -546,7 +554,7 @@ def test_list_tasks_filters_before_pagination(state_dir: Path, monkeypatch) -> N
 
     monkeypatch.setattr(a2a_server, "run_once", _run_once)
     app = build_app(credential_store=_store(), sandbox_required=False)
-    client = TestClient(app)
+    client = TestClient(app, headers={"A2A-Version": "1.0"})
     headers = {"Authorization": "Bearer stored-token"}
 
     def _send(text: str, context_id: str) -> str:
@@ -637,7 +645,7 @@ def test_list_tasks_filters_by_status_timestamp_after(
         ),
     )
     app = build_app(credential_store=_store(), sandbox_required=False)
-    client = TestClient(app)
+    client = TestClient(app, headers={"A2A-Version": "1.0"})
     headers = {"Authorization": "Bearer stored-token"}
 
     def _send(text: str) -> str:
@@ -734,7 +742,7 @@ def test_list_tasks_orders_by_status_timestamp_descending(
         ),
     )
     app = build_app(credential_store=_store(), sandbox_required=False)
-    client = TestClient(app)
+    client = TestClient(app, headers={"A2A-Version": "1.0"})
     headers = {"Authorization": "Bearer stored-token"}
 
     def _send(text: str) -> str:
@@ -795,7 +803,7 @@ def test_list_tasks_page_token_is_a_stable_cursor(state_dir: Path, monkeypatch) 
         ),
     )
     app = build_app(credential_store=_store(), sandbox_required=False)
-    client = TestClient(app)
+    client = TestClient(app, headers={"A2A-Version": "1.0"})
     headers = {"Authorization": "Bearer stored-token"}
 
     def _send(text: str) -> str:
@@ -875,7 +883,7 @@ def test_list_tasks_honors_include_artifacts(state_dir: Path, monkeypatch) -> No
         ),
     )
     app = build_app(credential_store=_store(), sandbox_required=False)
-    client = TestClient(app)
+    client = TestClient(app, headers={"A2A-Version": "1.0"})
     headers = {"Authorization": "Bearer stored-token"}
 
     response = client.post(
@@ -941,7 +949,7 @@ def test_history_length_limits_stream_response(state_dir: Path, monkeypatch) -> 
         ),
     )
     app = build_app(credential_store=_store(), sandbox_required=False)
-    client = TestClient(app)
+    client = TestClient(app, headers={"A2A-Version": "1.0"})
     headers = {"Authorization": "Bearer stored-token"}
 
     with client.stream(
@@ -990,7 +998,7 @@ def test_stream_emits_artifact_update_before_terminal_status(
         ),
     )
     app = build_app(credential_store=_store(), sandbox_required=False)
-    client = TestClient(app)
+    client = TestClient(app, headers={"A2A-Version": "1.0"})
     headers = {"Authorization": "Bearer stored-token"}
 
     with client.stream(
@@ -1041,7 +1049,7 @@ def test_get_subscribe_reaches_sse_route_not_generic_task_route(
         ),
     )
     app = build_app(credential_store=_store(), sandbox_required=False)
-    client = TestClient(app)
+    client = TestClient(app, headers={"A2A-Version": "1.0"})
     headers = {"Authorization": "Bearer stored-token"}
 
     response = client.post(
@@ -1060,14 +1068,11 @@ def test_get_subscribe_reaches_sse_route_not_generic_task_route(
 
     # The GET alias must reach subscribe_task: the generic
     # /tasks/{task_id} route must not swallow the ":subscribe" suffix
-    # as part of the task ID.
-    with client.stream(
-        "GET", f"/tasks/{task_id}:subscribe", headers=headers
-    ) as subscribed:
-        assert subscribed.status_code == 200
-        assert subscribed.headers["content-type"].startswith("text/event-stream")
-        body = "".join(subscribed.iter_text())
-    assert task_id in body
+    # as part of the task ID. The task has completed, so subscribing is
+    # an UnsupportedOperationError (spec §3.1.6) rather than a 404.
+    subscribed = client.get(f"/tasks/{task_id}:subscribe", headers=headers)
+    assert subscribed.status_code == 400
+    assert _error_info(subscribed)["reason"] == "UNSUPPORTED_OPERATION"
 
 
 _LIVE_SUBSCRIBE_SERVER = """
@@ -1129,7 +1134,7 @@ def test_subscribe_emits_standard_updates_after_initial_snapshot(
     src_dir = str(Path(__file__).resolve().parents[1] / "src")
     env = dict(os.environ)
     env["PYTHONPATH"] = src_dir + os.pathsep + env.get("PYTHONPATH", "")
-    headers = {"Authorization": "Bearer stored-token"}
+    headers = {"Authorization": "Bearer stored-token", "A2A-Version": "1.0"}
     log_path = tmp_path / "live_subscribe_server.log"
     with log_path.open("wb") as log:
         proc = subprocess.Popen(
@@ -1684,7 +1689,7 @@ def test_message_mixed_parts_all_reach_engine(state_dir: Path, monkeypatch) -> N
 
     monkeypatch.setattr(a2a_server, "run_once", _run_once)
     app = build_app(credential_store=_store(), sandbox_required=False)
-    client = TestClient(app)
+    client = TestClient(app, headers={"A2A-Version": "1.0"})
     headers = {"Authorization": "Bearer stored-token"}
 
     # Text plus a data part: the data is the actual input and must
@@ -1736,7 +1741,7 @@ def test_legacy_content_message_is_converted_not_dropped(
 
     monkeypatch.setattr(a2a_server, "run_once", _run_once)
     app = build_app(credential_store=_store(), sandbox_required=False)
-    client = TestClient(app)
+    client = TestClient(app, headers={"A2A-Version": "1.0"})
     headers = {"Authorization": "Bearer stored-token"}
 
     # Pre-standard UAG clients send {role, content} with no parts.
@@ -1763,7 +1768,7 @@ def test_message_with_unknown_task_id_is_rejected(state_dir: Path, monkeypatch) 
 
     monkeypatch.setattr(a2a_server, "run_once", _run_once)
     app = build_app(credential_store=_store(), sandbox_required=False)
-    client = TestClient(app)
+    client = TestClient(app, headers={"A2A-Version": "1.0"})
     headers = {"Authorization": "Bearer stored-token"}
 
     response = client.post(
@@ -1796,7 +1801,7 @@ def test_message_with_existing_task_id_is_rejected_not_overwritten(
         ),
     )
     app = build_app(credential_store=_store(), sandbox_required=False)
-    client = TestClient(app)
+    client = TestClient(app, headers={"A2A-Version": "1.0"})
     headers = {"Authorization": "Bearer stored-token"}
 
     first = client.post(
@@ -1866,3 +1871,149 @@ def test_task_model_converts_pre_standard_records() -> None:
     limited = task_to_model(rec, history_length=0)
     assert limited.history == []
     assert limited.artifacts[0].parts[0].text == "old output"
+
+
+# --- A2A 1.0 conformance: version negotiation, errors, capabilities ----
+
+
+def _error_info(response) -> dict:
+    body = response.json()["error"]
+    assert body["code"] == response.status_code
+    (info,) = body["details"]
+    assert info["@type"] == "type.googleapis.com/google.rpc.ErrorInfo"
+    return info
+
+
+@pytest.mark.parametrize("version", [None, "", "0.3", "1.1", "2.0"])
+def test_operations_reject_unsupported_a2a_versions(
+    state_dir: Path, version: str | None
+) -> None:
+    app = build_app(credential_store=_store(), sandbox_required=False)
+    client = TestClient(app)
+    headers = {"Authorization": "Bearer stored-token"}
+    if version is not None:
+        headers["A2A-Version"] = version
+
+    for method, path in (
+        ("POST", "/message:send"),
+        ("GET", "/tasks"),
+        ("GET", "/tasks/missing"),
+        ("POST", "/tasks/missing:cancel"),
+        ("GET", "/extendedAgentCard"),
+    ):
+        response = client.request(method, path, headers=headers, json={})
+        assert response.status_code == 400, (method, path)
+        assert response.json()["error"]["status"] == "FAILED_PRECONDITION"
+        info = _error_info(response)
+        assert info["reason"] == "VERSION_NOT_SUPPORTED"
+        assert info["domain"] == "a2a-protocol.org"
+        assert info["metadata"]["supportedVersions"] == "1.0"
+
+
+def test_version_may_come_as_a_request_parameter_and_ignores_patch(
+    state_dir: Path,
+) -> None:
+    app = build_app(credential_store=_store(), sandbox_required=False)
+    client = TestClient(app)
+    auth = {"Authorization": "Bearer stored-token"}
+
+    # Spec §3.6.1: A2A-Version may be a request parameter instead of a header.
+    assert client.get("/tasks?A2A-Version=1.0", headers=auth).status_code == 200
+    # Spec §3.6: patch versions are not considered when negotiating.
+    assert (
+        client.get("/tasks", headers={**auth, "A2A-Version": "1.0.1"}).status_code
+        == 200
+    )
+
+
+def test_agent_card_is_served_without_a_version_header(state_dir: Path) -> None:
+    app = build_app(credential_store=_store(), sandbox_required=False)
+    card = TestClient(app).get("/.well-known/agent-card.json")
+
+    assert card.status_code == 200
+    capabilities = card.json()["capabilities"]
+    assert capabilities["extendedAgentCard"] is True
+    assert capabilities["pushNotifications"] is False
+
+
+def test_task_errors_carry_a2a_error_info(state_dir: Path, monkeypatch) -> None:
+    from uagent.a2a import server as a2a_server
+
+    monkeypatch.setattr(
+        a2a_server,
+        "run_once",
+        lambda *, user_text, task_id, history=None: (
+            {"role": "assistant", "content": "done"},
+            None,
+        ),
+    )
+    app = build_app(credential_store=_store(), sandbox_required=False)
+    client = TestClient(app, headers={"A2A-Version": "1.0"})
+    headers = {"Authorization": "Bearer stored-token"}
+
+    missing = client.get("/tasks/does-not-exist", headers=headers)
+    assert missing.status_code == 404
+    assert missing.json()["error"]["status"] == "NOT_FOUND"
+    assert _error_info(missing)["reason"] == "TASK_NOT_FOUND"
+
+    sent = client.post(
+        "/message:send",
+        json={
+            "message": {
+                "messageId": "m",
+                "role": "ROLE_USER",
+                "parts": [{"text": "hi"}],
+            }
+        },
+        headers=headers,
+    )
+    task_id = sent.json()["task"]["id"]
+    assert sent.json()["task"]["status"]["state"] == "TASK_STATE_COMPLETED"
+
+    # A terminal task cannot be canceled (TaskNotCancelableError, §5.4: 400).
+    cancel = client.post(f"/tasks/{task_id}:cancel", headers=headers)
+    assert cancel.status_code == 400
+    assert cancel.json()["error"]["status"] == "FAILED_PRECONDITION"
+    info = _error_info(cancel)
+    assert info["reason"] == "TASK_NOT_CANCELABLE"
+    assert info["domain"] == "a2a-protocol.org"
+    assert info["metadata"]["state"] == "TASK_STATE_COMPLETED"
+
+    # Continuing an existing task is an unsupported operation.
+    again = client.post(
+        "/message:send",
+        json={
+            "message": {
+                "messageId": "m2",
+                "taskId": task_id,
+                "role": "ROLE_USER",
+                "parts": [{"text": "more"}],
+            }
+        },
+        headers=headers,
+    )
+    assert again.status_code == 400
+    assert _error_info(again)["reason"] == "UNSUPPORTED_OPERATION"
+
+
+@pytest.mark.parametrize(
+    "method,path",
+    [
+        ("POST", "/tasks/t-1/pushNotificationConfigs"),
+        ("GET", "/tasks/t-1/pushNotificationConfigs"),
+        ("GET", "/tasks/t-1/pushNotificationConfigs/c-1"),
+        ("DELETE", "/tasks/t-1/pushNotificationConfigs/c-1"),
+    ],
+)
+def test_push_notification_config_operations_are_not_supported(
+    state_dir: Path, method: str, path: str
+) -> None:
+    app = build_app(credential_store=_store(), sandbox_required=False)
+    client = TestClient(app, headers={"A2A-Version": "1.0"})
+
+    assert client.request(method, path).status_code == 401
+    response = client.request(
+        method, path, headers={"Authorization": "Bearer stored-token"}, json={}
+    )
+    assert response.status_code == 400
+    assert _error_info(response)["reason"] == "PUSH_NOTIFICATION_NOT_SUPPORTED"

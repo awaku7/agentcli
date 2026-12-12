@@ -61,7 +61,7 @@ def _serve(monkeypatch, store, run_once) -> TestClient:
     monkeypatch.setattr(server, "_build_task_store", lambda: store)
     monkeypatch.setattr(server, "run_once", run_once)
     app = server.build_app(credential_store=object(), sandbox_required=False)
-    return TestClient(app)
+    return TestClient(app, headers={"A2A-Version": "1.0"})
 
 
 def _run(client: TestClient, body: dict):
@@ -446,7 +446,7 @@ def test_run_rejects_malformed_attachments(monkeypatch, attachments):
     )
 
     assert response.status_code == 400
-    assert response.json()["error"]["code"] == "INVALID_ARGUMENT"
+    assert response.json()["error"]["status"] == "INVALID_ARGUMENT"
     assert recorder.calls == []
     assert store.count() == 0
 

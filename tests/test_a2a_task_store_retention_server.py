@@ -151,7 +151,7 @@ def test_serving_app_sweeps_periodically(monkeypatch) -> None:
     store = InMemoryTaskStore()
     app = _build(monkeypatch, store, recover_tasks=True)
 
-    with TestClient(app):
+    with TestClient(app, headers={"A2A-Version": "1.0"}):
         # Written after start-up, so only the periodic sweep can remove it.
         store.create(_task("old", "OLD", OLD))
         store.create(_task("new", "NEW", _recent()))
@@ -168,7 +168,7 @@ def test_no_periodic_sweep_without_recovery(monkeypatch) -> None:
     store = InMemoryTaskStore()
     app = _build(monkeypatch, store, recover_tasks=False)
 
-    with TestClient(app):
+    with TestClient(app, headers={"A2A-Version": "1.0"}):
         store.create(_task("old", "OLD", OLD))
         time.sleep(0.3)
 

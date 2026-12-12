@@ -174,6 +174,7 @@ def test_a2a_stream_reattaches_trusted_context_inside_generator(monkeypatch) -> 
         },
         headers={
             "Authorization": "Bearer secret",
+            "A2A-Version": "1.0",
             "traceparent": "00-11111111111111111111111111111111-2222222222222222-01",
             "tracestate": "vendor=value",
         },

@@ -89,7 +89,15 @@ from .discovery import (
     pairing_supported,
 )
 from .engine import run_once
-from .errors import A2AHttpError, aip193_error
+from .errors import (
+    PUSH_NOTIFICATION_NOT_SUPPORTED,
+    TASK_NOT_CANCELABLE,
+    TASK_NOT_FOUND,
+    UNSUPPORTED_OPERATION,
+    A2AHttpError,
+    error_body,
+)
+from .versioning import negotiate_a2a_version
 from .models import (
     ListTasksResponse,
     SendMessageRequest,
@@ -658,12 +666,19 @@ def build_app(
 
     @app.exception_handler(A2AHttpError)
     async def _handle_a2a_http_error(_req: Request, exc: A2AHttpError):
-        return JSONResponse(
-            status_code=exc.status_code,
-            content=aip193_error(
-                code=exc.code, message=exc.message, details=exc.details
-            ),
-        )
+        return JSONResponse(status_code=exc.status_code, content=error_body(exc))
+
+    async def require_a2a_version(request: Request) -> str:
+        # A2A 1.0 service parameter: every A2A operation names the
+        # protocol version; an absent value means 0.3, which this
+        # server does not serve (VersionNotSupportedError).
+        # The version may also come as a request parameter (§3.6.1).
+        value = request.headers.get("A2A-Version")
+        if value is None:
+            value = request.query_params.get("A2A-Version")
+        return negotiate_a2a_version(value)
+
+    a2a_operation = [Depends(require_a2a_version)]
 
     # The agent identity used by the Agent Card. Resolved once per
     # process: if persisting a new identity fails (read-only or
@@ -696,11 +711,15 @@ def build_app(
             return
         if store.get(supplied) is None:
             raise A2AHttpError(
-                status_code=404, code="NOT_FOUND", message="Task not found"
+                status_code=404,
+                code="NOT_FOUND",
+                reason=TASK_NOT_FOUND,
+                message="Task not found",
             )
         raise A2AHttpError(
             status_code=400,
             code="INVALID_ARGUMENT",
+            reason=UNSUPPORTED_OPERATION,
             message=(
                 "message.taskId addresses an existing task, but task "
                 "continuation is not supported; send a new message "
@@ -752,6 +771,10 @@ def build_app(
             ],
             "capabilities": {
                 "streaming": True,
+                # A2A 1.0: the authenticated extended card is served at
+                # /extendedAgentCard; push notifications are not.
+                "pushNotifications": False,
+                "extendedAgentCard": True,
                 "extensions": [
                     {
                         "uri": EXTENSION_URI,
@@ -791,7 +814,7 @@ def build_app(
     async def agent_card() -> dict[str, Any]:
         return _agent_card_payload()
 
-    @app.get("/extendedAgentCard")
+    @app.get("/extendedAgentCard", dependencies=a2a_operation)
     async def extended_agent_card(
         _auth: Any = Depends(require_bearer_auth),
     ) -> dict[str, Any]:
@@ -1042,7 +1065,9 @@ def build_app(
             reset_contextvar_locale(locale_token)
             reset_event_context(event_token)
 
-    @app.post("/message:send", response_model=SendMessageResponse)
+    @app.post(
+        "/message:send", response_model=SendMessageResponse, dependencies=a2a_operation
+    )
     async def message_send(
         req: SendMessageRequest,
         request: Request,
@@ -1096,7 +1121,7 @@ def build_app(
             task=task_to_model(r, history_length=req.history_length())
         )
 
-    @app.post("/message:stream")
+    @app.post("/message:stream", dependencies=a2a_operation)
     async def message_stream(
         req: SendMessageRequest,
         request: Request,
@@ -1197,17 +1222,31 @@ def build_app(
     # NOTE: the ":subscribe" route must be registered before the generic
     # /tasks/{task_id} route, or Starlette matches the suffix as part of
     # the task ID and subscription requests 404 instead of streaming.
-    @app.get("/tasks/{task_id}:subscribe")
-    @app.post("/tasks/{task_id}:subscribe")
+    @app.get("/tasks/{task_id}:subscribe", dependencies=a2a_operation)
+    @app.post("/tasks/{task_id}:subscribe", dependencies=a2a_operation)
     async def subscribe_task(
         task_id: str,
         _auth: Any = Depends(require_bearer_auth),
     ):
         # SSE: StreamResponse task events, polled until terminal.
         # (The standard binding is POST; GET stays as an alias.)
-        if not store.get(task_id):
+        current = store.get(task_id)
+        if not current:
             raise A2AHttpError(
-                status_code=404, code="NOT_FOUND", message="Task not found"
+                status_code=404,
+                code="NOT_FOUND",
+                reason=TASK_NOT_FOUND,
+                message="Task not found",
+            )
+        if current.status in {"SUCCEEDED", "FAILED", "CANCELLED"}:
+            # A2A 1.0 §3.1.6: subscribing to a task in a terminal state
+            # is an UnsupportedOperationError; GetTask returns it.
+            raise A2AHttpError(
+                status_code=400,
+                code="FAILED_PRECONDITION",
+                reason=UNSUPPORTED_OPERATION,
+                message="Task is already in a terminal state; use GetTask",
+                details={"state": task_to_model(current).status.state},
             )
 
         async def gen() -> AsyncIterator[bytes]:
@@ -1285,7 +1324,7 @@ def build_app(
 
         return StreamingResponse(gen(), media_type="text/event-stream")
 
-    @app.get("/tasks/{task_id}")
+    @app.get("/tasks/{task_id}", dependencies=a2a_operation)
     async def get_task(
         task_id: str,
         historyLength: Optional[int] = None,
@@ -1294,7 +1333,10 @@ def build_app(
         rec = store.get(task_id)
         if not rec:
             raise A2AHttpError(
-                status_code=404, code="NOT_FOUND", message="Task not found"
+                status_code=404,
+                code="NOT_FOUND",
+                reason=TASK_NOT_FOUND,
+                message="Task not found",
             )
         return task_to_model(rec, history_length=historyLength).model_dump()
 
@@ -1302,7 +1344,10 @@ def build_app(
     async def get_checkpoint(task_id: str, _auth: Any = Depends(require_bearer_auth)):
         if not store.get(task_id):
             raise A2AHttpError(
-                status_code=404, code="NOT_FOUND", message="Task not found"
+                status_code=404,
+                code="NOT_FOUND",
+                reason=TASK_NOT_FOUND,
+                message="Task not found",
             )
         return {"task_id": task_id, "checkpoint": store.load_checkpoint(task_id)}
 
@@ -1312,7 +1357,10 @@ def build_app(
     ):
         if not store.get(task_id):
             raise A2AHttpError(
-                status_code=404, code="NOT_FOUND", message="Task not found"
+                status_code=404,
+                code="NOT_FOUND",
+                reason=TASK_NOT_FOUND,
+                message="Task not found",
             )
         from ..runtime.artifact_manager import ArtifactManager
         from ..runtime.session_store import SessionStore
@@ -1357,7 +1405,10 @@ def build_app(
     ):
         if not store.get(task_id):
             raise A2AHttpError(
-                status_code=404, code="NOT_FOUND", message="Task not found"
+                status_code=404,
+                code="NOT_FOUND",
+                reason=TASK_NOT_FOUND,
+                message="Task not found",
             )
         if bool(body.get("execute")) and body.get("confirm") != "DELETE":
             raise A2AHttpError(
@@ -1407,7 +1458,10 @@ def build_app(
     ):
         if not store.get(task_id):
             raise A2AHttpError(
-                status_code=404, code="NOT_FOUND", message="Task not found"
+                status_code=404,
+                code="NOT_FOUND",
+                reason=TASK_NOT_FOUND,
+                message="Task not found",
             )
         checkpoint = body.get("checkpoint") if isinstance(body, dict) else None
         if not isinstance(checkpoint, dict):
@@ -1419,7 +1473,7 @@ def build_app(
         saved = store.save_checkpoint(task_id, checkpoint)
         return {"task_id": task_id, "checkpoint": saved.checkpoint if saved else None}
 
-    @app.get("/tasks", response_model=ListTasksResponse)
+    @app.get("/tasks", response_model=ListTasksResponse, dependencies=a2a_operation)
     async def list_tasks(
         pageSize: int = 0,
         pageToken: str = "",
@@ -1522,7 +1576,41 @@ def build_app(
             totalSize=total,
         )
 
-    @app.post("/tasks/{task_id}:cancel")
+    def _push_notifications_not_supported() -> None:
+        raise A2AHttpError(
+            status_code=400,
+            code="INVALID_ARGUMENT",
+            reason=PUSH_NOTIFICATION_NOT_SUPPORTED,
+            message="Push notifications are not supported by this agent",
+        )
+
+    # A2A 1.0 push notification config operations. The Agent Card
+    # declares capabilities.pushNotifications = false, so each answers
+    # PushNotificationNotSupportedError rather than an unknown route.
+    @app.post("/tasks/{task_id}/pushNotificationConfigs", dependencies=a2a_operation)
+    @app.get("/tasks/{task_id}/pushNotificationConfigs", dependencies=a2a_operation)
+    async def task_push_notification_configs(
+        task_id: str,
+        _auth: Any = Depends(require_bearer_auth),
+    ) -> None:
+        _push_notifications_not_supported()
+
+    @app.get(
+        "/tasks/{task_id}/pushNotificationConfigs/{config_id}",
+        dependencies=a2a_operation,
+    )
+    @app.delete(
+        "/tasks/{task_id}/pushNotificationConfigs/{config_id}",
+        dependencies=a2a_operation,
+    )
+    async def task_push_notification_config(
+        task_id: str,
+        config_id: str,
+        _auth: Any = Depends(require_bearer_auth),
+    ) -> None:
+        _push_notifications_not_supported()
+
+    @app.post("/tasks/{task_id}:cancel", dependencies=a2a_operation)
     async def cancel_task(
         task_id: str,
         _auth: Any = Depends(require_bearer_auth),
@@ -1530,14 +1618,24 @@ def build_app(
         rec = store.get(task_id)
         if not rec:
             raise A2AHttpError(
-                status_code=404, code="NOT_FOUND", message="Task not found"
+                status_code=404,
+                code="NOT_FOUND",
+                reason=TASK_NOT_FOUND,
+                message="Task not found",
             )
         if rec.status in (
             TaskStatus.SUCCEEDED.value,
             TaskStatus.FAILED.value,
             TaskStatus.CANCELLED.value,
         ):
-            return task_to_model(rec).model_dump()
+            # A2A 1.0: a task in a terminal state cannot be canceled.
+            raise A2AHttpError(
+                status_code=400,
+                code="FAILED_PRECONDITION",
+                reason=TASK_NOT_CANCELABLE,
+                message="Task is already in a terminal state",
+                details={"state": task_to_model(rec).status.state},
+            )
 
         runtime = store.runtime(task_id)
         requested = store.transition(

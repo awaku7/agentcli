@@ -207,7 +207,7 @@ def test_title_route_unknown_thread_is_404(monkeypatch):
     response = client.post("/agui/sessions/nope/title", json={"title": "x"})
 
     assert response.status_code == 404
-    assert response.json()["error"]["code"] == "NOT_FOUND"
+    assert response.json()["error"]["status"] == "NOT_FOUND"
 
 
 @pytest.mark.parametrize(
@@ -225,7 +225,7 @@ def test_title_route_rejects_a_malformed_body(monkeypatch, body):
         response = client.post("/agui/sessions/A/title", json=body)
 
     assert response.status_code == 400
-    assert response.json()["error"]["code"] == "INVALID_ARGUMENT"
+    assert response.json()["error"]["status"] == "INVALID_ARGUMENT"
 
 
 def test_title_route_accepts_the_maximum_length(monkeypatch):
