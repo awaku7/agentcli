@@ -108,6 +108,40 @@ def test_capability_definitive_miss_cache_expires(monkeypatch):
         llmcapa_util._get_capability_cached.cache_clear()
 
 
+def test_definitive_miss_while_catalog_loads_is_not_cached(monkeypatch):
+    """A ModelNotFoundError seen before the catalog has loaded may be transient.
+
+    The registry reports its load state; until it is loaded, even a
+    definitive-looking miss is looked up again on the next call.
+    """
+    calls = {"n": 0}
+
+    def missing_get(*_args, **_kwargs):
+        calls["n"] += 1
+        raise _FakeNotFoundError("no such model")
+
+    registry = SimpleNamespace(_loaded=False)
+    stub = SimpleNamespace(
+        get=missing_get,
+        ModelNotFoundError=_FakeNotFoundError,
+        default_registry=lambda: registry,
+    )
+    monkeypatch.setitem(sys.modules, "llmcapa", stub)
+    llmcapa_util._get_capability_cached.cache_clear()
+    try:
+        assert llmcapa_util.get_capability("test-model", "openai") is None
+        first = calls["n"]
+        assert llmcapa_util.get_capability("test-model", "openai") is None
+        assert calls["n"] == 2 * first
+        registry._loaded = True
+        assert llmcapa_util.get_capability("test-model", "openai") is None
+        after_load = calls["n"]
+        assert llmcapa_util.get_capability("test-model", "openai") is None
+        assert calls["n"] == after_load
+    finally:
+        llmcapa_util._get_capability_cached.cache_clear()
+
+
 def test_concurrent_capability_lookups_share_one_catalog_load(monkeypatch):
     """Two threads missing the cache together must not each pay the load.
 

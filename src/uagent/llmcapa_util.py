@@ -287,6 +287,23 @@ _CAPABILITY_MISS_TTL_SEC = 60.0
 _lookup_lock = threading.Lock()
 
 
+def _catalog_still_loading() -> bool:
+    """Whether llmcapa reports its bundled catalog as not loaded yet.
+
+    A definitive-looking miss (``ModelNotFoundError``) observed before the
+    catalog has loaded may be the transient miss described in
+    ``_get_capability_cached`` and must not be cached. When the registry
+    does not expose its load state, nothing is assumed.
+    """
+    try:
+        import llmcapa
+
+        registry = llmcapa.default_registry()
+    except Exception:
+        return False
+    return getattr(registry, "_loaded", True) is False
+
+
 def _miss_is_fresh(key: tuple[str, str, bool]) -> bool:
     stamp = _capability_miss_cache.get(key)
     return stamp is not None and time.monotonic() - stamp < _CAPABILITY_MISS_TTL_SEC
@@ -342,7 +359,7 @@ def _get_capability_cached(
                 _capability_cache.clear()
             _capability_cache[key] = result
             _capability_miss_cache.pop(key, None)
-        elif definitive:
+        elif definitive and not _catalog_still_loading():
             if len(_capability_miss_cache) >= _CAPABILITY_CACHE_MAXSIZE:
                 _capability_miss_cache.clear()
             _capability_miss_cache[key] = time.monotonic()
