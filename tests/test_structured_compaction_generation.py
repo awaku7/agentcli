@@ -564,6 +564,68 @@ def test_projection_budget_drops_whole_items_never_cuts_text(max_chars):
     assert "### Goal: Workstream 9" in projected
 
 
+def test_tight_budget_keeps_every_shared_section_and_its_counts():
+    # A tight budget must not silently drop a whole category: each shared
+    # section keeps its heading and omission counts, and short items still
+    # fit when the overall budget has room.
+    state = {
+        "structured_compaction": {
+            "schema_version": 1,
+            "goals": {
+                "g": {
+                    "title": "Goal",
+                    "progress_events": [{"text": "Short progress"}],
+                }
+            },
+            "shared_constraints": {
+                "c1": {"constraint": "Do not deploy", "status": "active"},
+                "c2": {"constraint": "Old", "status": "revoked"},
+            },
+            "shared_facts": {"f": {"fact": "Short fact"}},
+            "critical_context": {"c": {"fact": "Short critical"}},
+            "narrative_continuation": [{"text": "Short narrative"}],
+        }
+    }
+
+    projected = project_agent_state(state, max_chars=500)
+
+    assert len(projected) <= 500
+    for heading in (
+        "## Shared constraints",
+        "## Shared facts",
+        "## Critical context",
+        "## Narrative continuation",
+    ):
+        assert heading in projected
+    assert "- Do not deploy\n(1 no longer current, kept in history)" in projected
+    assert "- Short narrative" in projected
+    assert "### Goal: Goal" in projected
+    assert "projection truncated" not in projected
+
+
+def test_shared_sections_out_of_room_keep_heading_and_count():
+    state = {
+        "structured_compaction": {
+            "schema_version": 1,
+            "goals": {"g": {"title": "Goal"}},
+            "shared_facts": {
+                f"f{i}": {"fact": f"fact-{i} " + "x" * 220} for i in range(3)
+            },
+            "narrative_continuation": [
+                {"text": f"narrative-{i} " + "y" * 220} for i in range(3)
+            ],
+        }
+    }
+
+    projected = project_agent_state(state, max_chars=500)
+
+    assert len(projected) <= 500
+    assert "## Shared facts" in projected
+    assert "## Narrative continuation" in projected
+    assert projected.count("more not shown)") >= 2
+    assert projected.endswith("[projection truncated; AgentState retains full details]")
+
+
 @pytest.mark.parametrize("status", ["applied", "fallback"])
 def test_structured_auto_shrink_keeps_persistent_raw_history(monkeypatch, status):
     monkeypatch.setenv("UAGENT_STRUCTURED_COMPACTION", "1")

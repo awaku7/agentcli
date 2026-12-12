@@ -572,12 +572,45 @@ def _section(
     )
 
 
-def _fit_section(section: _ProjectionSection, budget: int) -> bool:
-    """Drop whole items, oldest first, until the section fits ``budget``."""
-    while len(section.render()) > budget:
-        if not section.drop_oldest():
-            return False
-    return True
+def _join_sections(sections: list[_ProjectionSection]) -> str:
+    return "\n\n".join(r for r in (s.render() for s in sections) if r)
+
+
+def _fit_sections(
+    sections: list[_ProjectionSection], target: int, ceiling: int
+) -> tuple[str, bool]:
+    """Fit shared sections by whole items with fair, shared budgeting.
+
+    Every section keeps at least its heading and omission note, so no
+    category disappears silently. Items are then added back newest-first,
+    one per section per round, while the text stays within ``target``
+    (raised to what the headings and notes alone need, up to ``ceiling``).
+    Returns the text and whether the budget left any current item out.
+    """
+    candidates = [list(section.lines) for section in sections]
+    shown_before = [len(lines) for lines in candidates]
+    for section, lines in zip(sections, candidates):
+        section.lines = []
+        section.hidden += len(lines)
+    budget = min(ceiling, max(target, len(_join_sections(sections))))
+    open_sections = [index for index, lines in enumerate(candidates) if lines]
+    while open_sections:
+        still_open = []
+        for index in open_sections:
+            section = sections[index]
+            section.lines.insert(0, candidates[index].pop())
+            section.hidden -= 1
+            if len(_join_sections(sections)) > budget:
+                section.lines.pop(0)
+                section.hidden += 1
+                candidates[index].clear()
+            elif candidates[index]:
+                still_open.append(index)
+        open_sections = still_open
+    truncated = any(
+        len(section.lines) < shown for section, shown in zip(sections, shown_before)
+    )
+    return _join_sections(sections), truncated
 
 
 def _render_goal(title: str, sections: list[_ProjectionSection]) -> str:
@@ -676,18 +709,14 @@ def project_agent_state(
     available = max_chars - len(_TRUNCATION_MARKER) - 2
     truncated = False
 
-    global_blocks: list[str] = []
+    global_text = ""
     if global_in:
-        global_budget = available // 3 if goals_in else available
-        separator_budget = 2 * (len(global_in) - 1)
-        per_section = max(1, (global_budget - separator_budget) // len(global_in))
-        for section in global_in:
-            before = section.hidden
-            fits = _fit_section(section, per_section)
-            truncated = truncated or not fits or section.hidden != before
-            if fits:
-                global_blocks.append(section.render())
-    global_text = "\n\n".join(global_blocks)
+        global_text, dropped = _fit_sections(
+            global_in,
+            target=available // 3 if goals_in else available,
+            ceiling=available,
+        )
+        truncated = truncated or dropped
 
     goal_block = ""
     if goals_in:
