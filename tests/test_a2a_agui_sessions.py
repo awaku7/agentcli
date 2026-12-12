@@ -35,7 +35,8 @@ def _serve(
     if run_once is not None:
         monkeypatch.setattr(server, "run_once", run_once)
     app = server.build_app(credential_store=object(), sandbox_required=False)
-    return TestClient(app)
+    # Plain A2A operations (message:send, tasks) negotiate A2A 1.0.
+    return TestClient(app, headers={"A2A-Version": "1.0"})
 
 
 def _ts(second: int) -> str:

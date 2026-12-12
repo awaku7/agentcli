@@ -1137,7 +1137,7 @@ def test_subscribe_emits_standard_updates_after_initial_snapshot(
     src_dir = str(Path(__file__).resolve().parents[1] / "src")
     env = dict(os.environ)
     env["PYTHONPATH"] = src_dir + os.pathsep + env.get("PYTHONPATH", "")
-    headers = {"Authorization": "Bearer stored-token"}
+    headers = {"Authorization": "Bearer stored-token", "A2A-Version": "1.0"}
     log_path = tmp_path / "live_subscribe_server.log"
     with log_path.open("wb") as log:
         proc = subprocess.Popen(
