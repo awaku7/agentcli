@@ -672,7 +672,11 @@ def build_app(
         # A2A 1.0 service parameter: every A2A operation names the
         # protocol version; an absent value means 0.3, which this
         # server does not serve (VersionNotSupportedError).
-        return negotiate_a2a_version(request.headers.get("A2A-Version"))
+        # The version may also come as a request parameter (§3.6.1).
+        value = request.headers.get("A2A-Version")
+        if value is None:
+            value = request.query_params.get("A2A-Version")
+        return negotiate_a2a_version(value)
 
     a2a_operation = [Depends(require_a2a_version)]
 
@@ -1226,12 +1230,23 @@ def build_app(
     ):
         # SSE: StreamResponse task events, polled until terminal.
         # (The standard binding is POST; GET stays as an alias.)
-        if not store.get(task_id):
+        current = store.get(task_id)
+        if not current:
             raise A2AHttpError(
                 status_code=404,
                 code="NOT_FOUND",
                 reason=TASK_NOT_FOUND,
                 message="Task not found",
+            )
+        if current.status in {"SUCCEEDED", "FAILED", "CANCELLED"}:
+            # A2A 1.0 §3.1.6: subscribing to a task in a terminal state
+            # is an UnsupportedOperationError; GetTask returns it.
+            raise A2AHttpError(
+                status_code=400,
+                code="FAILED_PRECONDITION",
+                reason=UNSUPPORTED_OPERATION,
+                message="Task is already in a terminal state; use GetTask",
+                details={"state": task_to_model(current).status.state},
             )
 
         async def gen() -> AsyncIterator[bytes]:
@@ -1615,7 +1630,7 @@ def build_app(
         ):
             # A2A 1.0: a task in a terminal state cannot be canceled.
             raise A2AHttpError(
-                status_code=409,
+                status_code=400,
                 code="FAILED_PRECONDITION",
                 reason=TASK_NOT_CANCELABLE,
                 message="Task is already in a terminal state",

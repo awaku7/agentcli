@@ -22,14 +22,28 @@ SUPPORTED_A2A_VERSIONS = frozenset({A2A_PROTOCOL_VERSION})
 _DEFAULT_VERSION = "0.3"
 
 
+def _major_minor(value: str) -> str:
+    # Patch versions MUST NOT be considered when negotiating (§3.6).
+    parts = value.split(".")
+    if len(parts) >= 2 and all(part.isdigit() for part in parts[:2]):
+        return f"{int(parts[0])}.{int(parts[1])}"
+    return value
+
+
 def negotiate_a2a_version(value: Optional[str]) -> str:
-    """Return the requested version, or raise VersionNotSupportedError."""
+    """Return the negotiated ``Major.Minor``, or raise VersionNotSupportedError.
+
+    ``value`` is the ``A2A-Version`` header or, when the header is absent,
+    the ``A2A-Version`` request parameter (both allowed by §3.6.1). An empty
+    value means 0.3 (§3.6.2).
+    """
     requested = (value or "").strip() or _DEFAULT_VERSION
-    if requested in SUPPORTED_A2A_VERSIONS:
-        return requested
+    negotiated = _major_minor(requested)
+    if negotiated in SUPPORTED_A2A_VERSIONS:
+        return negotiated
     raise A2AHttpError(
         status_code=400,
-        code="INVALID_ARGUMENT",
+        code="FAILED_PRECONDITION",
         reason=VERSION_NOT_SUPPORTED,
         message=(
             f"A2A version {requested} is not supported; send "

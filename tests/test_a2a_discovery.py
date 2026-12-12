@@ -1068,14 +1068,11 @@ def test_get_subscribe_reaches_sse_route_not_generic_task_route(
 
     # The GET alias must reach subscribe_task: the generic
     # /tasks/{task_id} route must not swallow the ":subscribe" suffix
-    # as part of the task ID.
-    with client.stream(
-        "GET", f"/tasks/{task_id}:subscribe", headers=headers
-    ) as subscribed:
-        assert subscribed.status_code == 200
-        assert subscribed.headers["content-type"].startswith("text/event-stream")
-        body = "".join(subscribed.iter_text())
-    assert task_id in body
+    # as part of the task ID. The task has completed, so subscribing is
+    # an UnsupportedOperationError (spec §3.1.6) rather than a 404.
+    subscribed = client.get(f"/tasks/{task_id}:subscribe", headers=headers)
+    assert subscribed.status_code == 400
+    assert _error_info(subscribed)["reason"] == "UNSUPPORTED_OPERATION"
 
 
 _LIVE_SUBSCRIBE_SERVER = """
@@ -1887,7 +1884,7 @@ def _error_info(response) -> dict:
     return info
 
 
-@pytest.mark.parametrize("version", [None, "", "0.3", "2.0", "1.0.1"])
+@pytest.mark.parametrize("version", [None, "", "0.3", "1.1", "2.0"])
 def test_operations_reject_unsupported_a2a_versions(
     state_dir: Path, version: str | None
 ) -> None:
@@ -1906,10 +1903,27 @@ def test_operations_reject_unsupported_a2a_versions(
     ):
         response = client.request(method, path, headers=headers, json={})
         assert response.status_code == 400, (method, path)
+        assert response.json()["error"]["status"] == "FAILED_PRECONDITION"
         info = _error_info(response)
         assert info["reason"] == "VERSION_NOT_SUPPORTED"
         assert info["domain"] == "a2a-protocol.org"
         assert info["metadata"]["supportedVersions"] == "1.0"
+
+
+def test_version_may_come_as_a_request_parameter_and_ignores_patch(
+    state_dir: Path,
+) -> None:
+    app = build_app(credential_store=_store(), sandbox_required=False)
+    client = TestClient(app)
+    auth = {"Authorization": "Bearer stored-token"}
+
+    # Spec §3.6.1: A2A-Version may be a request parameter instead of a header.
+    assert client.get("/tasks?A2A-Version=1.0", headers=auth).status_code == 200
+    # Spec §3.6: patch versions are not considered when negotiating.
+    assert (
+        client.get("/tasks", headers={**auth, "A2A-Version": "1.0.1"}).status_code
+        == 200
+    )
 
 
 def test_agent_card_is_served_without_a_version_header(state_dir: Path) -> None:
@@ -1956,9 +1970,10 @@ def test_task_errors_carry_a2a_error_info(state_dir: Path, monkeypatch) -> None:
     task_id = sent.json()["task"]["id"]
     assert sent.json()["task"]["status"]["state"] == "TASK_STATE_COMPLETED"
 
-    # A terminal task cannot be canceled (TaskNotCancelableError).
+    # A terminal task cannot be canceled (TaskNotCancelableError, §5.4: 400).
     cancel = client.post(f"/tasks/{task_id}:cancel", headers=headers)
-    assert cancel.status_code == 409
+    assert cancel.status_code == 400
+    assert cancel.json()["error"]["status"] == "FAILED_PRECONDITION"
     info = _error_info(cancel)
     assert info["reason"] == "TASK_NOT_CANCELABLE"
     assert info["domain"] == "a2a-protocol.org"

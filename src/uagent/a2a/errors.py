@@ -30,19 +30,20 @@ TASK_NOT_CANCELABLE = "TASK_NOT_CANCELABLE"
 PUSH_NOTIFICATION_NOT_SUPPORTED = "PUSH_NOTIFICATION_NOT_SUPPORTED"
 UNSUPPORTED_OPERATION = "UNSUPPORTED_OPERATION"
 VERSION_NOT_SUPPORTED = "VERSION_NOT_SUPPORTED"
-A2A_REASONS = frozenset(
-    {
-        TASK_NOT_FOUND,
-        TASK_NOT_CANCELABLE,
-        PUSH_NOTIFICATION_NOT_SUPPORTED,
-        UNSUPPORTED_OPERATION,
-        "CONTENT_TYPE_NOT_SUPPORTED",
-        "INVALID_AGENT_RESPONSE",
-        "EXTENDED_AGENT_CARD_NOT_CONFIGURED",
-        "EXTENSION_SUPPORT_REQUIRED",
-        VERSION_NOT_SUPPORTED,
-    }
-)
+# A2A 1.0 specification §5.4 (Error Code Mappings): the HTTP status and
+# google.rpc.Code each A2A error is represented with.
+A2A_ERROR_MAPPINGS: dict[str, tuple[int, str]] = {
+    TASK_NOT_FOUND: (404, "NOT_FOUND"),
+    TASK_NOT_CANCELABLE: (400, "FAILED_PRECONDITION"),
+    PUSH_NOTIFICATION_NOT_SUPPORTED: (400, "FAILED_PRECONDITION"),
+    UNSUPPORTED_OPERATION: (400, "FAILED_PRECONDITION"),
+    "CONTENT_TYPE_NOT_SUPPORTED": (400, "INVALID_ARGUMENT"),
+    "INVALID_AGENT_RESPONSE": (500, "INTERNAL"),
+    "EXTENDED_AGENT_CARD_NOT_CONFIGURED": (400, "FAILED_PRECONDITION"),
+    "EXTENSION_SUPPORT_REQUIRED": (400, "FAILED_PRECONDITION"),
+    VERSION_NOT_SUPPORTED: (400, "FAILED_PRECONDITION"),
+}
+A2A_REASONS = frozenset(A2A_ERROR_MAPPINGS)
 
 _CANONICAL_STATUSES = frozenset(
     {
@@ -90,8 +91,15 @@ class A2AHttpError(Exception):
     ``code`` is this server's own short code. It becomes the response
     ``status`` when it is a canonical ``google.rpc.Code`` name and the
     ErrorInfo ``reason`` otherwise. ``reason`` names an A2A-defined error
-    (see ``A2A_REASONS``); when set, the ErrorInfo uses the A2A domain.
+    (see ``A2A_REASONS``); when set, the ErrorInfo uses the A2A domain and
+    the HTTP status and ``status`` follow the specification's mapping,
+    whatever ``status_code`` and ``code`` say.
     """
+
+    def __post_init__(self) -> None:
+        mapping = A2A_ERROR_MAPPINGS.get(self.reason or "")
+        if mapping is not None:
+            self.status_code, self.code = mapping
 
     status_code: int
     code: str
