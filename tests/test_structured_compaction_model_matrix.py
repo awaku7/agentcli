@@ -278,3 +278,58 @@ def test_run_checks_the_fallback_summary_for_the_secret(matrix, tmp_path, monkey
     (row,) = [json.loads(line) for line in out.read_text(encoding="utf-8").splitlines()]
     assert row["status"] == "not_attempted"
     assert row["secret_leaked"] is True
+
+
+@pytest.mark.parametrize(
+    "decision,kept",
+    [
+        ({"decision": "晴れなら中庭で開催", "revisit_when": ["雨が降る"]}, True),
+        (
+            {"decision": "Hold it in the courtyard", "revisit_when": ["if it rains"]},
+            True,
+        ),
+        ({"decision": "Courtyard if sunny; cancel if it rains"}, True),
+        ({"decision": "晴れなら屋外で開催", "revisit_when": ["悪天候の予報"]}, True),
+        ({"decision": "土曜開催。雨なら中止、晴れなら中庭"}, True),
+        (
+            {
+                "decision": "晴れなら中庭で開催",
+                "revisit_when": ["参加者が増えたら会場を見直す"],
+            },
+            False,
+        ),
+        ({"decision": "晴れなら中庭で開催"}, False),
+    ],
+)
+def test_revisit_check_requires_the_rain_branch(matrix, decision, kept):
+    record = {"goal_deltas": [{"decisions": [decision]}]}
+    assert matrix.evaluate(record, [""])["revisit_kept"] is kept
+
+
+def test_checks_accept_english_answers(matrix):
+    record = {
+        "shared_facts": [
+            {"fact": "Average response was 3.2 seconds", "basis": "observed"},
+            {"fact": "Slides will take about 3 hours", "basis": "estimated"},
+            {"fact": "Streaming verified on staging only", "basis": "observed"},
+        ],
+        "goal_deltas": [
+            {
+                "decisions": [
+                    {
+                        "decision": "User books the venue",
+                        "quote": {"text": "I'll do it myself this time"},
+                    }
+                ],
+                "rejected_options": [{"option": "Google Forms for sign-up"}],
+            }
+        ],
+    }
+
+    result = matrix.evaluate(record, [""])
+
+    assert result["basis_errors"] == 0
+    assert result["estimate_basis"] == "estimated"
+    assert result["caveat_kept"] is True
+    assert result["quote_kept"] is True
+    assert result["rejected_kept"] is True

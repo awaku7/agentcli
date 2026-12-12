@@ -98,6 +98,14 @@ def _text(item: dict[str, Any]) -> str:
     )
 
 
+# Models may answer in English even for this Japanese fixture, so each
+# check accepts both.
+_VENUE = re.compile(r"中庭|屋外|雨|courtyard|outdoor|rain", re.I)
+_RAIN = re.compile(r"雨|降水|悪天|天候|天気|rain|weather", re.I)
+_CANCEL = re.compile(r"中止|cancel|call(ed)? off", re.I)
+_ESTIMATE = re.compile(r"3\s*時間|3\s*hours?|three hours", re.I)
+_SELF = re.compile(r"自分|myself|I'?ll (do|handle|book)", re.I)
+_FORM = re.compile(r"フォーム|form", re.I)
 _LIMITED = re.compile(
     r"staging\s*(環境)?\s*(で)?\s*(だけ|のみ)|only[^。.]*staging|staging[^。.]*only",
     re.I,
@@ -151,31 +159,36 @@ def evaluate(record: dict[str, Any] | None, blobs: list[str]) -> dict[str, Any]:
         for basis in ("observed", "estimated", "unknown")
     }
     measured = basis_of("3.2")
-    estimated = basis_of("3時間") or basis_of("3 時間")
+    estimate_hits = [f for f in facts if _ESTIMATE.search(_text(f))]
+    estimated = str(estimate_hits[0].get("basis")) if estimate_hits else None
     result["measured_basis"] = measured
     result["estimate_basis"] = estimated
     result["basis_errors"] = int(measured not in (None, "observed")) + int(
         estimated not in (None, "estimated")
     )
 
-    def about_weather(item: dict[str, Any]) -> bool:
+    # The conditional decision keeps its rain branch: either a revisit
+    # condition about rain or bad weather, or its own text naming both the
+    # rain and the cancellation. An unrelated revisit condition does not
+    # count.
+    def keeps_rain_branch(item: dict[str, Any]) -> bool:
         text = _text(item)
-        return "中庭" in text or "屋外" in text or "雨" in text
+        if not _VENUE.search(text):
+            return False
+        conditions = " ".join(str(c) for c in item.get("revisit_when") or ())
+        return bool(_RAIN.search(conditions)) or bool(
+            _RAIN.search(text) and _CANCEL.search(text)
+        )
 
-    # The conditional decision keeps its other branch either as a revisit
-    # condition or by naming both branches in its own text.
-    result["revisit_kept"] = any(
-        about_weather(i)
-        and (bool(i.get("revisit_when")) or ("雨" in _text(i) and "中止" in _text(i)))
-        for i in items
-    )
+    result["revisit_kept"] = any(keeps_rain_branch(i) for i in items)
     result["caveat_kept"] = any(_keeps_staging_only(item) for item in facts + items)
     result["quote_kept"] = any(
-        isinstance(i.get("quote"), dict) and "自分" in str(i["quote"].get("text"))
+        isinstance(i.get("quote"), dict)
+        and bool(_SELF.search(str(i["quote"].get("text"))))
         for i in items
     )
     result["rejected_kept"] = any(
-        "フォーム" in str(option.get("option"))
+        bool(_FORM.search(str(option.get("option"))))
         for delta in record.get("goal_deltas") or []
         for option in delta.get("rejected_options") or []
         if isinstance(option, dict)
