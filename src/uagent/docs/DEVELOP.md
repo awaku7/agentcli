@@ -671,6 +671,23 @@ projection and late-worker-result contract.
 - Git: optional (required only for `git_ops` tool and `skills_install` via Git URL)
 - OS: Windows / macOS / Linux
 
+Dependency minimums: `pyproject.toml` is the single source. The shared
+installer (`_pip_auto.install_with_status`, behind lazy imports, the selected
+provider's SDK and the llmcapa startup check) reads uag's installed metadata
+(`declared_version_spec`) when a caller gives no version: an install below the
+declared minimum is upgraded with the full specifier (upper bounds included),
+one above an upper bound is left alone (only lower bounds are checked), and a
+missing package is installed with the specifier. The `UAGENT_AUTO_INSTALL`
+policy applies as usual. A package this process had already imported is upgraded
+on disk but never evicted from `sys.modules` (native extensions such as NumPy's
+cannot load twice in one process); it keeps running the old version and the
+installer says to restart. The CLI startup preload therefore skips an SDK below
+its minimum (`below_declared_minimum`, one metadata read), so `make_client`
+upgrades it before the first import. `packaging` is a runtime dependency for these
+checks. With no
+installed metadata (a source checkout on `PYTHONPATH`) nothing is declared and
+llmcapa falls back to `llmcapa_util.LLMCAPA_VERSION_SPEC`.
+
 ### 0.1 Startup options
 
 All entry points (CLI/GUI/Web/A2A) accept the following common options unless noted otherwise.

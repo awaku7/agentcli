@@ -132,6 +132,16 @@ def _start_provider_client_preload(providers: Any) -> tuple[Any, Any]:
         return None, None
     if not sdk_module:
         return None, None
+    # An SDK older than uag's declared minimum is upgraded by make_client's
+    # installer; importing it here first would pin the old version in this
+    # process until restart (a loaded package is never reloaded).
+    try:
+        from ._pip_auto import below_declared_minimum
+
+        if below_declared_minimum(providers.provider_sdk_package(provider)):
+            return None, None
+    except Exception:
+        pass
 
     # The worker only imports modules. If the SDK is absent/broken, make_client
     # later performs its usual foreground install/prompt fallback.

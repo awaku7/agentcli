@@ -30,6 +30,11 @@ msgstr "%(label)s 설치 중..."
 msgid "%(label)s installed successfully."
 msgstr "%(label)s이(가) 성공적으로 설치되었습니다."
 
+#: src/uagent/_pip_auto.py
+#, python-format
+msgid "%(label)s was upgraded; restart to use the new version."
+msgstr "%(label)s을(를) 업그레이드했습니다. 새 버전을 사용하려면 다시 시작하세요."
+
 #: src/uagent/_pip_auto.py:249
 msgid "Retrying with --force-reinstall..."
 msgstr "--force-reinstall을 사용하여 다시 시도하는 중..."

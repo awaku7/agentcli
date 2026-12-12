@@ -29,6 +29,11 @@ msgstr "Installerer %(label)s..."
 msgid "%(label)s installed successfully."
 msgstr "%(label)s installeret korrekt."
 
+#: src/uagent/_pip_auto.py
+#, python-format
+msgid "%(label)s was upgraded; restart to use the new version."
+msgstr "%(label)s blev opgraderet; genstart for at bruge den nye version."
+
 #: src/uagent/_pip_auto.py:249
 msgid "Retrying with --force-reinstall..."
 msgstr "Prøver igen med --force-reinstall..."

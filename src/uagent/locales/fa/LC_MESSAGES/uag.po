@@ -30,6 +30,11 @@ msgstr "در حال نصب %(label)s..."
 msgid "%(label)s installed successfully."
 msgstr "%(label)s با موفقیت نصب شد."
 
+#: src/uagent/_pip_auto.py
+#, python-format
+msgid "%(label)s was upgraded; restart to use the new version."
+msgstr "%(label)s ارتقا یافت؛ برای استفاده از نسخهٔ جدید، دوباره راه‌اندازی کنید."
+
 #: src/uagent/_pip_auto.py:249
 msgid "Retrying with --force-reinstall..."
 msgstr "تلاش مجدد با --force-reinstall..."

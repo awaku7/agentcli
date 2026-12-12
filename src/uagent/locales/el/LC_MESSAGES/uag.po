@@ -32,6 +32,11 @@ msgstr "Εγκατάσταση %(label)s..."
 msgid "%(label)s installed successfully."
 msgstr "Η %(label)s εγκαταστάθηκε με επιτυχία."
 
+#: src/uagent/_pip_auto.py
+#, python-format
+msgid "%(label)s was upgraded; restart to use the new version."
+msgstr "Το %(label)s αναβαθμίστηκε· κάντε επανεκκίνηση για να χρησιμοποιήσετε τη νέα έκδοση."
+
 #: src/uagent/_pip_auto.py:249
 msgid "Retrying with --force-reinstall..."
 msgstr "Επανάληψη προσπάθειας με --force-reinstall..."

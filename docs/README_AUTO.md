@@ -15,6 +15,8 @@ When a feature is first used, uagent may install a declared optional dependency.
 
 Only packages registered by uagent are eligible. Unknown package names are rejected without invoking pip.
 
+The same policy keeps installed dependencies at the minimum versions uag declares (`pyproject.toml`): when a feature or provider uses a package that is older than that minimum, uagent upgrades it; a newer version than uag's upper bound is left as is.
+
 ## Basic usage
 
 ```

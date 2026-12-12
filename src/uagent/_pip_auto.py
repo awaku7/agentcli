@@ -6,9 +6,11 @@ from __future__ import annotations
 from .i18n import _
 
 import json
+import os
+import re
 import subprocess
 import sys
-import os
+from functools import lru_cache
 
 _ALLOWED_PACKAGES = {
     pkg.lower()
@@ -305,6 +307,113 @@ def _may_install(
     return True
 
 
+# uag's own distribution: its Requires-Dist (pyproject.toml's dependencies
+# and extras) is the single source of the supported minimum versions.
+_OWN_DISTRIBUTION = "uag"
+_EXTRA_MARKER = re.compile(r"""extra\s*==\s*["']([^"']+)["']""")
+
+
+@lru_cache(maxsize=1)
+def _declared_requirements() -> dict[str, str]:
+    """Canonical package name -> version specifier declared by uag.
+
+    Read from the installed uag metadata, so it follows pyproject.toml.
+    Entries whose environment marker does not match this platform are
+    skipped; a package listed in several extras gets the intersection of
+    its specifiers.  Empty when uag is not installed (a source checkout
+    on PYTHONPATH) or the metadata cannot be read.
+    """
+    try:
+        from importlib.metadata import PackageNotFoundError, requires
+
+        from packaging.requirements import Requirement
+        from packaging.specifiers import SpecifierSet
+        from packaging.utils import canonicalize_name
+    except Exception:
+        return {}
+    try:
+        lines = requires(_OWN_DISTRIBUTION) or []
+    except PackageNotFoundError:
+        return {}
+    except Exception:
+        return {}
+    merged: dict[str, SpecifierSet] = {}
+    for line in lines:
+        try:
+            req = Requirement(line)
+        except Exception:
+            continue
+        if req.marker is not None:
+            extras = _EXTRA_MARKER.findall(str(req.marker)) or [""]
+            try:
+                applies = any(req.marker.evaluate({"extra": e}) for e in extras)
+            except Exception:
+                applies = False
+            if not applies:
+                continue
+        if not str(req.specifier):
+            continue
+        name = canonicalize_name(req.name)
+        merged[name] = merged.get(name, SpecifierSet()) & req.specifier
+    return {name: str(spec) for name, spec in merged.items()}
+
+
+def declared_version_spec(package_name: str) -> str | None:
+    """The version specifier uag declares for ``package_name``, if any.
+
+    ``package_name`` may carry pip extras (``google-genai[httpx]``).
+    """
+    try:
+        from packaging.utils import canonicalize_name
+
+        name = canonicalize_name(package_name.split("[", 1)[0].strip())
+    except Exception:
+        return None
+    return _declared_requirements().get(name) or None
+
+
+def below_declared_minimum(package_name: str) -> bool:
+    """Whether the installed ``package_name`` is older than uag declares.
+
+    False when the package is not installed, not declared, or cannot be
+    checked.  One metadata read; never imports the package.
+    """
+    declared = declared_version_spec(package_name)
+    if not declared:
+        return False
+    lower = _lower_bounds(declared)
+    if not lower:
+        return False
+    try:
+        from importlib.metadata import version as _pkg_version
+
+        installed = _pkg_version(package_name.split("[", 1)[0].strip())
+        return not _version_satisfies(installed, lower)
+    except Exception:
+        return False
+
+
+def _lower_bounds(version_spec: str) -> str:
+    """Only the lower-bound clauses of ``version_spec``.
+
+    The installer raises a package to uag's minimum but never downgrades
+    one the user installed above an upper bound: the installed version is
+    checked against the lower bounds only, while an upgrade installs the
+    full specifier.  ``==`` / ``~=`` count as their lower bound.
+    """
+    try:
+        from packaging.specifiers import SpecifierSet
+    except Exception:
+        return ""
+    clauses = []
+    for clause in SpecifierSet(version_spec):
+        if clause.operator in (">=", ">"):
+            clauses.append(str(clause))
+        elif clause.operator in ("==", "~=", "===") and "*" not in clause.version:
+            clauses.append(f">={clause.version}")
+    return ",".join(clauses)
+
+
 def _version_satisfies(installed: str, version_spec: str) -> bool:
     """Return whether an installed version satisfies a pip-style specifier."""
 
@@ -380,7 +489,11 @@ def install_with_status(
                           to verify C extension DLLs actually load. Default None.
         version_spec: PEP 440 version requirement (e.g. ">=0.5.0,<1"). If set, the
                       installed version is checked via importlib.metadata and reinstall
-                      is triggered if it does not satisfy the requirement.
+                      is triggered if it does not satisfy the requirement.  When
+                      omitted, uag's own declared requirement for the package
+                      (pyproject.toml, via :func:`declared_version_spec`) applies:
+                      an install below its minimum is upgraded, one above an
+                      upper bound is left alone.
         confirm_install: Optional callable replacing the terminal prompt under
                       the "prompt" policy; called with the display label and
                       returns whether to install. Entry points whose console
@@ -391,6 +504,14 @@ def install_with_status(
     """
     label = display_name or package_name
     target = module_name or package_name
+    loaded_before = target in sys.modules
+    install_spec = version_spec
+    check_spec = version_spec
+    if not version_spec:
+        declared = declared_version_spec(package_name)
+        if declared:
+            install_spec = declared
+            check_spec = _lower_bounds(declared)
 
     def _ensure_pytest_companion() -> bool:
         if package_name.lower() != "pytest":
@@ -404,8 +525,8 @@ def install_with_status(
 
     def _run_pip(*args: str) -> tuple[bool, str]:
         full_pkg = package_name
-        if version_spec:
-            full_pkg = f"{package_name}{version_spec}"
+        if install_spec:
+            full_pkg = f"{package_name}{install_spec}"
         code, output = _run_captured(
             [sys.executable, "-m", "pip", "install", *args, full_pkg],
             timeout=120,
@@ -413,7 +534,7 @@ def install_with_status(
         return code == 0, output
 
     def _check_version() -> bool:
-        if not version_spec:
+        if not check_spec:
             return True
         try:
             from importlib.metadata import version as _pkg_version
@@ -422,7 +543,7 @@ def install_with_status(
             # Query the base distribution for requirements like foo[bar].
             distribution_name = package_name.split("[", 1)[0]
             installed = _pkg_version(distribution_name)
-            return _version_satisfies(installed, version_spec)
+            return _version_satisfies(installed, check_spec)
         except Exception:
             return True  # version check failed, assume OK
 
@@ -431,7 +552,11 @@ def install_with_status(
         # extension before upgrading leaves its binary module loaded.
         if not _check_version():
             return False
-        if fresh and target in sys.modules:
+        # A package this process had already imported is never evicted:
+        # its submodules and native extensions cannot be reloaded safely
+        # (NumPy: "cannot load module more than once per process"). It
+        # keeps running the old version until restart (see below).
+        if fresh and not loaded_before and target in sys.modules:
             del sys.modules[target]
             if verify_submodule and verify_submodule in sys.modules:
                 del sys.modules[verify_submodule]
@@ -455,19 +580,29 @@ def install_with_status(
     ):
         return False
 
+    def _installed() -> bool:
+        _status(_("%(label)s installed successfully.") % {"label": label})
+        if loaded_before:
+            _status(
+                _(
+                    "%(label)s was upgraded; restart to use the new version.",
+                    default="%(label)s was upgraded; restart to use the new version.",
+                )
+                % {"label": label}
+            )
+        return _ensure_pytest_companion()
+
     # Try installing
     _status(_("Installing %(label)s...") % {"label": label})
     _ok, output = _run_pip()
     if _verify(fresh=True):
-        _status(_("%(label)s installed successfully.") % {"label": label})
-        return _ensure_pytest_companion()
+        return _installed()
 
     # One more try with --force-reinstall (e.g. stale/corrupted installation)
     _status(_("Retrying with --force-reinstall..."))
     _ok, output = _run_pip("--force-reinstall")
     if _verify(fresh=True):
-        _status(_("%(label)s installed successfully.") % {"label": label})
-        return _ensure_pytest_companion()
+        return _installed()
 
     _status(_("Failed to install %(label)s.") % {"label": label})
     tail = _output_tail(output)

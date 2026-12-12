@@ -18,6 +18,8 @@ classifiers = [
 ]
 dependencies = [
     "uag-envsec>=0.1.2",
+    # Version specifiers for the declared-minimum checks (_pip_auto).
+    "packaging>=24.0",
     "psutil>=5.9,<9",
     "pywin32>=311; sys_platform == 'win32'",
 ]
