@@ -81,6 +81,9 @@ class Part(BaseModel):
             if name == active:
                 continue
             if name == "data" and active is None and "data" in self.model_fields_set:
+                # Keep the JSON null even when the wire form drops unset
+                # (None) fields with exclude_none.
+                out["data"] = None
                 continue
             out.pop(name, None)
         return out
