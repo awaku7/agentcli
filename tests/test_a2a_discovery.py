@@ -2163,3 +2163,181 @@ def test_agent_card_supports_http_caching(state_dir: Path) -> None:
         "/.well-known/agent-card.json", headers={"If-None-Match": '"other"'}
     )
     assert stale.status_code == 200
+
+
+# --- A2A TCK scenario mode (--tck-scenarios) -----------------------------
+
+
+def _tck_client(monkeypatch, *, enabled: bool):
+    from uagent.a2a import server as a2a_server
+
+    calls: list[str] = []
+
+    def fake_run_once(*, user_text, task_id, history=None):
+        calls.append(user_text)
+        return {"role": "assistant", "content": f"model: {user_text}"}, None
+
+    monkeypatch.setattr(a2a_server, "run_once", fake_run_once)
+    app = build_app(
+        credential_store=_store(), sandbox_required=False, tck_scenarios_enabled=enabled
+    )
+    client = TestClient(
+        app,
+        headers={"A2A-Version": "1.0", "Authorization": "Bearer stored-token"},
+    )
+    return client, calls
+
+
+def _send(client, message_id: str):
+    return client.post(
+        "/message:send",
+        json={
+            "message": {
+                "messageId": message_id,
+                "role": "ROLE_USER",
+                "parts": [{"text": "hi"}],
+            }
+        },
+    )
+
+
+def test_tck_prefixes_reach_the_model_when_the_mode_is_off(
+    state_dir: Path, monkeypatch
+) -> None:
+    client, calls = _tck_client(monkeypatch, enabled=False)
+
+    response = _send(client, "tck-artifact-text-1")
+
+    assert response.status_code == 200
+    assert calls == ["hi"]
+    parts = response.json()["task"]["artifacts"][0]["parts"]
+    assert parts == [{"text": "model: hi"}]
+
+
+@pytest.mark.parametrize(
+    "message_id,expected",
+    [
+        ("tck-artifact-text-1", [{"text": "Generated text content"}]),
+        (
+            "tck-artifact-file-1",
+            [{"raw": "dGNr", "mediaType": "text/plain", "filename": "output.txt"}],
+        ),
+        (
+            "tck-artifact-file-url-1",
+            [
+                {
+                    "url": "https://example.com/output.txt",
+                    "mediaType": "text/plain",
+                    "filename": "output.txt",
+                }
+            ],
+        ),
+        ("tck-artifact-data-1", [{"data": {"key": "value", "count": 42}}]),
+        ("tck-complete-task-1", [{"text": "Hello from TCK"}]),
+    ],
+)
+def test_tck_mode_completes_with_the_scripted_artifact(
+    state_dir: Path, monkeypatch, message_id: str, expected: list
+) -> None:
+    client, calls = _tck_client(monkeypatch, enabled=True)
+
+    response = _send(client, message_id)
+
+    assert response.status_code == 200
+    assert calls == []
+    task = response.json()["task"]
+    assert task["status"]["state"] == "TASK_STATE_COMPLETED"
+    assert task["artifacts"][0]["parts"] == expected
+    fetched = client.get(f"/tasks/{task['id']}").json()
+    assert fetched["artifacts"][0]["parts"] == expected
+
+
+def test_tck_mode_answers_a_direct_message_without_a_task(
+    state_dir: Path, monkeypatch
+) -> None:
+    client, calls = _tck_client(monkeypatch, enabled=True)
+
+    response = _send(client, "tck-message-response-1")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert "task" not in body
+    assert body["message"]["role"] == "ROLE_AGENT"
+    assert body["message"]["parts"] == [{"text": "Direct message response"}]
+    assert calls == []
+    assert client.get("/tasks").json()["tasks"] == []
+
+    with client.stream(
+        "POST",
+        "/message:stream",
+        json={
+            "message": {
+                "messageId": "tck-message-response-2",
+                "role": "ROLE_USER",
+                "parts": [{"text": "hi"}],
+            }
+        },
+    ) as streamed:
+        events = [
+            json.loads(line[len("data: ") :])
+            for line in streamed.iter_lines()
+            if line.startswith("data: ")
+        ]
+    assert [list(event) for event in events] == [["message"]]
+
+
+def test_tck_mode_streams_a_chunked_artifact(state_dir: Path, monkeypatch) -> None:
+    client, _calls = _tck_client(monkeypatch, enabled=True)
+
+    with client.stream(
+        "POST",
+        "/message:stream",
+        json={
+            "message": {
+                "messageId": "tck-stream-artifact-chunked-1",
+                "role": "ROLE_USER",
+                "parts": [{"text": "hi"}],
+            }
+        },
+    ) as streamed:
+        events = [
+            json.loads(line[len("data: ") :])
+            for line in streamed.iter_lines()
+            if line.startswith("data: ")
+        ]
+
+    chunks = [event["artifactUpdate"] for event in events if "artifactUpdate" in event]
+    assert [c["artifact"]["parts"] for c in chunks] == [
+        [{"text": "chunk-1 "}],
+        [{"text": "chunk-2"}],
+    ]
+    assert [c["append"] for c in chunks] == [False, True]
+    assert [c["lastChunk"] for c in chunks] == [False, True]
+    assert chunks[0]["artifact"]["artifactId"] == chunks[1]["artifact"]["artifactId"]
+    assert events[-1]["statusUpdate"]["status"]["state"] == "TASK_STATE_COMPLETED"
+
+
+def test_tck_mode_message_only_stream_completes_without_artifacts(
+    state_dir: Path, monkeypatch
+) -> None:
+    client, _calls = _tck_client(monkeypatch, enabled=True)
+
+    with client.stream(
+        "POST",
+        "/message:stream",
+        json={
+            "message": {
+                "messageId": "tck-stream-002-1",
+                "role": "ROLE_USER",
+                "parts": [{"text": "hi"}],
+            }
+        },
+    ) as streamed:
+        events = [
+            json.loads(line[len("data: ") :])
+            for line in streamed.iter_lines()
+            if line.startswith("data: ")
+        ]
+
+    assert not any("artifactUpdate" in event for event in events)
+    assert events[-1]["statusUpdate"]["status"]["state"] == "TASK_STATE_COMPLETED"
