@@ -253,7 +253,27 @@ def _lookup_capability(
 
 _capability_cache: dict[tuple[str, str, bool], Any] = {}
 _CAPABILITY_CACHE_MAXSIZE = 256
+# Models the loaded catalog does not know (local and custom model names).
+# Without this, every capability question about such a model repeats the
+# whole fallback chain, prefix search included, and a single LLM round
+# asks many of them: an unknown model spent ~16 s per round in lookups.
+_capability_misses: set[tuple[str, str, bool]] = set()
 _lookup_lock = threading.Lock()
+
+
+def _catalog_loaded() -> bool:
+    """Whether llmcapa's bundled catalog has finished loading.
+
+    A miss is only final once the catalog is loaded; a miss observed
+    earlier may be the transient one described below and must be retried.
+    """
+    try:
+        import llmcapa
+
+        registry = llmcapa.default_registry()
+    except Exception:
+        return False
+    return bool(getattr(registry, "_loaded", False))
 
 
 def _get_capability_cached(
@@ -266,8 +286,10 @@ def _get_capability_cached(
     for models that exist. Caching that None (as an lru_cache did) pins
     the failure for the whole process, so later rounds keep resolving
     the model as unknown. Misses are therefore looked up again on the
-    next call; once the catalog is loaded they are cheap in-memory
-    lookups.
+    next call while the catalog may still be loading. Once llmcapa reports
+    the catalog loaded, a miss is final and remembered, so an unknown
+    (local or custom) model does not repeat the fallback chain and prefix
+    search on every capability question.
 
     Cache misses are serialized on ``_lookup_lock``: the first catalog
     load parses the whole bundled catalog, and two threads missing at
@@ -279,19 +301,30 @@ def _get_capability_cached(
     key = (model_id, provider_key, scoped_only)
     if key in _capability_cache:
         return _capability_cache[key]
+    if key in _capability_misses:
+        return None
     with _lookup_lock:
         if key in _capability_cache:
             return _capability_cache[key]
+        if key in _capability_misses:
+            return None
         result = _lookup_capability(model_id, provider_key, scoped_only)
         if result is not None:
             if len(_capability_cache) >= _CAPABILITY_CACHE_MAXSIZE:
                 _capability_cache.clear()
             _capability_cache[key] = result
+        elif _catalog_loaded():
+            # A miss against the fully loaded catalog is final for this
+            # process (until clear_capability_cache()).
+            if len(_capability_misses) >= _CAPABILITY_CACHE_MAXSIZE:
+                _capability_misses.clear()
+            _capability_misses.add(key)
         return result
 
 
 def _clear_capability_cache() -> None:
     _capability_cache.clear()
+    _capability_misses.clear()
 
 
 # Kept for callers that clear the lookup cache through the function.
