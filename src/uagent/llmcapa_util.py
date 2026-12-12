@@ -19,15 +19,27 @@ from .i18n import _
 from .providers.provider_caps import canonical_provider_name
 from .runtime.startup_timing import measure_detail
 
-# The catalog format requires at least 0.6.6; keep the project floor in sync
-# with pyproject.toml and the llmcapa version validated in development.
+# The required llmcapa comes from pyproject.toml (uag's installed metadata,
+# see _pip_auto.declared_version_spec).  This fallback applies only when
+# that metadata is missing (a source checkout on PYTHONPATH); keep it in
+# step with pyproject.toml.
 LLMCAPA_VERSION_SPEC = ">=0.6.16"
+
+
+def llmcapa_version_spec() -> str:
+    """The llmcapa requirement uag declares, or the fallback above."""
+    try:
+        from ._pip_auto import declared_version_spec
+
+        return declared_version_spec("llmcapa") or LLMCAPA_VERSION_SPEC
+    except Exception:
+        return LLMCAPA_VERSION_SPEC
 
 
 def ensure_llmcapa_version(confirm_install=None) -> bool:
     """Bring a stale or missing llmcapa install up to the required version.
 
-    Returns True when the installed llmcapa satisfies LLMCAPA_VERSION_SPEC,
+    Returns True when the installed llmcapa satisfies llmcapa_version_spec(),
     including after a successful update. The check itself is a single
     distribution-metadata read and never imports llmcapa, so a current
     install costs startup nothing. A stale or missing install is handed to
@@ -41,6 +53,7 @@ def ensure_llmcapa_version(confirm_install=None) -> bool:
     the package label and returns whether to install. Other entry points
     leave it None and the installer's terminal prompt applies.
     """
+    spec = llmcapa_version_spec()
     try:
         from importlib.metadata import PackageNotFoundError, version
 
@@ -51,7 +64,7 @@ def ensure_llmcapa_version(confirm_install=None) -> bool:
         if installed is not None:
             from ._pip_auto import _version_satisfies
 
-            if _version_satisfies(installed, LLMCAPA_VERSION_SPEC):
+            if _version_satisfies(installed, spec):
                 return True
     except Exception:
         pass
@@ -61,7 +74,7 @@ def ensure_llmcapa_version(confirm_install=None) -> bool:
         return bool(
             install_with_status(
                 "llmcapa",
-                version_spec=LLMCAPA_VERSION_SPEC,
+                version_spec=spec,
                 confirm_install=confirm_install,
             )
         )

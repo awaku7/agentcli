@@ -9,6 +9,7 @@
 
 ### 変更
 
+- 依存：共通の自動インストーラーが扱う依存パッケージ（遅延 import、選んだプロバイダーの SDK、llmcapa）を、`pyproject.toml` が宣言する最低バージョンに保つようにしました。最低バージョンは、インストール済みの uag のメタデータから読みます。古ければ `UAGENT_AUTO_INSTALL` の方針に従って上げます。上限より新しいものを下げることはありません。入っていなければ、宣言どおりの指定で入れます。起動時の llmcapa の確認もこの最低バージョンを使うので、別の定数をそろえておく必要がなくなりました。
 - 依存：プロバイダー SDK の最低バージョンを、CI で試している版に上げました。`openai>=3.66.0`、`anthropic>=2.20.0`、`google-genai[httpx]>=3.9.0,<4`、`xai-sdk>=1.21.0` です。下限のなかった `openrouter>=1.3.277`、`zai-sdk>=0.2.3`、`together>=3.6.0` にも下限を付けました（`test` エクストラの `openai`・`anthropic` も同じです）。これより古い SDK は試していませんでした。
 - Gemini・Vertex AI の Interactions API：UAG が読む応答の形を、すべてのリクエストで `Api-Revision: 2026-05-20` ヘッダー（現在の既定）により固定するようにしました。Google が既定の改訂を変えても、応答の形が知らないうちに変わることはありません。
 - 添付（AG-UI・Web UI・GUI）：上限をオプションで変えられるようにしました。`uag`・`uaga`・`uagw`・`uagg` の `--attachment-max-count`、`--attachment-max-total-bytes`、`--attachment-inline-max-chars`、`--attachment-native auto|off`、`--attachment-native-max-bytes`、または対応する `UAGENT_ATTACHMENT_*` 環境変数で指定します。`GET /agui/capabilities` で AG-UI の実際の上限を取れます。添付をモデル自身の入力形式でも送るか、パスだけで渡すかを、1つの共通の判断で決めます。AG-UI と Web UI は、プロバイダーとモデルが画像を受け付けるときだけ画像として送るようになりました（GUI と CLI が使っていた確認と同じです）。受け付けないときはパスで渡します。

@@ -3,7 +3,16 @@ from __future__ import annotations
 import importlib.metadata
 from pathlib import Path
 
+import pytest
+
 from uagent import _pip_auto, llmcapa_util
+
+
+@pytest.fixture(autouse=True)
+def _fallback_spec(monkeypatch):
+    # These tests exercise the fallback floor; the declared one (uag's
+    # installed metadata) has its own test below.
+    monkeypatch.setattr(_pip_auto, "declared_version_spec", lambda name: None)
 
 
 def _stub_install(monkeypatch, *, result=True):
@@ -151,3 +160,16 @@ def test_gui_ensure_uses_dialog_confirmation() -> None:
     text = (package_dir / "scheckgui_impl/main.py").read_text(encoding="utf-8")
     assert "ensure_llmcapa_version(confirm_install=_confirm_llmcapa_install)" in text
     assert "QtWidgets.QMessageBox.question" in text
+
+
+def test_the_declared_requirement_wins_over_the_fallback(monkeypatch) -> None:
+    calls = _stub_install(monkeypatch)
+    _stub_version(monkeypatch, "0.6.16")
+    monkeypatch.setattr(
+        _pip_auto,
+        "declared_version_spec",
+        lambda name: ">=0.6.18" if name == "llmcapa" else None,
+    )
+
+    assert llmcapa_util.ensure_llmcapa_version()
+    assert calls == [("llmcapa", {"version_spec": ">=0.6.18", "confirm_install": None})]
