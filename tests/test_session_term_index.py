@@ -282,11 +282,26 @@ def test_failed_analyzer_load_is_retried_after_cooldown(
 
 
 def test_index_terms_with_real_janome_when_available() -> None:
-    if importlib.util.find_spec("janome") is None:
-        # No analyzer installed: Japanese indexing defers (None)
-        # instead of recording the message as term-less.
-        assert text_terms.index_terms("昨日、会議で決めた") is None
-        assert text_terms.query_terms("決める") == []
-    else:
-        terms = text_terms.index_terms("昨日、会議で決めた")
-        assert terms is not None and "決める" in terms
+    # The analyzer cache is process-wide: an earlier test in the same
+    # worker can leave a stub tokenizer cached for "ja", or a failed load
+    # whose 60 s retry cooldown makes the real analyzer look missing (the
+    # test then fails intermittently, depending on which tests share the
+    # CI shard). Start from a clean "ja" entry and put the state back.
+    saved_tokenizers = dict(text_terms._tokenizers)
+    saved_unavailable = dict(text_terms._unavailable)
+    text_terms._tokenizers.pop("ja", None)
+    text_terms._unavailable.pop("ja", None)
+    try:
+        if importlib.util.find_spec("janome") is None:
+            # No analyzer installed: Japanese indexing defers (None)
+            # instead of recording the message as term-less.
+            assert text_terms.index_terms("昨日、会議で決めた") is None
+            assert text_terms.query_terms("決める") == []
+        else:
+            terms = text_terms.index_terms("昨日、会議で決めた")
+            assert terms is not None and "決める" in terms
+    finally:
+        text_terms._tokenizers.clear()
+        text_terms._tokenizers.update(saved_tokenizers)
+        text_terms._unavailable.clear()
+        text_terms._unavailable.update(saved_unavailable)
