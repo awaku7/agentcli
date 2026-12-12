@@ -104,3 +104,34 @@ def test_missing_sdk_falls_back_to_foreground_client_path(monkeypatch):
 def test_provider_with_custom_dependency_handling_is_not_preloaded():
     providers = SimpleNamespace(detect_provider=lambda: "grok")
     assert cli_startup._start_provider_client_preload(providers) == (None, None)
+
+
+def test_provider_sdk_package_mapping(monkeypatch):
+    monkeypatch.delenv("UAGENT_LMSTUDIO_TRANSPORT", raising=False)
+    assert util_providers.provider_sdk_package("claude") == "anthropic"
+    assert util_providers.provider_sdk_package("gemini") == "google-genai"
+    assert util_providers.provider_sdk_package("openai") == "openai"
+    monkeypatch.setenv("UAGENT_LMSTUDIO_TRANSPORT", "sdk")
+    assert util_providers.provider_sdk_package("lmstudio") == "lmstudio"
+
+
+def test_an_sdk_below_the_declared_minimum_is_not_preloaded(monkeypatch):
+    # make_client's installer upgrades it; preloading would pin the old
+    # version in this process until restart.
+    from uagent import _pip_auto
+
+    providers = SimpleNamespace(
+        detect_provider=lambda: "claude",
+        provider_sdk_module=lambda provider: "anthropic",
+        provider_sdk_package=lambda provider: "anthropic",
+    )
+    checked: list[str] = []
+
+    def below(package):
+        checked.append(package)
+        return True
+
+    monkeypatch.setattr(_pip_auto, "below_declared_minimum", below)
+
+    assert cli_startup._start_provider_client_preload(providers) == (None, None)
+    assert checked == ["anthropic"]

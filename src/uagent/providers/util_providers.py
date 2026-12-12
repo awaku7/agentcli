@@ -50,20 +50,26 @@ def provider_sdk_module(provider: str) -> str | None:
     }.get(provider, "openai")
 
 
+def provider_sdk_package(provider: str, module_name: str | None = None) -> str:
+    """The pip package that provides ``provider``'s SDK module."""
+    if module_name is None:
+        module_name = provider_sdk_module(provider)
+    if provider == "claude" or module_name == "anthropic":
+        return "anthropic"
+    if provider in {"gemini", "vertexai"}:
+        return "google-genai"
+    if provider == "lmstudio" and module_name == "lmstudio":
+        return "lmstudio"
+    return "openai"
+
+
 def _ensure_provider_dependency(provider: str) -> None:
     """Install a provider SDK only when that provider is actually selected."""
     module_name = provider_sdk_module(provider)
     if module_name is None:
         return
 
-    if provider == "claude" or module_name == "anthropic":
-        package_name = "anthropic"
-    elif provider in {"gemini", "vertexai"}:
-        package_name = "google-genai"
-    elif provider == "lmstudio" and module_name == "lmstudio":
-        package_name = "lmstudio"
-    else:
-        package_name = "openai"
+    package_name = provider_sdk_package(provider, module_name)
     try:
         from .._pip_auto import install_with_status
 

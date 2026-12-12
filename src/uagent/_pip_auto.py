@@ -372,6 +372,27 @@ def declared_version_spec(package_name: str) -> str | None:
     return _declared_requirements().get(name) or None
 
 
+def below_declared_minimum(package_name: str) -> bool:
+    """Whether the installed ``package_name`` is older than uag declares.
+
+    False when the package is not installed, not declared, or cannot be
+    checked.  One metadata read; never imports the package.
+    """
+    declared = declared_version_spec(package_name)
+    if not declared:
+        return False
+    lower = _lower_bounds(declared)
+    if not lower:
+        return False
+    try:
+        from importlib.metadata import version as _pkg_version
+
+        installed = _pkg_version(package_name.split("[", 1)[0].strip())
+        return not _version_satisfies(installed, lower)
+    except Exception:
+        return False
+
+
 def _lower_bounds(version_spec: str) -> str:
     """Only the lower-bound clauses of ``version_spec``.
 
@@ -483,6 +504,7 @@ def install_with_status(
     """
     label = display_name or package_name
     target = module_name or package_name
+    loaded_before = target in sys.modules
     install_spec = version_spec
     check_spec = version_spec
     if not version_spec:
@@ -530,19 +552,14 @@ def install_with_status(
         # extension before upgrading leaves its binary module loaded.
         if not _check_version():
             return False
-        if fresh:
-            # Drop the package's submodules too: an SDK imported before
-            # the upgrade (e.g. by the startup preload) must not mix old
-            # submodules with the new top-level module.
-            # Only the target and what is under it: a namespace parent
-            # such as ``google`` (for ``google.genai``) holds other
-            # packages.
-            prefixes = {target}
-            if verify_submodule:
-                prefixes.add(verify_submodule)
-            for name in list(sys.modules):
-                if any(name == p or name.startswith(p + ".") for p in prefixes):
-                    sys.modules.pop(name, None)
+        # A package this process had already imported is never evicted:
+        # its submodules and native extensions cannot be reloaded safely
+        # (NumPy: "cannot load module more than once per process"). It
+        # keeps running the old version until restart (see below).
+        if fresh and not loaded_before and target in sys.modules:
+            del sys.modules[target]
+            if verify_submodule and verify_submodule in sys.modules:
+                del sys.modules[verify_submodule]
         try:
             __import__(target)
         except ImportError:
@@ -563,19 +580,29 @@ def install_with_status(
     ):
         return False
 
+    def _installed() -> bool:
+        _status(_("%(label)s installed successfully.") % {"label": label})
+        if loaded_before:
+            _status(
+                _(
+                    "%(label)s was upgraded; restart to use the new version.",
+                    default="%(label)s was upgraded; restart to use the new version.",
+                )
+                % {"label": label}
+            )
+        return _ensure_pytest_companion()
+
     # Try installing
     _status(_("Installing %(label)s...") % {"label": label})
     _ok, output = _run_pip()
     if _verify(fresh=True):
-        _status(_("%(label)s installed successfully.") % {"label": label})
-        return _ensure_pytest_companion()
+        return _installed()
 
     # One more try with --force-reinstall (e.g. stale/corrupted installation)
     _status(_("Retrying with --force-reinstall..."))
     _ok, output = _run_pip("--force-reinstall")
     if _verify(fresh=True):
-        _status(_("%(label)s installed successfully.") % {"label": label})
-        return _ensure_pytest_companion()
+        return _installed()
 
     _status(_("Failed to install %(label)s.") % {"label": label})
     tail = _output_tail(output)

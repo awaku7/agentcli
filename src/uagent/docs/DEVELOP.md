@@ -678,9 +678,13 @@ provider's SDK and the llmcapa startup check) reads uag's installed metadata
 declared minimum is upgraded with the full specifier (upper bounds included),
 one above an upper bound is left alone (only lower bounds are checked), and a
 missing package is installed with the specifier. The `UAGENT_AUTO_INSTALL`
-policy applies as usual. After an upgrade the package and its submodules are
-dropped from `sys.modules` (never a namespace parent such as `google`), so an
-SDK imported earlier, e.g. by the startup preload, is reloaded whole. With no
+policy applies as usual. A package this process had already imported is upgraded
+on disk but never evicted from `sys.modules` (native extensions such as NumPy's
+cannot load twice in one process); it keeps running the old version and the
+installer says to restart. The CLI startup preload therefore skips an SDK below
+its minimum (`below_declared_minimum`, one metadata read), so `make_client`
+upgrades it before the first import. `packaging` is a runtime dependency for these
+checks. With no
 installed metadata (a source checkout on `PYTHONPATH`) nothing is declared and
 llmcapa falls back to `llmcapa_util.LLMCAPA_VERSION_SPEC`.
 

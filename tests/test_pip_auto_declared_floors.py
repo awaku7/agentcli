@@ -137,34 +137,42 @@ def test_an_undeclared_package_installs_as_before(declared, monkeypatch):
     assert calls == [[sys.executable, "-m", "pip", "install", "fakepkg"]]
 
 
-def test_an_upgrade_reloads_the_whole_package_but_not_its_namespace(
+def test_a_package_already_loaded_is_upgraded_on_disk_but_not_reloaded(
     declared, monkeypatch
 ):
-    _install(monkeypatch, {"google-genai": "3.6.1"})
-    google = types.ModuleType("google")
+    # Evicting a loaded package cannot be undone safely (native extensions
+    # load once per process), so it keeps running until restart.
+    calls = _install(monkeypatch, {"google-genai": "3.6.1"})
+    statuses: list[str] = []
+    monkeypatch.setattr(_pip_auto, "_status", statuses.append)
     old_genai = types.ModuleType("google.genai")
     old_types = types.ModuleType("google.genai.types")
-    protobuf = types.ModuleType("google.protobuf")
-    for module in (google, old_genai, old_types, protobuf):
-        monkeypatch.setitem(sys.modules, module.__name__, module)
-    new_genai = types.ModuleType("google.genai")
-
-    import builtins
-
-    real_import = builtins.__import__
-
-    def fake_import(name, *args, **kwargs):
-        if name == "google.genai":
-            sys.modules[name] = new_genai
-            return new_genai
-        return real_import(name, *args, **kwargs)
-
-    monkeypatch.setattr(builtins, "__import__", fake_import)
+    monkeypatch.setitem(sys.modules, "google.genai", old_genai)
+    monkeypatch.setitem(sys.modules, "google.genai.types", old_types)
 
     assert _pip_auto.install_with_status(
         "google-genai[httpx]", module_name="google.genai"
     )
-    assert sys.modules["google.genai"] is new_genai
-    assert "google.genai.types" not in sys.modules
-    assert sys.modules["google.protobuf"] is protobuf
-    assert sys.modules["google"] is google
+    assert len(calls) == 1
+    assert sys.modules["google.genai"] is old_genai
+    assert sys.modules["google.genai.types"] is old_types
+    assert any("restart" in message for message in statuses)
+
+
+def test_below_declared_minimum_reads_metadata_only(declared, monkeypatch):
+    import importlib.metadata as md
+
+    versions = {"google-genai": "3.6.1", "openai": "3.70.0"}
+
+    def fake_version(name):
+        if name not in versions:
+            raise md.PackageNotFoundError(name)
+        return versions[name]
+
+    monkeypatch.setattr(md, "version", fake_version)
+
+    assert _pip_auto.below_declared_minimum("google-genai")
+    assert not _pip_auto.below_declared_minimum("openai")
+    # Not installed, or not declared.
+    assert not _pip_auto.below_declared_minimum("llmcapa")
+    assert not _pip_auto.below_declared_minimum("numpy")

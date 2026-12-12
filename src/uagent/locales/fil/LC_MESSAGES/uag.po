@@ -30,6 +30,11 @@ msgstr "Ini-install ang %(label)s..."
 msgid "%(label)s installed successfully."
 msgstr "Matagumpay na na-install ang %(label)s."
 
+#: src/uagent/_pip_auto.py
+#, python-format
+msgid "%(label)s was upgraded; restart to use the new version."
+msgstr "Na-upgrade ang %(label)s; i-restart para magamit ang bagong bersyon."
+
 #: src/uagent/_pip_auto.py:249
 msgid "Retrying with --force-reinstall..."
 msgstr "Sinusubukang muli gamit ang --force-reinstall..."
