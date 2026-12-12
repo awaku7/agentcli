@@ -12,7 +12,6 @@ from typing import Any
 
 from .compaction_record import (
     MAX_RECORD_JSON_BYTES,
-    SCHEMA_VERSION,
     TRACKING_DIMENSIONS,
     CompactionValidationError,
     DecisionRecord,
@@ -29,6 +28,9 @@ from .compaction_record import (
     _text,
     _text_tuple,
 )
+
+# Handoff records version independently of CompactionRecord.
+SCHEMA_VERSION = 1
 
 
 def _bounded_json(value: dict[str, Any], max_bytes: int) -> str:

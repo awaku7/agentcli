@@ -15,7 +15,11 @@ from typing import Any, Iterable
 from .compaction_record import CompactionRecord, GoalDelta
 
 STATE_KEY = "structured_compaction"
-STATE_SCHEMA_VERSION = 1
+# Version written by this release; version 1 states are read and upgraded
+# in place on the next reduction (version 2 adds per-goal places for
+# rejected options and completed next actions).
+STATE_SCHEMA_VERSION = 2
+SUPPORTED_STATE_SCHEMA_VERSIONS = frozenset({1, 2})
 
 
 def is_supported_state(structured: Any) -> bool:
@@ -27,7 +31,7 @@ def is_supported_state(structured: Any) -> bool:
     if not isinstance(structured, dict):
         return False
     version = structured.get("schema_version")
-    return type(version) is int and version == STATE_SCHEMA_VERSION
+    return type(version) is int and version in SUPPORTED_STATE_SCHEMA_VERSIONS
 
 
 class CompactionReductionError(ValueError):
@@ -80,7 +84,22 @@ def _goal_state(title: str | None) -> dict[str, Any]:
         "facts": {},
         "next_action_observations": [],
         "applied_delta_ids": [],
+        # §4.1: options turned down, kept as history, never projected.
+        "rejected_options": {},
+        # §4.5: next actions found already done when resuming.
+        "completed_next_actions": [],
     }
+
+
+def _upgrade_state(current: dict[str, Any]) -> dict[str, Any]:
+    """Bring a supported older structured state up to this release's version."""
+    if current.get("schema_version") == 1:
+        for goal in (current.get("goals") or {}).values():
+            if isinstance(goal, dict):
+                goal.setdefault("rejected_options", {})
+                goal.setdefault("completed_next_actions", [])
+        current["schema_version"] = STATE_SCHEMA_VERSION
+    return current
 
 
 def _annotated(
@@ -187,6 +206,15 @@ def _apply_delta_content(
             operation_id,
             delta.goal_delta_id,
         )
+    for option in delta.rejected_options:
+        _insert_fact(
+            goal.setdefault("rejected_options", {}),
+            option.option_id,
+            option.to_dict(),
+            operation_id,
+            delta.goal_delta_id,
+            kind="rejected option",
+        )
     goal["applied_delta_ids"].append(delta_marker)
 
 
@@ -291,6 +319,8 @@ def _insert_fact(
     value: dict[str, Any],
     operation_id: str,
     delta_id: str | None,
+    *,
+    kind: str = "fact",
 ) -> None:
     serialized = dict(value)
     serialized["_operation_id"] = operation_id
@@ -298,7 +328,7 @@ def _insert_fact(
         serialized["_goal_delta_id"] = delta_id
     prior = target.get(item_id)
     if prior is not None and _canonical(prior) != _canonical(serialized):
-        raise CompactionReductionError(f"duplicate fact ID: {item_id}")
+        raise CompactionReductionError(f"duplicate {kind} ID: {item_id}")
     target[item_id] = serialized
 
 
@@ -322,13 +352,10 @@ def reduce_compaction_record(
     current = base.get(STATE_KEY)
     if current is None:
         current = _new_state()
-    elif (
-        not isinstance(current, dict)
-        or current.get("schema_version") != STATE_SCHEMA_VERSION
-    ):
+    elif not is_supported_state(current):
         raise CompactionReductionError("unsupported structured AgentState schema")
     else:
-        current = deepcopy(current)
+        current = _upgrade_state(deepcopy(current))
 
     if record.operation_id in current["applied_operations"]:
         base[STATE_KEY] = current
@@ -401,6 +428,7 @@ __all__ = [
     "CompactionReductionError",
     "STATE_KEY",
     "STATE_SCHEMA_VERSION",
+    "SUPPORTED_STATE_SCHEMA_VERSIONS",
     "is_supported_state",
     "reduce_compaction_record",
 ]

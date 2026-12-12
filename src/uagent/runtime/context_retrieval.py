@@ -36,6 +36,30 @@ def _lifecycle_label(label: str, status: str) -> str:
     return f"{label} (tentative)" if status == "tentative" else label
 
 
+def _fact_line(label: str, fact: Mapping[str, Any]) -> str:
+    """Render a fact with its §4.3 basis and time, when the record has them."""
+    basis = fact.get("basis")
+    if basis == "estimated":
+        label = f"{label} (estimated)"
+    elif basis == "unknown":
+        label = f"{label} (basis unknown)"
+    line = f"{label}: {str(fact['fact']).strip()}"
+    as_of = fact.get("as_of")
+    if isinstance(as_of, str) and as_of.strip():
+        line += f" (as of {as_of.strip()})"
+    return line
+
+
+def _revisit_suffix(item: Mapping[str, Any]) -> str:
+    """§4.4: what would make a decision or constraint change."""
+    conditions = [
+        value.strip()
+        for value in item.get("revisit_when") or ()
+        if isinstance(value, str) and value.strip()
+    ]
+    return f" (revisit if: {'; '.join(conditions)})" if conditions else ""
+
+
 def compaction_checkpoint_record(
     checkpoint: Mapping[str, Any],
     *,
@@ -122,6 +146,7 @@ def compaction_checkpoint_record(
                     lines.append(
                         f"{_lifecycle_label('Decision', status)}: {text}"
                         + (f" ({rationale})" if rationale else "")
+                        + _revisit_suffix(decision)
                     )
         for constraint in delta.get("constraints", ()) or ():
             if isinstance(constraint, Mapping) and constraint.get("constraint"):
@@ -133,10 +158,11 @@ def compaction_checkpoint_record(
                 lines.append(
                     f"{_lifecycle_label('Constraint', status)}: "
                     f"{str(constraint['constraint']).strip()}"
+                    + _revisit_suffix(constraint)
                 )
         for fact in delta.get("facts", ()) or ():
             if isinstance(fact, Mapping) and fact.get("fact"):
-                lines.append(f"Fact: {str(fact['fact']).strip()}")
+                lines.append(_fact_line("Fact", fact))
 
     for constraint in record.get("shared_constraints", ()) or ():
         if isinstance(constraint, Mapping) and constraint.get("constraint"):
@@ -147,7 +173,7 @@ def compaction_checkpoint_record(
                 continue
             lines.append(
                 f"{_lifecycle_label('Shared constraint', status)}: "
-                f"{str(constraint['constraint']).strip()}"
+                f"{str(constraint['constraint']).strip()}" + _revisit_suffix(constraint)
             )
     for label, key, field in (
         ("Shared fact", "shared_facts", "fact"),
@@ -155,7 +181,7 @@ def compaction_checkpoint_record(
     ):
         for value in record.get(key, ()) or ():
             if isinstance(value, Mapping) and value.get(field):
-                lines.append(f"{label}: {str(value[field]).strip()}")
+                lines.append(_fact_line(label, value))
     append_observations("Continuation", record.get("narrative_continuation"))
 
     deterministic = record.get("deterministic_delta")

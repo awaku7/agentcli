@@ -25,6 +25,7 @@ def _delta(ref, *, title="Task A"):
                         {
                             "fact_id": "language",
                             "fact": "Python 3.14",
+                            "basis": "observed",
                             "source_refs": [ref],
                         }
                     ],
@@ -667,7 +668,7 @@ def test_projection_skips_session_holding_newer_schema(tmp_path, monkeypatch):
         assert _options(store, session_id, messages, client) is not None
 
         store._execute(
-            "UPDATE checkpoints SET schema_version = 2 WHERE session_id = ?",
+            "UPDATE checkpoints SET schema_version = 3 WHERE session_id = ?",
             (session_id,),
         )
         store._connection.commit()
