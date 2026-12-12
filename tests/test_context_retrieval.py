@@ -1,5 +1,8 @@
 from uagent.runtime.active_context import ContextCandidate
-from uagent.runtime.context_retrieval import retrieve_candidates
+from uagent.runtime.context_retrieval import (
+    compaction_checkpoint_record,
+    retrieve_candidates,
+)
 
 
 def test_retrieve_candidates_ranks_query_match_and_returns_provider_neutral_items():
@@ -131,3 +134,173 @@ def test_retrieve_candidates_deduplicates_persisted_item_ids_before_limiting():
 
     assert [candidate.item_id for candidate in candidates] == ["same", "other"]
     assert candidates[0].content == "database migration"
+
+
+def _checkpoint(record_extra):
+    record = {
+        "record_id": "rec-1",
+        "operation_id": "op-1",
+        "application_status": "applied",
+        "source_start_seq": 1,
+        "source_end_seq": 2,
+    }
+    record.update(record_extra)
+    return {"checkpoint_id": "cp-1", "application_status": "applied", "record": record}
+
+
+def test_checkpoint_record_hides_inactive_items_and_marks_tentative():
+    checkpoint = _checkpoint(
+        {
+            "goal_deltas": [
+                {
+                    "goal_delta_id": "d1",
+                    "goal_id": "g1",
+                    "decisions": [
+                        {
+                            "decision_id": "dec-a",
+                            "decision": "Use plan A",
+                            "status": "active",
+                        },
+                        {
+                            "decision_id": "dec-b",
+                            "decision": "Use plan B",
+                            "status": "superseded",
+                        },
+                        {
+                            "decision_id": "dec-c",
+                            "decision": "Maybe plan C",
+                            "status": "tentative",
+                        },
+                    ],
+                    "constraints": [
+                        {
+                            "constraint_id": "con-a",
+                            "constraint": "Old rule",
+                            "status": "revoked",
+                        },
+                    ],
+                }
+            ],
+            "shared_constraints": [
+                {
+                    "constraint_id": "sc-1",
+                    "constraint": "Shared live rule",
+                    "status": "active",
+                },
+                {
+                    "constraint_id": "sc-2",
+                    "constraint": "Shared dead rule",
+                    "status": "superseded",
+                },
+            ],
+        }
+    )
+
+    content = compaction_checkpoint_record(checkpoint)["content"]
+
+    assert "Decision: Use plan A" in content
+    assert "Use plan B" not in content
+    assert "Decision (tentative): Maybe plan C" in content
+    assert "Old rule" not in content
+    assert "Shared constraint: Shared live rule" in content
+    assert "Shared dead rule" not in content
+
+
+def test_checkpoint_record_uses_agent_state_for_later_supersession():
+    # The checkpoint recorded these items as active; later checkpoints
+    # replaced them, which only the materialized AgentState knows.
+    checkpoint = _checkpoint(
+        {
+            "goal_deltas": [
+                {
+                    "goal_delta_id": "d1",
+                    "association": "new",
+                    "decisions": [
+                        {
+                            "decision_id": "dec-a",
+                            "decision": "Ship on Friday",
+                            "status": "active",
+                        },
+                        {
+                            "decision_id": "dec-b",
+                            "decision": "Keep the cache",
+                            "status": "active",
+                        },
+                    ],
+                    "constraints": [
+                        {
+                            "constraint_id": "con-a",
+                            "constraint": "No schema change",
+                            "status": "active",
+                        },
+                    ],
+                }
+            ],
+            "shared_constraints": [
+                {
+                    "constraint_id": "sc-1",
+                    "constraint": "Freeze main",
+                    "status": "active",
+                },
+            ],
+        }
+    )
+    agent_state = {
+        "structured_compaction": {
+            "goal_delta_assignments": {"op-1:d1": "g-new"},
+            "goals": {
+                "g-new": {
+                    "decisions": {
+                        "dec-a": {"decision": "Ship on Friday", "status": "superseded"},
+                        "dec-b": {"decision": "Keep the cache", "status": "active"},
+                    },
+                    "constraints": {
+                        "con-a": {
+                            "constraint": "No schema change",
+                            "status": "revoked",
+                        },
+                    },
+                }
+            },
+            "shared_constraints": {
+                "sc-1": {"constraint": "Freeze main", "status": "revoked"},
+            },
+        }
+    }
+
+    without_state = compaction_checkpoint_record(checkpoint)["content"]
+    with_state = compaction_checkpoint_record(checkpoint, agent_state=agent_state)[
+        "content"
+    ]
+
+    assert "Ship on Friday" in without_state
+    assert "Ship on Friday" not in with_state
+    assert "Decision: Keep the cache" in with_state
+    assert "No schema change" not in with_state
+    assert "Freeze main" not in with_state
+
+
+def test_checkpoint_record_falls_back_to_record_status_for_unknown_items():
+    checkpoint = _checkpoint(
+        {
+            "goal_deltas": [
+                {
+                    "goal_delta_id": "d1",
+                    "goal_id": "g-missing",
+                    "decisions": [
+                        {
+                            "decision_id": "dec-x",
+                            "decision": "Unknown to state",
+                            "status": "active",
+                        },
+                    ],
+                }
+            ]
+        }
+    )
+
+    content = compaction_checkpoint_record(
+        checkpoint, agent_state={"structured_compaction": {"goals": {}}}
+    )["content"]
+
+    assert "Decision: Unknown to state" in content

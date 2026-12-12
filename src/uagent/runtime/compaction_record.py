@@ -38,6 +38,10 @@ TRACKING_DIMENSIONS = ("file_reads", "file_writes", "commands", "tests", "artifa
 
 SCHEMA_VERSION = 1
 MAX_ITEMS_PER_SECTION = 50
+# Lifecycle states shown on decision-facing paths (projection, retrieval).
+# Superseded, reverted and revoked items stay in history but are not offered
+# to the resuming agent as current state.
+VISIBLE_LIFECYCLE_STATUSES = frozenset({"active", "tentative"})
 MAX_TEXT_CHARS = 16_000
 MAX_RECORD_JSON_BYTES = 1_000_000
 
@@ -785,4 +789,5 @@ __all__ = [
     "TrackingCoverage",
     "TrackingDimension",
     "TrackingStatus",
+    "VISIBLE_LIFECYCLE_STATUSES",
 ]

@@ -280,3 +280,68 @@ def test_checkpoint_evicted_by_message_budget_is_not_reported(tmp_path):
             for message in active.messages
         )
         assert active.decisions == []
+
+
+def test_checkpoint_candidates_filter_items_superseded_in_agent_state():
+    record = {
+        "record_id": "checkpoint-old",
+        "operation_id": "op-old",
+        "application_status": "applied",
+        "session_id": "session-local",
+        "source_start_seq": 1,
+        "source_end_seq": 1,
+        "goal_deltas": [
+            {
+                "goal_delta_id": "d1",
+                "association": "new",
+                "title_hint": "Release plan",
+                "decisions": [
+                    {
+                        "decision_id": "dec-old",
+                        "decision": "Release on Friday",
+                        "status": "active",
+                    },
+                ],
+            }
+        ],
+    }
+
+    class Store:
+        def list_compaction_records(self, *_args, **_kwargs):
+            return [
+                {
+                    "checkpoint_id": "checkpoint-old",
+                    "application_status": "applied",
+                    "record": record,
+                }
+            ]
+
+        def list_session_items(self, *_args, **_kwargs):
+            return [{"session_seq": 1}]
+
+        def get_agent_state(self, _session_id):
+            return {
+                "structured_compaction": {
+                    "goal_delta_assignments": {"op-old:d1": "g1"},
+                    "goals": {
+                        "g1": {
+                            "decisions": {
+                                "dec-old": {
+                                    "decision": "Release on Friday",
+                                    "status": "superseded",
+                                }
+                            }
+                        }
+                    },
+                }
+            }
+
+    manager = ContextManager(policy=ContextPolicy(budget_enabled=False))
+
+    candidates = manager.retrieve_checkpoint_candidates(
+        Store(), "session-local", query="release plan"
+    )
+
+    assert candidates
+    assert all("Release on Friday" not in candidate.content for candidate in candidates)
+    assert any("Release plan" in candidate.content for candidate in candidates)

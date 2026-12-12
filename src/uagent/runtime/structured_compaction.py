@@ -12,7 +12,12 @@ import uuid
 from dataclasses import dataclass
 from typing import Any, Callable, Mapping, Sequence
 
-from .compaction_record import SCHEMA_VERSION, CompactionRecord, SourceRef
+from .compaction_record import (
+    SCHEMA_VERSION,
+    VISIBLE_LIFECYCLE_STATUSES,
+    CompactionRecord,
+    SourceRef,
+)
 from .compaction_reducer import reduce_compaction_record
 from .session_store import SessionRevisionConflict, SessionStoreError
 
@@ -470,8 +475,12 @@ def _format_records(items: Any, field: str, *, limit: int = 8) -> list[str]:
             rationale = str(item.get("rationale") or "").strip()
             if rationale:
                 text += f" — {rationale}"
+            if text and item.get("status") == "tentative":
+                text = f"[tentative] {text}"
         elif field == "constraint":
             text = str(item.get("constraint") or "").strip()
+            if text and item.get("status") == "tentative":
+                text = f"[tentative] {text}"
         else:
             text = str(item.get("fact") or "").strip()
         if text:
@@ -479,6 +488,22 @@ def _format_records(items: Any, field: str, *, limit: int = 8) -> list[str]:
                 text = text[:237].rstrip() + "…"
             lines.append(f"- {text}")
     return lines
+
+
+def _visible_lifecycle_items(items: Any) -> Any:
+    """Keep only active/tentative lifecycle items, preserving container shape."""
+
+    def visible(item: Any) -> bool:
+        return (
+            isinstance(item, dict)
+            and item.get("status", "active") in VISIBLE_LIFECYCLE_STATUSES
+        )
+
+    if isinstance(items, dict):
+        return {item_id: item for item_id, item in items.items() if visible(item)}
+    if isinstance(items, list):
+        return [item for item in items if visible(item)]
+    return items
 
 
 def _clip_projection_text(text: str, limit: int) -> str:
@@ -523,13 +548,8 @@ def project_agent_state(
                 ("facts", "Facts", "fact"),
             ):
                 items = goal.get(key)
-                if key in {"decisions", "constraints"} and isinstance(items, dict):
-                    items = {
-                        item_id: item
-                        for item_id, item in items.items()
-                        if isinstance(item, dict)
-                        and item.get("status", "active") in {"active", "tentative"}
-                    }
+                if key in {"decisions", "constraints"}:
+                    items = _visible_lifecycle_items(items)
                 rendered = _format_records(items, field, limit=2)
                 if rendered:
                     lines.append(f"{label}:\n" + "\n".join(rendered))
@@ -542,7 +562,12 @@ def project_agent_state(
         ("critical_context", "Critical context", "fact"),
         ("narrative_continuation", "Narrative continuation", "observation"),
     ):
-        rendered = _format_records(structured.get(key), field, limit=3)
+        items = structured.get(key)
+        if key == "shared_constraints":
+            # Superseded and revoked shared constraints stay in AgentState as
+            # history; the decision-facing projection shows current state only.
+            items = _visible_lifecycle_items(items)
+        rendered = _format_records(items, field, limit=3)
         if rendered:
             global_sections.append(f"## {label}\n" + "\n".join(rendered))
 

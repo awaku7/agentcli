@@ -402,6 +402,67 @@ def test_bounded_projection_keeps_new_goals_and_shared_context(tmp_path):
     assert "AgentState retains full details" in projected
 
 
+def test_projection_hides_inactive_shared_constraints_and_marks_tentative():
+    state = {
+        "structured_compaction": {
+            "goals": {
+                "g": {
+                    "title": "Goal",
+                    "decisions": {
+                        "d1": {"decision": "Live decision", "status": "active"},
+                        "d2": {"decision": "Pending decision", "status": "tentative"},
+                        "d3": {"decision": "Dead decision", "status": "reverted"},
+                    },
+                    "constraints": {
+                        "c1": {"constraint": "Maybe rule", "status": "tentative"},
+                    },
+                }
+            },
+            "shared_constraints": {
+                "s1": {"constraint": "Live shared rule", "status": "active"},
+                "s2": {"constraint": "Replaced shared rule", "status": "superseded"},
+                "s3": {"constraint": "Revoked shared rule", "status": "revoked"},
+                "s4": {"constraint": "Tentative shared rule", "status": "tentative"},
+            },
+        }
+    }
+
+    projected = project_agent_state(state)
+
+    assert "- Live decision" in projected
+    assert "- [tentative] Pending decision" in projected
+    assert "Dead decision" not in projected
+    assert "- [tentative] Maybe rule" in projected
+    assert "- Live shared rule" in projected
+    assert "Replaced shared rule" not in projected
+    assert "Revoked shared rule" not in projected
+    assert "- [tentative] Tentative shared rule" in projected
+
+
+def test_projection_shows_most_recent_visible_shared_constraints():
+    # Inactive items must not consume the bounded per-section slots.
+    shared = {
+        f"live-{index}": {"constraint": f"Live rule {index}", "status": "active"}
+        for index in range(3)
+    }
+    shared.update(
+        {
+            f"dead-{index}": {
+                "constraint": f"Dead rule {index}",
+                "status": "superseded",
+            }
+            for index in range(3)
+        }
+    )
+    projected = project_agent_state(
+        {"structured_compaction": {"shared_constraints": shared}}
+    )
+
+    for index in range(3):
+        assert f"Live rule {index}" in projected
+        assert f"Dead rule {index}" not in projected
+
+
 @pytest.mark.parametrize("status", ["applied", "fallback"])
 def test_structured_auto_shrink_keeps_persistent_raw_history(monkeypatch, status):
     monkeypatch.setenv("UAGENT_STRUCTURED_COMPACTION", "1")
