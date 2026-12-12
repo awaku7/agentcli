@@ -350,6 +350,7 @@ def test_revision_conflict_does_not_commit_generated_compaction(tmp_path):
 def test_agent_state_projection_is_bounded():
     state = {
         "structured_compaction": {
+            "schema_version": 1,
             "goals": {
                 "g": {
                     "title": "Large goal",
@@ -357,7 +358,7 @@ def test_agent_state_projection_is_bounded():
                         {"text": "important " * 500, "source_refs": []}
                     ],
                 }
-            }
+            },
         }
     }
 
@@ -378,6 +379,7 @@ def test_bounded_projection_keeps_new_goals_and_shared_context(tmp_path):
         }
     state = {
         "structured_compaction": {
+            "schema_version": 1,
             "goals": goals,
             "shared_constraints": {
                 "constraint": {
@@ -405,6 +407,7 @@ def test_bounded_projection_keeps_new_goals_and_shared_context(tmp_path):
 def test_projection_hides_inactive_shared_constraints_and_marks_tentative():
     state = {
         "structured_compaction": {
+            "schema_version": 1,
             "goals": {
                 "g": {
                     "title": "Goal",
@@ -455,7 +458,7 @@ def test_projection_shows_most_recent_visible_shared_constraints():
         }
     )
     projected = project_agent_state(
-        {"structured_compaction": {"shared_constraints": shared}}
+        {"structured_compaction": {"schema_version": 1, "shared_constraints": shared}}
     )
 
     for index in range(3):

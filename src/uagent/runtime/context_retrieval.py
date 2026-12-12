@@ -7,7 +7,8 @@ from dataclasses import replace
 from typing import Any, Mapping, Sequence
 
 from .active_context import ContextCandidate
-from .compaction_record import VISIBLE_LIFECYCLE_STATUSES
+from .compaction_record import VISIBLE_LIFECYCLE_STATUSES, is_supported_record_payload
+from .compaction_reducer import is_supported_state
 from .observability.bootstrap import get_observability_backend
 
 _WORD_RE = re.compile(r"[\w-]+", re.UNICODE)
@@ -52,7 +53,9 @@ def compaction_checkpoint_record(
     if checkpoint.get("application_status") != "applied":
         return None
     record = checkpoint.get("record")
-    if not isinstance(record, Mapping):
+    if not isinstance(record, Mapping) or not is_supported_record_payload(record):
+        # A record of another schema stays stored read-only; it is never
+        # rendered into model context by this release.
         return None
     checkpoint_id = str(
         checkpoint.get("checkpoint_id") or record.get("record_id") or ""
@@ -81,7 +84,7 @@ def compaction_checkpoint_record(
         if isinstance(agent_state, Mapping)
         else None
     )
-    if not isinstance(structured, Mapping):
+    if not isinstance(structured, Mapping) or not is_supported_state(structured):
         structured = {}
     state_goals = structured.get("goals")
     if not isinstance(state_goals, Mapping):

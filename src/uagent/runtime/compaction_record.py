@@ -46,6 +46,18 @@ MAX_TEXT_CHARS = 16_000
 MAX_RECORD_JSON_BYTES = 1_000_000
 
 
+def is_supported_record_payload(payload: Any) -> bool:
+    """Whether a stored CompactionRecord payload has this reader's schema.
+
+    Readers must not project a payload of another (e.g. newer) version into
+    model context; such payloads are kept verbatim and treated as read-only.
+    """
+    if not isinstance(payload, Mapping):
+        return False
+    version = payload.get("schema_version")
+    return type(version) is int and version == SCHEMA_VERSION
+
+
 class CompactionValidationError(ValueError):
     """Raised when a Structured Compaction payload violates its schema."""
 
@@ -790,4 +802,5 @@ __all__ = [
     "TrackingDimension",
     "TrackingStatus",
     "VISIBLE_LIFECYCLE_STATUSES",
+    "is_supported_record_payload",
 ]

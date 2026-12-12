@@ -18,7 +18,7 @@ from .compaction_record import (
     CompactionRecord,
     SourceRef,
 )
-from .compaction_reducer import reduce_compaction_record
+from .compaction_reducer import is_supported_state, reduce_compaction_record
 from .session_store import SessionRevisionConflict, SessionStoreError
 
 _MAX_REPAIR_CHARS = 24_000
@@ -521,7 +521,8 @@ def project_agent_state(
     """Create a bounded legacy system-summary projection of materialized state."""
     max_chars = max(500, min(int(max_chars), 30_000))
     structured = agent_state.get("structured_compaction")
-    if not isinstance(structured, dict):
+    if not isinstance(structured, dict) or not is_supported_state(structured):
+        # Another release's schema is kept read-only and never projected.
         return ""
 
     goal_sections: list[str] = []
@@ -746,6 +747,21 @@ def _attempt_structured_compaction(
             return StructuredCompactionOutcome(
                 status="fallback",
                 reason="split_suffix_alignment_unavailable",
+                source_message_count=len(source_messages),
+            )
+
+    unsupported_schema = getattr(store, "unsupported_compaction_schema", None)
+    if callable(unsupported_schema):
+        try:
+            unsupported = unsupported_schema(session_id)
+        except Exception:
+            unsupported = "schema_check_failed"
+        if unsupported is not None:
+            # Data written by another release is preserved untouched; do not
+            # send it to the model or build a new checkpoint on top of it.
+            return StructuredCompactionOutcome(
+                status="fallback",
+                reason="unsupported_schema_version",
                 source_message_count=len(source_messages),
             )
 

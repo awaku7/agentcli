@@ -284,6 +284,7 @@ def test_checkpoint_evicted_by_message_budget_is_not_reported(tmp_path):
 
 def test_checkpoint_candidates_filter_items_superseded_in_agent_state():
     record = {
+        "schema_version": 1,
         "record_id": "checkpoint-old",
         "operation_id": "op-old",
         "application_status": "applied",
@@ -322,6 +323,7 @@ def test_checkpoint_candidates_filter_items_superseded_in_agent_state():
         def get_agent_state(self, _session_id):
             return {
                 "structured_compaction": {
+                    "schema_version": 1,
                     "goal_delta_assignments": {"op-old:d1": "g1"},
                     "goals": {
                         "g1": {
