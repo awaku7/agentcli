@@ -81,13 +81,19 @@ def _record(**overrides) -> CompactionRecord:
                         "fact_1",
                         "SQLite is already used",
                         (_ref("event_1", kind="event"),),
+                        basis="observed",
                     ),
                 ),
                 source_refs=(_ref("message_12"),),
             ),
         ),
         "shared_facts": (
-            FactRecord("fact_2", "Model is provider-neutral", (_ref("message_15"),)),
+            FactRecord(
+                "fact_2",
+                "Model is provider-neutral",
+                (_ref("message_15"),),
+                basis="observed",
+            ),
         ),
         "deterministic_delta": DeterministicDelta(
             read_files=("src/uagent/runtime/agent_state.py",),

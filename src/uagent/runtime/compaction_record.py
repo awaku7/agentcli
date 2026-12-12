@@ -36,7 +36,17 @@ TrackingDimension = Literal[
 TrackingStatus = Literal["complete", "partial", "unavailable"]
 TRACKING_DIMENSIONS = ("file_reads", "file_writes", "commands", "tests", "artifacts")
 
-SCHEMA_VERSION = 1
+# Version written by this release. Readers also accept every version in
+# SUPPORTED_SCHEMA_VERSIONS; version 2 only added optional fields (see the
+# memory fidelity design), so a version 1 payload decodes unchanged.
+SCHEMA_VERSION = 2
+SUPPORTED_SCHEMA_VERSIONS = frozenset({1, 2})
+FactBasis = Literal["observed", "estimated", "unknown"]
+FACT_BASES = frozenset({"observed", "estimated", "unknown"})
+# Marks a field added in schema version 2: it is omitted from the serialized
+# form while it holds its default, so version 1 payloads and embedded records
+# (e.g. handoffs) round-trip byte-for-byte.
+_V2 = {"omit_default": True}
 MAX_ITEMS_PER_SECTION = 50
 # Lifecycle states shown on decision-facing paths (projection, retrieval).
 # Superseded, reverted and revoked items stay in history but are not offered
@@ -55,7 +65,7 @@ def is_supported_record_payload(payload: Any) -> bool:
     if not isinstance(payload, Mapping):
         return False
     version = payload.get("schema_version")
-    return type(version) is int and version == SCHEMA_VERSION
+    return type(version) is int and version in SUPPORTED_SCHEMA_VERSIONS
 
 
 class CompactionValidationError(ValueError):
@@ -168,6 +178,10 @@ def _to_json_value(value: Any) -> Any:
         return {
             item.name: _to_json_value(getattr(value, item.name))
             for item in fields(value)
+            if not (
+                item.metadata.get("omit_default")
+                and getattr(value, item.name) == item.default
+            )
         }
     if isinstance(value, Mapping):
         return {key: _to_json_value(item) for key, item in value.items()}
@@ -208,7 +222,7 @@ def _decode_dataclass(
         if name not in kwargs:
             continue
         raw_value = kwargs[name]
-        if isinstance(raw_value, nested_type):
+        if raw_value is None or isinstance(raw_value, nested_type):
             continue
         if isinstance(raw_value, dict):
             kwargs[name] = _decode_nested(nested_type, raw_value)
@@ -280,14 +294,68 @@ class SourceRef(_RecordMixin):
 class ProvenancedObservation(_RecordMixin):
     text: str
     source_refs: tuple[SourceRef, ...]
+    # §4.5: a next action is kept as a hypothesis — what it assumes and
+    # where to check whether it is already done.
+    premise: str | None = field(default=None, metadata=_V2)
+    check: str | None = field(default=None, metadata=_V2)
 
     def __post_init__(self) -> None:
         _text(self.text, "text")
+        _text(self.premise, "premise", optional=True)
+        _text(self.check, "check", optional=True)
         refs = _source_ref_tuple(self.source_refs, "source_refs", require_one=True)
         object.__setattr__(self, "source_refs", refs)
 
     @classmethod
     def from_dict(cls, value: Any) -> "ProvenancedObservation":
+        return _decode_dataclass(cls, value, nested={"source_refs": SourceRef})
+
+
+@dataclass(frozen=True)
+class DecisionQuote(_RecordMixin):
+    """§4.7: the decision in the speaker's own words, with who said it to whom."""
+
+    text: str
+    source_refs: tuple[SourceRef, ...]
+    speaker: str | None = None
+    addressee: str | None = None
+
+    def __post_init__(self) -> None:
+        _text(self.text, "quote.text")
+        _text(self.speaker, "quote.speaker", optional=True)
+        _text(self.addressee, "quote.addressee", optional=True)
+        object.__setattr__(
+            self,
+            "source_refs",
+            _source_ref_tuple(self.source_refs, "source_refs", require_one=True),
+        )
+
+    @classmethod
+    def from_dict(cls, value: Any) -> "DecisionQuote":
+        return _decode_dataclass(cls, value, nested={"source_refs": SourceRef})
+
+
+@dataclass(frozen=True)
+class RejectedOption(_RecordMixin):
+    """§4.1: an option that was proposed and turned down, with the reason."""
+
+    option_id: str
+    option: str
+    source_refs: tuple[SourceRef, ...]
+    reason: str | None = None
+
+    def __post_init__(self) -> None:
+        _text(self.option_id, "option_id")
+        _text(self.option, "option")
+        _text(self.reason, "reason", optional=True)
+        object.__setattr__(
+            self,
+            "source_refs",
+            _source_ref_tuple(self.source_refs, "source_refs", require_one=True),
+        )
+
+    @classmethod
+    def from_dict(cls, value: Any) -> "RejectedOption":
         return _decode_dataclass(cls, value, nested={"source_refs": SourceRef})
 
 
@@ -299,11 +367,18 @@ class DecisionRecord(_RecordMixin):
     status: DecisionStatus = "active"
     supersedes: tuple[str, ...] = ()
     source_refs: tuple[SourceRef, ...] = ()
+    caveats: tuple[str, ...] = field(default=(), metadata=_V2)  # §4.2
+    revisit_when: tuple[str, ...] = field(default=(), metadata=_V2)  # §4.4
+    quote: DecisionQuote | None = field(default=None, metadata=_V2)  # §4.7
 
     def __post_init__(self) -> None:
         _text(self.decision_id, "decision_id")
         _text(self.decision, "decision")
         _text(self.rationale, "rationale", optional=True)
+        for name in ("caveats", "revisit_when"):
+            object.__setattr__(self, name, _text_tuple(getattr(self, name), name))
+        if self.quote is not None and not isinstance(self.quote, DecisionQuote):
+            raise CompactionValidationError("quote must be a DecisionQuote")
         _choice(
             self.status,
             "decision status",
@@ -320,7 +395,9 @@ class DecisionRecord(_RecordMixin):
 
     @classmethod
     def from_dict(cls, value: Any) -> "DecisionRecord":
-        return _decode_dataclass(cls, value, nested={"source_refs": SourceRef})
+        return _decode_dataclass(
+            cls, value, nested={"source_refs": SourceRef, "quote": DecisionQuote}
+        )
 
 
 @dataclass(frozen=True)
@@ -330,10 +407,14 @@ class ConstraintRecord(_RecordMixin):
     status: ConstraintStatus = "active"
     supersedes: tuple[str, ...] = ()
     source_refs: tuple[SourceRef, ...] = ()
+    caveats: tuple[str, ...] = field(default=(), metadata=_V2)  # §4.2
+    revisit_when: tuple[str, ...] = field(default=(), metadata=_V2)  # §4.4
 
     def __post_init__(self) -> None:
         _text(self.constraint_id, "constraint_id")
         _text(self.constraint, "constraint")
+        for name in ("caveats", "revisit_when"):
+            object.__setattr__(self, name, _text_tuple(getattr(self, name), name))
         _choice(
             self.status,
             "constraint status",
@@ -358,10 +439,22 @@ class FactRecord(_RecordMixin):
     fact_id: str
     fact: str
     source_refs: tuple[SourceRef, ...] = ()
+    # §4.3: whether the value was observed or estimated, and as of when.
+    # Required on facts in schema version 2 records (see CompactionRecord).
+    basis: FactBasis | None = field(default=None, metadata=_V2)
+    as_of: str | None = field(default=None, metadata=_V2)
+    caveats: tuple[str, ...] = field(default=(), metadata=_V2)  # §4.2
+    is_example: bool = field(default=False, metadata=_V2)  # §4.8
 
     def __post_init__(self) -> None:
         _text(self.fact_id, "fact_id")
         _text(self.fact, "fact")
+        if self.basis is not None:
+            _choice(self.basis, "fact basis", set(FACT_BASES))
+        _text(self.as_of, "as_of", optional=True)
+        object.__setattr__(self, "caveats", _text_tuple(self.caveats, "caveats"))
+        if not isinstance(self.is_example, bool):
+            raise CompactionValidationError("is_example must be a boolean")
         object.__setattr__(
             self,
             "source_refs",
@@ -388,6 +481,9 @@ class GoalDelta(_RecordMixin):
     next_action_observations: tuple[ProvenancedObservation, ...] = ()
     resolves_ambiguous_delta_ids: tuple[str, ...] = ()
     source_refs: tuple[SourceRef, ...] = ()
+    rejected_options: tuple[RejectedOption, ...] = field(
+        default=(), metadata=_V2
+    )  # §4.1
 
     def __post_init__(self) -> None:
         _text(self.goal_delta_id, "goal_delta_id")
@@ -423,6 +519,7 @@ class GoalDelta(_RecordMixin):
             ("constraints", ConstraintRecord),
             ("facts", FactRecord),
             ("next_action_observations", ProvenancedObservation),
+            ("rejected_options", RejectedOption),
         ):
             object.__setattr__(
                 self, name, _object_tuple(getattr(self, name), name, expected)
@@ -440,6 +537,7 @@ class GoalDelta(_RecordMixin):
                 "constraints": ConstraintRecord,
                 "facts": FactRecord,
                 "next_action_observations": ProvenancedObservation,
+                "rejected_options": RejectedOption,
                 "source_refs": SourceRef,
             },
         )
@@ -656,11 +754,20 @@ class CompactionRecord(_RecordMixin):
         if (
             isinstance(self.schema_version, bool)
             or not isinstance(self.schema_version, int)
-            or self.schema_version != SCHEMA_VERSION
+            or self.schema_version not in SUPPORTED_SCHEMA_VERSIONS
         ):
             raise CompactionValidationError(
                 f"unsupported CompactionRecord schema_version: {self.schema_version}"
             )
+        if self.schema_version >= 2:
+            # §4.3: a version 2 fact must say whether it was observed or
+            # estimated ("unknown" is allowed, but must be stated).
+            for fact in self._all_facts():
+                if fact.basis is None:
+                    raise CompactionValidationError(
+                        f"fact {fact.fact_id} requires basis "
+                        "(observed, estimated or unknown)"
+                    )
         if not isinstance(self.split_turn, bool):
             raise CompactionValidationError("split_turn must be a boolean")
         if self.split_turn and not self.first_kept_message_id:
@@ -753,6 +860,12 @@ class CompactionRecord(_RecordMixin):
             raise CompactionValidationError("invalid CompactionRecord JSON") from exc
         return cls.from_dict(payload)
 
+    def _all_facts(self) -> tuple[FactRecord, ...]:
+        facts = [*self.shared_facts, *self.critical_context]
+        for delta in self.goal_deltas:
+            facts.extend(delta.facts)
+        return tuple(facts)
+
     @classmethod
     def from_dict(cls, value: Any) -> "CompactionRecord":
         if not isinstance(value, dict):
@@ -762,7 +875,7 @@ class CompactionRecord(_RecordMixin):
             raise CompactionValidationError(
                 "CompactionRecord schema_version is required"
             )
-        if version != SCHEMA_VERSION:
+        if version not in SUPPORTED_SCHEMA_VERSIONS:
             raise CompactionValidationError(
                 f"unsupported CompactionRecord schema_version: {version}"
             )
@@ -795,7 +908,12 @@ __all__ = [
     "GoalDelta",
     "ProvenancedNarrativeItem",
     "ProvenancedObservation",
+    "FACT_BASES",
     "SCHEMA_VERSION",
+    "SUPPORTED_SCHEMA_VERSIONS",
+    "DecisionQuote",
+    "RejectedOption",
+    "FactBasis",
     "SourceKind",
     "SourceRef",
     "TrackingCoverage",

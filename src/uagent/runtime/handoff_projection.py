@@ -24,7 +24,7 @@ from .compaction_record import (
     _text,
     _text_tuple,
 )
-from .compaction_reducer import STATE_KEY, STATE_SCHEMA_VERSION
+from .compaction_reducer import STATE_KEY, is_supported_state
 from .handoff_record import HandoffRecord, _bounded_json
 
 MAX_HANDOFF_CONTEXT_BYTES = 128_000
@@ -171,10 +171,7 @@ def project_main_to_sub_agent(
     structured = agent_state.get(STATE_KEY, {})
     if not isinstance(structured, Mapping):
         raise CompactionValidationError("invalid structured AgentState")
-    if selected and (
-        type(structured.get("schema_version")) is not int
-        or structured["schema_version"] != STATE_SCHEMA_VERSION
-    ):
+    if selected and not is_supported_state(structured):
         raise CompactionValidationError("unsupported structured AgentState schema")
     goals = structured.get("goals", {})
     if not isinstance(goals, Mapping):

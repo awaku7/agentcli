@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from typing import Any, Callable, Mapping, Sequence
 
 from .compaction_record import (
+    FACT_BASES,
     SCHEMA_VERSION,
     VISIBLE_LIFECYCLE_STATUSES,
     CompactionRecord,
@@ -220,8 +221,17 @@ def _generation_messages(
         "status_observations, progress_events, decisions, constraints, facts, "
         "next_action_observations, source_refs. Each observation is {text, source_refs}; "
         "each decision is {decision_id, decision, rationale?, status?, supersedes?, "
-        "source_refs}; each constraint is {constraint_id, constraint, status?, "
-        "supersedes?, source_refs}; each fact is {fact_id, fact, source_refs}. "
+        "revisit_when?, source_refs}; each constraint is {constraint_id, constraint, "
+        "status?, supersedes?, revisit_when?, source_refs}; each fact is {fact_id, "
+        "fact, basis, as_of?, source_refs}. "
+        "Every fact must set basis: observed when a source shows the value was "
+        "measured, read or confirmed; estimated when it is a guess, projection, "
+        "approximation or inference; unknown when the sources do not say. Never "
+        "present an estimate as observed. Set as_of to when the value held, if a "
+        "source says. When a decision or constraint depends on a condition (for "
+        "example 'cancel if it rains'), keep it and list in revisit_when what "
+        "would make it change, each as a short phrase; do not drop the other "
+        "branch. "
         "A narrative item is {text, source_refs}. For example, cite a source as "
         '{"kind":"message","ref_id":"123","scope_id":"session-id",'
         '"session_seq":7}. Empty arrays are valid when no evidence supports them.'
@@ -360,7 +370,7 @@ def _normalize_model_ids(
     normalized = json.loads(json.dumps(semantic, ensure_ascii=False))
     known_goal_ids = {item["goal_id"] for item in known_goals}
     goals_by_id = {item["goal_id"]: item for item in known_goals}
-    counters = {"delta": 0, "decision": 0, "constraint": 0, "fact": 0}
+    counters = {"delta": 0, "decision": 0, "constraint": 0, "fact": 0, "option": 0}
 
     def stable_id(kind: str) -> str:
         counters[kind] += 1
@@ -410,6 +420,9 @@ def _normalize_model_ids(
                         "facts": "fact_id",
                     }[key]
                     item[id_key] = stable_id(key[:-1])
+        for item in delta.get("rejected_options") or []:
+            if isinstance(item, dict):
+                item["option_id"] = stable_id("option")
     for field in ("shared_constraints", "shared_facts", "critical_context"):
         for item in normalized[field]:
             if isinstance(item, dict):
@@ -426,6 +439,19 @@ def _normalize_model_ids(
     for item in normalized["narrative_continuation"]:
         if not isinstance(item, dict) or not str(item.get("text") or "").strip():
             raise StructuredCompactionError("invalid_narrative_item")
+    # §4.3: every fact must state whether it was observed or estimated. This
+    # is checked here, before the record is built, so a miss goes through the
+    # repair round with a precise error.
+    facts = [*normalized["shared_facts"], *normalized["critical_context"]]
+    for delta in normalized["goal_deltas"]:
+        if isinstance(delta, dict):
+            facts.extend(delta.get("facts") or [])
+    for item in facts:
+        if isinstance(item, dict) and item.get("basis") not in FACT_BASES:
+            raise StructuredCompactionError(
+                "fact_basis_required: every fact needs basis "
+                "observed, estimated or unknown"
+            )
     return normalized
 
 
@@ -457,7 +483,32 @@ def _source_window_id(session_id: str, window: _SourceWindow) -> str:
     return uuid.uuid5(uuid.NAMESPACE_URL, material).hex
 
 
+def _bounded(text: str, limit: int) -> str:
+    text = text.strip()
+    return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
+
+
+def _revisit_note(item: Mapping[str, Any]) -> str:
+    conditions = [
+        _bounded(str(value), 80)
+        for value in item.get("revisit_when") or ()
+        if isinstance(value, str) and value.strip()
+    ]
+    if not conditions:
+        return ""
+    return " (revisit if: " + _bounded("; ".join(conditions), 200) + ")"
+
+
 def _format_item(item: Mapping[str, Any], field: str) -> str:
+    """Render one item; markers and conditions sit outside the text cap.
+
+    The item's own text is capped at 240 characters. Markers that change how
+    the item must be read (tentative, estimated, basis unknown) and §4.4
+    revisit conditions are added around that cap, so cutting a long text
+    never drops them.
+    """
+    prefix = ""
+    suffix = ""
     if field == "observation":
         text = str(item.get("text") or "").strip()
     elif field == "decision":
@@ -465,17 +516,27 @@ def _format_item(item: Mapping[str, Any], field: str) -> str:
         rationale = str(item.get("rationale") or "").strip()
         if rationale:
             text += f" — {rationale}"
-        if text and item.get("status") == "tentative":
-            text = f"[tentative] {text}"
+        if item.get("status") == "tentative":
+            prefix = "[tentative] "
+        suffix = _revisit_note(item)
     elif field == "constraint":
         text = str(item.get("constraint") or "").strip()
-        if text and item.get("status") == "tentative":
-            text = f"[tentative] {text}"
+        if item.get("status") == "tentative":
+            prefix = "[tentative] "
+        suffix = _revisit_note(item)
     else:
         text = str(item.get("fact") or "").strip()
-    if len(text) > 240:
-        text = text[:237].rstrip() + "…"
-    return f"- {text}" if text else ""
+        basis = item.get("basis")
+        if basis == "estimated":
+            prefix = "[estimated] "
+        elif basis == "unknown":
+            prefix = "[basis unknown] "
+        as_of = item.get("as_of")
+        if isinstance(as_of, str) and as_of.strip():
+            suffix = f" (as of {_bounded(as_of, 60)})"
+    if not text:
+        return ""
+    return f"- {prefix}{_bounded(text, 240)}{suffix}"
 
 
 def _record_values(items: Any) -> list[dict[str, Any]]:

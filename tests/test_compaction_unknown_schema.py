@@ -84,11 +84,11 @@ def _mark_record_as_newer(store: SessionStore, checkpoint_id: str) -> str:
         (checkpoint_id,),
     ).fetchone()
     payload = json.loads(row["record_json"])
-    payload["schema_version"] = 2
+    payload["schema_version"] = 3
     payload["future_field"] = {"kept": True}
     record_json = json.dumps(payload, sort_keys=True)
     store._execute(
-        "UPDATE checkpoints SET schema_version = 2, record_json = ? "
+        "UPDATE checkpoints SET schema_version = 3, record_json = ? "
         "WHERE checkpoint_id = ?",
         (record_json, checkpoint_id),
     )
@@ -101,7 +101,7 @@ def _mark_state_as_newer(store: SessionStore, session_id: str) -> str:
         "SELECT state_json FROM agent_states WHERE session_id = ?", (session_id,)
     ).fetchone()
     state = json.loads(row["state_json"])
-    state["structured_compaction"]["schema_version"] = 2
+    state["structured_compaction"]["schema_version"] = 3
     state["structured_compaction"]["future_section"] = ["kept"]
     state_json = json.dumps(state, sort_keys=True)
     store._execute(
@@ -129,12 +129,14 @@ def _stored(store: SessionStore, session_id: str) -> tuple[list[str], str]:
 
 def test_supported_schema_helpers():
     assert is_supported_record_payload({"schema_version": 1})
-    assert not is_supported_record_payload({"schema_version": 2})
+    assert is_supported_record_payload({"schema_version": 2})
+    assert not is_supported_record_payload({"schema_version": 3})
     assert not is_supported_record_payload({"schema_version": True})
     assert not is_supported_record_payload({})
     assert not is_supported_record_payload(None)
     assert is_supported_state({"schema_version": 1})
-    assert not is_supported_state({"schema_version": 2})
+    assert is_supported_state({"schema_version": 2})
+    assert not is_supported_state({"schema_version": 3})
     assert not is_supported_state({})
 
 
@@ -191,7 +193,7 @@ def test_newer_data_disables_compaction_and_is_preserved(tmp_path, newer):
 def test_newer_state_is_not_projected():
     state = {
         "structured_compaction": {
-            "schema_version": 2,
+            "schema_version": 3,
             "goals": {"g": {"title": "Hidden", "progress_events": [{"text": "x"}]}},
         }
     }
@@ -251,7 +253,7 @@ def test_newer_state_is_ignored_for_retrieval_status_lookup():
     }
     newer_state = {
         "structured_compaction": {
-            "schema_version": 2,
+            "schema_version": 3,
             "goals": {"g": {"decisions": {"x": {"status": "superseded"}}}},
         }
     }

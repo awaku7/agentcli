@@ -6,7 +6,7 @@ from typing import Any
 import json
 import sqlite3
 
-from .compaction_record import SCHEMA_VERSION
+from .compaction_record import SUPPORTED_SCHEMA_VERSIONS
 from .compaction_record import CompactionRecord
 from .compaction_record import CompactionValidationError
 from .compaction_reducer import STATE_KEY
@@ -31,10 +31,13 @@ class _CompactionRecordMixin:
     ``_execute``/``_require_session`` helpers."""
 
     def _unsupported_compaction_schema_unlocked(self, session_id: str) -> str | None:
+        supported_versions = ", ".join(
+            str(int(version)) for version in sorted(SUPPORTED_SCHEMA_VERSIONS)
+        )
         row = self._execute(
-            "SELECT schema_version FROM checkpoints "
-            "WHERE session_id = ? AND schema_version != ? LIMIT 1",
-            (session_id, SCHEMA_VERSION),
+            "SELECT schema_version FROM checkpoints WHERE session_id = ? "
+            f"AND schema_version NOT IN ({supported_versions}) LIMIT 1",
+            (session_id,),
         ).fetchone()
         if row is not None:
             return (

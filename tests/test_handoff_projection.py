@@ -278,7 +278,7 @@ def test_main_projection_rejects_invalid_resource_types_and_scope(changes):
 
 def test_unknown_state_schema_is_not_projected():
     state = _state()
-    state["structured_compaction"]["schema_version"] = 2
+    state["structured_compaction"]["schema_version"] = 3
     with pytest.raises(CompactionValidationError, match="schema"):
         _main(state)
 
