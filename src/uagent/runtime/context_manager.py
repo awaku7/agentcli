@@ -199,6 +199,18 @@ class ContextManager:
         if not isinstance(rows, Sequence):
             return []
 
+        # Checkpoints are immutable deltas; the materialized AgentState says
+        # which of their decisions/constraints are still current.
+        agent_state: dict[str, Any] | None = None
+        get_agent_state = getattr(session_store, "get_agent_state", None)
+        if callable(get_agent_state):
+            try:
+                loaded_state = get_agent_state(session_id)
+            except Exception:
+                loaded_state = None
+            if isinstance(loaded_state, dict):
+                agent_state = loaded_state
+
         existing_text = "\n".join(
             str(message.get("content") or "")
             for message in existing_messages
@@ -234,7 +246,9 @@ class ContextManager:
                 continue
             seen_ids.add(checkpoint_id)
             recency = 1.0 if row_count <= 1 else 1.0 - index / (row_count - 1)
-            candidate_row = compaction_checkpoint_record(row, recency=recency)
+            candidate_row = compaction_checkpoint_record(
+                row, recency=recency, agent_state=agent_state
+            )
             if candidate_row is None:
                 continue
             reference = str(candidate_row.get("reference") or "")

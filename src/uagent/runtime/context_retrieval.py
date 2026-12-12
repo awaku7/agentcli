@@ -7,15 +7,48 @@ from dataclasses import replace
 from typing import Any, Mapping, Sequence
 
 from .active_context import ContextCandidate
+from .compaction_record import VISIBLE_LIFECYCLE_STATUSES
 from .observability.bootstrap import get_observability_backend
 
 _WORD_RE = re.compile(r"[\w-]+", re.UNICODE)
 
 
+def _current_lifecycle_status(
+    item: Mapping[str, Any], id_field: str, current: Any
+) -> str:
+    """Return an item's status as of the materialized AgentState.
+
+    A checkpoint is an immutable delta: an item that was active when it was
+    recorded may have been superseded, reverted or revoked by a later record.
+    The materialized state is authoritative when it knows the item; otherwise
+    the status written in the record is used.
+    """
+    item_id = item.get(id_field)
+    if isinstance(current, Mapping) and isinstance(item_id, str):
+        known = current.get(item_id)
+        if isinstance(known, Mapping):
+            return str(known.get("status") or "active")
+    return str(item.get("status") or "active")
+
+
+def _lifecycle_label(label: str, status: str) -> str:
+    return f"{label} (tentative)" if status == "tentative" else label
+
+
 def compaction_checkpoint_record(
-    checkpoint: Mapping[str, Any], *, recency: float = 1.0
+    checkpoint: Mapping[str, Any],
+    *,
+    recency: float = 1.0,
+    agent_state: Mapping[str, Any] | None = None,
 ) -> dict[str, Any] | None:
-    """Project an applied immutable checkpoint into a searchable candidate row."""
+    """Project an applied immutable checkpoint into a searchable candidate row.
+
+    Decisions and constraints are filtered to their current lifecycle state:
+    superseded, reverted and revoked items stay in history but are not
+    offered as current context. Pass ``agent_state`` so that items replaced
+    by later checkpoints are filtered too; without it only the status written
+    in this checkpoint is used.
+    """
     if checkpoint.get("application_status") != "applied":
         return None
     record = checkpoint.get("record")
@@ -43,9 +76,30 @@ def compaction_checkpoint_record(
             if isinstance(value, Mapping) and str(value.get("text") or "").strip():
                 lines.append(f"{label}: {str(value['text']).strip()}")
 
+    structured = (
+        agent_state.get("structured_compaction")
+        if isinstance(agent_state, Mapping)
+        else None
+    )
+    if not isinstance(structured, Mapping):
+        structured = {}
+    state_goals = structured.get("goals")
+    if not isinstance(state_goals, Mapping):
+        state_goals = {}
+    assignments = structured.get("goal_delta_assignments")
+    if not isinstance(assignments, Mapping):
+        assignments = {}
+    operation_id = str(record.get("operation_id") or "")
+
     for delta in record.get("goal_deltas", ()) or ():
         if not isinstance(delta, Mapping):
             continue
+        goal_id = delta.get("goal_id") or assignments.get(
+            f"{operation_id}:{delta.get('goal_delta_id')}"
+        )
+        state_goal = state_goals.get(goal_id) if isinstance(goal_id, str) else None
+        if not isinstance(state_goal, Mapping):
+            state_goal = {}
         title = str(delta.get("title_hint") or delta.get("goal_id") or "").strip()
         if title:
             lines.append(f"Goal: {title}")
@@ -54,21 +108,45 @@ def compaction_checkpoint_record(
         append_observations("Next action", delta.get("next_action_observations"))
         for decision in delta.get("decisions", ()) or ():
             if isinstance(decision, Mapping):
+                status = _current_lifecycle_status(
+                    decision, "decision_id", state_goal.get("decisions")
+                )
+                if status not in VISIBLE_LIFECYCLE_STATUSES:
+                    continue
                 text = str(decision.get("decision") or "").strip()
                 rationale = str(decision.get("rationale") or "").strip()
                 if text:
                     lines.append(
-                        f"Decision: {text}" + (f" ({rationale})" if rationale else "")
+                        f"{_lifecycle_label('Decision', status)}: {text}"
+                        + (f" ({rationale})" if rationale else "")
                     )
         for constraint in delta.get("constraints", ()) or ():
             if isinstance(constraint, Mapping) and constraint.get("constraint"):
-                lines.append(f"Constraint: {str(constraint['constraint']).strip()}")
+                status = _current_lifecycle_status(
+                    constraint, "constraint_id", state_goal.get("constraints")
+                )
+                if status not in VISIBLE_LIFECYCLE_STATUSES:
+                    continue
+                lines.append(
+                    f"{_lifecycle_label('Constraint', status)}: "
+                    f"{str(constraint['constraint']).strip()}"
+                )
         for fact in delta.get("facts", ()) or ():
             if isinstance(fact, Mapping) and fact.get("fact"):
                 lines.append(f"Fact: {str(fact['fact']).strip()}")
 
+    for constraint in record.get("shared_constraints", ()) or ():
+        if isinstance(constraint, Mapping) and constraint.get("constraint"):
+            status = _current_lifecycle_status(
+                constraint, "constraint_id", structured.get("shared_constraints")
+            )
+            if status not in VISIBLE_LIFECYCLE_STATUSES:
+                continue
+            lines.append(
+                f"{_lifecycle_label('Shared constraint', status)}: "
+                f"{str(constraint['constraint']).strip()}"
+            )
     for label, key, field in (
-        ("Shared constraint", "shared_constraints", "constraint"),
         ("Shared fact", "shared_facts", "fact"),
         ("Critical context", "critical_context", "fact"),
     ):
