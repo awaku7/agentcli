@@ -466,6 +466,166 @@ def test_projection_shows_most_recent_visible_shared_constraints():
         assert f"Dead rule {index}" not in projected
 
 
+def _bullets(projected):
+    return [line for line in projected.splitlines() if line.startswith("- ")]
+
+
+def test_projection_notes_hidden_and_folded_counts_per_section():
+    state = {
+        "structured_compaction": {
+            "schema_version": 1,
+            "shared_facts": {f"f{i}": {"fact": f"Fact {i}"} for i in range(5)},
+            "shared_constraints": {
+                "c1": {"constraint": "Live rule", "status": "active"},
+                "c2": {"constraint": "Old rule", "status": "superseded"},
+                "c3": {"constraint": "Withdrawn rule", "status": "revoked"},
+            },
+            "goals": {
+                "g": {
+                    "title": "Goal",
+                    "decisions": {
+                        "d1": {"decision": "Current", "status": "active"},
+                        "d2": {"decision": "Replaced", "status": "superseded"},
+                    },
+                }
+            },
+        }
+    }
+
+    projected = project_agent_state(state)
+
+    assert "- Fact 2\n- Fact 3\n- Fact 4\n(2 more not shown)" in projected
+    assert "- Live rule\n(2 no longer current, kept in history)" in projected
+    assert "- Current\n(1 no longer current, kept in history)" in projected
+    assert "Old rule" not in projected and "Replaced" not in projected
+    assert "projection truncated" not in projected
+
+
+def test_projection_reports_section_with_only_folded_items():
+    state = {
+        "structured_compaction": {
+            "schema_version": 1,
+            "shared_constraints": {
+                "c1": {"constraint": "Old rule", "status": "revoked"},
+            },
+        }
+    }
+
+    projected = project_agent_state(state)
+
+    assert projected == (
+        "## Shared constraints\n(1 no longer current, kept in history)"
+    )
+
+
+@pytest.mark.parametrize("max_chars", [500, 900, 1500, 3000])
+def test_projection_budget_drops_whole_items_never_cuts_text(max_chars):
+    items = {
+        f"goal-{index}": {
+            "title": f"Workstream {index}",
+            "progress_events": [
+                {"text": f"progress-{index}-{step} " + "detail " * 25}
+                for step in range(4)
+            ],
+            "facts": {
+                f"f{step}": {"fact": f"fact-{index}-{step}"} for step in range(3)
+            },
+        }
+        for index in range(10)
+    }
+    state = {
+        "structured_compaction": {
+            "schema_version": 1,
+            "goals": items,
+            "shared_facts": {
+                f"s{i}": {"fact": f"shared-{i} " + "x" * 120} for i in range(6)
+            },
+        }
+    }
+    full_items = set()
+    for goal in items.values():
+        full_items.update(
+            "- " + item["text"].strip() for item in goal["progress_events"]
+        )
+        full_items.update("- " + fact["fact"] for fact in goal["facts"].values())
+    full_items.update(
+        "- " + fact["fact"]
+        for fact in state["structured_compaction"]["shared_facts"].values()
+    )
+
+    projected = project_agent_state(state, max_chars=max_chars)
+
+    assert len(projected) <= max_chars
+    assert _bullets(projected)
+    assert all(bullet in full_items for bullet in _bullets(projected))
+    assert projected.endswith("[projection truncated; AgentState retains full details]")
+    assert "older goals not shown" in projected
+    # The newest goal is projected first.
+    assert "### Goal: Workstream 9" in projected
+
+
+def test_tight_budget_keeps_every_shared_section_and_its_counts():
+    # A tight budget must not silently drop a whole category: each shared
+    # section keeps its heading and omission counts, and short items still
+    # fit when the overall budget has room.
+    state = {
+        "structured_compaction": {
+            "schema_version": 1,
+            "goals": {
+                "g": {
+                    "title": "Goal",
+                    "progress_events": [{"text": "Short progress"}],
+                }
+            },
+            "shared_constraints": {
+                "c1": {"constraint": "Do not deploy", "status": "active"},
+                "c2": {"constraint": "Old", "status": "revoked"},
+            },
+            "shared_facts": {"f": {"fact": "Short fact"}},
+            "critical_context": {"c": {"fact": "Short critical"}},
+            "narrative_continuation": [{"text": "Short narrative"}],
+        }
+    }
+
+    projected = project_agent_state(state, max_chars=500)
+
+    assert len(projected) <= 500
+    for heading in (
+        "## Shared constraints",
+        "## Shared facts",
+        "## Critical context",
+        "## Narrative continuation",
+    ):
+        assert heading in projected
+    assert "- Do not deploy\n(1 no longer current, kept in history)" in projected
+    assert "- Short narrative" in projected
+    assert "### Goal: Goal" in projected
+    assert "projection truncated" not in projected
+
+
+def test_shared_sections_out_of_room_keep_heading_and_count():
+    state = {
+        "structured_compaction": {
+            "schema_version": 1,
+            "goals": {"g": {"title": "Goal"}},
+            "shared_facts": {
+                f"f{i}": {"fact": f"fact-{i} " + "x" * 220} for i in range(3)
+            },
+            "narrative_continuation": [
+                {"text": f"narrative-{i} " + "y" * 220} for i in range(3)
+            ],
+        }
+    }
+
+    projected = project_agent_state(state, max_chars=500)
+
+    assert len(projected) <= 500
+    assert "## Shared facts" in projected
+    assert "## Narrative continuation" in projected
+    assert projected.count("more not shown)") >= 2
+    assert projected.endswith("[projection truncated; AgentState retains full details]")
+
+
 @pytest.mark.parametrize("status", ["applied", "fallback"])
 def test_structured_auto_shrink_keeps_persistent_raw_history(monkeypatch, status):
     monkeypatch.setenv("UAGENT_STRUCTURED_COMPACTION", "1")
