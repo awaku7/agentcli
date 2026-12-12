@@ -43,11 +43,43 @@ def _fact_line(label: str, fact: Mapping[str, Any]) -> str:
         label = f"{label} (estimated)"
     elif basis == "unknown":
         label = f"{label} (basis unknown)"
+    if fact.get("is_example") is True:
+        label = f"{label} (example, not a template)"
     line = f"{label}: {str(fact['fact']).strip()}"
     as_of = fact.get("as_of")
     if isinstance(as_of, str) and as_of.strip():
         line += f" (as of {as_of.strip()})"
+    caveats = _phrases(fact, "caveats")
+    if caveats:
+        line += f" (caveat: {'; '.join(caveats)})"
     return line
+
+
+def _phrases(item: Mapping[str, Any], key: str) -> list[str]:
+    return [
+        value.strip()
+        for value in item.get(key) or ()
+        if isinstance(value, str) and value.strip()
+    ]
+
+
+def _qualifiers(item: Mapping[str, Any]) -> str:
+    """§4.2 caveats, §4.4 revisit conditions and §4.7 quote of an item."""
+    suffix = ""
+    caveats = _phrases(item, "caveats")
+    if caveats:
+        suffix += f" (caveat: {'; '.join(caveats)})"
+    suffix += _revisit_suffix(item)
+    quote = item.get("quote")
+    if isinstance(quote, Mapping) and str(quote.get("text") or "").strip():
+        people = " to ".join(
+            str(quote.get(key)).strip()
+            for key in ("speaker", "addressee")
+            if str(quote.get(key) or "").strip()
+        )
+        who = f" — {people}" if people else ""
+        suffix += f' (quote: "{str(quote["text"]).strip()}"{who})'
+    return suffix
 
 
 def _revisit_suffix(item: Mapping[str, Any]) -> str:
@@ -101,7 +133,16 @@ def compaction_checkpoint_record(
             return
         for value in values:
             if isinstance(value, Mapping) and str(value.get("text") or "").strip():
-                lines.append(f"{label}: {str(value['text']).strip()}")
+                line = f"{label}: {str(value['text']).strip()}"
+                # §4.5: a next action is a hypothesis with a place to check.
+                hypothesis = [
+                    f"{name}: {str(value.get(key)).strip()}"
+                    for key, name in (("premise", "assumes"), ("check", "check"))
+                    if str(value.get(key) or "").strip()
+                ]
+                if hypothesis:
+                    line += f" ({'; '.join(hypothesis)})"
+                lines.append(line)
 
     structured = (
         agent_state.get("structured_compaction")
@@ -146,7 +187,7 @@ def compaction_checkpoint_record(
                     lines.append(
                         f"{_lifecycle_label('Decision', status)}: {text}"
                         + (f" ({rationale})" if rationale else "")
-                        + _revisit_suffix(decision)
+                        + _qualifiers(decision)
                     )
         for constraint in delta.get("constraints", ()) or ():
             if isinstance(constraint, Mapping) and constraint.get("constraint"):
@@ -157,8 +198,7 @@ def compaction_checkpoint_record(
                     continue
                 lines.append(
                     f"{_lifecycle_label('Constraint', status)}: "
-                    f"{str(constraint['constraint']).strip()}"
-                    + _revisit_suffix(constraint)
+                    f"{str(constraint['constraint']).strip()}" + _qualifiers(constraint)
                 )
         for fact in delta.get("facts", ()) or ():
             if isinstance(fact, Mapping) and fact.get("fact"):
@@ -173,7 +213,7 @@ def compaction_checkpoint_record(
                 continue
             lines.append(
                 f"{_lifecycle_label('Shared constraint', status)}: "
-                f"{str(constraint['constraint']).strip()}" + _revisit_suffix(constraint)
+                f"{str(constraint['constraint']).strip()}" + _qualifiers(constraint)
             )
     for label, key, field in (
         ("Shared fact", "shared_facts", "fact"),

@@ -21,6 +21,7 @@ from .compaction_record import (
 )
 from .compaction_reducer import is_supported_state, reduce_compaction_record
 from .session_store import SessionRevisionConflict, SessionStoreError
+from ..utils.secret_mask import _mask_inline_secrets
 
 _MAX_REPAIR_CHARS = 24_000
 _MAX_PROJECTION_CHARS = 12_000
@@ -219,11 +220,15 @@ def _generation_messages(
         "A GoalDelta may contain: goal_delta_id (any non-empty placeholder), "
         "association, goal_id (existing only), candidate_goal_ids, title_hint, "
         "status_observations, progress_events, decisions, constraints, facts, "
-        "next_action_observations, source_refs. Each observation is {text, source_refs}; "
-        "each decision is {decision_id, decision, rationale?, status?, supersedes?, "
-        "revisit_when?, source_refs}; each constraint is {constraint_id, constraint, "
-        "status?, supersedes?, revisit_when?, source_refs}; each fact is {fact_id, "
-        "fact, basis, as_of?, source_refs}. "
+        "next_action_observations, rejected_options, source_refs. Each observation "
+        "is {text, source_refs}; each next action is {text, premise?, check?, "
+        "source_refs}; each decision is {decision_id, decision, rationale?, status?, "
+        "supersedes?, revisit_when?, caveats?, quote?, source_refs}; each "
+        "constraint is {constraint_id, constraint, status?, supersedes?, "
+        "revisit_when?, caveats?, source_refs}; each fact is {fact_id, fact, basis, "
+        "as_of?, caveats?, is_example?, source_refs}; each rejected option is "
+        "{option_id, option, reason?, source_refs}; a quote is {text, speaker?, "
+        "addressee?, source_refs}. "
         "Every fact must set basis: observed when a source shows the value was "
         "measured, read or confirmed; estimated when it is a guess, projection, "
         "approximation or inference; unknown when the sources do not say. Never "
@@ -232,6 +237,19 @@ def _generation_messages(
         "example 'cancel if it rains'), keep it and list in revisit_when what "
         "would make it change, each as a short phrase; do not drop the other "
         "branch. "
+        "Keep every qualification of an item (such as 'only for X', 'not yet "
+        "verified for Y', 'for now') in its caveats; never drop a caveat to "
+        "shorten an item. When an option was proposed and explicitly turned "
+        "down, record it in rejected_options with the reason given. Write a next "
+        "action as a hypothesis, not a command: text is the step, premise what "
+        "it assumes still holds, check where to confirm it has not already been "
+        "done. When a person states a decision or limit in their own words, add "
+        "quote with the exact words (keep scope words such as 'this time' or "
+        "'for now'), who said it (speaker) and to whom (addressee), for example "
+        "user or assistant. Set is_example true on a fact that was given only "
+        "as an illustration; it is not a template to copy. Never copy secret "
+        "values such as passwords, API keys, tokens or private keys: record only "
+        "where the secret is kept and how to retrieve it. "
         "A narrative item is {text, source_refs}. For example, cite a source as "
         '{"kind":"message","ref_id":"123","scope_id":"session-id",'
         '"session_seq":7}. Empty arrays are valid when no evidence supports them.'
@@ -361,6 +379,42 @@ def _validate_model_refs(
             _validate_model_refs(child, allowed)
 
 
+_UNMASKED_KEYS = frozenset(
+    {
+        "source_refs",
+        "goal_id",
+        "goal_delta_id",
+        "candidate_goal_ids",
+        "decision_id",
+        "constraint_id",
+        "fact_id",
+        "option_id",
+        "supersedes",
+        "association",
+        "status",
+        "basis",
+    }
+)
+
+
+def _mask_secret_values(value: Any, key: str | None = None) -> Any:
+    """§4.9: never store a secret value in a compaction record.
+
+    Secret-looking values in extracted text are replaced by the standard
+    mask, so a record (and every summary derived from it) can only point to
+    where a secret is kept. References and identifiers are left untouched.
+    """
+    if key in _UNMASKED_KEYS:
+        return value
+    if isinstance(value, str):
+        return _mask_inline_secrets(value)
+    if isinstance(value, dict):
+        return {k: _mask_secret_values(v, k) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_mask_secret_values(item, key) for item in value]
+    return value
+
+
 def _normalize_model_ids(
     semantic: dict[str, Any],
     operation_id: str,
@@ -439,6 +493,7 @@ def _normalize_model_ids(
     for item in normalized["narrative_continuation"]:
         if not isinstance(item, dict) or not str(item.get("text") or "").strip():
             raise StructuredCompactionError("invalid_narrative_item")
+    normalized = _mask_secret_values(normalized)
     # §4.3: every fact must state whether it was observed or estimated. This
     # is checked here, before the record is built, so a miss goes through the
     # repair round with a precise error.
@@ -488,29 +543,73 @@ def _bounded(text: str, limit: int) -> str:
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
 
 
-def _revisit_note(item: Mapping[str, Any]) -> str:
-    conditions = [
+def _phrases(item: Mapping[str, Any], key: str) -> list[str]:
+    return [
         _bounded(str(value), 80)
-        for value in item.get("revisit_when") or ()
+        for value in item.get(key) or ()
         if isinstance(value, str) and value.strip()
     ]
+
+
+def _revisit_note(item: Mapping[str, Any]) -> str:
+    conditions = _phrases(item, "revisit_when")
     if not conditions:
         return ""
     return " (revisit if: " + _bounded("; ".join(conditions), 200) + ")"
 
 
+def _caveat_note(item: Mapping[str, Any]) -> str:
+    """§4.2: caveats always travel with their item, outside the text cap."""
+    caveats = _phrases(item, "caveats")
+    if not caveats:
+        return ""
+    return " (caveat: " + _bounded("; ".join(caveats), 240) + ")"
+
+
+def _quote_note(item: Mapping[str, Any]) -> str:
+    """§4.7: the decision in the speaker's own words, with who said it to whom."""
+    quote = item.get("quote")
+    if not isinstance(quote, Mapping):
+        return ""
+    text = str(quote.get("text") or "").strip()
+    if not text:
+        return ""
+    people = " to ".join(
+        _bounded(str(quote.get(key)), 60)
+        for key in ("speaker", "addressee")
+        if str(quote.get(key) or "").strip()
+    )
+    who = f" — {people}" if people else ""
+    return f' (quote: "{_bounded(text, 400)}"{who})'
+
+
+def _hypothesis_note(item: Mapping[str, Any]) -> str:
+    """§4.5: what a next action assumes and where to check it is not done."""
+    parts = []
+    premise = str(item.get("premise") or "").strip()
+    check = str(item.get("check") or "").strip()
+    if premise:
+        parts.append(f"assumes: {_bounded(premise, 160)}")
+    if check:
+        parts.append(f"check: {_bounded(check, 160)}")
+    return f" ({'; '.join(parts)})" if parts else ""
+
+
 def _format_item(item: Mapping[str, Any], field: str) -> str:
-    """Render one item; markers and conditions sit outside the text cap.
+    """Render one item; markers and qualifiers sit outside the text cap.
 
     The item's own text is capped at 240 characters. Markers that change how
-    the item must be read (tentative, estimated, basis unknown) and §4.4
-    revisit conditions are added around that cap, so cutting a long text
-    never drops them.
+    the item must be read (tentative, estimated, basis unknown, example) and
+    its qualifiers (caveats, revisit conditions, quote, next-action premise)
+    are added around that cap, each with a bound of its own, so cutting a
+    long text never drops them.
     """
     prefix = ""
     suffix = ""
-    if field == "observation":
+    if field in {"observation", "next_action"}:
         text = str(item.get("text") or "").strip()
+        if field == "next_action":
+            suffix = _hypothesis_note(item)
     elif field == "decision":
         text = str(item.get("decision") or "").strip()
         rationale = str(item.get("rationale") or "").strip()
@@ -518,12 +617,12 @@ def _format_item(item: Mapping[str, Any], field: str) -> str:
             text += f" — {rationale}"
         if item.get("status") == "tentative":
             prefix = "[tentative] "
-        suffix = _revisit_note(item)
+        suffix = _caveat_note(item) + _revisit_note(item) + _quote_note(item)
     elif field == "constraint":
         text = str(item.get("constraint") or "").strip()
         if item.get("status") == "tentative":
             prefix = "[tentative] "
-        suffix = _revisit_note(item)
+        suffix = _caveat_note(item) + _revisit_note(item)
     else:
         text = str(item.get("fact") or "").strip()
         basis = item.get("basis")
@@ -531,9 +630,13 @@ def _format_item(item: Mapping[str, Any], field: str) -> str:
             prefix = "[estimated] "
         elif basis == "unknown":
             prefix = "[basis unknown] "
+        if item.get("is_example") is True:
+            # §4.8: an illustration, not a template to reproduce.
+            prefix += "[example, not a template] "
         as_of = item.get("as_of")
         if isinstance(as_of, str) and as_of.strip():
             suffix = f" (as of {_bounded(as_of, 60)})"
+        suffix += _caveat_note(item)
     if not text:
         return ""
     return f"- {prefix}{_bounded(text, 240)}{suffix}"
@@ -591,6 +694,7 @@ class _ProjectionSection:
     lines: list[str]
     hidden: int = 0
     folded: int = 0
+    rejected: int = 0
 
     def note(self) -> str:
         parts = []
@@ -598,10 +702,15 @@ class _ProjectionSection:
             parts.append(f"{self.hidden} more not shown")
         if self.folded:
             parts.append(f"{self.folded} no longer current, kept in history")
+        if self.rejected:
+            parts.append(
+                f"{self.rejected} turned down, kept in history; "
+                "do not propose them again without new information"
+            )
         return f"({'; '.join(parts)})" if parts else ""
 
     def render(self) -> str:
-        if not self.lines and not self.hidden and not self.folded:
+        if not self.lines and not self.hidden and not self.folded and not self.rejected:
             return ""
         body = [self.heading, *self.lines]
         note = self.note()
@@ -721,11 +830,17 @@ def project_agent_state(
                 continue
             title = str(goal.get("title") or goal_id).strip()[:180]
             sections = [
-                _section(f"{label}:", goal.get(key), "observation", limit=2)
-                for label, key in (
-                    ("Status", "status_observations"),
-                    ("Progress", "progress_events"),
-                    ("Next actions", "next_action_observations"),
+                _section(f"{label}:", goal.get(key), field, limit=2)
+                for label, key, field in (
+                    ("Status", "status_observations", "observation"),
+                    ("Progress", "progress_events", "observation"),
+                    (
+                        # §4.5 (D2): only written next actions get the check.
+                        "Next actions (hypotheses; confirm in the latest "
+                        "messages that each is not already done before acting)",
+                        "next_action_observations",
+                        "next_action",
+                    ),
                 )
             ]
             sections.extend(
@@ -742,6 +857,13 @@ def project_agent_state(
                     ("facts", "Facts", "fact"),
                 )
             )
+            # §4.1: rejected options stay in history; the projection only
+            # says that they exist (§3), so they are not offered again.
+            rejected = len(_record_values(goal.get("rejected_options")))
+            if rejected:
+                sections.append(
+                    _ProjectionSection("Rejected options:", [], rejected=rejected)
+                )
             goals_in.append((title, sections))
 
     global_in = [
