@@ -300,8 +300,9 @@ UAG の構造化圧縮（`src/uagent/runtime/structured_compaction.py` と
 実装記録 `docs/UAG_STRUCTURED_COMPACTION_IMPLEMENTATION.md` の Provider
 Matrix は全て未実施のまま。次の順で確かめる。
 
-1. 普段使う2〜3のモデルで `scripts/structured_compaction_live_test.py` を
-   版2のまま実行する。
+1. 普段使う2〜3のモデルで `scripts/structured_compaction_model_matrix.py`
+   （固定の会話を実際の圧縮経路に通し、結果を表にする。対話不要）を走らせる。
+   対話での確認が要るときは `scripts/structured_compaction_live_test.py`。
 2. モデルごとにフォールバック率と理由（テレメトリ `uag.compaction.reason`）を
    比べ、basis の付き方（実測・推定・不明の割合と誤り）を人が確認する。
    basis の内訳をテレメトリに出す小さな追加を入れると比べやすい。
