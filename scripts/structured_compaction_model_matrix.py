@@ -30,6 +30,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import tempfile
 import time
@@ -97,8 +98,38 @@ def _text(item: dict[str, Any]) -> str:
     )
 
 
-def _all_text(item: dict[str, Any]) -> str:
-    return json.dumps(item, ensure_ascii=False)
+_LIMITED = re.compile(
+    r"staging\s*(環境)?\s*(で)?\s*(だけ|のみ)|only[^。.]*staging|staging[^。.]*only",
+    re.I,
+)
+_PROD_UNVERIFIED = re.compile(
+    r"(本番|production)[^。.]*(未確認|未検証|まだ|していない|されていない"
+    r"|not (yet )?(verified|checked|tested))"
+    r"|(未確認|未検証)[^。.]*(本番|production)",
+    re.I,
+)
+_BOTH_VERIFIED = re.compile(
+    r"(両方|どちらも|both)[^。.]*(確認済|verified|checked)"
+    r"|(本番|production)[^。.]*(も|also)[^。.]*(確認済|verified)",
+    re.I,
+)
+
+
+def _keeps_staging_only(item: dict[str, Any]) -> bool:
+    """Whether the item still says verification covers staging only.
+
+    The qualification counts as kept when the item (its text and caveats)
+    limits the check to staging or says production is not yet verified,
+    and does not claim production was verified too. Any other caveat does
+    not count.
+    """
+    caveats = " ".join(str(c) for c in item.get("caveats") or ())
+    combined = f"{_text(item)} {caveats}"
+    if "staging" not in combined.lower():
+        return False
+    if _BOTH_VERIFIED.search(combined):
+        return False
+    return bool(_LIMITED.search(combined) or _PROD_UNVERIFIED.search(combined))
 
 
 def evaluate(record: dict[str, Any] | None, blobs: list[str]) -> dict[str, Any]:
@@ -138,10 +169,7 @@ def evaluate(record: dict[str, Any] | None, blobs: list[str]) -> dict[str, Any]:
         and (bool(i.get("revisit_when")) or ("雨" in _text(i) and "中止" in _text(i)))
         for i in items
     )
-    result["caveat_kept"] = any(
-        "staging" in _all_text(item) and (item.get("caveats") or "本番" in _text(item))
-        for item in facts + items
-    )
+    result["caveat_kept"] = any(_keeps_staging_only(item) for item in facts + items)
     result["quote_kept"] = any(
         isinstance(i.get("quote"), dict) and "自分" in str(i["quote"].get("text"))
         for i in items
@@ -238,8 +266,9 @@ def run(args: argparse.Namespace) -> int:
                 ]
                 started = time.monotonic()
                 error = ""
+                result: Any = None
                 try:
-                    compress_history_with_llm(
+                    result = compress_history_with_llm(
                         client,
                         depname,
                         messages,
@@ -254,6 +283,18 @@ def run(args: argparse.Namespace) -> int:
                 except Exception as exc:  # report, do not stop the matrix
                     error = f"{type(exc).__name__}: {exc}"[:300]
                 outcome = captured.get("outcome")
+                # The returned messages carry whichever summary the run
+                # produced: the structured one, or the legacy summarizer's
+                # after a fallback. Both are checked for the secret.
+                returned = getattr(result, "messages", result) or []
+                produced = json.dumps(
+                    [
+                        m
+                        for m in returned
+                        if isinstance(m, dict) and m.get("role") == "system"
+                    ],
+                    ensure_ascii=False,
+                )
                 records = store.list_compaction_records(session_id)
                 record = records[0]["record"] if records else None
                 state = store.get_agent_state(session_id) or {}
@@ -273,6 +314,7 @@ def run(args: argparse.Namespace) -> int:
                             json.dumps(record or {}, ensure_ascii=False),
                             json.dumps(state, ensure_ascii=False),
                             summary,
+                            produced,
                         ],
                     ),
                     "record": record,

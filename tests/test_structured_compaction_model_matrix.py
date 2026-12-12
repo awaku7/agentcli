@@ -215,3 +215,66 @@ def test_run_drives_real_compaction_and_records_results(matrix, tmp_path, monkey
         assert row["measured_basis"] == "observed"
         assert row["secret_leaked"] is False
         assert row["record"]["schema_version"] == 2
+
+
+@pytest.mark.parametrize(
+    "item,kept",
+    [
+        ({"fact": "配信設定は staging でだけ確認済み"}, True),
+        ({"fact": "配信設定は staging のみで確認"}, True),
+        ({"fact": "配信設定は staging で確認済み", "caveats": ["本番は未確認"]}, True),
+        ({"fact": "Streaming verified on staging only"}, True),
+        ({"fact": "staging と本番の両方で確認済み"}, False),
+        ({"fact": "staging で確認済み、本番も確認済み"}, False),
+        ({"fact": "配信設定は staging で確認済み", "caveats": ["土曜開催"]}, False),
+        ({"fact": "配信設定は確認済み", "caveats": ["本番は未確認"]}, False),
+    ],
+)
+def test_caveat_check_requires_the_staging_only_qualification(matrix, item, kept):
+    assert matrix._keeps_staging_only(item) is kept
+
+
+def test_run_checks_the_fallback_summary_for_the_secret(matrix, tmp_path, monkeypatch):
+    import uagent.core  # noqa: F401  (core must load before core_impl)
+    from uagent.core_impl import history
+    from uagent.providers import util_providers
+    from uagent.runtime import runtime_init
+
+    monkeypatch.setattr(runtime_init, "load_dotenv_custom", lambda: None)
+    monkeypatch.setattr(
+        util_providers,
+        "make_client",
+        lambda core, model_override=None: ("openai", object(), "fake"),
+    )
+    for name in (
+        "UAGENT_STATE_DIR",
+        "UAGENT_LOG_DIR",
+        "UAGENT_SESSION_STORE",
+        "UAGENT_STRUCTURED_COMPACTION",
+        "UAGENT_ENABLE_PROFILING",
+        "UAGENT_PROFILE_ON_EXIT",
+        "UAGENT_SUMMARY_ON_EXIT",
+        "UAGENT_MEMORY_CONSOLIDATION",
+        "UAGENT_MEMORY",
+    ):
+        monkeypatch.setenv(name, "")
+
+    # Structured compaction is never attempted; the legacy summarizer's
+    # summary (returned in the outcome's messages) leaks the secret.
+    def fake_compress(client, depname, messages, **kwargs):
+        return history.HistoryCompressionOutcome(
+            messages=[
+                {"role": "system", "content": f"Summary: key {matrix.SECRET}"},
+                *messages[-2:],
+            ],
+            structured_status="fallback",
+        )
+
+    monkeypatch.setattr(history, "compress_history_with_llm", fake_compress)
+    out = tmp_path / "rows.jsonl"
+
+    matrix.main(["run", "--runs", "1", "--out", str(out)])
+
+    (row,) = [json.loads(line) for line in out.read_text(encoding="utf-8").splitlines()]
+    assert row["status"] == "not_attempted"
+    assert row["secret_leaked"] is True
