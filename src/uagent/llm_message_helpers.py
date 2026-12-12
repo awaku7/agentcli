@@ -664,6 +664,14 @@ def build_structured_auto_shrink_projection(
         checkpoints = store.list_compaction_records(str(session_id), limit=1)
         if not allow_checkpoint_creation and not checkpoints:
             return None
+        unsupported_schema = getattr(store, "unsupported_compaction_schema", None)
+        if (
+            callable(unsupported_schema)
+            and unsupported_schema(str(session_id)) is not None
+        ):
+            # Another release's checkpoints/state are kept read-only; their
+            # source boundaries and summaries are not reinterpreted here.
+            return None
     except Exception:
         # No trusted, exactly ordered sources: do not create a checkpoint.
         return None

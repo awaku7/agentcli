@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import replace
 from typing import Any, Sequence
+from .compaction_record import is_supported_record_payload
 from .context_retrieval import compaction_checkpoint_record, retrieve_candidates
 from .active_context import (
     ActiveContext,
@@ -320,7 +321,7 @@ class ContextManager:
         if checkpoint is None or checkpoint.get("session_id") != session_id:
             return []
         record = checkpoint.get("record")
-        if not isinstance(record, dict):
+        if not isinstance(record, dict) or not is_supported_record_payload(record):
             return []
         try:
             source_start = int(record["source_start_seq"])

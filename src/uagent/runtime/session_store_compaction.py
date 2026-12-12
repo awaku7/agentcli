@@ -6,9 +6,12 @@ from typing import Any
 import json
 import sqlite3
 
+from .compaction_record import SCHEMA_VERSION
 from .compaction_record import CompactionRecord
 from .compaction_record import CompactionValidationError
+from .compaction_reducer import STATE_KEY
 from .compaction_reducer import CompactionReductionError
+from .compaction_reducer import is_supported_state
 from .compaction_reducer import reduce_compaction_record
 from .session_store_common import (
     SessionComparisonUnavailable,
@@ -26,6 +29,43 @@ class _CompactionRecordMixin:
 
     Mixed into ``SessionStore``; relies on its connection, lock and
     ``_execute``/``_require_session`` helpers."""
+
+    def _unsupported_compaction_schema_unlocked(self, session_id: str) -> str | None:
+        row = self._execute(
+            "SELECT schema_version FROM checkpoints "
+            "WHERE session_id = ? AND schema_version != ? LIMIT 1",
+            (session_id, SCHEMA_VERSION),
+        ).fetchone()
+        if row is not None:
+            return (
+                f"unsupported CompactionRecord schema_version: {row['schema_version']}"
+            )
+        state_row = self._execute(
+            "SELECT state_json FROM agent_states WHERE session_id = ?",
+            (session_id,),
+        ).fetchone()
+        if state_row is not None:
+            try:
+                state = json.loads(state_row["state_json"])
+            except (TypeError, ValueError):
+                return "stored AgentState is invalid JSON"
+            if isinstance(state, dict) and STATE_KEY in state:
+                if not is_supported_state(state[STATE_KEY]):
+                    return "unsupported structured AgentState schema"
+        return None
+
+    @_db_locked
+    def unsupported_compaction_schema(self, session_id: str) -> str | None:
+        """Explain why this session's structured compaction data is unreadable.
+
+        Returns ``None`` when every checkpoint and the structured AgentState
+        namespace use this release's schemas. Otherwise the session holds
+        data written by another (e.g. newer) release: it stays stored
+        verbatim and read-only, and structured compaction is disabled for
+        the session rather than overwriting or reinterpreting that data.
+        """
+        self._require_session(session_id)
+        return self._unsupported_compaction_schema_unlocked(session_id)
 
     @_db_locked
     def get_compaction_record(self, operation_id: str) -> dict[str, Any] | None:
@@ -112,6 +152,15 @@ class _CompactionRecordMixin:
         try:
             self._connection.execute("BEGIN IMMEDIATE")
             self._require_session(record.session_id)
+            # Data from another schema cannot be round-tripped by this
+            # release; refuse to build on top of it instead of overwriting it.
+            unsupported = self._unsupported_compaction_schema_unlocked(
+                record.session_id
+            )
+            if unsupported is not None:
+                raise SessionStoreError(
+                    f"structured compaction is disabled for this session: {unsupported}"
+                )
 
             committed_record = record
             if record.application_status == "applied":

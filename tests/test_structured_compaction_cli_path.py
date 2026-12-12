@@ -641,3 +641,35 @@ def test_repeated_tool_windows_keep_distinct_checkpoint_sources(tmp_path):
         records = store.list_compaction_records(session.session_id)
         assert len(records) == 2
         assert records[0]["source_start_seq"] > records[1]["source_end_seq"]
+
+
+def test_projection_skips_session_holding_newer_schema(tmp_path, monkeypatch):
+    # A checkpoint written by a newer release is kept read-only: its source
+    # boundary must not be used to cut the live history.
+    monkeypatch.setenv("UAGENT_STRUCTURED_COMPACTION", "1")
+    with SessionStore(tmp_path / "session.sqlite3") as store:
+        session_id = store.create_session(project="demo", entry_point="cli").session_id
+        _seed_one_checkpoint(store, session_id)
+        latest = {"role": "user", "content": "latest"}
+        store.append_message(session_id, "user", latest["content"], payload=latest)
+        messages = [
+            {"role": "system", "content": "instructions"},
+            {"role": "user", "content": "Task A uses Python 3.14"},
+            latest,
+        ]
+        client = SimpleNamespace(
+            chat=SimpleNamespace(
+                completions=SimpleNamespace(
+                    create=lambda **_: pytest.fail("model must not be called")
+                )
+            )
+        )
+        assert _options(store, session_id, messages, client) is not None
+
+        store._execute(
+            "UPDATE checkpoints SET schema_version = 2 WHERE session_id = ?",
+            (session_id,),
+        )
+        store._connection.commit()
+
+        assert _options(store, session_id, messages, client) is None

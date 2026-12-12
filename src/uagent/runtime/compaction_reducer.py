@@ -18,6 +18,18 @@ STATE_KEY = "structured_compaction"
 STATE_SCHEMA_VERSION = 1
 
 
+def is_supported_state(structured: Any) -> bool:
+    """Whether a structured AgentState namespace has this reader's schema.
+
+    An unsupported namespace (e.g. written by a newer release) is preserved
+    as-is: it is neither projected into model context nor reduced into.
+    """
+    if not isinstance(structured, dict):
+        return False
+    version = structured.get("schema_version")
+    return type(version) is int and version == STATE_SCHEMA_VERSION
+
+
 class CompactionReductionError(ValueError):
     """Raised when a validated record cannot safely update current state."""
 
@@ -388,5 +400,7 @@ def reduce_compaction_record(
 __all__ = [
     "CompactionReductionError",
     "STATE_KEY",
+    "STATE_SCHEMA_VERSION",
+    "is_supported_state",
     "reduce_compaction_record",
 ]

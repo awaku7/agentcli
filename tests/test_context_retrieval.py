@@ -138,6 +138,7 @@ def test_retrieve_candidates_deduplicates_persisted_item_ids_before_limiting():
 
 def _checkpoint(record_extra):
     record = {
+        "schema_version": 1,
         "record_id": "rec-1",
         "operation_id": "op-1",
         "application_status": "applied",
@@ -247,6 +248,7 @@ def test_checkpoint_record_uses_agent_state_for_later_supersession():
     )
     agent_state = {
         "structured_compaction": {
+            "schema_version": 1,
             "goal_delta_assignments": {"op-1:d1": "g-new"},
             "goals": {
                 "g-new": {
@@ -300,7 +302,8 @@ def test_checkpoint_record_falls_back_to_record_status_for_unknown_items():
     )
 
     content = compaction_checkpoint_record(
-        checkpoint, agent_state={"structured_compaction": {"goals": {}}}
+        checkpoint,
+        agent_state={"structured_compaction": {"schema_version": 1, "goals": {}}},
     )["content"]
 
     assert "Decision: Unknown to state" in content
