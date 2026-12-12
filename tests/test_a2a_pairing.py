@@ -357,7 +357,7 @@ def _run_server_main(monkeypatch, capsys, *, port: str) -> tuple[str, list]:
     monkeypatch.setattr(
         server,
         "build_app",
-        lambda *, recover_tasks, sandbox_required: object(),
+        lambda *, recover_tasks, sandbox_required, tck_scenarios_enabled: object(),
     )
     monkeypatch.setattr(server.uvicorn, "run", lambda *a, **k: None)
     monkeypatch.setattr(server, "pairing_gate", lambda: PairingGate("12345678"))
