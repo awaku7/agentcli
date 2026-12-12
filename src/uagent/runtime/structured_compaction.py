@@ -14,6 +14,11 @@ from typing import Any, Callable, Mapping, Sequence
 
 from .compaction_record import (
     FACT_BASES,
+    CompactionValidationError,
+    ConstraintRecord,
+    FactRecord,
+    GoalDelta,
+    ProvenancedNarrativeItem,
     SCHEMA_VERSION,
     VISIBLE_LIFECYCLE_STATUSES,
     CompactionRecord,
@@ -243,10 +248,13 @@ def _generation_messages(
         "down, record it in rejected_options with the reason given. Write a next "
         "action as a hypothesis, not a command: text is the step, premise what "
         "it assumes still holds, check where to confirm it has not already been "
-        "done. When a person states a decision or limit in their own words, add "
-        "quote with the exact words (keep scope words such as 'this time' or "
-        "'for now'), who said it (speaker) and to whom (addressee), for example "
-        "user or assistant. Set is_example true on a fact that was given only "
+        "done. Only decisions take a quote: when a person states a decision in "
+        "their own words, add quote with the exact words (keep scope words such "
+        "as 'this time' or 'for now'), who said it (speaker) and to whom "
+        "(addressee), for example user or assistant. Constraints, facts and "
+        "observations never take a quote; for a limit recorded as a constraint, "
+        "keep its scope words in the constraint text or its caveats. "
+        "Set is_example true on a fact that was given only "
         "as an illustration; it is not a template to copy. Never copy secret "
         "values such as passwords, API keys, tokens or private keys: record only "
         "where the secret is kept and how to retrieve it. "
@@ -528,7 +536,32 @@ def _extract_and_validate(
     )
     if not any(semantic[field] for field in _SEMANTIC_FIELDS):
         raise StructuredCompactionError("no_supported_content")
+    _validate_semantic_schema(semantic)
     return semantic
+
+
+def _validate_semantic_schema(semantic: Mapping[str, Any]) -> None:
+    """Decode the extracted items now, so schema errors reach the repair round.
+
+    The full record is built only after generation and repair; a field the
+    schema does not accept (for example a quote on a constraint) would
+    otherwise discard the whole result without a chance to repair it.
+    """
+    decoders: dict[str, Callable[[Any], Any]] = {
+        "goal_deltas": GoalDelta.from_dict,
+        "shared_constraints": ConstraintRecord.from_dict,
+        "shared_facts": FactRecord.from_dict,
+        "critical_context": FactRecord.from_dict,
+        "narrative_continuation": ProvenancedNarrativeItem.from_dict,
+    }
+    for field, decode in decoders.items():
+        for index, item in enumerate(semantic.get(field) or ()):
+            try:
+                decode(item)
+            except CompactionValidationError as exc:
+                raise StructuredCompactionError(
+                    f"schema_invalid: {field}[{index}]: {exc}"
+                ) from exc
 
 
 def _source_window_id(session_id: str, window: _SourceWindow) -> str:

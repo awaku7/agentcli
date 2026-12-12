@@ -290,3 +290,48 @@ def test_generation_keeps_proposal_fields_and_masks_secrets(tmp_path):
         assert "(caveat: this time)" in outcome.summary
         assert "Use Postgres" not in outcome.summary
         assert "1 turned down" in outcome.summary
+
+
+def test_schema_error_in_extracted_items_goes_through_repair(tmp_path):
+    # A quote on a constraint is not in the schema. The error must reach the
+    # repair round instead of discarding the whole result after it.
+    text = "Do not deploy this time"
+    with SessionStore(tmp_path / "s.sqlite3") as store:
+        session_id, ref = _seed(store, text)
+        prompts = []
+
+        def generate(prompt):
+            prompts.append(prompt)
+            constraint = {
+                "constraint_id": "x",
+                "constraint": "Do not deploy this time",
+                "source_refs": [ref],
+            }
+            if len(prompts) == 1:
+                constraint["quote"] = {"text": text, "source_refs": [ref]}
+            return json.dumps(
+                {
+                    "goal_deltas": [],
+                    "shared_constraints": [constraint],
+                    "shared_facts": [],
+                    "critical_context": [],
+                    "narrative_continuation": [],
+                }
+            )
+
+        outcome = attempt_structured_compaction(
+            store=store,
+            session_id=session_id,
+            source_messages=store.list_messages(session_id),
+            provider="openai",
+            model="test-model",
+            locale="en",
+            generate_text=generate,
+        )
+
+        assert outcome.status == "applied", outcome.reason
+        assert len(prompts) == 2
+        assert "schema_invalid: shared_constraints[0]" in prompts[1][1]["content"]
+        assert "quote" in prompts[1][1]["content"]
+        assert "Only decisions take a quote" in prompts[0][0]["content"]
+        assert "- Do not deploy this time" in outcome.summary
