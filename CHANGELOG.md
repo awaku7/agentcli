@@ -4,6 +4,20 @@
 
 ### Changed
 
+## [0.8.19] - 2026-12-13
+
+### Changed
+
+- Structured compaction: improve validation and repair diagnostics, including rejected-field details and reporting of booking-decision representations in the model matrix.
+
+### Fixed
+
+- Structured compaction: recognize JSON objects embedded in prose or fences; report decoder locations for invalid JSON; clarify fact, decision-status, quote, and source-reference requirements; and avoid unnecessary repair rounds.
+- Structured compaction: raise the response budget to 32k tokens (still bounded by the model limit), accept string-valued caveat/revisit phrases, and infer missing delta source references from cited items.
+- History compaction: keep summarizer reasoning hidden across providers and host interfaces.
+- Interrupt handling: stop adding a synthetic “Stop” user message while retaining provider request/cache cleanup.
+- MCP: consistently report cancellation already present at operation entry as cancelled rather than stale.
+
 ## [0.8.18] - 2026-12-13
 
 ### Fixed
