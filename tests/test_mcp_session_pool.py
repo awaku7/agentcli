@@ -139,6 +139,24 @@ class _RecoveringMCPClient:
         return {"name": name, "arguments": arguments, "instance": self.instance}
 
 
+def test_http_session_pool_already_cancelled_is_cancelled_not_stale(monkeypatch):
+    # Cancellation visible on entry must report Cancelled even when the
+    # worker finishes before the first poll (previously this raced into
+    # MCPSessionStale and flaked main CI).
+    monkeypatch.setattr(session_pool, "MCPClient", _SlowMCPClient)
+    pool = session_pool.MCPHTTPSessionPool()
+    try:
+        with pytest.raises(session_pool.MCPSessionCancelled):
+            pool.list_tools(
+                url="http://already-cancelled.example.test/mcp",
+                headers={},
+                protocol_mode="auto",
+                is_cancelled=lambda: True,
+            )
+    finally:
+        pool.close()
+
+
 def test_http_session_pool_discards_cancelled_session_before_next_round(
     monkeypatch,
 ):

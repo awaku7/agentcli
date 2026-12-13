@@ -116,6 +116,12 @@ class MCPHTTPSessionPool:
     ) -> Any:
         initial_generation = self._generation_value(request_generation)
         try:
+            # Already cancelled on entry is a cancellation, not a stale
+            # response, even if the worker finished before we first look.
+            if callable(is_cancelled) and is_cancelled():
+                future.cancel()
+                self._discard_entry_sync(key)
+                raise MCPSessionCancelled()
             while not future.done():
                 if callable(is_cancelled) and is_cancelled():
                     future.cancel()
