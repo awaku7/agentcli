@@ -85,7 +85,10 @@ _GEMINI_AUDIO = NativeInput(media_types=frozenset({"audio/*"}), max_bytes=10_000
 # The request limit is platform-dependent (128 MB on the first-party API)
 # and applies to the whole request, so one file is capped well below it
 # (24 MiB, about 32 MB as base64); the page limit is 600, or 100 below a
-# 1M-token context, so the lower one is used for every model.
+# 1M-token context.  ``max_pages`` is the default for every model: each
+# page costs text and image tokens, so 100 keeps a PDF from filling the
+# context.  UAGENT_ATTACHMENT_NATIVE_MAX_PAGES raises it up to the model's
+# own limit (llmcapa ``document.max_pages``); see :func:`pdf_page_limit`.
 _CLAUDE_PDF = NativeInput(
     media_types=frozenset({"application/pdf"}),
     max_bytes=24 * 1024 * 1024,
@@ -195,31 +198,90 @@ def request_pdf_allowance(
     return allowed
 
 
-def request_pdf_budget(provider: str) -> tuple[int, int] | None:
+def _model_max_pages(model: Any, provider: str) -> int | None:
+    """llmcapa's PDF page limit for the model (``document.max_pages``)."""
+    try:
+        from . import llmcapa_util
+
+        mid = (model or "").strip() or llmcapa_util.current_model(provider)
+        cap = llmcapa_util.get_capability(mid, provider) if mid else None
+        limit = getattr(getattr(cap, "document", None), "max_pages", None)
+    except Exception:
+        return None
+    return limit if isinstance(limit, int) and limit > 0 else None
+
+
+def pdf_page_limit(
+    provider: str,
+    model: Any = None,
+    *,
+    settings: AttachmentSettings | None = None,
+    table: Mapping[str, Mapping[str, NativeInput]] | None = None,
+) -> int:
+    """PDF pages one request may carry natively to ``provider`` (0 = no limit).
+
+    Without ``UAGENT_ATTACHMENT_NATIVE_MAX_PAGES`` it is the adapter's
+    default (``NativeInput.max_pages``: Claude 100, Gemini 1000, OpenAI
+    none).  With it, the setting applies, but never above the model's own
+    limit: llmcapa's ``document.max_pages`` when known (Claude: 600 with
+    a 1M-token context, else 100), else the adapter's default.  One file
+    and the request-wide budget use the same value.
+    """
+    settings = settings or attachment_settings()
+    prov = (provider or "").strip().lower()
+    adapters = ADAPTER_NATIVE_INPUTS if table is None else table
+    entry = (adapters.get(prov) or {}).get(KIND_DOCUMENT)
+    adapter_default = entry.max_pages if entry is not None else 0
+    wanted = settings.native_max_pages
+    if not wanted:
+        return adapter_default
+    ceiling = _model_max_pages(model, prov) or adapter_default
+    return min(wanted, ceiling) if ceiling else wanted
+
+
+# Page budget used when a provider has no page limit at all.
+_UNLIMITED_PAGES = 1_000_000
+
+
+def request_pdf_budget(provider: str, model: Any = None) -> tuple[int, int] | None:
     """(page budget, byte budget) the provider's adapter applies to the
     natively routed PDFs of one request, or None when it sends none.
 
-    The values stay with each adapter; this only looks them up, so a
-    report of what was delivered (see ``agui_attachments.delivery_report``)
-    applies the same request-wide limit the adapter does.
+    The byte budgets stay with each adapter; this looks them up, and the
+    page budget is :func:`pdf_page_limit`, so a report of what was
+    delivered (see ``agui_attachments.delivery_report``) applies the same
+    request-wide limit the adapter does.
     """
     prov = (provider or "").strip().lower()
     try:
         if prov == "claude":
             from .providers import llm_claude as adapter
 
-            return adapter._REQUEST_PDF_PAGE_BUDGET, adapter._REQUEST_PDF_BYTE_BUDGET
-        if prov == "gemini":
+            byte_budget = adapter._REQUEST_PDF_BYTE_BUDGET
+        elif prov == "gemini":
             from .providers import llm_gemini as adapter
 
-            return adapter._REQUEST_PDF_PAGE_BUDGET, adapter._REQUEST_PDF_BYTE_BUDGET
-        if prov == "openai":
+            byte_budget = adapter._REQUEST_PDF_BYTE_BUDGET
+        elif prov == "openai":
             from .runtime import provider_context as adapter
 
-            return adapter._FILE_PART_PAGE_BUDGET, adapter._FILE_PART_BYTE_BUDGET
+            byte_budget = adapter._FILE_PART_BYTE_BUDGET
+        else:
+            return None
+        pages = pdf_page_limit(prov, model) or _UNLIMITED_PAGES
     except Exception:
         return None
-    return None
+    return pages, byte_budget
+
+
+def request_pdf_allowance_for(
+    messages: list[dict[str, Any]], provider: str, model: Any = None
+) -> set[int]:
+    """:func:`request_pdf_allowance` with the provider's own budgets."""
+    budget = request_pdf_budget(provider, model)
+    if budget is None:
+        return set()
+    return request_pdf_allowance(messages, page_budget=budget[0], byte_budget=budget[1])
 
 
 def media_kind(media_type: str) -> str:
@@ -311,8 +373,10 @@ def route_attachment(
         return PATH
     if needs_page_count(mt) and page_count is None:
         return PATH
-    if entry.max_pages and page_count is not None and page_count > entry.max_pages:
-        return PATH
+    if needs_page_count(mt) and page_count is not None:
+        limit = pdf_page_limit(prov, model, settings=settings, table=adapters)
+        if limit and page_count > limit:
+            return PATH
     if _model_supports(kind, mt, size, model, prov) is not True:
         return PATH
     return NATIVE

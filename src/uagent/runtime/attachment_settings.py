@@ -17,6 +17,11 @@ never disables a limit.
   never does, so every attachment is given by path only.
 - ``native_max_bytes``: an optional per-file ceiling for native
   delivery (0 = none); a larger file is given by path only.
+- ``native_max_pages``: the PDF pages one request may carry natively
+  (0 = each adapter's default: Claude 100, Gemini 1000, OpenAI none).
+  A value raises or lowers that, but never above the model's own limit
+  (llmcapa's ``document.max_pages``, e.g. 600 for Claude models with a
+  1M-token context); see ``attachment_routing.pdf_page_limit``.
 - ``transcribe_max_bytes``: the largest workspace file the host
   transcribes for a sandboxed turn (runtime/sandbox_host_broker.py).
 """
@@ -35,6 +40,7 @@ ENV_MAX_TOTAL_BYTES = "UAGENT_ATTACHMENT_MAX_TOTAL_BYTES"
 ENV_INLINE_MAX_CHARS = "UAGENT_ATTACHMENT_INLINE_MAX_CHARS"
 ENV_NATIVE = "UAGENT_ATTACHMENT_NATIVE"
 ENV_NATIVE_MAX_BYTES = "UAGENT_ATTACHMENT_NATIVE_MAX_BYTES"
+ENV_NATIVE_MAX_PAGES = "UAGENT_ATTACHMENT_NATIVE_MAX_PAGES"
 ENV_TRANSCRIBE_MAX_BYTES = "UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES"
 
 DEFAULT_MAX_COUNT = 8
@@ -42,6 +48,7 @@ DEFAULT_MAX_TOTAL_BYTES = 10 * 1024 * 1024
 DEFAULT_INLINE_MAX_CHARS = 100_000
 DEFAULT_NATIVE = "auto"
 DEFAULT_NATIVE_MAX_BYTES = 0
+DEFAULT_NATIVE_MAX_PAGES = 0
 DEFAULT_TRANSCRIBE_MAX_BYTES = 25 * 1024 * 1024
 
 NATIVE_MODES = ("auto", "off")
@@ -52,6 +59,7 @@ _MAX_COUNT_RANGE = (1, 256)
 _MAX_TOTAL_BYTES_RANGE = (1, 1024 * 1024 * 1024)
 _INLINE_MAX_CHARS_RANGE = (0, 10_000_000)
 _NATIVE_MAX_BYTES_RANGE = (0, 1024 * 1024 * 1024)
+_NATIVE_MAX_PAGES_RANGE = (0, 100_000)
 _TRANSCRIBE_MAX_BYTES_RANGE = (1, 1024 * 1024 * 1024)
 
 
@@ -62,6 +70,7 @@ class AttachmentSettings:
     inline_max_chars: int = DEFAULT_INLINE_MAX_CHARS
     native: str = DEFAULT_NATIVE
     native_max_bytes: int = DEFAULT_NATIVE_MAX_BYTES
+    native_max_pages: int = DEFAULT_NATIVE_MAX_PAGES
     transcribe_max_bytes: int = DEFAULT_TRANSCRIBE_MAX_BYTES
 
 
@@ -116,6 +125,9 @@ def attachment_settings() -> AttachmentSettings:
         native=native,
         native_max_bytes=_env_int(
             ENV_NATIVE_MAX_BYTES, DEFAULT_NATIVE_MAX_BYTES, _NATIVE_MAX_BYTES_RANGE
+        ),
+        native_max_pages=_env_int(
+            ENV_NATIVE_MAX_PAGES, DEFAULT_NATIVE_MAX_PAGES, _NATIVE_MAX_PAGES_RANGE
         ),
         transcribe_max_bytes=_env_int(
             ENV_TRANSCRIBE_MAX_BYTES,
@@ -197,6 +209,18 @@ def add_attachment_arguments(parser: argparse.ArgumentParser) -> None:
         ),
     )
     parser.add_argument(
+        "--attachment-native-max-pages",
+        dest="attachment_native_max_pages",
+        type=_bounded_int(_NATIVE_MAX_PAGES_RANGE),
+        default=None,
+        help=_(
+            "PDF pages one request may send in the model's own input form "
+            "(default: 0, each provider's default: Claude 100, Gemini 1000). "
+            "Never above the model's own limit. Overrides "
+            "UAGENT_ATTACHMENT_NATIVE_MAX_PAGES."
+        ),
+    )
+    parser.add_argument(
         "--attachment-transcribe-max-bytes",
         dest="attachment_transcribe_max_bytes",
         type=_bounded_int(_TRANSCRIBE_MAX_BYTES_RANGE),
@@ -215,6 +239,7 @@ _ARG_TO_ENV = {
     "attachment_inline_max_chars": ENV_INLINE_MAX_CHARS,
     "attachment_native": ENV_NATIVE,
     "attachment_native_max_bytes": ENV_NATIVE_MAX_BYTES,
+    "attachment_native_max_pages": ENV_NATIVE_MAX_PAGES,
 }
 
 

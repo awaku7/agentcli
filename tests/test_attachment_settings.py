@@ -14,6 +14,7 @@ _ENVS = (
     st.ENV_INLINE_MAX_CHARS,
     st.ENV_NATIVE,
     st.ENV_NATIVE_MAX_BYTES,
+    st.ENV_NATIVE_MAX_PAGES,
     st.ENV_TRANSCRIBE_MAX_BYTES,
 )
 
@@ -37,6 +38,7 @@ def test_defaults_match_the_previous_constants():
         inline_max_chars=100_000,
         native="auto",
         native_max_bytes=0,
+        native_max_pages=0,
     )
 
 
@@ -46,6 +48,7 @@ def test_environment_values_are_read(monkeypatch):
     monkeypatch.setenv(st.ENV_INLINE_MAX_CHARS, "0")
     monkeypatch.setenv(st.ENV_NATIVE, "OFF")
     monkeypatch.setenv(st.ENV_NATIVE_MAX_BYTES, "500")
+    monkeypatch.setenv(st.ENV_NATIVE_MAX_PAGES, "600")
 
     assert st.attachment_settings() == st.AttachmentSettings(
         max_count=3,
@@ -53,6 +56,7 @@ def test_environment_values_are_read(monkeypatch):
         inline_max_chars=0,
         native="off",
         native_max_bytes=500,
+        native_max_pages=600,
     )
 
 
@@ -65,6 +69,8 @@ def test_environment_values_are_read(monkeypatch):
         (st.ENV_INLINE_MAX_CHARS, "x"),
         (st.ENV_NATIVE, "sometimes"),
         (st.ENV_NATIVE_MAX_BYTES, str(2 * 1024 * 1024 * 1024)),
+        (st.ENV_NATIVE_MAX_PAGES, "-1"),
+        (st.ENV_NATIVE_MAX_PAGES, "lots"),
     ],
 )
 def test_an_invalid_environment_value_falls_back_to_the_default(
@@ -95,6 +101,8 @@ def test_options_override_the_environment(monkeypatch):
             "off",
             "--attachment-native-max-bytes",
             "100",
+            "--attachment-native-max-pages",
+            "300",
         ]
     )
 
@@ -106,6 +114,7 @@ def test_options_override_the_environment(monkeypatch):
         inline_max_chars=10,
         native="off",
         native_max_bytes=100,
+        native_max_pages=300,
     )
 
 

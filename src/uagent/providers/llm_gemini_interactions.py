@@ -179,12 +179,15 @@ def _build_interaction_input(
     messages: list[dict[str, Any]],
     *,
     exclude_management_tool_history: bool = False,
+    model_name: str = "",
 ) -> tuple[list[dict[str, Any]], str | None]:
     steps: list[dict[str, Any]] = []
     system_parts: list[str] = []
     from .llm_gemini import _request_pdf_allowance
 
-    pdf_allowed = _request_pdf_allowance([m for m in messages if isinstance(m, dict)])
+    pdf_allowed = _request_pdf_allowance(
+        [m for m in messages if isinstance(m, dict)], model_name
+    )
     for message in messages:
         if not isinstance(message, dict):
             continue
@@ -661,6 +664,7 @@ def gemini_interactions_chat_with_tools(
     input_steps, system_instruction = _build_interaction_input(
         messages,
         exclude_management_tool_history=use_tool_retrieval,
+        model_name=model_name,
     )
     tools_list, initial_discovery = _build_interaction_tools(
         core=core,

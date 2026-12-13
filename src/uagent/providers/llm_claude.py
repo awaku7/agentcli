@@ -744,11 +744,12 @@ def _claude_rejects_sampling_params(model_name: str) -> bool:
 
 
 # Claude's PDF limits apply to the whole request (docs: PDF support,
-# "Both limits are on the entire request payload"): at most 100 pages
-# below a 1M-token context, and a platform-dependent request size.
-# attachment_routing caps one file at the same values; across the
-# conversation the adapter keeps the newest PDFs within them.
-_REQUEST_PDF_PAGE_BUDGET = 100
+# "Both limits are on the entire request payload"): at most 600 pages
+# (100 below a 1M-token context), and a platform-dependent request size.
+# The page budget is attachment_routing.pdf_page_limit (100 unless
+# UAGENT_ATTACHMENT_NATIVE_MAX_PAGES raises it up to the model's limit),
+# the same value that caps one file; across the conversation the adapter
+# keeps the newest PDFs within the budgets.
 _REQUEST_PDF_BYTE_BUDGET = 24 * 1024 * 1024
 
 
@@ -758,15 +759,13 @@ def _pdf_attachment_data(att: Any) -> tuple[str, int] | None:
     return pdf_attachment_data(att)
 
 
-def _request_pdf_allowance(messages: list[dict[str, Any]]) -> set[int]:
+def _request_pdf_allowance(
+    messages: list[dict[str, Any]], model_name: str = ""
+) -> set[int]:
     """ids of the PDF attachments that fit this request's budgets."""
-    from ..attachment_routing import request_pdf_allowance
+    from ..attachment_routing import request_pdf_allowance_for
 
-    return request_pdf_allowance(
-        messages,
-        page_budget=_REQUEST_PDF_PAGE_BUDGET,
-        byte_budget=_REQUEST_PDF_BYTE_BUDGET,
-    )
+    return request_pdf_allowance_for(messages, "claude", model_name)
 
 
 def _attachment_document_blocks(
@@ -870,7 +869,7 @@ def claude_chat_with_tools(
 
     anthropic_messages: list[dict[str, Any]] = []
     system_content = ""
-    pdf_allowed = _request_pdf_allowance(messages)
+    pdf_allowed = _request_pdf_allowance(messages, model_name)
 
     # OpenAI 形式のメッセージ履歴を Anthropic 形式に変換
     # - System は system パラメータへ

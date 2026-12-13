@@ -432,21 +432,20 @@ def _normalize_gemini_content_turns(
 
 # Gemini API PDF limits for the whole request (docs: Document
 # understanding, "up to 1000 pages in a single request"; inline data is
-# 100 MB per request).  attachment_routing caps one file below these;
-# across the conversation the newest PDFs are kept within them.
-_REQUEST_PDF_PAGE_BUDGET = 1000
+# 100 MB per request).  The page budget is attachment_routing.pdf_page_limit
+# (1000 unless UAGENT_ATTACHMENT_NATIVE_MAX_PAGES lowers it), the same
+# value that caps one file; across the conversation the newest PDFs are
+# kept within the budgets.
 _REQUEST_PDF_BYTE_BUDGET = 48 * 1024 * 1024
 
 
-def _request_pdf_allowance(messages: list[dict[str, Any]]) -> set[int]:
+def _request_pdf_allowance(
+    messages: list[dict[str, Any]], model_name: str = ""
+) -> set[int]:
     """ids of the PDF attachments that fit this request's budgets."""
-    from ..attachment_routing import request_pdf_allowance
+    from ..attachment_routing import request_pdf_allowance_for
 
-    return request_pdf_allowance(
-        messages,
-        page_budget=_REQUEST_PDF_PAGE_BUDGET,
-        byte_budget=_REQUEST_PDF_BYTE_BUDGET,
-    )
+    return request_pdf_allowance_for(messages, "gemini", model_name)
 
 
 def _attachment_to_gemini_part(
@@ -1095,7 +1094,7 @@ def gemini_chat_with_tools(
         else:
             print(delta_text, end="", flush=True)
 
-    pdf_allowed = _request_pdf_allowance(messages)
+    pdf_allowed = _request_pdf_allowance(messages, model_name)
 
     for m in messages:
         if not isinstance(m, dict):
