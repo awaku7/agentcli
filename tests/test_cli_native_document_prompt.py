@@ -114,3 +114,22 @@ def test_extract_file_paths_reads_quoted_and_bare_paths(tmp_path):
 
     assert extract_file_paths(text) == [str(spaced), str(plain)]
     assert extract_file_paths("") == []
+
+
+def test_apostrophes_in_words_are_not_quotes(tmp_path):
+    # "don't ... what's" used to read as one quoted span hiding the path.
+    path = tmp_path / "report.pdf"
+    path.write_bytes(b"x")
+
+    text = f"I don't understand {path}, can you explain what's in it?"
+
+    assert extract_file_paths(text) == [str(path)]
+
+
+def test_paths_in_brackets_and_single_quotes(tmp_path):
+    spaced = tmp_path / "my report.pdf"
+    spaced.write_bytes(b"x")
+    plain = tmp_path / "data.pdf"
+    plain.write_bytes(b"x")
+
+    assert extract_file_paths(f"see '{spaced}' ({plain})") == [str(spaced), str(plain)]

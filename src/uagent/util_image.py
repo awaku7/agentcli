@@ -110,7 +110,13 @@ def extract_video_paths(text: str) -> list[str]:
     return paths
 
 
-_QUOTED_OR_BARE_PATH_RE = re.compile(r"\"([^\"]+)\"|'([^']+)'|([^\s\"'<>]+)")
+# A quoted path opens at a token boundary and closes before one, so the
+# apostrophe in "don't" or "what's" is never taken for a quote.
+_QUOTED_OR_BARE_PATH_RE = re.compile(
+    r"(?:(?<![^\s(\[])\"([^\"]+)\"(?=$|[\s,.;:)\]])"
+    r"|(?<![^\s(\[])'([^']+)'(?=$|[\s,.;:)\]])"
+    r"|([^\s\"'<>]+))"
+)
 
 
 def extract_file_paths(text: str) -> list[str]:
@@ -125,7 +131,7 @@ def extract_file_paths(text: str) -> list[str]:
     paths: list[str] = []
     for match in _QUOTED_OR_BARE_PATH_RE.finditer(text):
         token = next(group for group in match.groups() if group is not None)
-        candidate = token.rstrip(",.;:)]}>").strip()
+        candidate = token.rstrip(",.;:)]}>").lstrip("([{<").strip()
         if not candidate:
             continue
         expanded = os.path.abspath(os.path.expandvars(os.path.expanduser(candidate)))
