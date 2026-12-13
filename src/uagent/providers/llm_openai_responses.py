@@ -380,6 +380,11 @@ def build_responses_request(
     input_msgs: list[dict[str, Any]] = []
     _latest_user: Optional[dict[str, Any]] = None
     _latest_user_index: int = -1
+    _last_assistant_index: int = -1
+    # previous_response_id mode: every user message after the previous
+    # response is new input (a ``:skills`` activation adds the skill's
+    # instructions and then the run prompt as two user messages).
+    _new_users: list[dict[str, Any]] = []
     _last_tool_call_assistant_index: int = -1
     _pending_call_ids: set[str] = set()
 
@@ -391,6 +396,7 @@ def build_responses_request(
         if _role == "user":
             _latest_user_index = _idx
         elif _role == "assistant":
+            _last_assistant_index = _idx
             _tcs = _msg.get("tool_calls")
             if isinstance(_tcs, list) and _tcs:
                 _last_tool_call_assistant_index = _idx
@@ -440,6 +446,8 @@ def build_responses_request(
                                 del _latest_user[_k]
                             except Exception:
                                 pass
+                    if _last_assistant_index >= 0 and _idx > _last_assistant_index:
+                        _new_users.append(_latest_user)
             continue
 
         # -- Full history mode --
@@ -749,14 +757,17 @@ def build_responses_request(
         input_msgs.append({"role": role, "content": normalized_content})
 
     if previous_response_id is not None and _latest_user is not None:
-        _latest_user["content"] = normalize_content_items(
-            _latest_user.get("content"), role="user"
-        )
-        for _k in ("attachments", "saved_path", "saved_files"):
-            _latest_user.pop(_k, None)
-        # The continuation request also accepts only the canonical user item;
-        # discard any metadata copied from restored session history.
-        input_msgs.append({"role": "user", "content": _latest_user["content"]})
+        # Every user message since the previous response, in order; with
+        # no assistant message to anchor that, only the latest one.
+        for _user in _new_users or [_latest_user]:
+            _user["content"] = normalize_content_items(
+                _user.get("content"), role="user"
+            )
+            for _k in ("attachments", "saved_path", "saved_files"):
+                _user.pop(_k, None)
+            # The continuation request also accepts only the canonical user
+            # item; discard any metadata copied from restored session history.
+            input_msgs.append({"role": "user", "content": _user["content"]})
 
     instructions_str: Optional[str] = None
     if instructions_list:
