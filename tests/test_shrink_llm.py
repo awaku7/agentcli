@@ -1228,3 +1228,36 @@ def test_compress_responses_api_accepts_mapping_shaped_response():
     summaries = [message for message in out if lmh._is_history_summary_message(message)]
     assert len(summaries) == 1
     assert "MAPPING_SUMMARY" in summaries[0]["content"]
+
+
+def test_compaction_hides_the_summarizer_reasoning(monkeypatch):
+    # Compaction is background work: Gemini's thoughts used to appear on
+    # screen during it, while the OpenAI paths show none.
+    from uagent import reasoning_display
+    from uagent.providers import llm_gemini
+
+    monkeypatch.setattr(reasoning_display, "get_display_reasoning", lambda: True)
+    shown: list[str] = []
+
+    def fake_gemini(**kwargs):
+        reasoning_display.show_reasoning(
+            "THINKING", provider="Gemini", is_first=True, print_fn=shown.append
+        )
+        return "GEMINI_SUMMARY", [], {}
+
+    monkeypatch.setattr(llm_gemini, "gemini_chat_with_tools", fake_gemini)
+    monkeypatch.setenv("UAGENT_PROVIDER", "gemini")
+    monkeypatch.setattr(
+        "uagent.providers.util_providers.detect_provider", lambda: "gemini"
+    )
+
+    out = core.compress_history_with_llm(
+        client=SimpleNamespace(),
+        depname="gemini-test",
+        messages=_make_dialog(3),
+        keep_last=2,
+        use_responses_api=False,
+    )
+
+    assert shown == []
+    assert any("GEMINI_SUMMARY" in str(m.get("content")) for m in out)

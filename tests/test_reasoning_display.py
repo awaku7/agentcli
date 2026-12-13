@@ -76,3 +76,14 @@ def test_reasoning_ansi_respects_no_color(monkeypatch) -> None:
     monkeypatch.setenv("NO_COLOR", "")
 
     assert reasoning_display._reasoning_ansi_enabled() is False
+
+
+def test_reasoning_hidden_suppresses_every_display(monkeypatch) -> None:
+    monkeypatch.setattr(reasoning_display, "get_display_reasoning", lambda: True)
+    output: list[str] = []
+
+    with reasoning_display.reasoning_hidden():
+        reasoning_display.show_reasoning("hidden", print_fn=output.append)
+    reasoning_display.show_reasoning("shown", print_fn=output.append)
+
+    assert output == ["shown"]
