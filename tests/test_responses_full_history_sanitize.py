@@ -180,3 +180,47 @@ def test_vllm_stateless_full_history_keeps_tool_result() -> None:
     assert "東京: 晴れ、最高 31℃" in serialized
     assert "Tool 'get_weather_wttr' returned result" in serialized
     assert "get_weather_wttr" in (instructions or "")
+
+
+def test_previous_response_id_sends_every_user_message_since_the_response() -> None:
+    # ``:skills`` adds the skill's instructions and then the run prompt as
+    # two user messages; a continuation must send both, in order (only
+    # the last one used to go, so the model never saw the skill).
+    messages = [
+        {"role": "system", "content": "sys"},
+        {"role": "user", "content": "earlier question"},
+        {"role": "assistant", "content": "earlier answer"},
+        {"role": "user", "content": "[SKILL] name=vup\nDo the release."},
+        {"role": "user", "content": "Run the loaded skill."},
+    ]
+
+    _instructions, input_msgs, _tools = build_responses_request(
+        messages,
+        send_tools_this_round=False,
+        provider="openai",
+        previous_response_id="resp_previous",
+    )
+
+    users = [m for m in input_msgs if m.get("role") == "user"]
+    assert [u["content"][0]["text"] for u in users] == [
+        "[SKILL] name=vup\nDo the release.",
+        "Run the loaded skill.",
+    ]
+    assert all(set(m) == {"role", "content"} for m in users)
+
+
+def test_previous_response_id_without_an_assistant_sends_the_latest_user() -> None:
+    messages = [
+        {"role": "user", "content": "first"},
+        {"role": "user", "content": "second"},
+    ]
+
+    _instructions, input_msgs, _tools = build_responses_request(
+        messages,
+        send_tools_this_round=False,
+        provider="openai",
+        previous_response_id="resp_previous",
+    )
+
+    users = [m for m in input_msgs if m.get("role") == "user"]
+    assert [u["content"][0]["text"] for u in users] == ["second"]
