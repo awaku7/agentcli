@@ -2,22 +2,10 @@ include requirements.txt
 include LICENSE
 include LICENSE-THIRD-PARTY.md
 recursive-include src/uagent/tools *
-recursive-include src/uagent/prompts *
 recursive-include src/uagent/static *
 recursive-include src/uagent/templates *
 recursive-include src/uagent/locales *
 recursive-include src/uagent/docs *
-
-# Exclude local test code from sdist
-prune test
+# Exclude local tests and bytecode from the source distribution.
 prune tests
-
-global-exclude __pycache__
 global-exclude *.py[co]
-global-exclude .DS_Store
-global-exclude *.org
-global-exclude *.org[0-9]*
-
-# Exclude VSCode extension from PyPI package
-prune vscode-extension
-exclude scheckws.py
