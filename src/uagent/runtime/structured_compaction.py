@@ -450,6 +450,44 @@ def _mask_secret_values(value: Any, key: str | None = None) -> Any:
     return value
 
 
+_PHRASE_LIST_KEYS = ("caveats", "revisit_when")
+_DELTA_ITEM_KEYS = (
+    "status_observations",
+    "progress_events",
+    "decisions",
+    "constraints",
+    "facts",
+    "next_action_observations",
+    "rejected_options",
+)
+
+
+def _phrase_lists(item: dict[str, Any]) -> None:
+    """A single phrase given as a string is a one-phrase list."""
+    for key in _PHRASE_LIST_KEYS:
+        value = item.get(key)
+        if value is None:
+            item.pop(key, None)
+        elif isinstance(value, str):
+            item[key] = [value] if value.strip() else []
+
+
+def _delta_refs_from_items(delta: dict[str, Any]) -> list[Any]:
+    """The sources of a delta's items, for a delta that cites none itself."""
+    refs: list[Any] = []
+    seen: set[str] = set()
+    for key in _DELTA_ITEM_KEYS:
+        for item in delta.get(key) or ():
+            if not isinstance(item, dict):
+                continue
+            for ref in item.get("source_refs") or ():
+                marker = json.dumps(ref, sort_keys=True, ensure_ascii=False)
+                if marker not in seen:
+                    seen.add(marker)
+                    refs.append(json.loads(marker))
+    return refs
+
+
 def _normalize_model_ids(
     semantic: dict[str, Any],
     operation_id: str,
@@ -506,6 +544,7 @@ def _normalize_model_ids(
                     if item.get("status") is None:
                         # null means "not given": the default (active).
                         item.pop("status", None)
+                    _phrase_lists(item)
                     quote = item.get("quote") if key == "decisions" else None
                     if key == "decisions" and quote is None:
                         item.pop("quote", None)
@@ -523,6 +562,9 @@ def _normalize_model_ids(
         for item in delta.get("rejected_options") or []:
             if isinstance(item, dict):
                 item["option_id"] = stable_id("option")
+        if not delta.get("source_refs"):
+            # A delta that cites nothing itself rests on its items' sources.
+            delta["source_refs"] = _delta_refs_from_items(delta)
     for field in ("shared_constraints", "shared_facts", "critical_context"):
         for item in normalized[field]:
             if isinstance(item, dict):
@@ -535,6 +577,7 @@ def _normalize_model_ids(
                     )
                 if field == "shared_constraints" and item.get("status") is None:
                     item.pop("status", None)
+                _phrase_lists(item)
                 key = "constraint_id" if field == "shared_constraints" else "fact_id"
                 kind = "constraint" if field == "shared_constraints" else "fact"
                 item[key] = stable_id(kind)
