@@ -9,6 +9,7 @@ would make them change (§4.4).
 from __future__ import annotations
 
 import json
+from types import SimpleNamespace
 
 import pytest
 
@@ -362,7 +363,7 @@ def test_generation_repairs_a_fact_without_basis(tmp_path):
         assert outcome.status == "applied"
         assert len(prompts) == 2
         assert "basis" in prompts[0][0]["content"]
-        assert "fact_basis_required" in prompts[1][1]["content"]
+        assert "fact_basis_required: shared_facts[0]" in prompts[1][1]["content"]
         assert "[estimated] Build takes about 3 hours" in outcome.summary
         stored = store.list_compaction_records(session_id)[0]["record"]
         assert stored["schema_version"] == 2
@@ -388,3 +389,38 @@ def test_generation_falls_back_when_basis_is_still_missing(tmp_path):
         assert outcome.status == "fallback"
         assert outcome.reason == "repair_failed"
         assert store.list_compaction_records(session_id) == []
+
+
+def test_prompt_gives_top_level_facts_the_fact_shape():
+    # shared_facts and critical_context items are facts too; without this
+    # OpenAI models wrote critical_context items without basis every time.
+    from uagent.runtime.structured_compaction import _generation_messages
+
+    window = SimpleNamespace(refs=[], messages=[])
+    system = _generation_messages(window, None, locale="en")[0]["content"]
+    assert "each shared_facts and critical_context item is a fact" in system
+
+
+def test_missing_basis_names_the_item(tmp_path):
+    with SessionStore(tmp_path / "s.sqlite3") as store:
+        session_id, ref, text = _seed(store)
+        prompts = []
+        context = {"fact_id": "c", "fact": "Deploy by hand", "source_refs": [ref]}
+
+        def generate(prompt):
+            prompts.append(prompt)
+            payload = json.loads(_response(ref, basis="observed"))
+            payload["critical_context"] = [context]
+            return json.dumps(payload)
+
+        attempt_structured_compaction(
+            store=store,
+            session_id=session_id,
+            source_messages=[{"role": "user", "content": text}],
+            provider="openai",
+            model="test-model",
+            locale="en",
+            generate_text=generate,
+        )
+
+        assert "fact_basis_required: critical_context[0]" in prompts[1][1]["content"]

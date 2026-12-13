@@ -234,6 +234,9 @@ def _generation_messages(
         "as_of?, caveats?, is_example?, source_refs}; each rejected option is "
         "{option_id, option, reason?, source_refs}; a quote is {text, speaker?, "
         "addressee?, source_refs}. "
+        "The top-level lists hold the same shapes: each shared_constraints item is "
+        "a constraint, and each shared_facts and critical_context item is a fact, "
+        "so it also needs fact and basis. "
         "Every fact must set basis: observed when a source shows the value was "
         "measured, read or confirmed; estimated when it is a guess, projection, "
         "approximation or inference; unknown when the sources do not say. Never "
@@ -507,15 +510,24 @@ def _normalize_model_ids(
     # §4.3: every fact must state whether it was observed or estimated. This
     # is checked here, before the record is built, so a miss goes through the
     # repair round with a precise error.
-    facts = [*normalized["shared_facts"], *normalized["critical_context"]]
-    for delta in normalized["goal_deltas"]:
+    # The error names the item, so the repair round knows which one to fix.
+    facts = [
+        (f"{field}[{index}]", item)
+        for field in ("shared_facts", "critical_context")
+        for index, item in enumerate(normalized[field])
+    ]
+    for delta_index, delta in enumerate(normalized["goal_deltas"]):
         if isinstance(delta, dict):
-            facts.extend(delta.get("facts") or [])
-    for item in facts:
+            facts.extend(
+                (f"goal_deltas[{delta_index}].facts[{index}]", item)
+                for index, item in enumerate(delta.get("facts") or [])
+            )
+    for where, item in facts:
         if isinstance(item, dict) and item.get("basis") not in FACT_BASES:
             raise StructuredCompactionError(
-                "fact_basis_required: every fact needs basis "
-                "observed, estimated or unknown"
+                f"fact_basis_required: {where} needs basis "
+                "observed, estimated or unknown (every fact, including "
+                "shared_facts and critical_context items)"
             )
     return normalized
 
