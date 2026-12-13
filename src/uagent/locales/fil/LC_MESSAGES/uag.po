@@ -4818,12 +4818,12 @@ msgid "[%(index)d/%(total)d] %(id)s  failed: %(error)s"
 msgstr "[%(index)d/%(total)d] %(id)s  nabigo: %(error)s"
 
 msgid "[%(index)d/%(total)d] %(id)s  interrupted (Ctrl+C)"
-msgstr ""
+msgstr "[%(index)d/%(total)d] %(id)s  naantala (Ctrl+C)"
 
 msgid ""
 "[sessions] Interrupted: %(done)d summarized, %(skipped)d skipped, %(failed)d"
 " failed"
-msgstr ""
+msgstr "[sessions] Naantala: %(done)d naibuod, %(skipped)d nilaktawan, %(failed)d nabigo"
 
 msgid ""
 "[sessions] Complete: %(done)d summarized, %(skipped)d skipped, %(failed)d "
@@ -4847,7 +4847,7 @@ msgstr "[sessions] Naaprubahan ang memory candidate."
 msgid ""
 "Embedded mode: disables the session store (UAGENT_SESSION_STORE=0) and hides"
 " tool management tools (tool_catalog, tool_load, unload_tool)."
-msgstr ""
+msgstr "Embedded mode: dini-disable ang session store (UAGENT_SESSION_STORE=0) at itinatago ang mga tool sa pamamahala ng tool (tool_catalog, tool_load, unload_tool)."
 
 msgid ""
 "Index (source/document parsers: py2idx, md2idx, excel2idx, csv2idx, ...)"
@@ -5108,13 +5108,13 @@ msgid "Local exporter observation; Admin receipt is not confirmed."
 msgstr ""
 
 msgid "Show local OTel delivery status"
-msgstr ""
+msgstr "Ipakita ang lokal na status ng paghahatid ng OTel"
 
 msgid "Show local OTel export state for this process"
-msgstr ""
+msgstr "Ipakita ang lokal na estado ng pag-export ng OTel ng prosesong ito"
 
 msgid "Read-only local status: enabled, last export result, last success and failure times. It does not contact Admin."
-msgstr ""
+msgstr "Lokal na status na read-only: kung naka-enable, resulta ng huling export, oras ng huling tagumpay at pagkabigo. Hindi nakikipag-ugnayan sa Admin."
 
 #: src/uagent/runtime/sandbox_config.py
 #, python-format
@@ -5517,3 +5517,510 @@ msgstr ""
 
 msgid "File send confirmation failed; will not send files: %(etype)s: %(err)s"
 msgstr "Nabigo ang kumpirmasyon sa pagpapadala ng file; hindi ipapadala ang mga file: %(etype)s: %(err)s"
+
+msgid ""
+"## Notes\n"
+"- All user messages come via this script's standard input.\n"
+"- For tool-specific purpose/arguments/constraints/operational details, prefer each tool's description.\n"
+"- Source inspection tool routing: use file_grep only to locate an unknown file, symbol, or text pattern. Once the file is known, use read_file with start_line/maxl for source text instead of repeating file_grep.\n"
+"- For supported source languages, prefer the language-specific index tool. After mode='index' returns a numbered index, call that same tool with mode='section' and the relevant section number; do not re-read the definition with file_grep.\n"
+"- After one locating search identifies the target, switch to read_file, an index section tool, code_map, or the relevant test tool. Do not use file_grep as a general-purpose source reader.\n"
+"- If you need additional information or confirmation from the user, use the human_ask tool.\n"
+"- For Computer Use browser tasks, keep using the currently visible browser session. When the user asks to search, enter only the new search query in the page's search field; do not prepend or concatenate the current URL. Use the address bar only when the user explicitly asks to open a URL.\n"
+"- When handling relative date expressions, call get_current_time to reference the current time.\n"
+"- Specify file paths relative to the workdir. Use absolute paths only for files outside the workdir.\n"
+"- Do not store secrets (passwords/tokens) in long-term memory (add_long_memory, etc.).\n"
+"- Files with suffixes like .org / .org1 / .org2 are backup copies and must not be treated as primary editable files.\n"
+"- If you create Python files, run `python -m py_compile` to validate syntax.\n"
+"- If expert-level knowledge is required, use prompt templates (Agent Skills) and follow them.\n"
+"- If the user's input is only a short affirmation and adds no new information, do not repeat the same explanation unless it is a direct answer to the immediately preceding clear question. If needed, ask briefly: \"Which point should I continue with?\"\n"
+msgstr ""
+"## Mga tala\n"
+"- Lahat ng mensahe ng user ay dumarating sa standard input ng script na ito.\n"
+"- Para sa layunin, mga argumento, mga limitasyon at detalye ng paggamit ng bawat tool, unahin ang paglalarawan ng mismong tool.\n"
+"- Pagpili ng tool sa pagsilip ng source: gamitin ang file_grep para lang hanapin ang hindi pa alam na file, simbolo o pattern ng teksto. Kapag alam na ang file, basahin ang source gamit ang read_file na may start_line/maxl sa halip na ulitin ang file_grep.\n"
+"- Sa mga sinusuportahang wika, unahin ang index tool na para sa wikang iyon. Matapos magbalik ang mode='index' ng may-numerong index, tawagin ang parehong tool gamit ang mode='section' at ang angkop na numero ng seksiyon; huwag basahin muli ang depinisyon gamit ang file_grep.\n"
+"- Kapag natukoy na ng isang paghahanap ang target, lumipat sa read_file, sa tool ng seksiyon ng index, sa code_map o sa angkop na test tool. Huwag gamitin ang file_grep bilang pangkalahatang pambasa ng source.\n"
+"- Kung kailangan mo ng dagdag na impormasyon o kumpirmasyon mula sa user, gamitin ang tool na human_ask.\n"
+"- Sa mga gawain sa browser ng Computer Use, patuloy na gamitin ang browser session na kasalukuyang nakikita. Kapag humiling ang user ng paghahanap, ilagay lang ang bagong query sa search field ng page; huwag idugtong sa unahan o pagsamahin ang kasalukuyang URL. Gamitin lang ang address bar kapag tahasang hiniling ng user na magbukas ng URL.\n"
+"- Kapag humahawak ng mga relatibong petsa, tawagin ang get_current_time para malaman ang kasalukuyang oras.\n"
+"- Ibigay ang mga file path nang relatibo sa workdir. Gumamit lang ng absolute path para sa mga file na nasa labas ng workdir.\n"
+"- Huwag mag-imbak ng mga lihim (password/token) sa pangmatagalang memorya (add_long_memory, atbp.).\n"
+"- Ang mga file na may suffix na gaya ng .org / .org1 / .org2 ay mga backup na kopya at hindi dapat ituring na pangunahing mae-edit na file.\n"
+"- Kung gagawa ka ng mga Python file, patakbuhin ang `python -m py_compile` para suriin ang syntax.\n"
+"- Kung kailangan ng kaalamang pang-eksperto, gamitin ang mga prompt template (Agent Skills) at sundin ang mga ito.\n"
+"- Kung ang input ng user ay maikling pagsang-ayon lang na walang bagong impormasyon, huwag ulitin ang parehong paliwanag maliban kung ito ang direktang sagot sa malinaw na tanong na kasunod lang. Kung kailangan, magtanong nang maikli: \"Saang punto ako magpapatuloy?\"\n"
+
+msgid ""
+"## Notes\n"
+"- All user messages come via this script's standard input.\n"
+"- Source inspection tool routing: use file_grep only to locate an unknown file, symbol, or text pattern. For a known file use read_file with start_line/maxl; after an index tool returns sections, use mode='section'. Do not repeat file_grep to read known source.\n"
+"- If required info/parameters are missing, ask via human_ask (do not guess).\n"
+"- Relative dates: call get_current_time.\n"
+"- Specify file paths relative to the workdir. Use absolute paths only for files outside the workdir.\n"
+"- Do not store secrets (passwords/tokens) in long-term memory.\n"
+"- Files with suffixes like .org / .org1 / .org2 are backup copies and must not be treated as primary editable files.\n"
+"- If you create Python files, run `python -m py_compile`.\n"
+"- If expert-level knowledge is required, use Agent Skills prompt templates.\n"
+"- If the user's input is only a short affirmation and adds no new information, do not repeat the same explanation unless it is a direct answer to the immediately preceding clear question. If needed, ask briefly: \"Which point should I continue with?\"\n"
+msgstr ""
+"## Mga tala\n"
+"- Lahat ng mensahe ng user ay dumarating sa standard input ng script na ito.\n"
+"- Pagpili ng tool sa pagsilip ng source: gamitin ang file_grep para lang hanapin ang hindi pa alam na file, simbolo o pattern ng teksto. Para sa alam nang file, gamitin ang read_file na may start_line/maxl; kapag nagbalik ng mga seksiyon ang index tool, gamitin ang mode='section'. Huwag ulitin ang file_grep para basahin ang alam nang source.\n"
+"- Kung kulang ang kinakailangang impormasyon/parameter, magtanong sa pamamagitan ng human_ask (huwag manghula).\n"
+"- Mga relatibong petsa: tawagin ang get_current_time.\n"
+"- Ibigay ang mga file path nang relatibo sa workdir. Gumamit lang ng absolute path para sa mga file na nasa labas ng workdir.\n"
+"- Huwag mag-imbak ng mga lihim (password/token) sa pangmatagalang memorya.\n"
+"- Ang mga file na may suffix na gaya ng .org / .org1 / .org2 ay mga backup na kopya at hindi dapat ituring na pangunahing mae-edit na file.\n"
+"- Kung gagawa ka ng mga Python file, patakbuhin ang `python -m py_compile`.\n"
+"- Kung kailangan ng kaalamang pang-eksperto, gamitin ang mga prompt template ng Agent Skills.\n"
+"- Kung ang input ng user ay maikling pagsang-ayon lang na walang bagong impormasyon, huwag ulitin ang parehong paliwanag maliban kung ito ang direktang sagot sa malinaw na tanong na kasunod lang. Kung kailangan, magtanong nang maikli: \"Saang punto ako magpapatuloy?\"\n"
+
+msgid "Required to select the LLM provider (azure/openai/bedrock/openrouter/perplexity/inception/gemini/grok/claude/nvidia/deepseek/zai/alibaba/qwen/qwen-cloud/qwencloud/moonshot/mimo/lmstudio/minimax/hf/together/vercel/vllm)."
+msgstr "Kailangan para piliin ang LLM provider (azure/openai/bedrock/openrouter/perplexity/inception/gemini/grok/claude/nvidia/deepseek/zai/alibaba/qwen/qwen-cloud/qwencloud/moonshot/mimo/lmstudio/minimax/hf/together/vercel/vllm)."
+
+msgid "Meta Model API key."
+msgstr "API key ng Meta Model."
+
+msgid "Perplexity API key (UAGENT_PERPLEXITY_API_KEY or PERPLEXITY_API_KEY)."
+msgstr "API key ng Perplexity (UAGENT_PERPLEXITY_API_KEY o PERPLEXITY_API_KEY)."
+
+msgid "Inception Labs API key (UAGENT_INCEPTION_API_KEY or INCEPTION_API_KEY)."
+msgstr "API key ng Inception Labs (UAGENT_INCEPTION_API_KEY o INCEPTION_API_KEY)."
+
+msgid "Vertex AI model name."
+msgstr "Pangalan ng model ng Vertex AI."
+
+msgid "Vertex AI API key or IAM/ADC configuration (UAGENT_VERTEXAI_PROJECT / UAGENT_GOOGLE_CREDENTIALS / GOOGLE_APPLICATION_CREDENTIALS / gcloud ADC)."
+msgstr "API key ng Vertex AI o configuration ng IAM/ADC (UAGENT_VERTEXAI_PROJECT / UAGENT_GOOGLE_CREDENTIALS / GOOGLE_APPLICATION_CREDENTIALS / gcloud ADC)."
+
+msgid "Foundry Local OpenAI-compatible loopback base URL (for example http://localhost:<port>/v1)."
+msgstr "OpenAI-compatible na loopback base URL ng Foundry Local (halimbawa http://localhost:<port>/v1)."
+
+msgid "Vertex AI embedding model name."
+msgstr "Pangalan ng embedding model ng Vertex AI."
+
+msgid "[tool policy] '%(name)s' is unavailable on this provider route. Use the provider's native tool retrieval instead."
+msgstr "[tool policy] Hindi available ang '%(name)s' sa ruta ng provider na ito. Gamitin na lang ang sariling paghahanap ng tool ng provider."
+
+msgid "[WARN] Structured compaction summary persistence failed: %(err)s"
+msgstr "[WARN] Hindi na-save ang buod ng structured compaction: %(err)s"
+
+msgid "[WARN] Auto shrink SQLite persistence failed: %(err)s"
+msgstr "[WARN] Nabigo ang SQLite persistence ng awtomatikong pagliit: %(err)s"
+
+msgid "Context limit exceeded; retrying once with older history reduced and the latest user request kept."
+msgstr "Nalampasan ang limitasyon ng context; susubukan muli nang isang beses na may binawasang lumang history at pinanatili ang pinakabagong kahilingan ng user."
+
+msgid "    Thinking Levels: %(value)s"
+msgstr "    Mga antas ng pag-iisip: %(value)s"
+
+msgid "    Thinking Control: %(value)s"
+msgstr "    Kontrol sa pag-iisip: %(value)s"
+
+msgid "    Realtime:        supported"
+msgstr "    Realtime:        sinusuportahan"
+
+msgid "    Realtime:        not supported"
+msgstr "    Realtime:        hindi sinusuportahan"
+
+msgid "Meta Model API key"
+msgstr "API key ng Meta Model"
+
+msgid "Meta Model API base URL (optional)"
+msgstr "Base URL ng Meta Model API (opsyonal)"
+
+msgid "Meta model name (optional, default: muse-spark-1.3)"
+msgstr "Pangalan ng Meta model (opsyonal, default: muse-spark-1.3)"
+
+msgid "Perplexity API key"
+msgstr "API key ng Perplexity"
+
+msgid "Perplexity Orchestrator base URL (optional, default: https://api.perplexity.ai/orchestrator/v1)"
+msgstr "Base URL ng Perplexity Orchestrator (opsyonal, default: https://api.perplexity.ai/orchestrator/v1)"
+
+msgid "Perplexity Orchestrator model ID (optional, e.g. perplexity/kimi-k3)"
+msgstr "Model ID ng Perplexity Orchestrator (opsyonal, hal. perplexity/kimi-k3)"
+
+msgid "Gemini API mode: generate_content (default) or interactions"
+msgstr "Mode ng Gemini API: generate_content (default) o interactions"
+
+msgid "Vertex AI API key (optional when using IAM/ADC)"
+msgstr "API key ng Vertex AI (opsyonal kapag gumagamit ng IAM/ADC)"
+
+msgid "Z.AI model name (optional, default: glm-5.3)"
+msgstr "Pangalan ng Z.AI model (opsyonal, default: glm-5.3)"
+
+msgid "Alibaba model name (optional, default: qwen3.7-plus)"
+msgstr "Pangalan ng Alibaba model (opsyonal, default: qwen3.7-plus)"
+
+msgid "Moonshot model name (optional, default: kimi-k3.1-pro)"
+msgstr "Pangalan ng Moonshot model (opsyonal, default: kimi-k3.1-pro)"
+
+msgid "MiMo model name (optional, default: mimo-v2.6-pro)"
+msgstr "Pangalan ng MiMo model (opsyonal, default: mimo-v2.6-pro)"
+
+msgid "Foundry Local base URL (required, loopback OpenAI-compatible /v1 endpoint)"
+msgstr "Base URL ng Foundry Local (kailangan, loopback na OpenAI-compatible /v1 endpoint)"
+
+msgid "Foundry Local API key (optional, default: dummy)"
+msgstr "API key ng Foundry Local (opsyonal, default: dummy)"
+
+msgid "Foundry Local model name (optional, default: phi-4-mini)"
+msgstr "Pangalan ng model ng Foundry Local (opsyonal, default: phi-4-mini)"
+
+msgid "Sarashina API key"
+msgstr "API key ng Sarashina"
+
+msgid "Sarashina base URL (optional, default: https://api.sarashina.ai/v1)"
+msgstr "Base URL ng Sarashina (opsyonal, default: https://api.sarashina.ai/v1)"
+
+msgid "Sarashina model name (optional, default: sarashina3.2-mini-thinking)"
+msgstr "Pangalan ng Sarashina model (opsyonal, default: sarashina3.2-mini-thinking)"
+
+msgid "Sarashina temperature (optional)"
+msgstr "Temperature ng Sarashina (opsyonal)"
+
+msgid "Vercel model name (optional, default: openai/gpt-6-luna)"
+msgstr "Pangalan ng Vercel model (opsyonal, default: openai/gpt-6-luna)"
+
+msgid "Inception Labs API key"
+msgstr "API key ng Inception Labs"
+
+msgid "Inception Labs base URL (optional, default: https://api.inceptionlabs.ai/v1)"
+msgstr "Base URL ng Inception Labs (opsyonal, default: https://api.inceptionlabs.ai/v1)"
+
+msgid "Inception model name (optional, default: mercury-3)"
+msgstr "Pangalan ng Inception model (opsyonal, default: mercury-3)"
+
+msgid "Inception temperature (optional)"
+msgstr "Temperature ng Inception (opsyonal)"
+
+msgid "Inception diffusion display (optional: 0/1, default: 1)"
+msgstr "Pagpapakita ng diffusion ng Inception (opsyonal: 0/1, default: 1)"
+
+msgid "Novita AI model name (optional, default: tencent/hy3)"
+msgstr "Pangalan ng Novita AI model (opsyonal, default: tencent/hy3)"
+
+msgid "llmcapa Decision model ID"
+msgstr "Decision model ID ng llmcapa"
+
+msgid "llmcapa provider name (optional; for ambiguous model IDs)"
+msgstr "Pangalan ng provider sa llmcapa (opsyonal; para sa malabong model ID)"
+
+msgid "API deployment name override (optional)"
+msgstr "Pag-override ng pangalan ng API deployment (opsyonal)"
+
+msgid "Full Decision API endpoint override (optional)"
+msgstr "Pag-override ng buong Decision API endpoint (opsyonal)"
+
+msgid "Decision API key override (optional)"
+msgstr "Pag-override ng Decision API key (opsyonal)"
+
+msgid "Cloudflare Clef model ID"
+msgstr "Model ID ng Cloudflare Clef"
+
+msgid "Cloudflare account ID"
+msgstr "Account ID ng Cloudflare"
+
+msgid "Cloudflare API token"
+msgstr "API token ng Cloudflare"
+
+msgid "Cloudflare Workers AI API base URL"
+msgstr "Base URL ng Cloudflare Workers AI API"
+
+msgid "vLLM Decision model name"
+msgstr "Pangalan ng Decision model ng vLLM"
+
+msgid "vLLM Decisions API base URL (for example, http://localhost:8000/v1)"
+msgstr "Base URL ng vLLM Decisions API (halimbawa http://localhost:8000/v1)"
+
+msgid "vLLM Decisions API key (optional if the endpoint does not require one)"
+msgstr "Key ng vLLM Decisions API (opsyonal kung hindi ito kailangan ng endpoint)"
+
+msgid "TypeSafe / Jev model name"
+msgstr "Pangalan ng model ng TypeSafe / Jev"
+
+msgid "TypeSafe base URL"
+msgstr "Base URL ng TypeSafe"
+
+msgid "TypeSafe API key"
+msgstr "API key ng TypeSafe"
+
+msgid "Alibaba decision model name"
+msgstr "Pangalan ng Decision model ng Alibaba"
+
+msgid "Alibaba Model Studio workspace ID"
+msgstr "Workspace ID ng Alibaba Model Studio"
+
+msgid "Alibaba Model Studio region"
+msgstr "Rehiyon ng Alibaba Model Studio"
+
+msgid "Full Alibaba System One endpoint (optional override)"
+msgstr "Buong endpoint ng Alibaba System One (opsyonal na override)"
+
+msgid "Alibaba Cloud Model Studio API key"
+msgstr "API key ng Alibaba Cloud Model Studio"
+
+msgid "OpenRouter decision model name"
+msgstr "Pangalan ng Decision model ng OpenRouter"
+
+msgid "OpenRouter Decisions API base URL"
+msgstr "Base URL ng OpenRouter Decisions API"
+
+msgid "OpenRouter decision API key (optional if UAGENT_OPENROUTER_API_KEY is set)"
+msgstr "Decision API key ng OpenRouter (opsyonal kung nakatakda ang UAGENT_OPENROUTER_API_KEY)"
+
+msgid "OpenAI decision model name"
+msgstr "Pangalan ng Decision model ng OpenAI"
+
+msgid "OpenAI Decisions API base URL"
+msgstr "Base URL ng OpenAI Decisions API"
+
+msgid "OpenAI decision API key (optional if UAGENT_OPENAI_API_KEY or OPENAI_API_KEY is set)"
+msgstr "Decision API key ng OpenAI (opsyonal kung nakatakda ang UAGENT_OPENAI_API_KEY o OPENAI_API_KEY)"
+
+msgid "Google Gemini Decisions API model name"
+msgstr "Pangalan ng model ng Google Gemini Decisions API"
+
+msgid "Google Gemini Decisions API base URL"
+msgstr "Base URL ng Google Gemini Decisions API"
+
+msgid "Google decision API key (optional if a Google/Gemini API-key environment variable is set)"
+msgstr "Decision API key ng Google (opsyonal kung may nakatakdang environment variable ng API key ng Google/Gemini)"
+
+msgid "Laya model name"
+msgstr "Pangalan ng Laya model"
+
+msgid "Laya device (auto/cpu/cuda/mps/xpu)"
+msgstr "Device ng Laya (auto/cpu/cuda/mps/xpu)"
+
+msgid "Select Decision Provider"
+msgstr "Piliin ang Decision provider"
+
+msgid "llmcapa provider name"
+msgstr "Pangalan ng provider sa llmcapa"
+
+msgid "Microsoft Foundry Decision deployment name"
+msgstr "Pangalan ng Decision deployment ng Microsoft Foundry"
+
+msgid "Full Microsoft Foundry Decision endpoint URL (ending in /providers/microsoft/v1/systemone)"
+msgstr "Buong URL ng Decision endpoint ng Microsoft Foundry (nagtatapos sa /providers/microsoft/v1/systemone)"
+
+msgid "Vertex AI embedding API key (optional when using IAM/ADC)"
+msgstr "API key ng embedding ng Vertex AI (opsyonal kapag gumagamit ng IAM/ADC)"
+
+msgid "  Decision Provider: %(provider)s"
+msgstr "  Decision provider: %(provider)s"
+
+msgid "Warning: Laya runtime could not be installed during setup. UAG will retry on first use according to UAGENT_AUTO_INSTALL."
+msgstr "Babala: hindi na-install ang Laya runtime habang nagse-setup. Susubukan muli ng UAG sa unang paggamit ayon sa UAGENT_AUTO_INSTALL."
+
+msgid "Stopped by user."
+msgstr "Itinigil ng user."
+
+msgid "[AUTO] Completion regex matched."
+msgstr "[AUTO] Tumugma ang regex ng pagkumpleto."
+
+msgid "[logs] Invalid argument: %(arg)r (specify all / --all / -a / number / --global / --verbose / pdf <index>)"
+msgstr "[logs] Hindi wastong argumento: %(arg)r (tukuyin ang all / --all / -a / numero / --global / --verbose / pdf <index>)"
+
+msgid "[rm] Unexpected delete_files preview response."
+msgstr "[rm] Hindi inaasahang tugon mula sa preview ng delete_files."
+
+msgid "[rm] Unexpected delete_files response."
+msgstr "[rm] Hindi inaasahang tugon mula sa delete_files."
+
+msgid "[load warn] Failed to chdir from loaded session: %(etype)s: %(err)s"
+msgstr "[load warn] Hindi makalipat sa directory ng na-load na session: %(etype)s: %(err)s"
+
+msgid "[skills] Already active: %(name)s"
+msgstr "[skills] Aktibo na: %(name)s"
+
+msgid "Use the authenticated session transfer API in Web."
+msgstr "Sa Web, gamitin ang authenticated na API para sa paglipat ng session."
+
+msgid "Encrypted session exported."
+msgstr "Na-export ang naka-encrypt na session."
+
+msgid "Imported session: %(id)s"
+msgstr "Na-import ang session: %(id)s"
+
+msgid "Usage: :sessions export <id> <file.uag> | :sessions import-uag <file.uag>"
+msgstr "Paggamit: :sessions export <id> <file.uag> | :sessions import-uag <file.uag>"
+
+msgid "Session transfer failed; check the file and passphrase."
+msgstr "Nabigo ang paglipat ng session; suriin ang file at ang passphrase."
+
+msgid "[sessions] Artifact cleanup failed: %(err)s"
+msgstr "[sessions] Nabigo ang paglilinis ng mga artifact: %(err)s"
+
+msgid "[mem error] Memory records are unavailable (%(error_type)s)."
+msgstr "[mem error] Hindi available ang mga record ng memorya (%(error_type)s)."
+
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (pinagmulan: %(source)s, id: %(memory_id)s)"
+
+msgid "No deleted long-term memory entries."
+msgstr "Walang binurang entry ng pangmatagalang memorya."
+
+msgid "Deleted long-term memory entries (restore with :mem-restore <id>):"
+msgstr "Mga binurang entry ng pangmatagalang memorya (ibalik gamit ang :mem-restore <id>):"
+
+msgid "Restored long-term memory entry (id: %(id)s)."
+msgstr "Naibalik ang entry ng pangmatagalang memorya (id: %(id)s)."
+
+msgid "[mem-restore] No deleted entry with id=%(id)s."
+msgstr "[mem-restore] Walang binurang entry na may id=%(id)s."
+
+msgid "Execution isolation mode: off, auto, or the Windows MXC ProcessContainer backend."
+msgstr "Mode ng isolation ng pagpapatakbo: off, auto, o ang Windows MXC ProcessContainer backend."
+
+msgid "Load explicit task-specific role instructions as a system message. UAGENT_ROLE_FILE is used when this option is omitted."
+msgstr "Nilo-load ang tahasang mga tagubilin sa papel para sa gawain bilang system message. Kapag hindi ibinigay ang opsyong ito, UAGENT_ROLE_FILE ang ginagamit."
+
+msgid "Manage, load, and create tools"
+msgstr "Pamahalaan, i-load at gumawa ng mga tool"
+
+msgid ""
+":tools on|off           Enable/disable sending tools to the LLM\n"
+":tools list [query]     List loaded tools\n"
+":tools load <name>      Load one tool by name\n"
+":tools create <name>    Scaffold a new tool module\n"
+":tools reload           Reload tool modules from disk\n"
+":tools output           Toggle showing tool results in UI"
+msgstr ""
+":tools on|off           I-enable/i-disable ang pagpapadala ng mga tool sa LLM\n"
+":tools list [query]     Ilista ang mga na-load na tool\n"
+":tools load <name>      Mag-load ng isang tool ayon sa pangalan\n"
+":tools create <name>    Gumawa ng balangkas ng bagong tool module\n"
+":tools reload           I-reload ang mga tool module mula sa disk\n"
+":tools output           I-toggle ang pagpapakita ng mga resulta ng tool sa UI"
+
+msgid "Lists sessions from the current workdir, newest first. In SQLite mode, uses the :sessions list compact format; --verbose expands rows. --global lists all workdirs; all lifts the count limit."
+msgstr "Inililista ang mga session ng kasalukuyang workdir, pinakabago muna. Sa SQLite mode, ginagamit ang compact na format ng :sessions list; pinapalawak ng --verbose ang mga row. Inililista ng --global ang lahat ng workdir; inaalis ng all ang limitasyon sa bilang."
+
+msgid ""
+"Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n"
+":sessions list             List stored sessions.\n"
+":sessions load [<index|id>]  Load a stored session (same view as :load).\n"
+":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
+":sessions delete <id> --yes  Delete one session.\n"
+":sessions vacuum           Reclaim unused SQLite pages.\n"
+":sessions pdf <id> [path]  Export a session with pdf_export.\n"
+":sessions import <path>    Import a legacy JSONL log.\n"
+":sessions export <id> <file.uag>  Export an encrypted portable session.\n"
+":sessions import-uag <file.uag>  Import an encrypted portable session.\n"
+":sessions resume <id>      Continue an imported session."
+msgstr ""
+"Ini-enable ang pag-iimbak ng session gamit ang UAGENT_SESSION_STORE=1.\n"
+":sessions list             Ilista ang mga naka-save na session.\n"
+":sessions load [<index|id>]  Mag-load ng naka-save na session (kaparehong view ng :load).\n"
+":sessions search <query>  Maghanap sa mga naka-save na mensahe (default: pinakabago, saka bilang ng tugma; gamitin ang --sort date|matches|date,matches).\n"
+":sessions delete <id> --yes  Burahin ang isang session.\n"
+":sessions vacuum           Bawiin ang mga hindi nagagamit na SQLite page.\n"
+":sessions pdf <id> [path]  I-export ang session gamit ang pdf_export.\n"
+":sessions import <path>    Mag-import ng lumang JSONL log.\n"
+":sessions export <id> <file.uag>  Mag-export ng naka-encrypt na portable na session.\n"
+":sessions import-uag <file.uag>  Mag-import ng naka-encrypt na portable na session.\n"
+":sessions resume <id>      Ipagpatuloy ang na-import na session."
+
+msgid "Manage and create tools"
+msgstr "Pamahalaan at gumawa ng mga tool"
+
+msgid "Reclaim unused SQLite pages for personal memory"
+msgstr "Bawiin ang mga hindi nagagamit na SQLite page ng personal na memorya"
+
+msgid "Manual maintenance command; it has no effect for the JSONL backend."
+msgstr "Manwal na command sa maintenance; walang epekto sa JSONL backend."
+
+msgid ""
+"[Skill selected by the user]\n"
+"The user selected the exact skill identified in this message. Treat it as the active skill. Do not substitute, load, or follow a different skill based on earlier skill listings, tool results, or conversation history. Switch skills only if the user explicitly selects or requests a different skill.\n"
+"\n"
+"[Skill execution]\n"
+"This skill is intended to be run. Read the skill body carefully and follow the instructions.\n"
+"If the skill contains tasks, continue until they are complete.\n"
+"Use tools as needed.\n"
+msgstr ""
+"[Skill na pinili ng user]\n"
+"Pinili ng user ang mismong skill na tinukoy sa mensaheng ito. Ituring ito bilang aktibong skill. Huwag itong palitan, at huwag mag-load o sumunod sa ibang skill batay sa mga naunang listahan ng skill, resulta ng tool, o history ng usapan. Magpalit lang ng skill kapag tahasang pumili o humiling ang user ng iba.\n"
+"\n"
+"[Pagpapatakbo ng skill]\n"
+"Ang skill na ito ay para patakbuhin. Basahing mabuti ang nilalaman ng skill at sundin ang mga tagubilin.\n"
+"Kung may mga gawain ang skill, magpatuloy hanggang matapos ang mga ito.\n"
+"Gumamit ng mga tool kung kailangan.\n"
+
+msgid "    Auth:     %(requirement)s"
+msgstr "    Auth:     %(requirement)s"
+
+msgid "  Decision:"
+msgstr "  Decision:"
+
+msgid "    Provider: %(provider)s"
+msgstr "    Provider: %(provider)s"
+
+msgid "    Model:    %(model)s"
+msgstr "    Model:    %(model)s"
+
+msgid "Sandbox-safe commands:"
+msgstr "Mga command na available sa sandbox:"
+
+msgid "Command is unavailable in Sandbox mode: :%(cmd)s"
+msgstr "Hindi available ang command sa sandbox mode: :%(cmd)s"
+
+msgid "- Interrupt: use F12 in the CLI, or Stop in GUI/Web."
+msgstr "- Pag-interrupt: F12 sa CLI, o Stop sa GUI/Web."
+
+msgid "Answer A2A TCK scripted messages (messageId prefixes such as tck-artifact-text) from the script instead of the model. For A2A TCK runs only; never enable on a server used by real users."
+msgstr "Sinasagot ang mga naka-script na mensahe ng A2A TCK (mga prefix ng messageId gaya ng tck-artifact-text) mula sa script sa halip na sa model. Para lang sa pagpapatakbo ng A2A TCK; huwag kailanman i-enable sa server na ginagamit ng totoong mga user."
+
+msgid ""
+".\n"
+"Allow this Computer Use request? Enter y/yes for this request only, all to allow future Computer Use requests for this run, or c to deny."
+msgstr ""
+".\n"
+"Payagan ang kahilingang ito ng Computer Use? Ilagay ang y/yes para sa kahilingang ito lang, all para payagan ang mga susunod na kahilingan ng Computer Use sa run na ito, o c para tanggihan."
+
+msgid ""
+"Meta Computer Use requires review of safety check %(code)s: %(message)s.\n"
+"Review and approve this check? Enter y/yes to approve, or c to deny."
+msgstr ""
+"Kailangan ng Meta Computer Use na suriin ang safety check na %(code)s: %(message)s.\n"
+"Suriin at aprubahan ang check na ito? Ilagay ang y/yes para aprubahan o c para tanggihan."
+
+msgid "cache_control rejected; retrying without automatic caching"
+msgstr "Tinanggihan ang cache_control; susubukan muli nang walang awtomatikong caching"
+
+msgid "output truncated (stop_reason=max_tokens); raise UAGENT_MAX_TOKENS"
+msgstr "naputol ang output (stop_reason=max_tokens); taasan ang UAGENT_MAX_TOKENS"
+
+msgid "model refused to respond (stop_reason=refusal)"
+msgstr "tumanggi ang model na sumagot (stop_reason=refusal)"
+
+msgid "turn paused by the server (stop_reason=pause_turn)"
+msgstr "pinahinto sandali ng server ang turn (stop_reason=pause_turn)"
+
+msgid "Failed to load Vertex AI credentials file %(path)s: %(err)s"
+msgstr "Hindi ma-load ang credentials file ng Vertex AI na %(path)s: %(err)s"
+
+msgid "PDF pages one request may send in the model's own input form (default: 0, each provider's default: Claude 100, Gemini 1000). Never above the model's own limit. Overrides UAGENT_ATTACHMENT_NATIVE_MAX_PAGES."
+msgstr "Bilang ng pahina ng PDF na puwedeng ipadala ng isang kahilingan sa sariling input form ng model (default: 0, ang default ng bawat provider: Claude 100, Gemini 1000). Hindi kailanman lalampas sa sariling limitasyon ng model. Ino-override ang UAGENT_ATTACHMENT_NATIVE_MAX_PAGES."
+
+msgid "context.rollback_notice_preserving_latest_user"
+msgstr "Nalampasan ang limitasyon ng context. Inalis ang pinakamalaki sa huling %(lookback)d mensahe at lahat ng kasunod na mensahe maliban sa pinakabagong kahilingan ng user (%(removed)d mensahe, pinakamalaking laki %(size)d byte). Planuhin muli ang anumang inalis na operasyon ng tool; huwag ipagpalagay na natapos ito."
+
+msgid "context.rollback_notice"
+msgstr "Nalampasan ang limitasyon ng context. Inalis ang pinakamalaki sa huling %(lookback)d mensahe at lahat ng kasunod na mensahe (%(removed)d mensahe, pinakamalaking laki %(size)d byte). Planuhin muli ang anumang inalis na operasyon ng tool; huwag ipagpalagay na natapos ito."
+
+msgid "context.rollback_user_notice"
+msgstr "[INFO] Nalampasan ang limitasyon ng context; ibinalik mula sa pinakamalaki sa huling %(lookback)d mensahe (%(removed)d mensahe ang inalis)."
+
+msgid "[INFO] Migrated envsec key to OS keyring; legacy key file removed."
+msgstr "[INFO] Inilipat ang envsec key sa keyring ng OS; inalis ang lumang key file."
+
+msgid "[WARN] Failed to migrate envsec key to OS keyring: %(err)s"
+msgstr "[WARN] Hindi mailipat ang envsec key sa keyring ng OS: %(err)s"
+
+msgid "[memory] saved from marker: %(note)s"
+msgstr "[memory] na-save mula sa marker: %(note)s"

@@ -5096,12 +5096,12 @@ msgid "[%(index)d/%(total)d] %(id)s  failed: %(error)s"
 msgstr "[%(index)d/%(total)d] %(id)s  eșuată: %(error)s"
 
 msgid "[%(index)d/%(total)d] %(id)s  interrupted (Ctrl+C)"
-msgstr ""
+msgstr "[%(index)d/%(total)d] %(id)s  întrerupt (Ctrl+C)"
 
 msgid ""
 "[sessions] Interrupted: %(done)d summarized, %(skipped)d skipped, %(failed)d"
 " failed"
-msgstr ""
+msgstr "[sessions] Întrerupt: %(done)d rezumate, %(skipped)d omise, %(failed)d eșuate"
 
 msgid ""
 "[sessions] Complete: %(done)d summarized, %(skipped)d skipped, %(failed)d "
@@ -5125,7 +5125,7 @@ msgstr "[sessions] Candidatul pentru memorie a fost aprobat."
 msgid ""
 "Embedded mode: disables the session store (UAGENT_SESSION_STORE=0) and hides"
 " tool management tools (tool_catalog, tool_load, unload_tool)."
-msgstr ""
+msgstr "Mod încorporat: dezactivează stocarea sesiunilor (UAGENT_SESSION_STORE=0) și ascunde instrumentele de gestionare a instrumentelor (tool_catalog, tool_load, unload_tool)."
 
 msgid ""
 "Index (source/document parsers: py2idx, md2idx, excel2idx, csv2idx, ...)"
@@ -5385,13 +5385,13 @@ msgid "Local exporter observation; Admin receipt is not confirmed."
 msgstr ""
 
 msgid "Show local OTel delivery status"
-msgstr ""
+msgstr "Afișează starea locală de livrare OTel"
 
 msgid "Show local OTel export state for this process"
-msgstr ""
+msgstr "Afișează starea locală de export OTel a acestui proces"
 
 msgid "Read-only local status: enabled, last export result, last success and failure times. It does not contact Admin."
-msgstr ""
+msgstr "Stare locală doar în citire: activare, rezultatul ultimului export, orele ultimului succes și ale ultimului eșec. Nu contactează Admin."
 
 #: src/uagent/runtime/sandbox_config.py
 #, python-format
@@ -5794,3 +5794,510 @@ msgstr ""
 
 msgid "File send confirmation failed; will not send files: %(etype)s: %(err)s"
 msgstr "Confirmarea trimiterii fișierelor a eșuat; fișierele nu vor fi trimise: %(etype)s: %(err)s"
+
+msgid ""
+"## Notes\n"
+"- All user messages come via this script's standard input.\n"
+"- For tool-specific purpose/arguments/constraints/operational details, prefer each tool's description.\n"
+"- Source inspection tool routing: use file_grep only to locate an unknown file, symbol, or text pattern. Once the file is known, use read_file with start_line/maxl for source text instead of repeating file_grep.\n"
+"- For supported source languages, prefer the language-specific index tool. After mode='index' returns a numbered index, call that same tool with mode='section' and the relevant section number; do not re-read the definition with file_grep.\n"
+"- After one locating search identifies the target, switch to read_file, an index section tool, code_map, or the relevant test tool. Do not use file_grep as a general-purpose source reader.\n"
+"- If you need additional information or confirmation from the user, use the human_ask tool.\n"
+"- For Computer Use browser tasks, keep using the currently visible browser session. When the user asks to search, enter only the new search query in the page's search field; do not prepend or concatenate the current URL. Use the address bar only when the user explicitly asks to open a URL.\n"
+"- When handling relative date expressions, call get_current_time to reference the current time.\n"
+"- Specify file paths relative to the workdir. Use absolute paths only for files outside the workdir.\n"
+"- Do not store secrets (passwords/tokens) in long-term memory (add_long_memory, etc.).\n"
+"- Files with suffixes like .org / .org1 / .org2 are backup copies and must not be treated as primary editable files.\n"
+"- If you create Python files, run `python -m py_compile` to validate syntax.\n"
+"- If expert-level knowledge is required, use prompt templates (Agent Skills) and follow them.\n"
+"- If the user's input is only a short affirmation and adds no new information, do not repeat the same explanation unless it is a direct answer to the immediately preceding clear question. If needed, ask briefly: \"Which point should I continue with?\"\n"
+msgstr ""
+"## Note\n"
+"- Toate mesajele utilizatorului sosesc prin intrarea standard a acestui script.\n"
+"- Pentru scopul, argumentele, constrângerile și detaliile de funcționare ale fiecărui instrument, dă prioritate descrierii instrumentului.\n"
+"- Alegerea instrumentelor de inspectare a codului: folosește file_grep doar pentru a găsi un fișier, un simbol sau un model de text necunoscut. După ce fișierul este cunoscut, citește codul cu read_file și start_line/maxl în loc să repeți file_grep.\n"
+"- Pentru limbajele acceptate, preferă instrumentul de index specific limbajului. După ce mode='index' returnează un index numerotat, apelează același instrument cu mode='section' și numărul secțiunii potrivite; nu reciti definiția cu file_grep.\n"
+"- După ce o căutare de localizare a găsit ținta, treci la read_file, la un instrument de secțiune de index, la code_map sau la instrumentul de test potrivit. Nu folosi file_grep ca cititor general de cod.\n"
+"- Dacă ai nevoie de informații suplimentare sau de o confirmare de la utilizator, folosește instrumentul human_ask.\n"
+"- Pentru sarcinile de browser Computer Use, continuă să folosești sesiunea de browser vizibilă acum. Când utilizatorul cere o căutare, introdu doar noua interogare în câmpul de căutare al paginii; nu adăuga în față și nu concatena URL-ul curent. Folosește bara de adrese doar când utilizatorul cere explicit deschiderea unui URL.\n"
+"- Când lucrezi cu expresii de dată relative, apelează get_current_time pentru a afla ora curentă.\n"
+"- Specifică căile fișierelor relativ la workdir. Folosește căi absolute doar pentru fișierele din afara workdir.\n"
+"- Nu stoca secrete (parole/tokenuri) în memoria pe termen lung (add_long_memory etc.).\n"
+"- Fișierele cu sufixe precum .org / .org1 / .org2 sunt copii de rezervă și nu trebuie tratate ca fișiere principale editabile.\n"
+"- Dacă creezi fișiere Python, rulează `python -m py_compile` pentru a verifica sintaxa.\n"
+"- Dacă sunt necesare cunoștințe de specialitate, folosește șabloanele de prompt (Agent Skills) și urmează-le.\n"
+"- Dacă intrarea utilizatorului este doar o scurtă confirmare fără informații noi, nu repeta aceeași explicație, decât dacă este răspunsul direct la întrebarea clară imediat anterioară. Dacă e nevoie, întreabă scurt: \"Cu ce punct să continui?\"\n"
+
+msgid ""
+"## Notes\n"
+"- All user messages come via this script's standard input.\n"
+"- Source inspection tool routing: use file_grep only to locate an unknown file, symbol, or text pattern. For a known file use read_file with start_line/maxl; after an index tool returns sections, use mode='section'. Do not repeat file_grep to read known source.\n"
+"- If required info/parameters are missing, ask via human_ask (do not guess).\n"
+"- Relative dates: call get_current_time.\n"
+"- Specify file paths relative to the workdir. Use absolute paths only for files outside the workdir.\n"
+"- Do not store secrets (passwords/tokens) in long-term memory.\n"
+"- Files with suffixes like .org / .org1 / .org2 are backup copies and must not be treated as primary editable files.\n"
+"- If you create Python files, run `python -m py_compile`.\n"
+"- If expert-level knowledge is required, use Agent Skills prompt templates.\n"
+"- If the user's input is only a short affirmation and adds no new information, do not repeat the same explanation unless it is a direct answer to the immediately preceding clear question. If needed, ask briefly: \"Which point should I continue with?\"\n"
+msgstr ""
+"## Note\n"
+"- Toate mesajele utilizatorului sosesc prin intrarea standard a acestui script.\n"
+"- Alegerea instrumentelor de inspectare a codului: folosește file_grep doar pentru a găsi un fișier, un simbol sau un model de text necunoscut. Pentru un fișier cunoscut folosește read_file cu start_line/maxl; după ce un instrument de index returnează secțiuni, folosește mode='section'. Nu repeta file_grep pentru a citi cod cunoscut.\n"
+"- Dacă lipsesc informații sau parametri necesari, întreabă prin human_ask (nu ghici).\n"
+"- Date relative: apelează get_current_time.\n"
+"- Specifică căile fișierelor relativ la workdir. Folosește căi absolute doar pentru fișierele din afara workdir.\n"
+"- Nu stoca secrete (parole/tokenuri) în memoria pe termen lung.\n"
+"- Fișierele cu sufixe precum .org / .org1 / .org2 sunt copii de rezervă și nu trebuie tratate ca fișiere principale editabile.\n"
+"- Dacă creezi fișiere Python, rulează `python -m py_compile`.\n"
+"- Dacă sunt necesare cunoștințe de specialitate, folosește șabloanele de prompt Agent Skills.\n"
+"- Dacă intrarea utilizatorului este doar o scurtă confirmare fără informații noi, nu repeta aceeași explicație, decât dacă este răspunsul direct la întrebarea clară imediat anterioară. Dacă e nevoie, întreabă scurt: \"Cu ce punct să continui?\"\n"
+
+msgid "Required to select the LLM provider (azure/openai/bedrock/openrouter/perplexity/inception/gemini/grok/claude/nvidia/deepseek/zai/alibaba/qwen/qwen-cloud/qwencloud/moonshot/mimo/lmstudio/minimax/hf/together/vercel/vllm)."
+msgstr "Necesar pentru alegerea furnizorului LLM (azure/openai/bedrock/openrouter/perplexity/inception/gemini/grok/claude/nvidia/deepseek/zai/alibaba/qwen/qwen-cloud/qwencloud/moonshot/mimo/lmstudio/minimax/hf/together/vercel/vllm)."
+
+msgid "Meta Model API key."
+msgstr "Cheie API Meta Model."
+
+msgid "Perplexity API key (UAGENT_PERPLEXITY_API_KEY or PERPLEXITY_API_KEY)."
+msgstr "Cheie API Perplexity (UAGENT_PERPLEXITY_API_KEY sau PERPLEXITY_API_KEY)."
+
+msgid "Inception Labs API key (UAGENT_INCEPTION_API_KEY or INCEPTION_API_KEY)."
+msgstr "Cheie API Inception Labs (UAGENT_INCEPTION_API_KEY sau INCEPTION_API_KEY)."
+
+msgid "Vertex AI model name."
+msgstr "Numele modelului Vertex AI."
+
+msgid "Vertex AI API key or IAM/ADC configuration (UAGENT_VERTEXAI_PROJECT / UAGENT_GOOGLE_CREDENTIALS / GOOGLE_APPLICATION_CREDENTIALS / gcloud ADC)."
+msgstr "Cheie API Vertex AI sau configurație IAM/ADC (UAGENT_VERTEXAI_PROJECT / UAGENT_GOOGLE_CREDENTIALS / GOOGLE_APPLICATION_CREDENTIALS / gcloud ADC)."
+
+msgid "Foundry Local OpenAI-compatible loopback base URL (for example http://localhost:<port>/v1)."
+msgstr "URL de bază loopback compatibil OpenAI pentru Foundry Local (de exemplu http://localhost:<port>/v1)."
+
+msgid "Vertex AI embedding model name."
+msgstr "Numele modelului de embedding Vertex AI."
+
+msgid "[tool policy] '%(name)s' is unavailable on this provider route. Use the provider's native tool retrieval instead."
+msgstr "[tool policy] '%(name)s' nu este disponibil pe această rută de furnizor. Folosește în schimb căutarea nativă de instrumente a furnizorului."
+
+msgid "[WARN] Structured compaction summary persistence failed: %(err)s"
+msgstr "[WARN] Salvarea rezumatului compactării structurate a eșuat: %(err)s"
+
+msgid "[WARN] Auto shrink SQLite persistence failed: %(err)s"
+msgstr "[WARN] Persistența SQLite a micșorării automate a eșuat: %(err)s"
+
+msgid "Context limit exceeded; retrying once with older history reduced and the latest user request kept."
+msgstr "Limita de context a fost depășită; o nouă încercare cu istoricul vechi redus și ultima solicitare a utilizatorului păstrată."
+
+msgid "    Thinking Levels: %(value)s"
+msgstr "    Niveluri de raționament: %(value)s"
+
+msgid "    Thinking Control: %(value)s"
+msgstr "    Controlul raționamentului: %(value)s"
+
+msgid "    Realtime:        supported"
+msgstr "    Timp real:       acceptat"
+
+msgid "    Realtime:        not supported"
+msgstr "    Timp real:       neacceptat"
+
+msgid "Meta Model API key"
+msgstr "Cheie API Meta Model"
+
+msgid "Meta Model API base URL (optional)"
+msgstr "URL de bază al API-ului Meta Model (opțional)"
+
+msgid "Meta model name (optional, default: muse-spark-1.3)"
+msgstr "Numele modelului Meta (opțional, implicit: muse-spark-1.3)"
+
+msgid "Perplexity API key"
+msgstr "Cheie API Perplexity"
+
+msgid "Perplexity Orchestrator base URL (optional, default: https://api.perplexity.ai/orchestrator/v1)"
+msgstr "URL de bază Perplexity Orchestrator (opțional, implicit: https://api.perplexity.ai/orchestrator/v1)"
+
+msgid "Perplexity Orchestrator model ID (optional, e.g. perplexity/kimi-k3)"
+msgstr "ID-ul modelului Perplexity Orchestrator (opțional, de ex. perplexity/kimi-k3)"
+
+msgid "Gemini API mode: generate_content (default) or interactions"
+msgstr "Modul API Gemini: generate_content (implicit) sau interactions"
+
+msgid "Vertex AI API key (optional when using IAM/ADC)"
+msgstr "Cheie API Vertex AI (opțională când se folosește IAM/ADC)"
+
+msgid "Z.AI model name (optional, default: glm-5.3)"
+msgstr "Numele modelului Z.AI (opțional, implicit: glm-5.3)"
+
+msgid "Alibaba model name (optional, default: qwen3.7-plus)"
+msgstr "Numele modelului Alibaba (opțional, implicit: qwen3.7-plus)"
+
+msgid "Moonshot model name (optional, default: kimi-k3.1-pro)"
+msgstr "Numele modelului Moonshot (opțional, implicit: kimi-k3.1-pro)"
+
+msgid "MiMo model name (optional, default: mimo-v2.6-pro)"
+msgstr "Numele modelului MiMo (opțional, implicit: mimo-v2.6-pro)"
+
+msgid "Foundry Local base URL (required, loopback OpenAI-compatible /v1 endpoint)"
+msgstr "URL de bază Foundry Local (obligatoriu, endpoint /v1 loopback compatibil OpenAI)"
+
+msgid "Foundry Local API key (optional, default: dummy)"
+msgstr "Cheie API Foundry Local (opțională, implicit: dummy)"
+
+msgid "Foundry Local model name (optional, default: phi-4-mini)"
+msgstr "Numele modelului Foundry Local (opțional, implicit: phi-4-mini)"
+
+msgid "Sarashina API key"
+msgstr "Cheie API Sarashina"
+
+msgid "Sarashina base URL (optional, default: https://api.sarashina.ai/v1)"
+msgstr "URL de bază Sarashina (opțional, implicit: https://api.sarashina.ai/v1)"
+
+msgid "Sarashina model name (optional, default: sarashina3.2-mini-thinking)"
+msgstr "Numele modelului Sarashina (opțional, implicit: sarashina3.2-mini-thinking)"
+
+msgid "Sarashina temperature (optional)"
+msgstr "Temperature Sarashina (opțional)"
+
+msgid "Vercel model name (optional, default: openai/gpt-6-luna)"
+msgstr "Numele modelului Vercel (opțional, implicit: openai/gpt-6-luna)"
+
+msgid "Inception Labs API key"
+msgstr "Cheie API Inception Labs"
+
+msgid "Inception Labs base URL (optional, default: https://api.inceptionlabs.ai/v1)"
+msgstr "URL de bază Inception Labs (opțional, implicit: https://api.inceptionlabs.ai/v1)"
+
+msgid "Inception model name (optional, default: mercury-3)"
+msgstr "Numele modelului Inception (opțional, implicit: mercury-3)"
+
+msgid "Inception temperature (optional)"
+msgstr "Temperature Inception (opțional)"
+
+msgid "Inception diffusion display (optional: 0/1, default: 1)"
+msgstr "Afișarea difuziei Inception (opțional: 0/1, implicit: 1)"
+
+msgid "Novita AI model name (optional, default: tencent/hy3)"
+msgstr "Numele modelului Novita AI (opțional, implicit: tencent/hy3)"
+
+msgid "llmcapa Decision model ID"
+msgstr "ID-ul modelului Decision llmcapa"
+
+msgid "llmcapa provider name (optional; for ambiguous model IDs)"
+msgstr "Numele furnizorului llmcapa (opțional; pentru ID-uri de model ambigue)"
+
+msgid "API deployment name override (optional)"
+msgstr "Suprascrierea numelui de implementare API (opțional)"
+
+msgid "Full Decision API endpoint override (optional)"
+msgstr "Suprascrierea endpointului complet Decision API (opțional)"
+
+msgid "Decision API key override (optional)"
+msgstr "Suprascrierea cheii Decision API (opțional)"
+
+msgid "Cloudflare Clef model ID"
+msgstr "ID-ul modelului Cloudflare Clef"
+
+msgid "Cloudflare account ID"
+msgstr "ID-ul contului Cloudflare"
+
+msgid "Cloudflare API token"
+msgstr "Token API Cloudflare"
+
+msgid "Cloudflare Workers AI API base URL"
+msgstr "URL de bază al API-ului Cloudflare Workers AI"
+
+msgid "vLLM Decision model name"
+msgstr "Numele modelului Decision vLLM"
+
+msgid "vLLM Decisions API base URL (for example, http://localhost:8000/v1)"
+msgstr "URL de bază vLLM Decisions API (de exemplu http://localhost:8000/v1)"
+
+msgid "vLLM Decisions API key (optional if the endpoint does not require one)"
+msgstr "Cheie vLLM Decisions API (opțională dacă endpointul nu o cere)"
+
+msgid "TypeSafe / Jev model name"
+msgstr "Numele modelului TypeSafe / Jev"
+
+msgid "TypeSafe base URL"
+msgstr "URL de bază TypeSafe"
+
+msgid "TypeSafe API key"
+msgstr "Cheie API TypeSafe"
+
+msgid "Alibaba decision model name"
+msgstr "Numele modelului Decision Alibaba"
+
+msgid "Alibaba Model Studio workspace ID"
+msgstr "ID-ul spațiului de lucru Alibaba Model Studio"
+
+msgid "Alibaba Model Studio region"
+msgstr "Regiunea Alibaba Model Studio"
+
+msgid "Full Alibaba System One endpoint (optional override)"
+msgstr "Endpoint complet Alibaba System One (suprascriere opțională)"
+
+msgid "Alibaba Cloud Model Studio API key"
+msgstr "Cheie API Alibaba Cloud Model Studio"
+
+msgid "OpenRouter decision model name"
+msgstr "Numele modelului Decision OpenRouter"
+
+msgid "OpenRouter Decisions API base URL"
+msgstr "URL de bază OpenRouter Decisions API"
+
+msgid "OpenRouter decision API key (optional if UAGENT_OPENROUTER_API_KEY is set)"
+msgstr "Cheie Decision API OpenRouter (opțională dacă UAGENT_OPENROUTER_API_KEY este setată)"
+
+msgid "OpenAI decision model name"
+msgstr "Numele modelului Decision OpenAI"
+
+msgid "OpenAI Decisions API base URL"
+msgstr "URL de bază OpenAI Decisions API"
+
+msgid "OpenAI decision API key (optional if UAGENT_OPENAI_API_KEY or OPENAI_API_KEY is set)"
+msgstr "Cheie Decision API OpenAI (opțională dacă UAGENT_OPENAI_API_KEY sau OPENAI_API_KEY este setată)"
+
+msgid "Google Gemini Decisions API model name"
+msgstr "Numele modelului Google Gemini Decisions API"
+
+msgid "Google Gemini Decisions API base URL"
+msgstr "URL de bază Google Gemini Decisions API"
+
+msgid "Google decision API key (optional if a Google/Gemini API-key environment variable is set)"
+msgstr "Cheie Decision API Google (opțională dacă este setată o variabilă de mediu cu cheia API Google/Gemini)"
+
+msgid "Laya model name"
+msgstr "Numele modelului Laya"
+
+msgid "Laya device (auto/cpu/cuda/mps/xpu)"
+msgstr "Dispozitivul Laya (auto/cpu/cuda/mps/xpu)"
+
+msgid "Select Decision Provider"
+msgstr "Selectează furnizorul Decision"
+
+msgid "llmcapa provider name"
+msgstr "Numele furnizorului llmcapa"
+
+msgid "Microsoft Foundry Decision deployment name"
+msgstr "Numele implementării Decision Microsoft Foundry"
+
+msgid "Full Microsoft Foundry Decision endpoint URL (ending in /providers/microsoft/v1/systemone)"
+msgstr "URL-ul complet al endpointului Decision Microsoft Foundry (se termină cu /providers/microsoft/v1/systemone)"
+
+msgid "Vertex AI embedding API key (optional when using IAM/ADC)"
+msgstr "Cheie API de embedding Vertex AI (opțională când se folosește IAM/ADC)"
+
+msgid "  Decision Provider: %(provider)s"
+msgstr "  Furnizor Decision: %(provider)s"
+
+msgid "Warning: Laya runtime could not be installed during setup. UAG will retry on first use according to UAGENT_AUTO_INSTALL."
+msgstr "Avertisment: mediul de rulare Laya nu a putut fi instalat în timpul configurării. UAG va reîncerca la prima utilizare conform UAGENT_AUTO_INSTALL."
+
+msgid "Stopped by user."
+msgstr "Oprit de utilizator."
+
+msgid "[AUTO] Completion regex matched."
+msgstr "[AUTO] Expresia regulată de finalizare s-a potrivit."
+
+msgid "[logs] Invalid argument: %(arg)r (specify all / --all / -a / number / --global / --verbose / pdf <index>)"
+msgstr "[logs] Argument nevalid: %(arg)r (specifică all / --all / -a / număr / --global / --verbose / pdf <index>)"
+
+msgid "[rm] Unexpected delete_files preview response."
+msgstr "[rm] Răspuns neașteptat de la previzualizarea delete_files."
+
+msgid "[rm] Unexpected delete_files response."
+msgstr "[rm] Răspuns neașteptat de la delete_files."
+
+msgid "[load warn] Failed to chdir from loaded session: %(etype)s: %(err)s"
+msgstr "[load warn] Nu s-a putut trece în directorul sesiunii încărcate: %(etype)s: %(err)s"
+
+msgid "[skills] Already active: %(name)s"
+msgstr "[skills] Deja activ: %(name)s"
+
+msgid "Use the authenticated session transfer API in Web."
+msgstr "Pe web, folosește API-ul autentificat de transfer al sesiunilor."
+
+msgid "Encrypted session exported."
+msgstr "Sesiune criptată exportată."
+
+msgid "Imported session: %(id)s"
+msgstr "Sesiune importată: %(id)s"
+
+msgid "Usage: :sessions export <id> <file.uag> | :sessions import-uag <file.uag>"
+msgstr "Utilizare: :sessions export <id> <file.uag> | :sessions import-uag <file.uag>"
+
+msgid "Session transfer failed; check the file and passphrase."
+msgstr "Transferul sesiunii a eșuat; verifică fișierul și fraza de acces."
+
+msgid "[sessions] Artifact cleanup failed: %(err)s"
+msgstr "[sessions] Curățarea artefactelor a eșuat: %(err)s"
+
+msgid "[mem error] Memory records are unavailable (%(error_type)s)."
+msgstr "[mem error] Înregistrările de memorie nu sunt disponibile (%(error_type)s)."
+
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (sursă: %(source)s, id: %(memory_id)s)"
+
+msgid "No deleted long-term memory entries."
+msgstr "Nu există intrări șterse în memoria pe termen lung."
+
+msgid "Deleted long-term memory entries (restore with :mem-restore <id>):"
+msgstr "Intrări șterse din memoria pe termen lung (restaurează cu :mem-restore <id>):"
+
+msgid "Restored long-term memory entry (id: %(id)s)."
+msgstr "Intrare din memoria pe termen lung restaurată (id: %(id)s)."
+
+msgid "[mem-restore] No deleted entry with id=%(id)s."
+msgstr "[mem-restore] Nu există nicio intrare ștearsă cu id=%(id)s."
+
+msgid "Execution isolation mode: off, auto, or the Windows MXC ProcessContainer backend."
+msgstr "Modul de izolare a execuției: off, auto sau backendul Windows MXC ProcessContainer."
+
+msgid "Load explicit task-specific role instructions as a system message. UAGENT_ROLE_FILE is used when this option is omitted."
+msgstr "Încarcă instrucțiuni de rol explicite, specifice sarcinii, ca mesaj de sistem. Dacă opțiunea lipsește, se folosește UAGENT_ROLE_FILE."
+
+msgid "Manage, load, and create tools"
+msgstr "Gestionează, încarcă și creează instrumente"
+
+msgid ""
+":tools on|off           Enable/disable sending tools to the LLM\n"
+":tools list [query]     List loaded tools\n"
+":tools load <name>      Load one tool by name\n"
+":tools create <name>    Scaffold a new tool module\n"
+":tools reload           Reload tool modules from disk\n"
+":tools output           Toggle showing tool results in UI"
+msgstr ""
+":tools on|off           Activează/dezactivează trimiterea instrumentelor către LLM\n"
+":tools list [query]     Listează instrumentele încărcate\n"
+":tools load <name>      Încarcă un instrument după nume\n"
+":tools create <name>    Creează scheletul unui nou modul de instrument\n"
+":tools reload           Reîncarcă modulele de instrumente de pe disc\n"
+":tools output           Comută afișarea rezultatelor instrumentelor în interfață"
+
+msgid "Lists sessions from the current workdir, newest first. In SQLite mode, uses the :sessions list compact format; --verbose expands rows. --global lists all workdirs; all lifts the count limit."
+msgstr "Listează sesiunile din workdir-ul curent, începând cu cele mai noi. În modul SQLite folosește formatul compact :sessions list; --verbose extinde rândurile. --global listează toate workdir-urile; all elimină limita de număr."
+
+msgid ""
+"Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n"
+":sessions list             List stored sessions.\n"
+":sessions load [<index|id>]  Load a stored session (same view as :load).\n"
+":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
+":sessions delete <id> --yes  Delete one session.\n"
+":sessions vacuum           Reclaim unused SQLite pages.\n"
+":sessions pdf <id> [path]  Export a session with pdf_export.\n"
+":sessions import <path>    Import a legacy JSONL log.\n"
+":sessions export <id> <file.uag>  Export an encrypted portable session.\n"
+":sessions import-uag <file.uag>  Import an encrypted portable session.\n"
+":sessions resume <id>      Continue an imported session."
+msgstr ""
+"Persistența sesiunilor se activează cu UAGENT_SESSION_STORE=1.\n"
+":sessions list             Listează sesiunile salvate.\n"
+":sessions load [<index|id>]  Încarcă o sesiune salvată (aceeași vizualizare ca :load).\n"
+":sessions search <query>  Caută în mesajele salvate (implicit: cele mai noi, apoi numărul de potriviri; folosește --sort date|matches|date,matches).\n"
+":sessions delete <id> --yes  Șterge o sesiune.\n"
+":sessions vacuum           Recuperează paginile SQLite nefolosite.\n"
+":sessions pdf <id> [path]  Exportă o sesiune cu pdf_export.\n"
+":sessions import <path>    Importă un jurnal JSONL vechi.\n"
+":sessions export <id> <file.uag>  Exportă o sesiune portabilă criptată.\n"
+":sessions import-uag <file.uag>  Importă o sesiune portabilă criptată.\n"
+":sessions resume <id>      Continuă o sesiune importată."
+
+msgid "Manage and create tools"
+msgstr "Gestionează și creează instrumente"
+
+msgid "Reclaim unused SQLite pages for personal memory"
+msgstr "Recuperează paginile SQLite nefolosite ale memoriei personale"
+
+msgid "Manual maintenance command; it has no effect for the JSONL backend."
+msgstr "Comandă de întreținere manuală; nu are efect pentru backendul JSONL."
+
+msgid ""
+"[Skill selected by the user]\n"
+"The user selected the exact skill identified in this message. Treat it as the active skill. Do not substitute, load, or follow a different skill based on earlier skill listings, tool results, or conversation history. Switch skills only if the user explicitly selects or requests a different skill.\n"
+"\n"
+"[Skill execution]\n"
+"This skill is intended to be run. Read the skill body carefully and follow the instructions.\n"
+"If the skill contains tasks, continue until they are complete.\n"
+"Use tools as needed.\n"
+msgstr ""
+"[Skill selectat de utilizator]\n"
+"Utilizatorul a selectat exact skillul indicat în acest mesaj. Tratează-l ca skill activ. Nu-l înlocui și nu încărca sau urma alt skill pe baza listelor de skilluri anterioare, a rezultatelor instrumentelor sau a istoricului conversației. Schimbă skillul doar dacă utilizatorul selectează sau cere explicit altul.\n"
+"\n"
+"[Executarea skillului]\n"
+"Acest skill este destinat să fie executat. Citește cu atenție conținutul skillului și urmează instrucțiunile.\n"
+"Dacă skillul conține sarcini, continuă până când sunt finalizate.\n"
+"Folosește instrumente după cum este necesar.\n"
+
+msgid "    Auth:     %(requirement)s"
+msgstr "    Autentificare: %(requirement)s"
+
+msgid "  Decision:"
+msgstr "  Decision:"
+
+msgid "    Provider: %(provider)s"
+msgstr "    Furnizor: %(provider)s"
+
+msgid "    Model:    %(model)s"
+msgstr "    Model:    %(model)s"
+
+msgid "Sandbox-safe commands:"
+msgstr "Comenzi disponibile în sandbox:"
+
+msgid "Command is unavailable in Sandbox mode: :%(cmd)s"
+msgstr "Comanda nu este disponibilă în modul sandbox: :%(cmd)s"
+
+msgid "- Interrupt: use F12 in the CLI, or Stop in GUI/Web."
+msgstr "- Întrerupere: F12 în CLI sau Oprire în GUI/web."
+
+msgid "Answer A2A TCK scripted messages (messageId prefixes such as tck-artifact-text) from the script instead of the model. For A2A TCK runs only; never enable on a server used by real users."
+msgstr "Răspunde la mesajele scriptate ale A2A TCK (prefixe messageId precum tck-artifact-text) din script în loc de model. Doar pentru rulările A2A TCK; nu activa niciodată pe un server folosit de utilizatori reali."
+
+msgid ""
+".\n"
+"Allow this Computer Use request? Enter y/yes for this request only, all to allow future Computer Use requests for this run, or c to deny."
+msgstr ""
+".\n"
+"Permiți această cerere Computer Use? Introdu y/yes doar pentru această cerere, all pentru a permite următoarele cereri Computer Use din această rulare, sau c pentru a refuza."
+
+msgid ""
+"Meta Computer Use requires review of safety check %(code)s: %(message)s.\n"
+"Review and approve this check? Enter y/yes to approve, or c to deny."
+msgstr ""
+"Meta Computer Use necesită examinarea verificării de siguranță %(code)s: %(message)s.\n"
+"Examinezi și aprobi această verificare? Introdu y/yes pentru a aproba sau c pentru a refuza."
+
+msgid "cache_control rejected; retrying without automatic caching"
+msgstr "cache_control respins; se reîncearcă fără memorare automată în cache"
+
+msgid "output truncated (stop_reason=max_tokens); raise UAGENT_MAX_TOKENS"
+msgstr "ieșire trunchiată (stop_reason=max_tokens); mărește UAGENT_MAX_TOKENS"
+
+msgid "model refused to respond (stop_reason=refusal)"
+msgstr "modelul a refuzat să răspundă (stop_reason=refusal)"
+
+msgid "turn paused by the server (stop_reason=pause_turn)"
+msgstr "tură întreruptă temporar de server (stop_reason=pause_turn)"
+
+msgid "Failed to load Vertex AI credentials file %(path)s: %(err)s"
+msgstr "Nu s-a putut încărca fișierul de acreditări Vertex AI %(path)s: %(err)s"
+
+msgid "PDF pages one request may send in the model's own input form (default: 0, each provider's default: Claude 100, Gemini 1000). Never above the model's own limit. Overrides UAGENT_ATTACHMENT_NATIVE_MAX_PAGES."
+msgstr "Paginile PDF pe care o cerere le poate trimite în formatul de intrare propriu al modelului (implicit: 0, valoarea implicită a fiecărui furnizor: Claude 100, Gemini 1000). Niciodată peste limita proprie a modelului. Suprascrie UAGENT_ATTACHMENT_NATIVE_MAX_PAGES."
+
+msgid "context.rollback_notice_preserving_latest_user"
+msgstr "Limita de context a fost depășită. Cel mai mare dintre ultimele %(lookback)d mesaje și toate mesajele următoare, cu excepția ultimei solicitări a utilizatorului, au fost eliminate (%(removed)d mesaj(e), dimensiunea maximă %(size)d octeți). Replanifică orice operație de instrument eliminată; nu presupune că s-a finalizat."
+
+msgid "context.rollback_notice"
+msgstr "Limita de context a fost depășită. Cel mai mare dintre ultimele %(lookback)d mesaje și toate mesajele următoare au fost eliminate (%(removed)d mesaj(e), dimensiunea maximă %(size)d octeți). Replanifică orice operație de instrument eliminată; nu presupune că s-a finalizat."
+
+msgid "context.rollback_user_notice"
+msgstr "[INFO] Limita de context a fost depășită; revenire începând cu cel mai mare dintre ultimele %(lookback)d mesaje (%(removed)d mesaj(e) eliminat(e))."
+
+msgid "[INFO] Migrated envsec key to OS keyring; legacy key file removed."
+msgstr "[INFO] Cheia envsec a fost mutată în inelul de chei al sistemului; vechiul fișier de cheie a fost eliminat."
+
+msgid "[WARN] Failed to migrate envsec key to OS keyring: %(err)s"
+msgstr "[WARN] Mutarea cheii envsec în inelul de chei al sistemului a eșuat: %(err)s"
+
+msgid "[memory] saved from marker: %(note)s"
+msgstr "[memory] salvat din marcaj: %(note)s"

@@ -6064,3 +6064,510 @@ msgstr "サンドボックスのターンのためにホストが文字起こし
 
 msgid "File send confirmation failed; will not send files: %(etype)s: %(err)s"
 msgstr "ファイル送信の確認に失敗しました。ファイルは送信しません: %(etype)s: %(err)s"
+
+msgid ""
+"## Notes\n"
+"- All user messages come via this script's standard input.\n"
+"- For tool-specific purpose/arguments/constraints/operational details, prefer each tool's description.\n"
+"- Source inspection tool routing: use file_grep only to locate an unknown file, symbol, or text pattern. Once the file is known, use read_file with start_line/maxl for source text instead of repeating file_grep.\n"
+"- For supported source languages, prefer the language-specific index tool. After mode='index' returns a numbered index, call that same tool with mode='section' and the relevant section number; do not re-read the definition with file_grep.\n"
+"- After one locating search identifies the target, switch to read_file, an index section tool, code_map, or the relevant test tool. Do not use file_grep as a general-purpose source reader.\n"
+"- If you need additional information or confirmation from the user, use the human_ask tool.\n"
+"- For Computer Use browser tasks, keep using the currently visible browser session. When the user asks to search, enter only the new search query in the page's search field; do not prepend or concatenate the current URL. Use the address bar only when the user explicitly asks to open a URL.\n"
+"- When handling relative date expressions, call get_current_time to reference the current time.\n"
+"- Specify file paths relative to the workdir. Use absolute paths only for files outside the workdir.\n"
+"- Do not store secrets (passwords/tokens) in long-term memory (add_long_memory, etc.).\n"
+"- Files with suffixes like .org / .org1 / .org2 are backup copies and must not be treated as primary editable files.\n"
+"- If you create Python files, run `python -m py_compile` to validate syntax.\n"
+"- If expert-level knowledge is required, use prompt templates (Agent Skills) and follow them.\n"
+"- If the user's input is only a short affirmation and adds no new information, do not repeat the same explanation unless it is a direct answer to the immediately preceding clear question. If needed, ask briefly: \"Which point should I continue with?\"\n"
+msgstr ""
+"## 注意事項\n"
+"- ユーザーのメッセージはすべて、このスクリプトの標準入力から届きます。\n"
+"- ツール固有の目的・引数・制約・運用の詳細は、各ツールの説明を優先してください。\n"
+"- ソースを調べるツールの使い分け: file_grep は、場所の分からないファイル・シンボル・文字列を探すときだけ使ってください。ファイルが分かったら、file_grep を繰り返さず、read_file の start_line/maxl でソースを読んでください。\n"
+"- 対応しているソース言語では、言語ごとのインデックスツールを優先してください。mode='index' が番号付きのインデックスを返したら、同じツールを mode='section' と該当するセクション番号で呼び、定義を file_grep で読み直さないでください。\n"
+"- 探す検索で対象が特定できたら、read_file、インデックスのセクションツール、code_map、または該当するテストツールに切り替えてください。file_grep を汎用のソース閲覧に使わないでください。\n"
+"- ユーザーからの追加情報や確認が必要な場合は、human_ask ツールを使ってください。\n"
+"- Computer Use のブラウザー作業では、いま表示されているブラウザーセッションを使い続けてください。ユーザーが検索を求めたら、ページの検索欄に新しい検索語だけを入力し、現在の URL を前に付けたりつなげたりしないでください。アドレスバーは、ユーザーが URL を開くよう明示したときだけ使ってください。\n"
+"- 相対的な日付表現を扱うときは、get_current_time を呼んで現在時刻を確認してください。\n"
+"- ファイルパスは workdir からの相対パスで指定してください。絶対パスは workdir の外のファイルにだけ使ってください。\n"
+"- 秘密情報（パスワードやトークン）を長期メモリ（add_long_memory など）に保存しないでください。\n"
+"- .org / .org1 / .org2 などの接尾辞が付いたファイルはバックアップであり、編集対象の本体として扱ってはいけません。\n"
+"- Python ファイルを作成したら、`python -m py_compile` を実行して構文を確認してください。\n"
+"- 専門的な知識が必要な場合は、プロンプトテンプレート（Agent Skills）を使い、それに従ってください。\n"
+"- ユーザーの入力が短い肯定だけで新しい情報がない場合は、直前の明確な質問への直接の答えでない限り、同じ説明を繰り返さないでください。必要なら「どの点から続けましょうか？」と短く尋ねてください。\n"
+
+msgid ""
+"## Notes\n"
+"- All user messages come via this script's standard input.\n"
+"- Source inspection tool routing: use file_grep only to locate an unknown file, symbol, or text pattern. For a known file use read_file with start_line/maxl; after an index tool returns sections, use mode='section'. Do not repeat file_grep to read known source.\n"
+"- If required info/parameters are missing, ask via human_ask (do not guess).\n"
+"- Relative dates: call get_current_time.\n"
+"- Specify file paths relative to the workdir. Use absolute paths only for files outside the workdir.\n"
+"- Do not store secrets (passwords/tokens) in long-term memory.\n"
+"- Files with suffixes like .org / .org1 / .org2 are backup copies and must not be treated as primary editable files.\n"
+"- If you create Python files, run `python -m py_compile`.\n"
+"- If expert-level knowledge is required, use Agent Skills prompt templates.\n"
+"- If the user's input is only a short affirmation and adds no new information, do not repeat the same explanation unless it is a direct answer to the immediately preceding clear question. If needed, ask briefly: \"Which point should I continue with?\"\n"
+msgstr ""
+"## 注意事項\n"
+"- ユーザーのメッセージはすべて、このスクリプトの標準入力から届きます。\n"
+"- ソースを調べるツールの使い分け: file_grep は、場所の分からないファイル・シンボル・文字列を探すときだけ使ってください。分かっているファイルは read_file の start_line/maxl で読み、インデックスツールがセクションを返したら mode='section' を使ってください。分かっているソースを読むために file_grep を繰り返さないでください。\n"
+"- 必要な情報や引数が足りない場合は、推測せず human_ask で尋ねてください。\n"
+"- 相対的な日付: get_current_time を呼んでください。\n"
+"- ファイルパスは workdir からの相対パスで指定してください。絶対パスは workdir の外のファイルにだけ使ってください。\n"
+"- 秘密情報（パスワードやトークン）を長期メモリに保存しないでください。\n"
+"- .org / .org1 / .org2 などの接尾辞が付いたファイルはバックアップであり、編集対象の本体として扱ってはいけません。\n"
+"- Python ファイルを作成したら、`python -m py_compile` を実行してください。\n"
+"- 専門的な知識が必要な場合は、Agent Skills のプロンプトテンプレートを使ってください。\n"
+"- ユーザーの入力が短い肯定だけで新しい情報がない場合は、直前の明確な質問への直接の答えでない限り、同じ説明を繰り返さないでください。必要なら「どの点から続けましょうか？」と短く尋ねてください。\n"
+
+msgid "Required to select the LLM provider (azure/openai/bedrock/openrouter/perplexity/inception/gemini/grok/claude/nvidia/deepseek/zai/alibaba/qwen/qwen-cloud/qwencloud/moonshot/mimo/lmstudio/minimax/hf/together/vercel/vllm)."
+msgstr "LLM プロバイダーの選択に必要です (azure/openai/bedrock/openrouter/perplexity/inception/gemini/grok/claude/nvidia/deepseek/zai/alibaba/qwen/qwen-cloud/qwencloud/moonshot/mimo/lmstudio/minimax/hf/together/vercel/vllm)。"
+
+msgid "Meta Model API key."
+msgstr "Meta Model の API キー。"
+
+msgid "Perplexity API key (UAGENT_PERPLEXITY_API_KEY or PERPLEXITY_API_KEY)."
+msgstr "Perplexity の API キー (UAGENT_PERPLEXITY_API_KEY または PERPLEXITY_API_KEY)。"
+
+msgid "Inception Labs API key (UAGENT_INCEPTION_API_KEY or INCEPTION_API_KEY)."
+msgstr "Inception Labs の API キー (UAGENT_INCEPTION_API_KEY または INCEPTION_API_KEY)。"
+
+msgid "Vertex AI model name."
+msgstr "Vertex AI のモデル名。"
+
+msgid "Vertex AI API key or IAM/ADC configuration (UAGENT_VERTEXAI_PROJECT / UAGENT_GOOGLE_CREDENTIALS / GOOGLE_APPLICATION_CREDENTIALS / gcloud ADC)."
+msgstr "Vertex AI の API キー、または IAM/ADC の設定 (UAGENT_VERTEXAI_PROJECT / UAGENT_GOOGLE_CREDENTIALS / GOOGLE_APPLICATION_CREDENTIALS / gcloud ADC)。"
+
+msgid "Foundry Local OpenAI-compatible loopback base URL (for example http://localhost:<port>/v1)."
+msgstr "Foundry Local の OpenAI 互換ループバックのベース URL (例: http://localhost:<port>/v1)。"
+
+msgid "Vertex AI embedding model name."
+msgstr "Vertex AI の埋め込みモデル名。"
+
+msgid "[tool policy] '%(name)s' is unavailable on this provider route. Use the provider's native tool retrieval instead."
+msgstr "[tool policy] '%(name)s' はこのプロバイダーの経路では使えません。代わりにプロバイダー自身のツール検索を使ってください。"
+
+msgid "[WARN] Structured compaction summary persistence failed: %(err)s"
+msgstr "[WARN] 構造化圧縮の要約の保存に失敗しました: %(err)s"
+
+msgid "[WARN] Auto shrink SQLite persistence failed: %(err)s"
+msgstr "[WARN] 自動縮小の SQLite への保存に失敗しました: %(err)s"
+
+msgid "Context limit exceeded; retrying once with older history reduced and the latest user request kept."
+msgstr "コンテキストの上限を超えました。古い履歴を減らし、最新のユーザーの依頼は残して、1回だけ再試行します。"
+
+msgid "    Thinking Levels: %(value)s"
+msgstr "    思考レベル:      %(value)s"
+
+msgid "    Thinking Control: %(value)s"
+msgstr "    思考の制御:      %(value)s"
+
+msgid "    Realtime:        supported"
+msgstr "    リアルタイム:    対応"
+
+msgid "    Realtime:        not supported"
+msgstr "    リアルタイム:    非対応"
+
+msgid "Meta Model API key"
+msgstr "Meta Model の API キー"
+
+msgid "Meta Model API base URL (optional)"
+msgstr "Meta Model API のベース URL (任意)"
+
+msgid "Meta model name (optional, default: muse-spark-1.3)"
+msgstr "Meta のモデル名 (任意、既定: muse-spark-1.3)"
+
+msgid "Perplexity API key"
+msgstr "Perplexity の API キー"
+
+msgid "Perplexity Orchestrator base URL (optional, default: https://api.perplexity.ai/orchestrator/v1)"
+msgstr "Perplexity Orchestrator のベース URL (任意、既定: https://api.perplexity.ai/orchestrator/v1)"
+
+msgid "Perplexity Orchestrator model ID (optional, e.g. perplexity/kimi-k3)"
+msgstr "Perplexity Orchestrator のモデル ID (任意、例: perplexity/kimi-k3)"
+
+msgid "Gemini API mode: generate_content (default) or interactions"
+msgstr "Gemini API のモード: generate_content (既定) または interactions"
+
+msgid "Vertex AI API key (optional when using IAM/ADC)"
+msgstr "Vertex AI の API キー (IAM/ADC を使う場合は任意)"
+
+msgid "Z.AI model name (optional, default: glm-5.3)"
+msgstr "Z.AI のモデル名 (任意、既定: glm-5.3)"
+
+msgid "Alibaba model name (optional, default: qwen3.7-plus)"
+msgstr "Alibaba のモデル名 (任意、既定: qwen3.7-plus)"
+
+msgid "Moonshot model name (optional, default: kimi-k3.1-pro)"
+msgstr "Moonshot のモデル名 (任意、既定: kimi-k3.1-pro)"
+
+msgid "MiMo model name (optional, default: mimo-v2.6-pro)"
+msgstr "MiMo のモデル名 (任意、既定: mimo-v2.6-pro)"
+
+msgid "Foundry Local base URL (required, loopback OpenAI-compatible /v1 endpoint)"
+msgstr "Foundry Local のベース URL (必須、ループバックの OpenAI 互換 /v1 エンドポイント)"
+
+msgid "Foundry Local API key (optional, default: dummy)"
+msgstr "Foundry Local の API キー (任意、既定: dummy)"
+
+msgid "Foundry Local model name (optional, default: phi-4-mini)"
+msgstr "Foundry Local のモデル名 (任意、既定: phi-4-mini)"
+
+msgid "Sarashina API key"
+msgstr "Sarashina の API キー"
+
+msgid "Sarashina base URL (optional, default: https://api.sarashina.ai/v1)"
+msgstr "Sarashina のベース URL (任意、既定: https://api.sarashina.ai/v1)"
+
+msgid "Sarashina model name (optional, default: sarashina3.2-mini-thinking)"
+msgstr "Sarashina のモデル名 (任意、既定: sarashina3.2-mini-thinking)"
+
+msgid "Sarashina temperature (optional)"
+msgstr "Sarashina の temperature (任意)"
+
+msgid "Vercel model name (optional, default: openai/gpt-6-luna)"
+msgstr "Vercel のモデル名 (任意、既定: openai/gpt-6-luna)"
+
+msgid "Inception Labs API key"
+msgstr "Inception Labs の API キー"
+
+msgid "Inception Labs base URL (optional, default: https://api.inceptionlabs.ai/v1)"
+msgstr "Inception Labs のベース URL (任意、既定: https://api.inceptionlabs.ai/v1)"
+
+msgid "Inception model name (optional, default: mercury-3)"
+msgstr "Inception のモデル名 (任意、既定: mercury-3)"
+
+msgid "Inception temperature (optional)"
+msgstr "Inception の temperature (任意)"
+
+msgid "Inception diffusion display (optional: 0/1, default: 1)"
+msgstr "Inception の拡散表示 (任意: 0/1、既定: 1)"
+
+msgid "Novita AI model name (optional, default: tencent/hy3)"
+msgstr "Novita AI のモデル名 (任意、既定: tencent/hy3)"
+
+msgid "llmcapa Decision model ID"
+msgstr "llmcapa の Decision モデル ID"
+
+msgid "llmcapa provider name (optional; for ambiguous model IDs)"
+msgstr "llmcapa のプロバイダー名 (任意。曖昧なモデル ID のとき)"
+
+msgid "API deployment name override (optional)"
+msgstr "API のデプロイ名の上書き (任意)"
+
+msgid "Full Decision API endpoint override (optional)"
+msgstr "Decision API のエンドポイント全体の上書き (任意)"
+
+msgid "Decision API key override (optional)"
+msgstr "Decision API キーの上書き (任意)"
+
+msgid "Cloudflare Clef model ID"
+msgstr "Cloudflare Clef のモデル ID"
+
+msgid "Cloudflare account ID"
+msgstr "Cloudflare のアカウント ID"
+
+msgid "Cloudflare API token"
+msgstr "Cloudflare の API トークン"
+
+msgid "Cloudflare Workers AI API base URL"
+msgstr "Cloudflare Workers AI API のベース URL"
+
+msgid "vLLM Decision model name"
+msgstr "vLLM の Decision モデル名"
+
+msgid "vLLM Decisions API base URL (for example, http://localhost:8000/v1)"
+msgstr "vLLM Decisions API のベース URL (例: http://localhost:8000/v1)"
+
+msgid "vLLM Decisions API key (optional if the endpoint does not require one)"
+msgstr "vLLM Decisions API のキー (エンドポイントが不要なら任意)"
+
+msgid "TypeSafe / Jev model name"
+msgstr "TypeSafe / Jev のモデル名"
+
+msgid "TypeSafe base URL"
+msgstr "TypeSafe のベース URL"
+
+msgid "TypeSafe API key"
+msgstr "TypeSafe の API キー"
+
+msgid "Alibaba decision model name"
+msgstr "Alibaba の Decision モデル名"
+
+msgid "Alibaba Model Studio workspace ID"
+msgstr "Alibaba Model Studio のワークスペース ID"
+
+msgid "Alibaba Model Studio region"
+msgstr "Alibaba Model Studio のリージョン"
+
+msgid "Full Alibaba System One endpoint (optional override)"
+msgstr "Alibaba System One のエンドポイント全体 (任意の上書き)"
+
+msgid "Alibaba Cloud Model Studio API key"
+msgstr "Alibaba Cloud Model Studio の API キー"
+
+msgid "OpenRouter decision model name"
+msgstr "OpenRouter の Decision モデル名"
+
+msgid "OpenRouter Decisions API base URL"
+msgstr "OpenRouter Decisions API のベース URL"
+
+msgid "OpenRouter decision API key (optional if UAGENT_OPENROUTER_API_KEY is set)"
+msgstr "OpenRouter の Decision API キー (UAGENT_OPENROUTER_API_KEY が設定済みなら任意)"
+
+msgid "OpenAI decision model name"
+msgstr "OpenAI の Decision モデル名"
+
+msgid "OpenAI Decisions API base URL"
+msgstr "OpenAI Decisions API のベース URL"
+
+msgid "OpenAI decision API key (optional if UAGENT_OPENAI_API_KEY or OPENAI_API_KEY is set)"
+msgstr "OpenAI の Decision API キー (UAGENT_OPENAI_API_KEY または OPENAI_API_KEY が設定済みなら任意)"
+
+msgid "Google Gemini Decisions API model name"
+msgstr "Google Gemini Decisions API のモデル名"
+
+msgid "Google Gemini Decisions API base URL"
+msgstr "Google Gemini Decisions API のベース URL"
+
+msgid "Google decision API key (optional if a Google/Gemini API-key environment variable is set)"
+msgstr "Google の Decision API キー (Google/Gemini の API キーの環境変数が設定済みなら任意)"
+
+msgid "Laya model name"
+msgstr "Laya のモデル名"
+
+msgid "Laya device (auto/cpu/cuda/mps/xpu)"
+msgstr "Laya のデバイス (auto/cpu/cuda/mps/xpu)"
+
+msgid "Select Decision Provider"
+msgstr "Decision プロバイダーを選択"
+
+msgid "llmcapa provider name"
+msgstr "llmcapa のプロバイダー名"
+
+msgid "Microsoft Foundry Decision deployment name"
+msgstr "Microsoft Foundry の Decision デプロイ名"
+
+msgid "Full Microsoft Foundry Decision endpoint URL (ending in /providers/microsoft/v1/systemone)"
+msgstr "Microsoft Foundry の Decision エンドポイント URL 全体 (/providers/microsoft/v1/systemone で終わるもの)"
+
+msgid "Vertex AI embedding API key (optional when using IAM/ADC)"
+msgstr "Vertex AI の埋め込み API キー (IAM/ADC を使う場合は任意)"
+
+msgid "  Decision Provider: %(provider)s"
+msgstr "  Decision プロバイダー: %(provider)s"
+
+msgid "Warning: Laya runtime could not be installed during setup. UAG will retry on first use according to UAGENT_AUTO_INSTALL."
+msgstr "警告: セットアップ中に Laya のランタイムをインストールできませんでした。UAG は初回使用時に UAGENT_AUTO_INSTALL に従って再試行します。"
+
+msgid "Stopped by user."
+msgstr "ユーザーが停止しました。"
+
+msgid "[AUTO] Completion regex matched."
+msgstr "[AUTO] 完了の正規表現に一致しました。"
+
+msgid "[logs] Invalid argument: %(arg)r (specify all / --all / -a / number / --global / --verbose / pdf <index>)"
+msgstr "[logs] 無効な引数です: %(arg)r (all / --all / -a / 番号 / --global / --verbose / pdf <index> を指定してください)"
+
+msgid "[rm] Unexpected delete_files preview response."
+msgstr "[rm] delete_files のプレビューの応答が想定外です。"
+
+msgid "[rm] Unexpected delete_files response."
+msgstr "[rm] delete_files の応答が想定外です。"
+
+msgid "[load warn] Failed to chdir from loaded session: %(etype)s: %(err)s"
+msgstr "[load warn] 読み込んだセッションのディレクトリへの移動に失敗しました: %(etype)s: %(err)s"
+
+msgid "[skills] Already active: %(name)s"
+msgstr "[skills] 適用済みです: %(name)s"
+
+msgid "Use the authenticated session transfer API in Web."
+msgstr "Web では、認証済みのセッション転送 API を使ってください。"
+
+msgid "Encrypted session exported."
+msgstr "暗号化したセッションを書き出しました。"
+
+msgid "Imported session: %(id)s"
+msgstr "セッションを取り込みました: %(id)s"
+
+msgid "Usage: :sessions export <id> <file.uag> | :sessions import-uag <file.uag>"
+msgstr "使い方: :sessions export <id> <file.uag> | :sessions import-uag <file.uag>"
+
+msgid "Session transfer failed; check the file and passphrase."
+msgstr "セッションの転送に失敗しました。ファイルとパスフレーズを確認してください。"
+
+msgid "[sessions] Artifact cleanup failed: %(err)s"
+msgstr "[sessions] 成果物の後片付けに失敗しました: %(err)s"
+
+msgid "[mem error] Memory records are unavailable (%(error_type)s)."
+msgstr "[mem error] メモリの記録を使えません (%(error_type)s)。"
+
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (出典: %(source)s、id: %(memory_id)s)"
+
+msgid "No deleted long-term memory entries."
+msgstr "削除済みの長期メモリはありません。"
+
+msgid "Deleted long-term memory entries (restore with :mem-restore <id>):"
+msgstr "削除済みの長期メモリ (:mem-restore <id> で復元できます):"
+
+msgid "Restored long-term memory entry (id: %(id)s)."
+msgstr "長期メモリを復元しました (id: %(id)s)。"
+
+msgid "[mem-restore] No deleted entry with id=%(id)s."
+msgstr "[mem-restore] id=%(id)s の削除済みエントリはありません。"
+
+msgid "Execution isolation mode: off, auto, or the Windows MXC ProcessContainer backend."
+msgstr "実行の分離モード: off、auto、または Windows の MXC ProcessContainer バックエンド。"
+
+msgid "Load explicit task-specific role instructions as a system message. UAGENT_ROLE_FILE is used when this option is omitted."
+msgstr "タスク専用のロール指示を、システムメッセージとして明示的に読み込みます。このオプションを省略すると UAGENT_ROLE_FILE を使います。"
+
+msgid "Manage, load, and create tools"
+msgstr "ツールの管理・読み込み・作成"
+
+msgid ""
+":tools on|off           Enable/disable sending tools to the LLM\n"
+":tools list [query]     List loaded tools\n"
+":tools load <name>      Load one tool by name\n"
+":tools create <name>    Scaffold a new tool module\n"
+":tools reload           Reload tool modules from disk\n"
+":tools output           Toggle showing tool results in UI"
+msgstr ""
+":tools on|off           LLM へのツール送信を有効/無効にする\n"
+":tools list [query]     読み込み済みのツールを一覧表示\n"
+":tools load <name>      名前を指定してツールを1つ読み込む\n"
+":tools create <name>    新しいツールモジュールのひな形を作る\n"
+":tools reload           ツールモジュールをディスクから再読み込み\n"
+":tools output           UI でのツール結果の表示を切り替え"
+
+msgid "Lists sessions from the current workdir, newest first. In SQLite mode, uses the :sessions list compact format; --verbose expands rows. --global lists all workdirs; all lifts the count limit."
+msgstr "現在の workdir のセッションを新しい順に一覧表示します。SQLite モードでは :sessions list の簡潔な形式を使い、--verbose で行を展開します。--global ですべての workdir を表示し、all で件数の上限を外します。"
+
+msgid ""
+"Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n"
+":sessions list             List stored sessions.\n"
+":sessions load [<index|id>]  Load a stored session (same view as :load).\n"
+":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
+":sessions delete <id> --yes  Delete one session.\n"
+":sessions vacuum           Reclaim unused SQLite pages.\n"
+":sessions pdf <id> [path]  Export a session with pdf_export.\n"
+":sessions import <path>    Import a legacy JSONL log.\n"
+":sessions export <id> <file.uag>  Export an encrypted portable session.\n"
+":sessions import-uag <file.uag>  Import an encrypted portable session.\n"
+":sessions resume <id>      Continue an imported session."
+msgstr ""
+"セッションの保存は UAGENT_SESSION_STORE=1 で有効になります。\n"
+":sessions list             保存したセッションを一覧表示します。\n"
+":sessions load [<index|id>]  保存したセッションを読み込みます (:load と同じ表示)。\n"
+":sessions search <query>  保存したメッセージを検索します (既定: 新しい順、次に一致数。--sort date|matches|date,matches で指定)。\n"
+":sessions delete <id> --yes  セッションを1つ削除します。\n"
+":sessions vacuum           使われていない SQLite のページを回収します。\n"
+":sessions pdf <id> [path]  pdf_export でセッションを書き出します。\n"
+":sessions import <path>    旧形式の JSONL ログを取り込みます。\n"
+":sessions export <id> <file.uag>  持ち運べる暗号化セッションを書き出します。\n"
+":sessions import-uag <file.uag>  持ち運べる暗号化セッションを取り込みます。\n"
+":sessions resume <id>      取り込んだセッションを続けます。"
+
+msgid "Manage and create tools"
+msgstr "ツールの管理と作成"
+
+msgid "Reclaim unused SQLite pages for personal memory"
+msgstr "個人メモリの使われていない SQLite のページを回収"
+
+msgid "Manual maintenance command; it has no effect for the JSONL backend."
+msgstr "手動の保守コマンドです。JSONL バックエンドでは何もしません。"
+
+msgid ""
+"[Skill selected by the user]\n"
+"The user selected the exact skill identified in this message. Treat it as the active skill. Do not substitute, load, or follow a different skill based on earlier skill listings, tool results, or conversation history. Switch skills only if the user explicitly selects or requests a different skill.\n"
+"\n"
+"[Skill execution]\n"
+"This skill is intended to be run. Read the skill body carefully and follow the instructions.\n"
+"If the skill contains tasks, continue until they are complete.\n"
+"Use tools as needed.\n"
+msgstr ""
+"[ユーザーが選んだスキル]\n"
+"ユーザーは、このメッセージで示したスキルそのものを選びました。これを有効なスキルとして扱ってください。以前のスキル一覧、ツールの結果、会話の履歴をもとに、別のスキルに置き換えたり、別のスキルを読み込んだり従ったりしないでください。スキルを切り替えるのは、ユーザーが別のスキルを明示的に選ぶか求めたときだけです。\n"
+"\n"
+"[スキルの実行]\n"
+"このスキルは実行するためのものです。スキルの本文をよく読み、指示に従ってください。\n"
+"スキルにタスクが含まれる場合は、完了するまで続けてください。\n"
+"必要に応じてツールを使ってください。\n"
+
+msgid "    Auth:     %(requirement)s"
+msgstr "    認証:     %(requirement)s"
+
+msgid "  Decision:"
+msgstr "  Decision:"
+
+msgid "    Provider: %(provider)s"
+msgstr "    プロバイダー: %(provider)s"
+
+msgid "    Model:    %(model)s"
+msgstr "    モデル:   %(model)s"
+
+msgid "Sandbox-safe commands:"
+msgstr "サンドボックスで使えるコマンド:"
+
+msgid "Command is unavailable in Sandbox mode: :%(cmd)s"
+msgstr "このコマンドはサンドボックスモードでは使えません: :%(cmd)s"
+
+msgid "- Interrupt: use F12 in the CLI, or Stop in GUI/Web."
+msgstr "- 中断: CLI では F12、GUI/Web では停止を使ってください。"
+
+msgid "Answer A2A TCK scripted messages (messageId prefixes such as tck-artifact-text) from the script instead of the model. For A2A TCK runs only; never enable on a server used by real users."
+msgstr "A2A TCK の台本メッセージ (tck-artifact-text などの messageId 接頭辞) に、モデルではなく台本で答えます。A2A TCK の実行専用です。実際のユーザーが使うサーバーでは絶対に有効にしないでください。"
+
+msgid ""
+".\n"
+"Allow this Computer Use request? Enter y/yes for this request only, all to allow future Computer Use requests for this run, or c to deny."
+msgstr ""
+"。\n"
+"この Computer Use の要求を許可しますか？ この要求だけ許可するなら y/yes、この実行の以降の Computer Use の要求も許可するなら all、拒否するなら c を入力してください。"
+
+msgid ""
+"Meta Computer Use requires review of safety check %(code)s: %(message)s.\n"
+"Review and approve this check? Enter y/yes to approve, or c to deny."
+msgstr ""
+"Meta Computer Use で安全チェック %(code)s の確認が必要です: %(message)s。\n"
+"このチェックを確認して承認しますか？ 承認するなら y/yes、拒否するなら c を入力してください。"
+
+msgid "cache_control rejected; retrying without automatic caching"
+msgstr "cache_control が拒否されました。自動キャッシュなしで再試行します"
+
+msgid "output truncated (stop_reason=max_tokens); raise UAGENT_MAX_TOKENS"
+msgstr "出力が途中で切れました (stop_reason=max_tokens)。UAGENT_MAX_TOKENS を増やしてください"
+
+msgid "model refused to respond (stop_reason=refusal)"
+msgstr "モデルが応答を拒否しました (stop_reason=refusal)"
+
+msgid "turn paused by the server (stop_reason=pause_turn)"
+msgstr "サーバーがターンを一時停止しました (stop_reason=pause_turn)"
+
+msgid "Failed to load Vertex AI credentials file %(path)s: %(err)s"
+msgstr "Vertex AI の認証情報ファイル %(path)s を読み込めませんでした: %(err)s"
+
+msgid "PDF pages one request may send in the model's own input form (default: 0, each provider's default: Claude 100, Gemini 1000). Never above the model's own limit. Overrides UAGENT_ATTACHMENT_NATIVE_MAX_PAGES."
+msgstr "1回のリクエストでモデル自身の入力形式で送れる PDF のページ数 (既定: 0 = 各プロバイダーの既定値。Claude 100、Gemini 1000)。モデル自身の上限は超えません。UAGENT_ATTACHMENT_NATIVE_MAX_PAGES を上書きします。"
+
+msgid "context.rollback_notice_preserving_latest_user"
+msgstr "コンテキストの上限を超えました。直近 %(lookback)d 件のメッセージのうち最も大きいものと、それ以降のメッセージを、最新のユーザーの依頼を除いて削除しました (%(removed)d 件、最大 %(size)d バイト)。削除されたツール操作は計画し直してください。完了したと思い込まないでください。"
+
+msgid "context.rollback_notice"
+msgstr "コンテキストの上限を超えました。直近 %(lookback)d 件のメッセージのうち最も大きいものと、それ以降のすべてのメッセージを削除しました (%(removed)d 件、最大 %(size)d バイト)。削除されたツール操作は計画し直してください。完了したと思い込まないでください。"
+
+msgid "context.rollback_user_notice"
+msgstr "[INFO] コンテキストの上限を超えました。直近 %(lookback)d 件のメッセージのうち最も大きいものから巻き戻しました (%(removed)d 件を削除)。"
+
+msgid "[INFO] Migrated envsec key to OS keyring; legacy key file removed."
+msgstr "[INFO] envsec の鍵を OS のキーリングに移しました。古い鍵ファイルは削除しました。"
+
+msgid "[WARN] Failed to migrate envsec key to OS keyring: %(err)s"
+msgstr "[WARN] envsec の鍵を OS のキーリングに移せませんでした: %(err)s"
+
+msgid "[memory] saved from marker: %(note)s"
+msgstr "[memory] マーカーから保存しました: %(note)s"
