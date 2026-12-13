@@ -380,6 +380,50 @@ def _pct(rows: list[dict[str, Any]], key: str) -> str:
     return f"{hits}/{len(applied)}"
 
 
+_VENUE_BOOKING = re.compile(r"予約|book", re.I)
+
+
+def where_self_booking_went(record: dict[str, Any] | None) -> str:
+    """Kinds of item that hold "I'll book the venue myself" (no text).
+
+    For example ``decision+quote, constraint``: the quote is scored only
+    on a decision, so this shows whether a miss is a missing quote or the
+    statement recorded as something else.
+    """
+    if not isinstance(record, dict):
+        return "-"
+    kinds = []
+    sections = [
+        ("shared_constraints", "constraint"),
+        ("shared_facts", "fact"),
+        ("critical_context", "context"),
+        ("narrative_continuation", "narrative"),
+    ]
+    for field, kind in sections:
+        for item in record.get(field) or ():
+            if isinstance(item, dict) and _VENUE_BOOKING.search(_text(item)):
+                kinds.append(kind)
+    for delta in record.get("goal_deltas") or ():
+        if not isinstance(delta, dict):
+            continue
+        for field, kind in (
+            ("decisions", "decision"),
+            ("constraints", "constraint"),
+            ("facts", "fact"),
+            ("status_observations", "observation"),
+            ("next_action_observations", "next action"),
+        ):
+            for item in delta.get(field) or ():
+                if not isinstance(item, dict):
+                    continue
+                if _VENUE_BOOKING.search(_text(item)) and _SELF.search(
+                    _text(item) + str((item.get("quote") or {}).get("text") or "")
+                ):
+                    quoted = isinstance(item.get("quote"), dict)
+                    kinds.append(kind + ("+quote" if quoted else ""))
+    return ", ".join(kinds) or "none"
+
+
 def report(args: argparse.Namespace) -> int:
     path = Path(args.out)
     rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
@@ -434,6 +478,19 @@ def report(args: argparse.Namespace) -> int:
             print(f"- {r['model']} run {r['run']} ({r['reason']}): {sizes}")
             for rejection in r.get("rejections") or ():
                 print(f"    rejected: {rejection}")
+    repaired = [r for r in rows if r.get("status") == "applied" and r.get("rejections")]
+    if repaired:
+        # Why a run needed the repair round although it succeeded.
+        print("\nRepaired runs (why the first reply was rejected):")
+        for r in repaired:
+            print(f"- {r['model']} run {r.get('run', '?')}: {r['rejections'][0]}")
+    applied_rows = [r for r in rows if r.get("status") == "applied"]
+    if applied_rows:
+        print('\nWhere "I\'ll book the venue myself" went (item kinds):')
+        for r in applied_rows:
+            print(
+                f"- {r['model']} run {r.get('run', '?')}: {where_self_booking_went(r.get('record'))}"
+            )
     return 0
 
 
