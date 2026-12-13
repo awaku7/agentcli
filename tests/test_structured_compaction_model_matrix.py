@@ -430,3 +430,11 @@ def test_report_lists_repair_reasons_and_where_the_booking_went(
     assert "- m1 run 1: constraint, decision+quote, fact" in text
     assert matrix.where_self_booking_went(None) == "-"
     assert matrix.where_self_booking_went({}) == "none"
+
+
+def test_where_the_booking_went_counts_a_paraphrased_unquoted_decision(matrix):
+    record = {
+        "goal_deltas": [{"decisions": [{"decision": "会場予約はユーザーが行う"}]}]
+    }
+    assert matrix.where_self_booking_went(record) == "decision"
+    assert matrix.where_self_booking_went(_good_record()).startswith("decision")

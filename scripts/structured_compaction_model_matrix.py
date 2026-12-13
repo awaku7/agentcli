@@ -416,9 +416,12 @@ def where_self_booking_went(record: dict[str, Any] | None) -> str:
             for item in delta.get(field) or ():
                 if not isinstance(item, dict):
                     continue
-                if _VENUE_BOOKING.search(_text(item)) and _SELF.search(
-                    _text(item) + str((item.get("quote") or {}).get("text") or "")
-                ):
+                # Booking is mentioned only for the venue the user books
+                # themselves, so any wording counts ("会場予約はユーザーが
+                # 行う" as much as "自分で予約"), quoted or not.
+                quote = item.get("quote")
+                quote_text = quote.get("text") if isinstance(quote, dict) else ""
+                if _VENUE_BOOKING.search(_text(item) + " " + str(quote_text or "")):
                     quoted = isinstance(item.get("quote"), dict)
                     kinds.append(kind + ("+quote" if quoted else ""))
     return ", ".join(kinds) or "none"
