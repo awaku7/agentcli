@@ -21,20 +21,37 @@ from .providers.provider_caps import canonical_provider_name
 from .runtime.startup_timing import measure_detail
 
 # The required llmcapa comes from pyproject.toml (uag's installed metadata,
-# see _pip_auto.declared_version_spec).  This fallback applies only when
-# that metadata is missing (a source checkout on PYTHONPATH); keep it in
-# step with pyproject.toml.
+# see _pip_auto.declared_version_spec) and this constant together (see
+# llmcapa_version_spec); alone it applies when that metadata is missing (a
+# source checkout on PYTHONPATH).  Keep it in step with pyproject.toml
+# (tests/test_llmcapa_version_ensure.py checks it).
 LLMCAPA_VERSION_SPEC = ">=0.6.18"
 
 
 def llmcapa_version_spec() -> str:
-    """The llmcapa requirement uag declares, or the fallback above."""
+    """The llmcapa requirement: what uag declares, and the constant above.
+
+    Both must hold.  The declared requirement comes from the installed
+    uag's metadata, which an editable install (``pip install -e .``)
+    writes once: after a ``git pull`` raises the floor in pyproject.toml
+    it still names the old one until uag is reinstalled.  The constant is
+    kept in step with pyproject.toml, so requiring it too applies a new
+    floor right after the pull.
+    """
     try:
         from ._pip_auto import declared_version_spec
 
-        return declared_version_spec("llmcapa") or LLMCAPA_VERSION_SPEC
+        declared = declared_version_spec("llmcapa")
     except Exception:
+        declared = None
+    if not declared:
         return LLMCAPA_VERSION_SPEC
+    try:
+        from packaging.specifiers import SpecifierSet
+
+        return str(SpecifierSet(declared) & SpecifierSet(LLMCAPA_VERSION_SPEC))
+    except Exception:
+        return declared
 
 
 def ensure_llmcapa_version(confirm_install=None) -> bool:
