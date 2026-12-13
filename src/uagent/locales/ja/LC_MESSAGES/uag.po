@@ -5245,6 +5245,17 @@ msgstr ""
 "これらの画像を分析のために LLM (外部 API) に送信しますか？\n"
 "\n"
 
+msgid ""
+"Files the LLM can read directly were found in your input.\n"
+"Do you want to send these files to the LLM (external API)? If not, only their "
+"paths are sent and the LLM reads them with tools.\n"
+"\n"
+msgstr ""
+"入力に、LLM が直接読めるファイルのパスが見つかりました。\n"
+"これらのファイルを LLM (外部 API) に送信しますか？ 送信しない場合はパスだけを送り、"
+"LLM がツールで読み込みます。\n"
+"\n"
+
 msgid "Reply with y to send, or n (or c/cancel) to skip sending."
 msgstr "送信するにはy、送信をスキップするにはn（またはc/cancel）で返信してください。"
 

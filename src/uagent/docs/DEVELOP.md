@@ -165,7 +165,13 @@ are counted with pypdf (`attachment_routing.pdf_page_count`); a PDF whose pages
 cannot be counted (pypdf missing, damaged or encrypted) goes by path. AG-UI and
 the Web UI put the PDF's data URL on its attachment entry when it is routed
 natively, and the GUI adds entries for natively routed files
-(`attachment_routing.native_file_attachments`). Claude needs llmcapa to report
+(`attachment_routing.native_file_attachments`). The CLI does the same for the
+files named in the typed text (`util_image.extract_file_paths`; quoted paths may
+contain spaces): documents and audio the model takes natively are listed in the
+same confirmation as images (`cli_impl.main._build_cli_user_message`), and only
+a y answer attaches them; otherwise only the text goes and the model reads the
+files with its tools. The transport is predicted there, so an Office document
+counts on OpenAI only when the round will use the Responses API. Claude needs llmcapa to report
 file input for the model (the Anthropic catalog derives it from the official PDF
 support page). Claude's page and size limits cover the whole request, so the adapter
 budgets them across the outgoing conversation (100 pages, 24 MiB), newest PDFs
