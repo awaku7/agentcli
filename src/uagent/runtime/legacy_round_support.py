@@ -11,11 +11,10 @@ from .telemetry import reconcile_usage
 
 def consume_legacy_interrupt(
     *,
-    messages: list[dict[str, Any]],
     core: Any,
-    inject_stop_prompt_fn: Callable[[list[dict[str, Any]], Any], None],
+    interrupt_cleanup_fn: Callable[[Any], None],
 ) -> bool:
-    """Consume a pending interrupt and inject the common stop prompt once."""
+    """Consume a pending interrupt and run the shared interrupt cleanup once."""
     with _core_module.interrupt_lock:
         if not _core_module.interrupt_requested:
             return False
@@ -24,7 +23,7 @@ def consume_legacy_interrupt(
         setattr(core, "_last_legacy_round_interrupted", True)
     except Exception:
         pass
-    inject_stop_prompt_fn(messages, core)
+    interrupt_cleanup_fn(core)
     return True
 
 

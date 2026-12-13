@@ -10,49 +10,45 @@ from uagent.runtime.legacy_round_support import (
 )
 
 
-def test_consume_legacy_interrupt_injects_once(monkeypatch) -> None:
+def test_consume_legacy_interrupt_runs_cleanup_once(monkeypatch) -> None:
     monkeypatch.setattr(core, "interrupt_requested", True)
-    messages: list[dict[str, object]] = []
-    injected: list[tuple[object, object]] = []
+    cleaned: list[object] = []
     core_obj = SimpleNamespace(name="core")
 
     assert (
         consume_legacy_interrupt(
-            messages=messages,
             core=core_obj,
-            inject_stop_prompt_fn=lambda current, current_core: injected.append(
-                (current, current_core)
-            ),
+            interrupt_cleanup_fn=lambda current_core: cleaned.append(current_core),
         )
         is True
     )
     assert core.interrupt_requested is False
-    assert injected == [(messages, core_obj)]
+    assert cleaned == [core_obj]
 
     assert (
         consume_legacy_interrupt(
-            messages=messages,
             core=SimpleNamespace(name="core"),
-            inject_stop_prompt_fn=lambda *_args: injected.append((None, None)),
+            interrupt_cleanup_fn=lambda *_args: cleaned.append(None),
         )
         is False
     )
-    assert len(injected) == 1
+    assert len(cleaned) == 1
 
 
-def test_consume_legacy_interrupt_does_not_inject_when_clear(monkeypatch) -> None:
+def test_consume_legacy_interrupt_does_not_run_cleanup_when_clear(
+    monkeypatch,
+) -> None:
     monkeypatch.setattr(core, "interrupt_requested", False)
-    injected: list[bool] = []
+    cleaned: list[bool] = []
 
     assert (
         consume_legacy_interrupt(
-            messages=[],
             core=SimpleNamespace(),
-            inject_stop_prompt_fn=lambda *_args: injected.append(True),
+            interrupt_cleanup_fn=lambda *_args: cleaned.append(True),
         )
         is False
     )
-    assert injected == []
+    assert cleaned == []
 
 
 def test_translate_and_append_legacy_assistant_shares_policy() -> None:

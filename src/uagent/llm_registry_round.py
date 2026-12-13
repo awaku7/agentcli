@@ -539,8 +539,8 @@ def _try_registry_simple_chat_round(
             if result.status in {"cancelled", "interrupted"}:
                 # Return an empty, handled result so dispatch does not fall
                 # through to the legacy path and issue a second request. The
-                # round loop consumes the pending Stop and injects its normal
-                # stop prompt immediately after dispatch.
+                # round loop consumes the pending interrupt and runs its
+                # normal interrupt cleanup immediately after dispatch.
                 try:
                     core._last_round_reason = "interrupted"
                 except Exception:

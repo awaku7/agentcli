@@ -105,7 +105,7 @@ def _run_round_with_interrupt_during_call(monkeypatch, *, source: str, raw_resul
     monkeypatch.setattr(llm, "execute_tool_continuation", fake_execute)
     stop_prompts: list[bool] = []
     monkeypatch.setattr(
-        llm, "_inject_stop_prompt", lambda *_: stop_prompts.append(True)
+        llm, "_apply_interrupt_cleanup", lambda *_: stop_prompts.append(True)
     )
 
     core = SimpleNamespace(

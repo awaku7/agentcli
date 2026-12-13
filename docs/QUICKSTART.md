@@ -253,7 +253,7 @@ ______________________________________________________________________
 ## 9. Interrupt (F12)
 
 Press **F12** during LLM streaming to stop the current response.\
-Instead of just aborting, `"Stop"` is injected as a user message, allowing the LLM to gracefully conclude.
+The turn ends there; nothing extra is added to the conversation history.
 
 | Interface | How to interrupt |
 |---|---|
