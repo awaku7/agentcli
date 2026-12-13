@@ -5701,3 +5701,16 @@ msgstr "মডেলের নিজস্ব ইনপুট রূপে প�
 #: src/uagent/runtime/attachment_settings.py
 msgid "Largest file the host transcribes for a sandboxed turn, in bytes (default: 26214400). Overrides UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."
 msgstr "স্যান্ডবক্সের পালার জন্য হোস্ট যে সবচেয়ে বড় ফাইল প্রতিলিপি করে, বাইটে (ডিফল্ট: 26214400)। UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES ওভাররাইড করে।"
+
+msgid ""
+"Files the LLM can read directly were found in your input.\n"
+"Do you want to send these files to the LLM (external API)? If not, only their "
+"paths are sent and the LLM reads them with tools.\n"
+"\n"
+msgstr ""
+"আপনার ইনপুটে এমন ফাইল পাওয়া গেছে যা LLM সরাসরি পড়তে পারে।\n"
+"এই ফাইলগুলো কি LLM (বাহ্যিক API)-এ পাঠাতে চান? না পাঠালে শুধু ফাইলের পাথ পাঠানো হবে এবং LLM টুল ব্যবহার করে সেগুলো পড়বে।\n"
+"\n"
+
+msgid "File send confirmation failed; will not send files: %(etype)s: %(err)s"
+msgstr "ফাইল পাঠানোর নিশ্চিতকরণ ব্যর্থ হয়েছে; ফাইল পাঠানো হবে না: %(etype)s: %(err)s"

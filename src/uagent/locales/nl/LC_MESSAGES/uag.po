@@ -5752,3 +5752,16 @@ msgstr "Grootste bestand dat in de eigen invoervorm van het model wordt verzonde
 #: src/uagent/runtime/attachment_settings.py
 msgid "Largest file the host transcribes for a sandboxed turn, in bytes (default: 26214400). Overrides UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."
 msgstr "Grootste bestand dat de host voor een sandboxbeurt transcribeert, in bytes (standaard: 26214400). Overschrijft UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."
+
+msgid ""
+"Files the LLM can read directly were found in your input.\n"
+"Do you want to send these files to the LLM (external API)? If not, only their "
+"paths are sent and the LLM reads them with tools.\n"
+"\n"
+msgstr ""
+"Er zijn bestanden in je invoer gevonden die het LLM direct kan lezen.\n"
+"Wil je deze bestanden naar het LLM (externe API) sturen? Zo niet, dan worden alleen de paden verstuurd en leest het LLM ze met tools.\n"
+"\n"
+
+msgid "File send confirmation failed; will not send files: %(etype)s: %(err)s"
+msgstr "Bevestiging van het verzenden van bestanden mislukt; bestanden worden niet verzonden: %(etype)s: %(err)s"

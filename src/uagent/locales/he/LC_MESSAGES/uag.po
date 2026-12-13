@@ -5609,3 +5609,16 @@ msgstr "הקובץ הגדול ביותר שנשלח בצורת הקלט של ה�
 #: src/uagent/runtime/attachment_settings.py
 msgid "Largest file the host transcribes for a sandboxed turn, in bytes (default: 26214400). Overrides UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."
 msgstr "הקובץ הגדול ביותר שהמארח מתמלל עבור תור בארגז החול, בבתים (ברירת מחדל: 26214400). עוקף את UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."
+
+msgid ""
+"Files the LLM can read directly were found in your input.\n"
+"Do you want to send these files to the LLM (external API)? If not, only their "
+"paths are sent and the LLM reads them with tools.\n"
+"\n"
+msgstr ""
+"בקלט שלך נמצאו קבצים שה-LLM יכול לקרוא ישירות.\n"
+"האם לשלוח את הקבצים האלה ל-LLM (API חיצוני)? אם לא, יישלחו רק הנתיבים שלהם וה-LLM יקרא אותם בעזרת כלים.\n"
+"\n"
+
+msgid "File send confirmation failed; will not send files: %(etype)s: %(err)s"
+msgstr "אישור שליחת הקבצים נכשל; הקבצים לא יישלחו: %(etype)s: %(err)s"

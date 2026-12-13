@@ -2070,7 +2070,7 @@ def _build_cli_user_message(
         print(
             "[WARN] "
             + _(
-                "Image send confirmation failed; will not send images: %(etype)s: %(err)s"
+                "File send confirmation failed; will not send files: %(etype)s: %(err)s"
             )
             % {"etype": type(e).__name__, "err": e}
         )
