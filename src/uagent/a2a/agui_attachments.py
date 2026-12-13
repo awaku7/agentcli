@@ -368,6 +368,12 @@ def public_metadata(meta: Any) -> list[dict[str, Any]]:
     ]
 
 
+def _is_routed_pdf(entry: dict[str, Any]) -> bool:
+    from ..attachment_routing import pdf_attachment_data
+
+    return pdf_attachment_data(entry) is not None
+
+
 # How an attachment reached the model (issue #680, "Report what
 # happened"). Every attachment is also saved and named by path;
 # ``delivery`` says what the model got beyond that path:
@@ -380,22 +386,46 @@ DELIVERY_INLINED = "inlined"
 DELIVERY_PATH = "path"
 
 
-def delivery_report(message: Any) -> list[dict[str, Any]]:
+def delivery_report(
+    message: Any, *, provider: str | None = None
+) -> list[dict[str, Any]]:
     """Per-attachment delivery of a built user message, in attachment order.
 
     ``index`` is the attachment's position in the run's ``attachments``
     (``build_user_message`` adds one message attachment per item).
+
+    With ``provider``, natively routed PDFs are checked against the
+    request-wide page and size budget the provider's adapter applies
+    (newest first, as the adapter does): one that does not fit is not
+    sent, so it is reported as ``path``.
     """
     attachments = message.get("attachments") if isinstance(message, dict) else None
+    pdf_allowed: set[int] | None = None
+    if provider is not None and isinstance(message, dict):
+        from ..attachment_routing import request_pdf_allowance, request_pdf_budget
+
+        budget = request_pdf_budget(provider)
+        if budget is not None:
+            pdf_allowed = request_pdf_allowance(
+                [message], page_budget=budget[0], byte_budget=budget[1]
+            )
     report: list[dict[str, Any]] = []
     for index, entry in enumerate(attachments or []):
         if not isinstance(entry, dict):
             continue
+        delivery = str(entry.get("delivery") or DELIVERY_PATH)
+        if (
+            delivery == DELIVERY_NATIVE
+            and pdf_allowed is not None
+            and _is_routed_pdf(entry)
+            and id(entry) not in pdf_allowed
+        ):
+            delivery = DELIVERY_PATH
         item: dict[str, Any] = {
             "index": index,
             "name": str(entry.get("name") or ""),
             "mediaType": str(entry.get("mime") or ""),
-            "delivery": str(entry.get("delivery") or DELIVERY_PATH),
+            "delivery": delivery,
         }
         if entry.get("inlineTruncated"):
             item["inlineTruncated"] = True

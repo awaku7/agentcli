@@ -203,3 +203,53 @@ def test_the_schema_rejects_malformed_reports(bad) -> None:
     }
 
     assert list(_validator().iter_errors(event))
+
+
+@pytest.mark.parametrize(
+    "provider,expected",
+    [
+        # Claude sends at most 100 PDF pages per request, newest first:
+        # the earlier 60-page PDF stays path-only.
+        ("claude", ["path", "native"]),
+        # Gemini's budget (1000 pages) takes both.
+        ("gemini", ["native", "native"]),
+        # Without a provider the report keeps the per-file routing.
+        (None, ["native", "native"]),
+    ],
+)
+def test_pdfs_over_the_request_budget_are_reported_as_path(
+    monkeypatch, provider, expected
+) -> None:
+    from uagent import attachment_routing
+
+    monkeypatch.setattr(
+        attachment_routing, "route_attachment", lambda **kw: attachment_routing.NATIVE
+    )
+    monkeypatch.setattr(attachment_routing, "pdf_page_count", lambda data: 60)
+    items = att.parse_attachments(
+        [
+            {"name": "a.pdf", "mediaType": "application/pdf", "data": _b64(b"%PDF-a")},
+            {"name": "b.pdf", "mediaType": "application/pdf", "data": _b64(b"%PDF-b")},
+        ]
+    )
+    message = att.build_user_message("read", items, provider="claude", model="m")
+
+    report = att.delivery_report(message, provider=provider)
+
+    assert [entry["delivery"] for entry in report] == expected
+
+
+def test_the_budget_lookup_matches_the_adapters() -> None:
+    from uagent.attachment_routing import request_pdf_budget
+    from uagent.providers import llm_claude, llm_gemini
+
+    assert request_pdf_budget("claude") == (
+        llm_claude._REQUEST_PDF_PAGE_BUDGET,
+        llm_claude._REQUEST_PDF_BYTE_BUDGET,
+    )
+    assert request_pdf_budget("gemini") == (
+        llm_gemini._REQUEST_PDF_PAGE_BUDGET,
+        llm_gemini._REQUEST_PDF_BYTE_BUDGET,
+    )
+    assert request_pdf_budget("openai") is not None
+    assert request_pdf_budget("vertexai") is None
