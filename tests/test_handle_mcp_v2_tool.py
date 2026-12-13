@@ -257,6 +257,10 @@ def test_handle_mcp_v2_marks_completed_response_stale_after_cancel(
             return "TOO_LATE"
 
     monkeypatch.setattr(m, "MCPClient", lambda **_kwargs: FakeClient())
+    # Exercise _await_mcp_operation directly: with session reuse on, the
+    # list_tools phase consumes the first is_cancelled() reading and the
+    # outcome depends on worker-thread timing (CANCELLED vs STALE).
+    monkeypatch.setenv("UAGENT_MCP_SESSION_REUSE", "0")
     states = iter((False, True))
     monkeypatch.setattr(
         m,
