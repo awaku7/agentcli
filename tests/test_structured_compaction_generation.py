@@ -270,6 +270,10 @@ def test_structured_generation_repairs_invalid_json_once(tmp_path):
         assert outcome.status == "applied"
         assert len(calls) == 2
         assert "Validation error" in calls[1][1]["content"]
+        # The repair keeps the original instructions (the schema), so the
+        # model knows what a valid object looks like.
+        assert calls[1][0]["content"].startswith(calls[0][0]["content"])
+        assert "Repair the previous response" in calls[1][0]["content"]
         assert store.get_agent_state_revision(session_id) == 1
 
 

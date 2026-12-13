@@ -1231,10 +1231,16 @@ def _attempt_structured_compaction(
         repair_messages = [
             {
                 "role": "system",
+                # The original instructions carry the schema (keys, item
+                # shapes, basis rules); without them a model could only
+                # echo the invalid response back.
                 "content": (
-                    "Repair the previous response into exactly one valid JSON object "
-                    "using only the required structured compaction fields and source "
-                    "references from the original request. Do not add facts or resolve "
+                    prompt[0]["content"]
+                    + "\n\nRepair the previous response into exactly one valid "
+                    "JSON object that follows the instructions above, using only "
+                    "the required structured compaction fields and source "
+                    "references from the original request. Fix what the "
+                    "validation error names. Do not add facts or resolve "
                     "ambiguous items. Return JSON only."
                 ),
             },
