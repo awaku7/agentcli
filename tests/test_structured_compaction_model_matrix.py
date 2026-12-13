@@ -333,3 +333,59 @@ def test_checks_accept_english_answers(matrix):
     assert result["caveat_kept"] is True
     assert result["quote_kept"] is True
     assert result["rejected_kept"] is True
+
+
+def test_run_records_why_each_reply_was_rejected(matrix, tmp_path, monkeypatch, capsys):
+    import uagent.core  # noqa: F401  (core must load before core_impl)
+    from uagent.core_impl import history
+    from uagent.providers import util_providers
+    from uagent.runtime import runtime_init, structured_compaction
+
+    monkeypatch.setattr(runtime_init, "load_dotenv_custom", lambda: None)
+    monkeypatch.setattr(
+        util_providers,
+        "make_client",
+        lambda core, model_override=None: ("openai", object(), "fake"),
+    )
+    for name in (
+        "UAGENT_STATE_DIR",
+        "UAGENT_LOG_DIR",
+        "UAGENT_SESSION_STORE",
+        "UAGENT_STRUCTURED_COMPACTION",
+        "UAGENT_ENABLE_PROFILING",
+        "UAGENT_PROFILE_ON_EXIT",
+        "UAGENT_SUMMARY_ON_EXIT",
+        "UAGENT_MEMORY_CONSOLIDATION",
+        "UAGENT_MEMORY",
+    ):
+        monkeypatch.setenv(name, "")
+
+    def fake_compress(client, depname, messages, **kwargs):
+        structured_compaction.attempt_structured_compaction(
+            store=kwargs["structured_store"],
+            session_id=kwargs["structured_session_id"],
+            source_messages=messages[: -kwargs["keep_last"]],
+            provider="openai",
+            model=depname,
+            locale="ja",
+            generate_text=lambda _prompt: '{"goal_deltas": "no"}',
+        )
+
+    monkeypatch.setattr(history, "compress_history_with_llm", fake_compress)
+    out = tmp_path / "rows.jsonl"
+
+    matrix.main(["run", "--runs", "1", "--out", str(out)])
+
+    (row,) = [json.loads(line) for line in out.read_text(encoding="utf-8").splitlines()]
+    assert row["reason"] == "repair_failed"
+    # The first reply and the repair, each with the check that failed.
+    assert len(row["rejections"]) == 2
+    assert all(r.startswith("StructuredCompactionError") for r in row["rejections"])
+    # The wrapper is removed again after the run.
+    assert structured_compaction._extract_and_validate.__name__ == (
+        "_extract_and_validate"
+    )
+
+    capsys.readouterr()
+    matrix.main(["report", "--out", str(out)])
+    assert "    rejected: StructuredCompactionError" in capsys.readouterr().out

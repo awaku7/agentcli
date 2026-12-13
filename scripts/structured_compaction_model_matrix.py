@@ -263,7 +263,22 @@ def run(args: argparse.Namespace) -> int:
         captured["outcome"] = outcome
         return outcome
 
+    real_validate = structured_compaction._extract_and_validate
+
+    def validate(*a: Any, **kw: Any):
+        # Why a reply was rejected: the check that failed, with the field
+        # and index it names (no model text), for the first reply and the
+        # repair alike.
+        try:
+            return real_validate(*a, **kw)
+        except Exception as exc:
+            captured.setdefault("rejections", []).append(
+                f"{type(exc).__name__}: {exc}"[:200]
+            )
+            raise
+
     structured_compaction.attempt_structured_compaction = spy
+    structured_compaction._extract_and_validate = validate
     try:
         for index in range(1, args.runs + 1):
             captured.clear()
@@ -326,6 +341,7 @@ def run(args: argparse.Namespace) -> int:
                     "reason": getattr(outcome, "reason", "") or "",
                     "model_calls": captured.get("calls", 0),
                     "replies": captured.get("replies", []),
+                    "rejections": captured.get("rejections", []),
                     "seconds": round(time.monotonic() - started, 1),
                     "error": error,
                     **evaluate(
@@ -348,6 +364,7 @@ def run(args: argparse.Namespace) -> int:
             )
     finally:
         structured_compaction.attempt_structured_compaction = real_attempt
+        structured_compaction._extract_and_validate = real_validate
     print(f"results appended to {out}", file=sys.stderr)
     return 0
 
@@ -415,6 +432,8 @@ def report(args: argparse.Namespace) -> int:
                 for reply in r["replies"]
             )
             print(f"- {r['model']} run {r['run']} ({r['reason']}): {sizes}")
+            for rejection in r.get("rejections") or ():
+                print(f"    rejected: {rejection}")
     return 0
 
 
