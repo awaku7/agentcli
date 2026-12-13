@@ -2416,6 +2416,7 @@ def test_manager_parks_an_a2a_task_workspace_for_its_next_turn(monkeypatch, tmp_
 
     # A turn that runs no tool keeps the workspace parked.
     manager.park_scope(scope)
+    assert manager.parked_a2a_task_ids() == {"task-1"}
     manager.activate_scope(scope)
     manager.park_scope(scope)
     assert "task-1" in workspaces

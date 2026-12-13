@@ -420,3 +420,22 @@ def test_a2a_send_surfaces_the_question_and_sends_the_answer(
     assert "input_required" not in answered["d"]
     assert sent[-1]["task_id"] == "t-1"
     assert sent[-1]["context_id"] is None
+
+
+def test_retention_removes_workspaces_parked_for_deleted_tasks(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from uagent.a2a.task_store import InMemoryTaskStore, TaskRecord
+    from uagent.runtime import mxc_backend
+
+    closed: list = []
+    manager = SimpleNamespace(
+        parked_a2a_task_ids=lambda: {"kept", "gone"},
+        close_scope=closed.append,
+    )
+    monkeypatch.setattr(mxc_backend, "current_session_manager", lambda: manager)
+    store = InMemoryTaskStore()
+    store.create(TaskRecord(id="kept", input_message={}))
+
+    assert a2a_server._sweep_parked_workspaces(store) == 1
+    assert [scope.scope_id for scope in closed] == ["gone"]

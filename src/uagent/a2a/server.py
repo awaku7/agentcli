@@ -400,6 +400,31 @@ def _sweep_agui_uploads(store: Any) -> int:
     return removed
 
 
+def _sweep_parked_workspaces(store: Any) -> int:
+    """Remove workspaces parked for tasks that are gone from ``store``.
+
+    A task that asked for input parks its sandbox workspace for its next
+    turn; once retention or a session deletion removes the task, no turn
+    can resume it, so the workspace is deleted. Returns the count.
+    """
+    try:
+        from ..runtime.mxc_backend import current_session_manager
+
+        manager = current_session_manager()
+        parked = getattr(manager, "parked_a2a_task_ids", None)
+        if manager is None or not callable(parked):
+            return 0
+        removed = 0
+        for task_id in parked():
+            if store.get(task_id) is None:
+                manager.close_scope(_trusted_a2a_task_scope(task_id, os.getcwd()))
+                removed += 1
+        return removed
+    except Exception as exc:
+        log_event("a2a.parked_workspace_sweep_failed", error=type(exc).__name__)
+        return 0
+
+
 def _sweep_task_store(
     store: Any, days: int, *, trigger: str, dry_run: bool = False
 ) -> PruneResult | None:
@@ -409,16 +434,19 @@ def _sweep_task_store(
     Every non-dry sweep also removes saved AG-UI attachments whose task
     is gone, whatever retention removed (or with retention off): a
     directory skipped by the age guard at session deletion is caught by
-    the next sweep.
+    the next sweep. Workspaces parked for input-required tasks that are
+    gone are removed the same way.
     """
     if days <= 0:
         if not dry_run:
             _sweep_agui_uploads(store)
+            _sweep_parked_workspaces(store)
         return None
     cutoff = datetime.now(timezone.utc) - timedelta(days=days)
     result = store.prune_contexts(cutoff, dry_run=dry_run)
     if not dry_run:
         _sweep_agui_uploads(store)
+        _sweep_parked_workspaces(store)
     log_event(
         "task_store.pruned",
         trigger=trigger,
@@ -3394,6 +3422,7 @@ def build_app(
                 )
             log_event("a2a.agui.session_deleted", thread_id=thread_id)
             await asyncio.to_thread(_sweep_agui_uploads, store)
+            await asyncio.to_thread(_sweep_parked_workspaces, store)
             return Response(status_code=204)
 
     shutdown_callback = _shutdown_job_manager

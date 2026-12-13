@@ -2689,6 +2689,15 @@ class MxcSessionManager:
         if cleanup is not None:
             cleanup()
 
+    def parked_a2a_task_ids(self) -> set[str]:
+        """Task ids whose A2A Task workspace is parked (see ``park_scope``)."""
+        with self._lock:
+            return {
+                scope.scope_id
+                for scope in self._dormant_web_scopes.values()
+                if scope.scope_kind == "a2a-task"
+            }
+
     def park_scope(self, scope: TrustedSandboxScope) -> None:
         """Fence an A2A Task scope but keep its workspace for the next turn.
 
