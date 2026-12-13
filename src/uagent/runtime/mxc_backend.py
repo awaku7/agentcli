@@ -2546,6 +2546,8 @@ class MxcSessionManager:
         self,
         scope: TrustedSandboxScope | None,
         files: list[tuple[str, Path]],
+        *,
+        replace_existing: bool = True,
     ) -> str | None:
         """Copy host files into the scope's isolated workspace (trusted path).
 
@@ -2554,7 +2556,8 @@ class MxcSessionManager:
         the turn's tools run, so the worker only ever sees them as
         ordinary workspace files.  Destinations must be plain relative
         paths (no traversal, no symlinked component); an existing file
-        is replaced.  Returns None on success, else an error string.
+        is replaced, or kept as it is with ``replace_existing=False``.
+        Returns None on success, else an error string.
         """
         error = self._scope_error(scope)
         if error:
@@ -2570,6 +2573,8 @@ class MxcSessionManager:
                 target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
                 if target.is_symlink():
                     return "[sandbox error] staging target is a symbolic link"
+                if not replace_existing and target.exists():
+                    continue
                 shutil.copyfile(source, target, follow_symlinks=False)
             return None
         except (OSError, ValueError) as exc:

@@ -121,7 +121,15 @@ def _stage_workspace_files(
     model then finds the path missing and can say so).
     """
     try:
-        error = manager.stage_files(scope, [(rel, Path(src)) for rel, src in files])
+        # Existing files are kept: a task resumed after asking for input
+        # finds its parked workspace, where the model may have edited a
+        # staged attachment. (Destinations name the uploading task and
+        # the file's position, so a new upload never collides.)
+        error = manager.stage_files(
+            scope,
+            [(rel, Path(src)) for rel, src in files],
+            replace_existing=False,
+        )
     except Exception as exc:
         error = f"{type(exc).__name__}: {exc}"
     if error:

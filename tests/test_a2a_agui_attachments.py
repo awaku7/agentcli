@@ -646,14 +646,16 @@ def test_engine_stages_files_through_the_manager_and_survives_errors():
     calls = []
 
     class Manager:
-        def stage_files(self, scope, files):
-            calls.append((scope, files))
+        def stage_files(self, scope, files, **kwargs):
+            calls.append((scope, files, kwargs))
             return "[sandbox error] staging failed"
 
     engine._stage_workspace_files(Manager(), "scope", [("attachments/t/01_a", "/h/a")])
 
-    ((scope, files),) = calls
+    ((scope, files, kwargs),) = calls
     assert scope == "scope"
+    # Files already in the workspace (a resumed task's edits) are kept.
+    assert kwargs == {"replace_existing": False}
     assert [(rel, str(src)) for rel, src in files] == [("attachments/t/01_a", "/h/a")]
 
 

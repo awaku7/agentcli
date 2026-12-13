@@ -2282,6 +2282,28 @@ def test_stage_files_copies_into_the_workspace(tmp_path):
     assert checked == ["key"]
 
 
+def test_stage_files_can_keep_existing_files(tmp_path):
+    source = tmp_path / "src.txt"
+    source.write_bytes(b"original")
+    workspace = tmp_path / "ws"
+    (workspace / "attachments/task-1").mkdir(parents=True)
+    (workspace / "attachments/task-1/01_src.txt").write_bytes(b"edited")
+    manager, _checked = _staging_manager(workspace)
+
+    error = manager.stage_files(
+        _a2a_scope(),
+        [
+            ("attachments/task-1/01_src.txt", source),
+            ("attachments/task-1/02_new.txt", source),
+        ],
+        replace_existing=False,
+    )
+
+    assert error is None
+    assert (workspace / "attachments/task-1/01_src.txt").read_bytes() == b"edited"
+    assert (workspace / "attachments/task-1/02_new.txt").read_bytes() == b"original"
+
+
 @pytest.mark.parametrize(
     "relative", ["/abs/x", "../x", "a/../x", "a\\\\b", "c:x", "", "a//b", "./x"]
 )
