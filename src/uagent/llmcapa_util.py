@@ -24,7 +24,7 @@ from .runtime.startup_timing import measure_detail
 # see _pip_auto.declared_version_spec).  This fallback applies only when
 # that metadata is missing (a source checkout on PYTHONPATH); keep it in
 # step with pyproject.toml.
-LLMCAPA_VERSION_SPEC = ">=0.6.16"
+LLMCAPA_VERSION_SPEC = ">=0.6.18"
 
 
 def llmcapa_version_spec() -> str:

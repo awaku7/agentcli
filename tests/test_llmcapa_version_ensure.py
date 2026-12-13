@@ -36,7 +36,7 @@ def _stub_version(monkeypatch, version_text):
 
 def test_current_version_skips_install(monkeypatch) -> None:
     calls = _stub_install(monkeypatch)
-    _stub_version(monkeypatch, "0.6.16")
+    _stub_version(monkeypatch, "0.6.18")
 
     assert llmcapa_util.ensure_llmcapa_version()
     assert calls == []
