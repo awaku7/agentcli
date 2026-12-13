@@ -89,7 +89,7 @@ from .discovery import (
     pairing_gate,
     pairing_supported,
 )
-from .engine import run_once
+from .engine import _trusted_a2a_task_scope, run_once
 from .errors import (
     CONTENT_TYPE_NOT_SUPPORTED,
     PUSH_NOTIFICATION_NOT_SUPPORTED,
@@ -1343,6 +1343,18 @@ def build_app(
             reset_contextvar_locale(locale_token)
             reset_event_context(event_token)
 
+    def _discard_task_workspace(task_id: str) -> None:
+        # Best effort: a parked workspace left behind is removed with
+        # the sandbox manager at shutdown or by the next start's sweep.
+        try:
+            from ..runtime.mxc_backend import current_session_manager
+
+            manager = current_session_manager()
+            if manager is not None:
+                manager.close_scope(_trusted_a2a_task_scope(task_id, os.getcwd()))
+        except Exception:
+            pass
+
     def _create_task(req: SendMessageRequest, request: Request) -> str:
         task_id = str(uuid4())
         if not req.message.messageId:
@@ -1631,7 +1643,15 @@ def build_app(
                             }
                         }
                     )
-                if rec.status in terminal:
+                asked = (
+                    rec.status == TaskStatus.INPUT_REQUIRED.value
+                    and (last_status or {}).get("state") != "TASK_STATE_INPUT_REQUIRED"
+                )
+                if rec.status in terminal or asked:
+                    # The stream ends at a terminal state, and when the
+                    # task it followed stops to ask for input (as
+                    # /message:stream does). A subscription opened on a
+                    # task already waiting stays open until it changes.
                     yield _emit(
                         {
                             "statusUpdate": {
@@ -1986,13 +2006,18 @@ def build_app(
 
         runtime = store.runtime(task_id)
         # A task waiting for input runs no turn: it is cancelled
-        # directly. (If its answer just resumed it, the transition
-        # below cancels the running turn instead.)
-        store.transition(
-            task_id,
-            TaskStatus.INPUT_REQUIRED.value,
-            TaskStatus.CANCELLED.value,
-        )
+        # directly, and the workspace parked for its next turn goes.
+        # (If its answer just resumed it, the transition below cancels
+        # the running turn instead.)
+        if (
+            store.transition(
+                task_id,
+                TaskStatus.INPUT_REQUIRED.value,
+                TaskStatus.CANCELLED.value,
+            )
+            is not None
+        ):
+            await asyncio.to_thread(_discard_task_workspace, task_id)
         requested = store.transition(
             task_id,
             TaskStatus.IN_PROGRESS.value,

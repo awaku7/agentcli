@@ -2684,6 +2684,41 @@ class MxcSessionManager:
         if cleanup is not None:
             cleanup()
 
+    def park_scope(self, scope: TrustedSandboxScope) -> None:
+        """Fence an A2A Task scope but keep its workspace for the next turn.
+
+        A task that asked its requester for input ends its turn; the
+        answer resumes the same task (same scope) in a later turn, which
+        must find the files the earlier turn made. The worker stops and
+        the workspace is parked like an idle Web Room's: the next
+        checkout of the scope resumes it, and ``close_scope`` (the turn
+        that finishes the task, or a cancellation) deletes it. Parked
+        workspaces do not survive a server restart.
+        """
+        if scope.scope_kind != "a2a-task":
+            self.close_scope(scope)
+            return
+        key = _scope_key(scope)
+        with self._lock:
+            self._active_a2a_scopes.discard(scope)
+            session = self._sessions.pop(key, None)
+            self._session_last_used.pop(key, None)
+            revoke = getattr(session, "revoke", None)
+            if callable(revoke):
+                revoke()
+        if session is None:
+            # No tool ran this turn: a workspace parked by an earlier
+            # turn of the task (if any) stays parked.
+            return
+        try:
+            session.close(preserve_workspace=True)
+        except TypeError:
+            session.close()
+            return
+        if getattr(session, "_workspace_preserved", False):
+            with self._lock:
+                self._dormant_web_scopes[key] = scope
+
     def close_all(self) -> None:
         with self._lock:
             sessions = list(self._sessions.values())

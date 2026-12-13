@@ -53,6 +53,16 @@ def harness(state_dir: Path, monkeypatch: pytest.MonkeyPatch):
                 "slot": current_slot(),
             }
         )
+        if user_text == "slow book":
+            import time
+
+            time.sleep(0.8)
+            current_slot().offer(InputRequest("From where?"))
+            return {
+                "role": "assistant",
+                "content": "From where?",
+                "input_required": True,
+            }, None
         if user_text == "book":
             slot = current_slot()
             assert slot is not None
@@ -69,7 +79,10 @@ def harness(state_dir: Path, monkeypatch: pytest.MonkeyPatch):
     app = build_app(
         credential_store=_store(), sandbox_required=False, tck_scenarios_enabled=True
     )
-    return TestClient(app, headers=HEADERS), calls
+    # Entered, so one event loop serves every request: a task sent with
+    # returnImmediately keeps running between requests.
+    with TestClient(app, headers=HEADERS) as client:
+        yield client, calls
 
 
 def _send(client, text: str, **message_fields):
@@ -171,7 +184,17 @@ def test_a_mismatching_context_is_rejected(harness) -> None:
     assert still["status"]["state"] == "TASK_STATE_INPUT_REQUIRED"
 
 
-def test_a_waiting_task_can_be_cancelled_and_then_takes_no_answer(harness) -> None:
+def test_a_waiting_task_can_be_cancelled_and_then_takes_no_answer(
+    harness, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime import mxc_backend
+
+    closed: list = []
+    monkeypatch.setattr(
+        mxc_backend,
+        "current_session_manager",
+        lambda: SimpleNamespace(close_scope=closed.append),
+    )
     client, calls = harness
     task = _send(client, "book").json()["task"]
 
@@ -179,6 +202,8 @@ def test_a_waiting_task_can_be_cancelled_and_then_takes_no_answer(harness) -> No
 
     assert cancelled.status_code == 200
     assert cancelled.json()["status"]["state"] == "TASK_STATE_CANCELED"
+    # The workspace parked for the task's next turn is removed.
+    assert [scope.scope_id for scope in closed] == [task["id"]]
     late = _send(client, "Tokyo", taskId=task["id"])
     assert late.status_code == 400
     assert _error_info(late)["reason"] == "UNSUPPORTED_OPERATION"
@@ -202,6 +227,33 @@ def test_streams_stop_at_the_question_and_resume_on_the_answer(harness) -> None:
     assert resumed[-1]["statusUpdate"]["status"]["state"] == "TASK_STATE_COMPLETED"
     artifacts = [e["artifactUpdate"] for e in resumed if "artifactUpdate" in e]
     assert artifacts[0]["artifact"]["parts"] == [{"text": "booked: Osaka"}]
+
+
+def test_a_subscription_ends_when_the_task_asks(harness) -> None:
+    client, _calls = harness
+    started = client.post(
+        "/message:send",
+        json={
+            "message": {
+                "messageId": "m-slow",
+                "role": "ROLE_USER",
+                "parts": [{"text": "slow book"}],
+            },
+            "configuration": {"returnImmediately": True},
+        },
+    ).json()["task"]
+
+    with client.stream("POST", f"/tasks/{started['id']}:subscribe") as resp:
+        events = [
+            json.loads(line[len("data: ") :])
+            for line in resp.iter_lines()
+            if line.startswith("data: ")
+        ]
+
+    assert "task" in events[0]
+    last = events[-1]["statusUpdate"]["status"]
+    assert last["state"] == "TASK_STATE_INPUT_REQUIRED"
+    assert last["message"]["parts"] == [{"text": "From where?"}]
 
 
 def test_tck_input_required_scenario_and_its_follow_ups(harness) -> None:

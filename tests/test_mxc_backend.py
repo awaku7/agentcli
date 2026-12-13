@@ -2319,3 +2319,85 @@ def test_stage_files_requires_a_trusted_scope(tmp_path):
 
     assert manager.stage_files(None, []) is not None
     assert checked == []
+
+
+def test_manager_parks_an_a2a_task_workspace_for_its_next_turn(monkeypatch, tmp_path):
+    # An input-required turn parks its task's workspace; the resumed
+    # turn of the same task gets the files back, and closing the scope
+    # (task finished or cancelled) deletes it.
+    workspaces = {}
+    created = []
+    cleaned_dormant = []
+
+    class FakeProc:
+        def poll(self):
+            return None
+
+    class FakeSession:
+        def __init__(self, *, scope, node, runtime, resume_workspace=False):
+            self._scope = scope
+            self._closed = False
+            self._workspace_preserved = False
+            self._proc = FakeProc()
+            if resume_workspace:
+                assert scope.scope_id in workspaces
+            else:
+                workspaces[scope.scope_id] = {}
+            created.append((scope.scope_id, resume_workspace))
+
+        def run(self, name, args):
+            workspace = workspaces[self._scope.scope_id]
+            if name == "create_file":
+                workspace[args["filename"]] = args["content"]
+                return "created"
+            return workspace.get(args["path"], "missing")
+
+        def close(self, *, preserve_workspace=False):
+            self._closed = True
+            self._workspace_preserved = preserve_workspace
+            if not preserve_workspace:
+                workspaces.pop(self._scope.scope_id, None)
+
+    monkeypatch.setattr(mxc_backend, "_MxcSession", FakeSession)
+    monkeypatch.setattr(
+        mxc_backend,
+        "_remove_dormant_web_workspace",
+        lambda scope: cleaned_dormant.append(scope),
+    )
+    manager = mxc_backend.MxcSessionManager(
+        node=tmp_path / "node.exe",
+        runtime=tmp_path,
+        capabilities=all_local_capabilities(),
+    )
+    scope = TrustedSandboxScope(
+        deployment_id="a2a",
+        principal_id="a2a-service",
+        project_id="project",
+        scope_kind="a2a-task",
+        scope_id="task-1",
+        settings_session_id="task-1",
+    )
+
+    manager.activate_scope(scope)
+    manager.run_tool(scope, "create_file", {"filename": "a.txt", "content": "hi"})
+    manager.park_scope(scope)
+
+    # Parked: fenced (no tool runs until the next turn activates it).
+    assert "revoked or unbound" in manager.run_tool(
+        scope, "file_exists", {"path": "a.txt"}
+    )
+    assert workspaces["task-1"] == {"a.txt": "hi"}
+
+    manager.activate_scope(scope)
+    assert manager.run_tool(scope, "file_exists", {"path": "a.txt"}) == "hi"
+    assert created == [("task-1", False), ("task-1", True)]
+
+    # A turn that runs no tool keeps the workspace parked.
+    manager.park_scope(scope)
+    manager.activate_scope(scope)
+    manager.park_scope(scope)
+    assert "task-1" in workspaces
+
+    manager.close_scope(scope)
+    assert cleaned_dormant == [scope]
+    manager.close_all()

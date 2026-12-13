@@ -717,7 +717,13 @@ def run_once_uag(
     finally:
         try:
             if sandbox_manager is not None and scope_activated:
-                sandbox_manager.close_scope(scope)
+                park = getattr(sandbox_manager, "park_scope", None)
+                if _input_requested() and callable(park):
+                    # The task waits for its requester's answer: keep
+                    # the files this turn made for the resumed turn.
+                    park(scope)
+                else:
+                    sandbox_manager.close_scope(scope)
         finally:
             # Sandbox cleanup must never skip detachment or the lock
             # release: a cleanup failure would otherwise block every
