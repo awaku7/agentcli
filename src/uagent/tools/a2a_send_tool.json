@@ -43,7 +43,9 @@
     "param.new_context.description": "Si es verdadero, inicia una conversación nueva en lugar de continuar la anterior del perfil.",
     "err.missing_message": "Falta 'message'.",
     "err.exception": "Excepción",
-    "describe.action": "Enviar un mensaje a un perfil A2A."
+    "describe.action": "Enviar un mensaje a un perfil A2A.",
+    "param.task_id.description": "Responder a una tarea que espera entrada: el task_id del input_required de un resultado anterior. El mensaje es la respuesta a su pregunta.",
+    "msg.input_required": "El agente remoto pregunta: %(question)s\nRespóndela con a2a_send (task_id=%(task_id)s, message=<respuesta>). Si no puedes responder con lo que sabes, pregunta antes al usuario con human_ask."
   },
   "fr": {
     "tool.description": "Envoyez un message à un profil de serveur A2A (a2a://name ou nom de profil).",
@@ -65,7 +67,9 @@
     "param.new_context.description": "Si vrai, démarre une nouvelle conversation au lieu de poursuivre la précédente du profil.",
     "err.missing_message": "'message' manquant.",
     "err.exception": "Exception",
-    "describe.action": "Envoyer un message à un profil A2A."
+    "describe.action": "Envoyer un message à un profil A2A.",
+    "param.task_id.description": "Répondre à une tâche en attente d'une entrée : le task_id issu de input_required d'un résultat précédent. Le message est la réponse à sa question.",
+    "msg.input_required": "L'agent distant demande : %(question)s\nRépondez avec a2a_send (task_id=%(task_id)s, message=<réponse>). Si vous ne pouvez pas répondre avec ce que vous savez, demandez d'abord à l'utilisateur avec human_ask."
   },
   "ko": {
     "tool.description": "A2A 서버 프로필(a2a://name 또는 프로필 이름)로 메시지를 전송합니다. 로컬 도구로 대체할 수 없는 경우에만 사용하세요.",
@@ -87,7 +91,9 @@
     "param.new_context.description": "true이면 프로필의 이전 대화를 이어가지 않고 새 대화를 시작합니다.",
     "err.missing_message": "'message'가 없습니다.",
     "err.exception": "예외",
-    "describe.action": "A2A 프로필에 메시지를 보냅니다."
+    "describe.action": "A2A 프로필에 메시지를 보냅니다.",
+    "param.task_id.description": "입력을 기다리는 작업에 답할 때 사용합니다: 이전 결과의 input_required에 있는 task_id를 지정하면 message가 그 질문에 대한 답이 됩니다.",
+    "msg.input_required": "원격 에이전트가 묻습니다: %(question)s\na2a_send(task_id=%(task_id)s, message=<답변>)로 답하세요. 알고 있는 정보로 답할 수 없으면 먼저 human_ask로 사용자에게 물어보세요."
   },
   "de": {
     "tool.description": "Senden Sie eine Nachricht an ein A2A-Serverprofil (a2a://name oder Profilname).",
@@ -109,7 +115,9 @@
     "param.new_context.description": "Wenn wahr, wird eine neue Unterhaltung begonnen, statt die vorherige des Profils fortzusetzen.",
     "err.missing_message": "'message' fehlt.",
     "err.exception": "Ausnahme",
-    "describe.action": "Eine Nachricht an ein A2A-Profil senden."
+    "describe.action": "Eine Nachricht an ein A2A-Profil senden.",
+    "param.task_id.description": "Eine Aufgabe beantworten, die auf Eingabe wartet: die task_id aus input_required eines früheren Ergebnisses. Die Nachricht ist die Antwort auf ihre Frage.",
+    "msg.input_required": "Der entfernte Agent fragt: %(question)s\nAntworte mit a2a_send (task_id=%(task_id)s, message=<Antwort>). Wenn du es mit deinem Wissen nicht beantworten kannst, frage zuerst den Benutzer mit human_ask."
   },
   "it": {
     "tool.description": "Invia un messaggio a un profilo server A2A (a2a://nome o nome profilo).",
@@ -131,7 +139,9 @@
     "param.new_context.description": "Se vero, avvia una nuova conversazione invece di continuare la precedente del profilo.",
     "err.missing_message": "Manca 'message'.",
     "err.exception": "Eccezione",
-    "describe.action": "Inviare un messaggio a un profilo A2A."
+    "describe.action": "Inviare un messaggio a un profilo A2A.",
+    "param.task_id.description": "Rispondere a un'attività in attesa di input: il task_id dal campo input_required di un risultato precedente. Il messaggio è la risposta alla sua domanda.",
+    "msg.input_required": "L'agente remoto chiede: %(question)s\nRispondi con a2a_send (task_id=%(task_id)s, message=<risposta>). Se non puoi rispondere con ciò che sai, chiedi prima all'utente con human_ask."
   },
   "ru": {
     "tool.description": "Отправьте сообщение в профиль сервера A2A (a2a://name или имя профиля).",
@@ -153,7 +163,9 @@
     "param.new_context.description": "Если true, начинает новый разговор вместо продолжения предыдущего для этого профиля.",
     "err.missing_message": "Отсутствует «сообщение».",
     "err.exception": "Исключение",
-    "describe.action": "Отправить сообщение в профиль A2A."
+    "describe.action": "Отправить сообщение в профиль A2A.",
+    "param.task_id.description": "Ответ на задачу, ожидающую ввода: task_id из input_required предыдущего результата. Сообщение — это ответ на её вопрос.",
+    "msg.input_required": "Удалённый агент спрашивает: %(question)s\nОтветьте через a2a_send (task_id=%(task_id)s, message=<ответ>). Если не можете ответить на основе того, что знаете, сначала спросите пользователя через human_ask."
   },
   "pt_BR": {
     "tool.description": "Envie uma mensagem para um perfil de servidor A2A (a2a://nome ou nome do perfil).",
@@ -175,7 +187,9 @@
     "param.new_context.description": "Se verdadeiro, inicia uma nova conversa em vez de continuar a anterior do perfil.",
     "err.missing_message": "Falta 'message'.",
     "err.exception": "Exceção",
-    "describe.action": "Enviar uma mensagem para um perfil A2A."
+    "describe.action": "Enviar uma mensagem para um perfil A2A.",
+    "param.task_id.description": "Responder a uma tarefa que aguarda entrada: o task_id do input_required de um resultado anterior. A mensagem é a resposta à pergunta dela.",
+    "msg.input_required": "O agente remoto pergunta: %(question)s\nResponda com a2a_send (task_id=%(task_id)s, message=<resposta>). Se não conseguir responder com o que sabe, pergunte primeiro ao usuário com human_ask."
   },
   "pt": {
     "tool.description": "Envie uma mensagem para um perfil de servidor A2A (a2a://name ou nome do perfil).",
@@ -197,7 +211,9 @@
     "param.new_context.description": "Se verdadeiro, inicia uma nova conversa em vez de continuar a anterior do perfil.",
     "err.missing_message": "Falta 'message'.",
     "err.exception": "Exceção",
-    "describe.action": "Enviar uma mensagem para um perfil A2A."
+    "describe.action": "Enviar uma mensagem para um perfil A2A.",
+    "param.task_id.description": "Responder a uma tarefa que aguarda entrada: o task_id do input_required de um resultado anterior. A mensagem é a resposta à sua pergunta.",
+    "msg.input_required": "O agente remoto pergunta: %(question)s\nResponda com a2a_send (task_id=%(task_id)s, message=<resposta>). Se não conseguir responder com o que sabe, pergunte primeiro ao utilizador com human_ask."
   },
   "id": {
     "tool.description": "Kirim pesan ke profil server A2A (a2a://name atau nama profil).",
@@ -219,7 +235,9 @@
     "param.new_context.description": "Jika benar, memulai percakapan baru alih-alih melanjutkan percakapan profil sebelumnya.",
     "err.missing_message": "'Pesan' tidak ada.",
     "err.exception": "Pengecualian",
-    "describe.action": "Kirim pesan ke profil A2A."
+    "describe.action": "Kirim pesan ke profil A2A.",
+    "param.task_id.description": "Menjawab tugas yang menunggu masukan: task_id dari input_required pada hasil sebelumnya. Pesan adalah jawaban atas pertanyaannya.",
+    "msg.input_required": "Agen jarak jauh bertanya: %(question)s\nJawab dengan a2a_send (task_id=%(task_id)s, message=<jawaban>). Jika Anda tidak dapat menjawab dari yang Anda ketahui, tanyakan dulu kepada pengguna dengan human_ask."
   },
   "vi": {
     "tool.description": "Gửi tin nhắn đến hồ sơ máy chủ A2A (a2a://name hoặc tên hồ sơ).",
@@ -241,7 +259,9 @@
     "param.new_context.description": "Nếu đúng, bắt đầu cuộc trò chuyện mới thay vì tiếp tục cuộc trò chuyện trước của hồ sơ.",
     "err.missing_message": "Thiếu 'tin nhắn'.",
     "err.exception": "Ngoại lệ",
-    "describe.action": "Gửi tin nhắn tới hồ sơ A2A."
+    "describe.action": "Gửi tin nhắn tới hồ sơ A2A.",
+    "param.task_id.description": "Trả lời một tác vụ đang chờ đầu vào: task_id từ input_required của một kết quả trước đó. Tin nhắn là câu trả lời cho câu hỏi của nó.",
+    "msg.input_required": "Tác tử từ xa hỏi: %(question)s\nHãy trả lời bằng a2a_send (task_id=%(task_id)s, message=<câu trả lời>). Nếu không thể trả lời từ những gì bạn biết, hãy hỏi người dùng trước bằng human_ask."
   },
   "pl": {
     "tool.description": "Wyślij wiadomość do profilu serwera A2A (a2a://name lub nazwa profilu).",
@@ -263,7 +283,9 @@
     "param.new_context.description": "Jeśli prawda, rozpoczyna nową rozmowę zamiast kontynuować poprzednią dla tego profilu.",
     "err.missing_message": "Brakuje 'message'.",
     "err.exception": "Wyjątek",
-    "describe.action": "Wyślij wiadomość do profilu A2A."
+    "describe.action": "Wyślij wiadomość do profilu A2A.",
+    "param.task_id.description": "Odpowiedź na zadanie oczekujące na dane: task_id z pola input_required wcześniejszego wyniku. Wiadomość jest odpowiedzią na jego pytanie.",
+    "msg.input_required": "Zdalny agent pyta: %(question)s\nOdpowiedz za pomocą a2a_send (task_id=%(task_id)s, message=<odpowiedź>). Jeśli nie możesz odpowiedzieć na podstawie tego, co wiesz, najpierw zapytaj użytkownika przez human_ask."
   },
   "hi": {
     "tool.description": "A2A सर्वर प्रोफ़ाइल पर एक संदेश भेजें। केवल तभी उपयोग करें जब कोई स्थानीय उपकरण स्थानापन्न न कर सके।",
@@ -285,7 +307,9 @@
     "param.new_context.description": "यदि सत्य है, तो प्रोफ़ाइल की पिछली बातचीत जारी रखने के बजाय नई बातचीत शुरू करता है।",
     "err.missing_message": "'message' गुम है।",
     "err.exception": "अपवाद",
-    "describe.action": "A2A प्रोफ़ाइल को संदेश भेजें."
+    "describe.action": "A2A प्रोफ़ाइल को संदेश भेजें.",
+    "param.task_id.description": "इनपुट की प्रतीक्षा कर रहे टास्क का उत्तर दें: पिछले परिणाम के input_required से task_id दें। message उसके प्रश्न का उत्तर है।",
+    "msg.input_required": "रिमोट एजेंट पूछ रहा है: %(question)s\na2a_send (task_id=%(task_id)s, message=<उत्तर>) से उत्तर दें। यदि आप अपनी जानकारी से उत्तर नहीं दे सकते, तो पहले human_ask से उपयोगकर्ता से पूछें।"
   },
   "ar": {
     "tool.description": "أرسل رسالة إلى ملف تعريف خادم A2A (a2a://name أو اسم الملف الشخصي).",
@@ -307,7 +331,9 @@
     "param.new_context.description": "إذا كان صحيحًا، يبدأ محادثة جديدة بدلاً من متابعة المحادثة السابقة للملف.",
     "err.missing_message": "\"الرسالة\" مفقودة.",
     "err.exception": "استثناء",
-    "describe.action": "إرسال رسالة إلى ملف تعريف A2A."
+    "describe.action": "إرسال رسالة إلى ملف تعريف A2A.",
+    "param.task_id.description": "للرد على مهمة تنتظر إدخالًا: مرّر task_id الوارد في input_required من نتيجة سابقة، وتكون الرسالة هي الجواب على سؤالها.",
+    "msg.input_required": "يسأل الوكيل البعيد: %(question)s\nأجب باستخدام a2a_send (task_id=%(task_id)s، message=<الجواب>). إن لم تستطع الإجابة مما تعرفه، فاسأل المستخدم أولًا عبر human_ask."
   },
   "sv": {
     "tool.description": "Skicka ett meddelande till en A2A-serverprofil (a2a://name eller profilnamn).",
@@ -329,7 +355,9 @@
     "param.new_context.description": "Om sant, startas en ny konversation i stället för att fortsätta profilens föregående.",
     "err.missing_message": "Saknar 'message'.",
     "err.exception": "Undantag",
-    "describe.action": "Skicka ett meddelande till en A2A-profil."
+    "describe.action": "Skicka ett meddelande till en A2A-profil.",
+    "param.task_id.description": "Svara på en uppgift som väntar på indata: task_id från input_required i ett tidigare resultat. Meddelandet är svaret på dess fråga.",
+    "msg.input_required": "Fjärragenten frågar: %(question)s\nSvara med a2a_send (task_id=%(task_id)s, message=<svar>). Om du inte kan svara utifrån det du vet, fråga först användaren med human_ask."
   },
   "sw": {
     "tool.description": "Tuma ujumbe kwa profaili ya seva ya A2A (a2a://name au jina la profaili).",
@@ -351,7 +379,9 @@
     "param.new_context.description": "Ikiwa kweli, huanzisha mazungumzo mapya badala ya kuendeleza ya awali ya profaili.",
     "err.missing_message": "'Ujumbe' unaokosekana.",
     "err.exception": "Hitilafu",
-    "describe.action": "Tuma ujumbe kwa wasifu wa A2A."
+    "describe.action": "Tuma ujumbe kwa wasifu wa A2A.",
+    "param.task_id.description": "Jibu kazi inayosubiri ingizo: task_id kutoka input_required ya tokeo la awali. Ujumbe ndio jibu la swali lake.",
+    "msg.input_required": "Wakala wa mbali anauliza: %(question)s\nJibu kwa a2a_send (task_id=%(task_id)s, message=<jibu>). Ikiwa huwezi kujibu kutokana na unachojua, muulize mtumiaji kwanza kwa human_ask."
   },
   "nb": {
     "tool.description": "Send en melding til en A2A-serverprofil (a2a://name eller profilnavn).",
@@ -373,7 +403,9 @@
     "param.new_context.description": "Hvis sann, startes en ny samtale i stedet for å fortsette profilens forrige.",
     "err.missing_message": "Mangler 'message'.",
     "err.exception": "Unntak",
-    "describe.action": "Send en melding til en A2A-profil."
+    "describe.action": "Send en melding til en A2A-profil.",
+    "param.task_id.description": "Svar på en oppgave som venter på inndata: task_id fra input_required i et tidligere resultat. Meldingen er svaret på spørsmålet.",
+    "msg.input_required": "Den eksterne agenten spør: %(question)s\nSvar med a2a_send (task_id=%(task_id)s, message=<svar>). Hvis du ikke kan svare ut fra det du vet, spør brukeren først med human_ask."
   },
   "nl": {
     "tool.description": "Stuur een bericht naar een A2A-serverprofiel (a2a://name of profielnaam).",
@@ -395,7 +427,9 @@
     "param.new_context.description": "Indien waar, wordt een nieuw gesprek gestart in plaats van het vorige van het profiel voort te zetten.",
     "err.missing_message": "Ontbrekend 'bericht'.",
     "err.exception": "Uitzondering",
-    "describe.action": "Een bericht naar een A2A-profiel verzenden."
+    "describe.action": "Een bericht naar een A2A-profiel verzenden.",
+    "param.task_id.description": "Een taak beantwoorden die op invoer wacht: de task_id uit input_required van een eerder resultaat. Het bericht is het antwoord op de vraag.",
+    "msg.input_required": "De externe agent vraagt: %(question)s\nBeantwoord met a2a_send (task_id=%(task_id)s, message=<antwoord>). Als je het niet kunt beantwoorden met wat je weet, vraag het dan eerst aan de gebruiker met human_ask."
   },
   "fi": {
     "tool.description": "Lähetä viesti A2A-palvelinprofiiliin (a2a://name tai profiilin nimi).",
@@ -417,7 +451,9 @@
     "param.new_context.description": "Jos tosi, aloittaa uuden keskustelun sen sijaan, että jatkaisi profiilin edellistä.",
     "err.missing_message": "Puuttuva 'message'.",
     "err.exception": "Poikkeus",
-    "describe.action": "Lähetä viesti A2A-profiiliin."
+    "describe.action": "Lähetä viesti A2A-profiiliin.",
+    "param.task_id.description": "Vastaa syötettä odottavaan tehtävään: aiemman tuloksen input_required-kentän task_id. Viesti on vastaus sen kysymykseen.",
+    "msg.input_required": "Etäagentti kysyy: %(question)s\nVastaa käyttämällä a2a_send (task_id=%(task_id)s, message=<vastaus>). Jos et voi vastata tietämäsi perusteella, kysy ensin käyttäjältä human_ask-työkalulla."
   },
   "cs": {
     "tool.description": "Odešle zprávu do profilu serveru A2A (a2a://name nebo název profilu).",
@@ -439,7 +475,9 @@
     "param.new_context.description": "Pokud je pravda, zahájí novou konverzaci místo pokračování předchozí konverzace profilu.",
     "err.missing_message": "Chybí 'message'.",
     "err.exception": "Výjimka",
-    "describe.action": "Odeslat zprávu na profil A2A."
+    "describe.action": "Odeslat zprávu na profil A2A.",
+    "param.task_id.description": "Odpověď na úlohu, která čeká na vstup: task_id z input_required dřívějšího výsledku. Zpráva je odpovědí na její otázku.",
+    "msg.input_required": "Vzdálený agent se ptá: %(question)s\nOdpovězte pomocí a2a_send (task_id=%(task_id)s, message=<odpověď>). Pokud nedokážete odpovědět z toho, co víte, nejprve se zeptejte uživatele přes human_ask."
   },
   "uk": {
     "tool.description": "Надсилає повідомлення до профілю сервера A2A (a2a://name або назва профілю).",
@@ -461,7 +499,9 @@
     "param.new_context.description": "Якщо true, починає нову розмову замість продовження попередньої для цього профілю.",
     "err.missing_message": "Відсутнє 'message'.",
     "err.exception": "Виняток",
-    "describe.action": "Надіслати повідомлення до профілю A2A."
+    "describe.action": "Надіслати повідомлення до профілю A2A.",
+    "param.task_id.description": "Відповідь на завдання, що чекає на введення: task_id з input_required попереднього результату. Повідомлення — це відповідь на його питання.",
+    "msg.input_required": "Віддалений агент питає: %(question)s\nВідповідайте через a2a_send (task_id=%(task_id)s, message=<відповідь>). Якщо не можете відповісти з того, що знаєте, спершу запитайте користувача через human_ask."
   },
   "tr": {
     "tool.description": "Bir A2A sunucu profiline (a2a://name veya profil adı) mesaj gönderin.",
@@ -483,7 +523,9 @@
     "param.new_context.description": "Doğruysa, profilin önceki konuşmasını sürdürmek yerine yeni bir konuşma başlatır.",
     "err.missing_message": "'Mesaj' eksik.",
     "err.exception": "İstisna",
-    "describe.action": "Bir A2A profiline mesaj gönder."
+    "describe.action": "Bir A2A profiline mesaj gönder.",
+    "param.task_id.description": "Girdi bekleyen bir görevi yanıtlamak için: önceki bir sonucun input_required alanındaki task_id. Mesaj, sorusunun yanıtıdır.",
+    "msg.input_required": "Uzak ajan soruyor: %(question)s\na2a_send ile yanıtlayın (task_id=%(task_id)s, message=<yanıt>). Bildiklerinizle yanıtlayamıyorsanız önce human_ask ile kullanıcıya sorun."
   },
   "th": {
     "tool.description": "ส่งข้อความไปยังโปรไฟล์เซิร์ฟเวอร์ A2A (a2a://name หรือชื่อโปรไฟล์).",
@@ -505,7 +547,9 @@
     "param.new_context.description": "หากเป็นจริง จะเริ่มการสนทนาใหม่แทนที่จะสนทนาต่อจากครั้งก่อนของโปรไฟล์",
     "err.missing_message": "ขาด 'message'.",
     "err.exception": "ข้อยกเว้น",
-    "describe.action": "ส่งข้อความไปยังโปรไฟล์ A2A."
+    "describe.action": "ส่งข้อความไปยังโปรไฟล์ A2A.",
+    "param.task_id.description": "ใช้ตอบงานที่รออินพุต: ระบุ task_id จาก input_required ของผลลัพธ์ก่อนหน้า แล้ว message จะเป็นคำตอบของคำถามนั้น",
+    "msg.input_required": "เอเจนต์ระยะไกลถามว่า: %(question)s\nตอบด้วย a2a_send (task_id=%(task_id)s, message=<คำตอบ>) หากตอบจากสิ่งที่รู้ไม่ได้ ให้ถามผู้ใช้ด้วย human_ask ก่อน"
   },
   "zh_CN": {
     "tool.description": "向 A2A 服务器配置文件（a2a://name 或配置名）发送消息。 仅在本地工具无法替代该任务时使用。",
@@ -527,7 +571,9 @@
     "param.new_context.description": "如果为 true，将开始新对话，而不是继续该配置文件之前的对话。",
     "err.missing_message": "缺少 'message'。",
     "err.exception": "异常",
-    "describe.action": "向 A2A 资料发送消息。"
+    "describe.action": "向 A2A 资料发送消息。",
+    "param.task_id.description": "回答正在等待输入的任务：传入先前结果 input_required 中的 task_id，message 即为对其问题的答复。",
+    "msg.input_required": "远程代理提问：%(question)s\n请用 a2a_send（task_id=%(task_id)s，message=<答复>）回答。如果凭已知信息无法回答，请先用 human_ask 询问用户。"
   },
   "zh_TW": {
     "tool.description": "傳送訊息到 A2A 伺服器設定檔（a2a://name 或設定檔名稱）。 僅在本機工具無法取代該任務時使用。",
@@ -549,7 +595,9 @@
     "param.new_context.description": "如果為 true，將開始新對話，而不是繼續該設定檔之前的對話。",
     "err.missing_message": "缺少 'message'。",
     "err.exception": "例外",
-    "describe.action": "向 A2A 資料傳送訊息。"
+    "describe.action": "向 A2A 資料傳送訊息。",
+    "param.task_id.description": "回答正在等待輸入的工作：傳入先前結果 input_required 中的 task_id，message 即為對其問題的答覆。",
+    "msg.input_required": "遠端代理提問：%(question)s\n請用 a2a_send（task_id=%(task_id)s，message=<答覆>）回答。若憑已知資訊無法回答，請先用 human_ask 詢問使用者。"
   },
   "bn": {
     "tool.description": "একটি A2A সার্ভার প্রোফাইলে একটি বার্তা পাঠান৷ শুধুমাত্র তখনই ব্যবহার করুন যখন কোনো স্থানীয় টুল প্রতিস্থাপন করতে পারে না।",
@@ -571,7 +619,9 @@
     "param.new_context.description": "সত্য হলে, প্রোফাইলের আগের কথোপকথন চালিয়ে যাওয়ার পরিবর্তে নতুন কথোপকথন শুরু করে।",
     "err.missing_message": "অনুপস্থিত 'বার্তা'।",
     "err.exception": "ব্যতিক্রম",
-    "describe.action": "A2A প্রোফাইলে বার্তা পাঠান."
+    "describe.action": "A2A প্রোফাইলে বার্তা পাঠান.",
+    "param.task_id.description": "ইনপুটের অপেক্ষায় থাকা টাস্কের উত্তর দিতে: আগের ফলাফলের input_required থেকে task_id দিন। message হবে তার প্রশ্নের উত্তর।",
+    "msg.input_required": "দূরবর্তী এজেন্ট জিজ্ঞেস করছে: %(question)s\na2a_send (task_id=%(task_id)s, message=<উত্তর>) দিয়ে উত্তর দিন। নিজের জানা তথ্য থেকে উত্তর দিতে না পারলে আগে human_ask দিয়ে ব্যবহারকারীকে জিজ্ঞেস করুন।"
   },
   "fa": {
     "tool.description": "به یک پروفایل سرور A2A (a2a://name یا نام پروفایل) پیام می‌فرستد.",
@@ -593,7 +643,9 @@
     "param.new_context.description": "اگر درست باشد، به‌جای ادامهٔ گفتگوی قبلی نمایه، گفتگوی جدیدی آغاز می‌کند.",
     "err.missing_message": "«پیام» وجود ندارد.",
     "err.exception": "استثنا",
-    "describe.action": "ارسال پیام به یک پروفایل A2A."
+    "describe.action": "ارسال پیام به یک پروفایل A2A.",
+    "param.task_id.description": "پاسخ به کاری که منتظر ورودی است: task_id موجود در input_required یک نتیجهٔ قبلی را بدهید. پیام، پاسخ پرسش آن است.",
+    "msg.input_required": "عامل راه دور می‌پرسد: %(question)s\nبا a2a_send (task_id=%(task_id)s، message=<پاسخ>) پاسخ دهید. اگر با دانسته‌هایتان نمی‌توانید پاسخ دهید، ابتدا با human_ask از کاربر بپرسید."
   },
   "mn": {
     "tool.description": "A2A серверийн профайлд (a2a://name эсвэл профайлын нэр) мессеж илгээнэ.",
@@ -615,7 +667,9 @@
     "param.new_context.description": "Хэрэв үнэн бол профайлын өмнөх яриаг үргэлжлүүлэхийн оронд шинэ яриа эхлүүлнэ.",
     "err.missing_message": "\"мессеж\" дутуу байна.",
     "err.exception": "Алдаа",
-    "describe.action": "A2A профайл руу мессеж илгээх."
+    "describe.action": "A2A профайл руу мессеж илгээх.",
+    "param.task_id.description": "Оролт хүлээж буй даалгаварт хариулах: өмнөх үр дүнгийн input_required доторх task_id. Мессеж нь түүний асуултын хариулт болно.",
+    "msg.input_required": "Алсын агент асууж байна: %(question)s\na2a_send (task_id=%(task_id)s, message=<хариулт>) ашиглан хариулна уу. Мэдэж буй зүйлээрээ хариулж чадахгүй бол эхлээд human_ask-аар хэрэглэгчээс асуугаарай."
   },
   "mr": {
     "tool.description": "A2A सर्व्हर प्रोफाइलला (a2a://name किंवा प्रोफाइलचे नाव) संदेश पाठवतो.",
@@ -637,7 +691,9 @@
     "param.new_context.description": "सत्य असल्यास, प्रोफाइलची मागील संभाषण सुरू ठेवण्याऐवजी नवीन संभाषण सुरू करते.",
     "err.missing_message": "'संदेश' गहाळ आहे.",
     "err.exception": "अपवाद",
-    "describe.action": "A2A प्रोफाइलला संदेश पाठवा."
+    "describe.action": "A2A प्रोफाइलला संदेश पाठवा.",
+    "param.task_id.description": "इनपुटची वाट पाहणाऱ्या टास्कला उत्तर द्या: मागील निकालाच्या input_required मधील task_id द्या. message हे त्याच्या प्रश्नाचे उत्तर असेल.",
+    "msg.input_required": "दूरस्थ एजंट विचारत आहे: %(question)s\na2a_send (task_id=%(task_id)s, message=<उत्तर>) वापरून उत्तर द्या. तुमच्या माहितीवरून उत्तर देता येत नसल्यास आधी human_ask ने वापरकर्त्याला विचारा."
   },
   "el": {
     "tool.description": "Στείλτε ένα μήνυμα σε ένα προφίλ διακομιστή A2A. Χρησιμοποιήστε μόνο όταν κανένα τοπικό εργαλείο δεν μπορεί να αντικαταστήσει.",
@@ -659,7 +715,9 @@
     "param.new_context.description": "Εάν είναι αληθές, ξεκινά μια νέα συνομιλία αντί να συνεχίσει την προηγούμενη του προφίλ.",
     "err.missing_message": "Λείπει το 'μήνυμα'.",
     "err.exception": "Εξαίρεση",
-    "describe.action": "Αποστολή μηνύματος σε προφίλ A2A."
+    "describe.action": "Αποστολή μηνύματος σε προφίλ A2A.",
+    "param.task_id.description": "Απάντηση σε εργασία που περιμένει είσοδο: το task_id από το input_required προηγούμενου αποτελέσματος. Το μήνυμα είναι η απάντηση στην ερώτησή της.",
+    "msg.input_required": "Ο απομακρυσμένος πράκτορας ρωτά: %(question)s\nΑπάντησε με a2a_send (task_id=%(task_id)s, message=<απάντηση>). Αν δεν μπορείς να απαντήσεις με όσα ξέρεις, ρώτα πρώτα τον χρήστη με human_ask."
   },
   "he": {
     "tool.description": "שלח הודעה לפרופיל שרת A2A. השתמש רק כאשר אין כלי מקומי שיכול להחליף.",
@@ -681,7 +739,9 @@
     "param.new_context.description": "אם נכון, מתחיל שיחה חדשה במקום להמשיך את השיחה הקודמת של הפרופיל.",
     "err.missing_message": "חסר 'הודעה'.",
     "err.exception": "חֲרִיגָה",
-    "describe.action": "שליחת הודעה לפרופיל A2A."
+    "describe.action": "שליחת הודעה לפרופיל A2A.",
+    "param.task_id.description": "מענה למשימה שממתינה לקלט: ה-task_id מתוך input_required של תוצאה קודמת. ההודעה היא התשובה לשאלה שלה.",
+    "msg.input_required": "הסוכן המרוחק שואל: %(question)s\nענה באמצעות a2a_send (task_id=%(task_id)s, message=<תשובה>). אם אינך יכול לענות ממה שאתה יודע, שאל קודם את המשתמש באמצעות human_ask."
   },
   "hu": {
     "tool.description": "Üzenet küldése egy A2A szerverprofilnak. Csak akkor használja, ha semmilyen helyi eszköz nem helyettesítheti.",
@@ -703,7 +763,9 @@
     "param.new_context.description": "Ha igaz, új beszélgetést kezd a profil előző beszélgetésének folytatása helyett.",
     "err.missing_message": "Hiányzik az \"üzenet\".",
     "err.exception": "Kivétel",
-    "describe.action": "Üzenet küldése egy A2A profilnak."
+    "describe.action": "Üzenet küldése egy A2A profilnak.",
+    "param.task_id.description": "Bemenetre váró feladat megválaszolása: egy korábbi eredmény input_required mezőjéből származó task_id. Az üzenet a kérdésére adott válasz.",
+    "msg.input_required": "A távoli ügynök kérdezi: %(question)s\nVálaszolj az a2a_send eszközzel (task_id=%(task_id)s, message=<válasz>). Ha a tudásod alapján nem tudsz válaszolni, előbb kérdezd meg a felhasználót a human_ask eszközzel."
   },
   "ro": {
     "tool.description": "Trimiteți un mesaj către un profil de server A2A. Utilizați numai atunci când niciun instrument local nu poate înlocui.",
@@ -725,7 +787,9 @@
     "param.new_context.description": "Dacă este adevărat, începe o conversație nouă în loc să o continue pe cea anterioară a profilului.",
     "err.missing_message": "Lipsește „mesaj”.",
     "err.exception": "Excepţie",
-    "describe.action": "Trimite un mesaj către un profil A2A."
+    "describe.action": "Trimite un mesaj către un profil A2A.",
+    "param.task_id.description": "Răspuns la o sarcină care așteaptă date: task_id din input_required al unui rezultat anterior. Mesajul este răspunsul la întrebarea ei.",
+    "msg.input_required": "Agentul la distanță întreabă: %(question)s\nRăspunde cu a2a_send (task_id=%(task_id)s, message=<răspuns>). Dacă nu poți răspunde din ce știi, întreabă mai întâi utilizatorul cu human_ask."
   },
   "fil": {
     "tool.description": "Magpadala ng mensahe sa isang A2A server profile. Gamitin lamang kapag walang lokal na tool ang maaaring palitan.",
@@ -747,7 +811,9 @@
     "param.new_context.description": "Kung totoo, magsisimula ng bagong pag-uusap sa halip na ipagpatuloy ang nauna ng profile.",
     "err.missing_message": "Nawawala ang 'mensahe'.",
     "err.exception": "Exception",
-    "describe.action": "Magpadala ng mensahe sa A2A profile."
+    "describe.action": "Magpadala ng mensahe sa A2A profile.",
+    "param.task_id.description": "Sagutin ang task na naghihintay ng input: ang task_id mula sa input_required ng naunang resulta. Ang message ang sagot sa tanong nito.",
+    "msg.input_required": "Nagtatanong ang remote agent: %(question)s\nSagutin ito gamit ang a2a_send (task_id=%(task_id)s, message=<sagot>). Kung hindi mo masagot batay sa alam mo, tanungin muna ang user gamit ang human_ask."
   },
   "ms": {
     "tool.description": "Hantar mesej ke profil pelayan A2A. Gunakan hanya apabila tiada alat tempatan boleh menggantikan.",
@@ -769,7 +835,9 @@
     "param.new_context.description": "Jika benar, memulakan perbualan baharu dan bukannya menyambung perbualan profil sebelumnya.",
     "err.missing_message": "Tiada 'mesej'.",
     "err.exception": "Pengecualian",
-    "describe.action": "Hantar mesej ke profil A2A."
+    "describe.action": "Hantar mesej ke profil A2A.",
+    "param.task_id.description": "Menjawab tugas yang menunggu input: task_id daripada input_required dalam hasil terdahulu. Mesej ialah jawapan kepada soalannya.",
+    "msg.input_required": "Ejen jauh bertanya: %(question)s\nJawab dengan a2a_send (task_id=%(task_id)s, message=<jawapan>). Jika anda tidak dapat menjawab daripada apa yang anda tahu, tanya pengguna dahulu dengan human_ask."
   },
   "da": {
     "tool.description": "Send en besked til en A2A-serverprofil. Brug kun, når intet lokalt værktøj kan erstatte.",
@@ -791,7 +859,9 @@
     "param.new_context.description": "Hvis sand, startes en ny samtale i stedet for at fortsætte profilens forrige.",
     "err.missing_message": "Mangler 'besked'.",
     "err.exception": "Undtagelse",
-    "describe.action": "Send en besked til en A2A-profil."
+    "describe.action": "Send en besked til en A2A-profil.",
+    "param.task_id.description": "Besvar en opgave, der venter på input: task_id fra input_required i et tidligere resultat. Beskeden er svaret på dens spørgsmål.",
+    "msg.input_required": "Fjernagenten spørger: %(question)s\nSvar med a2a_send (task_id=%(task_id)s, message=<svar>). Hvis du ikke kan svare ud fra det, du ved, så spørg først brugeren med human_ask."
   },
   "nn": {
     "tool.description": "Send en melding til en A2A-serverprofil. Bruk kun når ingen lokalt verktøy kan erstatte.",
@@ -813,6 +883,8 @@
     "param.new_context.description": "Om sant, blir ein ny samtale starta i staden for å halde fram den førre til profilen.",
     "err.missing_message": "Mangler 'melding'.",
     "err.exception": "Unntak",
-    "describe.action": "Send ei melding til ein A2A-profil."
+    "describe.action": "Send ei melding til ein A2A-profil.",
+    "param.task_id.description": "Svar på ei oppgåve som ventar på inndata: task_id frå input_required i eit tidlegare resultat. Meldinga er svaret på spørsmålet.",
+    "msg.input_required": "Den eksterne agenten spør: %(question)s\nSvar med a2a_send (task_id=%(task_id)s, message=<svar>). Viss du ikkje kan svare ut frå det du veit, spør brukaren først med human_ask."
   }
 }
