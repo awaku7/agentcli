@@ -21,7 +21,9 @@ from dataclasses import dataclass
 from typing import Any, Optional
 
 A2A_ERROR_DOMAIN = "a2a-protocol.org"
-UAGENT_ERROR_DOMAIN = "uagent"
+# (Not named UAGENT_*: that prefix marks environment settings, and
+# uag-settings builds its settings catalog from names with it.)
+UAG_ERROR_DOMAIN = "uagent"
 ERROR_INFO_TYPE = "type.googleapis.com/google.rpc.ErrorInfo"
 
 # Reasons defined by the A2A specification (UPPER_SNAKE_CASE, no "Error").
@@ -144,12 +146,10 @@ def aip193_error(
     info: dict[str, Any] = {"@type": ERROR_INFO_TYPE}
     if reason:
         info["reason"] = reason
-        info["domain"] = (
-            A2A_ERROR_DOMAIN if reason in A2A_REASONS else UAGENT_ERROR_DOMAIN
-        )
+        info["domain"] = A2A_ERROR_DOMAIN if reason in A2A_REASONS else UAG_ERROR_DOMAIN
     else:
         info["reason"] = code
-        info["domain"] = UAGENT_ERROR_DOMAIN
+        info["domain"] = UAG_ERROR_DOMAIN
     metadata = _metadata(details)
     if metadata:
         info["metadata"] = metadata
