@@ -41,7 +41,7 @@ def run_legacy_deepseek_round(
     retry_base: float,
     retry_cap: float,
     judgment_mode: bool,
-    inject_stop_prompt_fn: Callable[[list[dict[str, Any]], Any], None],
+    interrupt_cleanup_fn: Callable[[Any], None],
     translate_assistant_fn: Callable[..., str],
     should_keep_assistant_message_fn: Callable[..., bool],
     handle_empty_no_tool_fn: Callable[..., tuple[str, int]],
@@ -76,7 +76,7 @@ def run_legacy_deepseek_round(
                 retry_base=retry_base,
                 retry_cap=retry_cap,
                 judgment_mode=judgment_mode,
-                inject_stop_prompt_fn=inject_stop_prompt_fn,
+                interrupt_cleanup_fn=interrupt_cleanup_fn,
                 translate_assistant_fn=translate_assistant_fn,
                 should_keep_assistant_message_fn=should_keep_assistant_message_fn,
                 append_assistant_message_fn=_unused.get("append_assistant_message_fn"),
@@ -122,9 +122,7 @@ def run_legacy_deepseek_round(
             assistant_text,
         )
 
-    if consume_legacy_interrupt(
-        messages=messages, core=core, inject_stop_prompt_fn=inject_stop_prompt_fn
-    ):
+    if consume_legacy_interrupt(core=core, interrupt_cleanup_fn=interrupt_cleanup_fn):
         return (
             "break",
             client,

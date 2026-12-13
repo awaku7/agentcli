@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 from uagent import core as core_mod
 from uagent.providers.responses_common import parse_responses_stream
-from uagent.uagent_llm import _inject_stop_prompt
+from uagent.uagent_llm import _apply_interrupt_cleanup
 
 
 def test_clear_responses_continuation_drops_rid_and_stale_flag(
@@ -28,7 +28,7 @@ def test_clear_responses_continuation_drops_rid_and_stale_flag(
     assert "_stale_rid_occurred" not in core_mod.responses_state
 
 
-def test_inject_stop_prompt_clears_responses_continuation(monkeypatch) -> None:
+def test_interrupt_cleanup_clears_responses_continuation(monkeypatch) -> None:
     state = {
         "previous_response_id": "resp_test_456",
         "provider": "openai",
@@ -38,17 +38,12 @@ def test_inject_stop_prompt_clears_responses_continuation(monkeypatch) -> None:
     monkeypatch.setattr(core_mod, "responses_state", state)
     monkeypatch.setattr(core_mod, "_save_responses_state", lambda: None)
 
-    messages: list[dict] = []
-    dummy_core = SimpleNamespace(
-        responses_state=state,
-        log_message=lambda msg: None,
-    )
+    dummy_core = SimpleNamespace(responses_state=state)
 
-    _inject_stop_prompt(messages, dummy_core)
+    _apply_interrupt_cleanup(dummy_core)
 
     assert "previous_response_id" not in state
     assert "_stale_rid_occurred" not in state
-    assert messages and messages[-1]["role"] == "user"
 
 
 class _InterruptStream:

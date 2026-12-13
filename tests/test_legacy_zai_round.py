@@ -33,7 +33,7 @@ def _kwargs(core: _Core) -> dict[str, object]:
         "retry_base": 1.0,
         "retry_cap": 4.0,
         "judgment_mode": False,
-        "inject_stop_prompt_fn": lambda *_args: None,
+        "interrupt_cleanup_fn": lambda *_args: None,
         "translate_assistant_fn": lambda **kwargs: f"{kwargs['assistant_text']}!",
         "should_keep_assistant_message_fn": lambda *_args: True,
         "handle_empty_no_tool_fn": lambda **_kwargs: ("none", 0),

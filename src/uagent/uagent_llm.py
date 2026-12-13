@@ -141,11 +141,15 @@ from .llm_turn_context import (  # noqa: F401
 )
 
 
-def _inject_stop_prompt(
-    messages: list[dict[str, Any]],
+def _apply_interrupt_cleanup(
     core: Any,
 ) -> None:
-    """Inject a stop command as a user message and log it."""
+    """Clean up provider state after a user interrupt.
+
+    Nothing is added to the conversation history: the turn simply
+    ends, and the next user message follows the interrupted
+    response as it stands.
+    """
     # Cancel the server-side Response first when a streaming response ID is
     # available. The existing local interruption path remains the fallback.
     try:
@@ -172,7 +176,7 @@ def _inject_stop_prompt(
                 state.pop("_stale_rid_occurred", None)
     except Exception:
         pass
-    print("\n[INTERRUPT] " + _("Stopped by user. Sending stop command to LLM..."))
+    print("\n[INTERRUPT] " + _("Stopped by user."))
     # An interrupt can leave a Gemini/Vertex cache associated with an
     # incomplete assistant tool turn. Force the next round to rebuild it
     # instead of combining the stale cache with a new user message.
@@ -180,9 +184,6 @@ def _inject_stop_prompt(
         core._gemini_cache_needs_refresh = True
     except Exception:
         pass
-    user_msg = {"role": "user", "content": _("Stop")}
-    messages.append(user_msg)
-    core.log_message(user_msg)
 
 
 def _consume_post_response_interrupt(
@@ -207,7 +208,7 @@ def _consume_post_response_interrupt(
             return False
         _core_module.interrupt_requested = False
     core._last_round_reason = "interrupted"
-    _inject_stop_prompt(messages, core)
+    _apply_interrupt_cleanup(core)
     return True
 
 
@@ -541,7 +542,7 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
         if _core_module.interrupt_requested:
             _core_module.interrupt_requested = False
             ctx.core._last_round_reason = "interrupted"
-            _inject_stop_prompt(ctx.messages, ctx.core)
+            _apply_interrupt_cleanup(ctx.core)
             return _round_outcome(ctx, _RS_BREAK, "")
 
     # Optional translation layer (off by default).
@@ -910,7 +911,7 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
             "retry_base": retry_base,
             "retry_cap": retry_cap,
             "judgment_mode": ctx.judgment_mode,
-            "inject_stop_prompt_fn": _inject_stop_prompt,
+            "interrupt_cleanup_fn": _apply_interrupt_cleanup,
             "translate_assistant_fn": partial(
                 _translate_assistant_if_needed, core=ctx.core
             ),
@@ -2015,10 +2016,10 @@ def run_llm_rounds(
 
     except LLMWaitInterrupted:
         # Normalize SDK wait interruptions for every provider at the common
-        # round-loop boundary, then follow the normal stop-prompt path.
+        # round-loop boundary, then follow the normal interrupt-cleanup path.
         with _core_module.interrupt_lock:
             _core_module.interrupt_requested = False
-        _inject_stop_prompt(messages, core)
+        _apply_interrupt_cleanup(core)
 
     finally:
         cb.finish_skill = prev_finish_skill

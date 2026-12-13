@@ -38,7 +38,7 @@ def run_legacy_claude_round(
     retry_base: float,
     retry_cap: float,
     judgment_mode: bool,
-    inject_stop_prompt_fn: Callable[[list[dict[str, Any]], Any], None],
+    interrupt_cleanup_fn: Callable[[Any], None],
     translate_assistant_fn: Callable[..., str],
     should_keep_assistant_message_fn: Callable[..., bool],
     append_assistant_message_fn: Callable[..., Any],
@@ -85,9 +85,7 @@ def run_legacy_claude_round(
             assistant_text,
         )
 
-    if consume_legacy_interrupt(
-        messages=messages, core=core, inject_stop_prompt_fn=inject_stop_prompt_fn
-    ):
+    if consume_legacy_interrupt(core=core, interrupt_cleanup_fn=interrupt_cleanup_fn):
         return (
             "break",
             client,
