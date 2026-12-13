@@ -387,7 +387,7 @@ DELIVERY_PATH = "path"
 
 
 def delivery_report(
-    message: Any, *, provider: str | None = None
+    message: Any, *, provider: str | None = None, model: str | None = None
 ) -> list[dict[str, Any]]:
     """Per-attachment delivery of a built user message, in attachment order.
 
@@ -404,7 +404,7 @@ def delivery_report(
     if provider is not None and isinstance(message, dict):
         from ..attachment_routing import request_pdf_allowance, request_pdf_budget
 
-        budget = request_pdf_budget(provider)
+        budget = request_pdf_budget(provider, model)
         if budget is not None:
             pdf_allowed = request_pdf_allowance(
                 [message], page_budget=budget[0], byte_budget=budget[1]

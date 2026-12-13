@@ -106,7 +106,10 @@ the GUI. `runtime/attachment_settings.py` holds the limits that used to be
 constants: `--attachment-max-count` (8), `--attachment-max-total-bytes`
 (10485760), `--attachment-inline-max-chars` (100000; 0 inlines nothing),
 `--attachment-native auto|off`, `--attachment-native-max-bytes` (0 = no
-ceiling beyond the model's) and `--attachment-transcribe-max-bytes` (26214400,
+ceiling beyond the model's), `--attachment-native-max-pages` (0 = each
+adapter's default: Claude 100, Gemini 1000, OpenAI none; a value applies to
+one file and to a request's PDFs, never above the model's own limit, see
+`attachment_routing.pdf_page_limit`) and `--attachment-transcribe-max-bytes` (26214400,
 see host-brokered operations below). Each is an option of `uag`, `uaga`, `uagw` and `uagg`
 that sets the matching `UAGENT_ATTACHMENT_*` variable right after parsing, before
 the first `.env` load, so it joins the startup snapshot that wins over `.env` and
@@ -131,7 +134,10 @@ unknown model goes by path. The table lists what an adapter sends natively:
 Gemini / Vertex AI audio (up to 10 MB), and Claude PDFs as base64 `document`
 blocks (`providers/llm_claude.py`, placed before the text; up to 24 MiB per file
 because Claude's request limit is platform-dependent and covers the whole
-request, and up to 100 pages, the limit below a 1M-token context), and Gemini API
+request, and up to 100 pages by default, the limit below a 1M-token context:
+each page costs text and image tokens, so 100 keeps a PDF from filling the
+context; `--attachment-native-max-pages` raises it up to the model's limit,
+llmcapa's `document.max_pages`, which is 600 with a 1M-token context), and Gemini API
 PDFs as inline parts (`providers/llm_gemini.py`, an `inline_data` part for
 generateContent and a `document` content for the Interactions API; up to 32 MiB
 per file and 1000 pages; the docs allow 50 MB and 1000 pages per file, 1000

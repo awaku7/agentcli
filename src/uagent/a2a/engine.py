@@ -624,7 +624,12 @@ def run_once_uag(
             from .agui_attachments import delivery_report
 
             record_attachment_delivery(
-                delivery_report(user_msg, provider=str(provider or ""))
+                delivery_report(
+                    user_msg,
+                    provider=str(provider or ""),
+                    model=(run_scope.model if run_scope is not None else None)
+                    or depname,
+                )
             )
         else:
             user_msg = {"role": "user", "content": user_text}

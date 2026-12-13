@@ -239,17 +239,17 @@ def test_pdfs_over_the_request_budget_are_reported_as_path(
     assert [entry["delivery"] for entry in report] == expected
 
 
-def test_the_budget_lookup_matches_the_adapters() -> None:
+def test_the_budget_lookup_matches_the_adapters(monkeypatch) -> None:
     from uagent.attachment_routing import request_pdf_budget
     from uagent.providers import llm_claude, llm_gemini
+    from uagent.runtime import provider_context
 
-    assert request_pdf_budget("claude") == (
-        llm_claude._REQUEST_PDF_PAGE_BUDGET,
-        llm_claude._REQUEST_PDF_BYTE_BUDGET,
+    monkeypatch.delenv("UAGENT_ATTACHMENT_NATIVE_MAX_PAGES", raising=False)
+    # Page budgets: each adapter's default (attachment_routing.pdf_page_limit).
+    assert request_pdf_budget("claude") == (100, llm_claude._REQUEST_PDF_BYTE_BUDGET)
+    assert request_pdf_budget("gemini") == (1000, llm_gemini._REQUEST_PDF_BYTE_BUDGET)
+    assert request_pdf_budget("openai") == (
+        1_000_000,
+        provider_context._FILE_PART_BYTE_BUDGET,
     )
-    assert request_pdf_budget("gemini") == (
-        llm_gemini._REQUEST_PDF_PAGE_BUDGET,
-        llm_gemini._REQUEST_PDF_BYTE_BUDGET,
-    )
-    assert request_pdf_budget("openai") is not None
     assert request_pdf_budget("vertexai") is None

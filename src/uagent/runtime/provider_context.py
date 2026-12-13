@@ -50,10 +50,11 @@ def apply_recovery_projection(
 # Providers whose OpenAI-format request takes natively routed PDFs as
 # Chat Completions ``file`` content parts (the Responses builder turns them
 # into ``input_file`` items).  The size budget is the documented 50 MB
-# across a request's files, with headroom; OpenAI documents no page limit.
+# across a request's files, with headroom; OpenAI documents no page limit,
+# so pages are budgeted only when UAGENT_ATTACHMENT_NATIVE_MAX_PAGES is set
+# (attachment_routing.pdf_page_limit).
 _FILE_PART_PROVIDERS = frozenset({"openai"})
 _FILE_PART_BYTE_BUDGET = 45 * 1024 * 1024
-_FILE_PART_PAGE_BUDGET = 1_000_000
 
 
 def _pdf_file_part(att: Mapping[str, Any]) -> dict[str, Any]:
@@ -67,20 +68,16 @@ def _pdf_file_part(att: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-def _move_pdfs_into_file_parts(messages: list[dict[str, Any]]) -> None:
+def _move_pdfs_into_file_parts(messages: list[dict[str, Any]], model: str = "") -> None:
     """Turn natively routed PDF attachments into ``file`` content parts.
 
     Newest PDFs first, within the request budget; the rest stay path-only
     (the text names their path).  Converted attachments leave the copy's
     ``attachments``, so projecting the result again adds nothing.
     """
-    from ..attachment_routing import pdf_attachment_data, request_pdf_allowance
+    from ..attachment_routing import pdf_attachment_data, request_pdf_allowance_for
 
-    allowed = request_pdf_allowance(
-        messages,
-        page_budget=_FILE_PART_PAGE_BUDGET,
-        byte_budget=_FILE_PART_BYTE_BUDGET,
-    )
+    allowed = request_pdf_allowance_for(messages, "openai", model)
     for message in messages:
         attachments = message.get("attachments")
         if message.get("role") != "user" or not isinstance(attachments, list):
@@ -165,7 +162,7 @@ def project_messages_for_provider(
             item["content"] = ""
         projected.append(item)
     if provider_name in _FILE_PART_PROVIDERS:
-        _move_pdfs_into_file_parts(projected)
+        _move_pdfs_into_file_parts(projected, model)
     return projected
 
 

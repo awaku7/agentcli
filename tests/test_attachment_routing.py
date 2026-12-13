@@ -318,3 +318,80 @@ def test_native_file_attachments_skip_files_routed_to_the_path(capability, tmp_p
         == []
     )
     assert routing.native_file_attachments([str(pdf)], provider="azure") == []
+
+
+# --- PDF page limit (UAGENT_ATTACHMENT_NATIVE_MAX_PAGES) ---------------------
+
+
+def _pages_cap(max_pages=None):
+    return SimpleNamespace(
+        supports=lambda feature: feature == "file_input",
+        document=SimpleNamespace(
+            input_mime_types=(), max_input_bytes=None, max_pages=max_pages
+        ),
+    )
+
+
+def _settings(pages):
+    from uagent.runtime.attachment_settings import AttachmentSettings
+
+    return AttachmentSettings(native_max_pages=pages)
+
+
+@pytest.mark.parametrize(
+    "provider,model_pages,setting,expected",
+    [
+        # No setting: each adapter's default, whatever the model allows.
+        ("claude", 600, 0, 100),
+        ("gemini", 1000, 0, 1000),
+        ("openai", None, 0, 0),
+        # A setting raises Claude up to the model's own limit ...
+        ("claude", 600, 300, 300),
+        ("claude", 600, 900, 600),
+        # ... but not past a smaller model's limit, nor past the adapter's
+        # default when llmcapa does not know the model.
+        ("claude", 100, 600, 100),
+        ("claude", None, 600, 100),
+        # A setting lowers the others; OpenAI documents no limit.
+        ("gemini", 1000, 50, 50),
+        ("openai", None, 200, 200),
+        ("vertexai", None, 0, 0),
+    ],
+)
+def test_pdf_page_limit(capability, provider, model_pages, setting, expected):
+    capability["cap"] = _pages_cap(model_pages)
+
+    assert routing.pdf_page_limit(provider, "m", settings=_settings(setting)) == (
+        expected
+    )
+
+
+def test_route_and_request_budget_follow_the_page_setting(capability, monkeypatch):
+    capability["cap"] = _pages_cap(600)
+    pdf = "application/pdf"
+    raised = _settings(600)
+
+    def route(pages, settings=None):
+        return routing.route_attachment(
+            media_type=pdf,
+            size=1000,
+            provider="claude",
+            model="m",
+            page_count=pages,
+            settings=settings,
+        )
+
+    monkeypatch.delenv("UAGENT_ATTACHMENT_NATIVE_MAX_PAGES", raising=False)
+    assert route(300) == routing.PATH
+    assert routing.request_pdf_budget("claude", "m")[0] == 100
+
+    assert route(300, raised) == routing.NATIVE
+    assert route(601, raised) == routing.PATH
+    monkeypatch.setenv("UAGENT_ATTACHMENT_NATIVE_MAX_PAGES", "600")
+    assert routing.request_pdf_budget("claude", "m")[0] == 600
+    # Two 300-page PDFs fit the raised budget, newest first.
+    older, newer = _pdf_att(300), _pdf_att(300, data="JVBERi0xLjUK")
+    third = _pdf_att(10, data="JVBERi0xLjYK")
+    messages = [{"role": "user", "attachments": [older, newer, third]}]
+    allowed = routing.request_pdf_allowance_for(messages, "claude", "m")
+    assert allowed == {id(newer), id(third)}
