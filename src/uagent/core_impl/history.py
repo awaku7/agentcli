@@ -20,9 +20,11 @@ from .logs import log_message
 # caveats, rejected options, ...) is several times longer. On reasoning
 # models the budget also pays for the reasoning tokens, so 2048 cut the
 # structured record off and its repair as well. Both are clamped to the
-# model's known output limit.
+# model's known output limit. Reasoning models (DeepSeek, gpt-5.x) spent
+# most of 16384 on reasoning and cut records off at about 6000 characters;
+# a budget is only a cap, so the unused part costs nothing.
 _SUMMARY_MAX_OUTPUT_TOKENS = 2048
-_STRUCTURED_SUMMARY_MAX_OUTPUT_TOKENS = 16384
+_STRUCTURED_SUMMARY_MAX_OUTPUT_TOKENS = 32768
 
 
 def _estimate_history_summary_tokens(

@@ -543,3 +543,31 @@ def test_broken_json_error_says_where_it_broke(tmp_path):
         error = calls[1][1]["content"].split("Validation error: ")[1]
         assert error.startswith("StructuredCompactionError: invalid_json: ")
         assert " at char " in error.splitlines()[0]
+
+
+def test_string_caveats_and_a_delta_without_refs_need_no_repair(tmp_path):
+    # gpt-5.6-luna sent caveats as a string, and a DeepSeek repair left a
+    # goal delta citing nothing although its items cite their sources.
+    with SessionStore(tmp_path / "s.sqlite3") as store:
+        session_id, ref, text = _seed(store)
+        payload = json.loads(
+            _decision_response(
+                ref,
+                {
+                    "decision": "Hold it outside",
+                    "caveats": "only if it is sunny",
+                    "revisit_when": "if it rains",
+                    "source_refs": [ref],
+                },
+            )
+        )
+        payload["goal_deltas"][0]["source_refs"] = []
+
+        outcome, calls = _attempt_once(store, session_id, text, json.dumps(payload))
+
+        assert outcome.status == "applied"
+        assert len(calls) == 1
+        delta = store.list_compaction_records(session_id)[0]["record"]["goal_deltas"][0]
+        assert delta["source_refs"] == [ref]
+        assert delta["decisions"][0]["caveats"] == ["only if it is sunny"]
+        assert delta["decisions"][0]["revisit_when"] == ["if it rains"]
