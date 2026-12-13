@@ -2107,6 +2107,32 @@ def build_app(
                     if event.get("type") in ("RUN_FINISHED", "RUN_ERROR"):
                         return
 
+        def _agui_store_attachment_delivery(task_id: str, scope: Any) -> None:
+            # Keep how each attachment reached the model with the turn's
+            # stored attachment metadata, so the session history shows it.
+            report = getattr(scope, "attachment_delivery", None)
+            if not report:
+                return
+            try:
+                rec = store.get(task_id)
+                if rec is None:
+                    return
+                # A copy: the in-memory store hands out its own record.
+                updated = copy.deepcopy(rec.input_message)
+                meta = _stored_attachment_metadata(updated)
+                if not meta:
+                    return
+                for item in report:
+                    index = item.get("index")
+                    if isinstance(index, int) and 0 <= index < len(meta):
+                        meta[index]["delivery"] = str(item.get("delivery") or "")
+                store.update(task_id, input_message=updated)
+            except Exception as exc:
+                log_event(
+                    "a2a.agui.attachment_delivery_not_stored",
+                    error=type(exc).__name__,
+                )
+
         async def _agui_execute(
             task_id: str,
             user_text: str,
@@ -2166,6 +2192,7 @@ def build_app(
                 # of sitting out the hook timeout.  On a normal end
                 # there is no pending hook, so this is a no-op.
                 run.cancel_pending_hooks()
+                _agui_store_attachment_delivery(task_id, run.run_scope)
                 watcher.stop()
                 pump_stop.set()
                 pump.join(timeout=2.0)

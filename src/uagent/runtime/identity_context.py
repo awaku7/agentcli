@@ -536,6 +536,11 @@ class RunScope:
     stop_reason: str = ""
     structured_output: Any = field(default_factory=lambda: _STRUCTURED_UNSET)
     structured_output_invalid: bool = False
+    # How each of the run's attachments reached the model (see
+    # agui_attachments.delivery_report), and an optional callback the
+    # hosting frontend sets to publish it as soon as it is known.
+    attachment_delivery: list[dict[str, Any]] = field(default_factory=list)
+    on_attachment_delivery: Any = None
 
 
 _RUN_SCOPE: ContextVar[RunScope | None] = ContextVar("uagent_run_scope", default=None)
@@ -577,6 +582,21 @@ def record_run_usage(usage_delta: Any) -> None:
             continue
         field_name = key[: -len("_delta")]
         scope.usage_totals[field_name] = scope.usage_totals.get(field_name, 0) + value
+
+
+def record_attachment_delivery(report: list[dict[str, Any]]) -> None:
+    """Record the turn's per-attachment delivery into the bound run scope."""
+    scope = _RUN_SCOPE.get()
+    if scope is None or not report:
+        return
+    scope.attachment_delivery = [dict(item) for item in report]
+    callback = scope.on_attachment_delivery
+    if callable(callback):
+        try:
+            callback(list(scope.attachment_delivery))
+        except Exception:
+            # Reporting never fails the turn.
+            pass
 
 
 def record_run_stop_reason(reason: str) -> None:

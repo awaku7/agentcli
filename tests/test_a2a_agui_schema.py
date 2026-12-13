@@ -280,7 +280,14 @@ def test_live_session_list_and_turn_attachments_conform(
     from uagent.a2a import server
     from uagent.a2a.task_store import InMemoryTaskStore
 
-    def fake_run_once(*, user_text, task_id, history=None, **_attachment_kwargs):
+    def fake_run_once(*, user_text, task_id, history=None, attachments=None, **_kw):
+        # As the engine does: build the message and report delivery.
+        from uagent.a2a import agui_attachments as att
+        from uagent.runtime.identity_context import record_attachment_delivery
+
+        if attachments:
+            message = att.build_user_message(user_text, list(attachments))
+            record_attachment_delivery(att.delivery_report(message))
         return {"role": "assistant", "content": "ok"}, None
 
     store = InMemoryTaskStore()
@@ -295,7 +302,7 @@ def test_live_session_list_and_turn_attachments_conform(
     client = TestClient(
         server.build_app(credential_store=object(), sandbox_required=False)
     )
-    client.post(
+    streamed = client.post(
         "/agui/run",
         json={
             "threadId": "S",
@@ -322,6 +329,16 @@ def test_live_session_list_and_turn_attachments_conform(
     meta_validator = _def_validator("AttachmentMetadata")
     (meta,) = turns[0]["attachments"]
     assert not [e.message for e in meta_validator.iter_errors(meta)]
+    # The delivery report: kept with the turn, and streamed as an event.
+    assert meta["delivery"] == "inlined"
+    events = [
+        json.loads(line[len("data: ") :])
+        for line in streamed.text.splitlines()
+        if line.startswith("data: ")
+    ]
+    delivery = [e for e in events if e.get("name") == "attachment_delivery"]
+    assert [a["delivery"] for a in delivery[0]["value"]["attachments"]] == ["inlined"]
+    _assert_conforms(_validator(), delivery)
 
 
 def test_live_capabilities_conform(monkeypatch: pytest.MonkeyPatch):

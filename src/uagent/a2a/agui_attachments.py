@@ -358,10 +358,49 @@ def public_metadata(meta: Any) -> list[dict[str, Any]]:
     if not isinstance(meta, list):
         return []
     return [
-        {key: item[key] for key in ("name", "mediaType", "size") if key in item}
+        {
+            key: item[key]
+            for key in ("name", "mediaType", "size", "delivery")
+            if key in item
+        }
         for item in meta
         if isinstance(item, dict)
     ]
+
+
+# How an attachment reached the model (issue #680, "Report what
+# happened"). Every attachment is also saved and named by path;
+# ``delivery`` says what the model got beyond that path:
+# - native: the provider's own input form (an image part, a PDF
+#   document, inline audio);
+# - inlined: its text, copied into the message (possibly truncated);
+# - path: nothing more; the model reads the saved file with tools.
+DELIVERY_NATIVE = "native"
+DELIVERY_INLINED = "inlined"
+DELIVERY_PATH = "path"
+
+
+def delivery_report(message: Any) -> list[dict[str, Any]]:
+    """Per-attachment delivery of a built user message, in attachment order.
+
+    ``index`` is the attachment's position in the run's ``attachments``
+    (``build_user_message`` adds one message attachment per item).
+    """
+    attachments = message.get("attachments") if isinstance(message, dict) else None
+    report: list[dict[str, Any]] = []
+    for index, entry in enumerate(attachments or []):
+        if not isinstance(entry, dict):
+            continue
+        item: dict[str, Any] = {
+            "index": index,
+            "name": str(entry.get("name") or ""),
+            "mediaType": str(entry.get("mime") or ""),
+            "delivery": str(entry.get("delivery") or DELIVERY_PATH),
+        }
+        if entry.get("inlineTruncated"):
+            item["inlineTruncated"] = True
+        report.append(item)
+    return report
 
 
 def stored_metadata(items: list[Attachment]) -> list[dict[str, Any]]:
@@ -453,6 +492,7 @@ def build_user_message(
                 "name": item.name,
                 "size": len(item.data),
                 "native": False,
+                "delivery": DELIVERY_PATH,
             }
             if item.path:
                 entry["saved_path"] = item.path
@@ -477,6 +517,7 @@ def build_user_message(
                 "mime": item.media_type,
                 "name": item.name,
                 "data_url": data_url,
+                "delivery": DELIVERY_NATIVE,
             }
             if item.path:
                 entry["saved_path"] = item.path
@@ -525,8 +566,10 @@ def build_user_message(
             entry["data_url"] = f"data:{item.media_type};base64," + base64.b64encode(
                 item.data
             ).decode("ascii")
+            entry["delivery"] = DELIVERY_NATIVE
         else:
             entry["native"] = False
+            entry["delivery"] = DELIVERY_PATH
         message_attachments.append(entry)
         header = (
             f"[Attached File] {item.name} ({item.media_type}, {len(item.data)} bytes)"
@@ -543,6 +586,10 @@ def build_user_message(
                     " read the file for the rest]"
                 )
             sections.append(f"{header}\n```\n{body}\n```")
+            if not native_file:
+                entry["delivery"] = DELIVERY_INLINED
+                if truncated:
+                    entry["inlineTruncated"] = True
         elif item.path and item.text() is not None:
             # A text file with inlining turned off.
             sections.append(

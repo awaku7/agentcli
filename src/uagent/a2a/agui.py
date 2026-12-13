@@ -172,6 +172,10 @@ class AguiRun:
         # turn accumulates into it (usage totals, stop reason).  The
         # server binds this same object as the turn's run scope.
         self.run_scope = run_scope
+        if run_scope is not None and hasattr(run_scope, "on_attachment_delivery"):
+            # The engine reports how each attachment reached the model
+            # once it has built the user message.
+            run_scope.on_attachment_delivery = self.emit_attachment_delivery
         self.buffer = AguiEventBuffer()
         self.pending_ask: dict[str, Any] | None = None
         self._pending_queue: Any = None
@@ -257,6 +261,25 @@ class AguiRun:
             if isinstance(message, str) and message:
                 value["message"] = bound_display_text(message, max_chars=500)
         self._emit({"type": "CUSTOM", "name": "hook_event", "value": value})
+
+    def emit_attachment_delivery(self, report: list[dict[str, Any]]) -> None:
+        """Tell the client how each attachment reached the model.
+
+        ``delivery`` is ``native`` (the provider's own input form),
+        ``inlined`` (its text copied into the message) or ``path`` (the
+        model reads the saved file with tools); every attachment is
+        also saved and named by path.
+        """
+        self._emit(
+            {
+                "type": "CUSTOM",
+                "name": "attachment_delivery",
+                "value": {
+                    "kind": "attachment_delivery",
+                    "attachments": [dict(item) for item in report],
+                },
+            }
+        )
 
     def emit_run_finished(self, *, outcome: str, result: str = "") -> None:
         self.close_open_message()
