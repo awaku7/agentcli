@@ -368,10 +368,10 @@ def public_metadata(meta: Any) -> list[dict[str, Any]]:
     ]
 
 
-def _is_routed_pdf(entry: dict[str, Any]) -> bool:
-    from ..attachment_routing import pdf_attachment_data
+def _is_routed_document(entry: dict[str, Any]) -> bool:
+    from ..attachment_routing import document_attachment_data
 
-    return pdf_attachment_data(entry) is not None
+    return document_attachment_data(entry) is not None
 
 
 # How an attachment reached the model (issue #680, "Report what
@@ -394,20 +394,31 @@ def delivery_report(
     ``index`` is the attachment's position in the run's ``attachments``
     (``build_user_message`` adds one message attachment per item).
 
-    With ``provider``, natively routed PDFs are checked against the
-    request-wide page and size budget the provider's adapter applies
-    (newest first, as the adapter does): one that does not fit is not
-    sent, so it is reported as ``path``.
+    With ``provider``, natively routed documents are checked as the
+    provider's adapter sends them: against the request-wide page and size
+    budget (newest first), and, for OpenAI, documents other than PDFs only
+    on the Responses API (the next round's transport, predicted as the
+    routing does).  One that is not sent is reported as ``path``.
     """
     attachments = message.get("attachments") if isinstance(message, dict) else None
     pdf_allowed: set[int] | None = None
+    documents = False
     if provider is not None and isinstance(message, dict):
-        from ..attachment_routing import request_pdf_allowance, request_pdf_budget
+        from ..attachment_routing import (
+            request_pdf_allowance,
+            request_pdf_budget,
+            responses_transport,
+        )
 
-        budget = request_pdf_budget(provider, model)
+        prov = provider.strip().lower()
+        documents = prov == "openai" and responses_transport(prov, model)
+        budget = request_pdf_budget(prov, model)
         if budget is not None:
             pdf_allowed = request_pdf_allowance(
-                [message], page_budget=budget[0], byte_budget=budget[1]
+                [message],
+                page_budget=budget[0],
+                byte_budget=budget[1],
+                documents=documents,
             )
     report: list[dict[str, Any]] = []
     for index, entry in enumerate(attachments or []):
@@ -417,7 +428,7 @@ def delivery_report(
         if (
             delivery == DELIVERY_NATIVE
             and pdf_allowed is not None
-            and _is_routed_pdf(entry)
+            and _is_routed_document(entry)
             and id(entry) not in pdf_allowed
         ):
             delivery = DELIVERY_PATH

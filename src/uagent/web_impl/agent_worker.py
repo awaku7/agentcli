@@ -769,7 +769,9 @@ def run_agent_worker(
                 # one routed to the path is marked so no adapter sends it
                 # natively (the Gemini reader looks at every attachment).
                 from ..attachment_routing import (
+                    KIND_DOCUMENT,
                     NATIVE,
+                    media_kind,
                     needs_page_count,
                     pdf_page_count,
                     route_attachment,
@@ -780,15 +782,20 @@ def run_agent_worker(
                 except OSError:
                     file_size = 0
                 if not is_image and mime and "/" in mime:
-                    # A PDF's pages are counted (an adapter may cap them);
-                    # its bytes become the data URL if it goes natively.
+                    # A document's bytes become the data URL if it goes
+                    # natively; a PDF's pages are counted (an adapter may
+                    # cap them).
                     pdf_bytes: bytes | None = None
                     page_count: int | None = None
-                    if needs_page_count(mime) and file_size <= 32 * 1024 * 1024:
+                    if (
+                        media_kind(mime) == KIND_DOCUMENT
+                        and file_size <= 32 * 1024 * 1024
+                    ):
                         try:
                             with open(path, "rb") as handle:
                                 pdf_bytes = handle.read()
-                            page_count = pdf_page_count(pdf_bytes)
+                            if needs_page_count(mime):
+                                page_count = pdf_page_count(pdf_bytes)
                         except OSError:
                             pdf_bytes = None
                     if (
@@ -809,7 +816,7 @@ def run_agent_worker(
                             # Adapters budget pages across the request.
                             item["pages"] = page_count
                         item["data_url"] = (
-                            "data:application/pdf;base64,"
+                            f"data:{mime.lower()};base64,"
                             + base64.b64encode(pdf_bytes).decode("ascii")
                         )
                 if is_image:
@@ -1026,18 +1033,17 @@ def run_agent_worker(
             # accumulating large data_urls that cause API context overflow on subsequent turns.
             history_msg = dict(user_msg)
             history_msg.pop("attachments", None)
-            # Except the PDFs routed natively for this turn (e.g. to
-            # Claude): the model request is built from room.history, so
-            # they ride this turn's message and are dropped when the turn
-            # ends, not kept for later turns.
+            # Except the documents routed natively for this turn (PDFs to
+            # Claude, Office files to OpenAI's Responses API, ...): the
+            # model request is built from room.history, so they ride this
+            # turn's message and are dropped when the turn ends, not kept
+            # for later turns.
+            from ..attachment_routing import document_attachment_data
+
             turn_pdfs = [
                 att
                 for att in user_msg.get("attachments") or []
-                if isinstance(att, dict)
-                and att.get("native") is not False
-                and att.get("data_url")
-                and att.get("pages")
-                and str(att.get("mime") or "").lower() == "application/pdf"
+                if document_attachment_data(att) is not None
             ]
             if turn_pdfs:
                 history_msg["attachments"] = turn_pdfs

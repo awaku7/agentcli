@@ -759,6 +759,7 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
         preserve_responses_output_items=(
             ctx.use_responses_api and ctx.provider in {"openrouter", "deepseek"}
         ),
+        use_responses_api=bool(ctx.use_responses_api),
     )
 
     _begin_responses_runtime(

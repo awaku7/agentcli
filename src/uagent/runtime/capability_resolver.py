@@ -258,6 +258,31 @@ def responses_api_explicit_enabled(
         return False
 
 
+def responses_transport_selected(
+    provider: str,
+    model: str = "",
+    *,
+    resolver: CapabilityResolverPort | None = None,
+) -> bool:
+    """Whether a round for ``provider`` / ``model`` will use the Responses API.
+
+    For decisions made before a round starts (attachment routing): the same
+    rule ``llm_round_helpers._resolve_round_runtime_flags`` applies for
+    providers without a transport of their own (not LM Studio, Meta or
+    vLLM): ``UAGENT_RESPONSES`` on is an explicit request, off forces Chat
+    Completions, and unset selects Responses automatically when the
+    capability gate allows it.
+    """
+    from ..env_utils import env_get
+
+    responses_env = (env_get("UAGENT_RESPONSES", "") or "").lower().strip()
+    if responses_env in ("1", "true"):
+        return responses_api_explicit_enabled(provider, model, resolver=resolver)
+    if responses_env in ("0", "false", "no", "off"):
+        return False
+    return responses_api_auto_enabled(provider, model, resolver=resolver)
+
+
 def streaming_requested_enabled(
     provider: str,
     model: str = "",

@@ -68,16 +68,29 @@ def _pdf_file_part(att: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-def _move_pdfs_into_file_parts(messages: list[dict[str, Any]], model: str = "") -> None:
-    """Turn natively routed PDF attachments into ``file`` content parts.
+def _move_pdfs_into_file_parts(
+    messages: list[dict[str, Any]],
+    model: str = "",
+    *,
+    use_responses_api: bool | None = None,
+) -> None:
+    """Turn natively routed document attachments into ``file`` content parts.
 
-    Newest PDFs first, within the request budget; the rest stay path-only
-    (the text names their path).  Converted attachments leave the copy's
-    ``attachments``, so projecting the result again adds nothing.
+    PDFs always; other documents (Word, Excel, PowerPoint, ...) only on the
+    Responses API, whose ``input_file`` takes them (Chat Completions file
+    parts take PDFs alone).  Newest first, within the request budget; the
+    rest stay path-only (the text names their path).  Converted and
+    dropped attachments leave the copy's ``attachments``, so projecting the
+    result again adds nothing.
     """
-    from ..attachment_routing import pdf_attachment_data, request_pdf_allowance_for
+    from ..attachment_routing import (
+        document_attachment_data,
+        request_pdf_allowance_for,
+    )
 
-    allowed = request_pdf_allowance_for(messages, "openai", model)
+    responses = use_responses_api is True
+    # Documents other than PDFs share the size budget only where they go.
+    allowed = request_pdf_allowance_for(messages, "openai", model, documents=responses)
     for message in messages:
         attachments = message.get("attachments")
         if message.get("role") != "user" or not isinstance(attachments, list):
@@ -85,12 +98,16 @@ def _move_pdfs_into_file_parts(messages: list[dict[str, Any]], model: str = "") 
         parts: list[dict[str, Any]] = []
         kept: list[Any] = []
         for att in attachments:
-            if pdf_attachment_data(att) is not None and id(att) in allowed:
-                parts.append(_pdf_file_part(att))
-            elif pdf_attachment_data(att) is None:
+            found = document_attachment_data(att)
+            if found is None:
                 kept.append(att)
-            # A routed PDF outside the budget is dropped from the copy: it
-            # must not be sent, and its path is already in the text.
+                continue
+            is_pdf = found[2] == "application/pdf"
+            if id(att) in allowed and (is_pdf or responses):
+                parts.append(_pdf_file_part(att))
+            # A routed document outside the budget, or one this transport
+            # does not take, is dropped from the copy: it must not be
+            # sent, and its path is already in the text.
         if len(kept) != len(attachments):
             if kept:
                 message["attachments"] = kept
@@ -112,6 +129,7 @@ def project_messages_for_provider(
     provider: str,
     model: str = "",
     preserve_responses_output_items: bool = False,
+    use_responses_api: bool | None = None,
 ) -> list[dict[str, Any]]:
     """Return a provider-safe copy without changing runtime history.
 
@@ -162,7 +180,9 @@ def project_messages_for_provider(
             item["content"] = ""
         projected.append(item)
     if provider_name in _FILE_PART_PROVIDERS:
-        _move_pdfs_into_file_parts(projected, model)
+        _move_pdfs_into_file_parts(
+            projected, model, use_responses_api=use_responses_api
+        )
     return projected
 
 

@@ -50,6 +50,8 @@ _DOCUMENT_TYPES = frozenset(
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         "application/vnd.openxmlformats-officedocument.presentationml.presentation",
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "application/vnd.ms-excel",
+        "application/vnd.ms-powerpoint",
     }
 )
 
@@ -67,6 +69,9 @@ class NativeInput:
     # go natively (adapters budget pages per request and send only PDFs
     # with ``pages``); one whose pages cannot be counted goes by path.
     max_pages: int = 0
+    # Exact types the adapter sends natively only on the Responses API
+    # (OpenAI ``input_file``): Chat Completions takes PDFs alone.
+    responses_media_types: frozenset[str] = frozenset()
 
     def accepts(self, media_type: str) -> bool:
         if media_type in self.media_types:
@@ -111,9 +116,26 @@ _GEMINI_PDF = NativeInput(
 # inputs); no page limit is documented.  One file is capped at 32 MiB, like
 # Gemini; the request-wide size is budgeted where the parts are built
 # (runtime/provider_context.py).
+# The Responses API also takes Office and other documents as
+# ``input_file`` (docs: File inputs; llmcapa lists them in
+# ``document.input_mime_types``); Chat Completions ``file`` parts take PDFs
+# only.  Plain text types are inlined into the message instead.
+_OPENAI_RESPONSES_DOCUMENTS = frozenset(
+    {
+        "application/msword",
+        "application/rtf",
+        "application/vnd.oasis.opendocument.text",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "application/vnd.ms-excel",
+        "application/vnd.ms-powerpoint",
+    }
+)
 _OPENAI_PDF = NativeInput(
     media_types=frozenset({"application/pdf"}),
     max_bytes=32 * 1024 * 1024,
+    responses_media_types=_OPENAI_RESPONSES_DOCUMENTS,
 )
 
 ADAPTER_NATIVE_INPUTS: dict[str, dict[str, NativeInput]] = {
@@ -145,6 +167,44 @@ def needs_page_count(media_type: str) -> bool:
     return (media_type or "").strip().lower() == "application/pdf"
 
 
+def responses_transport(provider: str, model: Any = None) -> bool:
+    """Whether the next round for ``provider`` will use the Responses API
+    (``capability_resolver.responses_transport_selected``); False when it
+    cannot be told."""
+    try:
+        from . import llmcapa_util
+        from .runtime.capability_resolver import responses_transport_selected
+
+        mid = (model or "").strip() or llmcapa_util.current_model(provider)
+        return bool(responses_transport_selected(provider, mid))
+    except Exception:
+        return False
+
+
+def document_attachment_data(att: Any) -> tuple[str, int | None, str] | None:
+    """(base64 data, pages, media type) of a natively routed document.
+
+    A PDF qualifies as :func:`pdf_attachment_data` says (pages known); any
+    other document type in ``_DOCUMENT_TYPES`` qualifies with a base64
+    ``data_url`` and pages None.  OpenAI's file parts take these.
+    """
+    pdf = pdf_attachment_data(att)
+    if pdf is not None:
+        return pdf[0], pdf[1], "application/pdf"
+    if not isinstance(att, dict) or att.get("native") is False:
+        return None
+    media_type = str(att.get("mime") or "").strip().lower()
+    if media_type == "application/pdf" or media_type not in _DOCUMENT_TYPES:
+        return None
+    data_url = att.get("data_url")
+    if not isinstance(data_url, str) or not data_url.startswith("data:"):
+        return None
+    header, _, data = data_url.partition(",")
+    if ";base64" not in header or not data:
+        return None
+    return data, None, media_type
+
+
 def pdf_attachment_data(att: Any) -> tuple[str, int] | None:
     """(base64 data, pages) of a natively routed PDF attachment, or None.
 
@@ -169,14 +229,20 @@ def pdf_attachment_data(att: Any) -> tuple[str, int] | None:
 
 
 def request_pdf_allowance(
-    messages: list[dict[str, Any]], *, page_budget: int, byte_budget: int
+    messages: list[dict[str, Any]],
+    *,
+    page_budget: int,
+    byte_budget: int,
+    documents: bool = False,
 ) -> set[int]:
     """ids of the PDF attachments that fit one request's budgets.
 
     Providers limit PDF pages (and size) per request, and a conversation
     keeps earlier PDFs.  Newest first: the latest PDFs are kept, older
     ones that would push the request over a budget stay path-only (the
-    text still names their path).
+    text still names their path).  With ``documents``, other natively
+    routed documents (:func:`document_attachment_data`) count too: they
+    share the size budget and use no pages.
     """
     allowed: set[int] = set()
     pages_left = page_budget
@@ -185,14 +251,20 @@ def request_pdf_allowance(
         if not isinstance(message, dict) or message.get("role") != "user":
             continue
         for att in reversed(message.get("attachments") or []):
-            found = pdf_attachment_data(att)
-            if found is None:
-                continue
-            data, pages = found
+            if documents:
+                found_doc = document_attachment_data(att)
+                if found_doc is None:
+                    continue
+                data, pages, _media_type = found_doc
+            else:
+                found = pdf_attachment_data(att)
+                if found is None:
+                    continue
+                data, pages = found
             size = len(data) * 3 // 4
-            if pages > pages_left or size > bytes_left:
+            if (pages or 0) > pages_left or size > bytes_left:
                 continue
-            pages_left -= pages
+            pages_left -= pages or 0
             bytes_left -= size
             allowed.add(id(att))
     return allowed
@@ -275,13 +347,19 @@ def request_pdf_budget(provider: str, model: Any = None) -> tuple[int, int] | No
 
 
 def request_pdf_allowance_for(
-    messages: list[dict[str, Any]], provider: str, model: Any = None
+    messages: list[dict[str, Any]],
+    provider: str,
+    model: Any = None,
+    *,
+    documents: bool = False,
 ) -> set[int]:
     """:func:`request_pdf_allowance` with the provider's own budgets."""
     budget = request_pdf_budget(provider, model)
     if budget is None:
         return set()
-    return request_pdf_allowance(messages, page_budget=budget[0], byte_budget=budget[1])
+    return request_pdf_allowance(
+        messages, page_budget=budget[0], byte_budget=budget[1], documents=documents
+    )
 
 
 def media_kind(media_type: str) -> str:
@@ -367,8 +445,20 @@ def route_attachment(
     adapters = ADAPTER_NATIVE_INPUTS if table is None else table
     entry = (adapters.get(prov) or {}).get(kind)
     mt = (media_type or "").strip().lower()
-    if entry is None or not entry.accepts(mt):
+    if entry is None:
         return PATH
+    if not entry.accepts(mt):
+        if mt not in entry.responses_media_types:
+            return PATH
+        # Only the Responses API takes it; when the caller does not know
+        # the transport, predict the next round's.
+        responses = (
+            responses_transport(prov, model)
+            if use_responses_api is None
+            else bool(use_responses_api)
+        )
+        if not responses:
+            return PATH
     if entry.max_bytes and size > entry.max_bytes:
         return PATH
     if needs_page_count(mt) and page_count is None:
@@ -394,8 +484,8 @@ def native_file_attachments(
 
     For entry points that name files by path (the GUI): each file the
     routing sends natively gets ``{type, mime, name, saved_path}`` and, for
-    a PDF, its ``data_url``. Files routed to the path get nothing here; the
-    caller already names them in the text.
+    a document, its ``data_url``. Files routed to the path get nothing here;
+    the caller already names them in the text.
     """
     import base64
     import mimetypes
@@ -413,13 +503,16 @@ def native_file_attachments(
         size = os.path.getsize(path)
         data: bytes | None = None
         pages: int | None = None
-        if needs_page_count(media_type) and size <= 32 * 1024 * 1024:
+        if kind == KIND_DOCUMENT and size <= 32 * 1024 * 1024:
+            # A document's bytes become its data URL if it goes natively;
+            # a PDF's pages are counted (adapters cap them).
             try:
                 with open(path, "rb") as handle:
                     data = handle.read()
             except OSError:
                 continue
-            pages = pdf_page_count(data)
+            if needs_page_count(media_type):
+                pages = pdf_page_count(data)
         if (
             route_attachment(
                 media_type=media_type,
