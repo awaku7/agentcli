@@ -250,7 +250,13 @@ def run(args: argparse.Namespace) -> int:
 
         def counted(prompt):
             captured["calls"] = captured.get("calls", 0) + 1
-            return generate(prompt)
+            text = generate(prompt)
+            # Length and ending of each reply: a cut-off JSON object (an
+            # output budget too small) shows as a reply without its "}".
+            captured.setdefault("replies", []).append(
+                {"chars": len(str(text or "")), "tail": str(text or "")[-120:]}
+            )
+            return text
 
         kwargs["generate_text"] = counted
         outcome = real_attempt(**kwargs)
@@ -319,6 +325,7 @@ def run(args: argparse.Namespace) -> int:
                     "status": getattr(outcome, "status", "not_attempted"),
                     "reason": getattr(outcome, "reason", "") or "",
                     "model_calls": captured.get("calls", 0),
+                    "replies": captured.get("replies", []),
                     "seconds": round(time.monotonic() - started, 1),
                     "error": error,
                     **evaluate(
@@ -396,6 +403,18 @@ def report(args: argparse.Namespace) -> int:
         print("\nErrors:")
         for r in errors:
             print(f"- {r['model']} run {r['run']}: {r['error']}")
+    failed = [r for r in rows if r.get("status") == "fallback" and r.get("replies")]
+    if failed:
+        # Reply sizes only (no model text): equal, short sizes across runs
+        # point at an output budget cutting the JSON off.
+        print("\nFallback replies (chars per model call, ends with '}'):")
+        for r in failed:
+            sizes = ", ".join(
+                f"{reply.get('chars', 0)}"
+                f"{'' if str(reply.get('tail', '')).rstrip().endswith('}') else ' cut'}"
+                for reply in r["replies"]
+            )
+            print(f"- {r['model']} run {r['run']} ({r['reason']}): {sizes}")
     return 0
 
 

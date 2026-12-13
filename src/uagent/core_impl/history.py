@@ -15,6 +15,15 @@ from .. import core as _core
 from ..runtime.spinner import stop_quietly as _stop_spinner_quietly
 from .logs import log_message
 
+# Output budget for a history summary (the legacy prose summary), and for
+# structured compaction, whose JSON record (facts with basis, quotes,
+# caveats, rejected options, ...) is several times longer. On reasoning
+# models the budget also pays for the reasoning tokens, so 2048 cut the
+# structured record off and its repair as well. Both are clamped to the
+# model's known output limit.
+_SUMMARY_MAX_OUTPUT_TOKENS = 2048
+_STRUCTURED_SUMMARY_MAX_OUTPUT_TOKENS = 16384
+
 
 def _estimate_history_summary_tokens(
     messages: list[dict[str, Any]],
@@ -958,6 +967,7 @@ def _compress_history_with_llm_impl(
 
     def _summarize_with_llm(
         summary_messages: list[dict[str, Any]],
+        max_output_tokens: int = _SUMMARY_MAX_OUTPUT_TOKENS,
     ) -> tuple[str | None, Exception | None]:
         nonlocal client
         summary_content = ""
@@ -1008,7 +1018,7 @@ def _compress_history_with_llm_impl(
                         summary_content = str(claude_result)
                 else:
                     # Shared max tokens for history-summary generation.
-                    _sum_max = 2048
+                    _sum_max = max_output_tokens
                     try:
                         from ..llmcapa_util import clamp_max_tokens
 
@@ -1557,7 +1567,10 @@ def _compress_history_with_llm_impl(
                     prompt_messages: list[dict[str, str]],
                 ) -> str:
                     call_started = time.monotonic()
-                    content, error = _summarize_with_llm(prompt_messages)
+                    content, error = _summarize_with_llm(
+                        prompt_messages,
+                        max_output_tokens=_STRUCTURED_SUMMARY_MAX_OUTPUT_TOKENS,
+                    )
                     _debug_summary(
                         "summary_llm_call",
                         structured=True,
