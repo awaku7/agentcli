@@ -52,7 +52,9 @@
       "全部",
       "ぜんぶ"
     ],
-    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask をスキップしました。モデルは自律的に判断する必要があります。"
+    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask をスキップしました。モデルは自律的に判断する必要があります。",
+    "a2a.input_required": "質問を依頼元に送りました。このターンはここで終わります。答えは次のユーザーメッセージとして届きます。",
+    "a2a.password_denied": "A2A の依頼元に秘密情報は求められません。答えが普通のメッセージとして保存されるためです。それなしで続けるか、何が必要かを説明してください。"
   },
   "es": {
     "err.active_uninitialized": "[error human_ask] Las devoluciones de llamada human_ask_active no se inicializan.",
@@ -103,7 +105,9 @@
       "todas"
     ],
     "ui.all_yes": "- Escriba 'todos' para permitir esta herramienta durante el resto de la sesión.\n",
-    "ui.non_interactive_skip": "[NON-INTERACTIVE] se omitió human_ask; el modelo debe decidir de forma autónoma."
+    "ui.non_interactive_skip": "[NON-INTERACTIVE] se omitió human_ask; el modelo debe decidir de forma autónoma.",
+    "a2a.input_required": "La pregunta se envió al solicitante. Este turno termina ahora; su respuesta llegará como el siguiente mensaje del usuario.",
+    "a2a.password_denied": "No se pueden pedir secretos al solicitante A2A: la respuesta se guardaría como un mensaje normal. Continúa sin ellos o explica qué se necesita."
   },
   "fr": {
     "err.active_uninitialized": "[erreur human_ask] Le rappel human_ask_active n'a pas été initialisé.",
@@ -153,7 +157,9 @@
       "toutes"
     ],
     "ui.all_yes": "- Tapez « tous » pour autoriser cet outil pour le reste de la session.\n",
-    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask a été ignoré ; le modèle doit décider de manière autonome."
+    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask a été ignoré ; le modèle doit décider de manière autonome.",
+    "a2a.input_required": "La question a été envoyée au demandeur. Ce tour se termine maintenant ; sa réponse arrivera comme prochain message utilisateur.",
+    "a2a.password_denied": "Impossible de demander des secrets au demandeur A2A : la réponse serait enregistrée comme un message ordinaire. Continuez sans, ou expliquez ce qui est nécessaire."
   },
   "ko": {
     "err.active_uninitialized": "[human_ask 오류] human_ask_active 콜백이 초기화되지 않았습니다.",
@@ -204,7 +210,9 @@
       "전체"
     ],
     "ui.all_yes": "- 이 세션 동안 이 도구를 허용하려면 '모두'을 입력하세요.\n",
-    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask를 건너뛰었습니다. 모델이 자율적으로 결정해야 합니다."
+    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask를 건너뛰었습니다. 모델이 자율적으로 결정해야 합니다.",
+    "a2a.input_required": "질문을 요청자에게 보냈습니다. 이 턴은 여기서 끝나며, 답변은 다음 사용자 메시지로 도착합니다.",
+    "a2a.password_denied": "A2A 요청자에게는 비밀 정보를 요청할 수 없습니다. 답변이 일반 메시지로 저장되기 때문입니다. 그것 없이 계속하거나 무엇이 필요한지 설명하세요."
   },
   "de": {
     "err.active_uninitialized": "[human_ask error] human_ask_active-Rückrufe werden nicht initialisiert.",
@@ -254,7 +262,9 @@
       "sämtliche"
     ],
     "ui.all_yes": "- Geben Sie „alle“ ein, um dieses Tool für den Rest der Sitzung zuzulassen.\n",
-    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask wurde übersprungen; das Modell muss autonom entscheiden."
+    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask wurde übersprungen; das Modell muss autonom entscheiden.",
+    "a2a.input_required": "Die Frage wurde an den Auftraggeber gesendet. Dieser Durchgang endet jetzt; die Antwort kommt als nächste Benutzernachricht.",
+    "a2a.password_denied": "Geheimnisse können nicht vom A2A-Auftraggeber angefordert werden: Die Antwort würde als normale Nachricht gespeichert. Fahre ohne sie fort oder erkläre, was benötigt wird."
   },
   "it": {
     "err.active_uninitialized": "[errore human_ask] i callback human_ask_active non sono inizializzati.",
@@ -304,7 +314,9 @@
       "tutte"
     ],
     "ui.all_yes": "- Digita 'tutti' per consentire questo strumento per il resto della sessione.\n",
-    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask è stato ignorato; il modello deve decidere autonomamente."
+    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask è stato ignorato; il modello deve decidere autonomamente.",
+    "a2a.input_required": "La domanda è stata inviata al richiedente. Questo turno termina ora; la risposta arriverà come prossimo messaggio dell'utente.",
+    "a2a.password_denied": "Non si possono chiedere segreti al richiedente A2A: la risposta verrebbe salvata come un normale messaggio. Prosegui senza, oppure spiega cosa serve."
   },
   "ru": {
     "err.active_uninitialized": "[ошибка human_ask] Обратные вызовы human_ask_active не инициализируются.",
@@ -353,7 +365,9 @@
       "всё"
     ],
     "ui.all_yes": "- Введите «все», чтобы разрешить этот инструмент до конца сеанса.\n",
-    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask пропущен; модель должна принять решение самостоятельно."
+    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask пропущен; модель должна принять решение самостоятельно.",
+    "a2a.input_required": "Вопрос отправлен инициатору запроса. Этот ход завершается; ответ придёт следующим сообщением пользователя.",
+    "a2a.password_denied": "Нельзя запрашивать секреты у инициатора A2A: ответ сохранится как обычное сообщение. Продолжайте без них или объясните, что нужно."
   },
   "pt_BR": {
     "err.active_uninitialized": "[erro human_ask] o callback human_ask_active não foi inicializado.",
@@ -405,7 +419,9 @@
       "todas"
     ],
     "ui.all_yes": "- Digite 'todos' para permitir esta ferramenta pelo restante da sessão.\n",
-    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask foi ignorado; o modelo deve decidir de forma autônoma."
+    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask foi ignorado; o modelo deve decidir de forma autônoma.",
+    "a2a.input_required": "A pergunta foi enviada ao solicitante. Este turno termina agora; a resposta chegará como a próxima mensagem do usuário.",
+    "a2a.password_denied": "Não é possível pedir segredos ao solicitante A2A: a resposta seria salva como uma mensagem comum. Continue sem eles ou explique o que é necessário."
   },
   "pt": {
     "err.active_uninitialized": "[erro human_ask] retornos de chamada human_ask_active não são inicializados.",
@@ -457,7 +473,9 @@
       "todas"
     ],
     "ui.all_yes": "- Digite 'todos' para permitir esta ferramenta durante o resto da sessão.\n",
-    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask foi ignorado; o modelo deve decidir autonomamente."
+    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask foi ignorado; o modelo deve decidir autonomamente.",
+    "a2a.input_required": "A pergunta foi enviada ao requerente. Este turno termina agora; a resposta chegará como a próxima mensagem do utilizador.",
+    "a2a.password_denied": "Não é possível pedir segredos ao requerente A2A: a resposta seria guardada como uma mensagem comum. Continue sem eles ou explique o que é necessário."
   },
   "id": {
     "err.active_uninitialized": "[human_ask error] callback human_ask_active belum diinisialisasi.",
@@ -507,7 +525,9 @@
       "semuanya"
     ],
     "ui.all_yes": "- Ketik 'semua' untuk mengizinkan alat ini selama sisa sesi.\n",
-    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask dilewati; model harus memutuskan secara mandiri."
+    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask dilewati; model harus memutuskan secara mandiri.",
+    "a2a.input_required": "Pertanyaan telah dikirim ke peminta. Giliran ini berakhir sekarang; jawabannya akan datang sebagai pesan pengguna berikutnya.",
+    "a2a.password_denied": "Rahasia tidak dapat diminta dari peminta A2A: jawabannya akan disimpan sebagai pesan biasa. Lanjutkan tanpanya, atau jelaskan apa yang diperlukan."
   },
   "vi": {
     "err.active_uninitialized": "[lỗi human_ask] lệnh gọi lại human_ask_active chưa được khởi tạo.",
@@ -557,7 +577,9 @@
       "tất cả mọi thứ"
     ],
     "ui.all_yes": "- Nhập 'tất cả' để cho phép công cụ này trong phần còn lại của phiên.\n",
-    "ui.non_interactive_skip": "[NON-INTERACTIVE] đã bỏ qua human_ask; mô hình phải tự quyết định."
+    "ui.non_interactive_skip": "[NON-INTERACTIVE] đã bỏ qua human_ask; mô hình phải tự quyết định.",
+    "a2a.input_required": "Câu hỏi đã được gửi đến bên yêu cầu. Lượt này kết thúc tại đây; câu trả lời sẽ đến dưới dạng tin nhắn người dùng tiếp theo.",
+    "a2a.password_denied": "Không thể yêu cầu bí mật từ bên yêu cầu A2A: câu trả lời sẽ được lưu như một tin nhắn thông thường. Hãy tiếp tục mà không có nó, hoặc giải thích điều cần thiết."
   },
   "pl": {
     "err.active_uninitialized": "[błąd human_ask] Wywołania zwrotne human_ask_active nie są inicjowane.",
@@ -606,7 +628,9 @@
       "wszyscy"
     ],
     "ui.all_yes": "- Wpisz „wszystkie”, aby zezwolić na to narzędzie do końca sesji.\n",
-    "ui.non_interactive_skip": "[NON-INTERACTIVE] pominięto human_ask; model musi zdecydować autonomicznie."
+    "ui.non_interactive_skip": "[NON-INTERACTIVE] pominięto human_ask; model musi zdecydować autonomicznie.",
+    "a2a.input_required": "Pytanie zostało wysłane do zlecającego. Ta tura kończy się teraz; odpowiedź przyjdzie jako następna wiadomość użytkownika.",
+    "a2a.password_denied": "Nie można prosić zlecającego A2A o sekrety: odpowiedź zostałaby zapisana jako zwykła wiadomość. Kontynuuj bez nich albo wyjaśnij, czego potrzeba."
   },
   "hi": {
     "err.active_uninitialized": "[मानव_आस्क त्रुटि] मानव_आस्क_एक्टिव कॉलबैक प्रारंभ नहीं किया गया है।",
@@ -657,7 +681,9 @@
       "सभी लोग"
     ],
     "ui.all_yes": "- इस सत्र के शेष समय के लिए इस टूल को अनुमति देने हेतु 'सभी' लिखें।\n",
-    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask छोड़ दिया गया; मॉडल को स्वायत्त रूप से निर्णय लेना होगा।"
+    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask छोड़ दिया गया; मॉडल को स्वायत्त रूप से निर्णय लेना होगा।",
+    "a2a.input_required": "प्रश्न अनुरोधकर्ता को भेज दिया गया है। यह टर्न अब समाप्त होता है; उत्तर अगले उपयोगकर्ता संदेश के रूप में आएगा।",
+    "a2a.password_denied": "A2A अनुरोधकर्ता से गोपनीय जानकारी नहीं माँगी जा सकती: उत्तर एक सामान्य संदेश के रूप में सहेजा जाएगा। इसके बिना जारी रखें या बताएँ कि क्या चाहिए।"
   },
   "ar": {
     "err.active_uninitialized": "[خطأ human_ask] لم تتم تهيئة رد الاتصال human_ask_active.",
@@ -709,7 +735,9 @@
       "كافة"
     ],
     "ui.all_yes": "- اكتب 'الكل' للسماح بهذه الأداة لبقية الجلسة.\n",
-    "ui.non_interactive_skip": "[NON-INTERACTIVE] تم تخطي human_ask؛ يجب على النموذج اتخاذ القرار ذاتيًا."
+    "ui.non_interactive_skip": "[NON-INTERACTIVE] تم تخطي human_ask؛ يجب على النموذج اتخاذ القرار ذاتيًا.",
+    "a2a.input_required": "أُرسل السؤال إلى الجهة الطالبة. ينتهي هذا الدور الآن، وسيصل جوابها في رسالة المستخدم التالية.",
+    "a2a.password_denied": "لا يمكن طلب الأسرار من الجهة الطالبة عبر A2A، لأن الجواب سيُحفظ كرسالة عادية. تابع دونه أو اشرح ما المطلوب."
   },
   "sv": {
     "err.active_uninitialized": "[human_ask-fel] callbacken human_ask_active har inte initierats.",
@@ -758,7 +786,9 @@
       "allihop"
     ],
     "ui.all_yes": "- Skriv 'alla' för att tillåta verktyget under resten av sessionen.\n",
-    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask hoppades över; modellen måste besluta autonomt."
+    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask hoppades över; modellen måste besluta autonomt.",
+    "a2a.input_required": "Frågan har skickats till beställaren. Den här omgången avslutas nu; svaret kommer som nästa användarmeddelande.",
+    "a2a.password_denied": "Hemligheter kan inte begäras från A2A-beställaren: svaret skulle sparas som ett vanligt meddelande. Fortsätt utan, eller förklara vad som behövs."
   },
   "sw": {
     "err.active_uninitialized": "[hitilafu ya human_ask] callback ya human_ask_active haijaanzishwa.",
@@ -809,7 +839,9 @@
       "yote"
     ],
     "ui.all_yes": "- Andika 'zote' ili kuruhusu zana hii kwa kipindi kilichosalia.\n",
-    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask imerukwa; modeli lazima iamue kwa kujitegemea."
+    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask imerukwa; modeli lazima iamue kwa kujitegemea.",
+    "a2a.input_required": "Swali limetumwa kwa mwombaji. Zamu hii inaishia hapa; jibu litafika kama ujumbe unaofuata wa mtumiaji.",
+    "a2a.password_denied": "Siri haziwezi kuombwa kutoka kwa mwombaji wa A2A: jibu lingehifadhiwa kama ujumbe wa kawaida. Endelea bila hizo, au eleza kinachohitajika."
   },
   "nb": {
     "err.active_uninitialized": "[human_ask-feil] callbacken human_ask_active er ikke initialisert.",
@@ -858,7 +890,9 @@
       "alle sammen"
     ],
     "ui.all_yes": "- Skriv «alle» for å tillate dette verktøyet resten av økten.\n",
-    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask ble hoppet over; modellen må avgjøre autonomt."
+    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask ble hoppet over; modellen må avgjøre autonomt.",
+    "a2a.input_required": "Spørsmålet er sendt til oppdragsgiveren. Denne runden avsluttes nå; svaret kommer som neste brukermelding.",
+    "a2a.password_denied": "Hemmeligheter kan ikke etterspørres fra A2A-oppdragsgiveren: svaret ville blitt lagret som en vanlig melding. Fortsett uten, eller forklar hva som trengs."
   },
   "nl": {
     "err.active_uninitialized": "[human_ask fout] human_ask_active callback is niet geïnitialiseerd.",
@@ -908,7 +942,9 @@
       "allemaal"
     ],
     "ui.all_yes": "- Typ 'alle' om deze tool de rest van de sessie toe te staan.\n",
-    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask is overgeslagen; het model moet autonoom beslissen."
+    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask is overgeslagen; het model moet autonoom beslissen.",
+    "a2a.input_required": "De vraag is naar de aanvrager gestuurd. Deze beurt eindigt nu; het antwoord komt binnen als het volgende gebruikersbericht.",
+    "a2a.password_denied": "Geheimen kunnen niet bij de A2A-aanvrager worden opgevraagd: het antwoord zou als gewoon bericht worden opgeslagen. Ga zonder verder of leg uit wat er nodig is."
   },
   "fi": {
     "err.active_uninitialized": "[human_ask-virhe] human_ask_active-callbackia ei ole alustettu.",
@@ -958,7 +994,9 @@
       "jokainen"
     ],
     "ui.all_yes": "- Kirjoita 'kaikki', jos haluat sallia tämän työkalun loppuistunnon ajaksi.\n",
-    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask ohitettiin; mallin on päätettävä itsenäisesti."
+    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask ohitettiin; mallin on päätettävä itsenäisesti.",
+    "a2a.input_required": "Kysymys lähetettiin pyytäjälle. Tämä vuoro päättyy nyt; vastaus saapuu seuraavana käyttäjän viestinä.",
+    "a2a.password_denied": "A2A-pyytäjältä ei voi pyytää salaisuuksia: vastaus tallentuisi tavallisena viestinä. Jatka ilman tai kerro, mitä tarvitaan."
   },
   "cs": {
     "err.active_uninitialized": "[human_ask error] callback human_ask_active nebyl inicializován.",
@@ -1008,7 +1046,9 @@
       "všechny"
     ],
     "ui.all_yes": "- Zadejte „vše“, chcete-li tento nástroj povolit po zbytek relace.\n",
-    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask byl přeskočen; model musí rozhodnout samostatně."
+    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask byl přeskočen; model musí rozhodnout samostatně.",
+    "a2a.input_required": "Otázka byla odeslána žadateli. Tento tah nyní končí; odpověď přijde jako další zpráva uživatele.",
+    "a2a.password_denied": "Od žadatele A2A nelze žádat tajné údaje: odpověď by se uložila jako běžná zpráva. Pokračujte bez nich nebo vysvětlete, co je potřeba."
   },
   "uk": {
     "err.active_uninitialized": "[human_ask error] callback human_ask_active не було ініціалізовано.",
@@ -1059,7 +1099,9 @@
       "усе"
     ],
     "ui.all_yes": "- Введіть «всі», щоб дозволити цей інструмент до кінця сеансу.\n",
-    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask пропущено; модель має вирішити самостійно."
+    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask пропущено; модель має вирішити самостійно.",
+    "a2a.input_required": "Питання надіслано ініціатору запиту. Цей хід завершується; відповідь надійде наступним повідомленням користувача.",
+    "a2a.password_denied": "Не можна запитувати секрети в ініціатора A2A: відповідь збережеться як звичайне повідомлення. Продовжуйте без них або поясніть, що потрібно."
   },
   "tr": {
     "err.active_uninitialized": "[human_ask error] human_ask_active geri araması başlatılmadı.",
@@ -1109,7 +1151,9 @@
       "tüm"
     ],
     "ui.all_yes": "- Oturumun geri kalanında bu araca izin vermek için 'tümü' yazın.\n",
-    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask atlandı; model otonom olarak karar vermelidir."
+    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask atlandı; model otonom olarak karar vermelidir.",
+    "a2a.input_required": "Soru talep sahibine gönderildi. Bu tur şimdi bitiyor; yanıt bir sonraki kullanıcı mesajı olarak gelecek.",
+    "a2a.password_denied": "A2A talep sahibinden gizli bilgi istenemez: yanıt sıradan bir mesaj olarak saklanır. Onsuz devam edin ya da neye ihtiyaç olduğunu açıklayın."
   },
   "th": {
     "err.active_uninitialized": "[ข้อผิดพลาด human_ask] ยังไม่ได้เริ่มต้น callback human_ask_active",
@@ -1158,7 +1202,9 @@
       "ทุกคน"
     ],
     "ui.all_yes": "- พิมพ์ 'ทั้งหมด' เพื่ออนุญาตเครื่องมือนี้ตลอดช่วงเวลาที่เหลือของเซสชัน\n",
-    "ui.non_interactive_skip": "[NON-INTERACTIVE] ข้าม human_ask แล้ว โมเดลต้องตัดสินใจโดยอัตโนมัติ"
+    "ui.non_interactive_skip": "[NON-INTERACTIVE] ข้าม human_ask แล้ว โมเดลต้องตัดสินใจโดยอัตโนมัติ",
+    "a2a.input_required": "ส่งคำถามไปยังผู้ร้องขอแล้ว เทิร์นนี้จบลงตรงนี้ และคำตอบจะมาเป็นข้อความถัดไปของผู้ใช้",
+    "a2a.password_denied": "ไม่สามารถขอข้อมูลลับจากผู้ร้องขอ A2A ได้ เพราะคำตอบจะถูกเก็บเป็นข้อความทั่วไป ให้ทำต่อโดยไม่มีข้อมูลนั้น หรืออธิบายว่าต้องการอะไร"
   },
   "zh_CN": {
     "err.active_uninitialized": "[human_ask 错误] human_ask_active 回调尚未初始化。",
@@ -1210,7 +1256,9 @@
       "全都"
     ],
     "ui.all_yes": "- 输入“全部”，即可在本次会话剩余时间内允许此工具。\n",
-    "ui.non_interactive_skip": "[NON-INTERACTIVE] 已跳过 human_ask；模型必须自主决定。"
+    "ui.non_interactive_skip": "[NON-INTERACTIVE] 已跳过 human_ask；模型必须自主决定。",
+    "a2a.input_required": "问题已发送给请求方。本轮到此结束，答复将作为下一条用户消息到达。",
+    "a2a.password_denied": "不能向 A2A 请求方索取机密信息：答复会作为普通消息保存。请在没有它的情况下继续，或说明需要什么。"
   },
   "zh_TW": {
     "err.active_uninitialized": "[human_ask 錯誤] human_ask_active 回呼尚未初始化。",
@@ -1262,7 +1310,9 @@
       "全都"
     ],
     "ui.all_yes": "- 輸入「全部」即可在本次工作階段剩餘時間允許此工具。\n",
-    "ui.non_interactive_skip": "[NON-INTERACTIVE] 已略過 human_ask；模型必須自主決定。"
+    "ui.non_interactive_skip": "[NON-INTERACTIVE] 已略過 human_ask；模型必須自主決定。",
+    "a2a.input_required": "問題已傳送給請求方。本回合到此結束，答覆將以下一則使用者訊息送達。",
+    "a2a.password_denied": "不能向 A2A 請求方索取機密資訊：答覆會以一般訊息儲存。請在沒有它的情況下繼續，或說明需要什麼。"
   },
   "bn": {
     "err.active_uninitialized": "[human_ask error] human_ask_active callback শুরু করা হয়নি।",
@@ -1312,7 +1362,9 @@
       "সমস্ত"
     ],
     "ui.all_yes": "- বাকি সেশনের জন্য এই টুলের অনুমতি দিতে 'সব' লিখুন।\n",
-    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask এড়িয়ে যাওয়া হয়েছে; মডেলকে স্বয়ংক্রিয়ভাবে সিদ্ধান্ত নিতে হবে।"
+    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask এড়িয়ে যাওয়া হয়েছে; মডেলকে স্বয়ংক্রিয়ভাবে সিদ্ধান্ত নিতে হবে।",
+    "a2a.input_required": "প্রশ্নটি অনুরোধকারীর কাছে পাঠানো হয়েছে। এই টার্ন এখানেই শেষ; উত্তর পরের ব্যবহারকারী বার্তা হিসেবে আসবে।",
+    "a2a.password_denied": "A2A অনুরোধকারীর কাছে গোপন তথ্য চাওয়া যায় না, কারণ উত্তরটি সাধারণ বার্তা হিসেবে সংরক্ষিত হবে। এটি ছাড়াই চালিয়ে যান বা কী দরকার তা ব্যাখ্যা করুন।"
   },
   "fa": {
     "err.active_uninitialized": "[خطای_پرسش_انسان] پاسخ‌های پاسخ فعال human_ask_in اولیه نمی‌شوند.",
@@ -1363,7 +1415,9 @@
       "همه‌چیز"
     ],
     "ui.all_yes": "- برای اجازه دادن به این ابزار تا پایان نشست، «همه» را وارد کنید.\n",
-    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask رد شد؛ مدل باید به‌صورت خودکار تصمیم بگیرد."
+    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask رد شد؛ مدل باید به‌صورت خودکار تصمیم بگیرد.",
+    "a2a.input_required": "پرسش برای درخواست‌کننده فرستاده شد. این نوبت همین‌جا تمام می‌شود و پاسخ به‌عنوان پیام بعدی کاربر می‌رسد.",
+    "a2a.password_denied": "نمی‌توان اطلاعات محرمانه را از درخواست‌کنندهٔ A2A خواست، چون پاسخ به‌صورت پیام عادی ذخیره می‌شود. بدون آن ادامه دهید یا توضیح دهید چه لازم است."
   },
   "mn": {
     "err.active_uninitialized": "[human_ask error] human_ask_active callback эхлээгүй байна.",
@@ -1412,7 +1466,9 @@
       "бүгдээрээ"
     ],
     "ui.all_yes": "- Сеанс дуустал энэ хэрэгслийг зөвшөөрөхийн тулд 'бүгд' гэж бичнэ үү.\n",
-    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask алгасагдлаа; загвар бие даан шийдвэр гаргах ёстой."
+    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask алгасагдлаа; загвар бие даан шийдвэр гаргах ёстой.",
+    "a2a.input_required": "Асуултыг хүсэлт гаргагч руу илгээлээ. Энэ ээлж одоо дуусна; хариулт дараагийн хэрэглэгчийн мессеж болж ирнэ.",
+    "a2a.password_denied": "A2A хүсэлт гаргагчаас нууц мэдээлэл хүсэх боломжгүй: хариулт энгийн мессеж болж хадгалагдана. Түүнгүйгээр үргэлжлүүлэх эсвэл юу хэрэгтэйг тайлбарлана уу."
   },
   "mr": {
     "err.active_uninitialized": "[human_ask error] human_ask_active callback initialize केलेला नाही.",
@@ -1463,7 +1519,9 @@
       "सगळं"
     ],
     "ui.all_yes": "- उर्वरित सत्रासाठी या साधनाला परवानगी देण्यासाठी 'सर्व' टाइप करा.\n",
-    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask वगळले; मॉडेलने स्वायत्तपणे निर्णय घ्यावा."
+    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask वगळले; मॉडेलने स्वायत्तपणे निर्णय घ्यावा.",
+    "a2a.input_required": "प्रश्न विनंतीकर्त्याकडे पाठवला आहे. हा टर्न आता संपतो; उत्तर पुढील वापरकर्ता संदेश म्हणून येईल.",
+    "a2a.password_denied": "A2A विनंतीकर्त्याकडून गुप्त माहिती मागता येत नाही: उत्तर सामान्य संदेश म्हणून जतन होईल. त्याशिवाय पुढे चला किंवा काय हवे आहे ते स्पष्ट करा."
   },
   "el": {
     "err.active_uninitialized": "[human_ask error] Οι επιστροφές κλήσεων human_ask_active δεν αρχικοποιούνται.",
@@ -1513,7 +1571,9 @@
       "όλες"
     ],
     "ui.all_yes": "- Πληκτρολογήστε «όλα» για να επιτρέψετε αυτό το εργαλείο για το υπόλοιπο της συνεδρίας.\n",
-    "ui.non_interactive_skip": "[NON-INTERACTIVE] το human_ask παραλείφθηκε· το μοντέλο πρέπει να αποφασίσει αυτόνομα."
+    "ui.non_interactive_skip": "[NON-INTERACTIVE] το human_ask παραλείφθηκε· το μοντέλο πρέπει να αποφασίσει αυτόνομα.",
+    "a2a.input_required": "Η ερώτηση στάλθηκε στον αιτούντα. Αυτός ο γύρος τελειώνει τώρα· η απάντηση θα έρθει ως το επόμενο μήνυμα χρήστη.",
+    "a2a.password_denied": "Δεν μπορούν να ζητηθούν μυστικά από τον αιτούντα A2A: η απάντηση θα αποθηκευόταν ως κανονικό μήνυμα. Συνέχισε χωρίς αυτά ή εξήγησε τι χρειάζεται."
   },
   "he": {
     "err.active_uninitialized": "[human_ask error] התקשרות חוזרת של human_ask_active אינן מאתחלות.",
@@ -1564,7 +1624,9 @@
       "הכול"
     ],
     "ui.all_yes": "- הקלד 'הכל' כדי לאפשר לכלי זה להמשך ההפעלה.\n",
-    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask דולג; המודל חייב להחליט באופן עצמאי."
+    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask דולג; המודל חייב להחליט באופן עצמאי.",
+    "a2a.input_required": "השאלה נשלחה למבקש. התור הזה מסתיים עכשיו; התשובה תגיע כהודעת המשתמש הבאה.",
+    "a2a.password_denied": "אי אפשר לבקש סודות מהמבקש ב-A2A: התשובה תישמר כהודעה רגילה. המשך בלעדיהם או הסבר מה נדרש."
   },
   "hu": {
     "err.active_uninitialized": "[human_ask error] A human_ask_active visszahívások nincsenek inicializálva.",
@@ -1613,7 +1675,9 @@
       "mind"
     ],
     "ui.all_yes": "- Írja be az „összes” szót, hogy az eszközt a munkamenet hátralévő részére engedélyezze.\n",
-    "ui.non_interactive_skip": "[NON-INTERACTIVE] a human_ask kihagyásra került; a modellnek önállóan kell döntenie."
+    "ui.non_interactive_skip": "[NON-INTERACTIVE] a human_ask kihagyásra került; a modellnek önállóan kell döntenie.",
+    "a2a.input_required": "A kérdés elküldve a kérelmezőnek. Ez a kör most véget ér; a válasz a következő felhasználói üzenetként érkezik.",
+    "a2a.password_denied": "Az A2A kérelmezőtől nem kérhető titkos adat: a válasz közönséges üzenetként tárolódna. Folytasd nélküle, vagy magyarázd el, mire van szükség."
   },
   "ro": {
     "err.active_uninitialized": "[human_ask error] apelurile human_ask_active nu sunt inițializate.",
@@ -1663,7 +1727,9 @@
       "tot"
     ],
     "ui.all_yes": "- Tastați „toate” pentru a permite acest instrument pentru restul sesiunii.\n",
-    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask a fost omis; modelul trebuie să decidă autonom."
+    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask a fost omis; modelul trebuie să decidă autonom.",
+    "a2a.input_required": "Întrebarea a fost trimisă solicitantului. Această tură se încheie acum; răspunsul va sosi ca următorul mesaj al utilizatorului.",
+    "a2a.password_denied": "Nu se pot cere secrete solicitantului A2A: răspunsul ar fi salvat ca mesaj obișnuit. Continuă fără ele sau explică ce este necesar."
   },
   "fil": {
     "err.active_uninitialized": "[human_ask error] ang mga callback ng tao_ask_active ay hindi sinisimulan.",
@@ -1714,7 +1780,9 @@
       "lahat ng bagay"
     ],
     "ui.all_yes": "- I-type ang 'lahat' upang payagan ang tool na ito sa natitirang bahagi ng session.\n",
-    "ui.non_interactive_skip": "[NON-INTERACTIVE] nilaktawan ang human_ask; kailangang magpasya ang modelo nang awtonomo."
+    "ui.non_interactive_skip": "[NON-INTERACTIVE] nilaktawan ang human_ask; kailangang magpasya ang modelo nang awtonomo.",
+    "a2a.input_required": "Naipadala na ang tanong sa humiling. Dito na nagtatapos ang turn na ito; darating ang sagot bilang susunod na mensahe ng user.",
+    "a2a.password_denied": "Hindi maaaring humingi ng mga lihim sa A2A na humiling: maiimbak ang sagot bilang karaniwang mensahe. Magpatuloy nang wala ito, o ipaliwanag kung ano ang kailangan."
   },
   "ms": {
     "err.active_uninitialized": "[human_ask error] panggil balik human_ask_active tidak dimulakan.",
@@ -1764,7 +1832,9 @@
       "kesemua"
     ],
     "ui.all_yes": "- Taip 'semua' untuk membenarkan alat ini sepanjang baki sesi.\n",
-    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask dilangkau; model mesti membuat keputusan secara autonomi."
+    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask dilangkau; model mesti membuat keputusan secara autonomi.",
+    "a2a.input_required": "Soalan telah dihantar kepada peminta. Giliran ini tamat sekarang; jawapannya akan tiba sebagai mesej pengguna seterusnya.",
+    "a2a.password_denied": "Rahsia tidak boleh diminta daripada peminta A2A: jawapan akan disimpan sebagai mesej biasa. Teruskan tanpanya, atau terangkan apa yang diperlukan."
   },
   "da": {
     "err.active_uninitialized": "[human_ask error] human_ask_active tilbagekald initialiseres ikke.",
@@ -1813,7 +1883,9 @@
       "alle sammen"
     ],
     "ui.all_yes": "- Skriv 'alle' for at tillade dette værktøj resten af sessionen.\n",
-    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask blev sprunget over; modellen skal beslutte selvstændigt."
+    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask blev sprunget over; modellen skal beslutte selvstændigt.",
+    "a2a.input_required": "Spørgsmålet er sendt til anmoderen. Denne tur slutter nu; svaret kommer som den næste brugerbesked.",
+    "a2a.password_denied": "Hemmeligheder kan ikke anmodes fra A2A-anmoderen: svaret ville blive gemt som en almindelig besked. Fortsæt uden, eller forklar hvad der er brug for."
   },
   "nn": {
     "err.active_uninitialized": "[human_ask error] human_ask_active tilbakeringinger initialiseres ikke.",
@@ -1862,6 +1934,8 @@
       "alle saman"
     ],
     "ui.all_yes": "- Skriv «alle» for å tillate dette verktøyet resten av økta.\n",
-    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask vart hoppa over; modellen må avgjere sjølvstendig."
+    "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask vart hoppa over; modellen må avgjere sjølvstendig.",
+    "a2a.input_required": "Spørsmålet er sendt til oppdragsgjevaren. Denne runden er slutt no; svaret kjem som neste brukarmelding.",
+    "a2a.password_denied": "Løyndomar kan ikkje bli bedne om frå A2A-oppdragsgjevaren: svaret ville blitt lagra som ei vanleg melding. Hald fram utan, eller forklar kva som trengst."
   }
 }

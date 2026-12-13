@@ -13,6 +13,7 @@ import re
 import sys
 import time
 
+from .runtime.input_request import input_requested as _input_requested
 from .env_utils import env_get
 from .i18n import _, detect_lang, set_thread_lang
 
@@ -1881,6 +1882,12 @@ def run_llm_rounds(
             if round_status == _RS_BREAK:
                 if judgment_mode:
                     final_text = _round_text or ""
+                break
+            if not judgment_mode and _input_requested():
+                # An A2A task turn asked its requester a question
+                # (human_ask): the turn ends here and the answer comes
+                # back as the next user message of the task.
+                core._last_round_reason = "input_required"
                 break
             # _RS_CONTINUE and _RS_OK: continue loop naturally
 

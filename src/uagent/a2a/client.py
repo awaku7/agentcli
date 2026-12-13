@@ -64,6 +64,42 @@ def classify_a2a_error(exc: BaseException) -> tuple[str, str]:
     return type(exc).__name__, str(exc)
 
 
+# A2A 1.0 interrupted states: the task stopped and waits for the client
+# (a blocking send returns there too, §3.2.2), so a poll stops on them.
+INTERRUPTED_STATES = frozenset(
+    {"TASK_STATE_INPUT_REQUIRED", "TASK_STATE_AUTH_REQUIRED"}
+)
+
+
+def task_state(task: Any) -> str:
+    """The state of a task response (standard, enveloped or legacy shape)."""
+    raw = task.get("task") or task if isinstance(task, dict) else None
+    status = raw.get("status") if isinstance(raw, dict) else None
+    if isinstance(status, dict):
+        return str(status.get("state") or "").upper()
+    return str(status or "").upper()
+
+
+def input_request(task: Any) -> Optional[dict[str, str]]:
+    """``{"task_id", "question"}`` when the task waits for the client's input.
+
+    The question is the text of the task's status message (A2A §6.3).
+    The client answers by sending a message that names ``task_id``.
+    """
+    if task_state(task) != "TASK_STATE_INPUT_REQUIRED":
+        return None
+    raw = task.get("task") or task if isinstance(task, dict) else {}
+    status = raw.get("status") if isinstance(raw, dict) else None
+    message = status.get("message") if isinstance(status, dict) else None
+    parts = message.get("parts") if isinstance(message, dict) else None
+    question = "\n".join(
+        str(part.get("text"))
+        for part in (parts or [])
+        if isinstance(part, dict) and isinstance(part.get("text"), str)
+    )
+    return {"task_id": str(raw.get("id") or ""), "question": question}
+
+
 def _is_terminal_subscribe(response: Any) -> bool:
     """Whether a 400 is the UnsupportedOperationError for a terminal task."""
     try:
@@ -199,6 +235,7 @@ class A2AClient:
         text: str,
         return_immediately: bool = False,
         context_id: Optional[str] = None,
+        task_id: Optional[str] = None,
     ) -> dict[str, Any]:
         from uuid import uuid4
 
@@ -207,6 +244,11 @@ class A2AClient:
             "role": "ROLE_USER",
             "parts": [{"text": text}],
         }
+        if task_id:
+            # Answer a task that waits for input (A2A §3.4): the
+            # message continues that task; the server supplies the
+            # task's contextId when none is sent.
+            message["taskId"] = str(task_id)
         if context_id:
             # Continue an existing conversation: the server replays
             # the earlier completed turns of this context ahead of the
@@ -338,7 +380,11 @@ class A2AClient:
         }
 
     def poll_task(self, *, task_id: str, interval_ms: int = 500) -> dict[str, Any]:
-        """Poll a task until it reaches a terminal state."""
+        """Poll a task until it reaches a terminal or interrupted state.
+
+        An interrupted task (input-required, auth-required) waits for
+        this client, so polling longer would only run into the timeout.
+        """
         import time
 
         terminal = {
@@ -365,7 +411,7 @@ class A2AClient:
                 if isinstance(status, dict)
                 else str(status or "").upper()
             )
-            if state in terminal:
+            if state in terminal or state in INTERRUPTED_STATES:
                 return task
             if time.monotonic() >= deadline:
                 raise TimeoutError(f"A2A task polling timed out: {task_id}")

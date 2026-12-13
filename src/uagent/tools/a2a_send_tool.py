@@ -97,6 +97,17 @@ TOOL_SPEC: dict[str, Any] = {
                     ),
                     "default": False,
                 },
+                "task_id": {
+                    "type": "string",
+                    "description": _(
+                        "param.task_id.description",
+                        default=(
+                            "Answer a task that is waiting for input: the task_id "
+                            "from an earlier result's input_required. The message "
+                            "is the answer to its question."
+                        ),
+                    ),
+                },
                 "new_context": {
                     "type": "boolean",
                     "description": _(
@@ -128,6 +139,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
 
         ret_immediately = get_bool(args, "return_immediately", False)
         new_context = get_bool(args, "new_context", False)
+        answer_task_id = get_str(args, "task_id", "").strip()
 
         prof = resolve_profile(profile or None)
         # Capture the resolved profile name now: recording the
@@ -154,15 +166,20 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
         # in the returned task, and that name replaces the remembered
         # one so the chain survives server-assigned contexts.
         context_id = None
-        if not new_context:
+        if not new_context and not answer_task_id:
+            # (An answer names its task; the server takes the
+            # context from the task, so none is sent.)
             remembered = prof.get("context_id")
             if isinstance(remembered, str) and remembered:
                 context_id = remembered
-        task = client.send_message(
-            text=message,
-            return_immediately=bool(ret_immediately),
-            context_id=context_id,
-        )
+        send_kwargs: dict[str, Any] = {
+            "text": message,
+            "return_immediately": bool(ret_immediately),
+            "context_id": context_id,
+        }
+        if answer_task_id:
+            send_kwargs["task_id"] = answer_task_id
+        task = client.send_message(**send_kwargs)
         body_task = task.get("task") if isinstance(task, dict) else None
         new_ctx = body_task.get("contextId") if isinstance(body_task, dict) else None
         if isinstance(new_ctx, str) and new_ctx:
@@ -191,8 +208,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             record_profile_outcome(resolved_name, ok=False, kind="task_cancelled")
         else:
             record_profile_outcome(resolved_name, ok=True, kind="ok")
-        # a2a_send returns the created task. Use a2a_poll to wait for completion.
-        return _json_ok(task=task)
+        return _task_result(task)
 
     except Exception as e:
         # Record why this send failed on the profile, so the reason is
@@ -212,6 +228,37 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
     finally:
         if cb.set_status:
             cb.set_status(False, "tool:a2a_send")
+
+
+def _task_result(task: Any) -> str:
+    """The tool result for a returned task, with its question if it asks one.
+
+    a2a_send returns the task (use a2a_poll to wait for completion). A
+    task waiting for input carries the remote agent's question; the
+    model answers it with a2a_send(task_id=..., message=...), asking
+    the user with human_ask first when it cannot answer itself.
+    """
+    from ..a2a.client import input_request
+
+    request = input_request(task)
+    if request is None:
+        return _json_ok(task=task)
+    return _json_ok(
+        task=task,
+        input_required=request,
+        message=_(
+            "msg.input_required",
+            default=(
+                "The remote agent asks: %(question)s\nAnswer it with a2a_send "
+                "(task_id=%(task_id)s, message=<answer>). If you cannot answer "
+                "from what you know, ask the user with human_ask first."
+            ),
+        )
+        % {
+            "question": request["question"] or "(no text)",
+            "task_id": request["task_id"],
+        },
+    )
 
 
 def describe(args: dict[str, Any]) -> str:

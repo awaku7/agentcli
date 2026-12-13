@@ -2282,6 +2282,28 @@ def test_stage_files_copies_into_the_workspace(tmp_path):
     assert checked == ["key"]
 
 
+def test_stage_files_can_keep_existing_files(tmp_path):
+    source = tmp_path / "src.txt"
+    source.write_bytes(b"original")
+    workspace = tmp_path / "ws"
+    (workspace / "attachments/task-1").mkdir(parents=True)
+    (workspace / "attachments/task-1/01_src.txt").write_bytes(b"edited")
+    manager, _checked = _staging_manager(workspace)
+
+    error = manager.stage_files(
+        _a2a_scope(),
+        [
+            ("attachments/task-1/01_src.txt", source),
+            ("attachments/task-1/02_new.txt", source),
+        ],
+        replace_existing=False,
+    )
+
+    assert error is None
+    assert (workspace / "attachments/task-1/01_src.txt").read_bytes() == b"edited"
+    assert (workspace / "attachments/task-1/02_new.txt").read_bytes() == b"original"
+
+
 @pytest.mark.parametrize(
     "relative", ["/abs/x", "../x", "a/../x", "a\\\\b", "c:x", "", "a//b", "./x"]
 )
@@ -2319,3 +2341,86 @@ def test_stage_files_requires_a_trusted_scope(tmp_path):
 
     assert manager.stage_files(None, []) is not None
     assert checked == []
+
+
+def test_manager_parks_an_a2a_task_workspace_for_its_next_turn(monkeypatch, tmp_path):
+    # An input-required turn parks its task's workspace; the resumed
+    # turn of the same task gets the files back, and closing the scope
+    # (task finished or cancelled) deletes it.
+    workspaces = {}
+    created = []
+    cleaned_dormant = []
+
+    class FakeProc:
+        def poll(self):
+            return None
+
+    class FakeSession:
+        def __init__(self, *, scope, node, runtime, resume_workspace=False):
+            self._scope = scope
+            self._closed = False
+            self._workspace_preserved = False
+            self._proc = FakeProc()
+            if resume_workspace:
+                assert scope.scope_id in workspaces
+            else:
+                workspaces[scope.scope_id] = {}
+            created.append((scope.scope_id, resume_workspace))
+
+        def run(self, name, args):
+            workspace = workspaces[self._scope.scope_id]
+            if name == "create_file":
+                workspace[args["filename"]] = args["content"]
+                return "created"
+            return workspace.get(args["path"], "missing")
+
+        def close(self, *, preserve_workspace=False):
+            self._closed = True
+            self._workspace_preserved = preserve_workspace
+            if not preserve_workspace:
+                workspaces.pop(self._scope.scope_id, None)
+
+    monkeypatch.setattr(mxc_backend, "_MxcSession", FakeSession)
+    monkeypatch.setattr(
+        mxc_backend,
+        "_remove_dormant_web_workspace",
+        lambda scope: cleaned_dormant.append(scope),
+    )
+    manager = mxc_backend.MxcSessionManager(
+        node=tmp_path / "node.exe",
+        runtime=tmp_path,
+        capabilities=all_local_capabilities(),
+    )
+    scope = TrustedSandboxScope(
+        deployment_id="a2a",
+        principal_id="a2a-service",
+        project_id="project",
+        scope_kind="a2a-task",
+        scope_id="task-1",
+        settings_session_id="task-1",
+    )
+
+    manager.activate_scope(scope)
+    manager.run_tool(scope, "create_file", {"filename": "a.txt", "content": "hi"})
+    manager.park_scope(scope)
+
+    # Parked: fenced (no tool runs until the next turn activates it).
+    assert "revoked or unbound" in manager.run_tool(
+        scope, "file_exists", {"path": "a.txt"}
+    )
+    assert workspaces["task-1"] == {"a.txt": "hi"}
+
+    manager.activate_scope(scope)
+    assert manager.run_tool(scope, "file_exists", {"path": "a.txt"}) == "hi"
+    assert created == [("task-1", False), ("task-1", True)]
+
+    # A turn that runs no tool keeps the workspace parked.
+    manager.park_scope(scope)
+    assert manager.parked_a2a_task_ids() == {"task-1"}
+    manager.activate_scope(scope)
+    manager.park_scope(scope)
+    assert "task-1" in workspaces
+
+    manager.close_scope(scope)
+    assert cleaned_dormant == [scope]
+    manager.close_all()

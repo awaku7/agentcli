@@ -251,7 +251,13 @@ _TASK_STATE_BY_INTERNAL = {
     "SUCCEEDED": "TASK_STATE_COMPLETED",
     "FAILED": "TASK_STATE_FAILED",
     "CANCELLED": "TASK_STATE_CANCELED",
+    "INPUT_REQUIRED": "TASK_STATE_INPUT_REQUIRED",
 }
+
+# Key of a stored history message that holds the text replayed to the
+# model for that turn (the agent's work before it asked, and its
+# question). Server-private: never part of the A2A message.
+REPLAY_KEY = "uagReplay"
 
 # Every TaskState in the A2A 1.0 specification (section 4.1.3).
 _TASK_STATES = {
@@ -340,6 +346,28 @@ def task_to_model(
     if input_message is not None:
         history.append(input_message)
         context_id = input_message.contextId
+    # Later exchanges of a task that asked for input: its questions
+    # and the requester's answers, in order.
+    status_message: Optional[A2AMessage] = None
+    for index, stored in enumerate(getattr(rec, "history", None) or []):
+        if not isinstance(stored, dict):
+            continue
+        stored = {k: v for k, v in stored.items() if k != REPLAY_KEY}
+        exchanged = message_from_stored(
+            stored, fallback_id=f"{rec.id}:history:{index}", default_role=ROLE_USER
+        )
+        if exchanged is None:
+            continue
+        if exchanged.contextId is None:
+            exchanged.contextId = context_id
+        if exchanged.taskId is None:
+            exchanged.taskId = rec.id
+        history.append(exchanged)
+        status_message = exchanged if exchanged.role == ROLE_AGENT else None
+    if str(rec.status) != "INPUT_REQUIRED":
+        # Only an input-required task's status names a message: the
+        # question it is waiting on (A2A §6.3).
+        status_message = None
     output_message = message_from_stored(
         rec.output_message, fallback_id=f"{rec.id}:output", default_role=ROLE_AGENT
     )
@@ -392,6 +420,7 @@ def task_to_model(
             state=_TASK_STATE_BY_INTERNAL.get(
                 str(rec.status), "TASK_STATE_UNSPECIFIED"
             ),
+            message=status_message,
             timestamp=rec.updated_at,
         ),
         artifacts=artifacts,

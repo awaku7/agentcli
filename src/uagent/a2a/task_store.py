@@ -35,6 +35,27 @@ class TaskStatus(str, Enum):
     FAILED = "FAILED"
     CANCEL_REQUESTED = "CANCEL_REQUESTED"
     CANCELLED = "CANCELLED"
+    # Interrupted, not running: the agent asked the requester a
+    # question (A2A TASK_STATE_INPUT_REQUIRED) and waits for a message
+    # that names this task. No turn is held open meanwhile, so the
+    # state survives a restart unchanged.
+    INPUT_REQUIRED = "INPUT_REQUIRED"
+
+
+# Transitions a task may make. A turn runs only in IN_PROGRESS; an
+# input-required task resumes (IN_PROGRESS) when the answer arrives or
+# is cancelled directly, since no turn is running to stop.
+_ALLOWED_TRANSITIONS = frozenset(
+    {
+        (TaskStatus.IN_PROGRESS.value, TaskStatus.SUCCEEDED.value),
+        (TaskStatus.IN_PROGRESS.value, TaskStatus.FAILED.value),
+        (TaskStatus.IN_PROGRESS.value, TaskStatus.CANCEL_REQUESTED.value),
+        (TaskStatus.IN_PROGRESS.value, TaskStatus.INPUT_REQUIRED.value),
+        (TaskStatus.CANCEL_REQUESTED.value, TaskStatus.CANCELLED.value),
+        (TaskStatus.INPUT_REQUIRED.value, TaskStatus.IN_PROGRESS.value),
+        (TaskStatus.INPUT_REQUIRED.value, TaskStatus.CANCELLED.value),
+    }
+)
 
 
 @dataclass
@@ -47,6 +68,10 @@ class TaskRecord:
     output_message: Optional[dict[str, Any]] = None
     error: Optional[dict[str, Any]] = None
     checkpoint: Optional[dict[str, Any]] = None
+    # Messages exchanged after input_message while the task asked for
+    # input: the agent's questions and the requester's answers, in
+    # order (stored message dicts). Empty for a single-turn task.
+    history: list[dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass
@@ -895,12 +920,7 @@ class InMemoryTaskStore:
     ) -> Optional[TaskRecord]:
         """Atomically apply a permitted transition."""
         expected_values = {expected} if isinstance(expected, str) else set(expected)
-        allowed = {
-            (TaskStatus.IN_PROGRESS.value, TaskStatus.SUCCEEDED.value),
-            (TaskStatus.IN_PROGRESS.value, TaskStatus.FAILED.value),
-            (TaskStatus.IN_PROGRESS.value, TaskStatus.CANCEL_REQUESTED.value),
-            (TaskStatus.CANCEL_REQUESTED.value, TaskStatus.CANCELLED.value),
-        }
+        allowed = _ALLOWED_TRANSITIONS
         with self._lock:
             rec = self._tasks.get(task_id)
             if rec is None or rec.status not in expected_values:
@@ -974,12 +994,15 @@ class SQLiteTaskStore:
                     input_message TEXT,
                     output_message TEXT,
                     error TEXT,
-                    checkpoint TEXT
+                    checkpoint TEXT,
+                    history TEXT
                 )
                 """)
             columns = {row[1] for row in conn.execute("PRAGMA table_info(tasks)")}
             if "checkpoint" not in columns:
                 conn.execute("ALTER TABLE tasks ADD COLUMN checkpoint TEXT")
+            if "history" not in columns:
+                conn.execute("ALTER TABLE tasks ADD COLUMN history TEXT")
             conn.execute(
                 "CREATE INDEX IF NOT EXISTS idx_tasks_created_id "
                 "ON tasks(created_at, id)"
@@ -1037,6 +1060,16 @@ class SQLiteTaskStore:
             checkpoint=(
                 cls._loads(row["checkpoint"]) if "checkpoint" in row.keys() else None
             ),
+            history=cls._history(row["history"] if "history" in row.keys() else None),
+        )
+
+    @staticmethod
+    def _history(value: str | None) -> list[dict[str, Any]]:
+        loaded = json.loads(value) if value else []
+        return (
+            [m for m in loaded if isinstance(m, dict)]
+            if isinstance(loaded, list)
+            else []
         )
 
     def create(self, rec: TaskRecord) -> None:
@@ -1044,8 +1077,8 @@ class SQLiteTaskStore:
             conn.execute(
                 """
                 INSERT OR REPLACE INTO tasks
-                (id, created_at, updated_at, status, input_message, output_message, error, checkpoint)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                (id, created_at, updated_at, status, input_message, output_message, error, checkpoint, history)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     rec.id,
@@ -1056,6 +1089,7 @@ class SQLiteTaskStore:
                     self._json(rec.output_message),
                     self._json(rec.error),
                     self._json(rec.checkpoint),
+                    self._json(rec.history or None),
                 ),
             )
 
@@ -1317,8 +1351,8 @@ class SQLiteTaskStore:
                     """
                     INSERT INTO tasks
                     (id, created_at, updated_at, status, input_message,
-                     output_message, error, checkpoint)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                     output_message, error, checkpoint, history)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     [
                         (
@@ -1330,6 +1364,7 @@ class SQLiteTaskStore:
                             self._json(rec.output_message),
                             self._json(rec.error),
                             self._json(rec.checkpoint),
+                            self._json(rec.history or None),
                         )
                         for rec in records
                     ],
@@ -1467,6 +1502,7 @@ class SQLiteTaskStore:
             "output_message",
             "error",
             "checkpoint",
+            "history",
         }
         if not set(kwargs).issubset(allowed):
             raise ValueError("unsupported task update field")
@@ -1484,7 +1520,14 @@ class SQLiteTaskStore:
                 assignments.append(f"{key} = ?")
                 values.append(
                     self._json(value)
-                    if key in {"input_message", "output_message", "error", "checkpoint"}
+                    if key
+                    in {
+                        "input_message",
+                        "output_message",
+                        "error",
+                        "checkpoint",
+                        "history",
+                    }
                     else value
                 )
             assignments.append("updated_at = ?")
@@ -1520,12 +1563,7 @@ class SQLiteTaskStore:
         **kwargs: Any,
     ) -> Optional[TaskRecord]:
         expected_values = {expected} if isinstance(expected, str) else set(expected)
-        allowed = {
-            (TaskStatus.IN_PROGRESS.value, TaskStatus.SUCCEEDED.value),
-            (TaskStatus.IN_PROGRESS.value, TaskStatus.FAILED.value),
-            (TaskStatus.IN_PROGRESS.value, TaskStatus.CANCEL_REQUESTED.value),
-            (TaskStatus.CANCEL_REQUESTED.value, TaskStatus.CANCELLED.value),
-        }
+        allowed = _ALLOWED_TRANSITIONS
         if not any(
             (expected_status, new_status) in allowed
             for expected_status in expected_values
@@ -1550,12 +1588,13 @@ class SQLiteTaskStore:
                     "output_message",
                     "error",
                     "checkpoint",
+                    "history",
                 }:
                     raise ValueError("unsupported task transition field")
                 assignments.append(f"{key} = ?")
                 values.append(
                     self._json(value)
-                    if key in {"output_message", "error", "checkpoint"}
+                    if key in {"output_message", "error", "checkpoint", "history"}
                     else value
                 )
             values.extend([task_id, row["status"]])

@@ -2546,6 +2546,8 @@ class MxcSessionManager:
         self,
         scope: TrustedSandboxScope | None,
         files: list[tuple[str, Path]],
+        *,
+        replace_existing: bool = True,
     ) -> str | None:
         """Copy host files into the scope's isolated workspace (trusted path).
 
@@ -2554,7 +2556,8 @@ class MxcSessionManager:
         the turn's tools run, so the worker only ever sees them as
         ordinary workspace files.  Destinations must be plain relative
         paths (no traversal, no symlinked component); an existing file
-        is replaced.  Returns None on success, else an error string.
+        is replaced, or kept as it is with ``replace_existing=False``.
+        Returns None on success, else an error string.
         """
         error = self._scope_error(scope)
         if error:
@@ -2570,6 +2573,8 @@ class MxcSessionManager:
                 target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
                 if target.is_symlink():
                     return "[sandbox error] staging target is a symbolic link"
+                if not replace_existing and target.exists():
+                    continue
                 shutil.copyfile(source, target, follow_symlinks=False)
             return None
         except (OSError, ValueError) as exc:
@@ -2683,6 +2688,50 @@ class MxcSessionManager:
         cleanup = self.revoke_scope(scope)
         if cleanup is not None:
             cleanup()
+
+    def parked_a2a_task_ids(self) -> set[str]:
+        """Task ids whose A2A Task workspace is parked (see ``park_scope``)."""
+        with self._lock:
+            return {
+                scope.scope_id
+                for scope in self._dormant_web_scopes.values()
+                if scope.scope_kind == "a2a-task"
+            }
+
+    def park_scope(self, scope: TrustedSandboxScope) -> None:
+        """Fence an A2A Task scope but keep its workspace for the next turn.
+
+        A task that asked its requester for input ends its turn; the
+        answer resumes the same task (same scope) in a later turn, which
+        must find the files the earlier turn made. The worker stops and
+        the workspace is parked like an idle Web Room's: the next
+        checkout of the scope resumes it, and ``close_scope`` (the turn
+        that finishes the task, or a cancellation) deletes it. Parked
+        workspaces do not survive a server restart.
+        """
+        if scope.scope_kind != "a2a-task":
+            self.close_scope(scope)
+            return
+        key = _scope_key(scope)
+        with self._lock:
+            self._active_a2a_scopes.discard(scope)
+            session = self._sessions.pop(key, None)
+            self._session_last_used.pop(key, None)
+            revoke = getattr(session, "revoke", None)
+            if callable(revoke):
+                revoke()
+        if session is None:
+            # No tool ran this turn: a workspace parked by an earlier
+            # turn of the task (if any) stays parked.
+            return
+        try:
+            session.close(preserve_workspace=True)
+        except TypeError:
+            session.close()
+            return
+        if getattr(session, "_workspace_preserved", False):
+            with self._lock:
+                self._dormant_web_scopes[key] = scope
 
     def close_all(self) -> None:
         with self._lock:
