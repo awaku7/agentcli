@@ -516,3 +516,30 @@ def test_prompt_lists_statuses_and_self_assignment_as_a_decision():
     system = _generation_messages(window, None, locale="en")[0]["content"]
     assert "active, tentative, superseded or reverted" in system
     assert "A person saying who will do something" in system
+
+
+def test_an_object_wrapped_in_prose_is_read_without_repair(tmp_path):
+    with SessionStore(tmp_path / "s.sqlite3") as store:
+        session_id, ref, text = _seed(store)
+        reply = (
+            "Here is the delta:\n```json\n"
+            + _response(ref, basis="estimated")
+            + "\n```\nLet me know if you need more."
+        )
+
+        outcome, calls = _attempt_once(store, session_id, text, reply)
+
+        assert outcome.status == "applied"
+        assert len(calls) == 1
+
+
+def test_broken_json_error_says_where_it_broke(tmp_path):
+    with SessionStore(tmp_path / "s.sqlite3") as store:
+        session_id, ref, text = _seed(store)
+        broken = _response(ref, basis="estimated").replace('"shared_facts": [', "", 1)
+
+        _outcome, calls = _attempt_once(store, session_id, text, broken)
+
+        error = calls[1][1]["content"].split("Validation error: ")[1]
+        assert error.startswith("StructuredCompactionError: invalid_json: ")
+        assert " at char " in error.splitlines()[0]

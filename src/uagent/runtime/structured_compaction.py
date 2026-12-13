@@ -371,7 +371,22 @@ def _parse_json_object(response: str) -> dict[str, Any]:
     try:
         value = json.loads(text)
     except (TypeError, ValueError) as exc:
-        raise StructuredCompactionError("invalid_json") from exc
+        # A model may wrap the object in a sentence or fence it in the
+        # middle of its reply; the object itself is still validated below.
+        start, end = text.find("{"), text.rfind("}")
+        value = None
+        if 0 <= start < end and (start > 0 or end < len(text) - 1):
+            try:
+                value = json.loads(text[start : end + 1])
+            except ValueError:
+                value = None
+        if value is None:
+            # Where and how it broke (no reply text): the repair round and
+            # the compaction matrix both see this.
+            where = ""
+            if isinstance(exc, json.JSONDecodeError):
+                where = f": {exc.msg} at char {exc.pos} of {len(text)}"
+            raise StructuredCompactionError("invalid_json" + where) from exc
     if not isinstance(value, dict):
         raise StructuredCompactionError("response_not_object")
     extra = set(value) - _SEMANTIC_FIELDS
