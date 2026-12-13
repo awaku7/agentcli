@@ -2,6 +2,12 @@
 
 ### 追加
 
+### 変更
+
+## [0.8.17] - 2026-12-13
+
+### 追加
+
 - 添付：PDF を Claude にそのまま `document` ブロックで渡せるようにしました（AG-UI・Web UI・GUI）。llmcapa がそのモデルのファイル入力を対応と答え、ファイルが24 MiB・100ページ以内で、`--attachment-native` が `auto` のときに限ります。それ以外は、これまでどおりパスで渡します。
 - 添付：PDF を Gemini API のモデルにそのままインラインで渡せるようにしました（generateContent と Interactions API。AG-UI・Web UI・GUI）。llmcapa がそのモデルのファイル入力を対応と答え、ファイルが32 MiB・1000ページ以内で、`--attachment-native` が `auto` のときに限ります。会話全体では、新しい PDF から合計1000ページまで送ります。Vertex AI には、これまでどおりパスで渡します。
 - 添付：PDF を OpenAI のモデルにそのまま渡せるようにしました（Chat Completions の `file` パート、または Responses API の `input_file`。AG-UI・Web UI・GUI）。llmcapa がそのモデルのファイル入力を対応と答え、ファイルが32 MiB 以内でページ数を数えられ、`--attachment-native` が `auto` のときに限ります。会話全体では、新しい PDF から合計 45 MiB まで送ります。Azure OpenAI には、これまでどおりパスで渡します。
