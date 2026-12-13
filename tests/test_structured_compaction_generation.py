@@ -1192,3 +1192,71 @@ def test_deterministic_fallback_is_used_when_both_llm_paths_fail(monkeypatch, tm
         )
         assert store.list_messages(session.session_id) == messages[1:]
         assert store.get_agent_state(session.session_id) is None
+
+
+@pytest.mark.parametrize("use_responses_api", [False, True])
+def test_structured_generation_gets_a_larger_output_budget(
+    monkeypatch, tmp_path, use_responses_api
+):
+    # The structured JSON record (and its repair) needs far more than the
+    # legacy summary's 2048 tokens; on reasoning models the budget also
+    # pays for reasoning, and 2048 cut every OpenAI record off.
+    monkeypatch.setattr(
+        "uagent.llmcapa_util.get_max_output_tokens", lambda *_a, **_k: None
+    )
+    replies = iter(["not-json", "still-not-json", "LEGACY_SUMMARY"])
+    budgets: list[int] = []
+
+    def chat_create(**kwargs):
+        budgets.append(kwargs.get("max_completion_tokens") or kwargs["max_tokens"])
+        message = SimpleNamespace(content=next(replies))
+        return SimpleNamespace(choices=[SimpleNamespace(message=message)])
+
+    def responses_create(**kwargs):
+        budgets.append(kwargs["max_output_tokens"])
+        part = SimpleNamespace(type="output_text", text=next(replies))
+        item = SimpleNamespace(type="message", status="completed", content=[part])
+        return SimpleNamespace(output=[item], status="completed")
+
+    client = SimpleNamespace(
+        chat=SimpleNamespace(completions=SimpleNamespace(create=chat_create)),
+        responses=SimpleNamespace(create=responses_create),
+    )
+    messages = [{"role": "system", "content": "SYSTEM_PROMPT"}]
+    messages.extend(
+        {"role": "user" if i % 2 == 0 else "assistant", "content": f"m-{i}"}
+        for i in range(12)
+    )
+
+    with SessionStore(tmp_path / "budget.sqlite3") as store:
+        session = store.create_session(project="structured", entry_point="test")
+        for message in messages[1:]:
+            store.append_message(
+                session.session_id,
+                message["role"],
+                message["content"],
+                payload=message,
+            )
+        monkeypatch.setattr(core, "session_store", store, raising=False)
+        monkeypatch.setattr(
+            core, "_session_store_active_id", session.session_id, raising=False
+        )
+        monkeypatch.setattr(core, "session_id", session.session_id, raising=False)
+
+        history.compress_history_with_llm(
+            client=client,
+            depname="gpt-test",
+            messages=messages,
+            keep_last=4,
+            emit_log=False,
+            use_responses_api=use_responses_api,
+            structured_compaction=True,
+            return_outcome=True,
+        )
+
+    # Structured generation and its repair, then the legacy summary.
+    assert budgets == [
+        history._STRUCTURED_SUMMARY_MAX_OUTPUT_TOKENS,
+        history._STRUCTURED_SUMMARY_MAX_OUTPUT_TOKENS,
+        history._SUMMARY_MAX_OUTPUT_TOKENS,
+    ]
