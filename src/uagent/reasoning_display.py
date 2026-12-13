@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import contextlib
+import contextvars
 import re
 import sys
 import unicodedata
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Iterator, Optional
 
 from .env_utils import env_get
 from .util_tools import get_display_reasoning
@@ -64,6 +66,23 @@ def _reasoning_ansi_enabled(core: Any = None) -> bool:
     return not sys.platform.startswith("win") or _WINDOWS_VT_ENABLED
 
 
+# Set while a background model call runs (history compaction): its
+# reasoning is not part of the conversation and is not shown anywhere.
+_REASONING_HIDDEN: contextvars.ContextVar[bool] = contextvars.ContextVar(
+    "uagent_reasoning_hidden", default=False
+)
+
+
+@contextlib.contextmanager
+def reasoning_hidden() -> Iterator[None]:
+    """Hide reasoning from every display while the block runs."""
+    token = _REASONING_HIDDEN.set(True)
+    try:
+        yield
+    finally:
+        _REASONING_HIDDEN.reset(token)
+
+
 def show_reasoning(
     text: str,
     *,
@@ -72,7 +91,7 @@ def show_reasoning(
     print_fn: Optional[Callable[[str], None]] = None,
     core: Any = None,
 ) -> None:
-    if not text:
+    if not text or _REASONING_HIDDEN.get():
         return
     # Sarashina's Chat Completions ``reasoning`` value is encrypted Base64
     # state, not readable chain-of-thought. Keep it available to the

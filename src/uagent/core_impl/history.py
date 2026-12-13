@@ -969,6 +969,18 @@ def _compress_history_with_llm_impl(
         summary_messages: list[dict[str, Any]],
         max_output_tokens: int = _SUMMARY_MAX_OUTPUT_TOKENS,
     ) -> tuple[str | None, Exception | None]:
+        # Compaction is background work: the summarizer's reasoning is not
+        # shown on any provider (Gemini's thoughts used to appear, while the
+        # OpenAI-compatible paths never request them).
+        from ..reasoning_display import reasoning_hidden
+
+        with reasoning_hidden():
+            return _summarize_with_llm_call(summary_messages, max_output_tokens)
+
+    def _summarize_with_llm_call(
+        summary_messages: list[dict[str, Any]],
+        max_output_tokens: int,
+    ) -> tuple[str | None, Exception | None]:
         nonlocal client
         summary_content = ""
         attempt_429 = 0
