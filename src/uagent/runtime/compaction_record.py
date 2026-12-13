@@ -90,7 +90,9 @@ def _text(value: Any, name: str, *, optional: bool = False) -> str | None:
 
 def _choice(value: Any, name: str, choices: set[str]) -> str:
     if not isinstance(value, str) or value not in choices:
-        raise CompactionValidationError(f"invalid {name}")
+        # The allowed values go into the message: a repair round sees it.
+        allowed = ", ".join(sorted(choices))
+        raise CompactionValidationError(f"invalid {name} (use one of: {allowed})")
     return value
 
 

@@ -230,7 +230,10 @@ def _generation_messages(
         "source_refs}; each decision is {decision_id, decision, rationale?, status?, "
         "supersedes?, revisit_when?, caveats?, quote?, source_refs}; each "
         "constraint is {constraint_id, constraint, status?, supersedes?, "
-        "revisit_when?, caveats?, source_refs}; each fact is {fact_id, fact, basis, "
+        "revisit_when?, caveats?, source_refs}; a decision status is one of "
+        "active, tentative, superseded or reverted, and a constraint status one "
+        "of active, tentative, superseded or revoked (omit status for active; "
+        "a conditional decision is active, its condition goes in revisit_when); each fact is {fact_id, fact, basis, "
         "as_of?, caveats?, is_example?, source_refs}; each rejected option is "
         "{option_id, option, reason?, source_refs}; a quote is {text, speaker?, "
         "addressee?, source_refs}. "
@@ -256,7 +259,11 @@ def _generation_messages(
         "done. Only decisions take a quote: when a person states a decision in "
         "their own words, add quote with the exact words (keep scope words such "
         "as 'this time' or 'for now'), who said it (speaker) and to whom "
-        "(addressee), for example user or assistant. Constraints, facts and "
+        "(addressee), for example user or assistant. A person saying who will "
+        "do something ('I will do X myself this time; do not do it') is a "
+        "decision: record it as a decision with its quote, and add a constraint "
+        "only in addition, for the limit it puts on the assistant. "
+        "Constraints, facts and "
         "observations never take a quote; for a limit recorded as a constraint, "
         "keep its scope words in the constraint text or its caveats. "
         "Set is_example true on a fact that was given only "
@@ -364,7 +371,22 @@ def _parse_json_object(response: str) -> dict[str, Any]:
     try:
         value = json.loads(text)
     except (TypeError, ValueError) as exc:
-        raise StructuredCompactionError("invalid_json") from exc
+        # A model may wrap the object in a sentence or fence it in the
+        # middle of its reply; the object itself is still validated below.
+        start, end = text.find("{"), text.rfind("}")
+        value = None
+        if 0 <= start < end and (start > 0 or end < len(text) - 1):
+            try:
+                value = json.loads(text[start : end + 1])
+            except ValueError:
+                value = None
+        if value is None:
+            # Where and how it broke (no reply text): the repair round and
+            # the compaction matrix both see this.
+            where = ""
+            if isinstance(exc, json.JSONDecodeError):
+                where = f": {exc.msg} at char {exc.pos} of {len(text)}"
+            raise StructuredCompactionError("invalid_json" + where) from exc
     if not isinstance(value, dict):
         raise StructuredCompactionError("response_not_object")
     extra = set(value) - _SEMANTIC_FIELDS
@@ -481,6 +503,17 @@ def _normalize_model_ids(
                         raise StructuredCompactionError(
                             "unknown_lifecycle_supersession"
                         )
+                    if item.get("status") is None:
+                        # null means "not given": the default (active).
+                        item.pop("status", None)
+                    quote = item.get("quote") if key == "decisions" else None
+                    if key == "decisions" and quote is None:
+                        item.pop("quote", None)
+                    elif isinstance(quote, dict) and not quote.get("source_refs"):
+                        # The quote comes from the decision's own sources.
+                        quote["source_refs"] = json.loads(
+                            json.dumps(item.get("source_refs") or [])
+                        )
                     id_key = {
                         "decisions": "decision_id",
                         "constraints": "constraint_id",
@@ -500,6 +533,8 @@ def _normalize_model_ids(
                     raise StructuredCompactionError(
                         "unknown_shared_constraint_supersession"
                     )
+                if field == "shared_constraints" and item.get("status") is None:
+                    item.pop("status", None)
                 key = "constraint_id" if field == "shared_constraints" else "fact_id"
                 kind = "constraint" if field == "shared_constraints" else "fact"
                 item[key] = stable_id(kind)
