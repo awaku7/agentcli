@@ -50,10 +50,23 @@ local OpenAI-compatible stub that answers instantly is enough.
 
 ## Results so far
 
-Tracked in awaku7/agent-requests #1, #4 and #5. With the fixes up to #704,
-`must` had 60 passed and 5 failed, and `should` had 6 passed and 0 failed.
-The 5 failures were the scripted scenarios DM-ART-001 (4) and DM-MSG-001,
-which `--tck-scenarios` addresses: with it (agent-requests #6), `must` had
-65 passed and 0 failed. Tests that need an input-required task (multi-stream,
-history length, cancel, multi-turn, subscribe lifecycle) were skipped until
-the input-required state was added.
+HTTP+JSON binding, TCK 5e6f37c, tracked in awaku7/agent-requests #1 and
+#4–#7:
+
+| Run | uag | `must` passed / failed | `should` passed / failed | `may` passed / failed |
+|---|---|---|---|---|
+| #1 | before the conformance fixes | 44 / 20 | 1 / 5 | — |
+| #5 | fixes up to #704 | 60 / 5 | 6 / 0 | — |
+| #6 | #706, `--tck-scenarios` | 65 / 0 | 6 / 0 | 2 / 0 |
+| #7 | #707 (input-required) | 72 / 0 | 10 / 0 | 3 / 0 |
+
+- #5 → #6: the 5 failures were the scripted scenarios DM-ART-001 (4) and
+  DM-MSG-001, which need `--tck-scenarios`.
+- #6 → #7: 12 tests that need an input-required task were skipped before the
+  state existed: multi-stream, history length and content, cancel,
+  multi-turn and subscribe lifecycle. All of them now pass. #7 also checked
+  that an existing task database gains the `history` column at start-up.
+- The remaining skips are the tests for the gRPC and JSON-RPC transports,
+  which `uaga` does not serve.
+- `must` takes about 43 s, of which the three multi-stream tests take about
+  10 s each (the TCK's own stream wait).
