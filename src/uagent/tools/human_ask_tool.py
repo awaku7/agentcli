@@ -253,6 +253,58 @@ def _run_tool_unserialized(args: dict[str, Any]) -> str:
                 status="cancelled" if cancelled else None,
             )
 
+    # A2A task turn: the requester (the A2A client) answers, not a
+    # local user. Record the question and end the turn; the task goes
+    # to the input-required state and the client's next message on it
+    # comes back as the answer. Tool confirmations keep their own path.
+    from ..runtime.input_request import InputRequest, current_slot
+
+    slot = current_slot()
+    is_confirmation = "_confirmation_args" in args or bool(
+        args.get("confirmation", False)
+    )
+    if slot is not None and not is_confirmation:
+        if is_password:
+            # The answer would travel and be stored as an ordinary
+            # message, so secrets are not requested this way.
+            return _envelope(
+                {
+                    "tool": "human_ask",
+                    "message": message,
+                    "user_reply": "",
+                    "display_reply": _(
+                        "a2a.password_denied",
+                        default=(
+                            "Secrets cannot be requested from the A2A requester: "
+                            "the answer would be stored as an ordinary message. "
+                            "Continue without it, or explain what is needed."
+                        ),
+                    ),
+                    "cancelled": True,
+                },
+                False,
+                status="denied",
+            )
+        slot.offer(InputRequest(message=str(message), choices=tuple(choices)))
+        return _envelope(
+            {
+                "tool": "human_ask",
+                "message": message,
+                "choices": choices,
+                "user_reply": "",
+                "display_reply": _(
+                    "a2a.input_required",
+                    default=(
+                        "The question was sent to the requester. This turn ends "
+                        "now; their answer will arrive as the next user message."
+                    ),
+                ),
+                "cancelled": False,
+                "input_required": True,
+            },
+            True,
+        )
+
     def _error_result(error_message: str) -> str:
         """Envelope when the host did not initialize human_ask callbacks."""
         return _envelope(

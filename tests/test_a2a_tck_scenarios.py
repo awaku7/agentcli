@@ -34,14 +34,13 @@ def test_longest_prefix_wins(message_id, prefix):
         None,
         "",
         "msg-1",
-        "tck-input-required-1",
         "tck-reject-task-1",
         "x-tck-artifact-text",
     ],
 )
 def test_unscripted_messages_do_not_match(message_id):
-    # input-required and reject need task states this server lacks; they
-    # run normally even in TCK mode.
+    # reject needs a task state this server lacks; it runs normally even
+    # in TCK mode.
     assert tck_scenarios.match(message_id) is None
 
 
@@ -76,3 +75,11 @@ def test_outputs_are_copies():
     first[0]["data"]["key"] = "changed"
     again = tck_scenarios.output_parts(tck_scenarios.match("tck-artifact-data"))
     assert again[0]["data"] == {"key": "value", "count": 42}
+
+
+def test_input_required_scenario_asks_and_has_no_output():
+    scenario = tck_scenarios.match("tck-input-required-1")
+    assert scenario.prefix == "tck-input-required"
+    assert scenario.input_required is True
+    assert scenario.question
+    assert tck_scenarios.output_parts(scenario) == []

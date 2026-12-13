@@ -8,6 +8,8 @@ from pathlib import Path
 
 from typing import Any
 
+from ..runtime.input_request import current_slot as _current_input_slot
+from ..runtime.input_request import input_requested as _input_requested
 from ..env_utils import env_get
 from ..i18n import _
 from ..runtime.turn_context_runtime import (
@@ -682,7 +684,12 @@ def run_once_uag(
                 )
 
             _run_turn()
-            if run_scope is not None and run_scope.output_schema is not None:
+            if _input_requested():
+                # The turn asked the requester a question: it ends as
+                # it is, without the structured-output pass or Stop
+                # continuations (they run once the task completes).
+                pass
+            elif run_scope is not None and run_scope.output_schema is not None:
                 _apply_structured_output(
                     run_scope,
                     messages,
@@ -690,13 +697,17 @@ def run_once_uag(
                     _run_turn,
                     log_message=core.log_message,
                 )
-            _stop_error = _apply_stop_continuations(
-                run_scope,
-                messages,
-                start_idx,
-                _run_turn,
-                consult=_consult_hook,
-                log_message=core.log_message,
+            _stop_error = (
+                None
+                if _input_requested()
+                else _apply_stop_continuations(
+                    run_scope,
+                    messages,
+                    start_idx,
+                    _run_turn,
+                    consult=_consult_hook,
+                    log_message=core.log_message,
+                )
             )
             if _stop_error is not None:
                 return (
@@ -778,6 +789,10 @@ def run_once_uag(
                 )
         return attachments
 
+    request_slot = _current_input_slot()
+    if request_slot is not None and request_slot.request is not None:
+        return _input_request_message(messages[start_idx:], request_slot.request), None
+
     # Find last assistant message produced by this turn only: replayed
     # history sits before start_idx, and a turn that fails before
     # producing a reply must report that instead of returning an
@@ -810,6 +825,72 @@ def run_once_uag(
             )
 
     return last_assistant, None
+
+
+# Bounds of the work summary replayed when an input-required task resumes.
+_REPLAY_ITEM_CHARS = 1500
+_REPLAY_TOTAL_CHARS = 8000
+
+
+def _input_request_message(
+    turn_messages: list[dict[str, Any]], request: Any
+) -> dict[str, Any]:
+    """The agent message of a turn that ended by asking the requester.
+
+    ``content`` is the question the requester sees. ``input_required``
+    marks the result for the server, and ``replay`` is the text the
+    model gets back as its own turn when the task resumes: what it said
+    and which tools it ran (with excerpts of their results) before it
+    asked, so the work is not redone, then the question.
+    """
+    question = str(request.message)
+    if request.choices:
+        question += "\n" + "\n".join(
+            f"{i}. {choice}" for i, choice in enumerate(request.choices, 1)
+        )
+
+    def _clip(text: str, limit: int) -> str:
+        text = text.strip()
+        return text if len(text) <= limit else text[:limit] + " …(truncated)"
+
+    lines: list[str] = []
+    for msg in turn_messages:
+        if not isinstance(msg, dict):
+            continue
+        role = msg.get("role")
+        if role == "assistant":
+            content = msg.get("content")
+            if isinstance(content, str) and content.strip():
+                lines.append("Said: " + _clip(content, _REPLAY_ITEM_CHARS))
+            for call in msg.get("tool_calls") or []:
+                fn = (call or {}).get("function") or {}
+                name = str(fn.get("name") or "")
+                if not name or name == "human_ask":
+                    continue
+                lines.append(
+                    f"Called {name}: " + _clip(str(fn.get("arguments") or ""), 300)
+                )
+        elif role == "tool":
+            name = str(msg.get("name") or "tool")
+            if name == "human_ask":
+                continue
+            content = msg.get("content")
+            if isinstance(content, str) and content.strip():
+                lines.append(f"Result of {name}: " + _clip(content, _REPLAY_ITEM_CHARS))
+    work = "\n".join(lines)
+    if len(work) > _REPLAY_TOTAL_CHARS:
+        work = "…(earlier steps omitted)\n" + work[-_REPLAY_TOTAL_CHARS:]
+    replay = (
+        ("Before asking, I did the following:\n" + work + "\n\n" if work else "")
+        + "I asked the requester:\n"
+        + question
+    )
+    return {
+        "role": "assistant",
+        "content": question,
+        "input_required": True,
+        "replay": replay,
+    }
 
 
 def _mark_current_lifecycle_failed_if_error(

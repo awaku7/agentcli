@@ -81,6 +81,9 @@ class RemoteAgentRuntime:
                 "TASK_STATE_FAILED",
                 "TASK_STATE_CANCELED",
                 "TASK_STATE_REJECTED",
+                # Interrupted: the task waits for this client.
+                "TASK_STATE_INPUT_REQUIRED",
+                "TASK_STATE_AUTH_REQUIRED",
             }:
                 return task
             if time.monotonic() >= deadline:

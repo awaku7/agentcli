@@ -163,7 +163,9 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             record_profile_outcome(resolved_name, ok=False, kind="task_cancelled")
         else:
             record_profile_outcome(resolved_name, ok=True, kind="ok")
-        return _json_ok(task=final_task)
+        from .a2a_send_tool import _task_result
+
+        return _task_result(final_task)
 
     except Exception as e:
         try:

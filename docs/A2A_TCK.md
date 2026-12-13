@@ -17,8 +17,10 @@ tests fail unless the server runs with `--tck-scenarios`.
 With the flag, messages whose `messageId` starts with a scripted prefix are
 answered from the script without calling the model; all other messages run
 normally. The prefixes are listed in `src/uagent/a2a/tck_scenarios.py`.
-`tck-input-required` and `tck-reject-task` are not scripted, because the
-server has no input-required or rejected task state; those messages run
+`tck-input-required` leaves the task waiting for input, as a model's
+`human_ask` does; a later message on the task follows its own prefix
+(`tck-complete-task` completes it). `tck-reject-task` is not scripted,
+because the server has no rejected task state; those messages run
 normally.
 
 **Never enable `--tck-scenarios` on a server used by real users**: anyone who
@@ -51,4 +53,7 @@ local OpenAI-compatible stub that answers instantly is enough.
 Tracked in awaku7/agent-requests #1, #4 and #5. With the fixes up to #704,
 `must` had 60 passed and 5 failed, and `should` had 6 passed and 0 failed.
 The 5 failures were the scripted scenarios DM-ART-001 (4) and DM-MSG-001,
-which `--tck-scenarios` addresses.
+which `--tck-scenarios` addresses: with it (agent-requests #6), `must` had
+65 passed and 0 failed. Tests that need an input-required task (multi-stream,
+history length, cancel, multi-turn, subscribe lifecycle) were skipped until
+the input-required state was added.

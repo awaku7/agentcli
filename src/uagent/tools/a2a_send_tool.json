@@ -19,7 +19,9 @@
     "param.new_context.description": "true の場合、前の会話を続けずに新しい会話を始めます。",
     "err.missing_message": "'message'がありません。",
     "err.exception": "例外",
-    "describe.action": "A2Aプロファイルにメッセージを送信します。"
+    "describe.action": "A2Aプロファイルにメッセージを送信します。",
+    "param.task_id.description": "入力待ちのタスクに答えるときに指定します。前の結果の input_required にある task_id を渡すと、message がその質問への答えになります。",
+    "msg.input_required": "相手のエージェントが質問しています: %(question)s\n答えるには a2a_send（task_id=%(task_id)s、message=<答え>）を使ってください。手元の情報で答えられない場合は、先に human_ask でユーザーに尋ねてください。"
   },
   "es": {
     "tool.description": "Envía un mensaje a un perfil de servidor A2A (a2a://name o nombre de perfil).",

@@ -102,7 +102,9 @@ from .errors import (
 from .versioning import negotiate_a2a_version
 from . import tck_scenarios
 from .models import (
+    REPLAY_KEY,
     ROLE_AGENT,
+    ROLE_USER,
     A2AMessage,
     ListTasksResponse,
     SendMessageRequest,
@@ -122,6 +124,7 @@ from .task_store import (
     _now_iso,
 )
 from ..runtime.execution import lifecycle_execution
+from ..runtime.input_request import InputRequestSlot, collect_input_request
 from ..runtime.lifecycle import InvalidLifecycleTransition
 from ..runtime.sub_agent_job_access import bind_a2a_job_runtime_context
 from ..runtime.sub_agent_jobs import (
@@ -745,34 +748,97 @@ def build_app(
                 card_identity = AgentIdentity(agent_uuid=str(uuid4()), boot_id=0)
         return card_identity.agent_uuid
 
-    def _validate_supplied_task_id(req: SendMessageRequest) -> None:
-        # A message carrying taskId addresses an existing task (A2A
-        # 1.0 task identifier semantics). This server always creates a
-        # new task per message and does not support continuing an
-        # existing one, so a supplied reference must be rejected
-        # explicitly instead of being silently overwritten with a new
-        # task ID: unknown references are TaskNotFound, known ones are
-        # an explicit unsupported-continuation error.
+    def _task_context_id(rec: TaskRecord) -> str:
+        stored = rec.input_message if isinstance(rec.input_message, dict) else {}
+        return str(stored.get("contextId") or "")
+
+    def _continuation_target(req: SendMessageRequest) -> TaskRecord | None:
+        """The task a message continues, or None for a new task.
+
+        A2A 1.0 §3.4: a message naming a taskId continues that task.
+        This server accepts it while the task waits for input
+        (input-required); the contextId, when absent, is the task's,
+        and a different one is rejected. A task that is still working
+        or already finished accepts no further message.
+        """
         supplied = (req.message.taskId or "").strip()
         if not supplied:
-            return
-        if store.get(supplied) is None:
+            return None
+        rec = store.get(supplied)
+        if rec is None:
             raise A2AHttpError(
                 status_code=404,
                 code="NOT_FOUND",
                 reason=TASK_NOT_FOUND,
                 message="Task not found",
             )
-        raise A2AHttpError(
-            status_code=400,
-            code="INVALID_ARGUMENT",
-            reason=UNSUPPORTED_OPERATION,
-            message=(
-                "message.taskId addresses an existing task, but task "
-                "continuation is not supported; send a new message "
-                "without taskId"
-            ),
+        task_context = _task_context_id(rec)
+        if req.message.contextId and req.message.contextId != task_context:
+            raise A2AHttpError(
+                status_code=400,
+                code="INVALID_ARGUMENT",
+                message="message.contextId does not match the task's contextId",
+                details={"taskId": supplied},
+            )
+        if rec.status in (
+            TaskStatus.SUCCEEDED.value,
+            TaskStatus.FAILED.value,
+            TaskStatus.CANCELLED.value,
+        ):
+            raise A2AHttpError(
+                status_code=400,
+                code="FAILED_PRECONDITION",
+                reason=UNSUPPORTED_OPERATION,
+                message=(
+                    "Task is in a terminal state and accepts no further "
+                    "messages; send a new message without taskId"
+                ),
+                details={"state": task_to_model(rec).status.state},
+            )
+        if rec.status != TaskStatus.INPUT_REQUIRED.value:
+            raise A2AHttpError(
+                status_code=400,
+                code="FAILED_PRECONDITION",
+                reason=UNSUPPORTED_OPERATION,
+                message=(
+                    "Task is still working; a message can continue it only "
+                    "while it waits for input"
+                ),
+                details={"state": task_to_model(rec).status.state},
+            )
+        if task_context:
+            req.message.contextId = task_context
+        return rec
+
+    def _resume_task(req: SendMessageRequest, target: TaskRecord) -> str:
+        """Put an input-required task back to work with ``req`` as the answer."""
+        task_id = target.id
+        req.message.taskId = task_id
+        if not req.message.messageId:
+            req.message.messageId = str(uuid4())
+        history = list(target.history or []) + [req.message.model_dump()]
+        resumed = store.transition(
+            task_id,
+            TaskStatus.INPUT_REQUIRED.value,
+            TaskStatus.IN_PROGRESS.value,
+            history=history,
         )
+        if resumed is None:
+            # Another message resumed it, or it was cancelled, first.
+            current = store.get(task_id)
+            raise A2AHttpError(
+                status_code=400,
+                code="FAILED_PRECONDITION",
+                reason=UNSUPPORTED_OPERATION,
+                message="Task no longer waits for input",
+                details={
+                    "state": (
+                        task_to_model(current).status.state if current else "unknown"
+                    )
+                },
+            )
+        log_event("a2a.task.resumed", task_id=task_id)
+        return task_id
 
     def _validate_part_media_types(req: SendMessageRequest) -> None:
         # A2A 1.0 §3.3.2: a part whose media type the agent does not
@@ -1010,6 +1076,9 @@ def build_app(
                 user_text = f"{user_text}\n\n{note}" if user_text else note
             if user_text:
                 history.append({"role": "user", "content": user_text})
+            # A task that asked for input carries its questions and
+            # the answers between the first input and the result.
+            history.extend(_task_exchanges(rec))
             agent = message_from_stored(
                 rec.output_message,
                 fallback_id=f"{rec.id}:output",
@@ -1018,6 +1087,38 @@ def build_app(
             if agent is not None and agent.text_content():
                 history.append({"role": "assistant", "content": agent.text_content()})
         return history
+
+    def _replay_text(stored: Any, *, fallback_id: str, role: str) -> str:
+        if isinstance(stored, dict) and role == ROLE_AGENT:
+            replay = stored.get(REPLAY_KEY)
+            if isinstance(replay, str) and replay:
+                return replay
+            stored = {k: v for k, v in stored.items() if k != REPLAY_KEY}
+        message = message_from_stored(
+            stored, fallback_id=fallback_id, default_role=role
+        )
+        return message.text_content() if message is not None else ""
+
+    def _task_exchanges(rec: TaskRecord) -> list[dict[str, Any]]:
+        """The in-task exchanges after the first input, as model messages."""
+        out: list[dict[str, Any]] = []
+        for index, stored in enumerate(rec.history or []):
+            role = (
+                ROLE_AGENT
+                if isinstance(stored, dict) and stored.get("role") == ROLE_AGENT
+                else ROLE_USER
+            )
+            text = _replay_text(
+                stored, fallback_id=f"{rec.id}:history:{index}", role=role
+            )
+            if text:
+                out.append(
+                    {
+                        "role": "assistant" if role == ROLE_AGENT else "user",
+                        "content": text,
+                    }
+                )
+        return out
 
     def _scenario_for(req: SendMessageRequest) -> tck_scenarios.Scenario | None:
         if not tck_scenarios_enabled:
@@ -1031,6 +1132,12 @@ def build_app(
         # working (and cancelable) for the resubscription scenario.
         if scenario.delay > 0:
             await asyncio.sleep(scenario.delay)
+        if scenario.input_required:
+            return {
+                "role": "assistant",
+                "content": scenario.question,
+                "input_required": True,
+            }, None
         parts = tck_scenarios.output_parts(scenario)
         if not parts:
             return None, None
@@ -1053,7 +1160,11 @@ def build_app(
         user_text: str,
         attachments: list[Any] | None = None,
         scenario: tck_scenarios.Scenario | None = None,
+        input_requests: bool = False,
     ) -> None:
+        # input_requests: an A2A message turn, whose human_ask questions
+        # go to the requester (input-required) instead of blocking. AG-UI
+        # runs answer human_ask through their own interrupt instead.
         runtime = store.runtime(task_id)
         manager = _get_job_manager()
         owner = _task_job_owner(task_id)
@@ -1098,6 +1209,19 @@ def build_app(
                             exclude_task_id=task_id,
                             attachments_out=thread_attachments,
                         )
+                        if rec is not None and rec.history:
+                            # A resumed task: its first input and the
+                            # exchanges before the answer being run now
+                            # (the last entry, passed as user_text).
+                            first = _replay_text(
+                                stored_input,
+                                fallback_id=f"{task_id}:input",
+                                role=ROLE_USER,
+                            )
+                            if first:
+                                history.append({"role": "user", "content": first})
+                            earlier = TaskRecord(id=task_id, history=rec.history[:-1])
+                            history.extend(_task_exchanges(earlier))
                         # Files attached on this thread (earlier turns
                         # and this one) are copied into this turn's
                         # isolated tool workspace by the engine.
@@ -1124,6 +1248,16 @@ def build_app(
                             run_kwargs["workspace_files"] = staged
                         if scenario is not None:
                             assistant_msg, err = await _scripted_output(scenario)
+                        elif input_requests:
+                            slot = InputRequestSlot()
+
+                            def _run_collecting(**kwargs: Any) -> Any:
+                                with collect_input_request(slot):
+                                    return run_once(**kwargs)
+
+                            assistant_msg, err = await asyncio.to_thread(
+                                ctx.run, _run_collecting, **run_kwargs
+                            )
                         else:
                             assistant_msg, err = await asyncio.to_thread(
                                 ctx.run, run_once, **run_kwargs
@@ -1173,6 +1307,32 @@ def build_app(
                     )
                     return
                 _lifecycle_transition(runtime, "complete")
+                if isinstance(assistant_msg, dict) and assistant_msg.get(
+                    "input_required"
+                ):
+                    # The turn asked the requester a question: the task
+                    # waits (input-required) with the question as its
+                    # status message; no turn stays open meanwhile.
+                    current = store.get(task_id)
+                    question = str(assistant_msg.get("content") or "")
+                    entry = {
+                        "messageId": str(uuid4()),
+                        "contextId": str(stored_input.get("contextId") or "") or None,
+                        "taskId": task_id,
+                        "role": ROLE_AGENT,
+                        "parts": [{"text": question}] if question else [],
+                        REPLAY_KEY: str(assistant_msg.get("replay") or question),
+                    }
+                    if entry["contextId"] is None:
+                        del entry["contextId"]
+                    store.transition(
+                        task_id,
+                        TaskStatus.IN_PROGRESS.value,
+                        TaskStatus.INPUT_REQUIRED.value,
+                        history=list(current.history if current else []) + [entry],
+                    )
+                    log_event("a2a.task.input_required", task_id=task_id)
+                    return
                 store.transition(
                     task_id,
                     TaskStatus.IN_PROGRESS.value,
@@ -1182,6 +1342,19 @@ def build_app(
         finally:
             reset_contextvar_locale(locale_token)
             reset_event_context(event_token)
+
+    def _create_task(req: SendMessageRequest, request: Request) -> str:
+        task_id = str(uuid4())
+        if not req.message.messageId:
+            req.message.messageId = str(uuid4())
+        req.message.taskId = task_id
+        store.create(TaskRecord(id=task_id, input_message=req.message.model_dump()))
+        log_event(
+            "a2a.task.created",
+            task_id=task_id,
+            locale=request.headers.get("accept-language", ""),
+        )
+        return task_id
 
     @app.post(
         "/message:send",
@@ -1195,7 +1368,7 @@ def build_app(
         request: Request,
         _auth: Any = Depends(require_bearer_auth),
     ) -> SendMessageResponse:
-        _validate_supplied_task_id(req)
+        target = _continuation_target(req)
         _validate_part_media_types(req)
         if not req.message.contextId:
             # The A2A contract leaves context creation to the server
@@ -1204,21 +1377,14 @@ def build_app(
             # with later messages.
             req.message.contextId = str(uuid4())
         scenario = _scenario_for(req)
-        if scenario is not None and scenario.message_only:
+        if scenario is not None and scenario.message_only and target is None:
             # A direct Message answer creates no task (A2A §3.1.1).
             return SendMessageResponse(message=_scripted_message(req, scenario))
         user_text = req.message.text_content()
-        task_id = str(uuid4())
-        if not req.message.messageId:
-            req.message.messageId = str(uuid4())
-        req.message.taskId = task_id
-        rec = TaskRecord(id=task_id, input_message=req.message.model_dump())
-        store.create(rec)
-        log_event(
-            "a2a.task.created",
-            task_id=task_id,
-            locale=request.headers.get("accept-language", ""),
-        )
+        if target is not None:
+            task_id = _resume_task(req, target)
+        else:
+            task_id = _create_task(req, request)
 
         runtime = TaskRuntime(
             cancel_event=asyncio.Event(),
@@ -1229,10 +1395,14 @@ def build_app(
         )
         store.register_runtime(task_id, runtime)
 
-        # Execute synchronously unless returnImmediately is set.
+        # Execute synchronously unless returnImmediately is set. A
+        # blocking send returns at completion or when the task stops
+        # to ask for input (A2A §3.2.2).
         if req.return_immediately():
             runtime.asyncio_task = asyncio.create_task(
-                _execute_task(task_id, user_text, scenario=scenario)
+                _execute_task(
+                    task_id, user_text, scenario=scenario, input_requests=True
+                )
             )
             return SendMessageResponse(
                 task=task_to_model(
@@ -1240,7 +1410,7 @@ def build_app(
                 )
             )  # type: ignore[arg-type]
 
-        await _execute_task(task_id, user_text, scenario=scenario)
+        await _execute_task(task_id, user_text, scenario=scenario, input_requests=True)
         r = store.get(task_id)
         if not r:
             raise A2AHttpError(status_code=500, code="INTERNAL", message="Task missing")
@@ -1256,12 +1426,12 @@ def build_app(
     ):
         # SSE stream of StreamResponse objects (task / statusUpdate /
         # artifactUpdate).
-        _validate_supplied_task_id(req)
+        target = _continuation_target(req)
         _validate_part_media_types(req)
         if not req.message.contextId:
             req.message.contextId = str(uuid4())
         scenario = _scenario_for(req)
-        if scenario is not None and scenario.message_only:
+        if scenario is not None and scenario.message_only and target is None:
             message = _scripted_message(req, scenario)
 
             async def message_only() -> AsyncIterator[bytes]:
@@ -1273,12 +1443,11 @@ def build_app(
 
             return StreamingResponse(message_only(), media_type="text/event-stream")
         user_text = req.message.text_content()
-        task_id = str(uuid4())
-        if not req.message.messageId:
-            req.message.messageId = str(uuid4())
-        req.message.taskId = task_id
-        rec = TaskRecord(id=task_id, input_message=req.message.model_dump())
-        store.create(rec)
+        if target is not None:
+            task_id = _resume_task(req, target)
+        else:
+            task_id = _create_task(req, request)
+        rec = store.get(task_id)
         runtime = TaskRuntime(
             cancel_event=asyncio.Event(),
             locale=(
@@ -1288,7 +1457,7 @@ def build_app(
         )
         store.register_runtime(task_id, runtime)
         runtime.asyncio_task = asyncio.create_task(
-            _execute_task(task_id, user_text, scenario=scenario)
+            _execute_task(task_id, user_text, scenario=scenario, input_requests=True)
         )
 
         async def gen() -> AsyncIterator[bytes]:
@@ -1816,6 +1985,14 @@ def build_app(
             )
 
         runtime = store.runtime(task_id)
+        # A task waiting for input runs no turn: it is cancelled
+        # directly. (If its answer just resumed it, the transition
+        # below cancels the running turn instead.)
+        store.transition(
+            task_id,
+            TaskStatus.INPUT_REQUIRED.value,
+            TaskStatus.CANCELLED.value,
+        )
         requested = store.transition(
             task_id,
             TaskStatus.IN_PROGRESS.value,
@@ -3036,6 +3213,14 @@ def build_app(
                         output_message["taskId"] = new_id
                     if "messageId" in output_message:
                         output_message["messageId"] = str(uuid4())
+                # In-task exchanges of a turn that asked for input go
+                # with it, renamed into the copy like its messages.
+                history = copy.deepcopy(rec.history or [])
+                for exchanged in history:
+                    if isinstance(exchanged, dict):
+                        exchanged["contextId"] = new_thread_id
+                        exchanged["taskId"] = new_id
+                        exchanged["messageId"] = str(uuid4())
                 copies.append(
                     TaskRecord(
                         id=new_id,
@@ -3044,6 +3229,7 @@ def build_app(
                         status=TaskStatus.SUCCEEDED.value,
                         input_message=input_message,
                         output_message=output_message,
+                        history=history,
                         error=None,
                         checkpoint=None,
                     )

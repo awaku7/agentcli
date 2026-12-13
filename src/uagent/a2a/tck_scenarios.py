@@ -13,9 +13,11 @@ the model; every other message runs normally. The mode is off by default
 and must never be enabled on a server that serves real users: anyone who
 can send a message could then make it return the scripted payloads.
 
-Scenarios that need task states this server does not have
-(``tck-input-required`` and ``tck-reject-task``) are not scripted; those
-messages run normally.
+``tck-input-required`` leaves the task waiting for input (the state a
+model's ``human_ask`` puts an A2A task in); a later message on the task
+continues it, by its own prefix (``tck-complete-task`` completes it).
+``tck-reject-task`` is not scripted: this server has no rejected state,
+so those messages run normally.
 """
 
 from __future__ import annotations
@@ -37,7 +39,8 @@ class Scenario:
     ``parts`` become the agent's output (published as the task's artifact).
     ``chunks`` splits that artifact into streamed chunks. ``message_only``
     answers with a Message and creates no task. ``delay`` keeps the task
-    working that long before it completes.
+    working that long before it completes. ``input_required`` ends the
+    turn with ``question`` and leaves the task waiting for input.
     """
 
     prefix: str
@@ -45,6 +48,8 @@ class Scenario:
     chunks: tuple[tuple[dict[str, Any], ...], ...] = ()
     message_only: bool = False
     delay: float = 0.0
+    input_required: bool = False
+    question: str = ""
 
 
 def _text(value: str) -> dict[str, Any]:
@@ -86,6 +91,11 @@ SCENARIOS: tuple[Scenario, ...] = (
         message_only=True,
     ),
     Scenario("tck-complete-task", parts=(_text("Hello from TCK"),)),
+    Scenario(
+        "tck-input-required",
+        input_required=True,
+        question="Input required by the TCK scenario",
+    ),
 )
 
 
