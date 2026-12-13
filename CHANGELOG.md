@@ -48,7 +48,7 @@
 
 ### Changed
 
-- Raise the minimum `llmcapa` version to the latest published release, `0.6.16`, and align the startup version check.
+- Raise the minimum `llmcapa` version to `0.6.18`, and align the startup version check. 0.6.18 corrects the file-input data, so PDFs now go natively to the OpenAI models that accept them (gpt-5.2, gpt-5.4) and to Gemini 2.5 Flash.
 - Server-side compaction support is decided by llmcapa's `server_compaction_forms` per model when llmcapa knows the model: on-demand compaction for Claude, threshold compaction for OpenAI/Azure Responses. Models llmcapa has no compaction data for keep the previous rules (Claude's model-name rule; on for OpenAI/Azure). llmcapa can switch compaction off for a model, but never on for a provider whose transport does not support it.
 - Session store: server compaction state is kept per provider in `server_compaction_states`; existing Claude rows are moved from `claude_compaction_states` on open.
 - AG-UI: a fork's records take the fork time as `updated_at` (`created_at` stays the source turn's), so a new fork counts as recent activity for retention and sorts first in the session list.
