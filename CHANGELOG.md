@@ -4,6 +4,12 @@
 
 ### Changed
 
+## [0.8.18] - 2026-12-13
+
+### Fixed
+
+- OpenAI Responses: forward every user message added since the previous response, rather than only the latest, so multi-message turns (including skill instructions and their run prompt) are preserved. Add regression coverage for full-history sanitization.
+
 ## [0.8.17] - 2026-12-13
 
 ### Added
