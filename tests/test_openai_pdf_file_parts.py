@@ -108,3 +108,81 @@ def test_the_responses_request_carries_an_input_file():
             "file_data": DATA_URL,
         }
         assert user["content"][1] == {"type": "input_text", "text": "Summarize"}
+
+
+# --- Office and other documents: Responses API only ------------------------
+
+DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+DOCX_URL = f"data:{DOCX};base64,UEsDBA=="
+
+
+def _docx(name="r.docx", **extra):
+    return dict(
+        {"type": "file", "mime": DOCX, "name": name, "data_url": DOCX_URL}, **extra
+    )
+
+
+def _project_on(messages, *, responses):
+    return project_messages_for_provider(
+        messages, provider="openai", model="m", use_responses_api=responses
+    )
+
+
+def test_a_routed_document_becomes_a_file_part_on_the_responses_api():
+    messages = [{"role": "user", "content": "Read", "attachments": [_docx(), _pdf()]}]
+
+    (user,) = _project_on(messages, responses=True)
+
+    assert [part["file"]["filename"] for part in user["content"][:2]] == [
+        "r.docx",
+        "r.pdf",
+    ]
+    assert "attachments" not in user
+
+    _instructions, items, _tools = build_responses_request(
+        [user],
+        send_tools_this_round=False,
+        provider="openai",
+        tool_specs=[],
+        previous_response_id=None,
+        core=None,
+        model_name="m",
+    )
+    (sent,) = [item for item in items if item.get("role") == "user"]
+    assert sent["content"][0] == {
+        "type": "input_file",
+        "filename": "r.docx",
+        "file_data": DOCX_URL,
+    }
+
+
+def test_chat_completions_sends_only_the_pdf():
+    # The path of the document is in the text; Chat Completions file
+    # parts take PDFs alone, so the document is not sent.
+    for responses in (False, None):
+        messages = [
+            {"role": "user", "content": "Read", "attachments": [_docx(), _pdf()]}
+        ]
+
+        (user,) = _project_on(messages, responses=responses)
+
+        assert [part["type"] for part in user["content"]] == ["file", "text"]
+        assert user["content"][0]["file"]["filename"] == "r.pdf"
+        assert "attachments" not in user
+
+
+def test_documents_share_the_size_budget_on_the_responses_api(monkeypatch):
+    from uagent.runtime import provider_context
+
+    # The docx decodes to 4 bytes and the PDF to 6; the budget fits 6.
+    monkeypatch.setattr(provider_context, "_FILE_PART_BYTE_BUDGET", 6)
+    messages = [
+        {"role": "user", "content": "a", "attachments": [_pdf("old.pdf")]},
+        {"role": "assistant", "content": "ok"},
+        {"role": "user", "content": "b", "attachments": [_docx("new.docx")]},
+    ]
+
+    old, _assistant, new = _project_on(messages, responses=True)
+
+    assert old == {"role": "user", "content": "a"}
+    assert new["content"][0]["file"]["filename"] == "new.docx"

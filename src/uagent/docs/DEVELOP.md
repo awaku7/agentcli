@@ -147,7 +147,16 @@ Chat Completions `file` parts (`{"type": "file", "file": {"filename",
 "file_data": <data URL>}}`), which `responses_common.normalize_content_items`
 turns into Responses `input_file` items; up to 32 MiB per file (the docs allow
 under 50 MB per file and 50 MB across a request's files, and document no page
-limit). `runtime/provider_context.project_messages_for_provider` builds the parts
+limit). On the Responses API, Word, Excel, PowerPoint, RTF and ODT documents go
+the same way (`NativeInput.responses_media_types`; Chat Completions file parts
+take PDFs only, and text types are inlined instead). The routing does not know
+the round's transport yet, so it predicts it with
+`capability_resolver.responses_transport_selected` (the round's rule:
+`UAGENT_RESPONSES` on or off, else the automatic gate), and the projection,
+which does know it (`use_responses_api`), sends such a document only on the
+Responses API and otherwise leaves it path-only. AG-UI, the Web UI and the GUI
+attach a document's bytes as its data URL like a PDF's
+(`attachment_routing.document_attachment_data`). `runtime/provider_context.project_messages_for_provider` builds the parts
 for `openai`, so the registry and legacy paths both send them; it budgets 45 MiB
 across the request, newest PDFs first, and removes converted or over-budget PDFs
 from the projected copy's `attachments`. Every PDF needs a known page count to

@@ -731,7 +731,10 @@ class ScheckWorker(QtCore.QObject):
                                 provider=prov,
                                 use_responses_api=use_responses_api,
                             )
-                            self._attach_native_files(m, files, prov, use_responses_api)
+                            # Documents: the transport is not known yet, so the
+                            # routing predicts the round's (an automatic
+                            # Responses selection included).
+                            self._attach_native_files(m, files, prov, None)
                             self.messages.append(m)
                             _log_gui_user_message(
                                 m, attachment_derived=attachment_derived
@@ -790,7 +793,10 @@ class ScheckWorker(QtCore.QObject):
                                 )
                         if text.strip():
                             m = {"role": "user", "content": text.strip()}
-                            self._attach_native_files(m, files, prov, use_responses_api)
+                            # Documents: the transport is not known yet, so the
+                            # routing predicts the round's (an automatic
+                            # Responses selection included).
+                            self._attach_native_files(m, files, prov, None)
                             self.messages.append(m)
                             _log_gui_user_message(
                                 m, attachment_derived=attachment_derived

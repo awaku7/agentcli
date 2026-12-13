@@ -280,6 +280,7 @@ class OpenAICompatibleRuntime:
                 openrouter_tool_search_variant is not None
                 or deepseek_tool_search_enabled
             ),
+            use_responses_api=self._transport == "responses",
         )
         if self._provider == "vllm" and self._transport != "responses":
             # Some hosted vLLM gateways require every system message to be

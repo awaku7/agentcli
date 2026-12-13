@@ -63,3 +63,21 @@ def test_gemini_pdfs_go_natively(model) -> None:
 )
 def test_claude_pdfs_go_natively(model) -> None:
     assert _route("claude", model) == routing.NATIVE
+
+
+DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+
+@pytest.mark.parametrize("model", ["gpt-5.2", "gpt-5.4"])
+def test_openai_office_documents_go_natively_on_the_responses_api(model) -> None:
+    def route(responses):
+        return routing.route_attachment(
+            media_type=DOCX,
+            size=MB,
+            provider="openai",
+            model=model,
+            use_responses_api=responses,
+        )
+
+    assert route(True) == routing.NATIVE
+    assert route(False) == routing.PATH

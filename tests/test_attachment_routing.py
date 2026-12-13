@@ -395,3 +395,104 @@ def test_route_and_request_budget_follow_the_page_setting(capability, monkeypatc
     messages = [{"role": "user", "attachments": [older, newer, third]}]
     allowed = routing.request_pdf_allowance_for(messages, "claude", "m")
     assert allowed == {id(newer), id(third)}
+
+
+# --- OpenAI documents: Responses API only ------------------------------------
+
+DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+
+def test_openai_documents_go_natively_only_on_the_responses_api(
+    capability, monkeypatch
+):
+    capability["cap"] = _cap()
+
+    def route(responses):
+        return routing.route_attachment(
+            media_type=DOCX,
+            size=1000,
+            provider="openai",
+            model="m",
+            use_responses_api=responses,
+        )
+
+    assert route(True) == routing.NATIVE
+    assert route(False) == routing.PATH
+    # Unknown transport: the next round's is predicted.
+    monkeypatch.setattr(routing, "responses_transport", lambda prov, model: True)
+    assert route(None) == routing.NATIVE
+    monkeypatch.setattr(routing, "responses_transport", lambda prov, model: False)
+    assert route(None) == routing.PATH
+    # Other providers do not take Office documents.
+    assert (
+        routing.route_attachment(
+            media_type=DOCX,
+            size=1000,
+            provider="claude",
+            model="m",
+            use_responses_api=True,
+        )
+        == routing.PATH
+    )
+    # llmcapa still has to list the type when it lists types.
+    capability["cap"] = _cap(mime_types=("application/pdf",))
+    assert route(True) == routing.PATH
+
+
+def test_document_attachment_data():
+    pdf = _pdf_att(3)
+    docx = {
+        "type": "file",
+        "mime": DOCX,
+        "data_url": f"data:{DOCX};base64,UEsDBA==",
+    }
+
+    assert routing.document_attachment_data(pdf)[1:] == (3, "application/pdf")
+    assert routing.document_attachment_data(docx) == ("UEsDBA==", None, DOCX)
+    assert routing.document_attachment_data(dict(docx, native=False)) is None
+    assert routing.document_attachment_data(dict(docx, mime="text/plain")) is None
+    assert routing.document_attachment_data(dict(docx, data_url="x")) is None
+
+
+def test_native_file_attachments_carry_a_document_data_url(
+    capability, monkeypatch, tmp_path
+):
+    capability["cap"] = _cap()
+    path = tmp_path / "plan.docx"
+    path.write_bytes(b"PK\x03\x04")
+    monkeypatch.setattr("mimetypes.guess_type", lambda p, strict=True: (DOCX, None))
+
+    (entry,) = routing.native_file_attachments(
+        [str(path)], provider="openai", model="m", use_responses_api=True
+    )
+
+    assert entry["mime"] == DOCX
+    assert entry["data_url"] == f"data:{DOCX};base64,UEsDBA=="
+    assert "pages" not in entry
+    assert (
+        routing.native_file_attachments(
+            [str(path)], provider="openai", model="m", use_responses_api=False
+        )
+        == []
+    )
+
+
+@pytest.mark.parametrize(
+    "env,explicit,auto,expected",
+    [
+        ("1", True, False, True),
+        ("true", False, True, False),
+        ("0", True, True, False),
+        ("off", True, True, False),
+        ("", False, True, True),
+        ("", True, False, False),
+    ],
+)
+def test_responses_transport_selected(monkeypatch, env, explicit, auto, expected):
+    from uagent.runtime import capability_resolver as cr
+
+    monkeypatch.setenv("UAGENT_RESPONSES", env)
+    monkeypatch.setattr(cr, "responses_api_explicit_enabled", lambda *a, **k: explicit)
+    monkeypatch.setattr(cr, "responses_api_auto_enabled", lambda *a, **k: auto)
+
+    assert cr.responses_transport_selected("openai", "m") is expected

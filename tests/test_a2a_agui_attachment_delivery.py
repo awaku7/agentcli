@@ -253,3 +253,26 @@ def test_the_budget_lookup_matches_the_adapters(monkeypatch) -> None:
         provider_context._FILE_PART_BYTE_BUDGET,
     )
     assert request_pdf_budget("vertexai") is None
+
+
+@pytest.mark.parametrize("responses,expected", [(True, "native"), (False, "path")])
+def test_openai_documents_are_reported_by_the_transport(
+    monkeypatch, responses, expected
+) -> None:
+    from uagent import attachment_routing
+
+    docx = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    monkeypatch.setattr(
+        attachment_routing, "route_attachment", lambda **kw: attachment_routing.NATIVE
+    )
+    monkeypatch.setattr(
+        attachment_routing, "responses_transport", lambda prov, model: responses
+    )
+    items = att.parse_attachments(
+        [{"name": "plan.docx", "mediaType": docx, "data": _b64(b"PK\x03\x04")}]
+    )
+    message = att.build_user_message("read", items, provider="openai", model="m")
+
+    (entry,) = att.delivery_report(message, provider="openai", model="m")
+
+    assert entry["delivery"] == expected
