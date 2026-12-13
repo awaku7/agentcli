@@ -389,3 +389,52 @@ def test_run_records_why_each_reply_was_rejected(matrix, tmp_path, monkeypatch, 
     capsys.readouterr()
     matrix.main(["report", "--out", str(out)])
     assert "    rejected: StructuredCompactionError" in capsys.readouterr().out
+
+
+def test_report_lists_repair_reasons_and_where_the_booking_went(
+    matrix, tmp_path, capsys
+):
+    record = {
+        "shared_constraints": [
+            {"constraint": "アシスタントは会場を予約しない", "source_refs": []}
+        ],
+        "goal_deltas": [
+            {
+                "decisions": [
+                    {
+                        "decision": "会場予約はユーザーが自分で行う",
+                        "quote": {"text": "今回は自分でやります"},
+                    }
+                ],
+                "facts": [{"fact": "会場予約は自分で", "basis": "observed"}],
+            }
+        ],
+    }
+    row = {
+        "provider": "openai",
+        "model": "m1",
+        "run": 1,
+        "status": "applied",
+        "reason": "committed",
+        "model_calls": 2,
+        "rejections": ["StructuredCompactionError: schema_invalid: x"],
+        "record": record,
+    }
+    out = tmp_path / "rows.jsonl"
+    out.write_text(json.dumps(row, ensure_ascii=False), encoding="utf-8")
+
+    matrix.main(["report", "--out", str(out)])
+    text = capsys.readouterr().out
+
+    assert "- m1 run 1: StructuredCompactionError: schema_invalid: x" in text
+    assert "- m1 run 1: constraint, decision+quote, fact" in text
+    assert matrix.where_self_booking_went(None) == "-"
+    assert matrix.where_self_booking_went({}) == "none"
+
+
+def test_where_the_booking_went_counts_a_paraphrased_unquoted_decision(matrix):
+    record = {
+        "goal_deltas": [{"decisions": [{"decision": "会場予約はユーザーが行う"}]}]
+    }
+    assert matrix.where_self_booking_went(record) == "decision"
+    assert matrix.where_self_booking_went(_good_record()).startswith("decision")
