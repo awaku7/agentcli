@@ -424,3 +424,95 @@ def test_missing_basis_names_the_item(tmp_path):
         )
 
         assert "fact_basis_required: critical_context[0]" in prompts[1][1]["content"]
+
+
+def _decision_response(ref, decision):
+    return json.dumps(
+        {
+            "goal_deltas": [
+                {
+                    "association": "new",
+                    "title_hint": "Study session",
+                    "decisions": [{"decision_id": "d", **decision}],
+                    "source_refs": [ref],
+                }
+            ],
+            "shared_constraints": [
+                {
+                    "constraint_id": "c",
+                    "constraint": "Do not book the venue",
+                    "status": None,
+                    "source_refs": [ref],
+                }
+            ],
+            "shared_facts": [],
+            "critical_context": [],
+            "narrative_continuation": [],
+        }
+    )
+
+
+def _attempt_once(store, session_id, text, response):
+    calls = []
+
+    def generate(prompt):
+        calls.append(prompt)
+        return response
+
+    outcome = attempt_structured_compaction(
+        store=store,
+        session_id=session_id,
+        source_messages=[{"role": "user", "content": text}],
+        provider="openai",
+        model="test-model",
+        locale="en",
+        generate_text=generate,
+    )
+    return outcome, calls
+
+
+def test_null_status_and_a_quote_without_refs_need_no_repair(tmp_path):
+    # OpenAI models wrote status null and DeepSeek a quote without
+    # source_refs; both cost a repair round every time.
+    with SessionStore(tmp_path / "s.sqlite3") as store:
+        session_id, ref, text = _seed(store)
+        decision = {
+            "decision": "The user books the venue",
+            "status": None,
+            "quote": {"text": "I will book it myself this time", "speaker": "user"},
+            "source_refs": [ref],
+        }
+
+        outcome, calls = _attempt_once(
+            store, session_id, text, _decision_response(ref, decision)
+        )
+
+        assert outcome.status == "applied"
+        assert len(calls) == 1
+        stored = store.list_compaction_records(session_id)[0]["record"]
+        saved = stored["goal_deltas"][0]["decisions"][0]
+        assert saved["status"] == "active"
+        assert saved["quote"]["source_refs"] == [ref]
+        assert stored["shared_constraints"][0]["status"] == "active"
+
+
+def test_an_unknown_status_error_lists_the_allowed_values(tmp_path):
+    with SessionStore(tmp_path / "s.sqlite3") as store:
+        session_id, ref, text = _seed(store)
+        decision = {"decision": "Hold it outside", "status": "conditional"}
+        decision["source_refs"] = [ref]
+
+        _outcome, calls = _attempt_once(
+            store, session_id, text, _decision_response(ref, decision)
+        )
+
+        assert "invalid decision status (use one of: active" in calls[1][1]["content"]
+
+
+def test_prompt_lists_statuses_and_self_assignment_as_a_decision():
+    from uagent.runtime.structured_compaction import _generation_messages
+
+    window = SimpleNamespace(refs=[], messages=[])
+    system = _generation_messages(window, None, locale="en")[0]["content"]
+    assert "active, tentative, superseded or reverted" in system
+    assert "A person saying who will do something" in system
