@@ -195,6 +195,33 @@ def request_pdf_allowance(
     return allowed
 
 
+def request_pdf_budget(provider: str) -> tuple[int, int] | None:
+    """(page budget, byte budget) the provider's adapter applies to the
+    natively routed PDFs of one request, or None when it sends none.
+
+    The values stay with each adapter; this only looks them up, so a
+    report of what was delivered (see ``agui_attachments.delivery_report``)
+    applies the same request-wide limit the adapter does.
+    """
+    prov = (provider or "").strip().lower()
+    try:
+        if prov == "claude":
+            from .providers import llm_claude as adapter
+
+            return adapter._REQUEST_PDF_PAGE_BUDGET, adapter._REQUEST_PDF_BYTE_BUDGET
+        if prov == "gemini":
+            from .providers import llm_gemini as adapter
+
+            return adapter._REQUEST_PDF_PAGE_BUDGET, adapter._REQUEST_PDF_BYTE_BUDGET
+        if prov == "openai":
+            from .runtime import provider_context as adapter
+
+            return adapter._FILE_PART_PAGE_BUDGET, adapter._FILE_PART_BYTE_BUDGET
+    except Exception:
+        return None
+    return None
+
+
 def media_kind(media_type: str) -> str:
     mt = (media_type or "").strip().lower()
     if mt.startswith("image/"):

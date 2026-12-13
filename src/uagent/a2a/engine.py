@@ -620,6 +620,12 @@ def run_once_uag(
                 provider=str(provider or ""),
                 model=(run_scope.model if run_scope is not None else None) or depname,
             )
+            from ..runtime.identity_context import record_attachment_delivery
+            from .agui_attachments import delivery_report
+
+            record_attachment_delivery(
+                delivery_report(user_msg, provider=str(provider or ""))
+            )
         else:
             user_msg = {"role": "user", "content": user_text}
         messages.append(user_msg)

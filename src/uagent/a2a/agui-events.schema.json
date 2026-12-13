@@ -200,6 +200,90 @@
       ],
       "type": "object"
     },
+    "AttachmentDeliveryCustomEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "metadata": {
+          "additionalProperties": true,
+          "properties": {
+            "seq": {
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
+        "name": {
+          "const": "attachment_delivery"
+        },
+        "timestamp": {
+          "type": "integer"
+        },
+        "type": {
+          "const": "CUSTOM"
+        },
+        "value": {
+          "$ref": "#/$defs/AttachmentDeliveryValue"
+        }
+      },
+      "required": [
+        "type",
+        "name",
+        "value",
+        "timestamp",
+        "metadata"
+      ],
+      "type": "object"
+    },
+    "AttachmentDeliveryValue": {
+      "$comment": "How each attachment of the run reached the model, sent once the engine has built the user message. Every attachment is also saved and named by path; delivery says what the model got beyond it: native (the provider's own input form), inlined (its text copied into the message; inlineTruncated when cut) or path (nothing more; the model reads the saved file with tools). index is the position in the run's attachments.",
+      "additionalProperties": false,
+      "properties": {
+        "attachments": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "delivery": {
+                "enum": [
+                  "native",
+                  "inlined",
+                  "path"
+                ],
+                "type": "string"
+              },
+              "index": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "inlineTruncated": {
+                "type": "boolean"
+              },
+              "mediaType": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "index",
+              "name",
+              "mediaType",
+              "delivery"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "kind": {
+          "const": "attachment_delivery"
+        }
+      },
+      "required": [
+        "kind",
+        "attachments"
+      ],
+      "type": "object"
+    },
     "HumanAskCustomEvent": {
       "additionalProperties": false,
       "properties": {
@@ -818,7 +902,7 @@
       "type": "object"
     },
     "AttachmentMetadata": {
-      "$comment": "Stored metadata of an attachment (GET /agui/sessions/{threadId}/messages turns[].attachments); the bytes are never stored.",
+      "$comment": "Stored metadata of an attachment (GET /agui/sessions/{threadId}/messages turns[].attachments); the bytes are never stored. delivery (how the attachment reached the model, see AttachmentDeliveryValue) is present once the turn has built its message.",
       "additionalProperties": false,
       "properties": {
         "mediaType": {
@@ -830,6 +914,14 @@
         "size": {
           "minimum": 0,
           "type": "integer"
+        },
+        "delivery": {
+          "enum": [
+            "native",
+            "inlined",
+            "path"
+          ],
+          "type": "string"
         }
       },
       "required": [
@@ -991,6 +1083,9 @@
     },
     {
       "$ref": "#/$defs/HookEventCustomEvent"
+    },
+    {
+      "$ref": "#/$defs/AttachmentDeliveryCustomEvent"
     }
   ],
   "title": "UAG AG-UI event stream"

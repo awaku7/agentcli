@@ -157,7 +157,13 @@ def test_image_becomes_an_image_part_and_an_attachment():
         {"type": "image_url", "image_url": {"url": data_url}},
     ]
     assert message["attachments"] == [
-        {"type": "image", "mime": "image/png", "name": "a.png", "data_url": data_url}
+        {
+            "type": "image",
+            "mime": "image/png",
+            "name": "a.png",
+            "data_url": data_url,
+            "delivery": "native",
+        }
     ]
 
 
