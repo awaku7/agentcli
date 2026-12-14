@@ -116,6 +116,35 @@ TOOL_SPEC: dict[str, Any] = {
         },
     },
 }
+_SPDX_OPERATORS = re.compile(r"\s+(?:AND|OR|WITH)\s+")
+
+
+def _license_expression(value: Any) -> tuple[list[str], str]:
+    if isinstance(value, dict):
+        value = value.get("type") or value.get("name")
+    if isinstance(value, list):
+        names = []
+        for item in value:
+            if isinstance(item, dict):
+                item = item.get("type") or item.get("name")
+            if isinstance(item, str) and item.strip():
+                names.append(item.strip())
+        text = " OR ".join(names)
+    elif isinstance(value, str):
+        text = value.strip()
+        names = [
+            term.strip().strip("()")
+            for term in _SPDX_OPERATORS.split(text)
+            if term.strip().strip("()")
+        ]
+    else:
+        return [], "NOASSERTION"
+    expression = re.sub(r"\s*\(\s*|\s*\)\s*", " ", text).strip()
+    terms = _SPDX_OPERATORS.split(expression)
+    if terms and all(term in _SPDX_LICENSE_IDS for term in terms):
+        return names, text
+    return names, "NOASSERTION"
+
 
 _SKIP_DIRS = {
     ".git",
@@ -151,72 +180,265 @@ def _version(value: Any) -> str:
     return text or "*"
 
 
-def _component(name: str, version: Any, kind: str, source: str) -> dict[str, Any]:
+_SPDX_LICENSE_IDS = {
+    "0BSD",
+    "AGPL-3.0-only",
+    "AGPL-3.0-or-later",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "CC0-1.0",
+    "CDDL-1.0",
+    "EPL-2.0",
+    "GPL-2.0-only",
+    "GPL-2.0-or-later",
+    "GPL-3.0-only",
+    "GPL-3.0-or-later",
+    "ISC",
+    "LGPL-2.1-only",
+    "LGPL-2.1-or-later",
+    "LGPL-3.0-only",
+    "LGPL-3.0-or-later",
+    "MIT",
+    "MPL-2.0",
+    "PSF-2.0",
+    "Python-2.0",
+    "Unlicense",
+    "Zlib",
+}
+
+
+def _component(
+    name: str,
+    version: Any,
+    kind: str,
+    source: str,
+    *,
+    scope: str = "required",
+    group: str | None = None,
+    license_value: Any = None,
+) -> dict[str, Any]:
     name = name.strip()
     ver = _version(version)
-    # PURLs are deliberately conservative: a constraint is retained in the
-    # version field while the purl uses it only when it looks like a version.
+    # Keep dependency constraints out of the PURL version slot.
     safe_name = quote(name, safe="@/")
     safe_ver = quote(ver, safe="")
+    exact_version = ver != "*" and not any(
+        token in ver for token in (",", "<", ">", "=", "!", "~", "^")
+    )
     if kind == "npm":
-        purl = f"pkg:npm/{safe_name}@{safe_ver}"
+        purl = f"pkg:npm/{safe_name}"
+        if exact_version:
+            purl += f"@{safe_ver}"
         ctype = "npm"
     elif kind == "pypi":
-        purl = f"pkg:pypi/{quote(name.lower().replace('_', '-'), safe='')}@{safe_ver}"
+        purl = f"pkg:pypi/{quote(name.lower().replace('_', '-'), safe='')}"
+        if exact_version:
+            purl += f"@{safe_ver}"
         ctype = "pypi"
     elif kind == "cargo":
-        purl = f"pkg:cargo/{name}@{safe_ver}"
+        purl = f"pkg:cargo/{name}"
+        if exact_version:
+            purl += f"@{safe_ver}"
         ctype = "cargo"
     else:
-        purl = f"pkg:generic/{name}@{safe_ver}"
+        purl = f"pkg:generic/{name}"
+        if exact_version:
+            purl += f"@{safe_ver}"
         ctype = "generic"
-    return {
+    component = {
         "name": name,
         "version": ver,
         "type": "library",
-        "scope": "required",
+        "scope": scope,
         "purl": purl,
         "bom-ref": purl,
         "_source": source,
         "_type": ctype,
     }
+    if group:
+        component["properties"] = [{"name": "uagent:dependency-group", "value": group}]
+    license_names, license_declared = _license_expression(license_value)
+    if license_names:
+        component["licenses"] = [
+            {"license": {"name": license_name}} for license_name in license_names
+        ]
+        component["_license_declared"] = license_declared
+    return component
 
 
-def _requirements(text: str, source: str) -> list[dict[str, Any]]:
+def _requirements(
+    text: str,
+    source: str,
+    *,
+    scope: str = "required",
+    group: str | None = None,
+) -> list[dict[str, Any]]:
     result = []
     for line in text.splitlines():
         line = line.split(" #", 1)[0].strip()
-        if not line or line.startswith(("#", "-r", "--")):
+        if not line or line.startswith(("#", "-")):
             continue
-        match = re.match(
-            r"([A-Za-z0-9_.-]+)\s*(?:\[.*?\])?\s*(?:==|~=|>=|<=|!=|>|<)\s*([^;\s]+)",
-            line,
+        requirement, separator, marker = line.partition(";")
+        match = re.match(r"^([A-Za-z0-9_.-]+)(?:\[[^]]*\])?(.*)$", requirement.strip())
+        if not match:
+            continue
+        name = match.group(1)
+        specifier = match.group(2).strip()
+        version = (
+            specifier
+            if specifier.startswith(("==", "===", "~=", ">=", "<=", "!=", ">", "<"))
+            else "*"
         )
-        if match:
-            result.append(_component(match.group(1), match.group(2), "pypi", source))
-        else:
-            match = re.match(r"([A-Za-z0-9_.-]+)", line)
-            if match:
-                result.append(_component(match.group(1), "*", "pypi", source))
+        component = _component(
+            name,
+            version,
+            "pypi",
+            source,
+            scope=scope,
+            group=group,
+        )
+        if separator and marker.strip():
+            component.setdefault("properties", []).append(
+                {"name": "uagent:environment-marker", "value": marker.strip()}
+            )
+        result.append(component)
     return result
+
+
+def _merge_components(
+    components: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    unique: dict[str, dict[str, Any]] = {}
+    scope_rank = {"excluded": 0, "optional": 1, "required": 2}
+    for component in components:
+        ref = component["bom-ref"]
+        current = unique.get(ref)
+        if current is None:
+            unique[ref] = component
+            continue
+        if scope_rank.get(component["scope"], 0) > scope_rank.get(current["scope"], 0):
+            current["scope"] = component["scope"]
+        if component.get("licenses") and not current.get("licenses"):
+            current["licenses"] = component["licenses"]
+            current["_license_declared"] = component.get("_license_declared")
+        properties = current.setdefault("properties", [])
+        for prop in component.get("properties", []):
+            if prop not in properties:
+                properties.append(prop)
+    return list(unique.values())
+
+
+def _npm_component(
+    package_name: str,
+    metadata: dict[str, Any],
+    source: str,
+    *,
+    group: str | None = None,
+) -> dict[str, Any]:
+    if metadata.get("optional") or metadata.get("devOptional"):
+        scope = "optional"
+    elif metadata.get("dev"):
+        scope = "excluded"
+    else:
+        scope = "required"
+    return _component(
+        package_name,
+        metadata.get("version", "*"),
+        "npm",
+        source,
+        scope=scope,
+        group=group,
+        license_value=metadata.get("license"),
+    )
 
 
 def _manifest_components(path: Path) -> list[dict[str, Any]]:
     name = path.name
     source = path.as_posix()
-    data = _read_json(path) if path.suffix == ".json" else None
-    if name in {"package.json", "package-lock.json"} and data:
+    data = (
+        _read_json(path) if path.suffix == ".json" or name == "Pipfile.lock" else None
+    )
+    if name == "package-lock.json" and data:
         out = []
-        deps = data.get("dependencies", {})
-        if isinstance(deps, dict):
-            for dep, val in deps.items():
+        packages = data.get("packages")
+        if isinstance(packages, dict):
+            for package_path, metadata in packages.items():
+                if (
+                    not isinstance(package_path, str)
+                    or not package_path.startswith("node_modules/")
+                    or not isinstance(metadata, dict)
+                    or not metadata.get("version")
+                ):
+                    continue
+                package_name = package_path.rsplit("node_modules/", 1)[-1]
+                group = (
+                    "npm:dev"
+                    if metadata.get("dev")
+                    else (
+                        "npm:optional"
+                        if metadata.get("optional") or metadata.get("devOptional")
+                        else None
+                    )
+                )
+                out.append(_npm_component(package_name, metadata, source, group=group))
+            return out
+
+        def visit_dependencies(
+            dependencies: Any, inherited_scope: str = "required"
+        ) -> None:
+            if not isinstance(dependencies, dict):
+                return
+            for package_name, metadata in dependencies.items():
+                if not isinstance(metadata, dict):
+                    continue
+                scope = (
+                    "optional"
+                    if metadata.get("optional") or inherited_scope == "optional"
+                    else (
+                        "excluded"
+                        if metadata.get("dev") or inherited_scope == "excluded"
+                        else "required"
+                    )
+                )
+                group = "npm:dev" if scope == "excluded" else None
                 out.append(
                     _component(
-                        dep,
-                        val.get("version", "*") if isinstance(val, dict) else val,
+                        package_name,
+                        metadata.get("version", "*"),
                         "npm",
                         source,
+                        scope=scope,
+                        group=group,
+                        license_value=metadata.get("license"),
                     )
+                )
+                visit_dependencies(metadata.get("dependencies"), scope)
+
+        visit_dependencies(data.get("dependencies"))
+        return out
+    if name == "package.json" and data:
+        # Prefer the lockfile's resolved versions and full dependency tree.
+        if path.with_name("package-lock.json").is_file():
+            return []
+        out = []
+        for key, scope, group in (
+            ("dependencies", "required", None),
+            ("optionalDependencies", "optional", "npm:optional"),
+            ("devDependencies", "excluded", "npm:dev"),
+        ):
+            dependencies = data.get(key, {})
+            if isinstance(dependencies, dict):
+                out.extend(
+                    _component(
+                        dependency,
+                        version,
+                        "npm",
+                        source,
+                        scope=scope,
+                        group=group,
+                    )
+                    for dependency, version in dependencies.items()
                 )
         return out
     if name == "composer.json" and data:
@@ -230,18 +452,59 @@ def _manifest_components(path: Path) -> list[dict[str, Any]]:
             if isinstance(deps, dict)
             else []
         )
-    if name in {"requirements.txt", "requirements-dev.txt", "Pipfile.lock"}:
+    if name == "Pipfile.lock" and data:
+        out = []
+        for group, scope in (("default", "required"), ("develop", "excluded")):
+            dependencies = data.get(group, {})
+            if not isinstance(dependencies, dict):
+                continue
+            for package_name, metadata in dependencies.items():
+                if not isinstance(metadata, dict):
+                    continue
+                version = str(metadata.get("version", "*")).lstrip("=<>~!")
+                out.append(
+                    _component(
+                        package_name,
+                        version,
+                        "pypi",
+                        source,
+                        scope=scope,
+                        group=f"pipenv:{group}",
+                    )
+                )
+        return out
+    if name in {"requirements.txt", "requirements-dev.txt"}:
         try:
             return _requirements(
-                path.read_text(encoding="utf-8", errors="ignore"), source
+                path.read_text(encoding="utf-8", errors="ignore"),
+                source,
+                scope="excluded" if name == "requirements-dev.txt" else "required",
+                group="requirements-dev" if name == "requirements-dev.txt" else None,
             )
         except OSError:
             return []
     if name == "pyproject.toml" and tomllib:
         try:
             raw = tomllib.loads(path.read_text(encoding="utf-8"))
-            deps = raw.get("project", {}).get("dependencies", [])
-            return _requirements("\n".join(str(x) for x in deps), source)
+            project = raw.get("project", {})
+            if not isinstance(project, dict):
+                return []
+            components = _requirements(
+                "\n".join(str(x) for x in project.get("dependencies", [])), source
+            )
+            optional = project.get("optional-dependencies", {})
+            if isinstance(optional, dict):
+                for group, dependencies in optional.items():
+                    if isinstance(dependencies, list):
+                        components.extend(
+                            _requirements(
+                                "\n".join(str(x) for x in dependencies),
+                                source,
+                                scope="optional",
+                                group=f"python:{group}",
+                            )
+                        )
+            return components
         except (OSError, ValueError, TypeError):
             return []
     if name == "Cargo.toml" and tomllib:
@@ -280,6 +543,7 @@ def _scan(root: Path, limit: int) -> tuple[list[dict[str, Any]], int, bool]:
         "package-lock.json",
         "requirements.txt",
         "requirements-dev.txt",
+        "Pipfile.lock",
         "pyproject.toml",
         "Cargo.toml",
         "go.mod",
@@ -298,10 +562,7 @@ def _scan(root: Path, limit: int) -> tuple[list[dict[str, Any]], int, bool]:
             break
         if path.name in manifests:
             components.extend(_manifest_components(path))
-    unique: dict[str, dict[str, Any]] = {}
-    for c in components:
-        unique[c["bom-ref"]] = c
-    return list(unique.values()), files if not truncated else limit, truncated
+    return _merge_components(components), files if not truncated else limit, truncated
 
 
 def _clean(c: dict[str, Any]) -> dict[str, Any]:
@@ -332,6 +593,21 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
         project = str(args.get("project_name") or root.name)
         components, scanned, truncated = _scan(root, limit)
         clean = [_clean(c) for c in components]
+        scopes = ("required", "optional", "excluded")
+        scope_counts = {
+            scope: sum(1 for component in components if component["scope"] == scope)
+            for scope in scopes
+        }
+        dependency_groups: dict[str, list[str]] = {}
+        for component in components:
+            for prop in component.get("properties", []):
+                if prop.get("name") == "uagent:dependency-group":
+                    dependency_groups.setdefault(prop["value"], []).append(
+                        component["name"]
+                    )
+        dependency_groups = {
+            group: sorted(set(names)) for group, names in dependency_groups.items()
+        }
         serial = str(uuid.uuid5(uuid.NAMESPACE_URL, f"{root}:{project}"))
         cdx = {
             "bomFormat": "CycloneDX",
@@ -349,7 +625,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
         }
         spdx_id = f"SPDXRef-DOCUMENT-{serial}"
         spdx_components = []
-        for c in clean:
+        for source_component, c in zip(components, clean):
             spdx_components.append(
                 {
                     "SPDXID": "SPDXRef-"
@@ -359,8 +635,11 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
                     "downloadLocation": c["purl"],
                     "filesAnalyzed": False,
                     "licenseConcluded": "NOASSERTION",
-                    "licenseDeclared": "NOASSERTION",
+                    "licenseDeclared": source_component.get(
+                        "_license_declared", "NOASSERTION"
+                    ),
                     "copyrightText": "NOASSERTION",
+                    "comment": "UAG dependency scope: " + source_component["scope"],
                 }
             )
         spdx = {
@@ -402,6 +681,14 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
                 "scanned_files": scanned,
                 "truncated": truncated,
                 "component_count": len(clean),
+                "dependency_scope_counts": scope_counts,
+                "dependency_groups": dependency_groups,
+                "unknown_license_count": sum(
+                    1
+                    for component in components
+                    if component.get("_license_declared", "NOASSERTION")
+                    == "NOASSERTION"
+                ),
                 "optional_dependencies": optional_status,
                 "cyclonedx_path": paths["cyclonedx"].as_posix(),
                 "spdx_path": paths["spdx"].as_posix(),

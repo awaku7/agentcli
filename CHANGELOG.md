@@ -4,6 +4,21 @@
 
 ### Changed
 
+## [0.8.20] - 2026-12-14
+
+### Added
+
+- SBOM generation now reports dependency scopes and groups, recognizes optional Python dependencies, preserves requirement constraints, and includes recognized dependency license declarations.
+
+### Changed
+
+- Vertex AI Express mode now uses GenerateContent instead of the project-scoped Interactions API. Provider errors are condensed to readable text and capped in length; failed LLM rounds are reflected in the spinner status.
+- Regenerated the English message catalog and translation template, and strengthened CI checks for translation placeholders.
+
+### Fixed
+
+- SBOM dependency parsing now handles npm lockfile metadata and reports scope/license information in CycloneDX and SPDX output.
+
 ## [0.8.19] - 2026-12-13
 
 ### Changed
