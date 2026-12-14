@@ -904,3 +904,23 @@ def test_vertexai_express_mode_detection(
     if project:
         monkeypatch.setenv("UAGENT_VERTEXAI_PROJECT", project)
     assert util_providers.vertexai_express_mode() is expected
+
+
+def test_format_provider_error_text_strips_html_error_pages() -> None:
+    from uagent.llm_errors import format_provider_error_text
+
+    page = (
+        "404 Not Found. <!DOCTYPE html><html lang=en><meta charset=utf-8>"
+        "<title>Error 404 (Not Found)!!1</title><style>*{margin:0}"
+        "html{background:#fff}</style><a href=//www.google.com/>"
+        "<span id=logo aria-label=Google></span></a><p><b>404.</b> "
+        "<ins>That&#39;s an error.</ins><p>The requested URL "
+        "<code>/v1beta1/interactions</code> was not found on this server."
+    )
+    text = format_provider_error_text(RuntimeError(page))
+
+    assert "<" not in text and "margin" not in text
+    assert "/v1beta1/interactions" in text
+    assert "That's an error." in text
+    assert format_provider_error_text(RuntimeError("plain")) == "plain"
+    assert format_provider_error_text(RuntimeError("x" * 900)).endswith("...")

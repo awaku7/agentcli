@@ -45,7 +45,7 @@ def test_stop_clears_frame_drawn_while_shutdown_is_requested(monkeypatch) -> Non
     monkeypatch.setattr(
         spinner,
         "_write_done_line",
-        lambda label, elapsed: done_lines.append((label, elapsed)),
+        lambda label, elapsed, **_kw: done_lines.append((label, elapsed)),
     )
 
     def hold_frame(_text: str, _pad: int) -> None:
@@ -93,3 +93,61 @@ def test_spinner_done_setting_can_override_command_default(monkeypatch) -> None:
 
     monkeypatch.setenv("UAGENT_SPINNER_DONE", "off")
     assert spinner._done_line_kept("LLM") is False
+
+
+def test_done_line_text_reports_failure() -> None:
+    assert spinner._done_line_text("LLM:auto", 1.1) == "OK done [LLM:auto] in 1.1s"
+    assert (
+        spinner._done_line_text("LLM:auto", 1.1, failed=True)
+        == "NG failed [LLM:auto] in 1.1s"
+    )
+
+
+def test_mark_failed_turns_console_view_done_line_into_failure(monkeypatch) -> None:
+    posted: list[str] = []
+
+    class _View:
+        def set_spinner(self, _label) -> None:
+            pass
+
+    from uagent.runtime import display_channel
+
+    monkeypatch.setattr(spinner, "spinner_enabled", lambda: True)
+    monkeypatch.setattr(spinner, "_active_console_view", lambda: _View())
+    monkeypatch.setattr(spinner, "_current_label", lambda default="...": "LLM:auto")
+    monkeypatch.setattr(spinner, "_done_line_kept", lambda _label="": True)
+    monkeypatch.setattr(
+        display_channel, "post_segment", lambda _kind, text: posted.append(text)
+    )
+
+    spinner.start()
+    spinner.mark_failed()
+    spinner.stop()
+    assert posted[-1].startswith("NG failed [LLM:auto]")
+
+    # The flag does not leak into the next session.
+    spinner.start()
+    spinner.stop()
+    assert posted[-1].startswith("OK done [LLM:auto]")
+
+    # A stale mark from before a session starts is cleared by start().
+    spinner.mark_failed()
+    spinner.start()
+    spinner.stop()
+    assert posted[-1].startswith("OK done [LLM:auto]")
+
+
+def test_record_llm_error_marks_spinner_failed(monkeypatch) -> None:
+    from uagent.runtime import llm_error_log
+
+    calls: list[bool] = []
+    monkeypatch.setattr(spinner, "mark_failed", lambda: calls.append(True))
+
+    llm_error_log.record_llm_error(
+        core=None,
+        provider="vertexai",
+        model="gemini-3.8-flash",
+        error=RuntimeError("404"),
+        messages=[],
+    )
+    assert calls == [True]

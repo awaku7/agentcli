@@ -45,6 +45,9 @@ _last_label = ""
 # thread, and the done line goes to the view's output area.
 _view_started_at: float | None = None
 _view_label = ""
+# Set by mark_failed() when the work the spinner tracks ended in an error;
+# the final line then reads "NG failed ..." instead of "OK done ...".
+_failed = False
 
 
 def _active_console_view():
@@ -331,6 +334,7 @@ def _loop(interval: float, frames: tuple[str, ...]) -> None:
 def start(interval: float = 0.08) -> None:
     """Start the spinner thread (no-op when disabled)."""
     global _thread, _started_at, _last_label, _view_started_at, _view_label
+    global _failed
     if not spinner_enabled():
         return
     view = _active_console_view()
@@ -338,6 +342,7 @@ def start(interval: float = 0.08) -> None:
         with _lock:
             if _view_started_at is None:
                 _view_started_at = time.monotonic()
+                _failed = False
             _view_label = _current_label()
         view.set_spinner(_view_label)
         return
@@ -347,6 +352,7 @@ def start(interval: float = 0.08) -> None:
                 return
             _stop.clear()
             _started_at = time.monotonic()
+            _failed = False
             _last_label = _current_label()
             frames = _frames()
             _thread = threading.Thread(
@@ -356,6 +362,27 @@ def start(interval: float = 0.08) -> None:
                 daemon=True,
             )
             _thread.start()
+
+
+def mark_failed() -> None:
+    """Mark the current spinner session as failed.
+
+    The next stop that leaves a final line writes ``NG failed [label]``
+    instead of ``OK done [label]``, so an error (for example an LLM
+    request that returned 404) is not reported as a success. The flag
+    is cleared when a new spinner session starts or the line is written.
+    """
+    global _failed
+    with _lock:
+        _failed = True
+
+
+def _take_failed() -> bool:
+    global _failed
+    with _lock:
+        failed = _failed
+        _failed = False
+    return failed
 
 
 def is_running() -> bool:
@@ -389,26 +416,23 @@ def _done_line_kept(label: str = "") -> bool:
     return label != "command_pending"
 
 
-def _done_line_text(label: str, elapsed: float | None) -> str:
+def _done_line_text(label: str, elapsed: float | None, *, failed: bool = False) -> str:
     """The plain text of the final line left when the spinner stops."""
-    msg = "done"
+    msg = "failed" if failed else "done"
     if label:
         msg = msg + " [" + label + "]"
     if elapsed is not None and elapsed >= 0:
         msg = msg + " in " + ("%.1fs" % (elapsed,))
-    return "OK " + msg
+    return ("NG " if failed else "OK ") + msg
 
 
-def _write_done_line(label: str, elapsed: float | None) -> None:
+def _write_done_line(
+    label: str, elapsed: float | None, *, failed: bool = False
+) -> None:
     """Write the final status line that stays in scrollback history."""
     nl = (chr(13) + chr(10)) if os.name == "nt" else chr(10)
     esc = chr(27)
-    msg = "done"
-    if label:
-        msg = msg + " [" + label + "]"
-    if elapsed is not None and elapsed >= 0:
-        msg = msg + " in " + ("%.1fs" % (elapsed,))
-    line = "OK " + msg
+    line = _done_line_text(label, elapsed, failed=failed)
     use_color = False
     try:
         use_color = _spinner_use_color()
@@ -448,7 +472,9 @@ def _write_done_line(label: str, elapsed: float | None) -> None:
                 info = _B()
                 if kernel32.GetConsoleScreenBufferInfo(handle, ctypes.byref(info)):
                     old_attr = int(info.wAttributes)
-                    kernel32.SetConsoleTextAttribute(handle, (old_attr & 0xF0) | 0x0A)
+                    kernel32.SetConsoleTextAttribute(
+                        handle, (old_attr & 0xF0) | (0x0C if failed else 0x0A)
+                    )
                     try:
                         data = line + nl
                         written = wintypes.DWORD(0)
@@ -465,7 +491,8 @@ def _write_done_line(label: str, elapsed: float | None) -> None:
         sys.stderr.write(line + nl)
         sys.stderr.flush()
         return
-    sys.stderr.write(esc + "[32m" + line + esc + "[0m" + nl)
+    color = "[31m" if failed else "[32m"
+    sys.stderr.write(esc + color + line + esc + "[0m" + nl)
     sys.stderr.flush()
 
 
@@ -482,6 +509,7 @@ def stop(*, clear: bool = True, keep_last_line: bool | None = None) -> None:
             _view_label = ""
         view.set_spinner(None)
         if started is not None:
+            failed = _take_failed()
             keep = keep_last_line
             if keep is None:
                 keep = _done_line_kept(label)
@@ -490,7 +518,8 @@ def stop(*, clear: bool = True, keep_last_line: bool | None = None) -> None:
                 from . import display_channel
 
                 display_channel.post_segment(
-                    "notice", _done_line_text(label, elapsed) + "\n"
+                    "notice",
+                    _done_line_text(label, elapsed, failed=failed) + "\n",
                 )
         return
     # Serialize start/stop transitions. Keep the worker reference until it is
@@ -533,6 +562,7 @@ def stop(*, clear: bool = True, keep_last_line: bool | None = None) -> None:
                 )
                 _started_at = None
                 _last_label = ""
+            failed = _take_failed() if th is not None else False
 
             # Erase the drawn line, then leave one final line in scrollback
             # (e.g. "OK done [LLM] in 3.2s") so the work stays visible after
@@ -549,7 +579,7 @@ def stop(*, clear: bool = True, keep_last_line: bool | None = None) -> None:
                     sys.stderr.write("\r" + (" " * width) + "\r")
                     sys.stderr.flush()
                     if keep:
-                        _write_done_line(label, elapsed)
+                        _write_done_line(label, elapsed, failed=failed)
                 except Exception:
                     pass
 
