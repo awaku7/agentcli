@@ -55,8 +55,9 @@ Enter/y interrupts the turn and sends the message next, n queues
 it, and Esc cancels the question, returning the message to the
 input area unsent.  Commands (``:``-prefixed) skip the question
 and queue directly.  Queued lines dispatch in FIFO order once the turn ends;
-their document echo carries a pending marker until the moment they
-are dispatched.  The confirmation never interrupts by default: a
+their document echo carries a pending marker until dispatch, when the line
+is echoed again so it remains visible beside the turn that processes it.
+The confirmation never interrupts by default: a
 human_ask preempting it (the view suspends) or the turn simply
 ending resolves it as "queue", with a notice in the transcript for
 the preempted case.
@@ -1544,6 +1545,17 @@ class ConsoleView:
                 self._document.resolve_pending_user(token)
             except Exception:
                 pass
+
+    def echo_queued_dispatch(self, text: str) -> None:
+        """Echo a queued line again at dispatch so it stays near its turn."""
+        if not text or self._document is None:
+            return
+        with self._state_lock:
+            prompt_text = self._prompt_text
+        try:
+            self._document.append("user", f"{prompt_text}{text}\n")
+        except Exception:
+            pass
 
     def _resolve_open_confirmation_as_queue(self) -> bool:
         """Settle an open interrupt confirmation on its safe side.

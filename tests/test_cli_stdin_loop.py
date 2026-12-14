@@ -638,6 +638,7 @@ class _QueuedLineView:
         self._line: str | None = line
         self.last_pending_token = token
         self.resolved: list = []
+        self.dispatched: list[str] = []
         self.suspended = 0
         self.stopped = 0
 
@@ -664,6 +665,9 @@ class _QueuedLineView:
 
     def resolve_pending(self, token) -> None:
         self.resolved.append(token)
+
+    def echo_queued_dispatch(self, text: str) -> None:
+        self.dispatched.append(text)
 
 
 def test_queued_line_marker_resolved_at_dispatch(monkeypatch) -> None:
@@ -699,6 +703,7 @@ def test_queued_line_marker_resolved_at_dispatch(monkeypatch) -> None:
 
     assert events.get_nowait() == {"kind": "user", "text": "queued message"}
     assert view.resolved == [token]
+    assert view.dispatched == ["queued message"]
 
 
 class _OvertakeView:

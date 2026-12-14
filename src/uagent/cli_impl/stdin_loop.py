@@ -340,6 +340,19 @@ def _resolve_pending_echo(token) -> None:
             pass
 
 
+def _echo_queued_input_at_dispatch(line: str, token) -> None:
+    """Repeat a queued view line at the point it is actually dispatched."""
+    if token is None:
+        return
+    view = _console_view
+    echo = getattr(view, "echo_queued_dispatch", None) if view is not None else None
+    if callable(echo):
+        try:
+            echo(line)
+        except Exception:
+            pass
+
+
 def _suspend_console_view() -> bool:
     """Yield the terminal to a legacy prompt or editor, if the view runs.
 
@@ -1232,6 +1245,7 @@ def _stdin_loop_impl(*, hook_runner=None) -> None:
         # every dispatch branch below (command, editor, message)
         # presents it as sent.
         _resolve_pending_echo(_pending_token)
+        _echo_queued_input_at_dispatch(line, _pending_token)
 
         if not user_multiline_active:
             if line.startswith(":"):

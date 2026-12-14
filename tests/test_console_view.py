@@ -1288,12 +1288,14 @@ def test_view_message_during_generation_queues_after_no():
                 s.kind == "user" and s.text == f"User> hello later{_queued_marker()}\n"
                 for s in document.snapshot()[0]
             )
-            # Dispatch resolves the marker.
+            # Dispatch resolves the marker and repeats the line at the
+            # transcript tail so it stays visible beside its turn.
             view.resolve_pending(token)
-            assert any(
-                s.kind == "user" and s.text == "User> hello later\n"
-                for s in document.snapshot()[0]
+            view.echo_queued_dispatch(line)
+            user_text = "".join(
+                s.text for s in document.snapshot()[0] if s.kind == "user"
             )
+            assert user_text.count("User> hello later\n") == 2
         finally:
             view.stop()
 
