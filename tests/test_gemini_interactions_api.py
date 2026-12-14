@@ -844,3 +844,80 @@ def test_interactions_transport_rejects_catalogued_unsupported_model(
 
 
 __all__ = []
+
+
+def test_vertexai_express_mode_uses_generate_content(monkeypatch) -> None:
+    from uagent import llmcapa_util
+
+    monkeypatch.setattr(
+        llmcapa_util,
+        "supports_feature",
+        lambda feature, model, provider, default=None: True,
+    )
+    monkeypatch.setattr(mode_module, "_vertexai_express_mode", lambda: True)
+
+    # Express mode has no project-scoped Interactions path (404 on
+    # ``/v1beta1/interactions``), so even an explicit override falls back.
+    monkeypatch.delenv("UAGENT_GEMINI_API_MODE", raising=False)
+    assert (
+        mode_module.gemini_api_mode("gemini-3.8-flash", "vertexai")
+        == "generate_content"
+    )
+    monkeypatch.setenv("UAGENT_GEMINI_API_MODE", "interactions")
+    assert (
+        mode_module.gemini_api_mode("gemini-3.8-flash", "vertexai")
+        == "generate_content"
+    )
+    # The Gemini API is unaffected.
+    assert mode_module.gemini_api_mode("gemini-3.8-flash", "gemini") == "interactions"
+
+    monkeypatch.setenv("UAGENT_GEMINI_API_MODE", "responses")
+    with pytest.raises(ValueError, match="UAGENT_GEMINI_API_MODE"):
+        mode_module.gemini_api_mode("gemini-3.8-flash", "vertexai")
+
+    monkeypatch.setattr(mode_module, "_vertexai_express_mode", lambda: False)
+    monkeypatch.delenv("UAGENT_GEMINI_API_MODE", raising=False)
+    assert mode_module.gemini_api_mode("gemini-3.8-flash", "vertexai") == "interactions"
+
+
+@pytest.mark.parametrize(
+    ("api_key", "project", "expected"),
+    [
+        ("key", None, True),
+        ("key", "my-project", False),
+        (None, None, False),
+    ],
+)
+def test_vertexai_express_mode_detection(
+    monkeypatch, api_key, project, expected
+) -> None:
+    from uagent.providers import util_providers
+
+    monkeypatch.setattr(
+        util_providers, "_provider_api_key", lambda core, provider: api_key
+    )
+    monkeypatch.delenv("UAGENT_VERTEXAI_PROJECT", raising=False)
+    monkeypatch.delenv("GOOGLE_CLOUD_PROJECT", raising=False)
+    if project:
+        monkeypatch.setenv("UAGENT_VERTEXAI_PROJECT", project)
+    assert util_providers.vertexai_express_mode() is expected
+
+
+def test_format_provider_error_text_strips_html_error_pages() -> None:
+    from uagent.llm_errors import format_provider_error_text
+
+    page = (
+        "404 Not Found. <!DOCTYPE html><html lang=en><meta charset=utf-8>"
+        "<title>Error 404 (Not Found)!!1</title><style>*{margin:0}"
+        "html{background:#fff}</style><a href=//www.google.com/>"
+        "<span id=logo aria-label=Google></span></a><p><b>404.</b> "
+        "<ins>That&#39;s an error.</ins><p>The requested URL "
+        "<code>/v1beta1/interactions</code> was not found on this server."
+    )
+    text = format_provider_error_text(RuntimeError(page))
+
+    assert "<" not in text and "margin" not in text
+    assert "/v1beta1/interactions" in text
+    assert "That's an error." in text
+    assert format_provider_error_text(RuntimeError("plain")) == "plain"
+    assert format_provider_error_text(RuntimeError("x" * 900)).endswith("...")

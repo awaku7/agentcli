@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import html
 import json
 import random
 import re
@@ -494,3 +495,26 @@ def _rate_limit_retry_step(
 
     time.sleep(wait_s)
     return attempt, new_client, "retry"
+
+
+_HTML_TAG_RE = re.compile(r"<[^>]+>")
+_HTML_BLOCK_RE = re.compile(r"<(style|script)\b[^>]*>.*?</\1\s*>", re.I | re.S)
+
+
+def format_provider_error_text(error: BaseException, max_chars: int = 500) -> str:
+    """Return a readable one-line-ish message for a provider exception.
+
+    Some endpoints (for example a Google 404 for an unknown URL) answer
+    with a full HTML error page, and printing ``str(error)`` dumps its
+    CSS and markup into the terminal. HTML is reduced to its visible
+    text, whitespace is collapsed and the result is capped.
+    """
+    text = str(error)
+    if "<html" in text.lower() or "<!doctype html" in text.lower():
+        text = _HTML_BLOCK_RE.sub(" ", text)
+        text = _HTML_TAG_RE.sub(" ", text)
+        text = html.unescape(text)
+        text = " ".join(text.split())
+    if len(text) > max_chars:
+        text = text[: max_chars - 3].rstrip() + "..."
+    return text

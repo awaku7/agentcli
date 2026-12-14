@@ -107,6 +107,13 @@ def record_llm_error(
     degraded for this run) nothing is recorded.
     """
     try:
+        # The spinner's final line must not claim success after an error.
+        from .spinner import mark_failed
+
+        mark_failed()
+    except Exception:
+        pass
+    try:
         if core is None:
             return
         if getattr(core, "_session_store_write_disabled", False):

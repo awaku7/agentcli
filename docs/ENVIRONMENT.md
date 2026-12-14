@@ -320,7 +320,7 @@ When `UAGENT_PROVIDER=vertexai`:
 - `UAGENT_GOOGLE_CREDENTIALS` (optional): Path to Google Cloud service-account
   credentials. `GOOGLE_APPLICATION_CREDENTIALS` and gcloud ADC are also
   supported.
-- `UAGENT_GEMINI_API_MODE` (optional): override transport with `generate_content` or `interactions`. If unset, llmcapa selects Interactions only when it marks the configured model/provider as supported; otherwise GenerateContent is used.
+- `UAGENT_GEMINI_API_MODE` (optional): override transport with `generate_content` or `interactions`. If unset, llmcapa selects Interactions only when it marks the configured model/provider as supported; otherwise GenerateContent is used. In Vertex AI Express mode (API key without a project), GenerateContent is always used, because the Interactions API needs a project.
 
 If no location is explicitly configured, a 404 from the default Vertex AI location
 triggers retries in the other locations listed for the model by llmcapa. A

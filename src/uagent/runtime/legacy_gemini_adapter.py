@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from ..i18n import _
+from ..llm_errors import format_provider_error_text
 from ..llm_helpers import LLMWaitInterrupted, _maybe_print_certifi_where
 from ..llm_message_helpers import _build_call_messages
 from ..providers.llm_gemini import gemini_chat_with_tools
@@ -189,7 +190,7 @@ def _call_gemini_round(
                     % {"max_retries": max_retries_429}
                 )
                 _maybe_print_certifi_where(e)
-                print(str(e))
+                print(format_provider_error_text(e))
                 _record_request_error(e)
                 return False, client, "", [], {}
             msg = str(e)
@@ -218,7 +219,7 @@ def _call_gemini_round(
                 continue
             print(_("[Gemini Error] An error occurred while generating a response."))
             _maybe_print_certifi_where(e)
-            print(str(e))
+            print(format_provider_error_text(e))
             _record_request_error(e)
             return False, client, "", [], {}
 
