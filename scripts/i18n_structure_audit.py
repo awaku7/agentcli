@@ -69,7 +69,14 @@ FORMATTER = Formatter()
 # Key-based gettext entries may obtain their placeholders from the source
 # ``default=`` string rather than from the msgid key stored in the PO catalog.
 # Keep this explicit so ordinary msgid placeholder mismatches remain strict.
-KEYED_DEFAULT_PLACEHOLDER_KEYS = frozenset({"auto.review_judgment_system_prompt"})
+KEYED_DEFAULT_PLACEHOLDER_KEYS = frozenset(
+    {
+        "auto.review_judgment_system_prompt",
+        "context.rollback_notice",
+        "context.rollback_notice_preserving_latest_user",
+        "context.rollback_user_notice",
+    }
+)
 ADVISORY_FINDING_KINDS = frozenset({"coverage_missing", "key_extra"})
 TOOL_FALLBACK_FINDING_KINDS = frozenset(
     {
