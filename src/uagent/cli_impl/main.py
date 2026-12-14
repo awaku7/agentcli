@@ -1672,120 +1672,14 @@ def main() -> int:
                     model_id=depname,
                 )
 
-                user_msg: dict[str, Any]
-
-                if allow_multimodal:
-                    paths = extract_image_paths(text)
-                    video_paths = (
-                        extract_video_paths(text) if prov == "llama_cpp" else []
-                    )
-                    if paths or video_paths:
-                        # Build a candidate list with absolute paths and sizes (best-effort).
-                        infos: list[str] = []
-                        ok_paths: list[str] = []
-                        ok_video_paths: list[str] = []
-                        for p in paths + video_paths:
-                            try:
-                                expanded = os.path.expandvars(os.path.expanduser(p))
-                                abspath = os.path.abspath(expanded)
-                                if not os.path.isfile(abspath):
-                                    infos.append(f"- {p} (not found)")
-                                    continue
-                                size = os.path.getsize(abspath)
-                                infos.append(f"- {abspath} ({size} bytes)")
-                                if p in video_paths:
-                                    if size <= 50_000_000:
-                                        ok_video_paths.append(abspath)
-                                else:
-                                    ok_paths.append(abspath)
-                            except Exception as e:
-                                infos.append(f"- {p} (error: {type(e).__name__}: {e})")
-
-                        # Shared attachment routing and settings: a file
-                        # routed to the path is not embedded. Its path is
-                        # already in the text the user typed.
-                        from ..attachment_routing import NATIVE, route_attachment
-                        from ..runtime.attachment_settings import attachment_settings
-
-                        attach_settings = attachment_settings()
-                        ok_paths = [
-                            p
-                            for p in ok_paths
-                            if route_attachment(
-                                media_type="image/unknown",
-                                size=os.path.getsize(p),
-                                provider=prov,
-                                model=depname,
-                                use_responses_api=use_responses_api,
-                                settings=attach_settings,
-                            )
-                            == NATIVE
-                        ]
-                        ok_video_paths = [
-                            p
-                            for p in ok_video_paths
-                            if attach_settings.native != "off"
-                            and (
-                                not attach_settings.native_max_bytes
-                                or os.path.getsize(p)
-                                <= attach_settings.native_max_bytes
-                            )
-                        ]
-
-                        if ok_paths or ok_video_paths:
-                            msg = (
-                                _(
-                                    "Image file paths were found in your input.\n"
-                                    "Do you want to send these images to the LLM (external API) for analysis?\n\n"
-                                )
-                                + "\n".join(infos)
-                                + "\n\n"
-                                + _(
-                                    "Reply with y to send, or n (or c/cancel) to skip sending."
-                                )
-                            )
-                            try:
-                                core.set_status(False, "")
-                                res_json = _run_cli_turn(
-                                    tools.run_tool,
-                                    "human_ask",
-                                    {"message": msg, "is_password": False},
-                                )
-                                try:
-                                    res = json.loads(res_json)
-                                    if isinstance(res, dict) and isinstance(
-                                        res.get("d"), dict
-                                    ):
-                                        res = res["d"]
-                                    ans = (res.get("user_reply") or "").strip().lower()
-                                except Exception:
-                                    ans = (res_json or "").strip().lower()
-                            except (Exception, SystemExit) as e:
-                                ans = "n"
-                                print(
-                                    "[WARN] "
-                                    + _(
-                                        "Image send confirmation failed; will not send images: %(etype)s: %(err)s"
-                                    )
-                                    % {"etype": type(e).__name__, "err": e}
-                                )
-
-                            if ans in ("y", "yes"):
-                                user_msg = build_multimodal_user_message(
-                                    text,
-                                    ok_paths,
-                                    video_paths=ok_video_paths,
-                                    provider=prov,
-                                    use_responses_api=use_responses_api,
-                                )
-                            else:
-                                user_msg = {"role": "user", "content": text}
-                        else:
-                            user_msg = {"role": "user", "content": text}
-                    else:
-                        user_msg = {"role": "user", "content": text}
-                else:
-                    user_msg = {"role": "user", "content": text}
+                user_msg: dict[str, Any] = _build_cli_user_message(
+                    text,
+                    prov=prov,
+                    depname=depname,
+                    use_responses_api=use_responses_api,
+                    allow_multimodal=allow_multimodal,
+                    run_tool=lambda *a, **k: _run_cli_turn(tools.run_tool, *a, **k),
+                )
 
                 messages.append(user_msg)
                 core.log_message(user_msg)
@@ -2029,3 +1923,170 @@ def main() -> int:
         print(_("Exited uag."))
 
     return process_exit_code
+
+
+def _native_document_attachments(text: str, *, prov: str, depname: Any) -> list:
+    """Documents and audio named in ``text`` that this model takes natively.
+
+    Images and videos have their own paths below; a file routed to the path
+    (the model reads it with tools) is not listed. The transport is
+    predicted, so an Office file counts on OpenAI only when the round will
+    use the Responses API.
+    """
+    from ..attachment_routing import (
+        KIND_IMAGE,
+        KIND_VIDEO,
+        media_kind,
+        native_file_attachments,
+    )
+    from ..util_image import extract_file_paths
+
+    paths = extract_file_paths(text)
+    if not paths:
+        return []
+    try:
+        entries = native_file_attachments(
+            paths, provider=prov, model=depname or None, use_responses_api=None
+        )
+    except Exception:
+        return []
+    return [
+        entry
+        for entry in entries
+        if media_kind(str(entry.get("mime") or "")) not in (KIND_IMAGE, KIND_VIDEO)
+    ]
+
+
+def _build_cli_user_message(
+    text: str,
+    *,
+    prov: str,
+    depname: Any,
+    use_responses_api: bool,
+    allow_multimodal: bool,
+    run_tool: Any,
+) -> dict[str, Any]:
+    """The user message for ``text``, asking before files go to the LLM.
+
+    Files named in the text that the model can take in its own input form
+    (images, and documents or audio such as a PDF the model reads natively)
+    are listed and sent only if the user answers y. Otherwise only the text
+    goes, and the model can still read the files with its tools.
+    """
+    paths: list[str] = []
+    video_paths: list[str] = []
+    if allow_multimodal:
+        paths = extract_image_paths(text)
+        video_paths = extract_video_paths(text) if prov == "llama_cpp" else []
+    documents = _native_document_attachments(text, prov=prov, depname=depname)
+    if not (paths or video_paths or documents):
+        return {"role": "user", "content": text}
+
+    # Build a candidate list with absolute paths and sizes (best-effort).
+    infos: list[str] = []
+    ok_paths: list[str] = []
+    ok_video_paths: list[str] = []
+    for p in paths + video_paths:
+        try:
+            expanded = os.path.expandvars(os.path.expanduser(p))
+            abspath = os.path.abspath(expanded)
+            if not os.path.isfile(abspath):
+                infos.append(f"- {p} (not found)")
+                continue
+            size = os.path.getsize(abspath)
+            infos.append(f"- {abspath} ({size} bytes)")
+            if p in video_paths:
+                if size <= 50_000_000:
+                    ok_video_paths.append(abspath)
+            else:
+                ok_paths.append(abspath)
+        except Exception as e:
+            infos.append(f"- {p} (error: {type(e).__name__}: {e})")
+
+    # Shared attachment routing and settings: a file routed to the path is
+    # not embedded. Its path is already in the text the user typed.
+    from ..attachment_routing import NATIVE, route_attachment
+    from ..runtime.attachment_settings import attachment_settings
+
+    attach_settings = attachment_settings()
+    ok_paths = [
+        p
+        for p in ok_paths
+        if route_attachment(
+            media_type="image/unknown",
+            size=os.path.getsize(p),
+            provider=prov,
+            model=depname,
+            use_responses_api=use_responses_api,
+            settings=attach_settings,
+        )
+        == NATIVE
+    ]
+    ok_video_paths = [
+        p
+        for p in ok_video_paths
+        if attach_settings.native != "off"
+        and (
+            not attach_settings.native_max_bytes
+            or os.path.getsize(p) <= attach_settings.native_max_bytes
+        )
+    ]
+    for entry in documents:
+        path = str(entry.get("saved_path") or "")
+        try:
+            infos.append(f"- {path} ({os.path.getsize(path)} bytes)")
+        except OSError:
+            infos.append(f"- {path}")
+
+    if not (ok_paths or ok_video_paths or documents):
+        return {"role": "user", "content": text}
+
+    msg = (
+        _(
+            "Files the LLM can read directly were found in your input.\n"
+            "Do you want to send these files to the LLM (external API)? "
+            "If not, only their paths are sent and the LLM reads them with "
+            "tools.\n\n"
+        )
+        + "\n".join(infos)
+        + "\n\n"
+        + _("Reply with y to send, or n (or c/cancel) to skip sending.")
+    )
+    try:
+        core.set_status(False, "")
+        res_json = run_tool(
+            "human_ask",
+            {"message": msg, "is_password": False},
+        )
+        try:
+            res = json.loads(res_json)
+            if isinstance(res, dict) and isinstance(res.get("d"), dict):
+                res = res["d"]
+            ans = (res.get("user_reply") or "").strip().lower()
+        except Exception:
+            ans = (res_json or "").strip().lower()
+    except (Exception, SystemExit) as e:
+        ans = "n"
+        print(
+            "[WARN] "
+            + _(
+                "File send confirmation failed; will not send files: %(etype)s: %(err)s"
+            )
+            % {"etype": type(e).__name__, "err": e}
+        )
+
+    if ans not in ("y", "yes"):
+        return {"role": "user", "content": text}
+    if ok_paths or ok_video_paths:
+        user_msg = build_multimodal_user_message(
+            text,
+            ok_paths,
+            video_paths=ok_video_paths,
+            provider=prov,
+            use_responses_api=use_responses_api,
+        )
+    else:
+        user_msg = {"role": "user", "content": text}
+    if documents:
+        user_msg["attachments"] = list(user_msg.get("attachments") or []) + documents
+    return user_msg

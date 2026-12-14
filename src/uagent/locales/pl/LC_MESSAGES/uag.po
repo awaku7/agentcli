@@ -5785,3 +5785,16 @@ msgstr "Największy plik wysyłany we własnym formacie wejściowym modelu, w ba
 #: src/uagent/runtime/attachment_settings.py
 msgid "Largest file the host transcribes for a sandboxed turn, in bytes (default: 26214400). Overrides UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."
 msgstr "Największy plik, który host transkrybuje dla tury w piaskownicy, w bajtach (domyślnie: 26214400). Zastępuje UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."
+
+msgid ""
+"Files the LLM can read directly were found in your input.\n"
+"Do you want to send these files to the LLM (external API)? If not, only their "
+"paths are sent and the LLM reads them with tools.\n"
+"\n"
+msgstr ""
+"W danych wejściowych znaleziono pliki, które LLM może odczytać bezpośrednio.\n"
+"Czy wysłać te pliki do LLM (zewnętrzne API)? Jeśli nie, zostaną wysłane tylko ich ścieżki, a LLM odczyta je za pomocą narzędzi.\n"
+"\n"
+
+msgid "File send confirmation failed; will not send files: %(etype)s: %(err)s"
+msgstr "Potwierdzenie wysłania plików nie powiodło się; pliki nie zostaną wysłane: %(etype)s: %(err)s"

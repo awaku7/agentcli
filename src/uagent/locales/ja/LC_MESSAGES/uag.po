@@ -5245,6 +5245,17 @@ msgstr ""
 "これらの画像を分析のために LLM (外部 API) に送信しますか？\n"
 "\n"
 
+msgid ""
+"Files the LLM can read directly were found in your input.\n"
+"Do you want to send these files to the LLM (external API)? If not, only their "
+"paths are sent and the LLM reads them with tools.\n"
+"\n"
+msgstr ""
+"入力に、LLM が直接読めるファイルのパスが見つかりました。\n"
+"これらのファイルを LLM (外部 API) に送信しますか？ 送信しない場合はパスだけを送り、"
+"LLM がツールで読み込みます。\n"
+"\n"
+
 msgid "Reply with y to send, or n (or c/cancel) to skip sending."
 msgstr "送信するにはy、送信をスキップするにはn（またはc/cancel）で返信してください。"
 
@@ -6050,3 +6061,6 @@ msgstr "モデル自身の入力形式で送るファイルの最大サイズ (�
 #: src/uagent/runtime/attachment_settings.py
 msgid "Largest file the host transcribes for a sandboxed turn, in bytes (default: 26214400). Overrides UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."
 msgstr "サンドボックスのターンのためにホストが文字起こしするファイルの最大サイズ (バイト、既定: 26214400)。UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES より優先します。"
+
+msgid "File send confirmation failed; will not send files: %(etype)s: %(err)s"
+msgstr "ファイル送信の確認に失敗しました。ファイルは送信しません: %(etype)s: %(err)s"

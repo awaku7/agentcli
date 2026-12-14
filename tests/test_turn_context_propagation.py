@@ -196,10 +196,10 @@ def test_gui_image_preprocessing_uses_turn_context() -> None:
 
 
 def test_cli_image_confirmation_uses_turn_context() -> None:
+    # The file confirmation is built by _build_cli_user_message, which asks
+    # through the run_tool it is given; the loop passes one that runs the
+    # tool inside the CLI turn context.
     root = Path(__file__).resolve().parents[1]
     source = (root / "src/uagent/cli_impl/main.py").read_text(encoding="utf-8")
-    assert (
-        "res_json = _run_cli_turn(\n"
-        "                                    tools.run_tool,\n"
-        '                                    "human_ask",\n'
-    ) in source
+    assert ("run_tool=lambda *a, **k: _run_cli_turn(tools.run_tool, *a, **k)") in source
+    assert 'res_json = run_tool(\n            "human_ask",' in source

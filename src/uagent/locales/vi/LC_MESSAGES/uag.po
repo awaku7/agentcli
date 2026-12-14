@@ -5551,3 +5551,16 @@ msgstr "Tệp lớn nhất được gửi theo dạng đầu vào riêng của m
 #: src/uagent/runtime/attachment_settings.py
 msgid "Largest file the host transcribes for a sandboxed turn, in bytes (default: 26214400). Overrides UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."
 msgstr "Tệp lớn nhất mà máy chủ chuyển giọng nói thành văn bản cho một lượt trong sandbox, tính bằng byte (mặc định: 26214400). Ghi đè UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."
+
+msgid ""
+"Files the LLM can read directly were found in your input.\n"
+"Do you want to send these files to the LLM (external API)? If not, only their "
+"paths are sent and the LLM reads them with tools.\n"
+"\n"
+msgstr ""
+"Đã tìm thấy trong nội dung bạn nhập các tệp mà LLM có thể đọc trực tiếp.\n"
+"Bạn có muốn gửi các tệp này đến LLM (API bên ngoài) không? Nếu không, chỉ đường dẫn được gửi và LLM sẽ đọc chúng bằng công cụ.\n"
+"\n"
+
+msgid "File send confirmation failed; will not send files: %(etype)s: %(err)s"
+msgstr "Xác nhận gửi tệp thất bại; sẽ không gửi tệp: %(etype)s: %(err)s"

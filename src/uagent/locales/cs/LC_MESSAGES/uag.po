@@ -5738,3 +5738,16 @@ msgstr "Největší soubor odesílaný ve vlastní vstupní podobě modelu, v ba
 #: src/uagent/runtime/attachment_settings.py
 msgid "Largest file the host transcribes for a sandboxed turn, in bytes (default: 26214400). Overrides UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."
 msgstr "Největší soubor, který hostitel přepíše pro tah v sandboxu, v bajtech (výchozí: 26214400). Přepisuje UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."
+
+msgid ""
+"Files the LLM can read directly were found in your input.\n"
+"Do you want to send these files to the LLM (external API)? If not, only their "
+"paths are sent and the LLM reads them with tools.\n"
+"\n"
+msgstr ""
+"Ve vašem vstupu byly nalezeny soubory, které LLM dokáže číst přímo.\n"
+"Chcete tyto soubory odeslat do LLM (externí API)? Pokud ne, odešlou se jen jejich cesty a LLM je přečte pomocí nástrojů.\n"
+"\n"
+
+msgid "File send confirmation failed; will not send files: %(etype)s: %(err)s"
+msgstr "Potvrzení odeslání souborů selhalo; soubory nebudou odeslány: %(etype)s: %(err)s"

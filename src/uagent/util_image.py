@@ -110,6 +110,36 @@ def extract_video_paths(text: str) -> list[str]:
     return paths
 
 
+# A quoted path opens at a token boundary and closes before one, so the
+# apostrophe in "don't" or "what's" is never taken for a quote.
+_QUOTED_OR_BARE_PATH_RE = re.compile(
+    r"(?:(?<![^\s(\[])\"([^\"]+)\"(?=$|[\s,.;:)\]])"
+    r"|(?<![^\s(\[])'([^']+)'(?=$|[\s,.;:)\]])"
+    r"|([^\s\"'<>]+))"
+)
+
+
+def extract_file_paths(text: str) -> list[str]:
+    """Existing local files named in user text, in order, without repeats.
+
+    A path may be quoted (for one with spaces) or bare; trailing
+    punctuation is stripped. Images and videos are not excluded here: the
+    caller decides which kinds it handles.
+    """
+    if not text:
+        return []
+    paths: list[str] = []
+    for match in _QUOTED_OR_BARE_PATH_RE.finditer(text):
+        token = next(group for group in match.groups() if group is not None)
+        candidate = token.rstrip(",.;:)]}>").lstrip("([{<").strip()
+        if not candidate:
+            continue
+        expanded = os.path.abspath(os.path.expandvars(os.path.expanduser(candidate)))
+        if os.path.isfile(expanded) and expanded not in paths:
+            paths.append(expanded)
+    return paths
+
+
 def open_image_with_default_app(path: str) -> bool:
     """Windows の既定アプリでファイルを開く。成功/失敗を返す。"""
     try:

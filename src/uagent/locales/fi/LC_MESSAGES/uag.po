@@ -5745,3 +5745,16 @@ msgstr "Suurin mallin omassa syötemuodossa lähetettävä tiedosto tavuina (ole
 #: src/uagent/runtime/attachment_settings.py
 msgid "Largest file the host transcribes for a sandboxed turn, in bytes (default: 26214400). Overrides UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."
 msgstr "Suurin tiedosto, jonka isäntä litteroi hiekkalaatikon vuorolle, tavuina (oletus: 26214400). Ohittaa UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES-arvon."
+
+msgid ""
+"Files the LLM can read directly were found in your input.\n"
+"Do you want to send these files to the LLM (external API)? If not, only their "
+"paths are sent and the LLM reads them with tools.\n"
+"\n"
+msgstr ""
+"Syötteestäsi löytyi tiedostoja, joita LLM voi lukea suoraan.\n"
+"Haluatko lähettää nämä tiedostot LLM:lle (ulkoinen API)? Jos et, vain niiden polut lähetetään ja LLM lukee ne työkaluilla.\n"
+"\n"
+
+msgid "File send confirmation failed; will not send files: %(etype)s: %(err)s"
+msgstr "Tiedostojen lähetyksen vahvistus epäonnistui; tiedostoja ei lähetetä: %(etype)s: %(err)s"

@@ -5775,3 +5775,16 @@ msgstr "A modell saját bemeneti formájában küldött legnagyobb fájl bájtba
 #: src/uagent/runtime/attachment_settings.py
 msgid "Largest file the host transcribes for a sandboxed turn, in bytes (default: 26214400). Overrides UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."
 msgstr "A gazdagép által egy homokozós körhöz átírt legnagyobb fájl bájtban (alapértelmezett: 26214400). Felülírja az UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES értéket."
+
+msgid ""
+"Files the LLM can read directly were found in your input.\n"
+"Do you want to send these files to the LLM (external API)? If not, only their "
+"paths are sent and the LLM reads them with tools.\n"
+"\n"
+msgstr ""
+"A bemenetben olyan fájlok találhatók, amelyeket az LLM közvetlenül el tud olvasni.\n"
+"Elküldi ezeket a fájlokat az LLM-nek (külső API)? Ha nem, csak az elérési útjuk kerül elküldésre, és az LLM eszközökkel olvassa be őket.\n"
+"\n"
+
+msgid "File send confirmation failed; will not send files: %(etype)s: %(err)s"
+msgstr "A fájlküldés megerősítése sikertelen; a fájlok nem lesznek elküldve: %(etype)s: %(err)s"

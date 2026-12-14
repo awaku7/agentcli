@@ -5435,3 +5435,16 @@ msgstr "Fail terbesar yang dihantar dalam bentuk input model itu sendiri, dalam 
 #: src/uagent/runtime/attachment_settings.py
 msgid "Largest file the host transcribes for a sandboxed turn, in bytes (default: 26214400). Overrides UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."
 msgstr "Fail terbesar yang ditranskripsi oleh hos untuk giliran dalam kotak pasir, dalam bait (lalai: 26214400). Mengatasi UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."
+
+msgid ""
+"Files the LLM can read directly were found in your input.\n"
+"Do you want to send these files to the LLM (external API)? If not, only their "
+"paths are sent and the LLM reads them with tools.\n"
+"\n"
+msgstr ""
+"Fail yang boleh dibaca terus oleh LLM ditemui dalam input anda.\n"
+"Hantar fail ini kepada LLM (API luaran)? Jika tidak, hanya laluannya dihantar dan LLM membacanya dengan alat.\n"
+"\n"
+
+msgid "File send confirmation failed; will not send files: %(etype)s: %(err)s"
+msgstr "Pengesahan penghantaran fail gagal; fail tidak akan dihantar: %(etype)s: %(err)s"

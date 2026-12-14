@@ -5758,3 +5758,16 @@ msgstr "Загварын өөрийн оролтын хэлбэрээр илгэ
 #: src/uagent/runtime/attachment_settings.py
 msgid "Largest file the host transcribes for a sandboxed turn, in bytes (default: 26214400). Overrides UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."
 msgstr "Хамгаалагдсан орчны ээлжид зориулж хост бичвэрт буулгах хамгийн том файл, байтаар (анхдагч: 26214400). UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES-ыг давамгайлна."
+
+msgid ""
+"Files the LLM can read directly were found in your input.\n"
+"Do you want to send these files to the LLM (external API)? If not, only their "
+"paths are sent and the LLM reads them with tools.\n"
+"\n"
+msgstr ""
+"Таны оролтод LLM шууд уншиж чадах файлууд олдлоо.\n"
+"Эдгээр файлыг LLM (гадаад API) руу илгээх үү? Үгүй бол зөвхөн замыг нь илгээж, LLM хэрэгслээр уншина.\n"
+"\n"
+
+msgid "File send confirmation failed; will not send files: %(etype)s: %(err)s"
+msgstr "Файл илгээх баталгаажуулалт амжилтгүй боллоо; файлуудыг илгээхгүй: %(etype)s: %(err)s"

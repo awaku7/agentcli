@@ -5781,3 +5781,16 @@ msgstr "Cel mai mare fișier trimis în forma de intrare proprie modelului, în 
 #: src/uagent/runtime/attachment_settings.py
 msgid "Largest file the host transcribes for a sandboxed turn, in bytes (default: 26214400). Overrides UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."
 msgstr "Cel mai mare fișier pe care gazda îl transcrie pentru o tură în sandbox, în octeți (implicit: 26214400). Suprascrie UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."
+
+msgid ""
+"Files the LLM can read directly were found in your input.\n"
+"Do you want to send these files to the LLM (external API)? If not, only their "
+"paths are sent and the LLM reads them with tools.\n"
+"\n"
+msgstr ""
+"În datele introduse au fost găsite fișiere pe care LLM-ul le poate citi direct.\n"
+"Doriți să trimiteți aceste fișiere la LLM (API extern)? Dacă nu, se trimit doar căile lor, iar LLM-ul le citește cu instrumente.\n"
+"\n"
+
+msgid "File send confirmation failed; will not send files: %(etype)s: %(err)s"
+msgstr "Confirmarea trimiterii fișierelor a eșuat; fișierele nu vor fi trimise: %(etype)s: %(err)s"

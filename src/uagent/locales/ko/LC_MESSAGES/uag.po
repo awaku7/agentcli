@@ -5515,3 +5515,16 @@ msgstr "모델 자체 입력 형식으로 보낼 파일의 최대 크기(바이�
 #: src/uagent/runtime/attachment_settings.py
 msgid "Largest file the host transcribes for a sandboxed turn, in bytes (default: 26214400). Overrides UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."
 msgstr "샌드박스 턴을 위해 호스트가 받아쓰는 파일의 최대 크기(바이트, 기본값: 26214400). UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES보다 우선합니다."
+
+msgid ""
+"Files the LLM can read directly were found in your input.\n"
+"Do you want to send these files to the LLM (external API)? If not, only their "
+"paths are sent and the LLM reads them with tools.\n"
+"\n"
+msgstr ""
+"입력에서 LLM이 직접 읽을 수 있는 파일이 발견되었습니다.\n"
+"이 파일들을 LLM(외부 API)에 보내시겠습니까? 보내지 않으면 경로만 보내고 LLM이 도구로 파일을 읽습니다.\n"
+"\n"
+
+msgid "File send confirmation failed; will not send files: %(etype)s: %(err)s"
+msgstr "파일 전송 확인에 실패했습니다. 파일을 보내지 않습니다: %(etype)s: %(err)s"

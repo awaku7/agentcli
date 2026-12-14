@@ -5657,3 +5657,16 @@ msgstr "بزرگ‌ترین فایلی که در قالب ورودی خود مد
 #: src/uagent/runtime/attachment_settings.py
 msgid "Largest file the host transcribes for a sandboxed turn, in bytes (default: 26214400). Overrides UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES."
 msgstr "بزرگ‌ترین فایلی که میزبان برای یک نوبت در محیط ایزوله رونویسی می‌کند، به بایت (پیش‌فرض: 26214400). بر UAGENT_ATTACHMENT_TRANSCRIBE_MAX_BYTES مقدم است."
+
+msgid ""
+"Files the LLM can read directly were found in your input.\n"
+"Do you want to send these files to the LLM (external API)? If not, only their "
+"paths are sent and the LLM reads them with tools.\n"
+"\n"
+msgstr ""
+"در ورودی شما فایل‌هایی پیدا شد که LLM می‌تواند مستقیماً بخواند.\n"
+"آیا می‌خواهید این فایل‌ها را به LLM (API خارجی) بفرستید؟ در غیر این صورت فقط مسیر آن‌ها فرستاده می‌شود و LLM آن‌ها را با ابزارها می‌خواند.\n"
+"\n"
+
+msgid "File send confirmation failed; will not send files: %(etype)s: %(err)s"
+msgstr "تأیید ارسال فایل‌ها ناموفق بود؛ فایل‌ها ارسال نمی‌شوند: %(etype)s: %(err)s"
