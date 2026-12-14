@@ -921,3 +921,50 @@ def test_format_provider_error_text_strips_html_error_pages() -> None:
     assert "That's an error." in text
     assert format_provider_error_text(RuntimeError("plain")) == "plain"
     assert format_provider_error_text(RuntimeError("x" * 900)).endswith("...")
+
+
+def _genai_client(*, vertexai: bool, project: str | None) -> SimpleNamespace:
+    return SimpleNamespace(
+        _api_client=SimpleNamespace(vertexai=vertexai, project=project)
+    )
+
+
+def test_client_has_vertexai_interactions_path() -> None:
+    from uagent.providers.llm_gemini import client_has_vertexai_interactions_path
+
+    assert client_has_vertexai_interactions_path(
+        _genai_client(vertexai=True, project="my-project")
+    )
+    # Express mode: the SDK would send ``/v1beta1/interactions`` (404).
+    assert not client_has_vertexai_interactions_path(
+        _genai_client(vertexai=True, project=None)
+    )
+    assert client_has_vertexai_interactions_path(
+        _genai_client(vertexai=False, project=None)
+    )
+    assert client_has_vertexai_interactions_path(object())
+
+
+def test_express_client_never_reaches_interactions(monkeypatch) -> None:
+    from uagent.providers import llm_gemini
+    from uagent.providers import llm_gemini_interactions
+
+    called: list[bool] = []
+    monkeypatch.setattr(llm_gemini, "gemini_api_mode", lambda *_args: "interactions")
+    monkeypatch.setattr(
+        llm_gemini_interactions,
+        "gemini_interactions_chat_with_tools",
+        lambda *_args, **_kwargs: called.append(True) or ("x", [], {}),
+    )
+
+    try:
+        llm_gemini.gemini_chat_with_tools(
+            _genai_client(vertexai=True, project=None),
+            "gemini-3.8-flash",
+            [],
+            provider="vertexai",
+        )
+    except Exception:
+        # The fake client cannot serve GenerateContent; only the route matters.
+        pass
+    assert called == []

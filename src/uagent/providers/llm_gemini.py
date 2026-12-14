@@ -849,6 +849,22 @@ def _verbosity_to_instruction(verbosity_mode: str) -> str | None:
     return None
 
 
+def client_has_vertexai_interactions_path(client: Any) -> bool:
+    """Return False for a Vertex AI client that has no project.
+
+    The Interactions API on Vertex AI lives only under
+    ``projects/{project}/locations/{location}/interactions``. A client in
+    Express mode (API key, no project) sends ``/v1beta1/interactions``
+    instead, which returns 404. The client is what builds the URL, so it is
+    checked directly rather than re-deriving the configuration from the
+    environment. Gemini API clients and unknown client shapes return True.
+    """
+    api_client = getattr(client, "_api_client", None)
+    if api_client is None or getattr(api_client, "vertexai", False) is not True:
+        return True
+    return bool(getattr(api_client, "project", None))
+
+
 def gemini_chat_with_tools(
     client: Any,
     model_name: str,
@@ -863,7 +879,12 @@ def gemini_chat_with_tools(
 ) -> tuple[str, list[dict[str, Any]], dict[str, Any]]:
     """Run one Gemini/Vertex turn through its configured Google API transport."""
 
-    if gemini_api_mode(model_name, provider) == "interactions":
+    api_mode = gemini_api_mode(model_name, provider)
+    if api_mode == "interactions" and not client_has_vertexai_interactions_path(client):
+        # Express mode can be missed by the environment check in
+        # gemini_api_mode(); the client is authoritative for the URL.
+        api_mode = "generate_content"
+    if api_mode == "interactions":
         from .llm_gemini_interactions import gemini_interactions_chat_with_tools
 
         return gemini_interactions_chat_with_tools(
