@@ -4,6 +4,12 @@
 
 ### Changed
 
+## [0.8.22] - 2026-12-15
+
+### Changed
+
+- Maintenance release; no user-facing changes since 0.8.21.
+
 ## [0.8.21] - 2026-12-14
 
 ### Added
