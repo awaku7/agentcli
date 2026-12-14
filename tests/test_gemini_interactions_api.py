@@ -877,10 +877,7 @@ def test_vertexai_express_mode_uses_generate_content(monkeypatch) -> None:
 
     monkeypatch.setattr(mode_module, "_vertexai_express_mode", lambda: False)
     monkeypatch.delenv("UAGENT_GEMINI_API_MODE", raising=False)
-    assert (
-        mode_module.gemini_api_mode("gemini-3.8-flash", "vertexai")
-        == "interactions"
-    )
+    assert mode_module.gemini_api_mode("gemini-3.8-flash", "vertexai") == "interactions"
 
 
 @pytest.mark.parametrize(
