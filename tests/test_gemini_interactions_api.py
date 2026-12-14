@@ -844,3 +844,63 @@ def test_interactions_transport_rejects_catalogued_unsupported_model(
 
 
 __all__ = []
+
+
+def test_vertexai_express_mode_uses_generate_content(monkeypatch) -> None:
+    from uagent import llmcapa_util
+
+    monkeypatch.setattr(
+        llmcapa_util,
+        "supports_feature",
+        lambda feature, model, provider, default=None: True,
+    )
+    monkeypatch.setattr(mode_module, "_vertexai_express_mode", lambda: True)
+
+    # Express mode has no project-scoped Interactions path (404 on
+    # ``/v1beta1/interactions``), so even an explicit override falls back.
+    monkeypatch.delenv("UAGENT_GEMINI_API_MODE", raising=False)
+    assert (
+        mode_module.gemini_api_mode("gemini-3.8-flash", "vertexai")
+        == "generate_content"
+    )
+    monkeypatch.setenv("UAGENT_GEMINI_API_MODE", "interactions")
+    assert (
+        mode_module.gemini_api_mode("gemini-3.8-flash", "vertexai")
+        == "generate_content"
+    )
+    # The Gemini API is unaffected.
+    assert mode_module.gemini_api_mode("gemini-3.8-flash", "gemini") == "interactions"
+
+    monkeypatch.setenv("UAGENT_GEMINI_API_MODE", "responses")
+    with pytest.raises(ValueError, match="UAGENT_GEMINI_API_MODE"):
+        mode_module.gemini_api_mode("gemini-3.8-flash", "vertexai")
+
+    monkeypatch.setattr(mode_module, "_vertexai_express_mode", lambda: False)
+    monkeypatch.delenv("UAGENT_GEMINI_API_MODE", raising=False)
+    assert (
+        mode_module.gemini_api_mode("gemini-3.8-flash", "vertexai")
+        == "interactions"
+    )
+
+
+@pytest.mark.parametrize(
+    ("api_key", "project", "expected"),
+    [
+        ("key", None, True),
+        ("key", "my-project", False),
+        (None, None, False),
+    ],
+)
+def test_vertexai_express_mode_detection(
+    monkeypatch, api_key, project, expected
+) -> None:
+    from uagent.providers import util_providers
+
+    monkeypatch.setattr(
+        util_providers, "_provider_api_key", lambda core, provider: api_key
+    )
+    monkeypatch.delenv("UAGENT_VERTEXAI_PROJECT", raising=False)
+    monkeypatch.delenv("GOOGLE_CLOUD_PROJECT", raising=False)
+    if project:
+        monkeypatch.setenv("UAGENT_VERTEXAI_PROJECT", project)
+    assert util_providers.vertexai_express_mode() is expected

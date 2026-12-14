@@ -729,14 +729,27 @@ def make_vertexai_client(
     return client
 
 
-def _vertexai_auto_location_enabled(core: Any) -> bool:
-    if _vertexai_explicit_location():
-        return False
-    api_key = _provider_api_key(core, "VERTEXAI")
+def vertexai_express_mode(core: Any = None) -> bool:
+    """Return True when Vertex AI runs in API-key-only Express mode.
+
+    Express mode authenticates with an API key and no project, so the SDK
+    cannot build project-scoped resource paths such as
+    ``projects/{project}/locations/{location}/interactions``.
+    """
+    try:
+        api_key = _provider_api_key(core, "VERTEXAI")
+    except Exception:
+        api_key = None
     project = (
         env_get("UAGENT_VERTEXAI_PROJECT") or env_get("GOOGLE_CLOUD_PROJECT") or None
     )
-    return not (api_key and not project)
+    return bool(api_key and not project)
+
+
+def _vertexai_auto_location_enabled(core: Any) -> bool:
+    if _vertexai_explicit_location():
+        return False
+    return not vertexai_express_mode(core)
 
 
 def _vertexai_region_candidates(
