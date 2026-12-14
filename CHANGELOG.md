@@ -4,7 +4,20 @@
 
 ### Changed
 
+## [0.8.21] - 2026-12-14
+
+### Added
+
+- Tool traces now show Python source files and test targets.
+
+### Changed
+
 - Raise the minimum `llmcapa` version to the latest published release, `0.6.19`, and align the startup version check.
+
+### Fixed
+
+- Serialize concurrent dependency installs and avoid import races.
+- Re-echo queued input when it is dispatched.
 
 ## [0.8.20] - 2026-12-14
 
