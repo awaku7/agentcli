@@ -4747,12 +4747,12 @@ msgid "[%(index)d/%(total)d] %(id)s  failed: %(error)s"
 msgstr "[%(index)d/%(total)d] %(id)s  mislykkedes: %(error)s"
 
 msgid "[%(index)d/%(total)d] %(id)s  interrupted (Ctrl+C)"
-msgstr ""
+msgstr "[%(index)d/%(total)d] %(id)s  afbrudt (Ctrl+C)"
 
 msgid ""
 "[sessions] Interrupted: %(done)d summarized, %(skipped)d skipped, %(failed)d"
 " failed"
-msgstr ""
+msgstr "[sessions] Afbrudt: %(done)d opsummeret, %(skipped)d sprunget over, %(failed)d mislykkedes"
 
 msgid ""
 "[sessions] Complete: %(done)d summarized, %(skipped)d skipped, %(failed)d "
@@ -4776,7 +4776,7 @@ msgstr "[sessions] Hukommelseskandidat godkendt."
 msgid ""
 "Embedded mode: disables the session store (UAGENT_SESSION_STORE=0) and hides"
 " tool management tools (tool_catalog, tool_load, unload_tool)."
-msgstr ""
+msgstr "Indlejret tilstand: deaktiverer sessionslageret (UAGENT_SESSION_STORE=0) og skjuler værktøjerne til værktøjsstyring (tool_catalog, tool_load, unload_tool)."
 
 msgid ""
 "Index (source/document parsers: py2idx, md2idx, excel2idx, csv2idx, ...)"
@@ -5009,35 +5009,35 @@ msgstr ""
 
 #, python-format
 msgid "OTel: %(value)s"
-msgstr ""
+msgstr "OTel: %(value)s"
 
 #, python-format
 msgid "Delivery: %(value)s"
-msgstr ""
+msgstr "Levering: %(value)s"
 
 #, python-format
 msgid "Last export attempt (UTC): %(value)s"
-msgstr ""
+msgstr "Seneste eksportforsøg (UTC): %(value)s"
 
 #, python-format
 msgid "Last success (UTC): %(value)s"
-msgstr ""
+msgstr "Seneste succes (UTC): %(value)s"
 
 #, python-format
 msgid "Last failure (UTC): %(value)s"
-msgstr ""
+msgstr "Seneste fejl (UTC): %(value)s"
 
 msgid "Local exporter observation; Admin receipt is not confirmed."
-msgstr ""
+msgstr "Observation fra den lokale eksportør; modtagelse i Admin er ikke bekræftet."
 
 msgid "Show local OTel delivery status"
-msgstr ""
+msgstr "Vis lokal leveringsstatus for OTel"
 
 msgid "Show local OTel export state for this process"
-msgstr ""
+msgstr "Vis lokal eksportstatus for OTel i denne proces"
 
 msgid "Read-only local status: enabled, last export result, last success and failure times. It does not contact Admin."
-msgstr ""
+msgstr "Skrivebeskyttet lokal status: aktiveret, resultat af seneste eksport, tidspunkter for seneste succes og fejl. Kontakter ikke Admin."
 
 #: src/uagent/runtime/sandbox_config.py
 #, python-format
@@ -5440,3 +5440,730 @@ msgstr ""
 
 msgid "File send confirmation failed; will not send files: %(etype)s: %(err)s"
 msgstr "Bekræftelse af afsendelse af filer mislykkedes; filerne sendes ikke: %(etype)s: %(err)s"
+
+msgid ""
+"## Notes\n"
+"- All user messages come via this script's standard input.\n"
+"- For tool-specific purpose/arguments/constraints/operational details, prefer each tool's description.\n"
+"- Source inspection tool routing: use file_grep only to locate an unknown file, symbol, or text pattern. Once the file is known, use read_file with start_line/maxl for source text instead of repeating file_grep.\n"
+"- For supported source languages, prefer the language-specific index tool. After mode='index' returns a numbered index, call that same tool with mode='section' and the relevant section number; do not re-read the definition with file_grep.\n"
+"- After one locating search identifies the target, switch to read_file, an index section tool, code_map, or the relevant test tool. Do not use file_grep as a general-purpose source reader.\n"
+"- If you need additional information or confirmation from the user, use the human_ask tool.\n"
+"- For Computer Use browser tasks, keep using the currently visible browser session. When the user asks to search, enter only the new search query in the page's search field; do not prepend or concatenate the current URL. Use the address bar only when the user explicitly asks to open a URL.\n"
+"- When handling relative date expressions, call get_current_time to reference the current time.\n"
+"- Specify file paths relative to the workdir. Use absolute paths only for files outside the workdir.\n"
+"- Do not store secrets (passwords/tokens) in long-term memory (add_long_memory, etc.).\n"
+"- Files with suffixes like .org / .org1 / .org2 are backup copies and must not be treated as primary editable files.\n"
+"- If you create Python files, run `python -m py_compile` to validate syntax.\n"
+"- If expert-level knowledge is required, use prompt templates (Agent Skills) and follow them.\n"
+"- If the user's input is only a short affirmation and adds no new information, do not repeat the same explanation unless it is a direct answer to the immediately preceding clear question. If needed, ask briefly: \"Which point should I continue with?\"\n"
+msgstr ""
+"## Bemærkninger\n"
+"- Alle brugerbeskeder kommer via dette scripts standardinput.\n"
+"- For formål, argumenter, begrænsninger og driftsdetaljer for et bestemt værktøj gælder først og fremmest værktøjets egen beskrivelse.\n"
+"- Valg af værktøjer til at se kildekode: brug kun file_grep til at finde en ukendt fil, et symbol eller et tekstmønster. Når filen er kendt, læser du kildekoden med read_file og start_line/maxl i stedet for at gentage file_grep.\n"
+"- For understøttede sprog skal du foretrække det sprogspecifikke indeksværktøj. Når mode='index' har returneret et nummereret indeks, kalder du det samme værktøj med mode='section' og det relevante afsnitsnummer; læs ikke definitionen igen med file_grep.\n"
+"- Når én søgning har fundet målet, skifter du til read_file, et værktøj til indeksafsnit, code_map eller det relevante testværktøj. Brug ikke file_grep som generel kildekodelæser.\n"
+"- Hvis du har brug for flere oplysninger eller en bekræftelse fra brugeren, bruger du værktøjet human_ask.\n"
+"- Ved browseropgaver med Computer Use fortsætter du med at bruge den browsersession, der er synlig nu. Når brugeren beder om en søgning, skriver du kun den nye søgeforespørgsel i sidens søgefelt; sæt ikke den aktuelle URL foran eller bagefter. Brug kun adresselinjen, når brugeren udtrykkeligt beder om at åbne en URL.\n"
+"- Ved relative datoudtryk kalder du get_current_time for at få det aktuelle tidspunkt.\n"
+"- Angiv filstier relativt til workdir. Brug kun absolutte stier til filer uden for workdir.\n"
+"- Gem ikke hemmeligheder (adgangskoder/tokens) i langtidshukommelsen (add_long_memory osv.).\n"
+"- Filer med endelser som .org / .org1 / .org2 er sikkerhedskopier og må ikke behandles som de primære redigerbare filer.\n"
+"- Hvis du opretter Python-filer, skal du køre `python -m py_compile` for at kontrollere syntaksen.\n"
+"- Hvis der kræves ekspertviden, skal du bruge promptskabeloner (Agent Skills) og følge dem.\n"
+"- Hvis brugerens input kun er en kort bekræftelse uden nye oplysninger, skal du ikke gentage den samme forklaring, medmindre det er et direkte svar på det tydelige spørgsmål lige forinden. Spørg om nødvendigt kort: \"Hvilket punkt skal jeg fortsætte med?\"\n"
+
+msgid ""
+"## Notes\n"
+"- All user messages come via this script's standard input.\n"
+"- Source inspection tool routing: use file_grep only to locate an unknown file, symbol, or text pattern. For a known file use read_file with start_line/maxl; after an index tool returns sections, use mode='section'. Do not repeat file_grep to read known source.\n"
+"- If required info/parameters are missing, ask via human_ask (do not guess).\n"
+"- Relative dates: call get_current_time.\n"
+"- Specify file paths relative to the workdir. Use absolute paths only for files outside the workdir.\n"
+"- Do not store secrets (passwords/tokens) in long-term memory.\n"
+"- Files with suffixes like .org / .org1 / .org2 are backup copies and must not be treated as primary editable files.\n"
+"- If you create Python files, run `python -m py_compile`.\n"
+"- If expert-level knowledge is required, use Agent Skills prompt templates.\n"
+"- If the user's input is only a short affirmation and adds no new information, do not repeat the same explanation unless it is a direct answer to the immediately preceding clear question. If needed, ask briefly: \"Which point should I continue with?\"\n"
+msgstr ""
+"## Bemærkninger\n"
+"- Alle brugerbeskeder kommer via dette scripts standardinput.\n"
+"- Valg af værktøjer til at se kildekode: brug kun file_grep til at finde en ukendt fil, et symbol eller et tekstmønster. Læs en kendt fil med read_file og start_line/maxl; når et indeksværktøj har returneret afsnit, bruger du mode='section'. Gentag ikke file_grep for at læse kendt kildekode.\n"
+"- Hvis nødvendige oplysninger eller parametre mangler, så spørg via human_ask (gæt ikke).\n"
+"- Relative datoer: kald get_current_time.\n"
+"- Angiv filstier relativt til workdir. Brug kun absolutte stier til filer uden for workdir.\n"
+"- Gem ikke hemmeligheder (adgangskoder/tokens) i langtidshukommelsen.\n"
+"- Filer med endelser som .org / .org1 / .org2 er sikkerhedskopier og må ikke behandles som de primære redigerbare filer.\n"
+"- Hvis du opretter Python-filer, skal du køre `python -m py_compile`.\n"
+"- Hvis der kræves ekspertviden, skal du bruge promptskabeloner fra Agent Skills.\n"
+"- Hvis brugerens input kun er en kort bekræftelse uden nye oplysninger, skal du ikke gentage den samme forklaring, medmindre det er et direkte svar på det tydelige spørgsmål lige forinden. Spørg om nødvendigt kort: \"Hvilket punkt skal jeg fortsætte med?\"\n"
+
+msgid "Required to select the LLM provider (azure/openai/bedrock/openrouter/perplexity/inception/gemini/grok/claude/nvidia/deepseek/zai/alibaba/qwen/qwen-cloud/qwencloud/moonshot/mimo/lmstudio/minimax/hf/together/vercel/vllm)."
+msgstr "Kræves for at vælge LLM-udbyder (azure/openai/bedrock/openrouter/perplexity/inception/gemini/grok/claude/nvidia/deepseek/zai/alibaba/qwen/qwen-cloud/qwencloud/moonshot/mimo/lmstudio/minimax/hf/together/vercel/vllm)."
+
+msgid "Meta Model API key."
+msgstr "API-nøgle til Meta Model."
+
+msgid "Perplexity API key (UAGENT_PERPLEXITY_API_KEY or PERPLEXITY_API_KEY)."
+msgstr "API-nøgle til Perplexity (UAGENT_PERPLEXITY_API_KEY eller PERPLEXITY_API_KEY)."
+
+msgid "Inception Labs API key (UAGENT_INCEPTION_API_KEY or INCEPTION_API_KEY)."
+msgstr "API-nøgle til Inception Labs (UAGENT_INCEPTION_API_KEY eller INCEPTION_API_KEY)."
+
+msgid "Vertex AI model name."
+msgstr "Modelnavn for Vertex AI."
+
+msgid "Vertex AI API key or IAM/ADC configuration (UAGENT_VERTEXAI_PROJECT / UAGENT_GOOGLE_CREDENTIALS / GOOGLE_APPLICATION_CREDENTIALS / gcloud ADC)."
+msgstr "API-nøgle til Vertex AI eller IAM/ADC-konfiguration (UAGENT_VERTEXAI_PROJECT / UAGENT_GOOGLE_CREDENTIALS / GOOGLE_APPLICATION_CREDENTIALS / gcloud ADC)."
+
+msgid "Foundry Local OpenAI-compatible loopback base URL (for example http://localhost:<port>/v1)."
+msgstr "OpenAI-kompatibel loopback-basis-URL til Foundry Local (for eksempel http://localhost:<port>/v1)."
+
+msgid "Vertex AI embedding model name."
+msgstr "Navn på embedding-model i Vertex AI."
+
+msgid "[tool policy] '%(name)s' is unavailable on this provider route. Use the provider's native tool retrieval instead."
+msgstr "[tool policy] '%(name)s' er ikke tilgængelig på denne udbyderrute. Brug i stedet udbyderens egen værktøjssøgning."
+
+msgid "[WARN] Structured compaction summary persistence failed: %(err)s"
+msgstr "[WARN] Kunne ikke gemme opsummeringen af den strukturerede komprimering: %(err)s"
+
+msgid "[WARN] Auto shrink SQLite persistence failed: %(err)s"
+msgstr "[WARN] SQLite-lagring af den automatiske formindskelse mislykkedes: %(err)s"
+
+msgid "Context limit exceeded; retrying once with older history reduced and the latest user request kept."
+msgstr "Kontekstgrænsen blev overskredet; der prøves én gang igen med reduceret ældre historik og den seneste brugeranmodning bevaret."
+
+msgid "    Thinking Levels: %(value)s"
+msgstr "    Tænkeniveauer:   %(value)s"
+
+msgid "    Thinking Control: %(value)s"
+msgstr "    Tænkestyring:    %(value)s"
+
+msgid "    Realtime:        supported"
+msgstr "    Realtid:         understøttet"
+
+msgid "    Realtime:        not supported"
+msgstr "    Realtid:         ikke understøttet"
+
+msgid "Meta Model API key"
+msgstr "API-nøgle til Meta Model"
+
+msgid "Meta Model API base URL (optional)"
+msgstr "Basis-URL til Meta Model-API (valgfri)"
+
+msgid "Meta model name (optional, default: muse-spark-1.3)"
+msgstr "Modelnavn for Meta (valgfri, standard: muse-spark-1.3)"
+
+msgid "Perplexity API key"
+msgstr "API-nøgle til Perplexity"
+
+msgid "Perplexity Orchestrator base URL (optional, default: https://api.perplexity.ai/orchestrator/v1)"
+msgstr "Basis-URL til Perplexity Orchestrator (valgfri, standard: https://api.perplexity.ai/orchestrator/v1)"
+
+msgid "Perplexity Orchestrator model ID (optional, e.g. perplexity/kimi-k3)"
+msgstr "Model-ID til Perplexity Orchestrator (valgfri, f.eks. perplexity/kimi-k3)"
+
+msgid "Gemini API mode: generate_content (default) or interactions"
+msgstr "Tilstand for Gemini-API: generate_content (standard) eller interactions"
+
+msgid "Vertex AI API key (optional when using IAM/ADC)"
+msgstr "API-nøgle til Vertex AI (valgfri ved IAM/ADC)"
+
+msgid "Z.AI model name (optional, default: glm-5.3)"
+msgstr "Modelnavn for Z.AI (valgfri, standard: glm-5.3)"
+
+msgid "Alibaba model name (optional, default: qwen3.7-plus)"
+msgstr "Modelnavn for Alibaba (valgfri, standard: qwen3.7-plus)"
+
+msgid "Moonshot model name (optional, default: kimi-k3.1-pro)"
+msgstr "Modelnavn for Moonshot (valgfri, standard: kimi-k3.1-pro)"
+
+msgid "MiMo model name (optional, default: mimo-v2.6-pro)"
+msgstr "Modelnavn for MiMo (valgfri, standard: mimo-v2.6-pro)"
+
+msgid "Foundry Local base URL (required, loopback OpenAI-compatible /v1 endpoint)"
+msgstr "Basis-URL til Foundry Local (påkrævet, OpenAI-kompatibelt loopback-/v1-slutpunkt)"
+
+msgid "Foundry Local API key (optional, default: dummy)"
+msgstr "API-nøgle til Foundry Local (valgfri, standard: dummy)"
+
+msgid "Foundry Local model name (optional, default: phi-4-mini)"
+msgstr "Modelnavn for Foundry Local (valgfri, standard: phi-4-mini)"
+
+msgid "Sarashina API key"
+msgstr "API-nøgle til Sarashina"
+
+msgid "Sarashina base URL (optional, default: https://api.sarashina.ai/v1)"
+msgstr "Basis-URL til Sarashina (valgfri, standard: https://api.sarashina.ai/v1)"
+
+msgid "Sarashina model name (optional, default: sarashina3.2-mini-thinking)"
+msgstr "Modelnavn for Sarashina (valgfri, standard: sarashina3.2-mini-thinking)"
+
+msgid "Sarashina temperature (optional)"
+msgstr "Temperature for Sarashina (valgfri)"
+
+msgid "Vercel model name (optional, default: openai/gpt-6-luna)"
+msgstr "Modelnavn for Vercel (valgfri, standard: openai/gpt-6-luna)"
+
+msgid "Inception Labs API key"
+msgstr "API-nøgle til Inception Labs"
+
+msgid "Inception Labs base URL (optional, default: https://api.inceptionlabs.ai/v1)"
+msgstr "Basis-URL til Inception Labs (valgfri, standard: https://api.inceptionlabs.ai/v1)"
+
+msgid "Inception model name (optional, default: mercury-3)"
+msgstr "Modelnavn for Inception (valgfri, standard: mercury-3)"
+
+msgid "Inception temperature (optional)"
+msgstr "Temperature for Inception (valgfri)"
+
+msgid "Inception diffusion display (optional: 0/1, default: 1)"
+msgstr "Diffusionsvisning for Inception (valgfri: 0/1, standard: 1)"
+
+msgid "Novita AI model name (optional, default: tencent/hy3)"
+msgstr "Modelnavn for Novita AI (valgfri, standard: tencent/hy3)"
+
+msgid "llmcapa Decision model ID"
+msgstr "Decision-model-ID for llmcapa"
+
+msgid "llmcapa provider name (optional; for ambiguous model IDs)"
+msgstr "Udbydernavn for llmcapa (valgfri; til tvetydige model-ID'er)"
+
+msgid "API deployment name override (optional)"
+msgstr "Tilsidesættelse af API-udrulningsnavn (valgfri)"
+
+msgid "Full Decision API endpoint override (optional)"
+msgstr "Tilsidesættelse af fuldt Decision-API-slutpunkt (valgfri)"
+
+msgid "Decision API key override (optional)"
+msgstr "Tilsidesættelse af Decision-API-nøgle (valgfri)"
+
+msgid "Cloudflare Clef model ID"
+msgstr "Model-ID for Cloudflare Clef"
+
+msgid "Cloudflare account ID"
+msgstr "Konto-ID for Cloudflare"
+
+msgid "Cloudflare API token"
+msgstr "API-token til Cloudflare"
+
+msgid "Cloudflare Workers AI API base URL"
+msgstr "Basis-URL til Cloudflare Workers AI-API"
+
+msgid "vLLM Decision model name"
+msgstr "Decision-modelnavn for vLLM"
+
+msgid "vLLM Decisions API base URL (for example, http://localhost:8000/v1)"
+msgstr "Basis-URL til vLLM Decisions-API (for eksempel http://localhost:8000/v1)"
+
+msgid "vLLM Decisions API key (optional if the endpoint does not require one)"
+msgstr "Nøgle til vLLM Decisions-API (valgfri, hvis slutpunktet ikke kræver en)"
+
+msgid "TypeSafe / Jev model name"
+msgstr "Modelnavn for TypeSafe / Jev"
+
+msgid "TypeSafe base URL"
+msgstr "Basis-URL til TypeSafe"
+
+msgid "TypeSafe API key"
+msgstr "API-nøgle til TypeSafe"
+
+msgid "Alibaba decision model name"
+msgstr "Decision-modelnavn for Alibaba"
+
+msgid "Alibaba Model Studio workspace ID"
+msgstr "Arbejdsområde-ID for Alibaba Model Studio"
+
+msgid "Alibaba Model Studio region"
+msgstr "Region for Alibaba Model Studio"
+
+msgid "Full Alibaba System One endpoint (optional override)"
+msgstr "Fuldt Alibaba System One-slutpunkt (valgfri tilsidesættelse)"
+
+msgid "Alibaba Cloud Model Studio API key"
+msgstr "API-nøgle til Alibaba Cloud Model Studio"
+
+msgid "OpenRouter decision model name"
+msgstr "Decision-modelnavn for OpenRouter"
+
+msgid "OpenRouter Decisions API base URL"
+msgstr "Basis-URL til OpenRouter Decisions-API"
+
+msgid "OpenRouter decision API key (optional if UAGENT_OPENROUTER_API_KEY is set)"
+msgstr "Decision-API-nøgle til OpenRouter (valgfri, hvis UAGENT_OPENROUTER_API_KEY er angivet)"
+
+msgid "OpenAI decision model name"
+msgstr "Decision-modelnavn for OpenAI"
+
+msgid "OpenAI Decisions API base URL"
+msgstr "Basis-URL til OpenAI Decisions-API"
+
+msgid "OpenAI decision API key (optional if UAGENT_OPENAI_API_KEY or OPENAI_API_KEY is set)"
+msgstr "Decision-API-nøgle til OpenAI (valgfri, hvis UAGENT_OPENAI_API_KEY eller OPENAI_API_KEY er angivet)"
+
+msgid "Google Gemini Decisions API model name"
+msgstr "Modelnavn for Google Gemini Decisions-API"
+
+msgid "Google Gemini Decisions API base URL"
+msgstr "Basis-URL til Google Gemini Decisions-API"
+
+msgid "Google decision API key (optional if a Google/Gemini API-key environment variable is set)"
+msgstr "Decision-API-nøgle til Google (valgfri, hvis en miljøvariabel med en API-nøgle til Google/Gemini er angivet)"
+
+msgid "Laya model name"
+msgstr "Modelnavn for Laya"
+
+msgid "Laya device (auto/cpu/cuda/mps/xpu)"
+msgstr "Enhed for Laya (auto/cpu/cuda/mps/xpu)"
+
+msgid "Select Decision Provider"
+msgstr "Vælg Decision-udbyder"
+
+msgid "llmcapa provider name"
+msgstr "Udbydernavn for llmcapa"
+
+msgid "Microsoft Foundry Decision deployment name"
+msgstr "Decision-udrulningsnavn i Microsoft Foundry"
+
+msgid "Full Microsoft Foundry Decision endpoint URL (ending in /providers/microsoft/v1/systemone)"
+msgstr "Fuld URL til Decision-slutpunktet i Microsoft Foundry (slutter med /providers/microsoft/v1/systemone)"
+
+msgid "Vertex AI embedding API key (optional when using IAM/ADC)"
+msgstr "API-nøgle til embeddings i Vertex AI (valgfri ved IAM/ADC)"
+
+msgid "  Decision Provider: %(provider)s"
+msgstr "  Decision-udbyder: %(provider)s"
+
+msgid "Warning: Laya runtime could not be installed during setup. UAG will retry on first use according to UAGENT_AUTO_INSTALL."
+msgstr "Advarsel: Laya-kørselsmiljøet kunne ikke installeres under opsætningen. UAG prøver igen ved første brug i henhold til UAGENT_AUTO_INSTALL."
+
+msgid "Stopped by user."
+msgstr "Stoppet af brugeren."
+
+msgid "[AUTO] Completion regex matched."
+msgstr "[AUTO] Fuldførelsens regulære udtryk matchede."
+
+msgid "[logs] Invalid argument: %(arg)r (specify all / --all / -a / number / --global / --verbose / pdf <index>)"
+msgstr "[logs] Ugyldigt argument: %(arg)r (angiv all / --all / -a / nummer / --global / --verbose / pdf <index>)"
+
+msgid "[rm] Unexpected delete_files preview response."
+msgstr "[rm] Uventet svar fra forhåndsvisningen af delete_files."
+
+msgid "[rm] Unexpected delete_files response."
+msgstr "[rm] Uventet svar fra delete_files."
+
+msgid "[load warn] Failed to chdir from loaded session: %(etype)s: %(err)s"
+msgstr "[load warn] Kunne ikke skifte til den indlæste sessions mappe: %(etype)s: %(err)s"
+
+msgid "[skills] Already active: %(name)s"
+msgstr "[skills] Allerede aktiv: %(name)s"
+
+msgid "Use the authenticated session transfer API in Web."
+msgstr "Brug den godkendte API til sessionsoverførsel på web."
+
+msgid "Encrypted session exported."
+msgstr "Krypteret session eksporteret."
+
+msgid "Imported session: %(id)s"
+msgstr "Session importeret: %(id)s"
+
+msgid "Usage: :sessions export <id> <file.uag> | :sessions import-uag <file.uag>"
+msgstr "Brug: :sessions export <id> <file.uag> | :sessions import-uag <file.uag>"
+
+msgid "Session transfer failed; check the file and passphrase."
+msgstr "Sessionsoverførslen mislykkedes; kontrollér filen og adgangssætningen."
+
+msgid "[sessions] Artifact cleanup failed: %(err)s"
+msgstr "[sessions] Oprydning af artefakter mislykkedes: %(err)s"
+
+msgid "[mem error] Memory records are unavailable (%(error_type)s)."
+msgstr "[mem error] Hukommelsesposter er ikke tilgængelige (%(error_type)s)."
+
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (kilde: %(source)s, id: %(memory_id)s)"
+
+msgid "No deleted long-term memory entries."
+msgstr "Ingen slettede poster i langtidshukommelsen."
+
+msgid "Deleted long-term memory entries (restore with :mem-restore <id>):"
+msgstr "Slettede poster i langtidshukommelsen (gendan med :mem-restore <id>):"
+
+msgid "Restored long-term memory entry (id: %(id)s)."
+msgstr "Post i langtidshukommelsen gendannet (id: %(id)s)."
+
+msgid "[mem-restore] No deleted entry with id=%(id)s."
+msgstr "[mem-restore] Ingen slettet post med id=%(id)s."
+
+msgid "Execution isolation mode: off, auto, or the Windows MXC ProcessContainer backend."
+msgstr "Isolationstilstand for kørsel: off, auto eller Windows-backenden MXC ProcessContainer."
+
+msgid "Load explicit task-specific role instructions as a system message. UAGENT_ROLE_FILE is used when this option is omitted."
+msgstr "Indlæser udtrykkelige opgavespecifikke rolleinstruktioner som en systembesked. Hvis indstillingen udelades, bruges UAGENT_ROLE_FILE."
+
+msgid "Manage, load, and create tools"
+msgstr "Administrér, indlæs og opret værktøjer"
+
+msgid ""
+":tools on|off           Enable/disable sending tools to the LLM\n"
+":tools list [query]     List loaded tools\n"
+":tools load <name>      Load one tool by name\n"
+":tools create <name>    Scaffold a new tool module\n"
+":tools reload           Reload tool modules from disk\n"
+":tools output           Toggle showing tool results in UI"
+msgstr ""
+":tools on|off           Slå afsendelse af værktøjer til LLM til/fra\n"
+":tools list [query]     Vis indlæste værktøjer\n"
+":tools load <name>      Indlæs ét værktøj efter navn\n"
+":tools create <name>    Opret et skelet til et nyt værktøjsmodul\n"
+":tools reload           Genindlæs værktøjsmoduler fra disken\n"
+":tools output           Skift visning af værktøjsresultater i brugerfladen"
+
+msgid "Lists sessions from the current workdir, newest first. In SQLite mode, uses the :sessions list compact format; --verbose expands rows. --global lists all workdirs; all lifts the count limit."
+msgstr "Viser sessionerne i den aktuelle workdir, nyeste først. I SQLite-tilstand bruges det kompakte format fra :sessions list; --verbose udvider rækkerne. --global viser alle workdirs; all fjerner antalsgrænsen."
+
+msgid ""
+"Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n"
+":sessions list             List stored sessions.\n"
+":sessions load [<index|id>]  Load a stored session (same view as :load).\n"
+":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
+":sessions delete <id> --yes  Delete one session.\n"
+":sessions vacuum           Reclaim unused SQLite pages.\n"
+":sessions pdf <id> [path]  Export a session with pdf_export.\n"
+":sessions import <path>    Import a legacy JSONL log.\n"
+":sessions export <id> <file.uag>  Export an encrypted portable session.\n"
+":sessions import-uag <file.uag>  Import an encrypted portable session.\n"
+":sessions resume <id>      Continue an imported session."
+msgstr ""
+"Sessionslagring aktiveres med UAGENT_SESSION_STORE=1.\n"
+":sessions list             Vis gemte sessioner.\n"
+":sessions load [<index|id>]  Indlæs en gemt session (samme visning som :load).\n"
+":sessions search <query>  Søg i gemte beskeder (standard: nyeste, derefter antal hits; brug --sort date|matches|date,matches).\n"
+":sessions delete <id> --yes  Slet én session.\n"
+":sessions vacuum           Frigør ubrugte SQLite-sider.\n"
+":sessions pdf <id> [path]  Eksportér en session med pdf_export.\n"
+":sessions import <path>    Importér en ældre JSONL-log.\n"
+":sessions export <id> <file.uag>  Eksportér en krypteret portabel session.\n"
+":sessions import-uag <file.uag>  Importér en krypteret portabel session.\n"
+":sessions resume <id>      Fortsæt en importeret session."
+
+msgid "Manage and create tools"
+msgstr "Administrér og opret værktøjer"
+
+msgid "Reclaim unused SQLite pages for personal memory"
+msgstr "Frigør ubrugte SQLite-sider i den personlige hukommelse"
+
+msgid "Manual maintenance command; it has no effect for the JSONL backend."
+msgstr "Manuel vedligeholdelseskommando; har ingen virkning for JSONL-backenden."
+
+msgid ""
+"[Skill selected by the user]\n"
+"The user selected the exact skill identified in this message. Treat it as the active skill. Do not substitute, load, or follow a different skill based on earlier skill listings, tool results, or conversation history. Switch skills only if the user explicitly selects or requests a different skill.\n"
+"\n"
+"[Skill execution]\n"
+"This skill is intended to be run. Read the skill body carefully and follow the instructions.\n"
+"If the skill contains tasks, continue until they are complete.\n"
+"Use tools as needed.\n"
+msgstr ""
+"[Skill valgt af brugeren]\n"
+"Brugeren valgte præcis den skill, der er angivet i denne besked. Behandl den som den aktive skill. Udskift den ikke, og indlæs eller følg ikke en anden skill på baggrund af tidligere skill-lister, værktøjsresultater eller samtalehistorik. Skift kun skill, hvis brugeren udtrykkeligt vælger eller beder om en anden.\n"
+"\n"
+"[Kørsel af skill]\n"
+"Denne skill er beregnet til at blive kørt. Læs indholdet omhyggeligt, og følg instruktionerne.\n"
+"Hvis skillen indeholder opgaver, fortsætter du, indtil de er færdige.\n"
+"Brug værktøjer efter behov.\n"
+
+msgid "    Auth:     %(requirement)s"
+msgstr "    Godkendelse: %(requirement)s"
+
+msgid "  Decision:"
+msgstr "  Decision:"
+
+msgid "    Provider: %(provider)s"
+msgstr "    Udbyder:  %(provider)s"
+
+msgid "    Model:    %(model)s"
+msgstr "    Model:    %(model)s"
+
+msgid "Sandbox-safe commands:"
+msgstr "Kommandoer, der er tilgængelige i sandkassen:"
+
+msgid "Command is unavailable in Sandbox mode: :%(cmd)s"
+msgstr "Kommandoen er ikke tilgængelig i sandkassetilstand: :%(cmd)s"
+
+msgid "- Interrupt: use F12 in the CLI, or Stop in GUI/Web."
+msgstr "- Afbryd: F12 i CLI eller Stop i GUI/web."
+
+msgid "Answer A2A TCK scripted messages (messageId prefixes such as tck-artifact-text) from the script instead of the model. For A2A TCK runs only; never enable on a server used by real users."
+msgstr "Besvarer scriptede A2A TCK-beskeder (messageId-præfikser som tck-artifact-text) fra scriptet i stedet for modellen. Kun til A2A TCK-kørsler; aktivér aldrig på en server, som rigtige brugere bruger."
+
+msgid ""
+".\n"
+"Allow this Computer Use request? Enter y/yes for this request only, all to allow future Computer Use requests for this run, or c to deny."
+msgstr ""
+".\n"
+"Tillad denne Computer Use-anmodning? Angiv y/yes for kun denne anmodning, all for at tillade kommende Computer Use-anmodninger i denne kørsel, eller c for at afvise."
+
+msgid ""
+"Meta Computer Use requires review of safety check %(code)s: %(message)s.\n"
+"Review and approve this check? Enter y/yes to approve, or c to deny."
+msgstr ""
+"Meta Computer Use kræver gennemgang af sikkerhedskontrollen %(code)s: %(message)s.\n"
+"Gennemgå og godkend kontrollen? Angiv y/yes for at godkende eller c for at afvise."
+
+msgid "cache_control rejected; retrying without automatic caching"
+msgstr "cache_control blev afvist; prøver igen uden automatisk caching"
+
+msgid "output truncated (stop_reason=max_tokens); raise UAGENT_MAX_TOKENS"
+msgstr "output afkortet (stop_reason=max_tokens); hæv UAGENT_MAX_TOKENS"
+
+msgid "model refused to respond (stop_reason=refusal)"
+msgstr "modellen nægtede at svare (stop_reason=refusal)"
+
+msgid "turn paused by the server (stop_reason=pause_turn)"
+msgstr "turen blev sat på pause af serveren (stop_reason=pause_turn)"
+
+msgid "Failed to load Vertex AI credentials file %(path)s: %(err)s"
+msgstr "Kunne ikke indlæse legitimationsfilen til Vertex AI %(path)s: %(err)s"
+
+msgid "PDF pages one request may send in the model's own input form (default: 0, each provider's default: Claude 100, Gemini 1000). Never above the model's own limit. Overrides UAGENT_ATTACHMENT_NATIVE_MAX_PAGES."
+msgstr "PDF-sider, som én anmodning må sende i modellens eget inputformat (standard: 0, hver udbyders standard: Claude 100, Gemini 1000). Aldrig over modellens egen grænse. Tilsidesætter UAGENT_ATTACHMENT_NATIVE_MAX_PAGES."
+
+msgid "context.rollback_notice_preserving_latest_user"
+msgstr "Kontekstgrænsen blev overskredet. Den største af de seneste %(lookback)d beskeder og alle efterfølgende beskeder undtagen den seneste brugeranmodning blev fjernet (%(removed)d besked(er), største størrelse %(size)d byte). Planlæg fjernede værktøjshandlinger igen; antag ikke, at de blev fuldført."
+
+msgid "context.rollback_notice"
+msgstr "Kontekstgrænsen blev overskredet. Den største af de seneste %(lookback)d beskeder og alle efterfølgende beskeder blev fjernet (%(removed)d besked(er), største størrelse %(size)d byte). Planlæg fjernede værktøjshandlinger igen; antag ikke, at de blev fuldført."
+
+msgid "context.rollback_user_notice"
+msgstr "[INFO] Kontekstgrænsen blev overskredet; rullet tilbage fra den største af de seneste %(lookback)d beskeder (%(removed)d besked(er) fjernet)."
+
+msgid "[INFO] Migrated envsec key to OS keyring; legacy key file removed."
+msgstr "[INFO] envsec-nøglen er flyttet til operativsystemets nøglering; den gamle nøglefil er fjernet."
+
+msgid "[WARN] Failed to migrate envsec key to OS keyring: %(err)s"
+msgstr "[WARN] Kunne ikke flytte envsec-nøglen til operativsystemets nøglering: %(err)s"
+
+msgid "[memory] saved from marker: %(note)s"
+msgstr "[memory] gemt fra markør: %(note)s"
+
+msgid "[LOCAL] Status from %(sender)s: %(status)s"
+msgstr "[LOCAL] Status fra %(sender)s: %(status)s"
+
+msgid "[nostr] %(sender)s: %(text)s"
+msgstr "[nostr] %(sender)s: %(text)s"
+
+msgid "Returning to prompt..."
+msgstr "Vender tilbage til prompten..."
+
+msgid "Auto-pilot stopped by user."
+msgstr "Autopilot stoppet af brugeren."
+
+msgid "Scheduled task interrupted; skipped."
+msgstr "Planlagt opgave afbrudt; sprunget over."
+
+msgid "Scheduled direct tool failed: %(err)s"
+msgstr "Direkte kørsel af planlagt værktøj mislykkedes: %(err)s"
+
+msgid "[sessions] Shutdown summary interrupted; skipped."
+msgstr "[sessions] Opsummering ved afslutning afbrudt; sprunget over."
+
+msgid "[sessions] Shutdown summary failed: %(error)s"
+msgstr "[sessions] Opsummering ved afslutning mislykkedes: %(error)s"
+
+msgid "Multiline mode: enter lines; submit with an empty line."
+msgstr "Flerlinjetilstand: skriv linjer; send med en tom linje."
+
+msgid "Enter lines; submit with an empty line, or type c to cancel."
+msgstr "Skriv linjer; send med en tom linje, eller skriv c for at annullere."
+
+msgid "Usage: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+msgstr "Brug: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+
+msgid "Receipt review is unavailable for the current CLI Session."
+msgstr "Gennemgang af kvitteringer er ikke tilgængelig for den aktuelle CLI-session."
+
+msgid "No currently accessible unverified receipts."
+msgstr "Ingen tilgængelige ubekræftede kvitteringer lige nu."
+
+msgid "role"
+msgstr "rolle"
+
+msgid "review"
+msgstr "gennemgang"
+
+msgid "No indexed Main user messages available as evidence."
+msgstr "Ingen indekserede hovedbeskeder fra brugeren er tilgængelige som bevis."
+
+msgid "Candidate evidence IDs (content intentionally hidden):"
+msgstr "ID'er for kandidatbeviser (indhold skjult med vilje):"
+
+msgid "Usage: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+msgstr "Brug: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+
+msgid "Use :receipt evidence to list candidate Main user message IDs."
+msgstr "Brug :receipt evidence til at vise kandidat-ID'er for brugerens hovedbeskeder."
+
+msgid "Receipt review requires an interactive local operator (not Auto-pilot)."
+msgstr "Gennemgang af kvitteringer kræver en interaktiv lokal operatør (ikke autopiloten)."
+
+msgid "Invalid receipt review command arguments."
+msgstr "Ugyldige argumenter til kommandoen for kvitteringsgennemgang."
+
+msgid "Receipt review rejected: %(error)s"
+msgstr "Kvitteringsgennemgang afvist: %(error)s"
+
+msgid "already recorded"
+msgstr "allerede registreret"
+
+msgid "recorded"
+msgstr "registreret"
+
+msgid "Receipt review %(status)s: %(outcome)s (audit only; no Goal or state changes)"
+msgstr "Kvitteringsgennemgang %(status)s: %(outcome)s (kun revisionslog; ingen ændring af mål eller tilstand)"
+
+msgid ""
+"- Write the summary in the same language as the user messages; prefer the active UI locale (%(locale)s).\n"
+msgstr ""
+"- Skriv opsummeringen på samme sprog som brugerens beskeder; foretræk det aktive brugerfladesprog (%(locale)s).\n"
+
+msgid ""
+"- Keep the summary concise, but state the user's main goal and success criteria; include key decisions, constraints, current status, completed work, and pending next steps. Preserve critical names, values, and identifiers, and do not invent or silently drop unresolved requirements.\n"
+msgstr ""
+"- Hold opsummeringen kort, men angiv brugerens hovedmål og succeskriterier; medtag vigtige beslutninger, begrænsninger, aktuel status, udført arbejde og resterende næste trin. Bevar vigtige navne, værdier og identifikatorer, og opfind eller udelad ikke stiltiende uløste krav.\n"
+
+msgid ""
+"- Preserve the user's main goal, success criteria, and important facts from the previous summary.\n"
+msgstr ""
+"- Bevar brugerens hovedmål, succeskriterier og vigtige fakta fra den forrige opsummering.\n"
+
+msgid ""
+"- Merge in the new chunk, updating current status while preserving constraints, decisions, completed work, and pending next steps.\n"
+msgstr ""
+"- Flet den nye del ind, og opdatér den aktuelle status, mens begrænsninger, beslutninger, udført arbejde og resterende næste trin bevares.\n"
+
+msgid "[shrink_llm] Summarizing chunk %(i)d..."
+msgstr "[shrink_llm] Opsummerer del %(i)d..."
+
+msgid "[INFO] structured compaction: {old_n} -> {new_n} messages (compressed {old_part_n} older messages into 1 projection; kept {tail_n} tail)"
+msgstr "[INFO] struktureret komprimering: {old_n} -> {new_n} beskeder ({old_part_n} ældre beskeder komprimeret til 1 projektion; {tail_n} bevaret til sidst)"
+
+msgid "[WARN] history compression hit context length at the minimum chunk size; history was left unchanged."
+msgstr "[WARN] historikkomprimeringen nåede kontekstlængden selv ved mindste delstørrelse; historikken er uændret."
+
+msgid "[WARN] history compression could not reduce the chunk budget; history was left unchanged."
+msgstr "[WARN] historikkomprimeringen kunne ikke reducere delbudgettet; historikken er uændret."
+
+msgid "[WARN] history compression context length exceeded; retrying with chunk_tokens=%(chunk_tokens)s and max_messages=%(max_messages)d"
+msgstr "[WARN] kontekstlængden blev overskredet ved historikkomprimering; prøver igen med chunk_tokens=%(chunk_tokens)s og max_messages=%(max_messages)d"
+
+msgid "[WARN] history compression failed due to an LLM error; history was left unchanged."
+msgstr "[WARN] historikkomprimeringen mislykkedes på grund af en LLM-fejl; historikken er uændret."
+
+msgid "[memory] auto-saved %(count)d note(s) from past conversations"
+msgstr "[memory] gemte automatisk %(count)d note(r) fra tidligere samtaler"
+
+msgid "Update llmcapa?"
+msgstr "Opdatér llmcapa?"
+
+msgid "Install %(package)s now?"
+msgstr "Installér %(package)s nu?"
+
+msgid "Sandbox unavailable"
+msgstr "Sandkassen er ikke tilgængelig"
+
+msgid "Invalid sandbox configuration: %(error)s"
+msgstr "Ugyldig sandkassekonfiguration: %(error)s"
+
+msgid "Install MXC Sandbox dependency?"
+msgstr "Installér afhængigheden til MXC-sandkassen?"
+
+msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
+msgstr "Installér den fastlåste MXC SDK (cirka 105 MB) i din brugerprofil?"
+
+msgid "Sandbox dependency installation was declined; startup stopped."
+msgstr "Installation af sandkasseafhængigheden blev afvist; opstarten er stoppet."
+
+msgid "Sandbox startup refused: %(error)s"
+msgstr "Start af sandkassen afvist: %(error)s"
+
+msgid "Jobs"
+msgstr "Job"
+
+msgid "View and manage background Sub-Agent Jobs"
+msgstr "Se og administrér underagentjob i baggrunden"
+
+msgid "Maintenance"
+msgstr "Vedligeholdelse"
+
+msgid "Artifact cleanup report"
+msgstr "Rapport over oprydning af artefakter"
+
+msgid "Artifact cleanup"
+msgstr "Oprydning af artefakter"
+
+msgid "Session storage is not enabled."
+msgstr "Sessionslagring er ikke aktiveret."
+
+msgid ""
+"Cleanup candidates: %(candidates)s\n"
+"Missing files: %(missing)s\n"
+"\n"
+"No files were deleted."
+msgstr ""
+"Kandidater til oprydning: %(candidates)s\n"
+"Manglende filer: %(missing)s\n"
+"\n"
+"Ingen filer blev slettet."
+
+msgid "Stop requested by user (GUI stop button)."
+msgstr "Brugeren anmodede om stop (stopknappen i GUI)."
+
+msgid "Background Job confirmation"
+msgstr "Bekræftelse af baggrundsjob"
+
+msgid "Background Jobs"
+msgstr "Baggrundsjob"
+
+msgid "Job runtime is not available yet."
+msgstr "Jobkørselsmiljøet er ikke tilgængeligt endnu."
+
+msgid "Background Sub-Agent Jobs"
+msgstr "Underagentjob i baggrunden"
+
+msgid "Refresh"
+msgstr "Opdatér"
+
+msgid "Details"
+msgstr "Detaljer"
+
+msgid "Cancel selected"
+msgstr "Annullér valgte"
+
+msgid "Close"
+msgstr "Luk"
+
+msgid "Job details"
+msgstr "Jobdetaljer"
+
+msgid "[WARN] Exception occurred while loading long-term memory: %(err)s"
+msgstr "[WARN] Der opstod en undtagelse under indlæsning af langtidshukommelsen: %(err)s"
+
+msgid "The MXC SDK is missing; non-interactive Web startup will not install dependencies. Run `uagw --sandbox mxc` interactively after reviewing the dependency prompt."
+msgstr "MXC SDK mangler; en ikke-interaktiv webstart installerer ikke afhængigheder. Kør `uagw --sandbox mxc` interaktivt efter at have gennemgået spørgsmålet om afhængigheder."
+
+msgid "MXC SDK installation was declined; local Web startup stopped."
+msgstr "Installation af MXC SDK blev afvist; den lokale webstart er stoppet."
+
+msgid "Web Sandbox initialization failed: %(err)s"
+msgstr "Initialisering af websandkassen mislykkedes: %(err)s"
+
+msgid "MXC does not meet the configured Remote sandbox isolation minimum; refusing to start."
+msgstr "MXC opfylder ikke den konfigurerede minimumsisolation for fjernsandkassen; opstart afvises."
+
+msgid "Sandbox was enabled for Web, but the MXC backend is not ready; refusing to start."
+msgstr "Sandkassen er aktiveret for web, men MXC-backenden er ikke klar; opstart afvises."
+
+msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
+msgstr "Sandkassetilstand (standard: auto; fjernværktøjer fejler sikkert uden MXC)."

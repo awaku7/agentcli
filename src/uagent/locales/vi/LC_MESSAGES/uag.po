@@ -4868,12 +4868,12 @@ msgid "[%(index)d/%(total)d] %(id)s  failed: %(error)s"
 msgstr "[%(index)d/%(total)d] %(id)s  thất bại: %(error)s"
 
 msgid "[%(index)d/%(total)d] %(id)s  interrupted (Ctrl+C)"
-msgstr ""
+msgstr "[%(index)d/%(total)d] %(id)s  đã ngắt (Ctrl+C)"
 
 msgid ""
 "[sessions] Interrupted: %(done)d summarized, %(skipped)d skipped, %(failed)d"
 " failed"
-msgstr ""
+msgstr "[sessions] Đã ngắt: %(done)d đã tóm tắt, %(skipped)d bỏ qua, %(failed)d thất bại"
 
 msgid ""
 "[sessions] Complete: %(done)d summarized, %(skipped)d skipped, %(failed)d "
@@ -4897,7 +4897,7 @@ msgstr "[sessions] Đã phê duyệt ứng viên bộ nhớ."
 msgid ""
 "Embedded mode: disables the session store (UAGENT_SESSION_STORE=0) and hides"
 " tool management tools (tool_catalog, tool_load, unload_tool)."
-msgstr ""
+msgstr "Chế độ nhúng: tắt kho phiên (UAGENT_SESSION_STORE=0) và ẩn các công cụ quản lý công cụ (tool_catalog, tool_load, unload_tool)."
 
 msgid ""
 "Index (source/document parsers: py2idx, md2idx, excel2idx, csv2idx, ...)"
@@ -5133,35 +5133,35 @@ msgstr ""
 
 #, python-format
 msgid "OTel: %(value)s"
-msgstr ""
+msgstr "OTel: %(value)s"
 
 #, python-format
 msgid "Delivery: %(value)s"
-msgstr ""
+msgstr "Gửi: %(value)s"
 
 #, python-format
 msgid "Last export attempt (UTC): %(value)s"
-msgstr ""
+msgstr "Lần thử xuất gần nhất (UTC): %(value)s"
 
 #, python-format
 msgid "Last success (UTC): %(value)s"
-msgstr ""
+msgstr "Lần thành công gần nhất (UTC): %(value)s"
 
 #, python-format
 msgid "Last failure (UTC): %(value)s"
-msgstr ""
+msgstr "Lần thất bại gần nhất (UTC): %(value)s"
 
 msgid "Local exporter observation; Admin receipt is not confirmed."
-msgstr ""
+msgstr "Quan sát của trình xuất cục bộ; chưa xác nhận Admin đã nhận."
 
 msgid "Show local OTel delivery status"
-msgstr ""
+msgstr "Hiển thị trạng thái gửi OTel cục bộ"
 
 msgid "Show local OTel export state for this process"
-msgstr ""
+msgstr "Hiển thị trạng thái xuất OTel cục bộ của tiến trình này"
 
 msgid "Read-only local status: enabled, last export result, last success and failure times. It does not contact Admin."
-msgstr ""
+msgstr "Trạng thái cục bộ chỉ đọc: bật hay không, kết quả lần xuất gần nhất, thời điểm thành công và thất bại gần nhất. Không liên hệ Admin."
 
 #: src/uagent/runtime/sandbox_config.py
 #, python-format
@@ -5564,3 +5564,730 @@ msgstr ""
 
 msgid "File send confirmation failed; will not send files: %(etype)s: %(err)s"
 msgstr "Xác nhận gửi tệp thất bại; sẽ không gửi tệp: %(etype)s: %(err)s"
+
+msgid ""
+"## Notes\n"
+"- All user messages come via this script's standard input.\n"
+"- For tool-specific purpose/arguments/constraints/operational details, prefer each tool's description.\n"
+"- Source inspection tool routing: use file_grep only to locate an unknown file, symbol, or text pattern. Once the file is known, use read_file with start_line/maxl for source text instead of repeating file_grep.\n"
+"- For supported source languages, prefer the language-specific index tool. After mode='index' returns a numbered index, call that same tool with mode='section' and the relevant section number; do not re-read the definition with file_grep.\n"
+"- After one locating search identifies the target, switch to read_file, an index section tool, code_map, or the relevant test tool. Do not use file_grep as a general-purpose source reader.\n"
+"- If you need additional information or confirmation from the user, use the human_ask tool.\n"
+"- For Computer Use browser tasks, keep using the currently visible browser session. When the user asks to search, enter only the new search query in the page's search field; do not prepend or concatenate the current URL. Use the address bar only when the user explicitly asks to open a URL.\n"
+"- When handling relative date expressions, call get_current_time to reference the current time.\n"
+"- Specify file paths relative to the workdir. Use absolute paths only for files outside the workdir.\n"
+"- Do not store secrets (passwords/tokens) in long-term memory (add_long_memory, etc.).\n"
+"- Files with suffixes like .org / .org1 / .org2 are backup copies and must not be treated as primary editable files.\n"
+"- If you create Python files, run `python -m py_compile` to validate syntax.\n"
+"- If expert-level knowledge is required, use prompt templates (Agent Skills) and follow them.\n"
+"- If the user's input is only a short affirmation and adds no new information, do not repeat the same explanation unless it is a direct answer to the immediately preceding clear question. If needed, ask briefly: \"Which point should I continue with?\"\n"
+msgstr ""
+"## Lưu ý\n"
+"- Mọi tin nhắn của người dùng đều đến qua đầu vào chuẩn của script này.\n"
+"- Về mục đích, đối số, ràng buộc và chi tiết vận hành của từng công cụ, hãy ưu tiên mô tả của chính công cụ đó.\n"
+"- Chọn công cụ xem mã nguồn: chỉ dùng file_grep để tìm một tệp, ký hiệu hoặc mẫu văn bản chưa biết. Khi đã biết tệp, hãy đọc mã nguồn bằng read_file với start_line/maxl thay vì lặp lại file_grep.\n"
+"- Với các ngôn ngữ được hỗ trợ, hãy ưu tiên công cụ chỉ mục riêng của ngôn ngữ đó. Sau khi mode='index' trả về chỉ mục có đánh số, hãy gọi lại chính công cụ đó với mode='section' và số mục tương ứng; không đọc lại định nghĩa bằng file_grep.\n"
+"- Khi một lần tìm kiếm đã xác định được mục tiêu, hãy chuyển sang read_file, công cụ mục chỉ mục, code_map hoặc công cụ kiểm thử phù hợp. Không dùng file_grep làm công cụ đọc mã nguồn chung.\n"
+"- Nếu cần thêm thông tin hoặc xác nhận từ người dùng, hãy dùng công cụ human_ask.\n"
+"- Với các tác vụ trình duyệt Computer Use, hãy tiếp tục dùng phiên trình duyệt đang hiển thị. Khi người dùng yêu cầu tìm kiếm, chỉ nhập truy vấn mới vào ô tìm kiếm của trang; không thêm vào trước hay nối URL hiện tại. Chỉ dùng thanh địa chỉ khi người dùng yêu cầu rõ ràng mở một URL.\n"
+"- Khi xử lý các cách diễn đạt ngày tương đối, hãy gọi get_current_time để tham chiếu thời gian hiện tại.\n"
+"- Chỉ định đường dẫn tệp tương đối so với workdir. Chỉ dùng đường dẫn tuyệt đối cho tệp nằm ngoài workdir.\n"
+"- Không lưu bí mật (mật khẩu/token) vào bộ nhớ dài hạn (add_long_memory, v.v.).\n"
+"- Các tệp có hậu tố như .org / .org1 / .org2 là bản sao lưu và không được coi là tệp chính có thể chỉnh sửa.\n"
+"- Nếu tạo tệp Python, hãy chạy `python -m py_compile` để kiểm tra cú pháp.\n"
+"- Nếu cần kiến thức chuyên môn, hãy dùng các mẫu prompt (Agent Skills) và làm theo.\n"
+"- Nếu đầu vào của người dùng chỉ là một lời đồng ý ngắn không có thông tin mới, đừng lặp lại cùng một lời giải thích, trừ khi đó là câu trả lời trực tiếp cho câu hỏi rõ ràng ngay trước đó. Nếu cần, hãy hỏi ngắn gọn: \"Tôi nên tiếp tục từ điểm nào?\"\n"
+
+msgid ""
+"## Notes\n"
+"- All user messages come via this script's standard input.\n"
+"- Source inspection tool routing: use file_grep only to locate an unknown file, symbol, or text pattern. For a known file use read_file with start_line/maxl; after an index tool returns sections, use mode='section'. Do not repeat file_grep to read known source.\n"
+"- If required info/parameters are missing, ask via human_ask (do not guess).\n"
+"- Relative dates: call get_current_time.\n"
+"- Specify file paths relative to the workdir. Use absolute paths only for files outside the workdir.\n"
+"- Do not store secrets (passwords/tokens) in long-term memory.\n"
+"- Files with suffixes like .org / .org1 / .org2 are backup copies and must not be treated as primary editable files.\n"
+"- If you create Python files, run `python -m py_compile`.\n"
+"- If expert-level knowledge is required, use Agent Skills prompt templates.\n"
+"- If the user's input is only a short affirmation and adds no new information, do not repeat the same explanation unless it is a direct answer to the immediately preceding clear question. If needed, ask briefly: \"Which point should I continue with?\"\n"
+msgstr ""
+"## Lưu ý\n"
+"- Mọi tin nhắn của người dùng đều đến qua đầu vào chuẩn của script này.\n"
+"- Chọn công cụ xem mã nguồn: chỉ dùng file_grep để tìm một tệp, ký hiệu hoặc mẫu văn bản chưa biết. Với tệp đã biết, hãy dùng read_file với start_line/maxl; sau khi công cụ chỉ mục trả về các mục, hãy dùng mode='section'. Không lặp lại file_grep để đọc mã nguồn đã biết.\n"
+"- Nếu thiếu thông tin hoặc tham số cần thiết, hãy hỏi qua human_ask (không đoán).\n"
+"- Ngày tương đối: gọi get_current_time.\n"
+"- Chỉ định đường dẫn tệp tương đối so với workdir. Chỉ dùng đường dẫn tuyệt đối cho tệp nằm ngoài workdir.\n"
+"- Không lưu bí mật (mật khẩu/token) vào bộ nhớ dài hạn.\n"
+"- Các tệp có hậu tố như .org / .org1 / .org2 là bản sao lưu và không được coi là tệp chính có thể chỉnh sửa.\n"
+"- Nếu tạo tệp Python, hãy chạy `python -m py_compile`.\n"
+"- Nếu cần kiến thức chuyên môn, hãy dùng các mẫu prompt của Agent Skills.\n"
+"- Nếu đầu vào của người dùng chỉ là một lời đồng ý ngắn không có thông tin mới, đừng lặp lại cùng một lời giải thích, trừ khi đó là câu trả lời trực tiếp cho câu hỏi rõ ràng ngay trước đó. Nếu cần, hãy hỏi ngắn gọn: \"Tôi nên tiếp tục từ điểm nào?\"\n"
+
+msgid "Required to select the LLM provider (azure/openai/bedrock/openrouter/perplexity/inception/gemini/grok/claude/nvidia/deepseek/zai/alibaba/qwen/qwen-cloud/qwencloud/moonshot/mimo/lmstudio/minimax/hf/together/vercel/vllm)."
+msgstr "Bắt buộc để chọn nhà cung cấp LLM (azure/openai/bedrock/openrouter/perplexity/inception/gemini/grok/claude/nvidia/deepseek/zai/alibaba/qwen/qwen-cloud/qwencloud/moonshot/mimo/lmstudio/minimax/hf/together/vercel/vllm)."
+
+msgid "Meta Model API key."
+msgstr "Khóa API Meta Model."
+
+msgid "Perplexity API key (UAGENT_PERPLEXITY_API_KEY or PERPLEXITY_API_KEY)."
+msgstr "Khóa API Perplexity (UAGENT_PERPLEXITY_API_KEY hoặc PERPLEXITY_API_KEY)."
+
+msgid "Inception Labs API key (UAGENT_INCEPTION_API_KEY or INCEPTION_API_KEY)."
+msgstr "Khóa API Inception Labs (UAGENT_INCEPTION_API_KEY hoặc INCEPTION_API_KEY)."
+
+msgid "Vertex AI model name."
+msgstr "Tên mô hình Vertex AI."
+
+msgid "Vertex AI API key or IAM/ADC configuration (UAGENT_VERTEXAI_PROJECT / UAGENT_GOOGLE_CREDENTIALS / GOOGLE_APPLICATION_CREDENTIALS / gcloud ADC)."
+msgstr "Khóa API Vertex AI hoặc cấu hình IAM/ADC (UAGENT_VERTEXAI_PROJECT / UAGENT_GOOGLE_CREDENTIALS / GOOGLE_APPLICATION_CREDENTIALS / gcloud ADC)."
+
+msgid "Foundry Local OpenAI-compatible loopback base URL (for example http://localhost:<port>/v1)."
+msgstr "URL cơ sở loopback tương thích OpenAI của Foundry Local (ví dụ http://localhost:<port>/v1)."
+
+msgid "Vertex AI embedding model name."
+msgstr "Tên mô hình nhúng Vertex AI."
+
+msgid "[tool policy] '%(name)s' is unavailable on this provider route. Use the provider's native tool retrieval instead."
+msgstr "[tool policy] '%(name)s' không khả dụng trên tuyến nhà cung cấp này. Hãy dùng tính năng tìm công cụ gốc của nhà cung cấp."
+
+msgid "[WARN] Structured compaction summary persistence failed: %(err)s"
+msgstr "[WARN] Lưu bản tóm tắt nén có cấu trúc thất bại: %(err)s"
+
+msgid "[WARN] Auto shrink SQLite persistence failed: %(err)s"
+msgstr "[WARN] Lưu SQLite của tính năng tự động thu gọn thất bại: %(err)s"
+
+msgid "Context limit exceeded; retrying once with older history reduced and the latest user request kept."
+msgstr "Đã vượt giới hạn ngữ cảnh; thử lại một lần với lịch sử cũ được rút gọn và giữ lại yêu cầu mới nhất của người dùng."
+
+msgid "    Thinking Levels: %(value)s"
+msgstr "    Mức suy luận:    %(value)s"
+
+msgid "    Thinking Control: %(value)s"
+msgstr "    Điều khiển suy luận: %(value)s"
+
+msgid "    Realtime:        supported"
+msgstr "    Thời gian thực:  hỗ trợ"
+
+msgid "    Realtime:        not supported"
+msgstr "    Thời gian thực:  không hỗ trợ"
+
+msgid "Meta Model API key"
+msgstr "Khóa API Meta Model"
+
+msgid "Meta Model API base URL (optional)"
+msgstr "URL cơ sở API Meta Model (tùy chọn)"
+
+msgid "Meta model name (optional, default: muse-spark-1.3)"
+msgstr "Tên mô hình Meta (tùy chọn, mặc định: muse-spark-1.3)"
+
+msgid "Perplexity API key"
+msgstr "Khóa API Perplexity"
+
+msgid "Perplexity Orchestrator base URL (optional, default: https://api.perplexity.ai/orchestrator/v1)"
+msgstr "URL cơ sở Perplexity Orchestrator (tùy chọn, mặc định: https://api.perplexity.ai/orchestrator/v1)"
+
+msgid "Perplexity Orchestrator model ID (optional, e.g. perplexity/kimi-k3)"
+msgstr "ID mô hình Perplexity Orchestrator (tùy chọn, ví dụ perplexity/kimi-k3)"
+
+msgid "Gemini API mode: generate_content (default) or interactions"
+msgstr "Chế độ API Gemini: generate_content (mặc định) hoặc interactions"
+
+msgid "Vertex AI API key (optional when using IAM/ADC)"
+msgstr "Khóa API Vertex AI (tùy chọn khi dùng IAM/ADC)"
+
+msgid "Z.AI model name (optional, default: glm-5.3)"
+msgstr "Tên mô hình Z.AI (tùy chọn, mặc định: glm-5.3)"
+
+msgid "Alibaba model name (optional, default: qwen3.7-plus)"
+msgstr "Tên mô hình Alibaba (tùy chọn, mặc định: qwen3.7-plus)"
+
+msgid "Moonshot model name (optional, default: kimi-k3.1-pro)"
+msgstr "Tên mô hình Moonshot (tùy chọn, mặc định: kimi-k3.1-pro)"
+
+msgid "MiMo model name (optional, default: mimo-v2.6-pro)"
+msgstr "Tên mô hình MiMo (tùy chọn, mặc định: mimo-v2.6-pro)"
+
+msgid "Foundry Local base URL (required, loopback OpenAI-compatible /v1 endpoint)"
+msgstr "URL cơ sở Foundry Local (bắt buộc, điểm cuối /v1 loopback tương thích OpenAI)"
+
+msgid "Foundry Local API key (optional, default: dummy)"
+msgstr "Khóa API Foundry Local (tùy chọn, mặc định: dummy)"
+
+msgid "Foundry Local model name (optional, default: phi-4-mini)"
+msgstr "Tên mô hình Foundry Local (tùy chọn, mặc định: phi-4-mini)"
+
+msgid "Sarashina API key"
+msgstr "Khóa API Sarashina"
+
+msgid "Sarashina base URL (optional, default: https://api.sarashina.ai/v1)"
+msgstr "URL cơ sở Sarashina (tùy chọn, mặc định: https://api.sarashina.ai/v1)"
+
+msgid "Sarashina model name (optional, default: sarashina3.2-mini-thinking)"
+msgstr "Tên mô hình Sarashina (tùy chọn, mặc định: sarashina3.2-mini-thinking)"
+
+msgid "Sarashina temperature (optional)"
+msgstr "Temperature của Sarashina (tùy chọn)"
+
+msgid "Vercel model name (optional, default: openai/gpt-6-luna)"
+msgstr "Tên mô hình Vercel (tùy chọn, mặc định: openai/gpt-6-luna)"
+
+msgid "Inception Labs API key"
+msgstr "Khóa API Inception Labs"
+
+msgid "Inception Labs base URL (optional, default: https://api.inceptionlabs.ai/v1)"
+msgstr "URL cơ sở Inception Labs (tùy chọn, mặc định: https://api.inceptionlabs.ai/v1)"
+
+msgid "Inception model name (optional, default: mercury-3)"
+msgstr "Tên mô hình Inception (tùy chọn, mặc định: mercury-3)"
+
+msgid "Inception temperature (optional)"
+msgstr "Temperature của Inception (tùy chọn)"
+
+msgid "Inception diffusion display (optional: 0/1, default: 1)"
+msgstr "Hiển thị khuếch tán của Inception (tùy chọn: 0/1, mặc định: 1)"
+
+msgid "Novita AI model name (optional, default: tencent/hy3)"
+msgstr "Tên mô hình Novita AI (tùy chọn, mặc định: tencent/hy3)"
+
+msgid "llmcapa Decision model ID"
+msgstr "ID mô hình Decision của llmcapa"
+
+msgid "llmcapa provider name (optional; for ambiguous model IDs)"
+msgstr "Tên nhà cung cấp llmcapa (tùy chọn; cho ID mô hình mơ hồ)"
+
+msgid "API deployment name override (optional)"
+msgstr "Ghi đè tên triển khai API (tùy chọn)"
+
+msgid "Full Decision API endpoint override (optional)"
+msgstr "Ghi đè toàn bộ điểm cuối Decision API (tùy chọn)"
+
+msgid "Decision API key override (optional)"
+msgstr "Ghi đè khóa Decision API (tùy chọn)"
+
+msgid "Cloudflare Clef model ID"
+msgstr "ID mô hình Cloudflare Clef"
+
+msgid "Cloudflare account ID"
+msgstr "ID tài khoản Cloudflare"
+
+msgid "Cloudflare API token"
+msgstr "Token API Cloudflare"
+
+msgid "Cloudflare Workers AI API base URL"
+msgstr "URL cơ sở API Cloudflare Workers AI"
+
+msgid "vLLM Decision model name"
+msgstr "Tên mô hình Decision của vLLM"
+
+msgid "vLLM Decisions API base URL (for example, http://localhost:8000/v1)"
+msgstr "URL cơ sở vLLM Decisions API (ví dụ http://localhost:8000/v1)"
+
+msgid "vLLM Decisions API key (optional if the endpoint does not require one)"
+msgstr "Khóa vLLM Decisions API (tùy chọn nếu điểm cuối không yêu cầu)"
+
+msgid "TypeSafe / Jev model name"
+msgstr "Tên mô hình TypeSafe / Jev"
+
+msgid "TypeSafe base URL"
+msgstr "URL cơ sở TypeSafe"
+
+msgid "TypeSafe API key"
+msgstr "Khóa API TypeSafe"
+
+msgid "Alibaba decision model name"
+msgstr "Tên mô hình Decision của Alibaba"
+
+msgid "Alibaba Model Studio workspace ID"
+msgstr "ID không gian làm việc Alibaba Model Studio"
+
+msgid "Alibaba Model Studio region"
+msgstr "Vùng Alibaba Model Studio"
+
+msgid "Full Alibaba System One endpoint (optional override)"
+msgstr "Toàn bộ điểm cuối Alibaba System One (ghi đè tùy chọn)"
+
+msgid "Alibaba Cloud Model Studio API key"
+msgstr "Khóa API Alibaba Cloud Model Studio"
+
+msgid "OpenRouter decision model name"
+msgstr "Tên mô hình Decision của OpenRouter"
+
+msgid "OpenRouter Decisions API base URL"
+msgstr "URL cơ sở OpenRouter Decisions API"
+
+msgid "OpenRouter decision API key (optional if UAGENT_OPENROUTER_API_KEY is set)"
+msgstr "Khóa Decision API của OpenRouter (tùy chọn nếu đã đặt UAGENT_OPENROUTER_API_KEY)"
+
+msgid "OpenAI decision model name"
+msgstr "Tên mô hình Decision của OpenAI"
+
+msgid "OpenAI Decisions API base URL"
+msgstr "URL cơ sở OpenAI Decisions API"
+
+msgid "OpenAI decision API key (optional if UAGENT_OPENAI_API_KEY or OPENAI_API_KEY is set)"
+msgstr "Khóa Decision API của OpenAI (tùy chọn nếu đã đặt UAGENT_OPENAI_API_KEY hoặc OPENAI_API_KEY)"
+
+msgid "Google Gemini Decisions API model name"
+msgstr "Tên mô hình Google Gemini Decisions API"
+
+msgid "Google Gemini Decisions API base URL"
+msgstr "URL cơ sở Google Gemini Decisions API"
+
+msgid "Google decision API key (optional if a Google/Gemini API-key environment variable is set)"
+msgstr "Khóa Decision API của Google (tùy chọn nếu đã đặt biến môi trường chứa khóa API Google/Gemini)"
+
+msgid "Laya model name"
+msgstr "Tên mô hình Laya"
+
+msgid "Laya device (auto/cpu/cuda/mps/xpu)"
+msgstr "Thiết bị Laya (auto/cpu/cuda/mps/xpu)"
+
+msgid "Select Decision Provider"
+msgstr "Chọn nhà cung cấp Decision"
+
+msgid "llmcapa provider name"
+msgstr "Tên nhà cung cấp llmcapa"
+
+msgid "Microsoft Foundry Decision deployment name"
+msgstr "Tên triển khai Decision trên Microsoft Foundry"
+
+msgid "Full Microsoft Foundry Decision endpoint URL (ending in /providers/microsoft/v1/systemone)"
+msgstr "URL đầy đủ của điểm cuối Decision trên Microsoft Foundry (kết thúc bằng /providers/microsoft/v1/systemone)"
+
+msgid "Vertex AI embedding API key (optional when using IAM/ADC)"
+msgstr "Khóa API nhúng Vertex AI (tùy chọn khi dùng IAM/ADC)"
+
+msgid "  Decision Provider: %(provider)s"
+msgstr "  Nhà cung cấp Decision: %(provider)s"
+
+msgid "Warning: Laya runtime could not be installed during setup. UAG will retry on first use according to UAGENT_AUTO_INSTALL."
+msgstr "Cảnh báo: không thể cài đặt môi trường chạy Laya trong khi thiết lập. UAG sẽ thử lại ở lần dùng đầu tiên theo UAGENT_AUTO_INSTALL."
+
+msgid "Stopped by user."
+msgstr "Đã bị người dùng dừng."
+
+msgid "[AUTO] Completion regex matched."
+msgstr "[AUTO] Biểu thức chính quy hoàn tất đã khớp."
+
+msgid "[logs] Invalid argument: %(arg)r (specify all / --all / -a / number / --global / --verbose / pdf <index>)"
+msgstr "[logs] Đối số không hợp lệ: %(arg)r (hãy chỉ định all / --all / -a / số / --global / --verbose / pdf <index>)"
+
+msgid "[rm] Unexpected delete_files preview response."
+msgstr "[rm] Phản hồi không mong đợi từ bản xem trước delete_files."
+
+msgid "[rm] Unexpected delete_files response."
+msgstr "[rm] Phản hồi không mong đợi từ delete_files."
+
+msgid "[load warn] Failed to chdir from loaded session: %(etype)s: %(err)s"
+msgstr "[load warn] Không thể chuyển sang thư mục của phiên đã tải: %(etype)s: %(err)s"
+
+msgid "[skills] Already active: %(name)s"
+msgstr "[skills] Đã kích hoạt: %(name)s"
+
+msgid "Use the authenticated session transfer API in Web."
+msgstr "Trên Web, hãy dùng API chuyển phiên có xác thực."
+
+msgid "Encrypted session exported."
+msgstr "Đã xuất phiên được mã hóa."
+
+msgid "Imported session: %(id)s"
+msgstr "Đã nhập phiên: %(id)s"
+
+msgid "Usage: :sessions export <id> <file.uag> | :sessions import-uag <file.uag>"
+msgstr "Cách dùng: :sessions export <id> <file.uag> | :sessions import-uag <file.uag>"
+
+msgid "Session transfer failed; check the file and passphrase."
+msgstr "Chuyển phiên thất bại; hãy kiểm tra tệp và cụm mật khẩu."
+
+msgid "[sessions] Artifact cleanup failed: %(err)s"
+msgstr "[sessions] Dọn dẹp tạo phẩm thất bại: %(err)s"
+
+msgid "[mem error] Memory records are unavailable (%(error_type)s)."
+msgstr "[mem error] Không có bản ghi bộ nhớ (%(error_type)s)."
+
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (nguồn: %(source)s, id: %(memory_id)s)"
+
+msgid "No deleted long-term memory entries."
+msgstr "Không có mục bộ nhớ dài hạn nào đã bị xóa."
+
+msgid "Deleted long-term memory entries (restore with :mem-restore <id>):"
+msgstr "Các mục bộ nhớ dài hạn đã xóa (khôi phục bằng :mem-restore <id>):"
+
+msgid "Restored long-term memory entry (id: %(id)s)."
+msgstr "Đã khôi phục mục bộ nhớ dài hạn (id: %(id)s)."
+
+msgid "[mem-restore] No deleted entry with id=%(id)s."
+msgstr "[mem-restore] Không có mục đã xóa nào có id=%(id)s."
+
+msgid "Execution isolation mode: off, auto, or the Windows MXC ProcessContainer backend."
+msgstr "Chế độ cô lập thực thi: off, auto hoặc backend Windows MXC ProcessContainer."
+
+msgid "Load explicit task-specific role instructions as a system message. UAGENT_ROLE_FILE is used when this option is omitted."
+msgstr "Tải hướng dẫn vai trò riêng cho tác vụ một cách tường minh dưới dạng tin nhắn hệ thống. Nếu bỏ qua tùy chọn này, UAGENT_ROLE_FILE sẽ được dùng."
+
+msgid "Manage, load, and create tools"
+msgstr "Quản lý, tải và tạo công cụ"
+
+msgid ""
+":tools on|off           Enable/disable sending tools to the LLM\n"
+":tools list [query]     List loaded tools\n"
+":tools load <name>      Load one tool by name\n"
+":tools create <name>    Scaffold a new tool module\n"
+":tools reload           Reload tool modules from disk\n"
+":tools output           Toggle showing tool results in UI"
+msgstr ""
+":tools on|off           Bật/tắt gửi công cụ đến LLM\n"
+":tools list [query]     Liệt kê các công cụ đã tải\n"
+":tools load <name>      Tải một công cụ theo tên\n"
+":tools create <name>    Tạo khung cho một mô-đun công cụ mới\n"
+":tools reload           Tải lại các mô-đun công cụ từ đĩa\n"
+":tools output           Bật/tắt hiển thị kết quả công cụ trong giao diện"
+
+msgid "Lists sessions from the current workdir, newest first. In SQLite mode, uses the :sessions list compact format; --verbose expands rows. --global lists all workdirs; all lifts the count limit."
+msgstr "Liệt kê các phiên của workdir hiện tại, mới nhất trước. Ở chế độ SQLite, dùng định dạng gọn của :sessions list; --verbose mở rộng các dòng. --global liệt kê mọi workdir; all bỏ giới hạn số lượng."
+
+msgid ""
+"Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n"
+":sessions list             List stored sessions.\n"
+":sessions load [<index|id>]  Load a stored session (same view as :load).\n"
+":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
+":sessions delete <id> --yes  Delete one session.\n"
+":sessions vacuum           Reclaim unused SQLite pages.\n"
+":sessions pdf <id> [path]  Export a session with pdf_export.\n"
+":sessions import <path>    Import a legacy JSONL log.\n"
+":sessions export <id> <file.uag>  Export an encrypted portable session.\n"
+":sessions import-uag <file.uag>  Import an encrypted portable session.\n"
+":sessions resume <id>      Continue an imported session."
+msgstr ""
+"Lưu phiên được bật bằng UAGENT_SESSION_STORE=1.\n"
+":sessions list             Liệt kê các phiên đã lưu.\n"
+":sessions load [<index|id>]  Tải một phiên đã lưu (cùng giao diện với :load).\n"
+":sessions search <query>  Tìm trong các tin nhắn đã lưu (mặc định: mới nhất, sau đó theo số kết quả khớp; dùng --sort date|matches|date,matches).\n"
+":sessions delete <id> --yes  Xóa một phiên.\n"
+":sessions vacuum           Thu hồi các trang SQLite không dùng.\n"
+":sessions pdf <id> [path]  Xuất một phiên bằng pdf_export.\n"
+":sessions import <path>    Nhập nhật ký JSONL cũ.\n"
+":sessions export <id> <file.uag>  Xuất phiên di động được mã hóa.\n"
+":sessions import-uag <file.uag>  Nhập phiên di động được mã hóa.\n"
+":sessions resume <id>      Tiếp tục một phiên đã nhập."
+
+msgid "Manage and create tools"
+msgstr "Quản lý và tạo công cụ"
+
+msgid "Reclaim unused SQLite pages for personal memory"
+msgstr "Thu hồi các trang SQLite không dùng của bộ nhớ cá nhân"
+
+msgid "Manual maintenance command; it has no effect for the JSONL backend."
+msgstr "Lệnh bảo trì thủ công; không có tác dụng với backend JSONL."
+
+msgid ""
+"[Skill selected by the user]\n"
+"The user selected the exact skill identified in this message. Treat it as the active skill. Do not substitute, load, or follow a different skill based on earlier skill listings, tool results, or conversation history. Switch skills only if the user explicitly selects or requests a different skill.\n"
+"\n"
+"[Skill execution]\n"
+"This skill is intended to be run. Read the skill body carefully and follow the instructions.\n"
+"If the skill contains tasks, continue until they are complete.\n"
+"Use tools as needed.\n"
+msgstr ""
+"[Kỹ năng do người dùng chọn]\n"
+"Người dùng đã chọn đúng kỹ năng được chỉ ra trong tin nhắn này. Hãy coi đó là kỹ năng đang hoạt động. Không thay thế, tải hay làm theo một kỹ năng khác dựa trên danh sách kỹ năng trước đó, kết quả công cụ hoặc lịch sử hội thoại. Chỉ chuyển kỹ năng khi người dùng chọn hoặc yêu cầu rõ ràng một kỹ năng khác.\n"
+"\n"
+"[Thực thi kỹ năng]\n"
+"Kỹ năng này được dùng để thực thi. Hãy đọc kỹ nội dung kỹ năng và làm theo hướng dẫn.\n"
+"Nếu kỹ năng có các tác vụ, hãy tiếp tục cho đến khi hoàn thành.\n"
+"Dùng công cụ khi cần.\n"
+
+msgid "    Auth:     %(requirement)s"
+msgstr "    Xác thực: %(requirement)s"
+
+msgid "  Decision:"
+msgstr "  Decision:"
+
+msgid "    Provider: %(provider)s"
+msgstr "    Nhà cung cấp: %(provider)s"
+
+msgid "    Model:    %(model)s"
+msgstr "    Mô hình:  %(model)s"
+
+msgid "Sandbox-safe commands:"
+msgstr "Các lệnh dùng được trong sandbox:"
+
+msgid "Command is unavailable in Sandbox mode: :%(cmd)s"
+msgstr "Lệnh không khả dụng ở chế độ sandbox: :%(cmd)s"
+
+msgid "- Interrupt: use F12 in the CLI, or Stop in GUI/Web."
+msgstr "- Ngắt: F12 trong CLI, hoặc Dừng trong GUI/Web."
+
+msgid "Answer A2A TCK scripted messages (messageId prefixes such as tck-artifact-text) from the script instead of the model. For A2A TCK runs only; never enable on a server used by real users."
+msgstr "Trả lời các tin nhắn theo kịch bản của A2A TCK (tiền tố messageId như tck-artifact-text) bằng kịch bản thay vì mô hình. Chỉ dành cho các lần chạy A2A TCK; tuyệt đối không bật trên máy chủ có người dùng thật."
+
+msgid ""
+".\n"
+"Allow this Computer Use request? Enter y/yes for this request only, all to allow future Computer Use requests for this run, or c to deny."
+msgstr ""
+".\n"
+"Cho phép yêu cầu Computer Use này? Nhập y/yes chỉ cho yêu cầu này, all để cho phép các yêu cầu Computer Use tiếp theo trong lần chạy này, hoặc c để từ chối."
+
+msgid ""
+"Meta Computer Use requires review of safety check %(code)s: %(message)s.\n"
+"Review and approve this check? Enter y/yes to approve, or c to deny."
+msgstr ""
+"Meta Computer Use yêu cầu xem xét kiểm tra an toàn %(code)s: %(message)s.\n"
+"Xem xét và phê duyệt kiểm tra này? Nhập y/yes để phê duyệt hoặc c để từ chối."
+
+msgid "cache_control rejected; retrying without automatic caching"
+msgstr "cache_control bị từ chối; thử lại không dùng bộ nhớ đệm tự động"
+
+msgid "output truncated (stop_reason=max_tokens); raise UAGENT_MAX_TOKENS"
+msgstr "đầu ra bị cắt (stop_reason=max_tokens); hãy tăng UAGENT_MAX_TOKENS"
+
+msgid "model refused to respond (stop_reason=refusal)"
+msgstr "mô hình từ chối trả lời (stop_reason=refusal)"
+
+msgid "turn paused by the server (stop_reason=pause_turn)"
+msgstr "lượt bị máy chủ tạm dừng (stop_reason=pause_turn)"
+
+msgid "Failed to load Vertex AI credentials file %(path)s: %(err)s"
+msgstr "Không thể tải tệp thông tin xác thực Vertex AI %(path)s: %(err)s"
+
+msgid "PDF pages one request may send in the model's own input form (default: 0, each provider's default: Claude 100, Gemini 1000). Never above the model's own limit. Overrides UAGENT_ATTACHMENT_NATIVE_MAX_PAGES."
+msgstr "Số trang PDF mà một yêu cầu có thể gửi ở định dạng đầu vào riêng của mô hình (mặc định: 0, mặc định của từng nhà cung cấp: Claude 100, Gemini 1000). Không bao giờ vượt giới hạn riêng của mô hình. Ghi đè UAGENT_ATTACHMENT_NATIVE_MAX_PAGES."
+
+msgid "context.rollback_notice_preserving_latest_user"
+msgstr "Đã vượt giới hạn ngữ cảnh. Tin nhắn lớn nhất trong %(lookback)d tin nhắn gần nhất và mọi tin nhắn sau đó, ngoại trừ yêu cầu mới nhất của người dùng, đã bị xóa (%(removed)d tin nhắn, kích thước lớn nhất %(size)d byte). Hãy lập lại kế hoạch cho mọi thao tác công cụ đã bị xóa; đừng cho rằng chúng đã hoàn tất."
+
+msgid "context.rollback_notice"
+msgstr "Đã vượt giới hạn ngữ cảnh. Tin nhắn lớn nhất trong %(lookback)d tin nhắn gần nhất và mọi tin nhắn sau đó đã bị xóa (%(removed)d tin nhắn, kích thước lớn nhất %(size)d byte). Hãy lập lại kế hoạch cho mọi thao tác công cụ đã bị xóa; đừng cho rằng chúng đã hoàn tất."
+
+msgid "context.rollback_user_notice"
+msgstr "[INFO] Đã vượt giới hạn ngữ cảnh; đã quay lui từ tin nhắn lớn nhất trong %(lookback)d tin nhắn gần nhất (đã xóa %(removed)d tin nhắn)."
+
+msgid "[INFO] Migrated envsec key to OS keyring; legacy key file removed."
+msgstr "[INFO] Đã chuyển khóa envsec sang chuỗi khóa của hệ điều hành; đã xóa tệp khóa cũ."
+
+msgid "[WARN] Failed to migrate envsec key to OS keyring: %(err)s"
+msgstr "[WARN] Không thể chuyển khóa envsec sang chuỗi khóa của hệ điều hành: %(err)s"
+
+msgid "[memory] saved from marker: %(note)s"
+msgstr "[memory] đã lưu từ dấu đánh dấu: %(note)s"
+
+msgid "[LOCAL] Status from %(sender)s: %(status)s"
+msgstr "[LOCAL] Trạng thái từ %(sender)s: %(status)s"
+
+msgid "[nostr] %(sender)s: %(text)s"
+msgstr "[nostr] %(sender)s: %(text)s"
+
+msgid "Returning to prompt..."
+msgstr "Đang quay lại dấu nhắc..."
+
+msgid "Auto-pilot stopped by user."
+msgstr "Người dùng đã dừng chế độ tự lái."
+
+msgid "Scheduled task interrupted; skipped."
+msgstr "Tác vụ đã lên lịch bị ngắt; đã bỏ qua."
+
+msgid "Scheduled direct tool failed: %(err)s"
+msgstr "Chạy trực tiếp công cụ đã lên lịch thất bại: %(err)s"
+
+msgid "[sessions] Shutdown summary interrupted; skipped."
+msgstr "[sessions] Bản tóm tắt khi kết thúc bị ngắt; đã bỏ qua."
+
+msgid "[sessions] Shutdown summary failed: %(error)s"
+msgstr "[sessions] Bản tóm tắt khi kết thúc thất bại: %(error)s"
+
+msgid "Multiline mode: enter lines; submit with an empty line."
+msgstr "Chế độ nhiều dòng: nhập các dòng; gửi bằng một dòng trống."
+
+msgid "Enter lines; submit with an empty line, or type c to cancel."
+msgstr "Nhập các dòng; gửi bằng một dòng trống, hoặc gõ c để hủy."
+
+msgid "Usage: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+msgstr "Cách dùng: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+
+msgid "Receipt review is unavailable for the current CLI Session."
+msgstr "Không thể xem xét biên nhận trong phiên CLI hiện tại."
+
+msgid "No currently accessible unverified receipts."
+msgstr "Hiện không có biên nhận chưa xác minh nào có thể truy cập."
+
+msgid "role"
+msgstr "vai trò"
+
+msgid "review"
+msgstr "xem xét"
+
+msgid "No indexed Main user messages available as evidence."
+msgstr "Không có tin nhắn chính nào của người dùng đã được lập chỉ mục để làm bằng chứng."
+
+msgid "Candidate evidence IDs (content intentionally hidden):"
+msgstr "ID bằng chứng ứng viên (nội dung được ẩn có chủ ý):"
+
+msgid "Usage: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+msgstr "Cách dùng: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+
+msgid "Use :receipt evidence to list candidate Main user message IDs."
+msgstr "Dùng :receipt evidence để liệt kê ID ứng viên của các tin nhắn chính của người dùng."
+
+msgid "Receipt review requires an interactive local operator (not Auto-pilot)."
+msgstr "Xem xét biên nhận cần một người vận hành cục bộ tương tác (không phải chế độ tự lái)."
+
+msgid "Invalid receipt review command arguments."
+msgstr "Đối số của lệnh xem xét biên nhận không hợp lệ."
+
+msgid "Receipt review rejected: %(error)s"
+msgstr "Xem xét biên nhận bị từ chối: %(error)s"
+
+msgid "already recorded"
+msgstr "đã ghi nhận trước đó"
+
+msgid "recorded"
+msgstr "đã ghi nhận"
+
+msgid "Receipt review %(status)s: %(outcome)s (audit only; no Goal or state changes)"
+msgstr "Xem xét biên nhận %(status)s: %(outcome)s (chỉ để kiểm tra; không thay đổi mục tiêu hay trạng thái)"
+
+msgid ""
+"- Write the summary in the same language as the user messages; prefer the active UI locale (%(locale)s).\n"
+msgstr ""
+"- Viết bản tóm tắt bằng cùng ngôn ngữ với tin nhắn của người dùng; ưu tiên ngôn ngữ giao diện đang dùng (%(locale)s).\n"
+
+msgid ""
+"- Keep the summary concise, but state the user's main goal and success criteria; include key decisions, constraints, current status, completed work, and pending next steps. Preserve critical names, values, and identifiers, and do not invent or silently drop unresolved requirements.\n"
+msgstr ""
+"- Giữ bản tóm tắt ngắn gọn nhưng nêu rõ mục tiêu chính và tiêu chí thành công của người dùng; bao gồm các quyết định chính, ràng buộc, trạng thái hiện tại, công việc đã hoàn thành và các bước tiếp theo còn lại. Giữ nguyên các tên, giá trị và định danh quan trọng, không bịa ra hay âm thầm bỏ sót các yêu cầu chưa giải quyết.\n"
+
+msgid ""
+"- Preserve the user's main goal, success criteria, and important facts from the previous summary.\n"
+msgstr ""
+"- Giữ nguyên mục tiêu chính, tiêu chí thành công và các dữ kiện quan trọng của người dùng từ bản tóm tắt trước.\n"
+
+msgid ""
+"- Merge in the new chunk, updating current status while preserving constraints, decisions, completed work, and pending next steps.\n"
+msgstr ""
+"- Gộp phần mới vào, cập nhật trạng thái hiện tại trong khi vẫn giữ các ràng buộc, quyết định, công việc đã hoàn thành và các bước tiếp theo còn lại.\n"
+
+msgid "[shrink_llm] Summarizing chunk %(i)d..."
+msgstr "[shrink_llm] Đang tóm tắt phần %(i)d..."
+
+msgid "[INFO] structured compaction: {old_n} -> {new_n} messages (compressed {old_part_n} older messages into 1 projection; kept {tail_n} tail)"
+msgstr "[INFO] nén có cấu trúc: {old_n} -> {new_n} tin nhắn (nén {old_part_n} tin nhắn cũ thành 1 bản chiếu; giữ {tail_n} tin nhắn cuối)"
+
+msgid "[WARN] history compression hit context length at the minimum chunk size; history was left unchanged."
+msgstr "[WARN] nén lịch sử chạm độ dài ngữ cảnh ngay cả ở kích thước phần nhỏ nhất; lịch sử được giữ nguyên."
+
+msgid "[WARN] history compression could not reduce the chunk budget; history was left unchanged."
+msgstr "[WARN] nén lịch sử không thể giảm ngân sách phần; lịch sử được giữ nguyên."
+
+msgid "[WARN] history compression context length exceeded; retrying with chunk_tokens=%(chunk_tokens)s and max_messages=%(max_messages)d"
+msgstr "[WARN] vượt độ dài ngữ cảnh khi nén lịch sử; thử lại với chunk_tokens=%(chunk_tokens)s và max_messages=%(max_messages)d"
+
+msgid "[WARN] history compression failed due to an LLM error; history was left unchanged."
+msgstr "[WARN] nén lịch sử thất bại do lỗi LLM; lịch sử được giữ nguyên."
+
+msgid "[memory] auto-saved %(count)d note(s) from past conversations"
+msgstr "[memory] đã tự động lưu %(count)d ghi chú từ các cuộc trò chuyện trước"
+
+msgid "Update llmcapa?"
+msgstr "Cập nhật llmcapa?"
+
+msgid "Install %(package)s now?"
+msgstr "Cài đặt %(package)s ngay bây giờ?"
+
+msgid "Sandbox unavailable"
+msgstr "Sandbox không khả dụng"
+
+msgid "Invalid sandbox configuration: %(error)s"
+msgstr "Cấu hình sandbox không hợp lệ: %(error)s"
+
+msgid "Install MXC Sandbox dependency?"
+msgstr "Cài đặt phụ thuộc cho sandbox MXC?"
+
+msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
+msgstr "Cài đặt MXC SDK đã cố định phiên bản (khoảng 105 MB) vào hồ sơ người dùng của bạn?"
+
+msgid "Sandbox dependency installation was declined; startup stopped."
+msgstr "Đã từ chối cài đặt phụ thuộc sandbox; quá trình khởi động đã dừng."
+
+msgid "Sandbox startup refused: %(error)s"
+msgstr "Khởi động sandbox bị từ chối: %(error)s"
+
+msgid "Jobs"
+msgstr "Công việc"
+
+msgid "View and manage background Sub-Agent Jobs"
+msgstr "Xem và quản lý các công việc tác tử con chạy nền"
+
+msgid "Maintenance"
+msgstr "Bảo trì"
+
+msgid "Artifact cleanup report"
+msgstr "Báo cáo dọn dẹp tạo phẩm"
+
+msgid "Artifact cleanup"
+msgstr "Dọn dẹp tạo phẩm"
+
+msgid "Session storage is not enabled."
+msgstr "Lưu trữ phiên chưa được bật."
+
+msgid ""
+"Cleanup candidates: %(candidates)s\n"
+"Missing files: %(missing)s\n"
+"\n"
+"No files were deleted."
+msgstr ""
+"Ứng viên dọn dẹp: %(candidates)s\n"
+"Tệp bị thiếu: %(missing)s\n"
+"\n"
+"Không có tệp nào bị xóa."
+
+msgid "Stop requested by user (GUI stop button)."
+msgstr "Người dùng yêu cầu dừng (nút dừng trên GUI)."
+
+msgid "Background Job confirmation"
+msgstr "Xác nhận công việc nền"
+
+msgid "Background Jobs"
+msgstr "Công việc nền"
+
+msgid "Job runtime is not available yet."
+msgstr "Môi trường chạy công việc chưa khả dụng."
+
+msgid "Background Sub-Agent Jobs"
+msgstr "Công việc tác tử con chạy nền"
+
+msgid "Refresh"
+msgstr "Làm mới"
+
+msgid "Details"
+msgstr "Chi tiết"
+
+msgid "Cancel selected"
+msgstr "Hủy mục đã chọn"
+
+msgid "Close"
+msgstr "Đóng"
+
+msgid "Job details"
+msgstr "Chi tiết công việc"
+
+msgid "[WARN] Exception occurred while loading long-term memory: %(err)s"
+msgstr "[WARN] Đã xảy ra ngoại lệ khi tải bộ nhớ dài hạn: %(err)s"
+
+msgid "The MXC SDK is missing; non-interactive Web startup will not install dependencies. Run `uagw --sandbox mxc` interactively after reviewing the dependency prompt."
+msgstr "Thiếu MXC SDK; khởi động Web không tương tác sẽ không cài đặt phụ thuộc. Hãy chạy `uagw --sandbox mxc` ở chế độ tương tác sau khi xem lời nhắc về phụ thuộc."
+
+msgid "MXC SDK installation was declined; local Web startup stopped."
+msgstr "Đã từ chối cài đặt MXC SDK; khởi động Web cục bộ đã dừng."
+
+msgid "Web Sandbox initialization failed: %(err)s"
+msgstr "Khởi tạo sandbox Web thất bại: %(err)s"
+
+msgid "MXC does not meet the configured Remote sandbox isolation minimum; refusing to start."
+msgstr "MXC không đáp ứng mức cô lập tối thiểu đã cấu hình cho sandbox từ xa; từ chối khởi động."
+
+msgid "Sandbox was enabled for Web, but the MXC backend is not ready; refusing to start."
+msgstr "Sandbox đã được bật cho Web, nhưng backend MXC chưa sẵn sàng; từ chối khởi động."
+
+msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
+msgstr "Chế độ sandbox (mặc định: auto; không có MXC thì công cụ từ xa thất bại an toàn)."

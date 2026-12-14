@@ -5250,26 +5250,26 @@ msgstr "vLLM ชื่อโมเดลที่ให้บริการ (�
 
 #, python-format
 msgid "OTel: %(value)s"
-msgstr ""
+msgstr "OTel: %(value)s"
 
 #, python-format
 msgid "Delivery: %(value)s"
-msgstr ""
+msgstr "การส่ง: %(value)s"
 
 #, python-format
 msgid "Last export attempt (UTC): %(value)s"
-msgstr ""
+msgstr "ความพยายามส่งออกครั้งล่าสุด (UTC): %(value)s"
 
 #, python-format
 msgid "Last success (UTC): %(value)s"
-msgstr ""
+msgstr "สำเร็จครั้งล่าสุด (UTC): %(value)s"
 
 #, python-format
 msgid "Last failure (UTC): %(value)s"
-msgstr ""
+msgstr "ล้มเหลวครั้งล่าสุด (UTC): %(value)s"
 
 msgid "Local exporter observation; Admin receipt is not confirmed."
-msgstr ""
+msgstr "การสังเกตจากตัวส่งออกในเครื่อง ยังไม่ได้ยืนยันว่า Admin ได้รับแล้ว"
 
 msgid "Show local OTel delivery status"
 msgstr "แสดงสถานะการส่ง OTel ภายในเครื่อง"
@@ -6188,3 +6188,223 @@ msgstr "[WARN] ย้ายคีย์ envsec ไปยังพวงกุญ
 
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] บันทึกจากตัวทำเครื่องหมายแล้ว: %(note)s"
+
+msgid "[LOCAL] Status from %(sender)s: %(status)s"
+msgstr "[LOCAL] สถานะจาก %(sender)s: %(status)s"
+
+msgid "[nostr] %(sender)s: %(text)s"
+msgstr "[nostr] %(sender)s: %(text)s"
+
+msgid "Returning to prompt..."
+msgstr "กำลังกลับไปยังพรอมต์..."
+
+msgid "Auto-pilot stopped by user."
+msgstr "ผู้ใช้หยุดระบบนำร่องอัตโนมัติแล้ว"
+
+msgid "Scheduled task interrupted; skipped."
+msgstr "งานที่ตั้งเวลาไว้ถูกขัดจังหวะ ข้ามไปแล้ว"
+
+msgid "Scheduled direct tool failed: %(err)s"
+msgstr "การเรียกใช้เครื่องมือที่ตั้งเวลาไว้โดยตรงล้มเหลว: %(err)s"
+
+msgid "[sessions] Shutdown summary interrupted; skipped."
+msgstr "[sessions] สรุปตอนปิดถูกขัดจังหวะ ข้ามไปแล้ว"
+
+msgid "[sessions] Shutdown summary failed: %(error)s"
+msgstr "[sessions] สรุปตอนปิดล้มเหลว: %(error)s"
+
+msgid "Multiline mode: enter lines; submit with an empty line."
+msgstr "โหมดหลายบรรทัด: พิมพ์บรรทัด แล้วส่งด้วยบรรทัดว่าง"
+
+msgid "Enter lines; submit with an empty line, or type c to cancel."
+msgstr "พิมพ์บรรทัด แล้วส่งด้วยบรรทัดว่าง หรือพิมพ์ c เพื่อยกเลิก"
+
+msgid "Usage: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+msgstr "วิธีใช้: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+
+msgid "Receipt review is unavailable for the current CLI Session."
+msgstr "ใช้การตรวจทานใบรับไม่ได้ในเซสชัน CLI ปัจจุบัน"
+
+msgid "No currently accessible unverified receipts."
+msgstr "ขณะนี้ไม่มีใบรับที่ยังไม่ยืนยันซึ่งเข้าถึงได้"
+
+msgid "role"
+msgstr "บทบาท"
+
+msgid "review"
+msgstr "การตรวจทาน"
+
+msgid "No indexed Main user messages available as evidence."
+msgstr "ไม่มีข้อความหลักของผู้ใช้ที่ทำดัชนีแล้วซึ่งใช้เป็นหลักฐานได้"
+
+msgid "Candidate evidence IDs (content intentionally hidden):"
+msgstr "ID หลักฐานที่เป็นตัวเลือก (ซ่อนเนื้อหาโดยเจตนา):"
+
+msgid "Usage: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+msgstr "วิธีใช้: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+
+msgid "Use :receipt evidence to list candidate Main user message IDs."
+msgstr "ใช้ :receipt evidence เพื่อแสดงรายการ ID ตัวเลือกของข้อความหลักของผู้ใช้"
+
+msgid "Receipt review requires an interactive local operator (not Auto-pilot)."
+msgstr "การตรวจทานใบรับต้องมีผู้ควบคุมในเครื่องแบบโต้ตอบ (ไม่ใช่ระบบนำร่องอัตโนมัติ)"
+
+msgid "Invalid receipt review command arguments."
+msgstr "อาร์กิวเมนต์ของคำสั่งตรวจทานใบรับไม่ถูกต้อง"
+
+msgid "Receipt review rejected: %(error)s"
+msgstr "การตรวจทานใบรับถูกปฏิเสธ: %(error)s"
+
+msgid "already recorded"
+msgstr "บันทึกไว้แล้ว"
+
+msgid "recorded"
+msgstr "บันทึกแล้ว"
+
+msgid "Receipt review %(status)s: %(outcome)s (audit only; no Goal or state changes)"
+msgstr "การตรวจทานใบรับ %(status)s: %(outcome)s (สำหรับการตรวจสอบเท่านั้น ไม่เปลี่ยนเป้าหมายหรือสถานะ)"
+
+msgid ""
+"- Write the summary in the same language as the user messages; prefer the active UI locale (%(locale)s).\n"
+msgstr ""
+"- เขียนสรุปเป็นภาษาเดียวกับข้อความของผู้ใช้ โดยให้ภาษา UI ที่ใช้งานอยู่ (%(locale)s) เป็นหลัก\n"
+
+msgid ""
+"- Keep the summary concise, but state the user's main goal and success criteria; include key decisions, constraints, current status, completed work, and pending next steps. Preserve critical names, values, and identifiers, and do not invent or silently drop unresolved requirements.\n"
+msgstr ""
+"- เขียนสรุปให้กระชับ แต่ระบุเป้าหมายหลักและเกณฑ์ความสำเร็จของผู้ใช้ รวมการตัดสินใจสำคัญ ข้อจำกัด สถานะปัจจุบัน งานที่เสร็จแล้ว และขั้นตอนถัดไปที่ค้างอยู่ เก็บชื่อ ค่า และตัวระบุที่สำคัญไว้ และอย่าแต่งข้อกำหนดที่ยังไม่ได้แก้ขึ้นมาหรือตัดทิ้งไปเงียบ ๆ\n"
+
+msgid ""
+"- Preserve the user's main goal, success criteria, and important facts from the previous summary.\n"
+msgstr ""
+"- เก็บเป้าหมายหลัก เกณฑ์ความสำเร็จ และข้อเท็จจริงสำคัญของผู้ใช้จากสรุปก่อนหน้าไว้\n"
+
+msgid ""
+"- Merge in the new chunk, updating current status while preserving constraints, decisions, completed work, and pending next steps.\n"
+msgstr ""
+"- รวมส่วนใหม่เข้าไป แล้วปรับสถานะปัจจุบันโดยคงข้อจำกัด การตัดสินใจ งานที่เสร็จแล้ว และขั้นตอนถัดไปที่ค้างอยู่ไว้\n"
+
+msgid "[shrink_llm] Summarizing chunk %(i)d..."
+msgstr "[shrink_llm] กำลังสรุปส่วนที่ %(i)d..."
+
+msgid "[INFO] structured compaction: {old_n} -> {new_n} messages (compressed {old_part_n} older messages into 1 projection; kept {tail_n} tail)"
+msgstr "[INFO] การบีบอัดแบบมีโครงสร้าง: {old_n} -> {new_n} ข้อความ (บีบอัดข้อความเก่า {old_part_n} ข้อความเป็น 1 ภาพฉาย และคง {tail_n} ข้อความท้ายไว้)"
+
+msgid "[WARN] history compression hit context length at the minimum chunk size; history was left unchanged."
+msgstr "[WARN] การบีบอัดประวัติถึงความยาวบริบทแม้ที่ขนาดส่วนเล็กที่สุด ประวัติไม่ถูกเปลี่ยน"
+
+msgid "[WARN] history compression could not reduce the chunk budget; history was left unchanged."
+msgstr "[WARN] การบีบอัดประวัติลดงบประมาณของส่วนไม่ได้ ประวัติไม่ถูกเปลี่ยน"
+
+msgid "[WARN] history compression context length exceeded; retrying with chunk_tokens=%(chunk_tokens)s and max_messages=%(max_messages)d"
+msgstr "[WARN] การบีบอัดประวัติเกินความยาวบริบท กำลังลองใหม่ด้วย chunk_tokens=%(chunk_tokens)s และ max_messages=%(max_messages)d"
+
+msgid "[WARN] history compression failed due to an LLM error; history was left unchanged."
+msgstr "[WARN] การบีบอัดประวัติล้มเหลวเนื่องจากข้อผิดพลาดของ LLM ประวัติไม่ถูกเปลี่ยน"
+
+msgid "[memory] auto-saved %(count)d note(s) from past conversations"
+msgstr "[memory] บันทึกโน้ต %(count)d รายการจากการสนทนาก่อนหน้าโดยอัตโนมัติแล้ว"
+
+msgid "Update llmcapa?"
+msgstr "อัปเดต llmcapa หรือไม่?"
+
+msgid "Install %(package)s now?"
+msgstr "ติดตั้ง %(package)s ตอนนี้หรือไม่?"
+
+msgid "Sandbox unavailable"
+msgstr "ใช้แซนด์บ็อกซ์ไม่ได้"
+
+msgid "Invalid sandbox configuration: %(error)s"
+msgstr "การกำหนดค่าแซนด์บ็อกซ์ไม่ถูกต้อง: %(error)s"
+
+msgid "Install MXC Sandbox dependency?"
+msgstr "ติดตั้งส่วนที่ต้องพึ่งพาของแซนด์บ็อกซ์ MXC หรือไม่?"
+
+msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
+msgstr "ติดตั้ง MXC SDK เวอร์ชันที่ตรึงไว้ (ประมาณ 105 MB) ในโปรไฟล์ผู้ใช้ของคุณหรือไม่?"
+
+msgid "Sandbox dependency installation was declined; startup stopped."
+msgstr "การติดตั้งส่วนที่ต้องพึ่งพาของแซนด์บ็อกซ์ถูกปฏิเสธ หยุดการเริ่มทำงานแล้ว"
+
+msgid "Sandbox startup refused: %(error)s"
+msgstr "การเริ่มแซนด์บ็อกซ์ถูกปฏิเสธ: %(error)s"
+
+msgid "Jobs"
+msgstr "งาน"
+
+msgid "View and manage background Sub-Agent Jobs"
+msgstr "ดูและจัดการงานของเอเจนต์ย่อยเบื้องหลัง"
+
+msgid "Maintenance"
+msgstr "การบำรุงรักษา"
+
+msgid "Artifact cleanup report"
+msgstr "รายงานการล้างอาร์ติแฟกต์"
+
+msgid "Artifact cleanup"
+msgstr "การล้างอาร์ติแฟกต์"
+
+msgid "Session storage is not enabled."
+msgstr "ไม่ได้เปิดใช้การจัดเก็บเซสชัน"
+
+msgid ""
+"Cleanup candidates: %(candidates)s\n"
+"Missing files: %(missing)s\n"
+"\n"
+"No files were deleted."
+msgstr ""
+"รายการที่จะล้าง: %(candidates)s\n"
+"ไฟล์ที่หายไป: %(missing)s\n"
+"\n"
+"ไม่มีไฟล์ใดถูกลบ"
+
+msgid "Stop requested by user (GUI stop button)."
+msgstr "ผู้ใช้ขอให้หยุด (ปุ่มหยุดของ GUI)"
+
+msgid "Background Job confirmation"
+msgstr "การยืนยันงานเบื้องหลัง"
+
+msgid "Background Jobs"
+msgstr "งานเบื้องหลัง"
+
+msgid "Job runtime is not available yet."
+msgstr "รันไทม์ของงานยังไม่พร้อมใช้งาน"
+
+msgid "Background Sub-Agent Jobs"
+msgstr "งานของเอเจนต์ย่อยเบื้องหลัง"
+
+msgid "Refresh"
+msgstr "รีเฟรช"
+
+msgid "Details"
+msgstr "รายละเอียด"
+
+msgid "Cancel selected"
+msgstr "ยกเลิกรายการที่เลือก"
+
+msgid "Close"
+msgstr "ปิด"
+
+msgid "Job details"
+msgstr "รายละเอียดงาน"
+
+msgid "[WARN] Exception occurred while loading long-term memory: %(err)s"
+msgstr "[WARN] เกิดข้อยกเว้นขณะโหลดหน่วยความจำระยะยาว: %(err)s"
+
+msgid "The MXC SDK is missing; non-interactive Web startup will not install dependencies. Run `uagw --sandbox mxc` interactively after reviewing the dependency prompt."
+msgstr "ไม่มี MXC SDK การเริ่ม Web แบบไม่โต้ตอบจะไม่ติดตั้งส่วนที่ต้องพึ่งพา ให้รัน `uagw --sandbox mxc` แบบโต้ตอบหลังจากตรวจดูคำถามเรื่องส่วนที่ต้องพึ่งพาแล้ว"
+
+msgid "MXC SDK installation was declined; local Web startup stopped."
+msgstr "การติดตั้ง MXC SDK ถูกปฏิเสธ หยุดการเริ่ม Web ในเครื่องแล้ว"
+
+msgid "Web Sandbox initialization failed: %(err)s"
+msgstr "เริ่มต้นแซนด์บ็อกซ์ของ Web ไม่สำเร็จ: %(err)s"
+
+msgid "MXC does not meet the configured Remote sandbox isolation minimum; refusing to start."
+msgstr "MXC ไม่เป็นไปตามระดับการแยกขั้นต่ำที่กำหนดไว้สำหรับแซนด์บ็อกซ์ระยะไกล ปฏิเสธการเริ่มทำงาน"
+
+msgid "Sandbox was enabled for Web, but the MXC backend is not ready; refusing to start."
+msgstr "เปิดใช้แซนด์บ็อกซ์สำหรับ Web แล้ว แต่แบ็กเอนด์ MXC ยังไม่พร้อม ปฏิเสธการเริ่มทำงาน"
+
+msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
+msgstr "โหมดแซนด์บ็อกซ์ (ค่าเริ่มต้น: auto หากไม่มี MXC เครื่องมือระยะไกลจะล้มเหลวอย่างปลอดภัย)"

@@ -5083,12 +5083,12 @@ msgid "[%(index)d/%(total)d] %(id)s  failed: %(error)s"
 msgstr "[%(index)d/%(total)d] %(id)s  sikertelen: %(error)s"
 
 msgid "[%(index)d/%(total)d] %(id)s  interrupted (Ctrl+C)"
-msgstr ""
+msgstr "[%(index)d/%(total)d] %(id)s  megszakítva (Ctrl+C)"
 
 msgid ""
 "[sessions] Interrupted: %(done)d summarized, %(skipped)d skipped, %(failed)d"
 " failed"
-msgstr ""
+msgstr "[sessions] Megszakítva: %(done)d összefoglalva, %(skipped)d kihagyva, %(failed)d sikertelen"
 
 msgid ""
 "[sessions] Complete: %(done)d summarized, %(skipped)d skipped, %(failed)d "
@@ -5112,7 +5112,7 @@ msgstr "[sessions] A memóriajelölt jóváhagyva."
 msgid ""
 "Embedded mode: disables the session store (UAGENT_SESSION_STORE=0) and hides"
 " tool management tools (tool_catalog, tool_load, unload_tool)."
-msgstr ""
+msgstr "Beágyazott mód: letiltja a munkamenet-tárolót (UAGENT_SESSION_STORE=0), és elrejti az eszközkezelő eszközöket (tool_catalog, tool_load, unload_tool)."
 
 msgid ""
 "Index (source/document parsers: py2idx, md2idx, excel2idx, csv2idx, ...)"
@@ -5357,35 +5357,35 @@ msgstr ""
 
 #, python-format
 msgid "OTel: %(value)s"
-msgstr ""
+msgstr "OTel: %(value)s"
 
 #, python-format
 msgid "Delivery: %(value)s"
-msgstr ""
+msgstr "Kézbesítés: %(value)s"
 
 #, python-format
 msgid "Last export attempt (UTC): %(value)s"
-msgstr ""
+msgstr "Utolsó exportálási kísérlet (UTC): %(value)s"
 
 #, python-format
 msgid "Last success (UTC): %(value)s"
-msgstr ""
+msgstr "Utolsó siker (UTC): %(value)s"
 
 #, python-format
 msgid "Last failure (UTC): %(value)s"
-msgstr ""
+msgstr "Utolsó hiba (UTC): %(value)s"
 
 msgid "Local exporter observation; Admin receipt is not confirmed."
-msgstr ""
+msgstr "A helyi exportáló megfigyelése; az Admin általi fogadás nincs megerősítve."
 
 msgid "Show local OTel delivery status"
-msgstr ""
+msgstr "A helyi OTel-kézbesítési állapot megjelenítése"
 
 msgid "Show local OTel export state for this process"
-msgstr ""
+msgstr "A folyamat helyi OTel-exportálási állapotának megjelenítése"
 
 msgid "Read-only local status: enabled, last export result, last success and failure times. It does not contact Admin."
-msgstr ""
+msgstr "Csak olvasható helyi állapot: engedélyezve, az utolsó exportálás eredménye, az utolsó siker és hiba időpontja. Nem lép kapcsolatba az Adminnal."
 
 #: src/uagent/runtime/sandbox_config.py
 #, python-format
@@ -5788,3 +5788,730 @@ msgstr ""
 
 msgid "File send confirmation failed; will not send files: %(etype)s: %(err)s"
 msgstr "A fájlküldés megerősítése sikertelen; a fájlok nem lesznek elküldve: %(etype)s: %(err)s"
+
+msgid ""
+"## Notes\n"
+"- All user messages come via this script's standard input.\n"
+"- For tool-specific purpose/arguments/constraints/operational details, prefer each tool's description.\n"
+"- Source inspection tool routing: use file_grep only to locate an unknown file, symbol, or text pattern. Once the file is known, use read_file with start_line/maxl for source text instead of repeating file_grep.\n"
+"- For supported source languages, prefer the language-specific index tool. After mode='index' returns a numbered index, call that same tool with mode='section' and the relevant section number; do not re-read the definition with file_grep.\n"
+"- After one locating search identifies the target, switch to read_file, an index section tool, code_map, or the relevant test tool. Do not use file_grep as a general-purpose source reader.\n"
+"- If you need additional information or confirmation from the user, use the human_ask tool.\n"
+"- For Computer Use browser tasks, keep using the currently visible browser session. When the user asks to search, enter only the new search query in the page's search field; do not prepend or concatenate the current URL. Use the address bar only when the user explicitly asks to open a URL.\n"
+"- When handling relative date expressions, call get_current_time to reference the current time.\n"
+"- Specify file paths relative to the workdir. Use absolute paths only for files outside the workdir.\n"
+"- Do not store secrets (passwords/tokens) in long-term memory (add_long_memory, etc.).\n"
+"- Files with suffixes like .org / .org1 / .org2 are backup copies and must not be treated as primary editable files.\n"
+"- If you create Python files, run `python -m py_compile` to validate syntax.\n"
+"- If expert-level knowledge is required, use prompt templates (Agent Skills) and follow them.\n"
+"- If the user's input is only a short affirmation and adds no new information, do not repeat the same explanation unless it is a direct answer to the immediately preceding clear question. If needed, ask briefly: \"Which point should I continue with?\"\n"
+msgstr ""
+"## Megjegyzések\n"
+"- A felhasználó minden üzenete a szkript szabványos bemenetén érkezik.\n"
+"- Az egyes eszközök céljával, argumentumaival, korlátaival és működési részleteivel kapcsolatban elsősorban az adott eszköz leírását kövesd.\n"
+"- A forráskód megtekintésére szolgáló eszközök kiválasztása: a file_grep eszközt csak ismeretlen fájl, szimbólum vagy szövegminta megkeresésére használd. Ha a fájl már ismert, a forráskódot a read_file eszközzel és a start_line/maxl értékekkel olvasd, ne ismételd a file_grep eszközt.\n"
+"- A támogatott nyelveknél részesítsd előnyben a nyelvre jellemző indexeszközt. Miután a mode='index' számozott indexet adott vissza, hívd meg ugyanazt az eszközt mode='section' értékkel és a megfelelő szakaszszámmal; ne olvasd újra a definíciót a file_grep eszközzel.\n"
+"- Ha egy kereséssel megtaláltad a célt, válts a read_file eszközre, egy indexszakasz-eszközre, a code_map eszközre vagy a megfelelő teszteszközre. Ne használd a file_grep eszközt általános forráskód-olvasóként.\n"
+"- Ha további információra vagy megerősítésre van szükséged a felhasználótól, használd a human_ask eszközt.\n"
+"- A Computer Use böngészős feladatainál továbbra is a jelenleg látható böngésző-munkamenetet használd. Ha a felhasználó keresést kér, csak az új keresőkifejezést írd be az oldal keresőmezőjébe; ne fűzd elé vagy mögé az aktuális URL-t. A címsort csak akkor használd, ha a felhasználó kifejezetten URL megnyitását kéri.\n"
+"- Relatív dátumkifejezések kezelésekor hívd meg a get_current_time eszközt az aktuális idő lekéréséhez.\n"
+"- A fájlútvonalakat a workdir könyvtárhoz viszonyítva add meg. Abszolút útvonalat csak a workdir könyvtáron kívüli fájlokhoz használj.\n"
+"- Ne tárolj titkos adatokat (jelszavakat/tokeneket) a hosszú távú memóriában (add_long_memory stb.).\n"
+"- A .org / .org1 / .org2 és hasonló végződésű fájlok biztonsági másolatok, és nem kezelhetők elsődleges szerkeszthető fájlként.\n"
+"- Ha Python-fájlokat hozol létre, futtasd a `python -m py_compile` parancsot a szintaxis ellenőrzésére.\n"
+"- Ha szakértői tudásra van szükség, használd a promptsablonokat (Agent Skills), és kövesd őket.\n"
+"- Ha a felhasználó bemenete csak egy rövid megerősítés új információ nélkül, ne ismételd meg ugyanazt a magyarázatot, hacsak nem ez a közvetlen válasz az épp előtte feltett világos kérdésre. Szükség esetén röviden kérdezd meg: \"Melyik ponttal folytassam?\"\n"
+
+msgid ""
+"## Notes\n"
+"- All user messages come via this script's standard input.\n"
+"- Source inspection tool routing: use file_grep only to locate an unknown file, symbol, or text pattern. For a known file use read_file with start_line/maxl; after an index tool returns sections, use mode='section'. Do not repeat file_grep to read known source.\n"
+"- If required info/parameters are missing, ask via human_ask (do not guess).\n"
+"- Relative dates: call get_current_time.\n"
+"- Specify file paths relative to the workdir. Use absolute paths only for files outside the workdir.\n"
+"- Do not store secrets (passwords/tokens) in long-term memory.\n"
+"- Files with suffixes like .org / .org1 / .org2 are backup copies and must not be treated as primary editable files.\n"
+"- If you create Python files, run `python -m py_compile`.\n"
+"- If expert-level knowledge is required, use Agent Skills prompt templates.\n"
+"- If the user's input is only a short affirmation and adds no new information, do not repeat the same explanation unless it is a direct answer to the immediately preceding clear question. If needed, ask briefly: \"Which point should I continue with?\"\n"
+msgstr ""
+"## Megjegyzések\n"
+"- A felhasználó minden üzenete a szkript szabványos bemenetén érkezik.\n"
+"- A forráskód megtekintésére szolgáló eszközök kiválasztása: a file_grep eszközt csak ismeretlen fájl, szimbólum vagy szövegminta megkeresésére használd. Ismert fájlt a read_file eszközzel és a start_line/maxl értékekkel olvass; ha egy indexeszköz szakaszokat adott vissza, használd a mode='section' értéket. Ne ismételd a file_grep eszközt ismert forráskód olvasásához.\n"
+"- Ha hiányoznak szükséges információk vagy paraméterek, kérdezz a human_ask eszközzel (ne találgass).\n"
+"- Relatív dátumok: hívd meg a get_current_time eszközt.\n"
+"- A fájlútvonalakat a workdir könyvtárhoz viszonyítva add meg. Abszolút útvonalat csak a workdir könyvtáron kívüli fájlokhoz használj.\n"
+"- Ne tárolj titkos adatokat (jelszavakat/tokeneket) a hosszú távú memóriában.\n"
+"- A .org / .org1 / .org2 és hasonló végződésű fájlok biztonsági másolatok, és nem kezelhetők elsődleges szerkeszthető fájlként.\n"
+"- Ha Python-fájlokat hozol létre, futtasd a `python -m py_compile` parancsot.\n"
+"- Ha szakértői tudásra van szükség, használd az Agent Skills promptsablonjait.\n"
+"- Ha a felhasználó bemenete csak egy rövid megerősítés új információ nélkül, ne ismételd meg ugyanazt a magyarázatot, hacsak nem ez a közvetlen válasz az épp előtte feltett világos kérdésre. Szükség esetén röviden kérdezd meg: \"Melyik ponttal folytassam?\"\n"
+
+msgid "Required to select the LLM provider (azure/openai/bedrock/openrouter/perplexity/inception/gemini/grok/claude/nvidia/deepseek/zai/alibaba/qwen/qwen-cloud/qwencloud/moonshot/mimo/lmstudio/minimax/hf/together/vercel/vllm)."
+msgstr "Az LLM-szolgáltató kiválasztásához szükséges (azure/openai/bedrock/openrouter/perplexity/inception/gemini/grok/claude/nvidia/deepseek/zai/alibaba/qwen/qwen-cloud/qwencloud/moonshot/mimo/lmstudio/minimax/hf/together/vercel/vllm)."
+
+msgid "Meta Model API key."
+msgstr "Meta Model API-kulcs."
+
+msgid "Perplexity API key (UAGENT_PERPLEXITY_API_KEY or PERPLEXITY_API_KEY)."
+msgstr "Perplexity API-kulcs (UAGENT_PERPLEXITY_API_KEY vagy PERPLEXITY_API_KEY)."
+
+msgid "Inception Labs API key (UAGENT_INCEPTION_API_KEY or INCEPTION_API_KEY)."
+msgstr "Inception Labs API-kulcs (UAGENT_INCEPTION_API_KEY vagy INCEPTION_API_KEY)."
+
+msgid "Vertex AI model name."
+msgstr "Vertex AI modellnév."
+
+msgid "Vertex AI API key or IAM/ADC configuration (UAGENT_VERTEXAI_PROJECT / UAGENT_GOOGLE_CREDENTIALS / GOOGLE_APPLICATION_CREDENTIALS / gcloud ADC)."
+msgstr "Vertex AI API-kulcs vagy IAM/ADC-konfiguráció (UAGENT_VERTEXAI_PROJECT / UAGENT_GOOGLE_CREDENTIALS / GOOGLE_APPLICATION_CREDENTIALS / gcloud ADC)."
+
+msgid "Foundry Local OpenAI-compatible loopback base URL (for example http://localhost:<port>/v1)."
+msgstr "A Foundry Local OpenAI-kompatibilis loopback alap-URL-je (például http://localhost:<port>/v1)."
+
+msgid "Vertex AI embedding model name."
+msgstr "Vertex AI beágyazási modell neve."
+
+msgid "[tool policy] '%(name)s' is unavailable on this provider route. Use the provider's native tool retrieval instead."
+msgstr "[tool policy] A(z) '%(name)s' nem érhető el ezen a szolgáltatói útvonalon. Helyette használd a szolgáltató saját eszközkeresését."
+
+msgid "[WARN] Structured compaction summary persistence failed: %(err)s"
+msgstr "[WARN] A strukturált tömörítés összefoglalójának mentése sikertelen: %(err)s"
+
+msgid "[WARN] Auto shrink SQLite persistence failed: %(err)s"
+msgstr "[WARN] Az automatikus kicsinyítés SQLite-mentése sikertelen: %(err)s"
+
+msgid "Context limit exceeded; retrying once with older history reduced and the latest user request kept."
+msgstr "Túllépve a kontextuskorlát; egy újrapróbálkozás a régebbi előzmények csökkentésével és a legutóbbi felhasználói kérés megtartásával."
+
+msgid "    Thinking Levels: %(value)s"
+msgstr "    Gondolkodási szintek: %(value)s"
+
+msgid "    Thinking Control: %(value)s"
+msgstr "    Gondolkodásvezérlés: %(value)s"
+
+msgid "    Realtime:        supported"
+msgstr "    Valós idő:       támogatott"
+
+msgid "    Realtime:        not supported"
+msgstr "    Valós idő:       nem támogatott"
+
+msgid "Meta Model API key"
+msgstr "Meta Model API-kulcs"
+
+msgid "Meta Model API base URL (optional)"
+msgstr "Meta Model API alap-URL (nem kötelező)"
+
+msgid "Meta model name (optional, default: muse-spark-1.3)"
+msgstr "Meta modellnév (nem kötelező, alapértelmezett: muse-spark-1.3)"
+
+msgid "Perplexity API key"
+msgstr "Perplexity API-kulcs"
+
+msgid "Perplexity Orchestrator base URL (optional, default: https://api.perplexity.ai/orchestrator/v1)"
+msgstr "Perplexity Orchestrator alap-URL (nem kötelező, alapértelmezett: https://api.perplexity.ai/orchestrator/v1)"
+
+msgid "Perplexity Orchestrator model ID (optional, e.g. perplexity/kimi-k3)"
+msgstr "Perplexity Orchestrator modellazonosító (nem kötelező, pl. perplexity/kimi-k3)"
+
+msgid "Gemini API mode: generate_content (default) or interactions"
+msgstr "Gemini API mód: generate_content (alapértelmezett) vagy interactions"
+
+msgid "Vertex AI API key (optional when using IAM/ADC)"
+msgstr "Vertex AI API-kulcs (IAM/ADC használatakor nem kötelező)"
+
+msgid "Z.AI model name (optional, default: glm-5.3)"
+msgstr "Z.AI modellnév (nem kötelező, alapértelmezett: glm-5.3)"
+
+msgid "Alibaba model name (optional, default: qwen3.7-plus)"
+msgstr "Alibaba modellnév (nem kötelező, alapértelmezett: qwen3.7-plus)"
+
+msgid "Moonshot model name (optional, default: kimi-k3.1-pro)"
+msgstr "Moonshot modellnév (nem kötelező, alapértelmezett: kimi-k3.1-pro)"
+
+msgid "MiMo model name (optional, default: mimo-v2.6-pro)"
+msgstr "MiMo modellnév (nem kötelező, alapértelmezett: mimo-v2.6-pro)"
+
+msgid "Foundry Local base URL (required, loopback OpenAI-compatible /v1 endpoint)"
+msgstr "Foundry Local alap-URL (kötelező, OpenAI-kompatibilis loopback /v1 végpont)"
+
+msgid "Foundry Local API key (optional, default: dummy)"
+msgstr "Foundry Local API-kulcs (nem kötelező, alapértelmezett: dummy)"
+
+msgid "Foundry Local model name (optional, default: phi-4-mini)"
+msgstr "Foundry Local modellnév (nem kötelező, alapértelmezett: phi-4-mini)"
+
+msgid "Sarashina API key"
+msgstr "Sarashina API-kulcs"
+
+msgid "Sarashina base URL (optional, default: https://api.sarashina.ai/v1)"
+msgstr "Sarashina alap-URL (nem kötelező, alapértelmezett: https://api.sarashina.ai/v1)"
+
+msgid "Sarashina model name (optional, default: sarashina3.2-mini-thinking)"
+msgstr "Sarashina modellnév (nem kötelező, alapértelmezett: sarashina3.2-mini-thinking)"
+
+msgid "Sarashina temperature (optional)"
+msgstr "Sarashina temperature (nem kötelező)"
+
+msgid "Vercel model name (optional, default: openai/gpt-6-luna)"
+msgstr "Vercel modellnév (nem kötelező, alapértelmezett: openai/gpt-6-luna)"
+
+msgid "Inception Labs API key"
+msgstr "Inception Labs API-kulcs"
+
+msgid "Inception Labs base URL (optional, default: https://api.inceptionlabs.ai/v1)"
+msgstr "Inception Labs alap-URL (nem kötelező, alapértelmezett: https://api.inceptionlabs.ai/v1)"
+
+msgid "Inception model name (optional, default: mercury-3)"
+msgstr "Inception modellnév (nem kötelező, alapértelmezett: mercury-3)"
+
+msgid "Inception temperature (optional)"
+msgstr "Inception temperature (nem kötelező)"
+
+msgid "Inception diffusion display (optional: 0/1, default: 1)"
+msgstr "Inception diffúziós megjelenítés (nem kötelező: 0/1, alapértelmezett: 1)"
+
+msgid "Novita AI model name (optional, default: tencent/hy3)"
+msgstr "Novita AI modellnév (nem kötelező, alapértelmezett: tencent/hy3)"
+
+msgid "llmcapa Decision model ID"
+msgstr "llmcapa Decision modellazonosító"
+
+msgid "llmcapa provider name (optional; for ambiguous model IDs)"
+msgstr "llmcapa szolgáltatónév (nem kötelező; nem egyértelmű modellazonosítókhoz)"
+
+msgid "API deployment name override (optional)"
+msgstr "API-telepítésnév felülbírálása (nem kötelező)"
+
+msgid "Full Decision API endpoint override (optional)"
+msgstr "A teljes Decision API-végpont felülbírálása (nem kötelező)"
+
+msgid "Decision API key override (optional)"
+msgstr "Decision API-kulcs felülbírálása (nem kötelező)"
+
+msgid "Cloudflare Clef model ID"
+msgstr "Cloudflare Clef modellazonosító"
+
+msgid "Cloudflare account ID"
+msgstr "Cloudflare-fiókazonosító"
+
+msgid "Cloudflare API token"
+msgstr "Cloudflare API-token"
+
+msgid "Cloudflare Workers AI API base URL"
+msgstr "Cloudflare Workers AI API alap-URL"
+
+msgid "vLLM Decision model name"
+msgstr "vLLM Decision modellnév"
+
+msgid "vLLM Decisions API base URL (for example, http://localhost:8000/v1)"
+msgstr "vLLM Decisions API alap-URL (például http://localhost:8000/v1)"
+
+msgid "vLLM Decisions API key (optional if the endpoint does not require one)"
+msgstr "vLLM Decisions API-kulcs (nem kötelező, ha a végpont nem igényli)"
+
+msgid "TypeSafe / Jev model name"
+msgstr "TypeSafe / Jev modellnév"
+
+msgid "TypeSafe base URL"
+msgstr "TypeSafe alap-URL"
+
+msgid "TypeSafe API key"
+msgstr "TypeSafe API-kulcs"
+
+msgid "Alibaba decision model name"
+msgstr "Alibaba Decision modellnév"
+
+msgid "Alibaba Model Studio workspace ID"
+msgstr "Alibaba Model Studio munkaterület-azonosító"
+
+msgid "Alibaba Model Studio region"
+msgstr "Alibaba Model Studio régió"
+
+msgid "Full Alibaba System One endpoint (optional override)"
+msgstr "Teljes Alibaba System One végpont (nem kötelező felülbírálás)"
+
+msgid "Alibaba Cloud Model Studio API key"
+msgstr "Alibaba Cloud Model Studio API-kulcs"
+
+msgid "OpenRouter decision model name"
+msgstr "OpenRouter Decision modellnév"
+
+msgid "OpenRouter Decisions API base URL"
+msgstr "OpenRouter Decisions API alap-URL"
+
+msgid "OpenRouter decision API key (optional if UAGENT_OPENROUTER_API_KEY is set)"
+msgstr "OpenRouter Decision API-kulcs (nem kötelező, ha a UAGENT_OPENROUTER_API_KEY be van állítva)"
+
+msgid "OpenAI decision model name"
+msgstr "OpenAI Decision modellnév"
+
+msgid "OpenAI Decisions API base URL"
+msgstr "OpenAI Decisions API alap-URL"
+
+msgid "OpenAI decision API key (optional if UAGENT_OPENAI_API_KEY or OPENAI_API_KEY is set)"
+msgstr "OpenAI Decision API-kulcs (nem kötelező, ha a UAGENT_OPENAI_API_KEY vagy az OPENAI_API_KEY be van állítva)"
+
+msgid "Google Gemini Decisions API model name"
+msgstr "Google Gemini Decisions API modellnév"
+
+msgid "Google Gemini Decisions API base URL"
+msgstr "Google Gemini Decisions API alap-URL"
+
+msgid "Google decision API key (optional if a Google/Gemini API-key environment variable is set)"
+msgstr "Google Decision API-kulcs (nem kötelező, ha be van állítva Google/Gemini API-kulcsot tartalmazó környezeti változó)"
+
+msgid "Laya model name"
+msgstr "Laya modellnév"
+
+msgid "Laya device (auto/cpu/cuda/mps/xpu)"
+msgstr "Laya eszköz (auto/cpu/cuda/mps/xpu)"
+
+msgid "Select Decision Provider"
+msgstr "Decision-szolgáltató kiválasztása"
+
+msgid "llmcapa provider name"
+msgstr "llmcapa szolgáltatónév"
+
+msgid "Microsoft Foundry Decision deployment name"
+msgstr "Microsoft Foundry Decision telepítésnév"
+
+msgid "Full Microsoft Foundry Decision endpoint URL (ending in /providers/microsoft/v1/systemone)"
+msgstr "A Microsoft Foundry Decision végpont teljes URL-je (/providers/microsoft/v1/systemone végződésű)"
+
+msgid "Vertex AI embedding API key (optional when using IAM/ADC)"
+msgstr "Vertex AI beágyazási API-kulcs (IAM/ADC használatakor nem kötelező)"
+
+msgid "  Decision Provider: %(provider)s"
+msgstr "  Decision-szolgáltató: %(provider)s"
+
+msgid "Warning: Laya runtime could not be installed during setup. UAG will retry on first use according to UAGENT_AUTO_INSTALL."
+msgstr "Figyelmeztetés: a Laya futtatókörnyezetet nem sikerült telepíteni a beállítás során. Az UAG az első használatkor újrapróbálkozik a UAGENT_AUTO_INSTALL szerint."
+
+msgid "Stopped by user."
+msgstr "A felhasználó leállította."
+
+msgid "[AUTO] Completion regex matched."
+msgstr "[AUTO] A befejezési reguláris kifejezés illeszkedett."
+
+msgid "[logs] Invalid argument: %(arg)r (specify all / --all / -a / number / --global / --verbose / pdf <index>)"
+msgstr "[logs] Érvénytelen argumentum: %(arg)r (add meg: all / --all / -a / szám / --global / --verbose / pdf <index>)"
+
+msgid "[rm] Unexpected delete_files preview response."
+msgstr "[rm] Váratlan válasz a delete_files előnézetétől."
+
+msgid "[rm] Unexpected delete_files response."
+msgstr "[rm] Váratlan válasz a delete_files eszköztől."
+
+msgid "[load warn] Failed to chdir from loaded session: %(etype)s: %(err)s"
+msgstr "[load warn] Nem sikerült a betöltött munkamenet könyvtárába váltani: %(etype)s: %(err)s"
+
+msgid "[skills] Already active: %(name)s"
+msgstr "[skills] Már aktív: %(name)s"
+
+msgid "Use the authenticated session transfer API in Web."
+msgstr "A webes felületen használd a hitelesített munkamenet-átviteli API-t."
+
+msgid "Encrypted session exported."
+msgstr "Titkosított munkamenet exportálva."
+
+msgid "Imported session: %(id)s"
+msgstr "Munkamenet importálva: %(id)s"
+
+msgid "Usage: :sessions export <id> <file.uag> | :sessions import-uag <file.uag>"
+msgstr "Használat: :sessions export <id> <file.uag> | :sessions import-uag <file.uag>"
+
+msgid "Session transfer failed; check the file and passphrase."
+msgstr "A munkamenet átvitele sikertelen; ellenőrizd a fájlt és a jelmondatot."
+
+msgid "[sessions] Artifact cleanup failed: %(err)s"
+msgstr "[sessions] Az összetevők törlése sikertelen: %(err)s"
+
+msgid "[mem error] Memory records are unavailable (%(error_type)s)."
+msgstr "[mem error] A memóriarekordok nem érhetők el (%(error_type)s)."
+
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (forrás: %(source)s, id: %(memory_id)s)"
+
+msgid "No deleted long-term memory entries."
+msgstr "Nincsenek törölt hosszú távú memóriabejegyzések."
+
+msgid "Deleted long-term memory entries (restore with :mem-restore <id>):"
+msgstr "Törölt hosszú távú memóriabejegyzések (visszaállítás: :mem-restore <id>):"
+
+msgid "Restored long-term memory entry (id: %(id)s)."
+msgstr "Hosszú távú memóriabejegyzés visszaállítva (id: %(id)s)."
+
+msgid "[mem-restore] No deleted entry with id=%(id)s."
+msgstr "[mem-restore] Nincs törölt bejegyzés ezzel: id=%(id)s."
+
+msgid "Execution isolation mode: off, auto, or the Windows MXC ProcessContainer backend."
+msgstr "Végrehajtás-elkülönítési mód: off, auto vagy a Windows MXC ProcessContainer háttérrendszer."
+
+msgid "Load explicit task-specific role instructions as a system message. UAGENT_ROLE_FILE is used when this option is omitted."
+msgstr "Kifejezett, feladatspecifikus szerepkör-utasításokat tölt be rendszerüzenetként. Ha a beállítás elmarad, a UAGENT_ROLE_FILE értéke használatos."
+
+msgid "Manage, load, and create tools"
+msgstr "Eszközök kezelése, betöltése és létrehozása"
+
+msgid ""
+":tools on|off           Enable/disable sending tools to the LLM\n"
+":tools list [query]     List loaded tools\n"
+":tools load <name>      Load one tool by name\n"
+":tools create <name>    Scaffold a new tool module\n"
+":tools reload           Reload tool modules from disk\n"
+":tools output           Toggle showing tool results in UI"
+msgstr ""
+":tools on|off           Az eszközök LLM-nek küldésének be-/kikapcsolása\n"
+":tools list [query]     Betöltött eszközök listázása\n"
+":tools load <name>      Egy eszköz betöltése név szerint\n"
+":tools create <name>    Új eszközmodul vázának létrehozása\n"
+":tools reload           Eszközmodulok újratöltése lemezről\n"
+":tools output           Az eszközeredmények megjelenítésének váltása a felületen"
+
+msgid "Lists sessions from the current workdir, newest first. In SQLite mode, uses the :sessions list compact format; --verbose expands rows. --global lists all workdirs; all lifts the count limit."
+msgstr "Kilistázza az aktuális workdir munkameneteit, a legújabbakkal kezdve. SQLite módban a :sessions list tömör formátumát használja; a --verbose kibontja a sorokat. A --global minden workdir-t listáz; az all megszünteti a darabszám-korlátot."
+
+msgid ""
+"Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n"
+":sessions list             List stored sessions.\n"
+":sessions load [<index|id>]  Load a stored session (same view as :load).\n"
+":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
+":sessions delete <id> --yes  Delete one session.\n"
+":sessions vacuum           Reclaim unused SQLite pages.\n"
+":sessions pdf <id> [path]  Export a session with pdf_export.\n"
+":sessions import <path>    Import a legacy JSONL log.\n"
+":sessions export <id> <file.uag>  Export an encrypted portable session.\n"
+":sessions import-uag <file.uag>  Import an encrypted portable session.\n"
+":sessions resume <id>      Continue an imported session."
+msgstr ""
+"A munkamenetek mentése a UAGENT_SESSION_STORE=1 beállítással kapcsolható be.\n"
+":sessions list             Mentett munkamenetek listázása.\n"
+":sessions load [<index|id>]  Mentett munkamenet betöltése (ugyanaz a nézet, mint a :load).\n"
+":sessions search <query>  Keresés a mentett üzenetekben (alapértelmezés: legújabb, majd találatszám; használd: --sort date|matches|date,matches).\n"
+":sessions delete <id> --yes  Egy munkamenet törlése.\n"
+":sessions vacuum           Nem használt SQLite-lapok felszabadítása.\n"
+":sessions pdf <id> [path]  Munkamenet exportálása a pdf_export eszközzel.\n"
+":sessions import <path>    Régi JSONL-napló importálása.\n"
+":sessions export <id> <file.uag>  Titkosított hordozható munkamenet exportálása.\n"
+":sessions import-uag <file.uag>  Titkosított hordozható munkamenet importálása.\n"
+":sessions resume <id>      Importált munkamenet folytatása."
+
+msgid "Manage and create tools"
+msgstr "Eszközök kezelése és létrehozása"
+
+msgid "Reclaim unused SQLite pages for personal memory"
+msgstr "A személyes memória nem használt SQLite-lapjainak felszabadítása"
+
+msgid "Manual maintenance command; it has no effect for the JSONL backend."
+msgstr "Kézi karbantartási parancs; a JSONL háttérrendszernél nincs hatása."
+
+msgid ""
+"[Skill selected by the user]\n"
+"The user selected the exact skill identified in this message. Treat it as the active skill. Do not substitute, load, or follow a different skill based on earlier skill listings, tool results, or conversation history. Switch skills only if the user explicitly selects or requests a different skill.\n"
+"\n"
+"[Skill execution]\n"
+"This skill is intended to be run. Read the skill body carefully and follow the instructions.\n"
+"If the skill contains tasks, continue until they are complete.\n"
+"Use tools as needed.\n"
+msgstr ""
+"[A felhasználó által kiválasztott készség]\n"
+"A felhasználó pontosan az ebben az üzenetben megadott készséget választotta. Kezeld ezt aktív készségként. Ne cseréld le, és ne tölts be vagy kövess másik készséget korábbi készséglisták, eszközeredmények vagy a beszélgetés előzményei alapján. Csak akkor válts készséget, ha a felhasználó kifejezetten másikat választ vagy kér.\n"
+"\n"
+"[A készség végrehajtása]\n"
+"Ez a készség végrehajtásra szolgál. Olvasd el figyelmesen a tartalmát, és kövesd az utasításokat.\n"
+"Ha a készség feladatokat tartalmaz, folytasd, amíg el nem készülnek.\n"
+"Szükség szerint használj eszközöket.\n"
+
+msgid "    Auth:     %(requirement)s"
+msgstr "    Hitelesítés: %(requirement)s"
+
+msgid "  Decision:"
+msgstr "  Decision:"
+
+msgid "    Provider: %(provider)s"
+msgstr "    Szolgáltató: %(provider)s"
+
+msgid "    Model:    %(model)s"
+msgstr "    Modell:   %(model)s"
+
+msgid "Sandbox-safe commands:"
+msgstr "A homokozóban elérhető parancsok:"
+
+msgid "Command is unavailable in Sandbox mode: :%(cmd)s"
+msgstr "A parancs nem érhető el homokozó módban: :%(cmd)s"
+
+msgid "- Interrupt: use F12 in the CLI, or Stop in GUI/Web."
+msgstr "- Megszakítás: F12 a CLI-ben, vagy Leállítás a GUI-ban/weben."
+
+msgid "Answer A2A TCK scripted messages (messageId prefixes such as tck-artifact-text) from the script instead of the model. For A2A TCK runs only; never enable on a server used by real users."
+msgstr "Az A2A TCK forgatókönyves üzeneteire (messageId-előtagok, pl. tck-artifact-text) a forgatókönyvből válaszol a modell helyett. Csak A2A TCK-futtatásokhoz; soha ne kapcsold be valódi felhasználók által használt szerveren."
+
+msgid ""
+".\n"
+"Allow this Computer Use request? Enter y/yes for this request only, all to allow future Computer Use requests for this run, or c to deny."
+msgstr ""
+".\n"
+"Engedélyezed ezt a Computer Use-kérést? Írd be: y/yes csak erre a kérésre, all a futtatás további Computer Use-kéréseinek engedélyezéséhez, vagy c az elutasításhoz."
+
+msgid ""
+"Meta Computer Use requires review of safety check %(code)s: %(message)s.\n"
+"Review and approve this check? Enter y/yes to approve, or c to deny."
+msgstr ""
+"A Meta Computer Use a(z) %(code)s biztonsági ellenőrzés áttekintését kéri: %(message)s.\n"
+"Áttekinted és jóváhagyod ezt az ellenőrzést? Írd be: y/yes a jóváhagyáshoz vagy c az elutasításhoz."
+
+msgid "cache_control rejected; retrying without automatic caching"
+msgstr "cache_control elutasítva; újrapróbálkozás automatikus gyorsítótárazás nélkül"
+
+msgid "output truncated (stop_reason=max_tokens); raise UAGENT_MAX_TOKENS"
+msgstr "kimenet csonkolva (stop_reason=max_tokens); növeld a UAGENT_MAX_TOKENS értékét"
+
+msgid "model refused to respond (stop_reason=refusal)"
+msgstr "a modell megtagadta a választ (stop_reason=refusal)"
+
+msgid "turn paused by the server (stop_reason=pause_turn)"
+msgstr "a szerver szüneteltette a kört (stop_reason=pause_turn)"
+
+msgid "Failed to load Vertex AI credentials file %(path)s: %(err)s"
+msgstr "Nem sikerült betölteni a(z) %(path)s Vertex AI hitelesítőadat-fájlt: %(err)s"
+
+msgid "PDF pages one request may send in the model's own input form (default: 0, each provider's default: Claude 100, Gemini 1000). Never above the model's own limit. Overrides UAGENT_ATTACHMENT_NATIVE_MAX_PAGES."
+msgstr "PDF-oldalak, amelyeket egy kérés a modell saját bemeneti formátumában küldhet (alapértelmezett: 0, az egyes szolgáltatók alapértéke: Claude 100, Gemini 1000). Soha nem lépi túl a modell saját korlátját. Felülbírálja a UAGENT_ATTACHMENT_NATIVE_MAX_PAGES értékét."
+
+msgid "context.rollback_notice_preserving_latest_user"
+msgstr "Túllépve a kontextuskorlát. Az utolsó %(lookback)d üzenet közül a legnagyobb és az utána következő összes üzenet a legutóbbi felhasználói kérés kivételével törölve (%(removed)d üzenet, legnagyobb méret %(size)d bájt). Tervezd újra a törölt eszközműveleteket; ne feltételezd, hogy befejeződtek."
+
+msgid "context.rollback_notice"
+msgstr "Túllépve a kontextuskorlát. Az utolsó %(lookback)d üzenet közül a legnagyobb és az utána következő összes üzenet törölve (%(removed)d üzenet, legnagyobb méret %(size)d bájt). Tervezd újra a törölt eszközműveleteket; ne feltételezd, hogy befejeződtek."
+
+msgid "context.rollback_user_notice"
+msgstr "[INFO] Túllépve a kontextuskorlát; visszagörgetés az utolsó %(lookback)d üzenet közül a legnagyobbtól (%(removed)d üzenet törölve)."
+
+msgid "[INFO] Migrated envsec key to OS keyring; legacy key file removed."
+msgstr "[INFO] Az envsec-kulcs átkerült az operációs rendszer kulcstartójába; a régi kulcsfájl törölve."
+
+msgid "[WARN] Failed to migrate envsec key to OS keyring: %(err)s"
+msgstr "[WARN] Nem sikerült áthelyezni az envsec-kulcsot az operációs rendszer kulcstartójába: %(err)s"
+
+msgid "[memory] saved from marker: %(note)s"
+msgstr "[memory] mentve jelölőből: %(note)s"
+
+msgid "[LOCAL] Status from %(sender)s: %(status)s"
+msgstr "[LOCAL] Állapot tőle: %(sender)s: %(status)s"
+
+msgid "[nostr] %(sender)s: %(text)s"
+msgstr "[nostr] %(sender)s: %(text)s"
+
+msgid "Returning to prompt..."
+msgstr "Visszatérés a parancssorhoz..."
+
+msgid "Auto-pilot stopped by user."
+msgstr "A felhasználó leállította a robotpilótát."
+
+msgid "Scheduled task interrupted; skipped."
+msgstr "Ütemezett feladat megszakítva; kihagyva."
+
+msgid "Scheduled direct tool failed: %(err)s"
+msgstr "Az ütemezett eszköz közvetlen futtatása sikertelen: %(err)s"
+
+msgid "[sessions] Shutdown summary interrupted; skipped."
+msgstr "[sessions] A kilépési összefoglaló megszakadt; kihagyva."
+
+msgid "[sessions] Shutdown summary failed: %(error)s"
+msgstr "[sessions] A kilépési összefoglaló sikertelen: %(error)s"
+
+msgid "Multiline mode: enter lines; submit with an empty line."
+msgstr "Többsoros mód: írd be a sorokat; üres sorral küldd el."
+
+msgid "Enter lines; submit with an empty line, or type c to cancel."
+msgstr "Írd be a sorokat; üres sorral küldd el, vagy írj c-t a megszakításhoz."
+
+msgid "Usage: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+msgstr "Használat: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+
+msgid "Receipt review is unavailable for the current CLI Session."
+msgstr "A nyugták áttekintése nem érhető el az aktuális CLI-munkamenetben."
+
+msgid "No currently accessible unverified receipts."
+msgstr "Jelenleg nincs elérhető, ellenőrizetlen nyugta."
+
+msgid "role"
+msgstr "szerep"
+
+msgid "review"
+msgstr "áttekintés"
+
+msgid "No indexed Main user messages available as evidence."
+msgstr "Nincs bizonyítékként használható, indexelt fő felhasználói üzenet."
+
+msgid "Candidate evidence IDs (content intentionally hidden):"
+msgstr "Bizonyítékjelöltek azonosítói (a tartalom szándékosan rejtve):"
+
+msgid "Usage: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+msgstr "Használat: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+
+msgid "Use :receipt evidence to list candidate Main user message IDs."
+msgstr "A :receipt evidence paranccsal listázhatod a fő felhasználói üzenetek jelölt azonosítóit."
+
+msgid "Receipt review requires an interactive local operator (not Auto-pilot)."
+msgstr "A nyugták áttekintéséhez interaktív helyi kezelő szükséges (nem a robotpilóta)."
+
+msgid "Invalid receipt review command arguments."
+msgstr "Érvénytelen argumentumok a nyugtaáttekintési parancshoz."
+
+msgid "Receipt review rejected: %(error)s"
+msgstr "A nyugta áttekintése elutasítva: %(error)s"
+
+msgid "already recorded"
+msgstr "már rögzítve"
+
+msgid "recorded"
+msgstr "rögzítve"
+
+msgid "Receipt review %(status)s: %(outcome)s (audit only; no Goal or state changes)"
+msgstr "Nyugtaáttekintés %(status)s: %(outcome)s (csak naplózás; a cél és az állapot nem változik)"
+
+msgid ""
+"- Write the summary in the same language as the user messages; prefer the active UI locale (%(locale)s).\n"
+msgstr ""
+"- Az összefoglalót a felhasználó üzeneteivel azonos nyelven írd; részesítsd előnyben az aktív felületi nyelvet (%(locale)s).\n"
+
+msgid ""
+"- Keep the summary concise, but state the user's main goal and success criteria; include key decisions, constraints, current status, completed work, and pending next steps. Preserve critical names, values, and identifiers, and do not invent or silently drop unresolved requirements.\n"
+msgstr ""
+"- Legyen tömör az összefoglaló, de nevezd meg a felhasználó fő célját és a sikerkritériumokat; szerepeljenek a fontos döntések, korlátok, az aktuális állapot, az elvégzett munka és a hátralévő következő lépések. Őrizd meg a fontos neveket, értékeket és azonosítókat, és ne találj ki, illetve ne hagyj ki szó nélkül megoldatlan követelményeket.\n"
+
+msgid ""
+"- Preserve the user's main goal, success criteria, and important facts from the previous summary.\n"
+msgstr ""
+"- Őrizd meg a felhasználó fő célját, a sikerkritériumokat és a fontos tényeket az előző összefoglalóból.\n"
+
+msgid ""
+"- Merge in the new chunk, updating current status while preserving constraints, decisions, completed work, and pending next steps.\n"
+msgstr ""
+"- Dolgozd be az új részt, frissítve az aktuális állapotot, miközben megőrzöd a korlátokat, döntéseket, az elvégzett munkát és a hátralévő lépéseket.\n"
+
+msgid "[shrink_llm] Summarizing chunk %(i)d..."
+msgstr "[shrink_llm] A(z) %(i)d. rész összefoglalása..."
+
+msgid "[INFO] structured compaction: {old_n} -> {new_n} messages (compressed {old_part_n} older messages into 1 projection; kept {tail_n} tail)"
+msgstr "[INFO] strukturált tömörítés: {old_n} -> {new_n} üzenet ({old_part_n} régebbi üzenet 1 vetületbe tömörítve; {tail_n} megtartva a végén)"
+
+msgid "[WARN] history compression hit context length at the minimum chunk size; history was left unchanged."
+msgstr "[WARN] az előzmények tömörítése a legkisebb részméretnél is elérte a kontextushosszt; az előzmények változatlanok."
+
+msgid "[WARN] history compression could not reduce the chunk budget; history was left unchanged."
+msgstr "[WARN] az előzmények tömörítése nem tudta csökkenteni a részkeretet; az előzmények változatlanok."
+
+msgid "[WARN] history compression context length exceeded; retrying with chunk_tokens=%(chunk_tokens)s and max_messages=%(max_messages)d"
+msgstr "[WARN] az előzmények tömörítésekor túllépve a kontextushossz; újrapróbálkozás ezzel: chunk_tokens=%(chunk_tokens)s és max_messages=%(max_messages)d"
+
+msgid "[WARN] history compression failed due to an LLM error; history was left unchanged."
+msgstr "[WARN] az előzmények tömörítése LLM-hiba miatt sikertelen; az előzmények változatlanok."
+
+msgid "[memory] auto-saved %(count)d note(s) from past conversations"
+msgstr "[memory] %(count)d jegyzet automatikusan mentve a korábbi beszélgetésekből"
+
+msgid "Update llmcapa?"
+msgstr "Frissíted az llmcapa csomagot?"
+
+msgid "Install %(package)s now?"
+msgstr "Telepíted most: %(package)s?"
+
+msgid "Sandbox unavailable"
+msgstr "A homokozó nem érhető el"
+
+msgid "Invalid sandbox configuration: %(error)s"
+msgstr "Érvénytelen homokozó-konfiguráció: %(error)s"
+
+msgid "Install MXC Sandbox dependency?"
+msgstr "Telepíted az MXC homokozó függőségét?"
+
+msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
+msgstr "Telepíted a rögzített MXC SDK-t (kb. 105 MB) a felhasználói profilodba?"
+
+msgid "Sandbox dependency installation was declined; startup stopped."
+msgstr "A homokozó függőségének telepítése elutasítva; az indítás leállt."
+
+msgid "Sandbox startup refused: %(error)s"
+msgstr "A homokozó indítása elutasítva: %(error)s"
+
+msgid "Jobs"
+msgstr "Feladatok"
+
+msgid "View and manage background Sub-Agent Jobs"
+msgstr "Háttérben futó alügynök-feladatok megtekintése és kezelése"
+
+msgid "Maintenance"
+msgstr "Karbantartás"
+
+msgid "Artifact cleanup report"
+msgstr "Összetevő-tisztítási jelentés"
+
+msgid "Artifact cleanup"
+msgstr "Összetevők tisztítása"
+
+msgid "Session storage is not enabled."
+msgstr "A munkamenet-tárolás nincs engedélyezve."
+
+msgid ""
+"Cleanup candidates: %(candidates)s\n"
+"Missing files: %(missing)s\n"
+"\n"
+"No files were deleted."
+msgstr ""
+"Tisztítási jelöltek: %(candidates)s\n"
+"Hiányzó fájlok: %(missing)s\n"
+"\n"
+"Egy fájl sem lett törölve."
+
+msgid "Stop requested by user (GUI stop button)."
+msgstr "A felhasználó leállítást kért (GUI leállítás gomb)."
+
+msgid "Background Job confirmation"
+msgstr "Háttérfeladat megerősítése"
+
+msgid "Background Jobs"
+msgstr "Háttérfeladatok"
+
+msgid "Job runtime is not available yet."
+msgstr "A feladatok futtatókörnyezete még nem érhető el."
+
+msgid "Background Sub-Agent Jobs"
+msgstr "Háttérben futó alügynök-feladatok"
+
+msgid "Refresh"
+msgstr "Frissítés"
+
+msgid "Details"
+msgstr "Részletek"
+
+msgid "Cancel selected"
+msgstr "Kijelöltek megszakítása"
+
+msgid "Close"
+msgstr "Bezárás"
+
+msgid "Job details"
+msgstr "Feladat részletei"
+
+msgid "[WARN] Exception occurred while loading long-term memory: %(err)s"
+msgstr "[WARN] Kivétel történt a hosszú távú memória betöltésekor: %(err)s"
+
+msgid "The MXC SDK is missing; non-interactive Web startup will not install dependencies. Run `uagw --sandbox mxc` interactively after reviewing the dependency prompt."
+msgstr "Hiányzik az MXC SDK; a nem interaktív webes indítás nem telepít függőségeket. A függőségi kérdés áttekintése után futtasd interaktívan: `uagw --sandbox mxc`."
+
+msgid "MXC SDK installation was declined; local Web startup stopped."
+msgstr "Az MXC SDK telepítése elutasítva; a helyi webes indítás leállt."
+
+msgid "Web Sandbox initialization failed: %(err)s"
+msgstr "A webes homokozó inicializálása sikertelen: %(err)s"
+
+msgid "MXC does not meet the configured Remote sandbox isolation minimum; refusing to start."
+msgstr "Az MXC nem felel meg a távoli homokozóhoz beállított minimális elkülönítésnek; az indítás elutasítva."
+
+msgid "Sandbox was enabled for Web, but the MXC backend is not ready; refusing to start."
+msgstr "A homokozó engedélyezve van a webhez, de az MXC háttérrendszer nem kész; az indítás elutasítva."
+
+msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
+msgstr "Homokozó mód (alapértelmezett: auto; MXC nélkül a távoli eszközök biztonságosan hibával leállnak)."

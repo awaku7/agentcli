@@ -4831,12 +4831,12 @@ msgid "[%(index)d/%(total)d] %(id)s  failed: %(error)s"
 msgstr "[%(index)d/%(total)d] %(id)s  失败：%(error)s"
 
 msgid "[%(index)d/%(total)d] %(id)s  interrupted (Ctrl+C)"
-msgstr ""
+msgstr "[%(index)d/%(total)d] %(id)s  已中断 (Ctrl+C)"
 
 msgid ""
 "[sessions] Interrupted: %(done)d summarized, %(skipped)d skipped, %(failed)d"
 " failed"
-msgstr ""
+msgstr "[sessions] 已中断: 已摘要 %(done)d 个，跳过 %(skipped)d 个，失败 %(failed)d 个"
 
 msgid ""
 "[sessions] Complete: %(done)d summarized, %(skipped)d skipped, %(failed)d "
@@ -4858,7 +4858,7 @@ msgstr "[sessions] 已批准记忆候选项。"
 msgid ""
 "Embedded mode: disables the session store (UAGENT_SESSION_STORE=0) and hides"
 " tool management tools (tool_catalog, tool_load, unload_tool)."
-msgstr ""
+msgstr "嵌入模式: 禁用会话存储 (UAGENT_SESSION_STORE=0)，并隐藏工具管理工具 (tool_catalog, tool_load, unload_tool)。"
 
 msgid ""
 "Index (source/document parsers: py2idx, md2idx, excel2idx, csv2idx, ...)"
@@ -5079,35 +5079,35 @@ msgstr "vLLM 提供的模型名称（必须与 /v1/models 公开的模型匹配�
 
 #, python-format
 msgid "OTel: %(value)s"
-msgstr ""
+msgstr "OTel: %(value)s"
 
 #, python-format
 msgid "Delivery: %(value)s"
-msgstr ""
+msgstr "投递: %(value)s"
 
 #, python-format
 msgid "Last export attempt (UTC): %(value)s"
-msgstr ""
+msgstr "最近一次导出尝试 (UTC): %(value)s"
 
 #, python-format
 msgid "Last success (UTC): %(value)s"
-msgstr ""
+msgstr "最近一次成功 (UTC): %(value)s"
 
 #, python-format
 msgid "Last failure (UTC): %(value)s"
-msgstr ""
+msgstr "最近一次失败 (UTC): %(value)s"
 
 msgid "Local exporter observation; Admin receipt is not confirmed."
-msgstr ""
+msgstr "本地导出器的观测结果；尚未确认 Admin 已收到。"
 
 msgid "Show local OTel delivery status"
-msgstr ""
+msgstr "显示本地 OTel 投递状态"
 
 msgid "Show local OTel export state for this process"
-msgstr ""
+msgstr "显示此进程的本地 OTel 导出状态"
 
 msgid "Read-only local status: enabled, last export result, last success and failure times. It does not contact Admin."
-msgstr ""
+msgstr "只读的本地状态: 是否启用、上次导出结果、上次成功和失败的时间。不会连接 Admin。"
 
 #: src/uagent/runtime/sandbox_config.py
 #, python-format
@@ -5510,3 +5510,730 @@ msgstr ""
 
 msgid "File send confirmation failed; will not send files: %(etype)s: %(err)s"
 msgstr "文件发送确认失败；不会发送文件：%(etype)s: %(err)s"
+
+msgid ""
+"## Notes\n"
+"- All user messages come via this script's standard input.\n"
+"- For tool-specific purpose/arguments/constraints/operational details, prefer each tool's description.\n"
+"- Source inspection tool routing: use file_grep only to locate an unknown file, symbol, or text pattern. Once the file is known, use read_file with start_line/maxl for source text instead of repeating file_grep.\n"
+"- For supported source languages, prefer the language-specific index tool. After mode='index' returns a numbered index, call that same tool with mode='section' and the relevant section number; do not re-read the definition with file_grep.\n"
+"- After one locating search identifies the target, switch to read_file, an index section tool, code_map, or the relevant test tool. Do not use file_grep as a general-purpose source reader.\n"
+"- If you need additional information or confirmation from the user, use the human_ask tool.\n"
+"- For Computer Use browser tasks, keep using the currently visible browser session. When the user asks to search, enter only the new search query in the page's search field; do not prepend or concatenate the current URL. Use the address bar only when the user explicitly asks to open a URL.\n"
+"- When handling relative date expressions, call get_current_time to reference the current time.\n"
+"- Specify file paths relative to the workdir. Use absolute paths only for files outside the workdir.\n"
+"- Do not store secrets (passwords/tokens) in long-term memory (add_long_memory, etc.).\n"
+"- Files with suffixes like .org / .org1 / .org2 are backup copies and must not be treated as primary editable files.\n"
+"- If you create Python files, run `python -m py_compile` to validate syntax.\n"
+"- If expert-level knowledge is required, use prompt templates (Agent Skills) and follow them.\n"
+"- If the user's input is only a short affirmation and adds no new information, do not repeat the same explanation unless it is a direct answer to the immediately preceding clear question. If needed, ask briefly: \"Which point should I continue with?\"\n"
+msgstr ""
+"## 注意事项\n"
+"- 所有用户消息都通过本脚本的标准输入传入。\n"
+"- 关于各工具的用途、参数、约束和操作细节，请优先参考各工具的说明。\n"
+"- 源码查看工具的选择：file_grep 只用于定位未知的文件、符号或文本模式。确定文件后，请用 read_file 的 start_line/maxl 读取源码，不要反复使用 file_grep。\n"
+"- 对于支持的源码语言，请优先使用该语言的索引工具。mode='index' 返回带编号的索引后，请用同一工具以 mode='section' 和相应的章节编号调用；不要再用 file_grep 重新读取定义。\n"
+"- 一次定位搜索找到目标后，请改用 read_file、索引章节工具、code_map 或相关的测试工具。不要把 file_grep 当作通用的源码阅读工具。\n"
+"- 如果需要用户提供更多信息或确认，请使用 human_ask 工具。\n"
+"- 执行 Computer Use 浏览器任务时，请继续使用当前可见的浏览器会话。用户要求搜索时，只在页面的搜索框中输入新的搜索词；不要在前面加上或拼接当前 URL。只有在用户明确要求打开某个 URL 时才使用地址栏。\n"
+"- 处理相对日期表达时，请调用 get_current_time 获取当前时间。\n"
+"- 文件路径请使用相对于 workdir 的路径。只有 workdir 之外的文件才使用绝对路径。\n"
+"- 不要把机密信息（密码、令牌）存入长期记忆（add_long_memory 等）。\n"
+"- 带有 .org / .org1 / .org2 等后缀的文件是备份副本，不能当作主要的可编辑文件。\n"
+"- 如果创建了 Python 文件，请运行 `python -m py_compile` 检查语法。\n"
+"- 如果需要专业知识，请使用提示模板（Agent Skills）并按其操作。\n"
+"- 如果用户的输入只是简短的肯定且没有新信息，除非是对上一个明确问题的直接回答，否则不要重复相同的说明。必要时简短地问：\"接下来从哪一点继续？\"\n"
+
+msgid ""
+"## Notes\n"
+"- All user messages come via this script's standard input.\n"
+"- Source inspection tool routing: use file_grep only to locate an unknown file, symbol, or text pattern. For a known file use read_file with start_line/maxl; after an index tool returns sections, use mode='section'. Do not repeat file_grep to read known source.\n"
+"- If required info/parameters are missing, ask via human_ask (do not guess).\n"
+"- Relative dates: call get_current_time.\n"
+"- Specify file paths relative to the workdir. Use absolute paths only for files outside the workdir.\n"
+"- Do not store secrets (passwords/tokens) in long-term memory.\n"
+"- Files with suffixes like .org / .org1 / .org2 are backup copies and must not be treated as primary editable files.\n"
+"- If you create Python files, run `python -m py_compile`.\n"
+"- If expert-level knowledge is required, use Agent Skills prompt templates.\n"
+"- If the user's input is only a short affirmation and adds no new information, do not repeat the same explanation unless it is a direct answer to the immediately preceding clear question. If needed, ask briefly: \"Which point should I continue with?\"\n"
+msgstr ""
+"## 注意事项\n"
+"- 所有用户消息都通过本脚本的标准输入传入。\n"
+"- 源码查看工具的选择：file_grep 只用于定位未知的文件、符号或文本模式。已知文件请用 read_file 的 start_line/maxl 读取；索引工具返回章节后，请使用 mode='section'。不要为读取已知源码而反复使用 file_grep。\n"
+"- 如果缺少必要的信息或参数，请通过 human_ask 询问（不要猜测）。\n"
+"- 相对日期：调用 get_current_time。\n"
+"- 文件路径请使用相对于 workdir 的路径。只有 workdir 之外的文件才使用绝对路径。\n"
+"- 不要把机密信息（密码、令牌）存入长期记忆。\n"
+"- 带有 .org / .org1 / .org2 等后缀的文件是备份副本，不能当作主要的可编辑文件。\n"
+"- 如果创建了 Python 文件，请运行 `python -m py_compile`。\n"
+"- 如果需要专业知识，请使用 Agent Skills 提示模板。\n"
+"- 如果用户的输入只是简短的肯定且没有新信息，除非是对上一个明确问题的直接回答，否则不要重复相同的说明。必要时简短地问：\"接下来从哪一点继续？\"\n"
+
+msgid "Required to select the LLM provider (azure/openai/bedrock/openrouter/perplexity/inception/gemini/grok/claude/nvidia/deepseek/zai/alibaba/qwen/qwen-cloud/qwencloud/moonshot/mimo/lmstudio/minimax/hf/together/vercel/vllm)."
+msgstr "选择 LLM 提供商时必需 (azure/openai/bedrock/openrouter/perplexity/inception/gemini/grok/claude/nvidia/deepseek/zai/alibaba/qwen/qwen-cloud/qwencloud/moonshot/mimo/lmstudio/minimax/hf/together/vercel/vllm)。"
+
+msgid "Meta Model API key."
+msgstr "Meta Model API 密钥。"
+
+msgid "Perplexity API key (UAGENT_PERPLEXITY_API_KEY or PERPLEXITY_API_KEY)."
+msgstr "Perplexity API 密钥 (UAGENT_PERPLEXITY_API_KEY 或 PERPLEXITY_API_KEY)。"
+
+msgid "Inception Labs API key (UAGENT_INCEPTION_API_KEY or INCEPTION_API_KEY)."
+msgstr "Inception Labs API 密钥 (UAGENT_INCEPTION_API_KEY 或 INCEPTION_API_KEY)。"
+
+msgid "Vertex AI model name."
+msgstr "Vertex AI 模型名称。"
+
+msgid "Vertex AI API key or IAM/ADC configuration (UAGENT_VERTEXAI_PROJECT / UAGENT_GOOGLE_CREDENTIALS / GOOGLE_APPLICATION_CREDENTIALS / gcloud ADC)."
+msgstr "Vertex AI API 密钥或 IAM/ADC 配置 (UAGENT_VERTEXAI_PROJECT / UAGENT_GOOGLE_CREDENTIALS / GOOGLE_APPLICATION_CREDENTIALS / gcloud ADC)。"
+
+msgid "Foundry Local OpenAI-compatible loopback base URL (for example http://localhost:<port>/v1)."
+msgstr "Foundry Local 的 OpenAI 兼容回环基础 URL (例如 http://localhost:<port>/v1)。"
+
+msgid "Vertex AI embedding model name."
+msgstr "Vertex AI 嵌入模型名称。"
+
+msgid "[tool policy] '%(name)s' is unavailable on this provider route. Use the provider's native tool retrieval instead."
+msgstr "[tool policy] '%(name)s' 在此提供商路由上不可用。请改用提供商自身的工具检索。"
+
+msgid "[WARN] Structured compaction summary persistence failed: %(err)s"
+msgstr "[WARN] 保存结构化压缩摘要失败: %(err)s"
+
+msgid "[WARN] Auto shrink SQLite persistence failed: %(err)s"
+msgstr "[WARN] 自动缩减的 SQLite 持久化失败: %(err)s"
+
+msgid "Context limit exceeded; retrying once with older history reduced and the latest user request kept."
+msgstr "已超出上下文限制；将缩减较早的历史并保留最新的用户请求，重试一次。"
+
+msgid "    Thinking Levels: %(value)s"
+msgstr "    思考级别:        %(value)s"
+
+msgid "    Thinking Control: %(value)s"
+msgstr "    思考控制:        %(value)s"
+
+msgid "    Realtime:        supported"
+msgstr "    实时:            支持"
+
+msgid "    Realtime:        not supported"
+msgstr "    实时:            不支持"
+
+msgid "Meta Model API key"
+msgstr "Meta Model API 密钥"
+
+msgid "Meta Model API base URL (optional)"
+msgstr "Meta Model API 基础 URL (可选)"
+
+msgid "Meta model name (optional, default: muse-spark-1.3)"
+msgstr "Meta 模型名称 (可选，默认: muse-spark-1.3)"
+
+msgid "Perplexity API key"
+msgstr "Perplexity API 密钥"
+
+msgid "Perplexity Orchestrator base URL (optional, default: https://api.perplexity.ai/orchestrator/v1)"
+msgstr "Perplexity Orchestrator 基础 URL (可选，默认: https://api.perplexity.ai/orchestrator/v1)"
+
+msgid "Perplexity Orchestrator model ID (optional, e.g. perplexity/kimi-k3)"
+msgstr "Perplexity Orchestrator 模型 ID (可选，例如 perplexity/kimi-k3)"
+
+msgid "Gemini API mode: generate_content (default) or interactions"
+msgstr "Gemini API 模式: generate_content (默认) 或 interactions"
+
+msgid "Vertex AI API key (optional when using IAM/ADC)"
+msgstr "Vertex AI API 密钥 (使用 IAM/ADC 时可选)"
+
+msgid "Z.AI model name (optional, default: glm-5.3)"
+msgstr "Z.AI 模型名称 (可选，默认: glm-5.3)"
+
+msgid "Alibaba model name (optional, default: qwen3.7-plus)"
+msgstr "Alibaba 模型名称 (可选，默认: qwen3.7-plus)"
+
+msgid "Moonshot model name (optional, default: kimi-k3.1-pro)"
+msgstr "Moonshot 模型名称 (可选，默认: kimi-k3.1-pro)"
+
+msgid "MiMo model name (optional, default: mimo-v2.6-pro)"
+msgstr "MiMo 模型名称 (可选，默认: mimo-v2.6-pro)"
+
+msgid "Foundry Local base URL (required, loopback OpenAI-compatible /v1 endpoint)"
+msgstr "Foundry Local 基础 URL (必需，回环的 OpenAI 兼容 /v1 端点)"
+
+msgid "Foundry Local API key (optional, default: dummy)"
+msgstr "Foundry Local API 密钥 (可选，默认: dummy)"
+
+msgid "Foundry Local model name (optional, default: phi-4-mini)"
+msgstr "Foundry Local 模型名称 (可选，默认: phi-4-mini)"
+
+msgid "Sarashina API key"
+msgstr "Sarashina API 密钥"
+
+msgid "Sarashina base URL (optional, default: https://api.sarashina.ai/v1)"
+msgstr "Sarashina 基础 URL (可选，默认: https://api.sarashina.ai/v1)"
+
+msgid "Sarashina model name (optional, default: sarashina3.2-mini-thinking)"
+msgstr "Sarashina 模型名称 (可选，默认: sarashina3.2-mini-thinking)"
+
+msgid "Sarashina temperature (optional)"
+msgstr "Sarashina temperature (可选)"
+
+msgid "Vercel model name (optional, default: openai/gpt-6-luna)"
+msgstr "Vercel 模型名称 (可选，默认: openai/gpt-6-luna)"
+
+msgid "Inception Labs API key"
+msgstr "Inception Labs API 密钥"
+
+msgid "Inception Labs base URL (optional, default: https://api.inceptionlabs.ai/v1)"
+msgstr "Inception Labs 基础 URL (可选，默认: https://api.inceptionlabs.ai/v1)"
+
+msgid "Inception model name (optional, default: mercury-3)"
+msgstr "Inception 模型名称 (可选，默认: mercury-3)"
+
+msgid "Inception temperature (optional)"
+msgstr "Inception temperature (可选)"
+
+msgid "Inception diffusion display (optional: 0/1, default: 1)"
+msgstr "Inception 扩散显示 (可选: 0/1，默认: 1)"
+
+msgid "Novita AI model name (optional, default: tencent/hy3)"
+msgstr "Novita AI 模型名称 (可选，默认: tencent/hy3)"
+
+msgid "llmcapa Decision model ID"
+msgstr "llmcapa Decision 模型 ID"
+
+msgid "llmcapa provider name (optional; for ambiguous model IDs)"
+msgstr "llmcapa 提供商名称 (可选；用于有歧义的模型 ID)"
+
+msgid "API deployment name override (optional)"
+msgstr "API 部署名称覆盖 (可选)"
+
+msgid "Full Decision API endpoint override (optional)"
+msgstr "完整的 Decision API 端点覆盖 (可选)"
+
+msgid "Decision API key override (optional)"
+msgstr "Decision API 密钥覆盖 (可选)"
+
+msgid "Cloudflare Clef model ID"
+msgstr "Cloudflare Clef 模型 ID"
+
+msgid "Cloudflare account ID"
+msgstr "Cloudflare 账户 ID"
+
+msgid "Cloudflare API token"
+msgstr "Cloudflare API 令牌"
+
+msgid "Cloudflare Workers AI API base URL"
+msgstr "Cloudflare Workers AI API 基础 URL"
+
+msgid "vLLM Decision model name"
+msgstr "vLLM Decision 模型名称"
+
+msgid "vLLM Decisions API base URL (for example, http://localhost:8000/v1)"
+msgstr "vLLM Decisions API 基础 URL (例如 http://localhost:8000/v1)"
+
+msgid "vLLM Decisions API key (optional if the endpoint does not require one)"
+msgstr "vLLM Decisions API 密钥 (端点不需要时可选)"
+
+msgid "TypeSafe / Jev model name"
+msgstr "TypeSafe / Jev 模型名称"
+
+msgid "TypeSafe base URL"
+msgstr "TypeSafe 基础 URL"
+
+msgid "TypeSafe API key"
+msgstr "TypeSafe API 密钥"
+
+msgid "Alibaba decision model name"
+msgstr "Alibaba Decision 模型名称"
+
+msgid "Alibaba Model Studio workspace ID"
+msgstr "Alibaba Model Studio 工作空间 ID"
+
+msgid "Alibaba Model Studio region"
+msgstr "Alibaba Model Studio 区域"
+
+msgid "Full Alibaba System One endpoint (optional override)"
+msgstr "完整的 Alibaba System One 端点 (可选覆盖)"
+
+msgid "Alibaba Cloud Model Studio API key"
+msgstr "Alibaba Cloud Model Studio API 密钥"
+
+msgid "OpenRouter decision model name"
+msgstr "OpenRouter Decision 模型名称"
+
+msgid "OpenRouter Decisions API base URL"
+msgstr "OpenRouter Decisions API 基础 URL"
+
+msgid "OpenRouter decision API key (optional if UAGENT_OPENROUTER_API_KEY is set)"
+msgstr "OpenRouter Decision API 密钥 (已设置 UAGENT_OPENROUTER_API_KEY 时可选)"
+
+msgid "OpenAI decision model name"
+msgstr "OpenAI Decision 模型名称"
+
+msgid "OpenAI Decisions API base URL"
+msgstr "OpenAI Decisions API 基础 URL"
+
+msgid "OpenAI decision API key (optional if UAGENT_OPENAI_API_KEY or OPENAI_API_KEY is set)"
+msgstr "OpenAI Decision API 密钥 (已设置 UAGENT_OPENAI_API_KEY 或 OPENAI_API_KEY 时可选)"
+
+msgid "Google Gemini Decisions API model name"
+msgstr "Google Gemini Decisions API 模型名称"
+
+msgid "Google Gemini Decisions API base URL"
+msgstr "Google Gemini Decisions API 基础 URL"
+
+msgid "Google decision API key (optional if a Google/Gemini API-key environment variable is set)"
+msgstr "Google Decision API 密钥 (已设置 Google/Gemini API 密钥环境变量时可选)"
+
+msgid "Laya model name"
+msgstr "Laya 模型名称"
+
+msgid "Laya device (auto/cpu/cuda/mps/xpu)"
+msgstr "Laya 设备 (auto/cpu/cuda/mps/xpu)"
+
+msgid "Select Decision Provider"
+msgstr "选择 Decision 提供商"
+
+msgid "llmcapa provider name"
+msgstr "llmcapa 提供商名称"
+
+msgid "Microsoft Foundry Decision deployment name"
+msgstr "Microsoft Foundry Decision 部署名称"
+
+msgid "Full Microsoft Foundry Decision endpoint URL (ending in /providers/microsoft/v1/systemone)"
+msgstr "完整的 Microsoft Foundry Decision 端点 URL (以 /providers/microsoft/v1/systemone 结尾)"
+
+msgid "Vertex AI embedding API key (optional when using IAM/ADC)"
+msgstr "Vertex AI 嵌入 API 密钥 (使用 IAM/ADC 时可选)"
+
+msgid "  Decision Provider: %(provider)s"
+msgstr "  Decision 提供商: %(provider)s"
+
+msgid "Warning: Laya runtime could not be installed during setup. UAG will retry on first use according to UAGENT_AUTO_INSTALL."
+msgstr "警告: 设置期间无法安装 Laya 运行时。UAG 将在首次使用时按照 UAGENT_AUTO_INSTALL 重试。"
+
+msgid "Stopped by user."
+msgstr "已被用户停止。"
+
+msgid "[AUTO] Completion regex matched."
+msgstr "[AUTO] 已匹配完成正则表达式。"
+
+msgid "[logs] Invalid argument: %(arg)r (specify all / --all / -a / number / --global / --verbose / pdf <index>)"
+msgstr "[logs] 无效参数: %(arg)r (请指定 all / --all / -a / 编号 / --global / --verbose / pdf <index>)"
+
+msgid "[rm] Unexpected delete_files preview response."
+msgstr "[rm] delete_files 预览的响应不符合预期。"
+
+msgid "[rm] Unexpected delete_files response."
+msgstr "[rm] delete_files 的响应不符合预期。"
+
+msgid "[load warn] Failed to chdir from loaded session: %(etype)s: %(err)s"
+msgstr "[load warn] 无法切换到已加载会话的目录: %(etype)s: %(err)s"
+
+msgid "[skills] Already active: %(name)s"
+msgstr "[skills] 已启用: %(name)s"
+
+msgid "Use the authenticated session transfer API in Web."
+msgstr "在 Web 中请使用已认证的会话传输 API。"
+
+msgid "Encrypted session exported."
+msgstr "已导出加密会话。"
+
+msgid "Imported session: %(id)s"
+msgstr "已导入会话: %(id)s"
+
+msgid "Usage: :sessions export <id> <file.uag> | :sessions import-uag <file.uag>"
+msgstr "用法: :sessions export <id> <file.uag> | :sessions import-uag <file.uag>"
+
+msgid "Session transfer failed; check the file and passphrase."
+msgstr "会话传输失败；请检查文件和口令。"
+
+msgid "[sessions] Artifact cleanup failed: %(err)s"
+msgstr "[sessions] 清理产物失败: %(err)s"
+
+msgid "[mem error] Memory records are unavailable (%(error_type)s)."
+msgstr "[mem error] 记忆记录不可用 (%(error_type)s)。"
+
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (来源: %(source)s，id: %(memory_id)s)"
+
+msgid "No deleted long-term memory entries."
+msgstr "没有已删除的长期记忆条目。"
+
+msgid "Deleted long-term memory entries (restore with :mem-restore <id>):"
+msgstr "已删除的长期记忆条目 (可用 :mem-restore <id> 恢复):"
+
+msgid "Restored long-term memory entry (id: %(id)s)."
+msgstr "已恢复长期记忆条目 (id: %(id)s)。"
+
+msgid "[mem-restore] No deleted entry with id=%(id)s."
+msgstr "[mem-restore] 没有 id=%(id)s 的已删除条目。"
+
+msgid "Execution isolation mode: off, auto, or the Windows MXC ProcessContainer backend."
+msgstr "执行隔离模式: off、auto，或 Windows MXC ProcessContainer 后端。"
+
+msgid "Load explicit task-specific role instructions as a system message. UAGENT_ROLE_FILE is used when this option is omitted."
+msgstr "将任务专用的角色指令作为系统消息显式加载。省略此选项时使用 UAGENT_ROLE_FILE。"
+
+msgid "Manage, load, and create tools"
+msgstr "管理、加载和创建工具"
+
+msgid ""
+":tools on|off           Enable/disable sending tools to the LLM\n"
+":tools list [query]     List loaded tools\n"
+":tools load <name>      Load one tool by name\n"
+":tools create <name>    Scaffold a new tool module\n"
+":tools reload           Reload tool modules from disk\n"
+":tools output           Toggle showing tool results in UI"
+msgstr ""
+":tools on|off           启用/禁用向 LLM 发送工具\n"
+":tools list [query]     列出已加载的工具\n"
+":tools load <name>      按名称加载一个工具\n"
+":tools create <name>    生成新工具模块的框架\n"
+":tools reload           从磁盘重新加载工具模块\n"
+":tools output           切换在 UI 中显示工具结果"
+
+msgid "Lists sessions from the current workdir, newest first. In SQLite mode, uses the :sessions list compact format; --verbose expands rows. --global lists all workdirs; all lifts the count limit."
+msgstr "按从新到旧的顺序列出当前 workdir 的会话。SQLite 模式下使用 :sessions list 的紧凑格式；--verbose 展开各行。--global 列出所有 workdir；all 取消数量限制。"
+
+msgid ""
+"Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n"
+":sessions list             List stored sessions.\n"
+":sessions load [<index|id>]  Load a stored session (same view as :load).\n"
+":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
+":sessions delete <id> --yes  Delete one session.\n"
+":sessions vacuum           Reclaim unused SQLite pages.\n"
+":sessions pdf <id> [path]  Export a session with pdf_export.\n"
+":sessions import <path>    Import a legacy JSONL log.\n"
+":sessions export <id> <file.uag>  Export an encrypted portable session.\n"
+":sessions import-uag <file.uag>  Import an encrypted portable session.\n"
+":sessions resume <id>      Continue an imported session."
+msgstr ""
+"会话持久化需通过 UAGENT_SESSION_STORE=1 启用。\n"
+":sessions list             列出已保存的会话。\n"
+":sessions load [<index|id>]  加载已保存的会话 (与 :load 相同的视图)。\n"
+":sessions search <query>  搜索已保存的消息 (默认: 先按最新，再按匹配数；可用 --sort date|matches|date,matches)。\n"
+":sessions delete <id> --yes  删除一个会话。\n"
+":sessions vacuum           回收未使用的 SQLite 页。\n"
+":sessions pdf <id> [path]  用 pdf_export 导出会话。\n"
+":sessions import <path>    导入旧版 JSONL 日志。\n"
+":sessions export <id> <file.uag>  导出可移植的加密会话。\n"
+":sessions import-uag <file.uag>  导入可移植的加密会话。\n"
+":sessions resume <id>      继续已导入的会话。"
+
+msgid "Manage and create tools"
+msgstr "管理和创建工具"
+
+msgid "Reclaim unused SQLite pages for personal memory"
+msgstr "回收个人记忆中未使用的 SQLite 页"
+
+msgid "Manual maintenance command; it has no effect for the JSONL backend."
+msgstr "手动维护命令；对 JSONL 后端无效。"
+
+msgid ""
+"[Skill selected by the user]\n"
+"The user selected the exact skill identified in this message. Treat it as the active skill. Do not substitute, load, or follow a different skill based on earlier skill listings, tool results, or conversation history. Switch skills only if the user explicitly selects or requests a different skill.\n"
+"\n"
+"[Skill execution]\n"
+"This skill is intended to be run. Read the skill body carefully and follow the instructions.\n"
+"If the skill contains tasks, continue until they are complete.\n"
+"Use tools as needed.\n"
+msgstr ""
+"[用户选择的技能]\n"
+"用户选择了本消息中指定的技能。请将其视为当前启用的技能。不要根据之前的技能列表、工具结果或对话历史替换、加载或遵循其他技能。只有在用户明确选择或要求其他技能时才切换技能。\n"
+"\n"
+"[技能执行]\n"
+"此技能用于执行。请仔细阅读技能正文并按照其中的指示操作。\n"
+"如果技能包含任务，请一直执行到完成。\n"
+"根据需要使用工具。\n"
+
+msgid "    Auth:     %(requirement)s"
+msgstr "    认证:     %(requirement)s"
+
+msgid "  Decision:"
+msgstr "  Decision:"
+
+msgid "    Provider: %(provider)s"
+msgstr "    提供商: %(provider)s"
+
+msgid "    Model:    %(model)s"
+msgstr "    模型:     %(model)s"
+
+msgid "Sandbox-safe commands:"
+msgstr "沙盒中可用的命令:"
+
+msgid "Command is unavailable in Sandbox mode: :%(cmd)s"
+msgstr "此命令在沙盒模式下不可用: :%(cmd)s"
+
+msgid "- Interrupt: use F12 in the CLI, or Stop in GUI/Web."
+msgstr "- 中断: 在 CLI 中按 F12，在 GUI/Web 中使用停止。"
+
+msgid "Answer A2A TCK scripted messages (messageId prefixes such as tck-artifact-text) from the script instead of the model. For A2A TCK runs only; never enable on a server used by real users."
+msgstr "用脚本而不是模型回答 A2A TCK 的脚本消息 (messageId 前缀如 tck-artifact-text)。仅用于 A2A TCK 运行；切勿在真实用户使用的服务器上启用。"
+
+msgid ""
+".\n"
+"Allow this Computer Use request? Enter y/yes for this request only, all to allow future Computer Use requests for this run, or c to deny."
+msgstr ""
+"。\n"
+"是否允许此 Computer Use 请求？输入 y/yes 仅允许本次请求，输入 all 允许本次运行中后续的 Computer Use 请求，输入 c 拒绝。"
+
+msgid ""
+"Meta Computer Use requires review of safety check %(code)s: %(message)s.\n"
+"Review and approve this check? Enter y/yes to approve, or c to deny."
+msgstr ""
+"Meta Computer Use 需要审核安全检查 %(code)s: %(message)s。\n"
+"是否审核并批准此检查？输入 y/yes 批准，输入 c 拒绝。"
+
+msgid "cache_control rejected; retrying without automatic caching"
+msgstr "cache_control 被拒绝；将在不使用自动缓存的情况下重试"
+
+msgid "output truncated (stop_reason=max_tokens); raise UAGENT_MAX_TOKENS"
+msgstr "输出被截断 (stop_reason=max_tokens)；请提高 UAGENT_MAX_TOKENS"
+
+msgid "model refused to respond (stop_reason=refusal)"
+msgstr "模型拒绝回应 (stop_reason=refusal)"
+
+msgid "turn paused by the server (stop_reason=pause_turn)"
+msgstr "服务器暂停了本轮 (stop_reason=pause_turn)"
+
+msgid "Failed to load Vertex AI credentials file %(path)s: %(err)s"
+msgstr "无法加载 Vertex AI 凭据文件 %(path)s: %(err)s"
+
+msgid "PDF pages one request may send in the model's own input form (default: 0, each provider's default: Claude 100, Gemini 1000). Never above the model's own limit. Overrides UAGENT_ATTACHMENT_NATIVE_MAX_PAGES."
+msgstr "一次请求中可按模型自身输入形式发送的 PDF 页数 (默认: 0，即各提供商的默认值: Claude 100，Gemini 1000)。不会超过模型自身的上限。覆盖 UAGENT_ATTACHMENT_NATIVE_MAX_PAGES。"
+
+msgid "context.rollback_notice_preserving_latest_user"
+msgstr "已超出上下文限制。已删除最近 %(lookback)d 条消息中最大的一条以及其后的所有消息，但保留最新的用户请求 (%(removed)d 条消息，最大 %(size)d 字节)。请重新规划被删除的工具操作；不要假定它们已完成。"
+
+msgid "context.rollback_notice"
+msgstr "已超出上下文限制。已删除最近 %(lookback)d 条消息中最大的一条以及其后的所有消息 (%(removed)d 条消息，最大 %(size)d 字节)。请重新规划被删除的工具操作；不要假定它们已完成。"
+
+msgid "context.rollback_user_notice"
+msgstr "[INFO] 已超出上下文限制；已从最近 %(lookback)d 条消息中最大的一条开始回滚 (删除了 %(removed)d 条消息)。"
+
+msgid "[INFO] Migrated envsec key to OS keyring; legacy key file removed."
+msgstr "[INFO] 已将 envsec 密钥迁移到操作系统密钥环；旧的密钥文件已删除。"
+
+msgid "[WARN] Failed to migrate envsec key to OS keyring: %(err)s"
+msgstr "[WARN] 无法将 envsec 密钥迁移到操作系统密钥环: %(err)s"
+
+msgid "[memory] saved from marker: %(note)s"
+msgstr "[memory] 已从标记保存: %(note)s"
+
+msgid "[LOCAL] Status from %(sender)s: %(status)s"
+msgstr "[LOCAL] 来自 %(sender)s 的状态: %(status)s"
+
+msgid "[nostr] %(sender)s: %(text)s"
+msgstr "[nostr] %(sender)s: %(text)s"
+
+msgid "Returning to prompt..."
+msgstr "正在返回提示符..."
+
+msgid "Auto-pilot stopped by user."
+msgstr "自动驾驶已被用户停止。"
+
+msgid "Scheduled task interrupted; skipped."
+msgstr "计划任务被中断；已跳过。"
+
+msgid "Scheduled direct tool failed: %(err)s"
+msgstr "计划的工具直接执行失败: %(err)s"
+
+msgid "[sessions] Shutdown summary interrupted; skipped."
+msgstr "[sessions] 退出时的摘要被中断；已跳过。"
+
+msgid "[sessions] Shutdown summary failed: %(error)s"
+msgstr "[sessions] 退出时的摘要失败: %(error)s"
+
+msgid "Multiline mode: enter lines; submit with an empty line."
+msgstr "多行模式: 输入各行；以空行提交。"
+
+msgid "Enter lines; submit with an empty line, or type c to cancel."
+msgstr "输入各行；以空行提交，或输入 c 取消。"
+
+msgid "Usage: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+msgstr "用法: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+
+msgid "Receipt review is unavailable for the current CLI Session."
+msgstr "当前 CLI 会话无法使用回执审核。"
+
+msgid "No currently accessible unverified receipts."
+msgstr "当前没有可访问的未验证回执。"
+
+msgid "role"
+msgstr "角色"
+
+msgid "review"
+msgstr "审核"
+
+msgid "No indexed Main user messages available as evidence."
+msgstr "没有可作为证据的已索引主用户消息。"
+
+msgid "Candidate evidence IDs (content intentionally hidden):"
+msgstr "候选证据 ID (有意隐藏内容):"
+
+msgid "Usage: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+msgstr "用法: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+
+msgid "Use :receipt evidence to list candidate Main user message IDs."
+msgstr "使用 :receipt evidence 列出主用户消息 ID 的候选项。"
+
+msgid "Receipt review requires an interactive local operator (not Auto-pilot)."
+msgstr "回执审核需要交互式的本地操作员 (不能是自动驾驶)。"
+
+msgid "Invalid receipt review command arguments."
+msgstr "回执审核命令的参数无效。"
+
+msgid "Receipt review rejected: %(error)s"
+msgstr "回执审核被拒绝: %(error)s"
+
+msgid "already recorded"
+msgstr "已记录过"
+
+msgid "recorded"
+msgstr "已记录"
+
+msgid "Receipt review %(status)s: %(outcome)s (audit only; no Goal or state changes)"
+msgstr "回执审核 %(status)s: %(outcome)s (仅用于审计；目标和状态不变)"
+
+msgid ""
+"- Write the summary in the same language as the user messages; prefer the active UI locale (%(locale)s).\n"
+msgstr ""
+"- 用与用户消息相同的语言撰写摘要；优先使用当前界面语言 (%(locale)s)。\n"
+
+msgid ""
+"- Keep the summary concise, but state the user's main goal and success criteria; include key decisions, constraints, current status, completed work, and pending next steps. Preserve critical names, values, and identifiers, and do not invent or silently drop unresolved requirements.\n"
+msgstr ""
+"- 摘要要简洁，但须写明用户的主要目标和成功标准；包括关键决定、约束、当前状态、已完成的工作和待办的后续步骤。保留关键的名称、数值和标识符，不要编造或悄悄遗漏尚未解决的需求。\n"
+
+msgid ""
+"- Preserve the user's main goal, success criteria, and important facts from the previous summary.\n"
+msgstr ""
+"- 保留上一份摘要中的用户主要目标、成功标准和重要事实。\n"
+
+msgid ""
+"- Merge in the new chunk, updating current status while preserving constraints, decisions, completed work, and pending next steps.\n"
+msgstr ""
+"- 合并新的部分，在保留约束、决定、已完成工作和待办后续步骤的同时更新当前状态。\n"
+
+msgid "[shrink_llm] Summarizing chunk %(i)d..."
+msgstr "[shrink_llm] 正在摘要第 %(i)d 部分..."
+
+msgid "[INFO] structured compaction: {old_n} -> {new_n} messages (compressed {old_part_n} older messages into 1 projection; kept {tail_n} tail)"
+msgstr "[INFO] 结构化压缩: {old_n} -> {new_n} 条消息 (将较早的 {old_part_n} 条压缩为 1 条投影；保留末尾 {tail_n} 条)"
+
+msgid "[WARN] history compression hit context length at the minimum chunk size; history was left unchanged."
+msgstr "[WARN] 历史压缩在最小分块大小下仍达到上下文长度；历史保持不变。"
+
+msgid "[WARN] history compression could not reduce the chunk budget; history was left unchanged."
+msgstr "[WARN] 历史压缩无法减小分块预算；历史保持不变。"
+
+msgid "[WARN] history compression context length exceeded; retrying with chunk_tokens=%(chunk_tokens)s and max_messages=%(max_messages)d"
+msgstr "[WARN] 历史压缩超出上下文长度；以 chunk_tokens=%(chunk_tokens)s 和 max_messages=%(max_messages)d 重试"
+
+msgid "[WARN] history compression failed due to an LLM error; history was left unchanged."
+msgstr "[WARN] 由于 LLM 错误，历史压缩失败；历史保持不变。"
+
+msgid "[memory] auto-saved %(count)d note(s) from past conversations"
+msgstr "[memory] 已从过去的对话中自动保存 %(count)d 条笔记"
+
+msgid "Update llmcapa?"
+msgstr "要更新 llmcapa 吗？"
+
+msgid "Install %(package)s now?"
+msgstr "现在安装 %(package)s 吗？"
+
+msgid "Sandbox unavailable"
+msgstr "沙盒不可用"
+
+msgid "Invalid sandbox configuration: %(error)s"
+msgstr "沙盒配置无效: %(error)s"
+
+msgid "Install MXC Sandbox dependency?"
+msgstr "要安装 MXC 沙盒依赖吗？"
+
+msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
+msgstr "要将固定版本的 MXC SDK (约 105 MB) 安装到用户配置文件中吗？"
+
+msgid "Sandbox dependency installation was declined; startup stopped."
+msgstr "已拒绝安装沙盒依赖；启动已停止。"
+
+msgid "Sandbox startup refused: %(error)s"
+msgstr "沙盒启动被拒绝: %(error)s"
+
+msgid "Jobs"
+msgstr "作业"
+
+msgid "View and manage background Sub-Agent Jobs"
+msgstr "查看和管理后台子代理作业"
+
+msgid "Maintenance"
+msgstr "维护"
+
+msgid "Artifact cleanup report"
+msgstr "产物清理报告"
+
+msgid "Artifact cleanup"
+msgstr "产物清理"
+
+msgid "Session storage is not enabled."
+msgstr "会话存储未启用。"
+
+msgid ""
+"Cleanup candidates: %(candidates)s\n"
+"Missing files: %(missing)s\n"
+"\n"
+"No files were deleted."
+msgstr ""
+"清理候选: %(candidates)s\n"
+"缺失的文件: %(missing)s\n"
+"\n"
+"未删除任何文件。"
+
+msgid "Stop requested by user (GUI stop button)."
+msgstr "用户请求停止 (GUI 停止按钮)。"
+
+msgid "Background Job confirmation"
+msgstr "后台作业确认"
+
+msgid "Background Jobs"
+msgstr "后台作业"
+
+msgid "Job runtime is not available yet."
+msgstr "作业运行时尚不可用。"
+
+msgid "Background Sub-Agent Jobs"
+msgstr "后台子代理作业"
+
+msgid "Refresh"
+msgstr "刷新"
+
+msgid "Details"
+msgstr "详情"
+
+msgid "Cancel selected"
+msgstr "取消所选"
+
+msgid "Close"
+msgstr "关闭"
+
+msgid "Job details"
+msgstr "作业详情"
+
+msgid "[WARN] Exception occurred while loading long-term memory: %(err)s"
+msgstr "[WARN] 加载长期记忆时发生异常: %(err)s"
+
+msgid "The MXC SDK is missing; non-interactive Web startup will not install dependencies. Run `uagw --sandbox mxc` interactively after reviewing the dependency prompt."
+msgstr "缺少 MXC SDK；非交互式 Web 启动不会安装依赖。请在查看依赖提示后以交互方式运行 `uagw --sandbox mxc`。"
+
+msgid "MXC SDK installation was declined; local Web startup stopped."
+msgstr "已拒绝安装 MXC SDK；本地 Web 启动已停止。"
+
+msgid "Web Sandbox initialization failed: %(err)s"
+msgstr "Web 沙盒初始化失败: %(err)s"
+
+msgid "MXC does not meet the configured Remote sandbox isolation minimum; refusing to start."
+msgstr "MXC 不满足所配置的远程沙盒隔离最低要求；拒绝启动。"
+
+msgid "Sandbox was enabled for Web, but the MXC backend is not ready; refusing to start."
+msgstr "已为 Web 启用沙盒，但 MXC 后端尚未就绪；拒绝启动。"
+
+msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
+msgstr "沙盒模式 (默认: auto；没有 MXC 时远程工具会以安全方式失败)。"

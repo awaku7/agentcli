@@ -5114,12 +5114,12 @@ msgid "[%(index)d/%(total)d] %(id)s  failed: %(error)s"
 msgstr "[%(index)d/%(total)d] %(id)s  falló: %(error)s"
 
 msgid "[%(index)d/%(total)d] %(id)s  interrupted (Ctrl+C)"
-msgstr ""
+msgstr "[%(index)d/%(total)d] %(id)s  interrumpido (Ctrl+C)"
 
 msgid ""
 "[sessions] Interrupted: %(done)d summarized, %(skipped)d skipped, %(failed)d"
 " failed"
-msgstr ""
+msgstr "[sessions] Interrumpido: %(done)d resumidas, %(skipped)d omitidas, %(failed)d con error"
 
 msgid ""
 "[sessions] Complete: %(done)d summarized, %(skipped)d skipped, %(failed)d "
@@ -5143,7 +5143,7 @@ msgstr "[sessions] Candidato de memoria aprobado."
 msgid ""
 "Embedded mode: disables the session store (UAGENT_SESSION_STORE=0) and hides"
 " tool management tools (tool_catalog, tool_load, unload_tool)."
-msgstr ""
+msgstr "Modo integrado: desactiva el almacén de sesiones (UAGENT_SESSION_STORE=0) y oculta las herramientas de gestión de herramientas (tool_catalog, tool_load, unload_tool)."
 
 msgid ""
 "Index (source/document parsers: py2idx, md2idx, excel2idx, csv2idx, ...)"
@@ -5385,35 +5385,35 @@ msgstr ""
 
 #, python-format
 msgid "OTel: %(value)s"
-msgstr ""
+msgstr "OTel: %(value)s"
 
 #, python-format
 msgid "Delivery: %(value)s"
-msgstr ""
+msgstr "Entrega: %(value)s"
 
 #, python-format
 msgid "Last export attempt (UTC): %(value)s"
-msgstr ""
+msgstr "Último intento de exportación (UTC): %(value)s"
 
 #, python-format
 msgid "Last success (UTC): %(value)s"
-msgstr ""
+msgstr "Último éxito (UTC): %(value)s"
 
 #, python-format
 msgid "Last failure (UTC): %(value)s"
-msgstr ""
+msgstr "Último fallo (UTC): %(value)s"
 
 msgid "Local exporter observation; Admin receipt is not confirmed."
-msgstr ""
+msgstr "Observación del exportador local; no se ha confirmado la recepción en Admin."
 
 msgid "Show local OTel delivery status"
-msgstr ""
+msgstr "Mostrar el estado local de entrega de OTel"
 
 msgid "Show local OTel export state for this process"
-msgstr ""
+msgstr "Mostrar el estado local de exportación de OTel de este proceso"
 
 msgid "Read-only local status: enabled, last export result, last success and failure times. It does not contact Admin."
-msgstr ""
+msgstr "Estado local de solo lectura: activado, resultado de la última exportación, horas del último éxito y del último fallo. No contacta con Admin."
 
 #: src/uagent/runtime/sandbox_config.py
 #, python-format
@@ -5816,3 +5816,730 @@ msgstr ""
 
 msgid "File send confirmation failed; will not send files: %(etype)s: %(err)s"
 msgstr "Falló la confirmación del envío de archivos; no se enviarán los archivos: %(etype)s: %(err)s"
+
+msgid ""
+"## Notes\n"
+"- All user messages come via this script's standard input.\n"
+"- For tool-specific purpose/arguments/constraints/operational details, prefer each tool's description.\n"
+"- Source inspection tool routing: use file_grep only to locate an unknown file, symbol, or text pattern. Once the file is known, use read_file with start_line/maxl for source text instead of repeating file_grep.\n"
+"- For supported source languages, prefer the language-specific index tool. After mode='index' returns a numbered index, call that same tool with mode='section' and the relevant section number; do not re-read the definition with file_grep.\n"
+"- After one locating search identifies the target, switch to read_file, an index section tool, code_map, or the relevant test tool. Do not use file_grep as a general-purpose source reader.\n"
+"- If you need additional information or confirmation from the user, use the human_ask tool.\n"
+"- For Computer Use browser tasks, keep using the currently visible browser session. When the user asks to search, enter only the new search query in the page's search field; do not prepend or concatenate the current URL. Use the address bar only when the user explicitly asks to open a URL.\n"
+"- When handling relative date expressions, call get_current_time to reference the current time.\n"
+"- Specify file paths relative to the workdir. Use absolute paths only for files outside the workdir.\n"
+"- Do not store secrets (passwords/tokens) in long-term memory (add_long_memory, etc.).\n"
+"- Files with suffixes like .org / .org1 / .org2 are backup copies and must not be treated as primary editable files.\n"
+"- If you create Python files, run `python -m py_compile` to validate syntax.\n"
+"- If expert-level knowledge is required, use prompt templates (Agent Skills) and follow them.\n"
+"- If the user's input is only a short affirmation and adds no new information, do not repeat the same explanation unless it is a direct answer to the immediately preceding clear question. If needed, ask briefly: \"Which point should I continue with?\"\n"
+msgstr ""
+"## Notas\n"
+"- Todos los mensajes del usuario llegan por la entrada estándar de este script.\n"
+"- Para el propósito, los argumentos, las restricciones y los detalles de uso de cada herramienta, da prioridad a la descripción de la herramienta.\n"
+"- Elección de herramientas para inspeccionar código: usa file_grep solo para localizar un archivo, símbolo o patrón de texto desconocido. Cuando ya conozcas el archivo, lee el código con read_file y start_line/maxl en lugar de repetir file_grep.\n"
+"- En los lenguajes compatibles, da prioridad a la herramienta de índice propia del lenguaje. Cuando mode='index' devuelva un índice numerado, llama a la misma herramienta con mode='section' y el número de sección correspondiente; no vuelvas a leer la definición con file_grep.\n"
+"- Cuando una búsqueda de localización identifique el objetivo, cambia a read_file, a una herramienta de sección de índice, a code_map o a la herramienta de pruebas correspondiente. No uses file_grep como lector de código general.\n"
+"- Si necesitas más información o una confirmación del usuario, usa la herramienta human_ask.\n"
+"- En las tareas de navegador con Computer Use, sigue usando la sesión de navegador visible actualmente. Cuando el usuario pida buscar, escribe solo la nueva consulta en el campo de búsqueda de la página; no antepongas ni concatenes la URL actual. Usa la barra de direcciones solo cuando el usuario pida explícitamente abrir una URL.\n"
+"- Al tratar expresiones de fecha relativas, llama a get_current_time para consultar la hora actual.\n"
+"- Indica las rutas de archivo relativas al workdir. Usa rutas absolutas solo para archivos fuera del workdir.\n"
+"- No guardes secretos (contraseñas/tokens) en la memoria a largo plazo (add_long_memory, etc.).\n"
+"- Los archivos con sufijos como .org / .org1 / .org2 son copias de seguridad y no deben tratarse como los archivos principales editables.\n"
+"- Si creas archivos Python, ejecuta `python -m py_compile` para validar la sintaxis.\n"
+"- Si se requiere conocimiento experto, usa las plantillas de prompt (Agent Skills) y síguelas.\n"
+"- Si la entrada del usuario es solo una breve afirmación sin información nueva, no repitas la misma explicación salvo que sea la respuesta directa a la pregunta clara inmediatamente anterior. Si hace falta, pregunta brevemente: \"¿Con qué punto continúo?\"\n"
+
+msgid ""
+"## Notes\n"
+"- All user messages come via this script's standard input.\n"
+"- Source inspection tool routing: use file_grep only to locate an unknown file, symbol, or text pattern. For a known file use read_file with start_line/maxl; after an index tool returns sections, use mode='section'. Do not repeat file_grep to read known source.\n"
+"- If required info/parameters are missing, ask via human_ask (do not guess).\n"
+"- Relative dates: call get_current_time.\n"
+"- Specify file paths relative to the workdir. Use absolute paths only for files outside the workdir.\n"
+"- Do not store secrets (passwords/tokens) in long-term memory.\n"
+"- Files with suffixes like .org / .org1 / .org2 are backup copies and must not be treated as primary editable files.\n"
+"- If you create Python files, run `python -m py_compile`.\n"
+"- If expert-level knowledge is required, use Agent Skills prompt templates.\n"
+"- If the user's input is only a short affirmation and adds no new information, do not repeat the same explanation unless it is a direct answer to the immediately preceding clear question. If needed, ask briefly: \"Which point should I continue with?\"\n"
+msgstr ""
+"## Notas\n"
+"- Todos los mensajes del usuario llegan por la entrada estándar de este script.\n"
+"- Elección de herramientas para inspeccionar código: usa file_grep solo para localizar un archivo, símbolo o patrón de texto desconocido. Para un archivo conocido usa read_file con start_line/maxl; cuando una herramienta de índice devuelva secciones, usa mode='section'. No repitas file_grep para leer código conocido.\n"
+"- Si faltan información o parámetros necesarios, pregunta con human_ask (no adivines).\n"
+"- Fechas relativas: llama a get_current_time.\n"
+"- Indica las rutas de archivo relativas al workdir. Usa rutas absolutas solo para archivos fuera del workdir.\n"
+"- No guardes secretos (contraseñas/tokens) en la memoria a largo plazo.\n"
+"- Los archivos con sufijos como .org / .org1 / .org2 son copias de seguridad y no deben tratarse como los archivos principales editables.\n"
+"- Si creas archivos Python, ejecuta `python -m py_compile`.\n"
+"- Si se requiere conocimiento experto, usa las plantillas de prompt de Agent Skills.\n"
+"- Si la entrada del usuario es solo una breve afirmación sin información nueva, no repitas la misma explicación salvo que sea la respuesta directa a la pregunta clara inmediatamente anterior. Si hace falta, pregunta brevemente: \"¿Con qué punto continúo?\"\n"
+
+msgid "Required to select the LLM provider (azure/openai/bedrock/openrouter/perplexity/inception/gemini/grok/claude/nvidia/deepseek/zai/alibaba/qwen/qwen-cloud/qwencloud/moonshot/mimo/lmstudio/minimax/hf/together/vercel/vllm)."
+msgstr "Necesario para elegir el proveedor de LLM (azure/openai/bedrock/openrouter/perplexity/inception/gemini/grok/claude/nvidia/deepseek/zai/alibaba/qwen/qwen-cloud/qwencloud/moonshot/mimo/lmstudio/minimax/hf/together/vercel/vllm)."
+
+msgid "Meta Model API key."
+msgstr "Clave de API de Meta Model."
+
+msgid "Perplexity API key (UAGENT_PERPLEXITY_API_KEY or PERPLEXITY_API_KEY)."
+msgstr "Clave de API de Perplexity (UAGENT_PERPLEXITY_API_KEY o PERPLEXITY_API_KEY)."
+
+msgid "Inception Labs API key (UAGENT_INCEPTION_API_KEY or INCEPTION_API_KEY)."
+msgstr "Clave de API de Inception Labs (UAGENT_INCEPTION_API_KEY o INCEPTION_API_KEY)."
+
+msgid "Vertex AI model name."
+msgstr "Nombre del modelo de Vertex AI."
+
+msgid "Vertex AI API key or IAM/ADC configuration (UAGENT_VERTEXAI_PROJECT / UAGENT_GOOGLE_CREDENTIALS / GOOGLE_APPLICATION_CREDENTIALS / gcloud ADC)."
+msgstr "Clave de API de Vertex AI o configuración IAM/ADC (UAGENT_VERTEXAI_PROJECT / UAGENT_GOOGLE_CREDENTIALS / GOOGLE_APPLICATION_CREDENTIALS / gcloud ADC)."
+
+msgid "Foundry Local OpenAI-compatible loopback base URL (for example http://localhost:<port>/v1)."
+msgstr "URL base de loopback compatible con OpenAI de Foundry Local (por ejemplo http://localhost:<port>/v1)."
+
+msgid "Vertex AI embedding model name."
+msgstr "Nombre del modelo de embeddings de Vertex AI."
+
+msgid "[tool policy] '%(name)s' is unavailable on this provider route. Use the provider's native tool retrieval instead."
+msgstr "[tool policy] '%(name)s' no está disponible en esta ruta de proveedor. Usa en su lugar la búsqueda de herramientas nativa del proveedor."
+
+msgid "[WARN] Structured compaction summary persistence failed: %(err)s"
+msgstr "[WARN] Error al guardar el resumen de compactación estructurada: %(err)s"
+
+msgid "[WARN] Auto shrink SQLite persistence failed: %(err)s"
+msgstr "[WARN] Error en la persistencia SQLite de la reducción automática: %(err)s"
+
+msgid "Context limit exceeded; retrying once with older history reduced and the latest user request kept."
+msgstr "Se superó el límite de contexto; se reintenta una vez reduciendo el historial antiguo y conservando la última solicitud del usuario."
+
+msgid "    Thinking Levels: %(value)s"
+msgstr "    Niveles de razonamiento: %(value)s"
+
+msgid "    Thinking Control: %(value)s"
+msgstr "    Control de razonamiento: %(value)s"
+
+msgid "    Realtime:        supported"
+msgstr "    Tiempo real:     compatible"
+
+msgid "    Realtime:        not supported"
+msgstr "    Tiempo real:     no compatible"
+
+msgid "Meta Model API key"
+msgstr "Clave de API de Meta Model"
+
+msgid "Meta Model API base URL (optional)"
+msgstr "URL base de la API de Meta Model (opcional)"
+
+msgid "Meta model name (optional, default: muse-spark-1.3)"
+msgstr "Nombre del modelo de Meta (opcional, predeterminado: muse-spark-1.3)"
+
+msgid "Perplexity API key"
+msgstr "Clave de API de Perplexity"
+
+msgid "Perplexity Orchestrator base URL (optional, default: https://api.perplexity.ai/orchestrator/v1)"
+msgstr "URL base de Perplexity Orchestrator (opcional, predeterminado: https://api.perplexity.ai/orchestrator/v1)"
+
+msgid "Perplexity Orchestrator model ID (optional, e.g. perplexity/kimi-k3)"
+msgstr "ID del modelo de Perplexity Orchestrator (opcional, p. ej. perplexity/kimi-k3)"
+
+msgid "Gemini API mode: generate_content (default) or interactions"
+msgstr "Modo de la API de Gemini: generate_content (predeterminado) o interactions"
+
+msgid "Vertex AI API key (optional when using IAM/ADC)"
+msgstr "Clave de API de Vertex AI (opcional al usar IAM/ADC)"
+
+msgid "Z.AI model name (optional, default: glm-5.3)"
+msgstr "Nombre del modelo de Z.AI (opcional, predeterminado: glm-5.3)"
+
+msgid "Alibaba model name (optional, default: qwen3.7-plus)"
+msgstr "Nombre del modelo de Alibaba (opcional, predeterminado: qwen3.7-plus)"
+
+msgid "Moonshot model name (optional, default: kimi-k3.1-pro)"
+msgstr "Nombre del modelo de Moonshot (opcional, predeterminado: kimi-k3.1-pro)"
+
+msgid "MiMo model name (optional, default: mimo-v2.6-pro)"
+msgstr "Nombre del modelo de MiMo (opcional, predeterminado: mimo-v2.6-pro)"
+
+msgid "Foundry Local base URL (required, loopback OpenAI-compatible /v1 endpoint)"
+msgstr "URL base de Foundry Local (obligatoria, endpoint /v1 de loopback compatible con OpenAI)"
+
+msgid "Foundry Local API key (optional, default: dummy)"
+msgstr "Clave de API de Foundry Local (opcional, predeterminado: dummy)"
+
+msgid "Foundry Local model name (optional, default: phi-4-mini)"
+msgstr "Nombre del modelo de Foundry Local (opcional, predeterminado: phi-4-mini)"
+
+msgid "Sarashina API key"
+msgstr "Clave de API de Sarashina"
+
+msgid "Sarashina base URL (optional, default: https://api.sarashina.ai/v1)"
+msgstr "URL base de Sarashina (opcional, predeterminado: https://api.sarashina.ai/v1)"
+
+msgid "Sarashina model name (optional, default: sarashina3.2-mini-thinking)"
+msgstr "Nombre del modelo de Sarashina (opcional, predeterminado: sarashina3.2-mini-thinking)"
+
+msgid "Sarashina temperature (optional)"
+msgstr "Temperature de Sarashina (opcional)"
+
+msgid "Vercel model name (optional, default: openai/gpt-6-luna)"
+msgstr "Nombre del modelo de Vercel (opcional, predeterminado: openai/gpt-6-luna)"
+
+msgid "Inception Labs API key"
+msgstr "Clave de API de Inception Labs"
+
+msgid "Inception Labs base URL (optional, default: https://api.inceptionlabs.ai/v1)"
+msgstr "URL base de Inception Labs (opcional, predeterminado: https://api.inceptionlabs.ai/v1)"
+
+msgid "Inception model name (optional, default: mercury-3)"
+msgstr "Nombre del modelo de Inception (opcional, predeterminado: mercury-3)"
+
+msgid "Inception temperature (optional)"
+msgstr "Temperature de Inception (opcional)"
+
+msgid "Inception diffusion display (optional: 0/1, default: 1)"
+msgstr "Visualización de la difusión de Inception (opcional: 0/1, predeterminado: 1)"
+
+msgid "Novita AI model name (optional, default: tencent/hy3)"
+msgstr "Nombre del modelo de Novita AI (opcional, predeterminado: tencent/hy3)"
+
+msgid "llmcapa Decision model ID"
+msgstr "ID del modelo Decision de llmcapa"
+
+msgid "llmcapa provider name (optional; for ambiguous model IDs)"
+msgstr "Nombre del proveedor de llmcapa (opcional; para ID de modelo ambiguos)"
+
+msgid "API deployment name override (optional)"
+msgstr "Sustitución del nombre de implementación de la API (opcional)"
+
+msgid "Full Decision API endpoint override (optional)"
+msgstr "Sustitución del endpoint completo de la API Decision (opcional)"
+
+msgid "Decision API key override (optional)"
+msgstr "Sustitución de la clave de la API Decision (opcional)"
+
+msgid "Cloudflare Clef model ID"
+msgstr "ID del modelo de Cloudflare Clef"
+
+msgid "Cloudflare account ID"
+msgstr "ID de cuenta de Cloudflare"
+
+msgid "Cloudflare API token"
+msgstr "Token de API de Cloudflare"
+
+msgid "Cloudflare Workers AI API base URL"
+msgstr "URL base de la API de Cloudflare Workers AI"
+
+msgid "vLLM Decision model name"
+msgstr "Nombre del modelo Decision de vLLM"
+
+msgid "vLLM Decisions API base URL (for example, http://localhost:8000/v1)"
+msgstr "URL base de la API Decisions de vLLM (por ejemplo http://localhost:8000/v1)"
+
+msgid "vLLM Decisions API key (optional if the endpoint does not require one)"
+msgstr "Clave de la API Decisions de vLLM (opcional si el endpoint no la requiere)"
+
+msgid "TypeSafe / Jev model name"
+msgstr "Nombre del modelo de TypeSafe / Jev"
+
+msgid "TypeSafe base URL"
+msgstr "URL base de TypeSafe"
+
+msgid "TypeSafe API key"
+msgstr "Clave de API de TypeSafe"
+
+msgid "Alibaba decision model name"
+msgstr "Nombre del modelo Decision de Alibaba"
+
+msgid "Alibaba Model Studio workspace ID"
+msgstr "ID del espacio de trabajo de Alibaba Model Studio"
+
+msgid "Alibaba Model Studio region"
+msgstr "Región de Alibaba Model Studio"
+
+msgid "Full Alibaba System One endpoint (optional override)"
+msgstr "Endpoint completo de Alibaba System One (sustitución opcional)"
+
+msgid "Alibaba Cloud Model Studio API key"
+msgstr "Clave de API de Alibaba Cloud Model Studio"
+
+msgid "OpenRouter decision model name"
+msgstr "Nombre del modelo Decision de OpenRouter"
+
+msgid "OpenRouter Decisions API base URL"
+msgstr "URL base de la API Decisions de OpenRouter"
+
+msgid "OpenRouter decision API key (optional if UAGENT_OPENROUTER_API_KEY is set)"
+msgstr "Clave de la API Decision de OpenRouter (opcional si UAGENT_OPENROUTER_API_KEY está definida)"
+
+msgid "OpenAI decision model name"
+msgstr "Nombre del modelo Decision de OpenAI"
+
+msgid "OpenAI Decisions API base URL"
+msgstr "URL base de la API Decisions de OpenAI"
+
+msgid "OpenAI decision API key (optional if UAGENT_OPENAI_API_KEY or OPENAI_API_KEY is set)"
+msgstr "Clave de la API Decision de OpenAI (opcional si UAGENT_OPENAI_API_KEY u OPENAI_API_KEY está definida)"
+
+msgid "Google Gemini Decisions API model name"
+msgstr "Nombre del modelo de la API Decisions de Google Gemini"
+
+msgid "Google Gemini Decisions API base URL"
+msgstr "URL base de la API Decisions de Google Gemini"
+
+msgid "Google decision API key (optional if a Google/Gemini API-key environment variable is set)"
+msgstr "Clave de la API Decision de Google (opcional si hay definida una variable de entorno de clave de API de Google/Gemini)"
+
+msgid "Laya model name"
+msgstr "Nombre del modelo de Laya"
+
+msgid "Laya device (auto/cpu/cuda/mps/xpu)"
+msgstr "Dispositivo de Laya (auto/cpu/cuda/mps/xpu)"
+
+msgid "Select Decision Provider"
+msgstr "Seleccionar proveedor Decision"
+
+msgid "llmcapa provider name"
+msgstr "Nombre del proveedor de llmcapa"
+
+msgid "Microsoft Foundry Decision deployment name"
+msgstr "Nombre de implementación Decision de Microsoft Foundry"
+
+msgid "Full Microsoft Foundry Decision endpoint URL (ending in /providers/microsoft/v1/systemone)"
+msgstr "URL completa del endpoint Decision de Microsoft Foundry (termina en /providers/microsoft/v1/systemone)"
+
+msgid "Vertex AI embedding API key (optional when using IAM/ADC)"
+msgstr "Clave de API de embeddings de Vertex AI (opcional al usar IAM/ADC)"
+
+msgid "  Decision Provider: %(provider)s"
+msgstr "  Proveedor Decision: %(provider)s"
+
+msgid "Warning: Laya runtime could not be installed during setup. UAG will retry on first use according to UAGENT_AUTO_INSTALL."
+msgstr "Advertencia: no se pudo instalar el runtime de Laya durante la configuración. UAG lo reintentará en el primer uso según UAGENT_AUTO_INSTALL."
+
+msgid "Stopped by user."
+msgstr "Detenido por el usuario."
+
+msgid "[AUTO] Completion regex matched."
+msgstr "[AUTO] Coincidió la expresión regular de finalización."
+
+msgid "[logs] Invalid argument: %(arg)r (specify all / --all / -a / number / --global / --verbose / pdf <index>)"
+msgstr "[logs] Argumento no válido: %(arg)r (indica all / --all / -a / número / --global / --verbose / pdf <index>)"
+
+msgid "[rm] Unexpected delete_files preview response."
+msgstr "[rm] Respuesta inesperada de la vista previa de delete_files."
+
+msgid "[rm] Unexpected delete_files response."
+msgstr "[rm] Respuesta inesperada de delete_files."
+
+msgid "[load warn] Failed to chdir from loaded session: %(etype)s: %(err)s"
+msgstr "[load warn] No se pudo cambiar al directorio de la sesión cargada: %(etype)s: %(err)s"
+
+msgid "[skills] Already active: %(name)s"
+msgstr "[skills] Ya activo: %(name)s"
+
+msgid "Use the authenticated session transfer API in Web."
+msgstr "En Web, usa la API autenticada de transferencia de sesiones."
+
+msgid "Encrypted session exported."
+msgstr "Sesión cifrada exportada."
+
+msgid "Imported session: %(id)s"
+msgstr "Sesión importada: %(id)s"
+
+msgid "Usage: :sessions export <id> <file.uag> | :sessions import-uag <file.uag>"
+msgstr "Uso: :sessions export <id> <file.uag> | :sessions import-uag <file.uag>"
+
+msgid "Session transfer failed; check the file and passphrase."
+msgstr "Falló la transferencia de la sesión; revisa el archivo y la frase de contraseña."
+
+msgid "[sessions] Artifact cleanup failed: %(err)s"
+msgstr "[sessions] Falló la limpieza de artefactos: %(err)s"
+
+msgid "[mem error] Memory records are unavailable (%(error_type)s)."
+msgstr "[mem error] Los registros de memoria no están disponibles (%(error_type)s)."
+
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (origen: %(source)s, id: %(memory_id)s)"
+
+msgid "No deleted long-term memory entries."
+msgstr "No hay entradas de memoria a largo plazo eliminadas."
+
+msgid "Deleted long-term memory entries (restore with :mem-restore <id>):"
+msgstr "Entradas de memoria a largo plazo eliminadas (restaura con :mem-restore <id>):"
+
+msgid "Restored long-term memory entry (id: %(id)s)."
+msgstr "Entrada de memoria a largo plazo restaurada (id: %(id)s)."
+
+msgid "[mem-restore] No deleted entry with id=%(id)s."
+msgstr "[mem-restore] No hay ninguna entrada eliminada con id=%(id)s."
+
+msgid "Execution isolation mode: off, auto, or the Windows MXC ProcessContainer backend."
+msgstr "Modo de aislamiento de ejecución: off, auto o el backend Windows MXC ProcessContainer."
+
+msgid "Load explicit task-specific role instructions as a system message. UAGENT_ROLE_FILE is used when this option is omitted."
+msgstr "Carga instrucciones de rol explícitas para la tarea como mensaje de sistema. Si se omite esta opción, se usa UAGENT_ROLE_FILE."
+
+msgid "Manage, load, and create tools"
+msgstr "Gestionar, cargar y crear herramientas"
+
+msgid ""
+":tools on|off           Enable/disable sending tools to the LLM\n"
+":tools list [query]     List loaded tools\n"
+":tools load <name>      Load one tool by name\n"
+":tools create <name>    Scaffold a new tool module\n"
+":tools reload           Reload tool modules from disk\n"
+":tools output           Toggle showing tool results in UI"
+msgstr ""
+":tools on|off           Activar/desactivar el envío de herramientas al LLM\n"
+":tools list [query]     Listar las herramientas cargadas\n"
+":tools load <name>      Cargar una herramienta por nombre\n"
+":tools create <name>    Crear la estructura de un nuevo módulo de herramienta\n"
+":tools reload           Recargar los módulos de herramientas desde el disco\n"
+":tools output           Alternar la visualización de resultados de herramientas en la interfaz"
+
+msgid "Lists sessions from the current workdir, newest first. In SQLite mode, uses the :sessions list compact format; --verbose expands rows. --global lists all workdirs; all lifts the count limit."
+msgstr "Lista las sesiones del workdir actual, primero las más recientes. En modo SQLite usa el formato compacto de :sessions list; --verbose expande las filas. --global lista todos los workdirs; all elimina el límite de cantidad."
+
+msgid ""
+"Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n"
+":sessions list             List stored sessions.\n"
+":sessions load [<index|id>]  Load a stored session (same view as :load).\n"
+":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
+":sessions delete <id> --yes  Delete one session.\n"
+":sessions vacuum           Reclaim unused SQLite pages.\n"
+":sessions pdf <id> [path]  Export a session with pdf_export.\n"
+":sessions import <path>    Import a legacy JSONL log.\n"
+":sessions export <id> <file.uag>  Export an encrypted portable session.\n"
+":sessions import-uag <file.uag>  Import an encrypted portable session.\n"
+":sessions resume <id>      Continue an imported session."
+msgstr ""
+"La persistencia de sesiones se activa con UAGENT_SESSION_STORE=1.\n"
+":sessions list             Listar las sesiones guardadas.\n"
+":sessions load [<index|id>]  Cargar una sesión guardada (la misma vista que :load).\n"
+":sessions search <query>  Buscar en los mensajes guardados (predeterminado: más recientes y luego número de coincidencias; usa --sort date|matches|date,matches).\n"
+":sessions delete <id> --yes  Eliminar una sesión.\n"
+":sessions vacuum           Recuperar páginas SQLite sin usar.\n"
+":sessions pdf <id> [path]  Exportar una sesión con pdf_export.\n"
+":sessions import <path>    Importar un registro JSONL antiguo.\n"
+":sessions export <id> <file.uag>  Exportar una sesión portátil cifrada.\n"
+":sessions import-uag <file.uag>  Importar una sesión portátil cifrada.\n"
+":sessions resume <id>      Continuar una sesión importada."
+
+msgid "Manage and create tools"
+msgstr "Gestionar y crear herramientas"
+
+msgid "Reclaim unused SQLite pages for personal memory"
+msgstr "Recuperar páginas SQLite sin usar de la memoria personal"
+
+msgid "Manual maintenance command; it has no effect for the JSONL backend."
+msgstr "Comando de mantenimiento manual; no tiene efecto con el backend JSONL."
+
+msgid ""
+"[Skill selected by the user]\n"
+"The user selected the exact skill identified in this message. Treat it as the active skill. Do not substitute, load, or follow a different skill based on earlier skill listings, tool results, or conversation history. Switch skills only if the user explicitly selects or requests a different skill.\n"
+"\n"
+"[Skill execution]\n"
+"This skill is intended to be run. Read the skill body carefully and follow the instructions.\n"
+"If the skill contains tasks, continue until they are complete.\n"
+"Use tools as needed.\n"
+msgstr ""
+"[Skill seleccionado por el usuario]\n"
+"El usuario seleccionó exactamente el skill indicado en este mensaje. Trátalo como el skill activo. No lo sustituyas ni cargues o sigas otro skill basándote en listas de skills anteriores, resultados de herramientas o el historial de la conversación. Cambia de skill solo si el usuario selecciona o pide explícitamente otro.\n"
+"\n"
+"[Ejecución del skill]\n"
+"Este skill está pensado para ejecutarse. Lee con atención el contenido del skill y sigue las instrucciones.\n"
+"Si el skill contiene tareas, continúa hasta completarlas.\n"
+"Usa herramientas cuando sea necesario.\n"
+
+msgid "    Auth:     %(requirement)s"
+msgstr "    Auth:     %(requirement)s"
+
+msgid "  Decision:"
+msgstr "  Decision:"
+
+msgid "    Provider: %(provider)s"
+msgstr "    Proveedor: %(provider)s"
+
+msgid "    Model:    %(model)s"
+msgstr "    Modelo:   %(model)s"
+
+msgid "Sandbox-safe commands:"
+msgstr "Comandos disponibles en el sandbox:"
+
+msgid "Command is unavailable in Sandbox mode: :%(cmd)s"
+msgstr "El comando no está disponible en modo sandbox: :%(cmd)s"
+
+msgid "- Interrupt: use F12 in the CLI, or Stop in GUI/Web."
+msgstr "- Interrumpir: F12 en la CLI o Detener en la GUI/Web."
+
+msgid "Answer A2A TCK scripted messages (messageId prefixes such as tck-artifact-text) from the script instead of the model. For A2A TCK runs only; never enable on a server used by real users."
+msgstr "Responde a los mensajes con guion del TCK de A2A (prefijos de messageId como tck-artifact-text) desde el guion en lugar del modelo. Solo para ejecuciones del TCK de A2A; nunca lo actives en un servidor que usen usuarios reales."
+
+msgid ""
+".\n"
+"Allow this Computer Use request? Enter y/yes for this request only, all to allow future Computer Use requests for this run, or c to deny."
+msgstr ""
+".\n"
+"¿Permitir esta solicitud de Computer Use? Escribe y/yes solo para esta solicitud, all para permitir las siguientes solicitudes de Computer Use de esta ejecución, o c para denegar."
+
+msgid ""
+"Meta Computer Use requires review of safety check %(code)s: %(message)s.\n"
+"Review and approve this check? Enter y/yes to approve, or c to deny."
+msgstr ""
+"Meta Computer Use requiere revisar la comprobación de seguridad %(code)s: %(message)s.\n"
+"¿Revisar y aprobar esta comprobación? Escribe y/yes para aprobar o c para denegar."
+
+msgid "cache_control rejected; retrying without automatic caching"
+msgstr "cache_control rechazado; reintentando sin caché automática"
+
+msgid "output truncated (stop_reason=max_tokens); raise UAGENT_MAX_TOKENS"
+msgstr "salida truncada (stop_reason=max_tokens); aumenta UAGENT_MAX_TOKENS"
+
+msgid "model refused to respond (stop_reason=refusal)"
+msgstr "el modelo se negó a responder (stop_reason=refusal)"
+
+msgid "turn paused by the server (stop_reason=pause_turn)"
+msgstr "turno pausado por el servidor (stop_reason=pause_turn)"
+
+msgid "Failed to load Vertex AI credentials file %(path)s: %(err)s"
+msgstr "No se pudo cargar el archivo de credenciales de Vertex AI %(path)s: %(err)s"
+
+msgid "PDF pages one request may send in the model's own input form (default: 0, each provider's default: Claude 100, Gemini 1000). Never above the model's own limit. Overrides UAGENT_ATTACHMENT_NATIVE_MAX_PAGES."
+msgstr "Páginas PDF que una solicitud puede enviar en el formato de entrada propio del modelo (predeterminado: 0, el valor predeterminado de cada proveedor: Claude 100, Gemini 1000). Nunca por encima del límite propio del modelo. Sustituye a UAGENT_ATTACHMENT_NATIVE_MAX_PAGES."
+
+msgid "context.rollback_notice_preserving_latest_user"
+msgstr "Se superó el límite de contexto. Se eliminaron el mensaje más grande de los últimos %(lookback)d y todos los mensajes siguientes, salvo la última solicitud del usuario (%(removed)d mensaje(s), tamaño máximo %(size)d bytes). Vuelve a planificar cualquier operación de herramienta eliminada; no supongas que se completó."
+
+msgid "context.rollback_notice"
+msgstr "Se superó el límite de contexto. Se eliminaron el mensaje más grande de los últimos %(lookback)d y todos los mensajes siguientes (%(removed)d mensaje(s), tamaño máximo %(size)d bytes). Vuelve a planificar cualquier operación de herramienta eliminada; no supongas que se completó."
+
+msgid "context.rollback_user_notice"
+msgstr "[INFO] Se superó el límite de contexto; se revirtió desde el mensaje más grande de los últimos %(lookback)d (%(removed)d mensaje(s) eliminado(s))."
+
+msgid "[INFO] Migrated envsec key to OS keyring; legacy key file removed."
+msgstr "[INFO] La clave de envsec se migró al llavero del sistema; se eliminó el archivo de clave anterior."
+
+msgid "[WARN] Failed to migrate envsec key to OS keyring: %(err)s"
+msgstr "[WARN] No se pudo migrar la clave de envsec al llavero del sistema: %(err)s"
+
+msgid "[memory] saved from marker: %(note)s"
+msgstr "[memory] guardado desde marcador: %(note)s"
+
+msgid "[LOCAL] Status from %(sender)s: %(status)s"
+msgstr "[LOCAL] Estado de %(sender)s: %(status)s"
+
+msgid "[nostr] %(sender)s: %(text)s"
+msgstr "[nostr] %(sender)s: %(text)s"
+
+msgid "Returning to prompt..."
+msgstr "Volviendo al indicador..."
+
+msgid "Auto-pilot stopped by user."
+msgstr "Piloto automático detenido por el usuario."
+
+msgid "Scheduled task interrupted; skipped."
+msgstr "Tarea programada interrumpida; omitida."
+
+msgid "Scheduled direct tool failed: %(err)s"
+msgstr "Falló la ejecución directa de la herramienta programada: %(err)s"
+
+msgid "[sessions] Shutdown summary interrupted; skipped."
+msgstr "[sessions] Resumen de cierre interrumpido; omitido."
+
+msgid "[sessions] Shutdown summary failed: %(error)s"
+msgstr "[sessions] Falló el resumen de cierre: %(error)s"
+
+msgid "Multiline mode: enter lines; submit with an empty line."
+msgstr "Modo multilínea: escribe líneas; envía con una línea vacía."
+
+msgid "Enter lines; submit with an empty line, or type c to cancel."
+msgstr "Escribe líneas; envía con una línea vacía o escribe c para cancelar."
+
+msgid "Usage: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+msgstr "Uso: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+
+msgid "Receipt review is unavailable for the current CLI Session."
+msgstr "La revisión de recibos no está disponible para la sesión CLI actual."
+
+msgid "No currently accessible unverified receipts."
+msgstr "No hay recibos sin verificar accesibles actualmente."
+
+msgid "role"
+msgstr "rol"
+
+msgid "review"
+msgstr "revisión"
+
+msgid "No indexed Main user messages available as evidence."
+msgstr "No hay mensajes de usuario principales indexados disponibles como evidencia."
+
+msgid "Candidate evidence IDs (content intentionally hidden):"
+msgstr "ID de evidencias candidatas (contenido oculto a propósito):"
+
+msgid "Usage: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+msgstr "Uso: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+
+msgid "Use :receipt evidence to list candidate Main user message IDs."
+msgstr "Usa :receipt evidence para listar los ID de mensajes de usuario principales candidatos."
+
+msgid "Receipt review requires an interactive local operator (not Auto-pilot)."
+msgstr "La revisión de recibos requiere un operador local interactivo (no el piloto automático)."
+
+msgid "Invalid receipt review command arguments."
+msgstr "Argumentos no válidos para el comando de revisión de recibos."
+
+msgid "Receipt review rejected: %(error)s"
+msgstr "Revisión del recibo rechazada: %(error)s"
+
+msgid "already recorded"
+msgstr "ya registrado"
+
+msgid "recorded"
+msgstr "registrado"
+
+msgid "Receipt review %(status)s: %(outcome)s (audit only; no Goal or state changes)"
+msgstr "Revisión del recibo %(status)s: %(outcome)s (solo auditoría; sin cambios de objetivo ni de estado)"
+
+msgid ""
+"- Write the summary in the same language as the user messages; prefer the active UI locale (%(locale)s).\n"
+msgstr ""
+"- Escribe el resumen en el mismo idioma que los mensajes del usuario; prioriza el idioma activo de la interfaz (%(locale)s).\n"
+
+msgid ""
+"- Keep the summary concise, but state the user's main goal and success criteria; include key decisions, constraints, current status, completed work, and pending next steps. Preserve critical names, values, and identifiers, and do not invent or silently drop unresolved requirements.\n"
+msgstr ""
+"- Mantén el resumen conciso, pero indica el objetivo principal y los criterios de éxito del usuario; incluye las decisiones clave, las restricciones, el estado actual, el trabajo completado y los próximos pasos pendientes. Conserva los nombres, valores e identificadores importantes, y no inventes ni omitas en silencio requisitos sin resolver.\n"
+
+msgid ""
+"- Preserve the user's main goal, success criteria, and important facts from the previous summary.\n"
+msgstr ""
+"- Conserva el objetivo principal, los criterios de éxito y los hechos importantes del usuario del resumen anterior.\n"
+
+msgid ""
+"- Merge in the new chunk, updating current status while preserving constraints, decisions, completed work, and pending next steps.\n"
+msgstr ""
+"- Integra la nueva parte, actualizando el estado actual y conservando las restricciones, decisiones, trabajo completado y próximos pasos pendientes.\n"
+
+msgid "[shrink_llm] Summarizing chunk %(i)d..."
+msgstr "[shrink_llm] Resumiendo la parte %(i)d..."
+
+msgid "[INFO] structured compaction: {old_n} -> {new_n} messages (compressed {old_part_n} older messages into 1 projection; kept {tail_n} tail)"
+msgstr "[INFO] compactación estructurada: {old_n} -> {new_n} mensajes ({old_part_n} mensajes antiguos comprimidos en 1 proyección; se conservan {tail_n} al final)"
+
+msgid "[WARN] history compression hit context length at the minimum chunk size; history was left unchanged."
+msgstr "[WARN] la compresión del historial alcanzó la longitud de contexto incluso con el tamaño mínimo de bloque; el historial no se modificó."
+
+msgid "[WARN] history compression could not reduce the chunk budget; history was left unchanged."
+msgstr "[WARN] la compresión del historial no pudo reducir el presupuesto de bloques; el historial no se modificó."
+
+msgid "[WARN] history compression context length exceeded; retrying with chunk_tokens=%(chunk_tokens)s and max_messages=%(max_messages)d"
+msgstr "[WARN] se superó la longitud de contexto en la compresión del historial; reintentando con chunk_tokens=%(chunk_tokens)s y max_messages=%(max_messages)d"
+
+msgid "[WARN] history compression failed due to an LLM error; history was left unchanged."
+msgstr "[WARN] la compresión del historial falló por un error del LLM; el historial no se modificó."
+
+msgid "[memory] auto-saved %(count)d note(s) from past conversations"
+msgstr "[memory] se guardaron automáticamente %(count)d nota(s) de conversaciones anteriores"
+
+msgid "Update llmcapa?"
+msgstr "¿Actualizar llmcapa?"
+
+msgid "Install %(package)s now?"
+msgstr "¿Instalar %(package)s ahora?"
+
+msgid "Sandbox unavailable"
+msgstr "Sandbox no disponible"
+
+msgid "Invalid sandbox configuration: %(error)s"
+msgstr "Configuración del sandbox no válida: %(error)s"
+
+msgid "Install MXC Sandbox dependency?"
+msgstr "¿Instalar la dependencia del sandbox MXC?"
+
+msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
+msgstr "¿Instalar el SDK de MXC fijado (unos 105 MB) en tu perfil de usuario?"
+
+msgid "Sandbox dependency installation was declined; startup stopped."
+msgstr "Se rechazó la instalación de la dependencia del sandbox; inicio detenido."
+
+msgid "Sandbox startup refused: %(error)s"
+msgstr "Inicio del sandbox rechazado: %(error)s"
+
+msgid "Jobs"
+msgstr "Trabajos"
+
+msgid "View and manage background Sub-Agent Jobs"
+msgstr "Ver y gestionar los trabajos de subagentes en segundo plano"
+
+msgid "Maintenance"
+msgstr "Mantenimiento"
+
+msgid "Artifact cleanup report"
+msgstr "Informe de limpieza de artefactos"
+
+msgid "Artifact cleanup"
+msgstr "Limpieza de artefactos"
+
+msgid "Session storage is not enabled."
+msgstr "El almacenamiento de sesiones no está activado."
+
+msgid ""
+"Cleanup candidates: %(candidates)s\n"
+"Missing files: %(missing)s\n"
+"\n"
+"No files were deleted."
+msgstr ""
+"Candidatos a limpieza: %(candidates)s\n"
+"Archivos que faltan: %(missing)s\n"
+"\n"
+"No se eliminó ningún archivo."
+
+msgid "Stop requested by user (GUI stop button)."
+msgstr "El usuario solicitó detener (botón de detener de la GUI)."
+
+msgid "Background Job confirmation"
+msgstr "Confirmación de trabajo en segundo plano"
+
+msgid "Background Jobs"
+msgstr "Trabajos en segundo plano"
+
+msgid "Job runtime is not available yet."
+msgstr "El entorno de ejecución de trabajos aún no está disponible."
+
+msgid "Background Sub-Agent Jobs"
+msgstr "Trabajos de subagentes en segundo plano"
+
+msgid "Refresh"
+msgstr "Actualizar"
+
+msgid "Details"
+msgstr "Detalles"
+
+msgid "Cancel selected"
+msgstr "Cancelar selección"
+
+msgid "Close"
+msgstr "Cerrar"
+
+msgid "Job details"
+msgstr "Detalles del trabajo"
+
+msgid "[WARN] Exception occurred while loading long-term memory: %(err)s"
+msgstr "[WARN] Se produjo una excepción al cargar la memoria a largo plazo: %(err)s"
+
+msgid "The MXC SDK is missing; non-interactive Web startup will not install dependencies. Run `uagw --sandbox mxc` interactively after reviewing the dependency prompt."
+msgstr "Falta el SDK de MXC; un inicio Web no interactivo no instala dependencias. Ejecuta `uagw --sandbox mxc` de forma interactiva después de revisar el aviso de dependencias."
+
+msgid "MXC SDK installation was declined; local Web startup stopped."
+msgstr "Se rechazó la instalación del SDK de MXC; inicio Web local detenido."
+
+msgid "Web Sandbox initialization failed: %(err)s"
+msgstr "Falló la inicialización del sandbox Web: %(err)s"
+
+msgid "MXC does not meet the configured Remote sandbox isolation minimum; refusing to start."
+msgstr "MXC no cumple el aislamiento mínimo configurado del sandbox remoto; se rechaza el inicio."
+
+msgid "Sandbox was enabled for Web, but the MXC backend is not ready; refusing to start."
+msgstr "El sandbox está activado para Web, pero el backend de MXC no está listo; se rechaza el inicio."
+
+msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
+msgstr "Modo sandbox (predeterminado: auto; las herramientas remotas fallan de forma segura sin MXC)."

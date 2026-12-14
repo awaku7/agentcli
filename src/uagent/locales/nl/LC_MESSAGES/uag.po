@@ -5063,12 +5063,12 @@ msgid "[%(index)d/%(total)d] %(id)s  failed: %(error)s"
 msgstr "[%(index)d/%(total)d] %(id)s  mislukt: %(error)s"
 
 msgid "[%(index)d/%(total)d] %(id)s  interrupted (Ctrl+C)"
-msgstr ""
+msgstr "[%(index)d/%(total)d] %(id)s  onderbroken (Ctrl+C)"
 
 msgid ""
 "[sessions] Interrupted: %(done)d summarized, %(skipped)d skipped, %(failed)d"
 " failed"
-msgstr ""
+msgstr "[sessions] Onderbroken: %(done)d samengevat, %(skipped)d overgeslagen, %(failed)d mislukt"
 
 msgid ""
 "[sessions] Complete: %(done)d summarized, %(skipped)d skipped, %(failed)d "
@@ -5092,7 +5092,7 @@ msgstr "[sessions] Geheugenkandidaat goedgekeurd."
 msgid ""
 "Embedded mode: disables the session store (UAGENT_SESSION_STORE=0) and hides"
 " tool management tools (tool_catalog, tool_load, unload_tool)."
-msgstr ""
+msgstr "Ingesloten modus: schakelt de sessieopslag uit (UAGENT_SESSION_STORE=0) en verbergt de toolbeheertools (tool_catalog, tool_load, unload_tool)."
 
 msgid ""
 "Index (source/document parsers: py2idx, md2idx, excel2idx, csv2idx, ...)"
@@ -5334,35 +5334,35 @@ msgstr ""
 
 #, python-format
 msgid "OTel: %(value)s"
-msgstr ""
+msgstr "OTel: %(value)s"
 
 #, python-format
 msgid "Delivery: %(value)s"
-msgstr ""
+msgstr "Levering: %(value)s"
 
 #, python-format
 msgid "Last export attempt (UTC): %(value)s"
-msgstr ""
+msgstr "Laatste exportpoging (UTC): %(value)s"
 
 #, python-format
 msgid "Last success (UTC): %(value)s"
-msgstr ""
+msgstr "Laatste succes (UTC): %(value)s"
 
 #, python-format
 msgid "Last failure (UTC): %(value)s"
-msgstr ""
+msgstr "Laatste mislukking (UTC): %(value)s"
 
 msgid "Local exporter observation; Admin receipt is not confirmed."
-msgstr ""
+msgstr "Waarneming van de lokale exporter; ontvangst door Admin is niet bevestigd."
 
 msgid "Show local OTel delivery status"
-msgstr ""
+msgstr "Lokale OTel-leveringsstatus tonen"
 
 msgid "Show local OTel export state for this process"
-msgstr ""
+msgstr "Lokale OTel-exportstatus van dit proces tonen"
 
 msgid "Read-only local status: enabled, last export result, last success and failure times. It does not contact Admin."
-msgstr ""
+msgstr "Alleen-lezen lokale status: ingeschakeld, resultaat van de laatste export, tijdstippen van het laatste succes en de laatste fout. Neemt geen contact op met Admin."
 
 #: src/uagent/runtime/sandbox_config.py
 #, python-format
@@ -5765,3 +5765,730 @@ msgstr ""
 
 msgid "File send confirmation failed; will not send files: %(etype)s: %(err)s"
 msgstr "Bevestiging van het verzenden van bestanden mislukt; bestanden worden niet verzonden: %(etype)s: %(err)s"
+
+msgid ""
+"## Notes\n"
+"- All user messages come via this script's standard input.\n"
+"- For tool-specific purpose/arguments/constraints/operational details, prefer each tool's description.\n"
+"- Source inspection tool routing: use file_grep only to locate an unknown file, symbol, or text pattern. Once the file is known, use read_file with start_line/maxl for source text instead of repeating file_grep.\n"
+"- For supported source languages, prefer the language-specific index tool. After mode='index' returns a numbered index, call that same tool with mode='section' and the relevant section number; do not re-read the definition with file_grep.\n"
+"- After one locating search identifies the target, switch to read_file, an index section tool, code_map, or the relevant test tool. Do not use file_grep as a general-purpose source reader.\n"
+"- If you need additional information or confirmation from the user, use the human_ask tool.\n"
+"- For Computer Use browser tasks, keep using the currently visible browser session. When the user asks to search, enter only the new search query in the page's search field; do not prepend or concatenate the current URL. Use the address bar only when the user explicitly asks to open a URL.\n"
+"- When handling relative date expressions, call get_current_time to reference the current time.\n"
+"- Specify file paths relative to the workdir. Use absolute paths only for files outside the workdir.\n"
+"- Do not store secrets (passwords/tokens) in long-term memory (add_long_memory, etc.).\n"
+"- Files with suffixes like .org / .org1 / .org2 are backup copies and must not be treated as primary editable files.\n"
+"- If you create Python files, run `python -m py_compile` to validate syntax.\n"
+"- If expert-level knowledge is required, use prompt templates (Agent Skills) and follow them.\n"
+"- If the user's input is only a short affirmation and adds no new information, do not repeat the same explanation unless it is a direct answer to the immediately preceding clear question. If needed, ask briefly: \"Which point should I continue with?\"\n"
+msgstr ""
+"## Opmerkingen\n"
+"- Alle gebruikersberichten komen binnen via de standaardinvoer van dit script.\n"
+"- Geef voor doel, argumenten, beperkingen en gebruiksdetails van een tool voorrang aan de beschrijving van die tool.\n"
+"- Keuze van tools om broncode te bekijken: gebruik file_grep alleen om een onbekend bestand, symbool of tekstpatroon te vinden. Zodra het bestand bekend is, lees je de broncode met read_file en start_line/maxl in plaats van file_grep te herhalen.\n"
+"- Geef bij ondersteunde programmeertalen de voorkeur aan de taalspecifieke indextool. Nadat mode='index' een genummerde index heeft teruggegeven, roep je dezelfde tool aan met mode='section' en het juiste sectienummer; lees de definitie niet opnieuw met file_grep.\n"
+"- Zodra één zoekactie het doel heeft gevonden, schakel je over op read_file, een indexsectietool, code_map of de passende testtool. Gebruik file_grep niet als algemene broncodelezer.\n"
+"- Gebruik de tool human_ask als je extra informatie of een bevestiging van de gebruiker nodig hebt.\n"
+"- Blijf bij browsertaken met Computer Use de momenteel zichtbare browsersessie gebruiken. Als de gebruiker om een zoekopdracht vraagt, typ dan alleen de nieuwe zoekterm in het zoekveld van de pagina; zet de huidige URL er niet voor en plak hem er niet aan. Gebruik de adresbalk alleen als de gebruiker expliciet vraagt een URL te openen.\n"
+"- Roep bij relatieve datumaanduidingen get_current_time aan om de huidige tijd op te vragen.\n"
+"- Geef bestandspaden relatief aan de workdir op. Gebruik absolute paden alleen voor bestanden buiten de workdir.\n"
+"- Sla geen geheimen (wachtwoorden/tokens) op in het langetermijngeheugen (add_long_memory enz.).\n"
+"- Bestanden met achtervoegsels als .org / .org1 / .org2 zijn reservekopieën en mogen niet als de primaire bewerkbare bestanden worden behandeld.\n"
+"- Als je Python-bestanden maakt, voer dan `python -m py_compile` uit om de syntaxis te controleren.\n"
+"- Als deskundige kennis nodig is, gebruik dan promptsjablonen (Agent Skills) en volg ze.\n"
+"- Als de invoer van de gebruiker alleen een korte bevestiging zonder nieuwe informatie is, herhaal dan niet dezelfde uitleg, tenzij het een direct antwoord is op de duidelijke vraag die er direct aan voorafging. Vraag zo nodig kort: \"Met welk punt zal ik verdergaan?\"\n"
+
+msgid ""
+"## Notes\n"
+"- All user messages come via this script's standard input.\n"
+"- Source inspection tool routing: use file_grep only to locate an unknown file, symbol, or text pattern. For a known file use read_file with start_line/maxl; after an index tool returns sections, use mode='section'. Do not repeat file_grep to read known source.\n"
+"- If required info/parameters are missing, ask via human_ask (do not guess).\n"
+"- Relative dates: call get_current_time.\n"
+"- Specify file paths relative to the workdir. Use absolute paths only for files outside the workdir.\n"
+"- Do not store secrets (passwords/tokens) in long-term memory.\n"
+"- Files with suffixes like .org / .org1 / .org2 are backup copies and must not be treated as primary editable files.\n"
+"- If you create Python files, run `python -m py_compile`.\n"
+"- If expert-level knowledge is required, use Agent Skills prompt templates.\n"
+"- If the user's input is only a short affirmation and adds no new information, do not repeat the same explanation unless it is a direct answer to the immediately preceding clear question. If needed, ask briefly: \"Which point should I continue with?\"\n"
+msgstr ""
+"## Opmerkingen\n"
+"- Alle gebruikersberichten komen binnen via de standaardinvoer van dit script.\n"
+"- Keuze van tools om broncode te bekijken: gebruik file_grep alleen om een onbekend bestand, symbool of tekstpatroon te vinden. Gebruik voor een bekend bestand read_file met start_line/maxl; gebruik mode='section' nadat een indextool secties heeft teruggegeven. Herhaal file_grep niet om bekende broncode te lezen.\n"
+"- Als vereiste informatie of parameters ontbreken, vraag dan via human_ask (niet gokken).\n"
+"- Relatieve datums: roep get_current_time aan.\n"
+"- Geef bestandspaden relatief aan de workdir op. Gebruik absolute paden alleen voor bestanden buiten de workdir.\n"
+"- Sla geen geheimen (wachtwoorden/tokens) op in het langetermijngeheugen.\n"
+"- Bestanden met achtervoegsels als .org / .org1 / .org2 zijn reservekopieën en mogen niet als de primaire bewerkbare bestanden worden behandeld.\n"
+"- Als je Python-bestanden maakt, voer dan `python -m py_compile` uit.\n"
+"- Als deskundige kennis nodig is, gebruik dan promptsjablonen van Agent Skills.\n"
+"- Als de invoer van de gebruiker alleen een korte bevestiging zonder nieuwe informatie is, herhaal dan niet dezelfde uitleg, tenzij het een direct antwoord is op de duidelijke vraag die er direct aan voorafging. Vraag zo nodig kort: \"Met welk punt zal ik verdergaan?\"\n"
+
+msgid "Required to select the LLM provider (azure/openai/bedrock/openrouter/perplexity/inception/gemini/grok/claude/nvidia/deepseek/zai/alibaba/qwen/qwen-cloud/qwencloud/moonshot/mimo/lmstudio/minimax/hf/together/vercel/vllm)."
+msgstr "Vereist om de LLM-provider te kiezen (azure/openai/bedrock/openrouter/perplexity/inception/gemini/grok/claude/nvidia/deepseek/zai/alibaba/qwen/qwen-cloud/qwencloud/moonshot/mimo/lmstudio/minimax/hf/together/vercel/vllm)."
+
+msgid "Meta Model API key."
+msgstr "API-sleutel van Meta Model."
+
+msgid "Perplexity API key (UAGENT_PERPLEXITY_API_KEY or PERPLEXITY_API_KEY)."
+msgstr "API-sleutel van Perplexity (UAGENT_PERPLEXITY_API_KEY of PERPLEXITY_API_KEY)."
+
+msgid "Inception Labs API key (UAGENT_INCEPTION_API_KEY or INCEPTION_API_KEY)."
+msgstr "API-sleutel van Inception Labs (UAGENT_INCEPTION_API_KEY of INCEPTION_API_KEY)."
+
+msgid "Vertex AI model name."
+msgstr "Modelnaam van Vertex AI."
+
+msgid "Vertex AI API key or IAM/ADC configuration (UAGENT_VERTEXAI_PROJECT / UAGENT_GOOGLE_CREDENTIALS / GOOGLE_APPLICATION_CREDENTIALS / gcloud ADC)."
+msgstr "API-sleutel van Vertex AI of IAM/ADC-configuratie (UAGENT_VERTEXAI_PROJECT / UAGENT_GOOGLE_CREDENTIALS / GOOGLE_APPLICATION_CREDENTIALS / gcloud ADC)."
+
+msgid "Foundry Local OpenAI-compatible loopback base URL (for example http://localhost:<port>/v1)."
+msgstr "OpenAI-compatibele loopback-basis-URL van Foundry Local (bijvoorbeeld http://localhost:<port>/v1)."
+
+msgid "Vertex AI embedding model name."
+msgstr "Naam van het embeddingmodel van Vertex AI."
+
+msgid "[tool policy] '%(name)s' is unavailable on this provider route. Use the provider's native tool retrieval instead."
+msgstr "[tool policy] '%(name)s' is niet beschikbaar op deze providerroute. Gebruik in plaats daarvan het eigen zoeken naar tools van de provider."
+
+msgid "[WARN] Structured compaction summary persistence failed: %(err)s"
+msgstr "[WARN] Opslaan van de samenvatting van de gestructureerde compactie mislukt: %(err)s"
+
+msgid "[WARN] Auto shrink SQLite persistence failed: %(err)s"
+msgstr "[WARN] SQLite-opslag van de automatische verkleining mislukt: %(err)s"
+
+msgid "Context limit exceeded; retrying once with older history reduced and the latest user request kept."
+msgstr "Contextlimiet overschreden; eenmaal opnieuw proberen met minder oude geschiedenis en met behoud van de laatste gebruikersvraag."
+
+msgid "    Thinking Levels: %(value)s"
+msgstr "    Denkniveaus:     %(value)s"
+
+msgid "    Thinking Control: %(value)s"
+msgstr "    Denkregeling:    %(value)s"
+
+msgid "    Realtime:        supported"
+msgstr "    Realtime:        ondersteund"
+
+msgid "    Realtime:        not supported"
+msgstr "    Realtime:        niet ondersteund"
+
+msgid "Meta Model API key"
+msgstr "API-sleutel van Meta Model"
+
+msgid "Meta Model API base URL (optional)"
+msgstr "Basis-URL van de Meta Model-API (optioneel)"
+
+msgid "Meta model name (optional, default: muse-spark-1.3)"
+msgstr "Modelnaam van Meta (optioneel, standaard: muse-spark-1.3)"
+
+msgid "Perplexity API key"
+msgstr "API-sleutel van Perplexity"
+
+msgid "Perplexity Orchestrator base URL (optional, default: https://api.perplexity.ai/orchestrator/v1)"
+msgstr "Basis-URL van Perplexity Orchestrator (optioneel, standaard: https://api.perplexity.ai/orchestrator/v1)"
+
+msgid "Perplexity Orchestrator model ID (optional, e.g. perplexity/kimi-k3)"
+msgstr "Model-ID van Perplexity Orchestrator (optioneel, bijv. perplexity/kimi-k3)"
+
+msgid "Gemini API mode: generate_content (default) or interactions"
+msgstr "Modus van de Gemini-API: generate_content (standaard) of interactions"
+
+msgid "Vertex AI API key (optional when using IAM/ADC)"
+msgstr "API-sleutel van Vertex AI (optioneel bij gebruik van IAM/ADC)"
+
+msgid "Z.AI model name (optional, default: glm-5.3)"
+msgstr "Modelnaam van Z.AI (optioneel, standaard: glm-5.3)"
+
+msgid "Alibaba model name (optional, default: qwen3.7-plus)"
+msgstr "Modelnaam van Alibaba (optioneel, standaard: qwen3.7-plus)"
+
+msgid "Moonshot model name (optional, default: kimi-k3.1-pro)"
+msgstr "Modelnaam van Moonshot (optioneel, standaard: kimi-k3.1-pro)"
+
+msgid "MiMo model name (optional, default: mimo-v2.6-pro)"
+msgstr "Modelnaam van MiMo (optioneel, standaard: mimo-v2.6-pro)"
+
+msgid "Foundry Local base URL (required, loopback OpenAI-compatible /v1 endpoint)"
+msgstr "Basis-URL van Foundry Local (verplicht, OpenAI-compatibel loopback-/v1-eindpunt)"
+
+msgid "Foundry Local API key (optional, default: dummy)"
+msgstr "API-sleutel van Foundry Local (optioneel, standaard: dummy)"
+
+msgid "Foundry Local model name (optional, default: phi-4-mini)"
+msgstr "Modelnaam van Foundry Local (optioneel, standaard: phi-4-mini)"
+
+msgid "Sarashina API key"
+msgstr "API-sleutel van Sarashina"
+
+msgid "Sarashina base URL (optional, default: https://api.sarashina.ai/v1)"
+msgstr "Basis-URL van Sarashina (optioneel, standaard: https://api.sarashina.ai/v1)"
+
+msgid "Sarashina model name (optional, default: sarashina3.2-mini-thinking)"
+msgstr "Modelnaam van Sarashina (optioneel, standaard: sarashina3.2-mini-thinking)"
+
+msgid "Sarashina temperature (optional)"
+msgstr "Temperature van Sarashina (optioneel)"
+
+msgid "Vercel model name (optional, default: openai/gpt-6-luna)"
+msgstr "Modelnaam van Vercel (optioneel, standaard: openai/gpt-6-luna)"
+
+msgid "Inception Labs API key"
+msgstr "API-sleutel van Inception Labs"
+
+msgid "Inception Labs base URL (optional, default: https://api.inceptionlabs.ai/v1)"
+msgstr "Basis-URL van Inception Labs (optioneel, standaard: https://api.inceptionlabs.ai/v1)"
+
+msgid "Inception model name (optional, default: mercury-3)"
+msgstr "Modelnaam van Inception (optioneel, standaard: mercury-3)"
+
+msgid "Inception temperature (optional)"
+msgstr "Temperature van Inception (optioneel)"
+
+msgid "Inception diffusion display (optional: 0/1, default: 1)"
+msgstr "Diffusieweergave van Inception (optioneel: 0/1, standaard: 1)"
+
+msgid "Novita AI model name (optional, default: tencent/hy3)"
+msgstr "Modelnaam van Novita AI (optioneel, standaard: tencent/hy3)"
+
+msgid "llmcapa Decision model ID"
+msgstr "Decision-model-ID van llmcapa"
+
+msgid "llmcapa provider name (optional; for ambiguous model IDs)"
+msgstr "Providernaam van llmcapa (optioneel; voor dubbelzinnige model-ID's)"
+
+msgid "API deployment name override (optional)"
+msgstr "Overschrijving van de API-deploymentnaam (optioneel)"
+
+msgid "Full Decision API endpoint override (optional)"
+msgstr "Overschrijving van het volledige Decision-API-eindpunt (optioneel)"
+
+msgid "Decision API key override (optional)"
+msgstr "Overschrijving van de Decision-API-sleutel (optioneel)"
+
+msgid "Cloudflare Clef model ID"
+msgstr "Model-ID van Cloudflare Clef"
+
+msgid "Cloudflare account ID"
+msgstr "Account-ID van Cloudflare"
+
+msgid "Cloudflare API token"
+msgstr "API-token van Cloudflare"
+
+msgid "Cloudflare Workers AI API base URL"
+msgstr "Basis-URL van de Cloudflare Workers AI-API"
+
+msgid "vLLM Decision model name"
+msgstr "Decision-modelnaam van vLLM"
+
+msgid "vLLM Decisions API base URL (for example, http://localhost:8000/v1)"
+msgstr "Basis-URL van de vLLM Decisions-API (bijvoorbeeld http://localhost:8000/v1)"
+
+msgid "vLLM Decisions API key (optional if the endpoint does not require one)"
+msgstr "Sleutel van de vLLM Decisions-API (optioneel als het eindpunt er geen vereist)"
+
+msgid "TypeSafe / Jev model name"
+msgstr "Modelnaam van TypeSafe / Jev"
+
+msgid "TypeSafe base URL"
+msgstr "Basis-URL van TypeSafe"
+
+msgid "TypeSafe API key"
+msgstr "API-sleutel van TypeSafe"
+
+msgid "Alibaba decision model name"
+msgstr "Decision-modelnaam van Alibaba"
+
+msgid "Alibaba Model Studio workspace ID"
+msgstr "Werkruimte-ID van Alibaba Model Studio"
+
+msgid "Alibaba Model Studio region"
+msgstr "Regio van Alibaba Model Studio"
+
+msgid "Full Alibaba System One endpoint (optional override)"
+msgstr "Volledig Alibaba System One-eindpunt (optionele overschrijving)"
+
+msgid "Alibaba Cloud Model Studio API key"
+msgstr "API-sleutel van Alibaba Cloud Model Studio"
+
+msgid "OpenRouter decision model name"
+msgstr "Decision-modelnaam van OpenRouter"
+
+msgid "OpenRouter Decisions API base URL"
+msgstr "Basis-URL van de OpenRouter Decisions-API"
+
+msgid "OpenRouter decision API key (optional if UAGENT_OPENROUTER_API_KEY is set)"
+msgstr "Decision-API-sleutel van OpenRouter (optioneel als UAGENT_OPENROUTER_API_KEY is ingesteld)"
+
+msgid "OpenAI decision model name"
+msgstr "Decision-modelnaam van OpenAI"
+
+msgid "OpenAI Decisions API base URL"
+msgstr "Basis-URL van de OpenAI Decisions-API"
+
+msgid "OpenAI decision API key (optional if UAGENT_OPENAI_API_KEY or OPENAI_API_KEY is set)"
+msgstr "Decision-API-sleutel van OpenAI (optioneel als UAGENT_OPENAI_API_KEY of OPENAI_API_KEY is ingesteld)"
+
+msgid "Google Gemini Decisions API model name"
+msgstr "Modelnaam van de Google Gemini Decisions-API"
+
+msgid "Google Gemini Decisions API base URL"
+msgstr "Basis-URL van de Google Gemini Decisions-API"
+
+msgid "Google decision API key (optional if a Google/Gemini API-key environment variable is set)"
+msgstr "Decision-API-sleutel van Google (optioneel als een omgevingsvariabele met een Google/Gemini-API-sleutel is ingesteld)"
+
+msgid "Laya model name"
+msgstr "Modelnaam van Laya"
+
+msgid "Laya device (auto/cpu/cuda/mps/xpu)"
+msgstr "Apparaat van Laya (auto/cpu/cuda/mps/xpu)"
+
+msgid "Select Decision Provider"
+msgstr "Decision-provider kiezen"
+
+msgid "llmcapa provider name"
+msgstr "Providernaam van llmcapa"
+
+msgid "Microsoft Foundry Decision deployment name"
+msgstr "Decision-deploymentnaam van Microsoft Foundry"
+
+msgid "Full Microsoft Foundry Decision endpoint URL (ending in /providers/microsoft/v1/systemone)"
+msgstr "Volledige URL van het Decision-eindpunt van Microsoft Foundry (eindigend op /providers/microsoft/v1/systemone)"
+
+msgid "Vertex AI embedding API key (optional when using IAM/ADC)"
+msgstr "API-sleutel voor embeddings van Vertex AI (optioneel bij gebruik van IAM/ADC)"
+
+msgid "  Decision Provider: %(provider)s"
+msgstr "  Decision-provider: %(provider)s"
+
+msgid "Warning: Laya runtime could not be installed during setup. UAG will retry on first use according to UAGENT_AUTO_INSTALL."
+msgstr "Waarschuwing: de Laya-runtime kon tijdens de installatie niet worden geïnstalleerd. UAG probeert het bij het eerste gebruik opnieuw volgens UAGENT_AUTO_INSTALL."
+
+msgid "Stopped by user."
+msgstr "Gestopt door de gebruiker."
+
+msgid "[AUTO] Completion regex matched."
+msgstr "[AUTO] De voltooiingsregex kwam overeen."
+
+msgid "[logs] Invalid argument: %(arg)r (specify all / --all / -a / number / --global / --verbose / pdf <index>)"
+msgstr "[logs] Ongeldig argument: %(arg)r (geef all / --all / -a / nummer / --global / --verbose / pdf <index> op)"
+
+msgid "[rm] Unexpected delete_files preview response."
+msgstr "[rm] Onverwacht antwoord van de delete_files-voorbeeldweergave."
+
+msgid "[rm] Unexpected delete_files response."
+msgstr "[rm] Onverwacht antwoord van delete_files."
+
+msgid "[load warn] Failed to chdir from loaded session: %(etype)s: %(err)s"
+msgstr "[load warn] Kan niet naar de map van de geladen sessie gaan: %(etype)s: %(err)s"
+
+msgid "[skills] Already active: %(name)s"
+msgstr "[skills] Al actief: %(name)s"
+
+msgid "Use the authenticated session transfer API in Web."
+msgstr "Gebruik op het web de geauthenticeerde API voor sessieoverdracht."
+
+msgid "Encrypted session exported."
+msgstr "Versleutelde sessie geëxporteerd."
+
+msgid "Imported session: %(id)s"
+msgstr "Sessie geïmporteerd: %(id)s"
+
+msgid "Usage: :sessions export <id> <file.uag> | :sessions import-uag <file.uag>"
+msgstr "Gebruik: :sessions export <id> <file.uag> | :sessions import-uag <file.uag>"
+
+msgid "Session transfer failed; check the file and passphrase."
+msgstr "Sessieoverdracht mislukt; controleer het bestand en de wachtwoordzin."
+
+msgid "[sessions] Artifact cleanup failed: %(err)s"
+msgstr "[sessions] Opruimen van artefacten mislukt: %(err)s"
+
+msgid "[mem error] Memory records are unavailable (%(error_type)s)."
+msgstr "[mem error] Geheugenrecords zijn niet beschikbaar (%(error_type)s)."
+
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (bron: %(source)s, id: %(memory_id)s)"
+
+msgid "No deleted long-term memory entries."
+msgstr "Geen verwijderde items in het langetermijngeheugen."
+
+msgid "Deleted long-term memory entries (restore with :mem-restore <id>):"
+msgstr "Verwijderde items in het langetermijngeheugen (herstellen met :mem-restore <id>):"
+
+msgid "Restored long-term memory entry (id: %(id)s)."
+msgstr "Item in het langetermijngeheugen hersteld (id: %(id)s)."
+
+msgid "[mem-restore] No deleted entry with id=%(id)s."
+msgstr "[mem-restore] Geen verwijderd item met id=%(id)s."
+
+msgid "Execution isolation mode: off, auto, or the Windows MXC ProcessContainer backend."
+msgstr "Isolatiemodus voor uitvoering: off, auto of de Windows MXC ProcessContainer-backend."
+
+msgid "Load explicit task-specific role instructions as a system message. UAGENT_ROLE_FILE is used when this option is omitted."
+msgstr "Laadt expliciete taakspecifieke rolinstructies als systeembericht. Zonder deze optie wordt UAGENT_ROLE_FILE gebruikt."
+
+msgid "Manage, load, and create tools"
+msgstr "Tools beheren, laden en maken"
+
+msgid ""
+":tools on|off           Enable/disable sending tools to the LLM\n"
+":tools list [query]     List loaded tools\n"
+":tools load <name>      Load one tool by name\n"
+":tools create <name>    Scaffold a new tool module\n"
+":tools reload           Reload tool modules from disk\n"
+":tools output           Toggle showing tool results in UI"
+msgstr ""
+":tools on|off           Verzenden van tools naar het LLM in-/uitschakelen\n"
+":tools list [query]     Geladen tools weergeven\n"
+":tools load <name>      Eén tool op naam laden\n"
+":tools create <name>    Raamwerk voor een nieuwe toolmodule maken\n"
+":tools reload           Toolmodules opnieuw van schijf laden\n"
+":tools output           Weergave van toolresultaten in de UI omschakelen"
+
+msgid "Lists sessions from the current workdir, newest first. In SQLite mode, uses the :sessions list compact format; --verbose expands rows. --global lists all workdirs; all lifts the count limit."
+msgstr "Geeft de sessies van de huidige workdir weer, nieuwste eerst. In de SQLite-modus wordt de compacte opmaak van :sessions list gebruikt; --verbose klapt de rijen uit. --global toont alle workdirs; all heft de aantallimiet op."
+
+msgid ""
+"Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n"
+":sessions list             List stored sessions.\n"
+":sessions load [<index|id>]  Load a stored session (same view as :load).\n"
+":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
+":sessions delete <id> --yes  Delete one session.\n"
+":sessions vacuum           Reclaim unused SQLite pages.\n"
+":sessions pdf <id> [path]  Export a session with pdf_export.\n"
+":sessions import <path>    Import a legacy JSONL log.\n"
+":sessions export <id> <file.uag>  Export an encrypted portable session.\n"
+":sessions import-uag <file.uag>  Import an encrypted portable session.\n"
+":sessions resume <id>      Continue an imported session."
+msgstr ""
+"Sessieopslag wordt ingeschakeld met UAGENT_SESSION_STORE=1.\n"
+":sessions list             Opgeslagen sessies weergeven.\n"
+":sessions load [<index|id>]  Een opgeslagen sessie laden (zelfde weergave als :load).\n"
+":sessions search <query>  Opgeslagen berichten doorzoeken (standaard: nieuwste, dan aantal treffers; gebruik --sort date|matches|date,matches).\n"
+":sessions delete <id> --yes  Eén sessie verwijderen.\n"
+":sessions vacuum           Ongebruikte SQLite-pagina's vrijmaken.\n"
+":sessions pdf <id> [path]  Een sessie exporteren met pdf_export.\n"
+":sessions import <path>    Een oud JSONL-logboek importeren.\n"
+":sessions export <id> <file.uag>  Een versleutelde draagbare sessie exporteren.\n"
+":sessions import-uag <file.uag>  Een versleutelde draagbare sessie importeren.\n"
+":sessions resume <id>      Een geïmporteerde sessie voortzetten."
+
+msgid "Manage and create tools"
+msgstr "Tools beheren en maken"
+
+msgid "Reclaim unused SQLite pages for personal memory"
+msgstr "Ongebruikte SQLite-pagina's van het persoonlijke geheugen vrijmaken"
+
+msgid "Manual maintenance command; it has no effect for the JSONL backend."
+msgstr "Handmatige onderhoudsopdracht; heeft geen effect bij de JSONL-backend."
+
+msgid ""
+"[Skill selected by the user]\n"
+"The user selected the exact skill identified in this message. Treat it as the active skill. Do not substitute, load, or follow a different skill based on earlier skill listings, tool results, or conversation history. Switch skills only if the user explicitly selects or requests a different skill.\n"
+"\n"
+"[Skill execution]\n"
+"This skill is intended to be run. Read the skill body carefully and follow the instructions.\n"
+"If the skill contains tasks, continue until they are complete.\n"
+"Use tools as needed.\n"
+msgstr ""
+"[Door de gebruiker gekozen skill]\n"
+"De gebruiker heeft precies de skill gekozen die in dit bericht wordt aangegeven. Behandel die als de actieve skill. Vervang hem niet en laad of volg geen andere skill op basis van eerdere skilllijsten, toolresultaten of de gespreksgeschiedenis. Wissel alleen van skill als de gebruiker expliciet een andere skill kiest of vraagt.\n"
+"\n"
+"[Uitvoering van de skill]\n"
+"Deze skill is bedoeld om uit te voeren. Lees de inhoud van de skill zorgvuldig en volg de instructies.\n"
+"Als de skill taken bevat, ga dan door tot ze voltooid zijn.\n"
+"Gebruik tools waar nodig.\n"
+
+msgid "    Auth:     %(requirement)s"
+msgstr "    Auth:     %(requirement)s"
+
+msgid "  Decision:"
+msgstr "  Decision:"
+
+msgid "    Provider: %(provider)s"
+msgstr "    Provider: %(provider)s"
+
+msgid "    Model:    %(model)s"
+msgstr "    Model:    %(model)s"
+
+msgid "Sandbox-safe commands:"
+msgstr "Opdrachten die in de sandbox beschikbaar zijn:"
+
+msgid "Command is unavailable in Sandbox mode: :%(cmd)s"
+msgstr "Opdracht is niet beschikbaar in de sandboxmodus: :%(cmd)s"
+
+msgid "- Interrupt: use F12 in the CLI, or Stop in GUI/Web."
+msgstr "- Onderbreken: F12 in de CLI, of Stoppen in de GUI/het web."
+
+msgid "Answer A2A TCK scripted messages (messageId prefixes such as tck-artifact-text) from the script instead of the model. For A2A TCK runs only; never enable on a server used by real users."
+msgstr "Beantwoordt gescripte A2A TCK-berichten (messageId-voorvoegsels zoals tck-artifact-text) vanuit het script in plaats van het model. Alleen voor A2A TCK-runs; nooit inschakelen op een server die door echte gebruikers wordt gebruikt."
+
+msgid ""
+".\n"
+"Allow this Computer Use request? Enter y/yes for this request only, all to allow future Computer Use requests for this run, or c to deny."
+msgstr ""
+".\n"
+"Dit Computer Use-verzoek toestaan? Voer y/yes in voor alleen dit verzoek, all om toekomstige Computer Use-verzoeken in deze run toe te staan, of c om te weigeren."
+
+msgid ""
+"Meta Computer Use requires review of safety check %(code)s: %(message)s.\n"
+"Review and approve this check? Enter y/yes to approve, or c to deny."
+msgstr ""
+"Meta Computer Use vereist beoordeling van veiligheidscontrole %(code)s: %(message)s.\n"
+"Deze controle beoordelen en goedkeuren? Voer y/yes in om goed te keuren of c om te weigeren."
+
+msgid "cache_control rejected; retrying without automatic caching"
+msgstr "cache_control geweigerd; opnieuw proberen zonder automatische caching"
+
+msgid "output truncated (stop_reason=max_tokens); raise UAGENT_MAX_TOKENS"
+msgstr "uitvoer afgekapt (stop_reason=max_tokens); verhoog UAGENT_MAX_TOKENS"
+
+msgid "model refused to respond (stop_reason=refusal)"
+msgstr "het model weigerde te antwoorden (stop_reason=refusal)"
+
+msgid "turn paused by the server (stop_reason=pause_turn)"
+msgstr "beurt gepauzeerd door de server (stop_reason=pause_turn)"
+
+msgid "Failed to load Vertex AI credentials file %(path)s: %(err)s"
+msgstr "Kan het referentiebestand van Vertex AI %(path)s niet laden: %(err)s"
+
+msgid "PDF pages one request may send in the model's own input form (default: 0, each provider's default: Claude 100, Gemini 1000). Never above the model's own limit. Overrides UAGENT_ATTACHMENT_NATIVE_MAX_PAGES."
+msgstr "PDF-pagina's die één verzoek in de eigen invoervorm van het model mag verzenden (standaard: 0, de standaard van elke provider: Claude 100, Gemini 1000). Nooit boven de eigen limiet van het model. Overschrijft UAGENT_ATTACHMENT_NATIVE_MAX_PAGES."
+
+msgid "context.rollback_notice_preserving_latest_user"
+msgstr "De contextlimiet is overschreden. Het grootste van de laatste %(lookback)d berichten en alle volgende berichten, behalve de laatste gebruikersvraag, zijn verwijderd (%(removed)d bericht(en), grootste omvang %(size)d bytes). Plan verwijderde toolbewerkingen opnieuw; ga er niet van uit dat ze zijn voltooid."
+
+msgid "context.rollback_notice"
+msgstr "De contextlimiet is overschreden. Het grootste van de laatste %(lookback)d berichten en alle volgende berichten zijn verwijderd (%(removed)d bericht(en), grootste omvang %(size)d bytes). Plan verwijderde toolbewerkingen opnieuw; ga er niet van uit dat ze zijn voltooid."
+
+msgid "context.rollback_user_notice"
+msgstr "[INFO] Contextlimiet overschreden; teruggedraaid vanaf het grootste van de laatste %(lookback)d berichten (%(removed)d bericht(en) verwijderd)."
+
+msgid "[INFO] Migrated envsec key to OS keyring; legacy key file removed."
+msgstr "[INFO] envsec-sleutel gemigreerd naar de sleutelhanger van het besturingssysteem; oud sleutelbestand verwijderd."
+
+msgid "[WARN] Failed to migrate envsec key to OS keyring: %(err)s"
+msgstr "[WARN] Migreren van de envsec-sleutel naar de sleutelhanger van het besturingssysteem mislukt: %(err)s"
+
+msgid "[memory] saved from marker: %(note)s"
+msgstr "[memory] opgeslagen vanuit markering: %(note)s"
+
+msgid "[LOCAL] Status from %(sender)s: %(status)s"
+msgstr "[LOCAL] Status van %(sender)s: %(status)s"
+
+msgid "[nostr] %(sender)s: %(text)s"
+msgstr "[nostr] %(sender)s: %(text)s"
+
+msgid "Returning to prompt..."
+msgstr "Terug naar de prompt..."
+
+msgid "Auto-pilot stopped by user."
+msgstr "Automatische piloot gestopt door de gebruiker."
+
+msgid "Scheduled task interrupted; skipped."
+msgstr "Geplande taak onderbroken; overgeslagen."
+
+msgid "Scheduled direct tool failed: %(err)s"
+msgstr "Directe uitvoering van de geplande tool mislukt: %(err)s"
+
+msgid "[sessions] Shutdown summary interrupted; skipped."
+msgstr "[sessions] Afsluitende samenvatting onderbroken; overgeslagen."
+
+msgid "[sessions] Shutdown summary failed: %(error)s"
+msgstr "[sessions] Afsluitende samenvatting mislukt: %(error)s"
+
+msgid "Multiline mode: enter lines; submit with an empty line."
+msgstr "Meerregelige modus: voer regels in; verstuur met een lege regel."
+
+msgid "Enter lines; submit with an empty line, or type c to cancel."
+msgstr "Voer regels in; verstuur met een lege regel, of typ c om te annuleren."
+
+msgid "Usage: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+msgstr "Gebruik: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+
+msgid "Receipt review is unavailable for the current CLI Session."
+msgstr "Ontvangstbeoordeling is niet beschikbaar voor de huidige CLI-sessie."
+
+msgid "No currently accessible unverified receipts."
+msgstr "Momenteel geen toegankelijke, niet-geverifieerde ontvangstbewijzen."
+
+msgid "role"
+msgstr "rol"
+
+msgid "review"
+msgstr "beoordeling"
+
+msgid "No indexed Main user messages available as evidence."
+msgstr "Geen geïndexeerde hoofdgebruikersberichten beschikbaar als bewijs."
+
+msgid "Candidate evidence IDs (content intentionally hidden):"
+msgstr "ID's van kandidaat-bewijzen (inhoud bewust verborgen):"
+
+msgid "Usage: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+msgstr "Gebruik: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+
+msgid "Use :receipt evidence to list candidate Main user message IDs."
+msgstr "Gebruik :receipt evidence om de ID's van kandidaat-hoofdgebruikersberichten weer te geven."
+
+msgid "Receipt review requires an interactive local operator (not Auto-pilot)."
+msgstr "Ontvangstbeoordeling vereist een interactieve lokale operator (niet de automatische piloot)."
+
+msgid "Invalid receipt review command arguments."
+msgstr "Ongeldige argumenten voor de opdracht voor ontvangstbeoordeling."
+
+msgid "Receipt review rejected: %(error)s"
+msgstr "Ontvangstbeoordeling geweigerd: %(error)s"
+
+msgid "already recorded"
+msgstr "al vastgelegd"
+
+msgid "recorded"
+msgstr "vastgelegd"
+
+msgid "Receipt review %(status)s: %(outcome)s (audit only; no Goal or state changes)"
+msgstr "Ontvangstbeoordeling %(status)s: %(outcome)s (alleen audit; geen wijziging van doel of toestand)"
+
+msgid ""
+"- Write the summary in the same language as the user messages; prefer the active UI locale (%(locale)s).\n"
+msgstr ""
+"- Schrijf de samenvatting in dezelfde taal als de berichten van de gebruiker; geef de voorkeur aan de actieve UI-taal (%(locale)s).\n"
+
+msgid ""
+"- Keep the summary concise, but state the user's main goal and success criteria; include key decisions, constraints, current status, completed work, and pending next steps. Preserve critical names, values, and identifiers, and do not invent or silently drop unresolved requirements.\n"
+msgstr ""
+"- Houd de samenvatting beknopt, maar vermeld het hoofddoel en de succescriteria van de gebruiker; neem belangrijke beslissingen, beperkingen, de huidige status, voltooid werk en openstaande volgende stappen op. Behoud belangrijke namen, waarden en identificatoren, en verzin geen onopgeloste eisen en laat ze ook niet stilzwijgend weg.\n"
+
+msgid ""
+"- Preserve the user's main goal, success criteria, and important facts from the previous summary.\n"
+msgstr ""
+"- Behoud het hoofddoel, de succescriteria en belangrijke feiten van de gebruiker uit de vorige samenvatting.\n"
+
+msgid ""
+"- Merge in the new chunk, updating current status while preserving constraints, decisions, completed work, and pending next steps.\n"
+msgstr ""
+"- Voeg het nieuwe deel samen en werk de huidige status bij, met behoud van beperkingen, beslissingen, voltooid werk en openstaande volgende stappen.\n"
+
+msgid "[shrink_llm] Summarizing chunk %(i)d..."
+msgstr "[shrink_llm] Deel %(i)d samenvatten..."
+
+msgid "[INFO] structured compaction: {old_n} -> {new_n} messages (compressed {old_part_n} older messages into 1 projection; kept {tail_n} tail)"
+msgstr "[INFO] gestructureerde compactie: {old_n} -> {new_n} berichten ({old_part_n} oudere berichten gecomprimeerd tot 1 projectie; {tail_n} aan het eind behouden)"
+
+msgid "[WARN] history compression hit context length at the minimum chunk size; history was left unchanged."
+msgstr "[WARN] de geschiedeniscompressie bereikte de contextlengte zelfs bij de kleinste blokgrootte; geschiedenis ongewijzigd."
+
+msgid "[WARN] history compression could not reduce the chunk budget; history was left unchanged."
+msgstr "[WARN] de geschiedeniscompressie kon het blokbudget niet verlagen; geschiedenis ongewijzigd."
+
+msgid "[WARN] history compression context length exceeded; retrying with chunk_tokens=%(chunk_tokens)s and max_messages=%(max_messages)d"
+msgstr "[WARN] contextlengte overschreden bij geschiedeniscompressie; nieuwe poging met chunk_tokens=%(chunk_tokens)s en max_messages=%(max_messages)d"
+
+msgid "[WARN] history compression failed due to an LLM error; history was left unchanged."
+msgstr "[WARN] geschiedeniscompressie mislukt door een LLM-fout; geschiedenis ongewijzigd."
+
+msgid "[memory] auto-saved %(count)d note(s) from past conversations"
+msgstr "[memory] %(count)d notitie(s) uit eerdere gesprekken automatisch opgeslagen"
+
+msgid "Update llmcapa?"
+msgstr "llmcapa bijwerken?"
+
+msgid "Install %(package)s now?"
+msgstr "%(package)s nu installeren?"
+
+msgid "Sandbox unavailable"
+msgstr "Sandbox niet beschikbaar"
+
+msgid "Invalid sandbox configuration: %(error)s"
+msgstr "Ongeldige sandboxconfiguratie: %(error)s"
+
+msgid "Install MXC Sandbox dependency?"
+msgstr "Afhankelijkheid voor MXC-sandbox installeren?"
+
+msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
+msgstr "De vastgezette MXC SDK (ongeveer 105 MB) in je gebruikersprofiel installeren?"
+
+msgid "Sandbox dependency installation was declined; startup stopped."
+msgstr "Installatie van de sandboxafhankelijkheid geweigerd; opstarten gestopt."
+
+msgid "Sandbox startup refused: %(error)s"
+msgstr "Starten van de sandbox geweigerd: %(error)s"
+
+msgid "Jobs"
+msgstr "Jobs"
+
+msgid "View and manage background Sub-Agent Jobs"
+msgstr "Sub-agent-jobs op de achtergrond bekijken en beheren"
+
+msgid "Maintenance"
+msgstr "Onderhoud"
+
+msgid "Artifact cleanup report"
+msgstr "Rapport artefactopschoning"
+
+msgid "Artifact cleanup"
+msgstr "Artefactopschoning"
+
+msgid "Session storage is not enabled."
+msgstr "Sessieopslag is niet ingeschakeld."
+
+msgid ""
+"Cleanup candidates: %(candidates)s\n"
+"Missing files: %(missing)s\n"
+"\n"
+"No files were deleted."
+msgstr ""
+"Kandidaten voor opschoning: %(candidates)s\n"
+"Ontbrekende bestanden: %(missing)s\n"
+"\n"
+"Er zijn geen bestanden verwijderd."
+
+msgid "Stop requested by user (GUI stop button)."
+msgstr "Stoppen aangevraagd door de gebruiker (stopknop in de GUI)."
+
+msgid "Background Job confirmation"
+msgstr "Bevestiging achtergrondjob"
+
+msgid "Background Jobs"
+msgstr "Achtergrondjobs"
+
+msgid "Job runtime is not available yet."
+msgstr "De jobruntime is nog niet beschikbaar."
+
+msgid "Background Sub-Agent Jobs"
+msgstr "Sub-agent-jobs op de achtergrond"
+
+msgid "Refresh"
+msgstr "Vernieuwen"
+
+msgid "Details"
+msgstr "Details"
+
+msgid "Cancel selected"
+msgstr "Selectie annuleren"
+
+msgid "Close"
+msgstr "Sluiten"
+
+msgid "Job details"
+msgstr "Jobdetails"
+
+msgid "[WARN] Exception occurred while loading long-term memory: %(err)s"
+msgstr "[WARN] Uitzondering opgetreden bij het laden van het langetermijngeheugen: %(err)s"
+
+msgid "The MXC SDK is missing; non-interactive Web startup will not install dependencies. Run `uagw --sandbox mxc` interactively after reviewing the dependency prompt."
+msgstr "De MXC SDK ontbreekt; een niet-interactieve webstart installeert geen afhankelijkheden. Voer `uagw --sandbox mxc` interactief uit nadat je de afhankelijkheidsvraag hebt bekeken."
+
+msgid "MXC SDK installation was declined; local Web startup stopped."
+msgstr "Installatie van de MXC SDK geweigerd; lokale webstart gestopt."
+
+msgid "Web Sandbox initialization failed: %(err)s"
+msgstr "Initialisatie van de websandbox mislukt: %(err)s"
+
+msgid "MXC does not meet the configured Remote sandbox isolation minimum; refusing to start."
+msgstr "MXC voldoet niet aan de geconfigureerde minimale isolatie voor de externe sandbox; starten geweigerd."
+
+msgid "Sandbox was enabled for Web, but the MXC backend is not ready; refusing to start."
+msgstr "De sandbox is ingeschakeld voor het web, maar de MXC-backend is niet gereed; starten geweigerd."
+
+msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
+msgstr "Sandboxmodus (standaard: auto; externe tools falen veilig zonder MXC)."

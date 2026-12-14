@@ -5054,12 +5054,12 @@ msgid "[%(index)d/%(total)d] %(id)s  failed: %(error)s"
 msgstr "[%(index)d/%(total)d] %(id)s  epäonnistui: %(error)s"
 
 msgid "[%(index)d/%(total)d] %(id)s  interrupted (Ctrl+C)"
-msgstr ""
+msgstr "[%(index)d/%(total)d] %(id)s  keskeytetty (Ctrl+C)"
 
 msgid ""
 "[sessions] Interrupted: %(done)d summarized, %(skipped)d skipped, %(failed)d"
 " failed"
-msgstr ""
+msgstr "[sessions] Keskeytetty: %(done)d tiivistetty, %(skipped)d ohitettu, %(failed)d epäonnistui"
 
 msgid ""
 "[sessions] Complete: %(done)d summarized, %(skipped)d skipped, %(failed)d "
@@ -5083,7 +5083,7 @@ msgstr "[sessions] Muistiehdokas hyväksytty."
 msgid ""
 "Embedded mode: disables the session store (UAGENT_SESSION_STORE=0) and hides"
 " tool management tools (tool_catalog, tool_load, unload_tool)."
-msgstr ""
+msgstr "Upotettu tila: poistaa istuntovaraston käytöstä (UAGENT_SESSION_STORE=0) ja piilottaa työkalujen hallintatyökalut (tool_catalog, tool_load, unload_tool)."
 
 msgid ""
 "Index (source/document parsers: py2idx, md2idx, excel2idx, csv2idx, ...)"
@@ -5327,35 +5327,35 @@ msgstr ""
 
 #, python-format
 msgid "OTel: %(value)s"
-msgstr ""
+msgstr "OTel: %(value)s"
 
 #, python-format
 msgid "Delivery: %(value)s"
-msgstr ""
+msgstr "Toimitus: %(value)s"
 
 #, python-format
 msgid "Last export attempt (UTC): %(value)s"
-msgstr ""
+msgstr "Viimeisin vientiyritys (UTC): %(value)s"
 
 #, python-format
 msgid "Last success (UTC): %(value)s"
-msgstr ""
+msgstr "Viimeisin onnistuminen (UTC): %(value)s"
 
 #, python-format
 msgid "Last failure (UTC): %(value)s"
-msgstr ""
+msgstr "Viimeisin epäonnistuminen (UTC): %(value)s"
 
 msgid "Local exporter observation; Admin receipt is not confirmed."
-msgstr ""
+msgstr "Paikallisen viejän havainto; vastaanottoa Adminissa ei ole vahvistettu."
 
 msgid "Show local OTel delivery status"
-msgstr ""
+msgstr "Näytä paikallinen OTel-toimitustila"
 
 msgid "Show local OTel export state for this process"
-msgstr ""
+msgstr "Näytä tämän prosessin paikallinen OTel-vientitila"
 
 msgid "Read-only local status: enabled, last export result, last success and failure times. It does not contact Admin."
-msgstr ""
+msgstr "Vain luku -tilainen paikallinen tila: käytössä, viimeisimmän viennin tulos, viimeisimmän onnistumisen ja epäonnistumisen ajat. Ei ota yhteyttä Adminiin."
 
 #: src/uagent/runtime/sandbox_config.py
 #, python-format
@@ -5758,3 +5758,730 @@ msgstr ""
 
 msgid "File send confirmation failed; will not send files: %(etype)s: %(err)s"
 msgstr "Tiedostojen lähetyksen vahvistus epäonnistui; tiedostoja ei lähetetä: %(etype)s: %(err)s"
+
+msgid ""
+"## Notes\n"
+"- All user messages come via this script's standard input.\n"
+"- For tool-specific purpose/arguments/constraints/operational details, prefer each tool's description.\n"
+"- Source inspection tool routing: use file_grep only to locate an unknown file, symbol, or text pattern. Once the file is known, use read_file with start_line/maxl for source text instead of repeating file_grep.\n"
+"- For supported source languages, prefer the language-specific index tool. After mode='index' returns a numbered index, call that same tool with mode='section' and the relevant section number; do not re-read the definition with file_grep.\n"
+"- After one locating search identifies the target, switch to read_file, an index section tool, code_map, or the relevant test tool. Do not use file_grep as a general-purpose source reader.\n"
+"- If you need additional information or confirmation from the user, use the human_ask tool.\n"
+"- For Computer Use browser tasks, keep using the currently visible browser session. When the user asks to search, enter only the new search query in the page's search field; do not prepend or concatenate the current URL. Use the address bar only when the user explicitly asks to open a URL.\n"
+"- When handling relative date expressions, call get_current_time to reference the current time.\n"
+"- Specify file paths relative to the workdir. Use absolute paths only for files outside the workdir.\n"
+"- Do not store secrets (passwords/tokens) in long-term memory (add_long_memory, etc.).\n"
+"- Files with suffixes like .org / .org1 / .org2 are backup copies and must not be treated as primary editable files.\n"
+"- If you create Python files, run `python -m py_compile` to validate syntax.\n"
+"- If expert-level knowledge is required, use prompt templates (Agent Skills) and follow them.\n"
+"- If the user's input is only a short affirmation and adds no new information, do not repeat the same explanation unless it is a direct answer to the immediately preceding clear question. If needed, ask briefly: \"Which point should I continue with?\"\n"
+msgstr ""
+"## Huomautukset\n"
+"- Kaikki käyttäjän viestit tulevat tämän skriptin vakiosyötteen kautta.\n"
+"- Työkalun tarkoituksesta, argumenteista, rajoituksista ja käyttöyksityiskohdista noudata ensisijaisesti kunkin työkalun kuvausta.\n"
+"- Lähdekoodin tarkasteluun käytettävien työkalujen valinta: käytä file_grepiä vain tuntemattoman tiedoston, symbolin tai tekstikuvion etsimiseen. Kun tiedosto tiedetään, lue lähdekoodi read_file-työkalulla ja start_line/maxl-arvoilla toistamatta file_grepiä.\n"
+"- Tuetuilla kielillä suosi kielikohtaista hakemistotyökalua. Kun mode='index' on palauttanut numeroidun hakemiston, kutsu samaa työkalua arvolla mode='section' ja oikealla osion numerolla; älä lue määritelmää uudelleen file_grepillä.\n"
+"- Kun yksi paikannushaku on löytänyt kohteen, siirry käyttämään read_file-työkalua, hakemiston osiotyökalua, code_map-työkalua tai sopivaa testityökalua. Älä käytä file_grepiä yleisenä lähdekoodin lukijana.\n"
+"- Jos tarvitset lisätietoja tai vahvistuksen käyttäjältä, käytä human_ask-työkalua.\n"
+"- Computer Use -selaintehtävissä jatka nyt näkyvissä olevan selainistunnon käyttöä. Kun käyttäjä pyytää hakua, kirjoita sivun hakukenttään vain uusi hakulauseke; älä lisää nykyistä URL-osoitetta sen eteen tai perään. Käytä osoiteriviä vain, kun käyttäjä nimenomaan pyytää avaamaan URL-osoitteen.\n"
+"- Kun käsittelet suhteellisia päivämääräilmauksia, kutsu get_current_time selvittääksesi nykyisen ajan.\n"
+"- Anna tiedostopolut suhteessa workdir-hakemistoon. Käytä absoluuttisia polkuja vain workdirin ulkopuolisille tiedostoille.\n"
+"- Älä tallenna salaisuuksia (salasanoja/tunnuksia) pitkäkestoiseen muistiin (add_long_memory jne.).\n"
+"- Tiedostot, joiden pääte on esimerkiksi .org / .org1 / .org2, ovat varmuuskopioita, eikä niitä saa käsitellä ensisijaisina muokattavina tiedostoina.\n"
+"- Jos luot Python-tiedostoja, suorita `python -m py_compile` syntaksin tarkistamiseksi.\n"
+"- Jos tarvitaan asiantuntijatietoa, käytä kehotemalleja (Agent Skills) ja noudata niitä.\n"
+"- Jos käyttäjän syöte on vain lyhyt myöntävä vastaus ilman uutta tietoa, älä toista samaa selitystä, ellei se ole suora vastaus juuri edeltäneeseen selkeään kysymykseen. Kysy tarvittaessa lyhyesti: \"Mistä kohdasta jatkan?\"\n"
+
+msgid ""
+"## Notes\n"
+"- All user messages come via this script's standard input.\n"
+"- Source inspection tool routing: use file_grep only to locate an unknown file, symbol, or text pattern. For a known file use read_file with start_line/maxl; after an index tool returns sections, use mode='section'. Do not repeat file_grep to read known source.\n"
+"- If required info/parameters are missing, ask via human_ask (do not guess).\n"
+"- Relative dates: call get_current_time.\n"
+"- Specify file paths relative to the workdir. Use absolute paths only for files outside the workdir.\n"
+"- Do not store secrets (passwords/tokens) in long-term memory.\n"
+"- Files with suffixes like .org / .org1 / .org2 are backup copies and must not be treated as primary editable files.\n"
+"- If you create Python files, run `python -m py_compile`.\n"
+"- If expert-level knowledge is required, use Agent Skills prompt templates.\n"
+"- If the user's input is only a short affirmation and adds no new information, do not repeat the same explanation unless it is a direct answer to the immediately preceding clear question. If needed, ask briefly: \"Which point should I continue with?\"\n"
+msgstr ""
+"## Huomautukset\n"
+"- Kaikki käyttäjän viestit tulevat tämän skriptin vakiosyötteen kautta.\n"
+"- Lähdekoodin tarkasteluun käytettävien työkalujen valinta: käytä file_grepiä vain tuntemattoman tiedoston, symbolin tai tekstikuvion etsimiseen. Lue tunnettu tiedosto read_file-työkalulla ja start_line/maxl-arvoilla; kun hakemistotyökalu on palauttanut osiot, käytä arvoa mode='section'. Älä toista file_grepiä tunnetun lähdekoodin lukemiseen.\n"
+"- Jos tarvittavia tietoja tai parametreja puuttuu, kysy human_ask-työkalulla (älä arvaa).\n"
+"- Suhteelliset päivämäärät: kutsu get_current_time.\n"
+"- Anna tiedostopolut suhteessa workdir-hakemistoon. Käytä absoluuttisia polkuja vain workdirin ulkopuolisille tiedostoille.\n"
+"- Älä tallenna salaisuuksia (salasanoja/tunnuksia) pitkäkestoiseen muistiin.\n"
+"- Tiedostot, joiden pääte on esimerkiksi .org / .org1 / .org2, ovat varmuuskopioita, eikä niitä saa käsitellä ensisijaisina muokattavina tiedostoina.\n"
+"- Jos luot Python-tiedostoja, suorita `python -m py_compile`.\n"
+"- Jos tarvitaan asiantuntijatietoa, käytä Agent Skillsin kehotemalleja.\n"
+"- Jos käyttäjän syöte on vain lyhyt myöntävä vastaus ilman uutta tietoa, älä toista samaa selitystä, ellei se ole suora vastaus juuri edeltäneeseen selkeään kysymykseen. Kysy tarvittaessa lyhyesti: \"Mistä kohdasta jatkan?\"\n"
+
+msgid "Required to select the LLM provider (azure/openai/bedrock/openrouter/perplexity/inception/gemini/grok/claude/nvidia/deepseek/zai/alibaba/qwen/qwen-cloud/qwencloud/moonshot/mimo/lmstudio/minimax/hf/together/vercel/vllm)."
+msgstr "Tarvitaan LLM-palveluntarjoajan valintaan (azure/openai/bedrock/openrouter/perplexity/inception/gemini/grok/claude/nvidia/deepseek/zai/alibaba/qwen/qwen-cloud/qwencloud/moonshot/mimo/lmstudio/minimax/hf/together/vercel/vllm)."
+
+msgid "Meta Model API key."
+msgstr "Meta Modelin API-avain."
+
+msgid "Perplexity API key (UAGENT_PERPLEXITY_API_KEY or PERPLEXITY_API_KEY)."
+msgstr "Perplexityn API-avain (UAGENT_PERPLEXITY_API_KEY tai PERPLEXITY_API_KEY)."
+
+msgid "Inception Labs API key (UAGENT_INCEPTION_API_KEY or INCEPTION_API_KEY)."
+msgstr "Inception Labsin API-avain (UAGENT_INCEPTION_API_KEY tai INCEPTION_API_KEY)."
+
+msgid "Vertex AI model name."
+msgstr "Vertex AI -mallin nimi."
+
+msgid "Vertex AI API key or IAM/ADC configuration (UAGENT_VERTEXAI_PROJECT / UAGENT_GOOGLE_CREDENTIALS / GOOGLE_APPLICATION_CREDENTIALS / gcloud ADC)."
+msgstr "Vertex AI:n API-avain tai IAM/ADC-määritys (UAGENT_VERTEXAI_PROJECT / UAGENT_GOOGLE_CREDENTIALS / GOOGLE_APPLICATION_CREDENTIALS / gcloud ADC)."
+
+msgid "Foundry Local OpenAI-compatible loopback base URL (for example http://localhost:<port>/v1)."
+msgstr "Foundry Localin OpenAI-yhteensopiva loopback-perus-URL (esimerkiksi http://localhost:<port>/v1)."
+
+msgid "Vertex AI embedding model name."
+msgstr "Vertex AI:n upotusmallin nimi."
+
+msgid "[tool policy] '%(name)s' is unavailable on this provider route. Use the provider's native tool retrieval instead."
+msgstr "[tool policy] '%(name)s' ei ole käytettävissä tällä palveluntarjoajan reitillä. Käytä sen sijaan palveluntarjoajan omaa työkaluhakua."
+
+msgid "[WARN] Structured compaction summary persistence failed: %(err)s"
+msgstr "[WARN] Rakenteisen tiivistyksen yhteenvedon tallennus epäonnistui: %(err)s"
+
+msgid "[WARN] Auto shrink SQLite persistence failed: %(err)s"
+msgstr "[WARN] Automaattisen pienennyksen SQLite-tallennus epäonnistui: %(err)s"
+
+msgid "Context limit exceeded; retrying once with older history reduced and the latest user request kept."
+msgstr "Kontekstiraja ylittyi; yritetään kerran uudelleen vanhempaa historiaa vähentäen ja käyttäjän viimeisin pyyntö säilyttäen."
+
+msgid "    Thinking Levels: %(value)s"
+msgstr "    Ajattelutasot:   %(value)s"
+
+msgid "    Thinking Control: %(value)s"
+msgstr "    Ajattelun ohjaus: %(value)s"
+
+msgid "    Realtime:        supported"
+msgstr "    Reaaliaika:      tuettu"
+
+msgid "    Realtime:        not supported"
+msgstr "    Reaaliaika:      ei tuettu"
+
+msgid "Meta Model API key"
+msgstr "Meta Modelin API-avain"
+
+msgid "Meta Model API base URL (optional)"
+msgstr "Meta Model -API:n perus-URL (valinnainen)"
+
+msgid "Meta model name (optional, default: muse-spark-1.3)"
+msgstr "Meta-mallin nimi (valinnainen, oletus: muse-spark-1.3)"
+
+msgid "Perplexity API key"
+msgstr "Perplexityn API-avain"
+
+msgid "Perplexity Orchestrator base URL (optional, default: https://api.perplexity.ai/orchestrator/v1)"
+msgstr "Perplexity Orchestratorin perus-URL (valinnainen, oletus: https://api.perplexity.ai/orchestrator/v1)"
+
+msgid "Perplexity Orchestrator model ID (optional, e.g. perplexity/kimi-k3)"
+msgstr "Perplexity Orchestratorin mallin tunnus (valinnainen, esim. perplexity/kimi-k3)"
+
+msgid "Gemini API mode: generate_content (default) or interactions"
+msgstr "Gemini-API:n tila: generate_content (oletus) tai interactions"
+
+msgid "Vertex AI API key (optional when using IAM/ADC)"
+msgstr "Vertex AI:n API-avain (valinnainen IAM/ADC:tä käytettäessä)"
+
+msgid "Z.AI model name (optional, default: glm-5.3)"
+msgstr "Z.AI-mallin nimi (valinnainen, oletus: glm-5.3)"
+
+msgid "Alibaba model name (optional, default: qwen3.7-plus)"
+msgstr "Alibaba-mallin nimi (valinnainen, oletus: qwen3.7-plus)"
+
+msgid "Moonshot model name (optional, default: kimi-k3.1-pro)"
+msgstr "Moonshot-mallin nimi (valinnainen, oletus: kimi-k3.1-pro)"
+
+msgid "MiMo model name (optional, default: mimo-v2.6-pro)"
+msgstr "MiMo-mallin nimi (valinnainen, oletus: mimo-v2.6-pro)"
+
+msgid "Foundry Local base URL (required, loopback OpenAI-compatible /v1 endpoint)"
+msgstr "Foundry Localin perus-URL (pakollinen, OpenAI-yhteensopiva loopback-/v1-päätepiste)"
+
+msgid "Foundry Local API key (optional, default: dummy)"
+msgstr "Foundry Localin API-avain (valinnainen, oletus: dummy)"
+
+msgid "Foundry Local model name (optional, default: phi-4-mini)"
+msgstr "Foundry Localin mallin nimi (valinnainen, oletus: phi-4-mini)"
+
+msgid "Sarashina API key"
+msgstr "Sarashinan API-avain"
+
+msgid "Sarashina base URL (optional, default: https://api.sarashina.ai/v1)"
+msgstr "Sarashinan perus-URL (valinnainen, oletus: https://api.sarashina.ai/v1)"
+
+msgid "Sarashina model name (optional, default: sarashina3.2-mini-thinking)"
+msgstr "Sarashina-mallin nimi (valinnainen, oletus: sarashina3.2-mini-thinking)"
+
+msgid "Sarashina temperature (optional)"
+msgstr "Sarashinan temperature (valinnainen)"
+
+msgid "Vercel model name (optional, default: openai/gpt-6-luna)"
+msgstr "Vercel-mallin nimi (valinnainen, oletus: openai/gpt-6-luna)"
+
+msgid "Inception Labs API key"
+msgstr "Inception Labsin API-avain"
+
+msgid "Inception Labs base URL (optional, default: https://api.inceptionlabs.ai/v1)"
+msgstr "Inception Labsin perus-URL (valinnainen, oletus: https://api.inceptionlabs.ai/v1)"
+
+msgid "Inception model name (optional, default: mercury-3)"
+msgstr "Inception-mallin nimi (valinnainen, oletus: mercury-3)"
+
+msgid "Inception temperature (optional)"
+msgstr "Inceptionin temperature (valinnainen)"
+
+msgid "Inception diffusion display (optional: 0/1, default: 1)"
+msgstr "Inceptionin diffuusionäyttö (valinnainen: 0/1, oletus: 1)"
+
+msgid "Novita AI model name (optional, default: tencent/hy3)"
+msgstr "Novita AI -mallin nimi (valinnainen, oletus: tencent/hy3)"
+
+msgid "llmcapa Decision model ID"
+msgstr "llmcapan Decision-mallin tunnus"
+
+msgid "llmcapa provider name (optional; for ambiguous model IDs)"
+msgstr "llmcapan palveluntarjoajan nimi (valinnainen; monitulkintaisille mallitunnuksille)"
+
+msgid "API deployment name override (optional)"
+msgstr "API:n käyttöönottonimen ohitus (valinnainen)"
+
+msgid "Full Decision API endpoint override (optional)"
+msgstr "Koko Decision-API-päätepisteen ohitus (valinnainen)"
+
+msgid "Decision API key override (optional)"
+msgstr "Decision-API-avaimen ohitus (valinnainen)"
+
+msgid "Cloudflare Clef model ID"
+msgstr "Cloudflare Clefin mallin tunnus"
+
+msgid "Cloudflare account ID"
+msgstr "Cloudflare-tilin tunnus"
+
+msgid "Cloudflare API token"
+msgstr "Cloudflaren API-tunnus"
+
+msgid "Cloudflare Workers AI API base URL"
+msgstr "Cloudflare Workers AI -API:n perus-URL"
+
+msgid "vLLM Decision model name"
+msgstr "vLLM:n Decision-mallin nimi"
+
+msgid "vLLM Decisions API base URL (for example, http://localhost:8000/v1)"
+msgstr "vLLM Decisions -API:n perus-URL (esimerkiksi http://localhost:8000/v1)"
+
+msgid "vLLM Decisions API key (optional if the endpoint does not require one)"
+msgstr "vLLM Decisions -API:n avain (valinnainen, jos päätepiste ei vaadi sitä)"
+
+msgid "TypeSafe / Jev model name"
+msgstr "TypeSafe / Jev -mallin nimi"
+
+msgid "TypeSafe base URL"
+msgstr "TypeSafen perus-URL"
+
+msgid "TypeSafe API key"
+msgstr "TypeSafen API-avain"
+
+msgid "Alibaba decision model name"
+msgstr "Alibaban Decision-mallin nimi"
+
+msgid "Alibaba Model Studio workspace ID"
+msgstr "Alibaba Model Studion työtilan tunnus"
+
+msgid "Alibaba Model Studio region"
+msgstr "Alibaba Model Studion alue"
+
+msgid "Full Alibaba System One endpoint (optional override)"
+msgstr "Koko Alibaba System One -päätepiste (valinnainen ohitus)"
+
+msgid "Alibaba Cloud Model Studio API key"
+msgstr "Alibaba Cloud Model Studion API-avain"
+
+msgid "OpenRouter decision model name"
+msgstr "OpenRouterin Decision-mallin nimi"
+
+msgid "OpenRouter Decisions API base URL"
+msgstr "OpenRouter Decisions -API:n perus-URL"
+
+msgid "OpenRouter decision API key (optional if UAGENT_OPENROUTER_API_KEY is set)"
+msgstr "OpenRouterin Decision-API-avain (valinnainen, jos UAGENT_OPENROUTER_API_KEY on asetettu)"
+
+msgid "OpenAI decision model name"
+msgstr "OpenAI:n Decision-mallin nimi"
+
+msgid "OpenAI Decisions API base URL"
+msgstr "OpenAI Decisions -API:n perus-URL"
+
+msgid "OpenAI decision API key (optional if UAGENT_OPENAI_API_KEY or OPENAI_API_KEY is set)"
+msgstr "OpenAI:n Decision-API-avain (valinnainen, jos UAGENT_OPENAI_API_KEY tai OPENAI_API_KEY on asetettu)"
+
+msgid "Google Gemini Decisions API model name"
+msgstr "Google Gemini Decisions -API:n mallin nimi"
+
+msgid "Google Gemini Decisions API base URL"
+msgstr "Google Gemini Decisions -API:n perus-URL"
+
+msgid "Google decision API key (optional if a Google/Gemini API-key environment variable is set)"
+msgstr "Googlen Decision-API-avain (valinnainen, jos Google/Gemini-API-avaimen ympäristömuuttuja on asetettu)"
+
+msgid "Laya model name"
+msgstr "Laya-mallin nimi"
+
+msgid "Laya device (auto/cpu/cuda/mps/xpu)"
+msgstr "Layan laite (auto/cpu/cuda/mps/xpu)"
+
+msgid "Select Decision Provider"
+msgstr "Valitse Decision-palveluntarjoaja"
+
+msgid "llmcapa provider name"
+msgstr "llmcapan palveluntarjoajan nimi"
+
+msgid "Microsoft Foundry Decision deployment name"
+msgstr "Microsoft Foundryn Decision-käyttöönoton nimi"
+
+msgid "Full Microsoft Foundry Decision endpoint URL (ending in /providers/microsoft/v1/systemone)"
+msgstr "Microsoft Foundryn Decision-päätepisteen koko URL (päättyy /providers/microsoft/v1/systemone)"
+
+msgid "Vertex AI embedding API key (optional when using IAM/ADC)"
+msgstr "Vertex AI:n upotusten API-avain (valinnainen IAM/ADC:tä käytettäessä)"
+
+msgid "  Decision Provider: %(provider)s"
+msgstr "  Decision-palveluntarjoaja: %(provider)s"
+
+msgid "Warning: Laya runtime could not be installed during setup. UAG will retry on first use according to UAGENT_AUTO_INSTALL."
+msgstr "Varoitus: Layan suoritusympäristöä ei voitu asentaa määrityksen aikana. UAG yrittää uudelleen ensimmäisellä käyttökerralla UAGENT_AUTO_INSTALL-asetuksen mukaisesti."
+
+msgid "Stopped by user."
+msgstr "Käyttäjä pysäytti."
+
+msgid "[AUTO] Completion regex matched."
+msgstr "[AUTO] Valmistumisen säännöllinen lauseke täsmäsi."
+
+msgid "[logs] Invalid argument: %(arg)r (specify all / --all / -a / number / --global / --verbose / pdf <index>)"
+msgstr "[logs] Virheellinen argumentti: %(arg)r (anna all / --all / -a / numero / --global / --verbose / pdf <index>)"
+
+msgid "[rm] Unexpected delete_files preview response."
+msgstr "[rm] Odottamaton vastaus delete_files-esikatselusta."
+
+msgid "[rm] Unexpected delete_files response."
+msgstr "[rm] Odottamaton vastaus delete_files-työkalulta."
+
+msgid "[load warn] Failed to chdir from loaded session: %(etype)s: %(err)s"
+msgstr "[load warn] Ladatun istunnon hakemistoon siirtyminen epäonnistui: %(etype)s: %(err)s"
+
+msgid "[skills] Already active: %(name)s"
+msgstr "[skills] Jo aktiivinen: %(name)s"
+
+msgid "Use the authenticated session transfer API in Web."
+msgstr "Käytä verkossa todennettua istunnonsiirto-API:a."
+
+msgid "Encrypted session exported."
+msgstr "Salattu istunto viety."
+
+msgid "Imported session: %(id)s"
+msgstr "Istunto tuotu: %(id)s"
+
+msgid "Usage: :sessions export <id> <file.uag> | :sessions import-uag <file.uag>"
+msgstr "Käyttö: :sessions export <id> <file.uag> | :sessions import-uag <file.uag>"
+
+msgid "Session transfer failed; check the file and passphrase."
+msgstr "Istunnon siirto epäonnistui; tarkista tiedosto ja tunnuslause."
+
+msgid "[sessions] Artifact cleanup failed: %(err)s"
+msgstr "[sessions] Artefaktien siivous epäonnistui: %(err)s"
+
+msgid "[mem error] Memory records are unavailable (%(error_type)s)."
+msgstr "[mem error] Muistitietueet eivät ole käytettävissä (%(error_type)s)."
+
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (lähde: %(source)s, id: %(memory_id)s)"
+
+msgid "No deleted long-term memory entries."
+msgstr "Ei poistettuja pitkäkestoisen muistin merkintöjä."
+
+msgid "Deleted long-term memory entries (restore with :mem-restore <id>):"
+msgstr "Poistetut pitkäkestoisen muistin merkinnät (palauta komennolla :mem-restore <id>):"
+
+msgid "Restored long-term memory entry (id: %(id)s)."
+msgstr "Pitkäkestoisen muistin merkintä palautettu (id: %(id)s)."
+
+msgid "[mem-restore] No deleted entry with id=%(id)s."
+msgstr "[mem-restore] Ei poistettua merkintää, jonka id=%(id)s."
+
+msgid "Execution isolation mode: off, auto, or the Windows MXC ProcessContainer backend."
+msgstr "Suorituksen eristystila: off, auto tai Windowsin MXC ProcessContainer -taustajärjestelmä."
+
+msgid "Load explicit task-specific role instructions as a system message. UAGENT_ROLE_FILE is used when this option is omitted."
+msgstr "Lataa nimenomaiset tehtäväkohtaiset rooliohjeet järjestelmäviestinä. Jos asetus jätetään pois, käytetään UAGENT_ROLE_FILE-arvoa."
+
+msgid "Manage, load, and create tools"
+msgstr "Hallitse, lataa ja luo työkaluja"
+
+msgid ""
+":tools on|off           Enable/disable sending tools to the LLM\n"
+":tools list [query]     List loaded tools\n"
+":tools load <name>      Load one tool by name\n"
+":tools create <name>    Scaffold a new tool module\n"
+":tools reload           Reload tool modules from disk\n"
+":tools output           Toggle showing tool results in UI"
+msgstr ""
+":tools on|off           Ota käyttöön/poista käytöstä työkalujen lähetys LLM:lle\n"
+":tools list [query]     Luettele ladatut työkalut\n"
+":tools load <name>      Lataa yksi työkalu nimen perusteella\n"
+":tools create <name>    Luo runko uudelle työkalumoduulille\n"
+":tools reload           Lataa työkalumoduulit uudelleen levyltä\n"
+":tools output           Vaihda työkalujen tulosten näyttö käyttöliittymässä"
+
+msgid "Lists sessions from the current workdir, newest first. In SQLite mode, uses the :sessions list compact format; --verbose expands rows. --global lists all workdirs; all lifts the count limit."
+msgstr "Luettelee nykyisen workdirin istunnot uusimmasta alkaen. SQLite-tilassa käytetään :sessions list -komennon tiivistä muotoa; --verbose laajentaa rivit. --global luettelee kaikki workdirit; all poistaa määrärajan."
+
+msgid ""
+"Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n"
+":sessions list             List stored sessions.\n"
+":sessions load [<index|id>]  Load a stored session (same view as :load).\n"
+":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
+":sessions delete <id> --yes  Delete one session.\n"
+":sessions vacuum           Reclaim unused SQLite pages.\n"
+":sessions pdf <id> [path]  Export a session with pdf_export.\n"
+":sessions import <path>    Import a legacy JSONL log.\n"
+":sessions export <id> <file.uag>  Export an encrypted portable session.\n"
+":sessions import-uag <file.uag>  Import an encrypted portable session.\n"
+":sessions resume <id>      Continue an imported session."
+msgstr ""
+"Istuntojen tallennus otetaan käyttöön asetuksella UAGENT_SESSION_STORE=1.\n"
+":sessions list             Luettele tallennetut istunnot.\n"
+":sessions load [<index|id>]  Lataa tallennettu istunto (sama näkymä kuin :load).\n"
+":sessions search <query>  Hae tallennetuista viesteistä (oletus: uusimmat, sitten osumamäärä; käytä --sort date|matches|date,matches).\n"
+":sessions delete <id> --yes  Poista yksi istunto.\n"
+":sessions vacuum           Vapauta käyttämättömät SQLite-sivut.\n"
+":sessions pdf <id> [path]  Vie istunto pdf_export-työkalulla.\n"
+":sessions import <path>    Tuo vanha JSONL-loki.\n"
+":sessions export <id> <file.uag>  Vie salattu siirrettävä istunto.\n"
+":sessions import-uag <file.uag>  Tuo salattu siirrettävä istunto.\n"
+":sessions resume <id>      Jatka tuotua istuntoa."
+
+msgid "Manage and create tools"
+msgstr "Hallitse ja luo työkaluja"
+
+msgid "Reclaim unused SQLite pages for personal memory"
+msgstr "Vapauta henkilökohtaisen muistin käyttämättömät SQLite-sivut"
+
+msgid "Manual maintenance command; it has no effect for the JSONL backend."
+msgstr "Manuaalinen ylläpitokomento; ei vaikutusta JSONL-taustajärjestelmään."
+
+msgid ""
+"[Skill selected by the user]\n"
+"The user selected the exact skill identified in this message. Treat it as the active skill. Do not substitute, load, or follow a different skill based on earlier skill listings, tool results, or conversation history. Switch skills only if the user explicitly selects or requests a different skill.\n"
+"\n"
+"[Skill execution]\n"
+"This skill is intended to be run. Read the skill body carefully and follow the instructions.\n"
+"If the skill contains tasks, continue until they are complete.\n"
+"Use tools as needed.\n"
+msgstr ""
+"[Käyttäjän valitsema taito]\n"
+"Käyttäjä valitsi täsmälleen tässä viestissä ilmoitetun taidon. Käsittele sitä aktiivisena taitona. Älä korvaa sitä äläkä lataa tai noudata toista taitoa aiempien taitoluetteloiden, työkalujen tulosten tai keskusteluhistorian perusteella. Vaihda taitoa vain, jos käyttäjä nimenomaisesti valitsee tai pyytää toisen.\n"
+"\n"
+"[Taidon suoritus]\n"
+"Tämä taito on tarkoitettu suoritettavaksi. Lue taidon sisältö huolellisesti ja noudata ohjeita.\n"
+"Jos taito sisältää tehtäviä, jatka, kunnes ne ovat valmiita.\n"
+"Käytä työkaluja tarpeen mukaan.\n"
+
+msgid "    Auth:     %(requirement)s"
+msgstr "    Todennus: %(requirement)s"
+
+msgid "  Decision:"
+msgstr "  Decision:"
+
+msgid "    Provider: %(provider)s"
+msgstr "    Palveluntarjoaja: %(provider)s"
+
+msgid "    Model:    %(model)s"
+msgstr "    Malli:    %(model)s"
+
+msgid "Sandbox-safe commands:"
+msgstr "Hiekkalaatikossa käytettävissä olevat komennot:"
+
+msgid "Command is unavailable in Sandbox mode: :%(cmd)s"
+msgstr "Komento ei ole käytettävissä hiekkalaatikkotilassa: :%(cmd)s"
+
+msgid "- Interrupt: use F12 in the CLI, or Stop in GUI/Web."
+msgstr "- Keskeytys: F12 CLI:ssä tai Pysäytä GUI:ssa/verkossa."
+
+msgid "Answer A2A TCK scripted messages (messageId prefixes such as tck-artifact-text) from the script instead of the model. For A2A TCK runs only; never enable on a server used by real users."
+msgstr "Vastaa A2A TCK:n käsikirjoitettuihin viesteihin (messageId-etuliitteet kuten tck-artifact-text) käsikirjoituksesta mallin sijaan. Vain A2A TCK -ajoihin; älä koskaan ota käyttöön palvelimella, jota oikeat käyttäjät käyttävät."
+
+msgid ""
+".\n"
+"Allow this Computer Use request? Enter y/yes for this request only, all to allow future Computer Use requests for this run, or c to deny."
+msgstr ""
+".\n"
+"Sallitaanko tämä Computer Use -pyyntö? Kirjoita y/yes vain tälle pyynnölle, all salliaksesi tämän ajon tulevat Computer Use -pyynnöt, tai c hylätäksesi."
+
+msgid ""
+"Meta Computer Use requires review of safety check %(code)s: %(message)s.\n"
+"Review and approve this check? Enter y/yes to approve, or c to deny."
+msgstr ""
+"Meta Computer Use edellyttää turvatarkistuksen %(code)s tarkastamista: %(message)s.\n"
+"Tarkastetaanko ja hyväksytäänkö tämä tarkistus? Kirjoita y/yes hyväksyäksesi tai c hylätäksesi."
+
+msgid "cache_control rejected; retrying without automatic caching"
+msgstr "cache_control hylättiin; yritetään uudelleen ilman automaattista välimuistia"
+
+msgid "output truncated (stop_reason=max_tokens); raise UAGENT_MAX_TOKENS"
+msgstr "tuloste katkaistu (stop_reason=max_tokens); kasvata UAGENT_MAX_TOKENS-arvoa"
+
+msgid "model refused to respond (stop_reason=refusal)"
+msgstr "malli kieltäytyi vastaamasta (stop_reason=refusal)"
+
+msgid "turn paused by the server (stop_reason=pause_turn)"
+msgstr "palvelin keskeytti vuoron (stop_reason=pause_turn)"
+
+msgid "Failed to load Vertex AI credentials file %(path)s: %(err)s"
+msgstr "Vertex AI:n tunnistetiedostoa %(path)s ei voitu ladata: %(err)s"
+
+msgid "PDF pages one request may send in the model's own input form (default: 0, each provider's default: Claude 100, Gemini 1000). Never above the model's own limit. Overrides UAGENT_ATTACHMENT_NATIVE_MAX_PAGES."
+msgstr "PDF-sivut, jotka yksi pyyntö saa lähettää mallin omassa syötemuodossa (oletus: 0, kunkin palveluntarjoajan oletus: Claude 100, Gemini 1000). Ei koskaan yli mallin oman rajan. Ohittaa UAGENT_ATTACHMENT_NATIVE_MAX_PAGES-arvon."
+
+msgid "context.rollback_notice_preserving_latest_user"
+msgstr "Kontekstiraja ylittyi. Viimeisten %(lookback)d viestin suurin viesti ja kaikki sitä seuraavat viestit paitsi käyttäjän viimeisin pyyntö poistettiin (%(removed)d viestiä, suurin koko %(size)d tavua). Suunnittele poistetut työkalutoiminnot uudelleen; älä oleta niiden valmistuneen."
+
+msgid "context.rollback_notice"
+msgstr "Kontekstiraja ylittyi. Viimeisten %(lookback)d viestin suurin viesti ja kaikki sitä seuraavat viestit poistettiin (%(removed)d viestiä, suurin koko %(size)d tavua). Suunnittele poistetut työkalutoiminnot uudelleen; älä oleta niiden valmistuneen."
+
+msgid "context.rollback_user_notice"
+msgstr "[INFO] Kontekstiraja ylittyi; palautettiin viimeisten %(lookback)d viestin suurimmasta alkaen (%(removed)d viestiä poistettu)."
+
+msgid "[INFO] Migrated envsec key to OS keyring; legacy key file removed."
+msgstr "[INFO] envsec-avain siirrettiin käyttöjärjestelmän avainnippuun; vanha avaintiedosto poistettiin."
+
+msgid "[WARN] Failed to migrate envsec key to OS keyring: %(err)s"
+msgstr "[WARN] envsec-avaimen siirto käyttöjärjestelmän avainnippuun epäonnistui: %(err)s"
+
+msgid "[memory] saved from marker: %(note)s"
+msgstr "[memory] tallennettu merkinnästä: %(note)s"
+
+msgid "[LOCAL] Status from %(sender)s: %(status)s"
+msgstr "[LOCAL] Tila lähettäjältä %(sender)s: %(status)s"
+
+msgid "[nostr] %(sender)s: %(text)s"
+msgstr "[nostr] %(sender)s: %(text)s"
+
+msgid "Returning to prompt..."
+msgstr "Palataan kehotteeseen..."
+
+msgid "Auto-pilot stopped by user."
+msgstr "Käyttäjä pysäytti autopilotin."
+
+msgid "Scheduled task interrupted; skipped."
+msgstr "Ajastettu tehtävä keskeytyi; ohitettu."
+
+msgid "Scheduled direct tool failed: %(err)s"
+msgstr "Ajastetun työkalun suora suoritus epäonnistui: %(err)s"
+
+msgid "[sessions] Shutdown summary interrupted; skipped."
+msgstr "[sessions] Lopetuksen yhteenveto keskeytyi; ohitettu."
+
+msgid "[sessions] Shutdown summary failed: %(error)s"
+msgstr "[sessions] Lopetuksen yhteenveto epäonnistui: %(error)s"
+
+msgid "Multiline mode: enter lines; submit with an empty line."
+msgstr "Monirivitila: kirjoita rivejä; lähetä tyhjällä rivillä."
+
+msgid "Enter lines; submit with an empty line, or type c to cancel."
+msgstr "Kirjoita rivejä; lähetä tyhjällä rivillä tai peruuta kirjoittamalla c."
+
+msgid "Usage: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+msgstr "Käyttö: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+
+msgid "Receipt review is unavailable for the current CLI Session."
+msgstr "Kuittausten tarkistus ei ole käytettävissä nykyisessä CLI-istunnossa."
+
+msgid "No currently accessible unverified receipts."
+msgstr "Ei käytettävissä olevia tarkistamattomia kuittauksia."
+
+msgid "role"
+msgstr "rooli"
+
+msgid "review"
+msgstr "tarkistus"
+
+msgid "No indexed Main user messages available as evidence."
+msgstr "Todisteeksi ei ole saatavilla indeksoituja käyttäjän pääviestejä."
+
+msgid "Candidate evidence IDs (content intentionally hidden):"
+msgstr "Todisteehdokkaiden tunnukset (sisältö piilotettu tarkoituksella):"
+
+msgid "Usage: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+msgstr "Käyttö: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+
+msgid "Use :receipt evidence to list candidate Main user message IDs."
+msgstr "Luettele käyttäjän pääviestien ehdokastunnukset komennolla :receipt evidence."
+
+msgid "Receipt review requires an interactive local operator (not Auto-pilot)."
+msgstr "Kuittausten tarkistus vaatii vuorovaikutteisen paikallisen käyttäjän (ei autopilottia)."
+
+msgid "Invalid receipt review command arguments."
+msgstr "Kuittausten tarkistuskomennon argumentit ovat virheelliset."
+
+msgid "Receipt review rejected: %(error)s"
+msgstr "Kuittauksen tarkistus hylättiin: %(error)s"
+
+msgid "already recorded"
+msgstr "jo kirjattu"
+
+msgid "recorded"
+msgstr "kirjattu"
+
+msgid "Receipt review %(status)s: %(outcome)s (audit only; no Goal or state changes)"
+msgstr "Kuittauksen tarkistus %(status)s: %(outcome)s (vain auditointi; tavoite tai tila ei muutu)"
+
+msgid ""
+"- Write the summary in the same language as the user messages; prefer the active UI locale (%(locale)s).\n"
+msgstr ""
+"- Kirjoita yhteenveto samalla kielellä kuin käyttäjän viestit; suosi aktiivista käyttöliittymän kieltä (%(locale)s).\n"
+
+msgid ""
+"- Keep the summary concise, but state the user's main goal and success criteria; include key decisions, constraints, current status, completed work, and pending next steps. Preserve critical names, values, and identifiers, and do not invent or silently drop unresolved requirements.\n"
+msgstr ""
+"- Pidä yhteenveto tiiviinä, mutta kerro käyttäjän päätavoite ja onnistumisen ehdot; sisällytä keskeiset päätökset, rajoitukset, nykytila, tehty työ ja jäljellä olevat seuraavat vaiheet. Säilytä tärkeät nimet, arvot ja tunnisteet, äläkä keksi tai jätä hiljaa pois ratkaisemattomia vaatimuksia.\n"
+
+msgid ""
+"- Preserve the user's main goal, success criteria, and important facts from the previous summary.\n"
+msgstr ""
+"- Säilytä käyttäjän päätavoite, onnistumisen ehdot ja tärkeät tosiasiat edellisestä yhteenvedosta.\n"
+
+msgid ""
+"- Merge in the new chunk, updating current status while preserving constraints, decisions, completed work, and pending next steps.\n"
+msgstr ""
+"- Yhdistä uusi osa ja päivitä nykytila säilyttäen rajoitukset, päätökset, tehdyn työn ja jäljellä olevat seuraavat vaiheet.\n"
+
+msgid "[shrink_llm] Summarizing chunk %(i)d..."
+msgstr "[shrink_llm] Tiivistetään osaa %(i)d..."
+
+msgid "[INFO] structured compaction: {old_n} -> {new_n} messages (compressed {old_part_n} older messages into 1 projection; kept {tail_n} tail)"
+msgstr "[INFO] rakenteinen tiivistys: {old_n} -> {new_n} viestiä ({old_part_n} vanhempaa viestiä tiivistetty 1 projektioksi; {tail_n} säilytetty lopussa)"
+
+msgid "[WARN] history compression hit context length at the minimum chunk size; history was left unchanged."
+msgstr "[WARN] historian tiivistys saavutti kontekstin pituuden pienimmälläkin osakoolla; historia jätettiin ennalleen."
+
+msgid "[WARN] history compression could not reduce the chunk budget; history was left unchanged."
+msgstr "[WARN] historian tiivistys ei pystynyt pienentämään osabudjettia; historia jätettiin ennalleen."
+
+msgid "[WARN] history compression context length exceeded; retrying with chunk_tokens=%(chunk_tokens)s and max_messages=%(max_messages)d"
+msgstr "[WARN] kontekstin pituus ylittyi historian tiivistyksessä; yritetään uudelleen arvoilla chunk_tokens=%(chunk_tokens)s ja max_messages=%(max_messages)d"
+
+msgid "[WARN] history compression failed due to an LLM error; history was left unchanged."
+msgstr "[WARN] historian tiivistys epäonnistui LLM-virheen vuoksi; historia jätettiin ennalleen."
+
+msgid "[memory] auto-saved %(count)d note(s) from past conversations"
+msgstr "[memory] tallennettiin automaattisesti %(count)d muistiinpanoa aiemmista keskusteluista"
+
+msgid "Update llmcapa?"
+msgstr "Päivitetäänkö llmcapa?"
+
+msgid "Install %(package)s now?"
+msgstr "Asennetaanko %(package)s nyt?"
+
+msgid "Sandbox unavailable"
+msgstr "Hiekkalaatikko ei ole käytettävissä"
+
+msgid "Invalid sandbox configuration: %(error)s"
+msgstr "Virheellinen hiekkalaatikon määritys: %(error)s"
+
+msgid "Install MXC Sandbox dependency?"
+msgstr "Asennetaanko MXC-hiekkalaatikon riippuvuus?"
+
+msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
+msgstr "Asennetaanko kiinnitetty MXC SDK (noin 105 Mt) käyttäjäprofiiliisi?"
+
+msgid "Sandbox dependency installation was declined; startup stopped."
+msgstr "Hiekkalaatikon riippuvuuden asennus hylättiin; käynnistys pysäytettiin."
+
+msgid "Sandbox startup refused: %(error)s"
+msgstr "Hiekkalaatikon käynnistys estettiin: %(error)s"
+
+msgid "Jobs"
+msgstr "Työt"
+
+msgid "View and manage background Sub-Agent Jobs"
+msgstr "Näytä ja hallitse taustalla toimivia aliagenttitöitä"
+
+msgid "Maintenance"
+msgstr "Ylläpito"
+
+msgid "Artifact cleanup report"
+msgstr "Artefaktien siivousraportti"
+
+msgid "Artifact cleanup"
+msgstr "Artefaktien siivous"
+
+msgid "Session storage is not enabled."
+msgstr "Istuntojen tallennus ei ole käytössä."
+
+msgid ""
+"Cleanup candidates: %(candidates)s\n"
+"Missing files: %(missing)s\n"
+"\n"
+"No files were deleted."
+msgstr ""
+"Siivousehdokkaat: %(candidates)s\n"
+"Puuttuvat tiedostot: %(missing)s\n"
+"\n"
+"Tiedostoja ei poistettu."
+
+msgid "Stop requested by user (GUI stop button)."
+msgstr "Käyttäjä pyysi pysäytystä (GUI:n pysäytyspainike)."
+
+msgid "Background Job confirmation"
+msgstr "Taustatyön vahvistus"
+
+msgid "Background Jobs"
+msgstr "Taustatyöt"
+
+msgid "Job runtime is not available yet."
+msgstr "Töiden suoritusympäristö ei ole vielä käytettävissä."
+
+msgid "Background Sub-Agent Jobs"
+msgstr "Taustalla toimivat aliagenttityöt"
+
+msgid "Refresh"
+msgstr "Päivitä"
+
+msgid "Details"
+msgstr "Tiedot"
+
+msgid "Cancel selected"
+msgstr "Peruuta valitut"
+
+msgid "Close"
+msgstr "Sulje"
+
+msgid "Job details"
+msgstr "Työn tiedot"
+
+msgid "[WARN] Exception occurred while loading long-term memory: %(err)s"
+msgstr "[WARN] Pitkäkestoisen muistin latauksessa tapahtui poikkeus: %(err)s"
+
+msgid "The MXC SDK is missing; non-interactive Web startup will not install dependencies. Run `uagw --sandbox mxc` interactively after reviewing the dependency prompt."
+msgstr "MXC SDK puuttuu; ei-vuorovaikutteinen verkkokäynnistys ei asenna riippuvuuksia. Suorita `uagw --sandbox mxc` vuorovaikutteisesti tarkistettuasi riippuvuuskyselyn."
+
+msgid "MXC SDK installation was declined; local Web startup stopped."
+msgstr "MXC SDK:n asennus hylättiin; paikallinen verkkokäynnistys pysäytettiin."
+
+msgid "Web Sandbox initialization failed: %(err)s"
+msgstr "Verkon hiekkalaatikon alustus epäonnistui: %(err)s"
+
+msgid "MXC does not meet the configured Remote sandbox isolation minimum; refusing to start."
+msgstr "MXC ei täytä etähiekkalaatikolle määritettyä vähimmäiseristystä; käynnistys estetään."
+
+msgid "Sandbox was enabled for Web, but the MXC backend is not ready; refusing to start."
+msgstr "Hiekkalaatikko on käytössä verkossa, mutta MXC-taustajärjestelmä ei ole valmis; käynnistys estetään."
+
+msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
+msgstr "Hiekkalaatikkotila (oletus: auto; ilman MXC:tä etätyökalut epäonnistuvat turvallisesti)."
