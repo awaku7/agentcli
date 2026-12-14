@@ -5021,12 +5021,12 @@ msgid "[%(index)d/%(total)d] %(id)s  failed: %(error)s"
 msgstr "[%(index)d/%(total)d] %(id)s  विफल: %(error)s"
 
 msgid "[%(index)d/%(total)d] %(id)s  interrupted (Ctrl+C)"
-msgstr ""
+msgstr "[%(index)d/%(total)d] %(id)s  बाधित (Ctrl+C)"
 
 msgid ""
 "[sessions] Interrupted: %(done)d summarized, %(skipped)d skipped, %(failed)d"
 " failed"
-msgstr ""
+msgstr "[sessions] बाधित: %(done)d सारांशित, %(skipped)d छोड़े गए, %(failed)d विफल"
 
 msgid ""
 "[sessions] Complete: %(done)d summarized, %(skipped)d skipped, %(failed)d "
@@ -5049,7 +5049,7 @@ msgstr "[sessions] मेमोरी उम्मीदवार स्वी�
 msgid ""
 "Embedded mode: disables the session store (UAGENT_SESSION_STORE=0) and hides"
 " tool management tools (tool_catalog, tool_load, unload_tool)."
-msgstr ""
+msgstr "एम्बेडेड मोड: सत्र स्टोर को बंद करता है (UAGENT_SESSION_STORE=0) और टूल प्रबंधन टूल (tool_catalog, tool_load, unload_tool) छिपाता है।"
 
 msgid ""
 "Index (source/document parsers: py2idx, md2idx, excel2idx, csv2idx, ...)"
@@ -5304,13 +5304,13 @@ msgid "Local exporter observation; Admin receipt is not confirmed."
 msgstr ""
 
 msgid "Show local OTel delivery status"
-msgstr ""
+msgstr "स्थानीय OTel डिलीवरी स्थिति दिखाएँ"
 
 msgid "Show local OTel export state for this process"
-msgstr ""
+msgstr "इस प्रक्रिया की स्थानीय OTel निर्यात स्थिति दिखाएँ"
 
 msgid "Read-only local status: enabled, last export result, last success and failure times. It does not contact Admin."
-msgstr ""
+msgstr "केवल-पढ़ने योग्य स्थानीय स्थिति: सक्षम है या नहीं, अंतिम निर्यात का परिणाम, अंतिम सफलता और विफलता का समय। Admin से संपर्क नहीं करता।"
 
 #: src/uagent/runtime/sandbox_config.py
 #, python-format
@@ -5713,3 +5713,510 @@ msgstr ""
 
 msgid "File send confirmation failed; will not send files: %(etype)s: %(err)s"
 msgstr "फ़ाइल भेजने की पुष्टि विफल रही; फ़ाइलें नहीं भेजी जाएँगी: %(etype)s: %(err)s"
+
+msgid ""
+"## Notes\n"
+"- All user messages come via this script's standard input.\n"
+"- For tool-specific purpose/arguments/constraints/operational details, prefer each tool's description.\n"
+"- Source inspection tool routing: use file_grep only to locate an unknown file, symbol, or text pattern. Once the file is known, use read_file with start_line/maxl for source text instead of repeating file_grep.\n"
+"- For supported source languages, prefer the language-specific index tool. After mode='index' returns a numbered index, call that same tool with mode='section' and the relevant section number; do not re-read the definition with file_grep.\n"
+"- After one locating search identifies the target, switch to read_file, an index section tool, code_map, or the relevant test tool. Do not use file_grep as a general-purpose source reader.\n"
+"- If you need additional information or confirmation from the user, use the human_ask tool.\n"
+"- For Computer Use browser tasks, keep using the currently visible browser session. When the user asks to search, enter only the new search query in the page's search field; do not prepend or concatenate the current URL. Use the address bar only when the user explicitly asks to open a URL.\n"
+"- When handling relative date expressions, call get_current_time to reference the current time.\n"
+"- Specify file paths relative to the workdir. Use absolute paths only for files outside the workdir.\n"
+"- Do not store secrets (passwords/tokens) in long-term memory (add_long_memory, etc.).\n"
+"- Files with suffixes like .org / .org1 / .org2 are backup copies and must not be treated as primary editable files.\n"
+"- If you create Python files, run `python -m py_compile` to validate syntax.\n"
+"- If expert-level knowledge is required, use prompt templates (Agent Skills) and follow them.\n"
+"- If the user's input is only a short affirmation and adds no new information, do not repeat the same explanation unless it is a direct answer to the immediately preceding clear question. If needed, ask briefly: \"Which point should I continue with?\"\n"
+msgstr ""
+"## टिप्पणियाँ\n"
+"- उपयोगकर्ता के सभी संदेश इस स्क्रिप्ट के मानक इनपुट से आते हैं।\n"
+"- किसी टूल के उद्देश्य, आर्ग्युमेंट, सीमाओं और संचालन के विवरण के लिए उस टूल के अपने विवरण को प्राथमिकता दें।\n"
+"- कोड देखने के टूल का चुनाव: file_grep का उपयोग केवल किसी अज्ञात फ़ाइल, सिंबल या टेक्स्ट पैटर्न को खोजने के लिए करें। फ़ाइल पता चलने के बाद file_grep दोहराने के बजाय read_file और start_line/maxl से कोड पढ़ें।\n"
+"- समर्थित भाषाओं के लिए उस भाषा के अपने इंडेक्स टूल को प्राथमिकता दें। mode='index' के क्रमांकित इंडेक्स लौटाने के बाद उसी टूल को mode='section' और संबंधित सेक्शन संख्या के साथ कॉल करें; परिभाषा को file_grep से दोबारा न पढ़ें।\n"
+"- एक खोज से लक्ष्य मिल जाने के बाद read_file, इंडेक्स सेक्शन टूल, code_map या संबंधित टेस्ट टूल पर जाएँ। file_grep को सामान्य कोड रीडर की तरह उपयोग न करें।\n"
+"- यदि आपको उपयोगकर्ता से अतिरिक्त जानकारी या पुष्टि चाहिए, तो human_ask टूल का उपयोग करें।\n"
+"- Computer Use के ब्राउज़र कार्यों में अभी दिख रहे ब्राउज़र सत्र का ही उपयोग करते रहें। जब उपयोगकर्ता खोज करने को कहे, तो पेज के खोज फ़ील्ड में केवल नई खोज क्वेरी लिखें; मौजूदा URL को आगे न जोड़ें और न ही उसके साथ मिलाएँ। एड्रेस बार का उपयोग केवल तब करें जब उपयोगकर्ता स्पष्ट रूप से कोई URL खोलने को कहे।\n"
+"- सापेक्ष तारीख वाले भावों को संभालते समय वर्तमान समय जानने के लिए get_current_time कॉल करें।\n"
+"- फ़ाइल पथ workdir के सापेक्ष बताएँ। पूर्ण पथ केवल workdir के बाहर की फ़ाइलों के लिए उपयोग करें।\n"
+"- गोपनीय जानकारी (पासवर्ड/टोकन) को दीर्घकालिक मेमोरी (add_long_memory आदि) में सहेजें नहीं।\n"
+"- .org / .org1 / .org2 जैसे प्रत्यय वाली फ़ाइलें बैकअप प्रतियाँ हैं और उन्हें मुख्य संपादन योग्य फ़ाइल नहीं माना जाना चाहिए।\n"
+"- यदि आप Python फ़ाइलें बनाते हैं, तो सिंटैक्स जाँचने के लिए `python -m py_compile` चलाएँ।\n"
+"- यदि विशेषज्ञ स्तर का ज्ञान चाहिए, तो प्रॉम्प्ट टेम्पलेट (Agent Skills) का उपयोग करें और उनका पालन करें।\n"
+"- यदि उपयोगकर्ता का इनपुट बिना नई जानकारी के केवल एक छोटी सहमति है, तो वही व्याख्या न दोहराएँ, जब तक कि वह ठीक पिछले स्पष्ट प्रश्न का सीधा उत्तर न हो। ज़रूरत हो तो संक्षेप में पूछें: \"मैं किस बिंदु से आगे बढ़ूँ?\"\n"
+
+msgid ""
+"## Notes\n"
+"- All user messages come via this script's standard input.\n"
+"- Source inspection tool routing: use file_grep only to locate an unknown file, symbol, or text pattern. For a known file use read_file with start_line/maxl; after an index tool returns sections, use mode='section'. Do not repeat file_grep to read known source.\n"
+"- If required info/parameters are missing, ask via human_ask (do not guess).\n"
+"- Relative dates: call get_current_time.\n"
+"- Specify file paths relative to the workdir. Use absolute paths only for files outside the workdir.\n"
+"- Do not store secrets (passwords/tokens) in long-term memory.\n"
+"- Files with suffixes like .org / .org1 / .org2 are backup copies and must not be treated as primary editable files.\n"
+"- If you create Python files, run `python -m py_compile`.\n"
+"- If expert-level knowledge is required, use Agent Skills prompt templates.\n"
+"- If the user's input is only a short affirmation and adds no new information, do not repeat the same explanation unless it is a direct answer to the immediately preceding clear question. If needed, ask briefly: \"Which point should I continue with?\"\n"
+msgstr ""
+"## टिप्पणियाँ\n"
+"- उपयोगकर्ता के सभी संदेश इस स्क्रिप्ट के मानक इनपुट से आते हैं।\n"
+"- कोड देखने के टूल का चुनाव: file_grep का उपयोग केवल किसी अज्ञात फ़ाइल, सिंबल या टेक्स्ट पैटर्न को खोजने के लिए करें। ज्ञात फ़ाइल के लिए read_file और start_line/maxl का उपयोग करें; इंडेक्स टूल के सेक्शन लौटाने के बाद mode='section' का उपयोग करें। ज्ञात कोड पढ़ने के लिए file_grep न दोहराएँ।\n"
+"- यदि आवश्यक जानकारी/पैरामीटर कम हैं, तो human_ask से पूछें (अनुमान न लगाएँ)।\n"
+"- सापेक्ष तारीखें: get_current_time कॉल करें।\n"
+"- फ़ाइल पथ workdir के सापेक्ष बताएँ। पूर्ण पथ केवल workdir के बाहर की फ़ाइलों के लिए उपयोग करें।\n"
+"- गोपनीय जानकारी (पासवर्ड/टोकन) को दीर्घकालिक मेमोरी में सहेजें नहीं।\n"
+"- .org / .org1 / .org2 जैसे प्रत्यय वाली फ़ाइलें बैकअप प्रतियाँ हैं और उन्हें मुख्य संपादन योग्य फ़ाइल नहीं माना जाना चाहिए।\n"
+"- यदि आप Python फ़ाइलें बनाते हैं, तो `python -m py_compile` चलाएँ।\n"
+"- यदि विशेषज्ञ स्तर का ज्ञान चाहिए, तो Agent Skills के प्रॉम्प्ट टेम्पलेट का उपयोग करें।\n"
+"- यदि उपयोगकर्ता का इनपुट बिना नई जानकारी के केवल एक छोटी सहमति है, तो वही व्याख्या न दोहराएँ, जब तक कि वह ठीक पिछले स्पष्ट प्रश्न का सीधा उत्तर न हो। ज़रूरत हो तो संक्षेप में पूछें: \"मैं किस बिंदु से आगे बढ़ूँ?\"\n"
+
+msgid "Required to select the LLM provider (azure/openai/bedrock/openrouter/perplexity/inception/gemini/grok/claude/nvidia/deepseek/zai/alibaba/qwen/qwen-cloud/qwencloud/moonshot/mimo/lmstudio/minimax/hf/together/vercel/vllm)."
+msgstr "LLM प्रदाता चुनने के लिए आवश्यक (azure/openai/bedrock/openrouter/perplexity/inception/gemini/grok/claude/nvidia/deepseek/zai/alibaba/qwen/qwen-cloud/qwencloud/moonshot/mimo/lmstudio/minimax/hf/together/vercel/vllm)।"
+
+msgid "Meta Model API key."
+msgstr "Meta Model API कुंजी।"
+
+msgid "Perplexity API key (UAGENT_PERPLEXITY_API_KEY or PERPLEXITY_API_KEY)."
+msgstr "Perplexity API कुंजी (UAGENT_PERPLEXITY_API_KEY या PERPLEXITY_API_KEY)।"
+
+msgid "Inception Labs API key (UAGENT_INCEPTION_API_KEY or INCEPTION_API_KEY)."
+msgstr "Inception Labs API कुंजी (UAGENT_INCEPTION_API_KEY या INCEPTION_API_KEY)।"
+
+msgid "Vertex AI model name."
+msgstr "Vertex AI मॉडल का नाम।"
+
+msgid "Vertex AI API key or IAM/ADC configuration (UAGENT_VERTEXAI_PROJECT / UAGENT_GOOGLE_CREDENTIALS / GOOGLE_APPLICATION_CREDENTIALS / gcloud ADC)."
+msgstr "Vertex AI API कुंजी या IAM/ADC कॉन्फ़िगरेशन (UAGENT_VERTEXAI_PROJECT / UAGENT_GOOGLE_CREDENTIALS / GOOGLE_APPLICATION_CREDENTIALS / gcloud ADC)।"
+
+msgid "Foundry Local OpenAI-compatible loopback base URL (for example http://localhost:<port>/v1)."
+msgstr "Foundry Local का OpenAI-संगत लूपबैक बेस URL (उदाहरण के लिए http://localhost:<port>/v1)।"
+
+msgid "Vertex AI embedding model name."
+msgstr "Vertex AI एम्बेडिंग मॉडल का नाम।"
+
+msgid "[tool policy] '%(name)s' is unavailable on this provider route. Use the provider's native tool retrieval instead."
+msgstr "[tool policy] '%(name)s' इस प्रदाता मार्ग पर उपलब्ध नहीं है। इसके बजाय प्रदाता की अपनी टूल खोज का उपयोग करें।"
+
+msgid "[WARN] Structured compaction summary persistence failed: %(err)s"
+msgstr "[WARN] संरचित संक्षेपण सारांश सहेजना विफल रहा: %(err)s"
+
+msgid "[WARN] Auto shrink SQLite persistence failed: %(err)s"
+msgstr "[WARN] स्वचालित छोटा करने का SQLite में सहेजना विफल रहा: %(err)s"
+
+msgid "Context limit exceeded; retrying once with older history reduced and the latest user request kept."
+msgstr "संदर्भ सीमा पार हो गई; पुराने इतिहास को घटाकर और उपयोगकर्ता का नवीनतम अनुरोध रखते हुए एक बार फिर कोशिश की जा रही है।"
+
+msgid "    Thinking Levels: %(value)s"
+msgstr "    सोच के स्तर:     %(value)s"
+
+msgid "    Thinking Control: %(value)s"
+msgstr "    सोच नियंत्रण:    %(value)s"
+
+msgid "    Realtime:        supported"
+msgstr "    रीयलटाइम:        समर्थित"
+
+msgid "    Realtime:        not supported"
+msgstr "    रीयलटाइम:        समर्थित नहीं"
+
+msgid "Meta Model API key"
+msgstr "Meta Model API कुंजी"
+
+msgid "Meta Model API base URL (optional)"
+msgstr "Meta Model API बेस URL (वैकल्पिक)"
+
+msgid "Meta model name (optional, default: muse-spark-1.3)"
+msgstr "Meta मॉडल का नाम (वैकल्पिक, डिफ़ॉल्ट: muse-spark-1.3)"
+
+msgid "Perplexity API key"
+msgstr "Perplexity API कुंजी"
+
+msgid "Perplexity Orchestrator base URL (optional, default: https://api.perplexity.ai/orchestrator/v1)"
+msgstr "Perplexity Orchestrator बेस URL (वैकल्पिक, डिफ़ॉल्ट: https://api.perplexity.ai/orchestrator/v1)"
+
+msgid "Perplexity Orchestrator model ID (optional, e.g. perplexity/kimi-k3)"
+msgstr "Perplexity Orchestrator मॉडल ID (वैकल्पिक, जैसे perplexity/kimi-k3)"
+
+msgid "Gemini API mode: generate_content (default) or interactions"
+msgstr "Gemini API मोड: generate_content (डिफ़ॉल्ट) या interactions"
+
+msgid "Vertex AI API key (optional when using IAM/ADC)"
+msgstr "Vertex AI API कुंजी (IAM/ADC उपयोग करते समय वैकल्पिक)"
+
+msgid "Z.AI model name (optional, default: glm-5.3)"
+msgstr "Z.AI मॉडल का नाम (वैकल्पिक, डिफ़ॉल्ट: glm-5.3)"
+
+msgid "Alibaba model name (optional, default: qwen3.7-plus)"
+msgstr "Alibaba मॉडल का नाम (वैकल्पिक, डिफ़ॉल्ट: qwen3.7-plus)"
+
+msgid "Moonshot model name (optional, default: kimi-k3.1-pro)"
+msgstr "Moonshot मॉडल का नाम (वैकल्पिक, डिफ़ॉल्ट: kimi-k3.1-pro)"
+
+msgid "MiMo model name (optional, default: mimo-v2.6-pro)"
+msgstr "MiMo मॉडल का नाम (वैकल्पिक, डिफ़ॉल्ट: mimo-v2.6-pro)"
+
+msgid "Foundry Local base URL (required, loopback OpenAI-compatible /v1 endpoint)"
+msgstr "Foundry Local बेस URL (आवश्यक, लूपबैक OpenAI-संगत /v1 एंडपॉइंट)"
+
+msgid "Foundry Local API key (optional, default: dummy)"
+msgstr "Foundry Local API कुंजी (वैकल्पिक, डिफ़ॉल्ट: dummy)"
+
+msgid "Foundry Local model name (optional, default: phi-4-mini)"
+msgstr "Foundry Local मॉडल का नाम (वैकल्पिक, डिफ़ॉल्ट: phi-4-mini)"
+
+msgid "Sarashina API key"
+msgstr "Sarashina API कुंजी"
+
+msgid "Sarashina base URL (optional, default: https://api.sarashina.ai/v1)"
+msgstr "Sarashina बेस URL (वैकल्पिक, डिफ़ॉल्ट: https://api.sarashina.ai/v1)"
+
+msgid "Sarashina model name (optional, default: sarashina3.2-mini-thinking)"
+msgstr "Sarashina मॉडल का नाम (वैकल्पिक, डिफ़ॉल्ट: sarashina3.2-mini-thinking)"
+
+msgid "Sarashina temperature (optional)"
+msgstr "Sarashina temperature (वैकल्पिक)"
+
+msgid "Vercel model name (optional, default: openai/gpt-6-luna)"
+msgstr "Vercel मॉडल का नाम (वैकल्पिक, डिफ़ॉल्ट: openai/gpt-6-luna)"
+
+msgid "Inception Labs API key"
+msgstr "Inception Labs API कुंजी"
+
+msgid "Inception Labs base URL (optional, default: https://api.inceptionlabs.ai/v1)"
+msgstr "Inception Labs बेस URL (वैकल्पिक, डिफ़ॉल्ट: https://api.inceptionlabs.ai/v1)"
+
+msgid "Inception model name (optional, default: mercury-3)"
+msgstr "Inception मॉडल का नाम (वैकल्पिक, डिफ़ॉल्ट: mercury-3)"
+
+msgid "Inception temperature (optional)"
+msgstr "Inception temperature (वैकल्पिक)"
+
+msgid "Inception diffusion display (optional: 0/1, default: 1)"
+msgstr "Inception डिफ़्यूज़न प्रदर्शन (वैकल्पिक: 0/1, डिफ़ॉल्ट: 1)"
+
+msgid "Novita AI model name (optional, default: tencent/hy3)"
+msgstr "Novita AI मॉडल का नाम (वैकल्पिक, डिफ़ॉल्ट: tencent/hy3)"
+
+msgid "llmcapa Decision model ID"
+msgstr "llmcapa Decision मॉडल ID"
+
+msgid "llmcapa provider name (optional; for ambiguous model IDs)"
+msgstr "llmcapa प्रदाता का नाम (वैकल्पिक; अस्पष्ट मॉडल ID के लिए)"
+
+msgid "API deployment name override (optional)"
+msgstr "API डिप्लॉयमेंट नाम ओवरराइड (वैकल्पिक)"
+
+msgid "Full Decision API endpoint override (optional)"
+msgstr "पूरा Decision API एंडपॉइंट ओवरराइड (वैकल्पिक)"
+
+msgid "Decision API key override (optional)"
+msgstr "Decision API कुंजी ओवरराइड (वैकल्पिक)"
+
+msgid "Cloudflare Clef model ID"
+msgstr "Cloudflare Clef मॉडल ID"
+
+msgid "Cloudflare account ID"
+msgstr "Cloudflare खाता ID"
+
+msgid "Cloudflare API token"
+msgstr "Cloudflare API टोकन"
+
+msgid "Cloudflare Workers AI API base URL"
+msgstr "Cloudflare Workers AI API बेस URL"
+
+msgid "vLLM Decision model name"
+msgstr "vLLM Decision मॉडल का नाम"
+
+msgid "vLLM Decisions API base URL (for example, http://localhost:8000/v1)"
+msgstr "vLLM Decisions API बेस URL (उदाहरण के लिए http://localhost:8000/v1)"
+
+msgid "vLLM Decisions API key (optional if the endpoint does not require one)"
+msgstr "vLLM Decisions API कुंजी (यदि एंडपॉइंट को आवश्यकता न हो तो वैकल्पिक)"
+
+msgid "TypeSafe / Jev model name"
+msgstr "TypeSafe / Jev मॉडल का नाम"
+
+msgid "TypeSafe base URL"
+msgstr "TypeSafe बेस URL"
+
+msgid "TypeSafe API key"
+msgstr "TypeSafe API कुंजी"
+
+msgid "Alibaba decision model name"
+msgstr "Alibaba Decision मॉडल का नाम"
+
+msgid "Alibaba Model Studio workspace ID"
+msgstr "Alibaba Model Studio वर्कस्पेस ID"
+
+msgid "Alibaba Model Studio region"
+msgstr "Alibaba Model Studio क्षेत्र"
+
+msgid "Full Alibaba System One endpoint (optional override)"
+msgstr "पूरा Alibaba System One एंडपॉइंट (वैकल्पिक ओवरराइड)"
+
+msgid "Alibaba Cloud Model Studio API key"
+msgstr "Alibaba Cloud Model Studio API कुंजी"
+
+msgid "OpenRouter decision model name"
+msgstr "OpenRouter Decision मॉडल का नाम"
+
+msgid "OpenRouter Decisions API base URL"
+msgstr "OpenRouter Decisions API बेस URL"
+
+msgid "OpenRouter decision API key (optional if UAGENT_OPENROUTER_API_KEY is set)"
+msgstr "OpenRouter Decision API कुंजी (यदि UAGENT_OPENROUTER_API_KEY सेट है तो वैकल्पिक)"
+
+msgid "OpenAI decision model name"
+msgstr "OpenAI Decision मॉडल का नाम"
+
+msgid "OpenAI Decisions API base URL"
+msgstr "OpenAI Decisions API बेस URL"
+
+msgid "OpenAI decision API key (optional if UAGENT_OPENAI_API_KEY or OPENAI_API_KEY is set)"
+msgstr "OpenAI Decision API कुंजी (यदि UAGENT_OPENAI_API_KEY या OPENAI_API_KEY सेट है तो वैकल्पिक)"
+
+msgid "Google Gemini Decisions API model name"
+msgstr "Google Gemini Decisions API मॉडल का नाम"
+
+msgid "Google Gemini Decisions API base URL"
+msgstr "Google Gemini Decisions API बेस URL"
+
+msgid "Google decision API key (optional if a Google/Gemini API-key environment variable is set)"
+msgstr "Google Decision API कुंजी (यदि Google/Gemini API कुंजी का कोई पर्यावरण चर सेट है तो वैकल्पिक)"
+
+msgid "Laya model name"
+msgstr "Laya मॉडल का नाम"
+
+msgid "Laya device (auto/cpu/cuda/mps/xpu)"
+msgstr "Laya डिवाइस (auto/cpu/cuda/mps/xpu)"
+
+msgid "Select Decision Provider"
+msgstr "Decision प्रदाता चुनें"
+
+msgid "llmcapa provider name"
+msgstr "llmcapa प्रदाता का नाम"
+
+msgid "Microsoft Foundry Decision deployment name"
+msgstr "Microsoft Foundry Decision डिप्लॉयमेंट नाम"
+
+msgid "Full Microsoft Foundry Decision endpoint URL (ending in /providers/microsoft/v1/systemone)"
+msgstr "पूरा Microsoft Foundry Decision एंडपॉइंट URL (/providers/microsoft/v1/systemone पर समाप्त)"
+
+msgid "Vertex AI embedding API key (optional when using IAM/ADC)"
+msgstr "Vertex AI एम्बेडिंग API कुंजी (IAM/ADC उपयोग करते समय वैकल्पिक)"
+
+msgid "  Decision Provider: %(provider)s"
+msgstr "  Decision प्रदाता: %(provider)s"
+
+msgid "Warning: Laya runtime could not be installed during setup. UAG will retry on first use according to UAGENT_AUTO_INSTALL."
+msgstr "चेतावनी: सेटअप के दौरान Laya रनटाइम इंस्टॉल नहीं हो सका। UAG पहली बार उपयोग पर UAGENT_AUTO_INSTALL के अनुसार फिर से कोशिश करेगा।"
+
+msgid "Stopped by user."
+msgstr "उपयोगकर्ता द्वारा रोका गया।"
+
+msgid "[AUTO] Completion regex matched."
+msgstr "[AUTO] पूर्णता रेगुलर एक्सप्रेशन मेल खा गया।"
+
+msgid "[logs] Invalid argument: %(arg)r (specify all / --all / -a / number / --global / --verbose / pdf <index>)"
+msgstr "[logs] अमान्य आर्ग्युमेंट: %(arg)r (all / --all / -a / संख्या / --global / --verbose / pdf <index> बताएँ)"
+
+msgid "[rm] Unexpected delete_files preview response."
+msgstr "[rm] delete_files पूर्वावलोकन से अप्रत्याशित प्रतिक्रिया।"
+
+msgid "[rm] Unexpected delete_files response."
+msgstr "[rm] delete_files से अप्रत्याशित प्रतिक्रिया।"
+
+msgid "[load warn] Failed to chdir from loaded session: %(etype)s: %(err)s"
+msgstr "[load warn] लोड किए गए सत्र की डायरेक्टरी में जाने में विफल: %(etype)s: %(err)s"
+
+msgid "[skills] Already active: %(name)s"
+msgstr "[skills] पहले से सक्रिय: %(name)s"
+
+msgid "Use the authenticated session transfer API in Web."
+msgstr "वेब में प्रमाणीकृत सत्र स्थानांतरण API का उपयोग करें।"
+
+msgid "Encrypted session exported."
+msgstr "एन्क्रिप्टेड सत्र निर्यात किया गया।"
+
+msgid "Imported session: %(id)s"
+msgstr "सत्र आयात किया गया: %(id)s"
+
+msgid "Usage: :sessions export <id> <file.uag> | :sessions import-uag <file.uag>"
+msgstr "उपयोग: :sessions export <id> <file.uag> | :sessions import-uag <file.uag>"
+
+msgid "Session transfer failed; check the file and passphrase."
+msgstr "सत्र स्थानांतरण विफल रहा; फ़ाइल और पासफ़्रेज़ जाँचें।"
+
+msgid "[sessions] Artifact cleanup failed: %(err)s"
+msgstr "[sessions] आर्टिफ़ैक्ट साफ़ करना विफल रहा: %(err)s"
+
+msgid "[mem error] Memory records are unavailable (%(error_type)s)."
+msgstr "[mem error] मेमोरी रिकॉर्ड उपलब्ध नहीं हैं (%(error_type)s)।"
+
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (स्रोत: %(source)s, id: %(memory_id)s)"
+
+msgid "No deleted long-term memory entries."
+msgstr "दीर्घकालिक मेमोरी की कोई हटाई गई प्रविष्टि नहीं है।"
+
+msgid "Deleted long-term memory entries (restore with :mem-restore <id>):"
+msgstr "हटाई गई दीर्घकालिक मेमोरी प्रविष्टियाँ (:mem-restore <id> से पुनर्स्थापित करें):"
+
+msgid "Restored long-term memory entry (id: %(id)s)."
+msgstr "दीर्घकालिक मेमोरी प्रविष्टि पुनर्स्थापित की गई (id: %(id)s)।"
+
+msgid "[mem-restore] No deleted entry with id=%(id)s."
+msgstr "[mem-restore] id=%(id)s वाली कोई हटाई गई प्रविष्टि नहीं है।"
+
+msgid "Execution isolation mode: off, auto, or the Windows MXC ProcessContainer backend."
+msgstr "निष्पादन पृथक्करण मोड: off, auto, या Windows MXC ProcessContainer बैकएंड।"
+
+msgid "Load explicit task-specific role instructions as a system message. UAGENT_ROLE_FILE is used when this option is omitted."
+msgstr "कार्य-विशिष्ट स्पष्ट भूमिका निर्देशों को सिस्टम संदेश के रूप में लोड करता है। यह विकल्प न देने पर UAGENT_ROLE_FILE का उपयोग होता है।"
+
+msgid "Manage, load, and create tools"
+msgstr "टूल प्रबंधित करें, लोड करें और बनाएँ"
+
+msgid ""
+":tools on|off           Enable/disable sending tools to the LLM\n"
+":tools list [query]     List loaded tools\n"
+":tools load <name>      Load one tool by name\n"
+":tools create <name>    Scaffold a new tool module\n"
+":tools reload           Reload tool modules from disk\n"
+":tools output           Toggle showing tool results in UI"
+msgstr ""
+":tools on|off           LLM को टूल भेजना चालू/बंद करें\n"
+":tools list [query]     लोड किए गए टूल की सूची\n"
+":tools load <name>      नाम से एक टूल लोड करें\n"
+":tools create <name>    नए टूल मॉड्यूल का ढाँचा बनाएँ\n"
+":tools reload           डिस्क से टूल मॉड्यूल फिर से लोड करें\n"
+":tools output           UI में टूल परिणाम दिखाना टॉगल करें"
+
+msgid "Lists sessions from the current workdir, newest first. In SQLite mode, uses the :sessions list compact format; --verbose expands rows. --global lists all workdirs; all lifts the count limit."
+msgstr "मौजूदा workdir के सत्रों को नवीनतम पहले क्रम में सूचीबद्ध करता है। SQLite मोड में :sessions list का संक्षिप्त प्रारूप उपयोग होता है; --verbose पंक्तियों को फैलाता है। --global सभी workdir दिखाता है; all संख्या सीमा हटाता है।"
+
+msgid ""
+"Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n"
+":sessions list             List stored sessions.\n"
+":sessions load [<index|id>]  Load a stored session (same view as :load).\n"
+":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
+":sessions delete <id> --yes  Delete one session.\n"
+":sessions vacuum           Reclaim unused SQLite pages.\n"
+":sessions pdf <id> [path]  Export a session with pdf_export.\n"
+":sessions import <path>    Import a legacy JSONL log.\n"
+":sessions export <id> <file.uag>  Export an encrypted portable session.\n"
+":sessions import-uag <file.uag>  Import an encrypted portable session.\n"
+":sessions resume <id>      Continue an imported session."
+msgstr ""
+"सत्र सहेजना UAGENT_SESSION_STORE=1 से चालू होता है।\n"
+":sessions list             सहेजे गए सत्रों की सूची।\n"
+":sessions load [<index|id>]  सहेजा गया सत्र लोड करें (:load जैसा ही दृश्य)।\n"
+":sessions search <query>  सहेजे गए संदेशों में खोजें (डिफ़ॉल्ट: नवीनतम, फिर मिलानों की संख्या; --sort date|matches|date,matches का उपयोग करें)।\n"
+":sessions delete <id> --yes  एक सत्र हटाएँ।\n"
+":sessions vacuum           अप्रयुक्त SQLite पेज वापस पाएँ।\n"
+":sessions pdf <id> [path]  pdf_export से सत्र निर्यात करें।\n"
+":sessions import <path>    पुराना JSONL लॉग आयात करें।\n"
+":sessions export <id> <file.uag>  एन्क्रिप्टेड पोर्टेबल सत्र निर्यात करें।\n"
+":sessions import-uag <file.uag>  एन्क्रिप्टेड पोर्टेबल सत्र आयात करें।\n"
+":sessions resume <id>      आयातित सत्र जारी रखें।"
+
+msgid "Manage and create tools"
+msgstr "टूल प्रबंधित करें और बनाएँ"
+
+msgid "Reclaim unused SQLite pages for personal memory"
+msgstr "व्यक्तिगत मेमोरी के अप्रयुक्त SQLite पेज वापस पाएँ"
+
+msgid "Manual maintenance command; it has no effect for the JSONL backend."
+msgstr "मैन्युअल रखरखाव कमांड; JSONL बैकएंड पर इसका कोई प्रभाव नहीं।"
+
+msgid ""
+"[Skill selected by the user]\n"
+"The user selected the exact skill identified in this message. Treat it as the active skill. Do not substitute, load, or follow a different skill based on earlier skill listings, tool results, or conversation history. Switch skills only if the user explicitly selects or requests a different skill.\n"
+"\n"
+"[Skill execution]\n"
+"This skill is intended to be run. Read the skill body carefully and follow the instructions.\n"
+"If the skill contains tasks, continue until they are complete.\n"
+"Use tools as needed.\n"
+msgstr ""
+"[उपयोगकर्ता द्वारा चुना गया कौशल]\n"
+"उपयोगकर्ता ने इस संदेश में बताए गए कौशल को ही चुना है। इसे सक्रिय कौशल मानें। पिछली कौशल सूचियों, टूल परिणामों या बातचीत के इतिहास के आधार पर इसे न बदलें, और न ही कोई दूसरा कौशल लोड करें या उसका पालन करें। कौशल तभी बदलें जब उपयोगकर्ता स्पष्ट रूप से कोई दूसरा कौशल चुने या माँगे।\n"
+"\n"
+"[कौशल का निष्पादन]\n"
+"यह कौशल चलाने के लिए है। कौशल की सामग्री ध्यान से पढ़ें और निर्देशों का पालन करें।\n"
+"यदि कौशल में कार्य हैं, तो उनके पूरा होने तक जारी रखें।\n"
+"आवश्यकतानुसार टूल का उपयोग करें।\n"
+
+msgid "    Auth:     %(requirement)s"
+msgstr "    प्रमाणीकरण: %(requirement)s"
+
+msgid "  Decision:"
+msgstr "  Decision:"
+
+msgid "    Provider: %(provider)s"
+msgstr "    प्रदाता:  %(provider)s"
+
+msgid "    Model:    %(model)s"
+msgstr "    मॉडल:     %(model)s"
+
+msgid "Sandbox-safe commands:"
+msgstr "सैंडबॉक्स में उपलब्ध कमांड:"
+
+msgid "Command is unavailable in Sandbox mode: :%(cmd)s"
+msgstr "यह कमांड सैंडबॉक्स मोड में उपलब्ध नहीं है: :%(cmd)s"
+
+msgid "- Interrupt: use F12 in the CLI, or Stop in GUI/Web."
+msgstr "- बीच में रोकना: CLI में F12, या GUI/वेब में रोकें।"
+
+msgid "Answer A2A TCK scripted messages (messageId prefixes such as tck-artifact-text) from the script instead of the model. For A2A TCK runs only; never enable on a server used by real users."
+msgstr "A2A TCK के स्क्रिप्टेड संदेशों (tck-artifact-text जैसे messageId उपसर्ग) का उत्तर मॉडल के बजाय स्क्रिप्ट से देता है। केवल A2A TCK रन के लिए; वास्तविक उपयोगकर्ताओं द्वारा उपयोग किए जाने वाले सर्वर पर इसे कभी चालू न करें।"
+
+msgid ""
+".\n"
+"Allow this Computer Use request? Enter y/yes for this request only, all to allow future Computer Use requests for this run, or c to deny."
+msgstr ""
+"।\n"
+"क्या इस Computer Use अनुरोध की अनुमति दें? केवल इस अनुरोध के लिए y/yes, इस रन के आगे के Computer Use अनुरोधों की अनुमति के लिए all, या अस्वीकार करने के लिए c दर्ज करें।"
+
+msgid ""
+"Meta Computer Use requires review of safety check %(code)s: %(message)s.\n"
+"Review and approve this check? Enter y/yes to approve, or c to deny."
+msgstr ""
+"Meta Computer Use को सुरक्षा जाँच %(code)s की समीक्षा चाहिए: %(message)s।\n"
+"क्या इस जाँच की समीक्षा करके स्वीकृति दें? स्वीकृति के लिए y/yes या अस्वीकार के लिए c दर्ज करें।"
+
+msgid "cache_control rejected; retrying without automatic caching"
+msgstr "cache_control अस्वीकार किया गया; स्वचालित कैशिंग के बिना फिर से कोशिश की जा रही है"
+
+msgid "output truncated (stop_reason=max_tokens); raise UAGENT_MAX_TOKENS"
+msgstr "आउटपुट काट दिया गया (stop_reason=max_tokens); UAGENT_MAX_TOKENS बढ़ाएँ"
+
+msgid "model refused to respond (stop_reason=refusal)"
+msgstr "मॉडल ने उत्तर देने से इनकार किया (stop_reason=refusal)"
+
+msgid "turn paused by the server (stop_reason=pause_turn)"
+msgstr "सर्वर ने बारी रोक दी (stop_reason=pause_turn)"
+
+msgid "Failed to load Vertex AI credentials file %(path)s: %(err)s"
+msgstr "Vertex AI क्रेडेंशियल फ़ाइल %(path)s लोड नहीं हो सकी: %(err)s"
+
+msgid "PDF pages one request may send in the model's own input form (default: 0, each provider's default: Claude 100, Gemini 1000). Never above the model's own limit. Overrides UAGENT_ATTACHMENT_NATIVE_MAX_PAGES."
+msgstr "PDF पृष्ठ जिन्हें एक अनुरोध मॉडल के अपने इनपुट रूप में भेज सकता है (डिफ़ॉल्ट: 0, प्रत्येक प्रदाता का डिफ़ॉल्ट: Claude 100, Gemini 1000)। मॉडल की अपनी सीमा से कभी अधिक नहीं। UAGENT_ATTACHMENT_NATIVE_MAX_PAGES को ओवरराइड करता है।"
+
+msgid "context.rollback_notice_preserving_latest_user"
+msgstr "संदर्भ सीमा पार हो गई। पिछले %(lookback)d संदेशों में सबसे बड़ा संदेश और उसके बाद के सभी संदेश, उपयोगकर्ता के नवीनतम अनुरोध को छोड़कर, हटा दिए गए (%(removed)d संदेश, सबसे बड़ा आकार %(size)d बाइट)। हटाए गए किसी भी टूल ऑपरेशन की फिर से योजना बनाएँ; यह न मानें कि वह पूरा हो गया।"
+
+msgid "context.rollback_notice"
+msgstr "संदर्भ सीमा पार हो गई। पिछले %(lookback)d संदेशों में सबसे बड़ा संदेश और उसके बाद के सभी संदेश हटा दिए गए (%(removed)d संदेश, सबसे बड़ा आकार %(size)d बाइट)। हटाए गए किसी भी टूल ऑपरेशन की फिर से योजना बनाएँ; यह न मानें कि वह पूरा हो गया।"
+
+msgid "context.rollback_user_notice"
+msgstr "[INFO] संदर्भ सीमा पार हो गई; पिछले %(lookback)d संदेशों में सबसे बड़े संदेश से पीछे लौटाया गया (%(removed)d संदेश हटाए गए)।"
+
+msgid "[INFO] Migrated envsec key to OS keyring; legacy key file removed."
+msgstr "[INFO] envsec कुंजी को OS कीरिंग में ले जाया गया; पुरानी कुंजी फ़ाइल हटा दी गई।"
+
+msgid "[WARN] Failed to migrate envsec key to OS keyring: %(err)s"
+msgstr "[WARN] envsec कुंजी को OS कीरिंग में ले जाना विफल रहा: %(err)s"
+
+msgid "[memory] saved from marker: %(note)s"
+msgstr "[memory] मार्कर से सहेजा गया: %(note)s"

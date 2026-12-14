@@ -4984,12 +4984,12 @@ msgid "[%(index)d/%(total)d] %(id)s  failed: %(error)s"
 msgstr "[%(index)d/%(total)d] %(id)s  ล้มเหลว: %(error)s"
 
 msgid "[%(index)d/%(total)d] %(id)s  interrupted (Ctrl+C)"
-msgstr ""
+msgstr "[%(index)d/%(total)d] %(id)s  ถูกขัดจังหวะ (Ctrl+C)"
 
 msgid ""
 "[sessions] Interrupted: %(done)d summarized, %(skipped)d skipped, %(failed)d"
 " failed"
-msgstr ""
+msgstr "[sessions] ถูกขัดจังหวะ: สรุปแล้ว %(done)d ข้าม %(skipped)d ล้มเหลว %(failed)d"
 
 msgid ""
 "[sessions] Complete: %(done)d summarized, %(skipped)d skipped, %(failed)d "
@@ -5013,7 +5013,7 @@ msgstr "[sessions] อนุมัติผู้สมัครหน่วย�
 msgid ""
 "Embedded mode: disables the session store (UAGENT_SESSION_STORE=0) and hides"
 " tool management tools (tool_catalog, tool_load, unload_tool)."
-msgstr ""
+msgstr "โหมดฝังตัว: ปิดที่เก็บเซสชัน (UAGENT_SESSION_STORE=0) และซ่อนเครื่องมือจัดการเครื่องมือ (tool_catalog, tool_load, unload_tool)"
 
 msgid ""
 "Index (source/document parsers: py2idx, md2idx, excel2idx, csv2idx, ...)"
@@ -5272,13 +5272,13 @@ msgid "Local exporter observation; Admin receipt is not confirmed."
 msgstr ""
 
 msgid "Show local OTel delivery status"
-msgstr ""
+msgstr "แสดงสถานะการส่ง OTel ภายในเครื่อง"
 
 msgid "Show local OTel export state for this process"
-msgstr ""
+msgstr "แสดงสถานะการส่งออก OTel ภายในเครื่องของโปรเซสนี้"
 
 msgid "Read-only local status: enabled, last export result, last success and failure times. It does not contact Admin."
-msgstr ""
+msgstr "สถานะภายในเครื่องแบบอ่านอย่างเดียว: เปิดใช้งานหรือไม่ ผลการส่งออกครั้งล่าสุด เวลาที่สำเร็จและล้มเหลวครั้งล่าสุด ไม่ติดต่อ Admin"
 
 #: src/uagent/runtime/sandbox_config.py
 #, python-format
@@ -5681,3 +5681,510 @@ msgstr ""
 
 msgid "File send confirmation failed; will not send files: %(etype)s: %(err)s"
 msgstr "การยืนยันการส่งไฟล์ล้มเหลว จะไม่ส่งไฟล์: %(etype)s: %(err)s"
+
+msgid ""
+"## Notes\n"
+"- All user messages come via this script's standard input.\n"
+"- For tool-specific purpose/arguments/constraints/operational details, prefer each tool's description.\n"
+"- Source inspection tool routing: use file_grep only to locate an unknown file, symbol, or text pattern. Once the file is known, use read_file with start_line/maxl for source text instead of repeating file_grep.\n"
+"- For supported source languages, prefer the language-specific index tool. After mode='index' returns a numbered index, call that same tool with mode='section' and the relevant section number; do not re-read the definition with file_grep.\n"
+"- After one locating search identifies the target, switch to read_file, an index section tool, code_map, or the relevant test tool. Do not use file_grep as a general-purpose source reader.\n"
+"- If you need additional information or confirmation from the user, use the human_ask tool.\n"
+"- For Computer Use browser tasks, keep using the currently visible browser session. When the user asks to search, enter only the new search query in the page's search field; do not prepend or concatenate the current URL. Use the address bar only when the user explicitly asks to open a URL.\n"
+"- When handling relative date expressions, call get_current_time to reference the current time.\n"
+"- Specify file paths relative to the workdir. Use absolute paths only for files outside the workdir.\n"
+"- Do not store secrets (passwords/tokens) in long-term memory (add_long_memory, etc.).\n"
+"- Files with suffixes like .org / .org1 / .org2 are backup copies and must not be treated as primary editable files.\n"
+"- If you create Python files, run `python -m py_compile` to validate syntax.\n"
+"- If expert-level knowledge is required, use prompt templates (Agent Skills) and follow them.\n"
+"- If the user's input is only a short affirmation and adds no new information, do not repeat the same explanation unless it is a direct answer to the immediately preceding clear question. If needed, ask briefly: \"Which point should I continue with?\"\n"
+msgstr ""
+"## หมายเหตุ\n"
+"- ข้อความทั้งหมดของผู้ใช้เข้ามาทางอินพุตมาตรฐานของสคริปต์นี้\n"
+"- สำหรับวัตถุประสงค์ อาร์กิวเมนต์ ข้อจำกัด และรายละเอียดการทำงานของแต่ละเครื่องมือ ให้ยึดคำอธิบายของเครื่องมือนั้นเป็นหลัก\n"
+"- การเลือกเครื่องมือดูซอร์สโค้ด: ใช้ file_grep เฉพาะเพื่อค้นหาไฟล์ สัญลักษณ์ หรือรูปแบบข้อความที่ยังไม่รู้ตำแหน่ง เมื่อรู้ไฟล์แล้ว ให้อ่านซอร์สด้วย read_file พร้อม start_line/maxl แทนการใช้ file_grep ซ้ำ\n"
+"- สำหรับภาษาที่รองรับ ให้เลือกใช้เครื่องมือดัชนีเฉพาะภาษานั้นก่อน เมื่อ mode='index' ส่งดัชนีที่มีหมายเลขกลับมาแล้ว ให้เรียกเครื่องมือเดิมด้วย mode='section' และหมายเลขส่วนที่เกี่ยวข้อง อย่าอ่านนิยามซ้ำด้วย file_grep\n"
+"- เมื่อการค้นหาหนึ่งครั้งพบเป้าหมายแล้ว ให้เปลี่ยนไปใช้ read_file เครื่องมือส่วนของดัชนี code_map หรือเครื่องมือทดสอบที่เกี่ยวข้อง อย่าใช้ file_grep เป็นเครื่องมืออ่านซอร์สทั่วไป\n"
+"- หากต้องการข้อมูลเพิ่มเติมหรือการยืนยันจากผู้ใช้ ให้ใช้เครื่องมือ human_ask\n"
+"- ในงานเบราว์เซอร์ของ Computer Use ให้ใช้เซสชันเบราว์เซอร์ที่มองเห็นอยู่ต่อไป เมื่อผู้ใช้ขอให้ค้นหา ให้พิมพ์เฉพาะคำค้นใหม่ในช่องค้นหาของหน้า อย่าเติม URL ปัจจุบันไว้ข้างหน้าหรือนำมาต่อกัน ใช้แถบที่อยู่เฉพาะเมื่อผู้ใช้ขอให้เปิด URL อย่างชัดเจน\n"
+"- เมื่อจัดการกับวันที่แบบสัมพัทธ์ ให้เรียก get_current_time เพื่อดูเวลาปัจจุบัน\n"
+"- ระบุพาธไฟล์แบบสัมพัทธ์กับ workdir ใช้พาธแบบสมบูรณ์เฉพาะไฟล์ที่อยู่นอก workdir\n"
+"- อย่าเก็บข้อมูลลับ (รหัสผ่าน/โทเค็น) ไว้ในหน่วยความจำระยะยาว (add_long_memory ฯลฯ)\n"
+"- ไฟล์ที่มีส่วนต่อท้ายอย่าง .org / .org1 / .org2 เป็นสำเนาสำรอง และต้องไม่ถือเป็นไฟล์หลักที่แก้ไขได้\n"
+"- หากสร้างไฟล์ Python ให้รัน `python -m py_compile` เพื่อตรวจไวยากรณ์\n"
+"- หากต้องใช้ความรู้ระดับผู้เชี่ยวชาญ ให้ใช้เทมเพลตพรอมต์ (Agent Skills) และทำตาม\n"
+"- หากอินพุตของผู้ใช้เป็นเพียงการตอบรับสั้น ๆ ที่ไม่มีข้อมูลใหม่ อย่าอธิบายซ้ำแบบเดิม เว้นแต่เป็นคำตอบโดยตรงต่อคำถามที่ชัดเจนก่อนหน้าทันที หากจำเป็นให้ถามสั้น ๆ ว่า \"ควรทำต่อจากประเด็นไหน?\"\n"
+
+msgid ""
+"## Notes\n"
+"- All user messages come via this script's standard input.\n"
+"- Source inspection tool routing: use file_grep only to locate an unknown file, symbol, or text pattern. For a known file use read_file with start_line/maxl; after an index tool returns sections, use mode='section'. Do not repeat file_grep to read known source.\n"
+"- If required info/parameters are missing, ask via human_ask (do not guess).\n"
+"- Relative dates: call get_current_time.\n"
+"- Specify file paths relative to the workdir. Use absolute paths only for files outside the workdir.\n"
+"- Do not store secrets (passwords/tokens) in long-term memory.\n"
+"- Files with suffixes like .org / .org1 / .org2 are backup copies and must not be treated as primary editable files.\n"
+"- If you create Python files, run `python -m py_compile`.\n"
+"- If expert-level knowledge is required, use Agent Skills prompt templates.\n"
+"- If the user's input is only a short affirmation and adds no new information, do not repeat the same explanation unless it is a direct answer to the immediately preceding clear question. If needed, ask briefly: \"Which point should I continue with?\"\n"
+msgstr ""
+"## หมายเหตุ\n"
+"- ข้อความทั้งหมดของผู้ใช้เข้ามาทางอินพุตมาตรฐานของสคริปต์นี้\n"
+"- การเลือกเครื่องมือดูซอร์สโค้ด: ใช้ file_grep เฉพาะเพื่อค้นหาไฟล์ สัญลักษณ์ หรือรูปแบบข้อความที่ยังไม่รู้ตำแหน่ง สำหรับไฟล์ที่รู้แล้วให้ใช้ read_file พร้อม start_line/maxl เมื่อเครื่องมือดัชนีส่งส่วนต่าง ๆ กลับมาแล้วให้ใช้ mode='section' อย่าใช้ file_grep ซ้ำเพื่ออ่านซอร์สที่รู้แล้ว\n"
+"- หากข้อมูลหรือพารามิเตอร์ที่จำเป็นขาดหาย ให้ถามผ่าน human_ask (อย่าเดา)\n"
+"- วันที่แบบสัมพัทธ์: เรียก get_current_time\n"
+"- ระบุพาธไฟล์แบบสัมพัทธ์กับ workdir ใช้พาธแบบสมบูรณ์เฉพาะไฟล์ที่อยู่นอก workdir\n"
+"- อย่าเก็บข้อมูลลับ (รหัสผ่าน/โทเค็น) ไว้ในหน่วยความจำระยะยาว\n"
+"- ไฟล์ที่มีส่วนต่อท้ายอย่าง .org / .org1 / .org2 เป็นสำเนาสำรอง และต้องไม่ถือเป็นไฟล์หลักที่แก้ไขได้\n"
+"- หากสร้างไฟล์ Python ให้รัน `python -m py_compile`\n"
+"- หากต้องใช้ความรู้ระดับผู้เชี่ยวชาญ ให้ใช้เทมเพลตพรอมต์ของ Agent Skills\n"
+"- หากอินพุตของผู้ใช้เป็นเพียงการตอบรับสั้น ๆ ที่ไม่มีข้อมูลใหม่ อย่าอธิบายซ้ำแบบเดิม เว้นแต่เป็นคำตอบโดยตรงต่อคำถามที่ชัดเจนก่อนหน้าทันที หากจำเป็นให้ถามสั้น ๆ ว่า \"ควรทำต่อจากประเด็นไหน?\"\n"
+
+msgid "Required to select the LLM provider (azure/openai/bedrock/openrouter/perplexity/inception/gemini/grok/claude/nvidia/deepseek/zai/alibaba/qwen/qwen-cloud/qwencloud/moonshot/mimo/lmstudio/minimax/hf/together/vercel/vllm)."
+msgstr "จำเป็นสำหรับการเลือกผู้ให้บริการ LLM (azure/openai/bedrock/openrouter/perplexity/inception/gemini/grok/claude/nvidia/deepseek/zai/alibaba/qwen/qwen-cloud/qwencloud/moonshot/mimo/lmstudio/minimax/hf/together/vercel/vllm)"
+
+msgid "Meta Model API key."
+msgstr "คีย์ API ของ Meta Model"
+
+msgid "Perplexity API key (UAGENT_PERPLEXITY_API_KEY or PERPLEXITY_API_KEY)."
+msgstr "คีย์ API ของ Perplexity (UAGENT_PERPLEXITY_API_KEY หรือ PERPLEXITY_API_KEY)"
+
+msgid "Inception Labs API key (UAGENT_INCEPTION_API_KEY or INCEPTION_API_KEY)."
+msgstr "คีย์ API ของ Inception Labs (UAGENT_INCEPTION_API_KEY หรือ INCEPTION_API_KEY)"
+
+msgid "Vertex AI model name."
+msgstr "ชื่อโมเดลของ Vertex AI"
+
+msgid "Vertex AI API key or IAM/ADC configuration (UAGENT_VERTEXAI_PROJECT / UAGENT_GOOGLE_CREDENTIALS / GOOGLE_APPLICATION_CREDENTIALS / gcloud ADC)."
+msgstr "คีย์ API ของ Vertex AI หรือการตั้งค่า IAM/ADC (UAGENT_VERTEXAI_PROJECT / UAGENT_GOOGLE_CREDENTIALS / GOOGLE_APPLICATION_CREDENTIALS / gcloud ADC)"
+
+msgid "Foundry Local OpenAI-compatible loopback base URL (for example http://localhost:<port>/v1)."
+msgstr "URL ฐานแบบ loopback ที่เข้ากันได้กับ OpenAI ของ Foundry Local (เช่น http://localhost:<port>/v1)"
+
+msgid "Vertex AI embedding model name."
+msgstr "ชื่อโมเดล embedding ของ Vertex AI"
+
+msgid "[tool policy] '%(name)s' is unavailable on this provider route. Use the provider's native tool retrieval instead."
+msgstr "[tool policy] '%(name)s' ใช้ไม่ได้บนเส้นทางผู้ให้บริการนี้ ให้ใช้การค้นหาเครื่องมือของผู้ให้บริการเองแทน"
+
+msgid "[WARN] Structured compaction summary persistence failed: %(err)s"
+msgstr "[WARN] บันทึกสรุปการบีบอัดแบบมีโครงสร้างไม่สำเร็จ: %(err)s"
+
+msgid "[WARN] Auto shrink SQLite persistence failed: %(err)s"
+msgstr "[WARN] บันทึก SQLite ของการย่ออัตโนมัติไม่สำเร็จ: %(err)s"
+
+msgid "Context limit exceeded; retrying once with older history reduced and the latest user request kept."
+msgstr "เกินขีดจำกัดบริบท กำลังลองใหม่หนึ่งครั้งโดยลดประวัติเก่าลงและคงคำขอล่าสุดของผู้ใช้ไว้"
+
+msgid "    Thinking Levels: %(value)s"
+msgstr "    ระดับการคิด:     %(value)s"
+
+msgid "    Thinking Control: %(value)s"
+msgstr "    การควบคุมการคิด: %(value)s"
+
+msgid "    Realtime:        supported"
+msgstr "    เรียลไทม์:       รองรับ"
+
+msgid "    Realtime:        not supported"
+msgstr "    เรียลไทม์:       ไม่รองรับ"
+
+msgid "Meta Model API key"
+msgstr "คีย์ API ของ Meta Model"
+
+msgid "Meta Model API base URL (optional)"
+msgstr "URL ฐานของ Meta Model API (ไม่บังคับ)"
+
+msgid "Meta model name (optional, default: muse-spark-1.3)"
+msgstr "ชื่อโมเดล Meta (ไม่บังคับ ค่าเริ่มต้น: muse-spark-1.3)"
+
+msgid "Perplexity API key"
+msgstr "คีย์ API ของ Perplexity"
+
+msgid "Perplexity Orchestrator base URL (optional, default: https://api.perplexity.ai/orchestrator/v1)"
+msgstr "URL ฐานของ Perplexity Orchestrator (ไม่บังคับ ค่าเริ่มต้น: https://api.perplexity.ai/orchestrator/v1)"
+
+msgid "Perplexity Orchestrator model ID (optional, e.g. perplexity/kimi-k3)"
+msgstr "ID โมเดลของ Perplexity Orchestrator (ไม่บังคับ เช่น perplexity/kimi-k3)"
+
+msgid "Gemini API mode: generate_content (default) or interactions"
+msgstr "โหมดของ Gemini API: generate_content (ค่าเริ่มต้น) หรือ interactions"
+
+msgid "Vertex AI API key (optional when using IAM/ADC)"
+msgstr "คีย์ API ของ Vertex AI (ไม่บังคับเมื่อใช้ IAM/ADC)"
+
+msgid "Z.AI model name (optional, default: glm-5.3)"
+msgstr "ชื่อโมเดล Z.AI (ไม่บังคับ ค่าเริ่มต้น: glm-5.3)"
+
+msgid "Alibaba model name (optional, default: qwen3.7-plus)"
+msgstr "ชื่อโมเดล Alibaba (ไม่บังคับ ค่าเริ่มต้น: qwen3.7-plus)"
+
+msgid "Moonshot model name (optional, default: kimi-k3.1-pro)"
+msgstr "ชื่อโมเดล Moonshot (ไม่บังคับ ค่าเริ่มต้น: kimi-k3.1-pro)"
+
+msgid "MiMo model name (optional, default: mimo-v2.6-pro)"
+msgstr "ชื่อโมเดล MiMo (ไม่บังคับ ค่าเริ่มต้น: mimo-v2.6-pro)"
+
+msgid "Foundry Local base URL (required, loopback OpenAI-compatible /v1 endpoint)"
+msgstr "URL ฐานของ Foundry Local (บังคับ, ปลายทาง /v1 แบบ loopback ที่เข้ากันได้กับ OpenAI)"
+
+msgid "Foundry Local API key (optional, default: dummy)"
+msgstr "คีย์ API ของ Foundry Local (ไม่บังคับ ค่าเริ่มต้น: dummy)"
+
+msgid "Foundry Local model name (optional, default: phi-4-mini)"
+msgstr "ชื่อโมเดลของ Foundry Local (ไม่บังคับ ค่าเริ่มต้น: phi-4-mini)"
+
+msgid "Sarashina API key"
+msgstr "คีย์ API ของ Sarashina"
+
+msgid "Sarashina base URL (optional, default: https://api.sarashina.ai/v1)"
+msgstr "URL ฐานของ Sarashina (ไม่บังคับ ค่าเริ่มต้น: https://api.sarashina.ai/v1)"
+
+msgid "Sarashina model name (optional, default: sarashina3.2-mini-thinking)"
+msgstr "ชื่อโมเดล Sarashina (ไม่บังคับ ค่าเริ่มต้น: sarashina3.2-mini-thinking)"
+
+msgid "Sarashina temperature (optional)"
+msgstr "temperature ของ Sarashina (ไม่บังคับ)"
+
+msgid "Vercel model name (optional, default: openai/gpt-6-luna)"
+msgstr "ชื่อโมเดล Vercel (ไม่บังคับ ค่าเริ่มต้น: openai/gpt-6-luna)"
+
+msgid "Inception Labs API key"
+msgstr "คีย์ API ของ Inception Labs"
+
+msgid "Inception Labs base URL (optional, default: https://api.inceptionlabs.ai/v1)"
+msgstr "URL ฐานของ Inception Labs (ไม่บังคับ ค่าเริ่มต้น: https://api.inceptionlabs.ai/v1)"
+
+msgid "Inception model name (optional, default: mercury-3)"
+msgstr "ชื่อโมเดล Inception (ไม่บังคับ ค่าเริ่มต้น: mercury-3)"
+
+msgid "Inception temperature (optional)"
+msgstr "temperature ของ Inception (ไม่บังคับ)"
+
+msgid "Inception diffusion display (optional: 0/1, default: 1)"
+msgstr "การแสดงผล diffusion ของ Inception (ไม่บังคับ: 0/1 ค่าเริ่มต้น: 1)"
+
+msgid "Novita AI model name (optional, default: tencent/hy3)"
+msgstr "ชื่อโมเดล Novita AI (ไม่บังคับ ค่าเริ่มต้น: tencent/hy3)"
+
+msgid "llmcapa Decision model ID"
+msgstr "ID โมเดล Decision ของ llmcapa"
+
+msgid "llmcapa provider name (optional; for ambiguous model IDs)"
+msgstr "ชื่อผู้ให้บริการใน llmcapa (ไม่บังคับ สำหรับ ID โมเดลที่กำกวม)"
+
+msgid "API deployment name override (optional)"
+msgstr "แทนที่ชื่อการปรับใช้ API (ไม่บังคับ)"
+
+msgid "Full Decision API endpoint override (optional)"
+msgstr "แทนที่ปลายทาง Decision API ทั้งหมด (ไม่บังคับ)"
+
+msgid "Decision API key override (optional)"
+msgstr "แทนที่คีย์ Decision API (ไม่บังคับ)"
+
+msgid "Cloudflare Clef model ID"
+msgstr "ID โมเดลของ Cloudflare Clef"
+
+msgid "Cloudflare account ID"
+msgstr "ID บัญชี Cloudflare"
+
+msgid "Cloudflare API token"
+msgstr "โทเค็น API ของ Cloudflare"
+
+msgid "Cloudflare Workers AI API base URL"
+msgstr "URL ฐานของ Cloudflare Workers AI API"
+
+msgid "vLLM Decision model name"
+msgstr "ชื่อโมเดล Decision ของ vLLM"
+
+msgid "vLLM Decisions API base URL (for example, http://localhost:8000/v1)"
+msgstr "URL ฐานของ vLLM Decisions API (เช่น http://localhost:8000/v1)"
+
+msgid "vLLM Decisions API key (optional if the endpoint does not require one)"
+msgstr "คีย์ vLLM Decisions API (ไม่บังคับหากปลายทางไม่ต้องการ)"
+
+msgid "TypeSafe / Jev model name"
+msgstr "ชื่อโมเดล TypeSafe / Jev"
+
+msgid "TypeSafe base URL"
+msgstr "URL ฐานของ TypeSafe"
+
+msgid "TypeSafe API key"
+msgstr "คีย์ API ของ TypeSafe"
+
+msgid "Alibaba decision model name"
+msgstr "ชื่อโมเดล Decision ของ Alibaba"
+
+msgid "Alibaba Model Studio workspace ID"
+msgstr "ID พื้นที่ทำงาน Alibaba Model Studio"
+
+msgid "Alibaba Model Studio region"
+msgstr "ภูมิภาคของ Alibaba Model Studio"
+
+msgid "Full Alibaba System One endpoint (optional override)"
+msgstr "ปลายทาง Alibaba System One ทั้งหมด (แทนที่ได้ ไม่บังคับ)"
+
+msgid "Alibaba Cloud Model Studio API key"
+msgstr "คีย์ API ของ Alibaba Cloud Model Studio"
+
+msgid "OpenRouter decision model name"
+msgstr "ชื่อโมเดล Decision ของ OpenRouter"
+
+msgid "OpenRouter Decisions API base URL"
+msgstr "URL ฐานของ OpenRouter Decisions API"
+
+msgid "OpenRouter decision API key (optional if UAGENT_OPENROUTER_API_KEY is set)"
+msgstr "คีย์ Decision API ของ OpenRouter (ไม่บังคับหากตั้งค่า UAGENT_OPENROUTER_API_KEY แล้ว)"
+
+msgid "OpenAI decision model name"
+msgstr "ชื่อโมเดล Decision ของ OpenAI"
+
+msgid "OpenAI Decisions API base URL"
+msgstr "URL ฐานของ OpenAI Decisions API"
+
+msgid "OpenAI decision API key (optional if UAGENT_OPENAI_API_KEY or OPENAI_API_KEY is set)"
+msgstr "คีย์ Decision API ของ OpenAI (ไม่บังคับหากตั้งค่า UAGENT_OPENAI_API_KEY หรือ OPENAI_API_KEY แล้ว)"
+
+msgid "Google Gemini Decisions API model name"
+msgstr "ชื่อโมเดลของ Google Gemini Decisions API"
+
+msgid "Google Gemini Decisions API base URL"
+msgstr "URL ฐานของ Google Gemini Decisions API"
+
+msgid "Google decision API key (optional if a Google/Gemini API-key environment variable is set)"
+msgstr "คีย์ Decision API ของ Google (ไม่บังคับหากตั้งค่าตัวแปรสภาพแวดล้อมของคีย์ API Google/Gemini แล้ว)"
+
+msgid "Laya model name"
+msgstr "ชื่อโมเดล Laya"
+
+msgid "Laya device (auto/cpu/cuda/mps/xpu)"
+msgstr "อุปกรณ์ของ Laya (auto/cpu/cuda/mps/xpu)"
+
+msgid "Select Decision Provider"
+msgstr "เลือกผู้ให้บริการ Decision"
+
+msgid "llmcapa provider name"
+msgstr "ชื่อผู้ให้บริการใน llmcapa"
+
+msgid "Microsoft Foundry Decision deployment name"
+msgstr "ชื่อการปรับใช้ Decision ของ Microsoft Foundry"
+
+msgid "Full Microsoft Foundry Decision endpoint URL (ending in /providers/microsoft/v1/systemone)"
+msgstr "URL ปลายทาง Decision ของ Microsoft Foundry แบบเต็ม (ลงท้ายด้วย /providers/microsoft/v1/systemone)"
+
+msgid "Vertex AI embedding API key (optional when using IAM/ADC)"
+msgstr "คีย์ API embedding ของ Vertex AI (ไม่บังคับเมื่อใช้ IAM/ADC)"
+
+msgid "  Decision Provider: %(provider)s"
+msgstr "  ผู้ให้บริการ Decision: %(provider)s"
+
+msgid "Warning: Laya runtime could not be installed during setup. UAG will retry on first use according to UAGENT_AUTO_INSTALL."
+msgstr "คำเตือน: ติดตั้งรันไทม์ Laya ระหว่างการตั้งค่าไม่สำเร็จ UAG จะลองใหม่เมื่อใช้งานครั้งแรกตาม UAGENT_AUTO_INSTALL"
+
+msgid "Stopped by user."
+msgstr "ผู้ใช้หยุดการทำงาน"
+
+msgid "[AUTO] Completion regex matched."
+msgstr "[AUTO] นิพจน์ปกติของการเสร็จสิ้นตรงกันแล้ว"
+
+msgid "[logs] Invalid argument: %(arg)r (specify all / --all / -a / number / --global / --verbose / pdf <index>)"
+msgstr "[logs] อาร์กิวเมนต์ไม่ถูกต้อง: %(arg)r (ระบุ all / --all / -a / หมายเลข / --global / --verbose / pdf <index>)"
+
+msgid "[rm] Unexpected delete_files preview response."
+msgstr "[rm] การตอบกลับจากตัวอย่างของ delete_files ไม่เป็นไปตามที่คาด"
+
+msgid "[rm] Unexpected delete_files response."
+msgstr "[rm] การตอบกลับจาก delete_files ไม่เป็นไปตามที่คาด"
+
+msgid "[load warn] Failed to chdir from loaded session: %(etype)s: %(err)s"
+msgstr "[load warn] ย้ายไปยังไดเรกทอรีของเซสชันที่โหลดไม่สำเร็จ: %(etype)s: %(err)s"
+
+msgid "[skills] Already active: %(name)s"
+msgstr "[skills] เปิดใช้งานอยู่แล้ว: %(name)s"
+
+msgid "Use the authenticated session transfer API in Web."
+msgstr "บนเว็บ ให้ใช้ API การโอนเซสชันที่ยืนยันตัวตนแล้ว"
+
+msgid "Encrypted session exported."
+msgstr "ส่งออกเซสชันที่เข้ารหัสแล้ว"
+
+msgid "Imported session: %(id)s"
+msgstr "นำเข้าเซสชันแล้ว: %(id)s"
+
+msgid "Usage: :sessions export <id> <file.uag> | :sessions import-uag <file.uag>"
+msgstr "วิธีใช้: :sessions export <id> <file.uag> | :sessions import-uag <file.uag>"
+
+msgid "Session transfer failed; check the file and passphrase."
+msgstr "โอนเซสชันไม่สำเร็จ ตรวจสอบไฟล์และวลีรหัสผ่าน"
+
+msgid "[sessions] Artifact cleanup failed: %(err)s"
+msgstr "[sessions] ล้างอาร์ติแฟกต์ไม่สำเร็จ: %(err)s"
+
+msgid "[mem error] Memory records are unavailable (%(error_type)s)."
+msgstr "[mem error] ไม่สามารถใช้บันทึกหน่วยความจำได้ (%(error_type)s)"
+
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (แหล่งที่มา: %(source)s, id: %(memory_id)s)"
+
+msgid "No deleted long-term memory entries."
+msgstr "ไม่มีรายการหน่วยความจำระยะยาวที่ถูกลบ"
+
+msgid "Deleted long-term memory entries (restore with :mem-restore <id>):"
+msgstr "รายการหน่วยความจำระยะยาวที่ถูกลบ (กู้คืนด้วย :mem-restore <id>):"
+
+msgid "Restored long-term memory entry (id: %(id)s)."
+msgstr "กู้คืนรายการหน่วยความจำระยะยาวแล้ว (id: %(id)s)"
+
+msgid "[mem-restore] No deleted entry with id=%(id)s."
+msgstr "[mem-restore] ไม่มีรายการที่ถูกลบซึ่งมี id=%(id)s"
+
+msgid "Execution isolation mode: off, auto, or the Windows MXC ProcessContainer backend."
+msgstr "โหมดแยกการทำงาน: off, auto หรือแบ็กเอนด์ Windows MXC ProcessContainer"
+
+msgid "Load explicit task-specific role instructions as a system message. UAGENT_ROLE_FILE is used when this option is omitted."
+msgstr "โหลดคำสั่งบทบาทเฉพาะงานอย่างชัดเจนเป็นข้อความระบบ หากไม่ระบุตัวเลือกนี้จะใช้ UAGENT_ROLE_FILE"
+
+msgid "Manage, load, and create tools"
+msgstr "จัดการ โหลด และสร้างเครื่องมือ"
+
+msgid ""
+":tools on|off           Enable/disable sending tools to the LLM\n"
+":tools list [query]     List loaded tools\n"
+":tools load <name>      Load one tool by name\n"
+":tools create <name>    Scaffold a new tool module\n"
+":tools reload           Reload tool modules from disk\n"
+":tools output           Toggle showing tool results in UI"
+msgstr ""
+":tools on|off           เปิด/ปิดการส่งเครื่องมือไปยัง LLM\n"
+":tools list [query]     แสดงรายการเครื่องมือที่โหลดแล้ว\n"
+":tools load <name>      โหลดเครื่องมือหนึ่งรายการตามชื่อ\n"
+":tools create <name>    สร้างโครงของโมดูลเครื่องมือใหม่\n"
+":tools reload           โหลดโมดูลเครื่องมือจากดิสก์ใหม่\n"
+":tools output           สลับการแสดงผลลัพธ์ของเครื่องมือใน UI"
+
+msgid "Lists sessions from the current workdir, newest first. In SQLite mode, uses the :sessions list compact format; --verbose expands rows. --global lists all workdirs; all lifts the count limit."
+msgstr "แสดงรายการเซสชันของ workdir ปัจจุบัน เรียงจากใหม่สุด ในโหมด SQLite จะใช้รูปแบบกระชับของ :sessions list ส่วน --verbose จะขยายแถว --global แสดง workdir ทั้งหมด และ all จะยกเลิกการจำกัดจำนวน"
+
+msgid ""
+"Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n"
+":sessions list             List stored sessions.\n"
+":sessions load [<index|id>]  Load a stored session (same view as :load).\n"
+":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
+":sessions delete <id> --yes  Delete one session.\n"
+":sessions vacuum           Reclaim unused SQLite pages.\n"
+":sessions pdf <id> [path]  Export a session with pdf_export.\n"
+":sessions import <path>    Import a legacy JSONL log.\n"
+":sessions export <id> <file.uag>  Export an encrypted portable session.\n"
+":sessions import-uag <file.uag>  Import an encrypted portable session.\n"
+":sessions resume <id>      Continue an imported session."
+msgstr ""
+"การบันทึกเซสชันเปิดได้ด้วย UAGENT_SESSION_STORE=1\n"
+":sessions list             แสดงรายการเซสชันที่บันทึกไว้\n"
+":sessions load [<index|id>]  โหลดเซสชันที่บันทึกไว้ (มุมมองเดียวกับ :load)\n"
+":sessions search <query>  ค้นหาในข้อความที่บันทึกไว้ (ค่าเริ่มต้น: ใหม่สุด แล้วตามจำนวนที่ตรงกัน ใช้ --sort date|matches|date,matches)\n"
+":sessions delete <id> --yes  ลบเซสชันหนึ่งรายการ\n"
+":sessions vacuum           เรียกคืนหน้า SQLite ที่ไม่ได้ใช้\n"
+":sessions pdf <id> [path]  ส่งออกเซสชันด้วย pdf_export\n"
+":sessions import <path>    นำเข้าบันทึก JSONL รุ่นเก่า\n"
+":sessions export <id> <file.uag>  ส่งออกเซสชันแบบพกพาที่เข้ารหัส\n"
+":sessions import-uag <file.uag>  นำเข้าเซสชันแบบพกพาที่เข้ารหัส\n"
+":sessions resume <id>      ทำต่อจากเซสชันที่นำเข้า"
+
+msgid "Manage and create tools"
+msgstr "จัดการและสร้างเครื่องมือ"
+
+msgid "Reclaim unused SQLite pages for personal memory"
+msgstr "เรียกคืนหน้า SQLite ที่ไม่ได้ใช้ของหน่วยความจำส่วนตัว"
+
+msgid "Manual maintenance command; it has no effect for the JSONL backend."
+msgstr "คำสั่งบำรุงรักษาแบบทำเอง ไม่มีผลกับแบ็กเอนด์ JSONL"
+
+msgid ""
+"[Skill selected by the user]\n"
+"The user selected the exact skill identified in this message. Treat it as the active skill. Do not substitute, load, or follow a different skill based on earlier skill listings, tool results, or conversation history. Switch skills only if the user explicitly selects or requests a different skill.\n"
+"\n"
+"[Skill execution]\n"
+"This skill is intended to be run. Read the skill body carefully and follow the instructions.\n"
+"If the skill contains tasks, continue until they are complete.\n"
+"Use tools as needed.\n"
+msgstr ""
+"[สกิลที่ผู้ใช้เลือก]\n"
+"ผู้ใช้เลือกสกิลที่ระบุในข้อความนี้อย่างเจาะจง ให้ถือว่าเป็นสกิลที่ใช้งานอยู่ อย่าเปลี่ยนแทน และอย่าโหลดหรือทำตามสกิลอื่นโดยอิงจากรายการสกิลก่อนหน้า ผลลัพธ์ของเครื่องมือ หรือประวัติการสนทนา เปลี่ยนสกิลเฉพาะเมื่อผู้ใช้เลือกหรือขอสกิลอื่นอย่างชัดเจน\n"
+"\n"
+"[การเรียกใช้สกิล]\n"
+"สกิลนี้มีไว้สำหรับเรียกใช้ อ่านเนื้อหาของสกิลอย่างละเอียดและทำตามคำสั่ง\n"
+"หากสกิลมีงาน ให้ทำต่อจนเสร็จ\n"
+"ใช้เครื่องมือตามความจำเป็น\n"
+
+msgid "    Auth:     %(requirement)s"
+msgstr "    การยืนยันตัวตน: %(requirement)s"
+
+msgid "  Decision:"
+msgstr "  Decision:"
+
+msgid "    Provider: %(provider)s"
+msgstr "    ผู้ให้บริการ: %(provider)s"
+
+msgid "    Model:    %(model)s"
+msgstr "    โมเดล:    %(model)s"
+
+msgid "Sandbox-safe commands:"
+msgstr "คำสั่งที่ใช้ได้ในแซนด์บ็อกซ์:"
+
+msgid "Command is unavailable in Sandbox mode: :%(cmd)s"
+msgstr "คำสั่งนี้ใช้ไม่ได้ในโหมดแซนด์บ็อกซ์: :%(cmd)s"
+
+msgid "- Interrupt: use F12 in the CLI, or Stop in GUI/Web."
+msgstr "- ขัดจังหวะ: กด F12 ใน CLI หรือหยุดใน GUI/เว็บ"
+
+msgid "Answer A2A TCK scripted messages (messageId prefixes such as tck-artifact-text) from the script instead of the model. For A2A TCK runs only; never enable on a server used by real users."
+msgstr "ตอบข้อความตามสคริปต์ของ A2A TCK (คำนำหน้า messageId เช่น tck-artifact-text) จากสคริปต์แทนโมเดล ใช้สำหรับการรัน A2A TCK เท่านั้น ห้ามเปิดใช้บนเซิร์ฟเวอร์ที่ผู้ใช้จริงใช้งาน"
+
+msgid ""
+".\n"
+"Allow this Computer Use request? Enter y/yes for this request only, all to allow future Computer Use requests for this run, or c to deny."
+msgstr ""
+"\n"
+"อนุญาตคำขอ Computer Use นี้หรือไม่? ป้อน y/yes สำหรับคำขอนี้เท่านั้น all เพื่ออนุญาตคำขอ Computer Use ถัดไปในการรันนี้ หรือ c เพื่อปฏิเสธ"
+
+msgid ""
+"Meta Computer Use requires review of safety check %(code)s: %(message)s.\n"
+"Review and approve this check? Enter y/yes to approve, or c to deny."
+msgstr ""
+"Meta Computer Use ต้องการให้ตรวจทานการตรวจสอบความปลอดภัย %(code)s: %(message)s\n"
+"ตรวจทานและอนุมัติการตรวจสอบนี้หรือไม่? ป้อน y/yes เพื่ออนุมัติ หรือ c เพื่อปฏิเสธ"
+
+msgid "cache_control rejected; retrying without automatic caching"
+msgstr "cache_control ถูกปฏิเสธ กำลังลองใหม่โดยไม่ใช้แคชอัตโนมัติ"
+
+msgid "output truncated (stop_reason=max_tokens); raise UAGENT_MAX_TOKENS"
+msgstr "เอาต์พุตถูกตัดทอน (stop_reason=max_tokens) ให้เพิ่ม UAGENT_MAX_TOKENS"
+
+msgid "model refused to respond (stop_reason=refusal)"
+msgstr "โมเดลปฏิเสธที่จะตอบ (stop_reason=refusal)"
+
+msgid "turn paused by the server (stop_reason=pause_turn)"
+msgstr "เซิร์ฟเวอร์หยุดรอบนี้ชั่วคราว (stop_reason=pause_turn)"
+
+msgid "Failed to load Vertex AI credentials file %(path)s: %(err)s"
+msgstr "โหลดไฟล์ข้อมูลรับรองของ Vertex AI %(path)s ไม่สำเร็จ: %(err)s"
+
+msgid "PDF pages one request may send in the model's own input form (default: 0, each provider's default: Claude 100, Gemini 1000). Never above the model's own limit. Overrides UAGENT_ATTACHMENT_NATIVE_MAX_PAGES."
+msgstr "จำนวนหน้า PDF ที่คำขอหนึ่งรายการส่งได้ในรูปแบบอินพุตของโมเดลเอง (ค่าเริ่มต้น: 0 คือค่าเริ่มต้นของแต่ละผู้ให้บริการ: Claude 100, Gemini 1000) ไม่เกินขีดจำกัดของโมเดลเอง แทนที่ UAGENT_ATTACHMENT_NATIVE_MAX_PAGES"
+
+msgid "context.rollback_notice_preserving_latest_user"
+msgstr "เกินขีดจำกัดบริบท ข้อความที่ใหญ่ที่สุดใน %(lookback)d ข้อความล่าสุดและข้อความทั้งหมดที่ตามมา ยกเว้นคำขอล่าสุดของผู้ใช้ ถูกนำออกแล้ว (%(removed)d ข้อความ ขนาดใหญ่สุด %(size)d ไบต์) ให้วางแผนการทำงานของเครื่องมือที่ถูกนำออกใหม่ อย่าสันนิษฐานว่าเสร็จแล้ว"
+
+msgid "context.rollback_notice"
+msgstr "เกินขีดจำกัดบริบท ข้อความที่ใหญ่ที่สุดใน %(lookback)d ข้อความล่าสุดและข้อความทั้งหมดที่ตามมาถูกนำออกแล้ว (%(removed)d ข้อความ ขนาดใหญ่สุด %(size)d ไบต์) ให้วางแผนการทำงานของเครื่องมือที่ถูกนำออกใหม่ อย่าสันนิษฐานว่าเสร็จแล้ว"
+
+msgid "context.rollback_user_notice"
+msgstr "[INFO] เกินขีดจำกัดบริบท ย้อนกลับจากข้อความที่ใหญ่ที่สุดใน %(lookback)d ข้อความล่าสุดแล้ว (นำออก %(removed)d ข้อความ)"
+
+msgid "[INFO] Migrated envsec key to OS keyring; legacy key file removed."
+msgstr "[INFO] ย้ายคีย์ envsec ไปยังพวงกุญแจของระบบปฏิบัติการแล้ว และนำไฟล์คีย์เดิมออกแล้ว"
+
+msgid "[WARN] Failed to migrate envsec key to OS keyring: %(err)s"
+msgstr "[WARN] ย้ายคีย์ envsec ไปยังพวงกุญแจของระบบปฏิบัติการไม่สำเร็จ: %(err)s"
+
+msgid "[memory] saved from marker: %(note)s"
+msgstr "[memory] บันทึกจากตัวทำเครื่องหมายแล้ว: %(note)s"
