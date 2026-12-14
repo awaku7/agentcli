@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-13 22:52+0000\n"
+"POT-Creation-Date: 2026-12-14 00:49+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -4068,6 +4068,194 @@ msgstr "--older-than-days, --dry-run and --vacuum need --prune-tasks"
 msgid "--older-than-days must be at least 1"
 msgstr "--older-than-days must be at least 1"
 
+msgid "Reasoning"
+msgstr "Reasoning"
+
+#, python-format
+msgid "Reasoning (%(lines)d lines)"
+msgstr "Reasoning (%(lines)d lines)"
+
+msgid "The interrupt confirmation was cancelled, so the message was queued."
+msgstr "The interrupt confirmation was cancelled, so the message was queued."
+
+msgid " (queued)"
+msgstr " (queued)"
+
+msgid ""
+"Interrupt the current response and send this message now?  Enter/y: "
+"interrupt   n: queue"
+msgstr ""
+"Interrupt the current response and send this message now?  Enter/y: "
+"interrupt   n: queue"
+
+msgid "Esc: cancel"
+msgstr "Esc: cancel"
+
+msgid "getch() fallback to input()"
+msgstr "getch() fallback to input()"
+
+msgid "[LOCAL] No other participating UAG peers are currently online."
+msgstr "[LOCAL] No other participating UAG peers are currently online."
+
+msgid "[LOCAL] Available UAG peers:"
+msgstr "[LOCAL] Available UAG peers:"
+
+#, python-format
+msgid "[LOCAL] Local messaging could not start: %(error)s"
+msgstr "[LOCAL] Local messaging could not start: %(error)s"
+
+msgid "Received Ctrl+C. Starting shutdown..."
+msgstr "Received Ctrl+C. Starting shutdown..."
+
+#, python-format
+msgid "[LOCAL] Another UAG peer is online: %(endpoint)s (pid=%(pid)s)"
+msgstr "[LOCAL] Another UAG peer is online: %(endpoint)s (pid=%(pid)s)"
+
+#, python-format
+msgid "[LOCAL] Status from %(sender)s: %(status)s"
+msgstr "[LOCAL] Status from %(sender)s: %(status)s"
+
+#, python-format
+msgid "[nostr] %(sender)s: %(text)s"
+msgstr "[nostr] %(sender)s: %(text)s"
+
+msgid "Session switching is not available inside a device room."
+msgstr "Session switching is not available inside a device room."
+
+msgid "Returning to prompt..."
+msgstr "Returning to prompt..."
+
+#, python-format
+msgid "LLM round interrupted: %(err)s"
+msgstr "LLM round interrupted: %(err)s"
+
+msgid "Auto-pilot stopped by user."
+msgstr "Auto-pilot stopped by user."
+
+#, python-format
+msgid "Auto-pilot interrupted: %(err)s"
+msgstr "Auto-pilot interrupted: %(err)s"
+
+msgid "Scheduled task interrupted; skipped."
+msgstr "Scheduled task interrupted; skipped."
+
+#, python-format
+msgid "Scheduled direct tool failed: %(err)s"
+msgstr "Scheduled direct tool failed: %(err)s"
+
+#, python-format
+msgid "Unknown event kind=%(kind)r: %(ev)r"
+msgstr "Unknown event kind=%(kind)r: %(ev)r"
+
+msgid "[sessions] Shutdown summary interrupted; skipped."
+msgstr "[sessions] Shutdown summary interrupted; skipped."
+
+#, python-format
+msgid "[sessions] Shutdown summary failed: %(error)s"
+msgstr "[sessions] Shutdown summary failed: %(error)s"
+
+msgid "Exited uag."
+msgstr "Exited uag."
+
+msgid ""
+"Files the LLM can read directly were found in your input.\n"
+"Do you want to send these files to the LLM (external API)? If not, only "
+"their paths are sent and the LLM reads them with tools.\n"
+"\n"
+msgstr ""
+"Files the LLM can read directly were found in your input.\n"
+"Do you want to send these files to the LLM (external API)? If not, only "
+"their paths are sent and the LLM reads them with tools.\n"
+"\n"
+
+msgid "Reply with y to send, or n (or c/cancel) to skip sending."
+msgstr "Reply with y to send, or n (or c/cancel) to skip sending."
+
+#, python-format
+msgid "File send confirmation failed; will not send files: %(etype)s: %(err)s"
+msgstr "File send confirmation failed; will not send files: %(etype)s: %(err)s"
+
+msgid "Input cancelled (will be sent as a reply to human_ask)."
+msgstr "Input cancelled (will be sent as a reply to human_ask)."
+
+msgid ""
+"Input was not sent because the active prompt changed while you were "
+"typing. Please enter it again at the current prompt."
+msgstr ""
+"Input was not sent because the active prompt changed while you were "
+"typing. Please enter it again at the current prompt."
+
+msgid "Received multiline reply."
+msgstr "Received multiline reply."
+
+msgid "Multiline mode: enter lines; submit with an empty line."
+msgstr "Multiline mode: enter lines; submit with an empty line."
+
+msgid ""
+"Multiline input cannot be submitted while a response or another prompt is"
+" active. Please try again when idle."
+msgstr ""
+"Multiline input cannot be submitted while a response or another prompt is"
+" active. Please try again when idle."
+
+msgid "Enter lines; submit with an empty line, or type c to cancel."
+msgstr "Enter lines; submit with an empty line, or type c to cancel."
+
+msgid ""
+"Usage: :receipt [evidence | review <root-id> <supported|rejected> "
+"<message-id> <seq>]"
+msgstr ""
+"Usage: :receipt [evidence | review <root-id> <supported|rejected> "
+"<message-id> <seq>]"
+
+msgid "Receipt review is unavailable for the current CLI Session."
+msgstr "Receipt review is unavailable for the current CLI Session."
+
+msgid "No currently accessible unverified receipts."
+msgstr "No currently accessible unverified receipts."
+
+msgid "role"
+msgstr "role"
+
+msgid "review"
+msgstr "review"
+
+msgid "No indexed Main user messages available as evidence."
+msgstr "No indexed Main user messages available as evidence."
+
+msgid "Candidate evidence IDs (content intentionally hidden):"
+msgstr "Candidate evidence IDs (content intentionally hidden):"
+
+msgid "Usage: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+msgstr "Usage: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+
+msgid "Use :receipt evidence to list candidate Main user message IDs."
+msgstr "Use :receipt evidence to list candidate Main user message IDs."
+
+msgid "Receipt review requires an interactive local operator (not Auto-pilot)."
+msgstr "Receipt review requires an interactive local operator (not Auto-pilot)."
+
+msgid "Invalid receipt review command arguments."
+msgstr "Invalid receipt review command arguments."
+
+#, python-format
+msgid "Receipt review rejected: %(error)s"
+msgstr "Receipt review rejected: %(error)s"
+
+msgid "already recorded"
+msgstr "already recorded"
+
+msgid "recorded"
+msgstr "recorded"
+
+#, python-format
+msgid ""
+"Receipt review %(status)s: %(outcome)s (audit only; no Goal or state "
+"changes)"
+msgstr ""
+"Receipt review %(status)s: %(outcome)s (audit only; no Goal or state "
+"changes)"
+
 #, python-format
 msgid "Computer Use capability is unavailable for %(provider)s/%(model)s"
 msgstr "Computer Use capability is unavailable for %(provider)s/%(model)s"
@@ -4135,6 +4323,211 @@ msgstr "user confirmation was not granted"
 
 msgid "runtime returned a mismatched action_id"
 msgstr "runtime returned a mismatched action_id"
+
+#, python-format
+msgid ":help  (help unavailable: %(err)s)"
+msgstr ":help  (help unavailable: %(err)s)"
+
+#, python-format
+msgid "[INFO] There were %(count)d messages to compress, so nothing was changed."
+msgstr "[INFO] There were %(count)d messages to compress, so nothing was changed."
+
+#, python-format
+msgid ""
+"[INFO] Compressed in-memory conversation history: %(old_n)d -> %(new_n)d "
+"messages (keep_last=%(keep_last)d)"
+msgstr ""
+"[INFO] Compressed in-memory conversation history: %(old_n)d -> %(new_n)d "
+"messages (keep_last=%(keep_last)d)"
+
+#, python-format
+msgid "429 retry limit (%(max_retries)s) reached while history compression."
+msgstr "429 retry limit (%(max_retries)s) reached while history compression."
+
+#, python-format
+msgid "Error while calling LLM for history compression: %(err)r"
+msgstr "Error while calling LLM for history compression: %(err)r"
+
+#, python-format
+msgid ""
+"- Write the summary in the same language as the user messages; prefer the"
+" active UI locale (%(locale)s).\n"
+msgstr ""
+"- Write the summary in the same language as the user messages; prefer the"
+" active UI locale (%(locale)s).\n"
+
+msgid ""
+"- Keep the summary concise, but state the user's main goal and success "
+"criteria; include key decisions, constraints, current status, completed "
+"work, and pending next steps. Preserve critical names, values, and "
+"identifiers, and do not invent or silently drop unresolved requirements."
+"\n"
+msgstr ""
+"- Keep the summary concise, but state the user's main goal and success "
+"criteria; include key decisions, constraints, current status, completed "
+"work, and pending next steps. Preserve critical names, values, and "
+"identifiers, and do not invent or silently drop unresolved requirements."
+"\n"
+
+msgid "- Output should be directly usable as a system message."
+msgstr "- Output should be directly usable as a system message."
+
+msgid "Conversation chunk:\n"
+msgstr "Conversation chunk:\n"
+
+msgid "Write a concise summary of this chunk."
+msgstr "Write a concise summary of this chunk."
+
+msgid "- You are updating an existing conversation summary.\n"
+msgstr "- You are updating an existing conversation summary.\n"
+
+msgid ""
+"- Preserve the user's main goal, success criteria, and important facts "
+"from the previous summary.\n"
+msgstr ""
+"- Preserve the user's main goal, success criteria, and important facts "
+"from the previous summary.\n"
+
+msgid ""
+"- Merge in the new chunk, updating current status while preserving "
+"constraints, decisions, completed work, and pending next steps.\n"
+msgstr ""
+"- Merge in the new chunk, updating current status while preserving "
+"constraints, decisions, completed work, and pending next steps.\n"
+
+msgid "- Keep the result concise and suitable for a system message."
+msgstr "- Keep the result concise and suitable for a system message."
+
+msgid "Previous summary:\n"
+msgstr "Previous summary:\n"
+
+msgid "New chunk:\n"
+msgstr "New chunk:\n"
+
+msgid "Update the summary while keeping the prior context intact."
+msgstr "Update the summary while keeping the prior context intact."
+
+msgid "Summary of the conversation so far:\n"
+msgstr "Summary of the conversation so far:\n"
+
+#, python-format
+msgid "[shrink_llm] Summarizing chunk %(i)d..."
+msgstr "[shrink_llm] Summarizing chunk %(i)d..."
+
+#, python-brace-format
+msgid ""
+"[INFO] shrink_llm: {old_n} -> {new_n} messages (compressed {old_part_n} "
+"older messages into 1 summary; kept {tail_n} tail)"
+msgstr ""
+"[INFO] shrink_llm: {old_n} -> {new_n} messages (compressed {old_part_n} "
+"older messages into 1 summary; kept {tail_n} tail)"
+
+#, python-brace-format
+msgid ""
+"[INFO] structured compaction: {old_n} -> {new_n} messages (compressed "
+"{old_part_n} older messages into 1 projection; kept {tail_n} tail)"
+msgstr ""
+"[INFO] structured compaction: {old_n} -> {new_n} messages (compressed "
+"{old_part_n} older messages into 1 projection; kept {tail_n} tail)"
+
+msgid ""
+"[WARN] history compression hit context length at the minimum chunk size; "
+"history was left unchanged."
+msgstr ""
+"[WARN] history compression hit context length at the minimum chunk size; "
+"history was left unchanged."
+
+msgid ""
+"[WARN] history compression could not reduce the chunk budget; history was"
+" left unchanged."
+msgstr ""
+"[WARN] history compression could not reduce the chunk budget; history was"
+" left unchanged."
+
+#, python-format
+msgid ""
+"[WARN] history compression context length exceeded; retrying with "
+"chunk_tokens=%(chunk_tokens)s and max_messages=%(max_messages)d"
+msgstr ""
+"[WARN] history compression context length exceeded; retrying with "
+"chunk_tokens=%(chunk_tokens)s and max_messages=%(max_messages)d"
+
+msgid ""
+"[WARN] history compression failed due to an LLM error; history was left "
+"unchanged."
+msgstr ""
+"[WARN] history compression failed due to an LLM error; history was left "
+"unchanged."
+
+#, python-format
+msgid "[memory] auto-saved %(count)d note(s) from past conversations"
+msgstr "[memory] auto-saved %(count)d note(s) from past conversations"
+
+msgid "No log files found."
+msgstr "No log files found."
+
+msgid "(unknown time)"
+msgstr "(unknown time)"
+
+#, python-format
+msgid "logs: showing %(shown)d/%(total)d (dir=%(dir)s)"
+msgstr "logs: showing %(shown)d/%(total)d (dir=%(dir)s)"
+
+msgid "Log files:"
+msgstr "Log files:"
+
+msgid "(mtime unknown)"
+msgstr "(mtime unknown)"
+
+msgid "(no user message)"
+msgstr "(no user message)"
+
+#, python-format
+msgid ""
+"[%(idx)d] %(mtime_text)s | %(turns)d msgs | first: %(first_user)s | last:"
+" %(last_user)s%(response_summary)s"
+msgstr ""
+"[%(idx)d] %(mtime_text)s | %(turns)d msgs | first: %(first_user)s | last:"
+" %(last_user)s%(response_summary)s"
+
+msgid ""
+"The following tools are currently loaded in this session. Choose the most"
+" appropriate tool for the task. If none of these tools can do the job, or"
+" you are unsure which capability exists, call tool_catalog before "
+"answering or guessing; describe what you need in query, then tool_load "
+"any unloaded tool you need."
+msgstr ""
+"The following tools are currently loaded in this session. Choose the most"
+" appropriate tool for the task. If none of these tools can do the job, or"
+" you are unsure which capability exists, call tool_catalog before "
+"answering or guessing; describe what you need in query, then tool_load "
+"any unloaded tool you need."
+
+msgid ""
+"The following tools are currently loaded in this session. Choose the most"
+" appropriate tool for the task."
+msgstr ""
+"The following tools are currently loaded in this session. Choose the most"
+" appropriate tool for the task."
+
+msgid ""
+"Many tools return results as JSON with \"ok\" (whether the call "
+"succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for "
+"timeout, \"cx\" for cancelled, \"perm\" for permission denied, \"pol\" "
+"for policy denial, or \"args\" for invalid arguments), \"msg\" (a "
+"summary), and \"d\" (the details). Judge the outcome by \"ok\" and "
+"\"st\", not by wording inside \"d\"."
+msgstr ""
+"Many tools return results as JSON with \"ok\" (whether the call "
+"succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for "
+"timeout, \"cx\" for cancelled, \"perm\" for permission denied, \"pol\" "
+"for policy denial, or \"args\" for invalid arguments), \"msg\" (a "
+"summary), and \"d\" (the details). Judge the outcome by \"ok\" and "
+"\"st\", not by wording inside \"d\"."
+
+#, python-format
+msgid "Environment variable %(name)s is not set."
+msgstr "Environment variable %(name)s is not set."
 
 msgid "invalid cache meta"
 msgstr "invalid cache meta"
@@ -4526,4 +4919,449 @@ msgstr "[memory] saved from marker: %(note)s"
 #, python-format
 msgid "[sessions warn] Session persistence disabled for this run: %(error)s"
 msgstr "[sessions warn] Session persistence disabled for this run: %(error)s"
+
+#, python-format
+msgid "OTel: %(value)s"
+msgstr "OTel: %(value)s"
+
+#, python-format
+msgid "Delivery: %(value)s"
+msgstr "Delivery: %(value)s"
+
+#, python-format
+msgid "Last export attempt (UTC): %(value)s"
+msgstr "Last export attempt (UTC): %(value)s"
+
+#, python-format
+msgid "Last success (UTC): %(value)s"
+msgstr "Last success (UTC): %(value)s"
+
+#, python-format
+msgid "Last failure (UTC): %(value)s"
+msgstr "Last failure (UTC): %(value)s"
+
+msgid "Local exporter observation; Admin receipt is not confirmed."
+msgstr "Local exporter observation; Admin receipt is not confirmed."
+
+msgid "Update llmcapa?"
+msgstr "Update llmcapa?"
+
+#, python-format
+msgid "Install %(package)s now?"
+msgstr "Install %(package)s now?"
+
+msgid ""
+"Specify the working directory. If omitted, use the UAGENT_WORKDIR "
+"environment variable or the current directory."
+msgstr ""
+"Specify the working directory. If omitted, use the UAGENT_WORKDIR "
+"environment variable or the current directory."
+
+msgid "Sandbox unavailable"
+msgstr "Sandbox unavailable"
+
+#, python-format
+msgid "Invalid sandbox configuration: %(error)s"
+msgstr "Invalid sandbox configuration: %(error)s"
+
+msgid "Install MXC Sandbox dependency?"
+msgstr "Install MXC Sandbox dependency?"
+
+msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
+msgstr "Install the pinned MXC SDK (about 105 MB) in your user profile?"
+
+msgid "Sandbox dependency installation was declined; startup stopped."
+msgstr "Sandbox dependency installation was declined; startup stopped."
+
+#, python-format
+msgid "Sandbox startup refused: %(error)s"
+msgstr "Sandbox startup refused: %(error)s"
+
+msgid "Welcome / Quick Guide"
+msgstr "Welcome / Quick Guide"
+
+#, python-format
+msgid "Font size: %(name)s"
+msgstr "Font size: %(name)s"
+
+msgid "↑ You can attach files by drag & drop"
+msgstr "↑ You can attach files by drag & drop"
+
+msgid "Attach files"
+msgstr "Attach files"
+
+msgid "Stop generation"
+msgstr "Stop generation"
+
+msgid "Send"
+msgstr "Send"
+
+msgid "Toggle reasoning display"
+msgstr "Toggle reasoning display"
+
+msgid "Stop auto-pilot"
+msgstr "Stop auto-pilot"
+
+msgid "Jobs"
+msgstr "Jobs"
+
+msgid "View and manage background Sub-Agent Jobs"
+msgstr "View and manage background Sub-Agent Jobs"
+
+msgid "Help"
+msgstr "Help"
+
+msgid "Maintenance"
+msgstr "Maintenance"
+
+msgid "Artifact cleanup report"
+msgstr "Artifact cleanup report"
+
+msgid "View"
+msgstr "View"
+
+#, python-format
+msgid "Font: %(name)s"
+msgstr "Font: %(name)s"
+
+msgid "Mode"
+msgstr "Mode"
+
+msgid "Reasoning: off"
+msgstr "Reasoning: off"
+
+msgid "Reasoning: auto"
+msgstr "Reasoning: auto"
+
+msgid "Reasoning: minimal"
+msgstr "Reasoning: minimal"
+
+msgid "Reasoning: low"
+msgstr "Reasoning: low"
+
+msgid "Reasoning: medium"
+msgstr "Reasoning: medium"
+
+msgid "Reasoning: high"
+msgstr "Reasoning: high"
+
+msgid "Reasoning: xhigh"
+msgstr "Reasoning: xhigh"
+
+msgid "Reasoning: max"
+msgstr "Reasoning: max"
+
+msgid "Verbosity: off"
+msgstr "Verbosity: off"
+
+msgid "Verbosity: low"
+msgstr "Verbosity: low"
+
+msgid "Verbosity: medium"
+msgstr "Verbosity: medium"
+
+msgid "Verbosity: high"
+msgstr "Verbosity: high"
+
+msgid "Artifact cleanup"
+msgstr "Artifact cleanup"
+
+msgid "Session storage is not enabled."
+msgstr "Session storage is not enabled."
+
+#, python-format
+msgid ""
+"Cleanup candidates: %(candidates)s\n"
+"Missing files: %(missing)s\n"
+"\n"
+"No files were deleted."
+msgstr ""
+"Cleanup candidates: %(candidates)s\n"
+"Missing files: %(missing)s\n"
+"\n"
+"No files were deleted."
+
+#, python-format
+msgid "[display_reasoning] %(state)s"
+msgstr "[display_reasoning] %(state)s"
+
+#, python-format
+msgid "[display_reasoning] error: %(err)s"
+msgstr "[display_reasoning] error: %(err)s"
+
+msgid "Enter password..."
+msgstr "Enter password..."
+
+msgid "Enter response for human_ask..."
+msgstr "Enter response for human_ask..."
+
+msgid "Enter a message..."
+msgstr "Enter a message..."
+
+msgid "All Files (*)"
+msgstr "All Files (*)"
+
+msgid "cannot read image"
+msgstr "cannot read image"
+
+msgid "Downloaded to"
+msgstr "Downloaded to"
+
+msgid "Playing"
+msgstr "Playing"
+
+msgid "Stopped"
+msgstr "Stopped"
+
+msgid "Stop requested by user."
+msgstr "Stop requested by user."
+
+msgid "Stop requested by user (GUI stop button)."
+msgstr "Stop requested by user (GUI stop button)."
+
+msgid "Background Job confirmation"
+msgstr "Background Job confirmation"
+
+msgid "Background Jobs"
+msgstr "Background Jobs"
+
+msgid "Job runtime is not available yet."
+msgstr "Job runtime is not available yet."
+
+msgid "Background Sub-Agent Jobs"
+msgstr "Background Sub-Agent Jobs"
+
+msgid "Refresh"
+msgstr "Refresh"
+
+msgid "Details"
+msgstr "Details"
+
+msgid "Cancel selected"
+msgstr "Cancel selected"
+
+msgid "Close"
+msgstr "Close"
+
+msgid "Job details"
+msgstr "Job details"
+
+#, python-format
+msgid "[REPLY] > %(text)s"
+msgstr "[REPLY] > %(text)s"
+
+#, python-format
+msgid "[USER] %(text)s"
+msgstr "[USER] %(text)s"
+
+msgid "Drop files/images here"
+msgstr "Drop files/images here"
+
+msgid "Download"
+msgstr "Download"
+
+#, python-format
+msgid "Plugin load failed: %(err)s"
+msgstr "Plugin load failed: %(err)s"
+
+#, python-format
+msgid "Failed to initialize LLM client: %(err)s"
+msgstr "Failed to initialize LLM client: %(err)s"
+
+#, python-format
+msgid "Exception occurred while loading shared long-term memory: %(err)s"
+msgstr "Exception occurred while loading shared long-term memory: %(err)s"
+
+msgid ""
+"[bitchat] Skipped a room-bound device message: device rooms are handled "
+"by the CLI."
+msgstr ""
+"[bitchat] Skipped a room-bound device message: device rooms are handled "
+"by the CLI."
+
+#, python-format
+msgid "[Attached File] %(name)s (%(path)s)"
+msgstr "[Attached File] %(name)s (%(path)s)"
+
+#, python-format
+msgid "[Attached Image] %(path)s"
+msgstr "[Attached Image] %(path)s"
+
+#, python-format
+msgid "[Image Path] %(path)s"
+msgstr "[Image Path] %(path)s"
+
+msgid "[ERROR] Worker exception:\n"
+msgstr "[ERROR] Worker exception:\n"
+
+#, python-format
+msgid "[LOCAL] Local messaging shutdown failed: %(error)s"
+msgstr "[LOCAL] Local messaging shutdown failed: %(error)s"
+
+msgid ""
+"[WARN] Another task is already running in this room. Please retry after "
+"it completes."
+msgstr ""
+"[WARN] Another task is already running in this room. Please retry after "
+"it completes."
+
+msgid ""
+"[FATAL] Environment variable UAGENT_PROVIDER is not set.\n"
+"Please check environment variables when starting the web server."
+msgstr ""
+"[FATAL] Environment variable UAGENT_PROVIDER is not set.\n"
+"Please check environment variables when starting the web server."
+
+#, python-format
+msgid "[Attached Image] %(name)s"
+msgstr "[Attached Image] %(name)s"
+
+#, python-format
+msgid "[Attached File] %(name)s"
+msgstr "[Attached File] %(name)s"
+
+#, python-format
+msgid "[File Path] %(path)s"
+msgstr "[File Path] %(path)s"
+
+msgid ""
+"\n"
+"\n"
+"    ## Generative UI (Artifacts) Instructions\n"
+"    When the user asks for a UI, dashboard, interactive tool, or "
+"visualization:\n"
+"    1. Write a complete, self-contained HTML page inside a single ```html"
+" code block.\n"
+"    2. Use Tailwind CSS (via CDN: <script "
+"src=\"https://cdn.tailwindcss.com\"></script>) for styling and Lucide "
+"Icons or FontAwesome for icons.\n"
+"    3. Include interactive JavaScript (e.g., Chart.js for charts, or "
+"simple state management).\n"
+"    4. Do not split the code into multiple blocks; keep it in one unified"
+" ```html block.\n"
+"    "
+msgstr ""
+"\n"
+"\n"
+"    ## Generative UI (Artifacts) Instructions\n"
+"    When the user asks for a UI, dashboard, interactive tool, or "
+"visualization:\n"
+"    1. Write a complete, self-contained HTML page inside a single ```html"
+" code block.\n"
+"    2. Use Tailwind CSS (via CDN: <script "
+"src=\"https://cdn.tailwindcss.com\"></script>) for styling and Lucide "
+"Icons or FontAwesome for icons.\n"
+"    3. Include interactive JavaScript (e.g., Chart.js for charts, or "
+"simple state management).\n"
+"    4. Do not split the code into multiple blocks; keep it in one unified"
+" ```html block.\n"
+"    "
+
+#, python-format
+msgid ""
+"[FATAL] Web worker error.\n"
+"%(err)s"
+msgstr ""
+"[FATAL] Web worker error.\n"
+"%(err)s"
+
+msgid "[INFO] Loaded long-term memory."
+msgstr "[INFO] Loaded long-term memory."
+
+#, python-format
+msgid "[WARN] Exception occurred while loading long-term memory: %(err)s"
+msgstr "[WARN] Exception occurred while loading long-term memory: %(err)s"
+
+msgid ""
+"The MXC SDK is missing; non-interactive Web startup will not install "
+"dependencies. Run `uagw --sandbox mxc` interactively after reviewing the "
+"dependency prompt."
+msgstr ""
+"The MXC SDK is missing; non-interactive Web startup will not install "
+"dependencies. Run `uagw --sandbox mxc` interactively after reviewing the "
+"dependency prompt."
+
+msgid "MXC SDK installation was declined; local Web startup stopped."
+msgstr "MXC SDK installation was declined; local Web startup stopped."
+
+#, python-format
+msgid "Web Sandbox initialization failed: %(err)s"
+msgstr "Web Sandbox initialization failed: %(err)s"
+
+msgid ""
+"MXC does not meet the configured Remote sandbox isolation minimum; "
+"refusing to start."
+msgstr ""
+"MXC does not meet the configured Remote sandbox isolation minimum; "
+"refusing to start."
+
+msgid ""
+"Sandbox was enabled for Web, but the MXC backend is not ready; refusing "
+"to start."
+msgstr ""
+"Sandbox was enabled for Web, but the MXC backend is not ready; refusing "
+"to start."
+
+msgid "Bind address (default: 127.0.0.1). Overrides UAGENT_WEB_HOST env var."
+msgstr "Bind address (default: 127.0.0.1). Overrides UAGENT_WEB_HOST env var."
+
+msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
+msgstr "Sandbox mode (default: auto; remote tools fail closed without MXC)."
+
+msgid "Run in API-only mode without frontend (no HTML templates or static files)."
+msgstr "Run in API-only mode without frontend (no HTML templates or static files)."
+
+msgid "Starting in API-only mode (no frontend)."
+msgstr "Starting in API-only mode (no frontend)."
+
+msgid "Starting server on"
+msgstr "Starting server on"
+
+msgid "External URL:"
+msgstr "External URL:"
+
+#, python-format
+msgid "[LOCAL] Web messaging event failed: %(error_type)s."
+msgstr "[LOCAL] Web messaging event failed: %(error_type)s."
+
+#, python-format
+msgid "[LOCAL] Another UAG peer is online: %(entrypoint)s (PID %(pid)s)."
+msgstr "[LOCAL] Another UAG peer is online: %(entrypoint)s (PID %(pid)s)."
+
+#, python-format
+msgid "[cd] workdir changed: %(old)s -> %(new)s"
+msgstr "[cd] workdir changed: %(old)s -> %(new)s"
+
+#, python-format
+msgid "(room: %(id)s)"
+msgstr "(room: %(id)s)"
+
+msgid "path is required"
+msgstr "path is required"
+
+msgid "File not found"
+msgstr "File not found"
+
+msgid "Index out of range"
+msgstr "Index out of range"
+
+msgid "Invalid JSON body"
+msgstr "Invalid JSON body"
+
+msgid "room_id and command are required"
+msgstr "room_id and command are required"
+
+msgid "missing path"
+msgstr "missing path"
+
+msgid "path outside workdir"
+msgstr "path outside workdir"
+
+#, python-format
+msgid "[Error] :cd failed: %(err)s"
+msgstr "[Error] :cd failed: %(err)s"
+
+#, python-format
+msgid "[Command Error] %(err)s"
+msgstr "[Command Error] %(err)s"
 
