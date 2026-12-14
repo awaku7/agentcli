@@ -6571,3 +6571,220 @@ msgstr "[WARN] envsec の鍵を OS のキーリングに移せませんでした
 
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] マーカーから保存しました: %(note)s"
+
+msgid "[nostr] %(sender)s: %(text)s"
+msgstr "[nostr] %(sender)s: %(text)s"
+
+msgid "Returning to prompt..."
+msgstr "プロンプトに戻ります..."
+
+msgid "Auto-pilot stopped by user."
+msgstr "ユーザーが自動操縦を停止しました。"
+
+msgid "Scheduled task interrupted; skipped."
+msgstr "予約タスクが中断されたため、スキップしました。"
+
+msgid "Scheduled direct tool failed: %(err)s"
+msgstr "予約したツールの直接実行に失敗しました: %(err)s"
+
+msgid "[sessions] Shutdown summary interrupted; skipped."
+msgstr "[sessions] 終了時の要約が中断されたため、スキップしました。"
+
+msgid "[sessions] Shutdown summary failed: %(error)s"
+msgstr "[sessions] 終了時の要約に失敗しました: %(error)s"
+
+msgid "Multiline mode: enter lines; submit with an empty line."
+msgstr "複数行モード: 行を入力し、空行で送信します。"
+
+msgid "Enter lines; submit with an empty line, or type c to cancel."
+msgstr "行を入力し、空行で送信します。c でキャンセルします。"
+
+msgid "Usage: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+msgstr "使い方: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+
+msgid "Receipt review is unavailable for the current CLI Session."
+msgstr "現在の CLI セッションでは受領の確認を使えません。"
+
+msgid "No currently accessible unverified receipts."
+msgstr "現在参照できる未確認の受領はありません。"
+
+msgid "role"
+msgstr "ロール"
+
+msgid "review"
+msgstr "確認"
+
+msgid "No indexed Main user messages available as evidence."
+msgstr "根拠として使える、索引済みのメインのユーザーメッセージがありません。"
+
+msgid "Candidate evidence IDs (content intentionally hidden):"
+msgstr "根拠の候補 ID (内容は意図的に表示しません):"
+
+msgid "Usage: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+msgstr "使い方: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+
+msgid "Use :receipt evidence to list candidate Main user message IDs."
+msgstr ":receipt evidence で、メインのユーザーメッセージ ID の候補を一覧表示してください。"
+
+msgid "Receipt review requires an interactive local operator (not Auto-pilot)."
+msgstr "受領の確認には、対話中のローカル操作者が必要です (自動操縦では不可)。"
+
+msgid "Invalid receipt review command arguments."
+msgstr "受領の確認コマンドの引数が不正です。"
+
+msgid "Receipt review rejected: %(error)s"
+msgstr "受領の確認が拒否されました: %(error)s"
+
+msgid "already recorded"
+msgstr "記録済み"
+
+msgid "recorded"
+msgstr "記録しました"
+
+msgid "Receipt review %(status)s: %(outcome)s (audit only; no Goal or state changes)"
+msgstr "受領の確認 %(status)s: %(outcome)s (監査記録のみ。目標や状態は変わりません)"
+
+msgid ""
+"- Write the summary in the same language as the user messages; prefer the active UI locale (%(locale)s).\n"
+msgstr ""
+"- 要約はユーザーのメッセージと同じ言語で書き、現在の UI の言語 (%(locale)s) を優先してください。\n"
+
+msgid ""
+"- Keep the summary concise, but state the user's main goal and success criteria; include key decisions, constraints, current status, completed work, and pending next steps. Preserve critical names, values, and identifiers, and do not invent or silently drop unresolved requirements.\n"
+msgstr ""
+"- 要約は簡潔にしつつ、ユーザーの主な目標と成功条件を明記し、主な決定・制約・現在の状況・完了した作業・残っている次の手順を含めてください。重要な名前・値・識別子は残し、未解決の要件を作り出したり黙って落としたりしないでください。\n"
+
+msgid ""
+"- Preserve the user's main goal, success criteria, and important facts from the previous summary.\n"
+msgstr ""
+"- 前回の要約にある、ユーザーの主な目標・成功条件・重要な事実を残してください。\n"
+
+msgid ""
+"- Merge in the new chunk, updating current status while preserving constraints, decisions, completed work, and pending next steps.\n"
+msgstr ""
+"- 新しい部分を統合し、制約・決定・完了した作業・残っている次の手順を保ったまま、現在の状況を更新してください。\n"
+
+msgid "[shrink_llm] Summarizing chunk %(i)d..."
+msgstr "[shrink_llm] 第 %(i)d 部分を要約しています..."
+
+msgid "[INFO] structured compaction: {old_n} -> {new_n} messages (compressed {old_part_n} older messages into 1 projection; kept {tail_n} tail)"
+msgstr "[INFO] 構造化圧縮: {old_n} -> {new_n} 件のメッセージ (古い {old_part_n} 件を 1 件の投影に圧縮し、末尾の {tail_n} 件を保持)"
+
+msgid "[WARN] history compression hit context length at the minimum chunk size; history was left unchanged."
+msgstr "[WARN] 履歴の圧縮が最小の分割サイズでもコンテキスト長に達しました。履歴は変更していません。"
+
+msgid "[WARN] history compression could not reduce the chunk budget; history was left unchanged."
+msgstr "[WARN] 履歴の圧縮で分割の予算を減らせませんでした。履歴は変更していません。"
+
+msgid "[WARN] history compression context length exceeded; retrying with chunk_tokens=%(chunk_tokens)s and max_messages=%(max_messages)d"
+msgstr "[WARN] 履歴の圧縮でコンテキスト長を超えました。chunk_tokens=%(chunk_tokens)s、max_messages=%(max_messages)d で再試行します"
+
+msgid "[WARN] history compression failed due to an LLM error; history was left unchanged."
+msgstr "[WARN] LLM のエラーで履歴の圧縮に失敗しました。履歴は変更していません。"
+
+msgid "[memory] auto-saved %(count)d note(s) from past conversations"
+msgstr "[memory] 過去の会話からメモを %(count)d 件自動保存しました"
+
+msgid "Update llmcapa?"
+msgstr "llmcapa を更新しますか？"
+
+msgid "Install %(package)s now?"
+msgstr "%(package)s を今インストールしますか？"
+
+msgid "Sandbox unavailable"
+msgstr "サンドボックスを使えません"
+
+msgid "Invalid sandbox configuration: %(error)s"
+msgstr "サンドボックスの設定が不正です: %(error)s"
+
+msgid "Install MXC Sandbox dependency?"
+msgstr "MXC サンドボックスの依存関係をインストールしますか？"
+
+msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
+msgstr "固定版の MXC SDK (約 105 MB) をユーザープロファイルにインストールしますか？"
+
+msgid "Sandbox dependency installation was declined; startup stopped."
+msgstr "サンドボックスの依存関係のインストールが拒否されたため、起動を中止しました。"
+
+msgid "Sandbox startup refused: %(error)s"
+msgstr "サンドボックスの起動を拒否しました: %(error)s"
+
+msgid "Jobs"
+msgstr "ジョブ"
+
+msgid "View and manage background Sub-Agent Jobs"
+msgstr "バックグラウンドのサブエージェントジョブを表示・管理します"
+
+msgid "Maintenance"
+msgstr "保守"
+
+msgid "Artifact cleanup report"
+msgstr "成果物の後片付けレポート"
+
+msgid "Artifact cleanup"
+msgstr "成果物の後片付け"
+
+msgid "Session storage is not enabled."
+msgstr "セッションの保存が有効になっていません。"
+
+msgid ""
+"Cleanup candidates: %(candidates)s\n"
+"Missing files: %(missing)s\n"
+"\n"
+"No files were deleted."
+msgstr ""
+"後片付けの候補: %(candidates)s\n"
+"見つからないファイル: %(missing)s\n"
+"\n"
+"ファイルは削除していません。"
+
+msgid "Stop requested by user (GUI stop button)."
+msgstr "ユーザーが停止を要求しました (GUI の停止ボタン)。"
+
+msgid "Background Job confirmation"
+msgstr "バックグラウンドジョブの確認"
+
+msgid "Background Jobs"
+msgstr "バックグラウンドジョブ"
+
+msgid "Job runtime is not available yet."
+msgstr "ジョブの実行環境はまだ使えません。"
+
+msgid "Background Sub-Agent Jobs"
+msgstr "バックグラウンドのサブエージェントジョブ"
+
+msgid "Refresh"
+msgstr "更新"
+
+msgid "Details"
+msgstr "詳細"
+
+msgid "Cancel selected"
+msgstr "選択したものをキャンセル"
+
+msgid "Close"
+msgstr "閉じる"
+
+msgid "Job details"
+msgstr "ジョブの詳細"
+
+msgid "[WARN] Exception occurred while loading long-term memory: %(err)s"
+msgstr "[WARN] 長期メモリの読み込み中に例外が発生しました: %(err)s"
+
+msgid "The MXC SDK is missing; non-interactive Web startup will not install dependencies. Run `uagw --sandbox mxc` interactively after reviewing the dependency prompt."
+msgstr "MXC SDK がありません。非対話の Web 起動では依存関係をインストールしません。依存関係の確認内容を見たうえで、`uagw --sandbox mxc` を対話的に実行してください。"
+
+msgid "MXC SDK installation was declined; local Web startup stopped."
+msgstr "MXC SDK のインストールが拒否されたため、ローカルの Web 起動を中止しました。"
+
+msgid "Web Sandbox initialization failed: %(err)s"
+msgstr "Web のサンドボックスの初期化に失敗しました: %(err)s"
+
+msgid "MXC does not meet the configured Remote sandbox isolation minimum; refusing to start."
+msgstr "MXC が、設定されたリモートのサンドボックス分離の最低要件を満たしていません。起動を拒否します。"
+
+msgid "Sandbox was enabled for Web, but the MXC backend is not ready; refusing to start."
+msgstr "Web でサンドボックスが有効ですが、MXC バックエンドの準備ができていません。起動を拒否します。"
+
+msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
+msgstr "サンドボックスモード (既定: auto。MXC がないとリモートのツールは安全側で失敗します)。"

@@ -5196,26 +5196,26 @@ msgstr ""
 
 #, python-format
 msgid "OTel: %(value)s"
-msgstr ""
+msgstr "OTel: %(value)s"
 
 #, python-format
 msgid "Delivery: %(value)s"
-msgstr ""
+msgstr "Uwasilishaji: %(value)s"
 
 #, python-format
 msgid "Last export attempt (UTC): %(value)s"
-msgstr ""
+msgstr "Jaribio la mwisho la kuhamisha (UTC): %(value)s"
 
 #, python-format
 msgid "Last success (UTC): %(value)s"
-msgstr ""
+msgstr "Mafanikio ya mwisho (UTC): %(value)s"
 
 #, python-format
 msgid "Last failure (UTC): %(value)s"
-msgstr ""
+msgstr "Kushindwa kwa mwisho (UTC): %(value)s"
 
 msgid "Local exporter observation; Admin receipt is not confirmed."
-msgstr ""
+msgstr "Uchunguzi wa kihamishaji cha ndani; upokeaji wa Admin haujathibitishwa."
 
 msgid "Show local OTel delivery status"
 msgstr "Onyesha hali ya uwasilishaji ya OTel ya ndani"
@@ -6134,3 +6134,223 @@ msgstr "[WARN] Imeshindwa kuhamisha ufunguo wa envsec kwenye mnyororo wa funguo 
 
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] imehifadhiwa kutoka kwenye alama: %(note)s"
+
+msgid "[LOCAL] Status from %(sender)s: %(status)s"
+msgstr "[LOCAL] Hali kutoka kwa %(sender)s: %(status)s"
+
+msgid "[nostr] %(sender)s: %(text)s"
+msgstr "[nostr] %(sender)s: %(text)s"
+
+msgid "Returning to prompt..."
+msgstr "Inarudi kwenye kidokezo..."
+
+msgid "Auto-pilot stopped by user."
+msgstr "Rubani otomatiki amesimamishwa na mtumiaji."
+
+msgid "Scheduled task interrupted; skipped."
+msgstr "Kazi iliyoratibiwa imekatizwa; imerukwa."
+
+msgid "Scheduled direct tool failed: %(err)s"
+msgstr "Kuendesha moja kwa moja zana iliyoratibiwa kumeshindikana: %(err)s"
+
+msgid "[sessions] Shutdown summary interrupted; skipped."
+msgstr "[sessions] Muhtasari wa kufunga umekatizwa; umerukwa."
+
+msgid "[sessions] Shutdown summary failed: %(error)s"
+msgstr "[sessions] Muhtasari wa kufunga umeshindikana: %(error)s"
+
+msgid "Multiline mode: enter lines; submit with an empty line."
+msgstr "Hali ya mistari mingi: andika mistari; tuma kwa mstari mtupu."
+
+msgid "Enter lines; submit with an empty line, or type c to cancel."
+msgstr "Andika mistari; tuma kwa mstari mtupu, au andika c kughairi."
+
+msgid "Usage: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+msgstr "Matumizi: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+
+msgid "Receipt review is unavailable for the current CLI Session."
+msgstr "Ukaguzi wa stakabadhi haupatikani kwa kipindi cha sasa cha CLI."
+
+msgid "No currently accessible unverified receipts."
+msgstr "Hakuna stakabadhi ambazo hazijathibitishwa zinazopatikana kwa sasa."
+
+msgid "role"
+msgstr "jukumu"
+
+msgid "review"
+msgstr "ukaguzi"
+
+msgid "No indexed Main user messages available as evidence."
+msgstr "Hakuna ujumbe mkuu wa mtumiaji uliowekwa kwenye faharasa unaoweza kutumika kama ushahidi."
+
+msgid "Candidate evidence IDs (content intentionally hidden):"
+msgstr "Vitambulisho vya ushahidi unaowezekana (maudhui yamefichwa kwa makusudi):"
+
+msgid "Usage: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+msgstr "Matumizi: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+
+msgid "Use :receipt evidence to list candidate Main user message IDs."
+msgstr "Tumia :receipt evidence kuorodhesha vitambulisho vinavyowezekana vya ujumbe mkuu wa mtumiaji."
+
+msgid "Receipt review requires an interactive local operator (not Auto-pilot)."
+msgstr "Ukaguzi wa stakabadhi unahitaji mwendeshaji wa ndani anayeingiliana (si rubani otomatiki)."
+
+msgid "Invalid receipt review command arguments."
+msgstr "Hoja batili za amri ya ukaguzi wa stakabadhi."
+
+msgid "Receipt review rejected: %(error)s"
+msgstr "Ukaguzi wa stakabadhi umekataliwa: %(error)s"
+
+msgid "already recorded"
+msgstr "tayari imerekodiwa"
+
+msgid "recorded"
+msgstr "imerekodiwa"
+
+msgid "Receipt review %(status)s: %(outcome)s (audit only; no Goal or state changes)"
+msgstr "Ukaguzi wa stakabadhi %(status)s: %(outcome)s (ukaguzi tu; hakuna mabadiliko ya lengo wala hali)"
+
+msgid ""
+"- Write the summary in the same language as the user messages; prefer the active UI locale (%(locale)s).\n"
+msgstr ""
+"- Andika muhtasari kwa lugha ileile ya ujumbe wa mtumiaji; pendelea lugha ya kiolesura inayotumika (%(locale)s).\n"
+
+msgid ""
+"- Keep the summary concise, but state the user's main goal and success criteria; include key decisions, constraints, current status, completed work, and pending next steps. Preserve critical names, values, and identifiers, and do not invent or silently drop unresolved requirements.\n"
+msgstr ""
+"- Weka muhtasari mfupi, lakini taja lengo kuu na vigezo vya mafanikio vya mtumiaji; jumuisha maamuzi muhimu, vikwazo, hali ya sasa, kazi iliyokamilika, na hatua zinazofuata zilizobaki. Hifadhi majina, thamani na vitambulisho muhimu, na usibuni wala kuacha kimyakimya mahitaji ambayo hayajatatuliwa.\n"
+
+msgid ""
+"- Preserve the user's main goal, success criteria, and important facts from the previous summary.\n"
+msgstr ""
+"- Hifadhi lengo kuu, vigezo vya mafanikio na ukweli muhimu wa mtumiaji kutoka kwenye muhtasari uliopita.\n"
+
+msgid ""
+"- Merge in the new chunk, updating current status while preserving constraints, decisions, completed work, and pending next steps.\n"
+msgstr ""
+"- Unganisha sehemu mpya, ukisasisha hali ya sasa huku ukihifadhi vikwazo, maamuzi, kazi iliyokamilika, na hatua zinazofuata zilizobaki.\n"
+
+msgid "[shrink_llm] Summarizing chunk %(i)d..."
+msgstr "[shrink_llm] Inafupisha sehemu ya %(i)d..."
+
+msgid "[INFO] structured compaction: {old_n} -> {new_n} messages (compressed {old_part_n} older messages into 1 projection; kept {tail_n} tail)"
+msgstr "[INFO] ubanaji uliopangwa: ujumbe {old_n} -> {new_n} (ujumbe {old_part_n} wa zamani umebanwa kuwa makadirio 1; {tail_n} wa mwisho umebakizwa)"
+
+msgid "[WARN] history compression hit context length at the minimum chunk size; history was left unchanged."
+msgstr "[WARN] ubanaji wa historia ulifikia urefu wa muktadha hata kwa ukubwa mdogo zaidi wa sehemu; historia haikubadilishwa."
+
+msgid "[WARN] history compression could not reduce the chunk budget; history was left unchanged."
+msgstr "[WARN] ubanaji wa historia haukuweza kupunguza bajeti ya sehemu; historia haikubadilishwa."
+
+msgid "[WARN] history compression context length exceeded; retrying with chunk_tokens=%(chunk_tokens)s and max_messages=%(max_messages)d"
+msgstr "[WARN] urefu wa muktadha umepitwa katika ubanaji wa historia; inajaribu tena kwa chunk_tokens=%(chunk_tokens)s na max_messages=%(max_messages)d"
+
+msgid "[WARN] history compression failed due to an LLM error; history was left unchanged."
+msgstr "[WARN] ubanaji wa historia umeshindikana kwa sababu ya hitilafu ya LLM; historia haikubadilishwa."
+
+msgid "[memory] auto-saved %(count)d note(s) from past conversations"
+msgstr "[memory] imehifadhi kiotomatiki madokezo %(count)d kutoka kwa mazungumzo ya awali"
+
+msgid "Update llmcapa?"
+msgstr "Sasisha llmcapa?"
+
+msgid "Install %(package)s now?"
+msgstr "Sakinisha %(package)s sasa?"
+
+msgid "Sandbox unavailable"
+msgstr "Sandbox haipatikani"
+
+msgid "Invalid sandbox configuration: %(error)s"
+msgstr "Usanidi wa sandbox si sahihi: %(error)s"
+
+msgid "Install MXC Sandbox dependency?"
+msgstr "Sakinisha tegemezi la MXC Sandbox?"
+
+msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
+msgstr "Sakinisha MXC SDK iliyobanwa toleo (takriban MB 105) kwenye wasifu wako wa mtumiaji?"
+
+msgid "Sandbox dependency installation was declined; startup stopped."
+msgstr "Usakinishaji wa tegemezi la sandbox umekataliwa; uanzishaji umesimamishwa."
+
+msgid "Sandbox startup refused: %(error)s"
+msgstr "Uanzishaji wa sandbox umekataliwa: %(error)s"
+
+msgid "Jobs"
+msgstr "Kazi"
+
+msgid "View and manage background Sub-Agent Jobs"
+msgstr "Tazama na simamia kazi za mawakala wasaidizi zinazoendeshwa nyuma"
+
+msgid "Maintenance"
+msgstr "Matengenezo"
+
+msgid "Artifact cleanup report"
+msgstr "Ripoti ya kusafisha vizalia"
+
+msgid "Artifact cleanup"
+msgstr "Kusafisha vizalia"
+
+msgid "Session storage is not enabled."
+msgstr "Uhifadhi wa vipindi haujawashwa."
+
+msgid ""
+"Cleanup candidates: %(candidates)s\n"
+"Missing files: %(missing)s\n"
+"\n"
+"No files were deleted."
+msgstr ""
+"Vinavyoweza kusafishwa: %(candidates)s\n"
+"Faili zinazokosekana: %(missing)s\n"
+"\n"
+"Hakuna faili iliyofutwa."
+
+msgid "Stop requested by user (GUI stop button)."
+msgstr "Mtumiaji ameomba kusimamisha (kitufe cha kusimamisha cha GUI)."
+
+msgid "Background Job confirmation"
+msgstr "Uthibitisho wa kazi ya nyuma"
+
+msgid "Background Jobs"
+msgstr "Kazi za nyuma"
+
+msgid "Job runtime is not available yet."
+msgstr "Mazingira ya utekelezaji wa kazi bado hayapatikani."
+
+msgid "Background Sub-Agent Jobs"
+msgstr "Kazi za mawakala wasaidizi zinazoendeshwa nyuma"
+
+msgid "Refresh"
+msgstr "Onyesha upya"
+
+msgid "Details"
+msgstr "Maelezo"
+
+msgid "Cancel selected"
+msgstr "Ghairi zilizochaguliwa"
+
+msgid "Close"
+msgstr "Funga"
+
+msgid "Job details"
+msgstr "Maelezo ya kazi"
+
+msgid "[WARN] Exception occurred while loading long-term memory: %(err)s"
+msgstr "[WARN] Hitilafu isiyotarajiwa ilitokea wakati wa kupakia kumbukumbu ya muda mrefu: %(err)s"
+
+msgid "The MXC SDK is missing; non-interactive Web startup will not install dependencies. Run `uagw --sandbox mxc` interactively after reviewing the dependency prompt."
+msgstr "MXC SDK haipo; uanzishaji wa Web usio na mwingiliano hausakinishi tegemezi. Endesha `uagw --sandbox mxc` kwa mwingiliano baada ya kukagua swali la tegemezi."
+
+msgid "MXC SDK installation was declined; local Web startup stopped."
+msgstr "Usakinishaji wa MXC SDK umekataliwa; uanzishaji wa Web wa ndani umesimamishwa."
+
+msgid "Web Sandbox initialization failed: %(err)s"
+msgstr "Kuanzisha Web Sandbox kumeshindikana: %(err)s"
+
+msgid "MXC does not meet the configured Remote sandbox isolation minimum; refusing to start."
+msgstr "MXC haikidhi kiwango cha chini kilichosanidiwa cha utengaji wa sandbox ya mbali; inakataa kuanza."
+
+msgid "Sandbox was enabled for Web, but the MXC backend is not ready; refusing to start."
+msgstr "Sandbox imewashwa kwa Web, lakini mazingira ya nyuma ya MXC hayako tayari; inakataa kuanza."
+
+msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
+msgstr "Hali ya sandbox (chaguomsingi: auto; bila MXC, zana za mbali hushindwa kwa usalama)."

@@ -5133,26 +5133,26 @@ msgstr ""
 
 #, python-format
 msgid "OTel: %(value)s"
-msgstr ""
+msgstr "OTel: %(value)s"
 
 #, python-format
 msgid "Delivery: %(value)s"
-msgstr ""
+msgstr "Gửi: %(value)s"
 
 #, python-format
 msgid "Last export attempt (UTC): %(value)s"
-msgstr ""
+msgstr "Lần thử xuất gần nhất (UTC): %(value)s"
 
 #, python-format
 msgid "Last success (UTC): %(value)s"
-msgstr ""
+msgstr "Lần thành công gần nhất (UTC): %(value)s"
 
 #, python-format
 msgid "Last failure (UTC): %(value)s"
-msgstr ""
+msgstr "Lần thất bại gần nhất (UTC): %(value)s"
 
 msgid "Local exporter observation; Admin receipt is not confirmed."
-msgstr ""
+msgstr "Quan sát của trình xuất cục bộ; chưa xác nhận Admin đã nhận."
 
 msgid "Show local OTel delivery status"
 msgstr "Hiển thị trạng thái gửi OTel cục bộ"
@@ -6071,3 +6071,223 @@ msgstr "[WARN] Không thể chuyển khóa envsec sang chuỗi khóa của hệ 
 
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] đã lưu từ dấu đánh dấu: %(note)s"
+
+msgid "[LOCAL] Status from %(sender)s: %(status)s"
+msgstr "[LOCAL] Trạng thái từ %(sender)s: %(status)s"
+
+msgid "[nostr] %(sender)s: %(text)s"
+msgstr "[nostr] %(sender)s: %(text)s"
+
+msgid "Returning to prompt..."
+msgstr "Đang quay lại dấu nhắc..."
+
+msgid "Auto-pilot stopped by user."
+msgstr "Người dùng đã dừng chế độ tự lái."
+
+msgid "Scheduled task interrupted; skipped."
+msgstr "Tác vụ đã lên lịch bị ngắt; đã bỏ qua."
+
+msgid "Scheduled direct tool failed: %(err)s"
+msgstr "Chạy trực tiếp công cụ đã lên lịch thất bại: %(err)s"
+
+msgid "[sessions] Shutdown summary interrupted; skipped."
+msgstr "[sessions] Bản tóm tắt khi kết thúc bị ngắt; đã bỏ qua."
+
+msgid "[sessions] Shutdown summary failed: %(error)s"
+msgstr "[sessions] Bản tóm tắt khi kết thúc thất bại: %(error)s"
+
+msgid "Multiline mode: enter lines; submit with an empty line."
+msgstr "Chế độ nhiều dòng: nhập các dòng; gửi bằng một dòng trống."
+
+msgid "Enter lines; submit with an empty line, or type c to cancel."
+msgstr "Nhập các dòng; gửi bằng một dòng trống, hoặc gõ c để hủy."
+
+msgid "Usage: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+msgstr "Cách dùng: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+
+msgid "Receipt review is unavailable for the current CLI Session."
+msgstr "Không thể xem xét biên nhận trong phiên CLI hiện tại."
+
+msgid "No currently accessible unverified receipts."
+msgstr "Hiện không có biên nhận chưa xác minh nào có thể truy cập."
+
+msgid "role"
+msgstr "vai trò"
+
+msgid "review"
+msgstr "xem xét"
+
+msgid "No indexed Main user messages available as evidence."
+msgstr "Không có tin nhắn chính nào của người dùng đã được lập chỉ mục để làm bằng chứng."
+
+msgid "Candidate evidence IDs (content intentionally hidden):"
+msgstr "ID bằng chứng ứng viên (nội dung được ẩn có chủ ý):"
+
+msgid "Usage: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+msgstr "Cách dùng: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+
+msgid "Use :receipt evidence to list candidate Main user message IDs."
+msgstr "Dùng :receipt evidence để liệt kê ID ứng viên của các tin nhắn chính của người dùng."
+
+msgid "Receipt review requires an interactive local operator (not Auto-pilot)."
+msgstr "Xem xét biên nhận cần một người vận hành cục bộ tương tác (không phải chế độ tự lái)."
+
+msgid "Invalid receipt review command arguments."
+msgstr "Đối số của lệnh xem xét biên nhận không hợp lệ."
+
+msgid "Receipt review rejected: %(error)s"
+msgstr "Xem xét biên nhận bị từ chối: %(error)s"
+
+msgid "already recorded"
+msgstr "đã ghi nhận trước đó"
+
+msgid "recorded"
+msgstr "đã ghi nhận"
+
+msgid "Receipt review %(status)s: %(outcome)s (audit only; no Goal or state changes)"
+msgstr "Xem xét biên nhận %(status)s: %(outcome)s (chỉ để kiểm tra; không thay đổi mục tiêu hay trạng thái)"
+
+msgid ""
+"- Write the summary in the same language as the user messages; prefer the active UI locale (%(locale)s).\n"
+msgstr ""
+"- Viết bản tóm tắt bằng cùng ngôn ngữ với tin nhắn của người dùng; ưu tiên ngôn ngữ giao diện đang dùng (%(locale)s).\n"
+
+msgid ""
+"- Keep the summary concise, but state the user's main goal and success criteria; include key decisions, constraints, current status, completed work, and pending next steps. Preserve critical names, values, and identifiers, and do not invent or silently drop unresolved requirements.\n"
+msgstr ""
+"- Giữ bản tóm tắt ngắn gọn nhưng nêu rõ mục tiêu chính và tiêu chí thành công của người dùng; bao gồm các quyết định chính, ràng buộc, trạng thái hiện tại, công việc đã hoàn thành và các bước tiếp theo còn lại. Giữ nguyên các tên, giá trị và định danh quan trọng, không bịa ra hay âm thầm bỏ sót các yêu cầu chưa giải quyết.\n"
+
+msgid ""
+"- Preserve the user's main goal, success criteria, and important facts from the previous summary.\n"
+msgstr ""
+"- Giữ nguyên mục tiêu chính, tiêu chí thành công và các dữ kiện quan trọng của người dùng từ bản tóm tắt trước.\n"
+
+msgid ""
+"- Merge in the new chunk, updating current status while preserving constraints, decisions, completed work, and pending next steps.\n"
+msgstr ""
+"- Gộp phần mới vào, cập nhật trạng thái hiện tại trong khi vẫn giữ các ràng buộc, quyết định, công việc đã hoàn thành và các bước tiếp theo còn lại.\n"
+
+msgid "[shrink_llm] Summarizing chunk %(i)d..."
+msgstr "[shrink_llm] Đang tóm tắt phần %(i)d..."
+
+msgid "[INFO] structured compaction: {old_n} -> {new_n} messages (compressed {old_part_n} older messages into 1 projection; kept {tail_n} tail)"
+msgstr "[INFO] nén có cấu trúc: {old_n} -> {new_n} tin nhắn (nén {old_part_n} tin nhắn cũ thành 1 bản chiếu; giữ {tail_n} tin nhắn cuối)"
+
+msgid "[WARN] history compression hit context length at the minimum chunk size; history was left unchanged."
+msgstr "[WARN] nén lịch sử chạm độ dài ngữ cảnh ngay cả ở kích thước phần nhỏ nhất; lịch sử được giữ nguyên."
+
+msgid "[WARN] history compression could not reduce the chunk budget; history was left unchanged."
+msgstr "[WARN] nén lịch sử không thể giảm ngân sách phần; lịch sử được giữ nguyên."
+
+msgid "[WARN] history compression context length exceeded; retrying with chunk_tokens=%(chunk_tokens)s and max_messages=%(max_messages)d"
+msgstr "[WARN] vượt độ dài ngữ cảnh khi nén lịch sử; thử lại với chunk_tokens=%(chunk_tokens)s và max_messages=%(max_messages)d"
+
+msgid "[WARN] history compression failed due to an LLM error; history was left unchanged."
+msgstr "[WARN] nén lịch sử thất bại do lỗi LLM; lịch sử được giữ nguyên."
+
+msgid "[memory] auto-saved %(count)d note(s) from past conversations"
+msgstr "[memory] đã tự động lưu %(count)d ghi chú từ các cuộc trò chuyện trước"
+
+msgid "Update llmcapa?"
+msgstr "Cập nhật llmcapa?"
+
+msgid "Install %(package)s now?"
+msgstr "Cài đặt %(package)s ngay bây giờ?"
+
+msgid "Sandbox unavailable"
+msgstr "Sandbox không khả dụng"
+
+msgid "Invalid sandbox configuration: %(error)s"
+msgstr "Cấu hình sandbox không hợp lệ: %(error)s"
+
+msgid "Install MXC Sandbox dependency?"
+msgstr "Cài đặt phụ thuộc cho sandbox MXC?"
+
+msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
+msgstr "Cài đặt MXC SDK đã cố định phiên bản (khoảng 105 MB) vào hồ sơ người dùng của bạn?"
+
+msgid "Sandbox dependency installation was declined; startup stopped."
+msgstr "Đã từ chối cài đặt phụ thuộc sandbox; quá trình khởi động đã dừng."
+
+msgid "Sandbox startup refused: %(error)s"
+msgstr "Khởi động sandbox bị từ chối: %(error)s"
+
+msgid "Jobs"
+msgstr "Công việc"
+
+msgid "View and manage background Sub-Agent Jobs"
+msgstr "Xem và quản lý các công việc tác tử con chạy nền"
+
+msgid "Maintenance"
+msgstr "Bảo trì"
+
+msgid "Artifact cleanup report"
+msgstr "Báo cáo dọn dẹp tạo phẩm"
+
+msgid "Artifact cleanup"
+msgstr "Dọn dẹp tạo phẩm"
+
+msgid "Session storage is not enabled."
+msgstr "Lưu trữ phiên chưa được bật."
+
+msgid ""
+"Cleanup candidates: %(candidates)s\n"
+"Missing files: %(missing)s\n"
+"\n"
+"No files were deleted."
+msgstr ""
+"Ứng viên dọn dẹp: %(candidates)s\n"
+"Tệp bị thiếu: %(missing)s\n"
+"\n"
+"Không có tệp nào bị xóa."
+
+msgid "Stop requested by user (GUI stop button)."
+msgstr "Người dùng yêu cầu dừng (nút dừng trên GUI)."
+
+msgid "Background Job confirmation"
+msgstr "Xác nhận công việc nền"
+
+msgid "Background Jobs"
+msgstr "Công việc nền"
+
+msgid "Job runtime is not available yet."
+msgstr "Môi trường chạy công việc chưa khả dụng."
+
+msgid "Background Sub-Agent Jobs"
+msgstr "Công việc tác tử con chạy nền"
+
+msgid "Refresh"
+msgstr "Làm mới"
+
+msgid "Details"
+msgstr "Chi tiết"
+
+msgid "Cancel selected"
+msgstr "Hủy mục đã chọn"
+
+msgid "Close"
+msgstr "Đóng"
+
+msgid "Job details"
+msgstr "Chi tiết công việc"
+
+msgid "[WARN] Exception occurred while loading long-term memory: %(err)s"
+msgstr "[WARN] Đã xảy ra ngoại lệ khi tải bộ nhớ dài hạn: %(err)s"
+
+msgid "The MXC SDK is missing; non-interactive Web startup will not install dependencies. Run `uagw --sandbox mxc` interactively after reviewing the dependency prompt."
+msgstr "Thiếu MXC SDK; khởi động Web không tương tác sẽ không cài đặt phụ thuộc. Hãy chạy `uagw --sandbox mxc` ở chế độ tương tác sau khi xem lời nhắc về phụ thuộc."
+
+msgid "MXC SDK installation was declined; local Web startup stopped."
+msgstr "Đã từ chối cài đặt MXC SDK; khởi động Web cục bộ đã dừng."
+
+msgid "Web Sandbox initialization failed: %(err)s"
+msgstr "Khởi tạo sandbox Web thất bại: %(err)s"
+
+msgid "MXC does not meet the configured Remote sandbox isolation minimum; refusing to start."
+msgstr "MXC không đáp ứng mức cô lập tối thiểu đã cấu hình cho sandbox từ xa; từ chối khởi động."
+
+msgid "Sandbox was enabled for Web, but the MXC backend is not ready; refusing to start."
+msgstr "Sandbox đã được bật cho Web, nhưng backend MXC chưa sẵn sàng; từ chối khởi động."
+
+msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
+msgstr "Chế độ sandbox (mặc định: auto; không có MXC thì công cụ từ xa thất bại an toàn)."

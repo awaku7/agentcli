@@ -5283,26 +5283,26 @@ msgstr ""
 
 #, python-format
 msgid "OTel: %(value)s"
-msgstr ""
+msgstr "OTel: %(value)s"
 
 #, python-format
 msgid "Delivery: %(value)s"
-msgstr ""
+msgstr "ডেলিভারি: %(value)s"
 
 #, python-format
 msgid "Last export attempt (UTC): %(value)s"
-msgstr ""
+msgstr "শেষ রপ্তানি প্রচেষ্টা (UTC): %(value)s"
 
 #, python-format
 msgid "Last success (UTC): %(value)s"
-msgstr ""
+msgstr "শেষ সফলতা (UTC): %(value)s"
 
 #, python-format
 msgid "Last failure (UTC): %(value)s"
-msgstr ""
+msgstr "শেষ ব্যর্থতা (UTC): %(value)s"
 
 msgid "Local exporter observation; Admin receipt is not confirmed."
-msgstr ""
+msgstr "স্থানীয় রপ্তানিকারকের পর্যবেক্ষণ; Admin-এ প্রাপ্তি নিশ্চিত হয়নি।"
 
 msgid "Show local OTel delivery status"
 msgstr "স্থানীয় OTel ডেলিভারির অবস্থা দেখান"
@@ -6221,3 +6221,223 @@ msgstr "[WARN] envsec কী OS কীরিং-এ সরানো যায়
 
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] মার্কার থেকে সংরক্ষিত: %(note)s"
+
+msgid "[LOCAL] Status from %(sender)s: %(status)s"
+msgstr "[LOCAL] %(sender)s-এর অবস্থা: %(status)s"
+
+msgid "[nostr] %(sender)s: %(text)s"
+msgstr "[nostr] %(sender)s: %(text)s"
+
+msgid "Returning to prompt..."
+msgstr "প্রম্পটে ফিরে যাওয়া হচ্ছে..."
+
+msgid "Auto-pilot stopped by user."
+msgstr "ব্যবহারকারী অটো-পাইলট থামিয়েছেন।"
+
+msgid "Scheduled task interrupted; skipped."
+msgstr "নির্ধারিত কাজ বাধাপ্রাপ্ত; বাদ দেওয়া হয়েছে।"
+
+msgid "Scheduled direct tool failed: %(err)s"
+msgstr "নির্ধারিত টুল সরাসরি চালানো ব্যর্থ হয়েছে: %(err)s"
+
+msgid "[sessions] Shutdown summary interrupted; skipped."
+msgstr "[sessions] বন্ধ করার সময়ের সারাংশ বাধাপ্রাপ্ত; বাদ দেওয়া হয়েছে।"
+
+msgid "[sessions] Shutdown summary failed: %(error)s"
+msgstr "[sessions] বন্ধ করার সময়ের সারাংশ ব্যর্থ হয়েছে: %(error)s"
+
+msgid "Multiline mode: enter lines; submit with an empty line."
+msgstr "বহু-লাইন মোড: লাইন লিখুন; ফাঁকা লাইন দিয়ে পাঠান।"
+
+msgid "Enter lines; submit with an empty line, or type c to cancel."
+msgstr "লাইন লিখুন; ফাঁকা লাইন দিয়ে পাঠান, বা বাতিল করতে c লিখুন।"
+
+msgid "Usage: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+msgstr "ব্যবহার: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+
+msgid "Receipt review is unavailable for the current CLI Session."
+msgstr "বর্তমান CLI সেশনে রসিদ পর্যালোচনা উপলভ্য নয়।"
+
+msgid "No currently accessible unverified receipts."
+msgstr "এখন কোনো প্রবেশযোগ্য অযাচাইকৃত রসিদ নেই।"
+
+msgid "role"
+msgstr "ভূমিকা"
+
+msgid "review"
+msgstr "পর্যালোচনা"
+
+msgid "No indexed Main user messages available as evidence."
+msgstr "প্রমাণ হিসেবে ব্যবহারযোগ্য কোনো ইনডেক্স করা প্রধান ব্যবহারকারী বার্তা নেই।"
+
+msgid "Candidate evidence IDs (content intentionally hidden):"
+msgstr "সম্ভাব্য প্রমাণের ID (বিষয়বস্তু ইচ্ছাকৃতভাবে লুকানো):"
+
+msgid "Usage: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+msgstr "ব্যবহার: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+
+msgid "Use :receipt evidence to list candidate Main user message IDs."
+msgstr "প্রধান ব্যবহারকারী বার্তার সম্ভাব্য ID তালিকা দেখতে :receipt evidence ব্যবহার করুন।"
+
+msgid "Receipt review requires an interactive local operator (not Auto-pilot)."
+msgstr "রসিদ পর্যালোচনার জন্য একজন ইন্টারঅ্যাক্টিভ স্থানীয় অপারেটর প্রয়োজন (অটো-পাইলট নয়)।"
+
+msgid "Invalid receipt review command arguments."
+msgstr "রসিদ পর্যালোচনা কমান্ডের আর্গুমেন্ট অবৈধ।"
+
+msgid "Receipt review rejected: %(error)s"
+msgstr "রসিদ পর্যালোচনা প্রত্যাখ্যাত: %(error)s"
+
+msgid "already recorded"
+msgstr "আগেই রেকর্ড করা"
+
+msgid "recorded"
+msgstr "রেকর্ড করা হয়েছে"
+
+msgid "Receipt review %(status)s: %(outcome)s (audit only; no Goal or state changes)"
+msgstr "রসিদ পর্যালোচনা %(status)s: %(outcome)s (কেবল নিরীক্ষা; লক্ষ্য বা অবস্থায় কোনো পরিবর্তন নেই)"
+
+msgid ""
+"- Write the summary in the same language as the user messages; prefer the active UI locale (%(locale)s).\n"
+msgstr ""
+"- ব্যবহারকারীর বার্তার ভাষাতেই সারাংশ লিখুন; সক্রিয় UI ভাষাকে (%(locale)s) অগ্রাধিকার দিন।\n"
+
+msgid ""
+"- Keep the summary concise, but state the user's main goal and success criteria; include key decisions, constraints, current status, completed work, and pending next steps. Preserve critical names, values, and identifiers, and do not invent or silently drop unresolved requirements.\n"
+msgstr ""
+"- সারাংশ সংক্ষিপ্ত রাখুন, তবে ব্যবহারকারীর প্রধান লক্ষ্য ও সাফল্যের মানদণ্ড উল্লেখ করুন; মূল সিদ্ধান্ত, সীমাবদ্ধতা, বর্তমান অবস্থা, সম্পন্ন কাজ এবং বাকি পরবর্তী ধাপ রাখুন। গুরুত্বপূর্ণ নাম, মান ও শনাক্তকারী রাখুন, এবং অমীমাংসিত প্রয়োজনীয়তা বানাবেন না বা চুপচাপ বাদ দেবেন না।\n"
+
+msgid ""
+"- Preserve the user's main goal, success criteria, and important facts from the previous summary.\n"
+msgstr ""
+"- আগের সারাংশ থেকে ব্যবহারকারীর প্রধান লক্ষ্য, সাফল্যের মানদণ্ড ও গুরুত্বপূর্ণ তথ্য রাখুন।\n"
+
+msgid ""
+"- Merge in the new chunk, updating current status while preserving constraints, decisions, completed work, and pending next steps.\n"
+msgstr ""
+"- নতুন অংশ যুক্ত করুন, এবং সীমাবদ্ধতা, সিদ্ধান্ত, সম্পন্ন কাজ ও বাকি পরবর্তী ধাপ ধরে রেখে বর্তমান অবস্থা হালনাগাদ করুন।\n"
+
+msgid "[shrink_llm] Summarizing chunk %(i)d..."
+msgstr "[shrink_llm] অংশ %(i)d-এর সারাংশ তৈরি হচ্ছে..."
+
+msgid "[INFO] structured compaction: {old_n} -> {new_n} messages (compressed {old_part_n} older messages into 1 projection; kept {tail_n} tail)"
+msgstr "[INFO] কাঠামোবদ্ধ সংকোচন: {old_n} -> {new_n} বার্তা ({old_part_n}টি পুরোনো বার্তা 1টি প্রক্ষেপণে সংকুচিত; শেষের {tail_n}টি রাখা হয়েছে)"
+
+msgid "[WARN] history compression hit context length at the minimum chunk size; history was left unchanged."
+msgstr "[WARN] ইতিহাস সংকোচন সবচেয়ে ছোট অংশের আকারেও প্রসঙ্গের দৈর্ঘ্যে পৌঁছেছে; ইতিহাস অপরিবর্তিত।"
+
+msgid "[WARN] history compression could not reduce the chunk budget; history was left unchanged."
+msgstr "[WARN] ইতিহাস সংকোচন অংশের বাজেট কমাতে পারেনি; ইতিহাস অপরিবর্তিত।"
+
+msgid "[WARN] history compression context length exceeded; retrying with chunk_tokens=%(chunk_tokens)s and max_messages=%(max_messages)d"
+msgstr "[WARN] ইতিহাস সংকোচনে প্রসঙ্গের দৈর্ঘ্য ছাড়িয়েছে; chunk_tokens=%(chunk_tokens)s ও max_messages=%(max_messages)d দিয়ে আবার চেষ্টা"
+
+msgid "[WARN] history compression failed due to an LLM error; history was left unchanged."
+msgstr "[WARN] LLM ত্রুটির কারণে ইতিহাস সংকোচন ব্যর্থ; ইতিহাস অপরিবর্তিত।"
+
+msgid "[memory] auto-saved %(count)d note(s) from past conversations"
+msgstr "[memory] আগের কথোপকথন থেকে %(count)dটি নোট স্বয়ংক্রিয়ভাবে সংরক্ষিত হয়েছে"
+
+msgid "Update llmcapa?"
+msgstr "llmcapa হালনাগাদ করবেন?"
+
+msgid "Install %(package)s now?"
+msgstr "%(package)s এখন ইনস্টল করবেন?"
+
+msgid "Sandbox unavailable"
+msgstr "স্যান্ডবক্স উপলভ্য নয়"
+
+msgid "Invalid sandbox configuration: %(error)s"
+msgstr "অবৈধ স্যান্ডবক্স কনফিগারেশন: %(error)s"
+
+msgid "Install MXC Sandbox dependency?"
+msgstr "MXC স্যান্ডবক্সের নির্ভরতা ইনস্টল করবেন?"
+
+msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
+msgstr "পিন করা MXC SDK (প্রায় 105 MB) আপনার ব্যবহারকারী প্রোফাইলে ইনস্টল করবেন?"
+
+msgid "Sandbox dependency installation was declined; startup stopped."
+msgstr "স্যান্ডবক্স নির্ভরতার ইনস্টলেশন প্রত্যাখ্যাত; চালু হওয়া থামানো হয়েছে।"
+
+msgid "Sandbox startup refused: %(error)s"
+msgstr "স্যান্ডবক্স চালু করা প্রত্যাখ্যাত: %(error)s"
+
+msgid "Jobs"
+msgstr "কাজ"
+
+msgid "View and manage background Sub-Agent Jobs"
+msgstr "ব্যাকগ্রাউন্ডের সাব-এজেন্ট কাজ দেখুন ও পরিচালনা করুন"
+
+msgid "Maintenance"
+msgstr "রক্ষণাবেক্ষণ"
+
+msgid "Artifact cleanup report"
+msgstr "আর্টিফ্যাক্ট পরিষ্কারের প্রতিবেদন"
+
+msgid "Artifact cleanup"
+msgstr "আর্টিফ্যাক্ট পরিষ্কার"
+
+msgid "Session storage is not enabled."
+msgstr "সেশন সংরক্ষণ চালু নেই।"
+
+msgid ""
+"Cleanup candidates: %(candidates)s\n"
+"Missing files: %(missing)s\n"
+"\n"
+"No files were deleted."
+msgstr ""
+"পরিষ্কারের প্রার্থী: %(candidates)s\n"
+"অনুপস্থিত ফাইল: %(missing)s\n"
+"\n"
+"কোনো ফাইল মোছা হয়নি।"
+
+msgid "Stop requested by user (GUI stop button)."
+msgstr "ব্যবহারকারী থামানোর অনুরোধ করেছেন (GUI-র থামান বোতাম)।"
+
+msgid "Background Job confirmation"
+msgstr "ব্যাকগ্রাউন্ড কাজের নিশ্চিতকরণ"
+
+msgid "Background Jobs"
+msgstr "ব্যাকগ্রাউন্ড কাজ"
+
+msgid "Job runtime is not available yet."
+msgstr "কাজের রানটাইম এখনো উপলভ্য নয়।"
+
+msgid "Background Sub-Agent Jobs"
+msgstr "ব্যাকগ্রাউন্ডের সাব-এজেন্ট কাজ"
+
+msgid "Refresh"
+msgstr "রিফ্রেশ"
+
+msgid "Details"
+msgstr "বিস্তারিত"
+
+msgid "Cancel selected"
+msgstr "নির্বাচিত বাতিল করুন"
+
+msgid "Close"
+msgstr "বন্ধ করুন"
+
+msgid "Job details"
+msgstr "কাজের বিস্তারিত"
+
+msgid "[WARN] Exception occurred while loading long-term memory: %(err)s"
+msgstr "[WARN] দীর্ঘমেয়াদি মেমরি লোড করার সময় ব্যতিক্রম ঘটেছে: %(err)s"
+
+msgid "The MXC SDK is missing; non-interactive Web startup will not install dependencies. Run `uagw --sandbox mxc` interactively after reviewing the dependency prompt."
+msgstr "MXC SDK নেই; অ-ইন্টারঅ্যাক্টিভ ওয়েব চালু হওয়া নির্ভরতা ইনস্টল করে না। নির্ভরতার প্রশ্ন দেখার পর `uagw --sandbox mxc` ইন্টারঅ্যাক্টিভভাবে চালান।"
+
+msgid "MXC SDK installation was declined; local Web startup stopped."
+msgstr "MXC SDK ইনস্টলেশন প্রত্যাখ্যাত; স্থানীয় ওয়েব চালু হওয়া থামানো হয়েছে।"
+
+msgid "Web Sandbox initialization failed: %(err)s"
+msgstr "ওয়েব স্যান্ডবক্স আরম্ভ করা ব্যর্থ: %(err)s"
+
+msgid "MXC does not meet the configured Remote sandbox isolation minimum; refusing to start."
+msgstr "MXC কনফিগার করা দূরবর্তী স্যান্ডবক্স বিচ্ছিন্নতার ন্যূনতম শর্ত পূরণ করে না; চালু করতে অস্বীকার।"
+
+msgid "Sandbox was enabled for Web, but the MXC backend is not ready; refusing to start."
+msgstr "ওয়েবের জন্য স্যান্ডবক্স চালু, কিন্তু MXC ব্যাকএন্ড প্রস্তুত নয়; চালু করতে অস্বীকার।"
+
+msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
+msgstr "স্যান্ডবক্স মোড (ডিফল্ট: auto; MXC ছাড়া দূরবর্তী টুল নিরাপদে ব্যর্থ হয়)।"

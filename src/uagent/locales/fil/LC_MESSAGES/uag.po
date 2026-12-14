@@ -5086,26 +5086,26 @@ msgstr ""
 
 #, python-format
 msgid "OTel: %(value)s"
-msgstr ""
+msgstr "OTel: %(value)s"
 
 #, python-format
 msgid "Delivery: %(value)s"
-msgstr ""
+msgstr "Paghahatid: %(value)s"
 
 #, python-format
 msgid "Last export attempt (UTC): %(value)s"
-msgstr ""
+msgstr "Huling pagtatangkang mag-export (UTC): %(value)s"
 
 #, python-format
 msgid "Last success (UTC): %(value)s"
-msgstr ""
+msgstr "Huling tagumpay (UTC): %(value)s"
 
 #, python-format
 msgid "Last failure (UTC): %(value)s"
-msgstr ""
+msgstr "Huling pagkabigo (UTC): %(value)s"
 
 msgid "Local exporter observation; Admin receipt is not confirmed."
-msgstr ""
+msgstr "Obserbasyon ng lokal na exporter; hindi pa kumpirmadong natanggap ng Admin."
 
 msgid "Show local OTel delivery status"
 msgstr "Ipakita ang lokal na status ng paghahatid ng OTel"
@@ -6024,3 +6024,223 @@ msgstr "[WARN] Hindi mailipat ang envsec key sa keyring ng OS: %(err)s"
 
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] na-save mula sa marker: %(note)s"
+
+msgid "[LOCAL] Status from %(sender)s: %(status)s"
+msgstr "[LOCAL] Status mula kay %(sender)s: %(status)s"
+
+msgid "[nostr] %(sender)s: %(text)s"
+msgstr "[nostr] %(sender)s: %(text)s"
+
+msgid "Returning to prompt..."
+msgstr "Bumabalik sa prompt..."
+
+msgid "Auto-pilot stopped by user."
+msgstr "Itinigil ng user ang autopilot."
+
+msgid "Scheduled task interrupted; skipped."
+msgstr "Naantala ang naka-iskedyul na gawain; nilaktawan."
+
+msgid "Scheduled direct tool failed: %(err)s"
+msgstr "Nabigo ang direktang pagpapatakbo ng naka-iskedyul na tool: %(err)s"
+
+msgid "[sessions] Shutdown summary interrupted; skipped."
+msgstr "[sessions] Naantala ang buod sa pagsasara; nilaktawan."
+
+msgid "[sessions] Shutdown summary failed: %(error)s"
+msgstr "[sessions] Nabigo ang buod sa pagsasara: %(error)s"
+
+msgid "Multiline mode: enter lines; submit with an empty line."
+msgstr "Multiline mode: maglagay ng mga linya; ipadala gamit ang blangkong linya."
+
+msgid "Enter lines; submit with an empty line, or type c to cancel."
+msgstr "Maglagay ng mga linya; ipadala gamit ang blangkong linya, o i-type ang c para kanselahin."
+
+msgid "Usage: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+msgstr "Paggamit: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+
+msgid "Receipt review is unavailable for the current CLI Session."
+msgstr "Hindi available ang pagsusuri ng resibo sa kasalukuyang CLI session."
+
+msgid "No currently accessible unverified receipts."
+msgstr "Walang ma-access na hindi pa beripikadong resibo sa ngayon."
+
+msgid "role"
+msgstr "papel"
+
+msgid "review"
+msgstr "pagsusuri"
+
+msgid "No indexed Main user messages available as evidence."
+msgstr "Walang naka-index na pangunahing mensahe ng user na magagamit bilang ebidensiya."
+
+msgid "Candidate evidence IDs (content intentionally hidden):"
+msgstr "Mga ID ng kandidatong ebidensiya (sadyang nakatago ang nilalaman):"
+
+msgid "Usage: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+msgstr "Paggamit: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+
+msgid "Use :receipt evidence to list candidate Main user message IDs."
+msgstr "Gamitin ang :receipt evidence para ilista ang mga kandidatong ID ng pangunahing mensahe ng user."
+
+msgid "Receipt review requires an interactive local operator (not Auto-pilot)."
+msgstr "Kailangan ng pagsusuri ng resibo ang isang interactive na lokal na operator (hindi ang autopilot)."
+
+msgid "Invalid receipt review command arguments."
+msgstr "Hindi wastong mga argumento ng command sa pagsusuri ng resibo."
+
+msgid "Receipt review rejected: %(error)s"
+msgstr "Tinanggihan ang pagsusuri ng resibo: %(error)s"
+
+msgid "already recorded"
+msgstr "naitala na"
+
+msgid "recorded"
+msgstr "naitala"
+
+msgid "Receipt review %(status)s: %(outcome)s (audit only; no Goal or state changes)"
+msgstr "Pagsusuri ng resibo %(status)s: %(outcome)s (para sa audit lang; walang pagbabago sa layunin o estado)"
+
+msgid ""
+"- Write the summary in the same language as the user messages; prefer the active UI locale (%(locale)s).\n"
+msgstr ""
+"- Isulat ang buod sa parehong wika ng mga mensahe ng user; unahin ang aktibong wika ng UI (%(locale)s).\n"
+
+msgid ""
+"- Keep the summary concise, but state the user's main goal and success criteria; include key decisions, constraints, current status, completed work, and pending next steps. Preserve critical names, values, and identifiers, and do not invent or silently drop unresolved requirements.\n"
+msgstr ""
+"- Panatilihing maikli ang buod, pero banggitin ang pangunahing layunin at pamantayan ng tagumpay ng user; isama ang mahahalagang desisyon, limitasyon, kasalukuyang estado, natapos na gawain, at mga susunod na hakbang na nakabinbin. Panatilihin ang mahahalagang pangalan, value, at identifier, at huwag gumawa o tahimik na tanggalin ang mga hindi pa nalulutas na kinakailangan.\n"
+
+msgid ""
+"- Preserve the user's main goal, success criteria, and important facts from the previous summary.\n"
+msgstr ""
+"- Panatilihin ang pangunahing layunin, pamantayan ng tagumpay, at mahahalagang katotohanan ng user mula sa naunang buod.\n"
+
+msgid ""
+"- Merge in the new chunk, updating current status while preserving constraints, decisions, completed work, and pending next steps.\n"
+msgstr ""
+"- Isama ang bagong bahagi, i-update ang kasalukuyang estado habang pinapanatili ang mga limitasyon, desisyon, natapos na gawain, at mga susunod na hakbang na nakabinbin.\n"
+
+msgid "[shrink_llm] Summarizing chunk %(i)d..."
+msgstr "[shrink_llm] Ibinubuod ang bahagi %(i)d..."
+
+msgid "[INFO] structured compaction: {old_n} -> {new_n} messages (compressed {old_part_n} older messages into 1 projection; kept {tail_n} tail)"
+msgstr "[INFO] structured compaction: {old_n} -> {new_n} mensahe ({old_part_n} mas lumang mensahe ang pinagsiksik sa 1 projection; pinanatili ang {tail_n} sa dulo)"
+
+msgid "[WARN] history compression hit context length at the minimum chunk size; history was left unchanged."
+msgstr "[WARN] umabot sa haba ng context ang pagsiksik ng history kahit sa pinakamaliit na laki ng chunk; hindi binago ang history."
+
+msgid "[WARN] history compression could not reduce the chunk budget; history was left unchanged."
+msgstr "[WARN] hindi nabawasan ng pagsiksik ng history ang budget ng chunk; hindi binago ang history."
+
+msgid "[WARN] history compression context length exceeded; retrying with chunk_tokens=%(chunk_tokens)s and max_messages=%(max_messages)d"
+msgstr "[WARN] nalampasan ang haba ng context sa pagsiksik ng history; susubukang muli gamit ang chunk_tokens=%(chunk_tokens)s at max_messages=%(max_messages)d"
+
+msgid "[WARN] history compression failed due to an LLM error; history was left unchanged."
+msgstr "[WARN] nabigo ang pagsiksik ng history dahil sa error ng LLM; hindi binago ang history."
+
+msgid "[memory] auto-saved %(count)d note(s) from past conversations"
+msgstr "[memory] awtomatikong na-save ang %(count)d tala mula sa mga nakaraang usapan"
+
+msgid "Update llmcapa?"
+msgstr "I-update ang llmcapa?"
+
+msgid "Install %(package)s now?"
+msgstr "I-install ang %(package)s ngayon?"
+
+msgid "Sandbox unavailable"
+msgstr "Hindi available ang sandbox"
+
+msgid "Invalid sandbox configuration: %(error)s"
+msgstr "Hindi wastong configuration ng sandbox: %(error)s"
+
+msgid "Install MXC Sandbox dependency?"
+msgstr "I-install ang dependency ng MXC Sandbox?"
+
+msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
+msgstr "I-install ang naka-pin na MXC SDK (mga 105 MB) sa iyong user profile?"
+
+msgid "Sandbox dependency installation was declined; startup stopped."
+msgstr "Tinanggihan ang pag-install ng dependency ng sandbox; itinigil ang pagsisimula."
+
+msgid "Sandbox startup refused: %(error)s"
+msgstr "Tinanggihan ang pagsisimula ng sandbox: %(error)s"
+
+msgid "Jobs"
+msgstr "Mga job"
+
+msgid "View and manage background Sub-Agent Jobs"
+msgstr "Tingnan at pamahalaan ang mga background na Sub-Agent Job"
+
+msgid "Maintenance"
+msgstr "Maintenance"
+
+msgid "Artifact cleanup report"
+msgstr "Ulat sa paglilinis ng artifact"
+
+msgid "Artifact cleanup"
+msgstr "Paglilinis ng artifact"
+
+msgid "Session storage is not enabled."
+msgstr "Hindi naka-enable ang pag-iimbak ng session."
+
+msgid ""
+"Cleanup candidates: %(candidates)s\n"
+"Missing files: %(missing)s\n"
+"\n"
+"No files were deleted."
+msgstr ""
+"Mga kandidato sa paglilinis: %(candidates)s\n"
+"Mga nawawalang file: %(missing)s\n"
+"\n"
+"Walang binurang file."
+
+msgid "Stop requested by user (GUI stop button)."
+msgstr "Humiling ang user na huminto (stop button ng GUI)."
+
+msgid "Background Job confirmation"
+msgstr "Kumpirmasyon ng background na Job"
+
+msgid "Background Jobs"
+msgstr "Mga background na Job"
+
+msgid "Job runtime is not available yet."
+msgstr "Hindi pa available ang runtime ng job."
+
+msgid "Background Sub-Agent Jobs"
+msgstr "Mga background na Sub-Agent Job"
+
+msgid "Refresh"
+msgstr "I-refresh"
+
+msgid "Details"
+msgstr "Mga detalye"
+
+msgid "Cancel selected"
+msgstr "Kanselahin ang napili"
+
+msgid "Close"
+msgstr "Isara"
+
+msgid "Job details"
+msgstr "Mga detalye ng job"
+
+msgid "[WARN] Exception occurred while loading long-term memory: %(err)s"
+msgstr "[WARN] Nagkaroon ng exception habang nilo-load ang pangmatagalang memorya: %(err)s"
+
+msgid "The MXC SDK is missing; non-interactive Web startup will not install dependencies. Run `uagw --sandbox mxc` interactively after reviewing the dependency prompt."
+msgstr "Nawawala ang MXC SDK; hindi nag-i-install ng dependency ang non-interactive na pagsisimula ng Web. Patakbuhin nang interactive ang `uagw --sandbox mxc` matapos suriin ang prompt tungkol sa dependency."
+
+msgid "MXC SDK installation was declined; local Web startup stopped."
+msgstr "Tinanggihan ang pag-install ng MXC SDK; itinigil ang lokal na pagsisimula ng Web."
+
+msgid "Web Sandbox initialization failed: %(err)s"
+msgstr "Nabigo ang pag-initialize ng Web Sandbox: %(err)s"
+
+msgid "MXC does not meet the configured Remote sandbox isolation minimum; refusing to start."
+msgstr "Hindi naaabot ng MXC ang naka-configure na minimum na isolation ng Remote sandbox; tumatangging magsimula."
+
+msgid "Sandbox was enabled for Web, but the MXC backend is not ready; refusing to start."
+msgstr "Naka-enable ang sandbox para sa Web, pero hindi pa handa ang MXC backend; tumatangging magsimula."
+
+msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
+msgstr "Sandbox mode (default: auto; ligtas na nabibigo ang mga remote tool kapag walang MXC)."

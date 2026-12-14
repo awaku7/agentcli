@@ -5238,26 +5238,26 @@ msgstr ""
 
 #, python-format
 msgid "OTel: %(value)s"
-msgstr ""
+msgstr "OTel: %(value)s"
 
 #, python-format
 msgid "Delivery: %(value)s"
-msgstr ""
+msgstr "التسليم: %(value)s"
 
 #, python-format
 msgid "Last export attempt (UTC): %(value)s"
-msgstr ""
+msgstr "آخر محاولة تصدير (UTC): %(value)s"
 
 #, python-format
 msgid "Last success (UTC): %(value)s"
-msgstr ""
+msgstr "آخر نجاح (UTC): %(value)s"
 
 #, python-format
 msgid "Last failure (UTC): %(value)s"
-msgstr ""
+msgstr "آخر إخفاق (UTC): %(value)s"
 
 msgid "Local exporter observation; Admin receipt is not confirmed."
-msgstr ""
+msgstr "ملاحظة من المُصدِّر المحلي؛ لم يتم تأكيد استلام Admin."
 
 msgid "Show local OTel delivery status"
 msgstr "عرض حالة تسليم OTel المحلية"
@@ -6176,3 +6176,223 @@ msgstr "[WARN] تعذّر نقل مفتاح envsec إلى سلسلة مفاتي�
 
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] حُفظ من العلامة: %(note)s"
+
+msgid "[LOCAL] Status from %(sender)s: %(status)s"
+msgstr "[LOCAL] الحالة من %(sender)s: %(status)s"
+
+msgid "[nostr] %(sender)s: %(text)s"
+msgstr "[nostr] %(sender)s: %(text)s"
+
+msgid "Returning to prompt..."
+msgstr "جارٍ العودة إلى المطالبة..."
+
+msgid "Auto-pilot stopped by user."
+msgstr "أوقف المستخدم الطيار الآلي."
+
+msgid "Scheduled task interrupted; skipped."
+msgstr "تمت مقاطعة المهمة المجدولة؛ تم تخطيها."
+
+msgid "Scheduled direct tool failed: %(err)s"
+msgstr "فشل التنفيذ المباشر للأداة المجدولة: %(err)s"
+
+msgid "[sessions] Shutdown summary interrupted; skipped."
+msgstr "[sessions] تمت مقاطعة ملخص الإغلاق؛ تم تخطيه."
+
+msgid "[sessions] Shutdown summary failed: %(error)s"
+msgstr "[sessions] فشل ملخص الإغلاق: %(error)s"
+
+msgid "Multiline mode: enter lines; submit with an empty line."
+msgstr "وضع الأسطر المتعددة: أدخل الأسطر؛ وأرسل بسطر فارغ."
+
+msgid "Enter lines; submit with an empty line, or type c to cancel."
+msgstr "أدخل الأسطر؛ وأرسل بسطر فارغ، أو اكتب c للإلغاء."
+
+msgid "Usage: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+msgstr "الاستخدام: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+
+msgid "Receipt review is unavailable for the current CLI Session."
+msgstr "مراجعة الإيصالات غير متاحة لجلسة CLI الحالية."
+
+msgid "No currently accessible unverified receipts."
+msgstr "لا توجد إيصالات غير متحقق منها يمكن الوصول إليها حاليًا."
+
+msgid "role"
+msgstr "الدور"
+
+msgid "review"
+msgstr "المراجعة"
+
+msgid "No indexed Main user messages available as evidence."
+msgstr "لا توجد رسائل مستخدم رئيسية مفهرسة متاحة كدليل."
+
+msgid "Candidate evidence IDs (content intentionally hidden):"
+msgstr "معرّفات الأدلة المرشّحة (المحتوى مخفي عمدًا):"
+
+msgid "Usage: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+msgstr "الاستخدام: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+
+msgid "Use :receipt evidence to list candidate Main user message IDs."
+msgstr "استخدم :receipt evidence لسرد معرّفات رسائل المستخدم الرئيسية المرشّحة."
+
+msgid "Receipt review requires an interactive local operator (not Auto-pilot)."
+msgstr "تتطلب مراجعة الإيصالات مشغّلًا محليًا تفاعليًا (وليس الطيار الآلي)."
+
+msgid "Invalid receipt review command arguments."
+msgstr "وسائط أمر مراجعة الإيصالات غير صالحة."
+
+msgid "Receipt review rejected: %(error)s"
+msgstr "رُفضت مراجعة الإيصال: %(error)s"
+
+msgid "already recorded"
+msgstr "مسجّل مسبقًا"
+
+msgid "recorded"
+msgstr "تم التسجيل"
+
+msgid "Receipt review %(status)s: %(outcome)s (audit only; no Goal or state changes)"
+msgstr "مراجعة الإيصال %(status)s: %(outcome)s (للتدقيق فقط؛ لا تغيير في الهدف أو الحالة)"
+
+msgid ""
+"- Write the summary in the same language as the user messages; prefer the active UI locale (%(locale)s).\n"
+msgstr ""
+"- اكتب الملخص بلغة رسائل المستخدم نفسها؛ وفضّل لغة الواجهة النشطة (%(locale)s).\n"
+
+msgid ""
+"- Keep the summary concise, but state the user's main goal and success criteria; include key decisions, constraints, current status, completed work, and pending next steps. Preserve critical names, values, and identifiers, and do not invent or silently drop unresolved requirements.\n"
+msgstr ""
+"- اجعل الملخص موجزًا، لكن اذكر الهدف الرئيسي للمستخدم ومعايير النجاح؛ وضمّن القرارات الرئيسية والقيود والحالة الحالية والعمل المنجز والخطوات التالية المعلّقة. احتفظ بالأسماء والقيم والمعرّفات المهمة، ولا تختلق متطلبات غير محلولة ولا تُسقطها بصمت.\n"
+
+msgid ""
+"- Preserve the user's main goal, success criteria, and important facts from the previous summary.\n"
+msgstr ""
+"- احتفظ بالهدف الرئيسي للمستخدم ومعايير النجاح والحقائق المهمة من الملخص السابق.\n"
+
+msgid ""
+"- Merge in the new chunk, updating current status while preserving constraints, decisions, completed work, and pending next steps.\n"
+msgstr ""
+"- ادمج الجزء الجديد مع تحديث الحالة الحالية والحفاظ على القيود والقرارات والعمل المنجز والخطوات التالية المعلّقة.\n"
+
+msgid "[shrink_llm] Summarizing chunk %(i)d..."
+msgstr "[shrink_llm] جارٍ تلخيص الجزء %(i)d..."
+
+msgid "[INFO] structured compaction: {old_n} -> {new_n} messages (compressed {old_part_n} older messages into 1 projection; kept {tail_n} tail)"
+msgstr "[INFO] الضغط المنظّم: {old_n} -> {new_n} رسالة (ضُغطت {old_part_n} رسالة أقدم في إسقاط واحد؛ واحتُفظ بـ {tail_n} في النهاية)"
+
+msgid "[WARN] history compression hit context length at the minimum chunk size; history was left unchanged."
+msgstr "[WARN] بلغ ضغط السجل طول السياق حتى عند أصغر حجم للجزء؛ لم يتغير السجل."
+
+msgid "[WARN] history compression could not reduce the chunk budget; history was left unchanged."
+msgstr "[WARN] تعذّر على ضغط السجل تقليل ميزانية الأجزاء؛ لم يتغير السجل."
+
+msgid "[WARN] history compression context length exceeded; retrying with chunk_tokens=%(chunk_tokens)s and max_messages=%(max_messages)d"
+msgstr "[WARN] تم تجاوز طول السياق أثناء ضغط السجل؛ إعادة المحاولة مع chunk_tokens=%(chunk_tokens)s وmax_messages=%(max_messages)d"
+
+msgid "[WARN] history compression failed due to an LLM error; history was left unchanged."
+msgstr "[WARN] فشل ضغط السجل بسبب خطأ في LLM؛ لم يتغير السجل."
+
+msgid "[memory] auto-saved %(count)d note(s) from past conversations"
+msgstr "[memory] حُفظت %(count)d ملاحظة تلقائيًا من المحادثات السابقة"
+
+msgid "Update llmcapa?"
+msgstr "هل تريد تحديث llmcapa؟"
+
+msgid "Install %(package)s now?"
+msgstr "هل تريد تثبيت %(package)s الآن؟"
+
+msgid "Sandbox unavailable"
+msgstr "بيئة العزل غير متاحة"
+
+msgid "Invalid sandbox configuration: %(error)s"
+msgstr "إعداد بيئة العزل غير صالح: %(error)s"
+
+msgid "Install MXC Sandbox dependency?"
+msgstr "هل تريد تثبيت اعتمادية بيئة عزل MXC؟"
+
+msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
+msgstr "هل تريد تثبيت إصدار MXC SDK المثبّت (نحو 105 ميجابايت) في ملف تعريف المستخدم؟"
+
+msgid "Sandbox dependency installation was declined; startup stopped."
+msgstr "رُفض تثبيت اعتمادية بيئة العزل؛ توقف بدء التشغيل."
+
+msgid "Sandbox startup refused: %(error)s"
+msgstr "رُفض بدء تشغيل بيئة العزل: %(error)s"
+
+msgid "Jobs"
+msgstr "المهام"
+
+msgid "View and manage background Sub-Agent Jobs"
+msgstr "عرض مهام الوكلاء الفرعيين في الخلفية وإدارتها"
+
+msgid "Maintenance"
+msgstr "الصيانة"
+
+msgid "Artifact cleanup report"
+msgstr "تقرير تنظيف العناصر الناتجة"
+
+msgid "Artifact cleanup"
+msgstr "تنظيف العناصر الناتجة"
+
+msgid "Session storage is not enabled."
+msgstr "تخزين الجلسات غير مفعّل."
+
+msgid ""
+"Cleanup candidates: %(candidates)s\n"
+"Missing files: %(missing)s\n"
+"\n"
+"No files were deleted."
+msgstr ""
+"المرشّحون للتنظيف: %(candidates)s\n"
+"الملفات المفقودة: %(missing)s\n"
+"\n"
+"لم يُحذف أي ملف."
+
+msgid "Stop requested by user (GUI stop button)."
+msgstr "طلب المستخدم الإيقاف (زر الإيقاف في GUI)."
+
+msgid "Background Job confirmation"
+msgstr "تأكيد مهمة الخلفية"
+
+msgid "Background Jobs"
+msgstr "مهام الخلفية"
+
+msgid "Job runtime is not available yet."
+msgstr "بيئة تشغيل المهام غير متاحة بعد."
+
+msgid "Background Sub-Agent Jobs"
+msgstr "مهام الوكلاء الفرعيين في الخلفية"
+
+msgid "Refresh"
+msgstr "تحديث"
+
+msgid "Details"
+msgstr "التفاصيل"
+
+msgid "Cancel selected"
+msgstr "إلغاء المحدد"
+
+msgid "Close"
+msgstr "إغلاق"
+
+msgid "Job details"
+msgstr "تفاصيل المهمة"
+
+msgid "[WARN] Exception occurred while loading long-term memory: %(err)s"
+msgstr "[WARN] حدث استثناء أثناء تحميل الذاكرة طويلة المدى: %(err)s"
+
+msgid "The MXC SDK is missing; non-interactive Web startup will not install dependencies. Run `uagw --sandbox mxc` interactively after reviewing the dependency prompt."
+msgstr "MXC SDK مفقود؛ لا يثبّت بدء تشغيل الويب غير التفاعلي الاعتماديات. شغّل `uagw --sandbox mxc` تفاعليًا بعد مراجعة مطالبة الاعتمادية."
+
+msgid "MXC SDK installation was declined; local Web startup stopped."
+msgstr "رُفض تثبيت MXC SDK؛ توقف بدء تشغيل الويب المحلي."
+
+msgid "Web Sandbox initialization failed: %(err)s"
+msgstr "فشلت تهيئة بيئة عزل الويب: %(err)s"
+
+msgid "MXC does not meet the configured Remote sandbox isolation minimum; refusing to start."
+msgstr "لا يستوفي MXC الحد الأدنى المضبوط لعزل بيئة العزل البعيدة؛ رفض بدء التشغيل."
+
+msgid "Sandbox was enabled for Web, but the MXC backend is not ready; refusing to start."
+msgstr "بيئة العزل مفعّلة للويب، لكن الواجهة الخلفية MXC غير جاهزة؛ رفض بدء التشغيل."
+
+msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
+msgstr "وضع بيئة العزل (الافتراضي: auto؛ تفشل الأدوات البعيدة بأمان بدون MXC)."

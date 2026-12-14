@@ -5327,26 +5327,26 @@ msgstr ""
 
 #, python-format
 msgid "OTel: %(value)s"
-msgstr ""
+msgstr "OTel: %(value)s"
 
 #, python-format
 msgid "Delivery: %(value)s"
-msgstr ""
+msgstr "Toimitus: %(value)s"
 
 #, python-format
 msgid "Last export attempt (UTC): %(value)s"
-msgstr ""
+msgstr "Viimeisin vientiyritys (UTC): %(value)s"
 
 #, python-format
 msgid "Last success (UTC): %(value)s"
-msgstr ""
+msgstr "Viimeisin onnistuminen (UTC): %(value)s"
 
 #, python-format
 msgid "Last failure (UTC): %(value)s"
-msgstr ""
+msgstr "Viimeisin epäonnistuminen (UTC): %(value)s"
 
 msgid "Local exporter observation; Admin receipt is not confirmed."
-msgstr ""
+msgstr "Paikallisen viejän havainto; vastaanottoa Adminissa ei ole vahvistettu."
 
 msgid "Show local OTel delivery status"
 msgstr "Näytä paikallinen OTel-toimitustila"
@@ -6265,3 +6265,223 @@ msgstr "[WARN] envsec-avaimen siirto käyttöjärjestelmän avainnippuun epäonn
 
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] tallennettu merkinnästä: %(note)s"
+
+msgid "[LOCAL] Status from %(sender)s: %(status)s"
+msgstr "[LOCAL] Tila lähettäjältä %(sender)s: %(status)s"
+
+msgid "[nostr] %(sender)s: %(text)s"
+msgstr "[nostr] %(sender)s: %(text)s"
+
+msgid "Returning to prompt..."
+msgstr "Palataan kehotteeseen..."
+
+msgid "Auto-pilot stopped by user."
+msgstr "Käyttäjä pysäytti autopilotin."
+
+msgid "Scheduled task interrupted; skipped."
+msgstr "Ajastettu tehtävä keskeytyi; ohitettu."
+
+msgid "Scheduled direct tool failed: %(err)s"
+msgstr "Ajastetun työkalun suora suoritus epäonnistui: %(err)s"
+
+msgid "[sessions] Shutdown summary interrupted; skipped."
+msgstr "[sessions] Lopetuksen yhteenveto keskeytyi; ohitettu."
+
+msgid "[sessions] Shutdown summary failed: %(error)s"
+msgstr "[sessions] Lopetuksen yhteenveto epäonnistui: %(error)s"
+
+msgid "Multiline mode: enter lines; submit with an empty line."
+msgstr "Monirivitila: kirjoita rivejä; lähetä tyhjällä rivillä."
+
+msgid "Enter lines; submit with an empty line, or type c to cancel."
+msgstr "Kirjoita rivejä; lähetä tyhjällä rivillä tai peruuta kirjoittamalla c."
+
+msgid "Usage: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+msgstr "Käyttö: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+
+msgid "Receipt review is unavailable for the current CLI Session."
+msgstr "Kuittausten tarkistus ei ole käytettävissä nykyisessä CLI-istunnossa."
+
+msgid "No currently accessible unverified receipts."
+msgstr "Ei käytettävissä olevia tarkistamattomia kuittauksia."
+
+msgid "role"
+msgstr "rooli"
+
+msgid "review"
+msgstr "tarkistus"
+
+msgid "No indexed Main user messages available as evidence."
+msgstr "Todisteeksi ei ole saatavilla indeksoituja käyttäjän pääviestejä."
+
+msgid "Candidate evidence IDs (content intentionally hidden):"
+msgstr "Todisteehdokkaiden tunnukset (sisältö piilotettu tarkoituksella):"
+
+msgid "Usage: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+msgstr "Käyttö: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+
+msgid "Use :receipt evidence to list candidate Main user message IDs."
+msgstr "Luettele käyttäjän pääviestien ehdokastunnukset komennolla :receipt evidence."
+
+msgid "Receipt review requires an interactive local operator (not Auto-pilot)."
+msgstr "Kuittausten tarkistus vaatii vuorovaikutteisen paikallisen käyttäjän (ei autopilottia)."
+
+msgid "Invalid receipt review command arguments."
+msgstr "Kuittausten tarkistuskomennon argumentit ovat virheelliset."
+
+msgid "Receipt review rejected: %(error)s"
+msgstr "Kuittauksen tarkistus hylättiin: %(error)s"
+
+msgid "already recorded"
+msgstr "jo kirjattu"
+
+msgid "recorded"
+msgstr "kirjattu"
+
+msgid "Receipt review %(status)s: %(outcome)s (audit only; no Goal or state changes)"
+msgstr "Kuittauksen tarkistus %(status)s: %(outcome)s (vain auditointi; tavoite tai tila ei muutu)"
+
+msgid ""
+"- Write the summary in the same language as the user messages; prefer the active UI locale (%(locale)s).\n"
+msgstr ""
+"- Kirjoita yhteenveto samalla kielellä kuin käyttäjän viestit; suosi aktiivista käyttöliittymän kieltä (%(locale)s).\n"
+
+msgid ""
+"- Keep the summary concise, but state the user's main goal and success criteria; include key decisions, constraints, current status, completed work, and pending next steps. Preserve critical names, values, and identifiers, and do not invent or silently drop unresolved requirements.\n"
+msgstr ""
+"- Pidä yhteenveto tiiviinä, mutta kerro käyttäjän päätavoite ja onnistumisen ehdot; sisällytä keskeiset päätökset, rajoitukset, nykytila, tehty työ ja jäljellä olevat seuraavat vaiheet. Säilytä tärkeät nimet, arvot ja tunnisteet, äläkä keksi tai jätä hiljaa pois ratkaisemattomia vaatimuksia.\n"
+
+msgid ""
+"- Preserve the user's main goal, success criteria, and important facts from the previous summary.\n"
+msgstr ""
+"- Säilytä käyttäjän päätavoite, onnistumisen ehdot ja tärkeät tosiasiat edellisestä yhteenvedosta.\n"
+
+msgid ""
+"- Merge in the new chunk, updating current status while preserving constraints, decisions, completed work, and pending next steps.\n"
+msgstr ""
+"- Yhdistä uusi osa ja päivitä nykytila säilyttäen rajoitukset, päätökset, tehdyn työn ja jäljellä olevat seuraavat vaiheet.\n"
+
+msgid "[shrink_llm] Summarizing chunk %(i)d..."
+msgstr "[shrink_llm] Tiivistetään osaa %(i)d..."
+
+msgid "[INFO] structured compaction: {old_n} -> {new_n} messages (compressed {old_part_n} older messages into 1 projection; kept {tail_n} tail)"
+msgstr "[INFO] rakenteinen tiivistys: {old_n} -> {new_n} viestiä ({old_part_n} vanhempaa viestiä tiivistetty 1 projektioksi; {tail_n} säilytetty lopussa)"
+
+msgid "[WARN] history compression hit context length at the minimum chunk size; history was left unchanged."
+msgstr "[WARN] historian tiivistys saavutti kontekstin pituuden pienimmälläkin osakoolla; historia jätettiin ennalleen."
+
+msgid "[WARN] history compression could not reduce the chunk budget; history was left unchanged."
+msgstr "[WARN] historian tiivistys ei pystynyt pienentämään osabudjettia; historia jätettiin ennalleen."
+
+msgid "[WARN] history compression context length exceeded; retrying with chunk_tokens=%(chunk_tokens)s and max_messages=%(max_messages)d"
+msgstr "[WARN] kontekstin pituus ylittyi historian tiivistyksessä; yritetään uudelleen arvoilla chunk_tokens=%(chunk_tokens)s ja max_messages=%(max_messages)d"
+
+msgid "[WARN] history compression failed due to an LLM error; history was left unchanged."
+msgstr "[WARN] historian tiivistys epäonnistui LLM-virheen vuoksi; historia jätettiin ennalleen."
+
+msgid "[memory] auto-saved %(count)d note(s) from past conversations"
+msgstr "[memory] tallennettiin automaattisesti %(count)d muistiinpanoa aiemmista keskusteluista"
+
+msgid "Update llmcapa?"
+msgstr "Päivitetäänkö llmcapa?"
+
+msgid "Install %(package)s now?"
+msgstr "Asennetaanko %(package)s nyt?"
+
+msgid "Sandbox unavailable"
+msgstr "Hiekkalaatikko ei ole käytettävissä"
+
+msgid "Invalid sandbox configuration: %(error)s"
+msgstr "Virheellinen hiekkalaatikon määritys: %(error)s"
+
+msgid "Install MXC Sandbox dependency?"
+msgstr "Asennetaanko MXC-hiekkalaatikon riippuvuus?"
+
+msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
+msgstr "Asennetaanko kiinnitetty MXC SDK (noin 105 Mt) käyttäjäprofiiliisi?"
+
+msgid "Sandbox dependency installation was declined; startup stopped."
+msgstr "Hiekkalaatikon riippuvuuden asennus hylättiin; käynnistys pysäytettiin."
+
+msgid "Sandbox startup refused: %(error)s"
+msgstr "Hiekkalaatikon käynnistys estettiin: %(error)s"
+
+msgid "Jobs"
+msgstr "Työt"
+
+msgid "View and manage background Sub-Agent Jobs"
+msgstr "Näytä ja hallitse taustalla toimivia aliagenttitöitä"
+
+msgid "Maintenance"
+msgstr "Ylläpito"
+
+msgid "Artifact cleanup report"
+msgstr "Artefaktien siivousraportti"
+
+msgid "Artifact cleanup"
+msgstr "Artefaktien siivous"
+
+msgid "Session storage is not enabled."
+msgstr "Istuntojen tallennus ei ole käytössä."
+
+msgid ""
+"Cleanup candidates: %(candidates)s\n"
+"Missing files: %(missing)s\n"
+"\n"
+"No files were deleted."
+msgstr ""
+"Siivousehdokkaat: %(candidates)s\n"
+"Puuttuvat tiedostot: %(missing)s\n"
+"\n"
+"Tiedostoja ei poistettu."
+
+msgid "Stop requested by user (GUI stop button)."
+msgstr "Käyttäjä pyysi pysäytystä (GUI:n pysäytyspainike)."
+
+msgid "Background Job confirmation"
+msgstr "Taustatyön vahvistus"
+
+msgid "Background Jobs"
+msgstr "Taustatyöt"
+
+msgid "Job runtime is not available yet."
+msgstr "Töiden suoritusympäristö ei ole vielä käytettävissä."
+
+msgid "Background Sub-Agent Jobs"
+msgstr "Taustalla toimivat aliagenttityöt"
+
+msgid "Refresh"
+msgstr "Päivitä"
+
+msgid "Details"
+msgstr "Tiedot"
+
+msgid "Cancel selected"
+msgstr "Peruuta valitut"
+
+msgid "Close"
+msgstr "Sulje"
+
+msgid "Job details"
+msgstr "Työn tiedot"
+
+msgid "[WARN] Exception occurred while loading long-term memory: %(err)s"
+msgstr "[WARN] Pitkäkestoisen muistin latauksessa tapahtui poikkeus: %(err)s"
+
+msgid "The MXC SDK is missing; non-interactive Web startup will not install dependencies. Run `uagw --sandbox mxc` interactively after reviewing the dependency prompt."
+msgstr "MXC SDK puuttuu; ei-vuorovaikutteinen verkkokäynnistys ei asenna riippuvuuksia. Suorita `uagw --sandbox mxc` vuorovaikutteisesti tarkistettuasi riippuvuuskyselyn."
+
+msgid "MXC SDK installation was declined; local Web startup stopped."
+msgstr "MXC SDK:n asennus hylättiin; paikallinen verkkokäynnistys pysäytettiin."
+
+msgid "Web Sandbox initialization failed: %(err)s"
+msgstr "Verkon hiekkalaatikon alustus epäonnistui: %(err)s"
+
+msgid "MXC does not meet the configured Remote sandbox isolation minimum; refusing to start."
+msgstr "MXC ei täytä etähiekkalaatikolle määritettyä vähimmäiseristystä; käynnistys estetään."
+
+msgid "Sandbox was enabled for Web, but the MXC backend is not ready; refusing to start."
+msgstr "Hiekkalaatikko on käytössä verkossa, mutta MXC-taustajärjestelmä ei ole valmis; käynnistys estetään."
+
+msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
+msgstr "Hiekkalaatikkotila (oletus: auto; ilman MXC:tä etätyökalut epäonnistuvat turvallisesti)."

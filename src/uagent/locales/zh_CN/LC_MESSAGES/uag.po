@@ -5079,26 +5079,26 @@ msgstr "vLLM 提供的模型名称（必须与 /v1/models 公开的模型匹配�
 
 #, python-format
 msgid "OTel: %(value)s"
-msgstr ""
+msgstr "OTel: %(value)s"
 
 #, python-format
 msgid "Delivery: %(value)s"
-msgstr ""
+msgstr "投递: %(value)s"
 
 #, python-format
 msgid "Last export attempt (UTC): %(value)s"
-msgstr ""
+msgstr "最近一次导出尝试 (UTC): %(value)s"
 
 #, python-format
 msgid "Last success (UTC): %(value)s"
-msgstr ""
+msgstr "最近一次成功 (UTC): %(value)s"
 
 #, python-format
 msgid "Last failure (UTC): %(value)s"
-msgstr ""
+msgstr "最近一次失败 (UTC): %(value)s"
 
 msgid "Local exporter observation; Admin receipt is not confirmed."
-msgstr ""
+msgstr "本地导出器的观测结果；尚未确认 Admin 已收到。"
 
 msgid "Show local OTel delivery status"
 msgstr "显示本地 OTel 投递状态"
@@ -6017,3 +6017,223 @@ msgstr "[WARN] 无法将 envsec 密钥迁移到操作系统密钥环: %(err)s"
 
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] 已从标记保存: %(note)s"
+
+msgid "[LOCAL] Status from %(sender)s: %(status)s"
+msgstr "[LOCAL] 来自 %(sender)s 的状态: %(status)s"
+
+msgid "[nostr] %(sender)s: %(text)s"
+msgstr "[nostr] %(sender)s: %(text)s"
+
+msgid "Returning to prompt..."
+msgstr "正在返回提示符..."
+
+msgid "Auto-pilot stopped by user."
+msgstr "自动驾驶已被用户停止。"
+
+msgid "Scheduled task interrupted; skipped."
+msgstr "计划任务被中断；已跳过。"
+
+msgid "Scheduled direct tool failed: %(err)s"
+msgstr "计划的工具直接执行失败: %(err)s"
+
+msgid "[sessions] Shutdown summary interrupted; skipped."
+msgstr "[sessions] 退出时的摘要被中断；已跳过。"
+
+msgid "[sessions] Shutdown summary failed: %(error)s"
+msgstr "[sessions] 退出时的摘要失败: %(error)s"
+
+msgid "Multiline mode: enter lines; submit with an empty line."
+msgstr "多行模式: 输入各行；以空行提交。"
+
+msgid "Enter lines; submit with an empty line, or type c to cancel."
+msgstr "输入各行；以空行提交，或输入 c 取消。"
+
+msgid "Usage: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+msgstr "用法: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+
+msgid "Receipt review is unavailable for the current CLI Session."
+msgstr "当前 CLI 会话无法使用回执审核。"
+
+msgid "No currently accessible unverified receipts."
+msgstr "当前没有可访问的未验证回执。"
+
+msgid "role"
+msgstr "角色"
+
+msgid "review"
+msgstr "审核"
+
+msgid "No indexed Main user messages available as evidence."
+msgstr "没有可作为证据的已索引主用户消息。"
+
+msgid "Candidate evidence IDs (content intentionally hidden):"
+msgstr "候选证据 ID (有意隐藏内容):"
+
+msgid "Usage: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+msgstr "用法: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+
+msgid "Use :receipt evidence to list candidate Main user message IDs."
+msgstr "使用 :receipt evidence 列出主用户消息 ID 的候选项。"
+
+msgid "Receipt review requires an interactive local operator (not Auto-pilot)."
+msgstr "回执审核需要交互式的本地操作员 (不能是自动驾驶)。"
+
+msgid "Invalid receipt review command arguments."
+msgstr "回执审核命令的参数无效。"
+
+msgid "Receipt review rejected: %(error)s"
+msgstr "回执审核被拒绝: %(error)s"
+
+msgid "already recorded"
+msgstr "已记录过"
+
+msgid "recorded"
+msgstr "已记录"
+
+msgid "Receipt review %(status)s: %(outcome)s (audit only; no Goal or state changes)"
+msgstr "回执审核 %(status)s: %(outcome)s (仅用于审计；目标和状态不变)"
+
+msgid ""
+"- Write the summary in the same language as the user messages; prefer the active UI locale (%(locale)s).\n"
+msgstr ""
+"- 用与用户消息相同的语言撰写摘要；优先使用当前界面语言 (%(locale)s)。\n"
+
+msgid ""
+"- Keep the summary concise, but state the user's main goal and success criteria; include key decisions, constraints, current status, completed work, and pending next steps. Preserve critical names, values, and identifiers, and do not invent or silently drop unresolved requirements.\n"
+msgstr ""
+"- 摘要要简洁，但须写明用户的主要目标和成功标准；包括关键决定、约束、当前状态、已完成的工作和待办的后续步骤。保留关键的名称、数值和标识符，不要编造或悄悄遗漏尚未解决的需求。\n"
+
+msgid ""
+"- Preserve the user's main goal, success criteria, and important facts from the previous summary.\n"
+msgstr ""
+"- 保留上一份摘要中的用户主要目标、成功标准和重要事实。\n"
+
+msgid ""
+"- Merge in the new chunk, updating current status while preserving constraints, decisions, completed work, and pending next steps.\n"
+msgstr ""
+"- 合并新的部分，在保留约束、决定、已完成工作和待办后续步骤的同时更新当前状态。\n"
+
+msgid "[shrink_llm] Summarizing chunk %(i)d..."
+msgstr "[shrink_llm] 正在摘要第 %(i)d 部分..."
+
+msgid "[INFO] structured compaction: {old_n} -> {new_n} messages (compressed {old_part_n} older messages into 1 projection; kept {tail_n} tail)"
+msgstr "[INFO] 结构化压缩: {old_n} -> {new_n} 条消息 (将较早的 {old_part_n} 条压缩为 1 条投影；保留末尾 {tail_n} 条)"
+
+msgid "[WARN] history compression hit context length at the minimum chunk size; history was left unchanged."
+msgstr "[WARN] 历史压缩在最小分块大小下仍达到上下文长度；历史保持不变。"
+
+msgid "[WARN] history compression could not reduce the chunk budget; history was left unchanged."
+msgstr "[WARN] 历史压缩无法减小分块预算；历史保持不变。"
+
+msgid "[WARN] history compression context length exceeded; retrying with chunk_tokens=%(chunk_tokens)s and max_messages=%(max_messages)d"
+msgstr "[WARN] 历史压缩超出上下文长度；以 chunk_tokens=%(chunk_tokens)s 和 max_messages=%(max_messages)d 重试"
+
+msgid "[WARN] history compression failed due to an LLM error; history was left unchanged."
+msgstr "[WARN] 由于 LLM 错误，历史压缩失败；历史保持不变。"
+
+msgid "[memory] auto-saved %(count)d note(s) from past conversations"
+msgstr "[memory] 已从过去的对话中自动保存 %(count)d 条笔记"
+
+msgid "Update llmcapa?"
+msgstr "要更新 llmcapa 吗？"
+
+msgid "Install %(package)s now?"
+msgstr "现在安装 %(package)s 吗？"
+
+msgid "Sandbox unavailable"
+msgstr "沙盒不可用"
+
+msgid "Invalid sandbox configuration: %(error)s"
+msgstr "沙盒配置无效: %(error)s"
+
+msgid "Install MXC Sandbox dependency?"
+msgstr "要安装 MXC 沙盒依赖吗？"
+
+msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
+msgstr "要将固定版本的 MXC SDK (约 105 MB) 安装到用户配置文件中吗？"
+
+msgid "Sandbox dependency installation was declined; startup stopped."
+msgstr "已拒绝安装沙盒依赖；启动已停止。"
+
+msgid "Sandbox startup refused: %(error)s"
+msgstr "沙盒启动被拒绝: %(error)s"
+
+msgid "Jobs"
+msgstr "作业"
+
+msgid "View and manage background Sub-Agent Jobs"
+msgstr "查看和管理后台子代理作业"
+
+msgid "Maintenance"
+msgstr "维护"
+
+msgid "Artifact cleanup report"
+msgstr "产物清理报告"
+
+msgid "Artifact cleanup"
+msgstr "产物清理"
+
+msgid "Session storage is not enabled."
+msgstr "会话存储未启用。"
+
+msgid ""
+"Cleanup candidates: %(candidates)s\n"
+"Missing files: %(missing)s\n"
+"\n"
+"No files were deleted."
+msgstr ""
+"清理候选: %(candidates)s\n"
+"缺失的文件: %(missing)s\n"
+"\n"
+"未删除任何文件。"
+
+msgid "Stop requested by user (GUI stop button)."
+msgstr "用户请求停止 (GUI 停止按钮)。"
+
+msgid "Background Job confirmation"
+msgstr "后台作业确认"
+
+msgid "Background Jobs"
+msgstr "后台作业"
+
+msgid "Job runtime is not available yet."
+msgstr "作业运行时尚不可用。"
+
+msgid "Background Sub-Agent Jobs"
+msgstr "后台子代理作业"
+
+msgid "Refresh"
+msgstr "刷新"
+
+msgid "Details"
+msgstr "详情"
+
+msgid "Cancel selected"
+msgstr "取消所选"
+
+msgid "Close"
+msgstr "关闭"
+
+msgid "Job details"
+msgstr "作业详情"
+
+msgid "[WARN] Exception occurred while loading long-term memory: %(err)s"
+msgstr "[WARN] 加载长期记忆时发生异常: %(err)s"
+
+msgid "The MXC SDK is missing; non-interactive Web startup will not install dependencies. Run `uagw --sandbox mxc` interactively after reviewing the dependency prompt."
+msgstr "缺少 MXC SDK；非交互式 Web 启动不会安装依赖。请在查看依赖提示后以交互方式运行 `uagw --sandbox mxc`。"
+
+msgid "MXC SDK installation was declined; local Web startup stopped."
+msgstr "已拒绝安装 MXC SDK；本地 Web 启动已停止。"
+
+msgid "Web Sandbox initialization failed: %(err)s"
+msgstr "Web 沙盒初始化失败: %(err)s"
+
+msgid "MXC does not meet the configured Remote sandbox isolation minimum; refusing to start."
+msgstr "MXC 不满足所配置的远程沙盒隔离最低要求；拒绝启动。"
+
+msgid "Sandbox was enabled for Web, but the MXC backend is not ready; refusing to start."
+msgstr "已为 Web 启用沙盒，但 MXC 后端尚未就绪；拒绝启动。"
+
+msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
+msgstr "沙盒模式 (默认: auto；没有 MXC 时远程工具会以安全方式失败)。"

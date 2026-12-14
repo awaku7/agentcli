@@ -5009,26 +5009,26 @@ msgstr ""
 
 #, python-format
 msgid "OTel: %(value)s"
-msgstr ""
+msgstr "OTel: %(value)s"
 
 #, python-format
 msgid "Delivery: %(value)s"
-msgstr ""
+msgstr "Levering: %(value)s"
 
 #, python-format
 msgid "Last export attempt (UTC): %(value)s"
-msgstr ""
+msgstr "Seneste eksportforsøg (UTC): %(value)s"
 
 #, python-format
 msgid "Last success (UTC): %(value)s"
-msgstr ""
+msgstr "Seneste succes (UTC): %(value)s"
 
 #, python-format
 msgid "Last failure (UTC): %(value)s"
-msgstr ""
+msgstr "Seneste fejl (UTC): %(value)s"
 
 msgid "Local exporter observation; Admin receipt is not confirmed."
-msgstr ""
+msgstr "Observation fra den lokale eksportør; modtagelse i Admin er ikke bekræftet."
 
 msgid "Show local OTel delivery status"
 msgstr "Vis lokal leveringsstatus for OTel"
@@ -5947,3 +5947,223 @@ msgstr "[WARN] Kunne ikke flytte envsec-nøglen til operativsystemets nøglering
 
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] gemt fra markør: %(note)s"
+
+msgid "[LOCAL] Status from %(sender)s: %(status)s"
+msgstr "[LOCAL] Status fra %(sender)s: %(status)s"
+
+msgid "[nostr] %(sender)s: %(text)s"
+msgstr "[nostr] %(sender)s: %(text)s"
+
+msgid "Returning to prompt..."
+msgstr "Vender tilbage til prompten..."
+
+msgid "Auto-pilot stopped by user."
+msgstr "Autopilot stoppet af brugeren."
+
+msgid "Scheduled task interrupted; skipped."
+msgstr "Planlagt opgave afbrudt; sprunget over."
+
+msgid "Scheduled direct tool failed: %(err)s"
+msgstr "Direkte kørsel af planlagt værktøj mislykkedes: %(err)s"
+
+msgid "[sessions] Shutdown summary interrupted; skipped."
+msgstr "[sessions] Opsummering ved afslutning afbrudt; sprunget over."
+
+msgid "[sessions] Shutdown summary failed: %(error)s"
+msgstr "[sessions] Opsummering ved afslutning mislykkedes: %(error)s"
+
+msgid "Multiline mode: enter lines; submit with an empty line."
+msgstr "Flerlinjetilstand: skriv linjer; send med en tom linje."
+
+msgid "Enter lines; submit with an empty line, or type c to cancel."
+msgstr "Skriv linjer; send med en tom linje, eller skriv c for at annullere."
+
+msgid "Usage: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+msgstr "Brug: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+
+msgid "Receipt review is unavailable for the current CLI Session."
+msgstr "Gennemgang af kvitteringer er ikke tilgængelig for den aktuelle CLI-session."
+
+msgid "No currently accessible unverified receipts."
+msgstr "Ingen tilgængelige ubekræftede kvitteringer lige nu."
+
+msgid "role"
+msgstr "rolle"
+
+msgid "review"
+msgstr "gennemgang"
+
+msgid "No indexed Main user messages available as evidence."
+msgstr "Ingen indekserede hovedbeskeder fra brugeren er tilgængelige som bevis."
+
+msgid "Candidate evidence IDs (content intentionally hidden):"
+msgstr "ID'er for kandidatbeviser (indhold skjult med vilje):"
+
+msgid "Usage: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+msgstr "Brug: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+
+msgid "Use :receipt evidence to list candidate Main user message IDs."
+msgstr "Brug :receipt evidence til at vise kandidat-ID'er for brugerens hovedbeskeder."
+
+msgid "Receipt review requires an interactive local operator (not Auto-pilot)."
+msgstr "Gennemgang af kvitteringer kræver en interaktiv lokal operatør (ikke autopiloten)."
+
+msgid "Invalid receipt review command arguments."
+msgstr "Ugyldige argumenter til kommandoen for kvitteringsgennemgang."
+
+msgid "Receipt review rejected: %(error)s"
+msgstr "Kvitteringsgennemgang afvist: %(error)s"
+
+msgid "already recorded"
+msgstr "allerede registreret"
+
+msgid "recorded"
+msgstr "registreret"
+
+msgid "Receipt review %(status)s: %(outcome)s (audit only; no Goal or state changes)"
+msgstr "Kvitteringsgennemgang %(status)s: %(outcome)s (kun revisionslog; ingen ændring af mål eller tilstand)"
+
+msgid ""
+"- Write the summary in the same language as the user messages; prefer the active UI locale (%(locale)s).\n"
+msgstr ""
+"- Skriv opsummeringen på samme sprog som brugerens beskeder; foretræk det aktive brugerfladesprog (%(locale)s).\n"
+
+msgid ""
+"- Keep the summary concise, but state the user's main goal and success criteria; include key decisions, constraints, current status, completed work, and pending next steps. Preserve critical names, values, and identifiers, and do not invent or silently drop unresolved requirements.\n"
+msgstr ""
+"- Hold opsummeringen kort, men angiv brugerens hovedmål og succeskriterier; medtag vigtige beslutninger, begrænsninger, aktuel status, udført arbejde og resterende næste trin. Bevar vigtige navne, værdier og identifikatorer, og opfind eller udelad ikke stiltiende uløste krav.\n"
+
+msgid ""
+"- Preserve the user's main goal, success criteria, and important facts from the previous summary.\n"
+msgstr ""
+"- Bevar brugerens hovedmål, succeskriterier og vigtige fakta fra den forrige opsummering.\n"
+
+msgid ""
+"- Merge in the new chunk, updating current status while preserving constraints, decisions, completed work, and pending next steps.\n"
+msgstr ""
+"- Flet den nye del ind, og opdatér den aktuelle status, mens begrænsninger, beslutninger, udført arbejde og resterende næste trin bevares.\n"
+
+msgid "[shrink_llm] Summarizing chunk %(i)d..."
+msgstr "[shrink_llm] Opsummerer del %(i)d..."
+
+msgid "[INFO] structured compaction: {old_n} -> {new_n} messages (compressed {old_part_n} older messages into 1 projection; kept {tail_n} tail)"
+msgstr "[INFO] struktureret komprimering: {old_n} -> {new_n} beskeder ({old_part_n} ældre beskeder komprimeret til 1 projektion; {tail_n} bevaret til sidst)"
+
+msgid "[WARN] history compression hit context length at the minimum chunk size; history was left unchanged."
+msgstr "[WARN] historikkomprimeringen nåede kontekstlængden selv ved mindste delstørrelse; historikken er uændret."
+
+msgid "[WARN] history compression could not reduce the chunk budget; history was left unchanged."
+msgstr "[WARN] historikkomprimeringen kunne ikke reducere delbudgettet; historikken er uændret."
+
+msgid "[WARN] history compression context length exceeded; retrying with chunk_tokens=%(chunk_tokens)s and max_messages=%(max_messages)d"
+msgstr "[WARN] kontekstlængden blev overskredet ved historikkomprimering; prøver igen med chunk_tokens=%(chunk_tokens)s og max_messages=%(max_messages)d"
+
+msgid "[WARN] history compression failed due to an LLM error; history was left unchanged."
+msgstr "[WARN] historikkomprimeringen mislykkedes på grund af en LLM-fejl; historikken er uændret."
+
+msgid "[memory] auto-saved %(count)d note(s) from past conversations"
+msgstr "[memory] gemte automatisk %(count)d note(r) fra tidligere samtaler"
+
+msgid "Update llmcapa?"
+msgstr "Opdatér llmcapa?"
+
+msgid "Install %(package)s now?"
+msgstr "Installér %(package)s nu?"
+
+msgid "Sandbox unavailable"
+msgstr "Sandkassen er ikke tilgængelig"
+
+msgid "Invalid sandbox configuration: %(error)s"
+msgstr "Ugyldig sandkassekonfiguration: %(error)s"
+
+msgid "Install MXC Sandbox dependency?"
+msgstr "Installér afhængigheden til MXC-sandkassen?"
+
+msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
+msgstr "Installér den fastlåste MXC SDK (cirka 105 MB) i din brugerprofil?"
+
+msgid "Sandbox dependency installation was declined; startup stopped."
+msgstr "Installation af sandkasseafhængigheden blev afvist; opstarten er stoppet."
+
+msgid "Sandbox startup refused: %(error)s"
+msgstr "Start af sandkassen afvist: %(error)s"
+
+msgid "Jobs"
+msgstr "Job"
+
+msgid "View and manage background Sub-Agent Jobs"
+msgstr "Se og administrér underagentjob i baggrunden"
+
+msgid "Maintenance"
+msgstr "Vedligeholdelse"
+
+msgid "Artifact cleanup report"
+msgstr "Rapport over oprydning af artefakter"
+
+msgid "Artifact cleanup"
+msgstr "Oprydning af artefakter"
+
+msgid "Session storage is not enabled."
+msgstr "Sessionslagring er ikke aktiveret."
+
+msgid ""
+"Cleanup candidates: %(candidates)s\n"
+"Missing files: %(missing)s\n"
+"\n"
+"No files were deleted."
+msgstr ""
+"Kandidater til oprydning: %(candidates)s\n"
+"Manglende filer: %(missing)s\n"
+"\n"
+"Ingen filer blev slettet."
+
+msgid "Stop requested by user (GUI stop button)."
+msgstr "Brugeren anmodede om stop (stopknappen i GUI)."
+
+msgid "Background Job confirmation"
+msgstr "Bekræftelse af baggrundsjob"
+
+msgid "Background Jobs"
+msgstr "Baggrundsjob"
+
+msgid "Job runtime is not available yet."
+msgstr "Jobkørselsmiljøet er ikke tilgængeligt endnu."
+
+msgid "Background Sub-Agent Jobs"
+msgstr "Underagentjob i baggrunden"
+
+msgid "Refresh"
+msgstr "Opdatér"
+
+msgid "Details"
+msgstr "Detaljer"
+
+msgid "Cancel selected"
+msgstr "Annullér valgte"
+
+msgid "Close"
+msgstr "Luk"
+
+msgid "Job details"
+msgstr "Jobdetaljer"
+
+msgid "[WARN] Exception occurred while loading long-term memory: %(err)s"
+msgstr "[WARN] Der opstod en undtagelse under indlæsning af langtidshukommelsen: %(err)s"
+
+msgid "The MXC SDK is missing; non-interactive Web startup will not install dependencies. Run `uagw --sandbox mxc` interactively after reviewing the dependency prompt."
+msgstr "MXC SDK mangler; en ikke-interaktiv webstart installerer ikke afhængigheder. Kør `uagw --sandbox mxc` interaktivt efter at have gennemgået spørgsmålet om afhængigheder."
+
+msgid "MXC SDK installation was declined; local Web startup stopped."
+msgstr "Installation af MXC SDK blev afvist; den lokale webstart er stoppet."
+
+msgid "Web Sandbox initialization failed: %(err)s"
+msgstr "Initialisering af websandkassen mislykkedes: %(err)s"
+
+msgid "MXC does not meet the configured Remote sandbox isolation minimum; refusing to start."
+msgstr "MXC opfylder ikke den konfigurerede minimumsisolation for fjernsandkassen; opstart afvises."
+
+msgid "Sandbox was enabled for Web, but the MXC backend is not ready; refusing to start."
+msgstr "Sandkassen er aktiveret for web, men MXC-backenden er ikke klar; opstart afvises."
+
+msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
+msgstr "Sandkassetilstand (standard: auto; fjernværktøjer fejler sikkert uden MXC)."

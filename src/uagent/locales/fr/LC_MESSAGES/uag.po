@@ -5385,26 +5385,26 @@ msgstr ""
 
 #, python-format
 msgid "OTel: %(value)s"
-msgstr ""
+msgstr "OTel : %(value)s"
 
 #, python-format
 msgid "Delivery: %(value)s"
-msgstr ""
+msgstr "Livraison : %(value)s"
 
 #, python-format
 msgid "Last export attempt (UTC): %(value)s"
-msgstr ""
+msgstr "Dernière tentative d'export (UTC) : %(value)s"
 
 #, python-format
 msgid "Last success (UTC): %(value)s"
-msgstr ""
+msgstr "Dernier succès (UTC) : %(value)s"
 
 #, python-format
 msgid "Last failure (UTC): %(value)s"
-msgstr ""
+msgstr "Dernier échec (UTC) : %(value)s"
 
 msgid "Local exporter observation; Admin receipt is not confirmed."
-msgstr ""
+msgstr "Observation de l'exportateur local ; la réception par Admin n'est pas confirmée."
 
 msgid "Show local OTel delivery status"
 msgstr "Afficher l'état local de livraison OTel"
@@ -6323,3 +6323,223 @@ msgstr "[WARN] Échec de la migration de la clé envsec vers le trousseau du sys
 
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] enregistré depuis le marqueur : %(note)s"
+
+msgid "[LOCAL] Status from %(sender)s: %(status)s"
+msgstr "[LOCAL] État de %(sender)s : %(status)s"
+
+msgid "[nostr] %(sender)s: %(text)s"
+msgstr "[nostr] %(sender)s : %(text)s"
+
+msgid "Returning to prompt..."
+msgstr "Retour à l'invite..."
+
+msgid "Auto-pilot stopped by user."
+msgstr "Pilote automatique arrêté par l'utilisateur."
+
+msgid "Scheduled task interrupted; skipped."
+msgstr "Tâche planifiée interrompue ; ignorée."
+
+msgid "Scheduled direct tool failed: %(err)s"
+msgstr "Échec de l'exécution directe de l'outil planifié : %(err)s"
+
+msgid "[sessions] Shutdown summary interrupted; skipped."
+msgstr "[sessions] Résumé de fermeture interrompu ; ignoré."
+
+msgid "[sessions] Shutdown summary failed: %(error)s"
+msgstr "[sessions] Échec du résumé de fermeture : %(error)s"
+
+msgid "Multiline mode: enter lines; submit with an empty line."
+msgstr "Mode multiligne : saisissez des lignes ; validez avec une ligne vide."
+
+msgid "Enter lines; submit with an empty line, or type c to cancel."
+msgstr "Saisissez des lignes ; validez avec une ligne vide, ou tapez c pour annuler."
+
+msgid "Usage: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+msgstr "Utilisation : :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+
+msgid "Receipt review is unavailable for the current CLI Session."
+msgstr "L'examen des accusés n'est pas disponible pour la session CLI actuelle."
+
+msgid "No currently accessible unverified receipts."
+msgstr "Aucun accusé non vérifié accessible actuellement."
+
+msgid "role"
+msgstr "rôle"
+
+msgid "review"
+msgstr "examen"
+
+msgid "No indexed Main user messages available as evidence."
+msgstr "Aucun message utilisateur principal indexé n'est disponible comme preuve."
+
+msgid "Candidate evidence IDs (content intentionally hidden):"
+msgstr "ID de preuves candidates (contenu volontairement masqué) :"
+
+msgid "Usage: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+msgstr "Utilisation : :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+
+msgid "Use :receipt evidence to list candidate Main user message IDs."
+msgstr "Utilisez :receipt evidence pour lister les ID de messages utilisateur principaux candidats."
+
+msgid "Receipt review requires an interactive local operator (not Auto-pilot)."
+msgstr "L'examen des accusés exige un opérateur local interactif (pas le pilote automatique)."
+
+msgid "Invalid receipt review command arguments."
+msgstr "Arguments de la commande d'examen des accusés non valides."
+
+msgid "Receipt review rejected: %(error)s"
+msgstr "Examen de l'accusé refusé : %(error)s"
+
+msgid "already recorded"
+msgstr "déjà enregistré"
+
+msgid "recorded"
+msgstr "enregistré"
+
+msgid "Receipt review %(status)s: %(outcome)s (audit only; no Goal or state changes)"
+msgstr "Examen de l'accusé %(status)s : %(outcome)s (audit uniquement ; aucun changement d'objectif ni d'état)"
+
+msgid ""
+"- Write the summary in the same language as the user messages; prefer the active UI locale (%(locale)s).\n"
+msgstr ""
+"- Rédigez le résumé dans la même langue que les messages de l'utilisateur ; privilégiez la langue active de l'interface (%(locale)s).\n"
+
+msgid ""
+"- Keep the summary concise, but state the user's main goal and success criteria; include key decisions, constraints, current status, completed work, and pending next steps. Preserve critical names, values, and identifiers, and do not invent or silently drop unresolved requirements.\n"
+msgstr ""
+"- Gardez le résumé concis, mais indiquez l'objectif principal et les critères de réussite de l'utilisateur ; incluez les décisions clés, les contraintes, l'état actuel, le travail terminé et les prochaines étapes en attente. Conservez les noms, valeurs et identifiants importants, et n'inventez ni n'omettez en silence des exigences non résolues.\n"
+
+msgid ""
+"- Preserve the user's main goal, success criteria, and important facts from the previous summary.\n"
+msgstr ""
+"- Conservez l'objectif principal, les critères de réussite et les faits importants de l'utilisateur issus du résumé précédent.\n"
+
+msgid ""
+"- Merge in the new chunk, updating current status while preserving constraints, decisions, completed work, and pending next steps.\n"
+msgstr ""
+"- Intégrez la nouvelle partie en mettant à jour l'état actuel tout en conservant les contraintes, décisions, travaux terminés et prochaines étapes en attente.\n"
+
+msgid "[shrink_llm] Summarizing chunk %(i)d..."
+msgstr "[shrink_llm] Résumé de la partie %(i)d..."
+
+msgid "[INFO] structured compaction: {old_n} -> {new_n} messages (compressed {old_part_n} older messages into 1 projection; kept {tail_n} tail)"
+msgstr "[INFO] compactage structuré : {old_n} -> {new_n} messages ({old_part_n} messages anciens compressés en 1 projection ; {tail_n} conservés à la fin)"
+
+msgid "[WARN] history compression hit context length at the minimum chunk size; history was left unchanged."
+msgstr "[WARN] la compression de l'historique a atteint la longueur de contexte même à la taille de bloc minimale ; l'historique est inchangé."
+
+msgid "[WARN] history compression could not reduce the chunk budget; history was left unchanged."
+msgstr "[WARN] la compression de l'historique n'a pas pu réduire le budget des blocs ; l'historique est inchangé."
+
+msgid "[WARN] history compression context length exceeded; retrying with chunk_tokens=%(chunk_tokens)s and max_messages=%(max_messages)d"
+msgstr "[WARN] longueur de contexte dépassée pendant la compression de l'historique ; nouvel essai avec chunk_tokens=%(chunk_tokens)s et max_messages=%(max_messages)d"
+
+msgid "[WARN] history compression failed due to an LLM error; history was left unchanged."
+msgstr "[WARN] échec de la compression de l'historique à cause d'une erreur du LLM ; l'historique est inchangé."
+
+msgid "[memory] auto-saved %(count)d note(s) from past conversations"
+msgstr "[memory] %(count)d note(s) enregistrée(s) automatiquement à partir des conversations passées"
+
+msgid "Update llmcapa?"
+msgstr "Mettre à jour llmcapa ?"
+
+msgid "Install %(package)s now?"
+msgstr "Installer %(package)s maintenant ?"
+
+msgid "Sandbox unavailable"
+msgstr "Bac à sable indisponible"
+
+msgid "Invalid sandbox configuration: %(error)s"
+msgstr "Configuration du bac à sable non valide : %(error)s"
+
+msgid "Install MXC Sandbox dependency?"
+msgstr "Installer la dépendance du bac à sable MXC ?"
+
+msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
+msgstr "Installer le SDK MXC épinglé (environ 105 Mo) dans votre profil utilisateur ?"
+
+msgid "Sandbox dependency installation was declined; startup stopped."
+msgstr "Installation de la dépendance du bac à sable refusée ; démarrage arrêté."
+
+msgid "Sandbox startup refused: %(error)s"
+msgstr "Démarrage du bac à sable refusé : %(error)s"
+
+msgid "Jobs"
+msgstr "Tâches"
+
+msgid "View and manage background Sub-Agent Jobs"
+msgstr "Afficher et gérer les tâches de sous-agents en arrière-plan"
+
+msgid "Maintenance"
+msgstr "Maintenance"
+
+msgid "Artifact cleanup report"
+msgstr "Rapport de nettoyage des artefacts"
+
+msgid "Artifact cleanup"
+msgstr "Nettoyage des artefacts"
+
+msgid "Session storage is not enabled."
+msgstr "Le stockage des sessions n'est pas activé."
+
+msgid ""
+"Cleanup candidates: %(candidates)s\n"
+"Missing files: %(missing)s\n"
+"\n"
+"No files were deleted."
+msgstr ""
+"Candidats au nettoyage : %(candidates)s\n"
+"Fichiers manquants : %(missing)s\n"
+"\n"
+"Aucun fichier n'a été supprimé."
+
+msgid "Stop requested by user (GUI stop button)."
+msgstr "Arrêt demandé par l'utilisateur (bouton d'arrêt de la GUI)."
+
+msgid "Background Job confirmation"
+msgstr "Confirmation de tâche en arrière-plan"
+
+msgid "Background Jobs"
+msgstr "Tâches en arrière-plan"
+
+msgid "Job runtime is not available yet."
+msgstr "L'environnement d'exécution des tâches n'est pas encore disponible."
+
+msgid "Background Sub-Agent Jobs"
+msgstr "Tâches de sous-agents en arrière-plan"
+
+msgid "Refresh"
+msgstr "Actualiser"
+
+msgid "Details"
+msgstr "Détails"
+
+msgid "Cancel selected"
+msgstr "Annuler la sélection"
+
+msgid "Close"
+msgstr "Fermer"
+
+msgid "Job details"
+msgstr "Détails de la tâche"
+
+msgid "[WARN] Exception occurred while loading long-term memory: %(err)s"
+msgstr "[WARN] Une exception s'est produite lors du chargement de la mémoire à long terme : %(err)s"
+
+msgid "The MXC SDK is missing; non-interactive Web startup will not install dependencies. Run `uagw --sandbox mxc` interactively after reviewing the dependency prompt."
+msgstr "Le SDK MXC est absent ; un démarrage Web non interactif n'installe pas les dépendances. Exécutez `uagw --sandbox mxc` de manière interactive après avoir examiné la demande de dépendance."
+
+msgid "MXC SDK installation was declined; local Web startup stopped."
+msgstr "Installation du SDK MXC refusée ; démarrage Web local arrêté."
+
+msgid "Web Sandbox initialization failed: %(err)s"
+msgstr "Échec de l'initialisation du bac à sable Web : %(err)s"
+
+msgid "MXC does not meet the configured Remote sandbox isolation minimum; refusing to start."
+msgstr "MXC ne satisfait pas l'isolation minimale configurée pour le bac à sable distant ; démarrage refusé."
+
+msgid "Sandbox was enabled for Web, but the MXC backend is not ready; refusing to start."
+msgstr "Le bac à sable est activé pour le Web, mais le backend MXC n'est pas prêt ; démarrage refusé."
+
+msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
+msgstr "Mode bac à sable (par défaut : auto ; les outils distants échouent de façon sûre sans MXC)."

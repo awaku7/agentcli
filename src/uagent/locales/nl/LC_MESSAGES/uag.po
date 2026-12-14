@@ -5334,26 +5334,26 @@ msgstr ""
 
 #, python-format
 msgid "OTel: %(value)s"
-msgstr ""
+msgstr "OTel: %(value)s"
 
 #, python-format
 msgid "Delivery: %(value)s"
-msgstr ""
+msgstr "Levering: %(value)s"
 
 #, python-format
 msgid "Last export attempt (UTC): %(value)s"
-msgstr ""
+msgstr "Laatste exportpoging (UTC): %(value)s"
 
 #, python-format
 msgid "Last success (UTC): %(value)s"
-msgstr ""
+msgstr "Laatste succes (UTC): %(value)s"
 
 #, python-format
 msgid "Last failure (UTC): %(value)s"
-msgstr ""
+msgstr "Laatste mislukking (UTC): %(value)s"
 
 msgid "Local exporter observation; Admin receipt is not confirmed."
-msgstr ""
+msgstr "Waarneming van de lokale exporter; ontvangst door Admin is niet bevestigd."
 
 msgid "Show local OTel delivery status"
 msgstr "Lokale OTel-leveringsstatus tonen"
@@ -6272,3 +6272,223 @@ msgstr "[WARN] Migreren van de envsec-sleutel naar de sleutelhanger van het best
 
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] opgeslagen vanuit markering: %(note)s"
+
+msgid "[LOCAL] Status from %(sender)s: %(status)s"
+msgstr "[LOCAL] Status van %(sender)s: %(status)s"
+
+msgid "[nostr] %(sender)s: %(text)s"
+msgstr "[nostr] %(sender)s: %(text)s"
+
+msgid "Returning to prompt..."
+msgstr "Terug naar de prompt..."
+
+msgid "Auto-pilot stopped by user."
+msgstr "Automatische piloot gestopt door de gebruiker."
+
+msgid "Scheduled task interrupted; skipped."
+msgstr "Geplande taak onderbroken; overgeslagen."
+
+msgid "Scheduled direct tool failed: %(err)s"
+msgstr "Directe uitvoering van de geplande tool mislukt: %(err)s"
+
+msgid "[sessions] Shutdown summary interrupted; skipped."
+msgstr "[sessions] Afsluitende samenvatting onderbroken; overgeslagen."
+
+msgid "[sessions] Shutdown summary failed: %(error)s"
+msgstr "[sessions] Afsluitende samenvatting mislukt: %(error)s"
+
+msgid "Multiline mode: enter lines; submit with an empty line."
+msgstr "Meerregelige modus: voer regels in; verstuur met een lege regel."
+
+msgid "Enter lines; submit with an empty line, or type c to cancel."
+msgstr "Voer regels in; verstuur met een lege regel, of typ c om te annuleren."
+
+msgid "Usage: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+msgstr "Gebruik: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+
+msgid "Receipt review is unavailable for the current CLI Session."
+msgstr "Ontvangstbeoordeling is niet beschikbaar voor de huidige CLI-sessie."
+
+msgid "No currently accessible unverified receipts."
+msgstr "Momenteel geen toegankelijke, niet-geverifieerde ontvangstbewijzen."
+
+msgid "role"
+msgstr "rol"
+
+msgid "review"
+msgstr "beoordeling"
+
+msgid "No indexed Main user messages available as evidence."
+msgstr "Geen geïndexeerde hoofdgebruikersberichten beschikbaar als bewijs."
+
+msgid "Candidate evidence IDs (content intentionally hidden):"
+msgstr "ID's van kandidaat-bewijzen (inhoud bewust verborgen):"
+
+msgid "Usage: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+msgstr "Gebruik: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+
+msgid "Use :receipt evidence to list candidate Main user message IDs."
+msgstr "Gebruik :receipt evidence om de ID's van kandidaat-hoofdgebruikersberichten weer te geven."
+
+msgid "Receipt review requires an interactive local operator (not Auto-pilot)."
+msgstr "Ontvangstbeoordeling vereist een interactieve lokale operator (niet de automatische piloot)."
+
+msgid "Invalid receipt review command arguments."
+msgstr "Ongeldige argumenten voor de opdracht voor ontvangstbeoordeling."
+
+msgid "Receipt review rejected: %(error)s"
+msgstr "Ontvangstbeoordeling geweigerd: %(error)s"
+
+msgid "already recorded"
+msgstr "al vastgelegd"
+
+msgid "recorded"
+msgstr "vastgelegd"
+
+msgid "Receipt review %(status)s: %(outcome)s (audit only; no Goal or state changes)"
+msgstr "Ontvangstbeoordeling %(status)s: %(outcome)s (alleen audit; geen wijziging van doel of toestand)"
+
+msgid ""
+"- Write the summary in the same language as the user messages; prefer the active UI locale (%(locale)s).\n"
+msgstr ""
+"- Schrijf de samenvatting in dezelfde taal als de berichten van de gebruiker; geef de voorkeur aan de actieve UI-taal (%(locale)s).\n"
+
+msgid ""
+"- Keep the summary concise, but state the user's main goal and success criteria; include key decisions, constraints, current status, completed work, and pending next steps. Preserve critical names, values, and identifiers, and do not invent or silently drop unresolved requirements.\n"
+msgstr ""
+"- Houd de samenvatting beknopt, maar vermeld het hoofddoel en de succescriteria van de gebruiker; neem belangrijke beslissingen, beperkingen, de huidige status, voltooid werk en openstaande volgende stappen op. Behoud belangrijke namen, waarden en identificatoren, en verzin geen onopgeloste eisen en laat ze ook niet stilzwijgend weg.\n"
+
+msgid ""
+"- Preserve the user's main goal, success criteria, and important facts from the previous summary.\n"
+msgstr ""
+"- Behoud het hoofddoel, de succescriteria en belangrijke feiten van de gebruiker uit de vorige samenvatting.\n"
+
+msgid ""
+"- Merge in the new chunk, updating current status while preserving constraints, decisions, completed work, and pending next steps.\n"
+msgstr ""
+"- Voeg het nieuwe deel samen en werk de huidige status bij, met behoud van beperkingen, beslissingen, voltooid werk en openstaande volgende stappen.\n"
+
+msgid "[shrink_llm] Summarizing chunk %(i)d..."
+msgstr "[shrink_llm] Deel %(i)d samenvatten..."
+
+msgid "[INFO] structured compaction: {old_n} -> {new_n} messages (compressed {old_part_n} older messages into 1 projection; kept {tail_n} tail)"
+msgstr "[INFO] gestructureerde compactie: {old_n} -> {new_n} berichten ({old_part_n} oudere berichten gecomprimeerd tot 1 projectie; {tail_n} aan het eind behouden)"
+
+msgid "[WARN] history compression hit context length at the minimum chunk size; history was left unchanged."
+msgstr "[WARN] de geschiedeniscompressie bereikte de contextlengte zelfs bij de kleinste blokgrootte; geschiedenis ongewijzigd."
+
+msgid "[WARN] history compression could not reduce the chunk budget; history was left unchanged."
+msgstr "[WARN] de geschiedeniscompressie kon het blokbudget niet verlagen; geschiedenis ongewijzigd."
+
+msgid "[WARN] history compression context length exceeded; retrying with chunk_tokens=%(chunk_tokens)s and max_messages=%(max_messages)d"
+msgstr "[WARN] contextlengte overschreden bij geschiedeniscompressie; nieuwe poging met chunk_tokens=%(chunk_tokens)s en max_messages=%(max_messages)d"
+
+msgid "[WARN] history compression failed due to an LLM error; history was left unchanged."
+msgstr "[WARN] geschiedeniscompressie mislukt door een LLM-fout; geschiedenis ongewijzigd."
+
+msgid "[memory] auto-saved %(count)d note(s) from past conversations"
+msgstr "[memory] %(count)d notitie(s) uit eerdere gesprekken automatisch opgeslagen"
+
+msgid "Update llmcapa?"
+msgstr "llmcapa bijwerken?"
+
+msgid "Install %(package)s now?"
+msgstr "%(package)s nu installeren?"
+
+msgid "Sandbox unavailable"
+msgstr "Sandbox niet beschikbaar"
+
+msgid "Invalid sandbox configuration: %(error)s"
+msgstr "Ongeldige sandboxconfiguratie: %(error)s"
+
+msgid "Install MXC Sandbox dependency?"
+msgstr "Afhankelijkheid voor MXC-sandbox installeren?"
+
+msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
+msgstr "De vastgezette MXC SDK (ongeveer 105 MB) in je gebruikersprofiel installeren?"
+
+msgid "Sandbox dependency installation was declined; startup stopped."
+msgstr "Installatie van de sandboxafhankelijkheid geweigerd; opstarten gestopt."
+
+msgid "Sandbox startup refused: %(error)s"
+msgstr "Starten van de sandbox geweigerd: %(error)s"
+
+msgid "Jobs"
+msgstr "Jobs"
+
+msgid "View and manage background Sub-Agent Jobs"
+msgstr "Sub-agent-jobs op de achtergrond bekijken en beheren"
+
+msgid "Maintenance"
+msgstr "Onderhoud"
+
+msgid "Artifact cleanup report"
+msgstr "Rapport artefactopschoning"
+
+msgid "Artifact cleanup"
+msgstr "Artefactopschoning"
+
+msgid "Session storage is not enabled."
+msgstr "Sessieopslag is niet ingeschakeld."
+
+msgid ""
+"Cleanup candidates: %(candidates)s\n"
+"Missing files: %(missing)s\n"
+"\n"
+"No files were deleted."
+msgstr ""
+"Kandidaten voor opschoning: %(candidates)s\n"
+"Ontbrekende bestanden: %(missing)s\n"
+"\n"
+"Er zijn geen bestanden verwijderd."
+
+msgid "Stop requested by user (GUI stop button)."
+msgstr "Stoppen aangevraagd door de gebruiker (stopknop in de GUI)."
+
+msgid "Background Job confirmation"
+msgstr "Bevestiging achtergrondjob"
+
+msgid "Background Jobs"
+msgstr "Achtergrondjobs"
+
+msgid "Job runtime is not available yet."
+msgstr "De jobruntime is nog niet beschikbaar."
+
+msgid "Background Sub-Agent Jobs"
+msgstr "Sub-agent-jobs op de achtergrond"
+
+msgid "Refresh"
+msgstr "Vernieuwen"
+
+msgid "Details"
+msgstr "Details"
+
+msgid "Cancel selected"
+msgstr "Selectie annuleren"
+
+msgid "Close"
+msgstr "Sluiten"
+
+msgid "Job details"
+msgstr "Jobdetails"
+
+msgid "[WARN] Exception occurred while loading long-term memory: %(err)s"
+msgstr "[WARN] Uitzondering opgetreden bij het laden van het langetermijngeheugen: %(err)s"
+
+msgid "The MXC SDK is missing; non-interactive Web startup will not install dependencies. Run `uagw --sandbox mxc` interactively after reviewing the dependency prompt."
+msgstr "De MXC SDK ontbreekt; een niet-interactieve webstart installeert geen afhankelijkheden. Voer `uagw --sandbox mxc` interactief uit nadat je de afhankelijkheidsvraag hebt bekeken."
+
+msgid "MXC SDK installation was declined; local Web startup stopped."
+msgstr "Installatie van de MXC SDK geweigerd; lokale webstart gestopt."
+
+msgid "Web Sandbox initialization failed: %(err)s"
+msgstr "Initialisatie van de websandbox mislukt: %(err)s"
+
+msgid "MXC does not meet the configured Remote sandbox isolation minimum; refusing to start."
+msgstr "MXC voldoet niet aan de geconfigureerde minimale isolatie voor de externe sandbox; starten geweigerd."
+
+msgid "Sandbox was enabled for Web, but the MXC backend is not ready; refusing to start."
+msgstr "De sandbox is ingeschakeld voor het web, maar de MXC-backend is niet gereed; starten geweigerd."
+
+msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
+msgstr "Sandboxmodus (standaard: auto; externe tools falen veilig zonder MXC)."

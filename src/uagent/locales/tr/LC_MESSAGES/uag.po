@@ -5325,26 +5325,26 @@ msgstr ""
 
 #, python-format
 msgid "OTel: %(value)s"
-msgstr ""
+msgstr "OTel: %(value)s"
 
 #, python-format
 msgid "Delivery: %(value)s"
-msgstr ""
+msgstr "Teslim: %(value)s"
 
 #, python-format
 msgid "Last export attempt (UTC): %(value)s"
-msgstr ""
+msgstr "Son dışa aktarım denemesi (UTC): %(value)s"
 
 #, python-format
 msgid "Last success (UTC): %(value)s"
-msgstr ""
+msgstr "Son başarı (UTC): %(value)s"
 
 #, python-format
 msgid "Last failure (UTC): %(value)s"
-msgstr ""
+msgstr "Son hata (UTC): %(value)s"
 
 msgid "Local exporter observation; Admin receipt is not confirmed."
-msgstr ""
+msgstr "Yerel dışa aktarıcının gözlemi; Admin tarafından alındığı doğrulanmadı."
 
 msgid "Show local OTel delivery status"
 msgstr "Yerel OTel teslim durumunu göster"
@@ -6263,3 +6263,223 @@ msgstr "[WARN] envsec anahtarı işletim sisteminin anahtarlığına taşınamad
 
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] işaretçiden kaydedildi: %(note)s"
+
+msgid "[LOCAL] Status from %(sender)s: %(status)s"
+msgstr "[LOCAL] %(sender)s durumu: %(status)s"
+
+msgid "[nostr] %(sender)s: %(text)s"
+msgstr "[nostr] %(sender)s: %(text)s"
+
+msgid "Returning to prompt..."
+msgstr "İsteme dönülüyor..."
+
+msgid "Auto-pilot stopped by user."
+msgstr "Otomatik pilot kullanıcı tarafından durduruldu."
+
+msgid "Scheduled task interrupted; skipped."
+msgstr "Zamanlanmış görev kesildi; atlandı."
+
+msgid "Scheduled direct tool failed: %(err)s"
+msgstr "Zamanlanmış aracın doğrudan çalıştırılması başarısız oldu: %(err)s"
+
+msgid "[sessions] Shutdown summary interrupted; skipped."
+msgstr "[sessions] Kapanış özeti kesildi; atlandı."
+
+msgid "[sessions] Shutdown summary failed: %(error)s"
+msgstr "[sessions] Kapanış özeti başarısız oldu: %(error)s"
+
+msgid "Multiline mode: enter lines; submit with an empty line."
+msgstr "Çok satırlı mod: satırları girin; boş bir satırla gönderin."
+
+msgid "Enter lines; submit with an empty line, or type c to cancel."
+msgstr "Satırları girin; boş bir satırla gönderin veya iptal için c yazın."
+
+msgid "Usage: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+msgstr "Kullanım: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+
+msgid "Receipt review is unavailable for the current CLI Session."
+msgstr "Makbuz incelemesi geçerli CLI oturumunda kullanılamıyor."
+
+msgid "No currently accessible unverified receipts."
+msgstr "Şu anda erişilebilir doğrulanmamış makbuz yok."
+
+msgid "role"
+msgstr "rol"
+
+msgid "review"
+msgstr "inceleme"
+
+msgid "No indexed Main user messages available as evidence."
+msgstr "Kanıt olarak kullanılabilecek dizinlenmiş ana kullanıcı mesajı yok."
+
+msgid "Candidate evidence IDs (content intentionally hidden):"
+msgstr "Aday kanıt kimlikleri (içerik bilerek gizlendi):"
+
+msgid "Usage: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+msgstr "Kullanım: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+
+msgid "Use :receipt evidence to list candidate Main user message IDs."
+msgstr "Aday ana kullanıcı mesajı kimliklerini listelemek için :receipt evidence kullanın."
+
+msgid "Receipt review requires an interactive local operator (not Auto-pilot)."
+msgstr "Makbuz incelemesi etkileşimli bir yerel operatör gerektirir (otomatik pilot değil)."
+
+msgid "Invalid receipt review command arguments."
+msgstr "Makbuz inceleme komutunun argümanları geçersiz."
+
+msgid "Receipt review rejected: %(error)s"
+msgstr "Makbuz incelemesi reddedildi: %(error)s"
+
+msgid "already recorded"
+msgstr "zaten kaydedildi"
+
+msgid "recorded"
+msgstr "kaydedildi"
+
+msgid "Receipt review %(status)s: %(outcome)s (audit only; no Goal or state changes)"
+msgstr "Makbuz incelemesi %(status)s: %(outcome)s (yalnızca denetim; hedef veya durum değişmez)"
+
+msgid ""
+"- Write the summary in the same language as the user messages; prefer the active UI locale (%(locale)s).\n"
+msgstr ""
+"- Özeti kullanıcının mesajlarıyla aynı dilde yaz; etkin arayüz dilini (%(locale)s) tercih et.\n"
+
+msgid ""
+"- Keep the summary concise, but state the user's main goal and success criteria; include key decisions, constraints, current status, completed work, and pending next steps. Preserve critical names, values, and identifiers, and do not invent or silently drop unresolved requirements.\n"
+msgstr ""
+"- Özeti kısa tut ama kullanıcının ana hedefini ve başarı ölçütlerini belirt; önemli kararları, kısıtları, mevcut durumu, tamamlanan işi ve bekleyen sonraki adımları ekle. Önemli adları, değerleri ve tanımlayıcıları koru; çözülmemiş gereksinimleri uydurma veya sessizce atlama.\n"
+
+msgid ""
+"- Preserve the user's main goal, success criteria, and important facts from the previous summary.\n"
+msgstr ""
+"- Önceki özetteki kullanıcının ana hedefini, başarı ölçütlerini ve önemli olguları koru.\n"
+
+msgid ""
+"- Merge in the new chunk, updating current status while preserving constraints, decisions, completed work, and pending next steps.\n"
+msgstr ""
+"- Yeni bölümü birleştir; kısıtları, kararları, tamamlanan işi ve bekleyen sonraki adımları koruyarak mevcut durumu güncelle.\n"
+
+msgid "[shrink_llm] Summarizing chunk %(i)d..."
+msgstr "[shrink_llm] %(i)d. bölüm özetleniyor..."
+
+msgid "[INFO] structured compaction: {old_n} -> {new_n} messages (compressed {old_part_n} older messages into 1 projection; kept {tail_n} tail)"
+msgstr "[INFO] yapılandırılmış sıkıştırma: {old_n} -> {new_n} mesaj ({old_part_n} eski mesaj 1 izdüşüme sıkıştırıldı; sondaki {tail_n} tutuldu)"
+
+msgid "[WARN] history compression hit context length at the minimum chunk size; history was left unchanged."
+msgstr "[WARN] geçmiş sıkıştırması en küçük parça boyutunda bile bağlam uzunluğuna ulaştı; geçmiş değiştirilmedi."
+
+msgid "[WARN] history compression could not reduce the chunk budget; history was left unchanged."
+msgstr "[WARN] geçmiş sıkıştırması parça bütçesini azaltamadı; geçmiş değiştirilmedi."
+
+msgid "[WARN] history compression context length exceeded; retrying with chunk_tokens=%(chunk_tokens)s and max_messages=%(max_messages)d"
+msgstr "[WARN] geçmiş sıkıştırmasında bağlam uzunluğu aşıldı; chunk_tokens=%(chunk_tokens)s ve max_messages=%(max_messages)d ile yeniden deneniyor"
+
+msgid "[WARN] history compression failed due to an LLM error; history was left unchanged."
+msgstr "[WARN] geçmiş sıkıştırması bir LLM hatası nedeniyle başarısız oldu; geçmiş değiştirilmedi."
+
+msgid "[memory] auto-saved %(count)d note(s) from past conversations"
+msgstr "[memory] geçmiş konuşmalardan %(count)d not otomatik olarak kaydedildi"
+
+msgid "Update llmcapa?"
+msgstr "llmcapa güncellensin mi?"
+
+msgid "Install %(package)s now?"
+msgstr "%(package)s şimdi yüklensin mi?"
+
+msgid "Sandbox unavailable"
+msgstr "Sanal alan kullanılamıyor"
+
+msgid "Invalid sandbox configuration: %(error)s"
+msgstr "Geçersiz sanal alan yapılandırması: %(error)s"
+
+msgid "Install MXC Sandbox dependency?"
+msgstr "MXC sanal alan bağımlılığı yüklensin mi?"
+
+msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
+msgstr "Sabitlenmiş MXC SDK (yaklaşık 105 MB) kullanıcı profilinize yüklensin mi?"
+
+msgid "Sandbox dependency installation was declined; startup stopped."
+msgstr "Sanal alan bağımlılığının yüklenmesi reddedildi; başlatma durduruldu."
+
+msgid "Sandbox startup refused: %(error)s"
+msgstr "Sanal alanın başlatılması reddedildi: %(error)s"
+
+msgid "Jobs"
+msgstr "İşler"
+
+msgid "View and manage background Sub-Agent Jobs"
+msgstr "Arka plandaki alt ajan işlerini görüntüleyin ve yönetin"
+
+msgid "Maintenance"
+msgstr "Bakım"
+
+msgid "Artifact cleanup report"
+msgstr "Yapıt temizleme raporu"
+
+msgid "Artifact cleanup"
+msgstr "Yapıt temizleme"
+
+msgid "Session storage is not enabled."
+msgstr "Oturum depolama etkin değil."
+
+msgid ""
+"Cleanup candidates: %(candidates)s\n"
+"Missing files: %(missing)s\n"
+"\n"
+"No files were deleted."
+msgstr ""
+"Temizleme adayları: %(candidates)s\n"
+"Eksik dosyalar: %(missing)s\n"
+"\n"
+"Hiçbir dosya silinmedi."
+
+msgid "Stop requested by user (GUI stop button)."
+msgstr "Kullanıcı durdurma istedi (GUI durdurma düğmesi)."
+
+msgid "Background Job confirmation"
+msgstr "Arka plan işi onayı"
+
+msgid "Background Jobs"
+msgstr "Arka plan işleri"
+
+msgid "Job runtime is not available yet."
+msgstr "İş çalışma zamanı henüz kullanılamıyor."
+
+msgid "Background Sub-Agent Jobs"
+msgstr "Arka plandaki alt ajan işleri"
+
+msgid "Refresh"
+msgstr "Yenile"
+
+msgid "Details"
+msgstr "Ayrıntılar"
+
+msgid "Cancel selected"
+msgstr "Seçilenleri iptal et"
+
+msgid "Close"
+msgstr "Kapat"
+
+msgid "Job details"
+msgstr "İş ayrıntıları"
+
+msgid "[WARN] Exception occurred while loading long-term memory: %(err)s"
+msgstr "[WARN] Uzun süreli bellek yüklenirken bir istisna oluştu: %(err)s"
+
+msgid "The MXC SDK is missing; non-interactive Web startup will not install dependencies. Run `uagw --sandbox mxc` interactively after reviewing the dependency prompt."
+msgstr "MXC SDK eksik; etkileşimsiz Web başlatması bağımlılık yüklemez. Bağımlılık istemini inceledikten sonra `uagw --sandbox mxc` komutunu etkileşimli olarak çalıştırın."
+
+msgid "MXC SDK installation was declined; local Web startup stopped."
+msgstr "MXC SDK yüklemesi reddedildi; yerel Web başlatması durduruldu."
+
+msgid "Web Sandbox initialization failed: %(err)s"
+msgstr "Web sanal alanının başlatılması başarısız oldu: %(err)s"
+
+msgid "MXC does not meet the configured Remote sandbox isolation minimum; refusing to start."
+msgstr "MXC, uzak sanal alan için yapılandırılmış en düşük yalıtımı karşılamıyor; başlatma reddediliyor."
+
+msgid "Sandbox was enabled for Web, but the MXC backend is not ready; refusing to start."
+msgstr "Web için sanal alan etkin ancak MXC arka ucu hazır değil; başlatma reddediliyor."
+
+msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
+msgstr "Sanal alan modu (varsayılan: auto; MXC olmadan uzak araçlar güvenli biçimde başarısız olur)."

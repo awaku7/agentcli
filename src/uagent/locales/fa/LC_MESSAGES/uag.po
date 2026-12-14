@@ -5239,26 +5239,26 @@ msgstr ""
 
 #, python-format
 msgid "OTel: %(value)s"
-msgstr ""
+msgstr "OTel: %(value)s"
 
 #, python-format
 msgid "Delivery: %(value)s"
-msgstr ""
+msgstr "تحویل: %(value)s"
 
 #, python-format
 msgid "Last export attempt (UTC): %(value)s"
-msgstr ""
+msgstr "آخرین تلاش صدور (UTC): %(value)s"
 
 #, python-format
 msgid "Last success (UTC): %(value)s"
-msgstr ""
+msgstr "آخرین موفقیت (UTC): %(value)s"
 
 #, python-format
 msgid "Last failure (UTC): %(value)s"
-msgstr ""
+msgstr "آخرین شکست (UTC): %(value)s"
 
 msgid "Local exporter observation; Admin receipt is not confirmed."
-msgstr ""
+msgstr "مشاهده صادرکننده محلی؛ دریافت در Admin تأیید نشده است."
 
 msgid "Show local OTel delivery status"
 msgstr "نمایش وضعیت تحویل محلی OTel"
@@ -6177,3 +6177,223 @@ msgstr "[WARN] انتقال کلید envsec به جاکلیدی سیستم‌ع�
 
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] از نشانگر ذخیره شد: %(note)s"
+
+msgid "[LOCAL] Status from %(sender)s: %(status)s"
+msgstr "[LOCAL] وضعیت از %(sender)s: %(status)s"
+
+msgid "[nostr] %(sender)s: %(text)s"
+msgstr "[nostr] %(sender)s: %(text)s"
+
+msgid "Returning to prompt..."
+msgstr "بازگشت به اعلان..."
+
+msgid "Auto-pilot stopped by user."
+msgstr "خلبان خودکار به دست کاربر متوقف شد."
+
+msgid "Scheduled task interrupted; skipped."
+msgstr "کار زمان‌بندی‌شده قطع شد؛ رد شد."
+
+msgid "Scheduled direct tool failed: %(err)s"
+msgstr "اجرای مستقیم ابزار زمان‌بندی‌شده ناموفق بود: %(err)s"
+
+msgid "[sessions] Shutdown summary interrupted; skipped."
+msgstr "[sessions] خلاصه هنگام بستن قطع شد؛ رد شد."
+
+msgid "[sessions] Shutdown summary failed: %(error)s"
+msgstr "[sessions] خلاصه هنگام بستن ناموفق بود: %(error)s"
+
+msgid "Multiline mode: enter lines; submit with an empty line."
+msgstr "حالت چندخطی: خطوط را وارد کنید؛ با یک خط خالی ارسال کنید."
+
+msgid "Enter lines; submit with an empty line, or type c to cancel."
+msgstr "خطوط را وارد کنید؛ با یک خط خالی ارسال کنید یا برای لغو c را تایپ کنید."
+
+msgid "Usage: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+msgstr "کاربرد: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+
+msgid "Receipt review is unavailable for the current CLI Session."
+msgstr "بازبینی رسیدها برای نشست کنونی CLI در دسترس نیست."
+
+msgid "No currently accessible unverified receipts."
+msgstr "در حال حاضر هیچ رسید تأییدنشده‌ای در دسترس نیست."
+
+msgid "role"
+msgstr "نقش"
+
+msgid "review"
+msgstr "بازبینی"
+
+msgid "No indexed Main user messages available as evidence."
+msgstr "هیچ پیام اصلی نمایه‌شده‌ای از کاربر برای استفاده به عنوان شاهد وجود ندارد."
+
+msgid "Candidate evidence IDs (content intentionally hidden):"
+msgstr "شناسه‌های شاهدهای نامزد (محتوا عمداً پنهان شده است):"
+
+msgid "Usage: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+msgstr "کاربرد: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+
+msgid "Use :receipt evidence to list candidate Main user message IDs."
+msgstr "برای فهرست کردن شناسه‌های نامزدِ پیام‌های اصلی کاربر از :receipt evidence استفاده کنید."
+
+msgid "Receipt review requires an interactive local operator (not Auto-pilot)."
+msgstr "بازبینی رسیدها به یک کاربر محلی تعاملی نیاز دارد (نه خلبان خودکار)."
+
+msgid "Invalid receipt review command arguments."
+msgstr "آرگومان‌های فرمان بازبینی رسید نامعتبر است."
+
+msgid "Receipt review rejected: %(error)s"
+msgstr "بازبینی رسید رد شد: %(error)s"
+
+msgid "already recorded"
+msgstr "قبلاً ثبت شده"
+
+msgid "recorded"
+msgstr "ثبت شد"
+
+msgid "Receipt review %(status)s: %(outcome)s (audit only; no Goal or state changes)"
+msgstr "بازبینی رسید %(status)s: %(outcome)s (فقط برای ممیزی؛ بدون تغییر هدف یا وضعیت)"
+
+msgid ""
+"- Write the summary in the same language as the user messages; prefer the active UI locale (%(locale)s).\n"
+msgstr ""
+"- خلاصه را به همان زبان پیام‌های کاربر بنویسید؛ زبان فعال رابط کاربری (%(locale)s) را ترجیح دهید.\n"
+
+msgid ""
+"- Keep the summary concise, but state the user's main goal and success criteria; include key decisions, constraints, current status, completed work, and pending next steps. Preserve critical names, values, and identifiers, and do not invent or silently drop unresolved requirements.\n"
+msgstr ""
+"- خلاصه را کوتاه نگه دارید، اما هدف اصلی و معیارهای موفقیت کاربر را بیان کنید؛ تصمیم‌های کلیدی، محدودیت‌ها، وضعیت کنونی، کار انجام‌شده و گام‌های بعدیِ مانده را بیاورید. نام‌ها، مقادیر و شناسه‌های مهم را حفظ کنید و نیازهای حل‌نشده را نسازید یا بی‌صدا حذف نکنید.\n"
+
+msgid ""
+"- Preserve the user's main goal, success criteria, and important facts from the previous summary.\n"
+msgstr ""
+"- هدف اصلی، معیارهای موفقیت و واقعیت‌های مهم کاربر را از خلاصه قبلی حفظ کنید.\n"
+
+msgid ""
+"- Merge in the new chunk, updating current status while preserving constraints, decisions, completed work, and pending next steps.\n"
+msgstr ""
+"- بخش تازه را ادغام کنید و ضمن حفظ محدودیت‌ها، تصمیم‌ها، کار انجام‌شده و گام‌های بعدیِ مانده، وضعیت کنونی را به‌روز کنید.\n"
+
+msgid "[shrink_llm] Summarizing chunk %(i)d..."
+msgstr "[shrink_llm] در حال خلاصه‌سازی بخش %(i)d..."
+
+msgid "[INFO] structured compaction: {old_n} -> {new_n} messages (compressed {old_part_n} older messages into 1 projection; kept {tail_n} tail)"
+msgstr "[INFO] فشرده‌سازی ساختاریافته: {old_n} -> {new_n} پیام ({old_part_n} پیام قدیمی‌تر در 1 تصویر فشرده شد؛ {tail_n} پیام پایانی نگه داشته شد)"
+
+msgid "[WARN] history compression hit context length at the minimum chunk size; history was left unchanged."
+msgstr "[WARN] فشرده‌سازی تاریخچه حتی با کوچک‌ترین اندازه بخش به طول زمینه رسید؛ تاریخچه تغییری نکرد."
+
+msgid "[WARN] history compression could not reduce the chunk budget; history was left unchanged."
+msgstr "[WARN] فشرده‌سازی تاریخچه نتوانست بودجه بخش‌ها را کاهش دهد؛ تاریخچه تغییری نکرد."
+
+msgid "[WARN] history compression context length exceeded; retrying with chunk_tokens=%(chunk_tokens)s and max_messages=%(max_messages)d"
+msgstr "[WARN] در فشرده‌سازی تاریخچه از طول زمینه فراتر رفت؛ تلاش دوباره با chunk_tokens=%(chunk_tokens)s و max_messages=%(max_messages)d"
+
+msgid "[WARN] history compression failed due to an LLM error; history was left unchanged."
+msgstr "[WARN] فشرده‌سازی تاریخچه به دلیل خطای LLM ناموفق بود؛ تاریخچه تغییری نکرد."
+
+msgid "[memory] auto-saved %(count)d note(s) from past conversations"
+msgstr "[memory] %(count)d یادداشت از گفت‌وگوهای گذشته به صورت خودکار ذخیره شد"
+
+msgid "Update llmcapa?"
+msgstr "llmcapa به‌روزرسانی شود؟"
+
+msgid "Install %(package)s now?"
+msgstr "%(package)s اکنون نصب شود؟"
+
+msgid "Sandbox unavailable"
+msgstr "محیط ایزوله در دسترس نیست"
+
+msgid "Invalid sandbox configuration: %(error)s"
+msgstr "پیکربندی محیط ایزوله نامعتبر است: %(error)s"
+
+msgid "Install MXC Sandbox dependency?"
+msgstr "وابستگی محیط ایزوله MXC نصب شود؟"
+
+msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
+msgstr "نسخه ثابت‌شده MXC SDK (حدود 105 مگابایت) در نمایه کاربری شما نصب شود؟"
+
+msgid "Sandbox dependency installation was declined; startup stopped."
+msgstr "نصب وابستگی محیط ایزوله رد شد؛ راه‌اندازی متوقف شد."
+
+msgid "Sandbox startup refused: %(error)s"
+msgstr "راه‌اندازی محیط ایزوله رد شد: %(error)s"
+
+msgid "Jobs"
+msgstr "کارها"
+
+msgid "View and manage background Sub-Agent Jobs"
+msgstr "مشاهده و مدیریت کارهای زیرعامل در پس‌زمینه"
+
+msgid "Maintenance"
+msgstr "نگهداری"
+
+msgid "Artifact cleanup report"
+msgstr "گزارش پاک‌سازی فراورده‌ها"
+
+msgid "Artifact cleanup"
+msgstr "پاک‌سازی فراورده‌ها"
+
+msgid "Session storage is not enabled."
+msgstr "ذخیره نشست‌ها فعال نیست."
+
+msgid ""
+"Cleanup candidates: %(candidates)s\n"
+"Missing files: %(missing)s\n"
+"\n"
+"No files were deleted."
+msgstr ""
+"نامزدهای پاک‌سازی: %(candidates)s\n"
+"فایل‌های گم‌شده: %(missing)s\n"
+"\n"
+"هیچ فایلی حذف نشد."
+
+msgid "Stop requested by user (GUI stop button)."
+msgstr "کاربر درخواست توقف کرد (دکمه توقف GUI)."
+
+msgid "Background Job confirmation"
+msgstr "تأیید کار پس‌زمینه"
+
+msgid "Background Jobs"
+msgstr "کارهای پس‌زمینه"
+
+msgid "Job runtime is not available yet."
+msgstr "محیط اجرای کارها هنوز در دسترس نیست."
+
+msgid "Background Sub-Agent Jobs"
+msgstr "کارهای زیرعامل در پس‌زمینه"
+
+msgid "Refresh"
+msgstr "تازه‌سازی"
+
+msgid "Details"
+msgstr "جزئیات"
+
+msgid "Cancel selected"
+msgstr "لغو موارد انتخاب‌شده"
+
+msgid "Close"
+msgstr "بستن"
+
+msgid "Job details"
+msgstr "جزئیات کار"
+
+msgid "[WARN] Exception occurred while loading long-term memory: %(err)s"
+msgstr "[WARN] هنگام بارگذاری حافظه بلندمدت استثنا رخ داد: %(err)s"
+
+msgid "The MXC SDK is missing; non-interactive Web startup will not install dependencies. Run `uagw --sandbox mxc` interactively after reviewing the dependency prompt."
+msgstr "MXC SDK وجود ندارد؛ راه‌اندازی غیرتعاملی وب وابستگی‌ها را نصب نمی‌کند. پس از بررسی پرسش وابستگی، `uagw --sandbox mxc` را به صورت تعاملی اجرا کنید."
+
+msgid "MXC SDK installation was declined; local Web startup stopped."
+msgstr "نصب MXC SDK رد شد؛ راه‌اندازی محلی وب متوقف شد."
+
+msgid "Web Sandbox initialization failed: %(err)s"
+msgstr "مقداردهی اولیه محیط ایزوله وب ناموفق بود: %(err)s"
+
+msgid "MXC does not meet the configured Remote sandbox isolation minimum; refusing to start."
+msgstr "MXC حداقل جداسازی پیکربندی‌شده برای محیط ایزوله راه دور را برآورده نمی‌کند؛ از راه‌اندازی خودداری می‌شود."
+
+msgid "Sandbox was enabled for Web, but the MXC backend is not ready; refusing to start."
+msgstr "محیط ایزوله برای وب فعال است، اما پشتیبان MXC آماده نیست؛ از راه‌اندازی خودداری می‌شود."
+
+msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
+msgstr "حالت محیط ایزوله (پیش‌فرض: auto؛ بدون MXC ابزارهای راه دور به‌طور ایمن شکست می‌خورند)."

@@ -5191,26 +5191,26 @@ msgstr "שם הדגם המוצג vLLM (חייב להתאים לדגם שנחשף
 
 #, python-format
 msgid "OTel: %(value)s"
-msgstr ""
+msgstr "OTel: %(value)s"
 
 #, python-format
 msgid "Delivery: %(value)s"
-msgstr ""
+msgstr "מסירה: %(value)s"
 
 #, python-format
 msgid "Last export attempt (UTC): %(value)s"
-msgstr ""
+msgstr "ניסיון הייצוא האחרון (UTC): %(value)s"
 
 #, python-format
 msgid "Last success (UTC): %(value)s"
-msgstr ""
+msgstr "ההצלחה האחרונה (UTC): %(value)s"
 
 #, python-format
 msgid "Last failure (UTC): %(value)s"
-msgstr ""
+msgstr "הכישלון האחרון (UTC): %(value)s"
 
 msgid "Local exporter observation; Admin receipt is not confirmed."
-msgstr ""
+msgstr "תצפית של המייצא המקומי; הקבלה ב-Admin לא אומתה."
 
 msgid "Show local OTel delivery status"
 msgstr "הצגת מצב המסירה המקומי של OTel"
@@ -6129,3 +6129,223 @@ msgstr "[WARN] העברת מפתח envsec למחזיק המפתחות של מע�
 
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] נשמר מסמן: %(note)s"
+
+msgid "[LOCAL] Status from %(sender)s: %(status)s"
+msgstr "[LOCAL] מצב מ-%(sender)s: %(status)s"
+
+msgid "[nostr] %(sender)s: %(text)s"
+msgstr "[nostr] %(sender)s: %(text)s"
+
+msgid "Returning to prompt..."
+msgstr "חוזר לשורת הפקודה..."
+
+msgid "Auto-pilot stopped by user."
+msgstr "הטייס האוטומטי נעצר על ידי המשתמש."
+
+msgid "Scheduled task interrupted; skipped."
+msgstr "משימה מתוזמנת נקטעה; דולגה."
+
+msgid "Scheduled direct tool failed: %(err)s"
+msgstr "ההרצה הישירה של הכלי המתוזמן נכשלה: %(err)s"
+
+msgid "[sessions] Shutdown summary interrupted; skipped."
+msgstr "[sessions] סיכום הסגירה נקטע; דולג."
+
+msgid "[sessions] Shutdown summary failed: %(error)s"
+msgstr "[sessions] סיכום הסגירה נכשל: %(error)s"
+
+msgid "Multiline mode: enter lines; submit with an empty line."
+msgstr "מצב רב-שורתי: הזן שורות; שלח באמצעות שורה ריקה."
+
+msgid "Enter lines; submit with an empty line, or type c to cancel."
+msgstr "הזן שורות; שלח באמצעות שורה ריקה, או הקלד c לביטול."
+
+msgid "Usage: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+msgstr "שימוש: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+
+msgid "Receipt review is unavailable for the current CLI Session."
+msgstr "בדיקת אישורים אינה זמינה בהפעלת ה-CLI הנוכחית."
+
+msgid "No currently accessible unverified receipts."
+msgstr "אין כרגע אישורים לא מאומתים נגישים."
+
+msgid "role"
+msgstr "תפקיד"
+
+msgid "review"
+msgstr "בדיקה"
+
+msgid "No indexed Main user messages available as evidence."
+msgstr "אין הודעות משתמש ראשיות מאונדקסות שזמינות כראיה."
+
+msgid "Candidate evidence IDs (content intentionally hidden):"
+msgstr "מזהי ראיות מועמדות (התוכן מוסתר בכוונה):"
+
+msgid "Usage: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+msgstr "שימוש: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+
+msgid "Use :receipt evidence to list candidate Main user message IDs."
+msgstr "השתמש ב-:receipt evidence כדי להציג את מזהי הודעות המשתמש הראשיות המועמדות."
+
+msgid "Receipt review requires an interactive local operator (not Auto-pilot)."
+msgstr "בדיקת אישורים דורשת מפעיל מקומי אינטראקטיבי (לא את הטייס האוטומטי)."
+
+msgid "Invalid receipt review command arguments."
+msgstr "ארגומנטים לא חוקיים לפקודת בדיקת האישורים."
+
+msgid "Receipt review rejected: %(error)s"
+msgstr "בדיקת האישור נדחתה: %(error)s"
+
+msgid "already recorded"
+msgstr "כבר נרשם"
+
+msgid "recorded"
+msgstr "נרשם"
+
+msgid "Receipt review %(status)s: %(outcome)s (audit only; no Goal or state changes)"
+msgstr "בדיקת אישור %(status)s: %(outcome)s (לביקורת בלבד; אין שינוי ביעד או במצב)"
+
+msgid ""
+"- Write the summary in the same language as the user messages; prefer the active UI locale (%(locale)s).\n"
+msgstr ""
+"- כתוב את הסיכום באותה שפה של הודעות המשתמש; העדף את שפת הממשק הפעילה (%(locale)s).\n"
+
+msgid ""
+"- Keep the summary concise, but state the user's main goal and success criteria; include key decisions, constraints, current status, completed work, and pending next steps. Preserve critical names, values, and identifiers, and do not invent or silently drop unresolved requirements.\n"
+msgstr ""
+"- שמור על סיכום תמציתי, אך ציין את המטרה העיקרית של המשתמש ואת קריטריוני ההצלחה; כלול החלטות מרכזיות, מגבלות, מצב נוכחי, עבודה שהושלמה והצעדים הבאים שנותרו. שמור שמות, ערכים ומזהים חשובים, ואל תמציא דרישות שלא נפתרו ואל תשמיט אותן בשקט.\n"
+
+msgid ""
+"- Preserve the user's main goal, success criteria, and important facts from the previous summary.\n"
+msgstr ""
+"- שמור את המטרה העיקרית של המשתמש, את קריטריוני ההצלחה ואת העובדות החשובות מהסיכום הקודם.\n"
+
+msgid ""
+"- Merge in the new chunk, updating current status while preserving constraints, decisions, completed work, and pending next steps.\n"
+msgstr ""
+"- שלב את החלק החדש ועדכן את המצב הנוכחי תוך שמירה על מגבלות, החלטות, עבודה שהושלמה והצעדים הבאים שנותרו.\n"
+
+msgid "[shrink_llm] Summarizing chunk %(i)d..."
+msgstr "[shrink_llm] מסכם את חלק %(i)d..."
+
+msgid "[INFO] structured compaction: {old_n} -> {new_n} messages (compressed {old_part_n} older messages into 1 projection; kept {tail_n} tail)"
+msgstr "[INFO] דחיסה מובנית: {old_n} -> {new_n} הודעות ({old_part_n} הודעות ישנות נדחסו להטלה אחת; {tail_n} נשמרו בסוף)"
+
+msgid "[WARN] history compression hit context length at the minimum chunk size; history was left unchanged."
+msgstr "[WARN] דחיסת ההיסטוריה הגיעה לאורך ההקשר גם בגודל החלק המזערי; ההיסטוריה לא שונתה."
+
+msgid "[WARN] history compression could not reduce the chunk budget; history was left unchanged."
+msgstr "[WARN] דחיסת ההיסטוריה לא הצליחה להקטין את תקציב החלקים; ההיסטוריה לא שונתה."
+
+msgid "[WARN] history compression context length exceeded; retrying with chunk_tokens=%(chunk_tokens)s and max_messages=%(max_messages)d"
+msgstr "[WARN] חריגה מאורך ההקשר בדחיסת ההיסטוריה; ניסיון חוזר עם chunk_tokens=%(chunk_tokens)s ו-max_messages=%(max_messages)d"
+
+msgid "[WARN] history compression failed due to an LLM error; history was left unchanged."
+msgstr "[WARN] דחיסת ההיסטוריה נכשלה עקב שגיאת LLM; ההיסטוריה לא שונתה."
+
+msgid "[memory] auto-saved %(count)d note(s) from past conversations"
+msgstr "[memory] נשמרו אוטומטית %(count)d הערות משיחות קודמות"
+
+msgid "Update llmcapa?"
+msgstr "לעדכן את llmcapa?"
+
+msgid "Install %(package)s now?"
+msgstr "להתקין את %(package)s עכשיו?"
+
+msgid "Sandbox unavailable"
+msgstr "ארגז החול אינו זמין"
+
+msgid "Invalid sandbox configuration: %(error)s"
+msgstr "תצורת ארגז חול לא חוקית: %(error)s"
+
+msgid "Install MXC Sandbox dependency?"
+msgstr "להתקין את התלות של ארגז החול MXC?"
+
+msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
+msgstr "להתקין את MXC SDK בגרסה הנעוצה (כ-105 MB) בפרופיל המשתמש שלך?"
+
+msgid "Sandbox dependency installation was declined; startup stopped."
+msgstr "התקנת התלות של ארגז החול נדחתה; ההפעלה נעצרה."
+
+msgid "Sandbox startup refused: %(error)s"
+msgstr "הפעלת ארגז החול נדחתה: %(error)s"
+
+msgid "Jobs"
+msgstr "משימות"
+
+msgid "View and manage background Sub-Agent Jobs"
+msgstr "הצגה וניהול של משימות סוכני-משנה ברקע"
+
+msgid "Maintenance"
+msgstr "תחזוקה"
+
+msgid "Artifact cleanup report"
+msgstr "דוח ניקוי תוצרים"
+
+msgid "Artifact cleanup"
+msgstr "ניקוי תוצרים"
+
+msgid "Session storage is not enabled."
+msgstr "שמירת ההפעלות אינה מופעלת."
+
+msgid ""
+"Cleanup candidates: %(candidates)s\n"
+"Missing files: %(missing)s\n"
+"\n"
+"No files were deleted."
+msgstr ""
+"מועמדים לניקוי: %(candidates)s\n"
+"קבצים חסרים: %(missing)s\n"
+"\n"
+"לא נמחקו קבצים."
+
+msgid "Stop requested by user (GUI stop button)."
+msgstr "המשתמש ביקש לעצור (לחצן העצירה ב-GUI)."
+
+msgid "Background Job confirmation"
+msgstr "אישור משימת רקע"
+
+msgid "Background Jobs"
+msgstr "משימות רקע"
+
+msgid "Job runtime is not available yet."
+msgstr "סביבת הריצה של המשימות עדיין אינה זמינה."
+
+msgid "Background Sub-Agent Jobs"
+msgstr "משימות סוכני-משנה ברקע"
+
+msgid "Refresh"
+msgstr "רענון"
+
+msgid "Details"
+msgstr "פרטים"
+
+msgid "Cancel selected"
+msgstr "ביטול הנבחרים"
+
+msgid "Close"
+msgstr "סגירה"
+
+msgid "Job details"
+msgstr "פרטי המשימה"
+
+msgid "[WARN] Exception occurred while loading long-term memory: %(err)s"
+msgstr "[WARN] אירעה חריגה בעת טעינת הזיכרון ארוך הטווח: %(err)s"
+
+msgid "The MXC SDK is missing; non-interactive Web startup will not install dependencies. Run `uagw --sandbox mxc` interactively after reviewing the dependency prompt."
+msgstr "MXC SDK חסר; הפעלת Web לא אינטראקטיבית אינה מתקינה תלויות. הרץ את `uagw --sandbox mxc` באופן אינטראקטיבי לאחר עיון בבקשת התלות."
+
+msgid "MXC SDK installation was declined; local Web startup stopped."
+msgstr "התקנת MXC SDK נדחתה; הפעלת ה-Web המקומית נעצרה."
+
+msgid "Web Sandbox initialization failed: %(err)s"
+msgstr "אתחול ארגז החול של ה-Web נכשל: %(err)s"
+
+msgid "MXC does not meet the configured Remote sandbox isolation minimum; refusing to start."
+msgstr "MXC אינו עומד ברמת הבידוד המינימלית שהוגדרה לארגז החול המרוחק; מסרב להפעיל."
+
+msgid "Sandbox was enabled for Web, but the MXC backend is not ready; refusing to start."
+msgstr "ארגז החול מופעל עבור ה-Web, אך ה-backend של MXC אינו מוכן; מסרב להפעיל."
+
+msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
+msgstr "מצב ארגז חול (ברירת מחדל: auto; בלי MXC כלים מרוחקים נכשלים באופן בטוח)."

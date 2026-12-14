@@ -5340,26 +5340,26 @@ msgstr ""
 
 #, python-format
 msgid "OTel: %(value)s"
-msgstr ""
+msgstr "OTel: %(value)s"
 
 #, python-format
 msgid "Delivery: %(value)s"
-msgstr ""
+msgstr "Хүргэлт: %(value)s"
 
 #, python-format
 msgid "Last export attempt (UTC): %(value)s"
-msgstr ""
+msgstr "Сүүлийн экспортын оролдлого (UTC): %(value)s"
 
 #, python-format
 msgid "Last success (UTC): %(value)s"
-msgstr ""
+msgstr "Сүүлийн амжилт (UTC): %(value)s"
 
 #, python-format
 msgid "Last failure (UTC): %(value)s"
-msgstr ""
+msgstr "Сүүлийн алдаа (UTC): %(value)s"
 
 msgid "Local exporter observation; Admin receipt is not confirmed."
-msgstr ""
+msgstr "Дотоод экспортлогчийн ажиглалт; Admin хүлээн авсныг баталгаажуулаагүй."
 
 msgid "Show local OTel delivery status"
 msgstr "Дотоод OTel хүргэлтийн төлөвийг харуулах"
@@ -6278,3 +6278,223 @@ msgstr "[WARN] envsec түлхүүрийг үйлдлийн системийн �
 
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] тэмдэглэгээнээс хадгаллаа: %(note)s"
+
+msgid "[LOCAL] Status from %(sender)s: %(status)s"
+msgstr "[LOCAL] %(sender)s-ийн төлөв: %(status)s"
+
+msgid "[nostr] %(sender)s: %(text)s"
+msgstr "[nostr] %(sender)s: %(text)s"
+
+msgid "Returning to prompt..."
+msgstr "Хүлээх мөр рүү буцаж байна..."
+
+msgid "Auto-pilot stopped by user."
+msgstr "Хэрэглэгч автомат жолоодлогыг зогсоолоо."
+
+msgid "Scheduled task interrupted; skipped."
+msgstr "Төлөвлөсөн ажил тасалдсан; алгаслаа."
+
+msgid "Scheduled direct tool failed: %(err)s"
+msgstr "Төлөвлөсөн хэрэгслийг шууд ажиллуулж чадсангүй: %(err)s"
+
+msgid "[sessions] Shutdown summary interrupted; skipped."
+msgstr "[sessions] Хаах үеийн хураангуй тасалдсан; алгаслаа."
+
+msgid "[sessions] Shutdown summary failed: %(error)s"
+msgstr "[sessions] Хаах үеийн хураангуй амжилтгүй: %(error)s"
+
+msgid "Multiline mode: enter lines; submit with an empty line."
+msgstr "Олон мөрийн горим: мөрүүдээ оруул; хоосон мөрөөр илгээнэ."
+
+msgid "Enter lines; submit with an empty line, or type c to cancel."
+msgstr "Мөрүүдээ оруул; хоосон мөрөөр илгээнэ, цуцлах бол c гэж бич."
+
+msgid "Usage: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+msgstr "Хэрэглээ: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+
+msgid "Receipt review is unavailable for the current CLI Session."
+msgstr "Одоогийн CLI сессид баримтын хяналт боломжгүй."
+
+msgid "No currently accessible unverified receipts."
+msgstr "Одоогоор хандах боломжтой баталгаажаагүй баримт алга."
+
+msgid "role"
+msgstr "дүр"
+
+msgid "review"
+msgstr "хяналт"
+
+msgid "No indexed Main user messages available as evidence."
+msgstr "Нотолгоо болгож болох индекслэгдсэн хэрэглэгчийн үндсэн мессеж алга."
+
+msgid "Candidate evidence IDs (content intentionally hidden):"
+msgstr "Нотолгооны нэр дэвшигчийн ID (агуулгыг санаатайгаар нуусан):"
+
+msgid "Usage: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+msgstr "Хэрэглээ: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+
+msgid "Use :receipt evidence to list candidate Main user message IDs."
+msgstr "Хэрэглэгчийн үндсэн мессежийн нэр дэвшигч ID-г жагсаахын тулд :receipt evidence ашигла."
+
+msgid "Receipt review requires an interactive local operator (not Auto-pilot)."
+msgstr "Баримтын хяналтад харилцах горимтой дотоод оператор хэрэгтэй (автомат жолоодлого биш)."
+
+msgid "Invalid receipt review command arguments."
+msgstr "Баримтын хяналтын тушаалын аргумент буруу."
+
+msgid "Receipt review rejected: %(error)s"
+msgstr "Баримтын хяналтаас татгалзсан: %(error)s"
+
+msgid "already recorded"
+msgstr "аль хэдийн бүртгэсэн"
+
+msgid "recorded"
+msgstr "бүртгэлээ"
+
+msgid "Receipt review %(status)s: %(outcome)s (audit only; no Goal or state changes)"
+msgstr "Баримтын хяналт %(status)s: %(outcome)s (зөвхөн аудит; зорилго, төлөв өөрчлөгдөхгүй)"
+
+msgid ""
+"- Write the summary in the same language as the user messages; prefer the active UI locale (%(locale)s).\n"
+msgstr ""
+"- Хураангуйг хэрэглэгчийн мессежтэй ижил хэлээр бич; идэвхтэй UI хэлийг (%(locale)s) илүүд үз.\n"
+
+msgid ""
+"- Keep the summary concise, but state the user's main goal and success criteria; include key decisions, constraints, current status, completed work, and pending next steps. Preserve critical names, values, and identifiers, and do not invent or silently drop unresolved requirements.\n"
+msgstr ""
+"- Хураангуйг товч байлга, гэхдээ хэрэглэгчийн гол зорилго, амжилтын шалгуурыг тодорхой бич; гол шийдвэр, хязгаарлалт, одоогийн төлөв, дууссан ажил, үлдсэн дараагийн алхмуудыг оруул. Чухал нэр, утга, танигчийг хадгалж, шийдэгдээгүй шаардлагыг зохиож эсвэл чимээгүй орхиж болохгүй.\n"
+
+msgid ""
+"- Preserve the user's main goal, success criteria, and important facts from the previous summary.\n"
+msgstr ""
+"- Өмнөх хураангуй дахь хэрэглэгчийн гол зорилго, амжилтын шалгуур, чухал баримтыг хадгал.\n"
+
+msgid ""
+"- Merge in the new chunk, updating current status while preserving constraints, decisions, completed work, and pending next steps.\n"
+msgstr ""
+"- Шинэ хэсгийг нэгтгэж, хязгаарлалт, шийдвэр, дууссан ажил, үлдсэн дараагийн алхмуудыг хадгалсаар одоогийн төлөвийг шинэчил.\n"
+
+msgid "[shrink_llm] Summarizing chunk %(i)d..."
+msgstr "[shrink_llm] %(i)d-р хэсгийг хураангуйлж байна..."
+
+msgid "[INFO] structured compaction: {old_n} -> {new_n} messages (compressed {old_part_n} older messages into 1 projection; kept {tail_n} tail)"
+msgstr "[INFO] бүтэцлэгдсэн шахалт: {old_n} -> {new_n} мессеж (хуучин {old_part_n} мессежийг 1 тусгал болгон шахсан; төгсгөлийн {tail_n}-г үлдээсэн)"
+
+msgid "[WARN] history compression hit context length at the minimum chunk size; history was left unchanged."
+msgstr "[WARN] түүхийн шахалт хамгийн бага хэсгийн хэмжээнд ч контекстийн уртад хүрлээ; түүхийг өөрчлөөгүй."
+
+msgid "[WARN] history compression could not reduce the chunk budget; history was left unchanged."
+msgstr "[WARN] түүхийн шахалт хэсгийн төсвийг багасгаж чадсангүй; түүхийг өөрчлөөгүй."
+
+msgid "[WARN] history compression context length exceeded; retrying with chunk_tokens=%(chunk_tokens)s and max_messages=%(max_messages)d"
+msgstr "[WARN] түүхийн шахалтад контекстийн урт хэтэрлээ; chunk_tokens=%(chunk_tokens)s болон max_messages=%(max_messages)d-ээр дахин оролдож байна"
+
+msgid "[WARN] history compression failed due to an LLM error; history was left unchanged."
+msgstr "[WARN] LLM-ийн алдаанаас болж түүхийн шахалт амжилтгүй боллоо; түүхийг өөрчлөөгүй."
+
+msgid "[memory] auto-saved %(count)d note(s) from past conversations"
+msgstr "[memory] өмнөх ярианаас %(count)d тэмдэглэлийг автоматаар хадгаллаа"
+
+msgid "Update llmcapa?"
+msgstr "llmcapa-г шинэчлэх үү?"
+
+msgid "Install %(package)s now?"
+msgstr "%(package)s-ийг одоо суулгах уу?"
+
+msgid "Sandbox unavailable"
+msgstr "Sandbox боломжгүй"
+
+msgid "Invalid sandbox configuration: %(error)s"
+msgstr "Sandbox-ийн тохиргоо буруу: %(error)s"
+
+msgid "Install MXC Sandbox dependency?"
+msgstr "MXC Sandbox-ийн хамаарлыг суулгах уу?"
+
+msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
+msgstr "Тогтоосон хувилбарын MXC SDK-г (ойролцоогоор 105 MB) хэрэглэгчийн профайлдаа суулгах уу?"
+
+msgid "Sandbox dependency installation was declined; startup stopped."
+msgstr "Sandbox-ийн хамаарлыг суулгахаас татгалзсан; эхлүүлэлтийг зогсоолоо."
+
+msgid "Sandbox startup refused: %(error)s"
+msgstr "Sandbox-ийг эхлүүлэхээс татгалзлаа: %(error)s"
+
+msgid "Jobs"
+msgstr "Ажлууд"
+
+msgid "View and manage background Sub-Agent Jobs"
+msgstr "Арын туслах агентын ажлуудыг харах, удирдах"
+
+msgid "Maintenance"
+msgstr "Засвар үйлчилгээ"
+
+msgid "Artifact cleanup report"
+msgstr "Олдвор цэвэрлэгээний тайлан"
+
+msgid "Artifact cleanup"
+msgstr "Олдвор цэвэрлэгээ"
+
+msgid "Session storage is not enabled."
+msgstr "Сессийн хадгалалт идэвхжээгүй байна."
+
+msgid ""
+"Cleanup candidates: %(candidates)s\n"
+"Missing files: %(missing)s\n"
+"\n"
+"No files were deleted."
+msgstr ""
+"Цэвэрлэх нэр дэвшигч: %(candidates)s\n"
+"Дутуу файл: %(missing)s\n"
+"\n"
+"Ямар ч файл устгаагүй."
+
+msgid "Stop requested by user (GUI stop button)."
+msgstr "Хэрэглэгч зогсоохыг хүссэн (GUI-ийн зогсоох товч)."
+
+msgid "Background Job confirmation"
+msgstr "Арын ажлын баталгаажуулалт"
+
+msgid "Background Jobs"
+msgstr "Арын ажлууд"
+
+msgid "Job runtime is not available yet."
+msgstr "Ажлын ажиллах орчин хараахан бэлэн биш."
+
+msgid "Background Sub-Agent Jobs"
+msgstr "Арын туслах агентын ажлууд"
+
+msgid "Refresh"
+msgstr "Сэргээх"
+
+msgid "Details"
+msgstr "Дэлгэрэнгүй"
+
+msgid "Cancel selected"
+msgstr "Сонгосныг цуцлах"
+
+msgid "Close"
+msgstr "Хаах"
+
+msgid "Job details"
+msgstr "Ажлын дэлгэрэнгүй"
+
+msgid "[WARN] Exception occurred while loading long-term memory: %(err)s"
+msgstr "[WARN] Урт хугацааны санах ойг ачаалах үед онцгой тохиолдол гарлаа: %(err)s"
+
+msgid "The MXC SDK is missing; non-interactive Web startup will not install dependencies. Run `uagw --sandbox mxc` interactively after reviewing the dependency prompt."
+msgstr "MXC SDK алга; харилцахгүй Web эхлүүлэлт хамаарал суулгахгүй. Хамаарлын асуултыг хянасны дараа `uagw --sandbox mxc`-ийг харилцах горимоор ажиллуул."
+
+msgid "MXC SDK installation was declined; local Web startup stopped."
+msgstr "MXC SDK суулгахаас татгалзсан; дотоод Web эхлүүлэлтийг зогсоолоо."
+
+msgid "Web Sandbox initialization failed: %(err)s"
+msgstr "Web Sandbox-ийг эхлүүлж чадсангүй: %(err)s"
+
+msgid "MXC does not meet the configured Remote sandbox isolation minimum; refusing to start."
+msgstr "MXC нь тохируулсан алсын sandbox-ийн тусгаарлалтын доод шаардлагыг хангахгүй байна; эхлүүлэхээс татгалзаж байна."
+
+msgid "Sandbox was enabled for Web, but the MXC backend is not ready; refusing to start."
+msgstr "Web-д sandbox идэвхтэй боловч MXC арын систем бэлэн биш; эхлүүлэхээс татгалзаж байна."
+
+msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
+msgstr "Sandbox горим (анхдагч: auto; MXC байхгүй бол алсын хэрэгслүүд аюулгүйгээр алдаа өгнө)."

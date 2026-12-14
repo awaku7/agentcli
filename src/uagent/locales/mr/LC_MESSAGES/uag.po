@@ -5254,26 +5254,26 @@ msgstr ""
 
 #, python-format
 msgid "OTel: %(value)s"
-msgstr ""
+msgstr "OTel: %(value)s"
 
 #, python-format
 msgid "Delivery: %(value)s"
-msgstr ""
+msgstr "वितरण: %(value)s"
 
 #, python-format
 msgid "Last export attempt (UTC): %(value)s"
-msgstr ""
+msgstr "शेवटचा निर्यात प्रयत्न (UTC): %(value)s"
 
 #, python-format
 msgid "Last success (UTC): %(value)s"
-msgstr ""
+msgstr "शेवटचे यश (UTC): %(value)s"
 
 #, python-format
 msgid "Last failure (UTC): %(value)s"
-msgstr ""
+msgstr "शेवटचे अपयश (UTC): %(value)s"
 
 msgid "Local exporter observation; Admin receipt is not confirmed."
-msgstr ""
+msgstr "स्थानिक निर्यातकाचे निरीक्षण; Admin कडे पोहोचल्याची पुष्टी झालेली नाही."
 
 msgid "Show local OTel delivery status"
 msgstr "स्थानिक OTel वितरण स्थिती दाखवा"
@@ -6192,3 +6192,223 @@ msgstr "[WARN] envsec की OS कीरिंगमध्ये हलवत�
 
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] मार्करमधून जतन केले: %(note)s"
+
+msgid "[LOCAL] Status from %(sender)s: %(status)s"
+msgstr "[LOCAL] %(sender)s कडून स्थिती: %(status)s"
+
+msgid "[nostr] %(sender)s: %(text)s"
+msgstr "[nostr] %(sender)s: %(text)s"
+
+msgid "Returning to prompt..."
+msgstr "प्रॉम्प्टवर परत जात आहे..."
+
+msgid "Auto-pilot stopped by user."
+msgstr "वापरकर्त्याने ऑटो-पायलट थांबवला."
+
+msgid "Scheduled task interrupted; skipped."
+msgstr "नियोजित काम खंडित झाले; वगळले."
+
+msgid "Scheduled direct tool failed: %(err)s"
+msgstr "नियोजित साधनाची थेट अंमलबजावणी अयशस्वी: %(err)s"
+
+msgid "[sessions] Shutdown summary interrupted; skipped."
+msgstr "[sessions] बंद करतानाचा सारांश खंडित झाला; वगळला."
+
+msgid "[sessions] Shutdown summary failed: %(error)s"
+msgstr "[sessions] बंद करतानाचा सारांश अयशस्वी: %(error)s"
+
+msgid "Multiline mode: enter lines; submit with an empty line."
+msgstr "बहुओळी मोड: ओळी लिहा; रिकाम्या ओळीने पाठवा."
+
+msgid "Enter lines; submit with an empty line, or type c to cancel."
+msgstr "ओळी लिहा; रिकाम्या ओळीने पाठवा, किंवा रद्द करण्यासाठी c लिहा."
+
+msgid "Usage: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+msgstr "वापर: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+
+msgid "Receipt review is unavailable for the current CLI Session."
+msgstr "सध्याच्या CLI सत्रासाठी पावती पुनरावलोकन उपलब्ध नाही."
+
+msgid "No currently accessible unverified receipts."
+msgstr "सध्या प्रवेशयोग्य अपुष्ट पावत्या नाहीत."
+
+msgid "role"
+msgstr "भूमिका"
+
+msgid "review"
+msgstr "पुनरावलोकन"
+
+msgid "No indexed Main user messages available as evidence."
+msgstr "पुरावा म्हणून वापरता येतील असे अनुक्रमित मुख्य वापरकर्ता संदेश नाहीत."
+
+msgid "Candidate evidence IDs (content intentionally hidden):"
+msgstr "संभाव्य पुराव्यांचे ID (मजकूर जाणूनबुजून लपवला आहे):"
+
+msgid "Usage: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+msgstr "वापर: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+
+msgid "Use :receipt evidence to list candidate Main user message IDs."
+msgstr "मुख्य वापरकर्ता संदेशांचे संभाव्य ID दाखवण्यासाठी :receipt evidence वापरा."
+
+msgid "Receipt review requires an interactive local operator (not Auto-pilot)."
+msgstr "पावती पुनरावलोकनासाठी परस्परसंवादी स्थानिक ऑपरेटर आवश्यक आहे (ऑटो-पायलट नाही)."
+
+msgid "Invalid receipt review command arguments."
+msgstr "पावती पुनरावलोकन आदेशाचे आर्ग्युमेंट अवैध आहेत."
+
+msgid "Receipt review rejected: %(error)s"
+msgstr "पावती पुनरावलोकन नाकारले: %(error)s"
+
+msgid "already recorded"
+msgstr "आधीच नोंदवले"
+
+msgid "recorded"
+msgstr "नोंदवले"
+
+msgid "Receipt review %(status)s: %(outcome)s (audit only; no Goal or state changes)"
+msgstr "पावती पुनरावलोकन %(status)s: %(outcome)s (फक्त लेखापरीक्षण; उद्दिष्ट किंवा स्थितीत बदल नाही)"
+
+msgid ""
+"- Write the summary in the same language as the user messages; prefer the active UI locale (%(locale)s).\n"
+msgstr ""
+"- सारांश वापरकर्त्याच्या संदेशांच्याच भाषेत लिहा; सक्रिय UI भाषेला (%(locale)s) प्राधान्य द्या.\n"
+
+msgid ""
+"- Keep the summary concise, but state the user's main goal and success criteria; include key decisions, constraints, current status, completed work, and pending next steps. Preserve critical names, values, and identifiers, and do not invent or silently drop unresolved requirements.\n"
+msgstr ""
+"- सारांश संक्षिप्त ठेवा, पण वापरकर्त्याचे मुख्य उद्दिष्ट आणि यशाचे निकष नमूद करा; महत्त्वाचे निर्णय, मर्यादा, सध्याची स्थिती, पूर्ण झालेले काम आणि उरलेले पुढील टप्पे समाविष्ट करा. महत्त्वाची नावे, मूल्ये आणि ओळखकर्ते जपा, आणि न सुटलेल्या आवश्यकता रचू नका किंवा गुपचूप वगळू नका.\n"
+
+msgid ""
+"- Preserve the user's main goal, success criteria, and important facts from the previous summary.\n"
+msgstr ""
+"- आधीच्या सारांशातील वापरकर्त्याचे मुख्य उद्दिष्ट, यशाचे निकष आणि महत्त्वाची तथ्ये जपा.\n"
+
+msgid ""
+"- Merge in the new chunk, updating current status while preserving constraints, decisions, completed work, and pending next steps.\n"
+msgstr ""
+"- नवीन भाग एकत्र करा आणि मर्यादा, निर्णय, पूर्ण झालेले काम आणि उरलेले पुढील टप्पे जपत सध्याची स्थिती अद्ययावत करा.\n"
+
+msgid "[shrink_llm] Summarizing chunk %(i)d..."
+msgstr "[shrink_llm] भाग %(i)d चा सारांश तयार करत आहे..."
+
+msgid "[INFO] structured compaction: {old_n} -> {new_n} messages (compressed {old_part_n} older messages into 1 projection; kept {tail_n} tail)"
+msgstr "[INFO] संरचित संक्षेपण: {old_n} -> {new_n} संदेश ({old_part_n} जुने संदेश 1 प्रक्षेपणात संक्षेपित; शेवटचे {tail_n} ठेवले)"
+
+msgid "[WARN] history compression hit context length at the minimum chunk size; history was left unchanged."
+msgstr "[WARN] इतिहास संक्षेपण सर्वात लहान भाग आकारातही संदर्भ लांबीपर्यंत पोहोचले; इतिहास बदलला नाही."
+
+msgid "[WARN] history compression could not reduce the chunk budget; history was left unchanged."
+msgstr "[WARN] इतिहास संक्षेपणाला भाग अंदाजपत्रक कमी करता आले नाही; इतिहास बदलला नाही."
+
+msgid "[WARN] history compression context length exceeded; retrying with chunk_tokens=%(chunk_tokens)s and max_messages=%(max_messages)d"
+msgstr "[WARN] इतिहास संक्षेपणात संदर्भ लांबी ओलांडली; chunk_tokens=%(chunk_tokens)s आणि max_messages=%(max_messages)d सह पुन्हा प्रयत्न"
+
+msgid "[WARN] history compression failed due to an LLM error; history was left unchanged."
+msgstr "[WARN] LLM त्रुटीमुळे इतिहास संक्षेपण अयशस्वी; इतिहास बदलला नाही."
+
+msgid "[memory] auto-saved %(count)d note(s) from past conversations"
+msgstr "[memory] मागील संभाषणांमधून %(count)d टिपा आपोआप जतन केल्या"
+
+msgid "Update llmcapa?"
+msgstr "llmcapa अद्ययावत करायचे का?"
+
+msgid "Install %(package)s now?"
+msgstr "%(package)s आता स्थापित करायचे का?"
+
+msgid "Sandbox unavailable"
+msgstr "सँडबॉक्स उपलब्ध नाही"
+
+msgid "Invalid sandbox configuration: %(error)s"
+msgstr "अवैध सँडबॉक्स संरचना: %(error)s"
+
+msgid "Install MXC Sandbox dependency?"
+msgstr "MXC सँडबॉक्स अवलंबित्व स्थापित करायचे का?"
+
+msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
+msgstr "पिन केलेले MXC SDK (सुमारे 105 MB) तुमच्या वापरकर्ता प्रोफाइलमध्ये स्थापित करायचे का?"
+
+msgid "Sandbox dependency installation was declined; startup stopped."
+msgstr "सँडबॉक्स अवलंबित्वाची स्थापना नाकारली; सुरुवात थांबवली."
+
+msgid "Sandbox startup refused: %(error)s"
+msgstr "सँडबॉक्स सुरू करणे नाकारले: %(error)s"
+
+msgid "Jobs"
+msgstr "कामे"
+
+msgid "View and manage background Sub-Agent Jobs"
+msgstr "पार्श्वभूमीतील उप-एजंट कामे पाहा आणि व्यवस्थापित करा"
+
+msgid "Maintenance"
+msgstr "देखभाल"
+
+msgid "Artifact cleanup report"
+msgstr "आर्टिफॅक्ट स्वच्छता अहवाल"
+
+msgid "Artifact cleanup"
+msgstr "आर्टिफॅक्ट स्वच्छता"
+
+msgid "Session storage is not enabled."
+msgstr "सत्र साठवण सक्षम नाही."
+
+msgid ""
+"Cleanup candidates: %(candidates)s\n"
+"Missing files: %(missing)s\n"
+"\n"
+"No files were deleted."
+msgstr ""
+"स्वच्छतेचे उमेदवार: %(candidates)s\n"
+"गहाळ फाइली: %(missing)s\n"
+"\n"
+"कोणतीही फाइल हटवली नाही."
+
+msgid "Stop requested by user (GUI stop button)."
+msgstr "वापरकर्त्याने थांबवण्याची विनंती केली (GUI थांबवा बटण)."
+
+msgid "Background Job confirmation"
+msgstr "पार्श्वभूमी कामाची पुष्टी"
+
+msgid "Background Jobs"
+msgstr "पार्श्वभूमी कामे"
+
+msgid "Job runtime is not available yet."
+msgstr "कामांचे रनटाइम अद्याप उपलब्ध नाही."
+
+msgid "Background Sub-Agent Jobs"
+msgstr "पार्श्वभूमीतील उप-एजंट कामे"
+
+msgid "Refresh"
+msgstr "रिफ्रेश"
+
+msgid "Details"
+msgstr "तपशील"
+
+msgid "Cancel selected"
+msgstr "निवडलेले रद्द करा"
+
+msgid "Close"
+msgstr "बंद करा"
+
+msgid "Job details"
+msgstr "कामाचे तपशील"
+
+msgid "[WARN] Exception occurred while loading long-term memory: %(err)s"
+msgstr "[WARN] दीर्घकालीन स्मृती लोड करताना अपवाद घडला: %(err)s"
+
+msgid "The MXC SDK is missing; non-interactive Web startup will not install dependencies. Run `uagw --sandbox mxc` interactively after reviewing the dependency prompt."
+msgstr "MXC SDK नाही; बिगर-परस्परसंवादी वेब सुरुवात अवलंबित्वे स्थापित करत नाही. अवलंबित्वाचा प्रश्न पाहिल्यानंतर `uagw --sandbox mxc` परस्परसंवादी पद्धतीने चालवा."
+
+msgid "MXC SDK installation was declined; local Web startup stopped."
+msgstr "MXC SDK ची स्थापना नाकारली; स्थानिक वेब सुरुवात थांबवली."
+
+msgid "Web Sandbox initialization failed: %(err)s"
+msgstr "वेब सँडबॉक्स सुरू करणे अयशस्वी: %(err)s"
+
+msgid "MXC does not meet the configured Remote sandbox isolation minimum; refusing to start."
+msgstr "MXC संरचित केलेल्या दूरस्थ सँडबॉक्स विलगीकरणाची किमान अट पूर्ण करत नाही; सुरू करण्यास नकार."
+
+msgid "Sandbox was enabled for Web, but the MXC backend is not ready; refusing to start."
+msgstr "वेबसाठी सँडबॉक्स सक्षम आहे, पण MXC बॅकएंड तयार नाही; सुरू करण्यास नकार."
+
+msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
+msgstr "सँडबॉक्स मोड (डीफॉल्ट: auto; MXC शिवाय दूरस्थ साधने सुरक्षितपणे अयशस्वी होतात)."

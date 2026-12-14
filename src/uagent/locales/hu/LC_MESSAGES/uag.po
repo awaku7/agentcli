@@ -5357,26 +5357,26 @@ msgstr ""
 
 #, python-format
 msgid "OTel: %(value)s"
-msgstr ""
+msgstr "OTel: %(value)s"
 
 #, python-format
 msgid "Delivery: %(value)s"
-msgstr ""
+msgstr "Kézbesítés: %(value)s"
 
 #, python-format
 msgid "Last export attempt (UTC): %(value)s"
-msgstr ""
+msgstr "Utolsó exportálási kísérlet (UTC): %(value)s"
 
 #, python-format
 msgid "Last success (UTC): %(value)s"
-msgstr ""
+msgstr "Utolsó siker (UTC): %(value)s"
 
 #, python-format
 msgid "Last failure (UTC): %(value)s"
-msgstr ""
+msgstr "Utolsó hiba (UTC): %(value)s"
 
 msgid "Local exporter observation; Admin receipt is not confirmed."
-msgstr ""
+msgstr "A helyi exportáló megfigyelése; az Admin általi fogadás nincs megerősítve."
 
 msgid "Show local OTel delivery status"
 msgstr "A helyi OTel-kézbesítési állapot megjelenítése"
@@ -6295,3 +6295,223 @@ msgstr "[WARN] Nem sikerült áthelyezni az envsec-kulcsot az operációs rendsz
 
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] mentve jelölőből: %(note)s"
+
+msgid "[LOCAL] Status from %(sender)s: %(status)s"
+msgstr "[LOCAL] Állapot tőle: %(sender)s: %(status)s"
+
+msgid "[nostr] %(sender)s: %(text)s"
+msgstr "[nostr] %(sender)s: %(text)s"
+
+msgid "Returning to prompt..."
+msgstr "Visszatérés a parancssorhoz..."
+
+msgid "Auto-pilot stopped by user."
+msgstr "A felhasználó leállította a robotpilótát."
+
+msgid "Scheduled task interrupted; skipped."
+msgstr "Ütemezett feladat megszakítva; kihagyva."
+
+msgid "Scheduled direct tool failed: %(err)s"
+msgstr "Az ütemezett eszköz közvetlen futtatása sikertelen: %(err)s"
+
+msgid "[sessions] Shutdown summary interrupted; skipped."
+msgstr "[sessions] A kilépési összefoglaló megszakadt; kihagyva."
+
+msgid "[sessions] Shutdown summary failed: %(error)s"
+msgstr "[sessions] A kilépési összefoglaló sikertelen: %(error)s"
+
+msgid "Multiline mode: enter lines; submit with an empty line."
+msgstr "Többsoros mód: írd be a sorokat; üres sorral küldd el."
+
+msgid "Enter lines; submit with an empty line, or type c to cancel."
+msgstr "Írd be a sorokat; üres sorral küldd el, vagy írj c-t a megszakításhoz."
+
+msgid "Usage: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+msgstr "Használat: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+
+msgid "Receipt review is unavailable for the current CLI Session."
+msgstr "A nyugták áttekintése nem érhető el az aktuális CLI-munkamenetben."
+
+msgid "No currently accessible unverified receipts."
+msgstr "Jelenleg nincs elérhető, ellenőrizetlen nyugta."
+
+msgid "role"
+msgstr "szerep"
+
+msgid "review"
+msgstr "áttekintés"
+
+msgid "No indexed Main user messages available as evidence."
+msgstr "Nincs bizonyítékként használható, indexelt fő felhasználói üzenet."
+
+msgid "Candidate evidence IDs (content intentionally hidden):"
+msgstr "Bizonyítékjelöltek azonosítói (a tartalom szándékosan rejtve):"
+
+msgid "Usage: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+msgstr "Használat: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+
+msgid "Use :receipt evidence to list candidate Main user message IDs."
+msgstr "A :receipt evidence paranccsal listázhatod a fő felhasználói üzenetek jelölt azonosítóit."
+
+msgid "Receipt review requires an interactive local operator (not Auto-pilot)."
+msgstr "A nyugták áttekintéséhez interaktív helyi kezelő szükséges (nem a robotpilóta)."
+
+msgid "Invalid receipt review command arguments."
+msgstr "Érvénytelen argumentumok a nyugtaáttekintési parancshoz."
+
+msgid "Receipt review rejected: %(error)s"
+msgstr "A nyugta áttekintése elutasítva: %(error)s"
+
+msgid "already recorded"
+msgstr "már rögzítve"
+
+msgid "recorded"
+msgstr "rögzítve"
+
+msgid "Receipt review %(status)s: %(outcome)s (audit only; no Goal or state changes)"
+msgstr "Nyugtaáttekintés %(status)s: %(outcome)s (csak naplózás; a cél és az állapot nem változik)"
+
+msgid ""
+"- Write the summary in the same language as the user messages; prefer the active UI locale (%(locale)s).\n"
+msgstr ""
+"- Az összefoglalót a felhasználó üzeneteivel azonos nyelven írd; részesítsd előnyben az aktív felületi nyelvet (%(locale)s).\n"
+
+msgid ""
+"- Keep the summary concise, but state the user's main goal and success criteria; include key decisions, constraints, current status, completed work, and pending next steps. Preserve critical names, values, and identifiers, and do not invent or silently drop unresolved requirements.\n"
+msgstr ""
+"- Legyen tömör az összefoglaló, de nevezd meg a felhasználó fő célját és a sikerkritériumokat; szerepeljenek a fontos döntések, korlátok, az aktuális állapot, az elvégzett munka és a hátralévő következő lépések. Őrizd meg a fontos neveket, értékeket és azonosítókat, és ne találj ki, illetve ne hagyj ki szó nélkül megoldatlan követelményeket.\n"
+
+msgid ""
+"- Preserve the user's main goal, success criteria, and important facts from the previous summary.\n"
+msgstr ""
+"- Őrizd meg a felhasználó fő célját, a sikerkritériumokat és a fontos tényeket az előző összefoglalóból.\n"
+
+msgid ""
+"- Merge in the new chunk, updating current status while preserving constraints, decisions, completed work, and pending next steps.\n"
+msgstr ""
+"- Dolgozd be az új részt, frissítve az aktuális állapotot, miközben megőrzöd a korlátokat, döntéseket, az elvégzett munkát és a hátralévő lépéseket.\n"
+
+msgid "[shrink_llm] Summarizing chunk %(i)d..."
+msgstr "[shrink_llm] A(z) %(i)d. rész összefoglalása..."
+
+msgid "[INFO] structured compaction: {old_n} -> {new_n} messages (compressed {old_part_n} older messages into 1 projection; kept {tail_n} tail)"
+msgstr "[INFO] strukturált tömörítés: {old_n} -> {new_n} üzenet ({old_part_n} régebbi üzenet 1 vetületbe tömörítve; {tail_n} megtartva a végén)"
+
+msgid "[WARN] history compression hit context length at the minimum chunk size; history was left unchanged."
+msgstr "[WARN] az előzmények tömörítése a legkisebb részméretnél is elérte a kontextushosszt; az előzmények változatlanok."
+
+msgid "[WARN] history compression could not reduce the chunk budget; history was left unchanged."
+msgstr "[WARN] az előzmények tömörítése nem tudta csökkenteni a részkeretet; az előzmények változatlanok."
+
+msgid "[WARN] history compression context length exceeded; retrying with chunk_tokens=%(chunk_tokens)s and max_messages=%(max_messages)d"
+msgstr "[WARN] az előzmények tömörítésekor túllépve a kontextushossz; újrapróbálkozás ezzel: chunk_tokens=%(chunk_tokens)s és max_messages=%(max_messages)d"
+
+msgid "[WARN] history compression failed due to an LLM error; history was left unchanged."
+msgstr "[WARN] az előzmények tömörítése LLM-hiba miatt sikertelen; az előzmények változatlanok."
+
+msgid "[memory] auto-saved %(count)d note(s) from past conversations"
+msgstr "[memory] %(count)d jegyzet automatikusan mentve a korábbi beszélgetésekből"
+
+msgid "Update llmcapa?"
+msgstr "Frissíted az llmcapa csomagot?"
+
+msgid "Install %(package)s now?"
+msgstr "Telepíted most: %(package)s?"
+
+msgid "Sandbox unavailable"
+msgstr "A homokozó nem érhető el"
+
+msgid "Invalid sandbox configuration: %(error)s"
+msgstr "Érvénytelen homokozó-konfiguráció: %(error)s"
+
+msgid "Install MXC Sandbox dependency?"
+msgstr "Telepíted az MXC homokozó függőségét?"
+
+msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
+msgstr "Telepíted a rögzített MXC SDK-t (kb. 105 MB) a felhasználói profilodba?"
+
+msgid "Sandbox dependency installation was declined; startup stopped."
+msgstr "A homokozó függőségének telepítése elutasítva; az indítás leállt."
+
+msgid "Sandbox startup refused: %(error)s"
+msgstr "A homokozó indítása elutasítva: %(error)s"
+
+msgid "Jobs"
+msgstr "Feladatok"
+
+msgid "View and manage background Sub-Agent Jobs"
+msgstr "Háttérben futó alügynök-feladatok megtekintése és kezelése"
+
+msgid "Maintenance"
+msgstr "Karbantartás"
+
+msgid "Artifact cleanup report"
+msgstr "Összetevő-tisztítási jelentés"
+
+msgid "Artifact cleanup"
+msgstr "Összetevők tisztítása"
+
+msgid "Session storage is not enabled."
+msgstr "A munkamenet-tárolás nincs engedélyezve."
+
+msgid ""
+"Cleanup candidates: %(candidates)s\n"
+"Missing files: %(missing)s\n"
+"\n"
+"No files were deleted."
+msgstr ""
+"Tisztítási jelöltek: %(candidates)s\n"
+"Hiányzó fájlok: %(missing)s\n"
+"\n"
+"Egy fájl sem lett törölve."
+
+msgid "Stop requested by user (GUI stop button)."
+msgstr "A felhasználó leállítást kért (GUI leállítás gomb)."
+
+msgid "Background Job confirmation"
+msgstr "Háttérfeladat megerősítése"
+
+msgid "Background Jobs"
+msgstr "Háttérfeladatok"
+
+msgid "Job runtime is not available yet."
+msgstr "A feladatok futtatókörnyezete még nem érhető el."
+
+msgid "Background Sub-Agent Jobs"
+msgstr "Háttérben futó alügynök-feladatok"
+
+msgid "Refresh"
+msgstr "Frissítés"
+
+msgid "Details"
+msgstr "Részletek"
+
+msgid "Cancel selected"
+msgstr "Kijelöltek megszakítása"
+
+msgid "Close"
+msgstr "Bezárás"
+
+msgid "Job details"
+msgstr "Feladat részletei"
+
+msgid "[WARN] Exception occurred while loading long-term memory: %(err)s"
+msgstr "[WARN] Kivétel történt a hosszú távú memória betöltésekor: %(err)s"
+
+msgid "The MXC SDK is missing; non-interactive Web startup will not install dependencies. Run `uagw --sandbox mxc` interactively after reviewing the dependency prompt."
+msgstr "Hiányzik az MXC SDK; a nem interaktív webes indítás nem telepít függőségeket. A függőségi kérdés áttekintése után futtasd interaktívan: `uagw --sandbox mxc`."
+
+msgid "MXC SDK installation was declined; local Web startup stopped."
+msgstr "Az MXC SDK telepítése elutasítva; a helyi webes indítás leállt."
+
+msgid "Web Sandbox initialization failed: %(err)s"
+msgstr "A webes homokozó inicializálása sikertelen: %(err)s"
+
+msgid "MXC does not meet the configured Remote sandbox isolation minimum; refusing to start."
+msgstr "Az MXC nem felel meg a távoli homokozóhoz beállított minimális elkülönítésnek; az indítás elutasítva."
+
+msgid "Sandbox was enabled for Web, but the MXC backend is not ready; refusing to start."
+msgstr "A homokozó engedélyezve van a webhez, de az MXC háttérrendszer nem kész; az indítás elutasítva."
+
+msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
+msgstr "Homokozó mód (alapértelmezett: auto; MXC nélkül a távoli eszközök biztonságosan hibával leállnak)."

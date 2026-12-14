@@ -5097,26 +5097,26 @@ msgstr "vLLM 제공 모델 이름(/v1/models에서 노출된 모델과 일치해
 
 #, python-format
 msgid "OTel: %(value)s"
-msgstr ""
+msgstr "OTel: %(value)s"
 
 #, python-format
 msgid "Delivery: %(value)s"
-msgstr ""
+msgstr "전송: %(value)s"
 
 #, python-format
 msgid "Last export attempt (UTC): %(value)s"
-msgstr ""
+msgstr "마지막 내보내기 시도 (UTC): %(value)s"
 
 #, python-format
 msgid "Last success (UTC): %(value)s"
-msgstr ""
+msgstr "마지막 성공 (UTC): %(value)s"
 
 #, python-format
 msgid "Last failure (UTC): %(value)s"
-msgstr ""
+msgstr "마지막 실패 (UTC): %(value)s"
 
 msgid "Local exporter observation; Admin receipt is not confirmed."
-msgstr ""
+msgstr "로컬 내보내기 측의 관측입니다. Admin의 수신은 확인되지 않았습니다."
 
 msgid "Show local OTel delivery status"
 msgstr "로컬 OTel 전송 상태 표시"
@@ -6035,3 +6035,223 @@ msgstr "[WARN] envsec 키를 OS 키링으로 옮기지 못했습니다: %(err)s"
 
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] 마커에서 저장했습니다: %(note)s"
+
+msgid "[LOCAL] Status from %(sender)s: %(status)s"
+msgstr "[LOCAL] %(sender)s의 상태: %(status)s"
+
+msgid "[nostr] %(sender)s: %(text)s"
+msgstr "[nostr] %(sender)s: %(text)s"
+
+msgid "Returning to prompt..."
+msgstr "프롬프트로 돌아갑니다..."
+
+msgid "Auto-pilot stopped by user."
+msgstr "사용자가 자동 조종을 중지했습니다."
+
+msgid "Scheduled task interrupted; skipped."
+msgstr "예약 작업이 중단되어 건너뛰었습니다."
+
+msgid "Scheduled direct tool failed: %(err)s"
+msgstr "예약된 도구 직접 실행에 실패했습니다: %(err)s"
+
+msgid "[sessions] Shutdown summary interrupted; skipped."
+msgstr "[sessions] 종료 시 요약이 중단되어 건너뛰었습니다."
+
+msgid "[sessions] Shutdown summary failed: %(error)s"
+msgstr "[sessions] 종료 시 요약에 실패했습니다: %(error)s"
+
+msgid "Multiline mode: enter lines; submit with an empty line."
+msgstr "여러 줄 모드: 줄을 입력하고 빈 줄로 제출합니다."
+
+msgid "Enter lines; submit with an empty line, or type c to cancel."
+msgstr "줄을 입력하고 빈 줄로 제출하거나, c를 입력해 취소합니다."
+
+msgid "Usage: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+msgstr "사용법: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+
+msgid "Receipt review is unavailable for the current CLI Session."
+msgstr "현재 CLI 세션에서는 수신 확인 검토를 사용할 수 없습니다."
+
+msgid "No currently accessible unverified receipts."
+msgstr "현재 접근할 수 있는 미확인 수신 확인이 없습니다."
+
+msgid "role"
+msgstr "역할"
+
+msgid "review"
+msgstr "검토"
+
+msgid "No indexed Main user messages available as evidence."
+msgstr "근거로 쓸 수 있는 색인된 메인 사용자 메시지가 없습니다."
+
+msgid "Candidate evidence IDs (content intentionally hidden):"
+msgstr "근거 후보 ID (내용은 의도적으로 숨김):"
+
+msgid "Usage: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+msgstr "사용법: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+
+msgid "Use :receipt evidence to list candidate Main user message IDs."
+msgstr ":receipt evidence로 메인 사용자 메시지 ID 후보를 나열하십시오."
+
+msgid "Receipt review requires an interactive local operator (not Auto-pilot)."
+msgstr "수신 확인 검토에는 대화형 로컬 운영자가 필요합니다 (자동 조종 불가)."
+
+msgid "Invalid receipt review command arguments."
+msgstr "수신 확인 검토 명령의 인수가 잘못되었습니다."
+
+msgid "Receipt review rejected: %(error)s"
+msgstr "수신 확인 검토가 거부되었습니다: %(error)s"
+
+msgid "already recorded"
+msgstr "이미 기록됨"
+
+msgid "recorded"
+msgstr "기록됨"
+
+msgid "Receipt review %(status)s: %(outcome)s (audit only; no Goal or state changes)"
+msgstr "수신 확인 검토 %(status)s: %(outcome)s (감사 기록 전용, 목표나 상태는 변경되지 않음)"
+
+msgid ""
+"- Write the summary in the same language as the user messages; prefer the active UI locale (%(locale)s).\n"
+msgstr ""
+"- 요약은 사용자 메시지와 같은 언어로 작성하고, 현재 UI 언어(%(locale)s)를 우선하십시오.\n"
+
+msgid ""
+"- Keep the summary concise, but state the user's main goal and success criteria; include key decisions, constraints, current status, completed work, and pending next steps. Preserve critical names, values, and identifiers, and do not invent or silently drop unresolved requirements.\n"
+msgstr ""
+"- 요약은 간결하게 하되 사용자의 주요 목표와 성공 기준을 명시하고, 주요 결정, 제약, 현재 상태, 완료한 작업, 남은 다음 단계를 포함하십시오. 중요한 이름, 값, 식별자는 유지하고, 해결되지 않은 요구 사항을 지어내거나 말없이 빠뜨리지 마십시오.\n"
+
+msgid ""
+"- Preserve the user's main goal, success criteria, and important facts from the previous summary.\n"
+msgstr ""
+"- 이전 요약에 있는 사용자의 주요 목표, 성공 기준, 중요한 사실을 유지하십시오.\n"
+
+msgid ""
+"- Merge in the new chunk, updating current status while preserving constraints, decisions, completed work, and pending next steps.\n"
+msgstr ""
+"- 새 부분을 합치고, 제약, 결정, 완료한 작업, 남은 다음 단계를 유지하면서 현재 상태를 갱신하십시오.\n"
+
+msgid "[shrink_llm] Summarizing chunk %(i)d..."
+msgstr "[shrink_llm] %(i)d번째 부분을 요약하는 중..."
+
+msgid "[INFO] structured compaction: {old_n} -> {new_n} messages (compressed {old_part_n} older messages into 1 projection; kept {tail_n} tail)"
+msgstr "[INFO] 구조화 압축: {old_n} -> {new_n}개 메시지 (이전 {old_part_n}개를 1개의 투영으로 압축, 끝의 {tail_n}개 유지)"
+
+msgid "[WARN] history compression hit context length at the minimum chunk size; history was left unchanged."
+msgstr "[WARN] 최소 분할 크기에서도 기록 압축이 컨텍스트 길이에 도달했습니다. 기록은 변경하지 않았습니다."
+
+msgid "[WARN] history compression could not reduce the chunk budget; history was left unchanged."
+msgstr "[WARN] 기록 압축에서 분할 예산을 줄일 수 없었습니다. 기록은 변경하지 않았습니다."
+
+msgid "[WARN] history compression context length exceeded; retrying with chunk_tokens=%(chunk_tokens)s and max_messages=%(max_messages)d"
+msgstr "[WARN] 기록 압축이 컨텍스트 길이를 초과했습니다. chunk_tokens=%(chunk_tokens)s, max_messages=%(max_messages)d로 다시 시도합니다"
+
+msgid "[WARN] history compression failed due to an LLM error; history was left unchanged."
+msgstr "[WARN] LLM 오류로 기록 압축에 실패했습니다. 기록은 변경하지 않았습니다."
+
+msgid "[memory] auto-saved %(count)d note(s) from past conversations"
+msgstr "[memory] 지난 대화에서 메모 %(count)d개를 자동 저장했습니다"
+
+msgid "Update llmcapa?"
+msgstr "llmcapa를 업데이트할까요?"
+
+msgid "Install %(package)s now?"
+msgstr "지금 %(package)s을(를) 설치할까요?"
+
+msgid "Sandbox unavailable"
+msgstr "샌드박스를 사용할 수 없음"
+
+msgid "Invalid sandbox configuration: %(error)s"
+msgstr "샌드박스 구성이 잘못되었습니다: %(error)s"
+
+msgid "Install MXC Sandbox dependency?"
+msgstr "MXC 샌드박스 종속성을 설치할까요?"
+
+msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
+msgstr "고정 버전의 MXC SDK(약 105 MB)를 사용자 프로필에 설치할까요?"
+
+msgid "Sandbox dependency installation was declined; startup stopped."
+msgstr "샌드박스 종속성 설치가 거부되어 시작을 중단했습니다."
+
+msgid "Sandbox startup refused: %(error)s"
+msgstr "샌드박스 시작이 거부되었습니다: %(error)s"
+
+msgid "Jobs"
+msgstr "작업"
+
+msgid "View and manage background Sub-Agent Jobs"
+msgstr "백그라운드 하위 에이전트 작업 보기 및 관리"
+
+msgid "Maintenance"
+msgstr "유지 관리"
+
+msgid "Artifact cleanup report"
+msgstr "산출물 정리 보고서"
+
+msgid "Artifact cleanup"
+msgstr "산출물 정리"
+
+msgid "Session storage is not enabled."
+msgstr "세션 저장소가 활성화되어 있지 않습니다."
+
+msgid ""
+"Cleanup candidates: %(candidates)s\n"
+"Missing files: %(missing)s\n"
+"\n"
+"No files were deleted."
+msgstr ""
+"정리 후보: %(candidates)s\n"
+"없는 파일: %(missing)s\n"
+"\n"
+"삭제한 파일이 없습니다."
+
+msgid "Stop requested by user (GUI stop button)."
+msgstr "사용자가 중지를 요청했습니다 (GUI 중지 버튼)."
+
+msgid "Background Job confirmation"
+msgstr "백그라운드 작업 확인"
+
+msgid "Background Jobs"
+msgstr "백그라운드 작업"
+
+msgid "Job runtime is not available yet."
+msgstr "작업 런타임을 아직 사용할 수 없습니다."
+
+msgid "Background Sub-Agent Jobs"
+msgstr "백그라운드 하위 에이전트 작업"
+
+msgid "Refresh"
+msgstr "새로 고침"
+
+msgid "Details"
+msgstr "세부 정보"
+
+msgid "Cancel selected"
+msgstr "선택 항목 취소"
+
+msgid "Close"
+msgstr "닫기"
+
+msgid "Job details"
+msgstr "작업 세부 정보"
+
+msgid "[WARN] Exception occurred while loading long-term memory: %(err)s"
+msgstr "[WARN] 장기 메모리를 불러오는 중 예외가 발생했습니다: %(err)s"
+
+msgid "The MXC SDK is missing; non-interactive Web startup will not install dependencies. Run `uagw --sandbox mxc` interactively after reviewing the dependency prompt."
+msgstr "MXC SDK가 없습니다. 비대화형 Web 시작에서는 종속성을 설치하지 않습니다. 종속성 안내를 확인한 뒤 `uagw --sandbox mxc`를 대화형으로 실행하십시오."
+
+msgid "MXC SDK installation was declined; local Web startup stopped."
+msgstr "MXC SDK 설치가 거부되어 로컬 Web 시작을 중단했습니다."
+
+msgid "Web Sandbox initialization failed: %(err)s"
+msgstr "Web 샌드박스 초기화에 실패했습니다: %(err)s"
+
+msgid "MXC does not meet the configured Remote sandbox isolation minimum; refusing to start."
+msgstr "MXC가 구성된 원격 샌드박스 격리 최소 요건을 충족하지 않아 시작을 거부합니다."
+
+msgid "Sandbox was enabled for Web, but the MXC backend is not ready; refusing to start."
+msgstr "Web에 샌드박스가 활성화되었지만 MXC 백엔드가 준비되지 않아 시작을 거부합니다."
+
+msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
+msgstr "샌드박스 모드 (기본값: auto, MXC가 없으면 원격 도구는 안전하게 실패함)."

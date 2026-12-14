@@ -5363,26 +5363,26 @@ msgstr ""
 
 #, python-format
 msgid "OTel: %(value)s"
-msgstr ""
+msgstr "OTel: %(value)s"
 
 #, python-format
 msgid "Delivery: %(value)s"
-msgstr ""
+msgstr "Livrare: %(value)s"
 
 #, python-format
 msgid "Last export attempt (UTC): %(value)s"
-msgstr ""
+msgstr "Ultima încercare de export (UTC): %(value)s"
 
 #, python-format
 msgid "Last success (UTC): %(value)s"
-msgstr ""
+msgstr "Ultimul succes (UTC): %(value)s"
 
 #, python-format
 msgid "Last failure (UTC): %(value)s"
-msgstr ""
+msgstr "Ultimul eșec (UTC): %(value)s"
 
 msgid "Local exporter observation; Admin receipt is not confirmed."
-msgstr ""
+msgstr "Observație a exportatorului local; primirea în Admin nu este confirmată."
 
 msgid "Show local OTel delivery status"
 msgstr "Afișează starea locală de livrare OTel"
@@ -6301,3 +6301,223 @@ msgstr "[WARN] Mutarea cheii envsec în inelul de chei al sistemului a eșuat: %
 
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] salvat din marcaj: %(note)s"
+
+msgid "[LOCAL] Status from %(sender)s: %(status)s"
+msgstr "[LOCAL] Stare de la %(sender)s: %(status)s"
+
+msgid "[nostr] %(sender)s: %(text)s"
+msgstr "[nostr] %(sender)s: %(text)s"
+
+msgid "Returning to prompt..."
+msgstr "Revenire la prompt..."
+
+msgid "Auto-pilot stopped by user."
+msgstr "Pilotul automat a fost oprit de utilizator."
+
+msgid "Scheduled task interrupted; skipped."
+msgstr "Sarcina programată a fost întreruptă; omisă."
+
+msgid "Scheduled direct tool failed: %(err)s"
+msgstr "Execuția directă a instrumentului programat a eșuat: %(err)s"
+
+msgid "[sessions] Shutdown summary interrupted; skipped."
+msgstr "[sessions] Rezumatul de închidere a fost întrerupt; omis."
+
+msgid "[sessions] Shutdown summary failed: %(error)s"
+msgstr "[sessions] Rezumatul de închidere a eșuat: %(error)s"
+
+msgid "Multiline mode: enter lines; submit with an empty line."
+msgstr "Mod multilinie: introdu rânduri; trimite cu un rând gol."
+
+msgid "Enter lines; submit with an empty line, or type c to cancel."
+msgstr "Introdu rânduri; trimite cu un rând gol sau tastează c pentru a anula."
+
+msgid "Usage: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+msgstr "Utilizare: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+
+msgid "Receipt review is unavailable for the current CLI Session."
+msgstr "Revizuirea confirmărilor nu este disponibilă pentru sesiunea CLI curentă."
+
+msgid "No currently accessible unverified receipts."
+msgstr "Nu există confirmări neverificate accesibile în prezent."
+
+msgid "role"
+msgstr "rol"
+
+msgid "review"
+msgstr "revizuire"
+
+msgid "No indexed Main user messages available as evidence."
+msgstr "Nu există mesaje principale ale utilizatorului indexate, disponibile ca dovadă."
+
+msgid "Candidate evidence IDs (content intentionally hidden):"
+msgstr "ID-uri de dovezi candidate (conținut ascuns intenționat):"
+
+msgid "Usage: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+msgstr "Utilizare: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+
+msgid "Use :receipt evidence to list candidate Main user message IDs."
+msgstr "Folosește :receipt evidence pentru a lista ID-urile candidate ale mesajelor principale ale utilizatorului."
+
+msgid "Receipt review requires an interactive local operator (not Auto-pilot)."
+msgstr "Revizuirea confirmărilor necesită un operator local interactiv (nu pilotul automat)."
+
+msgid "Invalid receipt review command arguments."
+msgstr "Argumente nevalide pentru comanda de revizuire a confirmărilor."
+
+msgid "Receipt review rejected: %(error)s"
+msgstr "Revizuirea confirmării a fost respinsă: %(error)s"
+
+msgid "already recorded"
+msgstr "deja înregistrat"
+
+msgid "recorded"
+msgstr "înregistrat"
+
+msgid "Receipt review %(status)s: %(outcome)s (audit only; no Goal or state changes)"
+msgstr "Revizuirea confirmării %(status)s: %(outcome)s (doar audit; fără modificări ale obiectivului sau stării)"
+
+msgid ""
+"- Write the summary in the same language as the user messages; prefer the active UI locale (%(locale)s).\n"
+msgstr ""
+"- Scrie rezumatul în aceeași limbă ca mesajele utilizatorului; preferă limba activă a interfeței (%(locale)s).\n"
+
+msgid ""
+"- Keep the summary concise, but state the user's main goal and success criteria; include key decisions, constraints, current status, completed work, and pending next steps. Preserve critical names, values, and identifiers, and do not invent or silently drop unresolved requirements.\n"
+msgstr ""
+"- Păstrează rezumatul concis, dar menționează obiectivul principal și criteriile de succes ale utilizatorului; include deciziile cheie, constrângerile, starea curentă, munca finalizată și pașii următori rămași. Păstrează numele, valorile și identificatorii importanți și nu inventa și nu omite în tăcere cerințe nerezolvate.\n"
+
+msgid ""
+"- Preserve the user's main goal, success criteria, and important facts from the previous summary.\n"
+msgstr ""
+"- Păstrează obiectivul principal, criteriile de succes și faptele importante ale utilizatorului din rezumatul anterior.\n"
+
+msgid ""
+"- Merge in the new chunk, updating current status while preserving constraints, decisions, completed work, and pending next steps.\n"
+msgstr ""
+"- Integrează noua parte, actualizând starea curentă și păstrând constrângerile, deciziile, munca finalizată și pașii următori rămași.\n"
+
+msgid "[shrink_llm] Summarizing chunk %(i)d..."
+msgstr "[shrink_llm] Se rezumă partea %(i)d..."
+
+msgid "[INFO] structured compaction: {old_n} -> {new_n} messages (compressed {old_part_n} older messages into 1 projection; kept {tail_n} tail)"
+msgstr "[INFO] compactare structurată: {old_n} -> {new_n} mesaje ({old_part_n} mesaje mai vechi comprimate într-o proiecție; {tail_n} păstrate la final)"
+
+msgid "[WARN] history compression hit context length at the minimum chunk size; history was left unchanged."
+msgstr "[WARN] comprimarea istoricului a atins lungimea contextului chiar și la dimensiunea minimă a părții; istoricul a rămas neschimbat."
+
+msgid "[WARN] history compression could not reduce the chunk budget; history was left unchanged."
+msgstr "[WARN] comprimarea istoricului nu a putut reduce bugetul părților; istoricul a rămas neschimbat."
+
+msgid "[WARN] history compression context length exceeded; retrying with chunk_tokens=%(chunk_tokens)s and max_messages=%(max_messages)d"
+msgstr "[WARN] lungimea contextului a fost depășită la comprimarea istoricului; se reîncearcă cu chunk_tokens=%(chunk_tokens)s și max_messages=%(max_messages)d"
+
+msgid "[WARN] history compression failed due to an LLM error; history was left unchanged."
+msgstr "[WARN] comprimarea istoricului a eșuat din cauza unei erori LLM; istoricul a rămas neschimbat."
+
+msgid "[memory] auto-saved %(count)d note(s) from past conversations"
+msgstr "[memory] s-au salvat automat %(count)d notițe din conversațiile anterioare"
+
+msgid "Update llmcapa?"
+msgstr "Actualizezi llmcapa?"
+
+msgid "Install %(package)s now?"
+msgstr "Instalezi acum %(package)s?"
+
+msgid "Sandbox unavailable"
+msgstr "Sandbox indisponibil"
+
+msgid "Invalid sandbox configuration: %(error)s"
+msgstr "Configurație sandbox nevalidă: %(error)s"
+
+msgid "Install MXC Sandbox dependency?"
+msgstr "Instalezi dependența sandbox-ului MXC?"
+
+msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
+msgstr "Instalezi SDK-ul MXC fixat (aproximativ 105 MB) în profilul tău de utilizator?"
+
+msgid "Sandbox dependency installation was declined; startup stopped."
+msgstr "Instalarea dependenței sandbox-ului a fost refuzată; pornirea a fost oprită."
+
+msgid "Sandbox startup refused: %(error)s"
+msgstr "Pornirea sandbox-ului a fost refuzată: %(error)s"
+
+msgid "Jobs"
+msgstr "Joburi"
+
+msgid "View and manage background Sub-Agent Jobs"
+msgstr "Vizualizează și gestionează joburile subagenților în fundal"
+
+msgid "Maintenance"
+msgstr "Întreținere"
+
+msgid "Artifact cleanup report"
+msgstr "Raport de curățare a artefactelor"
+
+msgid "Artifact cleanup"
+msgstr "Curățarea artefactelor"
+
+msgid "Session storage is not enabled."
+msgstr "Stocarea sesiunilor nu este activată."
+
+msgid ""
+"Cleanup candidates: %(candidates)s\n"
+"Missing files: %(missing)s\n"
+"\n"
+"No files were deleted."
+msgstr ""
+"Candidați la curățare: %(candidates)s\n"
+"Fișiere lipsă: %(missing)s\n"
+"\n"
+"Nu a fost șters niciun fișier."
+
+msgid "Stop requested by user (GUI stop button)."
+msgstr "Utilizatorul a cerut oprirea (butonul de oprire din GUI)."
+
+msgid "Background Job confirmation"
+msgstr "Confirmare job în fundal"
+
+msgid "Background Jobs"
+msgstr "Joburi în fundal"
+
+msgid "Job runtime is not available yet."
+msgstr "Mediul de rulare al joburilor nu este încă disponibil."
+
+msgid "Background Sub-Agent Jobs"
+msgstr "Joburi ale subagenților în fundal"
+
+msgid "Refresh"
+msgstr "Reîmprospătare"
+
+msgid "Details"
+msgstr "Detalii"
+
+msgid "Cancel selected"
+msgstr "Anulează selecția"
+
+msgid "Close"
+msgstr "Închide"
+
+msgid "Job details"
+msgstr "Detaliile jobului"
+
+msgid "[WARN] Exception occurred while loading long-term memory: %(err)s"
+msgstr "[WARN] A apărut o excepție la încărcarea memoriei pe termen lung: %(err)s"
+
+msgid "The MXC SDK is missing; non-interactive Web startup will not install dependencies. Run `uagw --sandbox mxc` interactively after reviewing the dependency prompt."
+msgstr "SDK-ul MXC lipsește; o pornire Web neinteractivă nu instalează dependențe. Rulează `uagw --sandbox mxc` interactiv după ce examinezi solicitarea privind dependențele."
+
+msgid "MXC SDK installation was declined; local Web startup stopped."
+msgstr "Instalarea SDK-ului MXC a fost refuzată; pornirea Web locală a fost oprită."
+
+msgid "Web Sandbox initialization failed: %(err)s"
+msgstr "Inițializarea sandbox-ului Web a eșuat: %(err)s"
+
+msgid "MXC does not meet the configured Remote sandbox isolation minimum; refusing to start."
+msgstr "MXC nu îndeplinește izolarea minimă configurată pentru sandbox-ul la distanță; pornirea este refuzată."
+
+msgid "Sandbox was enabled for Web, but the MXC backend is not ready; refusing to start."
+msgstr "Sandbox-ul este activat pentru Web, dar backendul MXC nu este pregătit; pornirea este refuzată."
+
+msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
+msgstr "Modul sandbox (implicit: auto; fără MXC, instrumentele la distanță eșuează în siguranță)."

@@ -5017,26 +5017,26 @@ msgstr ""
 
 #, python-format
 msgid "OTel: %(value)s"
-msgstr ""
+msgstr "OTel: %(value)s"
 
 #, python-format
 msgid "Delivery: %(value)s"
-msgstr ""
+msgstr "Pengiriman: %(value)s"
 
 #, python-format
 msgid "Last export attempt (UTC): %(value)s"
-msgstr ""
+msgstr "Upaya ekspor terakhir (UTC): %(value)s"
 
 #, python-format
 msgid "Last success (UTC): %(value)s"
-msgstr ""
+msgstr "Keberhasilan terakhir (UTC): %(value)s"
 
 #, python-format
 msgid "Last failure (UTC): %(value)s"
-msgstr ""
+msgstr "Kegagalan terakhir (UTC): %(value)s"
 
 msgid "Local exporter observation; Admin receipt is not confirmed."
-msgstr ""
+msgstr "Pengamatan eksportir lokal; penerimaan oleh Admin belum disahkan."
 
 msgid "Show local OTel delivery status"
 msgstr "Paparkan status pengiriman OTel lokal"
@@ -5955,3 +5955,223 @@ msgstr "[WARN] Gagal memindahkan kunci envsec ke keyring sistem operasi: %(err)s
 
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] disimpan dari penanda: %(note)s"
+
+msgid "[LOCAL] Status from %(sender)s: %(status)s"
+msgstr "[LOCAL] Status dari %(sender)s: %(status)s"
+
+msgid "[nostr] %(sender)s: %(text)s"
+msgstr "[nostr] %(sender)s: %(text)s"
+
+msgid "Returning to prompt..."
+msgstr "Kembali ke prompt..."
+
+msgid "Auto-pilot stopped by user."
+msgstr "Autopilot dihentikan oleh pengguna."
+
+msgid "Scheduled task interrupted; skipped."
+msgstr "Tugas terjadwal terhenti; dilewati."
+
+msgid "Scheduled direct tool failed: %(err)s"
+msgstr "Eksekusi langsung alat terjadwal gagal: %(err)s"
+
+msgid "[sessions] Shutdown summary interrupted; skipped."
+msgstr "[sessions] Ringkasan saat keluar terhenti; dilewati."
+
+msgid "[sessions] Shutdown summary failed: %(error)s"
+msgstr "[sessions] Ringkasan saat keluar gagal: %(error)s"
+
+msgid "Multiline mode: enter lines; submit with an empty line."
+msgstr "Mode multibaris: ketik baris; kirim dengan baris kosong."
+
+msgid "Enter lines; submit with an empty line, or type c to cancel."
+msgstr "Ketik baris; kirim dengan baris kosong, atau ketik c untuk membatalkan."
+
+msgid "Usage: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+msgstr "Penggunaan: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+
+msgid "Receipt review is unavailable for the current CLI Session."
+msgstr "Peninjauan tanda terima tidak tersedia untuk sesi CLI saat ini."
+
+msgid "No currently accessible unverified receipts."
+msgstr "Saat ini tidak ada tanda terima belum disahkan yang dapat diakses."
+
+msgid "role"
+msgstr "peran"
+
+msgid "review"
+msgstr "tinjauan"
+
+msgid "No indexed Main user messages available as evidence."
+msgstr "Tidak ada pesan utama pengguna yang terindeks untuk dijadikan bukti."
+
+msgid "Candidate evidence IDs (content intentionally hidden):"
+msgstr "ID kandidat bukti (isi sengaja disembunyikan):"
+
+msgid "Usage: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+msgstr "Penggunaan: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+
+msgid "Use :receipt evidence to list candidate Main user message IDs."
+msgstr "Gunakan :receipt evidence untuk memaparkan ID kandidat pesan utama pengguna."
+
+msgid "Receipt review requires an interactive local operator (not Auto-pilot)."
+msgstr "Peninjauan tanda terima memerlukan operator lokal interaktif (bukan autopilot)."
+
+msgid "Invalid receipt review command arguments."
+msgstr "Argumen perintah peninjauan tanda terima tidak sah."
+
+msgid "Receipt review rejected: %(error)s"
+msgstr "Peninjauan tanda terima ditolak: %(error)s"
+
+msgid "already recorded"
+msgstr "sudah direkodkan"
+
+msgid "recorded"
+msgstr "direkodkan"
+
+msgid "Receipt review %(status)s: %(outcome)s (audit only; no Goal or state changes)"
+msgstr "Peninjauan tanda terima %(status)s: %(outcome)s (hanya audit; tanpa perubahan tujuan atau status)"
+
+msgid ""
+"- Write the summary in the same language as the user messages; prefer the active UI locale (%(locale)s).\n"
+msgstr ""
+"- Tulis ringkasan dalam bahasa yang sama dengan pesan pengguna; utamakan bahasa UI yang aktif (%(locale)s).\n"
+
+msgid ""
+"- Keep the summary concise, but state the user's main goal and success criteria; include key decisions, constraints, current status, completed work, and pending next steps. Preserve critical names, values, and identifiers, and do not invent or silently drop unresolved requirements.\n"
+msgstr ""
+"- Jaga ringkasan tetap singkat, tetapi sebutkan tujuan utama dan kriteria keberhasilan pengguna; sertakan keputusan penting, batasan, status saat ini, pekerjaan yang selesai, dan langkah berikutnya yang tertunda. Pertahankan nama, nilai, dan pengenal penting, dan jangan mengarang atau diam-diam mengetepikan persyaratan yang belum terselesaikan.\n"
+
+msgid ""
+"- Preserve the user's main goal, success criteria, and important facts from the previous summary.\n"
+msgstr ""
+"- Pertahankan tujuan utama, kriteria keberhasilan, dan fakta penting pengguna dari ringkasan sebelumnya.\n"
+
+msgid ""
+"- Merge in the new chunk, updating current status while preserving constraints, decisions, completed work, and pending next steps.\n"
+msgstr ""
+"- Gabungkan bagian baru, perbarui status saat ini sambil mempertahankan batasan, keputusan, pekerjaan yang selesai, dan langkah berikutnya yang tertunda.\n"
+
+msgid "[shrink_llm] Summarizing chunk %(i)d..."
+msgstr "[shrink_llm] Meringkas bagian %(i)d..."
+
+msgid "[INFO] structured compaction: {old_n} -> {new_n} messages (compressed {old_part_n} older messages into 1 projection; kept {tail_n} tail)"
+msgstr "[INFO] pemadatan terstruktur: {old_n} -> {new_n} pesan ({old_part_n} pesan lama dipadatkan menjadi 1 proyeksi; {tail_n} di akhir dipertahankan)"
+
+msgid "[WARN] history compression hit context length at the minimum chunk size; history was left unchanged."
+msgstr "[WARN] pemadatan riwayat mencapai panjang konteks bahkan pada ukuran potongan terkecil; riwayat tidak diubah."
+
+msgid "[WARN] history compression could not reduce the chunk budget; history was left unchanged."
+msgstr "[WARN] pemadatan riwayat tidak dapat mengurangi anggaran potongan; riwayat tidak diubah."
+
+msgid "[WARN] history compression context length exceeded; retrying with chunk_tokens=%(chunk_tokens)s and max_messages=%(max_messages)d"
+msgstr "[WARN] panjang konteks terlampaui saat pemadatan riwayat; mencoba lagi dengan chunk_tokens=%(chunk_tokens)s dan max_messages=%(max_messages)d"
+
+msgid "[WARN] history compression failed due to an LLM error; history was left unchanged."
+msgstr "[WARN] pemadatan riwayat gagal karena kesalahan LLM; riwayat tidak diubah."
+
+msgid "[memory] auto-saved %(count)d note(s) from past conversations"
+msgstr "[memory] menyimpan otomatis %(count)d catatan dari percakapan sebelumnya"
+
+msgid "Update llmcapa?"
+msgstr "Perbarui llmcapa?"
+
+msgid "Install %(package)s now?"
+msgstr "Pasang %(package)s sekarang?"
+
+msgid "Sandbox unavailable"
+msgstr "Sandbox tidak tersedia"
+
+msgid "Invalid sandbox configuration: %(error)s"
+msgstr "Konfigurasi sandbox tidak sah: %(error)s"
+
+msgid "Install MXC Sandbox dependency?"
+msgstr "Pasang dependensi sandbox MXC?"
+
+msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
+msgstr "Pasang MXC SDK versi terkunci (sekitar 105 MB) di profil pengguna anda?"
+
+msgid "Sandbox dependency installation was declined; startup stopped."
+msgstr "Pemasangan dependensi sandbox ditolak; permulaan dihentikan."
+
+msgid "Sandbox startup refused: %(error)s"
+msgstr "Permulaan sandbox ditolak: %(error)s"
+
+msgid "Jobs"
+msgstr "Pekerjaan"
+
+msgid "View and manage background Sub-Agent Jobs"
+msgstr "Lihat dan kelola pekerjaan sub-agen di latar belakang"
+
+msgid "Maintenance"
+msgstr "Penyelenggaraan"
+
+msgid "Artifact cleanup report"
+msgstr "Laporan pembersihan artefak"
+
+msgid "Artifact cleanup"
+msgstr "Pembersihan artefak"
+
+msgid "Session storage is not enabled."
+msgstr "Storan sesi tidak didayakan."
+
+msgid ""
+"Cleanup candidates: %(candidates)s\n"
+"Missing files: %(missing)s\n"
+"\n"
+"No files were deleted."
+msgstr ""
+"Kandidat pembersihan: %(candidates)s\n"
+"Berkas yang hilang: %(missing)s\n"
+"\n"
+"Tidak ada fail yang dipadam."
+
+msgid "Stop requested by user (GUI stop button)."
+msgstr "Pengguna meminta berhenti (tombol berhenti GUI)."
+
+msgid "Background Job confirmation"
+msgstr "Pengesahan pekerjaan latar belakang"
+
+msgid "Background Jobs"
+msgstr "Pekerjaan latar belakang"
+
+msgid "Job runtime is not available yet."
+msgstr "Runtime pekerjaan belum tersedia."
+
+msgid "Background Sub-Agent Jobs"
+msgstr "Pekerjaan sub-agen di latar belakang"
+
+msgid "Refresh"
+msgstr "Muat semula"
+
+msgid "Details"
+msgstr "Detail"
+
+msgid "Cancel selected"
+msgstr "Batalkan yang dipilih"
+
+msgid "Close"
+msgstr "Tutup"
+
+msgid "Job details"
+msgstr "Detail pekerjaan"
+
+msgid "[WARN] Exception occurred while loading long-term memory: %(err)s"
+msgstr "[WARN] Terjadi pengecualian saat memuatkan memori jangka panjang: %(err)s"
+
+msgid "The MXC SDK is missing; non-interactive Web startup will not install dependencies. Run `uagw --sandbox mxc` interactively after reviewing the dependency prompt."
+msgstr "MXC SDK tidak ada; permulaan Web non-interaktif tidak memasang dependensi. Jalankan `uagw --sandbox mxc` secara interaktif setelah meninjau permintaan dependensi."
+
+msgid "MXC SDK installation was declined; local Web startup stopped."
+msgstr "Pemasangan MXC SDK ditolak; permulaan Web lokal dihentikan."
+
+msgid "Web Sandbox initialization failed: %(err)s"
+msgstr "Pengawalan sandbox Web gagal: %(err)s"
+
+msgid "MXC does not meet the configured Remote sandbox isolation minimum; refusing to start."
+msgstr "MXC tidak memenuhi isolasi minimum yang dikonfigurasi untuk sandbox jarak jauh; menolak untuk memulai."
+
+msgid "Sandbox was enabled for Web, but the MXC backend is not ready; refusing to start."
+msgstr "Sandbox didayakan untuk Web, tetapi backend MXC belum siap; menolak untuk memulai."
+
+msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
+msgstr "Mode sandbox (bawaan: auto; tanpa MXC, alat jarak jauh gagal dengan aman)."

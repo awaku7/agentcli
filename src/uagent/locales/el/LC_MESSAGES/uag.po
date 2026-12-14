@@ -5400,26 +5400,26 @@ msgstr ""
 
 #, python-format
 msgid "OTel: %(value)s"
-msgstr ""
+msgstr "OTel: %(value)s"
 
 #, python-format
 msgid "Delivery: %(value)s"
-msgstr ""
+msgstr "Παράδοση: %(value)s"
 
 #, python-format
 msgid "Last export attempt (UTC): %(value)s"
-msgstr ""
+msgstr "Τελευταία απόπειρα εξαγωγής (UTC): %(value)s"
 
 #, python-format
 msgid "Last success (UTC): %(value)s"
-msgstr ""
+msgstr "Τελευταία επιτυχία (UTC): %(value)s"
 
 #, python-format
 msgid "Last failure (UTC): %(value)s"
-msgstr ""
+msgstr "Τελευταία αποτυχία (UTC): %(value)s"
 
 msgid "Local exporter observation; Admin receipt is not confirmed."
-msgstr ""
+msgstr "Παρατήρηση του τοπικού εξαγωγέα· η λήψη από το Admin δεν έχει επιβεβαιωθεί."
 
 msgid "Show local OTel delivery status"
 msgstr "Εμφάνιση τοπικής κατάστασης παράδοσης OTel"
@@ -6338,3 +6338,223 @@ msgstr "[WARN] Αποτυχία μεταφοράς του κλειδιού envse
 
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] αποθηκεύτηκε από δείκτη: %(note)s"
+
+msgid "[LOCAL] Status from %(sender)s: %(status)s"
+msgstr "[LOCAL] Κατάσταση από %(sender)s: %(status)s"
+
+msgid "[nostr] %(sender)s: %(text)s"
+msgstr "[nostr] %(sender)s: %(text)s"
+
+msgid "Returning to prompt..."
+msgstr "Επιστροφή στη γραμμή εντολών..."
+
+msgid "Auto-pilot stopped by user."
+msgstr "Ο αυτόματος πιλότος διακόπηκε από τον χρήστη."
+
+msgid "Scheduled task interrupted; skipped."
+msgstr "Η προγραμματισμένη εργασία διακόπηκε· παραλείφθηκε."
+
+msgid "Scheduled direct tool failed: %(err)s"
+msgstr "Η άμεση εκτέλεση του προγραμματισμένου εργαλείου απέτυχε: %(err)s"
+
+msgid "[sessions] Shutdown summary interrupted; skipped."
+msgstr "[sessions] Η σύνοψη κατά τον τερματισμό διακόπηκε· παραλείφθηκε."
+
+msgid "[sessions] Shutdown summary failed: %(error)s"
+msgstr "[sessions] Η σύνοψη κατά τον τερματισμό απέτυχε: %(error)s"
+
+msgid "Multiline mode: enter lines; submit with an empty line."
+msgstr "Λειτουργία πολλών γραμμών: πληκτρολογήστε γραμμές· υποβολή με κενή γραμμή."
+
+msgid "Enter lines; submit with an empty line, or type c to cancel."
+msgstr "Πληκτρολογήστε γραμμές· υποβολή με κενή γραμμή ή πληκτρολογήστε c για ακύρωση."
+
+msgid "Usage: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+msgstr "Χρήση: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+
+msgid "Receipt review is unavailable for the current CLI Session."
+msgstr "Ο έλεγχος αποδεικτικών δεν είναι διαθέσιμος για την τρέχουσα συνεδρία CLI."
+
+msgid "No currently accessible unverified receipts."
+msgstr "Δεν υπάρχουν προσβάσιμα μη επαληθευμένα αποδεικτικά αυτή τη στιγμή."
+
+msgid "role"
+msgstr "ρόλος"
+
+msgid "review"
+msgstr "έλεγχος"
+
+msgid "No indexed Main user messages available as evidence."
+msgstr "Δεν υπάρχουν ευρετηριασμένα κύρια μηνύματα χρήστη διαθέσιμα ως τεκμήρια."
+
+msgid "Candidate evidence IDs (content intentionally hidden):"
+msgstr "ID υποψήφιων τεκμηρίων (το περιεχόμενο κρύβεται σκόπιμα):"
+
+msgid "Usage: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+msgstr "Χρήση: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+
+msgid "Use :receipt evidence to list candidate Main user message IDs."
+msgstr "Χρησιμοποιήστε το :receipt evidence για να εμφανίσετε τα υποψήφια ID κύριων μηνυμάτων χρήστη."
+
+msgid "Receipt review requires an interactive local operator (not Auto-pilot)."
+msgstr "Ο έλεγχος αποδεικτικών απαιτεί διαδραστικό τοπικό χειριστή (όχι τον αυτόματο πιλότο)."
+
+msgid "Invalid receipt review command arguments."
+msgstr "Μη έγκυρα ορίσματα για την εντολή ελέγχου αποδεικτικών."
+
+msgid "Receipt review rejected: %(error)s"
+msgstr "Ο έλεγχος αποδεικτικού απορρίφθηκε: %(error)s"
+
+msgid "already recorded"
+msgstr "ήδη καταγεγραμμένο"
+
+msgid "recorded"
+msgstr "καταγράφηκε"
+
+msgid "Receipt review %(status)s: %(outcome)s (audit only; no Goal or state changes)"
+msgstr "Έλεγχος αποδεικτικού %(status)s: %(outcome)s (μόνο για έλεγχο· καμία αλλαγή στόχου ή κατάστασης)"
+
+msgid ""
+"- Write the summary in the same language as the user messages; prefer the active UI locale (%(locale)s).\n"
+msgstr ""
+"- Γράψτε τη σύνοψη στην ίδια γλώσσα με τα μηνύματα του χρήστη· προτιμήστε την ενεργή γλώσσα του UI (%(locale)s).\n"
+
+msgid ""
+"- Keep the summary concise, but state the user's main goal and success criteria; include key decisions, constraints, current status, completed work, and pending next steps. Preserve critical names, values, and identifiers, and do not invent or silently drop unresolved requirements.\n"
+msgstr ""
+"- Κρατήστε τη σύνοψη σύντομη, αλλά αναφέρετε τον κύριο στόχο και τα κριτήρια επιτυχίας του χρήστη· συμπεριλάβετε βασικές αποφάσεις, περιορισμούς, την τρέχουσα κατάσταση, την ολοκληρωμένη εργασία και τα εκκρεμή επόμενα βήματα. Διατηρήστε σημαντικά ονόματα, τιμές και αναγνωριστικά, και μην επινοείτε ούτε παραλείπετε σιωπηρά ανεπίλυτες απαιτήσεις.\n"
+
+msgid ""
+"- Preserve the user's main goal, success criteria, and important facts from the previous summary.\n"
+msgstr ""
+"- Διατηρήστε τον κύριο στόχο, τα κριτήρια επιτυχίας και τα σημαντικά γεγονότα του χρήστη από την προηγούμενη σύνοψη.\n"
+
+msgid ""
+"- Merge in the new chunk, updating current status while preserving constraints, decisions, completed work, and pending next steps.\n"
+msgstr ""
+"- Ενσωματώστε το νέο τμήμα, ενημερώνοντας την τρέχουσα κατάσταση και διατηρώντας περιορισμούς, αποφάσεις, ολοκληρωμένη εργασία και εκκρεμή επόμενα βήματα.\n"
+
+msgid "[shrink_llm] Summarizing chunk %(i)d..."
+msgstr "[shrink_llm] Σύνοψη του τμήματος %(i)d..."
+
+msgid "[INFO] structured compaction: {old_n} -> {new_n} messages (compressed {old_part_n} older messages into 1 projection; kept {tail_n} tail)"
+msgstr "[INFO] δομημένη συμπίεση: {old_n} -> {new_n} μηνύματα ({old_part_n} παλαιότερα μηνύματα συμπιέστηκαν σε 1 προβολή· διατηρήθηκαν {tail_n} στο τέλος)"
+
+msgid "[WARN] history compression hit context length at the minimum chunk size; history was left unchanged."
+msgstr "[WARN] η συμπίεση ιστορικού έφτασε το μήκος περιβάλλοντος ακόμη και στο ελάχιστο μέγεθος τμήματος· το ιστορικό δεν άλλαξε."
+
+msgid "[WARN] history compression could not reduce the chunk budget; history was left unchanged."
+msgstr "[WARN] η συμπίεση ιστορικού δεν μπόρεσε να μειώσει τον προϋπολογισμό τμημάτων· το ιστορικό δεν άλλαξε."
+
+msgid "[WARN] history compression context length exceeded; retrying with chunk_tokens=%(chunk_tokens)s and max_messages=%(max_messages)d"
+msgstr "[WARN] υπέρβαση μήκους περιβάλλοντος στη συμπίεση ιστορικού· νέα προσπάθεια με chunk_tokens=%(chunk_tokens)s και max_messages=%(max_messages)d"
+
+msgid "[WARN] history compression failed due to an LLM error; history was left unchanged."
+msgstr "[WARN] η συμπίεση ιστορικού απέτυχε λόγω σφάλματος του LLM· το ιστορικό δεν άλλαξε."
+
+msgid "[memory] auto-saved %(count)d note(s) from past conversations"
+msgstr "[memory] αποθηκεύτηκαν αυτόματα %(count)d σημειώσεις από προηγούμενες συνομιλίες"
+
+msgid "Update llmcapa?"
+msgstr "Ενημέρωση του llmcapa;"
+
+msgid "Install %(package)s now?"
+msgstr "Εγκατάσταση του %(package)s τώρα;"
+
+msgid "Sandbox unavailable"
+msgstr "Το sandbox δεν είναι διαθέσιμο"
+
+msgid "Invalid sandbox configuration: %(error)s"
+msgstr "Μη έγκυρη ρύθμιση sandbox: %(error)s"
+
+msgid "Install MXC Sandbox dependency?"
+msgstr "Εγκατάσταση της εξάρτησης του MXC sandbox;"
+
+msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
+msgstr "Εγκατάσταση του καθορισμένου MXC SDK (περίπου 105 MB) στο προφίλ χρήστη σας;"
+
+msgid "Sandbox dependency installation was declined; startup stopped."
+msgstr "Η εγκατάσταση της εξάρτησης του sandbox απορρίφθηκε· η εκκίνηση σταμάτησε."
+
+msgid "Sandbox startup refused: %(error)s"
+msgstr "Η εκκίνηση του sandbox απορρίφθηκε: %(error)s"
+
+msgid "Jobs"
+msgstr "Εργασίες"
+
+msgid "View and manage background Sub-Agent Jobs"
+msgstr "Προβολή και διαχείριση εργασιών υποπρακτόρων στο παρασκήνιο"
+
+msgid "Maintenance"
+msgstr "Συντήρηση"
+
+msgid "Artifact cleanup report"
+msgstr "Αναφορά εκκαθάρισης τεχνουργημάτων"
+
+msgid "Artifact cleanup"
+msgstr "Εκκαθάριση τεχνουργημάτων"
+
+msgid "Session storage is not enabled."
+msgstr "Η αποθήκευση συνεδριών δεν είναι ενεργοποιημένη."
+
+msgid ""
+"Cleanup candidates: %(candidates)s\n"
+"Missing files: %(missing)s\n"
+"\n"
+"No files were deleted."
+msgstr ""
+"Υποψήφια για εκκαθάριση: %(candidates)s\n"
+"Αρχεία που λείπουν: %(missing)s\n"
+"\n"
+"Δεν διαγράφηκε κανένα αρχείο."
+
+msgid "Stop requested by user (GUI stop button)."
+msgstr "Ο χρήστης ζήτησε διακοπή (κουμπί διακοπής του GUI)."
+
+msgid "Background Job confirmation"
+msgstr "Επιβεβαίωση εργασίας παρασκηνίου"
+
+msgid "Background Jobs"
+msgstr "Εργασίες παρασκηνίου"
+
+msgid "Job runtime is not available yet."
+msgstr "Το περιβάλλον εκτέλεσης εργασιών δεν είναι ακόμη διαθέσιμο."
+
+msgid "Background Sub-Agent Jobs"
+msgstr "Εργασίες υποπρακτόρων στο παρασκήνιο"
+
+msgid "Refresh"
+msgstr "Ανανέωση"
+
+msgid "Details"
+msgstr "Λεπτομέρειες"
+
+msgid "Cancel selected"
+msgstr "Ακύρωση επιλεγμένων"
+
+msgid "Close"
+msgstr "Κλείσιμο"
+
+msgid "Job details"
+msgstr "Λεπτομέρειες εργασίας"
+
+msgid "[WARN] Exception occurred while loading long-term memory: %(err)s"
+msgstr "[WARN] Παρουσιάστηκε εξαίρεση κατά τη φόρτωση της μακροπρόθεσμης μνήμης: %(err)s"
+
+msgid "The MXC SDK is missing; non-interactive Web startup will not install dependencies. Run `uagw --sandbox mxc` interactively after reviewing the dependency prompt."
+msgstr "Λείπει το MXC SDK· μια μη διαδραστική εκκίνηση Web δεν εγκαθιστά εξαρτήσεις. Εκτελέστε διαδραστικά `uagw --sandbox mxc` αφού εξετάσετε την ερώτηση για τις εξαρτήσεις."
+
+msgid "MXC SDK installation was declined; local Web startup stopped."
+msgstr "Η εγκατάσταση του MXC SDK απορρίφθηκε· η τοπική εκκίνηση Web σταμάτησε."
+
+msgid "Web Sandbox initialization failed: %(err)s"
+msgstr "Η αρχικοποίηση του Web sandbox απέτυχε: %(err)s"
+
+msgid "MXC does not meet the configured Remote sandbox isolation minimum; refusing to start."
+msgstr "Το MXC δεν πληροί την ελάχιστη ρυθμισμένη απομόνωση του απομακρυσμένου sandbox· η εκκίνηση απορρίπτεται."
+
+msgid "Sandbox was enabled for Web, but the MXC backend is not ready; refusing to start."
+msgstr "Το sandbox είναι ενεργό για το Web, αλλά το backend MXC δεν είναι έτοιμο· η εκκίνηση απορρίπτεται."
+
+msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
+msgstr "Λειτουργία sandbox (προεπιλογή: auto· χωρίς MXC τα απομακρυσμένα εργαλεία αποτυγχάνουν με ασφάλεια)."

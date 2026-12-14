@@ -5367,26 +5367,26 @@ msgstr ""
 
 #, python-format
 msgid "OTel: %(value)s"
-msgstr ""
+msgstr "OTel: %(value)s"
 
 #, python-format
 msgid "Delivery: %(value)s"
-msgstr ""
+msgstr "Dostarczanie: %(value)s"
 
 #, python-format
 msgid "Last export attempt (UTC): %(value)s"
-msgstr ""
+msgstr "Ostatnia próba eksportu (UTC): %(value)s"
 
 #, python-format
 msgid "Last success (UTC): %(value)s"
-msgstr ""
+msgstr "Ostatni sukces (UTC): %(value)s"
 
 #, python-format
 msgid "Last failure (UTC): %(value)s"
-msgstr ""
+msgstr "Ostatni błąd (UTC): %(value)s"
 
 msgid "Local exporter observation; Admin receipt is not confirmed."
-msgstr ""
+msgstr "Obserwacja lokalnego eksportera; odbiór przez Admin nie został potwierdzony."
 
 msgid "Show local OTel delivery status"
 msgstr "Pokaż lokalny stan dostarczania OTel"
@@ -6305,3 +6305,223 @@ msgstr "[WARN] Nie udało się przenieść klucza envsec do pęku kluczy systemu
 
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] zapisano ze znacznika: %(note)s"
+
+msgid "[LOCAL] Status from %(sender)s: %(status)s"
+msgstr "[LOCAL] Stan od %(sender)s: %(status)s"
+
+msgid "[nostr] %(sender)s: %(text)s"
+msgstr "[nostr] %(sender)s: %(text)s"
+
+msgid "Returning to prompt..."
+msgstr "Powrót do wiersza poleceń..."
+
+msgid "Auto-pilot stopped by user."
+msgstr "Autopilot zatrzymany przez użytkownika."
+
+msgid "Scheduled task interrupted; skipped."
+msgstr "Zaplanowane zadanie przerwane; pominięto."
+
+msgid "Scheduled direct tool failed: %(err)s"
+msgstr "Bezpośrednie uruchomienie zaplanowanego narzędzia nie powiodło się: %(err)s"
+
+msgid "[sessions] Shutdown summary interrupted; skipped."
+msgstr "[sessions] Podsumowanie przy zamykaniu przerwane; pominięto."
+
+msgid "[sessions] Shutdown summary failed: %(error)s"
+msgstr "[sessions] Podsumowanie przy zamykaniu nie powiodło się: %(error)s"
+
+msgid "Multiline mode: enter lines; submit with an empty line."
+msgstr "Tryb wielowierszowy: wpisuj wiersze; wyślij pustym wierszem."
+
+msgid "Enter lines; submit with an empty line, or type c to cancel."
+msgstr "Wpisuj wiersze; wyślij pustym wierszem lub wpisz c, aby anulować."
+
+msgid "Usage: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+msgstr "Użycie: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+
+msgid "Receipt review is unavailable for the current CLI Session."
+msgstr "Przegląd potwierdzeń nie jest dostępny w bieżącej sesji CLI."
+
+msgid "No currently accessible unverified receipts."
+msgstr "Brak dostępnych niezweryfikowanych potwierdzeń."
+
+msgid "role"
+msgstr "rola"
+
+msgid "review"
+msgstr "przegląd"
+
+msgid "No indexed Main user messages available as evidence."
+msgstr "Brak zindeksowanych głównych wiadomości użytkownika do użycia jako dowód."
+
+msgid "Candidate evidence IDs (content intentionally hidden):"
+msgstr "ID kandydatów na dowody (treść celowo ukryta):"
+
+msgid "Usage: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+msgstr "Użycie: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+
+msgid "Use :receipt evidence to list candidate Main user message IDs."
+msgstr "Użyj :receipt evidence, aby wyświetlić ID kandydatów spośród głównych wiadomości użytkownika."
+
+msgid "Receipt review requires an interactive local operator (not Auto-pilot)."
+msgstr "Przegląd potwierdzeń wymaga interaktywnego operatora lokalnego (nie autopilota)."
+
+msgid "Invalid receipt review command arguments."
+msgstr "Nieprawidłowe argumenty polecenia przeglądu potwierdzeń."
+
+msgid "Receipt review rejected: %(error)s"
+msgstr "Przegląd potwierdzenia odrzucony: %(error)s"
+
+msgid "already recorded"
+msgstr "już zapisano"
+
+msgid "recorded"
+msgstr "zapisano"
+
+msgid "Receipt review %(status)s: %(outcome)s (audit only; no Goal or state changes)"
+msgstr "Przegląd potwierdzenia %(status)s: %(outcome)s (tylko audyt; bez zmian celu ani stanu)"
+
+msgid ""
+"- Write the summary in the same language as the user messages; prefer the active UI locale (%(locale)s).\n"
+msgstr ""
+"- Pisz podsumowanie w tym samym języku co wiadomości użytkownika; preferuj aktywny język interfejsu (%(locale)s).\n"
+
+msgid ""
+"- Keep the summary concise, but state the user's main goal and success criteria; include key decisions, constraints, current status, completed work, and pending next steps. Preserve critical names, values, and identifiers, and do not invent or silently drop unresolved requirements.\n"
+msgstr ""
+"- Zachowaj zwięzłość podsumowania, ale podaj główny cel użytkownika i kryteria sukcesu; uwzględnij kluczowe decyzje, ograniczenia, bieżący stan, ukończoną pracę i oczekujące kolejne kroki. Zachowaj ważne nazwy, wartości i identyfikatory, nie wymyślaj ani po cichu nie pomijaj nierozwiązanych wymagań.\n"
+
+msgid ""
+"- Preserve the user's main goal, success criteria, and important facts from the previous summary.\n"
+msgstr ""
+"- Zachowaj główny cel użytkownika, kryteria sukcesu i ważne fakty z poprzedniego podsumowania.\n"
+
+msgid ""
+"- Merge in the new chunk, updating current status while preserving constraints, decisions, completed work, and pending next steps.\n"
+msgstr ""
+"- Scal nową część, aktualizując bieżący stan i zachowując ograniczenia, decyzje, ukończoną pracę oraz oczekujące kolejne kroki.\n"
+
+msgid "[shrink_llm] Summarizing chunk %(i)d..."
+msgstr "[shrink_llm] Podsumowywanie części %(i)d..."
+
+msgid "[INFO] structured compaction: {old_n} -> {new_n} messages (compressed {old_part_n} older messages into 1 projection; kept {tail_n} tail)"
+msgstr "[INFO] kompaktowanie strukturalne: {old_n} -> {new_n} wiadomości ({old_part_n} starszych wiadomości skompresowano do 1 projekcji; zachowano {tail_n} na końcu)"
+
+msgid "[WARN] history compression hit context length at the minimum chunk size; history was left unchanged."
+msgstr "[WARN] kompresja historii osiągnęła długość kontekstu nawet przy minimalnym rozmiarze części; historia bez zmian."
+
+msgid "[WARN] history compression could not reduce the chunk budget; history was left unchanged."
+msgstr "[WARN] kompresja historii nie zdołała zmniejszyć budżetu części; historia bez zmian."
+
+msgid "[WARN] history compression context length exceeded; retrying with chunk_tokens=%(chunk_tokens)s and max_messages=%(max_messages)d"
+msgstr "[WARN] przekroczono długość kontekstu podczas kompresji historii; ponowna próba z chunk_tokens=%(chunk_tokens)s i max_messages=%(max_messages)d"
+
+msgid "[WARN] history compression failed due to an LLM error; history was left unchanged."
+msgstr "[WARN] kompresja historii nie powiodła się z powodu błędu LLM; historia bez zmian."
+
+msgid "[memory] auto-saved %(count)d note(s) from past conversations"
+msgstr "[memory] automatycznie zapisano notatki z wcześniejszych rozmów: %(count)d"
+
+msgid "Update llmcapa?"
+msgstr "Zaktualizować llmcapa?"
+
+msgid "Install %(package)s now?"
+msgstr "Zainstalować teraz %(package)s?"
+
+msgid "Sandbox unavailable"
+msgstr "Piaskownica niedostępna"
+
+msgid "Invalid sandbox configuration: %(error)s"
+msgstr "Nieprawidłowa konfiguracja piaskownicy: %(error)s"
+
+msgid "Install MXC Sandbox dependency?"
+msgstr "Zainstalować zależność piaskownicy MXC?"
+
+msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
+msgstr "Zainstalować przypiętą wersję MXC SDK (około 105 MB) w profilu użytkownika?"
+
+msgid "Sandbox dependency installation was declined; startup stopped."
+msgstr "Odmówiono instalacji zależności piaskownicy; uruchamianie zatrzymane."
+
+msgid "Sandbox startup refused: %(error)s"
+msgstr "Odmowa uruchomienia piaskownicy: %(error)s"
+
+msgid "Jobs"
+msgstr "Zadania"
+
+msgid "View and manage background Sub-Agent Jobs"
+msgstr "Wyświetlaj zadania subagentów w tle i zarządzaj nimi"
+
+msgid "Maintenance"
+msgstr "Konserwacja"
+
+msgid "Artifact cleanup report"
+msgstr "Raport czyszczenia artefaktów"
+
+msgid "Artifact cleanup"
+msgstr "Czyszczenie artefaktów"
+
+msgid "Session storage is not enabled."
+msgstr "Zapisywanie sesji nie jest włączone."
+
+msgid ""
+"Cleanup candidates: %(candidates)s\n"
+"Missing files: %(missing)s\n"
+"\n"
+"No files were deleted."
+msgstr ""
+"Kandydaci do czyszczenia: %(candidates)s\n"
+"Brakujące pliki: %(missing)s\n"
+"\n"
+"Nie usunięto żadnych plików."
+
+msgid "Stop requested by user (GUI stop button)."
+msgstr "Użytkownik zażądał zatrzymania (przycisk zatrzymania w GUI)."
+
+msgid "Background Job confirmation"
+msgstr "Potwierdzenie zadania w tle"
+
+msgid "Background Jobs"
+msgstr "Zadania w tle"
+
+msgid "Job runtime is not available yet."
+msgstr "Środowisko uruchomieniowe zadań nie jest jeszcze dostępne."
+
+msgid "Background Sub-Agent Jobs"
+msgstr "Zadania subagentów w tle"
+
+msgid "Refresh"
+msgstr "Odśwież"
+
+msgid "Details"
+msgstr "Szczegóły"
+
+msgid "Cancel selected"
+msgstr "Anuluj zaznaczone"
+
+msgid "Close"
+msgstr "Zamknij"
+
+msgid "Job details"
+msgstr "Szczegóły zadania"
+
+msgid "[WARN] Exception occurred while loading long-term memory: %(err)s"
+msgstr "[WARN] Wystąpił wyjątek podczas wczytywania pamięci długotrwałej: %(err)s"
+
+msgid "The MXC SDK is missing; non-interactive Web startup will not install dependencies. Run `uagw --sandbox mxc` interactively after reviewing the dependency prompt."
+msgstr "Brak MXC SDK; nieinteraktywne uruchomienie Web nie instaluje zależności. Uruchom `uagw --sandbox mxc` interaktywnie po zapoznaniu się z pytaniem o zależności."
+
+msgid "MXC SDK installation was declined; local Web startup stopped."
+msgstr "Odmówiono instalacji MXC SDK; lokalne uruchomienie Web zatrzymane."
+
+msgid "Web Sandbox initialization failed: %(err)s"
+msgstr "Inicjalizacja piaskownicy Web nie powiodła się: %(err)s"
+
+msgid "MXC does not meet the configured Remote sandbox isolation minimum; refusing to start."
+msgstr "MXC nie spełnia skonfigurowanej minimalnej izolacji zdalnej piaskownicy; odmowa uruchomienia."
+
+msgid "Sandbox was enabled for Web, but the MXC backend is not ready; refusing to start."
+msgstr "Piaskownica jest włączona dla Web, ale zaplecze MXC nie jest gotowe; odmowa uruchomienia."
+
+msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
+msgstr "Tryb piaskownicy (domyślnie: auto; bez MXC narzędzia zdalne bezpiecznie kończą się błędem)."

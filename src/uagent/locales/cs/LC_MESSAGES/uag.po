@@ -5320,26 +5320,26 @@ msgstr ""
 
 #, python-format
 msgid "OTel: %(value)s"
-msgstr ""
+msgstr "OTel: %(value)s"
 
 #, python-format
 msgid "Delivery: %(value)s"
-msgstr ""
+msgstr "Doručování: %(value)s"
 
 #, python-format
 msgid "Last export attempt (UTC): %(value)s"
-msgstr ""
+msgstr "Poslední pokus o export (UTC): %(value)s"
 
 #, python-format
 msgid "Last success (UTC): %(value)s"
-msgstr ""
+msgstr "Poslední úspěch (UTC): %(value)s"
 
 #, python-format
 msgid "Last failure (UTC): %(value)s"
-msgstr ""
+msgstr "Poslední selhání (UTC): %(value)s"
 
 msgid "Local exporter observation; Admin receipt is not confirmed."
-msgstr ""
+msgstr "Pozorování místního exportéru; přijetí v Admin není potvrzeno."
 
 msgid "Show local OTel delivery status"
 msgstr "Zobrazit místní stav doručování OTel"
@@ -6258,3 +6258,223 @@ msgstr "[WARN] Přesun klíče envsec do klíčenky systému se nezdařil: %(err
 
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] uloženo ze značky: %(note)s"
+
+msgid "[LOCAL] Status from %(sender)s: %(status)s"
+msgstr "[LOCAL] Stav od %(sender)s: %(status)s"
+
+msgid "[nostr] %(sender)s: %(text)s"
+msgstr "[nostr] %(sender)s: %(text)s"
+
+msgid "Returning to prompt..."
+msgstr "Návrat k výzvě..."
+
+msgid "Auto-pilot stopped by user."
+msgstr "Autopilot zastaven uživatelem."
+
+msgid "Scheduled task interrupted; skipped."
+msgstr "Naplánovaná úloha přerušena; přeskočeno."
+
+msgid "Scheduled direct tool failed: %(err)s"
+msgstr "Přímé spuštění naplánovaného nástroje se nezdařilo: %(err)s"
+
+msgid "[sessions] Shutdown summary interrupted; skipped."
+msgstr "[sessions] Souhrn při ukončení přerušen; přeskočeno."
+
+msgid "[sessions] Shutdown summary failed: %(error)s"
+msgstr "[sessions] Souhrn při ukončení se nezdařil: %(error)s"
+
+msgid "Multiline mode: enter lines; submit with an empty line."
+msgstr "Víceřádkový režim: zadávejte řádky; odešlete prázdným řádkem."
+
+msgid "Enter lines; submit with an empty line, or type c to cancel."
+msgstr "Zadávejte řádky; odešlete prázdným řádkem, nebo zadejte c pro zrušení."
+
+msgid "Usage: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+msgstr "Použití: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+
+msgid "Receipt review is unavailable for the current CLI Session."
+msgstr "Kontrola potvrzení není pro aktuální relaci CLI k dispozici."
+
+msgid "No currently accessible unverified receipts."
+msgstr "Momentálně nejsou k dispozici žádná neověřená potvrzení."
+
+msgid "role"
+msgstr "role"
+
+msgid "review"
+msgstr "kontrola"
+
+msgid "No indexed Main user messages available as evidence."
+msgstr "Nejsou k dispozici žádné indexované hlavní zprávy uživatele jako důkaz."
+
+msgid "Candidate evidence IDs (content intentionally hidden):"
+msgstr "ID kandidátů na důkazy (obsah záměrně skryt):"
+
+msgid "Usage: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+msgstr "Použití: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+
+msgid "Use :receipt evidence to list candidate Main user message IDs."
+msgstr "Pomocí :receipt evidence vypíšete ID kandidátů z hlavních zpráv uživatele."
+
+msgid "Receipt review requires an interactive local operator (not Auto-pilot)."
+msgstr "Kontrola potvrzení vyžaduje interaktivního místního operátora (ne autopilota)."
+
+msgid "Invalid receipt review command arguments."
+msgstr "Neplatné argumenty příkazu pro kontrolu potvrzení."
+
+msgid "Receipt review rejected: %(error)s"
+msgstr "Kontrola potvrzení zamítnuta: %(error)s"
+
+msgid "already recorded"
+msgstr "již zaznamenáno"
+
+msgid "recorded"
+msgstr "zaznamenáno"
+
+msgid "Receipt review %(status)s: %(outcome)s (audit only; no Goal or state changes)"
+msgstr "Kontrola potvrzení %(status)s: %(outcome)s (pouze audit; beze změny cíle či stavu)"
+
+msgid ""
+"- Write the summary in the same language as the user messages; prefer the active UI locale (%(locale)s).\n"
+msgstr ""
+"- Pište souhrn ve stejném jazyce jako zprávy uživatele; upřednostněte aktivní jazyk rozhraní (%(locale)s).\n"
+
+msgid ""
+"- Keep the summary concise, but state the user's main goal and success criteria; include key decisions, constraints, current status, completed work, and pending next steps. Preserve critical names, values, and identifiers, and do not invent or silently drop unresolved requirements.\n"
+msgstr ""
+"- Souhrn udržujte stručný, ale uveďte hlavní cíl uživatele a kritéria úspěchu; zahrňte klíčová rozhodnutí, omezení, aktuální stav, dokončenou práci a zbývající další kroky. Zachovejte důležité názvy, hodnoty a identifikátory a nevymýšlejte ani tiše nevynechávejte nevyřešené požadavky.\n"
+
+msgid ""
+"- Preserve the user's main goal, success criteria, and important facts from the previous summary.\n"
+msgstr ""
+"- Zachovejte hlavní cíl uživatele, kritéria úspěchu a důležitá fakta z předchozího souhrnu.\n"
+
+msgid ""
+"- Merge in the new chunk, updating current status while preserving constraints, decisions, completed work, and pending next steps.\n"
+msgstr ""
+"- Začleňte novou část a aktualizujte aktuální stav při zachování omezení, rozhodnutí, dokončené práce a zbývajících dalších kroků.\n"
+
+msgid "[shrink_llm] Summarizing chunk %(i)d..."
+msgstr "[shrink_llm] Shrnuji část %(i)d..."
+
+msgid "[INFO] structured compaction: {old_n} -> {new_n} messages (compressed {old_part_n} older messages into 1 projection; kept {tail_n} tail)"
+msgstr "[INFO] strukturovaná komprese: {old_n} -> {new_n} zpráv ({old_part_n} starších zpráv zkomprimováno do 1 projekce; {tail_n} na konci ponecháno)"
+
+msgid "[WARN] history compression hit context length at the minimum chunk size; history was left unchanged."
+msgstr "[WARN] komprese historie dosáhla délky kontextu i při minimální velikosti části; historie nezměněna."
+
+msgid "[WARN] history compression could not reduce the chunk budget; history was left unchanged."
+msgstr "[WARN] kompresi historie se nepodařilo snížit rozpočet částí; historie nezměněna."
+
+msgid "[WARN] history compression context length exceeded; retrying with chunk_tokens=%(chunk_tokens)s and max_messages=%(max_messages)d"
+msgstr "[WARN] při kompresi historie překročena délka kontextu; nový pokus s chunk_tokens=%(chunk_tokens)s a max_messages=%(max_messages)d"
+
+msgid "[WARN] history compression failed due to an LLM error; history was left unchanged."
+msgstr "[WARN] komprese historie selhala kvůli chybě LLM; historie nezměněna."
+
+msgid "[memory] auto-saved %(count)d note(s) from past conversations"
+msgstr "[memory] automaticky uloženo poznámek z minulých konverzací: %(count)d"
+
+msgid "Update llmcapa?"
+msgstr "Aktualizovat llmcapa?"
+
+msgid "Install %(package)s now?"
+msgstr "Nainstalovat nyní %(package)s?"
+
+msgid "Sandbox unavailable"
+msgstr "Sandbox není k dispozici"
+
+msgid "Invalid sandbox configuration: %(error)s"
+msgstr "Neplatná konfigurace sandboxu: %(error)s"
+
+msgid "Install MXC Sandbox dependency?"
+msgstr "Nainstalovat závislost sandboxu MXC?"
+
+msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
+msgstr "Nainstalovat připnutou verzi MXC SDK (asi 105 MB) do vašeho uživatelského profilu?"
+
+msgid "Sandbox dependency installation was declined; startup stopped."
+msgstr "Instalace závislosti sandboxu byla odmítnuta; spuštění zastaveno."
+
+msgid "Sandbox startup refused: %(error)s"
+msgstr "Spuštění sandboxu odmítnuto: %(error)s"
+
+msgid "Jobs"
+msgstr "Úlohy"
+
+msgid "View and manage background Sub-Agent Jobs"
+msgstr "Zobrazit a spravovat úlohy subagentů na pozadí"
+
+msgid "Maintenance"
+msgstr "Údržba"
+
+msgid "Artifact cleanup report"
+msgstr "Zpráva o úklidu artefaktů"
+
+msgid "Artifact cleanup"
+msgstr "Úklid artefaktů"
+
+msgid "Session storage is not enabled."
+msgstr "Ukládání relací není zapnuto."
+
+msgid ""
+"Cleanup candidates: %(candidates)s\n"
+"Missing files: %(missing)s\n"
+"\n"
+"No files were deleted."
+msgstr ""
+"Kandidáti na úklid: %(candidates)s\n"
+"Chybějící soubory: %(missing)s\n"
+"\n"
+"Žádné soubory nebyly smazány."
+
+msgid "Stop requested by user (GUI stop button)."
+msgstr "Uživatel požádal o zastavení (tlačítko zastavení v GUI)."
+
+msgid "Background Job confirmation"
+msgstr "Potvrzení úlohy na pozadí"
+
+msgid "Background Jobs"
+msgstr "Úlohy na pozadí"
+
+msgid "Job runtime is not available yet."
+msgstr "Běhové prostředí úloh zatím není k dispozici."
+
+msgid "Background Sub-Agent Jobs"
+msgstr "Úlohy subagentů na pozadí"
+
+msgid "Refresh"
+msgstr "Obnovit"
+
+msgid "Details"
+msgstr "Podrobnosti"
+
+msgid "Cancel selected"
+msgstr "Zrušit vybrané"
+
+msgid "Close"
+msgstr "Zavřít"
+
+msgid "Job details"
+msgstr "Podrobnosti úlohy"
+
+msgid "[WARN] Exception occurred while loading long-term memory: %(err)s"
+msgstr "[WARN] Při načítání dlouhodobé paměti došlo k výjimce: %(err)s"
+
+msgid "The MXC SDK is missing; non-interactive Web startup will not install dependencies. Run `uagw --sandbox mxc` interactively after reviewing the dependency prompt."
+msgstr "Chybí MXC SDK; neinteraktivní spuštění Web neinstaluje závislosti. Po prostudování dotazu na závislosti spusťte `uagw --sandbox mxc` interaktivně."
+
+msgid "MXC SDK installation was declined; local Web startup stopped."
+msgstr "Instalace MXC SDK byla odmítnuta; místní spuštění Web zastaveno."
+
+msgid "Web Sandbox initialization failed: %(err)s"
+msgstr "Inicializace webového sandboxu se nezdařila: %(err)s"
+
+msgid "MXC does not meet the configured Remote sandbox isolation minimum; refusing to start."
+msgstr "MXC nesplňuje nastavenou minimální izolaci vzdáleného sandboxu; spuštění odmítnuto."
+
+msgid "Sandbox was enabled for Web, but the MXC backend is not ready; refusing to start."
+msgstr "Sandbox je pro Web zapnutý, ale backend MXC není připraven; spuštění odmítnuto."
+
+msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
+msgstr "Režim sandboxu (výchozí: auto; bez MXC vzdálené nástroje bezpečně selžou)."

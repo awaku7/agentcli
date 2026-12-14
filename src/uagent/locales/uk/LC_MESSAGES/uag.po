@@ -5360,26 +5360,26 @@ msgstr ""
 
 #, python-format
 msgid "OTel: %(value)s"
-msgstr ""
+msgstr "OTel: %(value)s"
 
 #, python-format
 msgid "Delivery: %(value)s"
-msgstr ""
+msgstr "Доставлення: %(value)s"
 
 #, python-format
 msgid "Last export attempt (UTC): %(value)s"
-msgstr ""
+msgstr "Остання спроба експорту (UTC): %(value)s"
 
 #, python-format
 msgid "Last success (UTC): %(value)s"
-msgstr ""
+msgstr "Останній успіх (UTC): %(value)s"
 
 #, python-format
 msgid "Last failure (UTC): %(value)s"
-msgstr ""
+msgstr "Остання помилка (UTC): %(value)s"
 
 msgid "Local exporter observation; Admin receipt is not confirmed."
-msgstr ""
+msgstr "Спостереження локального експортера; отримання на боці Admin не підтверджено."
 
 msgid "Show local OTel delivery status"
 msgstr "Показати локальний стан доставлення OTel"
@@ -6298,3 +6298,223 @@ msgstr "[WARN] Не вдалося перенести ключ envsec до в'я
 
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] збережено з маркера: %(note)s"
+
+msgid "[LOCAL] Status from %(sender)s: %(status)s"
+msgstr "[LOCAL] Стан від %(sender)s: %(status)s"
+
+msgid "[nostr] %(sender)s: %(text)s"
+msgstr "[nostr] %(sender)s: %(text)s"
+
+msgid "Returning to prompt..."
+msgstr "Повернення до запрошення..."
+
+msgid "Auto-pilot stopped by user."
+msgstr "Автопілот зупинено користувачем."
+
+msgid "Scheduled task interrupted; skipped."
+msgstr "Заплановане завдання перервано; пропущено."
+
+msgid "Scheduled direct tool failed: %(err)s"
+msgstr "Не вдалося безпосередньо виконати запланований інструмент: %(err)s"
+
+msgid "[sessions] Shutdown summary interrupted; skipped."
+msgstr "[sessions] Підсумок під час завершення перервано; пропущено."
+
+msgid "[sessions] Shutdown summary failed: %(error)s"
+msgstr "[sessions] Не вдалося скласти підсумок під час завершення: %(error)s"
+
+msgid "Multiline mode: enter lines; submit with an empty line."
+msgstr "Багаторядковий режим: вводьте рядки; надсилання порожнім рядком."
+
+msgid "Enter lines; submit with an empty line, or type c to cancel."
+msgstr "Вводьте рядки; надсилання порожнім рядком, скасування — c."
+
+msgid "Usage: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+msgstr "Використання: :receipt [evidence | review <root-id> <supported|rejected> <message-id> <seq>]"
+
+msgid "Receipt review is unavailable for the current CLI Session."
+msgstr "Перевірка квитанцій недоступна для поточного сеансу CLI."
+
+msgid "No currently accessible unverified receipts."
+msgstr "Зараз немає доступних неперевірених квитанцій."
+
+msgid "role"
+msgstr "роль"
+
+msgid "review"
+msgstr "перевірка"
+
+msgid "No indexed Main user messages available as evidence."
+msgstr "Немає проіндексованих основних повідомлень користувача, придатних як доказ."
+
+msgid "Candidate evidence IDs (content intentionally hidden):"
+msgstr "ID кандидатів у докази (вміст навмисно приховано):"
+
+msgid "Usage: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+msgstr "Використання: :receipt review <root-id> <supported|rejected> <message-id> <seq>"
+
+msgid "Use :receipt evidence to list candidate Main user message IDs."
+msgstr "Використайте :receipt evidence, щоб вивести ID кандидатів серед основних повідомлень користувача."
+
+msgid "Receipt review requires an interactive local operator (not Auto-pilot)."
+msgstr "Для перевірки квитанцій потрібен інтерактивний локальний оператор (не автопілот)."
+
+msgid "Invalid receipt review command arguments."
+msgstr "Неприпустимі аргументи команди перевірки квитанцій."
+
+msgid "Receipt review rejected: %(error)s"
+msgstr "Перевірку квитанції відхилено: %(error)s"
+
+msgid "already recorded"
+msgstr "уже записано"
+
+msgid "recorded"
+msgstr "записано"
+
+msgid "Receipt review %(status)s: %(outcome)s (audit only; no Goal or state changes)"
+msgstr "Перевірка квитанції %(status)s: %(outcome)s (лише аудит; ціль і стан не змінюються)"
+
+msgid ""
+"- Write the summary in the same language as the user messages; prefer the active UI locale (%(locale)s).\n"
+msgstr ""
+"- Пишіть підсумок тією ж мовою, що й повідомлення користувача; надавайте перевагу активній мові інтерфейсу (%(locale)s).\n"
+
+msgid ""
+"- Keep the summary concise, but state the user's main goal and success criteria; include key decisions, constraints, current status, completed work, and pending next steps. Preserve critical names, values, and identifiers, and do not invent or silently drop unresolved requirements.\n"
+msgstr ""
+"- Робіть підсумок стислим, але зазначайте основну мету користувача й критерії успіху; включайте ключові рішення, обмеження, поточний стан, виконану роботу та наступні кроки, що залишилися. Зберігайте важливі назви, значення й ідентифікатори і не вигадуйте та мовчки не пропускайте невирішені вимоги.\n"
+
+msgid ""
+"- Preserve the user's main goal, success criteria, and important facts from the previous summary.\n"
+msgstr ""
+"- Зберігайте основну мету користувача, критерії успіху та важливі факти з попереднього підсумку.\n"
+
+msgid ""
+"- Merge in the new chunk, updating current status while preserving constraints, decisions, completed work, and pending next steps.\n"
+msgstr ""
+"- Об'єднайте нову частину, оновивши поточний стан і зберігши обмеження, рішення, виконану роботу та наступні кроки, що залишилися.\n"
+
+msgid "[shrink_llm] Summarizing chunk %(i)d..."
+msgstr "[shrink_llm] Підсумовування частини %(i)d..."
+
+msgid "[INFO] structured compaction: {old_n} -> {new_n} messages (compressed {old_part_n} older messages into 1 projection; kept {tail_n} tail)"
+msgstr "[INFO] структуроване стиснення: {old_n} -> {new_n} повідомлень ({old_part_n} старіших повідомлень стиснуто в 1 проєкцію; {tail_n} у кінці збережено)"
+
+msgid "[WARN] history compression hit context length at the minimum chunk size; history was left unchanged."
+msgstr "[WARN] стиснення історії досягло довжини контексту навіть за мінімального розміру частини; історію не змінено."
+
+msgid "[WARN] history compression could not reduce the chunk budget; history was left unchanged."
+msgstr "[WARN] під час стиснення історії не вдалося зменшити бюджет частин; історію не змінено."
+
+msgid "[WARN] history compression context length exceeded; retrying with chunk_tokens=%(chunk_tokens)s and max_messages=%(max_messages)d"
+msgstr "[WARN] під час стиснення історії перевищено довжину контексту; повторна спроба з chunk_tokens=%(chunk_tokens)s і max_messages=%(max_messages)d"
+
+msgid "[WARN] history compression failed due to an LLM error; history was left unchanged."
+msgstr "[WARN] стиснення історії не вдалося через помилку LLM; історію не змінено."
+
+msgid "[memory] auto-saved %(count)d note(s) from past conversations"
+msgstr "[memory] автоматично збережено нотаток із минулих розмов: %(count)d"
+
+msgid "Update llmcapa?"
+msgstr "Оновити llmcapa?"
+
+msgid "Install %(package)s now?"
+msgstr "Встановити %(package)s зараз?"
+
+msgid "Sandbox unavailable"
+msgstr "Пісочниця недоступна"
+
+msgid "Invalid sandbox configuration: %(error)s"
+msgstr "Неприпустима конфігурація пісочниці: %(error)s"
+
+msgid "Install MXC Sandbox dependency?"
+msgstr "Встановити залежність пісочниці MXC?"
+
+msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
+msgstr "Встановити закріплену версію MXC SDK (близько 105 МБ) у ваш профіль користувача?"
+
+msgid "Sandbox dependency installation was declined; startup stopped."
+msgstr "Встановлення залежності пісочниці відхилено; запуск зупинено."
+
+msgid "Sandbox startup refused: %(error)s"
+msgstr "Запуск пісочниці відхилено: %(error)s"
+
+msgid "Jobs"
+msgstr "Завдання"
+
+msgid "View and manage background Sub-Agent Jobs"
+msgstr "Перегляд і керування фоновими завданнями субагентів"
+
+msgid "Maintenance"
+msgstr "Обслуговування"
+
+msgid "Artifact cleanup report"
+msgstr "Звіт про очищення артефактів"
+
+msgid "Artifact cleanup"
+msgstr "Очищення артефактів"
+
+msgid "Session storage is not enabled."
+msgstr "Зберігання сеансів не ввімкнено."
+
+msgid ""
+"Cleanup candidates: %(candidates)s\n"
+"Missing files: %(missing)s\n"
+"\n"
+"No files were deleted."
+msgstr ""
+"Кандидати на очищення: %(candidates)s\n"
+"Відсутні файли: %(missing)s\n"
+"\n"
+"Файли не видалялися."
+
+msgid "Stop requested by user (GUI stop button)."
+msgstr "Користувач запросив зупинку (кнопка зупинки в GUI)."
+
+msgid "Background Job confirmation"
+msgstr "Підтвердження фонового завдання"
+
+msgid "Background Jobs"
+msgstr "Фонові завдання"
+
+msgid "Job runtime is not available yet."
+msgstr "Середовище виконання завдань ще недоступне."
+
+msgid "Background Sub-Agent Jobs"
+msgstr "Фонові завдання субагентів"
+
+msgid "Refresh"
+msgstr "Оновити"
+
+msgid "Details"
+msgstr "Подробиці"
+
+msgid "Cancel selected"
+msgstr "Скасувати вибране"
+
+msgid "Close"
+msgstr "Закрити"
+
+msgid "Job details"
+msgstr "Відомості про завдання"
+
+msgid "[WARN] Exception occurred while loading long-term memory: %(err)s"
+msgstr "[WARN] Виняток під час завантаження довготривалої пам'яті: %(err)s"
+
+msgid "The MXC SDK is missing; non-interactive Web startup will not install dependencies. Run `uagw --sandbox mxc` interactively after reviewing the dependency prompt."
+msgstr "MXC SDK відсутній; неінтерактивний запуск Web не встановлює залежності. Запустіть `uagw --sandbox mxc` інтерактивно, ознайомившись із запитом про залежності."
+
+msgid "MXC SDK installation was declined; local Web startup stopped."
+msgstr "Встановлення MXC SDK відхилено; локальний запуск Web зупинено."
+
+msgid "Web Sandbox initialization failed: %(err)s"
+msgstr "Не вдалося ініціалізувати пісочницю Web: %(err)s"
+
+msgid "MXC does not meet the configured Remote sandbox isolation minimum; refusing to start."
+msgstr "MXC не відповідає налаштованому мінімальному рівню ізоляції віддаленої пісочниці; запуск відхилено."
+
+msgid "Sandbox was enabled for Web, but the MXC backend is not ready; refusing to start."
+msgstr "Пісочницю ввімкнено для Web, але бекенд MXC не готовий; запуск відхилено."
+
+msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
+msgstr "Режим пісочниці (типово: auto; без MXC віддалені інструменти безпечно завершуються з помилкою)."
