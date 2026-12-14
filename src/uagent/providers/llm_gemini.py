@@ -880,9 +880,7 @@ def gemini_chat_with_tools(
     """Run one Gemini/Vertex turn through its configured Google API transport."""
 
     api_mode = gemini_api_mode(model_name, provider)
-    if api_mode == "interactions" and not client_has_vertexai_interactions_path(
-        client
-    ):
+    if api_mode == "interactions" and not client_has_vertexai_interactions_path(client):
         # Express mode can be missed by the environment check in
         # gemini_api_mode(); the client is authoritative for the URL.
         api_mode = "generate_content"
