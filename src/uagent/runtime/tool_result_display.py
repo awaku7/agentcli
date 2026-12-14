@@ -15,7 +15,8 @@
   intervened, as with parallel batches).
 
 Displayed text is flattened, secret-masked, and length-bounded so raw secrets
-are not exposed through the display path.
+are not exposed through the display path. ``python_exec`` source is shown in
+the CLI/Web content tier by default, with secret masking retained.
 
 The ``[TOOL]`` trace line's wall-clock timestamp is opt-in via
 ``UAGENT_TOOL_TRACE_TIMESTAMP``: it is noise in the common case, so it is
@@ -84,8 +85,9 @@ def tool_args_full_enabled() -> bool:
     """Whether the content tier shows argument values in full.
 
     Opt-in via ``UAGENT_TOOL_ARGS=full``; values stay secret-masked,
-    only the length bounds are lifted. Unset or any other value keeps
-    the bounded summaries.
+    only the length bounds are lifted. Python source passed to ``python_exec``
+    is shown by default in the tool trace; other free-form values remain
+    bounded unless this option is enabled.
     """
 
     raw = str(env_get("UAGENT_TOOL_ARGS", "") or "").strip().lower()

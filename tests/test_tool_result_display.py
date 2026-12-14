@@ -129,7 +129,9 @@ def test_fullscreen_cli_tool_trace_omits_redundant_tool_prefix(monkeypatch) -> N
     assert not re.search(r"\d{4}-\d{2}-\d{2}", lines[0])
 
 
-def test_full_python_exec_trace_emits_source_as_highlightable_segment(monkeypatch):
+def test_python_exec_trace_emits_source_by_default_as_highlightable_segment(
+    monkeypatch,
+):
     from types import SimpleNamespace
 
     from uagent import core
@@ -154,7 +156,7 @@ def test_full_python_exec_trace_emits_source_as_highlightable_segment(monkeypatc
         tools, "get_callbacks", lambda: SimpleNamespace(tool_trace=None)
     )
     monkeypatch.setattr(tools, "_PENDING_TRACES", [])
-    monkeypatch.setenv("UAGENT_TOOL_ARGS", "full")
+    monkeypatch.delenv("UAGENT_TOOL_ARGS", raising=False)
 
     tools._emit_tool_trace("python_exec", {"code": code})
 
@@ -739,6 +741,35 @@ def test_full_args_mode_shows_values_in_full(monkeypatch) -> None:
     assert "sk-live-1234567890" not in actions_line
 
 
+def test_run_tests_target_is_shown_in_default_content_tier(monkeypatch) -> None:
+    from uagent.tools import _trace
+
+    monkeypatch.delenv("UAGENT_TOOL_ARGS", raising=False)
+    monkeypatch.setattr(
+        _trace,
+        "_tool_function_spec_for_action",
+        lambda _name: {
+            "parameters": {
+                "properties": {
+                    "target": {
+                        "description": (
+                            "Target (pytest path, unittest start directory, "
+                            "npm script, etc.)."
+                        )
+                    }
+                }
+            }
+        },
+    )
+
+    details = _trace._generic_action_details(
+        "run_tests", {"framework": "pytest", "target": "tests/test_cli.py"}
+    )
+
+    assert 'target="tests/test_cli.py"' in details
+    assert not any("chars>" in detail for detail in details)
+
+
 def test_parallel_results_insert_under_their_own_calls(monkeypatch) -> None:
     import time as time_module
 
@@ -1216,6 +1247,36 @@ def test_web_tool_trace_receives_the_content_tier(monkeypatch) -> None:
     tools_pkg._emit_tool_trace("web_probe", {"path": "src/a.py", "content": "z" * 1000})
     assert len(received) == 1
     assert "z" * 1000 in received[0][1]
+
+
+def test_web_python_exec_trace_shows_source_by_default(monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    from uagent import core
+    from uagent import tools as tools_pkg
+
+    monkeypatch.delenv("UAGENT_TOOL_ARGS", raising=False)
+    monkeypatch.setenv("UAGENT_SHOW_TOOL_RESULTS", "2")
+    monkeypatch.setattr(core, "_is_web", True, raising=False)
+    monkeypatch.setattr(tools_pkg._trace, "_spinner_stop_quietly", lambda: None)
+    received: list = []
+    monkeypatch.setattr(
+        tools_pkg._trace,
+        "get_callbacks",
+        lambda: SimpleNamespace(tool_trace=lambda *x: received.append(x)),
+    )
+    monkeypatch.setitem(
+        tools_pkg._TOOL_DESCRIBERS, "python_exec", lambda _args: "Running Python."
+    )
+    tools_pkg._trace._PENDING_TRACES.clear()
+
+    source = "print('visible source')\nprint('second line')"
+    tools_pkg._emit_tool_trace("python_exec", {"code": source})
+
+    assert len(received) == 1
+    assert "Running Python." in received[0][1]
+    assert source in received[0][1]
+    assert "<" not in received[0][1]
 
 
 def test_result_with_unknown_call_id_keeps_other_traces(monkeypatch) -> None:

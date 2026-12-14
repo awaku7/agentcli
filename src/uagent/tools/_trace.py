@@ -333,7 +333,11 @@ def _sanitize_urls_deep(value: Any) -> Any:
 
 
 def _format_generic_action_value(
-    key: str, value: Any, parameter_schema: dict[str, Any]
+    key: str,
+    value: Any,
+    parameter_schema: dict[str, Any],
+    *,
+    force_safe: bool = False,
 ) -> str:
     """Format a schema-described argument without dumping free-form payloads."""
 
@@ -354,7 +358,7 @@ def _format_generic_action_value(
 
     description = parameter_schema.get("description")
     description = " ".join(description.split()) if isinstance(description, str) else ""
-    content_hint = (
+    content_hint = not force_safe and (
         key.lower() in _GENERIC_CONTENT_ARG_KEYS
         or bool(
             _GENERIC_CONTENT_DESCRIPTION_RE.search(
@@ -499,7 +503,14 @@ def _generic_action_details(
         parameter = properties.get(key)
         if not isinstance(parameter, dict):
             parameter = {}
-        details.append(_format_generic_action_value(key, value, parameter))
+        details.append(
+            _format_generic_action_value(
+                key,
+                value,
+                parameter,
+                force_safe=name == "run_tests" and key.lower() == "target",
+            )
+        )
         if limit is not None and len(details) >= limit:
             break
     return details
@@ -636,6 +647,41 @@ def _expand_escaped_python_newlines(code: str) -> str:
             return code
         return expanded
     return code
+
+
+def _python_exec_code_for_display(args: dict[str, Any]) -> str | None:
+    """Return secret-masked Python source for the tool trace display."""
+    try:
+        safe_args = _mask_args(args or {}, truncate=False)
+        code = safe_args.get("code") if isinstance(safe_args, dict) else None
+        if isinstance(code, str):
+            return _expand_escaped_python_newlines(code)
+    except Exception:
+        pass
+    return None
+
+
+def _python_exec_details_for_display(
+    details: list[str], args: dict[str, Any]
+) -> list[str]:
+    """Replace the Python code size placeholder with masked source lines."""
+    code = _python_exec_code_for_display(args)
+    if code is None:
+        return details
+
+    result: list[str] = []
+    replaced = False
+    for detail in details:
+        if detail.startswith("code="):
+            result.append("code:")
+            result.extend(code.splitlines())
+            replaced = True
+        else:
+            result.append(detail)
+    if not replaced:
+        result.append("code:")
+        result.extend(code.splitlines())
+    return result
 
 
 def _should_emit_tool_trace(name: str) -> bool:
@@ -867,16 +913,22 @@ def _emit_tool_trace(
                         sink = getattr(get_callbacks(), "tool_trace", None)
                         if sink is not None:
                             if localized:
+                                details = _generic_action_details(name, args)
+                                if name == "python_exec":
+                                    details = _python_exec_details_for_display(
+                                        details, args
+                                    )
                                 tier_lines = [
                                     body,
                                     *warning_lines,
                                     *extra_lines,
-                                    *_generic_action_details(name, args),
+                                    *details,
                                 ]
-                                if tool_args_full_enabled():
+                                if tool_args_full_enabled() or name == "python_exec":
                                     # Full mode: masking still applies,
                                     # the per-line length bound does not,
-                                    # matching the CLI content tier.
+                                    # matching the CLI content tier. Python
+                                    # source is shown by default.
                                     sink(
                                         name,
                                         bound_display_lines(
@@ -932,20 +984,7 @@ def _emit_tool_trace(
                         details = _generic_action_details(name, args)
                         full_python_code = None
                         if name == "python_exec":
-                            try:
-                                from ..runtime.tool_result_display import (
-                                    tool_args_full_enabled,
-                                )
-
-                                if tool_args_full_enabled():
-                                    safe_args = _mask_args(args or {}, truncate=False)
-                                    code = safe_args.get("code")
-                                    if isinstance(code, str):
-                                        full_python_code = (
-                                            _expand_escaped_python_newlines(code)
-                                        )
-                            except Exception:
-                                pass
+                            full_python_code = _python_exec_code_for_display(args)
                         for detail in details:
                             if full_python_code is not None and detail.startswith(
                                 "code="
