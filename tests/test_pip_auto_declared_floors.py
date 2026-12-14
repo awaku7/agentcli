@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import sys
+import threading
 import types
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -118,12 +120,10 @@ def test_an_install_above_an_upper_bound_is_not_downgraded(declared, monkeypatch
 def test_an_undeclared_package_installs_as_before(declared, monkeypatch):
     calls = _install(monkeypatch, {})
     module = types.ModuleType("fakepkg_mod_xyz")
-    imported = {"n": 0}
 
     def fake_import(name, *args, **kwargs):
         if name == "fakepkg_mod_xyz":
-            imported["n"] += 1
-            if imported["n"] == 1:
+            if not calls:
                 raise ImportError(name)
             return module
         return real_import(name, *args, **kwargs)
@@ -176,3 +176,83 @@ def test_below_declared_minimum_reads_metadata_only(declared, monkeypatch):
     # Not installed, or not declared.
     assert not _pip_auto.below_declared_minimum("llmcapa")
     assert not _pip_auto.below_declared_minimum("numpy")
+
+
+def test_concurrent_install_requests_only_run_pip_once(monkeypatch):
+    import builtins
+
+    target = "concurrent_install_test_module"
+    initial_imports = threading.Barrier(2)
+    state_lock = threading.Lock()
+    state = {"imports": 0, "installed": False}
+    pip_calls: list[list[str]] = []
+    real_import = builtins.__import__
+
+    def fake_import(name, globals=None, locals=None, fromlist=(), level=0):
+        if name != target:
+            return real_import(name, globals, locals, fromlist, level)
+        with state_lock:
+            state["imports"] += 1
+            import_number = state["imports"]
+            installed = state["installed"]
+        if import_number <= 2:
+            initial_imports.wait(timeout=5)
+        if not installed:
+            raise ImportError(name)
+        return types.ModuleType(name)
+
+    def fake_run(argv, *, timeout):
+        pip_calls.append(argv)
+        with state_lock:
+            state["installed"] = True
+        return 0, ""
+
+    monkeypatch.setattr(builtins, "__import__", fake_import)
+    monkeypatch.setattr(_pip_auto, "_run_captured", fake_run)
+    monkeypatch.setattr(_pip_auto, "_status", lambda message: None)
+    monkeypatch.setattr(_pip_auto, "_may_install", lambda *a, **k: True)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(
+            pool.map(
+                lambda _: _pip_auto.install_with_status(
+                    "concurrent-install-test", module_name=target
+                ),
+                range(2),
+            )
+        )
+
+    assert results == [True, True]
+    assert len(pip_calls) == 1
+
+
+def test_import_keyerror_during_verification_is_retried(monkeypatch):
+    import builtins
+
+    target = "keyerror_install_test_module"
+    state = {"installed": False, "raise_keyerror": True}
+    pip_calls: list[list[str]] = []
+    real_import = builtins.__import__
+
+    def fake_import(name, globals=None, locals=None, fromlist=(), level=0):
+        if name != target:
+            return real_import(name, globals, locals, fromlist, level)
+        if not state["installed"]:
+            raise ModuleNotFoundError(name)
+        if state["raise_keyerror"]:
+            state["raise_keyerror"] = False
+            raise KeyError("openai")
+        return types.ModuleType(name)
+
+    def fake_run(argv, *, timeout):
+        pip_calls.append(argv)
+        state["installed"] = True
+        return 0, ""
+
+    monkeypatch.setattr(builtins, "__import__", fake_import)
+    monkeypatch.setattr(_pip_auto, "_run_captured", fake_run)
+    monkeypatch.setattr(_pip_auto, "_status", lambda message: None)
+    monkeypatch.setattr(_pip_auto, "_may_install", lambda *a, **k: True)
+
+    assert _pip_auto.install_with_status("keyerror-install-test", module_name=target)
+    assert len(pip_calls) == 2

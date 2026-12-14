@@ -10,6 +10,7 @@ import os
 import re
 import subprocess
 import sys
+import threading
 from functools import lru_cache
 
 _ALLOWED_PACKAGES = {
@@ -156,6 +157,16 @@ _ALLOWED_PACKAGES = {
         "requests",
     }
 }
+
+_INSTALL_LOCKS: dict[str, threading.Lock] = {}
+_INSTALL_LOCKS_GUARD = threading.Lock()
+
+
+def _install_lock(package_name: str) -> threading.Lock:
+    """Return a process-local lock shared by installers for one distribution."""
+    key = package_name.split("[", 1)[0].strip().lower().replace("_", "-")
+    with _INSTALL_LOCKS_GUARD:
+        return _INSTALL_LOCKS.setdefault(key, threading.Lock())
 
 
 def _install_policy() -> str:
@@ -547,7 +558,7 @@ def install_with_status(
         except Exception:
             return True  # version check failed, assume OK
 
-    def _verify(*, fresh: bool = False) -> bool:
+    def _verify() -> bool:
         # Check the installed distribution first: importing an old native
         # extension before upgrading leaves its binary module loaded.
         if not _check_version():
@@ -556,13 +567,14 @@ def install_with_status(
         # its submodules and native extensions cannot be reloaded safely
         # (NumPy: "cannot load module more than once per process"). It
         # keeps running the old version until restart (see below).
-        if fresh and not loaded_before and target in sys.modules:
-            del sys.modules[target]
-            if verify_submodule and verify_submodule in sys.modules:
-                del sys.modules[verify_submodule]
+        # Do not evict a module from sys.modules here. Another thread may be
+        # importing it (provider SDKs are preloaded during startup), and
+        # deleting it mid-import can corrupt importlib's module bookkeeping.
+        # Failed imports are removed by Python itself; the next import will
+        # naturally retry against the installed files.
         try:
             __import__(target)
-        except ImportError:
+        except Exception:
             return False
         if verify_submodule:
             try:
@@ -574,11 +586,6 @@ def install_with_status(
     # Already works; also repair pytest's display dependency if needed.
     if _verify():
         return _ensure_pytest_companion()
-
-    if not _may_install(
-        package_name, display_name=label, confirm_install=confirm_install
-    ):
-        return False
 
     def _installed() -> bool:
         _status(_("%(label)s installed successfully.") % {"label": label})
@@ -592,23 +599,34 @@ def install_with_status(
             )
         return _ensure_pytest_companion()
 
-    # Try installing
-    _status(_("Installing %(label)s...") % {"label": label})
-    _ok, output = _run_pip()
-    if _verify(fresh=True):
-        return _installed()
+    # Several startup/plugin paths can discover the same missing dependency
+    # concurrently. Serialize the install and re-check after acquiring the
+    # lock so only the first caller invokes pip.
+    with _install_lock(package_name):
+        if _verify():
+            return _ensure_pytest_companion()
+        if not _may_install(
+            package_name, display_name=label, confirm_install=confirm_install
+        ):
+            return False
 
-    # One more try with --force-reinstall (e.g. stale/corrupted installation)
-    _status(_("Retrying with --force-reinstall..."))
-    _ok, output = _run_pip("--force-reinstall")
-    if _verify(fresh=True):
-        return _installed()
+        # Try installing
+        _status(_("Installing %(label)s...") % {"label": label})
+        _ok, output = _run_pip()
+        if _verify():
+            return _installed()
 
-    _status(_("Failed to install %(label)s.") % {"label": label})
-    tail = _output_tail(output)
-    if tail:
-        _status(tail)
-    return False
+        # One more try with --force-reinstall (e.g. stale/corrupted installation)
+        _status(_("Retrying with --force-reinstall..."))
+        _ok, output = _run_pip("--force-reinstall")
+        if _verify():
+            return _installed()
+
+        _status(_("Failed to install %(label)s.") % {"label": label})
+        tail = _output_tail(output)
+        if tail:
+            _status(tail)
+        return False
 
 
 def install_playwright_with_chromium() -> bool:
