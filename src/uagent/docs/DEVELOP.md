@@ -914,7 +914,12 @@ ______________________________________________________________________
 selects Interactions only if llmcapa positively reports `interactions_api` for
 that exact model/provider pair; unknown or unsupported models retain the
 `generate_content` path. An explicit Interactions request still rejects a
-catalogued model marked unsupported. The Interactions mode dispatches to
+catalogued model marked unsupported. Vertex AI Express mode (an API key with
+no `UAGENT_VERTEXAI_PROJECT` / `GOOGLE_CLOUD_PROJECT`) always uses
+`generate_content`, even when the variable asks for Interactions: the
+Interactions API needs a project-scoped path, and the SDK otherwise falls back
+to `/v1beta1/interactions`, which returns 404 (`vertexai_express_mode()` in
+`providers/util_providers.py`). The Interactions mode dispatches to
 `providers/llm_gemini_interactions.py`. That adapter
 serializes provider-native Interactions steps into `_gemini_content` so stateless
 follow-up requests (`store=false`) can replay thought signatures and tool-call

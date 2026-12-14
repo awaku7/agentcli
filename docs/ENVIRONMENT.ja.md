@@ -280,7 +280,7 @@ llmcapaが設定モデルの対応を確認した場合、UAGはvLLMのOpenAI互
   既定値 `global`）
 - `UAGENT_GOOGLE_CREDENTIALS`（省略可）: Google Cloud サービスアカウント認証情報のパス。
   `GOOGLE_APPLICATION_CREDENTIALS` と gcloud ADC も利用できます。
-- `UAGENT_GEMINI_API_MODE`（省略可）: `generate_content`または`interactions`でAPIを明示指定します。未設定時は、llmcapaが該当モデル・プロバイダーのInteractions対応を確認できた場合のみInteractionsを選び、それ以外はGenerateContentを使います。
+- `UAGENT_GEMINI_API_MODE`（省略可）: `generate_content`または`interactions`でAPIを明示指定します。未設定時は、llmcapaが該当モデル・プロバイダーのInteractions対応を確認できた場合のみInteractionsを選び、それ以外はGenerateContentを使います。Vertex AI の Express モード（APIキーのみでプロジェクトなし）では、Interactions API にプロジェクトが必要なため、常にGenerateContentを使います。
 
 リージョンを明示指定していない場合、既定のVertex AIロケーションで404になると、
 llmcapaがそのモデルに示す他のロケーションを使って再試行します。成功した代替ロケーションは、
