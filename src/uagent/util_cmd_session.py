@@ -1148,7 +1148,20 @@ def _handle_cmd_skills(
 
         named_skill = None
         wanted_name = exact_name
-        if wanted_name is None and a and not a.isdigit():
+        search_form = (
+            a.split(maxsplit=1)[0].lower()
+            in {
+                "list",
+                "find",
+                "search",
+                "grep",
+            }
+            if a
+            else False
+        )
+        if wanted_name is None and a and not a.isdigit() and not search_form:
+            # (``:skills find <keyword>`` and the other search forms keep
+            # their meaning even when a skill has that name.)
             wanted_name = a
         if wanted_name:
             named_skill = find_skill(items, wanted_name)
@@ -1305,6 +1318,12 @@ def _handle_cmd_skills(
                 runtime_active = True
             if runtime_active:
                 print(_("[skills] Already active: %(name)s") % {"name": name})
+                if str(request_text or "").strip():
+                    # ``:<name> <request>`` with the skill already active:
+                    # send the request without activating it again.
+                    _append_skill_request(messages_ref, request_text)
+                    _persist_messages_with_warn(messages_ref, core=core, label="skills")
+                    return CommandResult(run_llm=True)
                 return CommandResult()
             reactivating_skill = True
 

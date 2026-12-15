@@ -163,6 +163,8 @@ def run_tool(args: dict[str, Any]) -> str:
                     fm = load_skill_frontmatter_only(skill_dir, lenient=True)
                     item["name"] = fm.get("name")
                     item["description"] = fm.get("description")
+                    item["user_invocable"] = skill_user_invocable(fm)
+                    item["model_invocable"] = skill_model_invocable(fm)
                 except Exception:
                     pass
 

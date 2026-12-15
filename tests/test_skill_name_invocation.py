@@ -306,3 +306,56 @@ def test_catalog_leaves_out_user_only_skills(monkeypatch, tmp_path: Path) -> Non
     # The user-only skill still owns its name: the lower-precedence skill
     # of the same name is not listed in its place.
     assert names == ["auto"]
+
+
+def test_request_is_sent_when_the_skill_is_already_active(
+    monkeypatch, tmp_path: Path
+) -> None:
+    from uagent import util_tools
+
+    _write_skill(tmp_path / "skills", "beta")
+    _answer_yes(monkeypatch)
+    messages: list[dict] = []
+    util_tools.handle_command(":beta first report", messages, None, "d", core=_core())
+
+    result = util_tools.handle_command(
+        ":beta second report", messages, None, "d", core=_core()
+    )
+
+    assert result.run_llm is True
+    assert sum(is_active_skill_user_message(m) for m in messages) == 1
+    assert messages[-1] == {"role": "user", "content": "second report"}
+
+
+def test_search_forms_keep_their_meaning(monkeypatch, tmp_path: Path, capsys) -> None:
+    from uagent import util_cmd_session
+    from uagent.tools import human_ask_tool
+
+    _write_skill(tmp_path / "skills", "find")
+    _write_skill(tmp_path / "skills", "forecast")
+    monkeypatch.setattr(
+        human_ask_tool, "run_tool", lambda args: json.dumps({"user_reply": "c"})
+    )
+
+    util_cmd_session._handle_cmd_skills(
+        "find forecast", [], None, "d", core=_core(), tr=lambda t: t
+    )
+
+    out = capsys.readouterr().out
+    assert "forecast: d" in out
+    assert "No skills matching" not in out
+
+
+def test_flags_survive_lenient_frontmatter_recovery(tmp_path: Path) -> None:
+    from uagent.tools.skills_list_tool import run_tool
+
+    skill_dir = tmp_path / "skills" / "helper"
+    skill_dir.mkdir(parents=True)
+    (skill_dir / "SKILL.md").write_text(
+        "---\nname: helper\ndescription: Use this: helper\nuser-invocable: false\n"
+        "---\nBody\n",
+        encoding="utf-8",
+    )
+    rows = json.loads(run_tool({"root_dir": str(tmp_path / "skills")}))["d"]["skills"]
+    assert rows[0]["ok"] is False
+    assert rows[0]["user_invocable"] is False
