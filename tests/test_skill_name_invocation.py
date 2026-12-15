@@ -431,3 +431,23 @@ def test_invocable_skills_lists_runnable_names(monkeypatch, tmp_path: Path) -> N
     assert "visible" in names and "example:visible" in names
     assert "hidden" not in names
     skill_invocation.clear_completion_cache()
+
+
+def test_web_picker_choices_skip_subcommand_names(monkeypatch) -> None:
+    monkeypatch.setattr(
+        skill_invocation,
+        "invocable_skills",
+        lambda **k: [
+            {"name": "clear", "description": "named like a subcommand"},
+            {"name": "trust", "description": "named like a subcommand"},
+            {"name": "install", "description": "named like a dynamic one"},
+            {"name": "pdf-tools", "description": "PDF work"},
+        ],
+    )
+
+    choices = skill_invocation.skills_picker_choices({"install"})
+    names = [c["name"] for c in choices]
+    assert names == ["trust", "untrust", "trusted", "pdf-tools"]
+    assert choices[-1]["usage"] == ":skills pdf-tools [request]"
+    # "trust" appears once, as the subcommand.
+    assert choices[0]["usage"] == ":skills trust"

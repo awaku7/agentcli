@@ -186,3 +186,30 @@ def invocable_skills(
 
 def clear_completion_cache() -> None:
     _completion_cache.update({"key": None, "at": 0.0, "skills": []})
+
+
+def skills_picker_choices(known: set[str]) -> list[dict[str, str]]:
+    """Extra ``:skills`` choices for the Web command picker.
+
+    The built-in ``trust`` / ``untrust`` / ``trusted`` subcommands, then the
+    skills the user can run by name. *known* holds the subcommands already
+    listed. A skill named like a ``:skills`` subcommand (``clear``,
+    ``trust``) is left out: selecting it would run the subcommand.
+    """
+    choices = [
+        {"name": sub, "summary": "", "usage": f":skills {sub}"}
+        for sub in ("trust", "untrust", "trusted")
+        if sub not in known
+    ]
+    taken = {str(n).lower() for n in known} | skills_subcommand_names()
+    for skill in invocable_skills():
+        if skill["name"].lower() in taken:
+            continue
+        choices.append(
+            {
+                "name": skill["name"],
+                "summary": skill["description"],
+                "usage": f":skills {skill['name']} [request]",
+            }
+        )
+    return choices
