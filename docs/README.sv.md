@@ -113,6 +113,7 @@ Utöka UAG utan att ändra kärnan. Installera Agent Skills från SkillsMP eller
 
 ~~~text
 :skills mp_search browser automation
+:skills <name> [request]
 :plugin list
 :plugin install <source>
 :plugin marketplace list

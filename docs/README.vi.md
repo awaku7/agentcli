@@ -113,6 +113,7 @@ Mở rộng UAG mà không thay đổi lõi. Cài Agent Skills từ SkillsMP ho�
 
 ~~~text
 :skills mp_search browser automation
+:skills <name> [request]
 :plugin list
 :plugin install <source>
 :plugin marketplace list

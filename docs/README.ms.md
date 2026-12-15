@@ -113,6 +113,7 @@ Luaskan UAG tanpa mengubah terasnya. Pasang Agent Skills daripada SkillsMP atau 
 
 ~~~text
 :skills mp_search browser automation
+:skills <name> [request]
 :plugin list
 :plugin install <source>
 :plugin marketplace list

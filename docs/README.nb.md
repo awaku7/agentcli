@@ -113,6 +113,7 @@ Utvid UAG uten å endre kjernen. Installer Agent Skills fra SkillsMP eller ClawH
 
 ~~~text
 :skills mp_search browser automation
+:skills <name> [request]
 :plugin list
 :plugin install <source>
 :plugin marketplace list

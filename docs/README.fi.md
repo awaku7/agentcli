@@ -113,6 +113,7 @@ Laajenna UAG:ta muuttamatta sen ydintä. Asenna Agent Skills -taitoja SkillsMP:s
 
 ~~~text
 :skills mp_search browser automation
+:skills <name> [request]
 :plugin list
 :plugin install <source>
 :plugin marketplace list

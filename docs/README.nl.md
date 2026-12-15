@@ -113,6 +113,7 @@ Breid UAG uit zonder de kern te wijzigen. Installeer Agent Skills via SkillsMP o
 
 ~~~text
 :skills mp_search browser automation
+:skills <name> [request]
 :plugin list
 :plugin install <source>
 :plugin marketplace list

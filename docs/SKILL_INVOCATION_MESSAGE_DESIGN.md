@@ -170,7 +170,7 @@ prompt cache and invalidates any compaction item (prefix mismatch).
 
 - `skills_load` called by the LLM itself (already a tool result).
 - Object skills (`skill_object_*`).
-- Arguments to `:skills <n>` (extra request text after the number).
+- Arguments to `:skills <n>` (extra request text after the number). Later added for the name forms only (#734): `:skills <name> <request>` and `:<name> <request>` append the request as a separate user message after the activation; `:skills <n>` still takes no request.
 - The `skills_read_file` guidance and partial reads noted in the same
   review (separate change).
 

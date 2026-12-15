@@ -113,6 +113,7 @@ UAG lze rozšířit bez úprav jádra: Agent Skills ze SkillsMP nebo ClawHub, se
 
 ~~~text
 :skills mp_search browser automation
+:skills <name> [request]
 :plugin list
 :plugin install <source>
 :plugin marketplace list

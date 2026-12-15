@@ -139,6 +139,7 @@ Claude Code互換プラグインを読み込んだりできます。
 
 ~~~text
 :skills mp_search browser automation
+:skills <name> [request]
 :plugin list
 :plugin install <source>
 :plugin marketplace list

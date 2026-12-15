@@ -154,7 +154,7 @@ Tools are delivered to the LLM differently depending on the provider and mode:
 - Tools are plugin modules under `src/uagent/tools/`.
 - Each tool exports `TOOL_SPEC` (OpenAI function schema compatible) and `run_tool(args) -> str`.
 - Tool-less mode: `--no-use-tool` or `UAGENT_USE_TOOL=0` or `:tools off`.
-- Skills: installed via `:skills install` or APM (`:skills apm use`).
+- Skills: installed via `:skills install` or APM (`:skills apm use`); run with `:skills <name> [request]`, or `:<name> [request]` when no command has that name (commands always win). See the Agent Skills section of `docs/ENVIRONMENT.md`.
 - MCP servers: defined in `mcp_servers.json`, managed via `mcp_servers` / `mcp_tools_list` / `handle_mcp_v2` tools.
 
 ## i18n (internationalization)
