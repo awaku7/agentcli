@@ -501,6 +501,21 @@ def build_initial_messages(
     except Exception:
         pass
 
+    # --- Agent Skills catalog (name / description / location) ---
+    try:
+        from .runtime import skills_catalog as _skills_catalog
+
+        _timing_started = time.perf_counter()
+        catalog_msg = _skills_catalog.build_catalog_message()
+        _startup_timing_detail(
+            "messages.skills_catalog", time.perf_counter() - _timing_started
+        )
+        if catalog_msg is not None:
+            messages.append(catalog_msg)
+            core.log_message(catalog_msg)
+    except Exception:
+        pass
+
     # Record startup cwd into the message history + log.
     try:
         cwd = os.getcwd()

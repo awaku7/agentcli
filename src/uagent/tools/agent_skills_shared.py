@@ -90,71 +90,308 @@ class SkillDoc:
 # Skills roots
 # ------------------------------
 
+# Root scopes. A skill found under a "project" root comes from the current
+# working directory (a repository), so it is gated on the project being
+# trusted; "configured" roots (UAGENT_SKILLS_DIRS) and "user" roots are the
+# user's own and are always searched.
+SCOPE_CONFIGURED = "configured"
+SCOPE_PROJECT = "project"
+SCOPE_USER = "user"
 
-def get_default_skill_roots(cwd: Optional[str] = None) -> list[str]:
-    """Return default skill root directories.
+TRUST_STORE_FILENAME = "trusted_skill_projects.json"
 
-    Policy:
-    - Search roots in this order:
-      1) env var UAGENT_SKILLS_DIRS split by os.pathsep (if set)
-      2) ~/skills
-      3) ./skills (relative to cwd if provided, else os.getcwd())
 
-    The returned list may contain non-existing paths; callers may filter.
+@dataclass(frozen=True)
+class SkillRoot:
+    """A skill root directory and the scope it was found in."""
+
+    path: str
+    scope: str
+
+
+def _realkey(path: str) -> str:
+    return os.path.normcase(os.path.realpath(os.path.normpath(path)))
+
+
+def _project_root_paths(base: str) -> list[str]:
+    """Project-scope roots under ``base``, in precedence order.
+
+    ``.agents/skills`` is the cross-client location from the Agent Skills
+    client guide; the others are uag's own and other clients' locations.
     """
+    import glob as _glob
 
-    env = env_get("UAGENT_SKILLS_DIRS")
-    parts: list[str] = []
-    if env:
-        parts = [p.strip() for p in env.split(os.pathsep) if p.strip()]
-
-    base = cwd or os.getcwd()
-
-    # Always search:
-    # - UAGENT_SKILLS_DIRS (if set)
-    # - ~/.uag/skills (centralized user skills)
-    # - ~/skills
-    # - ~/.claude/skills (Claude Code)
-    # - ./skills (relative to cwd)
-    # - ./.uag/skills (relative to cwd; repo-local override)
-    # - ./.cursor/skills (Cursor, project-local)
-    # - ./.github/skills (GitHub Copilot agent mode, project-local)
-    roots = parts + [
-        os.path.join(os.path.expanduser("~"), ".uag", "skills"),
-        os.path.join(os.path.expanduser("~"), "skills"),
-        os.path.join(os.path.expanduser("~"), ".claude", "skills"),
-        os.path.join(base, "skills"),
+    roots = [
+        os.path.join(base, ".agents", "skills"),
         os.path.join(base, ".uag", "skills"),
+        os.path.join(base, "skills"),
+        os.path.join(base, ".claude", "skills"),
         os.path.join(base, ".cursor", "skills"),
         os.path.join(base, ".github", "skills"),
     ]
-
-    # Plugin skill directories: expand glob patterns and add to roots.
-    # Order: project first, user second.
-    plugin_patterns = [
+    for pattern in (
         os.path.join(base, ".uag", "plugins", "*", "skills"),
         os.path.join(base, ".claude", "plugins", "*", "skills"),
-        os.path.join(os.path.expanduser("~"), ".uag", "plugins", "*", "skills"),
-        os.path.join(os.path.expanduser("~"), ".claude", "plugins", "*", "skills"),
-    ]
+    ):
+        roots.extend(sorted(_glob.glob(pattern)))
+    return roots
+
+
+def _user_root_paths() -> list[str]:
+    """User-scope roots under the home directory, in precedence order."""
     import glob as _glob
 
-    for pattern in plugin_patterns:
-        matched = sorted(_glob.glob(pattern))
-        roots.extend(matched)
+    home = os.path.expanduser("~")
+    roots = [
+        os.path.join(home, ".agents", "skills"),
+        os.path.join(home, ".uag", "skills"),
+        os.path.join(home, "skills"),
+        os.path.join(home, ".claude", "skills"),
+    ]
+    for pattern in (
+        os.path.join(home, ".uag", "plugins", "*", "skills"),
+        os.path.join(home, ".claude", "plugins", "*", "skills"),
+    ):
+        roots.extend(sorted(_glob.glob(pattern)))
+    return roots
+
+
+def get_skill_roots(
+    cwd: Optional[str] = None, *, include_untrusted: bool = False
+) -> list[SkillRoot]:
+    """Return skill roots with their scopes, highest precedence first.
+
+    Order: ``UAGENT_SKILLS_DIRS`` (configured), then project roots under
+    ``cwd``, then user roots under the home directory. When two skills share
+    a name, the one under the earlier root wins (project overrides user, as
+    the Agent Skills client guide asks).
+
+    Project roots are left out unless the project is trusted (see
+    :func:`is_project_trusted`) or ``include_untrusted`` is set, so an
+    untrusted repository cannot add skills silently. A root that is also a
+    user or configured root (for example ``./skills`` when ``cwd`` is the
+    home directory) keeps its first, higher-precedence entry.
+
+    The returned paths may not exist; callers may filter.
+    """
+
+    env = env_get("UAGENT_SKILLS_DIRS")
+    configured: list[str] = []
+    if env:
+        configured = [p.strip() for p in env.split(os.pathsep) if p.strip()]
+
+    base = cwd or os.getcwd()
+    project_allowed = include_untrusted or is_project_trusted(base)
+
+    candidates: list[SkillRoot] = [SkillRoot(p, SCOPE_CONFIGURED) for p in configured]
+    if project_allowed:
+        candidates += [SkillRoot(p, SCOPE_PROJECT) for p in _project_root_paths(base)]
+    candidates += [SkillRoot(p, SCOPE_USER) for p in _user_root_paths()]
 
     # De-duplicate while preserving order.
     # Normalize by realpath + normcase (Windows-safe).
     seen: set[str] = set()
-    out: list[str] = []
-    for p in roots:
-        key = os.path.normcase(os.path.realpath(os.path.normpath(p)))
+    out: list[SkillRoot] = []
+    for root in candidates:
+        key = _realkey(root.path)
         if key in seen:
             continue
         seen.add(key)
-        out.append(p)
-
+        out.append(root)
     return out
+
+
+def get_default_skill_roots(
+    cwd: Optional[str] = None, *, include_untrusted: bool = False
+) -> list[str]:
+    """Return default skill root directories (paths of :func:`get_skill_roots`)."""
+    return [r.path for r in get_skill_roots(cwd, include_untrusted=include_untrusted)]
+
+
+def untrusted_project_skill_roots(cwd: Optional[str] = None) -> list[str]:
+    """Existing project roots hidden because the project is not trusted.
+
+    Empty when the project is trusted. Roots that are also user or
+    configured roots are not counted, since they are searched anyway.
+    """
+    base = cwd or os.getcwd()
+    if is_project_trusted(base):
+        return []
+    searched = {_realkey(p) for p in get_default_skill_roots(base)}
+    out: list[str] = []
+    for p in _project_root_paths(base):
+        if os.path.isdir(p) and _realkey(p) not in searched:
+            out.append(p)
+    return out
+
+
+# Scan bounds from the Agent Skills client guide, so a root that points at
+# a large tree (a home directory, a monorepo) cannot stall discovery.
+SCAN_MAX_DEPTH = 6
+SCAN_MAX_DIRS = 2000
+_SCAN_SKIP_DIRS = frozenset({".git", "node_modules", "__pycache__", ".venv", "venv"})
+
+
+def iter_skill_dirs(
+    root_dir: str,
+    recursive: bool = True,
+    *,
+    max_depth: int = SCAN_MAX_DEPTH,
+    max_dirs: int = SCAN_MAX_DIRS,
+) -> list[str]:
+    """Directories under ``root_dir`` that contain a file named ``SKILL.md``.
+
+    ``root_dir`` itself counts when it holds a ``SKILL.md``. A recursive
+    scan skips VCS, dependency and cache directories, descends at most
+    ``max_depth`` levels below ``root_dir`` and visits at most ``max_dirs``
+    directories. A non-recursive scan looks at ``root_dir`` and its direct
+    children only.
+    """
+    out: list[str] = []
+    root_dir = os.path.abspath(root_dir)
+    if not os.path.isdir(root_dir):
+        return out
+
+    if os.path.isfile(os.path.join(root_dir, SKILL_MD_FILENAME)):
+        out.append(root_dir)
+        if not recursive:
+            return out
+
+    if not recursive:
+        for entry in sorted(os.scandir(root_dir), key=lambda e: e.name):
+            if entry.is_dir() and os.path.isfile(
+                os.path.join(entry.path, SKILL_MD_FILENAME)
+            ):
+                out.append(entry.path)
+        return out
+
+    root_depth = root_dir.rstrip(os.sep).count(os.sep)
+    visited = 0
+    for dirpath, dirnames, filenames in os.walk(root_dir):
+        visited += 1
+        if visited > max_dirs:
+            break
+        dirnames[:] = sorted(d for d in dirnames if d not in _SCAN_SKIP_DIRS)
+        if dirpath.rstrip(os.sep).count(os.sep) - root_depth >= max_depth:
+            dirnames[:] = []
+        if SKILL_MD_FILENAME in filenames and os.path.abspath(dirpath) != root_dir:
+            out.append(dirpath)
+    return out
+
+
+SKILL_RESOURCES_MAX = 200
+
+
+def list_skill_resources(
+    skill_dir: str, limit: int = SKILL_RESOURCES_MAX
+) -> tuple[list[str], bool]:
+    """Bundled files of a skill, relative to its directory, without reading them.
+
+    Returns (paths, truncated). ``SKILL.md`` itself and VCS/cache
+    directories are left out; at most ``limit`` paths are returned and
+    ``truncated`` is True when more exist.
+    """
+    out: list[str] = []
+    truncated = False
+    base = os.path.abspath(skill_dir)
+    for dirpath, dirnames, filenames in os.walk(base):
+        dirnames[:] = sorted(d for d in dirnames if d not in _SCAN_SKIP_DIRS)
+        for fn in sorted(filenames):
+            rel = os.path.relpath(os.path.join(dirpath, fn), base)
+            if rel == SKILL_MD_FILENAME:
+                continue
+            if len(out) >= limit:
+                truncated = True
+                return out, truncated
+            out.append(rel.replace(os.sep, "/"))
+    return out, truncated
+
+
+# ------------------------------
+# Project trust
+# ------------------------------
+
+
+def trust_store_path() -> str:
+    """Path of the file listing projects whose skills are trusted.
+
+    ``<state dir>/trusted_skill_projects.json``; the state directory is
+    ``~/.uag`` unless ``UAGENT_STATE_DIR`` is set.
+    """
+    from ..utils.paths import get_state_dir
+
+    return os.path.join(str(get_state_dir()), TRUST_STORE_FILENAME)
+
+
+def load_trusted_projects() -> list[str]:
+    """Trusted project directories (absolute paths), as stored."""
+    import json
+
+    try:
+        with open(trust_store_path(), encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return []
+    projects = data.get("projects") if isinstance(data, dict) else None
+    if not isinstance(projects, list):
+        return []
+    return [p for p in projects if isinstance(p, str) and p.strip()]
+
+
+def _save_trusted_projects(projects: list[str]) -> None:
+    import json
+
+    path = trust_store_path()
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump({"version": 1, "projects": projects}, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    os.replace(tmp, path)
+
+
+def _is_same_or_under(path_key: str, root_key: str) -> bool:
+    if path_key == root_key:
+        return True
+    prefix = root_key if root_key.endswith(os.sep) else root_key + os.sep
+    return path_key.startswith(prefix)
+
+
+def is_project_trusted(project_dir: Optional[str] = None) -> bool:
+    """Whether skills under ``project_dir`` may be discovered.
+
+    True when ``project_dir`` is the home directory (its project roots are
+    the user's own directories) or is, or is inside, a directory recorded
+    with :func:`trust_project`.
+    """
+    key = _realkey(project_dir or os.getcwd())
+    if key == _realkey(os.path.expanduser("~")):
+        return True
+    return any(_is_same_or_under(key, _realkey(p)) for p in load_trusted_projects())
+
+
+def trust_project(project_dir: Optional[str] = None) -> tuple[str, bool]:
+    """Record ``project_dir`` as trusted. Returns (path, newly_added)."""
+    path = os.path.realpath(project_dir or os.getcwd())
+    projects = load_trusted_projects()
+    key = _realkey(path)
+    if any(_realkey(p) == key for p in projects):
+        return path, False
+    projects.append(path)
+    _save_trusted_projects(projects)
+    return path, True
+
+
+def untrust_project(project_dir: Optional[str] = None) -> tuple[str, bool]:
+    """Remove ``project_dir`` from the trusted list. Returns (path, removed)."""
+    path = os.path.realpath(project_dir or os.getcwd())
+    key = _realkey(path)
+    projects = load_trusted_projects()
+    kept = [p for p in projects if _realkey(p) != key]
+    if len(kept) == len(projects):
+        return path, False
+    _save_trusted_projects(kept)
+    return path, True
 
 
 # ------------------------------
@@ -251,10 +488,45 @@ def split_frontmatter(text: str) -> tuple[str, str]:
     return fm, body
 
 
-def parse_frontmatter_yaml(frontmatter_yaml: str) -> dict[str, Any]:
+_PLAIN_SCALAR_LINE = re.compile(r"^([A-Za-z0-9_-]+):[ \t]+(\S.*?)[ \t]*$")
+
+
+def _quote_colon_scalars(frontmatter_yaml: str) -> str:
+    """Quote top-level plain values that contain a colon.
+
+    Skills written for other clients often have frontmatter such as
+    ``description: Use when: the user asks`` that is not valid YAML. The
+    Agent Skills client guide suggests quoting such values and retrying.
+    """
+    out: list[str] = []
+    for line in frontmatter_yaml.splitlines():
+        m = _PLAIN_SCALAR_LINE.match(line)
+        if m and ":" in m.group(2) and m.group(2)[0] not in "\"'|>[{&*!#":
+            value = m.group(2).replace("\\", "\\\\").replace('"', '\\"')
+            line = f'{m.group(1)}: "{value}"'
+        out.append(line)
+    return "\n".join(out) + "\n"
+
+
+def parse_frontmatter_yaml(
+    frontmatter_yaml: str, *, lenient: bool = False
+) -> dict[str, Any]:
+    """Parse frontmatter YAML into a mapping.
+
+    With ``lenient`` (used when loading, never when validating), a document
+    that fails to parse is retried once with colon-containing plain values
+    quoted; the original error is raised if the retry fails too.
+    """
     try:
         data = yaml.safe_load(frontmatter_yaml) or {}
     except Exception as e:
+        if lenient:
+            repaired = _quote_colon_scalars(frontmatter_yaml)
+            if repaired != frontmatter_yaml:
+                try:
+                    return parse_frontmatter_yaml(repaired)
+                except ValueError:
+                    pass
         raise ValueError(
             _(
                 "err.frontmatter_parse_failed",
@@ -273,10 +545,10 @@ def parse_frontmatter_yaml(frontmatter_yaml: str) -> dict[str, Any]:
     return _sanitize_for_json(data)
 
 
-def load_skill_doc(skill_dir: str) -> SkillDoc:
+def load_skill_doc(skill_dir: str, *, lenient: bool = False) -> SkillDoc:
     text = read_skill_md(skill_dir)
     fm_text, body = split_frontmatter(text)
-    fm = parse_frontmatter_yaml(fm_text)
+    fm = parse_frontmatter_yaml(fm_text, lenient=lenient)
     return SkillDoc(path=skill_dir, frontmatter=fm, body_markdown=body)
 
 
@@ -320,11 +592,13 @@ def _read_frontmatter_text(path: str, max_bytes: int) -> str:
         return _sanitize_for_json(data).decode("utf-8", errors="replace")
 
 
-def load_skill_frontmatter_only(skill_dir: str) -> dict[str, Any]:
+def load_skill_frontmatter_only(
+    skill_dir: str, *, lenient: bool = False
+) -> dict[str, Any]:
     """Load only YAML frontmatter from SKILL.md (progressive disclosure).
 
     Reads up to the closing ``---`` only, so listing many skills does not
-    read their bodies.
+    read their bodies. ``lenient`` is passed to :func:`parse_frontmatter_yaml`.
     """
 
     path = skill_md_path(skill_dir)
@@ -336,7 +610,7 @@ def load_skill_frontmatter_only(skill_dir: str) -> dict[str, Any]:
         )
     text = _read_frontmatter_text(path, DEFAULT_MAX_SKILL_MD_BYTES)
     fm_text, _body = split_frontmatter(text)
-    return parse_frontmatter_yaml(fm_text)
+    return parse_frontmatter_yaml(fm_text, lenient=lenient)
 
 
 # ------------------------------

@@ -82,7 +82,9 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             status="invalid_args",
         )
 
-    doc = load_skill_doc(skill_dir.strip())
+    # Loading is lenient about malformed YAML (as the Agent Skills client
+    # guide asks); skills_validate still reports it.
+    doc = load_skill_doc(skill_dir.strip(), lenient=True)
 
     # skills_load is also callable directly by the LLM (not only through the
     # :skills command). Register the skill as active here: pin the tools it
@@ -123,11 +125,22 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
         # Loading a skill must remain usable even if optional pinning/loading fails.
         pass
 
-    out = {
+    out: dict[str, Any] = {
         "path": doc.path,
         "frontmatter": doc.frontmatter,
         "body_markdown": doc.body_markdown,
     }
+    # Bundled files, listed but not read: relative paths in the body are
+    # relative to ``path``; read them with skills_read_file when needed.
+    try:
+        from .agent_skills_shared import list_skill_resources
+
+        resources, truncated = list_skill_resources(doc.path)
+        out["resources"] = resources
+        if truncated:
+            out["resources_truncated"] = True
+    except OSError:
+        pass
     if "hooks" in doc.frontmatter:
         # Events whose hooks were actually registered (empty when the
         # definition was invalid and the skill loaded without hooks).

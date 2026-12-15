@@ -784,6 +784,61 @@ def _skill_confirmation_details(skill: dict[str, Any], hooks: Any) -> str:
     return "\n\n".join(sections)
 
 
+def _handle_cmd_skills_trust(
+    sub: str, messages_ref: list[dict[str, Any]]
+) -> CommandResult:
+    """``:skills trust`` / ``untrust`` / ``trusted``.
+
+    Project skills (``./.agents/skills``, ``./skills`` and so on) are found
+    only in trusted projects, so a repository cannot add instructions
+    without the user's consent. ``trust`` records the current directory,
+    ``untrust`` removes it, and ``trusted`` lists the recorded projects.
+    """
+    from .tools.agent_skills_shared import (
+        is_project_trusted,
+        load_trusted_projects,
+        trust_project,
+        untrust_project,
+    )
+
+    if sub == "trusted":
+        projects = load_trusted_projects()
+        if not projects:
+            print(_("[skills] No trusted projects."))
+        for p in projects:
+            print(f"- {p}")
+        print(
+            _("[skills] Current project trusted: %(state)s")
+            % {"state": "yes" if is_project_trusted() else "no"}
+        )
+        return CommandResult()
+
+    if sub == "trust":
+        path, changed = trust_project()
+        msg = (
+            _("[skills] Trusted project skills in %(path)s")
+            if changed
+            else _("[skills] Already trusted: %(path)s")
+        )
+    else:
+        path, changed = untrust_project()
+        msg = (
+            _("[skills] No longer trusting project skills in %(path)s")
+            if changed
+            else _("[skills] Not in the trusted list: %(path)s")
+        )
+    print(msg % {"path": path})
+
+    if changed:
+        try:
+            from .runtime.skills_catalog import refresh_catalog_in_messages
+
+            refresh_catalog_in_messages(messages_ref)
+        except Exception:
+            pass
+    return CommandResult()
+
+
 def _handle_cmd_skills(
     arg: str,
     messages_ref: list[dict[str, Any]],
@@ -810,6 +865,9 @@ def _handle_cmd_skills(
         return res
 
     a = (arg or "").strip()
+    if a.lower() in ("trust", "untrust", "trusted"):
+        return _handle_cmd_skills_trust(a.lower(), messages_ref)
+
     if a.lower() in ("clear", "off", "unset", "reset"):
         from .tools.skill_history import _clear_skill_messages_detailed
 

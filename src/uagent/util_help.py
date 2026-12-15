@@ -216,7 +216,7 @@ def _static_help_catalog(*, tr: Any) -> dict[str, dict[str, Any]]:
         "skills": e(
             tr("Manage and apply Agent Skills"),
             usage=(
-                ":skills [list|find|active|clear|install|uninstall|review|enable|apm|mp_search] ..."
+                ":skills [list|find|active|clear|install|uninstall|review|enable|apm|mp_search|trust|untrust|trusted] ..."
             ),
             detail=tr(
                 "Built-in: list/find/active/clear (status/show are aliases for active; "
@@ -230,6 +230,12 @@ def _static_help_catalog(*, tr: Any) -> dict[str, dict[str, Any]]:
                 ":skills apm list|use|dir  Manage APM skills.\n"
                 ":skills mp_search [query] [--page N] [--limit N] "
                 "[--sort recent|stars|name] [--source skillsmp|clawhub]."
+            )
+            + "\n"
+            + tr(
+                ":skills trust|untrust  Trust (or stop trusting) the skills of the "
+                "current project (./.agents/skills, ./skills, ...); untrusted "
+                "projects' skills are not loaded. :skills trusted lists trusted projects."
             ),
         ),
         "sessions": e(

@@ -2,7 +2,14 @@
 
 ### Added
 
+- Agent Skills: search `.agents/skills` in the project and the home directory, and list the available skills (name, description, location) to the model at session start (`UAGENT_SKILLS_CATALOG=0` turns this off).
+- `:skills trust`, `:skills untrust` and `:skills trusted` to choose which projects' skills are loaded.
+
 ### Changed
+
+- Project skills are loaded only from trusted projects; run `:skills trust` in a project to keep using its `./skills`, `./.uag/skills` and similar directories.
+- Project skills take precedence over user skills with the same name.
+- `skills_load` tolerates frontmatter values that contain a colon and lists the skill's bundled files; skill scans are bounded in depth and size.
 
 ## [0.8.22] - 2026-12-15
 

@@ -1029,6 +1029,10 @@ class TestPluginSkillsIntegration:
             encoding="utf-8",
         )
 
+        from uagent.tools.agent_skills_shared import trust_project
+
+        # Project roots are searched only in trusted projects.
+        trust_project(str(repo_tmp_path))
         roots = get_default_skill_roots(cwd=str(repo_tmp_path))
         resolved = [str(Path(r).resolve()) for r in roots]
 
