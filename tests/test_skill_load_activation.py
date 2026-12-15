@@ -242,3 +242,37 @@ def test_changed_continuation_skill_is_delivered_again(
         )
 
     assert json.loads(messages[1]["content"])["body_markdown"] == "New steps.\n"
+
+
+def test_superseded_continuation_markers_are_retired(
+    monkeypatch, tmp_path: Path
+) -> None:
+    skill_dir = tmp_path / "pdf"
+    skill_history.register_active_skill(name="pdf", path=str(skill_dir))
+    messages: list[dict] = []
+    for body in ("Old steps.\n", "New steps.\n", "New steps.\n"):
+        _run_skills_load(
+            monkeypatch,
+            messages,
+            _payload(skill_dir, body),
+            responses_api_continuation=True,
+        )
+
+    assert SKILL_LOAD_KEY not in messages[0]
+    assert messages[1][SKILL_LOAD_KEY]["path"] == str(skill_dir)
+    # The unchanged third load is deduplicated against the latest one.
+    assert json.loads(messages[2]["content"])["already_active"] is True
+
+
+def test_artifact_sized_continuation_load_is_not_marked(
+    monkeypatch, tmp_path: Path
+) -> None:
+    skill_dir = tmp_path / "pdf"
+    skill_history.register_active_skill(name="pdf", path=str(skill_dir))
+    monkeypatch.setenv("UAGENT_TOOL_RESULT_ARTIFACT_THRESHOLD_CHARS", "1000")
+    result = _payload(skill_dir, "z" * 5000)
+
+    tool_result, message, marker = skill_load_activation.activate_loaded_skill(
+        result, [], inline=False
+    )
+    assert tool_result == result and message is None and marker is None

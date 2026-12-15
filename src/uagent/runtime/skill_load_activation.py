@@ -94,6 +94,27 @@ def definition_digest(frontmatter: dict[str, Any], body: str) -> str:
     return hashlib.sha256(data.encode("utf-8")).hexdigest()
 
 
+def _retire_markers(messages: list[dict[str, Any]], path: str) -> None:
+    """Drop ``SKILL_LOAD_KEY`` from the tool messages of a superseded load."""
+    for message in messages or []:
+        if not isinstance(message, dict) or message.get("role") != "tool":
+            continue
+        marked = message.get(SKILL_LOAD_KEY)
+        if isinstance(marked, dict) and _same_path(str(marked.get("path") or ""), path):
+            message.pop(SKILL_LOAD_KEY, None)
+
+
+def _stored_as_artifact(tool_result: str) -> bool:
+    """Whether *tool_result* is large enough to be replaced by a preview."""
+    try:
+        from .history import tool_result_artifact_threshold
+
+        threshold = int(tool_result_artifact_threshold())
+    except Exception:
+        return False
+    return threshold > 0 and len(tool_result) > threshold
+
+
 def _runtime_active(path: str) -> bool:
     try:
         from ..tools.skill_history import is_skill_runtime_active
@@ -216,10 +237,15 @@ def activate_loaded_skill(
             _clear_skill_messages(messages, skill=path)
         except Exception:
             pass
+        _retire_markers(messages, path)
         summary["superseded"] = True
 
     marker = {"path": path, "definition_sha256": digest}
     if not inline:
+        if _stored_as_artifact(tool_result):
+            # Only a preview reaches the model, so the instructions are not
+            # in context: do not mark it as an activation.
+            return tool_result, None, None
         return tool_result, None, marker
 
     skill = {
