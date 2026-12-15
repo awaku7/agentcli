@@ -18,13 +18,28 @@ class _Httpx1OnlyClient:
         self.kwargs = kwargs
 
 
+def _is_httpx_object(value: Any) -> bool:
+    """Whether ``value`` is a standard httpx Timeout or Client.
+
+    Checked by type, not by ``__module__``: importing openai rewrites the
+    ``__module__`` of the names it re-exports (``httpx.Timeout`` becomes
+    ``openai.Timeout``), so a module-name check depends on whether an
+    earlier test imported openai.
+    """
+    try:
+        import httpx
+    except ImportError:
+        return False
+    return isinstance(value, (httpx.Timeout, httpx.Client))
+
+
 class _Httpx2OnlyClient:
     """Rejects standard httpx objects (anthropic 2.x style)."""
 
     def __init__(self, **kwargs: Any) -> None:
         for key in ("timeout", "http_client"):
             value = kwargs.get(key)
-            if value is not None and type(value).__module__.split(".")[0] == "httpx":
+            if value is not None and _is_httpx_object(value):
                 raise TypeError(f"Invalid `{key}` argument; this SDK uses `httpx2`.")
         self.kwargs = kwargs
 
@@ -38,9 +53,9 @@ def test_httpx_style_sdk_receives_timeout_and_http_client():
 def test_httpx2_style_sdk_keeps_timeout_and_http_client():
     import pytest
 
-    pytest.importorskip("httpx2")
+    httpx2 = pytest.importorskip("httpx2")
     client = util_providers._construct_anthropic_client(_Httpx2OnlyClient, api_key="k")
-    assert type(client.kwargs["timeout"]).__module__.startswith("httpx2")
+    assert isinstance(client.kwargs["timeout"], httpx2.Timeout)
     assert "http_client" in client.kwargs
 
 
