@@ -375,3 +375,40 @@ def test_hooks_snapshot_reads_a_leniently_loaded_skill(tmp_path: Path) -> None:
     hooks, digest = _skill_hooks_snapshot(str(hooked))
     assert hooks == {"Stop": [{"type": "command", "command": "echo stop"}]}
     assert digest == _skill_hooks_digest(hooks)
+
+
+def test_trust_change_resets_responses_continuation(
+    home: Path, project: Path, monkeypatch
+) -> None:
+    from types import SimpleNamespace
+
+    from uagent import core as core_module
+    from uagent import util_cmd_session
+    from uagent.runtime import skills_catalog
+
+    monkeypatch.setenv("UAGENT_SKILLS_CATALOG", "1")
+    monkeypatch.setattr(
+        skills_catalog, "_notify_hidden_project_skills", lambda cwd: None
+    )
+    cleared: list[bool] = []
+    monkeypatch.setattr(
+        core_module, "clear_responses_continuation", lambda: cleared.append(True)
+    )
+    persisted: list[int] = []
+    monkeypatch.setattr(
+        util_cmd_session,
+        "_persist_messages_with_warn",
+        lambda messages, core, label: persisted.append(len(messages)),
+    )
+    monkeypatch.chdir(project)
+    core = SimpleNamespace(responses_state={"provider": "openai"})
+    messages = [{"role": "system", "content": "base"}]
+
+    # No project skills: trusting changes nothing in the history.
+    util_cmd_session._handle_cmd_skills_trust("trust", messages, None, "d", core=core)
+    assert cleared == [] and persisted == []
+
+    util_cmd_session._handle_cmd_skills_trust("untrust", messages, None, "d", core=core)
+    _write_skill(project / ".agents" / "skills", "p", "name: p\ndescription: d\n")
+    util_cmd_session._handle_cmd_skills_trust("trust", messages, None, "d", core=core)
+    assert cleared == [True] and persisted == [2]

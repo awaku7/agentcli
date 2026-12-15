@@ -786,8 +786,43 @@ def _skill_confirmation_details(skill: dict[str, Any], hooks: Any) -> str:
     return "\n\n".join(sections)
 
 
+def _invalidate_system_instruction_state(core: Any, client: Any, depname: str) -> None:
+    """Make the next round resend the changed system messages.
+
+    If the next Responses API call continued an older
+    previous_response_id, the server would not see a newly inserted or
+    changed system message. Clear only the continuation once; the next
+    successful response stores a fresh previous_response_id for
+    subsequent turns. Gemini/Vertex caches contain the previous system
+    instructions too, so they are cleared and recreated by the next round.
+    """
+    try:
+        from .core import clear_responses_continuation
+
+        clear_responses_continuation()
+    except Exception:
+        pass
+
+    try:
+        state = getattr(core, "responses_state", {})
+        provider = (
+            str(state.get("provider", "")).lower() if isinstance(state, dict) else ""
+        )
+        if provider in ("gemini", "vertexai"):
+            from .providers.gemini_cache_mgr import GeminiCacheManager
+
+            GeminiCacheManager(depname).clear_cache(client)
+    except Exception:
+        pass
+
+
 def _handle_cmd_skills_trust(
-    sub: str, messages_ref: list[dict[str, Any]]
+    sub: str,
+    messages_ref: list[dict[str, Any]],
+    client: Any = None,
+    depname: str = "",
+    *,
+    core: Any = None,
 ) -> CommandResult:
     """``:skills trust`` / ``untrust`` / ``trusted``.
 
@@ -835,7 +870,11 @@ def _handle_cmd_skills_trust(
         try:
             from .runtime.skills_catalog import refresh_catalog_in_messages
 
-            refresh_catalog_in_messages(messages_ref)
+            if refresh_catalog_in_messages(messages_ref):
+                # The catalog is a system message: resend it next round.
+                _invalidate_system_instruction_state(core, client, depname)
+                if core is not None:
+                    _persist_messages_with_warn(messages_ref, core=core, label="skills")
         except Exception:
             pass
     return CommandResult()
@@ -868,7 +907,9 @@ def _handle_cmd_skills(
 
     a = (arg or "").strip()
     if a.lower() in ("trust", "untrust", "trusted"):
-        return _handle_cmd_skills_trust(a.lower(), messages_ref)
+        return _handle_cmd_skills_trust(
+            a.lower(), messages_ref, client, depname, core=core
+        )
 
     if a.lower() in ("clear", "off", "unset", "reset"):
         from .tools.skill_history import _clear_skill_messages_detailed
@@ -1260,34 +1301,8 @@ def _handle_cmd_skills(
         skill_system_msg = {"role": "system", "content": content}
         _insert_cwd_system_message(messages_ref, skill_system_msg)
 
-        # A newly applied skill changes the system instructions. If the next
-        # Responses API call continued an older previous_response_id, the
-        # server would not see this newly inserted system message. Clear only
-        # the continuation once; the next successful response stores a fresh
-        # previous_response_id for subsequent turns.
-        try:
-            from .core import clear_responses_continuation
-
-            clear_responses_continuation()
-        except Exception:
-            pass
-
-        # Gemini/Vertex caches contain the previous system instructions. A
-        # newly applied skill must invalidate that cache so the next round
-        # recreates it with the skill body included.
-        try:
-            state = getattr(core, "responses_state", {})
-            provider = (
-                str(state.get("provider", "")).lower()
-                if isinstance(state, dict)
-                else ""
-            )
-            if provider in ("gemini", "vertexai"):
-                from .providers.gemini_cache_mgr import GeminiCacheManager
-
-                GeminiCacheManager(depname).clear_cache(client)
-        except Exception:
-            pass
+        # A newly applied skill changes the system instructions.
+        _invalidate_system_instruction_state(core, client, depname)
 
         _persist_messages_with_warn(messages_ref, core=core, label="skills")
         print(_("[skills] Applied: %(name)s") % {"name": name})
