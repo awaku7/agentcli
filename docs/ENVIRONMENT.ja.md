@@ -165,6 +165,8 @@ uag は、次の場所からスキル（`SKILL.md` のあるディレクトリ�
 **セッション開始時のスキル一覧.** セッションの開始時に、各スキルの名前・説明・場所を
 モデルに伝えます。モデルは、合うスキルを自分で読み込めます（`skills_load`）。
 読み込むのはそのときスキルの本文だけで、同梱ファイルは必要になったときに読みます。
+モデルが読み込んだスキルは、`:skills` で選んだスキルと同じように扱います。有効な間は、履歴の縮約や
+圧縮でも指示をそのまま残し、もう一度読み込んでも同じ指示を二重に送りません。
 一覧を送るときは、組み込みモードでも `skills_load` と `skills_read_file` を自動で読み込みます。
 
 - `UAGENT_SKILLS_CATALOG`: `0` にすると一覧を送りません（既定: 有効）。ツールが無効の
@@ -565,7 +567,7 @@ Decisions API（`/api/alpha/decisions`）を使用します。
 - `UAGENT_AUTO_REVIEW_LANGUAGE`: auto-pilotのreviewer feedbackに指定する言語またはlocale（例: `ja`、`en`）です。未指定時は現在のUI localeを使い、`COMPLETE`と`CONTINUE`はプロトコル用に固定します。
 - `--complete-regex REGEX`: 非対話またはauto-pilot実行時のCLIオプションです。直近のassistant本文が正規表現に一致した時点で停止し、構造化された`[COMPLETE]`行を出力します。例: `uag --inject-message-auto "build the project --max-rounds 5" --complete-regex "^ALL DONE$"`。
 - 非対話実行の終了コード: 完了は`0`、失敗・loop guard・最大round到達は`1`、キャンセル・割り込みは`130`です。
-- `UAGENT_TOOL_RESULT_MAX_CHARS`: LLMへ渡す各tool結果の最大文字数（既定: `12000`）。通常会話中およびResponses APIで履歴を再送する際に適用されます。上限を超えた結果は先頭と末尾を残して短縮します。`0` で短縮を無効化します。
+- `UAGENT_TOOL_RESULT_MAX_CHARS`: LLMへ渡す各tool結果の最大文字数（既定: `12000`）。通常会話中およびResponses APIで履歴を再送する際に適用されます。上限を超えた結果は先頭と末尾を残して短縮します。`0` で短縮を無効化します。`skills_load` の結果は、スキルの指示を欠けずに渡すため短縮しません。
 - `UAGENT_HISTORY_TOOL_RESULT_MAX_CHARS`: 旧設定名。`UAGENT_TOOL_RESULT_MAX_CHARS` が未設定の場合のみ使用されます。
 - `UAGENT_TOOL_RESULT_ARTIFACT_THRESHOLD_CHARS`: この文字数を超えるテキスト形式のtool結果をworkdirローカルのartifactへ保存し、LLMにはプレビューと参照だけを渡します（既定: `100000`）。`0` でartifact化を無効にできます。その場合も通常の結果サイズ上限は適用されます。
 

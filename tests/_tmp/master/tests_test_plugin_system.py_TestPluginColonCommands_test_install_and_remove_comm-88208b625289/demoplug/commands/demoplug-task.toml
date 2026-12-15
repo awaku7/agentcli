@@ -1,0 +1,2 @@
+description = "task"
+prompt = "Do task {{args}}"

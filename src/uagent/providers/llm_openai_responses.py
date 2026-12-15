@@ -692,7 +692,9 @@ def build_responses_request(
                 continue
             if native_openrouter_search:
                 call_id = m.get("tool_call_id") or m.get("id")
-                output = truncate_history_tool_result(m_clean.get("content", ""))
+                output = truncate_history_tool_result(
+                    m_clean.get("content", ""), tool_name=tool_name
+                )
                 input_msgs.append(
                     {
                         "type": "function_call_output",
@@ -710,7 +712,7 @@ def build_responses_request(
 
             _tool_message_for_responses = dict(m)
             _tool_message_for_responses["content"] = truncate_history_tool_result(
-                m.get("content", "")
+                m.get("content", ""), tool_name=tool_name
             )
             _deepseek_handled, _deepseek_output = tool_turn_item(
                 _tool_message_for_responses, provider=provider
@@ -719,7 +721,9 @@ def build_responses_request(
                 if _deepseek_output is not None:
                     input_msgs.append(_deepseek_output)
                 continue
-            original_content = truncate_history_tool_result(m_clean.get("content", ""))
+            original_content = truncate_history_tool_result(
+                m_clean.get("content", ""), tool_name=tool_name
+            )
             prefix = f"[System: Tool '{tool_name}' returned result]\n"
             merged = prefix + as_str(original_content).lstrip("\r\n")
             m_clean["role"] = "user"
