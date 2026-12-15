@@ -6525,3 +6525,36 @@ msgstr "Piaskownica jest włączona dla Web, ale zaplecze MXC nie jest gotowe; o
 
 msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
 msgstr "Tryb piaskownicy (domyślnie: auto; bez MXC narzędzia zdalne bezpiecznie kończą się błędem)."
+
+msgid "## Agent Skills"
+msgstr "## Agent Skills"
+
+msgid "The skills below give specialized instructions for particular tasks. When a task matches a skill's description, activate the skill before doing the task: call skills_load with skill_dir set to the directory that holds its SKILL.md (load the skills_load tool first if it is not available). Relative paths in a skill are relative to that directory; read bundled files with skills_read_file only when the instructions need them."
+msgstr "Poniższe umiejętności zawierają specjalistyczne instrukcje dla określonych zadań. Gdy zadanie pasuje do opisu umiejętności, aktywuj ją przed wykonaniem zadania: wywołaj skills_load z skill_dir ustawionym na katalog zawierający jej SKILL.md (najpierw wczytaj narzędzie skills_load, jeśli nie jest dostępne). Ścieżki względne w umiejętności są względne wobec tego katalogu; dołączone pliki czytaj za pomocą skills_read_file tylko wtedy, gdy instrukcje ich wymagają."
+
+msgid "[skills] Project skills in %(roots)s are not loaded because this project is not trusted. Run ':skills trust' to trust it."
+msgstr "[skills] Umiejętności projektu w %(roots)s nie są wczytywane, ponieważ ten projekt nie jest zaufany. Uruchom ':skills trust', aby mu zaufać."
+
+msgid "[skills] No trusted projects."
+msgstr "[skills] Brak zaufanych projektów."
+
+msgid "[skills] The current project is trusted."
+msgstr "[skills] Bieżący projekt jest zaufany."
+
+msgid "[skills] The current project is not trusted."
+msgstr "[skills] Bieżący projekt nie jest zaufany."
+
+msgid "[skills] Trusted project skills in %(path)s"
+msgstr "[skills] Umiejętności projektu w %(path)s są teraz zaufane"
+
+msgid "[skills] Already trusted: %(path)s"
+msgstr "[skills] Już zaufany: %(path)s"
+
+msgid "[skills] No longer trusting project skills in %(path)s"
+msgstr "[skills] Umiejętności projektu w %(path)s nie są już zaufane"
+
+msgid "[skills] Not in the trusted list: %(path)s"
+msgstr "[skills] Brak na liście zaufanych: %(path)s"
+
+msgid ":skills trust|untrust  Trust (or stop trusting) the skills of the current project (./.agents/skills, ./skills, ...); untrusted projects' skills are not loaded. :skills trusted lists trusted projects."
+msgstr ":skills trust|untrust  Zaufaj umiejętnościom bieżącego projektu (./.agents/skills, ./skills, ...) lub przestań im ufać; umiejętności niezaufanych projektów nie są wczytywane. :skills trusted wyświetla zaufane projekty."

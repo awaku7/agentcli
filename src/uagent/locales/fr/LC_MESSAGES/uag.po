@@ -6543,3 +6543,36 @@ msgstr "Le bac à sable est activé pour le Web, mais le backend MXC n'est pas p
 
 msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
 msgstr "Mode bac à sable (par défaut : auto ; les outils distants échouent de façon sûre sans MXC)."
+
+msgid "## Agent Skills"
+msgstr "## Agent Skills"
+
+msgid "The skills below give specialized instructions for particular tasks. When a task matches a skill's description, activate the skill before doing the task: call skills_load with skill_dir set to the directory that holds its SKILL.md (load the skills_load tool first if it is not available). Relative paths in a skill are relative to that directory; read bundled files with skills_read_file only when the instructions need them."
+msgstr "Les compétences ci-dessous donnent des instructions spécialisées pour certaines tâches. Lorsqu'une tâche correspond à la description d'une compétence, activez la compétence avant d'effectuer la tâche : appelez skills_load avec skill_dir défini sur le répertoire qui contient son SKILL.md (chargez d'abord l'outil skills_load s'il n'est pas disponible). Les chemins relatifs d'une compétence sont relatifs à ce répertoire ; ne lisez les fichiers fournis avec skills_read_file que lorsque les instructions en ont besoin."
+
+msgid "[skills] Project skills in %(roots)s are not loaded because this project is not trusted. Run ':skills trust' to trust it."
+msgstr "[skills] Les compétences du projet dans %(roots)s ne sont pas chargées car ce projet n'est pas approuvé. Exécutez ':skills trust' pour l'approuver."
+
+msgid "[skills] No trusted projects."
+msgstr "[skills] Aucun projet approuvé."
+
+msgid "[skills] The current project is trusted."
+msgstr "[skills] Le projet actuel est approuvé."
+
+msgid "[skills] The current project is not trusted."
+msgstr "[skills] Le projet actuel n'est pas approuvé."
+
+msgid "[skills] Trusted project skills in %(path)s"
+msgstr "[skills] Les compétences du projet dans %(path)s sont désormais approuvées"
+
+msgid "[skills] Already trusted: %(path)s"
+msgstr "[skills] Déjà approuvé : %(path)s"
+
+msgid "[skills] No longer trusting project skills in %(path)s"
+msgstr "[skills] Les compétences du projet dans %(path)s ne sont plus approuvées"
+
+msgid "[skills] Not in the trusted list: %(path)s"
+msgstr "[skills] Absent de la liste des projets approuvés : %(path)s"
+
+msgid ":skills trust|untrust  Trust (or stop trusting) the skills of the current project (./.agents/skills, ./skills, ...); untrusted projects' skills are not loaded. :skills trusted lists trusted projects."
+msgstr ":skills trust|untrust  Approuver (ou ne plus approuver) les compétences du projet actuel (./.agents/skills, ./skills, ...) ; les compétences des projets non approuvés ne sont pas chargées. :skills trusted liste les projets approuvés."

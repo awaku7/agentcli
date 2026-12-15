@@ -893,6 +893,12 @@ def deepseek_chat_with_tools(
                     core.tools_enabled = False
                     send_tools_this_round = False
                     req_tools = None
+                    # Without tools the skill catalog only points at a tool
+                    # the model cannot call; later rounds drop it from the
+                    # history too.
+                    from ..runtime.skills_catalog import without_catalog
+
+                    call_messages = without_catalog(call_messages)
                     continue
                 if "does not support thinking" in err_text_lower:
                     print(

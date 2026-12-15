@@ -6255,3 +6255,36 @@ msgstr "Web에 샌드박스가 활성화되었지만 MXC 백엔드가 준비되�
 
 msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
 msgstr "샌드박스 모드 (기본값: auto, MXC가 없으면 원격 도구는 안전하게 실패함)."
+
+msgid "## Agent Skills"
+msgstr "## Agent Skills"
+
+msgid "The skills below give specialized instructions for particular tasks. When a task matches a skill's description, activate the skill before doing the task: call skills_load with skill_dir set to the directory that holds its SKILL.md (load the skills_load tool first if it is not available). Relative paths in a skill are relative to that directory; read bundled files with skills_read_file only when the instructions need them."
+msgstr "아래 스킬은 특정 작업을 위한 전문 지침을 제공합니다. 작업이 스킬의 설명과 맞으면 작업을 시작하기 전에 해당 스킬을 활성화하세요: skill_dir를 스킬의 SKILL.md가 있는 디렉터리로 지정해 skills_load를 호출합니다(skills_load 도구를 사용할 수 없으면 먼저 불러오세요). 스킬 안의 상대 경로는 그 디렉터리를 기준으로 합니다. 함께 제공된 파일은 지침에서 필요할 때만 skills_read_file로 읽으세요."
+
+msgid "[skills] Project skills in %(roots)s are not loaded because this project is not trusted. Run ':skills trust' to trust it."
+msgstr "[skills] 이 프로젝트를 신뢰하지 않으므로 %(roots)s의 프로젝트 스킬을 불러오지 않았습니다. 신뢰하려면 ':skills trust'를 실행하세요."
+
+msgid "[skills] No trusted projects."
+msgstr "[skills] 신뢰하는 프로젝트가 없습니다."
+
+msgid "[skills] The current project is trusted."
+msgstr "[skills] 현재 프로젝트를 신뢰합니다."
+
+msgid "[skills] The current project is not trusted."
+msgstr "[skills] 현재 프로젝트를 신뢰하지 않습니다."
+
+msgid "[skills] Trusted project skills in %(path)s"
+msgstr "[skills] %(path)s의 프로젝트 스킬을 신뢰합니다"
+
+msgid "[skills] Already trusted: %(path)s"
+msgstr "[skills] 이미 신뢰함: %(path)s"
+
+msgid "[skills] No longer trusting project skills in %(path)s"
+msgstr "[skills] %(path)s의 프로젝트 스킬을 더 이상 신뢰하지 않습니다"
+
+msgid "[skills] Not in the trusted list: %(path)s"
+msgstr "[skills] 신뢰 목록에 없음: %(path)s"
+
+msgid ":skills trust|untrust  Trust (or stop trusting) the skills of the current project (./.agents/skills, ./skills, ...); untrusted projects' skills are not loaded. :skills trusted lists trusted projects."
+msgstr ":skills trust|untrust  현재 프로젝트의 스킬(./.agents/skills, ./skills 등)을 신뢰하거나 신뢰를 해제합니다. 신뢰하지 않는 프로젝트의 스킬은 불러오지 않습니다. :skills trusted는 신뢰하는 프로젝트를 나열합니다."

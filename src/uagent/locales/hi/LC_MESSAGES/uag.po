@@ -6440,3 +6440,36 @@ msgstr "वेब के लिए सैंडबॉक्स सक्षम �
 
 msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
 msgstr "सैंडबॉक्स मोड (डिफ़ॉल्ट: auto; MXC के बिना रिमोट टूल सुरक्षित रूप से विफल होते हैं)।"
+
+msgid "## Agent Skills"
+msgstr "## Agent Skills"
+
+msgid "The skills below give specialized instructions for particular tasks. When a task matches a skill's description, activate the skill before doing the task: call skills_load with skill_dir set to the directory that holds its SKILL.md (load the skills_load tool first if it is not available). Relative paths in a skill are relative to that directory; read bundled files with skills_read_file only when the instructions need them."
+msgstr "नीचे दिए गए स्किल खास कामों के लिए विशेष निर्देश देते हैं। जब कोई काम किसी स्किल के विवरण से मेल खाए, तो काम करने से पहले उस स्किल को सक्रिय करें: skill_dir को उस डायरेक्टरी पर सेट करके skills_load कॉल करें जिसमें उसकी SKILL.md है (अगर skills_load टूल उपलब्ध नहीं है, तो पहले उसे लोड करें)। स्किल के सापेक्ष पाथ उसी डायरेक्टरी के सापेक्ष होते हैं; साथ दी गई फ़ाइलें skills_read_file से तभी पढ़ें जब निर्देशों को उनकी ज़रूरत हो।"
+
+msgid "[skills] Project skills in %(roots)s are not loaded because this project is not trusted. Run ':skills trust' to trust it."
+msgstr "[skills] %(roots)s के प्रोजेक्ट स्किल लोड नहीं किए गए, क्योंकि यह प्रोजेक्ट भरोसेमंद नहीं है। इस पर भरोसा करने के लिए ':skills trust' चलाएँ।"
+
+msgid "[skills] No trusted projects."
+msgstr "[skills] कोई भरोसेमंद प्रोजेक्ट नहीं है।"
+
+msgid "[skills] The current project is trusted."
+msgstr "[skills] मौजूदा प्रोजेक्ट भरोसेमंद है।"
+
+msgid "[skills] The current project is not trusted."
+msgstr "[skills] मौजूदा प्रोजेक्ट भरोसेमंद नहीं है।"
+
+msgid "[skills] Trusted project skills in %(path)s"
+msgstr "[skills] %(path)s के प्रोजेक्ट स्किल अब भरोसेमंद हैं"
+
+msgid "[skills] Already trusted: %(path)s"
+msgstr "[skills] पहले से भरोसेमंद: %(path)s"
+
+msgid "[skills] No longer trusting project skills in %(path)s"
+msgstr "[skills] %(path)s के प्रोजेक्ट स्किल अब भरोसेमंद नहीं हैं"
+
+msgid "[skills] Not in the trusted list: %(path)s"
+msgstr "[skills] भरोसेमंद सूची में नहीं है: %(path)s"
+
+msgid ":skills trust|untrust  Trust (or stop trusting) the skills of the current project (./.agents/skills, ./skills, ...); untrusted projects' skills are not loaded. :skills trusted lists trusted projects."
+msgstr ":skills trust|untrust  मौजूदा प्रोजेक्ट के स्किल (./.agents/skills, ./skills, ...) पर भरोसा करें (या भरोसा हटाएँ); गैर-भरोसेमंद प्रोजेक्ट के स्किल लोड नहीं होते। :skills trusted भरोसेमंद प्रोजेक्ट की सूची दिखाता है।"

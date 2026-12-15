@@ -6412,3 +6412,36 @@ msgstr "वेबसाठी सँडबॉक्स सक्षम आहे
 
 msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
 msgstr "सँडबॉक्स मोड (डीफॉल्ट: auto; MXC शिवाय दूरस्थ साधने सुरक्षितपणे अयशस्वी होतात)."
+
+msgid "## Agent Skills"
+msgstr "## Agent Skills"
+
+msgid "The skills below give specialized instructions for particular tasks. When a task matches a skill's description, activate the skill before doing the task: call skills_load with skill_dir set to the directory that holds its SKILL.md (load the skills_load tool first if it is not available). Relative paths in a skill are relative to that directory; read bundled files with skills_read_file only when the instructions need them."
+msgstr "खालील स्किल ठरावीक कामांसाठी विशेष सूचना देतात. एखादे काम एखाद्या स्किलच्या वर्णनाशी जुळत असेल, तर काम करण्यापूर्वी ते स्किल सक्रिय करा: skill_dir त्याची SKILL.md असलेल्या डिरेक्टरीवर सेट करून skills_load कॉल करा (skills_load टूल उपलब्ध नसेल, तर आधी ते लोड करा). स्किलमधील सापेक्ष पाथ त्या डिरेक्टरीच्या सापेक्ष असतात; सोबतच्या फाइल्स सूचनांना गरज असेल तेव्हाच skills_read_file ने वाचा."
+
+msgid "[skills] Project skills in %(roots)s are not loaded because this project is not trusted. Run ':skills trust' to trust it."
+msgstr "[skills] हा प्रोजेक्ट विश्वासार्ह नसल्यामुळे %(roots)s मधील प्रोजेक्ट स्किल लोड केलेले नाहीत. त्यावर विश्वास ठेवण्यासाठी ':skills trust' चालवा."
+
+msgid "[skills] No trusted projects."
+msgstr "[skills] कोणतेही विश्वासार्ह प्रोजेक्ट नाहीत."
+
+msgid "[skills] The current project is trusted."
+msgstr "[skills] सध्याचा प्रोजेक्ट विश्वासार्ह आहे."
+
+msgid "[skills] The current project is not trusted."
+msgstr "[skills] सध्याचा प्रोजेक्ट विश्वासार्ह नाही."
+
+msgid "[skills] Trusted project skills in %(path)s"
+msgstr "[skills] %(path)s मधील प्रोजेक्ट स्किल आता विश्वासार्ह आहेत"
+
+msgid "[skills] Already trusted: %(path)s"
+msgstr "[skills] आधीच विश्वासार्ह: %(path)s"
+
+msgid "[skills] No longer trusting project skills in %(path)s"
+msgstr "[skills] %(path)s मधील प्रोजेक्ट स्किल आता विश्वासार्ह नाहीत"
+
+msgid "[skills] Not in the trusted list: %(path)s"
+msgstr "[skills] विश्वासार्ह यादीत नाही: %(path)s"
+
+msgid ":skills trust|untrust  Trust (or stop trusting) the skills of the current project (./.agents/skills, ./skills, ...); untrusted projects' skills are not loaded. :skills trusted lists trusted projects."
+msgstr ":skills trust|untrust  सध्याच्या प्रोजेक्टच्या स्किलवर (./.agents/skills, ./skills, ...) विश्वास ठेवा (किंवा विश्वास काढून घ्या); अविश्वासार्ह प्रोजेक्टचे स्किल लोड होत नाहीत. :skills trusted विश्वासार्ह प्रोजेक्टची यादी दाखवते."

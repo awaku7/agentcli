@@ -12,7 +12,9 @@ from .response_util import make_std_response
 _ = make_tool_translator(__file__)
 
 from .agent_skills_shared import (
-    get_default_skill_roots,
+    SkillRoot,
+    get_skill_roots,
+    iter_skill_dirs,
     load_skill_frontmatter_only,
     skill_md_path,
     validate_skill_frontmatter,
@@ -93,40 +95,7 @@ TOOL_SPEC: dict[str, Any] = {
 
 
 def _iter_candidate_skill_dirs(root_dir: str, recursive: bool) -> list[str]:
-    out: list[str] = []
-    root_dir = os.path.abspath(root_dir)
-
-    if not os.path.isdir(root_dir):
-        return out
-
-    # ``root_dir`` may itself be a skill directory. This is especially
-    # important for non-recursive scans: callers often pass the path selected
-    # from a previous skills listing and use ``recur=false``. The old code
-    # only inspected children in that mode, returned an empty list, and made
-    # small models retry the identical skills_list call instead of proceeding
-    # to skills_load.
-    if os.path.isfile(os.path.join(root_dir, "SKILL.md")):
-        out.append(root_dir)
-        if not recursive:
-            return out
-
-    if recursive:
-        for dirpath, dirnames, filenames in os.walk(root_dir):
-            base = os.path.basename(dirpath)
-            if base in (".git", "node_modules", "__pycache__", ".venv", "venv"):
-                dirnames[:] = []
-                continue
-
-            if "SKILL.md" in filenames and os.path.abspath(dirpath) != root_dir:
-                out.append(dirpath)
-    else:
-        for entry in os.scandir(root_dir):
-            if not entry.is_dir():
-                continue
-            if os.path.isfile(os.path.join(entry.path, "SKILL.md")):
-                out.append(entry.path)
-
-    return out
+    return iter_skill_dirs(root_dir, recursive=recursive)
 
 
 def run_tool(args: dict[str, Any]) -> str:
@@ -135,15 +104,20 @@ def run_tool(args: dict[str, Any]) -> str:
     include_invalid = bool((args or {}).get("include_invalid", True))
     strict = bool((args or {}).get("strict", False))
 
-    roots: list[str]
+    roots: list[SkillRoot]
     if isinstance(root_dir, str) and root_dir.strip():
-        roots = [root_dir.strip()]
+        roots = [SkillRoot(root_dir.strip(), "")]
     else:
-        roots = get_default_skill_roots()
+        roots = get_skill_roots()
 
     results: list[dict[str, Any]] = []
+    # Name -> SKILL.md path of the skill that owns it. Roots come in
+    # precedence order (project before user), so the first one found wins
+    # and later ones are reported as shadowed.
+    owners: dict[str, str] = {}
 
-    for r in roots:
+    for root in roots:
+        r = root.path
         for skill_dir in _iter_candidate_skill_dirs(r, recursive=recursive):
             item: dict[str, Any] = {
                 "root": os.path.abspath(r),
@@ -179,6 +153,22 @@ def run_tool(args: dict[str, Any]) -> str:
             except Exception as e:
                 item["ok"] = False
                 item["errors"] = [f"Failed to load/parse frontmatter: {e!r}"]
+                # Still show what a lenient load (the one skills_load and
+                # the startup catalog use) can read.
+                try:
+                    fm = load_skill_frontmatter_only(skill_dir, lenient=True)
+                    item["name"] = fm.get("name")
+                    item["description"] = fm.get("description")
+                except Exception:
+                    pass
+
+            if root.scope:
+                item["scope"] = root.scope
+            name = item.get("name")
+            if isinstance(name, str) and name.strip():
+                owner = owners.setdefault(name.strip(), item["skill_md"])
+                if owner != item["skill_md"]:
+                    item["shadowed_by"] = owner
 
             if item["ok"] or include_invalid:
                 results.append(item)

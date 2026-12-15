@@ -726,13 +726,15 @@ def _skill_hooks_snapshot(skill_dir: str) -> tuple[Any, str | None]:
     The confirmation shows exactly this snapshot and the activation is
     checked against its digest, so a file changed between reads can never
     be activated on the strength of a confirmation that showed something
-    else. ``digest`` is None when SKILL.md cannot be read.
+    else. Parsed leniently, like ``skills_load``, so a skill the loader
+    accepts can be confirmed. ``digest`` is None when SKILL.md cannot be
+    read.
     """
     try:
         from .tools.agent_skills_shared import load_skill_frontmatter_only
         from .util_message import _skill_hooks_digest
 
-        frontmatter = load_skill_frontmatter_only(skill_dir)
+        frontmatter = load_skill_frontmatter_only(skill_dir, lenient=True)
         hooks = frontmatter.get("hooks") if isinstance(frontmatter, dict) else None
         return hooks, _skill_hooks_digest(hooks)
     except Exception:
@@ -784,6 +786,153 @@ def _skill_confirmation_details(skill: dict[str, Any], hooks: Any) -> str:
     return "\n\n".join(sections)
 
 
+def _invalidate_system_instruction_state(core: Any, client: Any, depname: str) -> None:
+    """Make the next round resend the changed system messages.
+
+    If the next Responses API call continued an older
+    previous_response_id, the server would not see a newly inserted or
+    changed system message. Clear only the continuation once; the next
+    successful response stores a fresh previous_response_id for
+    subsequent turns. Gemini/Vertex caches contain the previous system
+    instructions too, so they are cleared and recreated by the next round.
+    """
+    try:
+        from .core import clear_responses_continuation
+
+        clear_responses_continuation()
+    except Exception:
+        pass
+
+    try:
+        state = getattr(core, "responses_state", {})
+        provider = (
+            str(state.get("provider", "")).lower() if isinstance(state, dict) else ""
+        )
+        if provider in ("gemini", "vertexai"):
+            from .providers.gemini_cache_mgr import GeminiCacheManager
+
+            GeminiCacheManager(depname).clear_cache(client)
+    except Exception:
+        pass
+
+
+def _skills_project_dir() -> str:
+    """The project directory ``:skills trust`` acts on.
+
+    A Web room binds itself while its command runs, and its ``base_dir``
+    can differ from the server's working directory; use the room's
+    directory then, otherwise the current working directory.
+    """
+    owner = _SESSION_SELECTION_CONTEXT.get()
+    base_dir = getattr(owner, "base_dir", None)
+    if isinstance(base_dir, str) and base_dir and os.path.isdir(base_dir):
+        return base_dir
+    return os.getcwd()
+
+
+def refresh_skill_catalog(
+    messages_ref: list[dict[str, Any]],
+    client: Any = None,
+    depname: str = "",
+    *,
+    core: Any = None,
+    project_dir: str | None = None,
+) -> bool:
+    """Rebuild the skill catalog in ``messages_ref`` after a change.
+
+    Called when the trust state or the tool setting changes: the catalog
+    follows both (it is dropped while tools are off). When the history
+    changes, the next round resends the system messages and the history
+    is persisted. Returns True when ``messages_ref`` changed.
+    """
+    try:
+        from .runtime.skills_catalog import refresh_catalog_in_messages
+
+        changed = refresh_catalog_in_messages(
+            messages_ref, project_dir or _skills_project_dir()
+        )
+    except Exception:
+        return False
+    if not changed:
+        return False
+    room = _SESSION_SELECTION_CONTEXT.get()
+    if room is not None and getattr(room, "room_id", None):
+        # A Web room command runs with only the room's selection bound,
+        # not its session runtime: the global core's continuation and log
+        # belong to another session. Drop the room's own continuation so
+        # its next turn resends the system messages. Nothing is persisted:
+        # the catalog, like project instructions, is not restored by
+        # :load, so the saved log does not need it.
+        state = getattr(room, "responses_state", None)
+        if isinstance(state, dict):
+            state.pop("previous_response_id", None)
+            state.pop("active_response_id", None)
+        return True
+    # The catalog is a system message: resend it next round.
+    _invalidate_system_instruction_state(core, client, depname)
+    if core is not None:
+        _persist_messages_with_warn(messages_ref, core=core, label="skills")
+    return True
+
+
+def _handle_cmd_skills_trust(
+    sub: str,
+    messages_ref: list[dict[str, Any]],
+    client: Any = None,
+    depname: str = "",
+    *,
+    core: Any = None,
+) -> CommandResult:
+    """``:skills trust`` / ``untrust`` / ``trusted``.
+
+    Project skills (``./.agents/skills``, ``./skills`` and so on) are found
+    only in trusted projects, so a repository cannot add instructions
+    without the user's consent. ``trust`` records the current directory,
+    ``untrust`` removes it, and ``trusted`` lists the recorded projects.
+    """
+    from .tools.agent_skills_shared import (
+        is_project_trusted,
+        load_trusted_projects,
+        trust_project,
+        untrust_project,
+    )
+
+    project_dir = _skills_project_dir()
+    if sub == "trusted":
+        projects = load_trusted_projects()
+        if not projects:
+            print(_("[skills] No trusted projects."))
+        for p in projects:
+            print(f"- {p}")
+        if is_project_trusted(project_dir):
+            print(_("[skills] The current project is trusted."))
+        else:
+            print(_("[skills] The current project is not trusted."))
+        return CommandResult()
+
+    if sub == "trust":
+        path, changed = trust_project(project_dir)
+        msg = (
+            _("[skills] Trusted project skills in %(path)s")
+            if changed
+            else _("[skills] Already trusted: %(path)s")
+        )
+    else:
+        path, changed = untrust_project(project_dir)
+        msg = (
+            _("[skills] No longer trusting project skills in %(path)s")
+            if changed
+            else _("[skills] Not in the trusted list: %(path)s")
+        )
+    print(msg % {"path": path})
+
+    if changed:
+        refresh_skill_catalog(
+            messages_ref, client, depname, core=core, project_dir=project_dir
+        )
+    return CommandResult()
+
+
 def _handle_cmd_skills(
     arg: str,
     messages_ref: list[dict[str, Any]],
@@ -810,6 +959,11 @@ def _handle_cmd_skills(
         return res
 
     a = (arg or "").strip()
+    if a.lower() in ("trust", "untrust", "trusted"):
+        return _handle_cmd_skills_trust(
+            a.lower(), messages_ref, client, depname, core=core
+        )
+
     if a.lower() in ("clear", "off", "unset", "reset"):
         from .tools.skill_history import _clear_skill_messages_detailed
 
@@ -1200,34 +1354,8 @@ def _handle_cmd_skills(
         skill_system_msg = {"role": "system", "content": content}
         _insert_cwd_system_message(messages_ref, skill_system_msg)
 
-        # A newly applied skill changes the system instructions. If the next
-        # Responses API call continued an older previous_response_id, the
-        # server would not see this newly inserted system message. Clear only
-        # the continuation once; the next successful response stores a fresh
-        # previous_response_id for subsequent turns.
-        try:
-            from .core import clear_responses_continuation
-
-            clear_responses_continuation()
-        except Exception:
-            pass
-
-        # Gemini/Vertex caches contain the previous system instructions. A
-        # newly applied skill must invalidate that cache so the next round
-        # recreates it with the skill body included.
-        try:
-            state = getattr(core, "responses_state", {})
-            provider = (
-                str(state.get("provider", "")).lower()
-                if isinstance(state, dict)
-                else ""
-            )
-            if provider in ("gemini", "vertexai"):
-                from .providers.gemini_cache_mgr import GeminiCacheManager
-
-                GeminiCacheManager(depname).clear_cache(client)
-        except Exception:
-            pass
+        # A newly applied skill changes the system instructions.
+        _invalidate_system_instruction_state(core, client, depname)
 
         _persist_messages_with_warn(messages_ref, core=core, label="skills")
         print(_("[skills] Applied: %(name)s") % {"name": name})

@@ -6515,3 +6515,36 @@ msgstr "A homokozó engedélyezve van a webhez, de az MXC háttérrendszer nem k
 
 msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
 msgstr "Homokozó mód (alapértelmezett: auto; MXC nélkül a távoli eszközök biztonságosan hibával leállnak)."
+
+msgid "## Agent Skills"
+msgstr "## Agent Skills"
+
+msgid "The skills below give specialized instructions for particular tasks. When a task matches a skill's description, activate the skill before doing the task: call skills_load with skill_dir set to the directory that holds its SKILL.md (load the skills_load tool first if it is not available). Relative paths in a skill are relative to that directory; read bundled files with skills_read_file only when the instructions need them."
+msgstr "Az alábbi készségek speciális utasításokat adnak bizonyos feladatokhoz. Ha egy feladat illeszkedik egy készség leírásához, a feladat elvégzése előtt aktiváld a készséget: hívd meg a skills_load eszközt úgy, hogy a skill_dir a SKILL.md fájlját tartalmazó könyvtár legyen (ha a skills_load eszköz nem érhető el, előbb töltsd be). A készség relatív útvonalai ehhez a könyvtárhoz viszonyulnak; a mellékelt fájlokat csak akkor olvasd be a skills_read_file eszközzel, ha az utasításoknak szükségük van rájuk."
+
+msgid "[skills] Project skills in %(roots)s are not loaded because this project is not trusted. Run ':skills trust' to trust it."
+msgstr "[skills] A projekt %(roots)s helyen lévő készségei nincsenek betöltve, mert ez a projekt nem megbízható. Futtasd a ':skills trust' parancsot, hogy megbízhatónak jelöld."
+
+msgid "[skills] No trusted projects."
+msgstr "[skills] Nincsenek megbízható projektek."
+
+msgid "[skills] The current project is trusted."
+msgstr "[skills] A jelenlegi projekt megbízható."
+
+msgid "[skills] The current project is not trusted."
+msgstr "[skills] A jelenlegi projekt nem megbízható."
+
+msgid "[skills] Trusted project skills in %(path)s"
+msgstr "[skills] A projekt %(path)s helyen lévő készségei mostantól megbízhatók"
+
+msgid "[skills] Already trusted: %(path)s"
+msgstr "[skills] Már megbízható: %(path)s"
+
+msgid "[skills] No longer trusting project skills in %(path)s"
+msgstr "[skills] A projekt %(path)s helyen lévő készségei már nem megbízhatók"
+
+msgid "[skills] Not in the trusted list: %(path)s"
+msgstr "[skills] Nincs a megbízható projektek listáján: %(path)s"
+
+msgid ":skills trust|untrust  Trust (or stop trusting) the skills of the current project (./.agents/skills, ./skills, ...); untrusted projects' skills are not loaded. :skills trusted lists trusted projects."
+msgstr ":skills trust|untrust  A jelenlegi projekt készségeinek (./.agents/skills, ./skills, ...) megbízhatónak jelölése (vagy a bizalom visszavonása); a nem megbízható projektek készségei nem töltődnek be. A :skills trusted kilistázza a megbízható projekteket."

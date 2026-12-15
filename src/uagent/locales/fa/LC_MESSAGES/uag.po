@@ -6397,3 +6397,36 @@ msgstr "محیط ایزوله برای وب فعال است، اما پشتیب�
 
 msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
 msgstr "حالت محیط ایزوله (پیش‌فرض: auto؛ بدون MXC ابزارهای راه دور به‌طور ایمن شکست می‌خورند)."
+
+msgid "## Agent Skills"
+msgstr "## Agent Skills"
+
+msgid "The skills below give specialized instructions for particular tasks. When a task matches a skill's description, activate the skill before doing the task: call skills_load with skill_dir set to the directory that holds its SKILL.md (load the skills_load tool first if it is not available). Relative paths in a skill are relative to that directory; read bundled files with skills_read_file only when the instructions need them."
+msgstr "مهارت‌های زیر دستورالعمل‌های تخصصی برای کارهای مشخص ارائه می‌دهند. وقتی کاری با توضیح یک مهارت مطابقت دارد، پیش از انجام کار آن مهارت را فعال کنید: skills_load را با skill_dir برابر با پوشه‌ای که SKILL.md آن را دارد فراخوانی کنید (اگر ابزار skills_load در دسترس نیست، ابتدا آن را بارگیری کنید). مسیرهای نسبی در یک مهارت نسبت به همان پوشه‌اند؛ فایل‌های همراه را فقط وقتی دستورالعمل‌ها لازم دارند با skills_read_file بخوانید."
+
+msgid "[skills] Project skills in %(roots)s are not loaded because this project is not trusted. Run ':skills trust' to trust it."
+msgstr "[skills] مهارت‌های پروژه در %(roots)s بارگیری نمی‌شوند، چون این پروژه مورد اعتماد نیست. برای اعتماد به آن ':skills trust' را اجرا کنید."
+
+msgid "[skills] No trusted projects."
+msgstr "[skills] هیچ پروژهٔ مورد اعتمادی وجود ندارد."
+
+msgid "[skills] The current project is trusted."
+msgstr "[skills] پروژهٔ فعلی مورد اعتماد است."
+
+msgid "[skills] The current project is not trusted."
+msgstr "[skills] پروژهٔ فعلی مورد اعتماد نیست."
+
+msgid "[skills] Trusted project skills in %(path)s"
+msgstr "[skills] مهارت‌های پروژه در %(path)s اکنون مورد اعتمادند"
+
+msgid "[skills] Already trusted: %(path)s"
+msgstr "[skills] از قبل مورد اعتماد است: %(path)s"
+
+msgid "[skills] No longer trusting project skills in %(path)s"
+msgstr "[skills] مهارت‌های پروژه در %(path)s دیگر مورد اعتماد نیستند"
+
+msgid "[skills] Not in the trusted list: %(path)s"
+msgstr "[skills] در فهرست موارد مورد اعتماد نیست: %(path)s"
+
+msgid ":skills trust|untrust  Trust (or stop trusting) the skills of the current project (./.agents/skills, ./skills, ...); untrusted projects' skills are not loaded. :skills trusted lists trusted projects."
+msgstr ":skills trust|untrust  به مهارت‌های پروژهٔ فعلی (./.agents/skills، ./skills، ...) اعتماد کنید (یا اعتماد را لغو کنید)؛ مهارت‌های پروژه‌های نامطمئن بارگیری نمی‌شوند. :skills trusted پروژه‌های مورد اعتماد را فهرست می‌کند."

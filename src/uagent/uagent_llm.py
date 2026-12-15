@@ -559,6 +559,17 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
         _clear_responses_after_tool_loop(ctx.core, reason="memory_access_changed")
         return _round_outcome(ctx, _RS_BREAK, "")
 
+    # A skill catalog left in the history while tools are off (for example
+    # after a model rejected tools and they were auto-disabled mid-round)
+    # tells the model to call a tool it does not have: drop it.
+    if not getattr(_core_module, "tools_enabled", True):
+        try:
+            from .runtime.skills_catalog import drop_catalog
+
+            drop_catalog(ctx.messages)
+        except Exception:
+            pass
+
     call_messages = _build_call_messages(
         provider=ctx.provider,
         messages=ctx.messages,

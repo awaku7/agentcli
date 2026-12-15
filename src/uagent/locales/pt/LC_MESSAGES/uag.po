@@ -6491,3 +6491,36 @@ msgstr "O sandbox está ativado para a Web, mas o backend do MXC não está pron
 
 msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
 msgstr "Modo sandbox (predefinição: auto; sem o MXC, as ferramentas remotas falham de forma segura)."
+
+msgid "## Agent Skills"
+msgstr "## Agent Skills"
+
+msgid "The skills below give specialized instructions for particular tasks. When a task matches a skill's description, activate the skill before doing the task: call skills_load with skill_dir set to the directory that holds its SKILL.md (load the skills_load tool first if it is not available). Relative paths in a skill are relative to that directory; read bundled files with skills_read_file only when the instructions need them."
+msgstr "As competências abaixo dão instruções especializadas para tarefas específicas. Quando uma tarefa corresponder à descrição de uma competência, ative a competência antes de fazer a tarefa: chame skills_load com skill_dir definido para o diretório que contém o respetivo SKILL.md (carregue primeiro a ferramenta skills_load se não estiver disponível). Os caminhos relativos numa competência são relativos a esse diretório; leia os ficheiros incluídos com skills_read_file apenas quando as instruções precisarem deles."
+
+msgid "[skills] Project skills in %(roots)s are not loaded because this project is not trusted. Run ':skills trust' to trust it."
+msgstr "[skills] As competências do projeto em %(roots)s não são carregadas porque este projeto não é fidedigno. Execute ':skills trust' para confiar nele."
+
+msgid "[skills] No trusted projects."
+msgstr "[skills] Não há projetos fidedignos."
+
+msgid "[skills] The current project is trusted."
+msgstr "[skills] O projeto atual é fidedigno."
+
+msgid "[skills] The current project is not trusted."
+msgstr "[skills] O projeto atual não é fidedigno."
+
+msgid "[skills] Trusted project skills in %(path)s"
+msgstr "[skills] As competências do projeto em %(path)s passaram a ser fidedignas"
+
+msgid "[skills] Already trusted: %(path)s"
+msgstr "[skills] Já é fidedigno: %(path)s"
+
+msgid "[skills] No longer trusting project skills in %(path)s"
+msgstr "[skills] As competências do projeto em %(path)s deixaram de ser fidedignas"
+
+msgid "[skills] Not in the trusted list: %(path)s"
+msgstr "[skills] Não está na lista de fidedignos: %(path)s"
+
+msgid ":skills trust|untrust  Trust (or stop trusting) the skills of the current project (./.agents/skills, ./skills, ...); untrusted projects' skills are not loaded. :skills trusted lists trusted projects."
+msgstr ":skills trust|untrust  Confiar (ou deixar de confiar) nas competências do projeto atual (./.agents/skills, ./skills, ...); as competências de projetos não fidedignos não são carregadas. :skills trusted lista os projetos fidedignos."

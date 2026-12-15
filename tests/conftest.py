@@ -23,6 +23,10 @@ def isolate_uagent_state(monkeypatch, tmp_path):
     """Keep tests isolated and pin legacy Web tests to explicit local identity."""
     monkeypatch.setenv("UAGENT_STATE_DIR", str(tmp_path / ".uag-state"))
     monkeypatch.setenv("UAGENT_IDENTITY_MODE", "local")
+    # The startup skill catalog lists the developer's own ~/.agents/skills,
+    # ~/.uag/skills, ... skills; keep initial messages independent of them.
+    # Catalog tests turn it back on.
+    monkeypatch.setenv("UAGENT_SKILLS_CATALOG", "0")
 
 
 def iter_tool_module_paths() -> Iterable[Path]:

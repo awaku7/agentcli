@@ -718,7 +718,16 @@ def test_object_and_legacy_tool_pins_do_not_interfere(tmp_path):
 # ------------------------------
 
 
-def test_pr_watch_example_call(tmp_path):
+@pytest.fixture()
+def trusted_repo():
+    """Trust this repository, so its ./skills (the shipped examples and the
+    skills they compose by name) are on the default skill roots."""
+    from uagent.tools.agent_skills_shared import trust_project
+
+    trust_project(str(REPO_ROOT))
+
+
+def test_pr_watch_example_call(trusted_repo, tmp_path):
     item_entry = {
         "key": "awaku7/agentcli#618",
         "label": "feat: example",
@@ -761,7 +770,7 @@ def test_pr_watch_example_call(tmp_path):
     assert outcome["state_revision"] == 2
 
 
-def test_pr_watch_example_check_override_executes(tmp_path):
+def test_pr_watch_example_check_override_executes(trusted_repo, tmp_path):
     """The shipped pr-watch inherits check's contract from watch-base
     but executes its own PR-specific procedure body."""
     item_entry = {
@@ -834,7 +843,7 @@ def test_pr_watch_example_check_override_executes(tmp_path):
     }
 
 
-def test_pr_watch_example_add_watch_super_expands(tmp_path):
+def test_pr_watch_example_add_watch_super_expands(trusted_repo, tmp_path):
     """The shipped pr-watch overrides add_watch with a {{super}} body:
     the executor receives its own gh prerequisite steps followed by
     watch-base's registration procedure, spliced in that order."""
@@ -878,7 +887,7 @@ def test_pr_watch_example_add_watch_super_expands(tmp_path):
     }
 
 
-def test_mr_watch_example_check_override_executes(tmp_path):
+def test_mr_watch_example_check_override_executes(trusted_repo, tmp_path):
     """The shipped mr-watch chains watch-base -> pr-watch -> mr-watch:
     check's contract still comes from watch-base, but the executed
     procedure body is mr-watch's GitLab one."""

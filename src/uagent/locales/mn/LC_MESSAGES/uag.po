@@ -6498,3 +6498,36 @@ msgstr "Web-д sandbox идэвхтэй боловч MXC арын систем �
 
 msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
 msgstr "Sandbox горим (анхдагч: auto; MXC байхгүй бол алсын хэрэгслүүд аюулгүйгээр алдаа өгнө)."
+
+msgid "## Agent Skills"
+msgstr "## Agent Skills"
+
+msgid "The skills below give specialized instructions for particular tasks. When a task matches a skill's description, activate the skill before doing the task: call skills_load with skill_dir set to the directory that holds its SKILL.md (load the skills_load tool first if it is not available). Relative paths in a skill are relative to that directory; read bundled files with skills_read_file only when the instructions need them."
+msgstr "Доорх ур чадварууд тодорхой ажилд зориулсан тусгай зааврыг өгдөг. Ажил нь аль нэг ур чадварын тайлбартай таарвал ажлыг хийхээс өмнө тэр ур чадварыг идэвхжүүлнэ үү: skill_dir-ийг түүний SKILL.md байгаа хавтас болгон тохируулж skills_load-ийг дуудна (skills_load хэрэгсэл боломжгүй бол эхлээд ачаална уу). Ур чадвар доторх харьцангуй замууд тэр хавтастай харьцангуй; хавсаргасан файлуудыг заавар шаардсан үед л skills_read_file-ээр уншина уу."
+
+msgid "[skills] Project skills in %(roots)s are not loaded because this project is not trusted. Run ':skills trust' to trust it."
+msgstr "[skills] Энэ төсөлд итгэмжлэгдээгүй тул %(roots)s доторх төслийн ур чадваруудыг ачаалаагүй. Итгэмжлэхийн тулд ':skills trust'-ийг ажиллуулна уу."
+
+msgid "[skills] No trusted projects."
+msgstr "[skills] Итгэмжлэгдсэн төсөл алга."
+
+msgid "[skills] The current project is trusted."
+msgstr "[skills] Одоогийн төсөл итгэмжлэгдсэн."
+
+msgid "[skills] The current project is not trusted."
+msgstr "[skills] Одоогийн төсөл итгэмжлэгдээгүй."
+
+msgid "[skills] Trusted project skills in %(path)s"
+msgstr "[skills] %(path)s доторх төслийн ур чадваруудыг итгэмжиллээ"
+
+msgid "[skills] Already trusted: %(path)s"
+msgstr "[skills] Аль хэдийн итгэмжлэгдсэн: %(path)s"
+
+msgid "[skills] No longer trusting project skills in %(path)s"
+msgstr "[skills] %(path)s доторх төслийн ур чадваруудын итгэмжлэлийг цуцаллаа"
+
+msgid "[skills] Not in the trusted list: %(path)s"
+msgstr "[skills] Итгэмжлэгдсэн жагсаалтад алга: %(path)s"
+
+msgid ":skills trust|untrust  Trust (or stop trusting) the skills of the current project (./.agents/skills, ./skills, ...); untrusted projects' skills are not loaded. :skills trusted lists trusted projects."
+msgstr ":skills trust|untrust  Одоогийн төслийн ур чадваруудыг (./.agents/skills, ./skills, ...) итгэмжлэх (эсвэл итгэмжлэлийг цуцлах); итгэмжлэгдээгүй төслийн ур чадваруудыг ачаалахгүй. :skills trusted итгэмжлэгдсэн төслүүдийг жагсаана."
