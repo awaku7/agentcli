@@ -1,9 +1,6 @@
 ## [Unreleased]
 
-### Fixed
-
-- Agent Skills: keep the skill catalog aligned with the resolved tools setting and omit it when tools are disabled or the session runs in Sandbox mode.
-- Web rooms: refresh skill catalogs through the room session, avoid exposing host skills in sandboxed rooms, and trust the room directory when `:skills trust` is used.
+## [0.8.24] - 2026-12-15
 
 ### Added
 
@@ -15,6 +12,12 @@
 - Project skills are loaded only from trusted projects; run `:skills trust` in a project to keep using its `./skills`, `./.uag/skills` and similar directories.
 - Project skills take precedence over user skills with the same name.
 - `skills_load` tolerates frontmatter values that contain a colon and lists the skill's bundled files; skill scans are bounded in depth and size.
+
+### Fixed
+
+- Agent Skills: keep the skill catalog aligned with the resolved tools setting and omit it when tools are disabled or the session runs in Sandbox mode.
+- Web rooms: refresh skill catalogs through the room session, avoid exposing host skills in sandboxed rooms, and trust the room directory when `:skills trust` is used.
+- Anthropic HTTPX 2 client test: detect httpx objects by type so the test is independent of import order.
 
 ## [0.8.22] - 2026-12-15
 
