@@ -576,3 +576,46 @@ def test_catalog_is_omitted_on_a_sandboxed_web_server(
 
     fake_rooms.web_manager.sandbox_enabled = False
     assert skills_catalog.build_catalog_message(str(project), tools_enabled=True)
+
+
+def test_room_catalog_refresh_stays_on_the_room(
+    home: Path, project: Path, monkeypatch
+) -> None:
+    from types import SimpleNamespace
+
+    from uagent import core as core_module
+    from uagent import util_cmd_session
+    from uagent.runtime import skills_catalog
+
+    monkeypatch.setenv("UAGENT_SKILLS_CATALOG", "1")
+    monkeypatch.setattr(
+        skills_catalog, "_notify_hidden_project_skills", lambda cwd: None
+    )
+    global_cleared: list[bool] = []
+    monkeypatch.setattr(
+        core_module,
+        "clear_responses_continuation",
+        lambda: global_cleared.append(True),
+    )
+    persisted: list[bool] = []
+    monkeypatch.setattr(
+        util_cmd_session,
+        "_persist_messages_with_warn",
+        lambda *a, **k: persisted.append(True),
+    )
+    _write_skill(project / ".agents" / "skills", "p", "name: p\ndescription: d\n")
+    room = SimpleNamespace(
+        room_id="r1",
+        base_dir=str(project),
+        responses_state={"previous_response_id": "resp_room"},
+    )
+    messages = [{"role": "system", "content": "base"}]
+
+    with util_cmd_session.bind_session_selection_context(room):
+        util_cmd_session._handle_cmd_skills_trust(
+            "trust", messages, None, "d", core=core_module
+        )
+
+    assert skills_catalog.is_catalog_message(messages[1])
+    assert "previous_response_id" not in room.responses_state
+    assert global_cleared == [] and persisted == []

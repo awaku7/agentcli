@@ -853,12 +853,26 @@ def refresh_skill_catalog(
         )
     except Exception:
         return False
-    if changed:
-        # The catalog is a system message: resend it next round.
-        _invalidate_system_instruction_state(core, client, depname)
-        if core is not None:
-            _persist_messages_with_warn(messages_ref, core=core, label="skills")
-    return changed
+    if not changed:
+        return False
+    room = _SESSION_SELECTION_CONTEXT.get()
+    if room is not None and getattr(room, "room_id", None):
+        # A Web room command runs with only the room's selection bound,
+        # not its session runtime: the global core's continuation and log
+        # belong to another session. Drop the room's own continuation so
+        # its next turn resends the system messages. Nothing is persisted:
+        # the catalog, like project instructions, is not restored by
+        # :load, so the saved log does not need it.
+        state = getattr(room, "responses_state", None)
+        if isinstance(state, dict):
+            state.pop("previous_response_id", None)
+            state.pop("active_response_id", None)
+        return True
+    # The catalog is a system message: resend it next round.
+    _invalidate_system_instruction_state(core, client, depname)
+    if core is not None:
+        _persist_messages_with_warn(messages_ref, core=core, label="skills")
+    return True
 
 
 def _handle_cmd_skills_trust(
