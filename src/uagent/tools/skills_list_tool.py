@@ -117,6 +117,7 @@ def run_tool(args: dict[str, Any]) -> str:
     # precedence order (project before user), so the first one found wins
     # and later ones are reported as shadowed.
     owners: dict[str, str] = {}
+    discovered = 0
 
     for root in roots:
         r = root.path
@@ -170,6 +171,10 @@ def run_tool(args: dict[str, Any]) -> str:
 
             if root.scope:
                 item["scope"] = root.scope
+            # Discovery order = precedence (roots highest first); kept
+            # because the rows are sorted by name below.
+            item["precedence"] = discovered
+            discovered += 1
             name = item.get("name")
             if isinstance(name, str) and name.strip():
                 owner = owners.setdefault(name.strip(), item["skill_md"])

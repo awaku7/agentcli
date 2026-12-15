@@ -359,3 +359,21 @@ def test_flags_survive_lenient_frontmatter_recovery(tmp_path: Path) -> None:
     rows = json.loads(run_tool({"root_dir": str(tmp_path / "skills")}))["d"]["skills"]
     assert rows[0]["ok"] is False
     assert rows[0]["user_invocable"] is False
+
+
+def test_plugin_form_prefers_the_higher_precedence_installation(
+    monkeypatch, tmp_path: Path
+) -> None:
+    from uagent.tools.skills_list_tool import run_tool
+
+    configured = tmp_path / "z-configured"
+    _write_skill(configured / "plugins" / "example" / "skills", "report", body="Z\n")
+    user_copy = Path.home() / ".uag" / "plugins" / "example" / "skills"
+    _write_skill(user_copy, "report", body="A\n")
+    monkeypatch.setenv("UAGENT_SKILLS_DIRS", str(configured))
+
+    rows = json.loads(run_tool({}))["d"]["skills"]
+    plain = skill_invocation.find_skill(rows, "report")
+    qualified = skill_invocation.find_skill(rows, "example:report")
+    assert plain["path"].startswith(str(configured))
+    assert qualified is plain

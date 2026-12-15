@@ -96,7 +96,8 @@ def find_skill(items: list[Any], name: str) -> dict[str, Any] | None:
 
     *name* is a skill name or ``<plugin>:<skill>``. A shadowed skill (one
     whose name a higher-precedence skill owns) is matched only through its
-    plugin form.
+    plugin form; when several installations of the same plugin skill
+    match, the highest-precedence one (``precedence``) wins.
     """
     wanted = str(name or "").strip()
     if not wanted:
@@ -116,4 +117,13 @@ def find_skill(items: list[Any], name: str) -> dict[str, Any] | None:
                 candidates.append(item)
         elif not item.get("shadowed_by"):
             candidates.append(item)
-    return candidates[0] if candidates else None
+    if not candidates:
+        return None
+    return min(
+        candidates,
+        key=lambda item: (
+            item.get("precedence")
+            if isinstance(item.get("precedence"), int)
+            else float("inf")
+        ),
+    )
