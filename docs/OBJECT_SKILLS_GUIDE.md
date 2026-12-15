@@ -28,6 +28,8 @@
 
 会話の中で、LLM が `skill_object` ツールを使います。専用の画面はありません。ツールは必要になったときに読み込まれる種類のものです。
 
+`create` の `skill` や合成の相手のスキル名は、通常のスキルと同じ場所から探します。プロジェクトの `./skills` などに置いたスキルは、そのプロジェクトを `:skills trust` で信頼したときだけ見つかります（[ENVIRONMENT.ja.md の Agent Skills](ENVIRONMENT.ja.md#agent-skills)）。
+
 | action | すること | 主な引数 |
 | --- | --- | --- |
 | `create` | スキルのインスタンスを作る | `skill`（スキル名） |

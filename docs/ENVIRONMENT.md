@@ -169,6 +169,53 @@ in every mode.
 The mode `1` result line contains the tool name, status, call ID, a masked
 summary limited to 400 characters, and an `artifact_ref` when available.
 
+## Agent Skills
+
+uag finds skills (directories with a `SKILL.md`) in these places, highest
+precedence first. When two skills have the same name, the first one wins.
+
+1. `UAGENT_SKILLS_DIRS`: extra skill directories, separated by the OS path
+   separator (`:` on Linux/macOS, `;` on Windows).
+2. The current project (only when it is trusted, see below): `./.agents/skills`,
+   `./.uag/skills`, `./skills`, `./.claude/skills`, `./.cursor/skills`,
+   `./.github/skills`, and the `skills` directories of plugins under
+   `./.uag/plugins/` and `./.claude/plugins/`.
+3. Your home directory: `~/.agents/skills`, `~/.uag/skills`, `~/skills`,
+   `~/.claude/skills`, and the `skills` directories of plugins under
+   `~/.uag/plugins/` and `~/.claude/plugins/`.
+
+`.agents/skills` is the location shared by clients that support the Agent
+Skills standard.
+
+**Project trust.** A repository could otherwise add instructions without your
+consent, so a project's skills are loaded only after you trust it:
+
+~~~text
+:skills trust      # trust the current project (and its subdirectories)
+:skills untrust    # stop trusting it
+:skills trusted    # list trusted projects
+~~~
+
+Trusted projects are stored in `trusted_skill_projects.json` in the state
+directory (`~/.uag`, or `UAGENT_STATE_DIR`). The home directory is always
+trusted, and in embedded mode (`--embedded`) the current project is trusted
+without `:skills trust`. When an untrusted project has skills, uag shows a notice once. In a
+Web room, these commands act on the room's working directory.
+
+**Skill list at session start.** At the start of a session uag tells the
+model the name, description and location of each skill, so it can load a
+matching skill on its own (`skills_load`). Only the skill's body is loaded
+then, and its bundled files only when needed. While the list is sent,
+`skills_load` and `skills_read_file` are loaded automatically, also in
+embedded mode.
+
+- `UAGENT_SKILLS_CATALOG`: Set to `0` to stop sending the list (default: on).
+  The list is also left out when tools are off (`--no-use-tool`,
+  `UAGENT_USE_TOOL=0`, `:tools off`) and in Sandbox mode.
+- `UAGENT_SKILL_INJECTION`: How `:skills` adds a skill you pick. Default
+  `user`: as this turn's user message. `system`: as a system message (the
+  earlier behavior).
+
 ## Setup Wizard
 
 The easiest way to configure your environment is by running the interactive setup wizard:
