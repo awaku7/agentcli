@@ -224,22 +224,39 @@ def _skill_instruction_text(
     path: str,
     doc: dict[str, Any],
     include_finish_skill: bool,
+    selected_by_user: bool = True,
 ) -> str:
-    """The skill body followed by the execution instructions (both forms)."""
+    """The skill body followed by the execution instructions (both forms).
+
+    ``selected_by_user`` is False for a skill the model loaded itself from
+    the skill list: it is not told the user chose the skill, and it may
+    load further skills when the task needs them.
+    """
     body = (doc or {}).get("body_markdown")
     if not isinstance(body, str):
         body = ""
     body_text = body.strip()
-    exec_instructions = "\n\n" + _(
-        "[Skill selected by the user]\n"
-        "The user selected the exact skill identified in this message. Treat it as the active skill. "
-        "Do not substitute, load, or follow a different skill based on earlier skill listings, tool results, or conversation history. "
-        "Switch skills only if the user explicitly selects or requests a different skill.\n\n"
-        "[Skill execution]\n"
-        "This skill is intended to be run. Read the skill body carefully and follow the instructions.\n"
-        "If the skill contains tasks, continue until they are complete.\n"
-        "Use tools as needed.\n"
-    )
+    if selected_by_user:
+        exec_instructions = "\n\n" + _(
+            "[Skill selected by the user]\n"
+            "The user selected the exact skill identified in this message. Treat it as the active skill. "
+            "Do not substitute, load, or follow a different skill based on earlier skill listings, tool results, or conversation history. "
+            "Switch skills only if the user explicitly selects or requests a different skill.\n\n"
+            "[Skill execution]\n"
+            "This skill is intended to be run. Read the skill body carefully and follow the instructions.\n"
+            "If the skill contains tasks, continue until they are complete.\n"
+            "Use tools as needed.\n"
+        )
+    else:
+        exec_instructions = "\n\n" + _(
+            "[Skill loaded by the model]\n"
+            "You loaded this skill because it matches the task. Follow it while it applies. "
+            "If the task also needs another skill from the skill list, you may load that skill too.\n\n"
+            "[Skill execution]\n"
+            "Read the skill body carefully and follow the instructions.\n"
+            "If the skill contains tasks, continue until they are complete.\n"
+            "Use tools as needed.\n"
+        )
     if path:
         # Supporting files are not loaded up front (progressive
         # disclosure); say where they are and how to read them.
@@ -298,8 +315,12 @@ def build_skill_user_message(
     skill: dict[str, Any],
     doc: dict[str, Any],
     include_finish_skill: bool = False,
+    selected_by_user: bool = True,
 ) -> dict[str, Any]:
     """The user message an explicit ``:skills`` invocation appends (default).
+
+    A skill the model loaded itself uses the same form with
+    ``selected_by_user=False`` (see ``runtime.skill_load_activation``).
 
     The text starts with a readable ``[Skill] <name> (<path>)`` line (no
     bookkeeping fields) followed by the skill body and the execution
@@ -315,7 +336,10 @@ def build_skill_user_message(
         else f"[Skill] {fields['name']}"
     )
     content = first_line + _skill_instruction_text(
-        path=path, doc=doc, include_finish_skill=include_finish_skill
+        path=path,
+        doc=doc,
+        include_finish_skill=include_finish_skill,
+        selected_by_user=selected_by_user,
     )
     record = {
         "name": fields["name"],

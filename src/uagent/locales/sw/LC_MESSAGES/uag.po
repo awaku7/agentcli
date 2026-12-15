@@ -6387,3 +6387,6 @@ msgstr "[skills] Haupo kwenye orodha ya inayoaminika: %(path)s"
 
 msgid ":skills trust|untrust  Trust (or stop trusting) the skills of the current project (./.agents/skills, ./skills, ...); untrusted projects' skills are not loaded. :skills trusted lists trusted projects."
 msgstr ":skills trust|untrust  Amini (au acha kuamini) ujuzi wa mradi wa sasa (./.agents/skills, ./skills, ...); ujuzi wa miradi isiyoaminika haupakiwi. :skills trusted huorodhesha miradi inayoaminika."
+
+msgid "[Skill loaded by the model]\nYou loaded this skill because it matches the task. Follow it while it applies. If the task also needs another skill from the skill list, you may load that skill too.\n\n[Skill execution]\nRead the skill body carefully and follow the instructions.\nIf the skill contains tasks, continue until they are complete.\nUse tools as needed.\n"
+msgstr "[Ujuzi uliopakiwa na modeli]\nUlipakia ujuzi huu kwa sababu unalingana na kazi. Ufuate kadiri unavyohusika. Ikiwa kazi inahitaji pia ujuzi mwingine kutoka kwenye orodha ya ujuzi, unaweza kuupakia pia.\n\n[Utekelezaji wa ujuzi]\nSoma maudhui ya ujuzi kwa makini na ufuate maagizo.\nIkiwa ujuzi una kazi, endelea hadi zikamilike.\nTumia zana inapohitajika.\n"

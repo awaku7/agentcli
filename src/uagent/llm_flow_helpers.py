@@ -906,6 +906,9 @@ def _execute_tool_calls(
     executed_new_tool = False
     fresh_tool_calls: list[dict[str, Any]] = []
     pending_auto_user_msgs: list[dict[str, Any]] = []
+    # Skill activation messages for model-initiated skills_load calls,
+    # appended after all of this round's tool results.
+    pending_skill_msgs: list[dict[str, Any]] = []
     context_manager = getattr(
         core, "context_manager", ContextManager.from_environment()
     )
@@ -1219,12 +1222,36 @@ def _execute_tool_calls(
             pass
         tool_result = _normalize_tool_result_json(tool_result)
 
+        # A skill the model loaded itself becomes an activation message,
+        # like ``:skills``: never truncated, kept through compaction, and
+        # not sent twice (see runtime.skill_load_activation).
+        skill_load_marker = None
+        if name == "skills_load":
+            try:
+                from .runtime.skill_load_activation import activate_loaded_skill
+
+                tool_result, skill_activation_msg, skill_load_marker = (
+                    activate_loaded_skill(
+                        tool_result,
+                        messages,
+                        inline=not responses_api_continuation,
+                    )
+                )
+                if skill_activation_msg is not None:
+                    pending_skill_msgs.append(skill_activation_msg)
+            except Exception:
+                skill_load_marker = None
+
         tool_msg: dict[str, Any] = {
             "role": "tool",
             "tool_call_id": tc["id"],
             "name": name,
             "content": tool_result,
         }
+        if skill_load_marker:
+            from .runtime.skill_load_activation import SKILL_LOAD_KEY
+
+            tool_msg[SKILL_LOAD_KEY] = skill_load_marker
         for _metadata_key in (
             "computer_toolset_name",
             "computer_member_tool",
@@ -1357,7 +1384,7 @@ def _execute_tool_calls(
         )
         artifact_id = str(artifact.get("artifact_id") or "") if artifact else ""
         artifact_ref = f"artifact://{artifact_id}" if artifact_id else ""
-        configured_result_limit = history_tool_result_max_chars()
+        configured_result_limit = history_tool_result_max_chars(tool_name=name)
         if configured_result_limit == 0:
             # Preserve the documented unlimited setting unless artifactization
             # itself produced a bounded reference projection.
@@ -1499,6 +1526,10 @@ def _execute_tool_calls(
         # previous_response_id as stale.
         if auto_user_msg is not None and not responses_api_continuation:
             pending_auto_user_msgs.append(auto_user_msg)
+
+    for skill_msg in pending_skill_msgs:
+        messages.append(skill_msg)
+        core.log_message(skill_msg)
 
     for auto_user_msg in pending_auto_user_msgs:
         messages.append(auto_user_msg)

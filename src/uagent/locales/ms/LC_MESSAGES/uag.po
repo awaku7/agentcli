@@ -6208,3 +6208,6 @@ msgstr "[skills] Tiada dalam senarai dipercayai: %(path)s"
 
 msgid ":skills trust|untrust  Trust (or stop trusting) the skills of the current project (./.agents/skills, ./skills, ...); untrusted projects' skills are not loaded. :skills trusted lists trusted projects."
 msgstr ":skills trust|untrust  Percayai (atau berhenti mempercayai) kemahiran projek semasa (./.agents/skills, ./skills, ...); kemahiran projek yang tidak dipercayai tidak dimuatkan. :skills trusted menyenaraikan projek yang dipercayai."
+
+msgid "[Skill loaded by the model]\nYou loaded this skill because it matches the task. Follow it while it applies. If the task also needs another skill from the skill list, you may load that skill too.\n\n[Skill execution]\nRead the skill body carefully and follow the instructions.\nIf the skill contains tasks, continue until they are complete.\nUse tools as needed.\n"
+msgstr "[Kemahiran yang dimuatkan oleh model]\nAnda memuatkan kemahiran ini kerana ia sepadan dengan tugas. Ikutinya selagi ia terpakai. Jika tugas juga memerlukan kemahiran lain daripada senarai kemahiran, anda boleh memuatkannya juga.\n\n[Pelaksanaan kemahiran]\nBaca isi kemahiran dengan teliti dan ikut arahannya.\nJika kemahiran mengandungi tugas, teruskan sehingga selesai.\nGunakan alat mengikut keperluan.\n"

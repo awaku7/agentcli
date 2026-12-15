@@ -4,6 +4,7 @@
 
 - Embedded mode (`--embedded`) treats the current project as trusted, so its skills load without `:skills trust`, as before 0.8.24.
 - When skills are listed to the model, `skills_load` and `skills_read_file` are loaded automatically (after the `--enable-tool` tools), so skills also work in embedded mode, where `tool_load` is hidden.
+- A skill the model loads with `skills_load` is now handled like one picked with `:skills`: its instructions are never truncated, stay in context through history shrinking and compaction while it is active, and are not sent again when the model loads the same skill twice.
 
 ## [0.8.24] - 2026-12-15
 

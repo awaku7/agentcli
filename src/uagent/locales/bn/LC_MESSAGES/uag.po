@@ -6474,3 +6474,6 @@ msgstr "[skills] বিশ্বস্ত তালিকায় নেই: %(
 
 msgid ":skills trust|untrust  Trust (or stop trusting) the skills of the current project (./.agents/skills, ./skills, ...); untrusted projects' skills are not loaded. :skills trusted lists trusted projects."
 msgstr ":skills trust|untrust  বর্তমান প্রকল্পের স্কিল (./.agents/skills, ./skills, ...) বিশ্বস্ত করুন (বা বিশ্বস্ততা তুলে নিন); অবিশ্বস্ত প্রকল্পের স্কিল লোড হয় না। :skills trusted বিশ্বস্ত প্রকল্পের তালিকা দেখায়।"
+
+msgid "[Skill loaded by the model]\nYou loaded this skill because it matches the task. Follow it while it applies. If the task also needs another skill from the skill list, you may load that skill too.\n\n[Skill execution]\nRead the skill body carefully and follow the instructions.\nIf the skill contains tasks, continue until they are complete.\nUse tools as needed.\n"
+msgstr "[মডেলের লোড করা স্কিল]\nকাজের সঙ্গে মেলে বলে আপনি এই স্কিলটি লোড করেছেন। যতক্ষণ প্রযোজ্য, এটি অনুসরণ করুন। কাজের জন্য স্কিল তালিকার আরেকটি স্কিলও দরকার হলে সেটিও লোড করতে পারেন।\n\n[স্কিল চালানো]\nস্কিলের মূল অংশ মন দিয়ে পড়ুন এবং নির্দেশনা অনুসরণ করুন।\nস্কিলে কাজ থাকলে সেগুলো শেষ না হওয়া পর্যন্ত চালিয়ে যান।\nপ্রয়োজনমতো টুল ব্যবহার করুন।\n"

@@ -6531,3 +6531,6 @@ msgstr "[skills] Итгэмжлэгдсэн жагсаалтад алга: %(pat
 
 msgid ":skills trust|untrust  Trust (or stop trusting) the skills of the current project (./.agents/skills, ./skills, ...); untrusted projects' skills are not loaded. :skills trusted lists trusted projects."
 msgstr ":skills trust|untrust  Одоогийн төслийн ур чадваруудыг (./.agents/skills, ./skills, ...) итгэмжлэх (эсвэл итгэмжлэлийг цуцлах); итгэмжлэгдээгүй төслийн ур чадваруудыг ачаалахгүй. :skills trusted итгэмжлэгдсэн төслүүдийг жагсаана."
+
+msgid "[Skill loaded by the model]\nYou loaded this skill because it matches the task. Follow it while it applies. If the task also needs another skill from the skill list, you may load that skill too.\n\n[Skill execution]\nRead the skill body carefully and follow the instructions.\nIf the skill contains tasks, continue until they are complete.\nUse tools as needed.\n"
+msgstr "[Загварын ачаалсан ур чадвар]\nЭнэ ур чадвар ажилд тохирох тул та үүнийг ачааллаа. Хамаарах хугацаанд үүнийг дагана уу. Ажилд ур чадварын жагсаалтын өөр ур чадвар бас хэрэгтэй бол түүнийг ч ачаалж болно.\n\n[Ур чадварыг гүйцэтгэх]\nУр чадварын агуулгыг анхааралтай уншиж, зааврыг дагана уу.\nУр чадварт ажлууд байвал дуустал нь үргэлжлүүлнэ үү.\nШаардлагатай үед хэрэгслүүдийг ашиглана уу.\n"

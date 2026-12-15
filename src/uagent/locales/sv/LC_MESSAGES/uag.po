@@ -6476,3 +6476,6 @@ msgstr "[skills] Finns inte i listan över betrodda: %(path)s"
 
 msgid ":skills trust|untrust  Trust (or stop trusting) the skills of the current project (./.agents/skills, ./skills, ...); untrusted projects' skills are not loaded. :skills trusted lists trusted projects."
 msgstr ":skills trust|untrust  Lita på (eller sluta lita på) det aktuella projektets färdigheter (./.agents/skills, ./skills, ...); färdigheter från projekt som inte är betrodda läses inte in. :skills trusted listar de betrodda projekten."
+
+msgid "[Skill loaded by the model]\nYou loaded this skill because it matches the task. Follow it while it applies. If the task also needs another skill from the skill list, you may load that skill too.\n\n[Skill execution]\nRead the skill body carefully and follow the instructions.\nIf the skill contains tasks, continue until they are complete.\nUse tools as needed.\n"
+msgstr "[Färdighet inläst av modellen]\nDu läste in den här färdigheten eftersom den passar uppgiften. Följ den så länge den gäller. Om uppgiften också behöver en annan färdighet från färdighetslistan kan du läsa in den också.\n\n[Utförande av färdigheten]\nLäs färdighetens innehåll noggrant och följ instruktionerna.\nOm färdigheten innehåller uppgifter, fortsätt tills de är klara.\nAnvänd verktyg vid behov.\n"

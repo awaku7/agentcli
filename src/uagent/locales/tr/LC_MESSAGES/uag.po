@@ -6516,3 +6516,6 @@ msgstr "[skills] Güvenilenler listesinde yok: %(path)s"
 
 msgid ":skills trust|untrust  Trust (or stop trusting) the skills of the current project (./.agents/skills, ./skills, ...); untrusted projects' skills are not loaded. :skills trusted lists trusted projects."
 msgstr ":skills trust|untrust  Geçerli projenin becerilerine (./.agents/skills, ./skills, ...) güvenin (veya güvenmeyi bırakın); güvenilmeyen projelerin becerileri yüklenmez. :skills trusted güvenilen projeleri listeler."
+
+msgid "[Skill loaded by the model]\nYou loaded this skill because it matches the task. Follow it while it applies. If the task also needs another skill from the skill list, you may load that skill too.\n\n[Skill execution]\nRead the skill body carefully and follow the instructions.\nIf the skill contains tasks, continue until they are complete.\nUse tools as needed.\n"
+msgstr "[Modelin yüklediği beceri]\nBu beceriyi göreve uyduğu için yükledin. Geçerli olduğu sürece ona uy. Görev, beceri listesinden başka bir beceriye de ihtiyaç duyuyorsa onu da yükleyebilirsin.\n\n[Becerinin yürütülmesi]\nBecerinin gövdesini dikkatle oku ve talimatları izle.\nBeceri görevler içeriyorsa, tamamlanana kadar devam et.\nGerektiğinde araçları kullan.\n"

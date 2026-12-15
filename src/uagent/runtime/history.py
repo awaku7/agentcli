@@ -28,7 +28,14 @@ def _truncate_text_to_limit(
     return value[:head_len] + marker + (value[-tail_len:] if tail_len else "")
 
 
-def truncate_history_tool_result(text: Any) -> str:
+# Tools whose results are never cut by the tool-result size limit: a
+# skill's instructions must reach the model whole (Agent Skills client
+# guide). Results above the artifact threshold are still stored as
+# artifacts.
+UNBOUNDED_RESULT_TOOLS = frozenset({"skills_load"})
+
+
+def truncate_history_tool_result(text: Any, *, tool_name: str | None = None) -> str:
     """Limit a tool result before it is retained in an LLM conversation.
 
     ``UAGENT_TOOL_RESULT_MAX_CHARS=0`` disables this limit. The legacy
@@ -38,14 +45,19 @@ def truncate_history_tool_result(text: Any) -> str:
     because command output often contains a summary at the end.
     """
     value = "" if text is None else str(text)
-    limit = history_tool_result_max_chars()
+    limit = history_tool_result_max_chars(tool_name=tool_name)
     if limit == 0:
         return value
     return _truncate_text_to_limit(value, limit)
 
 
-def history_tool_result_max_chars() -> int:
-    """Return the configured maximum for tool results (zero means unlimited)."""
+def history_tool_result_max_chars(*, tool_name: str | None = None) -> int:
+    """Return the configured maximum for tool results (zero means unlimited).
+
+    Zero for the tools in ``UNBOUNDED_RESULT_TOOLS``.
+    """
+    if tool_name in UNBOUNDED_RESULT_TOOLS:
+        return 0
     raw_limit = env_get("UAGENT_TOOL_RESULT_MAX_CHARS")
     if raw_limit is None or str(raw_limit).strip() == "":
         raw_limit = env_get("UAGENT_HISTORY_TOOL_RESULT_MAX_CHARS")
