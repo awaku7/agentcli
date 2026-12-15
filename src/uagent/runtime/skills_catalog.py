@@ -269,3 +269,17 @@ def refresh_catalog_in_messages(messages: list[Any], cwd: str | None = None) -> 
         return True
     messages.insert(index, new_msg)
     return new_msg.get("content") != old.get("content")
+
+
+def without_catalog(messages: list[Any]) -> list[Any]:
+    """``messages`` without the catalog (a new list)."""
+    return [m for m in messages if not is_catalog_message(m)]
+
+
+def drop_catalog(messages: list[Any]) -> bool:
+    """Remove the catalog from ``messages`` in place. True when removed."""
+    kept = without_catalog(messages)
+    if len(kept) == len(messages):
+        return False
+    messages[:] = kept
+    return True

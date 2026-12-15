@@ -619,3 +619,65 @@ def test_room_catalog_refresh_stays_on_the_room(
     assert skills_catalog.is_catalog_message(messages[1])
     assert "previous_response_id" not in room.responses_state
     assert global_cleared == [] and persisted == []
+
+
+def test_catalog_helpers_drop_only_the_catalog() -> None:
+    from uagent.runtime import skills_catalog
+
+    catalog = {"role": "system", "content": "[SKILL CATALOG]\n## Agent Skills"}
+    messages = [{"role": "system", "content": "base"}, catalog, {"role": "user"}]
+    assert skills_catalog.without_catalog(messages) == [messages[0], messages[2]]
+    assert len(messages) == 3
+    assert skills_catalog.drop_catalog(messages) is True
+    assert messages == [{"role": "system", "content": "base"}, {"role": "user"}]
+    assert skills_catalog.drop_catalog(messages) is False
+
+
+def test_deepseek_tool_auto_disable_drops_the_catalog(monkeypatch) -> None:
+    openai = pytest.importorskip("openai")
+    httpx = pytest.importorskip("httpx")
+    from types import SimpleNamespace
+
+    from uagent.providers import llm_deepseek
+
+    sent: list[list[dict]] = []
+
+    def create(**kwargs):
+        sent.append(kwargs["messages"])
+        if len(sent) == 1:
+            raise openai.BadRequestError(
+                "This model does not support tools",
+                response=httpx.Response(
+                    400, request=httpx.Request("POST", "https://example.invalid")
+                ),
+                body=None,
+            )
+        raise RuntimeError("context window exceeded")
+
+    client = SimpleNamespace(
+        chat=SimpleNamespace(completions=SimpleNamespace(create=create))
+    )
+    core = SimpleNamespace(tools_enabled=True, set_status=lambda *a, **k: None)
+    messages = [
+        {"role": "system", "content": "base"},
+        {"role": "system", "content": "[SKILL CATALOG]\n## Agent Skills"},
+        {"role": "user", "content": "hi"},
+    ]
+    llm_deepseek.deepseek_chat_with_tools(
+        client,
+        "deepseek-chat",
+        messages,
+        core=core,
+        make_client_fn=lambda *a, **k: client,
+        call_maybe_thread_fn=lambda fn, **k: fn(),
+        send_tools_this_round=True,
+        max_retries_429=0,
+        retry_base=1.0,
+        retry_cap=1.0,
+        stream=False,
+    )
+
+    assert core.tools_enabled is False
+    assert len(sent) == 2
+    assert any("[SKILL CATALOG]" in str(m.get("content")) for m in sent[0])
+    assert not any("[SKILL CATALOG]" in str(m.get("content")) for m in sent[1])

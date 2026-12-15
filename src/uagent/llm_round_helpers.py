@@ -1740,6 +1740,12 @@ def _call_openai_azure_round(
 
                     _core_module.tools_enabled = False
                     send_tools_this_round = False
+                    # Without tools the skill catalog only points at a tool
+                    # the model cannot call; later rounds drop it from the
+                    # history too.
+                    from .runtime.skills_catalog import without_catalog
+
+                    call_messages = without_catalog(call_messages)
                     continue
                 if (
                     _is_bad_request
