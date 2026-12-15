@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [0.8.25] - 2026-12-15
+
 ### Added
 
 - `:skills <name> [request]` runs a skill by name (`<plugin>:<skill>` for a plugin's skill), and `:<name> [request]` does the same when no command has that name. Commands always take precedence; `:skills` shows how to run a skill whose shortcut a command takes. CLI tab completion and the Web command picker offer skill names and `:skills trust` / `untrust` / `trusted`.
