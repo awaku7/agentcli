@@ -506,7 +506,10 @@ def build_initial_messages(
         from .runtime import skills_catalog as _skills_catalog
 
         _timing_started = time.perf_counter()
-        catalog_msg = _skills_catalog.build_catalog_message()
+        tools_flag = getattr(core, "tools_enabled", None)
+        catalog_msg = _skills_catalog.build_catalog_message(
+            tools_enabled=tools_flag if isinstance(tools_flag, bool) else None
+        )
         _startup_timing_detail(
             "messages.skills_catalog", time.perf_counter() - _timing_started
         )

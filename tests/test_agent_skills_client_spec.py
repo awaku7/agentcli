@@ -248,7 +248,27 @@ def test_catalog_omitted_when_disabled_or_empty(
     assert skills_catalog.build_catalog_message(str(project)) is None
 
     monkeypatch.setenv("UAGENT_SKILLS_CATALOG", "1")
+    assert (
+        skills_catalog.build_catalog_message(str(project), tools_enabled=False) is None
+    )
+
+
+def test_catalog_follows_the_resolved_tool_setting(
+    home: Path, project: Path, monkeypatch
+) -> None:
+    """--use-tool / --no-use-tool win over UAGENT_USE_TOOL (core.tools_enabled)."""
+    from uagent import core as core_module
+    from uagent.runtime import skills_catalog
+
+    monkeypatch.setenv("UAGENT_SKILLS_CATALOG", "1")
+    _write_skill(home / ".agents" / "skills", "a", "name: a\ndescription: d\n")
+
     monkeypatch.setenv("UAGENT_USE_TOOL", "0")
+    monkeypatch.setattr(core_module, "tools_enabled", True, raising=False)
+    assert skills_catalog.build_catalog_message(str(project)) is not None
+
+    monkeypatch.delenv("UAGENT_USE_TOOL", raising=False)
+    monkeypatch.setattr(core_module, "tools_enabled", False, raising=False)
     assert skills_catalog.build_catalog_message(str(project)) is None
 
 

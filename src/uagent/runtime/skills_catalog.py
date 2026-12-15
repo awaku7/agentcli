@@ -42,17 +42,34 @@ class CatalogEntry:
     scope: str
 
 
-def catalog_enabled() -> bool:
+def _runtime_tools_enabled() -> bool:
+    """The resolved tool setting (``core.tools_enabled``).
+
+    Every entry point resolves ``--use-tool`` / ``--no-use-tool`` over
+    ``UAGENT_USE_TOOL`` into this flag at startup, so the catalog follows
+    the same decision as the round loop.
+    """
+    try:
+        from .. import core as _core
+
+        return bool(getattr(_core, "tools_enabled", True))
+    except Exception:
+        return True
+
+
+def catalog_enabled(tools_enabled: bool | None = None) -> bool:
     """Whether the startup catalog is sent (``UAGENT_SKILLS_CATALOG``, default on).
 
-    Off as well when tools are disabled (``UAGENT_USE_TOOL=0``): without
-    tools the model has no way to load a skill.
+    Off as well when tools are disabled: without tools the model has no
+    way to load a skill. ``tools_enabled`` defaults to the resolved
+    runtime setting (``core.tools_enabled``).
     """
-    for name in ("UAGENT_SKILLS_CATALOG", "UAGENT_USE_TOOL"):
-        value = (env_get(name, "") or "").strip().lower()
-        if value in _OFF_VALUES:
-            return False
-    return True
+    value = (env_get("UAGENT_SKILLS_CATALOG", "") or "").strip().lower()
+    if value in _OFF_VALUES:
+        return False
+    if tools_enabled is None:
+        tools_enabled = _runtime_tools_enabled()
+    return bool(tools_enabled)
 
 
 def collect_catalog_entries(cwd: str | None = None) -> list[CatalogEntry]:
@@ -170,13 +187,15 @@ def _notify_hidden_project_skills(cwd: str) -> None:
         logger.warning("%s", text)
 
 
-def build_catalog_message(cwd: str | None = None) -> dict[str, Any] | None:
+def build_catalog_message(
+    cwd: str | None = None, *, tools_enabled: bool | None = None
+) -> dict[str, Any] | None:
     """The catalog system message for this session, or None.
 
-    None when the catalog is disabled or no skills are found (the guide
-    asks to omit the catalog entirely then).
+    None when the catalog is disabled, tools are off, or no skills are
+    found (the guide asks to omit the catalog entirely then).
     """
-    if not catalog_enabled():
+    if not catalog_enabled(tools_enabled):
         return None
     base = cwd or os.getcwd()
     try:
