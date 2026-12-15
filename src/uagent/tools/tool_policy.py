@@ -345,8 +345,11 @@ def _skills_load_requires_confirmation(args: dict[str, Any]) -> bool:
     engine, and command hooks then run on later tool events without any
     further policy check. Loading such a skill is therefore not a plain
     read: it needs the same host confirmation as a destructive tool.
-    A skill whose frontmatter cannot be read registers no hooks (the
-    load itself fails), so read errors do not require confirmation.
+    The frontmatter is read with the same lenient parsing as
+    ``skills_load``, so a skill the loader can read is never let through
+    unchecked. A skill whose frontmatter cannot be read even leniently
+    registers no hooks (the load itself fails), so read errors do not
+    require confirmation.
     """
     skill_dir = args.get("skill_dir")
     if not isinstance(skill_dir, str) or not skill_dir.strip():
@@ -354,7 +357,7 @@ def _skills_load_requires_confirmation(args: dict[str, Any]) -> bool:
     try:
         from .agent_skills_shared import load_skill_frontmatter_only
 
-        frontmatter = load_skill_frontmatter_only(skill_dir.strip())
+        frontmatter = load_skill_frontmatter_only(skill_dir.strip(), lenient=True)
     except Exception:
         return False
     if not isinstance(frontmatter, dict):

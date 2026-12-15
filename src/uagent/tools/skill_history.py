@@ -542,7 +542,7 @@ def restore_active_skill_snapshot(
         try:
             from .agent_skills_shared import load_skill_doc
 
-            doc = load_skill_doc(path)
+            doc = load_skill_doc(path, lenient=True)
         except Exception:
             continue
         hooks_digest = entry.get("hooks_digest")
@@ -1132,7 +1132,7 @@ def reconcile_active_skills_from_messages(
         try:
             from .agent_skills_shared import load_skill_doc
 
-            doc = load_skill_doc(path)
+            doc = load_skill_doc(path, lenient=True)
         except Exception:
             # The skill file vanished or no longer parses: skip it; a
             # stale history entry must not break the turn.

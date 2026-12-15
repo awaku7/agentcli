@@ -342,3 +342,36 @@ def test_trust_command_refreshes_catalog(
     util_cmd_session._handle_cmd_skills_trust("untrust", messages)
     assert not any(skills_catalog.is_catalog_message(m) for m in messages)
     assert messages[-1] == {"role": "user", "content": "hi"}
+
+
+# --- lenient parsing in the confirmation paths -----------------------------
+
+_REPAIRABLE_WITH_HOOKS = """name: hooked
+description: Use when: hooks are needed
+hooks:
+  Stop:
+    - type: command
+      command: echo stop
+"""
+
+
+def test_policy_confirms_hooks_of_a_leniently_loaded_skill(tmp_path: Path) -> None:
+    from uagent.tools.tool_policy import policy_for
+
+    skill_dir = _write_skill(tmp_path, "hooked", _REPAIRABLE_WITH_HOOKS)
+    policy = policy_for("skills_load", {"skill_dir": str(skill_dir)})
+    assert policy.requires_confirmation
+
+
+def test_hooks_snapshot_reads_a_leniently_loaded_skill(tmp_path: Path) -> None:
+    from uagent.util_cmd_session import _skill_hooks_snapshot
+    from uagent.util_message import _skill_hooks_digest
+
+    plain = _write_skill(tmp_path, "plain", "name: plain\ndescription: Use when: x\n")
+    hooks, digest = _skill_hooks_snapshot(str(plain))
+    assert hooks is None and digest == _skill_hooks_digest(None)
+
+    hooked = _write_skill(tmp_path, "hooked", _REPAIRABLE_WITH_HOOKS)
+    hooks, digest = _skill_hooks_snapshot(str(hooked))
+    assert hooks == {"Stop": [{"type": "command", "command": "echo stop"}]}
+    assert digest == _skill_hooks_digest(hooks)

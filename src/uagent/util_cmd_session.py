@@ -726,13 +726,15 @@ def _skill_hooks_snapshot(skill_dir: str) -> tuple[Any, str | None]:
     The confirmation shows exactly this snapshot and the activation is
     checked against its digest, so a file changed between reads can never
     be activated on the strength of a confirmation that showed something
-    else. ``digest`` is None when SKILL.md cannot be read.
+    else. Parsed leniently, like ``skills_load``, so a skill the loader
+    accepts can be confirmed. ``digest`` is None when SKILL.md cannot be
+    read.
     """
     try:
         from .tools.agent_skills_shared import load_skill_frontmatter_only
         from .util_message import _skill_hooks_digest
 
-        frontmatter = load_skill_frontmatter_only(skill_dir)
+        frontmatter = load_skill_frontmatter_only(skill_dir, lenient=True)
         hooks = frontmatter.get("hooks") if isinstance(frontmatter, dict) else None
         return hooks, _skill_hooks_digest(hooks)
     except Exception:
