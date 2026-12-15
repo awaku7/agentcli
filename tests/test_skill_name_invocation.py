@@ -397,6 +397,12 @@ def test_cli_completion_offers_skills_and_trust(monkeypatch) -> None:
             {"name": "example:report", "description": "plugin skill"},
         ],
     )
+    from uagent.cli_impl import state as cli_state
+
+    # The prompt session is cached in cli_impl.state; an earlier test (for
+    # example test_cli_completion) may have left one there, and then no new
+    # completer would be built.
+    monkeypatch.setattr(cli_state, "_PROMPT_SESSION", None)
     monkeypatch.setattr(cli, "_PROMPT_SESSION", None)
     created: list = []
     monkeypatch.setattr(
