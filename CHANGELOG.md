@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Fixed
+
+- Agent Skills: keep the skill catalog aligned with the resolved tools setting and omit it when tools are disabled or the session runs in Sandbox mode.
+- Web rooms: refresh skill catalogs through the room session, avoid exposing host skills in sandboxed rooms, and trust the room directory when `:skills trust` is used.
+
 ### Added
 
 - Agent Skills: search `.agents/skills` in the project and the home directory, and list the available skills (name, description, location) to the model at session start (`UAGENT_SKILLS_CATALOG=0` turns this off).
