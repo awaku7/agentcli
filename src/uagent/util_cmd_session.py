@@ -830,6 +830,37 @@ def _skills_project_dir() -> str:
     return os.getcwd()
 
 
+def refresh_skill_catalog(
+    messages_ref: list[dict[str, Any]],
+    client: Any = None,
+    depname: str = "",
+    *,
+    core: Any = None,
+    project_dir: str | None = None,
+) -> bool:
+    """Rebuild the skill catalog in ``messages_ref`` after a change.
+
+    Called when the trust state or the tool setting changes: the catalog
+    follows both (it is dropped while tools are off). When the history
+    changes, the next round resends the system messages and the history
+    is persisted. Returns True when ``messages_ref`` changed.
+    """
+    try:
+        from .runtime.skills_catalog import refresh_catalog_in_messages
+
+        changed = refresh_catalog_in_messages(
+            messages_ref, project_dir or _skills_project_dir()
+        )
+    except Exception:
+        return False
+    if changed:
+        # The catalog is a system message: resend it next round.
+        _invalidate_system_instruction_state(core, client, depname)
+        if core is not None:
+            _persist_messages_with_warn(messages_ref, core=core, label="skills")
+    return changed
+
+
 def _handle_cmd_skills_trust(
     sub: str,
     messages_ref: list[dict[str, Any]],
@@ -882,16 +913,9 @@ def _handle_cmd_skills_trust(
     print(msg % {"path": path})
 
     if changed:
-        try:
-            from .runtime.skills_catalog import refresh_catalog_in_messages
-
-            if refresh_catalog_in_messages(messages_ref, project_dir):
-                # The catalog is a system message: resend it next round.
-                _invalidate_system_instruction_state(core, client, depname)
-                if core is not None:
-                    _persist_messages_with_warn(messages_ref, core=core, label="skills")
-        except Exception:
-            pass
+        refresh_skill_catalog(
+            messages_ref, client, depname, core=core, project_dir=project_dir
+        )
     return CommandResult()
 
 

@@ -272,6 +272,37 @@ async def get_tools_enabled():
     return {"enabled": bool(getattr(core, "tools_enabled", True))}
 
 
+def _refresh_room_skill_catalogs() -> None:
+    """Drop or restore each room's skill catalog after a tool toggle.
+
+    The catalog is only useful while tools are sent. A room whose catalog
+    changed also drops its Responses continuation, so the next turn sends
+    the changed system messages.
+    """
+    try:
+        from ..runtime.skills_catalog import refresh_catalog_in_messages
+
+        with web_manager.rooms_lock:
+            rooms = list(web_manager.rooms.values())
+    except Exception:
+        return
+    for room in rooms:
+        history = getattr(room, "history", None)
+        if not isinstance(history, list):
+            continue
+        try:
+            if not refresh_catalog_in_messages(
+                history, getattr(room, "base_dir", None)
+            ):
+                continue
+            state = getattr(room, "responses_state", None)
+            if isinstance(state, dict):
+                state.pop("previous_response_id", None)
+                state.pop("active_response_id", None)
+        except Exception:
+            continue
+
+
 @app.post("/api/tools-enabled")
 async def set_tools_enabled(req: Request):
     """Toggle tool sending to LLM on/off. Only allowed when idle."""
@@ -287,6 +318,7 @@ async def set_tools_enabled(req: Request):
     body = await req.json()
     enabled = bool(body.get("enabled", True))
     core.tools_enabled = enabled
+    _refresh_room_skill_catalogs()
     state = "ON" if enabled else "OFF"
     return {
         "ok": True,

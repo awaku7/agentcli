@@ -469,3 +469,72 @@ def test_trust_uses_the_bound_web_room_directory(
     with util_cmd_session.bind_session_selection_context(room):
         util_cmd_session._handle_cmd_skills_trust("untrust", messages)
     assert not is_project_trusted(str(project))
+
+
+def test_tools_toggle_drops_and_restores_the_catalog(
+    home: Path, project: Path, monkeypatch
+) -> None:
+    from uagent import core as core_module
+    from uagent import util_cmd_session, util_tools
+    from uagent.runtime import skills_catalog
+
+    monkeypatch.setenv("UAGENT_SKILLS_CATALOG", "1")
+    monkeypatch.setattr(core_module, "tools_enabled", True, raising=False)
+    cleared: list[bool] = []
+    monkeypatch.setattr(
+        core_module, "clear_responses_continuation", lambda: cleared.append(True)
+    )
+    monkeypatch.setattr(
+        util_cmd_session, "_persist_messages_with_warn", lambda *a, **k: None
+    )
+    monkeypatch.chdir(project)
+    _write_skill(home / ".agents" / "skills", "a", "name: a\ndescription: d\n")
+    messages = [
+        {"role": "system", "content": "base"},
+        skills_catalog.build_catalog_message(),
+        {"role": "user", "content": "hi"},
+    ]
+
+    util_tools.handle_command(":tools off", messages, None, "d", core=core_module)
+    assert core_module.tools_enabled is False
+    assert not any(skills_catalog.is_catalog_message(m) for m in messages)
+
+    util_tools.handle_command(":tools on", messages, None, "d", core=core_module)
+    assert skills_catalog.is_catalog_message(messages[1])
+    assert messages[-1] == {"role": "user", "content": "hi"}
+    assert cleared == [True, True]
+
+
+def test_web_tool_toggle_refreshes_each_room(
+    home: Path, project: Path, monkeypatch
+) -> None:
+    import threading
+    from types import SimpleNamespace
+
+    from uagent import core as core_module
+    from uagent.runtime import skills_catalog
+
+    routes_api = pytest.importorskip("uagent.web_impl.routes_api")
+
+    monkeypatch.setenv("UAGENT_SKILLS_CATALOG", "1")
+    monkeypatch.setattr(core_module, "tools_enabled", True, raising=False)
+    _write_skill(home / ".agents" / "skills", "a", "name: a\ndescription: d\n")
+    room = SimpleNamespace(
+        history=[
+            {"role": "system", "content": "base"},
+            skills_catalog.build_catalog_message(str(project)),
+        ],
+        base_dir=str(project),
+        responses_state={"previous_response_id": "resp_1", "provider": "openai"},
+    )
+    manager = SimpleNamespace(rooms={"r": room}, rooms_lock=threading.Lock())
+    monkeypatch.setattr(routes_api, "web_manager", manager)
+
+    core_module.tools_enabled = False
+    routes_api._refresh_room_skill_catalogs()
+    assert not any(skills_catalog.is_catalog_message(m) for m in room.history)
+    assert "previous_response_id" not in room.responses_state
+
+    core_module.tools_enabled = True
+    routes_api._refresh_room_skill_catalogs()
+    assert skills_catalog.is_catalog_message(room.history[1])

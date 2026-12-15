@@ -123,6 +123,7 @@ from .util_cmd_auto import (
 from .util_cmd_credentials import handle_credential_command
 from .util_cmd_responses import _handle_cmd_response
 from .util_cmd_session import (
+    refresh_skill_catalog,
     _handle_cmd_skills,
     _handle_cmd_sessions,
     _default_clean_threshold,
@@ -214,6 +215,8 @@ def handle_command(
             core.tools_enabled = arg.strip().lower() == "on"
             state = "ON" if core.tools_enabled else "OFF"
             print(tr("[tools] Tool sending to LLM is now %(state)s") % {"state": state})
+            # The skill catalog is only useful with tools: drop or restore it.
+            refresh_skill_catalog(messages_ref, client, depname, core=core)
             return CommandResult()
         if cmd in ("exit", "quit"):
             print(tr("Exiting."))
@@ -255,6 +258,9 @@ def handle_command(
                 print(
                     _("[tools] Tool sending to LLM is now %(state)s") % {"state": state}
                 )
+                # The skill catalog is only useful with tools: drop or
+                # restore it.
+                refresh_skill_catalog(messages_ref, client, depname, core=core)
                 return CommandResult()
             # Try dynamic subcommands (e.g., on comm, off comm, list)
             res = tools.handle_dynamic_command(
