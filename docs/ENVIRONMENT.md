@@ -202,6 +202,22 @@ trusted, and in embedded mode (`--embedded`) the current project is trusted
 without `:skills trust`. When an untrusted project has skills, uag shows a notice once. In a
 Web room, these commands act on the room's working directory.
 
+**Running a skill by name.** `:skills <name> [request]` runs a skill
+directly (after the usual confirmation); a plugin's skill is
+`<plugin>:<skill>`. `:<name> [request]` is a shortcut for the same thing, but
+only when no command has that name: commands always take precedence, so a
+skill can never change what a command such as `:rm` does. `:skills` lists a
+skill whose shortcut is taken by a command with a hint on how to run it.
+Text after the name is sent as your request once the skill is applied.
+
+**Who may run a skill.** Two frontmatter fields from Claude Code are
+honored:
+
+- `disable-model-invocation: true`: only you run the skill (`:skills`). It is
+  left out of the list sent to the model, and the model cannot load it.
+- `user-invocable: false`: only the model uses the skill. It is hidden from
+  `:skills` and its shortcut.
+
 **Skill list at session start.** At the start of a session uag tells the
 model the name, description and location of each skill, so it can load a
 matching skill on its own (`skills_load`). Only the skill's body is loaded

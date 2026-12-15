@@ -6211,3 +6211,15 @@ msgstr ":skills trust|untrust  Percayai (atau berhenti mempercayai) kemahiran pr
 
 msgid "[Skill loaded by the model]\nYou loaded this skill because it matches the task. Follow it while it applies. If the task also needs another skill from the skill list, you may load that skill too.\n\n[Skill execution]\nRead the skill body carefully and follow the instructions.\nIf the skill contains tasks, continue until they are complete.\nUse tools as needed.\n"
 msgstr "[Kemahiran yang dimuatkan oleh model]\nAnda memuatkan kemahiran ini kerana ia sepadan dengan tugas. Ikutinya selagi ia terpakai. Jika tugas juga memerlukan kemahiran lain daripada senarai kemahiran, anda boleh memuatkannya juga.\n\n[Pelaksanaan kemahiran]\nBaca isi kemahiran dengan teliti dan ikut arahannya.\nJika kemahiran mengandungi tugas, teruskan sehingga selesai.\nGunakan alat mengikut keperluan.\n"
+
+msgid "[skills] %(name)s can only be used by the model (user-invocable: false)."
+msgstr "[skills] %(name)s hanya boleh digunakan oleh model (user-invocable: false)."
+
+msgid ":%(name)s is a command; run this skill with :skills %(number)d"
+msgstr ":%(name)s ialah arahan; jalankan kemahiran ini dengan :skills %(number)d"
+
+msgid ":%(name)s is a command; run this skill with :skills %(name)s"
+msgstr ":%(name)s ialah arahan; jalankan kemahiran ini dengan :skills %(name)s"
+
+msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
+msgstr ":skills <name> [request]  Jalankan kemahiran mengikut nama (<plugin>:<skill> untuk kemahiran pemalam). :<name> [request] melakukan perkara yang sama apabila tiada arahan dengan nama itu; arahan sentiasa diutamakan."

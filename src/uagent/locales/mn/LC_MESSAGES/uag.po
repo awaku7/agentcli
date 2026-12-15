@@ -6534,3 +6534,15 @@ msgstr ":skills trust|untrust  Одоогийн төслийн ур чадвар
 
 msgid "[Skill loaded by the model]\nYou loaded this skill because it matches the task. Follow it while it applies. If the task also needs another skill from the skill list, you may load that skill too.\n\n[Skill execution]\nRead the skill body carefully and follow the instructions.\nIf the skill contains tasks, continue until they are complete.\nUse tools as needed.\n"
 msgstr "[Загварын ачаалсан ур чадвар]\nЭнэ ур чадвар ажилд тохирох тул та үүнийг ачааллаа. Хамаарах хугацаанд үүнийг дагана уу. Ажилд ур чадварын жагсаалтын өөр ур чадвар бас хэрэгтэй бол түүнийг ч ачаалж болно.\n\n[Ур чадварыг гүйцэтгэх]\nУр чадварын агуулгыг анхааралтай уншиж, зааврыг дагана уу.\nУр чадварт ажлууд байвал дуустал нь үргэлжлүүлнэ үү.\nШаардлагатай үед хэрэгслүүдийг ашиглана уу.\n"
+
+msgid "[skills] %(name)s can only be used by the model (user-invocable: false)."
+msgstr "[skills] %(name)s-ийг зөвхөн загвар ашиглаж чадна (user-invocable: false)."
+
+msgid ":%(name)s is a command; run this skill with :skills %(number)d"
+msgstr ":%(name)s нь тушаал; энэ ур чадварыг :skills %(number)d-ээр ажиллуулна уу"
+
+msgid ":%(name)s is a command; run this skill with :skills %(name)s"
+msgstr ":%(name)s нь тушаал; энэ ур чадварыг :skills %(name)s-ээр ажиллуулна уу"
+
+msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
+msgstr ":skills <name> [request]  Ур чадварыг нэрээр нь ажиллуулна (залгаасын ур чадварт <plugin>:<skill>). Ийм нэртэй тушаал байхгүй үед :<name> [request] мөн адил ажиллана; тушаал үргэлж давуу эрхтэй."

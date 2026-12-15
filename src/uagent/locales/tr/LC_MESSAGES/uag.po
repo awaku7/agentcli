@@ -6519,3 +6519,15 @@ msgstr ":skills trust|untrust  Geçerli projenin becerilerine (./.agents/skills,
 
 msgid "[Skill loaded by the model]\nYou loaded this skill because it matches the task. Follow it while it applies. If the task also needs another skill from the skill list, you may load that skill too.\n\n[Skill execution]\nRead the skill body carefully and follow the instructions.\nIf the skill contains tasks, continue until they are complete.\nUse tools as needed.\n"
 msgstr "[Modelin yüklediği beceri]\nBu beceriyi göreve uyduğu için yükledin. Geçerli olduğu sürece ona uy. Görev, beceri listesinden başka bir beceriye de ihtiyaç duyuyorsa onu da yükleyebilirsin.\n\n[Becerinin yürütülmesi]\nBecerinin gövdesini dikkatle oku ve talimatları izle.\nBeceri görevler içeriyorsa, tamamlanana kadar devam et.\nGerektiğinde araçları kullan.\n"
+
+msgid "[skills] %(name)s can only be used by the model (user-invocable: false)."
+msgstr "[skills] %(name)s yalnızca model tarafından kullanılabilir (user-invocable: false)."
+
+msgid ":%(name)s is a command; run this skill with :skills %(number)d"
+msgstr ":%(name)s bir komut; bu beceriyi :skills %(number)d ile çalıştırın"
+
+msgid ":%(name)s is a command; run this skill with :skills %(name)s"
+msgstr ":%(name)s bir komut; bu beceriyi :skills %(name)s ile çalıştırın"
+
+msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
+msgstr ":skills <name> [request]  Bir beceriyi adıyla çalıştırır (bir eklentinin becerisi için <plugin>:<skill>). Bu ada sahip bir komut yoksa :<name> [request] de aynısını yapar; komutlar her zaman önceliklidir."

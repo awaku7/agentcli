@@ -6551,3 +6551,15 @@ msgstr ":skills trust|untrust  A jelenlegi projekt készségeinek (./.agents/ski
 
 msgid "[Skill loaded by the model]\nYou loaded this skill because it matches the task. Follow it while it applies. If the task also needs another skill from the skill list, you may load that skill too.\n\n[Skill execution]\nRead the skill body carefully and follow the instructions.\nIf the skill contains tasks, continue until they are complete.\nUse tools as needed.\n"
 msgstr "[A modell által betöltött készség]\nEzt a készséget azért töltötted be, mert illik a feladathoz. Kövesd, amíg érvényes. Ha a feladathoz a készséglistából egy másik készség is kell, azt is betöltheted.\n\n[A készség végrehajtása]\nOlvasd el figyelmesen a készség szövegét, és kövesd az utasításokat.\nHa a készség feladatokat tartalmaz, folytasd, amíg el nem készülnek.\nHasználj eszközöket, amikor szükséges.\n"
+
+msgid "[skills] %(name)s can only be used by the model (user-invocable: false)."
+msgstr "[skills] A(z) %(name)s készséget csak a modell használhatja (user-invocable: false)."
+
+msgid ":%(name)s is a command; run this skill with :skills %(number)d"
+msgstr "A(z) :%(name)s egy parancs; ezt a készséget a :skills %(number)d paranccsal futtasd"
+
+msgid ":%(name)s is a command; run this skill with :skills %(name)s"
+msgstr "A(z) :%(name)s egy parancs; ezt a készséget a :skills %(name)s paranccsal futtasd"
+
+msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
+msgstr ":skills <name> [request]  Készség futtatása név alapján (<plugin>:<skill> egy bővítmény készségéhez). A :<name> [request] ugyanezt teszi, ha egyetlen parancsnak sincs ilyen neve; a parancsok mindig elsőbbséget élveznek."

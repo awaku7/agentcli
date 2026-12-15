@@ -17,6 +17,8 @@ from .agent_skills_shared import (
     iter_skill_dirs,
     load_skill_frontmatter_only,
     skill_md_path,
+    skill_model_invocable,
+    skill_user_invocable,
     validate_skill_frontmatter,
 )
 
@@ -142,6 +144,8 @@ def run_tool(args: dict[str, Any]) -> str:
                 item["compatibility"] = fm.get("compatibility")
                 item["metadata"] = fm.get("metadata")
                 item["allowed_tools"] = fm.get("allowed-tools")
+                item["user_invocable"] = skill_user_invocable(fm)
+                item["model_invocable"] = skill_model_invocable(fm)
 
                 ok, errors, warnings = validate_skill_frontmatter(
                     skill_dir, fm, strict=strict

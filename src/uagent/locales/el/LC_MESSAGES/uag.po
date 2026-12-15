@@ -6594,3 +6594,15 @@ msgstr ":skills trust|untrust  Εμπιστευτείτε (ή σταματήστ
 
 msgid "[Skill loaded by the model]\nYou loaded this skill because it matches the task. Follow it while it applies. If the task also needs another skill from the skill list, you may load that skill too.\n\n[Skill execution]\nRead the skill body carefully and follow the instructions.\nIf the skill contains tasks, continue until they are complete.\nUse tools as needed.\n"
 msgstr "[Δεξιότητα που φόρτωσε το μοντέλο]\nΦόρτωσες αυτή τη δεξιότητα επειδή ταιριάζει με την εργασία. Ακολούθησέ την όσο ισχύει. Αν η εργασία χρειάζεται και άλλη δεξιότητα από τη λίστα δεξιοτήτων, μπορείς να φορτώσεις κι εκείνη.\n\n[Εκτέλεση δεξιότητας]\nΔιάβασε προσεκτικά το κείμενο της δεξιότητας και ακολούθησε τις οδηγίες.\nΑν η δεξιότητα περιέχει εργασίες, συνέχισε μέχρι να ολοκληρωθούν.\nΧρησιμοποίησε εργαλεία όπως χρειάζεται.\n"
+
+msgid "[skills] %(name)s can only be used by the model (user-invocable: false)."
+msgstr "[skills] Το %(name)s μπορεί να το χρησιμοποιήσει μόνο το μοντέλο (user-invocable: false)."
+
+msgid ":%(name)s is a command; run this skill with :skills %(number)d"
+msgstr "Το :%(name)s είναι εντολή· εκτέλεσε αυτή τη δεξιότητα με :skills %(number)d"
+
+msgid ":%(name)s is a command; run this skill with :skills %(name)s"
+msgstr "Το :%(name)s είναι εντολή· εκτέλεσε αυτή τη δεξιότητα με :skills %(name)s"
+
+msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
+msgstr ":skills <name> [request]  Εκτελεί μια δεξιότητα με το όνομά της (<plugin>:<skill> για δεξιότητα πρόσθετου). Το :<name> [request] κάνει το ίδιο όταν καμία εντολή δεν έχει αυτό το όνομα· οι εντολές έχουν πάντα προτεραιότητα."

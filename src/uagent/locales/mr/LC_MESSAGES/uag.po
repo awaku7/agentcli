@@ -6448,3 +6448,15 @@ msgstr ":skills trust|untrust  सध्याच्या प्रोजेक
 
 msgid "[Skill loaded by the model]\nYou loaded this skill because it matches the task. Follow it while it applies. If the task also needs another skill from the skill list, you may load that skill too.\n\n[Skill execution]\nRead the skill body carefully and follow the instructions.\nIf the skill contains tasks, continue until they are complete.\nUse tools as needed.\n"
 msgstr "[मॉडेलने लोड केलेले स्किल]\nहे स्किल कामाशी जुळते म्हणून तुम्ही ते लोड केले. ते लागू असेपर्यंत त्याचे पालन करा. कामाला स्किल यादीतील दुसरे स्किलही लागत असेल, तर तेही लोड करू शकता.\n\n[स्किल चालवणे]\nस्किलचा मुख्य भाग काळजीपूर्वक वाचा आणि सूचनांचे पालन करा.\nस्किलमध्ये कामे असल्यास ती पूर्ण होईपर्यंत चालू ठेवा.\nगरजेनुसार टूल्स वापरा.\n"
+
+msgid "[skills] %(name)s can only be used by the model (user-invocable: false)."
+msgstr "[skills] %(name)s फक्त मॉडेल वापरू शकते (user-invocable: false)."
+
+msgid ":%(name)s is a command; run this skill with :skills %(number)d"
+msgstr ":%(name)s हा कमांड आहे; हे स्किल :skills %(number)d ने चालवा"
+
+msgid ":%(name)s is a command; run this skill with :skills %(name)s"
+msgstr ":%(name)s हा कमांड आहे; हे स्किल :skills %(name)s ने चालवा"
+
+msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
+msgstr ":skills <name> [request]  नावाने स्किल चालवा (प्लगइनच्या स्किलसाठी <plugin>:<skill>). त्या नावाचा कोणताही कमांड नसल्यास :<name> [request] हेच करते; कमांडला नेहमी प्राधान्य असते."

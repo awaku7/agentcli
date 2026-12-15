@@ -6521,3 +6521,15 @@ msgstr ":skills trust|untrust  Luota (tai lakkaa luottamasta) nykyisen projektin
 
 msgid "[Skill loaded by the model]\nYou loaded this skill because it matches the task. Follow it while it applies. If the task also needs another skill from the skill list, you may load that skill too.\n\n[Skill execution]\nRead the skill body carefully and follow the instructions.\nIf the skill contains tasks, continue until they are complete.\nUse tools as needed.\n"
 msgstr "[Mallin lataama taito]\nLatasit tämän taidon, koska se sopii tehtävään. Noudata sitä niin kauan kuin se pätee. Jos tehtävä tarvitsee myös toisen taidon taitoluettelosta, voit ladata senkin.\n\n[Taidon suorittaminen]\nLue taidon sisältö huolellisesti ja noudata ohjeita.\nJos taito sisältää tehtäviä, jatka, kunnes ne ovat valmiit.\nKäytä työkaluja tarpeen mukaan.\n"
+
+msgid "[skills] %(name)s can only be used by the model (user-invocable: false)."
+msgstr "[skills] Vain malli voi käyttää taitoa %(name)s (user-invocable: false)."
+
+msgid ":%(name)s is a command; run this skill with :skills %(number)d"
+msgstr ":%(name)s on komento; suorita tämä taito komennolla :skills %(number)d"
+
+msgid ":%(name)s is a command; run this skill with :skills %(name)s"
+msgstr ":%(name)s on komento; suorita tämä taito komennolla :skills %(name)s"
+
+msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
+msgstr ":skills <name> [request]  Suorittaa taidon nimen perusteella (<plugin>:<skill> laajennuksen taidolle). :<name> [request] tekee saman, kun millään komennolla ei ole tätä nimeä; komennot ovat aina etusijalla."

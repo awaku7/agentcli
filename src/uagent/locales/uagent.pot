@@ -6214,3 +6214,22 @@ msgstr ""
 #: src/uagent/util_message.py
 msgid "[Skill loaded by the model]\nYou loaded this skill because it matches the task. Follow it while it applies. If the task also needs another skill from the skill list, you may load that skill too.\n\n[Skill execution]\nRead the skill body carefully and follow the instructions.\nIf the skill contains tasks, continue until they are complete.\nUse tools as needed.\n"
 msgstr ""
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[skills] %(name)s can only be used by the model (user-invocable: false)."
+msgstr ""
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid ":%(name)s is a command; run this skill with :skills %(number)d"
+msgstr ""
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid ":%(name)s is a command; run this skill with :skills %(name)s"
+msgstr ""
+
+#: src/uagent/util_help.py
+msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
+msgstr ""

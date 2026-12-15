@@ -6579,3 +6579,15 @@ msgstr ":skills trust|untrust  Confiar (o dejar de confiar) en las habilidades d
 
 msgid "[Skill loaded by the model]\nYou loaded this skill because it matches the task. Follow it while it applies. If the task also needs another skill from the skill list, you may load that skill too.\n\n[Skill execution]\nRead the skill body carefully and follow the instructions.\nIf the skill contains tasks, continue until they are complete.\nUse tools as needed.\n"
 msgstr "[Habilidad cargada por el modelo]\nCargaste esta habilidad porque coincide con la tarea. Síguela mientras sea aplicable. Si la tarea también necesita otra habilidad de la lista de habilidades, puedes cargarla también.\n\n[Ejecución de la habilidad]\nLee con atención el cuerpo de la habilidad y sigue las instrucciones.\nSi la habilidad contiene tareas, continúa hasta completarlas.\nUsa herramientas según sea necesario.\n"
+
+msgid "[skills] %(name)s can only be used by the model (user-invocable: false)."
+msgstr "[skills] Solo el modelo puede usar %(name)s (user-invocable: false)."
+
+msgid ":%(name)s is a command; run this skill with :skills %(number)d"
+msgstr ":%(name)s es un comando; ejecuta esta habilidad con :skills %(number)d"
+
+msgid ":%(name)s is a command; run this skill with :skills %(name)s"
+msgstr ":%(name)s es un comando; ejecuta esta habilidad con :skills %(name)s"
+
+msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
+msgstr ":skills <name> [request]  Ejecuta una habilidad por su nombre (<plugin>:<skill> para la habilidad de un plugin). :<name> [request] hace lo mismo cuando ningún comando tiene ese nombre; los comandos siempre tienen prioridad."

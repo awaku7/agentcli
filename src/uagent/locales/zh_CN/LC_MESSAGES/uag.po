@@ -6273,3 +6273,15 @@ msgstr ":skills trust|untrust  信任（或取消信任）当前项目的技能�
 
 msgid "[Skill loaded by the model]\nYou loaded this skill because it matches the task. Follow it while it applies. If the task also needs another skill from the skill list, you may load that skill too.\n\n[Skill execution]\nRead the skill body carefully and follow the instructions.\nIf the skill contains tasks, continue until they are complete.\nUse tools as needed.\n"
 msgstr "[模型加载的技能]\n你加载了这个技能，因为它与任务相符。在适用期间请遵循它。如果任务还需要技能列表中的其他技能，也可以加载那个技能。\n\n[技能执行]\n请仔细阅读技能正文并遵循其中的指示。\n如果技能包含任务，请继续直到完成。\n根据需要使用工具。\n"
+
+msgid "[skills] %(name)s can only be used by the model (user-invocable: false)."
+msgstr "[skills] %(name)s 只能由模型使用（user-invocable: false）。"
+
+msgid ":%(name)s is a command; run this skill with :skills %(number)d"
+msgstr ":%(name)s 是一个命令；请用 :skills %(number)d 运行此技能"
+
+msgid ":%(name)s is a command; run this skill with :skills %(name)s"
+msgstr ":%(name)s 是一个命令；请用 :skills %(name)s 运行此技能"
+
+msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
+msgstr ":skills <name> [request]  按名称运行技能（插件的技能用 <plugin>:<skill>）。没有同名命令时，:<name> [request] 的作用相同；命令始终优先。"

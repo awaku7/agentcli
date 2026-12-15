@@ -6327,3 +6327,15 @@ msgstr ":skills trust|untrust  Tin cậy (hoặc ngừng tin cậy) các kỹ n�
 
 msgid "[Skill loaded by the model]\nYou loaded this skill because it matches the task. Follow it while it applies. If the task also needs another skill from the skill list, you may load that skill too.\n\n[Skill execution]\nRead the skill body carefully and follow the instructions.\nIf the skill contains tasks, continue until they are complete.\nUse tools as needed.\n"
 msgstr "[Kỹ năng do mô hình tải]\nBạn đã tải kỹ năng này vì nó phù hợp với tác vụ. Hãy làm theo nó khi còn áp dụng. Nếu tác vụ còn cần một kỹ năng khác trong danh sách kỹ năng, bạn cũng có thể tải kỹ năng đó.\n\n[Thực thi kỹ năng]\nĐọc kỹ nội dung kỹ năng và làm theo hướng dẫn.\nNếu kỹ năng có các tác vụ, hãy tiếp tục cho đến khi hoàn thành.\nSử dụng công cụ khi cần.\n"
+
+msgid "[skills] %(name)s can only be used by the model (user-invocable: false)."
+msgstr "[skills] Chỉ mô hình mới dùng được %(name)s (user-invocable: false)."
+
+msgid ":%(name)s is a command; run this skill with :skills %(number)d"
+msgstr ":%(name)s là một lệnh; hãy chạy kỹ năng này bằng :skills %(number)d"
+
+msgid ":%(name)s is a command; run this skill with :skills %(name)s"
+msgstr ":%(name)s là một lệnh; hãy chạy kỹ năng này bằng :skills %(name)s"
+
+msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
+msgstr ":skills <name> [request]  Chạy một kỹ năng theo tên (<plugin>:<skill> cho kỹ năng của plugin). :<name> [request] làm điều tương tự khi không có lệnh nào mang tên đó; lệnh luôn được ưu tiên."

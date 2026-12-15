@@ -86,6 +86,20 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
     # guide asks); skills_validate still reports it.
     doc = load_skill_doc(skill_dir.strip(), lenient=True)
 
+    from .agent_skills_shared import is_user_skill_invocation, skill_model_invocable
+
+    if not is_user_skill_invocation() and not skill_model_invocable(doc.frontmatter):
+        # disable-model-invocation: only the user runs this skill (:skills).
+        # Refuse before registering its tools and hooks.
+        return make_std_response(
+            False,
+            _(
+                "err.model_invocation_disabled",
+                default="[tool error] This skill can only be run by the user (disable-model-invocation: true). Ask the user to run it with :skills {name}.",
+            ).format(name=doc.frontmatter.get("name") or ""),
+            status="policy",
+        )
+
     # skills_load is also callable directly by the LLM (not only through the
     # :skills command). Register the skill as active here: pin the tools it
     # declares so the round-loop auto-unloader cannot remove them before

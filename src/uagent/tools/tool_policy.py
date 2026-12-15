@@ -362,6 +362,12 @@ def _skills_load_requires_confirmation(args: dict[str, Any]) -> bool:
         return False
     if not isinstance(frontmatter, dict):
         return False
+    from .agent_skills_shared import is_user_skill_invocation, skill_model_invocable
+
+    if not is_user_skill_invocation() and not skill_model_invocable(frontmatter):
+        # skills_load refuses it before registering anything, so there is
+        # nothing to confirm.
+        return False
     return _skill_hooks_are_executable(frontmatter.get("hooks"))
 
 

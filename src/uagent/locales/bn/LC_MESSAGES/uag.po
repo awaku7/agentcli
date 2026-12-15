@@ -6477,3 +6477,15 @@ msgstr ":skills trust|untrust  বর্তমান প্রকল্পের
 
 msgid "[Skill loaded by the model]\nYou loaded this skill because it matches the task. Follow it while it applies. If the task also needs another skill from the skill list, you may load that skill too.\n\n[Skill execution]\nRead the skill body carefully and follow the instructions.\nIf the skill contains tasks, continue until they are complete.\nUse tools as needed.\n"
 msgstr "[মডেলের লোড করা স্কিল]\nকাজের সঙ্গে মেলে বলে আপনি এই স্কিলটি লোড করেছেন। যতক্ষণ প্রযোজ্য, এটি অনুসরণ করুন। কাজের জন্য স্কিল তালিকার আরেকটি স্কিলও দরকার হলে সেটিও লোড করতে পারেন।\n\n[স্কিল চালানো]\nস্কিলের মূল অংশ মন দিয়ে পড়ুন এবং নির্দেশনা অনুসরণ করুন।\nস্কিলে কাজ থাকলে সেগুলো শেষ না হওয়া পর্যন্ত চালিয়ে যান।\nপ্রয়োজনমতো টুল ব্যবহার করুন।\n"
+
+msgid "[skills] %(name)s can only be used by the model (user-invocable: false)."
+msgstr "[skills] %(name)s শুধু মডেল ব্যবহার করতে পারে (user-invocable: false)।"
+
+msgid ":%(name)s is a command; run this skill with :skills %(number)d"
+msgstr ":%(name)s একটি কমান্ড; এই স্কিলটি :skills %(number)d দিয়ে চালান"
+
+msgid ":%(name)s is a command; run this skill with :skills %(name)s"
+msgstr ":%(name)s একটি কমান্ড; এই স্কিলটি :skills %(name)s দিয়ে চালান"
+
+msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
+msgstr ":skills <name> [request]  নাম দিয়ে একটি স্কিল চালান (প্লাগইনের স্কিলের জন্য <plugin>:<skill>)। ওই নামে কোনো কমান্ড না থাকলে :<name> [request] একই কাজ করে; কমান্ড সবসময় অগ্রাধিকার পায়।"
