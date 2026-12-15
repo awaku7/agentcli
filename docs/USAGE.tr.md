@@ -45,6 +45,8 @@ Kısıtlı veya tekrarlanabilirliğe duyarlı dağıtımlar için gömülü mod.
 
 - Oturum deposunu devre dışı bırakır.
 - Açıkça etkinleştirilmedikçe araç yönetimi araçlarını (`tool_catalog`, `tool_load`, `unload_tool`) gizler.
+- Geçerli projeyi güvenilir kabul eder; bu nedenle projenin becerileri (`./.agents/skills`, `./skills`, ...) `:skills trust` olmadan bulunur.
+- Beceri bulunduğunda `skills_load` ve `skills_read_file` araçlarını otomatik olarak yükler (`--enable-tool` araçlarından sonra); böylece model becerileri `tool_load` olmadan kullanabilir.
 
 ### `--enable-tool <ad>`
 

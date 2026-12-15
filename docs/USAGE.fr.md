@@ -45,6 +45,8 @@ Mode intégré pour les déploiements soumis à des contraintes ou où la reprod
 
 - Désactive le magasin de sessions.
 - Masque les outils de gestion des outils (`tool_catalog`, `tool_load`, `unload_tool`) sauf s’ils sont explicitement activés.
+- Considère le projet actuel comme approuvé : ses compétences (`./.agents/skills`, `./skills`, ...) sont trouvées sans `:skills trust`.
+- Lorsque des compétences sont trouvées, charge automatiquement `skills_load` et `skills_read_file` (après les outils de `--enable-tool`), afin que le modèle puisse les utiliser sans `tool_load`.
 
 ### `--enable-tool <nom>`
 

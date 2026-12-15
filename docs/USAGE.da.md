@@ -45,6 +45,8 @@ Indlejret tilstand til begrænsede eller reproducerbarhedsfølsomme installation
 
 - Deaktiverer sessionslageret.
 - Skjuler værktøjsstyringsværktøjerne (`tool_catalog`, `tool_load`, `unload_tool`), medmindre de udtrykkeligt er aktiveret.
+- Betragter det aktuelle projekt som betroet, så dets færdigheder (`./.agents/skills`, `./skills`, ...) findes uden `:skills trust`.
+- Når der findes færdigheder, indlæses `skills_load` og `skills_read_file` automatisk (efter værktøjerne fra `--enable-tool`), så modellen kan bruge færdighederne uden `tool_load`.
 
 ### `--enable-tool <navn>`
 

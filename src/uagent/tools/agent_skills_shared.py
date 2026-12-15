@@ -360,10 +360,19 @@ def _is_same_or_under(path_key: str, root_key: str) -> bool:
 def is_project_trusted(project_dir: Optional[str] = None) -> bool:
     """Whether skills under ``project_dir`` may be discovered.
 
-    True when ``project_dir`` is the home directory (its project roots are
-    the user's own directories) or is, or is inside, a directory recorded
-    with :func:`trust_project`.
+    True in embedded mode (``--embedded`` / ``UAGENT_EMBEDDED=1``), whose
+    caller chose the working directory and runs without interactive
+    commands; when ``project_dir`` is the home directory (its project roots
+    are the user's own directories); or when it is, or is inside, a
+    directory recorded with :func:`trust_project`.
     """
+    if (env_get("UAGENT_EMBEDDED") or "").strip().lower() in (
+        "1",
+        "true",
+        "yes",
+        "on",
+    ):
+        return True
     key = _realkey(project_dir or os.getcwd())
     if key == _realkey(os.path.expanduser("~")):
         return True

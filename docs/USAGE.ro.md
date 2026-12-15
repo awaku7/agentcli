@@ -45,6 +45,8 @@ Modul încorporat pentru implementări cu restricții sau sensibile la reproduct
 
 - Dezactivează stocarea sesiunilor.
 - Ascunde instrumentele de gestionare a instrumentelor (`tool_catalog`, `tool_load`, `unload_tool`) dacă nu sunt activate în mod explicit.
+- Tratează proiectul curent ca fiind de încredere, astfel încât abilitățile lui (`./.agents/skills`, `./skills`, ...) sunt găsite fără `:skills trust`.
+- Când găsește abilități, încarcă automat `skills_load` și `skills_read_file` (după instrumentele din `--enable-tool`), astfel încât modelul le poate folosi fără `tool_load`.
 
 ### `--enable-tool <nume>`
 

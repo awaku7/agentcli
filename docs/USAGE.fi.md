@@ -45,6 +45,8 @@ Upotettu tila rajoitetuille tai toistettavuudelle herkille käyttöönotoille.
 
 - Poistaa istuntotallennustilan käytöstä.
 - Piilottaa työkalujen hallintatyökalut (`tool_catalog`, `tool_load`, `unload_tool`), ellei niitä ole nimenomaisesti otettu käyttöön.
+- Pitää nykyistä projektia luotettuna, joten sen taidot (`./.agents/skills`, `./skills`, ...) löytyvät ilman `:skills trust` -komentoa.
+- Kun taitoja löytyy, lataa `skills_load`- ja `skills_read_file`-työkalut automaattisesti (`--enable-tool`-työkalujen jälkeen), joten malli voi käyttää taitoja ilman `tool_load`-työkalua.
 
 ### `--enable-tool <nimi>`
 

@@ -45,6 +45,8 @@ Innebygd modus for distribusjoner med begrensninger eller der reproduserbarhet e
 
 - Deaktiverer sesjonslagringen.
 - Skjuler verktøy for verktøyadministrasjon (`tool_catalog`, `tool_load`, `unload_tool`) med mindre de er eksplisitt aktivert.
+- Behandler det gjeldende prosjektet som klarert, slik at ferdighetene (`./.agents/skills`, `./skills`, ...) blir funnet uten `:skills trust`.
+- Når ferdigheter blir funnet, lastes `skills_load` og `skills_read_file` inn automatisk (etter verktøyene fra `--enable-tool`), slik at modellen kan bruke ferdighetene uten `tool_load`.
 
 ### `--enable-tool <navn>`
 

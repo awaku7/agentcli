@@ -45,6 +45,8 @@ Modo integrado para implementaciones con restricciones o en las que la reproduci
 
 - Desactiva el almacén de sesiones.
 - Oculta las herramientas de gestión de herramientas (`tool_catalog`, `tool_load`, `unload_tool`) a menos que se habiliten explícitamente.
+- Trata el proyecto actual como de confianza, por lo que sus habilidades (`./.agents/skills`, `./skills`, ...) se encuentran sin `:skills trust`.
+- Si encuentra habilidades, carga `skills_load` y `skills_read_file` automáticamente (después de las herramientas de `--enable-tool`), para que el modelo pueda usarlas sin `tool_load`.
 
 ### `--enable-tool <nombre>`
 

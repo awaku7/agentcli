@@ -68,6 +68,8 @@ Hali ya 'embedded' kwa ajili ya usambazaji wenye vikwazo au unaohitaji utegemezi
 
 - Inazima hifadhi ya kikao.
 - Inaficha zana za usimamizi wa zana (`tool_catalog`, `tool_load`, `unload_tool`) isipokuwa zimewezeshwa waziwazi.
+- Huuchukulia mradi wa sasa kuwa unaaminika, kwa hiyo ujuzi wake (`./.agents/skills`, `./skills`, ...) hupatikana bila `:skills trust`.
+- Ujuzi ukipatikana, hupakia `skills_load` na `skills_read_file` kiotomatiki (baada ya zana za `--enable-tool`), ili modeli iweze kutumia ujuzi bila `tool_load`.
 
 ### `--enable-tool <name>`
 

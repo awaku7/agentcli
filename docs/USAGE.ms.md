@@ -45,6 +45,8 @@ Mod terbenam untuk penyebaran yang terhad atau sensitif terhadap kebolehulangan.
 
 - Mematikan stor sesi.
 - Menyembunyikan alat pengurusan (`tool_catalog`, `tool_load`, `unload_tool`) melainkan dinyahaktifkan secara eksplisit.
+- Menganggap projek semasa dipercayai, jadi kemahirannya (`./.agents/skills`, `./skills`, ...) ditemui tanpa `:skills trust`.
+- Apabila kemahiran ditemui, memuatkan `skills_load` dan `skills_read_file` secara automatik (selepas alat daripada `--enable-tool`), supaya model boleh menggunakan kemahiran tanpa `tool_load`.
 
 ### `--enable-tool <name>`
 

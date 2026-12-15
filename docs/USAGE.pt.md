@@ -45,6 +45,8 @@ Modo incorporado para implementações com restrições ou sensíveis à reprodu
 
 - Desativa o armazenamento de sessões.
 - Oculta as ferramentas de gestão de ferramentas (`tool_catalog`, `tool_load`, `unload_tool`), a menos que sejam explicitamente ativadas.
+- Trata o projeto atual como fidedigno, pelo que as suas competências (`./.agents/skills`, `./skills`, ...) são encontradas sem `:skills trust`.
+- Quando encontra competências, carrega `skills_load` e `skills_read_file` automaticamente (depois das ferramentas de `--enable-tool`), para que o modelo as possa usar sem `tool_load`.
 
 ### `--enable-tool <nome>`
 

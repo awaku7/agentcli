@@ -18,6 +18,20 @@ def _write_skill(root: Path, dirname: str, frontmatter: str, body: str = "Body\n
     return skill_dir
 
 
+@pytest.fixture(autouse=True)
+def _no_global_tool_loading(request, monkeypatch) -> None:
+    """Keep the global tool registry untouched by catalog tests.
+
+    Sending a catalog loads skills_load / skills_read_file; tests that are
+    not about that must not leave those tools loaded for later tests.
+    """
+    if request.node.get_closest_marker("loads_tools"):
+        return
+    from uagent.runtime import skills_catalog
+
+    monkeypatch.setattr(skills_catalog, "ensure_skill_tools", lambda: [])
+
+
 @pytest.fixture()
 def home(tmp_path: Path, monkeypatch) -> Path:
     """An empty home directory, so user skill roots start empty."""
@@ -681,3 +695,90 @@ def test_deepseek_tool_auto_disable_drops_the_catalog(monkeypatch) -> None:
     assert len(sent) == 2
     assert any("[SKILL CATALOG]" in str(m.get("content")) for m in sent[0])
     assert not any("[SKILL CATALOG]" in str(m.get("content")) for m in sent[1])
+
+
+# --- embedded mode -----------------------------------------------------------
+
+
+def test_embedded_mode_trusts_the_project(
+    home: Path, project: Path, monkeypatch
+) -> None:
+    from uagent.runtime import skills_catalog
+    from uagent.tools.agent_skills_shared import (
+        get_default_skill_roots,
+        is_project_trusted,
+    )
+
+    assert not is_project_trusted(str(project))
+    monkeypatch.setenv("UAGENT_EMBEDDED", "1")
+    assert is_project_trusted(str(project))
+    roots = _resolved(get_default_skill_roots(str(project)))
+    assert os.path.realpath(project / ".agents" / "skills") in roots
+
+    monkeypatch.setenv("UAGENT_SKILLS_CATALOG", "1")
+    _write_skill(project / "skills", "local", "name: local\ndescription: d\n")
+    entries = skills_catalog.collect_catalog_entries(str(project))
+    assert [e.name for e in entries] == ["local"]
+
+
+def _reset_tool_registry() -> None:
+    from uagent import tools as T
+    from uagent.tools import _tool_load_util as G
+
+    with T._INIT_LOCK:
+        T._INITIALIZED = False
+        T.TOOL_SPECS.clear()
+        T._RUNNERS.clear()
+        T._TOOL_SPECS_CACHE = None
+        T._TOOL_SPECS_DIRTY = True
+        G._LOADED_SINGLE_TOOLS.clear()
+        G._TOOL_DYNAMIC_THRESHOLDS.clear()
+        for name in ("skills_load", "skills_read_file", "human_ask"):
+            G._PINNED_TOOLS.pop(name, None)
+        T._load_plugins()
+        T._INITIALIZED = True
+
+
+@pytest.mark.loads_tools
+def test_catalog_loads_skill_tools_after_the_users_tools(monkeypatch) -> None:
+    from uagent import tools as T
+    from uagent.runtime import skills_catalog
+    from uagent.tools import _tool_load_util as G
+
+    monkeypatch.setenv("UAGENT_EMBEDDED", "1")
+    _reset_tool_registry()
+    try:
+        names = [s["function"]["name"] for s in T.TOOL_SPECS]
+        assert "skills_load" not in names and "tool_load" not in names
+
+        assert G.enable_single_tool("human_ask")
+        assert skills_catalog.ensure_skill_tools() == list(skills_catalog.SKILL_TOOLS)
+        assert skills_catalog.ensure_skill_tools() == []
+
+        names = [s["function"]["name"] for s in T.get_tool_specs()]
+        assert names.index("human_ask") < names.index("skills_load")
+        assert names.index("skills_load") < names.index("skills_read_file")
+        assert "skills_load" in G._PINNED_TOOLS
+    finally:
+        monkeypatch.delenv("UAGENT_EMBEDDED", raising=False)
+        _reset_tool_registry()
+
+
+@pytest.mark.loads_tools
+def test_skill_tools_load_after_registry_initialization(monkeypatch) -> None:
+    from uagent import tools as T
+    from uagent.runtime import skills_catalog
+    from uagent.tools import _tool_load_util as G
+
+    calls: list[str] = []
+    monkeypatch.setattr(T, "_ensure_loaded", lambda: calls.append("init"))
+    monkeypatch.setattr(T, "TOOL_SPECS", [{"function": {"name": "skills_load"}}])
+    monkeypatch.setattr(
+        G,
+        "enable_single_tool",
+        lambda name, append=False: calls.append(f"load:{name}:{append}") or True,
+    )
+    monkeypatch.setattr(G, "pin_tool", lambda name, reason="": True)
+
+    assert skills_catalog.ensure_skill_tools() == ["skills_read_file"]
+    assert calls == ["init", "load:skills_read_file:True"]

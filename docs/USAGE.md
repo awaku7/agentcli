@@ -57,6 +57,8 @@ Embedded mode for constrained or reproducibility-sensitive deployments.
 
 - Disables the session store.
 - Hides tool-management tools (`tool_catalog`, `tool_load`, `unload_tool`) unless explicitly enabled.
+- Trusts the current project, so its skills (`./.agents/skills`, `./skills`, ...) are found without `:skills trust`.
+- When skills are found, loads `skills_load` and `skills_read_file` automatically (after the `--enable-tool` tools), so the model can use the skills without `tool_load`.
 
 ### `--enable-tool <name>`
 

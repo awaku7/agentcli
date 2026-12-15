@@ -45,6 +45,8 @@ Ingebedde modus voor implementaties met beperkingen of waarbij reproduceerbaarhe
 
 - Schakelt de sessieopslag uit.
 - Verbergt tools voor toolbeheer (`tool_catalog`, `tool_load`, `unload_tool`) tenzij deze expliciet zijn ingeschakeld.
+- Behandelt het huidige project als vertrouwd, zodat de skills ervan (`./.agents/skills`, `./skills`, ...) zonder `:skills trust` worden gevonden.
+- Als er skills worden gevonden, worden `skills_load` en `skills_read_file` automatisch geladen (na de tools uit `--enable-tool`), zodat het model de skills zonder `tool_load` kan gebruiken.
 
 ### `--enable-tool <naam>`
 

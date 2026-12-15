@@ -45,6 +45,8 @@ Modalità incorporata per distribuzioni soggette a vincoli o sensibili alla ripr
 
 - Disabilita l’archivio delle sessioni.
 - Nasconde gli strumenti di gestione degli strumenti (`tool_catalog`, `tool_load`, `unload_tool`) a meno che non siano esplicitamente abilitati.
+- Considera attendibile il progetto corrente, quindi le sue skill (`./.agents/skills`, `./skills`, ...) vengono trovate senza `:skills trust`.
+- Quando trova delle skill, carica automaticamente `skills_load` e `skills_read_file` (dopo gli strumenti di `--enable-tool`), così il modello può usarle senza `tool_load`.
 
 ### `--enable-tool <nome>`
 

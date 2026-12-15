@@ -45,6 +45,8 @@ Chế độ nhúng dành cho các triển khai có giới hạn hoặc nhạy c�
 
 - Vô hiệu hóa bộ lưu trữ phiên.
 - Ẩn các công cụ quản lý công cụ (`tool_catalog`, `tool_load`, `unload_tool`) trừ khi được bật rõ ràng.
+- Coi dự án hiện tại là đáng tin cậy, nên các kỹ năng của dự án (`./.agents/skills`, `./skills`, ...) được tìm thấy mà không cần `:skills trust`.
+- Khi tìm thấy kỹ năng, tự động tải `skills_load` và `skills_read_file` (sau các công cụ của `--enable-tool`), để mô hình có thể dùng kỹ năng mà không cần `tool_load`.
 
 ### `--enable-tool <name>`
 

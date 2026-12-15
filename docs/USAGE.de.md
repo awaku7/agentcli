@@ -45,6 +45,8 @@ Eingebetteter Modus für eingeschränkte oder reproduzierbarkeitskritische Berei
 
 - Deaktiviert den Sitzungsspeicher.
 - Blendet Tools zur Tool-Verwaltung (`tool_catalog`, `tool_load`, `unload_tool`) aus, sofern sie nicht explizit aktiviert sind.
+- Behandelt das aktuelle Projekt als vertrauenswürdig, sodass seine Skills (`./.agents/skills`, `./skills`, ...) ohne `:skills trust` gefunden werden.
+- Werden Skills gefunden, lädt es `skills_load` und `skills_read_file` automatisch (nach den Tools aus `--enable-tool`), sodass das Modell die Skills ohne `tool_load` nutzen kann.
 
 ### `--enable-tool <Name>`
 

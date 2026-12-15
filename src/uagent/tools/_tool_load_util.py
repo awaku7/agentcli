@@ -142,13 +142,24 @@ def is_tool_loadable(spec: dict[str, Any] | None, mod: Any = None) -> bool:
     return True
 
 
-def enable_single_tool(tool_name: str, initial_threshold: int = 5) -> bool:
+# Sequence for tools loaded with ``append=True``: positive, so they sort
+# after every newest-first single load (negative sequences) but still before
+# the static tools.
+_APPEND_LOAD_SEQ = 0
+
+
+def enable_single_tool(
+    tool_name: str, initial_threshold: int = 5, *, append: bool = False
+) -> bool:
     """Enable a single tool by name (regardless of its configured load level).
 
     Args:
         tool_name: Name of the tool to load.
         initial_threshold: Initial auto-unload threshold in rounds.
                            Default is 5.
+        append: Place the tool after the other individually loaded tools
+                instead of in front of them, so a tool the host loads on its
+                own does not change the order of the tools the user chose.
 
     Returns True if found and loaded.
     """
@@ -200,11 +211,16 @@ def enable_single_tool(tool_name: str, initial_threshold: int = 5) -> bool:
         # Force tool_level to 0 and register near the front of the tool list.
         # Use x_single_load_seq (not load_order=-1) so we do not collide with
         # static core tools that already declare load_order: -1.
-        global _SINGLE_LOAD_SEQ
-        _SINGLE_LOAD_SEQ -= 1
+        global _SINGLE_LOAD_SEQ, _APPEND_LOAD_SEQ
+        if append:
+            _APPEND_LOAD_SEQ += 1
+            load_seq = _APPEND_LOAD_SEQ
+        else:
+            _SINGLE_LOAD_SEQ -= 1
+            load_seq = _SINGLE_LOAD_SEQ
         spec["tool_level"] = 0
         spec["disabled"] = False
-        spec["x_single_load_seq"] = _SINGLE_LOAD_SEQ
+        spec["x_single_load_seq"] = load_seq
         # Value = productive-round index when loaded (for auto-unload grace).
         # Empty LLM rounds must not age this counter.
         _loaded_round = 0
