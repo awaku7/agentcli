@@ -6566,3 +6566,15 @@ msgstr ":skills trust|untrust  Доверять (или перестать до�
 
 msgid "[Skill loaded by the model]\nYou loaded this skill because it matches the task. Follow it while it applies. If the task also needs another skill from the skill list, you may load that skill too.\n\n[Skill execution]\nRead the skill body carefully and follow the instructions.\nIf the skill contains tasks, continue until they are complete.\nUse tools as needed.\n"
 msgstr "[Навык, загруженный моделью]\nВы загрузили этот навык, потому что он подходит к задаче. Следуйте ему, пока он применим. Если для задачи нужен ещё один навык из списка навыков, можно загрузить и его.\n\n[Выполнение навыка]\nВнимательно прочитайте текст навыка и следуйте инструкциям.\nЕсли навык содержит задачи, продолжайте, пока они не будут выполнены.\nИспользуйте инструменты по мере необходимости.\n"
+
+msgid "[skills] %(name)s can only be used by the model (user-invocable: false)."
+msgstr "[skills] %(name)s может использовать только модель (user-invocable: false)."
+
+msgid ":%(name)s is a command; run this skill with :skills %(number)d"
+msgstr ":%(name)s — это команда; запустите этот навык командой :skills %(number)d"
+
+msgid ":%(name)s is a command; run this skill with :skills %(name)s"
+msgstr ":%(name)s — это команда; запустите этот навык командой :skills %(name)s"
+
+msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
+msgstr ":skills <name> [request]  Запускает навык по имени (<plugin>:<skill> для навыка плагина). :<name> [request] делает то же самое, если нет команды с таким именем; команды всегда имеют приоритет."

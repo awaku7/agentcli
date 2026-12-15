@@ -113,6 +113,7 @@ Alargue o UAG sem alterar o núcleo. Instale Agent Skills através do SkillsMP o
 
 ~~~text
 :skills mp_search browser automation
+:skills <name> [request]
 :plugin list
 :plugin install <source>
 :plugin marketplace list

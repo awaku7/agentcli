@@ -6433,3 +6433,15 @@ msgstr ":skills trust|untrust  به مهارت‌های پروژهٔ فعلی (.
 
 msgid "[Skill loaded by the model]\nYou loaded this skill because it matches the task. Follow it while it applies. If the task also needs another skill from the skill list, you may load that skill too.\n\n[Skill execution]\nRead the skill body carefully and follow the instructions.\nIf the skill contains tasks, continue until they are complete.\nUse tools as needed.\n"
 msgstr "[مهارتی که مدل بارگیری کرده]\nاین مهارت را بارگیری کردی چون با کار مطابقت دارد. تا وقتی که صدق می‌کند از آن پیروی کن. اگر کار به مهارت دیگری از فهرست مهارت‌ها هم نیاز دارد، می‌توانی آن را هم بارگیری کنی.\n\n[اجرای مهارت]\nمتن مهارت را با دقت بخوان و دستورالعمل‌ها را دنبال کن.\nاگر مهارت شامل کارهایی است، تا کامل شدنشان ادامه بده.\nدر صورت نیاز از ابزارها استفاده کن.\n"
+
+msgid "[skills] %(name)s can only be used by the model (user-invocable: false)."
+msgstr "[skills] فقط مدل می‌تواند از %(name)s استفاده کند (user-invocable: false)."
+
+msgid ":%(name)s is a command; run this skill with :skills %(number)d"
+msgstr ":%(name)s یک فرمان است؛ این مهارت را با :skills %(number)d اجرا کنید"
+
+msgid ":%(name)s is a command; run this skill with :skills %(name)s"
+msgstr ":%(name)s یک فرمان است؛ این مهارت را با :skills %(name)s اجرا کنید"
+
+msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
+msgstr ":skills <name> [request]  یک مهارت را با نامش اجرا می‌کند (<plugin>:<skill> برای مهارت یک افزونه). وقتی هیچ فرمانی این نام را ندارد، :<name> [request] همین کار را می‌کند؛ فرمان‌ها همیشه اولویت دارند."

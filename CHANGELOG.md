@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Added
+
+- `:skills <name> [request]` runs a skill by name (`<plugin>:<skill>` for a plugin's skill), and `:<name> [request]` does the same when no command has that name. Commands always take precedence; `:skills` shows how to run a skill whose shortcut a command takes. CLI tab completion and the Web command picker offer skill names and `:skills trust` / `untrust` / `trusted`.
+- Skill frontmatter `disable-model-invocation: true` (only the user runs the skill; it is not listed to the model and the model cannot load it) and `user-invocable: false` (only the model uses it), as in Claude Code.
+
 ### Changed
 
 - Embedded mode (`--embedded`) treats the current project as trusted, so its skills load without `:skills trust`, as before 0.8.24.

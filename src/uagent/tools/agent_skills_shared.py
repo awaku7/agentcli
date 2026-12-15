@@ -31,8 +31,10 @@ from .i18n_helper import make_tool_translator
 _ = make_tool_translator(__file__)
 
 import re
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Any, Iterator, Optional
 
 from ..lazy_import import lazy_module
 
@@ -889,6 +891,67 @@ def validate_skill_frontmatter(
 
     ok = len(errors) == 0 and (not strict or len(warnings) == 0)
     return ok, errors, warnings
+
+
+# ------------------------------
+# Invocation control (Claude Code extensions)
+# ------------------------------
+
+
+def _frontmatter_flag(frontmatter: dict[str, Any], key: str, default: bool) -> bool:
+    value = (frontmatter or {}).get(key)
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        text = value.strip().lower()
+        if text in ("true", "yes", "on", "1"):
+            return True
+        if text in ("false", "no", "off", "0"):
+            return False
+    return default
+
+
+def skill_model_invocable(frontmatter: dict[str, Any]) -> bool:
+    """False when ``disable-model-invocation: true``.
+
+    Such a skill is left out of the skill list sent to the model and the
+    model cannot load it; the user runs it with ``:skills`` (Claude Code
+    frontmatter extension).
+    """
+    return not _frontmatter_flag(frontmatter, "disable-model-invocation", False)
+
+
+_USER_INVOCATION: "ContextVar[bool]" = ContextVar(
+    "uagent_skill_user_invocation", default=False
+)
+
+
+@contextmanager
+def user_skill_invocation() -> Iterator[None]:
+    """Mark ``skills_load`` calls in this context as the user's (``:skills``).
+
+    Outside it, a load comes from the model (a tool call), which may not
+    load a skill with ``disable-model-invocation: true``. A context
+    variable, so a tool argument cannot claim to be the user.
+    """
+    token = _USER_INVOCATION.set(True)
+    try:
+        yield
+    finally:
+        _USER_INVOCATION.reset(token)
+
+
+def is_user_skill_invocation() -> bool:
+    return _USER_INVOCATION.get()
+
+
+def skill_user_invocable(frontmatter: dict[str, Any]) -> bool:
+    """False when ``user-invocable: false``.
+
+    Such a skill is hidden from ``:skills`` and its name shortcut; the model
+    can still load it (Claude Code frontmatter extension).
+    """
+    return _frontmatter_flag(frontmatter, "user-invocable", True)
 
 
 # ------------------------------

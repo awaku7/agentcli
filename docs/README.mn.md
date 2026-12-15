@@ -113,6 +113,7 @@ UAG-ийн үндсэн кодыг өөрчлөхгүйгээр өргөтгөн
 
 ~~~text
 :skills mp_search browser automation
+:skills <name> [request]
 :plugin list
 :plugin install <source>
 :plugin marketplace list

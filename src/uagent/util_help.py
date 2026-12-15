@@ -216,7 +216,7 @@ def _static_help_catalog(*, tr: Any) -> dict[str, dict[str, Any]]:
         "skills": e(
             tr("Manage and apply Agent Skills"),
             usage=(
-                ":skills [list|find|active|clear|install|uninstall|review|enable|apm|mp_search|trust|untrust|trusted] ..."
+                ":skills [<name>|list|find|active|clear|install|uninstall|review|enable|apm|mp_search|trust|untrust|trusted] ...  |  :<skill-name> [request]"
             ),
             detail=tr(
                 "Built-in: list/find/active/clear (status/show are aliases for active; "
@@ -236,6 +236,12 @@ def _static_help_catalog(*, tr: Any) -> dict[str, dict[str, Any]]:
                 ":skills trust|untrust  Trust (or stop trusting) the skills of the "
                 "current project (./.agents/skills, ./skills, ...); untrusted "
                 "projects' skills are not loaded. :skills trusted lists trusted projects."
+            )
+            + "\n"
+            + tr(
+                ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a "
+                "plugin's skill). :<name> [request] does the same when no command has "
+                "that name; commands always take precedence."
             ),
         ),
         "sessions": e(

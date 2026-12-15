@@ -113,6 +113,7 @@ Erweitern Sie UAG, ohne den Kern zu verändern: Installieren Sie Agent Skills ü
 
 ~~~text
 :skills mp_search browser automation
+:skills <name> [request]
 :plugin list
 :plugin install <source>
 :plugin marketplace list

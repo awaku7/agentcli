@@ -108,13 +108,15 @@ def collect_catalog_entries(cwd: str | None = None) -> list[CatalogEntry]:
     character, a missing name) is logged as a warning and the skill is
     listed anyway, under its directory name when it has no name. When two
     skills share a name, the one under the higher-precedence root wins and
-    the other is logged as shadowed.
+    the other is logged as shadowed. A skill with
+    ``disable-model-invocation: true`` is left out (only the user runs it).
     """
     from ..tools.agent_skills_shared import (
         get_skill_roots,
         iter_skill_dirs,
         load_skill_frontmatter_only,
         skill_md_path,
+        skill_model_invocable,
         validate_skill_frontmatter,
     )
 
@@ -150,6 +152,11 @@ def collect_catalog_entries(cwd: str | None = None) -> list[CatalogEntry]:
                 )
                 continue
             owners[name] = location
+            if not skill_model_invocable(fm):
+                # disable-model-invocation: only the user runs it. It still
+                # owns its name, so a lower-precedence skill of the same
+                # name is not listed in its place.
+                continue
             entries.append(
                 CatalogEntry(
                     name=name,

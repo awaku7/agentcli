@@ -6444,3 +6444,15 @@ msgstr ":skills trust|untrust  เชื่อถือ (หรือเลิ�
 
 msgid "[Skill loaded by the model]\nYou loaded this skill because it matches the task. Follow it while it applies. If the task also needs another skill from the skill list, you may load that skill too.\n\n[Skill execution]\nRead the skill body carefully and follow the instructions.\nIf the skill contains tasks, continue until they are complete.\nUse tools as needed.\n"
 msgstr "[สกิลที่โมเดลโหลด]\nคุณโหลดสกิลนี้เพราะตรงกับงาน ให้ทำตามสกิลนี้ตราบที่ยังใช้ได้ หากงานต้องใช้สกิลอื่นจากรายการสกิลด้วย ก็โหลดสกิลนั้นได้เช่นกัน\n\n[การทำงานของสกิล]\nอ่านเนื้อหาของสกิลอย่างละเอียดและทำตามคำแนะนำ\nหากสกิลมีงานที่ต้องทำ ให้ทำต่อจนเสร็จ\nใช้เครื่องมือตามความจำเป็น\n"
+
+msgid "[skills] %(name)s can only be used by the model (user-invocable: false)."
+msgstr "[skills] มีเพียงโมเดลที่ใช้ %(name)s ได้ (user-invocable: false)"
+
+msgid ":%(name)s is a command; run this skill with :skills %(number)d"
+msgstr ":%(name)s เป็นคำสั่ง ให้เรียกใช้สกิลนี้ด้วย :skills %(number)d"
+
+msgid ":%(name)s is a command; run this skill with :skills %(name)s"
+msgstr ":%(name)s เป็นคำสั่ง ให้เรียกใช้สกิลนี้ด้วย :skills %(name)s"
+
+msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
+msgstr ":skills <name> [request]  เรียกใช้สกิลตามชื่อ (ใช้ <plugin>:<skill> สำหรับสกิลของปลั๊กอิน) :<name> [request] ทำงานเหมือนกันเมื่อไม่มีคำสั่งชื่อนั้น คำสั่งมีลำดับความสำคัญก่อนเสมอ"

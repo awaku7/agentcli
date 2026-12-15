@@ -663,6 +663,12 @@ RESERVED_COLON_COMMANDS: frozenset[str] = frozenset(
         "quit",
         "plugin",
         "tool",
+        "otel",
+        "credential",
+        "credentials",
+        "session",
+        "sessions",
+        "mem-restore",
     }
 )
 

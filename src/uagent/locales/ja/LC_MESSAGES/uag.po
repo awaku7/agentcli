@@ -6824,3 +6824,15 @@ msgstr ":skills trust|untrust  現在のプロジェクトのスキル（./.agen
 
 msgid "[Skill loaded by the model]\nYou loaded this skill because it matches the task. Follow it while it applies. If the task also needs another skill from the skill list, you may load that skill too.\n\n[Skill execution]\nRead the skill body carefully and follow the instructions.\nIf the skill contains tasks, continue until they are complete.\nUse tools as needed.\n"
 msgstr "[モデルが読み込んだスキル]\n作業に合うため、このスキルを読み込みました。当てはまる間はこのスキルに従ってください。作業にスキル一覧の別のスキルも必要なら、そのスキルも読み込んで構いません。\n\n[スキルの実行]\nスキルの本文をよく読み、指示に従ってください。\nスキルに作業が含まれる場合は、完了するまで続けてください。\n必要に応じてツールを使ってください。\n"
+
+msgid "[skills] %(name)s can only be used by the model (user-invocable: false)."
+msgstr "[skills] %(name)s はモデルだけが使えます（user-invocable: false）。"
+
+msgid ":%(name)s is a command; run this skill with :skills %(number)d"
+msgstr ":%(name)s はコマンドです。このスキルは :skills %(number)d で実行してください"
+
+msgid ":%(name)s is a command; run this skill with :skills %(name)s"
+msgstr ":%(name)s はコマンドです。このスキルは :skills %(name)s で実行してください"
+
+msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
+msgstr ":skills <name> [request]  名前でスキルを実行します（プラグインのスキルは <plugin>:<skill>）。その名前のコマンドがなければ :<name> [request] でも同じです。コマンドが常に優先されます。"

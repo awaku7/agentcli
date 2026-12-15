@@ -6479,3 +6479,15 @@ msgstr ":skills trust|untrust  Lita på (eller sluta lita på) det aktuella proj
 
 msgid "[Skill loaded by the model]\nYou loaded this skill because it matches the task. Follow it while it applies. If the task also needs another skill from the skill list, you may load that skill too.\n\n[Skill execution]\nRead the skill body carefully and follow the instructions.\nIf the skill contains tasks, continue until they are complete.\nUse tools as needed.\n"
 msgstr "[Färdighet inläst av modellen]\nDu läste in den här färdigheten eftersom den passar uppgiften. Följ den så länge den gäller. Om uppgiften också behöver en annan färdighet från färdighetslistan kan du läsa in den också.\n\n[Utförande av färdigheten]\nLäs färdighetens innehåll noggrant och följ instruktionerna.\nOm färdigheten innehåller uppgifter, fortsätt tills de är klara.\nAnvänd verktyg vid behov.\n"
+
+msgid "[skills] %(name)s can only be used by the model (user-invocable: false)."
+msgstr "[skills] %(name)s kan bara användas av modellen (user-invocable: false)."
+
+msgid ":%(name)s is a command; run this skill with :skills %(number)d"
+msgstr ":%(name)s är ett kommando; kör den här färdigheten med :skills %(number)d"
+
+msgid ":%(name)s is a command; run this skill with :skills %(name)s"
+msgstr ":%(name)s är ett kommando; kör den här färdigheten med :skills %(name)s"
+
+msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
+msgstr ":skills <name> [request]  Kör en färdighet efter namn (<plugin>:<skill> för ett tilläggs färdighet). :<name> [request] gör samma sak när inget kommando har det namnet; kommandon har alltid företräde."

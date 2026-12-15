@@ -177,6 +177,9 @@ def handle_command(
     parts = line.split(maxsplit=1)
     cmd = parts[0]
     arg = parts[1] if len(parts) > 1 else ""
+    # The name as typed, before the plugin form is split: :<skill> and
+    # :<plugin>:<skill> run a skill when no command takes them.
+    typed_cmd, typed_arg = cmd, arg
 
     # Plugin namespaced form: :plugin:subcommand [args]
     # (Claude-style /plugin:cmd mapped onto uag ":")
@@ -402,6 +405,16 @@ def handle_command(
     if cmd in ("exit", "quit"):
         print(tr("Exiting."))
         return False
+
+    # :<skill-name> [request] — only after every command was tried, so a
+    # skill never changes what a command does.
+    from .util_cmd_session import invoke_skill_shortcut
+
+    res = invoke_skill_shortcut(
+        typed_cmd, typed_arg, messages_ref, client, depname, core=core, tr=tr
+    )
+    if res is not None:
+        return res
 
     print(tr("Unknown command: :%(cmd)s") % {"cmd": cmd})
     return True

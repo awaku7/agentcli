@@ -113,6 +113,7 @@ UAG را بدون تغییر هسته گسترش دهید. Agent Skills را ا�
 
 ~~~text
 :skills mp_search browser automation
+:skills <name> [request]
 :plugin list
 :plugin install <source>
 :plugin marketplace list

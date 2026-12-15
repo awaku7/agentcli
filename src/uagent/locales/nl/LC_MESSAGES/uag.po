@@ -6528,3 +6528,15 @@ msgstr ":skills trust|untrust  Vertrouw (of vertrouw niet langer) de skills van 
 
 msgid "[Skill loaded by the model]\nYou loaded this skill because it matches the task. Follow it while it applies. If the task also needs another skill from the skill list, you may load that skill too.\n\n[Skill execution]\nRead the skill body carefully and follow the instructions.\nIf the skill contains tasks, continue until they are complete.\nUse tools as needed.\n"
 msgstr "[Skill geladen door het model]\nJe hebt deze skill geladen omdat hij bij de taak past. Volg hem zolang hij van toepassing is. Als de taak ook een andere skill uit de skilllijst nodig heeft, mag je die ook laden.\n\n[Uitvoering van de skill]\nLees de inhoud van de skill zorgvuldig en volg de instructies.\nAls de skill taken bevat, ga dan door tot ze klaar zijn.\nGebruik tools waar nodig.\n"
+
+msgid "[skills] %(name)s can only be used by the model (user-invocable: false)."
+msgstr "[skills] %(name)s kan alleen door het model worden gebruikt (user-invocable: false)."
+
+msgid ":%(name)s is a command; run this skill with :skills %(number)d"
+msgstr ":%(name)s is een opdracht; voer deze skill uit met :skills %(number)d"
+
+msgid ":%(name)s is a command; run this skill with :skills %(name)s"
+msgstr ":%(name)s is een opdracht; voer deze skill uit met :skills %(name)s"
+
+msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
+msgstr ":skills <name> [request]  Voert een skill uit op naam (<plugin>:<skill> voor de skill van een plug-in). :<name> [request] doet hetzelfde als geen opdracht die naam heeft; opdrachten gaan altijd voor."

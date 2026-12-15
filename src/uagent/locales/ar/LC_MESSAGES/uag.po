@@ -6432,3 +6432,15 @@ msgstr ":skills trust|untrust  الوثوق بمهارات المشروع الح
 
 msgid "[Skill loaded by the model]\nYou loaded this skill because it matches the task. Follow it while it applies. If the task also needs another skill from the skill list, you may load that skill too.\n\n[Skill execution]\nRead the skill body carefully and follow the instructions.\nIf the skill contains tasks, continue until they are complete.\nUse tools as needed.\n"
 msgstr "[مهارة حمّلها النموذج]\nحمّلت هذه المهارة لأنها تناسب المهمة. اتبعها ما دامت تنطبق. إذا احتاجت المهمة أيضًا مهارة أخرى من قائمة المهارات، يمكنك تحميلها كذلك.\n\n[تنفيذ المهارة]\nاقرأ نص المهارة بعناية واتبع التعليمات.\nإذا كانت المهارة تتضمن مهامّ، فواصل حتى تكتمل.\nاستخدم الأدوات حسب الحاجة.\n"
+
+msgid "[skills] %(name)s can only be used by the model (user-invocable: false)."
+msgstr "[skills] لا يستخدم %(name)s إلا النموذج (user-invocable: false)."
+
+msgid ":%(name)s is a command; run this skill with :skills %(number)d"
+msgstr ":%(name)s أمر؛ شغّل هذه المهارة باستخدام :skills %(number)d"
+
+msgid ":%(name)s is a command; run this skill with :skills %(name)s"
+msgstr ":%(name)s أمر؛ شغّل هذه المهارة باستخدام :skills %(name)s"
+
+msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
+msgstr ":skills <name> [request]  شغّل مهارة باسمها (<plugin>:<skill> لمهارة إضافة). يفعل :<name> [request] الشيء نفسه عندما لا يحمل أي أمر هذا الاسم؛ للأوامر الأولوية دائمًا."

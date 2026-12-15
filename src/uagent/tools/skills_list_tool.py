@@ -17,6 +17,8 @@ from .agent_skills_shared import (
     iter_skill_dirs,
     load_skill_frontmatter_only,
     skill_md_path,
+    skill_model_invocable,
+    skill_user_invocable,
     validate_skill_frontmatter,
 )
 
@@ -115,6 +117,7 @@ def run_tool(args: dict[str, Any]) -> str:
     # precedence order (project before user), so the first one found wins
     # and later ones are reported as shadowed.
     owners: dict[str, str] = {}
+    discovered = 0
 
     for root in roots:
         r = root.path
@@ -142,6 +145,8 @@ def run_tool(args: dict[str, Any]) -> str:
                 item["compatibility"] = fm.get("compatibility")
                 item["metadata"] = fm.get("metadata")
                 item["allowed_tools"] = fm.get("allowed-tools")
+                item["user_invocable"] = skill_user_invocable(fm)
+                item["model_invocable"] = skill_model_invocable(fm)
 
                 ok, errors, warnings = validate_skill_frontmatter(
                     skill_dir, fm, strict=strict
@@ -159,11 +164,17 @@ def run_tool(args: dict[str, Any]) -> str:
                     fm = load_skill_frontmatter_only(skill_dir, lenient=True)
                     item["name"] = fm.get("name")
                     item["description"] = fm.get("description")
+                    item["user_invocable"] = skill_user_invocable(fm)
+                    item["model_invocable"] = skill_model_invocable(fm)
                 except Exception:
                     pass
 
             if root.scope:
                 item["scope"] = root.scope
+            # Discovery order = precedence (roots highest first); kept
+            # because the rows are sorted by name below.
+            item["precedence"] = discovered
+            discovered += 1
             name = item.get("name")
             if isinstance(name, str) and name.strip():
                 owner = owners.setdefault(name.strip(), item["skill_md"])

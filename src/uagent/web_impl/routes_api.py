@@ -1835,6 +1835,20 @@ async def api_commands(req: Request, room_id: str = ""):
                             ),
                             "",
                         )
+                skills_item = result.get("skills")
+                if skills_item is not None:
+                    # Built-in :skills subcommands and the skills the user
+                    # can run by name (:skills <name> [request]).
+                    try:
+                        from ..runtime.skill_invocation import skills_picker_choices
+
+                        skills_item["subcommands"] = skills_item[
+                            "subcommands"
+                        ] + skills_picker_choices(
+                            {sub["name"] for sub in skills_item["subcommands"]}
+                        )
+                    except Exception:
+                        pass
             return sorted(result.values(), key=lambda item: item["name"])
 
         commands = await asyncio.to_thread(build_catalog)

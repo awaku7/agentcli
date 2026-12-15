@@ -113,6 +113,7 @@ Palawakin ang UAG nang hindi binabago ang core. Mag-install ng Agent Skills mula
 
 ~~~text
 :skills mp_search browser automation
+:skills <name> [request]
 :plugin list
 :plugin install <source>
 :plugin marketplace list

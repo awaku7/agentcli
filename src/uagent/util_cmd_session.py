@@ -933,6 +933,74 @@ def _handle_cmd_skills_trust(
     return CommandResult()
 
 
+def _skill_invocation_hint(item: dict[str, Any], number: int) -> str:
+    """How to run a listed skill whose ``:<name>`` is taken by a command."""
+    from .runtime.skill_invocation import shortcut_conflict, subcommand_conflict
+
+    name = str(item.get("name") or "").strip()
+    if not name or not shortcut_conflict(name):
+        return ""
+    if subcommand_conflict(name):
+        return "    " + _(
+            ":%(name)s is a command; run this skill with :skills %(number)d"
+        ) % {"name": name, "number": number}
+    return "    " + _(
+        ":%(name)s is a command; run this skill with :skills %(name)s"
+    ) % {"name": name}
+
+
+def _append_skill_request(
+    messages_ref: list[dict[str, Any]], request_text: str
+) -> None:
+    """Add the request typed after ``:<skill-name>`` as the user's message."""
+    text = str(request_text or "").strip()
+    if text:
+        messages_ref.append({"role": "user", "content": text})
+
+
+def invoke_skill_shortcut(
+    command: str,
+    arg: str,
+    messages_ref: list[dict[str, Any]],
+    client: Any,
+    depname: str,
+    *,
+    core: Any,
+    tr: Any,
+) -> CommandResult | None:
+    """``:<skill-name> [request]`` when no command has that name.
+
+    Returns None when *command* names no skill the user can run, so the
+    caller reports an unknown command. Commands are dispatched before this,
+    so a skill never replaces a command.
+    """
+    from .runtime.skill_invocation import find_skill
+
+    name = str(command or "").strip()
+    if not name:
+        return None
+    try:
+        from uagent.tools.skills_list_tool import run_tool as skills_list_tool
+
+        res = json.loads(skills_list_tool({"root_dir": "", "recursive": True}))
+        items = res.get("d", {}).get("skills") if isinstance(res, dict) else None
+    except Exception:
+        return None
+    skill = find_skill(items if isinstance(items, list) else [], name)
+    if skill is None or skill.get("user_invocable") is False:
+        return None
+    return _handle_cmd_skills(
+        "",
+        messages_ref,
+        client,
+        depname,
+        core=core,
+        tr=tr,
+        exact_name=name,
+        request_text=arg,
+    )
+
+
 def _handle_cmd_skills(
     arg: str,
     messages_ref: list[dict[str, Any]],
@@ -941,24 +1009,33 @@ def _handle_cmd_skills(
     *,
     core: Any,
     tr: Any,
+    exact_name: str | None = None,
+    request_text: str = "",
 ) -> CommandResult:
+    """``:skills`` and its subcommands.
+
+    ``exact_name`` (the ``:<name>`` shortcut) selects that skill directly
+    without trying subcommands. ``request_text`` is sent as a user message
+    after the skill is applied (``:<name> <request>``).
+    """
     # ``:skills`` is the explicit opt-in point for the skill tool family.
     _load_skill_tools()
 
-    # Try dynamic subcommands (e.g., install, uninstall)
-    res = tools.handle_dynamic_command(
-        "skills",
-        arg,
-        messages_ref=messages_ref,
-        client=client,
-        depname=depname,
-        core=core,
-        tr=tr,
-    )
-    if res is not None:
-        return res
+    if exact_name is None:
+        # Try dynamic subcommands (e.g., install, uninstall)
+        res = tools.handle_dynamic_command(
+            "skills",
+            arg,
+            messages_ref=messages_ref,
+            client=client,
+            depname=depname,
+            core=core,
+            tr=tr,
+        )
+        if res is not None:
+            return res
 
-    a = (arg or "").strip()
+    a = (arg or "").strip() if exact_name is None else ""
     if a.lower() in ("trust", "untrust", "trusted"):
         return _handle_cmd_skills_trust(
             a.lower(), messages_ref, client, depname, core=core
@@ -1065,6 +1142,55 @@ def _handle_cmd_skills(
         if not isinstance(items, list):
             items = []
 
+        # A skill name (or <plugin>:<skill>) selects that skill directly:
+        # ``:skills pdf`` and the ``:pdf`` shortcut.
+        from .runtime.skill_invocation import find_skill
+
+        named_skill = None
+        wanted_name = exact_name
+        search_form = (
+            a.split(maxsplit=1)[0].lower()
+            in {
+                "list",
+                "find",
+                "search",
+                "grep",
+            }
+            if a
+            else False
+        )
+        if wanted_name is None and a and not a.isdigit() and not search_form:
+            # (``:skills find <keyword>`` and the other search forms keep
+            # their meaning even when a skill has that name.)
+            wanted_name = a
+        if wanted_name:
+            named_skill = find_skill(items, wanted_name)
+            if named_skill is None and exact_name is None and " " in wanted_name:
+                # ``:skills <name> <request>``
+                head, rest = wanted_name.split(maxsplit=1)
+                named_skill = find_skill(items, head)
+                if named_skill is not None:
+                    wanted_name = head
+                    request_text = request_text or rest
+            if named_skill is not None and named_skill.get("user_invocable") is False:
+                print(
+                    _(
+                        "[skills] %(name)s can only be used by the model (user-invocable: false)."
+                    )
+                    % {"name": wanted_name}
+                )
+                return CommandResult()
+
+        # user-invocable: false hides a skill from the user (the model can
+        # still load it).
+        items = [
+            it
+            for it in items
+            if not (isinstance(it, dict) and it.get("user_invocable") is False)
+        ]
+        if named_skill is not None:
+            items = [named_skill]
+
         # Filter by keyword if provided (e.g. :skills list forecast, :skills find forecast)
         search_keyword = ""
         a_lower = a.strip().lower()
@@ -1093,10 +1219,10 @@ def _handle_cmd_skills(
             print(_("[skills] No skills found."))
             return CommandResult()
 
-        selected_idx: int | None = None
+        selected_idx: int | None = 0 if named_skill is not None else None
         a_norm = unicodedata.normalize("NFKC", a).strip()
         # Check if arg is a number for direct selection
-        if a_norm.isdigit():
+        if named_skill is None and a_norm.isdigit():
             n = int(a_norm)
             if 1 <= n <= len(items):
                 selected_idx = n - 1
@@ -1121,6 +1247,9 @@ def _handle_cmd_skills(
                 # Lifecycle state is a stable machine-readable value; keep it
                 # untranslated so it matches the JSON/API representation.
                 print(f"    lifecycle_state={it.get('lifecycle_state') or 'draft'}")
+                hint = _skill_invocation_hint(it, i)
+                if hint:
+                    print(hint)
 
             sel_msg = _(
                 "Select a skill number to run. Enter c to cancel.\n"
@@ -1189,6 +1318,12 @@ def _handle_cmd_skills(
                 runtime_active = True
             if runtime_active:
                 print(_("[skills] Already active: %(name)s") % {"name": name})
+                if str(request_text or "").strip():
+                    # ``:<name> <request>`` with the skill already active:
+                    # send the request without activating it again.
+                    _append_skill_request(messages_ref, request_text)
+                    _persist_messages_with_warn(messages_ref, core=core, label="skills")
+                    return CommandResult(run_llm=True)
                 return CommandResult()
             reactivating_skill = True
 
@@ -1229,7 +1364,10 @@ def _handle_cmd_skills(
             print(_("[skills] Cancelled."))
             return CommandResult()
 
-        doc_json = skills_load_tool({"skill_dir": skill_dir})
+        from .tools.agent_skills_shared import user_skill_invocation
+
+        with user_skill_invocation():
+            doc_json = skills_load_tool({"skill_dir": skill_dir})
         try:
             doc = doc_json if isinstance(doc_json, dict) else json.loads(doc_json)
             if isinstance(doc, dict) and isinstance(doc.get("d"), dict):
@@ -1342,6 +1480,7 @@ def _handle_cmd_skills(
                 set_skill_message_content(skill_dir, skill_user_msg["content"])
             except Exception:
                 pass
+            _append_skill_request(messages_ref, request_text)
             _persist_messages_with_warn(messages_ref, core=core, label="skills")
             print(_("[skills] Applied: %(name)s") % {"name": name})
             return CommandResult(run_llm=True)
@@ -1357,6 +1496,7 @@ def _handle_cmd_skills(
         # A newly applied skill changes the system instructions.
         _invalidate_system_instruction_state(core, client, depname)
 
+        _append_skill_request(messages_ref, request_text)
         _persist_messages_with_warn(messages_ref, core=core, label="skills")
         print(_("[skills] Applied: %(name)s") % {"name": name})
         return CommandResult(run_llm=True)

@@ -6514,3 +6514,15 @@ msgstr ":skills trust|untrust  Důvěřovat dovednostem aktuálního projektu (.
 
 msgid "[Skill loaded by the model]\nYou loaded this skill because it matches the task. Follow it while it applies. If the task also needs another skill from the skill list, you may load that skill too.\n\n[Skill execution]\nRead the skill body carefully and follow the instructions.\nIf the skill contains tasks, continue until they are complete.\nUse tools as needed.\n"
 msgstr "[Dovednost načtená modelem]\nTuto dovednost jste načetli, protože odpovídá úloze. Řiďte se jí, dokud platí. Pokud úloha potřebuje i jinou dovednost ze seznamu dovedností, můžete načíst i ji.\n\n[Provedení dovednosti]\nPozorně si přečtěte tělo dovednosti a řiďte se pokyny.\nPokud dovednost obsahuje úkoly, pokračujte, dokud nebudou dokončeny.\nPodle potřeby používejte nástroje.\n"
+
+msgid "[skills] %(name)s can only be used by the model (user-invocable: false)."
+msgstr "[skills] %(name)s může používat jen model (user-invocable: false)."
+
+msgid ":%(name)s is a command; run this skill with :skills %(number)d"
+msgstr ":%(name)s je příkaz; tuto dovednost spusťte pomocí :skills %(number)d"
+
+msgid ":%(name)s is a command; run this skill with :skills %(name)s"
+msgstr ":%(name)s je příkaz; tuto dovednost spusťte pomocí :skills %(name)s"
+
+msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
+msgstr ":skills <name> [request]  Spustí dovednost podle názvu (<plugin>:<skill> pro dovednost pluginu). :<name> [request] dělá totéž, pokud žádný příkaz nemá tento název; příkazy mají vždy přednost."

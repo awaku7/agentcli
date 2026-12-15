@@ -54,3 +54,6 @@ tmp/
 
 # Per-shard JUnit reports written by scripts/ci_pr_tests.py
 test-results/
+
+# Per-test scratch directories (tests/conftest.py repo_tmp_path)
+tests/_tmp/
