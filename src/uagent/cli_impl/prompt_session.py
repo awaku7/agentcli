@@ -119,6 +119,14 @@ def _get_prompt_session(*, reply: bool = False) -> Any:
                 def append_string(self, string: str) -> None:
                     super().append_string(tools_util.strip_surrogates(string))
 
+            def _skill_completions() -> list[dict[str, str]]:
+                try:
+                    from ..runtime.skill_invocation import invocable_skills
+
+                    return invocable_skills()
+                except Exception:
+                    return []
+
             # Custom completer: :ls/:cd → path completion, others → command completion
             class _CommandCompleter(Completer):
                 def get_completions(self, document, complete_event):
@@ -560,12 +568,27 @@ def _get_prompt_session(*, reply: bool = False) -> Any:
                                     "enable",
                                     "apm",
                                     "mp_search",
+                                    "trust",
+                                    "untrust",
+                                    "trusted",
                                 }
                             )
                             for sc in skills_subcmds:
                                 if sc.startswith(after_skills):
                                     yield Completion(
                                         sc, start_position=-len(after_skills)
+                                    )
+                            # :skills <name> runs a skill by name.
+                            for skill in _skill_completions():
+                                skill_name = skill["name"]
+                                if (
+                                    skill_name.startswith(after_skills)
+                                    and skill_name not in skills_subcmds
+                                ):
+                                    yield Completion(
+                                        skill_name,
+                                        start_position=-len(after_skills),
+                                        display_meta=skill["description"][:60],
                                     )
                         else:
                             # :skills <subcmd> <subarg> completion
@@ -777,6 +800,26 @@ def _get_prompt_session(*, reply: bool = False) -> Any:
                         for c in cmds:
                             if c.startswith(word):
                                 yield Completion(":" + c, start_position=-len(text))
+                        # :<skill-name> shortcuts, except names a command
+                        # takes (commands always win).
+                        taken = {c.lower() for c in cmds}
+                        try:
+                            from ..plugin_shared import RESERVED_COLON_COMMANDS
+
+                            taken |= {str(c).lower() for c in RESERVED_COLON_COMMANDS}
+                        except Exception:
+                            pass
+                        for skill in _skill_completions():
+                            skill_name = skill["name"]
+                            if (
+                                skill_name.startswith(word)
+                                and skill_name.split(":", 1)[0].lower() not in taken
+                            ):
+                                yield Completion(
+                                    ":" + skill_name,
+                                    start_position=-len(text),
+                                    display_meta=skill["description"][:60],
+                                )
 
             output = _create_prompt_output()
             session = PromptSession(

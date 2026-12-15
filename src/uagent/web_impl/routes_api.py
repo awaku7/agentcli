@@ -1835,6 +1835,32 @@ async def api_commands(req: Request, room_id: str = ""):
                             ),
                             "",
                         )
+                skills_item = result.get("skills")
+                if skills_item is not None:
+                    # Built-in :skills subcommands and the skills the user
+                    # can run by name (:skills <name> [request]).
+                    known = {sub["name"] for sub in skills_item["subcommands"]}
+                    extra = [
+                        {"name": sub, "summary": "", "usage": f":skills {sub}"}
+                        for sub in ("trust", "untrust", "trusted")
+                        if sub not in known
+                    ]
+                    try:
+                        from ..runtime.skill_invocation import invocable_skills
+
+                        for skill in invocable_skills():
+                            if skill["name"] in known:
+                                continue
+                            extra.append(
+                                {
+                                    "name": skill["name"],
+                                    "summary": skill["description"],
+                                    "usage": f":skills {skill['name']} [request]",
+                                }
+                            )
+                    except Exception:
+                        pass
+                    skills_item["subcommands"] = skills_item["subcommands"] + extra
             return sorted(result.values(), key=lambda item: item["name"])
 
         commands = await asyncio.to_thread(build_catalog)

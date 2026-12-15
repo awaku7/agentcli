@@ -209,6 +209,8 @@ only when no command has that name: commands always take precedence, so a
 skill can never change what a command such as `:rm` does. `:skills` lists a
 skill whose shortcut is taken by a command with a hint on how to run it.
 Text after the name is sent as your request once the skill is applied.
+Tab completion in the CLI (`:skills <Tab>`, `:<Tab>`) and the Web command
+picker offer these names.
 
 **Who may run a skill.** Two frontmatter fields from Claude Code are
 honored:

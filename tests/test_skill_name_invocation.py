@@ -377,3 +377,56 @@ def test_plugin_form_prefers_the_higher_precedence_installation(
     qualified = skill_invocation.find_skill(rows, "example:report")
     assert plain["path"].startswith(str(configured))
     assert qualified is plain
+
+
+# --- completion -------------------------------------------------------------
+
+
+def test_cli_completion_offers_skills_and_trust(monkeypatch) -> None:
+    pytest.importorskip("prompt_toolkit")
+    from prompt_toolkit.document import Document
+
+    import uagent.cli as cli
+
+    monkeypatch.setattr(
+        skill_invocation,
+        "invocable_skills",
+        lambda **k: [
+            {"name": "pdf-tools", "description": "PDF work"},
+            {"name": "head", "description": "shadowed by :head"},
+            {"name": "example:report", "description": "plugin skill"},
+        ],
+    )
+    monkeypatch.setattr(cli, "_PROMPT_SESSION", None)
+    created: list = []
+    monkeypatch.setattr(
+        "prompt_toolkit.PromptSession",
+        lambda *a, **k: created.append(k.get("completer")) or k.get("completer"),
+    )
+    cli._get_prompt_session()
+    completer = created[0]
+
+    def completed(text: str) -> list[str]:
+        doc = Document(text=text, cursor_position=len(text))
+        return [c.text for c in completer.get_completions(doc, None)]
+
+    assert {"trust", "untrust", "trusted"} <= set(completed(":skills "))
+    assert "pdf-tools" in completed(":skills p")
+    assert "example:report" in completed(":skills ex")
+    assert completed(":pdf") == [":pdf-tools"]
+    assert ":example:report" in completed(":ex")
+    # A command owns :head, so no skill shortcut is offered for it.
+    assert completed(":head").count(":head") == 1
+
+
+def test_invocable_skills_lists_runnable_names(monkeypatch, tmp_path: Path) -> None:
+    skill_invocation.clear_completion_cache()
+    _write_skill(tmp_path / "skills", "visible", body="x\n")
+    _write_skill(tmp_path / "skills", "hidden", "user-invocable: false\n")
+    plugin = tmp_path / "skills" / "plugins" / "example" / "skills"
+    _write_skill(plugin, "visible", body="plugin copy\n")
+
+    names = [s["name"] for s in skill_invocation.invocable_skills(max_age=0)]
+    assert "visible" in names and "example:visible" in names
+    assert "hidden" not in names
+    skill_invocation.clear_completion_cache()

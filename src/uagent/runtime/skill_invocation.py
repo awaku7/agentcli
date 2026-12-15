@@ -127,3 +127,62 @@ def find_skill(items: list[Any], name: str) -> dict[str, Any] | None:
             else float("inf")
         ),
     )
+
+
+# Completion snapshot: the skill names the user can run, refreshed at most
+# every few seconds (completion runs on every key press).
+_COMPLETION_TTL_SECONDS = 10.0
+_completion_cache: dict[str, Any] = {"key": None, "at": 0.0, "skills": []}
+
+
+def invocable_skills(
+    *, max_age: float = _COMPLETION_TTL_SECONDS
+) -> list[dict[str, str]]:
+    """Skills the user can run by name, for completion and command pickers.
+
+    Each entry has ``name`` (a skill name, or ``<plugin>:<skill>`` for a
+    plugin's skill) and ``description``. Skills hidden with
+    ``user-invocable: false`` are left out; a shadowed skill appears only in
+    its plugin form. Cached for *max_age* seconds per working directory.
+    """
+    import time
+
+    key = os.getcwd()
+    now = time.monotonic()
+    cache = _completion_cache
+    if cache["key"] == key and now - float(cache["at"]) < max_age:
+        return list(cache["skills"])
+
+    skills: list[dict[str, str]] = []
+    try:
+        import json
+
+        from ..tools.skills_list_tool import run_tool as skills_list_tool
+
+        res = json.loads(skills_list_tool({"root_dir": "", "recursive": True}))
+        rows = res.get("d", {}).get("skills") if isinstance(res, dict) else None
+    except Exception:
+        rows = None
+    seen: set[str] = set()
+    for row in rows if isinstance(rows, list) else []:
+        if not isinstance(row, dict) or row.get("user_invocable") is False:
+            continue
+        name = str(row.get("name") or "").strip()
+        if not name:
+            continue
+        description = " ".join(str(row.get("description") or "").split())
+        names = [] if row.get("shadowed_by") else [name]
+        plugin = _plugin_of(row)
+        if plugin:
+            names.append(f"{plugin}:{name}")
+        for entry in names:
+            if entry not in seen:
+                seen.add(entry)
+                skills.append({"name": entry, "description": description})
+    skills.sort(key=lambda s: s["name"])
+    cache.update({"key": key, "at": now, "skills": skills})
+    return list(skills)
+
+
+def clear_completion_cache() -> None:
+    _completion_cache.update({"key": None, "at": 0.0, "skills": []})
