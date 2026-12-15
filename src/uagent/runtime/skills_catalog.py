@@ -58,13 +58,25 @@ def _runtime_tools_enabled() -> bool:
 
 
 def _sandboxed() -> bool:
-    """Whether this context runs in Sandbox mode (fails closed)."""
+    """Whether this context runs in Sandbox mode (fails closed).
+
+    True when the dispatch context is bound to a sandbox, or when this is
+    a Web server started with a sandbox: some Web paths (HTTP handlers,
+    chat commands) run without the execution profile bound, and must not
+    put host skill metadata into a room either.
+    """
+    import sys
+
     try:
         from .execution_broker import current_sandbox_enabled
 
-        return bool(current_sandbox_enabled())
+        if current_sandbox_enabled():
+            return True
     except Exception:
         return True
+    rooms = sys.modules.get("uagent.web_impl.rooms")
+    manager = getattr(rooms, "web_manager", None) if rooms is not None else None
+    return bool(getattr(manager, "sandbox_enabled", False))
 
 
 def catalog_enabled(tools_enabled: bool | None = None) -> bool:

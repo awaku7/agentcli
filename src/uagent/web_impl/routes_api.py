@@ -279,6 +279,9 @@ def _refresh_room_skill_catalogs() -> None:
     changed also drops its Responses continuation, so the next turn sends
     the changed system messages.
     """
+    if getattr(web_manager, "sandbox_enabled", False):
+        # Sandboxed rooms never carry a catalog (host skill roots).
+        return
     try:
         from ..runtime.skills_catalog import refresh_catalog_in_messages
 

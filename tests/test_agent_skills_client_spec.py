@@ -555,3 +555,24 @@ def test_catalog_is_omitted_in_sandbox_mode(
             skills_catalog.build_catalog_message(str(project), tools_enabled=True)
             is None
         )
+
+
+def test_catalog_is_omitted_on_a_sandboxed_web_server(
+    home: Path, project: Path, monkeypatch
+) -> None:
+    import sys
+    from types import ModuleType, SimpleNamespace
+
+    from uagent.runtime import skills_catalog
+
+    monkeypatch.setenv("UAGENT_SKILLS_CATALOG", "1")
+    _write_skill(home / ".agents" / "skills", "a", "name: a\ndescription: d\n")
+    fake_rooms = ModuleType("uagent.web_impl.rooms")
+    fake_rooms.web_manager = SimpleNamespace(sandbox_enabled=True)
+    monkeypatch.setitem(sys.modules, "uagent.web_impl.rooms", fake_rooms)
+    assert (
+        skills_catalog.build_catalog_message(str(project), tools_enabled=True) is None
+    )
+
+    fake_rooms.web_manager.sandbox_enabled = False
+    assert skills_catalog.build_catalog_message(str(project), tools_enabled=True)
