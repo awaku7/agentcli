@@ -198,13 +198,16 @@ consent, so a project's skills are loaded only after you trust it:
 
 Trusted projects are stored in `trusted_skill_projects.json` in the state
 directory (`~/.uag`, or `UAGENT_STATE_DIR`). The home directory is always
-trusted. When an untrusted project has skills, uag shows a notice once. In a
+trusted, and in embedded mode (`--embedded`) the current project is trusted
+without `:skills trust`. When an untrusted project has skills, uag shows a notice once. In a
 Web room, these commands act on the room's working directory.
 
 **Skill list at session start.** At the start of a session uag tells the
 model the name, description and location of each skill, so it can load a
 matching skill on its own (`skills_load`). Only the skill's body is loaded
-then, and its bundled files only when needed.
+then, and its bundled files only when needed. While the list is sent,
+`skills_load` and `skills_read_file` are loaded automatically, also in
+embedded mode.
 
 - `UAGENT_SKILLS_CATALOG`: Set to `0` to stop sending the list (default: on).
   The list is also left out when tools are off (`--no-use-tool`,
