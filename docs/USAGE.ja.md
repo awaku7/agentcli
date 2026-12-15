@@ -57,6 +57,8 @@ uag --embedded --enable-tool handle_mcp_v2 --role-file route_item.txt --inject-m
 
 - セッションストアを無効にします。
 - 明示的に有効にしない限り、ツール管理ツール (`tool_catalog`, `tool_load`, `unload_tool`) を非表示にします。
+- 現在のプロジェクトを信頼済みとして扱います。そのため、プロジェクトのスキル（`./.agents/skills`、`./skills` など）は `:skills trust` なしで見つかります。
+- スキルが見つかると、`skills_load` と `skills_read_file` を自動で読み込みます（`--enable-tool` で指定したツールの後ろに並びます）。モデルは `tool_load` なしでスキルを使えます。
 
 ### `--enable-tool <name>`
 

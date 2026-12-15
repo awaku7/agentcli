@@ -514,6 +514,7 @@ def build_initial_messages(
             "messages.skills_catalog", time.perf_counter() - _timing_started
         )
         if catalog_msg is not None:
+            _skills_catalog.ensure_skill_tools()
             messages.append(catalog_msg)
             core.log_message(catalog_msg)
     except Exception:

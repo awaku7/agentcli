@@ -45,6 +45,8 @@ Embedded mode para sa mga deployment na may limitasyon o sensitibo sa reproducib
 
 - Pinapatay ang session store.
 - Itinatago ang mga tool para sa pamamahala (`tool_catalog`, `tool_load`, `unload_tool`) maliban kung tahasang pinagana.
+- Itinuturing na pinagkakatiwalaan ang kasalukuyang proyekto, kaya nahahanap ang mga skill nito (`./.agents/skills`, `./skills`, ...) kahit walang `:skills trust`.
+- Kapag may nahanap na mga skill, awtomatikong nilo-load ang `skills_load` at `skills_read_file` (pagkatapos ng mga tool sa `--enable-tool`), kaya magagamit ng model ang mga skill kahit walang `tool_load`.
 
 ### `--enable-tool <name>`
 

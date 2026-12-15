@@ -45,6 +45,8 @@ ______________________________________________________________________
 
 - 停用工作階段儲存區。
 - 除非明確啟用，否則會隱藏工具管理工具（`tool_catalog`、`tool_load`、`unload_tool`）。
+- 將目前的專案視為受信任，因此不需 `:skills trust` 即可找到其技能（`./.agents/skills`、`./skills` 等）。
+- 找到技能時，會自動載入 `skills_load` 與 `skills_read_file`（排在 `--enable-tool` 指定的工具之後），模型不需 `tool_load` 即可使用技能。
 
 ### `--enable-tool <名稱>`
 

@@ -45,6 +45,8 @@ ______________________________________________________________________
 
 - 禁用会话存储。
 - 除非显式启用，否则隐藏工具管理工具（`tool_catalog`、`tool_load`、`unload_tool`）。
+- 将当前项目视为受信任，因此无需 `:skills trust` 即可找到其技能（`./.agents/skills`、`./skills` 等）。
+- 找到技能时，会自动加载 `skills_load` 和 `skills_read_file`（排在 `--enable-tool` 指定的工具之后），模型无需 `tool_load` 即可使用技能。
 
 ### `--enable-tool <名称>`
 

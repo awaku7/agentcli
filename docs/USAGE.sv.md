@@ -45,6 +45,8 @@ Inbäddat läge för begränsade eller reproducerbarhetskänsliga distributioner
 
 - Inaktiverar sessionslagret.
 - Döljer verktygshanteringsverktygen (`tool_catalog`, `tool_load`, `unload_tool`) om de inte uttryckligen aktiveras.
+- Behandlar det aktuella projektet som betrott, så att dess färdigheter (`./.agents/skills`, `./skills`, ...) hittas utan `:skills trust`.
+- När färdigheter hittas läses `skills_load` och `skills_read_file` in automatiskt (efter verktygen från `--enable-tool`), så att modellen kan använda färdigheterna utan `tool_load`.
 
 ### `--enable-tool <namn>`
 

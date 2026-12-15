@@ -45,6 +45,8 @@ Computer Use을 활성화하거나 비활성화합니다. `UAGENT_COMPUTER_USE` 
 
 - 세션 저장소를 비활성화합니다.
 - 명시적으로 활성화되지 않는 한 도구 관리 도구(`tool_catalog`, `tool_load`, `unload_tool`)를 숨깁니다.
+- 현재 프로젝트를 신뢰하는 것으로 취급하므로, 프로젝트의 스킬(`./.agents/skills`, `./skills` 등)을 `:skills trust` 없이 찾습니다.
+- 스킬을 찾으면 `skills_load`와 `skills_read_file`을 자동으로 불러옵니다(`--enable-tool`로 지정한 도구 뒤에 놓입니다). 모델은 `tool_load` 없이 스킬을 사용할 수 있습니다.
 
 ### `--enable-tool <이름>`
 

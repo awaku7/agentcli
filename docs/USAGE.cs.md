@@ -68,6 +68,8 @@ Vestavěný režim pro nasazení s omezeními nebo citlivá na reprodukovatelnos
 
 - Zakáže úložiště relací.
 - Skryje nástroje pro správu nástrojů (`tool_catalog`, `tool_load`, `unload_tool`), pokud nejsou výslovně povoleny.
+- Považuje aktuální projekt za důvěryhodný, takže jeho dovednosti (`./.agents/skills`, `./skills`, ...) se najdou i bez `:skills trust`.
+- Když najde dovednosti, automaticky načte `skills_load` a `skills_read_file` (za nástroje z `--enable-tool`), takže je model může používat bez `tool_load`.
 
 ### `--enable-tool <název>`
 

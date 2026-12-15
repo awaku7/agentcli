@@ -45,6 +45,8 @@ Tryb wbudowany dla wdrożeń o ograniczonych zasobach lub wymagających powtarza
 
 - Wyłącza magazyn sesji.
 - Ukrywa narzędzia do zarządzania narzędziami (`tool_catalog`, `tool_load`, `unload_tool`), chyba że zostaną one wyraźnie włączone.
+- Traktuje bieżący projekt jako zaufany, więc jego umiejętności (`./.agents/skills`, `./skills`, ...) są znajdowane bez `:skills trust`.
+- Gdy znajdzie umiejętności, automatycznie wczytuje `skills_load` i `skills_read_file` (po narzędziach z `--enable-tool`), więc model może ich używać bez `tool_load`.
 
 ### `--enable-tool <nazwa>`
 

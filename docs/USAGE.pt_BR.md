@@ -45,6 +45,8 @@ Modo incorporado para implantações restritas ou sensíveis à reprodutibilidad
 
 - Desativa o armazenamento de sessão.
 - Oculta as ferramentas de gerenciamento de ferramentas (`tool_catalog`, `tool_load`, `unload_tool`), a menos que sejam explicitamente ativadas.
+- Trata o projeto atual como confiável, então as skills dele (`./.agents/skills`, `./skills`, ...) são encontradas sem `:skills trust`.
+- Quando encontra skills, carrega `skills_load` e `skills_read_file` automaticamente (depois das ferramentas de `--enable-tool`), para que o modelo possa usá-las sem `tool_load`.
 
 ### `--enable-tool <nome>`
 

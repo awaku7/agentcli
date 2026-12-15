@@ -161,6 +161,41 @@ def collect_catalog_entries(cwd: str | None = None) -> list[CatalogEntry]:
     return entries
 
 
+# Tools the catalog tells the model to use.
+SKILL_TOOLS = ("skills_load", "skills_read_file")
+
+
+def ensure_skill_tools() -> list[str]:
+    """Make the tools the catalog relies on available to the model.
+
+    ``skills_load`` and ``skills_read_file`` are normally loaded on demand,
+    which needs ``tool_load``; embedded mode hides that. So when a catalog
+    is sent, they are loaded (after the tools the user chose, keeping that
+    order) and pinned against auto-unload. Returns the names loaded now.
+    """
+    loaded_now: list[str] = []
+    try:
+        from .. import tools as _tools
+        from ..tools._tool_load_util import enable_single_tool, pin_tool
+    except Exception:
+        return loaded_now
+    registered = {
+        str((spec.get("function") or {}).get("name") or "")
+        for spec in list(getattr(_tools, "TOOL_SPECS", []) or [])
+        if isinstance(spec, dict)
+    }
+    for name in SKILL_TOOLS:
+        if name in registered:
+            continue
+        try:
+            if enable_single_tool(name, append=True):
+                pin_tool(name, reason="used by the Agent Skills catalog")
+                loaded_now.append(name)
+        except Exception as exc:
+            logger.warning("could not load %s for the skill catalog: %s", name, exc)
+    return loaded_now
+
+
 def format_catalog(entries: list[CatalogEntry]) -> str:
     """The catalog system message for ``entries`` (empty for no entries)."""
     if not entries:
@@ -255,6 +290,7 @@ def refresh_catalog_in_messages(messages: list[Any], cwd: str | None = None) -> 
     if index is None:
         if new_msg is None:
             return False
+        ensure_skill_tools()
         index = 0
         while index < len(messages) and (
             isinstance(messages[index], dict)
@@ -267,6 +303,7 @@ def refresh_catalog_in_messages(messages: list[Any], cwd: str | None = None) -> 
     messages[:] = [m for m in messages if not is_catalog_message(m)]
     if new_msg is None:
         return True
+    ensure_skill_tools()
     messages.insert(index, new_msg)
     return new_msg.get("content") != old.get("content")
 

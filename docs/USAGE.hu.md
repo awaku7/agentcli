@@ -45,6 +45,8 @@ Beágyazott mód korlátozott vagy reprodukálhatóságra érzékeny telepítés
 
 - Letiltja a munkamenet-tárolót.
 - Elrejti az eszközkezelő eszközöket (`tool_catalog`, `tool_load`, `unload_tool`), hacsak azokat kifejezetten nem engedélyezik.
+- A jelenlegi projektet megbízhatónak tekinti, így a készségei (`./.agents/skills`, `./skills`, ...) `:skills trust` nélkül is megtalálhatók.
+- Ha talál készségeket, automatikusan betölti a `skills_load` és a `skills_read_file` eszközt (a `--enable-tool` eszközei után), így a modell `tool_load` nélkül is használhatja őket.
 
 ### `--enable-tool <név>`
 

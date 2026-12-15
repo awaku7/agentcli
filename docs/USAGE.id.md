@@ -45,6 +45,8 @@ Mode tertanam untuk penerapan yang terkendala atau sensitif terhadap reproduktif
 
 - Menonaktifkan penyimpanan sesi.
 - Menyembunyikan alat manajemen alat (`tool_catalog`, `tool_load`, `unload_tool`) kecuali diaktifkan secara eksplisit.
+- Menganggap proyek saat ini tepercaya, sehingga skill-nya (`./.agents/skills`, `./skills`, ...) ditemukan tanpa `:skills trust`.
+- Jika skill ditemukan, memuat `skills_load` dan `skills_read_file` secara otomatis (setelah alat dari `--enable-tool`), sehingga model dapat memakai skill tanpa `tool_load`.
 
 ### `--enable-tool <nama>`
 
