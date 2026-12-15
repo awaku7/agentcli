@@ -179,6 +179,15 @@ def ensure_skill_tools() -> list[str]:
         from ..tools._tool_load_util import enable_single_tool, pin_tool
     except Exception:
         return loaded_now
+    try:
+        # Initialize the registry first, through the cached tool manifest.
+        # enable_single_tool() searches every tool module, and before the
+        # registry is initialized that search imports all of them (some
+        # tool imports install missing packages).
+        _tools._ensure_loaded()
+    except Exception as exc:
+        logger.warning("could not initialize tools for the skill catalog: %s", exc)
+        return loaded_now
     registered = {
         str((spec.get("function") or {}).get("name") or "")
         for spec in list(getattr(_tools, "TOOL_SPECS", []) or [])

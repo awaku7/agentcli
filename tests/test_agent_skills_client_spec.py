@@ -762,3 +762,23 @@ def test_catalog_loads_skill_tools_after_the_users_tools(monkeypatch) -> None:
     finally:
         monkeypatch.delenv("UAGENT_EMBEDDED", raising=False)
         _reset_tool_registry()
+
+
+@pytest.mark.loads_tools
+def test_skill_tools_load_after_registry_initialization(monkeypatch) -> None:
+    from uagent import tools as T
+    from uagent.runtime import skills_catalog
+    from uagent.tools import _tool_load_util as G
+
+    calls: list[str] = []
+    monkeypatch.setattr(T, "_ensure_loaded", lambda: calls.append("init"))
+    monkeypatch.setattr(T, "TOOL_SPECS", [{"function": {"name": "skills_load"}}])
+    monkeypatch.setattr(
+        G,
+        "enable_single_tool",
+        lambda name, append=False: calls.append(f"load:{name}:{append}") or True,
+    )
+    monkeypatch.setattr(G, "pin_tool", lambda name, reason="": True)
+
+    assert skills_catalog.ensure_skill_tools() == ["skills_read_file"]
+    assert calls == ["init", "load:skills_read_file:True"]
