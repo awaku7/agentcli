@@ -126,6 +126,8 @@ def test_responses_continuation_keeps_the_body_in_the_tool_result(
     monkeypatch, tmp_path: Path
 ) -> None:
     skill_dir = tmp_path / "pdf"
+    # The real skills_load registers the skill as active at runtime.
+    skill_history.register_active_skill(name="pdf", path=str(skill_dir))
     result = _payload(skill_dir, "Body " + "y" * 20_000)
     monkeypatch.setenv("UAGENT_TOOL_RESULT_MAX_CHARS", "100")
     messages: list[dict] = []
@@ -169,3 +171,21 @@ def test_skills_load_results_are_not_size_limited(monkeypatch) -> None:
     text = "z" * 500
     assert truncate_history_tool_result(text, tool_name="skills_load") == text
     assert len(truncate_history_tool_result(text)) == 100
+
+
+def test_finished_continuation_skill_can_be_loaded_again(
+    monkeypatch, tmp_path: Path
+) -> None:
+    skill_dir = tmp_path / "pdf"
+    skill_history.register_active_skill(name="pdf", path=str(skill_dir))
+    result = _payload(skill_dir)
+    messages: list[dict] = []
+    _run_skills_load(monkeypatch, messages, result, responses_api_continuation=True)
+
+    # finish_skill / :skills clear end the runtime activation but leave the
+    # marked tool message in the history.
+    skill_history.unpin_skill_tools(str(skill_dir))
+    assert not skill_history.is_skill_runtime_active(path=str(skill_dir))
+
+    _run_skills_load(monkeypatch, messages, result, responses_api_continuation=True)
+    assert "body_markdown" in json.loads(messages[-1]["content"])

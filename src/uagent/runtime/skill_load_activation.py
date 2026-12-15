@@ -84,12 +84,21 @@ def _already_active(messages: list[dict[str, Any]], path: str) -> bool:
     """Whether *path*'s instructions are still in the history.
 
     Either an active user-form skill message (``:skills`` or an earlier
-    model load) or a tool message marked with ``SKILL_LOAD_KEY``.
+    model load), or a tool message marked with ``SKILL_LOAD_KEY`` while the
+    skill is still active at runtime (``finish_skill`` and ``:skills clear``
+    end it but leave the tool message in place).
     """
     from ..util_message import _has_active_skill_path
 
     if _has_active_skill_path(messages, path):
         return True
+    try:
+        from ..tools.skill_history import is_skill_runtime_active
+
+        if not is_skill_runtime_active(path=path):
+            return False
+    except Exception:
+        return False
     for message in messages or []:
         if not isinstance(message, dict) or message.get("role") != "tool":
             continue
