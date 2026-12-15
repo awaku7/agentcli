@@ -6572,3 +6572,6 @@ msgstr "[skills] Nicht in der Liste vertrauenswürdiger Projekte: %(path)s"
 
 msgid ":skills trust|untrust  Trust (or stop trusting) the skills of the current project (./.agents/skills, ./skills, ...); untrusted projects' skills are not loaded. :skills trusted lists trusted projects."
 msgstr ":skills trust|untrust  Den Skills des aktuellen Projekts (./.agents/skills, ./skills, ...) vertrauen (oder nicht mehr vertrauen); Skills nicht vertrauenswürdiger Projekte werden nicht geladen. :skills trusted listet die vertrauenswürdigen Projekte auf."
+
+msgid "[Skill loaded by the model]\nYou loaded this skill because it matches the task. Follow it while it applies. If the task also needs another skill from the skill list, you may load that skill too.\n\n[Skill execution]\nRead the skill body carefully and follow the instructions.\nIf the skill contains tasks, continue until they are complete.\nUse tools as needed.\n"
+msgstr "[Vom Modell geladener Skill]\nDu hast diesen Skill geladen, weil er zur Aufgabe passt. Folge ihm, solange er zutrifft. Wenn die Aufgabe zusätzlich einen anderen Skill aus der Skill-Liste braucht, darfst du auch diesen laden.\n\n[Skill-Ausführung]\nLies den Inhalt des Skills sorgfältig und folge den Anweisungen.\nWenn der Skill Aufgaben enthält, mach weiter, bis sie erledigt sind.\nVerwende Tools nach Bedarf.\n"

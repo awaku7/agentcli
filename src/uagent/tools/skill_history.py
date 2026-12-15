@@ -622,18 +622,6 @@ def set_skill_message_content(path: str, content: str) -> None:
         record["message_content"] = str(content or "")
 
 
-def skill_message_content(path: str) -> str:
-    """The recorded activation text of the owner's active skill at *path*.
-
-    Empty when the skill is not active or its instructions were not put in
-    the conversation as an activation message.
-    """
-    record = _find_record_by_path(str(path or ""), _current_owner())
-    if record is None:
-        return ""
-    return str(record.get("message_content") or "")
-
-
 def active_skill_message_contents(owner: str | None = None) -> list[str]:
     """Texts of the owner's active user-form skill messages, oldest first.
 

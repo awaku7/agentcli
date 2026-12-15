@@ -6429,3 +6429,6 @@ msgstr "[skills] غير موجود في قائمة المشاريع الموثو
 
 msgid ":skills trust|untrust  Trust (or stop trusting) the skills of the current project (./.agents/skills, ./skills, ...); untrusted projects' skills are not loaded. :skills trusted lists trusted projects."
 msgstr ":skills trust|untrust  الوثوق بمهارات المشروع الحالي (./.agents/skills و./skills وغيرها) أو إلغاء الوثوق بها؛ لا يتم تحميل مهارات المشاريع غير الموثوقة. يعرض :skills trusted المشاريع الموثوقة."
+
+msgid "[Skill loaded by the model]\nYou loaded this skill because it matches the task. Follow it while it applies. If the task also needs another skill from the skill list, you may load that skill too.\n\n[Skill execution]\nRead the skill body carefully and follow the instructions.\nIf the skill contains tasks, continue until they are complete.\nUse tools as needed.\n"
+msgstr "[مهارة حمّلها النموذج]\nحمّلت هذه المهارة لأنها تناسب المهمة. اتبعها ما دامت تنطبق. إذا احتاجت المهمة أيضًا مهارة أخرى من قائمة المهارات، يمكنك تحميلها كذلك.\n\n[تنفيذ المهارة]\nاقرأ نص المهارة بعناية واتبع التعليمات.\nإذا كانت المهارة تتضمن مهامّ، فواصل حتى تكتمل.\nاستخدم الأدوات حسب الحاجة.\n"

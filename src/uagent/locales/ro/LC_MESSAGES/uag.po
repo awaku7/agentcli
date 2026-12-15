@@ -6554,3 +6554,6 @@ msgstr "[skills] Nu se află în lista proiectelor de încredere: %(path)s"
 
 msgid ":skills trust|untrust  Trust (or stop trusting) the skills of the current project (./.agents/skills, ./skills, ...); untrusted projects' skills are not loaded. :skills trusted lists trusted projects."
 msgstr ":skills trust|untrust  Marchează ca de încredere (sau nu mai marca) abilitățile proiectului curent (./.agents/skills, ./skills, ...); abilitățile proiectelor care nu sunt de încredere nu se încarcă. :skills trusted afișează proiectele de încredere."
+
+msgid "[Skill loaded by the model]\nYou loaded this skill because it matches the task. Follow it while it applies. If the task also needs another skill from the skill list, you may load that skill too.\n\n[Skill execution]\nRead the skill body carefully and follow the instructions.\nIf the skill contains tasks, continue until they are complete.\nUse tools as needed.\n"
+msgstr "[Abilitate încărcată de model]\nAi încărcat această abilitate pentru că se potrivește cu sarcina. Urmeaz-o cât timp se aplică. Dacă sarcina are nevoie și de o altă abilitate din lista de abilități, o poți încărca și pe aceea.\n\n[Executarea abilității]\nCitește cu atenție conținutul abilității și urmează instrucțiunile.\nDacă abilitatea conține sarcini, continuă până când sunt finalizate.\nFolosește instrumente după nevoie.\n"

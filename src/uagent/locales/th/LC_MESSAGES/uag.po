@@ -6441,3 +6441,6 @@ msgstr "[skills] ไม่อยู่ในรายการที่เชื
 
 msgid ":skills trust|untrust  Trust (or stop trusting) the skills of the current project (./.agents/skills, ./skills, ...); untrusted projects' skills are not loaded. :skills trusted lists trusted projects."
 msgstr ":skills trust|untrust  เชื่อถือ (หรือเลิกเชื่อถือ) สกิลของโปรเจกต์ปัจจุบัน (./.agents/skills, ./skills, ...) สกิลของโปรเจกต์ที่ไม่ได้รับความเชื่อถือจะไม่ถูกโหลด :skills trusted แสดงรายการโปรเจกต์ที่เชื่อถือ"
+
+msgid "[Skill loaded by the model]\nYou loaded this skill because it matches the task. Follow it while it applies. If the task also needs another skill from the skill list, you may load that skill too.\n\n[Skill execution]\nRead the skill body carefully and follow the instructions.\nIf the skill contains tasks, continue until they are complete.\nUse tools as needed.\n"
+msgstr "[สกิลที่โมเดลโหลด]\nคุณโหลดสกิลนี้เพราะตรงกับงาน ให้ทำตามสกิลนี้ตราบที่ยังใช้ได้ หากงานต้องใช้สกิลอื่นจากรายการสกิลด้วย ก็โหลดสกิลนั้นได้เช่นกัน\n\n[การทำงานของสกิล]\nอ่านเนื้อหาของสกิลอย่างละเอียดและทำตามคำแนะนำ\nหากสกิลมีงานที่ต้องทำ ให้ทำต่อจนเสร็จ\nใช้เครื่องมือตามความจำเป็น\n"

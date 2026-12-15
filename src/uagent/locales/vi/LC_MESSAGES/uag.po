@@ -6324,3 +6324,6 @@ msgstr "[skills] Không có trong danh sách tin cậy: %(path)s"
 
 msgid ":skills trust|untrust  Trust (or stop trusting) the skills of the current project (./.agents/skills, ./skills, ...); untrusted projects' skills are not loaded. :skills trusted lists trusted projects."
 msgstr ":skills trust|untrust  Tin cậy (hoặc ngừng tin cậy) các kỹ năng của dự án hiện tại (./.agents/skills, ./skills, ...); kỹ năng của các dự án không được tin cậy sẽ không được tải. :skills trusted liệt kê các dự án được tin cậy."
+
+msgid "[Skill loaded by the model]\nYou loaded this skill because it matches the task. Follow it while it applies. If the task also needs another skill from the skill list, you may load that skill too.\n\n[Skill execution]\nRead the skill body carefully and follow the instructions.\nIf the skill contains tasks, continue until they are complete.\nUse tools as needed.\n"
+msgstr "[Kỹ năng do mô hình tải]\nBạn đã tải kỹ năng này vì nó phù hợp với tác vụ. Hãy làm theo nó khi còn áp dụng. Nếu tác vụ còn cần một kỹ năng khác trong danh sách kỹ năng, bạn cũng có thể tải kỹ năng đó.\n\n[Thực thi kỹ năng]\nĐọc kỹ nội dung kỹ năng và làm theo hướng dẫn.\nNếu kỹ năng có các tác vụ, hãy tiếp tục cho đến khi hoàn thành.\nSử dụng công cụ khi cần.\n"

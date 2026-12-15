@@ -6591,3 +6591,6 @@ msgstr "[skills] Δεν υπάρχει στη λίστα αξιόπιστων: %
 
 msgid ":skills trust|untrust  Trust (or stop trusting) the skills of the current project (./.agents/skills, ./skills, ...); untrusted projects' skills are not loaded. :skills trusted lists trusted projects."
 msgstr ":skills trust|untrust  Εμπιστευτείτε (ή σταματήστε να εμπιστεύεστε) τις δεξιότητες του τρέχοντος έργου (./.agents/skills, ./skills, ...)· οι δεξιότητες μη αξιόπιστων έργων δεν φορτώνονται. Το :skills trusted εμφανίζει τα αξιόπιστα έργα."
+
+msgid "[Skill loaded by the model]\nYou loaded this skill because it matches the task. Follow it while it applies. If the task also needs another skill from the skill list, you may load that skill too.\n\n[Skill execution]\nRead the skill body carefully and follow the instructions.\nIf the skill contains tasks, continue until they are complete.\nUse tools as needed.\n"
+msgstr "[Δεξιότητα που φόρτωσε το μοντέλο]\nΦόρτωσες αυτή τη δεξιότητα επειδή ταιριάζει με την εργασία. Ακολούθησέ την όσο ισχύει. Αν η εργασία χρειάζεται και άλλη δεξιότητα από τη λίστα δεξιοτήτων, μπορείς να φορτώσεις κι εκείνη.\n\n[Εκτέλεση δεξιότητας]\nΔιάβασε προσεκτικά το κείμενο της δεξιότητας και ακολούθησε τις οδηγίες.\nΑν η δεξιότητα περιέχει εργασίες, συνέχισε μέχρι να ολοκληρωθούν.\nΧρησιμοποίησε εργαλεία όπως χρειάζεται.\n"

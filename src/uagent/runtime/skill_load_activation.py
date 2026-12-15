@@ -20,7 +20,9 @@ model-initiated load the same form:
   so.
 - A Responses API continuation cannot take a user message after tool
   outputs, so there the body stays in the tool result (which is exempt from
-  the tool-result size limit) and only the activation is recorded.
+  the tool-result size limit), marked with ``SKILL_LOAD_KEY``. The skill
+  counts as active only while that tool message is in the history, so once
+  history shrinking drops it, the model can load the skill again.
 """
 
 from __future__ import annotations
@@ -30,6 +32,10 @@ import os
 from typing import Any
 
 SKILLS_LOAD_TOOL = "skills_load"
+
+# Marks a tool message that carries a skill's instructions (Responses API
+# continuation). Keys starting with ``_uagent_`` never reach a provider.
+SKILL_LOAD_KEY = "_uagent_skill_load"
 
 
 def _loaded_payload(tool_result: str) -> dict[str, Any] | None:
@@ -65,18 +71,32 @@ def _finish_skill_available() -> bool:
         return False
 
 
+def _same_path(a: str, b: str) -> bool:
+    try:
+        return os.path.normcase(os.path.realpath(a)) == os.path.normcase(
+            os.path.realpath(b)
+        )
+    except (OSError, TypeError, ValueError):
+        return False
+
+
 def _already_active(messages: list[dict[str, Any]], path: str) -> bool:
-    """Whether *path* is active with its instructions already in context."""
+    """Whether *path*'s instructions are still in the history.
+
+    Either an active user-form skill message (``:skills`` or an earlier
+    model load) or a tool message marked with ``SKILL_LOAD_KEY``.
+    """
     from ..util_message import _has_active_skill_path
 
     if _has_active_skill_path(messages, path):
         return True
-    try:
-        from ..tools.skill_history import skill_message_content
-
-        return bool(skill_message_content(path))
-    except Exception:
-        return False
+    for message in messages or []:
+        if not isinstance(message, dict) or message.get("role") != "tool":
+            continue
+        marked = message.get(SKILL_LOAD_KEY)
+        if isinstance(marked, str) and marked and _same_path(marked, path):
+            return True
+    return False
 
 
 def activate_loaded_skill(
@@ -84,18 +104,20 @@ def activate_loaded_skill(
     messages: list[dict[str, Any]],
     *,
     inline: bool,
-) -> tuple[str, dict[str, Any] | None]:
+) -> tuple[str, dict[str, Any] | None, str]:
     """Rewrite a ``skills_load`` tool result as an activation.
 
-    Returns ``(tool_result, skill_message)``. *skill_message* is the
-    user-form message to append after the round's tool results, or None.
-    *inline* is False for a Responses API continuation, where no user
-    message may follow the tool outputs. A result that is not a successful
-    load is returned unchanged.
+    Returns ``(tool_result, skill_message, marked_path)``. *skill_message*
+    is the user-form message to append after the round's tool results, or
+    None. *marked_path* is set when the tool message itself carries the
+    instructions and must be marked with ``SKILL_LOAD_KEY`` (empty
+    otherwise). *inline* is False for a Responses API continuation, where
+    no user message may follow the tool outputs. A result that is not a
+    successful load is returned unchanged.
     """
     payload = _loaded_payload(tool_result)
     if payload is None:
-        return tool_result, None
+        return tool_result, None, ""
 
     path = os.path.abspath(payload["path"])
     frontmatter = payload.get("frontmatter")
@@ -110,7 +132,10 @@ def activate_loaded_skill(
             "This skill is already active; its instructions are earlier in "
             "the conversation. Keep following them."
         )
-        return json.dumps(summary, ensure_ascii=False, indent=2), None
+        return json.dumps(summary, ensure_ascii=False, indent=2), None, ""
+
+    if not inline:
+        return tool_result, None, path
 
     from ..util_message import build_skill_user_message
 
@@ -124,17 +149,18 @@ def activate_loaded_skill(
         "body_markdown": payload["body_markdown"],
     }
     message = build_skill_user_message(
-        skill=skill, doc=doc, include_finish_skill=_finish_skill_available()
+        skill=skill,
+        doc=doc,
+        include_finish_skill=_finish_skill_available(),
+        selected_by_user=False,
     )
     try:
+        # Lets the Claude/xAI compaction paths re-send it while active.
         from ..tools.skill_history import set_skill_message_content
 
         set_skill_message_content(path, message["content"])
     except Exception:
         pass
-
-    if not inline:
-        return tool_result, None
 
     summary["loaded"] = True
     for key in ("resources", "resources_truncated", "hooks_registered"):
@@ -146,4 +172,4 @@ def activate_loaded_skill(
         "The skill's instructions follow in the next message. Follow them; "
         "relative paths in them are relative to the skill's path."
     )
-    return json.dumps(summary, ensure_ascii=False, indent=2), message
+    return json.dumps(summary, ensure_ascii=False, indent=2), message, ""

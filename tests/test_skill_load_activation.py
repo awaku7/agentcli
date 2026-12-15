@@ -10,6 +10,7 @@ import pytest
 
 from uagent.llm_flow_helpers import _execute_tool_calls
 from uagent.runtime import skill_load_activation
+from uagent.runtime.skill_load_activation import SKILL_LOAD_KEY
 from uagent.runtime.history import (
     history_tool_result_max_chars,
     truncate_history_tool_result,
@@ -93,6 +94,9 @@ def test_model_load_becomes_a_skill_message(monkeypatch, tmp_path: Path) -> None
     assert "Step one." in skill_msg["content"]
     assert "Last step." in skill_msg["content"]
     assert skill_msg in logged
+    # The model chose the skill, so it is not told the user selected it.
+    assert "[Skill loaded by the model]" in skill_msg["content"]
+    assert "selected by the user" not in skill_msg["content"]
 
 
 def test_loading_an_active_skill_again_sends_nothing(
@@ -122,7 +126,6 @@ def test_responses_continuation_keeps_the_body_in_the_tool_result(
     monkeypatch, tmp_path: Path
 ) -> None:
     skill_dir = tmp_path / "pdf"
-    skill_history.register_active_skill(name="pdf", path=str(skill_dir))
     result = _payload(skill_dir, "Body " + "y" * 20_000)
     monkeypatch.setenv("UAGENT_TOOL_RESULT_MAX_CHARS", "100")
     messages: list[dict] = []
@@ -134,10 +137,16 @@ def test_responses_continuation_keeps_the_body_in_the_tool_result(
     assert [m["role"] for m in messages] == ["tool"]
     assert json.loads(messages[0]["content"])["body_markdown"].startswith("Body yyy")
     assert len(messages[0]["content"]) > 20_000
-    assert skill_history.skill_message_content(str(skill_dir))
+    assert messages[0][SKILL_LOAD_KEY] == str(skill_dir)
 
     _run_skills_load(monkeypatch, messages, result, responses_api_continuation=True)
     assert json.loads(messages[1]["content"])["already_active"] is True
+
+    # Once history shrinking drops the tool message carrying the body, the
+    # skill can be loaded again.
+    messages[:] = [{"role": "user", "content": "continue"}]
+    _run_skills_load(monkeypatch, messages, result, responses_api_continuation=True)
+    assert "body_markdown" in json.loads(messages[-1]["content"])
 
 
 def test_other_results_are_unchanged(tmp_path: Path) -> None:
@@ -145,6 +154,7 @@ def test_other_results_are_unchanged(tmp_path: Path) -> None:
     assert skill_load_activation.activate_loaded_skill(error, [], inline=True) == (
         error,
         None,
+        "",
     )
     assert (
         skill_load_activation.activate_loaded_skill("not json", [], inline=True)[1]

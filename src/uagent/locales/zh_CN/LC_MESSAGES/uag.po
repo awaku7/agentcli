@@ -6270,3 +6270,6 @@ msgstr "[skills] 不在受信任列表中：%(path)s"
 
 msgid ":skills trust|untrust  Trust (or stop trusting) the skills of the current project (./.agents/skills, ./skills, ...); untrusted projects' skills are not loaded. :skills trusted lists trusted projects."
 msgstr ":skills trust|untrust  信任（或取消信任）当前项目的技能（./.agents/skills、./skills 等）；不会加载未受信任项目的技能。:skills trusted 列出受信任的项目。"
+
+msgid "[Skill loaded by the model]\nYou loaded this skill because it matches the task. Follow it while it applies. If the task also needs another skill from the skill list, you may load that skill too.\n\n[Skill execution]\nRead the skill body carefully and follow the instructions.\nIf the skill contains tasks, continue until they are complete.\nUse tools as needed.\n"
+msgstr "[模型加载的技能]\n你加载了这个技能，因为它与任务相符。在适用期间请遵循它。如果任务还需要技能列表中的其他技能，也可以加载那个技能。\n\n[技能执行]\n请仔细阅读技能正文并遵循其中的指示。\n如果技能包含任务，请继续直到完成。\n根据需要使用工具。\n"

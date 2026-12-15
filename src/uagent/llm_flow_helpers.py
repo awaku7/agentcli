@@ -1225,19 +1225,22 @@ def _execute_tool_calls(
         # A skill the model loaded itself becomes an activation message,
         # like ``:skills``: never truncated, kept through compaction, and
         # not sent twice (see runtime.skill_load_activation).
+        skill_load_marker = ""
         if name == "skills_load":
             try:
                 from .runtime.skill_load_activation import activate_loaded_skill
 
-                tool_result, skill_activation_msg = activate_loaded_skill(
-                    tool_result,
-                    messages,
-                    inline=not responses_api_continuation,
+                tool_result, skill_activation_msg, skill_load_marker = (
+                    activate_loaded_skill(
+                        tool_result,
+                        messages,
+                        inline=not responses_api_continuation,
+                    )
                 )
                 if skill_activation_msg is not None:
                     pending_skill_msgs.append(skill_activation_msg)
             except Exception:
-                pass
+                skill_load_marker = ""
 
         tool_msg: dict[str, Any] = {
             "role": "tool",
@@ -1245,6 +1248,10 @@ def _execute_tool_calls(
             "name": name,
             "content": tool_result,
         }
+        if skill_load_marker:
+            from .runtime.skill_load_activation import SKILL_LOAD_KEY
+
+            tool_msg[SKILL_LOAD_KEY] = skill_load_marker
         for _metadata_key in (
             "computer_toolset_name",
             "computer_member_tool",

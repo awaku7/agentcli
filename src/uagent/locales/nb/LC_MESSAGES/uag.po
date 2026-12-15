@@ -6466,3 +6466,6 @@ msgstr "[skills] Ikke i listen over klarerte: %(path)s"
 
 msgid ":skills trust|untrust  Trust (or stop trusting) the skills of the current project (./.agents/skills, ./skills, ...); untrusted projects' skills are not loaded. :skills trusted lists trusted projects."
 msgstr ":skills trust|untrust  Klarer (eller slutt å klarere) ferdighetene i det gjeldende prosjektet (./.agents/skills, ./skills, ...); ferdigheter fra prosjekter som ikke er klarert, lastes ikke inn. :skills trusted viser de klarerte prosjektene."
+
+msgid "[Skill loaded by the model]\nYou loaded this skill because it matches the task. Follow it while it applies. If the task also needs another skill from the skill list, you may load that skill too.\n\n[Skill execution]\nRead the skill body carefully and follow the instructions.\nIf the skill contains tasks, continue until they are complete.\nUse tools as needed.\n"
+msgstr "[Ferdighet lastet inn av modellen]\nDu lastet inn denne ferdigheten fordi den passer til oppgaven. Følg den så lenge den gjelder. Hvis oppgaven også trenger en annen ferdighet fra ferdighetslisten, kan du laste inn den også.\n\n[Utføring av ferdigheten]\nLes innholdet i ferdigheten nøye og følg instruksjonene.\nHvis ferdigheten inneholder oppgaver, fortsett til de er fullført.\nBruk verktøy etter behov.\n"

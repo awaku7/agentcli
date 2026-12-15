@@ -6430,3 +6430,6 @@ msgstr "[skills] در فهرست موارد مورد اعتماد نیست: %(pa
 
 msgid ":skills trust|untrust  Trust (or stop trusting) the skills of the current project (./.agents/skills, ./skills, ...); untrusted projects' skills are not loaded. :skills trusted lists trusted projects."
 msgstr ":skills trust|untrust  به مهارت‌های پروژهٔ فعلی (./.agents/skills، ./skills، ...) اعتماد کنید (یا اعتماد را لغو کنید)؛ مهارت‌های پروژه‌های نامطمئن بارگیری نمی‌شوند. :skills trusted پروژه‌های مورد اعتماد را فهرست می‌کند."
+
+msgid "[Skill loaded by the model]\nYou loaded this skill because it matches the task. Follow it while it applies. If the task also needs another skill from the skill list, you may load that skill too.\n\n[Skill execution]\nRead the skill body carefully and follow the instructions.\nIf the skill contains tasks, continue until they are complete.\nUse tools as needed.\n"
+msgstr "[مهارتی که مدل بارگیری کرده]\nاین مهارت را بارگیری کردی چون با کار مطابقت دارد. تا وقتی که صدق می‌کند از آن پیروی کن. اگر کار به مهارت دیگری از فهرست مهارت‌ها هم نیاز دارد، می‌توانی آن را هم بارگیری کنی.\n\n[اجرای مهارت]\nمتن مهارت را با دقت بخوان و دستورالعمل‌ها را دنبال کن.\nاگر مهارت شامل کارهایی است، تا کامل شدنشان ادامه بده.\nدر صورت نیاز از ابزارها استفاده کن.\n"

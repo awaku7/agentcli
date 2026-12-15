@@ -6473,3 +6473,6 @@ msgstr "[skills] भरोसेमंद सूची में नहीं �
 
 msgid ":skills trust|untrust  Trust (or stop trusting) the skills of the current project (./.agents/skills, ./skills, ...); untrusted projects' skills are not loaded. :skills trusted lists trusted projects."
 msgstr ":skills trust|untrust  मौजूदा प्रोजेक्ट के स्किल (./.agents/skills, ./skills, ...) पर भरोसा करें (या भरोसा हटाएँ); गैर-भरोसेमंद प्रोजेक्ट के स्किल लोड नहीं होते। :skills trusted भरोसेमंद प्रोजेक्ट की सूची दिखाता है।"
+
+msgid "[Skill loaded by the model]\nYou loaded this skill because it matches the task. Follow it while it applies. If the task also needs another skill from the skill list, you may load that skill too.\n\n[Skill execution]\nRead the skill body carefully and follow the instructions.\nIf the skill contains tasks, continue until they are complete.\nUse tools as needed.\n"
+msgstr "[मॉडल द्वारा लोड किया गया स्किल]\nआपने यह स्किल इसलिए लोड किया क्योंकि यह काम से मेल खाता है। जब तक लागू हो, इसका पालन करें। अगर काम के लिए स्किल सूची का कोई और स्किल भी चाहिए, तो उसे भी लोड कर सकते हैं।\n\n[स्किल चलाना]\nस्किल का मुख्य भाग ध्यान से पढ़ें और निर्देशों का पालन करें।\nअगर स्किल में काम हैं, तो उनके पूरे होने तक जारी रखें।\nज़रूरत के अनुसार टूल्स का उपयोग करें।\n"

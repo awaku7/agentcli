@@ -6288,3 +6288,6 @@ msgstr "[skills] 신뢰 목록에 없음: %(path)s"
 
 msgid ":skills trust|untrust  Trust (or stop trusting) the skills of the current project (./.agents/skills, ./skills, ...); untrusted projects' skills are not loaded. :skills trusted lists trusted projects."
 msgstr ":skills trust|untrust  현재 프로젝트의 스킬(./.agents/skills, ./skills 등)을 신뢰하거나 신뢰를 해제합니다. 신뢰하지 않는 프로젝트의 스킬은 불러오지 않습니다. :skills trusted는 신뢰하는 프로젝트를 나열합니다."
+
+msgid "[Skill loaded by the model]\nYou loaded this skill because it matches the task. Follow it while it applies. If the task also needs another skill from the skill list, you may load that skill too.\n\n[Skill execution]\nRead the skill body carefully and follow the instructions.\nIf the skill contains tasks, continue until they are complete.\nUse tools as needed.\n"
+msgstr "[모델이 불러온 스킬]\n작업에 맞기 때문에 이 스킬을 불러왔습니다. 해당되는 동안 이 스킬을 따르세요. 작업에 스킬 목록의 다른 스킬도 필요하면 그 스킬도 불러와도 됩니다.\n\n[스킬 실행]\n스킬 본문을 주의 깊게 읽고 지침을 따르세요.\n스킬에 작업이 있으면 완료될 때까지 계속하세요.\n필요에 따라 도구를 사용하세요.\n"
