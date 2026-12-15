@@ -816,6 +816,20 @@ def _invalidate_system_instruction_state(core: Any, client: Any, depname: str) -
         pass
 
 
+def _skills_project_dir() -> str:
+    """The project directory ``:skills trust`` acts on.
+
+    A Web room binds itself while its command runs, and its ``base_dir``
+    can differ from the server's working directory; use the room's
+    directory then, otherwise the current working directory.
+    """
+    owner = _SESSION_SELECTION_CONTEXT.get()
+    base_dir = getattr(owner, "base_dir", None)
+    if isinstance(base_dir, str) and base_dir and os.path.isdir(base_dir):
+        return base_dir
+    return os.getcwd()
+
+
 def _handle_cmd_skills_trust(
     sub: str,
     messages_ref: list[dict[str, Any]],
@@ -838,27 +852,28 @@ def _handle_cmd_skills_trust(
         untrust_project,
     )
 
+    project_dir = _skills_project_dir()
     if sub == "trusted":
         projects = load_trusted_projects()
         if not projects:
             print(_("[skills] No trusted projects."))
         for p in projects:
             print(f"- {p}")
-        if is_project_trusted():
+        if is_project_trusted(project_dir):
             print(_("[skills] The current project is trusted."))
         else:
             print(_("[skills] The current project is not trusted."))
         return CommandResult()
 
     if sub == "trust":
-        path, changed = trust_project()
+        path, changed = trust_project(project_dir)
         msg = (
             _("[skills] Trusted project skills in %(path)s")
             if changed
             else _("[skills] Already trusted: %(path)s")
         )
     else:
-        path, changed = untrust_project()
+        path, changed = untrust_project(project_dir)
         msg = (
             _("[skills] No longer trusting project skills in %(path)s")
             if changed
@@ -870,7 +885,7 @@ def _handle_cmd_skills_trust(
         try:
             from .runtime.skills_catalog import refresh_catalog_in_messages
 
-            if refresh_catalog_in_messages(messages_ref):
+            if refresh_catalog_in_messages(messages_ref, project_dir):
                 # The catalog is a system message: resend it next round.
                 _invalidate_system_instruction_state(core, client, depname)
                 if core is not None:

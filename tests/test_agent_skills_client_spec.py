@@ -412,3 +412,40 @@ def test_trust_change_resets_responses_continuation(
     _write_skill(project / ".agents" / "skills", "p", "name: p\ndescription: d\n")
     util_cmd_session._handle_cmd_skills_trust("trust", messages, None, "d", core=core)
     assert cleared == [True] and persisted == [2]
+
+
+def test_trust_uses_the_bound_web_room_directory(
+    home: Path, project: Path, tmp_path: Path, monkeypatch
+) -> None:
+    from types import SimpleNamespace
+
+    from uagent import util_cmd_session
+    from uagent.runtime import skills_catalog
+    from uagent.tools.agent_skills_shared import is_project_trusted
+
+    monkeypatch.setenv("UAGENT_SKILLS_CATALOG", "1")
+    monkeypatch.setattr(
+        skills_catalog, "_notify_hidden_project_skills", lambda cwd: None
+    )
+    server_dir = tmp_path / "server"
+    server_dir.mkdir()
+    _write_skill(
+        server_dir / ".agents" / "skills", "srv", "name: srv\ndescription: d\n"
+    )
+    _write_skill(project / ".agents" / "skills", "room", "name: room\ndescription: d\n")
+    monkeypatch.chdir(server_dir)
+    room = SimpleNamespace(room_id="r1", base_dir=str(project))
+    messages = [{"role": "system", "content": "base"}]
+
+    with util_cmd_session.bind_session_selection_context(room):
+        util_cmd_session._handle_cmd_skills_trust("trust", messages)
+
+    assert is_project_trusted(str(project))
+    assert not is_project_trusted(str(server_dir))
+    catalog = next(m for m in messages if skills_catalog.is_catalog_message(m))
+    assert "<name>room</name>" in catalog["content"]
+    assert "<name>srv</name>" not in catalog["content"]
+
+    with util_cmd_session.bind_session_selection_context(room):
+        util_cmd_session._handle_cmd_skills_trust("untrust", messages)
+    assert not is_project_trusted(str(project))
