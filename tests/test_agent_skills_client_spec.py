@@ -538,3 +538,20 @@ def test_web_tool_toggle_refreshes_each_room(
     core_module.tools_enabled = True
     routes_api._refresh_room_skill_catalogs()
     assert skills_catalog.is_catalog_message(room.history[1])
+
+
+def test_catalog_is_omitted_in_sandbox_mode(
+    home: Path, project: Path, monkeypatch
+) -> None:
+    from uagent.runtime import skills_catalog
+    from uagent.runtime.execution_broker import SecurityProfile, execution_profile
+
+    monkeypatch.setenv("UAGENT_SKILLS_CATALOG", "1")
+    _write_skill(home / ".agents" / "skills", "a", "name: a\ndescription: d\n")
+    assert skills_catalog.build_catalog_message(str(project), tools_enabled=True)
+
+    with execution_profile(SecurityProfile.LOCAL_TRUSTED, sandbox_enabled=True):
+        assert (
+            skills_catalog.build_catalog_message(str(project), tools_enabled=True)
+            is None
+        )

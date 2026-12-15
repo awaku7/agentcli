@@ -57,15 +57,30 @@ def _runtime_tools_enabled() -> bool:
         return True
 
 
+def _sandboxed() -> bool:
+    """Whether this context runs in Sandbox mode (fails closed)."""
+    try:
+        from .execution_broker import current_sandbox_enabled
+
+        return bool(current_sandbox_enabled())
+    except Exception:
+        return True
+
+
 def catalog_enabled(tools_enabled: bool | None = None) -> bool:
     """Whether the startup catalog is sent (``UAGENT_SKILLS_CATALOG``, default on).
 
     Off as well when tools are disabled: without tools the model has no
     way to load a skill. ``tools_enabled`` defaults to the resolved
-    runtime setting (``core.tools_enabled``).
+    runtime setting (``core.tools_enabled``). Off in Sandbox mode too:
+    the skill roots are host directories, so listing them would expose
+    host paths to the sandboxed session, whose tool set has no
+    ``skills_load``.
     """
     value = (env_get("UAGENT_SKILLS_CATALOG", "") or "").strip().lower()
     if value in _OFF_VALUES:
+        return False
+    if _sandboxed():
         return False
     if tools_enabled is None:
         tools_enabled = _runtime_tools_enabled()
