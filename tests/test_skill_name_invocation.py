@@ -415,8 +415,9 @@ def test_cli_completion_offers_skills_and_trust(monkeypatch) -> None:
     assert "example:report" in completed(":skills ex")
     assert completed(":pdf") == [":pdf-tools"]
     assert ":example:report" in completed(":ex")
-    # A command owns :head, so no skill shortcut is offered for it.
-    assert completed(":head").count(":head") == 1
+    # A command owns :head, so no skill shortcut is offered for it (a
+    # partial name, since a complete ":head" switches to path completion).
+    assert completed(":hea").count(":head") == 1
 
 
 def test_invocable_skills_lists_runnable_names(monkeypatch, tmp_path: Path) -> None:
