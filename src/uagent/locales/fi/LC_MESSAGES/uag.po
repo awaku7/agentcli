@@ -6485,3 +6485,36 @@ msgstr "Hiekkalaatikko on käytössä verkossa, mutta MXC-taustajärjestelmä ei
 
 msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
 msgstr "Hiekkalaatikkotila (oletus: auto; ilman MXC:tä etätyökalut epäonnistuvat turvallisesti)."
+
+msgid "## Agent Skills"
+msgstr "## Agent Skills"
+
+msgid "The skills below give specialized instructions for particular tasks. When a task matches a skill's description, activate the skill before doing the task: call skills_load with skill_dir set to the directory that holds its SKILL.md (load the skills_load tool first if it is not available). Relative paths in a skill are relative to that directory; read bundled files with skills_read_file only when the instructions need them."
+msgstr "Alla olevat taidot antavat erikoistuneita ohjeita tiettyihin tehtäviin. Kun tehtävä vastaa taidon kuvausta, ota taito käyttöön ennen tehtävän tekemistä: kutsu skills_load ja aseta skill_dir hakemistoon, jossa sen SKILL.md on (lataa ensin skills_load-työkalu, jos se ei ole käytettävissä). Taidon suhteelliset polut ovat suhteessa kyseiseen hakemistoon; lue mukana tulevat tiedostot skills_read_file-työkalulla vain, kun ohjeet niitä tarvitsevat."
+
+msgid "[skills] Project skills in %(roots)s are not loaded because this project is not trusted. Run ':skills trust' to trust it."
+msgstr "[skills] Projektin taitoja hakemistossa %(roots)s ei ladata, koska tähän projektiin ei luoteta. Suorita ':skills trust' luottaaksesi siihen."
+
+msgid "[skills] No trusted projects."
+msgstr "[skills] Ei luotettuja projekteja."
+
+msgid "[skills] The current project is trusted."
+msgstr "[skills] Nykyiseen projektiin luotetaan."
+
+msgid "[skills] The current project is not trusted."
+msgstr "[skills] Nykyiseen projektiin ei luoteta."
+
+msgid "[skills] Trusted project skills in %(path)s"
+msgstr "[skills] Projektin taitoihin hakemistossa %(path)s luotetaan nyt"
+
+msgid "[skills] Already trusted: %(path)s"
+msgstr "[skills] Luotettu jo: %(path)s"
+
+msgid "[skills] No longer trusting project skills in %(path)s"
+msgstr "[skills] Projektin taitoihin hakemistossa %(path)s ei enää luoteta"
+
+msgid "[skills] Not in the trusted list: %(path)s"
+msgstr "[skills] Ei luotettujen luettelossa: %(path)s"
+
+msgid ":skills trust|untrust  Trust (or stop trusting) the skills of the current project (./.agents/skills, ./skills, ...); untrusted projects' skills are not loaded. :skills trusted lists trusted projects."
+msgstr ":skills trust|untrust  Luota (tai lakkaa luottamasta) nykyisen projektin taitoihin (./.agents/skills, ./skills, ...); epäluotettujen projektien taitoja ei ladata. :skills trusted luettelee luotetut projektit."

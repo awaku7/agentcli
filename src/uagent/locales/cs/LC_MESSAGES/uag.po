@@ -6478,3 +6478,36 @@ msgstr "Sandbox je pro Web zapnutý, ale backend MXC není připraven; spuštěn
 
 msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
 msgstr "Režim sandboxu (výchozí: auto; bez MXC vzdálené nástroje bezpečně selžou)."
+
+msgid "## Agent Skills"
+msgstr "## Agent Skills"
+
+msgid "The skills below give specialized instructions for particular tasks. When a task matches a skill's description, activate the skill before doing the task: call skills_load with skill_dir set to the directory that holds its SKILL.md (load the skills_load tool first if it is not available). Relative paths in a skill are relative to that directory; read bundled files with skills_read_file only when the instructions need them."
+msgstr "Níže uvedené dovednosti obsahují specializované pokyny pro konkrétní úlohy. Když úloha odpovídá popisu dovednosti, aktivujte dovednost dříve, než úlohu provedete: zavolejte skills_load se skill_dir nastaveným na adresář, který obsahuje její SKILL.md (pokud nástroj skills_load není k dispozici, nejprve ho načtěte). Relativní cesty v dovednosti jsou relativní k tomuto adresáři; přiložené soubory čtěte pomocí skills_read_file jen tehdy, když je pokyny potřebují."
+
+msgid "[skills] Project skills in %(roots)s are not loaded because this project is not trusted. Run ':skills trust' to trust it."
+msgstr "[skills] Dovednosti projektu v %(roots)s nejsou načteny, protože tento projekt není důvěryhodný. Spusťte ':skills trust', chcete-li mu důvěřovat."
+
+msgid "[skills] No trusted projects."
+msgstr "[skills] Žádné důvěryhodné projekty."
+
+msgid "[skills] The current project is trusted."
+msgstr "[skills] Aktuální projekt je důvěryhodný."
+
+msgid "[skills] The current project is not trusted."
+msgstr "[skills] Aktuální projekt není důvěryhodný."
+
+msgid "[skills] Trusted project skills in %(path)s"
+msgstr "[skills] Dovednosti projektu v %(path)s jsou nyní důvěryhodné"
+
+msgid "[skills] Already trusted: %(path)s"
+msgstr "[skills] Již důvěryhodné: %(path)s"
+
+msgid "[skills] No longer trusting project skills in %(path)s"
+msgstr "[skills] Dovednosti projektu v %(path)s již nejsou důvěryhodné"
+
+msgid "[skills] Not in the trusted list: %(path)s"
+msgstr "[skills] Není v seznamu důvěryhodných: %(path)s"
+
+msgid ":skills trust|untrust  Trust (or stop trusting) the skills of the current project (./.agents/skills, ./skills, ...); untrusted projects' skills are not loaded. :skills trusted lists trusted projects."
+msgstr ":skills trust|untrust  Důvěřovat dovednostem aktuálního projektu (./.agents/skills, ./skills, ...) nebo jim přestat důvěřovat; dovednosti nedůvěryhodných projektů se nenačítají. :skills trusted vypíše důvěryhodné projekty."

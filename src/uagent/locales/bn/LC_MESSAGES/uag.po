@@ -6441,3 +6441,36 @@ msgstr "ওয়েবের জন্য স্যান্ডবক্স চ
 
 msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
 msgstr "স্যান্ডবক্স মোড (ডিফল্ট: auto; MXC ছাড়া দূরবর্তী টুল নিরাপদে ব্যর্থ হয়)।"
+
+msgid "## Agent Skills"
+msgstr "## Agent Skills"
+
+msgid "The skills below give specialized instructions for particular tasks. When a task matches a skill's description, activate the skill before doing the task: call skills_load with skill_dir set to the directory that holds its SKILL.md (load the skills_load tool first if it is not available). Relative paths in a skill are relative to that directory; read bundled files with skills_read_file only when the instructions need them."
+msgstr "নিচের স্কিলগুলো নির্দিষ্ট কাজের জন্য বিশেষ নির্দেশনা দেয়। কোনো কাজ যখন কোনো স্কিলের বর্ণনার সঙ্গে মেলে, কাজটি করার আগে স্কিলটি সক্রিয় করুন: skill_dir-কে সেই ডিরেক্টরিতে সেট করে skills_load কল করুন যেখানে তার SKILL.md আছে (skills_load টুল উপলব্ধ না থাকলে আগে সেটি লোড করুন)। স্কিলের আপেক্ষিক পাথগুলো সেই ডিরেক্টরির সাপেক্ষে; নির্দেশনায় প্রয়োজন হলে তবেই skills_read_file দিয়ে সংযুক্ত ফাইল পড়ুন।"
+
+msgid "[skills] Project skills in %(roots)s are not loaded because this project is not trusted. Run ':skills trust' to trust it."
+msgstr "[skills] এই প্রকল্পটি বিশ্বস্ত নয়, তাই %(roots)s-এর প্রকল্প স্কিল লোড করা হয়নি। বিশ্বস্ত করতে ':skills trust' চালান।"
+
+msgid "[skills] No trusted projects."
+msgstr "[skills] কোনো বিশ্বস্ত প্রকল্প নেই।"
+
+msgid "[skills] The current project is trusted."
+msgstr "[skills] বর্তমান প্রকল্পটি বিশ্বস্ত।"
+
+msgid "[skills] The current project is not trusted."
+msgstr "[skills] বর্তমান প্রকল্পটি বিশ্বস্ত নয়।"
+
+msgid "[skills] Trusted project skills in %(path)s"
+msgstr "[skills] %(path)s-এর প্রকল্প স্কিল বিশ্বস্ত করা হয়েছে"
+
+msgid "[skills] Already trusted: %(path)s"
+msgstr "[skills] আগেই বিশ্বস্ত: %(path)s"
+
+msgid "[skills] No longer trusting project skills in %(path)s"
+msgstr "[skills] %(path)s-এর প্রকল্প স্কিল আর বিশ্বস্ত নয়"
+
+msgid "[skills] Not in the trusted list: %(path)s"
+msgstr "[skills] বিশ্বস্ত তালিকায় নেই: %(path)s"
+
+msgid ":skills trust|untrust  Trust (or stop trusting) the skills of the current project (./.agents/skills, ./skills, ...); untrusted projects' skills are not loaded. :skills trusted lists trusted projects."
+msgstr ":skills trust|untrust  বর্তমান প্রকল্পের স্কিল (./.agents/skills, ./skills, ...) বিশ্বস্ত করুন (বা বিশ্বস্ততা তুলে নিন); অবিশ্বস্ত প্রকল্পের স্কিল লোড হয় না। :skills trusted বিশ্বস্ত প্রকল্পের তালিকা দেখায়।"

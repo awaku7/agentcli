@@ -6235,3 +6235,36 @@ msgstr "已為 Web 啟用沙箱，但 MXC 後端尚未就緒；拒絕啟動。"
 
 msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
 msgstr "沙箱模式 (預設: auto；沒有 MXC 時遠端工具會以安全方式失敗)。"
+
+msgid "## Agent Skills"
+msgstr "## Agent Skills"
+
+msgid "The skills below give specialized instructions for particular tasks. When a task matches a skill's description, activate the skill before doing the task: call skills_load with skill_dir set to the directory that holds its SKILL.md (load the skills_load tool first if it is not available). Relative paths in a skill are relative to that directory; read bundled files with skills_read_file only when the instructions need them."
+msgstr "下列技能為特定工作提供專門的指示。當工作符合某個技能的說明時，請在進行工作之前先啟用該技能：呼叫 skills_load，並將 skill_dir 設為包含其 SKILL.md 的目錄（若無法使用 skills_load 工具，請先載入）。技能中的相對路徑皆相對於該目錄；只有在指示需要時，才用 skills_read_file 讀取附帶的檔案。"
+
+msgid "[skills] Project skills in %(roots)s are not loaded because this project is not trusted. Run ':skills trust' to trust it."
+msgstr "[skills] 此專案未受信任，因此未載入 %(roots)s 中的專案技能。執行 ':skills trust' 以信任此專案。"
+
+msgid "[skills] No trusted projects."
+msgstr "[skills] 沒有受信任的專案。"
+
+msgid "[skills] The current project is trusted."
+msgstr "[skills] 目前的專案已受信任。"
+
+msgid "[skills] The current project is not trusted."
+msgstr "[skills] 目前的專案未受信任。"
+
+msgid "[skills] Trusted project skills in %(path)s"
+msgstr "[skills] 已信任 %(path)s 中的專案技能"
+
+msgid "[skills] Already trusted: %(path)s"
+msgstr "[skills] 已受信任：%(path)s"
+
+msgid "[skills] No longer trusting project skills in %(path)s"
+msgstr "[skills] 已不再信任 %(path)s 中的專案技能"
+
+msgid "[skills] Not in the trusted list: %(path)s"
+msgstr "[skills] 不在受信任清單中：%(path)s"
+
+msgid ":skills trust|untrust  Trust (or stop trusting) the skills of the current project (./.agents/skills, ./skills, ...); untrusted projects' skills are not loaded. :skills trusted lists trusted projects."
+msgstr ":skills trust|untrust  信任（或取消信任）目前專案的技能（./.agents/skills、./skills 等）；不會載入未受信任專案的技能。:skills trusted 會列出受信任的專案。"

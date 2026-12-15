@@ -6291,3 +6291,36 @@ msgstr "Sandbox đã được bật cho Web, nhưng backend MXC chưa sẵn sàn
 
 msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
 msgstr "Chế độ sandbox (mặc định: auto; không có MXC thì công cụ từ xa thất bại an toàn)."
+
+msgid "## Agent Skills"
+msgstr "## Agent Skills"
+
+msgid "The skills below give specialized instructions for particular tasks. When a task matches a skill's description, activate the skill before doing the task: call skills_load with skill_dir set to the directory that holds its SKILL.md (load the skills_load tool first if it is not available). Relative paths in a skill are relative to that directory; read bundled files with skills_read_file only when the instructions need them."
+msgstr "Các kỹ năng dưới đây cung cấp hướng dẫn chuyên biệt cho những tác vụ cụ thể. Khi một tác vụ khớp với mô tả của một kỹ năng, hãy kích hoạt kỹ năng đó trước khi làm tác vụ: gọi skills_load với skill_dir là thư mục chứa SKILL.md của kỹ năng (hãy tải công cụ skills_load trước nếu nó chưa có sẵn). Đường dẫn tương đối trong một kỹ năng là tương đối với thư mục đó; chỉ đọc các tệp đi kèm bằng skills_read_file khi hướng dẫn cần đến chúng."
+
+msgid "[skills] Project skills in %(roots)s are not loaded because this project is not trusted. Run ':skills trust' to trust it."
+msgstr "[skills] Không tải các kỹ năng dự án trong %(roots)s vì dự án này chưa được tin cậy. Chạy ':skills trust' để tin cậy dự án."
+
+msgid "[skills] No trusted projects."
+msgstr "[skills] Không có dự án nào được tin cậy."
+
+msgid "[skills] The current project is trusted."
+msgstr "[skills] Dự án hiện tại được tin cậy."
+
+msgid "[skills] The current project is not trusted."
+msgstr "[skills] Dự án hiện tại chưa được tin cậy."
+
+msgid "[skills] Trusted project skills in %(path)s"
+msgstr "[skills] Đã tin cậy các kỹ năng dự án trong %(path)s"
+
+msgid "[skills] Already trusted: %(path)s"
+msgstr "[skills] Đã được tin cậy từ trước: %(path)s"
+
+msgid "[skills] No longer trusting project skills in %(path)s"
+msgstr "[skills] Không còn tin cậy các kỹ năng dự án trong %(path)s"
+
+msgid "[skills] Not in the trusted list: %(path)s"
+msgstr "[skills] Không có trong danh sách tin cậy: %(path)s"
+
+msgid ":skills trust|untrust  Trust (or stop trusting) the skills of the current project (./.agents/skills, ./skills, ...); untrusted projects' skills are not loaded. :skills trusted lists trusted projects."
+msgstr ":skills trust|untrust  Tin cậy (hoặc ngừng tin cậy) các kỹ năng của dự án hiện tại (./.agents/skills, ./skills, ...); kỹ năng của các dự án không được tin cậy sẽ không được tải. :skills trusted liệt kê các dự án được tin cậy."

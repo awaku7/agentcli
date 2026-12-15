@@ -6788,3 +6788,36 @@ msgstr "Web でサンドボックスが有効ですが、MXC バックエンド�
 
 msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
 msgstr "サンドボックスモード (既定: auto。MXC がないとリモートのツールは安全側で失敗します)。"
+
+msgid "## Agent Skills"
+msgstr "## Agent Skills"
+
+msgid "The skills below give specialized instructions for particular tasks. When a task matches a skill's description, activate the skill before doing the task: call skills_load with skill_dir set to the directory that holds its SKILL.md (load the skills_load tool first if it is not available). Relative paths in a skill are relative to that directory; read bundled files with skills_read_file only when the instructions need them."
+msgstr "以下のスキルは、特定の作業のための専門的な指示です。作業がスキルの説明に合うときは、作業を始める前にそのスキルを有効にしてください。skill_dir にスキルの SKILL.md があるディレクトリを指定して skills_load を呼び出します（skills_load ツールが使えないときは、先に読み込んでください）。スキル内の相対パスは、そのディレクトリからの相対パスです。同梱ファイルは、指示で必要になったときだけ skills_read_file で読んでください。"
+
+msgid "[skills] Project skills in %(roots)s are not loaded because this project is not trusted. Run ':skills trust' to trust it."
+msgstr "[skills] このプロジェクトは信頼されていないため、%(roots)s のプロジェクトスキルは読み込んでいません。信頼するには ':skills trust' を実行してください。"
+
+msgid "[skills] No trusted projects."
+msgstr "[skills] 信頼済みのプロジェクトはありません。"
+
+msgid "[skills] The current project is trusted."
+msgstr "[skills] 現在のプロジェクトは信頼済みです。"
+
+msgid "[skills] The current project is not trusted."
+msgstr "[skills] 現在のプロジェクトは信頼されていません。"
+
+msgid "[skills] Trusted project skills in %(path)s"
+msgstr "[skills] %(path)s のプロジェクトスキルを信頼しました"
+
+msgid "[skills] Already trusted: %(path)s"
+msgstr "[skills] すでに信頼済みです: %(path)s"
+
+msgid "[skills] No longer trusting project skills in %(path)s"
+msgstr "[skills] %(path)s のプロジェクトスキルの信頼を取り消しました"
+
+msgid "[skills] Not in the trusted list: %(path)s"
+msgstr "[skills] 信頼済みの一覧にありません: %(path)s"
+
+msgid ":skills trust|untrust  Trust (or stop trusting) the skills of the current project (./.agents/skills, ./skills, ...); untrusted projects' skills are not loaded. :skills trusted lists trusted projects."
+msgstr ":skills trust|untrust  現在のプロジェクトのスキル（./.agents/skills、./skills など）を信頼します（または信頼を取り消します）。信頼していないプロジェクトのスキルは読み込みません。:skills trusted は信頼済みのプロジェクトを一覧表示します。"

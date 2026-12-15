@@ -5365,3 +5365,36 @@ msgstr "[Error] :cd failed: %(err)s"
 msgid "[Command Error] %(err)s"
 msgstr "[Command Error] %(err)s"
 
+
+msgid "## Agent Skills"
+msgstr "## Agent Skills"
+
+msgid "The skills below give specialized instructions for particular tasks. When a task matches a skill's description, activate the skill before doing the task: call skills_load with skill_dir set to the directory that holds its SKILL.md (load the skills_load tool first if it is not available). Relative paths in a skill are relative to that directory; read bundled files with skills_read_file only when the instructions need them."
+msgstr "The skills below give specialized instructions for particular tasks. When a task matches a skill's description, activate the skill before doing the task: call skills_load with skill_dir set to the directory that holds its SKILL.md (load the skills_load tool first if it is not available). Relative paths in a skill are relative to that directory; read bundled files with skills_read_file only when the instructions need them."
+
+msgid "[skills] Project skills in %(roots)s are not loaded because this project is not trusted. Run ':skills trust' to trust it."
+msgstr "[skills] Project skills in %(roots)s are not loaded because this project is not trusted. Run ':skills trust' to trust it."
+
+msgid "[skills] No trusted projects."
+msgstr "[skills] No trusted projects."
+
+msgid "[skills] The current project is trusted."
+msgstr "[skills] The current project is trusted."
+
+msgid "[skills] The current project is not trusted."
+msgstr "[skills] The current project is not trusted."
+
+msgid "[skills] Trusted project skills in %(path)s"
+msgstr "[skills] Trusted project skills in %(path)s"
+
+msgid "[skills] Already trusted: %(path)s"
+msgstr "[skills] Already trusted: %(path)s"
+
+msgid "[skills] No longer trusting project skills in %(path)s"
+msgstr "[skills] No longer trusting project skills in %(path)s"
+
+msgid "[skills] Not in the trusted list: %(path)s"
+msgstr "[skills] Not in the trusted list: %(path)s"
+
+msgid ":skills trust|untrust  Trust (or stop trusting) the skills of the current project (./.agents/skills, ./skills, ...); untrusted projects' skills are not loaded. :skills trusted lists trusted projects."
+msgstr ":skills trust|untrust  Trust (or stop trusting) the skills of the current project (./.agents/skills, ./skills, ...); untrusted projects' skills are not loaded. :skills trusted lists trusted projects."

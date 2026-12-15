@@ -807,10 +807,10 @@ def _handle_cmd_skills_trust(
             print(_("[skills] No trusted projects."))
         for p in projects:
             print(f"- {p}")
-        print(
-            _("[skills] Current project trusted: %(state)s")
-            % {"state": "yes" if is_project_trusted() else "no"}
-        )
+        if is_project_trusted():
+            print(_("[skills] The current project is trusted."))
+        else:
+            print(_("[skills] The current project is not trusted."))
         return CommandResult()
 
     if sub == "trust":

@@ -6483,3 +6483,36 @@ msgstr "Web için sanal alan etkin ancak MXC arka ucu hazır değil; başlatma r
 
 msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
 msgstr "Sanal alan modu (varsayılan: auto; MXC olmadan uzak araçlar güvenli biçimde başarısız olur)."
+
+msgid "## Agent Skills"
+msgstr "## Agent Skills"
+
+msgid "The skills below give specialized instructions for particular tasks. When a task matches a skill's description, activate the skill before doing the task: call skills_load with skill_dir set to the directory that holds its SKILL.md (load the skills_load tool first if it is not available). Relative paths in a skill are relative to that directory; read bundled files with skills_read_file only when the instructions need them."
+msgstr "Aşağıdaki beceriler belirli görevler için özel talimatlar sunar. Bir görev bir becerinin açıklamasıyla eşleştiğinde, görevi yapmadan önce beceriyi etkinleştirin: skill_dir değerini becerinin SKILL.md dosyasını içeren dizin olarak ayarlayıp skills_load çağırın (skills_load aracı kullanılamıyorsa önce onu yükleyin). Bir becerideki göreli yollar o dizine görelidir; birlikte gelen dosyaları yalnızca talimatlar gerektirdiğinde skills_read_file ile okuyun."
+
+msgid "[skills] Project skills in %(roots)s are not loaded because this project is not trusted. Run ':skills trust' to trust it."
+msgstr "[skills] Bu proje güvenilir olmadığı için %(roots)s içindeki proje becerileri yüklenmedi. Projeye güvenmek için ':skills trust' komutunu çalıştırın."
+
+msgid "[skills] No trusted projects."
+msgstr "[skills] Güvenilen proje yok."
+
+msgid "[skills] The current project is trusted."
+msgstr "[skills] Geçerli proje güvenilir."
+
+msgid "[skills] The current project is not trusted."
+msgstr "[skills] Geçerli proje güvenilir değil."
+
+msgid "[skills] Trusted project skills in %(path)s"
+msgstr "[skills] %(path)s içindeki proje becerilerine artık güveniliyor"
+
+msgid "[skills] Already trusted: %(path)s"
+msgstr "[skills] Zaten güvenilir: %(path)s"
+
+msgid "[skills] No longer trusting project skills in %(path)s"
+msgstr "[skills] %(path)s içindeki proje becerilerine artık güvenilmiyor"
+
+msgid "[skills] Not in the trusted list: %(path)s"
+msgstr "[skills] Güvenilenler listesinde yok: %(path)s"
+
+msgid ":skills trust|untrust  Trust (or stop trusting) the skills of the current project (./.agents/skills, ./skills, ...); untrusted projects' skills are not loaded. :skills trusted lists trusted projects."
+msgstr ":skills trust|untrust  Geçerli projenin becerilerine (./.agents/skills, ./skills, ...) güvenin (veya güvenmeyi bırakın); güvenilmeyen projelerin becerileri yüklenmez. :skills trusted güvenilen projeleri listeler."

@@ -6443,3 +6443,36 @@ msgstr "Sandlådan är aktiverad för webben, men MXC-backenden är inte redo; s
 
 msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
 msgstr "Sandlådeläge (standard: auto; fjärrverktyg misslyckas säkert utan MXC)."
+
+msgid "## Agent Skills"
+msgstr "## Agent Skills"
+
+msgid "The skills below give specialized instructions for particular tasks. When a task matches a skill's description, activate the skill before doing the task: call skills_load with skill_dir set to the directory that holds its SKILL.md (load the skills_load tool first if it is not available). Relative paths in a skill are relative to that directory; read bundled files with skills_read_file only when the instructions need them."
+msgstr "Färdigheterna nedan ger specialiserade instruktioner för vissa uppgifter. När en uppgift matchar en färdighets beskrivning ska du aktivera färdigheten innan du utför uppgiften: anropa skills_load med skill_dir satt till katalogen som innehåller dess SKILL.md (läs först in verktyget skills_load om det inte är tillgängligt). Relativa sökvägar i en färdighet är relativa till den katalogen; läs medföljande filer med skills_read_file endast när instruktionerna behöver dem."
+
+msgid "[skills] Project skills in %(roots)s are not loaded because this project is not trusted. Run ':skills trust' to trust it."
+msgstr "[skills] Projektfärdigheter i %(roots)s läses inte in eftersom det här projektet inte är betrott. Kör ':skills trust' för att lita på det."
+
+msgid "[skills] No trusted projects."
+msgstr "[skills] Inga betrodda projekt."
+
+msgid "[skills] The current project is trusted."
+msgstr "[skills] Det aktuella projektet är betrott."
+
+msgid "[skills] The current project is not trusted."
+msgstr "[skills] Det aktuella projektet är inte betrott."
+
+msgid "[skills] Trusted project skills in %(path)s"
+msgstr "[skills] Projektfärdigheterna i %(path)s är nu betrodda"
+
+msgid "[skills] Already trusted: %(path)s"
+msgstr "[skills] Redan betrott: %(path)s"
+
+msgid "[skills] No longer trusting project skills in %(path)s"
+msgstr "[skills] Projektfärdigheterna i %(path)s är inte längre betrodda"
+
+msgid "[skills] Not in the trusted list: %(path)s"
+msgstr "[skills] Finns inte i listan över betrodda: %(path)s"
+
+msgid ":skills trust|untrust  Trust (or stop trusting) the skills of the current project (./.agents/skills, ./skills, ...); untrusted projects' skills are not loaded. :skills trusted lists trusted projects."
+msgstr ":skills trust|untrust  Lita på (eller sluta lita på) det aktuella projektets färdigheter (./.agents/skills, ./skills, ...); färdigheter från projekt som inte är betrodda läses inte in. :skills trusted listar de betrodda projekten."

@@ -6312,3 +6312,36 @@ msgstr "Sandbox diaktifkan untuk Web, tetapi backend MXC belum siap; menolak unt
 
 msgid "Sandbox mode (default: auto; remote tools fail closed without MXC)."
 msgstr "Mode sandbox (bawaan: auto; tanpa MXC, alat jarak jauh gagal dengan aman)."
+
+msgid "## Agent Skills"
+msgstr "## Agent Skills"
+
+msgid "The skills below give specialized instructions for particular tasks. When a task matches a skill's description, activate the skill before doing the task: call skills_load with skill_dir set to the directory that holds its SKILL.md (load the skills_load tool first if it is not available). Relative paths in a skill are relative to that directory; read bundled files with skills_read_file only when the instructions need them."
+msgstr "Skill di bawah ini memberikan instruksi khusus untuk tugas tertentu. Jika suatu tugas cocok dengan deskripsi sebuah skill, aktifkan skill itu sebelum mengerjakan tugasnya: panggil skills_load dengan skill_dir diatur ke direktori yang berisi SKILL.md-nya (muat alat skills_load terlebih dahulu jika belum tersedia). Path relatif dalam skill relatif terhadap direktori tersebut; baca file yang disertakan dengan skills_read_file hanya jika instruksinya memerlukannya."
+
+msgid "[skills] Project skills in %(roots)s are not loaded because this project is not trusted. Run ':skills trust' to trust it."
+msgstr "[skills] Skill proyek di %(roots)s tidak dimuat karena proyek ini tidak dipercaya. Jalankan ':skills trust' untuk memercayainya."
+
+msgid "[skills] No trusted projects."
+msgstr "[skills] Tidak ada proyek tepercaya."
+
+msgid "[skills] The current project is trusted."
+msgstr "[skills] Proyek saat ini tepercaya."
+
+msgid "[skills] The current project is not trusted."
+msgstr "[skills] Proyek saat ini tidak tepercaya."
+
+msgid "[skills] Trusted project skills in %(path)s"
+msgstr "[skills] Skill proyek di %(path)s kini dipercaya"
+
+msgid "[skills] Already trusted: %(path)s"
+msgstr "[skills] Sudah tepercaya: %(path)s"
+
+msgid "[skills] No longer trusting project skills in %(path)s"
+msgstr "[skills] Skill proyek di %(path)s tidak lagi dipercaya"
+
+msgid "[skills] Not in the trusted list: %(path)s"
+msgstr "[skills] Tidak ada dalam daftar tepercaya: %(path)s"
+
+msgid ":skills trust|untrust  Trust (or stop trusting) the skills of the current project (./.agents/skills, ./skills, ...); untrusted projects' skills are not loaded. :skills trusted lists trusted projects."
+msgstr ":skills trust|untrust  Percayai (atau berhenti memercayai) skill proyek saat ini (./.agents/skills, ./skills, ...); skill dari proyek yang tidak tepercaya tidak dimuat. :skills trusted menampilkan daftar proyek tepercaya."
