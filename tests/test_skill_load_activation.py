@@ -139,7 +139,7 @@ def test_responses_continuation_keeps_the_body_in_the_tool_result(
     assert [m["role"] for m in messages] == ["tool"]
     assert json.loads(messages[0]["content"])["body_markdown"].startswith("Body yyy")
     assert len(messages[0]["content"]) > 20_000
-    assert messages[0][SKILL_LOAD_KEY] == str(skill_dir)
+    assert messages[0][SKILL_LOAD_KEY]["path"] == str(skill_dir)
 
     _run_skills_load(monkeypatch, messages, result, responses_api_continuation=True)
     assert json.loads(messages[1]["content"])["already_active"] is True
@@ -156,7 +156,7 @@ def test_other_results_are_unchanged(tmp_path: Path) -> None:
     assert skill_load_activation.activate_loaded_skill(error, [], inline=True) == (
         error,
         None,
-        "",
+        None,
     )
     assert (
         skill_load_activation.activate_loaded_skill("not json", [], inline=True)[1]
@@ -189,3 +189,56 @@ def test_finished_continuation_skill_can_be_loaded_again(
 
     _run_skills_load(monkeypatch, messages, result, responses_api_continuation=True)
     assert "body_markdown" in json.loads(messages[-1]["content"])
+
+
+def test_changed_skill_is_delivered_again(monkeypatch, tmp_path: Path) -> None:
+    skill_dir = tmp_path / "pdf"
+    messages: list[dict] = []
+    _run_skills_load(monkeypatch, messages, _payload(skill_dir, "Old steps.\n"))
+    _run_skills_load(monkeypatch, messages, _payload(skill_dir, "New steps.\n"))
+
+    assert [m["role"] for m in messages] == ["tool", "user", "tool", "user"]
+    assert json.loads(messages[2]["content"])["superseded"] is True
+    # The earlier activation ended; the new one carries the new body.
+    assert not is_active_skill_user_message(messages[1])
+    assert is_active_skill_user_message(messages[3])
+    assert "New steps." in messages[3]["content"]
+
+
+def test_changed_skill_supersedes_a_skills_command_activation(
+    monkeypatch, tmp_path: Path
+) -> None:
+    from uagent.util_message import build_skill_user_message
+
+    skill_dir = tmp_path / "pdf"
+    skill = {"name": "pdf", "path": str(skill_dir)}
+    selected = build_skill_user_message(
+        skill=skill,
+        doc={"frontmatter": {"name": "pdf"}, "body_markdown": "Same steps.\n"},
+    )
+    messages: list[dict] = [selected]
+
+    # Unchanged: the :skills activation stands.
+    _run_skills_load(monkeypatch, messages, _payload(skill_dir, "Same steps.\n"))
+    assert json.loads(messages[-1]["content"])["already_active"] is True
+
+    _run_skills_load(monkeypatch, messages, _payload(skill_dir, "Edited steps.\n"))
+    assert not is_active_skill_user_message(selected)
+    assert "Edited steps." in messages[-1]["content"]
+
+
+def test_changed_continuation_skill_is_delivered_again(
+    monkeypatch, tmp_path: Path
+) -> None:
+    skill_dir = tmp_path / "pdf"
+    skill_history.register_active_skill(name="pdf", path=str(skill_dir))
+    messages: list[dict] = []
+    for body in ("Old steps.\n", "New steps.\n"):
+        _run_skills_load(
+            monkeypatch,
+            messages,
+            _payload(skill_dir, body),
+            responses_api_continuation=True,
+        )
+
+    assert json.loads(messages[1]["content"])["body_markdown"] == "New steps.\n"
