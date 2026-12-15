@@ -130,6 +130,48 @@ UAGENT_SHOW_TOOL_RESULTS=2
 
 モード`1`の結果行は、ツール名、status、call ID、最大400文字のマスク済みsummary、利用可能な場合の`artifact_ref`を含む。
 
+## Agent Skills
+
+uag は、次の場所からスキル（`SKILL.md` のあるディレクトリ）を探します。上ほど
+優先度が高く、同じ名前のスキルがあるときは先に見つかったものを使います。
+
+1. `UAGENT_SKILLS_DIRS`: 追加のスキルディレクトリ。OS のパス区切り（Linux/macOS は
+   `:`、Windows は `;`）で区切ります。
+2. 現在のプロジェクト（信頼したときだけ。下記参照）: `./.agents/skills`、
+   `./.uag/skills`、`./skills`、`./.claude/skills`、`./.cursor/skills`、
+   `./.github/skills`、`./.uag/plugins/` と `./.claude/plugins/` の下にある
+   プラグインの `skills` ディレクトリ。
+3. ホームディレクトリ: `~/.agents/skills`、`~/.uag/skills`、`~/skills`、
+   `~/.claude/skills`、`~/.uag/plugins/` と `~/.claude/plugins/` の下にある
+   プラグインの `skills` ディレクトリ。
+
+`.agents/skills` は、Agent Skills の標準に対応したクライアントで共通の場所です。
+
+**プロジェクトの信頼.** リポジトリが知らないうちに指示を追加できないよう、
+プロジェクトのスキルは、そのプロジェクトを信頼してから読み込みます。
+
+~~~text
+:skills trust      # 現在のプロジェクト（とその下のディレクトリ）を信頼する
+:skills untrust    # 信頼を取り消す
+:skills trusted    # 信頼済みのプロジェクトを一覧表示する
+~~~
+
+信頼済みのプロジェクトは、状態ディレクトリ（`~/.uag`、または `UAGENT_STATE_DIR`）の
+`trusted_skill_projects.json` に記録します。ホームディレクトリは常に信頼済みです。
+信頼していないプロジェクトにスキルがあるときは、一度だけ通知します。Web のルームでは、
+これらのコマンドはルームの作業ディレクトリを対象にします。
+
+**セッション開始時のスキル一覧.** セッションの開始時に、各スキルの名前・説明・場所を
+モデルに伝えます。モデルは、合うスキルを自分で読み込めます（`skills_load`）。
+読み込むのはそのときスキルの本文だけで、同梱ファイルは必要になったときに読みます。
+
+- `UAGENT_SKILLS_CATALOG`: `0` にすると一覧を送りません（既定: 有効）。ツールが無効の
+  とき（`--no-use-tool`、`UAGENT_USE_TOOL=0`、`:tools off`）と、サンドボックスモードでも
+  送りません。
+- `UAGENT_SKILL_INJECTION`: `:skills` で選んだスキルの追加方法。既定の `user` はその
+  ターンのユーザーメッセージとして、`system` は system メッセージとして（以前の動き）
+  追加します。
+
 ## セットアップウィザード
 
 最も簡単に設定を行うには、以下のコマンドを実行して対話型セットアップウィザードを起動してください：

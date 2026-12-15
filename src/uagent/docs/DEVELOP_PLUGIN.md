@@ -70,6 +70,7 @@ uagent は Claude Code 互換のプラグインシステムを実装していま
 ## スキル（Skills）
 
 - `<plugin>/skills/<name>/SKILL.md` → `:skills list` で自動検出
+- プロジェクトに置いたプラグイン（`./.uag/plugins/`、`./.claude/plugins/`）のスキルは、そのプロジェクトを `:skills trust` で信頼したときだけ検出します。ホームディレクトリのプラグイン（`~/.uag/plugins/`、`~/.claude/plugins/`）は常に対象です（[ENVIRONMENT.ja.md の Agent Skills](../../../docs/ENVIRONMENT.ja.md#agent-skills)）
 - `skills/` がない場合、ルート直下の `SKILL.md` を単一スキルとしてロード
 - スキル名: `<plugin-name>:<skill-name>`（Claude Code 互換の名前空間）
 
