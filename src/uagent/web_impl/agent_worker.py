@@ -940,7 +940,20 @@ def run_agent_worker(
 
             if clean_attachments:
                 user_msg["attachments"] = clean_attachments
-            core.log_message(user_msg)
+            # The turn identity is only bound for the LLM rounds
+            # below, but message logging has identity-scoped side
+            # effects (a marker save queues its notice under the
+            # current turn's scope). Bind the turn around the initial
+            # log too, so the notice is queued under the same scope
+            # the assistant-log drain will use.
+            if turn_context is not None:
+                _log_scope = bind_turn_context(
+                    turn_context, identity_context=identity_context
+                )
+            else:
+                _log_scope = nullcontext()
+            with _log_scope:
+                core.log_message(user_msg)
 
             # History/instructions may already be initialized on websocket connect.
             _ensure_room_history_initialized(room)
