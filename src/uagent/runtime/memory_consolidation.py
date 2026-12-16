@@ -556,6 +556,12 @@ def on_turn_completed(messages: list[dict[str, Any]], core: Any) -> None:
     close it. The idle-gap clock still restarts: the stopped turn
     did end here.
 
+    A turn that ended on a provider error is skipped the same way:
+    the extraction pass would call the same provider right after it
+    failed, and the span is left uncovered for the next boundary.
+    Turns stopped by the loop guard or the tool-round limit still
+    count: their work happened and may hold durable facts.
+
     With consolidation disabled the wiring does nothing at all —
     not even the clock write: opting out must not create or update
     the consolidation state file.
@@ -564,7 +570,7 @@ def on_turn_completed(messages: list[dict[str, Any]], core: Any) -> None:
         return
     try:
         reason = str(getattr(core, "_last_round_reason", "") or "")
-        if reason not in ("interrupted", "cancelled"):
+        if reason not in ("interrupted", "cancelled", "error"):
             run_boundary_consolidation(messages, core)
     except Exception:
         pass
