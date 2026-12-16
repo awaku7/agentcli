@@ -382,6 +382,38 @@ def test_shadow_retrieval_discriminative_fallback_ignores_excluded_aliases() -> 
     assert any(item.reason == "owner_mismatch" for item in result.diagnostics)
 
 
+def test_shadow_retrieval_skips_ngram_collection_for_english_query(
+    monkeypatch,
+) -> None:
+    import uagent.runtime.memory_retrieval as memory_retrieval
+
+    calls: list[str] = []
+    original = memory_retrieval._char_ngrams
+
+    def counting(value: str, size: int = 2) -> set[str]:
+        calls.append(value)
+        return original(value, size)
+
+    monkeypatch.setattr(memory_retrieval, "_char_ngrams", counting)
+
+    result = shadow_retrieve_memories(
+        [
+            {"note": "V2 demo Python passphrase is COBALT-731"},
+            {"note": "V2 demo cooking passphrase is MISO-204"},
+            {"note": "V2 demo travel passphrase is RAIL-918"},
+        ],
+        query="V2 demo cooking passphrase?",
+        scope="personal",
+    )
+
+    # The discriminative n-gram fallback never runs for word-based
+    # queries, so no per-record bigram sets may be built at all.
+    assert calls == []
+    assert [candidate.content for candidate in result.candidates] == [
+        "V2 demo cooking passphrase is MISO-204"
+    ]
+
+
 def test_shadow_retrieval_uses_discriminative_fallback_for_chinese() -> None:
     result = shadow_retrieve_memories(
         [

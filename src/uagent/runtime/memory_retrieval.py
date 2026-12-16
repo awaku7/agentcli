@@ -364,6 +364,11 @@ def shadow_retrieve_memories(
     # below.  The discriminative fallback uses this union so duplicate
     # copies contribute their aliases, while an excluded copy (e.g. an
     # owner mismatch) cannot influence which eligible notes survive.
+    # The fallback only runs for script-ngram queries, so skip the
+    # per-record bigram work entirely for other queries: building these
+    # sets for every eligible note and alias would otherwise dominate
+    # latency and peak memory on large stores for no benefit.
+    query_uses_script_ngram = _uses_script_ngram(query)
     eligible_ngrams_by_note: dict[str, set[str]] = {}
 
     for index, record in enumerate(records):
@@ -468,9 +473,10 @@ def shadow_retrieve_memories(
         match_texts = [note, *_record_aliases(record)]
         # This record passed every eligibility check above, so its
         # evidence may join the note's discriminative-fallback union.
-        eligible_union = eligible_ngrams_by_note.setdefault(note.casefold(), set())
-        for text in match_texts:
-            eligible_union |= _char_ngrams(text)
+        if query_uses_script_ngram:
+            eligible_union = eligible_ngrams_by_note.setdefault(note.casefold(), set())
+            for text in match_texts:
+                eligible_union |= _char_ngrams(text)
         if not any(
             _may_match_query_prefilter(text, query_prefilter) for text in match_texts
         ):
@@ -651,7 +657,7 @@ def shadow_retrieve_memories(
             diagnostics, weaker_tier_ids, "weaker_match_tier"
         )
         scored = [item for item in scored if item[3].item_id not in weaker_tier_ids]
-    elif len(scored) > 1 and _uses_script_ngram(query):
+    elif len(scored) > 1 and query_uses_script_ngram:
         # Score each candidate on the same texts that matched it (the
         # note plus its aliases); scoring the note alone would drop the
         # strongest alias match as a weak discriminative match.  Duplicate
