@@ -149,7 +149,14 @@ announced once, with their text, with the next session's memory
 notices.
 
 So that ordinary sessions — too short to ever compress — are covered
-too, the same pass also runs when a session ends. Switching sessions
+too, the same pass also runs at conversation boundaries. When a run
+completes, a pass extracts from just the span since the session's
+watermark, so short exchanges are picked up while they are fresh
+without re-reading the whole conversation each time; and when a turn
+starts after an idle gap (10 minutes by default,
+`UAGENT_MEMORY_IDLE_GAP_MIN`), the previous span is closed the same
+way first, which also retries spans whose completion pass never
+ran. The same pass also runs when a session ends. Switching sessions
 (`:load`, `:sessions load`, loading a log file) consolidates the
 outgoing conversation before it is replaced, and when a session store
 attaches at startup, the newest previous session in the same project

@@ -58,6 +58,9 @@ UAGENT_MEMORY_STRICT_SCOPE=0
 # Owner falls back to the current OS login ID when unset.
 UAGENT_MEMORY_OWNER=
 UAGENT_MEMORY_PROJECT=
+# Idle gap in minutes after which a new turn first consolidates the
+# previous span (default: 10)
+UAGENT_MEMORY_IDLE_GAP_MIN=10
 # Projection limits
 UAGENT_MEMORY_PROJECTION_CHARS=4000
 UAGENT_MEMORY_PROJECTION_MAX_CANDIDATES=20
