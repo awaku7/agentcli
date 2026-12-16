@@ -37,6 +37,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -436,8 +438,19 @@ def note_turn_activity(session_id: str, *, now: float | None = None) -> None:
     This is the clock the idle-gap trigger measures from. It lives
     in the same per-session state entry as the watermark; recording
     it never marks anything covered.
+
+    Only local turns record it: the idle-gap pass it feeds runs only
+    for the local identity, so a remote (Web/A2A) turn would just add
+    an unused entry to the shared state file at every turn.
     """
     if not session_id:
+        return
+    try:
+        from .identity_context import current_turn_is_local
+
+        if not current_turn_is_local():
+            return
+    except Exception:
         return
     try:
         with _state_lock:
@@ -784,12 +797,54 @@ def _load_state() -> dict[str, Any]:
         return {}
 
 
+_REPLACE_ATTEMPTS = 5
+_REPLACE_RETRY_DELAY = 0.02
+
+
 def _write_state(state: dict[str, Any]) -> None:
+    """Write the state file so a reader never sees a partial file.
+
+    The file is rewritten at every turn end (the idle-gap clock), and
+    a torn file reads back as ``{}`` — which would drop every session
+    watermark and the pending save notices at the next write. The
+    payload goes to a temporary file in the same directory and
+    replaces the state file in one step. On Windows the replace can
+    fail briefly while another process has the file open for reading,
+    so it is retried; if it still fails, the direct write of before is
+    used rather than losing the update.
+    """
     try:
         path = _state_path()
         path.parent.mkdir(parents=True, exist_ok=True)
         state["updated_at"] = time.time()
-        path.write_text(json.dumps(state), encoding="utf-8")
+        payload = json.dumps(state)
+    except Exception:
+        return
+    tmp_name = ""
+    try:
+        fd, tmp_name = tempfile.mkstemp(
+            prefix=f".{_STATE_FILE_NAME}.", suffix=".tmp", dir=str(path.parent)
+        )
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(payload)
+        for attempt in range(_REPLACE_ATTEMPTS):
+            try:
+                os.replace(tmp_name, path)
+                tmp_name = ""
+                return
+            except PermissionError:
+                if attempt + 1 < _REPLACE_ATTEMPTS:
+                    time.sleep(_REPLACE_RETRY_DELAY)
+    except Exception:
+        pass
+    finally:
+        if tmp_name:
+            try:
+                os.unlink(tmp_name)
+            except Exception:
+                pass
+    try:
+        path.write_text(payload, encoding="utf-8")
     except Exception:
         pass
 
