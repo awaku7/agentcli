@@ -25,7 +25,7 @@ def provider_sdk_module(provider: str) -> str | None:
     if provider in {"grok", "zai", "together"}:
         return None
 
-    if provider in {"openrouter", "deepseek"}:
+    if provider in {"openrouter", "deepseek", "bedrock"}:
         try:
             from ..runtime.tool_discovery import provider_messages_api_enabled
 
@@ -54,6 +54,10 @@ def provider_sdk_package(provider: str, module_name: str | None = None) -> str:
     """The pip package that provides ``provider``'s SDK module."""
     if module_name is None:
         module_name = provider_sdk_module(provider)
+    if provider == "bedrock" and module_name == "anthropic":
+        # AnthropicBedrock signs requests and decodes the event stream
+        # through boto3/botocore, which only the bedrock extra installs.
+        return "anthropic[bedrock]"
     if provider == "claude" or module_name == "anthropic":
         return "anthropic"
     if provider in {"gemini", "vertexai"}:
@@ -70,10 +74,18 @@ def _ensure_provider_dependency(provider: str) -> None:
         return
 
     package_name = provider_sdk_package(provider, module_name)
+    # A plain anthropic install imports fine yet cannot serve the Bedrock
+    # Messages route: AnthropicBedrock needs boto3 (and its botocore
+    # dependency) at request time. Verifying boto3 makes the installer
+    # prepare the anthropic[bedrock] extra even when anthropic itself is
+    # already present.
+    verify_submodule = "boto3" if package_name == "anthropic[bedrock]" else None
     try:
         from .._pip_auto import install_with_status
 
-        if not install_with_status(package_name, module_name=module_name):
+        if not install_with_status(
+            package_name, module_name=module_name, verify_submodule=verify_submodule
+        ):
             raise ImportError(f"{package_name} is unavailable")
     except ImportError:
         raise

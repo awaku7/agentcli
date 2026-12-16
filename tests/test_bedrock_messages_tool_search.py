@@ -124,6 +124,64 @@ def test_bedrock_region_resolution_order(monkeypatch) -> None:
     assert bedrock_region() == "ap-northeast-1"
 
 
+# ── SDK dependency selection ──────────────────────────────────────────
+
+
+def test_bedrock_sdk_selection_follows_the_route(monkeypatch) -> None:
+    from uagent.providers import util_providers
+
+    _clear_bedrock_env(monkeypatch)
+    # Gateway route: the OpenAI-compatible client and its SDK.
+    assert util_providers.provider_sdk_module("bedrock") == "openai"
+    assert util_providers.provider_sdk_package("bedrock") == "openai"
+
+    # Messages route: AnthropicBedrock, including its AWS dependencies.
+    monkeypatch.setenv("UAGENT_BEDROCK_API", "messages")
+    assert util_providers.provider_sdk_module("bedrock") == "anthropic"
+    assert util_providers.provider_sdk_package("bedrock") == "anthropic[bedrock]"
+    assert (
+        util_providers.provider_sdk_package("bedrock", "anthropic")
+        == "anthropic[bedrock]"
+    )
+
+    # The direct Anthropic Messages routes keep the plain package.
+    assert util_providers.provider_sdk_package("claude") == "anthropic"
+    assert util_providers.provider_sdk_package("openrouter", "anthropic") == (
+        "anthropic"
+    )
+
+
+def test_ensure_provider_dependency_prepares_bedrock_dependencies(
+    monkeypatch,
+) -> None:
+    from uagent import _pip_auto
+    from uagent.providers import util_providers
+
+    _clear_bedrock_env(monkeypatch)
+    calls = []
+
+    def _fake_install(package_name, module_name=None, **kwargs):
+        calls.append((package_name, module_name, kwargs))
+        return True
+
+    monkeypatch.setattr(_pip_auto, "install_with_status", _fake_install)
+
+    # Gateway route prepares only the OpenAI SDK.
+    util_providers._ensure_provider_dependency("bedrock")
+    assert calls[-1] == ("openai", "openai", {"verify_submodule": None})
+
+    # Messages route prepares anthropic[bedrock] and verifies boto3, so
+    # an anthropic-only install is upgraded instead of passing the check
+    # and failing later inside AnthropicBedrock.
+    monkeypatch.setenv("UAGENT_BEDROCK_API", "messages")
+    util_providers._ensure_provider_dependency("bedrock")
+    assert calls[-1] == (
+        "anthropic[bedrock]",
+        "anthropic",
+        {"verify_submodule": "boto3"},
+    )
+
+
 # ── Tool search gate ──────────────────────────────────────────────────
 
 
