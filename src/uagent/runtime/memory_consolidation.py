@@ -483,6 +483,15 @@ def run_idle_gap_consolidation(
     when the previous turn ended at least the idle gap ago and the
     conversation still holds an uncovered span, run the boundary
     pass over it now. Returns whether a pass was launched.
+
+    Callers run this at turn start, after the incoming user message
+    has already been appended to ``messages``. That message is the
+    new, unfinished turn — not part of the previous span — so the
+    coverage check and the extraction both run over the snapshot
+    ending just before it. Extracting it here would advance the
+    watermark over the incoming turn, and the completion pass for
+    this exchange would then skip its assistant/tool output because
+    the remaining span holds no user turn.
     """
     if not consolidation_enabled():
         return False
@@ -499,9 +508,23 @@ def run_idle_gap_consolidation(
     current = float(now if now is not None else time.time())
     if current - last < idle_gap_seconds():
         return False
-    if _session_is_covered(sid, messages):
+    previous = messages
+    if (
+        previous
+        and isinstance(previous[-1], dict)
+        and previous[-1].get("role") == "user"
+    ):
+        previous = previous[:-1]
+    if not previous:
         return False
-    run_boundary_consolidation(messages, core, session_id=sid, project=project)
+    if _session_is_covered(sid, previous):
+        return False
+    if _user_turn_count(previous[_span_start(sid, previous) :]) < 1:
+        # The uncovered span holds nothing the user stated (an
+        # assistant-only addition): leave it for the completion pass
+        # of the incoming turn, which joins it with a user turn.
+        return False
+    run_boundary_consolidation(previous, core, session_id=sid, project=project)
     return True
 
 

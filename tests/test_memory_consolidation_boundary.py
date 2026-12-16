@@ -217,6 +217,73 @@ def test_idle_gap_fires_once_after_the_gap(
     assert len(calls) == 1
 
 
+def test_idle_gap_ignores_incoming_turn_when_previous_is_covered(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime import memory_consolidation
+
+    _use_jsonl(monkeypatch, repo_tmp_path)
+    monkeypatch.setenv("UAGENT_MEMORY_IDLE_GAP_MIN", "10")
+    calls = _record_worker(monkeypatch)
+    messages = _messages(1)
+    start = 1_700_000_000.0
+
+    # The previous conversation is already fully consolidated.
+    memory_consolidation.run_boundary_consolidation(
+        messages, core=None, session_id="s-idle-covered"
+    )
+    _wait_for(calls, 1)
+    _settle()
+    memory_consolidation.note_turn_activity("s-idle-covered", now=start)
+
+    # At turn start the incoming user message is already appended.
+    # It must not make the covered previous span look uncovered, and
+    # it must not be extracted on its own.
+    resumed = messages + [{"role": "user", "content": "質問 1"}]
+    assert (
+        memory_consolidation.run_idle_gap_consolidation(
+            resumed, core=None, session_id="s-idle-covered", now=start + 601
+        )
+        is False
+    )
+    _settle()
+    assert len(calls) == 1
+
+
+def test_idle_gap_extracts_previous_span_not_the_incoming_turn(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime import memory_consolidation
+
+    _use_jsonl(monkeypatch, repo_tmp_path)
+    monkeypatch.setenv("UAGENT_MEMORY_IDLE_GAP_MIN", "10")
+    calls = _record_worker(monkeypatch)
+    messages = _messages(1)
+    start = 1_700_000_000.0
+    memory_consolidation.note_turn_activity("s-idle-span", now=start)
+
+    resumed = messages + [{"role": "user", "content": "質問 1"}]
+    assert (
+        memory_consolidation.run_idle_gap_consolidation(
+            resumed, core=None, session_id="s-idle-span", now=start + 601
+        )
+        is True
+    )
+    _wait_for(calls, 1)
+    # Only the previous span reached the worker; the watermark covers
+    # that span alone, not the incoming turn.
+    assert [m["content"] for m in calls[0]] == [m["content"] for m in messages]
+    _settle()
+
+    # The incoming exchange is still available to its completion pass.
+    completed = resumed + [{"role": "assistant", "content": "回答 1"}]
+    memory_consolidation.run_boundary_consolidation(
+        completed, core=None, session_id="s-idle-span"
+    )
+    _wait_for(calls, 2)
+    assert [m["content"] for m in calls[1]] == ["質問 1", "回答 1"]
+
+
 def test_note_turn_activity_does_not_mark_coverage(
     repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
