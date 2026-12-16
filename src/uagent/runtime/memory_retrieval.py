@@ -350,7 +350,12 @@ def shadow_retrieve_memories(
     query_prefilter = _build_query_prefilter(query)
     diagnostics: list[MemoryShadowDiagnostic] = []
     scored: list[tuple[float, float, int, ContextCandidate, str, int]] = []
-    seen_notes: set[str] = set()
+    # Maps a normalized note to (order key, scored position, diagnostic
+    # position) of the copy currently kept for it.  Deduplication follows
+    # the candidate ordering, so a later copy that outranks the kept one
+    # (e.g. the current project's copy in project-ranked mode) replaces
+    # it instead of being discarded on arrival order.
+    seen_notes: dict[str, tuple[tuple[float, ...], int, int]] = {}
     phrase_match_ids: set[str] = set()
 
     for index, record in enumerate(records):
@@ -482,22 +487,6 @@ def shadow_retrieve_memories(
                 )
             )
             continue
-        if normalized_note in seen_notes:
-            diagnostics.append(
-                MemoryShadowDiagnostic(
-                    index=index,
-                    action="exclude",
-                    reason="duplicate_note",
-                    item_id=item_id,
-                    scope_status=scope_status,
-                    relevance=relevance,
-                )
-            )
-            continue
-        seen_notes.add(normalized_note)
-        if any(_phrase_match(query, text) for text in match_texts):
-            phrase_match_ids.add(item_id)
-
         candidate = ContextCandidate(
             item_id=item_id,
             source="memory",
@@ -522,6 +511,73 @@ def shadow_retrieve_memories(
             project_tier = 1
         else:
             project_tier = 2
+        # The same key the final sort below uses, so the copy that would
+        # sort first is the copy deduplication keeps.
+        if project_ranked:
+            order_key = (
+                float(project_tier),
+                -relevance,
+                -timestamp_score,
+                float(-index),
+            )
+        else:
+            order_key = (-relevance, -timestamp_score, float(-index))
+        is_phrase_match = any(_phrase_match(query, text) for text in match_texts)
+        kept = seen_notes.get(normalized_note)
+        if kept is not None:
+            kept_key, kept_scored_pos, kept_diag_pos = kept
+            if order_key >= kept_key:
+                diagnostics.append(
+                    MemoryShadowDiagnostic(
+                        index=index,
+                        action="exclude",
+                        reason="duplicate_note",
+                        item_id=item_id,
+                        scope_status=scope_status,
+                        relevance=relevance,
+                    )
+                )
+                continue
+            # This copy outranks the kept one: demote the kept copy to a
+            # duplicate and take its place in ``scored``.
+            kept_entry = scored[kept_scored_pos]
+            diagnostics[kept_diag_pos] = MemoryShadowDiagnostic(
+                index=kept_entry[2],
+                action="exclude",
+                reason="duplicate_note",
+                item_id=kept_entry[3].item_id,
+                scope_status=kept_entry[4],
+                relevance=kept_entry[0],
+            )
+            phrase_match_ids.discard(kept_entry[3].item_id)
+            scored[kept_scored_pos] = (
+                relevance,
+                timestamp_score,
+                index,
+                candidate,
+                scope_status,
+                project_tier,
+            )
+            if is_phrase_match:
+                phrase_match_ids.add(item_id)
+            diagnostics.append(
+                MemoryShadowDiagnostic(
+                    index=index,
+                    action="candidate",
+                    reason="query_match",
+                    item_id=item_id,
+                    scope_status=scope_status,
+                    relevance=relevance,
+                )
+            )
+            seen_notes[normalized_note] = (
+                order_key,
+                kept_scored_pos,
+                len(diagnostics) - 1,
+            )
+            continue
+        if is_phrase_match:
+            phrase_match_ids.add(item_id)
         scored.append(
             (relevance, timestamp_score, index, candidate, scope_status, project_tier)
         )
@@ -534,6 +590,11 @@ def shadow_retrieve_memories(
                 scope_status=scope_status,
                 relevance=relevance,
             )
+        )
+        seen_notes[normalized_note] = (
+            order_key,
+            len(scored) - 1,
+            len(diagnostics) - 1,
         )
 
     if project_ranked:

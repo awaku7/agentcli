@@ -185,6 +185,33 @@ def test_shadow_retrieval_ranked_mode_cutoff_uses_max_relevance() -> None:
     )
 
 
+def test_shadow_retrieval_ranked_mode_duplicate_keeps_current_project_copy() -> None:
+    result = shadow_retrieve_memories(
+        [
+            {"note": "common rule", "owner": "alice", "project": "web", "ts": 100},
+            {"note": "other rule", "owner": "alice", "project": "app", "ts": 200},
+            {"note": "common rule", "owner": "alice", "project": "app", "ts": 300},
+        ],
+        query="rule",
+        scope="personal",
+        owner="alice",
+        project="app",
+        project_ranked=True,
+        max_candidates=1,
+    )
+
+    # The note was saved in another project first, but deduplication keeps
+    # the current-project copy, so it ranks in the current-project tier
+    # (newest there) instead of surviving as the other project's copy.
+    assert [candidate.content for candidate in result.candidates] == ["common rule"]
+    assert result.candidates[0].item_id.endswith(":2")
+    duplicates = [
+        item for item in result.diagnostics if item.reason == "duplicate_note"
+    ]
+    assert len(duplicates) == 1
+    assert duplicates[0].index == 0
+
+
 def test_shadow_retrieval_does_not_promote_shared_records() -> None:
     result = shadow_retrieve_memories(
         [{"scope": "shared", "note": "team database rule"}],
