@@ -20,6 +20,10 @@ _BEDROCK_ENV = (
     "UAGENT_BEDROCK_DEPNAME",
     "AWS_REGION",
     "AWS_DEFAULT_REGION",
+    "AWS_PROFILE",
+    "AWS_DEFAULT_PROFILE",
+    "AWS_CONFIG_FILE",
+    "AWS_SHARED_CREDENTIALS_FILE",
     "UAGENT_EMBEDDING_PROVIDER",
 )
 
@@ -122,6 +126,43 @@ def test_bedrock_region_resolution_order(monkeypatch) -> None:
     assert bedrock_region() == "us-east-1"
     monkeypatch.setenv("UAGENT_BEDROCK_REGION", "ap-northeast-1")
     assert bedrock_region() == "ap-northeast-1"
+
+
+def test_bedrock_region_from_aws_profile_config(monkeypatch, tmp_path) -> None:
+    from uagent.providers.bedrock_api_mode import bedrock_region
+
+    _clear_bedrock_env(monkeypatch)
+    config_file = tmp_path / "config"
+    credentials_file = tmp_path / "credentials"
+    monkeypatch.setenv("AWS_CONFIG_FILE", str(config_file))
+    monkeypatch.setenv("AWS_SHARED_CREDENTIALS_FILE", str(credentials_file))
+
+    # No profile configuration anywhere: still empty.
+    assert bedrock_region() == ""
+
+    # The default profile's region in the shared config file resolves,
+    # mirroring the boto3 session AnthropicBedrock builds.
+    config_file.write_text("[default]\nregion = us-west-2\n", encoding="utf-8")
+    assert bedrock_region() == "us-west-2"
+
+    # A named profile selected through AWS_PROFILE uses its own section.
+    config_file.write_text(
+        "[default]\nregion = us-west-2\n\n[profile dev]\nregion = eu-central-1\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("AWS_PROFILE", "dev")
+    assert bedrock_region() == "eu-central-1"
+    monkeypatch.delenv("AWS_PROFILE")
+
+    # Environment variables keep precedence over the profile.
+    monkeypatch.setenv("AWS_REGION", "us-east-1")
+    assert bedrock_region() == "us-east-1"
+    monkeypatch.delenv("AWS_REGION")
+
+    # The shared credentials file is the remaining fallback.
+    config_file.write_text("[default]\n", encoding="utf-8")
+    credentials_file.write_text("[default]\nregion = ap-south-1\n", encoding="utf-8")
+    assert bedrock_region() == "ap-south-1"
 
 
 # ── SDK dependency selection ──────────────────────────────────────────
@@ -643,7 +684,7 @@ def test_env_validate_bedrock_gateway_route_requirements(monkeypatch) -> None:
 
 
 def test_env_validate_bedrock_messages_route_requires_region_only(
-    monkeypatch,
+    monkeypatch, tmp_path
 ) -> None:
     from uagent.env_validate import validate_startup_env
 
@@ -659,6 +700,17 @@ def test_env_validate_bedrock_messages_route_requires_region_only(
 
     # A standard AWS region variable satisfies the requirement.
     monkeypatch.setenv("AWS_REGION", "us-east-1")
+    _provider, missing, _warnings = validate_startup_env()
+    assert not any(item.name.startswith("UAGENT_BEDROCK") for item in missing)
+
+    # A region configured only in the AWS profile satisfies it too:
+    # AnthropicBedrock resolves the profile region through boto3, so
+    # validation must not exit before client construction.
+    monkeypatch.delenv("AWS_REGION")
+    config_file = tmp_path / "config"
+    config_file.write_text("[default]\nregion = us-west-2\n", encoding="utf-8")
+    monkeypatch.setenv("AWS_CONFIG_FILE", str(config_file))
+    monkeypatch.setenv("AWS_SHARED_CREDENTIALS_FILE", str(tmp_path / "credentials"))
     _provider, missing, _warnings = validate_startup_env()
     assert not any(item.name.startswith("UAGENT_BEDROCK") for item in missing)
 

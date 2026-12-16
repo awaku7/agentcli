@@ -111,8 +111,8 @@ def validate_startup_env() -> tuple[str, list[MissingEnv], list[str]]:
                 missing += _require(
                     ["UAGENT_BEDROCK_REGION"],
                     reason=_(
-                        "AWS region for the Bedrock Messages (InvokeModel) route (UAGENT_BEDROCK_REGION, AWS_REGION, or AWS_DEFAULT_REGION).",
-                        default="AWS region for the Bedrock Messages (InvokeModel) route (UAGENT_BEDROCK_REGION, AWS_REGION, or AWS_DEFAULT_REGION).",
+                        "AWS region for the Bedrock Messages (InvokeModel) route (UAGENT_BEDROCK_REGION, AWS_REGION, AWS_DEFAULT_REGION, or the region of the active AWS profile).",
+                        default="AWS region for the Bedrock Messages (InvokeModel) route (UAGENT_BEDROCK_REGION, AWS_REGION, AWS_DEFAULT_REGION, or the region of the active AWS profile).",
                     ),
                 )
         else:
