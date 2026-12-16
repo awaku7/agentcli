@@ -910,3 +910,69 @@ def test_legacy_jsonl_records_stay_editable_by_index(
     assert [str(r.get("note")) for r in records] == ["書き換えたメモ2"]
     deleted = long_memory.list_deleted_long_memory_records()
     assert [str(r.get("note")) for r in deleted] == ["古いメモ1"]
+
+
+def test_tool_save_notice_queue_is_bounded(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.tools import long_memory
+
+    _use_jsonl(monkeypatch, repo_tmp_path)
+    long_memory.pop_pending_tool_save_notices()
+    monkeypatch.setattr(long_memory, "_MAX_PENDING_TOOL_SAVE_NOTICES", 3)
+    for index in range(5):
+        long_memory._queue_tool_save_notice(f"メモ {index}")
+    # The oldest notices are dropped; the newest are kept in order.
+    assert long_memory.pop_pending_tool_save_notices() == [
+        "メモ 2",
+        "メモ 3",
+        "メモ 4",
+    ]
+
+
+def test_tool_save_notice_queue_survives_concurrent_drains(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import threading
+
+    from uagent.runtime.identity_context import TurnContext, bind_turn_context
+    from uagent.tools import long_memory
+
+    _use_jsonl(monkeypatch, repo_tmp_path)
+    long_memory.pop_pending_tool_save_notices()
+    monkeypatch.setattr(long_memory, "_MAX_PENDING_TOOL_SAVE_NOTICES", 100000)
+    web_turn = TurnContext(
+        principal_id="alice",
+        room_id="room-1",
+        project_id="demo",
+        session_id="s1",
+        entry_point="web",
+        authenticated=True,
+        authn_kind="oidc",
+        server_bound_project=True,
+    )
+    per_thread = 500
+    writers = 4
+    stop = threading.Event()
+
+    def _write(worker: int) -> None:
+        for index in range(per_thread):
+            long_memory._queue_tool_save_notice(f"{worker}-{index}")
+
+    def _drain_other_room() -> None:
+        # Another room keeps draining its own (empty) share while the
+        # local writers queue: no local notice may be lost.
+        with bind_turn_context(web_turn):
+            while not stop.is_set():
+                long_memory.pop_pending_tool_save_notices()
+
+    drainer = threading.Thread(target=_drain_other_room)
+    drainer.start()
+    threads = [threading.Thread(target=_write, args=(w,)) for w in range(writers)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    stop.set()
+    drainer.join()
+    assert len(long_memory.pop_pending_tool_save_notices()) == per_thread * writers
