@@ -1,5 +1,22 @@
 ## [Unreleased]
 
+## [0.8.26] - 2026-12-16
+
+### Added
+
+- Consolidate long-term memory at run boundaries and after idle gaps; save explicit natural-language remember requests immediately.
+- Show memory-save notices to users and lower the session-end consolidation threshold to one user turn.
+
+### Changed
+
+- Improve memory retrieval and projection with project-aware ranking, stronger duplicate handling, and query-specific n-gram evidence.
+- Scope save notices to their originating identity and room/session, and process them through bounded, serialized queues. Localize the notices and align memory design and acceptance-test documentation with the implemented three-tier system.
+- Prefer the `gh` CLI for GitHub-hosted operations when installed and authenticated; use `git_ops` for local Git operations.
+
+### Fixed
+
+- Preserve owner and project boundaries in memory retrieval and notices; prevent consolidation after provider errors or user stops, honor opt-outs, write state atomically, and exclude remote turns.
+
 ## [0.8.25] - 2026-12-15
 
 ### Added
