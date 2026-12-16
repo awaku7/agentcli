@@ -437,7 +437,11 @@ def prepare_memory_projection(
     query = query_plan.text
     generation = memory_generation(core)
     strict_scope = _enabled("UAGENT_MEMORY_STRICT_SCOPE", default=False)
-    owner_filter = owner if owner else ("<missing-owner>" if strict_scope else "")
+    # The owner is a boundary whatever the strict-scope setting: with no
+    # resolvable owner, records that name an owner never project (only
+    # owner-less legacy records can). Strict scope only decides whether
+    # the project is a boundary too.
+    owner_filter = owner if owner else "<missing-owner>"
     allow_legacy_unknown = not strict_scope
     max_candidates = _positive_int("UAGENT_MEMORY_PROJECTION_MAX_CANDIDATES", 20)
     personal_defaulted_owner = 0

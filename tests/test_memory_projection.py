@@ -603,3 +603,45 @@ def test_memory_read_failure_fails_closed_with_type_only_diagnostic(
     assert snapshot.evidence_items == ()
     assert snapshot.profile_content == ""
     assert snapshot.diagnostics["error"] == "OperationalError"
+
+
+@pytest.mark.parametrize("strict", ["0", "1"])
+def test_projection_without_owner_never_projects_owned_records(
+    strict: str, tmp_path, monkeypatch
+) -> None:
+    from uagent.runtime import memory_projection
+    from uagent.runtime.memory_projection import (
+        apply_memory_projection,
+        prepare_memory_projection,
+    )
+    from uagent.tools import long_memory
+
+    monkeypatch.setenv("UAGENT_MEMORY_PROJECTION", "1")
+    monkeypatch.setenv("UAGENT_MEMORY_STRICT_SCOPE", strict)
+    monkeypatch.setenv("UAGENT_MEMORY_PROJECT", tmp_path.name)
+    # No owner can be resolved (no override, no OS login).
+    monkeypatch.setattr(memory_projection, "_memory_owner", lambda core: "")
+    monkeypatch.setattr(
+        long_memory,
+        "load_long_memory_records",
+        lambda: [
+            {
+                "note": "bob database rule",
+                "owner": "bob",
+                "project": tmp_path.name,
+            },
+        ],
+    )
+    core = type("Core", (), {})()
+    core.workdir = str(tmp_path)
+    messages = [{"role": "user", "content": "database rule"}]
+
+    snapshot = prepare_memory_projection(messages, core)
+    projected = apply_memory_projection(messages, snapshot, core)
+
+    evidence = " ".join(
+        str(message["content"])
+        for message in projected
+        if str(message.get("content", "")).startswith("[MEMORY EVIDENCE]")
+    )
+    assert "bob database rule" not in evidence
