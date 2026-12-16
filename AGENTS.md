@@ -123,6 +123,13 @@ Markdown and test fixtures are not documentation-only.
 
 ## Git commit convention
 
+- For GitHub-hosted operations (pull requests, issues, releases, Actions, and GitHub
+  API tasks), prefer the `gh` CLI when installed and authenticated. Check its
+  availability with `gh --version`; use `cmd_exec_json` to run `gh` commands.
+  Fall back when `gh` is unavailable or unauthenticated.
+- Use `git_ops` for local repository work and core Git operations such as status,
+  diff, staging, commits, branches, fetch, pull, and push. `gh` does not replace
+  these operations.
 - Write every commit message in English.
 - Use a concise Conventional Commits-style subject when practical, for example `feat: add infinite mode to auto command` or `fix: preserve locale in background tasks`.
 - Complete the work in this order: implement, run the relevant tests and checks, review the diff, then commit.
