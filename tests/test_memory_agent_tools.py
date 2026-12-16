@@ -60,6 +60,66 @@ def test_save_duplicate_and_secret_screening(
 
 
 @pytest.mark.parametrize("backend", ["jsonl", "sqlite"])
+def test_tool_save_queues_user_notice(
+    backend: str, repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.tools import long_memory
+
+    if backend == "jsonl":
+        _use_jsonl(monkeypatch, repo_tmp_path)
+    else:
+        _use_sqlite(monkeypatch, repo_tmp_path)
+
+    long_memory.pop_pending_tool_save_notices()
+    saved = long_memory.save_long_memory("通知テストのメモ", source="tool")
+    assert saved["saved"] is True
+    assert long_memory.pop_pending_tool_save_notices() == ["通知テストのメモ"]
+    assert long_memory.pop_pending_tool_save_notices() == []
+
+    # Refused saves queue nothing.
+    again = long_memory.save_long_memory("通知テストのメモ", source="tool")
+    assert again["saved"] is False
+    assert long_memory.pop_pending_tool_save_notices() == []
+
+    # Other sources have their own notice channels.
+    other = long_memory.save_long_memory("統合処理のメモ", source="consolidation")
+    assert other["saved"] is True
+    assert long_memory.pop_pending_tool_save_notices() == []
+
+
+def test_tool_save_notice_scoped_to_saving_identity(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.identity_context import TurnContext, bind_turn_context
+    from uagent.tools import long_memory
+
+    _use_jsonl(monkeypatch, repo_tmp_path)
+    long_memory.pop_pending_tool_save_notices()
+
+    def _turn(principal: str, room: str) -> TurnContext:
+        return TurnContext(
+            principal_id=principal,
+            room_id=room,
+            project_id="demo",
+            session_id="s1",
+            entry_point="web",
+            authenticated=True,
+            authn_kind="oidc",
+            server_bound_project=True,
+        )
+
+    with bind_turn_context(_turn("alice", "room-1")):
+        assert long_memory.save_long_memory("アリスのメモ", source="tool")["saved"]
+
+    # Neither a local drain nor another room may surface the notice.
+    assert long_memory.pop_pending_tool_save_notices() == []
+    with bind_turn_context(_turn("bob", "room-2")):
+        assert long_memory.pop_pending_tool_save_notices() == []
+    with bind_turn_context(_turn("alice", "room-1")):
+        assert long_memory.pop_pending_tool_save_notices() == ["アリスのメモ"]
+
+
+@pytest.mark.parametrize("backend", ["jsonl", "sqlite"])
 def test_save_source_id_is_idempotent_even_after_delete(
     backend: str, repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -214,6 +274,42 @@ def test_marker_extraction_rules() -> None:
     assert extract_memory_marker("please remember: use pytest") is None
     assert extract_memory_marker("remember:") is None
     assert extract_memory_marker("ordinary request") is None
+
+
+def test_marker_notice_scoped_to_saving_identity(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.identity_context import TurnContext, bind_turn_context
+    from uagent.runtime.session_store import SessionStore
+
+    _use_jsonl(monkeypatch, repo_tmp_path)
+    store = SessionStore(repo_tmp_path / "sessions.sqlite3")
+    session = store.create_session(project="agentcli", entry_point="web")
+
+    def _turn(principal: str, room: str) -> TurnContext:
+        return TurnContext(
+            principal_id=principal,
+            room_id=room,
+            project_id="demo",
+            session_id="s1",
+            entry_point="web",
+            authenticated=True,
+            authn_kind="local",
+            server_bound_project=True,
+        )
+
+    with bind_turn_context(_turn("alice", "room-1")):
+        store.append_message(session.session_id, "user", "remember: アリスの覚え書き")
+
+    # The shared store must not hand the notice to another identity.
+    assert store.drain_memory_notices() == []
+    with bind_turn_context(_turn("bob", "room-2")):
+        assert store.drain_memory_notices() == []
+    with bind_turn_context(_turn("alice", "room-1")):
+        notices = store.drain_memory_notices()
+    assert len(notices) == 1
+    assert "アリスの覚え書き" in notices[0]
+    store.close()
 
 
 def test_marker_save_via_store_and_replace_idempotency(

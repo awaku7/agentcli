@@ -6836,3 +6836,9 @@ msgstr ":%(name)s はコマンドです。このスキルは :skills %(name)s �
 
 msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
 msgstr ":skills <name> [request]  名前でスキルを実行します（プラグインのスキルは <plugin>:<skill>）。その名前のコマンドがなければ :<name> [request] でも同じです。コマンドが常に優先されます。"
+
+msgid "[memory] saved: %(note)s"
+msgstr "[memory] 保存しました: %(note)s"
+
+msgid "[memory] auto-saved: %(note)s"
+msgstr "[memory] 自動保存しました: %(note)s"

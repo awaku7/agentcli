@@ -6526,3 +6526,9 @@ msgstr ":%(name)s je příkaz; tuto dovednost spusťte pomocí :skills %(name)s"
 
 msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
 msgstr ":skills <name> [request]  Spustí dovednost podle názvu (<plugin>:<skill> pro dovednost pluginu). :<name> [request] dělá totéž, pokud žádný příkaz nemá tento název; příkazy mají vždy přednost."
+
+msgid "[memory] saved: %(note)s"
+msgstr "[memory] uloženo: %(note)s"
+
+msgid "[memory] auto-saved: %(note)s"
+msgstr "[memory] automaticky uloženo: %(note)s"

@@ -6444,3 +6444,9 @@ msgstr ":%(name)s أمر؛ شغّل هذه المهارة باستخدام :skil
 
 msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
 msgstr ":skills <name> [request]  شغّل مهارة باسمها (<plugin>:<skill> لمهارة إضافة). يفعل :<name> [request] الشيء نفسه عندما لا يحمل أي أمر هذا الاسم؛ للأوامر الأولوية دائمًا."
+
+msgid "[memory] saved: %(note)s"
+msgstr "[memory] حُفظ: %(note)s"
+
+msgid "[memory] auto-saved: %(note)s"
+msgstr "[memory] حُفظ تلقائيًا: %(note)s"

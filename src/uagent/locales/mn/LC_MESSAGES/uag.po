@@ -6546,3 +6546,9 @@ msgstr ":%(name)s нь тушаал; энэ ур чадварыг :skills %(name
 
 msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
 msgstr ":skills <name> [request]  Ур чадварыг нэрээр нь ажиллуулна (залгаасын ур чадварт <plugin>:<skill>). Ийм нэртэй тушаал байхгүй үед :<name> [request] мөн адил ажиллана; тушаал үргэлж давуу эрхтэй."
+
+msgid "[memory] saved: %(note)s"
+msgstr "[memory] хадгаллаа: %(note)s"
+
+msgid "[memory] auto-saved: %(note)s"
+msgstr "[memory] автоматаар хадгаллаа: %(note)s"

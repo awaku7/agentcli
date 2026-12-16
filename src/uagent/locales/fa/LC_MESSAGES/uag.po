@@ -6445,3 +6445,9 @@ msgstr ":%(name)s یک فرمان است؛ این مهارت را با :skills %
 
 msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
 msgstr ":skills <name> [request]  یک مهارت را با نامش اجرا می‌کند (<plugin>:<skill> برای مهارت یک افزونه). وقتی هیچ فرمانی این نام را ندارد، :<name> [request] همین کار را می‌کند؛ فرمان‌ها همیشه اولویت دارند."
+
+msgid "[memory] saved: %(note)s"
+msgstr "[memory] ذخیره شد: %(note)s"
+
+msgid "[memory] auto-saved: %(note)s"
+msgstr "[memory] به‌طور خودکار ذخیره شد: %(note)s"

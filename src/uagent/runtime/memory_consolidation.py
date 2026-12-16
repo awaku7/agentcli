@@ -46,7 +46,7 @@ from ..env_utils import env_get
 
 _MAX_NOTES_PER_PASS = 5
 _STATE_FILE_NAME = "memory_consolidation_state.json"
-_MIN_USER_TURNS_FOR_SESSION_END = 2
+_MIN_USER_TURNS_FOR_SESSION_END = 1
 _SAVE_ERROR_MESSAGE = "consolidation save failed: memory backend error"
 
 # Sessions with a consolidation pass already in flight, by session id.
@@ -127,7 +127,7 @@ def save_consolidation_notes(
     """
     from ..tools.long_memory import save_long_memory
 
-    saved = 0
+    saved_texts: list[str] = []
     had_error = False
     for raw in notes[:_MAX_NOTES_PER_PASS]:
         note = str(raw or "").strip()
@@ -141,11 +141,12 @@ def save_consolidation_notes(
             source_id=consolidation_source_id(note),
         )
         if result.get("saved"):
-            saved += 1
+            saved_texts.append(note)
         elif result.get("reason") == "error":
             had_error = True
+    saved = len(saved_texts)
     if saved:
-        _record_pending_notice(saved)
+        _record_pending_notice(saved_texts)
     if had_error:
         raise RuntimeError(_SAVE_ERROR_MESSAGE)
     return saved
@@ -637,16 +638,48 @@ def _mark_session_consolidated(session_id: str, messages: list[dict[str, Any]]) 
         _write_state(state)
 
 
-def _record_pending_notice(saved_count: int) -> None:
-    """Accumulate auto-saved counts until they are shown to the user."""
+_MAX_PENDING_TEXTS = 20
+
+
+def _record_pending_notice(saved_texts: list[str]) -> None:
+    """Accumulate auto-saved notes until they are shown to the user.
+
+    Keeps the count (for state files written before texts were kept)
+    and the note texts themselves, so the notice can show what was
+    saved, not just how many.
+    """
     with _state_lock:
         state = _load_state()
         try:
             pending = int(state.get("pending_saved") or 0)
         except Exception:
             pending = 0
-        state["pending_saved"] = pending + saved_count
+        state["pending_saved"] = pending + len(saved_texts)
+        texts = state.get("pending_texts")
+        if not isinstance(texts, list):
+            texts = []
+        texts.extend(str(t) for t in saved_texts)
+        state["pending_texts"] = texts[-_MAX_PENDING_TEXTS:]
         _write_state(state)
+
+
+def pop_pending_consolidation_texts() -> list[str]:
+    """Return and clear the auto-saved note texts not yet shown.
+
+    When texts are returned, the pending count is cleared with them:
+    both describe the same saves. When no texts were kept (a state
+    file written by an older version), the count is left for
+    :func:`pop_pending_consolidation_count`.
+    """
+    with _state_lock:
+        state = _load_state()
+        texts = state.get("pending_texts")
+        if not isinstance(texts, list) or not texts:
+            return []
+        state["pending_texts"] = []
+        state["pending_saved"] = 0
+        _write_state(state)
+        return [str(t) for t in texts]
 
 
 def pop_pending_consolidation_count() -> int:

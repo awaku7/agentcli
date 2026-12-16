@@ -653,6 +653,24 @@ def current_turn_is_local() -> bool:
     return str(turn.authn_kind or "").strip().lower() == "local"
 
 
+def current_notice_scope_key() -> tuple[str, str, str]:
+    """Identity boundary for queued memory-save notices.
+
+    Notice queues can be process-wide while printed lines go to the
+    current identity (in a Web process, the current room), so a
+    queued notice carries this key and may only be drained by a turn
+    with the same key. No bound turn means a local entry point.
+    """
+    turn = get_current_turn_context()
+    if turn is None:
+        return ("local", "", "")
+    return (
+        str(turn.authn_kind or "").strip().lower(),
+        str(turn.principal_id or ""),
+        str(turn.room_id or ""),
+    )
+
+
 @contextmanager
 def bind_turn_context(
     turn_context: TurnContext,

@@ -6569,3 +6569,9 @@ msgstr ":%(name)s este o comandă; rulează această abilitate cu :skills %(name
 
 msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
 msgstr ":skills <name> [request]  Rulează o abilitate după nume (<plugin>:<skill> pentru abilitatea unui plugin). :<name> [request] face același lucru când nicio comandă nu are acel nume; comenzile au întotdeauna prioritate."
+
+msgid "[memory] saved: %(note)s"
+msgstr "[memory] salvat: %(note)s"
+
+msgid "[memory] auto-saved: %(note)s"
+msgstr "[memory] salvat automat: %(note)s"

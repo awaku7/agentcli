@@ -6402,3 +6402,9 @@ msgstr ":%(name)s ni amri; endesha ujuzi huu kwa :skills %(name)s"
 
 msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
 msgstr ":skills <name> [request]  Endesha ujuzi kwa jina lake (<plugin>:<skill> kwa ujuzi wa programu-jalizi). :<name> [request] hufanya vivyo hivyo wakati hakuna amri yenye jina hilo; amri hupewa kipaumbele kila wakati."
+
+msgid "[memory] saved: %(note)s"
+msgstr "[memory] imehifadhiwa: %(note)s"
+
+msgid "[memory] auto-saved: %(note)s"
+msgstr "[memory] imehifadhiwa kiotomatiki: %(note)s"

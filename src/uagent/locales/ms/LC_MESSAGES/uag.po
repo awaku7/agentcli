@@ -6223,3 +6223,9 @@ msgstr ":%(name)s ialah arahan; jalankan kemahiran ini dengan :skills %(name)s"
 
 msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
 msgstr ":skills <name> [request]  Jalankan kemahiran mengikut nama (<plugin>:<skill> untuk kemahiran pemalam). :<name> [request] melakukan perkara yang sama apabila tiada arahan dengan nama itu; arahan sentiasa diutamakan."
+
+msgid "[memory] saved: %(note)s"
+msgstr "[memory] disimpan: %(note)s"
+
+msgid "[memory] auto-saved: %(note)s"
+msgstr "[memory] disimpan secara automatik: %(note)s"

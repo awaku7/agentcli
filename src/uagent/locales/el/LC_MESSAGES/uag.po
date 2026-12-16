@@ -6606,3 +6606,9 @@ msgstr "Το :%(name)s είναι εντολή· εκτέλεσε αυτή τη 
 
 msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
 msgstr ":skills <name> [request]  Εκτελεί μια δεξιότητα με το όνομά της (<plugin>:<skill> για δεξιότητα πρόσθετου). Το :<name> [request] κάνει το ίδιο όταν καμία εντολή δεν έχει αυτό το όνομα· οι εντολές έχουν πάντα προτεραιότητα."
+
+msgid "[memory] saved: %(note)s"
+msgstr "[memory] αποθηκεύτηκε: %(note)s"
+
+msgid "[memory] auto-saved: %(note)s"
+msgstr "[memory] αποθηκεύτηκε αυτόματα: %(note)s"

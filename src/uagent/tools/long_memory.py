@@ -252,7 +252,69 @@ def _resolve_supersede_target(
     return _NO_SUPERSEDE_TARGET
 
 
+_pending_tool_save_notices: list[tuple[tuple[str, str, str], str]] = []
+
+
+def _notice_scope_key() -> tuple[str, str, str]:
+    """Identity boundary a queued save notice belongs to."""
+    try:
+        from ..runtime.identity_context import current_notice_scope_key
+
+        return current_notice_scope_key()
+    except Exception:
+        return ("local", "", "")
+
+
+def pop_pending_tool_save_notices() -> list[str]:
+    """Return and clear this identity's tool-saved notes.
+
+    The CLI drains this to show the user what the agent saved (the
+    marker and consolidation paths have their own notice channels).
+    Notices queued under another identity or room stay queued.
+    """
+    key = _notice_scope_key()
+    notices = [text for scope, text in _pending_tool_save_notices if scope == key]
+    if notices:
+        _pending_tool_save_notices[:] = [
+            (scope, text) for scope, text in _pending_tool_save_notices if scope != key
+        ]
+    return notices
+
+
 def save_long_memory(
+    note: str,
+    *,
+    owner: str = "",
+    project: str = "",
+    source: str = "",
+    source_id: str = "",
+    replay: bool = False,
+    supersedes_id: str = "",
+    aliases: Any = None,
+) -> dict[str, Any]:
+    """Save one note; see :func:`_save_long_memory_checked`.
+
+    A successful save made through the agent tool (``source="tool"``)
+    also queues the note text for the save notices shown to the user.
+    """
+    result = _save_long_memory_checked(
+        note,
+        owner=owner,
+        project=project,
+        source=source,
+        source_id=source_id,
+        replay=replay,
+        supersedes_id=supersedes_id,
+        aliases=aliases,
+    )
+    if result.get("saved") and source == "tool":
+        _pending_tool_save_notices.append(
+            (_notice_scope_key(), str(note or "").strip())
+        )
+    return result
+
+
+def _save_long_memory_checked(
     note: str,
     *,
     owner: str = "",

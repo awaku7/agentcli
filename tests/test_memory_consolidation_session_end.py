@@ -48,7 +48,7 @@ def _settle() -> None:
     time.sleep(0.2)
 
 
-def test_session_end_gate_requires_two_user_turns(
+def test_session_end_gate_requires_one_user_turn(
     repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from uagent.runtime import memory_consolidation
@@ -57,13 +57,13 @@ def test_session_end_gate_requires_two_user_turns(
     calls = _record_worker(monkeypatch)
 
     memory_consolidation.run_session_end_consolidation(
-        _messages(1), core=None, session_id="s-short"
+        _messages(0), core=None, session_id="s-empty"
     )
     _settle()
     assert calls == []
 
     memory_consolidation.run_session_end_consolidation(
-        _messages(2), core=None, session_id="s-long"
+        _messages(1), core=None, session_id="s-short"
     )
     _wait_for(calls, 1)
 
@@ -365,8 +365,8 @@ def test_startup_scans_past_trivial_and_covered_sessions(
     monkeypatch.setattr(memory_scope, "resolve_memory_project", lambda: "proj-a")
     calls = _record_worker(monkeypatch)
 
-    # The newest other session ended after one user turn (below the
-    # gate) and the next one is already covered. A failed
+    # The newest other session has no user turns (below the gate)
+    # and the next one is already covered. A failed
     # conversation behind them must still be caught up, not hidden
     # behind the newer rows on every startup.
     covered_messages = _messages(2)
@@ -391,7 +391,7 @@ def test_startup_scans_past_trivial_and_covered_sessions(
             _row("failed"),
         ],
         {
-            "trivial": _messages(1),
+            "trivial": _messages(0),
             "covered": covered_messages,
             "failed": _messages(3),
         },
@@ -405,7 +405,7 @@ def test_startup_scans_past_trivial_and_covered_sessions(
     # When every older session is trivial or covered, nothing runs.
     only_trivial = _FakeStore(
         [_row("current"), _row("trivial")],
-        {"trivial": _messages(1)},
+        {"trivial": _messages(0)},
     )
     memory_consolidation.run_startup_consolidation(
         None, only_trivial, current_session_id="current"

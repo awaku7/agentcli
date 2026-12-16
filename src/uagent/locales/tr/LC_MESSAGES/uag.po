@@ -6531,3 +6531,9 @@ msgstr ":%(name)s bir komut; bu beceriyi :skills %(name)s ile çalıştırın"
 
 msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
 msgstr ":skills <name> [request]  Bir beceriyi adıyla çalıştırır (bir eklentinin becerisi için <plugin>:<skill>). Bu ada sahip bir komut yoksa :<name> [request] de aynısını yapar; komutlar her zaman önceliklidir."
+
+msgid "[memory] saved: %(note)s"
+msgstr "[memory] kaydedildi: %(note)s"
+
+msgid "[memory] auto-saved: %(note)s"
+msgstr "[memory] otomatik kaydedildi: %(note)s"
