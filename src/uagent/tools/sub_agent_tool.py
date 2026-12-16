@@ -184,6 +184,20 @@ def _record_sub_agent_span_usage(span: Any, usage: Dict[str, int]) -> None:
         pass
 
 
+def _messages_api_enabled(provider: str | None) -> bool:
+    """Whether ``make_client`` returned an Anthropic Messages client
+    for this provider (Bedrock / OpenRouter / DeepSeek opt into that
+    transport via ``UAGENT_<PROVIDER>_API=messages``). The call
+    surface follows the transport, so the sub-agent dispatchers ask
+    the same helper the client factory consulted."""
+    try:
+        from ..runtime.tool_discovery import provider_messages_api_enabled
+
+        return bool(provider_messages_api_enabled(provider))
+    except Exception:
+        return False
+
+
 def _record_sub_agent_span_response(span: Any, response: Any) -> None:
     """Attach a sub-agent round's response metadata to its chat span."""
     if span is None or response is None:
@@ -1577,7 +1591,7 @@ class SubAgentRunner:
                 }
             return (response.text or "", usage)
 
-        elif provider == "claude":
+        elif provider == "claude" or _messages_api_enabled(provider):
             kwargs: Dict[str, Any] = dict(
                 model=model_name,
                 max_tokens=max_tokens,
@@ -2388,9 +2402,14 @@ class SubAgentRunner:
         compatibility_tool_providers = frozenset(
             {"gemini", "vertexai", "claude", "grok"}
         )
+        # A Messages-transport client (Bedrock / OpenRouter / DeepSeek
+        # opt-in) has no Chat Completions surface, so it follows the
+        # compatibility path even though its provider name differs.
+        compatibility_tools = provider in compatibility_tool_providers or (
+            _messages_api_enabled(provider)
+        )
         native_tools = (
-            permission_level != PermissionLevel.NONE.value
-            and provider not in compatibility_tool_providers
+            permission_level != PermissionLevel.NONE.value and not compatibility_tools
         )
         tool_specs = (
             self._native_tool_specs(agent_spec, permission_level)
@@ -2532,7 +2551,7 @@ class SubAgentRunner:
                     )
                 elif (
                     permission_level != PermissionLevel.NONE.value
-                    and provider in compatibility_tool_providers
+                    and compatibility_tools
                     and agent_spec is not None
                 ):
                     visible_tool_names = self._permission_visible_tool_names(

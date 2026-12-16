@@ -729,5 +729,156 @@ def test_env_validate_bedrock_unknown_api_value_warns(monkeypatch) -> None:
     assert any("UAGENT_BEDROCK_API" in warning for warning in warnings)
 
 
+# ── Auxiliary callers follow the Messages transport ───────────────────
+
+
+def _chat_client(text: str):
+    response = SimpleNamespace(
+        choices=[SimpleNamespace(message=SimpleNamespace(content=text))],
+        usage=None,
+    )
+    return SimpleNamespace(
+        chat=SimpleNamespace(
+            completions=SimpleNamespace(create=lambda **kwargs: response)
+        )
+    )
+
+
+def test_sub_agent_single_round_uses_messages_on_bedrock_messages_route(
+    monkeypatch,
+) -> None:
+    from uagent.tools.sub_agent_tool import SubAgentRunner
+
+    _clear_bedrock_env(monkeypatch)
+    monkeypatch.setenv("UAGENT_BEDROCK_API", "messages")
+    client = _Client([_Response([_Block("text", text="sub-answer")])])
+
+    text, _usage = SubAgentRunner()._call_llm_single_round(
+        "bedrock", client, "us.anthropic.claude-test", "sys", "user", 0
+    )
+
+    assert text == "sub-answer"
+    assert client.messages.calls[0]["model"] == "us.anthropic.claude-test"
+
+
+def test_sub_agent_single_round_uses_chat_on_bedrock_gateway_route(
+    monkeypatch,
+) -> None:
+    from uagent.tools.sub_agent_tool import SubAgentRunner
+
+    _clear_bedrock_env(monkeypatch)
+    client = _chat_client("gateway-answer")
+
+    text, _usage = SubAgentRunner()._call_llm_single_round(
+        "bedrock", client, "bedrock-gateway-model", "sys", "user", 0
+    )
+
+    assert text == "gateway-answer"
+
+
+def test_sub_agent_multi_turn_with_tools_stays_off_native_chat_on_messages_route(
+    monkeypatch,
+) -> None:
+    from uagent.tools.sub_agent_tool import SubAgentRunner
+
+    _clear_bedrock_env(monkeypatch)
+    monkeypatch.setenv("UAGENT_BEDROCK_API", "messages")
+    client = _Client([_Response([_Block("text", text="multi-answer")])])
+
+    raw, _retries, _usage, _evidence = SubAgentRunner()._run_llm_multi_turn(
+        None,
+        "bedrock",
+        client,
+        "us.anthropic.claude-test",
+        "sys",
+        "user",
+        0,
+        0,
+        "",
+        "read_only",
+        3,
+    )
+
+    assert raw == "multi-answer"
+    assert client.messages.calls
+
+
+def test_profile_simple_text_uses_messages_on_bedrock_messages_route(
+    monkeypatch,
+) -> None:
+    from uagent.profile_manager import _llm_simple_text
+
+    _clear_bedrock_env(monkeypatch)
+    monkeypatch.setenv("UAGENT_BEDROCK_API", "messages")
+    client = _Client([_Response([_Block("text", text="profile-answer")])])
+
+    out = _llm_simple_text(
+        provider="bedrock",
+        client=client,
+        model_name="us.anthropic.claude-test",
+        system_prompt="sys",
+        user_prompt="user",
+    )
+
+    assert out == "profile-answer"
+    assert client.messages.calls
+
+
+def test_profile_simple_text_uses_chat_on_bedrock_gateway_route(monkeypatch) -> None:
+    from uagent.profile_manager import _llm_simple_text
+
+    _clear_bedrock_env(monkeypatch)
+    client = _chat_client("gateway-profile")
+
+    out = _llm_simple_text(
+        provider="bedrock",
+        client=client,
+        model_name="bedrock-gateway-model",
+        system_prompt="sys",
+        user_prompt="user",
+    )
+
+    assert out == "gateway-profile"
+
+
+def test_history_summary_uses_messages_on_bedrock_messages_route(monkeypatch) -> None:
+    from uagent import core
+    from uagent import llm_message_helpers as lmh
+
+    _clear_bedrock_env(monkeypatch)
+    monkeypatch.setenv("UAGENT_BEDROCK_API", "messages")
+    monkeypatch.setattr(
+        "uagent.providers.util_providers.detect_provider", lambda: "bedrock"
+    )
+    seen: dict = {}
+
+    def fake_claude_chat_with_tools(**kwargs):
+        seen.update(kwargs)
+        return "BEDROCK_HISTORY_SUMMARY", []
+
+    monkeypatch.setattr(
+        "uagent.providers.llm_claude.claude_chat_with_tools",
+        fake_claude_chat_with_tools,
+    )
+    messages: list[dict] = [{"role": "system", "content": "SYSTEM_PROMPT"}]
+    for i in range(6):
+        messages.append({"role": "user", "content": f"user-{i} fact-{i}"})
+        messages.append({"role": "assistant", "content": f"assistant-{i} answer-{i}"})
+    client = _Client([])
+
+    out = core.compress_history_with_llm(
+        client=client,
+        depname="us.anthropic.claude-test",
+        messages=messages,
+        keep_last=4,
+        use_responses_api=False,
+    )
+
+    assert seen.get("provider") == "bedrock"
+    summaries = [m for m in out if lmh._is_history_summary_message(m)]
+    assert len(summaries) == 1
+    assert "BEDROCK_HISTORY_SUMMARY" in summaries[0]["content"]
+
+
 if __name__ == "__main__":  # pragma: no cover
     raise SystemExit(pytest.main([__file__, "-q"]))

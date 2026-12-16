@@ -244,6 +244,20 @@ def _compact_profile_text(value: Any) -> str:
     return " ".join(str(value).split()).strip()
 
 
+def _messages_api_enabled(provider: str | None) -> bool:
+    """Whether ``make_client`` returned an Anthropic Messages client
+    for this provider (Bedrock / OpenRouter / DeepSeek opt into that
+    transport via ``UAGENT_<PROVIDER>_API=messages``). The call
+    surface follows the transport, so this auxiliary dispatcher asks
+    the same helper the client factory consulted."""
+    try:
+        from .runtime.tool_discovery import provider_messages_api_enabled
+
+        return bool(provider_messages_api_enabled(provider))
+    except Exception:
+        return False
+
+
 def _llm_simple_text(
     *,
     provider: str | None,
@@ -292,7 +306,7 @@ def _llm_simple_text(
         )
         return (response.text or "") if response is not None else ""
 
-    if provider == "claude":
+    if provider == "claude" or _messages_api_enabled(provider):
         response = client.messages.create(
             model=model_name,
             max_tokens=max_tokens,
