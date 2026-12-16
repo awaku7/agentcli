@@ -660,6 +660,16 @@ def resolve_tool_discovery(
         )
     if mode in {"legacy", "old"}:
         return ToolDiscoveryDecision(ToolDiscoveryMode.LEGACY_CATALOG, "legacy_mode")
+    if provider_name == "bedrock":
+        # UAG's Bedrock route is the OpenAI-compatible gateway with a
+        # Responses-shaped payload and has no tool_search wire support.
+        # The positive llmcapa evidence for Bedrock Claude models comes
+        # from the Amazon profile, whose only surface is Anthropic
+        # Messages via InvokeModel — a route UAG does not implement.
+        # Fail closed instead of claiming native search that never runs.
+        return ToolDiscoveryDecision(
+            ToolDiscoveryMode.SELECTED_SCHEMAS, "tool_search_unavailable"
+        )
     return ToolDiscoveryDecision(ToolDiscoveryMode.NATIVE_SEARCH, "native_mode")
 
 
