@@ -354,3 +354,64 @@ def test_note_turn_activity_does_not_mark_coverage(
     assert memory_consolidation._last_turn_at("s-clock") == 1_700_000_000.0
     assert memory_consolidation._session_is_covered("s-clock", messages) is False
     assert memory_consolidation._span_start("s-clock", messages) == 0
+
+
+def test_remote_turn_does_not_write_the_idle_gap_clock(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime import memory_consolidation
+    from uagent.runtime.identity_context import TurnContext, bind_turn_context
+
+    _use_jsonl(monkeypatch, repo_tmp_path)
+    web_turn = TurnContext(
+        principal_id="alice",
+        room_id="room-1",
+        project_id="demo",
+        session_id="s-web",
+        entry_point="web",
+        authenticated=True,
+        authn_kind="oidc",
+        server_bound_project=True,
+    )
+    with bind_turn_context(web_turn):
+        memory_consolidation.note_turn_activity("s-web", now=100.0)
+    state_path = repo_tmp_path / "memory_consolidation_state.json"
+    assert not state_path.exists()
+
+    # A local turn still records the clock.
+    memory_consolidation.note_turn_activity("s-local", now=100.0)
+    assert memory_consolidation._last_turn_at("s-local") == 100.0
+    assert memory_consolidation._last_turn_at("s-web") == 0.0
+
+
+def test_state_write_replaces_the_file_and_leaves_no_temp_files(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime import memory_consolidation
+
+    _use_jsonl(monkeypatch, repo_tmp_path)
+    memory_consolidation.note_turn_activity("s-a", now=1.0)
+    memory_consolidation.note_turn_activity("s-b", now=2.0)
+    assert memory_consolidation._last_turn_at("s-a") == 1.0
+    assert memory_consolidation._last_turn_at("s-b") == 2.0
+    leftovers = [p.name for p in repo_tmp_path.iterdir() if p.suffix == ".tmp"]
+    assert leftovers == []
+
+
+def test_state_write_falls_back_when_replace_keeps_failing(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime import memory_consolidation
+
+    _use_jsonl(monkeypatch, repo_tmp_path)
+    monkeypatch.setattr(memory_consolidation, "_REPLACE_RETRY_DELAY", 0.0)
+
+    def _locked(src, dst):  # noqa: ANN001, ANN202
+        raise PermissionError("file is open in another process")
+
+    monkeypatch.setattr(memory_consolidation.os, "replace", _locked)
+    memory_consolidation.note_turn_activity("s-locked", now=5.0)
+    # The update is not lost, and the temporary file is cleaned up.
+    assert memory_consolidation._last_turn_at("s-locked") == 5.0
+    leftovers = [p.name for p in repo_tmp_path.iterdir() if p.suffix == ".tmp"]
+    assert leftovers == []
