@@ -212,6 +212,91 @@ def test_shadow_retrieval_ranked_mode_duplicate_keeps_current_project_copy() -> 
     assert duplicates[0].index == 0
 
 
+def test_shadow_retrieval_ranked_mode_duplicate_keeps_alias_phrase_evidence() -> None:
+    result = shadow_retrieve_memories(
+        [
+            {
+                "note": "database backup policy uses vault",
+                "owner": "alice",
+                "project": "web",
+                "aliases": ["disaster recovery policy"],
+                "ts": 100,
+            },
+            {
+                "note": "database backup policy uses vault",
+                "owner": "alice",
+                "project": "app",
+                "ts": 200,
+            },
+            {
+                "note": "disaster recovery policy uses weekly audits",
+                "owner": "alice",
+                "project": "web",
+                "ts": 300,
+            },
+        ],
+        query="disaster recovery policy",
+        scope="personal",
+        owner="alice",
+        project="app",
+        project_ranked=True,
+    )
+
+    # The current-project copy replaces the other-project copy, but the
+    # alias phrase match from the replaced copy is preserved: the note
+    # stays in the phrase tier instead of being dropped as a weaker match.
+    by_content = {candidate.content: candidate for candidate in result.candidates}
+    assert set(by_content) == {
+        "database backup policy uses vault",
+        "disaster recovery policy uses weekly audits",
+    }
+    kept = by_content["database backup policy uses vault"]
+    assert kept.item_id.endswith(":1")
+    assert kept.relevance == 1.0
+
+
+def test_shadow_retrieval_ranked_mode_duplicate_merges_later_alias_evidence() -> None:
+    result = shadow_retrieve_memories(
+        [
+            {
+                "note": "database backup policy uses vault",
+                "owner": "alice",
+                "project": "app",
+                "ts": 200,
+            },
+            {
+                "note": "database backup policy uses vault",
+                "owner": "alice",
+                "project": "web",
+                "aliases": ["disaster recovery policy"],
+                "ts": 100,
+            },
+            {
+                "note": "disaster recovery policy uses weekly audits",
+                "owner": "alice",
+                "project": "web",
+                "ts": 300,
+            },
+        ],
+        query="disaster recovery policy",
+        scope="personal",
+        owner="alice",
+        project="app",
+        project_ranked=True,
+    )
+
+    # Same merge when the alias-bearing copy arrives second and is the
+    # one discarded as the duplicate.
+    by_content = {candidate.content: candidate for candidate in result.candidates}
+    assert set(by_content) == {
+        "database backup policy uses vault",
+        "disaster recovery policy uses weekly audits",
+    }
+    kept = by_content["database backup policy uses vault"]
+    assert kept.item_id.endswith(":0")
+    assert kept.relevance == 1.0
+
+
 def test_shadow_retrieval_does_not_promote_shared_records() -> None:
     result = shadow_retrieve_memories(
         [{"scope": "shared", "note": "team database rule"}],

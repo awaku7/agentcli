@@ -14,7 +14,7 @@ import json
 import math
 import re
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Literal, Sequence
 
 from ..env_utils import env_get
@@ -354,7 +354,9 @@ def shadow_retrieve_memories(
     # position) of the copy currently kept for it.  Deduplication follows
     # the candidate ordering, so a later copy that outranks the kept one
     # (e.g. the current project's copy in project-ranked mode) replaces
-    # it instead of being discarded on arrival order.
+    # it instead of being discarded on arrival order.  Whichever copy is
+    # kept, it carries the strongest matching evidence (relevance and
+    # phrase-match status) seen across all copies of the note.
     seen_notes: dict[str, tuple[tuple[float, ...], int, int]] = {}
     phrase_match_ids: set[str] = set()
 
@@ -527,6 +529,26 @@ def shadow_retrieve_memories(
         if kept is not None:
             kept_key, kept_scored_pos, kept_diag_pos = kept
             if order_key >= kept_key:
+                # This copy does not become the representative, but its
+                # matching evidence still belongs to the note: a stronger
+                # match (e.g. an alias phrase match) on a discarded copy
+                # must not be lost, or the kept copy can be filtered out
+                # as a weaker match even though the note itself matched.
+                kept_entry = scored[kept_scored_pos]
+                if relevance > kept_entry[0]:
+                    scored[kept_scored_pos] = (
+                        relevance,
+                        kept_entry[1],
+                        kept_entry[2],
+                        replace(kept_entry[3], relevance=relevance),
+                        kept_entry[4],
+                        kept_entry[5],
+                    )
+                    diagnostics[kept_diag_pos] = replace(
+                        diagnostics[kept_diag_pos], relevance=relevance
+                    )
+                if is_phrase_match:
+                    phrase_match_ids.add(kept_entry[3].item_id)
                 diagnostics.append(
                     MemoryShadowDiagnostic(
                         index=index,
@@ -539,7 +561,8 @@ def shadow_retrieve_memories(
                 )
                 continue
             # This copy outranks the kept one: demote the kept copy to a
-            # duplicate and take its place in ``scored``.
+            # duplicate and take its place in ``scored``, carrying over
+            # the strongest matching evidence from the demoted copy.
             kept_entry = scored[kept_scored_pos]
             diagnostics[kept_diag_pos] = MemoryShadowDiagnostic(
                 index=kept_entry[2],
@@ -549,16 +572,22 @@ def shadow_retrieve_memories(
                 scope_status=kept_entry[4],
                 relevance=kept_entry[0],
             )
+            was_phrase_match = kept_entry[3].item_id in phrase_match_ids
             phrase_match_ids.discard(kept_entry[3].item_id)
+            merged_relevance = max(relevance, kept_entry[0])
             scored[kept_scored_pos] = (
-                relevance,
+                merged_relevance,
                 timestamp_score,
                 index,
-                candidate,
+                (
+                    candidate
+                    if merged_relevance == relevance
+                    else replace(candidate, relevance=merged_relevance)
+                ),
                 scope_status,
                 project_tier,
             )
-            if is_phrase_match:
+            if is_phrase_match or was_phrase_match:
                 phrase_match_ids.add(item_id)
             diagnostics.append(
                 MemoryShadowDiagnostic(
@@ -567,7 +596,7 @@ def shadow_retrieve_memories(
                     reason="query_match",
                     item_id=item_id,
                     scope_status=scope_status,
-                    relevance=relevance,
+                    relevance=merged_relevance,
                 )
             )
             seen_notes[normalized_note] = (
@@ -614,15 +643,28 @@ def shadow_retrieve_memories(
     elif len(scored) > 1 and _uses_script_ngram(query):
         # Score each candidate on the same texts that matched it (the
         # note plus its aliases); scoring the note alone would drop the
-        # strongest alias match as a weak discriminative match.
-        candidate_ngrams = []
-        for item in scored:
-            ngrams = _char_ngrams(item[3].content)
-            record = records[item[2]]
-            if isinstance(record, dict):
-                for alias in _record_aliases(record):
-                    ngrams |= _char_ngrams(alias)
-            candidate_ngrams.append(ngrams)
+        # strongest alias match as a weak discriminative match.  Duplicate
+        # copies of a note contribute their aliases too, matching the
+        # evidence deduplication preserved above.
+        ngrams_by_note: dict[str, set[str]] = {}
+        for record in records:
+            if not isinstance(record, dict):
+                continue
+            record_note = _field(record, "note")
+            if not record_note:
+                continue
+            union = ngrams_by_note.setdefault(record_note.casefold(), set())
+            union |= _char_ngrams(record_note)
+            for alias in _record_aliases(record):
+                union |= _char_ngrams(alias)
+        candidate_ngrams = [
+            set(
+                ngrams_by_note.get(
+                    item[3].content.casefold(), _char_ngrams(item[3].content)
+                )
+            )
+            for item in scored
+        ]
         document_frequency = Counter(
             ngram for note_ngrams in candidate_ngrams for ngram in note_ngrams
         )
