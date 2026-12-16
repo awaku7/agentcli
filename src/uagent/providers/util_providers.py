@@ -965,6 +965,21 @@ def _make_anthropic_messages_client(
     return _construct_anthropic_client(Anthropic, **kwargs)
 
 
+def _make_anthropic_bedrock_client(*, region: str) -> Any:
+    """Create the AnthropicBedrock client used by Bedrock's Messages route.
+
+    Credentials are left to the SDK's standard AWS chain (environment,
+    shared config/credentials files, instance or task role). Only the
+    region is passed explicitly, and only when one was resolved.
+    """
+    from anthropic import AnthropicBedrock
+
+    kwargs: dict[str, Any] = {}
+    if region:
+        kwargs["aws_region"] = region
+    return _construct_anthropic_client(AnthropicBedrock, **kwargs)
+
+
 def make_client(core: Any, model_override: str | None = None) -> tuple[str, Any, str]:
     """利用する LLM プロバイダに応じてクライアントを生成する。
 
@@ -1089,6 +1104,18 @@ def make_client(core: Any, model_override: str | None = None) -> tuple[str, Any,
         return provider, client, model_name
 
     if provider == "bedrock":
+        from ..runtime.tool_discovery import provider_messages_api_enabled
+
+        if provider_messages_api_enabled(provider):
+            # Opt-in InvokeModel route (UAGENT_BEDROCK_API=messages): the
+            # AnthropicBedrock SDK client speaks Anthropic Messages to
+            # Bedrock's Claude models. Credentials come from the standard
+            # AWS chain; the gateway settings below do not apply here.
+            from .bedrock_api_mode import bedrock_region
+
+            client = _make_anthropic_bedrock_client(region=bedrock_region())
+            return provider, client, model_name
+
         from openai import OpenAI  # lazy
 
         api_key = _provider_api_key(core, "BEDROCK") or "dummy"

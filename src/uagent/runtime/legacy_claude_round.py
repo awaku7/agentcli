@@ -61,6 +61,7 @@ def run_legacy_claude_round(
         if provider not in {
             "openrouter",
             "deepseek",
+            "bedrock",
         } or not provider_messages_api_enabled(provider):
             return None
     ok, client, assistant_text, tool_calls_list = call_legacy_claude_round(
