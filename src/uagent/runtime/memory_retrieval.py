@@ -359,6 +359,12 @@ def shadow_retrieve_memories(
     # phrase-match status) seen across all copies of the note.
     seen_notes: dict[str, tuple[tuple[float, ...], int, int]] = {}
     phrase_match_ids: set[str] = set()
+    # Char-ngram evidence (note plus aliases) per note, collected only
+    # from records that pass the scope/owner/project eligibility checks
+    # below.  The discriminative fallback uses this union so duplicate
+    # copies contribute their aliases, while an excluded copy (e.g. an
+    # owner mismatch) cannot influence which eligible notes survive.
+    eligible_ngrams_by_note: dict[str, set[str]] = {}
 
     for index, record in enumerate(records):
         if not isinstance(record, dict):
@@ -460,6 +466,11 @@ def shadow_retrieve_memories(
         # note itself, so evidence never shows a phrasing the user did
         # not actually have recorded as the fact.
         match_texts = [note, *_record_aliases(record)]
+        # This record passed every eligibility check above, so its
+        # evidence may join the note's discriminative-fallback union.
+        eligible_union = eligible_ngrams_by_note.setdefault(note.casefold(), set())
+        for text in match_texts:
+            eligible_union |= _char_ngrams(text)
         if not any(
             _may_match_query_prefilter(text, query_prefilter) for text in match_texts
         ):
@@ -645,21 +656,12 @@ def shadow_retrieve_memories(
         # note plus its aliases); scoring the note alone would drop the
         # strongest alias match as a weak discriminative match.  Duplicate
         # copies of a note contribute their aliases too, matching the
-        # evidence deduplication preserved above.
-        ngrams_by_note: dict[str, set[str]] = {}
-        for record in records:
-            if not isinstance(record, dict):
-                continue
-            record_note = _field(record, "note")
-            if not record_note:
-                continue
-            union = ngrams_by_note.setdefault(record_note.casefold(), set())
-            union |= _char_ngrams(record_note)
-            for alias in _record_aliases(record):
-                union |= _char_ngrams(alias)
+        # evidence deduplication preserved above — but only copies that
+        # passed the eligibility checks: an excluded record's aliases
+        # must not change which eligible notes survive.
         candidate_ngrams = [
             set(
-                ngrams_by_note.get(
+                eligible_ngrams_by_note.get(
                     item[3].content.casefold(), _char_ngrams(item[3].content)
                 )
             )

@@ -357,6 +357,31 @@ def test_shadow_retrieval_uses_discriminative_fallback_for_japanese() -> None:
     ]
 
 
+def test_shadow_retrieval_discriminative_fallback_ignores_excluded_aliases() -> None:
+    result = shadow_retrieve_memories(
+        [
+            {"note": "V2デモのPython合言葉は COBALT-731", "owner": "alice"},
+            {"note": "V2デモの料理の合言葉は MISO-204。", "owner": "alice"},
+            {"note": "V2デモの旅行の合言葉は RAIL-918。", "owner": "alice"},
+            {
+                "note": "V2デモのPython合言葉は COBALT-731",
+                "owner": "bob",
+                "aliases": ["V2デモの料理合言葉"],
+            },
+        ],
+        query="V2デモの料理合言葉は？",
+        scope="personal",
+        owner="alice",
+    )
+
+    # Bob's copy is excluded on owner mismatch, so its alias must not
+    # lend the Python note discriminative evidence for the cooking query.
+    assert [candidate.content for candidate in result.candidates] == [
+        "V2デモの料理の合言葉は MISO-204。"
+    ]
+    assert any(item.reason == "owner_mismatch" for item in result.diagnostics)
+
+
 def test_shadow_retrieval_uses_discriminative_fallback_for_chinese() -> None:
     result = shadow_retrieve_memories(
         [
