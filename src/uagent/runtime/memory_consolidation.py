@@ -542,7 +542,13 @@ def on_turn_completed(messages: list[dict[str, Any]], core: Any) -> None:
     the next completed turn, or an idle-gap resume — can still
     close it. The idle-gap clock still restarts: the stopped turn
     did end here.
+
+    With consolidation disabled the wiring does nothing at all —
+    not even the clock write: opting out must not create or update
+    the consolidation state file.
     """
+    if not consolidation_enabled():
+        return
     try:
         reason = str(getattr(core, "_last_round_reason", "") or "")
         if reason not in ("interrupted", "cancelled"):

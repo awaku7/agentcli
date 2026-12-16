@@ -318,6 +318,30 @@ def test_on_turn_completed_skips_an_interrupted_turn(
     _wait_for(calls, 1)
 
 
+def test_turn_completed_with_consolidation_disabled_writes_nothing(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from types import SimpleNamespace
+
+    from uagent.runtime import memory_consolidation
+
+    _use_jsonl(monkeypatch, repo_tmp_path)
+    monkeypatch.setenv("UAGENT_MEMORY_CONSOLIDATION", "0")
+    calls = _record_worker(monkeypatch)
+    core = SimpleNamespace(
+        _session_store_active_id="s-optout",
+        SESSION_ID="s-optout",
+        _last_round_reason="",
+    )
+
+    memory_consolidation.on_turn_completed(_messages(1), core)
+    _settle()
+    assert calls == []
+    # Not even the idle-gap clock: the state file must not appear.
+    state_path = repo_tmp_path / "memory_consolidation_state.json"
+    assert not state_path.exists()
+
+
 def test_note_turn_activity_does_not_mark_coverage(
     repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
