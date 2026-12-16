@@ -127,6 +127,17 @@ Markdown and test fixtures are not documentation-only.
   API tasks), prefer the `gh` CLI when installed and authenticated. Check its
   availability with `gh --version`; use `cmd_exec_json` to run `gh` commands.
   Fall back when `gh` is unavailable or unauthenticated.
+- For GitLab-hosted operations (merge requests, issues, releases, pipelines, and
+  repository information), use `git_ops` with `command="glab"` for supported operations
+  when `glab` is installed and authenticated. Check its version with
+  `cmd_exec_json` (`glab --version`) and its authentication with `git_ops`
+  (`command="glab"`, `args=["auth", "status"]`). The tool supports merge requests, issues, releases,
+  CI/pipelines, and repository view; mutating actions require `allow_danger=true`.
+  `glab api`, host/repository overrides, and unlisted actions are intentionally
+  blocked. Do not bypass those safety checks with `cmd_exec_json` without first
+  reviewing the specific operation and getting user confirmation.
+- Select `gh` or `glab` according to the target repository's hosting platform,
+  using its remote URL when needed. Do not use one platform's CLI for the other.
 - Use `git_ops` for local repository work and core Git operations such as status,
   diff, staging, commits, branches, fetch, pull, and push. `gh` does not replace
   these operations.

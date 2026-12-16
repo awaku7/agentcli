@@ -252,6 +252,163 @@ def test_git_ops_rejects_shell_metachar_in_args() -> None:
     assert "--short&&whoami" in obj["d"]["stderr"]
 
 
+def test_git_ops_exposes_glab_and_routes_gitlab_read_operation(monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    from uagent.tools import git_ops_tool
+
+    commands = []
+    monkeypatch.setattr(
+        git_ops_tool,
+        "run_git_command",
+        lambda _args: {
+            "ok": True,
+            "returncode": 0,
+            "stdout": "git@gitlab.com:group/project.git\n",
+            "stderr": "",
+        },
+    )
+    monkeypatch.setattr(git_ops_tool.shutil, "which", lambda name: "/tools/glab")
+
+    def fake_run(command, **kwargs):
+        commands.append(command)
+        return SimpleNamespace(returncode=0, stdout=b"MR list", stderr=b"")
+
+    monkeypatch.setattr(git_ops_tool.subprocess, "run", fake_run)
+    result = git_ops_tool.run_tool({"command": "glab", "args": ["mr", "list"]})
+    payload = _loads(result)
+
+    assert (
+        "glab"
+        in git_ops_tool.TOOL_SPEC["function"]["parameters"]["properties"]["command"][
+            "enum"
+        ]
+    )
+    assert payload["ok"] is True
+    assert payload["d"]["stdout"] == "MR list"
+    assert commands == [["/tools/glab", "mr", "list"]]
+
+
+def test_git_ops_glab_requires_gitlab_remote_and_danger_approval(monkeypatch) -> None:
+    from uagent.tools import git_ops_tool
+
+    monkeypatch.setattr(
+        git_ops_tool,
+        "run_git_command",
+        lambda _args: {
+            "ok": True,
+            "returncode": 0,
+            "stdout": "https://github.com/example/project.git\n",
+            "stderr": "",
+        },
+    )
+    monkeypatch.setattr(git_ops_tool.shutil, "which", lambda _name: "/tools/glab")
+    blocked_remote = _loads(
+        git_ops_tool.run_tool({"command": "glab", "args": ["mr", "list"]})
+    )
+    assert blocked_remote["ok"] is False
+
+    monkeypatch.setattr(
+        git_ops_tool,
+        "run_git_command",
+        lambda _args: {
+            "ok": True,
+            "returncode": 0,
+            "stdout": "https://gitlab.com/group/project.git\n",
+            "stderr": "",
+        },
+    )
+    blocked_write = _loads(
+        git_ops_tool.run_tool({"command": "glab", "args": ["mr", "merge", "42"]})
+    )
+    assert blocked_write["ok"] is False
+    assert "allow_danger" in blocked_write["d"]["stderr"]
+
+
+def test_git_ops_glab_runs_approved_merge(monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    from uagent.tools import git_ops_tool
+
+    commands = []
+    monkeypatch.setattr(
+        git_ops_tool,
+        "run_git_command",
+        lambda _args: {
+            "ok": True,
+            "returncode": 0,
+            "stdout": "https://gitlab.com/group/project.git\n",
+            "stderr": "",
+        },
+    )
+    monkeypatch.setattr(git_ops_tool.shutil, "which", lambda _name: "/tools/glab")
+
+    def fake_run(command, **kwargs):
+        commands.append(command)
+        return SimpleNamespace(returncode=0, stdout=b"Merged", stderr=b"")
+
+    monkeypatch.setattr(git_ops_tool.subprocess, "run", fake_run)
+    result = git_ops_tool.run_tool(
+        {
+            "command": "glab",
+            "args": ["mr", "merge", "42"],
+            "allow_danger": True,
+        }
+    )
+    payload = _loads(result)
+
+    assert payload["ok"] is True
+    assert commands == [["/tools/glab", "mr", "merge", "42"]]
+    assert git_ops_tool.describe_warning(
+        {"command": "glab", "args": ["mr", "merge", "42"], "allow_danger": True}
+    )
+
+
+def test_git_ops_glab_rejects_unbounded_api_and_remote_override(monkeypatch) -> None:
+    from uagent.tools import git_ops_tool
+
+    monkeypatch.setattr(
+        git_ops_tool,
+        "run_git_command",
+        lambda _args: {
+            "ok": True,
+            "returncode": 0,
+            "stdout": "https://gitlab.com/group/project.git\n",
+            "stderr": "",
+        },
+    )
+    monkeypatch.setattr(git_ops_tool.shutil, "which", lambda _name: "/tools/glab")
+
+    unbounded = _loads(
+        git_ops_tool.run_tool({"command": "glab", "args": ["api", "/projects"]})
+    )
+    override = _loads(
+        git_ops_tool.run_tool(
+            {"command": "glab", "args": ["mr", "list", "--repo", "other/project"]}
+        )
+    )
+    assert unbounded["ok"] is False
+    assert override["ok"] is False
+
+
+def test_git_ops_glab_recognizes_configured_self_hosted_gitlab(monkeypatch) -> None:
+    from uagent.tools import git_ops_tool
+
+    monkeypatch.setenv("GITLAB_HOST", "https://code.example.com")
+    monkeypatch.setattr(
+        git_ops_tool,
+        "run_git_command",
+        lambda _args: {
+            "ok": True,
+            "returncode": 0,
+            "stdout": "ssh://git@code.example.com/group/project.git\n",
+            "stderr": "",
+        },
+    )
+
+    assert git_ops_tool._is_gitlab_origin() is True
+
+
 def test_rename_path_wraps_errors_from_safe_layer(monkeypatch) -> None:
     from uagent.tools.rename_path_tool import run_tool
 

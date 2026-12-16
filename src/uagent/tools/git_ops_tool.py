@@ -21,8 +21,10 @@ import json
 import locale
 import os
 import re
+import shutil
 import subprocess
 from typing import Any
+from urllib.parse import urlsplit
 
 _NEG_COUNT_RE = re.compile(r"^-\d+$")
 
@@ -45,7 +47,7 @@ TOOL_SPEC: dict[str, Any] = {
         "description": _(
             "tool.description",
             default=(
-                "Run Git commands with safety-first restrictions. "
+                "Run Git commands and supported GitLab CLI operations through glab. "
                 "Some operations or special characters in arguments may be restricted for security."
             ),
         ),
@@ -61,6 +63,8 @@ TOOL_SPEC: dict[str, Any] = {
                 "깃",
                 "git",
                 "push",
+                "GitLab",
+                "glab",
             ],
         ),
         "x_search_terms_en": [
@@ -73,6 +77,8 @@ TOOL_SPEC: dict[str, Any] = {
             "깃",
             "git",
             "push",
+            "GitLab",
+            "glab",
         ],
         "parameters": {
             "type": "object",
@@ -112,10 +118,11 @@ TOOL_SPEC: dict[str, Any] = {
                         "ls-tree",
                         "cat-file",
                         "rm",
+                        "glab",
                     ],
                     "description": _(
                         "param.command.description",
-                        default="Git subcommand (restricted).",
+                        default="Git subcommand or supported glab operation (restricted).",
                     ),
                 },
                 "args": {
@@ -123,7 +130,7 @@ TOOL_SPEC: dict[str, Any] = {
                     "items": {"type": "string"},
                     "description": _(
                         "param.args.description",
-                        default="List of arguments passed to the Git command.",
+                        default="List of arguments passed to the Git or glab command.",
                     ),
                 },
                 "allow_danger": {
@@ -229,6 +236,185 @@ def run_git_command(args: list[str], timeout_sec: int = 30) -> dict[str, Any]:
                 "error.unexpected", default="[git_ops error] unexpected error: {error}"
             ).format(error=e),
         }
+
+
+def run_glab_command(args: list[str], timeout_sec: int = 60) -> dict[str, Any]:
+    """Run an approved GitLab CLI command and normalize its result."""
+    executable = shutil.which("glab")
+    if not executable:
+        return {
+            "ok": False,
+            "returncode": 127,
+            "stdout": "",
+            "stderr": _(
+                "error.unexpected",
+                default="[git_ops error] unexpected error: {error}",
+            ).format(error="glab command not found; install the GitLab CLI (glab)."),
+        }
+
+    env = _env_for_git()
+    env["GLAB_PAGER"] = "cat"
+    try:
+        result = subprocess.run(
+            [executable, *args],
+            capture_output=True,
+            text=False,
+            env=env,
+            timeout=timeout_sec,
+        )
+        return {
+            "ok": result.returncode == 0,
+            "returncode": int(result.returncode),
+            "stdout": _decode_bytes(result.stdout or b""),
+            "stderr": _decode_bytes(result.stderr or b""),
+        }
+    except FileNotFoundError:
+        return {
+            "ok": False,
+            "returncode": 127,
+            "stdout": "",
+            "stderr": _(
+                "error.unexpected",
+                default="[git_ops error] unexpected error: {error}",
+            ).format(error="glab command not found; install the GitLab CLI (glab)."),
+        }
+    except subprocess.TimeoutExpired:
+        return {
+            "ok": False,
+            "returncode": 124,
+            "stdout": "",
+            "stderr": _("error.timeout", default="[git_ops error] command timed out."),
+        }
+    except Exception as exc:
+        return {
+            "ok": False,
+            "returncode": 1,
+            "stdout": "",
+            "stderr": _(
+                "error.unexpected", default="[git_ops error] unexpected error: {error}"
+            ).format(error=exc),
+        }
+
+
+_GLAB_READ_ONLY_ACTIONS = {
+    ("auth", "status"),
+    ("ci", "list"),
+    ("ci", "view"),
+    ("issue", "list"),
+    ("issue", "view"),
+    ("mr", "diff"),
+    ("mr", "list"),
+    ("mr", "view"),
+    ("release", "list"),
+    ("release", "view"),
+    ("repo", "view"),
+}
+_GLAB_WRITE_ACTIONS = {
+    ("ci", "cancel"),
+    ("ci", "retry"),
+    ("ci", "run"),
+    ("issue", "close"),
+    ("issue", "create"),
+    ("issue", "delete"),
+    ("issue", "note"),
+    ("issue", "reopen"),
+    ("issue", "update"),
+    ("mr", "approve"),
+    ("mr", "close"),
+    ("mr", "create"),
+    ("mr", "merge"),
+    ("mr", "note"),
+    ("mr", "reopen"),
+    ("mr", "update"),
+    ("release", "create"),
+    ("release", "delete"),
+    ("release", "upload"),
+}
+_GLAB_REMOTE_OVERRIDE_OPTIONS = ("--repo", "--hostname", "--config", "--config-dir")
+
+
+def _glab_action(args: Any) -> tuple[str, str] | None:
+    if (
+        not isinstance(args, list)
+        or len(args) < 2
+        or any(not isinstance(arg, str) for arg in args[:2])
+    ):
+        return None
+    action = (args[0], args[1])
+    if action in _GLAB_READ_ONLY_ACTIONS or action in _GLAB_WRITE_ACTIONS:
+        return action
+    return None
+
+
+def _remote_host(remote_url: str) -> str:
+    """Extract a host from HTTPS/SSH or scp-style Git remote URLs."""
+    if "://" in remote_url:
+        return (urlsplit(remote_url).hostname or "").casefold()
+    match = re.match(r"^(?:[^@/]+@)?([^:/]+):", remote_url)
+    if match:
+        return match.group(1).casefold()
+    if "/" not in remote_url and ":" not in remote_url:
+        return remote_url.casefold()
+    return ""
+
+
+def _is_gitlab_origin() -> bool:
+    remote = run_git_command(["remote", "get-url", "origin"])
+    if not remote.get("ok"):
+        return False
+    host = _remote_host(str(remote.get("stdout", "")).strip())
+    if not host:
+        return False
+    if "gitlab" in host.split("."):
+        return True
+    configured_host = os.environ.get("GITLAB_HOST", "").strip()
+    return bool(configured_host and host == _remote_host(configured_host))
+
+
+def _run_glab_tool(args: list[str], *, allow_danger: bool) -> str:
+    try:
+        _validate_no_shell_metacharacters(args)
+        action = _glab_action(args)
+        if action is None:
+            _reject(
+                _(
+                    "error.invalid_command",
+                    default="[git_ops error] unsupported or invalid command: {command}",
+                ).format(command="glab " + " ".join(args))
+            )
+        for arg in args:
+            option = arg.split("=", 1)[0]
+            if (
+                option in _GLAB_REMOTE_OVERRIDE_OPTIONS
+                or arg == "-R"
+                or arg.startswith("-R")
+            ):
+                _reject(
+                    _(
+                        "error.option_denied",
+                        default="Disallowed option is present: {opt}",
+                    ).format(opt=option)
+                )
+        if action in _GLAB_WRITE_ACTIONS and not allow_danger:
+            _reject(
+                _(
+                    "error.option_danger_requires_allow_danger",
+                    default="Dangerous option requires allow_danger=true: {opt}",
+                ).format(opt="glab " + " ".join(action))
+            )
+        if not _is_gitlab_origin():
+            _reject(
+                _(
+                    "error.invalid_command",
+                    default="[git_ops error] unsupported or invalid command: {command}",
+                ).format(command="glab requires a GitLab origin remote")
+            )
+        payload = run_glab_command(args)
+        return json.dumps(payload, ensure_ascii=False)
+    except GitArgsError as exc:
+        return json.dumps(
+            _as_error_payload(f"[git_ops error] {exc}"), ensure_ascii=False
+        )
 
 
 def _sanitize_commit_message_args(args: list[str]) -> list[str]:
@@ -391,6 +577,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
         "ls-tree",
         "cat-file",
         "rm",
+        "glab",
     ):
         payload = _as_error_payload(
             _(
@@ -401,6 +588,16 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
         return json.dumps(payload, ensure_ascii=False)
 
     try:
+        if command == "glab":
+            if not isinstance(cmd_args, list) or any(
+                not isinstance(arg, str) for arg in cmd_args
+            ):
+                return json.dumps(
+                    _as_error_payload("[git_ops error] glab args must be strings"),
+                    ensure_ascii=False,
+                )
+            return _run_glab_tool(cmd_args, allow_danger=allow_danger)
+
         # --------------------
         # status
         # --------------------
@@ -594,6 +791,16 @@ def describe(args: dict[str, Any]) -> str:
 
     args = args or {}
     command = str(args.get("command") or "").strip()
+    if command == "glab":
+        action = "Run a GitLab CLI operation"
+        summary = str(
+            _(
+                "describe.summary",
+                default="%(action)s.",
+                action=action,
+            )
+        )
+        return summary
     translated_labels = _(
         "describe.action_labels",
         default=_GIT_ACTION_LABELS_EN,
@@ -619,6 +826,14 @@ def describe_warning(args: dict[str, Any]) -> str:
     """Warning line for dangerous operations run with the override."""
     args = args or {}
     command = str(args.get("command") or "").strip()
+    if (
+        command == "glab"
+        and args.get("allow_danger") is True
+        and _glab_action(args.get("args", []) or []) in _GLAB_WRITE_ACTIONS
+    ):
+        return str(
+            _("describe.danger_note", default=" (dangerous-operation override enabled)")
+        ).strip()
     if args.get("allow_danger") is True and command in {
         "push",
         "reset",

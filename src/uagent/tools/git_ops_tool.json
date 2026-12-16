@@ -1,6 +1,6 @@
 {
   "ja": {
-    "tool.description": "安全第一の制限を設けて Git コマンドを実行します。一部の操作や引数内の特殊文字は、セキュリティのために制限される場合があります。",
+    "tool.description": "安全制限付きで Git コマンドと、GitLab リポジトリ向けの対応済み glab 操作を実行します。一部の操作や引数内の特殊文字は、セキュリティのために制限されます。",
     "x_search_terms": [
       "git",
       "git オペレーション",
@@ -11,10 +11,12 @@
       "git コミット",
       "git プッシュ",
       "git プル",
-      "vcs"
+      "vcs",
+      "GitLab",
+      "glab"
     ],
-    "param.command.description": "実行する Git サブコマンド（安全のため制限あり）。",
-    "param.args.description": "Git コマンドに渡す引数のリスト。",
+    "param.command.description": "実行する Git サブコマンド、または対応する GitLab 向け glab 操作（安全のため制限あり）。",
+    "param.args.description": "Git または glab コマンドに渡す引数のリスト。",
     "param.allow_danger.description": "危険な操作を許可するかどうか（既定値は false）。例: push --force、reset --hard。",
     "error.git_not_found": "[git_ops エラー] git コマンドが見つかりません。 Git がインストールされていることを確認してください。",
     "error.timeout": "[git_ops エラー] コマンドがタイムアウトしました。",
