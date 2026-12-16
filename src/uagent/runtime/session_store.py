@@ -55,6 +55,7 @@ from .session_store_index import _SearchIndexMixin
 
 _SQLITE_LOCK_RETRIES = 3
 _SQLITE_LOCK_RETRY_DELAY = 0.25
+_MAX_MEMORY_NOTICES = 200
 
 
 def normalize_workdir_key(path: Any) -> str:
@@ -121,6 +122,10 @@ class SessionStore(
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._db_lock = threading.RLock()
         self._memory_notices: list[tuple[tuple[str, str, str], str]] = []
+        # The store is shared across rooms in one process: queue updates
+        # are serialized, and the queue is bounded so notices for a room
+        # that never takes another turn do not pile up.
+        self._memory_notices_lock = threading.Lock()
         self._terms_lock = threading.Lock()
         self._terms_thread_active = False
         self._terms_last_finished = 0.0
@@ -1258,13 +1263,16 @@ class SessionStore(
             if result and result.get("saved"):
                 from .identity_context import current_notice_scope_key
 
-                self._memory_notices.append(
-                    (
-                        current_notice_scope_key(),
-                        _("[memory] saved from marker: %(note)s")
-                        % {"note": " ".join(note.split())[:80]},
-                    )
+                entry = (
+                    current_notice_scope_key(),
+                    _("[memory] saved from marker: %(note)s")
+                    % {"note": " ".join(note.split())[:80]},
                 )
+                with self._memory_notices_lock:
+                    self._memory_notices.append(entry)
+                    overflow = len(self._memory_notices) - _MAX_MEMORY_NOTICES
+                    if overflow > 0:
+                        del self._memory_notices[:overflow]
         except Exception:
             pass
 
@@ -1279,11 +1287,14 @@ class SessionStore(
         from .identity_context import current_notice_scope_key
 
         key = current_notice_scope_key()
-        notices = [text for scope, text in self._memory_notices if scope == key]
-        if notices:
-            self._memory_notices[:] = [
-                (scope, text) for scope, text in self._memory_notices if scope != key
-            ]
+        with self._memory_notices_lock:
+            notices = [text for scope, text in self._memory_notices if scope == key]
+            if notices:
+                self._memory_notices[:] = [
+                    (scope, text)
+                    for scope, text in self._memory_notices
+                    if scope != key
+                ]
         return notices
 
     @_db_locked

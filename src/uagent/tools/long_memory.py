@@ -9,6 +9,7 @@ import os
 import re
 import shutil
 import tempfile
+import threading
 import time
 import unicodedata
 import uuid
@@ -253,6 +254,12 @@ def _resolve_supersede_target(
 
 
 _pending_tool_save_notices: list[tuple[tuple[str, str, str], str]] = []
+# Tool saves and drains can run on different threads (Web rooms share
+# one process), so queue updates are serialized. The queue is also
+# bounded: notices for a room that never takes another turn would
+# otherwise stay queued for the life of the process.
+_pending_tool_save_notices_lock = threading.Lock()
+_MAX_PENDING_TOOL_SAVE_NOTICES = 200
 
 
 def _notice_scope_key() -> tuple[str, str, str]:
@@ -273,12 +280,24 @@ def pop_pending_tool_save_notices() -> list[str]:
     Notices queued under another identity or room stay queued.
     """
     key = _notice_scope_key()
-    notices = [text for scope, text in _pending_tool_save_notices if scope == key]
-    if notices:
-        _pending_tool_save_notices[:] = [
-            (scope, text) for scope, text in _pending_tool_save_notices if scope != key
-        ]
+    with _pending_tool_save_notices_lock:
+        notices = [text for scope, text in _pending_tool_save_notices if scope == key]
+        if notices:
+            _pending_tool_save_notices[:] = [
+                (scope, text)
+                for scope, text in _pending_tool_save_notices
+                if scope != key
+            ]
     return notices
+
+
+def _queue_tool_save_notice(note: str) -> None:
+    entry = (_notice_scope_key(), str(note or "").strip())
+    with _pending_tool_save_notices_lock:
+        _pending_tool_save_notices.append(entry)
+        overflow = len(_pending_tool_save_notices) - _MAX_PENDING_TOOL_SAVE_NOTICES
+        if overflow > 0:
+            del _pending_tool_save_notices[:overflow]
 
 
 def save_long_memory(
@@ -308,9 +327,7 @@ def save_long_memory(
         aliases=aliases,
     )
     if result.get("saved") and source == "tool":
-        _pending_tool_save_notices.append(
-            (_notice_scope_key(), str(note or "").strip())
-        )
+        _queue_tool_save_notice(note)
     return result
 
 
