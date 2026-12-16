@@ -1,8 +1,20 @@
 ## [Unreleased]
 
+## [0.8.27] - 2026-12-16
+
+### Added
+
+- Add safe GitLab CLI integration to `git_ops`, using `glab` for supported GitLab-hosted operations.
+- Link `UAGENT_VERBOSITY` to shared output-token ceilings across providers: 2,048 (`low`), 4,096 (`medium`), and 8,192 (`high`).
+
 ### Changed
 
-- Raise the minimum `llmcapa` version to the latest published release, `0.6.21`, and align the startup version check.
+- Raise the minimum `llmcapa` version to `0.6.21` and align the startup version check.
+
+### Fixed
+
+- Harden BitChat startup state and nickname encoding.
+- Keep vLLM reasoning budgets within output-token limits, reserve answer tokens, and omit unverified Responses API verbosity fields.
 
 ## [0.8.26] - 2026-12-16
 
