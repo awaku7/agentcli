@@ -98,7 +98,11 @@ def test_gemini_schema_tools_do_not_configure_sdk_afc(monkeypatch) -> None:
     _fake_google_sdk(monkeypatch)
     monkeypatch.setattr(
         "uagent.providers.llm_gemini.env_get",
-        lambda name: "0" if name == "UAGENT_GEMINI_WEB_SEARCH" else "",
+        lambda name, default=None: (
+            "0"
+            if name == "UAGENT_GEMINI_WEB_SEARCH"
+            else (default if default is not None else "")
+        ),
     )
     models = _FakeModels()
     models.response = _response()
