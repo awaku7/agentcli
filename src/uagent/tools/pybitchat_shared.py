@@ -12,6 +12,7 @@ import random
 import re as _re
 import threading
 import time as _time
+import unicodedata
 import uuid
 from typing import Any
 
@@ -58,6 +59,7 @@ _IDENTITY_LEGACY_FILE = os.path.join(_BITCHAT_DIR, "identity.json")
 _IDENTITY_SEC_FILE = os.path.join(_BITCHAT_DIR, "identity.sec")
 _ANNOUNCE_INTERVAL = 30.0
 _MAX_FRAME_SIZE = 480
+_MAX_NICKNAME_BYTES = 255
 # BLE writes without response can be dropped by Android when fragments are
 # sent back-to-back. Keep a conservative gap between fragments so the peer's
 # reassembler receives the complete message.
@@ -67,6 +69,15 @@ _PACKET_PACING = 0.1
 _CONNECTION_TIMEOUT = 15.0
 _MAX_CONNECT_ATTEMPTS = 3
 _RETRY_COOLDOWN = 15.0
+
+
+def _normalize_bitchat_nickname(nickname: str) -> str:
+    """Trim, NFC-normalize, and cap a nickname to the protocol's UTF-8 limit."""
+    normalized = unicodedata.normalize("NFC", nickname.strip())
+    encoded = normalized.encode("utf-8")
+    if len(encoded) <= _MAX_NICKNAME_BYTES:
+        return normalized
+    return encoded[:_MAX_NICKNAME_BYTES].decode("utf-8", errors="ignore").rstrip()
 
 
 def _atexit_cleanup() -> None:
@@ -2009,6 +2020,7 @@ def start(
             "state": "running",
             "error": "Node is already running; stop it before changing Nostr settings",
         }
+    nickname = _normalize_bitchat_nickname(nickname or "anonymous") or "anonymous"
     global _IGNORED, _CONNECTING, _ATTEMPTS, _COOLDOWN_UNTIL, _CLIENTS, _PEER_NICKNAMES, _PEER_SIGNING_KEYS
     _IGNORED = set()
     _CONNECTING = set()
@@ -2021,12 +2033,29 @@ def start(
     _STOP_EVENT.clear()
     _LISTENER_THREAD = threading.Thread(
         target=_listener_loop,
-        args=(nickname or "anonymous", network),
+        args=(nickname, network),
         daemon=True,
         name="pybitchat-ble",
     )
-    _LISTENER_THREAD.start()
     _RUNNING = True
+    try:
+        _LISTENER_THREAD.start()
+    except Exception as exc:
+        _RUNNING = False
+        _LISTENER_THREAD = None
+        return {
+            "ok": False,
+            "state": "stopped",
+            "error": f"BLE service thread failed to start: {type(exc).__name__}",
+        }
+    # The listener may fail immediately (for example, if BLE scanning cannot
+    # start). It owns subsequent state changes, so do not overwrite its result.
+    if not _RUNNING:
+        return {
+            "ok": False,
+            "state": "stopped",
+            "error": "BLE service failed to start",
+        }
     _ASK_WATCHER_THREAD = threading.Thread(
         target=_ask_watcher_loop,
         daemon=True,
@@ -2043,7 +2072,7 @@ def start(
         "ok": True,
         "state": "running",
         "network": network,
-        "nickname": nickname or "anonymous",
+        "nickname": nickname,
     }
 
     # Start Nostr transport if requested

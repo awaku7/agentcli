@@ -98,6 +98,19 @@ class TestAnnounceSigning:
         result = verify_announce(tampered, signature, sign_pub)
         assert result is False
 
+    def test_nickname_is_trimmed_normalized_and_limited_by_utf8_bytes(self) -> None:
+        """Announce nicknames use canonical NFC text within the wire limit."""
+        from uagent.tools.pybitchat_shared import _normalize_bitchat_nickname
+
+        decomposed = "e\u0301" * 100
+        normalized = _normalize_bitchat_nickname(f"  {decomposed}  ")
+        assert normalized == "é" * 100
+        assert len(normalized.encode("utf-8")) == 200
+
+        capped = _normalize_bitchat_nickname("🙂" * 64)
+        assert capped == "🙂" * 63
+        assert len(capped.encode("utf-8")) <= 255
+
 
 class TestPeerRegistry:
     """ピアレジストリの管理."""

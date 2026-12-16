@@ -91,6 +91,78 @@ class TestRunToolStartStop:
         assert data.get("state") == "stopped"
 
 
+def test_start_preserves_immediate_listener_failure(monkeypatch: Any) -> None:
+    """A listener failure during Thread.start must not be overwritten."""
+    from uagent.tools import pybitchat_shared as shared
+
+    class ImmediateThread:
+        def __init__(self, target: Any, args: tuple = (), **kwargs: Any) -> None:
+            self.target = target
+            self.args = args
+
+        def start(self) -> None:
+            if self.target is shared._listener_loop:
+                self.target(*self.args)
+
+        def join(self, timeout: float | None = None) -> None:
+            del timeout
+
+    def fail_immediately(*args: Any) -> None:
+        del args
+        shared._RUNNING = False
+
+    monkeypatch.setattr(shared, "_RUNNING", False)
+    monkeypatch.setattr(shared, "_LISTENER_THREAD", None)
+    monkeypatch.setattr(shared, "_NOSTR", None)
+    monkeypatch.setattr(shared, "_NOSTR_RUNNING", False)
+    monkeypatch.setattr(shared, "_listener_loop", fail_immediately)
+    monkeypatch.setattr(shared, "_pin_bitchat_tools", lambda: None)
+    monkeypatch.setattr(shared, "_bind_llm_event_queue", lambda: None)
+    monkeypatch.setattr(shared.threading, "Thread", ImmediateThread)
+
+    result = shared.start("testnode")
+
+    assert result["ok"] is False
+    assert result["state"] == "stopped"
+    assert shared.status()["state"] == "stopped"
+
+
+def test_start_passes_normalized_nickname_to_listener(monkeypatch: Any) -> None:
+    """The nickname actually advertised by BLE is canonical and byte-bounded."""
+    from uagent.tools import pybitchat_shared as shared
+
+    listener_args: list[tuple[Any, ...]] = []
+
+    class ImmediateThread:
+        def __init__(self, target: Any, args: tuple = (), **kwargs: Any) -> None:
+            self.target = target
+            self.args = args
+
+        def start(self) -> None:
+            if self.target is shared._listener_loop:
+                listener_args.append(self.args)
+                self.target(*self.args)
+
+        def join(self, timeout: float | None = None) -> None:
+            del timeout
+
+    monkeypatch.setattr(shared, "_RUNNING", False)
+    monkeypatch.setattr(shared, "_LISTENER_THREAD", None)
+    monkeypatch.setattr(shared, "_NOSTR", None)
+    monkeypatch.setattr(shared, "_NOSTR_RUNNING", False)
+    monkeypatch.setattr(shared, "_listener_loop", lambda *_: None)
+    monkeypatch.setattr(shared, "_pin_bitchat_tools", lambda: None)
+    monkeypatch.setattr(shared, "_bind_llm_event_queue", lambda: None)
+    monkeypatch.setattr(shared.threading, "Thread", ImmediateThread)
+
+    raw_nickname = "  " + "e\u0301" * 100 + "  "
+    result = shared.start(raw_nickname)
+
+    assert result["ok"] is True
+    assert result["nickname"] == "é" * 100
+    assert listener_args == [("é" * 100, "mainnet")]
+
+
 def test_cmd_specs_include_start_stop_peers() -> None:
     """CMD_SPECS に start/stop/peers サブコマンドが登録されている."""
     from uagent.tools import pybitchat_subscribe_tool as mod
