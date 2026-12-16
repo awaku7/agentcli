@@ -120,7 +120,7 @@ class SessionStore(
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._db_lock = threading.RLock()
-        self._memory_notices: list[str] = []
+        self._memory_notices: list[tuple[tuple[str, str, str], str]] = []
         self._terms_lock = threading.Lock()
         self._terms_thread_active = False
         self._terms_last_finished = 0.0
@@ -1256,17 +1256,34 @@ class SessionStore(
                 content, allow_scoped=allow_scoped, replay=replay
             )
             if result and result.get("saved"):
+                from .identity_context import current_notice_scope_key
+
                 self._memory_notices.append(
-                    _("[memory] saved from marker: %(note)s")
-                    % {"note": " ".join(note.split())[:80]}
+                    (
+                        current_notice_scope_key(),
+                        _("[memory] saved from marker: %(note)s")
+                        % {"note": " ".join(note.split())[:80]},
+                    )
                 )
         except Exception:
             pass
 
     def drain_memory_notices(self) -> list[str]:
-        """Return and clear queued memory-save notices."""
-        notices = list(self._memory_notices)
-        self._memory_notices.clear()
+        """Return and clear this identity's queued memory-save notices.
+
+        The store (and its notice queue) can be shared across rooms
+        in one process, and printed lines go to the current room, so
+        only notices queued under the current turn's identity are
+        drained; the rest stay queued for their own turn.
+        """
+        from .identity_context import current_notice_scope_key
+
+        key = current_notice_scope_key()
+        notices = [text for scope, text in self._memory_notices if scope == key]
+        if notices:
+            self._memory_notices[:] = [
+                (scope, text) for scope, text in self._memory_notices if scope != key
+            ]
         return notices
 
     @_db_locked

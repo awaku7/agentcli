@@ -276,6 +276,42 @@ def test_marker_extraction_rules() -> None:
     assert extract_memory_marker("ordinary request") is None
 
 
+def test_marker_notice_scoped_to_saving_identity(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.identity_context import TurnContext, bind_turn_context
+    from uagent.runtime.session_store import SessionStore
+
+    _use_jsonl(monkeypatch, repo_tmp_path)
+    store = SessionStore(repo_tmp_path / "sessions.sqlite3")
+    session = store.create_session(project="agentcli", entry_point="web")
+
+    def _turn(principal: str, room: str) -> TurnContext:
+        return TurnContext(
+            principal_id=principal,
+            room_id=room,
+            project_id="demo",
+            session_id="s1",
+            entry_point="web",
+            authenticated=True,
+            authn_kind="local",
+            server_bound_project=True,
+        )
+
+    with bind_turn_context(_turn("alice", "room-1")):
+        store.append_message(session.session_id, "user", "remember: アリスの覚え書き")
+
+    # The shared store must not hand the notice to another identity.
+    assert store.drain_memory_notices() == []
+    with bind_turn_context(_turn("bob", "room-2")):
+        assert store.drain_memory_notices() == []
+    with bind_turn_context(_turn("alice", "room-1")):
+        notices = store.drain_memory_notices()
+    assert len(notices) == 1
+    assert "アリスの覚え書き" in notices[0]
+    store.close()
+
+
 def test_marker_save_via_store_and_replace_idempotency(
     repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

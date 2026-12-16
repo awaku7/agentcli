@@ -256,26 +256,13 @@ _pending_tool_save_notices: list[tuple[tuple[str, str, str], str]] = []
 
 
 def _notice_scope_key() -> tuple[str, str, str]:
-    """Identity boundary a queued save notice belongs to.
-
-    The queue is process-wide, and in a Web process printed lines go
-    to the current room: a notice may only be drained by the same
-    identity (and room) that saved it. Unbound turns are the local
-    entry points.
-    """
+    """Identity boundary a queued save notice belongs to."""
     try:
-        from ..runtime.identity_context import get_current_turn_context
+        from ..runtime.identity_context import current_notice_scope_key
 
-        turn = get_current_turn_context()
+        return current_notice_scope_key()
     except Exception:
-        turn = None
-    if turn is None:
         return ("local", "", "")
-    return (
-        str(getattr(turn, "authn_kind", "") or ""),
-        str(getattr(turn, "principal_id", "") or ""),
-        str(getattr(turn, "room_id", "") or ""),
-    )
 
 
 def pop_pending_tool_save_notices() -> list[str]:
