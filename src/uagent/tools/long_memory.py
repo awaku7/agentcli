@@ -252,17 +252,45 @@ def _resolve_supersede_target(
     return _NO_SUPERSEDE_TARGET
 
 
-_pending_tool_save_notices: list[str] = []
+_pending_tool_save_notices: list[tuple[tuple[str, str, str], str]] = []
+
+
+def _notice_scope_key() -> tuple[str, str, str]:
+    """Identity boundary a queued save notice belongs to.
+
+    The queue is process-wide, and in a Web process printed lines go
+    to the current room: a notice may only be drained by the same
+    identity (and room) that saved it. Unbound turns are the local
+    entry points.
+    """
+    try:
+        from ..runtime.identity_context import get_current_turn_context
+
+        turn = get_current_turn_context()
+    except Exception:
+        turn = None
+    if turn is None:
+        return ("local", "", "")
+    return (
+        str(getattr(turn, "authn_kind", "") or ""),
+        str(getattr(turn, "principal_id", "") or ""),
+        str(getattr(turn, "room_id", "") or ""),
+    )
 
 
 def pop_pending_tool_save_notices() -> list[str]:
-    """Return and clear the notes saved through the agent tool.
+    """Return and clear this identity's tool-saved notes.
 
     The CLI drains this to show the user what the agent saved (the
     marker and consolidation paths have their own notice channels).
+    Notices queued under another identity or room stay queued.
     """
-    notices = list(_pending_tool_save_notices)
-    _pending_tool_save_notices.clear()
+    key = _notice_scope_key()
+    notices = [text for scope, text in _pending_tool_save_notices if scope == key]
+    if notices:
+        _pending_tool_save_notices[:] = [
+            (scope, text) for scope, text in _pending_tool_save_notices if scope != key
+        ]
     return notices
 
 
@@ -293,7 +321,9 @@ def save_long_memory(
         aliases=aliases,
     )
     if result.get("saved") and source == "tool":
-        _pending_tool_save_notices.append(str(note or "").strip())
+        _pending_tool_save_notices.append(
+            (_notice_scope_key(), str(note or "").strip())
+        )
     return result
 
 

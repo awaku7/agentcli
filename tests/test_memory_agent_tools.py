@@ -87,6 +87,38 @@ def test_tool_save_queues_user_notice(
     assert long_memory.pop_pending_tool_save_notices() == []
 
 
+def test_tool_save_notice_scoped_to_saving_identity(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.identity_context import TurnContext, bind_turn_context
+    from uagent.tools import long_memory
+
+    _use_jsonl(monkeypatch, repo_tmp_path)
+    long_memory.pop_pending_tool_save_notices()
+
+    def _turn(principal: str, room: str) -> TurnContext:
+        return TurnContext(
+            principal_id=principal,
+            room_id=room,
+            project_id="demo",
+            session_id="s1",
+            entry_point="web",
+            authenticated=True,
+            authn_kind="oidc",
+            server_bound_project=True,
+        )
+
+    with bind_turn_context(_turn("alice", "room-1")):
+        assert long_memory.save_long_memory("アリスのメモ", source="tool")["saved"]
+
+    # Neither a local drain nor another room may surface the notice.
+    assert long_memory.pop_pending_tool_save_notices() == []
+    with bind_turn_context(_turn("bob", "room-2")):
+        assert long_memory.pop_pending_tool_save_notices() == []
+    with bind_turn_context(_turn("alice", "room-1")):
+        assert long_memory.pop_pending_tool_save_notices() == ["アリスのメモ"]
+
+
 @pytest.mark.parametrize("backend", ["jsonl", "sqlite"])
 def test_save_source_id_is_idempotent_even_after_delete(
     backend: str, repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
