@@ -415,3 +415,39 @@ def test_state_write_falls_back_when_replace_keeps_failing(
     assert memory_consolidation._last_turn_at("s-locked") == 5.0
     leftovers = [p.name for p in repo_tmp_path.iterdir() if p.suffix == ".tmp"]
     assert leftovers == []
+
+
+@pytest.mark.parametrize(
+    ("reason", "expect_pass"),
+    [("error", False), ("loop_guard", True), ("max_tool_rounds", True)],
+)
+def test_on_turn_completed_skips_only_provider_errors(
+    reason: str,
+    expect_pass: bool,
+    repo_tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from types import SimpleNamespace
+
+    from uagent.runtime import memory_consolidation
+
+    _use_jsonl(monkeypatch, repo_tmp_path)
+    calls = _record_worker(monkeypatch)
+    messages = _messages(1)
+    sid = f"s-{reason}"
+    core = SimpleNamespace(
+        _last_round_reason=reason,
+        _session_store_active_id=sid,
+        SESSION_ID="",
+    )
+
+    memory_consolidation.on_turn_completed(messages, core)
+    if expect_pass:
+        _wait_for(calls, 1)
+    else:
+        _settle()
+        assert calls == []
+        # The span stays uncovered for a later boundary.
+        assert memory_consolidation._session_is_covered(sid, messages) is False
+    # Either way the turn ended here, so the idle-gap clock restarts.
+    assert memory_consolidation._last_turn_at(sid) > 0
