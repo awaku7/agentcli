@@ -424,6 +424,56 @@ def deepseek_responses_tool_search_enabled(
         return False
 
 
+def meta_responses_tool_search_enabled(
+    provider: str | None,
+    depname: str | None,
+    *,
+    configured_mode: str | None = None,
+) -> bool:
+    """Return True for Meta's hosted Responses tool search.
+
+    Meta's Model API runs the search server-side (hosted): the request
+    declares a ``tool_search`` tool and marks deferred function tools with
+    ``defer_loading``; the API returns the loaded definitions in the same
+    response. Unknown llmcapa evidence fails closed.
+    """
+    if (provider or "").strip().lower() != "meta":
+        return False
+    model_name = (depname or "").strip()
+    if not model_name:
+        return False
+    if get_tool_search_mode(configured_mode, provider="meta") != "native":
+        return False
+    try:
+        from ..llmcapa_util import get_capability, supports_feature
+
+        if (
+            supports_feature("tool_search", model_name, "meta", default=None)
+            is not True
+        ):
+            return False
+        capability = get_capability(model_name, "meta")
+        detail = getattr(capability, "tool_search", None)
+        if detail is None:
+            return False
+
+        def values(name: str) -> set[str]:
+            value = (
+                detail.get(name)
+                if isinstance(detail, Mapping)
+                else getattr(detail, name, None)
+            )
+            if isinstance(value, str):
+                return {value.strip().lower()}
+            if isinstance(value, (tuple, list, set, frozenset)):
+                return {str(item).strip().lower() for item in value}
+            return set()
+
+        return "server" in values("execution") and "responses" in values("api_surfaces")
+    except Exception:
+        return False
+
+
 def anthropic_messages_tool_search_variant_from_environment() -> str | None:
     """Resolve Anthropic Messages tool search for the active provider/model."""
     try:
