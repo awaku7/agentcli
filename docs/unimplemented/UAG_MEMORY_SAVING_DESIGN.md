@@ -74,7 +74,7 @@
 
 土台: `tests/test_memory_projection.py`、`tests/test_memory_scope_metadata.py`。
 
-1. 別の workdir の印が付いた記録を用意し、その workdir で投影 → 記録が出ること。同じ workdir の印の記録も用意し、並びが後になること。
+1. workdir A で投影する。今の workdir（A）の印が付いた記録と、別の workdir（B）の印が付いた記録を用意し、両方とも投影に出ること。並びは A の印の記録が先、B の印の記録が後になること。
 2. プロジェクト情報を持たない記録 → 投影に出ること。
 3. 所有者・本人確認の境界が違う記録 → 今まで通り出ないこと（安全側の既存テストが緑のままであること）。
 4. 検索の当たり率は `tests/test_memory_evaluation.py` で変更前後を比べ、悪化していないこと。
