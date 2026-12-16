@@ -11,6 +11,16 @@ save path as the tools, and re-writes of the same history cannot save
 the same marker twice (nor resurrect it after it was forgotten),
 because the save is keyed by a content-derived ``source_id``.
 
+Plain-language requests at the very start of a message count as a
+marker too: an imperative "remember" phrase followed by a separator
+(``覚えておいて、…``, ``覚えて：…``, ``remember that …``). The phrase
+must be followed by a separator so a question such as ``覚えてる？``
+does not match, and a note ending in a question mark is not saved.
+The phrases are matched in every language listed below whatever the
+UI locale, since users often type in a language other than the UI's.
+Only English and Japanese are listed, the same languages as the
+string markers; other languages rely on the agent's memory tools.
+
 Opt out with ``UAGENT_MEMORY_MARKER=0`` (or the master
 ``UAGENT_MEMORY=0``). Under the local identity the note lands in the
 legacy unscoped store; non-local Web turns are fenced off from that
@@ -28,16 +38,69 @@ from ..env_utils import env_get
 
 _MARKER_PREFIXES = ("remember:", "記憶：", "記憶:")
 
+# Plain-language "remember" requests, by language. Each phrase only
+# counts at the start of a message and when a separator follows it.
+# Longer phrases come first so the longest match wins. Matching does
+# not depend on the UI locale. To add a language, add its imperative
+# forms here with tests; keep them unambiguous requests to remember,
+# never forms that also read as questions ("do you remember").
+_NATURAL_PHRASES: dict[str, tuple[str, ...]] = {
+    "ja": (
+        "覚えておいてください",
+        "覚えておいてほしい",
+        "覚えておいてね",
+        "覚えておいて",
+        "覚えといてね",
+        "覚えといて",
+        "覚えてください",
+        "覚えてね",
+        "覚えて",
+    ),
+    "en": (
+        # Not a bare "please remember": a message like
+        # "please remember: …" keeps its existing no-marker meaning.
+        "please remember that",
+        "remember that",
+    ),
+}
+_NATURAL_SEPARATORS = ("、", "，", ",", "：", ":", " ", "\u3000")
+_QUESTION_ENDINGS = ("?", "？")
+
+
+def _natural_phrases() -> list[str]:
+    phrases = [p for group in _NATURAL_PHRASES.values() for p in group]
+    return sorted(phrases, key=len, reverse=True)
+
+
+def _extract_natural_phrase(text: str) -> str | None:
+    lowered = text.lower()
+    for phrase in _natural_phrases():
+        if not lowered.startswith(phrase):
+            continue
+        rest = text[len(phrase) :]
+        if not rest or not rest.startswith(_NATURAL_SEPARATORS):
+            return None
+        value = rest.lstrip("".join(_NATURAL_SEPARATORS)).strip()
+        if not value or value.endswith(_QUESTION_ENDINGS):
+            return None
+        return value
+    return None
+
 
 def extract_memory_marker(content: str) -> str | None:
-    """Return the note text after a leading memory marker, or None."""
+    """Return the note text after a leading memory marker, or None.
+
+    A string marker (``remember:``) or a plain-language request at the
+    start of the message (``覚えておいて、…``) both count; see the
+    module docstring for the matching rules.
+    """
     text = str(content or "")
     lowered = text.lower()
     for prefix in _MARKER_PREFIXES:
         if lowered.startswith(prefix):
             value = text[len(prefix) :].strip()
             return value or None
-    return None
+    return _extract_natural_phrase(text)
 
 
 def marker_enabled() -> bool:

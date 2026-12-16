@@ -976,3 +976,61 @@ def test_tool_save_notice_queue_survives_concurrent_drains(
     stop.set()
     drainer.join()
     assert len(long_memory.pop_pending_tool_save_notices()) == per_thread * writers
+
+
+@pytest.mark.parametrize(
+    ("content", "expected"),
+    [
+        ("覚えておいて、git push は確認してから", "git push は確認してから"),
+        ("覚えて：日本語で答える", "日本語で答える"),
+        ("覚えておいてね、締切は金曜", "締切は金曜"),
+        ("覚えといて\u3000会議は火曜", "会議は火曜"),
+        ("覚えておいてください、本番は触らない", "本番は触らない"),
+        ("Remember that tests run with pytest", "tests run with pytest"),
+        ("please remember that CI is slow", "CI is slow"),
+        # Questions and look-alikes are not requests to remember.
+        ("覚えてる？", None),
+        ("覚えていますか", None),
+        ("覚えて、昨日のバグ直したよね？", None),
+        ("覚えておいて", None),
+        ("覚えてよ", None),
+        ("remember that bug we fixed?", None),
+        ("remembering things", None),
+        ("今日のこと覚えておいて、あとで聞く", None),
+        # A bare "please remember:" keeps its no-marker meaning.
+        ("please remember: use pytest", None),
+    ],
+)
+def test_natural_remember_phrases(content: str, expected: str | None) -> None:
+    from uagent.runtime.memory_marker import extract_memory_marker
+
+    assert extract_memory_marker(content) == expected
+
+
+def test_natural_phrase_matching_ignores_the_ui_locale(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from uagent.runtime.memory_marker import extract_memory_marker
+
+    for lang in ("en", "ja", "fr"):
+        monkeypatch.setenv("UAGENT_LANG", lang)
+        monkeypatch.setenv("LANG", f"{lang}.UTF-8")
+        assert extract_memory_marker("覚えて：締切は金曜") == "締切は金曜"
+        assert extract_memory_marker("remember that CI is slow") == "CI is slow"
+
+
+def test_natural_phrase_saves_immediately_through_the_store(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.session_store import SessionStore
+    from uagent.tools import long_memory
+
+    _use_jsonl(monkeypatch, repo_tmp_path)
+    store = SessionStore(repo_tmp_path / "sessions.sqlite3")
+    session = store.create_session(project="agentcli", entry_point="cli")
+    store.append_message(session.session_id, "user", "覚えておいて、締切は金曜")
+    notes = [str(r.get("note")) for r in long_memory.load_long_memory_records()]
+    assert "締切は金曜" in notes
+    notices = store.drain_memory_notices()
+    assert len(notices) == 1 and "締切は金曜" in notices[0]
+    store.close()
