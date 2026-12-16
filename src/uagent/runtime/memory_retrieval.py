@@ -587,7 +587,10 @@ def shadow_retrieve_memories(
         ]
 
     if scored:
-        best_relevance = scored[0][0]
+        # The cutoff is anchored on the strongest relevance overall, not on
+        # scored[0]: project-ranked ordering puts the current project first
+        # even when its best match is weaker than a cross-project one.
+        best_relevance = max(item[0] for item in scored)
         relevance_floor = best_relevance * _RELATIVE_RELEVANCE_RATIO
         weak_item_ids = {
             item[3].item_id for item in scored if item[0] < relevance_floor

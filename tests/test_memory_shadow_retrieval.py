@@ -149,6 +149,42 @@ def test_shadow_retrieval_ranked_project_mode_orders_and_keeps_owner_fence() -> 
     assert "project_mismatch" not in reasons
 
 
+def test_shadow_retrieval_ranked_mode_cutoff_uses_max_relevance() -> None:
+    result = shadow_retrieve_memories(
+        [
+            {
+                "note": "database unrelated maintenance",
+                "owner": "alice",
+                "project": "app",
+            },
+            {
+                "note": "policy migration database backup",
+                "owner": "alice",
+                "project": "web",
+            },
+            {"note": "backup process", "owner": "alice", "project": "web"},
+        ],
+        query="database migration backup policy",
+        scope="personal",
+        owner="alice",
+        project="app",
+        project_ranked=True,
+    )
+
+    # The relevance cutoff is anchored on the global best (1.0), not on the
+    # current-project tier head (0.25), so both weak matches are rejected.
+    assert [candidate.content for candidate in result.candidates] == [
+        "policy migration database backup"
+    ]
+    assert (
+        sum(
+            item.reason == "weak_query_match" and item.action == "exclude"
+            for item in result.diagnostics
+        )
+        == 2
+    )
+
+
 def test_shadow_retrieval_does_not_promote_shared_records() -> None:
     result = shadow_retrieve_memories(
         [{"scope": "shared", "note": "team database rule"}],
