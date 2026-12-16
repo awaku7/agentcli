@@ -127,7 +127,6 @@ without the API setting, OpenRouter continues to use its existing Chat or
 Responses route.
 
 ### G. Responses API + DeepSeek client-executed Tool Search
-
 When llmcapa confirms `deepseek-flash`-class support on the Responses API,
 UAG sends the DeepSeek `{"type":"tool_search","execution":"client"}`
 control tool and a small eager function set. Other local function definitions
@@ -160,6 +159,20 @@ loading. Chat Completions remains unchanged and does not support this protocol.
 For the Responses client protocol, UAG likewise avoids local history projection
 once a `tool_search_call` has been recorded so the loading record can be replayed.
 
+### H. Responses API + Meta hosted Tool Search
+
+When llmcapa confirms `tool_search` support for a Meta model on the Responses
+surface with server execution, UAG sends `{"type":"tool_search"}` and marks
+non-eager function tools with `defer_loading: true`. Meta's hosted search runs
+on the server: a deferred tool's name and description stay visible while its
+parameter schema is withheld, and the API returns the loaded definitions as
+`tool_search_call` / `tool_search_output` items in the same response, after
+which the tool is called normally. The always-loaded eager set matches the
+OpenRouter route, and client-declared tools are never deferred. Client-executed
+search is not used on this route. The shared native-mode switch applies:
+`legacy` keeps the `tool_catalog` / `tool_load` interaction and `off` sends
+the ordinary upfront schemas.
+
 ### llmcapa 0.6.2 provider inventory
 
 The bundled capability metadata reports tool search for OpenAI and
@@ -169,8 +182,13 @@ Messages, server-side regex), and DeepSeek Flash (Responses and Messages,
 client-side). The current `vertex-ai` catalog has no `tool_search` entries.
 UAG routes OpenAI/Azure, Anthropic, and Google Gemini through their existing native handlers,
 OpenRouter through Responses and opt-in Messages, and DeepSeek Flash through
-Responses and opt-in Messages client protocols. Bedrock/`amazon` currently has no `tool_search` entry in
-llmcapa 0.6.2, so UAG does not infer support from model-card claims alone.
+Responses and opt-in Messages client protocols. Since llmcapa 0.6.21 the
+catalog also records Meta (Responses and Messages, server/client) and Amazon
+Bedrock Claude (Messages via InvokeModel, server/client). UAG routes Meta
+through the hosted Responses protocol above. The Bedrock profile is not wired
+yet: UAG's Bedrock route speaks the Responses gateway format and has no
+InvokeModel Messages route, so UAG does not infer support from the profile
+alone.
 
 ## Mode selection
 

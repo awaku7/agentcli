@@ -43,6 +43,9 @@ _OPENROUTER_MANAGEMENT_TOOL_NAMES = frozenset(
 _DEEPSEEK_TOOL_SEARCH_EAGER_NAMES = _OPENROUTER_EAGER_TOOL_NAMES | frozenset(
     {"computer"}
 )
+# Meta's hosted tool search keeps the same always-loaded tools eager; every
+# other function tool is deferred and loaded by the server-side search.
+_META_TOOL_SEARCH_EAGER_NAMES = _OPENROUTER_EAGER_TOOL_NAMES
 
 _WEB_SEARCH_RULES: str = _("""[Web search rules]
         - Use web search only when fresh or external information is necessary.
@@ -235,6 +238,7 @@ def build_responses_request(
     model_name: str = "",
     openrouter_tool_search_variant: str | None = None,
     deepseek_tool_search_enabled: bool | None = None,
+    meta_tool_search_enabled: bool | None = None,
 ) -> tuple[Optional[str], list[dict[str, Any]], Optional[list[dict[str, Any]]]]:
     """Build payload for OpenAI/Azure Responses API.
 
@@ -272,6 +276,17 @@ def build_responses_request(
         provider_name == "deepseek"
         and send_tools_this_round
         and deepseek_tool_search_enabled
+    )
+    if provider_name == "meta" and model_name and meta_tool_search_enabled is None:
+        from ..runtime.tool_discovery import (
+            meta_responses_tool_search_enabled,
+        )
+
+        meta_tool_search_enabled = meta_responses_tool_search_enabled(
+            provider_name, model_name
+        )
+    native_meta_search = bool(
+        provider_name == "meta" and send_tools_this_round and meta_tool_search_enabled
     )
 
     # OpenRouter Responses is stateless. Native tool search also signs the
@@ -909,6 +924,26 @@ def build_responses_request(
                 flat_tools.insert(0, {"type": "openrouter:tool_search"})
             else:
                 native_openrouter_search = False
+        if native_meta_search:
+            deferred_any = False
+            # Client-declared tools (a hosted run's own tools) are
+            # always loaded: they are never deferred to tool search.
+            from ..runtime.identity_context import EXTERNAL_TOOL_PREFIX
+
+            for item in flat_tools:
+                if item.get("type") != "function":
+                    continue
+                name = str(item.get("name") or "")
+                if name in _META_TOOL_SEARCH_EAGER_NAMES:
+                    continue
+                if name.startswith(EXTERNAL_TOOL_PREFIX):
+                    continue
+                item["defer_loading"] = True
+                deferred_any = True
+            if deferred_any:
+                flat_tools.insert(0, {"type": "tool_search"})
+            else:
+                native_meta_search = False
         if native_deepseek_search:
             # Client-declared tools (a hosted run's own tools) stay
             # in the request alongside the eager set: always loaded,
