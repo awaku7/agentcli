@@ -36,7 +36,7 @@ def _stub_version(monkeypatch, version_text):
 
 def test_current_version_skips_install(monkeypatch) -> None:
     calls = _stub_install(monkeypatch)
-    _stub_version(monkeypatch, "0.6.20")
+    _stub_version(monkeypatch, "0.6.21")
 
     assert llmcapa_util.ensure_llmcapa_version()
     assert calls == []
@@ -167,7 +167,7 @@ def test_the_constant_applies_over_stale_metadata(monkeypatch) -> None:
     # pull raises it, the constant (kept in step) applies at once.
     calls = _stub_install(monkeypatch)
     _stub_version(monkeypatch, "0.6.17")
-    monkeypatch.setattr(llmcapa_util, "LLMCAPA_VERSION_SPEC", ">=0.6.20")
+    monkeypatch.setattr(llmcapa_util, "LLMCAPA_VERSION_SPEC", ">=0.6.21")
     monkeypatch.setattr(
         _pip_auto,
         "declared_version_spec",
@@ -177,12 +177,12 @@ def test_the_constant_applies_over_stale_metadata(monkeypatch) -> None:
     assert llmcapa_util.ensure_llmcapa_version()
     ((name, kwargs),) = calls
     assert name == "llmcapa"
-    assert _pip_auto._version_satisfies("0.6.20", kwargs["version_spec"])
+    assert _pip_auto._version_satisfies("0.6.21", kwargs["version_spec"])
     assert not _pip_auto._version_satisfies("0.6.17", kwargs["version_spec"])
 
 
 def test_a_declared_upper_bound_is_kept(monkeypatch) -> None:
-    monkeypatch.setattr(llmcapa_util, "LLMCAPA_VERSION_SPEC", ">=0.6.20")
+    monkeypatch.setattr(llmcapa_util, "LLMCAPA_VERSION_SPEC", ">=0.6.21")
     monkeypatch.setattr(
         _pip_auto,
         "declared_version_spec",
@@ -212,8 +212,8 @@ def test_the_declared_requirement_is_installed(monkeypatch) -> None:
     monkeypatch.setattr(
         _pip_auto,
         "declared_version_spec",
-        lambda name: ">=0.6.20" if name == "llmcapa" else None,
+        lambda name: ">=0.6.21" if name == "llmcapa" else None,
     )
 
     assert llmcapa_util.ensure_llmcapa_version()
-    assert calls == [("llmcapa", {"version_spec": ">=0.6.20", "confirm_install": None})]
+    assert calls == [("llmcapa", {"version_spec": ">=0.6.21", "confirm_install": None})]

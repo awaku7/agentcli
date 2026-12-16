@@ -25,7 +25,7 @@ from .runtime.startup_timing import measure_detail
 # llmcapa_version_spec); alone it applies when that metadata is missing (a
 # source checkout on PYTHONPATH).  Keep it in step with pyproject.toml
 # (tests/test_llmcapa_version_ensure.py checks it).
-LLMCAPA_VERSION_SPEC = ">=0.6.20"
+LLMCAPA_VERSION_SPEC = ">=0.6.21"
 
 
 def llmcapa_version_spec() -> str:
