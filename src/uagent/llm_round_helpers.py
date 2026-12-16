@@ -822,17 +822,16 @@ def _call_openai_azure_round(
                     _text_cfg["verbosity"] = _verbosity
                     resp_kwargs["text"] = _text_cfg
 
-                # Shared max tokens for Responses API (OpenAI/Azure/OpenRouter/etc.)
-                _max_tokens_env = (env_get("UAGENT_MAX_TOKENS") or "").strip()
-                if _max_tokens_env:
-                    try:
-                        from .llmcapa_util import clamp_max_tokens
+                # Apply the shared verbosity budget and optional token ceiling
+                # to Responses providers using the same policy as chat APIs.
+                from .llmcapa_util import apply_shared_max_tokens
 
-                        resp_kwargs["max_output_tokens"] = clamp_max_tokens(
-                            int(_max_tokens_env), depname, provider
-                        )
-                    except ValueError:
-                        pass
+                apply_shared_max_tokens(
+                    resp_kwargs,
+                    model_id=depname,
+                    provider=provider,
+                    key="max_output_tokens",
+                )
                 if instructions_str is not None:
                     resp_kwargs["instructions"] = instructions_str
                 if send_tools_this_round and req_tools:
@@ -1257,29 +1256,28 @@ def _call_openai_azure_round(
                 # other OpenAI-compatible providers.
                 if provider == "openai" and _openai_fast_mode_enabled():
                     chat_kwargs["service_tier"] = "fast"
-                # Common generation knobs (optional). Provider-specific envs win
-                # when already handled above; these are shared fallbacks.
-                max_tokens_env = (env_get("UAGENT_MAX_TOKENS") or "").strip()
-                if max_tokens_env:
-                    try:
-                        from .llmcapa_util import clamp_max_tokens
+                # Use one verbosity-linked output budget across chat providers.
+                from .llmcapa_util import (
+                    apply_shared_max_tokens,
+                    openai_uses_max_completion_tokens,
+                )
 
-                        _chat_token_limit = clamp_max_tokens(
-                            int(max_tokens_env), depname, provider
-                        )
-                        from .llmcapa_util import openai_uses_max_completion_tokens
-
-                        if provider in {
-                            "inception",
-                            "sarashina",
-                        } or openai_uses_max_completion_tokens(depname, provider):
-                            if provider == "sarashina":
-                                _chat_token_limit = min(_chat_token_limit, 8000)
-                            chat_kwargs["max_completion_tokens"] = _chat_token_limit
-                        else:
-                            chat_kwargs["max_tokens"] = _chat_token_limit
-                    except ValueError:
-                        pass
+                _chat_token_key = (
+                    "max_completion_tokens"
+                    if provider in {"inception", "sarashina"}
+                    or openai_uses_max_completion_tokens(depname, provider)
+                    else "max_tokens"
+                )
+                apply_shared_max_tokens(
+                    chat_kwargs,
+                    model_id=depname,
+                    provider=provider,
+                    key=_chat_token_key,
+                )
+                if provider == "sarashina" and _chat_token_key in chat_kwargs:
+                    chat_kwargs[_chat_token_key] = min(
+                        int(chat_kwargs[_chat_token_key]), 8000
+                    )
                 top_p_env = (env_get("UAGENT_TOP_P") or "").strip()
                 if top_p_env:
                     try:

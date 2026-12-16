@@ -32,24 +32,25 @@ def _parse_int_env(*names: str, default: int) -> int:
 def _resolve_ollama_max_tokens(model: str | None = None) -> int | None:
     """Resolve an output-token limit for Ollama.
 
-    Priority: ``UAGENT_OLLAMA_NUM_PREDICT`` / ``UAGENT_MAX_TOKENS`` (clamped
-    to the model's llmcapa ``max_output_tokens``), then llmcapa's
-    ``max_output_tokens`` itself. Returns ``None`` when nothing is known.
+    With verbosity enabled, the shared verbosity budget and configured token
+    limits act as ceilings. Otherwise, ``UAGENT_OLLAMA_NUM_PREDICT`` and
+    ``UAGENT_MAX_TOKENS`` retain precedence over the model capability. Returns
+    ``None`` when no limit is known.
     """
     try:
         from uagent.llmcapa_util import (
-            clamp_max_tokens,
             current_model,
             get_max_output_tokens,
+            resolve_max_output_tokens,
         )
 
         mid = (model or "").strip() or current_model("ollama")
-        num_predict = _parse_int_env(
-            "UAGENT_OLLAMA_NUM_PREDICT", "UAGENT_MAX_TOKENS", default=0
+        return resolve_max_output_tokens(
+            mid,
+            "ollama",
+            default=get_max_output_tokens(mid, "ollama"),
+            provider_env_names=("UAGENT_OLLAMA_NUM_PREDICT",),
         )
-        if num_predict > 0:
-            return clamp_max_tokens(num_predict, mid, "ollama")
-        return get_max_output_tokens(mid, "ollama")
     except Exception:
         return None
 

@@ -144,6 +144,7 @@ def test_unknown_interactions_step_keeps_original_wire_payload() -> None:
 def test_interactions_request_is_stateless_and_normalizes_response(monkeypatch) -> None:
     monkeypatch.setenv("UAGENT_GEMINI_WEB_SEARCH", "0")
     monkeypatch.setenv("UAGENT_GEMINI_TEMPERATURE", "0.6")
+    monkeypatch.setenv("UAGENT_VERBOSITY", "low")
     monkeypatch.setenv("UAGENT_REASONING", "off")
     monkeypatch.setenv("UAGENT_GEMINI_INCLUDE_THOUGHTS", "0")
     monkeypatch.setattr(
@@ -248,6 +249,7 @@ def test_interactions_request_is_stateless_and_normalizes_response(monkeypatch) 
         }
     ]
     assert request["generation_config"]["thinking_summaries"] == "none"
+    assert request["generation_config"]["max_output_tokens"] == 2048
     assert request["extra_body"]["generation_config"]["temperature"] == 0.6
     assert request["extra_body"]["generation_config"]["thinking_summaries"] == "none"
     assert request["safety_settings"][0] == {

@@ -460,23 +460,24 @@ def build_openai_projection(
         text["verbosity"] = verbosity
         options["text"] = text
 
-    max_tokens = (env_get("UAGENT_MAX_TOKENS", "") or "").strip()
-    if max_tokens:
-        try:
-            limit = llmcapa_util.clamp_max_tokens(int(max_tokens), model, provider)
-            if provider_key == "sarashina":
-                # Sarashina currently accepts max_completion_tokens up to 8000.
-                limit = min(limit, 8000)
-            if use_responses_api:
-                options["max_output_tokens"] = limit
-            elif provider_key == "sarashina" or str(model or "").lower().startswith(
-                ("gpt-5", "o1", "o2", "o3", "o4")
-            ):
-                options["max_completion_tokens"] = limit
-            else:
-                options["max_tokens"] = limit
-        except ValueError:
-            pass
+    if use_responses_api:
+        token_key = "max_output_tokens"
+    elif provider_key == "sarashina" or str(model or "").lower().startswith(
+        ("gpt-5", "o1", "o2", "o3", "o4")
+    ):
+        token_key = "max_completion_tokens"
+    else:
+        token_key = "max_tokens"
+    limit = llmcapa_util.resolve_max_output_tokens(
+        model,
+        provider,
+        default=options.get(token_key),
+    )
+    if limit is not None:
+        if provider_key == "sarashina":
+            # Sarashina currently accepts max_completion_tokens up to 8000.
+            limit = min(limit, 8000)
+        options[token_key] = limit
 
     top_p = (env_get("UAGENT_TOP_P", "") or "").strip()
     if not use_responses_api and top_p:

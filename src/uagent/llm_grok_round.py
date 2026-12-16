@@ -209,16 +209,13 @@ def _call_grok_round(
             create_kwargs["temperature"] = resolved_temp
 
             # --- Optional parameters (environment-driven) ---
-            max_tokens_env = (env_get("UAGENT_MAX_TOKENS") or "").strip()
-            if max_tokens_env:
-                try:
-                    from .llmcapa_util import clamp_max_tokens
+            from .llmcapa_util import apply_shared_max_tokens
 
-                    create_kwargs["max_tokens"] = clamp_max_tokens(
-                        int(max_tokens_env), depname, "grok"
-                    )
-                except ValueError:
-                    pass
+            apply_shared_max_tokens(
+                create_kwargs,
+                model_id=depname,
+                provider="grok",
+            )
 
             top_p_env = (env_get("UAGENT_TOP_P") or "").strip()
             if top_p_env:

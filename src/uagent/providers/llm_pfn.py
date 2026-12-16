@@ -294,14 +294,9 @@ def pfn_chat_with_tools(
             kwargs["tools"] = specs
             kwargs["tool_choice"] = "auto"
 
-    max_tokens = (env_get("UAGENT_MAX_TOKENS") or "").strip()
-    if max_tokens:
-        try:
-            from ..llmcapa_util import clamp_max_tokens
+    from ..llmcapa_util import apply_shared_max_tokens
 
-            kwargs["max_tokens"] = clamp_max_tokens(int(max_tokens), depname, "pfn")
-        except (ValueError, TypeError):
-            pass
+    apply_shared_max_tokens(kwargs, model_id=depname, provider="pfn")
 
     attempt = 0
     while True:

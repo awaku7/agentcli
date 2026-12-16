@@ -42,6 +42,8 @@ from uagent.llmcapa_util import (
     supports_audio_input,
     supports_audio_output,
     openai_uses_max_completion_tokens,
+    resolve_max_output_tokens,
+    verbosity_output_token_budget,
 )
 
 
@@ -662,6 +664,61 @@ class TestImageAndEmbeddingHelpers:
         apply_shared_max_tokens(kw, model_id=mid, provider=prov)
         assert "max_tokens" in kw
         assert 0 < kw["max_tokens"] <= limit
+
+    def test_verbosity_budgets_are_shared(self) -> None:
+        assert verbosity_output_token_budget("low") == 2048
+        assert verbosity_output_token_budget("medium") == 4096
+        assert verbosity_output_token_budget("high") == 8192
+        assert verbosity_output_token_budget("off") is None
+
+    def test_verbosity_budget_is_hard_ceiling(self, monkeypatch) -> None:
+        import uagent.llmcapa_util as util
+
+        monkeypatch.setattr(util, "clamp_max_tokens", lambda value, *_: value)
+        monkeypatch.setenv("UAGENT_VERBOSITY", "low")
+        monkeypatch.setenv("UAGENT_MAX_TOKENS", "3000")
+        monkeypatch.setenv("UAGENT_TEST_MAX_TOKENS", "1500")
+
+        assert (
+            resolve_max_output_tokens(
+                "model",
+                "provider",
+                default=2500,
+                provider_env_names=("UAGENT_TEST_MAX_TOKENS",),
+            )
+            == 1500
+        )
+
+    def test_verbosity_budget_applies_without_explicit_token_settings(
+        self, monkeypatch
+    ) -> None:
+        import uagent.llmcapa_util as util
+
+        monkeypatch.setattr(util, "clamp_max_tokens", lambda value, *_: value)
+        monkeypatch.setenv("UAGENT_VERBOSITY", "medium")
+        monkeypatch.delenv("UAGENT_MAX_TOKENS", raising=False)
+
+        assert resolve_max_output_tokens("model", "provider") == 4096
+
+    def test_verbosity_off_preserves_provider_override_precedence(
+        self, monkeypatch
+    ) -> None:
+        import uagent.llmcapa_util as util
+
+        monkeypatch.setattr(util, "clamp_max_tokens", lambda value, *_: value)
+        monkeypatch.setenv("UAGENT_VERBOSITY", "off")
+        monkeypatch.setenv("UAGENT_MAX_TOKENS", "1000")
+        monkeypatch.setenv("UAGENT_TEST_MAX_TOKENS", "2000")
+
+        assert (
+            resolve_max_output_tokens(
+                "model",
+                "provider",
+                default=500,
+                provider_env_names=("UAGENT_TEST_MAX_TOKENS",),
+            )
+            == 2000
+        )
 
 
 class TestAudioOutputHelpers:

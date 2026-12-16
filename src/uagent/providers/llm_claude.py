@@ -1373,26 +1373,21 @@ def claude_chat_with_tools(
         or "fable" in model_name.lower()
     )
 
-    # Resolve max_tokens (dynamic based on environment variable or model/thinking)
-    max_tokens = 4096
-    max_tokens_env = (env_get("UAGENT_MAX_TOKENS") or "").strip()
-    if max_tokens_env:
-        try:
-            max_tokens = int(max_tokens_env)
-        except ValueError:
-            pass
-    else:
-        # If model is modern Claude or output_config (thinking) is enabled, default to 8192
-        if is_modern_claude or out_cfg is not None:
-            max_tokens = 8192
+    # Preserve the model/thinking default while applying the shared verbosity
+    # budget and treating explicit token settings as ceilings when verbosity is on.
+    default_max_tokens = 8192 if is_modern_claude or out_cfg is not None else 4096
     try:
-        from uagent.llmcapa_util import clamp_max_tokens, current_provider
+        from uagent.llmcapa_util import current_provider, resolve_max_output_tokens
 
-        max_tokens = clamp_max_tokens(
-            max_tokens, model_name, current_provider() or "claude"
+        max_tokens = resolve_max_output_tokens(
+            model_name,
+            current_provider() or "claude",
+            default=default_max_tokens,
         )
     except Exception:
-        pass
+        max_tokens = default_max_tokens
+    if max_tokens is None:
+        max_tokens = default_max_tokens
 
     # Resolve thinking parameter for modern Claude models (Claude 3.7+, Claude 4+, Fable 5+)
     thinking_param = None

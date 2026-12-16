@@ -806,32 +806,21 @@ def _build_thinking_config(
     )
 
 
-def _verbosity_to_max_output_tokens(verbosity_mode: str) -> int | None:
-    # Allow user override via environment variable.
-    # Preference: UAGENT_GEMINI_MAX_OUTPUT_TOKENS > UAGENT_MAX_TOKENS > verbosity map.
-    env_val = (
-        env_get("UAGENT_GEMINI_MAX_OUTPUT_TOKENS") or env_get("UAGENT_MAX_TOKENS") or ""
-    ).strip()
-    if env_val:
-        try:
-            return int(env_val)
-        except ValueError:
-            pass
+def _verbosity_to_max_output_tokens(
+    verbosity_mode: str,
+    model_id: str | None = None,
+    provider: str = "gemini",
+) -> int | None:
+    """Resolve Gemini's model-clamped cap using the shared verbosity policy."""
+    from ..llmcapa_util import resolve_max_output_tokens
 
-    vm = (verbosity_mode or "").strip().lower()
-    # If verbosity is off or unspecified, use the maximum physical limit (65536)
-    if not vm or vm == "off":
-        return 65536
-
-    # Conservative defaults; users can still override output style in prompts.
-    if vm == "low":
-        return 800
-    if vm == "medium":
-        return 1600
-    if vm == "high":
-        return 3200
-
-    return 65536
+    return resolve_max_output_tokens(
+        model_id,
+        provider,
+        default=65536,
+        provider_env_names=("UAGENT_GEMINI_MAX_OUTPUT_TOKENS",),
+        verbosity=verbosity_mode,
+    )
 
 
 def _verbosity_to_instruction(verbosity_mode: str) -> str | None:
@@ -1262,9 +1251,7 @@ def gemini_chat_with_tools(
 
     # Apply reasoning/verbosity controls from env.
     reasoning_mode = _normalize_reasoning_env(env_get("UAGENT_REASONING"))
-    # Force Gemini verbosity to 'off' to avoid truncation and loop issues.
-    # Verbosity instructions and token limits often cause Gemini to stop prematurely or repeat itself.
-    verbosity_mode = "off"
+    verbosity_mode = (env_get("UAGENT_VERBOSITY", "") or "").strip().lower()
 
     verbosity_instr = _verbosity_to_instruction(verbosity_mode)
     if verbosity_instr:
@@ -1304,16 +1291,9 @@ def gemini_chat_with_tools(
         user_text_for_auto=_auto_user_text,
     )
 
-    max_output_tokens = _verbosity_to_max_output_tokens(verbosity_mode)
-    if max_output_tokens is not None:
-        try:
-            from uagent.llmcapa_util import clamp_max_tokens, current_provider
-
-            max_output_tokens = clamp_max_tokens(
-                max_output_tokens, model_name, current_provider() or "gemini"
-            )
-        except Exception:
-            pass
+    max_output_tokens = _verbosity_to_max_output_tokens(
+        verbosity_mode, model_name, provider or "gemini"
+    )
 
     system_instruction = (
         "\n\n".join(system_instruction_parts) if system_instruction_parts else None

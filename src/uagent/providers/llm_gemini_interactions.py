@@ -683,16 +683,12 @@ def gemini_interactions_chat_with_tools(
     latest_user = _extract_latest_user_text(messages)
     reasoning_level = _reasoning_level(model_name, latest_user, force_thinking_level)
     generation_config: dict[str, Any] = {}
-    max_output_tokens = _verbosity_to_max_output_tokens("off")
-    if max_output_tokens is not None:
-        try:
-            from ..llmcapa_util import clamp_max_tokens, current_provider
+    verbosity = (env_get("UAGENT_VERBOSITY", "") or "").strip().lower()
+    from ..llmcapa_util import current_provider
 
-            max_output_tokens = clamp_max_tokens(
-                max_output_tokens, model_name, current_provider() or provider
-            )
-        except Exception:
-            pass
+    max_output_tokens = _verbosity_to_max_output_tokens(
+        verbosity, model_name, current_provider() or provider
+    )
     if isinstance(max_output_tokens, int) and max_output_tokens > 0:
         generation_config["max_output_tokens"] = max_output_tokens
     if reasoning_level:

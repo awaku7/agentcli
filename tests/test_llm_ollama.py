@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from uagent.providers.llm_ollama import (
+    _resolve_ollama_max_tokens,
     _ollama_extra_params,
     apply_ollama_extra_body,
 )
@@ -39,6 +40,18 @@ def test_ollama_extra_params_reasoning(monkeypatch):
     params = _ollama_extra_params()
 
     assert params["options"]["think"] is True
+
+
+def test_ollama_output_limit_obeys_shared_verbosity(monkeypatch):
+    import uagent.llmcapa_util as util
+
+    monkeypatch.setenv("UAGENT_VERBOSITY", "low")
+    monkeypatch.setenv("UAGENT_OLLAMA_NUM_PREDICT", "4096")
+    monkeypatch.delenv("UAGENT_MAX_TOKENS", raising=False)
+    monkeypatch.setattr(util, "get_max_output_tokens", lambda *_: 10000)
+    monkeypatch.setattr(util, "clamp_max_tokens", lambda value, *_: value)
+
+    assert _resolve_ollama_max_tokens("test-model") == 2048
 
 
 def test_ollama_extra_body_is_provider_gated(monkeypatch):
