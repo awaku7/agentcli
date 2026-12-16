@@ -284,6 +284,40 @@ def test_idle_gap_extracts_previous_span_not_the_incoming_turn(
     assert [m["content"] for m in calls[1]] == ["質問 1", "回答 1"]
 
 
+def test_on_turn_completed_skips_an_interrupted_turn(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from types import SimpleNamespace
+
+    from uagent.runtime import memory_consolidation
+
+    _use_jsonl(monkeypatch, repo_tmp_path)
+    calls = _record_worker(monkeypatch)
+    messages = _messages(1)
+
+    stopped = SimpleNamespace(
+        _last_round_reason="interrupted",
+        _session_store_active_id="s-stopped",
+        SESSION_ID="",
+    )
+    memory_consolidation.on_turn_completed(messages, stopped)
+    _settle()
+    # No extraction over the unfinished span...
+    assert calls == []
+    # ...but the stopped turn still restarts the idle-gap clock, and
+    # its span stays uncovered for a later boundary.
+    assert memory_consolidation._last_turn_at("s-stopped") > 0
+    assert memory_consolidation._session_is_covered("s-stopped", messages) is False
+
+    finished = SimpleNamespace(
+        _last_round_reason="",
+        _session_store_active_id="s-finished",
+        SESSION_ID="",
+    )
+    memory_consolidation.on_turn_completed(messages, finished)
+    _wait_for(calls, 1)
+
+
 def test_note_turn_activity_does_not_mark_coverage(
     repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

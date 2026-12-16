@@ -534,9 +534,19 @@ def on_turn_completed(messages: list[dict[str, Any]], core: Any) -> None:
     Fires the boundary consolidation pass for the finished turn and
     restarts the session's idle-gap clock. Best-effort: a failure
     here must never disturb the turn's own outcome.
+
+    A turn the user stopped is not a completed boundary: its span
+    is unfinished, so no extraction pass runs over it (the provider
+    call that pass would make also must not follow a Stop the user
+    just issued). The span stays uncovered, so a later boundary —
+    the next completed turn, or an idle-gap resume — can still
+    close it. The idle-gap clock still restarts: the stopped turn
+    did end here.
     """
     try:
-        run_boundary_consolidation(messages, core)
+        reason = str(getattr(core, "_last_round_reason", "") or "")
+        if reason not in ("interrupted", "cancelled"):
+            run_boundary_consolidation(messages, core)
     except Exception:
         pass
     try:

@@ -2030,6 +2030,7 @@ def run_llm_rounds(
         # round-loop boundary, then follow the normal interrupt-cleanup path.
         with _core_module.interrupt_lock:
             _core_module.interrupt_requested = False
+        core._last_round_reason = "interrupted"
         _apply_interrupt_cleanup(core)
 
     finally:
