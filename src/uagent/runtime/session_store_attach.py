@@ -134,6 +134,17 @@ def attach_opt_in_session_store(
                 )
             except SessionStoreError as exc:
                 degrade_session_persistence(exc)
+        if role == "assistant" and not jsonl_enabled:
+            # The plain log path prints the pending memory-save
+            # notices, but it only runs when jsonl output is enabled.
+            # Under the default sqlite backend this callback is the
+            # only logging path, so print the notices here instead.
+            try:
+                from .memory_notices import print_memory_notices
+
+                print_memory_notices(store)
+            except Exception:
+                pass
 
     def record_tool_result(record: dict[str, Any], persistent_history: Any) -> None:
         active_session_id = getattr(

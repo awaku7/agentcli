@@ -44,6 +44,38 @@ def test_attach_opt_in_session_store_wraps_shared_log_callback(monkeypatch, tmp_
     assert get_callbacks().session_id is None
 
 
+def test_attached_sqlite_callback_prints_memory_notices(monkeypatch, tmp_path, capsys):
+    # Under the default sqlite session backend the plain log path
+    # never runs, so the wrapped callback must print the pending
+    # memory-save notices itself.
+    monkeypatch.setenv("UAGENT_SESSION_STORE", "1")
+    monkeypatch.setenv("UAGENT_SESSION_BACKEND", "sqlite")
+    monkeypatch.setenv("UAGENT_SESSION_STORE_PATH", str(tmp_path / "sessions.sqlite3"))
+    monkeypatch.setenv("UAGENT_MEMORY_BACKEND", "jsonl")
+    monkeypatch.setenv("UAGENT_MEMORY_FILE", str(tmp_path / "mem.jsonl"))
+    from uagent.tools import long_memory
+
+    long_memory.pop_pending_tool_save_notices()
+    assert long_memory.save_long_memory("添付経路のメモ", source="tool")["saved"]
+
+    core = SimpleNamespace(log_message=lambda message: None)
+    store, session_id = attach_opt_in_session_store(
+        core, project_path=tmp_path, entry_point="cli"
+    )
+    core.log_message({"role": "user", "content": "remember: マーカーのメモ"})
+    core.log_message({"role": "assistant", "content": "はい"})
+    out = capsys.readouterr().out
+    assert "添付経路のメモ" in out
+    assert "マーカーのメモ" in out
+
+    # Drained: a second assistant message prints nothing new.
+    core.log_message({"role": "assistant", "content": "はい"})
+    out = capsys.readouterr().out
+    assert "添付経路のメモ" not in out
+    assert "マーカーのメモ" not in out
+    store.close()
+
+
 def test_locked_session_write_does_not_abort_interactive_callback(
     monkeypatch, tmp_path
 ):

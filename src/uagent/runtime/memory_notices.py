@@ -1,0 +1,57 @@
+"""Printing of pending memory-save notices.
+
+Kept separate from core_impl.logs so the session-store logging
+callback can use it too: under the default sqlite session backend
+that callback replaces the plain log path, and importing
+core_impl.logs from there would cycle (it imports the core module).
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from ..i18n import _
+
+
+def _one_line(note: str) -> str:
+    return " ".join(str(note).split())[:80]
+
+
+def print_memory_notices(store: Any = None) -> None:
+    """Print the pending memory-save notices from every save path.
+
+    The tool and consolidation notices do not depend on a session
+    store being attached; the marker notices live on the store.
+    """
+    if store is not None:
+        try:
+            for notice in store.drain_memory_notices():
+                print(notice)
+        except Exception:
+            pass
+    try:
+        from ..tools.long_memory import pop_pending_tool_save_notices
+
+        for note in pop_pending_tool_save_notices():
+            print(_("[memory] saved: %(note)s") % {"note": _one_line(note)})
+    except Exception:
+        pass
+    try:
+        from .memory_consolidation import (
+            pop_pending_consolidation_count,
+            pop_pending_consolidation_texts,
+        )
+
+        texts = pop_pending_consolidation_texts()
+        if texts:
+            for note in texts:
+                print(_("[memory] auto-saved: %(note)s") % {"note": _one_line(note)})
+        else:
+            auto_saved = pop_pending_consolidation_count()
+            if auto_saved:
+                print(
+                    _("[memory] auto-saved %(count)d note(s) from past conversations")
+                    % {"count": auto_saved}
+                )
+    except Exception:
+        pass

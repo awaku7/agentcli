@@ -57,41 +57,11 @@ def _print_pending_memory_notices() -> None:
     """Show one-line notices for memory notes saved since the last turn."""
     try:
         store = getattr(_core, "session_store", None)
-        if store is None:
-            return
-        for notice in store.drain_memory_notices():
-            print(notice)
     except Exception:
-        pass
-    try:
-        from ..tools.long_memory import pop_pending_tool_save_notices
+        store = None
+    from ..runtime.memory_notices import print_memory_notices
 
-        for note in pop_pending_tool_save_notices():
-            print(_("[memory] saved: %(note)s") % {"note": " ".join(note.split())[:80]})
-    except Exception:
-        pass
-    try:
-        from ..runtime.memory_consolidation import (
-            pop_pending_consolidation_count,
-            pop_pending_consolidation_texts,
-        )
-
-        texts = pop_pending_consolidation_texts()
-        if texts:
-            for note in texts:
-                print(
-                    _("[memory] auto-saved: %(note)s")
-                    % {"note": " ".join(note.split())[:80]}
-                )
-        else:
-            auto_saved = pop_pending_consolidation_count()
-            if auto_saved:
-                print(
-                    _("[memory] auto-saved %(count)d note(s) from past conversations")
-                    % {"count": auto_saved}
-                )
-    except Exception:
-        pass
+    print_memory_notices(store)
 
 
 def rewrite_current_log_from_messages(messages: list[dict[str, Any]]) -> str:
