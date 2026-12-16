@@ -37,6 +37,16 @@ def print_memory_notices(store: Any = None) -> None:
     except Exception:
         pass
     try:
+        from .identity_context import current_turn_is_local
+
+        if not current_turn_is_local():
+            # Consolidation only ever runs for the local identity,
+            # and its pending state is a file shared with any process
+            # using the same memory directory. A remote (Web) turn
+            # must not drain it: printed lines are broadcast to the
+            # current room there. Leave the notices pending for a
+            # local turn.
+            return
         from .memory_consolidation import (
             pop_pending_consolidation_count,
             pop_pending_consolidation_texts,

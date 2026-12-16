@@ -73,6 +73,35 @@ def test_save_consolidation_notes_saves_once_and_reports(
     assert memory_consolidation.pop_pending_consolidation_count() == 0
 
 
+def test_consolidation_notices_wait_for_a_local_turn(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture
+) -> None:
+    from uagent.runtime import memory_consolidation, memory_notices
+    from uagent.runtime.identity_context import TurnContext, bind_turn_context
+
+    _use_jsonl(monkeypatch, repo_tmp_path)
+    assert memory_consolidation.save_consolidation_notes(["境界テストのメモ"]) == 1
+
+    web_turn = TurnContext(
+        principal_id="alice",
+        room_id="room-1",
+        project_id="demo",
+        session_id="s1",
+        entry_point="web",
+        authenticated=True,
+        authn_kind="oidc",
+        server_bound_project=True,
+    )
+    with bind_turn_context(web_turn):
+        memory_notices.print_memory_notices(None)
+    assert "境界テストのメモ" not in capsys.readouterr().out
+
+    # The notice stays pending for a local turn instead of draining.
+    assert memory_consolidation.pop_pending_consolidation_texts() == [
+        "境界テストのメモ"
+    ]
+
+
 def test_consolidation_cannot_resurrect_forgotten_note(
     repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
