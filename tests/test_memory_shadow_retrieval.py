@@ -111,6 +111,44 @@ def test_shadow_retrieval_applies_owner_and_project_boundaries() -> None:
     assert any(item.scope_status == "legacy_unknown" for item in result.diagnostics)
 
 
+def test_shadow_retrieval_ranked_project_mode_orders_and_keeps_owner_fence() -> None:
+    result = shadow_retrieve_memories(
+        [
+            {
+                "note": "other project rule",
+                "owner": "alice",
+                "project": "web",
+                "ts": 3000,
+            },
+            {"note": "no project rule", "owner": "alice", "ts": 2000},
+            {
+                "note": "this project rule",
+                "owner": "alice",
+                "project": "app",
+                "ts": 1000,
+            },
+            {"note": "no owner rule", "project": "app", "ts": 4000},
+        ],
+        query="rule",
+        scope="personal",
+        owner="alice",
+        project="app",
+        allow_legacy_unknown=False,
+        project_ranked=True,
+    )
+
+    # Current project first, project-unknown next, other project last,
+    # regardless of recency; the owner boundary still excludes.
+    assert [candidate.content for candidate in result.candidates] == [
+        "this project rule",
+        "no project rule",
+        "other project rule",
+    ]
+    reasons = {item.reason for item in result.diagnostics if item.action == "exclude"}
+    assert "scope_unknown" in reasons
+    assert "project_mismatch" not in reasons
+
+
 def test_shadow_retrieval_does_not_promote_shared_records() -> None:
     result = shadow_retrieve_memories(
         [{"scope": "shared", "note": "team database rule"}],

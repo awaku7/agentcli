@@ -254,7 +254,7 @@ def test_projection_is_enabled_by_default_and_can_be_disabled(
 
     snapshot = prepare_memory_projection(messages, core)
     assert snapshot is not None
-    assert snapshot.diagnostics["strict_scope"] is True
+    assert snapshot.diagnostics["strict_scope"] is False
     assert snapshot.diagnostics["owner"] == "alice"
 
     monkeypatch.setenv("UAGENT_MEMORY_PROJECTION", "0")
@@ -344,6 +344,103 @@ def test_projection_excludes_owner_mismatch_but_keeps_legacy_records(
         for item in diagnostics
         if item["action"] == "candidate"
     )
+
+
+def test_projection_ranks_current_project_first_and_keeps_other_projects(
+    tmp_path, monkeypatch
+) -> None:
+    from uagent.runtime.memory_projection import (
+        apply_memory_projection,
+        prepare_memory_projection,
+    )
+    from uagent.tools import long_memory
+
+    monkeypatch.setenv("UAGENT_MEMORY_PROJECTION", "1")
+    monkeypatch.delenv("UAGENT_MEMORY_STRICT_SCOPE", raising=False)
+    monkeypatch.setenv("UAGENT_MEMORY_PROJECT", tmp_path.name)
+    monkeypatch.setattr(
+        long_memory,
+        "load_long_memory_records",
+        lambda: [
+            {
+                "note": "database rule omega",
+                "owner": "alice",
+                "project": "other-app",
+                "ts": 2000,
+            },
+            {
+                "note": "database rule alpha",
+                "owner": "alice",
+                "project": tmp_path.name,
+                "ts": 1000,
+            },
+        ],
+    )
+    core = type("Core", (), {})()
+    core.workdir = str(tmp_path)
+    core.memory_owner = "alice"
+    messages = [{"role": "user", "content": "database rule"}]
+
+    snapshot = prepare_memory_projection(messages, core)
+    projected = apply_memory_projection(messages, snapshot, core)
+
+    assert snapshot is not None
+    evidence = [
+        str(message["content"])
+        for message in projected
+        if str(message.get("content", "")).startswith("[MEMORY EVIDENCE]")
+    ]
+    assert len(evidence) == 1
+    # Both projects project; the current project's record comes first
+    # even though the other project's record is newer.
+    assert "database rule alpha" in evidence[0]
+    assert "database rule omega" in evidence[0]
+    assert evidence[0].index("database rule alpha") < evidence[0].index(
+        "database rule omega"
+    )
+
+
+def test_projection_includes_project_unknown_records_by_default(
+    tmp_path, monkeypatch
+) -> None:
+    from uagent.runtime.memory_projection import (
+        apply_memory_projection,
+        prepare_memory_projection,
+    )
+    from uagent.tools import long_memory
+
+    monkeypatch.setenv("UAGENT_MEMORY_PROJECTION", "1")
+    monkeypatch.delenv("UAGENT_MEMORY_STRICT_SCOPE", raising=False)
+    monkeypatch.setenv("UAGENT_MEMORY_PROJECT", tmp_path.name)
+    monkeypatch.setattr(
+        long_memory,
+        "load_long_memory_records",
+        lambda: [
+            {"note": "projectless database rule", "owner": "alice"},
+            {
+                "note": "other owner database rule",
+                "owner": "bob",
+                "project": tmp_path.name,
+            },
+        ],
+    )
+    core = type("Core", (), {})()
+    core.workdir = str(tmp_path)
+    core.memory_owner = "alice"
+    messages = [{"role": "user", "content": "database rule"}]
+
+    snapshot = prepare_memory_projection(messages, core)
+    projected = apply_memory_projection(messages, snapshot, core)
+
+    assert snapshot is not None
+    evidence = [
+        str(message["content"])
+        for message in projected
+        if str(message.get("content", "")).startswith("[MEMORY EVIDENCE]")
+    ]
+    assert len(evidence) == 1
+    assert "projectless database rule" in evidence[0]
+    assert "other owner database rule" not in evidence[0]
 
 
 def test_strict_scope_opt_in_excludes_legacy_unknown_records(

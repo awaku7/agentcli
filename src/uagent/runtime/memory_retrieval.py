@@ -323,6 +323,7 @@ def shadow_retrieve_memories(
     backend_revision: str = "",
     max_candidates: int = 20,
     allow_legacy_unknown: bool = True,
+    project_ranked: bool = False,
 ) -> MemoryShadowResult:
     """Retrieve eligible memory candidates without changing runtime input.
 
@@ -331,6 +332,13 @@ def shadow_retrieve_memories(
     ``legacy_unknown`` for shadow visibility, but is never inferred or changed.
     Set ``allow_legacy_unknown=False`` for an actual projection that must not
     use records whose owner or project boundary cannot be verified.
+
+    With ``project_ranked=True`` the project stops being a boundary: a
+    record tagged with another project stays eligible, a record with no
+    project is not rejected for that reason alone, and candidates are
+    ordered current-project first, project-unknown next, other projects
+    last (relevance and recency order within each tier).  The owner
+    boundary is unaffected.
     """
     if scope not in ("personal", "shared"):
         raise ValueError("scope must be personal or shared")
@@ -341,7 +349,7 @@ def shadow_retrieve_memories(
     requested_project = _clean(project).casefold()
     query_prefilter = _build_query_prefilter(query)
     diagnostics: list[MemoryShadowDiagnostic] = []
-    scored: list[tuple[float, float, int, ContextCandidate, str]] = []
+    scored: list[tuple[float, float, int, ContextCandidate, str, int]] = []
     seen_notes: set[str] = set()
     phrase_match_ids: set[str] = set()
 
@@ -379,7 +387,9 @@ def shadow_retrieve_memories(
         scope_status = (
             "legacy_unknown" if not owner_known or not project_known else "scoped"
         )
-        if not allow_legacy_unknown and (not owner_known or not project_known):
+        if not allow_legacy_unknown and (
+            not owner_known or (not project_known and not project_ranked)
+        ):
             diagnostics.append(
                 MemoryShadowDiagnostic(
                     index=index,
@@ -409,6 +419,7 @@ def shadow_retrieve_memories(
             requested_project
             and project_known
             and record_project.casefold() != requested_project
+            and not project_ranked
         ):
             diagnostics.append(
                 MemoryShadowDiagnostic(
@@ -503,7 +514,17 @@ def shadow_retrieve_memories(
             timestamp_score = float(timestamp)
         except (TypeError, ValueError):
             timestamp_score = 0.0
-        scored.append((relevance, timestamp_score, index, candidate, scope_status))
+        if not requested_project or (
+            project_known and record_project.casefold() == requested_project
+        ):
+            project_tier = 0
+        elif not project_known:
+            project_tier = 1
+        else:
+            project_tier = 2
+        scored.append(
+            (relevance, timestamp_score, index, candidate, scope_status, project_tier)
+        )
         diagnostics.append(
             MemoryShadowDiagnostic(
                 index=index,
@@ -515,7 +536,10 @@ def shadow_retrieve_memories(
             )
         )
 
-    scored.sort(key=lambda item: (-item[0], -item[1], -item[2]))
+    if project_ranked:
+        scored.sort(key=lambda item: (item[5], -item[0], -item[1], -item[2]))
+    else:
+        scored.sort(key=lambda item: (-item[0], -item[1], -item[2]))
     if scored and phrase_match_ids:
         weaker_tier_ids = {
             item[3].item_id

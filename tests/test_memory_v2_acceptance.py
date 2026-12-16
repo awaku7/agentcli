@@ -94,7 +94,7 @@ def test_v2_non_strict_projection_exposes_legacy_compatibility_cost() -> None:
     assert projection["provider_continuation_cleared"] is True
 
 
-def test_v2_completion_defaults_to_strict_projection(tmp_path, monkeypatch) -> None:
+def test_v2_completion_defaults_to_ranked_projection(tmp_path, monkeypatch) -> None:
     from uagent.runtime import memory_projection, memory_scope
     from uagent.runtime.memory_projection import prepare_memory_projection
     from uagent.tools import long_memory
@@ -117,7 +117,7 @@ def test_v2_completion_defaults_to_strict_projection(tmp_path, monkeypatch) -> N
     snapshot = prepare_memory_projection(messages, core)
 
     assert snapshot is not None
-    assert snapshot.diagnostics["strict_scope"] is True
+    assert snapshot.diagnostics["strict_scope"] is False
     assert snapshot.diagnostics["owner"] == "alice"
     assert snapshot.diagnostics["defaulted_owner_records"]["personal"] == 1
     assert any(item.note == "database rule" for item in snapshot.evidence_items)

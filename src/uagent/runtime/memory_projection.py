@@ -74,8 +74,9 @@ def _records_with_default_owner(
     """Treat owner-less legacy records as belonging to the local OS user.
 
     This is a V2 single-user compatibility rule. It is intentionally read-only:
-    stored records are not rewritten. Missing project metadata is not inferred,
-    so strict scope still rejects records whose project boundary is unknown.
+    stored records are not rewritten. Missing project metadata is not inferred
+    either; the project is a ranking tag, not a boundary, so a record without
+    one still projects (it just ranks below current-project records).
     """
     normalized: list[Any] = []
     defaulted = 0
@@ -435,7 +436,7 @@ def prepare_memory_projection(
     query_plan = build_memory_retrieval_query(messages, core, project=project)
     query = query_plan.text
     generation = memory_generation(core)
-    strict_scope = _enabled("UAGENT_MEMORY_STRICT_SCOPE", default=True)
+    strict_scope = _enabled("UAGENT_MEMORY_STRICT_SCOPE", default=False)
     owner_filter = owner if owner else ("<missing-owner>" if strict_scope else "")
     allow_legacy_unknown = not strict_scope
     max_candidates = _positive_int("UAGENT_MEMORY_PROJECTION_MAX_CANDIDATES", 20)
@@ -461,6 +462,11 @@ def prepare_memory_projection(
             project=project,
             max_candidates=max_candidates,
             allow_legacy_unknown=allow_legacy_unknown,
+            # The personal store ranks by project instead of excluding
+            # on it (design: do not reject on scope). Scoped identities
+            # keep the strict boundary, as does the explicit
+            # UAGENT_MEMORY_STRICT_SCOPE=1 opt-in.
+            project_ranked=not strict_scope and not scoped_identity,
         )
     except Exception as exc:
         return MemoryProjectionSnapshot(
