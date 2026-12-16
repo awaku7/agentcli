@@ -307,13 +307,25 @@ def _llm_simple_text(
         return (response.text or "") if response is not None else ""
 
     if provider == "claude" or _messages_api_enabled(provider):
-        response = client.messages.create(
-            model=model_name,
-            max_tokens=max_tokens,
-            system=system_prompt,
-            messages=[{"role": "user", "content": user_prompt}],
-            temperature=temperature,
-        )
+        messages_kwargs: dict[str, Any] = {
+            "model": model_name,
+            "max_tokens": max_tokens,
+            "system": system_prompt,
+            "messages": [{"role": "user", "content": user_prompt}],
+        }
+        # Anthropic SDK 2.x (incl. AnthropicBedrock) removed the sampling
+        # parameters from Messages.create; pass temperature only when the
+        # client's signature still accepts it, matching the
+        # signature-aware omission in providers/llm_claude.py.
+        try:
+            from .providers.llm_claude import _messages_create_accepts
+
+            accepts_temperature = _messages_create_accepts(client, "temperature")
+        except Exception:
+            accepts_temperature = True
+        if accepts_temperature:
+            messages_kwargs["temperature"] = temperature
+        response = client.messages.create(**messages_kwargs)
         try:
             return response.content[0].text or ""
         except Exception:

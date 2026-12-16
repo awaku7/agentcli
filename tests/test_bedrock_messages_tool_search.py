@@ -841,6 +841,117 @@ def test_profile_simple_text_uses_chat_on_bedrock_gateway_route(monkeypatch) -> 
     assert out == "gateway-profile"
 
 
+class _StrictMessages:
+    """Messages surface with the anthropic 2.x SDK signature.
+
+    The real ``Messages.create`` (incl. ``AnthropicBedrock``) has no
+    ``temperature`` parameter and no ``**kwargs``, so passing one raises
+    ``TypeError`` before any request is made.
+    """
+
+    def __init__(self, responses) -> None:
+        self.responses = iter(responses)
+        self.calls = []
+
+    def create(self, *, model, max_tokens, messages, system=None, timeout=None):
+        self.calls.append(
+            {
+                "model": model,
+                "max_tokens": max_tokens,
+                "messages": messages,
+                "system": system,
+                "timeout": timeout,
+            }
+        )
+        return next(self.responses)
+
+
+class _StrictClient:
+    def __init__(self, responses) -> None:
+        self.messages = _StrictMessages(responses)
+
+
+def test_sub_agent_single_round_omits_temperature_for_strict_sdk_signature(
+    monkeypatch,
+) -> None:
+    from uagent.tools.sub_agent_tool import SubAgentRunner
+
+    _clear_bedrock_env(monkeypatch)
+    monkeypatch.setenv("UAGENT_BEDROCK_API", "messages")
+    client = _StrictClient([_Response([_Block("text", text="sub-strict")])])
+
+    text, _usage = SubAgentRunner()._call_llm_single_round(
+        "bedrock", client, "us.anthropic.claude-test", "sys", "user", 0
+    )
+
+    assert text == "sub-strict"
+    assert client.messages.calls[0]["model"] == "us.anthropic.claude-test"
+
+
+def test_profile_simple_text_omits_temperature_for_strict_sdk_signature(
+    monkeypatch,
+) -> None:
+    from uagent.profile_manager import _llm_simple_text
+
+    _clear_bedrock_env(monkeypatch)
+    monkeypatch.setenv("UAGENT_BEDROCK_API", "messages")
+    client = _StrictClient([_Response([_Block("text", text="profile-strict")])])
+
+    out = _llm_simple_text(
+        provider="bedrock",
+        client=client,
+        model_name="us.anthropic.claude-test",
+        system_prompt="sys",
+        user_prompt="user",
+    )
+
+    assert out == "profile-strict"
+    assert client.messages.calls
+
+
+def test_skill_object_single_round_omits_temperature_for_strict_sdk_signature(
+    monkeypatch,
+) -> None:
+    from uagent.runtime.skill_object_executor import _call_single_round
+
+    _clear_bedrock_env(monkeypatch)
+    monkeypatch.setenv("UAGENT_BEDROCK_API", "messages")
+    client = _StrictClient([_Response([_Block("text", text="skill-strict")])])
+
+    out = _call_single_round(
+        "bedrock", client, "us.anthropic.claude-test", "sys", "user", 0
+    )
+
+    assert out == "skill-strict"
+    assert client.messages.calls
+
+
+def test_auxiliary_messages_calls_keep_temperature_when_signature_accepts_it(
+    monkeypatch,
+) -> None:
+    from uagent.profile_manager import _llm_simple_text
+    from uagent.tools.sub_agent_tool import SubAgentRunner
+
+    _clear_bedrock_env(monkeypatch)
+    monkeypatch.setenv("UAGENT_BEDROCK_API", "messages")
+
+    sub_client = _Client([_Response([_Block("text", text="sub-answer")])])
+    SubAgentRunner()._call_llm_single_round(
+        "bedrock", sub_client, "us.anthropic.claude-test", "sys", "user", 0
+    )
+    assert sub_client.messages.calls[0].get("temperature") == 0.2
+
+    profile_client = _Client([_Response([_Block("text", text="profile-answer")])])
+    _llm_simple_text(
+        provider="bedrock",
+        client=profile_client,
+        model_name="us.anthropic.claude-test",
+        system_prompt="sys",
+        user_prompt="user",
+    )
+    assert profile_client.messages.calls[0].get("temperature") == 0.0
+
+
 def test_history_summary_uses_messages_on_bedrock_messages_route(monkeypatch) -> None:
     from uagent import core
     from uagent import llm_message_helpers as lmh

@@ -1597,8 +1597,19 @@ class SubAgentRunner:
                 max_tokens=max_tokens,
                 system=system_prompt,
                 messages=[{"role": "user", "content": user_prompt}],
-                temperature=0.2,
             )
+            # Anthropic SDK 2.x (incl. AnthropicBedrock) removed the
+            # sampling parameters from Messages.create; pass temperature
+            # only when the client's signature still accepts it, matching
+            # the signature-aware omission in providers/llm_claude.py.
+            try:
+                from ..providers.llm_claude import _messages_create_accepts
+
+                accepts_temperature = _messages_create_accepts(client, "temperature")
+            except Exception:
+                accepts_temperature = True
+            if accepts_temperature:
+                kwargs["temperature"] = 0.2
             if timeout > 0:
                 kwargs["timeout"] = timeout
             response = client.messages.create(**kwargs)
