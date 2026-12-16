@@ -52,8 +52,8 @@ were selected after the deterministic strict-scope acceptance gate passed; see
 UAGENT_MEMORY_SHADOW_RETRIEVAL=0
 # Turn-local memory projection (default: 1)
 UAGENT_MEMORY_PROJECTION=1
-# Reject records whose project boundary cannot be verified (default: 1)
-UAGENT_MEMORY_STRICT_SCOPE=1
+# Reject records whose project boundary cannot be verified (default: 0)
+UAGENT_MEMORY_STRICT_SCOPE=0
 # Optional explicit owner/project overrides
 # Owner falls back to the current OS login ID when unset.
 UAGENT_MEMORY_OWNER=
@@ -71,9 +71,11 @@ owner at projection time without rewriting the stored record.
 
 `UAGENT_MEMORY_PROJECT` is the canonical project override. If unset, saving and
 projection use the same `UAGENT_WORKDIR`/current-directory basis. Missing legacy
-project metadata is not inferred, so Strict Scope excludes project-unknown
-records. Set `UAGENT_MEMORY_PROJECTION=0` or `UAGENT_MEMORY_STRICT_SCOPE=0`
-explicitly only for rollback or compatibility testing.
+project metadata is not inferred; the project only ranks projection results
+(current project first) and never excludes a record by itself. Set
+`UAGENT_MEMORY_STRICT_SCOPE=1` to restore the former strict exclusion of
+project-mismatched or project-unknown records, and
+`UAGENT_MEMORY_PROJECTION=0` to disable projection entirely.
 
 Normally configure only `UAGENT_POLICY_FILE`. `UAGENT_POLICY_LEVEL` is an optional development-time restriction.
 

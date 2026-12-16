@@ -64,7 +64,7 @@ local V2 scopeの既定値:
 
 ```env
 UAGENT_MEMORY_PROJECTION=1
-UAGENT_MEMORY_STRICT_SCOPE=1
+UAGENT_MEMORY_STRICT_SCOPE=0
 UAGENT_MEMORY_OWNER=
 UAGENT_MEMORY_PROJECT=
 ```
@@ -100,7 +100,7 @@ Memory retrievalは既定でdeterministicかつtokenizer-freeです。概ね次�
 1. working conversation context
 1. current user request
 
-`UAGENT_MEMORY_PROJECTION=0` でturn projectionを無効化できます。`UAGENT_MEMORY_STRICT_SCOPE=0` はunknown-scope recordを許容するため、legacy互換性を意図的に評価する場合以外は推奨しません。
+`UAGENT_MEMORY_PROJECTION=0` でturn projectionを無効化できます。既定ではprojectは境界ではなく並び順の印で、別のprojectで保存した記録やproject情報を持たない記録も投影に出ます（今のprojectの記録が先。ownerが違う記録は出ません）。`UAGENT_MEMORY_STRICT_SCOPE=1` を指定すると、projectが違う・不明な記録を除外する以前の厳密な動きに戻ります。
 
 ______________________________________________________________________
 

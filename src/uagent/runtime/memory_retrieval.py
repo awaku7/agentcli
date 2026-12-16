@@ -14,7 +14,7 @@ import json
 import math
 import re
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Literal, Sequence
 
 from ..env_utils import env_get
@@ -323,6 +323,7 @@ def shadow_retrieve_memories(
     backend_revision: str = "",
     max_candidates: int = 20,
     allow_legacy_unknown: bool = True,
+    project_ranked: bool = False,
 ) -> MemoryShadowResult:
     """Retrieve eligible memory candidates without changing runtime input.
 
@@ -331,6 +332,13 @@ def shadow_retrieve_memories(
     ``legacy_unknown`` for shadow visibility, but is never inferred or changed.
     Set ``allow_legacy_unknown=False`` for an actual projection that must not
     use records whose owner or project boundary cannot be verified.
+
+    With ``project_ranked=True`` the project stops being a boundary: a
+    record tagged with another project stays eligible, a record with no
+    project is not rejected for that reason alone, and candidates are
+    ordered current-project first, project-unknown next, other projects
+    last (relevance and recency order within each tier).  The owner
+    boundary is unaffected.
     """
     if scope not in ("personal", "shared"):
         raise ValueError("scope must be personal or shared")
@@ -341,9 +349,27 @@ def shadow_retrieve_memories(
     requested_project = _clean(project).casefold()
     query_prefilter = _build_query_prefilter(query)
     diagnostics: list[MemoryShadowDiagnostic] = []
-    scored: list[tuple[float, float, int, ContextCandidate, str]] = []
-    seen_notes: set[str] = set()
+    scored: list[tuple[float, float, int, ContextCandidate, str, int]] = []
+    # Maps a normalized note to (order key, scored position, diagnostic
+    # position) of the copy currently kept for it.  Deduplication follows
+    # the candidate ordering, so a later copy that outranks the kept one
+    # (e.g. the current project's copy in project-ranked mode) replaces
+    # it instead of being discarded on arrival order.  Whichever copy is
+    # kept, it carries the strongest matching evidence (relevance and
+    # phrase-match status) seen across all copies of the note.
+    seen_notes: dict[str, tuple[tuple[float, ...], int, int]] = {}
     phrase_match_ids: set[str] = set()
+    # Char-ngram evidence (note plus aliases) per note, collected only
+    # from records that pass the scope/owner/project eligibility checks
+    # below.  The discriminative fallback uses this union so duplicate
+    # copies contribute their aliases, while an excluded copy (e.g. an
+    # owner mismatch) cannot influence which eligible notes survive.
+    # The fallback only runs for script-ngram queries, so skip the
+    # per-record bigram work entirely for other queries: building these
+    # sets for every eligible note and alias would otherwise dominate
+    # latency and peak memory on large stores for no benefit.
+    query_uses_script_ngram = _uses_script_ngram(query)
+    eligible_ngrams_by_note: dict[str, set[str]] = {}
 
     for index, record in enumerate(records):
         if not isinstance(record, dict):
@@ -379,7 +405,9 @@ def shadow_retrieve_memories(
         scope_status = (
             "legacy_unknown" if not owner_known or not project_known else "scoped"
         )
-        if not allow_legacy_unknown and (not owner_known or not project_known):
+        if not allow_legacy_unknown and (
+            not owner_known or (not project_known and not project_ranked)
+        ):
             diagnostics.append(
                 MemoryShadowDiagnostic(
                     index=index,
@@ -409,6 +437,7 @@ def shadow_retrieve_memories(
             requested_project
             and project_known
             and record_project.casefold() != requested_project
+            and not project_ranked
         ):
             diagnostics.append(
                 MemoryShadowDiagnostic(
@@ -442,6 +471,12 @@ def shadow_retrieve_memories(
         # note itself, so evidence never shows a phrasing the user did
         # not actually have recorded as the fact.
         match_texts = [note, *_record_aliases(record)]
+        # This record passed every eligibility check above, so its
+        # evidence may join the note's discriminative-fallback union.
+        if query_uses_script_ngram:
+            eligible_union = eligible_ngrams_by_note.setdefault(note.casefold(), set())
+            for text in match_texts:
+                eligible_union |= _char_ngrams(text)
         if not any(
             _may_match_query_prefilter(text, query_prefilter) for text in match_texts
         ):
@@ -471,22 +506,6 @@ def shadow_retrieve_memories(
                 )
             )
             continue
-        if normalized_note in seen_notes:
-            diagnostics.append(
-                MemoryShadowDiagnostic(
-                    index=index,
-                    action="exclude",
-                    reason="duplicate_note",
-                    item_id=item_id,
-                    scope_status=scope_status,
-                    relevance=relevance,
-                )
-            )
-            continue
-        seen_notes.add(normalized_note)
-        if any(_phrase_match(query, text) for text in match_texts):
-            phrase_match_ids.add(item_id)
-
         candidate = ContextCandidate(
             item_id=item_id,
             source="memory",
@@ -503,7 +522,111 @@ def shadow_retrieve_memories(
             timestamp_score = float(timestamp)
         except (TypeError, ValueError):
             timestamp_score = 0.0
-        scored.append((relevance, timestamp_score, index, candidate, scope_status))
+        if not requested_project or (
+            project_known and record_project.casefold() == requested_project
+        ):
+            project_tier = 0
+        elif not project_known:
+            project_tier = 1
+        else:
+            project_tier = 2
+        # The same key the final sort below uses, so the copy that would
+        # sort first is the copy deduplication keeps.
+        if project_ranked:
+            order_key = (
+                float(project_tier),
+                -relevance,
+                -timestamp_score,
+                float(-index),
+            )
+        else:
+            order_key = (-relevance, -timestamp_score, float(-index))
+        is_phrase_match = any(_phrase_match(query, text) for text in match_texts)
+        kept = seen_notes.get(normalized_note)
+        if kept is not None:
+            kept_key, kept_scored_pos, kept_diag_pos = kept
+            if order_key >= kept_key:
+                # This copy does not become the representative, but its
+                # matching evidence still belongs to the note: a stronger
+                # match (e.g. an alias phrase match) on a discarded copy
+                # must not be lost, or the kept copy can be filtered out
+                # as a weaker match even though the note itself matched.
+                kept_entry = scored[kept_scored_pos]
+                if relevance > kept_entry[0]:
+                    scored[kept_scored_pos] = (
+                        relevance,
+                        kept_entry[1],
+                        kept_entry[2],
+                        replace(kept_entry[3], relevance=relevance),
+                        kept_entry[4],
+                        kept_entry[5],
+                    )
+                    diagnostics[kept_diag_pos] = replace(
+                        diagnostics[kept_diag_pos], relevance=relevance
+                    )
+                if is_phrase_match:
+                    phrase_match_ids.add(kept_entry[3].item_id)
+                diagnostics.append(
+                    MemoryShadowDiagnostic(
+                        index=index,
+                        action="exclude",
+                        reason="duplicate_note",
+                        item_id=item_id,
+                        scope_status=scope_status,
+                        relevance=relevance,
+                    )
+                )
+                continue
+            # This copy outranks the kept one: demote the kept copy to a
+            # duplicate and take its place in ``scored``, carrying over
+            # the strongest matching evidence from the demoted copy.
+            kept_entry = scored[kept_scored_pos]
+            diagnostics[kept_diag_pos] = MemoryShadowDiagnostic(
+                index=kept_entry[2],
+                action="exclude",
+                reason="duplicate_note",
+                item_id=kept_entry[3].item_id,
+                scope_status=kept_entry[4],
+                relevance=kept_entry[0],
+            )
+            was_phrase_match = kept_entry[3].item_id in phrase_match_ids
+            phrase_match_ids.discard(kept_entry[3].item_id)
+            merged_relevance = max(relevance, kept_entry[0])
+            scored[kept_scored_pos] = (
+                merged_relevance,
+                timestamp_score,
+                index,
+                (
+                    candidate
+                    if merged_relevance == relevance
+                    else replace(candidate, relevance=merged_relevance)
+                ),
+                scope_status,
+                project_tier,
+            )
+            if is_phrase_match or was_phrase_match:
+                phrase_match_ids.add(item_id)
+            diagnostics.append(
+                MemoryShadowDiagnostic(
+                    index=index,
+                    action="candidate",
+                    reason="query_match",
+                    item_id=item_id,
+                    scope_status=scope_status,
+                    relevance=merged_relevance,
+                )
+            )
+            seen_notes[normalized_note] = (
+                order_key,
+                kept_scored_pos,
+                len(diagnostics) - 1,
+            )
+            continue
+        if is_phrase_match:
+            phrase_match_ids.add(item_id)
+        scored.append(
+            (relevance, timestamp_score, index, candidate, scope_status, project_tier)
+        )
         diagnostics.append(
             MemoryShadowDiagnostic(
                 index=index,
@@ -514,8 +637,16 @@ def shadow_retrieve_memories(
                 relevance=relevance,
             )
         )
+        seen_notes[normalized_note] = (
+            order_key,
+            len(scored) - 1,
+            len(diagnostics) - 1,
+        )
 
-    scored.sort(key=lambda item: (-item[0], -item[1], -item[2]))
+    if project_ranked:
+        scored.sort(key=lambda item: (item[5], -item[0], -item[1], -item[2]))
+    else:
+        scored.sort(key=lambda item: (-item[0], -item[1], -item[2]))
     if scored and phrase_match_ids:
         weaker_tier_ids = {
             item[3].item_id
@@ -526,18 +657,22 @@ def shadow_retrieve_memories(
             diagnostics, weaker_tier_ids, "weaker_match_tier"
         )
         scored = [item for item in scored if item[3].item_id not in weaker_tier_ids]
-    elif len(scored) > 1 and _uses_script_ngram(query):
+    elif len(scored) > 1 and query_uses_script_ngram:
         # Score each candidate on the same texts that matched it (the
         # note plus its aliases); scoring the note alone would drop the
-        # strongest alias match as a weak discriminative match.
-        candidate_ngrams = []
-        for item in scored:
-            ngrams = _char_ngrams(item[3].content)
-            record = records[item[2]]
-            if isinstance(record, dict):
-                for alias in _record_aliases(record):
-                    ngrams |= _char_ngrams(alias)
-            candidate_ngrams.append(ngrams)
+        # strongest alias match as a weak discriminative match.  Duplicate
+        # copies of a note contribute their aliases too, matching the
+        # evidence deduplication preserved above — but only copies that
+        # passed the eligibility checks: an excluded record's aliases
+        # must not change which eligible notes survive.
+        candidate_ngrams = [
+            set(
+                eligible_ngrams_by_note.get(
+                    item[3].content.casefold(), _char_ngrams(item[3].content)
+                )
+            )
+            for item in scored
+        ]
         document_frequency = Counter(
             ngram for note_ngrams in candidate_ngrams for ngram in note_ngrams
         )
@@ -563,7 +698,10 @@ def shadow_retrieve_memories(
         ]
 
     if scored:
-        best_relevance = scored[0][0]
+        # The cutoff is anchored on the strongest relevance overall, not on
+        # scored[0]: project-ranked ordering puts the current project first
+        # even when its best match is weaker than a cross-project one.
+        best_relevance = max(item[0] for item in scored)
         relevance_floor = best_relevance * _RELATIVE_RELEVANCE_RATIO
         weak_item_ids = {
             item[3].item_id for item in scored if item[0] < relevance_floor

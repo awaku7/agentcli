@@ -203,7 +203,7 @@ Local V2 scope defaults are:
 
 ```env
 UAGENT_MEMORY_PROJECTION=1
-UAGENT_MEMORY_STRICT_SCOPE=1
+UAGENT_MEMORY_STRICT_SCOPE=0
 UAGENT_MEMORY_OWNER=
 UAGENT_MEMORY_PROJECT=
 ```
@@ -242,7 +242,7 @@ The provider-facing order is conceptually:
 1. working conversation context
 1. current user request
 
-`UAGENT_MEMORY_PROJECTION=0` disables the turn projection compatibility path. `UAGENT_MEMORY_STRICT_SCOPE=0` should be used only for intentional legacy evaluation because it relaxes unknown-scope filtering.
+`UAGENT_MEMORY_PROJECTION=0` disables the turn projection compatibility path. By default the project is a ranking tag, not a boundary: records saved under another project, and records with no project metadata, still project (current-project records first), while a different owner never projects. `UAGENT_MEMORY_STRICT_SCOPE=1` opts back into the former strict behavior, excluding records whose project differs or is unknown.
 
 ______________________________________________________________________
 

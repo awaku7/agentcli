@@ -45,8 +45,8 @@ strict-scopeの決定論的AcceptanceがPASSした結果に基づいています
 UAGENT_MEMORY_SHADOW_RETRIEVAL=0
 # turn単位のMemory projection（デフォルト: 1）
 UAGENT_MEMORY_PROJECTION=1
-# project境界を検証できないrecordを除外（デフォルト: 1）
-UAGENT_MEMORY_STRICT_SCOPE=1
+# project境界を検証できないrecordを除外（デフォルト: 0）
+UAGENT_MEMORY_STRICT_SCOPE=0
 # owner/projectの明示override（省略可）
 # owner未設定時は現在のOSログインIDを使用
 UAGENT_MEMORY_OWNER=
@@ -64,9 +64,11 @@ UAGENT_MEMORY_GUIDANCE_CHARS=1200
 
 `UAGENT_MEMORY_PROJECT`が明示的なprojectの正規設定です。未設定時は保存と
 projectionで同じ`UAGENT_WORKDIR`/カレントディレクトリ基準を使用します。
-legacy recordのproject不明値は推測しないため、Strict Scopeでは除外します。
-`UAGENT_MEMORY_PROJECTION=0`または`UAGENT_MEMORY_STRICT_SCOPE=0`は、rollbackや
-互換性確認を行う場合だけ明示的に指定してください。
+legacy recordのproject不明値は推測しませんが、projectは投影の並び順（今の
+projectが先）を決める印であり、それだけで記録が除外されることはありません。
+projectが違う・不明な記録を除外する以前の厳密な動きに戻す場合は
+`UAGENT_MEMORY_STRICT_SCOPE=1`を、投影自体を止める場合は
+`UAGENT_MEMORY_PROJECTION=0`を明示的に指定してください。
 
 `UAGENT_SESSION_BACKEND` は次の値を指定できます。
 
