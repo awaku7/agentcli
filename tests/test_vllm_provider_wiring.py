@@ -24,6 +24,12 @@ from uagent.providers.runtime_registry import (
 from uagent.runtime.round_contracts import RoundIdentifiers
 
 
+@pytest.fixture(autouse=True)
+def _clear_output_budget_env(monkeypatch):
+    monkeypatch.delenv("UAGENT_VERBOSITY", raising=False)
+    monkeypatch.delenv("UAGENT_MAX_TOKENS", raising=False)
+
+
 def test_vllm_is_openai_compatible_responses_provider() -> None:
     assert "vllm" in ALL_PROVIDERS
     assert "vllm" in RESPONSES_PROVIDERS

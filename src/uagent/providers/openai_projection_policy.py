@@ -62,6 +62,7 @@ _VLLM_REASONING_BUDGETS = {
     "high": 4096,
     "xhigh": 8192,
 }
+_VLLM_FINAL_ANSWER_TOKEN_RESERVE = 1024
 
 _REASONING_EFFORT_ORDER = ("minimal", "low", "medium", "high", "xhigh", "max")
 
@@ -154,6 +155,56 @@ def _vllm_budget_for_reasoning(level: str, control: dict[str, Any]) -> int | Non
         return None
     target = max(minimum, target)
     return min(target, maximum) if maximum is not None else target
+
+
+def _fit_vllm_reasoning_budget(
+    budget: int,
+    control: dict[str, Any],
+    output_token_limit: int | None,
+) -> int | None:
+    """Keep numeric reasoning within the output cap and reserve final-answer room."""
+    if output_token_limit is None:
+        return budget
+
+    minimum = control.get("min", 1)
+    maximum = control.get("max")
+    if (
+        not isinstance(minimum, int)
+        or isinstance(minimum, bool)
+        or minimum < 1
+        or (
+            maximum is not None
+            and (
+                not isinstance(maximum, int)
+                or isinstance(maximum, bool)
+                or maximum < minimum
+            )
+        )
+    ):
+        return None
+
+    reasoning_limit = max(0, output_token_limit - _VLLM_FINAL_ANSWER_TOKEN_RESERVE)
+    if maximum is not None:
+        reasoning_limit = min(reasoning_limit, maximum)
+    if reasoning_limit < minimum:
+        warnings.warn(
+            "vLLM output-token limit leaves too little room for the model's "
+            "minimum verified thinking_token_budget; omitting the numeric "
+            "reasoning budget",
+            RuntimeWarning,
+            stacklevel=2,
+        )
+        return None
+    if budget > reasoning_limit:
+        warnings.warn(
+            f"Reducing vLLM thinking_token_budget from {budget} to "
+            f"{reasoning_limit} to fit the output-token limit and reserve "
+            f"{_VLLM_FINAL_ANSWER_TOKEN_RESERVE} tokens for the final answer",
+            RuntimeWarning,
+            stacklevel=2,
+        )
+        return reasoning_limit
+    return budget
 
 
 def sanitize_sarashina_tool_specs(tool_specs: Any) -> list[dict[str, Any]]:
@@ -453,6 +504,7 @@ def build_openai_projection(
     if (
         use_responses_api
         and provider_key != "perplexity"
+        and provider_key != "vllm"
         and verbosity in {"low", "medium", "high"}
     ):
         text = options.get("text")
@@ -565,6 +617,13 @@ def build_openai_projection(
                     "thinking_token_budget is not verified for vLLM Responses API; "
                     "set UAGENT_RESPONSES=0 to use Chat Completions"
                 )
+            if vllm_budget_control is not None:
+                budget = _fit_vllm_reasoning_budget(
+                    budget,
+                    vllm_budget_control,
+                    limit,
+                )
+        if budget is not None:
             options["extra_body"] = {"thinking_token_budget": budget}
 
     if send_tools:
