@@ -60,6 +60,34 @@ def test_save_duplicate_and_secret_screening(
 
 
 @pytest.mark.parametrize("backend", ["jsonl", "sqlite"])
+def test_tool_save_queues_user_notice(
+    backend: str, repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.tools import long_memory
+
+    if backend == "jsonl":
+        _use_jsonl(monkeypatch, repo_tmp_path)
+    else:
+        _use_sqlite(monkeypatch, repo_tmp_path)
+
+    long_memory.pop_pending_tool_save_notices()
+    saved = long_memory.save_long_memory("通知テストのメモ", source="tool")
+    assert saved["saved"] is True
+    assert long_memory.pop_pending_tool_save_notices() == ["通知テストのメモ"]
+    assert long_memory.pop_pending_tool_save_notices() == []
+
+    # Refused saves queue nothing.
+    again = long_memory.save_long_memory("通知テストのメモ", source="tool")
+    assert again["saved"] is False
+    assert long_memory.pop_pending_tool_save_notices() == []
+
+    # Other sources have their own notice channels.
+    other = long_memory.save_long_memory("統合処理のメモ", source="consolidation")
+    assert other["saved"] is True
+    assert long_memory.pop_pending_tool_save_notices() == []
+
+
+@pytest.mark.parametrize("backend", ["jsonl", "sqlite"])
 def test_save_source_id_is_idempotent_even_after_delete(
     backend: str, repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

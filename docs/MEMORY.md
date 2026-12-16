@@ -144,8 +144,9 @@ A background pass (same shape as profile learning) re-reads the
 conversation when history is compressed, extracts durable facts,
 decisions and commitments the conversational saves missed, and stores
 them through the same checked path with `source="consolidation"`. It
-runs only under the local identity, and the number of notes it saved
-is announced once, with the next session's memory notices.
+runs only under the local identity, and the notes it saved are
+announced once, with their text, with the next session's memory
+notices.
 
 So that ordinary sessions — too short to ever compress — are covered
 too, the same pass also runs when a session ends. Switching sessions
@@ -164,7 +165,7 @@ one that still needs a pass, so a failed conversation is not hidden
 behind newer trivial sessions forever.
 A log-file session with no SQLite store is identified by the
 process log session id instead. Session-end passes need at
-least two user turns, and a per-session watermark in the state file
+least one user turn, and a per-session watermark in the state file
 records how many messages a completed pass already covered, together
 with a fingerprint of the last message. An unchanged session never
 costs a second provider call — a compression-triggered pass records

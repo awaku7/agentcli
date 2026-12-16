@@ -5413,3 +5413,9 @@ msgstr ":%(name)s is a command; run this skill with :skills %(name)s"
 
 msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
 msgstr ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
+
+msgid "[memory] saved: %(note)s"
+msgstr "[memory] saved: %(note)s"
+
+msgid "[memory] auto-saved: %(note)s"
+msgstr "[memory] auto-saved: %(note)s"

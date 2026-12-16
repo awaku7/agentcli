@@ -6285,3 +6285,9 @@ msgstr ":%(name)s 是一个命令；请用 :skills %(name)s 运行此技能"
 
 msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
 msgstr ":skills <name> [request]  按名称运行技能（插件的技能用 <plugin>:<skill>）。没有同名命令时，:<name> [request] 的作用相同；命令始终优先。"
+
+msgid "[memory] saved: %(note)s"
+msgstr "[memory] 已保存: %(note)s"
+
+msgid "[memory] auto-saved: %(note)s"
+msgstr "[memory] 已自动保存: %(note)s"

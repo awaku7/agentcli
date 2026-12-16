@@ -6489,3 +6489,9 @@ msgstr ":%(name)s একটি কমান্ড; এই স্কিলটি 
 
 msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
 msgstr ":skills <name> [request]  নাম দিয়ে একটি স্কিল চালান (প্লাগইনের স্কিলের জন্য <plugin>:<skill>)। ওই নামে কোনো কমান্ড না থাকলে :<name> [request] একই কাজ করে; কমান্ড সবসময় অগ্রাধিকার পায়।"
+
+msgid "[memory] saved: %(note)s"
+msgstr "[memory] সংরক্ষিত: %(note)s"
+
+msgid "[memory] auto-saved: %(note)s"
+msgstr "[memory] স্বয়ংক্রিয়ভাবে সংরক্ষিত: %(note)s"

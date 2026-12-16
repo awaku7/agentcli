@@ -6303,3 +6303,9 @@ msgstr ":%(name)s은(는) 명령입니다. 이 스킬은 :skills %(name)s로 실
 
 msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
 msgstr ":skills <name> [request]  이름으로 스킬을 실행합니다(플러그인의 스킬은 <plugin>:<skill>). 그 이름의 명령이 없으면 :<name> [request]도 같은 일을 합니다. 명령이 항상 우선합니다."
+
+msgid "[memory] saved: %(note)s"
+msgstr "[memory] 저장했습니다: %(note)s"
+
+msgid "[memory] auto-saved: %(note)s"
+msgstr "[memory] 자동 저장했습니다: %(note)s"

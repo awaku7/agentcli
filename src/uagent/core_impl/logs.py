@@ -54,7 +54,7 @@ def log_message(message: dict[str, Any]) -> None:
 
 
 def _print_pending_memory_notices() -> None:
-    """Show one-line notices for marker notes saved by the session store."""
+    """Show one-line notices for memory notes saved since the last turn."""
     try:
         store = getattr(_core, "session_store", None)
         if store is None:
@@ -64,14 +64,32 @@ def _print_pending_memory_notices() -> None:
     except Exception:
         pass
     try:
-        from ..runtime.memory_consolidation import pop_pending_consolidation_count
+        from ..tools.long_memory import pop_pending_tool_save_notices
 
-        auto_saved = pop_pending_consolidation_count()
-        if auto_saved:
-            print(
-                _("[memory] auto-saved %(count)d note(s) from past conversations")
-                % {"count": auto_saved}
-            )
+        for note in pop_pending_tool_save_notices():
+            print(_("[memory] saved: %(note)s") % {"note": " ".join(note.split())[:80]})
+    except Exception:
+        pass
+    try:
+        from ..runtime.memory_consolidation import (
+            pop_pending_consolidation_count,
+            pop_pending_consolidation_texts,
+        )
+
+        texts = pop_pending_consolidation_texts()
+        if texts:
+            for note in texts:
+                print(
+                    _("[memory] auto-saved: %(note)s")
+                    % {"note": " ".join(note.split())[:80]}
+                )
+        else:
+            auto_saved = pop_pending_consolidation_count()
+            if auto_saved:
+                print(
+                    _("[memory] auto-saved %(count)d note(s) from past conversations")
+                    % {"count": auto_saved}
+                )
     except Exception:
         pass
 

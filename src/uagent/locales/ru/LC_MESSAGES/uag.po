@@ -6578,3 +6578,9 @@ msgstr ":%(name)s — это команда; запустите этот нав�
 
 msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
 msgstr ":skills <name> [request]  Запускает навык по имени (<plugin>:<skill> для навыка плагина). :<name> [request] делает то же самое, если нет команды с таким именем; команды всегда имеют приоритет."
+
+msgid "[memory] saved: %(note)s"
+msgstr "[memory] сохранено: %(note)s"
+
+msgid "[memory] auto-saved: %(note)s"
+msgstr "[memory] сохранено автоматически: %(note)s"

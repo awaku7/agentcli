@@ -6397,3 +6397,9 @@ msgstr ":%(name)s הוא פקודה; הרץ את הכישור הזה עם :skill
 
 msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
 msgstr ":skills <name> [request]  מריץ כישור לפי שם (<plugin>:<skill> לכישור של תוסף). :<name> [request] עושה אותו דבר כשאין פקודה בשם הזה; לפקודות תמיד יש עדיפות."
+
+msgid "[memory] saved: %(note)s"
+msgstr "[memory] נשמר: %(note)s"
+
+msgid "[memory] auto-saved: %(note)s"
+msgstr "[memory] נשמר אוטומטית: %(note)s"

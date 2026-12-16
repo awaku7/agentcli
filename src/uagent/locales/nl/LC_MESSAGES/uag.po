@@ -6540,3 +6540,9 @@ msgstr ":%(name)s is een opdracht; voer deze skill uit met :skills %(name)s"
 
 msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
 msgstr ":skills <name> [request]  Voert een skill uit op naam (<plugin>:<skill> voor de skill van een plug-in). :<name> [request] doet hetzelfde als geen opdracht die naam heeft; opdrachten gaan altijd voor."
+
+msgid "[memory] saved: %(note)s"
+msgstr "[memory] opgeslagen: %(note)s"
+
+msgid "[memory] auto-saved: %(note)s"
+msgstr "[memory] automatisch opgeslagen: %(note)s"

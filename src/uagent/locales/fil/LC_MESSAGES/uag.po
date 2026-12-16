@@ -6292,3 +6292,9 @@ msgstr "Ang :%(name)s ay isang command; patakbuhin ang skill na ito gamit ang :s
 
 msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
 msgstr ":skills <name> [request]  Magpatakbo ng skill ayon sa pangalan (<plugin>:<skill> para sa skill ng plugin). Ganoon din ang ginagawa ng :<name> [request] kapag walang command na may ganoong pangalan; laging inuuna ang mga command."
+
+msgid "[memory] saved: %(note)s"
+msgstr "[memory] na-save: %(note)s"
+
+msgid "[memory] auto-saved: %(note)s"
+msgstr "[memory] awtomatikong na-save: %(note)s"

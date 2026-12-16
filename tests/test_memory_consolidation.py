@@ -58,6 +58,20 @@ def test_save_consolidation_notes_saves_once_and_reports(
     assert memory_consolidation.pop_pending_consolidation_count() == 2
     assert memory_consolidation.pop_pending_consolidation_count() == 0
 
+    # The notice also keeps the saved texts, so the user sees what was
+    # saved; draining the texts clears the count for the same saves.
+    assert (
+        memory_consolidation.save_consolidation_notes(["勤務先は大阪の物流会社"]) == 0
+    )
+    assert memory_consolidation.save_consolidation_notes(["好物はうどん"]) == 1
+    assert memory_consolidation.pop_pending_consolidation_texts() == [
+        "勤務先は大阪の物流会社",
+        "娘の名前は花",
+        "好物はうどん",
+    ]
+    assert memory_consolidation.pop_pending_consolidation_texts() == []
+    assert memory_consolidation.pop_pending_consolidation_count() == 0
+
 
 def test_consolidation_cannot_resurrect_forgotten_note(
     repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch

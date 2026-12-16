@@ -6533,3 +6533,9 @@ msgstr ":%(name)s on komento; suorita tämä taito komennolla :skills %(name)s"
 
 msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
 msgstr ":skills <name> [request]  Suorittaa taidon nimen perusteella (<plugin>:<skill> laajennuksen taidolle). :<name> [request] tekee saman, kun millään komennolla ei ole tätä nimeä; komennot ovat aina etusijalla."
+
+msgid "[memory] saved: %(note)s"
+msgstr "[memory] tallennettu: %(note)s"
+
+msgid "[memory] auto-saved: %(note)s"
+msgstr "[memory] tallennettu automaattisesti: %(note)s"

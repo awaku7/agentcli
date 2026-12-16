@@ -6456,3 +6456,9 @@ msgstr ":%(name)s เป็นคำสั่ง ให้เรียกใช�
 
 msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
 msgstr ":skills <name> [request]  เรียกใช้สกิลตามชื่อ (ใช้ <plugin>:<skill> สำหรับสกิลของปลั๊กอิน) :<name> [request] ทำงานเหมือนกันเมื่อไม่มีคำสั่งชื่อนั้น คำสั่งมีลำดับความสำคัญก่อนเสมอ"
+
+msgid "[memory] saved: %(note)s"
+msgstr "[memory] บันทึกแล้ว: %(note)s"
+
+msgid "[memory] auto-saved: %(note)s"
+msgstr "[memory] บันทึกอัตโนมัติแล้ว: %(note)s"

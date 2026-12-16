@@ -252,7 +252,52 @@ def _resolve_supersede_target(
     return _NO_SUPERSEDE_TARGET
 
 
+_pending_tool_save_notices: list[str] = []
+
+
+def pop_pending_tool_save_notices() -> list[str]:
+    """Return and clear the notes saved through the agent tool.
+
+    The CLI drains this to show the user what the agent saved (the
+    marker and consolidation paths have their own notice channels).
+    """
+    notices = list(_pending_tool_save_notices)
+    _pending_tool_save_notices.clear()
+    return notices
+
+
 def save_long_memory(
+    note: str,
+    *,
+    owner: str = "",
+    project: str = "",
+    source: str = "",
+    source_id: str = "",
+    replay: bool = False,
+    supersedes_id: str = "",
+    aliases: Any = None,
+) -> dict[str, Any]:
+    """Save one note; see :func:`_save_long_memory_checked`.
+
+    A successful save made through the agent tool (``source="tool"``)
+    also queues the note text for the save notices shown to the user.
+    """
+    result = _save_long_memory_checked(
+        note,
+        owner=owner,
+        project=project,
+        source=source,
+        source_id=source_id,
+        replay=replay,
+        supersedes_id=supersedes_id,
+        aliases=aliases,
+    )
+    if result.get("saved") and source == "tool":
+        _pending_tool_save_notices.append(str(note or "").strip())
+    return result
+
+
+def _save_long_memory_checked(
     note: str,
     *,
     owner: str = "",

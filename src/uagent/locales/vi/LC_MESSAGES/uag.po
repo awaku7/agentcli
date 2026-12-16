@@ -6339,3 +6339,9 @@ msgstr ":%(name)s là một lệnh; hãy chạy kỹ năng này bằng :skills %
 
 msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
 msgstr ":skills <name> [request]  Chạy một kỹ năng theo tên (<plugin>:<skill> cho kỹ năng của plugin). :<name> [request] làm điều tương tự khi không có lệnh nào mang tên đó; lệnh luôn được ưu tiên."
+
+msgid "[memory] saved: %(note)s"
+msgstr "[memory] đã lưu: %(note)s"
+
+msgid "[memory] auto-saved: %(note)s"
+msgstr "[memory] đã lưu tự động: %(note)s"

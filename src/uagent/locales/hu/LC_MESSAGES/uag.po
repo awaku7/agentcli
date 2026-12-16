@@ -6563,3 +6563,9 @@ msgstr "A(z) :%(name)s egy parancs; ezt a készséget a :skills %(name)s parancc
 
 msgid ":skills <name> [request]  Run a skill by name (<plugin>:<skill> for a plugin's skill). :<name> [request] does the same when no command has that name; commands always take precedence."
 msgstr ":skills <name> [request]  Készség futtatása név alapján (<plugin>:<skill> egy bővítmény készségéhez). A :<name> [request] ugyanezt teszi, ha egyetlen parancsnak sincs ilyen neve; a parancsok mindig elsőbbséget élveznek."
+
+msgid "[memory] saved: %(note)s"
+msgstr "[memory] mentve: %(note)s"
+
+msgid "[memory] auto-saved: %(note)s"
+msgstr "[memory] automatikusan mentve: %(note)s"
