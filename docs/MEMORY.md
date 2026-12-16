@@ -127,7 +127,15 @@ Messages starting with `remember:` or `記憶：` are the fallback for
 models that do not call the tools reliably: the session store saves the
 marked note immediately when the message is written, keyed by a
 content-derived `source_id`, so history rewrites cannot duplicate it
-or resurrect it after it was forgotten. The former
+or resurrect it after it was forgotten. A plain-language request at the
+very start of a message counts as a marker too: an imperative
+"remember" phrase followed by a separator (`、`, `,`, `:`, `：` or a
+space), such as `覚えておいて、…`, `覚えて：…` or `remember that …`.
+Questions do not match (`覚えてる？` has no separator, and a note ending
+in `?` or `？` is not saved), and a bare `please remember:` is not a
+marker. The phrases are matched in English and Japanese whatever the
+UI locale; other languages rely on the agent's memory tools. The
+former
 `:sessions candidates` / `:sessions approve` flow no longer exists.
 Marker saves under the local identity land in the legacy unscoped
 store. Non-local Web turns are fenced off from that store just like
