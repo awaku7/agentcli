@@ -185,10 +185,11 @@ OpenRouter through Responses and opt-in Messages, and DeepSeek Flash through
 Responses and opt-in Messages client protocols. Since llmcapa 0.6.21 the
 catalog also records Meta (Responses and Messages, server/client) and Amazon
 Bedrock Claude (Messages via InvokeModel, server/client). UAG routes Meta
-through the hosted Responses protocol above. The Bedrock profile is not wired
-yet: UAG's Bedrock route speaks the Responses gateway format and has no
-InvokeModel Messages route, so UAG does not infer support from the profile
-alone.
+through the hosted Responses protocol above. The Bedrock profile is not
+wired: UAG's Bedrock route speaks the Responses gateway format and has no
+InvokeModel Messages route, so discovery fails closed for Bedrock and never
+claims native search from that profile; Bedrock keeps the selected-schemas
+path.
 
 ## Mode selection
 

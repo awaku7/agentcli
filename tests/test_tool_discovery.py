@@ -260,6 +260,60 @@ def test_discovery_resolver_keeps_legacy_mode_on_catalog_path() -> None:
     assert decision.uses_legacy_catalog
 
 
+def test_discovery_resolver_bedrock_never_claims_native_search() -> None:
+    # UAG's Bedrock route is the OpenAI-compatible gateway and cannot emit
+    # tool_search; the positive llmcapa evidence describes the InvokeModel
+    # Messages surface, which UAG does not implement for Bedrock.
+    from uagent.runtime.tool_discovery import (
+        ToolDiscoveryMode,
+        resolve_tool_discovery,
+    )
+
+    decision = resolve_tool_discovery(
+        provider="bedrock",
+        depname="claude-opus-4-5",
+        use_responses_api=True,
+        configured_mode="native",
+        capability_resolver=_tool_search_resolver(),
+    )
+
+    assert decision.mode is ToolDiscoveryMode.SELECTED_SCHEMAS
+    assert decision.reason == "tool_search_unavailable"
+
+
+def test_discovery_resolver_bedrock_keeps_explicit_legacy_mode() -> None:
+    from uagent.runtime.tool_discovery import (
+        ToolDiscoveryMode,
+        resolve_tool_discovery,
+    )
+
+    decision = resolve_tool_discovery(
+        provider="bedrock",
+        depname="claude-opus-4-5",
+        use_responses_api=True,
+        configured_mode="legacy",
+        capability_resolver=_tool_search_resolver(),
+    )
+
+    assert decision.mode is ToolDiscoveryMode.LEGACY_CATALOG
+
+
+def test_discovery_resolver_bedrock_real_llmcapa_record_not_native() -> None:
+    from uagent.runtime.tool_discovery import (
+        ToolDiscoveryMode,
+        resolve_tool_discovery,
+    )
+
+    decision = resolve_tool_discovery(
+        provider="bedrock",
+        depname="claude-opus-4-5",
+        use_responses_api=True,
+        configured_mode="native",
+    )
+
+    assert decision.mode is ToolDiscoveryMode.SELECTED_SCHEMAS
+
+
 def test_discovery_resolver_fails_closed_for_unknown_capability() -> None:
     from uagent.runtime.tool_discovery import (
         ToolDiscoveryMode,
