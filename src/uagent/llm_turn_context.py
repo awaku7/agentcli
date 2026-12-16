@@ -527,9 +527,22 @@ def _select_turn_tool_specs(messages: list[dict[str, Any]], core: Any) -> None:
     }
 
 
+def _run_idle_gap_consolidation_step(messages: list[dict[str, Any]], core: Any) -> None:
+    """Close the previous span when this turn follows a long idle gap."""
+    from .runtime.memory_consolidation import on_turn_started
+
+    on_turn_started(messages, core)
+
+
 def _prepare_turn_context(messages: list[dict[str, Any]], core: Any) -> None:
     """Prepare per-user-turn context. Order matters; each step is isolated."""
     raw_context_chars = _message_content_chars(messages)
+    # An idle-separated previous span is consolidated before this
+    # turn's own work begins; the pass is asynchronous and never
+    # changes the provider input.
+    _run_turn_prep_step(
+        "memory_idle_gap", _run_idle_gap_consolidation_step, messages, core
+    )
     # Shadow retrieval is observational and opt-in. Run it before
     # state/tool-result injection so its query is the user's original turn and
     # never changes the provider input.

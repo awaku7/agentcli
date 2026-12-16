@@ -2040,4 +2040,14 @@ def run_llm_rounds(
 
     if judgment_mode:
         return final_text or ""
+    # The run reached its natural end: a conversation boundary.
+    # Consolidate the span since the last pass in the background and
+    # restart the session's idle-gap clock. Best-effort — the turn's
+    # outcome is already settled and must not be disturbed.
+    try:
+        from .runtime.memory_consolidation import on_turn_completed
+
+        on_turn_completed(messages, core)
+    except Exception:
+        pass
     return None

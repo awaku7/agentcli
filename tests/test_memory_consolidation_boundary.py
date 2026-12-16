@@ -1,0 +1,231 @@
+from __future__ import annotations
+
+import time
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+
+def _use_jsonl(monkeypatch: pytest.MonkeyPatch, tmp: Path) -> None:
+    monkeypatch.setenv("UAGENT_MEMORY_BACKEND", "jsonl")
+    monkeypatch.setenv("UAGENT_MEMORY_FILE", str(tmp / "mem.jsonl"))
+
+
+def _messages(user_turns: int) -> list[dict[str, Any]]:
+    messages: list[dict[str, Any]] = [{"role": "system", "content": "sys"}]
+    for index in range(user_turns):
+        messages.append({"role": "user", "content": f"質問 {index}"})
+        messages.append({"role": "assistant", "content": f"回答 {index}"})
+    return messages
+
+
+def _record_worker(monkeypatch: pytest.MonkeyPatch) -> list[list[dict[str, Any]]]:
+    from uagent.runtime import memory_consolidation
+
+    calls: list[list[dict[str, Any]]] = []
+
+    def _fake_worker(messages, core, owner="", project=""):  # noqa: ANN001, ANN202
+        calls.append(list(messages))
+        return True
+
+    monkeypatch.setattr(memory_consolidation, "_consolidation_worker", _fake_worker)
+    return calls
+
+
+def _wait_for(calls: list, count: int) -> None:
+    for _ in range(60):
+        if len(calls) >= count:
+            return
+        time.sleep(0.05)
+    raise AssertionError(f"expected {count} worker calls, got {len(calls)}")
+
+
+def _settle() -> None:
+    # Let the tracked worker wrapper release its in-flight slot.
+    time.sleep(0.2)
+
+
+def test_boundary_first_pass_covers_the_whole_conversation(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime import memory_consolidation
+
+    _use_jsonl(monkeypatch, repo_tmp_path)
+    calls = _record_worker(monkeypatch)
+    messages = _messages(2)
+
+    memory_consolidation.run_boundary_consolidation(
+        messages, core=None, session_id="s-boundary"
+    )
+    _wait_for(calls, 1)
+    assert len(calls[0]) == len(messages)
+
+
+def test_boundary_second_pass_extracts_only_the_new_span(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime import memory_consolidation
+
+    _use_jsonl(monkeypatch, repo_tmp_path)
+    calls = _record_worker(monkeypatch)
+    messages = _messages(2)
+
+    memory_consolidation.run_boundary_consolidation(
+        messages, core=None, session_id="s-span"
+    )
+    _wait_for(calls, 1)
+    _settle()
+
+    grown = messages + [
+        {"role": "user", "content": "質問 2"},
+        {"role": "assistant", "content": "回答 2"},
+    ]
+    memory_consolidation.run_boundary_consolidation(
+        grown, core=None, session_id="s-span"
+    )
+    _wait_for(calls, 2)
+    # Only the span since the watermark reached the worker.
+    assert [m["content"] for m in calls[1]] == ["質問 2", "回答 2"]
+
+    _settle()
+    # The watermark advanced over the full list: an unchanged
+    # conversation costs no further pass.
+    memory_consolidation.run_boundary_consolidation(
+        grown, core=None, session_id="s-span"
+    )
+    _settle()
+    assert len(calls) == 2
+
+
+def test_boundary_span_without_a_user_turn_launches_no_pass(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime import memory_consolidation
+
+    _use_jsonl(monkeypatch, repo_tmp_path)
+    calls = _record_worker(monkeypatch)
+    messages = _messages(1)
+
+    memory_consolidation.run_boundary_consolidation(
+        messages, core=None, session_id="s-assistant-only"
+    )
+    _wait_for(calls, 1)
+    _settle()
+
+    # An assistant-only addition is not extracted on its own...
+    grown = messages + [{"role": "assistant", "content": "追記"}]
+    memory_consolidation.run_boundary_consolidation(
+        grown, core=None, session_id="s-assistant-only"
+    )
+    _settle()
+    assert len(calls) == 1
+
+    # ...but it joins the span once a user turn arrives.
+    grown = grown + [
+        {"role": "user", "content": "質問 1"},
+        {"role": "assistant", "content": "回答 1"},
+    ]
+    memory_consolidation.run_boundary_consolidation(
+        grown, core=None, session_id="s-assistant-only"
+    )
+    _wait_for(calls, 2)
+    assert [m["content"] for m in calls[1]] == ["追記", "質問 1", "回答 1"]
+
+
+def test_boundary_reshaped_history_falls_back_to_the_full_list(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime import memory_consolidation
+
+    _use_jsonl(monkeypatch, repo_tmp_path)
+    calls = _record_worker(monkeypatch)
+    messages = _messages(2)
+
+    memory_consolidation.run_boundary_consolidation(
+        messages, core=None, session_id="s-reshaped"
+    )
+    _wait_for(calls, 1)
+    _settle()
+
+    # History compression replaced the earlier messages with a
+    # summary: the recorded boundary no longer matches, so the pass
+    # reads the whole (reshaped) list instead of a wrong slice.
+    reshaped = [
+        {"role": "system", "content": "sys"},
+        {"role": "user", "content": "[summary of earlier turns]"},
+        {"role": "user", "content": "質問 2"},
+        {"role": "assistant", "content": "回答 2"},
+    ]
+    memory_consolidation.run_boundary_consolidation(
+        reshaped, core=None, session_id="s-reshaped"
+    )
+    _wait_for(calls, 2)
+    assert len(calls[1]) == len(reshaped)
+
+
+def test_idle_gap_fires_once_after_the_gap(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime import memory_consolidation
+
+    _use_jsonl(monkeypatch, repo_tmp_path)
+    monkeypatch.setenv("UAGENT_MEMORY_IDLE_GAP_MIN", "10")
+    calls = _record_worker(monkeypatch)
+    messages = _messages(1)
+    start = 1_700_000_000.0
+
+    # No recorded activity yet: nothing to measure a gap from.
+    assert (
+        memory_consolidation.run_idle_gap_consolidation(
+            messages, core=None, session_id="s-idle", now=start + 3600
+        )
+        is False
+    )
+
+    memory_consolidation.note_turn_activity("s-idle", now=start)
+
+    # Inside the gap: no pass.
+    assert (
+        memory_consolidation.run_idle_gap_consolidation(
+            messages, core=None, session_id="s-idle", now=start + 599
+        )
+        is False
+    )
+    _settle()
+    assert calls == []
+
+    # Past the gap with an uncovered span: the boundary pass fires.
+    assert (
+        memory_consolidation.run_idle_gap_consolidation(
+            messages, core=None, session_id="s-idle", now=start + 601
+        )
+        is True
+    )
+    _wait_for(calls, 1)
+    _settle()
+
+    # The pass covered the conversation: a later resume does not
+    # extract the same span again.
+    assert (
+        memory_consolidation.run_idle_gap_consolidation(
+            messages, core=None, session_id="s-idle", now=start + 7200
+        )
+        is False
+    )
+    _settle()
+    assert len(calls) == 1
+
+
+def test_note_turn_activity_does_not_mark_coverage(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime import memory_consolidation
+
+    _use_jsonl(monkeypatch, repo_tmp_path)
+    messages = _messages(1)
+
+    memory_consolidation.note_turn_activity("s-clock", now=1_700_000_000.0)
+    assert memory_consolidation._last_turn_at("s-clock") == 1_700_000_000.0
+    assert memory_consolidation._session_is_covered("s-clock", messages) is False
+    assert memory_consolidation._span_start("s-clock", messages) == 0

@@ -63,7 +63,9 @@ _in_flight_sessions: set[str] = set()
 # turns may never get another trigger. The follow-up pass runs when
 # the current one finishes; the coverage check inside the launch
 # still suppresses it if nothing actually changed.
-_pending_snapshots: dict[str, tuple[list[dict[str, Any]], Any, str, str | None]] = {}
+_pending_snapshots: dict[
+    str, tuple[list[dict[str, Any]], Any, str, str | None, bool]
+] = {}
 
 # Serializes read-modify-write cycles on the state file: pending-notice
 # accounting runs on worker threads while session-end watermarks are
@@ -158,6 +160,7 @@ def run_memory_consolidation_async(
     *,
     session_id: str = "",
     project: str | None = None,
+    span_only: bool = False,
 ) -> None:
     """Run one consolidation pass over ``messages`` in a background thread.
 
@@ -176,6 +179,13 @@ def run_memory_consolidation_async(
     session id keeps a burst of triggers (switch, startup,
     compression) from queueing duplicate provider calls for the
     same conversation.
+
+    ``span_only`` is the boundary-trigger shape (run completion,
+    idle-gap resume): the worker extracts from just the span since
+    the session watermark instead of the whole conversation, so a
+    pass at every boundary stays proportional to what is new. The
+    watermark still advances over the full list. A span holding no
+    user turn has nothing the user stated, so no pass is launched.
 
     ``project`` pins the memory project the notes belong to when the
     caller captured it earlier (a session switch rebinds the workdir
@@ -206,6 +216,13 @@ def run_memory_consolidation_async(
         or str(getattr(core, "_session_store_active_id", "") or "")
         or str(getattr(core, "SESSION_ID", "") or "")
     )
+    span_start = 0
+    if span_only:
+        span_start = _span_start(resolved_session_id, messages)
+        if _user_turn_count(messages[span_start:]) < 1:
+            # Nothing the user stated since the watermark (an empty
+            # span, or assistant/tool output only): no pass.
+            return
     flight_key = resolved_session_id
     # Resolve the memory scope now, on the calling thread: the worker
     # runs later, and a snapshot queued while a pass runs launches
@@ -252,6 +269,7 @@ def run_memory_consolidation_async(
                     core,
                     resolved_session_id,
                     project,
+                    span_only,
                 )
             return
         if resolved_session_id and _session_is_covered(resolved_session_id, messages):
@@ -268,7 +286,10 @@ def run_memory_consolidation_async(
     thread = threading.Thread(
         target=_run_worker_tracked,
         args=(messages_copy, core, owner, project, flight_key),
-        kwargs={"session_id": resolved_session_id},
+        kwargs={
+            "session_id": resolved_session_id,
+            "extract_messages": messages_copy[span_start:],
+        },
         daemon=True,
     )
     try:
@@ -287,22 +308,32 @@ def _run_worker_tracked(
     flight_key: str,
     *,
     session_id: str = "",
+    extract_messages: list[dict[str, Any]] | None = None,
 ) -> None:
     """Run the consolidation worker and release its in-flight slot.
 
     The session watermark is recorded here, after the worker reports
     a completed pass — never at launch — so a pass that failed or was
-    cut short does not suppress the session's retry.
+    cut short does not suppress the session's retry. The worker reads
+    ``extract_messages`` when the caller sliced a span out of
+    ``messages``; the watermark always covers the full ``messages``.
     """
     try:
         try:
-            completed = bool(_consolidation_worker(messages, core, owner, project))
+            completed = bool(
+                _consolidation_worker(
+                    extract_messages if extract_messages is not None else messages,
+                    core,
+                    owner,
+                    project,
+                )
+            )
         except Exception:
             completed = False
         if completed and session_id:
             _mark_session_consolidated(session_id, messages)
     finally:
-        pending: tuple[list[dict[str, Any]], Any, str, str | None] | None = None
+        pending: tuple[list[dict[str, Any]], Any, str, str | None, bool] | None = None
         if flight_key:
             with _in_flight_lock:
                 _in_flight_sessions.discard(flight_key)
@@ -311,13 +342,14 @@ def _run_worker_tracked(
             # A newer snapshot arrived while this pass ran. Launch it
             # now; the coverage check at launch drops it if the pass
             # that just finished already covered the same content.
-            p_messages, p_core, p_session_id, p_project = pending
+            p_messages, p_core, p_session_id, p_project, p_span_only = pending
             try:
                 run_memory_consolidation_async(
                     p_messages,
                     p_core,
                     session_id=p_session_id,
                     project=p_project,
+                    span_only=p_span_only,
                 )
             except Exception:
                 pass
@@ -358,6 +390,147 @@ def run_session_end_consolidation(
     if not sid:
         return
     run_memory_consolidation_async(messages, core, session_id=sid, project=project)
+
+
+def run_boundary_consolidation(
+    messages: list[dict[str, Any]],
+    core: Any,
+    *,
+    session_id: str = "",
+    project: str | None = None,
+) -> None:
+    """Consolidate at a conversation boundary (a run completing).
+
+    Sessions too short to compress or end cleanly still produce
+    durable facts; waiting for compression or session end loses
+    them. A boundary pass extracts only the span since the session
+    watermark, so firing at every run completion stays cheap, and
+    the watermark machinery keeps repeats over an unchanged span
+    from costing a provider call.
+    """
+    if not consolidation_enabled():
+        return
+    run_memory_consolidation_async(
+        messages, core, session_id=session_id, project=project, span_only=True
+    )
+
+
+def idle_gap_seconds() -> float:
+    """Idle gap after which a new turn first closes the old span.
+
+    Mirrors the server-compaction idle idea (and its 10-minute
+    default): a session resumed after a long pause treats the pause
+    as a boundary. ``UAGENT_MEMORY_IDLE_GAP_MIN`` overrides it.
+    """
+    raw = (env_get("UAGENT_MEMORY_IDLE_GAP_MIN") or "").strip()
+    try:
+        minutes = float(raw) if raw else 10.0
+    except ValueError:
+        minutes = 10.0
+    return max(0.0, minutes) * 60.0
+
+
+def note_turn_activity(session_id: str, *, now: float | None = None) -> None:
+    """Record that a turn just ended in ``session_id``.
+
+    This is the clock the idle-gap trigger measures from. It lives
+    in the same per-session state entry as the watermark; recording
+    it never marks anything covered.
+    """
+    if not session_id:
+        return
+    try:
+        with _state_lock:
+            state = _load_state()
+            sessions = state.get("sessions")
+            if not isinstance(sessions, dict):
+                sessions = {}
+            entry = sessions.get(session_id)
+            if not isinstance(entry, dict):
+                entry = {}
+            entry["last_turn_at"] = float(now if now is not None else time.time())
+            sessions[session_id] = entry
+            state["sessions"] = sessions
+            _write_state(state)
+    except Exception:
+        pass
+
+
+def _last_turn_at(session_id: str) -> float:
+    try:
+        sessions = _load_state().get("sessions")
+        if isinstance(sessions, dict):
+            entry = sessions.get(session_id)
+            if isinstance(entry, dict):
+                return float(entry.get("last_turn_at") or 0.0)
+    except Exception:
+        pass
+    return 0.0
+
+
+def run_idle_gap_consolidation(
+    messages: list[dict[str, Any]],
+    core: Any,
+    *,
+    session_id: str = "",
+    project: str | None = None,
+    now: float | None = None,
+) -> bool:
+    """Consolidate the previous span when a turn starts after a gap.
+
+    The boundary counterpart for sessions whose last turn never got
+    its completion pass (the process went away, the pass failed):
+    when the previous turn ended at least the idle gap ago and the
+    conversation still holds an uncovered span, run the boundary
+    pass over it now. Returns whether a pass was launched.
+    """
+    if not consolidation_enabled():
+        return False
+    sid = (
+        session_id
+        or str(getattr(core, "_session_store_active_id", "") or "")
+        or str(getattr(core, "SESSION_ID", "") or "")
+    )
+    if not sid:
+        return False
+    last = _last_turn_at(sid)
+    if not last:
+        return False
+    current = float(now if now is not None else time.time())
+    if current - last < idle_gap_seconds():
+        return False
+    if _session_is_covered(sid, messages):
+        return False
+    run_boundary_consolidation(messages, core, session_id=sid, project=project)
+    return True
+
+
+def on_turn_completed(messages: list[dict[str, Any]], core: Any) -> None:
+    """Turn-end wiring shared by every entry point.
+
+    Fires the boundary consolidation pass for the finished turn and
+    restarts the session's idle-gap clock. Best-effort: a failure
+    here must never disturb the turn's own outcome.
+    """
+    try:
+        run_boundary_consolidation(messages, core)
+    except Exception:
+        pass
+    try:
+        sid = str(getattr(core, "_session_store_active_id", "") or "") or str(
+            getattr(core, "SESSION_ID", "") or ""
+        )
+        note_turn_activity(sid)
+    except Exception:
+        pass
+
+
+def on_turn_started(messages: list[dict[str, Any]], core: Any) -> None:
+    """Turn-start wiring: close an idle-separated previous span."""
+    try:
+        run_idle_gap_consolidation(messages, core)
+    except Exception:
+        pass
 
 
 def run_startup_consolidation(
@@ -623,17 +796,56 @@ def _session_is_covered(session_id: str, messages: list[dict[str, Any]]) -> bool
     return False
 
 
+def _span_start(session_id: str, messages: list[dict[str, Any]]) -> int:
+    """Index where the not-yet-consolidated span of a session begins.
+
+    The watermark entry records how many messages a completed pass
+    covered and the fingerprint of the last one. When the message at
+    that boundary is still the recorded one, everything before it is
+    the same conversation the pass saw, so the span is what follows.
+    Anything else — no entry, a list history compression reshaped, a
+    boundary that no longer matches — falls back to 0 (the whole
+    list), the same conservative shape as the coverage check.
+    """
+    if not session_id or not messages:
+        return 0
+    try:
+        sessions = _load_state().get("sessions")
+        if not isinstance(sessions, dict):
+            return 0
+        entry = sessions.get(session_id)
+        if not isinstance(entry, dict):
+            return 0
+        count = int(entry.get("count") or 0)
+        tail = str(entry.get("tail") or "")
+        if count <= 0 or not tail or count > len(messages):
+            return 0
+        if _tail_fingerprint(messages[count - 1 : count]) != tail:
+            return 0
+        return count
+    except Exception:
+        return 0
+
+
 def _mark_session_consolidated(session_id: str, messages: list[dict[str, Any]]) -> None:
     with _state_lock:
         state = _load_state()
         sessions = state.get("sessions")
         if not isinstance(sessions, dict):
             sessions = {}
-        sessions[session_id] = {
-            "count": len(messages),
-            "tail": _tail_fingerprint(messages),
-            "at": time.time(),
-        }
+        entry = sessions.get(session_id)
+        if not isinstance(entry, dict):
+            entry = {}
+        # Merge into the existing entry: fields owned by other
+        # bookkeeping (the idle-gap clock) must survive a watermark.
+        entry.update(
+            {
+                "count": len(messages),
+                "tail": _tail_fingerprint(messages),
+                "at": time.time(),
+            }
+        )
+        sessions[session_id] = entry
         state["sessions"] = sessions
         _write_state(state)
 
