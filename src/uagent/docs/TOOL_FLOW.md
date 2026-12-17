@@ -193,7 +193,10 @@ client-executed Responses protocol in section J. The per-provider
 switch `UAGENT_BEDROCK_TOOL_SEARCH` accepts `native` (default; prefers
 BM25), `bm25`, `regex`, or `off`; when it is unset, the shared
 `UAGENT_GPT54_TOOL_SEARCH` mode applies, as it always has for Bedrock.
-Variants are still gated by llmcapa.
+Variants are still gated by llmcapa. The gate reads its evidence from
+the profile's top level or, when the profile records it per surface,
+from the Messages entries of `extra.execution_by_surface` and
+`extra.variants_by_surface`; the per-surface record wins when present.
 
 ### J. Responses API + Bedrock client-executed Tool Search
 

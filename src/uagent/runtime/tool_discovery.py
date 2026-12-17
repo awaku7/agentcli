@@ -227,12 +227,31 @@ def anthropic_messages_tool_search_variant(
             execution = details.get("execution")
             surfaces = details.get("api_surfaces")
             variants = details.get("variants")
+            extra = details.get("extra")
         else:
             execution = getattr(details, "execution", None)
             surfaces = getattr(details, "api_surfaces", None)
             variants = getattr(details, "variants", None)
+            extra = getattr(details, "extra", None)
         if not details:
             return None
+
+        # A profile spanning several surfaces may keep only the
+        # cross-surface intersection at the top level and record the
+        # per-surface detail under extra (llmcapa's Amazon profile:
+        # execution_by_surface / variants_by_surface). Prefer the
+        # Messages-surface record when present, so evidence recorded
+        # for another surface can neither open nor close this gate.
+        if isinstance(extra, Mapping):
+            by_surface = extra.get("execution_by_surface")
+            if isinstance(by_surface, Mapping) and "messages" in by_surface:
+                execution = by_surface.get("messages")
+            variants_by_surface = extra.get("variants_by_surface")
+            if (
+                isinstance(variants_by_surface, Mapping)
+                and "messages" in variants_by_surface
+            ):
+                variants = variants_by_surface.get("messages")
 
         def _values(value: Any) -> set[str]:
             if isinstance(value, str):
