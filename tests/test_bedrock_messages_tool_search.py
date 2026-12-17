@@ -456,7 +456,7 @@ def test_bedrock_messages_variant_per_surface_fallback_and_absence(
 
 
 def test_bedrock_messages_variant_real_llmcapa_record() -> None:
-    # Uses the installed llmcapa catalog (>= 0.6.21): the Amazon profile
+    # Uses the installed llmcapa catalog (>= 0.6.22): the Amazon profile
     # documents InvokeModel Messages tool search for current Claude models.
     from uagent.runtime.tool_discovery import anthropic_messages_tool_search_variant
 

@@ -239,8 +239,9 @@ Responses and opt-in Messages client protocols. Since llmcapa 0.6.21 the
 catalog also records Meta (Responses and Messages, server/client) and Amazon
 Bedrock Claude (Messages via InvokeModel, server/client). UAG routes Meta
 through the hosted Responses protocol above, and Bedrock Claude through
-the opt-in Messages protocol in section I. The Amazon profile also records
-client execution on the Responses surface for OpenAI models; UAG routes
+the opt-in Messages protocol in section I. Since llmcapa 0.6.22 the Amazon
+profile also records client execution on the Responses surface for OpenAI
+models; UAG routes
 those through the client-executed protocol in section J, but only on
 Bedrock's official endpoints — any other gateway keeps the
 selected-schemas path.

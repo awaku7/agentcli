@@ -66,7 +66,7 @@ _RESPONSES_PROFILE = SimpleNamespace(
     },
 )
 
-# The Amazon profile as shipped in the llmcapa 0.6.21 wheel: Claude
+# The Amazon profile as shipped before llmcapa 0.6.22: Claude
 # Messages evidence only, no Responses surface.
 _MESSAGES_ONLY_PROFILE = SimpleNamespace(
     execution=("server", "client"),
@@ -348,24 +348,36 @@ def test_narrowing_wrapper_reads_dedicated_bedrock_mode(monkeypatch) -> None:
     assert _get_gpt54_tool_search_mode("bedrock") == "off"
 
 
-def test_discovery_bedrock_real_llmcapa_record_not_native_yet(monkeypatch) -> None:
-    # The llmcapa 0.6.21 wheel predates the Responses-surface records for
-    # OpenAI models on Bedrock, so even on the official endpoint the real
-    # catalog keeps discovery fail-closed until the records ship.
+def test_discovery_bedrock_real_llmcapa_record_opens_responses_gate(
+    monkeypatch,
+) -> None:
+    # llmcapa 0.6.22 ships the Responses-surface records for OpenAI models
+    # on Bedrock, so with the real catalog the gate opens on Bedrock's
+    # official endpoints. Without endpoint identification the real
+    # catalog still keeps discovery fail-closed.
     _clear_bedrock_env(monkeypatch)
-    monkeypatch.setenv("UAGENT_BEDROCK_BASE_URL", _RUNTIME_URL)
     from uagent.runtime.tool_discovery import (
         ToolDiscoveryMode,
         resolve_tool_discovery,
     )
 
+    for official_url in (_RUNTIME_URL, _MANTLE_URL):
+        monkeypatch.setenv("UAGENT_BEDROCK_BASE_URL", official_url)
+        decision = resolve_tool_discovery(
+            provider="bedrock",
+            depname="openai.gpt-5.6-sol",
+            use_responses_api=True,
+            configured_mode="native",
+        )
+        assert decision.mode is ToolDiscoveryMode.NATIVE_SEARCH
+
+    monkeypatch.setenv("UAGENT_BEDROCK_BASE_URL", "https://gateway.example.com/v1")
     decision = resolve_tool_discovery(
         provider="bedrock",
         depname="openai.gpt-5.6-sol",
         use_responses_api=True,
         configured_mode="native",
     )
-
     assert decision.mode is ToolDiscoveryMode.SELECTED_SCHEMAS
 
 

@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Changed
+
+- Raise the minimum `llmcapa` version to `0.6.22` and align the startup version check.
+
 ## [0.8.27] - 2026-12-16
 
 ### Added
