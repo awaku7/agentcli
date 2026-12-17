@@ -6495,3 +6495,9 @@ msgstr "[memory] সংরক্ষিত: %(note)s"
 
 msgid "[memory] auto-saved: %(note)s"
 msgstr "[memory] স্বয়ংক্রিয়ভাবে সংরক্ষিত: %(note)s"
+
+msgid "[timer] %(count)d pending timer(s) will not fire after exit"
+msgstr "[timer] %(count)dটি টাইমার অপেক্ষমাণ আছে; বন্ধ করার পর সেগুলি চলবে না"
+
+msgid "[timer] - %(at)s: %(label)s"
+msgstr "[timer] - %(at)s: %(label)s"

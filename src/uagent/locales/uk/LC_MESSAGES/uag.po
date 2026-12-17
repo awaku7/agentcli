@@ -6572,3 +6572,9 @@ msgstr "[memory] збережено: %(note)s"
 
 msgid "[memory] auto-saved: %(note)s"
 msgstr "[memory] збережено автоматично: %(note)s"
+
+msgid "[timer] %(count)d pending timer(s) will not fire after exit"
+msgstr "[timer] Залишилося таймерів: %(count)d; після виходу вони не спрацюють"
+
+msgid "[timer] - %(at)s: %(label)s"
+msgstr "[timer] - %(at)s: %(label)s"

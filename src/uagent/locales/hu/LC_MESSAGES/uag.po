@@ -6569,3 +6569,9 @@ msgstr "[memory] mentve: %(note)s"
 
 msgid "[memory] auto-saved: %(note)s"
 msgstr "[memory] automatikusan mentve: %(note)s"
+
+msgid "[timer] %(count)d pending timer(s) will not fire after exit"
+msgstr "[timer] %(count)d időzítő vár még; kilépés után nem fognak elindulni"
+
+msgid "[timer] - %(at)s: %(label)s"
+msgstr "[timer] - %(at)s: %(label)s"

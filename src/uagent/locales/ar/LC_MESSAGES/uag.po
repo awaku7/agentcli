@@ -6450,3 +6450,9 @@ msgstr "[memory] حُفظ: %(note)s"
 
 msgid "[memory] auto-saved: %(note)s"
 msgstr "[memory] حُفظ تلقائيًا: %(note)s"
+
+msgid "[timer] %(count)d pending timer(s) will not fire after exit"
+msgstr "[timer] تبقّى %(count)d مؤقّت قيد الانتظار؛ لن يعمل بعد الخروج"
+
+msgid "[timer] - %(at)s: %(label)s"
+msgstr "[timer] - %(at)s: %(label)s"

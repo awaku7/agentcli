@@ -6309,3 +6309,9 @@ msgstr "[memory] 저장했습니다: %(note)s"
 
 msgid "[memory] auto-saved: %(note)s"
 msgstr "[memory] 자동 저장했습니다: %(note)s"
+
+msgid "[timer] %(count)d pending timer(s) will not fire after exit"
+msgstr "[timer] 아직 실행되지 않은 타이머가 %(count)d개 남아 있습니다. 종료하면 실행되지 않습니다"
+
+msgid "[timer] - %(at)s: %(label)s"
+msgstr "[timer] - %(at)s: %(label)s"

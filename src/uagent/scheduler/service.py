@@ -4,10 +4,12 @@ import threading
 from typing import Any, Optional
 
 from .models import (
+    SCHEDULE_TYPE_ONCE,
     SCHEDULE_TYPE_PERIODIC,
     ScheduleItem,
     advance_periodic_at,
     format_iso_datetime,
+    parse_iso_datetime,
     utc_now,
 )
 from .store import SchedulerStore
@@ -264,6 +266,85 @@ class SchedulerService:
         self._dispatch_pending_events()
 
 
+def pending_owned_timers(store: SchedulerStore, instance_id: str) -> list[ScheduleItem]:
+    """Enabled one-shot items owned by *instance_id* that have not fired.
+
+    A fired one-shot item is deleted from the store, so an owned item
+    still present when the owning process exits will never fire: due
+    claims only match the owning instance (or unowned items), and the
+    instance id is per-process. Items owned by other processes share
+    the same on-disk store and must never be counted here; unowned
+    items (e.g. subscription change events) are claimable by any
+    instance and are not this process's timers either.
+    """
+    owner = str(instance_id or "").strip()
+    if not owner:
+        return []
+    return [
+        item
+        for item in store.list_items()
+        if item.enabled
+        and item.type == SCHEDULE_TYPE_ONCE
+        and item.owner_instance_id == owner
+    ]
+
+
+def _notice_one_line(text: str) -> str:
+    return " ".join(str(text).split())[:80]
+
+
+def pending_timer_notice_lines(store: SchedulerStore, instance_id: str) -> list[str]:
+    """Notice lines for this process's timers left pending at exit.
+
+    The store is shared on disk with any UAG process using the same
+    state directory, and printed lines are broadcast to the current
+    room in a Web process, so the notice is fenced to the local
+    identity (the same rule as the memory save notices) and counts
+    only items owned by this instance. The list is empty when no
+    timer is pending. Callers whose stdout is not user-visible at
+    shutdown (the GUI redirects it to a log buffer that is painted
+    by a timer the closing window never runs again) surface these
+    lines through their own UI instead of relying on print().
+    """
+    try:
+        items = pending_owned_timers(store, instance_id)
+    except Exception:
+        return []
+    if not items:
+        return []
+    try:
+        from ..runtime.identity_context import current_turn_is_local
+
+        if not current_turn_is_local():
+            return []
+    except Exception:
+        pass
+    from ..i18n import _
+
+    lines = [
+        _("[timer] %(count)d pending timer(s) will not fire after exit")
+        % {"count": len(items)}
+    ]
+    for item in items:
+        try:
+            when = (
+                parse_iso_datetime(item.at).astimezone().strftime("%Y-%m-%d %H:%M:%S")
+            )
+        except Exception:
+            when = item.at
+        label = _notice_one_line(item.message or item.effective_prompt)
+        lines.append(_("[timer] - %(at)s: %(label)s") % {"at": when, "label": label})
+    return lines
+
+
+def print_pending_timer_notice(store: SchedulerStore, instance_id: str) -> list[str]:
+    """Print the pending-timer notice and return the printed lines."""
+    lines = pending_timer_notice_lines(store, instance_id)
+    for line in lines:
+        print(line)
+    return lines
+
+
 def start_background_scheduler(
     event_sink: Any,
     *,
@@ -283,7 +364,7 @@ def start_background_scheduler(
         return _RUNTIME
 
 
-def stop_background_scheduler() -> None:
+def stop_background_scheduler() -> list[str]:
     global _RUNTIME
     with _RUNTIME_LOCK:
         runtime = _RUNTIME
@@ -293,6 +374,13 @@ def stop_background_scheduler() -> None:
             runtime.stop()
         except Exception:
             pass
+        # The scheduler is stopped, so any of this process's one-shot
+        # timers still in the store can never fire. Tell the user
+        # instead of letting them die silently. The printed lines are
+        # also returned so a caller whose stdout is not visible at
+        # shutdown (the GUI) can surface them through its own UI.
+        return print_pending_timer_notice(runtime._store, runtime._instance_id)
+    return []
 
 
 def is_background_scheduler_running() -> bool:

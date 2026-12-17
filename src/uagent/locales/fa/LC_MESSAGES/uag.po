@@ -6451,3 +6451,9 @@ msgstr "[memory] ذخیره شد: %(note)s"
 
 msgid "[memory] auto-saved: %(note)s"
 msgstr "[memory] به‌طور خودکار ذخیره شد: %(note)s"
+
+msgid "[timer] %(count)d pending timer(s) will not fire after exit"
+msgstr "[timer] %(count)d تایمر در انتظار باقی مانده است؛ پس از خروج فعال نخواهند شد"
+
+msgid "[timer] - %(at)s: %(label)s"
+msgstr "[timer] - %(at)s: %(label)s"

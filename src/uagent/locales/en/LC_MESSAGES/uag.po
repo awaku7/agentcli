@@ -5419,3 +5419,9 @@ msgstr "[memory] saved: %(note)s"
 
 msgid "[memory] auto-saved: %(note)s"
 msgstr "[memory] auto-saved: %(note)s"
+
+msgid "[timer] %(count)d pending timer(s) will not fire after exit"
+msgstr "[timer] %(count)d pending timer(s) will not fire after exit"
+
+msgid "[timer] - %(at)s: %(label)s"
+msgstr "[timer] - %(at)s: %(label)s"

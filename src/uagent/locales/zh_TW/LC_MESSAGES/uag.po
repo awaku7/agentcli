@@ -6289,3 +6289,9 @@ msgstr "[memory] 已儲存: %(note)s"
 
 msgid "[memory] auto-saved: %(note)s"
 msgstr "[memory] 已自動儲存: %(note)s"
+
+msgid "[timer] %(count)d pending timer(s) will not fire after exit"
+msgstr "[timer] 還有 %(count)d 個定時器未觸發，退出後將不會觸發"
+
+msgid "[timer] - %(at)s: %(label)s"
+msgstr "[timer] - %(at)s: %(label)s"

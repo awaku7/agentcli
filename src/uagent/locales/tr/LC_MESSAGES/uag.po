@@ -6537,3 +6537,9 @@ msgstr "[memory] kaydedildi: %(note)s"
 
 msgid "[memory] auto-saved: %(note)s"
 msgstr "[memory] otomatik kaydedildi: %(note)s"
+
+msgid "[timer] %(count)d pending timer(s) will not fire after exit"
+msgstr "[timer] %(count)d zamanlayıcı bekliyor; çıkıştan sonra çalışmayacak"
+
+msgid "[timer] - %(at)s: %(label)s"
+msgstr "[timer] - %(at)s: %(label)s"

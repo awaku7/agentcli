@@ -6229,3 +6229,9 @@ msgstr "[memory] disimpan: %(note)s"
 
 msgid "[memory] auto-saved: %(note)s"
 msgstr "[memory] disimpan secara automatik: %(note)s"
+
+msgid "[timer] %(count)d pending timer(s) will not fire after exit"
+msgstr "[timer] %(count)d pemasa masih menunggu; tidak akan berjalan selepas keluar"
+
+msgid "[timer] - %(at)s: %(label)s"
+msgstr "[timer] - %(at)s: %(label)s"

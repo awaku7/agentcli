@@ -6298,3 +6298,9 @@ msgstr "[memory] na-save: %(note)s"
 
 msgid "[memory] auto-saved: %(note)s"
 msgstr "[memory] awtomatikong na-save: %(note)s"
+
+msgid "[timer] %(count)d pending timer(s) will not fire after exit"
+msgstr "[timer] %(count)d timer ang nakabinbin; hindi sila gagana pagkatapos lumabas"
+
+msgid "[timer] - %(at)s: %(label)s"
+msgstr "[timer] - %(at)s: %(label)s"

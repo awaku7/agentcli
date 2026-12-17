@@ -6497,3 +6497,9 @@ msgstr "[memory] sparat: %(note)s"
 
 msgid "[memory] auto-saved: %(note)s"
 msgstr "[memory] sparat automatiskt: %(note)s"
+
+msgid "[timer] %(count)d pending timer(s) will not fire after exit"
+msgstr "[timer] %(count)d timer(s) väntar fortfarande; de kommer inte att köras efter avslut"
+
+msgid "[timer] - %(at)s: %(label)s"
+msgstr "[timer] - %(at)s: %(label)s"

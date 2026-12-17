@@ -6597,3 +6597,9 @@ msgstr "[memory] enregistré : %(note)s"
 
 msgid "[memory] auto-saved: %(note)s"
 msgstr "[memory] enregistré automatiquement : %(note)s"
+
+msgid "[timer] %(count)d pending timer(s) will not fire after exit"
+msgstr "[timer] %(count)d minuteur(s) en attente ne se déclencheront pas après la fermeture"
+
+msgid "[timer] - %(at)s: %(label)s"
+msgstr "[timer] - %(at)s: %(label)s"
