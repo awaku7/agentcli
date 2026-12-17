@@ -26,6 +26,13 @@ _ = make_tool_translator(__file__)
 _JOB_PREFIX = "uag_timer_"
 _JOB_NAME_RE = re.compile(r"^uag_timer_([0-9a-f]{32})$")
 _JOB_NAME_IN_TEXT_RE = re.compile(r"uag_timer_[0-9a-f]{32}")
+# The at job script carries its uag job name only in the dedicated
+# whole-line comment marker written by _run_at ("# {name}"). The
+# ``at -c`` output also reproduces the job's environment and working
+# directory before that marker, and those may legitimately contain
+# another uag_timer_<hex> identifier, so the first identifier found
+# anywhere in the script is not necessarily this job's name.
+_AT_JOB_MARKER_RE = re.compile(r"(?m)^# (uag_timer_[0-9a-f]{32})[ \t]*\r?$")
 
 
 def detect_os() -> str:
@@ -476,9 +483,9 @@ def _at_jobs() -> list[tuple[str, str, str]]:
             continue
         if check.returncode != 0:
             continue
-        match = _JOB_NAME_IN_TEXT_RE.search(check.stdout or "")
+        match = _AT_JOB_MARKER_RE.search(check.stdout or "")
         if match:
-            jobs.append((job_id, match.group(0), line))
+            jobs.append((job_id, match.group(1), line))
     return jobs
 
 

@@ -295,6 +295,66 @@ def test_at_delete_resolves_name_to_numeric_id(monkeypatch, tmp_path):
         raise AssertionError("payload should have been deleted")
 
 
+def _at_script_with_env_decoy() -> str:
+    # ``at -c`` reproduces the job's environment and working directory
+    # before the script body, so an identifier there precedes the real
+    # "# {name}" marker and must not be taken as the job's name.
+    return (
+        "#!/bin/sh\n"
+        "# atrun uid=1000 gid=1000\n"
+        "# mail user 0\n"
+        "umask 22\n"
+        f"DECOY={NAME_B}; export DECOY\n"
+        f"PWD=/home/{NAME_B}; export PWD\n"
+        f"# {NAME_A}\n"
+        f"/usr/bin/python3 -m uagent --scheduled-payload-id {HEX_A}"
+        " --scheduled-payload-dir /tmp/state/scheduled_payloads\n"
+    )
+
+
+def _at_decoy_queue_stub() -> RunStub:
+    stub = RunStub()
+    stub.when(["atq"], _result(0, stdout="3\tFri Dec 18 08:00:00 2026 a user\n"))
+    stub.when(
+        lambda argv: argv[:2] == ["at", "-c"],
+        _result(0, stdout=_at_script_with_env_decoy()),
+    )
+    return stub
+
+
+def test_at_list_ignores_identifier_in_environment_before_marker(monkeypatch):
+    monkeypatch.setattr(os_scheduler, "detect_os", lambda: "darwin")
+    monkeypatch.setattr(os_scheduler.subprocess, "run", _at_decoy_queue_stub())
+
+    jobs = os_scheduler.list_os_schedules()
+
+    assert [j["job_name"] for j in jobs] == [NAME_A]
+
+
+def test_at_delete_ignores_identifier_in_environment_before_marker(monkeypatch):
+    monkeypatch.setattr(os_scheduler, "detect_os", lambda: "darwin")
+    stub = _at_decoy_queue_stub()
+    stub.when(["atrm"], _result(0))
+    monkeypatch.setattr(os_scheduler.subprocess, "run", stub)
+
+    result = os_scheduler._delete_unix_schedule(NAME_A)
+
+    assert result["ok"] is True
+    assert stub.called_with(["atrm", "3"])
+
+
+def test_at_delete_decoy_identifier_in_environment_fails(monkeypatch):
+    monkeypatch.setattr(os_scheduler, "detect_os", lambda: "darwin")
+    stub = _at_decoy_queue_stub()
+    stub.when(["atrm"], _result(0))
+    monkeypatch.setattr(os_scheduler.subprocess, "run", stub)
+
+    result = os_scheduler._delete_unix_schedule(NAME_B)
+
+    assert result["ok"] is False
+    assert not stub.called_with(["atrm"])
+
+
 def test_at_delete_unknown_name_fails(monkeypatch):
     monkeypatch.setattr(os_scheduler, "detect_os", lambda: "darwin")
     stub = _at_queue_stub()
