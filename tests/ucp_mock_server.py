@@ -290,6 +290,31 @@ async def lookup_catalog(
 # ---------------------------------------------------------------------------
 # Cart (create/update are PUT/POST mutations requiring Idempotency-Key)
 # ---------------------------------------------------------------------------
+# Writable fields a platform may set on a cart / checkout. On a PUT
+# (full replacement) only the fields present in the request body survive;
+# the rest are cleared from the stored resource.
+_CART_WRITABLE_FIELDS = (
+    "context",
+    "signals",
+    "attribution",
+    "buyer",
+    "discounts",
+)
+_CHECKOUT_WRITABLE_FIELDS = (
+    "context",
+    "signals",
+    "attribution",
+    "discounts",
+    "fulfillment",
+    "extensions",
+)
+
+
+def _copy_present(body: dict, fields: tuple) -> dict:
+    """Return the subset of *fields* present in *body* (PUT replacement)."""
+    return {key: body[key] for key in fields if key in body}
+
+
 @app.post("/carts")
 async def create_cart(
     request: Request,
@@ -300,21 +325,16 @@ async def create_cart(
     body = await request.json()
     cart_id = "cart_" + str(uuid.uuid4())[:8]
     enriched, total = _enrich_line_items(body.get("line_items", []))
-    _carts[cart_id] = {
+    cart = {
         "id": cart_id,
         "line_items": enriched,
         "currency": body.get("currency", "USD"),
+        "totals": _totals(total),
+        "status": "active",
     }
-    return JSONResponse(
-        content={
-            "id": cart_id,
-            "line_items": enriched,
-            "currency": body.get("currency", "USD"),
-            "totals": _totals(total),
-            "status": "active",
-        },
-        status_code=201,
-    )
+    cart.update(_copy_present(body, _CART_WRITABLE_FIELDS))
+    _carts[cart_id] = cart
+    return JSONResponse(content=cart, status_code=201)
 
 
 @app.get("/carts/{cart_id}")
@@ -347,14 +367,27 @@ async def update_cart(
             content={"detail": "body id must match the cart id in the path"},
             status_code=422,
         )
-    enriched, total = _enrich_line_items(body.get("line_items", []))
-    cart["line_items"] = enriched
-    return {
+    # line_items is a required field of CartUpdateRequest.
+    if "line_items" not in body:
+        return JSONResponse(
+            content={"detail": "line_items is required"},
+            status_code=422,
+        )
+    # PUT is a full replacement (2026-04-08): the stored cart is rebuilt
+    # from the request body, so writable fields omitted from the body
+    # (context, buyer, discounts, ...) are cleared, not kept. Totals and
+    # status are server-generated and regenerated here.
+    enriched, total = _enrich_line_items(body["line_items"])
+    replaced = {
         "id": cart_id,
         "line_items": enriched,
-        "currency": cart["currency"],
+        "currency": body.get("currency", "USD"),
         "totals": _totals(total),
+        "status": cart.get("status", "active"),
     }
+    replaced.update(_copy_present(body, _CART_WRITABLE_FIELDS))
+    _carts[cart_id] = replaced
+    return replaced
 
 
 # ---------------------------------------------------------------------------
@@ -396,6 +429,10 @@ async def create_checkout(
     extensions = body.get("extensions")
     if extensions:
         checkout_data["extensions"] = extensions
+    # Remaining writable fields (context, signals, attribution, discounts)
+    checkout_data.update(
+        _copy_present(body, ("context", "signals", "attribution", "discounts"))
+    )
     _checkouts[checkout_id] = checkout_data
     return JSONResponse(content=_checkouts[checkout_id], status_code=201)
 
@@ -424,24 +461,31 @@ async def update_checkout(
     if not checkout:
         return JSONResponse(content={"error": "checkout not found"}, status_code=404)
     body = await request.json()
-    # PUT is a full replacement (2026-04-08): writable fields omitted
-    # from the body are cleared, not kept. Server-generated fields
-    # (id, status, totals, payment handlers, messages) are regenerated.
-    if "line_items" in body:
-        line_items, total = _enrich_line_items(body["line_items"])
-        checkout["line_items"] = line_items
-        checkout["totals"] = _totals(total)
-    checkout["buyer"] = body.get("buyer")
-    checkout["currency"] = body.get("currency", "USD")
-    if "fulfillment" in body:
-        checkout["fulfillment"] = body["fulfillment"]
-    else:
-        checkout.pop("fulfillment", None)
-    if "extensions" in body:
-        checkout["extensions"] = body["extensions"]
-    else:
-        checkout.pop("extensions", None)
-    return checkout
+    # line_items is a required field of CheckoutUpdateRequest.
+    if "line_items" not in body:
+        return JSONResponse(
+            content={"detail": "line_items is required"},
+            status_code=422,
+        )
+    # PUT is a full replacement (2026-04-08): the stored session is
+    # rebuilt from the request body, so writable fields omitted from
+    # the body (buyer, fulfillment, context, discounts, ...) are
+    # cleared, not kept. Server-generated fields (id, status, totals,
+    # payment handlers, messages) are regenerated here.
+    line_items, total = _enrich_line_items(body["line_items"])
+    replaced = {
+        "id": checkout_id,
+        "line_items": line_items,
+        "status": checkout.get("status", "ready_for_complete"),
+        "currency": body.get("currency", "USD"),
+        "totals": _totals(total),
+        "messages": checkout.get("messages", []),
+        "payment": checkout.get("payment", {"handlers": []}),
+        "buyer": body.get("buyer"),
+    }
+    replaced.update(_copy_present(body, _CHECKOUT_WRITABLE_FIELDS))
+    _checkouts[checkout_id] = replaced
+    return replaced
 
 
 @app.post("/checkout-sessions/{checkout_id}/complete")

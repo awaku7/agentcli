@@ -1,0 +1,386 @@
+"""Behavioral tests for the UCP tools against the in-repo mock business.
+
+Pins the 2026-04-08 alignment (Issue #758):
+
+- catalog preflight accepts the dotted capability names
+  (``dev.ucp.shopping.catalog.search`` / ``.lookup``) and rejects a
+  business that only advertises the old underscore spellings;
+- cart / checkout PUT updates are full replacements on the server, and
+  the tools' GET-merge-PUT preserves fields an update call does not
+  mention (cart context/buyer, checkout buyer/fulfillment);
+- the mock itself drops writable fields a raw PUT omits (replacement
+  semantics), so the preservation tests cannot pass vacuously.
+"""
+
+from __future__ import annotations
+
+import json
+import socket
+import threading
+import time
+import urllib.request
+import uuid
+
+import pytest
+import uvicorn
+
+from uagent.tools import ucp_cart_tool, ucp_catalog_tool, ucp_checkout_tool
+
+
+def _load_mock_server():
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parent / "ucp_mock_server.py"
+    spec = importlib.util.spec_from_file_location("ucp_mock_server", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+mock_server = _load_mock_server()
+
+_HEADERS = {
+    "UCP-Agent": 'profile="https://uag.example/.well-known/ucp"',
+    "Request-Id": "test-request",
+    "Content-Type": "application/json",
+}
+
+
+def _free_port() -> int:
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
+@pytest.fixture(scope="module")
+def business_url():
+    port = _free_port()
+    base = "http://127.0.0.1:{port}".format(port=port)
+    # ucp_request resolves the API endpoint from the business profile,
+    # so point the mock's advertised endpoint at this server instance.
+    mock_server.PROFILE["ucp"]["services"]["dev.ucp.shopping"][0]["endpoint"] = base
+    server = uvicorn.Server(
+        uvicorn.Config(mock_server.app, host="127.0.0.1", port=port, log_level="error")
+    )
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline:
+        try:
+            with urllib.request.urlopen(base + "/.well-known/ucp", timeout=2) as resp:
+                if resp.status == 200:
+                    break
+        except Exception:
+            time.sleep(0.1)
+    else:
+        raise RuntimeError("mock UCP server did not start")
+    yield base
+    server.should_exit = True
+    thread.join(timeout=5)
+
+
+def _run_ok(tool, args) -> dict:
+    payload = json.loads(tool.run_tool(args))
+    assert payload["ok"] is True, payload
+    return payload["d"]
+
+
+def _raw(base: str, method: str, path: str, body: dict | None = None) -> dict:
+    headers = dict(_HEADERS)
+    headers["Request-Id"] = str(uuid.uuid4())
+    headers["Idempotency-Key"] = str(uuid.uuid4())
+    data = json.dumps(body).encode("utf-8") if body is not None else None
+    req = urllib.request.Request(base + path, data=data, headers=headers, method=method)
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        return json.loads(resp.read())
+
+
+def test_catalog_search_and_lookup_accept_dotted_capabilities(business_url):
+    data = _run_ok(
+        ucp_catalog_tool,
+        {"mode": "search", "business_url": business_url, "query": "coffee"},
+    )
+    result_ids = [r["id"] for r in data["results"]["results"]]
+    assert "item_010" in result_ids
+
+    data = _run_ok(
+        ucp_catalog_tool,
+        {"mode": "lookup", "business_url": business_url, "item_ids": ["item_001"]},
+    )
+    result_ids = [r["id"] for r in data["results"]["results"]]
+    assert result_ids == ["item_001"]
+
+
+def test_catalog_preflight_rejects_underscore_only_profile(monkeypatch):
+    # A business advertising only the pre-2026-04-08 underscore spellings
+    # must not satisfy the preflight: capability names are dotted.
+    profile = {
+        "ucp": {
+            "capabilities": {
+                "dev.ucp.shopping.catalog_search": [{"version": "2026-04-08"}],
+                "dev.ucp.shopping.catalog_lookup": [{"version": "2026-04-08"}],
+            }
+        }
+    }
+    monkeypatch.setattr(ucp_catalog_tool, "discover_business", lambda url: profile)
+    payload = json.loads(
+        ucp_catalog_tool.run_tool(
+            {
+                "mode": "search",
+                "business_url": "http://business.invalid",
+                "query": "coffee",
+            }
+        )
+    )
+    assert payload["ok"] is False
+    assert payload["d"]["error"]["code"] == "capability_not_supported"
+    assert "dev.ucp.shopping.catalog.search" in payload["d"]["error"]["message"]
+
+
+def test_cart_update_preserves_context_and_buyer(business_url):
+    created = _raw(
+        business_url,
+        "POST",
+        "/carts",
+        {
+            "line_items": [{"item": {"id": "item_001"}, "quantity": 1}],
+            "currency": "USD",
+            "context": {"address_country": "US"},
+            "buyer": {"email": "buyer@example.com", "first_name": "Test"},
+        },
+    )
+    cart_id = created["id"]
+
+    _run_ok(
+        ucp_cart_tool,
+        {
+            "mode": "update",
+            "business_url": business_url,
+            "cart_id": cart_id,
+            "line_items": [{"item_id": "item_002", "quantity": 2}],
+        },
+    )
+    cart = _run_ok(
+        ucp_cart_tool,
+        {"mode": "get", "business_url": business_url, "cart_id": cart_id},
+    )["result"]
+    assert cart["context"] == {"address_country": "US"}
+    assert cart["buyer"]["email"] == "buyer@example.com"
+    assert [li["item"]["id"] for li in cart["line_items"]] == ["item_002"]
+    assert cart["line_items"][0]["quantity"] == 2
+
+
+def test_mock_cart_put_is_full_replacement(business_url):
+    created = _raw(
+        business_url,
+        "POST",
+        "/carts",
+        {
+            "line_items": [{"item": {"id": "item_001"}, "quantity": 1}],
+            "context": {"address_country": "US"},
+            "buyer": {"email": "buyer@example.com"},
+        },
+    )
+    cart_id = created["id"]
+    # A raw PUT that omits context/buyer clears them on the server; this
+    # is what makes the tool-level preservation test above meaningful.
+    _raw(
+        business_url,
+        "PUT",
+        "/carts/{id}".format(id=cart_id),
+        {
+            "id": cart_id,
+            "line_items": [{"item": {"id": "item_003"}, "quantity": 1}],
+        },
+    )
+    cart = _raw(business_url, "GET", "/carts/{id}".format(id=cart_id))
+    assert "context" not in cart
+    assert "buyer" not in cart
+    assert [li["item"]["id"] for li in cart["line_items"]] == ["item_003"]
+
+
+def test_checkout_update_preserves_buyer_and_fulfillment(business_url):
+    created = _run_ok(
+        ucp_checkout_tool,
+        {
+            "mode": "create",
+            "business_url": business_url,
+            "line_items": [{"item_id": "item_001", "quantity": 1}],
+            "buyer": {"email": "buyer@example.com", "first_name": "Test"},
+            "shipping_address": {
+                "street_address": "1 Main St",
+                "address_country": "US",
+            },
+        },
+    )
+    checkout_id = created["checkout_id"]
+
+    _run_ok(
+        ucp_checkout_tool,
+        {
+            "mode": "update",
+            "business_url": business_url,
+            "checkout_id": checkout_id,
+            "line_items": [{"item_id": "item_003", "quantity": 1}],
+        },
+    )
+    checkout = _run_ok(
+        ucp_checkout_tool,
+        {"mode": "get", "business_url": business_url, "checkout_id": checkout_id},
+    )["result"]
+    assert checkout["buyer"]["email"] == "buyer@example.com"
+    destinations = checkout["fulfillment"]["shipping"]["destinations"]
+    assert destinations[0]["street_address"] == "1 Main St"
+    assert [li["item"]["id"] for li in checkout["line_items"]] == ["item_003"]
+
+
+def _stub_update(monkeypatch, tool_module, current):
+    """Stub discovery + transport; return a dict holding the PUT body."""
+    sent = {}
+
+    def fake_request(
+        url, path, method="POST", body=None, idempotent=False, profile=None
+    ):
+        if method == "GET":
+            return current
+        sent["body"] = body
+        return {"id": current["id"]}
+
+    monkeypatch.setattr(tool_module, "discover_business", lambda url: {})
+    monkeypatch.setattr(tool_module, "ucp_request", fake_request)
+    return sent
+
+
+def test_cart_update_strips_server_generated_fields(monkeypatch):
+    current = {
+        "id": "cart_1",
+        "line_items": [{"item": {"id": "item_001"}, "quantity": 1}],
+        "context": {"address_country": "US"},
+        "buyer": {"email": "buyer@example.com"},
+        "currency": "USD",
+        "totals": [{"type": "total", "amount": 26550}],
+        "messages": [],
+        "actions": [{"type": "continue"}],
+        "ucp": {"version": "2026-04-08"},
+        "status": "active",
+        "continue_url": "http://business.example/checkout?cart=cart_1",
+        "expires_at": "2026-12-24T00:00:00Z",
+    }
+    sent = _stub_update(monkeypatch, ucp_cart_tool, current)
+    payload = json.loads(
+        ucp_cart_tool.run_tool(
+            {
+                "mode": "update",
+                "business_url": "http://business.example",
+                "cart_id": "cart_1",
+                "line_items": [{"item_id": "item_002", "quantity": 1}],
+            }
+        )
+    )
+    assert payload["ok"] is True, payload
+    body = sent["body"]
+    # Writable state survives the full-replacement PUT ...
+    assert body["context"] == {"address_country": "US"}
+    assert body["buyer"] == {"email": "buyer@example.com"}
+    assert body["line_items"] == [{"item": {"id": "item_002"}, "quantity": 1}]
+    # ... while business-set fields are not resent.
+    for field in (
+        "totals",
+        "messages",
+        "actions",
+        "ucp",
+        "status",
+        "continue_url",
+        "expires_at",
+    ):
+        assert field not in body, field
+
+
+def test_checkout_update_strips_server_generated_fields(monkeypatch):
+    current = {
+        "id": "chk_1",
+        "line_items": [{"item": {"id": "item_001"}, "quantity": 1}],
+        "buyer": {"email": "buyer@example.com"},
+        "context": {"address_country": "US"},
+        "signals": {"device": "test"},
+        "attribution": {"source": "test"},
+        "currency": "USD",
+        "discounts": {},
+        "fulfillment": {"shipping": {"destinations": [{"address_country": "US"}]}},
+        "status": "incomplete",
+        "totals": [{"type": "total", "amount": 26550}],
+        "messages": [],
+        "actions": [{"type": "continue"}],
+        "links": [{"rel": "continue", "href": "http://business.example/pay"}],
+        "policies": [],
+        "expires_at": "2026-12-24T00:00:00Z",
+        "continue_url": "http://business.example/pay/chk_1",
+        "ucp": {"version": "2026-04-08"},
+        "payment": {"handlers": [{"id": "gpay"}]},
+        "order_id": "ord_1",
+    }
+    sent = _stub_update(monkeypatch, ucp_checkout_tool, current)
+    payload = json.loads(
+        ucp_checkout_tool.run_tool(
+            {
+                "mode": "update",
+                "business_url": "http://business.example",
+                "checkout_id": "chk_1",
+                "line_items": [{"item_id": "item_002", "quantity": 1}],
+            }
+        )
+    )
+    assert payload["ok"] is True, payload
+    body = sent["body"]
+    for field in ("buyer", "context", "signals", "attribution", "fulfillment"):
+        assert field in body, field
+    assert body["line_items"] == [{"item": {"id": "item_002"}, "quantity": 1}]
+    for field in (
+        "id",
+        "status",
+        "totals",
+        "messages",
+        "actions",
+        "links",
+        "policies",
+        "expires_at",
+        "continue_url",
+        "ucp",
+        "payment",
+        "order",
+        "order_id",
+    ):
+        assert field not in body, field
+
+
+def test_mock_checkout_put_is_full_replacement(business_url):
+    created = _raw(
+        business_url,
+        "POST",
+        "/checkout-sessions",
+        {
+            "line_items": [{"item": {"id": "item_001"}, "quantity": 1}],
+            "buyer": {"email": "buyer@example.com"},
+            "fulfillment": {
+                "shipping": {
+                    "destinations": [
+                        {"street_address": "1 Main St", "address_country": "US"}
+                    ]
+                }
+            },
+        },
+    )
+    checkout_id = created["id"]
+    _raw(
+        business_url,
+        "PUT",
+        "/checkout-sessions/{id}".format(id=checkout_id),
+        {"line_items": [{"item": {"id": "item_002"}, "quantity": 1}]},
+    )
+    checkout = _raw(
+        business_url, "GET", "/checkout-sessions/{id}".format(id=checkout_id)
+    )
+    assert checkout["buyer"] is None
+    assert "fulfillment" not in checkout
+    assert [li["item"]["id"] for li in checkout["line_items"]] == ["item_002"]

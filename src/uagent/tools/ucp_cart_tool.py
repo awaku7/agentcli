@@ -24,8 +24,13 @@ BUSY_LABEL = True
 STATUS_LABEL = "tool:ucp_cart"
 
 # Fields a business sets on a cart. Read back from a GET but not resent
-# on the full-replacement PUT; the server regenerates them.
-_CART_SERVER_GENERATED_FIELDS = frozenset({"totals", "messages", "ucp", "status"})
+# on the full-replacement PUT; the server regenerates them. The remaining
+# GET fields (id, line_items, context, signals, attribution, buyer,
+# currency, discounts) are writable CartUpdateRequest fields and are
+# resent so they survive the replacement.
+_CART_SERVER_GENERATED_FIELDS = frozenset(
+    {"totals", "messages", "actions", "ucp", "status", "continue_url", "expires_at"}
+)
 
 TOOL_SPEC: dict[str, Any] = {
     "tool_level": 1,

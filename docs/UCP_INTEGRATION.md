@@ -283,7 +283,7 @@ AP2決済トークンを検証する。
 User: 「このスニーカー買って」
   ↓
 LLM: ucp_discover("https://example.shop")
-  → Profile取得（supports: catalog_search, cart, checkout）
+  → Profile取得（supports: dev.ucp.shopping.catalog.search, dev.ucp.shopping.cart, dev.ucp.shopping.checkout）
   ↓
 LLM: ucp_search_catalog("https://example.shop", query="スニーカー")
   → 商品一覧

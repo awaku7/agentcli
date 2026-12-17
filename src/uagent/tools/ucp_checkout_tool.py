@@ -28,13 +28,20 @@ STATUS_LABEL = "tool:ucp_checkout"
 # Fields a business sets on a checkout session. They are read back from a
 # GET but must not be resent on the full-replacement PUT: the server
 # regenerates (or ignores) them, and "payment" in a response carries the
-# offered handlers rather than buyer-supplied instruments.
+# offered handlers rather than buyer-supplied instruments. Everything not
+# listed here that a GET returns (line_items, buyer, context, signals,
+# attribution, currency, discounts, fulfillment, extensions) is a
+# writable CheckoutUpdateRequest field and is resent so it survives.
 _CHECKOUT_SERVER_GENERATED_FIELDS = frozenset(
     {
         "id",
         "status",
         "totals",
         "messages",
+        "actions",
+        "links",
+        "policies",
+        "expires_at",
         "continue_url",
         "ucp",
         "payment",
