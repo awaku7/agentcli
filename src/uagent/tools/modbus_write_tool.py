@@ -190,14 +190,14 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
         if write_type == "holding":
             parts = [int(x.strip()) for x in values_raw.split(",") if x.strip()]
             if len(parts) == 1:
-                rr = client.write_register(address, parts[0], unit=unit)
+                rr = client.write_register(address, parts[0], device_id=unit)
             else:
-                rr = client.write_registers(address, parts, unit=unit)
+                rr = client.write_registers(address, parts, device_id=unit)
             if rr is None or hasattr(rr, "isError") and rr.isError():
                 raise RuntimeError(f"Write holding registers failed: {rr}")
         elif write_type == "coil":
             val = values_raw.strip().lower() in ("1", "true", "on", "active")
-            rr = client.write_coil(address, val, unit=unit)
+            rr = client.write_coil(address, val, device_id=unit)
             if rr is None or hasattr(rr, "isError") and rr.isError():
                 raise RuntimeError(f"Write coil failed: {rr}")
             result_str = "on" if val else "off"

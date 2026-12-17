@@ -188,22 +188,22 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
 
         values: list[Any] = []
         if reg_type == "holding":
-            rr = client.read_holding_registers(address, count, unit=unit)
+            rr = client.read_holding_registers(address, count=count, device_id=unit)
             if rr is None or hasattr(rr, "isError") and rr.isError():
                 raise RuntimeError(f"Read holding registers failed: {rr}")
             values = list(rr.registers)
         elif reg_type == "input":
-            rr = client.read_input_registers(address, count, unit=unit)
+            rr = client.read_input_registers(address, count=count, device_id=unit)
             if rr is None or hasattr(rr, "isError") and rr.isError():
                 raise RuntimeError(f"Read input registers failed: {rr}")
             values = list(rr.registers)
         elif reg_type == "coil":
-            rr = client.read_coils(address, count, unit=unit)
+            rr = client.read_coils(address, count=count, device_id=unit)
             if rr is None or hasattr(rr, "isError") and rr.isError():
                 raise RuntimeError(f"Read coils failed: {rr}")
             values = [bool(rr.bits[i]) for i in range(min(count, len(rr.bits)))]
         elif reg_type == "discrete":
-            rr = client.read_discrete_inputs(address, count, unit=unit)
+            rr = client.read_discrete_inputs(address, count=count, device_id=unit)
             if rr is None or hasattr(rr, "isError") and rr.isError():
                 raise RuntimeError(f"Read discrete inputs failed: {rr}")
             values = [bool(rr.bits[i]) for i in range(min(count, len(rr.bits)))]
