@@ -6345,3 +6345,9 @@ msgstr "[memory] đã lưu: %(note)s"
 
 msgid "[memory] auto-saved: %(note)s"
 msgstr "[memory] đã lưu tự động: %(note)s"
+
+msgid "[timer] %(count)d pending timer(s) will not fire after exit"
+msgstr "[timer] Còn %(count)d bộ hẹn giờ đang chờ; sẽ không kích hoạt sau khi thoát"
+
+msgid "[timer] - %(at)s: %(label)s"
+msgstr "[timer] - %(at)s: %(label)s"

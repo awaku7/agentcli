@@ -6403,3 +6403,9 @@ msgstr "[memory] נשמר: %(note)s"
 
 msgid "[memory] auto-saved: %(note)s"
 msgstr "[memory] נשמר אוטומטית: %(note)s"
+
+msgid "[timer] %(count)d pending timer(s) will not fire after exit"
+msgstr "[timer] נותרו %(count)d טיימרים ממתינים; הם לא יופעלו לאחר היציאה"
+
+msgid "[timer] - %(at)s: %(label)s"
+msgstr "[timer] - %(at)s: %(label)s"

@@ -6466,3 +6466,9 @@ msgstr "[memory] जतन केले: %(note)s"
 
 msgid "[memory] auto-saved: %(note)s"
 msgstr "[memory] स्वयंचलितपणे जतन केले: %(note)s"
+
+msgid "[timer] %(count)d pending timer(s) will not fire after exit"
+msgstr "[timer] %(count)d टायमर प्रलंबित आहेत; बाहेर पडल्यानंतर ते सुरू होणार नाहीत"
+
+msgid "[timer] - %(at)s: %(label)s"
+msgstr "[timer] - %(at)s: %(label)s"

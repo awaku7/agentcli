@@ -6545,3 +6545,9 @@ msgstr "[memory] guardado: %(note)s"
 
 msgid "[memory] auto-saved: %(note)s"
 msgstr "[memory] guardado automaticamente: %(note)s"
+
+msgid "[timer] %(count)d pending timer(s) will not fire after exit"
+msgstr "[timer] %(count)d temporizador(es) pendente(s) não serão acionados ao sair"
+
+msgid "[timer] - %(at)s: %(label)s"
+msgstr "[timer] - %(at)s: %(label)s"

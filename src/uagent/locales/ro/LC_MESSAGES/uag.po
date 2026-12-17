@@ -6575,3 +6575,9 @@ msgstr "[memory] salvat: %(note)s"
 
 msgid "[memory] auto-saved: %(note)s"
 msgstr "[memory] salvat automat: %(note)s"
+
+msgid "[timer] %(count)d pending timer(s) will not fire after exit"
+msgstr "[timer] %(count)d temporizator(e) sunt încă în așteptare; nu vor porni după ieșire"
+
+msgid "[timer] - %(at)s: %(label)s"
+msgstr "[timer] - %(at)s: %(label)s"

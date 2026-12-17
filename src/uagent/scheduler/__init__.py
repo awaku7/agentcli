@@ -12,6 +12,8 @@ from .models import (
 from .service import (
     SchedulerService,
     is_background_scheduler_running,
+    pending_owned_timers,
+    print_pending_timer_notice,
     start_background_scheduler,
     stop_background_scheduler,
 )
@@ -43,4 +45,6 @@ __all__ = [
     "start_background_scheduler",
     "stop_background_scheduler",
     "is_background_scheduler_running",
+    "pending_owned_timers",
+    "print_pending_timer_notice",
 ]

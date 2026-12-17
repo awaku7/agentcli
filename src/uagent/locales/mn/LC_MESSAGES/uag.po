@@ -6552,3 +6552,9 @@ msgstr "[memory] хадгаллаа: %(note)s"
 
 msgid "[memory] auto-saved: %(note)s"
 msgstr "[memory] автоматаар хадгаллаа: %(note)s"
+
+msgid "[timer] %(count)d pending timer(s) will not fire after exit"
+msgstr "[timer] %(count)d таймер хүлээгдэж байна; гарсны дараа ажиллахгүй"
+
+msgid "[timer] - %(at)s: %(label)s"
+msgstr "[timer] - %(at)s: %(label)s"
