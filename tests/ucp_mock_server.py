@@ -214,7 +214,14 @@ async def well_known():
 # Helpers
 # ---------------------------------------------------------------------------
 def _enrich_line_items(line_items: list) -> tuple[list, int]:
-    """Resolve wire-shape line items against PRODUCTS and total them."""
+    """Resolve wire-shape line items against PRODUCTS and total them.
+
+    Each stored line carries a business-assigned line ``id`` distinct
+    from the product (``item.id``), as the 2026-04-08 Line Item entity
+    requires; fulfillment ``line_item_ids`` reference that line id. A
+    line id the request already carries (an update resending retrieved
+    state) is kept, like the spec's optional Line Item Update ``id``.
+    """
     enriched, total = [], 0
     for entry in line_items or []:
         if not isinstance(entry, dict):
@@ -226,6 +233,7 @@ def _enrich_line_items(line_items: list) -> tuple[list, int]:
         if product:
             enriched.append(
                 {
+                    "id": entry.get("id") or "line_" + str(uuid.uuid4())[:8],
                     "item": {
                         "id": pid,
                         "title": product["title"],

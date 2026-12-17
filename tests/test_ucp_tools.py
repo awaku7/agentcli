@@ -13,6 +13,11 @@ Pins the 2026-04-08 alignment (Issue #758):
   ``fulfillment.shipping`` object in the 2026-04-08 structure), and an
   update preserves the existing methods/groups while replacing the
   selected destination;
+- fulfillment ``line_item_ids`` are the business-assigned line IDs
+  (``line_items[].id``), never product IDs: the mock assigns line IDs
+  distinct from ``item.id``, and a create with a shipping address
+  applies the destination in a follow-up update once those IDs exist
+  (including for cart-based creates);
 - the mock itself drops writable fields a raw PUT omits (replacement
   semantics), so the preservation tests cannot pass vacuously;
 - requests require a configured ``UCP_AGENT_PROFILE_URL`` (businesses
@@ -328,7 +333,7 @@ def test_cart_update_strips_server_generated_fields(monkeypatch):
 def test_checkout_update_strips_server_generated_fields(monkeypatch):
     current = {
         "id": "chk_1",
-        "line_items": [{"item": {"id": "item_001"}, "quantity": 1}],
+        "line_items": [{"id": "line_1", "item": {"id": "item_001"}, "quantity": 1}],
         "buyer": {"email": "buyer@example.com"},
         "context": {"address_country": "US"},
         "signals": {"device": "test"},
@@ -340,7 +345,7 @@ def test_checkout_update_strips_server_generated_fields(monkeypatch):
                 {
                     "id": "method_1",
                     "type": "shipping",
-                    "line_item_ids": ["item_001"],
+                    "line_item_ids": ["line_1"],
                     "destinations": [{"id": "dest_1", "address_country": "US"}],
                     "selected_destination_id": "dest_1",
                 }
@@ -436,7 +441,7 @@ def test_checkout_update_shipping_address_updates_method_destination(monkeypatch
     groups = [
         {
             "id": "package_1",
-            "line_item_ids": ["item_001"],
+            "line_item_ids": ["line_1"],
             "selected_option_id": "standard",
             "options": [
                 {
@@ -454,17 +459,17 @@ def test_checkout_update_shipping_address_updates_method_destination(monkeypatch
         "destinations": [{"id": "store_1", "name": "Uptown Store"}],
     }
     available_methods = [
-        {"type": "shipping", "line_item_ids": ["item_001"], "fulfillable_on": "now"}
+        {"type": "shipping", "line_item_ids": ["line_1"], "fulfillable_on": "now"}
     ]
     current = {
         "id": "chk_1",
-        "line_items": [{"item": {"id": "item_001"}, "quantity": 1}],
+        "line_items": [{"id": "line_1", "item": {"id": "item_001"}, "quantity": 1}],
         "fulfillment": {
             "methods": [
                 {
                     "id": "method_1",
                     "type": "shipping",
-                    "line_item_ids": ["item_001"],
+                    "line_item_ids": ["line_1"],
                     "destinations": [
                         {
                             "id": "dest_1",
@@ -544,6 +549,77 @@ def test_checkout_update_shipping_address_against_mock(business_url):
     assert methods[0]["selected_destination_id"] == methods[0]["destinations"][0]["id"]
 
 
+def test_line_item_ids_come_from_line_id_not_item_id():
+    # Fulfillment line_item_ids reference line_items[].id (assigned by
+    # the business), never the product identifier in item.id / item_id.
+    entries = [
+        {"id": "line_42", "item": {"id": "sku_7"}, "quantity": 1},
+        {"item": {"id": "sku_8"}, "quantity": 1},
+        {"item_id": "sku_9", "quantity": 1},
+    ]
+    assert ucp_checkout_tool._line_item_ids(entries) == ["line_42"]
+    assert ucp_checkout_tool._line_item_ids(None) == []
+
+
+def test_checkout_create_shipping_address_uses_checkout_line_ids(business_url):
+    # Line IDs are assigned by the business at creation, so a create
+    # carrying a shipping address must apply the destination in a
+    # follow-up update whose shipping method references the created
+    # checkout's line_items[].id — not the product IDs.
+    created = _run_ok(
+        ucp_checkout_tool,
+        {
+            "mode": "create",
+            "business_url": business_url,
+            "line_items": [{"item_id": "item_001", "quantity": 1}],
+            "shipping_address": {
+                "street_address": "1 Main St",
+                "address_country": "US",
+            },
+        },
+    )
+    checkout = created["result"]
+    line_ids = [li["id"] for li in checkout["line_items"]]
+    assert line_ids and all(
+        line_id != li["item"]["id"]
+        for line_id, li in zip(line_ids, checkout["line_items"])
+    )
+    methods = checkout["fulfillment"]["methods"]
+    assert methods[0]["type"] == "shipping"
+    assert methods[0]["line_item_ids"] == line_ids
+    assert methods[0]["destinations"][0]["street_address"] == "1 Main St"
+    assert methods[0]["selected_destination_id"] == methods[0]["destinations"][0]["id"]
+
+
+def test_checkout_create_from_cart_shipping_address_uses_line_ids(business_url):
+    # A cart-based create passes no line_items argument; the shipping
+    # method must still reference the created checkout's line IDs
+    # (taken from the created session), not an empty list.
+    cart = _raw(
+        business_url,
+        "POST",
+        "/carts",
+        {"line_items": [{"item": {"id": "item_001"}, "quantity": 1}]},
+    )
+    created = _run_ok(
+        ucp_checkout_tool,
+        {
+            "mode": "create",
+            "business_url": business_url,
+            "cart_id": cart["id"],
+            "shipping_address": {
+                "street_address": "1 Main St",
+                "address_country": "US",
+            },
+        },
+    )
+    checkout = created["result"]
+    line_ids = [li["id"] for li in checkout["line_items"]]
+    assert line_ids
+    methods = checkout["fulfillment"]["methods"]
+    assert methods[0]["line_item_ids"] == line_ids
+
+
 def test_mock_checkout_put_is_full_replacement(business_url):
     created = _raw(
         business_url,
@@ -557,7 +633,7 @@ def test_mock_checkout_put_is_full_replacement(business_url):
                     {
                         "id": "method_1",
                         "type": "shipping",
-                        "line_item_ids": ["item_001"],
+                        "line_item_ids": ["line_1"],
                         "destinations": [
                             {
                                 "id": "dest_1",
