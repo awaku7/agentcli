@@ -1970,14 +1970,37 @@ class MainWindow(QtWidgets.QMainWindow):
                 if p and os.path.exists(p):
                     self._add_file_item(p, f"HIST:{self._hist_idx}:{i}")
 
+    def _show_pending_timer_notice(self, notice_lines: list[str]) -> None:
+        """Surface the shutdown timer notice in the GUI before closing.
+
+        stdout is redirected to the log buffer, which the 200 ms
+        monitor timer paints into the output pane; closeEvent runs
+        synchronously and the window closes right after, so the
+        notice printed by stop_background_scheduler() would never be
+        seen. Flush it into the pane and block on a dialog instead.
+        """
+        try:
+            self._update_ui_from_log()
+        except Exception:
+            pass
+        try:
+            QtWidgets.QMessageBox.warning(
+                self, notice_lines[0], "\n".join(notice_lines)
+            )
+        except Exception:
+            pass
+
     def closeEvent(self, event):
         self._worker.stop()
         for job_id in list(self._job_confirmation_dialogs):
             self._on_job_confirmation_cancel(job_id)
+        notice_lines: list[str] = []
         try:
-            stop_background_scheduler()
+            notice_lines = stop_background_scheduler() or []
         except Exception:
-            pass
+            notice_lines = []
+        if notice_lines:
+            self._show_pending_timer_notice(notice_lines)
         self._thread.quit()
         self._thread.wait(2000)
         try:

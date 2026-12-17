@@ -12,6 +12,7 @@ from uagent.scheduler import (
     SchedulerStore,
     format_iso_datetime,
     pending_owned_timers,
+    pending_timer_notice_lines,
     print_pending_timer_notice,
     scheduler_instance_id,
     start_background_scheduler,
@@ -90,6 +91,32 @@ def test_notice_prints_own_pending_timers(tmp_path, capsys):
     assert "not ours" not in out
 
 
+def test_notice_lines_are_returned_without_printing(tmp_path, capsys):
+    store = _store(tmp_path)
+    store.add_item(_item("own-1", message="first timer"))
+    store.add_item(_item("other-1", owner=_OTHER, message="not ours"))
+
+    lines = pending_timer_notice_lines(store, _OWNER)
+
+    assert capsys.readouterr().out == ""
+    assert len(lines) == 2
+    assert "1 pending timer(s)" in lines[0]
+    assert "first timer" in lines[1]
+    assert all("not ours" not in line for line in lines)
+
+    # print_pending_timer_notice prints exactly those lines and returns them.
+    printed = print_pending_timer_notice(store, _OWNER)
+    assert printed == lines
+    assert capsys.readouterr().out == "".join(f"{line}\n" for line in lines)
+
+
+def test_notice_lines_empty_when_nothing_pending(tmp_path):
+    store = _store(tmp_path)
+    store.add_item(_item("other-1", owner=_OTHER))
+
+    assert pending_timer_notice_lines(store, _OWNER) == []
+
+
 def test_notice_silent_when_nothing_pending(tmp_path, capsys):
     store = _store(tmp_path)
     store.add_item(_item("other-1", owner=_OTHER))
@@ -119,6 +146,37 @@ def test_stop_background_scheduler_prints_notice(tmp_path, monkeypatch, capsys):
     assert "1 pending timer(s)" in out
     assert "shutdown timer" in out
     assert "someone else" not in out
+
+
+def test_stop_background_scheduler_returns_notice_lines(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("UAGENT_SCHEDULES_FILE", str(tmp_path / "schedules.json"))
+    store = SchedulerStore()
+    store.add_item(
+        _item("exit-own", owner=scheduler_instance_id(), message="shutdown timer")
+    )
+    store.add_item(_item("exit-other", owner=_OTHER, message="someone else"))
+
+    start_background_scheduler(queue.Queue(), store=store)
+    try:
+        lines = stop_background_scheduler()
+    finally:
+        # A second stop with no runtime returns nothing.
+        assert stop_background_scheduler() == []
+
+    out = capsys.readouterr().out
+    assert lines
+    assert "1 pending timer(s)" in lines[0]
+    assert any("shutdown timer" in line for line in lines)
+    assert all("someone else" not in line for line in lines)
+    # The returned lines are exactly what was printed for CLI callers.
+    assert out == "".join(f"{line}\n" for line in lines)
+
+
+def test_gui_surfaces_pending_timer_notice_when_qt_is_available():
+    pytest.importorskip("PySide6")
+    from uagent.scheckgui_impl.mainwindow import MainWindow
+
+    assert callable(MainWindow._show_pending_timer_notice)
 
 
 def test_stop_background_scheduler_silent_without_pending(

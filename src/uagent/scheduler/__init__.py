@@ -13,6 +13,7 @@ from .service import (
     SchedulerService,
     is_background_scheduler_running,
     pending_owned_timers,
+    pending_timer_notice_lines,
     print_pending_timer_notice,
     start_background_scheduler,
     stop_background_scheduler,
@@ -46,5 +47,6 @@ __all__ = [
     "stop_background_scheduler",
     "is_background_scheduler_running",
     "pending_owned_timers",
+    "pending_timer_notice_lines",
     "print_pending_timer_notice",
 ]

@@ -293,35 +293,38 @@ def _notice_one_line(text: str) -> str:
     return " ".join(str(text).split())[:80]
 
 
-def print_pending_timer_notice(store: SchedulerStore, instance_id: str) -> None:
-    """Print a short notice for this process's timers left pending at exit.
+def pending_timer_notice_lines(store: SchedulerStore, instance_id: str) -> list[str]:
+    """Notice lines for this process's timers left pending at exit.
 
     The store is shared on disk with any UAG process using the same
     state directory, and printed lines are broadcast to the current
     room in a Web process, so the notice is fenced to the local
     identity (the same rule as the memory save notices) and counts
-    only items owned by this instance. Nothing is printed when no
-    timer is pending.
+    only items owned by this instance. The list is empty when no
+    timer is pending. Callers whose stdout is not user-visible at
+    shutdown (the GUI redirects it to a log buffer that is painted
+    by a timer the closing window never runs again) surface these
+    lines through their own UI instead of relying on print().
     """
     try:
         items = pending_owned_timers(store, instance_id)
     except Exception:
-        return
+        return []
     if not items:
-        return
+        return []
     try:
         from ..runtime.identity_context import current_turn_is_local
 
         if not current_turn_is_local():
-            return
+            return []
     except Exception:
         pass
     from ..i18n import _
 
-    print(
+    lines = [
         _("[timer] %(count)d pending timer(s) will not fire after exit")
         % {"count": len(items)}
-    )
+    ]
     for item in items:
         try:
             when = (
@@ -330,7 +333,16 @@ def print_pending_timer_notice(store: SchedulerStore, instance_id: str) -> None:
         except Exception:
             when = item.at
         label = _notice_one_line(item.message or item.effective_prompt)
-        print(_("[timer] - %(at)s: %(label)s") % {"at": when, "label": label})
+        lines.append(_("[timer] - %(at)s: %(label)s") % {"at": when, "label": label})
+    return lines
+
+
+def print_pending_timer_notice(store: SchedulerStore, instance_id: str) -> list[str]:
+    """Print the pending-timer notice and return the printed lines."""
+    lines = pending_timer_notice_lines(store, instance_id)
+    for line in lines:
+        print(line)
+    return lines
 
 
 def start_background_scheduler(
@@ -352,7 +364,7 @@ def start_background_scheduler(
         return _RUNTIME
 
 
-def stop_background_scheduler() -> None:
+def stop_background_scheduler() -> list[str]:
     global _RUNTIME
     with _RUNTIME_LOCK:
         runtime = _RUNTIME
@@ -364,8 +376,11 @@ def stop_background_scheduler() -> None:
             pass
         # The scheduler is stopped, so any of this process's one-shot
         # timers still in the store can never fire. Tell the user
-        # instead of letting them die silently.
-        print_pending_timer_notice(runtime._store, runtime._instance_id)
+        # instead of letting them die silently. The printed lines are
+        # also returned so a caller whose stdout is not visible at
+        # shutdown (the GUI) can surface them through its own UI.
+        return print_pending_timer_notice(runtime._store, runtime._instance_id)
+    return []
 
 
 def is_background_scheduler_running() -> bool:
