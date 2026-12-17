@@ -37,7 +37,13 @@ Pins the 2026-04-08 alignment (Issue #758):
   handler or token fails closed before any request is sent. The mock
   validates the payment shape (422) and decides the outcome from the
   credential token, and the MCP checkout-complete dispatch sends the
-  same body as the native tool.
+  same body as the native tool;
+- a checkout update can select a fulfillment option through the
+  ``selected_option_id`` argument: the choice lands on the group
+  offering that option (in ``methods[]`` and ``available_methods[]``
+  alike) while destinations, line references and buyer survive, and
+  an option the checkout does not offer fails before any PUT is
+  sent.
 """
 
 from __future__ import annotations
@@ -663,6 +669,181 @@ def test_checkout_update_shipping_address_updates_method_destination(monkeypatch
         {"id": "dest_1", "street_address": "2 New St", "address_country": "US"}
     ]
     assert shipping_method["selected_destination_id"] == "dest_1"
+
+
+def _fulfillment_with_options():
+    """Fulfillment state whose shipping group offers two options."""
+    return {
+        "methods": [
+            {
+                "id": "method_1",
+                "type": "shipping",
+                "line_item_ids": ["line_1"],
+                "destinations": [
+                    {
+                        "id": "dest_1",
+                        "street_address": "1 Main St",
+                        "address_country": "US",
+                    }
+                ],
+                "selected_destination_id": "dest_1",
+                "groups": [
+                    {
+                        "id": "package_1",
+                        "line_item_ids": ["line_1"],
+                        "selected_option_id": "standard",
+                        "options": [
+                            {"id": "standard", "title": "Standard Shipping"},
+                            {"id": "express", "title": "Express Shipping"},
+                        ],
+                    }
+                ],
+            },
+            {
+                "id": "method_2",
+                "type": "pickup",
+                "line_item_ids": [],
+                "destinations": [{"id": "store_1", "name": "Uptown Store"}],
+            },
+        ],
+        "available_methods": [
+            {
+                "type": "shipping",
+                "line_item_ids": ["line_1"],
+                "groups": [
+                    {
+                        "id": "package_1",
+                        "line_item_ids": ["line_1"],
+                        "options": [
+                            {"id": "standard", "title": "Standard Shipping"},
+                            {"id": "express", "title": "Express Shipping"},
+                        ],
+                    }
+                ],
+            }
+        ],
+    }
+
+
+def test_checkout_update_selects_fulfillment_option(monkeypatch):
+    # Selecting an option records it as the selected_option_id of the
+    # group offering it — in methods[] and in the available_methods[]
+    # mirror — while destinations, line references, the other method
+    # and the buyer all survive the full-replacement PUT.
+    current = {
+        "id": "chk_1",
+        "line_items": [{"id": "line_1", "item": {"id": "item_001"}, "quantity": 1}],
+        "buyer": {"email": "buyer@example.com"},
+        "fulfillment": _fulfillment_with_options(),
+    }
+    sent = _stub_update(monkeypatch, ucp_checkout_tool, current)
+    payload = json.loads(
+        ucp_checkout_tool.run_tool(
+            {
+                "mode": "update",
+                "business_url": "http://business.example",
+                "checkout_id": "chk_1",
+                "selected_option_id": "express",
+            }
+        )
+    )
+    assert payload["ok"] is True, payload
+    body = sent["body"]
+    assert body["buyer"] == {"email": "buyer@example.com"}
+    assert body["line_items"] == current["line_items"]
+    shipping, pickup = body["fulfillment"]["methods"]
+    assert shipping["groups"][0]["selected_option_id"] == "express"
+    assert shipping["destinations"] == [
+        {"id": "dest_1", "street_address": "1 Main St", "address_country": "US"}
+    ]
+    assert shipping["selected_destination_id"] == "dest_1"
+    assert shipping["line_item_ids"] == ["line_1"]
+    assert pickup == current["fulfillment"]["methods"][1]
+    available_group = body["fulfillment"]["available_methods"][0]["groups"][0]
+    assert available_group["selected_option_id"] == "express"
+    # The retrieved session object itself is not mutated.
+    assert (
+        current["fulfillment"]["methods"][0]["groups"][0]["selected_option_id"]
+        == "standard"
+    )
+    assert (
+        "selected_option_id"
+        not in current["fulfillment"]["available_methods"][0]["groups"][0]
+    )
+
+
+def test_checkout_update_unknown_fulfillment_option_sends_no_put(monkeypatch):
+    # An option the checkout does not offer fails with a clear error
+    # naming the requested and available options, and no PUT body is
+    # built or sent.
+    current = {
+        "id": "chk_1",
+        "line_items": [{"id": "line_1", "item": {"id": "item_001"}, "quantity": 1}],
+        "fulfillment": _fulfillment_with_options(),
+    }
+    sent = _stub_update(monkeypatch, ucp_checkout_tool, current)
+    payload = json.loads(
+        ucp_checkout_tool.run_tool(
+            {
+                "mode": "update",
+                "business_url": "http://business.example",
+                "checkout_id": "chk_1",
+                "selected_option_id": "overnight",
+            }
+        )
+    )
+    assert payload["ok"] is False
+    message = payload["d"]["error"]["message"]
+    assert "overnight" in message
+    assert "standard" in message and "express" in message
+    assert "body" not in sent
+
+
+def test_checkout_update_selects_fulfillment_option_against_mock(business_url):
+    # End-to-end against the mock: the business returns fulfillment
+    # groups with options, the tool selects one through the new
+    # argument, and the checkout still completes afterwards.
+    fulfillment = _fulfillment_with_options()
+    created = _raw(
+        business_url,
+        "POST",
+        "/checkout-sessions",
+        {
+            "line_items": [{"item": {"id": "item_001"}, "quantity": 1}],
+            "fulfillment": fulfillment,
+        },
+    )
+    checkout_id = created["id"]
+
+    _run_ok(
+        ucp_checkout_tool,
+        {
+            "mode": "update",
+            "business_url": business_url,
+            "checkout_id": checkout_id,
+            "selected_option_id": "express",
+        },
+    )
+    checkout = _run_ok(
+        ucp_checkout_tool,
+        {"mode": "get", "business_url": business_url, "checkout_id": checkout_id},
+    )["result"]
+    shipping = checkout["fulfillment"]["methods"][0]
+    assert shipping["groups"][0]["selected_option_id"] == "express"
+    assert shipping["destinations"][0]["street_address"] == "1 Main St"
+    assert shipping["selected_destination_id"] == "dest_1"
+
+    data = _run_ok(
+        ucp_checkout_tool,
+        {
+            "mode": "complete",
+            "business_url": business_url,
+            "checkout_id": checkout_id,
+            "payment_handler_id": "gpay",
+            "payment_token": "success_token",
+        },
+    )
+    assert data["status"] == "completed"
 
 
 def test_checkout_update_shipping_address_against_mock(business_url):

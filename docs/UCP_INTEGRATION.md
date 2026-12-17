@@ -182,9 +182,10 @@ class AP2Client(UCPClient):
 | 項目 | 値 |
 |------|-----|
 | tool_name | `ucp_checkout` (mode='update') |
-| 入力 | `business_url`, `checkout_id`, 更新フィールド |
+| 入力 | `business_url`, `checkout_id`, 更新フィールド, `selected_option_id`(opt) |
 | 出力 | 更新後のチェックアウト |
 | 内部動作 | `PUT {endpoint}/checkout-sessions/{id}` |
+| 備考 | `selected_option_id` は配送オプションの選択（例: 'std-ship'）。チェックアウトの fulfillment グループ（`methods[].groups[]` と `available_methods[].groups[]`）が提示する options の中から選び、そのグループの `selected_option_id` として記録する。宛先・行参照・buyer・payment instruments は保持される。提示されていないオプションを指定した場合は PUT を送らずエラーで止める |
 
 ### ucp_complete_checkout
 

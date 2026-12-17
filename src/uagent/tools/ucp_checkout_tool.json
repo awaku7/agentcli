@@ -1,5 +1,6 @@
 {
   "ar": {
+    "err.fulfillment_option_not_found": "خيار التنفيذ '{option_id}' غير متاح في عملية الدفع هذه. الخيارات المتاحة: {available}.",
     "tool.description": "إدارة عمليات سحب UCP: إنشاء أو استرداد أو تحديث أو إكمال أو استقصاء. إذا أعاد تدفق الدفع الرابط continue_url، فيجب على المستخدم فتحه؛ الاستطلاع بعد ذلك.",
     "param.mode.description": "'create' / 'get' / 'update' / 'complete' / 'poll'.",
     "param.business_url.description": "عنوان URL الأساسي للنشاط التجاري.",
@@ -13,6 +14,7 @@
     "param.poll_timeout.description": "الحد الأقصى للثواني للاستقصاء (الوضع='استقصاء' فقط، الافتراضي 120).",
     "param.poll_interval.description": "الثواني بين محاولات الاستقصاء (الوضع='استقصاء' فقط، الافتراضي 3).",
     "param.shipping_address.description": "عنوان الشحن للوفاء (اختياري). الحقول: عنوان_الشارع، وعنوان_المحلية، ومنطقة_العنوان، والرمز_البريدي، وعنوان_البلد.",
+    "param.selected_option_id.description": "معرف خيار التنفيذ المطلوب تحديده (الوضع='تحديث' فقط، على سبيل المثال، 'std-ship'). اختر من بين الخيارات المتاحة في مجموعات الوفاء الخاصة بالخروج؛ يتم تخزين الاختيار كمعرف_option_id الخاص بالمجموعة.",
     "param.buyer.description": "معلومات المشتري (اختياري). الحقول: البريد الإلكتروني، الاسم الأول، اسم العائلة.",
     "param.extensions.description": "ملحقات خاصة بالمورد (اختياري). أزواج القيمة الأساسية لإمكانيات com.vendor.*.",
     "err.business_url_required": "business_url مطلوب.",
@@ -35,6 +37,7 @@
     "describe.no_items": "لا يوجد بنود مباشرة"
   },
   "bn": {
+    "err.fulfillment_option_not_found": "পূর্ণতা বিকল্প '{option_id}' এই চেকআউট দ্বারা অফার করা হয় না৷ উপলব্ধ বিকল্প: {available}.",
     "tool.description": "UCP চেকআউট পরিচালনা করুন: তৈরি করুন, পুনরুদ্ধার করুন, আপডেট করুন, সম্পূর্ণ করুন বা পোল করুন৷ যদি অর্থপ্রদানের প্রবাহ continue_url লিঙ্কটি ফেরত দেয়, ব্যবহারকারীকে অবশ্যই এটি খুলতে হবে; পোল পরে।",
     "param.mode.description": "'create' / 'get' / 'update' / 'complete' / 'poll'.",
     "param.business_url.description": "ব্যবসার মূল URL।",
@@ -48,6 +51,7 @@
     "param.poll_timeout.description": "পোল করতে সর্বোচ্চ সেকেন্ড (শুধুমাত্র মোড='পোল', ডিফল্ট 120)।",
     "param.poll_interval.description": "পোল প্রচেষ্টার মধ্যে সেকেন্ড (শুধুমাত্র মোড = 'পোল', ডিফল্ট 3)।",
     "param.shipping_address.description": "পূরণের জন্য শিপিং ঠিকানা (ঐচ্ছিক)। ক্ষেত্র: রাস্তার_ঠিকানা, ঠিকানা_লোক্যালিটি, ঠিকানা_অঞ্চল, পোস্টাল_কোড, ঠিকানা_দেশ।",
+    "param.selected_option_id.description": "পূর্ণতা বিকল্প আইডি নির্বাচন করতে (শুধুমাত্র মোড='আপডেট', যেমন 'std-ship')। চেকআউট এর পরিপূর্ণতা গ্রুপে দেওয়া বিকল্পগুলি থেকে চয়ন করুন; পছন্দটি গ্রুপের নির্বাচিত_অপশন_আইডি হিসাবে সংরক্ষণ করা হয়।",
     "param.buyer.description": "ক্রেতার তথ্য (ঐচ্ছিক)। ক্ষেত্র: ইমেল, প্রথম_নাম, শেষ_নাম।",
     "param.extensions.description": "বিক্রেতা-নির্দিষ্ট এক্সটেনশন (ঐচ্ছিক)। com.vendor.* ক্ষমতার জন্য মূল-মান জোড়া।",
     "err.business_url_required": "business_url প্রয়োজন।",
@@ -70,6 +74,7 @@
     "describe.no_items": "কোন সরাসরি লাইন আইটেম"
   },
   "cs": {
+    "err.fulfillment_option_not_found": "Tato pokladna nenabízí možnost plnění '{option_id}'. Dostupné možnosti: {available}.",
     "tool.description": "Správa pokladen UCP: vytvoření, načtení, aktualizace, dokončení nebo dotazování. Pokud platební tok vrátí odkaz continue_url, uživatel jej musí otevřít; anketa následně.",
     "param.mode.description": "'create' / 'get' / 'update' / 'complete' / 'poll'.",
     "param.business_url.description": "Základní adresa URL firmy.",
@@ -83,6 +88,7 @@
     "param.poll_timeout.description": "Max. sekund do dotazování (režim=pouze 'poll', výchozí 120).",
     "param.poll_interval.description": "Sekundy mezi pokusy o dotazování (mode=pouze 'dotaz', výchozí 3).",
     "param.shipping_address.description": "Doručovací adresa pro plnění (volitelné). Pole: street_address, address_locity, address_region, postal_code, address_country.",
+    "param.selected_option_id.description": "ID možnosti plnění k výběru (pouze režim='update', např. 'std-ship'). Vyberte si z možností nabízených ve skupinách plnění pokladny; volba je uložena jako vybrané_id_možnosti skupiny.",
     "param.buyer.description": "Informace o kupujícím (volitelné). Pole: email, first_name, last_name.",
     "param.extensions.description": "Rozšíření specifická pro dodavatele (volitelné). Páry klíč–hodnota pro schopnosti com.vendor.*.",
     "err.business_url_required": "business_url je povinné.",
@@ -105,6 +111,7 @@
     "describe.no_items": "žádné přímé řádkové položky"
   },
   "da": {
+    "err.fulfillment_option_not_found": "Opfyldelsesmulighed '{option_id}' tilbydes ikke af denne kassen. Tilgængelige muligheder: {available}.",
     "tool.description": "Administrer UCP-udbetalinger: Opret, hent, opdater, fuldfør eller afstemning. Hvis betalingsstrømmen returnerer linket continue_url, skal brugeren åbne det; afstemning bagefter.",
     "param.mode.description": "'create' / 'get' / 'update' / 'complete' / 'poll'.",
     "param.business_url.description": "Virksomhedens basis-URL.",
@@ -118,6 +125,7 @@
     "param.poll_timeout.description": "Maks. sekunder til polling (kun mode='poll', standard 120).",
     "param.poll_interval.description": "Sekunder mellem afstemningsforsøg (kun mode='afstemning', standard 3).",
     "param.shipping_address.description": "Leveringsadresse til opfyldelse (valgfrit). Felter: street_address, address_locality, address_region, postal_code, address_country.",
+    "param.selected_option_id.description": "Opfyldelsesindstillings-id at vælge (kun mode='opdatering', f.eks. 'std-ship'). Vælg mellem de muligheder, der tilbydes i kassens opfyldelsesgrupper; valget gemmes som gruppens valgte_option_id.",
     "param.buyer.description": "Køberoplysninger (valgfrit). Felter: e-mail, fornavn, efternavn.",
     "param.extensions.description": "Leverandørspecifikke udvidelser (valgfrit). Nøgle-værdi-par for com.vendor.*-funktioner.",
     "err.business_url_required": "business_url er påkrævet.",
@@ -140,6 +148,7 @@
     "describe.no_items": "ingen direkte linjeposter"
   },
   "de": {
+    "err.fulfillment_option_not_found": "Die Erfüllungsoption „{option_id}“ wird bei diesem Checkout nicht angeboten. Verfügbare Optionen: {available}.",
     "tool.description": "UCP-Checkouts verwalten: erstellen, abrufen, aktualisieren, abschließen oder abfragen. Wenn der Zahlungsfluss den Link continue_url zurückgibt, muss der Benutzer ihn öffnen; Umfrage danach.",
     "param.mode.description": "'create' / 'get' / 'update' / 'complete' / 'poll'.",
     "param.business_url.description": "Basis-URL des Unternehmens.",
@@ -153,6 +162,7 @@
     "param.poll_timeout.description": "Maximale Sekunden für die Abfrage (nur mode='poll', Standard 120).",
     "param.poll_interval.description": "Sekunden zwischen Umfrageversuchen (nur mode='poll', Standard 3).",
     "param.shipping_address.description": "Lieferadresse für die Erfüllung (optional). Felder: Straße_Adresse, Adresse_Ort, Adresse_Region, Postleitzahl, Adresse_Land.",
+    "param.selected_option_id.description": "Auszuwählende Erfüllungsoptions-ID (nur mode='update', z. B. 'std-ship'). Wählen Sie aus den in den Erfüllungsgruppen des Checkouts angebotenen Optionen; Die Auswahl wird als selected_option_id der Gruppe gespeichert.",
     "param.buyer.description": "Käuferinformationen (optional). Felder: E-Mail, Vorname, Nachname.",
     "param.extensions.description": "Herstellerspezifische Erweiterungen (optional). Schlüssel-Wert-Paare für com.vendor.*-Funktionen.",
     "err.business_url_required": "business_url ist erforderlich.",
@@ -175,6 +185,7 @@
     "describe.no_items": "Keine direkten Werbebuchungen"
   },
   "el": {
+    "err.fulfillment_option_not_found": "Η επιλογή εκπλήρωσης '{option_id}' δεν προσφέρεται από αυτό το ταμείο. Διαθέσιμες επιλογές: {available}.",
     "tool.description": "Διαχείριση ολοκλήρωσης αγοράς UCP: δημιουργία, ανάκτηση, ενημέρωση, ολοκλήρωση ή δημοσκόπηση. Εάν η ροή πληρωμής επιστρέψει τον σύνδεσμο continue_url, ο χρήστης πρέπει να τον ανοίξει. δημοσκόπηση μετά.",
     "param.mode.description": "'create' / 'get' / 'update' / 'complete' / 'poll'.",
     "param.business_url.description": "Βασική διεύθυνση URL της επιχείρησης.",
@@ -188,6 +199,7 @@
     "param.poll_timeout.description": "Μέγιστος χρόνος για τη δημοσκόπηση (mode='poll' μόνο, προεπιλογή 120).",
     "param.poll_interval.description": "Δευτερόλεπτα μεταξύ των προσπαθειών δημοσκόπησης (mode='poll' μόνο, προεπιλογή 3).",
     "param.shipping_address.description": "Διεύθυνση αποστολής για εκπλήρωση (προαιρετικό). Πεδία: street_address, address_locality, address_region, ταχυδρομικός_κώδικας, address_country.",
+    "param.selected_option_id.description": "Αναγνωριστικό επιλογής εκπλήρωσης προς επιλογή (μόνο mode='update', π.χ. 'std-ship'). Επιλέξτε από τις επιλογές που προσφέρονται στις ομάδες εκπλήρωσης του ταμείου. η επιλογή αποθηκεύεται ως το selected_option_id της ομάδας.",
     "param.buyer.description": "Πληροφορίες αγοραστή (προαιρετικό). Πεδία: email, name_name, last_name.",
     "param.extensions.description": "Επεκτάσεις για συγκεκριμένο προμηθευτή (προαιρετικό). Ζεύγη κλειδιού-τιμής για δυνατότητες com.vendor.*.",
     "err.business_url_required": "Απαιτείται το business_url.",
@@ -210,6 +222,7 @@
     "describe.no_items": "δεν υπάρχουν στοιχεία απευθείας γραμμής"
   },
   "es": {
+    "err.fulfillment_option_not_found": "La opción de cumplimiento '{option_id}' no se ofrece en este proceso de pago. Opciones disponibles: {available}.",
     "tool.description": "Administrar pagos de UCP: crear, recuperar, actualizar, completar o sondear. Si el flujo de pago devuelve el enlace continue_url, el usuario deberá abrirlo; encuesta después.",
     "param.mode.description": "'create' / 'get' / 'update' / 'complete' / 'poll'.",
     "param.business_url.description": "URL base del negocio.",
@@ -223,6 +236,7 @@
     "param.poll_timeout.description": "Segundos máximos para sondear (modo = 'encuesta' solamente, valor predeterminado 120).",
     "param.poll_interval.description": "Segundos entre intentos de encuesta (modo = 'encuesta' solamente, valor predeterminado 3).",
     "param.shipping_address.description": "Dirección de envío para cumplimiento (opcional). Campos: dirección_calle, dirección_localidad, dirección_región, código_postal, dirección_país.",
+    "param.selected_option_id.description": "ID de opción de cumplimiento para seleccionar (modo='actualizar' únicamente, por ejemplo, 'std-ship'). Elija entre las opciones ofrecidas en los grupos de cumplimiento del proceso de pago; la elección se almacena como el id_opción_seleccionado del grupo.",
     "param.buyer.description": "Información del comprador (opcional). Campos: correo electrónico, nombre, apellido.",
     "param.extensions.description": "Extensiones específicas del proveedor (opcional). Pares clave-valor para capacidades com.vendor.*.",
     "err.business_url_required": "business_url es obligatorio.",
@@ -245,6 +259,7 @@
     "describe.no_items": "sin líneas de pedido directas"
   },
   "fa": {
+    "err.fulfillment_option_not_found": "گزینه تکمیل \"{option_id}\" توسط این تسویه حساب ارائه نمی شود. گزینه های موجود: {available}.",
     "tool.description": "تسویه حساب های UCP را مدیریت کنید: ایجاد، بازیابی، به روز رسانی، تکمیل یا نظرسنجی. اگر جریان پرداخت پیوند continue_url را برگرداند، کاربر باید آن را باز کند. نظرسنجی بعد",
     "param.mode.description": "'create' / 'get' / 'update' / 'complete' / 'poll'.",
     "param.business_url.description": "URL پایه کسب و کار.",
@@ -258,6 +273,7 @@
     "param.poll_timeout.description": "حداکثر ثانیه تا نظرسنجی (فقط حالت = 'نظرسنجی'، پیش فرض 120).",
     "param.poll_interval.description": "ثانیه بین تلاش های نظرسنجی (فقط حالت = 'نظرسنجی'، پیش فرض 3).",
     "param.shipping_address.description": "آدرس حمل و نقل برای انجام (اختیاری). زمینه ها: آدرس_خیابان، آدرس_محل، آدرس_منطقه، کد_پستی، آدرس_کشور.",
+    "param.selected_option_id.description": "شناسه گزینه تکمیل برای انتخاب (فقط mode='update'، به عنوان مثال 'std-ship'). از میان گزینه‌های ارائه شده در گروه‌های تکمیل پرداخت، انتخاب کنید. انتخاب به عنوان select_option_id گروه ذخیره می شود.",
     "param.buyer.description": "اطلاعات خریدار (اختیاری). زمینه ها: ایمیل، نام_نام، نام خانوادگی.",
     "param.extensions.description": "پسوندهای خاص فروشنده (اختیاری). جفت های کلید-مقدار برای قابلیت های com.vendor.*.",
     "err.business_url_required": "business_url الزامی است.",
@@ -280,6 +296,7 @@
     "describe.no_items": "بدون موارد خط مستقیم"
   },
   "fi": {
+    "err.fulfillment_option_not_found": "Tämä kassalla ei ole täyttövaihtoehtoa '{option_id}'. Käytettävissä olevat vaihtoehdot: {available}.",
     "tool.description": "Hallitse UCP-maksuja: luo, hae, päivitä, täydennä tai tee kysely. Jos maksuvirta palauttaa linkin continue_url, käyttäjän on avattava se; kyselyn jälkeen.",
     "param.mode.description": "'create' / 'get' / 'update' / 'complete' / 'poll'.",
     "param.business_url.description": "Yrityksen perus-URL-osoite.",
@@ -293,6 +310,7 @@
     "param.poll_timeout.description": "Enintään sekuntia kyselyyn (vain mode='poll', oletusarvo 120).",
     "param.poll_interval.description": "Sekuntia kyselyyritysten välillä (vain mode='poll', oletusarvo 3).",
     "param.shipping_address.description": "Toimitusosoite toimitusta varten (valinnainen). Kentät: street_address, address_locality, address_region, postal_code, address_country.",
+    "param.selected_option_id.description": "Valittavan suoritusvaihtoehdon tunnus (vain mode='päivitys', esim. 'std-ship'). Valitse kassan toteutusryhmissä tarjotuista vaihtoehdoista; valinta tallennetaan ryhmän select_option_id:ksi.",
     "param.buyer.description": "Ostajan tiedot (valinnainen). Kentät: email, etunimi, sukunimi.",
     "param.extensions.description": "Toimittajakohtaiset laajennukset (valinnainen). Avainarvoparit com.vendor.*-ominaisuuksille.",
     "err.business_url_required": "business_url vaaditaan.",
@@ -315,6 +333,7 @@
     "describe.no_items": "ei suoria rivikohtia"
   },
   "fil": {
+    "err.fulfillment_option_not_found": "Ang opsyon sa pagtupad na '{option_id}' ay hindi inaalok ng checkout na ito. Mga available na opsyon: {available}.",
     "tool.description": "Pamahalaan ang mga pag-checkout ng UCP: gumawa, kunin, i-update, kumpletuhin, o poll. Kung ibabalik ng daloy ng pagbabayad ang link na continue_url, dapat itong buksan ng user; poll pagkatapos.",
     "param.mode.description": "'create' / 'get' / 'update' / 'complete' / 'poll'.",
     "param.business_url.description": "Base URL ng negosyo.",
@@ -328,6 +347,7 @@
     "param.poll_timeout.description": "Max na segundo sa poll (mode='poll' lang, default 120).",
     "param.poll_interval.description": "Mga segundo sa pagitan ng mga pagtatangka sa botohan (mode='poll' lang, default 3).",
     "param.shipping_address.description": "Address ng pagpapadala para sa katuparan (opsyonal). Mga patlang: street_address, address_locality, address_region, postal_code, address_country.",
+    "param.selected_option_id.description": "Fulfillment option ID na pipiliin (mode='update' lang, hal. 'std-ship'). Pumili mula sa mga opsyon na inaalok sa mga grupo ng katuparan ng checkout; ang pagpipilian ay nakaimbak bilang napiling_option_id ng pangkat.",
     "param.buyer.description": "Impormasyon ng mamimili (opsyonal). Mga Field: email, first_name, last_name.",
     "param.extensions.description": "Mga extension na partikular sa vendor (opsyonal). Key-value pairs para sa com.vendor.* na kakayahan.",
     "err.business_url_required": "Kinakailangan ang business_url.",
@@ -350,6 +370,7 @@
     "describe.no_items": "walang direktang line item"
   },
   "fr": {
+    "err.fulfillment_option_not_found": "L'option de traitement « {option_id} » n'est pas proposée par ce paiement. Options disponibles : {available}.",
     "tool.description": "Gérer les extractions UCP : créer, récupérer, mettre à jour, compléter ou interroger. Si le flux de paiement renvoie le lien continue_url, l'utilisateur doit l'ouvrir ; sondage par la suite.",
     "param.mode.description": "'create' / 'get' / 'update' / 'complete' / 'poll'.",
     "param.business_url.description": "URL de base de l'entreprise.",
@@ -363,6 +384,7 @@
     "param.poll_timeout.description": "Nombre maximum de secondes pour interroger (mode='poll' uniquement, 120 par défaut).",
     "param.poll_interval.description": "Secondes entre les tentatives d'interrogation (mode='poll' uniquement, par défaut 3).",
     "param.shipping_address.description": "Adresse de livraison pour l'exécution (facultatif). Champs : street_address, adresse_localité, adresse_région, code_postal, adresse_pays.",
+    "param.selected_option_id.description": "ID de l'option d'exécution à sélectionner (mode='update' uniquement, par exemple 'std-ship'). Choisissez parmi les options proposées dans les groupes de traitement de la caisse ; le choix est stocké sous le nom selected_option_id du groupe.",
     "param.buyer.description": "Informations sur l'acheteur (facultatif). Champs : email, prénom, nom.",
     "param.extensions.description": "Extensions spécifiques au fournisseur (facultatif). Paires clé-valeur pour les fonctionnalités com.vendor.*.",
     "err.business_url_required": "business_url est requis.",
@@ -385,6 +407,7 @@
     "describe.no_items": "aucun élément de campagne direct"
   },
   "he": {
+    "err.fulfillment_option_not_found": "אפשרות הגשמה '{option_id}' אינה מוצעת על ידי קופה זו. אפשרויות זמינות: {available}.",
     "tool.description": "נהל תשלומים של UCP: צור, אחזר, עדכן, השלם או סקר. אם תזרים התשלום מחזיר את הקישור continue_url, המשתמש חייב לפתוח אותו; סקר לאחר מכן.",
     "param.mode.description": "'create' / 'get' / 'update' / 'complete' / 'poll'.",
     "param.business_url.description": "כתובת האתר הבסיסית של העסק.",
@@ -398,6 +421,7 @@
     "param.poll_timeout.description": "מקסימום שניות לסקר (מצב='סקר' בלבד, ברירת מחדל 120).",
     "param.poll_interval.description": "שניות בין ניסיונות סקר (מצב='סקר' בלבד, ברירת מחדל 3).",
     "param.shipping_address.description": "כתובת למשלוח למימוש (אופציונלי). שדות: street_address, address_locality, address_region, postal_code, address_country.",
+    "param.selected_option_id.description": "מזהה אפשרות הגשמה לבחירה (מצב='עדכון' בלבד, למשל 'std-ship'). בחר מבין האפשרויות המוצעות בקבוצות המילוי של התשלום; הבחירה מאוחסנת כמזהה_אפשרות_נבחרת של הקבוצה.",
     "param.buyer.description": "פרטי קונה (אופציונלי). שדות: email, first_name, last_name.",
     "param.extensions.description": "הרחבות ספציפיות לספק (אופציונלי). צמדי מפתח-ערך עבור יכולות com.vendor.*.",
     "err.business_url_required": "business_url נדרש.",
@@ -420,6 +444,7 @@
     "describe.no_items": "אין פריטים ישירים"
   },
   "hi": {
+    "err.fulfillment_option_not_found": "इस चेकआउट द्वारा पूर्ति विकल्प '{option_id}' की पेशकश नहीं की जाती है। उपलब्ध विकल्प: {available}.",
     "tool.description": "यूसीपी चेकआउट प्रबंधित करें: बनाएं, पुनः प्राप्त करें, अद्यतन करें, पूर्ण करें, या मतदान करें। यदि भुगतान प्रवाह लिंक continue_url लौटाता है, तो उपयोगकर्ता को इसे खोलना होगा; बाद में मतदान.",
     "param.mode.description": "'create' / 'get' / 'update' / 'complete' / 'poll'.",
     "param.business_url.description": "व्यवसाय का आधार URL.",
@@ -433,6 +458,7 @@
     "param.poll_timeout.description": "मतदान के लिए अधिकतम सेकंड (केवल मोड='मतदान', डिफ़ॉल्ट 120)।",
     "param.poll_interval.description": "मतदान प्रयासों के बीच सेकंड (केवल मोड='मतदान', डिफ़ॉल्ट 3)।",
     "param.shipping_address.description": "पूर्ति के लिए शिपिंग पता (वैकल्पिक)। फ़ील्ड: सड़क_पता, पता_स्थान, पता_क्षेत्र, डाक_कोड, पता_देश।",
+    "param.selected_option_id.description": "पूर्ति विकल्प आईडी का चयन करें (केवल मोड='अपडेट', उदाहरण के लिए 'एसटीडी-शिप')। चेकआउट के पूर्ति समूहों में दिए गए विकल्पों में से चुनें; विकल्प को समूह के चयनित_ऑप्शन_आईडी के रूप में संग्रहीत किया जाता है।",
     "param.buyer.description": "क्रेता जानकारी (वैकल्पिक). फ़ील्ड: ईमेल, प्रथम_नाम, अंतिम_नाम।",
     "param.extensions.description": "विक्रेता-विशिष्ट एक्सटेंशन (वैकल्पिक)। com.vendor.* क्षमताओं के लिए कुंजी-मूल्य जोड़े।",
     "err.business_url_required": "business_url आवश्यक है।",
@@ -455,6 +481,7 @@
     "describe.no_items": "कोई सीधी लाइन आइटम नहीं"
   },
   "hu": {
+    "err.fulfillment_option_not_found": "Ez a pénztár nem kínálja a '{option_id}' teljesítési lehetőséget. Rendelkezésre álló lehetőségek: {available}.",
     "tool.description": "UCP-pénztárak kezelése: létrehozás, visszakeresés, frissítés, befejezés vagy szavazás. Ha a fizetési folyamat a continue_url hivatkozást adja vissza, a felhasználónak meg kell nyitnia azt; szavazás utána.",
     "param.mode.description": "'create' / 'get' / 'update' / 'complete' / 'poll'.",
     "param.business_url.description": "A vállalkozás alap URL-je.",
@@ -468,6 +495,7 @@
     "param.poll_timeout.description": "Maximum másodperc a lekérdezésig (csak mode='poll', alapértelmezés szerint 120).",
     "param.poll_interval.description": "A lekérdezési kísérletek közötti másodpercek (csak mode='poll', alapértelmezett 3).",
     "param.shipping_address.description": "Szállítási cím a teljesítéshez (nem kötelező). Mezők: street_address, address_locality, address_region, postal_code, address_country.",
+    "param.selected_option_id.description": "A kiválasztandó teljesítési opció azonosítója (csak mode='update', pl. 'std-ship'). Válasszon a pénztár teljesítési csoportjaiban felkínált lehetőségek közül; a választás a csoport kiválasztott_opcióazonosítójaként kerül tárolásra.",
     "param.buyer.description": "Vevő adatai (opcionális). Mezők: email, keresztnév, vezetéknév.",
     "param.extensions.description": "Szállítóspecifikus bővítmények (opcionális). Kulcs-érték párok a com.vendor.* képességekhez.",
     "err.business_url_required": "A business_url megadása kötelező.",
@@ -490,6 +518,7 @@
     "describe.no_items": "nincs közvetlen sor"
   },
   "id": {
+    "err.fulfillment_option_not_found": "Opsi pemenuhan '{option_id}' tidak ditawarkan oleh pembayaran ini. Opsi yang tersedia: {available}.",
     "tool.description": "Kelola pembayaran UCP: buat, ambil, perbarui, selesaikan, atau jajak pendapat. Jika aliran pembayaran mengembalikan tautan continue_url, pengguna harus membukanya; jajak pendapat sesudahnya.",
     "param.mode.description": "'create' / 'get' / 'update' / 'complete' / 'poll'.",
     "param.business_url.description": "URL Dasar bisnis.",
@@ -503,6 +532,7 @@
     "param.poll_timeout.description": "Maksimum detik untuk melakukan polling (mode='poll' saja, default 120).",
     "param.poll_interval.description": "Detik antara upaya jajak pendapat (mode='jajak pendapat' saja, default 3).",
     "param.shipping_address.description": "Alamat pengiriman untuk pemenuhan (opsional). Bidang: alamat_jalan, alamat_lokalitas, alamat_wilayah, kode_pos, alamat_negara.",
+    "param.selected_option_id.description": "ID opsi pemenuhan yang akan dipilih (mode='update' saja, misalnya 'std-ship'). Pilih dari opsi yang ditawarkan di grup pemenuhan kasir; pilihan disimpan sebagai id_pilihan_pilihan grup.",
     "param.buyer.description": "Informasi pembeli (opsional). Bidang: email, nama_depan, nama_belakang.",
     "param.extensions.description": "Ekstensi khusus vendor (opsional). Pasangan nilai kunci untuk kemampuan com.vendor.*.",
     "err.business_url_required": "business_url wajib diisi.",
@@ -525,6 +555,7 @@
     "describe.no_items": "tidak ada item baris langsung"
   },
   "it": {
+    "err.fulfillment_option_not_found": "L'opzione di evasione \"{option_id}\" non è offerta da questo pagamento. Opzioni disponibili: {available}.",
     "tool.description": "Gestisci i checkout UCP: crea, recupera, aggiorna, completa o esegui sondaggi. Se il flusso di pagamento restituisce il collegamento continue_url, l'utente deve aprirlo; sondaggio dopo.",
     "param.mode.description": "'create' / 'get' / 'update' / 'complete' / 'poll'.",
     "param.business_url.description": "URL di base dell'attività.",
@@ -538,6 +569,7 @@
     "param.poll_timeout.description": "Numero massimo di secondi per il polling (solo modalità='poll', predefinito 120).",
     "param.poll_interval.description": "Secondi tra i tentativi di poll (solo modalità='poll', default 3).",
     "param.shipping_address.description": "Indirizzo di spedizione per l'adempimento (facoltativo). Campi: indirizzo_via, indirizzo_località, indirizzo_regione, codice_postale, indirizzo_paese.",
+    "param.selected_option_id.description": "ID dell'opzione di evasione da selezionare (solo mode='update', ad esempio \"std-ship\"). Scegli tra le opzioni offerte nei gruppi di evasione ordini del checkout; la scelta viene memorizzata come select_option_id del gruppo.",
     "param.buyer.description": "Informazioni sull'acquirente (facoltativo). Campi: email, nome, cognome.",
     "param.extensions.description": "Estensioni specifiche del fornitore (opzionali). Coppie chiave-valore per le funzionalità com.vendor.*.",
     "err.business_url_required": "business_url è obbligatorio.",
@@ -560,6 +592,7 @@
     "describe.no_items": "nessun elemento pubblicitario diretto"
   },
   "ja": {
+    "err.fulfillment_option_not_found": "フルフィルメント オプション「{option_id}」はこのチェックアウトでは提供されません。利用可能なオプション: {available}。",
     "tool.description": "UCPチェックアウトを作成・取得・更新・確定・ポーリングします。決済時にcontinue_urlが返った場合はユーザーが開き、その後pollで完了を確認します。",
     "param.mode.description": "モード: 'create' / 'get' / 'update' / 'complete' / 'poll'。",
     "param.business_url.description": "ビジネスのベース URL。",
@@ -573,6 +606,7 @@
     "param.poll_timeout.description": "ポーリングの最大秒数 (mode='poll' のみ、デフォルトは 120)。",
     "param.poll_interval.description": "ポーリング試行間の秒数 (mode='poll' のみ、デフォルトは 3)。",
     "param.shipping_address.description": "フルフィルメントの配送先住所 (オプション)。フィールド: 番地、住所地域、住所地域、郵便番号、住所国。",
+    "param.selected_option_id.description": "選択するフルフィルメント オプション ID (mode='update' のみ、例: 'std-ship')。チェックアウトのフルフィルメント グループで提供されるオプションから選択します。選択内容はグループの selected_option_id として保存されます。",
     "param.buyer.description": "購入者情報 (オプション)。フィールド: 電子メール、名、姓。",
     "param.extensions.description": "ベンダー固有の拡張機能 (オプション)。 com.vendor.* 機能のキーと値のペア。",
     "err.business_url_required": "business_url は必須です。",
@@ -595,6 +629,7 @@
     "describe.no_items": "商品明細は指定されていません"
   },
   "ko": {
+    "err.fulfillment_option_not_found": "이 결제에서는 처리 옵션 '{option_id}'이 제공되지 않습니다. 사용 가능한 옵션: {available}.",
     "tool.description": "UCP 체크아웃 관리: 생성, 검색, 업데이트, 완료 또는 폴링. 결제 흐름에서 continue_url 링크를 반환하는 경우 사용자는 해당 링크를 열어야 합니다. 나중에 여론조사하세요.",
     "param.mode.description": "'create' / 'get' / 'update' / 'complete' / 'poll'.",
     "param.business_url.description": "비즈니스의 기본 URL입니다.",
@@ -608,6 +643,7 @@
     "param.poll_timeout.description": "폴링할 최대 초(mode='poll' 전용, 기본값 120).",
     "param.poll_interval.description": "폴링 시도 사이의 초(mode='poll' 전용, 기본값 3).",
     "param.shipping_address.description": "주문 처리를 위한 배송 주소(선택 사항) 필드: 거리_주소, 주소_지역, 주소_지역, 우편번호, 주소_국가.",
+    "param.selected_option_id.description": "선택할 이행 옵션 ID(모드='업데이트' 전용, 예: 'std-ship'). 결제의 이행 그룹에서 제공되는 옵션 중에서 선택하십시오. 선택 사항은 그룹의 selected_option_id로 저장됩니다.",
     "param.buyer.description": "구매자 정보(선택사항). 필드: 이메일, 이름, 성.",
     "param.extensions.description": "공급업체별 확장(선택 사항). com.vendor.* 기능에 대한 키-값 쌍입니다.",
     "err.business_url_required": "business_url이 필요합니다.",
@@ -630,6 +666,7 @@
     "describe.no_items": "직접 광고 항목 없음"
   },
   "mn": {
+    "err.fulfillment_option_not_found": "'{option_id}' гүйцэтгэлийн сонголтыг энэ тооцоонд санал болгодоггүй. Боломжтой сонголтууд: {available}.",
     "tool.description": "UCP тооцоог удирдах: үүсгэх, авах, шинэчлэх, дуусгах, санал асуулга хийх. Хэрэв төлбөрийн урсгал continue_url холбоосыг буцаавал хэрэглэгч үүнийг нээх ёстой; дараа нь санал асуулга.",
     "param.mode.description": "'create' / 'get' / 'update' / 'complete' / 'poll'.",
     "param.business_url.description": "Бизнесийн үндсэн URL.",
@@ -643,6 +680,7 @@
     "param.poll_timeout.description": "Санал асуулга явуулах хамгийн их секунд (зөвхөн горим='санал асуулга', өгөгдмөл 120).",
     "param.poll_interval.description": "Санал асуулгын оролдлогын хоорондох секунд (зөвхөн горим='санал асуулга', анхдагч 3).",
     "param.shipping_address.description": "Хүргэлтийн хаяг (заавал биш). Талбарууд: гудамжны_хаяг, хаяг_орон нутаг, хаяг_бүс, шуудангийн_код, хаяг_улс.",
+    "param.selected_option_id.description": "Сонгох биелэх сонголтын ID (зөвхөн горим='шинэчлэх', жишээ нь 'std-ship'). Тооцооны гүйцэтгэлийн бүлгүүдэд санал болгож буй сонголтуудаас сонгох; сонголт нь бүлгийн сонгосон_сонголтын_id хэлбэрээр хадгалагдана.",
     "param.buyer.description": "Худалдан авагчийн мэдээлэл (заавал биш). Талбарууд: имэйл, нэр, овог.",
     "param.extensions.description": "Борлуулагчийн тусгай өргөтгөлүүд (заавал биш). com.vendor.* боломжуудын түлхүүр-утга хосууд.",
     "err.business_url_required": "business_url шаардлагатай.",
@@ -665,6 +703,7 @@
     "describe.no_items": "шууд мөрийн зүйл байхгүй"
   },
   "mr": {
+    "err.fulfillment_option_not_found": "या चेकआउटद्वारे पूर्ती पर्याय '{option_id}' ऑफर केलेला नाही. उपलब्ध पर्याय: {available}.",
     "tool.description": "UCP चेकआउट व्यवस्थापित करा: तयार करा, पुनर्प्राप्त करा, अपडेट करा, पूर्ण करा किंवा मतदान करा. जर देयक प्रवाह continue_url लिंक परत करत असेल, तर वापरकर्त्याने तो उघडणे आवश्यक आहे; नंतर मतदान.",
     "param.mode.description": "'create' / 'get' / 'update' / 'complete' / 'poll'.",
     "param.business_url.description": "व्यवसायाची मूळ URL.",
@@ -678,6 +717,7 @@
     "param.poll_timeout.description": "मतदानासाठी कमाल सेकंद (फक्त मोड = 'पोल', डीफॉल्ट 120).",
     "param.poll_interval.description": "मतदान प्रयत्नांमधील सेकंद (फक्त मोड = 'पोल', डीफॉल्ट 3).",
     "param.shipping_address.description": "पूर्ततेसाठी शिपिंग पत्ता (पर्यायी). फील्ड: रस्ता_पत्ता, पत्ता_परिसर, पत्ता_क्षेत्र, पोस्टल_कोड, पत्ता_देश.",
+    "param.selected_option_id.description": "निवडण्यासाठी पूर्णता पर्याय आयडी (फक्त मोड='अपडेट', उदा. 'std-शिप'). चेकआउटच्या पूर्तता गटांमध्ये ऑफर केलेल्या पर्यायांमधून निवडा; निवड गटाचा निवडलेला_विकल्प_आयडी म्हणून संग्रहित केला जातो.",
     "param.buyer.description": "खरेदीदार माहिती (पर्यायी). फील्ड: ईमेल, नाव, आडनाव.",
     "param.extensions.description": "विक्रेता-विशिष्ट विस्तार (पर्यायी). com.vendor.* क्षमतांसाठी की-व्हॅल्यू जोड्या.",
     "err.business_url_required": "business_url आवश्यक आहे.",
@@ -700,6 +740,7 @@
     "describe.no_items": "थेट लाइन आयटम नाहीत"
   },
   "ms": {
+    "err.fulfillment_option_not_found": "Pilihan pemenuhan '{option_id}' tidak ditawarkan oleh pembayaran ini. Pilihan yang tersedia: {available}.",
     "tool.description": "Urus pembayaran UCP: buat, dapatkan semula, kemas kini, lengkapkan atau tinjauan pendapat. Jika aliran pembayaran mengembalikan pautan continue_url, pengguna mesti membukanya; undian selepas itu.",
     "param.mode.description": "'create' / 'get' / 'update' / 'complete' / 'poll'.",
     "param.business_url.description": "URL asas perniagaan.",
@@ -713,6 +754,7 @@
     "param.poll_timeout.description": "Maksimum saat untuk mengundi (mode='poll' sahaja, lalai 120).",
     "param.poll_interval.description": "Saat antara percubaan tinjauan pendapat (mode='poll' sahaja, lalai 3).",
     "param.shipping_address.description": "Alamat penghantaran untuk pemenuhan (pilihan). Medan: alamat_jalan, lokasi_alamat, wilayah_alamat, pos_kod, alamat_negara.",
+    "param.selected_option_id.description": "ID pilihan pemenuhan untuk dipilih (mode='kemas kini' sahaja, cth. 'std-ship'). Pilih daripada pilihan yang ditawarkan dalam kumpulan pemenuhan pembayaran; pilihan disimpan sebagai id_pilihan_pilihan kumpulan.",
     "param.buyer.description": "Maklumat pembeli (pilihan). Medan: e-mel, nama_pertama, nama_keluarga.",
     "param.extensions.description": "Sambungan khusus vendor (pilihan). Pasangan nilai kunci untuk keupayaan com.vendor.*.",
     "err.business_url_required": "business_url diperlukan.",
@@ -735,6 +777,7 @@
     "describe.no_items": "tiada item baris langsung"
   },
   "nb": {
+    "err.fulfillment_option_not_found": "Oppfyllelsesalternativet '{option_id}' tilbys ikke i denne kassen. Tilgjengelige alternativer: {available}.",
     "tool.description": "Administrer UCP-utsjekker: opprett, hent, oppdater, fullfør eller avstemning. Hvis betalingsflyten returnerer koblingen continue_url, må brukeren åpne den; avstemning etterpå.",
     "param.mode.description": "'create' / 'get' / 'update' / 'complete' / 'poll'.",
     "param.business_url.description": "Grunnadressen til bedriften.",
@@ -748,6 +791,7 @@
     "param.poll_timeout.description": "Maks sekunder til polling (kun mode='poll', standard 120).",
     "param.poll_interval.description": "Sekunder mellom avstemningsforsøk (kun mode='avstemning', standard 3).",
     "param.shipping_address.description": "Leveringsadresse for oppfyllelse (valgfritt). Felt: gate_adresse, adresse_lokalitet, adresse_region, postnummer, adresse_land.",
+    "param.selected_option_id.description": "Oppfyllelsesalternativ-ID å velge (bare modus='oppdatering', f.eks. 'std-ship'). Velg blant alternativene som tilbys i kassens oppfyllelsesgrupper; valget lagres som gruppens valgte_alternativ_id.",
     "param.buyer.description": "Kjøperinformasjon (valgfritt). Felter: e-post, fornavn, etternavn.",
     "param.extensions.description": "Leverandørspesifikke utvidelser (valgfritt). Nøkkelverdi-par for com.vendor.*-funksjoner.",
     "err.business_url_required": "business_url er påkrevd.",
@@ -770,6 +814,7 @@
     "describe.no_items": "ingen direkte artikler"
   },
   "nl": {
+    "err.fulfillment_option_not_found": "Uitvoeringsoptie '{option_id}' wordt niet aangeboden door deze checkout. Beschikbare opties: {available}.",
     "tool.description": "Beheer UCP-afrekeningen: aanmaken, ophalen, bijwerken, voltooien of peilen. Als de betalingsstroom de link continue_url retourneert, moet de gebruiker deze openen; daarna peilen.",
     "param.mode.description": "'create' / 'get' / 'update' / 'complete' / 'poll'.",
     "param.business_url.description": "Basis-URL van het bedrijf.",
@@ -783,6 +828,7 @@
     "param.poll_timeout.description": "Max. aantal seconden om te pollen (alleen mode='poll', standaard 120).",
     "param.poll_interval.description": "Seconden tussen pollpogingen (alleen mode='poll', standaard 3).",
     "param.shipping_address.description": "Verzendadres voor uitvoering (optioneel). Velden: straatadres, adres_plaats, adres_regio, postcode, adres_land.",
+    "param.selected_option_id.description": "Fulfilmentoptie-ID om te selecteren (alleen mode='update', bijvoorbeeld 'std-ship'). Kies uit de opties die worden aangeboden in de afhandelingsgroepen van de kassa; de keuze wordt opgeslagen als de geselecteerde_optie_id van de groep.",
     "param.buyer.description": "Koperinformatie (optioneel). Velden: e-mailadres, voornaam, achternaam.",
     "param.extensions.description": "Leveranciersspecifieke extensies (optioneel). Sleutel-waardeparen voor com.vendor.*-mogelijkheden.",
     "err.business_url_required": "business_url is verplicht.",
@@ -805,6 +851,7 @@
     "describe.no_items": "geen directe regelitems"
   },
   "nn": {
+    "err.fulfillment_option_not_found": "Oppfyllingsalternativet '{option_id}' blir ikkje tilbode av denne utsjekkinga. Tilgjengelege alternativ: {available}.",
     "tool.description": "Administrer UCP-utsjekkingar: opprett, hent, oppdater, fullfør eller spør etter status. Dersom betalingsflyten returnerer lenkja continue_url, må brukaren opne henne; spør etter status etterpå.",
     "param.mode.description": "'create' / 'get' / 'update' / 'complete' / 'poll'.",
     "param.business_url.description": "Basis-URL for virksomheten.",
@@ -818,6 +865,7 @@
     "param.poll_timeout.description": "Maks sekunder til avstemning (mode='poll' only, default 120).",
     "param.poll_interval.description": "Sekunder mellom avstemningsforsøk (mode='poll' only, default 3).",
     "param.shipping_address.description": "Leveringsadresse for oppfyllelse (valgfritt). Felt: street_address, address_locality, address_region, postal_code, address_country.",
+    "param.selected_option_id.description": "Oppfyllingsalternativ-ID å velje (berre mode='update', t.d. 'std-ship'). Vel blant alternativa som blir tilbodne i utsjekkinga sine oppfyllingsgrupper; valet blir lagra som gruppa sin selected_option_id.",
     "param.buyer.description": "Kjøperinformasjon (valgfritt). Felt: email, first_name, last_name.",
     "param.extensions.description": "Leverandør-spesifikke utvidelser (valgfritt). Nøkkel-verdi par for com.vendor.* evner.",
     "err.business_url_required": "business_url er påkravd.",
@@ -840,6 +888,7 @@
     "describe.no_items": "Direktelinje"
   },
   "pl": {
+    "err.fulfillment_option_not_found": "Opcja realizacji „{option_id}” nie jest oferowana w ramach tej transakcji. Dostępne opcje: {available}.",
     "tool.description": "Zarządzaj kasami UCP: twórz, pobieraj, aktualizuj, kompletuj lub sonduj. Jeśli przepływ płatności zwróci link continue_url, użytkownik musi go otworzyć; ankieta później.",
     "param.mode.description": "'create' / 'get' / 'update' / 'complete' / 'poll'.",
     "param.business_url.description": "Podstawowy adres URL firmy.",
@@ -853,6 +902,7 @@
     "param.poll_timeout.description": "Maksymalna liczba sekund na odpytywanie (tryb = tylko „ankieta”, domyślnie 120).",
     "param.poll_interval.description": "Sekundy między próbami odpytywania (tylko tryb = „ankieta”, domyślnie 3).",
     "param.shipping_address.description": "Adres wysyłki do realizacji (opcjonalnie). Pola: adres_ulicy, adres_lokalizacji, region_adresu, kod_pocztowy, kraj_adresu.",
+    "param.selected_option_id.description": "Identyfikator opcji realizacji do wyboru (tylko mode='update', np. 'std-ship'). Wybierz jedną z opcji oferowanych w grupach realizacji transakcji; wybór jest przechowywany jako wybrany_id_opcji grupy.",
     "param.buyer.description": "Informacje o kupującym (opcjonalnie). Pola: e-mail, imię, nazwisko.",
     "param.extensions.description": "Rozszerzenia specyficzne dla dostawcy (opcjonalnie). Pary klucz-wartość dla możliwości com.vendor.*.",
     "err.business_url_required": "business_url jest wymagany.",
@@ -875,6 +925,7 @@
     "describe.no_items": "brak bezpośrednich elementów zamówienia"
   },
   "pt": {
+    "err.fulfillment_option_not_found": "A opção de atendimento '{option_id}' não é oferecida nesta finalização de compra. Opções disponíveis: {available}.",
     "tool.description": "Gerenciar checkouts UCP: criar, recuperar, atualizar, concluir ou pesquisar. Caso o fluxo de pagamento retorne o link continue_url, o usuário deverá abri-lo; enquete depois.",
     "param.mode.description": "'create' / 'get' / 'update' / 'complete' / 'poll'.",
     "param.business_url.description": "URL base da empresa.",
@@ -888,6 +939,7 @@
     "param.poll_timeout.description": "Máximo de segundos para sondar (somente mode='poll', padrão 120).",
     "param.poll_interval.description": "Segundos entre tentativas de enquete (somente mode='poll', padrão 3).",
     "param.shipping_address.description": "Endereço de entrega para cumprimento (opcional). Campos: street_address, address_locality, address_region, postal_code, address_country.",
+    "param.selected_option_id.description": "ID da opção de atendimento a ser selecionada (somente mode='update', por exemplo, 'std-ship'). Escolha entre as opções oferecidas nos grupos de atendimento do checkout; a escolha é armazenada como o select_option_id do grupo.",
     "param.buyer.description": "Informações do comprador (opcional). Campos: email, nome, sobrenome.",
     "param.extensions.description": "Extensões específicas do fornecedor (opcional). Pares de valores-chave para recursos com.vendor.*.",
     "err.business_url_required": "business_url é obrigatório.",
@@ -910,6 +962,7 @@
     "describe.no_items": "nenhum item de linha direto"
   },
   "pt_BR": {
+    "err.fulfillment_option_not_found": "A opção de atendimento '{option_id}' não é oferecida nesta finalização de compra. Opções disponíveis: {available}.",
     "tool.description": "Gerenciar checkouts UCP: criar, recuperar, atualizar, concluir ou pesquisar. Caso o fluxo de pagamento retorne o link continue_url, o usuário deverá abri-lo; enquete depois.",
     "param.mode.description": "'create' / 'get' / 'update' / 'complete' / 'poll'.",
     "param.business_url.description": "URL base da empresa.",
@@ -923,6 +976,7 @@
     "param.poll_timeout.description": "Máximo de segundos para sondar (somente mode='poll', padrão 120).",
     "param.poll_interval.description": "Segundos entre tentativas de enquete (somente mode='poll', padrão 3).",
     "param.shipping_address.description": "Endereço de entrega para cumprimento (opcional). Campos: street_address, address_locality, address_region, postal_code, address_country.",
+    "param.selected_option_id.description": "ID da opção de atendimento a ser selecionada (somente mode='update', por exemplo, 'std-ship'). Escolha entre as opções oferecidas nos grupos de atendimento do checkout; a escolha é armazenada como o select_option_id do grupo.",
     "param.buyer.description": "Informações do comprador (opcional). Campos: email, nome, sobrenome.",
     "param.extensions.description": "Extensões específicas do fornecedor (opcional). Pares de valores-chave para recursos com.vendor.*.",
     "err.business_url_required": "business_url é obrigatório.",
@@ -945,6 +999,7 @@
     "describe.no_items": "nenhum item de linha direto"
   },
   "ro": {
+    "err.fulfillment_option_not_found": "Opțiunea de onorare „{option_id}” nu este oferită de această finalizare. Opțiuni disponibile: {available}.",
     "tool.description": "Gestionați plățile UCP: creați, preluați, actualizați, completați sau sondaj. Dacă fluxul de plată returnează linkul continue_url, utilizatorul trebuie să îl deschidă; sondaj după aceea.",
     "param.mode.description": "'create' / 'get' / 'update' / 'complete' / 'poll'.",
     "param.business_url.description": "Adresa URL de bază a companiei.",
@@ -958,6 +1013,7 @@
     "param.poll_timeout.description": "Secunde maxime pentru interogare (mod = doar „sondaj”, implicit 120).",
     "param.poll_interval.description": "Secunde între încercările de sondare (mod = doar „sondaj”, implicit 3).",
     "param.shipping_address.description": "Adresa de livrare pentru onorare (optional). Câmpuri: street_address, address_locality, address_region, postal_code, address_country.",
+    "param.selected_option_id.description": "ID-ul opțiunii de îndeplinire de selectat (mod = doar „actualizare”, de exemplu, „std-ship”). Alegeți dintre opțiunile oferite în grupurile de onorare ale casei; alegerea este stocată ca select_option_id al grupului.",
     "param.buyer.description": "Informații despre cumpărător (opțional). Câmpuri: e-mail, prenume, prenume.",
     "param.extensions.description": "Extensii specifice furnizorului (opțional). Perechi cheie-valoare pentru capabilitățile com.vendor.*.",
     "err.business_url_required": "business_url este obligatoriu.",
@@ -980,6 +1036,7 @@
     "describe.no_items": "fără elemente rând directe"
   },
   "ru": {
+    "err.fulfillment_option_not_found": "Вариант выполнения «{option_id}» не предлагается для этого оформления заказа. Доступные варианты: {available}.",
     "tool.description": "Управляйте проверками UCP: создавайте, получайте, обновляйте, завершайте или опрашивайте. Если поток платежей возвращает ссылку continue_url, пользователь должен открыть ее; опрос потом.",
     "param.mode.description": "'create' / 'get' / 'update' / 'complete' / 'poll'.",
     "param.business_url.description": "Базовый URL компании.",
@@ -993,6 +1050,7 @@
     "param.poll_timeout.description": "Максимальное количество секунд для опроса (только mode='poll', по умолчанию 120).",
     "param.poll_interval.description": "Секунды между попытками опроса (только mode='poll', по умолчанию 3).",
     "param.shipping_address.description": "Адрес доставки для выполнения (необязательно). Поля: улица_адрес, адрес_локация, адрес_регион, почтовый_код, адрес_страна.",
+    "param.selected_option_id.description": "Идентификатор варианта выполнения, который нужно выбрать (только mode='update', например 'std-ship'). Выберите один из вариантов, предлагаемых в группах выполнения оформления заказа; выбор сохраняется как selected_option_id группы.",
     "param.buyer.description": "Информация о покупателе (необязательно). Поля: электронная почта, имя, фамилия.",
     "param.extensions.description": "Расширения для конкретного поставщика (необязательно). Пары ключ-значение для возможностей com.vendor.*.",
     "err.business_url_required": "business_url обязателен.",
@@ -1015,6 +1073,7 @@
     "describe.no_items": "нет прямых позиций"
   },
   "sv": {
+    "err.fulfillment_option_not_found": "Uppfyllelsealternativet '{option_id}' erbjuds inte i den här kassan. Tillgängliga alternativ: {available}.",
     "tool.description": "Hantera UCP-utcheckningar: skapa, hämta, uppdatera, slutföra eller omrösta. Om betalningsflödet returnerar länken continue_url måste användaren öppna den; omröstning efteråt.",
     "param.mode.description": "'create' / 'get' / 'update' / 'complete' / 'poll'.",
     "param.business_url.description": "Företagets basadress.",
@@ -1028,6 +1087,7 @@
     "param.poll_timeout.description": "Max sekunder att polla (endast mode='poll', standard 120).",
     "param.poll_interval.description": "Sekunder mellan omröstningsförsök (endast läge='poll', standard 3).",
     "param.shipping_address.description": "Leveransadress för uppfyllelse (valfritt). Fält: gatuadress, adressort, adressregion, postnummer, adressland.",
+    "param.selected_option_id.description": "Uppfyllelsealternativ-ID att välja (enbart läge='uppdatering', t.ex. 'std-ship'). Välj bland alternativen som erbjuds i kassans uppfyllnadsgrupper; valet lagras som gruppens select_option_id.",
     "param.buyer.description": "Köparinformation (valfritt). Fält: email, first_name, last_name.",
     "param.extensions.description": "Leverantörsspecifika tillägg (valfritt). Nyckel-värdepar för com.vendor.*-funktioner.",
     "err.business_url_required": "business_url krävs.",
@@ -1050,6 +1110,7 @@
     "describe.no_items": "inga direkta artiklar"
   },
   "sw": {
+    "err.fulfillment_option_not_found": "Chaguo la utimilifu '{option_id}' halitolewi na malipo haya. Chaguo zinazopatikana: {available}.",
     "tool.description": "Dhibiti malipo ya UCP: unda, rudisha, sasisha, kamilisha au piga kura. Mtiririko wa malipo ukirejesha kiungo continue_url, ni lazima mtumiaji akifungue; uchaguzi baadaye.",
     "param.mode.description": "'create' / 'get' / 'update' / 'complete' / 'poll'.",
     "param.business_url.description": "URL ya msingi ya biashara.",
@@ -1063,6 +1124,7 @@
     "param.poll_timeout.description": "Upeo wa sekunde chache kabla ya kupiga kura (mode='upigaji kura' pekee, chaguomsingi 120).",
     "param.poll_interval.description": "Sekunde kati ya majaribio ya kura (mode='upigaji kura' pekee, chaguo-msingi 3).",
     "param.shipping_address.description": "Anwani ya usafirishaji ili utimizwe (si lazima). Maeneo: anwani_ya_mitaa, anwani_eneo, anwani_ya_msimbo, anwani_ya_nchi.",
+    "param.selected_option_id.description": "Kitambulisho cha chaguo la utimilifu cha kuchagua (modi='sasisho' pekee, k.m. 'std-ship'). Chagua kutoka kwa chaguo zinazotolewa katika vikundi vya utimilifu vya malipo; chaguo huhifadhiwa kama kitambulisho_cha_chaguo_cha kikundi.",
     "param.buyer.description": "Habari ya mnunuzi (hiari). Sehemu: barua pepe, jina_la_mwisho, jina_la_mwisho.",
     "param.extensions.description": "Upanuzi maalum wa muuzaji (hiari). Jozi za thamani kuu kwa uwezo wa com.vendor.*.",
     "err.business_url_required": "business_url inahitajika.",
@@ -1085,6 +1147,7 @@
     "describe.no_items": "hakuna vitu vya mstari wa moja kwa moja"
   },
   "th": {
+    "err.fulfillment_option_not_found": "ตัวเลือกการปฏิบัติตาม '{option_id}' ไม่ได้นำเสนอในการชำระเงินครั้งนี้ ตัวเลือกที่ใช้ได้: {available}",
     "tool.description": "จัดการการชำระเงิน UCP: สร้าง ดึงข้อมูล อัปเดต ดำเนินการให้เสร็จสิ้น หรือสำรวจความคิดเห็น หากขั้นตอนการชำระเงินส่งคืนลิงก์ continue_url ผู้ใช้จะต้องเปิดลิงก์ดังกล่าว สำรวจความคิดเห็นในภายหลัง",
     "param.mode.description": "'create' / 'get' / 'update' / 'complete' / 'poll'.",
     "param.business_url.description": "URL พื้นฐานของธุรกิจ",
@@ -1098,6 +1161,7 @@
     "param.poll_timeout.description": "วินาทีสูงสุดในการโพล (mode='poll' เท่านั้น ค่าเริ่มต้นคือ 120)",
     "param.poll_interval.description": "วินาทีระหว่างความพยายามสำรวจความคิดเห็น (mode='poll' only, default 3)",
     "param.shipping_address.description": "ที่อยู่สำหรับจัดส่ง (ไม่บังคับ) ฟิลด์: street_address, address_locality, address_region, postal_code, address_country",
+    "param.selected_option_id.description": "รหัสตัวเลือกการปฏิบัติตามที่จะเลือก (mode='update' เท่านั้น เช่น 'std-ship') เลือกจากตัวเลือกที่มีให้ในกลุ่มการจัดการคำสั่งซื้อของจุดชำระเงิน ตัวเลือกจะถูกจัดเก็บไว้เป็น Selected_option_id ของกลุ่ม",
     "param.buyer.description": "ข้อมูลผู้ซื้อ (ไม่บังคับ) ฟิลด์: อีเมล first_name นามสกุล",
     "param.extensions.description": "ส่วนขยายเฉพาะผู้ขาย (ไม่บังคับ) คู่คีย์-ค่าสำหรับความสามารถ com.vendor.*",
     "err.business_url_required": "จำเป็นต้องระบุ business_url",
@@ -1120,6 +1184,7 @@
     "describe.no_items": "ไม่มีรายการโฆษณาโดยตรง"
   },
   "tr": {
+    "err.fulfillment_option_not_found": "'{option_id}' yerine getirme seçeneği bu ödemede sunulmuyor. Mevcut seçenekler: {available}.",
     "tool.description": "UCP kontrollerini yönetin: oluşturun, alın, güncelleyin, tamamlayın veya yoklayın. Ödeme akışı continue_url bağlantısını döndürürse kullanıcının bu bağlantıyı açması gerekir; sonrasında anket yapın.",
     "param.mode.description": "'create' / 'get' / 'update' / 'complete' / 'poll'.",
     "param.business_url.description": "İşletmenin temel URL'si.",
@@ -1133,6 +1198,7 @@
     "param.poll_timeout.description": "Anket için maksimum saniye (mode='anket' yalnızca, varsayılan 120).",
     "param.poll_interval.description": "Anket girişimleri arasındaki saniye sayısı (mode='anket' yalnızca, varsayılan 3).",
     "param.shipping_address.description": "Siparişin yerine getirilmesi için gönderim adresi (isteğe bağlı). Alanlar: cadde_adresi, adres_yerellik, adres_bölge, posta_kodu, adres_ülke.",
+    "param.selected_option_id.description": "Seçilecek yerine getirme seçeneği kimliği (mode='update' yalnızca, örneğin 'std-ship'). Ödeme işleminin yerine getirilmesi gruplarında sunulan seçenekler arasından seçim yapın; seçim, grubun seçili_seçenek_id'si olarak saklanır.",
     "param.buyer.description": "Alıcı bilgileri (isteğe bağlı). Alanlar: e-posta, ad, soyadı.",
     "param.extensions.description": "Satıcıya özel uzantılar (isteğe bağlı). com.vendor.* yetenekleri için anahtar/değer çiftleri.",
     "err.business_url_required": "business_url gereklidir.",
@@ -1155,6 +1221,7 @@
     "describe.no_items": "doğrudan satır öğesi yok"
   },
   "uk": {
+    "err.fulfillment_option_not_found": "Варіант виконання \"{option_id}\" не пропонується цією оплатою. Доступні варіанти: {available}.",
     "tool.description": "Керуйте перевірками UCP: створюйте, витягуйте, оновлюйте, завершуйте чи опитуйте. Якщо потік платежу повертає посилання continue_url, користувач повинен відкрити його; опитування потім.",
     "param.mode.description": "'create' / 'get' / 'update' / 'complete' / 'poll'.",
     "param.business_url.description": "Основна URL-адреса компанії.",
@@ -1168,6 +1235,7 @@
     "param.poll_timeout.description": "Максимальна кількість секунд для опитування (тільки mode='poll', за замовчуванням 120).",
     "param.poll_interval.description": "Секунди між спробами опитування (лише mode='poll', за умовчанням 3).",
     "param.shipping_address.description": "Адреса доставки для виконання (необов’язково). Поля: street_address, address_locality, address_region, poštanski_індекс, address_country.",
+    "param.selected_option_id.description": "Ідентифікатор параметра виконання для вибору (лише режим = \"оновити\", наприклад, \"стандартне відправлення\"). Вибирайте варіанти, запропоновані в групах виконання каси; вибір зберігається як selected_option_id групи.",
     "param.buyer.description": "Інформація про покупця (за бажанням). Поля: електронна пошта, ім'я, прізвище.",
     "param.extensions.description": "Спеціальні розширення для постачальників (необов’язково). Пари ключ-значення для можливостей com.vendor.*.",
     "err.business_url_required": "business_url є обов’язковим.",
@@ -1190,6 +1258,7 @@
     "describe.no_items": "немає прямих позицій"
   },
   "vi": {
+    "err.fulfillment_option_not_found": "Tùy chọn thực hiện '{option_id}' không được cung cấp trong lần thanh toán này. Các tùy chọn có sẵn: {available}.",
     "tool.description": "Quản lý thanh toán UCP: tạo, truy xuất, cập nhật, hoàn thành hoặc thăm dò ý kiến. Nếu luồng thanh toán trả về liên kết continue_url, người dùng phải mở liên kết đó; thăm dò ý kiến ​​sau đó.",
     "param.mode.description": "'create' / 'get' / 'update' / 'complete' / 'poll'.",
     "param.business_url.description": "URL cơ sở của doanh nghiệp.",
@@ -1203,6 +1272,7 @@
     "param.poll_timeout.description": "Số giây tối đa để thăm dò ý kiến ​​(chỉ chế độ='thăm dò ý kiến', mặc định là 120).",
     "param.poll_interval.description": "Giây giữa các lần thăm dò ý kiến ​​(chỉ mode='poll', mặc định là 3).",
     "param.shipping_address.description": "Địa chỉ giao hàng để thực hiện (tùy chọn). Các trường: địa chỉ đường phố, địa chỉ_địa phương, địa chỉ_khu vực, mã bưu chính, địa chỉ_quốc gia.",
+    "param.selected_option_id.description": "ID tùy chọn thực hiện để chọn (chỉ mode='update', ví dụ: 'std-ship'). Chọn từ các tùy chọn được cung cấp trong nhóm thực hiện thanh toán; lựa chọn được lưu trữ dưới dạng selected_option_id của nhóm.",
     "param.buyer.description": "Thông tin người mua (tùy chọn). Các trường: email, first_name, Last_name.",
     "param.extensions.description": "Tiện ích mở rộng dành riêng cho nhà cung cấp (tùy chọn). Cặp khóa-giá trị cho khả năng com.vendor.*.",
     "err.business_url_required": "business_url là bắt buộc.",
@@ -1225,6 +1295,7 @@
     "describe.no_items": "không có mục hàng trực tiếp"
   },
   "zh_CN": {
+    "err.fulfillment_option_not_found": "此结账不提供履行选项“{option_id}”。可用选项：{available}。",
     "tool.description": "管理 UCP 签出：创建、检索、更新、完成或轮询。如果支付流程返回链接continue_url，则用户必须打开它；之后进行民意调查。",
     "param.mode.description": "'create' / 'get' / 'update' / 'complete' / 'poll'.",
     "param.business_url.description": "企业的基本 URL。",
@@ -1238,6 +1309,7 @@
     "param.poll_timeout.description": "轮询的最大秒数（仅限 mode='poll'，默认 120）。",
     "param.poll_interval.description": "轮询尝试之间的秒数（仅限 mode='poll'，默认为 3）。",
     "param.shipping_address.description": "用于履行的送货地址（可选）。字段：街道地址、地址地点、地址区域、邮政编码、地址国家。",
+    "param.selected_option_id.description": "要选择的履行选项 ID（仅 mode='update'，例如 'std-ship'）。从结账履行组中提供的选项中进行选择；该选择存储为组的 selected_option_id。",
     "param.buyer.description": "买家信息（可选）。字段：电子邮件、名字、姓氏。",
     "param.extensions.description": "供应商特定的扩展（可选）。 com.vendor.* 功能的键值对。",
     "err.business_url_required": "必须提供 business_url。",
@@ -1260,6 +1332,7 @@
     "describe.no_items": "没有直接订单项"
   },
   "zh_TW": {
+    "err.fulfillment_option_not_found": "此結帳不提供履行選項「{option_id}」。可用選項：{available}。",
     "tool.description": "管理 UCP 簽出：建立、檢索、更新、完成或輪詢。如果支付流程返回連結continue_url，則使用者必須打開它；之後進行民意調查。",
     "param.mode.description": "'create' / 'get' / 'update' / 'complete' / 'poll'.",
     "param.business_url.description": "企業的基本 URL。",
@@ -1273,6 +1346,7 @@
     "param.poll_timeout.description": "輪詢的最大秒數（僅限 mode='poll'，預設 120）。",
     "param.poll_interval.description": "輪詢嘗試之間的秒數（僅限 mode='poll'，預設為 3）。",
     "param.shipping_address.description": "用於履行的送貨地址（可選）。欄位：街道地址、地址地點、地址區域、郵遞區號、地址國家。",
+    "param.selected_option_id.description": "要選擇的履行選項 ID（僅 mode='update'，例如 'std-ship'）。從結帳履行組中提供的選項中進行選擇；該選擇儲存為群組的 selected_option_id。",
     "param.buyer.description": "買家資訊（可選）。欄位：電子郵件、名字、姓氏。",
     "param.extensions.description": "供應商特定的擴展（可選）。 com.vendor.* 功能的鍵值對。",
     "err.business_url_required": "必須提供 business_url。",

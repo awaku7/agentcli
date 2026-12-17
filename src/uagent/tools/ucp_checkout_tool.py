@@ -305,12 +305,77 @@ def _reconcile_fulfillment_line_ids(
     return result
 
 
+def _fulfillment_with_selected_option(
+    fulfillment: Any, option_id: str
+) -> dict[str, Any]:
+    """Return *fulfillment* with *option_id* selected in its group.
+
+    Fulfillment options live in the groups of the fulfillment methods
+    (``methods[].groups[].options[]``, mirrored in the groups of
+    ``available_methods[]``); the buyer's choice is recorded as the
+    group's ``selected_option_id``. Every group offering an option
+    with this ``id`` gets the selection; destinations, line_item_ids
+    and all other fulfillment state are preserved.
+
+    Raises:
+        UCPError: If no group offers an option with this id, so the
+            update fails before a body missing the requested
+            selection is sent.
+    """
+    result: dict[str, Any] = (
+        copy.deepcopy(fulfillment) if isinstance(fulfillment, dict) else {}
+    )
+    available: list[str] = []
+    matched = False
+    for key in ("methods", "available_methods"):
+        entries = result.get(key)
+        if not isinstance(entries, list):
+            continue
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            groups = entry.get("groups")
+            if not isinstance(groups, list):
+                continue
+            for group in groups:
+                if not isinstance(group, dict):
+                    continue
+                options = group.get("options")
+                if not isinstance(options, list):
+                    continue
+                option_ids = [
+                    str(option.get("id"))
+                    for option in options
+                    if isinstance(option, dict) and option.get("id")
+                ]
+                for oid in option_ids:
+                    if oid not in available:
+                        available.append(oid)
+                if option_id in option_ids:
+                    group["selected_option_id"] = option_id
+                    matched = True
+    if not matched:
+        raise UCPError(
+            _(
+                "err.fulfillment_option_not_found",
+                default=(
+                    "Fulfillment option '{option_id}' is not offered by "
+                    "this checkout. Available options: {available}."
+                ),
+                option_id=option_id,
+                available=", ".join(available) if available else "none",
+            )
+        )
+    return result
+
+
 def _merged_update_body(
     current: Any,
     *,
     line_items: Any = None,
     currency: str | None = None,
     shipping_address: Any = None,
+    selected_option_id: str | None = None,
     buyer: Any = None,
     extensions: Any = None,
 ) -> dict[str, Any]:
@@ -378,6 +443,13 @@ def _merged_update_body(
         # available_methods alike.
         body["fulfillment"] = _reconcile_fulfillment_line_ids(
             body["fulfillment"], _line_item_ids(body.get("line_items"))
+        )
+    if selected_option_id:
+        # Record the buyer's fulfillment option choice on the group
+        # offering it; an option the checkout does not offer raises
+        # here, before any PUT is sent.
+        body["fulfillment"] = _fulfillment_with_selected_option(
+            body.get("fulfillment"), selected_option_id
         )
     return body
 
@@ -492,6 +564,13 @@ TOOL_SPEC: dict[str, Any] = {
                         "Fields: street_address, address_locality, address_region, postal_code, address_country.",
                     ),
                 },
+                "selected_option_id": {
+                    "type": "string",
+                    "description": _(
+                        "param.selected_option_id.description",
+                        default="Fulfillment option ID to select (mode='update' only, e.g. 'std-ship'). Choose from the options offered in the checkout's fulfillment groups; the choice is stored as the group's selected_option_id.",
+                    ),
+                },
                 "buyer": {
                     "type": "object",
                     "description": _(
@@ -528,6 +607,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
     poll_timeout = int(args.get("poll_timeout", 120))
     poll_interval = int(args.get("poll_interval", 3))
     shipping_address = args.get("shipping_address")
+    selected_option_id = str(args.get("selected_option_id") or "").strip() or None
     buyer = args.get("buyer")
     extensions = args.get("extensions")
 
@@ -646,6 +726,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
                 line_items=line_items,
                 currency=currency,
                 shipping_address=shipping_address,
+                selected_option_id=selected_option_id,
                 buyer=buyer,
                 extensions=extensions,
             )
