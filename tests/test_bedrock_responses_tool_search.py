@@ -289,6 +289,65 @@ def test_discovery_bedrock_unknown_endpoint_stays_selected(monkeypatch) -> None:
     assert decision.reason == "tool_search_unavailable"
 
 
+def test_discovery_dedicated_native_overrides_shared_off(monkeypatch) -> None:
+    # UAGENT_BEDROCK_TOOL_SEARCH=native must win over the shared
+    # UAGENT_GPT54_TOOL_SEARCH=off that callers pass in as configured_mode:
+    # otherwise discovery returns selected schemas while the request
+    # builder enables native search on that narrowed set.
+    _clear_bedrock_env(monkeypatch)
+    monkeypatch.setenv("UAGENT_BEDROCK_BASE_URL", _RUNTIME_URL)
+    monkeypatch.setenv("UAGENT_BEDROCK_TOOL_SEARCH", "native")
+    _patch_llmcapa(monkeypatch, supported=True, detail=_RESPONSES_PROFILE)
+    from uagent.runtime.tool_discovery import (
+        ToolDiscoveryMode,
+        resolve_tool_discovery,
+    )
+
+    decision = resolve_tool_discovery(
+        provider="bedrock",
+        depname="openai.gpt-5.6-sol",
+        use_responses_api=True,
+        configured_mode="off",
+        capability_resolver=_tool_search_resolver(),
+    )
+
+    assert decision.mode is ToolDiscoveryMode.NATIVE_SEARCH
+
+
+def test_discovery_dedicated_off_overrides_configured_native(monkeypatch) -> None:
+    _clear_bedrock_env(monkeypatch)
+    monkeypatch.setenv("UAGENT_BEDROCK_BASE_URL", _RUNTIME_URL)
+    monkeypatch.setenv("UAGENT_BEDROCK_TOOL_SEARCH", "off")
+    _patch_llmcapa(monkeypatch, supported=True, detail=_RESPONSES_PROFILE)
+    from uagent.runtime.tool_discovery import (
+        ToolDiscoveryMode,
+        resolve_tool_discovery,
+    )
+
+    decision = resolve_tool_discovery(
+        provider="bedrock",
+        depname="openai.gpt-5.6-sol",
+        use_responses_api=True,
+        configured_mode="native",
+        capability_resolver=_tool_search_resolver(),
+    )
+
+    assert decision.mode is ToolDiscoveryMode.SELECTED_SCHEMAS
+    assert decision.reason == "disabled"
+
+
+def test_narrowing_wrapper_reads_dedicated_bedrock_mode(monkeypatch) -> None:
+    _clear_bedrock_env(monkeypatch)
+    monkeypatch.setenv("UAGENT_GPT54_TOOL_SEARCH", "off")
+    monkeypatch.setenv("UAGENT_BEDROCK_TOOL_SEARCH", "native")
+    from uagent.tools.llm_tool_narrowing import _get_gpt54_tool_search_mode
+
+    assert _get_gpt54_tool_search_mode("bedrock") == "native"
+    monkeypatch.setenv("UAGENT_BEDROCK_TOOL_SEARCH", "off")
+    monkeypatch.setenv("UAGENT_GPT54_TOOL_SEARCH", "native")
+    assert _get_gpt54_tool_search_mode("bedrock") == "off"
+
+
 def test_discovery_bedrock_real_llmcapa_record_not_native_yet(monkeypatch) -> None:
     # The llmcapa 0.6.21 wheel predates the Responses-surface records for
     # OpenAI models on Bedrock, so even on the official endpoint the real
@@ -331,6 +390,26 @@ def test_build_request_defers_tools_and_declares_client_tool_search() -> None:
     assert functions["run_cmd"]["defer_loading"] is True
     # Always-loaded tools stay eager.
     assert "defer_loading" not in functions["human_ask"]
+
+
+def test_build_request_keeps_local_computer_tool_eager() -> None:
+    # The local computer tool must stay eager: the client-search result
+    # helper removes eager names from search results, so a deferred
+    # computer tool could never be loaded through search.
+    from uagent.providers.llm_openai_responses import build_responses_request
+
+    _, _, tools = build_responses_request(
+        [{"role": "user", "content": "hi"}],
+        send_tools_this_round=True,
+        provider="bedrock",
+        tool_specs=[_spec("read_file"), _spec("computer")],
+        model_name="openai.gpt-5.6-sol",
+        bedrock_tool_search_enabled=True,
+    )
+    assert tools is not None
+    functions = {t["name"]: t for t in tools if t.get("type") == "function"}
+    assert functions["read_file"]["defer_loading"] is True
+    assert "defer_loading" not in functions["computer"]
 
 
 def test_build_request_without_gate_keeps_upfront_tools() -> None:
@@ -449,6 +528,82 @@ def test_build_request_replays_search_call_and_synthesizes_output(
             }
         ],
     }
+
+
+def test_build_request_replays_mixed_search_and_function_call(
+    monkeypatch,
+) -> None:
+    # A single Bedrock response can carry a client tool_search_call and
+    # an ordinary (eager) function_call. Both raw items are replayed, so
+    # both results must be replayed in their paired output forms: the
+    # function result must not flatten to user text, which would leave
+    # the replayed function_call unmatched.
+    from uagent import tools
+    from uagent.providers.llm_openai_responses import build_responses_request
+
+    monkeypatch.setattr(
+        tools,
+        "get_tool_catalog",
+        lambda **_kwargs: [{"name": "read_file"}],
+    )
+    specs = [_spec(name) for name in ("human_ask", "read_file", "calculator")]
+    _, replayed_input, _ = build_responses_request(
+        [
+            {"role": "user", "content": "Read the file and add numbers"},
+            {
+                "role": "assistant",
+                "content": "",
+                "_responses_output_items": [
+                    {
+                        "type": "tool_search_call",
+                        "call_id": "call_search_1",
+                        "execution": "client",
+                        "arguments": {"query": "read a file"},
+                    },
+                    {
+                        "type": "function_call",
+                        "call_id": "call_calc_1",
+                        "name": "calculator",
+                        "arguments": '{"expression":"1+1"}',
+                    },
+                ],
+            },
+            {
+                "role": "tool",
+                "tool_call_id": "call_search_1",
+                "name": "tool_catalog",
+                "content": '{"ok":true,"tools":[{"name":"read_file"}]}',
+            },
+            {
+                "role": "tool",
+                "tool_call_id": "call_calc_1",
+                "name": "calculator",
+                "content": "2",
+            },
+        ],
+        send_tools_this_round=True,
+        provider="bedrock",
+        model_name="openai.gpt-5.6-sol",
+        bedrock_tool_search_enabled=True,
+        tool_specs=specs,
+    )
+    assert {
+        "type": "function_call",
+        "call_id": "call_calc_1",
+        "name": "calculator",
+        "arguments": '{"expression":"1+1"}',
+    } in replayed_input
+    assert replayed_input[-1] == {
+        "type": "function_call_output",
+        "call_id": "call_calc_1",
+        "output": "2",
+    }
+    assert any(
+        item.get("type") == "tool_search_output"
+        and item.get("call_id") == "call_search_1"
+        for item in replayed_input
+        if isinstance(item, dict)
+    )
 
 
 # ── Runtime round trip ───────────────────────────────────────────────

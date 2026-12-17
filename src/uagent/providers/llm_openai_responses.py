@@ -46,9 +46,13 @@ _DEEPSEEK_TOOL_SEARCH_EAGER_NAMES = _OPENROUTER_EAGER_TOOL_NAMES | frozenset(
 # Meta's hosted tool search keeps the same always-loaded tools eager; every
 # other function tool is deferred and loaded by the server-side search.
 _META_TOOL_SEARCH_EAGER_NAMES = _OPENROUTER_EAGER_TOOL_NAMES
-# Bedrock's client-executed Responses search uses the same eager set; the
-# search itself is fulfilled locally by UAG.
-_BEDROCK_TOOL_SEARCH_EAGER_NAMES = _OPENROUTER_EAGER_TOOL_NAMES
+# Bedrock's client-executed Responses search is fulfilled locally by UAG,
+# like DeepSeek's. The local computer tool stays eager, as on DeepSeek:
+# the shared client-search result helper removes eager names from search
+# results, so a deferred computer tool could never be loaded at all.
+_BEDROCK_TOOL_SEARCH_EAGER_NAMES = _OPENROUTER_EAGER_TOOL_NAMES | frozenset(
+    {"computer"}
+)
 
 _WEB_SEARCH_RULES: str = _("""[Web search rules]
         - Use web search only when fresh or external information is necessary.
@@ -409,6 +413,30 @@ def build_responses_request(
             native_deepseek_search = False
             native_bedrock_search = False
 
+    # A Bedrock assistant turn may mix a client tool_search_call with an
+    # ordinary function_call (an eager tool called in the same response).
+    # The client-search replay branch below replays both raw items, so the
+    # function call's result must be replayed as a paired
+    # function_call_output; the ordinary Bedrock tool-result path would
+    # flatten it to user text and leave the function_call unmatched.
+    bedrock_replayed_function_call_ids: set[str] = set()
+    if native_bedrock_search:
+        for message in call_messages:
+            if not isinstance(message, dict) or message.get("role") != "assistant":
+                continue
+            raw_items = message.get("_responses_output_items")
+            if not isinstance(raw_items, list) or not any(
+                isinstance(item, dict) and item.get("type") == "tool_search_call"
+                for item in raw_items
+            ):
+                continue
+            for item in raw_items:
+                if not isinstance(item, dict) or item.get("type") != "function_call":
+                    continue
+                call_id = item.get("call_id") or item.get("id")
+                if isinstance(call_id, str) and call_id:
+                    bedrock_replayed_function_call_ids.add(call_id)
+
     if core is not None and (
         native_openrouter_search or native_deepseek_search or native_bedrock_search
     ):
@@ -731,6 +759,22 @@ def build_responses_request(
                         "call_id": client_search_call_id,
                         "execution": "client",
                         "tools": _deepseek_tool_search_result_tools(query, raw_specs),
+                    }
+                )
+                continue
+            if (
+                native_bedrock_search
+                and isinstance(client_search_call_id, str)
+                and client_search_call_id in bedrock_replayed_function_call_ids
+            ):
+                output = truncate_history_tool_result(
+                    m_clean.get("content", ""), tool_name=tool_name
+                )
+                input_msgs.append(
+                    {
+                        "type": "function_call_output",
+                        "call_id": client_search_call_id,
+                        "output": as_str(output),
                     }
                 )
                 continue

@@ -735,14 +735,31 @@ def resolve_tool_discovery(
     ``tool_search`` evidence from the selected capability resolver.
     """
 
+    provider_name = (provider or "").strip().lower()
     mode = (configured_mode or "native").strip().lower()
+    if provider_name == "bedrock":
+        # The dedicated Bedrock switch is read first and overrides the
+        # shared switch (the bedrock_responses_tool_search_enabled
+        # convention). It must be resolved here, before the early mode
+        # checks below: callers pass the shared UAGENT_GPT54_TOOL_SEARCH
+        # value in as configured_mode, so a dedicated "native" would
+        # otherwise lose to a shared "off" and discovery would return
+        # selected schemas while the request builder enables native
+        # search on that narrowed set.
+        try:
+            from ..env_utils import env_get
+
+            dedicated_mode = env_get("UAGENT_BEDROCK_TOOL_SEARCH")
+        except Exception:
+            dedicated_mode = None
+        if dedicated_mode and str(dedicated_mode).strip():
+            mode = get_tool_search_mode(str(dedicated_mode), provider="bedrock")
     if mode in {"off", "0", "false", "no"}:
         return ToolDiscoveryDecision(ToolDiscoveryMode.SELECTED_SCHEMAS, "disabled")
     if not use_responses_api:
         return ToolDiscoveryDecision(
             ToolDiscoveryMode.SELECTED_SCHEMAS, "responses_api_disabled"
         )
-    provider_name = (provider or "").strip().lower()
     if (
         provider_name == "openrouter"
         and mode == "native"

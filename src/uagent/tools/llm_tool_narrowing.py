@@ -18,11 +18,16 @@ def _get_gpt54_tool_search_mode(provider: str | None = None) -> str:
 
     OpenAI/Azure reads UAGENT_GPT54_TOOL_SEARCH; OpenRouter reads
     UAGENT_OPENROUTER_TOOL_SEARCH; DeepSeek reads
-    UAGENT_DEEPSEEK_TOOL_SEARCH:
+    UAGENT_DEEPSEEK_TOOL_SEARCH; Bedrock reads its dedicated
+    UAGENT_BEDROCK_TOOL_SEARCH first and falls back to the shared switch:
       - "native" (default): Use provider-native tool_search when capabilities allow it
       - "legacy": Use old tool_catalog-based narrowing (send only relevant tools)
       - "off": Disable native tool-search handling
     """
+    if (provider or "").strip().lower() == "bedrock":
+        dedicated = env_get("UAGENT_BEDROCK_TOOL_SEARCH")
+        if dedicated and dedicated.strip():
+            return get_tool_search_mode(dedicated, provider="bedrock")
     return get_tool_search_mode(provider=provider)
 
 
