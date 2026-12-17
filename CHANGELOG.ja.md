@@ -1,8 +1,22 @@
 ## [未リリース]
 
+## [0.8.28] - 2026-12-17
+
+### 追加
+
+- Meta ResponsesモデルとBedrock Responses／Messages APIで、クライアント側のツール検索に対応しました。Bedrock MessagesのInvokeModelルートはオプトインで利用できます。
+- surfaceごとの `llmcapa` ツール検索レコードと、Bedrock向けのツール検出に対応しました。
+
 ### 変更
 
 - `llmcapa` の最低バージョンを `0.6.22` に上げ、起動時のバージョン確認も合わせました。
+- computer-useの検出を先行して行い、ツール検索とcomputer-useが混在する場合の処理を調整しました。Bedrock Messagesの補助呼び出しでは、選択したリージョンとSDK依存関係を使います。
+
+### 修正
+
+- Bedrockのツール検索検出が利用できない場合や対象外の場合は、検索を実行しないようにしました。ストリーミングResponsesでのクライアント側検索呼び出しにも対応しました。
+- Bedrockのオプトインを含むMessagesルートで画像添付を扱い、補助Messages呼び出しでは未対応のtemperature設定を送らないようにしました。
+- Geminiテレメトリー用 `env_get` テストスタブがデフォルト引数を受け取れるようにしました。
 
 ## [0.8.27] - 2026-12-16
 

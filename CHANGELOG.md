@@ -1,8 +1,22 @@
 ## [Unreleased]
 
+## [0.8.28] - 2026-12-17
+
+### Added
+
+- Add client-side tool search for Meta Responses models and Bedrock Responses and Messages APIs, including an opt-in Bedrock Messages InvokeModel route.
+- Support per-surface `llmcapa` tool-search records and Bedrock-compatible tool discovery.
+
 ### Changed
 
 - Raise the minimum `llmcapa` version to `0.6.22` and align the startup version check.
+- Preserve eager computer-use discovery and coordinate mixed tool-search/computer-use interactions; prepare auxiliary Bedrock Messages calls with the selected region and SDK dependencies.
+
+### Fixed
+
+- Fail closed when Bedrock tool-search discovery is unavailable or inapplicable, and handle client-side search calls in streaming Responses.
+- Support image attachments on Messages routes, including opt-in Bedrock; omit unsupported temperature settings from auxiliary Messages calls.
+- Accept default arguments in the Gemini telemetry `env_get` test stub.
 
 ## [0.8.27] - 2026-12-16
 
