@@ -132,7 +132,7 @@ def should_emit_catalog_steering(
         )
 
         if (
-            provider_s in {"claude", "openrouter"}
+            provider_s in {"claude", "openrouter", "bedrock"}
             and provider_messages_api_enabled(provider_s)
             and anthropic_messages_tool_search_variant(provider_s, depname_s)
             is not None

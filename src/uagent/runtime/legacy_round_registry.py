@@ -49,6 +49,7 @@ _LEGACY_ROUND_HANDLERS = {
     "vertexai": run_legacy_gemini_round,
     "claude": run_legacy_claude_round,
     "openrouter": run_legacy_claude_round,
+    "bedrock": run_legacy_claude_round,
     "deepseek": run_legacy_deepseek_round,
     "mimo": run_legacy_deepseek_round,
     "zai": run_legacy_zai_round,

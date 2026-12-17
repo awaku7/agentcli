@@ -25,7 +25,7 @@ def provider_sdk_module(provider: str) -> str | None:
     if provider in {"grok", "zai", "together"}:
         return None
 
-    if provider in {"openrouter", "deepseek"}:
+    if provider in {"openrouter", "deepseek", "bedrock"}:
         try:
             from ..runtime.tool_discovery import provider_messages_api_enabled
 
@@ -54,6 +54,10 @@ def provider_sdk_package(provider: str, module_name: str | None = None) -> str:
     """The pip package that provides ``provider``'s SDK module."""
     if module_name is None:
         module_name = provider_sdk_module(provider)
+    if provider == "bedrock" and module_name == "anthropic":
+        # AnthropicBedrock signs requests and decodes the event stream
+        # through boto3/botocore, which only the bedrock extra installs.
+        return "anthropic[bedrock]"
     if provider == "claude" or module_name == "anthropic":
         return "anthropic"
     if provider in {"gemini", "vertexai"}:
@@ -70,10 +74,18 @@ def _ensure_provider_dependency(provider: str) -> None:
         return
 
     package_name = provider_sdk_package(provider, module_name)
+    # A plain anthropic install imports fine yet cannot serve the Bedrock
+    # Messages route: AnthropicBedrock needs boto3 (and its botocore
+    # dependency) at request time. Verifying boto3 makes the installer
+    # prepare the anthropic[bedrock] extra even when anthropic itself is
+    # already present.
+    verify_submodule = "boto3" if package_name == "anthropic[bedrock]" else None
     try:
         from .._pip_auto import install_with_status
 
-        if not install_with_status(package_name, module_name=module_name):
+        if not install_with_status(
+            package_name, module_name=module_name, verify_submodule=verify_submodule
+        ):
             raise ImportError(f"{package_name} is unavailable")
     except ImportError:
         raise
@@ -965,6 +977,21 @@ def _make_anthropic_messages_client(
     return _construct_anthropic_client(Anthropic, **kwargs)
 
 
+def _make_anthropic_bedrock_client(*, region: str) -> Any:
+    """Create the AnthropicBedrock client used by Bedrock's Messages route.
+
+    Credentials are left to the SDK's standard AWS chain (environment,
+    shared config/credentials files, instance or task role). Only the
+    region is passed explicitly, and only when one was resolved.
+    """
+    from anthropic import AnthropicBedrock
+
+    kwargs: dict[str, Any] = {}
+    if region:
+        kwargs["aws_region"] = region
+    return _construct_anthropic_client(AnthropicBedrock, **kwargs)
+
+
 def make_client(core: Any, model_override: str | None = None) -> tuple[str, Any, str]:
     """利用する LLM プロバイダに応じてクライアントを生成する。
 
@@ -1089,6 +1116,18 @@ def make_client(core: Any, model_override: str | None = None) -> tuple[str, Any,
         return provider, client, model_name
 
     if provider == "bedrock":
+        from ..runtime.tool_discovery import provider_messages_api_enabled
+
+        if provider_messages_api_enabled(provider):
+            # Opt-in InvokeModel route (UAGENT_BEDROCK_API=messages): the
+            # AnthropicBedrock SDK client speaks Anthropic Messages to
+            # Bedrock's Claude models. Credentials come from the standard
+            # AWS chain; the gateway settings below do not apply here.
+            from .bedrock_api_mode import bedrock_region
+
+            client = _make_anthropic_bedrock_client(region=bedrock_region())
+            return provider, client, model_name
+
         from openai import OpenAI  # lazy
 
         api_key = _provider_api_key(core, "BEDROCK") or "dummy"

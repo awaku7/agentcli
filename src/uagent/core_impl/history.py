@@ -706,6 +706,20 @@ def _tool_aware_tail_start(messages: list[dict[str, Any]], start: int) -> int:
     return start
 
 
+def _messages_api_enabled(provider: str | None) -> bool:
+    """Whether ``make_client`` returned an Anthropic Messages client
+    for this provider (Bedrock / OpenRouter / DeepSeek opt into that
+    transport via ``UAGENT_<PROVIDER>_API=messages``). The call
+    surface follows the transport, so the history summarizer asks
+    the same helper the client factory consulted."""
+    try:
+        from ..runtime.tool_discovery import provider_messages_api_enabled
+
+        return bool(provider_messages_api_enabled(provider))
+    except Exception:
+        return False
+
+
 @dataclass(frozen=True)
 class HistoryCompressionOutcome:
     """Optional metadata for automatic compression persistence decisions."""
@@ -1014,7 +1028,7 @@ def _compress_history_with_llm_impl(
                             provider=provider,
                         )
                     )
-                elif provider == "claude":
+                elif provider == "claude" or _messages_api_enabled(provider):
                     call_path = "claude"
                     from ..providers.llm_claude import claude_chat_with_tools
 
@@ -1023,6 +1037,7 @@ def _compress_history_with_llm_impl(
                         model_name=depname,
                         messages=summary_messages,
                         core=sys.modules[__name__],
+                        provider=provider,
                     )
                     if isinstance(claude_result, tuple):
                         summary_content = (

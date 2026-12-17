@@ -44,14 +44,16 @@ MANAGEMENT_TOOL_NAMES = frozenset({"tool_catalog", "tool_load", "unload_tool"})
 def provider_messages_api_enabled(provider: str | None) -> bool:
     """Return whether an explicitly selected Anthropic Messages route is active.
 
-    OpenRouter and DeepSeek use OpenAI-compatible clients by default. Their
-    Messages endpoints are opt-in so merely adding a Messages capability to
+    OpenRouter and DeepSeek use OpenAI-compatible clients by default, and
+    Bedrock uses an OpenAI-compatible gateway by default. Their Messages
+    endpoints are opt-in so merely adding a Messages capability to
     llmcapa cannot silently change the API used by an existing installation.
     """
     provider_name = (provider or "").strip().lower()
     env_names = {
         "openrouter": "UAGENT_OPENROUTER_API",
         "deepseek": "UAGENT_DEEPSEEK_API",
+        "bedrock": "UAGENT_BEDROCK_API",
     }
     env_name = env_names.get(provider_name)
     if not env_name:
@@ -101,7 +103,11 @@ def get_tool_search_mode(raw: str | None = None, *, provider: str | None = None)
     """Normalize the user-facing native tool-search mode setting.
 
     OpenRouter and DeepSeek have separate switches because their provider
-    protocols differ from the OpenAI GPT-5.4 tool-search mode.
+    protocols differ from the OpenAI GPT-5.4 tool-search mode. Bedrock is
+    deliberately not listed here: its gateway route has always followed
+    the shared switch, and the Messages gate reads its own
+    UAGENT_BEDROCK_TOOL_SEARCH first (see
+    anthropic_messages_tool_search_variant) before falling back to it.
     """
 
     if raw is None:
@@ -182,17 +188,21 @@ def anthropic_messages_tool_search_variant(
     model name.
     """
     provider_name = (provider or "").strip().lower()
-    if provider_name not in {"claude", "openrouter"}:
+    if provider_name not in {"claude", "openrouter", "bedrock"}:
         return None
     model_name = (depname or "").strip()
     if not model_name:
         return None
 
-    if configured_mode is None and provider_name == "claude":
+    if configured_mode is None and provider_name in {"claude", "bedrock"}:
         try:
             from ..env_utils import env_get
 
-            configured_mode = env_get("UAGENT_ANTHROPIC_TOOL_SEARCH")
+            configured_mode = env_get(
+                "UAGENT_ANTHROPIC_TOOL_SEARCH"
+                if provider_name == "claude"
+                else "UAGENT_BEDROCK_TOOL_SEARCH"
+            )
         except Exception:
             configured_mode = None
     raw_mode = (configured_mode or "").strip().lower()
@@ -482,7 +492,9 @@ def anthropic_messages_tool_search_variant_from_environment() -> str | None:
 
         provider = (env_get("UAGENT_PROVIDER") or "").strip().lower()
         model = current_model(provider) if provider else ""
-        if provider == "openrouter" and not provider_messages_api_enabled(provider):
+        if provider in {"openrouter", "bedrock"} and not provider_messages_api_enabled(
+            provider
+        ):
             return None
         return anthropic_messages_tool_search_variant(provider, model)
     except Exception:
@@ -661,12 +673,15 @@ def resolve_tool_discovery(
     if mode in {"legacy", "old"}:
         return ToolDiscoveryDecision(ToolDiscoveryMode.LEGACY_CATALOG, "legacy_mode")
     if provider_name == "bedrock":
-        # UAG's Bedrock route is the OpenAI-compatible gateway with a
+        # This decision governs the Responses route only. UAG's default
+        # Bedrock route is the OpenAI-compatible gateway with a
         # Responses-shaped payload and has no tool_search wire support.
         # The positive llmcapa evidence for Bedrock Claude models comes
         # from the Amazon profile, whose only surface is Anthropic
-        # Messages via InvokeModel — a route UAG does not implement.
-        # Fail closed instead of claiming native search that never runs.
+        # Messages via InvokeModel; that opt-in route
+        # (UAGENT_BEDROCK_API=messages) resolves its tool search through
+        # anthropic_messages_tool_search_variant instead. Fail closed
+        # here instead of claiming native search that never runs.
         return ToolDiscoveryDecision(
             ToolDiscoveryMode.SELECTED_SCHEMAS, "tool_search_unavailable"
         )

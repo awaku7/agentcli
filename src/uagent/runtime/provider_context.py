@@ -151,7 +151,7 @@ def project_messages_for_provider(
             keep_anthropic_messages_history = key == "_anthropic_content_blocks" and (
                 provider_name == "claude"
                 or (
-                    provider_name in {"openrouter", "deepseek"}
+                    provider_name in {"openrouter", "deepseek", "bedrock"}
                     and provider_messages_api_enabled(provider_name)
                 )
             )

@@ -99,20 +99,52 @@ def validate_startup_env() -> tuple[str, list[MissingEnv], list[str]]:
             reason=_("PLaMo API key.", default="PLaMo API key."),
         )
     elif provider == "bedrock":
-        missing += _require(
-            ["UAGENT_BEDROCK_BASE_URL"],
-            reason=_(
-                "Bedrock proxy endpoint/base URL (OpenAI-compatible).",
-                default="Bedrock proxy endpoint/base URL (OpenAI-compatible).",
-            ),
-        )
-        missing += _require(
-            ["UAGENT_BEDROCK_API_KEY"],
-            reason=_(
-                "Bedrock proxy API key (OpenAI-compatible).",
-                default="Bedrock proxy API key (OpenAI-compatible).",
-            ),
-        )
+        from .runtime.tool_discovery import provider_messages_api_enabled
+
+        if provider_messages_api_enabled("bedrock"):
+            # Opt-in InvokeModel (Messages) route: the gateway settings do
+            # not apply. Credentials come from the standard AWS chain; only
+            # a region must be resolvable.
+            from .providers.bedrock_api_mode import bedrock_region
+
+            if not bedrock_region():
+                missing += _require(
+                    ["UAGENT_BEDROCK_REGION"],
+                    reason=_(
+                        "AWS region for the Bedrock Messages (InvokeModel) route (UAGENT_BEDROCK_REGION, AWS_REGION, AWS_DEFAULT_REGION, or the region of the active AWS profile).",
+                        default="AWS region for the Bedrock Messages (InvokeModel) route (UAGENT_BEDROCK_REGION, AWS_REGION, AWS_DEFAULT_REGION, or the region of the active AWS profile).",
+                    ),
+                )
+        else:
+            raw_api = _get("UAGENT_BEDROCK_API").strip().lower()
+            if raw_api and raw_api not in {
+                "responses",
+                "gateway",
+                "openai",
+                "chat",
+                "chat_completions",
+            }:
+                warnings.append(
+                    _(
+                        "Unknown UAGENT_BEDROCK_API value: %(value)r. Expected 'messages' for the InvokeModel route; any other value keeps the gateway route.",
+                        default=f"Unknown UAGENT_BEDROCK_API value: {raw_api!r}. Expected 'messages' for the InvokeModel route; any other value keeps the gateway route.",
+                    )
+                    % {"value": raw_api}
+                )
+            missing += _require(
+                ["UAGENT_BEDROCK_BASE_URL"],
+                reason=_(
+                    "Bedrock proxy endpoint/base URL (OpenAI-compatible).",
+                    default="Bedrock proxy endpoint/base URL (OpenAI-compatible).",
+                ),
+            )
+            missing += _require(
+                ["UAGENT_BEDROCK_API_KEY"],
+                reason=_(
+                    "Bedrock proxy API key (OpenAI-compatible).",
+                    default="Bedrock proxy API key (OpenAI-compatible).",
+                ),
+            )
     elif provider == "openrouter":
         missing += _require(
             ["UAGENT_OPENROUTER_API_KEY"],

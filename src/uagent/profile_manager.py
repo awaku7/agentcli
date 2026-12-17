@@ -244,6 +244,20 @@ def _compact_profile_text(value: Any) -> str:
     return " ".join(str(value).split()).strip()
 
 
+def _messages_api_enabled(provider: str | None) -> bool:
+    """Whether ``make_client`` returned an Anthropic Messages client
+    for this provider (Bedrock / OpenRouter / DeepSeek opt into that
+    transport via ``UAGENT_<PROVIDER>_API=messages``). The call
+    surface follows the transport, so this auxiliary dispatcher asks
+    the same helper the client factory consulted."""
+    try:
+        from .runtime.tool_discovery import provider_messages_api_enabled
+
+        return bool(provider_messages_api_enabled(provider))
+    except Exception:
+        return False
+
+
 def _llm_simple_text(
     *,
     provider: str | None,
@@ -292,14 +306,26 @@ def _llm_simple_text(
         )
         return (response.text or "") if response is not None else ""
 
-    if provider == "claude":
-        response = client.messages.create(
-            model=model_name,
-            max_tokens=max_tokens,
-            system=system_prompt,
-            messages=[{"role": "user", "content": user_prompt}],
-            temperature=temperature,
-        )
+    if provider == "claude" or _messages_api_enabled(provider):
+        messages_kwargs: dict[str, Any] = {
+            "model": model_name,
+            "max_tokens": max_tokens,
+            "system": system_prompt,
+            "messages": [{"role": "user", "content": user_prompt}],
+        }
+        # Anthropic SDK 2.x (incl. AnthropicBedrock) removed the sampling
+        # parameters from Messages.create; pass temperature only when the
+        # client's signature still accepts it, matching the
+        # signature-aware omission in providers/llm_claude.py.
+        try:
+            from .providers.llm_claude import _messages_create_accepts
+
+            accepts_temperature = _messages_create_accepts(client, "temperature")
+        except Exception:
+            accepts_temperature = True
+        if accepts_temperature:
+            messages_kwargs["temperature"] = temperature
+        response = client.messages.create(**messages_kwargs)
         try:
             return response.content[0].text or ""
         except Exception:

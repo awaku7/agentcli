@@ -344,6 +344,7 @@ def _resolve_round_runtime_flags(
         if provider.strip().lower() in {
             "openrouter",
             "deepseek",
+            "bedrock",
         } and provider_messages_api_enabled(provider):
             # The Anthropic SDK's Messages request path is not the OpenAI
             # Responses streaming contract. Explicit Messages selection takes
