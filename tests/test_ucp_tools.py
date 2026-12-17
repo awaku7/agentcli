@@ -29,7 +29,25 @@ Pins the 2026-04-08 alignment (Issue #758):
   placeholder default);
 - the MCP server dispatches catalog/order calls to the same spec
   endpoints as the native tools, and its cart/checkout creates send
-  an Idempotency-Key like the native creates.
+  an Idempotency-Key like the native creates;
+- checkout complete sends the spec's ``payment.instruments`` (the
+  proprietary ``ap2_token`` field is gone): the handler comes from a
+  tool argument, the credential token from the argument (non-secret
+  tokens only) or ``UCP_PAYMENT_CREDENTIAL_TOKEN``, and a missing
+  handler or token fails closed before any request is sent. The mock
+  validates the payment shape (422) and decides the outcome from the
+  credential token, and the MCP checkout-complete dispatch sends the
+  same body as the native tool;
+- a checkout update can select a fulfillment option through the
+  ``selected_option_id`` argument: the choice lands on the group
+  offering that option (in ``methods[]`` and ``available_methods[]``
+  alike) while destinations, line references and buyer survive, and
+  an option the checkout does not offer fails before any PUT is
+  sent.
+- the AP2 tool no longer hands callers to checkout completion: its
+  description and the execute result's ``usage_tip`` state that the
+  proprietary signed token is not accepted by ``ucp_checkout``
+  (there is no ``ap2_token`` argument on complete anymore).
 """
 
 from __future__ import annotations
@@ -46,7 +64,13 @@ import uuid
 import pytest
 import uvicorn
 
-from uagent.tools import ucp_cart_tool, ucp_catalog_tool, ucp_checkout_tool, ucp_shared
+from uagent.tools import (
+    ucp_ap2_tool,
+    ucp_cart_tool,
+    ucp_catalog_tool,
+    ucp_checkout_tool,
+    ucp_shared,
+)
 
 
 def _load_mock_server():
@@ -657,6 +681,181 @@ def test_checkout_update_shipping_address_updates_method_destination(monkeypatch
     assert shipping_method["selected_destination_id"] == "dest_1"
 
 
+def _fulfillment_with_options():
+    """Fulfillment state whose shipping group offers two options."""
+    return {
+        "methods": [
+            {
+                "id": "method_1",
+                "type": "shipping",
+                "line_item_ids": ["line_1"],
+                "destinations": [
+                    {
+                        "id": "dest_1",
+                        "street_address": "1 Main St",
+                        "address_country": "US",
+                    }
+                ],
+                "selected_destination_id": "dest_1",
+                "groups": [
+                    {
+                        "id": "package_1",
+                        "line_item_ids": ["line_1"],
+                        "selected_option_id": "standard",
+                        "options": [
+                            {"id": "standard", "title": "Standard Shipping"},
+                            {"id": "express", "title": "Express Shipping"},
+                        ],
+                    }
+                ],
+            },
+            {
+                "id": "method_2",
+                "type": "pickup",
+                "line_item_ids": [],
+                "destinations": [{"id": "store_1", "name": "Uptown Store"}],
+            },
+        ],
+        "available_methods": [
+            {
+                "type": "shipping",
+                "line_item_ids": ["line_1"],
+                "groups": [
+                    {
+                        "id": "package_1",
+                        "line_item_ids": ["line_1"],
+                        "options": [
+                            {"id": "standard", "title": "Standard Shipping"},
+                            {"id": "express", "title": "Express Shipping"},
+                        ],
+                    }
+                ],
+            }
+        ],
+    }
+
+
+def test_checkout_update_selects_fulfillment_option(monkeypatch):
+    # Selecting an option records it as the selected_option_id of the
+    # group offering it — in methods[] and in the available_methods[]
+    # mirror — while destinations, line references, the other method
+    # and the buyer all survive the full-replacement PUT.
+    current = {
+        "id": "chk_1",
+        "line_items": [{"id": "line_1", "item": {"id": "item_001"}, "quantity": 1}],
+        "buyer": {"email": "buyer@example.com"},
+        "fulfillment": _fulfillment_with_options(),
+    }
+    sent = _stub_update(monkeypatch, ucp_checkout_tool, current)
+    payload = json.loads(
+        ucp_checkout_tool.run_tool(
+            {
+                "mode": "update",
+                "business_url": "http://business.example",
+                "checkout_id": "chk_1",
+                "selected_option_id": "express",
+            }
+        )
+    )
+    assert payload["ok"] is True, payload
+    body = sent["body"]
+    assert body["buyer"] == {"email": "buyer@example.com"}
+    assert body["line_items"] == current["line_items"]
+    shipping, pickup = body["fulfillment"]["methods"]
+    assert shipping["groups"][0]["selected_option_id"] == "express"
+    assert shipping["destinations"] == [
+        {"id": "dest_1", "street_address": "1 Main St", "address_country": "US"}
+    ]
+    assert shipping["selected_destination_id"] == "dest_1"
+    assert shipping["line_item_ids"] == ["line_1"]
+    assert pickup == current["fulfillment"]["methods"][1]
+    available_group = body["fulfillment"]["available_methods"][0]["groups"][0]
+    assert available_group["selected_option_id"] == "express"
+    # The retrieved session object itself is not mutated.
+    assert (
+        current["fulfillment"]["methods"][0]["groups"][0]["selected_option_id"]
+        == "standard"
+    )
+    assert (
+        "selected_option_id"
+        not in current["fulfillment"]["available_methods"][0]["groups"][0]
+    )
+
+
+def test_checkout_update_unknown_fulfillment_option_sends_no_put(monkeypatch):
+    # An option the checkout does not offer fails with a clear error
+    # naming the requested and available options, and no PUT body is
+    # built or sent.
+    current = {
+        "id": "chk_1",
+        "line_items": [{"id": "line_1", "item": {"id": "item_001"}, "quantity": 1}],
+        "fulfillment": _fulfillment_with_options(),
+    }
+    sent = _stub_update(monkeypatch, ucp_checkout_tool, current)
+    payload = json.loads(
+        ucp_checkout_tool.run_tool(
+            {
+                "mode": "update",
+                "business_url": "http://business.example",
+                "checkout_id": "chk_1",
+                "selected_option_id": "overnight",
+            }
+        )
+    )
+    assert payload["ok"] is False
+    message = payload["d"]["error"]["message"]
+    assert "overnight" in message
+    assert "standard" in message and "express" in message
+    assert "body" not in sent
+
+
+def test_checkout_update_selects_fulfillment_option_against_mock(business_url):
+    # End-to-end against the mock: the business returns fulfillment
+    # groups with options, the tool selects one through the new
+    # argument, and the checkout still completes afterwards.
+    fulfillment = _fulfillment_with_options()
+    created = _raw(
+        business_url,
+        "POST",
+        "/checkout-sessions",
+        {
+            "line_items": [{"item": {"id": "item_001"}, "quantity": 1}],
+            "fulfillment": fulfillment,
+        },
+    )
+    checkout_id = created["id"]
+
+    _run_ok(
+        ucp_checkout_tool,
+        {
+            "mode": "update",
+            "business_url": business_url,
+            "checkout_id": checkout_id,
+            "selected_option_id": "express",
+        },
+    )
+    checkout = _run_ok(
+        ucp_checkout_tool,
+        {"mode": "get", "business_url": business_url, "checkout_id": checkout_id},
+    )["result"]
+    shipping = checkout["fulfillment"]["methods"][0]
+    assert shipping["groups"][0]["selected_option_id"] == "express"
+    assert shipping["destinations"][0]["street_address"] == "1 Main St"
+    assert shipping["selected_destination_id"] == "dest_1"
+
+    data = _run_ok(
+        ucp_checkout_tool,
+        {
+            "mode": "complete",
+            "business_url": business_url,
+            "checkout_id": checkout_id,
+            "payment_handler_id": "gpay",
+            "payment_token": "success_token",
+        },
+    )
+    assert data["status"] == "completed"
+
+
 def test_checkout_update_shipping_address_against_mock(business_url):
     created = _run_ok(
         ucp_checkout_tool,
@@ -963,6 +1162,262 @@ def test_mcp_catalog_dispatch_uses_spec_endpoints(monkeypatch):
     }
 
 
+def _stub_complete(monkeypatch):
+    """Stub discovery + transport for checkout; record every request."""
+    calls = []
+
+    def fake_request(
+        url, path, method="POST", body=None, idempotent=False, profile=None
+    ):
+        calls.append(
+            {"path": path, "method": method, "body": body, "idempotent": idempotent}
+        )
+        return {"id": "chk_1", "status": "completed", "order": {"id": "ord_1"}}
+
+    monkeypatch.setattr(ucp_checkout_tool, "discover_business", lambda url: {})
+    monkeypatch.setattr(ucp_checkout_tool, "ucp_request", fake_request)
+    return calls
+
+
+def test_checkout_complete_sends_spec_payment_body(monkeypatch):
+    calls = _stub_complete(monkeypatch)
+    data = _run_ok(
+        ucp_checkout_tool,
+        {
+            "mode": "complete",
+            "business_url": "http://business.example",
+            "checkout_id": "chk_1",
+            "payment_handler_id": "mock_payment_handler",
+            "payment_token": "success_token",
+        },
+    )
+    assert data["status"] == "completed"
+    assert len(calls) == 1
+    call = calls[0]
+    assert call["path"] == "checkout-sessions/chk_1/complete"
+    assert call["method"] == "POST"
+    assert call["idempotent"] is True
+    body = call["body"]
+    # The proprietary ap2_token field is gone; the body is exactly the
+    # spec's payment object with one selected instrument.
+    assert set(body.keys()) == {"payment"}
+    instruments = body["payment"]["instruments"]
+    assert len(instruments) == 1
+    instrument = instruments[0]
+    assert instrument["id"].startswith("instr_")
+    assert instrument["handler_id"] == "mock_payment_handler"
+    assert instrument["type"] == "card"
+    assert instrument["credential"] == {"type": "token", "token": "success_token"}
+
+
+def test_checkout_complete_token_from_env_and_argument_precedence(monkeypatch):
+    monkeypatch.setenv("UCP_PAYMENT_CREDENTIAL_TOKEN", "env_token")
+    calls = _stub_complete(monkeypatch)
+    # No payment_token argument: the env var supplies the credential.
+    _run_ok(
+        ucp_checkout_tool,
+        {
+            "mode": "complete",
+            "business_url": "http://business.example",
+            "checkout_id": "chk_1",
+            "payment_handler_id": "mock_payment_handler",
+        },
+    )
+    instrument = calls[0]["body"]["payment"]["instruments"][0]
+    assert instrument["credential"]["token"] == "env_token"
+
+    # An explicit (non-secret) argument token wins over the env var.
+    _run_ok(
+        ucp_checkout_tool,
+        {
+            "mode": "complete",
+            "business_url": "http://business.example",
+            "checkout_id": "chk_1",
+            "payment_handler_id": "mock_payment_handler",
+            "payment_token": "success_token",
+        },
+    )
+    instrument = calls[1]["body"]["payment"]["instruments"][0]
+    assert instrument["credential"]["token"] == "success_token"
+
+
+def test_checkout_complete_missing_handler_or_token_fails_closed(monkeypatch):
+    monkeypatch.delenv("UCP_PAYMENT_CREDENTIAL_TOKEN", raising=False)
+    calls = _stub_complete(monkeypatch)
+
+    # No handler selected: configuration error, zero requests sent.
+    payload = json.loads(
+        ucp_checkout_tool.run_tool(
+            {
+                "mode": "complete",
+                "business_url": "http://business.example",
+                "checkout_id": "chk_1",
+                "payment_token": "success_token",
+            }
+        )
+    )
+    assert payload["ok"] is False
+    assert "payment_handler_id" in payload["d"]["error"]["message"]
+    assert calls == []
+
+    # Handler selected but no token anywhere: also fails closed and
+    # names the env var the operator must configure.
+    payload = json.loads(
+        ucp_checkout_tool.run_tool(
+            {
+                "mode": "complete",
+                "business_url": "http://business.example",
+                "checkout_id": "chk_1",
+                "payment_handler_id": "mock_payment_handler",
+            }
+        )
+    )
+    assert payload["ok"] is False
+    assert "UCP_PAYMENT_CREDENTIAL_TOKEN" in payload["d"]["error"]["message"]
+    assert calls == []
+
+
+def _raw_status(base: str, method: str, path: str, body: dict | None = None) -> int:
+    headers = dict(_HEADERS)
+    headers["Request-Id"] = str(uuid.uuid4())
+    headers["Idempotency-Key"] = str(uuid.uuid4())
+    data = json.dumps(body).encode("utf-8") if body is not None else None
+    req = urllib.request.Request(base + path, data=data, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            return resp.status
+    except urllib.error.HTTPError as exc:
+        return exc.code
+
+
+def test_checkout_complete_against_mock(business_url):
+    created = _run_ok(
+        ucp_checkout_tool,
+        {
+            "mode": "create",
+            "business_url": business_url,
+            "line_items": [{"item_id": "item_001", "quantity": 1}],
+        },
+    )
+    checkout_id = created["checkout_id"]
+
+    # The mock rejects a complete with no payment, and one whose
+    # instrument is malformed, with 422 — the tool can no longer send
+    # either, so these go through raw HTTP.
+    assert (
+        _raw_status(
+            business_url,
+            "POST",
+            "/checkout-sessions/{id}/complete".format(id=checkout_id),
+            {},
+        )
+        == 422
+    )
+    assert (
+        _raw_status(
+            business_url,
+            "POST",
+            "/checkout-sessions/{id}/complete".format(id=checkout_id),
+            {"payment": {"instruments": [{"handler_id": "gpay"}]}},
+        )
+        == 422
+    )
+
+    # A declined token surfaces as an error, not a completed order.
+    payload = json.loads(
+        ucp_checkout_tool.run_tool(
+            {
+                "mode": "complete",
+                "business_url": business_url,
+                "checkout_id": checkout_id,
+                "payment_handler_id": "gpay",
+                "payment_token": "fail_token",
+            }
+        )
+    )
+    assert payload["ok"] is False
+
+    # success_token completes the checkout and produces an order that
+    # the order endpoint can fetch.
+    data = _run_ok(
+        ucp_checkout_tool,
+        {
+            "mode": "complete",
+            "business_url": business_url,
+            "checkout_id": checkout_id,
+            "payment_handler_id": "gpay",
+            "payment_token": "success_token",
+        },
+    )
+    assert data["status"] == "completed"
+    order = data["result"]["order"]
+    assert order["id"]
+    fetched = _raw(business_url, "GET", "/orders/{id}".format(id=order["id"]))
+    assert fetched["id"] == order["id"]
+    assert fetched["checkout_id"] == checkout_id
+
+
+def test_mcp_checkout_complete_dispatch(monkeypatch):
+    # The MCP checkout-complete dispatch must send the same spec body
+    # as the native tool (shared instrument builder), with an
+    # Idempotency-Key, and fail closed with zero requests when the
+    # handler or credential token is missing.
+    monkeypatch.delenv("UCP_PAYMENT_CREDENTIAL_TOKEN", raising=False)
+    mcp = _load_mcp_server()
+    calls = []
+
+    def fake_request(
+        url, path, method="POST", body=None, idempotent=False, profile=None
+    ):
+        calls.append(
+            {"path": path, "method": method, "body": body, "idempotent": idempotent}
+        )
+        return {"id": "chk_1", "status": "completed"}
+
+    monkeypatch.setattr(mcp, "ucp_request", fake_request)
+
+    def call(arguments):
+        request = {
+            "method": "tools/call",
+            "id": 1,
+            "params": {"name": "ucp_checkout_complete", "arguments": arguments},
+        }
+        return asyncio.run(
+            mcp.handle_mcp_request(request, "http://business.example", {})
+        )
+
+    response = call(
+        {
+            "checkout_id": "chk_1",
+            "payment_handler_id": "mock_payment_handler",
+            "payment_token": "success_token",
+        }
+    )
+    assert "result" in response, response
+    assert len(calls) == 1
+    assert calls[0]["path"] == "checkout-sessions/chk_1/complete"
+    assert calls[0]["method"] == "POST"
+    assert calls[0]["idempotent"] is True
+    instrument = calls[0]["body"]["payment"]["instruments"][0]
+    assert instrument["handler_id"] == "mock_payment_handler"
+    assert instrument["credential"] == {"type": "token", "token": "success_token"}
+
+    # Missing token (no argument, no env var): JSON-RPC error, and the
+    # business is never called.
+    response = call({"checkout_id": "chk_1", "payment_handler_id": "h"})
+    assert "error" in response, response
+    assert "UCP_PAYMENT_CREDENTIAL_TOKEN" in response["error"]["message"]
+    assert len(calls) == 1
+
+    # The complete tool is listed when the business advertises the
+    # checkout capability.
+    profile = {"ucp": {"capabilities": {"dev.ucp.shopping.checkout": []}}}
+    tools = mcp._build_mcp_tools(profile)
+    names = [tool["name"] for tool in tools]
+    assert "ucp_checkout_create" in names
+    assert "ucp_checkout_complete" in names
+
+
 def test_mcp_creates_succeed_against_mock_business(business_url):
     # Transport-level: the mock requires an Idempotency-Key header on
     # cart/checkout creation (422 without one), so MCP creates only
@@ -988,3 +1443,56 @@ def test_mcp_creates_succeed_against_mock_business(business_url):
     assert cart["id"]
     checkout = call("ucp_checkout_create", {"cart_id": cart["id"]})
     assert checkout["id"]
+    # The MCP complete dispatch sends the spec payment body through
+    # the same transport, so the mock's payment validation accepts it
+    # and the credential token decides the outcome.
+    completed = call(
+        "ucp_checkout_complete",
+        {
+            "checkout_id": checkout["id"],
+            "payment_handler_id": "gpay",
+            "payment_token": "success_token",
+        },
+    )
+    assert completed["status"] == "completed"
+    assert completed["order"]["checkout_id"] == checkout["id"]
+
+
+def test_ap2_execute_handoff_does_not_point_at_checkout_complete(monkeypatch):
+    # The AP2 signed token used to be passed as ap2_token to
+    # ucp_checkout complete; that argument is gone, so neither the
+    # tool description nor the execute usage_tip may send callers
+    # down that path.
+    description = ucp_ap2_tool.TOOL_SPEC["function"]["description"]
+    assert "NOT accept" in description or "not accept" in description.lower()
+
+    mandate = {
+        "id": "mnt_1",
+        "status": "active",
+        "signed_jwt": "mandate-jwt",
+        "expires_at": int(time.time()) + 3600,
+    }
+    monkeypatch.setattr(ucp_ap2_tool, "_load_mandates", lambda: {"mnt_1": mandate})
+    monkeypatch.setattr(
+        ucp_ap2_tool,
+        "ap2_execute_token",
+        lambda **kwargs: {
+            "token_id": "tok_1",
+            "signed_token": "signed-token",
+            "status": "ok",
+            "expires_at": int(time.time()) + 3600,
+        },
+    )
+    data = _run_ok(
+        ucp_ap2_tool,
+        {
+            "mode": "execute",
+            "mandate_id": "mnt_1",
+            "checkout_id": "chk_1",
+            "amount": 100,
+        },
+    )
+    tip = data["usage_tip"]
+    assert "Pass the signed_token as ap2_token" not in tip
+    assert "NOT accepted by ucp_checkout" in tip
+    assert "payment_handler_id" in tip

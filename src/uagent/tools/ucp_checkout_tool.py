@@ -16,6 +16,7 @@ import time
 from typing import Any
 
 from .ucp_shared import (
+    build_payment_instrument,
     convert_line_items,
     discover_business,
     ucp_request,
@@ -304,12 +305,77 @@ def _reconcile_fulfillment_line_ids(
     return result
 
 
+def _fulfillment_with_selected_option(
+    fulfillment: Any, option_id: str
+) -> dict[str, Any]:
+    """Return *fulfillment* with *option_id* selected in its group.
+
+    Fulfillment options live in the groups of the fulfillment methods
+    (``methods[].groups[].options[]``, mirrored in the groups of
+    ``available_methods[]``); the buyer's choice is recorded as the
+    group's ``selected_option_id``. Every group offering an option
+    with this ``id`` gets the selection; destinations, line_item_ids
+    and all other fulfillment state are preserved.
+
+    Raises:
+        UCPError: If no group offers an option with this id, so the
+            update fails before a body missing the requested
+            selection is sent.
+    """
+    result: dict[str, Any] = (
+        copy.deepcopy(fulfillment) if isinstance(fulfillment, dict) else {}
+    )
+    available: list[str] = []
+    matched = False
+    for key in ("methods", "available_methods"):
+        entries = result.get(key)
+        if not isinstance(entries, list):
+            continue
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            groups = entry.get("groups")
+            if not isinstance(groups, list):
+                continue
+            for group in groups:
+                if not isinstance(group, dict):
+                    continue
+                options = group.get("options")
+                if not isinstance(options, list):
+                    continue
+                option_ids = [
+                    str(option.get("id"))
+                    for option in options
+                    if isinstance(option, dict) and option.get("id")
+                ]
+                for oid in option_ids:
+                    if oid not in available:
+                        available.append(oid)
+                if option_id in option_ids:
+                    group["selected_option_id"] = option_id
+                    matched = True
+    if not matched:
+        raise UCPError(
+            _(
+                "err.fulfillment_option_not_found",
+                default=(
+                    "Fulfillment option '{option_id}' is not offered by "
+                    "this checkout. Available options: {available}."
+                ),
+                option_id=option_id,
+                available=", ".join(available) if available else "none",
+            )
+        )
+    return result
+
+
 def _merged_update_body(
     current: Any,
     *,
     line_items: Any = None,
     currency: str | None = None,
     shipping_address: Any = None,
+    selected_option_id: str | None = None,
     buyer: Any = None,
     extensions: Any = None,
 ) -> dict[str, Any]:
@@ -378,6 +444,13 @@ def _merged_update_body(
         body["fulfillment"] = _reconcile_fulfillment_line_ids(
             body["fulfillment"], _line_item_ids(body.get("line_items"))
         )
+    if selected_option_id:
+        # Record the buyer's fulfillment option choice on the group
+        # offering it; an option the checkout does not offer raises
+        # here, before any PUT is sent.
+        body["fulfillment"] = _fulfillment_with_selected_option(
+            body.get("fulfillment"), selected_option_id
+        )
     return body
 
 
@@ -441,11 +514,25 @@ TOOL_SPEC: dict[str, Any] = {
                         default="Line items for direct checkout (alternative to cart_id).",
                     ),
                 },
-                "ap2_token": {
+                "payment_handler_id": {
                     "type": "string",
                     "description": _(
-                        "param.ap2_token.description",
-                        default="AP2 payment token for autonomous completion (mode='complete' only).",
+                        "param.payment_handler_id.description",
+                        default="Payment handler ID for completion (mode='complete' only). Choose from the payment handlers the business advertises in its profile.",
+                    ),
+                },
+                "payment_token": {
+                    "type": "string",
+                    "description": _(
+                        "param.payment_token.description",
+                        default="Payment credential token for completion (mode='complete' only). Only for non-secret tokens; when omitted, the UCP_PAYMENT_CREDENTIAL_TOKEN environment variable is used.",
+                    ),
+                },
+                "payment_type": {
+                    "type": "string",
+                    "description": _(
+                        "param.payment_type.description",
+                        default="Payment instrument type for completion (mode='complete' only, default 'card').",
                     ),
                 },
                 "currency": {
@@ -477,6 +564,13 @@ TOOL_SPEC: dict[str, Any] = {
                         "Fields: street_address, address_locality, address_region, postal_code, address_country.",
                     ),
                 },
+                "selected_option_id": {
+                    "type": "string",
+                    "description": _(
+                        "param.selected_option_id.description",
+                        default="Fulfillment option ID to select (mode='update' only, e.g. 'std-ship'). Choose from the options offered in the checkout's fulfillment groups; the choice is stored as the group's selected_option_id.",
+                    ),
+                },
                 "buyer": {
                     "type": "object",
                     "description": _(
@@ -506,11 +600,14 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
     checkout_id = str(args.get("checkout_id") or "").strip()
     cart_id = str(args.get("cart_id") or "").strip()
     line_items = args.get("line_items")
-    ap2_token = str(args.get("ap2_token") or "").strip() or None
+    payment_handler_id = str(args.get("payment_handler_id") or "").strip() or None
+    payment_token = str(args.get("payment_token") or "").strip() or None
+    payment_type = str(args.get("payment_type") or "").strip() or "card"
     currency = str(args.get("currency") or "").strip() or None
     poll_timeout = int(args.get("poll_timeout", 120))
     poll_interval = int(args.get("poll_interval", 3))
     shipping_address = args.get("shipping_address")
+    selected_option_id = str(args.get("selected_option_id") or "").strip() or None
     buyer = args.get("buyer")
     extensions = args.get("extensions")
 
@@ -629,6 +726,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
                 line_items=line_items,
                 currency=currency,
                 shipping_address=shipping_address,
+                selected_option_id=selected_option_id,
                 buyer=buyer,
                 extensions=extensions,
             )
@@ -642,14 +740,23 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             )
 
         elif mode == "complete":
-            body: dict[str, Any] = {}
-            if ap2_token:
-                body["ap2_token"] = ap2_token
+            # The 2026-04-08 specification requires Complete Checkout
+            # to carry payment.instruments: the buyer-selected payment
+            # instrument with its credential. Building it fails closed
+            # (UCPUnrecoverableError) when no handler is selected or no
+            # credential token is configured, so no request is sent
+            # with an unusable payment payload.
+            instrument = build_payment_instrument(
+                payment_handler_id,
+                token=payment_token,
+                instrument_type=payment_type,
+            )
+            body = {"payment": {"instruments": [instrument]}}
             resp = ucp_request(
                 business_url,
                 "checkout-sessions/{id}/complete".format(id=checkout_id),
                 method="POST",
-                body=body if body else None,
+                body=body,
                 profile=profile,
                 idempotent=True,
             )

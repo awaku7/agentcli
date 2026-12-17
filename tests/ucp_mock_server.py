@@ -10,6 +10,8 @@ UCP Business + Credential Provider シミュレーション。
 - カタログは /catalog/search / /catalog/lookup、注文取得は GET /orders/{id}
 - checkout / cart の PUT は全体置換: 送られなかった書き込み可能フィールドは消える
 - catalog の capability 名は dev.ucp.shopping.catalog.search / .lookup（ドット形）
+- complete は payment.instruments が必須で、mock ハンドラーは credential の
+  token で成否を決める（success_token は成功、fail_token は 402、それ以外は 422）
 """
 
 import uuid
@@ -399,7 +401,7 @@ async def update_cart(
 
 
 # ---------------------------------------------------------------------------
-# Checkout with continue_url + AP2 token support
+# Checkout (complete requires payment.instruments per 2026-04-08)
 # ---------------------------------------------------------------------------
 @app.post("/checkout-sessions")
 async def create_checkout(
@@ -513,37 +515,7 @@ async def complete_checkout(
     if not checkout:
         return JSONResponse(content={"error": "checkout not found"}, status_code=404)
 
-    # Check for AP2 token
-    body = await request.json()
-    ap2_token = body.get("ap2_token", "")
-
-    if ap2_token:
-        # AP2 autonomous payment flow
-        # In production, the merchant would verify the token with CP
-        # For mock, we accept any signed token
-        global _order_seq
-        _order_seq += 1
-        order_id = "ord_" + str(_order_seq).zfill(6)
-        order = {
-            "id": order_id,
-            "checkout_id": checkout_id,
-            "status": "completed",
-            "line_items": checkout.get("line_items", []),
-            "currency": checkout.get("currency", "USD"),
-            "totals": checkout.get("totals", []),
-        }
-        _orders[order_id] = order
-        checkout["status"] = "completed"
-        checkout["order_id"] = order_id
-        return JSONResponse(
-            content={
-                "id": order_id,
-                "checkout_id": checkout_id,
-                "status": "completed",
-                "order": order,
-            }
-        )
-    elif checkout.get("status") == "completed":
+    if checkout.get("status") == "completed":
         order = _orders.get(checkout.get("order_id", ""))
         return JSONResponse(
             content={
@@ -553,20 +525,77 @@ async def complete_checkout(
                 "order": order,
             }
         )
-    else:
-        # continue_url flow
-        continue_url = f"http://localhost:8080/pay/{checkout_id}"
-        checkout["status"] = "requires_escalation"
-        checkout["continue_url"] = continue_url
-        checkout["messages"] = [
-            {
-                "severity": "requires_buyer_review",
-                "code": "payment_required",
-                "message": "Buyer must complete payment in browser",
-                "detail": "",
-            }
-        ]
-        return JSONResponse(content=checkout, status_code=200)
+
+    # The 2026-04-08 specification requires Complete Checkout to carry
+    # payment.instruments: a non-empty list of selected instruments,
+    # each with handler_id, type and a credential {type, token}.
+    # Anything else is malformed and rejected with 422, like the
+    # official sample business server binding the SDK model.
+    body = await request.json()
+    payment = body.get("payment")
+    instruments = payment.get("instruments") if isinstance(payment, dict) else None
+    if not isinstance(instruments, list) or not instruments:
+        return JSONResponse(
+            content={"detail": "payment.instruments is required"},
+            status_code=422,
+        )
+    for instrument in instruments:
+        credential = (
+            instrument.get("credential") if isinstance(instrument, dict) else None
+        )
+        if (
+            not isinstance(instrument, dict)
+            or not instrument.get("handler_id")
+            or not instrument.get("type")
+            or not isinstance(credential, dict)
+            or not credential.get("type")
+            or not credential.get("token")
+        ):
+            return JSONResponse(
+                content={
+                    "detail": "each instrument requires handler_id, type "
+                    "and credential {type, token}"
+                },
+                status_code=422,
+            )
+
+    # The mock payment handler decides the outcome from the credential
+    # token, like the official sample's mock handler: success_token
+    # succeeds, fail_token is declined, anything else is unknown.
+    token = instruments[0]["credential"]["token"]
+    if token == "fail_token":
+        return JSONResponse(
+            content={"detail": "payment declined: insufficient funds"},
+            status_code=402,
+        )
+    if token != "success_token":
+        return JSONResponse(
+            content={"detail": "unknown credential token"},
+            status_code=422,
+        )
+
+    global _order_seq
+    _order_seq += 1
+    order_id = "ord_" + str(_order_seq).zfill(6)
+    order = {
+        "id": order_id,
+        "checkout_id": checkout_id,
+        "status": "completed",
+        "line_items": checkout.get("line_items", []),
+        "currency": checkout.get("currency", "USD"),
+        "totals": checkout.get("totals", []),
+    }
+    _orders[order_id] = order
+    checkout["status"] = "completed"
+    checkout["order_id"] = order_id
+    return JSONResponse(
+        content={
+            "id": order_id,
+            "checkout_id": checkout_id,
+            "status": "completed",
+            "order": order,
+        }
+    )
 
 
 @app.get("/pay/{checkout_id}")

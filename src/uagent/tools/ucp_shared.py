@@ -380,6 +380,83 @@ def ucp_agent_header() -> str:
     return 'profile="{url}"'.format(url=url)
 
 
+def _get_payment_credential_token() -> str | None:
+    """Return the configured payment credential token, if any.
+
+    Real payment credentials must not travel through the LLM context,
+    so the token is read from ``UCP_PAYMENT_CREDENTIAL_TOKEN`` (kept
+    in .env.sec). A caller may still pass a token explicitly for
+    non-secret tokens (e.g. a test business's ``success_token``).
+    """
+    return os.getenv("UCP_PAYMENT_CREDENTIAL_TOKEN") or None
+
+
+def build_payment_instrument(
+    handler_id: str | None,
+    token: str | None = None,
+    instrument_type: str = "card",
+    credential_type: str = "token",
+) -> dict[str, Any]:
+    """Build a Selected Payment Instrument for checkout completion.
+
+    The 2026-04-08 specification requires Complete Checkout to carry
+    ``payment.instruments``; each instrument names the payment handler
+    (chosen from the handlers the business advertises in its profile)
+    and carries the payment credential. The instrument ``id`` is
+    assigned by the platform.
+
+    Args:
+        handler_id: Payment handler ID from the business profile.
+        token: Credential token. Only non-secret tokens should be
+            passed this way; when omitted, the token is read from
+            ``UCP_PAYMENT_CREDENTIAL_TOKEN``.
+        instrument_type: Instrument type (defaults to ``"card"``).
+        credential_type: Credential type discriminator (``"token"``).
+
+    Returns:
+        The instrument dictionary for ``payment.instruments``.
+
+    Raises:
+        UCPUnrecoverableError: If the handler ID or the credential
+            token is missing, so no completion request is sent with
+            an unusable payment payload.
+    """
+    handler_id = (handler_id or "").strip()
+    if not handler_id:
+        raise UCPUnrecoverableError(
+            _(
+                "ucp.payment_handler_not_configured",
+                default=(
+                    "No payment handler was selected. Choose a "
+                    "payment_handler_id from the payment handlers the "
+                    "business advertises in its profile (see discover) "
+                    "before completing a checkout."
+                ),
+            )
+        )
+    token = (token or "").strip() or _get_payment_credential_token()
+    if not token:
+        raise UCPUnrecoverableError(
+            _(
+                "ucp.payment_token_not_configured",
+                default=(
+                    "No payment credential token is available. Set "
+                    "UCP_PAYMENT_CREDENTIAL_TOKEN to the payment "
+                    "credential token (real credentials must not be "
+                    "passed through the conversation), or pass a "
+                    "non-secret token explicitly, before completing "
+                    "a checkout."
+                ),
+            )
+        )
+    return {
+        "id": "instr_" + str(uuid.uuid4())[:8],
+        "handler_id": handler_id,
+        "type": instrument_type,
+        "credential": {"type": credential_type, "token": token},
+    }
+
+
 def has_capability(business_profile: dict[str, Any], capability: str) -> bool:
     """Check whether a business profile advertises a capability."""
     caps = business_profile.get("ucp", {}).get("capabilities", {})
