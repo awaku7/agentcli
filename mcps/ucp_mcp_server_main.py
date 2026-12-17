@@ -13,15 +13,21 @@ import sys
 import os
 from typing import Any
 
-# Add tools directory to path for ucp_shared
-_tools_dir = os.path.normpath(
-    os.path.join(
-        os.path.dirname(os.path.abspath(__file__)), "..", "src", "uagent", "tools"
-    )
+# Add the src layout to the path so ucp_shared can be imported as part
+# of the uagent package (it uses package-relative imports, so importing
+# it as a top-level module fails). When uagent is installed this path
+# simply does not take precedence over the installed package.
+_src_dir = os.path.normpath(
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
 )
-sys.path.insert(0, _tools_dir)
+if _src_dir not in sys.path:
+    sys.path.insert(0, _src_dir)
 
-from ucp_shared import discover_business, ucp_request  # noqa: E402
+from uagent.tools.ucp_shared import (  # noqa: E402
+    convert_line_items,
+    discover_business,
+    ucp_request,
+)
 
 
 def _discover_and_get_profile(business_url: str) -> dict[str, Any]:
@@ -91,11 +97,14 @@ def _build_mcp_tools(profile: dict[str, Any]) -> list[dict[str, Any]]:
             },
         },
         "dev.ucp.shopping.order": {
-            "name": "ucp_order_list",
-            "description": "List orders",
+            "name": "ucp_order_get",
+            "description": "Get order details by ID",
             "inputSchema": {
                 "type": "object",
-                "properties": {},
+                "properties": {
+                    "order_id": {"type": "string", "description": "Order ID"},
+                },
+                "required": ["order_id"],
             },
         },
     }
@@ -145,38 +154,55 @@ async def handle_mcp_request(
 
         try:
             if tool_name == "ucp_catalog_search":
+                body: dict[str, Any] = {"query": tool_args.get("query", "")}
+                if tool_args.get("currency"):
+                    body["currency"] = tool_args["currency"]
                 result = ucp_request(
                     business_url,
-                    "search",
-                    body={"query": tool_args.get("query", "")},
+                    "catalog/search",
+                    body=body,
                     profile=profile,
                 )
             elif tool_name == "ucp_catalog_lookup":
                 result = ucp_request(
                     business_url,
-                    "lookup-catalog",
-                    body={"item_ids": tool_args.get("item_ids", [])},
+                    "catalog/lookup",
+                    body={"ids": tool_args.get("item_ids", [])},
                     profile=profile,
                 )
             elif tool_name == "ucp_cart_create":
+                body = {
+                    "line_items": convert_line_items(tool_args.get("line_items", []))
+                }
+                if tool_args.get("currency"):
+                    body["currency"] = tool_args["currency"]
                 result = ucp_request(
                     business_url,
                     "carts",
                     method="POST",
-                    body={"line_items": tool_args.get("line_items", [])},
+                    body=body,
                     profile=profile,
                 )
             elif tool_name == "ucp_checkout_create":
+                body = {"cart_id": tool_args.get("cart_id", "")}
+                if tool_args.get("currency"):
+                    body["currency"] = tool_args["currency"]
                 result = ucp_request(
                     business_url,
                     "checkout-sessions",
                     method="POST",
-                    body={"cart_id": tool_args.get("cart_id", "")},
+                    body=body,
                     profile=profile,
                 )
-            elif tool_name == "ucp_order_list":
+            elif tool_name == "ucp_order_get":
+                # The 2026-04-08 specification has no list-orders
+                # operation; orders are fetched individually by ID,
+                # as the native ucp_order tool does.
                 result = ucp_request(
-                    business_url, "list-orders", method="POST", profile=profile
+                    business_url,
+                    "orders/{id}".format(id=tool_args.get("order_id", "")),
+                    method="GET",
+                    profile=profile,
                 )
             elif tool_name == "ucp_get_profile":
                 result = profile

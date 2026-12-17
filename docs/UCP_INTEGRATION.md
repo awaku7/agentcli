@@ -61,7 +61,7 @@ UCP_DEFAULT_CLIENT_ID=       # OAuth Client ID
 UCP_DEFAULT_CLIENT_SECRET=   # OAuth Client Secret
 UCP_CACHE_TTL=300            # Profile/JWKS キャッシュTTL（秒）
 UCP_AP2_KEY_FILE=            # AP2用追加秘密鍵（PEM形式、別鍵推奨）
-UCP_AGENT_PROFILE_URL=       # UCP-Agent ヘッダーで送る Platform Profile URL（未設定時はプレースホルダー）
+UCP_AGENT_PROFILE_URL=       # UCP-Agent ヘッダーで送る Platform Profile URL（必須。未設定時はリクエストを送らず設定エラー。事業者が取得・検証できる公開URLを指定する）
 ```
 
 ### インターフェース

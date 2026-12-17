@@ -9,12 +9,19 @@ Pins the 2026-04-08 alignment (Issue #758):
   the tools' GET-merge-PUT preserves fields an update call does not
   mention (cart context/buyer, checkout buyer/fulfillment);
 - the mock itself drops writable fields a raw PUT omits (replacement
-  semantics), so the preservation tests cannot pass vacuously.
+  semantics), so the preservation tests cannot pass vacuously;
+- requests require a configured ``UCP_AGENT_PROFILE_URL`` (businesses
+  must fetch the advertised platform profile, so there is no
+  placeholder default);
+- the MCP server dispatches catalog/order calls to the same spec
+  endpoints as the native tools.
 """
 
 from __future__ import annotations
 
+import asyncio
 import json
+import os
 import socket
 import threading
 import time
@@ -24,7 +31,7 @@ import uuid
 import pytest
 import uvicorn
 
-from uagent.tools import ucp_cart_tool, ucp_catalog_tool, ucp_checkout_tool
+from uagent.tools import ucp_cart_tool, ucp_catalog_tool, ucp_checkout_tool, ucp_shared
 
 
 def _load_mock_server():
@@ -55,6 +62,11 @@ def _free_port() -> int:
 
 @pytest.fixture(scope="module")
 def business_url():
+    # ucp_request now requires a configured platform profile URL (the
+    # business must be able to fetch it, so there is no placeholder
+    # default). The mock never fetches it, so any configured URL works.
+    previous_profile_url = os.environ.get("UCP_AGENT_PROFILE_URL")
+    os.environ["UCP_AGENT_PROFILE_URL"] = "https://platform.example/.well-known/ucp"
     port = _free_port()
     base = "http://127.0.0.1:{port}".format(port=port)
     # ucp_request resolves the API endpoint from the business profile,
@@ -78,6 +90,10 @@ def business_url():
     yield base
     server.should_exit = True
     thread.join(timeout=5)
+    if previous_profile_url is None:
+        os.environ.pop("UCP_AGENT_PROFILE_URL", None)
+    else:
+        os.environ["UCP_AGENT_PROFILE_URL"] = previous_profile_url
 
 
 def _run_ok(tool, args) -> dict:
@@ -384,3 +400,77 @@ def test_mock_checkout_put_is_full_replacement(business_url):
     assert checkout["buyer"] is None
     assert "fulfillment" not in checkout
     assert [li["item"]["id"] for li in checkout["line_items"]] == ["item_002"]
+
+
+def test_agent_profile_url_must_be_configured(monkeypatch):
+    # Businesses MUST fetch and validate the advertised platform
+    # profile, so an unconfigured client must fail with a clear
+    # configuration error instead of advertising a placeholder URL
+    # that no business can resolve.
+    monkeypatch.delenv("UCP_AGENT_PROFILE_URL", raising=False)
+    with pytest.raises(ucp_shared.UCPUnrecoverableError) as excinfo:
+        ucp_shared.ucp_agent_header()
+    assert "UCP_AGENT_PROFILE_URL" in str(excinfo.value)
+
+    monkeypatch.setenv(
+        "UCP_AGENT_PROFILE_URL", "https://platform.example/.well-known/ucp"
+    )
+    assert (
+        ucp_shared.ucp_agent_header()
+        == 'profile="https://platform.example/.well-known/ucp"'
+    )
+
+
+def _load_mcp_server():
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parent.parent / "mcps" / "ucp_mcp_server_main.py"
+    spec = importlib.util.spec_from_file_location("ucp_mcp_server_main", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_mcp_catalog_dispatch_uses_spec_endpoints(monkeypatch):
+    # The MCP server must call the same 2026-04-08 endpoints and body
+    # shapes as the native catalog tool: catalog/search and
+    # catalog/lookup with an "ids" body (not search / lookup-catalog
+    # with "item_ids"), and orders are fetched by ID (no list-orders).
+    mcp = _load_mcp_server()
+    calls = []
+
+    def fake_request(
+        url, path, method="POST", body=None, idempotent=False, profile=None
+    ):
+        calls.append({"path": path, "method": method, "body": body})
+        return {"ok": True}
+
+    monkeypatch.setattr(mcp, "ucp_request", fake_request)
+
+    def call(tool_name, arguments):
+        request = {
+            "method": "tools/call",
+            "id": 1,
+            "params": {"name": tool_name, "arguments": arguments},
+        }
+        response = asyncio.run(
+            mcp.handle_mcp_request(request, "http://business.example", {})
+        )
+        assert "result" in response, response
+
+    call("ucp_catalog_search", {"query": "coffee", "currency": "USD"})
+    call("ucp_catalog_lookup", {"item_ids": ["item_001"]})
+    call("ucp_order_get", {"order_id": "ord_1"})
+
+    assert calls[0] == {
+        "path": "catalog/search",
+        "method": "POST",
+        "body": {"query": "coffee", "currency": "USD"},
+    }
+    assert calls[1] == {
+        "path": "catalog/lookup",
+        "method": "POST",
+        "body": {"ids": ["item_001"]},
+    }
+    assert calls[2] == {"path": "orders/ord_1", "method": "GET", "body": None}

@@ -341,21 +341,43 @@ def _get_client_secret() -> str | None:
     return os.getenv("UCP_DEFAULT_CLIENT_SECRET")
 
 
-def _get_agent_profile_url() -> str:
+def _get_agent_profile_url() -> str | None:
     """Return the platform profile URL advertised in the UCP-Agent header.
 
     The 2026-04-08 specification requires every API request to carry a
-    ``UCP-Agent: profile="<url>"`` header identifying the platform.
-    Businesses fetch this URL for version negotiation and webhook
-    discovery, and fall back gracefully when it cannot be fetched, so a
-    placeholder is safe when no public profile is hosted.
+    ``UCP-Agent: profile="<url>"`` header identifying the platform, and
+    businesses MUST fetch and validate that profile for capability
+    negotiation: an unresolvable profile URL is a discovery failure
+    (``invalid_profile_url`` / ``profile_unreachable``), not a graceful
+    fallback. There is therefore no placeholder default — the operator
+    must configure a publicly reachable URL hosting the platform
+    profile via ``UCP_AGENT_PROFILE_URL``.
     """
-    return os.getenv("UCP_AGENT_PROFILE_URL") or "https://uag.example/.well-known/ucp"
+    return os.getenv("UCP_AGENT_PROFILE_URL") or None
 
 
 def ucp_agent_header() -> str:
-    """Build the UCP-Agent header value required by the specification."""
-    return 'profile="{url}"'.format(url=_get_agent_profile_url())
+    """Build the UCP-Agent header value required by the specification.
+
+    Raises:
+        UCPUnrecoverableError: If ``UCP_AGENT_PROFILE_URL`` is not set,
+            so no request is sent advertising an unresolvable profile.
+    """
+    url = _get_agent_profile_url()
+    if not url:
+        raise UCPUnrecoverableError(
+            _(
+                "ucp.profile_url_not_configured",
+                default=(
+                    "UCP_AGENT_PROFILE_URL is not set. Businesses must fetch "
+                    "and validate the platform profile advertised in the "
+                    "UCP-Agent header, so set UCP_AGENT_PROFILE_URL to a "
+                    "publicly reachable URL hosting your platform profile "
+                    "before making UCP requests."
+                ),
+            )
+        )
+    return 'profile="{url}"'.format(url=url)
 
 
 def has_capability(business_profile: dict[str, Any], capability: str) -> bool:
