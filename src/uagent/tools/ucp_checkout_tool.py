@@ -10,6 +10,7 @@ from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
+import copy
 import json
 import time
 from typing import Any
@@ -58,6 +59,153 @@ _CHECKOUT_SERVER_GENERATED_FIELDS = frozenset(
 # must not resend on an update: they describe what the business offers,
 # not the buyer's selected instruments.
 _PAYMENT_RESPONSE_ONLY_FIELDS = frozenset({"handlers"})
+
+
+def _line_item_ids(line_items: Any) -> list[str]:
+    """Best-effort line item IDs for a fulfillment method.
+
+    Accepts both the tool's input shape (``item_id``) and the wire shape
+    (``{"item": {"id": ...}}``, optionally with a line ``id`` of its own).
+    """
+    ids: list[str] = []
+    for entry in line_items or []:
+        if not isinstance(entry, dict):
+            continue
+        line_id = entry.get("id") or entry.get("item_id")
+        if not line_id:
+            item = entry.get("item")
+            if isinstance(item, dict):
+                line_id = item.get("id")
+        if line_id:
+            ids.append(str(line_id))
+    return ids
+
+
+def _new_shipping_method(
+    shipping_address: dict[str, Any],
+    line_items: Any,
+    method_id: str = "method_1",
+    destination_id: str | None = None,
+) -> dict[str, Any]:
+    """Build a spec-shaped (2026-04-08) shipping fulfillment method.
+
+    The fulfillment extension models destinations as
+    ``fulfillment.methods[]`` entries of type ``shipping`` holding
+    ``destinations[]``; there is no ``fulfillment.shipping`` object.
+    A shipping destination must carry an ``id``, so one is assigned
+    when the caller's address does not provide it.
+    """
+    destination = dict(shipping_address)
+    if not destination.get("id"):
+        destination["id"] = destination_id or "dest_1"
+    return {
+        "id": method_id,
+        "type": "shipping",
+        "line_item_ids": _line_item_ids(line_items),
+        "destinations": [destination],
+        "selected_destination_id": destination["id"],
+    }
+
+
+def _fulfillment_with_shipping_address(
+    fulfillment: Any,
+    shipping_address: dict[str, Any],
+    line_items: Any,
+) -> dict[str, Any]:
+    """Return *fulfillment* with *shipping_address* as the destination.
+
+    Existing fulfillment state is preserved: the address replaces the
+    selected destination of the existing shipping method (keeping its
+    ``id`` when the new address has none), and unrelated methods,
+    groups, options and ``available_methods`` are left untouched. When
+    there is no spec-shaped shipping method yet, one is created (any
+    legacy non-spec fulfillment shape is replaced, not kept).
+    """
+    result: dict[str, Any] = (
+        copy.deepcopy(fulfillment) if isinstance(fulfillment, dict) else {}
+    )
+    methods = result.get("methods")
+    if not isinstance(methods, list):
+        return {"methods": [_new_shipping_method(shipping_address, line_items)]}
+    shipping_method = next(
+        (
+            method
+            for method in methods
+            if isinstance(method, dict) and method.get("type") == "shipping"
+        ),
+        None,
+    )
+    if shipping_method is None:
+        used_ids = {method.get("id") for method in methods if isinstance(method, dict)}
+        index = 1
+        while "method_{index}".format(index=index) in used_ids:
+            index += 1
+        methods.append(
+            _new_shipping_method(
+                shipping_address,
+                line_items,
+                method_id="method_{index}".format(index=index),
+            )
+        )
+        return result
+    destinations = shipping_method.get("destinations")
+    if not isinstance(destinations, list):
+        destinations = []
+        shipping_method["destinations"] = destinations
+    wanted_id = shipping_address.get("id")
+    target = None
+    if wanted_id:
+        target = next(
+            (
+                dest
+                for dest in destinations
+                if isinstance(dest, dict) and dest.get("id") == wanted_id
+            ),
+            None,
+        )
+    if target is None and shipping_method.get("selected_destination_id"):
+        target = next(
+            (
+                dest
+                for dest in destinations
+                if isinstance(dest, dict)
+                and dest.get("id") == shipping_method["selected_destination_id"]
+            ),
+            None,
+        )
+    if target is not None:
+        destination_id = target.get("id")
+        target.clear()
+        target.update(shipping_address)
+        if not target.get("id"):
+            target["id"] = destination_id
+    else:
+        used_ids = {dest.get("id") for dest in destinations if isinstance(dest, dict)}
+        if wanted_id and wanted_id not in used_ids:
+            new_id = str(wanted_id)
+        else:
+            index = 1
+            while "dest_{index}".format(index=index) in used_ids:
+                index += 1
+            new_id = "dest_{index}".format(index=index)
+        target = dict(shipping_address)
+        target["id"] = new_id
+        destinations.append(target)
+    shipping_method["selected_destination_id"] = target["id"]
+    if not shipping_method.get("id"):
+        used_ids = {
+            method.get("id")
+            for method in methods
+            if isinstance(method, dict) and method is not shipping_method
+        }
+        index = 1
+        while "method_{index}".format(index=index) in used_ids:
+            index += 1
+        shipping_method["id"] = "method_{index}".format(index=index)
+    if "line_item_ids" not in shipping_method:
+        shipping_method["line_item_ids"] = _line_item_ids(line_items)
+    return result
+
 
 TOOL_SPEC: dict[str, Any] = {
     "tool_level": 1,
@@ -244,7 +392,9 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             if currency:
                 body["currency"] = currency
             if shipping_address:
-                body["fulfillment"] = {"shipping": {"destinations": [shipping_address]}}
+                body["fulfillment"] = {
+                    "methods": [_new_shipping_method(shipping_address, line_items)]
+                }
             if buyer:
                 body["buyer"] = buyer
             if extensions:
@@ -306,7 +456,14 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             if currency:
                 body["currency"] = currency
             if shipping_address:
-                body["fulfillment"] = {"shipping": {"destinations": [shipping_address]}}
+                # The address goes into the existing shipping method's
+                # destinations (2026-04-08 fulfillment structure); the
+                # rest of the retrieved fulfillment state is preserved.
+                body["fulfillment"] = _fulfillment_with_shipping_address(
+                    body.get("fulfillment"),
+                    shipping_address,
+                    body.get("line_items"),
+                )
             if buyer:
                 body["buyer"] = buyer
             if extensions:

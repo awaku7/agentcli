@@ -8,6 +8,11 @@ Pins the 2026-04-08 alignment (Issue #758):
 - cart / checkout PUT updates are full replacements on the server, and
   the tools' GET-merge-PUT preserves fields an update call does not
   mention (cart context/buyer, checkout buyer/fulfillment);
+- a shipping address is written into the fulfillment extension's
+  ``methods[]`` shipping destination (there is no
+  ``fulfillment.shipping`` object in the 2026-04-08 structure), and an
+  update preserves the existing methods/groups while replacing the
+  selected destination;
 - the mock itself drops writable fields a raw PUT omits (replacement
   semantics), so the preservation tests cannot pass vacuously;
 - requests require a configured ``UCP_AGENT_PROFILE_URL`` (businesses
@@ -247,8 +252,14 @@ def test_checkout_update_preserves_buyer_and_fulfillment(business_url):
         {"mode": "get", "business_url": business_url, "checkout_id": checkout_id},
     )["result"]
     assert checkout["buyer"]["email"] == "buyer@example.com"
-    destinations = checkout["fulfillment"]["shipping"]["destinations"]
+    # Fulfillment destinations live in the shipping method of the
+    # 2026-04-08 fulfillment structure (methods[]), not under a
+    # "shipping" key.
+    methods = checkout["fulfillment"]["methods"]
+    assert methods[0]["type"] == "shipping"
+    destinations = methods[0]["destinations"]
     assert destinations[0]["street_address"] == "1 Main St"
+    assert methods[0]["selected_destination_id"] == destinations[0]["id"]
     assert [li["item"]["id"] for li in checkout["line_items"]] == ["item_003"]
 
 
@@ -324,7 +335,17 @@ def test_checkout_update_strips_server_generated_fields(monkeypatch):
         "attribution": {"source": "test"},
         "currency": "USD",
         "discounts": {},
-        "fulfillment": {"shipping": {"destinations": [{"address_country": "US"}]}},
+        "fulfillment": {
+            "methods": [
+                {
+                    "id": "method_1",
+                    "type": "shipping",
+                    "line_item_ids": ["item_001"],
+                    "destinations": [{"id": "dest_1", "address_country": "US"}],
+                    "selected_destination_id": "dest_1",
+                }
+            ]
+        },
         "status": "incomplete",
         "totals": [{"type": "total", "amount": 26550}],
         "messages": [],
@@ -406,6 +427,123 @@ def test_checkout_update_preserves_payment_instruments(monkeypatch):
     assert sent["body"]["payment"] == {"instruments": instruments}
 
 
+def test_checkout_update_shipping_address_updates_method_destination(monkeypatch):
+    # A shipping_address update must land in the existing shipping
+    # method's destinations (2026-04-08 fulfillment structure), not
+    # replace fulfillment with a non-spec {"shipping": ...} object:
+    # the method's groups, the other methods and available_methods
+    # all survive, and the destination keeps its id.
+    groups = [
+        {
+            "id": "package_1",
+            "line_item_ids": ["item_001"],
+            "selected_option_id": "standard",
+            "options": [
+                {
+                    "id": "standard",
+                    "title": "Standard Shipping",
+                    "totals": [{"type": "total", "amount": 500}],
+                }
+            ],
+        }
+    ]
+    pickup_method = {
+        "id": "method_2",
+        "type": "pickup",
+        "line_item_ids": [],
+        "destinations": [{"id": "store_1", "name": "Uptown Store"}],
+    }
+    available_methods = [
+        {"type": "shipping", "line_item_ids": ["item_001"], "fulfillable_on": "now"}
+    ]
+    current = {
+        "id": "chk_1",
+        "line_items": [{"item": {"id": "item_001"}, "quantity": 1}],
+        "fulfillment": {
+            "methods": [
+                {
+                    "id": "method_1",
+                    "type": "shipping",
+                    "line_item_ids": ["item_001"],
+                    "destinations": [
+                        {
+                            "id": "dest_1",
+                            "street_address": "1 Old St",
+                            "address_country": "US",
+                        }
+                    ],
+                    "selected_destination_id": "dest_1",
+                    "groups": groups,
+                },
+                pickup_method,
+            ],
+            "available_methods": available_methods,
+        },
+    }
+    sent = _stub_update(monkeypatch, ucp_checkout_tool, current)
+    payload = json.loads(
+        ucp_checkout_tool.run_tool(
+            {
+                "mode": "update",
+                "business_url": "http://business.example",
+                "checkout_id": "chk_1",
+                "shipping_address": {
+                    "street_address": "2 New St",
+                    "address_country": "US",
+                },
+            }
+        )
+    )
+    assert payload["ok"] is True, payload
+    fulfillment = sent["body"]["fulfillment"]
+    assert "shipping" not in fulfillment
+    assert fulfillment["available_methods"] == available_methods
+    shipping_method, other_method = fulfillment["methods"]
+    assert other_method == pickup_method
+    assert shipping_method["groups"] == groups
+    assert shipping_method["destinations"] == [
+        {"id": "dest_1", "street_address": "2 New St", "address_country": "US"}
+    ]
+    assert shipping_method["selected_destination_id"] == "dest_1"
+
+
+def test_checkout_update_shipping_address_against_mock(business_url):
+    created = _run_ok(
+        ucp_checkout_tool,
+        {
+            "mode": "create",
+            "business_url": business_url,
+            "line_items": [{"item_id": "item_001", "quantity": 1}],
+            "shipping_address": {
+                "street_address": "1 Main St",
+                "address_country": "US",
+            },
+        },
+    )
+    checkout_id = created["checkout_id"]
+
+    _run_ok(
+        ucp_checkout_tool,
+        {
+            "mode": "update",
+            "business_url": business_url,
+            "checkout_id": checkout_id,
+            "shipping_address": {
+                "street_address": "9 Other Ave",
+                "address_country": "US",
+            },
+        },
+    )
+    checkout = _run_ok(
+        ucp_checkout_tool,
+        {"mode": "get", "business_url": business_url, "checkout_id": checkout_id},
+    )["result"]
+    methods = checkout["fulfillment"]["methods"]
+    assert methods[0]["type"] == "shipping"
+    assert methods[0]["destinations"][0]["street_address"] == "9 Other Ave"
+    assert methods[0]["selected_destination_id"] == methods[0]["destinations"][0]["id"]
+
+
 def test_mock_checkout_put_is_full_replacement(business_url):
     created = _raw(
         business_url,
@@ -415,11 +553,21 @@ def test_mock_checkout_put_is_full_replacement(business_url):
             "line_items": [{"item": {"id": "item_001"}, "quantity": 1}],
             "buyer": {"email": "buyer@example.com"},
             "fulfillment": {
-                "shipping": {
-                    "destinations": [
-                        {"street_address": "1 Main St", "address_country": "US"}
-                    ]
-                }
+                "methods": [
+                    {
+                        "id": "method_1",
+                        "type": "shipping",
+                        "line_item_ids": ["item_001"],
+                        "destinations": [
+                            {
+                                "id": "dest_1",
+                                "street_address": "1 Main St",
+                                "address_country": "US",
+                            }
+                        ],
+                        "selected_destination_id": "dest_1",
+                    }
+                ]
             },
         },
     )
