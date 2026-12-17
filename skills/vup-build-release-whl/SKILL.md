@@ -1,6 +1,6 @@
 ---
 name: vup-build-release-whl
-description: pyproject.toml の [project].version を patch +1 し、commit + push（origin/main）、wheel build を実行した上で、dist の最新 .whl を GitHub Releases または GitLab（Generic Package + Release asset link）へアップロードし、tag/release を作成して紐付ける。
+description: pyproject.toml の [project].version を patch +1 し、commit + push（origin/main）、wheel build の後、GitHub CLI (gh) または GitLab 配布スクリプトで最新 .whl を公開し、tag/release に紐付ける。
 license: Apache-2.0
 metadata:
   uag-object-spec: "uag-object.json"
@@ -19,13 +19,13 @@ metadata:
 - リリース対象タグ（例: `v0.3.27`）
   - 既定: `v<pyproject.tomlのversion>`
 - Release description
-  - 既定: 差分から生成（GitLab: `--generate-description`、GitHub: スクリプトのデフォルト動作）
+  - 既定: 差分から生成（GitLab: `--generate-description`、GitHub: `gh release create --generate-notes`）
 
 # 前提（環境）
 
 ## 共通
 
-このスキルでは `http_request` ツールを使用しない。外部API操作は配布スクリプト（`upload_whl_github.py` / `upload_whl_http.py`）経由で行う。
+このスキルでは `http_request` ツールを使用しない。GitHub の配布操作は GitHub CLI (`gh`) で行い、GitLab の配布操作は `upload_whl_http.py` で行う。
 
 必要ツール:
 
@@ -34,6 +34,7 @@ metadata:
 - `python -m build`
 - `python -m ruff`
 - `python -m black`
+- GitHub配布の場合は `gh`（GitHub CLI）
 
 ## GitLab へ配布する場合
 
@@ -50,12 +51,14 @@ metadata:
 
 ## GitHub へ配布する場合
 
-必須環境変数:
+認証要件:
 
-- `GITHUB_TOKEN`
+- `gh auth status` が成功し、対象リポジトリに Release と contents を書き込める認証であること。
+- 認証は `GH_TOKEN` / `GITHUB_TOKEN` 環境変数、または `gh auth login` で保存した認証を使用できる。`GITHUB_TOKEN` の設定は必須ではない。
+- `gh` は環境変数のトークンを保存済み認証より優先する。環境変数トークンが無効で保存済み認証を使う場合は、値を表示せず、そのコマンド環境から `GH_TOKEN` / `GITHUB_TOKEN` を外して `gh auth status` を再確認する。
 
 リポジトリ名は `git remote get-url origin` から自動取得する。
-`GITHUB_REPO` は使用しない。
+`GITHUB_REPO` は使用しない。`gh repo view --json nameWithOwner` の結果が `origin` のリポジトリと一致することを確認する。
 
 # 危険操作（必ず事前に確認する）
 
@@ -73,7 +76,7 @@ metadata:
 - tag `vX.Y.Z` を `HEAD` に作成します
 - Release `vX.Y.Z` を作成/存在確認し、成果物を紐付けます
   - GitLab: Release asset link を追加（同名リンクがあれば上書き）
-  - GitHub: Release asset（whl）をアップロード（同名assetがあれば削除して再アップロード）
+  - GitHub: GitHub CLI (`gh`) で Release asset（whl）をアップロード（同名assetがあれば置き換え）
 
 # 実行フロー（固定）
 
@@ -91,7 +94,7 @@ git remote origin の URL から配布先を自動判定する（「入力」欄
 1. 上記以外で `gitlab` が含まれる → **GitLab**
 1. どちらでもない → エラー（スキル中断）
 
-必要に応じて、判定後に該当する環境変数がすべて設定されているか確認する（設定漏れはこの時点でエラー）。
+必要に応じて、判定後に該当する認証が使えることを確認する（GitHub は `gh auth status` と対象リポジトリ、GitLab は必須環境変数）。認証・設定漏れはこの時点でエラーにする。
 
 ## 0-B) Ruff/Black による自動修正
 
@@ -146,31 +149,47 @@ python upload_whl_http.py --latest dist \
 
 - tag名: `vX.Y.Z`
 - target: `HEAD`（実体は `git rev-parse HEAD` の commit SHA）
+- `gh auth status` が成功し、`gh repo view --json nameWithOwner` が `origin` のリポジトリを示すことを確認する。
+- リモートタグの有無は `git ls-remote --exit-code origin refs/tags/vX.Y.Z` で調べる。既存タグがある場合は `gh api repos/{owner}/{repo}/commits/vX.Y.Z --jq .sha` で解決先を確認する。既存タグが `<COMMIT_SHA>` と異なる場合は中断し、タグを移動・上書きしない。
+- `gh release view vX.Y.Z --json tagName,targetCommitish,assets` で Release の有無を確認する。認証・通信エラーを「Releaseがない」と扱わない。
+- Release がなくタグもない場合は `gh release create` で指定した commit SHA にタグを作成する。タグが既にあり、その解決先が `<COMMIT_SHA>` と一致する場合は `--verify-tag` を付けて Release を作る。Release が既にある場合もタグの解決先が一致することを確認する。
+- 同名 wheel asset が既にある場合は `gh release upload --clobber` で置き換える。既存 Release のタグ先が異なる場合は中断する。
 
-実行コマンド（テンプレ・固定）:
+新しいタグと Release を同時に作成する場合のコマンド:
 
 ```bash
-python upload_whl_github.py --latest dist \
-  --tag vX.Y.Z \
-  --create-tag --target <COMMIT_SHA> \
-  --create-release
+gh release create vX.Y.Z dist/<LATEST_WHEEL>.whl \
+  --target <COMMIT_SHA> \
+  --generate-notes
 ```
 
-補足:
+既存タグ（解決先が `<COMMIT_SHA>` と一致）に Release を作成する場合:
 
-- `upload_whl_github.py` は Release 作成時の本文を、既定で「直前タグとの差分」から生成します。
-  - 固定したい場合は `--release-body`（スクリプト側オプション）を使います。
+```bash
+gh release create vX.Y.Z dist/<LATEST_WHEEL>.whl \
+  --verify-tag \
+  --generate-notes
+```
+
+既存 Release に wheel を追加・置換する場合:
+
+```bash
+gh release upload vX.Y.Z dist/<LATEST_WHEEL>.whl --clobber
+```
+
+- `--generate-notes` は GitHub の差分から本文を生成する。ユーザーが Release description を指定した場合は、新規作成時に `--notes-file <FILE>`、既存 Release 更新時に `gh release edit vX.Y.Z --notes-file <FILE>` を使う（`--generate-notes` と併用しない）。
+- `gh release view vX.Y.Z --json tagName,targetCommitish,assets` で作成結果と wheel asset を検証する。
 
 # 成功判定（検証）
 
 - `git status` が clean（想定通り）
 - `git push` が成功
 - `dist/` に新しい `.whl` が生成されている
-- 配布スクリプトの出力が成功を示す（例: HTTP 201 / asset upload成功メッセージ）
+- 配布結果を確認する（GitLab: 配布スクリプトの成功出力。GitHub: `gh release view` に期待するタグ先と `.whl` asset が表示される）
 
 # 失敗時のよくある原因
 
 - GitLab: 401 Unauthorized / invalid_token: `GITLAB_TOKEN` の期限切れ。新しい token を発行して環境変数を更新。
-- GitHub: 401/403: `GITHUB_TOKEN` 権限不足（contents: write）。
+- GitHub: `gh auth status` が失敗する場合はログイン状態・権限を確認する。無効な `GH_TOKEN` / `GITHUB_TOKEN` が保存済み `gh` 認証を上書きしていないか確認する。必要な権限は Release 作成と contents 書き込み（fine-grained token では contents: write）。
 - push 失敗: 権限、ブランチ保護、ネットワーク。
 - build 失敗: build依存関係不足、pyproject設定。
