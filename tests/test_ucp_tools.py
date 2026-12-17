@@ -18,6 +18,10 @@ Pins the 2026-04-08 alignment (Issue #758):
   distinct from ``item.id``, and a create with a shipping address
   applies the destination in a follow-up update once those IDs exist
   (including for cart-based creates);
+- a checkout update that supplies ``line_items`` preserves the line
+  IDs of retained items (matched by product) and prunes fulfillment
+  references to removed lines from ``methods[]``, their ``groups[]``
+  and ``available_methods[]``, so no dangling line references remain;
 - the mock itself drops writable fields a raw PUT omits (replacement
   semantics), so the preservation tests cannot pass vacuously;
 - requests require a configured ``UCP_AGENT_PROFILE_URL`` (businesses
@@ -398,6 +402,147 @@ def test_checkout_update_strips_server_generated_fields(monkeypatch):
         "order_id",
     ):
         assert field not in body, field
+
+
+def test_checkout_update_line_items_preserve_ids_and_reconcile_fulfillment(
+    monkeypatch,
+):
+    # A line_items update must not churn the IDs of retained lines or
+    # leave fulfillment pointing at removed lines: the retained line
+    # keeps its id (matched by product), the removed line's references
+    # are pruned from methods, groups and available_methods alike,
+    # and a newly added line carries no id yet (the business assigns
+    # one on the PUT, so it cannot be referenced yet).
+    current = {
+        "id": "chk_1",
+        "line_items": [
+            {"id": "line_1", "item": {"id": "item_001"}, "quantity": 1},
+            {"id": "line_2", "item": {"id": "item_002"}, "quantity": 1},
+        ],
+        "fulfillment": {
+            "methods": [
+                {
+                    "id": "method_1",
+                    "type": "shipping",
+                    "line_item_ids": ["line_1", "line_2"],
+                    "destinations": [{"id": "dest_1", "address_country": "US"}],
+                    "selected_destination_id": "dest_1",
+                    "groups": [
+                        {
+                            "id": "package_1",
+                            "line_item_ids": ["line_1", "line_2"],
+                            "selected_option_id": "standard",
+                        }
+                    ],
+                },
+                {
+                    "id": "method_2",
+                    "type": "pickup",
+                    "line_item_ids": ["line_2"],
+                    "destinations": [{"id": "store_1", "name": "Uptown Store"}],
+                },
+            ],
+            "available_methods": [
+                {"type": "shipping", "line_item_ids": ["line_1", "line_2"]},
+                {"type": "pickup", "line_item_ids": ["line_2"]},
+            ],
+        },
+    }
+    sent = _stub_update(monkeypatch, ucp_checkout_tool, current)
+    payload = json.loads(
+        ucp_checkout_tool.run_tool(
+            {
+                "mode": "update",
+                "business_url": "http://business.example",
+                "checkout_id": "chk_1",
+                "line_items": [
+                    {"item_id": "item_001", "quantity": 3},
+                    {"item_id": "item_003", "quantity": 1},
+                ],
+            }
+        )
+    )
+    assert payload["ok"] is True, payload
+    body = sent["body"]
+    assert body["line_items"] == [
+        {"id": "line_1", "item": {"id": "item_001"}, "quantity": 3},
+        {"item": {"id": "item_003"}, "quantity": 1},
+    ]
+    shipping, pickup = body["fulfillment"]["methods"]
+    assert shipping["line_item_ids"] == ["line_1"]
+    assert shipping["groups"][0]["line_item_ids"] == ["line_1"]
+    assert shipping["destinations"] == [{"id": "dest_1", "address_country": "US"}]
+    assert pickup["line_item_ids"] == []
+    available = body["fulfillment"]["available_methods"]
+    assert available[0]["line_item_ids"] == ["line_1"]
+    assert available[1]["line_item_ids"] == []
+    # The retrieved session object itself is not mutated.
+    assert current["fulfillment"]["methods"][0]["line_item_ids"] == [
+        "line_1",
+        "line_2",
+    ]
+
+
+def test_checkout_update_quantity_only_keeps_line_ids_against_mock(business_url):
+    # Codex reproduction: a quantity-only update through the tool used
+    # to mint a new line ID on the mock while fulfillment still
+    # referenced the old one. The line ID — and the fulfillment
+    # reference to it — must now survive unchanged.
+    created = _run_ok(
+        ucp_checkout_tool,
+        {
+            "mode": "create",
+            "business_url": business_url,
+            "line_items": [{"item_id": "item_001", "quantity": 1}],
+            "shipping_address": {
+                "street_address": "1 Main St",
+                "address_country": "US",
+            },
+        },
+    )
+    checkout_id = created["checkout_id"]
+    before = created["result"]
+    line_ids_before = [li["id"] for li in before["line_items"]]
+    assert before["fulfillment"]["methods"][0]["line_item_ids"] == line_ids_before
+
+    _run_ok(
+        ucp_checkout_tool,
+        {
+            "mode": "update",
+            "business_url": business_url,
+            "checkout_id": checkout_id,
+            "line_items": [{"item_id": "item_001", "quantity": 2}],
+        },
+    )
+    checkout = _run_ok(
+        ucp_checkout_tool,
+        {"mode": "get", "business_url": business_url, "checkout_id": checkout_id},
+    )["result"]
+    assert [li["id"] for li in checkout["line_items"]] == line_ids_before
+    assert checkout["line_items"][0]["quantity"] == 2
+    methods = checkout["fulfillment"]["methods"]
+    assert methods[0]["line_item_ids"] == line_ids_before
+    assert methods[0]["destinations"][0]["street_address"] == "1 Main St"
+
+    # Replacing the product must not leave the old line ID dangling
+    # in fulfillment either.
+    _run_ok(
+        ucp_checkout_tool,
+        {
+            "mode": "update",
+            "business_url": business_url,
+            "checkout_id": checkout_id,
+            "line_items": [{"item_id": "item_003", "quantity": 1}],
+        },
+    )
+    checkout = _run_ok(
+        ucp_checkout_tool,
+        {"mode": "get", "business_url": business_url, "checkout_id": checkout_id},
+    )["result"]
+    new_line_ids = [li["id"] for li in checkout["line_items"]]
+    assert new_line_ids != line_ids_before
+    methods = checkout["fulfillment"]["methods"]
+    assert all(line_id in new_line_ids for line_id in methods[0]["line_item_ids"])
 
 
 def test_checkout_update_preserves_payment_instruments(monkeypatch):

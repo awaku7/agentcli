@@ -208,6 +208,102 @@ def _fulfillment_with_shipping_address(
     return result
 
 
+def _line_product_id(entry: Any) -> Any:
+    """Product identifier (``item.id`` / ``item_id``) of a line entry."""
+    if not isinstance(entry, dict):
+        return None
+    item = entry.get("item")
+    if isinstance(item, dict) and item.get("id"):
+        return item.get("id")
+    return entry.get("item_id")
+
+
+def _preserve_line_ids(current_line_items: Any, new_line_items: Any) -> Any:
+    """Carry the existing line ``id`` over to retained update lines.
+
+    An update's line items arrive without the business-assigned line
+    ``id`` (the tool input has only ``item_id`` / quantity), but the
+    Line Item Update shape accepts that ``id``, and the business keeps
+    a line whose ``id`` is resent instead of minting a new one.
+    Retained items — matched by product, in order, so duplicate lines
+    for one product each keep their own ``id`` — therefore keep their
+    identity across the update, and fulfillment references to them
+    stay valid. Lines with no match are genuinely new: they carry no
+    ``id`` and the business assigns one on the PUT.
+    """
+    if not isinstance(new_line_items, list):
+        return new_line_items
+    pool = [
+        entry
+        for entry in current_line_items or []
+        if isinstance(entry, dict) and entry.get("id")
+    ]
+    used: set[int] = set()
+    preserved: list[Any] = []
+    for entry in new_line_items:
+        if not isinstance(entry, dict):
+            preserved.append(entry)
+            continue
+        entry = copy.deepcopy(entry)
+        if entry.get("id"):
+            for index, old in enumerate(pool):
+                if index not in used and old.get("id") == entry.get("id"):
+                    used.add(index)
+                    break
+            preserved.append(entry)
+            continue
+        product_id = _line_product_id(entry)
+        if product_id is not None:
+            for index, old in enumerate(pool):
+                if index not in used and _line_product_id(old) == product_id:
+                    used.add(index)
+                    entry["id"] = old["id"]
+                    break
+        preserved.append(entry)
+    return preserved
+
+
+def _reconcile_fulfillment_line_ids(
+    fulfillment: Any, surviving_line_ids: list[str]
+) -> Any:
+    """Drop fulfillment references to lines an update removed.
+
+    ``line_item_ids`` live in three places in the 2026-04-08
+    fulfillment structure — ``methods[]``, each method's
+    ``groups[]``, and ``available_methods[]`` — and every one of them
+    must reference a line of the updated checkout. References to
+    removed lines are pruned in all three; retained lines keep their
+    assignments, and methods/groups themselves are left in place
+    (a method with no lines left is valid, e.g. an empty pickup
+    method). New lines are not guessed into a method: which method
+    fulfills a new line is a buyer/business decision, and their IDs
+    are only assigned by the business on the PUT anyway.
+    """
+    if not isinstance(fulfillment, dict):
+        return fulfillment
+    surviving = set(surviving_line_ids)
+    result = copy.deepcopy(fulfillment)
+
+    def prune(holder: Any) -> None:
+        if isinstance(holder, dict) and isinstance(holder.get("line_item_ids"), list):
+            holder["line_item_ids"] = [
+                line_id
+                for line_id in holder["line_item_ids"]
+                if str(line_id) in surviving
+            ]
+
+    for key in ("methods", "available_methods"):
+        entries = result.get(key)
+        if not isinstance(entries, list):
+            continue
+        for entry in entries:
+            prune(entry)
+            if isinstance(entry, dict) and isinstance(entry.get("groups"), list):
+                for group in entry["groups"]:
+                    prune(group)
+    return result
+
+
 def _merged_update_body(
     current: Any,
     *,
@@ -249,7 +345,15 @@ def _merged_update_body(
     elif "payment" in body:
         body.pop("payment", None)
     if line_items is not None:
-        body["line_items"] = convert_line_items(line_items)
+        # Retained lines keep their business-assigned line IDs, so the
+        # business does not mint new IDs for them and fulfillment
+        # references to them stay valid (see _preserve_line_ids).
+        current_line_items = (
+            current.get("line_items") if isinstance(current, dict) else None
+        )
+        body["line_items"] = _preserve_line_ids(
+            current_line_items, convert_line_items(line_items)
+        )
     if currency:
         body["currency"] = currency
     if shipping_address:
@@ -265,6 +369,15 @@ def _merged_update_body(
         body["buyer"] = buyer
     if extensions:
         body["extensions"] = extensions
+    if line_items is not None and "fulfillment" in body:
+        # The retrieved fulfillment may still reference lines this
+        # update removed (their IDs are not among the surviving —
+        # preserved or explicitly supplied — line IDs). Prune those
+        # dangling references in methods, groups and
+        # available_methods alike.
+        body["fulfillment"] = _reconcile_fulfillment_line_ids(
+            body["fulfillment"], _line_item_ids(body.get("line_items"))
+        )
     return body
 
 
