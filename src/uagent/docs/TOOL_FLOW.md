@@ -197,6 +197,10 @@ Variants are still gated by llmcapa. The gate reads its evidence from
 the profile's top level or, when the profile records it per surface,
 from the Messages entries of `extra.execution_by_surface` and
 `extra.variants_by_surface`; the per-surface record wins when present.
+The gate serves Bedrock's Claude models only: the Amazon tool_search
+profile is provider-level, so an OpenAI-family model carries the same
+profile, and a model record whose `supports_responses_api` is true
+yields no variant on this route.
 
 ### J. Responses API + Bedrock client-executed Tool Search
 
@@ -208,7 +212,11 @@ must be Bedrock's official OpenAI-compatible Responses endpoint —
 endpoint hides that host, so `UAGENT_BEDROCK_OFFICIAL_ENDPOINT=1` is the
 explicit opt-in for that case. Second, llmcapa must record client
 execution on the Responses surface for the model (the Amazon profile
-keeps per-surface execution in `extra.execution_by_surface`). When both
+keeps per-surface execution in `extra.execution_by_surface`), and the
+model's own record must mark it as a Responses-API model
+(`supports_responses_api`): the Amazon tool_search profile is
+provider-level, so without that family check a Claude model would pass
+on the same profile even though these endpoints do not serve it. When both
 hold, UAG sends `{"type":"tool_search","execution":"client"}` and marks
 non-eager function tools with `defer_loading: true`, using the standard
 structured Responses builder instead of the flattened-transcript gateway
@@ -258,7 +266,7 @@ selected-schemas path.
 | DeepSeek Responses (G) | `native` | `True` | Requires llmcapa client execution on Responses; `UAGENT_DEEPSEEK_TOOL_SEARCH` controls it |
 | DeepSeek Messages | `native` | `True` | Opt-in via `UAGENT_DEEPSEEK_API=messages`; local search emits `tool_reference` blocks |
 | Bedrock Messages | `native` | `True` | Opt-in via `UAGENT_BEDROCK_API=messages`; BM25/regex server search via InvokeModel |
-| Bedrock Responses (J) | `native` | `True` | Requires the official Bedrock endpoint and llmcapa client execution on Responses; `UAGENT_BEDROCK_TOOL_SEARCH` controls it |
+| Bedrock Responses (J) | `native` | `True` | Requires the official Bedrock endpoint and llmcapa client execution on Responses for a Responses-API model; `UAGENT_BEDROCK_TOOL_SEARCH` controls it |
 
 ## Auto-unload skip conditions
 

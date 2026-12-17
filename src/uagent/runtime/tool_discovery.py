@@ -236,6 +236,25 @@ def anthropic_messages_tool_search_variant(
         if not details:
             return None
 
+        if provider_name == "bedrock" and (
+            getattr(capability, "supports_responses_api", None) is True
+        ):
+            # Model-family check, Bedrock only. The Amazon tool_search
+            # profile is provider-level, so it cannot keep the families
+            # apart: OpenAI models on Bedrock are served through the
+            # Responses endpoint, never InvokeModel Messages. The model's
+            # own supports_responses_api flag separates them (True for
+            # the OpenAI family, False for Claude models). Only a
+            # positive True closes this gate; an absent flag preserves
+            # the previous behavior, because the positive Messages
+            # evidence below is still required — and every
+            # tool-search-capable Bedrock record in llmcapa 0.6.22
+            # carries the flag explicitly, so the absent case does not
+            # arise there. Other providers are untouched: on OpenRouter
+            # the same flag is True for Claude models that its Messages
+            # alias legitimately serves.
+            return None
+
         # A profile spanning several surfaces may keep only the
         # cross-surface intersection at the top level and record the
         # per-surface detail under extra (llmcapa's Amazon profile:
@@ -518,10 +537,13 @@ def bedrock_responses_tool_search_enabled(
     The default Bedrock route accepts any gateway base URL, so besides
     positive llmcapa evidence for the Responses surface with client
     execution, the configured endpoint must be identified as the official
-    one (see bedrock_official_responses_endpoint). Claude models, unknown
-    endpoints, and missing records fail closed. The opt-in Messages route
-    is untouched: it resolves its search through
-    anthropic_messages_tool_search_variant instead.
+    one (see bedrock_official_responses_endpoint). The model's record
+    must also mark it as a Responses-API model: the Amazon tool_search
+    profile is provider-level, and without that family check the gate
+    would open for Claude models too, which these endpoints do not
+    serve. Claude models, unknown endpoints, and missing records fail
+    closed. The opt-in Messages route is untouched: it resolves its
+    search through anthropic_messages_tool_search_variant instead.
     """
     if (provider or "").strip().lower() != "bedrock":
         return False
@@ -558,6 +580,16 @@ def bedrock_responses_tool_search_enabled(
         ):
             return False
         capability = get_capability(model_name, "bedrock")
+        if getattr(capability, "supports_responses_api", None) is not True:
+            # Model-family check: the Amazon tool_search profile is
+            # provider-level, so without this the gate would also open
+            # for Claude models, which Bedrock's OpenAI-compatible
+            # Responses endpoints do not serve. The model's own
+            # supports_responses_api flag separates the families (True
+            # for the OpenAI family, False for Claude models). This gate
+            # requires positive evidence throughout, so an absent flag
+            # fails closed like every other missing record here.
+            return False
         detail = getattr(capability, "tool_search", None)
         if detail is None:
             return False

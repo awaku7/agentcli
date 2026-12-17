@@ -42,14 +42,16 @@ def _spec(name: str) -> dict:
     }
 
 
-def _patch_llmcapa(monkeypatch, *, supported, detail) -> None:
+def _patch_llmcapa(monkeypatch, *, supported, detail, responses_api=True) -> None:
     monkeypatch.setattr(
         "uagent.llmcapa_util.supports_feature",
         lambda feature, model, provider, default=None: supported,
     )
     monkeypatch.setattr(
         "uagent.llmcapa_util.get_capability",
-        lambda model, provider: SimpleNamespace(tool_search=detail),
+        lambda model, provider: SimpleNamespace(
+            tool_search=detail, supports_responses_api=responses_api
+        ),
     )
 
 
@@ -75,8 +77,12 @@ _MESSAGES_ONLY_PROFILE = SimpleNamespace(
 )
 
 
-def _gate(monkeypatch, *, supported=True, detail=_RESPONSES_PROFILE):
-    _patch_llmcapa(monkeypatch, supported=supported, detail=detail)
+def _gate(
+    monkeypatch, *, supported=True, detail=_RESPONSES_PROFILE, responses_api=True
+):
+    _patch_llmcapa(
+        monkeypatch, supported=supported, detail=detail, responses_api=responses_api
+    )
     from uagent.runtime.tool_discovery import bedrock_responses_tool_search_enabled
 
     return bedrock_responses_tool_search_enabled
@@ -158,6 +164,38 @@ def test_gate_rejects_messages_only_profile(monkeypatch) -> None:
     monkeypatch.setenv("UAGENT_BEDROCK_BASE_URL", _RUNTIME_URL)
     gate = _gate(monkeypatch, detail=_MESSAGES_ONLY_PROFILE)
     assert gate("bedrock", "claude-opus-4-5") is False
+
+
+def test_gate_rejects_claude_family_record(monkeypatch) -> None:
+    # The Amazon tool_search profile is provider-level, so a Claude
+    # model's record carries the same Responses profile as an OpenAI
+    # model. The model's own supports_responses_api flag (False for the
+    # Claude family) keeps the gate closed for it.
+    _clear_bedrock_env(monkeypatch)
+    monkeypatch.setenv("UAGENT_BEDROCK_BASE_URL", _RUNTIME_URL)
+    gate = _gate(monkeypatch, responses_api=False)
+    assert gate("bedrock", "anthropic.claude-sonnet-5-5") is False
+
+
+def test_gate_fails_closed_without_responses_api_flag(monkeypatch) -> None:
+    # A capability record that does not carry the flag at all provides
+    # no family evidence: this gate requires it positive, like every
+    # other record it reads.
+    _clear_bedrock_env(monkeypatch)
+    monkeypatch.setenv("UAGENT_BEDROCK_BASE_URL", _RUNTIME_URL)
+    monkeypatch.setattr(
+        "uagent.llmcapa_util.supports_feature",
+        lambda feature, model, provider, default=None: True,
+    )
+    monkeypatch.setattr(
+        "uagent.llmcapa_util.get_capability",
+        lambda model, provider: SimpleNamespace(tool_search=_RESPONSES_PROFILE),
+    )
+    from uagent.runtime.tool_discovery import bedrock_responses_tool_search_enabled
+
+    assert (
+        bedrock_responses_tool_search_enabled("bedrock", "openai.gpt-5.6-sol") is False
+    )
 
 
 def test_gate_rejects_server_only_responses_execution(monkeypatch) -> None:
@@ -375,6 +413,38 @@ def test_discovery_bedrock_real_llmcapa_record_opens_responses_gate(
     decision = resolve_tool_discovery(
         provider="bedrock",
         depname="openai.gpt-5.6-sol",
+        use_responses_api=True,
+        configured_mode="native",
+    )
+    assert decision.mode is ToolDiscoveryMode.SELECTED_SCHEMAS
+
+
+def test_discovery_bedrock_real_llmcapa_claude_model_stays_closed_on_responses(
+    monkeypatch,
+) -> None:
+    # With a full model ID, the real llmcapa 0.6.22 catalog gives the
+    # Claude record the same provider-level tool_search profile as the
+    # OpenAI models (the depname record used elsewhere resolves to a
+    # Messages-only profile, which masked this). The model's own
+    # supports_responses_api flag (False for Claude models) keeps the
+    # Responses route closed for them even on an official endpoint.
+    _clear_bedrock_env(monkeypatch)
+    monkeypatch.setenv("UAGENT_BEDROCK_BASE_URL", _RUNTIME_URL)
+    from uagent.runtime.tool_discovery import (
+        ToolDiscoveryMode,
+        bedrock_responses_tool_search_enabled,
+        resolve_tool_discovery,
+    )
+
+    assert (
+        bedrock_responses_tool_search_enabled(
+            "bedrock", "anthropic.claude-sonnet-5-5", base_url=_RUNTIME_URL
+        )
+        is False
+    )
+    decision = resolve_tool_discovery(
+        provider="bedrock",
+        depname="anthropic.claude-sonnet-5-5",
         use_responses_api=True,
         configured_mode="native",
     )
