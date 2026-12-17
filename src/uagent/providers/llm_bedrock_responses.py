@@ -130,3 +130,27 @@ def build_bedrock_responses_request(
             req["tool_choice"] = "auto"
 
     return req
+
+
+def apply_bedrock_responses_compat(
+    kwargs: dict[str, Any],
+    *,
+    provider: str | None = None,
+    depname: str | None = None,
+) -> None:
+    """Apply final Bedrock Responses payload adjustments.
+
+    Client-executed tool search binds its continuation state to the
+    replayed history items, so a stored previous_response_id must not
+    accompany a request that declares it.
+    """
+    if (provider or "").strip().lower() != "bedrock":
+        return
+    tools = kwargs.get("tools")
+    if isinstance(tools, list) and any(
+        isinstance(tool, dict)
+        and tool.get("type") == "tool_search"
+        and tool.get("execution") == "client"
+        for tool in tools
+    ):
+        kwargs.pop("previous_response_id", None)

@@ -379,7 +379,10 @@ def _try_registry_simple_chat_round(
             ),
             progress_observer=foundry_progress_observer,
         )
-        if provider.strip().lower() in {"openrouter", "deepseek"} and use_responses_api:
+        if (
+            provider.strip().lower() in {"openrouter", "deepseek", "bedrock"}
+            and use_responses_api
+        ):
             # Do not let a previous turn's output state satisfy native replay
             # validation if this request returns no raw items.
             core._last_responses_output_items = None

@@ -376,10 +376,25 @@ def _responses_tool_search_history_locked(
 ) -> bool:
     """Whether local context projection could invalidate deferred-search state."""
     provider_name = str(provider or "").strip().lower()
-    if not use_responses_api or provider_name not in {"openrouter", "deepseek"}:
+    if not use_responses_api or provider_name not in {
+        "openrouter",
+        "deepseek",
+        "bedrock",
+    }:
         return False
     if getattr(core, "_responses_tool_search_history_provider", None) == provider_name:
         return True
+
+    if provider_name == "bedrock":
+        try:
+            from .runtime.tool_discovery import (
+                bedrock_responses_tool_search_enabled,
+            )
+
+            if not bedrock_responses_tool_search_enabled(provider_name, model_name):
+                return False
+        except Exception:
+            return False
 
     if provider_name == "openrouter":
         try:
@@ -610,9 +625,10 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
     )
 
     # OpenRouter's native deferred-tool state is signed against the full
-    # Responses history; DeepSeek requires its tool_search_call/output loading
-    # records to be replayed as well. Once such a turn exists, local context
-    # projections must not remove or rewrite earlier messages.
+    # Responses history; DeepSeek and Bedrock require their
+    # tool_search_call/output loading records to be replayed as well. Once
+    # such a turn exists, local context projections must not remove or
+    # rewrite earlier messages.
     responses_search_history_locked = _responses_tool_search_history_locked(
         provider=ctx.provider,
         model_name=ctx.depname,
@@ -764,13 +780,25 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
     call_messages = _apply_semantic_message_transforms(
         call_messages, tr_cfg, core=ctx.core
     )
+    _preserve_output_items = bool(
+        ctx.use_responses_api and ctx.provider in {"openrouter", "deepseek"}
+    )
+    if ctx.use_responses_api and ctx.provider == "bedrock":
+        try:
+            from .runtime.tool_discovery import (
+                bedrock_responses_tool_search_enabled,
+            )
+
+            _preserve_output_items = bedrock_responses_tool_search_enabled(
+                ctx.provider, ctx.depname
+            )
+        except Exception:
+            _preserve_output_items = False
     call_messages = project_messages_for_provider(
         call_messages,
         provider=ctx.provider,
         model=ctx.depname,
-        preserve_responses_output_items=(
-            ctx.use_responses_api and ctx.provider in {"openrouter", "deepseek"}
-        ),
+        preserve_responses_output_items=_preserve_output_items,
         use_responses_api=bool(ctx.use_responses_api),
     )
 

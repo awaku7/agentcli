@@ -252,6 +252,7 @@ class OpenAICompatibleRuntime:
         )
         openrouter_tool_search_variant = None
         deepseek_tool_search_enabled = False
+        bedrock_tool_search_enabled = False
         if self._provider == "openrouter" and self._transport == "responses":
             from ..runtime.tool_discovery import (
                 openrouter_responses_tool_search_variant,
@@ -268,6 +269,14 @@ class OpenAICompatibleRuntime:
             deepseek_tool_search_enabled = deepseek_responses_tool_search_enabled(
                 self._provider, self._model
             )
+        elif self._provider == "bedrock" and self._transport == "responses":
+            from ..runtime.tool_discovery import (
+                bedrock_responses_tool_search_enabled,
+            )
+
+            bedrock_tool_search_enabled = bedrock_responses_tool_search_enabled(
+                self._provider, self._model
+            )
         transformed = MessageTransformPipeline().apply(
             source_messages,
             translator=session.get("translator"),
@@ -279,6 +288,7 @@ class OpenAICompatibleRuntime:
             preserve_responses_output_items=(
                 openrouter_tool_search_variant is not None
                 or deepseek_tool_search_enabled
+                or bedrock_tool_search_enabled
             ),
             use_responses_api=self._transport == "responses",
         )
@@ -321,7 +331,7 @@ class OpenAICompatibleRuntime:
                         options["text"] = filtered_text
                     else:
                         options.pop("text", None)
-            if self._provider == "bedrock":
+            if self._provider == "bedrock" and not bedrock_tool_search_enabled:
                 from .llm_bedrock_responses import build_bedrock_responses_request
 
                 bedrock_request = build_bedrock_responses_request(
@@ -347,6 +357,11 @@ class OpenAICompatibleRuntime:
                     model_name=self._model,
                     openrouter_tool_search_variant=openrouter_tool_search_variant,
                     deepseek_tool_search_enabled=deepseek_tool_search_enabled,
+                    bedrock_tool_search_enabled=(
+                        bedrock_tool_search_enabled
+                        if self._provider == "bedrock"
+                        else None
+                    ),
                 )
                 tool_specs = tuple(response_tools or ())
                 if instructions:
@@ -382,6 +397,7 @@ class OpenAICompatibleRuntime:
                 "transforms": transformed.applied,
                 "openrouter_tool_search_variant": openrouter_tool_search_variant,
                 "deepseek_tool_search_enabled": deepseek_tool_search_enabled,
+                "bedrock_tool_search_enabled": bedrock_tool_search_enabled,
             },
         )
 
@@ -428,6 +444,14 @@ class OpenAICompatibleRuntime:
             from .llm_deepseek_responses import apply_deepseek_responses_compat
 
             apply_deepseek_responses_compat(
+                payload,
+                provider=projection.provider,
+                depname=projection.model,
+            )
+        elif projection.provider == "bedrock" and projection.transport == "responses":
+            from .llm_bedrock_responses import apply_bedrock_responses_compat
+
+            apply_bedrock_responses_compat(
                 payload,
                 provider=projection.provider,
                 depname=projection.model,
@@ -557,8 +581,20 @@ class OpenAICompatibleRuntime:
                         for tool in request_tools
                     )
                 )
+                native_bedrock_search = bool(
+                    self._provider == "bedrock"
+                    and self._transport == "responses"
+                    and any(
+                        isinstance(tool, Mapping)
+                        and tool.get("type") == "tool_search"
+                        and tool.get("execution") == "client"
+                        for tool in request_tools
+                    )
+                )
                 preserve_output_items = (
-                    native_openrouter_search or native_deepseek_search
+                    native_openrouter_search
+                    or native_deepseek_search
+                    or native_bedrock_search
                 )
                 if self._streaming:
                     yield from self._responses_events(
@@ -707,7 +743,10 @@ class OpenAICompatibleRuntime:
                 if summary_text:
                     yield self._event("ReasoningDelta", {"text": summary_text})
                 continue
-            if item_type == "tool_search_call" and self._provider == "deepseek":
+            if item_type == "tool_search_call" and self._provider in {
+                "deepseek",
+                "bedrock",
+            }:
                 if _mapping_value(item, "execution") != "client":
                     continue
                 call_id = str(_mapping_value(item, "call_id") or "")
@@ -883,10 +922,16 @@ class OpenAICompatibleRuntime:
             item: Any, *, final: bool
         ) -> tuple[str, list[str]] | None:
             item_type = str(getattr(item, "type", "") or "")
-            deepseek_search_call = (
-                item_type == "tool_search_call" and self._provider == "deepseek"
-            )
-            if item_type != "function_call" and not deepseek_search_call:
+            # Client-executed tool_search_call items are fulfilled locally
+            # for DeepSeek and Bedrock alike (see responses_common's
+            # _CLIENT_TOOL_SEARCH_PROVIDERS and the non-streaming parser
+            # above); ignoring Bedrock here would drop its search calls
+            # from streaming output-item and response.completed events.
+            client_search_call = item_type == "tool_search_call" and self._provider in {
+                "deepseek",
+                "bedrock",
+            }
+            if item_type != "function_call" and not client_search_call:
                 return None
             item_id = str(getattr(item, "id", "") or "")
             call_id = str(getattr(item, "call_id", "") or item_id)
@@ -895,8 +940,7 @@ class OpenAICompatibleRuntime:
             call = bind_item(item_id, call_id) if item_id else ensure_call(call_id)
             name = (
                 "tool_catalog"
-                if deepseek_search_call
-                and _mapping_value(item, "execution") == "client"
+                if client_search_call and _mapping_value(item, "execution") == "client"
                 else str(getattr(item, "name", "") or "")
             )
             if name:

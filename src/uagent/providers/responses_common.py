@@ -22,6 +22,16 @@ from ..util_tools import image_file_to_data_url
 # ---------------------------------------------------------------------------
 
 
+# Providers whose client-executed Responses tool_search_call items UAG
+# fulfills locally through tool_catalog (DeepSeek, and Bedrock's official
+# endpoints for OpenAI models).
+_CLIENT_TOOL_SEARCH_PROVIDERS = frozenset({"deepseek", "bedrock"})
+
+
+def _is_client_tool_search_provider(provider: Any) -> bool:
+    return (provider or "").strip().lower() in _CLIENT_TOOL_SEARCH_PROVIDERS
+
+
 def _call_abandoned() -> bool:
     """Whether this stream belongs to an LLM call abandoned by a Stop."""
     try:
@@ -1085,7 +1095,7 @@ def parse_responses_response(
                 )
             elif (
                 item_type == "tool_search_call"
-                and (provider or "").strip().lower() == "deepseek"
+                and _is_client_tool_search_provider(provider)
                 and (item_dict or {}).get("execution") == "client"
             ):
                 args_val = (item_dict or {}).get("arguments")
@@ -1369,7 +1379,7 @@ def parse_responses_stream(
                     for output_item in getattr(completed_response, "output", []) or []:
                         _remember_output_item(output_item)
                         if (
-                            provider.strip().lower() == "deepseek"
+                            _is_client_tool_search_provider(provider)
                             and get_any(output_item, "type") == "tool_search_call"
                             and get_any(output_item, "execution") == "client"
                         ):
@@ -1476,13 +1486,13 @@ def parse_responses_stream(
                     if info:
                         emit_web_search_event(core, "update", **info)
                 item_type = getattr(item, "type", None) if item is not None else None
-                deepseek_search_call = (
+                client_search_call = (
                     item_type == "tool_search_call"
-                    and provider.strip().lower() == "deepseek"
+                    and _is_client_tool_search_provider(provider)
                     and get_any(item, "execution") == "client"
                 )
                 if item is not None and (
-                    item_type == "function_call" or deepseek_search_call
+                    item_type == "function_call" or client_search_call
                 ):
                     cid = getattr(item, "call_id", None) or getattr(item, "id", None)
                     if cid:
@@ -1490,7 +1500,7 @@ def parse_responses_stream(
                     iid = getattr(item, "id", None)
                     if iid:
                         iid_candidate = iid
-                    if deepseek_search_call:
+                    if client_search_call:
                         fn_name = "tool_catalog"
                     else:
                         fn_name = fn_name or getattr(item, "name", None)
@@ -1578,17 +1588,17 @@ def parse_responses_stream(
                             meta_call.meta_safety_replay_receipt
                         )
                 item_type = getattr(item, "type", None) if item is not None else None
-                deepseek_search_call = (
+                client_search_call = (
                     item_type == "tool_search_call"
-                    and provider.strip().lower() == "deepseek"
+                    and _is_client_tool_search_provider(provider)
                     and get_any(item, "execution") == "client"
                 )
-                if item and (item_type == "function_call" or deepseek_search_call):
+                if item and (item_type == "function_call" or client_search_call):
                     cid = getattr(item, "call_id", None) or getattr(item, "id", None)
                     if cid:
                         cid_candidate = cid
                     final_args = getattr(item, "arguments", None)
-                    if deepseek_search_call:
+                    if client_search_call:
                         fn_name = "tool_catalog"
                     elif getattr(item, "name", None):
                         fn_name = getattr(item, "name")

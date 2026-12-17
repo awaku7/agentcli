@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import configparser
 import os
+import re
+from urllib.parse import urlparse
 
 from ..env_utils import env_get
 
@@ -81,4 +83,37 @@ def _region_from_ini(path: str, sections: tuple[str, ...]) -> str:
     return ""
 
 
-__all__ = ["bedrock_region"]
+_OFFICIAL_RESPONSES_HOST_RE = re.compile(
+    r"^(?:bedrock-runtime(?:-fips)?\.[a-z0-9-]+\.amazonaws\.com"
+    r"|bedrock-mantle\.[a-z0-9-]+\.api\.aws)$"
+)
+
+
+def bedrock_official_responses_endpoint(base_url: str | None = None) -> bool:
+    """Return True when the gateway base URL is Bedrock's official endpoint.
+
+    The default Bedrock route accepts any OpenAI-compatible base URL, so
+    the route alone does not prove the peer implements Bedrock's
+    Responses tool search. The configured host is the identity signal:
+    AWS owns ``bedrock-runtime.<region>.amazonaws.com`` (and its FIPS
+    variant) and ``bedrock-mantle.<region>.api.aws``, and reaching those
+    hosts means talking to the official endpoint directly. A proxy in
+    front of the official endpoint hides that host, so
+    ``UAGENT_BEDROCK_OFFICIAL_ENDPOINT=1`` is the explicit opt-in for
+    that case. Anything else stays unidentified and callers fail closed.
+    """
+    if (env_get("UAGENT_BEDROCK_OFFICIAL_ENDPOINT") or "").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }:
+        return True
+    resolved = base_url
+    if resolved is None:
+        resolved = env_get("UAGENT_BEDROCK_BASE_URL")
+    host = urlparse((resolved or "").strip()).hostname or ""
+    return bool(_OFFICIAL_RESPONSES_HOST_RE.match(host.strip().lower()))
+
+
+__all__ = ["bedrock_official_responses_endpoint", "bedrock_region"]

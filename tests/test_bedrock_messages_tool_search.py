@@ -95,6 +95,24 @@ _AMAZON_PROFILE = SimpleNamespace(
 )
 
 
+# The Amazon profile after llmcapa PR #91: the top level keeps only the
+# cross-surface intersection (client execution, no variants) and the
+# per-surface detail lives in extra. Modeled on the resolved record for
+# anthropic.claude-opus-4-6-v1 in llmcapa main.
+_AMAZON_PROFILE_PER_SURFACE = SimpleNamespace(
+    execution=("client",),
+    api_surfaces=("messages", "responses"),
+    variants=None,
+    extra={
+        "execution_by_surface": {
+            "messages": ["server", "client"],
+            "responses": ["client"],
+        },
+        "variants_by_surface": {"messages": ["regex", "bm25"]},
+    },
+)
+
+
 # ── Route switch ──────────────────────────────────────────────────────
 
 
@@ -294,6 +312,142 @@ def test_bedrock_messages_variant_requires_server_on_messages(monkeypatch) -> No
         supported=True,
         detail=SimpleNamespace(
             execution=("server",), api_surfaces=("responses",), variants=("bm25",)
+        ),
+    )
+    assert (
+        anthropic_messages_tool_search_variant("bedrock", "anthropic.claude-x") is None
+    )
+
+
+def test_bedrock_messages_variant_accepts_per_surface_profile(monkeypatch) -> None:
+    # The post-PR-#91 Amazon profile: server execution and the variants
+    # are recorded per surface in extra, not at the top level. The gate
+    # must find the Messages evidence there.
+    from uagent.runtime.tool_discovery import anthropic_messages_tool_search_variant
+
+    _clear_bedrock_env(monkeypatch)
+    _patch_llmcapa(monkeypatch, supported=True, detail=_AMAZON_PROFILE_PER_SURFACE)
+
+    assert (
+        anthropic_messages_tool_search_variant("bedrock", "anthropic.claude-x")
+        == "bm25"
+    )
+    assert (
+        anthropic_messages_tool_search_variant(
+            "bedrock", "anthropic.claude-x", configured_mode="regex"
+        )
+        == "regex"
+    )
+    assert (
+        anthropic_messages_tool_search_variant(
+            "bedrock", "anthropic.claude-x", configured_mode="off"
+        )
+        is None
+    )
+
+    # The same evidence in dict form resolves identically.
+    _patch_llmcapa(
+        monkeypatch,
+        supported=True,
+        detail={
+            "execution": ["client"],
+            "api_surfaces": ["messages", "responses"],
+            "variants": None,
+            "extra": {
+                "execution_by_surface": {
+                    "messages": ["server", "client"],
+                    "responses": ["client"],
+                },
+                "variants_by_surface": {"messages": ["regex", "bm25"]},
+            },
+        },
+    )
+    assert (
+        anthropic_messages_tool_search_variant("bedrock", "anthropic.claude-x")
+        == "bm25"
+    )
+
+
+def test_bedrock_messages_variant_per_surface_record_wins(monkeypatch) -> None:
+    # A per-surface Messages record is authoritative: when it lacks
+    # server execution, the gate stays closed even if the top level
+    # still lists server.
+    from uagent.runtime.tool_discovery import anthropic_messages_tool_search_variant
+
+    _clear_bedrock_env(monkeypatch)
+    _patch_llmcapa(
+        monkeypatch,
+        supported=True,
+        detail=SimpleNamespace(
+            execution=("server", "client"),
+            api_surfaces=("messages", "responses"),
+            variants=("regex", "bm25"),
+            extra={
+                "execution_by_surface": {
+                    "messages": ["client"],
+                    "responses": ["client"],
+                },
+                "variants_by_surface": {"messages": ["regex", "bm25"]},
+            },
+        ),
+    )
+    assert (
+        anthropic_messages_tool_search_variant("bedrock", "anthropic.claude-x") is None
+    )
+
+    # Same for variants: an empty per-surface Messages variant list
+    # closes the gate even when the top level still lists variants.
+    _patch_llmcapa(
+        monkeypatch,
+        supported=True,
+        detail=SimpleNamespace(
+            execution=("server", "client"),
+            api_surfaces=("messages",),
+            variants=("regex", "bm25"),
+            extra={
+                "execution_by_surface": {"messages": ["server", "client"]},
+                "variants_by_surface": {"messages": []},
+            },
+        ),
+    )
+    assert (
+        anthropic_messages_tool_search_variant("bedrock", "anthropic.claude-x") is None
+    )
+
+
+def test_bedrock_messages_variant_per_surface_fallback_and_absence(
+    monkeypatch,
+) -> None:
+    from uagent.runtime.tool_discovery import anthropic_messages_tool_search_variant
+
+    _clear_bedrock_env(monkeypatch)
+    # A by-surface map with no Messages entry leaves the top-level
+    # record in charge.
+    _patch_llmcapa(
+        monkeypatch,
+        supported=True,
+        detail=SimpleNamespace(
+            execution=("server", "client"),
+            api_surfaces=("messages", "responses"),
+            variants=("regex", "bm25"),
+            extra={"execution_by_surface": {"responses": ["client"]}},
+        ),
+    )
+    assert (
+        anthropic_messages_tool_search_variant("bedrock", "anthropic.claude-x")
+        == "bm25"
+    )
+
+    # No per-surface detail and a client-only top level (the new
+    # profile shape with its extra missing) provides no Messages
+    # evidence: the gate stays closed.
+    _patch_llmcapa(
+        monkeypatch,
+        supported=True,
+        detail=SimpleNamespace(
+            execution=("client",),
+            api_surfaces=("messages", "responses"),
+            variants=None,
         ),
     )
     assert (

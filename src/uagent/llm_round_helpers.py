@@ -705,7 +705,16 @@ def _call_openai_azure_round(
                             for spec in responses_tool_specs or []
                             if not is_computer_use_tool_spec(spec)
                         ]
-                if provider == "bedrock":
+                _bedrock_client_search = False
+                if provider == "bedrock" and send_tools_this_round:
+                    from .runtime.tool_discovery import (
+                        bedrock_responses_tool_search_enabled,
+                    )
+
+                    _bedrock_client_search = bedrock_responses_tool_search_enabled(
+                        provider, depname
+                    )
+                if provider == "bedrock" and not _bedrock_client_search:
                     _bedrock_req = build_bedrock_responses_request(
                         call_messages,
                         send_tools_this_round=send_tools_this_round,
