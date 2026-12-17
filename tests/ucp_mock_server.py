@@ -418,7 +418,10 @@ async def create_checkout(
         "currency": body.get("currency", "USD"),
         "totals": _totals(total),
         "messages": [],
-        "payment": {"handlers": [{"id": "gpay", "name": "Google Pay", "type": "card"}]},
+        # Payment carries the platform-populated instruments (the spec's
+        # Payment object has no "handlers"; handlers live in the profile's
+        # ucp.payment_handlers).
+        "payment": body.get("payment") or {"instruments": []},
         "buyer": body.get("buyer"),
     }
     # Handle fulfillment (shipping)
@@ -469,9 +472,11 @@ async def update_checkout(
         )
     # PUT is a full replacement (2026-04-08): the stored session is
     # rebuilt from the request body, so writable fields omitted from
-    # the body (buyer, fulfillment, context, discounts, ...) are
-    # cleared, not kept. Server-generated fields (id, status, totals,
-    # payment handlers, messages) are regenerated here.
+    # the body (buyer, fulfillment, context, discounts, payment
+    # instruments, ...) are cleared, not kept. Server-generated fields
+    # (id, status, totals, messages) are regenerated here. In
+    # particular the old payment object is NOT retained: instruments
+    # survive only when the request resends them.
     line_items, total = _enrich_line_items(body["line_items"])
     replaced = {
         "id": checkout_id,
@@ -480,7 +485,7 @@ async def update_checkout(
         "currency": body.get("currency", "USD"),
         "totals": _totals(total),
         "messages": checkout.get("messages", []),
-        "payment": checkout.get("payment", {"handlers": []}),
+        "payment": body.get("payment") or {"instruments": []},
         "buyer": body.get("buyer"),
     }
     replaced.update(_copy_present(body, _CHECKOUT_WRITABLE_FIELDS))

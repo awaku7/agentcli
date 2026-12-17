@@ -353,6 +353,9 @@ def test_checkout_update_strips_server_generated_fields(monkeypatch):
     for field in ("buyer", "context", "signals", "attribution", "fulfillment"):
         assert field in body, field
     assert body["line_items"] == [{"item": {"id": "item_002"}, "quantity": 1}]
+    # "payment" is absent here only because this session's payment holds
+    # nothing but response-only handlers; instruments are preserved by
+    # test_checkout_update_preserves_payment_instruments below.
     for field in (
         "id",
         "status",
@@ -369,6 +372,38 @@ def test_checkout_update_strips_server_generated_fields(monkeypatch):
         "order_id",
     ):
         assert field not in body, field
+
+
+def test_checkout_update_preserves_payment_instruments(monkeypatch):
+    instruments = [
+        {
+            "id": "inst_1",
+            "handler_id": "gpay",
+            "type": "tokenized_card",
+            "selected": True,
+        }
+    ]
+    current = {
+        "id": "chk_1",
+        "line_items": [{"item": {"id": "item_001"}, "quantity": 1}],
+        "buyer": {"email": "buyer@example.com"},
+        # A response may carry the offered handlers alongside the
+        # buyer's instruments; only the instruments are writable.
+        "payment": {"instruments": instruments, "handlers": [{"id": "gpay"}]},
+    }
+    sent = _stub_update(monkeypatch, ucp_checkout_tool, current)
+    payload = json.loads(
+        ucp_checkout_tool.run_tool(
+            {
+                "mode": "update",
+                "business_url": "http://business.example",
+                "checkout_id": "chk_1",
+                "line_items": [{"item_id": "item_002", "quantity": 1}],
+            }
+        )
+    )
+    assert payload["ok"] is True, payload
+    assert sent["body"]["payment"] == {"instruments": instruments}
 
 
 def test_mock_checkout_put_is_full_replacement(business_url):
@@ -401,6 +436,58 @@ def test_mock_checkout_put_is_full_replacement(business_url):
     assert checkout["buyer"] is None
     assert "fulfillment" not in checkout
     assert [li["item"]["id"] for li in checkout["line_items"]] == ["item_002"]
+
+
+def test_checkout_update_preserves_payment_instruments_against_mock(business_url):
+    instruments = [
+        {
+            "id": "inst_1",
+            "handler_id": "gpay",
+            "type": "tokenized_card",
+            "selected": True,
+        }
+    ]
+    created = _raw(
+        business_url,
+        "POST",
+        "/checkout-sessions",
+        {
+            "line_items": [{"item": {"id": "item_001"}, "quantity": 1}],
+            "payment": {"instruments": instruments},
+        },
+    )
+    checkout_id = created["id"]
+    assert created["payment"] == {"instruments": instruments}
+
+    # A line-items-only update through the tool must not clear the
+    # selected instrument: the mock's PUT is a full replacement, so
+    # this only passes if the tool resends payment.instruments.
+    _run_ok(
+        ucp_checkout_tool,
+        {
+            "mode": "update",
+            "business_url": business_url,
+            "checkout_id": checkout_id,
+            "line_items": [{"item_id": "item_002", "quantity": 1}],
+        },
+    )
+    checkout = _raw(
+        business_url, "GET", "/checkout-sessions/{id}".format(id=checkout_id)
+    )
+    assert checkout["payment"] == {"instruments": instruments}
+
+    # A raw PUT that omits payment clears the instruments on the mock,
+    # so the preservation above cannot pass vacuously.
+    _raw(
+        business_url,
+        "PUT",
+        "/checkout-sessions/{id}".format(id=checkout_id),
+        {"line_items": [{"item": {"id": "item_002"}, "quantity": 1}]},
+    )
+    checkout = _raw(
+        business_url, "GET", "/checkout-sessions/{id}".format(id=checkout_id)
+    )
+    assert checkout["payment"] == {"instruments": []}
 
 
 def test_agent_profile_url_must_be_configured(monkeypatch):

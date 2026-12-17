@@ -27,11 +27,16 @@ STATUS_LABEL = "tool:ucp_checkout"
 
 # Fields a business sets on a checkout session. They are read back from a
 # GET but must not be resent on the full-replacement PUT: the server
-# regenerates (or ignores) them, and "payment" in a response carries the
-# offered handlers rather than buyer-supplied instruments. Everything not
-# listed here that a GET returns (line_items, buyer, context, signals,
-# attribution, currency, discounts, fulfillment, extensions) is a
-# writable CheckoutUpdateRequest field and is resent so it survives.
+# regenerates (or ignores) them. Everything not listed here that a GET
+# returns (line_items, buyer, context, signals, attribution, currency,
+# discounts, fulfillment, extensions) is a writable field of the update
+# request and is resent so it survives. "payment" is writable too: the
+# specification's Payment object carries only "instruments", the
+# buyer-selected instruments the platform populated, and Update Checkout
+# accepts "payment". A response may additionally carry response-only
+# subfields such as the offered "handlers" (the spec places handlers
+# under ucp.payment_handlers, not in Payment); those are filtered out
+# in the update path below instead of dropping the whole object.
 _CHECKOUT_SERVER_GENERATED_FIELDS = frozenset(
     {
         "id",
@@ -44,11 +49,15 @@ _CHECKOUT_SERVER_GENERATED_FIELDS = frozenset(
         "expires_at",
         "continue_url",
         "ucp",
-        "payment",
         "order",
         "order_id",
     }
 )
+
+# Subfields of a checkout response's "payment" object that a platform
+# must not resend on an update: they describe what the business offers,
+# not the buyer's selected instruments.
+_PAYMENT_RESPONSE_ONLY_FIELDS = frozenset({"handlers"})
 
 TOOL_SPEC: dict[str, Any] = {
     "tool_level": 1,
@@ -276,6 +285,22 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
                     for key, value in current.items()
                     if key not in _CHECKOUT_SERVER_GENERATED_FIELDS
                 }
+            # Preserve the buyer's selected payment instruments while
+            # filtering response-only subfields (e.g. offered handlers);
+            # a payment object with nothing writable left is omitted.
+            payment = body.get("payment")
+            if isinstance(payment, dict):
+                writable_payment = {
+                    key: value
+                    for key, value in payment.items()
+                    if key not in _PAYMENT_RESPONSE_ONLY_FIELDS
+                }
+                if writable_payment:
+                    body["payment"] = writable_payment
+                else:
+                    body.pop("payment", None)
+            elif "payment" in body:
+                body.pop("payment", None)
             if line_items is not None:
                 body["line_items"] = convert_line_items(line_items)
             if currency:
