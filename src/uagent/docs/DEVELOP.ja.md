@@ -398,7 +398,7 @@ Mermaid形式のプロジェクト構造図:
 
 ### 3.9 OSスケジューラ付きタイマー
 
-`set_timer` に `os_persist=true` を指定すると、uagが停止中でもOSスケジューラから起動できる。Windowsは`schtasks`、Linuxは`systemd-run`（フォールバック`at`）、macOSは`at`を使用する。満了時は `python -m uagent --inject-message ... --workdir ...` で非対話処理を起動する。
+`set_timer` に `os_persist=true` を指定すると、uagが停止中でもOSスケジューラから起動できる。Windowsは`schtasks`、Linuxは`systemd-run`（フォールバック`at`）、macOSは`at`を使用する。満了時は `python -m uagent --inject-message ... --workdir ...` で非対話処理を起動する。`list` は全バックエンドで `create` が返したジョブ名を返し、`delete` はその名前で受け付ける。`at` はデーモン（macOSの`atrun`、Linuxの`atd`）が止まっていても登録だけは成功してしまうため、`at` 経路では作成前にデーモンが実際にジョブを実行できる状態かを確認し、できなければ理由を付けて失敗として返す。
 
 ### 3.10 APMスキル連携
 

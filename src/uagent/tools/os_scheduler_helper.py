@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import csv
 import os
 import platform
 import re
@@ -24,6 +25,7 @@ _ = make_tool_translator(__file__)
 
 _JOB_PREFIX = "uag_timer_"
 _JOB_NAME_RE = re.compile(r"^uag_timer_([0-9a-f]{32})$")
+_JOB_NAME_IN_TEXT_RE = re.compile(r"uag_timer_[0-9a-f]{32}")
 
 
 def detect_os() -> str:
@@ -225,10 +227,21 @@ def _list_windows_schedules() -> list[dict[str, Any]]:
         return []
     jobs: list[dict[str, Any]] = []
     for line in result.stdout.strip().split("\n"):
-        if _JOB_PREFIX in line:
-            parts = [p.strip('"') for p in line.split(',"')]
-            job_name = parts[0] if parts else ""
-            jobs.append({"job_name": job_name, "raw": line})
+        if _JOB_PREFIX not in line:
+            continue
+        try:
+            row = next(csv.reader([line]))
+        except Exception:
+            continue
+        if len(row) < 2:
+            continue
+        # schtasks CSV columns are "HostName", "TaskName", ... — the task
+        # name is the second column (not the host name in the first) and
+        # carries a leading backslash, e.g. "\uag_timer_<hex>".
+        job_name = row[1].strip().lstrip("\\")
+        if not job_name.startswith(_JOB_PREFIX):
+            continue
+        jobs.append({"job_name": job_name, "raw": line})
     return jobs
 
 
@@ -296,15 +309,51 @@ def _try_systemd_run(name: str, argv: list[str], at_dt: datetime) -> dict[str, A
         return {"ok": False, "job_name": name, "message": str(e)}
 
 
+def _systemd_unit_exists(name: str) -> bool:
+    """Return True when the timer or service unit for *name* is loaded."""
+    for suffix in (".timer", ".service"):
+        try:
+            proc = subprocess.run(
+                [
+                    "systemctl",
+                    "--user",
+                    "show",
+                    "--property=LoadState",
+                    name + suffix,
+                ],
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+        except Exception:
+            continue
+        if proc.returncode == 0 and proc.stdout.strip() == "LoadState=loaded":
+            return True
+    return False
+
+
 def _delete_systemd_unit(name: str) -> dict[str, Any]:
+    if not _systemd_unit_exists(name):
+        return {
+            "ok": False,
+            "job_name": name,
+            "message": f"Systemd unit {name} not found",
+        }
     try:
+        # Stop the timer as well as the service: stopping only the service
+        # leaves a pending timer armed, and the job would still fire.
+        subprocess.run(
+            ["systemctl", "--user", "stop", name + ".timer"],
+            capture_output=True,
+            timeout=15,
+        )
         subprocess.run(
             ["systemctl", "--user", "stop", name],
             capture_output=True,
             timeout=15,
         )
         subprocess.run(
-            ["systemctl", "--user", "reset-failed", name],
+            ["systemctl", "--user", "reset-failed", name + ".timer", name],
             capture_output=True,
             timeout=15,
         )
@@ -325,10 +374,13 @@ def _list_systemd_units() -> list[dict[str, Any]]:
             return []
         jobs: list[dict[str, Any]] = []
         for line in proc.stdout.strip().split("\n"):
-            if _JOB_PREFIX in line:
-                parts = line.split()
-                unit = parts[-1] if parts else ""
-                jobs.append({"job_name": unit, "raw": line})
+            # list-timers columns: NEXT LEFT LAST PASSED UNIT ACTIVATES.
+            # UNIT is "<name>.timer" and the last column (ACTIVATES) is
+            # "<name>.service"; both share the base name returned at
+            # creation time, so extract that instead of a raw column.
+            match = _JOB_NAME_IN_TEXT_RE.search(line)
+            if match:
+                jobs.append({"job_name": match.group(0), "raw": line})
         return jobs
     except Exception:
         return []
@@ -345,6 +397,89 @@ def _is_at_available() -> bool:
         return r.returncode == 0
     except Exception:
         return False
+
+
+def _is_atd_running() -> bool:
+    """Return True when the atd daemon is running (Linux at fallback).
+
+    ``at`` happily queues jobs even when atd is stopped, and those jobs
+    then never run, so queueing alone is not proof of a working backend.
+    """
+    try:
+        proc = subprocess.run(
+            ["systemctl", "is-active", "atd"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        if proc.returncode == 0 and proc.stdout.strip() == "active":
+            return True
+    except Exception:
+        pass
+    # Non-systemd systems (or a unit under a different name): fall back
+    # to looking for the daemon process itself.
+    try:
+        proc = subprocess.run(
+            ["pidof", "atd"], capture_output=True, text=True, timeout=5
+        )
+        return proc.returncode == 0
+    except Exception:
+        return False
+
+
+def _is_atrun_enabled() -> bool:
+    """Return True when the macOS atrun daemon is loaded.
+
+    atrun ships disabled on macOS: ``at`` accepts jobs into the queue,
+    but nothing ever executes them until the LaunchDaemon is loaded.
+    """
+    try:
+        proc = subprocess.run(
+            ["launchctl", "print", "system/com.apple.atrun"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+    except Exception:
+        return False
+    if proc.returncode != 0:
+        return False
+    # A service disabled via ``launchctl disable`` stays printable, but
+    # launchd will not run it.
+    return not re.search(r"(?m)^\s*disabled\s*=\s*(?:true|1)\s*$", proc.stdout or "")
+
+
+def _at_jobs() -> list[tuple[str, str, str]]:
+    """List uag jobs in the at queue as (job id, job name, atq line).
+
+    The numeric at job id is an implementation detail of the backend;
+    callers identify jobs by the uag job name written into the job
+    script at creation time, matching the identifier create returns.
+    """
+    atq = subprocess.run(["atq"], capture_output=True, text=True, timeout=15)
+    if atq.returncode != 0:
+        return []
+    jobs: list[tuple[str, str, str]] = []
+    for line in atq.stdout.splitlines():
+        parts = line.split()
+        if not parts:
+            continue
+        job_id = parts[0]
+        try:
+            check = subprocess.run(
+                ["at", "-c", job_id],
+                capture_output=True,
+                text=True,
+                timeout=15,
+            )
+        except Exception:
+            continue
+        if check.returncode != 0:
+            continue
+        match = _JOB_NAME_IN_TEXT_RE.search(check.stdout or "")
+        if match:
+            jobs.append((job_id, match.group(0), line))
+    return jobs
 
 
 def _run_at(name: str, argv: list[str], at_dt: datetime) -> dict[str, Any]:
@@ -391,13 +526,36 @@ def _run_at(name: str, argv: list[str], at_dt: datetime) -> dict[str, Any]:
 def _create_unix_schedule(
     name: str, argv: list[str], at_dt: datetime
 ) -> dict[str, Any]:
+    os_type = detect_os()
     # Linux: launch argv directly through systemd, never via ``sh -c``.
-    if detect_os() == "linux":
+    if os_type == "linux":
         result = _try_systemd_run(name, argv, at_dt)
         if result.get("ok"):
             return result
         if not _is_at_available():
             return result
+        if not _is_atd_running():
+            return {
+                "ok": False,
+                "job_name": name,
+                "message": (
+                    "The 'at' fallback cannot be used because the atd "
+                    "daemon is not running; the job would never run. "
+                    "Start it with 'sudo systemctl enable --now atd'."
+                ),
+            }
+    elif os_type == "darwin":
+        if not _is_atrun_enabled():
+            return {
+                "ok": False,
+                "job_name": name,
+                "message": (
+                    "The 'at' command cannot be used because atrun is "
+                    "disabled on macOS; the job would never run. Enable "
+                    "it with 'sudo launchctl load -w "
+                    "/System/Library/LaunchDaemons/com.apple.atrun.plist'."
+                ),
+            }
     # at consumes a shell command; quote every argument using POSIX rules.
     result = _run_at(name, argv, at_dt)
     result["job_name"] = name
@@ -405,37 +563,33 @@ def _create_unix_schedule(
 
 
 def _delete_unix_schedule(name: str) -> dict[str, Any]:
-    # Try systemd first on Linux
+    # systemd (Linux primary backend): succeed only when the target unit
+    # itself exists, never because some other uag unit happens to exist.
     if detect_os() == "linux" and _has_systemd():
-        result = _delete_systemd_unit(name)
-        # Check if it was actually a systemd unit
-        if _list_systemd_units():
-            return result
-    # Fallback: at queue
+        if _systemd_unit_exists(name):
+            return _delete_systemd_unit(name)
+    # at queue (Linux fallback / macOS): resolve the job name to the
+    # numeric at job id, then remove that job.
     try:
-        atq = subprocess.run(["atq"], capture_output=True, text=True, timeout=15)
-        if atq.returncode != 0:
-            return {"ok": False, "job_name": name, "message": "atq command failed"}
-        for line in atq.stdout.strip().split("\n"):
-            if not line.strip():
+        for job_id, job_name, _raw in _at_jobs():
+            if job_name != name:
                 continue
-            parts = line.split()
-            if not parts:
-                continue
-            job_id = parts[0]
-            check = subprocess.run(
-                ["at", "-c", job_id],
-                capture_output=True,
-                text=True,
-                timeout=15,
+            removed = subprocess.run(
+                ["atrm", job_id], capture_output=True, text=True, timeout=15
             )
-            if name in check.stdout:
-                subprocess.run(["atrm", job_id], capture_output=True, timeout=15)
+            if removed.returncode != 0:
                 return {
-                    "ok": True,
+                    "ok": False,
                     "job_name": name,
-                    "message": f"Deleted at job {job_id}",
+                    "message": (
+                        removed.stderr or removed.stdout or "atrm failed"
+                    ).strip(),
                 }
+            return {
+                "ok": True,
+                "job_name": name,
+                "message": f"Deleted at job {job_id}",
+            }
         return {"ok": False, "job_name": name, "message": "Job not found"}
     except FileNotFoundError:
         return {"ok": False, "job_name": name, "message": "'at' command not found"}
@@ -455,25 +609,12 @@ def _list_unix_schedules() -> list[dict[str, Any]]:
     # Try systemd units on Linux
     if detect_os() == "linux" and _has_systemd():
         jobs = _list_systemd_units()
-    # Also check at queue
+    # Also check the at queue. Report the uag job name (the identifier
+    # returned at creation time), not the numeric at job id, so a listed
+    # job can be passed straight back to delete.
     try:
-        atq = subprocess.run(["atq"], capture_output=True, text=True, timeout=15)
-        if atq.returncode == 0:
-            for line in atq.stdout.strip().split("\n"):
-                if not line.strip():
-                    continue
-                parts = line.split()
-                if not parts:
-                    continue
-                job_id = parts[0]
-                check = subprocess.run(
-                    ["at", "-c", job_id],
-                    capture_output=True,
-                    text=True,
-                    timeout=15,
-                )
-                if _JOB_PREFIX in check.stdout:
-                    jobs.append({"job_name": job_id, "raw": line})
+        for _job_id, job_name, raw in _at_jobs():
+            jobs.append({"job_name": job_name, "raw": raw})
     except Exception:
         pass
     return jobs

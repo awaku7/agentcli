@@ -1211,6 +1211,8 @@ See `TOOL_FLOW.md` for full details.
 - `action="delete"`: Deletes an OS schedule by job name.
 - `action="list"`: Lists all uag-created OS schedules.
 
+`list` returns the same job names that `create` returned, and `delete` accepts those names on every backend. Because `at` queues jobs even when its daemon is not running (macOS `atrun` ships disabled; Linux `atd` may be stopped), creation on the `at` path first checks that the daemon is actually able to run jobs and fails with an explanatory error otherwise, instead of reporting success for a job that would never fire.
+
 **Implementation:**
 
 - OS backend logic: `src/uagent/tools/os_scheduler_helper.py`
