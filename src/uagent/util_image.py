@@ -295,6 +295,16 @@ def image_file_to_data_url(path: str, *, max_bytes: int = 10_000_000) -> str:
     return f"data:{mime_type};base64,{b64}"
 
 
+def _messages_route(provider: str) -> bool:
+    """Whether ``provider`` will run on an Anthropic Messages endpoint."""
+    try:
+        from .runtime.tool_discovery import provider_messages_api_enabled
+
+        return provider_messages_api_enabled(provider)
+    except Exception:
+        return False
+
+
 def provider_allows_chat_vision(
     provider: str,
     *,
@@ -325,7 +335,13 @@ def provider_allows_chat_vision(
         )
 
     provider_spec = DEFAULT_PROVIDER_REGISTRY.resolve(prov)
-    if provider_spec.chat_vision_format is not None:
+    if _messages_route(prov):
+        # Anthropic Messages routes (Claude, and the opt-in Bedrock /
+        # OpenRouter / DeepSeek Messages endpoints) carry images as
+        # image_url parts the Messages adapter turns into image blocks,
+        # regardless of the global Responses flag.
+        provider_ok = True
+    elif provider_spec.chat_vision_format is not None:
         provider_ok = True
     else:
         provider_ok = bool(use_responses_api) and prov in RESPONSES_PROVIDERS
@@ -412,7 +428,11 @@ def build_multimodal_user_message(
             msg["attachments"] = attachments
         return msg
 
-    use_responses_parts = bool(use_responses_api) and prov in RESPONSES_PROVIDERS
+    use_responses_parts = (
+        bool(use_responses_api)
+        and prov in RESPONSES_PROVIDERS
+        and not _messages_route(prov)
+    )
     parts: list[dict[str, Any]] = [{"type": "text", "text": text_s}]
     for path in paths:
         try:
