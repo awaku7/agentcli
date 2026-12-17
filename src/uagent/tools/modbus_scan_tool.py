@@ -275,7 +275,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
 
             for unit_id in range(max(1, unit_start), min(247, unit_end) + 1):
                 try:
-                    rr = client.read_holding_registers(0, 1, unit=unit_id)
+                    rr = client.read_holding_registers(0, count=1, device_id=unit_id)
                     if rr is not None and not (hasattr(rr, "isError") and rr.isError()):
                         found.append(
                             {

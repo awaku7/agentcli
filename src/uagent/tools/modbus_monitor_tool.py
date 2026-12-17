@@ -184,19 +184,19 @@ def _do_read(
 ) -> list[Any] | None:
     try:
         if reg_type == "holding":
-            rr = client.read_holding_registers(address, count, unit=unit)
+            rr = client.read_holding_registers(address, count=count, device_id=unit)
             if rr and not (hasattr(rr, "isError") and rr.isError()):
                 return list(rr.registers)
         elif reg_type == "input":
-            rr = client.read_input_registers(address, count, unit=unit)
+            rr = client.read_input_registers(address, count=count, device_id=unit)
             if rr and not (hasattr(rr, "isError") and rr.isError()):
                 return list(rr.registers)
         elif reg_type == "coil":
-            rr = client.read_coils(address, count, unit=unit)
+            rr = client.read_coils(address, count=count, device_id=unit)
             if rr and not (hasattr(rr, "isError") and rr.isError()):
                 return [bool(rr.bits[i]) for i in range(min(count, len(rr.bits)))]
         elif reg_type == "discrete":
-            rr = client.read_discrete_inputs(address, count, unit=unit)
+            rr = client.read_discrete_inputs(address, count=count, device_id=unit)
             if rr and not (hasattr(rr, "isError") and rr.isError()):
                 return [bool(rr.bits[i]) for i in range(min(count, len(rr.bits)))]
     except Exception:
