@@ -35,7 +35,7 @@ def _build_mcp_tools(profile: dict[str, Any]) -> list[dict[str, Any]]:
     tools = []
 
     cap_to_tool = {
-        "dev.ucp.shopping.catalog_search": {
+        "dev.ucp.shopping.catalog.search": {
             "name": "ucp_catalog_search",
             "description": "Search product catalog",
             "inputSchema": {
@@ -47,7 +47,7 @@ def _build_mcp_tools(profile: dict[str, Any]) -> list[dict[str, Any]]:
                 "required": ["query"],
             },
         },
-        "dev.ucp.shopping.catalog_lookup": {
+        "dev.ucp.shopping.catalog.lookup": {
             "name": "ucp_catalog_lookup",
             "description": "Lookup product details by ID",
             "inputSchema": {

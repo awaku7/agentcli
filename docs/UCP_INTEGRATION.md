@@ -103,7 +103,7 @@ class AP2Client(UCPClient):
 | 入力 | `business_url`, `query`, `currency`(opt), `context`(opt) |
 | 出力 | 商品一覧（タイトル・価格・通貨・説明・画像URL） |
 | 内部動作 | `POST {endpoint}/catalog/search` |
-| 対応UCP | `dev.ucp.shopping.catalog_search` |
+| 対応UCP | `dev.ucp.shopping.catalog.search` |
 
 ### ucp_lookup_catalog
 
@@ -115,7 +115,7 @@ class AP2Client(UCPClient):
 | 入力 | `business_url`, `item_ids` (list[str]) |
 | 出力 | 商品詳細（価格・在庫・バリエーション・配送情報） |
 | 内部動作 | `POST {endpoint}/catalog/lookup` |
-| 対応UCP | `dev.ucp.shopping.catalog_lookup` |
+| 対応UCP | `dev.ucp.shopping.catalog.lookup` |
 
 ### ucp_create_cart
 

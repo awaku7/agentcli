@@ -146,9 +146,9 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
     # business only serves them when it advertises the catalog capability.
     # Fail here with a clear error instead of surfacing a raw HTTP 404.
     capability = (
-        "dev.ucp.shopping.catalog_search"
+        "dev.ucp.shopping.catalog.search"
         if mode == "search"
-        else "dev.ucp.shopping.catalog_lookup"
+        else "dev.ucp.shopping.catalog.lookup"
     )
     if not has_capability(profile, capability):
         return json.dumps(

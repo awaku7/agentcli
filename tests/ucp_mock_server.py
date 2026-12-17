@@ -8,6 +8,8 @@ UCP Business + Credential Provider シミュレーション。
   PUT /checkout-sessions/{id}, complete) には Idempotency-Key が必須
 - line_items は {"item": {"id": ...}, "quantity": ...} の入れ子形
 - カタログは /catalog/search / /catalog/lookup、注文取得は GET /orders/{id}
+- checkout / cart の PUT は全体置換: 送られなかった書き込み可能フィールドは消える
+- catalog の capability 名は dev.ucp.shopping.catalog.search / .lookup（ドット形）
 """
 
 import uuid
@@ -172,10 +174,10 @@ PROFILE = {
             ]
         },
         "capabilities": {
-            "dev.ucp.shopping.catalog_search": [
+            "dev.ucp.shopping.catalog.search": [
                 {"version": "2026-04-08", "spec": "", "schema": ""}
             ],
-            "dev.ucp.shopping.catalog_lookup": [
+            "dev.ucp.shopping.catalog.lookup": [
                 {"version": "2026-04-08", "spec": "", "schema": ""}
             ],
             "dev.ucp.shopping.cart": [
@@ -422,10 +424,23 @@ async def update_checkout(
     if not checkout:
         return JSONResponse(content={"error": "checkout not found"}, status_code=404)
     body = await request.json()
+    # PUT is a full replacement (2026-04-08): writable fields omitted
+    # from the body are cleared, not kept. Server-generated fields
+    # (id, status, totals, payment handlers, messages) are regenerated.
     if "line_items" in body:
         line_items, total = _enrich_line_items(body["line_items"])
         checkout["line_items"] = line_items
         checkout["totals"] = _totals(total)
+    checkout["buyer"] = body.get("buyer")
+    checkout["currency"] = body.get("currency", "USD")
+    if "fulfillment" in body:
+        checkout["fulfillment"] = body["fulfillment"]
+    else:
+        checkout.pop("fulfillment", None)
+    if "extensions" in body:
+        checkout["extensions"] = body["extensions"]
+    else:
+        checkout.pop("extensions", None)
     return checkout
 
 

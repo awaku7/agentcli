@@ -25,6 +25,24 @@ from .ucp_shared import (
 BUSY_LABEL = True
 STATUS_LABEL = "tool:ucp_checkout"
 
+# Fields a business sets on a checkout session. They are read back from a
+# GET but must not be resent on the full-replacement PUT: the server
+# regenerates (or ignores) them, and "payment" in a response carries the
+# offered handlers rather than buyer-supplied instruments.
+_CHECKOUT_SERVER_GENERATED_FIELDS = frozenset(
+    {
+        "id",
+        "status",
+        "totals",
+        "messages",
+        "continue_url",
+        "ucp",
+        "payment",
+        "order",
+        "order_id",
+    }
+)
+
 TOOL_SPEC: dict[str, Any] = {
     "tool_level": 1,
     # "std": every run_tool return is a standard-envelope JSON object
@@ -233,9 +251,34 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             )
 
         elif mode == "update":
+            # PUT is a full replacement in the 2026-04-08 specification:
+            # fields omitted from the request are cleared on the server.
+            # Retrieve the current session first and resend every writable
+            # field, applying this call's changes on top, so existing buyer,
+            # fulfillment and other session data survives the update.
+            current = ucp_request(
+                business_url,
+                "checkout-sessions/{id}".format(id=checkout_id),
+                method="GET",
+                profile=profile,
+            )
             body: dict[str, Any] = {}
+            if isinstance(current, dict):
+                body = {
+                    key: value
+                    for key, value in current.items()
+                    if key not in _CHECKOUT_SERVER_GENERATED_FIELDS
+                }
             if line_items is not None:
                 body["line_items"] = convert_line_items(line_items)
+            if currency:
+                body["currency"] = currency
+            if shipping_address:
+                body["fulfillment"] = {"shipping": {"destinations": [shipping_address]}}
+            if buyer:
+                body["buyer"] = buyer
+            if extensions:
+                body["extensions"] = extensions
             resp = ucp_request(
                 business_url,
                 "checkout-sessions/{id}".format(id=checkout_id),

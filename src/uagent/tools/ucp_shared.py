@@ -513,14 +513,14 @@ _DEFAULT_PLATFORM_PROFILE: dict[str, Any] = {
                     "schema": "https://ucp.dev/2026-04-08/schemas/shopping/cart.json",
                 }
             ],
-            "dev.ucp.shopping.catalog_search": [
+            "dev.ucp.shopping.catalog.search": [
                 {
                     "version": "2026-04-08",
                     "spec": "https://ucp.dev/2026-04-08/specification/catalog",
                     "schema": "https://ucp.dev/2026-04-08/schemas/shopping/catalog.json",
                 }
             ],
-            "dev.ucp.shopping.catalog_lookup": [
+            "dev.ucp.shopping.catalog.lookup": [
                 {
                     "version": "2026-04-08",
                     "spec": "https://ucp.dev/2026-04-08/specification/catalog",
