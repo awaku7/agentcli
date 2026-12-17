@@ -42,14 +42,16 @@ def _spec(name: str) -> dict:
     }
 
 
-def _patch_llmcapa(monkeypatch, *, supported, detail) -> None:
+def _patch_llmcapa(monkeypatch, *, supported, detail, responses_api=True) -> None:
     monkeypatch.setattr(
         "uagent.llmcapa_util.supports_feature",
         lambda feature, model, provider, default=None: supported,
     )
     monkeypatch.setattr(
         "uagent.llmcapa_util.get_capability",
-        lambda model, provider: SimpleNamespace(tool_search=detail),
+        lambda model, provider: SimpleNamespace(
+            tool_search=detail, supports_responses_api=responses_api
+        ),
     )
 
 
@@ -66,7 +68,7 @@ _RESPONSES_PROFILE = SimpleNamespace(
     },
 )
 
-# The Amazon profile as shipped in the llmcapa 0.6.21 wheel: Claude
+# The Amazon profile as shipped before llmcapa 0.6.22: Claude
 # Messages evidence only, no Responses surface.
 _MESSAGES_ONLY_PROFILE = SimpleNamespace(
     execution=("server", "client"),
@@ -75,8 +77,12 @@ _MESSAGES_ONLY_PROFILE = SimpleNamespace(
 )
 
 
-def _gate(monkeypatch, *, supported=True, detail=_RESPONSES_PROFILE):
-    _patch_llmcapa(monkeypatch, supported=supported, detail=detail)
+def _gate(
+    monkeypatch, *, supported=True, detail=_RESPONSES_PROFILE, responses_api=True
+):
+    _patch_llmcapa(
+        monkeypatch, supported=supported, detail=detail, responses_api=responses_api
+    )
     from uagent.runtime.tool_discovery import bedrock_responses_tool_search_enabled
 
     return bedrock_responses_tool_search_enabled
@@ -158,6 +164,38 @@ def test_gate_rejects_messages_only_profile(monkeypatch) -> None:
     monkeypatch.setenv("UAGENT_BEDROCK_BASE_URL", _RUNTIME_URL)
     gate = _gate(monkeypatch, detail=_MESSAGES_ONLY_PROFILE)
     assert gate("bedrock", "claude-opus-4-5") is False
+
+
+def test_gate_rejects_claude_family_record(monkeypatch) -> None:
+    # The Amazon tool_search profile is provider-level, so a Claude
+    # model's record carries the same Responses profile as an OpenAI
+    # model. The model's own supports_responses_api flag (False for the
+    # Claude family) keeps the gate closed for it.
+    _clear_bedrock_env(monkeypatch)
+    monkeypatch.setenv("UAGENT_BEDROCK_BASE_URL", _RUNTIME_URL)
+    gate = _gate(monkeypatch, responses_api=False)
+    assert gate("bedrock", "anthropic.claude-sonnet-5-5") is False
+
+
+def test_gate_fails_closed_without_responses_api_flag(monkeypatch) -> None:
+    # A capability record that does not carry the flag at all provides
+    # no family evidence: this gate requires it positive, like every
+    # other record it reads.
+    _clear_bedrock_env(monkeypatch)
+    monkeypatch.setenv("UAGENT_BEDROCK_BASE_URL", _RUNTIME_URL)
+    monkeypatch.setattr(
+        "uagent.llmcapa_util.supports_feature",
+        lambda feature, model, provider, default=None: True,
+    )
+    monkeypatch.setattr(
+        "uagent.llmcapa_util.get_capability",
+        lambda model, provider: SimpleNamespace(tool_search=_RESPONSES_PROFILE),
+    )
+    from uagent.runtime.tool_discovery import bedrock_responses_tool_search_enabled
+
+    assert (
+        bedrock_responses_tool_search_enabled("bedrock", "openai.gpt-5.6-sol") is False
+    )
 
 
 def test_gate_rejects_server_only_responses_execution(monkeypatch) -> None:
@@ -348,24 +386,68 @@ def test_narrowing_wrapper_reads_dedicated_bedrock_mode(monkeypatch) -> None:
     assert _get_gpt54_tool_search_mode("bedrock") == "off"
 
 
-def test_discovery_bedrock_real_llmcapa_record_not_native_yet(monkeypatch) -> None:
-    # The llmcapa 0.6.21 wheel predates the Responses-surface records for
-    # OpenAI models on Bedrock, so even on the official endpoint the real
-    # catalog keeps discovery fail-closed until the records ship.
+def test_discovery_bedrock_real_llmcapa_record_opens_responses_gate(
+    monkeypatch,
+) -> None:
+    # llmcapa 0.6.22 ships the Responses-surface records for OpenAI models
+    # on Bedrock, so with the real catalog the gate opens on Bedrock's
+    # official endpoints. Without endpoint identification the real
+    # catalog still keeps discovery fail-closed.
     _clear_bedrock_env(monkeypatch)
-    monkeypatch.setenv("UAGENT_BEDROCK_BASE_URL", _RUNTIME_URL)
     from uagent.runtime.tool_discovery import (
         ToolDiscoveryMode,
         resolve_tool_discovery,
     )
 
+    for official_url in (_RUNTIME_URL, _MANTLE_URL):
+        monkeypatch.setenv("UAGENT_BEDROCK_BASE_URL", official_url)
+        decision = resolve_tool_discovery(
+            provider="bedrock",
+            depname="openai.gpt-5.6-sol",
+            use_responses_api=True,
+            configured_mode="native",
+        )
+        assert decision.mode is ToolDiscoveryMode.NATIVE_SEARCH
+
+    monkeypatch.setenv("UAGENT_BEDROCK_BASE_URL", "https://gateway.example.com/v1")
     decision = resolve_tool_discovery(
         provider="bedrock",
         depname="openai.gpt-5.6-sol",
         use_responses_api=True,
         configured_mode="native",
     )
+    assert decision.mode is ToolDiscoveryMode.SELECTED_SCHEMAS
 
+
+def test_discovery_bedrock_real_llmcapa_claude_model_stays_closed_on_responses(
+    monkeypatch,
+) -> None:
+    # With a full model ID, the real llmcapa 0.6.22 catalog gives the
+    # Claude record the same provider-level tool_search profile as the
+    # OpenAI models (the depname record used elsewhere resolves to a
+    # Messages-only profile, which masked this). The model's own
+    # supports_responses_api flag (False for Claude models) keeps the
+    # Responses route closed for them even on an official endpoint.
+    _clear_bedrock_env(monkeypatch)
+    monkeypatch.setenv("UAGENT_BEDROCK_BASE_URL", _RUNTIME_URL)
+    from uagent.runtime.tool_discovery import (
+        ToolDiscoveryMode,
+        bedrock_responses_tool_search_enabled,
+        resolve_tool_discovery,
+    )
+
+    assert (
+        bedrock_responses_tool_search_enabled(
+            "bedrock", "anthropic.claude-sonnet-5-5", base_url=_RUNTIME_URL
+        )
+        is False
+    )
+    decision = resolve_tool_discovery(
+        provider="bedrock",
+        depname="anthropic.claude-sonnet-5-5",
+        use_responses_api=True,
+        configured_mode="native",
+    )
     assert decision.mode is ToolDiscoveryMode.SELECTED_SCHEMAS
 
 

@@ -456,7 +456,7 @@ def test_bedrock_messages_variant_per_surface_fallback_and_absence(
 
 
 def test_bedrock_messages_variant_real_llmcapa_record() -> None:
-    # Uses the installed llmcapa catalog (>= 0.6.21): the Amazon profile
+    # Uses the installed llmcapa catalog (>= 0.6.22): the Amazon profile
     # documents InvokeModel Messages tool search for current Claude models.
     from uagent.runtime.tool_discovery import anthropic_messages_tool_search_variant
 
@@ -479,6 +479,41 @@ def test_bedrock_messages_variant_real_llmcapa_record() -> None:
         is None
     )
     assert anthropic_messages_tool_search_variant("bedrock", "no-such-model") is None
+
+
+def test_bedrock_messages_variant_real_llmcapa_openai_model_closed() -> None:
+    # The Amazon tool_search profile is provider-level, so with a full
+    # model ID an OpenAI model on Bedrock carries the same Messages
+    # evidence as the Claude models. OpenAI models are never served
+    # through InvokeModel Messages; the model's own
+    # supports_responses_api flag (True for the OpenAI family) keeps
+    # this gate closed for them.
+    from uagent.runtime.tool_discovery import anthropic_messages_tool_search_variant
+
+    assert (
+        anthropic_messages_tool_search_variant("bedrock", "openai.gpt-5.6-sol") is None
+    )
+
+
+def test_bedrock_messages_variant_rejects_openai_family_record(monkeypatch) -> None:
+    # Same family check against a mocked record: full Messages evidence
+    # plus supports_responses_api=True yields no variant.
+    from uagent.runtime.tool_discovery import anthropic_messages_tool_search_variant
+
+    _clear_bedrock_env(monkeypatch)
+    monkeypatch.setattr(
+        "uagent.llmcapa_util.supports_feature",
+        lambda feature, model, provider, default=None: True,
+    )
+    monkeypatch.setattr(
+        "uagent.llmcapa_util.get_capability",
+        lambda model, provider: SimpleNamespace(
+            tool_search=_AMAZON_PROFILE_PER_SURFACE, supports_responses_api=True
+        ),
+    )
+    assert (
+        anthropic_messages_tool_search_variant("bedrock", "openai.gpt-5.6-sol") is None
+    )
 
 
 def test_bedrock_variant_from_environment_requires_opt_in(monkeypatch) -> None:
