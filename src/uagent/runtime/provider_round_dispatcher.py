@@ -154,20 +154,29 @@ def resolve_registry_round_route(
         in {
             "openrouter",
             "deepseek",
+            "bedrock",
         }
     ):
         try:
             from .tool_discovery import (
+                bedrock_responses_tool_search_enabled,
                 deepseek_responses_tool_search_enabled,
                 openrouter_responses_tool_search_variant,
             )
 
-            native_search = (
-                openrouter_responses_tool_search_variant(provider_name, model_name)
-                is not None
-                if provider_name == "openrouter"
-                else deepseek_responses_tool_search_enabled(provider_name, model_name)
-            )
+            if provider_name == "openrouter":
+                native_search = (
+                    openrouter_responses_tool_search_variant(provider_name, model_name)
+                    is not None
+                )
+            elif provider_name == "bedrock":
+                native_search = bedrock_responses_tool_search_enabled(
+                    provider_name, model_name
+                )
+            else:
+                native_search = deepseek_responses_tool_search_enabled(
+                    provider_name, model_name
+                )
             if native_search:
                 # These stateless deferred-tool protocols bind search state to
                 # the full message history. Keep them on the compatibility

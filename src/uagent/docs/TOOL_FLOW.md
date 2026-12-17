@@ -188,12 +188,40 @@ route. The region comes from `UAGENT_BEDROCK_REGION` (falling back to
 `AWS_REGION` / `AWS_DEFAULT_REGION`) and credentials from the standard AWS
 chain. Prompt-cache directives and server compaction stay off on this
 route; they are direct-Anthropic features. Without the opt-in, Bedrock
-keeps the gateway route, Responses discovery fails closed for it, and it
-never claims native search from the Amazon profile. The per-provider
+keeps the gateway route, where the only native search is the
+client-executed Responses protocol in section J. The per-provider
 switch `UAGENT_BEDROCK_TOOL_SEARCH` accepts `native` (default; prefers
 BM25), `bm25`, `regex`, or `off`; when it is unset, the shared
 `UAGENT_GPT54_TOOL_SEARCH` mode applies, as it always has for Bedrock.
 Variants are still gated by llmcapa.
+
+### J. Responses API + Bedrock client-executed Tool Search
+
+On the default gateway route, client-executed tool search runs only when
+two conditions hold. First, the configured `UAGENT_BEDROCK_BASE_URL` host
+must be Bedrock's official OpenAI-compatible Responses endpoint —
+`bedrock-runtime.<region>.amazonaws.com` (including the FIPS variant) or
+`bedrock-mantle.<region>.api.aws`; a proxy in front of the official
+endpoint hides that host, so `UAGENT_BEDROCK_OFFICIAL_ENDPOINT=1` is the
+explicit opt-in for that case. Second, llmcapa must record client
+execution on the Responses surface for the model (the Amazon profile
+keeps per-surface execution in `extra.execution_by_surface`). When both
+hold, UAG sends `{"type":"tool_search","execution":"client"}` and marks
+non-eager function tools with `defer_loading: true`, using the standard
+structured Responses builder instead of the flattened-transcript gateway
+builder. The model returns a `tool_search_call`; UAG searches its local
+catalog, then replays that call with a matching `tool_search_output`
+containing the selected full function schemas — the same client protocol
+as DeepSeek (section G). The always-loaded eager set matches the
+OpenRouter route, and client-declared tools are never deferred.
+Subsequent tool calls use the normal UAG permission and execution path.
+The route is stateless, so UAG replays the full history and does not send
+`previous_response_id`. Hosted (server-executed) search is not available
+on these endpoints and is never claimed. Claude models, unknown
+endpoints, and missing llmcapa records keep the fail-closed
+selected-schemas behavior, and the Messages route in section I is
+unchanged. `UAGENT_BEDROCK_TOOL_SEARCH` is read first (`native` default,
+`legacy`, or `off`), then the shared `UAGENT_GPT54_TOOL_SEARCH` switch.
 
 ### llmcapa 0.6.2 provider inventory
 
@@ -208,10 +236,11 @@ Responses and opt-in Messages client protocols. Since llmcapa 0.6.21 the
 catalog also records Meta (Responses and Messages, server/client) and Amazon
 Bedrock Claude (Messages via InvokeModel, server/client). UAG routes Meta
 through the hosted Responses protocol above, and Bedrock Claude through
-the opt-in Messages protocol in section I. The default Bedrock gateway
-route is unchanged: Responses discovery still fails closed for Bedrock and
-never claims native search from that profile, so without the opt-in
-Bedrock keeps the selected-schemas path.
+the opt-in Messages protocol in section I. The Amazon profile also records
+client execution on the Responses surface for OpenAI models; UAG routes
+those through the client-executed protocol in section J, but only on
+Bedrock's official endpoints — any other gateway keeps the
+selected-schemas path.
 
 ## Mode selection
 
@@ -225,6 +254,7 @@ Bedrock keeps the selected-schemas path.
 | DeepSeek Responses (G) | `native` | `True` | Requires llmcapa client execution on Responses; `UAGENT_DEEPSEEK_TOOL_SEARCH` controls it |
 | DeepSeek Messages | `native` | `True` | Opt-in via `UAGENT_DEEPSEEK_API=messages`; local search emits `tool_reference` blocks |
 | Bedrock Messages | `native` | `True` | Opt-in via `UAGENT_BEDROCK_API=messages`; BM25/regex server search via InvokeModel |
+| Bedrock Responses (J) | `native` | `True` | Requires the official Bedrock endpoint and llmcapa client execution on Responses; `UAGENT_BEDROCK_TOOL_SEARCH` controls it |
 
 ## Auto-unload skip conditions
 
@@ -243,7 +273,7 @@ Auto-unload is skipped when any of these conditions is true:
 
 1. `_should_preload_lazy_specs()` is true (a capability-gated native search route is active).
 1. `_is_gpt54_tool_search_target()` is true (OpenAI/Azure + GPT-5.4 or later Responses API).
-1. Gemini/Vertex Interactions Tool Retrieval, OpenRouter Responses/Messages Tool Search, DeepSeek Responses/Messages Tool Search, or Bedrock Messages Tool Search is active.
+1. Gemini/Vertex Interactions Tool Retrieval, OpenRouter Responses/Messages Tool Search, DeepSeek Responses/Messages Tool Search, Bedrock Messages Tool Search, or Bedrock Responses Tool Search is active.
 1. `previous_response_id` is set (Responses API continuation for any provider).
 
 ## Dynamic loading with `tool_catalog`
@@ -275,6 +305,7 @@ Automatically loaded tools are also eligible for auto-unload because they are re
 | Gemini/Vertex Interactions + llmcapa `tool_search=true` | No; Gemini Tool Retrieval loads deferred schemas |
 | OpenRouter Responses + llmcapa server `tool_search` | No; OpenRouter retrieves deferred schemas |
 | DeepSeek Responses + llmcapa client `tool_search` | No model-facing catalog call; UAG fulfills the client search locally |
+| Bedrock Responses + official endpoint + llmcapa client `tool_search` | No model-facing catalog call; UAG fulfills the client search locally |
 
 ### Implementation
 
@@ -290,7 +321,8 @@ Automatically loaded tools are also eligible for auto-unload because they are re
 | `UAGENT_OPENROUTER_TOOL_SEARCH` | unset (`native` when llmcapa allows) | OpenRouter Responses: `native`, `legacy`, or `off` |
 | `UAGENT_DEEPSEEK_TOOL_SEARCH` | unset (`native` when llmcapa allows) | DeepSeek Responses: `native`, `legacy`, or `off` |
 | `UAGENT_BEDROCK_API` | unset (gateway route) | `messages` selects the Bedrock InvokeModel (Anthropic Messages) route |
-| `UAGENT_BEDROCK_TOOL_SEARCH` | unset (`native` when llmcapa allows) | Bedrock Messages: `native`, `bm25`, `regex`, or `off` |
+| `UAGENT_BEDROCK_TOOL_SEARCH` | unset (`native` when llmcapa allows) | Bedrock Messages: `native`, `bm25`, `regex`, or `off`; Bedrock Responses: `native`, `legacy`, or `off` (read before the shared switch) |
+| `UAGENT_BEDROCK_OFFICIAL_ENDPOINT` | unset | Set to `1` when a proxy hides that `UAGENT_BEDROCK_BASE_URL` fronts Bedrock's official Responses endpoint |
 | `UAGENT_BEDROCK_REGION` | unset | AWS region for the Bedrock Messages route (falls back to `AWS_REGION` / `AWS_DEFAULT_REGION`) |
 | `UAGENT_RESPONSES` | automatic | Set to `1` to force Responses API support |
 | `UAGENT_AUTO_UNLOAD_ROUNDS` | `10` | Number of unused rounds before unloading a tool |

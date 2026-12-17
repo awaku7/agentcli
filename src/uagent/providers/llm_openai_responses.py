@@ -46,6 +46,9 @@ _DEEPSEEK_TOOL_SEARCH_EAGER_NAMES = _OPENROUTER_EAGER_TOOL_NAMES | frozenset(
 # Meta's hosted tool search keeps the same always-loaded tools eager; every
 # other function tool is deferred and loaded by the server-side search.
 _META_TOOL_SEARCH_EAGER_NAMES = _OPENROUTER_EAGER_TOOL_NAMES
+# Bedrock's client-executed Responses search uses the same eager set; the
+# search itself is fulfilled locally by UAG.
+_BEDROCK_TOOL_SEARCH_EAGER_NAMES = _OPENROUTER_EAGER_TOOL_NAMES
 
 _WEB_SEARCH_RULES: str = _("""[Web search rules]
         - Use web search only when fresh or external information is necessary.
@@ -239,6 +242,7 @@ def build_responses_request(
     openrouter_tool_search_variant: str | None = None,
     deepseek_tool_search_enabled: bool | None = None,
     meta_tool_search_enabled: bool | None = None,
+    bedrock_tool_search_enabled: bool | None = None,
 ) -> tuple[Optional[str], list[dict[str, Any]], Optional[list[dict[str, Any]]]]:
     """Build payload for OpenAI/Azure Responses API.
 
@@ -288,6 +292,27 @@ def build_responses_request(
     native_meta_search = bool(
         provider_name == "meta" and send_tools_this_round and meta_tool_search_enabled
     )
+    if (
+        provider_name == "bedrock"
+        and model_name
+        and bedrock_tool_search_enabled is None
+    ):
+        from ..runtime.tool_discovery import (
+            bedrock_responses_tool_search_enabled,
+        )
+
+        bedrock_tool_search_enabled = bedrock_responses_tool_search_enabled(
+            provider_name, model_name
+        )
+    native_bedrock_search = bool(
+        provider_name == "bedrock"
+        and send_tools_this_round
+        and bedrock_tool_search_enabled
+    )
+    # Bedrock's official Responses endpoints run the same client-executed
+    # search protocol as DeepSeek: the call is replayed from history and
+    # UAG synthesizes the matching tool_search_output locally.
+    native_client_search = native_deepseek_search or native_bedrock_search
 
     # OpenRouter Responses is stateless. Native tool search also signs the
     # deferred-tool state into the returned output items, so full-history
@@ -344,9 +369,9 @@ def build_responses_request(
         ):
             native_openrouter_search = False
 
-    deepseek_search_calls: dict[str, dict[str, Any]] = {}
-    if native_deepseek_search:
-        # DeepSeek's client-side search is stateless: every subsequent request
+    client_search_calls: dict[str, dict[str, Any]] = {}
+    if native_client_search:
+        # Client-side search is stateless: every subsequent request
         # must replay the call and its matching tool_search_output item.
         previous_response_id = None
         search_result_ids: set[str] = set()
@@ -368,21 +393,25 @@ def build_responses_request(
                         or not call_id
                         or not isinstance(item.get("arguments"), (dict, str))
                     ):
-                        native_deepseek_search = False
+                        native_client_search = False
                         break
-                    deepseek_search_calls[call_id] = item
+                    client_search_calls[call_id] = item
             elif message.get("role") == "tool":
                 call_id = message.get("tool_call_id") or message.get("id")
-                if isinstance(call_id, str) and call_id in deepseek_search_calls:
+                if isinstance(call_id, str) and call_id in client_search_calls:
                     search_result_ids.add(call_id)
-            if not native_deepseek_search:
+            if not native_client_search:
                 break
-        if native_deepseek_search and set(deepseek_search_calls) != search_result_ids:
+        if native_client_search and set(client_search_calls) != search_result_ids:
+            native_client_search = False
+        if not native_client_search:
+            client_search_calls.clear()
             native_deepseek_search = False
-        if not native_deepseek_search:
-            deepseek_search_calls.clear()
+            native_bedrock_search = False
 
-    if core is not None and (native_openrouter_search or native_deepseek_search):
+    if core is not None and (
+        native_openrouter_search or native_deepseek_search or native_bedrock_search
+    ):
         # Deferred-tool protocols bind their continuation state to the full
         # history. The round preparer must not compact/reorder that history
         # after this request has begun.
@@ -542,7 +571,7 @@ def build_responses_request(
                 except Exception:
                     pass
 
-        if role == "assistant" and native_deepseek_search:
+        if role == "assistant" and native_client_search:
             raw_items = m_clean.get("_responses_output_items")
             if isinstance(raw_items, list) and any(
                 isinstance(item, dict) and item.get("type") == "tool_search_call"
@@ -677,13 +706,13 @@ def build_responses_request(
 
         if role == "tool":
             tool_name = m_clean.pop("name", "unknown")
-            deepseek_search_call_id = m.get("tool_call_id") or m.get("id")
+            client_search_call_id = m.get("tool_call_id") or m.get("id")
             if (
-                native_deepseek_search
-                and isinstance(deepseek_search_call_id, str)
-                and deepseek_search_call_id in deepseek_search_calls
+                native_client_search
+                and isinstance(client_search_call_id, str)
+                and client_search_call_id in client_search_calls
             ):
-                search_item = deepseek_search_calls[deepseek_search_call_id]
+                search_item = client_search_calls[client_search_call_id]
                 search_arguments = search_item.get("arguments")
                 if isinstance(search_arguments, str):
                     try:
@@ -699,7 +728,7 @@ def build_responses_request(
                 input_msgs.append(
                     {
                         "type": "tool_search_output",
-                        "call_id": deepseek_search_call_id,
+                        "call_id": client_search_call_id,
                         "execution": "client",
                         "tools": _deepseek_tool_search_result_tools(query, raw_specs),
                     }
@@ -944,6 +973,30 @@ def build_responses_request(
                 flat_tools.insert(0, {"type": "tool_search"})
             else:
                 native_meta_search = False
+        if native_bedrock_search:
+            deferred_any = False
+            # Bedrock's official Responses endpoints speak the OpenAI
+            # client-executed protocol: the declaration carries
+            # execution="client", deferred function tools stay listed
+            # with defer_loading, and UAG fulfills each search locally
+            # (the tool_search_output replay above). Client-declared
+            # tools are always loaded: never deferred to tool search.
+            from ..runtime.identity_context import EXTERNAL_TOOL_PREFIX
+
+            for item in flat_tools:
+                if item.get("type") != "function":
+                    continue
+                name = str(item.get("name") or "")
+                if name in _BEDROCK_TOOL_SEARCH_EAGER_NAMES:
+                    continue
+                if name.startswith(EXTERNAL_TOOL_PREFIX):
+                    continue
+                item["defer_loading"] = True
+                deferred_any = True
+            if deferred_any:
+                flat_tools.insert(0, {"type": "tool_search", "execution": "client"})
+            else:
+                native_bedrock_search = False
         if native_deepseek_search:
             # Client-declared tools (a hosted run's own tools) stay
             # in the request alongside the eager set: always loaded,

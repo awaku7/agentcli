@@ -260,10 +260,12 @@ def test_discovery_resolver_keeps_legacy_mode_on_catalog_path() -> None:
     assert decision.uses_legacy_catalog
 
 
-def test_discovery_resolver_bedrock_never_claims_native_search() -> None:
-    # UAG's Bedrock route is the OpenAI-compatible gateway and cannot emit
-    # tool_search; the positive llmcapa evidence describes the InvokeModel
-    # Messages surface, which UAG does not implement for Bedrock.
+def test_discovery_resolver_bedrock_claude_model_stays_selected() -> None:
+    # A Claude model never enables Responses tool search: its llmcapa
+    # evidence covers the Messages surface only, and this scenario also
+    # has no official Bedrock endpoint configured. Discovery stays
+    # fail-closed; the gated positive case lives in
+    # tests/test_bedrock_responses_tool_search.py.
     from uagent.runtime.tool_discovery import (
         ToolDiscoveryMode,
         resolve_tool_discovery,

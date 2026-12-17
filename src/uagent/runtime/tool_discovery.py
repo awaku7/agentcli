@@ -484,6 +484,98 @@ def meta_responses_tool_search_enabled(
         return False
 
 
+def bedrock_responses_tool_search_enabled(
+    provider: str | None,
+    depname: str | None,
+    *,
+    configured_mode: str | None = None,
+    base_url: str | None = None,
+) -> bool:
+    """Return True for client-executed tool search on Bedrock's Responses route.
+
+    Bedrock's official OpenAI-compatible Responses endpoints
+    (bedrock-runtime / bedrock-mantle) serve OpenAI models with
+    client-executed tool search only; hosted search is unavailable there.
+    The default Bedrock route accepts any gateway base URL, so besides
+    positive llmcapa evidence for the Responses surface with client
+    execution, the configured endpoint must be identified as the official
+    one (see bedrock_official_responses_endpoint). Claude models, unknown
+    endpoints, and missing records fail closed. The opt-in Messages route
+    is untouched: it resolves its search through
+    anthropic_messages_tool_search_variant instead.
+    """
+    if (provider or "").strip().lower() != "bedrock":
+        return False
+    model_name = (depname or "").strip()
+    if not model_name:
+        return False
+    if provider_messages_api_enabled("bedrock"):
+        return False
+    try:
+        from ..env_utils import env_get
+
+        dedicated_mode = env_get("UAGENT_BEDROCK_TOOL_SEARCH")
+    except Exception:
+        dedicated_mode = None
+    if dedicated_mode:
+        # The dedicated Bedrock switch is read first; the shared switch
+        # is only the fallback when it is unset (the #754 convention).
+        configured_mode = dedicated_mode
+    if get_tool_search_mode(configured_mode, provider="bedrock") != "native":
+        return False
+    try:
+        from ..providers.bedrock_api_mode import bedrock_official_responses_endpoint
+
+        if not bedrock_official_responses_endpoint(base_url):
+            return False
+    except Exception:
+        return False
+    try:
+        from ..llmcapa_util import get_capability, supports_feature
+
+        if (
+            supports_feature("tool_search", model_name, "bedrock", default=None)
+            is not True
+        ):
+            return False
+        capability = get_capability(model_name, "bedrock")
+        detail = getattr(capability, "tool_search", None)
+        if detail is None:
+            return False
+
+        def raw(name: str) -> Any:
+            return (
+                detail.get(name)
+                if isinstance(detail, Mapping)
+                else getattr(detail, name, None)
+            )
+
+        def lowered(value: Any) -> set[str]:
+            if isinstance(value, str):
+                return {value.strip().lower()}
+            if isinstance(value, (tuple, list, set, frozenset)):
+                return {str(item).strip().lower() for item in value}
+            return set()
+
+        if "responses" not in lowered(raw("api_surfaces")):
+            return False
+        # The Amazon profile records execution per surface under
+        # extra.execution_by_surface: Messages also allows server
+        # execution, while Responses is client-only. Prefer the
+        # per-surface record when present so Messages evidence can
+        # never enable the Responses route.
+        executions = lowered(raw("execution"))
+        extra = raw("extra")
+        by_surface = (
+            extra.get("execution_by_surface") if isinstance(extra, Mapping) else None
+        )
+        if isinstance(by_surface, Mapping) and "responses" in by_surface:
+            executions = lowered(by_surface.get("responses"))
+        return "client" in executions
+    except Exception:
+        return False
+
+
 def anthropic_messages_tool_search_variant_from_environment() -> str | None:
     """Resolve Anthropic Messages tool search for the active provider/model."""
     try:
@@ -673,15 +765,19 @@ def resolve_tool_discovery(
     if mode in {"legacy", "old"}:
         return ToolDiscoveryDecision(ToolDiscoveryMode.LEGACY_CATALOG, "legacy_mode")
     if provider_name == "bedrock":
-        # This decision governs the Responses route only. UAG's default
-        # Bedrock route is the OpenAI-compatible gateway with a
-        # Responses-shaped payload and has no tool_search wire support.
-        # The positive llmcapa evidence for Bedrock Claude models comes
-        # from the Amazon profile, whose only surface is Anthropic
-        # Messages via InvokeModel; that opt-in route
-        # (UAGENT_BEDROCK_API=messages) resolves its tool search through
-        # anthropic_messages_tool_search_variant instead. Fail closed
-        # here instead of claiming native search that never runs.
+        # This decision governs the Responses route only. Client-executed
+        # tool search runs there solely on Bedrock's official
+        # OpenAI-compatible endpoints for models whose llmcapa record
+        # covers the Responses surface with client execution; the gate
+        # checks both the endpoint identity and the record. Everything
+        # else keeps failing closed: the Amazon profile's Messages
+        # evidence describes the opt-in InvokeModel route
+        # (UAGENT_BEDROCK_API=messages), whose tool search resolves
+        # through anthropic_messages_tool_search_variant instead.
+        if bedrock_responses_tool_search_enabled(
+            provider_name, depname, configured_mode=mode
+        ):
+            return ToolDiscoveryDecision(ToolDiscoveryMode.NATIVE_SEARCH, "native_mode")
         return ToolDiscoveryDecision(
             ToolDiscoveryMode.SELECTED_SCHEMAS, "tool_search_unavailable"
         )
