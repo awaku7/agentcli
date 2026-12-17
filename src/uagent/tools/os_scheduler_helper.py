@@ -235,7 +235,7 @@ def _list_windows_schedules() -> list[dict[str, Any]]:
             continue
         if len(row) < 2:
             continue
-        # schtasks CSV columns are "HostName", "TaskName", ... — the task
+        # schtasks CSV columns are "HostName", "TaskName", ... -- the task
         # name is the second column (not the host name in the first) and
         # carries a leading backslash, e.g. "\uag_timer_<hex>".
         job_name = row[1].strip().lstrip("\\")
