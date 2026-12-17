@@ -14,7 +14,8 @@ Pins the 2026-04-08 alignment (Issue #758):
   must fetch the advertised platform profile, so there is no
   placeholder default);
 - the MCP server dispatches catalog/order calls to the same spec
-  endpoints as the native tools.
+  endpoints as the native tools, and its cart/checkout creates send
+  an Idempotency-Key like the native creates.
 """
 
 from __future__ import annotations
@@ -443,7 +444,14 @@ def test_mcp_catalog_dispatch_uses_spec_endpoints(monkeypatch):
     def fake_request(
         url, path, method="POST", body=None, idempotent=False, profile=None
     ):
-        calls.append({"path": path, "method": method, "body": body})
+        calls.append(
+            {
+                "path": path,
+                "method": method,
+                "body": body,
+                "idempotent": idempotent,
+            }
+        )
         return {"ok": True}
 
     monkeypatch.setattr(mcp, "ucp_request", fake_request)
@@ -462,15 +470,65 @@ def test_mcp_catalog_dispatch_uses_spec_endpoints(monkeypatch):
     call("ucp_catalog_search", {"query": "coffee", "currency": "USD"})
     call("ucp_catalog_lookup", {"item_ids": ["item_001"]})
     call("ucp_order_get", {"order_id": "ord_1"})
+    call(
+        "ucp_cart_create",
+        {"line_items": [{"item_id": "item_001", "quantity": 1}], "currency": "USD"},
+    )
+    call("ucp_checkout_create", {"cart_id": "cart_1", "currency": "USD"})
 
     assert calls[0] == {
         "path": "catalog/search",
         "method": "POST",
         "body": {"query": "coffee", "currency": "USD"},
+        "idempotent": False,
     }
     assert calls[1] == {
         "path": "catalog/lookup",
         "method": "POST",
         "body": {"ids": ["item_001"]},
+        "idempotent": False,
     }
-    assert calls[2] == {"path": "orders/ord_1", "method": "GET", "body": None}
+    assert calls[2] == {
+        "path": "orders/ord_1",
+        "method": "GET",
+        "body": None,
+        "idempotent": False,
+    }
+    # Creates must send an Idempotency-Key like the native tools do;
+    # servers enforcing the spec reject them with 422 otherwise.
+    assert calls[3]["path"] == "carts"
+    assert calls[3]["method"] == "POST"
+    assert calls[3]["idempotent"] is True
+    assert calls[4] == {
+        "path": "checkout-sessions",
+        "method": "POST",
+        "body": {"cart_id": "cart_1", "currency": "USD"},
+        "idempotent": True,
+    }
+
+
+def test_mcp_creates_succeed_against_mock_business(business_url):
+    # Transport-level: the mock requires an Idempotency-Key header on
+    # cart/checkout creation (422 without one), so MCP creates only
+    # succeed if the dispatch passes idempotent=True through to
+    # ucp_request, as the native create tools do.
+    mcp = _load_mcp_server()
+    profile = ucp_shared.discover_business(business_url)
+
+    def call(tool_name, arguments):
+        request = {
+            "method": "tools/call",
+            "id": 1,
+            "params": {"name": tool_name, "arguments": arguments},
+        }
+        response = asyncio.run(mcp.handle_mcp_request(request, business_url, profile))
+        assert "result" in response, response
+        return json.loads(response["result"]["content"][0]["text"])
+
+    cart = call(
+        "ucp_cart_create",
+        {"line_items": [{"item_id": "item_001", "quantity": 1}]},
+    )
+    assert cart["id"]
+    checkout = call("ucp_checkout_create", {"cart_id": cart["id"]})
+    assert checkout["id"]

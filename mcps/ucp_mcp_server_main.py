@@ -182,6 +182,7 @@ async def handle_mcp_request(
                     method="POST",
                     body=body,
                     profile=profile,
+                    idempotent=True,
                 )
             elif tool_name == "ucp_checkout_create":
                 body = {"cart_id": tool_args.get("cart_id", "")}
@@ -193,6 +194,7 @@ async def handle_mcp_request(
                     method="POST",
                     body=body,
                     profile=profile,
+                    idempotent=True,
                 )
             elif tool_name == "ucp_order_get":
                 # The 2026-04-08 specification has no list-orders
