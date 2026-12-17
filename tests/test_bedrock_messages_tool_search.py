@@ -991,5 +991,39 @@ def test_history_summary_uses_messages_on_bedrock_messages_route(monkeypatch) ->
     assert "BEDROCK_HISTORY_SUMMARY" in summaries[0]["content"]
 
 
+def test_bedrock_messages_route_allows_chat_vision_with_image_url_parts(
+    monkeypatch, tmp_path
+) -> None:
+    """Images ride the Messages route as image_url parts, not input_image.
+
+    Without this, chat vision was gated off unless UAGENT_RESPONSES was
+    set, and with it set the parts were Responses-shaped input_image
+    items the Messages adapter silently drops.
+    """
+    _clear_bedrock_env(monkeypatch)
+    monkeypatch.setenv("UAGENT_BEDROCK_API", "messages")
+    from uagent.util_image import (
+        build_multimodal_user_message,
+        provider_allows_chat_vision,
+    )
+
+    assert provider_allows_chat_vision(
+        "bedrock", use_responses_api=False, model_id="us.anthropic.claude-test"
+    )
+    png = tmp_path / "x.png"
+    png.write_bytes(
+        bytes.fromhex(
+            "89504e470d0a1a0a0000000d4948445200000001000000010806000000"
+            "1f15c4890000000a49444154789c6360000000020001e221bc3300000000"
+            "49454e44ae426082"
+        )
+    )
+    msg = build_multimodal_user_message(
+        "look", [str(png)], provider="bedrock", use_responses_api=True
+    )
+    kinds = [part["type"] for part in msg["content"]]
+    assert kinds == ["text", "image_url"]
+
+
 if __name__ == "__main__":  # pragma: no cover
     raise SystemExit(pytest.main([__file__, "-q"]))
