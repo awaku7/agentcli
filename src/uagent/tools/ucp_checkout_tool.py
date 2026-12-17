@@ -15,6 +15,7 @@ import time
 from typing import Any
 
 from .ucp_shared import (
+    convert_line_items,
     discover_business,
     ucp_request,
     UCPBuyerInputError,
@@ -205,7 +206,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             if cart_id:
                 body["cart_id"] = cart_id
             if line_items:
-                body["line_items"] = line_items
+                body["line_items"] = convert_line_items(line_items)
             if currency:
                 body["currency"] = currency
             if shipping_address:
@@ -234,13 +235,14 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
         elif mode == "update":
             body: dict[str, Any] = {}
             if line_items is not None:
-                body["line_items"] = line_items
+                body["line_items"] = convert_line_items(line_items)
             resp = ucp_request(
                 business_url,
                 "checkout-sessions/{id}".format(id=checkout_id),
-                method="PATCH",
+                method="PUT",
                 body=body if body else None,
                 profile=profile,
+                idempotent=True,
             )
 
         elif mode == "complete":

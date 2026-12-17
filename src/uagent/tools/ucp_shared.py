@@ -341,6 +341,52 @@ def _get_client_secret() -> str | None:
     return os.getenv("UCP_DEFAULT_CLIENT_SECRET")
 
 
+def _get_agent_profile_url() -> str:
+    """Return the platform profile URL advertised in the UCP-Agent header.
+
+    The 2026-04-08 specification requires every API request to carry a
+    ``UCP-Agent: profile="<url>"`` header identifying the platform.
+    Businesses fetch this URL for version negotiation and webhook
+    discovery, and fall back gracefully when it cannot be fetched, so a
+    placeholder is safe when no public profile is hosted.
+    """
+    return os.getenv("UCP_AGENT_PROFILE_URL") or "https://uag.example/.well-known/ucp"
+
+
+def ucp_agent_header() -> str:
+    """Build the UCP-Agent header value required by the specification."""
+    return 'profile="{url}"'.format(url=_get_agent_profile_url())
+
+
+def has_capability(business_profile: dict[str, Any], capability: str) -> bool:
+    """Check whether a business profile advertises a capability."""
+    caps = business_profile.get("ucp", {}).get("capabilities", {})
+    return capability in caps
+
+
+def convert_line_items(line_items: Any) -> Any:
+    """Convert tool line items to the UCP wire shape.
+
+    Tool arguments use the flat shape ``{"item_id": ..., "quantity": ...}``
+    while the 2026-04-08 schemas nest the item reference:
+    ``{"item": {"id": ...}, "quantity": ...}``. Items already in wire
+    shape (or not dicts) pass through unchanged.
+    """
+    if not isinstance(line_items, list):
+        return line_items
+    converted = []
+    for item in line_items:
+        if isinstance(item, dict) and "item_id" in item:
+            wire: dict[str, Any] = {
+                "item": {"id": item.get("item_id")},
+                "quantity": item.get("quantity", 1),
+            }
+            converted.append(wire)
+        else:
+            converted.append(item)
+    return converted
+
+
 # ---------------------------------------------------------------------------
 # HTTP helper
 # ---------------------------------------------------------------------------
@@ -713,6 +759,11 @@ def ucp_request(
     url = endpoint.rstrip("/") + "/" + path.lstrip("/")
 
     headers: dict[str, str] = {}
+    # Required by the 2026-04-08 specification on every API request:
+    # UCP-Agent identifies the platform profile, Request-Id correlates
+    # the request. Businesses reject requests without them (HTTP 422).
+    headers["UCP-Agent"] = ucp_agent_header()
+    headers["Request-Id"] = str(uuid.uuid4())
     client_id = _get_client_id()
     client_secret = _get_client_secret()
 
@@ -727,8 +778,6 @@ def ucp_request(
 
     if idempotent:
         headers["Idempotency-Key"] = _make_idempotency_key()
-
-    headers["X-Request-Id"] = _make_idempotency_key()[:8]
 
     status, body_resp, resp_headers = _request(method, url, headers=headers, body=body)
 

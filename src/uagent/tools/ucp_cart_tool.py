@@ -14,6 +14,7 @@ from typing import Any
 from .response_util import make_std_response
 
 from .ucp_shared import (
+    convert_line_items,
     discover_business,
     ucp_request,
     UCPError,
@@ -155,11 +156,16 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
 
     try:
         if mode == "create":
-            body = {"line_items": line_items}
+            body = {"line_items": convert_line_items(line_items)}
             if currency:
                 body["currency"] = currency
             resp = ucp_request(
-                business_url, "carts", method="POST", body=body, profile=profile
+                business_url,
+                "carts",
+                method="POST",
+                body=body,
+                profile=profile,
+                idempotent=True,
             )
 
         elif mode == "get":
@@ -171,13 +177,16 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             )
 
         elif mode == "update":
-            body = {"line_items": line_items}
+            # The 2026-04-08 CartUpdateRequest requires the cart id in
+            # the body as well as in the path.
+            body = {"id": cart_id, "line_items": convert_line_items(line_items)}
             resp = ucp_request(
                 business_url,
                 "carts/{id}".format(id=cart_id),
-                method="PATCH",
+                method="PUT",
                 body=body,
                 profile=profile,
+                idempotent=True,
             )
         else:
             return json.dumps(

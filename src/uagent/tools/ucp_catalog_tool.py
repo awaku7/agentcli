@@ -15,6 +15,7 @@ from typing import Any
 
 from .ucp_shared import (
     discover_business,
+    has_capability,
     ucp_request,
     UCPError,
 )
@@ -141,18 +142,43 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             ensure_ascii=False,
         )
 
+    # Pre-flight: the catalog endpoints exist in the specification, but a
+    # business only serves them when it advertises the catalog capability.
+    # Fail here with a clear error instead of surfacing a raw HTTP 404.
+    capability = (
+        "dev.ucp.shopping.catalog_search"
+        if mode == "search"
+        else "dev.ucp.shopping.catalog_lookup"
+    )
+    if not has_capability(profile, capability):
+        return json.dumps(
+            {
+                "ok": False,
+                "error": {
+                    "code": "capability_not_supported",
+                    "message": (
+                        "Business at {business_url} does not advertise the "
+                        "{capability} capability."
+                    ).format(business_url=business_url, capability=capability),
+                },
+            },
+            ensure_ascii=False,
+        )
+
     try:
         if mode == "search":
             body = {"query": query}
             if currency:
                 body["currency"] = currency
-            resp = ucp_request(business_url, "search", body=body, profile=profile)
+            resp = ucp_request(
+                business_url, "catalog/search", body=body, profile=profile
+            )
         else:
             ids = item_ids if isinstance(item_ids, list) else [str(item_ids)]
             resp = ucp_request(
                 business_url,
-                "lookup-catalog",
-                body={"item_ids": ids},
+                "catalog/lookup",
+                body={"ids": ids},
                 profile=profile,
             )
     except UCPError as exc:

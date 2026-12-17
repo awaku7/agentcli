@@ -1,14 +1,21 @@
-"""UCP モックサーバー — Phase 3 AP2 対応（完全自律決済）。
+"""UCP モックサーバー — 仕様 2026-04-08 準拠（Phase 3 AP2 対応）。
 
 UCP Business + Credential Provider シミュレーション。
+
+現行仕様のリクエスト形を検証する:
+- 全 API リクエストに UCP-Agent / Request-Id ヘッダーが必須
+- 変更系リクエスト (POST /carts, PUT /carts/{id}, POST /checkout-sessions,
+  PUT /checkout-sessions/{id}, complete) には Idempotency-Key が必須
+- line_items は {"item": {"id": ...}, "quantity": ...} の入れ子形
+- カタログは /catalog/search / /catalog/lookup、注文取得は GET /orders/{id}
 """
 
 import uuid
 import uvicorn
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Header, Request
 from fastapi.responses import JSONResponse
 
-app = FastAPI(title="UCP Mock Merchant", version="0.5.0")
+app = FastAPI(title="UCP Mock Merchant", version="0.7.0")
 
 # ---------------------------------------------------------------------------
 # In-memory store
@@ -202,10 +209,60 @@ async def well_known():
 
 
 # ---------------------------------------------------------------------------
-# Catalog
+# Helpers
 # ---------------------------------------------------------------------------
-@app.post("/search")
-async def search_catalog(request: Request):
+def _enrich_line_items(line_items: list) -> tuple[list, int]:
+    """Resolve wire-shape line items against PRODUCTS and total them."""
+    enriched, total = [], 0
+    for entry in line_items or []:
+        if not isinstance(entry, dict):
+            continue
+        item = entry.get("item") or {}
+        pid = item.get("id", "")
+        qty = entry.get("quantity", 1)
+        product = next((p for p in PRODUCTS if p["id"] == pid), None)
+        if product:
+            enriched.append(
+                {
+                    "item": {
+                        "id": pid,
+                        "title": product["title"],
+                        "price": product["price"],
+                    },
+                    "quantity": qty,
+                }
+            )
+            total += product["price"] * qty
+    return enriched, total
+
+
+def _totals(total: int) -> list:
+    return [
+        {"type": "subtotal", "amount": total},
+        {"type": "total", "amount": total},
+    ]
+
+
+def _total_amount(totals: list) -> int:
+    for entry in totals or []:
+        if isinstance(entry, dict) and entry.get("type") == "total":
+            return entry.get("amount", 0)
+    return 0
+
+
+# ---------------------------------------------------------------------------
+# Catalog (2026-04-08: /catalog/search, /catalog/lookup)
+#
+# Required headers on every API request: UCP-Agent and Request-Id.
+# FastAPI answers 422 when a required header is missing, matching the
+# behaviour of the official sample business server.
+# ---------------------------------------------------------------------------
+@app.post("/catalog/search")
+async def search_catalog(
+    request: Request,
+    ucp_agent: str = Header(..., alias="UCP-Agent"),
+    request_id: str = Header(..., alias="Request-Id"),
+):
     body = await request.json()
     query = body.get("query", "").lower()
     results = [
@@ -216,36 +273,31 @@ async def search_catalog(request: Request):
     return JSONResponse(content={"results": results, "total": len(results)})
 
 
-@app.post("/lookup-catalog")
-async def lookup_catalog(request: Request):
+@app.post("/catalog/lookup")
+async def lookup_catalog(
+    request: Request,
+    ucp_agent: str = Header(..., alias="UCP-Agent"),
+    request_id: str = Header(..., alias="Request-Id"),
+):
     body = await request.json()
-    item_ids = body.get("item_ids", [])
+    item_ids = body.get("ids", [])
     results = [p for p in PRODUCTS if p["id"] in item_ids]
     return JSONResponse(content={"results": results})
 
 
 # ---------------------------------------------------------------------------
-# Cart
+# Cart (create/update are PUT/POST mutations requiring Idempotency-Key)
 # ---------------------------------------------------------------------------
 @app.post("/carts")
-async def create_cart(request: Request):
+async def create_cart(
+    request: Request,
+    ucp_agent: str = Header(..., alias="UCP-Agent"),
+    request_id: str = Header(..., alias="Request-Id"),
+    idempotency_key: str = Header(..., alias="Idempotency-Key"),
+):
     body = await request.json()
     cart_id = "cart_" + str(uuid.uuid4())[:8]
-    line_items = body.get("line_items", [])
-    enriched, total = [], 0
-    for item in line_items:
-        pid, qty = item.get("item_id", ""), item.get("quantity", 1)
-        product = next((p for p in PRODUCTS if p["id"] == pid), None)
-        if product:
-            enriched.append(
-                {
-                    "item_id": pid,
-                    "title": product["title"],
-                    "quantity": qty,
-                    "unit_price": product["price"],
-                }
-            )
-            total += product["price"] * qty
+    enriched, total = _enrich_line_items(body.get("line_items", []))
     _carts[cart_id] = {
         "id": cart_id,
         "line_items": enriched,
@@ -256,7 +308,7 @@ async def create_cart(request: Request):
             "id": cart_id,
             "line_items": enriched,
             "currency": body.get("currency", "USD"),
-            "totals": {"total": total, "subtotal": total},
+            "totals": _totals(total),
             "status": "active",
         },
         status_code=201,
@@ -264,40 +316,42 @@ async def create_cart(request: Request):
 
 
 @app.get("/carts/{cart_id}")
-async def get_cart(cart_id: str):
+async def get_cart(
+    cart_id: str,
+    ucp_agent: str = Header(..., alias="UCP-Agent"),
+    request_id: str = Header(..., alias="Request-Id"),
+):
     cart = _carts.get(cart_id)
     if not cart:
         return JSONResponse(content={"error": "cart not found"}, status_code=404)
     return cart
 
 
-@app.patch("/carts/{cart_id}")
-async def update_cart(cart_id: str, request: Request):
+@app.put("/carts/{cart_id}")
+async def update_cart(
+    cart_id: str,
+    request: Request,
+    ucp_agent: str = Header(..., alias="UCP-Agent"),
+    request_id: str = Header(..., alias="Request-Id"),
+    idempotency_key: str = Header(..., alias="Idempotency-Key"),
+):
     cart = _carts.get(cart_id)
     if not cart:
         return JSONResponse(content={"error": "cart not found"}, status_code=404)
     body = await request.json()
-    line_items = body.get("line_items", [])
-    enriched, total = [], 0
-    for item in line_items:
-        pid, qty = item.get("item_id", ""), item.get("quantity", 1)
-        product = next((p for p in PRODUCTS if p["id"] == pid), None)
-        if product:
-            enriched.append(
-                {
-                    "item_id": pid,
-                    "title": product["title"],
-                    "quantity": qty,
-                    "unit_price": product["price"],
-                }
-            )
-            total += product["price"] * qty
+    # CartUpdateRequest requires the cart id in the body as well as the path.
+    if body.get("id") != cart_id:
+        return JSONResponse(
+            content={"detail": "body id must match the cart id in the path"},
+            status_code=422,
+        )
+    enriched, total = _enrich_line_items(body.get("line_items", []))
     cart["line_items"] = enriched
     return {
         "id": cart_id,
         "line_items": enriched,
         "currency": cart["currency"],
-        "totals": {"total": total},
+        "totals": _totals(total),
     }
 
 
@@ -305,22 +359,29 @@ async def update_cart(cart_id: str, request: Request):
 # Checkout with continue_url + AP2 token support
 # ---------------------------------------------------------------------------
 @app.post("/checkout-sessions")
-async def create_checkout(request: Request):
+async def create_checkout(
+    request: Request,
+    ucp_agent: str = Header(..., alias="UCP-Agent"),
+    request_id: str = Header(..., alias="Request-Id"),
+    idempotency_key: str = Header(..., alias="Idempotency-Key"),
+):
     body = await request.json()
     checkout_id = "chk_" + str(uuid.uuid4())[:8]
     cart_id = body.get("cart_id", "")
-    line_items = body.get("line_items", [])
     if cart_id and cart_id in _carts:
         line_items = _carts[cart_id].get("line_items", [])
-    total = sum(
-        item.get("unit_price", 0) * item.get("quantity", 1) for item in line_items
-    )
+        total = sum(
+            item.get("item", {}).get("price", 0) * item.get("quantity", 1)
+            for item in line_items
+        )
+    else:
+        line_items, total = _enrich_line_items(body.get("line_items", []))
     checkout_data = {
         "id": checkout_id,
         "line_items": line_items,
         "status": "ready_for_complete",
         "currency": body.get("currency", "USD"),
-        "totals": {"total": total, "subtotal": total},
+        "totals": _totals(total),
         "messages": [],
         "payment": {"handlers": [{"id": "gpay", "name": "Google Pay", "type": "card"}]},
         "buyer": body.get("buyer"),
@@ -338,26 +399,44 @@ async def create_checkout(request: Request):
 
 
 @app.get("/checkout-sessions/{checkout_id}")
-async def get_checkout(checkout_id: str):
+async def get_checkout(
+    checkout_id: str,
+    ucp_agent: str = Header(..., alias="UCP-Agent"),
+    request_id: str = Header(..., alias="Request-Id"),
+):
     checkout = _checkouts.get(checkout_id)
     if not checkout:
         return JSONResponse(content={"error": "checkout not found"}, status_code=404)
     return checkout
 
 
-@app.patch("/checkout-sessions/{checkout_id}")
-async def update_checkout(checkout_id: str, request: Request):
+@app.put("/checkout-sessions/{checkout_id}")
+async def update_checkout(
+    checkout_id: str,
+    request: Request,
+    ucp_agent: str = Header(..., alias="UCP-Agent"),
+    request_id: str = Header(..., alias="Request-Id"),
+    idempotency_key: str = Header(..., alias="Idempotency-Key"),
+):
     checkout = _checkouts.get(checkout_id)
     if not checkout:
         return JSONResponse(content={"error": "checkout not found"}, status_code=404)
     body = await request.json()
     if "line_items" in body:
-        checkout["line_items"] = body["line_items"]
+        line_items, total = _enrich_line_items(body["line_items"])
+        checkout["line_items"] = line_items
+        checkout["totals"] = _totals(total)
     return checkout
 
 
 @app.post("/checkout-sessions/{checkout_id}/complete")
-async def complete_checkout(checkout_id: str, request: Request):
+async def complete_checkout(
+    checkout_id: str,
+    request: Request,
+    ucp_agent: str = Header(..., alias="UCP-Agent"),
+    request_id: str = Header(..., alias="Request-Id"),
+    idempotency_key: str = Header(..., alias="Idempotency-Key"),
+):
     checkout = _checkouts.get(checkout_id)
     if not checkout:
         return JSONResponse(content={"error": "checkout not found"}, status_code=404)
@@ -370,7 +449,6 @@ async def complete_checkout(checkout_id: str, request: Request):
         # AP2 autonomous payment flow
         # In production, the merchant would verify the token with CP
         # For mock, we accept any signed token
-        _orders_seq_inner = __import__("uuid").uuid4()
         global _order_seq
         _order_seq += 1
         order_id = "ord_" + str(_order_seq).zfill(6)
@@ -380,7 +458,7 @@ async def complete_checkout(checkout_id: str, request: Request):
             "status": "completed",
             "line_items": checkout.get("line_items", []),
             "currency": checkout.get("currency", "USD"),
-            "totals": checkout.get("totals", {}),
+            "totals": checkout.get("totals", []),
         }
         _orders[order_id] = order
         checkout["status"] = "completed"
@@ -424,9 +502,9 @@ async def payment_page(checkout_id: str):
     checkout = _checkouts.get(checkout_id)
     if not checkout:
         return HTML_RESPONSE.format(body="<h1>Checkout not found</h1>")
-    total = checkout.get("totals", {}).get("total", 0)
+    total = _total_amount(checkout.get("totals", []))
     items_html = "".join(
-        f"<li>{item.get('title', 'Item')} x {item.get('quantity', 1)}</li>"
+        f"<li>{item.get('item', {}).get('title', 'Item')} x {item.get('quantity', 1)}</li>"
         for item in checkout.get("line_items", [])
     )
     return HTML_RESPONSE.format(
@@ -448,7 +526,7 @@ async def payment_complete(checkout_id: str):
         "status": "completed",
         "line_items": checkout.get("line_items", []),
         "currency": checkout.get("currency", "USD"),
-        "totals": checkout.get("totals", {}),
+        "totals": checkout.get("totals", []),
     }
     checkout["status"] = "completed"
     checkout["order_id"] = order_id
@@ -461,17 +539,14 @@ HTML_RESPONSE = '<html><body style="font-family:sans-serif;max-width:600px;margi
 
 
 # ---------------------------------------------------------------------------
-# Orders
+# Orders (2026-04-08: GET /orders/{id} only — no list operation)
 # ---------------------------------------------------------------------------
-@app.post("/list-orders")
-async def list_orders():
-    return JSONResponse(content={"orders": list(_orders.values())})
-
-
-@app.post("/get-order")
-async def get_order(request: Request):
-    body = await request.json()
-    order_id = body.get("order_id", "")
+@app.get("/orders/{order_id}")
+async def get_order(
+    order_id: str,
+    ucp_agent: str = Header(..., alias="UCP-Agent"),
+    request_id: str = Header(..., alias="Request-Id"),
+):
     order = _orders.get(order_id)
     if not order:
         return JSONResponse(content={"error": "order not found"}, status_code=404)
@@ -605,7 +680,7 @@ async def ap2_register_mandate(request: Request):
 # ---------------------------------------------------------------------------
 if __name__ == "__main__":
     print("=" * 60)
-    print("UCP Mock Merchant Server v0.6.0 (Phase6 Extensions)")
+    print("UCP Mock Merchant Server v0.7.0 (spec 2026-04-08)")
     print("Profile: http://localhost:8080/.well-known/ucp")
     print("AP2:     /ap2/authorize/{id}, /ap2/mandate-status")
     print("=" * 60)
