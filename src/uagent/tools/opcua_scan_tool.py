@@ -8,6 +8,7 @@ from typing import Any
 
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
+from .opcua_shared import _asyncua_import
 
 _ = make_tool_translator(__file__)
 
@@ -131,17 +132,20 @@ def _parse_ip_range(text: str) -> list[str]:
 def _probe_ip(ip: str, port: int, timeout: int) -> dict[str, Any] | None:
     """Try to connect to an OPC UA endpoint and get server info."""
     import asyncio
-    from asyncua import Client
+
+    try:
+        Client, ua = _asyncua_import()
+    except Exception:
+        return None
 
     async def _try():
         try:
             c = Client(f"opc.tcp://{ip}:{port}", timeout=timeout)
             await c.connect()
             try:
-                from asyncua import ua
-
                 node_id = ua.NodeId(ua.ObjectIds.Server_ServerStatus_BuildInfo)
-                bi = await c.read_node(node_id)
+                node = c.get_node(node_id)
+                bi = await node.read_value()
                 return {"build_info": str(bi)}
             except Exception:
                 return {"discovered": True}
