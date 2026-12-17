@@ -6,7 +6,9 @@
     "param.checkout_id.description": "معرف جلسة الخروج (مطلوب للحصول على/تحديث/إكمال/استطلاع).",
     "param.cart_id.description": "معرف سلة التسوق لإنشاء الخروج منه (اختياري، بديل لـ line_items).",
     "param.line_items.description": "بنود الدفع المباشر (بديل لـ cart_id).",
-    "param.ap2_token.description": "رمز الدفع AP2 للإكمال الذاتي (الوضع = \"مكتمل\" فقط).",
+    "param.payment_handler_id.description": "معرف معالج الدفع للإكمال (الوضع='مكتمل' فقط). اختر من بين معالجات الدفع التي تعلن عنها الشركة في ملفها الشخصي.",
+    "param.payment_token.description": "رمز بيانات اعتماد الدفع للاكتمال (الوضع='مكتمل' فقط). فقط للرموز غير السرية؛ عند حذفه، يتم استخدام متغير البيئة UCP_PAYMENT_CREDENTIAL_TOKEN.",
+    "param.payment_type.description": "نوع وسيلة الدفع للإكمال (الوضع = \"مكتمل\" فقط، \"البطاقة\" الافتراضية).",
     "param.currency.description": "رمز العملة ISO 4217 خياري.",
     "param.poll_timeout.description": "الحد الأقصى للثواني للاستقصاء (الوضع='استقصاء' فقط، الافتراضي 120).",
     "param.poll_interval.description": "الثواني بين محاولات الاستقصاء (الوضع='استقصاء' فقط، الافتراضي 3).",
@@ -27,10 +29,10 @@
       " إكمال الخروج ووضع اللمسات الأخيرة على الطلب / الدفع ",
       " استطلاع لاستكمال الخروج"
     ],
-    "describe.line_item": "%(item_id)s × %(quantity)s",
-    "describe.no_items": "لا يوجد بنود مباشرة",
+    "describe.summary": "%(action)s.",
     "describe.payment_warning": " قد يؤدي هذا إلى وضع/إنهاء الطلب وبدء الدفع.",
-    "describe.summary": "%(action)s."
+    "describe.line_item": "%(item_id)s × %(quantity)s",
+    "describe.no_items": "لا يوجد بنود مباشرة"
   },
   "bn": {
     "tool.description": "UCP চেকআউট পরিচালনা করুন: তৈরি করুন, পুনরুদ্ধার করুন, আপডেট করুন, সম্পূর্ণ করুন বা পোল করুন৷ যদি অর্থপ্রদানের প্রবাহ continue_url লিঙ্কটি ফেরত দেয়, ব্যবহারকারীকে অবশ্যই এটি খুলতে হবে; পোল পরে।",
@@ -39,7 +41,9 @@
     "param.checkout_id.description": "চেকআউট সেশন আইডি (গেট/আপডেট/সম্পূর্ণ/পোলের জন্য প্রয়োজনীয়)।",
     "param.cart_id.description": "থেকে চেকআউট তৈরি করতে কার্ট আইডি (ঐচ্ছিক, লাইন_আইটেমগুলির বিকল্প)।",
     "param.line_items.description": "সরাসরি চেকআউটের জন্য লাইন আইটেম (cart_id-এর বিকল্প)।",
-    "param.ap2_token.description": "স্বায়ত্তশাসিত সমাপ্তির জন্য AP2 পেমেন্ট টোকেন (শুধুমাত্র মোড='সম্পূর্ণ')।",
+    "param.payment_handler_id.description": "সম্পূর্ণ করার জন্য পেমেন্ট হ্যান্ডলার আইডি (শুধুমাত্র মোড='সম্পূর্ণ')। ব্যবসার প্রোফাইলে বিজ্ঞাপন দেওয়া পেমেন্ট হ্যান্ডলারদের থেকে বেছে নিন।",
+    "param.payment_token.description": "সমাপ্তির জন্য অর্থপ্রদানের শংসাপত্র টোকেন (শুধুমাত্র মোড='সম্পূর্ণ')। শুধুমাত্র অ-গোপন টোকেনের জন্য; বাদ দিলে, UCP_PAYMENT_CREDENTIAL_TOKEN এনভায়রনমেন্ট ভেরিয়েবল ব্যবহার করা হয়।",
+    "param.payment_type.description": "সম্পূর্ণ করার জন্য অর্থপ্রদানের উপকরণের ধরন (শুধুমাত্র মোড='সম্পূর্ণ', ডিফল্ট 'কার্ড')।",
     "param.currency.description": "ISO 4217 মুদ্রা কোড। ঐচ্ছিক।",
     "param.poll_timeout.description": "পোল করতে সর্বোচ্চ সেকেন্ড (শুধুমাত্র মোড='পোল', ডিফল্ট 120)।",
     "param.poll_interval.description": "পোল প্রচেষ্টার মধ্যে সেকেন্ড (শুধুমাত্র মোড = 'পোল', ডিফল্ট 3)।",
@@ -60,10 +64,10 @@
       "চেকআউট সম্পূর্ণ করুন এবং অর্ডার/পেমেন্ট চূড়ান্ত করুন",
       "চেকআউট সম্পূর্ণ করার জন্য পোল"
     ],
-    "describe.line_item": "%(item_id)s x %(quantity)s",
-    "describe.no_items": "কোন সরাসরি লাইন আইটেম",
+    "describe.summary": "%(action)s.",
     "describe.payment_warning": " এটি একটি অর্ডার স্থাপন/চূড়ান্ত করতে পারে এবং পেমেন্ট ট্রিগার করতে পারে।",
-    "describe.summary": "%(action)s."
+    "describe.line_item": "%(item_id)s x %(quantity)s",
+    "describe.no_items": "কোন সরাসরি লাইন আইটেম"
   },
   "cs": {
     "tool.description": "Správa pokladen UCP: vytvoření, načtení, aktualizace, dokončení nebo dotazování. Pokud platební tok vrátí odkaz continue_url, uživatel jej musí otevřít; anketa následně.",
@@ -72,7 +76,9 @@
     "param.checkout_id.description": "ID relace pokladny (vyžadováno pro get/update/complete/polll).",
     "param.cart_id.description": "ID košíku, ze kterého se má vytvořit pokladna (volitelné, alternativa k řádek_položky).",
     "param.line_items.description": "Řádkové položky pro přímou platbu (alternativa k cart_id).",
-    "param.ap2_token.description": "Platební token AP2 pro autonomní dokončení (pouze režim = 'kompletní').",
+    "param.payment_handler_id.description": "ID zpracování plateb pro dokončení (pouze režim = 'kompletní'). Vyberte si ze zpracovatelů plateb, které firma inzeruje ve svém profilu.",
+    "param.payment_token.description": "Token platebního pověření pro dokončení (pouze režim = 'kompletní'). Pouze pro netajné tokeny; při vynechání se použije proměnná prostředí UCP_PAYMENT_CREDENTIAL_TOKEN.",
+    "param.payment_type.description": "Typ platebního nástroje pro dokončení (mode=pouze 'kompletní', výchozí 'karta').",
     "param.currency.description": "Kód měny ISO 4217. Volitelný.",
     "param.poll_timeout.description": "Max. sekund do dotazování (režim=pouze 'poll', výchozí 120).",
     "param.poll_interval.description": "Sekundy mezi pokusy o dotazování (mode=pouze 'dotaz', výchozí 3).",
@@ -93,10 +99,10 @@
       "Dokončete pokladnu a dokončete objednávku/platbu",
       "Dotazník pro dokončení pokladny"
     ],
-    "describe.line_item": "%(item_id)s x %(quantity)s",
-    "describe.no_items": "žádné přímé řádkové položky",
+    "describe.summary": "%(action)s.",
     "describe.payment_warning": " To může zadat/dokončit objednávku a spustit platbu.",
-    "describe.summary": "%(action)s."
+    "describe.line_item": "%(item_id)s x %(quantity)s",
+    "describe.no_items": "žádné přímé řádkové položky"
   },
   "da": {
     "tool.description": "Administrer UCP-udbetalinger: Opret, hent, opdater, fuldfør eller afstemning. Hvis betalingsstrømmen returnerer linket continue_url, skal brugeren åbne det; afstemning bagefter.",
@@ -105,7 +111,9 @@
     "param.checkout_id.description": "Checkout session ID (påkrævet for get/update/complete/poll).",
     "param.cart_id.description": "Indkøbskurv-id til at oprette kassen fra (valgfrit, alternativ til linjeposter).",
     "param.line_items.description": "Linjeposter til direkte betaling (alternativ til cart_id).",
-    "param.ap2_token.description": "AP2-betalingstoken for autonom fuldførelse (kun mode='complete').",
+    "param.payment_handler_id.description": "Betalingsbehandler-id til afslutning (kun mode='complete'). Vælg blandt de betalingsbehandlere, som virksomheden annoncerer i sin profil.",
+    "param.payment_token.description": "Betalingslegitimationstoken til afslutning (kun mode='complete'). Kun for ikke-hemmelige tokens; når den udelades, bruges miljøvariablen UCP_PAYMENT_CREDENTIAL_TOKEN.",
+    "param.payment_type.description": "Betalingsinstrumenttype til gennemførelse (kun mode='complete', standard 'card').",
     "param.currency.description": "ISO 4217 valutakode. Valgfri.",
     "param.poll_timeout.description": "Maks. sekunder til polling (kun mode='poll', standard 120).",
     "param.poll_interval.description": "Sekunder mellem afstemningsforsøg (kun mode='afstemning', standard 3).",
@@ -126,10 +134,10 @@
       "Complete checkout and finalize the order/payment",
       "Poll for checkout completion"
     ],
-    "describe.line_item": "%(item_id)s x %(quantity)s",
-    "describe.no_items": "ingen direkte linjeposter",
+    "describe.summary": "%(action)s.",
     "describe.payment_warning": " Dette kan placere/afslutte en ordre og udløse betaling.",
-    "describe.summary": "%(action)s."
+    "describe.line_item": "%(item_id)s x %(quantity)s",
+    "describe.no_items": "ingen direkte linjeposter"
   },
   "de": {
     "tool.description": "UCP-Checkouts verwalten: erstellen, abrufen, aktualisieren, abschließen oder abfragen. Wenn der Zahlungsfluss den Link continue_url zurückgibt, muss der Benutzer ihn öffnen; Umfrage danach.",
@@ -138,7 +146,9 @@
     "param.checkout_id.description": "Checkout-Sitzungs-ID (erforderlich für get/update/complete/poll).",
     "param.cart_id.description": "Warenkorb-ID, aus der der Checkout erstellt werden soll (optional, Alternative zu line_items).",
     "param.line_items.description": "Werbebuchungen für den direkten Checkout (Alternative zu cart_id).",
-    "param.ap2_token.description": "AP2-Zahlungstoken für den autonomen Abschluss (nur mode='complete').",
+    "param.payment_handler_id.description": "ID des Zahlungsabwicklers für den Abschluss (nur mode='complete'). Wählen Sie einen der Zahlungsabwickler aus, die das Unternehmen in seinem Profil bewirbt.",
+    "param.payment_token.description": "Zahlungsanmeldeinformationstoken zur Vervollständigung (nur mode='complete'). Nur für nicht geheime Token; Wenn es weggelassen wird, wird die Umgebungsvariable UCP_PAYMENT_CREDENTIAL_TOKEN verwendet.",
+    "param.payment_type.description": "Zahlungsinstrumenttyp für die Vervollständigung (nur mode='complete', Standard 'card').",
     "param.currency.description": "ISO 4217-Währungscode. Optional.",
     "param.poll_timeout.description": "Maximale Sekunden für die Abfrage (nur mode='poll', Standard 120).",
     "param.poll_interval.description": "Sekunden zwischen Umfrageversuchen (nur mode='poll', Standard 3).",
@@ -159,10 +169,10 @@
       "Complete checkout and finalize the order/payment",
       "Poll for checkout completion"
     ],
-    "describe.line_item": "%(item_id)s x %(quantity)s",
-    "describe.no_items": "Keine direkten Werbebuchungen",
+    "describe.summary": "%(action)s.",
     "describe.payment_warning": " Dadurch kann eine Bestellung aufgegeben/abgeschlossen und die Zahlung ausgelöst werden.",
-    "describe.summary": "%(action)s."
+    "describe.line_item": "%(item_id)s x %(quantity)s",
+    "describe.no_items": "Keine direkten Werbebuchungen"
   },
   "el": {
     "tool.description": "Διαχείριση ολοκλήρωσης αγοράς UCP: δημιουργία, ανάκτηση, ενημέρωση, ολοκλήρωση ή δημοσκόπηση. Εάν η ροή πληρωμής επιστρέψει τον σύνδεσμο continue_url, ο χρήστης πρέπει να τον ανοίξει. δημοσκόπηση μετά.",
@@ -171,7 +181,9 @@
     "param.checkout_id.description": "Αναγνωριστικό περιόδου ολοκλήρωσης αγοράς (απαιτείται για λήψη/ενημέρωση/ολοκλήρωση/ δημοσκόπηση).",
     "param.cart_id.description": "Αναγνωριστικό καλαθιού για τη δημιουργία ολοκλήρωσης αγοράς (προαιρετικό, εναλλακτικό στα στοιχεία_line).",
     "param.line_items.description": "Στοιχεία γραμμής για άμεση ολοκλήρωση αγοράς (εναλλακτικά του cart_id).",
-    "param.ap2_token.description": "Διακριτικό πληρωμής AP2 για αυτόνομη ολοκλήρωση (μόνο mode='complete').",
+    "param.payment_handler_id.description": "Αναγνωριστικό χειριστή πληρωμής για ολοκλήρωση (μόνο mode='complete'). Επιλέξτε από τους χειριστές πληρωμών που διαφημίζει η επιχείρηση στο προφίλ της.",
+    "param.payment_token.description": "Διαπιστευτήριο πληρωμής για ολοκλήρωση (μόνο mode='complete'). Μόνο για μη απόρρητα tokens. όταν παραλείπεται, χρησιμοποιείται η μεταβλητή περιβάλλοντος UCP_PAYMENT_CREDENTIAL_TOKEN.",
+    "param.payment_type.description": "Τύπος μέσου πληρωμής για ολοκλήρωση (mode='complete' μόνο, προεπιλεγμένη 'κάρτα').",
     "param.currency.description": "Κωδικός νομίσματος ISO 4217. Προαιρετικός.",
     "param.poll_timeout.description": "Μέγιστος χρόνος για τη δημοσκόπηση (mode='poll' μόνο, προεπιλογή 120).",
     "param.poll_interval.description": "Δευτερόλεπτα μεταξύ των προσπαθειών δημοσκόπησης (mode='poll' μόνο, προεπιλογή 3).",
@@ -192,10 +204,10 @@
       "Ολοκληρώστε την ολοκλήρωση αγοράς και οριστικοποιήστε την παραγγελία/πληρωμή",
       "Δημοσκόπηση για την ολοκλήρωση ολοκλήρωσης αγοράς"
     ],
-    "describe.line_item": "%(item_id)s x %(quantity)s",
-    "describe.no_items": "δεν υπάρχουν στοιχεία απευθείας γραμμής",
+    "describe.summary": "%(action)s.",
     "describe.payment_warning": " Αυτό μπορεί να τοποθετήσει/οριστικοποιήσει μια παραγγελία και να ενεργοποιήσει την πληρωμή.",
-    "describe.summary": "%(action)s."
+    "describe.line_item": "%(item_id)s x %(quantity)s",
+    "describe.no_items": "δεν υπάρχουν στοιχεία απευθείας γραμμής"
   },
   "es": {
     "tool.description": "Administrar pagos de UCP: crear, recuperar, actualizar, completar o sondear. Si el flujo de pago devuelve el enlace continue_url, el usuario deberá abrirlo; encuesta después.",
@@ -204,7 +216,9 @@
     "param.checkout_id.description": "ID de sesión de pago (obligatorio para obtener/actualizar/completar/encuesta).",
     "param.cart_id.description": "ID del carrito para crear el pago (opcional, alternativa a line_items).",
     "param.line_items.description": "Artículos de línea para pago directo (alternativa a cart_id).",
-    "param.ap2_token.description": "Token de pago AP2 para finalización autónoma (solo modo = 'completo').",
+    "param.payment_handler_id.description": "ID del administrador de pagos para completar (solo modo = \"completo\"). Elija entre los gestores de pagos que la empresa anuncia en su perfil.",
+    "param.payment_token.description": "Token de credencial de pago para finalización (solo modo = \"completo\"). Sólo para tokens no secretos; cuando se omite, se utiliza la variable de entorno UCP_PAYMENT_CREDENTIAL_TOKEN.",
+    "param.payment_type.description": "Tipo de instrumento de pago para completar (modo = \"completar\" únicamente, \"tarjeta\" predeterminada).",
     "param.currency.description": "Código de moneda ISO 4217. Opcional.",
     "param.poll_timeout.description": "Segundos máximos para sondear (modo = 'encuesta' solamente, valor predeterminado 120).",
     "param.poll_interval.description": "Segundos entre intentos de encuesta (modo = 'encuesta' solamente, valor predeterminado 3).",
@@ -225,10 +239,10 @@
       "Completar el pago y finalizar el pedido/pago",
       "Encuesta para completar el pago"
     ],
-    "describe.line_item": "%(item_id)s x %(quantity)s",
-    "describe.no_items": "sin líneas de pedido directas",
+    "describe.summary": "%(action)s.",
     "describe.payment_warning": " Esto puede realizar/finalizar un pedido y activar el pago.",
-    "describe.summary": "%(action)s."
+    "describe.line_item": "%(item_id)s x %(quantity)s",
+    "describe.no_items": "sin líneas de pedido directas"
   },
   "fa": {
     "tool.description": "تسویه حساب های UCP را مدیریت کنید: ایجاد، بازیابی، به روز رسانی، تکمیل یا نظرسنجی. اگر جریان پرداخت پیوند continue_url را برگرداند، کاربر باید آن را باز کند. نظرسنجی بعد",
@@ -237,7 +251,9 @@
     "param.checkout_id.description": "شناسه جلسه پرداخت (برای دریافت/به‌روزرسانی/تکمیل/نظرسنجی لازم است).",
     "param.cart_id.description": "شناسه سبد خرید برای ایجاد تسویه حساب (اختیاری، جایگزین line_items).",
     "param.line_items.description": "موارد خطی برای پرداخت مستقیم (جایگزین cart_id).",
-    "param.ap2_token.description": "رمز پرداخت AP2 برای تکمیل خودکار (فقط حالت = 'کامل').",
+    "param.payment_handler_id.description": "شناسه کنترل کننده پرداخت برای تکمیل (فقط mode='complete'). از میان گردانندگان پرداختی که کسب و کار در نمایه خود تبلیغ می کند، انتخاب کنید.",
+    "param.payment_token.description": "رمز اعتبار پرداخت برای تکمیل (فقط حالت = 'کامل'). فقط برای توکن های غیر سری؛ در صورت حذف، از متغیر محیطی UCP_PAYMENT_CREDENTIAL_TOKEN استفاده می شود.",
+    "param.payment_type.description": "نوع ابزار پرداخت برای تکمیل (فقط حالت = «کامل»، «کارت» پیش‌فرض).",
     "param.currency.description": "کد ارز ISO 4217. اختیاری.",
     "param.poll_timeout.description": "حداکثر ثانیه تا نظرسنجی (فقط حالت = 'نظرسنجی'، پیش فرض 120).",
     "param.poll_interval.description": "ثانیه بین تلاش های نظرسنجی (فقط حالت = 'نظرسنجی'، پیش فرض 3).",
@@ -258,10 +274,10 @@
       "تسویه حساب را کامل کنید و سفارش/پرداخت را نهایی کنید",
       "نظرسنجی برای تکمیل پرداخت"
     ],
-    "describe.line_item": "%(item_id)s x %(quantity)s",
-    "describe.no_items": "بدون موارد خط مستقیم",
+    "describe.summary": "%(action)s.",
     "describe.payment_warning": " این ممکن است سفارش را انجام دهد/ نهایی کند و پرداخت را آغاز کند.",
-    "describe.summary": "%(action)s."
+    "describe.line_item": "%(item_id)s x %(quantity)s",
+    "describe.no_items": "بدون موارد خط مستقیم"
   },
   "fi": {
     "tool.description": "Hallitse UCP-maksuja: luo, hae, päivitä, täydennä tai tee kysely. Jos maksuvirta palauttaa linkin continue_url, käyttäjän on avattava se; kyselyn jälkeen.",
@@ -270,7 +286,9 @@
     "param.checkout_id.description": "Checkout-istunnon tunnus (pakollinen get/update/complete/poll varten).",
     "param.cart_id.description": "Ostoskorin tunnus, josta kassalle luodaan (valinnainen, vaihtoehto line_items).",
     "param.line_items.description": "Suoran kassan rivikohdat (vaihtoehto cart_id).",
-    "param.ap2_token.description": "AP2-maksutunnus itsenäistä suorittamista varten (vain mode='complete').",
+    "param.payment_handler_id.description": "Maksunkäsittelijän tunnus suorittamista varten (vain mode='complete'). Valitse maksunkäsittelijöistä, joita yritys mainostaa profiilissaan.",
+    "param.payment_token.description": "Maksun kirjautumistunnus suorittamista varten (vain mode='complete'). Vain ei-salaisille tokeneille; kun se jätetään pois, käytetään UCP_PAYMENT_CREDENTIAL_TOKEN-ympäristömuuttujaa.",
+    "param.payment_type.description": "Maksuvälineen tyyppi suorittamista varten (vain mode='complete', oletusarvo 'kortti').",
     "param.currency.description": "ISO 4217 valuuttakoodi. Valinnainen.",
     "param.poll_timeout.description": "Enintään sekuntia kyselyyn (vain mode='poll', oletusarvo 120).",
     "param.poll_interval.description": "Sekuntia kyselyyritysten välillä (vain mode='poll', oletusarvo 3).",
@@ -291,10 +309,10 @@
       "Complete checkout and finalize the order/payment",
       "Poll for checkout completion"
     ],
-    "describe.line_item": "%(item_id)s x %(quantity)s",
-    "describe.no_items": "ei suoria rivikohtia",
+    "describe.summary": "%(action)s.",
     "describe.payment_warning": " Tämä voi tehdä / viimeistellä tilauksen ja käynnistää maksun.",
-    "describe.summary": "%(action)s."
+    "describe.line_item": "%(item_id)s x %(quantity)s",
+    "describe.no_items": "ei suoria rivikohtia"
   },
   "fil": {
     "tool.description": "Pamahalaan ang mga pag-checkout ng UCP: gumawa, kunin, i-update, kumpletuhin, o poll. Kung ibabalik ng daloy ng pagbabayad ang link na continue_url, dapat itong buksan ng user; poll pagkatapos.",
@@ -303,7 +321,9 @@
     "param.checkout_id.description": "Checkout session ID (kinakailangan para sa pagkuha/pag-update/pagkumpleto/poll).",
     "param.cart_id.description": "Cart ID para gumawa ng checkout mula sa (opsyonal, alternatibo sa line_items).",
     "param.line_items.description": "Mga line item para sa direktang pag-checkout (alternatibo sa cart_id).",
-    "param.ap2_token.description": "Ang token ng pagbabayad ng AP2 para sa autonomous na pagkumpleto (mode='complete' lang).",
+    "param.payment_handler_id.description": "Payment handler ID para sa pagkumpleto (mode='complete' lang). Pumili mula sa mga tagapangasiwa ng pagbabayad na ina-advertise ng negosyo sa profile nito.",
+    "param.payment_token.description": "Token ng kredensyal sa pagbabayad para sa pagkumpleto (mode='complete' lang). Para lamang sa mga hindi lihim na token; kapag tinanggal, ang UCP_PAYMENT_CREDENTIAL_TOKEN na variable ng kapaligiran ay ginagamit.",
+    "param.payment_type.description": "Uri ng instrumento sa pagbabayad para sa pagkumpleto (mode='complete' lang, default na 'card').",
     "param.currency.description": "ISO 4217 currency code. Opsyonal.",
     "param.poll_timeout.description": "Max na segundo sa poll (mode='poll' lang, default 120).",
     "param.poll_interval.description": "Mga segundo sa pagitan ng mga pagtatangka sa botohan (mode='poll' lang, default 3).",
@@ -324,10 +344,10 @@
       "Kumpletuhin ang pag-checkout at tapusin ang order/pagbabayad",
       "Poll para sa pagkumpleto ng pag-checkout"
     ],
-    "describe.line_item": "%(item_id)s x %(quantity)s",
-    "describe.no_items": "walang direktang line item",
+    "describe.summary": "%(action)s.",
     "describe.payment_warning": " Ito ay maaaring maglagay/magtapos ng isang order at mag-trigger ng pagbabayad.",
-    "describe.summary": "%(action)s."
+    "describe.line_item": "%(item_id)s x %(quantity)s",
+    "describe.no_items": "walang direktang line item"
   },
   "fr": {
     "tool.description": "Gérer les extractions UCP : créer, récupérer, mettre à jour, compléter ou interroger. Si le flux de paiement renvoie le lien continue_url, l'utilisateur doit l'ouvrir ; sondage par la suite.",
@@ -336,7 +356,9 @@
     "param.checkout_id.description": "ID de session de paiement (obligatoire pour get/update/complete/poll).",
     "param.cart_id.description": "ID du panier à partir duquel créer le paiement (facultatif, alternative à line_items).",
     "param.line_items.description": "Éléments de campagne pour le paiement direct (alternative à cart_id).",
-    "param.ap2_token.description": "Jeton de paiement AP2 pour une réalisation autonome (mode='complete' uniquement).",
+    "param.payment_handler_id.description": "ID du gestionnaire de paiement pour la finalisation (mode='complete' uniquement). Choisissez parmi les gestionnaires de paiement annoncés par l'entreprise dans son profil.",
+    "param.payment_token.description": "Jeton d'identification de paiement pour l'achèvement (mode='complete' uniquement). Uniquement pour les jetons non secrets ; en cas d'omission, la variable d'environnement UCP_PAYMENT_CREDENTIAL_TOKEN est utilisée.",
+    "param.payment_type.description": "Type d'instrument de paiement à compléter (mode='complete' uniquement, par défaut 'card').",
     "param.currency.description": "Code de devise ISO 4217. Facultatif.",
     "param.poll_timeout.description": "Nombre maximum de secondes pour interroger (mode='poll' uniquement, 120 par défaut).",
     "param.poll_interval.description": "Secondes entre les tentatives d'interrogation (mode='poll' uniquement, par défaut 3).",
@@ -357,10 +379,10 @@
       "Terminer le paiement et finaliser la commande/le paiement",
       "Sondage pour finaliser le paiement"
     ],
-    "describe.line_item": "%(item_id)s x %(quantity)s",
-    "describe.no_items": "aucun élément de campagne direct",
+    "describe.summary": "%(action)s.",
     "describe.payment_warning": " Cela peut passer/finaliser une commande et déclencher le paiement.",
-    "describe.summary": "%(action)s."
+    "describe.line_item": "%(item_id)s x %(quantity)s",
+    "describe.no_items": "aucun élément de campagne direct"
   },
   "he": {
     "tool.description": "נהל תשלומים של UCP: צור, אחזר, עדכן, השלם או סקר. אם תזרים התשלום מחזיר את הקישור continue_url, המשתמש חייב לפתוח אותו; סקר לאחר מכן.",
@@ -369,7 +391,9 @@
     "param.checkout_id.description": "מזהה הפעלה בקופה (נדרש לקבלת/עדכון/השלמה/סקר).",
     "param.cart_id.description": "מזהה עגלה ליצירת תשלום (אופציונלי, חלופי ל-line_items).",
     "param.line_items.description": "פריטי שורה לקופה ישירה (חלופה ל-cart_id).",
-    "param.ap2_token.description": "אסימון תשלום AP2 להשלמת אוטונומית (מצב='complete' בלבד).",
+    "param.payment_handler_id.description": "מזהה מטפל בתשלומים להשלמת (mode='complete' בלבד). בחר מבין מטפלי התשלומים שהעסק מפרסם בפרופיל שלו.",
+    "param.payment_token.description": "אסימון אישור תשלום להשלמתו (מצב='complete' בלבד). רק לאסימונים שאינם סודיים; כאשר מושמט, נעשה שימוש במשתנה הסביבה UCP_PAYMENT_CREDENTIAL_TOKEN.",
+    "param.payment_type.description": "סוג אמצעי תשלום להשלמה (מצב='complete' בלבד, 'כרטיס' ברירת מחדל).",
     "param.currency.description": "קוד מטבע ISO 4217. אופציונלי.",
     "param.poll_timeout.description": "מקסימום שניות לסקר (מצב='סקר' בלבד, ברירת מחדל 120).",
     "param.poll_interval.description": "שניות בין ניסיונות סקר (מצב='סקר' בלבד, ברירת מחדל 3).",
@@ -390,10 +414,10 @@
       "השלם קופה וסיים את ההזמנה/תשלום",
       "סקר להשלמת קופה"
     ],
-    "describe.line_item": "%(item_id)s x %(quantity)s",
-    "describe.no_items": "אין פריטים ישירים",
+    "describe.summary": "%(action)s.",
     "describe.payment_warning": " זה עשוי לבצע/לסיים הזמנה ולהפעיל תשלום.",
-    "describe.summary": "%(action)s."
+    "describe.line_item": "%(item_id)s x %(quantity)s",
+    "describe.no_items": "אין פריטים ישירים"
   },
   "hi": {
     "tool.description": "यूसीपी चेकआउट प्रबंधित करें: बनाएं, पुनः प्राप्त करें, अद्यतन करें, पूर्ण करें, या मतदान करें। यदि भुगतान प्रवाह लिंक continue_url लौटाता है, तो उपयोगकर्ता को इसे खोलना होगा; बाद में मतदान.",
@@ -402,7 +426,9 @@
     "param.checkout_id.description": "चेकआउट सत्र आईडी (प्राप्त/अद्यतन/पूर्ण/मतदान के लिए आवश्यक)।",
     "param.cart_id.description": "चेकआउट बनाने के लिए कार्ट आईडी (वैकल्पिक, लाइन_आइटम का विकल्प)।",
     "param.line_items.description": "सीधे चेकआउट के लिए लाइन आइटम (cart_id का विकल्प)।",
-    "param.ap2_token.description": "स्वायत्त पूर्णता के लिए AP2 भुगतान टोकन (केवल मोड='पूर्ण')।",
+    "param.payment_handler_id.description": "पूर्णता के लिए भुगतान हैंडलर आईडी (केवल मोड='पूर्ण')। व्यवसाय द्वारा अपनी प्रोफ़ाइल में विज्ञापित भुगतान संचालकों में से चुनें।",
+    "param.payment_token.description": "पूर्णता के लिए भुगतान क्रेडेंशियल टोकन (केवल मोड='पूर्ण')। केवल गैर-गुप्त टोकन के लिए; छोड़े जाने पर, UCP_PAYMENT_CREDENTIAL_TOKEN पर्यावरण चर का उपयोग किया जाता है।",
+    "param.payment_type.description": "पूर्णता के लिए भुगतान साधन प्रकार (मोड='केवल' पूर्ण, डिफ़ॉल्ट 'कार्ड')।",
     "param.currency.description": "ISO 4217 मुद्रा कोड. वैकल्पिक।",
     "param.poll_timeout.description": "मतदान के लिए अधिकतम सेकंड (केवल मोड='मतदान', डिफ़ॉल्ट 120)।",
     "param.poll_interval.description": "मतदान प्रयासों के बीच सेकंड (केवल मोड='मतदान', डिफ़ॉल्ट 3)।",
@@ -423,10 +449,10 @@
       "चेकआउट पूरा करें और ऑर्डर/भुगतान को अंतिम रूप दें",
       "चेकआउट पूरा करने के लिए मतदान करें"
     ],
-    "describe.line_item": "%(item_id)s x %(quantity)s",
-    "describe.no_items": "कोई सीधी लाइन आइटम नहीं",
+    "describe.summary": "%(action)s.",
     "describe.payment_warning": " यह ऑर्डर दे सकता है/अंतिम रूप दे सकता है और भुगतान शुरू कर सकता है।",
-    "describe.summary": "%(action)s."
+    "describe.line_item": "%(item_id)s x %(quantity)s",
+    "describe.no_items": "कोई सीधी लाइन आइटम नहीं"
   },
   "hu": {
     "tool.description": "UCP-pénztárak kezelése: létrehozás, visszakeresés, frissítés, befejezés vagy szavazás. Ha a fizetési folyamat a continue_url hivatkozást adja vissza, a felhasználónak meg kell nyitnia azt; szavazás utána.",
@@ -435,7 +461,9 @@
     "param.checkout_id.description": "Checkout munkamenet-azonosító (szükséges a get/update/complete/poll).",
     "param.cart_id.description": "Kosárazonosító a pénztár létrehozásához (opcionális, a line_items alternatívája).",
     "param.line_items.description": "Sorok a közvetlen fizetéshez (a cart_id alternatívája).",
-    "param.ap2_token.description": "AP2 fizetési token az autonóm befejezéshez (csak mode='complete').",
+    "param.payment_handler_id.description": "Kifizetéskezelő azonosítója a teljesítéshez (csak mode='complete'). Válasszon a fizetéskezelők közül, amelyeket a vállalkozás hirdet a profiljában.",
+    "param.payment_token.description": "Fizetési hitelesítési token a teljesítéshez (csak mode='complete'). Csak nem titkos tokenek esetén; kihagyás esetén az UCP_PAYMENT_CREDENTIAL_TOKEN környezeti változó kerül felhasználásra.",
+    "param.payment_type.description": "Fizetési eszköz típusa a teljesítéshez (csak mode='complete', alapértelmezett 'kártya').",
     "param.currency.description": "ISO 4217 pénznemkód. Választható.",
     "param.poll_timeout.description": "Maximum másodperc a lekérdezésig (csak mode='poll', alapértelmezés szerint 120).",
     "param.poll_interval.description": "A lekérdezési kísérletek közötti másodpercek (csak mode='poll', alapértelmezett 3).",
@@ -456,10 +484,10 @@
       "Complete checkout and finalize the order/payment",
       "Poll for checkout completion"
     ],
-    "describe.line_item": "%(item_id)s x %(quantity)s",
-    "describe.no_items": "nincs közvetlen sor",
+    "describe.summary": "%(action)s.",
     "describe.payment_warning": " Ez feladhat/véglegesíthet egy rendelést, és fizetést válthat ki.",
-    "describe.summary": "%(action)s."
+    "describe.line_item": "%(item_id)s x %(quantity)s",
+    "describe.no_items": "nincs közvetlen sor"
   },
   "id": {
     "tool.description": "Kelola pembayaran UCP: buat, ambil, perbarui, selesaikan, atau jajak pendapat. Jika aliran pembayaran mengembalikan tautan continue_url, pengguna harus membukanya; jajak pendapat sesudahnya.",
@@ -468,7 +496,9 @@
     "param.checkout_id.description": "ID sesi checkout (diperlukan untuk mendapatkan/memperbarui/menyelesaikan/jajak pendapat).",
     "param.cart_id.description": "ID keranjang untuk membuat checkout (opsional, alternatif untuk line_items).",
     "param.line_items.description": "Item baris untuk pembayaran langsung (alternatif dari cart_id).",
-    "param.ap2_token.description": "Token pembayaran AP2 untuk penyelesaian mandiri (mode='selesai' saja).",
+    "param.payment_handler_id.description": "ID pengendali pembayaran untuk penyelesaian (mode='selesai' saja). Pilih dari penangan pembayaran yang diiklankan bisnis di profilnya.",
+    "param.payment_token.description": "Token kredensial pembayaran untuk penyelesaian (mode='selesai' saja). Hanya untuk token non-rahasia; jika dihilangkan, variabel lingkungan UCP_PAYMENT_CREDENTIAL_TOKEN akan digunakan.",
+    "param.payment_type.description": "Jenis instrumen pembayaran untuk penyelesaian (mode='selesai' saja, default 'kartu').",
     "param.currency.description": "Kode mata uang ISO 4217. Opsional.",
     "param.poll_timeout.description": "Maksimum detik untuk melakukan polling (mode='poll' saja, default 120).",
     "param.poll_interval.description": "Detik antara upaya jajak pendapat (mode='jajak pendapat' saja, default 3).",
@@ -489,10 +519,10 @@
       "Selesaikan checkout dan selesaikan pesanan/pembayaran",
       "Poll untuk penyelesaian checkout"
     ],
-    "describe.line_item": "%(item_id)s x %(quantity)s",
-    "describe.no_items": "tidak ada item baris langsung",
+    "describe.summary": "%(action)s.",
     "describe.payment_warning": " Ini dapat menempatkan/menyelesaikan pesanan dan memicu pembayaran.",
-    "describe.summary": "%(action)s."
+    "describe.line_item": "%(item_id)s x %(quantity)s",
+    "describe.no_items": "tidak ada item baris langsung"
   },
   "it": {
     "tool.description": "Gestisci i checkout UCP: crea, recupera, aggiorna, completa o esegui sondaggi. Se il flusso di pagamento restituisce il collegamento continue_url, l'utente deve aprirlo; sondaggio dopo.",
@@ -501,7 +531,9 @@
     "param.checkout_id.description": "ID sessione di pagamento (richiesto per ottenere/aggiornare/completare/sondaggio).",
     "param.cart_id.description": "ID carrello da cui creare il checkout (facoltativo, alternativo a line_items).",
     "param.line_items.description": "Elementi pubblicitari per il pagamento diretto (alternativa a cart_id).",
-    "param.ap2_token.description": "Token di pagamento AP2 per il completamento autonomo (solo mode='complete').",
+    "param.payment_handler_id.description": "ID del gestore dei pagamenti per il completamento (solo mode='complete'). Scegli tra i gestori dei pagamenti che l'azienda pubblicizza nel suo profilo.",
+    "param.payment_token.description": "Token credenziale di pagamento per il completamento (solo mode='complete'). Solo per token non segreti; quando omesso, viene utilizzata la variabile di ambiente UCP_PAYMENT_CREDENTIAL_TOKEN.",
+    "param.payment_type.description": "Tipo di strumento di pagamento per il completamento (solo mode='complete', default 'card').",
     "param.currency.description": "Codice valuta ISO 4217. Opzionale.",
     "param.poll_timeout.description": "Numero massimo di secondi per il polling (solo modalità='poll', predefinito 120).",
     "param.poll_interval.description": "Secondi tra i tentativi di poll (solo modalità='poll', default 3).",
@@ -522,10 +554,10 @@
       "Completa il pagamento e finalizza l'ordine/pagamento",
       "Sondaggio per il completamento del pagamento"
     ],
-    "describe.line_item": "%(item_id)s x %(quantity)s",
-    "describe.no_items": "nessun elemento pubblicitario diretto",
+    "describe.summary": "%(action)s.",
     "describe.payment_warning": " Ciò potrebbe effettuare/finalizzare un ordine e attivare il pagamento.",
-    "describe.summary": "%(action)s."
+    "describe.line_item": "%(item_id)s x %(quantity)s",
+    "describe.no_items": "nessun elemento pubblicitario diretto"
   },
   "ja": {
     "tool.description": "UCPチェックアウトを作成・取得・更新・確定・ポーリングします。決済時にcontinue_urlが返った場合はユーザーが開き、その後pollで完了を確認します。",
@@ -534,7 +566,9 @@
     "param.checkout_id.description": "チェックアウト セッション ID (取得/更新/完了/ポーリングに必要)。",
     "param.cart_id.description": "チェックアウトを作成するカート ID (オプション、line_items の代替)。",
     "param.line_items.description": "直接チェックアウト用の品目 (cart_id の代替)。",
-    "param.ap2_token.description": "自律完了用の AP2 支払いトークン (mode='complete' のみ)。",
+    "param.payment_handler_id.description": "完了用の支払いハンドラー ID (mode='complete' のみ)。ビジネスがプロフィールで宣伝している支払いハンドラーから選択します。",
+    "param.payment_token.description": "完了のための支払い資格情報トークン (mode='complete' のみ)。非秘密トークンの場合のみ。省略した場合は、UCP_PAYMENT_CREDENTIAL_TOKEN 環境変数が使用されます。",
+    "param.payment_type.description": "完了のための支払手段のタイプ (mode='complete' のみ、デフォルトは 'card')。",
     "param.currency.description": "ISO 4217 通貨コード。オプション。",
     "param.poll_timeout.description": "ポーリングの最大秒数 (mode='poll' のみ、デフォルトは 120)。",
     "param.poll_interval.description": "ポーリング試行間の秒数 (mode='poll' のみ、デフォルトは 3)。",
@@ -555,10 +589,10 @@
       "注文を確定してチェックアウトを完了",
       "完了状態を確認"
     ],
-    "describe.line_item": "%(item_id)s × %(quantity)s",
-    "describe.no_items": "商品明細は指定されていません",
+    "describe.summary": "%(action)sします。",
     "describe.payment_warning": " 支払いが実行される可能性があります。",
-    "describe.summary": "%(action)sします。"
+    "describe.line_item": "%(item_id)s × %(quantity)s",
+    "describe.no_items": "商品明細は指定されていません"
   },
   "ko": {
     "tool.description": "UCP 체크아웃 관리: 생성, 검색, 업데이트, 완료 또는 폴링. 결제 흐름에서 continue_url 링크를 반환하는 경우 사용자는 해당 링크를 열어야 합니다. 나중에 여론조사하세요.",
@@ -567,7 +601,9 @@
     "param.checkout_id.description": "Checkout 세션 ID(가져오기/업데이트/완료/폴링에 필요)",
     "param.cart_id.description": "결제를 생성할 카트 ID(선택 사항, line_items 대신).",
     "param.line_items.description": "직접 결제를 위한 품목(cart_id 대체)",
-    "param.ap2_token.description": "자율 완료를 위한 AP2 결제 토큰입니다(mode='complete' 전용).",
+    "param.payment_handler_id.description": "완료를 위한 결제 핸들러 ID입니다(mode='complete' 전용). 해당 기업이 프로필에 광고하는 결제 처리자 중에서 선택하세요.",
+    "param.payment_token.description": "완료를 위한 결제 자격 증명 토큰(mode='complete' 전용). 비밀이 아닌 토큰에만 해당됩니다. 생략하면 UCP_PAYMENT_CREDENTIAL_TOKEN 환경 변수가 사용됩니다.",
+    "param.payment_type.description": "완료를 위한 결제 수단 유형(모드='완료'만, 기본은 '카드').",
     "param.currency.description": "ISO 4217 통화 코드. 선택 과목.",
     "param.poll_timeout.description": "폴링할 최대 초(mode='poll' 전용, 기본값 120).",
     "param.poll_interval.description": "폴링 시도 사이의 초(mode='poll' 전용, 기본값 3).",
@@ -588,10 +624,10 @@
       "체크아웃 완료 및 주문/결제 완료",
       "체크아웃 완료 설문조사"
     ],
-    "describe.line_item": "%(item_id)s x %(quantity)s",
-    "describe.no_items": "직접 광고 항목 없음",
+    "describe.summary": "%(action)s.",
     "describe.payment_warning": " 이로 인해 주문이 이루어지거나 완료되고 결제가 실행될 수 있습니다.",
-    "describe.summary": "%(action)s."
+    "describe.line_item": "%(item_id)s x %(quantity)s",
+    "describe.no_items": "직접 광고 항목 없음"
   },
   "mn": {
     "tool.description": "UCP тооцоог удирдах: үүсгэх, авах, шинэчлэх, дуусгах, санал асуулга хийх. Хэрэв төлбөрийн урсгал continue_url холбоосыг буцаавал хэрэглэгч үүнийг нээх ёстой; дараа нь санал асуулга.",
@@ -600,7 +636,9 @@
     "param.checkout_id.description": "Тооцоо хийх сесс ID (авах/шинэчлэх/бүрэн/санал асуулга явуулахад шаардлагатай).",
     "param.cart_id.description": "Төлбөр хийх сагсны ID (заавал биш, line_items-н өөр).",
     "param.line_items.description": "Шууд тооцоо хийх мөрийн зүйлүүд (cart_id-н өөр хувилбар).",
-    "param.ap2_token.description": "Автономит дуусгах AP2 төлбөрийн токен (зөвхөн горим='бүрэн').",
+    "param.payment_handler_id.description": "Төлбөр гүйцэтгэгчийн ID (зөвхөн горим='бүрэн'). Төлбөрийн зохицуулагчдаас өөрийн профайл дээр сурталчилж буй бизнесийг сонгоно уу.",
+    "param.payment_token.description": "Дуусгах төлбөрийн итгэмжлэлийн жетон (зөвхөн горим='бүрэн'). Зөвхөн нууц бус жетонуудын хувьд; орхигдуулсан тохиолдолд UCP_PAYMENT_CREDENTIAL_TOKEN орчны хувьсагчийг ашиглана.",
+    "param.payment_type.description": "Дуусгах төлбөрийн хэрэгслийн төрөл (зөвхөн горим='бүрэн', өгөгдмөл 'карт').",
     "param.currency.description": "ISO 4217 валютын код. Сонголттой.",
     "param.poll_timeout.description": "Санал асуулга явуулах хамгийн их секунд (зөвхөн горим='санал асуулга', өгөгдмөл 120).",
     "param.poll_interval.description": "Санал асуулгын оролдлогын хоорондох секунд (зөвхөн горим='санал асуулга', анхдагч 3).",
@@ -621,10 +659,10 @@
       "Төлбөрийг дуусгаж, захиалга/төлбөрийг дуусгах",
       "Төлбөрийг дуусгах санал асуулга"
     ],
-    "describe.line_item": "%(item_id)s x %(quantity)s",
-    "describe.no_items": "шууд мөрийн зүйл байхгүй",
+    "describe.summary": "%(action)s.",
     "describe.payment_warning": " Энэ нь захиалга хийж/эцэслэж, төлбөрийг өдөөж болно.",
-    "describe.summary": "%(action)s."
+    "describe.line_item": "%(item_id)s x %(quantity)s",
+    "describe.no_items": "шууд мөрийн зүйл байхгүй"
   },
   "mr": {
     "tool.description": "UCP चेकआउट व्यवस्थापित करा: तयार करा, पुनर्प्राप्त करा, अपडेट करा, पूर्ण करा किंवा मतदान करा. जर देयक प्रवाह continue_url लिंक परत करत असेल, तर वापरकर्त्याने तो उघडणे आवश्यक आहे; नंतर मतदान.",
@@ -633,7 +671,9 @@
     "param.checkout_id.description": "चेकआउट सत्र आयडी (गेट/अपडेट/पूर्ण/पोलसाठी आवश्यक).",
     "param.cart_id.description": "वरून चेकआउट तयार करण्यासाठी कार्ट आयडी (पर्यायी, line_items साठी पर्यायी).",
     "param.line_items.description": "थेट चेकआउटसाठी लाइन आयटम (कार्ट_आयडीला पर्यायी).",
-    "param.ap2_token.description": "स्वायत्त पूर्णतेसाठी AP2 पेमेंट टोकन (केवळ मोड='पूर्ण').",
+    "param.payment_handler_id.description": "पूर्ण करण्यासाठी पेमेंट हँडलर आयडी (फक्त मोड = 'पूर्ण'). व्यवसायाने त्याच्या प्रोफाइलमध्ये जाहिरात केलेल्या पेमेंट हँडलरमधून निवडा.",
+    "param.payment_token.description": "पूर्ण होण्यासाठी पेमेंट क्रेडेंशियल टोकन (फक्त मोड = 'पूर्ण'). केवळ गुप्त नसलेल्या टोकनसाठी; वगळल्यावर, UCP_PAYMENT_CREDENTIAL_TOKEN पर्यावरण व्हेरिएबल वापरले जाते.",
+    "param.payment_type.description": "पूर्ण करण्यासाठी पेमेंट इन्स्ट्रुमेंट प्रकार (फक्त मोड = 'पूर्ण', डीफॉल्ट 'कार्ड').",
     "param.currency.description": "ISO 4217 चलन कोड. ऐच्छिक.",
     "param.poll_timeout.description": "मतदानासाठी कमाल सेकंद (फक्त मोड = 'पोल', डीफॉल्ट 120).",
     "param.poll_interval.description": "मतदान प्रयत्नांमधील सेकंद (फक्त मोड = 'पोल', डीफॉल्ट 3).",
@@ -654,10 +694,10 @@
       " चेकआउट पूर्ण करा आणि ऑर्डर/पेमेंट फायनल करा",
       " चेकआउट पूर्ण करण्यासाठी मतदान"
     ],
-    "describe.line_item": "%(item_id)s x %(quantity)s",
-    "describe.no_items": "थेट लाइन आयटम नाहीत",
+    "describe.summary": "%(action)s.",
     "describe.payment_warning": " हे ऑर्डर देऊ शकते/अंतिम करू शकते आणि पेमेंट ट्रिगर करू शकते.",
-    "describe.summary": "%(action)s."
+    "describe.line_item": "%(item_id)s x %(quantity)s",
+    "describe.no_items": "थेट लाइन आयटम नाहीत"
   },
   "ms": {
     "tool.description": "Urus pembayaran UCP: buat, dapatkan semula, kemas kini, lengkapkan atau tinjauan pendapat. Jika aliran pembayaran mengembalikan pautan continue_url, pengguna mesti membukanya; undian selepas itu.",
@@ -666,7 +706,9 @@
     "param.checkout_id.description": "ID sesi pembayaran (diperlukan untuk mendapatkan/kemas kini/lengkap/pendapatan pendapat).",
     "param.cart_id.description": "ID Troli untuk membuat pembayaran daripada (pilihan, alternatif kepada item_baris).",
     "param.line_items.description": "Item baris untuk pembayaran terus (alternatif kepada cart_id).",
-    "param.ap2_token.description": "Token pembayaran AP2 untuk penyiapan autonomi (mode='selesai' sahaja).",
+    "param.payment_handler_id.description": "ID pengendali pembayaran untuk penyiapan (mode='complete' sahaja). Pilih daripada pengendali pembayaran yang diiklankan oleh perniagaan dalam profilnya.",
+    "param.payment_token.description": "Token kelayakan pembayaran untuk penyiapan (mode='complete' sahaja). Hanya untuk token bukan rahsia; apabila diabaikan, pembolehubah persekitaran UCP_PAYMENT_CREDENTIAL_TOKEN digunakan.",
+    "param.payment_type.description": "Jenis instrumen pembayaran untuk penyiapan (mod='lengkap' sahaja, 'kad' lalai).",
     "param.currency.description": "Kod mata wang ISO 4217. Pilihan.",
     "param.poll_timeout.description": "Maksimum saat untuk mengundi (mode='poll' sahaja, lalai 120).",
     "param.poll_interval.description": "Saat antara percubaan tinjauan pendapat (mode='poll' sahaja, lalai 3).",
@@ -687,10 +729,10 @@
       "Selesaikan pembayaran dan akhirkan pesanan/pembayaran",
       "Tinjauan untuk penyelesaian pembayaran"
     ],
-    "describe.line_item": "%(item_id)s x %(quantity)s",
-    "describe.no_items": "tiada item baris langsung",
+    "describe.summary": "%(action)s.",
     "describe.payment_warning": " Ini mungkin membuat/memuktamadkan pesanan dan mencetuskan pembayaran.",
-    "describe.summary": "%(action)s."
+    "describe.line_item": "%(item_id)s x %(quantity)s",
+    "describe.no_items": "tiada item baris langsung"
   },
   "nb": {
     "tool.description": "Administrer UCP-utsjekker: opprett, hent, oppdater, fullfør eller avstemning. Hvis betalingsflyten returnerer koblingen continue_url, må brukeren åpne den; avstemning etterpå.",
@@ -699,7 +741,9 @@
     "param.checkout_id.description": "Checkout økt-ID (påkrevd for å få/oppdatere/fullføre/avstemning).",
     "param.cart_id.description": "Handlevogn-ID for å opprette kassen fra (valgfritt, alternativ til linjeposter).",
     "param.line_items.description": "Artikler for direkte utsjekking (alternativ til cart_id).",
-    "param.ap2_token.description": "AP2-betalingstoken for autonom fullføring (kun modus='fullført').",
+    "param.payment_handler_id.description": "Betalingsbehandler-ID for fullføring (kun mode='complete'). Velg blant betalingsbehandlerne virksomheten annonserer i profilen sin.",
+    "param.payment_token.description": "Betalingslegitimasjonstoken for fullføring (bare modus='fullført'). Bare for ikke-hemmelige tokens; når den utelates, brukes miljøvariabelen UCP_PAYMENT_CREDENTIAL_TOKEN.",
+    "param.payment_type.description": "Betalingsinstrumenttype for fullføring (kun modus='fullført', standard 'kort').",
     "param.currency.description": "ISO 4217 valutakode. Valgfri.",
     "param.poll_timeout.description": "Maks sekunder til polling (kun mode='poll', standard 120).",
     "param.poll_interval.description": "Sekunder mellom avstemningsforsøk (kun mode='avstemning', standard 3).",
@@ -720,10 +764,10 @@
       "Fullfør kassen og fullfør bestillingen/betalingen",
       "Avstemning for fullføring av kassen"
     ],
-    "describe.line_item": "%(item_id)s x %(quantity)s",
-    "describe.no_items": "ingen direkte artikler",
+    "describe.summary": "%(action)s.",
     "describe.payment_warning": " Dette kan legge inn/fullføre en bestilling og utløse betaling.",
-    "describe.summary": "%(action)s."
+    "describe.line_item": "%(item_id)s x %(quantity)s",
+    "describe.no_items": "ingen direkte artikler"
   },
   "nl": {
     "tool.description": "Beheer UCP-afrekeningen: aanmaken, ophalen, bijwerken, voltooien of peilen. Als de betalingsstroom de link continue_url retourneert, moet de gebruiker deze openen; daarna peilen.",
@@ -732,7 +776,9 @@
     "param.checkout_id.description": "Afrekensessie-ID (vereist voor ophalen/update/voltooien/poll).",
     "param.cart_id.description": "Winkelwagen-ID waaruit u een afrekening kunt maken (optioneel, alternatief voor line_items).",
     "param.line_items.description": "Regelitems voor direct afrekenen (alternatief voor cart_id).",
-    "param.ap2_token.description": "AP2-betalingstoken voor autonome voltooiing (alleen mode='complete').",
+    "param.payment_handler_id.description": "Betalingsverwerker-ID voor voltooiing (alleen mode='complete'). Kies uit de betalingsverwerkers die het bedrijf in zijn profiel adverteert.",
+    "param.payment_token.description": "Betalingsreferentietoken voor voltooiing (alleen mode='complete'). Alleen voor niet-geheime tokens; indien weggelaten, wordt de omgevingsvariabele UCP_PAYMENT_CREDENTIAL_TOKEN gebruikt.",
+    "param.payment_type.description": "Betaalinstrumenttype voor voltooiing (alleen mode='complete', standaard 'card').",
     "param.currency.description": "ISO 4217-valutacode. Optioneel.",
     "param.poll_timeout.description": "Max. aantal seconden om te pollen (alleen mode='poll', standaard 120).",
     "param.poll_interval.description": "Seconden tussen pollpogingen (alleen mode='poll', standaard 3).",
@@ -753,10 +799,10 @@
       "Voltooi het afrekenen en voltooi de bestelling/betaling",
       "Poll voor voltooiing van het afrekenen"
     ],
-    "describe.line_item": "%(item_id)s x %(quantity)s",
-    "describe.no_items": "geen directe regelitems",
+    "describe.summary": "%(action)s.",
     "describe.payment_warning": " Hierdoor kan een bestelling worden geplaatst/afgerond en de betaling worden geactiveerd.",
-    "describe.summary": "%(action)s."
+    "describe.line_item": "%(item_id)s x %(quantity)s",
+    "describe.no_items": "geen directe regelitems"
   },
   "nn": {
     "tool.description": "Administrer UCP-utsjekkingar: opprett, hent, oppdater, fullfør eller spør etter status. Dersom betalingsflyten returnerer lenkja continue_url, må brukaren opne henne; spør etter status etterpå.",
@@ -765,7 +811,9 @@
     "param.checkout_id.description": "ID for checkout-økta (påkravd for get/update/complete/poll).",
     "param.cart_id.description": "Handlekurv-ID for å opprette kassen fra (valgfritt, alternativ til line_items).",
     "param.line_items.description": "Linjeelementer for direkte utsjekking (alternativ til cart_id).",
-    "param.ap2_token.description": "AP2-betalingstoken for autonom fullføring (mode='complete' only).",
+    "param.payment_handler_id.description": "Betalingsbehandlar-ID for fullføring (berre mode='complete'). Vel blant betalingsbehandlarane verksemda annonserer i profilen sin.",
+    "param.payment_token.description": "Betalingslegitimasjonstoken for fullføring (berre mode='complete'). Berre for ikkje-hemmelege token; når det blir utelate, blir miljøvariabelen UCP_PAYMENT_CREDENTIAL_TOKEN brukt.",
+    "param.payment_type.description": "Betalingsinstrumenttype for fullføring (berre mode='complete', standard 'card').",
     "param.currency.description": "ISO 4217 valutakode. Valgfritt.",
     "param.poll_timeout.description": "Maks sekunder til avstemning (mode='poll' only, default 120).",
     "param.poll_interval.description": "Sekunder mellom avstemningsforsøk (mode='poll' only, default 3).",
@@ -786,10 +834,10 @@
       "Complete checkout and finalize the order/payment",
       "Poll for checkout completion"
     ],
-    "describe.line_item": "%(item_id)s x %(quantity)s",
-    "describe.no_items": "Direktelinje",
+    "describe.summary": "%(action)s.",
     "describe.payment_warning": "Jeg har nylig mottatt en ordre og ønsker å melde fra om en feil.",
-    "describe.summary": "%(action)s."
+    "describe.line_item": "%(item_id)s x %(quantity)s",
+    "describe.no_items": "Direktelinje"
   },
   "pl": {
     "tool.description": "Zarządzaj kasami UCP: twórz, pobieraj, aktualizuj, kompletuj lub sonduj. Jeśli przepływ płatności zwróci link continue_url, użytkownik musi go otworzyć; ankieta później.",
@@ -798,7 +846,9 @@
     "param.checkout_id.description": "Identyfikator sesji realizacji transakcji (wymagany do pobrania/aktualizacji/ukończenia/ankiety).",
     "param.cart_id.description": "Identyfikator koszyka, z którego chcesz utworzyć płatność (opcjonalnie, alternatywa dla line_items).",
     "param.line_items.description": "Elementy zamówienia do bezpośredniej realizacji transakcji (alternatywa dla cart_id).",
-    "param.ap2_token.description": "Token płatniczy AP2 do samodzielnego zakończenia (tylko mode='complete').",
+    "param.payment_handler_id.description": "Identyfikator osoby obsługującej płatność do zakończenia (tylko mode='complete'). Wybierz spośród podmiotów zajmujących się płatnościami, które firma reklamuje w swoim profilu.",
+    "param.payment_token.description": "Token uwierzytelniający płatność do ukończenia (tylko mode='complete'). Tylko dla nietajnych tokenów; w przypadku pominięcia używana jest zmienna środowiskowa UCP_PAYMENT_CREDENTIAL_TOKEN.",
+    "param.payment_type.description": "Typ instrumentu płatniczego do uzupełnienia (tryb = tylko „kompletny”, domyślnie „karta”).",
     "param.currency.description": "Kod waluty ISO 4217. Fakultatywny.",
     "param.poll_timeout.description": "Maksymalna liczba sekund na odpytywanie (tryb = tylko „ankieta”, domyślnie 120).",
     "param.poll_interval.description": "Sekundy między próbami odpytywania (tylko tryb = „ankieta”, domyślnie 3).",
@@ -819,10 +869,10 @@
       "Dokończ realizację transakcji i sfinalizuj zamówienie/płatność",
       "Ankieta dotycząca zakończenia realizacji transakcji"
     ],
-    "describe.line_item": "%(item_id)s x %(quantity)s",
-    "describe.no_items": "brak bezpośrednich elementów zamówienia",
+    "describe.summary": "%(action)s.",
     "describe.payment_warning": " Może to spowodować złożenie/sfinalizowanie zamówienia i uruchomienie płatności.",
-    "describe.summary": "%(action)s."
+    "describe.line_item": "%(item_id)s x %(quantity)s",
+    "describe.no_items": "brak bezpośrednich elementów zamówienia"
   },
   "pt": {
     "tool.description": "Gerenciar checkouts UCP: criar, recuperar, atualizar, concluir ou pesquisar. Caso o fluxo de pagamento retorne o link continue_url, o usuário deverá abri-lo; enquete depois.",
@@ -831,7 +881,9 @@
     "param.checkout_id.description": "ID da sessão de checkout (obrigatório para obter/atualizar/concluir/enquete).",
     "param.cart_id.description": "ID do carrinho para criar o checkout (opcional, alternativa a line_items).",
     "param.line_items.description": "Itens de linha para checkout direto (alternativa ao cart_id).",
-    "param.ap2_token.description": "Token de pagamento AP2 para conclusão autônoma (somente mode='complete').",
+    "param.payment_handler_id.description": "ID do gerenciador de pagamento para conclusão (somente mode='complete'). Escolha um dos gerenciadores de pagamento que a empresa anuncia em seu perfil.",
+    "param.payment_token.description": "Token de credencial de pagamento para conclusão (somente mode='complete'). Somente para tokens não secretos; quando omitido, é utilizada a variável de ambiente UCP_PAYMENT_CREDENTIAL_TOKEN.",
+    "param.payment_type.description": "Tipo de instrumento de pagamento para conclusão (somente mode='complete', padrão 'card').",
     "param.currency.description": "Código de moeda ISO 4217. Opcional.",
     "param.poll_timeout.description": "Máximo de segundos para sondar (somente mode='poll', padrão 120).",
     "param.poll_interval.description": "Segundos entre tentativas de enquete (somente mode='poll', padrão 3).",
@@ -852,10 +904,10 @@
       "Conclua o checkout e finalize o pedido/pagamento",
       "Pesquisa para conclusão do checkout"
     ],
-    "describe.line_item": "%(item_id)s x %(quantity)s",
-    "describe.no_items": "nenhum item de linha direto",
+    "describe.summary": "%(action)s.",
     "describe.payment_warning": " Isso pode fazer/finalizar um pedido e acionar o pagamento.",
-    "describe.summary": "%(action)s."
+    "describe.line_item": "%(item_id)s x %(quantity)s",
+    "describe.no_items": "nenhum item de linha direto"
   },
   "pt_BR": {
     "tool.description": "Gerenciar checkouts UCP: criar, recuperar, atualizar, concluir ou pesquisar. Caso o fluxo de pagamento retorne o link continue_url, o usuário deverá abri-lo; enquete depois.",
@@ -864,7 +916,9 @@
     "param.checkout_id.description": "ID da sessão de checkout (obrigatório para obter/atualizar/concluir/enquete).",
     "param.cart_id.description": "ID do carrinho para criar o checkout (opcional, alternativa a line_items).",
     "param.line_items.description": "Itens de linha para checkout direto (alternativa ao cart_id).",
-    "param.ap2_token.description": "Token de pagamento AP2 para conclusão autônoma (somente mode='complete').",
+    "param.payment_handler_id.description": "ID do gerenciador de pagamento para conclusão (somente mode='complete'). Escolha um dos gerenciadores de pagamento que a empresa anuncia em seu perfil.",
+    "param.payment_token.description": "Token de credencial de pagamento para conclusão (somente mode='complete'). Somente para tokens não secretos; quando omitido, é utilizada a variável de ambiente UCP_PAYMENT_CREDENTIAL_TOKEN.",
+    "param.payment_type.description": "Tipo de instrumento de pagamento para conclusão (somente mode='complete', padrão 'card').",
     "param.currency.description": "Código de moeda ISO 4217. Opcional.",
     "param.poll_timeout.description": "Máximo de segundos para sondar (somente mode='poll', padrão 120).",
     "param.poll_interval.description": "Segundos entre tentativas de enquete (somente mode='poll', padrão 3).",
@@ -885,10 +939,10 @@
       "Conclua o checkout e finalize o pedido/pagamento",
       "Pesquisa para conclusão do checkout"
     ],
-    "describe.line_item": "%(item_id)s x %(quantity)s",
-    "describe.no_items": "nenhum item de linha direto",
+    "describe.summary": "%(action)s.",
     "describe.payment_warning": " Isso pode fazer/finalizar um pedido e acionar o pagamento.",
-    "describe.summary": "%(action)s."
+    "describe.line_item": "%(item_id)s x %(quantity)s",
+    "describe.no_items": "nenhum item de linha direto"
   },
   "ro": {
     "tool.description": "Gestionați plățile UCP: creați, preluați, actualizați, completați sau sondaj. Dacă fluxul de plată returnează linkul continue_url, utilizatorul trebuie să îl deschidă; sondaj după aceea.",
@@ -897,7 +951,9 @@
     "param.checkout_id.description": "ID-ul sesiunii de finalizare a plății (necesar pentru obținere/actualizare/finalizare/sondare).",
     "param.cart_id.description": "ID-ul coșului de la care să creați finalizarea comenzii (opțional, alternativă la articolele rând).",
     "param.line_items.description": "Elemente rând pentru achiziție directă (alternativă la cart_id).",
-    "param.ap2_token.description": "Indicativ de plată AP2 pentru finalizare autonomă (numai modul = „completat”).",
+    "param.payment_handler_id.description": "ID de gestionare a plăților pentru finalizare (numai mod = „completat”). Alegeți dintre gestionanții de plată pe care compania îi face publicitate în profilul său.",
+    "param.payment_token.description": "Indicativ de autentificare de plată pentru finalizare (numai modul = „completat”). Numai pentru jetoane non-secrete; când este omisă, este utilizată variabila de mediu UCP_PAYMENT_CREDENTIAL_TOKEN.",
+    "param.payment_type.description": "Tipul instrumentului de plată pentru finalizare (numai mod='complet', implicit 'card').",
     "param.currency.description": "Cod valutar ISO 4217. Opțional.",
     "param.poll_timeout.description": "Secunde maxime pentru interogare (mod = doar „sondaj”, implicit 120).",
     "param.poll_interval.description": "Secunde între încercările de sondare (mod = doar „sondaj”, implicit 3).",
@@ -918,10 +974,10 @@
       "Finalizați finalizarea comenzii/plată",
       "Sondaj pentru finalizarea comenzii"
     ],
-    "describe.line_item": "%(item_id)s x %(quantity)s",
-    "describe.no_items": "fără elemente rând directe",
+    "describe.summary": "%(action)s.",
     "describe.payment_warning": " Acest lucru poate plasa/finaliza o comandă și poate declanșa plata.",
-    "describe.summary": "%(action)s."
+    "describe.line_item": "%(item_id)s x %(quantity)s",
+    "describe.no_items": "fără elemente rând directe"
   },
   "ru": {
     "tool.description": "Управляйте проверками UCP: создавайте, получайте, обновляйте, завершайте или опрашивайте. Если поток платежей возвращает ссылку continue_url, пользователь должен открыть ее; опрос потом.",
@@ -930,7 +986,9 @@
     "param.checkout_id.description": "Идентификатор сеанса оформления заказа (требуется для получения/обновления/завершения/опроса).",
     "param.cart_id.description": "Идентификатор корзины для создания оформления заказа (необязательно, альтернатива line_items).",
     "param.line_items.description": "Позиции для прямого оформления заказа (альтернатива cars_id).",
-    "param.ap2_token.description": "Платежный токен AP2 для автономного завершения (только mode='complete').",
+    "param.payment_handler_id.description": "Идентификатор обработчика платежей для завершения (только mode='complete'). Выберите из обработчиков платежей, которые компания рекламирует в своем профиле.",
+    "param.payment_token.description": "Токен платежных учетных данных для завершения (только mode='complete'). Только для несекретных токенов; если этот параметр опущен, используется переменная среды UCP_PAYMENT_CREDENTIAL_TOKEN.",
+    "param.payment_type.description": "Тип платежного инструмента для завершения (только mode='complete, по умолчанию 'card').",
     "param.currency.description": "Код валюты ISO 4217. Необязательный.",
     "param.poll_timeout.description": "Максимальное количество секунд для опроса (только mode='poll', по умолчанию 120).",
     "param.poll_interval.description": "Секунды между попытками опроса (только mode='poll', по умолчанию 3).",
@@ -951,10 +1009,10 @@
       "Завершить оформление заказа и завершить оформление заказа/платежа",
       "Опрос для завершения оформления заказа"
     ],
-    "describe.line_item": "%(item_id)s x %(quantity)s",
-    "describe.no_items": "нет прямых позиций",
+    "describe.summary": "%(action)s.",
     "describe.payment_warning": " Это может привести к размещению/завершению заказа и инициированию оплаты.",
-    "describe.summary": "%(action)s."
+    "describe.line_item": "%(item_id)s x %(quantity)s",
+    "describe.no_items": "нет прямых позиций"
   },
   "sv": {
     "tool.description": "Hantera UCP-utcheckningar: skapa, hämta, uppdatera, slutföra eller omrösta. Om betalningsflödet returnerar länken continue_url måste användaren öppna den; omröstning efteråt.",
@@ -963,7 +1021,9 @@
     "param.checkout_id.description": "Utcheckningssessions-ID (krävs för att hämta/uppdatera/slutföra/omröstning).",
     "param.cart_id.description": "Kundvagns-ID att skapa kassan från (valfritt, alternativ till radposter).",
     "param.line_items.description": "Rader för direkt utcheckning (alternativ till cart_id).",
-    "param.ap2_token.description": "AP2-betalningstoken för autonomt slutförande (endast läge='komplett').",
+    "param.payment_handler_id.description": "Betalningshanterarens ID för slutförande (endast mode='complete'). Välj bland de betalningshanterare som företaget annonserar i sin profil.",
+    "param.payment_token.description": "Betalningsbehörighetstoken för slutförande (endast mode='complete'). Endast för icke-hemliga tokens; när den utelämnas används miljövariabeln UCP_PAYMENT_CREDENTIAL_TOKEN.",
+    "param.payment_type.description": "Typ av betalningsinstrument för slutförande (endast läge='complete', standard 'card').",
     "param.currency.description": "ISO 4217 valutakod. Frivillig.",
     "param.poll_timeout.description": "Max sekunder att polla (endast mode='poll', standard 120).",
     "param.poll_interval.description": "Sekunder mellan omröstningsförsök (endast läge='poll', standard 3).",
@@ -984,10 +1044,10 @@
       "Slutför kassan och slutför beställningen/betalningen",
       "Omröstning för slutförande av kassan"
     ],
-    "describe.line_item": "%(item_id)s x %(quantity)s",
-    "describe.no_items": "inga direkta artiklar",
+    "describe.summary": "%(action)s.",
     "describe.payment_warning": " Detta kan göra/slutföra en beställning och utlösa betalning.",
-    "describe.summary": "%(action)s."
+    "describe.line_item": "%(item_id)s x %(quantity)s",
+    "describe.no_items": "inga direkta artiklar"
   },
   "sw": {
     "tool.description": "Dhibiti malipo ya UCP: unda, rudisha, sasisha, kamilisha au piga kura. Mtiririko wa malipo ukirejesha kiungo continue_url, ni lazima mtumiaji akifungue; uchaguzi baadaye.",
@@ -996,7 +1056,9 @@
     "param.checkout_id.description": "Kitambulisho cha kipindi cha Malipo (kinahitajika kupata/kusasisha/kamilisha/kupiga kura).",
     "param.cart_id.description": "Kitambulisho cha rukwama cha kuunda malipo kutoka (si lazima, mbadala wa vipengee_vitu).",
     "param.line_items.description": "Vipengee vya mstari kwa malipo ya moja kwa moja (mbadala kwa cart_id).",
-    "param.ap2_token.description": "Tokeni ya malipo ya AP2 kwa ukamilishaji wa kujitegemea (mode='kamili' pekee).",
+    "param.payment_handler_id.description": "Kitambulisho cha kidhibiti cha malipo ili kukamilishwa (modi='kamili' pekee). Chagua kutoka kwa vidhibiti vya malipo ambavyo biashara inatangaza katika wasifu wake.",
+    "param.payment_token.description": "Tokeni ya hati ya malipo ili kukamilishwa (modi='kamili' pekee). Tu kwa ishara zisizo za siri; inapoachwa, tofauti ya mazingira ya UCP_PAYMENT_CREDENTIAL_TOKEN inatumika.",
+    "param.payment_type.description": "Aina ya chombo cha malipo cha kukamilishwa (modi='kamili' pekee, 'kadi' chaguomsingi).",
     "param.currency.description": "Msimbo wa sarafu wa ISO 4217. Hiari.",
     "param.poll_timeout.description": "Upeo wa sekunde chache kabla ya kupiga kura (mode='upigaji kura' pekee, chaguomsingi 120).",
     "param.poll_interval.description": "Sekunde kati ya majaribio ya kura (mode='upigaji kura' pekee, chaguo-msingi 3).",
@@ -1017,10 +1079,10 @@
       "Kamilisha kulipa na ukamilishe agizo/malipo",
       "Kura ya kukamilisha malipo"
     ],
-    "describe.line_item": "%(item_id)s x %(quantity)s",
-    "describe.no_items": "hakuna vitu vya mstari wa moja kwa moja",
+    "describe.summary": "%(action)s.",
     "describe.payment_warning": " Hii inaweza kuweka/kukamilisha agizo na kuanzisha malipo.",
-    "describe.summary": "%(action)s."
+    "describe.line_item": "%(item_id)s x %(quantity)s",
+    "describe.no_items": "hakuna vitu vya mstari wa moja kwa moja"
   },
   "th": {
     "tool.description": "จัดการการชำระเงิน UCP: สร้าง ดึงข้อมูล อัปเดต ดำเนินการให้เสร็จสิ้น หรือสำรวจความคิดเห็น หากขั้นตอนการชำระเงินส่งคืนลิงก์ continue_url ผู้ใช้จะต้องเปิดลิงก์ดังกล่าว สำรวจความคิดเห็นในภายหลัง",
@@ -1029,7 +1091,9 @@
     "param.checkout_id.description": "รหัสเซสชันการชำระเงิน (จำเป็นสำหรับการรับ/อัปเดต/กรอก/โพล)",
     "param.cart_id.description": "รหัสรถเข็นสำหรับสร้างการชำระเงิน (ไม่บังคับ เป็นทางเลือกแทน line_items)",
     "param.line_items.description": "รายการโฆษณาสำหรับการชำระเงินโดยตรง (ทางเลือกอื่นคือ cart_id)",
-    "param.ap2_token.description": "โทเค็นการชำระเงิน AP2 สำหรับการเสร็จสิ้นโดยอัตโนมัติ (mode='complete' เท่านั้น)",
+    "param.payment_handler_id.description": "รหัสตัวจัดการการชำระเงินสำหรับการทำให้เสร็จสมบูรณ์ (mode='complete' เท่านั้น) เลือกจากตัวจัดการการชำระเงินที่ธุรกิจโฆษณาในโปรไฟล์",
+    "param.payment_token.description": "โทเค็นข้อมูลรับรองการชำระเงินเพื่อให้เสร็จสมบูรณ์ (mode='complete' เท่านั้น) สำหรับโทเค็นที่ไม่เป็นความลับเท่านั้น เมื่อละไว้ ระบบจะใช้ตัวแปรสภาพแวดล้อม UCP_PAYMENT_CREDENTIAL_TOKEN",
+    "param.payment_type.description": "ประเภทเครื่องมือการชำระเงินที่ต้องดำเนินการให้เสร็จสิ้น (mode='เสร็จสมบูรณ์' เท่านั้น ค่าเริ่มต้น 'บัตร')",
     "param.currency.description": "รหัสสกุลเงิน ISO 4217 ไม่จำเป็น.",
     "param.poll_timeout.description": "วินาทีสูงสุดในการโพล (mode='poll' เท่านั้น ค่าเริ่มต้นคือ 120)",
     "param.poll_interval.description": "วินาทีระหว่างความพยายามสำรวจความคิดเห็น (mode='poll' only, default 3)",
@@ -1050,10 +1114,10 @@
       "ชำระเงินให้เสร็จสิ้นและสรุปคำสั่งซื้อ/การชำระเงิน",
       "สำรวจความคิดเห็นเพื่อชำระเงินให้เสร็จสิ้น"
     ],
-    "describe.line_item": "%(item_id)s x %(quantity)s",
-    "describe.no_items": "ไม่มีรายการโฆษณาโดยตรง",
+    "describe.summary": "%(action)s.",
     "describe.payment_warning": " สิ่งนี้อาจวาง/สรุปคำสั่งซื้อและทริกเกอร์การชำระเงิน",
-    "describe.summary": "%(action)s."
+    "describe.line_item": "%(item_id)s x %(quantity)s",
+    "describe.no_items": "ไม่มีรายการโฆษณาโดยตรง"
   },
   "tr": {
     "tool.description": "UCP kontrollerini yönetin: oluşturun, alın, güncelleyin, tamamlayın veya yoklayın. Ödeme akışı continue_url bağlantısını döndürürse kullanıcının bu bağlantıyı açması gerekir; sonrasında anket yapın.",
@@ -1062,7 +1126,9 @@
     "param.checkout_id.description": "Ödeme oturumu kimliği (alma/güncelleme/tamamlama/anket için gereklidir).",
     "param.cart_id.description": "Ödemenin oluşturulacağı sepet kimliği (isteğe bağlı, line_items'e alternatif).",
     "param.line_items.description": "Doğrudan ödeme için satır öğeleri (cart_id'ye alternatif).",
-    "param.ap2_token.description": "Otonom tamamlama için AP2 ödeme jetonu (yalnızca mod='tamamlandı').",
+    "param.payment_handler_id.description": "Tamamlama için ödeme işleyici kimliği (yalnızca mod='tamamlandı'). İşletmenin profilinde reklamını yaptığı ödeme işleyicileri arasından seçim yapın.",
+    "param.payment_token.description": "Tamamlanma için ödeme kimlik bilgisi jetonu (yalnızca mod='tamamlandı'). Yalnızca gizli olmayan belirteçler için; atlandığında UCP_PAYMENT_CREDENTIAL_TOKEN ortam değişkeni kullanılır.",
+    "param.payment_type.description": "Tamamlama için ödeme aracı türü (mod=yalnızca 'tamamlandı', varsayılan 'kart').",
     "param.currency.description": "ISO 4217 para birimi kodu. İsteğe bağlı.",
     "param.poll_timeout.description": "Anket için maksimum saniye (mode='anket' yalnızca, varsayılan 120).",
     "param.poll_interval.description": "Anket girişimleri arasındaki saniye sayısı (mode='anket' yalnızca, varsayılan 3).",
@@ -1083,10 +1149,10 @@
       "Ödemeyi tamamlayın ve siparişi/ödemeyi sonlandırın",
       "Ödeme işleminin tamamlanması için anket yapın"
     ],
-    "describe.line_item": "%(item_id)s x %(quantity)s",
-    "describe.no_items": "doğrudan satır öğesi yok",
+    "describe.summary": "%(action)s.",
     "describe.payment_warning": " Bu, bir sipariş verebilir/sonlandırabilir ve ödemeyi tetikleyebilir.",
-    "describe.summary": "%(action)s."
+    "describe.line_item": "%(item_id)s x %(quantity)s",
+    "describe.no_items": "doğrudan satır öğesi yok"
   },
   "uk": {
     "tool.description": "Керуйте перевірками UCP: створюйте, витягуйте, оновлюйте, завершуйте чи опитуйте. Якщо потік платежу повертає посилання continue_url, користувач повинен відкрити його; опитування потім.",
@@ -1095,7 +1161,9 @@
     "param.checkout_id.description": "Ідентифікатор сеансу перевірки (необхідний для отримання/оновлення/завершення/опитування).",
     "param.cart_id.description": "Ідентифікатор кошика для створення замовлення (необов’язково, альтернатива line_items).",
     "param.line_items.description": "Позиції для прямого оформлення замовлення (альтернатива cart_id).",
-    "param.ap2_token.description": "Платіжний токен AP2 для автономного завершення (лише режим = 'complete').",
+    "param.payment_handler_id.description": "Ідентифікатор обробника платежів для завершення (тільки mode='complete'). Виберіть обробників платежів, які компанія рекламує у своєму профілі.",
+    "param.payment_token.description": "Платіжний обліковий маркер для завершення (лише режим = 'complete'). Тільки для несекретних токенів; якщо опущено, використовується змінна середовища UCP_PAYMENT_CREDENTIAL_TOKEN.",
+    "param.payment_type.description": "Тип платіжного інструменту для завершення (лише режим = 'complete', за умовчанням 'card').",
     "param.currency.description": "Код валюти ISO 4217. Додатково.",
     "param.poll_timeout.description": "Максимальна кількість секунд для опитування (тільки mode='poll', за замовчуванням 120).",
     "param.poll_interval.description": "Секунди між спробами опитування (лише mode='poll', за умовчанням 3).",
@@ -1116,10 +1184,10 @@
       "Завершіть оформлення замовлення та завершіть замовлення/оплату",
       "Опитування щодо завершення оформлення замовлення"
     ],
-    "describe.line_item": "%(item_id)s x %(quantity)s",
-    "describe.no_items": "немає прямих позицій",
+    "describe.summary": "%(action)s.",
     "describe.payment_warning": " Це може розмістити/завершити замовлення та ініціювати платіж.",
-    "describe.summary": "%(action)s."
+    "describe.line_item": "%(item_id)s x %(quantity)s",
+    "describe.no_items": "немає прямих позицій"
   },
   "vi": {
     "tool.description": "Quản lý thanh toán UCP: tạo, truy xuất, cập nhật, hoàn thành hoặc thăm dò ý kiến. Nếu luồng thanh toán trả về liên kết continue_url, người dùng phải mở liên kết đó; thăm dò ý kiến ​​sau đó.",
@@ -1128,7 +1196,9 @@
     "param.checkout_id.description": "ID phiên thanh toán (bắt buộc để nhận/cập nhật/hoàn thành/thăm dò ý kiến).",
     "param.cart_id.description": "ID giỏ hàng để tạo giao dịch thanh toán (tùy chọn, thay thế cho line_items).",
     "param.line_items.description": "Chi tiết đơn hàng để thanh toán trực tiếp (thay thế cho cart_id).",
-    "param.ap2_token.description": "Mã thông báo thanh toán AP2 để hoàn thành tự động (chỉ chế độ = 'hoàn thành').",
+    "param.payment_handler_id.description": "ID xử lý thanh toán để hoàn thành (chỉ mode='complete'). Chọn từ các trình xử lý thanh toán mà doanh nghiệp quảng cáo trong hồ sơ của mình.",
+    "param.payment_token.description": "Mã thông báo xác thực thanh toán để hoàn thành (chỉ mode='complete'). Chỉ dành cho mã thông báo không bí mật; khi bị bỏ qua, biến môi trường UCP_PAYMENT_CREDENTIAL_TOKEN sẽ được sử dụng.",
+    "param.payment_type.description": "Loại công cụ thanh toán để hoàn thành (chỉ chế độ='hoàn thành', 'thẻ' mặc định).",
     "param.currency.description": "Mã tiền tệ ISO 4217. Không bắt buộc.",
     "param.poll_timeout.description": "Số giây tối đa để thăm dò ý kiến ​​(chỉ chế độ='thăm dò ý kiến', mặc định là 120).",
     "param.poll_interval.description": "Giây giữa các lần thăm dò ý kiến ​​(chỉ mode='poll', mặc định là 3).",
@@ -1149,10 +1219,10 @@
       "Hoàn tất thanh toán và hoàn tất đơn hàng/thanh toán",
       "Thăm dò ý kiến để hoàn tất thanh toán"
     ],
-    "describe.line_item": "%(item_id)s x %(quantity)s",
-    "describe.no_items": "không có mục hàng trực tiếp",
+    "describe.summary": "%(action)s.",
     "describe.payment_warning": " Điều này có thể đặt/hoàn tất đơn hàng và kích hoạt thanh toán.",
-    "describe.summary": "%(action)s."
+    "describe.line_item": "%(item_id)s x %(quantity)s",
+    "describe.no_items": "không có mục hàng trực tiếp"
   },
   "zh_CN": {
     "tool.description": "管理 UCP 签出：创建、检索、更新、完成或轮询。如果支付流程返回链接continue_url，则用户必须打开它；之后进行民意调查。",
@@ -1161,7 +1231,9 @@
     "param.checkout_id.description": "签出会话 ID（获取/更新/完成/轮询所需）。",
     "param.cart_id.description": "用于创建结帐的购物车 ID（可选，line_items 的替代方案）。",
     "param.line_items.description": "用于直接结帐的订单项（替代 cart_id）。",
-    "param.ap2_token.description": "用于自主完成的 AP2 支付令牌（仅限 mode='complete'）。",
+    "param.payment_handler_id.description": "用于完成的付款处理程序 ID（仅限 mode='complete'）。从企业在其个人资料中宣传的付款处理程序中进行选择。",
+    "param.payment_token.description": "用于完成的付款凭据令牌（仅限 mode='complete'）。仅适用于非秘密代币；如果省略，则使用 UCP_PAYMENT_CREDENTIAL_TOKEN 环境变量。",
+    "param.payment_type.description": "用于完成的支付工具类型（仅限 mode='complete'，默认'card'）。",
     "param.currency.description": "ISO 4217 货币代码。选修的。",
     "param.poll_timeout.description": "轮询的最大秒数（仅限 mode='poll'，默认 120）。",
     "param.poll_interval.description": "轮询尝试之间的秒数（仅限 mode='poll'，默认为 3）。",
@@ -1182,10 +1254,10 @@
       "完成结帐并完成订单/付款",
       "轮询结帐完成情况"
     ],
-    "describe.line_item": "%(item_id)s x %(quantity)s",
-    "describe.no_items": "没有直接订单项",
+    "describe.summary": "%(action)s.",
     "describe.payment_warning": " 这可能会下订单/完成订单并触发付款。",
-    "describe.summary": "%(action)s."
+    "describe.line_item": "%(item_id)s x %(quantity)s",
+    "describe.no_items": "没有直接订单项"
   },
   "zh_TW": {
     "tool.description": "管理 UCP 簽出：建立、檢索、更新、完成或輪詢。如果支付流程返回連結continue_url，則使用者必須打開它；之後進行民意調查。",
@@ -1194,7 +1266,9 @@
     "param.checkout_id.description": "簽出會話 ID（取得/更新/完成/輪詢所需）。",
     "param.cart_id.description": "用於建立結帳的購物車 ID（可選，line_items 的替代方案）。",
     "param.line_items.description": "用於直接結帳的訂單項目（替代 cart_id）。",
-    "param.ap2_token.description": "用於自主完成的 AP2 支付令牌（僅限 mode='complete'）。",
+    "param.payment_handler_id.description": "用於完成的付款處理程序 ID（僅限 mode='complete'）。從企業在其個人資料中宣傳的付款處理程序中進行選擇。",
+    "param.payment_token.description": "用於完成的付款憑證令牌（僅限 mode='complete'）。僅適用於非秘密代幣；如果省略，則使用 UCP_PAYMENT_CREDENTIAL_TOKEN 環境變數。",
+    "param.payment_type.description": "用於完成的支付工具類型（僅限 mode='complete'，預設'card'）。",
     "param.currency.description": "ISO 4217 貨幣代碼。選修的。",
     "param.poll_timeout.description": "輪詢的最大秒數（僅限 mode='poll'，預設 120）。",
     "param.poll_interval.description": "輪詢嘗試之間的秒數（僅限 mode='poll'，預設為 3）。",
@@ -1215,9 +1289,9 @@
       "完成結帳並完成訂單/付款",
       "輪詢結帳完成情況"
     ],
-    "describe.line_item": "%(item_id)s x %(quantity)s",
-    "describe.no_items": "沒有直接訂單項",
+    "describe.summary": "%(action)s.",
     "describe.payment_warning": " 這可能會下訂單/完成訂單並觸發付款。",
-    "describe.summary": "%(action)s."
+    "describe.line_item": "%(item_id)s x %(quantity)s",
+    "describe.no_items": "沒有直接訂單項"
   }
 }

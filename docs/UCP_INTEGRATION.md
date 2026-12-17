@@ -62,6 +62,7 @@ UCP_DEFAULT_CLIENT_SECRET=   # OAuth Client Secret
 UCP_CACHE_TTL=300            # Profile/JWKS キャッシュTTL（秒）
 UCP_AP2_KEY_FILE=            # AP2用追加秘密鍵（PEM形式、別鍵推奨）
 UCP_AGENT_PROFILE_URL=       # UCP-Agent ヘッダーで送る Platform Profile URL（必須。未設定時はリクエストを送らず設定エラー。事業者が取得・検証できる公開URLを指定する）
+UCP_PAYMENT_CREDENTIAL_TOKEN= # checkout complete で送る支払い credential のトークン（必須。.env.sec に置き、LLM の文脈には載せない。秘密でないトークンはツール引数 payment_token でも渡せる）
 ```
 
 ### インターフェース
@@ -192,10 +193,10 @@ class AP2Client(UCPClient):
 | 項目 | 値 |
 |------|-----|
 | tool_name | `ucp_checkout` (mode='complete') |
-| 入力 | `business_url`, `checkout_id`, `ap2_token`(opt) |
+| 入力 | `business_url`, `checkout_id`, `payment_handler_id`, `payment_token`(opt), `payment_type`(opt, 既定 'card') |
 | 出力 | 注文ID、ステータス（completed / requires_escalation）、continue_url |
 | 内部動作 | `POST {endpoint}/checkout-sessions/{id}/complete` |
-| 備考 | ap2_token 有＝自律完了、無＝continue_url でユーザー誘導 |
+| 備考 | 仕様 (2026-04-08) どおり body は `payment: {instruments: [...]}` を必須とする。instrument の `id` はプラットフォームが採番し、`handler_id` は事業者プロフィールの payment_handlers から引数で選ぶ。credential のトークンは引数 `payment_token`（秘密でないトークン専用）か環境変数 `UCP_PAYMENT_CREDENTIAL_TOKEN` から読む。handler かトークンが欠ける場合はリクエストを送らず設定エラーで止める。旧来の独自フィールド `ap2_token` は廃止した（仕様の AP2 checkout_mandate 対応は別件で未対応）。事業者が buyer input を要求した場合は continue_url でユーザー誘導になる |
 
 ### ucp_get_order
 
@@ -263,7 +264,7 @@ AP2 決済トークンを実行する（自律決済）。
 |------|-----|
 | tool_name | `ucp_ap2` (mode='execute') |
 | 入力 | `mandate_id`, `checkout_id`, `amount`, `currency` |
-| 出力 | signed_token（ucp_checkout complete の ap2_token として使用） |
+| 出力 | signed_token（UAG 独自の mandate 実行トークン。ucp_checkout の complete では使用しない） |
 
 ### ucp_ap2_verify
 
@@ -297,34 +298,24 @@ LLM: ucp_create_checkout("https://example.shop", cart_id="cart_123")
 LLM: "合計¥12,800です。購入を完了しますか？"
 User: 「はい」
   ↓
-LLM: ucp_complete_checkout("https://example.shop", checkout_id="chk_456")
-  → status: "requires_escalation", continue_url: "https://..."
-  ↓
-LLM: 「決済にはブラウザでの確認が必要です。以下のURLを開いてください」
-  [continue_url を表示]
-```
-
-### ケースB: AP2 自律決済
-
-```
-User: 「このコーヒー豆を注文して」
-  ↓
-LLM: ucp_discover → Profile取得
-  ↓
-LLM: ucp_search_catalog → 商品特定
-  ↓
-LLM: ucp_create_cart → カート作成
-  ↓
-LLM: ucp_create_checkout → checkout_id 取得
-  ↓
-LLM: ucp_ap2_execute(business_url, mandate_id="mnt_xxx", checkout_id="chk_456")
-  → AP2Token 発行
-  ↓
-LLM: ucp_complete_checkout(business_url, checkout_id="chk_456", ap2_token="tok_xxx")
+LLM: ucp_complete_checkout("https://example.shop", checkout_id="chk_456", payment_handler_id="...")
   → status: "completed", order_id: "ord_789"
   ↓
 LLM: 「注文完了しました。注文番号は ord_789 です」
 ```
+
+※ credential トークンは環境変数 `UCP_PAYMENT_CREDENTIAL_TOKEN` から読むため、
+LLM の文脈には載らない。事業者が決済にブラウザでの確認を要求した場合は
+status: "requires_escalation" と continue_url が返るので、その URL を
+ユーザーに開いてもらう。
+
+### ケースB: AP2 自律決済
+
+仕様 (2026-04-08) の AP2（`dev.ucp.shopping.ap2_mandate` 拡張、SD-JWT+kb の
+`ap2.checkout_mandate`）には未対応。旧来 ucp_ap2 の独自トークンを
+checkout complete の `ap2_token` フィールドで送る連携は廃止した。
+ucp_ap2 ツール自体は UAG 独自の mandate 管理として残るが、
+complete の支払いには使わない。
 
 ### ケースC: 認証ユーザー（アカウント連携済み）
 

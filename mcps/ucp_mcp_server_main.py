@@ -24,6 +24,7 @@ if _src_dir not in sys.path:
     sys.path.insert(0, _src_dir)
 
 from uagent.tools.ucp_shared import (  # noqa: E402
+    build_payment_instrument,
     convert_line_items,
     discover_business,
     ucp_request,
@@ -41,77 +42,114 @@ def _build_mcp_tools(profile: dict[str, Any]) -> list[dict[str, Any]]:
     tools = []
 
     cap_to_tool = {
-        "dev.ucp.shopping.catalog.search": {
-            "name": "ucp_catalog_search",
-            "description": "Search product catalog",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "query": {"type": "string", "description": "Search query"},
-                    "currency": {"type": "string", "description": "Currency code"},
-                },
-                "required": ["query"],
-            },
-        },
-        "dev.ucp.shopping.catalog.lookup": {
-            "name": "ucp_catalog_lookup",
-            "description": "Lookup product details by ID",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "item_ids": {
-                        "type": "array",
-                        "items": {"type": "string"},
-                        "description": "Item IDs",
+        "dev.ucp.shopping.catalog.search": [
+            {
+                "name": "ucp_catalog_search",
+                "description": "Search product catalog",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "query": {"type": "string", "description": "Search query"},
+                        "currency": {"type": "string", "description": "Currency code"},
                     },
+                    "required": ["query"],
                 },
-                "required": ["item_ids"],
-            },
-        },
-        "dev.ucp.shopping.cart": {
-            "name": "ucp_cart_create",
-            "description": "Create a shopping cart",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "line_items": {
-                        "type": "array",
-                        "items": {"type": "object"},
-                        "description": "Cart items",
+            }
+        ],
+        "dev.ucp.shopping.catalog.lookup": [
+            {
+                "name": "ucp_catalog_lookup",
+                "description": "Lookup product details by ID",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "item_ids": {
+                            "type": "array",
+                            "items": {"type": "string"},
+                            "description": "Item IDs",
+                        },
                     },
-                    "currency": {"type": "string"},
+                    "required": ["item_ids"],
                 },
-                "required": ["line_items"],
-            },
-        },
-        "dev.ucp.shopping.checkout": {
-            "name": "ucp_checkout_create",
-            "description": "Create a checkout session",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "cart_id": {"type": "string"},
-                    "currency": {"type": "string"},
+            }
+        ],
+        "dev.ucp.shopping.cart": [
+            {
+                "name": "ucp_cart_create",
+                "description": "Create a shopping cart",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "line_items": {
+                            "type": "array",
+                            "items": {"type": "object"},
+                            "description": "Cart items",
+                        },
+                        "currency": {"type": "string"},
+                    },
+                    "required": ["line_items"],
                 },
-                "required": ["cart_id"],
-            },
-        },
-        "dev.ucp.shopping.order": {
-            "name": "ucp_order_get",
-            "description": "Get order details by ID",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "order_id": {"type": "string", "description": "Order ID"},
+            }
+        ],
+        "dev.ucp.shopping.checkout": [
+            {
+                "name": "ucp_checkout_create",
+                "description": "Create a checkout session",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "cart_id": {"type": "string"},
+                        "currency": {"type": "string"},
+                    },
+                    "required": ["cart_id"],
                 },
-                "required": ["order_id"],
             },
-        },
+            {
+                "name": "ucp_checkout_complete",
+                "description": "Complete a checkout session with payment",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "checkout_id": {
+                            "type": "string",
+                            "description": "Checkout session ID",
+                        },
+                        "payment_handler_id": {
+                            "type": "string",
+                            "description": "Payment handler ID from the business profile",
+                        },
+                        "payment_token": {
+                            "type": "string",
+                            "description": "Non-secret credential token only; "
+                            "when omitted, UCP_PAYMENT_CREDENTIAL_TOKEN is used",
+                        },
+                        "payment_type": {
+                            "type": "string",
+                            "description": "Payment instrument type (default 'card')",
+                        },
+                    },
+                    "required": ["checkout_id", "payment_handler_id"],
+                },
+            },
+        ],
+        "dev.ucp.shopping.order": [
+            {
+                "name": "ucp_order_get",
+                "description": "Get order details by ID",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "order_id": {"type": "string", "description": "Order ID"},
+                    },
+                    "required": ["order_id"],
+                },
+            }
+        ],
     }
 
-    for cap_name, tool_def in cap_to_tool.items():
+    for cap_name, tool_defs in cap_to_tool.items():
         if cap_name in caps:
-            tools.append(tool_def)
+            tools.extend(tool_defs)
 
     # Add a generic tool
     tools.append(
@@ -193,6 +231,26 @@ async def handle_mcp_request(
                     "checkout-sessions",
                     method="POST",
                     body=body,
+                    profile=profile,
+                    idempotent=True,
+                )
+            elif tool_name == "ucp_checkout_complete":
+                # Same spec shape as the native ucp_checkout complete:
+                # payment.instruments built by the shared helper, which
+                # fails closed before any request when the handler or
+                # the credential token is missing.
+                instrument = build_payment_instrument(
+                    tool_args.get("payment_handler_id"),
+                    token=tool_args.get("payment_token"),
+                    instrument_type=tool_args.get("payment_type") or "card",
+                )
+                result = ucp_request(
+                    business_url,
+                    "checkout-sessions/{id}/complete".format(
+                        id=tool_args.get("checkout_id", "")
+                    ),
+                    method="POST",
+                    body={"payment": {"instruments": [instrument]}},
                     profile=profile,
                     idempotent=True,
                 )

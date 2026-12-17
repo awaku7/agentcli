@@ -16,6 +16,7 @@ import time
 from typing import Any
 
 from .ucp_shared import (
+    build_payment_instrument,
     convert_line_items,
     discover_business,
     ucp_request,
@@ -441,11 +442,25 @@ TOOL_SPEC: dict[str, Any] = {
                         default="Line items for direct checkout (alternative to cart_id).",
                     ),
                 },
-                "ap2_token": {
+                "payment_handler_id": {
                     "type": "string",
                     "description": _(
-                        "param.ap2_token.description",
-                        default="AP2 payment token for autonomous completion (mode='complete' only).",
+                        "param.payment_handler_id.description",
+                        default="Payment handler ID for completion (mode='complete' only). Choose from the payment handlers the business advertises in its profile.",
+                    ),
+                },
+                "payment_token": {
+                    "type": "string",
+                    "description": _(
+                        "param.payment_token.description",
+                        default="Payment credential token for completion (mode='complete' only). Only for non-secret tokens; when omitted, the UCP_PAYMENT_CREDENTIAL_TOKEN environment variable is used.",
+                    ),
+                },
+                "payment_type": {
+                    "type": "string",
+                    "description": _(
+                        "param.payment_type.description",
+                        default="Payment instrument type for completion (mode='complete' only, default 'card').",
                     ),
                 },
                 "currency": {
@@ -506,7 +521,9 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
     checkout_id = str(args.get("checkout_id") or "").strip()
     cart_id = str(args.get("cart_id") or "").strip()
     line_items = args.get("line_items")
-    ap2_token = str(args.get("ap2_token") or "").strip() or None
+    payment_handler_id = str(args.get("payment_handler_id") or "").strip() or None
+    payment_token = str(args.get("payment_token") or "").strip() or None
+    payment_type = str(args.get("payment_type") or "").strip() or "card"
     currency = str(args.get("currency") or "").strip() or None
     poll_timeout = int(args.get("poll_timeout", 120))
     poll_interval = int(args.get("poll_interval", 3))
@@ -642,14 +659,23 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             )
 
         elif mode == "complete":
-            body: dict[str, Any] = {}
-            if ap2_token:
-                body["ap2_token"] = ap2_token
+            # The 2026-04-08 specification requires Complete Checkout
+            # to carry payment.instruments: the buyer-selected payment
+            # instrument with its credential. Building it fails closed
+            # (UCPUnrecoverableError) when no handler is selected or no
+            # credential token is configured, so no request is sent
+            # with an unusable payment payload.
+            instrument = build_payment_instrument(
+                payment_handler_id,
+                token=payment_token,
+                instrument_type=payment_type,
+            )
+            body = {"payment": {"instruments": [instrument]}}
             resp = ucp_request(
                 business_url,
                 "checkout-sessions/{id}/complete".format(id=checkout_id),
                 method="POST",
-                body=body if body else None,
+                body=body,
                 profile=profile,
                 idempotent=True,
             )

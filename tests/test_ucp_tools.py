@@ -29,7 +29,15 @@ Pins the 2026-04-08 alignment (Issue #758):
   placeholder default);
 - the MCP server dispatches catalog/order calls to the same spec
   endpoints as the native tools, and its cart/checkout creates send
-  an Idempotency-Key like the native creates.
+  an Idempotency-Key like the native creates;
+- checkout complete sends the spec's ``payment.instruments`` (the
+  proprietary ``ap2_token`` field is gone): the handler comes from a
+  tool argument, the credential token from the argument (non-secret
+  tokens only) or ``UCP_PAYMENT_CREDENTIAL_TOKEN``, and a missing
+  handler or token fails closed before any request is sent. The mock
+  validates the payment shape (422) and decides the outcome from the
+  credential token, and the MCP checkout-complete dispatch sends the
+  same body as the native tool.
 """
 
 from __future__ import annotations
@@ -963,6 +971,262 @@ def test_mcp_catalog_dispatch_uses_spec_endpoints(monkeypatch):
     }
 
 
+def _stub_complete(monkeypatch):
+    """Stub discovery + transport for checkout; record every request."""
+    calls = []
+
+    def fake_request(
+        url, path, method="POST", body=None, idempotent=False, profile=None
+    ):
+        calls.append(
+            {"path": path, "method": method, "body": body, "idempotent": idempotent}
+        )
+        return {"id": "chk_1", "status": "completed", "order": {"id": "ord_1"}}
+
+    monkeypatch.setattr(ucp_checkout_tool, "discover_business", lambda url: {})
+    monkeypatch.setattr(ucp_checkout_tool, "ucp_request", fake_request)
+    return calls
+
+
+def test_checkout_complete_sends_spec_payment_body(monkeypatch):
+    calls = _stub_complete(monkeypatch)
+    data = _run_ok(
+        ucp_checkout_tool,
+        {
+            "mode": "complete",
+            "business_url": "http://business.example",
+            "checkout_id": "chk_1",
+            "payment_handler_id": "mock_payment_handler",
+            "payment_token": "success_token",
+        },
+    )
+    assert data["status"] == "completed"
+    assert len(calls) == 1
+    call = calls[0]
+    assert call["path"] == "checkout-sessions/chk_1/complete"
+    assert call["method"] == "POST"
+    assert call["idempotent"] is True
+    body = call["body"]
+    # The proprietary ap2_token field is gone; the body is exactly the
+    # spec's payment object with one selected instrument.
+    assert set(body.keys()) == {"payment"}
+    instruments = body["payment"]["instruments"]
+    assert len(instruments) == 1
+    instrument = instruments[0]
+    assert instrument["id"].startswith("instr_")
+    assert instrument["handler_id"] == "mock_payment_handler"
+    assert instrument["type"] == "card"
+    assert instrument["credential"] == {"type": "token", "token": "success_token"}
+
+
+def test_checkout_complete_token_from_env_and_argument_precedence(monkeypatch):
+    monkeypatch.setenv("UCP_PAYMENT_CREDENTIAL_TOKEN", "env_token")
+    calls = _stub_complete(monkeypatch)
+    # No payment_token argument: the env var supplies the credential.
+    _run_ok(
+        ucp_checkout_tool,
+        {
+            "mode": "complete",
+            "business_url": "http://business.example",
+            "checkout_id": "chk_1",
+            "payment_handler_id": "mock_payment_handler",
+        },
+    )
+    instrument = calls[0]["body"]["payment"]["instruments"][0]
+    assert instrument["credential"]["token"] == "env_token"
+
+    # An explicit (non-secret) argument token wins over the env var.
+    _run_ok(
+        ucp_checkout_tool,
+        {
+            "mode": "complete",
+            "business_url": "http://business.example",
+            "checkout_id": "chk_1",
+            "payment_handler_id": "mock_payment_handler",
+            "payment_token": "success_token",
+        },
+    )
+    instrument = calls[1]["body"]["payment"]["instruments"][0]
+    assert instrument["credential"]["token"] == "success_token"
+
+
+def test_checkout_complete_missing_handler_or_token_fails_closed(monkeypatch):
+    monkeypatch.delenv("UCP_PAYMENT_CREDENTIAL_TOKEN", raising=False)
+    calls = _stub_complete(monkeypatch)
+
+    # No handler selected: configuration error, zero requests sent.
+    payload = json.loads(
+        ucp_checkout_tool.run_tool(
+            {
+                "mode": "complete",
+                "business_url": "http://business.example",
+                "checkout_id": "chk_1",
+                "payment_token": "success_token",
+            }
+        )
+    )
+    assert payload["ok"] is False
+    assert "payment_handler_id" in payload["d"]["error"]["message"]
+    assert calls == []
+
+    # Handler selected but no token anywhere: also fails closed and
+    # names the env var the operator must configure.
+    payload = json.loads(
+        ucp_checkout_tool.run_tool(
+            {
+                "mode": "complete",
+                "business_url": "http://business.example",
+                "checkout_id": "chk_1",
+                "payment_handler_id": "mock_payment_handler",
+            }
+        )
+    )
+    assert payload["ok"] is False
+    assert "UCP_PAYMENT_CREDENTIAL_TOKEN" in payload["d"]["error"]["message"]
+    assert calls == []
+
+
+def _raw_status(base: str, method: str, path: str, body: dict | None = None) -> int:
+    headers = dict(_HEADERS)
+    headers["Request-Id"] = str(uuid.uuid4())
+    headers["Idempotency-Key"] = str(uuid.uuid4())
+    data = json.dumps(body).encode("utf-8") if body is not None else None
+    req = urllib.request.Request(base + path, data=data, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            return resp.status
+    except urllib.error.HTTPError as exc:
+        return exc.code
+
+
+def test_checkout_complete_against_mock(business_url):
+    created = _run_ok(
+        ucp_checkout_tool,
+        {
+            "mode": "create",
+            "business_url": business_url,
+            "line_items": [{"item_id": "item_001", "quantity": 1}],
+        },
+    )
+    checkout_id = created["checkout_id"]
+
+    # The mock rejects a complete with no payment, and one whose
+    # instrument is malformed, with 422 — the tool can no longer send
+    # either, so these go through raw HTTP.
+    assert (
+        _raw_status(
+            business_url,
+            "POST",
+            "/checkout-sessions/{id}/complete".format(id=checkout_id),
+            {},
+        )
+        == 422
+    )
+    assert (
+        _raw_status(
+            business_url,
+            "POST",
+            "/checkout-sessions/{id}/complete".format(id=checkout_id),
+            {"payment": {"instruments": [{"handler_id": "gpay"}]}},
+        )
+        == 422
+    )
+
+    # A declined token surfaces as an error, not a completed order.
+    payload = json.loads(
+        ucp_checkout_tool.run_tool(
+            {
+                "mode": "complete",
+                "business_url": business_url,
+                "checkout_id": checkout_id,
+                "payment_handler_id": "gpay",
+                "payment_token": "fail_token",
+            }
+        )
+    )
+    assert payload["ok"] is False
+
+    # success_token completes the checkout and produces an order that
+    # the order endpoint can fetch.
+    data = _run_ok(
+        ucp_checkout_tool,
+        {
+            "mode": "complete",
+            "business_url": business_url,
+            "checkout_id": checkout_id,
+            "payment_handler_id": "gpay",
+            "payment_token": "success_token",
+        },
+    )
+    assert data["status"] == "completed"
+    order = data["result"]["order"]
+    assert order["id"]
+    fetched = _raw(business_url, "GET", "/orders/{id}".format(id=order["id"]))
+    assert fetched["id"] == order["id"]
+    assert fetched["checkout_id"] == checkout_id
+
+
+def test_mcp_checkout_complete_dispatch(monkeypatch):
+    # The MCP checkout-complete dispatch must send the same spec body
+    # as the native tool (shared instrument builder), with an
+    # Idempotency-Key, and fail closed with zero requests when the
+    # handler or credential token is missing.
+    monkeypatch.delenv("UCP_PAYMENT_CREDENTIAL_TOKEN", raising=False)
+    mcp = _load_mcp_server()
+    calls = []
+
+    def fake_request(
+        url, path, method="POST", body=None, idempotent=False, profile=None
+    ):
+        calls.append(
+            {"path": path, "method": method, "body": body, "idempotent": idempotent}
+        )
+        return {"id": "chk_1", "status": "completed"}
+
+    monkeypatch.setattr(mcp, "ucp_request", fake_request)
+
+    def call(arguments):
+        request = {
+            "method": "tools/call",
+            "id": 1,
+            "params": {"name": "ucp_checkout_complete", "arguments": arguments},
+        }
+        return asyncio.run(
+            mcp.handle_mcp_request(request, "http://business.example", {})
+        )
+
+    response = call(
+        {
+            "checkout_id": "chk_1",
+            "payment_handler_id": "mock_payment_handler",
+            "payment_token": "success_token",
+        }
+    )
+    assert "result" in response, response
+    assert len(calls) == 1
+    assert calls[0]["path"] == "checkout-sessions/chk_1/complete"
+    assert calls[0]["method"] == "POST"
+    assert calls[0]["idempotent"] is True
+    instrument = calls[0]["body"]["payment"]["instruments"][0]
+    assert instrument["handler_id"] == "mock_payment_handler"
+    assert instrument["credential"] == {"type": "token", "token": "success_token"}
+
+    # Missing token (no argument, no env var): JSON-RPC error, and the
+    # business is never called.
+    response = call({"checkout_id": "chk_1", "payment_handler_id": "h"})
+    assert "error" in response, response
+    assert "UCP_PAYMENT_CREDENTIAL_TOKEN" in response["error"]["message"]
+    assert len(calls) == 1
+
+    # The complete tool is listed when the business advertises the
+    # checkout capability.
+    profile = {"ucp": {"capabilities": {"dev.ucp.shopping.checkout": []}}}
+    tools = mcp._build_mcp_tools(profile)
+    names = [tool["name"] for tool in tools]
+    assert "ucp_checkout_create" in names
+    assert "ucp_checkout_complete" in names
+
+
 def test_mcp_creates_succeed_against_mock_business(business_url):
     # Transport-level: the mock requires an Idempotency-Key header on
     # cart/checkout creation (422 without one), so MCP creates only
@@ -988,3 +1252,16 @@ def test_mcp_creates_succeed_against_mock_business(business_url):
     assert cart["id"]
     checkout = call("ucp_checkout_create", {"cart_id": cart["id"]})
     assert checkout["id"]
+    # The MCP complete dispatch sends the spec payment body through
+    # the same transport, so the mock's payment validation accepts it
+    # and the credential token decides the outcome.
+    completed = call(
+        "ucp_checkout_complete",
+        {
+            "checkout_id": checkout["id"],
+            "payment_handler_id": "gpay",
+            "payment_token": "success_token",
+        },
+    )
+    assert completed["status"] == "completed"
+    assert completed["order"]["checkout_id"] == checkout["id"]
