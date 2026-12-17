@@ -10,11 +10,13 @@ from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
 
+import copy
 import json
 import time
 from typing import Any
 
 from .ucp_shared import (
+    convert_line_items,
     discover_business,
     ucp_request,
     UCPBuyerInputError,
@@ -23,6 +25,361 @@ from .ucp_shared import (
 
 BUSY_LABEL = True
 STATUS_LABEL = "tool:ucp_checkout"
+
+# Fields a business sets on a checkout session. They are read back from a
+# GET but must not be resent on the full-replacement PUT: the server
+# regenerates (or ignores) them. Everything not listed here that a GET
+# returns (line_items, buyer, context, signals, attribution, currency,
+# discounts, fulfillment, extensions) is a writable field of the update
+# request and is resent so it survives. "payment" is writable too: the
+# specification's Payment object carries only "instruments", the
+# buyer-selected instruments the platform populated, and Update Checkout
+# accepts "payment". A response may additionally carry response-only
+# subfields such as the offered "handlers" (the spec places handlers
+# under ucp.payment_handlers, not in Payment); those are filtered out
+# in the update path below instead of dropping the whole object.
+_CHECKOUT_SERVER_GENERATED_FIELDS = frozenset(
+    {
+        "id",
+        "status",
+        "totals",
+        "messages",
+        "actions",
+        "links",
+        "policies",
+        "expires_at",
+        "continue_url",
+        "ucp",
+        "order",
+        "order_id",
+    }
+)
+
+# Subfields of a checkout response's "payment" object that a platform
+# must not resend on an update: they describe what the business offers,
+# not the buyer's selected instruments.
+_PAYMENT_RESPONSE_ONLY_FIELDS = frozenset({"handlers"})
+
+
+def _line_item_ids(line_items: Any) -> list[str]:
+    """Line item IDs for a fulfillment method.
+
+    A fulfillment method's ``line_item_ids`` reference the checkout's
+    line items by their own ``id`` (``line_items[].id``), which the
+    business assigns when the line is created. The nested ``item.id``
+    is the product identifier (often the SKU) and must not be used
+    here, and neither must the tool input's ``item_id``. Entries with
+    no line ``id`` of their own — create-request items never carry
+    one — contribute nothing.
+    """
+    ids: list[str] = []
+    for entry in line_items or []:
+        if not isinstance(entry, dict):
+            continue
+        line_id = entry.get("id")
+        if line_id:
+            ids.append(str(line_id))
+    return ids
+
+
+def _new_shipping_method(
+    shipping_address: dict[str, Any],
+    line_items: Any,
+    method_id: str = "method_1",
+    destination_id: str | None = None,
+) -> dict[str, Any]:
+    """Build a spec-shaped (2026-04-08) shipping fulfillment method.
+
+    The fulfillment extension models destinations as
+    ``fulfillment.methods[]`` entries of type ``shipping`` holding
+    ``destinations[]``; there is no ``fulfillment.shipping`` object.
+    A shipping destination must carry an ``id``, so one is assigned
+    when the caller's address does not provide it.
+    """
+    destination = dict(shipping_address)
+    if not destination.get("id"):
+        destination["id"] = destination_id or "dest_1"
+    return {
+        "id": method_id,
+        "type": "shipping",
+        "line_item_ids": _line_item_ids(line_items),
+        "destinations": [destination],
+        "selected_destination_id": destination["id"],
+    }
+
+
+def _fulfillment_with_shipping_address(
+    fulfillment: Any,
+    shipping_address: dict[str, Any],
+    line_items: Any,
+) -> dict[str, Any]:
+    """Return *fulfillment* with *shipping_address* as the destination.
+
+    Existing fulfillment state is preserved: the address replaces the
+    selected destination of the existing shipping method (keeping its
+    ``id`` when the new address has none), and unrelated methods,
+    groups, options and ``available_methods`` are left untouched. When
+    there is no spec-shaped shipping method yet, one is created (any
+    legacy non-spec fulfillment shape is replaced, not kept).
+    """
+    result: dict[str, Any] = (
+        copy.deepcopy(fulfillment) if isinstance(fulfillment, dict) else {}
+    )
+    methods = result.get("methods")
+    if not isinstance(methods, list):
+        return {"methods": [_new_shipping_method(shipping_address, line_items)]}
+    shipping_method = next(
+        (
+            method
+            for method in methods
+            if isinstance(method, dict) and method.get("type") == "shipping"
+        ),
+        None,
+    )
+    if shipping_method is None:
+        used_ids = {method.get("id") for method in methods if isinstance(method, dict)}
+        index = 1
+        while "method_{index}".format(index=index) in used_ids:
+            index += 1
+        methods.append(
+            _new_shipping_method(
+                shipping_address,
+                line_items,
+                method_id="method_{index}".format(index=index),
+            )
+        )
+        return result
+    destinations = shipping_method.get("destinations")
+    if not isinstance(destinations, list):
+        destinations = []
+        shipping_method["destinations"] = destinations
+    wanted_id = shipping_address.get("id")
+    target = None
+    if wanted_id:
+        target = next(
+            (
+                dest
+                for dest in destinations
+                if isinstance(dest, dict) and dest.get("id") == wanted_id
+            ),
+            None,
+        )
+    if target is None and shipping_method.get("selected_destination_id"):
+        target = next(
+            (
+                dest
+                for dest in destinations
+                if isinstance(dest, dict)
+                and dest.get("id") == shipping_method["selected_destination_id"]
+            ),
+            None,
+        )
+    if target is not None:
+        destination_id = target.get("id")
+        target.clear()
+        target.update(shipping_address)
+        if not target.get("id"):
+            target["id"] = destination_id
+    else:
+        used_ids = {dest.get("id") for dest in destinations if isinstance(dest, dict)}
+        if wanted_id and wanted_id not in used_ids:
+            new_id = str(wanted_id)
+        else:
+            index = 1
+            while "dest_{index}".format(index=index) in used_ids:
+                index += 1
+            new_id = "dest_{index}".format(index=index)
+        target = dict(shipping_address)
+        target["id"] = new_id
+        destinations.append(target)
+    shipping_method["selected_destination_id"] = target["id"]
+    if not shipping_method.get("id"):
+        used_ids = {
+            method.get("id")
+            for method in methods
+            if isinstance(method, dict) and method is not shipping_method
+        }
+        index = 1
+        while "method_{index}".format(index=index) in used_ids:
+            index += 1
+        shipping_method["id"] = "method_{index}".format(index=index)
+    if "line_item_ids" not in shipping_method:
+        shipping_method["line_item_ids"] = _line_item_ids(line_items)
+    return result
+
+
+def _line_product_id(entry: Any) -> Any:
+    """Product identifier (``item.id`` / ``item_id``) of a line entry."""
+    if not isinstance(entry, dict):
+        return None
+    item = entry.get("item")
+    if isinstance(item, dict) and item.get("id"):
+        return item.get("id")
+    return entry.get("item_id")
+
+
+def _preserve_line_ids(current_line_items: Any, new_line_items: Any) -> Any:
+    """Carry the existing line ``id`` over to retained update lines.
+
+    An update's line items arrive without the business-assigned line
+    ``id`` (the tool input has only ``item_id`` / quantity), but the
+    Line Item Update shape accepts that ``id``, and the business keeps
+    a line whose ``id`` is resent instead of minting a new one.
+    Retained items — matched by product, in order, so duplicate lines
+    for one product each keep their own ``id`` — therefore keep their
+    identity across the update, and fulfillment references to them
+    stay valid. Lines with no match are genuinely new: they carry no
+    ``id`` and the business assigns one on the PUT.
+    """
+    if not isinstance(new_line_items, list):
+        return new_line_items
+    pool = [
+        entry
+        for entry in current_line_items or []
+        if isinstance(entry, dict) and entry.get("id")
+    ]
+    used: set[int] = set()
+    preserved: list[Any] = []
+    for entry in new_line_items:
+        if not isinstance(entry, dict):
+            preserved.append(entry)
+            continue
+        entry = copy.deepcopy(entry)
+        if entry.get("id"):
+            for index, old in enumerate(pool):
+                if index not in used and old.get("id") == entry.get("id"):
+                    used.add(index)
+                    break
+            preserved.append(entry)
+            continue
+        product_id = _line_product_id(entry)
+        if product_id is not None:
+            for index, old in enumerate(pool):
+                if index not in used and _line_product_id(old) == product_id:
+                    used.add(index)
+                    entry["id"] = old["id"]
+                    break
+        preserved.append(entry)
+    return preserved
+
+
+def _reconcile_fulfillment_line_ids(
+    fulfillment: Any, surviving_line_ids: list[str]
+) -> Any:
+    """Drop fulfillment references to lines an update removed.
+
+    ``line_item_ids`` live in three places in the 2026-04-08
+    fulfillment structure — ``methods[]``, each method's
+    ``groups[]``, and ``available_methods[]`` — and every one of them
+    must reference a line of the updated checkout. References to
+    removed lines are pruned in all three; retained lines keep their
+    assignments, and methods/groups themselves are left in place
+    (a method with no lines left is valid, e.g. an empty pickup
+    method). New lines are not guessed into a method: which method
+    fulfills a new line is a buyer/business decision, and their IDs
+    are only assigned by the business on the PUT anyway.
+    """
+    if not isinstance(fulfillment, dict):
+        return fulfillment
+    surviving = set(surviving_line_ids)
+    result = copy.deepcopy(fulfillment)
+
+    def prune(holder: Any) -> None:
+        if isinstance(holder, dict) and isinstance(holder.get("line_item_ids"), list):
+            holder["line_item_ids"] = [
+                line_id
+                for line_id in holder["line_item_ids"]
+                if str(line_id) in surviving
+            ]
+
+    for key in ("methods", "available_methods"):
+        entries = result.get(key)
+        if not isinstance(entries, list):
+            continue
+        for entry in entries:
+            prune(entry)
+            if isinstance(entry, dict) and isinstance(entry.get("groups"), list):
+                for group in entry["groups"]:
+                    prune(group)
+    return result
+
+
+def _merged_update_body(
+    current: Any,
+    *,
+    line_items: Any = None,
+    currency: str | None = None,
+    shipping_address: Any = None,
+    buyer: Any = None,
+    extensions: Any = None,
+) -> dict[str, Any]:
+    """Build a full-replacement PUT body from the retrieved session.
+
+    PUT is a full replacement in the 2026-04-08 specification: fields
+    omitted from the request are cleared on the server. Every writable
+    field of *current* is resent, with this call's changes applied on
+    top, so existing buyer, fulfillment and other session data survives
+    the update.
+    """
+    body: dict[str, Any] = {}
+    if isinstance(current, dict):
+        body = {
+            key: value
+            for key, value in current.items()
+            if key not in _CHECKOUT_SERVER_GENERATED_FIELDS
+        }
+    # Preserve the buyer's selected payment instruments while filtering
+    # response-only subfields (e.g. offered handlers); a payment object
+    # with nothing writable left is omitted.
+    payment = body.get("payment")
+    if isinstance(payment, dict):
+        writable_payment = {
+            key: value
+            for key, value in payment.items()
+            if key not in _PAYMENT_RESPONSE_ONLY_FIELDS
+        }
+        if writable_payment:
+            body["payment"] = writable_payment
+        else:
+            body.pop("payment", None)
+    elif "payment" in body:
+        body.pop("payment", None)
+    if line_items is not None:
+        # Retained lines keep their business-assigned line IDs, so the
+        # business does not mint new IDs for them and fulfillment
+        # references to them stay valid (see _preserve_line_ids).
+        current_line_items = (
+            current.get("line_items") if isinstance(current, dict) else None
+        )
+        body["line_items"] = _preserve_line_ids(
+            current_line_items, convert_line_items(line_items)
+        )
+    if currency:
+        body["currency"] = currency
+    if shipping_address:
+        # The address goes into the existing shipping method's
+        # destinations (2026-04-08 fulfillment structure); the rest of
+        # the retrieved fulfillment state is preserved.
+        body["fulfillment"] = _fulfillment_with_shipping_address(
+            body.get("fulfillment"),
+            shipping_address,
+            body.get("line_items"),
+        )
+    if buyer:
+        body["buyer"] = buyer
+    if extensions:
+        body["extensions"] = extensions
+    if line_items is not None and "fulfillment" in body:
+        # The retrieved fulfillment may still reference lines this
+        # update removed (their IDs are not among the surviving —
+        # preserved or explicitly supplied — line IDs). Prune those
+        # dangling references in methods, groups and
+        # available_methods alike.
+        body["fulfillment"] = _reconcile_fulfillment_line_ids(
+            body["fulfillment"], _line_item_ids(body.get("line_items"))
+        )
+    return body
+
 
 TOOL_SPEC: dict[str, Any] = {
     "tool_level": 1,
@@ -205,11 +562,9 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             if cart_id:
                 body["cart_id"] = cart_id
             if line_items:
-                body["line_items"] = line_items
+                body["line_items"] = convert_line_items(line_items)
             if currency:
                 body["currency"] = currency
-            if shipping_address:
-                body["fulfillment"] = {"shipping": {"destinations": [shipping_address]}}
             if buyer:
                 body["buyer"] = buyer
             if extensions:
@@ -222,6 +577,32 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
                 profile=profile,
                 idempotent=True,
             )
+            if shipping_address and isinstance(resp, dict) and resp.get("id"):
+                # The shipping destination's fulfillment method must
+                # reference the checkout lines by the IDs the business
+                # assigned (line_items[].id). Those IDs do not exist
+                # before creation — create-request line items carry
+                # none, and a cart-based create's lines are known only
+                # from the created session — so the address is applied
+                # in a follow-up update built from the created session
+                # instead of guessing product IDs at create time.
+                created_id = str(resp["id"])
+                current = ucp_request(
+                    business_url,
+                    "checkout-sessions/{id}".format(id=created_id),
+                    method="GET",
+                    profile=profile,
+                )
+                resp = ucp_request(
+                    business_url,
+                    "checkout-sessions/{id}".format(id=created_id),
+                    method="PUT",
+                    body=_merged_update_body(
+                        current, shipping_address=shipping_address
+                    ),
+                    profile=profile,
+                    idempotent=True,
+                )
 
         elif mode == "get":
             resp = ucp_request(
@@ -232,15 +613,32 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             )
 
         elif mode == "update":
-            body: dict[str, Any] = {}
-            if line_items is not None:
-                body["line_items"] = line_items
+            # PUT is a full replacement in the 2026-04-08 specification:
+            # fields omitted from the request are cleared on the server.
+            # Retrieve the current session first and resend every writable
+            # field, applying this call's changes on top, so existing buyer,
+            # fulfillment and other session data survives the update.
+            current = ucp_request(
+                business_url,
+                "checkout-sessions/{id}".format(id=checkout_id),
+                method="GET",
+                profile=profile,
+            )
+            body = _merged_update_body(
+                current,
+                line_items=line_items,
+                currency=currency,
+                shipping_address=shipping_address,
+                buyer=buyer,
+                extensions=extensions,
+            )
             resp = ucp_request(
                 business_url,
                 "checkout-sessions/{id}".format(id=checkout_id),
-                method="PATCH",
+                method="PUT",
                 body=body if body else None,
                 profile=profile,
+                idempotent=True,
             )
 
         elif mode == "complete":

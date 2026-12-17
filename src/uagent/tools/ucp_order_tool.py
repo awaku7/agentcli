@@ -1,6 +1,6 @@
 """ucp_order_tool
 
-List and retrieve orders via UCP.
+Retrieve orders via UCP.
 """
 
 from __future__ import annotations
@@ -33,22 +33,14 @@ TOOL_SPEC: dict[str, Any] = {
         "description": _(
             "tool.description",
             default=(
-                "List or retrieve orders via UCP. "
-                "Use mode='list' to get order history, "
-                "or mode='get' to fetch a specific order by ID."
+                "Retrieve an order via UCP. "
+                "Fetches a specific order by its ID. "
+                "The UCP specification defines no order list operation."
             ),
         ),
         "parameters": {
             "type": "object",
             "properties": {
-                "mode": {
-                    "type": "string",
-                    "enum": ["list", "get"],
-                    "description": _(
-                        "param.mode.description",
-                        default="'list' for order history, 'get' for single order.",
-                    ),
-                },
                 "business_url": {
                     "type": "string",
                     "description": _(
@@ -60,11 +52,11 @@ TOOL_SPEC: dict[str, Any] = {
                     "type": "string",
                     "description": _(
                         "param.order_id.description",
-                        default="Order ID (required for mode='get').",
+                        default="Order ID to retrieve.",
                     ),
                 },
             },
-            "required": ["mode", "business_url"],
+            "required": ["business_url", "order_id"],
             "additionalProperties": False,
         },
     },
@@ -72,7 +64,6 @@ TOOL_SPEC: dict[str, Any] = {
 
 
 def _run_tool_impl(args: dict[str, Any]) -> str:
-    mode = str(args.get("mode") or "list").strip()
     business_url = str(args.get("business_url") or "").strip()
     order_id = str(args.get("order_id") or "").strip()
 
@@ -88,13 +79,13 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             ensure_ascii=False,
         )
 
-    if mode == "get" and not order_id:
+    if not order_id:
         return json.dumps(
             {
                 "ok": False,
                 "error": {
                     "code": "invalid_argument",
-                    "message": "order_id is required for mode='get'.",
+                    "message": "order_id is required.",
                 },
             },
             ensure_ascii=False,
@@ -112,18 +103,12 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
         )
 
     try:
-        if mode == "list":
-            resp = ucp_request(
-                business_url, "list-orders", method="POST", profile=profile
-            )
-        else:
-            resp = ucp_request(
-                business_url,
-                "get-order",
-                method="POST",
-                body={"order_id": order_id},
-                profile=profile,
-            )
+        resp = ucp_request(
+            business_url,
+            "orders/{id}".format(id=order_id),
+            method="GET",
+            profile=profile,
+        )
     except UCPError as exc:
         return json.dumps(
             {
@@ -144,8 +129,8 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
     return json.dumps(
         {
             "ok": True,
-            "mode": mode,
             "business_url": business_url,
+            "order_id": order_id,
             "result": resp,
         },
         ensure_ascii=False,

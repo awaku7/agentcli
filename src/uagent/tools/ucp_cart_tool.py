@@ -14,6 +14,7 @@ from typing import Any
 from .response_util import make_std_response
 
 from .ucp_shared import (
+    convert_line_items,
     discover_business,
     ucp_request,
     UCPError,
@@ -21,6 +22,15 @@ from .ucp_shared import (
 
 BUSY_LABEL = True
 STATUS_LABEL = "tool:ucp_cart"
+
+# Fields a business sets on a cart. Read back from a GET but not resent
+# on the full-replacement PUT; the server regenerates them. The remaining
+# GET fields (id, line_items, context, signals, attribution, buyer,
+# currency, discounts) are writable CartUpdateRequest fields and are
+# resent so they survive the replacement.
+_CART_SERVER_GENERATED_FIELDS = frozenset(
+    {"totals", "messages", "actions", "ucp", "status", "continue_url", "expires_at"}
+)
 
 TOOL_SPEC: dict[str, Any] = {
     "tool_level": 1,
@@ -155,11 +165,16 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
 
     try:
         if mode == "create":
-            body = {"line_items": line_items}
+            body = {"line_items": convert_line_items(line_items)}
             if currency:
                 body["currency"] = currency
             resp = ucp_request(
-                business_url, "carts", method="POST", body=body, profile=profile
+                business_url,
+                "carts",
+                method="POST",
+                body=body,
+                profile=profile,
+                idempotent=True,
             )
 
         elif mode == "get":
@@ -171,13 +186,34 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             )
 
         elif mode == "update":
-            body = {"line_items": line_items}
+            # PUT is a full replacement, like checkout: fields omitted
+            # from the request are cleared on the server. Retrieve the
+            # current cart first and resend its writable fields so data
+            # this call does not mention (e.g. currency) survives.
+            # The 2026-04-08 CartUpdateRequest also requires the cart id
+            # in the body as well as in the path.
+            current = ucp_request(
+                business_url,
+                "carts/{id}".format(id=cart_id),
+                method="GET",
+                profile=profile,
+            )
+            body: dict[str, Any] = {"id": cart_id}
+            if isinstance(current, dict):
+                for key, value in current.items():
+                    if key not in _CART_SERVER_GENERATED_FIELDS:
+                        body[key] = value
+            body["id"] = cart_id
+            body["line_items"] = convert_line_items(line_items)
+            if currency:
+                body["currency"] = currency
             resp = ucp_request(
                 business_url,
                 "carts/{id}".format(id=cart_id),
-                method="PATCH",
+                method="PUT",
                 body=body,
                 profile=profile,
+                idempotent=True,
             )
         else:
             return json.dumps(

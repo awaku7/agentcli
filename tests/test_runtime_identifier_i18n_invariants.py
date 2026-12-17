@@ -188,7 +188,6 @@ def test_runtime_enum_descriptions_preserve_exact_values():
             "param.mode.description",
             ("search", "lookup"),
         ),
-        ("ucp_order_tool.json", "param.mode.description", ("list", "get")),
         (
             "ucp_cart_tool.json",
             "param.mode.description",

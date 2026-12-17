@@ -341,6 +341,74 @@ def _get_client_secret() -> str | None:
     return os.getenv("UCP_DEFAULT_CLIENT_SECRET")
 
 
+def _get_agent_profile_url() -> str | None:
+    """Return the platform profile URL advertised in the UCP-Agent header.
+
+    The 2026-04-08 specification requires every API request to carry a
+    ``UCP-Agent: profile="<url>"`` header identifying the platform, and
+    businesses MUST fetch and validate that profile for capability
+    negotiation: an unresolvable profile URL is a discovery failure
+    (``invalid_profile_url`` / ``profile_unreachable``), not a graceful
+    fallback. There is therefore no placeholder default — the operator
+    must configure a publicly reachable URL hosting the platform
+    profile via ``UCP_AGENT_PROFILE_URL``.
+    """
+    return os.getenv("UCP_AGENT_PROFILE_URL") or None
+
+
+def ucp_agent_header() -> str:
+    """Build the UCP-Agent header value required by the specification.
+
+    Raises:
+        UCPUnrecoverableError: If ``UCP_AGENT_PROFILE_URL`` is not set,
+            so no request is sent advertising an unresolvable profile.
+    """
+    url = _get_agent_profile_url()
+    if not url:
+        raise UCPUnrecoverableError(
+            _(
+                "ucp.profile_url_not_configured",
+                default=(
+                    "UCP_AGENT_PROFILE_URL is not set. Businesses must fetch "
+                    "and validate the platform profile advertised in the "
+                    "UCP-Agent header, so set UCP_AGENT_PROFILE_URL to a "
+                    "publicly reachable URL hosting your platform profile "
+                    "before making UCP requests."
+                ),
+            )
+        )
+    return 'profile="{url}"'.format(url=url)
+
+
+def has_capability(business_profile: dict[str, Any], capability: str) -> bool:
+    """Check whether a business profile advertises a capability."""
+    caps = business_profile.get("ucp", {}).get("capabilities", {})
+    return capability in caps
+
+
+def convert_line_items(line_items: Any) -> Any:
+    """Convert tool line items to the UCP wire shape.
+
+    Tool arguments use the flat shape ``{"item_id": ..., "quantity": ...}``
+    while the 2026-04-08 schemas nest the item reference:
+    ``{"item": {"id": ...}, "quantity": ...}``. Items already in wire
+    shape (or not dicts) pass through unchanged.
+    """
+    if not isinstance(line_items, list):
+        return line_items
+    converted = []
+    for item in line_items:
+        if isinstance(item, dict) and "item_id" in item:
+            wire: dict[str, Any] = {
+                "item": {"id": item.get("item_id")},
+                "quantity": item.get("quantity", 1),
+            }
+            converted.append(wire)
+        else:
+            converted.append(item)
+    return converted
+
+
 # ---------------------------------------------------------------------------
 # HTTP helper
 # ---------------------------------------------------------------------------
@@ -467,14 +535,14 @@ _DEFAULT_PLATFORM_PROFILE: dict[str, Any] = {
                     "schema": "https://ucp.dev/2026-04-08/schemas/shopping/cart.json",
                 }
             ],
-            "dev.ucp.shopping.catalog_search": [
+            "dev.ucp.shopping.catalog.search": [
                 {
                     "version": "2026-04-08",
                     "spec": "https://ucp.dev/2026-04-08/specification/catalog",
                     "schema": "https://ucp.dev/2026-04-08/schemas/shopping/catalog.json",
                 }
             ],
-            "dev.ucp.shopping.catalog_lookup": [
+            "dev.ucp.shopping.catalog.lookup": [
                 {
                     "version": "2026-04-08",
                     "spec": "https://ucp.dev/2026-04-08/specification/catalog",
@@ -713,6 +781,11 @@ def ucp_request(
     url = endpoint.rstrip("/") + "/" + path.lstrip("/")
 
     headers: dict[str, str] = {}
+    # Required by the 2026-04-08 specification on every API request:
+    # UCP-Agent identifies the platform profile, Request-Id correlates
+    # the request. Businesses reject requests without them (HTTP 422).
+    headers["UCP-Agent"] = ucp_agent_header()
+    headers["Request-Id"] = str(uuid.uuid4())
     client_id = _get_client_id()
     client_secret = _get_client_secret()
 
@@ -727,8 +800,6 @@ def ucp_request(
 
     if idempotent:
         headers["Idempotency-Key"] = _make_idempotency_key()
-
-    headers["X-Request-Id"] = _make_idempotency_key()[:8]
 
     status, body_resp, resp_headers = _request(method, url, headers=headers, body=body)
 

@@ -61,6 +61,7 @@ UCP_DEFAULT_CLIENT_ID=       # OAuth Client ID
 UCP_DEFAULT_CLIENT_SECRET=   # OAuth Client Secret
 UCP_CACHE_TTL=300            # Profile/JWKS キャッシュTTL（秒）
 UCP_AP2_KEY_FILE=            # AP2用追加秘密鍵（PEM形式、別鍵推奨）
+UCP_AGENT_PROFILE_URL=       # UCP-Agent ヘッダーで送る Platform Profile URL（必須。未設定時はリクエストを送らず設定エラー。事業者が取得・検証できる公開URLを指定する）
 ```
 
 ### インターフェース
@@ -101,8 +102,8 @@ class AP2Client(UCPClient):
 | tool_name | `ucp_catalog` (mode='search') |
 | 入力 | `business_url`, `query`, `currency`(opt), `context`(opt) |
 | 出力 | 商品一覧（タイトル・価格・通貨・説明・画像URL） |
-| 内部動作 | `POST {endpoint}/search` |
-| 対応UCP | `dev.ucp.shopping.catalog_search` |
+| 内部動作 | `POST {endpoint}/catalog/search` |
+| 対応UCP | `dev.ucp.shopping.catalog.search` |
 
 ### ucp_lookup_catalog
 
@@ -113,8 +114,8 @@ class AP2Client(UCPClient):
 | tool_name | `ucp_catalog` (mode='lookup') |
 | 入力 | `business_url`, `item_ids` (list[str]) |
 | 出力 | 商品詳細（価格・在庫・バリエーション・配送情報） |
-| 内部動作 | `POST {endpoint}/lookup-catalog` |
-| 対応UCP | `dev.ucp.shopping.catalog_lookup` |
+| 内部動作 | `POST {endpoint}/catalog/lookup` |
+| 対応UCP | `dev.ucp.shopping.catalog.lookup` |
 
 ### ucp_create_cart
 
@@ -148,7 +149,7 @@ class AP2Client(UCPClient):
 | tool_name | `ucp_cart` (mode='update') |
 | 入力 | `business_url`, `cart_id`, `line_items` |
 | 出力 | 更新後のカート |
-| 内部動作 | `PATCH {endpoint}/carts/{id}` |
+| 内部動作 | `PUT {endpoint}/carts/{id}` |
 
 ### ucp_create_checkout
 
@@ -182,7 +183,7 @@ class AP2Client(UCPClient):
 | tool_name | `ucp_checkout` (mode='update') |
 | 入力 | `business_url`, `checkout_id`, 更新フィールド |
 | 出力 | 更新後のチェックアウト |
-| 内部動作 | `PATCH {endpoint}/checkout-sessions/{id}` |
+| 内部動作 | `PUT {endpoint}/checkout-sessions/{id}` |
 
 ### ucp_complete_checkout
 
@@ -196,28 +197,18 @@ class AP2Client(UCPClient):
 | 内部動作 | `POST {endpoint}/checkout-sessions/{id}/complete` |
 | 備考 | ap2_token 有＝自律完了、無＝continue_url でユーザー誘導 |
 
-### ucp_list_orders
-
-注文履歴を取得する。
-
-| 項目 | 値 |
-|------|-----|
-| tool_name | `ucp_order` (mode='list') |
-| 入力 | `business_url` |
-| 出力 | 注文一覧 |
-| 内部動作 | `POST {endpoint}/list-orders` |
-| 対応UCP | `dev.ucp.shopping.order` |
-
 ### ucp_get_order
 
-注文詳細を取得する。
+注文詳細を取得する。仕様 (2026-04-08) に注文一覧の操作は無いため、
+ucp_order は取得専用。
 
 | 項目 | 値 |
 |------|-----|
-| tool_name | `ucp_order` (mode='get') |
+| tool_name | `ucp_order` |
 | 入力 | `business_url`, `order_id` |
 | 出力 | 注文詳細（ステータス・配送状況・決済情報） |
-| 内部動作 | `POST {endpoint}/get-order` |
+| 内部動作 | `GET {endpoint}/orders/{id}` |
+| 対応UCP | `dev.ucp.shopping.order` |
 
 ### ucp_identity_link
 
@@ -292,7 +283,7 @@ AP2決済トークンを検証する。
 User: 「このスニーカー買って」
   ↓
 LLM: ucp_discover("https://example.shop")
-  → Profile取得（supports: catalog_search, cart, checkout）
+  → Profile取得（supports: dev.ucp.shopping.catalog.search, dev.ucp.shopping.cart, dev.ucp.shopping.checkout）
   ↓
 LLM: ucp_search_catalog("https://example.shop", query="スニーカー")
   → 商品一覧
