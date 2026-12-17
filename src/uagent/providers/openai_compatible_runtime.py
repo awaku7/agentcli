@@ -922,10 +922,16 @@ class OpenAICompatibleRuntime:
             item: Any, *, final: bool
         ) -> tuple[str, list[str]] | None:
             item_type = str(getattr(item, "type", "") or "")
-            deepseek_search_call = (
-                item_type == "tool_search_call" and self._provider == "deepseek"
-            )
-            if item_type != "function_call" and not deepseek_search_call:
+            # Client-executed tool_search_call items are fulfilled locally
+            # for DeepSeek and Bedrock alike (see responses_common's
+            # _CLIENT_TOOL_SEARCH_PROVIDERS and the non-streaming parser
+            # above); ignoring Bedrock here would drop its search calls
+            # from streaming output-item and response.completed events.
+            client_search_call = item_type == "tool_search_call" and self._provider in {
+                "deepseek",
+                "bedrock",
+            }
+            if item_type != "function_call" and not client_search_call:
                 return None
             item_id = str(getattr(item, "id", "") or "")
             call_id = str(getattr(item, "call_id", "") or item_id)
@@ -934,8 +940,7 @@ class OpenAICompatibleRuntime:
             call = bind_item(item_id, call_id) if item_id else ensure_call(call_id)
             name = (
                 "tool_catalog"
-                if deepseek_search_call
-                and _mapping_value(item, "execution") == "client"
+                if client_search_call and _mapping_value(item, "execution") == "client"
                 else str(getattr(item, "name", "") or "")
             )
             if name:

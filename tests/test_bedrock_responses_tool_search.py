@@ -710,6 +710,48 @@ def test_bedrock_runtime_client_tool_search_round_trip(monkeypatch) -> None:
     assert completed.data["_responses_output_items"][0]["type"] == "tool_search_call"
 
 
+def test_bedrock_responses_stream_tool_search_call_is_emitted_and_preserved() -> None:
+    from uagent.providers.openai_compatible_runtime import OpenAICompatibleRuntime
+
+    item = SimpleNamespace(
+        type="tool_search_call",
+        id="tsc_stream_1",
+        call_id="call_stream_1",
+        execution="client",
+        arguments={"query": "read a file"},
+    )
+    response = SimpleNamespace(
+        id="resp_stream_1",
+        output=[item],
+        output_text="",
+        usage=None,
+    )
+    runtime = OpenAICompatibleRuntime(
+        client=_Client(),
+        provider="bedrock",
+        model="openai.gpt-5.6-sol",
+        identifiers=_identifiers(),
+        transport="responses",
+        streaming=True,
+    )
+    events = list(
+        runtime._responses_events(
+            [
+                SimpleNamespace(type="response.output_item.added", item=item),
+                SimpleNamespace(type="response.output_item.done", item=item),
+                SimpleNamespace(type="response.completed", response=response),
+            ],
+            _Cancellation(),
+            preserve_output_items=True,
+        )
+    )
+
+    tool_call = next(event for event in events if event.type == "ToolCallCompleted")
+    assert tool_call.data["name"] == "tool_catalog"
+    assert tool_call.data["validated_arguments"] == {"query": "read a file"}
+    assert events[-1].data["_responses_output_items"][0]["type"] == "tool_search_call"
+
+
 def test_bedrock_runtime_without_gate_keeps_flattened_transcript(monkeypatch) -> None:
     _clear_bedrock_env(monkeypatch)
     monkeypatch.setenv("UAGENT_BEDROCK_BASE_URL", "https://gateway.example.com/v1")
