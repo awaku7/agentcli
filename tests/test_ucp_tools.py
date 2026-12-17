@@ -44,6 +44,10 @@ Pins the 2026-04-08 alignment (Issue #758):
   alike) while destinations, line references and buyer survive, and
   an option the checkout does not offer fails before any PUT is
   sent.
+- the AP2 tool no longer hands callers to checkout completion: its
+  description and the execute result's ``usage_tip`` state that the
+  proprietary signed token is not accepted by ``ucp_checkout``
+  (there is no ``ap2_token`` argument on complete anymore).
 """
 
 from __future__ import annotations
@@ -60,7 +64,13 @@ import uuid
 import pytest
 import uvicorn
 
-from uagent.tools import ucp_cart_tool, ucp_catalog_tool, ucp_checkout_tool, ucp_shared
+from uagent.tools import (
+    ucp_ap2_tool,
+    ucp_cart_tool,
+    ucp_catalog_tool,
+    ucp_checkout_tool,
+    ucp_shared,
+)
 
 
 def _load_mock_server():
@@ -1446,3 +1456,43 @@ def test_mcp_creates_succeed_against_mock_business(business_url):
     )
     assert completed["status"] == "completed"
     assert completed["order"]["checkout_id"] == checkout["id"]
+
+
+def test_ap2_execute_handoff_does_not_point_at_checkout_complete(monkeypatch):
+    # The AP2 signed token used to be passed as ap2_token to
+    # ucp_checkout complete; that argument is gone, so neither the
+    # tool description nor the execute usage_tip may send callers
+    # down that path.
+    description = ucp_ap2_tool.TOOL_SPEC["function"]["description"]
+    assert "NOT accept" in description or "not accept" in description.lower()
+
+    mandate = {
+        "id": "mnt_1",
+        "status": "active",
+        "signed_jwt": "mandate-jwt",
+        "expires_at": int(time.time()) + 3600,
+    }
+    monkeypatch.setattr(ucp_ap2_tool, "_load_mandates", lambda: {"mnt_1": mandate})
+    monkeypatch.setattr(
+        ucp_ap2_tool,
+        "ap2_execute_token",
+        lambda **kwargs: {
+            "token_id": "tok_1",
+            "signed_token": "signed-token",
+            "status": "ok",
+            "expires_at": int(time.time()) + 3600,
+        },
+    )
+    data = _run_ok(
+        ucp_ap2_tool,
+        {
+            "mode": "execute",
+            "mandate_id": "mnt_1",
+            "checkout_id": "chk_1",
+            "amount": 100,
+        },
+    )
+    tip = data["usage_tip"]
+    assert "Pass the signed_token as ap2_token" not in tip
+    assert "NOT accepted by ucp_checkout" in tip
+    assert "payment_handler_id" in tip

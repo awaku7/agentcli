@@ -2,8 +2,10 @@
 
 AP2 (Agent Payments Protocol) — autonomous payment management.
 
-Enables the agent to create, list, and execute AP2 payment mandates
-for autonomous checkout completion without user interaction.
+Enables the agent to create, list, and execute AP2 payment mandates.
+The executed tokens are UAG-proprietary: they are not sent to
+ucp_checkout completion (the UCP 2026-04-08 spec's AP2 checkout
+mandate is not supported yet).
 
 Mandates are persisted to ~/.uag/ucp_mandates.json.
 """
@@ -40,7 +42,7 @@ TOOL_SPEC: dict[str, Any] = {
         "description": _(
             "tool.description",
             default=(
-                "Manage payment mandates and tokens for AP2: create/list mandates, execute payments, or verify tokens. Creation requires user approval; execution returns a signed token for the ucp_checkout tool."
+                "Manage payment mandates and tokens for AP2: create/list mandates, execute payments, or verify tokens. Creation requires user approval; execution returns a UAG-proprietary signed token that ucp_checkout does NOT accept — checkout completion uses payment_handler_id/payment_token instead."
             ),
         ),
         "parameters": {
@@ -265,8 +267,9 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             "authorization_url": f"{business_url.rstrip('/')}/ap2/authorize/{mandate['id']}",
             "user_action_message": (
                 "Open the authorization_url in your browser to approve "
-                "the payment mandate. After approval, use ucp_ap2 with "
-                "mode='execute' to use this mandate for a checkout."
+                "the payment mandate. After approval, ucp_ap2 mode='execute' "
+                "can issue a UAG-proprietary token from this mandate; that "
+                "token is not accepted by ucp_checkout completion."
             ),
         }
         return json.dumps(result, ensure_ascii=False, indent=2)
@@ -354,7 +357,13 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
                 "status": token_result.get("status"),
                 "expires_at": token_result.get("expires_at"),
             },
-            "usage_tip": "Pass the signed_token as ap2_token to ucp_checkout mode='complete'.",
+            "usage_tip": (
+                "This signed_token is a UAG-proprietary mandate token and is "
+                "NOT accepted by ucp_checkout mode='complete' (there is no "
+                "ap2_token argument). Complete a checkout with "
+                "payment_handler_id and payment_token / "
+                "UCP_PAYMENT_CREDENTIAL_TOKEN instead."
+            ),
         }
         return json.dumps(result, ensure_ascii=False, indent=2)
 

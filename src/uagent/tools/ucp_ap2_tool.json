@@ -1,6 +1,6 @@
 {
   "ar": {
-    "tool.description": "إدارة تفويضات الدفع والرموز المميزة لـ AP2: إنشاء/إدراج التفويضات، أو تنفيذ الدفعات، أو التحقق من الرموز المميزة. يتطلب الإنشاء موافقة المستخدم؛ يُرجع التنفيذ رمزًا مميزًا موقّعًا للأداة ucp_checkout.",
+    "tool.description": "إدارة تفويضات الدفع والرموز المميزة لـ AP2: إنشاء/إدراج التفويضات، أو تنفيذ المدفوعات، أو التحقق من الرموز المميزة. يتطلب الإنشاء موافقة المستخدم؛ يُرجع التنفيذ رمزًا مميزًا موقّعًا خاصًا بـ UAG والذي لا يقبله ucp_checkout — يستخدم إكمال الخروج payment_handler_id/payment_token بدلاً من ذلك.",
     "param.mode.description": "وضع التشغيل.",
     "param.business_url.description": "عنوان URL الأساسي للنشاط التجاري (مطلوب من أجل التفويض_الإنشاء والتنفيذ).",
     "param.merchant_name.description": "اسم التاجر للتفويض (mode='mandate_create').",
@@ -16,15 +16,15 @@
       "إنشاء رمز مميز للدفع عند الخروج ",
       "التحقق من رمز الدفع المميز"
     ],
+    "describe.summary": "%(action)s.",
     "describe.merchant": "التاجر: %(name)s",
     "describe.business": "العمل: %(url)s",
     "describe.mandate": "التفويض: %(id)s",
     "describe.checkout": "الخروج: %(id)s",
-    "describe.amount": "حد المبلغ/الدفع: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s."
+    "describe.amount": "حد المبلغ/الدفع: %(amount)s %(currency)s"
   },
   "bn": {
-    "tool.description": "AP2 এর জন্য অর্থপ্রদান আদেশ এবং টোকেন পরিচালনা করুন: ম্যান্ডেট তৈরি করুন/তালিকাভুক্ত করুন, অর্থপ্রদান সম্পাদন করুন বা টোকেন যাচাই করুন৷ সৃষ্টির জন্য ব্যবহারকারীর অনুমোদন প্রয়োজন; এক্সিকিউশন ucp_checkout টুলের জন্য একটি স্বাক্ষরিত টোকেন প্রদান করে।",
+    "tool.description": "AP2-এর জন্য পেমেন্ট ম্যান্ডেট এবং টোকেনগুলি পরিচালনা করুন: ম্যান্ডেট তৈরি করুন/তালিকা করুন, অর্থপ্রদান সম্পাদন করুন বা টোকেন যাচাই করুন। সৃষ্টির জন্য ব্যবহারকারীর অনুমোদন প্রয়োজন; এক্সিকিউশন একটি UAG-মালিকানা স্বাক্ষরিত টোকেন প্রদান করে যা ucp_checkout গ্রহণ করে না — চেকআউট সমাপ্তির পরিবর্তে payment_handler_id/payment_token ব্যবহার করে।",
     "param.mode.description": "অপারেশন মোড।",
     "param.business_url.description": "ব্যবসার মূল URL (mandate_create এবং execute এর জন্য প্রয়োজনীয়)।",
     "param.merchant_name.description": "আদেশের জন্য ব্যবসায়ীর নাম (মোড='ম্যান্ডেট_ক্রিয়েট')।",
@@ -40,15 +40,15 @@
       "চেকআউটের জন্য একটি অর্থপ্রদানের টোকেন তৈরি করুন",
       "একটি অর্থপ্রদানের টোকেন যাচাই করুন"
     ],
+    "describe.summary": "%(action)s.",
     "describe.merchant": "বণিক: %(name)s",
     "describe.business": "ব্যবসা: %(url)s",
     "describe.mandate": "আদেশ: %(id)s",
     "describe.checkout": "চেকআউট: %(id)s",
-    "describe.amount": "পরিমাণ সীমা/প্রদান: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s."
+    "describe.amount": "পরিমাণ সীমা/প্রদান: %(amount)s %(currency)s"
   },
   "cs": {
-    "tool.description": "Správa platebních zmocnění a tokenů pro AP2: vytváření/sestavování zmocnění, provádění plateb nebo ověřování tokenů. Vytvoření vyžaduje souhlas uživatele; provedení vrátí podepsaný token pro nástroj ucp_checkout.",
+    "tool.description": "Spravujte platební příkazy a tokeny pro AP2: vytvářejte/vypisujte pověření, provádějte platby nebo ověřujte tokeny. Vytvoření vyžaduje souhlas uživatele; provádění vrátí podepsaný token ve vlastnictví UAG, který ucp_checkout NEPŘIJÍMÁ – místo toho se při dokončení platby použije payment_handler_id/payment_token.",
     "param.mode.description": "Provozní režim.",
     "param.business_url.description": "Základní adresa URL firmy (vyžadováno pro mandate_create a execute).",
     "param.merchant_name.description": "Název obchodníka pro pověření (mode='mandate_create').",
@@ -64,15 +64,15 @@
       "Vygenerujte platební token pro pokladnu",
       "Ověřte platební token"
     ],
+    "describe.summary": "%(action)s.",
     "describe.merchant": "obchodník: %(name)s",
     "describe.business": "firma: %(url)s",
     "describe.mandate": "mandát: %(id)s",
     "describe.checkout": "pokladna: %(id)s",
-    "describe.amount": "limit částky/platba: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s."
+    "describe.amount": "limit částky/platba: %(amount)s %(currency)s"
   },
   "da": {
-    "tool.description": "Administrer betalingsmandater og tokens for AP2: opret/liste mandater, udfør betalinger eller bekræft tokens. Oprettelse kræver brugergodkendelse; udførelse returnerer et signeret token for værktøjet ucp_checkout.",
+    "tool.description": "Administrer betalingsmandater og tokens for AP2: opret/liste mandater, udfør betalinger eller verificer tokens. Oprettelse kræver brugergodkendelse; execution returnerer et UAG-proprietært signeret token, som ucp_checkout IKKE accepterer - betaling af betaling bruger payment_handler_id/payment_token i stedet.",
     "param.mode.description": "Driftstilstand.",
     "param.business_url.description": "Virksomhedens basis-URL (påkrævet for mandate_create and execute).",
     "param.merchant_name.description": "Sælgernavn for mandatet (mode='mandate_create').",
@@ -88,15 +88,15 @@
       "Generer et betalingstoken til en kasse",
       "Bekræft et betalingstoken"
     ],
+    "describe.summary": "%(action)s.",
     "describe.merchant": "sælger: %(name)s",
     "describe.business": "virksomhed: %(url)s",
     "describe.mandate": "mandat: %(id)s",
     "describe.checkout": "kassen: %(id)s",
-    "describe.amount": "beløbsgrænse/betaling: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s."
+    "describe.amount": "beløbsgrænse/betaling: %(amount)s %(currency)s"
   },
   "de": {
-    "tool.description": "Zahlungsmandate und Tokens für AP2 verwalten: Mandate erstellen/auflisten, Zahlungen ausführen oder Tokens überprüfen. Die Erstellung erfordert die Zustimmung des Benutzers. Die Ausführung gibt ein signiertes Token für das ucp_checkout-Tool zurück.",
+    "tool.description": "Verwalten Sie Zahlungsmandate und Token für AP2: Erstellen/listen Sie Mandate, führen Sie Zahlungen aus oder überprüfen Sie Token. Die Erstellung erfordert die Zustimmung des Benutzers. Die Ausführung gibt ein UAG-proprietäres signiertes Token zurück, das ucp_checkout NICHT akzeptiert – der Abschluss des Checkouts verwendet stattdessen payment_handler_id/payment_token.",
     "param.mode.description": "Betriebsmodus.",
     "param.business_url.description": "Basis-URL des Unternehmens (erforderlich für „mandat_create“ und „execute“).",
     "param.merchant_name.description": "Händlername für das Mandat (mode='mandate_create').",
@@ -112,15 +112,15 @@
       "Generieren Sie einen Zahlungstoken für einen Checkout",
       "Überprüfen Sie einen Zahlungstoken"
     ],
+    "describe.summary": "%(action)s.",
     "describe.merchant": "Händler: %(name)s",
     "describe.business": "Geschäft: %(url)s",
     "describe.mandate": "Mandat: %(id)s",
     "describe.checkout": "Kasse: %(id)s",
-    "describe.amount": "Betragslimit/Zahlung: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s."
+    "describe.amount": "Betragslimit/Zahlung: %(amount)s %(currency)s"
   },
   "el": {
-    "tool.description": "Διαχείριση εντολών και token πληρωμών AP2: δημιουργία/λίστα, πληρωμή ή επαλήθευση. Η δημιουργία απαιτεί έγκριση χρήστη· η πληρωμή επιστρέφει υπογεγραμμένο token για το ucp_checkout.",
+    "tool.description": "Διαχειριστείτε εντολές πληρωμών και διακριτικά για το AP2: δημιουργήστε/παραθέστε εντολές, εκτελέστε πληρωμές ή επαληθεύστε διακριτικά. Η δημιουργία απαιτεί έγκριση από τον χρήστη. Η εκτέλεση επιστρέφει ένα ιδιόκτητο υπογεγραμμένο διακριτικό UAG που το ucp_checkout ΔΕΝ αποδέχεται — η ολοκλήρωση ολοκλήρωσης αγοράς χρησιμοποιεί αντ' αυτού το payment_handler_id/payment_token.",
     "param.mode.description": "Τρόπος λειτουργίας.",
     "param.business_url.description": "URL βάσης της επιχείρησης (απαιτείται για mandate_create και execute).",
     "param.merchant_name.description": "Όνομα εμπόρου για την εντολή (mode='mandate_create').",
@@ -136,15 +136,15 @@
       "Δημιουργία διακριτικού πληρωμής για ταμείο",
       "Επαλήθευση ενός διακριτικού πληρωμής"
     ],
+    "describe.summary": "%(action)s.",
     "describe.merchant": "έμπορος: %(name)s",
     "describe.business": "επιχείρηση: %(url)s",
     "describe.mandate": "εντολή: %(id)s",
     "describe.checkout": "ταμείο: %(id)s",
-    "describe.amount": "όριο ποσού/πληρωμή: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s."
+    "describe.amount": "όριο ποσού/πληρωμή: %(amount)s %(currency)s"
   },
   "es": {
-    "tool.description": "Administrar mandatos de pago y tokens para AP2: crear/enumerar mandatos, ejecutar pagos o verificar tokens. La creación requiere la aprobación del usuario; la ejecución devuelve un token firmado para la herramienta ucp_checkout.",
+    "tool.description": "Administre mandatos de pago y tokens para AP2: cree/enumere mandatos, ejecute pagos o verifique tokens. La creación requiere la aprobación del usuario; la ejecución devuelve un token firmado propiedad de UAG que ucp_checkout NO acepta; en su lugar, la finalización del proceso de pago utiliza payment_handler_id/payment_token.",
     "param.mode.description": "Modo de operación.",
     "param.business_url.description": "URL base de la empresa (obligatoria para mandato_create y ejecución).",
     "param.merchant_name.description": "Nombre del comerciante para el mandato (mode='mandate_create').",
@@ -160,15 +160,15 @@
       "Generar un token de pago para un pago",
       "Verificar un token de pago"
     ],
+    "describe.summary": "%(action)s.",
     "describe.merchant": "comerciante: %(name)s",
     "describe.business": "negocio: %(url)s",
     "describe.mandate": "mandato: %(id)s",
     "describe.checkout": "pago: %(id)s",
-    "describe.amount": "límite de monto/pago: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s."
+    "describe.amount": "límite de monto/pago: %(amount)s %(currency)s"
   },
   "fa": {
-    "tool.description": "دستورات و نشانه‌های پرداخت را برای AP2 مدیریت کنید: دستورات را ایجاد/لیست کنید، پرداخت‌ها را اجرا کنید یا نشانه‌ها را تأیید کنید. ایجاد نیاز به تایید کاربر دارد. execution یک نشانه امضا شده برای ابزار ucp_checkout برمی گرداند.",
+    "tool.description": "دستورات و نشانه‌های پرداخت را برای AP2 مدیریت کنید: دستورات را ایجاد/لیست کنید، پرداخت‌ها را انجام دهید یا نشانه‌ها را تأیید کنید. ایجاد نیاز به تایید کاربر دارد. execution یک توکن امضا شده اختصاصی UAG را برمی‌گرداند که ucp_checkout آن را نمی‌پذیرد - به جای آن، تکمیل پرداخت از payment_handler_id/payment_token استفاده می‌کند.",
     "param.mode.description": "حالت عملیات.",
     "param.business_url.description": "URL پایه کسب و کار (برای mandate_create و اجرا لازم است).",
     "param.merchant_name.description": "نام تاجر برای دستور (mode='mandate_create').",
@@ -184,15 +184,15 @@
       "یک نشانه پرداخت برای تسویه حساب ایجاد کنید",
       "یک رمز پرداخت را تأیید کنید"
     ],
+    "describe.summary": "%(action)s.",
     "describe.merchant": "تاجر: %(name)s",
     "describe.business": "کسب و کار: %(url)s",
     "describe.mandate": "مأموریت: %(id)s",
     "describe.checkout": "تسویه حساب: %(id)s",
-    "describe.amount": "محدودیت مبلغ/پرداخت: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s."
+    "describe.amount": "محدودیت مبلغ/پرداخت: %(amount)s %(currency)s"
   },
   "fi": {
-    "tool.description": "Hallinnoi AP2:n maksuvaltuuksia ja tunnuksia: luo/listaa valtuutuksia, suorita maksuja tai vahvista tunnuksia. Luominen vaatii käyttäjän hyväksynnän; suoritus palauttaa allekirjoitetun tunnuksen työkalulle ucp_checkout.",
+    "tool.description": "Hallinnoi AP2:n maksuvaltuuksia ja tunnuksia: luo/listaa valtuutuksia, suorita maksuja tai vahvista tunnuksia. Luominen vaatii käyttäjän hyväksynnän; suoritus palauttaa UAG:n allekirjoitetun tunnuksen, jota ucp_checkout EI hyväksy – kassan suorittaminen käyttää sen sijaan arvoa payment_handler_id/payment_token.",
     "param.mode.description": "Toimintatila.",
     "param.business_url.description": "Yrityksen perus-URL-osoite (pakollinen mandate_create and execute -kohdassa).",
     "param.merchant_name.description": "Toimeksiannon kauppiaan nimi (mode='manndate_create').",
@@ -208,15 +208,15 @@
       "Luo maksutunnus kassaa varten",
       "Vahvista maksutunnus"
     ],
+    "describe.summary": "%(action)s.",
     "describe.merchant": "kauppias: %(name)s",
     "describe.business": "yritys: %(url)s",
     "describe.mandate": "mandaatti: %(id)s",
     "describe.checkout": "kassa: %(id)s",
-    "describe.amount": "summarajoitus/maksu: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s."
+    "describe.amount": "summarajoitus/maksu: %(amount)s %(currency)s"
   },
   "fil": {
-    "tool.description": "Pamahalaan ang AP2 payment mandate at token: gumawa/listahan, magbayad, o mag-verify. Kailangan ang pag-apruba ng user sa paggawa; nagbabalik ang execution ng signed token para sa ucp_checkout.",
+    "tool.description": "Pamahalaan ang mga mandato ng pagbabayad at mga token para sa AP2: gumawa/maglista ng mga mandato, magsagawa ng mga pagbabayad, o mag-verify ng mga token. Ang paglikha ay nangangailangan ng pag-apruba ng user; ang execution ay nagbabalik ng UAG-proprietary signed token na HINDI tinatanggap ng ucp_checkout — ang pagkumpleto ng checkout ay gumagamit ng payment_handler_id/payment_token sa halip.",
     "param.mode.description": "Mode ng operasyon.",
     "param.business_url.description": "Base URL ng negosyo (kinakailangan para sa mandate_create at execute).",
     "param.merchant_name.description": "Pangalan ng merchant para sa mandato (mode='mandate_create').",
@@ -232,15 +232,15 @@
       "Bumuo ng token sa pagbabayad para sa isang checkout",
       "Mag-verify ng token ng pagbabayad"
     ],
+    "describe.summary": "%(action)s.",
     "describe.merchant": "mangangalakal: %(name)s",
     "describe.business": "negosyo: %(url)s",
     "describe.mandate": "utos: %(id)s",
     "describe.checkout": "checkout: %(id)s",
-    "describe.amount": "limitasyon sa halaga/bayad: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s."
+    "describe.amount": "limitasyon sa halaga/bayad: %(amount)s %(currency)s"
   },
   "fr": {
-    "tool.description": "Gérez les mandats de paiement et les jetons pour AP2 : créez/répertoriez les mandats, exécutez les paiements ou vérifiez les jetons. La création nécessite l'approbation de l'utilisateur ; l'exécution renvoie un jeton signé pour l'outil ucp_checkout.",
+    "tool.description": "Gérez les mandats de paiement et les jetons pour AP2 : créez/répertoriez les mandats, exécutez les paiements ou vérifiez les jetons. La création nécessite l'approbation de l'utilisateur ; l'exécution renvoie un jeton signé propriétaire d'UAG que ucp_checkout n'accepte PAS — la finalisation du paiement utilise payment_handler_id/payment_token à la place.",
     "param.mode.description": "Mode de fonctionnement.",
     "param.business_url.description": "URL de base de l'entreprise (obligatoire pour mandat_create et exécuté).",
     "param.merchant_name.description": "Nom du commerçant pour le mandat (mode='mandate_create').",
@@ -256,15 +256,15 @@
       "Générer un jeton de paiement pour un paiement",
       "Vérifier un jeton de paiement"
     ],
+    "describe.summary": "%(action)s.",
     "describe.merchant": "commerçant : %(name)s",
     "describe.business": "entreprise : %(url)s",
     "describe.mandate": "mandat : %(id)s",
     "describe.checkout": "paiement : %(id)s",
-    "describe.amount": "montant limite/paiement : %(amount)s %(currency)s",
-    "describe.summary": "%(action)s."
+    "describe.amount": "montant limite/paiement : %(amount)s %(currency)s"
   },
   "he": {
-    "tool.description": "נהל פקודות תשלום ואסימונים עבור AP2: צור/רשום פקודות, ביצוע תשלומים או אימות אסימונים. יצירה דורשת אישור משתמש; ביצוע מחזיר אסימון חתום עבור הכלי ucp_checkout.",
+    "tool.description": "נהל צווי תשלום ואסימונים עבור AP2: צור/רשום מנדטים, ביצוע תשלומים או אימות אסימונים. יצירה דורשת אישור משתמש; ביצוע מחזיר אסימון חתום קנייני של UAG ש-ucp_checkout אינו מקבל - השלמת התשלום משתמשת במקום זאת ב-payment_handler_id/payment_token.",
     "param.mode.description": "מצב פעולה.",
     "param.business_url.description": "כתובת האתר הבסיסית של העסק (נדרש ל-mandate_create ו-execute).",
     "param.merchant_name.description": "שם סוחר עבור המנדט (mode='mandate_create').",
@@ -280,15 +280,15 @@
       "צור אסימון תשלום לקופה",
       "אמת אסימון תשלום"
     ],
+    "describe.summary": "%(action)s.",
     "describe.merchant": "סוחר: %(name)s",
     "describe.business": "עסק: %(url)s",
     "describe.mandate": "מנדט: %(id)s",
     "describe.checkout": "קופה: %(id)s",
-    "describe.amount": "מגבלת סכום/תשלום: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s."
+    "describe.amount": "מגבלת סכום/תשלום: %(amount)s %(currency)s"
   },
   "hi": {
-    "tool.description": "AP2 के लिए भुगतान अधिदेश और टोकन प्रबंधित करें: अधिदेश बनाएं/सूचीबद्ध करें, भुगतान निष्पादित करें, या टोकन सत्यापित करें। निर्माण के लिए उपयोगकर्ता की स्वीकृति की आवश्यकता होती है; निष्पादन ucp_checkout टूल के लिए एक हस्ताक्षरित टोकन लौटाता है।",
+    "tool.description": "AP2 के लिए भुगतान अधिदेश और टोकन प्रबंधित करें: अधिदेश बनाएं/सूचीबद्ध करें, भुगतान निष्पादित करें, या टोकन सत्यापित करें। निर्माण के लिए उपयोगकर्ता की स्वीकृति की आवश्यकता होती है; निष्पादन एक यूएजी-मालिकाना हस्ताक्षरित टोकन लौटाता है जिसे ucp_checkout स्वीकार नहीं करता है - चेकआउट पूर्णता इसके बजाय payment_handler_id/payment_token का उपयोग करती है।",
     "param.mode.description": "ऑपरेशन मोड।",
     "param.business_url.description": "व्यवसाय का आधार URL (मैंडेट_क्रिएट और निष्पादित करने के लिए आवश्यक)।",
     "param.merchant_name.description": "अधिदेश के लिए व्यापारी का नाम (मोड='mandate_create').",
@@ -304,15 +304,15 @@
       "चेकआउट के लिए एक भुगतान टोकन उत्पन्न करें",
       "एक भुगतान टोकन सत्यापित करें"
     ],
+    "describe.summary": "%(action)s.",
     "describe.merchant": "व्यापारी: %(name)s",
     "describe.business": "व्यवसाय: %(url)s",
     "describe.mandate": "अधिदेश: %(id)s",
     "describe.checkout": "चेकआउट: %(id)s",
-    "describe.amount": "राशि सीमा/भुगतान: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s."
+    "describe.amount": "राशि सीमा/भुगतान: %(amount)s %(currency)s"
   },
   "hu": {
-    "tool.description": "AP2 fizetési megbízások és tokenek kezelése: létrehozás/listázás, fizetés vagy ellenőrzés. A létrehozáshoz felhasználói jóváhagyás kell; a fizetés aláírt tokent ad vissza a ucp_checkout számára.",
+    "tool.description": "Fizetési megbízások és tokenek kezelése AP2-hez: mandátumok létrehozása/listázása, kifizetések végrehajtása vagy tokenek ellenőrzése. A létrehozáshoz felhasználói jóváhagyás szükséges; A végrehajtás egy UAG által aláírt tokent ad vissza, amelyet az ucp_checkout NEM fogad el – a fizetés befejezése helyett a payment_handler_id/payment_token paramétert használja.",
     "param.mode.description": "Üzemmód.",
     "param.business_url.description": "A vállalkozás alap URL-je (szükséges a mandate_create és az execute funkcióhoz).",
     "param.merchant_name.description": "A megbízás kereskedőjének neve (mode='mandate_create').",
@@ -328,15 +328,15 @@
       "Fizetési tokent generálása a pénztárhoz",
       "Fizetési token ellenőrzése"
     ],
+    "describe.summary": "%(action)s.",
     "describe.merchant": "kereskedő: %(name)s",
     "describe.business": "üzlet: %(url)s",
     "describe.mandate": "megbízás: %(id)s",
     "describe.checkout": "fizetés: %(id)s",
-    "describe.amount": "összeghatár/befizetés: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s."
+    "describe.amount": "összeghatár/befizetés: %(amount)s %(currency)s"
   },
   "id": {
-    "tool.description": "Kelola mandat pembayaran dan token untuk AP2: membuat/mendaftar mandat, melaksanakan pembayaran, atau memverifikasi token. Pembuatan memerlukan persetujuan pengguna; eksekusi mengembalikan token yang ditandatangani untuk alat ucp_checkout.",
+    "tool.description": "Kelola mandat pembayaran dan token untuk AP2: buat/daftar mandat, jalankan pembayaran, atau verifikasi token. Pembuatan memerlukan persetujuan pengguna; eksekusi mengembalikan token bertanda tangan milik UAG yang TIDAK diterima oleh ucp_checkout — penyelesaian checkout menggunakan payment_handler_id/payment_token sebagai gantinya.",
     "param.mode.description": "Modus operasi.",
     "param.business_url.description": "URL dasar bisnis (diperlukan untuk mandat_create dan eksekusi).",
     "param.merchant_name.description": "Nama pedagang untuk mandat (mode='mandate_create').",
@@ -352,15 +352,15 @@
       "Buat token pembayaran untuk checkout",
       "Verifikasi token pembayaran"
     ],
+    "describe.summary": "%(action)s.",
     "describe.merchant": "pedagang: %(name)s",
     "describe.business": "bisnis: %(url)s",
     "describe.mandate": "amanat: %(id)s",
     "describe.checkout": "pembayaran: %(id)s",
-    "describe.amount": "batas jumlah/pembayaran: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s."
+    "describe.amount": "batas jumlah/pembayaran: %(amount)s %(currency)s"
   },
   "it": {
-    "tool.description": "Gestisci mandati di pagamento e token per AP2: crea/elenca mandati, esegui pagamenti o verifica token. La creazione richiede l'approvazione dell'utente; l'esecuzione restituisce un token firmato per lo strumento ucp_checkout.",
+    "tool.description": "Gestisci mandati di pagamento e token per AP2: crea/elenca mandati, esegui pagamenti o verifica token. La creazione richiede l'approvazione dell'utente; l'esecuzione restituisce un token firmato proprietario di UAG che ucp_checkout NON accetta: il completamento del checkout utilizza invece payment_handler_id/payment_token.",
     "param.mode.description": "Modalità operativa.",
     "param.business_url.description": "URL di base dell'azienda (richiesto per manda_crea ed esegui).",
     "param.merchant_name.description": "Nome del commerciante per il mandato (mode='mandate_create').",
@@ -376,15 +376,15 @@
       "Genera un token di pagamento per un checkout",
       "Verifica un token di pagamento"
     ],
+    "describe.summary": "%(action)s.",
     "describe.merchant": "commerciante: %(name)s",
     "describe.business": "affari: %(url)s",
     "describe.mandate": "mandato: %(id)s",
     "describe.checkout": "pagamento: %(id)s",
-    "describe.amount": "limite di importo/pagamento: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s."
+    "describe.amount": "limite di importo/pagamento: %(amount)s %(currency)s"
   },
   "ja": {
-    "tool.description": "AP2の支払いmandateとトークンを管理します。作成・一覧・決済実行・検証に対応。作成にはユーザー承認が必要で、実行結果の署名付きトークンはucp_checkoutで使います。",
+    "tool.description": "AP2 の支払い義務とトークンを管理します。義務の作成/一覧表示、支払いの実行、またはトークンの検証を行います。作成にはユーザーの承認が必要です。実行すると、ucp_checkout が受け入れない UAG 独自の署名付きトークンが返されます。チェックアウトの完了では、代わりにpayment_handler_id/payment_token が使用されます。",
     "param.mode.description": "動作モード。",
     "param.business_url.description": "ビジネスのベース URL (mandate_create および実行に必要)。",
     "param.merchant_name.description": "マンデートのマーチャント名 (mode='mandate_create')。",
@@ -400,15 +400,15 @@
       "チェックアウト用の支払いトークンを生成",
       "支払いトークンを検証"
     ],
+    "describe.summary": "%(action)s。",
     "describe.merchant": "加盟店: %(name)s",
     "describe.business": "事業者: %(url)s",
     "describe.mandate": "委任ID: %(id)s",
     "describe.checkout": "チェックアウトID: %(id)s",
-    "describe.amount": "金額上限／支払額: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s。"
+    "describe.amount": "金額上限／支払額: %(amount)s %(currency)s"
   },
   "ko": {
-    "tool.description": "AP2에 대한 지불 명령 및 토큰 관리: 명령 생성/나열, 지불 실행 또는 토큰 확인. 생성하려면 사용자 승인이 필요합니다. 실행은 ucp_checkout 도구에 대해 서명된 토큰을 반환합니다.",
+    "tool.description": "AP2에 대한 지불 명령 및 토큰 관리: 명령 생성/목록, 지불 실행 또는 토큰 확인. 생성하려면 사용자 승인이 필요합니다. 실행은 ucp_checkout이 허용하지 않는 UAG 독점 서명 토큰을 반환합니다. 결제 완료는 대신 payment_handler_id/payment_token을 사용합니다.",
     "param.mode.description": "작동 모드.",
     "param.business_url.description": "비즈니스의 기본 URL(mandate_create 및 실행에 필요)",
     "param.merchant_name.description": "위임장의 판매자 이름(mode='mandate_create')",
@@ -424,15 +424,15 @@
       "결제를 위한 결제 토큰 생성",
       "결제 토큰 확인"
     ],
+    "describe.summary": "%(action)s.",
     "describe.merchant": "판매자: %(name)s",
     "describe.business": "업체: %(url)s",
     "describe.mandate": "위임장: %(id)s",
     "describe.checkout": "결제: %(id)s",
-    "describe.amount": "금액 한도/지불: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s."
+    "describe.amount": "금액 한도/지불: %(amount)s %(currency)s"
   },
   "mn": {
-    "tool.description": "AP2-д зориулсан төлбөрийн мандат болон жетоныг удирдах: мандат үүсгэх/жагсаах, төлбөр гүйцэтгэх эсвэл жетон шалгах. Үүсгэхийн тулд хэрэглэгчийн зөвшөөрөл шаардлагатай; гүйцэтгэл нь ucp_checkout хэрэгсэлд гарын үсэг зурсан токеныг буцаана.",
+    "tool.description": "AP2-д зориулсан төлбөрийн мандат болон жетоныг удирдах: мандат үүсгэх/жагсаах, төлбөр гүйцэтгэх эсвэл жетон шалгах. Үүсгэхийн тулд хэрэглэгчийн зөвшөөрөл шаардлагатай; гүйцэтгэл нь ucp_checkout нь хүлээн зөвшөөрдөггүй UAG-ийн өмчлөлийн гарын үсэгтэй жетоныг буцаадаг — төлбөр тооцоог дуусгахад оронд нь payment_handler_id/payment_token ашигладаг.",
     "param.mode.description": "Үйл ажиллагааны горим.",
     "param.business_url.description": "Бизнесийн үндсэн URL (мандат_үүсгэх, гүйцэтгэхэд шаардлагатай).",
     "param.merchant_name.description": "Мандатад зориулсан худалдаачны нэр (mode='mandate_create').",
@@ -448,15 +448,15 @@
       "Төлбөр хийх төлбөрийн токен үүсгэх",
       "Төлбөрийн тэмдгийг баталгаажуулах"
     ],
+    "describe.summary": "%(action)s.",
     "describe.merchant": "худалдаачин: %(name)s",
     "describe.business": "бизнес: %(url)s",
     "describe.mandate": "бүрэн эрх: %(id)s",
     "describe.checkout": "тооцоо: %(id)s",
-    "describe.amount": "үнийн хязгаар/төлбөр: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s."
+    "describe.amount": "үнийн хязгаар/төлбөр: %(amount)s %(currency)s"
   },
   "mr": {
-    "tool.description": "AP2 साठी पेमेंट आदेश आणि टोकन व्यवस्थापित करा: आदेश तयार करा/सूचीबद्ध करा, पेमेंट कार्यान्वित करा किंवा टोकन सत्यापित करा. निर्मितीसाठी वापरकर्त्याची मंजुरी आवश्यक आहे; अंमलबजावणी ucp_checkout साधनासाठी स्वाक्षरी केलेले टोकन परत करते.",
+    "tool.description": "AP2 साठी पेमेंट आदेश आणि टोकन व्यवस्थापित करा: आदेश तयार करा/सूचीबद्ध करा, पेमेंट कार्यान्वित करा किंवा टोकन सत्यापित करा. निर्मितीसाठी वापरकर्त्याची मंजुरी आवश्यक आहे; एक्झिक्युशन UAG-मालकीचे स्वाक्षरी केलेले टोकन परत करते जे ucp_checkout स्वीकारत नाही — चेकआउट पूर्ण होण्याऐवजी payment_handler_id/payment_token वापरते.",
     "param.mode.description": "ऑपरेशन मोड.",
     "param.business_url.description": "व्यवसायाची मूळ URL (mandate_create आणि execute साठी आवश्यक).",
     "param.merchant_name.description": "आदेशासाठी व्यापारी नाव (mode='mandate_create').",
@@ -472,15 +472,15 @@
       "चेकआउटसाठी पेमेंट टोकन व्युत्पन्न करा",
       "पेमेंट टोकन सत्यापित करा"
     ],
+    "describe.summary": "%(action)s.",
     "describe.merchant": "व्यापारी: %(name)s",
     "describe.business": "व्यवसाय: %(url)s",
     "describe.mandate": "आदेश: %(id)s",
     "describe.checkout": "चेकआउट: %(id)s",
-    "describe.amount": "रक्कम मर्यादा/पेमेंट: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s."
+    "describe.amount": "रक्कम मर्यादा/पेमेंट: %(amount)s %(currency)s"
   },
   "ms": {
-    "tool.description": "Urus mandat pembayaran dan token untuk AP2: buat/senarai mandat, laksanakan pembayaran atau sahkan token. Penciptaan memerlukan kelulusan pengguna; pelaksanaan mengembalikan token yang ditandatangani untuk alat ucp_checkout.",
+    "tool.description": "Urus mandat pembayaran dan token untuk AP2: buat/senarai mandat, laksanakan pembayaran atau sahkan token. Penciptaan memerlukan kelulusan pengguna; pelaksanaan mengembalikan token bertandatangan proprietari UAG yang TIDAK diterima oleh ucp_checkout — penyelesaian pembayaran menggunakan payment_handler_id/payment_token.",
     "param.mode.description": "Mod operasi.",
     "param.business_url.description": "URL asas perniagaan (diperlukan untuk mandate_create dan execute).",
     "param.merchant_name.description": "Nama pedagang untuk mandat (mode='mandate_create').",
@@ -496,15 +496,15 @@
       "Jana token pembayaran untuk pembayaran",
       "Sahkan token pembayaran"
     ],
+    "describe.summary": "%(action)s.",
     "describe.merchant": "peniaga: %(name)s",
     "describe.business": "perniagaan: %(url)s",
     "describe.mandate": "mandat: %(id)s",
     "describe.checkout": "daftar keluar: %(id)s",
-    "describe.amount": "had amaun/bayaran: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s."
+    "describe.amount": "had amaun/bayaran: %(amount)s %(currency)s"
   },
   "nb": {
-    "tool.description": "Administrer betalingsmandater og tokens for AP2: opprette/liste fullmakter, utfør betalinger eller verifiser tokens. Oppretting krever brukergodkjenning; utførelse returnerer et signert token for ucp_checkout-verktøyet.",
+    "tool.description": "Administrer betalingsmandater og tokens for AP2: opprett/liste opp mandater, utfør betalinger eller verifiser tokens. Oppretting krever brukergodkjenning; execution returnerer et UAG-proprietært signert token som ucp_checkout IKKE aksepterer — fullføring av utsjekking bruker payment_handler_id/payment_token i stedet.",
     "param.mode.description": "Driftsmodus.",
     "param.business_url.description": "Grunnadressen til virksomheten (påkrevd for mandate_create and execute).",
     "param.merchant_name.description": "Selgernavn for fullmakten (mode='mandate_create').",
@@ -520,15 +520,15 @@
       "Generer en betalingstoken for en utsjekking",
       "Bekreft en betalingstoken"
     ],
+    "describe.summary": "%(action)s.",
     "describe.merchant": "selger: %(name)s",
     "describe.business": "virksomhet: %(url)s",
     "describe.mandate": "fullmakt: %(id)s",
     "describe.checkout": "utsjekking: %(id)s",
-    "describe.amount": "beløpsgrense/betaling: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s."
+    "describe.amount": "beløpsgrense/betaling: %(amount)s %(currency)s"
   },
   "nl": {
-    "tool.description": "Beheer betalingsmandaten en tokens voor AP2: maak/vermeld mandaten, voer betalingen uit of verifieer tokens. Voor het maken is goedkeuring van de gebruiker vereist; uitvoering retourneert een ondertekend token voor de tool ucp_checkout.",
+    "tool.description": "Beheer betalingsmandaten en tokens voor AP2: maak/lijst mandaten, voer betalingen uit of verifieer tokens. Voor het maken is goedkeuring van de gebruiker vereist; uitvoering retourneert een door UAG ontwikkeld ondertekend token dat ucp_checkout NIET accepteert; bij het voltooien van de checkout wordt in plaats daarvan payment_handler_id/payment_token gebruikt.",
     "param.mode.description": "Bedrijfsmodus.",
     "param.business_url.description": "Basis-URL van het bedrijf (vereist voor mandaat_create en execute).",
     "param.merchant_name.description": "Merchantnaam voor het mandaat (mode='mandate_create').",
@@ -544,15 +544,15 @@
       "Genereer een betalingstoken voor een kassa",
       "Verifieer een betalingstoken"
     ],
+    "describe.summary": "%(action)s.",
     "describe.merchant": "verkoper: %(name)s",
     "describe.business": "bedrijf: %(url)s",
     "describe.mandate": "mandaat: %(id)s",
     "describe.checkout": "afrekenen: %(id)s",
-    "describe.amount": "bedraglimiet/betaling: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s."
+    "describe.amount": "bedraglimiet/betaling: %(amount)s %(currency)s"
   },
   "nn": {
-    "tool.description": "Administrer betalingsmandat og token for AP2: opprett eller list mandat, utfør betalingar eller verifiser token. Oppretting krev godkjenning frå brukaren; utføring returnerer eit signert token for verktøyet ucp_checkout.",
+    "tool.description": "Administrer betalingsmandat og token for AP2: opprett/list mandat, utfør betalingar eller verifiser token. Oppretting krev brukargodkjenning; utføring returnerer eit UAG-proprietært signert token som ucp_checkout IKKJE godtek — fullføring av utsjekkinga bruker payment_handler_id/payment_token i staden.",
     "param.mode.description": "Driftsmodus",
     "param.business_url.description": "Basis-URL for virksomheten (kreves for Mandat_Create og Execute).",
     "param.merchant_name.description": "Handelsnavn for mandatet (mode='mandate_create').",
@@ -568,15 +568,15 @@
       "Generate a payment token for a checkout",
       "Verify a payment token"
     ],
+    "describe.summary": "%(action)s.",
     "describe.merchant": "merchant: %(name)s",
     "describe.business": "business: %(url)s",
     "describe.mandate": "mandate: %(id)s",
     "describe.checkout": "checkout: %(id)s",
-    "describe.amount": "amount limit/payment: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s."
+    "describe.amount": "amount limit/payment: %(amount)s %(currency)s"
   },
   "pl": {
-    "tool.description": "Zarządzaj upoważnieniami do płatności i tokenami dla AP2: twórz/listuj upoważnienia, realizuj płatności lub weryfikuj tokeny. Tworzenie wymaga zgody użytkownika; wykonanie zwraca podpisany token dla narzędzia ucp_checkout.",
+    "tool.description": "Zarządzaj mandatami płatności i tokenami AP2: twórz/wyświetlaj mandaty, wykonuj płatności lub weryfikuj tokeny. Tworzenie wymaga zatwierdzenia przez użytkownika; wykonanie zwraca podpisany token własnościowy UAG, którego ucp_checkout NIE akceptuje — finalizacja zamówienia używa zamiast tego payment_handler_id/payment_token.",
     "param.mode.description": "Tryb pracy.",
     "param.business_url.description": "Podstawowy adres URL firmy (wymagany do utworzenia i wykonania mandatu).",
     "param.merchant_name.description": "Nazwa sprzedawcy dla upoważnienia (mode='mandate_create').",
@@ -592,15 +592,15 @@
       "Wygeneruj token płatności dla kasy",
       "Weryfikuj token płatności"
     ],
+    "describe.summary": "%(action)s.",
     "describe.merchant": "sprzedawca: %(name)s",
     "describe.business": "firma: %(url)s",
     "describe.mandate": "mandat: %(id)s",
     "describe.checkout": "kasa: %(id)s",
-    "describe.amount": "limit kwoty/płatności: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s."
+    "describe.amount": "limit kwoty/płatności: %(amount)s %(currency)s"
   },
   "pt": {
-    "tool.description": "Gerencie mandatos de pagamento e tokens para AP2: crie/liste mandatos, execute pagamentos ou verifique tokens. A criação requer aprovação do usuário; a execução retorna um token assinado para a ferramenta ucp_checkout.",
+    "tool.description": "Gira mandatos de pagamento e tokens para AP2: crie/liste mandatos, execute pagamentos ou verifique tokens. A criação requer aprovação do utilizador; a execução devolve um token assinado proprietário da UAG que o ucp_checkout NÃO aceita — a conclusão do checkout usa payment_handler_id/payment_token.",
     "param.mode.description": "Modo de operação.",
     "param.business_url.description": "URL base do negócio (obrigatório para mandato_criar e executar).",
     "param.merchant_name.description": "Nome do comerciante para o mandato (mode='mandate_create').",
@@ -616,15 +616,15 @@
       "Gere um token de pagamento para uma finalização de compra",
       "Verifique um token de pagamento"
     ],
+    "describe.summary": "%(action)s.",
     "describe.merchant": "comerciante: %(name)s",
     "describe.business": "negócio: %(url)s",
     "describe.mandate": "mandato: %(id)s",
     "describe.checkout": "finalização da compra: %(id)s",
-    "describe.amount": "limite de valor/pagamento: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s."
+    "describe.amount": "limite de valor/pagamento: %(amount)s %(currency)s"
   },
   "pt_BR": {
-    "tool.description": "Gerencie mandatos de pagamento e tokens para AP2: crie/liste mandatos, execute pagamentos ou verifique tokens. A criação requer aprovação do usuário; a execução retorna um token assinado para a ferramenta ucp_checkout.",
+    "tool.description": "Gerencie mandatos de pagamento e tokens para AP2: crie/liste mandatos, execute pagamentos ou verifique tokens. A criação requer aprovação do usuário; a execução retorna um token assinado proprietário da UAG que o ucp_checkout NÃO aceita — a conclusão do checkout usa payment_handler_id/payment_token.",
     "param.mode.description": "Modo de operação.",
     "param.business_url.description": "URL base do negócio (obrigatório para mandato_criar e executar).",
     "param.merchant_name.description": "Nome do comerciante para o mandato (mode='mandate_create').",
@@ -640,15 +640,15 @@
       "Gere um token de pagamento para uma finalização de compra",
       "Verifique um token de pagamento"
     ],
+    "describe.summary": "%(action)s.",
     "describe.merchant": "comerciante: %(name)s",
     "describe.business": "negócio: %(url)s",
     "describe.mandate": "mandato: %(id)s",
     "describe.checkout": "finalização da compra: %(id)s",
-    "describe.amount": "limite de valor/pagamento: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s."
+    "describe.amount": "limite de valor/pagamento: %(amount)s %(currency)s"
   },
   "ro": {
-    "tool.description": "Gestionați mandatele de plată și simbolurile pentru AP2: creați/listați mandate, executați plăți sau verificați simbolurile. Crearea necesită aprobarea utilizatorului; execuția returnează un token semnat pentru instrumentul ucp_checkout.",
+    "tool.description": "Gestionați mandatele de plată și tokenurile pentru AP2: creați/listați mandate, executați plăți sau verificați tokenuri. Crearea necesită aprobarea utilizatorului; executarea returnează un token semnat proprietar UAG pe care ucp_checkout NU îl acceptă — finalizarea comenzii folosește în schimb payment_handler_id/payment_token.",
     "param.mode.description": "Mod de operare.",
     "param.business_url.description": "Adresa URL de bază a companiei (necesară pentru mandate_create și execute).",
     "param.merchant_name.description": "Numele comerciantului pentru mandat (mode='mandate_create').",
@@ -664,15 +664,15 @@
       "Generați un simbol de plată pentru o finalizare la casă",
       "Verificați un simbol de plată"
     ],
+    "describe.summary": "%(action)s.",
     "describe.merchant": "comerciant: %(name)s",
     "describe.business": "afacere: %(url)s",
     "describe.mandate": "mandat: %(id)s",
     "describe.checkout": "finalizare: %(id)s",
-    "describe.amount": "limită de sumă/plată: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s."
+    "describe.amount": "limită de sumă/plată: %(amount)s %(currency)s"
   },
   "ru": {
-    "tool.description": "Управляйте платежными поручениями и токенами для AP2: создавайте/перечисляйте поручения, выполняйте платежи или проверяйте токены. Для создания требуется одобрение пользователя; выполнение возвращает подписанный токен для инструмента ucp_checkout.",
+    "tool.description": "Управляйте платёжными мандатами и токенами AP2: создавайте/перечисляйте мандаты, выполняйте платежи или проверяйте токены. Создание требует одобрения пользователя; выполнение возвращает проприетарный подписанный токен UAG, который ucp_checkout НЕ принимает — завершение оформления заказа использует вместо этого payment_handler_id/payment_token.",
     "param.mode.description": "Режим работы.",
     "param.business_url.description": "Базовый URL-адрес компании (требуется для мандата_создания и выполнения).",
     "param.merchant_name.description": "Имя продавца для мандата (mode='mandate_create').",
@@ -688,15 +688,15 @@
       "Создайте платежный токен для оформления заказа",
       "Подтвердите платежный токен"
     ],
+    "describe.summary": "%(action)s.",
     "describe.merchant": "торговец: %(name)s",
     "describe.business": "бизнес: %(url)s",
     "describe.mandate": "мандат: %(id)s",
     "describe.checkout": "оформление заказа: %(id)s",
-    "describe.amount": "лимит суммы/платежа: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s."
+    "describe.amount": "лимит суммы/платежа: %(amount)s %(currency)s"
   },
   "sv": {
-    "tool.description": "Hantera betalningsmandat och tokens för AP2: skapa/lista medgivanden, utför betalningar eller verifiera tokens. Skapandet kräver användargodkännande; exekvering returnerar en signerad token för verktyget ucp_checkout.",
+    "tool.description": "Hantera betalningsmandat och tokens för AP2: skapa/lista mandat, utför betalningar eller verifiera tokens. Skapande kräver användarens godkännande; körning returnerar en UAG-proprietär signerad token som ucp_checkout INTE accepterar — slutförande av kassan använder payment_handler_id/payment_token i stället.",
     "param.mode.description": "Driftläge.",
     "param.business_url.description": "Bas-URL för företaget (krävs för mandate_create and execute).",
     "param.merchant_name.description": "Säljarnamn för fullmakten (mode='mandate_create').",
@@ -712,15 +712,15 @@
       "Generera en betalningstoken för en kassa",
       "Verifiera en betalningstoken"
     ],
+    "describe.summary": "%(action)s.",
     "describe.merchant": "säljare: %(name)s",
     "describe.business": "företag: %(url)s",
     "describe.mandate": "fullmakt: %(id)s",
     "describe.checkout": "kassan: %(id)s",
-    "describe.amount": "beloppsgräns/betalning: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s."
+    "describe.amount": "beloppsgräns/betalning: %(amount)s %(currency)s"
   },
   "sw": {
-    "tool.description": "Dhibiti mamlaka ya malipo na tokeni za AP2: kuunda/orodhesha mamlaka, tekeleza malipo au uthibitishe tokeni. Uumbaji unahitaji idhini ya mtumiaji; utekelezaji hurejesha tokeni iliyotiwa saini kwa zana ya ucp_checkout.",
+    "tool.description": "Dhibiti mamlaka ya malipo na tokeni za AP2: unda/orodhesha mamlaka, tekeleza malipo, au thibitisha tokeni. Uundaji unahitaji idhini ya mtumiaji; utekelezaji hurejesha tokeni iliyotiwa saini ya umiliki wa UAG ambayo ucp_checkout HAIKUBALI — ukamilishaji wa kulipa hutumia payment_handler_id/payment_token badala yake.",
     "param.mode.description": "Hali ya uendeshaji.",
     "param.business_url.description": "URL ya msingi ya biashara (inahitajika kwa mandate_create na kutekeleza).",
     "param.merchant_name.description": "Jina la muuzaji kwa mamlaka (mode='mandate_create').",
@@ -736,15 +736,15 @@
       "Tengeneza tokeni ya malipo kwa ajili ya kulipa",
       "Thibitisha tokeni ya malipo"
     ],
+    "describe.summary": "%(action)s.",
     "describe.merchant": "mfanyabiashara: %(name)s",
     "describe.business": "biashara: %(url)s",
     "describe.mandate": "mamlaka: %(id)s",
     "describe.checkout": "lipa: %(id)s",
-    "describe.amount": "kiasi kikomo/malipo: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s."
+    "describe.amount": "kiasi kikomo/malipo: %(amount)s %(currency)s"
   },
   "th": {
-    "tool.description": "จัดการอาณัติการชำระเงินและโทเค็นสำหรับ AP2: สร้าง/แสดงรายการอาณัติ ดำเนินการชำระเงิน หรือตรวจสอบโทเค็น การสร้างต้องได้รับอนุมัติจากผู้ใช้ การดำเนินการส่งคืนโทเค็นที่ลงนามแล้วสำหรับเครื่องมือ ucp_checkout",
+    "tool.description": "จัดการคำสั่งชำระเงินและโทเค็นสำหรับ AP2: สร้าง/แสดงรายการคำสั่ง ดำเนินการชำระเงิน หรือตรวจสอบโทเค็น การสร้างต้องได้รับการอนุมัติจากผู้ใช้ การดำเนินการจะส่งคืนโทเค็นที่ลงนามเฉพาะของ UAG ซึ่ง ucp_checkout ไม่ยอมรับ — การชำระเงินให้เสร็จสมบูรณ์จะใช้ payment_handler_id/payment_token แทน",
     "param.mode.description": "โหมดการทำงาน",
     "param.business_url.description": "URL หลักของธุรกิจ (จำเป็นสำหรับ mandate_create และดำเนินการ)",
     "param.merchant_name.description": "ชื่อผู้ขายสำหรับหนังสือมอบอำนาจ (mode='mandate_create')",
@@ -760,15 +760,15 @@
       "สร้างโทเค็นการชำระเงินสำหรับการชำระเงิน",
       "ตรวจสอบโทเค็นการชำระเงิน"
     ],
+    "describe.summary": "%(action)s.",
     "describe.merchant": "ผู้ขาย: %(name)s",
     "describe.business": "ธุรกิจ: %(url)s",
     "describe.mandate": "คำสั่ง: %(id)s",
     "describe.checkout": "ชำระเงิน: %(id)s",
-    "describe.amount": "วงเงิน/การชำระเงิน: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s."
+    "describe.amount": "วงเงิน/การชำระเงิน: %(amount)s %(currency)s"
   },
   "tr": {
-    "tool.description": "AP2 için ödeme talimatlarını ve jetonlarını yönetin: talimatlar oluşturun/listeleyin, ödemeleri gerçekleştirin veya jetonları doğrulayın. Oluşturma, kullanıcının onayını gerektirir; yürütme, ucp_checkout aracı için imzalı bir belirteç döndürür.",
+    "tool.description": "AP2 için ödeme talimatlarını ve belirteçleri yönetin: talimat oluşturun/listeleyin, ödemeleri yürütün veya belirteçleri doğrulayın. Oluşturma kullanıcı onayı gerektirir; yürütme, ucp_checkout'un kabul ETMEDİĞİ, UAG'ye özgü imzalı bir belirteç döndürür — ödeme tamamlama bunun yerine payment_handler_id/payment_token kullanır.",
     "param.mode.description": "Çalışma modu.",
     "param.business_url.description": "İşletmenin temel URL'si (mandate_create ve çalıştırma için gereklidir).",
     "param.merchant_name.description": "Yetki için satıcı adı (mode='mandate_create').",
@@ -784,15 +784,15 @@
       "Ödeme için ödeme jetonu oluşturun",
       "Ödeme jetonunu doğrulayın"
     ],
+    "describe.summary": "%(action)s.",
     "describe.merchant": "satıcı: %(name)s",
     "describe.business": "iş: %(url)s",
     "describe.mandate": "yetki: %(id)s",
     "describe.checkout": "ödeme: %(id)s",
-    "describe.amount": "tutar sınırı/ödeme: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s."
+    "describe.amount": "tutar sınırı/ödeme: %(amount)s %(currency)s"
   },
   "uk": {
-    "tool.description": "Керуйте платіжними дорученнями та токенами для AP2: створюйте/перераховуйте доручення, виконуйте платежі або перевіряйте токени. Створення вимагає схвалення користувача; виконання повертає підписаний маркер для інструмента ucp_checkout.",
+    "tool.description": "Керуйте платіжними мандатами й токенами для AP2: створюйте/перелічуйте мандати, виконуйте платежі або перевіряйте токени. Створення потребує схвалення користувача; виконання повертає пропрієтарний підписаний токен UAG, який ucp_checkout НЕ приймає — завершення оформлення замовлення натомість використовує payment_handler_id/payment_token.",
     "param.mode.description": "Режим роботи.",
     "param.business_url.description": "Основна URL-адреса компанії (необхідна для mandate_create і execute).",
     "param.merchant_name.description": "Назва продавця для доручення (mode='mandate_create').",
@@ -808,15 +808,15 @@
       "Створіть платіжний маркер для оформлення замовлення",
       "Перевірте платіжний маркер"
     ],
+    "describe.summary": "%(action)s.",
     "describe.merchant": "продавець: %(name)s",
     "describe.business": "бізнес: %(url)s",
     "describe.mandate": "мандат: %(id)s",
     "describe.checkout": "виписка: %(id)s",
-    "describe.amount": "обмеження суми/платіж: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s."
+    "describe.amount": "обмеження суми/платіж: %(amount)s %(currency)s"
   },
   "vi": {
-    "tool.description": "Quản lý ủy quyền thanh toán và mã thông báo cho AP2: tạo/liệt kê các ủy quyền, thực hiện thanh toán hoặc xác minh mã thông báo. Việc tạo cần có sự chấp thuận của người dùng; quá trình thực thi trả về mã thông báo đã ký cho công cụ ucp_checkout.",
+    "tool.description": "Quản lý ủy quyền thanh toán và token cho AP2: tạo/liệt kê ủy quyền, thực hiện thanh toán hoặc xác minh token. Việc tạo cần sự phê duyệt của người dùng; việc thực thi trả về token đã ký độc quyền của UAG mà ucp_checkout KHÔNG chấp nhận — hoàn tất thanh toán sử dụng payment_handler_id/payment_token thay thế.",
     "param.mode.description": "Chế độ hoạt động.",
     "param.business_url.description": "URL cơ sở của doanh nghiệp (bắt buộc để tạo và thực thi ủy quyền).",
     "param.merchant_name.description": "Tên người bán ủy quyền (mode='mandate_create').",
@@ -832,15 +832,15 @@
       "Tạo mã thông báo thanh toán để thanh toán",
       "Xác minh mã thông báo thanh toán"
     ],
+    "describe.summary": "%(action)s.",
     "describe.merchant": "người bán: %(name)s",
     "describe.business": "doanh nghiệp: %(url)s",
     "describe.mandate": "ủy quyền: %(id)s",
     "describe.checkout": "thanh toán: %(id)s",
-    "describe.amount": "giới hạn số tiền/thanh toán: %(amount)s %(currency)s",
-    "describe.summary": "%(action)s."
+    "describe.amount": "giới hạn số tiền/thanh toán: %(amount)s %(currency)s"
   },
   "zh_CN": {
-    "tool.description": "管理 AP2 的付款授权和令牌：创建/列出授权、执行付款或验证令牌。创建需要用户批准；执行返回 ucp_checkout 工具的签名令牌。",
+    "tool.description": "管理 AP2 的付款授权和令牌：创建/列出授权、执行付款或验证令牌。创建需要用户批准；执行会返回 ucp_checkout 不接受的 UAG 专有签名令牌——结账完成改用 payment_handler_id/payment_token。",
     "param.mode.description": "运行模式。",
     "param.business_url.description": "业务的基本 URL（manager_create 和执行所需）。",
     "param.merchant_name.description": "任务的商户名称 (mode='mandate_create')。",
@@ -856,15 +856,15 @@
       "生成用于结账的支付令牌",
       "验证支付令牌"
     ],
+    "describe.summary": "%(action)s。",
     "describe.merchant": "商家：%(name)s",
     "describe.business": "业务：%(url)s",
     "describe.mandate": "授权：%(id)s",
     "describe.checkout": "结帐：%(id)s",
-    "describe.amount": "金额限制/付款：%(amount)s %(currency)s",
-    "describe.summary": "%(action)s。"
+    "describe.amount": "金额限制/付款：%(amount)s %(currency)s"
   },
   "zh_TW": {
-    "tool.description": "管理 AP2 的付款授權和令牌：建立/列出授權、執行付款或驗證令牌。建立需要使用者批准；執行返回 ucp_checkout 工具的簽名令牌。",
+    "tool.description": "管理 AP2 的付款授權和權杖：建立/列出授權、執行付款或驗證權杖。建立需要使用者核准；執行會傳回 ucp_checkout 不接受的 UAG 專有簽署權杖——結帳完成改用 payment_handler_id/payment_token。",
     "param.mode.description": "運轉模式。",
     "param.business_url.description": "業務的基本 URL（manager_create 和執行所需）。",
     "param.merchant_name.description": "任務的商家名稱 (mode='mandate_create')。",
@@ -880,11 +880,11 @@
       "產生用於結帳的支付令牌",
       "驗證支付令牌"
     ],
+    "describe.summary": "%(action)s。",
     "describe.merchant": "商家：%(name)s",
     "describe.business": "業務：%(url)s",
     "describe.mandate": "授權：%(id)s",
     "describe.checkout": "結帳：%(id)s",
-    "describe.amount": "金額限制/付款：%(amount)s %(currency)s",
-    "describe.summary": "%(action)s。"
+    "describe.amount": "金額限制/付款：%(amount)s %(currency)s"
   }
 }
