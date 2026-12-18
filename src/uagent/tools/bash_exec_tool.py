@@ -18,9 +18,16 @@ BUSY_LABEL = True
 
 _TOOL_AVAILABLE = os.name != "nt" and bool(shutil.which("bash"))
 
-LOAD_DISABLED_REASON = _(
-    "err.unavailable",
-    default="This tool is available on Unix-like systems with bash installed.",
+# Empty when the tool is available: a non-empty value marks the tool
+# as not dynamically loadable (see is_tool_loadable), so the reason
+# text may only be set when bash really is unavailable.
+LOAD_DISABLED_REASON = (
+    ""
+    if _TOOL_AVAILABLE
+    else _(
+        "err.unavailable",
+        default="This tool is available on Unix-like systems with bash installed.",
+    )
 )
 
 _COMMAND_SEPARATORS = {";", "&&", "||", "|", "&"}
