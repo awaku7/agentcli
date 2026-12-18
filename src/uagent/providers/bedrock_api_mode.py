@@ -12,12 +12,44 @@ from ..env_utils import env_get
 _REGION_ENV_NAMES = ("UAGENT_BEDROCK_REGION", "AWS_REGION", "AWS_DEFAULT_REGION")
 _PROFILE_ENV_NAMES = ("AWS_PROFILE", "AWS_DEFAULT_PROFILE")
 
+_MESSAGES_API_VALUES = frozenset({"messages", "anthropic", "anthropic_messages"})
+_GATEWAY_API_VALUES = frozenset(
+    {"gateway", "responses", "openai", "chat", "chat_completions"}
+)
+
+#: Every UAGENT_BEDROCK_API value with a defined meaning. Anything else is
+#: unknown and falls back to the Converse route with a startup warning.
+BEDROCK_API_KNOWN_VALUES = frozenset(
+    {"converse"} | _MESSAGES_API_VALUES | _GATEWAY_API_VALUES
+)
+
+
+def bedrock_api_mode() -> str:
+    """Resolve the active Bedrock route: "converse", "messages", or "gateway".
+
+    ``UAGENT_BEDROCK_API`` selects the route. The Converse API is the
+    default: it applies when the variable is unset, set to ``converse``,
+    or set to an unknown value (startup validation warns about unknown
+    values). The InvokeModel Messages route stays opt-in through
+    ``messages`` / ``anthropic`` / ``anthropic_messages``, and the
+    OpenAI-compatible gateway route (including its Responses surface) is
+    selected with ``gateway`` / ``responses`` / ``openai`` / ``chat`` /
+    ``chat_completions``.
+    """
+    raw = (env_get("UAGENT_BEDROCK_API") or "").strip().lower()
+    if raw in _MESSAGES_API_VALUES:
+        return "messages"
+    if raw in _GATEWAY_API_VALUES:
+        return "gateway"
+    return "converse"
+
 
 def bedrock_region() -> str:
-    """Resolve the AWS region for Bedrock's InvokeModel (Messages) route.
+    """Resolve the AWS region for Bedrock's AWS-native routes.
 
-    Resolution mirrors what AnthropicBedrock does when no region is
-    passed: UAG's own setting wins, then the standard AWS variables,
+    Used by the Converse route (boto3) and the InvokeModel (Messages)
+    route (AnthropicBedrock). Resolution mirrors what the AWS SDKs do
+    when no region is passed: UAG's own setting wins, then the standard AWS variables,
     then the region configured for the active AWS profile (through the
     boto3 session when boto3 is installed, otherwise by reading the
     shared AWS config/credentials files directly, so startup validation
@@ -116,4 +148,9 @@ def bedrock_official_responses_endpoint(base_url: str | None = None) -> bool:
     return bool(_OFFICIAL_RESPONSES_HOST_RE.match(host.strip().lower()))
 
 
-__all__ = ["bedrock_official_responses_endpoint", "bedrock_region"]
+__all__ = [
+    "BEDROCK_API_KNOWN_VALUES",
+    "bedrock_api_mode",
+    "bedrock_official_responses_endpoint",
+    "bedrock_region",
+]

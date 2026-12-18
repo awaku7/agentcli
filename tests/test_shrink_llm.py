@@ -1261,3 +1261,106 @@ def test_compaction_hides_the_summarizer_reasoning(monkeypatch):
 
     assert shown == []
     assert any("GEMINI_SUMMARY" in str(m.get("content")) for m in out)
+
+
+def _patch_converse_summarizer(monkeypatch, fake_converse):
+    from uagent.providers import llm_bedrock_converse
+
+    monkeypatch.setattr(
+        llm_bedrock_converse, "bedrock_converse_chat_with_tools", fake_converse
+    )
+    monkeypatch.setenv("UAGENT_PROVIDER", "bedrock")
+    monkeypatch.delenv("UAGENT_BEDROCK_API", raising=False)
+    monkeypatch.setattr(
+        "uagent.providers.util_providers.detect_provider", lambda: "bedrock"
+    )
+
+
+def test_compress_converse_summary_disables_tools(monkeypatch):
+    # The summarizer has no tool-execution loop: with tools enabled a
+    # tool-only Converse response yields empty text, and accepting it
+    # would drop the summarized history.
+    seen: list[dict[str, Any]] = []
+
+    def fake_converse(**kwargs):
+        seen.append(kwargs)
+        if kwargs.get("send_tools"):
+            return "", [{"id": "call-1", "function": {"name": "read_file"}}]
+        return "CONVERSE_SUMMARY", []
+
+    _patch_converse_summarizer(monkeypatch, fake_converse)
+
+    messages = _make_dialog(3)
+    out = core.compress_history_with_llm(
+        client=SimpleNamespace(),
+        depname="bedrock-test",
+        messages=messages,
+        keep_last=2,
+        use_responses_api=False,
+        emit_log=False,
+    )
+
+    assert seen and all(call.get("send_tools") is False for call in seen)
+    assert any("CONVERSE_SUMMARY" in str(m.get("content")) for m in out)
+
+
+def test_compress_converse_empty_summary_keeps_history(monkeypatch):
+    def fake_converse(**_kwargs):
+        return "", [{"id": "call-1", "function": {"name": "read_file"}}]
+
+    _patch_converse_summarizer(monkeypatch, fake_converse)
+
+    messages = _make_dialog(3)
+    out = core.compress_history_with_llm(
+        client=SimpleNamespace(),
+        depname="bedrock-test",
+        messages=messages,
+        keep_last=2,
+        use_responses_api=False,
+        emit_log=False,
+    )
+
+    assert out == messages
+
+
+def test_compress_claude_summary_disables_tools(monkeypatch):
+    from uagent.providers import llm_claude
+
+    seen: list[dict[str, Any]] = []
+
+    def fake_claude(**kwargs):
+        seen.append(kwargs)
+        if kwargs.get("send_tools"):
+            return "", [{"id": "call-1", "function": {"name": "read_file"}}]
+        return "CLAUDE_SUMMARY", []
+
+    monkeypatch.setattr(llm_claude, "claude_chat_with_tools", fake_claude)
+    monkeypatch.setenv("UAGENT_PROVIDER", "claude")
+    monkeypatch.setattr(
+        "uagent.providers.util_providers.detect_provider", lambda: "claude"
+    )
+
+    out = core.compress_history_with_llm(
+        client=SimpleNamespace(),
+        depname="claude-test",
+        messages=_make_dialog(3),
+        keep_last=2,
+        use_responses_api=False,
+        emit_log=False,
+    )
+
+    assert seen and all(call.get("send_tools") is False for call in seen)
+    assert any("CLAUDE_SUMMARY" in str(m.get("content")) for m in out)
+
+
+def test_compress_empty_summary_keeps_history():
+    messages = _make_dialog(2)
+    out = core.compress_history_with_llm(
+        client=_FakeClient([""]),
+        depname="gpt-test",
+        messages=messages,
+        keep_last=1,
+        emit_log=False,
+    )
+
+    assert out == messages

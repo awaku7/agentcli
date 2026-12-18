@@ -89,9 +89,18 @@ class LLMErrorClassifier:
         value = getattr(error, "status_code", None) or getattr(error, "status", None)
         if value is None:
             response = getattr(error, "response", None)
-            value = getattr(response, "status_code", None) or getattr(
-                response, "status", None
-            )
+            if isinstance(response, Mapping):
+                # boto3/botocore ClientError: response is a dict whose
+                # status lives under ResponseMetadata.HTTPStatusCode.
+                metadata = response.get("ResponseMetadata")
+                if isinstance(metadata, Mapping):
+                    value = metadata.get("HTTPStatusCode")
+                if value is None:
+                    value = response.get("status_code") or response.get("status")
+            else:
+                value = getattr(response, "status_code", None) or getattr(
+                    response, "status", None
+                )
         try:
             return int(value) if value is not None else None
         except (TypeError, ValueError):
@@ -100,14 +109,20 @@ class LLMErrorClassifier:
     @staticmethod
     def _headers(error: BaseException) -> dict[str, str]:
         result: dict[str, str] = {}
-        for source in (
+        response = getattr(error, "response", None)
+        sources: list[object] = [
             getattr(error, "headers", None),
-            getattr(getattr(error, "response", None), "headers", None),
-        ):
+            getattr(response, "headers", None),
+        ]
+        if isinstance(response, Mapping):
+            metadata = response.get("ResponseMetadata")
+            if isinstance(metadata, Mapping):
+                sources.append(metadata.get("HTTPHeaders"))
+        for source in sources:
             if not source:
                 continue
             try:
-                items = source.items()
+                items = source.items()  # type: ignore[attr-defined]
             except AttributeError:
                 continue
             for key, value in items:
@@ -121,6 +136,10 @@ class LLMErrorClassifier:
         if body is not None:
             parts.append(str(body))
         response = getattr(error, "response", None)
+        if isinstance(response, Mapping):
+            boto_error = response.get("Error")
+            if boto_error is not None:
+                parts.append(str(boto_error))
         text = getattr(response, "text", None)
         if text:
             parts.append(str(text))
@@ -144,7 +163,7 @@ class LLMErrorClassifier:
                 return
             if isinstance(node, Mapping):
                 for key, value in node.items():
-                    if key in ("code", "type") and isinstance(value, str):
+                    if str(key).lower() in ("code", "type") and isinstance(value, str):
                         codes.add(value.strip().lower())
                     else:
                         _collect(value, depth + 1)
@@ -163,6 +182,9 @@ class LLMErrorClassifier:
                 body = None
         _collect(body, 0)
         response = getattr(error, "response", None)
+        if isinstance(response, Mapping):
+            # boto3/botocore ClientError carries its Error.Code inline.
+            _collect(response, 0)
         response_json = getattr(response, "json", None)
         if callable(response_json):
             try:
@@ -232,6 +254,8 @@ class LLMErrorClassifier:
             for marker in (
                 "rate limit",
                 "too many requests",
+                "too many tokens",
+                "throttl",
                 "connection error",
                 "service unavailable",
                 "gateway timeout",

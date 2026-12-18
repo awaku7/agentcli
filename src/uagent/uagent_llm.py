@@ -906,6 +906,13 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
             registry_route = RegistryRoundRoute(False, "messages_api_selected")
     except Exception:
         pass
+    try:
+        from .runtime.tool_discovery import provider_converse_api_enabled
+
+        if provider_converse_api_enabled(ctx.provider):
+            registry_route = RegistryRoundRoute(False, "converse_api_selected")
+    except Exception:
+        pass
 
     ctx.dispatch = dispatch_provider_round(
         registry_runner=_try_registry_simple_chat_round,

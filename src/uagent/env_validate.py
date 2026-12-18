@@ -99,38 +99,24 @@ def validate_startup_env() -> tuple[str, list[MissingEnv], list[str]]:
             reason=_("PLaMo API key.", default="PLaMo API key."),
         )
     elif provider == "bedrock":
-        from .runtime.tool_discovery import provider_messages_api_enabled
+        from .providers.bedrock_api_mode import (
+            BEDROCK_API_KNOWN_VALUES,
+            bedrock_api_mode,
+            bedrock_region,
+        )
 
-        if provider_messages_api_enabled("bedrock"):
-            # Opt-in InvokeModel (Messages) route: the gateway settings do
-            # not apply. Credentials come from the standard AWS chain; only
-            # a region must be resolvable.
-            from .providers.bedrock_api_mode import bedrock_region
-
-            if not bedrock_region():
-                missing += _require(
-                    ["UAGENT_BEDROCK_REGION"],
-                    reason=_(
-                        "AWS region for the Bedrock Messages (InvokeModel) route (UAGENT_BEDROCK_REGION, AWS_REGION, AWS_DEFAULT_REGION, or the region of the active AWS profile).",
-                        default="AWS region for the Bedrock Messages (InvokeModel) route (UAGENT_BEDROCK_REGION, AWS_REGION, AWS_DEFAULT_REGION, or the region of the active AWS profile).",
-                    ),
+        raw_api = _get("UAGENT_BEDROCK_API").strip().lower()
+        if raw_api and raw_api not in BEDROCK_API_KNOWN_VALUES:
+            warnings.append(
+                _(
+                    "Unknown UAGENT_BEDROCK_API value: %(value)r. Expected 'converse' (default), 'messages' for the InvokeModel route, or 'gateway' for the OpenAI-compatible gateway route; the Converse route will be used.",
+                    default=f"Unknown UAGENT_BEDROCK_API value: {raw_api!r}. Expected 'converse' (default), 'messages' for the InvokeModel route, or 'gateway' for the OpenAI-compatible gateway route; the Converse route will be used.",
                 )
-        else:
-            raw_api = _get("UAGENT_BEDROCK_API").strip().lower()
-            if raw_api and raw_api not in {
-                "responses",
-                "gateway",
-                "openai",
-                "chat",
-                "chat_completions",
-            }:
-                warnings.append(
-                    _(
-                        "Unknown UAGENT_BEDROCK_API value: %(value)r. Expected 'messages' for the InvokeModel route; any other value keeps the gateway route.",
-                        default=f"Unknown UAGENT_BEDROCK_API value: {raw_api!r}. Expected 'messages' for the InvokeModel route; any other value keeps the gateway route.",
-                    )
-                    % {"value": raw_api}
-                )
+                % {"value": raw_api}
+            )
+        if bedrock_api_mode() == "gateway":
+            # Explicit OpenAI-compatible gateway route: it talks to the
+            # configured proxy endpoint with its API key.
             missing += _require(
                 ["UAGENT_BEDROCK_BASE_URL"],
                 reason=_(
@@ -145,6 +131,31 @@ def validate_startup_env() -> tuple[str, list[MissingEnv], list[str]]:
                     default="Bedrock proxy API key (OpenAI-compatible).",
                 ),
             )
+        elif bedrock_api_mode() == "messages":
+            # Opt-in InvokeModel (Messages) route: the gateway settings do
+            # not apply. Credentials come from the standard AWS chain; only
+            # a region must be resolvable.
+            if not bedrock_region():
+                missing += _require(
+                    ["UAGENT_BEDROCK_REGION"],
+                    reason=_(
+                        "AWS region for the Bedrock Messages (InvokeModel) route (UAGENT_BEDROCK_REGION, AWS_REGION, AWS_DEFAULT_REGION, or the region of the active AWS profile).",
+                        default="AWS region for the Bedrock Messages (InvokeModel) route (UAGENT_BEDROCK_REGION, AWS_REGION, AWS_DEFAULT_REGION, or the region of the active AWS profile).",
+                    ),
+                )
+        else:
+            # Default Converse route: credentials come from the standard
+            # AWS chain; UAGENT_BEDROCK_API_KEY (Bedrock API key) and
+            # UAGENT_BEDROCK_BASE_URL (endpoint override) are optional.
+            # Only a region must be resolvable.
+            if not bedrock_region():
+                missing += _require(
+                    ["UAGENT_BEDROCK_REGION"],
+                    reason=_(
+                        "AWS region for the Bedrock Converse route (UAGENT_BEDROCK_REGION, AWS_REGION, AWS_DEFAULT_REGION, or the region of the active AWS profile).",
+                        default="AWS region for the Bedrock Converse route (UAGENT_BEDROCK_REGION, AWS_REGION, AWS_DEFAULT_REGION, or the region of the active AWS profile).",
+                    ),
+                )
     elif provider == "openrouter":
         missing += _require(
             ["UAGENT_OPENROUTER_API_KEY"],

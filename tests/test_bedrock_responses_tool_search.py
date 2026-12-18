@@ -1,11 +1,12 @@
 """Bedrock Responses route: client-executed tool search on official endpoints.
 
-The default Bedrock route accepts any OpenAI-compatible gateway base URL.
-Client-executed tool search runs only when the configured endpoint is
-Bedrock's official Responses endpoint (bedrock-runtime / bedrock-mantle,
-or the explicit opt-in) AND llmcapa records client execution on the
-Responses surface for the model. Everything else keeps the #753
-fail-closed selected-schemas behavior.
+The gateway Bedrock route (UAGENT_BEDROCK_API=gateway) accepts any
+OpenAI-compatible gateway base URL. Client-executed tool search runs
+only when the configured endpoint is Bedrock's official Responses
+endpoint (bedrock-runtime / bedrock-mantle, or the explicit opt-in) AND
+llmcapa records client execution on the Responses surface for the
+model. Everything else keeps the #753 fail-closed selected-schemas
+behavior.
 """
 
 from __future__ import annotations
@@ -29,6 +30,10 @@ _MANTLE_URL = "https://bedrock-mantle.us-east-1.api.aws/openai/v1"
 def _clear_bedrock_env(monkeypatch) -> None:
     for name in _BEDROCK_ENV:
         monkeypatch.delenv(name, raising=False)
+    # This file covers the gateway route; pin it explicitly now that
+    # Converse is the default Bedrock route. Tests for other routes set
+    # UAGENT_BEDROCK_API again after clearing.
+    monkeypatch.setenv("UAGENT_BEDROCK_API", "gateway")
 
 
 def _spec(name: str) -> dict:

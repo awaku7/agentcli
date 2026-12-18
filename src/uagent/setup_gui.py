@@ -46,6 +46,13 @@ def build_minimal_config(
 
     if missing:
         raise ValueError("Required values are missing: " + ", ".join(missing))
+
+    if provider == "bedrock":
+        # The setup form collects the OpenAI-compatible gateway settings,
+        # so pin the gateway route explicitly: with the Converse route as
+        # the default, an unset UAGENT_BEDROCK_API would route this
+        # gateway configuration to Converse instead.
+        result["UAGENT_BEDROCK_API"] = "gateway"
     return result
 
 

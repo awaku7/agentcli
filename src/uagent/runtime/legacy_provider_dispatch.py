@@ -18,6 +18,7 @@ from ..llm_round_helpers import (
 )
 from .legacy_gemini_adapter import _call_gemini_round
 from .legacy_claude_adapter import _call_claude_round
+from .legacy_converse_adapter import _call_converse_round
 
 _LEGACY_REASONING_ROUND_CALLERS = {
     "zai": _call_zai_round,
@@ -160,6 +161,20 @@ def call_legacy_claude_round(*, provider: str = "claude", **kwargs: Any) -> Any:
     )
 
 
+def call_legacy_converse_round(*, provider: str = "bedrock", **kwargs: Any) -> Any:
+    """Dispatch Bedrock Converse rounds through the adapter."""
+    from .. import llm_round_helpers
+
+    kwargs.setdefault(
+        "converse_chat_fn", llm_round_helpers.bedrock_converse_chat_with_tools
+    )
+    return _call_with_fallback_chat_span(
+        provider=provider,
+        caller=_call_converse_round,
+        kwargs={**kwargs, "provider": provider},
+    )
+
+
 def call_legacy_openai_azure_round(**kwargs: Any) -> Any:
     """Dispatch OpenAI-compatible Chat/Responses rounds."""
     provider = str(kwargs.get("provider") or "").strip().lower()
@@ -238,6 +253,7 @@ def call_legacy_reasoning_round(*, provider: str, **kwargs: Any) -> Any:
 
 __all__ = [
     "call_legacy_claude_round",
+    "call_legacy_converse_round",
     "call_legacy_deepseek_round",
     "call_legacy_gemini_round",
     "call_legacy_openai_azure_round",

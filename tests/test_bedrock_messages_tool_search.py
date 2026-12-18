@@ -1,7 +1,7 @@
 """Bedrock Messages (InvokeModel) route: opt-in switch, gate, request shape.
 
-The default Bedrock route stays the OpenAI-compatible gateway; the
-Anthropic Messages route through AnthropicBedrock is selected only with
+The default Bedrock route is the Converse API; the Anthropic Messages
+route through AnthropicBedrock is selected only with
 UAGENT_BEDROCK_API=messages, mirroring the OpenRouter/DeepSeek opt-ins.
 """
 
@@ -127,7 +127,7 @@ def test_bedrock_messages_api_is_opt_in(monkeypatch) -> None:
     monkeypatch.setenv("UAGENT_BEDROCK_API", "anthropic_messages")
     assert provider_messages_api_enabled("bedrock") is True
 
-    # Anything else keeps the established gateway route.
+    # Anything else is not the Messages route.
     monkeypatch.setenv("UAGENT_BEDROCK_API", "responses")
     assert provider_messages_api_enabled("bedrock") is False
 
@@ -190,7 +190,13 @@ def test_bedrock_sdk_selection_follows_the_route(monkeypatch) -> None:
     from uagent.providers import util_providers
 
     _clear_bedrock_env(monkeypatch)
+    # Converse route (the default): boto3 alone.
+    assert util_providers.provider_sdk_module("bedrock") == "boto3"
+    assert util_providers.provider_sdk_package("bedrock") == "boto3"
+    assert util_providers.provider_sdk_package("bedrock", "boto3") == "boto3"
+
     # Gateway route: the OpenAI-compatible client and its SDK.
+    monkeypatch.setenv("UAGENT_BEDROCK_API", "gateway")
     assert util_providers.provider_sdk_module("bedrock") == "openai"
     assert util_providers.provider_sdk_package("bedrock") == "openai"
 
@@ -225,7 +231,13 @@ def test_ensure_provider_dependency_prepares_bedrock_dependencies(
 
     monkeypatch.setattr(_pip_auto, "install_with_status", _fake_install)
 
+    # Converse route (the default) prepares boto3 on its own, so the
+    # lazy install works even when anthropic is never used.
+    util_providers._ensure_provider_dependency("bedrock")
+    assert calls[-1] == ("boto3", "boto3", {"verify_submodule": None})
+
     # Gateway route prepares only the OpenAI SDK.
+    monkeypatch.setenv("UAGENT_BEDROCK_API", "gateway")
     util_providers._ensure_provider_dependency("bedrock")
     assert calls[-1] == ("openai", "openai", {"verify_submodule": None})
 
@@ -741,10 +753,11 @@ def test_make_client_bedrock_messages_route_builds_anthropic_bedrock(
     assert constructed[-1] == {"region": "us-east-1"}
 
 
-def test_make_client_bedrock_default_route_stays_gateway(monkeypatch) -> None:
+def test_make_client_bedrock_gateway_route_stays_gateway(monkeypatch) -> None:
     from uagent.providers import util_providers
 
     _clear_bedrock_env(monkeypatch)
+    monkeypatch.setenv("UAGENT_BEDROCK_API", "gateway")
     _patch_make_client_basics(
         monkeypatch, provider="bedrock", model="openai.gpt-oss-120b"
     )
@@ -821,7 +834,7 @@ def test_legacy_claude_round_bedrock_gate(monkeypatch) -> None:
     from uagent.runtime import legacy_claude_round
 
     _clear_bedrock_env(monkeypatch)
-    # Gateway mode: the Claude round does not own Bedrock.
+    # Converse (default) mode: the Claude round does not own Bedrock.
     assert (
         legacy_claude_round.run_legacy_claude_round(
             provider="bedrock", **_legacy_round_kwargs()
@@ -847,10 +860,11 @@ def test_legacy_claude_round_bedrock_gate(monkeypatch) -> None:
     assert result[4] == "done"
 
 
-def test_legacy_registry_bedrock_falls_through_without_opt_in(monkeypatch) -> None:
+def test_legacy_registry_bedrock_falls_through_on_gateway_route(monkeypatch) -> None:
     from uagent.runtime.legacy_round_registry import run_legacy_provider_round
 
     _clear_bedrock_env(monkeypatch)
+    monkeypatch.setenv("UAGENT_BEDROCK_API", "gateway")
     assert (
         run_legacy_provider_round(provider="bedrock", **_legacy_round_kwargs()) is None
     )
@@ -864,6 +878,7 @@ def test_env_validate_bedrock_gateway_route_requirements(monkeypatch) -> None:
 
     _clear_bedrock_env(monkeypatch)
     monkeypatch.setenv("UAGENT_PROVIDER", "bedrock")
+    monkeypatch.setenv("UAGENT_BEDROCK_API", "gateway")
 
     _provider, missing, warnings = validate_startup_env()
     names = {item.name for item in missing}
@@ -910,6 +925,7 @@ def test_env_validate_bedrock_unknown_api_value_warns(monkeypatch) -> None:
     _clear_bedrock_env(monkeypatch)
     monkeypatch.setenv("UAGENT_PROVIDER", "bedrock")
     monkeypatch.setenv("UAGENT_BEDROCK_API", "mesages")  # typo
+    monkeypatch.setenv("AWS_REGION", "us-east-1")
     monkeypatch.setenv("UAGENT_BEDROCK_BASE_URL", "https://gateway.example/v1")
     monkeypatch.setenv("UAGENT_BEDROCK_API_KEY", "gw-key")
 
@@ -956,6 +972,7 @@ def test_sub_agent_single_round_uses_chat_on_bedrock_gateway_route(
     from uagent.tools.sub_agent_tool import SubAgentRunner
 
     _clear_bedrock_env(monkeypatch)
+    monkeypatch.setenv("UAGENT_BEDROCK_API", "gateway")
     client = _chat_client("gateway-answer")
 
     text, _usage = SubAgentRunner()._call_llm_single_round(
@@ -1017,6 +1034,7 @@ def test_profile_simple_text_uses_chat_on_bedrock_gateway_route(monkeypatch) -> 
     from uagent.profile_manager import _llm_simple_text
 
     _clear_bedrock_env(monkeypatch)
+    monkeypatch.setenv("UAGENT_BEDROCK_API", "gateway")
     client = _chat_client("gateway-profile")
 
     out = _llm_simple_text(

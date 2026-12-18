@@ -198,6 +198,17 @@ def _messages_api_enabled(provider: str | None) -> bool:
         return False
 
 
+def _converse_api_enabled(provider: str | None) -> bool:
+    """Whether ``make_client`` returned a boto3 Converse client for
+    this provider (the default Bedrock route)."""
+    try:
+        from ..runtime.tool_discovery import provider_converse_api_enabled
+
+        return bool(provider_converse_api_enabled(provider))
+    except Exception:
+        return False
+
+
 def _record_sub_agent_span_response(span: Any, response: Any) -> None:
     """Attach a sub-agent round's response metadata to its chat span."""
     if span is None or response is None:
@@ -1591,6 +1602,20 @@ class SubAgentRunner:
                 }
             return (response.text or "", usage)
 
+        elif _converse_api_enabled(provider):
+            from ..providers.llm_bedrock_converse import (
+                bedrock_converse_simple_text,
+            )
+
+            return bedrock_converse_simple_text(
+                client,
+                model_name,
+                system_prompt=system_prompt,
+                user_prompt=user_prompt,
+                max_tokens=max_tokens,
+                temperature=0.2,
+            )
+
         elif provider == "claude" or _messages_api_enabled(provider):
             kwargs: Dict[str, Any] = dict(
                 model=model_name,
@@ -2417,7 +2442,7 @@ class SubAgentRunner:
         # opt-in) has no Chat Completions surface, so it follows the
         # compatibility path even though its provider name differs.
         compatibility_tools = provider in compatibility_tool_providers or (
-            _messages_api_enabled(provider)
+            _messages_api_enabled(provider) or _converse_api_enabled(provider)
         )
         native_tools = (
             permission_level != PermissionLevel.NONE.value and not compatibility_tools

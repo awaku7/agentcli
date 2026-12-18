@@ -64,9 +64,13 @@ def translate_and_append_legacy_assistant(
         use_responses_api=use_responses_api,
         stream_responses=stream_responses,
     )
-    if should_keep_assistant_message_fn(
-        translated, append_kwargs.get("tool_calls_list", ())
-    ) or bool(append_kwargs.get("anthropic_content_blocks")):
+    if (
+        should_keep_assistant_message_fn(
+            translated, append_kwargs.get("tool_calls_list", ())
+        )
+        or bool(append_kwargs.get("anthropic_content_blocks"))
+        or bool(append_kwargs.get("converse_content_blocks"))
+    ):
         messages = append_kwargs.get("messages")
         message_count_before = len(messages) if isinstance(messages, list) else 0
         append_assistant_message_fn(

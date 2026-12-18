@@ -305,6 +305,16 @@ def _messages_route(provider: str) -> bool:
         return False
 
 
+def _converse_route(provider: str) -> bool:
+    """Whether ``provider`` will run on the Bedrock Converse endpoint."""
+    try:
+        from .runtime.tool_discovery import provider_converse_api_enabled
+
+        return provider_converse_api_enabled(provider)
+    except Exception:
+        return False
+
+
 def provider_allows_chat_vision(
     provider: str,
     *,
@@ -335,11 +345,12 @@ def provider_allows_chat_vision(
         )
 
     provider_spec = DEFAULT_PROVIDER_REGISTRY.resolve(prov)
-    if _messages_route(prov):
+    if _messages_route(prov) or _converse_route(prov):
         # Anthropic Messages routes (Claude, and the opt-in Bedrock /
         # OpenRouter / DeepSeek Messages endpoints) carry images as
         # image_url parts the Messages adapter turns into image blocks,
-        # regardless of the global Responses flag.
+        # regardless of the global Responses flag. The Bedrock Converse
+        # route does the same through its own image blocks.
         provider_ok = True
     elif provider_spec.chat_vision_format is not None:
         provider_ok = True

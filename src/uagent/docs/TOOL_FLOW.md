@@ -177,7 +177,7 @@ the ordinary upfront schemas.
 
 Opt in with `UAGENT_BEDROCK_API=messages`. UAG then reaches Bedrock's Claude
 models through the AnthropicBedrock SDK client (InvokeModel) instead of the
-default OpenAI-compatible gateway route, reusing the Anthropic Messages
+default Converse route, reusing the Anthropic Messages
 request path. When llmcapa positively documents server-side `tool_search`
 on the Messages surface for the selected Bedrock Claude model (the Amazon
 profile records the InvokeModel surface only, never Converse), UAG sends
@@ -188,8 +188,10 @@ route. The region comes from `UAGENT_BEDROCK_REGION` (falling back to
 `AWS_REGION` / `AWS_DEFAULT_REGION`) and credentials from the standard AWS
 chain. Prompt-cache directives and server compaction stay off on this
 route; they are direct-Anthropic features. Without the opt-in, Bedrock
-keeps the gateway route, where the only native search is the
-client-executed Responses protocol in section J. The per-provider
+uses the Converse route, which has no server-side search: discovery fails
+closed to the selected-schemas behavior there. The gateway route, where
+the only native search is the client-executed Responses protocol in
+section J, is selected with `UAGENT_BEDROCK_API=gateway`. The per-provider
 switch `UAGENT_BEDROCK_TOOL_SEARCH` accepts `native` (default; prefers
 BM25), `bm25`, `regex`, or `off`; when it is unset, the shared
 `UAGENT_GPT54_TOOL_SEARCH` mode applies, as it always has for Bedrock.
@@ -204,7 +206,7 @@ yields no variant on this route.
 
 ### J. Responses API + Bedrock client-executed Tool Search
 
-On the default gateway route, client-executed tool search runs only when
+On the gateway route (`UAGENT_BEDROCK_API=gateway`), client-executed tool search runs only when
 two conditions hold. First, the configured `UAGENT_BEDROCK_BASE_URL` host
 must be Bedrock's official OpenAI-compatible Responses endpoint —
 `bedrock-runtime.<region>.amazonaws.com` (including the FIPS variant) or
@@ -266,6 +268,7 @@ selected-schemas path.
 | DeepSeek Responses (G) | `native` | `True` | Requires llmcapa client execution on Responses; `UAGENT_DEEPSEEK_TOOL_SEARCH` controls it |
 | DeepSeek Messages | `native` | `True` | Opt-in via `UAGENT_DEEPSEEK_API=messages`; local search emits `tool_reference` blocks |
 | Bedrock Messages | `native` | `True` | Opt-in via `UAGENT_BEDROCK_API=messages`; BM25/regex server search via InvokeModel |
+| Bedrock Converse | n/a | `False` | Default Bedrock route; no server-side tool search exists on Converse, so discovery fails closed to selected schemas |
 | Bedrock Responses (J) | `native` | `True` | Requires the official Bedrock endpoint and llmcapa client execution on Responses for a Responses-API model; `UAGENT_BEDROCK_TOOL_SEARCH` controls it |
 
 ## Auto-unload skip conditions
@@ -332,10 +335,10 @@ Automatically loaded tools are also eligible for auto-unload because they are re
 | `UAGENT_GPT54_TOOL_SEARCH` | unset (`native`) | `native`, `legacy`, or `off` |
 | `UAGENT_OPENROUTER_TOOL_SEARCH` | unset (`native` when llmcapa allows) | OpenRouter Responses: `native`, `legacy`, or `off` |
 | `UAGENT_DEEPSEEK_TOOL_SEARCH` | unset (`native` when llmcapa allows) | DeepSeek Responses: `native`, `legacy`, or `off` |
-| `UAGENT_BEDROCK_API` | unset (gateway route) | `messages` selects the Bedrock InvokeModel (Anthropic Messages) route |
+| `UAGENT_BEDROCK_API` | unset (Converse route) | `converse` (default), `messages` for the Bedrock InvokeModel (Anthropic Messages) route, `gateway` for the OpenAI-compatible gateway route |
 | `UAGENT_BEDROCK_TOOL_SEARCH` | unset (`native` when llmcapa allows) | Bedrock Messages: `native`, `bm25`, `regex`, or `off`; Bedrock Responses: `native`, `legacy`, or `off` (read before the shared switch) |
 | `UAGENT_BEDROCK_OFFICIAL_ENDPOINT` | unset | Set to `1` when a proxy hides that `UAGENT_BEDROCK_BASE_URL` fronts Bedrock's official Responses endpoint |
-| `UAGENT_BEDROCK_REGION` | unset | AWS region for the Bedrock Messages route (falls back to `AWS_REGION` / `AWS_DEFAULT_REGION`) |
+| `UAGENT_BEDROCK_REGION` | unset | AWS region for the Bedrock Converse and Messages routes (falls back to `AWS_REGION` / `AWS_DEFAULT_REGION`) |
 | `UAGENT_RESPONSES` | automatic | Set to `1` to force Responses API support |
 | `UAGENT_AUTO_UNLOAD_ROUNDS` | `10` | Number of unused rounds before unloading a tool |
 

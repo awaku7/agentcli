@@ -8,7 +8,10 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from ..providers.gemini_api_mode import gemini_api_mode
-from .tool_discovery import provider_messages_api_enabled
+from .tool_discovery import (
+    provider_converse_api_enabled,
+    provider_messages_api_enabled,
+)
 
 _INTERNAL_KEYS = {
     "result_record",
@@ -20,6 +23,7 @@ _INTERNAL_KEYS = {
     "_responses_output_items",
     "_gemini_content",
     "_anthropic_content_blocks",
+    "_converse_content_blocks",
     "actor_id",
 }
 
@@ -155,6 +159,11 @@ def project_messages_for_provider(
                     and provider_messages_api_enabled(provider_name)
                 )
             )
+            keep_converse_history = (
+                key == "_converse_content_blocks"
+                and provider_name == "bedrock"
+                and provider_converse_api_enabled(provider_name)
+            )
             keep_native_responses_output_items = (
                 key == "_responses_output_items"
                 and provider_name in {"openrouter", "deepseek"}
@@ -167,6 +176,7 @@ def project_messages_for_provider(
                 key in _INTERNAL_KEYS
                 and not keep_gemini_interaction_history
                 and not keep_anthropic_messages_history
+                and not keep_converse_history
                 and not keep_native_responses_output_items
                 and not (
                     provider_name == "sarashina"

@@ -39,7 +39,11 @@ from .runtime.legacy_gemini_adapter import (
 from .runtime.legacy_claude_adapter import (
     _call_claude_round as _legacy_call_claude_round,
 )
+from .runtime.legacy_converse_adapter import (
+    _call_converse_round as _legacy_call_converse_round,
+)
 from .providers.llm_claude import claude_chat_with_tools
+from .providers.llm_bedrock_converse import bedrock_converse_chat_with_tools
 from .providers.llm_openai_responses import build_responses_request
 from .providers.llm_vllm_responses import create_vllm_responses
 from .providers.responses_common import (
@@ -339,16 +343,23 @@ def _resolve_round_runtime_flags(
                 pass
 
     try:
-        from .runtime.tool_discovery import provider_messages_api_enabled
+        from .runtime.tool_discovery import (
+            provider_converse_api_enabled,
+            provider_messages_api_enabled,
+        )
 
         if provider.strip().lower() in {
             "openrouter",
             "deepseek",
             "bedrock",
-        } and provider_messages_api_enabled(provider):
+        } and (
+            provider_messages_api_enabled(provider)
+            or provider_converse_api_enabled(provider)
+        ):
             # The Anthropic SDK's Messages request path is not the OpenAI
             # Responses streaming contract. Explicit Messages selection takes
             # precedence over the global UAGENT_RESPONSES/UAGENT_STREAMING flags.
+            # The Bedrock Converse route is not a Responses surface either.
             use_responses_api = False
             stream_responses = False
     except Exception:
@@ -393,6 +404,12 @@ def _call_claude_round(**kwargs: Any) -> Any:
     """Compatibility wrapper preserving the historical helper import path."""
     kwargs.setdefault("claude_chat_fn", claude_chat_with_tools)
     return _legacy_call_claude_round(**kwargs)
+
+
+def _call_converse_round(**kwargs: Any) -> Any:
+    """Compatibility wrapper preserving the historical helper import path."""
+    kwargs.setdefault("converse_chat_fn", bedrock_converse_chat_with_tools)
+    return _legacy_call_converse_round(**kwargs)
 
 
 def _inception_registry_enabled() -> bool:

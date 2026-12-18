@@ -11,7 +11,7 @@ from uagent.providers.util_providers import get_model_name
     ("provider", "expected"),
     [
         ("azure", "gpt-6.2-sol"),
-        ("bedrock", "openai.gpt-oss-120b"),
+        ("bedrock", "global.openai.gpt-6-luna"),
         ("openai", "gpt-6-luna"),
         ("openrouter", "openai/gpt-6-luna"),
         ("claude", "claude-sonnet-5-5"),

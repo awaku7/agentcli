@@ -238,6 +238,7 @@ def _append_assistant_message(
     gemini_content_dump: Any = None,
     responses_output_items: list[dict[str, Any]] | None = None,
     anthropic_content_blocks: list[dict[str, Any]] | None = None,
+    converse_content_blocks: list[dict[str, Any]] | None = None,
     skip_log_when_web: bool = False,
 ) -> None:
     assistant_msg: dict[str, Any] = {
@@ -264,6 +265,8 @@ def _append_assistant_message(
         assistant_msg["_gemini_content"] = gemini_content_dump
     if isinstance(anthropic_content_blocks, list) and anthropic_content_blocks:
         assistant_msg["_anthropic_content_blocks"] = anthropic_content_blocks
+    if isinstance(converse_content_blocks, list) and converse_content_blocks:
+        assistant_msg["_converse_content_blocks"] = converse_content_blocks
 
     messages.append(assistant_msg)
 

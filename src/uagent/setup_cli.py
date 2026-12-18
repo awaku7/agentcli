@@ -1863,6 +1863,15 @@ def _env_lines_from_state(st: _WizardState) -> list[str]:
                 out.append(f"{k}={v}")
             else:
                 out.append(f"# {k}=")
+        if prov == "bedrock":
+            # The wizard collects the OpenAI-compatible gateway settings
+            # above, so pin the gateway route explicitly: with the
+            # Converse route as the default, an unset UAGENT_BEDROCK_API
+            # would route this gateway configuration to Converse instead.
+            if prov == st.provider:
+                out.append("UAGENT_BEDROCK_API=gateway")
+            else:
+                out.append("# UAGENT_BEDROCK_API=")
         out.append("")
 
     section(_("Optional: Responses API (Azure/OpenAI/Bedrock)"))

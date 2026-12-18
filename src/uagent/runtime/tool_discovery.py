@@ -45,7 +45,7 @@ def provider_messages_api_enabled(provider: str | None) -> bool:
     """Return whether an explicitly selected Anthropic Messages route is active.
 
     OpenRouter and DeepSeek use OpenAI-compatible clients by default, and
-    Bedrock uses an OpenAI-compatible gateway by default. Their Messages
+    Bedrock uses the Converse API by default. Their Messages
     endpoints are opt-in so merely adding a Messages capability to
     llmcapa cannot silently change the API used by an existing installation.
     """
@@ -65,6 +65,25 @@ def provider_messages_api_enabled(provider: str | None) -> bool:
     except Exception:
         return False
     return value in {"messages", "anthropic", "anthropic_messages"}
+
+
+def provider_converse_api_enabled(provider: str | None) -> bool:
+    """Return whether the Bedrock Converse route is the active route.
+
+    Converse is Bedrock's default route (see
+    ``providers.bedrock_api_mode.bedrock_api_mode``); it is active
+    unless the Messages or gateway route was explicitly selected. The
+    Converse API has no server-side tool search, so discovery on this
+    route fails closed to selected schemas.
+    """
+    if (provider or "").strip().lower() != "bedrock":
+        return False
+    try:
+        from ..providers.bedrock_api_mode import bedrock_api_mode
+
+        return bedrock_api_mode() == "converse"
+    except Exception:
+        return False
 
 
 @dataclass(frozen=True)
@@ -534,7 +553,7 @@ def bedrock_responses_tool_search_enabled(
     Bedrock's official OpenAI-compatible Responses endpoints
     (bedrock-runtime / bedrock-mantle) serve OpenAI models with
     client-executed tool search only; hosted search is unavailable there.
-    The default Bedrock route accepts any gateway base URL, so besides
+    The gateway route accepts any base URL, so besides
     positive llmcapa evidence for the Responses surface with client
     execution, the configured endpoint must be identified as the official
     one (see bedrock_official_responses_endpoint). The model's record
@@ -543,7 +562,10 @@ def bedrock_responses_tool_search_enabled(
     would open for Claude models too, which these endpoints do not
     serve. Claude models, unknown endpoints, and missing records fail
     closed. The opt-in Messages route is untouched: it resolves its
-    search through anthropic_messages_tool_search_variant instead.
+    search through anthropic_messages_tool_search_variant instead. The
+    default Converse route also fails closed here: this gate describes
+    the gateway route's Responses surface only, and Converse has no
+    tool search at all.
     """
     if (provider or "").strip().lower() != "bedrock":
         return False
@@ -551,6 +573,8 @@ def bedrock_responses_tool_search_enabled(
     if not model_name:
         return False
     if provider_messages_api_enabled("bedrock"):
+        return False
+    if provider_converse_api_enabled("bedrock"):
         return False
     try:
         from ..env_utils import env_get

@@ -155,6 +155,26 @@ def test_setup_preserves_explicit_none_for_openai_llm(monkeypatch):
     assert state.decision_provider == "none"
 
 
+def test_setup_env_pins_bedrock_gateway_route():
+    state = _state("none")
+    state.provider = "bedrock"
+    state.values = {
+        "UAGENT_BEDROCK_BASE_URL": "https://gateway.example/v1",
+        "UAGENT_BEDROCK_API_KEY": "bedrock-secret",
+        "UAGENT_BEDROCK_DEPNAME": "openai.gpt-oss-120b",
+    }
+    lines = setup_cli._env_lines_from_state(state)
+
+    assert "UAGENT_BEDROCK_API=gateway" in lines
+
+
+def test_setup_env_comments_bedrock_api_for_other_providers():
+    lines = setup_cli._env_lines_from_state(_state("none"))
+
+    assert "UAGENT_BEDROCK_API=gateway" not in lines
+    assert "# UAGENT_BEDROCK_API=" in lines
+
+
 def test_setup_env_emits_decision_provider_none():
     lines = setup_cli._env_lines_from_state(_state("none"))
     text = "\n".join(lines)

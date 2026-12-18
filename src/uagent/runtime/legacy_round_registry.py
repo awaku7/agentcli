@@ -39,17 +39,38 @@ class LegacyRoundOutcome:
 
 
 from .legacy_claude_round import run_legacy_claude_round
+from .legacy_converse_round import run_legacy_converse_round
 from .legacy_deepseek_round import run_legacy_deepseek_round
 from .legacy_gateway_round import run_legacy_gateway_round
 from .legacy_gemini_round import run_legacy_gemini_round
 from .legacy_zai_round import run_legacy_zai_round
+
+
+def run_legacy_bedrock_round(
+    *, provider: str = "bedrock", **kwargs: Any
+) -> LegacyRoundResult | None:
+    """Dispatch a Bedrock round to the Converse or Messages handler.
+
+    Converse is the default Bedrock route; the InvokeModel (Messages)
+    handler keeps serving the opt-in route and returns ``None`` for the
+    gateway route, preserving the historical fall-through.
+    """
+    try:
+        from .tool_discovery import provider_converse_api_enabled
+
+        if provider_converse_api_enabled(provider):
+            return run_legacy_converse_round(provider=provider, **kwargs)
+    except Exception:
+        pass
+    return run_legacy_claude_round(provider=provider, **kwargs)
+
 
 _LEGACY_ROUND_HANDLERS = {
     "gemini": run_legacy_gemini_round,
     "vertexai": run_legacy_gemini_round,
     "claude": run_legacy_claude_round,
     "openrouter": run_legacy_claude_round,
-    "bedrock": run_legacy_claude_round,
+    "bedrock": run_legacy_bedrock_round,
     "deepseek": run_legacy_deepseek_round,
     "mimo": run_legacy_deepseek_round,
     "zai": run_legacy_zai_round,

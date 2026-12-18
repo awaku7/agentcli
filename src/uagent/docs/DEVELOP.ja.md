@@ -207,7 +207,9 @@ PDF・スクリーンショット・MCP バイナリのインラインデータ�
 
 **DeepSeek Messages の Tool Search**: `UAGENT_DEEPSEEK_API=messages` で Anthropic互換 Messages API を選択します。base URL は `https://api.deepseek.com/anthropic`（`UAGENT_DEEPSEEK_MESSAGES_BASE_URL` で上書き可能）です。llmcapa が対応を肯定する `deepseek-flash` では、`tool_catalog` によるローカル検索結果を `tool_reference` ブロックへ変換し、定義済みの遅延ツールを会話中に追加します。発見後の関数実行も UAG が通常の権限チェックを行います。`UAGENT_DEEPSEEK_TOOL_SEARCH=legacy` / `off` で遅延読み込みを無効にできます。`deepseek-v4-pro` は llmcapa が非対応とするため有効になりません。Chat Completions経路は変更しません。
 
-**その他のプロバイダ (Bedrock 等)**: 通常の Chat Completions / Responses API パスを使用します。ツールは `tool_catalog` → `tool_load` で個別に発見・動的ロードできます。`UAGENT_GPT54_TOOL_SEARCH` の影響は受けません。
+**Bedrock の経路**: 既定は Converse API 経路です（`providers/llm_bedrock_converse.py`、boto3 の `bedrock-runtime` クライアント）。boto3 は base 依存ではなく、Bedrock を使うときに遅延インストールされます。リージョンは `UAGENT_BEDROCK_REGION`（なければ `AWS_REGION` / `AWS_DEFAULT_REGION` / 有効な AWS プロファイル）から解決し、資格情報は標準の AWS チェーンを使います。起動時チェックで必須なのはリージョンだけです。`UAGENT_BEDROCK_BASE_URL` を設定するとクライアントの `endpoint_url` として使い（VPC エンドポイントやプロキシ向け。ゲートウェイ形式の `/openai/v1` は取り除きます）、`UAGENT_BEDROCK_API_KEY` を設定すると Bedrock API キーとして、boto3 セッションのトークンプロバイダに `AWS_BEARER_TOKEN_BEDROCK` の Bearer トークンとして登録します（AWS のアクセスキーがなくても認証でき、プロセス環境は変えません）。既定のモデル ID は `global.openai.gpt-6-luna`（`UAGENT_BEDROCK_DEPNAME`）です。Converse にはサーバー側ツール検索がないため、ツール発見は selected-schemas に fail-closed します。`UAGENT_BEDROCK_API=messages` で InvokeModel（Messages）経路、`gateway` で OpenAI 互換ゲートウェイ経路を選べます。プロンプトキャッシュ（cachePoint）は未対応です。
+
+**その他のプロバイダ**: 通常の Chat Completions / Responses API パスを使用します。ツールは `tool_catalog` → `tool_load` で個別に発見・動的ロードできます。`UAGENT_GPT54_TOOL_SEARCH` の影響は受けません。
 
 **発見の診断（オプトイン）**: `UAGENT_DEBUG_TOOL_DISCOVERY=1` を設定すると、ツールを送信するラウンドごとに JSON 1 行がログディレクトリの `tool_discovery.jsonl` に追記されます。各行には発見の判定（`mode`、`reason`）、プロバイダ/モデル、`tool_catalog` が送信ツールに含まれていたか（`catalog_sent`）が入るので、想定外に `tool_catalog` が呼ばれたラウンドを後から確認できます。デフォルトはオフで、オフ時は環境変数の確認だけです。
 
