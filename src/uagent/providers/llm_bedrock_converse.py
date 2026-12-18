@@ -1285,6 +1285,15 @@ def _assemble_converse_response(
 # ---------------------------------------------------------------------------
 
 
+# Cache-point support learned from rejections, per process and model:
+# a model that rejected the one-hour TTL is built at the default TTL
+# from the next round on, and a model that rejected cache points
+# entirely is built without them, so later rounds do not pay a
+# rejected request before the fallback. A restart relearns.
+_MODELS_WITHOUT_LONG_CACHE_TTL: set[str] = set()
+_MODELS_WITHOUT_CACHE_POINTS: set[str] = set()
+
+
 def bedrock_converse_chat_with_tools(
     client: Any,
     model_name: str,
@@ -1320,6 +1329,10 @@ def bedrock_converse_chat_with_tools(
         provider=provider,
         send_tools=send_tools,
         core=core,
+        prompt_cache=model_name not in _MODELS_WITHOUT_CACHE_POINTS,
+        prompt_cache_ttl=(
+            "5m" if model_name in _MODELS_WITHOUT_LONG_CACHE_TTL else None
+        ),
     )
     try:
         return _run_converse_round(
@@ -1334,7 +1347,9 @@ def bedrock_converse_chat_with_tools(
         if _request_has_long_ttl(request):
             # The one-hour TTL is supported by only some models. Retry
             # at the default (five-minute) TTL before giving up on
-            # prompt caching entirely.
+            # prompt caching entirely, and remember the rejection so
+            # later rounds start at the default TTL.
+            _MODELS_WITHOUT_LONG_CACHE_TTL.add(model_name)
             request = build_converse_request(
                 model_name,
                 messages,
@@ -1356,7 +1371,9 @@ def bedrock_converse_chat_with_tools(
         # The model does not accept cachePoint blocks (prompt caching
         # support varies by model). Drop them and retry once, the same
         # fallback the Messages route applies to a rejected
-        # cache_control.
+        # cache_control, and remember the rejection so later rounds
+        # skip cache points from the start.
+        _MODELS_WITHOUT_CACHE_POINTS.add(model_name)
         try:
             notice = "[Bedrock Converse] " + _(
                 "cachePoint rejected; retrying without prompt caching"
