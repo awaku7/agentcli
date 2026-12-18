@@ -27,8 +27,13 @@ def provider_sdk_module(provider: str) -> str | None:
 
     if provider in {"openrouter", "deepseek", "bedrock"}:
         try:
-            from ..runtime.tool_discovery import provider_messages_api_enabled
+            from ..runtime.tool_discovery import (
+                provider_converse_api_enabled,
+                provider_messages_api_enabled,
+            )
 
+            if provider_converse_api_enabled(provider):
+                return "boto3"
             if provider_messages_api_enabled(provider):
                 return "anthropic"
         except Exception:
@@ -54,6 +59,11 @@ def provider_sdk_package(provider: str, module_name: str | None = None) -> str:
     """The pip package that provides ``provider``'s SDK module."""
     if module_name is None:
         module_name = provider_sdk_module(provider)
+    if provider == "bedrock" and module_name == "boto3":
+        # The Converse route talks to bedrock-runtime through boto3
+        # alone; boto3 must be ensured on its own, even for users who
+        # never take the anthropic-based Messages route.
+        return "boto3"
     if provider == "bedrock" and module_name == "anthropic":
         # AnthropicBedrock signs requests and decodes the event stream
         # through boto3/botocore, which only the bedrock extra installs.
@@ -445,8 +455,8 @@ def get_model_name() -> str:
         return env_get("UAGENT_PFN_DEPNAME", "plamo-3.0-prime") or "plamo-3.0-prime"
     if provider == "bedrock":
         return (
-            env_get("UAGENT_BEDROCK_DEPNAME", "openai.gpt-oss-120b")
-            or "openai.gpt-oss-120b"
+            env_get("UAGENT_BEDROCK_DEPNAME", "openai.gpt-oss-120b-1:0")
+            or "openai.gpt-oss-120b-1:0"
         )
     if provider == "openrouter":
         return (
@@ -1116,7 +1126,25 @@ def make_client(core: Any, model_override: str | None = None) -> tuple[str, Any,
         return provider, client, model_name
 
     if provider == "bedrock":
-        from ..runtime.tool_discovery import provider_messages_api_enabled
+        from ..runtime.tool_discovery import (
+            provider_converse_api_enabled,
+            provider_messages_api_enabled,
+        )
+
+        if provider_converse_api_enabled(provider):
+            # Default route: the Bedrock Converse API through boto3.
+            # Credentials come from the standard AWS chain unless a
+            # Bedrock API key is configured; the gateway base URL, when
+            # set, becomes the bedrock-runtime endpoint override.
+            from .bedrock_api_mode import bedrock_region
+            from .llm_bedrock_converse import make_bedrock_converse_client
+
+            client = make_bedrock_converse_client(
+                region=bedrock_region(),
+                endpoint_url=core.get_env_url("UAGENT_BEDROCK_BASE_URL"),
+                api_key=_provider_api_key(core, "BEDROCK") or None,
+            )
+            return provider, client, model_name
 
         if provider_messages_api_enabled(provider):
             # Opt-in InvokeModel route (UAGENT_BEDROCK_API=messages): the

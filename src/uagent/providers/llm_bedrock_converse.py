@@ -1,0 +1,871 @@
+"""AWS Bedrock Converse API route for the bedrock provider.
+
+This is UAG's default Bedrock route. Requests go through the boto3
+``bedrock-runtime`` client's Converse API (``converse_stream`` for the
+round path, ``converse`` for simple one-shot calls), so credentials and
+region resolution follow the standard AWS chain. boto3 is imported
+lazily inside the client factory: module import and UAG startup never
+require it, and the provider dependency installer prepares it on first
+use of this route (see ``util_providers.provider_sdk_module``).
+
+The round function mirrors ``llm_claude.claude_chat_with_tools``: it
+takes OpenAI-shaped messages and returns ``(assistant_text,
+tool_calls_list)`` in the OpenAI shape the LLM loop consumes. The
+Converse API has no server-side tool search, so callers resolve tool
+discovery fail-closed to selected schemas on this route and no
+tool_search constructs are ever sent here.
+"""
+
+from __future__ import annotations
+
+import base64
+import json
+import os
+import re
+from typing import Any, Optional
+
+from .. import tools
+from ..env_utils import env_get
+from ..i18n import _
+from ..reasoning_display import show_reasoning
+
+
+def _normalize_converse_endpoint(base_url: Any) -> str | None:
+    """Normalize UAGENT_BEDROCK_BASE_URL into a bedrock-runtime endpoint.
+
+    botocore appends the Converse paths (``/model/<id>/converse``) to
+    the endpoint URL, so a gateway-style OpenAI path suffix is not part
+    of the Converse endpoint and is stripped when present.
+    """
+    url = str(base_url or "").strip().rstrip("/")
+    if url.endswith("/openai/v1"):
+        url = url[: -len("/openai/v1")].rstrip("/")
+    return url or None
+
+
+def _install_bedrock_api_key(session: Any, api_key: str) -> None:
+    """Register a Bedrock API key as a bearer token on one boto3 session.
+
+    botocore resolves bearer tokens for bedrock-runtime through the
+    session token provider chain: ``ScopedEnvTokenProvider`` reads the
+    ``AWS_BEARER_TOKEN_BEDROCK`` variable (the service signing name is
+    "bedrock") and the BearerAuth signer turns it into an
+    ``Authorization: Bearer <key>`` header, so no AWS access keys are
+    needed. The provider inserted here is backed by a private environ
+    mapping, which scopes the key to this session instead of mutating
+    the process environment. Should the botocore wiring ever change,
+    fall back to the documented environment variable (only when unset).
+    """
+    try:
+        from botocore.tokens import ScopedEnvTokenProvider
+
+        botocore_session = getattr(session, "_session", session)
+        chain = botocore_session._components.get_component("token_provider")
+        provider = ScopedEnvTokenProvider(
+            botocore_session, environ={"AWS_BEARER_TOKEN_BEDROCK": api_key}
+        )
+        chain.insert_before("env", provider)
+    except Exception:
+        os.environ.setdefault("AWS_BEARER_TOKEN_BEDROCK", api_key)
+
+
+def make_bedrock_converse_client(
+    *,
+    region: str | None = None,
+    endpoint_url: str | None = None,
+    api_key: str | None = None,
+) -> Any:
+    """Create the boto3 bedrock-runtime client used by the Converse route.
+
+    boto3 is imported here, at client construction time, never at
+    module import. Credentials are left to the standard AWS chain
+    (environment, shared config/credentials files, instance or task
+    role) unless ``api_key`` carries a Bedrock API key, which is wired
+    as bearer-token authentication on the session. ``endpoint_url``
+    (from UAGENT_BEDROCK_BASE_URL) targets VPC endpoints or proxies.
+    Only the region is passed explicitly, and only when one was
+    resolved.
+    """
+    try:
+        import boto3
+    except ImportError as exc:
+        raise RuntimeError(_("boto3 package is not installed.")) from exc
+    session = boto3.session.Session()
+    if api_key:
+        _install_bedrock_api_key(session, api_key)
+    kwargs: dict[str, Any] = {}
+    if region:
+        kwargs["region_name"] = region
+    normalized_endpoint = _normalize_converse_endpoint(endpoint_url)
+    if normalized_endpoint:
+        kwargs["endpoint_url"] = normalized_endpoint
+    return session.client("bedrock-runtime", **kwargs)
+
+
+# ---------------------------------------------------------------------------
+# Message conversion (OpenAI shape -> Converse shape)
+# ---------------------------------------------------------------------------
+
+_IMAGE_FORMAT_BY_MIME = {
+    "image/png": "png",
+    "image/jpeg": "jpeg",
+    "image/gif": "gif",
+    "image/webp": "webp",
+}
+
+_DOCUMENT_NAME_SANITIZE_RE = re.compile(r"[^A-Za-z0-9 \-\(\)\[\]]+")
+
+
+def _decode_data_url(url: str) -> tuple[str, bytes] | None:
+    """Decode a base64 data URL into (mime type, raw bytes)."""
+    if not url.startswith("data:"):
+        return None
+    try:
+        header, data = url.split(",", 1)
+        mime_type = header.split(";")[0].split(":", 1)[1].strip().lower()
+        return mime_type, base64.b64decode(data)
+    except Exception:
+        return None
+
+
+def _image_block_from_url(url: str) -> dict[str, Any] | None:
+    """Build a Converse image block from a data URL, or None.
+
+    Remote (non-data) URLs cannot be fetched by the Converse API, so
+    they return None and the caller substitutes a text note, mirroring
+    the Messages adapter.
+    """
+    decoded = _decode_data_url(url)
+    if decoded is None:
+        return None
+    mime_type, raw = decoded
+    image_format = _IMAGE_FORMAT_BY_MIME.get(mime_type)
+    if image_format is None:
+        return None
+    return {"image": {"format": image_format, "source": {"bytes": raw}}}
+
+
+def _image_block_from_part(item: dict[str, Any]) -> dict[str, Any] | None:
+    """Build a Converse image block from an OpenAI/Responses image part."""
+    item_type = item.get("type")
+    url: Any = ""
+    if item_type == "image_url":
+        image_url = item.get("image_url")
+        if isinstance(image_url, dict):
+            url = image_url.get("url") or ""
+        else:
+            url = image_url or ""
+    elif item_type in ("input_image", "image"):
+        url = item.get("image_url") or item.get("url") or ""
+        if isinstance(url, dict):
+            url = url.get("url") or ""
+    if isinstance(url, str) and url:
+        return _image_block_from_url(url)
+    return None
+
+
+def _document_blocks(message: dict[str, Any]) -> list[dict[str, Any]]:
+    """Converse document blocks for the message's PDF attachments.
+
+    Mirrors the Messages route: only PDFs the shared attachment
+    routing sends natively (``attachments`` entries carrying data
+    URLs) become document blocks.
+    """
+    blocks: list[dict[str, Any]] = []
+    attachments = message.get("attachments") or []
+    if not attachments:
+        return blocks
+    try:
+        from ..attachment_routing import pdf_attachment_data
+    except Exception:
+        return blocks
+    for att in attachments:
+        try:
+            found = pdf_attachment_data(att)
+        except Exception:
+            found = None
+        if found is None:
+            continue
+        data_b64, _pages = found
+        try:
+            raw = base64.b64decode(data_b64)
+        except Exception:
+            continue
+        name = ""
+        if isinstance(att, dict):
+            name = str(att.get("name") or att.get("filename") or "")
+        name = _DOCUMENT_NAME_SANITIZE_RE.sub("_", name).strip()
+        if name.lower().endswith(".pdf"):
+            name = name[:-4].strip()
+        if not name:
+            name = "document"
+        blocks.append(
+            {
+                "document": {
+                    "format": "pdf",
+                    "name": name[:200],
+                    "source": {"bytes": raw},
+                }
+            }
+        )
+    return blocks
+
+
+def _content_blocks_for_user_content(content: Any) -> list[dict[str, Any]]:
+    """Convert a user message's content into Converse content blocks."""
+    blocks: list[dict[str, Any]] = []
+    if isinstance(content, str):
+        if content:
+            blocks.append({"text": content})
+        return blocks
+    if isinstance(content, list):
+        for item in content:
+            if isinstance(item, str):
+                if item:
+                    blocks.append({"text": item})
+                continue
+            if not isinstance(item, dict):
+                continue
+            item_type = item.get("type")
+            if item_type in ("text", "input_text", "output_text"):
+                text = item.get("text") or ""
+                if text:
+                    blocks.append({"text": str(text)})
+            elif item_type in ("image_url", "input_image", "image"):
+                block = _image_block_from_part(item)
+                if block is not None:
+                    blocks.append(block)
+                else:
+                    image_url = item.get("image_url")
+                    url = (
+                        image_url.get("url")
+                        if isinstance(image_url, dict)
+                        else image_url
+                    )
+                    if url:
+                        blocks.append({"text": f"[Image URL: {url}]"})
+            elif item_type == "file":
+                # Responses-style file parts carry no inline bytes the
+                # Converse API could consume; note the omission.
+                blocks.append({"text": "[file attachment omitted]"})
+    return blocks
+
+
+def _tool_result_blocks(message: dict[str, Any]) -> list[dict[str, Any]]:
+    """Build the toolResult block for an OpenAI-shaped tool message."""
+    content = message.get("content")
+    result_content: list[dict[str, Any]] = []
+    text = content if isinstance(content, str) else ""
+    if not isinstance(content, str) and content is not None:
+        try:
+            text = json.dumps(content, ensure_ascii=False)
+        except Exception:
+            text = str(content)
+    # Computer-use tool results carry a screenshot payload in their
+    # JSON envelope; surface it as an image block like the Messages
+    # adapter does.
+    if text:
+        try:
+            parsed = json.loads(text)
+        except Exception:
+            parsed = None
+        if isinstance(parsed, dict) and parsed.get("screenshot_data"):
+            try:
+                raw = base64.b64decode(str(parsed["screenshot_data"]))
+            except Exception:
+                raw = b""
+            media_type = str(parsed.get("screenshot_media_type") or "image/png")
+            image_format = _IMAGE_FORMAT_BY_MIME.get(media_type)
+            if raw and image_format is not None:
+                result_content.append(
+                    {
+                        "image": {
+                            "format": image_format,
+                            "source": {"bytes": raw},
+                        }
+                    }
+                )
+            if parsed.get("error"):
+                result_content.append({"text": str(parsed["error"])})
+    if not result_content:
+        result_content.append({"text": text})
+    block: dict[str, Any] = {
+        "toolResult": {
+            "toolUseId": str(message.get("tool_call_id") or ""),
+            "content": result_content,
+        }
+    }
+    if message.get("is_error"):
+        block["toolResult"]["status"] = "error"
+    return [block]
+
+
+def _assistant_blocks(message: dict[str, Any]) -> list[dict[str, Any]]:
+    """Convert an assistant message into Converse content blocks."""
+    blocks: list[dict[str, Any]] = []
+    content = message.get("content")
+    if isinstance(content, str):
+        if content:
+            blocks.append({"text": content})
+    elif isinstance(content, list):
+        for item in content:
+            if isinstance(item, dict) and item.get("type") in (
+                "text",
+                "output_text",
+            ):
+                text = item.get("text") or ""
+                if text:
+                    blocks.append({"text": str(text)})
+    for tool_call in message.get("tool_calls") or []:
+        if not isinstance(tool_call, dict):
+            continue
+        function = tool_call.get("function") or {}
+        if not isinstance(function, dict):
+            function = {}
+        raw_arguments = function.get("arguments") or "{}"
+        try:
+            parsed = (
+                json.loads(raw_arguments)
+                if isinstance(raw_arguments, str)
+                else raw_arguments
+            )
+        except Exception:
+            parsed = {}
+        if not isinstance(parsed, dict):
+            parsed = {}
+        blocks.append(
+            {
+                "toolUse": {
+                    "toolUseId": str(tool_call.get("id") or ""),
+                    "name": str(function.get("name") or ""),
+                    "input": parsed,
+                }
+            }
+        )
+    return blocks
+
+
+def messages_to_converse(
+    messages: list[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Convert OpenAI-shaped messages to (system blocks, Converse messages).
+
+    System messages move to the Converse ``system`` parameter. Tool
+    results become toolResult blocks inside user messages. Consecutive
+    same-role messages are merged, as the Converse API requires
+    alternating roles.
+    """
+    system_blocks: list[dict[str, Any]] = []
+    converse_messages: list[dict[str, Any]] = []
+
+    def _append(role: str, blocks: list[dict[str, Any]]) -> None:
+        if not blocks:
+            blocks = [{"text": " "}]
+        if converse_messages and converse_messages[-1]["role"] == role:
+            converse_messages[-1]["content"].extend(blocks)
+        else:
+            converse_messages.append({"role": role, "content": list(blocks)})
+
+    for message in messages:
+        if not isinstance(message, dict):
+            continue
+        role = str(message.get("role") or "").lower()
+        if role == "system":
+            content = message.get("content")
+            text = ""
+            if isinstance(content, str):
+                text = content
+            elif isinstance(content, list):
+                parts = [
+                    str(item.get("text") or "")
+                    for item in content
+                    if isinstance(item, dict)
+                    and item.get("type") in ("text", "input_text")
+                ]
+                text = "\n".join(part for part in parts if part)
+            if text.strip():
+                system_blocks.append({"text": text.strip()})
+            continue
+        if role == "tool":
+            _append("user", _tool_result_blocks(message))
+            continue
+        if role == "assistant":
+            _append("assistant", _assistant_blocks(message))
+            continue
+        # user (and any other conversational role)
+        blocks = _document_blocks(message)
+        blocks.extend(_content_blocks_for_user_content(message.get("content")))
+        _append("user", blocks)
+
+    return system_blocks, converse_messages
+
+
+# ---------------------------------------------------------------------------
+# Tool configuration
+# ---------------------------------------------------------------------------
+
+
+def build_converse_tool_config(
+    *,
+    send_tools: bool,
+    core: Any = None,
+    tool_specs: Optional[list[dict[str, Any]]] = None,
+) -> dict[str, Any] | None:
+    """Build the Converse ``toolConfig`` from OpenAI-shaped tool specs.
+
+    The spec selection mirrors the Messages route: the round's
+    context-selected specs when present, otherwise the full catalog,
+    with computer-use specs filtered by the execution policy. No
+    tool_search constructs exist on Converse, so every selected tool
+    is sent as a plain toolSpec.
+    """
+    if not send_tools:
+        return None
+    if tool_specs is not None:
+        specs_iter = list(tool_specs)
+    else:
+        context_tool_specs = getattr(core, "context_tool_specs", None)
+        specs_iter = list(
+            context_tool_specs
+            if context_tool_specs is not None
+            else (tools.get_tool_specs() or [])
+        )
+    try:
+        from ..runtime.execution_broker import (
+            computer_use_allowed,
+            is_computer_use_tool_spec,
+        )
+
+        if not computer_use_allowed():
+            specs_iter = [
+                spec for spec in specs_iter if not is_computer_use_tool_spec(spec)
+            ]
+        elif (
+            core is not None
+            and getattr(core, "computer_use_runtime", None) is not None
+            and not any(
+                (spec.get("function", {}).get("name") == "computer")
+                for spec in specs_iter
+                if isinstance(spec, dict)
+            )
+        ):
+            from ..computer_use.native import local_computer_tool_spec
+
+            specs_iter.append(local_computer_tool_spec())
+    except Exception:
+        pass
+
+    converse_tools: list[dict[str, Any]] = []
+    for spec in specs_iter:
+        if not isinstance(spec, dict):
+            continue
+        function = spec.get("function") or {}
+        if not isinstance(function, dict):
+            continue
+        name = function.get("name")
+        if not name:
+            continue
+        converse_tools.append(
+            {
+                "toolSpec": {
+                    "name": str(name),
+                    "description": str(function.get("description") or ""),
+                    "inputSchema": {
+                        "json": function.get("parameters")
+                        or {"type": "object", "properties": {}}
+                    },
+                }
+            }
+        )
+    if not converse_tools:
+        return None
+    return {"tools": converse_tools, "toolChoice": {"auto": {}}}
+
+
+# ---------------------------------------------------------------------------
+# Request assembly
+# ---------------------------------------------------------------------------
+
+
+def _resolve_temperature() -> float | None:
+    """Temperature only when explicitly configured (Messages-route style)."""
+    temp_env = (
+        env_get("UAGENT_BEDROCK_TEMPERATURE") or env_get("UAGENT_TEMPERATURE") or ""
+    ).strip()
+    if not temp_env:
+        return None
+    try:
+        return float(temp_env)
+    except ValueError:
+        return None
+
+
+def _resolve_max_tokens(model_name: str, provider: str) -> int:
+    try:
+        from ..llmcapa_util import resolve_max_output_tokens
+
+        resolved = resolve_max_output_tokens(
+            model_name, provider or "bedrock", default=4096
+        )
+    except Exception:
+        resolved = None
+    return int(resolved) if resolved else 4096
+
+
+def build_converse_request(
+    model_name: str,
+    messages: list[dict[str, Any]],
+    *,
+    provider: str = "bedrock",
+    send_tools: bool = True,
+    core: Any = None,
+    tool_specs: Optional[list[dict[str, Any]]] = None,
+    max_tokens: int | None = None,
+    temperature: float | None = None,
+) -> dict[str, Any]:
+    """Assemble a Converse API request from OpenAI-shaped messages."""
+    system_blocks, converse_messages = messages_to_converse(messages)
+    inference_config: dict[str, Any] = {
+        "maxTokens": (
+            int(max_tokens) if max_tokens else _resolve_max_tokens(model_name, provider)
+        )
+    }
+    resolved_temperature = (
+        temperature if temperature is not None else _resolve_temperature()
+    )
+    if resolved_temperature is not None:
+        inference_config["temperature"] = resolved_temperature
+
+    request: dict[str, Any] = {
+        "modelId": model_name,
+        "messages": converse_messages,
+        "inferenceConfig": inference_config,
+    }
+    if system_blocks:
+        request["system"] = system_blocks
+    tool_config = build_converse_tool_config(
+        send_tools=send_tools, core=core, tool_specs=tool_specs
+    )
+    if tool_config is not None:
+        request["toolConfig"] = tool_config
+    return request
+
+
+# ---------------------------------------------------------------------------
+# Response assembly
+# ---------------------------------------------------------------------------
+
+
+def _usage_from_converse(usage: Any) -> dict[str, int]:
+    """Normalize Converse usage to the loop's per-request snapshot keys."""
+    if not isinstance(usage, dict):
+        return {}
+    result: dict[str, int] = {}
+    input_tokens = usage.get("inputTokens")
+    output_tokens = usage.get("outputTokens")
+    total_tokens = usage.get("totalTokens")
+    if isinstance(input_tokens, int):
+        result["input_tokens"] = input_tokens
+    if isinstance(output_tokens, int):
+        result["output_tokens"] = output_tokens
+    if isinstance(total_tokens, int):
+        result["total_tokens"] = total_tokens
+    elif "input_tokens" in result and "output_tokens" in result:
+        result["total_tokens"] = result["input_tokens"] + result["output_tokens"]
+    return result
+
+
+def _record_usage(core: Any, usage: dict[str, int]) -> None:
+    if core is None or not usage:
+        return
+    try:
+        core._last_responses_usage = dict(usage)
+    except (AttributeError, TypeError):
+        pass
+
+
+def _notify_stop_reason(
+    stop_reason: str,
+    on_output_config_fallback: Optional[Any],
+) -> None:
+    notice = ""
+    if stop_reason == "max_tokens":
+        notice = _("output truncated (stop_reason=max_tokens); raise UAGENT_MAX_TOKENS")
+    elif stop_reason == "content_filtered":
+        notice = _("model response was filtered (stopReason=content_filtered)")
+    if not notice:
+        return
+    try:
+        if callable(on_output_config_fallback):
+            on_output_config_fallback("[Bedrock Converse] " + notice)
+        else:
+            print("[Bedrock Converse] " + notice)
+    except Exception:
+        pass
+
+
+class _StreamAssembler:
+    """Assemble Converse stream events into the loop's round result."""
+
+    def __init__(self, *, core: Any = None) -> None:
+        self._core = core
+        self._text_parts: list[str] = []
+        self._tool_calls: list[dict[str, Any]] = []
+        self._blocks: dict[int, dict[str, Any]] = {}
+        self._reasoning_text = ""
+        self._reasoning_shown = 0
+        self.stop_reason = ""
+        self.usage: dict[str, int] = {}
+
+    def feed(self, event: Any) -> None:
+        if not isinstance(event, dict):
+            return
+        for key in event:
+            if "Exception" in key or key.endswith("Error"):
+                detail = event.get(key)
+                message = ""
+                if isinstance(detail, dict):
+                    message = str(detail.get("message") or detail.get("Message") or "")
+                raise RuntimeError(
+                    f"Bedrock Converse stream error ({key}): {message}".strip()
+                )
+        if "contentBlockStart" in event:
+            start = event.get("contentBlockStart") or {}
+            index = start.get("contentBlockIndex") or 0
+            tool_use = (start.get("start") or {}).get("toolUse")
+            if isinstance(tool_use, dict):
+                self._blocks[index] = {
+                    "kind": "tool",
+                    "id": str(tool_use.get("toolUseId") or ""),
+                    "name": str(tool_use.get("name") or ""),
+                    "parts": [],
+                }
+        elif "contentBlockDelta" in event:
+            wrapped = event.get("contentBlockDelta") or {}
+            index = wrapped.get("contentBlockIndex") or 0
+            delta = wrapped.get("delta") or {}
+            if not isinstance(delta, dict):
+                return
+            if delta.get("text"):
+                self._text_parts.append(str(delta["text"]))
+            tool_delta = delta.get("toolUse")
+            if isinstance(tool_delta, dict):
+                block = self._blocks.setdefault(
+                    index, {"kind": "tool", "id": "", "name": "", "parts": []}
+                )
+                block["parts"].append(str(tool_delta.get("input") or ""))
+            reasoning = delta.get("reasoningContent")
+            if isinstance(reasoning, dict) and reasoning.get("text"):
+                block = self._blocks.setdefault(
+                    index, {"kind": "reasoning", "parts": []}
+                )
+                block["parts"].append(str(reasoning["text"]))
+        elif "contentBlockStop" in event:
+            wrapped = event.get("contentBlockStop") or {}
+            index = wrapped.get("contentBlockIndex") or 0
+            block = self._blocks.pop(index, None)
+            if block is not None:
+                self._finish_block(block)
+        elif "messageStop" in event:
+            self.stop_reason = str(
+                (event.get("messageStop") or {}).get("stopReason") or ""
+            )
+        elif "metadata" in event:
+            usage = (event.get("metadata") or {}).get("usage")
+            normalized = _usage_from_converse(usage)
+            if normalized:
+                self.usage = normalized
+
+    def _finish_block(self, block: dict[str, Any]) -> None:
+        if block.get("kind") == "tool":
+            arguments = "".join(block.get("parts") or [])
+            self._tool_calls.append(
+                {
+                    "id": block.get("id") or "",
+                    "type": "function",
+                    "function": {
+                        "name": block.get("name") or "",
+                        "arguments": arguments if arguments else "{}",
+                    },
+                }
+            )
+        elif block.get("kind") == "reasoning":
+            text = "".join(block.get("parts") or [])
+            if not text:
+                return
+            self._reasoning_text += text
+            if text.strip():
+                try:
+                    show_reasoning(
+                        text,
+                        provider="Bedrock",
+                        is_first=(self._reasoning_shown == 0),
+                        core=self._core,
+                    )
+                    self._reasoning_shown += 1
+                except Exception:
+                    pass
+
+    def finish(self) -> tuple[str, list[dict[str, Any]]]:
+        for index in sorted(self._blocks):
+            self._finish_block(self._blocks[index])
+        self._blocks.clear()
+        assistant_text = "".join(self._text_parts)
+        if self._reasoning_text:
+            assistant_text = (
+                f"<thinking>\n{self._reasoning_text}\n</thinking>\n" + assistant_text
+            )
+        return assistant_text, self._tool_calls
+
+
+def _assemble_converse_response(
+    response: Any,
+) -> tuple[str, list[dict[str, Any]], str, dict[str, int]]:
+    """Assemble a non-streaming Converse response into the round result."""
+    if not isinstance(response, dict):
+        return "", [], "", {}
+    message = ((response.get("output") or {}).get("message")) or {}
+    text_parts: list[str] = []
+    tool_calls: list[dict[str, Any]] = []
+    reasoning_text = ""
+    for block in message.get("content") or []:
+        if not isinstance(block, dict):
+            continue
+        if "text" in block:
+            text_parts.append(str(block.get("text") or ""))
+        elif "toolUse" in block:
+            tool_use = block.get("toolUse") or {}
+            tool_calls.append(
+                {
+                    "id": str(tool_use.get("toolUseId") or ""),
+                    "type": "function",
+                    "function": {
+                        "name": str(tool_use.get("name") or ""),
+                        "arguments": json.dumps(tool_use.get("input") or {}),
+                    },
+                }
+            )
+        elif "reasoningContent" in block:
+            reasoning = block.get("reasoningContent") or {}
+            reasoning_text_obj = reasoning.get("reasoningText") or {}
+            if isinstance(reasoning_text_obj, dict):
+                reasoning_text += str(reasoning_text_obj.get("text") or "")
+    assistant_text = "".join(text_parts)
+    if reasoning_text:
+        assistant_text = f"<thinking>\n{reasoning_text}\n</thinking>\n" + assistant_text
+    stop_reason = str(response.get("stopReason") or "")
+    usage = _usage_from_converse(response.get("usage"))
+    return assistant_text, tool_calls, stop_reason, usage
+
+
+# ---------------------------------------------------------------------------
+# Round entry points
+# ---------------------------------------------------------------------------
+
+
+def bedrock_converse_chat_with_tools(
+    client: Any,
+    model_name: str,
+    messages: list[dict[str, Any]],
+    *,
+    provider: str = "bedrock",
+    output_config: Optional[dict[str, Any]] = None,
+    on_output_config_info: Optional[Any] = None,
+    on_output_config_fallback: Optional[Any] = None,
+    send_tools: bool = True,
+    core: Any = None,
+) -> tuple[str, list[dict[str, Any]]]:
+    """Run one Converse round; mirror of ``claude_chat_with_tools``.
+
+    Converts the loop's OpenAI-shaped messages to the Converse API,
+    streams the response through ``converse_stream`` (falling back to
+    ``converse`` when the client has no streaming surface), and
+    returns the assistant text plus OpenAI-shaped tool calls.
+    ``output_config`` is accepted for signature parity with the
+    Messages round and ignored: Converse has no equivalent field.
+    """
+    del output_config, on_output_config_info
+    request = build_converse_request(
+        model_name,
+        messages,
+        provider=provider,
+        send_tools=send_tools,
+        core=core,
+    )
+
+    stream_fn = getattr(client, "converse_stream", None)
+    if callable(stream_fn):
+        response = stream_fn(**request)
+        events = (
+            response.get("stream")
+            if isinstance(response, dict)
+            else getattr(response, "stream", None)
+        )
+        if events is None:
+            raise RuntimeError(_("Bedrock Converse stream is unavailable."))
+        assembler = _StreamAssembler(core=core)
+        for event in events:
+            assembler.feed(event)
+        assistant_text, tool_calls_list = assembler.finish()
+        _notify_stop_reason(assembler.stop_reason, on_output_config_fallback)
+        _record_usage(core, assembler.usage)
+        return assistant_text, tool_calls_list
+
+    response = client.converse(**request)
+    assistant_text, tool_calls_list, stop_reason, usage = _assemble_converse_response(
+        response
+    )
+    _notify_stop_reason(stop_reason, on_output_config_fallback)
+    _record_usage(core, usage)
+    return assistant_text, tool_calls_list
+
+
+def bedrock_converse_simple_text(
+    client: Any,
+    model_name: str,
+    *,
+    system_prompt: str = "",
+    user_prompt: str = "",
+    max_tokens: int = 1024,
+    temperature: float | None = None,
+) -> tuple[str, dict[str, int]]:
+    """One-shot text completion through the Converse API (no tools).
+
+    Used by auxiliary callers (profile generation, sub-agents, skill
+    objects) whose client is the boto3 bedrock-runtime client on this
+    route. Returns the text and an OpenAI-shaped usage dict.
+    """
+    request: dict[str, Any] = {
+        "modelId": model_name,
+        "messages": [{"role": "user", "content": [{"text": user_prompt}]}],
+        "inferenceConfig": {"maxTokens": int(max_tokens)},
+    }
+    if system_prompt:
+        request["system"] = [{"text": system_prompt}]
+    if temperature is not None:
+        request["inferenceConfig"]["temperature"] = temperature
+    response = client.converse(**request)
+    assistant_text, _tool_calls, _stop_reason, usage = _assemble_converse_response(
+        response
+    )
+    openai_usage: dict[str, int] = {}
+    if usage:
+        openai_usage = {
+            "prompt_tokens": usage.get("input_tokens", 0),
+            "completion_tokens": usage.get("output_tokens", 0),
+            "total_tokens": usage.get(
+                "total_tokens",
+                usage.get("input_tokens", 0) + usage.get("output_tokens", 0),
+            ),
+        }
+    return assistant_text, openai_usage
+
+
+__all__ = [
+    "bedrock_converse_chat_with_tools",
+    "bedrock_converse_simple_text",
+    "build_converse_request",
+    "build_converse_tool_config",
+    "make_bedrock_converse_client",
+    "messages_to_converse",
+]

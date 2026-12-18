@@ -720,6 +720,17 @@ def _messages_api_enabled(provider: str | None) -> bool:
         return False
 
 
+def _converse_api_enabled(provider: str | None) -> bool:
+    """Whether ``make_client`` returned a boto3 Converse client for
+    this provider (the default Bedrock route)."""
+    try:
+        from ..runtime.tool_discovery import provider_converse_api_enabled
+
+        return bool(provider_converse_api_enabled(provider))
+    except Exception:
+        return False
+
+
 @dataclass(frozen=True)
 class HistoryCompressionOutcome:
     """Optional metadata for automatic compression persistence decisions."""
@@ -1028,6 +1039,25 @@ def _compress_history_with_llm_impl(
                             provider=provider,
                         )
                     )
+                elif _converse_api_enabled(provider):
+                    call_path = "converse"
+                    from ..providers.llm_bedrock_converse import (
+                        bedrock_converse_chat_with_tools,
+                    )
+
+                    converse_result = bedrock_converse_chat_with_tools(
+                        client=client,
+                        model_name=depname,
+                        messages=summary_messages,
+                        core=sys.modules[__name__],
+                        provider=provider,
+                    )
+                    if isinstance(converse_result, tuple):
+                        summary_content = (
+                            converse_result[0] if len(converse_result) >= 1 else ""
+                        )
+                    else:
+                        summary_content = str(converse_result)
                 elif provider == "claude" or _messages_api_enabled(provider):
                     call_path = "claude"
                     from ..providers.llm_claude import claude_chat_with_tools

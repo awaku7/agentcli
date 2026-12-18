@@ -258,6 +258,17 @@ def _messages_api_enabled(provider: str | None) -> bool:
         return False
 
 
+def _converse_api_enabled(provider: str | None) -> bool:
+    """Whether ``make_client`` returned a boto3 Converse client for
+    this provider (the default Bedrock route)."""
+    try:
+        from .runtime.tool_discovery import provider_converse_api_enabled
+
+        return bool(provider_converse_api_enabled(provider))
+    except Exception:
+        return False
+
+
 def _llm_simple_text(
     *,
     provider: str | None,
@@ -305,6 +316,19 @@ def _llm_simple_text(
             config=gemini_types.GenerateContentConfig(**cfg_kw),
         )
         return (response.text or "") if response is not None else ""
+
+    if _converse_api_enabled(provider):
+        from .providers.llm_bedrock_converse import bedrock_converse_simple_text
+
+        text, _usage = bedrock_converse_simple_text(
+            client,
+            model_name,
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+            max_tokens=max_tokens,
+            temperature=temperature,
+        )
+        return text
 
     if provider == "claude" or _messages_api_enabled(provider):
         messages_kwargs: dict[str, Any] = {

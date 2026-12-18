@@ -697,6 +697,19 @@ def _call_single_round(
             temperature=0.2,
         )
 
+    if _converse_api_enabled(provider):
+        from ..providers.llm_bedrock_converse import bedrock_converse_simple_text
+
+        text, _usage = bedrock_converse_simple_text(
+            client,
+            model_name,
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+            max_tokens=max_tokens,
+            temperature=0.2,
+        )
+        return text
+
     if provider == "claude" or _messages_api_enabled(provider):
         kwargs: dict[str, Any] = dict(
             model=model_name,
@@ -759,6 +772,17 @@ def _messages_api_enabled(provider: str) -> bool:
         from .tool_discovery import provider_messages_api_enabled
 
         return bool(provider_messages_api_enabled(provider))
+    except Exception:
+        return False
+
+
+def _converse_api_enabled(provider: str) -> bool:
+    """Whether ``make_client`` returned a boto3 Converse client for
+    this provider (the default Bedrock route)."""
+    try:
+        from .tool_discovery import provider_converse_api_enabled
+
+        return bool(provider_converse_api_enabled(provider))
     except Exception:
         return False
 
@@ -877,7 +901,11 @@ def _run_method_call(
     schemas: Optional[tuple[Any, Any, tuple[tuple[str, Any], ...]]],
 ) -> Any:
     deadline = time.monotonic() + EXECUTOR_TIMEOUT_SECONDS
-    compat = provider in _COMPAT_PROVIDERS or _messages_api_enabled(provider)
+    compat = (
+        provider in _COMPAT_PROVIDERS
+        or _messages_api_enabled(provider)
+        or _converse_api_enabled(provider)
+    )
     if compat:
         # The text path cannot pass tool definitions through an API
         # field, so collect the declared specs (loading on-demand
