@@ -64,6 +64,38 @@ def _spec(name: str) -> dict:
 # ── Route resolution ──────────────────────────────────────────────────
 
 
+def test_normalize_converse_endpoint() -> None:
+    from uagent.providers.llm_bedrock_converse import _normalize_converse_endpoint
+
+    host = "https://bedrock-runtime.us-east-1.amazonaws.com"
+    # A bare endpoint is used as-is, as is an unrelated proxy path.
+    assert _normalize_converse_endpoint(host) == host
+    assert _normalize_converse_endpoint(host + "/") == host
+    assert _normalize_converse_endpoint("https://proxy.example.com/bedrock") == (
+        "https://proxy.example.com/bedrock"
+    )
+    # A gateway-style OpenAI suffix is stripped.
+    assert _normalize_converse_endpoint(host + "/openai/v1") == host
+    # A full request URL (the shape the AWS console and docs show) is
+    # reduced to the endpoint: botocore appends the model path itself,
+    # and keeping it doubles the path and masks the service's real
+    # error behind an event-stream checksum mismatch.
+    assert (
+        _normalize_converse_endpoint(host + "/model/global.openai.gpt-6-luna/converse")
+        == host
+    )
+    assert (
+        _normalize_converse_endpoint(
+            host + "/model/global.openai.gpt-6-luna/converse-stream"
+        )
+        == host
+    )
+    assert _normalize_converse_endpoint(host + "/converse-stream") == host
+    # Empty input means "no override".
+    assert _normalize_converse_endpoint("") is None
+    assert _normalize_converse_endpoint(None) is None
+
+
 def test_bedrock_api_mode_resolution(monkeypatch) -> None:
     from uagent.providers.bedrock_api_mode import bedrock_api_mode
 

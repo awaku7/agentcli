@@ -41,17 +41,29 @@ from ..i18n import _
 from ..llm_helpers import iter_until_stopped, stream_stop_requested
 from ..reasoning_display import show_reasoning
 
+_CONVERSE_REQUEST_PATH_RE = re.compile(
+    r"^(https?://[^/]+)(?:/model/[^/]+)?/(?:converse|converse-stream)$"
+)
+
 
 def _normalize_converse_endpoint(base_url: Any) -> str | None:
     """Normalize UAGENT_BEDROCK_BASE_URL into a bedrock-runtime endpoint.
 
     botocore appends the Converse paths (``/model/<id>/converse``) to
     the endpoint URL, so a gateway-style OpenAI path suffix is not part
-    of the Converse endpoint and is stripped when present.
+    of the Converse endpoint and is stripped when present. The same
+    applies to a full request URL copied from the AWS console or docs
+    (``.../model/<id>/converse-stream``): keeping it would double the
+    path, and the service's plain error body then surfaces as an
+    event-stream checksum mismatch instead of the real error, so such
+    a URL is reduced to its scheme and authority.
     """
     url = str(base_url or "").strip().rstrip("/")
     if url.endswith("/openai/v1"):
         url = url[: -len("/openai/v1")].rstrip("/")
+    request_path = _CONVERSE_REQUEST_PATH_RE.match(url)
+    if request_path:
+        url = request_path.group(1)
     return url or None
 
 
