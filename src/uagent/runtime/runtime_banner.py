@@ -96,9 +96,16 @@ def _provider_auth_method(provider: str, core: Any) -> str | None:
     Mirrors each client factory's credential selection without building
     a client or loading credential files:
 
-    - bedrock: a configured API key is sent as a bearer token (it wins
-      over SigV4 whenever set); otherwise the AWS credential chain
-      signs requests.
+    - bedrock: resolved per API route, like ``make_client``. Converse:
+      a configured API key (or ``AWS_BEARER_TOKEN_BEDROCK``) is used as
+      a bearer token; otherwise the AWS credential chain signs
+      requests. Messages: the AnthropicBedrock client always uses the
+      AWS credential chain — the gateway settings, including the
+      configured Bedrock API key, do not apply on that route. Gateway:
+      the configured API key is what the OpenAI client sends; with no
+      configured key the client falls back to a dummy key and
+      ``AWS_BEARER_TOKEN_BEDROCK`` is never read, so there is no auth
+      method to report.
     - vertexai: an API key (Express mode), else the credentials file
       named by ``UAGENT_GOOGLE_CREDENTIALS``, else Application Default
       Credentials (which themselves honour
@@ -106,6 +113,18 @@ def _provider_auth_method(provider: str, core: Any) -> str | None:
     - azure: API key only; no line when none is configured.
     """
     if provider == "bedrock":
+        try:
+            from ..providers.bedrock_api_mode import bedrock_api_mode
+
+            mode = bedrock_api_mode()
+        except Exception:
+            mode = "converse"
+        if mode == "messages":
+            return "AWS credential chain (SigV4)"
+        if mode == "gateway":
+            if _configured_api_key(provider, core):
+                return "API key (Bearer)"
+            return None
         if _configured_api_key(provider, core) or _env("AWS_BEARER_TOKEN_BEDROCK"):
             return "API key (Bearer)"
         return "AWS credential chain (SigV4)"

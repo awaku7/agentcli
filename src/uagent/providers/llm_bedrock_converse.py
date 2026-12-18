@@ -31,7 +31,6 @@ from __future__ import annotations
 import base64
 import copy
 import json
-import os
 import re
 from typing import Any, Optional
 
@@ -68,20 +67,38 @@ def _normalize_converse_endpoint(base_url: Any) -> str | None:
 
 
 def _install_bedrock_api_key(session: Any, api_key: str) -> None:
-    """Publish a Bedrock API key for botocore's bearer auth.
+    """Register a Bedrock API key as a bearer token on one boto3 session.
 
-    The documented mechanism is the ``AWS_BEARER_TOKEN_BEDROCK``
-    environment variable (the service signing name is "bedrock"), and
-    it has to be the process environment: botocore decides whether
-    bearer auth wins over SigV4 for bedrock-runtime by checking that
-    variable in ``os.environ`` only. A token provider scoped to the
-    session is invisible to that check, so with any AWS credentials in
-    the chain the request was still SigV4-signed and the configured
-    key silently ignored (and with no credentials it failed with
-    NoCredentialsError). The ``session`` argument is now unused and
-    kept only for signature compatibility.
+    botocore resolves bearer tokens for bedrock-runtime through the
+    session token provider chain: ``ScopedEnvTokenProvider`` reads the
+    ``AWS_BEARER_TOKEN_BEDROCK`` variable (the service signing name is
+    "bedrock") and the BearerAuth signer turns it into an
+    ``Authorization: Bearer <key>`` header, so no AWS access keys are
+    needed. The provider inserted here is backed by a private environ
+    mapping, which scopes the key to this session instead of mutating
+    the process environment: a client built later without a key still
+    uses the AWS credential chain, and this client keeps its own key
+    even if another keyed client is built afterwards. Publishing the
+    key to ``os.environ`` instead would leak it to every later client
+    in the process.
+
+    The session scope alone is not enough: botocore's bearer
+    *preference* check reads ``os.environ`` only, so with any AWS
+    credentials in the chain it would pick SigV4 and never consult
+    this provider. The factory therefore also pins
+    ``signature_version="bearer"`` on the client config (see
+    ``_botocore_client_config``), which makes the bearer signer the
+    in-code choice for this client; the token itself then comes from
+    this session's provider chain.
     """
-    os.environ["AWS_BEARER_TOKEN_BEDROCK"] = api_key
+    from botocore.tokens import ScopedEnvTokenProvider
+
+    botocore_session = getattr(session, "_session", session)
+    chain = botocore_session._components.get_component("token_provider")
+    provider = ScopedEnvTokenProvider(
+        botocore_session, environ={"AWS_BEARER_TOKEN_BEDROCK": api_key}
+    )
+    chain.insert_before("env", provider)
 
 
 def _timeout_seconds(name: str, default: float) -> float:
@@ -95,7 +112,7 @@ def _timeout_seconds(name: str, default: float) -> float:
         return float(default)
 
 
-def _botocore_client_config() -> Any:
+def _botocore_client_config(*, bearer: bool = False) -> Any:
     """Build a botocore Config carrying the shared LLM timeout settings.
 
     botocore's own defaults (60s read/connect) would silently override
@@ -106,15 +123,28 @@ def _botocore_client_config() -> Any:
     configured budget. Returns None when botocore is unavailable, in
     which case client construction proceeds without an explicit
     config (the factory's boto3 import check reports the real error).
+
+    With ``bearer`` set (a Bedrock API key was configured), the config
+    also pins ``signature_version="bearer"``: botocore decides whether
+    bearer auth wins over SigV4 by checking ``AWS_BEARER_TOKEN_BEDROCK``
+    in ``os.environ`` only, so a session-scoped token provider (see
+    ``_install_bedrock_api_key``) is invisible to that check and the
+    key would be silently ignored whenever AWS credentials are in the
+    chain. Pinning the signature version in code makes this client
+    use the bearer signer, which then resolves the token from the
+    session's provider chain.
     """
     try:
         from botocore.config import Config
     except Exception:
         return None
-    return Config(
-        connect_timeout=_timeout_seconds("UAGENT_LLM_TIMEOUT_CONNECT_SEC", 10),
-        read_timeout=_timeout_seconds("UAGENT_LLM_TIMEOUT_READ_SEC", 300),
-    )
+    kwargs: dict[str, Any] = {
+        "connect_timeout": _timeout_seconds("UAGENT_LLM_TIMEOUT_CONNECT_SEC", 10),
+        "read_timeout": _timeout_seconds("UAGENT_LLM_TIMEOUT_READ_SEC", 300),
+    }
+    if bearer:
+        kwargs["signature_version"] = "bearer"
+    return Config(**kwargs)
 
 
 def make_bedrock_converse_client(
@@ -147,7 +177,7 @@ def make_bedrock_converse_client(
     normalized_endpoint = _normalize_converse_endpoint(endpoint_url)
     if normalized_endpoint:
         kwargs["endpoint_url"] = normalized_endpoint
-    client_config = _botocore_client_config()
+    client_config = _botocore_client_config(bearer=bool(api_key))
     if client_config is not None:
         kwargs["config"] = client_config
     return session.client("bedrock-runtime", **kwargs)
