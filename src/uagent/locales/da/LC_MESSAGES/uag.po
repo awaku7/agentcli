@@ -6227,3 +6227,6 @@ msgstr "[timer] %(count)d timer(e) afventer stadig; de udløses ikke efter afslu
 
 msgid "[timer] - %(at)s: %(label)s"
 msgstr "[timer] - %(at)s: %(label)s"
+
+msgid "cachePoint rejected; retrying without prompt caching"
+msgstr "cachePoint rejected; retrying without prompt caching"

@@ -6315,3 +6315,6 @@ msgstr "[timer] 아직 실행되지 않은 타이머가 %(count)d개 남아 있�
 
 msgid "[timer] - %(at)s: %(label)s"
 msgstr "[timer] - %(at)s: %(label)s"
+
+msgid "cachePoint rejected; retrying without prompt caching"
+msgstr "cachePoint rejected; retrying without prompt caching"

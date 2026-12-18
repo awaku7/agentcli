@@ -6372,3 +6372,6 @@ msgstr "[timer] %(count)d timer masih tertunda; tidak akan berjalan setelah kelu
 
 msgid "[timer] - %(at)s: %(label)s"
 msgstr "[timer] - %(at)s: %(label)s"
+
+msgid "cachePoint rejected; retrying without prompt caching"
+msgstr "cachePoint rejected; retrying without prompt caching"

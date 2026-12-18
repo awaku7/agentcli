@@ -6575,3 +6575,6 @@ msgstr "[timer] %(count)d időzítő vár még; kilépés után nem fognak elind
 
 msgid "[timer] - %(at)s: %(label)s"
 msgstr "[timer] - %(at)s: %(label)s"
+
+msgid "cachePoint rejected; retrying without prompt caching"
+msgstr "cachePoint rejected; retrying without prompt caching"

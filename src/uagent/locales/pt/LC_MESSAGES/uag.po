@@ -6551,3 +6551,6 @@ msgstr "[timer] %(count)d temporizador(es) pendente(s) não serão acionados ao 
 
 msgid "[timer] - %(at)s: %(label)s"
 msgstr "[timer] - %(at)s: %(label)s"
+
+msgid "cachePoint rejected; retrying without prompt caching"
+msgstr "cachePoint rejected; retrying without prompt caching"

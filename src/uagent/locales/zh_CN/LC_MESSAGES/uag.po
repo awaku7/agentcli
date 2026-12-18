@@ -6297,3 +6297,6 @@ msgstr "[timer] 还有 %(count)d 个定时器未触发，退出后将不会触�
 
 msgid "[timer] - %(at)s: %(label)s"
 msgstr "[timer] - %(at)s: %(label)s"
+
+msgid "cachePoint rejected; retrying without prompt caching"
+msgstr "cachePoint rejected; retrying without prompt caching"

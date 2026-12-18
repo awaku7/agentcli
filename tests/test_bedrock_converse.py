@@ -26,6 +26,7 @@ _BEDROCK_ENV = (
     "UAGENT_BEDROCK_API_KEY",
     "UAGENT_BEDROCK_DEPNAME",
     "UAGENT_BEDROCK_TEMPERATURE",
+    "UAGENT_BEDROCK_PROMPT_CACHE",
     "UAGENT_TEMPERATURE",
     "UAGENT_LLM_TIMEOUT_READ_SEC",
     "UAGENT_LLM_TIMEOUT_CONNECT_SEC",
@@ -484,10 +485,16 @@ def test_build_converse_request_shape(monkeypatch) -> None:
     )
 
     assert request["modelId"] == "openai.gpt-oss-120b-1:0"
-    assert request["system"] == [{"text": "sys"}]
-    assert request["messages"] == [{"role": "user", "content": [{"text": "hi"}]}]
+    assert request["system"] == [{"text": "sys"}, {"cachePoint": {"type": "default"}}]
+    assert request["messages"] == [
+        {
+            "role": "user",
+            "content": [{"text": "hi"}, {"cachePoint": {"type": "default"}}],
+        }
+    ]
     assert request["inferenceConfig"] == {"maxTokens": 2048, "temperature": 0.5}
     assert request["toolConfig"]["tools"][0]["toolSpec"]["name"] == "read_file"
+    assert request["toolConfig"]["tools"][-1] == {"cachePoint": {"type": "default"}}
     # No gateway/Messages-only fields leak into a Converse request.
     assert "additionalModelRequestFields" not in request
 
@@ -626,7 +633,7 @@ def test_converse_round_streams_text_tools_and_usage(monkeypatch) -> None:
     }
     request = client.requests[0]
     assert request["modelId"] == "openai.gpt-oss-120b-1:0"
-    assert request["system"] == [{"text": "sys"}]
+    assert request["system"] == [{"text": "sys"}, {"cachePoint": {"type": "default"}}]
     assert "toolConfig" in request
 
 
@@ -1467,6 +1474,249 @@ def test_env_validate_converse_ignores_gateway_settings(monkeypatch) -> None:
     _provider, missing, warnings = validate_startup_env()
     assert not any(item.name.startswith("UAGENT_BEDROCK") for item in missing)
     assert not warnings
+
+
+# ── Prompt caching (cachePoint) ───────────────────────────────────────
+
+_CACHE_POINT = {"cachePoint": {"type": "default"}}
+
+
+def _request_blocks(request) -> list:
+    blocks = list(request.get("system") or [])
+    blocks += (request.get("toolConfig") or {}).get("tools") or []
+    for message in request.get("messages") or []:
+        blocks += message["content"]
+    return blocks
+
+
+def _cache_points(request) -> list:
+    return [block for block in _request_blocks(request) if "cachePoint" in block]
+
+
+def test_build_converse_request_prompt_cache_layout(monkeypatch) -> None:
+    from uagent.providers.llm_bedrock_converse import build_converse_request
+
+    _clear_bedrock_env(monkeypatch)
+    request = build_converse_request(
+        "openai.gpt-oss-120b-1:0",
+        [
+            {"role": "system", "content": "sys"},
+            {"role": "user", "content": "hi"},
+        ],
+        tool_specs=[_spec("read_file")],
+    )
+
+    # Stable breakpoints after the system blocks and the tool
+    # definitions, plus the moving breakpoint at the end of the last
+    # message: three cache points in total.
+    assert request["system"] == [{"text": "sys"}, _CACHE_POINT]
+    assert request["toolConfig"]["tools"][-1] == _CACHE_POINT
+    assert request["messages"][-1]["content"][-1] == _CACHE_POINT
+    assert len(_cache_points(request)) == 3
+
+
+def test_build_converse_request_prompt_cache_opt_outs(monkeypatch) -> None:
+    from uagent.providers.llm_bedrock_converse import build_converse_request
+
+    _clear_bedrock_env(monkeypatch)
+    messages = [
+        {"role": "system", "content": "sys"},
+        {"role": "user", "content": "hi"},
+    ]
+    monkeypatch.setenv("UAGENT_BEDROCK_PROMPT_CACHE", "0")
+    request = build_converse_request(
+        "openai.gpt-oss-120b-1:0", messages, tool_specs=[_spec("read_file")]
+    )
+    assert _cache_points(request) == []
+
+    monkeypatch.delenv("UAGENT_BEDROCK_PROMPT_CACHE")
+    request = build_converse_request(
+        "openai.gpt-oss-120b-1:0",
+        messages,
+        tool_specs=[_spec("read_file")],
+        prompt_cache=False,
+    )
+    assert _cache_points(request) == []
+
+
+def test_build_converse_request_tools_off_caches_system_only(monkeypatch) -> None:
+    from uagent.providers.llm_bedrock_converse import build_converse_request
+
+    _clear_bedrock_env(monkeypatch)
+    request = build_converse_request(
+        "openai.gpt-oss-120b-1:0",
+        [{"role": "system", "content": "sys"}, *_tool_history()],
+        send_tools=False,
+        tool_specs=[_spec("read_file")],
+    )
+
+    # Auxiliary (summary) calls keep the stable system breakpoint only:
+    # no toolConfig, and no moving breakpoint on the conversation.
+    assert "toolConfig" not in request
+    assert request["system"] == [{"text": "sys"}, _CACHE_POINT]
+    message_blocks = [
+        block for message in request["messages"] for block in message["content"]
+    ]
+    assert all("cachePoint" not in block for block in message_blocks)
+
+
+def test_usage_from_converse_maps_cache_tokens() -> None:
+    from uagent.providers.llm_bedrock_converse import _usage_from_converse
+
+    usage = _usage_from_converse(
+        {
+            "inputTokens": 100,
+            "outputTokens": 5,
+            "totalTokens": 105,
+            "cacheReadInputTokens": 80,
+            "cacheWriteInputTokens": 20,
+        }
+    )
+    assert usage == {
+        "input_tokens": 100,
+        "output_tokens": 5,
+        "total_tokens": 105,
+        "cache_read_input_tokens": 80,
+        "cache_write_input_tokens": 20,
+    }
+    assert _usage_from_converse({"inputTokens": 3}) == {"input_tokens": 3}
+
+
+_CACHE_REJECTION = "ValidationException: cachePoint is not supported for this model"
+
+
+class _RejectingConverseClient:
+    """Fails the first call with a cachePoint rejection, then answers."""
+
+    def __init__(self, response, error=_CACHE_REJECTION) -> None:
+        self.response = response
+        self.error = error
+        self.requests = []
+
+    def converse(self, **request):
+        self.requests.append(request)
+        if len(self.requests) == 1:
+            raise Exception(self.error)
+        return self.response
+
+
+class _RejectingStreamClient:
+    def __init__(self, events, error=_CACHE_REJECTION) -> None:
+        self.events = events
+        self.error = error
+        self.requests = []
+
+    def converse_stream(self, **request):
+        self.requests.append(request)
+        if len(self.requests) == 1:
+            raise Exception(self.error)
+        return {"stream": iter(self.events)}
+
+
+_TEXT_RESPONSE = {
+    "output": {
+        "message": {"role": "assistant", "content": [{"text": "done"}]},
+    },
+    "stopReason": "end_turn",
+    "usage": {"inputTokens": 4, "outputTokens": 2, "totalTokens": 6},
+}
+
+
+def _round_messages() -> list:
+    return [
+        {"role": "system", "content": "sys"},
+        {"role": "user", "content": "hi"},
+    ]
+
+
+def test_converse_round_retries_without_cache_points(monkeypatch) -> None:
+    from uagent.providers.llm_bedrock_converse import bedrock_converse_chat_with_tools
+
+    _clear_bedrock_env(monkeypatch)
+    client = _RejectingConverseClient(_TEXT_RESPONSE)
+    core = SimpleNamespace(
+        context_tool_specs=[_spec("read_file")], _last_responses_usage=None
+    )
+    notices: list = []
+
+    text, tool_calls = bedrock_converse_chat_with_tools(
+        client,
+        "openai.gpt-oss-120b-1:0",
+        _round_messages(),
+        core=core,
+        on_output_config_fallback=notices.append,
+    )
+
+    assert text == "done"
+    assert tool_calls == []
+    assert len(client.requests) == 2
+    assert _cache_points(client.requests[0])
+    assert _cache_points(client.requests[1]) == []
+    assert notices and "cachePoint rejected" in notices[0]
+
+
+def test_converse_round_stream_retries_without_cache_points(monkeypatch) -> None:
+    from uagent.providers.llm_bedrock_converse import bedrock_converse_chat_with_tools
+
+    _clear_bedrock_env(monkeypatch)
+    client = _RejectingStreamClient(_tool_use_events())
+    core = SimpleNamespace(
+        context_tool_specs=[_spec("read_file")], _last_responses_usage=None
+    )
+
+    text, tool_calls = bedrock_converse_chat_with_tools(
+        client,
+        "openai.gpt-oss-120b-1:0",
+        _round_messages(),
+        core=core,
+    )
+
+    assert text == "Hello world"
+    assert len(tool_calls) == 1
+    assert len(client.requests) == 2
+    assert _cache_points(client.requests[0])
+    assert _cache_points(client.requests[1]) == []
+
+
+def test_converse_round_other_errors_do_not_retry(monkeypatch) -> None:
+    from uagent.providers.llm_bedrock_converse import bedrock_converse_chat_with_tools
+
+    _clear_bedrock_env(monkeypatch)
+    client = _RejectingConverseClient(_TEXT_RESPONSE, error="boom: unrelated")
+    core = SimpleNamespace(
+        context_tool_specs=[_spec("read_file")], _last_responses_usage=None
+    )
+
+    with pytest.raises(Exception, match="unrelated"):
+        bedrock_converse_chat_with_tools(
+            client,
+            "openai.gpt-oss-120b-1:0",
+            _round_messages(),
+            core=core,
+        )
+    assert len(client.requests) == 1
+
+
+def test_converse_round_cache_error_without_cache_points_does_not_retry(
+    monkeypatch,
+) -> None:
+    from uagent.providers.llm_bedrock_converse import bedrock_converse_chat_with_tools
+
+    _clear_bedrock_env(monkeypatch)
+    monkeypatch.setenv("UAGENT_BEDROCK_PROMPT_CACHE", "0")
+    client = _RejectingConverseClient(_TEXT_RESPONSE)
+    core = SimpleNamespace(
+        context_tool_specs=[_spec("read_file")], _last_responses_usage=None
+    )
+
+    with pytest.raises(Exception, match="cachePoint"):
+        bedrock_converse_chat_with_tools(
+            client,
+            "openai.gpt-oss-120b-1:0",
+            _round_messages(),
+            core=core,
+        )
+    assert len(client.requests) == 1
 
 
 if __name__ == "__main__":  # pragma: no cover

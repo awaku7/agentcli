@@ -6848,3 +6848,6 @@ msgstr "[timer] タイマーが %(count)d 件残っています。終了後は�
 
 msgid "[timer] - %(at)s: %(label)s"
 msgstr "[timer] - %(at)s: %(label)s"
+
+msgid "cachePoint rejected; retrying without prompt caching"
+msgstr "cachePoint が拒否されました。プロンプトキャッシュなしで再試行します"

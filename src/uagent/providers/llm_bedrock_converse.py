@@ -14,6 +14,12 @@ tool_calls_list)`` in the OpenAI shape the LLM loop consumes. The
 Converse API has no server-side tool search, so callers resolve tool
 discovery fail-closed to selected schemas on this route and no
 tool_search constructs are ever sent here.
+
+Prompt caching mirrors the Messages route's layout with Converse
+``cachePoint`` blocks: stable breakpoints after the system blocks and
+the tool definitions, plus a moving breakpoint at the end of the
+conversation so the growing history is read from cache. Models that
+reject cache points get one retry without them.
 """
 
 from __future__ import annotations
@@ -721,6 +727,73 @@ def _resolve_max_tokens(model_name: str, provider: str) -> int:
     return int(resolved) if resolved else 4096
 
 
+def _cache_point() -> dict[str, Any]:
+    """One Converse prompt-cache checkpoint block (5-minute default TTL)."""
+    return {"cachePoint": {"type": "default"}}
+
+
+def _prompt_cache_enabled() -> bool:
+    """Prompt caching is on unless UAGENT_BEDROCK_PROMPT_CACHE opts out."""
+    raw = (env_get("UAGENT_BEDROCK_PROMPT_CACHE") or "").strip().lower()
+    return raw not in ("0", "false", "no", "off")
+
+
+def _apply_cache_points(
+    *,
+    system_blocks: list[dict[str, Any]],
+    tool_config: dict[str, Any] | None,
+    converse_messages: list[dict[str, Any]],
+    send_tools: bool,
+) -> tuple[list[dict[str, Any]], dict[str, Any] | None, list[dict[str, Any]]]:
+    """Insert cachePoint blocks, mirroring the Messages route's layout.
+
+    The stable breakpoints sit after the system blocks and after the
+    tool definitions; both prefixes are identical on every round. The
+    moving breakpoint goes at the end of the last message so the
+    growing conversation is read from cache on the next round. Tool-less
+    auxiliary calls (history summaries) keep only the system breakpoint,
+    like the Claude compaction request, which omits the automatic
+    breakpoint. The blocks are request-side only: they are added to the
+    freshly converted structures, never to the stored history.
+    """
+    if system_blocks:
+        system_blocks = [*system_blocks, _cache_point()]
+    if tool_config is not None:
+        tool_config = {
+            **tool_config,
+            "tools": [*tool_config["tools"], _cache_point()],
+        }
+    if send_tools and converse_messages:
+        last = converse_messages[-1]
+        converse_messages = [
+            *converse_messages[:-1],
+            {**last, "content": [*last["content"], _cache_point()]},
+        ]
+    return system_blocks, tool_config, converse_messages
+
+
+def _request_has_cache_points(request: dict[str, Any]) -> bool:
+    """Whether a built request carries any cachePoint block."""
+    for block in request.get("system") or []:
+        if isinstance(block, dict) and "cachePoint" in block:
+            return True
+    tool_config = request.get("toolConfig") or {}
+    for tool in tool_config.get("tools") or []:
+        if isinstance(tool, dict) and "cachePoint" in tool:
+            return True
+    for message in request.get("messages") or []:
+        for block in (message or {}).get("content") or []:
+            if isinstance(block, dict) and "cachePoint" in block:
+                return True
+    return False
+
+
+def _is_cache_point_rejection(exc: BaseException) -> bool:
+    """Whether an API error reads as the model rejecting cache points."""
+    msg = str(exc).lower()
+    return "cachepoint" in msg or "cache_point" in msg or "prompt caching" in msg
+
+
 def build_converse_request(
     model_name: str,
     messages: list[dict[str, Any]],
@@ -731,6 +804,7 @@ def build_converse_request(
     tool_specs: Optional[list[dict[str, Any]]] = None,
     max_tokens: int | None = None,
     temperature: float | None = None,
+    prompt_cache: bool = True,
 ) -> dict[str, Any]:
     """Assemble a Converse API request from OpenAI-shaped messages."""
     # Resolve the toolConfig first: a request without one (tools
@@ -743,6 +817,13 @@ def build_converse_request(
     system_blocks, converse_messages = messages_to_converse(
         messages, send_tools=tool_config is not None
     )
+    if prompt_cache and _prompt_cache_enabled():
+        system_blocks, tool_config, converse_messages = _apply_cache_points(
+            system_blocks=system_blocks,
+            tool_config=tool_config,
+            converse_messages=converse_messages,
+            send_tools=send_tools,
+        )
     inference_config: dict[str, Any] = {
         "maxTokens": (
             int(max_tokens) if max_tokens else _resolve_max_tokens(model_name, provider)
@@ -787,6 +868,12 @@ def _usage_from_converse(usage: Any) -> dict[str, int]:
         result["total_tokens"] = total_tokens
     elif "input_tokens" in result and "output_tokens" in result:
         result["total_tokens"] = result["input_tokens"] + result["output_tokens"]
+    cache_read = usage.get("cacheReadInputTokens")
+    cache_write = usage.get("cacheWriteInputTokens")
+    if isinstance(cache_read, int):
+        result["cache_read_input_tokens"] = cache_read
+    if isinstance(cache_write, int):
+        result["cache_write_input_tokens"] = cache_write
     return result
 
 
@@ -1097,7 +1184,54 @@ def bedrock_converse_chat_with_tools(
         send_tools=send_tools,
         core=core,
     )
+    try:
+        return _run_converse_round(
+            client,
+            request,
+            core=core,
+            on_output_config_fallback=on_output_config_fallback,
+        )
+    except Exception as exc:
+        if not (_request_has_cache_points(request) and _is_cache_point_rejection(exc)):
+            raise
+        # The model does not accept cachePoint blocks (prompt caching
+        # support varies by model). Drop them and retry once, the same
+        # fallback the Messages route applies to a rejected
+        # cache_control.
+        try:
+            notice = "[Bedrock Converse] " + _(
+                "cachePoint rejected; retrying without prompt caching"
+            )
+            if callable(on_output_config_fallback):
+                on_output_config_fallback(notice)
+            else:
+                print(notice)
+        except Exception:
+            pass
+        request = build_converse_request(
+            model_name,
+            messages,
+            provider=provider,
+            send_tools=send_tools,
+            core=core,
+            prompt_cache=False,
+        )
+        return _run_converse_round(
+            client,
+            request,
+            core=core,
+            on_output_config_fallback=on_output_config_fallback,
+        )
 
+
+def _run_converse_round(
+    client: Any,
+    request: dict[str, Any],
+    *,
+    core: Any = None,
+    on_output_config_fallback: Optional[Any] = None,
+) -> tuple[str, list[dict[str, Any]]]:
+    """Send one built Converse request and assemble the round result."""
     stream_fn = getattr(client, "converse_stream", None)
     if callable(stream_fn):
         response = stream_fn(**request)

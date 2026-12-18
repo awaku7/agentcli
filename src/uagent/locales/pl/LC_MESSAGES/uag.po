@@ -6585,3 +6585,6 @@ msgstr "[timer] Pozostało %(count)d timer(ów); po wyjściu nie zostaną urucho
 
 msgid "[timer] - %(at)s: %(label)s"
 msgstr "[timer] - %(at)s: %(label)s"
+
+msgid "cachePoint rejected; retrying without prompt caching"
+msgstr "cachePoint rejected; retrying without prompt caching"

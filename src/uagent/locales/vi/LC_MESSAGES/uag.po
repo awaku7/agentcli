@@ -6351,3 +6351,6 @@ msgstr "[timer] Còn %(count)d bộ hẹn giờ đang chờ; sẽ không kích h
 
 msgid "[timer] - %(at)s: %(label)s"
 msgstr "[timer] - %(at)s: %(label)s"
+
+msgid "cachePoint rejected; retrying without prompt caching"
+msgstr "cachePoint rejected; retrying without prompt caching"
