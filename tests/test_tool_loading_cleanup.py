@@ -54,6 +54,46 @@ def test_bash_exec_loadable_matches_availability():
     )
 
 
+def test_pwsh_exec_loadable_matches_availability():
+    from uagent.tools import pwsh_exec_tool
+    from uagent.tools._tool_load_util import is_tool_loadable
+
+    # Same invariant as bash_exec: the disabled reason is empty exactly
+    # when the tool is available, and loadability follows availability.
+    assert (pwsh_exec_tool.LOAD_DISABLED_REASON == "") == pwsh_exec_tool._TOOL_AVAILABLE
+    assert pwsh_exec_tool.TOOL_SPEC["tool_level"] == (
+        1 if pwsh_exec_tool._TOOL_AVAILABLE else -1
+    )
+    assert (
+        is_tool_loadable(pwsh_exec_tool.TOOL_SPEC, pwsh_exec_tool)
+        == pwsh_exec_tool._TOOL_AVAILABLE
+    )
+
+
+def test_pwsh_exec_loadable_on_windows():
+    # Reload the module with os.name patched to "nt" so its import-time
+    # availability check sees Windows: pwsh_exec must become a normally
+    # loadable level-1 tool there. (Regression: the genre-era change made
+    # tool_level a constant -1, and the constant LOAD_DISABLED_REASON
+    # would have blocked tool_load even on Windows.)
+    import importlib
+    import os
+    from unittest import mock
+
+    from uagent.tools import pwsh_exec_tool
+    from uagent.tools._tool_load_util import is_tool_loadable
+
+    try:
+        with mock.patch.object(os, "name", "nt"):
+            importlib.reload(pwsh_exec_tool)
+        assert pwsh_exec_tool._TOOL_AVAILABLE is True
+        assert pwsh_exec_tool.LOAD_DISABLED_REASON == ""
+        assert pwsh_exec_tool.TOOL_SPEC["tool_level"] == 1
+        assert is_tool_loadable(pwsh_exec_tool.TOOL_SPEC, pwsh_exec_tool) is True
+    finally:
+        importlib.reload(pwsh_exec_tool)
+
+
 def test_web_clients_no_longer_request_genre_controls():
     root = Path(__file__).resolve().parents[1]
     paths = (
