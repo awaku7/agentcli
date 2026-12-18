@@ -34,6 +34,19 @@ def test_build_minimal_config_keeps_only_selected_provider_and_other_settings():
     }
 
 
+def test_build_minimal_config_pins_bedrock_gateway_route():
+    config = setup_gui.build_minimal_config(
+        "bedrock",
+        {
+            "UAGENT_BEDROCK_BASE_URL": "https://gateway.example/v1",
+            "UAGENT_BEDROCK_API_KEY": "bedrock-secret",
+            "UAGENT_BEDROCK_DEPNAME": "openai.gpt-oss-120b",
+        },
+    )
+
+    assert config["UAGENT_BEDROCK_API"] == "gateway"
+
+
 def test_build_minimal_config_requires_provider_mandatory_values():
     with pytest.raises(ValueError, match="UAGENT_OPENAI_API_KEY"):
         setup_gui.build_minimal_config("openai", {})
