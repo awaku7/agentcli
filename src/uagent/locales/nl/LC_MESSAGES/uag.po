@@ -6552,3 +6552,6 @@ msgstr "[timer] %(count)d timer(s) staan nog open en worden na afsluiten niet ui
 
 msgid "[timer] - %(at)s: %(label)s"
 msgstr "[timer] - %(at)s: %(label)s"
+
+msgid "cachePoint rejected; retrying without prompt caching"
+msgstr "cachePoint rejected; retrying without prompt caching"

@@ -6493,3 +6493,6 @@ msgstr "[timer] %(count)d tidtaker(e) venter fortsatt; de vil ikke utløses ette
 
 msgid "[timer] - %(at)s: %(label)s"
 msgstr "[timer] - %(at)s: %(label)s"
+
+msgid "cachePoint rejected; retrying without prompt caching"
+msgstr "cachePoint rejected; retrying without prompt caching"

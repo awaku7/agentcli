@@ -6545,3 +6545,6 @@ msgstr "[timer] %(count)d ajastinta on yhä odottamassa; ne eivät laukea poistu
 
 msgid "[timer] - %(at)s: %(label)s"
 msgstr "[timer] - %(at)s: %(label)s"
+
+msgid "cachePoint rejected; retrying without prompt caching"
+msgstr "cachePoint rejected; retrying without prompt caching"

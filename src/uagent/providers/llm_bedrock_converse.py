@@ -14,6 +14,16 @@ tool_calls_list)`` in the OpenAI shape the LLM loop consumes. The
 Converse API has no server-side tool search, so callers resolve tool
 discovery fail-closed to selected schemas on this route and no
 tool_search constructs are ever sent here.
+
+Prompt caching mirrors the Messages route's layout with Converse
+``cachePoint`` blocks: stable breakpoints after the system blocks and
+the tool definitions, plus a moving breakpoint at the end of the
+conversation so the growing history is read from cache. The stable
+breakpoints carry a one-hour TTL by default, like the Messages route
+(``UAGENT_BEDROCK_CACHE_TTL=5m`` selects the five-minute default);
+the moving breakpoint keeps the default TTL. A model that rejects the
+one-hour TTL is retried at the default TTL, and a model that rejects
+cache points entirely is retried without them.
 """
 
 from __future__ import annotations
@@ -721,6 +731,153 @@ def _resolve_max_tokens(model_name: str, provider: str) -> int:
     return int(resolved) if resolved else 4096
 
 
+def _cache_point(ttl: str | None = None) -> dict[str, Any]:
+    """One Converse prompt-cache checkpoint block.
+
+    Without ``ttl`` the block uses Bedrock's five-minute default TTL;
+    ``ttl="1h"`` requests the one-hour TTL (supported models only).
+    """
+    cache_point: dict[str, Any] = {"type": "default"}
+    if ttl:
+        cache_point["ttl"] = ttl
+    return {"cachePoint": cache_point}
+
+
+def _prompt_cache_enabled() -> bool:
+    """Prompt caching is on unless UAGENT_BEDROCK_PROMPT_CACHE opts out."""
+    raw = (env_get("UAGENT_BEDROCK_PROMPT_CACHE") or "").strip().lower()
+    return raw not in ("0", "false", "no", "off")
+
+
+def _stable_cache_ttl(override: str | None = None) -> str | None:
+    """TTL for the stable (system / tools) cache breakpoints.
+
+    Mirrors the Messages route's ``UAGENT_CLAUDE_CACHE_TTL``: the
+    one-hour TTL is the default, and ``UAGENT_BEDROCK_CACHE_TTL=5m``
+    selects Bedrock's five-minute default (no ``ttl`` field is sent).
+    ``override`` (``"1h"`` / ``"5m"``) wins over the environment; the
+    rejection fallback passes ``"5m"`` to retry without the long TTL.
+    """
+    raw = (override or env_get("UAGENT_BEDROCK_CACHE_TTL") or "").strip().lower()
+    if raw in ("5m", "5min", "5"):
+        return None
+    return "1h"
+
+
+def _is_nova_model(model_name: str) -> bool:
+    """Whether the model is an Amazon Nova model.
+
+    Nova model IDs carry ``nova`` in the model name proper
+    (``amazon.nova-pro-v1:0``, cross-Region forms such as
+    ``us.amazon.nova-lite-v1:0``), never in a provider prefix alone.
+    """
+    return "nova" in str(model_name or "").lower()
+
+
+def _apply_cache_points(
+    *,
+    system_blocks: list[dict[str, Any]],
+    tool_config: dict[str, Any] | None,
+    converse_messages: list[dict[str, Any]],
+    send_tools: bool,
+    model_name: str = "",
+    stable_ttl: str | None = None,
+) -> tuple[list[dict[str, Any]], dict[str, Any] | None, list[dict[str, Any]]]:
+    """Insert cachePoint blocks, mirroring the Messages route's layout.
+
+    The stable breakpoints sit after the system blocks and after the
+    tool definitions; both prefixes are identical on every round, so
+    they carry the stable TTL (one hour by default, like the Messages
+    route). The moving breakpoint goes at the end of the last message
+    so the growing conversation is read from cache on the next round;
+    it keeps the default TTL, which also satisfies Bedrock's rule that
+    longer-TTL checkpoints precede shorter-TTL ones (checkpoints are
+    processed tools, then system, then messages). Tool-less auxiliary
+    calls (history summaries) keep only the system breakpoint, like the
+    Claude compaction request, which omits the automatic breakpoint.
+    The blocks are request-side only: they are added to the freshly
+    converted structures, never to the stored history.
+
+    Checkpoint placement is model-aware: AWS permits cache points for
+    Amazon Nova models only in ``system`` and ``messages``, not in
+    ``toolConfig.tools``, so Nova requests skip the tools checkpoint
+    and keep their supported system/message checkpoints instead of
+    having every checkpoint rejected (and dropped by the fallback).
+    Nova also accepts a conversation checkpoint only directly after a
+    text block, so the moving checkpoint is omitted when the last
+    message ends with another block kind (a tool continuation ends
+    with ``toolResult`` blocks).
+    """
+    if system_blocks:
+        system_blocks = [*system_blocks, _cache_point(stable_ttl)]
+    if tool_config is not None and not _is_nova_model(model_name):
+        tool_config = {
+            **tool_config,
+            "tools": [*tool_config["tools"], _cache_point(stable_ttl)],
+        }
+    if send_tools and converse_messages:
+        last = converse_messages[-1]
+        last_content = last.get("content") or []
+        last_block = last_content[-1] if last_content else None
+        # Nova accepts a conversation checkpoint only directly after a
+        # text block. A tool continuation ends the last message with
+        # toolResult blocks, so the moving checkpoint is omitted for
+        # Nova there instead of sending a request it rejects (the
+        # system checkpoint is kept).
+        nova_ineligible = _is_nova_model(model_name) and not (
+            isinstance(last_block, dict) and "text" in last_block
+        )
+        if not nova_ineligible:
+            converse_messages = [
+                *converse_messages[:-1],
+                {**last, "content": [*last_content, _cache_point()]},
+            ]
+    return system_blocks, tool_config, converse_messages
+
+
+def _request_has_cache_points(request: dict[str, Any]) -> bool:
+    """Whether a built request carries any cachePoint block."""
+    return any(
+        isinstance(block, dict) and "cachePoint" in block
+        for block in _request_blocks(request)
+    )
+
+
+def _request_has_long_ttl(request: dict[str, Any]) -> bool:
+    """Whether any cachePoint block in the request carries the 1h TTL."""
+    for block in _request_blocks(request):
+        cache_point = block.get("cachePoint") if isinstance(block, dict) else None
+        if isinstance(cache_point, dict) and cache_point.get("ttl") == "1h":
+            return True
+    return False
+
+
+def _request_blocks(request: dict[str, Any]) -> list[Any]:
+    """Every system, tool and message block of a built request."""
+    blocks: list[Any] = list(request.get("system") or [])
+    tool_config = request.get("toolConfig") or {}
+    blocks += list(tool_config.get("tools") or [])
+    for message in request.get("messages") or []:
+        blocks += list((message or {}).get("content") or [])
+    return blocks
+
+
+def _is_cache_point_rejection(exc: BaseException) -> bool:
+    """Whether an API error reads as the model rejecting cache points."""
+    msg = str(exc).lower()
+    if "cachepoint" in msg or "cache_point" in msg or "prompt caching" in msg:
+        return True
+    # Older Bedrock Claude models reject the one-hour TTL through the
+    # model's native cache_control validation instead of naming the
+    # Converse cachePoint field: the error names cache_control (often
+    # its ttl member) and reports it as an extra input, e.g.
+    # "system.0.cache_control.ttl: Extra inputs are not permitted".
+    # The caller only consults this predicate for requests that carry
+    # cache points, and the final no-cache retry still surfaces the
+    # error, so recognising these shapes cannot mask a real failure.
+    return "cache_control" in msg or "extra inputs are not permitted" in msg
+
+
 def build_converse_request(
     model_name: str,
     messages: list[dict[str, Any]],
@@ -731,6 +888,8 @@ def build_converse_request(
     tool_specs: Optional[list[dict[str, Any]]] = None,
     max_tokens: int | None = None,
     temperature: float | None = None,
+    prompt_cache: bool = True,
+    prompt_cache_ttl: str | None = None,
 ) -> dict[str, Any]:
     """Assemble a Converse API request from OpenAI-shaped messages."""
     # Resolve the toolConfig first: a request without one (tools
@@ -743,6 +902,15 @@ def build_converse_request(
     system_blocks, converse_messages = messages_to_converse(
         messages, send_tools=tool_config is not None
     )
+    if prompt_cache and _prompt_cache_enabled():
+        system_blocks, tool_config, converse_messages = _apply_cache_points(
+            system_blocks=system_blocks,
+            tool_config=tool_config,
+            converse_messages=converse_messages,
+            send_tools=send_tools,
+            model_name=model_name,
+            stable_ttl=_stable_cache_ttl(prompt_cache_ttl),
+        )
     inference_config: dict[str, Any] = {
         "maxTokens": (
             int(max_tokens) if max_tokens else _resolve_max_tokens(model_name, provider)
@@ -772,15 +940,34 @@ def build_converse_request(
 
 
 def _usage_from_converse(usage: Any) -> dict[str, int]:
-    """Normalize Converse usage to the loop's per-request snapshot keys."""
+    """Normalize Converse usage to the loop's per-request snapshot keys.
+
+    Converse ``inputTokens`` counts only the uncached portion of the
+    input: tokens read from or written to the prompt cache are
+    reported separately in ``cacheReadInputTokens`` /
+    ``cacheWriteInputTokens``. The normalized ``input_tokens`` is the
+    full input, so both cache portions are added to it, consistent
+    with ``runtime.telemetry.anthropic_usage_to_dict``. A missing
+    ``totalTokens`` is derived from that normalized count.
+    """
     if not isinstance(usage, dict):
         return {}
     result: dict[str, int] = {}
+    cache_read = usage.get("cacheReadInputTokens")
+    cache_write = usage.get("cacheWriteInputTokens")
+    if isinstance(cache_read, int):
+        result["cache_read_input_tokens"] = cache_read
+    if isinstance(cache_write, int):
+        result["cache_write_input_tokens"] = cache_write
     input_tokens = usage.get("inputTokens")
     output_tokens = usage.get("outputTokens")
     total_tokens = usage.get("totalTokens")
     if isinstance(input_tokens, int):
-        result["input_tokens"] = input_tokens
+        result["input_tokens"] = (
+            input_tokens
+            + result.get("cache_read_input_tokens", 0)
+            + result.get("cache_write_input_tokens", 0)
+        )
     if isinstance(output_tokens, int):
         result["output_tokens"] = output_tokens
     if isinstance(total_tokens, int):
@@ -1097,7 +1284,76 @@ def bedrock_converse_chat_with_tools(
         send_tools=send_tools,
         core=core,
     )
+    try:
+        return _run_converse_round(
+            client,
+            request,
+            core=core,
+            on_output_config_fallback=on_output_config_fallback,
+        )
+    except Exception as exc:
+        if not (_request_has_cache_points(request) and _is_cache_point_rejection(exc)):
+            raise
+        if _request_has_long_ttl(request):
+            # The one-hour TTL is supported by only some models. Retry
+            # at the default (five-minute) TTL before giving up on
+            # prompt caching entirely.
+            request = build_converse_request(
+                model_name,
+                messages,
+                provider=provider,
+                send_tools=send_tools,
+                core=core,
+                prompt_cache_ttl="5m",
+            )
+            try:
+                return _run_converse_round(
+                    client,
+                    request,
+                    core=core,
+                    on_output_config_fallback=on_output_config_fallback,
+                )
+            except Exception as retry_exc:
+                if not _is_cache_point_rejection(retry_exc):
+                    raise
+        # The model does not accept cachePoint blocks (prompt caching
+        # support varies by model). Drop them and retry once, the same
+        # fallback the Messages route applies to a rejected
+        # cache_control.
+        try:
+            notice = "[Bedrock Converse] " + _(
+                "cachePoint rejected; retrying without prompt caching"
+            )
+            if callable(on_output_config_fallback):
+                on_output_config_fallback(notice)
+            else:
+                print(notice)
+        except Exception:
+            pass
+        request = build_converse_request(
+            model_name,
+            messages,
+            provider=provider,
+            send_tools=send_tools,
+            core=core,
+            prompt_cache=False,
+        )
+        return _run_converse_round(
+            client,
+            request,
+            core=core,
+            on_output_config_fallback=on_output_config_fallback,
+        )
 
+
+def _run_converse_round(
+    client: Any,
+    request: dict[str, Any],
+    *,
+    core: Any = None,
+    on_output_config_fallback: Optional[Any] = None,
+) -> tuple[str, list[dict[str, Any]]]:
+    """Send one built Converse request and assemble the round result."""
     stream_fn = getattr(client, "converse_stream", None)
     if callable(stream_fn):
         response = stream_fn(**request)
