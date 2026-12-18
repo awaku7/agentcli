@@ -1515,6 +1515,30 @@ def test_build_converse_request_prompt_cache_layout(monkeypatch) -> None:
     assert len(_cache_points(request)) == 3
 
 
+def test_build_converse_request_nova_skips_tool_cache_point(monkeypatch) -> None:
+    from uagent.providers.llm_bedrock_converse import build_converse_request
+
+    _clear_bedrock_env(monkeypatch)
+    for model_name in ("amazon.nova-pro-v1:0", "us.amazon.nova-lite-v1:0"):
+        request = build_converse_request(
+            model_name,
+            [
+                {"role": "system", "content": "sys"},
+                {"role": "user", "content": "hi"},
+            ],
+            tool_specs=[_spec("read_file")],
+        )
+
+        # Nova permits cache points only in system and messages, not
+        # in toolConfig.tools: the tools checkpoint is skipped while
+        # the supported system/message checkpoints are kept.
+        assert request["system"] == [{"text": "sys"}, _CACHE_POINT]
+        assert request["toolConfig"]["tools"][-1] != _CACHE_POINT
+        assert all("cachePoint" not in tool for tool in request["toolConfig"]["tools"])
+        assert request["messages"][-1]["content"][-1] == _CACHE_POINT
+        assert len(_cache_points(request)) == 2
+
+
 def test_build_converse_request_prompt_cache_opt_outs(monkeypatch) -> None:
     from uagent.providers.llm_bedrock_converse import build_converse_request
 
@@ -1563,19 +1587,36 @@ def test_build_converse_request_tools_off_caches_system_only(monkeypatch) -> Non
 def test_usage_from_converse_maps_cache_tokens() -> None:
     from uagent.providers.llm_bedrock_converse import _usage_from_converse
 
+    # Converse inputTokens is only the uncached portion: the
+    # normalized input_tokens adds the cache read/write portions.
     usage = _usage_from_converse(
         {
             "inputTokens": 100,
             "outputTokens": 5,
-            "totalTokens": 105,
+            "totalTokens": 205,
             "cacheReadInputTokens": 80,
             "cacheWriteInputTokens": 20,
         }
     )
     assert usage == {
-        "input_tokens": 100,
+        "input_tokens": 200,
         "output_tokens": 5,
-        "total_tokens": 105,
+        "total_tokens": 205,
+        "cache_read_input_tokens": 80,
+        "cache_write_input_tokens": 20,
+    }
+    # A missing total is derived from the normalized input count.
+    assert _usage_from_converse(
+        {
+            "inputTokens": 100,
+            "outputTokens": 5,
+            "cacheReadInputTokens": 80,
+            "cacheWriteInputTokens": 20,
+        }
+    ) == {
+        "input_tokens": 200,
+        "output_tokens": 5,
+        "total_tokens": 205,
         "cache_read_input_tokens": 80,
         "cache_write_input_tokens": 20,
     }

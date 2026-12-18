@@ -738,12 +738,23 @@ def _prompt_cache_enabled() -> bool:
     return raw not in ("0", "false", "no", "off")
 
 
+def _is_nova_model(model_name: str) -> bool:
+    """Whether the model is an Amazon Nova model.
+
+    Nova model IDs carry ``nova`` in the model name proper
+    (``amazon.nova-pro-v1:0``, cross-Region forms such as
+    ``us.amazon.nova-lite-v1:0``), never in a provider prefix alone.
+    """
+    return "nova" in str(model_name or "").lower()
+
+
 def _apply_cache_points(
     *,
     system_blocks: list[dict[str, Any]],
     tool_config: dict[str, Any] | None,
     converse_messages: list[dict[str, Any]],
     send_tools: bool,
+    model_name: str = "",
 ) -> tuple[list[dict[str, Any]], dict[str, Any] | None, list[dict[str, Any]]]:
     """Insert cachePoint blocks, mirroring the Messages route's layout.
 
@@ -755,10 +766,16 @@ def _apply_cache_points(
     like the Claude compaction request, which omits the automatic
     breakpoint. The blocks are request-side only: they are added to the
     freshly converted structures, never to the stored history.
+
+    Checkpoint placement is model-aware: AWS permits cache points for
+    Amazon Nova models only in ``system`` and ``messages``, not in
+    ``toolConfig.tools``, so Nova requests skip the tools checkpoint
+    and keep their supported system/message checkpoints instead of
+    having every checkpoint rejected (and dropped by the fallback).
     """
     if system_blocks:
         system_blocks = [*system_blocks, _cache_point()]
-    if tool_config is not None:
+    if tool_config is not None and not _is_nova_model(model_name):
         tool_config = {
             **tool_config,
             "tools": [*tool_config["tools"], _cache_point()],
@@ -823,6 +840,7 @@ def build_converse_request(
             tool_config=tool_config,
             converse_messages=converse_messages,
             send_tools=send_tools,
+            model_name=model_name,
         )
     inference_config: dict[str, Any] = {
         "maxTokens": (
@@ -853,27 +871,40 @@ def build_converse_request(
 
 
 def _usage_from_converse(usage: Any) -> dict[str, int]:
-    """Normalize Converse usage to the loop's per-request snapshot keys."""
+    """Normalize Converse usage to the loop's per-request snapshot keys.
+
+    Converse ``inputTokens`` counts only the uncached portion of the
+    input: tokens read from or written to the prompt cache are
+    reported separately in ``cacheReadInputTokens`` /
+    ``cacheWriteInputTokens``. The normalized ``input_tokens`` is the
+    full input, so both cache portions are added to it, consistent
+    with ``runtime.telemetry.anthropic_usage_to_dict``. A missing
+    ``totalTokens`` is derived from that normalized count.
+    """
     if not isinstance(usage, dict):
         return {}
     result: dict[str, int] = {}
-    input_tokens = usage.get("inputTokens")
-    output_tokens = usage.get("outputTokens")
-    total_tokens = usage.get("totalTokens")
-    if isinstance(input_tokens, int):
-        result["input_tokens"] = input_tokens
-    if isinstance(output_tokens, int):
-        result["output_tokens"] = output_tokens
-    if isinstance(total_tokens, int):
-        result["total_tokens"] = total_tokens
-    elif "input_tokens" in result and "output_tokens" in result:
-        result["total_tokens"] = result["input_tokens"] + result["output_tokens"]
     cache_read = usage.get("cacheReadInputTokens")
     cache_write = usage.get("cacheWriteInputTokens")
     if isinstance(cache_read, int):
         result["cache_read_input_tokens"] = cache_read
     if isinstance(cache_write, int):
         result["cache_write_input_tokens"] = cache_write
+    input_tokens = usage.get("inputTokens")
+    output_tokens = usage.get("outputTokens")
+    total_tokens = usage.get("totalTokens")
+    if isinstance(input_tokens, int):
+        result["input_tokens"] = (
+            input_tokens
+            + result.get("cache_read_input_tokens", 0)
+            + result.get("cache_write_input_tokens", 0)
+        )
+    if isinstance(output_tokens, int):
+        result["output_tokens"] = output_tokens
+    if isinstance(total_tokens, int):
+        result["total_tokens"] = total_tokens
+    elif "input_tokens" in result and "output_tokens" in result:
+        result["total_tokens"] = result["input_tokens"] + result["output_tokens"]
     return result
 
 
