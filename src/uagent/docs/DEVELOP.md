@@ -1288,7 +1288,9 @@ The startup banner (workdir/provider/base_url/api_version/LLM API mode, etc.) is
 
 The mode line reports Gemini Developer API or Vertex AI as `Interactions API` or
 `GenerateContent API`, based on the active model and configuration. Claude is
-reported as `Anthropic Messages API`; OpenAI-compatible Responses routing keeps
+reported as `Anthropic Messages API`; Bedrock is reported as `Bedrock Converse`
+or `Bedrock Messages API (InvokeModel)` for those routes (the gateway route
+keeps the generic labels below); OpenAI-compatible Responses routing keeps
 its existing `Responses` / `ChatCompletions` labels.
 
 ### 4.3 Long-term memory and shared memory

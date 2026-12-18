@@ -208,6 +208,37 @@ def test_startup_banner_llmcapa_timing_uses_existing_flag(monkeypatch, capsys):
 
 
 @pytest.mark.parametrize(
+    "bedrock_api,expected",
+    [
+        (None, "Bedrock Converse"),
+        ("converse", "Bedrock Converse"),
+        ("messages", "Bedrock Messages API (InvokeModel)"),
+        ("gateway", "ChatCompletions (UAGENT_RESPONSES is disabled)"),
+    ],
+)
+def test_startup_banner_shows_bedrock_api_mode(monkeypatch, bedrock_api, expected):
+    from uagent import llmcapa_util
+
+    monkeypatch.setenv("UAGENT_PROVIDER", "bedrock")
+    monkeypatch.setenv("UAGENT_RESPONSES", "0")
+    if bedrock_api is None:
+        monkeypatch.delenv("UAGENT_BEDROCK_API", raising=False)
+    else:
+        monkeypatch.setenv("UAGENT_BEDROCK_API", bedrock_api)
+    monkeypatch.setattr(runtime_banner, "_", lambda text: text)
+    monkeypatch.setattr(runtime_banner, "_startup_optional_model_infos", lambda: [])
+    monkeypatch.setattr(llmcapa_util, "current_model", lambda *_: "test-model")
+    monkeypatch.setattr(llmcapa_util, "provider_allows_responses_api", lambda *_: False)
+    monkeypatch.setattr(llmcapa_util, "deprecated_model_warning", lambda *_: None)
+
+    banner = runtime_banner.build_startup_banner(
+        core=SimpleNamespace(), workdir="workspace", workdir_source="cli"
+    )
+
+    assert f"LLM API mode = {expected}" in banner
+
+
+@pytest.mark.parametrize(
     "provider,google_mode,expected",
     [
         ("gemini", "interactions", "Gemini Interactions API"),

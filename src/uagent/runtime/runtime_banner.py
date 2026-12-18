@@ -696,6 +696,14 @@ def build_startup_banner(
         } and provider_messages_api_enabled(provider)
     except Exception:
         _messages_api_selected = False
+    _bedrock_api_mode = ""
+    if provider == "bedrock":
+        try:
+            from ..providers.bedrock_api_mode import bedrock_api_mode
+
+            _bedrock_api_mode = bedrock_api_mode()
+        except Exception:
+            _bedrock_api_mode = ""
     if provider == "lmstudio" and _lmstudio_transport == "sdk":
         _mode_msg = _("LM Studio Python SDK (ChatCompletions)")
         lines.append("[INFO] " + _("LLM API mode = %(mode)s") % {"mode": _mode_msg})
@@ -738,6 +746,12 @@ def build_startup_banner(
         )
         lines.append("[INFO] " + _("LLM API mode = %(mode)s") % {"mode": _mode_msg})
         _streaming_flag = False
+    elif provider == "bedrock" and _bedrock_api_mode == "converse":
+        _mode_msg = "Bedrock Converse"
+        lines.append("[INFO] " + _("LLM API mode = %(mode)s") % {"mode": _mode_msg})
+    elif provider == "bedrock" and _bedrock_api_mode == "messages":
+        _mode_msg = "Bedrock Messages API (InvokeModel)"
+        lines.append("[INFO] " + _("LLM API mode = %(mode)s") % {"mode": _mode_msg})
     elif _use_responses_flag and _responses_supported:
         _mode_msg = _("Responses (UAGENT_RESPONSES is enabled)")
         lines.append("[INFO] " + _("LLM API mode = %(mode)s") % {"mode": _mode_msg})
