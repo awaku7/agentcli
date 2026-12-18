@@ -27,6 +27,7 @@ from typing import Any, Optional
 from .. import tools
 from ..env_utils import env_get
 from ..i18n import _
+from ..llm_helpers import iter_until_stopped, stream_stop_requested
 from ..reasoning_display import show_reasoning
 
 
@@ -857,9 +858,16 @@ def bedrock_converse_chat_with_tools(
         if events is None:
             raise RuntimeError(_("Bedrock Converse stream is unavailable."))
         assembler = _StreamAssembler(core=core)
-        for event in events:
+        for event in iter_until_stopped(events, core):
             assembler.feed(event)
         assistant_text, tool_calls_list = assembler.finish()
+        if stream_stop_requested(core):
+            # Stopped while streaming: the loop above already closed
+            # the event stream. The result is partial, so publish
+            # neither its usage nor its stop-reason notice; an
+            # abandoned worker must not overwrite the next turn's
+            # usage snapshot on the shared core.
+            return assistant_text, tool_calls_list
         _notify_stop_reason(assembler.stop_reason, on_output_config_fallback)
         _record_usage(core, assembler.usage)
         return assistant_text, tool_calls_list
@@ -868,6 +876,10 @@ def bedrock_converse_chat_with_tools(
     assistant_text, tool_calls_list, stop_reason, usage = _assemble_converse_response(
         response
     )
+    if stream_stop_requested(core):
+        # The blocking call returned after a Stop: same publication
+        # guard as the streaming path above.
+        return assistant_text, tool_calls_list
     _notify_stop_reason(stop_reason, on_output_config_fallback)
     _record_usage(core, usage)
     return assistant_text, tool_calls_list

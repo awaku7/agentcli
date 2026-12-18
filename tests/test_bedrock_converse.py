@@ -627,6 +627,68 @@ def test_converse_round_streams_text_tools_and_usage(monkeypatch) -> None:
     assert "toolConfig" in request
 
 
+def test_converse_round_stopped_stream_skips_usage_and_closes(
+    monkeypatch,
+) -> None:
+    from threading import Lock
+
+    from uagent.providers.llm_bedrock_converse import bedrock_converse_chat_with_tools
+
+    _clear_bedrock_env(monkeypatch)
+    previous = {"input_tokens": 9999}
+    core = SimpleNamespace(
+        context_tool_specs=[_spec("read_file")],
+        interrupt_lock=Lock(),
+        interrupt_requested=False,
+        _last_responses_usage=previous,
+    )
+    closed = []
+
+    def stopped_events():
+        try:
+            yield {
+                "contentBlockDelta": {
+                    "contentBlockIndex": 0,
+                    "delta": {"text": "a"},
+                }
+            }
+            yield {"contentBlockStop": {"contentBlockIndex": 0}}
+            core.interrupt_requested = True
+            yield {
+                "metadata": {
+                    "usage": {
+                        "inputTokens": 100,
+                        "outputTokens": 50,
+                        "totalTokens": 150,
+                    }
+                }
+            }
+            yield {
+                "contentBlockDelta": {
+                    "contentBlockIndex": 0,
+                    "delta": {"text": "b"},
+                }
+            }
+        finally:
+            closed.append(True)
+
+    client = _FakeStreamClient(stopped_events())
+
+    text, tool_calls = bedrock_converse_chat_with_tools(
+        client,
+        "openai.gpt-oss-120b-1:0",
+        [{"role": "user", "content": "Read it"}],
+        core=core,
+    )
+
+    # Only the events before the Stop were consumed, the stream was
+    # closed, and the partial usage never overwrote the core snapshot.
+    assert text == "a"
+    assert tool_calls == []
+    assert closed == [True]
+    assert core._last_responses_usage is previous
+
+
 def test_converse_round_max_tokens_notice(monkeypatch) -> None:
     from uagent.providers.llm_bedrock_converse import bedrock_converse_chat_with_tools
 
