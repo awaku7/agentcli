@@ -447,6 +447,24 @@ def test_build_converse_tool_config() -> None:
     assert build_converse_tool_config(send_tools=True, tool_specs=[]) is None
 
 
+def test_build_converse_tool_config_omits_empty_description() -> None:
+    from uagent.providers.llm_bedrock_converse import build_converse_tool_config
+
+    spec = _spec("client_tool")
+    spec["function"]["description"] = ""
+    config = build_converse_tool_config(send_tools=True, core=None, tool_specs=[spec])
+    # Converse requires description, when present, to be non-empty.
+    assert config is not None
+    tool_spec = config["tools"][0]["toolSpec"]
+    assert tool_spec["name"] == "client_tool"
+    assert "description" not in tool_spec
+
+    spec["function"].pop("description")
+    config = build_converse_tool_config(send_tools=True, core=None, tool_specs=[spec])
+    assert config is not None
+    assert "description" not in config["tools"][0]["toolSpec"]
+
+
 def test_build_converse_request_shape(monkeypatch) -> None:
     from uagent.providers.llm_bedrock_converse import build_converse_request
 

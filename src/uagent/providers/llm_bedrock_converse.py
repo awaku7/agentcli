@@ -513,18 +513,17 @@ def build_converse_tool_config(
         name = function.get("name")
         if not name:
             continue
-        converse_tools.append(
-            {
-                "toolSpec": {
-                    "name": str(name),
-                    "description": str(function.get("description") or ""),
-                    "inputSchema": {
-                        "json": function.get("parameters")
-                        or {"type": "object", "properties": {}}
-                    },
-                }
-            }
-        )
+        tool_spec: dict[str, Any] = {"name": str(name)}
+        description = str(function.get("description") or "")
+        if description:
+            # Converse ToolSpecification.description requires at least
+            # one character, so an empty description (possible for
+            # client-declared tools) must be omitted, not sent as "".
+            tool_spec["description"] = description
+        tool_spec["inputSchema"] = {
+            "json": function.get("parameters") or {"type": "object", "properties": {}}
+        }
+        converse_tools.append({"toolSpec": tool_spec})
     if not converse_tools:
         return None
     return {"tools": converse_tools, "toolChoice": {"auto": {}}}
