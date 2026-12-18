@@ -68,29 +68,20 @@ def _normalize_converse_endpoint(base_url: Any) -> str | None:
 
 
 def _install_bedrock_api_key(session: Any, api_key: str) -> None:
-    """Register a Bedrock API key as a bearer token on one boto3 session.
+    """Publish a Bedrock API key for botocore's bearer auth.
 
-    botocore resolves bearer tokens for bedrock-runtime through the
-    session token provider chain: ``ScopedEnvTokenProvider`` reads the
-    ``AWS_BEARER_TOKEN_BEDROCK`` variable (the service signing name is
-    "bedrock") and the BearerAuth signer turns it into an
-    ``Authorization: Bearer <key>`` header, so no AWS access keys are
-    needed. The provider inserted here is backed by a private environ
-    mapping, which scopes the key to this session instead of mutating
-    the process environment. Should the botocore wiring ever change,
-    fall back to the documented environment variable (only when unset).
+    The documented mechanism is the ``AWS_BEARER_TOKEN_BEDROCK``
+    environment variable (the service signing name is "bedrock"), and
+    it has to be the process environment: botocore decides whether
+    bearer auth wins over SigV4 for bedrock-runtime by checking that
+    variable in ``os.environ`` only. A token provider scoped to the
+    session is invisible to that check, so with any AWS credentials in
+    the chain the request was still SigV4-signed and the configured
+    key silently ignored (and with no credentials it failed with
+    NoCredentialsError). The ``session`` argument is now unused and
+    kept only for signature compatibility.
     """
-    try:
-        from botocore.tokens import ScopedEnvTokenProvider
-
-        botocore_session = getattr(session, "_session", session)
-        chain = botocore_session._components.get_component("token_provider")
-        provider = ScopedEnvTokenProvider(
-            botocore_session, environ={"AWS_BEARER_TOKEN_BEDROCK": api_key}
-        )
-        chain.insert_before("env", provider)
-    except Exception:
-        os.environ.setdefault("AWS_BEARER_TOKEN_BEDROCK", api_key)
+    os.environ["AWS_BEARER_TOKEN_BEDROCK"] = api_key
 
 
 def _timeout_seconds(name: str, default: float) -> float:

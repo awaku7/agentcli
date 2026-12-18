@@ -1378,25 +1378,23 @@ def test_make_converse_client_endpoint_override(monkeypatch) -> None:
     )
 
 
-def test_make_converse_client_api_key_becomes_session_bearer_token(
+def test_make_converse_client_api_key_is_published_for_bearer_auth(
     monkeypatch,
 ) -> None:
     from uagent.providers.llm_bedrock_converse import make_bedrock_converse_client
 
     _clear_bedrock_env(monkeypatch)
-    session, chain = _install_fake_boto3(monkeypatch)
+    _install_fake_boto3(monkeypatch)
 
     make_bedrock_converse_client(region="us-east-1", api_key="bedrock-api-key-1")
 
-    assert len(chain.inserted) == 1
-    position, provider = chain.inserted[0]
-    assert position == "env"
-    assert isinstance(provider, _FakeScopedEnvTokenProvider)
-    assert provider.environ == {"AWS_BEARER_TOKEN_BEDROCK": "bedrock-api-key-1"}
-    # The key is scoped to the session; the process env stays untouched.
+    # botocore prefers bearer auth for bedrock-runtime only when
+    # AWS_BEARER_TOKEN_BEDROCK is present in the process environment;
+    # a session-scoped token provider is invisible to that check and
+    # the key would be silently ignored in favor of SigV4 credentials.
     import os
 
-    assert "AWS_BEARER_TOKEN_BEDROCK" not in os.environ
+    assert os.environ["AWS_BEARER_TOKEN_BEDROCK"] == "bedrock-api-key-1"
 
 
 def test_make_client_bedrock_default_route_builds_converse(monkeypatch) -> None:
