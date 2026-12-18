@@ -270,7 +270,7 @@ workdir は次の優先順位で決定されます。
 
 - `runtime.runtime_init.build_startup_banner()`（`src/uagent/runtime/runtime_banner.py` が実装）
 
-LLM API mode の表示は、Gemini Developer API / Vertex AI では選択中モデルと設定に応じて `Interactions API` または `GenerateContent API`、Claude では `Anthropic Messages API` を示します。OpenAI互換プロバイダーの `Responses` / `ChatCompletions` 表示も従来どおりです。
+LLM API mode の表示は、Gemini Developer API / Vertex AI では選択中モデルと設定に応じて `Interactions API` または `GenerateContent API`、Claude では `Anthropic Messages API` を示します。Bedrock では経路に応じて `Bedrock Converse` または `Bedrock Messages API (InvokeModel)` を示します（gateway 経路は従来どおりの表示です）。OpenAI互換プロバイダーの `Responses` / `ChatCompletions` 表示も従来どおりです。
 
 ### 4.3 長期記憶/共有メモ
 
