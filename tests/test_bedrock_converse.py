@@ -10,6 +10,7 @@ and no AWS credentials.
 from __future__ import annotations
 
 import base64
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -914,6 +915,67 @@ def test_converse_round_non_streaming_preserves_signed_reasoning(
     assert core._last_converse_content_blocks is None
 
 
+def test_converse_round_non_streaming_encodes_redacted_reasoning(
+    monkeypatch,
+) -> None:
+    from uagent.providers.llm_bedrock_converse import (
+        bedrock_converse_chat_with_tools,
+        messages_to_converse,
+    )
+
+    _clear_bedrock_env(monkeypatch)
+    response = {
+        "output": {
+            "message": {
+                "role": "assistant",
+                "content": [
+                    {"reasoningContent": {"redactedContent": b"\x00\xffraw"}},
+                    {"text": "final"},
+                    _TOOL_USE_BLOCK,
+                ],
+            }
+        },
+        "stopReason": "tool_use",
+        "usage": {},
+    }
+    client = _FakeConverseClient(response)
+    core = SimpleNamespace(
+        context_tool_specs=[_spec("read_file")], _last_responses_usage=None
+    )
+
+    text, tool_calls = bedrock_converse_chat_with_tools(
+        client,
+        "openai.gpt-oss-120b-1:0",
+        [{"role": "user", "content": "hi"}],
+        core=core,
+    )
+
+    assert text == "final"
+    assert tool_calls and tool_calls[0]["id"] == "tooluse_1"
+    # The whole history payload (blocks plus tool calls) must be
+    # JSON-serializable, or the session store drops both.
+    history_message = {
+        "role": "assistant",
+        "content": text,
+        "tool_calls": tool_calls,
+        "_converse_content_blocks": core._last_converse_content_blocks,
+    }
+    restored = json.loads(json.dumps(history_message))
+    assert restored["tool_calls"] == tool_calls
+    assert restored["_converse_content_blocks"][0] == {
+        "reasoningContent": {
+            "redactedContent": {
+                "__uagent_b64__": base64.b64encode(b"\x00\xffraw").decode("ascii")
+            }
+        }
+    }
+
+    _system, converse_messages = messages_to_converse([restored])
+    assert converse_messages[0]["content"][0] == {
+        "reasoningContent": {"redactedContent": b"\x00\xffraw"}
+    }
+
+
 def test_converse_round_streaming_preserves_signed_reasoning(monkeypatch) -> None:
     from uagent.providers.llm_bedrock_converse import bedrock_converse_chat_with_tools
 
@@ -987,16 +1049,46 @@ def test_converse_round_streaming_preserves_signed_reasoning(monkeypatch) -> Non
 
     assert text == "<thinking>\nthink hard\n</thinking>\nanswer"
     assert tool_calls and tool_calls[0]["id"] == "tooluse_1"
+    # Redacted reasoning arrives as raw bytes (a boto3 Blob); the
+    # preserved history form is JSON-safe, with the bytes held as a
+    # base64-tagged dict so session persistence cannot drop them.
+    encoded_redacted = {
+        "reasoningContent": {
+            "redactedContent": {
+                "__uagent_b64__": base64.b64encode(b"abcd").decode("ascii")
+            }
+        }
+    }
     assert core._last_converse_content_blocks == [
         {
             "reasoningContent": {
                 "reasoningText": {"text": "think hard", "signature": "sig-1"}
             }
         },
-        {"reasoningContent": {"redactedContent": b"abcd"}},
+        encoded_redacted,
         {"text": "answer"},
         _TOOL_USE_BLOCK,
     ]
+    json.dumps(core._last_converse_content_blocks)
+
+    # After a JSON round trip (the session-store shape), replaying
+    # the history restores the redacted content as the original bytes.
+    from uagent.providers.llm_bedrock_converse import messages_to_converse
+
+    restored_blocks = json.loads(json.dumps(core._last_converse_content_blocks))
+    _system, converse_messages = messages_to_converse(
+        [
+            {
+                "role": "assistant",
+                "content": text,
+                "tool_calls": tool_calls,
+                "_converse_content_blocks": restored_blocks,
+            }
+        ]
+    )
+    assert converse_messages[0]["content"][1] == {
+        "reasoningContent": {"redactedContent": b"abcd"}
+    }
 
 
 def test_append_assistant_message_stores_converse_blocks() -> None:

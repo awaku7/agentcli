@@ -393,15 +393,63 @@ def _has_signed_reasoning_blocks(blocks: Any) -> bool:
     return False
 
 
+_BYTES_MARKER = "__uagent_b64__"
+
+
+def _encode_bytes_for_history(value: Any) -> Any:
+    """Return a JSON-safe copy with bytes replaced by a tagged dict.
+
+    boto3 returns Blob fields such as ``redactedContent`` as raw
+    bytes. History messages are persisted as JSON (session store and
+    JSONL log), where bytes are not serializable: the session store
+    falls back to a bare role/content payload and silently drops the
+    native blocks and any tool calls on the same message. Encoding
+    bytes as base64 in a single-key tagged dict keeps the preserved
+    blocks JSON-safe and exactly reversible on replay.
+    """
+    if isinstance(value, (bytes, bytearray)):
+        return {_BYTES_MARKER: base64.b64encode(bytes(value)).decode("ascii")}
+    if isinstance(value, dict):
+        return {key: _encode_bytes_for_history(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_encode_bytes_for_history(item) for item in value]
+    return copy.deepcopy(value)
+
+
+def _decode_bytes_from_history(value: Any) -> Any:
+    """Reverse ``_encode_bytes_for_history`` for a Converse request.
+
+    Plain values (including raw bytes in blocks built in-process)
+    pass through unchanged, so only the tagged representation is
+    decoded.
+    """
+    if isinstance(value, dict):
+        if set(value) == {_BYTES_MARKER} and isinstance(value[_BYTES_MARKER], str):
+            try:
+                return base64.b64decode(value[_BYTES_MARKER], validate=True)
+            except Exception:
+                return copy.deepcopy(value)
+        return {key: _decode_bytes_from_history(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_decode_bytes_from_history(item) for item in value]
+    return copy.deepcopy(value)
+
+
 def _preserved_converse_blocks(blocks: Any) -> list[dict[str, Any]]:
-    """Deep-copy native blocks for history when they carry signed reasoning."""
+    """Copy native blocks for history when they carry signed reasoning.
+
+    The copy is JSON-safe: binary Blob values (redacted reasoning)
+    are base64-tagged by ``_encode_bytes_for_history`` so the blocks
+    survive session persistence, and ``_assistant_blocks`` decodes
+    them back to bytes when building the next Converse request.
+    """
     if (
         isinstance(blocks, list)
         and blocks
         and all(isinstance(block, dict) for block in blocks)
         and _has_signed_reasoning_blocks(blocks)
     ):
-        return copy.deepcopy(blocks)
+        return _encode_bytes_for_history(blocks)
     return []
 
 
@@ -445,7 +493,7 @@ def _assistant_blocks(
         # continuation. Only toolUse blocks change shape when tools
         # are disabled, matching the conversion below.
         blocks: list[dict[str, Any]] = []
-        for native_block in copy.deepcopy(native_blocks):
+        for native_block in _decode_bytes_from_history(native_blocks):
             tool_use = native_block.get("toolUse")
             if isinstance(tool_use, dict) and not send_tools:
                 name = str(tool_use.get("name") or "")
