@@ -267,6 +267,103 @@ def test_messages_to_converse_image_parts() -> None:
     assert blocks[2] == {"text": "[Image URL: https://example.com/x.png]"}
 
 
+def _pdf_message(name: str) -> list:
+    data_url = "data:application/pdf;base64," + base64.b64encode(b"%PDF-1.4 x").decode()
+    return [
+        {
+            "role": "user",
+            "content": "read this",
+            "attachments": [
+                {
+                    "name": name,
+                    "mime": "application/pdf",
+                    "data_url": data_url,
+                    "pages": 1,
+                }
+            ],
+        }
+    ]
+
+
+@pytest.mark.parametrize(
+    ("filename", "expected"),
+    [
+        # The extension is removed before sanitizing, so its period
+        # does not become a separator and no underscore survives.
+        ("report.pdf", "report"),
+        ("my_report.pdf", "my report"),
+        ("Q1  report (final) [v2].PDF", "Q1 report (final) [v2]"),
+        ("a/b:c.pdf", "a b c"),
+        (".pdf", "document"),
+        ("", "document"),
+    ],
+)
+def test_converse_document_name_sanitization(filename, expected) -> None:
+    from uagent.providers.llm_bedrock_converse import messages_to_converse
+
+    _system, converse_messages = messages_to_converse(_pdf_message(filename))
+
+    document = converse_messages[0]["content"][0]["document"]
+    assert document["format"] == "pdf"
+    assert document["name"] == expected
+
+
+class _FakeBotoThrottlingError(Exception):
+    """botocore ClientError shape: metadata lives in a dict response."""
+
+    def __init__(self) -> None:
+        self.response = {
+            "Error": {
+                "Code": "ThrottlingException",
+                "Message": "Too many tokens, please wait before trying again.",
+            },
+            "ResponseMetadata": {"HTTPStatusCode": 429, "HTTPHeaders": {}},
+        }
+        super().__init__("request failed")
+
+
+def test_boto_throttling_error_is_rate_limit() -> None:
+    from uagent.llm_errors import (
+        _extract_status_code_from_exception,
+        _is_rate_limit_error,
+    )
+
+    error = _FakeBotoThrottlingError()
+
+    assert _is_rate_limit_error(error) is True
+    assert _extract_status_code_from_exception(error) == 429
+
+
+def test_converse_adapter_retries_boto_throttling_error() -> None:
+    from uagent.runtime.legacy_converse_adapter import _call_converse_round
+
+    attempts = []
+
+    def flaky_round(*_args, **_kwargs):
+        attempts.append(1)
+        if len(attempts) == 1:
+            raise _FakeBotoThrottlingError()
+        return "recovered", []
+
+    ok, _client, text, tool_calls = _call_converse_round(
+        client=object(),
+        depname="openai.gpt-oss-120b-1:0",
+        call_messages=[{"role": "user", "content": "hi"}],
+        core=SimpleNamespace(),
+        make_client_fn=lambda core: (None, object(), None),
+        call_maybe_thread_fn=lambda fn: fn(),
+        max_retries_429=1,
+        retry_base=0.0,
+        retry_cap=0.0,
+        converse_chat_fn=flaky_round,
+    )
+
+    assert ok is True
+    assert text == "recovered"
+    assert tool_calls == []
+    assert len(attempts) == 2
+
+
 # ── Tool configuration ────────────────────────────────────────────────
 
 

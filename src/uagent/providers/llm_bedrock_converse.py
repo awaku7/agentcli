@@ -114,6 +114,24 @@ _IMAGE_FORMAT_BY_MIME = {
 }
 
 _DOCUMENT_NAME_SANITIZE_RE = re.compile(r"[^A-Za-z0-9 \-\(\)\[\]]+")
+_DOCUMENT_NAME_WHITESPACE_RE = re.compile(r"\s+")
+
+
+def _sanitize_document_name(name: str) -> str:
+    """Reduce an attachment filename to a Converse document name.
+
+    Converse ``DocumentBlock.name`` accepts only alphanumeric
+    characters, spaces, hyphens, parentheses and square brackets (no
+    underscores or periods). The ``.pdf`` extension is removed before
+    sanitizing so its period is not turned into a separator, every
+    other unsupported run becomes one space, and consecutive
+    whitespace collapses to a single space.
+    """
+    if name.lower().endswith(".pdf"):
+        name = name[:-4]
+    name = _DOCUMENT_NAME_SANITIZE_RE.sub(" ", name)
+    name = _DOCUMENT_NAME_WHITESPACE_RE.sub(" ", name).strip()
+    return name[:200].rstrip() or "document"
 
 
 def _decode_data_url(url: str) -> tuple[str, bytes] | None:
@@ -194,16 +212,12 @@ def _document_blocks(message: dict[str, Any]) -> list[dict[str, Any]]:
         name = ""
         if isinstance(att, dict):
             name = str(att.get("name") or att.get("filename") or "")
-        name = _DOCUMENT_NAME_SANITIZE_RE.sub("_", name).strip()
-        if name.lower().endswith(".pdf"):
-            name = name[:-4].strip()
-        if not name:
-            name = "document"
+        name = _sanitize_document_name(name)
         blocks.append(
             {
                 "document": {
                     "format": "pdf",
-                    "name": name[:200],
+                    "name": name,
                     "source": {"bytes": raw},
                 }
             }

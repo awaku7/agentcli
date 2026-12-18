@@ -204,6 +204,33 @@ def test_rate_limit_with_overflow_wording_is_transport() -> None:
     assert result.retry_request().reason == "transport"
 
 
+class _DictResponseError(RuntimeError):
+    """botocore ClientError shape: response is a plain dict."""
+
+    def __init__(self, message: str, response: dict) -> None:
+        self.response = response
+        super().__init__(message)
+
+
+def test_classifies_boto_dict_response_throttling_as_transport() -> None:
+    error = _DictResponseError(
+        "request failed",
+        {
+            "Error": {
+                "Code": "ThrottlingException",
+                "Message": "Too many tokens, please wait before trying again.",
+            },
+            "ResponseMetadata": {"HTTPStatusCode": 429, "HTTPHeaders": {}},
+        },
+    )
+
+    result = LLMErrorClassifier().classify(error)
+
+    assert result.kind == "transport"
+    assert result.status_code == 429
+    assert result.retry_request().reason == "transport"
+
+
 def test_structured_code_wins_over_rate_limit_status() -> None:
     error = _Error(
         "Bad Request",

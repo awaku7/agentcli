@@ -94,10 +94,70 @@ def _compute_retry_wait_seconds(
     return min(cap, exp + jitter)
 
 
+def _boto_response_dict(e: Exception) -> dict[str, Any] | None:
+    """Return a boto3/botocore-style dict ``response``, if present.
+
+    botocore's ``ClientError.response`` is a plain dict shaped like
+    ``{"Error": {"Code": ..., "Message": ...}, "ResponseMetadata":
+    {"HTTPStatusCode": ..., "HTTPHeaders": {...}}}`` instead of an
+    HTTP response object, so attribute-based extraction misses it.
+    """
+    resp = getattr(e, "response", None)
+    return resp if isinstance(resp, dict) else None
+
+
+def _boto_response_status(e: Exception) -> Any:
+    resp = _boto_response_dict(e)
+    if resp is None:
+        return None
+    metadata = resp.get("ResponseMetadata")
+    if isinstance(metadata, dict):
+        status = metadata.get("HTTPStatusCode")
+        if status is not None:
+            return status
+    return resp.get("status_code") or resp.get("status")
+
+
+def _boto_error_code(e: Exception) -> str:
+    resp = _boto_response_dict(e)
+    if resp is None:
+        return ""
+    error = resp.get("Error")
+    if isinstance(error, dict):
+        return str(error.get("Code") or "")
+    return ""
+
+
+_BOTO_THROTTLING_CODE_MARKERS = (
+    "throttl",
+    "toomanyrequests",
+    "provisionedthroughputexceeded",
+    "requestlimitexceeded",
+    "slowdown",
+)
+
+
+def _is_boto_throttling_error(e: Exception) -> bool:
+    code = _boto_error_code(e).lower().replace("_", "").replace(" ", "")
+    if code and any(marker in code for marker in _BOTO_THROTTLING_CODE_MARKERS):
+        return True
+    resp = _boto_response_dict(e)
+    if resp is not None:
+        error = resp.get("Error")
+        if isinstance(error, dict):
+            message = str(error.get("Message") or "").lower()
+            if "too many tokens" in message or "throttl" in message:
+                return True
+    return False
+
+
 def _is_rate_limit_error(e: Exception) -> bool:
     """例外が 429(rate limit) 相当かを雑に判定する。"""
     status = getattr(e, "status_code", None) or getattr(e, "status", None)
     if status == 429:
+        return True
+
+    if _boto_response_status(e) == 429 or _is_boto_throttling_error(e):
         return True
 
     resp = getattr(e, "response", None)
@@ -112,7 +172,13 @@ def _is_rate_limit_error(e: Exception) -> bool:
             pass
 
     s = f"{type(e).__name__}: {e}".lower()
-    if "rate limit" in s or "too many requests" in s or "http 429" in s:
+    if (
+        "rate limit" in s
+        or "too many requests" in s
+        or "too many tokens" in s
+        or "throttlingexception" in s
+        or "http 429" in s
+    ):
         return True
 
     if "resource exhausted" in s:
@@ -130,6 +196,8 @@ def _is_rate_limit_error(e: Exception) -> bool:
         rstatus = getattr(getattr(e, "response", None), "status_code", None) or getattr(
             getattr(e, "response", None), "status", None
         )
+        if rstatus is None:
+            rstatus = _boto_response_status(e)
         if rstatus is not None and 500 <= int(rstatus) <= 599:
             return True
     except Exception:
@@ -146,6 +214,10 @@ def _extract_status_code_from_exception(e: Exception) -> Any:
     status = getattr(e, "status_code", None) or getattr(e, "status", None)
     if status is not None:
         return status
+
+    boto_status = _boto_response_status(e)
+    if boto_status is not None:
+        return boto_status
 
     resp = getattr(e, "response", None)
     if resp is not None:
@@ -165,6 +237,15 @@ def _extract_headers_from_exception(e: Exception) -> dict[str, Any]:
     """例外から取得できる範囲でHTTPヘッダを集めて返す（小文字キーで正規化）。"""
 
     headers: dict[str, Any] = {}
+
+    boto_resp = _boto_response_dict(e)
+    if boto_resp is not None:
+        metadata = boto_resp.get("ResponseMetadata")
+        if isinstance(metadata, dict):
+            http_headers = metadata.get("HTTPHeaders")
+            if isinstance(http_headers, dict):
+                for k, v in http_headers.items():
+                    headers[str(k).lower()] = v
 
     resp = getattr(e, "response", None)
     if resp is not None:
@@ -224,6 +305,14 @@ def _extract_body_snippet_from_exception(e: Exception, max_chars: int = 800) -> 
                     t3 = repr(c)
                 t3 = t3.replace("\r", " ").replace("\n", " ")
                 return t3[:max_chars]
+        except Exception:
+            pass
+
+    boto_resp = _boto_response_dict(e)
+    if boto_resp is not None:
+        try:
+            s = json.dumps(boto_resp.get("Error") or {}, ensure_ascii=False)
+            return s.replace("\r", " ").replace("\n", " ")[:max_chars]
         except Exception:
             pass
 
