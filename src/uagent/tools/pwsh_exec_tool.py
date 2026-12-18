@@ -14,7 +14,10 @@ import shutil
 from .context import get_callbacks
 
 BUSY_LABEL = True
-LOAD_DISABLED_REASON = "This tool is available on Windows only."
+_TOOL_AVAILABLE = os.name == "nt"
+LOAD_DISABLED_REASON = (
+    "" if _TOOL_AVAILABLE else "This tool is available on Windows only."
+)
 STATUS_LABEL = "tool:pwsh_exec"
 
 
@@ -56,7 +59,7 @@ _DESC_SUFFIX = _describe_detected(_detect_powershell_executables())
 TOOL_SPEC: dict[str, Any] = {
     "computer_use_conflict": True,
     "type": "function",
-    "tool_level": -1,
+    "tool_level": 1 if _TOOL_AVAILABLE else -1,
     # "std": every run_tool return is a standard-envelope JSON object
     # ({"ok": bool, "st": outcome code, "msg": summary, "d": payload}).
     "std": 1,
