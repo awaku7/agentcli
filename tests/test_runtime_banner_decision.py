@@ -238,6 +238,65 @@ def test_startup_banner_shows_bedrock_api_mode(monkeypatch, bedrock_api, expecte
     assert f"LLM API mode = {expected}" in banner
 
 
+_AUTH_ENV_NAMES = (
+    "UAGENT_BEDROCK_API_KEY",
+    "AWS_BEARER_TOKEN_BEDROCK",
+    "UAGENT_VERTEXAI_API_KEY",
+    "VERTEXAI_API_KEY",
+    "UAGENT_GOOGLE_CREDENTIALS",
+    "GOOGLE_APPLICATION_CREDENTIALS",
+    "UAGENT_AZURE_API_KEY",
+    "AZURE_OPENAI_API_KEY",
+)
+
+
+@pytest.mark.parametrize(
+    "provider,env,expected",
+    [
+        ("bedrock", {"UAGENT_BEDROCK_API_KEY": "k"}, "API key (Bearer)"),
+        ("bedrock", {"AWS_BEARER_TOKEN_BEDROCK": "k"}, "API key (Bearer)"),
+        ("bedrock", {}, "AWS credential chain (SigV4)"),
+        ("vertexai", {"UAGENT_VERTEXAI_API_KEY": "k"}, "API key"),
+        ("vertexai", {"UAGENT_GOOGLE_CREDENTIALS": "/tmp/sa.json"}, "credentials file"),
+        (
+            "vertexai",
+            {"GOOGLE_APPLICATION_CREDENTIALS": "/tmp/sa.json"},
+            "credentials file (ADC)",
+        ),
+        ("vertexai", {}, "ADC (Google Cloud credentials)"),
+        ("azure", {"UAGENT_AZURE_API_KEY": "k"}, "API key"),
+        ("azure", {}, None),
+    ],
+)
+def test_startup_banner_shows_provider_auth_method(
+    monkeypatch, provider, env, expected
+):
+    from uagent import llmcapa_util
+
+    monkeypatch.setenv("UAGENT_PROVIDER", provider)
+    monkeypatch.setenv("UAGENT_RESPONSES", "0")
+    for name in _AUTH_ENV_NAMES:
+        monkeypatch.delenv(name, raising=False)
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setattr(runtime_banner, "_", lambda text: text)
+    monkeypatch.setattr(runtime_banner, "_startup_optional_model_infos", lambda: [])
+    monkeypatch.setattr(llmcapa_util, "current_model", lambda *_: "test-model")
+    monkeypatch.setattr(llmcapa_util, "provider_allows_responses_api", lambda *_: False)
+    monkeypatch.setattr(llmcapa_util, "deprecated_model_warning", lambda *_: None)
+
+    # An empty credential store keeps the lookup on the (patched) env.
+    core = SimpleNamespace(credential_store=SimpleNamespace(get=lambda name: None))
+    banner = runtime_banner.build_startup_banner(
+        core=core, workdir="workspace", workdir_source="cli"
+    )
+
+    if expected is None:
+        assert "auth =" not in banner
+    else:
+        assert f"auth = {expected}" in banner
+
+
 @pytest.mark.parametrize(
     "provider,google_mode,expected",
     [
