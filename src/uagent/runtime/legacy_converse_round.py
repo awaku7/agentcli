@@ -105,6 +105,9 @@ def run_legacy_converse_round(
             "core": core,
             "tool_calls_list": tool_calls_list,
             "anthropic_content_blocks": None,
+            "converse_content_blocks": getattr(
+                core, "_last_converse_content_blocks", None
+            ),
         },
         judgment_mode=judgment_mode,
     )

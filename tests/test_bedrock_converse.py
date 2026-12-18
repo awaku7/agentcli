@@ -26,6 +26,8 @@ _BEDROCK_ENV = (
     "UAGENT_BEDROCK_DEPNAME",
     "UAGENT_BEDROCK_TEMPERATURE",
     "UAGENT_TEMPERATURE",
+    "UAGENT_LLM_TIMEOUT_READ_SEC",
+    "UAGENT_LLM_TIMEOUT_CONNECT_SEC",
     "AWS_REGION",
     "AWS_DEFAULT_REGION",
     "AWS_PROFILE",
@@ -796,6 +798,250 @@ def test_converse_simple_text(monkeypatch) -> None:
     assert request["inferenceConfig"] == {"maxTokens": 512, "temperature": 0.2}
 
 
+_SIGNED_REASONING_BLOCK = {
+    "reasoningContent": {
+        "reasoningText": {"text": "deep thought", "signature": "sig-9"}
+    }
+}
+_TOOL_USE_BLOCK = {
+    "toolUse": {
+        "toolUseId": "tooluse_1",
+        "name": "read_file",
+        "input": {"path": "/tmp/x"},
+    }
+}
+
+
+def test_converse_round_non_streaming_preserves_signed_reasoning(
+    monkeypatch,
+) -> None:
+    from uagent.providers.llm_bedrock_converse import (
+        bedrock_converse_chat_with_tools,
+        messages_to_converse,
+    )
+
+    _clear_bedrock_env(monkeypatch)
+    response = {
+        "output": {
+            "message": {
+                "role": "assistant",
+                "content": [
+                    _SIGNED_REASONING_BLOCK,
+                    {"text": "final"},
+                    _TOOL_USE_BLOCK,
+                ],
+            }
+        },
+        "stopReason": "tool_use",
+        "usage": {"inputTokens": 3, "outputTokens": 7},
+    }
+    client = _FakeConverseClient(response)
+    core = SimpleNamespace(
+        context_tool_specs=[_spec("read_file")], _last_responses_usage=None
+    )
+
+    text, tool_calls = bedrock_converse_chat_with_tools(
+        client,
+        "openai.gpt-oss-120b-1:0",
+        [{"role": "user", "content": "hi"}],
+        core=core,
+    )
+
+    assert text == "<thinking>\ndeep thought\n</thinking>\nfinal"
+    assert tool_calls and tool_calls[0]["id"] == "tooluse_1"
+    # The native blocks (signature included) are published for history.
+    assert core._last_converse_content_blocks == [
+        _SIGNED_REASONING_BLOCK,
+        {"text": "final"},
+        _TOOL_USE_BLOCK,
+    ]
+
+    # Replaying the history message emits the blocks verbatim.
+    _system, converse_messages = messages_to_converse(
+        [
+            {"role": "user", "content": "hi"},
+            {
+                "role": "assistant",
+                "content": text,
+                "tool_calls": tool_calls,
+                "_converse_content_blocks": core._last_converse_content_blocks,
+            },
+            {"role": "tool", "tool_call_id": "tooluse_1", "content": "contents"},
+        ]
+    )
+    assert converse_messages[1] == {
+        "role": "assistant",
+        "content": [
+            _SIGNED_REASONING_BLOCK,
+            {"text": "final"},
+            _TOOL_USE_BLOCK,
+        ],
+    }
+
+    # With tools off, only the toolUse block changes shape; the
+    # signed reasoning block is still replayed verbatim.
+    _system, converse_messages = messages_to_converse(
+        [
+            {
+                "role": "assistant",
+                "content": text,
+                "_converse_content_blocks": core._last_converse_content_blocks,
+            }
+        ],
+        send_tools=False,
+    )
+    blocks = converse_messages[0]["content"]
+    assert blocks[0] == _SIGNED_REASONING_BLOCK
+    assert blocks[1] == {"text": "final"}
+    assert blocks[2] == {"text": '[Tool call: read_file({"path": "/tmp/x"})]'}
+
+    # A later round without signed reasoning clears the stash.
+    plain = _FakeConverseClient(
+        {
+            "output": {
+                "message": {"role": "assistant", "content": [{"text": "plain"}]}
+            },
+            "stopReason": "end_turn",
+            "usage": {},
+        }
+    )
+    bedrock_converse_chat_with_tools(
+        plain,
+        "openai.gpt-oss-120b-1:0",
+        [{"role": "user", "content": "hi"}],
+        core=core,
+    )
+    assert core._last_converse_content_blocks is None
+
+
+def test_converse_round_streaming_preserves_signed_reasoning(monkeypatch) -> None:
+    from uagent.providers.llm_bedrock_converse import bedrock_converse_chat_with_tools
+
+    _clear_bedrock_env(monkeypatch)
+    events = [
+        {
+            "contentBlockDelta": {
+                "contentBlockIndex": 0,
+                "delta": {"reasoningContent": {"text": "think "}},
+            }
+        },
+        {
+            "contentBlockDelta": {
+                "contentBlockIndex": 0,
+                "delta": {"reasoningContent": {"text": "hard"}},
+            }
+        },
+        {
+            "contentBlockDelta": {
+                "contentBlockIndex": 0,
+                "delta": {"reasoningContent": {"signature": "sig-1"}},
+            }
+        },
+        {"contentBlockStop": {"contentBlockIndex": 0}},
+        {
+            "contentBlockDelta": {
+                "contentBlockIndex": 1,
+                "delta": {"reasoningContent": {"redactedContent": b"ab"}},
+            }
+        },
+        {
+            "contentBlockDelta": {
+                "contentBlockIndex": 1,
+                "delta": {"reasoningContent": {"redactedContent": b"cd"}},
+            }
+        },
+        {"contentBlockStop": {"contentBlockIndex": 1}},
+        {"contentBlockDelta": {"contentBlockIndex": 2, "delta": {"text": "answer"}}},
+        {"contentBlockStop": {"contentBlockIndex": 2}},
+        {
+            "contentBlockStart": {
+                "contentBlockIndex": 3,
+                "start": {"toolUse": {"toolUseId": "tooluse_1", "name": "read_file"}},
+            }
+        },
+        {
+            "contentBlockDelta": {
+                "contentBlockIndex": 3,
+                "delta": {"toolUse": {"input": '{"path": "/tmp/x"}'}},
+            }
+        },
+        {"contentBlockStop": {"contentBlockIndex": 3}},
+        {"messageStop": {"stopReason": "tool_use"}},
+        {
+            "metadata": {
+                "usage": {"inputTokens": 10, "outputTokens": 5, "totalTokens": 15}
+            }
+        },
+    ]
+    client = _FakeStreamClient(events)
+    core = SimpleNamespace(
+        context_tool_specs=[_spec("read_file")], _last_responses_usage=None
+    )
+
+    text, tool_calls = bedrock_converse_chat_with_tools(
+        client,
+        "openai.gpt-oss-120b-1:0",
+        [{"role": "user", "content": "Read it"}],
+        core=core,
+    )
+
+    assert text == "<thinking>\nthink hard\n</thinking>\nanswer"
+    assert tool_calls and tool_calls[0]["id"] == "tooluse_1"
+    assert core._last_converse_content_blocks == [
+        {
+            "reasoningContent": {
+                "reasoningText": {"text": "think hard", "signature": "sig-1"}
+            }
+        },
+        {"reasoningContent": {"redactedContent": b"abcd"}},
+        {"text": "answer"},
+        _TOOL_USE_BLOCK,
+    ]
+
+
+def test_append_assistant_message_stores_converse_blocks() -> None:
+    from uagent.llm_flow_helpers import _append_assistant_message
+
+    messages: list = []
+    core = SimpleNamespace(log_message=lambda _msg: None)
+    blocks = [_SIGNED_REASONING_BLOCK, {"text": "final"}]
+
+    _append_assistant_message(
+        messages=messages,
+        core=core,
+        assistant_text="final",
+        tool_calls_list=[],
+        converse_content_blocks=blocks,
+    )
+
+    assert messages[0]["_converse_content_blocks"] == blocks
+
+
+def test_provider_context_keeps_converse_blocks_only_on_converse_route(
+    monkeypatch,
+) -> None:
+    from uagent.runtime.provider_context import project_messages_for_provider
+
+    _clear_bedrock_env(monkeypatch)
+    messages = [
+        {
+            "role": "assistant",
+            "content": "final",
+            "_converse_content_blocks": [_SIGNED_REASONING_BLOCK],
+        }
+    ]
+
+    projected = project_messages_for_provider(messages, provider="bedrock")
+    assert projected[0]["_converse_content_blocks"] == [_SIGNED_REASONING_BLOCK]
+
+    monkeypatch.setenv("UAGENT_BEDROCK_API", "gateway")
+    projected = project_messages_for_provider(messages, provider="bedrock")
+    assert "_converse_content_blocks" not in projected[0]
+
+    projected = project_messages_for_provider(messages, provider="openai")
+    assert "_converse_content_blocks" not in projected[0]
+
+
 # ── Round dispatch ────────────────────────────────────────────────────
 
 
@@ -937,6 +1183,35 @@ def test_make_converse_client_uses_session_and_region(monkeypatch) -> None:
         ("bedrock-runtime", {"region_name": "ap-northeast-1"})
     ]
     assert chain.inserted == []
+
+
+class _FakeBotocoreConfig:
+    def __init__(self, **kwargs) -> None:
+        self.kwargs = kwargs
+
+
+def test_make_converse_client_applies_shared_timeouts(monkeypatch) -> None:
+    from uagent.providers.llm_bedrock_converse import make_bedrock_converse_client
+
+    _clear_bedrock_env(monkeypatch)
+    session, _chain = _install_fake_boto3(monkeypatch)
+    monkeypatch.setitem(
+        sys.modules,
+        "botocore.config",
+        SimpleNamespace(Config=_FakeBotocoreConfig),
+    )
+
+    # Defaults match make_httpx_client: connect 10s, read 300s
+    # (botocore's own default read timeout is only 60s).
+    make_bedrock_converse_client(region="us-east-1")
+    config = session.client_calls[-1][1]["config"]
+    assert config.kwargs == {"connect_timeout": 10.0, "read_timeout": 300.0}
+
+    monkeypatch.setenv("UAGENT_LLM_TIMEOUT_READ_SEC", "45")
+    monkeypatch.setenv("UAGENT_LLM_TIMEOUT_CONNECT_SEC", "3")
+    make_bedrock_converse_client(region="us-east-1")
+    config = session.client_calls[-1][1]["config"]
+    assert config.kwargs == {"connect_timeout": 3.0, "read_timeout": 45.0}
 
 
 def test_make_converse_client_endpoint_override(monkeypatch) -> None:

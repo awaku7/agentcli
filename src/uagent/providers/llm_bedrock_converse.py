@@ -19,6 +19,7 @@ tool_search constructs are ever sent here.
 from __future__ import annotations
 
 import base64
+import copy
 import json
 import os
 import re
@@ -70,6 +71,39 @@ def _install_bedrock_api_key(session: Any, api_key: str) -> None:
         os.environ.setdefault("AWS_BEARER_TOKEN_BEDROCK", api_key)
 
 
+def _timeout_seconds(name: str, default: float) -> float:
+    """Read a shared LLM timeout env value (seconds), with a default."""
+    raw = (env_get(name) or "").strip()
+    if not raw:
+        return float(default)
+    try:
+        return float(raw)
+    except ValueError:
+        return float(default)
+
+
+def _botocore_client_config() -> Any:
+    """Build a botocore Config carrying the shared LLM timeout settings.
+
+    botocore's own defaults (60s read/connect) would silently override
+    the timeout budget every other route honors through
+    ``make_httpx_client`` (``UAGENT_LLM_TIMEOUT_READ_SEC``, default
+    300s; ``UAGENT_LLM_TIMEOUT_CONNECT_SEC``, default 10s), so long
+    reasoning requests timed out after a minute despite the user's
+    configured budget. Returns None when botocore is unavailable, in
+    which case client construction proceeds without an explicit
+    config (the factory's boto3 import check reports the real error).
+    """
+    try:
+        from botocore.config import Config
+    except Exception:
+        return None
+    return Config(
+        connect_timeout=_timeout_seconds("UAGENT_LLM_TIMEOUT_CONNECT_SEC", 10),
+        read_timeout=_timeout_seconds("UAGENT_LLM_TIMEOUT_READ_SEC", 300),
+    )
+
+
 def make_bedrock_converse_client(
     *,
     region: str | None = None,
@@ -100,6 +134,9 @@ def make_bedrock_converse_client(
     normalized_endpoint = _normalize_converse_endpoint(endpoint_url)
     if normalized_endpoint:
         kwargs["endpoint_url"] = normalized_endpoint
+    client_config = _botocore_client_config()
+    if client_config is not None:
+        kwargs["config"] = client_config
     return session.client("bedrock-runtime", **kwargs)
 
 
@@ -332,6 +369,60 @@ def _tool_result_blocks(
     return [block]
 
 
+def _has_signed_reasoning_blocks(blocks: Any) -> bool:
+    """True if any block is a signed or redacted reasoning block.
+
+    Those blocks are opaque: AWS requires the reasoning text and its
+    signature (or the redacted content) to be submitted unmodified in
+    subsequent Converse requests, so they must be replayed verbatim
+    instead of being flattened into ordinary assistant text.
+    """
+    if not isinstance(blocks, list):
+        return False
+    for block in blocks:
+        if not isinstance(block, dict):
+            continue
+        reasoning = block.get("reasoningContent")
+        if not isinstance(reasoning, dict):
+            continue
+        if reasoning.get("redactedContent") is not None:
+            return True
+        reasoning_text = reasoning.get("reasoningText")
+        if isinstance(reasoning_text, dict) and reasoning_text.get("signature"):
+            return True
+    return False
+
+
+def _preserved_converse_blocks(blocks: Any) -> list[dict[str, Any]]:
+    """Deep-copy native blocks for history when they carry signed reasoning."""
+    if (
+        isinstance(blocks, list)
+        and blocks
+        and all(isinstance(block, dict) for block in blocks)
+        and _has_signed_reasoning_blocks(blocks)
+    ):
+        return copy.deepcopy(blocks)
+    return []
+
+
+def _publish_converse_blocks(core: Any, blocks: Any) -> None:
+    """Stash preservable native blocks on the core for the round loop.
+
+    Mirrors ``core._last_claude_content_blocks`` on the Messages
+    route: the legacy Converse round reads the attribute after the
+    round and stores it on the assistant history message as
+    ``_converse_content_blocks``, which ``_assistant_blocks`` replays
+    verbatim on the next request.
+    """
+    preserved = _preserved_converse_blocks(blocks)
+    if core is None or not preserved:
+        return
+    try:
+        core._last_converse_content_blocks = preserved
+    except (AttributeError, TypeError):
+        pass
+
+
 def _assistant_blocks(
     message: dict[str, Any], *, send_tools: bool = True
 ) -> list[dict[str, Any]]:
@@ -341,7 +432,29 @@ def _assistant_blocks(
     are converted to plain text: Converse rejects toolUse blocks in
     a request that carries no toolConfig.
     """
-    blocks: list[dict[str, Any]] = []
+    native_blocks = message.get("_converse_content_blocks")
+    if (
+        isinstance(native_blocks, list)
+        and native_blocks
+        and all(isinstance(block, dict) for block in native_blocks)
+        and _has_signed_reasoning_blocks(native_blocks)
+    ):
+        # Replay the native blocks (signed/redacted reasoning, text,
+        # toolUse) verbatim: flattening the reasoning into plain text
+        # would drop its signature and Converse would reject the
+        # continuation. Only toolUse blocks change shape when tools
+        # are disabled, matching the conversion below.
+        blocks: list[dict[str, Any]] = []
+        for native_block in copy.deepcopy(native_blocks):
+            tool_use = native_block.get("toolUse")
+            if isinstance(tool_use, dict) and not send_tools:
+                name = str(tool_use.get("name") or "")
+                arguments = json.dumps(tool_use.get("input") or {}, ensure_ascii=False)
+                blocks.append({"text": f"[Tool call: {name}({arguments})]"})
+                continue
+            blocks.append(native_block)
+        return blocks
+    blocks = []
     content = message.get("content")
     if isinstance(content, str):
         if content:
@@ -668,6 +781,10 @@ class _StreamAssembler:
         self._blocks: dict[int, dict[str, Any]] = {}
         self._reasoning_text = ""
         self._reasoning_shown = 0
+        # Native Converse blocks in completion order, kept so signed
+        # reasoning can be preserved through history (see
+        # ``_publish_converse_blocks``).
+        self.native_blocks: list[dict[str, Any]] = []
         self.stop_reason = ""
         self.usage: dict[str, int] = {}
 
@@ -702,6 +819,11 @@ class _StreamAssembler:
                 return
             if delta.get("text"):
                 self._text_parts.append(str(delta["text"]))
+                text_block = self._blocks.setdefault(
+                    index, {"kind": "text", "parts": []}
+                )
+                if text_block.get("kind") == "text":
+                    text_block["parts"].append(str(delta["text"]))
             tool_delta = delta.get("toolUse")
             if isinstance(tool_delta, dict):
                 block = self._blocks.setdefault(
@@ -709,11 +831,37 @@ class _StreamAssembler:
                 )
                 block["parts"].append(str(tool_delta.get("input") or ""))
             reasoning = delta.get("reasoningContent")
-            if isinstance(reasoning, dict) and reasoning.get("text"):
-                block = self._blocks.setdefault(
-                    index, {"kind": "reasoning", "parts": []}
-                )
-                block["parts"].append(str(reasoning["text"]))
+            if isinstance(reasoning, dict):
+                # The stream delta is a flat union: text, signature
+                # and redactedContent arrive as separate members (the
+                # signature typically in a later delta of the same
+                # block). Tolerate a nested reasoningText shape too.
+                reasoning_text_value = reasoning.get("text")
+                signature = reasoning.get("signature")
+                redacted = reasoning.get("redactedContent")
+                nested = reasoning.get("reasoningText")
+                if isinstance(nested, dict):
+                    if reasoning_text_value is None:
+                        reasoning_text_value = nested.get("text")
+                    if signature is None:
+                        signature = nested.get("signature")
+                if reasoning_text_value or signature or redacted is not None:
+                    block = self._blocks.setdefault(
+                        index,
+                        {
+                            "kind": "reasoning",
+                            "parts": [],
+                            "signature": "",
+                            "redacted_parts": [],
+                        },
+                    )
+                    if block.get("kind") == "reasoning":
+                        if reasoning_text_value:
+                            block["parts"].append(str(reasoning_text_value))
+                        if signature:
+                            block["signature"] = str(signature)
+                        if redacted is not None:
+                            block["redacted_parts"].append(redacted)
         elif "contentBlockStop" in event:
             wrapped = event.get("contentBlockStop") or {}
             index = wrapped.get("contentBlockIndex") or 0
@@ -731,7 +879,11 @@ class _StreamAssembler:
                 self.usage = normalized
 
     def _finish_block(self, block: dict[str, Any]) -> None:
-        if block.get("kind") == "tool":
+        if block.get("kind") == "text":
+            text = "".join(block.get("parts") or [])
+            if text:
+                self.native_blocks.append({"text": text})
+        elif block.get("kind") == "tool":
             arguments = "".join(block.get("parts") or [])
             self._tool_calls.append(
                 {
@@ -743,8 +895,42 @@ class _StreamAssembler:
                     },
                 }
             )
+            try:
+                parsed_input = json.loads(arguments) if arguments else {}
+            except Exception:
+                parsed_input = {}
+            if not isinstance(parsed_input, dict):
+                parsed_input = {}
+            self.native_blocks.append(
+                {
+                    "toolUse": {
+                        "toolUseId": block.get("id") or "",
+                        "name": block.get("name") or "",
+                        "input": parsed_input,
+                    }
+                }
+            )
         elif block.get("kind") == "reasoning":
             text = "".join(block.get("parts") or [])
+            signature = str(block.get("signature") or "")
+            if text or signature:
+                reasoning_text_block: dict[str, Any] = {"text": text}
+                if signature:
+                    reasoning_text_block["signature"] = signature
+                self.native_blocks.append(
+                    {"reasoningContent": {"reasoningText": reasoning_text_block}}
+                )
+            redacted_parts = block.get("redacted_parts") or []
+            if redacted_parts:
+                if all(isinstance(part, (bytes, bytearray)) for part in redacted_parts):
+                    redacted_content: Any = b"".join(
+                        bytes(part) for part in redacted_parts
+                    )
+                else:
+                    redacted_content = "".join(str(part) for part in redacted_parts)
+                self.native_blocks.append(
+                    {"reasoningContent": {"redactedContent": redacted_content}}
+                )
             if not text:
                 return
             self._reasoning_text += text
@@ -774,20 +960,29 @@ class _StreamAssembler:
 
 def _assemble_converse_response(
     response: Any,
-) -> tuple[str, list[dict[str, Any]], str, dict[str, int]]:
-    """Assemble a non-streaming Converse response into the round result."""
+) -> tuple[str, list[dict[str, Any]], str, dict[str, int], list[dict[str, Any]]]:
+    """Assemble a non-streaming Converse response into the round result.
+
+    The fifth element is the response's native content blocks, kept
+    verbatim so signed reasoning blocks can be preserved through
+    history (see ``_publish_converse_blocks``).
+    """
     if not isinstance(response, dict):
-        return "", [], "", {}
+        return "", [], "", {}, []
     message = ((response.get("output") or {}).get("message")) or {}
     text_parts: list[str] = []
     tool_calls: list[dict[str, Any]] = []
     reasoning_text = ""
+    native_blocks: list[dict[str, Any]] = []
     for block in message.get("content") or []:
         if not isinstance(block, dict):
             continue
         if "text" in block:
             text_parts.append(str(block.get("text") or ""))
+            if block.get("text"):
+                native_blocks.append(copy.deepcopy(block))
         elif "toolUse" in block:
+            native_blocks.append(copy.deepcopy(block))
             tool_use = block.get("toolUse") or {}
             tool_calls.append(
                 {
@@ -800,6 +995,7 @@ def _assemble_converse_response(
                 }
             )
         elif "reasoningContent" in block:
+            native_blocks.append(copy.deepcopy(block))
             reasoning = block.get("reasoningContent") or {}
             reasoning_text_obj = reasoning.get("reasoningText") or {}
             if isinstance(reasoning_text_obj, dict):
@@ -809,7 +1005,7 @@ def _assemble_converse_response(
         assistant_text = f"<thinking>\n{reasoning_text}\n</thinking>\n" + assistant_text
     stop_reason = str(response.get("stopReason") or "")
     usage = _usage_from_converse(response.get("usage"))
-    return assistant_text, tool_calls, stop_reason, usage
+    return assistant_text, tool_calls, stop_reason, usage, native_blocks
 
 
 # ---------------------------------------------------------------------------
@@ -839,6 +1035,13 @@ def bedrock_converse_chat_with_tools(
     Messages round and ignored: Converse has no equivalent field.
     """
     del output_config, on_output_config_info
+    if core is not None:
+        # Clear any previous round's native blocks so a round without
+        # signed reasoning never re-publishes stale blocks.
+        try:
+            core._last_converse_content_blocks = None
+        except (AttributeError, TypeError):
+            pass
     request = build_converse_request(
         model_name,
         messages,
@@ -870,18 +1073,24 @@ def bedrock_converse_chat_with_tools(
             return assistant_text, tool_calls_list
         _notify_stop_reason(assembler.stop_reason, on_output_config_fallback)
         _record_usage(core, assembler.usage)
+        _publish_converse_blocks(core, assembler.native_blocks)
         return assistant_text, tool_calls_list
 
     response = client.converse(**request)
-    assistant_text, tool_calls_list, stop_reason, usage = _assemble_converse_response(
-        response
-    )
+    (
+        assistant_text,
+        tool_calls_list,
+        stop_reason,
+        usage,
+        native_blocks,
+    ) = _assemble_converse_response(response)
     if stream_stop_requested(core):
         # The blocking call returned after a Stop: same publication
         # guard as the streaming path above.
         return assistant_text, tool_calls_list
     _notify_stop_reason(stop_reason, on_output_config_fallback)
     _record_usage(core, usage)
+    _publish_converse_blocks(core, native_blocks)
     return assistant_text, tool_calls_list
 
 
@@ -910,8 +1119,8 @@ def bedrock_converse_simple_text(
     if temperature is not None:
         request["inferenceConfig"]["temperature"] = temperature
     response = client.converse(**request)
-    assistant_text, _tool_calls, _stop_reason, usage = _assemble_converse_response(
-        response
+    assistant_text, _tool_calls, _stop_reason, usage, _native = (
+        _assemble_converse_response(response)
     )
     openai_usage: dict[str, int] = {}
     if usage:
