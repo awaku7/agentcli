@@ -744,13 +744,59 @@ def test_make_client_bedrock_messages_route_builds_anthropic_bedrock(
         "bedrock-messages-client",
         "anthropic.claude-sonnet-5-5",
     )
-    assert constructed == [{"region": "ap-northeast-1"}]
+    assert constructed == [{"region": "ap-northeast-1", "core": core}]
 
     # AWS_REGION is the fallback when UAG's own setting is absent.
     monkeypatch.delenv("UAGENT_BEDROCK_REGION")
     monkeypatch.setenv("AWS_REGION", "us-east-1")
     util_providers.make_client(core)
-    assert constructed[-1] == {"region": "us-east-1"}
+    assert constructed[-1] == {"region": "us-east-1", "core": core}
+
+
+def test_anthropic_bedrock_client_passes_configured_api_key(monkeypatch) -> None:
+    import anthropic
+
+    from uagent.providers import util_providers
+
+    _clear_bedrock_env(monkeypatch)
+    constructed = []
+
+    class _FakeAnthropicBedrock:
+        def __init__(self, **kwargs):
+            constructed.append(kwargs)
+
+    monkeypatch.setattr(anthropic, "AnthropicBedrock", _FakeAnthropicBedrock)
+    monkeypatch.setenv("UAGENT_BEDROCK_API_KEY", "test-bedrock-key")
+    core = SimpleNamespace(credential_store=SimpleNamespace(get=lambda name: None))
+
+    client = util_providers._make_anthropic_bedrock_client(
+        region="us-east-1", core=core
+    )
+
+    assert isinstance(client, _FakeAnthropicBedrock)
+    assert constructed[0]["aws_region"] == "us-east-1"
+    assert constructed[0]["api_key"] == "test-bedrock-key"
+
+
+def test_anthropic_bedrock_client_without_key_uses_aws_chain(monkeypatch) -> None:
+    import anthropic
+
+    from uagent.providers import util_providers
+
+    _clear_bedrock_env(monkeypatch)
+    constructed = []
+
+    class _FakeAnthropicBedrock:
+        def __init__(self, **kwargs):
+            constructed.append(kwargs)
+
+    monkeypatch.setattr(anthropic, "AnthropicBedrock", _FakeAnthropicBedrock)
+    core = SimpleNamespace(credential_store=SimpleNamespace(get=lambda name: None))
+
+    util_providers._make_anthropic_bedrock_client(region="", core=core)
+
+    assert "api_key" not in constructed[0]
+    assert "aws_region" not in constructed[0]
 
 
 def test_make_client_bedrock_gateway_route_stays_gateway(monkeypatch) -> None:
