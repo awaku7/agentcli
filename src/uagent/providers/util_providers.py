@@ -455,8 +455,8 @@ def get_model_name() -> str:
         return env_get("UAGENT_PFN_DEPNAME", "plamo-3.0-prime") or "plamo-3.0-prime"
     if provider == "bedrock":
         return (
-            env_get("UAGENT_BEDROCK_DEPNAME", "openai.gpt-oss-120b-1:0")
-            or "openai.gpt-oss-120b-1:0"
+            env_get("UAGENT_BEDROCK_DEPNAME", "global.openai.gpt-6-luna")
+            or "global.openai.gpt-6-luna"
         )
     if provider == "openrouter":
         return (
