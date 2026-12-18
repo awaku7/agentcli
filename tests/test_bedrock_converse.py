@@ -1572,6 +1572,38 @@ def test_build_converse_request_nova_skips_tool_cache_point(monkeypatch) -> None
         assert len(_cache_points(request)) == 2
 
 
+def test_build_converse_request_nova_tool_result_skips_moving_cache_point(
+    monkeypatch,
+) -> None:
+    from uagent.providers.llm_bedrock_converse import build_converse_request
+
+    _clear_bedrock_env(monkeypatch)
+    messages = [{"role": "system", "content": "sys"}, *_tool_history()]
+    request = build_converse_request(
+        "amazon.nova-pro-v1:0", messages, tool_specs=[_spec("read_file")]
+    )
+
+    # The tool continuation ends the last message with toolResult
+    # blocks. Nova accepts a conversation checkpoint only directly
+    # after text, so the moving checkpoint is omitted; the supported
+    # system checkpoint is kept (and the tools checkpoint is skipped
+    # for Nova, as above).
+    assert request["messages"][-1]["content"][-1].keys() == {"toolResult"}
+    message_blocks = [
+        block for message in request["messages"] for block in message["content"]
+    ]
+    assert all("cachePoint" not in block for block in message_blocks)
+    assert request["system"] == [{"text": "sys"}, _CACHE_POINT_1H]
+    assert len(_cache_points(request)) == 1
+
+    # Other models do accept a checkpoint after toolResult blocks:
+    # the same history keeps its moving checkpoint there.
+    request = build_converse_request(
+        "openai.gpt-oss-120b-1:0", messages, tool_specs=[_spec("read_file")]
+    )
+    assert request["messages"][-1]["content"][-1] == _CACHE_POINT
+
+
 def test_build_converse_request_prompt_cache_opt_outs(monkeypatch) -> None:
     from uagent.providers.llm_bedrock_converse import build_converse_request
 
@@ -1736,6 +1768,43 @@ def test_converse_round_retries_with_default_ttl(monkeypatch) -> None:
     # First attempt carries the one-hour TTL on the stable points; the
     # retry keeps cache points but drops back to the default TTL, and
     # no fallback notice is shown (caching is still active).
+    assert _points_with_ttl(client.requests[0])
+    assert _cache_points(client.requests[1])
+    assert _points_with_ttl(client.requests[1]) == []
+    assert notices == []
+
+
+def test_converse_round_retries_with_default_ttl_on_native_cache_control_error(
+    monkeypatch,
+) -> None:
+    from uagent.providers.llm_bedrock_converse import bedrock_converse_chat_with_tools
+
+    _clear_bedrock_env(monkeypatch)
+    # Older Bedrock Claude models reject the one-hour TTL through the
+    # native cache_control validation, without naming cachePoint.
+    client = _RejectingConverseClient(
+        _TEXT_RESPONSE,
+        error=(
+            "ValidationException: system.0.cache_control.ttl: "
+            "Extra inputs are not permitted"
+        ),
+    )
+    core = SimpleNamespace(
+        context_tool_specs=[_spec("read_file")], _last_responses_usage=None
+    )
+    notices: list = []
+
+    text, tool_calls = bedrock_converse_chat_with_tools(
+        client,
+        "openai.gpt-oss-120b-1:0",
+        _round_messages(),
+        core=core,
+        on_output_config_fallback=notices.append,
+    )
+
+    assert text == "done"
+    assert tool_calls == []
+    assert len(client.requests) == 2
     assert _points_with_ttl(client.requests[0])
     assert _cache_points(client.requests[1])
     assert _points_with_ttl(client.requests[1]) == []

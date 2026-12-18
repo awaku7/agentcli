@@ -803,6 +803,10 @@ def _apply_cache_points(
     ``toolConfig.tools``, so Nova requests skip the tools checkpoint
     and keep their supported system/message checkpoints instead of
     having every checkpoint rejected (and dropped by the fallback).
+    Nova also accepts a conversation checkpoint only directly after a
+    text block, so the moving checkpoint is omitted when the last
+    message ends with another block kind (a tool continuation ends
+    with ``toolResult`` blocks).
     """
     if system_blocks:
         system_blocks = [*system_blocks, _cache_point(stable_ttl)]
@@ -813,10 +817,21 @@ def _apply_cache_points(
         }
     if send_tools and converse_messages:
         last = converse_messages[-1]
-        converse_messages = [
-            *converse_messages[:-1],
-            {**last, "content": [*last["content"], _cache_point()]},
-        ]
+        last_content = last.get("content") or []
+        last_block = last_content[-1] if last_content else None
+        # Nova accepts a conversation checkpoint only directly after a
+        # text block. A tool continuation ends the last message with
+        # toolResult blocks, so the moving checkpoint is omitted for
+        # Nova there instead of sending a request it rejects (the
+        # system checkpoint is kept).
+        nova_ineligible = _is_nova_model(model_name) and not (
+            isinstance(last_block, dict) and "text" in last_block
+        )
+        if not nova_ineligible:
+            converse_messages = [
+                *converse_messages[:-1],
+                {**last, "content": [*last_content, _cache_point()]},
+            ]
     return system_blocks, tool_config, converse_messages
 
 
@@ -850,7 +865,17 @@ def _request_blocks(request: dict[str, Any]) -> list[Any]:
 def _is_cache_point_rejection(exc: BaseException) -> bool:
     """Whether an API error reads as the model rejecting cache points."""
     msg = str(exc).lower()
-    return "cachepoint" in msg or "cache_point" in msg or "prompt caching" in msg
+    if "cachepoint" in msg or "cache_point" in msg or "prompt caching" in msg:
+        return True
+    # Older Bedrock Claude models reject the one-hour TTL through the
+    # model's native cache_control validation instead of naming the
+    # Converse cachePoint field: the error names cache_control (often
+    # its ttl member) and reports it as an extra input, e.g.
+    # "system.0.cache_control.ttl: Extra inputs are not permitted".
+    # The caller only consults this predicate for requests that carry
+    # cache points, and the final no-cache retry still surfaces the
+    # error, so recognising these shapes cannot mask a real failure.
+    return "cache_control" in msg or "extra inputs are not permitted" in msg
 
 
 def build_converse_request(
