@@ -238,6 +238,118 @@ def test_startup_banner_shows_bedrock_api_mode(monkeypatch, bedrock_api, expecte
     assert f"LLM API mode = {expected}" in banner
 
 
+_AUTH_ENV_NAMES = (
+    "UAGENT_BEDROCK_API_KEY",
+    "AWS_BEARER_TOKEN_BEDROCK",
+    "UAGENT_VERTEXAI_API_KEY",
+    "VERTEXAI_API_KEY",
+    "UAGENT_GOOGLE_CREDENTIALS",
+    "GOOGLE_APPLICATION_CREDENTIALS",
+    "UAGENT_AZURE_API_KEY",
+    "AZURE_OPENAI_API_KEY",
+)
+
+
+@pytest.mark.parametrize(
+    "provider,env,expected",
+    [
+        ("bedrock", {"UAGENT_BEDROCK_API_KEY": "k"}, "API key (Bearer)"),
+        ("bedrock", {"AWS_BEARER_TOKEN_BEDROCK": "k"}, "API key (Bearer)"),
+        ("bedrock", {}, "AWS credential chain (SigV4)"),
+        ("vertexai", {"UAGENT_VERTEXAI_API_KEY": "k"}, "API key"),
+        ("vertexai", {"UAGENT_GOOGLE_CREDENTIALS": "/tmp/sa.json"}, "credentials file"),
+        (
+            "vertexai",
+            {"GOOGLE_APPLICATION_CREDENTIALS": "/tmp/sa.json"},
+            "credentials file (ADC)",
+        ),
+        ("vertexai", {}, "ADC (Google Cloud credentials)"),
+        ("azure", {"UAGENT_AZURE_API_KEY": "k"}, "API key"),
+        ("azure", {}, None),
+    ],
+)
+def test_startup_banner_shows_provider_auth_method(
+    monkeypatch, provider, env, expected
+):
+    from uagent import llmcapa_util
+
+    monkeypatch.setenv("UAGENT_PROVIDER", provider)
+    monkeypatch.setenv("UAGENT_RESPONSES", "0")
+    for name in _AUTH_ENV_NAMES:
+        monkeypatch.delenv(name, raising=False)
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setattr(runtime_banner, "_", lambda text: text)
+    monkeypatch.setattr(runtime_banner, "_startup_optional_model_infos", lambda: [])
+    monkeypatch.setattr(llmcapa_util, "current_model", lambda *_: "test-model")
+    monkeypatch.setattr(llmcapa_util, "provider_allows_responses_api", lambda *_: False)
+    monkeypatch.setattr(llmcapa_util, "deprecated_model_warning", lambda *_: None)
+
+    # An empty credential store keeps the lookup on the (patched) env.
+    core = SimpleNamespace(credential_store=SimpleNamespace(get=lambda name: None))
+    banner = runtime_banner.build_startup_banner(
+        core=core, workdir="workspace", workdir_source="cli"
+    )
+
+    if expected is None:
+        assert "auth =" not in banner
+    else:
+        assert f"auth = {expected}" in banner
+
+
+@pytest.mark.parametrize(
+    "bedrock_api,env,expected",
+    [
+        # Converse (default): the configured key is the bearer token.
+        (None, {"UAGENT_BEDROCK_API_KEY": "k"}, "API key (Bearer)"),
+        ("converse", {"AWS_BEARER_TOKEN_BEDROCK": "k"}, "API key (Bearer)"),
+        ("converse", {}, "AWS credential chain (SigV4)"),
+        # Messages: the AnthropicBedrock client always uses the AWS
+        # credential chain; the configured Bedrock API key is ignored
+        # on this route.
+        ("messages", {"UAGENT_BEDROCK_API_KEY": "k"}, "AWS credential chain (SigV4)"),
+        ("messages", {}, "AWS credential chain (SigV4)"),
+        # Gateway: the OpenAI client sends the configured key; a lone
+        # AWS_BEARER_TOKEN_BEDROCK is never read on this route, and
+        # with no configured key the client falls back to a dummy key,
+        # so there is no auth method to report.
+        ("gateway", {"UAGENT_BEDROCK_API_KEY": "k"}, "API key (Bearer)"),
+        ("gateway", {"AWS_BEARER_TOKEN_BEDROCK": "k"}, None),
+        ("gateway", {}, None),
+    ],
+)
+def test_startup_banner_bedrock_auth_method_is_route_aware(
+    monkeypatch, bedrock_api, env, expected
+):
+    from uagent import llmcapa_util
+
+    monkeypatch.setenv("UAGENT_PROVIDER", "bedrock")
+    monkeypatch.setenv("UAGENT_RESPONSES", "0")
+    if bedrock_api is None:
+        monkeypatch.delenv("UAGENT_BEDROCK_API", raising=False)
+    else:
+        monkeypatch.setenv("UAGENT_BEDROCK_API", bedrock_api)
+    for name in _AUTH_ENV_NAMES:
+        monkeypatch.delenv(name, raising=False)
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setattr(runtime_banner, "_", lambda text: text)
+    monkeypatch.setattr(runtime_banner, "_startup_optional_model_infos", lambda: [])
+    monkeypatch.setattr(llmcapa_util, "current_model", lambda *_: "test-model")
+    monkeypatch.setattr(llmcapa_util, "provider_allows_responses_api", lambda *_: False)
+    monkeypatch.setattr(llmcapa_util, "deprecated_model_warning", lambda *_: None)
+
+    core = SimpleNamespace(credential_store=SimpleNamespace(get=lambda name: None))
+    banner = runtime_banner.build_startup_banner(
+        core=core, workdir="workspace", workdir_source="cli"
+    )
+
+    if expected is None:
+        assert "auth =" not in banner
+    else:
+        assert f"auth = {expected}" in banner
+
+
 @pytest.mark.parametrize(
     "provider,google_mode,expected",
     [

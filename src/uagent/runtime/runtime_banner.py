@@ -65,6 +65,84 @@ def _embedding_model_info() -> tuple[str, str] | None:
     return provider, depname
 
 
+def _configured_api_key(provider: str, core: Any) -> str | None:
+    """The provider's configured API key, resolved like the factories do.
+
+    Mirrors ``util_providers._provider_api_key`` (CredentialStore first,
+    then the provider's env names) so the banner reports the auth method
+    the client will actually use. Only the presence is ever reported,
+    never the key itself.
+    """
+    try:
+        from ..auth.credential_store import get_default_credential_store
+        from ..auth.provider_credentials import get_provider_api_key
+
+        store = (
+            getattr(core, "credential_store", None) or get_default_credential_store()
+        )
+        getter = getattr(core, "get_env", None)
+        return get_provider_api_key(
+            provider,
+            store=store,
+            env_getter=getter if callable(getter) else None,
+        )
+    except Exception:
+        return None
+
+
+def _provider_auth_method(provider: str, core: Any) -> str | None:
+    """The configured auth method for the cloud providers, for the banner.
+
+    Mirrors each client factory's credential selection without building
+    a client or loading credential files:
+
+    - bedrock: resolved per API route, like ``make_client``. Converse:
+      a configured API key (or ``AWS_BEARER_TOKEN_BEDROCK``) is used as
+      a bearer token; otherwise the AWS credential chain signs
+      requests. Messages: the AnthropicBedrock client always uses the
+      AWS credential chain — the gateway settings, including the
+      configured Bedrock API key, do not apply on that route. Gateway:
+      the configured API key is what the OpenAI client sends; with no
+      configured key the client falls back to a dummy key and
+      ``AWS_BEARER_TOKEN_BEDROCK`` is never read, so there is no auth
+      method to report.
+    - vertexai: an API key (Express mode), else the credentials file
+      named by ``UAGENT_GOOGLE_CREDENTIALS``, else Application Default
+      Credentials (which themselves honour
+      ``GOOGLE_APPLICATION_CREDENTIALS``).
+    - azure: API key only; no line when none is configured.
+    """
+    if provider == "bedrock":
+        try:
+            from ..providers.bedrock_api_mode import bedrock_api_mode
+
+            mode = bedrock_api_mode()
+        except Exception:
+            mode = "converse"
+        if mode == "messages":
+            return "AWS credential chain (SigV4)"
+        if mode == "gateway":
+            if _configured_api_key(provider, core):
+                return "API key (Bearer)"
+            return None
+        if _configured_api_key(provider, core) or _env("AWS_BEARER_TOKEN_BEDROCK"):
+            return "API key (Bearer)"
+        return "AWS credential chain (SigV4)"
+    if provider == "vertexai":
+        if _configured_api_key(provider, core):
+            return "API key"
+        if _env("UAGENT_GOOGLE_CREDENTIALS"):
+            return "credentials file"
+        if _env("GOOGLE_APPLICATION_CREDENTIALS"):
+            return "credentials file (ADC)"
+        return "ADC (Google Cloud credentials)"
+    if provider == "azure":
+        if _configured_api_key(provider, core):
+            return "API key"
+        return None
+    return None
+
+
 def _google_audio_credentials_present(provider: str, mode: str) -> bool:
     if mode == "speech":
         return bool(
@@ -774,5 +852,13 @@ def build_startup_banner(
         + _("LLM streaming = %(state)s")
         % {"state": _("enabled") if _streaming_flag else _("disabled")}
     )
+
+    if provider in {"bedrock", "vertexai", "azure"}:
+        try:
+            _auth_method = _provider_auth_method(provider, core)
+        except Exception:
+            _auth_method = None
+        if _auth_method:
+            lines.append("[INFO] " + _("auth = %(method)s") % {"method": _auth_method})
 
     return "\n".join(lines) + "\n"

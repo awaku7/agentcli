@@ -1378,25 +1378,45 @@ def test_make_converse_client_endpoint_override(monkeypatch) -> None:
     )
 
 
-def test_make_converse_client_api_key_becomes_session_bearer_token(
+def test_make_converse_client_api_key_is_scoped_to_the_session(
     monkeypatch,
 ) -> None:
     from uagent.providers.llm_bedrock_converse import make_bedrock_converse_client
 
     _clear_bedrock_env(monkeypatch)
     session, chain = _install_fake_boto3(monkeypatch)
+    monkeypatch.setitem(
+        sys.modules,
+        "botocore.config",
+        SimpleNamespace(Config=_FakeBotocoreConfig),
+    )
 
     make_bedrock_converse_client(region="us-east-1", api_key="bedrock-api-key-1")
 
-    assert len(chain.inserted) == 1
-    position, provider = chain.inserted[0]
-    assert position == "env"
-    assert isinstance(provider, _FakeScopedEnvTokenProvider)
-    assert provider.environ == {"AWS_BEARER_TOKEN_BEDROCK": "bedrock-api-key-1"}
-    # The key is scoped to the session; the process env stays untouched.
+    # The key is registered on this session's token provider chain,
+    # backed by a private environ mapping — never the process
+    # environment, where it would leak into every later client.
     import os
 
     assert "AWS_BEARER_TOKEN_BEDROCK" not in os.environ
+    assert len(chain.inserted) == 1
+    before, provider = chain.inserted[0]
+    assert before == "env"
+    assert provider.environ == {"AWS_BEARER_TOKEN_BEDROCK": "bedrock-api-key-1"}
+    # The client config pins the bearer signer: botocore's bearer
+    # preference check reads os.environ only, so without the pin the
+    # session-scoped token would be ignored whenever AWS credentials
+    # are in the chain.
+    config = session.client_calls[-1][1]["config"]
+    assert config.kwargs["signature_version"] == "bearer"
+
+    # A later client built without a key registers nothing and leaves
+    # the environment untouched, so it uses the AWS credential chain.
+    make_bedrock_converse_client(region="us-east-1")
+    assert len(chain.inserted) == 1
+    assert "AWS_BEARER_TOKEN_BEDROCK" not in os.environ
+    config = session.client_calls[-1][1]["config"]
+    assert "signature_version" not in config.kwargs
 
 
 def test_make_client_bedrock_default_route_builds_converse(monkeypatch) -> None:
