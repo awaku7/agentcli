@@ -265,8 +265,16 @@ def _content_blocks_for_user_content(content: Any) -> list[dict[str, Any]]:
     return blocks
 
 
-def _tool_result_blocks(message: dict[str, Any]) -> list[dict[str, Any]]:
-    """Build the toolResult block for an OpenAI-shaped tool message."""
+def _tool_result_blocks(
+    message: dict[str, Any], *, send_tools: bool = True
+) -> list[dict[str, Any]]:
+    """Build the toolResult block for an OpenAI-shaped tool message.
+
+    When tools are disabled for the request, the result is converted
+    to plain text (image payloads stay image blocks): Converse
+    rejects toolResult blocks in a request that carries no
+    toolConfig.
+    """
     content = message.get("content")
     result_content: list[dict[str, Any]] = []
     text = content if isinstance(content, str) else ""
@@ -303,6 +311,15 @@ def _tool_result_blocks(message: dict[str, Any]) -> list[dict[str, Any]]:
                 result_content.append({"text": str(parsed["error"])})
     if not result_content:
         result_content.append({"text": text})
+    if not send_tools:
+        label = "Tool result (error)" if message.get("is_error") else "Tool result"
+        converted: list[dict[str, Any]] = []
+        for item in result_content:
+            if "image" in item:
+                converted.append({"image": item["image"]})
+            else:
+                converted.append({"text": f"[{label}: {item.get('text') or ''}]"})
+        return converted
     block: dict[str, Any] = {
         "toolResult": {
             "toolUseId": str(message.get("tool_call_id") or ""),
@@ -314,8 +331,15 @@ def _tool_result_blocks(message: dict[str, Any]) -> list[dict[str, Any]]:
     return [block]
 
 
-def _assistant_blocks(message: dict[str, Any]) -> list[dict[str, Any]]:
-    """Convert an assistant message into Converse content blocks."""
+def _assistant_blocks(
+    message: dict[str, Any], *, send_tools: bool = True
+) -> list[dict[str, Any]]:
+    """Convert an assistant message into Converse content blocks.
+
+    When tools are disabled for the request, historical tool calls
+    are converted to plain text: Converse rejects toolUse blocks in
+    a request that carries no toolConfig.
+    """
     blocks: list[dict[str, Any]] = []
     content = message.get("content")
     if isinstance(content, str):
@@ -347,6 +371,11 @@ def _assistant_blocks(message: dict[str, Any]) -> list[dict[str, Any]]:
             parsed = {}
         if not isinstance(parsed, dict):
             parsed = {}
+        if not send_tools:
+            name = str(function.get("name") or "")
+            arguments = json.dumps(parsed, ensure_ascii=False)
+            blocks.append({"text": f"[Tool call: {name}({arguments})]"})
+            continue
         blocks.append(
             {
                 "toolUse": {
@@ -361,13 +390,18 @@ def _assistant_blocks(message: dict[str, Any]) -> list[dict[str, Any]]:
 
 def messages_to_converse(
     messages: list[dict[str, Any]],
+    *,
+    send_tools: bool = True,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Convert OpenAI-shaped messages to (system blocks, Converse messages).
 
     System messages move to the Converse ``system`` parameter. Tool
     results become toolResult blocks inside user messages. Consecutive
     same-role messages are merged, as the Converse API requires
-    alternating roles.
+    alternating roles. When ``send_tools`` is false, historical
+    toolUse and toolResult blocks are converted to text instead,
+    because Converse requires a toolConfig whenever those blocks
+    are present.
     """
     system_blocks: list[dict[str, Any]] = []
     converse_messages: list[dict[str, Any]] = []
@@ -401,10 +435,10 @@ def messages_to_converse(
                 system_blocks.append({"text": text.strip()})
             continue
         if role == "tool":
-            _append("user", _tool_result_blocks(message))
+            _append("user", _tool_result_blocks(message, send_tools=send_tools))
             continue
         if role == "assistant":
-            _append("assistant", _assistant_blocks(message))
+            _append("assistant", _assistant_blocks(message, send_tools=send_tools))
             continue
         # user (and any other conversational role)
         blocks = _document_blocks(message)
@@ -538,7 +572,16 @@ def build_converse_request(
     temperature: float | None = None,
 ) -> dict[str, Any]:
     """Assemble a Converse API request from OpenAI-shaped messages."""
-    system_blocks, converse_messages = messages_to_converse(messages)
+    # Resolve the toolConfig first: a request without one (tools
+    # disabled, or no tool specs selected) must not carry historical
+    # toolUse/toolResult blocks, so the conversion below keys off
+    # whether a toolConfig will actually be sent.
+    tool_config = build_converse_tool_config(
+        send_tools=send_tools, core=core, tool_specs=tool_specs
+    )
+    system_blocks, converse_messages = messages_to_converse(
+        messages, send_tools=tool_config is not None
+    )
     inference_config: dict[str, Any] = {
         "maxTokens": (
             int(max_tokens) if max_tokens else _resolve_max_tokens(model_name, provider)
@@ -557,9 +600,6 @@ def build_converse_request(
     }
     if system_blocks:
         request["system"] = system_blocks
-    tool_config = build_converse_tool_config(
-        send_tools=send_tools, core=core, tool_specs=tool_specs
-    )
     if tool_config is not None:
         request["toolConfig"] = tool_config
     return request

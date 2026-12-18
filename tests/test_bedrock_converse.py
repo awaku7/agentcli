@@ -238,6 +238,57 @@ def test_messages_to_converse_tool_use_and_tool_result() -> None:
     }
 
 
+def _tool_history() -> list:
+    return [
+        {"role": "user", "content": "Read it"},
+        {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+                {
+                    "id": "tooluse_1",
+                    "type": "function",
+                    "function": {
+                        "name": "read_file",
+                        "arguments": '{"path": "/tmp/x"}',
+                    },
+                }
+            ],
+        },
+        {
+            "role": "tool",
+            "tool_call_id": "tooluse_1",
+            "content": "file contents",
+        },
+        {
+            "role": "tool",
+            "tool_call_id": "tooluse_2",
+            "content": "it broke",
+            "is_error": True,
+        },
+    ]
+
+
+def test_messages_to_converse_without_tools_converts_tool_blocks() -> None:
+    from uagent.providers.llm_bedrock_converse import messages_to_converse
+
+    _system, converse_messages = messages_to_converse(_tool_history(), send_tools=False)
+
+    # No toolUse/toolResult blocks survive: Converse requires a
+    # toolConfig whenever those blocks are present.
+    assert converse_messages[1] == {
+        "role": "assistant",
+        "content": [{"text": '[Tool call: read_file({"path": "/tmp/x"})]'}],
+    }
+    assert converse_messages[2] == {
+        "role": "user",
+        "content": [
+            {"text": "[Tool result: file contents]"},
+            {"text": "[Tool result (error): it broke]"},
+        ],
+    }
+
+
 def test_messages_to_converse_image_parts() -> None:
     from uagent.providers.llm_bedrock_converse import messages_to_converse
 
@@ -418,6 +469,46 @@ def test_build_converse_request_shape(monkeypatch) -> None:
     assert request["toolConfig"]["tools"][0]["toolSpec"]["name"] == "read_file"
     # No gateway/Messages-only fields leak into a Converse request.
     assert "additionalModelRequestFields" not in request
+
+
+def test_build_converse_request_tools_off_converts_history(monkeypatch) -> None:
+    from uagent.providers.llm_bedrock_converse import build_converse_request
+
+    _clear_bedrock_env(monkeypatch)
+    request = build_converse_request(
+        "openai.gpt-oss-120b-1:0",
+        _tool_history(),
+        send_tools=False,
+        tool_specs=[_spec("read_file")],
+    )
+
+    assert "toolConfig" not in request
+    blocks = [block for message in request["messages"] for block in message["content"]]
+    assert blocks
+    assert all("toolUse" not in block and "toolResult" not in block for block in blocks)
+    texts = [block["text"] for block in blocks if "text" in block]
+    assert any("read_file" in text for text in texts)
+    assert any("file contents" in text for text in texts)
+
+
+def test_build_converse_request_no_tool_specs_converts_history(
+    monkeypatch,
+) -> None:
+    from uagent.providers.llm_bedrock_converse import build_converse_request
+
+    _clear_bedrock_env(monkeypatch)
+    # send_tools=True but no specs selected means no toolConfig is
+    # sent either, so the same conversion must apply.
+    request = build_converse_request(
+        "openai.gpt-oss-120b-1:0",
+        _tool_history(),
+        send_tools=True,
+        tool_specs=[],
+    )
+
+    assert "toolConfig" not in request
+    blocks = [block for message in request["messages"] for block in message["content"]]
+    assert all("toolUse" not in block and "toolResult" not in block for block in blocks)
 
 
 # ── Stream assembly through the round function ────────────────────────
