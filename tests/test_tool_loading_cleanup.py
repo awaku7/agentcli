@@ -40,6 +40,20 @@ def test_individual_tool_discovery_remains():
     assert "off" not in commands
 
 
+def test_bash_exec_loadable_matches_availability():
+    from uagent.tools import bash_exec_tool
+    from uagent.tools._tool_load_util import is_tool_loadable
+
+    # LOAD_DISABLED_REASON must be empty exactly when the tool is
+    # available; a constant message string would make bash_exec
+    # impossible to load via tool_load / --enable-tool anywhere.
+    assert (bash_exec_tool.LOAD_DISABLED_REASON == "") == bash_exec_tool._TOOL_AVAILABLE
+    assert (
+        is_tool_loadable(bash_exec_tool.TOOL_SPEC, bash_exec_tool)
+        == bash_exec_tool._TOOL_AVAILABLE
+    )
+
+
 def test_web_clients_no_longer_request_genre_controls():
     root = Path(__file__).resolve().parents[1]
     paths = (
