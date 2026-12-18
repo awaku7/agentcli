@@ -27,6 +27,7 @@ _BEDROCK_ENV = (
     "UAGENT_BEDROCK_DEPNAME",
     "UAGENT_BEDROCK_TEMPERATURE",
     "UAGENT_BEDROCK_PROMPT_CACHE",
+    "UAGENT_BEDROCK_CACHE_TTL",
     "UAGENT_TEMPERATURE",
     "UAGENT_LLM_TIMEOUT_READ_SEC",
     "UAGENT_LLM_TIMEOUT_CONNECT_SEC",
@@ -485,7 +486,10 @@ def test_build_converse_request_shape(monkeypatch) -> None:
     )
 
     assert request["modelId"] == "openai.gpt-oss-120b-1:0"
-    assert request["system"] == [{"text": "sys"}, {"cachePoint": {"type": "default"}}]
+    assert request["system"] == [
+        {"text": "sys"},
+        {"cachePoint": {"type": "default", "ttl": "1h"}},
+    ]
     assert request["messages"] == [
         {
             "role": "user",
@@ -494,7 +498,9 @@ def test_build_converse_request_shape(monkeypatch) -> None:
     ]
     assert request["inferenceConfig"] == {"maxTokens": 2048, "temperature": 0.5}
     assert request["toolConfig"]["tools"][0]["toolSpec"]["name"] == "read_file"
-    assert request["toolConfig"]["tools"][-1] == {"cachePoint": {"type": "default"}}
+    assert request["toolConfig"]["tools"][-1] == {
+        "cachePoint": {"type": "default", "ttl": "1h"}
+    }
     # No gateway/Messages-only fields leak into a Converse request.
     assert "additionalModelRequestFields" not in request
 
@@ -633,7 +639,10 @@ def test_converse_round_streams_text_tools_and_usage(monkeypatch) -> None:
     }
     request = client.requests[0]
     assert request["modelId"] == "openai.gpt-oss-120b-1:0"
-    assert request["system"] == [{"text": "sys"}, {"cachePoint": {"type": "default"}}]
+    assert request["system"] == [
+        {"text": "sys"},
+        {"cachePoint": {"type": "default", "ttl": "1h"}},
+    ]
     assert "toolConfig" in request
 
 
@@ -1479,6 +1488,7 @@ def test_env_validate_converse_ignores_gateway_settings(monkeypatch) -> None:
 # ── Prompt caching (cachePoint) ───────────────────────────────────────
 
 _CACHE_POINT = {"cachePoint": {"type": "default"}}
+_CACHE_POINT_1H = {"cachePoint": {"type": "default", "ttl": "1h"}}
 
 
 def _request_blocks(request) -> list:
@@ -1507,8 +1517,31 @@ def test_build_converse_request_prompt_cache_layout(monkeypatch) -> None:
     )
 
     # Stable breakpoints after the system blocks and the tool
-    # definitions, plus the moving breakpoint at the end of the last
-    # message: three cache points in total.
+    # definitions carry the one-hour TTL; the moving breakpoint at
+    # the end of the last message keeps the default TTL: three cache
+    # points in total.
+    assert request["system"] == [{"text": "sys"}, _CACHE_POINT_1H]
+    assert request["toolConfig"]["tools"][-1] == _CACHE_POINT_1H
+    assert request["messages"][-1]["content"][-1] == _CACHE_POINT
+    assert len(_cache_points(request)) == 3
+
+
+def test_build_converse_request_cache_ttl_5m_env(monkeypatch) -> None:
+    from uagent.providers.llm_bedrock_converse import build_converse_request
+
+    _clear_bedrock_env(monkeypatch)
+    monkeypatch.setenv("UAGENT_BEDROCK_CACHE_TTL", "5m")
+    request = build_converse_request(
+        "openai.gpt-oss-120b-1:0",
+        [
+            {"role": "system", "content": "sys"},
+            {"role": "user", "content": "hi"},
+        ],
+        tool_specs=[_spec("read_file")],
+    )
+
+    # UAGENT_BEDROCK_CACHE_TTL=5m: no ttl field is sent anywhere, so
+    # every checkpoint uses Bedrock's five-minute default.
     assert request["system"] == [{"text": "sys"}, _CACHE_POINT]
     assert request["toolConfig"]["tools"][-1] == _CACHE_POINT
     assert request["messages"][-1]["content"][-1] == _CACHE_POINT
@@ -1532,7 +1565,7 @@ def test_build_converse_request_nova_skips_tool_cache_point(monkeypatch) -> None
         # Nova permits cache points only in system and messages, not
         # in toolConfig.tools: the tools checkpoint is skipped while
         # the supported system/message checkpoints are kept.
-        assert request["system"] == [{"text": "sys"}, _CACHE_POINT]
+        assert request["system"] == [{"text": "sys"}, _CACHE_POINT_1H]
         assert request["toolConfig"]["tools"][-1] != _CACHE_POINT
         assert all("cachePoint" not in tool for tool in request["toolConfig"]["tools"])
         assert request["messages"][-1]["content"][-1] == _CACHE_POINT
@@ -1577,7 +1610,7 @@ def test_build_converse_request_tools_off_caches_system_only(monkeypatch) -> Non
     # Auxiliary (summary) calls keep the stable system breakpoint only:
     # no toolConfig, and no moving breakpoint on the conversation.
     assert "toolConfig" not in request
-    assert request["system"] == [{"text": "sys"}, _CACHE_POINT]
+    assert request["system"] == [{"text": "sys"}, _CACHE_POINT_1H]
     message_blocks = [
         block for message in request["messages"] for block in message["content"]
     ]
@@ -1627,16 +1660,17 @@ _CACHE_REJECTION = "ValidationException: cachePoint is not supported for this mo
 
 
 class _RejectingConverseClient:
-    """Fails the first call with a cachePoint rejection, then answers."""
+    """Fails the first ``failures`` calls with a cachePoint rejection."""
 
-    def __init__(self, response, error=_CACHE_REJECTION) -> None:
+    def __init__(self, response, error=_CACHE_REJECTION, failures=1) -> None:
         self.response = response
         self.error = error
+        self.failures = failures
         self.requests = []
 
     def converse(self, **request):
         self.requests.append(request)
-        if len(self.requests) == 1:
+        if len(self.requests) <= self.failures:
             raise Exception(self.error)
         return self.response
 
@@ -1670,7 +1704,15 @@ def _round_messages() -> list:
     ]
 
 
-def test_converse_round_retries_without_cache_points(monkeypatch) -> None:
+def _points_with_ttl(request) -> list:
+    return [
+        block
+        for block in _cache_points(request)
+        if block["cachePoint"].get("ttl") == "1h"
+    ]
+
+
+def test_converse_round_retries_with_default_ttl(monkeypatch) -> None:
     from uagent.providers.llm_bedrock_converse import bedrock_converse_chat_with_tools
 
     _clear_bedrock_env(monkeypatch)
@@ -1691,12 +1733,44 @@ def test_converse_round_retries_without_cache_points(monkeypatch) -> None:
     assert text == "done"
     assert tool_calls == []
     assert len(client.requests) == 2
-    assert _cache_points(client.requests[0])
-    assert _cache_points(client.requests[1]) == []
+    # First attempt carries the one-hour TTL on the stable points; the
+    # retry keeps cache points but drops back to the default TTL, and
+    # no fallback notice is shown (caching is still active).
+    assert _points_with_ttl(client.requests[0])
+    assert _cache_points(client.requests[1])
+    assert _points_with_ttl(client.requests[1]) == []
+    assert notices == []
+
+
+def test_converse_round_retries_without_cache_points_after_ttl(monkeypatch) -> None:
+    from uagent.providers.llm_bedrock_converse import bedrock_converse_chat_with_tools
+
+    _clear_bedrock_env(monkeypatch)
+    client = _RejectingConverseClient(_TEXT_RESPONSE, failures=2)
+    core = SimpleNamespace(
+        context_tool_specs=[_spec("read_file")], _last_responses_usage=None
+    )
+    notices: list = []
+
+    text, tool_calls = bedrock_converse_chat_with_tools(
+        client,
+        "openai.gpt-oss-120b-1:0",
+        _round_messages(),
+        core=core,
+        on_output_config_fallback=notices.append,
+    )
+
+    assert text == "done"
+    assert tool_calls == []
+    assert len(client.requests) == 3
+    assert _points_with_ttl(client.requests[0])
+    assert _cache_points(client.requests[1])
+    assert _points_with_ttl(client.requests[1]) == []
+    assert _cache_points(client.requests[2]) == []
     assert notices and "cachePoint rejected" in notices[0]
 
 
-def test_converse_round_stream_retries_without_cache_points(monkeypatch) -> None:
+def test_converse_round_stream_retries_with_default_ttl(monkeypatch) -> None:
     from uagent.providers.llm_bedrock_converse import bedrock_converse_chat_with_tools
 
     _clear_bedrock_env(monkeypatch)
@@ -1715,8 +1789,9 @@ def test_converse_round_stream_retries_without_cache_points(monkeypatch) -> None
     assert text == "Hello world"
     assert len(tool_calls) == 1
     assert len(client.requests) == 2
-    assert _cache_points(client.requests[0])
-    assert _cache_points(client.requests[1]) == []
+    assert _points_with_ttl(client.requests[0])
+    assert _cache_points(client.requests[1])
+    assert _points_with_ttl(client.requests[1]) == []
 
 
 def test_converse_round_other_errors_do_not_retry(monkeypatch) -> None:
