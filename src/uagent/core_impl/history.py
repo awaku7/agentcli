@@ -1050,6 +1050,10 @@ def _compress_history_with_llm_impl(
                         model_name=depname,
                         messages=summary_messages,
                         core=sys.modules[__name__],
+                        # A summary has no tool-execution loop: a
+                        # tool-only response would yield empty text and
+                        # the caller would drop the summarized history.
+                        send_tools=False,
                         provider=provider,
                     )
                     if isinstance(converse_result, tuple):
@@ -1067,6 +1071,9 @@ def _compress_history_with_llm_impl(
                         model_name=depname,
                         messages=summary_messages,
                         core=sys.modules[__name__],
+                        # Same tool-less contract as the Converse and
+                        # Gemini summary routes above.
+                        send_tools=False,
                         provider=provider,
                     )
                     if isinstance(claude_result, tuple):
@@ -1570,6 +1577,14 @@ def _compress_history_with_llm_impl(
                 return None, error
             if summary_content is None:
                 return None, RuntimeError("history compression returned no summary")
+            if not summary_content.strip():
+                # An empty summary must not replace the history it was
+                # meant to preserve (e.g. a tool-only response whose
+                # text is empty); fail so the caller leaves the
+                # history unchanged instead.
+                return None, RuntimeError(
+                    "history compression returned an empty summary"
+                )
 
             oversized_single_chunk = False
             rolling_summary = summary_content.strip()
@@ -1638,7 +1653,7 @@ def _compress_history_with_llm_impl(
                     )
                     if error is not None:
                         raise error
-                    if content is None:
+                    if content is None or not content.strip():
                         raise RuntimeError("structured compaction returned no output")
                     return content
 
