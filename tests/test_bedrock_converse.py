@@ -1572,34 +1572,44 @@ def test_build_converse_request_nova_skips_tool_cache_point(monkeypatch) -> None
         assert len(_cache_points(request)) == 2
 
 
-def test_build_converse_request_nova_tool_result_skips_moving_cache_point(
+def test_build_converse_request_tool_result_skips_moving_cache_point(
     monkeypatch,
 ) -> None:
     from uagent.providers.llm_bedrock_converse import build_converse_request
 
     _clear_bedrock_env(monkeypatch)
     messages = [{"role": "system", "content": "sys"}, *_tool_history()]
-    request = build_converse_request(
-        "amazon.nova-pro-v1:0", messages, tool_specs=[_spec("read_file")]
-    )
 
     # The tool continuation ends the last message with toolResult
-    # blocks. Nova accepts a conversation checkpoint only directly
-    # after text, so the moving checkpoint is omitted; the supported
-    # system checkpoint is kept (and the tools checkpoint is skipped
-    # for Nova, as above).
-    assert request["messages"][-1]["content"][-1].keys() == {"toolResult"}
-    message_blocks = [
-        block for message in request["messages"] for block in message["content"]
-    ]
-    assert all("cachePoint" not in block for block in message_blocks)
-    assert request["system"] == [{"text": "sys"}, _CACHE_POINT_1H]
-    assert len(_cache_points(request)) == 1
+    # blocks. A conversation checkpoint is placed only directly after
+    # a text block, for every model: Nova rejects one after any other
+    # block kind, and OpenAI models reject one after toolResult ("Cache
+    # point cannot be inserted after the preceding content block").
+    # The moving checkpoint is omitted; the stable checkpoints are
+    # kept (the tools checkpoint is still skipped for Nova, as above).
+    for model_name, expected_points in (
+        ("amazon.nova-pro-v1:0", 1),
+        ("global.openai.gpt-6-luna", 2),
+    ):
+        request = build_converse_request(
+            model_name, messages, tool_specs=[_spec("read_file")]
+        )
+        assert request["messages"][-1]["content"][-1].keys() == {"toolResult"}
+        message_blocks = [
+            block for message in request["messages"] for block in message["content"]
+        ]
+        assert all("cachePoint" not in block for block in message_blocks)
+        assert request["system"] == [{"text": "sys"}, _CACHE_POINT_1H]
+        assert len(_cache_points(request)) == expected_points
 
-    # Other models do accept a checkpoint after toolResult blocks:
-    # the same history keeps its moving checkpoint there.
+    # A text-ending history keeps its moving checkpoint.
     request = build_converse_request(
-        "openai.gpt-oss-120b-1:0", messages, tool_specs=[_spec("read_file")]
+        "global.openai.gpt-6-luna",
+        [
+            {"role": "system", "content": "sys"},
+            {"role": "user", "content": "hi"},
+        ],
+        tool_specs=[_spec("read_file")],
     )
     assert request["messages"][-1]["content"][-1] == _CACHE_POINT
 
@@ -1835,6 +1845,44 @@ def test_converse_round_retries_without_cache_points_after_ttl(monkeypatch) -> N
     assert _points_with_ttl(client.requests[0])
     assert _cache_points(client.requests[1])
     assert _points_with_ttl(client.requests[1]) == []
+    assert _cache_points(client.requests[2]) == []
+    assert notices and "cachePoint rejected" in notices[0]
+
+
+def test_converse_round_retries_on_cache_point_placement_error(monkeypatch) -> None:
+    from uagent.providers.llm_bedrock_converse import bedrock_converse_chat_with_tools
+
+    _clear_bedrock_env(monkeypatch)
+    # The exact wording a real gpt-6-luna run returned for a cache
+    # point placed after a toolResult block: "cache point" with a
+    # space matches none of "cachepoint" / "cache_point", so the
+    # rejection went unrecognised and the turn failed outright.
+    client = _RejectingConverseClient(
+        _TEXT_RESPONSE,
+        error=(
+            "An error occurred (ValidationException) when calling the "
+            "ConverseStream operation: Cache point cannot be inserted "
+            "after the preceding content block for this model. Please "
+            "remove the invalid cache point and try again."
+        ),
+        failures=2,
+    )
+    core = SimpleNamespace(
+        context_tool_specs=[_spec("read_file")], _last_responses_usage=None
+    )
+    notices: list = []
+
+    text, tool_calls = bedrock_converse_chat_with_tools(
+        client,
+        "global.openai.gpt-6-luna",
+        _round_messages(),
+        core=core,
+        on_output_config_fallback=notices.append,
+    )
+
+    assert text == "done"
+    assert tool_calls == []
+    assert len(client.requests) == 3
     assert _cache_points(client.requests[2]) == []
     assert notices and "cachePoint rejected" in notices[0]
 

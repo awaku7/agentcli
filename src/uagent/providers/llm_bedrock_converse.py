@@ -803,10 +803,13 @@ def _apply_cache_points(
     ``toolConfig.tools``, so Nova requests skip the tools checkpoint
     and keep their supported system/message checkpoints instead of
     having every checkpoint rejected (and dropped by the fallback).
-    Nova also accepts a conversation checkpoint only directly after a
-    text block, so the moving checkpoint is omitted when the last
-    message ends with another block kind (a tool continuation ends
-    with ``toolResult`` blocks).
+    A conversation checkpoint is only placed directly after a text
+    block, for every model: Nova rejects one after any other block
+    kind, and OpenAI models reject one after a ``toolResult`` block
+    ("Cache point cannot be inserted after the preceding content
+    block for this model", seen on a real run), so the moving
+    checkpoint is omitted when the last message ends with another
+    block kind (a tool continuation ends with ``toolResult`` blocks).
     """
     if system_blocks:
         system_blocks = [*system_blocks, _cache_point(stable_ttl)]
@@ -819,15 +822,11 @@ def _apply_cache_points(
         last = converse_messages[-1]
         last_content = last.get("content") or []
         last_block = last_content[-1] if last_content else None
-        # Nova accepts a conversation checkpoint only directly after a
-        # text block. A tool continuation ends the last message with
-        # toolResult blocks, so the moving checkpoint is omitted for
-        # Nova there instead of sending a request it rejects (the
-        # system checkpoint is kept).
-        nova_ineligible = _is_nova_model(model_name) and not (
-            isinstance(last_block, dict) and "text" in last_block
-        )
-        if not nova_ineligible:
+        # The moving checkpoint goes only after a text block (see the
+        # docstring); after any other trailing block some models
+        # reject the whole request, so it is omitted there instead
+        # (the stable checkpoints are kept).
+        if isinstance(last_block, dict) and "text" in last_block:
             converse_messages = [
                 *converse_messages[:-1],
                 {**last, "content": [*last_content, _cache_point()]},
@@ -865,7 +864,12 @@ def _request_blocks(request: dict[str, Any]) -> list[Any]:
 def _is_cache_point_rejection(exc: BaseException) -> bool:
     """Whether an API error reads as the model rejecting cache points."""
     msg = str(exc).lower()
-    if "cachepoint" in msg or "cache_point" in msg or "prompt caching" in msg:
+    if (
+        "cachepoint" in msg
+        or "cache point" in msg
+        or "cache_point" in msg
+        or "prompt caching" in msg
+    ):
         return True
     # Older Bedrock Claude models reject the one-hour TTL through the
     # model's native cache_control validation instead of naming the
