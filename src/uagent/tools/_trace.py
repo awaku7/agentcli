@@ -875,6 +875,12 @@ _ANSI_ESCAPE_RE = re.compile(
 # output still arrives with the tool result.
 _PROGRESS_MAX_LINES = 4
 
+# An unterminated line is flushed to the display in fragments of at
+# most this many characters, so a command emitting a long line (or
+# no newline at all) cannot grow the sink's partial-line buffer
+# without bound while it runs.
+_PROGRESS_PARTIAL_MAX_CHARS = 8192
+
 
 def emit_tool_progress_lines(name: str, call_id: str | None, lines: list[str]) -> None:
     """Show live output lines under the running call's trace.
@@ -948,7 +954,9 @@ class _ExecProgressSink:
     the newest few completed lines to :func:`emit_tool_progress_lines`
     each time new lines arrive.  Older un-shown lines are dropped
     rather than accumulated: the display shows the tail, the full
-    output still arrives with the tool result.
+    output still arrives with the tool result.  A line that never
+    terminates is flushed in bounded fragments (see
+    ``_PROGRESS_PARTIAL_MAX_CHARS``) instead of being retained whole.
     """
 
     def __init__(self, name: str) -> None:
@@ -967,6 +975,12 @@ class _ExecProgressSink:
             while "\n" in self._partial:
                 line, self._partial = self._partial.split("\n", 1)
                 self._pending_lines.append(line.rstrip("\r"))
+            while len(self._partial) > _PROGRESS_PARTIAL_MAX_CHARS:
+                fragment, self._partial = (
+                    self._partial[:_PROGRESS_PARTIAL_MAX_CHARS],
+                    self._partial[_PROGRESS_PARTIAL_MAX_CHARS:],
+                )
+                self._pending_lines.append(fragment)
             if self._pending_lines:
                 lines = self._pending_lines[-_PROGRESS_MAX_LINES:]
                 self._pending_lines = []

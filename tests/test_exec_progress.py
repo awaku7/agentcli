@@ -119,6 +119,85 @@ def test_output_buffer_delta_and_truncation_flag():
     assert len(text) <= 1024 * 1024
 
 
+def test_foreground_result_reports_dropped_output():
+    # Output past the buffer cap drops its oldest content; the
+    # foreground result must say so explicitly instead of presenting
+    # the retained suffix as the complete output.
+    result = run_interruptible(
+        args=_py(
+            "import sys; sys.stdout.write('START');"
+            " sys.stdout.write('x' * 1000010);"
+            " sys.stdout.write('END'); sys.stdout.flush()"
+        ),
+        timeout=20,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    assert result.returncode == 0
+    assert result.stdout.startswith("[output truncated: ")
+    assert "earlier characters omitted]" in result.stdout
+    assert "START" not in result.stdout
+    assert result.stdout.endswith("END")
+    assert result.stderr == ""
+
+
+def test_progress_sink_bounds_unterminated_line_buffer(monkeypatch):
+    from uagent.tools import _trace
+    from uagent.tools._trace import _PROGRESS_PARTIAL_MAX_CHARS, _ExecProgressSink
+
+    monkeypatch.setattr(_trace, "emit_tool_progress_lines", lambda *a, **k: None)
+    sink = _ExecProgressSink("cmd_exec_json")
+    for _ in range(100):
+        sink("stdout", "y" * 100000)
+    assert len(sink._partial) <= _PROGRESS_PARTIAL_MAX_CHARS
+    # Complete lines still flow after the long unterminated run.
+    sink("stdout", "tail\n")
+    assert sink._partial == ""
+
+
+def test_sliced_snapshot_reports_dropped_output():
+    # Same drop, but at the auto-slice handoff: the snapshot is the
+    # one delivery of those bytes, so it carries the notice too.
+    from uagent.tools.safe_exec_ops import ExecSliced, start_streamed
+
+    def slicing_runner(**kwargs):
+        kwargs.pop("on_progress", None)
+        kwargs.pop("slice_ms", None)
+        kwargs.pop("timeout", None)
+        streamed = start_streamed(**kwargs)
+        deadline = time.monotonic() + 10
+        while streamed.buffer.total("stdout") <= 1024 * 1024:
+            assert time.monotonic() < deadline, "output never exceeded the cap"
+            time.sleep(0.02)
+        raise ExecSliced(streamed)
+
+    entry = exec_background.run_foreground(
+        {
+            "args": _py(
+                "import sys, time; sys.stdout.write('x' * 1100000);"
+                " sys.stdout.flush(); time.sleep(5)"
+            ),
+            "stdin": subprocess.DEVNULL,
+            "stdout": subprocess.PIPE,
+            "stderr": subprocess.PIPE,
+            "text": True,
+            "encoding": "utf-8",
+            "errors": "replace",
+        },
+        tool="cmd_exec_json",
+        label="sliced-dropped",
+        runner=slicing_runner,
+    )
+    assert isinstance(entry, exec_background.BackgroundExec)
+    snapshot_out, _ = entry.running_output()
+    assert snapshot_out.startswith("[output truncated: ")
+    exec_background.kill_exec(entry.exec_id)
+
+
 def test_background_poll_returns_deltas_then_final_status():
     entry = _start(
         "import time; print('one', flush=True);"

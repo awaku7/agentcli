@@ -209,6 +209,28 @@ def _join_chunks(chunks: list[Any]) -> Any:
     return "".join(str(chunk) for chunk in chunks)
 
 
+def with_dropped_notice(content: Any, dropped: int) -> Any:
+    """Prepend an omission notice when capture dropped earlier output.
+
+    The buffer cap drops the oldest content of an over-long stream;
+    presenting the retained suffix as if it were the complete output
+    would silently mislead the caller, so any result built from the
+    buffer (a foreground ``CompletedProcess``, a timeout/interrupt
+    partial, an auto-slice snapshot) carries this explicit notice
+    instead.  The notice is plain ASCII so it survives decoding with
+    whatever encoding the stream itself uses.  Background polls do
+    not need it: they report their own ``*_truncated`` flags.
+    """
+    if not dropped or int(dropped) <= 0:
+        return content
+    notice = f"[output truncated: {int(dropped)} earlier characters omitted]\n"
+    if isinstance(content, (bytes, bytearray)):
+        return notice.encode("ascii") + bytes(content)
+    if isinstance(content, str):
+        return notice + content
+    return notice + str(content or "")
+
+
 def _translate_newlines(text: str, held_cr: bool, *, final: bool) -> tuple[str, bool]:
     """Universal-newline translation, safe across chunk boundaries.
 
@@ -327,8 +349,22 @@ class StreamedProcess:
         return self.proc.poll()
 
     def output(self) -> tuple[Any, Any]:
-        """The (stdout, stderr) captured so far, in stream-native type."""
-        return self.buffer.content("stdout"), self.buffer.content("stderr")
+        """The (stdout, stderr) captured so far, in stream-native type.
+
+        A stream whose captured content exceeded the buffer cap
+        carries the dropped-output notice (see
+        :func:`with_dropped_notice`), so a caller receiving this as
+        a final result never mistakes the retained suffix for the
+        complete output.
+        """
+        return (
+            with_dropped_notice(
+                self.buffer.content("stdout"), self.buffer.dropped("stdout")
+            ),
+            with_dropped_notice(
+                self.buffer.content("stderr"), self.buffer.dropped("stderr")
+            ),
+        )
 
     def snapshot(self) -> tuple[tuple[Any, int], tuple[Any, int]]:
         """Both streams' (content, end cursor) pairs.
@@ -362,8 +398,8 @@ class StreamedProcess:
         self.proc.wait()
         # No timeout here: completion means the readers have drained
         # the pipes to EOF (see wait_slice).  A descendant holding a
-        # pipe open keeps this waiting — as subprocess.run()'s
-        # communicate() would — until its output arrives or the tree
+        # pipe open keeps this waiting -- as subprocess.run()'s
+        # communicate() would -- until its output arrives or the tree
         # is terminated, which closes the pipes.
         for thread in self._readers:
             thread.join()

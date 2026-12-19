@@ -35,6 +35,7 @@ from .safe_exec_ops import (
     run_interruptible,
     run_streamed_foreground,
     start_streamed,
+    with_dropped_notice,
 )
 
 _ = make_tool_translator(__file__)
@@ -100,7 +101,7 @@ class BackgroundExec:
     # For an auto-sliced entry only: the (stdout, stderr) snapshot
     # taken atomically with the poll cursors above at handoff time.
     # The initial running response is built from this snapshot, not
-    # from a later live read — output written between the handoff and
+    # from a later live read -- output written between the handoff and
     # that response belongs to the cursors, so exec_poll delivers it
     # exactly once instead of the response and the poll both showing
     # it.  Explicitly background-started entries have no snapshot;
@@ -216,8 +217,8 @@ def progress_settings() -> tuple[bool, Optional[int]]:
         ):
             # Those hosts have no loop consuming exec_job_notice from
             # the event queue (only the CLI and GUI loops do), so an
-            # auto-sliced command there would finish with nobody —
-            # neither the user nor the model — ever notified.  Keep
+            # auto-sliced command there would finish with nobody --
+            # neither the user nor the model -- ever notified.  Keep
             # streaming display, but wait in the foreground until the
             # command finishes or its own timeout applies, until
             # notice delivery is supported there.  An explicit
@@ -420,6 +421,18 @@ def run_foreground(
             # beyond the cursors and belongs to the next exec_poll,
             # while the snapshot is what the running response shows.
             (out_snapshot, out_cursor), (err_snapshot, err_cursor) = streamed.snapshot()
+            # The snapshot is the one delivery of the bytes before
+            # the cursors (later polls start past them, so their
+            # truncated flags cannot report a drop that already
+            # happened here): mark any buffer drop explicitly, the
+            # way foreground results do.  The cursors are buffer
+            # totals and stay as they are.
+            out_snapshot = with_dropped_notice(
+                out_snapshot, streamed.buffer.dropped("stdout")
+            )
+            err_snapshot = with_dropped_notice(
+                err_snapshot, streamed.buffer.dropped("stderr")
+            )
             return register(
                 streamed,
                 tool=tool,
