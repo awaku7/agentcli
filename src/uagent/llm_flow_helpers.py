@@ -425,20 +425,27 @@ def _result_payload(parsed_tool_result: dict[str, Any]) -> dict[str, Any] | None
     return data if isinstance(data, dict) else None
 
 
-def _tool_result_has_attachments(parsed_tool_result: Any) -> bool:
-    """Return whether a parsed tool result carries UI attachments.
+def _tool_result_attachments(parsed_tool_result: Any) -> list[Any] | None:
+    """Return a parsed tool result's payload attachments, if any.
 
     Media-producing tools (generate_image, img2img, ...) return their
     output files in the payload's "attachments" list; host UIs render
     those inline from the tool message itself.
     """
     if not isinstance(parsed_tool_result, dict):
-        return False
+        return None
     payload = _result_payload(parsed_tool_result)
     if payload is None:
-        return False
+        return None
     attachments = payload.get("attachments")
-    return isinstance(attachments, list) and len(attachments) > 0
+    if isinstance(attachments, list) and len(attachments) > 0:
+        return attachments
+    return None
+
+
+def _tool_result_has_attachments(parsed_tool_result: Any) -> bool:
+    """Return whether a parsed tool result carries UI attachments."""
+    return _tool_result_attachments(parsed_tool_result) is not None
 
 
 def _build_auto_user_message_from_next_action(
@@ -1471,15 +1478,20 @@ def _execute_tool_calls(
         record_result = getattr(core, "record_tool_result", None)
         if callable(record_result):
             record_result(result_record.to_dict(), projections.persistent_history)
-        _notify_tool_event(
-            {
-                "phase": "result",
-                "name": name,
-                "call_id": str(tc.get("id") or ""),
-                "status": result_status,
-                "summary": str(result_record.summary or ""),
-            }
-        )
+        tool_event: dict[str, Any] = {
+            "phase": "result",
+            "name": name,
+            "call_id": str(tc.get("id") or ""),
+            "status": result_status,
+            "summary": str(result_record.summary or ""),
+        }
+        result_attachments = _tool_result_attachments(parsed_tool_result)
+        if result_attachments:
+            # The sink's consumer (the AG-UI run) shapes these into
+            # wire attachments; the entries themselves stay the tool
+            # payload's own (server-local paths included).
+            tool_event["attachments"] = result_attachments
+        _notify_tool_event(tool_event)
         tool_msg["content"] = _bound_final_tool_projection(
             projections.llm_context,
             max_chars=configured_result_limit,
