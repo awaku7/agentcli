@@ -999,6 +999,15 @@ generated image, for example) is the exception: the tool message itself is
 logged as well, because the host renders those attachments inline and the
 bounded line cannot carry them.
 
+What the Web client receives for an attachment is the bytes, never a
+server-local path: `_enrich_message_attachments` (`web_impl/helpers.py`)
+turns every attachment entry it sends out — images, audio and other files
+alike — into a `data_url` (inline base64 carried by the entry, or the
+file's bytes read under the same 10 MB cap as image data URLs) and drops
+the entry's `path` / `saved_path` / `file_path` keys, filling a missing
+`name` from the file name first. An entry whose bytes cannot be obtained
+keeps no path either; the client renders its name only.
+
 With the console view active, a parallel batch's result lines are instead
 inserted into the output document at the end of their own call's block, so
 every result nests under its call: the trace records a document bookmark
