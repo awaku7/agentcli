@@ -329,7 +329,8 @@ async def websocket_endpoint(websocket: WebSocket):
                                         "saved_path": _message.get("saved_path"),
                                         "saved_files": _message.get("saved_files"),
                                         "timestamp": datetime.now().isoformat(),
-                                    }
+                                    },
+                                    room.base_dir,
                                 )
                             )
                         room.messages = loaded_display

@@ -55,19 +55,24 @@ PreToolUse decision round trip are separate mechanisms.
 
 from __future__ import annotations
 
+import base64
+import binascii
 import json
+import mimetypes
 import os
 import queue
 import re
 import threading
 import time
 from collections import deque
+from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
 from ..runtime.display_channel import DisplayChannel, StreamDelta
 from ..runtime.tool_result_display import bound_display_text
 from ..utils.secret_mask import mask_args
+from .agui_attachments import MAX_ATTACHMENTS, MAX_TOTAL_BYTES, is_valid_media_type
 
 EVENT_BUFFER_MAXLEN = 1000
 _RUN_REGISTRY_MAX = 128
@@ -100,6 +105,99 @@ def _bound_args(value: Any, *, depth: int = 0) -> Any:
     if isinstance(value, (list, tuple)):
         return [_bound_args(item, depth=depth + 1) for item in value[:_ARGS_MAX_ITEMS]]
     return value
+
+
+def _tool_attachment_bytes(entry: dict[str, Any]) -> bytes | None:
+    """The bytes of one tool-result attachment entry, if obtainable.
+
+    Entries carry their bytes inline (base64, or a data URL) or name
+    a server-local file; the first source that yields bytes wins.
+    """
+    for key in ("data_base64", "base64"):
+        value = entry.get(key)
+        if isinstance(value, str) and value:
+            try:
+                return base64.b64decode(value, validate=True)
+            except (binascii.Error, ValueError):
+                pass
+    data_url = entry.get("data_url")
+    if isinstance(data_url, str) and data_url.startswith("data:"):
+        _head, sep, tail = data_url.partition(";base64,")
+        if sep and tail:
+            try:
+                return base64.b64decode(tail, validate=True)
+            except (binascii.Error, ValueError):
+                pass
+    for key in ("path", "saved_path", "file_path"):
+        value = entry.get(key)
+        if isinstance(value, str) and value:
+            try:
+                path = Path(value)
+                if path.is_file() and path.stat().st_size <= MAX_TOTAL_BYTES:
+                    return path.read_bytes()
+            except OSError:
+                pass
+    return None
+
+
+def _tool_attachment_name(entry: dict[str, Any]) -> str:
+    value = entry.get("name")
+    if isinstance(value, str):
+        cleaned = "".join(ch for ch in value.strip() if ord(ch) >= 32)[:255]
+        if cleaned:
+            return cleaned
+    for key in ("path", "saved_path", "file_path"):
+        path_value = entry.get(key)
+        if isinstance(path_value, str) and path_value:
+            base = Path(path_value).name
+            if base:
+                return base[:255]
+    return "attachment"
+
+
+def _tool_attachment_media_type(entry: dict[str, Any], name: str) -> str:
+    for key in ("mime", "mediaType", "type"):
+        value = entry.get(key)
+        if isinstance(value, str) and is_valid_media_type(value.strip()):
+            return value.strip().lower()
+    guessed, _encoding = mimetypes.guess_type(name)
+    if guessed and is_valid_media_type(guessed):
+        return guessed
+    return "application/octet-stream"
+
+
+def tool_result_wire_attachments(raw: Any) -> list[dict[str, Any]]:
+    """Shape tool-result attachments for a TOOL_CALL_RESULT event.
+
+    The wire carries the bytes themselves (base64), in the same
+    {name, mediaType, data} shape as a run's request attachments --
+    never a server-local path, so any client can use them.  Entries
+    whose bytes cannot be obtained, and anything past the request
+    attachments' count / total-size caps, are dropped rather than
+    failing the run.
+    """
+    if not isinstance(raw, list):
+        return []
+    wire: list[dict[str, Any]] = []
+    total = 0
+    for entry in raw:
+        if len(wire) >= MAX_ATTACHMENTS:
+            break
+        if not isinstance(entry, dict):
+            continue
+        data = _tool_attachment_bytes(entry)
+        if data is None or total + len(data) > MAX_TOTAL_BYTES:
+            continue
+        total += len(data)
+        name = _tool_attachment_name(entry)
+        wire.append(
+            {
+                "name": name,
+                "mediaType": _tool_attachment_media_type(entry, name),
+                "data": base64.b64encode(data).decode("ascii"),
+            }
+        )
+    return wire
 
 
 class AguiEventBuffer:
@@ -437,16 +535,18 @@ class AguiRun:
                 summary = bound_display_text(
                     str(event.get("summary") or ""), max_chars=400
                 )
-                self._emit(
-                    {
-                        "type": "TOOL_CALL_RESULT",
-                        "messageId": uuid4().hex,
-                        "toolCallId": call_id,
-                        "content": summary,
-                        "role": "tool",
-                        "metadata": {"status": str(event.get("status") or "")},
-                    }
-                )
+                result_event: dict[str, Any] = {
+                    "type": "TOOL_CALL_RESULT",
+                    "messageId": uuid4().hex,
+                    "toolCallId": call_id,
+                    "content": summary,
+                    "role": "tool",
+                    "metadata": {"status": str(event.get("status") or "")},
+                }
+                attachments = tool_result_wire_attachments(event.get("attachments"))
+                if attachments:
+                    result_event["attachments"] = attachments
+                self._emit(result_event)
 
     def emit_answer_if_not_streamed(self, text: str) -> None:
         """Surface the final answer as a message when it never streamed.

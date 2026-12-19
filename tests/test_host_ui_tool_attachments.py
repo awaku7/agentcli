@@ -84,6 +84,30 @@ def test_web_default_mode_logs_tool_message_with_attachments(monkeypatch) -> Non
     assert payload["d"]["attachments"][0]["path"] == "/tmp/gen_001.png"
 
 
+def test_web_default_mode_logs_top_level_attachment_results(monkeypatch) -> None:
+    # Sandboxed results carry "attachments" at the top level (no
+    # "data"/"d" payload); they must still trigger the tool-message log.
+    monkeypatch.delenv("UAGENT_SHOW_TOOL_RESULTS", raising=False)
+    result = json.dumps(
+        {
+            "ok": True,
+            "output_path": "diagram.png",
+            "attachments": [
+                {
+                    "type": "image",
+                    "mime": "image/png",
+                    "name": "diagram.png",
+                    "path": "diagram.png",
+                }
+            ],
+        }
+    )
+    logged = _run(monkeypatch, core=_web_core(), result=result)
+    tool_msgs = [m for m in logged if m.get("role") == "tool"]
+    assert len(tool_msgs) == 1
+    assert tool_msgs[0]["attachments"][0]["name"] == "diagram.png"
+
+
 def test_web_default_mode_keeps_plain_results_unlogged(monkeypatch) -> None:
     monkeypatch.delenv("UAGENT_SHOW_TOOL_RESULTS", raising=False)
     plain = make_std_response(True, "[OK] done", {"value": 1})

@@ -21,12 +21,6 @@
   // data: URLs, so the previous new-tab click silently did nothing.
   let enlarged = $state(null);
   function closeEnlargedOnKey(e) { if (e.key === 'Escape') enlarged = null; }
-
-  function localFileUrl(path) {
-    const params = new URLSearchParams({ path });
-    if (roomId) params.set('room_id', roomId);
-    return `/local-file?${params.toString()}`;
-  }
 </script>
 
 {#if role !== 'system' && (role !== 'assistant' || displayContent.trim())}
@@ -60,9 +54,9 @@
       {#if msg.attachments?.length}
         <div class="mt-2 flex flex-wrap gap-2">
           {#each msg.attachments as att}
-            {@const path = att.saved_path || att.path || ''}
-            {@const src = att.data_url || att.url || (path ? localFileUrl(path) : '')}
-            {#if src && (att.type?.startsWith('image/') || /\.(png|jpe?g|gif|webp)$/i.test(path))}
+            {@const src = att.data_url || att.url || ''}
+            {@const label = att.name || 'file'}
+            {#if src && (att.mime?.startsWith('image/') || att.type?.startsWith('image/') || att.type === 'image' || /\.(png|jpe?g|gif|webp)$/i.test(label))}
               <button
                 type="button"
                 class="p-0 border-0 bg-transparent cursor-pointer"
@@ -76,19 +70,26 @@
                   style="border-color:var(--border-color);"
                 />
               </button>
-            {:else if src && (att.type?.startsWith('audio/') || /\.(mp3|wav|ogg)$/i.test(path))}
+            {:else if src && (att.mime?.startsWith('audio/') || att.type?.startsWith('audio/') || att.type === 'audio' || /\.(mp3|wav|ogg)$/i.test(label))}
               <audio controls preload="none" class="w-[200px]" src={src}></audio>
-            {:else}
+            {:else if src}
               <a
                 href={src}
-                download={att.name || path.split(/[\\/]/).pop() || 'file'}
+                download={label}
                 target="_blank"
                 rel="noreferrer"
                 class="text-xs px-2 py-1 rounded underline hover:brightness-110"
                 style="color:var(--accent);background:var(--bg-surface-alt);"
               >
-                {att.name || path.split(/[\\/]/).pop() || 'file'} · {t('download', 'Download')}
+                {label} · {t('download', 'Download')}
               </a>
+            {:else}
+              <span
+                class="text-xs px-2 py-1 rounded"
+                style="color:var(--text-secondary);background:var(--bg-surface-alt);"
+              >
+                {label}
+              </span>
             {/if}
           {/each}
         </div>

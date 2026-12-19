@@ -116,7 +116,10 @@ def test_web_attachment_enrichment_reads_standard_d() -> None:
         ),
     }
     enriched = _enrich_message_attachments(msg)
-    assert enriched["attachments"][0]["path"] == "/tmp/a.png"
+    # The envelope's attachments reach the client, but the server-local
+    # path does not: the client receives bytes (a data_url) or nothing.
+    assert "path" not in enriched["attachments"][0]
+    assert enriched["attachments"][0]["name"] == "a.png"
 
 
 def test_classifier_reads_standard_st_codes() -> None:

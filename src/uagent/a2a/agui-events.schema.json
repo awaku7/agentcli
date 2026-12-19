@@ -800,6 +800,12 @@
     "ToolCallResultEvent": {
       "additionalProperties": false,
       "properties": {
+        "attachments": {
+          "items": {
+            "$ref": "#/$defs/RunAttachment"
+          },
+          "type": "array"
+        },
         "content": {
           "type": "string"
         },
@@ -878,7 +884,7 @@
       "type": "object"
     },
     "RunAttachment": {
-      "$comment": "One entry of POST /agui/run attachments (request side, not an event). data is base64; the per-run count and total-size caps are configurable (defaults 8 entries, 10 MiB decoded) and reported by GET /agui/capabilities.",
+      "$comment": "One attachment carried as bytes: an entry of POST /agui/run attachments (request side) or of a TOOL_CALL_RESULT event's attachments (a media-producing tool's output, result side). data is base64; the per-run count and total-size caps are configurable (defaults 8 entries, 10 MiB decoded) and reported by GET /agui/capabilities; the result side applies the same default caps and drops entries past them.",
       "additionalProperties": false,
       "properties": {
         "data": {

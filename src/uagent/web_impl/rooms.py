@@ -27,8 +27,10 @@ from .. import util_tools as tools_util
 from .helpers import _enrich_message_attachments, _load_input_history
 
 
-def _prepare_display_message(msg: dict[str, Any]) -> dict[str, Any]:
-    display_msg = _enrich_message_attachments(msg)
+def _prepare_display_message(
+    msg: dict[str, Any], base_dir: str | None = None
+) -> dict[str, Any]:
+    display_msg = _enrich_message_attachments(msg, base_dir)
     display_msg["role"] = msg.get("role")
     raw_content = msg.get("content", "")
     if isinstance(raw_content, list):
@@ -359,7 +361,8 @@ class WebRoom:
                                 "saved_path": message.get("saved_path"),
                                 "saved_files": message.get("saved_files"),
                                 "timestamp": datetime.now().isoformat(),
-                            }
+                            },
+                            self.base_dir,
                         )
                         for message in message_snapshot
                     ]
@@ -563,7 +566,7 @@ class WebRoom:
 
     def add_message(self, msg: dict[str, Any]):
         self.touch()
-        display_msg = _prepare_display_message(msg)
+        display_msg = _prepare_display_message(msg, self.base_dir)
         with self._lifecycle_lock:
             self.messages.append(display_msg)
             event = {"type": "message", "message": display_msg}
@@ -594,7 +597,9 @@ class WebRoom:
             self._partial_streams.clear()
             self._ended_streams.clear()
             display_messages = [
-                _prepare_display_message({"role": "assistant", "content": content})
+                _prepare_display_message(
+                    {"role": "assistant", "content": content}, self.base_dir
+                )
                 for content in recovered
             ]
             recovered_events = [
@@ -603,7 +608,7 @@ class WebRoom:
             for display_msg in display_messages:
                 self.messages.append(display_msg)
             error_msg = _prepare_display_message(
-                {"role": "assistant", "content": error_message}
+                {"role": "assistant", "content": error_message}, self.base_dir
             )
             self.messages.append(error_msg)
             error_event = {"type": "message", "message": error_msg}
