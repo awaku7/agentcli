@@ -114,7 +114,11 @@ def analyze_image_runtime(*, image_path: str, prompt: str | None) -> str:
     else:
         if provider == "bedrock":
             api_key = get_provider_api_key("BEDROCK")
-            base_url = env_get("UAGENT_BEDROCK_BASE_URL")
+            from ..providers.bedrock_api_mode import (
+                normalize_gateway_base_url,
+            )
+
+            base_url = normalize_gateway_base_url(env_get("UAGENT_BEDROCK_BASE_URL"))
             model = env_get("UAGENT_BEDROCK_DEPNAME", "gpt-5.2") or "gpt-5.2"
             if not (api_key and base_url and model):
                 raise RuntimeError(

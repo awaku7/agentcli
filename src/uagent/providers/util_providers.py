@@ -1169,7 +1169,11 @@ def make_client(core: Any, model_override: str | None = None) -> tuple[str, Any,
         from openai import OpenAI  # lazy
 
         api_key = _provider_api_key(core, "BEDROCK") or "dummy"
-        base_url = core.get_env_url("UAGENT_BEDROCK_BASE_URL")
+        from .bedrock_api_mode import normalize_gateway_base_url
+
+        base_url = normalize_gateway_base_url(
+            core.get_env_url("UAGENT_BEDROCK_BASE_URL")
+        )
 
         def _hook(resp: Any) -> None:
             try:
