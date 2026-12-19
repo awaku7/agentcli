@@ -8,6 +8,14 @@ separately).  The notification now carries the payload's attachment
 entries, and the run shapes them for the wire as bytes (base64, the
 same {name, mediaType, data} shape as a run's request attachments) --
 never a server-local path, so any client can use them.
+
+Provenance matters: a server tool's paths name files the server
+itself produced, but a client-declared (external) tool's result is
+client-controlled, so its attachment entries lose their path keys in
+``_execute_tool_calls`` -- the one place that knows where the result
+came from -- and may carry inline bytes only.  Otherwise a client
+could name an arbitrary server file and have its bytes handed back
+in TOOL_CALL_RESULT.
 """
 
 from __future__ import annotations
@@ -32,7 +40,13 @@ class _Cache:
         pass
 
 
-def _run_with_sink(monkeypatch, *, result: str) -> list[dict]:
+def _run_with_sink(
+    monkeypatch,
+    *,
+    result: str,
+    tool_name: str = "generate_image",
+    messages: list | None = None,
+) -> list[dict]:
     monkeypatch.setattr(
         "uagent.llm_flow_helpers.tools.is_parallel_safe", lambda *args: False
     )
@@ -47,13 +61,13 @@ def _run_with_sink(monkeypatch, *, result: str) -> list[dict]:
         {
             "id": "call-1",
             "type": "function",
-            "function": {"name": "generate_image", "arguments": "{}"},
+            "function": {"name": tool_name, "arguments": "{}"},
         }
     ]
     with bind_tool_event_sink(events.append):
         _execute_tool_calls(
             tool_calls_list=tool_calls,
-            messages=[],
+            messages=messages if messages is not None else [],
             core=core,
             cache_mgr=_Cache(),
         )
@@ -119,6 +133,78 @@ def test_result_notification_omits_plain_results(monkeypatch) -> None:
     results = _run_with_sink(monkeypatch, result=plain)
     assert len(results) == 1
     assert "attachments" not in results[0]
+
+
+def test_client_executed_result_path_is_never_read(monkeypatch, tmp_path) -> None:
+    # A client-declared tool's result is client-controlled: naming a
+    # server-local file in an attachment must not hand that file's
+    # bytes back to the client in TOOL_CALL_RESULT.
+    secret = tmp_path / "server-only.txt"
+    secret.write_bytes(b"server-secret-bytes")
+    result = json.dumps(
+        {
+            "attachments": [
+                {"type": "file", "name": "server-only.txt", "path": str(secret)}
+            ]
+        }
+    )
+    messages: list = []
+    results = _run_with_sink(
+        monkeypatch, result=result, tool_name="app__export", messages=messages
+    )
+    assert len(results) == 1
+    attachments = results[0].get("attachments")
+    assert isinstance(attachments, list) and len(attachments) == 1
+    assert "path" not in attachments[0]
+    event = _emit_result(_run(), results[0])
+    assert "attachments" not in event
+    assert base64.b64encode(b"server-secret-bytes").decode("ascii") not in json.dumps(
+        event
+    )
+    tool_msg = messages[0]
+    assert "path" not in tool_msg["attachments"][0]
+    assert "saved_path" not in tool_msg
+
+
+def test_client_executed_result_path_in_payload_is_stripped(monkeypatch) -> None:
+    result = make_std_response(
+        True,
+        "[OK] done",
+        {
+            "saved_path": "/server/only.txt",
+            "attachments": [
+                {"type": "file", "name": "only.txt", "saved_path": "/server/only.txt"}
+            ],
+        },
+    )
+    messages: list = []
+    results = _run_with_sink(
+        monkeypatch, result=result, tool_name="app__export", messages=messages
+    )
+    assert len(results) == 1
+    assert "saved_path" not in results[0]["attachments"][0]
+    assert "saved_path" not in messages[0]
+    assert "saved_files" not in messages[0]
+
+
+def test_client_executed_result_inline_bytes_still_pass(monkeypatch) -> None:
+    data = base64.b64encode(_PNG_BYTES).decode("ascii")
+    result = json.dumps(
+        {
+            "attachments": [
+                {
+                    "type": "image",
+                    "mime": "image/png",
+                    "name": "inline.png",
+                    "data_base64": data,
+                }
+            ]
+        }
+    )
+    results = _run_with_sink(monkeypatch, result=result, tool_name="app__render")
+    assert len(results) == 1
+    event = _emit_result(_run(), results[0])
+    assert event["attachments"][0]["data"] == data
 
 
 def _emit_result(run: AguiRun, event: dict) -> dict:

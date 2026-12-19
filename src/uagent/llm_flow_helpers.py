@@ -21,6 +21,7 @@ from .runtime.history import (
     truncate_tool_result_projection,
 )
 from .runtime.context_manager import ContextManager
+from .runtime.identity_context import EXTERNAL_TOOL_PREFIX
 from .runtime.spinner import stop_quietly as _spinner_stop_quietly
 from .runtime.tool_result_display import (
     MODE_DEFAULT,
@@ -454,6 +455,43 @@ def _tool_result_has_attachments(parsed_tool_result: Any) -> bool:
     return _tool_result_attachments(parsed_tool_result) is not None
 
 
+_ATTACHMENT_PATH_KEYS = ("path", "saved_path", "file_path")
+
+
+def _is_client_executed_tool(name: str) -> bool:
+    """Whether a tool call executes in a client's process, not here.
+
+    Client-declared (external) tools are offered under the reserved
+    prefix and dispatched to the bound client executor; their results
+    are client-controlled data, not server-produced output.
+    """
+    return name.startswith(EXTERNAL_TOOL_PREFIX)
+
+
+def _without_attachment_paths(attachments: list[Any]) -> list[Any]:
+    """Copies of attachment entries with server-local path keys removed.
+
+    A client-executed tool's result is client-controlled: a "path" in
+    it names a file in the client's namespace, not one this server
+    may read.  Resolving it against the server filesystem would let
+    the client make the server read and hand back arbitrary server
+    files, so such results may carry their bytes inline only (base64
+    / data URL entries pass through untouched).
+    """
+    return [
+        (
+            {
+                key: value
+                for key, value in entry.items()
+                if key not in _ATTACHMENT_PATH_KEYS
+            }
+            if isinstance(entry, dict)
+            else entry
+        )
+        for entry in attachments
+    ]
+
+
 def _build_auto_user_message_from_next_action(
     *,
     parsed_tool_result: dict[str, Any] | None,
@@ -499,6 +537,8 @@ def _build_auto_user_message_from_next_action(
 
     attachments = next_action.get("attachments")
     if isinstance(attachments, list) and attachments:
+        if _is_client_executed_tool(str(tool_msg.get("name") or "")):
+            attachments = _without_attachment_paths(attachments)
         auto_user_msg["attachments"] = attachments
     else:
         # Generated media is for the client/UI attachment channel. Do not feed
@@ -1332,6 +1372,11 @@ def _execute_tool_calls(
             and session_resume_payload.get("status") == "queued"
             and session_resume_payload.get("control_transfer") is True
         )
+        # A client-executed tool's parsed result is client-controlled:
+        # its attachment entries lose their path keys and its
+        # saved-file fields are not adopted into the tool message, so
+        # no downstream consumer resolves a client-named server file.
+        client_executed = _is_client_executed_tool(name)
         if isinstance(parsed_tool_result, dict):
             # Keep binary data in attachments for the UI/remote client, but
             # never put inline Base64 into the textual tool result sent to the
@@ -1380,21 +1425,27 @@ def _execute_tool_calls(
             if data is not None:
                 attachments = data.get("attachments")
                 if isinstance(attachments, list) and attachments:
+                    if client_executed:
+                        attachments = _without_attachment_paths(attachments)
                     tool_msg["attachments"] = attachments
-                if data.get("saved_files"):
-                    tool_msg["saved_files"] = data.get("saved_files")
-                if data.get("meta_path"):
-                    tool_msg["saved_path"] = data.get("meta_path")
-                if data.get("saved_path"):
-                    tool_msg["saved_path"] = data.get("saved_path")
+                if not client_executed:
+                    if data.get("saved_files"):
+                        tool_msg["saved_files"] = data.get("saved_files")
+                    if data.get("meta_path"):
+                        tool_msg["saved_path"] = data.get("meta_path")
+                    if data.get("saved_path"):
+                        tool_msg["saved_path"] = data.get("saved_path")
             else:
                 attachments = parsed_tool_result.get("attachments")
                 if isinstance(attachments, list) and attachments:
+                    if client_executed:
+                        attachments = _without_attachment_paths(attachments)
                     tool_msg["attachments"] = attachments
-                if parsed_tool_result.get("saved_files"):
-                    tool_msg["saved_files"] = parsed_tool_result.get("saved_files")
-                if parsed_tool_result.get("saved_path"):
-                    tool_msg["saved_path"] = parsed_tool_result.get("saved_path")
+                if not client_executed:
+                    if parsed_tool_result.get("saved_files"):
+                        tool_msg["saved_files"] = parsed_tool_result.get("saved_files")
+                    if parsed_tool_result.get("saved_path"):
+                        tool_msg["saved_path"] = parsed_tool_result.get("saved_path")
 
         # Keep the full tool result out of the conversation and session
         # history when it exceeds the configured context budget. Attachments
@@ -1495,7 +1546,13 @@ def _execute_tool_calls(
         if result_attachments:
             # The sink's consumer (the AG-UI run) shapes these into
             # wire attachments; the entries themselves stay the tool
-            # payload's own (server-local paths included).
+            # payload's own (server-local paths included) -- except
+            # for client-executed tools, whose results are
+            # client-controlled and lose their path keys here, at the
+            # one point that knows the result's provenance, so no
+            # consumer can be made to read a client-named server file.
+            if client_executed:
+                result_attachments = _without_attachment_paths(result_attachments)
             tool_event["attachments"] = result_attachments
         _notify_tool_event(tool_event)
         tool_msg["content"] = _bound_final_tool_projection(
