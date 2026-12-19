@@ -1,0 +1,113 @@
+{
+  "ja": {
+    "err.capacity": "バックグラウンドで実行中のコマンドが多すぎます (最大 %(max)s)"
+  },
+  "es": {
+    "err.capacity": "ya hay demasiados comandos en segundo plano en ejecución (máx. %(max)s)"
+  },
+  "fr": {
+    "err.capacity": "trop de commandes en arrière-plan déjà en cours d'exécution (max %(max)s)"
+  },
+  "ko": {
+    "err.capacity": "이미 너무 많은 백그라운드 명령이 실행 중입니다 (최대 %(max)s)"
+  },
+  "de": {
+    "err.capacity": "bereits zu viele Hintergrundbefehle in Ausführung (max. %(max)s)"
+  },
+  "it": {
+    "err.capacity": "troppi comandi in background già in esecuzione (max %(max)s)"
+  },
+  "ru": {
+    "err.capacity": "уже выполняется слишком много фоновых команд (макс. %(max)s)"
+  },
+  "pt_BR": {
+    "err.capacity": "já há demasiados comandos em segundo plano em execução (máx. %(max)s)"
+  },
+  "pt": {
+    "err.capacity": "já há demasiados comandos em segundo plano em execução (máx. %(max)s)"
+  },
+  "id": {
+    "err.capacity": "sudah terlalu banyak perintah latar belakang yang berjalan (maks %(max)s)"
+  },
+  "vi": {
+    "err.capacity": "đã có quá nhiều lệnh nền đang chạy (tối đa %(max)s)"
+  },
+  "pl": {
+    "err.capacity": "działa już zbyt wiele poleceń w tle (maks. %(max)s)"
+  },
+  "hi": {
+    "err.capacity": "पहले से ही बहुत अधिक पृष्ठभूमि कमांड चल रहे हैं (अधिकतम %(max)s)"
+  },
+  "ar": {
+    "err.capacity": "هناك أوامر خلفية كثيرة جدًا قيد التشغيل بالفعل (الحد الأقصى %(max)s)"
+  },
+  "sv": {
+    "err.capacity": "för många bakgrundskommandon körs redan (max %(max)s)"
+  },
+  "sw": {
+    "err.capacity": "amri nyingi mno za chinichini tayari zinaendelea (kiwango cha juu %(max)s)"
+  },
+  "nb": {
+    "err.capacity": "for mange bakgrunnskommandoer kjører allerede (maks %(max)s)"
+  },
+  "nl": {
+    "err.capacity": "er zijn al te veel achtergrondopdrachten actief (max %(max)s)"
+  },
+  "fi": {
+    "err.capacity": "taustakomentoja on jo käynnissä liian monta (enint. %(max)s)"
+  },
+  "cs": {
+    "err.capacity": "již běží příliš mnoho příkazů na pozadí (max %(max)s)"
+  },
+  "uk": {
+    "err.capacity": "уже виконується занадто багато фонових команд (макс. %(max)s)"
+  },
+  "tr": {
+    "err.capacity": "zaten çok fazla arka plan komutu çalışıyor (maks. %(max)s)"
+  },
+  "th": {
+    "err.capacity": "มีคำสั่งเบื้องหลังกำลังทำงานอยู่มากเกินไปแล้ว (สูงสุด %(max)s)"
+  },
+  "zh_CN": {
+    "err.capacity": "已经有太多后台命令在运行（最多 %(max)s）"
+  },
+  "zh_TW": {
+    "err.capacity": "已經有太多背景命令在執行（最多 %(max)s）"
+  },
+  "bn": {
+    "err.capacity": "ইতিমধ্যেই অনেক বেশি পটভূমি কমান্ড চলছে (সর্বোচ্চ %(max)s)"
+  },
+  "fa": {
+    "err.capacity": "دستورهای پس‌زمینه زیادی از قبل در حال اجرا هستند (حداکثر %(max)s)"
+  },
+  "mn": {
+    "err.capacity": "Дэвсгэр командууд аль хэдийн хэт олон ажиллаж байна (дээд тал нь %(max)s)"
+  },
+  "mr": {
+    "err.capacity": "आधीच खूप जास्त पार्श्वभूमी आदेश चालू आहेत (कमाल %(max)s)"
+  },
+  "el": {
+    "err.capacity": "εκτελούνται ήδη πάρα πολλές εντολές στο παρασκήνιο (μέγ. %(max)s)"
+  },
+  "he": {
+    "err.capacity": "כבר פועלות יותר מדי פקודות רקע (מקסימום %(max)s)"
+  },
+  "hu": {
+    "err.capacity": "már túl sok háttérparancs fut (max. %(max)s)"
+  },
+  "ro": {
+    "err.capacity": "rulează deja prea multe comenzi în fundal (max %(max)s)"
+  },
+  "fil": {
+    "err.capacity": "masyado nang maraming background na utos ang tumatakbo (max %(max)s)"
+  },
+  "ms": {
+    "err.capacity": "sudah terlalu banyak arahan latar belakang yang berjalan (maks %(max)s)"
+  },
+  "da": {
+    "err.capacity": "der kører allerede for mange baggrundskommandoer (maks. %(max)s)"
+  },
+  "nn": {
+    "err.capacity": "for mange bakgrunnskommandoar køyrer allereie (maks %(max)s)"
+  }
+}

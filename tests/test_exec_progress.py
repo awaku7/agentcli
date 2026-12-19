@@ -138,6 +138,68 @@ def test_background_poll_returns_deltas_then_final_status():
     assert drained is not None and drained["stdout"] == ""
 
 
+def test_background_poll_decodes_binary_output_with_entry_decoder():
+    # cmd_exec_json captures bytes (no text mode) and registers its
+    # selected-encoding decoder; exec_poll must return decoded text,
+    # not str(bytes) byte-repr text.
+    entry = exec_background.start_background(
+        {
+            "args": _py("print('héllo', flush=True)"),
+            "stdin": subprocess.DEVNULL,
+            "stdout": subprocess.PIPE,
+            "stderr": subprocess.PIPE,
+        },
+        tool="cmd_exec_json",
+        label="binary",
+        output_decode=lambda v: bytes(v).decode("utf-8", errors="replace"),
+    )
+    done = exec_background.poll_exec(entry.exec_id, wait_ms=5000)
+    assert done is not None
+    assert done["stdout"] == "héllo\n"
+
+    from uagent.tools import exec_poll_tool
+
+    entry2 = exec_background.start_background(
+        {
+            "args": _py("print('wörld', flush=True)"),
+            "stdin": subprocess.DEVNULL,
+            "stdout": subprocess.PIPE,
+            "stderr": subprocess.PIPE,
+        },
+        tool="cmd_exec_json",
+        label="binary2",
+        output_decode=lambda v: bytes(v).decode("utf-8", errors="replace"),
+    )
+    out = json.loads(
+        exec_poll_tool.run_tool({"exec_id": entry2.exec_id, "wait_ms": 5000})
+    )
+    assert out["d"]["stdout"] == "wörld\n"
+
+
+def test_capacity_rejection_never_starts_the_command(tmp_path):
+    entries = [_start("import time; time.sleep(30)") for _ in range(4)]
+    marker = tmp_path / "fifth-ran.txt"
+    code = "open(%r, 'w').write('x')" % str(marker)
+    with pytest.raises(exec_background.ExecCapacityError):
+        exec_background.start_background(
+            {
+                "args": _py(code),
+                "stdin": subprocess.DEVNULL,
+                "stdout": subprocess.PIPE,
+                "stderr": subprocess.PIPE,
+                "text": True,
+                "encoding": "utf-8",
+                "errors": "replace",
+            },
+            tool="cmd_exec_json",
+            label=code,
+        )
+    time.sleep(0.5)
+    assert not marker.exists(), "capacity-rejected command still executed"
+    for entry in entries:
+        exec_background.kill_exec(entry.exec_id)
+
+
 def test_exec_kill_stops_the_whole_tree(tmp_path):
     marker = tmp_path / "grandchild-alive.txt"
     grandchild = "import time; time.sleep(2); open(%r, 'w').write('x')" % str(marker)
@@ -310,6 +372,31 @@ def test_cmd_exec_auto_slice_opt_out_keeps_synchronous_result(monkeypatch):
     assert result["d"]["returncode"] == 0
     assert "running" not in result["d"]
     assert "done" in result["d"]["stdout"]
+
+
+def test_cmd_exec_background_poll_returns_decoded_text(monkeypatch):
+    from uagent.tools import cmd_exec_json_tool as mod
+    from uagent.tools import exec_poll_tool
+
+    init_callbacks(
+        ToolCallbacks(
+            cmd_encoding="utf-8",
+            cmd_exec_timeout_ms=30_000,
+            exec_progress_enabled=True,
+            exec_slice_ms=250,
+            truncate_output=None,
+        )
+    )
+    _allow_exec(monkeypatch, mod)
+    command = f"{sys.executable} -c \"print('héllo-bg', flush=True)\""
+    result = json.loads(mod.run_tool({"command": command, "background": True}))
+    assert result["d"]["running"] is True
+    done = json.loads(
+        exec_poll_tool.run_tool({"exec_id": result["d"]["exec_id"], "wait_ms": 5000})
+    )
+    assert done["d"]["status"] == "finished"
+    assert "héllo-bg" in done["d"]["stdout"]
+    assert "b'" not in done["d"]["stdout"]
 
 
 def test_bash_exec_background_roundtrip(monkeypatch):

@@ -510,6 +510,37 @@ class ScheckWorker(QtCore.QObject):
                         )
                         continue
 
+                    if kind == "exec_job_notice":
+                        # Mirror the CLI loop: show the lifecycle line,
+                        # then hand the notice to the LLM as a timer
+                        # event (below) unless exec_poll already
+                        # delivered the terminal state in full.
+                        notice = (
+                            ev.get("notice")
+                            if isinstance(ev.get("notice"), dict)
+                            else {}
+                        )
+                        try:
+                            from ..cli_impl.exec_notices import (
+                                format_exec_notice,
+                                format_exec_notice_prompt,
+                            )
+                            from ..tools.exec_background import (
+                                claim_notice_llm_delivery,
+                            )
+
+                            print(format_exec_notice(notice))
+                            llm_notice = claim_notice_llm_delivery(notice)
+                        except Exception:
+                            llm_notice = None
+                        if llm_notice is None:
+                            continue
+                        ev = {
+                            "kind": "timer",
+                            "text": format_exec_notice_prompt(llm_notice),
+                        }
+                        kind = "timer"
+
                     if kind == "command":
                         command_text = ev.get("text", "")
                         from .sub_agent_jobs import (

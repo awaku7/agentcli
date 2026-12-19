@@ -219,7 +219,10 @@ def _run(
             run_kwargs = _build_run_kwargs(command, cwd, None)
             try:
                 entry = exec_background.start_background(
-                    run_kwargs, tool="cmd_exec_json", label=command[:200]
+                    run_kwargs,
+                    tool="cmd_exec_json",
+                    label=command[:200],
+                    output_decode=lambda value: _decode_process_output(value, encoding),
                 )
             except exec_background.ExecCapacityError as e:
                 return {
@@ -246,6 +249,7 @@ def _run(
             on_progress=sink,
             slice_ms=slice_ms,
             runner=run_interruptible,
+            output_decode=lambda value: _decode_process_output(value, encoding),
         )
         if isinstance(p, exec_background.BackgroundExec):
             return _running_result(p, encoding)

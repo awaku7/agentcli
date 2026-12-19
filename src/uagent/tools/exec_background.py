@@ -27,6 +27,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
+from .i18n_helper import make_tool_translator
 from .safe_exec_ops import (
     ExecSliced,
     StreamedProcess,
@@ -35,16 +36,32 @@ from .safe_exec_ops import (
     start_streamed,
 )
 
+_ = make_tool_translator(__file__)
+
 MAX_RUNNING_EXECS = 4
 _MAX_FINISHED_KEPT = 32
 
 _REGISTRY_LOCK = threading.Lock()
 _REGISTRY: dict[str, "BackgroundExec"] = {}
 _COUNTER = itertools.count(1)
+# Slots reserved by start_background() between the capacity check and
+# the process spawn, so a request that will be rejected for capacity
+# never launches its subprocess (not even briefly).
+_RESERVED_SLOTS = 0
 
 
 class ExecCapacityError(Exception):
     """Raised when MAX_RUNNING_EXECS background processes already run."""
+
+
+def _capacity_error() -> ExecCapacityError:
+    return ExecCapacityError(
+        _(
+            "err.capacity",
+            default="too many background commands already running (max %(max)s)",
+        )
+        % {"max": MAX_RUNNING_EXECS}
+    )
 
 
 @dataclass
@@ -67,8 +84,25 @@ class BackgroundExec:
     # so the notice reaches the model exactly once.
     llm_notice_claimed: bool = False
     on_finish: Optional[Callable[[], None]] = None
+    # Decoder for binary-mode streams (e.g. cmd_exec_json captures
+    # bytes and decodes with the command's selected encoding, the way
+    # its foreground path does).  Text-mode streams already yield str
+    # and never need it.  exec_poll must go through this so polled
+    # output matches what the foreground path would have returned,
+    # instead of str(bytes) byte-repr text.
+    output_decode: Optional[Callable[[Any], str]] = None
     finished_event: threading.Event = field(default_factory=threading.Event)
     lock: threading.Lock = field(default_factory=threading.Lock)
+
+    def decode_output(self, value: Any) -> str:
+        """Return one stream's captured content as text."""
+        if isinstance(value, str):
+            return value
+        if isinstance(value, (bytes, bytearray)):
+            if self.output_decode is not None:
+                return self.output_decode(value)
+            return bytes(value).decode("utf-8", errors="replace")
+        return str(value or "")
 
     @property
     def running(self) -> bool:
@@ -124,6 +158,26 @@ def has_capacity() -> bool:
     return running_count() < MAX_RUNNING_EXECS
 
 
+def _reserve_slot() -> None:
+    """Reserve one background slot before a process is spawned.
+
+    Raises :class:`ExecCapacityError` when the running entries plus
+    the already-reserved slots reach the cap.
+    """
+    global _RESERVED_SLOTS
+    with _REGISTRY_LOCK:
+        running = sum(1 for entry in _REGISTRY.values() if entry.status == "running")
+        if running + _RESERVED_SLOTS >= MAX_RUNNING_EXECS:
+            raise _capacity_error()
+        _RESERVED_SLOTS += 1
+
+
+def _release_slot() -> None:
+    global _RESERVED_SLOTS
+    with _REGISTRY_LOCK:
+        _RESERVED_SLOTS = max(0, _RESERVED_SLOTS - 1)
+
+
 def get_exec(exec_id: str) -> Optional[BackgroundExec]:
     with _REGISTRY_LOCK:
         return _REGISTRY.get(str(exec_id or ""))
@@ -137,18 +191,25 @@ def register(
     on_finish: Optional[Callable[[], None]] = None,
     stdout_cursor: int = 0,
     stderr_cursor: int = 0,
+    output_decode: Optional[Callable[[Any], str]] = None,
+    _reserved: bool = False,
 ) -> BackgroundExec:
     """Take ownership of a running process and monitor it to the end.
 
     Raises :class:`ExecCapacityError` when the running cap is reached;
-    the caller still owns the process in that case.
+    the caller still owns the process in that case.  With
+    ``_reserved=True`` the caller already holds a slot reservation
+    (see :func:`start_background`), which this registration consumes
+    instead of checking the cap again.
     """
+    global _RESERVED_SLOTS
     with _REGISTRY_LOCK:
-        running = sum(1 for entry in _REGISTRY.values() if entry.status == "running")
-        if running >= MAX_RUNNING_EXECS:
-            raise ExecCapacityError(
-                f"too many background commands already running (max {MAX_RUNNING_EXECS})"
+        if not _reserved:
+            running = sum(
+                1 for entry in _REGISTRY.values() if entry.status == "running"
             )
+            if running + _RESERVED_SLOTS >= MAX_RUNNING_EXECS:
+                raise _capacity_error()
         exec_id = f"exec-{next(_COUNTER)}"
         entry = BackgroundExec(
             exec_id=exec_id,
@@ -159,7 +220,12 @@ def register(
             on_finish=on_finish,
             stdout_cursor=int(stdout_cursor),
             stderr_cursor=int(stderr_cursor),
+            output_decode=output_decode,
         )
+        if _reserved:
+            # Consume the reservation at the moment the entry takes
+            # over the slot, so a failure above leaves it held.
+            _RESERVED_SLOTS = max(0, _RESERVED_SLOTS - 1)
         _REGISTRY[exec_id] = entry
         _prune_finished_locked()
     monitor = threading.Thread(
@@ -185,16 +251,34 @@ def start_background(
     tool: str,
     label: str,
     on_finish: Optional[Callable[[], None]] = None,
+    output_decode: Optional[Callable[[Any], str]] = None,
 ) -> BackgroundExec:
     """Start a process straight into the background registry.
 
     ``run_kwargs`` are Popen arguments (no ``timeout``: a background
     exec runs until it finishes, is killed, or the host exits).
+
+    Capacity is reserved *before* the process is spawned: when the
+    registry is full, :class:`ExecCapacityError` is raised without the
+    command ever executing, so a rejected request has no side effects.
     """
-    streamed = start_streamed(**run_kwargs)
+    _reserve_slot()
     try:
-        return register(streamed, tool=tool, label=label, on_finish=on_finish)
-    except ExecCapacityError:
+        streamed = start_streamed(**run_kwargs)
+    except BaseException:
+        _release_slot()
+        raise
+    try:
+        return register(
+            streamed,
+            tool=tool,
+            label=label,
+            on_finish=on_finish,
+            output_decode=output_decode,
+            _reserved=True,
+        )
+    except BaseException:
+        _release_slot()
         streamed.terminate_tree()
         raise
 
@@ -208,6 +292,7 @@ def run_foreground(
     slice_ms: Optional[float] = None,
     on_finish: Optional[Callable[[], None]] = None,
     runner: Optional[Callable[..., Any]] = None,
+    output_decode: Optional[Callable[[Any], str]] = None,
 ) -> Any:
     """Run a command in the foreground, with auto-slice to background.
 
@@ -236,6 +321,7 @@ def run_foreground(
                 on_finish=on_finish,
                 stdout_cursor=streamed.buffer.total("stdout"),
                 stderr_cursor=streamed.buffer.total("stderr"),
+                output_decode=output_decode,
             )
         except ExecCapacityError:
             remaining = None
@@ -275,8 +361,10 @@ def poll_exec(exec_id: str, wait_ms: int = 0) -> Optional[dict[str, Any]]:
             "running": entry.status == "running",
             "status": entry.status,
             "returncode": entry.returncode,
-            "stdout": out,
-            "stderr": err,
+            # Binary-mode captures are decoded with the entry's
+            # selected encoding here, so callers always get text.
+            "stdout": entry.decode_output(out),
+            "stderr": entry.decode_output(err),
             "stdout_truncated": out_truncated,
             "stderr_truncated": err_truncated,
             "elapsed_sec": round(entry.elapsed_sec(), 3),

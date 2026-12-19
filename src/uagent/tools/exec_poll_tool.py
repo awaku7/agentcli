@@ -108,8 +108,21 @@ def run_tool(args: dict[str, Any]) -> str:
         )
 
     cb = get_callbacks()
-    out_str = str(snapshot.get("stdout") or "")
-    err_str = str(snapshot.get("stderr") or "")
+
+    # poll_exec already decodes binary captures with the entry's
+    # selected encoding; decode defensively here too so a raw bytes
+    # snapshot can never surface as a "b'...'" byte repr.
+    def _as_text(value: Any) -> str:
+        if value is None:
+            return ""
+        if isinstance(value, str):
+            return value
+        if isinstance(value, (bytes, bytearray)):
+            return bytes(value).decode("utf-8", errors="replace")
+        return str(value)
+
+    out_str = _as_text(snapshot.get("stdout"))
+    err_str = _as_text(snapshot.get("stderr"))
     if cb.truncate_output is not None:
         out_str = cb.truncate_output("exec_poll", out_str, 400_000)
         err_str = cb.truncate_output("exec_poll", err_str, 400_000)

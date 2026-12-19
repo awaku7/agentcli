@@ -36,7 +36,10 @@
       "programa python"
     ],
     "[python_exec error] Provide 'code'.": "",
-    "tool.description": "Ejecute código Python corto como script temporal y devuelva el resultado. stdin está cerrado y se aplica un tiempo de espera; prefiera herramientas dedicadas cuando estén disponibles."
+    "tool.description": "Ejecute código Python corto como script temporal y devuelva el resultado. stdin está cerrado y se aplica un tiempo de espera; prefiera herramientas dedicadas cuando estén disponibles.",
+    "tool.description.background": " Código largo: pass background=true para iniciarlo en segundo plano y obtener un exec_id de inmediato; una llamada síncrona que tarda mucho también pasa a segundo plano y devuelve un resultado en ejecución con un exec_id y la salida hasta el momento. Usa exec_poll para obtener más salida y exec_kill para detenerlo.",
+    "param.background.description": "Inicia el código en segundo plano y devuelve un exec_id de inmediato en lugar de esperar a que termine. Obtén la salida con exec_poll; detenlo con exec_kill.",
+    "msg.running": "[python_exec] en ejecución en segundo plano (exec_id=%(exec_id)s); obtén la salida con exec_poll, detenlo con exec_kill"
   },
   "fr": {
     "describe.python": "Exécuter du code Python comme script temporaire.",
@@ -54,7 +57,10 @@
       "programme python"
     ],
     "[python_exec error] Provide 'code'.": "",
-    "tool.description": "Exécutez du code Python court en tant que script temporaire et renvoyez la sortie. stdin est fermé et un délai d'attente s'applique ; préférez les outils dédiés lorsqu’ils sont disponibles."
+    "tool.description": "Exécutez du code Python court en tant que script temporaire et renvoyez la sortie. stdin est fermé et un délai d'attente s'applique ; préférez les outils dédiés lorsqu’ils sont disponibles.",
+    "tool.description.background": " Code long: pass background=true pour le lancer en arrière-plan et obtenir immédiatement un exec_id ; un appel synchrone qui dure longtemps passe également en arrière-plan et renvoie un résultat en cours avec un exec_id et la sortie jusqu'ici. Utilisez exec_poll pour récupérer la suite de la sortie et exec_kill pour l'arrêter.",
+    "param.background.description": "Lance le code en arrière-plan et renvoie immédiatement un exec_id au lieu d'attendre sa fin. Récupérez la sortie avec exec_poll ; arrêtez-le avec exec_kill.",
+    "msg.running": "[python_exec] en cours d'exécution en arrière-plan (exec_id=%(exec_id)s) ; récupérez la sortie avec exec_poll, arrêtez-le avec exec_kill"
   },
   "ko": {
     "describe.python": "Python 코드를 임시 스크립트로 실행합니다.",
@@ -72,7 +78,10 @@
       "python 프로그램"
     ],
     "[python_exec error] Provide 'code'.": "",
-    "tool.description": "짧은 Python 코드를 임시 스크립트로 실행하고 출력을 반환합니다. stdin이(가) 닫혀 있고 시간 초과가 적용됩니다. 가능하다면 전용 도구를 선호하세요. 대화형 REPL이 아니며 에이전트의 작업 디렉터리와 환경을 상속합니다. 사용 전에 tool_catalog에서 전용 도구를 먼저 확인하세요."
+    "tool.description": "짧은 Python 코드를 임시 스크립트로 실행하고 출력을 반환합니다. stdin이(가) 닫혀 있고 시간 초과가 적용됩니다. 가능하다면 전용 도구를 선호하세요. 대화형 REPL이 아니며 에이전트의 작업 디렉터리와 환경을 상속합니다. 사용 전에 tool_catalog에서 전용 도구를 먼저 확인하세요.",
+    "tool.description.background": " 긴 코드: pass background=true 백그라운드에서 시작하고 즉시 exec_id를 받으려면; 오래 실행되는 동기 호출도 마찬가지로 백그라운드로 이동하여 exec_id와 지금까지의 출력이 포함된 실행 중 결과를 반환합니다. 추가 출력은 exec_poll로 가져오고, 중지는 exec_kill로 하세요.",
+    "param.background.description": "코드를 백그라운드에서 시작하고, 끝날 때까지 기다리는 대신 즉시 exec_id를 반환합니다. 출력은 exec_poll로 가져오고, 중지는 exec_kill로 하세요.",
+    "msg.running": "[python_exec] 백그라운드에서 실행 중 (exec_id=%(exec_id)s); 출력은 exec_poll로 가져오고, 중지는 exec_kill로 하세요"
   },
   "de": {
     "describe.python": "Python-Code als temporäres Skript ausführen.",
@@ -90,7 +99,10 @@
       "Python-Programm"
     ],
     "[python_exec error] Provide 'code'.": "",
-    "tool.description": "Kurzen Python-Code als temporäres Skript ausführen und Ausgabe zurückgeben. stdin ist geschlossen und es gilt eine Zeitüberschreitung; Bevorzugen Sie spezielle Tools, sofern verfügbar."
+    "tool.description": "Kurzen Python-Code als temporäres Skript ausführen und Ausgabe zurückgeben. stdin ist geschlossen und es gilt eine Zeitüberschreitung; Bevorzugen Sie spezielle Tools, sofern verfügbar.",
+    "tool.description.background": " Langer Code: pass background=true um ihn im Hintergrund zu starten und sofort eine exec_id zu erhalten; ein synchroner Aufruf, der lange läuft, wechselt ebenfalls in den Hintergrund und gibt ein laufendes Ergebnis mit einer exec_id und der bisherigen Ausgabe zurück. Verwenden Sie exec_poll, um weitere Ausgabe abzurufen, und exec_kill, um ihn zu stoppen.",
+    "param.background.description": "Startet den Code im Hintergrund und gibt sofort eine exec_id zurück, statt auf sein Ende zu warten. Rufen Sie die Ausgabe mit exec_poll ab; stoppen Sie ihn mit exec_kill.",
+    "msg.running": "[python_exec] läuft im Hintergrund (exec_id=%(exec_id)s); Ausgabe mit exec_poll abrufen, mit exec_kill stoppen"
   },
   "it": {
     "describe.python": "Eseguire codice Python come script temporaneo.",
@@ -108,7 +120,10 @@
       "programma python"
     ],
     "[python_exec error] Provide 'code'.": "",
-    "tool.description": "Esegui un breve codice Python come script temporaneo e restituisce l'output. stdin è chiuso e si applica un timeout; preferire strumenti dedicati quando disponibili."
+    "tool.description": "Esegui un breve codice Python come script temporaneo e restituisce l'output. stdin è chiuso e si applica un timeout; preferire strumenti dedicati quando disponibili.",
+    "tool.description.background": " Codice lungo: pass background=true per avviarlo in background e ottenere subito un exec_id; anche una chiamata sincrona che dura a lungo passa in background e restituisce un risultato in esecuzione con un exec_id e l'output finora prodotto. Usa exec_poll per recuperare altro output ed exec_kill per arrestarlo.",
+    "param.background.description": "Avvia il codice in background e restituisce subito un exec_id invece di attenderne il completamento. Recupera l'output con exec_poll; arrestalo con exec_kill.",
+    "msg.running": "[python_exec] in esecuzione in background (exec_id=%(exec_id)s); recupera l'output con exec_poll, arrestalo con exec_kill"
   },
   "ru": {
     "describe.python": "Запуск кода Python как временного скрипта.",
@@ -126,7 +141,10 @@
       "программа Python"
     ],
     "[python_exec error] Provide 'code'.": "",
-    "tool.description": "Запустите короткий код Python в качестве временного сценария и верните выходные данные. stdin закрыт, и применяется тайм-аут; отдавайте предпочтение специальным инструментам, если они доступны."
+    "tool.description": "Запустите короткий код Python в качестве временного сценария и верните выходные данные. stdin закрыт, и применяется тайм-аут; отдавайте предпочтение специальным инструментам, если они доступны.",
+    "tool.description.background": " Долгий код: pass background=true чтобы запустить его в фоне и сразу получить exec_id; синхронный вызов, который выполняется долго, также переходит в фон и возвращает выполняющийся результат с exec_id и выводом на текущий момент. Используйте exec_poll, чтобы получить дальнейший вывод, и exec_kill, чтобы остановить его.",
+    "param.background.description": "Запускает код в фоне и сразу возвращает exec_id вместо ожидания его завершения. Получайте вывод с помощью exec_poll; останавливайте с помощью exec_kill.",
+    "msg.running": "[python_exec] выполняется в фоне (exec_id=%(exec_id)s); получайте вывод с помощью exec_poll, останавливайте с помощью exec_kill"
   },
   "pt_BR": {
     "describe.python": "Executar código Python como script temporário.",
@@ -144,7 +162,10 @@
       "programa python"
     ],
     "[python_exec error] Provide 'code'.": "",
-    "tool.description": "Execute um código Python curto como um script temporário e retorne a saída. stdin está fechado e um tempo limite se aplica; prefira ferramentas dedicadas quando disponíveis."
+    "tool.description": "Execute um código Python curto como um script temporário e retorne a saída. stdin está fechado e um tempo limite se aplica; prefira ferramentas dedicadas quando disponíveis.",
+    "tool.description.background": " Código longo: pass background=true para o iniciar em segundo plano e obter um exec_id de imediato; uma chamada síncrona que demora muito também passa para segundo plano e devolve um resultado em execução com um exec_id e a saída até ao momento. Use exec_poll para obter mais saída e exec_kill para o parar.",
+    "param.background.description": "Inicia o código em segundo plano e devolve um exec_id de imediato, em vez de aguardar que termine. Obtenha a saída com exec_poll; pare-o com exec_kill.",
+    "msg.running": "[python_exec] em execução em segundo plano (exec_id=%(exec_id)s); obtenha a saída com exec_poll, pare-o com exec_kill"
   },
   "pt": {
     "describe.python": "Executar código Python como script temporário.",
@@ -162,7 +183,10 @@
       "programa python"
     ],
     "[python_exec error] Provide 'code'.": "",
-    "tool.description": "Execute um código Python curto como um script temporário e retorne a saída. stdin está fechado e um tempo limite se aplica; prefira ferramentas dedicadas quando disponíveis."
+    "tool.description": "Execute um código Python curto como um script temporário e retorne a saída. stdin está fechado e um tempo limite se aplica; prefira ferramentas dedicadas quando disponíveis.",
+    "tool.description.background": " Código longo: pass background=true para o iniciar em segundo plano e obter um exec_id de imediato; uma chamada síncrona que demora muito também passa para segundo plano e devolve um resultado em execução com um exec_id e a saída até ao momento. Use exec_poll para obter mais saída e exec_kill para o parar.",
+    "param.background.description": "Inicia o código em segundo plano e devolve um exec_id de imediato, em vez de aguardar que termine. Obtenha a saída com exec_poll; pare-o com exec_kill.",
+    "msg.running": "[python_exec] em execução em segundo plano (exec_id=%(exec_id)s); obtenha a saída com exec_poll, pare-o com exec_kill"
   },
   "id": {
     "describe.python": "Jalankan kode Python sebagai skrip sementara.",
@@ -180,7 +204,10 @@
       "program python"
     ],
     "[python_exec error] Provide 'code'.": "",
-    "tool.description": "Jalankan kode Python pendek sebagai skrip sementara dan kembalikan hasilnya. stdin ditutup dan batas waktu berlaku; lebih memilih alat khusus bila tersedia."
+    "tool.description": "Jalankan kode Python pendek sebagai skrip sementara dan kembalikan hasilnya. stdin ditutup dan batas waktu berlaku; lebih memilih alat khusus bila tersedia.",
+    "tool.description.background": " Kode yang lama: pass background=true untuk memulainya di latar belakang dan segera mendapatkan exec_id; panggilan sinkron yang berjalan lama juga dipindahkan ke latar belakang dan mengembalikan hasil yang sedang berjalan dengan exec_id dan output sejauh ini. Gunakan exec_poll untuk mengambil output lebih lanjut dan exec_kill untuk menghentikannya.",
+    "param.background.description": "Memulai kode di latar belakang dan segera mengembalikan exec_id alih-alih menunggu hingga selesai. Ambil output dengan exec_poll; hentikan dengan exec_kill.",
+    "msg.running": "[python_exec] berjalan di latar belakang (exec_id=%(exec_id)s); ambil output dengan exec_poll, hentikan dengan exec_kill"
   },
   "vi": {
     "describe.python": "Chạy mã Python dưới dạng tập lệnh tạm thời.",
@@ -198,7 +225,10 @@
       "chương trình python"
     ],
     "[python_exec error] Provide 'code'.": "",
-    "tool.description": "Chạy mã Python ngắn dưới dạng tập lệnh tạm thời và trả về kết quả. stdin đã đóng và áp dụng thời gian chờ; thích các công cụ chuyên dụng hơn khi có sẵn."
+    "tool.description": "Chạy mã Python ngắn dưới dạng tập lệnh tạm thời và trả về kết quả. stdin đã đóng và áp dụng thời gian chờ; thích các công cụ chuyên dụng hơn khi có sẵn.",
+    "tool.description.background": " Mã dài: pass background=true để khởi động nó ở chế độ nền và nhận ngay một exec_id; một lời gọi đồng bộ chạy lâu cũng được chuyển xuống nền và trả về kết quả đang chạy với một exec_id và đầu ra tính đến thời điểm đó. Dùng exec_poll để lấy thêm đầu ra và exec_kill để dừng nó.",
+    "param.background.description": "Khởi động mã ở chế độ nền và trả về ngay một exec_id thay vì chờ nó hoàn thành. Lấy đầu ra bằng exec_poll; dừng nó bằng exec_kill.",
+    "msg.running": "[python_exec] đang chạy ở chế độ nền (exec_id=%(exec_id)s); lấy đầu ra bằng exec_poll, dừng bằng exec_kill"
   },
   "pl": {
     "describe.python": "Uruchom kod Python jako skrypt tymczasowy.",
@@ -216,7 +246,10 @@
       "program Pythona"
     ],
     "[python_exec error] Provide 'code'.": "",
-    "tool.description": "Uruchom krótki kod Pythona jako skrypt tymczasowy i zwróć wynik. stdin jest zamknięty i obowiązuje limit czasu; preferuj narzędzia dedykowane, jeśli są dostępne."
+    "tool.description": "Uruchom krótki kod Pythona jako skrypt tymczasowy i zwróć wynik. stdin jest zamknięty i obowiązuje limit czasu; preferuj narzędzia dedykowane, jeśli są dostępne.",
+    "tool.description.background": " Długi kod: pass background=true aby uruchomić go w tle i od razu otrzymać exec_id; wywołanie synchroniczne, które działa długo, również przechodzi w tło i zwraca działający wynik z exec_id i dotychczasowymi danymi wyjściowymi. Użyj exec_poll, aby pobrać dalsze dane wyjściowe, i exec_kill, aby je zatrzymać.",
+    "param.background.description": "Uruchamia kod w tle i od razu zwraca exec_id zamiast czekać na jego zakończenie. Pobierz dane wyjściowe za pomocą exec_poll; zatrzymaj go za pomocą exec_kill.",
+    "msg.running": "[python_exec] działa w tle (exec_id=%(exec_id)s); pobierz dane wyjściowe za pomocą exec_poll, zatrzymaj za pomocą exec_kill"
   },
   "hi": {
     "describe.python": "Python कोड को अस्थायी स्क्रिप्ट के रूप में चलाएँ.",
@@ -234,7 +267,10 @@
       "पायथन प्रोग्राम"
     ],
     "[python_exec error] Provide 'code'.": "",
-    "tool.description": "एक अस्थायी स्क्रिप्ट के रूप में लघु पायथन कोड चलाएँ और आउटपुट लौटाएँ। stdin बंद है और टाइमआउट लागू है; उपलब्ध होने पर समर्पित टूल को प्राथमिकता दें।यह इंटरैक्टिव REPL नहीं है; यह एजेंट की कार्य निर्देशिका और वातावरण को इनहेरिट करता है।"
+    "tool.description": "एक अस्थायी स्क्रिप्ट के रूप में लघु पायथन कोड चलाएँ और आउटपुट लौटाएँ। stdin बंद है और टाइमआउट लागू है; उपलब्ध होने पर समर्पित टूल को प्राथमिकता दें।यह इंटरैक्टिव REPL नहीं है; यह एजेंट की कार्य निर्देशिका और वातावरण को इनहेरिट करता है।",
+    "tool.description.background": " लंबा कोड: pass background=true इसे पृष्ठभूमि में शुरू करने और तुरंत exec_id पाने के लिए; लंबे समय तक चलने वाला समकालिक कॉल भी इसी तरह पृष्ठभूमि में चला जाता है और exec_id तथा अब तक के आउटपुट के साथ एक चल रहा परिणाम लौटाता है। आगे का आउटपुट लाने के लिए exec_poll और रोकने के लिए exec_kill का उपयोग करें।",
+    "param.background.description": "कोड को पृष्ठभूमि में शुरू करता है और उसके समाप्त होने की प्रतीक्षा करने के बजाय तुरंत exec_id लौटाता है। आउटपुट exec_poll से लाएँ; exec_kill से रोकें।",
+    "msg.running": "[python_exec] पृष्ठभूमि में चल रहा है (exec_id=%(exec_id)s); आउटपुट exec_poll से लाएँ, exec_kill से रोकें"
   },
   "ar": {
     "describe.python": "تشغيل كود Python كنص برمجي مؤقت.",
@@ -252,7 +288,10 @@
       "برنامج بايثون"
     ],
     "[python_exec error] Provide 'code'.": "",
-    "tool.description": "قم بتشغيل كود Python القصير كبرنامج نصي مؤقت وإرجاع الإخراج. stdin مغلق ويتم تطبيق المهلة؛ تفضل الأدوات المخصصة عندما تكون متاحة. ليس REPL تفاعليًا؛ يرث دليل عمل الوكيل وبيئته. تحقق أولًا من tool_catalog بحثًا عن أداة مخصصة."
+    "tool.description": "قم بتشغيل كود Python القصير كبرنامج نصي مؤقت وإرجاع الإخراج. stdin مغلق ويتم تطبيق المهلة؛ تفضل الأدوات المخصصة عندما تكون متاحة. ليس REPL تفاعليًا؛ يرث دليل عمل الوكيل وبيئته. تحقق أولًا من tool_catalog بحثًا عن أداة مخصصة.",
+    "tool.description.background": " الكود الطويل: pass background=true لبدئه في الخلفية والحصول على exec_id فورًا؛ الاستدعاء المتزامن الذي يعمل طويلًا ينتقل أيضًا إلى الخلفية ويعيد نتيجة قيد التشغيل مع exec_id والمخرجات حتى الآن. استخدم exec_poll لجلب مزيد من المخرجات وexec_kill لإيقافه.",
+    "param.background.description": "يبدأ الكود في الخلفية ويعيد exec_id فورًا بدلًا من انتظار انتهائه. اجلب المخرجات باستخدام exec_poll؛ أوقفه باستخدام exec_kill.",
+    "msg.running": "[python_exec] يعمل في الخلفية (exec_id=%(exec_id)s)؛ اجلب المخرجات باستخدام exec_poll، أوقفه باستخدام exec_kill"
   },
   "sv": {
     "describe.python": "Kör Python-kod som ett tillfälligt skript.",
@@ -270,7 +309,10 @@
       "pythonprogram"
     ],
     "[python_exec error] Provide 'code'.": "",
-    "tool.description": "Kör kort Python-kod som ett tillfälligt skript och returnera utdata. stdin är stängd och en timeout gäller; föredrar dedikerade verktyg när de är tillgängliga."
+    "tool.description": "Kör kort Python-kod som ett tillfälligt skript och returnera utdata. stdin är stängd och en timeout gäller; föredrar dedikerade verktyg när de är tillgängliga.",
+    "tool.description.background": " Lång kod: pass background=true för att starta den i bakgrunden och genast få ett exec_id; ett synkront anrop som kör länge flyttas likaså till bakgrunden och returnerar ett körande resultat med ett exec_id och utdatan hittills. Använd exec_poll för att hämta ytterligare utdata och exec_kill för att stoppa det.",
+    "param.background.description": "Startar koden i bakgrunden och returnerar genast ett exec_id i stället för att vänta på att den ska avslutas. Hämta utdatan med exec_poll; stoppa den med exec_kill.",
+    "msg.running": "[python_exec] körs i bakgrunden (exec_id=%(exec_id)s); hämta utdatan med exec_poll, stoppa med exec_kill"
   },
   "sw": {
     "describe.python": "Endesha msimbo wa Python kama hati ya muda.",
@@ -288,7 +330,10 @@
       "mpango wa chatu"
     ],
     "[python_exec error] Provide 'code'.": "",
-    "tool.description": "Tumia msimbo mfupi wa Python kama hati ya muda na urejeshe matokeo. stdin imefungwa na muda wa kuisha unatumika; pendelea zana maalum zinapopatikana. Si REPL shirikishi; hurithi saraka ya kazi na mazingira ya wakala."
+    "tool.description": "Tumia msimbo mfupi wa Python kama hati ya muda na urejeshe matokeo. stdin imefungwa na muda wa kuisha unatumika; pendelea zana maalum zinapopatikana. Si REPL shirikishi; hurithi saraka ya kazi na mazingira ya wakala.",
+    "tool.description.background": " Msimbo mrefu: pass background=true kuianzisha chinichini na kupata exec_id mara moja; simu ya wakati mmoja inayoendelea kwa muda mrefu pia huhamia chinichini na kurejesha matokeo yanayoendelea yenye exec_id na matokeo hadi sasa. Tumia exec_poll kuleta matokeo zaidi na exec_kill kuisitisha.",
+    "param.background.description": "Huanzisha msimbo chinichini na kurejesha exec_id mara moja badala ya kusubiri ukamilike. Leta matokeo kwa exec_poll; uisitishe kwa exec_kill.",
+    "msg.running": "[python_exec] inaendelea chinichini (exec_id=%(exec_id)s); leta matokeo kwa exec_poll, sitisha kwa exec_kill"
   },
   "nb": {
     "describe.python": "Kjør Python-kode som et midlertidig skript.",
@@ -306,7 +351,10 @@
       "python-program"
     ],
     "[python_exec error] Provide 'code'.": "",
-    "tool.description": "Kjør kort Python-kode som et midlertidig skript og returner utdata. stdin er stengt og en tidsavbrudd gjelder; foretrekker dedikerte verktøy når det er tilgjengelig."
+    "tool.description": "Kjør kort Python-kode som et midlertidig skript og returner utdata. stdin er stengt og en tidsavbrudd gjelder; foretrekker dedikerte verktøy når det er tilgjengelig.",
+    "tool.description.background": " Lang kode: pass background=true for å starte den i bakgrunnen og få en exec_id umiddelbart; et synkront kall som kjører lenge, flyttes likeledes til bakgrunnen og returnerer et kjørende resultat med en exec_id og utdataen så langt. Bruk exec_poll for å hente mer utdata og exec_kill for å stoppe den.",
+    "param.background.description": "Starter koden i bakgrunnen og returnerer en exec_id umiddelbart i stedet for å vente til den avsluttes. Hent utdata med exec_poll; stopp den med exec_kill.",
+    "msg.running": "[python_exec] kjører i bakgrunnen (exec_id=%(exec_id)s); hent utdata med exec_poll, stopp med exec_kill"
   },
   "nl": {
     "describe.python": "Python-code uitvoeren als tijdelijk script.",
@@ -324,7 +372,10 @@
       "python programma"
     ],
     "[python_exec error] Provide 'code'.": "",
-    "tool.description": "Voer korte Python-code uit als tijdelijk script en retourneer uitvoer. stdin is gesloten en er geldt een time-out; geven de voorkeur aan speciale tools, indien beschikbaar."
+    "tool.description": "Voer korte Python-code uit als tijdelijk script en retourneer uitvoer. stdin is gesloten en er geldt een time-out; geven de voorkeur aan speciale tools, indien beschikbaar.",
+    "tool.description.background": " Lange code: pass background=true om deze op de achtergrond te starten en onmiddellijk een exec_id te krijgen; een synchrone aanroep die lang duurt, gaat eveneens naar de achtergrond en retourneert een actief resultaat met een exec_id en de uitvoer tot nu toe. Gebruik exec_poll om verdere uitvoer op te halen en exec_kill om deze te stoppen.",
+    "param.background.description": "Start de code op de achtergrond en retourneert onmiddellijk een exec_id in plaats van te wachten tot deze is voltooid. Haal de uitvoer op met exec_poll; stop deze met exec_kill.",
+    "msg.running": "[python_exec] actief op de achtergrond (exec_id=%(exec_id)s); haal de uitvoer op met exec_poll, stop met exec_kill"
   },
   "fi": {
     "describe.python": "Aja Python-koodi väliaikaisena skriptinä.",
@@ -342,7 +393,10 @@
       "python-ohjelma"
     ],
     "[python_exec error] Provide 'code'.": "",
-    "tool.description": "Suorita lyhyt Python-koodi väliaikaisena komentosarjana ja palauta tulos. stdin on suljettu ja voimassa on aikakatkaisu; suosi erityisiä työkaluja, jos niitä on saatavilla."
+    "tool.description": "Suorita lyhyt Python-koodi väliaikaisena komentosarjana ja palauta tulos. stdin on suljettu ja voimassa on aikakatkaisu; suosi erityisiä työkaluja, jos niitä on saatavilla.",
+    "tool.description.background": " Pitkä koodi: pass background=true käynnistääksesi sen taustalla ja saadaksesi exec_id:n heti; myös pitkään kestävä synkroninen kutsu siirtyy taustalle ja palauttaa käynnissä olevan tuloksen, jossa on exec_id ja tähänastinen tuloste. Käytä exec_poll-kutsua hakeaksesi lisää tulostetta ja exec_kill-kutsua pysäyttääksesi sen.",
+    "param.background.description": "Käynnistää koodin taustalla ja palauttaa exec_id:n heti sen sijaan, että odottaisi sen valmistumista. Hae tuloste exec_poll-kutsulla; pysäytä se exec_kill-kutsulla.",
+    "msg.running": "[python_exec] käynnissä taustalla (exec_id=%(exec_id)s); hae tuloste exec_poll-kutsulla, pysäytä exec_kill-kutsulla"
   },
   "cs": {
     "describe.python": "Spustit kód Python jako dočasný skript.",
@@ -360,7 +414,10 @@
       "program python"
     ],
     "[python_exec error] Provide 'code'.": "",
-    "tool.description": "Spusťte krátký kód Pythonu jako dočasný skript a vraťte výstup. stdin je zavřený a platí časový limit; preferujte specializované nástroje, pokud jsou k dispozici."
+    "tool.description": "Spusťte krátký kód Pythonu jako dočasný skript a vraťte výstup. stdin je zavřený a platí časový limit; preferujte specializované nástroje, pokud jsou k dispozici.",
+    "tool.description.background": " Dlouhý kód: pass background=true k jeho spuštění na pozadí a okamžitému získání exec_id; synchronní volání, které běží dlouho, rovněž přejde na pozadí a vrátí běžící výsledek s exec_id a dosavadním výstupem. Další výstup získáte pomocí exec_poll a příkaz zastavíte pomocí exec_kill.",
+    "param.background.description": "Spustí kód na pozadí a okamžitě vrátí exec_id místo čekání na jeho dokončení. Výstup získáte pomocí exec_poll; kód zastavíte pomocí exec_kill.",
+    "msg.running": "[python_exec] běží na pozadí (exec_id=%(exec_id)s); výstup získáte pomocí exec_poll, zastavíte pomocí exec_kill"
   },
   "uk": {
     "describe.python": "Запуск коду Python як тимчасового скрипту.",
@@ -378,7 +435,10 @@
       "програму python"
     ],
     "[python_exec error] Provide 'code'.": "",
-    "tool.description": "Запустіть короткий код Python як тимчасовий сценарій і поверніть результат. stdin закрито, і застосовується тайм-аут; віддайте перевагу спеціальним інструментам, якщо вони доступні."
+    "tool.description": "Запустіть короткий код Python як тимчасовий сценарій і поверніть результат. stdin закрито, і застосовується тайм-аут; віддайте перевагу спеціальним інструментам, якщо вони доступні.",
+    "tool.description.background": " Довгий код: pass background=true щоб запустити його у фоні й одразу отримати exec_id; синхронний виклик, який виконується довго, так само переходить у фон і повертає виконуваний результат з exec_id і виводом на цей момент. Використовуйте exec_poll, щоб отримати подальший вивід, і exec_kill, щоб зупинити його.",
+    "param.background.description": "Запускає код у фоні й одразу повертає exec_id замість очікування його завершення. Отримуйте вивід за допомогою exec_poll; зупиняйте за допомогою exec_kill.",
+    "msg.running": "[python_exec] виконується у фоні (exec_id=%(exec_id)s); отримуйте вивід за допомогою exec_poll, зупиняйте за допомогою exec_kill"
   },
   "tr": {
     "describe.python": "Python kodunu geçici bir betik olarak çalıştır.",
@@ -396,7 +456,10 @@
       "python programı"
     ],
     "[python_exec error] Provide 'code'.": "",
-    "tool.description": "Kısa Python kodunu geçici bir komut dosyası olarak çalıştırın ve çıktıyı döndürün. stdin kapalı ve zaman aşımı geçerli; Mevcut olduğunda özel araçları tercih edin."
+    "tool.description": "Kısa Python kodunu geçici bir komut dosyası olarak çalıştırın ve çıktıyı döndürün. stdin kapalı ve zaman aşımı geçerli; Mevcut olduğunda özel araçları tercih edin.",
+    "tool.description.background": " Uzun kod: pass background=true onu arka planda başlatmak ve hemen bir exec_id almak için; uzun çalışan eşzamanlı bir çağrı da aynı şekilde arka plana taşınır ve bir exec_id ile o ana kadarki çıktıyı içeren çalışan bir sonuç döndürür. Daha fazla çıktı almak için exec_poll, durdurmak için exec_kill kullanın.",
+    "param.background.description": "Kodu arka planda başlatır ve bitmesini beklemek yerine hemen bir exec_id döndürür. Çıktıyı exec_poll ile alın; exec_kill ile durdurun.",
+    "msg.running": "[python_exec] arka planda çalışıyor (exec_id=%(exec_id)s); çıktıyı exec_poll ile alın, exec_kill ile durdurun"
   },
   "th": {
     "describe.python": "เรียกใช้โค้ด Python เป็นสคริปต์ชั่วคราว.",
@@ -414,7 +477,10 @@
       "โปรแกรม python"
     ],
     "[python_exec error] Provide 'code'.": "",
-    "tool.description": "เรียกใช้โค้ด Python แบบสั้นเป็นสคริปต์ชั่วคราวและส่งคืนเอาต์พุต stdin ถูกปิดและมีการหมดเวลา ต้องการเครื่องมือเฉพาะเมื่อมีให้ ไม่ใช่ REPL แบบโต้ตอบ โดยสืบทอดไดเรกทอรีทำงานและสภาพแวดล้อมของเอเจนต์ ตรวจสอบ tool_catalog เพื่อหาเครื่องมือเฉพาะก่อน"
+    "tool.description": "เรียกใช้โค้ด Python แบบสั้นเป็นสคริปต์ชั่วคราวและส่งคืนเอาต์พุต stdin ถูกปิดและมีการหมดเวลา ต้องการเครื่องมือเฉพาะเมื่อมีให้ ไม่ใช่ REPL แบบโต้ตอบ โดยสืบทอดไดเรกทอรีทำงานและสภาพแวดล้อมของเอเจนต์ ตรวจสอบ tool_catalog เพื่อหาเครื่องมือเฉพาะก่อน",
+    "tool.description.background": " โค้ดที่ใช้เวลานาน: pass background=true เพื่อเริ่มมันในเบื้องหลังและรับ exec_id ทันที; การเรียกแบบซิงโครนัสที่ใช้เวลานานก็จะถูกย้ายไปเบื้องหลังเช่นกัน และส่งคืนผลลัพธ์ที่กำลังทำงานพร้อม exec_id และผลลัพธ์จนถึงตอนนี้ ใช้ exec_poll เพื่อดึงผลลัพธ์เพิ่มเติม และ exec_kill เพื่อหยุดมัน",
+    "param.background.description": "เริ่มโค้ดในเบื้องหลังและส่งคืน exec_id ทันทีแทนที่จะรอให้เสร็จสิ้น ดึงผลลัพธ์ด้วย exec_poll หยุดด้วย exec_kill",
+    "msg.running": "[python_exec] กำลังทำงานในเบื้องหลัง (exec_id=%(exec_id)s); ดึงผลลัพธ์ด้วย exec_poll หยุดด้วย exec_kill"
   },
   "zh_CN": {
     "describe.python": "将 Python 代码作为临时脚本运行。",
@@ -432,7 +498,10 @@
       "python程序"
     ],
     "[python_exec error] Provide 'code'.": "",
-    "tool.description": "将简短的 Python 代码作为临时脚本运行并返回输出。 stdin 已关闭且超时；更喜欢可用的专用工具。它不是交互式 REPL；脚本继承代理进程的工作目录和环境变量。运行前请先在 tool_catalog 中搜索是否有更合适的专用工具，并优先使用专用工具完成相应操作。每次运行都是独立的，不会保留上一次的状态。"
+    "tool.description": "将简短的 Python 代码作为临时脚本运行并返回输出。 stdin 已关闭且超时；更喜欢可用的专用工具。它不是交互式 REPL；脚本继承代理进程的工作目录和环境变量。运行前请先在 tool_catalog 中搜索是否有更合适的专用工具，并优先使用专用工具完成相应操作。每次运行都是独立的，不会保留上一次的状态。",
+    "tool.description.background": " 长时间代码: pass background=true 在后台启动它并立即获得 exec_id；长时间运行的同步调用同样会移至后台，并返回带有 exec_id 和迄今输出的运行中结果。使用 exec_poll 获取更多输出，使用 exec_kill 停止它。",
+    "param.background.description": "在后台启动代码，并立即返回 exec_id，而不是等待它完成。使用 exec_poll 获取输出；使用 exec_kill 停止它。",
+    "msg.running": "[python_exec] 正在后台运行 (exec_id=%(exec_id)s)；使用 exec_poll 获取输出，使用 exec_kill 停止"
   },
   "zh_TW": {
     "describe.python": "將 Python 程式碼作為暫時指令碼執行。",
@@ -450,7 +519,10 @@
       "python程式"
     ],
     "[python_exec error] Provide 'code'.": "",
-    "tool.description": "將簡短的 Python 程式碼作為臨時腳本運行並傳回輸出。 stdin 已關閉且逾時；偏好可用的專用工具。它不是互動式 REPL；腳本繼承代理程序的工作目錄和環境變數。運行前請先在 tool_catalog 中搜尋是否有更合適的專用工具，並優先使用專用工具完成相應操作。每次運行都是獨立的，不會保留上一次的狀態。"
+    "tool.description": "將簡短的 Python 程式碼作為臨時腳本運行並傳回輸出。 stdin 已關閉且逾時；偏好可用的專用工具。它不是互動式 REPL；腳本繼承代理程序的工作目錄和環境變數。運行前請先在 tool_catalog 中搜尋是否有更合適的專用工具，並優先使用專用工具完成相應操作。每次運行都是獨立的，不會保留上一次的狀態。",
+    "tool.description.background": " 長時間程式碼: pass background=true 在背景啟動它並立即獲得 exec_id；長時間執行的同步呼叫同樣會移至背景，並回傳帶有 exec_id 和迄今輸出的執行中結果。使用 exec_poll 取得更多輸出，使用 exec_kill 停止它。",
+    "param.background.description": "在背景啟動程式碼，並立即回傳 exec_id，而不是等待它完成。使用 exec_poll 取得輸出；使用 exec_kill 停止它。",
+    "msg.running": "[python_exec] 正在背景執行 (exec_id=%(exec_id)s)；使用 exec_poll 取得輸出，使用 exec_kill 停止"
   },
   "bn": {
     "describe.python": "Python কোড অস্থায়ী স্ক্রিপ্ট হিসেবে চালান.",
@@ -468,7 +540,10 @@
       "পাইথন প্রোগ্রাম"
     ],
     "[python_exec error] Provide 'code'.": "",
-    "tool.description": "একটি অস্থায়ী স্ক্রিপ্ট হিসাবে ছোট পাইথন কোড চালান এবং আউটপুট ফেরত দিন। stdin বন্ধ এবং একটি সময়সীমা প্রযোজ্য; উপলভ্য হলে ডেডিকেটেড টুল পছন্দ করুন।এটি REPL নয়; এজেন্টের কার্যকরী ডিরেক্টরি উত্তরাধিকার সূত্রে পায়।"
+    "tool.description": "একটি অস্থায়ী স্ক্রিপ্ট হিসাবে ছোট পাইথন কোড চালান এবং আউটপুট ফেরত দিন। stdin বন্ধ এবং একটি সময়সীমা প্রযোজ্য; উপলভ্য হলে ডেডিকেটেড টুল পছন্দ করুন।এটি REPL নয়; এজেন্টের কার্যকরী ডিরেক্টরি উত্তরাধিকার সূত্রে পায়।",
+    "tool.description.background": " দীর্ঘ কোড: pass background=true এটি পটভূমিতে শুরু করতে এবং সঙ্গে সঙ্গে একটি exec_id পেতে; দীর্ঘক্ষণ চলা একটি সিঙ্ক্রোনাস কলও একইভাবে পটভূমিতে চলে যায় এবং একটি exec_id ও এখন পর্যন্ত আউটপুটসহ একটি চলমান ফলাফল ফেরত দেয়। আরও আউটপুট আনতে exec_poll এবং থামাতে exec_kill ব্যবহার করুন।",
+    "param.background.description": "কোডটি পটভূমিতে শুরু করে এবং শেষ হওয়ার অপেক্ষা না করে সঙ্গে সঙ্গে একটি exec_id ফেরত দেয়। exec_poll দিয়ে আউটপুট আনুন; exec_kill দিয়ে থামান।",
+    "msg.running": "[python_exec] পটভূমিতে চলছে (exec_id=%(exec_id)s); exec_poll দিয়ে আউটপুট আনুন, exec_kill দিয়ে থামান"
   },
   "fa": {
     "describe.python": "اجرای کد Python به‌صورت یک اسکریپت موقت.",
@@ -486,7 +561,10 @@
       "برنامه پایتون"
     ],
     "[python_exec error] Provide 'code'.": "",
-    "tool.description": "کد کوتاه پایتون را به عنوان یک اسکریپت موقت اجرا کنید و خروجی را برگردانید. stdin بسته است و مهلت زمانی اعمال می شود. ابزارهای اختصاصی را در صورت وجود ترجیح دهید."
+    "tool.description": "کد کوتاه پایتون را به عنوان یک اسکریپت موقت اجرا کنید و خروجی را برگردانید. stdin بسته است و مهلت زمانی اعمال می شود. ابزارهای اختصاصی را در صورت وجود ترجیح دهید.",
+    "tool.description.background": " کد طولانی: pass background=true برای شروع آن در پس‌زمینه و دریافت فوری یک exec_id؛ یک فراخوانی همگام که طولانی اجرا می‌شود نیز به پس‌زمینه منتقل می‌شود و نتیجه‌ای در حال اجرا با یک exec_id و خروجی تاکنون برمی‌گرداند. برای گرفتن خروجی بیشتر از exec_poll و برای توقف از exec_kill استفاده کنید.",
+    "param.background.description": "کد را در پس‌زمینه شروع می‌کند و به‌جای منتظر ماندن تا پایان آن، فوراً یک exec_id برمی‌گرداند. خروجی را با exec_poll بگیرید؛ با exec_kill متوقف کنید.",
+    "msg.running": "[python_exec] در پس‌زمینه در حال اجرا است (exec_id=%(exec_id)s)؛ خروجی را با exec_poll بگیرید، با exec_kill متوقف کنید"
   },
   "mn": {
     "describe.python": "Python кодыг түр скрипт болгон ажиллуулна.",
@@ -504,7 +582,10 @@
       "python программ"
     ],
     "[python_exec error] Provide 'code'.": "",
-    "tool.description": "Богино Python кодыг түр скрипт болгон ажиллуулж, гаралтыг буцаана уу. stdin хаагдсан бөгөөд хугацаа хэтэрсэн; боломжтой бол тусгай зориулалтын хэрэгслийг илүүд үздэг."
+    "tool.description": "Богино Python кодыг түр скрипт болгон ажиллуулж, гаралтыг буцаана уу. stdin хаагдсан бөгөөд хугацаа хэтэрсэн; боломжтой бол тусгай зориулалтын хэрэгслийг илүүд үздэг.",
+    "tool.description.background": " Урт код: pass background=true үүнийг дэвсгэрт эхлүүлж, шууд exec_id авахын тулд; удаан ажилладаг синхрон дуудлага мөн адил дэвсгэр рүү шилжиж, exec_id болон одоогийн гаралттай ажиллаж байгаа үр дүнг буцаадаг. Нэмэлт гаралтыг авахын тулд exec_poll, зогсоохын тулд exec_kill ашиглана уу.",
+    "param.background.description": "Кодыг дэвсгэрт эхлүүлж, дуусахыг нь хүлээхийн оронд шууд exec_id буцаадаг. Гаралтыг exec_poll-оор авна уу; exec_kill-ээр зогсооно уу.",
+    "msg.running": "[python_exec] дэвсгэрт ажиллаж байна (exec_id=%(exec_id)s); гаралтыг exec_poll-оор авна уу, exec_kill-ээр зогсооно уу"
   },
   "mr": {
     "describe.python": "Python कोड तात्पुरती स्क्रिप्ट म्हणून चालवा.",
@@ -522,7 +603,10 @@
       "पायथन प्रोग्राम"
     ],
     "[python_exec error] Provide 'code'.": "",
-    "tool.description": "लघु पायथन कोड तात्पुरती स्क्रिप्ट म्हणून चालवा आणि आउटपुट परत करा. stdin बंद आहे आणि कालबाह्य लागू होते; जेव्हा उपलब्ध असेल तेव्हा समर्पित साधनांना प्राधान्य द्या."
+    "tool.description": "लघु पायथन कोड तात्पुरती स्क्रिप्ट म्हणून चालवा आणि आउटपुट परत करा. stdin बंद आहे आणि कालबाह्य लागू होते; जेव्हा उपलब्ध असेल तेव्हा समर्पित साधनांना प्राधान्य द्या.",
+    "tool.description.background": " लांब कोड: pass background=true ते पार्श्वभूमीत सुरू करण्यासाठी आणि लगेच exec_id मिळवण्यासाठी; बराच वेळ चालणारा सिंक्रोनस कॉल देखील त्याचप्रमाणे पार्श्वभूमीत जातो आणि exec_id व आतापर्यंतच्या आउटपुटसह चालू असलेला निकाल परत करतो. पुढील आउटपुट आणण्यासाठी exec_poll आणि थांबवण्यासाठी exec_kill वापरा.",
+    "param.background.description": "कोड पार्श्वभूमीत सुरू करते आणि तो संपण्याची वाट न पाहता लगेच exec_id परत करते. आउटपुट exec_poll ने आणा; exec_kill ने थांबवा.",
+    "msg.running": "[python_exec] पार्श्वभूमीत चालू आहे (exec_id=%(exec_id)s); आउटपुट exec_poll ने आणा, exec_kill ने थांबवा"
   },
   "el": {
     "describe.python": "Εκτέλεση κώδικα Python ως προσωρινό σενάριο.",
@@ -540,7 +624,10 @@
       "πρόγραμμα python"
     ],
     "[python_exec error] Provide 'code'.": "",
-    "tool.description": "Εκτελέστε σύντομο κώδικα Python ως προσωρινό σενάριο και επιστρέψτε έξοδο. Το stdin είναι κλειστό και ισχύει χρονικό όριο. προτιμήστε ειδικά εργαλεία όταν είναι διαθέσιμα."
+    "tool.description": "Εκτελέστε σύντομο κώδικα Python ως προσωρινό σενάριο και επιστρέψτε έξοδο. Το stdin είναι κλειστό και ισχύει χρονικό όριο. προτιμήστε ειδικά εργαλεία όταν είναι διαθέσιμα.",
+    "tool.description.background": " Μακρύς κώδικας: pass background=true για να τον ξεκινήσετε στο παρασκήνιο και να λάβετε αμέσως ένα exec_id· μια σύγχρονη κλήση που εκτελείται για πολύ επίσης μεταφέρεται στο παρασκήνιο και επιστρέφει ένα αποτέλεσμα σε εκτέλεση με exec_id και την έξοδο μέχρι στιγμής. Χρησιμοποιήστε το exec_poll για να ανακτήσετε περαιτέρω έξοδο και το exec_kill για να τη διακόψετε.",
+    "param.background.description": "Ξεκινά τον κώδικα στο παρασκήνιο και επιστρέφει αμέσως ένα exec_id αντί να περιμένει να ολοκληρωθεί. Ανακτήστε την έξοδο με το exec_poll· διακόψτε τον με το exec_kill.",
+    "msg.running": "[python_exec] εκτελείται στο παρασκήνιο (exec_id=%(exec_id)s)· ανακτήστε την έξοδο με το exec_poll, διακόψτε με το exec_kill"
   },
   "he": {
     "describe.python": "הפעל קוד Python כסקריפט זמני.",
@@ -558,7 +645,10 @@
       "python"
     ],
     "[python_exec error] Provide 'code'.": "",
-    "tool.description": "הרץ קוד Python קצר כסקריפט זמני והחזר פלט. stdin סגור וחל פסק זמן; העדיפו כלים ייעודיים כאשר הם זמינים. זה אינו REPL אינטראקטיבי; הוא יורש את ספריית העבודה והסביבה של הסוכן. בדקו תחילה ב-tool_catalog אם קיים כלי ייעודי."
+    "tool.description": "הרץ קוד Python קצר כסקריפט זמני והחזר פלט. stdin סגור וחל פסק זמן; העדיפו כלים ייעודיים כאשר הם זמינים. זה אינו REPL אינטראקטיבי; הוא יורש את ספריית העבודה והסביבה של הסוכן. בדקו תחילה ב-tool_catalog אם קיים כלי ייעודי.",
+    "tool.description.background": " קוד ארוך: pass background=true כדי להפעיל אותו ברקע ולקבל מיד exec_id; קריאה סינכרונית שרצה זמן רב עוברת גם היא לרקע ומחזירה תוצאה פועלת עם exec_id והפלט עד כה. השתמש ב-exec_poll כדי להביא פלט נוסף וב-exec_kill כדי לעצור אותה.",
+    "param.background.description": "מפעיל את הקוד ברקע ומחזיר מיד exec_id במקום לחכות לסיומו. הבא את הפלט עם exec_poll; עצור אותו עם exec_kill.",
+    "msg.running": "[python_exec] פועל ברקע (exec_id=%(exec_id)s); הבא את הפלט עם exec_poll, עצור עם exec_kill"
   },
   "hu": {
     "describe.python": "Python-kód futtatása ideiglenes szkriptként.",
@@ -576,7 +666,10 @@
       "python program"
     ],
     "[python_exec error] Provide 'code'.": "",
-    "tool.description": "Futtasson rövid Python-kódot ideiglenes szkriptként, és adja vissza a kimenetet. stdin zárva van, és időtúllépés érvényes; előnyben részesítse a dedikált eszközöket, ha rendelkezésre állnak."
+    "tool.description": "Futtasson rövid Python-kódot ideiglenes szkriptként, és adja vissza a kimenetet. stdin zárva van, és időtúllépés érvényes; előnyben részesítse a dedikált eszközöket, ha rendelkezésre állnak.",
+    "tool.description.background": " Hosszú kód: pass background=true hogy a háttérben indítsd, és azonnal exec_id-t kapj; egy hosszú ideig futó szinkron hívás szintén háttérbe kerül, és futó eredményt ad vissza exec_id-val és az eddigi kimenettel. További kimenethez használd az exec_poll-t, leállításhoz az exec_kill-t.",
+    "param.background.description": "A kódot a háttérben indítja, és azonnal exec_id-t ad vissza ahelyett, hogy megvárná a befejeződését. A kimenetet az exec_poll segítségével kérheted le; az exec_kill segítségével állíthatod le.",
+    "msg.running": "[python_exec] a háttérben fut (exec_id=%(exec_id)s); a kimenetet az exec_poll segítségével kérheted le, az exec_kill segítségével állíthatod le"
   },
   "ro": {
     "describe.python": "Rulați cod Python ca script temporar.",
@@ -594,7 +687,10 @@
       "program python"
     ],
     "[python_exec error] Provide 'code'.": "",
-    "tool.description": "Rulați cod Python scurt ca script temporar și returnați rezultatul. stdin este închis și se aplică un timeout; preferați instrumentele dedicate atunci când sunt disponibile."
+    "tool.description": "Rulați cod Python scurt ca script temporar și returnați rezultatul. stdin este închis și se aplică un timeout; preferați instrumentele dedicate atunci când sunt disponibile.",
+    "tool.description.background": " Cod lung: pass background=true pentru a-l porni în fundal și a obține imediat un exec_id; un apel sincron care rulează mult timp trece de asemenea în fundal și returnează un rezultat în rulare cu un exec_id și ieșirea de până acum. Folosește exec_poll pentru a prelua mai multă ieșire și exec_kill pentru a-l opri.",
+    "param.background.description": "Pornește codul în fundal și returnează imediat un exec_id în loc să aștepte să se termine. Preia ieșirea cu exec_poll; oprește-l cu exec_kill.",
+    "msg.running": "[python_exec] rulează în fundal (exec_id=%(exec_id)s); preia ieșirea cu exec_poll, oprește cu exec_kill"
   },
   "fil": {
     "describe.python": "Patakbuhin ang Python code bilang pansamantalang script.",
@@ -612,7 +708,10 @@
       "programa ng python"
     ],
     "[python_exec error] Provide 'code'.": "",
-    "tool.description": "Patakbuhin ang maikling Python code bilang pansamantalang script at ibalik ang output. Ang stdin ay sarado at may nalalapat na timeout; mas gusto ang mga nakalaang tool kapag available."
+    "tool.description": "Patakbuhin ang maikling Python code bilang pansamantalang script at ibalik ang output. Ang stdin ay sarado at may nalalapat na timeout; mas gusto ang mga nakalaang tool kapag available.",
+    "tool.description.background": " Mahabang code: pass background=true upang simulan ito sa background at agad na makakuha ng exec_id; ang isang synchronous na tawag na matagal tumakbo ay lumilipat din sa background at nagbabalik ng tumatakbong resulta na may exec_id at ng output sa ngayon. Gamitin ang exec_poll para kumuha ng karagdagang output at ang exec_kill para ihinto ito.",
+    "param.background.description": "Sinisimulan ang code sa background at agad na nagbabalik ng exec_id sa halip na hintaying matapos ito. Kunin ang output gamit ang exec_poll; ihinto ito gamit ang exec_kill.",
+    "msg.running": "[python_exec] tumatakbo sa background (exec_id=%(exec_id)s); kunin ang output gamit ang exec_poll, ihinto gamit ang exec_kill"
   },
   "ms": {
     "describe.python": "Jalankan kod Python sebagai skrip sementara.",
@@ -630,7 +729,10 @@
       "program python"
     ],
     "[python_exec error] Provide 'code'.": "",
-    "tool.description": "Jalankan kod Python pendek sebagai skrip sementara dan kembalikan output. stdin ditutup dan tamat masa dikenakan; memilih alat khusus apabila tersedia."
+    "tool.description": "Jalankan kod Python pendek sebagai skrip sementara dan kembalikan output. stdin ditutup dan tamat masa dikenakan; memilih alat khusus apabila tersedia.",
+    "tool.description.background": " Kod yang panjang: pass background=true untuk memulakannya di latar belakang dan segera mendapat exec_id; panggilan segerak yang berjalan lama juga dipindahkan ke latar belakang dan mengembalikan hasil yang sedang berjalan dengan exec_id dan output setakat ini. Gunakan exec_poll untuk mengambil output selanjutnya dan exec_kill untuk menghentikannya.",
+    "param.background.description": "Memulakan kod di latar belakang dan segera mengembalikan exec_id berbanding menunggu sehingga ia selesai. Ambil output dengan exec_poll; hentikannya dengan exec_kill.",
+    "msg.running": "[python_exec] berjalan di latar belakang (exec_id=%(exec_id)s); ambil output dengan exec_poll, hentikan dengan exec_kill"
   },
   "da": {
     "describe.python": "Kør Python-kode som et midlertidigt script.",
@@ -648,7 +750,10 @@
       "python-program"
     ],
     "[python_exec error] Provide 'code'.": "",
-    "tool.description": "Kør kort Python-kode som et midlertidigt script og returner output. stdin er lukket, og der gælder en timeout; foretrækker dedikerede værktøjer, når de er tilgængelige."
+    "tool.description": "Kør kort Python-kode som et midlertidigt script og returner output. stdin er lukket, og der gælder en timeout; foretrækker dedikerede værktøjer, når de er tilgængelige.",
+    "tool.description.background": " Lang kode: pass background=true for at starte den i baggrunden og straks få et exec_id; et synkront kald, der kører længe, flyttes ligeledes til baggrunden og returnerer et kørende resultat med et exec_id og outputtet indtil videre. Brug exec_poll til at hente yderligere output og exec_kill til at stoppe det.",
+    "param.background.description": "Starter koden i baggrunden og returnerer straks et exec_id i stedet for at vente på, at den afsluttes. Hent output med exec_poll; stop den med exec_kill.",
+    "msg.running": "[python_exec] kører i baggrunden (exec_id=%(exec_id)s); hent output med exec_poll, stop med exec_kill"
   },
   "nn": {
     "describe.python": "Køyr Python-kode som eit mellombels skript.",
@@ -666,6 +771,9 @@
       "python-program"
     ],
     "[python_exec error] Provide 'code'.": "",
-    "tool.description": "Køyr kort Python-kode som eit mellombels skript og returner utdata. stdin er stengd og ei tidsavgrensing gjeld; føretrekk eigne verktøy når dei er tilgjengelege."
+    "tool.description": "Køyr kort Python-kode som eit mellombels skript og returner utdata. stdin er stengd og ei tidsavgrensing gjeld; føretrekk eigne verktøy når dei er tilgjengelege.",
+    "tool.description.background": " Lang kode: pass background=true for å starte den i bakgrunnen og få en exec_id umiddelbart; eit synkront kall som køyrer lenge, blir likeeins flytta til bakgrunnen og returnerer eit køyrande resultat med ein exec_id og utdataen så langt. Bruk exec_poll for å hente meir utdata og exec_kill for å stoppe den.",
+    "param.background.description": "Starter koden i bakgrunnen og returnerer en exec_id umiddelbart i stedet for å vente til den avsluttes. Hent utdata med exec_poll; stopp den med exec_kill.",
+    "msg.running": "[python_exec] køyrer i bakgrunnen (exec_id=%(exec_id)s); hent utdata med exec_poll, stopp med exec_kill"
   }
 }
