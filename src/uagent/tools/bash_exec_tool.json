@@ -19,7 +19,11 @@
     "err.exception": "[bash_exec エラー] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(returncode=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[bash_exec] (returncode=%(code)s)",
-    "err.timeout": "[bash_exec timeout] コマンドは {seconds} 秒以内に完了しませんでした"
+    "err.timeout": "[bash_exec timeout] コマンドは {seconds} 秒以内に完了しませんでした",
+    "tool.description.background": " 長時間のコマンド: background=true を渡すとコマンドをバックグラウンドで開始し、exec_id がすぐ返ります。同様に、同期呼び出しでも長くかかると自動でバックグラウンドへ移り、exec_id とそこまでの出力が入った実行中結果を返します。続きの出力は exec_poll で取得し、停止は exec_kill で行います。",
+    "param.background.description": "コマンドをバックグラウンドで開始し、終了を待たずに exec_id を返します。出力の取得は exec_poll、停止は exec_kill で行います。",
+    "msg.running": "[bash_exec] バックグラウンドで実行中です (exec_id=%(exec_id)s)。出力の取得は exec_poll、停止は exec_kill で行います",
+    "err.interrupted": "[bash_exec interrupted] コマンドの実行が中断されました"
   },
   "es": {
     "err.unavailable": "Esta herramienta está disponible en sistemas tipo Unix con bash instalado.",
@@ -41,7 +45,11 @@
     "err.exception": "[error de bash_exec] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(código de retorno=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[bash_exec] (código de retorno=%(code)s)",
-    "err.timeout": "[bash_exec timeout] el comando no terminó en {seconds} segundos"
+    "err.timeout": "[bash_exec timeout] el comando no terminó en {seconds} segundos",
+    "tool.description.background": " Comandos largos: pass background=true para iniciar el comando en segundo plano y obtener un exec_id de inmediato; una llamada síncrona que tarda mucho también pasa a segundo plano y devuelve un resultado en ejecución con un exec_id y la salida hasta el momento. Usa exec_poll para obtener más salida y exec_kill para detenerlo.",
+    "param.background.description": "Inicia el comando en segundo plano y devuelve un exec_id de inmediato en lugar de esperar a que termine. Obtén la salida con exec_poll; detenlo con exec_kill.",
+    "msg.running": "[bash_exec] en ejecución en segundo plano (exec_id=%(exec_id)s); obtén la salida con exec_poll, detenlo con exec_kill",
+    "err.interrupted": "[bash_exec interrupted] el comando fue interrumpido"
   },
   "fr": {
     "err.unavailable": "Cet outil est disponible sur les systèmes de type Unix avec bash installé.",
@@ -63,7 +71,11 @@
     "err.exception": "[Erreur bash_exec] %(type)s : %(message)s",
     "err.returncode": "[bash_exec]\n(code retour=%(code)s)\nSTDOUT :\n%(stdout)s\nSTDERR :\n%(stderr)s",
     "err.returncode_summary": "[bash_exec] (code retour=%(code)s)",
-    "err.timeout": "[bash_exec timeout] la commande ne s’est pas terminée dans les {seconds} secondes"
+    "err.timeout": "[bash_exec timeout] la commande ne s’est pas terminée dans les {seconds} secondes",
+    "tool.description.background": " Commandes longues: pass background=true pour lancer la commande en arrière-plan et obtenir immédiatement un exec_id ; un appel synchrone qui dure longtemps passe également en arrière-plan et renvoie un résultat en cours avec un exec_id et la sortie jusqu'ici. Utilisez exec_poll pour récupérer la suite de la sortie et exec_kill pour l'arrêter.",
+    "param.background.description": "Lance la commande en arrière-plan et renvoie immédiatement un exec_id au lieu d'attendre sa fin. Récupérez la sortie avec exec_poll ; arrêtez-la avec exec_kill.",
+    "msg.running": "[bash_exec] en cours d'exécution en arrière-plan (exec_id=%(exec_id)s) ; récupérez la sortie avec exec_poll, arrêtez-le avec exec_kill",
+    "err.interrupted": "[bash_exec interrupted] la commande a été interrompue"
   },
   "ko": {
     "err.unavailable": "이 도구는 bash가 설치된 Unix 계열에서만 사용할 수 있습니다.",
@@ -85,7 +97,11 @@
     "err.exception": "[bash_exec 오류] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(반환 코드=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[bash_exec] (반환 코드=%(code)s)",
-    "err.timeout": "[bash_exec timeout] 명령이 {seconds}초 안에 완료되지 않았습니다"
+    "err.timeout": "[bash_exec timeout] 명령이 {seconds}초 안에 완료되지 않았습니다",
+    "tool.description.background": " 긴 명령: pass background=true 명령을 백그라운드에서 시작하고 즉시 exec_id를 받으려면; 오래 실행되는 동기 호출도 마찬가지로 백그라운드로 이동하여 exec_id와 지금까지의 출력이 포함된 실행 중 결과를 반환합니다. 추가 출력은 exec_poll로 가져오고, 중지는 exec_kill로 하세요.",
+    "param.background.description": "명령을 백그라운드에서 시작하고, 끝날 때까지 기다리는 대신 즉시 exec_id를 반환합니다. 출력은 exec_poll로 가져오고, 중지는 exec_kill로 하세요.",
+    "msg.running": "[bash_exec] 백그라운드에서 실행 중 (exec_id=%(exec_id)s); 출력은 exec_poll로 가져오고, 중지는 exec_kill로 하세요",
+    "err.interrupted": "[bash_exec interrupted] 명령이 중단되었습니다"
   },
   "de": {
     "err.unavailable": "Dieses Tool ist auf Unix-ähnlichen Systemen mit installierter Bash verfügbar.",
@@ -107,7 +123,11 @@
     "err.exception": "[bash_exec-Fehler] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(returncode=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[bash_exec] (returncode=%(code)s)",
-    "err.timeout": "[bash_exec timeout] Befehl wurde nicht innerhalb von {seconds} Sekunden beendet"
+    "err.timeout": "[bash_exec timeout] Befehl wurde nicht innerhalb von {seconds} Sekunden beendet",
+    "tool.description.background": " Lange Befehle: pass background=true um den Befehl im Hintergrund zu starten und sofort eine exec_id zu erhalten; ein synchroner Aufruf, der lange läuft, wechselt ebenfalls in den Hintergrund und gibt ein laufendes Ergebnis mit einer exec_id und der bisherigen Ausgabe zurück. Verwenden Sie exec_poll, um weitere Ausgabe abzurufen, und exec_kill, um ihn zu stoppen.",
+    "param.background.description": "Startet den Befehl im Hintergrund und gibt sofort eine exec_id zurück, statt auf sein Ende zu warten. Rufen Sie die Ausgabe mit exec_poll ab; stoppen Sie ihn mit exec_kill.",
+    "msg.running": "[bash_exec] läuft im Hintergrund (exec_id=%(exec_id)s); Ausgabe mit exec_poll abrufen, mit exec_kill stoppen",
+    "err.interrupted": "[bash_exec interrupted] der Befehl wurde unterbrochen"
   },
   "it": {
     "err.unavailable": "Questo strumento è disponibile su sistemi simili a Unix con bash installato.",
@@ -129,7 +149,11 @@
     "err.exception": "[errore bash_exec] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(returncode=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[bash_exec] (returncode=%(code)s)",
-    "err.timeout": "[bash_exec timeout] il comando non è terminato entro {seconds} secondi"
+    "err.timeout": "[bash_exec timeout] il comando non è terminato entro {seconds} secondi",
+    "tool.description.background": " Comandi lunghi: pass background=true per avviare il comando in background e ottenere subito un exec_id; anche una chiamata sincrona che dura a lungo passa in background e restituisce un risultato in esecuzione con un exec_id e l'output finora prodotto. Usa exec_poll per recuperare altro output ed exec_kill per arrestarlo.",
+    "param.background.description": "Avvia il comando in background e restituisce subito un exec_id invece di attenderne il completamento. Recupera l'output con exec_poll; arrestalo con exec_kill.",
+    "msg.running": "[bash_exec] in esecuzione in background (exec_id=%(exec_id)s); recupera l'output con exec_poll, arrestalo con exec_kill",
+    "err.interrupted": "[bash_exec interrupted] il comando è stato interrotto"
   },
   "ru": {
     "err.unavailable": "Этот инструмент доступен в Unix-подобных системах с установленным bash.",
@@ -151,7 +175,11 @@
     "err.exception": "[ошибка bash_exec] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(returncode=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[bash_exec] (returncode=%(code)s)",
-    "err.timeout": "[bash_exec timeout] команда не завершилась за {seconds} секунд"
+    "err.timeout": "[bash_exec timeout] команда не завершилась за {seconds} секунд",
+    "tool.description.background": " Долгие команды: pass background=true чтобы запустить команду в фоне и сразу получить exec_id; синхронный вызов, который выполняется долго, также переходит в фон и возвращает выполняющийся результат с exec_id и выводом на текущий момент. Используйте exec_poll, чтобы получить дальнейший вывод, и exec_kill, чтобы остановить его.",
+    "param.background.description": "Запускает команду в фоне и сразу возвращает exec_id вместо ожидания её завершения. Получайте вывод с помощью exec_poll; останавливайте с помощью exec_kill.",
+    "msg.running": "[bash_exec] выполняется в фоне (exec_id=%(exec_id)s); получайте вывод с помощью exec_poll, останавливайте с помощью exec_kill",
+    "err.interrupted": "[bash_exec interrupted] команда была прервана"
   },
   "pt_BR": {
     "err.unavailable": "Esta ferramenta está disponível em sistemas do tipo Unix com bash instalado.",
@@ -173,7 +201,11 @@
     "err.exception": "[erro bash_exec] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(returncode=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[bash_exec] (returncode=%(code)s)",
-    "err.timeout": "[bash_exec timeout] o comando não terminou em {seconds} segundos"
+    "err.timeout": "[bash_exec timeout] o comando não terminou em {seconds} segundos",
+    "tool.description.background": " Comandos longos: pass background=true para iniciar o comando em segundo plano e obter um exec_id de imediato; uma chamada síncrona que demora muito também passa para segundo plano e devolve um resultado em execução com um exec_id e a saída até ao momento. Use exec_poll para obter mais saída e exec_kill para o parar.",
+    "param.background.description": "Inicia o comando em segundo plano e devolve um exec_id de imediato, em vez de aguardar que termine. Obtenha a saída com exec_poll; pare-o com exec_kill.",
+    "msg.running": "[bash_exec] em execução em segundo plano (exec_id=%(exec_id)s); obtenha a saída com exec_poll, pare-o com exec_kill",
+    "err.interrupted": "[bash_exec interrupted] o comando foi interrompido"
   },
   "pt": {
     "err.unavailable": "Esta ferramenta está disponível em sistemas do tipo Unix com bash instalado.",
@@ -195,7 +227,11 @@
     "err.exception": "[erro bash_exec] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(returncode=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[bash_exec] (returncode=%(code)s)",
-    "err.timeout": "[bash_exec timeout] o comando não terminou em {seconds} segundos"
+    "err.timeout": "[bash_exec timeout] o comando não terminou em {seconds} segundos",
+    "tool.description.background": " Comandos longos: pass background=true para iniciar o comando em segundo plano e obter um exec_id de imediato; uma chamada síncrona que demora muito também passa para segundo plano e devolve um resultado em execução com um exec_id e a saída até ao momento. Use exec_poll para obter mais saída e exec_kill para o parar.",
+    "param.background.description": "Inicia o comando em segundo plano e devolve um exec_id de imediato, em vez de aguardar que termine. Obtenha a saída com exec_poll; pare-o com exec_kill.",
+    "msg.running": "[bash_exec] em execução em segundo plano (exec_id=%(exec_id)s); obtenha a saída com exec_poll, pare-o com exec_kill",
+    "err.interrupted": "[bash_exec interrupted] o comando foi interrompido"
   },
   "id": {
     "err.unavailable": "Alat ini tersedia pada sistem mirip Unix dengan bash terpasang.",
@@ -217,7 +253,11 @@
     "err.exception": "[kesalahan bash_exec] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(kode pengembalian=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[bash_exec] (kode pengembalian=%(code)s)",
-    "err.timeout": "[bash_exec timeout] perintah tidak selesai dalam {seconds} detik"
+    "err.timeout": "[bash_exec timeout] perintah tidak selesai dalam {seconds} detik",
+    "tool.description.background": " Perintah yang lama: pass background=true untuk memulai perintah di latar belakang dan segera mendapatkan exec_id; panggilan sinkron yang berjalan lama juga dipindahkan ke latar belakang dan mengembalikan hasil yang sedang berjalan dengan exec_id dan output sejauh ini. Gunakan exec_poll untuk mengambil output lebih lanjut dan exec_kill untuk menghentikannya.",
+    "param.background.description": "Memulai perintah di latar belakang dan segera mengembalikan exec_id alih-alih menunggu hingga selesai. Ambil output dengan exec_poll; hentikan dengan exec_kill.",
+    "msg.running": "[bash_exec] berjalan di latar belakang (exec_id=%(exec_id)s); ambil output dengan exec_poll, hentikan dengan exec_kill",
+    "err.interrupted": "[bash_exec interrupted] perintah terputus"
   },
   "vi": {
     "err.unavailable": "Công cụ này có sẵn trên các hệ thống giống Unix có cài đặt bash.",
@@ -239,7 +279,11 @@
     "err.exception": "[lỗi bash_exec] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(returncode=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[bash_exec] (returncode=%(code)s)",
-    "err.timeout": "[bash_exec timeout] lệnh không hoàn tất trong {seconds} giây"
+    "err.timeout": "[bash_exec timeout] lệnh không hoàn tất trong {seconds} giây",
+    "tool.description.background": " Lệnh dài: pass background=true để khởi động lệnh ở chế độ nền và nhận ngay một exec_id; một lời gọi đồng bộ chạy lâu cũng được chuyển xuống nền và trả về kết quả đang chạy với một exec_id và đầu ra tính đến thời điểm đó. Dùng exec_poll để lấy thêm đầu ra và exec_kill để dừng nó.",
+    "param.background.description": "Khởi động lệnh ở chế độ nền và trả về ngay một exec_id thay vì chờ nó hoàn thành. Lấy đầu ra bằng exec_poll; dừng nó bằng exec_kill.",
+    "msg.running": "[bash_exec] đang chạy ở chế độ nền (exec_id=%(exec_id)s); lấy đầu ra bằng exec_poll, dừng bằng exec_kill",
+    "err.interrupted": "[bash_exec interrupted] lệnh đã bị gián đoạn"
   },
   "pl": {
     "err.unavailable": "To narzędzie jest dostępne w systemach typu Unix z zainstalowanym bashem.",
@@ -261,7 +305,11 @@
     "err.exception": "[błąd bash_exec] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(kod powrotu=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[bash_exec] (kod powrotu=%(code)s)",
-    "err.timeout": "[bash_exec timeout] polecenie nie zakończyło się w ciągu {seconds} sekund"
+    "err.timeout": "[bash_exec timeout] polecenie nie zakończyło się w ciągu {seconds} sekund",
+    "tool.description.background": " Długie polecenia: pass background=true aby uruchomić polecenie w tle i od razu otrzymać exec_id; wywołanie synchroniczne, które działa długo, również przechodzi w tło i zwraca działający wynik z exec_id i dotychczasowymi danymi wyjściowymi. Użyj exec_poll, aby pobrać dalsze dane wyjściowe, i exec_kill, aby je zatrzymać.",
+    "param.background.description": "Uruchamia polecenie w tle i od razu zwraca exec_id zamiast czekać na jego zakończenie. Pobierz dane wyjściowe za pomocą exec_poll; zatrzymaj je za pomocą exec_kill.",
+    "msg.running": "[bash_exec] działa w tle (exec_id=%(exec_id)s); pobierz dane wyjściowe za pomocą exec_poll, zatrzymaj za pomocą exec_kill",
+    "err.interrupted": "[bash_exec interrupted] polecenie zostało przerwane"
   },
   "hi": {
     "err.unavailable": "यह उपकरण bash स्थापित Unix-जैसे सिस्टम पर उपलब्ध है।",
@@ -283,7 +331,11 @@
     "err.exception": "[bash_exec त्रुटि] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(रिटर्नकोड=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[bash_exec] (रिटर्नकोड=%(code)s)",
-    "err.timeout": "[bash_exec timeout] कमांड {seconds} सेकंड में पूरा नहीं हुआ"
+    "err.timeout": "[bash_exec timeout] कमांड {seconds} सेकंड में पूरा नहीं हुआ",
+    "tool.description.background": " लंबे कमांड: pass background=true कमांड को पृष्ठभूमि में शुरू करने और तुरंत exec_id पाने के लिए; लंबे समय तक चलने वाला समकालिक कॉल भी इसी तरह पृष्ठभूमि में चला जाता है और exec_id तथा अब तक के आउटपुट के साथ एक चल रहा परिणाम लौटाता है। आगे का आउटपुट लाने के लिए exec_poll और रोकने के लिए exec_kill का उपयोग करें।",
+    "param.background.description": "कमांड को पृष्ठभूमि में शुरू करता है और उसके समाप्त होने की प्रतीक्षा करने के बजाय तुरंत exec_id लौटाता है। आउटपुट exec_poll से लाएँ; exec_kill से रोकें।",
+    "msg.running": "[bash_exec] पृष्ठभूमि में चल रहा है (exec_id=%(exec_id)s); आउटपुट exec_poll से लाएँ, exec_kill से रोकें",
+    "err.interrupted": "[bash_exec interrupted] कमांड बाधित हो गया"
   },
   "ar": {
     "err.unavailable": "هذه الأداة متاحة على أنظمة شبيهة بـ Unix التي يحتوي عليها bash.",
@@ -305,7 +357,11 @@
     "err.exception": "[خطأ bash_exec] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(رمز الإرجاع=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[bash_exec] (رمز الإرجاع=%(code)s)",
-    "err.timeout": "[bash_exec timeout] لم ينتهِ الأمر خلال {seconds} ثانية"
+    "err.timeout": "[bash_exec timeout] لم ينتهِ الأمر خلال {seconds} ثانية",
+    "tool.description.background": " الأوامر الطويلة: pass background=true لبدء الأمر في الخلفية والحصول على exec_id فورًا؛ الاستدعاء المتزامن الذي يعمل طويلًا ينتقل أيضًا إلى الخلفية ويعيد نتيجة قيد التشغيل مع exec_id والمخرجات حتى الآن. استخدم exec_poll لجلب مزيد من المخرجات وexec_kill لإيقافه.",
+    "param.background.description": "يبدأ الأمر في الخلفية ويعيد exec_id فورًا بدلًا من انتظار انتهائه. اجلب المخرجات باستخدام exec_poll؛ أوقفه باستخدام exec_kill.",
+    "msg.running": "[bash_exec] يعمل في الخلفية (exec_id=%(exec_id)s)؛ اجلب المخرجات باستخدام exec_poll، أوقفه باستخدام exec_kill",
+    "err.interrupted": "[bash_exec interrupted] تمت مقاطعة الأمر"
   },
   "sv": {
     "err.unavailable": "Det här verktyget är tillgängligt på Unix-liknande system med bash installerat.",
@@ -327,7 +383,11 @@
     "err.exception": "[bash_exec-fel] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(returkod=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[bash_exec] (returkod=%(code)s)",
-    "err.timeout": "[bash_exec timeout] kommandot slutfördes inte inom {seconds} sekunder"
+    "err.timeout": "[bash_exec timeout] kommandot slutfördes inte inom {seconds} sekunder",
+    "tool.description.background": " Långa kommandon: pass background=true för att starta kommandot i bakgrunden och genast få ett exec_id; ett synkront anrop som kör länge flyttas likaså till bakgrunden och returnerar ett körande resultat med ett exec_id och utdatan hittills. Använd exec_poll för att hämta ytterligare utdata och exec_kill för att stoppa det.",
+    "param.background.description": "Startar kommandot i bakgrunden och returnerar genast ett exec_id i stället för att vänta på att det ska avslutas. Hämta utdatan med exec_poll; stoppa det med exec_kill.",
+    "msg.running": "[bash_exec] körs i bakgrunden (exec_id=%(exec_id)s); hämta utdatan med exec_poll, stoppa med exec_kill",
+    "err.interrupted": "[bash_exec interrupted] kommandot avbröts"
   },
   "sw": {
     "err.unavailable": "Zana hii inapatikana kwenye mifumo inayofanana na Unix iliyosakinishwa bash.",
@@ -349,7 +409,11 @@
     "err.exception": "[bash_exec hitilafu] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(returncode=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[bash_exec] (returncode=%(code)s)",
-    "err.timeout": "[bash_exec timeout] amri haikukamilika ndani ya sekunde {seconds}"
+    "err.timeout": "[bash_exec timeout] amri haikukamilika ndani ya sekunde {seconds}",
+    "tool.description.background": " Amri ndefu: pass background=true kuanzisha amri chinichini na kupata exec_id mara moja; simu ya wakati mmoja inayoendelea kwa muda mrefu pia huhamia chinichini na kurejesha matokeo yanayoendelea yenye exec_id na matokeo hadi sasa. Tumia exec_poll kuleta matokeo zaidi na exec_kill kuisitisha.",
+    "param.background.description": "Huanzisha amri chinichini na kurejesha exec_id mara moja badala ya kusubiri ikamilike. Leta matokeo kwa exec_poll; isitishe kwa exec_kill.",
+    "msg.running": "[bash_exec] inaendelea chinichini (exec_id=%(exec_id)s); leta matokeo kwa exec_poll, sitisha kwa exec_kill",
+    "err.interrupted": "[bash_exec interrupted] amri ilikatizwa"
   },
   "nb": {
     "err.unavailable": "Dette verktøyet er tilgjengelig på Unix-lignende systemer med bash installert.",
@@ -371,7 +435,11 @@
     "err.exception": "[bash_exec-feil] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(returkode=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[bash_exec] (returkode=%(code)s)",
-    "err.timeout": "[bash_exec timeout] kommandoen ble ikke ferdig innen {seconds} sekunder"
+    "err.timeout": "[bash_exec timeout] kommandoen ble ikke ferdig innen {seconds} sekunder",
+    "tool.description.background": " Lange kommandoer: pass background=true for å starte kommandoen i bakgrunnen og få en exec_id umiddelbart; et synkront kall som kjører lenge, flyttes likeledes til bakgrunnen og returnerer et kjørende resultat med en exec_id og utdataen så langt. Bruk exec_poll for å hente mer utdata og exec_kill for å stoppe den.",
+    "param.background.description": "Starter kommandoen i bakgrunnen og returnerer en exec_id umiddelbart i stedet for å vente til den avsluttes. Hent utdata med exec_poll; stopp den med exec_kill.",
+    "msg.running": "[bash_exec] kjører i bakgrunnen (exec_id=%(exec_id)s); hent utdata med exec_poll, stopp med exec_kill",
+    "err.interrupted": "[bash_exec interrupted] kommandoen ble avbrutt"
   },
   "nl": {
     "err.unavailable": "Deze tool is beschikbaar op Unix-achtige systemen waarop bash is geïnstalleerd.",
@@ -393,7 +461,11 @@
     "err.exception": "[bash_exec-fout] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(returncode=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[bash_exec] (returncode=%(code)s)",
-    "err.timeout": "[bash_exec timeout] opdracht werd niet binnen {seconds} seconden voltooid"
+    "err.timeout": "[bash_exec timeout] opdracht werd niet binnen {seconds} seconden voltooid",
+    "tool.description.background": " Lange opdrachten: pass background=true om de opdracht op de achtergrond te starten en onmiddellijk een exec_id te krijgen; een synchrone aanroep die lang duurt, gaat eveneens naar de achtergrond en retourneert een actief resultaat met een exec_id en de uitvoer tot nu toe. Gebruik exec_poll om verdere uitvoer op te halen en exec_kill om deze te stoppen.",
+    "param.background.description": "Start de opdracht op de achtergrond en retourneert onmiddellijk een exec_id in plaats van te wachten tot deze is voltooid. Haal de uitvoer op met exec_poll; stop deze met exec_kill.",
+    "msg.running": "[bash_exec] actief op de achtergrond (exec_id=%(exec_id)s); haal de uitvoer op met exec_poll, stop met exec_kill",
+    "err.interrupted": "[bash_exec interrupted] de opdracht is onderbroken"
   },
   "fi": {
     "err.unavailable": "Tämä työkalu on saatavilla Unix-tyyppisissä järjestelmissä, joihin on asennettu bash.",
@@ -415,7 +487,11 @@
     "err.exception": "[bash_exec-virhe] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(returncode=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[bash_exec] (returncode=%(code)s)",
-    "err.timeout": "[bash_exec timeout] komento ei valmistunut {seconds} sekunnissa"
+    "err.timeout": "[bash_exec timeout] komento ei valmistunut {seconds} sekunnissa",
+    "tool.description.background": " Pitkät komennot: pass background=true käynnistääksesi komennon taustalla ja saadaksesi exec_id:n heti; myös pitkään kestävä synkroninen kutsu siirtyy taustalle ja palauttaa käynnissä olevan tuloksen, jossa on exec_id ja tähänastinen tuloste. Käytä exec_poll-kutsua hakeaksesi lisää tulostetta ja exec_kill-kutsua pysäyttääksesi sen.",
+    "param.background.description": "Käynnistää komennon taustalla ja palauttaa exec_id:n heti sen sijaan, että odottaisi sen valmistumista. Hae tuloste exec_poll-kutsulla; pysäytä se exec_kill-kutsulla.",
+    "msg.running": "[bash_exec] käynnissä taustalla (exec_id=%(exec_id)s); hae tuloste exec_poll-kutsulla, pysäytä exec_kill-kutsulla",
+    "err.interrupted": "[bash_exec interrupted] komento keskeytettiin"
   },
   "cs": {
     "err.unavailable": "Tento nástroj je dostupný v unixových systémech s nainstalovaným bash.",
@@ -437,7 +513,11 @@
     "err.exception": "[chyba bash_exec] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(návratový kód=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[bash_exec] (návratový kód=%(code)s)",
-    "err.timeout": "[bash_exec timeout] příkaz nebyl dokončen během {seconds} sekund"
+    "err.timeout": "[bash_exec timeout] příkaz nebyl dokončen během {seconds} sekund",
+    "tool.description.background": " Dlouhé příkazy: pass background=true ke spuštění příkazu na pozadí a okamžitému získání exec_id; synchronní volání, které běží dlouho, rovněž přejde na pozadí a vrátí běžící výsledek s exec_id a dosavadním výstupem. Další výstup získáte pomocí exec_poll a příkaz zastavíte pomocí exec_kill.",
+    "param.background.description": "Spustí příkaz na pozadí a okamžitě vrátí exec_id místo čekání na jeho dokončení. Výstup získáte pomocí exec_poll; příkaz zastavíte pomocí exec_kill.",
+    "msg.running": "[bash_exec] běží na pozadí (exec_id=%(exec_id)s); výstup získáte pomocí exec_poll, zastavíte pomocí exec_kill",
+    "err.interrupted": "[bash_exec interrupted] příkaz byl přerušen"
   },
   "uk": {
     "err.unavailable": "Цей інструмент доступний у Unix-подібних системах із встановленим bash.",
@@ -459,7 +539,11 @@
     "err.exception": "[помилка bash_exec] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(код повернення=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[bash_exec] (код повернення=%(code)s)",
-    "err.timeout": "[bash_exec timeout] команда не завершилася за {seconds} секунд"
+    "err.timeout": "[bash_exec timeout] команда не завершилася за {seconds} секунд",
+    "tool.description.background": " Довгі команди: pass background=true щоб запустити команду у фоні й одразу отримати exec_id; синхронний виклик, який виконується довго, так само переходить у фон і повертає виконуваний результат з exec_id і виводом на цей момент. Використовуйте exec_poll, щоб отримати подальший вивід, і exec_kill, щоб зупинити його.",
+    "param.background.description": "Запускає команду у фоні й одразу повертає exec_id замість очікування її завершення. Отримуйте вивід за допомогою exec_poll; зупиняйте за допомогою exec_kill.",
+    "msg.running": "[bash_exec] виконується у фоні (exec_id=%(exec_id)s); отримуйте вивід за допомогою exec_poll, зупиняйте за допомогою exec_kill",
+    "err.interrupted": "[bash_exec interrupted] команду було перервано"
   },
   "tr": {
     "err.unavailable": "Bu araç, bash yüklü Unix benzeri sistemlerde kullanılabilir.",
@@ -481,7 +565,11 @@
     "err.exception": "[bash_exec hatası] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(dönüş kodu=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[bash_exec] (dönüş kodu=%(code)s)",
-    "err.timeout": "[bash_exec timeout] komut {seconds} saniye içinde tamamlanmadı"
+    "err.timeout": "[bash_exec timeout] komut {seconds} saniye içinde tamamlanmadı",
+    "tool.description.background": " Uzun komutlar: pass background=true komutu arka planda başlatmak ve hemen bir exec_id almak için; uzun çalışan eşzamanlı bir çağrı da aynı şekilde arka plana taşınır ve bir exec_id ile o ana kadarki çıktıyı içeren çalışan bir sonuç döndürür. Daha fazla çıktı almak için exec_poll, durdurmak için exec_kill kullanın.",
+    "param.background.description": "Komutu arka planda başlatır ve bitmesini beklemek yerine hemen bir exec_id döndürür. Çıktıyı exec_poll ile alın; exec_kill ile durdurun.",
+    "msg.running": "[bash_exec] arka planda çalışıyor (exec_id=%(exec_id)s); çıktıyı exec_poll ile alın, exec_kill ile durdurun",
+    "err.interrupted": "[bash_exec interrupted] komut kesintiye uğradı"
   },
   "th": {
     "err.unavailable": "เครื่องมือนี้ใช้ได้บนระบบ Unix ที่ติดตั้ง bash",
@@ -503,7 +591,11 @@
     "err.exception": "[ข้อผิดพลาด bash_exec] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(รหัสส่งคืน=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[bash_exec] (รหัสส่งคืน=%(code)s)",
-    "err.timeout": "[bash_exec timeout] คำสั่งไม่เสร็จภายใน {seconds} วินาที"
+    "err.timeout": "[bash_exec timeout] คำสั่งไม่เสร็จภายใน {seconds} วินาที",
+    "tool.description.background": " คำสั่งที่ใช้เวลานาน: pass background=true เพื่อเริ่มคำสั่งในเบื้องหลังและรับ exec_id ทันที; การเรียกแบบซิงโครนัสที่ใช้เวลานานก็จะถูกย้ายไปเบื้องหลังเช่นกัน และส่งคืนผลลัพธ์ที่กำลังทำงานพร้อม exec_id และผลลัพธ์จนถึงตอนนี้ ใช้ exec_poll เพื่อดึงผลลัพธ์เพิ่มเติม และ exec_kill เพื่อหยุดมัน",
+    "param.background.description": "เริ่มคำสั่งในเบื้องหลังและส่งคืน exec_id ทันทีแทนที่จะรอให้เสร็จสิ้น ดึงผลลัพธ์ด้วย exec_poll หยุดด้วย exec_kill",
+    "msg.running": "[bash_exec] กำลังทำงานในเบื้องหลัง (exec_id=%(exec_id)s); ดึงผลลัพธ์ด้วย exec_poll หยุดด้วย exec_kill",
+    "err.interrupted": "[bash_exec interrupted] คำสั่งถูกขัดจังหวะ"
   },
   "zh_CN": {
     "err.unavailable": "该工具可在已安装 bash 的类 Unix 系统上使用。",
@@ -525,7 +617,11 @@
     "err.exception": "[bash_exec 错误] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(返回码=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[bash_exec] (返回码=%(code)s)",
-    "err.timeout": "[bash_exec timeout] 命令未在 {seconds} 秒内完成"
+    "err.timeout": "[bash_exec timeout] 命令未在 {seconds} 秒内完成",
+    "tool.description.background": " 长时间命令: pass background=true 在后台启动命令并立即获得 exec_id；长时间运行的同步调用同样会移至后台，并返回带有 exec_id 和迄今输出的运行中结果。使用 exec_poll 获取更多输出，使用 exec_kill 停止它。",
+    "param.background.description": "在后台启动命令，并立即返回 exec_id，而不是等待它完成。使用 exec_poll 获取输出；使用 exec_kill 停止它。",
+    "msg.running": "[bash_exec] 正在后台运行 (exec_id=%(exec_id)s)；使用 exec_poll 获取输出，使用 exec_kill 停止",
+    "err.interrupted": "[bash_exec interrupted] 命令已被中断"
   },
   "zh_TW": {
     "err.unavailable": "此工具可在已安裝 bash 的類 Unix 系統上使用。",
@@ -547,7 +643,11 @@
     "err.exception": "[bash_exec 錯誤] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(返回碼=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[bash_exec] (返回碼=%(code)s)",
-    "err.timeout": "[bash_exec timeout] 指令未在 {seconds} 秒內完成"
+    "err.timeout": "[bash_exec timeout] 指令未在 {seconds} 秒內完成",
+    "tool.description.background": " 長時間命令: pass background=true 在背景啟動命令並立即獲得 exec_id；長時間執行的同步呼叫同樣會移至背景，並回傳帶有 exec_id 和迄今輸出的執行中結果。使用 exec_poll 取得更多輸出，使用 exec_kill 停止它。",
+    "param.background.description": "在背景啟動命令，並立即回傳 exec_id，而不是等待它完成。使用 exec_poll 取得輸出；使用 exec_kill 停止它。",
+    "msg.running": "[bash_exec] 正在背景執行 (exec_id=%(exec_id)s)；使用 exec_poll 取得輸出，使用 exec_kill 停止",
+    "err.interrupted": "[bash_exec interrupted] 命令已被中斷"
   },
   "bn": {
     "err.unavailable": "এই টুলটি bash ইনস্টল করা Unix-ধরনের সিস্টেমে ব্যবহার করা যায়।",
@@ -569,7 +669,11 @@
     "err.exception": "[bash_exec ত্রুটি] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(রিটার্নকোড=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[bash_exec] (রিটার্নকোড=%(code)s)",
-    "err.timeout": "[bash_exec timeout] কমান্ডটি {seconds} সেকেন্ডের মধ্যে শেষ হয়নি"
+    "err.timeout": "[bash_exec timeout] কমান্ডটি {seconds} সেকেন্ডের মধ্যে শেষ হয়নি",
+    "tool.description.background": " দীর্ঘ কমান্ড: pass background=true কমান্ডটি পটভূমিতে শুরু করতে এবং সঙ্গে সঙ্গে একটি exec_id পেতে; দীর্ঘক্ষণ চলা একটি সিঙ্ক্রোনাস কলও একইভাবে পটভূমিতে চলে যায় এবং একটি exec_id ও এখন পর্যন্ত আউটপুটসহ একটি চলমান ফলাফল ফেরত দেয়। আরও আউটপুট আনতে exec_poll এবং থামাতে exec_kill ব্যবহার করুন।",
+    "param.background.description": "কমান্ডটি পটভূমিতে শুরু করে এবং শেষ হওয়ার অপেক্ষা না করে সঙ্গে সঙ্গে একটি exec_id ফেরত দেয়। exec_poll দিয়ে আউটপুট আনুন; exec_kill দিয়ে থামান।",
+    "msg.running": "[bash_exec] পটভূমিতে চলছে (exec_id=%(exec_id)s); exec_poll দিয়ে আউটপুট আনুন, exec_kill দিয়ে থামান",
+    "err.interrupted": "[bash_exec interrupted] কমান্ডটি বাধাগ্রস্ত হয়েছে"
   },
   "fa": {
     "err.unavailable": "این ابزار روی سیستم‌های شبه‌Unix که bash نصب دارند در دسترس است.",
@@ -591,7 +695,11 @@
     "err.exception": "[خطای bash_exec] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(کد بازگشتی=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[bash_exec] (کد بازگشتی=%(code)s)",
-    "err.timeout": "[bash_exec timeout] دستور در {seconds} ثانیه تمام نشد"
+    "err.timeout": "[bash_exec timeout] دستور در {seconds} ثانیه تمام نشد",
+    "tool.description.background": " دستورهای طولانی: pass background=true برای شروع دستور در پس‌زمینه و دریافت فوری یک exec_id؛ یک فراخوانی همگام که طولانی اجرا می‌شود نیز به پس‌زمینه منتقل می‌شود و نتیجه‌ای در حال اجرا با یک exec_id و خروجی تاکنون برمی‌گرداند. برای گرفتن خروجی بیشتر از exec_poll و برای توقف از exec_kill استفاده کنید.",
+    "param.background.description": "دستور را در پس‌زمینه شروع می‌کند و به‌جای منتظر ماندن تا پایان آن، فوراً یک exec_id برمی‌گرداند. خروجی را با exec_poll بگیرید؛ با exec_kill متوقف کنید.",
+    "msg.running": "[bash_exec] در پس‌زمینه در حال اجرا است (exec_id=%(exec_id)s)؛ خروجی را با exec_poll بگیرید، با exec_kill متوقف کنید",
+    "err.interrupted": "[bash_exec interrupted] دستور قطع شد"
   },
   "mn": {
     "err.unavailable": "Энэ хэрэгсэл нь bash суулгасан Unix-тэй төстэй системүүдэд боломжтой.",
@@ -613,7 +721,11 @@
     "err.exception": "[bash_exec алдаа] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(буцах код=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[bash_exec] (буцах код=%(code)s)",
-    "err.timeout": "[bash_exec timeout] команд {seconds} секундын дотор дууссангүй"
+    "err.timeout": "[bash_exec timeout] команд {seconds} секундын дотор дууссангүй",
+    "tool.description.background": " Урт командууд: pass background=true командыг дэвсгэрт эхлүүлж, шууд exec_id авахын тулд; удаан ажилладаг синхрон дуудлага мөн адил дэвсгэр рүү шилжиж, exec_id болон одоогийн гаралттай ажиллаж байгаа үр дүнг буцаадаг. Нэмэлт гаралтыг авахын тулд exec_poll, зогсоохын тулд exec_kill ашиглана уу.",
+    "param.background.description": "Командыг дэвсгэрт эхлүүлж, дуусахыг нь хүлээхийн оронд шууд exec_id буцаадаг. Гаралтыг exec_poll-оор авна уу; exec_kill-ээр зогсооно уу.",
+    "msg.running": "[bash_exec] дэвсгэрт ажиллаж байна (exec_id=%(exec_id)s); гаралтыг exec_poll-оор авна уу, exec_kill-ээр зогсооно уу",
+    "err.interrupted": "[bash_exec interrupted] команд тасалдсан"
   },
   "mr": {
     "err.unavailable": "हे साधन bash स्थापित असलेल्या Unix-सदृश प्रणालींवर उपलब्ध आहे.",
@@ -635,7 +747,11 @@
     "err.exception": "[bash_exec त्रुटी] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(returncode=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[bash_exec] (returncode=%(code)s)",
-    "err.timeout": "[bash_exec timeout] कमांड {seconds} सेकंदांत पूर्ण झाली नाही"
+    "err.timeout": "[bash_exec timeout] कमांड {seconds} सेकंदांत पूर्ण झाली नाही",
+    "tool.description.background": " लांब आदेश: pass background=true आदेश पार्श्वभूमीत सुरू करण्यासाठी आणि लगेच exec_id मिळवण्यासाठी; बराच वेळ चालणारा सिंक्रोनस कॉल देखील त्याचप्रमाणे पार्श्वभूमीत जातो आणि exec_id व आतापर्यंतच्या आउटपुटसह चालू असलेला निकाल परत करतो. पुढील आउटपुट आणण्यासाठी exec_poll आणि थांबवण्यासाठी exec_kill वापरा.",
+    "param.background.description": "आदेश पार्श्वभूमीत सुरू करते आणि तो संपण्याची वाट न पाहता लगेच exec_id परत करते. आउटपुट exec_poll ने आणा; exec_kill ने थांबवा.",
+    "msg.running": "[bash_exec] पार्श्वभूमीत चालू आहे (exec_id=%(exec_id)s); आउटपुट exec_poll ने आणा, exec_kill ने थांबवा",
+    "err.interrupted": "[bash_exec interrupted] आदेशात व्यत्यय आला"
   },
   "el": {
     "err.unavailable": "Αυτό το εργαλείο είναι διαθέσιμο σε συστήματα τύπου Unix με εγκατεστημένο το bash.",
@@ -657,7 +773,11 @@
     "err.exception": "[σφάλμα bash_exec] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(κωδικός επιστροφής=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[bash_exec] (κωδικός επιστροφής=%(code)s)",
-    "err.timeout": "[bash_exec timeout] η εντολή δεν ολοκληρώθηκε μέσα σε {seconds} δευτερόλεπτα"
+    "err.timeout": "[bash_exec timeout] η εντολή δεν ολοκληρώθηκε μέσα σε {seconds} δευτερόλεπτα",
+    "tool.description.background": " Μακρές εντολές: pass background=true για να ξεκινήσετε την εντολή στο παρασκήνιο και να λάβετε αμέσως ένα exec_id· μια σύγχρονη κλήση που εκτελείται για πολύ επίσης μεταφέρεται στο παρασκήνιο και επιστρέφει ένα αποτέλεσμα σε εκτέλεση με exec_id και την έξοδο μέχρι στιγμής. Χρησιμοποιήστε το exec_poll για να ανακτήσετε περαιτέρω έξοδο και το exec_kill για να τη διακόψετε.",
+    "param.background.description": "Ξεκινά την εντολή στο παρασκήνιο και επιστρέφει αμέσως ένα exec_id αντί να περιμένει να ολοκληρωθεί. Ανακτήστε την έξοδο με το exec_poll· διακόψτε την με το exec_kill.",
+    "msg.running": "[bash_exec] εκτελείται στο παρασκήνιο (exec_id=%(exec_id)s)· ανακτήστε την έξοδο με το exec_poll, διακόψτε με το exec_kill",
+    "err.interrupted": "[bash_exec interrupted] η εντολή διακόπηκε"
   },
   "he": {
     "err.unavailable": "כלי זה זמין במערכות דמויות Unix עם bash מותקן.",
@@ -679,7 +799,11 @@
     "err.exception": "[שגיאת bash_exec] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(קוד החזרה=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[bash_exec] (קוד החזרה=%(code)s)",
-    "err.timeout": "[bash_exec timeout] הפקודה לא הסתיימה בתוך {seconds} שניות"
+    "err.timeout": "[bash_exec timeout] הפקודה לא הסתיימה בתוך {seconds} שניות",
+    "tool.description.background": " פקודות ארוכות: pass background=true כדי להפעיל את הפקודה ברקע ולקבל מיד exec_id; קריאה סינכרונית שרצה זמן רב עוברת גם היא לרקע ומחזירה תוצאה פועלת עם exec_id והפלט עד כה. השתמש ב-exec_poll כדי להביא פלט נוסף וב-exec_kill כדי לעצור אותה.",
+    "param.background.description": "מפעיל את הפקודה ברקע ומחזיר מיד exec_id במקום לחכות לסיומה. הבא את הפלט עם exec_poll; עצור אותה עם exec_kill.",
+    "msg.running": "[bash_exec] פועל ברקע (exec_id=%(exec_id)s); הבא את הפלט עם exec_poll, עצור עם exec_kill",
+    "err.interrupted": "[bash_exec interrupted] הפקודה הופסקה"
   },
   "hu": {
     "err.unavailable": "Ez az eszköz Unix-szerű rendszereken érhető el, amelyekre telepítve van a bash.",
@@ -701,7 +825,11 @@
     "err.exception": "[bash_exec hiba] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(returncode=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[bash_exec] (returncode=%(code)s)",
-    "err.timeout": "[bash_exec timeout] a parancs nem fejeződött be {seconds} másodpercen belül"
+    "err.timeout": "[bash_exec timeout] a parancs nem fejeződött be {seconds} másodpercen belül",
+    "tool.description.background": " Hosszú parancsok: pass background=true hogy a parancsot a háttérben indítsd, és azonnal exec_id-t kapj; egy hosszú ideig futó szinkron hívás szintén háttérbe kerül, és futó eredményt ad vissza exec_id-val és az eddigi kimenettel. További kimenethez használd az exec_poll-t, leállításhoz az exec_kill-t.",
+    "param.background.description": "A parancsot a háttérben indítja, és azonnal exec_id-t ad vissza ahelyett, hogy megvárná a befejeződését. A kimenetet az exec_poll segítségével kérheted le; az exec_kill segítségével állíthatod le.",
+    "msg.running": "[bash_exec] a háttérben fut (exec_id=%(exec_id)s); a kimenetet az exec_poll segítségével kérheted le, az exec_kill segítségével állíthatod le",
+    "err.interrupted": "[bash_exec interrupted] a parancs megszakadt"
   },
   "ro": {
     "err.unavailable": "Acest instrument este disponibil pe sisteme asemănătoare Unix cu bash instalat.",
@@ -723,7 +851,11 @@
     "err.exception": "[eroare bash_exec] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(returncode=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[bash_exec] (returncode=%(code)s)",
-    "err.timeout": "[bash_exec timeout] comanda nu s-a încheiat în {seconds} secunde"
+    "err.timeout": "[bash_exec timeout] comanda nu s-a încheiat în {seconds} secunde",
+    "tool.description.background": " Comenzi lungi: pass background=true pentru a porni comanda în fundal și a obține imediat un exec_id; un apel sincron care rulează mult timp trece de asemenea în fundal și returnează un rezultat în rulare cu un exec_id și ieșirea de până acum. Folosește exec_poll pentru a prelua mai multă ieșire și exec_kill pentru a-l opri.",
+    "param.background.description": "Pornește comanda în fundal și returnează imediat un exec_id în loc să aștepte să se termine. Preia ieșirea cu exec_poll; oprește-o cu exec_kill.",
+    "msg.running": "[bash_exec] rulează în fundal (exec_id=%(exec_id)s); preia ieșirea cu exec_poll, oprește cu exec_kill",
+    "err.interrupted": "[bash_exec interrupted] comanda a fost întreruptă"
   },
   "fil": {
     "err.unavailable": "Available ang tool na ito sa mga system na katulad ng Unix na may naka-install na bash.",
@@ -745,7 +877,11 @@
     "err.exception": "[bash_exec error] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(returncode=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[bash_exec] (returncode=%(code)s)",
-    "err.timeout": "[bash_exec timeout] hindi natapos ang command sa loob ng {seconds} segundo"
+    "err.timeout": "[bash_exec timeout] hindi natapos ang command sa loob ng {seconds} segundo",
+    "tool.description.background": " Mahahabang utos: pass background=true upang simulan ang utos sa background at agad na makakuha ng exec_id; ang isang synchronous na tawag na matagal tumakbo ay lumilipat din sa background at nagbabalik ng tumatakbong resulta na may exec_id at ng output sa ngayon. Gamitin ang exec_poll para kumuha ng karagdagang output at ang exec_kill para ihinto ito.",
+    "param.background.description": "Sinisimulan ang utos sa background at agad na nagbabalik ng exec_id sa halip na hintaying matapos ito. Kunin ang output gamit ang exec_poll; ihinto ito gamit ang exec_kill.",
+    "msg.running": "[bash_exec] tumatakbo sa background (exec_id=%(exec_id)s); kunin ang output gamit ang exec_poll, ihinto gamit ang exec_kill",
+    "err.interrupted": "[bash_exec interrupted] naantala ang utos"
   },
   "ms": {
     "err.unavailable": "Alat ini tersedia pada sistem seperti Unix dengan bash dipasang.",
@@ -767,7 +903,11 @@
     "err.exception": "[ralat bash_exec] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(returncode=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[bash_exec] (returncode=%(code)s)",
-    "err.timeout": "[bash_exec timeout] arahan tidak selesai dalam {seconds} saat"
+    "err.timeout": "[bash_exec timeout] arahan tidak selesai dalam {seconds} saat",
+    "tool.description.background": " Arahan yang panjang: pass background=true untuk memulakan arahan di latar belakang dan segera mendapat exec_id; panggilan segerak yang berjalan lama juga dipindahkan ke latar belakang dan mengembalikan hasil yang sedang berjalan dengan exec_id dan output setakat ini. Gunakan exec_poll untuk mengambil output selanjutnya dan exec_kill untuk menghentikannya.",
+    "param.background.description": "Memulakan arahan di latar belakang dan segera mengembalikan exec_id berbanding menunggu sehingga ia selesai. Ambil output dengan exec_poll; hentikannya dengan exec_kill.",
+    "msg.running": "[bash_exec] berjalan di latar belakang (exec_id=%(exec_id)s); ambil output dengan exec_poll, hentikan dengan exec_kill",
+    "err.interrupted": "[bash_exec interrupted] arahan terganggu"
   },
   "da": {
     "err.unavailable": "Dette værktøj er tilgængeligt på Unix-lignende systemer med bash installeret.",
@@ -789,7 +929,11 @@
     "err.exception": "[bash_exec-fejl] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(returkode=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[bash_exec] (returkode=%(code)s)",
-    "err.timeout": "[bash_exec timeout] kommandoen blev ikke færdig inden for {seconds} sekunder"
+    "err.timeout": "[bash_exec timeout] kommandoen blev ikke færdig inden for {seconds} sekunder",
+    "tool.description.background": " Lange kommandoer: pass background=true for at starte kommandoen i baggrunden og straks få et exec_id; et synkront kald, der kører længe, flyttes ligeledes til baggrunden og returnerer et kørende resultat med et exec_id og outputtet indtil videre. Brug exec_poll til at hente yderligere output og exec_kill til at stoppe det.",
+    "param.background.description": "Starter kommandoen i baggrunden og returnerer straks et exec_id i stedet for at vente på, at den afsluttes. Hent output med exec_poll; stop den med exec_kill.",
+    "msg.running": "[bash_exec] kører i baggrunden (exec_id=%(exec_id)s); hent output med exec_poll, stop med exec_kill",
+    "err.interrupted": "[bash_exec interrupted] kommandoen blev afbrudt"
   },
   "nn": {
     "err.unavailable": "Dette verktøyet er tilgjengeleg på Unix-lignende systemer med bash installert.",
@@ -811,6 +955,10 @@
     "err.exception": "[bash_exec-feil] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(returkode=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[bash_exec] (returkode=%(code)s)",
-    "err.timeout": "[bash_exec timeout] kommandoen vart ikkje ferdig innan {seconds} sekund"
+    "err.timeout": "[bash_exec timeout] kommandoen vart ikkje ferdig innan {seconds} sekund",
+    "tool.description.background": " Lange kommandoer: pass background=true for å starte kommandoen i bakgrunnen og få en exec_id umiddelbart; eit synkront kall som køyrer lenge, blir likeeins flytta til bakgrunnen og returnerer eit køyrande resultat med ein exec_id og utdataen så langt. Bruk exec_poll for å hente meir utdata og exec_kill for å stoppe den.",
+    "param.background.description": "Starter kommandoen i bakgrunnen og returnerer en exec_id umiddelbart i stedet for å vente til den avsluttes. Hent utdata med exec_poll; stopp den med exec_kill.",
+    "msg.running": "[bash_exec] køyrer i bakgrunnen (exec_id=%(exec_id)s); hent utdata med exec_poll, stopp med exec_kill",
+    "err.interrupted": "[bash_exec interrupted] kommandoen vart avbroten"
   }
 }

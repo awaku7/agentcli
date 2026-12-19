@@ -20,6 +20,28 @@ from uagent.utils.paths import get_log_dir
 # session for tens of minutes, while still allowing normal data-processing jobs.
 PYTHON_EXEC_TIMEOUT_MS = 300_000
 CMD_EXEC_TIMEOUT_MS = 2000_000
+# Exec progress (streaming display, auto-slice of long commands into
+# the background registry, exec_poll/exec_kill): on by default.
+# UAGENT_EXEC_PROGRESS=0 opts out entirely, restoring the previous
+# wait-for-completion-only behaviour of the exec tools.
+EXEC_PROGRESS_ENABLED = (
+    env_get("UAGENT_EXEC_PROGRESS", "1") or "1"
+).strip().lower() not in (
+    "0",
+    "false",
+    "no",
+    "off",
+)
+
+
+def _exec_slice_ms() -> int:
+    try:
+        return max(250, int(env_get("UAGENT_EXEC_SLICE_MS", "15000") or "15000"))
+    except (TypeError, ValueError):
+        return 15_000
+
+
+EXEC_SLICE_MS = _exec_slice_ms()
 MAX_TOOL_OUTPUT_CHARS = 400_000
 READ_FILE_MAX_BYTES = 20_000_000
 URL_FETCH_TIMEOUT_MS = 50_000_000
@@ -267,6 +289,8 @@ __all__ = [
     "CMD_ENCODING",
     "CMD_EXEC_TIMEOUT_MS",
     "ENABLE_LOG_TOPIC_GUESS",
+    "EXEC_PROGRESS_ENABLED",
+    "EXEC_SLICE_MS",
     "IS_GUI",
     "LOG_FILE",
     "MAX_TOOL_OUTPUT_CHARS",

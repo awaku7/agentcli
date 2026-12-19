@@ -206,6 +206,8 @@ class ScheckWorker(QtCore.QObject):
             cmd_encoding=core.CMD_ENCODING,
             cmd_exec_timeout_ms=core.CMD_EXEC_TIMEOUT_MS,
             python_exec_timeout_ms=core.PYTHON_EXEC_TIMEOUT_MS,
+            exec_progress_enabled=getattr(core, "EXEC_PROGRESS_ENABLED", True),
+            exec_slice_ms=getattr(core, "EXEC_SLICE_MS", 15_000),
             url_fetch_timeout_ms=core.URL_FETCH_TIMEOUT_MS,
             url_fetch_max_bytes=core.URL_FETCH_MAX_BYTES,
             read_file_max_bytes=core.READ_FILE_MAX_BYTES,
@@ -508,6 +510,48 @@ class ScheckWorker(QtCore.QObject):
                         )
                         continue
 
+                    if kind == "exec_job_notice":
+                        # Mirror the CLI loop: show the lifecycle line,
+                        # then hand the notice to the LLM as a timer
+                        # event (below) unless exec_poll already
+                        # delivered the terminal state in full.
+                        notice = (
+                            ev.get("notice")
+                            if isinstance(ev.get("notice"), dict)
+                            else {}
+                        )
+                        try:
+                            from ..cli_impl.exec_notices import (
+                                format_exec_notice,
+                                format_exec_notice_prompt,
+                            )
+                            from ..tools.exec_background import (
+                                claim_notice_llm_delivery,
+                                notice_targets_other_session,
+                                stash_pending_notice,
+                            )
+
+                            print(format_exec_notice(notice))
+                            if notice_targets_other_session(
+                                notice, getattr(core, "session_id", None)
+                            ):
+                                # Started by another session (switched
+                                # away from while it ran): hold it for
+                                # that session's next turn instead of
+                                # delivering it to the wrong conversation.
+                                stash_pending_notice(core, notice)
+                                continue
+                            llm_notice = claim_notice_llm_delivery(notice)
+                        except Exception:
+                            llm_notice = None
+                        if llm_notice is None:
+                            continue
+                        ev = {
+                            "kind": "timer",
+                            "text": format_exec_notice_prompt(llm_notice),
+                        }
+                        kind = "timer"
+
                     if kind == "command":
                         command_text = ev.get("text", "")
                         from .sub_agent_jobs import (
@@ -592,6 +636,31 @@ class ScheckWorker(QtCore.QObject):
                             and is_chat_mode() == "on"
                         ):
                             continue
+                        # Completion notices held for this session join
+                        # its next turn, ahead of its text (see the CLI
+                        # loop's exec_job_notice handling).
+                        try:
+                            from ..cli_impl.exec_notices import (
+                                format_exec_notice_prompt,
+                            )
+                            from ..tools.exec_background import (
+                                drain_pending_notices,
+                            )
+
+                            held_notices = drain_pending_notices(
+                                core, getattr(core, "session_id", None)
+                            )
+                        except Exception:
+                            held_notices = []
+                        if held_notices:
+                            text = (
+                                "\n\n".join(
+                                    format_exec_notice_prompt(held)
+                                    for held in held_notices
+                                )
+                                + "\n\n"
+                                + text
+                            )
                         files = list(ev.get("files", []) or [])
                         attachment_derived = bool(
                             files or ev.get("images") or ev.get("videos")

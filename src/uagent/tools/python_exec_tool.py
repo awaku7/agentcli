@@ -6,9 +6,11 @@ import sys
 import tempfile
 from typing import Any
 
+from . import exec_background
 from .context import get_callbacks
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
+from .safe_exec_ops import SubprocessInterrupted, run_interruptible
 
 _ = make_tool_translator(__file__)
 
@@ -29,6 +31,12 @@ TOOL_SPEC: dict[str, Any] = {
             "tool.description",
             default=(
                 "Run short Python code as a temporary script and return output. It is not an interactive REPL; stdin is closed, a timeout applies, and the script inherits the agent's working directory and environment. Check tool_catalog for a dedicated tool first and prefer it when available."
+            ),
+        )
+        + _(
+            "tool.description.background",
+            default=(
+                " Long code: pass background=true to start it in the background and get an exec_id back immediately; a synchronous call that runs long is likewise moved to the background and returns a running result with an exec_id and the output so far. Use exec_poll to fetch further output and exec_kill to stop it."
             ),
         ),
         "x_search_terms": _(
@@ -66,6 +74,15 @@ TOOL_SPEC: dict[str, Any] = {
                         ),
                     ),
                 },
+                "background": {
+                    "type": "boolean",
+                    "description": _(
+                        "param.background.description",
+                        default=(
+                            "Start the code in the background and return an exec_id immediately instead of waiting for it to finish. Fetch output with exec_poll; stop it with exec_kill."
+                        ),
+                    ),
+                },
             },
             "required": ["code"],
         },
@@ -78,6 +95,39 @@ def _run_python_code(args: dict[str, Any], cb: Any) -> str:
     if not isinstance(code, str):
         code = str(code)
 
+    tmp_path: str | None = None
+    keep_tmp = False  # a backgrounded process still needs its script file
+
+    def _cleanup_tmp() -> None:
+        try:
+            if tmp_path and os.path.exists(tmp_path):
+                os.remove(tmp_path)
+        except Exception:
+            pass
+
+    def _running_response(entry: exec_background.BackgroundExec) -> str:
+        out_str, err_str = entry.running_output()
+        out_str = str(out_str or "")
+        err_str = str(err_str or "")
+        if cb.truncate_output is not None:
+            out_str = cb.truncate_output("python_exec", out_str, 400_000)
+            err_str = cb.truncate_output("python_exec", err_str, 400_000)
+        return make_std_response(
+            True,
+            _(
+                "msg.running",
+                default="[python_exec] running in background (exec_id=%(exec_id)s); fetch output with exec_poll, stop with exec_kill",
+            )
+            % {"exec_id": entry.exec_id},
+            {
+                "running": True,
+                "exec_id": entry.exec_id,
+                "returncode": None,
+                "stdout": out_str,
+                "stderr": err_str,
+            },
+        )
+
     try:
         with tempfile.NamedTemporaryFile(
             mode="w", suffix=".py", delete=False, encoding="utf-8"
@@ -87,32 +137,77 @@ def _run_python_code(args: dict[str, Any], cb: Any) -> str:
 
         child_env = os.environ.copy()
         child_env["PYTHONIOENCODING"] = "utf-8"
-        proc = subprocess.run(
-            [sys.executable, tmp_path],
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            encoding=(cb.cmd_encoding or "utf-8"),
-            errors="replace",
-            timeout=cb.python_exec_timeout_ms / 1000.0,
-            shell=False,
-            env=child_env,
+        run_kwargs: dict[str, Any] = {
+            "args": [sys.executable, tmp_path],
+            "stdin": subprocess.DEVNULL,
+            "stdout": subprocess.PIPE,
+            "stderr": subprocess.PIPE,
+            "text": True,
+            "encoding": (cb.cmd_encoding or "utf-8"),
+            "errors": "replace",
+            "timeout": cb.python_exec_timeout_ms / 1000.0,
+            "shell": False,
+            "env": child_env,
+        }
+        label = next((line.strip() for line in code.splitlines() if line.strip()), "")
+        label = label[:120] or "python_exec"
+
+        if bool(args.get("background", False)):
+            bg_kwargs = dict(run_kwargs)
+            bg_kwargs.pop("timeout", None)
+            try:
+                entry = exec_background.start_background(
+                    bg_kwargs,
+                    tool="python_exec",
+                    label=label,
+                    on_finish=_cleanup_tmp,
+                )
+            except exec_background.ExecCapacityError as e:
+                return make_std_response(False, str(e))
+            keep_tmp = True
+            return _running_response(entry)
+
+        progress_enabled, slice_ms = exec_background.progress_settings()
+        sink = (
+            exec_background.make_progress_sink("python_exec")
+            if progress_enabled
+            else None
         )
+        proc = exec_background.run_foreground(
+            run_kwargs,
+            tool="python_exec",
+            label=label,
+            on_progress=sink,
+            slice_ms=slice_ms,
+            on_finish=_cleanup_tmp,
+            runner=run_interruptible,
+        )
+        if isinstance(proc, exec_background.BackgroundExec):
+            keep_tmp = True
+            return _running_response(proc)
     except subprocess.TimeoutExpired:
         return make_std_response(
             False,
             f"[python_exec timeout] Did not finish within {cb.python_exec_timeout_ms / 1000:.0f} seconds",
             status="timeout",
         )
+    except (KeyboardInterrupt, SubprocessInterrupted) as e:
+        # The output produced before the interrupt is kept
+        # (SubprocessInterrupted carries it, like TimeoutExpired does).
+        return make_std_response(
+            False,
+            "[python_exec interrupted] Python execution was interrupted",
+            {
+                "stdout": str(getattr(e, "output", None) or ""),
+                "stderr": str(getattr(e, "stderr", None) or ""),
+            },
+            status="cancelled",
+        )
     except Exception as e:
         return make_std_response(False, f"[python_exec error] {type(e).__name__}: {e}")
     finally:
-        try:
-            if "tmp_path" in locals() and os.path.exists(tmp_path):
-                os.remove(tmp_path)
-        except Exception:
-            pass
+        if not keep_tmp:
+            _cleanup_tmp()
 
     out_str = proc.stdout or ""
     err_str = proc.stderr or ""

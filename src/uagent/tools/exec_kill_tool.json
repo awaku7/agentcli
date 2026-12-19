@@ -1,0 +1,594 @@
+{
+  "ja": {
+    "describe.kill": "バックグラウンドのコマンドを止めます。",
+    "err.exec_id_required": "[exec_kill error] 'exec_id' が必要です",
+    "err.unknown_exec_id": "[exec_kill error] 不明な exec_id です: %(exec_id)s",
+    "msg.already_finished": "[exec_kill] %(exec_id)s は既に終了していました (returncode=%(code)s)",
+    "msg.killed": "[exec_kill] %(exec_id)s を止めました",
+    "param.exec_id.description": "コマンドがバックグラウンドへ移ったときに返された exec_id。",
+    "tool.description": "cmd_exec_json、pwsh_exec、bash_exec、python_exec で開始したバックグラウンドのコマンドを、プロセスツリーごと止めます。コマンドがバックグラウンドへ移ったときに返された exec_id を使います。止めるまでに出た出力は exec_poll で回収できます。",
+    "x_search_terms": [
+      "exec_kill",
+      "exec kill",
+      "コマンド 停止",
+      "バックグラウンド 終了",
+      "コマンド 終了"
+    ]
+  },
+  "es": {
+    "describe.kill": "Deteniendo un comando en segundo plano.",
+    "err.exec_id_required": "[exec_kill error] 'exec_id' es obligatorio",
+    "err.unknown_exec_id": "[exec_kill error] exec_id desconocido: %(exec_id)s",
+    "msg.already_finished": "[exec_kill] %(exec_id)s ya había terminado (returncode=%(code)s)",
+    "msg.killed": "[exec_kill] %(exec_id)s se detuvo",
+    "param.exec_id.description": "El exec_id devuelto cuando el comando pasó a segundo plano.",
+    "tool.description": "Detiene un comando en segundo plano iniciado por cmd_exec_json, pwsh_exec, bash_exec o python_exec, eliminando todo su árbol de procesos. Usa el exec_id devuelto cuando el comando pasó a segundo plano. La salida producida hasta la detención sigue disponible mediante exec_poll.",
+    "x_search_terms": [
+      "exec_kill",
+      "exec kill",
+      "stop command",
+      "kill background",
+      "terminate command"
+    ]
+  },
+  "fr": {
+    "describe.kill": "Arrêt d'une commande en arrière-plan.",
+    "err.exec_id_required": "[exec_kill error] 'exec_id' est requis",
+    "err.unknown_exec_id": "[exec_kill error] exec_id inconnu : %(exec_id)s",
+    "msg.already_finished": "[exec_kill] %(exec_id)s était déjà terminé (returncode=%(code)s)",
+    "msg.killed": "[exec_kill] %(exec_id)s arrêté",
+    "param.exec_id.description": "L'exec_id renvoyé lorsque la commande est passée en arrière-plan.",
+    "tool.description": "Arrête une commande en arrière-plan lancée par cmd_exec_json, pwsh_exec, bash_exec ou python_exec, en tuant tout son arbre de processus. Utilisez l'exec_id renvoyé lorsque la commande est passée en arrière-plan. La sortie produite jusqu'à l'arrêt reste disponible via exec_poll.",
+    "x_search_terms": [
+      "exec_kill",
+      "exec kill",
+      "stop command",
+      "kill background",
+      "terminate command"
+    ]
+  },
+  "ko": {
+    "describe.kill": "백그라운드 명령을 중지합니다.",
+    "err.exec_id_required": "[exec_kill error] 'exec_id'가 필요합니다",
+    "err.unknown_exec_id": "[exec_kill error] 알 수 없는 exec_id: %(exec_id)s",
+    "msg.already_finished": "[exec_kill] %(exec_id)s 이미 종료됨 (returncode=%(code)s)",
+    "msg.killed": "[exec_kill] %(exec_id)s 중지됨",
+    "param.exec_id.description": "명령이 백그라운드로 이동할 때 반환된 exec_id입니다.",
+    "tool.description": "cmd_exec_json, pwsh_exec, bash_exec 또는 python_exec가 시작한 백그라운드 명령을 프로세스 트리 전체와 함께 중지합니다. 명령이 백그라운드로 이동할 때 반환된 exec_id를 사용하세요. 중지할 때까지 생성된 출력은 exec_poll로 계속 가져올 수 있습니다.",
+    "x_search_terms": [
+      "exec_kill",
+      "exec kill",
+      "stop command",
+      "kill background",
+      "terminate command"
+    ]
+  },
+  "de": {
+    "describe.kill": "Ein Hintergrundbefehl wird gestoppt.",
+    "err.exec_id_required": "[exec_kill error] 'exec_id' ist erforderlich",
+    "err.unknown_exec_id": "[exec_kill error] unbekannte exec_id: %(exec_id)s",
+    "msg.already_finished": "[exec_kill] %(exec_id)s war bereits beendet (returncode=%(code)s)",
+    "msg.killed": "[exec_kill] %(exec_id)s gestoppt",
+    "param.exec_id.description": "Die exec_id, die zurückgegeben wurde, als der Befehl in den Hintergrund wechselte.",
+    "tool.description": "Stoppt einen Hintergrundbefehl, der von cmd_exec_json, pwsh_exec, bash_exec oder python_exec gestartet wurde, und beendet seinen gesamten Prozessbaum. Verwenden Sie die exec_id, die zurückgegeben wurde, als der Befehl in den Hintergrund wechselte. Die bis zum Stopp erzeugte Ausgabe bleibt über exec_poll verfügbar.",
+    "x_search_terms": [
+      "exec_kill",
+      "exec kill",
+      "stop command",
+      "kill background",
+      "terminate command"
+    ]
+  },
+  "it": {
+    "describe.kill": "Arresto di un comando in background.",
+    "err.exec_id_required": "[exec_kill error] 'exec_id' è obbligatorio",
+    "err.unknown_exec_id": "[exec_kill error] exec_id sconosciuto: %(exec_id)s",
+    "msg.already_finished": "[exec_kill] %(exec_id)s era già terminato (returncode=%(code)s)",
+    "msg.killed": "[exec_kill] %(exec_id)s arrestato",
+    "param.exec_id.description": "L'exec_id restituito quando il comando è passato in background.",
+    "tool.description": "Arresta un comando in background avviato da cmd_exec_json, pwsh_exec, bash_exec o python_exec, terminando l'intero albero dei processi. Usa l'exec_id restituito quando il comando è passato in background. L'output prodotto fino all'arresto resta disponibile tramite exec_poll.",
+    "x_search_terms": [
+      "exec_kill",
+      "exec kill",
+      "stop command",
+      "kill background",
+      "terminate command"
+    ]
+  },
+  "ru": {
+    "describe.kill": "Остановка фоновой команды.",
+    "err.exec_id_required": "[exec_kill error] требуется 'exec_id'",
+    "err.unknown_exec_id": "[exec_kill error] неизвестный exec_id: %(exec_id)s",
+    "msg.already_finished": "[exec_kill] %(exec_id)s уже была завершена (returncode=%(code)s)",
+    "msg.killed": "[exec_kill] %(exec_id)s остановлена",
+    "param.exec_id.description": "exec_id, возвращённый, когда команда перешла в фон.",
+    "tool.description": "Останавливает фоновую команду, запущенную cmd_exec_json, pwsh_exec, bash_exec или python_exec, убивая всё её дерево процессов. Используйте exec_id, возвращённый, когда команда перешла в фон. Вывод, созданный до остановки, остаётся доступным через exec_poll.",
+    "x_search_terms": [
+      "exec_kill",
+      "exec kill",
+      "stop command",
+      "kill background",
+      "terminate command"
+    ]
+  },
+  "pt_BR": {
+    "describe.kill": "Parando um comando em segundo plano.",
+    "err.exec_id_required": "[exec_kill error] 'exec_id' é obrigatório",
+    "err.unknown_exec_id": "[exec_kill error] exec_id desconhecido: %(exec_id)s",
+    "msg.already_finished": "[exec_kill] %(exec_id)s já tinha terminado (returncode=%(code)s)",
+    "msg.killed": "[exec_kill] %(exec_id)s parado",
+    "param.exec_id.description": "O exec_id devolvido quando o comando passou para segundo plano.",
+    "tool.description": "Para um comando em segundo plano iniciado por cmd_exec_json, pwsh_exec, bash_exec ou python_exec, terminando toda a sua árvore de processos. Use o exec_id devolvido quando o comando passou para segundo plano. A saída produzida até à paragem continua disponível através de exec_poll.",
+    "x_search_terms": [
+      "exec_kill",
+      "exec kill",
+      "stop command",
+      "kill background",
+      "terminate command"
+    ]
+  },
+  "pt": {
+    "describe.kill": "Parando um comando em segundo plano.",
+    "err.exec_id_required": "[exec_kill error] 'exec_id' é obrigatório",
+    "err.unknown_exec_id": "[exec_kill error] exec_id desconhecido: %(exec_id)s",
+    "msg.already_finished": "[exec_kill] %(exec_id)s já tinha terminado (returncode=%(code)s)",
+    "msg.killed": "[exec_kill] %(exec_id)s parado",
+    "param.exec_id.description": "O exec_id devolvido quando o comando passou para segundo plano.",
+    "tool.description": "Para um comando em segundo plano iniciado por cmd_exec_json, pwsh_exec, bash_exec ou python_exec, terminando toda a sua árvore de processos. Use o exec_id devolvido quando o comando passou para segundo plano. A saída produzida até à paragem continua disponível através de exec_poll.",
+    "x_search_terms": [
+      "exec_kill",
+      "exec kill",
+      "stop command",
+      "kill background",
+      "terminate command"
+    ]
+  },
+  "id": {
+    "describe.kill": "Menghentikan perintah latar belakang.",
+    "err.exec_id_required": "[exec_kill error] 'exec_id' wajib diisi",
+    "err.unknown_exec_id": "[exec_kill error] exec_id tidak dikenal: %(exec_id)s",
+    "msg.already_finished": "[exec_kill] %(exec_id)s sudah selesai (returncode=%(code)s)",
+    "msg.killed": "[exec_kill] %(exec_id)s dihentikan",
+    "param.exec_id.description": "exec_id yang dikembalikan saat perintah dipindahkan ke latar belakang.",
+    "tool.description": "Menghentikan perintah latar belakang yang dimulai oleh cmd_exec_json, pwsh_exec, bash_exec, atau python_exec, dengan mematikan seluruh pohon prosesnya. Gunakan exec_id yang dikembalikan saat perintah dipindahkan ke latar belakang. Output yang dihasilkan hingga penghentian tetap tersedia melalui exec_poll.",
+    "x_search_terms": [
+      "exec_kill",
+      "exec kill",
+      "stop command",
+      "kill background",
+      "terminate command"
+    ]
+  },
+  "vi": {
+    "describe.kill": "Đang dừng một lệnh nền.",
+    "err.exec_id_required": "[exec_kill error] 'exec_id' là bắt buộc",
+    "err.unknown_exec_id": "[exec_kill error] exec_id không xác định: %(exec_id)s",
+    "msg.already_finished": "[exec_kill] %(exec_id)s đã hoàn thành trước đó (returncode=%(code)s)",
+    "msg.killed": "[exec_kill] %(exec_id)s đã dừng",
+    "param.exec_id.description": "exec_id được trả về khi lệnh được chuyển xuống nền.",
+    "tool.description": "Dừng một lệnh nền do cmd_exec_json, pwsh_exec, bash_exec hoặc python_exec khởi động, hủy toàn bộ cây tiến trình của nó. Sử dụng exec_id được trả về khi lệnh được chuyển xuống nền. Đầu ra được tạo ra cho đến khi dừng vẫn có thể lấy qua exec_poll.",
+    "x_search_terms": [
+      "exec_kill",
+      "exec kill",
+      "stop command",
+      "kill background",
+      "terminate command"
+    ]
+  },
+  "pl": {
+    "describe.kill": "Zatrzymywanie polecenia w tle.",
+    "err.exec_id_required": "[exec_kill error] 'exec_id' jest wymagane",
+    "err.unknown_exec_id": "[exec_kill error] nieznane exec_id: %(exec_id)s",
+    "msg.already_finished": "[exec_kill] %(exec_id)s już się zakończyło (returncode=%(code)s)",
+    "msg.killed": "[exec_kill] %(exec_id)s zatrzymane",
+    "param.exec_id.description": "exec_id zwrócone, gdy polecenie przeszło w tło.",
+    "tool.description": "Zatrzymuje polecenie w tle uruchomione przez cmd_exec_json, pwsh_exec, bash_exec lub python_exec, zabijając całe jego drzewo procesów. Użyj exec_id zwróconego, gdy polecenie przeszło w tło. Dane wyjściowe wygenerowane do momentu zatrzymania pozostają dostępne przez exec_poll.",
+    "x_search_terms": [
+      "exec_kill",
+      "exec kill",
+      "stop command",
+      "kill background",
+      "terminate command"
+    ]
+  },
+  "hi": {
+    "describe.kill": "पृष्ठभूमि कमांड रोका जा रहा है।",
+    "err.exec_id_required": "[exec_kill error] 'exec_id' आवश्यक है",
+    "err.unknown_exec_id": "[exec_kill error] अज्ञात exec_id: %(exec_id)s",
+    "msg.already_finished": "[exec_kill] %(exec_id)s पहले ही समाप्त हो चुका था (returncode=%(code)s)",
+    "msg.killed": "[exec_kill] %(exec_id)s रोक दिया गया",
+    "param.exec_id.description": "वह exec_id जो कमांड के पृष्ठभूमि में जाने पर लौटाया गया था।",
+    "tool.description": "cmd_exec_json, pwsh_exec, bash_exec या python_exec द्वारा शुरू किए गए पृष्ठभूमि कमांड को उसके पूरे प्रोसेस ट्री को समाप्त करके रोकता है। वह exec_id उपयोग करें जो कमांड के पृष्ठभूमि में जाने पर लौटाया गया था। रोकने तक उत्पन्न आउटपुट exec_poll के माध्यम से उपलब्ध रहता है।",
+    "x_search_terms": [
+      "exec_kill",
+      "exec kill",
+      "stop command",
+      "kill background",
+      "terminate command"
+    ]
+  },
+  "ar": {
+    "describe.kill": "جارٍ إيقاف أمر يعمل في الخلفية.",
+    "err.exec_id_required": "[exec_kill error] 'exec_id' مطلوب",
+    "err.unknown_exec_id": "[exec_kill error] exec_id غير معروف: %(exec_id)s",
+    "msg.already_finished": "[exec_kill] %(exec_id)s كان قد انتهى بالفعل (returncode=%(code)s)",
+    "msg.killed": "[exec_kill] %(exec_id)s توقف",
+    "param.exec_id.description": "المعرف exec_id الذي تم إرجاعه عندما انتقل الأمر إلى الخلفية.",
+    "tool.description": "يوقف أمرًا في الخلفية بدأه cmd_exec_json أو pwsh_exec أو bash_exec أو python_exec، ويقتل شجرة عملياته بالكامل. استخدم exec_id الذي تم إرجاعه عندما انتقل الأمر إلى الخلفية. تظل المخرجات المنتجة حتى الإيقاف متاحة عبر exec_poll.",
+    "x_search_terms": [
+      "exec_kill",
+      "exec kill",
+      "stop command",
+      "kill background",
+      "terminate command"
+    ]
+  },
+  "sv": {
+    "describe.kill": "Stoppar ett bakgrundskommando.",
+    "err.exec_id_required": "[exec_kill error] 'exec_id' krävs",
+    "err.unknown_exec_id": "[exec_kill error] okänt exec_id: %(exec_id)s",
+    "msg.already_finished": "[exec_kill] %(exec_id)s var redan avslutad (returncode=%(code)s)",
+    "msg.killed": "[exec_kill] %(exec_id)s stoppad",
+    "param.exec_id.description": "Det exec_id som returnerades när kommandot flyttades till bakgrunden.",
+    "tool.description": "Stoppar ett bakgrundskommando som startats av cmd_exec_json, pwsh_exec, bash_exec eller python_exec och dödar hela dess processträd. Använd det exec_id som returnerades när kommandot flyttades till bakgrunden. Utdatan som producerats fram till stoppet förblir tillgänglig via exec_poll.",
+    "x_search_terms": [
+      "exec_kill",
+      "exec kill",
+      "stop command",
+      "kill background",
+      "terminate command"
+    ]
+  },
+  "sw": {
+    "describe.kill": "Kusitisha amri ya chinichini.",
+    "err.exec_id_required": "[exec_kill error] 'exec_id' inahitajika",
+    "err.unknown_exec_id": "[exec_kill error] exec_id isiyojulikana: %(exec_id)s",
+    "msg.already_finished": "[exec_kill] %(exec_id)s tayari ilikuwa imekamilika (returncode=%(code)s)",
+    "msg.killed": "[exec_kill] %(exec_id)s imesitishwa",
+    "param.exec_id.description": "exec_id iliyorejeshwa amri ilipoenda chinichini.",
+    "tool.description": "Husitisha amri ya chinichini iliyoanzishwa na cmd_exec_json, pwsh_exec, bash_exec au python_exec, kwa kuua mti wake wote wa michakato. Tumia exec_id iliyorejeshwa amri ilipoenda chinichini. Matokeo yaliyotolewa hadi kusitishwa hubaki yakipatikana kupitia exec_poll.",
+    "x_search_terms": [
+      "exec_kill",
+      "exec kill",
+      "stop command",
+      "kill background",
+      "terminate command"
+    ]
+  },
+  "nb": {
+    "describe.kill": "Stopper en bakgrunnskommando.",
+    "err.exec_id_required": "[exec_kill error] 'exec_id' er påkrevd",
+    "err.unknown_exec_id": "[exec_kill error] ukjent exec_id: %(exec_id)s",
+    "msg.already_finished": "[exec_kill] %(exec_id)s var allerede avsluttet (returncode=%(code)s)",
+    "msg.killed": "[exec_kill] %(exec_id)s stoppet",
+    "param.exec_id.description": "exec_id-en som ble returnert da kommandoen gikk til bakgrunnen.",
+    "tool.description": "Stopper en bakgrunnskommando startet av cmd_exec_json, pwsh_exec, bash_exec eller python_exec og dreper hele prosesstreet. Bruk exec_id-en som ble returnert da kommandoen gikk til bakgrunnen. Utdata produsert frem til stoppet forblir tilgjengelig via exec_poll.",
+    "x_search_terms": [
+      "exec_kill",
+      "exec kill",
+      "stop command",
+      "kill background",
+      "terminate command"
+    ]
+  },
+  "nl": {
+    "describe.kill": "Een achtergrondopdracht stoppen.",
+    "err.exec_id_required": "[exec_kill error] 'exec_id' is verplicht",
+    "err.unknown_exec_id": "[exec_kill error] onbekende exec_id: %(exec_id)s",
+    "msg.already_finished": "[exec_kill] %(exec_id)s was al voltooid (returncode=%(code)s)",
+    "msg.killed": "[exec_kill] %(exec_id)s gestopt",
+    "param.exec_id.description": "De exec_id die werd geretourneerd toen de opdracht naar de achtergrond ging.",
+    "tool.description": "Stopt een achtergrondopdracht die is gestart door cmd_exec_json, pwsh_exec, bash_exec of python_exec, en beëindigt de hele procesboom. Gebruik de exec_id die werd geretourneerd toen de opdracht naar de achtergrond ging. Uitvoer die tot het stoppen is geproduceerd, blijft beschikbaar via exec_poll.",
+    "x_search_terms": [
+      "exec_kill",
+      "exec kill",
+      "stop command",
+      "kill background",
+      "terminate command"
+    ]
+  },
+  "fi": {
+    "describe.kill": "Pysäytetään taustakomento.",
+    "err.exec_id_required": "[exec_kill error] 'exec_id' vaaditaan",
+    "err.unknown_exec_id": "[exec_kill error] tuntematon exec_id: %(exec_id)s",
+    "msg.already_finished": "[exec_kill] %(exec_id)s oli jo valmis (returncode=%(code)s)",
+    "msg.killed": "[exec_kill] %(exec_id)s pysäytetty",
+    "param.exec_id.description": "exec_id, joka palautettiin, kun komento siirtyi taustalle.",
+    "tool.description": "Pysäyttää taustakomennon, jonka käynnisti cmd_exec_json, pwsh_exec, bash_exec tai python_exec, ja tappaa sen koko prosessipuun. Käytä exec_id:tä, joka palautettiin, kun komento siirtyi taustalle. Pysäytykseen mennessä tuotettu tuloste pysyy saatavilla exec_poll-kutsulla.",
+    "x_search_terms": [
+      "exec_kill",
+      "exec kill",
+      "stop command",
+      "kill background",
+      "terminate command"
+    ]
+  },
+  "cs": {
+    "describe.kill": "Zastavení příkazu na pozadí.",
+    "err.exec_id_required": "[exec_kill error] 'exec_id' je povinné",
+    "err.unknown_exec_id": "[exec_kill error] neznámé exec_id: %(exec_id)s",
+    "msg.already_finished": "[exec_kill] %(exec_id)s již byl dokončen (returncode=%(code)s)",
+    "msg.killed": "[exec_kill] %(exec_id)s zastaven",
+    "param.exec_id.description": "exec_id vrácené, když příkaz přešel na pozadí.",
+    "tool.description": "Zastaví příkaz na pozadí spuštěný nástroji cmd_exec_json, pwsh_exec, bash_exec nebo python_exec a ukončí celý jeho strom procesů. Použijte exec_id vrácené, když příkaz přešel na pozadí. Výstup vytvořený do zastavení zůstává dostupný přes exec_poll.",
+    "x_search_terms": [
+      "exec_kill",
+      "exec kill",
+      "stop command",
+      "kill background",
+      "terminate command"
+    ]
+  },
+  "uk": {
+    "describe.kill": "Зупинка фонової команди.",
+    "err.exec_id_required": "[exec_kill error] потрібен 'exec_id'",
+    "err.unknown_exec_id": "[exec_kill error] невідомий exec_id: %(exec_id)s",
+    "msg.already_finished": "[exec_kill] %(exec_id)s вже було завершено (returncode=%(code)s)",
+    "msg.killed": "[exec_kill] %(exec_id)s зупинено",
+    "param.exec_id.description": "exec_id, повернутий, коли команда перейшла у фон.",
+    "tool.description": "Зупиняє фонову команду, запущену cmd_exec_json, pwsh_exec, bash_exec або python_exec, вбиваючи все її дерево процесів. Використовуйте exec_id, повернутий, коли команда перейшла у фон. Вивід, створений до зупинки, залишається доступним через exec_poll.",
+    "x_search_terms": [
+      "exec_kill",
+      "exec kill",
+      "stop command",
+      "kill background",
+      "terminate command"
+    ]
+  },
+  "tr": {
+    "describe.kill": "Arka plan komutu durduruluyor.",
+    "err.exec_id_required": "[exec_kill error] 'exec_id' gerekli",
+    "err.unknown_exec_id": "[exec_kill error] bilinmeyen exec_id: %(exec_id)s",
+    "msg.already_finished": "[exec_kill] %(exec_id)s zaten bitmişti (returncode=%(code)s)",
+    "msg.killed": "[exec_kill] %(exec_id)s durduruldu",
+    "param.exec_id.description": "Komut arka plana taşındığında döndürülen exec_id.",
+    "tool.description": "cmd_exec_json, pwsh_exec, bash_exec veya python_exec tarafından başlatılan bir arka plan komutunu, tüm süreç ağacını öldürerek durdurur. Komut arka plana taşındığında döndürülen exec_id değerini kullanın. Durdurmaya kadar üretilen çıktı exec_poll ile kullanılabilir olmaya devam eder.",
+    "x_search_terms": [
+      "exec_kill",
+      "exec kill",
+      "stop command",
+      "kill background",
+      "terminate command"
+    ]
+  },
+  "th": {
+    "describe.kill": "กำลังหยุดคำสั่งเบื้องหลัง",
+    "err.exec_id_required": "[exec_kill error] จำเป็นต้องระบุ 'exec_id'",
+    "err.unknown_exec_id": "[exec_kill error] ไม่รู้จัก exec_id: %(exec_id)s",
+    "msg.already_finished": "[exec_kill] %(exec_id)s เสร็จสิ้นไปแล้ว (returncode=%(code)s)",
+    "msg.killed": "[exec_kill] %(exec_id)s หยุดแล้ว",
+    "param.exec_id.description": "exec_id ที่ส่งคืนเมื่อคำสั่งถูกย้ายไปเบื้องหลัง",
+    "tool.description": "หยุดคำสั่งเบื้องหลังที่เริ่มโดย cmd_exec_json, pwsh_exec, bash_exec หรือ python_exec โดยฆ่าทั้งต้นไม้กระบวนการของมัน ใช้ exec_id ที่ส่งคืนเมื่อคำสั่งถูกย้ายไปเบื้องหลัง ผลลัพธ์ที่เกิดขึ้นจนถึงการหยุดยังคงใช้ได้ผ่าน exec_poll",
+    "x_search_terms": [
+      "exec_kill",
+      "exec kill",
+      "stop command",
+      "kill background",
+      "terminate command"
+    ]
+  },
+  "zh_CN": {
+    "describe.kill": "正在停止后台命令。",
+    "err.exec_id_required": "[exec_kill error] 'exec_id' 为必填项",
+    "err.unknown_exec_id": "[exec_kill error] 未知的 exec_id: %(exec_id)s",
+    "msg.already_finished": "[exec_kill] %(exec_id)s 已经完成 (returncode=%(code)s)",
+    "msg.killed": "[exec_kill] %(exec_id)s 已停止",
+    "param.exec_id.description": "命令移至后台时返回的 exec_id。",
+    "tool.description": "停止由 cmd_exec_json、pwsh_exec、bash_exec 或 python_exec 启动的后台命令，并终止其整个进程树。使用命令移至后台时返回的 exec_id。停止前产生的输出仍可通过 exec_poll 获取。",
+    "x_search_terms": [
+      "exec_kill",
+      "exec kill",
+      "stop command",
+      "kill background",
+      "terminate command"
+    ]
+  },
+  "zh_TW": {
+    "describe.kill": "正在停止背景命令。",
+    "err.exec_id_required": "[exec_kill error] 'exec_id' 為必填項",
+    "err.unknown_exec_id": "[exec_kill error] 未知的 exec_id: %(exec_id)s",
+    "msg.already_finished": "[exec_kill] %(exec_id)s 已經完成 (returncode=%(code)s)",
+    "msg.killed": "[exec_kill] %(exec_id)s 已停止",
+    "param.exec_id.description": "命令移至背景時回傳的 exec_id。",
+    "tool.description": "停止由 cmd_exec_json、pwsh_exec、bash_exec 或 python_exec 啟動的背景命令，並終止其整個處理序樹。使用命令移至背景時回傳的 exec_id。停止前產生的輸出仍可透過 exec_poll 取得。",
+    "x_search_terms": [
+      "exec_kill",
+      "exec kill",
+      "stop command",
+      "kill background",
+      "terminate command"
+    ]
+  },
+  "bn": {
+    "describe.kill": "পটভূমি কমান্ড থামানো হচ্ছে।",
+    "err.exec_id_required": "[exec_kill error] 'exec_id' প্রয়োজন",
+    "err.unknown_exec_id": "[exec_kill error] অজানা exec_id: %(exec_id)s",
+    "msg.already_finished": "[exec_kill] %(exec_id)s ইতিমধ্যেই শেষ হয়ে গিয়েছিল (returncode=%(code)s)",
+    "msg.killed": "[exec_kill] %(exec_id)s থামানো হয়েছে",
+    "param.exec_id.description": "কমান্ডটি পটভূমিতে যাওয়ার সময় ফেরত দেওয়া exec_id।",
+    "tool.description": "cmd_exec_json, pwsh_exec, bash_exec বা python_exec দ্বারা শুরু করা একটি পটভূমি কমান্ডকে তার পুরো প্রসেস ট্রি মেরে থামায়। কমান্ডটি পটভূমিতে যাওয়ার সময় ফেরত দেওয়া exec_id ব্যবহার করুন। থামানো পর্যন্ত তৈরি আউটপুট exec_poll-এর মাধ্যমে উপলব্ধ থাকে।",
+    "x_search_terms": [
+      "exec_kill",
+      "exec kill",
+      "stop command",
+      "kill background",
+      "terminate command"
+    ]
+  },
+  "fa": {
+    "describe.kill": "در حال توقف یک دستور پس‌زمینه.",
+    "err.exec_id_required": "[exec_kill error] 'exec_id' الزامی است",
+    "err.unknown_exec_id": "[exec_kill error] exec_id ناشناخته: %(exec_id)s",
+    "msg.already_finished": "[exec_kill] %(exec_id)s قبلاً تمام شده بود (returncode=%(code)s)",
+    "msg.killed": "[exec_kill] %(exec_id)s متوقف شد",
+    "param.exec_id.description": "شناسه exec_id که هنگام انتقال دستور به پس‌زمینه برگردانده شد.",
+    "tool.description": "یک دستور پس‌زمینه را که توسط cmd_exec_json، pwsh_exec، bash_exec یا python_exec شروع شده است، با کشتن کل درخت فرایند آن متوقف می‌کند. از exec_id برگردانده‌شده هنگام انتقال دستور به پس‌زمینه استفاده کنید. خروجی تولیدشده تا زمان توقف از طریق exec_poll در دسترس می‌ماند.",
+    "x_search_terms": [
+      "exec_kill",
+      "exec kill",
+      "stop command",
+      "kill background",
+      "terminate command"
+    ]
+  },
+  "mn": {
+    "describe.kill": "Дэвсгэр командыг зогсоож байна.",
+    "err.exec_id_required": "[exec_kill error] 'exec_id' шаардлагатай",
+    "err.unknown_exec_id": "[exec_kill error] үл мэдэгдэх exec_id: %(exec_id)s",
+    "msg.already_finished": "[exec_kill] %(exec_id)s аль хэдийн дууссан байсан (returncode=%(code)s)",
+    "msg.killed": "[exec_kill] %(exec_id)s зогссон",
+    "param.exec_id.description": "Команд дэвсгэр рүү шилжих үед буцаагдсан exec_id.",
+    "tool.description": "cmd_exec_json, pwsh_exec, bash_exec эсвэл python_exec эхлүүлсэн дэвсгэр командыг түүний бүх процессын модыг устгаж зогсоодог. Команд дэвсгэр рүү шилжих үед буцаагдсан exec_id-г ашиглана уу. Зогсоох хүртэл гарсан гаралт exec_poll-оор дамжуулан боломжтой хэвээр байна.",
+    "x_search_terms": [
+      "exec_kill",
+      "exec kill",
+      "stop command",
+      "kill background",
+      "terminate command"
+    ]
+  },
+  "mr": {
+    "describe.kill": "पार्श्वभूमी आदेश थांबवत आहे.",
+    "err.exec_id_required": "[exec_kill error] 'exec_id' आवश्यक आहे",
+    "err.unknown_exec_id": "[exec_kill error] अज्ञात exec_id: %(exec_id)s",
+    "msg.already_finished": "[exec_kill] %(exec_id)s आधीच संपले होते (returncode=%(code)s)",
+    "msg.killed": "[exec_kill] %(exec_id)s थांबवले",
+    "param.exec_id.description": "आदेश पार्श्वभूमीत गेल्यावर परत केलेले exec_id.",
+    "tool.description": "cmd_exec_json, pwsh_exec, bash_exec किंवा python_exec ने सुरू केलेला पार्श्वभूमी आदेश त्याचे संपूर्ण प्रोसेस ट्री मारून थांबवते. आदेश पार्श्वभूमीत गेल्यावर परत केलेले exec_id वापरा. थांबवेपर्यंत तयार झालेले आउटपुट exec_poll द्वारे उपलब्ध राहते.",
+    "x_search_terms": [
+      "exec_kill",
+      "exec kill",
+      "stop command",
+      "kill background",
+      "terminate command"
+    ]
+  },
+  "el": {
+    "describe.kill": "Διακοπή εντολής στο παρασκήνιο.",
+    "err.exec_id_required": "[exec_kill error] το 'exec_id' είναι υποχρεωτικό",
+    "err.unknown_exec_id": "[exec_kill error] άγνωστο exec_id: %(exec_id)s",
+    "msg.already_finished": "[exec_kill] %(exec_id)s είχε ήδη ολοκληρωθεί (returncode=%(code)s)",
+    "msg.killed": "[exec_kill] %(exec_id)s διακόπηκε",
+    "param.exec_id.description": "Το exec_id που επιστράφηκε όταν η εντολή μεταφέρθηκε στο παρασκήνιο.",
+    "tool.description": "Διακόπτει μια εντολή στο παρασκήνιο που ξεκίνησε από cmd_exec_json, pwsh_exec, bash_exec ή python_exec, τερματίζοντας ολόκληρο το δέντρο διεργασιών της. Χρησιμοποιήστε το exec_id που επιστράφηκε όταν η εντολή μεταφέρθηκε στο παρασκήνιο. Η έξοδος που παρήχθη μέχρι τη διακοπή παραμένει διαθέσιμη μέσω του exec_poll.",
+    "x_search_terms": [
+      "exec_kill",
+      "exec kill",
+      "stop command",
+      "kill background",
+      "terminate command"
+    ]
+  },
+  "he": {
+    "describe.kill": "עוצר פקודת רקע.",
+    "err.exec_id_required": "[exec_kill error] 'exec_id' נדרש",
+    "err.unknown_exec_id": "[exec_kill error] exec_id לא ידוע: %(exec_id)s",
+    "msg.already_finished": "[exec_kill] %(exec_id)s כבר הסתיים (returncode=%(code)s)",
+    "msg.killed": "[exec_kill] %(exec_id)s נעצר",
+    "param.exec_id.description": "ה-exec_id שהוחזר כאשר הפקודה עברה לרקע.",
+    "tool.description": "עוצר פקודת רקע שהופעלה על ידי cmd_exec_json, pwsh_exec, bash_exec או python_exec, והורג את כל עץ התהליכים שלה. השתמש ב-exec_id שהוחזר כאשר הפקודה עברה לרקע. הפלט שהופק עד לעצירה נשאר זמין דרך exec_poll.",
+    "x_search_terms": [
+      "exec_kill",
+      "exec kill",
+      "stop command",
+      "kill background",
+      "terminate command"
+    ]
+  },
+  "hu": {
+    "describe.kill": "Háttérparancs leállítása.",
+    "err.exec_id_required": "[exec_kill error] az 'exec_id' megadása kötelező",
+    "err.unknown_exec_id": "[exec_kill error] ismeretlen exec_id: %(exec_id)s",
+    "msg.already_finished": "[exec_kill] %(exec_id)s már befejeződött (returncode=%(code)s)",
+    "msg.killed": "[exec_kill] %(exec_id)s leállítva",
+    "param.exec_id.description": "Az exec_id, amelyet a parancs háttérbe kerülésekor kaptunk vissza.",
+    "tool.description": "Leállít egy, a cmd_exec_json, pwsh_exec, bash_exec vagy python_exec által indított háttérparancsot, megölve a teljes folyamatfáját. Használd azt az exec_id-t, amelyet a parancs háttérbe kerülésekor kaptunk. A leállításig keletkezett kimenet továbbra is elérhető az exec_poll segítségével.",
+    "x_search_terms": [
+      "exec_kill",
+      "exec kill",
+      "stop command",
+      "kill background",
+      "terminate command"
+    ]
+  },
+  "ro": {
+    "describe.kill": "Se oprește o comandă în fundal.",
+    "err.exec_id_required": "[exec_kill error] 'exec_id' este obligatoriu",
+    "err.unknown_exec_id": "[exec_kill error] exec_id necunoscut: %(exec_id)s",
+    "msg.already_finished": "[exec_kill] %(exec_id)s era deja terminat (returncode=%(code)s)",
+    "msg.killed": "[exec_kill] %(exec_id)s oprit",
+    "param.exec_id.description": "exec_id-ul returnat când comanda a trecut în fundal.",
+    "tool.description": "Oprește o comandă în fundal pornită de cmd_exec_json, pwsh_exec, bash_exec sau python_exec, ucigând întregul ei arbore de procese. Folosește exec_id-ul returnat când comanda a trecut în fundal. Ieșirea produsă până la oprire rămâne disponibilă prin exec_poll.",
+    "x_search_terms": [
+      "exec_kill",
+      "exec kill",
+      "stop command",
+      "kill background",
+      "terminate command"
+    ]
+  },
+  "fil": {
+    "describe.kill": "Pinahihinto ang isang background na utos.",
+    "err.exec_id_required": "[exec_kill error] kailangan ang 'exec_id'",
+    "err.unknown_exec_id": "[exec_kill error] hindi kilalang exec_id: %(exec_id)s",
+    "msg.already_finished": "[exec_kill] %(exec_id)s tapos na noon pa (returncode=%(code)s)",
+    "msg.killed": "[exec_kill] %(exec_id)s nahinto",
+    "param.exec_id.description": "Ang exec_id na ibinalik nang lumipat ang utos sa background.",
+    "tool.description": "Pinahihinto ang isang background na utos na sinimulan ng cmd_exec_json, pwsh_exec, bash_exec, o python_exec, at pinapatay ang buong process tree nito. Gamitin ang exec_id na ibinalik nang lumipat ang utos sa background. Ang output na nagawa hanggang sa paghinto ay mananatiling makukuha sa pamamagitan ng exec_poll.",
+    "x_search_terms": [
+      "exec_kill",
+      "exec kill",
+      "stop command",
+      "kill background",
+      "terminate command"
+    ]
+  },
+  "ms": {
+    "describe.kill": "Menghentikan arahan latar belakang.",
+    "err.exec_id_required": "[exec_kill error] 'exec_id' diperlukan",
+    "err.unknown_exec_id": "[exec_kill error] exec_id tidak diketahui: %(exec_id)s",
+    "msg.already_finished": "[exec_kill] %(exec_id)s telah pun selesai (returncode=%(code)s)",
+    "msg.killed": "[exec_kill] %(exec_id)s dihentikan",
+    "param.exec_id.description": "exec_id yang dikembalikan apabila arahan dipindahkan ke latar belakang.",
+    "tool.description": "Menghentikan arahan latar belakang yang dimulakan oleh cmd_exec_json, pwsh_exec, bash_exec atau python_exec, dengan mematikan keseluruhan pepohon prosesnya. Gunakan exec_id yang dikembalikan apabila arahan dipindahkan ke latar belakang. Output yang dihasilkan sehingga berhenti kekal tersedia melalui exec_poll.",
+    "x_search_terms": [
+      "exec_kill",
+      "exec kill",
+      "stop command",
+      "kill background",
+      "terminate command"
+    ]
+  },
+  "da": {
+    "describe.kill": "Stopper en baggrundskommando.",
+    "err.exec_id_required": "[exec_kill error] 'exec_id' er påkrævet",
+    "err.unknown_exec_id": "[exec_kill error] ukendt exec_id: %(exec_id)s",
+    "msg.already_finished": "[exec_kill] %(exec_id)s var allerede afsluttet (returncode=%(code)s)",
+    "msg.killed": "[exec_kill] %(exec_id)s stoppet",
+    "param.exec_id.description": "Det exec_id, der blev returneret, da kommandoen gik i baggrunden.",
+    "tool.description": "Stopper en baggrundskommando startet af cmd_exec_json, pwsh_exec, bash_exec eller python_exec og dræber hele dens procestræ. Brug det exec_id, der blev returneret, da kommandoen gik i baggrunden. Output produceret frem til stoppet forbliver tilgængeligt via exec_poll.",
+    "x_search_terms": [
+      "exec_kill",
+      "exec kill",
+      "stop command",
+      "kill background",
+      "terminate command"
+    ]
+  },
+  "nn": {
+    "describe.kill": "Stopper en bakgrunnskommando.",
+    "err.exec_id_required": "[exec_kill error] 'exec_id' er påkrevd",
+    "err.unknown_exec_id": "[exec_kill error] ukjend exec_id: %(exec_id)s",
+    "msg.already_finished": "[exec_kill] %(exec_id)s var allerede avsluttet (returncode=%(code)s)",
+    "msg.killed": "[exec_kill] %(exec_id)s stoppet",
+    "param.exec_id.description": "exec_id-en som vart returnert då kommandoen gjekk til bakgrunnen.",
+    "tool.description": "Stoppar ein bakgrunnskommando starta av cmd_exec_json, pwsh_exec, bash_exec eller python_exec og drep heile prosesstreet. Bruk exec_id-en som vart returnert då kommandoen gjekk til bakgrunnen. Utdata produsert fram til stoppet blir verande tilgjengeleg via exec_poll.",
+    "x_search_terms": [
+      "exec_kill",
+      "exec kill",
+      "stop command",
+      "kill background",
+      "terminate command"
+    ]
+  }
+}

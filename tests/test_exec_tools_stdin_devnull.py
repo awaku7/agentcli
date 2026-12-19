@@ -33,7 +33,7 @@ def test_bash_exec_uses_devnull_stdin(monkeypatch):
         captured.update(k)
         return _P()
 
-    monkeypatch.setattr(mod.subprocess, "run", fake_run)
+    monkeypatch.setattr(mod, "run_interruptible", fake_run)
     monkeypatch.setattr(
         mod,
         "decide_cmd_exec",
@@ -274,7 +274,7 @@ def test_python_exec_uses_devnull_stdin(monkeypatch):
             truncate_output=None,
         )
     )
-    monkeypatch.setattr(mod.subprocess, "run", fake_run)
+    monkeypatch.setattr(mod, "run_interruptible", fake_run)
 
     out = mod.run_tool({"code": "print('ok')"})
     assert captured.get("stdin") is subprocess.DEVNULL
@@ -329,7 +329,7 @@ def test_bash_exec_uses_bounded_timeout(monkeypatch):
         captured.update(kwargs)
         raise mod.subprocess.TimeoutExpired(kwargs.get("args", "command"), 7)
 
-    monkeypatch.setattr(mod.subprocess, "run", fake_run)
+    monkeypatch.setattr(mod, "run_interruptible", fake_run)
     out = mod.run_tool({"command": "echo ok"})
     assert "timeout" in out
     assert captured["timeout"] == 7.0

@@ -1,0 +1,742 @@
+{
+  "ja": {
+    "describe.poll": "バックグラウンドのコマンドを確認します。",
+    "err.exec_id_required": "[exec_poll error] 'exec_id' が必要です",
+    "err.unknown_exec_id": "[exec_poll error] 不明な exec_id です: %(exec_id)s",
+    "err.wait_ms_invalid": "[exec_poll error] 'wait_ms' は整数で指定してください",
+    "msg.finished": "[exec_poll] %(exec_id)s は終了しました (returncode=0)",
+    "msg.finished_failed": "[exec_poll] %(exec_id)s は終了しました (returncode=%(code)s)",
+    "msg.still_running": "[exec_poll] %(exec_id)s は実行中です (%(elapsed).1f秒)",
+    "param.exec_id.description": "コマンドがバックグラウンドへ移ったときに返された exec_id。",
+    "param.wait_ms.description": "任意: コマンドの終了を最大でこのミリ秒数まで待ってから返します。0 (既定) では、利用できる出力をすぐに返します。",
+    "tool.description": "cmd_exec_json、pwsh_exec、bash_exec、python_exec で開始したバックグラウンドのコマンド (background=true、または長時間実行で自動的にバックグラウンドへ移ったもの) の新しい出力を取得します。その exec_id について前回の exec_poll 以降に出た出力だけを返し、実行中かどうかと、終了した場合はリターンコードも返します。running が false になるまで繰り返し呼ぶことで、全出力を回収できます。",
+    "x_search_terms": [
+      "exec_poll",
+      "exec poll",
+      "バックグラウンド コマンド",
+      "コマンド 出力",
+      "実行中 コマンド",
+      "poll exec"
+    ]
+  },
+  "es": {
+    "describe.poll": "Comprobando un comando en segundo plano.",
+    "err.exec_id_required": "[exec_poll error] 'exec_id' es obligatorio",
+    "err.unknown_exec_id": "[exec_poll error] exec_id desconocido: %(exec_id)s",
+    "err.wait_ms_invalid": "[exec_poll error] 'wait_ms' debe ser un entero",
+    "msg.finished": "[exec_poll] %(exec_id)s terminó (returncode=0)",
+    "msg.finished_failed": "[exec_poll] %(exec_id)s terminó (returncode=%(code)s)",
+    "msg.still_running": "[exec_poll] %(exec_id)s sigue en ejecución (%(elapsed).1fs)",
+    "param.exec_id.description": "El exec_id devuelto cuando el comando pasó a segundo plano.",
+    "param.wait_ms.description": "Opcional: espera hasta este número de milisegundos a que el comando termine antes de responder. 0 (predeterminado) responde de inmediato con la salida disponible.",
+    "tool.description": "Obtiene la nueva salida de un comando en segundo plano iniciado por cmd_exec_json, pwsh_exec, bash_exec o python_exec (background=true, o una llamada síncrona que pasó a segundo plano tras ejecutarse mucho tiempo). Devuelve solo la salida producida desde el exec_poll anterior para ese exec_id, además de si el comando sigue en ejecución y, cuando termina, su código de retorno. Sigue consultando hasta que running sea false para recoger toda la salida.",
+    "x_search_terms": [
+      "exec_poll",
+      "exec poll",
+      "background command",
+      "command output",
+      "running command",
+      "poll exec"
+    ]
+  },
+  "fr": {
+    "describe.poll": "Vérification d'une commande en arrière-plan.",
+    "err.exec_id_required": "[exec_poll error] 'exec_id' est requis",
+    "err.unknown_exec_id": "[exec_poll error] exec_id inconnu : %(exec_id)s",
+    "err.wait_ms_invalid": "[exec_poll error] 'wait_ms' doit être un entier",
+    "msg.finished": "[exec_poll] %(exec_id)s terminé (returncode=0)",
+    "msg.finished_failed": "[exec_poll] %(exec_id)s terminé (returncode=%(code)s)",
+    "msg.still_running": "[exec_poll] %(exec_id)s toujours en cours d'exécution (%(elapsed).1fs)",
+    "param.exec_id.description": "L'exec_id renvoyé lorsque la commande est passée en arrière-plan.",
+    "param.wait_ms.description": "Facultatif : attend jusqu'à ce nombre de millisecondes que la commande se termine avant de répondre. 0 (par défaut) répond immédiatement avec la sortie disponible.",
+    "tool.description": "Récupère la nouvelle sortie d'une commande en arrière-plan lancée par cmd_exec_json, pwsh_exec, bash_exec ou python_exec (background=true, ou un appel synchrone passé en arrière-plan après une longue exécution). Renvoie uniquement la sortie produite depuis le précédent exec_poll pour cet exec_id, ainsi que si la commande est toujours en cours et, une fois terminée, son code de retour. Interrogez à nouveau jusqu'à ce que running soit false pour recueillir toute la sortie.",
+    "x_search_terms": [
+      "exec_poll",
+      "exec poll",
+      "background command",
+      "command output",
+      "running command",
+      "poll exec"
+    ]
+  },
+  "ko": {
+    "describe.poll": "백그라운드 명령을 확인합니다.",
+    "err.exec_id_required": "[exec_poll error] 'exec_id'가 필요합니다",
+    "err.unknown_exec_id": "[exec_poll error] 알 수 없는 exec_id: %(exec_id)s",
+    "err.wait_ms_invalid": "[exec_poll error] 'wait_ms'는 정수여야 합니다",
+    "msg.finished": "[exec_poll] %(exec_id)s 종료됨 (returncode=0)",
+    "msg.finished_failed": "[exec_poll] %(exec_id)s 종료됨 (returncode=%(code)s)",
+    "msg.still_running": "[exec_poll] %(exec_id)s 아직 실행 중 (%(elapsed).1fs)",
+    "param.exec_id.description": "명령이 백그라운드로 이동할 때 반환된 exec_id입니다.",
+    "param.wait_ms.description": "선택 사항: 응답하기 전에 명령이 끝날 때까지 최대 이 밀리초만큼 기다립니다. 0(기본값)이면 사용 가능한 출력으로 즉시 응답합니다.",
+    "tool.description": "cmd_exec_json, pwsh_exec, bash_exec 또는 python_exec가 시작한 백그라운드 명령(background=true, 또는 오래 실행되어 백그라운드로 이동한 동기 호출)의 새 출력을 가져옵니다. 해당 exec_id에 대해 이전 exec_poll 이후에 생성된 출력만 반환하며, 명령이 아직 실행 중인지와 종료 시 반환 코드도 함께 반환합니다. 전체 출력을 수집하려면 running이 false가 될 때까지 계속 폴링하세요.",
+    "x_search_terms": [
+      "exec_poll",
+      "exec poll",
+      "background command",
+      "command output",
+      "running command",
+      "poll exec"
+    ]
+  },
+  "de": {
+    "describe.poll": "Ein Hintergrundbefehl wird geprüft.",
+    "err.exec_id_required": "[exec_poll error] 'exec_id' ist erforderlich",
+    "err.unknown_exec_id": "[exec_poll error] unbekannte exec_id: %(exec_id)s",
+    "err.wait_ms_invalid": "[exec_poll error] 'wait_ms' muss eine ganze Zahl sein",
+    "msg.finished": "[exec_poll] %(exec_id)s beendet (returncode=0)",
+    "msg.finished_failed": "[exec_poll] %(exec_id)s beendet (returncode=%(code)s)",
+    "msg.still_running": "[exec_poll] %(exec_id)s läuft noch (%(elapsed).1fs)",
+    "param.exec_id.description": "Die exec_id, die zurückgegeben wurde, als der Befehl in den Hintergrund wechselte.",
+    "param.wait_ms.description": "Optional: wartet bis zu dieser Anzahl von Millisekunden auf das Ende des Befehls, bevor geantwortet wird. 0 (Standard) antwortet sofort mit der verfügbaren Ausgabe.",
+    "tool.description": "Ruft die neue Ausgabe eines Hintergrundbefehls ab, der von cmd_exec_json, pwsh_exec, bash_exec oder python_exec gestartet wurde (background=true oder ein synchroner Aufruf, der nach langer Laufzeit in den Hintergrund wechselte). Gibt nur die Ausgabe zurück, die seit dem vorherigen exec_poll für diese exec_id entstanden ist, dazu, ob der Befehl noch läuft und, sobald er beendet ist, seinen Rückgabecode. Fragen Sie weiter ab, bis running false ist, um die vollständige Ausgabe zu sammeln.",
+    "x_search_terms": [
+      "exec_poll",
+      "exec poll",
+      "background command",
+      "command output",
+      "running command",
+      "poll exec"
+    ]
+  },
+  "it": {
+    "describe.poll": "Controllo di un comando in background.",
+    "err.exec_id_required": "[exec_poll error] 'exec_id' è obbligatorio",
+    "err.unknown_exec_id": "[exec_poll error] exec_id sconosciuto: %(exec_id)s",
+    "err.wait_ms_invalid": "[exec_poll error] 'wait_ms' deve essere un numero intero",
+    "msg.finished": "[exec_poll] %(exec_id)s terminato (returncode=0)",
+    "msg.finished_failed": "[exec_poll] %(exec_id)s terminato (returncode=%(code)s)",
+    "msg.still_running": "[exec_poll] %(exec_id)s ancora in esecuzione (%(elapsed).1fs)",
+    "param.exec_id.description": "L'exec_id restituito quando il comando è passato in background.",
+    "param.wait_ms.description": "Facoltativo: attende fino a questo numero di millisecondi il completamento del comando prima di rispondere. 0 (predefinito) risponde subito con l'output disponibile.",
+    "tool.description": "Recupera il nuovo output di un comando in background avviato da cmd_exec_json, pwsh_exec, bash_exec o python_exec (background=true, oppure una chiamata sincrona passata in background dopo una lunga esecuzione). Restituisce solo l'output prodotto dall'exec_poll precedente per quell'exec_id, oltre a se il comando è ancora in esecuzione e, una volta terminato, il suo codice di ritorno. Continua a interrogare finché running non è false per raccogliere l'output completo.",
+    "x_search_terms": [
+      "exec_poll",
+      "exec poll",
+      "background command",
+      "command output",
+      "running command",
+      "poll exec"
+    ]
+  },
+  "ru": {
+    "describe.poll": "Проверка фоновой команды.",
+    "err.exec_id_required": "[exec_poll error] требуется 'exec_id'",
+    "err.unknown_exec_id": "[exec_poll error] неизвестный exec_id: %(exec_id)s",
+    "err.wait_ms_invalid": "[exec_poll error] 'wait_ms' должно быть целым числом",
+    "msg.finished": "[exec_poll] %(exec_id)s завершена (returncode=0)",
+    "msg.finished_failed": "[exec_poll] %(exec_id)s завершена (returncode=%(code)s)",
+    "msg.still_running": "[exec_poll] %(exec_id)s всё ещё выполняется (%(elapsed).1fs)",
+    "param.exec_id.description": "exec_id, возвращённый, когда команда перешла в фон.",
+    "param.wait_ms.description": "Необязательно: ждать до этого количества миллисекунд завершения команды перед ответом. 0 (по умолчанию) отвечает сразу доступным выводом.",
+    "tool.description": "Получает новый вывод фоновой команды, запущенной cmd_exec_json, pwsh_exec, bash_exec или python_exec (background=true или синхронный вызов, перешедший в фон после долгого выполнения). Возвращает только вывод, созданный с предыдущего exec_poll для этого exec_id, а также то, выполняется ли команда ещё, и, после завершения, её код возврата. Продолжайте опрашивать, пока running не станет false, чтобы собрать весь вывод.",
+    "x_search_terms": [
+      "exec_poll",
+      "exec poll",
+      "background command",
+      "command output",
+      "running command",
+      "poll exec"
+    ]
+  },
+  "pt_BR": {
+    "describe.poll": "Verificando um comando em segundo plano.",
+    "err.exec_id_required": "[exec_poll error] 'exec_id' é obrigatório",
+    "err.unknown_exec_id": "[exec_poll error] exec_id desconhecido: %(exec_id)s",
+    "err.wait_ms_invalid": "[exec_poll error] 'wait_ms' deve ser um número inteiro",
+    "msg.finished": "[exec_poll] %(exec_id)s terminou (returncode=0)",
+    "msg.finished_failed": "[exec_poll] %(exec_id)s terminou (returncode=%(code)s)",
+    "msg.still_running": "[exec_poll] %(exec_id)s ainda em execução (%(elapsed).1fs)",
+    "param.exec_id.description": "O exec_id devolvido quando o comando passou para segundo plano.",
+    "param.wait_ms.description": "Opcional: aguarda até este número de milissegundos que o comando termine antes de responder. 0 (padrão) responde de imediato com a saída disponível.",
+    "tool.description": "Obtém a nova saída de um comando em segundo plano iniciado por cmd_exec_json, pwsh_exec, bash_exec ou python_exec (background=true, ou uma chamada síncrona que passou para segundo plano após uma execução longa). Devolve apenas a saída produzida desde o exec_poll anterior para esse exec_id, além de se o comando ainda está em execução e, quando termina, o seu código de retorno. Continue a consultar até running ser false para recolher a saída completa.",
+    "x_search_terms": [
+      "exec_poll",
+      "exec poll",
+      "background command",
+      "command output",
+      "running command",
+      "poll exec"
+    ]
+  },
+  "pt": {
+    "describe.poll": "Verificando um comando em segundo plano.",
+    "err.exec_id_required": "[exec_poll error] 'exec_id' é obrigatório",
+    "err.unknown_exec_id": "[exec_poll error] exec_id desconhecido: %(exec_id)s",
+    "err.wait_ms_invalid": "[exec_poll error] 'wait_ms' deve ser um número inteiro",
+    "msg.finished": "[exec_poll] %(exec_id)s terminou (returncode=0)",
+    "msg.finished_failed": "[exec_poll] %(exec_id)s terminou (returncode=%(code)s)",
+    "msg.still_running": "[exec_poll] %(exec_id)s ainda em execução (%(elapsed).1fs)",
+    "param.exec_id.description": "O exec_id devolvido quando o comando passou para segundo plano.",
+    "param.wait_ms.description": "Opcional: aguarda até este número de milissegundos que o comando termine antes de responder. 0 (padrão) responde de imediato com a saída disponível.",
+    "tool.description": "Obtém a nova saída de um comando em segundo plano iniciado por cmd_exec_json, pwsh_exec, bash_exec ou python_exec (background=true, ou uma chamada síncrona que passou para segundo plano após uma execução longa). Devolve apenas a saída produzida desde o exec_poll anterior para esse exec_id, além de se o comando ainda está em execução e, quando termina, o seu código de retorno. Continue a consultar até running ser false para recolher a saída completa.",
+    "x_search_terms": [
+      "exec_poll",
+      "exec poll",
+      "background command",
+      "command output",
+      "running command",
+      "poll exec"
+    ]
+  },
+  "id": {
+    "describe.poll": "Memeriksa perintah latar belakang.",
+    "err.exec_id_required": "[exec_poll error] 'exec_id' wajib diisi",
+    "err.unknown_exec_id": "[exec_poll error] exec_id tidak dikenal: %(exec_id)s",
+    "err.wait_ms_invalid": "[exec_poll error] 'wait_ms' harus berupa bilangan bulat",
+    "msg.finished": "[exec_poll] %(exec_id)s selesai (returncode=0)",
+    "msg.finished_failed": "[exec_poll] %(exec_id)s selesai (returncode=%(code)s)",
+    "msg.still_running": "[exec_poll] %(exec_id)s masih berjalan (%(elapsed).1fs)",
+    "param.exec_id.description": "exec_id yang dikembalikan saat perintah dipindahkan ke latar belakang.",
+    "param.wait_ms.description": "Opsional: tunggu hingga sejumlah milidetik ini hingga perintah selesai sebelum merespons. 0 (default) merespons segera dengan output yang tersedia.",
+    "tool.description": "Mengambil output baru dari perintah latar belakang yang dimulai oleh cmd_exec_json, pwsh_exec, bash_exec, atau python_exec (background=true, atau panggilan sinkron yang dipindahkan ke latar belakang setelah berjalan lama). Hanya mengembalikan output yang dihasilkan sejak exec_poll sebelumnya untuk exec_id tersebut, ditambah apakah perintah masih berjalan dan, setelah selesai, kode pengembaliannya. Terus lakukan polling hingga running menjadi false untuk mengumpulkan seluruh output.",
+    "x_search_terms": [
+      "exec_poll",
+      "exec poll",
+      "background command",
+      "command output",
+      "running command",
+      "poll exec"
+    ]
+  },
+  "vi": {
+    "describe.poll": "Đang kiểm tra một lệnh nền.",
+    "err.exec_id_required": "[exec_poll error] 'exec_id' là bắt buộc",
+    "err.unknown_exec_id": "[exec_poll error] exec_id không xác định: %(exec_id)s",
+    "err.wait_ms_invalid": "[exec_poll error] 'wait_ms' phải là số nguyên",
+    "msg.finished": "[exec_poll] %(exec_id)s đã hoàn thành (returncode=0)",
+    "msg.finished_failed": "[exec_poll] %(exec_id)s đã hoàn thành (returncode=%(code)s)",
+    "msg.still_running": "[exec_poll] %(exec_id)s vẫn đang chạy (%(elapsed).1fs)",
+    "param.exec_id.description": "exec_id được trả về khi lệnh được chuyển xuống nền.",
+    "param.wait_ms.description": "Tùy chọn: chờ tối đa số mili giây này để lệnh hoàn thành trước khi trả lời. 0 (mặc định) trả lời ngay với đầu ra có sẵn.",
+    "tool.description": "Lấy đầu ra mới của một lệnh nền do cmd_exec_json, pwsh_exec, bash_exec hoặc python_exec khởi động (background=true, hoặc một lời gọi đồng bộ được chuyển xuống nền sau khi chạy lâu). Chỉ trả về đầu ra được tạo ra kể từ exec_poll trước đó cho exec_id đó, cộng với việc lệnh còn đang chạy hay không và, khi hoàn thành, mã trả về của nó. Tiếp tục thăm dò cho đến khi running là false để thu thập toàn bộ đầu ra.",
+    "x_search_terms": [
+      "exec_poll",
+      "exec poll",
+      "background command",
+      "command output",
+      "running command",
+      "poll exec"
+    ]
+  },
+  "pl": {
+    "describe.poll": "Sprawdzanie polecenia w tle.",
+    "err.exec_id_required": "[exec_poll error] 'exec_id' jest wymagane",
+    "err.unknown_exec_id": "[exec_poll error] nieznane exec_id: %(exec_id)s",
+    "err.wait_ms_invalid": "[exec_poll error] 'wait_ms' musi być liczbą całkowitą",
+    "msg.finished": "[exec_poll] %(exec_id)s zakończone (returncode=0)",
+    "msg.finished_failed": "[exec_poll] %(exec_id)s zakończone (returncode=%(code)s)",
+    "msg.still_running": "[exec_poll] %(exec_id)s nadal działa (%(elapsed).1fs)",
+    "param.exec_id.description": "exec_id zwrócone, gdy polecenie przeszło w tło.",
+    "param.wait_ms.description": "Opcjonalnie: czeka do tej liczby milisekund na zakończenie polecenia przed odpowiedzią. 0 (domyślnie) odpowiada od razu dostępnymi danymi wyjściowymi.",
+    "tool.description": "Pobiera nowe dane wyjściowe polecenia w tle uruchomionego przez cmd_exec_json, pwsh_exec, bash_exec lub python_exec (background=true albo wywołanie synchroniczne, które po długim działaniu przeszło w tło). Zwraca tylko dane wyjściowe wygenerowane od poprzedniego exec_poll dla tego exec_id, a także to, czy polecenie nadal działa, oraz po zakończeniu jego kod powrotu. Odpytywaj dalej, aż running będzie false, aby zebrać całe dane wyjściowe.",
+    "x_search_terms": [
+      "exec_poll",
+      "exec poll",
+      "background command",
+      "command output",
+      "running command",
+      "poll exec"
+    ]
+  },
+  "hi": {
+    "describe.poll": "पृष्ठभूमि कमांड की जाँच हो रही है।",
+    "err.exec_id_required": "[exec_poll error] 'exec_id' आवश्यक है",
+    "err.unknown_exec_id": "[exec_poll error] अज्ञात exec_id: %(exec_id)s",
+    "err.wait_ms_invalid": "[exec_poll error] 'wait_ms' एक पूर्णांक होना चाहिए",
+    "msg.finished": "[exec_poll] %(exec_id)s समाप्त (returncode=0)",
+    "msg.finished_failed": "[exec_poll] %(exec_id)s समाप्त (returncode=%(code)s)",
+    "msg.still_running": "[exec_poll] %(exec_id)s अभी भी चल रहा है (%(elapsed).1fs)",
+    "param.exec_id.description": "वह exec_id जो कमांड के पृष्ठभूमि में जाने पर लौटाया गया था।",
+    "param.wait_ms.description": "वैकल्पिक: उत्तर देने से पहले कमांड के समाप्त होने तक इतने मिलीसेकंड तक प्रतीक्षा करें। 0 (डिफ़ॉल्ट) उपलब्ध आउटपुट के साथ तुरंत उत्तर देता है।",
+    "tool.description": "cmd_exec_json, pwsh_exec, bash_exec या python_exec द्वारा शुरू किए गए पृष्ठभूमि कमांड (background=true, या लंबे समय तक चलने के बाद पृष्ठभूमि में गया समकालिक कॉल) का नया आउटपुट लाता है। उस exec_id के लिए पिछले exec_poll के बाद से उत्पन्न आउटपुट ही लौटाता है, साथ ही यह भी कि कमांड अभी भी चल रहा है या नहीं और, समाप्त होने पर, उसका रिटर्न कोड। पूरा आउटपुट इकट्ठा करने के लिए running के false होने तक पोल करते रहें।",
+    "x_search_terms": [
+      "exec_poll",
+      "exec poll",
+      "background command",
+      "command output",
+      "running command",
+      "poll exec"
+    ]
+  },
+  "ar": {
+    "describe.poll": "جارٍ التحقق من أمر يعمل في الخلفية.",
+    "err.exec_id_required": "[exec_poll error] 'exec_id' مطلوب",
+    "err.unknown_exec_id": "[exec_poll error] exec_id غير معروف: %(exec_id)s",
+    "err.wait_ms_invalid": "[exec_poll error] يجب أن يكون 'wait_ms' عددًا صحيحًا",
+    "msg.finished": "[exec_poll] %(exec_id)s انتهى (returncode=0)",
+    "msg.finished_failed": "[exec_poll] %(exec_id)s انتهى (returncode=%(code)s)",
+    "msg.still_running": "[exec_poll] %(exec_id)s ما زال يعمل (%(elapsed).1fs)",
+    "param.exec_id.description": "المعرف exec_id الذي تم إرجاعه عندما انتقل الأمر إلى الخلفية.",
+    "param.wait_ms.description": "اختياري: انتظر حتى هذا العدد من المللي ثانية حتى ينتهي الأمر قبل الرد. 0 (الافتراضي) يرد فورًا بالمخرجات المتاحة.",
+    "tool.description": "يجلب المخرجات الجديدة لأمر في الخلفية بدأه cmd_exec_json أو pwsh_exec أو bash_exec أو python_exec (background=true، أو استدعاء متزامن انتقل إلى الخلفية بعد تشغيل طويل). يعيد فقط المخرجات التي تم إنتاجها منذ exec_poll السابق لذلك exec_id، بالإضافة إلى ما إذا كان الأمر ما زال يعمل، وعند انتهائه، رمز الإرجاع الخاص به. استمر في الاستطلاع حتى يصبح running هو false لجمع المخرجات كاملة.",
+    "x_search_terms": [
+      "exec_poll",
+      "exec poll",
+      "background command",
+      "command output",
+      "running command",
+      "poll exec"
+    ]
+  },
+  "sv": {
+    "describe.poll": "Kontrollerar ett bakgrundskommando.",
+    "err.exec_id_required": "[exec_poll error] 'exec_id' krävs",
+    "err.unknown_exec_id": "[exec_poll error] okänt exec_id: %(exec_id)s",
+    "err.wait_ms_invalid": "[exec_poll error] 'wait_ms' måste vara ett heltal",
+    "msg.finished": "[exec_poll] %(exec_id)s avslutad (returncode=0)",
+    "msg.finished_failed": "[exec_poll] %(exec_id)s avslutad (returncode=%(code)s)",
+    "msg.still_running": "[exec_poll] %(exec_id)s körs fortfarande (%(elapsed).1fs)",
+    "param.exec_id.description": "Det exec_id som returnerades när kommandot flyttades till bakgrunden.",
+    "param.wait_ms.description": "Valfritt: vänta upp till detta antal millisekunder på att kommandot ska avslutas innan svar ges. 0 (standard) svarar omedelbart med tillgänglig utdata.",
+    "tool.description": "Hämtar den nya utdatan från ett bakgrundskommando som startats av cmd_exec_json, pwsh_exec, bash_exec eller python_exec (background=true, eller ett synkront anrop som flyttades till bakgrunden efter lång körning). Returnerar endast den utdata som producerats sedan föregående exec_poll för det exec_id:t, plus om kommandot fortfarande körs och, när det är klart, dess returkod. Fortsätt polla tills running är false för att samla in hela utdatan.",
+    "x_search_terms": [
+      "exec_poll",
+      "exec poll",
+      "background command",
+      "command output",
+      "running command",
+      "poll exec"
+    ]
+  },
+  "sw": {
+    "describe.poll": "Kukagua amri ya chinichini.",
+    "err.exec_id_required": "[exec_poll error] 'exec_id' inahitajika",
+    "err.unknown_exec_id": "[exec_poll error] exec_id isiyojulikana: %(exec_id)s",
+    "err.wait_ms_invalid": "[exec_poll error] 'wait_ms' lazima iwe nambari kamili",
+    "msg.finished": "[exec_poll] %(exec_id)s imekamilika (returncode=0)",
+    "msg.finished_failed": "[exec_poll] %(exec_id)s imekamilika (returncode=%(code)s)",
+    "msg.still_running": "[exec_poll] %(exec_id)s bado inaendelea (%(elapsed).1fs)",
+    "param.exec_id.description": "exec_id iliyorejeshwa amri ilipoenda chinichini.",
+    "param.wait_ms.description": "Si lazima: subiri hadi milisekunde hizi nyingi amri ikamilike kabla ya kujibu. 0 (chaguo-msingi) hujibu mara moja kwa matokeo yanayopatikana.",
+    "tool.description": "Huleta matokeo mapya ya amri ya chinichini iliyoanzishwa na cmd_exec_json, pwsh_exec, bash_exec au python_exec (background=true, au simu ya wakati mmoja iliyohamia chinichini baada ya kuendelea kwa muda mrefu). Hurejesha tu matokeo yaliyotolewa tangu exec_poll ya awali kwa exec_id hiyo, pamoja na kama amri bado inaendelea na, inapokamilika, msimbo wake wa kurejesha. Endelea kuuliza hadi running iwe false ili kukusanya matokeo yote.",
+    "x_search_terms": [
+      "exec_poll",
+      "exec poll",
+      "background command",
+      "command output",
+      "running command",
+      "poll exec"
+    ]
+  },
+  "nb": {
+    "describe.poll": "Sjekker en bakgrunnskommando.",
+    "err.exec_id_required": "[exec_poll error] 'exec_id' er påkrevd",
+    "err.unknown_exec_id": "[exec_poll error] ukjent exec_id: %(exec_id)s",
+    "err.wait_ms_invalid": "[exec_poll error] 'wait_ms' må være et heltall",
+    "msg.finished": "[exec_poll] %(exec_id)s avsluttet (returncode=0)",
+    "msg.finished_failed": "[exec_poll] %(exec_id)s avsluttet (returncode=%(code)s)",
+    "msg.still_running": "[exec_poll] %(exec_id)s kjører fortsatt (%(elapsed).1fs)",
+    "param.exec_id.description": "exec_id-en som ble returnert da kommandoen gikk til bakgrunnen.",
+    "param.wait_ms.description": "Valgfritt: vent opptil dette antallet millisekunder på at kommandoen avsluttes før det svares. 0 (standard) svarer umiddelbart med tilgjengelig utdata.",
+    "tool.description": "Henter den nye utdataen fra en bakgrunnskommando startet av cmd_exec_json, pwsh_exec, bash_exec eller python_exec (background=true, eller et synkront kall som ble flyttet til bakgrunnen etter lang kjøring). Returnerer bare utdata produsert siden forrige exec_poll for den exec_id-en, pluss om kommandoen fortsatt kjører og, når den er ferdig, returkoden. Fortsett å polle til running er false for å samle hele utdataen.",
+    "x_search_terms": [
+      "exec_poll",
+      "exec poll",
+      "background command",
+      "command output",
+      "running command",
+      "poll exec"
+    ]
+  },
+  "nl": {
+    "describe.poll": "Een achtergrondopdracht controleren.",
+    "err.exec_id_required": "[exec_poll error] 'exec_id' is verplicht",
+    "err.unknown_exec_id": "[exec_poll error] onbekende exec_id: %(exec_id)s",
+    "err.wait_ms_invalid": "[exec_poll error] 'wait_ms' moet een geheel getal zijn",
+    "msg.finished": "[exec_poll] %(exec_id)s voltooid (returncode=0)",
+    "msg.finished_failed": "[exec_poll] %(exec_id)s voltooid (returncode=%(code)s)",
+    "msg.still_running": "[exec_poll] %(exec_id)s nog steeds actief (%(elapsed).1fs)",
+    "param.exec_id.description": "De exec_id die werd geretourneerd toen de opdracht naar de achtergrond ging.",
+    "param.wait_ms.description": "Optioneel: wacht tot dit aantal milliseconden tot de opdracht is voltooid voordat er wordt geantwoord. 0 (standaard) antwoordt onmiddellijk met de beschikbare uitvoer.",
+    "tool.description": "Haalt de nieuwe uitvoer op van een achtergrondopdracht die is gestart door cmd_exec_json, pwsh_exec, bash_exec of python_exec (background=true, of een synchrone aanroep die na lange uitvoering naar de achtergrond is verplaatst). Retourneert alleen de uitvoer die sinds de vorige exec_poll voor die exec_id is geproduceerd, plus of de opdracht nog actief is en, zodra deze is voltooid, de retourcode. Blijf pollen totdat running false is om de volledige uitvoer te verzamelen.",
+    "x_search_terms": [
+      "exec_poll",
+      "exec poll",
+      "background command",
+      "command output",
+      "running command",
+      "poll exec"
+    ]
+  },
+  "fi": {
+    "describe.poll": "Tarkistetaan taustakomento.",
+    "err.exec_id_required": "[exec_poll error] 'exec_id' vaaditaan",
+    "err.unknown_exec_id": "[exec_poll error] tuntematon exec_id: %(exec_id)s",
+    "err.wait_ms_invalid": "[exec_poll error] 'wait_ms' on oltava kokonaisluku",
+    "msg.finished": "[exec_poll] %(exec_id)s valmis (returncode=0)",
+    "msg.finished_failed": "[exec_poll] %(exec_id)s valmis (returncode=%(code)s)",
+    "msg.still_running": "[exec_poll] %(exec_id)s yhä käynnissä (%(elapsed).1fs)",
+    "param.exec_id.description": "exec_id, joka palautettiin, kun komento siirtyi taustalle.",
+    "param.wait_ms.description": "Valinnainen: odota enintään tämän verran millisekunteja komennon valmistumista ennen vastaamista. 0 (oletus) vastaa heti käytettävissä olevalla tulosteella.",
+    "tool.description": "Hakee uuden tulosteen taustakomennolta, jonka käynnisti cmd_exec_json, pwsh_exec, bash_exec tai python_exec (background=true tai synkroninen kutsu, joka siirtyi taustalle pitkän suorituksen jälkeen). Palauttaa vain sen tulosteen, joka on tuotettu edellisen exec_poll-kutsun jälkeen tälle exec_id:lle, sekä tiedon siitä, onko komento yhä käynnissä ja, kun se on valmis, sen paluukoodin. Jatka kyselyä, kunnes running on false, kerätäksesi koko tulosteen.",
+    "x_search_terms": [
+      "exec_poll",
+      "exec poll",
+      "background command",
+      "command output",
+      "running command",
+      "poll exec"
+    ]
+  },
+  "cs": {
+    "describe.poll": "Kontrola příkazu na pozadí.",
+    "err.exec_id_required": "[exec_poll error] 'exec_id' je povinné",
+    "err.unknown_exec_id": "[exec_poll error] neznámé exec_id: %(exec_id)s",
+    "err.wait_ms_invalid": "[exec_poll error] 'wait_ms' musí být celé číslo",
+    "msg.finished": "[exec_poll] %(exec_id)s dokončen (returncode=0)",
+    "msg.finished_failed": "[exec_poll] %(exec_id)s dokončen (returncode=%(code)s)",
+    "msg.still_running": "[exec_poll] %(exec_id)s stále běží (%(elapsed).1fs)",
+    "param.exec_id.description": "exec_id vrácené, když příkaz přešel na pozadí.",
+    "param.wait_ms.description": "Volitelné: před odpovědí počká až tento počet milisekund na dokončení příkazu. 0 (výchozí) odpoví okamžitě s dostupným výstupem.",
+    "tool.description": "Načte nový výstup příkazu na pozadí spuštěného nástroji cmd_exec_json, pwsh_exec, bash_exec nebo python_exec (background=true nebo synchronní volání, které po dlouhém běhu přešlo na pozadí). Vrací pouze výstup vytvořený od předchozího exec_poll pro toto exec_id, dále zda příkaz stále běží a po dokončení jeho návratový kód. Opakujte dotazování, dokud running není false, abyste získali celý výstup.",
+    "x_search_terms": [
+      "exec_poll",
+      "exec poll",
+      "background command",
+      "command output",
+      "running command",
+      "poll exec"
+    ]
+  },
+  "uk": {
+    "describe.poll": "Перевірка фонової команди.",
+    "err.exec_id_required": "[exec_poll error] потрібен 'exec_id'",
+    "err.unknown_exec_id": "[exec_poll error] невідомий exec_id: %(exec_id)s",
+    "err.wait_ms_invalid": "[exec_poll error] 'wait_ms' має бути цілим числом",
+    "msg.finished": "[exec_poll] %(exec_id)s завершено (returncode=0)",
+    "msg.finished_failed": "[exec_poll] %(exec_id)s завершено (returncode=%(code)s)",
+    "msg.still_running": "[exec_poll] %(exec_id)s все ще виконується (%(elapsed).1fs)",
+    "param.exec_id.description": "exec_id, повернутий, коли команда перейшла у фон.",
+    "param.wait_ms.description": "Необов'язково: чекати до цієї кількості мілісекунд на завершення команди перед відповіддю. 0 (за замовчуванням) відповідає одразу доступним виводом.",
+    "tool.description": "Отримує новий вивід фонової команди, запущеної cmd_exec_json, pwsh_exec, bash_exec або python_exec (background=true або синхронний виклик, що перейшов у фон після довгого виконання). Повертає лише вивід, створений з попереднього exec_poll для цього exec_id, а також те, чи команда ще виконується, і після завершення — її код повернення. Продовжуйте опитувати, доки running не стане false, щоб зібрати весь вивід.",
+    "x_search_terms": [
+      "exec_poll",
+      "exec poll",
+      "background command",
+      "command output",
+      "running command",
+      "poll exec"
+    ]
+  },
+  "tr": {
+    "describe.poll": "Arka plan komutu denetleniyor.",
+    "err.exec_id_required": "[exec_poll error] 'exec_id' gerekli",
+    "err.unknown_exec_id": "[exec_poll error] bilinmeyen exec_id: %(exec_id)s",
+    "err.wait_ms_invalid": "[exec_poll error] 'wait_ms' bir tam sayı olmalı",
+    "msg.finished": "[exec_poll] %(exec_id)s bitti (returncode=0)",
+    "msg.finished_failed": "[exec_poll] %(exec_id)s bitti (returncode=%(code)s)",
+    "msg.still_running": "[exec_poll] %(exec_id)s hâlâ çalışıyor (%(elapsed).1fs)",
+    "param.exec_id.description": "Komut arka plana taşındığında döndürülen exec_id.",
+    "param.wait_ms.description": "İsteğe bağlı: yanıt vermeden önce komutun bitmesini en fazla bu milisaniye kadar bekler. 0 (varsayılan), kullanılabilir çıktıyla hemen yanıt verir.",
+    "tool.description": "cmd_exec_json, pwsh_exec, bash_exec veya python_exec tarafından başlatılan bir arka plan komutunun yeni çıktısını getirir (background=true ya da uzun çalıştıktan sonra arka plana taşınan eşzamanlı bir çağrı). Yalnızca o exec_id için önceki exec_poll'dan beri üretilen çıktıyı, ayrıca komutun hâlâ çalışıp çalışmadığını ve bittiğinde dönüş kodunu döndürür. Çıktının tamamını toplamak için running false olana kadar sormaya devam edin.",
+    "x_search_terms": [
+      "exec_poll",
+      "exec poll",
+      "background command",
+      "command output",
+      "running command",
+      "poll exec"
+    ]
+  },
+  "th": {
+    "describe.poll": "กำลังตรวจสอบคำสั่งเบื้องหลัง",
+    "err.exec_id_required": "[exec_poll error] จำเป็นต้องระบุ 'exec_id'",
+    "err.unknown_exec_id": "[exec_poll error] ไม่รู้จัก exec_id: %(exec_id)s",
+    "err.wait_ms_invalid": "[exec_poll error] 'wait_ms' ต้องเป็นจำนวนเต็ม",
+    "msg.finished": "[exec_poll] %(exec_id)s เสร็จสิ้น (returncode=0)",
+    "msg.finished_failed": "[exec_poll] %(exec_id)s เสร็จสิ้น (returncode=%(code)s)",
+    "msg.still_running": "[exec_poll] %(exec_id)s ยังทำงานอยู่ (%(elapsed).1fs)",
+    "param.exec_id.description": "exec_id ที่ส่งคืนเมื่อคำสั่งถูกย้ายไปเบื้องหลัง",
+    "param.wait_ms.description": "ตัวเลือก: รอสูงสุดจำนวนมิลลิวินาทีนี้เพื่อให้คำสั่งเสร็จก่อนตอบกลับ 0 (ค่าเริ่มต้น) จะตอบกลับทันทีด้วยผลลัพธ์ที่มีอยู่",
+    "tool.description": "ดึงผลลัพธ์ใหม่ของคำสั่งเบื้องหลังที่เริ่มโดย cmd_exec_json, pwsh_exec, bash_exec หรือ python_exec (background=true หรือการเรียกแบบซิงโครนัสที่ถูกย้ายไปเบื้องหลังหลังจากทำงานเป็นเวลานาน) จะส่งคืนเฉพาะผลลัพธ์ที่เกิดขึ้นตั้งแต่ exec_poll ครั้งก่อนสำหรับ exec_id นั้น พร้อมกับว่าคำสั่งยังทำงานอยู่หรือไม่ และเมื่อเสร็จสิ้น รหัสส่งคืนของคำสั่ง โพลต่อไปจนกว่า running จะเป็น false เพื่อรวบรวมผลลัพธ์ทั้งหมด",
+    "x_search_terms": [
+      "exec_poll",
+      "exec poll",
+      "background command",
+      "command output",
+      "running command",
+      "poll exec"
+    ]
+  },
+  "zh_CN": {
+    "describe.poll": "正在检查后台命令。",
+    "err.exec_id_required": "[exec_poll error] 'exec_id' 为必填项",
+    "err.unknown_exec_id": "[exec_poll error] 未知的 exec_id: %(exec_id)s",
+    "err.wait_ms_invalid": "[exec_poll error] 'wait_ms' 必须是整数",
+    "msg.finished": "[exec_poll] %(exec_id)s 已完成 (returncode=0)",
+    "msg.finished_failed": "[exec_poll] %(exec_id)s 已完成 (returncode=%(code)s)",
+    "msg.still_running": "[exec_poll] %(exec_id)s 仍在运行 (%(elapsed).1fs)",
+    "param.exec_id.description": "命令移至后台时返回的 exec_id。",
+    "param.wait_ms.description": "可选：在回复前最多等待这么多毫秒，直到命令完成。0（默认）会立即以可用输出回复。",
+    "tool.description": "获取由 cmd_exec_json、pwsh_exec、bash_exec 或 python_exec 启动的后台命令（background=true，或长时间运行后移至后台的同步调用）的新输出。仅返回该 exec_id 自上次 exec_poll 以来产生的输出，以及命令是否仍在运行，并在完成后返回其返回码。持续轮询直到 running 为 false，以收集完整输出。",
+    "x_search_terms": [
+      "exec_poll",
+      "exec poll",
+      "background command",
+      "command output",
+      "running command",
+      "poll exec"
+    ]
+  },
+  "zh_TW": {
+    "describe.poll": "正在檢查背景命令。",
+    "err.exec_id_required": "[exec_poll error] 'exec_id' 為必填項",
+    "err.unknown_exec_id": "[exec_poll error] 未知的 exec_id: %(exec_id)s",
+    "err.wait_ms_invalid": "[exec_poll error] 'wait_ms' 必須是整數",
+    "msg.finished": "[exec_poll] %(exec_id)s 已完成 (returncode=0)",
+    "msg.finished_failed": "[exec_poll] %(exec_id)s 已完成 (returncode=%(code)s)",
+    "msg.still_running": "[exec_poll] %(exec_id)s 仍在執行 (%(elapsed).1fs)",
+    "param.exec_id.description": "命令移至背景時回傳的 exec_id。",
+    "param.wait_ms.description": "可選：在回覆前最多等待這麼多毫秒，直到命令完成。0（預設）會立即以可用輸出回覆。",
+    "tool.description": "取得由 cmd_exec_json、pwsh_exec、bash_exec 或 python_exec 啟動的背景命令（background=true，或長時間執行後移至背景的同步呼叫）的新輸出。僅回傳該 exec_id 自上次 exec_poll 以來產生的輸出，以及命令是否仍在執行，並在完成後回傳其回傳碼。持續輪詢直到 running 為 false，以收集完整輸出。",
+    "x_search_terms": [
+      "exec_poll",
+      "exec poll",
+      "background command",
+      "command output",
+      "running command",
+      "poll exec"
+    ]
+  },
+  "bn": {
+    "describe.poll": "পটভূমি কমান্ড পরীক্ষা করা হচ্ছে।",
+    "err.exec_id_required": "[exec_poll error] 'exec_id' প্রয়োজন",
+    "err.unknown_exec_id": "[exec_poll error] অজানা exec_id: %(exec_id)s",
+    "err.wait_ms_invalid": "[exec_poll error] 'wait_ms' অবশ্যই একটি পূর্ণসংখ্যা হতে হবে",
+    "msg.finished": "[exec_poll] %(exec_id)s শেষ হয়েছে (returncode=0)",
+    "msg.finished_failed": "[exec_poll] %(exec_id)s শেষ হয়েছে (returncode=%(code)s)",
+    "msg.still_running": "[exec_poll] %(exec_id)s এখনও চলছে (%(elapsed).1fs)",
+    "param.exec_id.description": "কমান্ডটি পটভূমিতে যাওয়ার সময় ফেরত দেওয়া exec_id।",
+    "param.wait_ms.description": "ঐচ্ছিক: উত্তর দেওয়ার আগে কমান্ডটি শেষ হওয়া পর্যন্ত সর্বোচ্চ এই কয়েক মিলিসেকেন্ড অপেক্ষা করুন। 0 (ডিফল্ট) উপলব্ধ আউটপুট দিয়ে সঙ্গে সঙ্গে উত্তর দেয়।",
+    "tool.description": "cmd_exec_json, pwsh_exec, bash_exec বা python_exec দ্বারা শুরু করা একটি পটভূমি কমান্ডের (background=true, অথবা দীর্ঘক্ষণ চলার পর পটভূমিতে চলে যাওয়া একটি সিঙ্ক্রোনাস কল) নতুন আউটপুট আনে। সেই exec_id-এর জন্য আগের exec_poll-এর পর থেকে তৈরি আউটপুটই শুধু ফেরত দেয়, পাশাপাশি কমান্ডটি এখনও চলছে কিনা এবং শেষ হলে তার রিটার্ন কোড। সম্পূর্ণ আউটপুট সংগ্রহ করতে running false না হওয়া পর্যন্ত পোল করতে থাকুন।",
+    "x_search_terms": [
+      "exec_poll",
+      "exec poll",
+      "background command",
+      "command output",
+      "running command",
+      "poll exec"
+    ]
+  },
+  "fa": {
+    "describe.poll": "در حال بررسی یک دستور پس‌زمینه.",
+    "err.exec_id_required": "[exec_poll error] 'exec_id' الزامی است",
+    "err.unknown_exec_id": "[exec_poll error] exec_id ناشناخته: %(exec_id)s",
+    "err.wait_ms_invalid": "[exec_poll error] 'wait_ms' باید یک عدد صحیح باشد",
+    "msg.finished": "[exec_poll] %(exec_id)s تمام شد (returncode=0)",
+    "msg.finished_failed": "[exec_poll] %(exec_id)s تمام شد (returncode=%(code)s)",
+    "msg.still_running": "[exec_poll] %(exec_id)s هنوز در حال اجرا است (%(elapsed).1fs)",
+    "param.exec_id.description": "شناسه exec_id که هنگام انتقال دستور به پس‌زمینه برگردانده شد.",
+    "param.wait_ms.description": "اختیاری: پیش از پاسخ، تا این تعداد میلی‌ثانیه منتظر بمانید تا دستور تمام شود. 0 (پیش‌فرض) فوراً با خروجی موجود پاسخ می‌دهد.",
+    "tool.description": "خروجی جدید یک دستور پس‌زمینه را که توسط cmd_exec_json، pwsh_exec، bash_exec یا python_exec شروع شده است می‌گیرد (background=true، یا یک فراخوانی همگام که پس از اجرای طولانی به پس‌زمینه منتقل شد). فقط خروجی تولیدشده از exec_poll قبلی برای آن exec_id را برمی‌گرداند، به‌علاوه اینکه آیا دستور هنوز در حال اجرا است و پس از پایان، کد بازگشت آن را. تا زمانی که running برابر false شود به نظرسنجی ادامه دهید تا کل خروجی جمع شود.",
+    "x_search_terms": [
+      "exec_poll",
+      "exec poll",
+      "background command",
+      "command output",
+      "running command",
+      "poll exec"
+    ]
+  },
+  "mn": {
+    "describe.poll": "Дэвсгэр командыг шалгаж байна.",
+    "err.exec_id_required": "[exec_poll error] 'exec_id' шаардлагатай",
+    "err.unknown_exec_id": "[exec_poll error] үл мэдэгдэх exec_id: %(exec_id)s",
+    "err.wait_ms_invalid": "[exec_poll error] 'wait_ms' нь бүхэл тоо байх ёстой",
+    "msg.finished": "[exec_poll] %(exec_id)s дууссан (returncode=0)",
+    "msg.finished_failed": "[exec_poll] %(exec_id)s дууссан (returncode=%(code)s)",
+    "msg.still_running": "[exec_poll] %(exec_id)s одоо ч ажиллаж байна (%(elapsed).1fs)",
+    "param.exec_id.description": "Команд дэвсгэр рүү шилжих үед буцаагдсан exec_id.",
+    "param.wait_ms.description": "Заавал биш: хариулахаасаа өмнө команд дуусахыг энэ тооны миллисекунд хүртэл хүлээнэ. 0 (өгөгдмөл) нь байгаа гаралтаар шууд хариулдаг.",
+    "tool.description": "cmd_exec_json, pwsh_exec, bash_exec эсвэл python_exec эхлүүлсэн дэвсгэр командын (background=true, эсвэл удаан ажилласны дараа дэвсгэр рүү шилжсэн синхрон дуудлага) шинэ гаралтыг авчирдаг. Тухайн exec_id-ийн хувьд өмнөх exec_poll-оос хойш гарсан гаралтыг л буцаадаг бөгөөд команд одоо ч ажиллаж байгаа эсэх, дууссаны дараа буцах кодыг нь хамт буцаадаг. Бүх гаралтыг цуглуулахын тулд running нь false болох хүртэл үргэлжлүүлэн асуугаарай.",
+    "x_search_terms": [
+      "exec_poll",
+      "exec poll",
+      "background command",
+      "command output",
+      "running command",
+      "poll exec"
+    ]
+  },
+  "mr": {
+    "describe.poll": "पार्श्वभूमी आदेश तपासत आहे.",
+    "err.exec_id_required": "[exec_poll error] 'exec_id' आवश्यक आहे",
+    "err.unknown_exec_id": "[exec_poll error] अज्ञात exec_id: %(exec_id)s",
+    "err.wait_ms_invalid": "[exec_poll error] 'wait_ms' पूर्णांक असणे आवश्यक आहे",
+    "msg.finished": "[exec_poll] %(exec_id)s संपले (returncode=0)",
+    "msg.finished_failed": "[exec_poll] %(exec_id)s संपले (returncode=%(code)s)",
+    "msg.still_running": "[exec_poll] %(exec_id)s अजूनही चालू आहे (%(elapsed).1fs)",
+    "param.exec_id.description": "आदेश पार्श्वभूमीत गेल्यावर परत केलेले exec_id.",
+    "param.wait_ms.description": "पर्यायी: उत्तर देण्यापूर्वी आदेश संपेपर्यंत जास्तीत जास्त इतके मिलिसेकंद थांबा. 0 (डीफॉल्ट) उपलब्ध आउटपुटसह लगेच उत्तर देते.",
+    "tool.description": "cmd_exec_json, pwsh_exec, bash_exec किंवा python_exec ने सुरू केलेल्या पार्श्वभूमी आदेशाचे (background=true, किंवा बराच वेळ चालल्यानंतर पार्श्वभूमीत गेलेला सिंक्रोनस कॉल) नवीन आउटपुट आणते. त्या exec_id साठी मागील exec_poll नंतर तयार झालेले आउटपुटच परत करते, तसेच आदेश अजूनही चालू आहे का आणि संपल्यावर त्याचा रिटर्न कोड. संपूर्ण आउटपुट गोळा करण्यासाठी running false होईपर्यंत पोल करत रहा.",
+    "x_search_terms": [
+      "exec_poll",
+      "exec poll",
+      "background command",
+      "command output",
+      "running command",
+      "poll exec"
+    ]
+  },
+  "el": {
+    "describe.poll": "Έλεγχος εντολής στο παρασκήνιο.",
+    "err.exec_id_required": "[exec_poll error] το 'exec_id' είναι υποχρεωτικό",
+    "err.unknown_exec_id": "[exec_poll error] άγνωστο exec_id: %(exec_id)s",
+    "err.wait_ms_invalid": "[exec_poll error] το 'wait_ms' πρέπει να είναι ακέραιος",
+    "msg.finished": "[exec_poll] %(exec_id)s ολοκληρώθηκε (returncode=0)",
+    "msg.finished_failed": "[exec_poll] %(exec_id)s ολοκληρώθηκε (returncode=%(code)s)",
+    "msg.still_running": "[exec_poll] %(exec_id)s εκτελείται ακόμη (%(elapsed).1fs)",
+    "param.exec_id.description": "Το exec_id που επιστράφηκε όταν η εντολή μεταφέρθηκε στο παρασκήνιο.",
+    "param.wait_ms.description": "Προαιρετικό: περιμένει έως αυτόν τον αριθμό χιλιοστών του δευτερολέπτου να ολοκληρωθεί η εντολή πριν απαντήσει. Το 0 (προεπιλογή) απαντά αμέσως με τη διαθέσιμη έξοδο.",
+    "tool.description": "Ανακτά τη νέα έξοδο μιας εντολής στο παρασκήνιο που ξεκίνησε από cmd_exec_json, pwsh_exec, bash_exec ή python_exec (background=true ή μια σύγχρονη κλήση που μεταφέρθηκε στο παρασκήνιο μετά από μακρά εκτέλεση). Επιστρέφει μόνο την έξοδο που παρήχθη από το προηγούμενο exec_poll για αυτό το exec_id, καθώς και αν η εντολή εξακολουθεί να εκτελείται και, όταν ολοκληρωθεί, τον κωδικό επιστροφής της. Συνεχίστε την ερώτηση μέχρι το running να γίνει false για να συλλέξετε ολόκληρη την έξοδο.",
+    "x_search_terms": [
+      "exec_poll",
+      "exec poll",
+      "background command",
+      "command output",
+      "running command",
+      "poll exec"
+    ]
+  },
+  "he": {
+    "describe.poll": "בודק פקודת רקע.",
+    "err.exec_id_required": "[exec_poll error] 'exec_id' נדרש",
+    "err.unknown_exec_id": "[exec_poll error] exec_id לא ידוע: %(exec_id)s",
+    "err.wait_ms_invalid": "[exec_poll error] 'wait_ms' חייב להיות מספר שלם",
+    "msg.finished": "[exec_poll] %(exec_id)s הסתיים (returncode=0)",
+    "msg.finished_failed": "[exec_poll] %(exec_id)s הסתיים (returncode=%(code)s)",
+    "msg.still_running": "[exec_poll] %(exec_id)s עדיין פועל (%(elapsed).1fs)",
+    "param.exec_id.description": "ה-exec_id שהוחזר כאשר הפקודה עברה לרקע.",
+    "param.wait_ms.description": "אופציונלי: המתן עד מספר מילי-שניות זה עד שהפקודה תסתיים לפני התשובה. 0 (ברירת מחדל) עונה מיד עם הפלט הזמין.",
+    "tool.description": "מביא את הפלט החדש של פקודת רקע שהופעלה על ידי cmd_exec_json, pwsh_exec, bash_exec או python_exec (background=true, או קריאה סינכרונית שעברה לרקע לאחר ריצה ארוכה). מחזיר רק את הפלט שהופק מאז ה-exec_poll הקודם עבור אותו exec_id, בנוסף לשאלה אם הפקודה עדיין פועלת, וכאשר היא מסתיימת, את קוד ההחזרה שלה. המשך לסקור עד ש-running יהיה false כדי לאסוף את כל הפלט.",
+    "x_search_terms": [
+      "exec_poll",
+      "exec poll",
+      "background command",
+      "command output",
+      "running command",
+      "poll exec"
+    ]
+  },
+  "hu": {
+    "describe.poll": "Háttérparancs ellenőrzése.",
+    "err.exec_id_required": "[exec_poll error] az 'exec_id' megadása kötelező",
+    "err.unknown_exec_id": "[exec_poll error] ismeretlen exec_id: %(exec_id)s",
+    "err.wait_ms_invalid": "[exec_poll error] a 'wait_ms' értéknek egész számnak kell lennie",
+    "msg.finished": "[exec_poll] %(exec_id)s befejeződött (returncode=0)",
+    "msg.finished_failed": "[exec_poll] %(exec_id)s befejeződött (returncode=%(code)s)",
+    "msg.still_running": "[exec_poll] %(exec_id)s még fut (%(elapsed).1fs)",
+    "param.exec_id.description": "Az exec_id, amelyet a parancs háttérbe kerülésekor kaptunk vissza.",
+    "param.wait_ms.description": "Opcionális: legfeljebb ennyi ezredmásodpercet vár a parancs befejeződésére válaszadás előtt. A 0 (alapértelmezett) azonnal válaszol az elérhető kimenettel.",
+    "tool.description": "Lekéri egy, a cmd_exec_json, pwsh_exec, bash_exec vagy python_exec által indított háttérparancs új kimenetét (background=true, vagy egy szinkron hívás, amely hosszú futás után háttérbe került). Csak az adott exec_id előző exec_poll-ja óta keletkezett kimenetet adja vissza, valamint azt, hogy a parancs még fut-e, és befejeződése után a visszatérési kódját. Kérdezz le újra és újra, amíg a running értéke false nem lesz, hogy a teljes kimenetet összegyűjtsd.",
+    "x_search_terms": [
+      "exec_poll",
+      "exec poll",
+      "background command",
+      "command output",
+      "running command",
+      "poll exec"
+    ]
+  },
+  "ro": {
+    "describe.poll": "Se verifică o comandă în fundal.",
+    "err.exec_id_required": "[exec_poll error] 'exec_id' este obligatoriu",
+    "err.unknown_exec_id": "[exec_poll error] exec_id necunoscut: %(exec_id)s",
+    "err.wait_ms_invalid": "[exec_poll error] 'wait_ms' trebuie să fie un număr întreg",
+    "msg.finished": "[exec_poll] %(exec_id)s terminat (returncode=0)",
+    "msg.finished_failed": "[exec_poll] %(exec_id)s terminat (returncode=%(code)s)",
+    "msg.still_running": "[exec_poll] %(exec_id)s încă rulează (%(elapsed).1fs)",
+    "param.exec_id.description": "exec_id-ul returnat când comanda a trecut în fundal.",
+    "param.wait_ms.description": "Opțional: așteaptă până la acest număr de milisecunde ca comanda să se termine înainte de a răspunde. 0 (implicit) răspunde imediat cu ieșirea disponibilă.",
+    "tool.description": "Preia ieșirea nouă a unei comenzi în fundal pornite de cmd_exec_json, pwsh_exec, bash_exec sau python_exec (background=true sau un apel sincron care a trecut în fundal după o rulare lungă). Returnează doar ieșirea produsă de la exec_poll-ul anterior pentru acel exec_id, plus dacă comanda încă rulează și, când se termină, codul ei de returnare. Continuă să interoghezi până când running este false pentru a colecta întreaga ieșire.",
+    "x_search_terms": [
+      "exec_poll",
+      "exec poll",
+      "background command",
+      "command output",
+      "running command",
+      "poll exec"
+    ]
+  },
+  "fil": {
+    "describe.poll": "Sinusuri ang isang background na utos.",
+    "err.exec_id_required": "[exec_poll error] kailangan ang 'exec_id'",
+    "err.unknown_exec_id": "[exec_poll error] hindi kilalang exec_id: %(exec_id)s",
+    "err.wait_ms_invalid": "[exec_poll error] ang 'wait_ms' ay dapat isang integer",
+    "msg.finished": "[exec_poll] %(exec_id)s tapos na (returncode=0)",
+    "msg.finished_failed": "[exec_poll] %(exec_id)s tapos na (returncode=%(code)s)",
+    "msg.still_running": "[exec_poll] %(exec_id)s tumatakbo pa rin (%(elapsed).1fs)",
+    "param.exec_id.description": "Ang exec_id na ibinalik nang lumipat ang utos sa background.",
+    "param.wait_ms.description": "Opsyonal: maghintay hanggang sa bilang ng millisecond na ito para matapos ang utos bago sumagot. 0 (default) ay sumasagot agad gamit ang available na output.",
+    "tool.description": "Kinukuha ang bagong output ng isang background na utos na sinimulan ng cmd_exec_json, pwsh_exec, bash_exec, o python_exec (background=true, o isang synchronous na tawag na lumipat sa background matapos tumakbo nang matagal). Ibinabalik lamang ang output na nagawa mula sa nakaraang exec_poll para sa exec_id na iyon, kasama kung tumatakbo pa rin ang utos at, kapag natapos, ang return code nito. Mag-poll pa hanggang maging false ang running para makolekta ang buong output.",
+    "x_search_terms": [
+      "exec_poll",
+      "exec poll",
+      "background command",
+      "command output",
+      "running command",
+      "poll exec"
+    ]
+  },
+  "ms": {
+    "describe.poll": "Menyemak arahan latar belakang.",
+    "err.exec_id_required": "[exec_poll error] 'exec_id' diperlukan",
+    "err.unknown_exec_id": "[exec_poll error] exec_id tidak diketahui: %(exec_id)s",
+    "err.wait_ms_invalid": "[exec_poll error] 'wait_ms' mestilah integer",
+    "msg.finished": "[exec_poll] %(exec_id)s selesai (returncode=0)",
+    "msg.finished_failed": "[exec_poll] %(exec_id)s selesai (returncode=%(code)s)",
+    "msg.still_running": "[exec_poll] %(exec_id)s masih berjalan (%(elapsed).1fs)",
+    "param.exec_id.description": "exec_id yang dikembalikan apabila arahan dipindahkan ke latar belakang.",
+    "param.wait_ms.description": "Pilihan: tunggu sehingga bilangan milisaat ini untuk arahan selesai sebelum membalas. 0 (lalai) membalas serta-merta dengan output yang tersedia.",
+    "tool.description": "Mengambil output baharu bagi arahan latar belakang yang dimulakan oleh cmd_exec_json, pwsh_exec, bash_exec atau python_exec (background=true, atau panggilan segerak yang dipindahkan ke latar belakang selepas berjalan lama). Hanya mengembalikan output yang dihasilkan sejak exec_poll sebelumnya untuk exec_id itu, ditambah sama ada arahan masih berjalan dan, apabila selesai, kod pulangannya. Teruskan polling sehingga running menjadi false untuk mengumpulkan keseluruhan output.",
+    "x_search_terms": [
+      "exec_poll",
+      "exec poll",
+      "background command",
+      "command output",
+      "running command",
+      "poll exec"
+    ]
+  },
+  "da": {
+    "describe.poll": "Kontrollerer en baggrundskommando.",
+    "err.exec_id_required": "[exec_poll error] 'exec_id' er påkrævet",
+    "err.unknown_exec_id": "[exec_poll error] ukendt exec_id: %(exec_id)s",
+    "err.wait_ms_invalid": "[exec_poll error] 'wait_ms' skal være et heltal",
+    "msg.finished": "[exec_poll] %(exec_id)s afsluttet (returncode=0)",
+    "msg.finished_failed": "[exec_poll] %(exec_id)s afsluttet (returncode=%(code)s)",
+    "msg.still_running": "[exec_poll] %(exec_id)s kører stadig (%(elapsed).1fs)",
+    "param.exec_id.description": "Det exec_id, der blev returneret, da kommandoen gik i baggrunden.",
+    "param.wait_ms.description": "Valgfrit: vent op til dette antal millisekunder på, at kommandoen afsluttes, før der svares. 0 (standard) svarer med det samme med det tilgængelige output.",
+    "tool.description": "Henter det nye output fra en baggrundskommando startet af cmd_exec_json, pwsh_exec, bash_exec eller python_exec (background=true eller et synkront kald, der blev flyttet til baggrunden efter lang kørsel). Returnerer kun det output, der er produceret siden den forrige exec_poll for det exec_id, plus om kommandoen stadig kører og, når den er afsluttet, dens returkode. Bliv ved med at polle, indtil running er false, for at indsamle hele outputtet.",
+    "x_search_terms": [
+      "exec_poll",
+      "exec poll",
+      "background command",
+      "command output",
+      "running command",
+      "poll exec"
+    ]
+  },
+  "nn": {
+    "describe.poll": "Sjekker en bakgrunnskommando.",
+    "err.exec_id_required": "[exec_poll error] 'exec_id' er påkrevd",
+    "err.unknown_exec_id": "[exec_poll error] ukjend exec_id: %(exec_id)s",
+    "err.wait_ms_invalid": "[exec_poll error] 'wait_ms' må vere eit heiltal",
+    "msg.finished": "[exec_poll] %(exec_id)s avsluttet (returncode=0)",
+    "msg.finished_failed": "[exec_poll] %(exec_id)s avsluttet (returncode=%(code)s)",
+    "msg.still_running": "[exec_poll] %(exec_id)s kjører fortsatt (%(elapsed).1fs)",
+    "param.exec_id.description": "exec_id-en som vart returnert då kommandoen gjekk til bakgrunnen.",
+    "param.wait_ms.description": "Valfritt: vent opptil dette talet på millisekund på at kommandoen blir avslutta før det blir svara. 0 (standard) svarar med ein gong med tilgjengeleg utdata.",
+    "tool.description": "Hentar den nye utdataen frå ein bakgrunnskommando starta av cmd_exec_json, pwsh_exec, bash_exec eller python_exec (background=true, eller eit synkront kall som vart flytta til bakgrunnen etter lang køyring). Returnerer berre utdata produsert sidan førre exec_poll for den exec_id-en, pluss om kommandoen framleis køyrer og, når han er ferdig, returkoden. Hald fram med å polle til running er false for å samle heile utdataen.",
+    "x_search_terms": [
+      "exec_poll",
+      "exec poll",
+      "background command",
+      "command output",
+      "running command",
+      "poll exec"
+    ]
+  }
+}

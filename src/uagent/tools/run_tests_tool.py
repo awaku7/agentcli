@@ -188,6 +188,10 @@ def _cmd_exec_json(
                 "command": command,
                 "cwd": cwd,
                 "_timeout_ms": int(timeout_sec * 1000),
+                # This helper interprets the result's returncode, so the
+                # command must finish inside this call (_sync disables
+                # the exec tools' auto-slice to the background).
+                "_sync": True,
             }
         )
         obj = json.loads(out)
@@ -198,6 +202,15 @@ def _cmd_exec_json(
             return "", "", 1, str(obj.get("reason") or "blocked")
         if obj.get("timeout"):
             return "", "", 124, str(obj.get("message") or "timeout")
+        if obj.get("running"):
+            # Never report a still-running command as success: its
+            # returncode is not known yet.
+            return (
+                str(obj.get("stdout") or ""),
+                str(obj.get("stderr") or ""),
+                1,
+                "still-running",
+            )
         stdout = str(obj.get("stdout") or "")
         stderr = str(obj.get("stderr") or "")
         code = int(obj.get("returncode") or 0)

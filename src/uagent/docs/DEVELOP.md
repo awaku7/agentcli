@@ -1089,6 +1089,56 @@ constants as a fresh store so the two cannot drift. When auxiliary persistence
 fails afterwards, the log callback disables SQLite writing for the remainder of
 the run and reports it, instead of failing the interaction.
 
+### 3.5.3 Exec progress: streaming, background runs, auto-slice
+
+The four exec tools (`cmd_exec_json`, `pwsh_exec`, `bash_exec`,
+`python_exec`) share one streaming base in `tools/safe_exec_ops.py`.
+Reader threads drain the child's stdout/stderr into a per-process
+buffer as the data arrives, so output is observable before exit while
+the final result keeps exactly the bytes `subprocess.run()` would
+have returned (children are spawned with binary pipes and decoded by
+the reader threads, reproducing text-mode decoding and universal
+newlines). Interrupt and timeout behave as before, except that an
+interrupted result now also carries the output collected so far
+(timeout already did).
+
+On top of that base, `tools/exec_background.py` keeps a registry of
+background execs keyed by `exec_id`:
+
+- Each exec tool accepts `background: true` to start a command and
+  return its `exec_id` immediately. `exec_poll` returns the output
+  produced since the caller's last poll plus the status; `exec_kill`
+  stops the whole process tree.
+- Auto-slice: a synchronous call that runs longer than the slice
+  threshold moves to the background and returns
+  `{running: true, exec_id, output so far}` instead of blocking until
+  the tool timeout. The feature is opt-out: `UAGENT_EXEC_PROGRESS`
+  (ToolCallbacks `exec_progress_enabled`) defaults to on; setting it
+  to `0`/`false`/`no`/`off` restores the previous synchronous-only
+  behavior. The slice is `UAGENT_EXEC_SLICE_MS` (`exec_slice_ms`,
+  default 15000 ms, minimum 250).
+- At most 4 background execs run at once; further starts are refused
+  with a clear reason. Background execs are in-memory only:
+  `exec_kill` or host exit stops them; a generation cancel (Esc)
+  never does.
+- When a background exec finishes, exactly one
+  `{"kind": "exec_job_notice", ...}` event is queued on the host
+  event queue (the same shape as `sub_agent_job_notice`), carrying
+  the exit code and whether unpolled output remains. The CLI renders
+  it as a one-line notice and also hands it to the LLM at the next
+  round boundary, relabeled as a timer event carrying a bounded
+  notice text (never the output itself; the model fetches that with
+  `exec_poll`). The LLM hand-off is suppressed when `exec_poll`
+  already delivered the terminal state with all output read, and is
+  claimed exactly once
+  (`exec_background.claim_notice_llm_delivery`). Notice failures
+  never affect execution.
+
+While a foreground exec runs, new output lines are also shown under
+the tool trace (tail lines only, ANSI-stripped) via
+`tools/_trace.py`; this display path is best-effort and never affects
+execution.
+
 ### 3.6 Tool levels
 
 - **Tool Level (`tool_level`)**: Specified in `TOOL_SPEC` to control tool loading. `-1` is disabled, `0` is enabled, and `1` is conditional loading (disabled by default).

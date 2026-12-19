@@ -22,7 +22,10 @@
     "err.returncode": "[pwsh_exec エラー] returncode=%(code)s\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[pwsh_exec エラー] returncode=%(code)s",
     "err.shell_not_found": "[pwsh_exec エラー] PowerShell 実行可能ファイルが見つかりません: %(shell)s",
-    "err.interrupted": "[pwsh_exec interrupted] コマンドの実行が中断されました"
+    "err.interrupted": "[pwsh_exec interrupted] コマンドの実行が中断されました",
+    "tool.description.background": " 長時間のコマンド: background=true を渡すとコマンドをバックグラウンドで開始し、exec_id がすぐ返ります。同様に、同期呼び出しでも長くかかると自動でバックグラウンドへ移り、exec_id とそこまでの出力が入った実行中結果を返します。続きの出力は exec_poll で取得し、停止は exec_kill で行います。",
+    "param.background.description": "コマンドをバックグラウンドで開始し、終了を待たずに exec_id を返します。出力の取得は exec_poll、停止は exec_kill で行います。",
+    "msg.running": "[pwsh_exec] バックグラウンドで実行中です (exec_id=%(exec_id)s)。出力の取得は exec_poll、停止は exec_kill で行います"
   },
   "es": {
     "err.timeout": "[tiempo de espera de pwsh_exec] no finalizó en %(seconds)s segundos",
@@ -47,7 +50,10 @@
     "err.returncode": "[error pwsh_exec] código de retorno=%(code)s\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[error pwsh_exec] código de retorno=%(code)s",
     "err.shell_not_found": "[error pwsh_exec] No se encontró el ejecutable de PowerShell: %(shell)s",
-    "err.interrupted": "[pwsh_exec interrupted] la ejecución del comando fue interrumpida"
+    "err.interrupted": "[pwsh_exec interrupted] la ejecución del comando fue interrumpida",
+    "tool.description.background": " Comandos largos: pass background=true para iniciar el comando en segundo plano y obtener un exec_id de inmediato; una llamada síncrona que tarda mucho también pasa a segundo plano y devuelve un resultado en ejecución con un exec_id y la salida hasta el momento. Usa exec_poll para obtener más salida y exec_kill para detenerlo.",
+    "param.background.description": "Inicia el comando en segundo plano y devuelve un exec_id de inmediato en lugar de esperar a que termine. Obtén la salida con exec_poll; detenlo con exec_kill.",
+    "msg.running": "[pwsh_exec] en ejecución en segundo plano (exec_id=%(exec_id)s); obtén la salida con exec_poll, detenlo con exec_kill"
   },
   "fr": {
     "err.timeout": "[délai d'attente pwsh_exec] ne s'est pas terminé dans les %(seconds)s secondes",
@@ -72,7 +78,10 @@
     "err.returncode": "[Erreur pwsh_exec] code retour=%(code)s\nSTDOUT :\n%(stdout)s\nSTDERR :\n%(stderr)s",
     "err.returncode_summary": "[Erreur pwsh_exec] code retour=%(code)s",
     "err.shell_not_found": "[Erreur pwsh_exec] Exécutable PowerShell introuvable : %(shell)s",
-    "err.interrupted": "[pwsh_exec interrupted] l’exécution de la commande a été interrompue"
+    "err.interrupted": "[pwsh_exec interrupted] l’exécution de la commande a été interrompue",
+    "tool.description.background": " Commandes longues: pass background=true pour lancer la commande en arrière-plan et obtenir immédiatement un exec_id ; un appel synchrone qui dure longtemps passe également en arrière-plan et renvoie un résultat en cours avec un exec_id et la sortie jusqu'ici. Utilisez exec_poll pour récupérer la suite de la sortie et exec_kill pour l'arrêter.",
+    "param.background.description": "Lance la commande en arrière-plan et renvoie immédiatement un exec_id au lieu d'attendre sa fin. Récupérez la sortie avec exec_poll ; arrêtez-la avec exec_kill.",
+    "msg.running": "[pwsh_exec] en cours d'exécution en arrière-plan (exec_id=%(exec_id)s) ; récupérez la sortie avec exec_poll, arrêtez-le avec exec_kill"
   },
   "ko": {
     "err.timeout": "[pwsh_exec timeout]이 %(seconds)s초 안에 완료되지 않았습니다.",
@@ -97,7 +106,10 @@
     "err.returncode": "[pwsh_exec 오류] 반환 코드=%(code)s\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[pwsh_exec 오류] 반환 코드=%(code)s",
     "err.shell_not_found": "[pwsh_exec 오류] PowerShell 실행 파일을 찾을 수 없습니다: %(shell)s",
-    "err.interrupted": "[pwsh_exec interrupted] 명령 실행이 중단되었습니다"
+    "err.interrupted": "[pwsh_exec interrupted] 명령 실행이 중단되었습니다",
+    "tool.description.background": " 긴 명령: pass background=true 명령을 백그라운드에서 시작하고 즉시 exec_id를 받으려면; 오래 실행되는 동기 호출도 마찬가지로 백그라운드로 이동하여 exec_id와 지금까지의 출력이 포함된 실행 중 결과를 반환합니다. 추가 출력은 exec_poll로 가져오고, 중지는 exec_kill로 하세요.",
+    "param.background.description": "명령을 백그라운드에서 시작하고, 끝날 때까지 기다리는 대신 즉시 exec_id를 반환합니다. 출력은 exec_poll로 가져오고, 중지는 exec_kill로 하세요.",
+    "msg.running": "[pwsh_exec] 백그라운드에서 실행 중 (exec_id=%(exec_id)s); 출력은 exec_poll로 가져오고, 중지는 exec_kill로 하세요"
   },
   "de": {
     "err.timeout": "[pwsh_exec-Timeout] wurde nicht innerhalb von %(seconds)s Sekunden beendet.",
@@ -122,7 +134,10 @@
     "err.returncode": "[pwsh_exec-Fehler] Returncode=%(code)s\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[pwsh_exec-Fehler] Returncode=%(code)s",
     "err.shell_not_found": "[pwsh_exec-Fehler] Ausführbare PowerShell-Datei nicht gefunden: %(shell)s",
-    "err.interrupted": "[pwsh_exec interrupted] Befehlsausführung wurde unterbrochen"
+    "err.interrupted": "[pwsh_exec interrupted] Befehlsausführung wurde unterbrochen",
+    "tool.description.background": " Lange Befehle: pass background=true um den Befehl im Hintergrund zu starten und sofort eine exec_id zu erhalten; ein synchroner Aufruf, der lange läuft, wechselt ebenfalls in den Hintergrund und gibt ein laufendes Ergebnis mit einer exec_id und der bisherigen Ausgabe zurück. Verwenden Sie exec_poll, um weitere Ausgabe abzurufen, und exec_kill, um ihn zu stoppen.",
+    "param.background.description": "Startet den Befehl im Hintergrund und gibt sofort eine exec_id zurück, statt auf sein Ende zu warten. Rufen Sie die Ausgabe mit exec_poll ab; stoppen Sie ihn mit exec_kill.",
+    "msg.running": "[pwsh_exec] läuft im Hintergrund (exec_id=%(exec_id)s); Ausgabe mit exec_poll abrufen, mit exec_kill stoppen"
   },
   "it": {
     "err.timeout": "[timeout pwsh_exec] non è terminato entro %(seconds)s secondi",
@@ -147,7 +162,10 @@
     "err.returncode": "[errore pwsh_exec] returncode=%(code)s\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[errore pwsh_exec] returncode=%(code)s",
     "err.shell_not_found": "[errore pwsh_exec] Eseguibile di PowerShell non trovato: %(shell)s",
-    "err.interrupted": "[pwsh_exec interrupted] l’esecuzione del comando è stata interrotta"
+    "err.interrupted": "[pwsh_exec interrupted] l’esecuzione del comando è stata interrotta",
+    "tool.description.background": " Comandi lunghi: pass background=true per avviare il comando in background e ottenere subito un exec_id; anche una chiamata sincrona che dura a lungo passa in background e restituisce un risultato in esecuzione con un exec_id e l'output finora prodotto. Usa exec_poll per recuperare altro output ed exec_kill per arrestarlo.",
+    "param.background.description": "Avvia il comando in background e restituisce subito un exec_id invece di attenderne il completamento. Recupera l'output con exec_poll; arrestalo con exec_kill.",
+    "msg.running": "[pwsh_exec] in esecuzione in background (exec_id=%(exec_id)s); recupera l'output con exec_poll, arrestalo con exec_kill"
   },
   "ru": {
     "err.timeout": "[таймаут pwsh_exec] не завершился в течение %(seconds)s секунд",
@@ -172,7 +190,10 @@
     "err.returncode": "[ошибка pwsh_exec] returncode=%(code)s\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[ошибка pwsh_exec] returncode=%(code)s",
     "err.shell_not_found": "[ошибка pwsh_exec] Исполняемый файл PowerShell не найден: %(shell)s",
-    "err.interrupted": "[pwsh_exec interrupted] выполнение команды было прервано"
+    "err.interrupted": "[pwsh_exec interrupted] выполнение команды было прервано",
+    "tool.description.background": " Долгие команды: pass background=true чтобы запустить команду в фоне и сразу получить exec_id; синхронный вызов, который выполняется долго, также переходит в фон и возвращает выполняющийся результат с exec_id и выводом на текущий момент. Используйте exec_poll, чтобы получить дальнейший вывод, и exec_kill, чтобы остановить его.",
+    "param.background.description": "Запускает команду в фоне и сразу возвращает exec_id вместо ожидания её завершения. Получайте вывод с помощью exec_poll; останавливайте с помощью exec_kill.",
+    "msg.running": "[pwsh_exec] выполняется в фоне (exec_id=%(exec_id)s); получайте вывод с помощью exec_poll, останавливайте с помощью exec_kill"
   },
   "pt_BR": {
     "err.timeout": "[pwsh_exec timeout] não terminou em %(seconds)s segundos",
@@ -197,7 +218,10 @@
     "err.returncode": "[erro pwsh_exec] código de retorno=%(code)s\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[erro pwsh_exec] código de retorno=%(code)s",
     "err.shell_not_found": "[erro pwsh_exec] Executável do PowerShell não encontrado: %(shell)s",
-    "err.interrupted": "[pwsh_exec interrupted] a execução do comando foi interrompida"
+    "err.interrupted": "[pwsh_exec interrupted] a execução do comando foi interrompida",
+    "tool.description.background": " Comandos longos: pass background=true para iniciar o comando em segundo plano e obter um exec_id de imediato; uma chamada síncrona que demora muito também passa para segundo plano e devolve um resultado em execução com um exec_id e a saída até ao momento. Use exec_poll para obter mais saída e exec_kill para o parar.",
+    "param.background.description": "Inicia o comando em segundo plano e devolve um exec_id de imediato, em vez de aguardar que termine. Obtenha a saída com exec_poll; pare-o com exec_kill.",
+    "msg.running": "[pwsh_exec] em execução em segundo plano (exec_id=%(exec_id)s); obtenha a saída com exec_poll, pare-o com exec_kill"
   },
   "pt": {
     "err.timeout": "[pwsh_exec timeout] não terminou em %(seconds)s segundos",
@@ -222,7 +246,10 @@
     "err.returncode": "[erro pwsh_exec] código de retorno=%(code)s\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[erro pwsh_exec] código de retorno=%(code)s",
     "err.shell_not_found": "[erro pwsh_exec] Executável do PowerShell não encontrado: %(shell)s",
-    "err.interrupted": "[pwsh_exec interrupted] a execução do comando foi interrompida"
+    "err.interrupted": "[pwsh_exec interrupted] a execução do comando foi interrompida",
+    "tool.description.background": " Comandos longos: pass background=true para iniciar o comando em segundo plano e obter um exec_id de imediato; uma chamada síncrona que demora muito também passa para segundo plano e devolve um resultado em execução com um exec_id e a saída até ao momento. Use exec_poll para obter mais saída e exec_kill para o parar.",
+    "param.background.description": "Inicia o comando em segundo plano e devolve um exec_id de imediato, em vez de aguardar que termine. Obtenha a saída com exec_poll; pare-o com exec_kill.",
+    "msg.running": "[pwsh_exec] em execução em segundo plano (exec_id=%(exec_id)s); obtenha a saída com exec_poll, pare-o com exec_kill"
   },
   "id": {
     "err.timeout": "[pwsh_exec timeout] tidak selesai dalam %(seconds)s detik",
@@ -247,7 +274,10 @@
     "err.returncode": "[kesalahan pwsh_exec] kode pengembalian=%(code)s\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[kesalahan pwsh_exec] kode pengembalian=%(code)s",
     "err.shell_not_found": "[kesalahan pwsh_exec] PowerShell yang dapat dieksekusi tidak ditemukan: %(shell)s",
-    "err.interrupted": "[pwsh_exec interrupted] eksekusi perintah dihentikan"
+    "err.interrupted": "[pwsh_exec interrupted] eksekusi perintah dihentikan",
+    "tool.description.background": " Perintah yang lama: pass background=true untuk memulai perintah di latar belakang dan segera mendapatkan exec_id; panggilan sinkron yang berjalan lama juga dipindahkan ke latar belakang dan mengembalikan hasil yang sedang berjalan dengan exec_id dan output sejauh ini. Gunakan exec_poll untuk mengambil output lebih lanjut dan exec_kill untuk menghentikannya.",
+    "param.background.description": "Memulai perintah di latar belakang dan segera mengembalikan exec_id alih-alih menunggu hingga selesai. Ambil output dengan exec_poll; hentikan dengan exec_kill.",
+    "msg.running": "[pwsh_exec] berjalan di latar belakang (exec_id=%(exec_id)s); ambil output dengan exec_poll, hentikan dengan exec_kill"
   },
   "vi": {
     "err.timeout": "[thời gian chờ pwsh_exec] không hoàn thành trong vòng %(seconds)s giây",
@@ -272,7 +302,10 @@
     "err.returncode": "[lỗi pwsh_exec] returncode=%(code)s\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[lỗi pwsh_exec] returncode=%(code)s",
     "err.shell_not_found": "[lỗi pwsh_exec] Không tìm thấy tệp thực thi PowerShell: %(shell)s",
-    "err.interrupted": "[pwsh_exec interrupted] việc thực thi lệnh đã bị gián đoạn"
+    "err.interrupted": "[pwsh_exec interrupted] việc thực thi lệnh đã bị gián đoạn",
+    "tool.description.background": " Lệnh dài: pass background=true để khởi động lệnh ở chế độ nền và nhận ngay một exec_id; một lời gọi đồng bộ chạy lâu cũng được chuyển xuống nền và trả về kết quả đang chạy với một exec_id và đầu ra tính đến thời điểm đó. Dùng exec_poll để lấy thêm đầu ra và exec_kill để dừng nó.",
+    "param.background.description": "Khởi động lệnh ở chế độ nền và trả về ngay một exec_id thay vì chờ nó hoàn thành. Lấy đầu ra bằng exec_poll; dừng nó bằng exec_kill.",
+    "msg.running": "[pwsh_exec] đang chạy ở chế độ nền (exec_id=%(exec_id)s); lấy đầu ra bằng exec_poll, dừng bằng exec_kill"
   },
   "pl": {
     "err.timeout": "[pwsh_exec timeout] nie zakończono w ciągu %(seconds)s sekund",
@@ -297,7 +330,10 @@
     "err.returncode": "[błąd pwsh_exec] kod powrotu=%(code)s\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[błąd pwsh_exec] kod powrotu=%(code)s",
     "err.shell_not_found": "[błąd pwsh_exec] Nie znaleziono pliku wykonywalnego PowerShell: %(shell)s",
-    "err.interrupted": "[pwsh_exec interrupted] wykonywanie polecenia zostało przerwane"
+    "err.interrupted": "[pwsh_exec interrupted] wykonywanie polecenia zostało przerwane",
+    "tool.description.background": " Długie polecenia: pass background=true aby uruchomić polecenie w tle i od razu otrzymać exec_id; wywołanie synchroniczne, które działa długo, również przechodzi w tło i zwraca działający wynik z exec_id i dotychczasowymi danymi wyjściowymi. Użyj exec_poll, aby pobrać dalsze dane wyjściowe, i exec_kill, aby je zatrzymać.",
+    "param.background.description": "Uruchamia polecenie w tle i od razu zwraca exec_id zamiast czekać na jego zakończenie. Pobierz dane wyjściowe za pomocą exec_poll; zatrzymaj je za pomocą exec_kill.",
+    "msg.running": "[pwsh_exec] działa w tle (exec_id=%(exec_id)s); pobierz dane wyjściowe za pomocą exec_poll, zatrzymaj za pomocą exec_kill"
   },
   "hi": {
     "err.timeout": "[pwsh_exec टाइमआउट] %(seconds)s सेकंड के भीतर समाप्त नहीं हुआ",
@@ -322,7 +358,10 @@
     "err.returncode": "[pwsh_exec त्रुटि] रिटर्नकोड=%(code)s\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[pwsh_exec त्रुटि] रिटर्नकोड=%(code)s",
     "err.shell_not_found": "[pwsh_exec त्रुटि] PowerShell निष्पादन योग्य नहीं मिला: %(shell)s",
-    "err.interrupted": "[pwsh_exec interrupted] कमांड निष्पादन बाधित किया गया"
+    "err.interrupted": "[pwsh_exec interrupted] कमांड निष्पादन बाधित किया गया",
+    "tool.description.background": " लंबे कमांड: pass background=true कमांड को पृष्ठभूमि में शुरू करने और तुरंत exec_id पाने के लिए; लंबे समय तक चलने वाला समकालिक कॉल भी इसी तरह पृष्ठभूमि में चला जाता है और exec_id तथा अब तक के आउटपुट के साथ एक चल रहा परिणाम लौटाता है। आगे का आउटपुट लाने के लिए exec_poll और रोकने के लिए exec_kill का उपयोग करें।",
+    "param.background.description": "कमांड को पृष्ठभूमि में शुरू करता है और उसके समाप्त होने की प्रतीक्षा करने के बजाय तुरंत exec_id लौटाता है। आउटपुट exec_poll से लाएँ; exec_kill से रोकें।",
+    "msg.running": "[pwsh_exec] पृष्ठभूमि में चल रहा है (exec_id=%(exec_id)s); आउटपुट exec_poll से लाएँ, exec_kill से रोकें"
   },
   "ar": {
     "err.timeout": "[مهلة pwsh_exec] لم تنته خلال %(seconds)s ثانية",
@@ -347,7 +386,10 @@
     "err.returncode": "[خطأ pwsh_exec] رمز الإرجاع=%(code)s\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[خطأ pwsh_exec] رمز الإرجاع=%(code)s",
     "err.shell_not_found": "[خطأ pwsh_exec] لم يتم العثور على ملف PowerShell القابل للتنفيذ: %(shell)s",
-    "err.interrupted": "[pwsh_exec interrupted] تمت مقاطعة تنفيذ الأمر"
+    "err.interrupted": "[pwsh_exec interrupted] تمت مقاطعة تنفيذ الأمر",
+    "tool.description.background": " الأوامر الطويلة: pass background=true لبدء الأمر في الخلفية والحصول على exec_id فورًا؛ الاستدعاء المتزامن الذي يعمل طويلًا ينتقل أيضًا إلى الخلفية ويعيد نتيجة قيد التشغيل مع exec_id والمخرجات حتى الآن. استخدم exec_poll لجلب مزيد من المخرجات وexec_kill لإيقافه.",
+    "param.background.description": "يبدأ الأمر في الخلفية ويعيد exec_id فورًا بدلًا من انتظار انتهائه. اجلب المخرجات باستخدام exec_poll؛ أوقفه باستخدام exec_kill.",
+    "msg.running": "[pwsh_exec] يعمل في الخلفية (exec_id=%(exec_id)s)؛ اجلب المخرجات باستخدام exec_poll، أوقفه باستخدام exec_kill"
   },
   "sv": {
     "err.timeout": "[pwsh_exec timeout] blev inte klar inom %(seconds)s sekunder",
@@ -372,7 +414,10 @@
     "err.returncode": "[pwsh_exec error] returkod=%(code)s\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[pwsh_exec error] returkod=%(code)s",
     "err.shell_not_found": "[pwsh_exec-fel] PowerShell-körbar fil hittades inte: %(shell)s",
-    "err.interrupted": "[pwsh_exec interrupted] kommandokörningen avbröts"
+    "err.interrupted": "[pwsh_exec interrupted] kommandokörningen avbröts",
+    "tool.description.background": " Långa kommandon: pass background=true för att starta kommandot i bakgrunden och genast få ett exec_id; ett synkront anrop som kör länge flyttas likaså till bakgrunden och returnerar ett körande resultat med ett exec_id och utdatan hittills. Använd exec_poll för att hämta ytterligare utdata och exec_kill för att stoppa det.",
+    "param.background.description": "Startar kommandot i bakgrunden och returnerar genast ett exec_id i stället för att vänta på att det ska avslutas. Hämta utdatan med exec_poll; stoppa det med exec_kill.",
+    "msg.running": "[pwsh_exec] körs i bakgrunden (exec_id=%(exec_id)s); hämta utdatan med exec_poll, stoppa med exec_kill"
   },
   "sw": {
     "err.timeout": "[pwsh_exec timeout] haikuisha ndani ya sekunde %(seconds)s",
@@ -397,7 +442,10 @@
     "err.returncode": "[pwsh_exec hitilafu] returncode=%(code)s\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[pwsh_exec hitilafu] returncode=%(code)s",
     "err.shell_not_found": "[pwsh_exec error] PowerShell inayoweza kutekelezeka haijapatikana: %(shell)s",
-    "err.interrupted": "[pwsh_exec interrupted] utekelezaji wa amri ulikatizwa"
+    "err.interrupted": "[pwsh_exec interrupted] utekelezaji wa amri ulikatizwa",
+    "tool.description.background": " Amri ndefu: pass background=true kuanzisha amri chinichini na kupata exec_id mara moja; simu ya wakati mmoja inayoendelea kwa muda mrefu pia huhamia chinichini na kurejesha matokeo yanayoendelea yenye exec_id na matokeo hadi sasa. Tumia exec_poll kuleta matokeo zaidi na exec_kill kuisitisha.",
+    "param.background.description": "Huanzisha amri chinichini na kurejesha exec_id mara moja badala ya kusubiri ikamilike. Leta matokeo kwa exec_poll; isitishe kwa exec_kill.",
+    "msg.running": "[pwsh_exec] inaendelea chinichini (exec_id=%(exec_id)s); leta matokeo kwa exec_poll, sitisha kwa exec_kill"
   },
   "nb": {
     "err.timeout": "[pwsh_exec timeout] ble ikke fullført innen %(seconds)s sekunder",
@@ -422,7 +470,10 @@
     "err.returncode": "[pwsh_exec error] returkode=%(code)s\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[pwsh_exec error] returkode=%(code)s",
     "err.shell_not_found": "[pwsh_exec-feil] PowerShell-kjørbar fil ble ikke funnet: %(shell)s",
-    "err.interrupted": "[pwsh_exec interrupted] kommandoen ble avbrutt"
+    "err.interrupted": "[pwsh_exec interrupted] kommandoen ble avbrutt",
+    "tool.description.background": " Lange kommandoer: pass background=true for å starte kommandoen i bakgrunnen og få en exec_id umiddelbart; et synkront kall som kjører lenge, flyttes likeledes til bakgrunnen og returnerer et kjørende resultat med en exec_id og utdataen så langt. Bruk exec_poll for å hente mer utdata og exec_kill for å stoppe den.",
+    "param.background.description": "Starter kommandoen i bakgrunnen og returnerer en exec_id umiddelbart i stedet for å vente til den avsluttes. Hent utdata med exec_poll; stopp den med exec_kill.",
+    "msg.running": "[pwsh_exec] kjører i bakgrunnen (exec_id=%(exec_id)s); hent utdata med exec_poll, stopp med exec_kill"
   },
   "nl": {
     "err.timeout": "[pwsh_exec timeout] niet voltooid binnen %(seconds)s seconden",
@@ -447,7 +498,10 @@
     "err.returncode": "[pwsh_exec-fout] retourcode=%(code)s\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[pwsh_exec-fout] retourcode=%(code)s",
     "err.shell_not_found": "[pwsh_exec error] PowerShell-uitvoerbaar bestand niet gevonden: %(shell)s",
-    "err.interrupted": "[pwsh_exec interrupted] uitvoering van de opdracht werd onderbroken"
+    "err.interrupted": "[pwsh_exec interrupted] uitvoering van de opdracht werd onderbroken",
+    "tool.description.background": " Lange opdrachten: pass background=true om de opdracht op de achtergrond te starten en onmiddellijk een exec_id te krijgen; een synchrone aanroep die lang duurt, gaat eveneens naar de achtergrond en retourneert een actief resultaat met een exec_id en de uitvoer tot nu toe. Gebruik exec_poll om verdere uitvoer op te halen en exec_kill om deze te stoppen.",
+    "param.background.description": "Start de opdracht op de achtergrond en retourneert onmiddellijk een exec_id in plaats van te wachten tot deze is voltooid. Haal de uitvoer op met exec_poll; stop deze met exec_kill.",
+    "msg.running": "[pwsh_exec] actief op de achtergrond (exec_id=%(exec_id)s); haal de uitvoer op met exec_poll, stop met exec_kill"
   },
   "fi": {
     "err.timeout": "[pwsh_exec aikakatkaisu] ei valmistunut %(seconds)s sekunnissa",
@@ -472,7 +526,10 @@
     "err.returncode": "[pwsh_exec virhe] returncode=%(code)s\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[pwsh_exec virhe] returncode=%(code)s",
     "err.shell_not_found": "[pwsh_exec-virhe] PowerShell-suoritettavaa tiedostoa ei löydy: %(shell)s",
-    "err.interrupted": "[pwsh_exec interrupted] komennon suoritus keskeytettiin"
+    "err.interrupted": "[pwsh_exec interrupted] komennon suoritus keskeytettiin",
+    "tool.description.background": " Pitkät komennot: pass background=true käynnistääksesi komennon taustalla ja saadaksesi exec_id:n heti; myös pitkään kestävä synkroninen kutsu siirtyy taustalle ja palauttaa käynnissä olevan tuloksen, jossa on exec_id ja tähänastinen tuloste. Käytä exec_poll-kutsua hakeaksesi lisää tulostetta ja exec_kill-kutsua pysäyttääksesi sen.",
+    "param.background.description": "Käynnistää komennon taustalla ja palauttaa exec_id:n heti sen sijaan, että odottaisi sen valmistumista. Hae tuloste exec_poll-kutsulla; pysäytä se exec_kill-kutsulla.",
+    "msg.running": "[pwsh_exec] käynnissä taustalla (exec_id=%(exec_id)s); hae tuloste exec_poll-kutsulla, pysäytä exec_kill-kutsulla"
   },
   "cs": {
     "err.timeout": "[pwsh_exec timeout] nebylo dokončeno během %(seconds)s sekund",
@@ -497,7 +554,10 @@
     "err.returncode": "[chyba pwsh_exec] návratový kód=%(code)s\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[chyba pwsh_exec] návratový kód=%(code)s",
     "err.shell_not_found": "[chyba pwsh_exec] Spustitelný soubor PowerShellu nebyl nalezen: %(shell)s",
-    "err.interrupted": "[pwsh_exec interrupted] provádění příkazu bylo přerušeno"
+    "err.interrupted": "[pwsh_exec interrupted] provádění příkazu bylo přerušeno",
+    "tool.description.background": " Dlouhé příkazy: pass background=true ke spuštění příkazu na pozadí a okamžitému získání exec_id; synchronní volání, které běží dlouho, rovněž přejde na pozadí a vrátí běžící výsledek s exec_id a dosavadním výstupem. Další výstup získáte pomocí exec_poll a příkaz zastavíte pomocí exec_kill.",
+    "param.background.description": "Spustí příkaz na pozadí a okamžitě vrátí exec_id místo čekání na jeho dokončení. Výstup získáte pomocí exec_poll; příkaz zastavíte pomocí exec_kill.",
+    "msg.running": "[pwsh_exec] běží na pozadí (exec_id=%(exec_id)s); výstup získáte pomocí exec_poll, zastavíte pomocí exec_kill"
   },
   "uk": {
     "err.timeout": "[тайм-аут pwsh_exec] не завершився протягом %(seconds)s секунд",
@@ -522,7 +582,10 @@
     "err.returncode": "[помилка pwsh_exec] код повернення=%(code)s\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[помилка pwsh_exec] код повернення=%(code)s",
     "err.shell_not_found": "[помилка pwsh_exec] Виконуваний файл PowerShell не знайдено: %(shell)s",
-    "err.interrupted": "[pwsh_exec interrupted] виконання команди було перервано"
+    "err.interrupted": "[pwsh_exec interrupted] виконання команди було перервано",
+    "tool.description.background": " Довгі команди: pass background=true щоб запустити команду у фоні й одразу отримати exec_id; синхронний виклик, який виконується довго, так само переходить у фон і повертає виконуваний результат з exec_id і виводом на цей момент. Використовуйте exec_poll, щоб отримати подальший вивід, і exec_kill, щоб зупинити його.",
+    "param.background.description": "Запускає команду у фоні й одразу повертає exec_id замість очікування її завершення. Отримуйте вивід за допомогою exec_poll; зупиняйте за допомогою exec_kill.",
+    "msg.running": "[pwsh_exec] виконується у фоні (exec_id=%(exec_id)s); отримуйте вивід за допомогою exec_poll, зупиняйте за допомогою exec_kill"
   },
   "tr": {
     "err.timeout": "[pwsh_exec timeout] %(seconds)s saniye içinde tamamlanmadı",
@@ -547,7 +610,10 @@
     "err.returncode": "[pwsh_exec hatası] dönüş kodu=%(code)s\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[pwsh_exec hatası] dönüş kodu=%(code)s",
     "err.shell_not_found": "[pwsh_exec hatası] PowerShell yürütülebilir dosyası bulunamadı: %(shell)s",
-    "err.interrupted": "[pwsh_exec interrupted] komut yürütme kesildi"
+    "err.interrupted": "[pwsh_exec interrupted] komut yürütme kesildi",
+    "tool.description.background": " Uzun komutlar: pass background=true komutu arka planda başlatmak ve hemen bir exec_id almak için; uzun çalışan eşzamanlı bir çağrı da aynı şekilde arka plana taşınır ve bir exec_id ile o ana kadarki çıktıyı içeren çalışan bir sonuç döndürür. Daha fazla çıktı almak için exec_poll, durdurmak için exec_kill kullanın.",
+    "param.background.description": "Komutu arka planda başlatır ve bitmesini beklemek yerine hemen bir exec_id döndürür. Çıktıyı exec_poll ile alın; exec_kill ile durdurun.",
+    "msg.running": "[pwsh_exec] arka planda çalışıyor (exec_id=%(exec_id)s); çıktıyı exec_poll ile alın, exec_kill ile durdurun"
   },
   "th": {
     "err.timeout": "[pwsh_exec หมดเวลา] ไม่เสร็จสิ้นภายใน %(seconds)s วินาที",
@@ -572,7 +638,10 @@
     "err.returncode": "[ข้อผิดพลาด pwsh_exec] returncode=%(code)s\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[ข้อผิดพลาด pwsh_exec] returncode=%(code)s",
     "err.shell_not_found": "[ข้อผิดพลาด pwsh_exec] ไม่พบไฟล์ปฏิบัติการ PowerShell: %(shell)s",
-    "err.interrupted": "[pwsh_exec interrupted] การเรียกใช้คำสั่งถูกขัดจังหวะ"
+    "err.interrupted": "[pwsh_exec interrupted] การเรียกใช้คำสั่งถูกขัดจังหวะ",
+    "tool.description.background": " คำสั่งที่ใช้เวลานาน: pass background=true เพื่อเริ่มคำสั่งในเบื้องหลังและรับ exec_id ทันที; การเรียกแบบซิงโครนัสที่ใช้เวลานานก็จะถูกย้ายไปเบื้องหลังเช่นกัน และส่งคืนผลลัพธ์ที่กำลังทำงานพร้อม exec_id และผลลัพธ์จนถึงตอนนี้ ใช้ exec_poll เพื่อดึงผลลัพธ์เพิ่มเติม และ exec_kill เพื่อหยุดมัน",
+    "param.background.description": "เริ่มคำสั่งในเบื้องหลังและส่งคืน exec_id ทันทีแทนที่จะรอให้เสร็จสิ้น ดึงผลลัพธ์ด้วย exec_poll หยุดด้วย exec_kill",
+    "msg.running": "[pwsh_exec] กำลังทำงานในเบื้องหลัง (exec_id=%(exec_id)s); ดึงผลลัพธ์ด้วย exec_poll หยุดด้วย exec_kill"
   },
   "zh_CN": {
     "err.timeout": "[pwsh_exec 超时] 未在 %(seconds)s 秒内完成",
@@ -597,7 +666,10 @@
     "err.returncode": "[pwsh_exec 错误] 返回码=%(code)s\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[pwsh_exec 错误] 返回码=%(code)s",
     "err.shell_not_found": "[pwsh_exec 错误] 未找到 PowerShell 可执行文件：%(shell)s",
-    "err.interrupted": "[pwsh_exec interrupted] 命令执行已中断"
+    "err.interrupted": "[pwsh_exec interrupted] 命令执行已中断",
+    "tool.description.background": " 长时间命令: pass background=true 在后台启动命令并立即获得 exec_id；长时间运行的同步调用同样会移至后台，并返回带有 exec_id 和迄今输出的运行中结果。使用 exec_poll 获取更多输出，使用 exec_kill 停止它。",
+    "param.background.description": "在后台启动命令，并立即返回 exec_id，而不是等待它完成。使用 exec_poll 获取输出；使用 exec_kill 停止它。",
+    "msg.running": "[pwsh_exec] 正在后台运行 (exec_id=%(exec_id)s)；使用 exec_poll 获取输出，使用 exec_kill 停止"
   },
   "zh_TW": {
     "err.timeout": "[pwsh_exec 逾時] 未在 %(seconds)s 秒內完成",
@@ -622,7 +694,10 @@
     "err.returncode": "[pwsh_exec 錯誤] 回傳碼=%(code)s\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[pwsh_exec 錯誤] 回傳碼=%(code)s",
     "err.shell_not_found": "[pwsh_exec 錯誤] 找不到 PowerShell 執行檔：%(shell)s",
-    "err.interrupted": "[pwsh_exec interrupted] 指令執行已中斷"
+    "err.interrupted": "[pwsh_exec interrupted] 指令執行已中斷",
+    "tool.description.background": " 長時間命令: pass background=true 在背景啟動命令並立即獲得 exec_id；長時間執行的同步呼叫同樣會移至背景，並回傳帶有 exec_id 和迄今輸出的執行中結果。使用 exec_poll 取得更多輸出，使用 exec_kill 停止它。",
+    "param.background.description": "在背景啟動命令，並立即回傳 exec_id，而不是等待它完成。使用 exec_poll 取得輸出；使用 exec_kill 停止它。",
+    "msg.running": "[pwsh_exec] 正在背景執行 (exec_id=%(exec_id)s)；使用 exec_poll 取得輸出，使用 exec_kill 停止"
   },
   "bn": {
     "err.timeout": "[pwsh_exec timeout] %(seconds)s সেকেন্ডের মধ্যে শেষ হয়নি",
@@ -647,7 +722,10 @@
     "err.returncode": "[pwsh_exec ত্রুটি] returncode=%(code)s\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[pwsh_exec ত্রুটি] returncode=%(code)s",
     "err.shell_not_found": "[pwsh_exec ত্রুটি] পাওয়ারশেল এক্সিকিউটেবল পাওয়া যায়নি: %(shell)s",
-    "err.interrupted": "[pwsh_exec interrupted] কমান্ড কার্যকর করা বাধাগ্রস্ত হয়েছে"
+    "err.interrupted": "[pwsh_exec interrupted] কমান্ড কার্যকর করা বাধাগ্রস্ত হয়েছে",
+    "tool.description.background": " দীর্ঘ কমান্ড: pass background=true কমান্ডটি পটভূমিতে শুরু করতে এবং সঙ্গে সঙ্গে একটি exec_id পেতে; দীর্ঘক্ষণ চলা একটি সিঙ্ক্রোনাস কলও একইভাবে পটভূমিতে চলে যায় এবং একটি exec_id ও এখন পর্যন্ত আউটপুটসহ একটি চলমান ফলাফল ফেরত দেয়। আরও আউটপুট আনতে exec_poll এবং থামাতে exec_kill ব্যবহার করুন।",
+    "param.background.description": "কমান্ডটি পটভূমিতে শুরু করে এবং শেষ হওয়ার অপেক্ষা না করে সঙ্গে সঙ্গে একটি exec_id ফেরত দেয়। exec_poll দিয়ে আউটপুট আনুন; exec_kill দিয়ে থামান।",
+    "msg.running": "[pwsh_exec] পটভূমিতে চলছে (exec_id=%(exec_id)s); exec_poll দিয়ে আউটপুট আনুন, exec_kill দিয়ে থামান"
   },
   "fa": {
     "err.timeout": "[مهلت pwsh_exec] در مدت %(seconds)s ثانیه تمام نشد",
@@ -672,7 +750,10 @@
     "err.returncode": "[خطای pwsh_exec] کد بازگشتی=%(code)s\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[خطای pwsh_exec] کد بازگشتی=%(code)s",
     "err.shell_not_found": "[خطای pwsh_exec] فایل اجرایی PowerShell یافت نشد: %(shell)s",
-    "err.interrupted": "[pwsh_exec interrupted] اجرای دستور قطع شد"
+    "err.interrupted": "[pwsh_exec interrupted] اجرای دستور قطع شد",
+    "tool.description.background": " دستورهای طولانی: pass background=true برای شروع دستور در پس‌زمینه و دریافت فوری یک exec_id؛ یک فراخوانی همگام که طولانی اجرا می‌شود نیز به پس‌زمینه منتقل می‌شود و نتیجه‌ای در حال اجرا با یک exec_id و خروجی تاکنون برمی‌گرداند. برای گرفتن خروجی بیشتر از exec_poll و برای توقف از exec_kill استفاده کنید.",
+    "param.background.description": "دستور را در پس‌زمینه شروع می‌کند و به‌جای منتظر ماندن تا پایان آن، فوراً یک exec_id برمی‌گرداند. خروجی را با exec_poll بگیرید؛ با exec_kill متوقف کنید.",
+    "msg.running": "[pwsh_exec] در پس‌زمینه در حال اجرا است (exec_id=%(exec_id)s)؛ خروجی را با exec_poll بگیرید، با exec_kill متوقف کنید"
   },
   "mn": {
     "err.timeout": "[pwsh_exec timeout] %(seconds)s секундийн дотор дууссангүй",
@@ -697,7 +778,10 @@
     "err.returncode": "[pwsh_exec алдаа] буцах код=%(code)s\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[pwsh_exec алдаа] буцах код=%(code)s",
     "err.shell_not_found": "[pwsh_exec алдаа] PowerShell-н ажиллах боломжтой файл олдсонгүй: %(shell)s",
-    "err.interrupted": "[pwsh_exec interrupted] командын гүйцэтгэл тасалдлаа"
+    "err.interrupted": "[pwsh_exec interrupted] командын гүйцэтгэл тасалдлаа",
+    "tool.description.background": " Урт командууд: pass background=true командыг дэвсгэрт эхлүүлж, шууд exec_id авахын тулд; удаан ажилладаг синхрон дуудлага мөн адил дэвсгэр рүү шилжиж, exec_id болон одоогийн гаралттай ажиллаж байгаа үр дүнг буцаадаг. Нэмэлт гаралтыг авахын тулд exec_poll, зогсоохын тулд exec_kill ашиглана уу.",
+    "param.background.description": "Командыг дэвсгэрт эхлүүлж, дуусахыг нь хүлээхийн оронд шууд exec_id буцаадаг. Гаралтыг exec_poll-оор авна уу; exec_kill-ээр зогсооно уу.",
+    "msg.running": "[pwsh_exec] дэвсгэрт ажиллаж байна (exec_id=%(exec_id)s); гаралтыг exec_poll-оор авна уу, exec_kill-ээр зогсооно уу"
   },
   "mr": {
     "err.timeout": "[pwsh_exec timeout] %(seconds)s सेकंदांत पूर्ण झाले नाही",
@@ -722,7 +806,10 @@
     "err.returncode": "[pwsh_exec त्रुटी] returncode=%(code)s\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[pwsh_exec त्रुटी] returncode=%(code)s",
     "err.shell_not_found": "[pwsh_exec त्रुटी] PowerShell एक्झिक्युटेबल आढळले नाही: %(shell)s",
-    "err.interrupted": "[pwsh_exec interrupted] कमांडची अंमलबजावणी व्यत्यय आणली गेली"
+    "err.interrupted": "[pwsh_exec interrupted] कमांडची अंमलबजावणी व्यत्यय आणली गेली",
+    "tool.description.background": " लांब आदेश: pass background=true आदेश पार्श्वभूमीत सुरू करण्यासाठी आणि लगेच exec_id मिळवण्यासाठी; बराच वेळ चालणारा सिंक्रोनस कॉल देखील त्याचप्रमाणे पार्श्वभूमीत जातो आणि exec_id व आतापर्यंतच्या आउटपुटसह चालू असलेला निकाल परत करतो. पुढील आउटपुट आणण्यासाठी exec_poll आणि थांबवण्यासाठी exec_kill वापरा.",
+    "param.background.description": "आदेश पार्श्वभूमीत सुरू करते आणि तो संपण्याची वाट न पाहता लगेच exec_id परत करते. आउटपुट exec_poll ने आणा; exec_kill ने थांबवा.",
+    "msg.running": "[pwsh_exec] पार्श्वभूमीत चालू आहे (exec_id=%(exec_id)s); आउटपुट exec_poll ने आणा, exec_kill ने थांबवा"
   },
   "el": {
     "err.timeout": "Το [pwsh_exec timeout] δεν ολοκληρώθηκε μέσα σε %(seconds)s δευτερόλεπτα",
@@ -747,7 +834,10 @@
     "err.returncode": "[σφάλμα pwsh_exec] κωδικός επιστροφής=%(code)s\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[σφάλμα pwsh_exec] κωδικός επιστροφής=%(code)s",
     "err.shell_not_found": "[σφάλμα pwsh_exec] Δεν βρέθηκε το εκτελέσιμο PowerShell: %(shell)s",
-    "err.interrupted": "[pwsh_exec interrupted] η εκτέλεση της εντολής διακόπηκε"
+    "err.interrupted": "[pwsh_exec interrupted] η εκτέλεση της εντολής διακόπηκε",
+    "tool.description.background": " Μακρές εντολές: pass background=true για να ξεκινήσετε την εντολή στο παρασκήνιο και να λάβετε αμέσως ένα exec_id· μια σύγχρονη κλήση που εκτελείται για πολύ επίσης μεταφέρεται στο παρασκήνιο και επιστρέφει ένα αποτέλεσμα σε εκτέλεση με exec_id και την έξοδο μέχρι στιγμής. Χρησιμοποιήστε το exec_poll για να ανακτήσετε περαιτέρω έξοδο και το exec_kill για να τη διακόψετε.",
+    "param.background.description": "Ξεκινά την εντολή στο παρασκήνιο και επιστρέφει αμέσως ένα exec_id αντί να περιμένει να ολοκληρωθεί. Ανακτήστε την έξοδο με το exec_poll· διακόψτε την με το exec_kill.",
+    "msg.running": "[pwsh_exec] εκτελείται στο παρασκήνιο (exec_id=%(exec_id)s)· ανακτήστε την έξοδο με το exec_poll, διακόψτε με το exec_kill"
   },
   "he": {
     "err.timeout": "[פסק הזמן של pwsh_exec] לא הסתיים תוך %(seconds)s שניות",
@@ -772,7 +862,10 @@
     "err.returncode": "[pwsh_exec שגיאה] returncode=%(code)s\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[pwsh_exec שגיאה] returncode=%(code)s",
     "err.shell_not_found": "[pwsh_exec error] קובץ ההפעלה של PowerShell לא נמצא: %(shell)s",
-    "err.interrupted": "[pwsh_exec interrupted] ביצוע הפקודה הופסק"
+    "err.interrupted": "[pwsh_exec interrupted] ביצוע הפקודה הופסק",
+    "tool.description.background": " פקודות ארוכות: pass background=true כדי להפעיל את הפקודה ברקע ולקבל מיד exec_id; קריאה סינכרונית שרצה זמן רב עוברת גם היא לרקע ומחזירה תוצאה פועלת עם exec_id והפלט עד כה. השתמש ב-exec_poll כדי להביא פלט נוסף וב-exec_kill כדי לעצור אותה.",
+    "param.background.description": "מפעיל את הפקודה ברקע ומחזיר מיד exec_id במקום לחכות לסיומה. הבא את הפלט עם exec_poll; עצור אותה עם exec_kill.",
+    "msg.running": "[pwsh_exec] פועל ברקע (exec_id=%(exec_id)s); הבא את הפלט עם exec_poll, עצור עם exec_kill"
   },
   "hu": {
     "err.timeout": "A [pwsh_exec időtúllépés] nem fejeződött be %(seconds)s másodpercen belül",
@@ -797,7 +890,10 @@
     "err.returncode": "[pwsh_exec hiba] returncode=%(code)s\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[pwsh_exec hiba] returncode=%(code)s",
     "err.shell_not_found": "[pwsh_exec hiba] A PowerShell végrehajtható fájl nem található: %(shell)s",
-    "err.interrupted": "[pwsh_exec interrupted] a parancs végrehajtása megszakadt"
+    "err.interrupted": "[pwsh_exec interrupted] a parancs végrehajtása megszakadt",
+    "tool.description.background": " Hosszú parancsok: pass background=true hogy a parancsot a háttérben indítsd, és azonnal exec_id-t kapj; egy hosszú ideig futó szinkron hívás szintén háttérbe kerül, és futó eredményt ad vissza exec_id-val és az eddigi kimenettel. További kimenethez használd az exec_poll-t, leállításhoz az exec_kill-t.",
+    "param.background.description": "A parancsot a háttérben indítja, és azonnal exec_id-t ad vissza ahelyett, hogy megvárná a befejeződését. A kimenetet az exec_poll segítségével kérheted le; az exec_kill segítségével állíthatod le.",
+    "msg.running": "[pwsh_exec] a háttérben fut (exec_id=%(exec_id)s); a kimenetet az exec_poll segítségével kérheted le, az exec_kill segítségével állíthatod le"
   },
   "ro": {
     "err.timeout": "[pwsh_exec timeout] nu s-a încheiat în %(seconds)s secunde",
@@ -822,7 +918,10 @@
     "err.returncode": "[eroare pwsh_exec] returncode=%(code)s\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[eroare pwsh_exec] returncode=%(code)s",
     "err.shell_not_found": "[eroare pwsh_exec] executabilul PowerShell nu a fost găsit: %(shell)s",
-    "err.interrupted": "[pwsh_exec interrupted] execuția comenzii a fost întreruptă"
+    "err.interrupted": "[pwsh_exec interrupted] execuția comenzii a fost întreruptă",
+    "tool.description.background": " Comenzi lungi: pass background=true pentru a porni comanda în fundal și a obține imediat un exec_id; un apel sincron care rulează mult timp trece de asemenea în fundal și returnează un rezultat în rulare cu un exec_id și ieșirea de până acum. Folosește exec_poll pentru a prelua mai multă ieșire și exec_kill pentru a-l opri.",
+    "param.background.description": "Pornește comanda în fundal și returnează imediat un exec_id în loc să aștepte să se termine. Preia ieșirea cu exec_poll; oprește-o cu exec_kill.",
+    "msg.running": "[pwsh_exec] rulează în fundal (exec_id=%(exec_id)s); preia ieșirea cu exec_poll, oprește cu exec_kill"
   },
   "fil": {
     "err.timeout": "[pwsh_exec timeout] ay hindi natapos sa loob ng %(seconds)s segundo",
@@ -847,7 +946,10 @@
     "err.returncode": "[pwsh_exec error] returncode=%(code)s\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[pwsh_exec error] returncode=%(code)s",
     "err.shell_not_found": "[pwsh_exec error] Hindi nahanap ang executable ng PowerShell: %(shell)s",
-    "err.interrupted": "[pwsh_exec interrupted] na-interrupt ang pagpapatakbo ng command"
+    "err.interrupted": "[pwsh_exec interrupted] na-interrupt ang pagpapatakbo ng command",
+    "tool.description.background": " Mahahabang utos: pass background=true upang simulan ang utos sa background at agad na makakuha ng exec_id; ang isang synchronous na tawag na matagal tumakbo ay lumilipat din sa background at nagbabalik ng tumatakbong resulta na may exec_id at ng output sa ngayon. Gamitin ang exec_poll para kumuha ng karagdagang output at ang exec_kill para ihinto ito.",
+    "param.background.description": "Sinisimulan ang utos sa background at agad na nagbabalik ng exec_id sa halip na hintaying matapos ito. Kunin ang output gamit ang exec_poll; ihinto ito gamit ang exec_kill.",
+    "msg.running": "[pwsh_exec] tumatakbo sa background (exec_id=%(exec_id)s); kunin ang output gamit ang exec_poll, ihinto gamit ang exec_kill"
   },
   "ms": {
     "err.timeout": "[pwsh_exec timeout] tidak selesai dalam masa %(seconds)s saat",
@@ -872,7 +974,10 @@
     "err.returncode": "[pwsh_exec ralat] returncode=%(code)s\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[pwsh_exec ralat] returncode=%(code)s",
     "err.shell_not_found": "[pwsh_exec error] Boleh laku PowerShell tidak ditemui: %(shell)s",
-    "err.interrupted": "[pwsh_exec interrupted] pelaksanaan arahan telah diganggu"
+    "err.interrupted": "[pwsh_exec interrupted] pelaksanaan arahan telah diganggu",
+    "tool.description.background": " Arahan yang panjang: pass background=true untuk memulakan arahan di latar belakang dan segera mendapat exec_id; panggilan segerak yang berjalan lama juga dipindahkan ke latar belakang dan mengembalikan hasil yang sedang berjalan dengan exec_id dan output setakat ini. Gunakan exec_poll untuk mengambil output selanjutnya dan exec_kill untuk menghentikannya.",
+    "param.background.description": "Memulakan arahan di latar belakang dan segera mengembalikan exec_id berbanding menunggu sehingga ia selesai. Ambil output dengan exec_poll; hentikannya dengan exec_kill.",
+    "msg.running": "[pwsh_exec] berjalan di latar belakang (exec_id=%(exec_id)s); ambil output dengan exec_poll, hentikan dengan exec_kill"
   },
   "da": {
     "err.timeout": "[pwsh_exec timeout] blev ikke færdig inden for %(seconds)s sekunder",
@@ -897,7 +1002,10 @@
     "err.returncode": "[pwsh_exec fejl] returkode=%(code)s\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[pwsh_exec fejl] returkode=%(code)s",
     "err.shell_not_found": "[pwsh_exec-fejl] PowerShell-eksekverbar fil blev ikke fundet: %(shell)s",
-    "err.interrupted": "[pwsh_exec interrupted] kommandoens udførelse blev afbrudt"
+    "err.interrupted": "[pwsh_exec interrupted] kommandoens udførelse blev afbrudt",
+    "tool.description.background": " Lange kommandoer: pass background=true for at starte kommandoen i baggrunden og straks få et exec_id; et synkront kald, der kører længe, flyttes ligeledes til baggrunden og returnerer et kørende resultat med et exec_id og outputtet indtil videre. Brug exec_poll til at hente yderligere output og exec_kill til at stoppe det.",
+    "param.background.description": "Starter kommandoen i baggrunden og returnerer straks et exec_id i stedet for at vente på, at den afsluttes. Hent output med exec_poll; stop den med exec_kill.",
+    "msg.running": "[pwsh_exec] kører i baggrunden (exec_id=%(exec_id)s); hent output med exec_poll, stop med exec_kill"
   },
   "nn": {
     "err.timeout": "[pwsh_exec timeout] ble ikke fullført innen %(seconds)s sekunder",
@@ -922,6 +1030,9 @@
     "err.returncode": "[pwsh_exec error] returkode=%(code)s\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[pwsh_exec error] returkode=%(code)s",
     "err.shell_not_found": "[pwsh_exec-feil] PowerShell-kjørbar fil ble ikkje funnen: %(shell)s",
-    "err.interrupted": "[pwsh_exec interrupted] kommandoen vart avbroten"
+    "err.interrupted": "[pwsh_exec interrupted] kommandoen vart avbroten",
+    "tool.description.background": " Lange kommandoer: pass background=true for å starte kommandoen i bakgrunnen og få en exec_id umiddelbart; eit synkront kall som køyrer lenge, blir likeeins flytta til bakgrunnen og returnerer eit køyrande resultat med ein exec_id og utdataen så langt. Bruk exec_poll for å hente meir utdata og exec_kill for å stoppe den.",
+    "param.background.description": "Starter kommandoen i bakgrunnen og returnerer en exec_id umiddelbart i stedet for å vente til den avsluttes. Hent utdata med exec_poll; stopp den med exec_kill.",
+    "msg.running": "[pwsh_exec] køyrer i bakgrunnen (exec_id=%(exec_id)s); hent utdata med exec_poll, stopp med exec_kill"
   }
 }

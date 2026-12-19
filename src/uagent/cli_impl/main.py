@@ -58,6 +58,13 @@ from .startup import (
     _cli_workdir,
     _env_workdir,
 )
+from .exec_notices import display_exec_notice, format_exec_notice_prompt
+from ..tools.exec_background import (
+    claim_notice_llm_delivery,
+    drain_pending_notices,
+    notice_targets_other_session,
+    stash_pending_notice,
+)
 from .state import _CLI_SHUTDOWN
 from .stdin_loop import stdin_loop
 from .sub_agent_receipt_review import dispatch_cli_receipt_command_event
@@ -1602,6 +1609,35 @@ def main() -> int:
                             )
                 continue
 
+            if kind == "exec_job_notice":
+                notice = ev.get("notice") or {}
+                display_exec_notice(core, notice)
+                if notice_targets_other_session(
+                    notice, getattr(core, "session_id", None)
+                ):
+                    # The command was started by another session (a
+                    # room-bound device's turn, or a session that has
+                    # since been switched away from): delivering the
+                    # notice to the session active now would append it
+                    # to the wrong conversation. Hold it until a turn
+                    # runs in the session that started the command.
+                    stash_pending_notice(core, notice)
+                    continue
+                llm_notice = claim_notice_llm_delivery(notice)
+                if llm_notice is None:
+                    continue
+                # Hand the notice to the LLM the way a fired timer is
+                # handed over: relabel the event and let it flow into
+                # the user/timer round below, so the model learns the
+                # exec finished even if it never polls for the result.
+                # The claim above suppresses this when exec_poll
+                # already delivered the terminal state in full.
+                ev = {
+                    "kind": "timer",
+                    "text": format_exec_notice_prompt(llm_notice),
+                }
+                kind = "timer"
+
             if kind == "schedule_notice":
                 notice = (ev.get("text", "") or "").strip()
                 if notice:
@@ -1622,6 +1658,20 @@ def main() -> int:
                 text = ev.get("text", "")
                 if not text:
                     continue
+                # Completion notices held for this session (their
+                # commands finished while another session was active)
+                # join this session's next turn, ahead of its text.
+                held_notices = drain_pending_notices(
+                    core, getattr(core, "session_id", None)
+                )
+                if held_notices:
+                    text = (
+                        "\n\n".join(
+                            format_exec_notice_prompt(held) for held in held_notices
+                        )
+                        + "\n\n"
+                        + text
+                    )
 
                 # Fire UserPromptSubmit hook (stdin JSON + context / block)
                 try:

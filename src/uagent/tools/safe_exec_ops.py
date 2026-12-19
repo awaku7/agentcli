@@ -15,13 +15,16 @@ Cancellation:
 
 from __future__ import annotations
 
+import codecs
+import locale
 import os
 import re
 import signal
 import subprocess
+import threading
 import time
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from .i18n_helper import make_tool_translator
 
@@ -29,7 +32,36 @@ _ = make_tool_translator(__file__)
 
 
 class SubprocessInterrupted(Exception):
-    """The user interrupt flag stopped a subprocess wait."""
+    """The user interrupt flag stopped a subprocess wait.
+
+    Carries the output collected before the interrupt (``output`` /
+    ``stderr``, in the type the caller's streams yield) so the caller
+    can return the partial result instead of dropping it, mirroring
+    how ``subprocess.TimeoutExpired`` carries its output.
+    """
+
+    def __init__(self, *args: Any, output: Any = None, stderr: Any = None) -> None:
+        super().__init__(*args)
+        self.output = output
+        self.stderr = stderr
+
+
+class ExecSliced(Exception):
+    """A foreground wait hit its slice limit while the process runs on.
+
+    Carries the live :class:`StreamedProcess` so the caller can hand
+    it to the background registry and report the exec as still
+    running, plus the foreground wait's absolute ``deadline`` (a
+    ``time.monotonic()`` value, or None) so a caller that cannot
+    register it can resume waiting for the time that remains.
+    """
+
+    def __init__(
+        self, process: "StreamedProcess", *, deadline: Optional[float] = None
+    ) -> None:
+        super().__init__("exec slice elapsed; process still running")
+        self.process = process
+        self.deadline = deadline
 
 
 def _interrupt_requested() -> bool:
@@ -85,6 +117,441 @@ def _terminate_process_tree(proc: subprocess.Popen) -> None:
             pass
 
 
+class ExecOutputBuffer:
+    """Append-only, thread-safe capture of one process's two streams.
+
+    Chunks keep the type the stream yields (bytes for binary pipes,
+    str for text mode), so joining them reproduces exactly what
+    ``subprocess.run()`` would have returned.  Retention is capped:
+    once a stream grows past ``max_chars`` the oldest content is
+    dropped, and the dropped length is accounted so readers can use
+    absolute cursors (see :meth:`delta`) without losing their place.
+    """
+
+    def __init__(self, max_chars: int = 1_000_000, *, empty: Any = "") -> None:
+        self._lock = threading.Lock()
+        self._max = max(1, int(max_chars))
+        self._empty = empty
+        self._chunks: dict[str, list[Any]] = {"stdout": [], "stderr": []}
+        self._sizes = {"stdout": 0, "stderr": 0}
+        self._dropped = {"stdout": 0, "stderr": 0}
+
+    def append(self, stream: str, chunk: Any) -> None:
+        if not chunk:
+            return
+        with self._lock:
+            chunks = self._chunks[stream]
+            chunks.append(chunk)
+            self._sizes[stream] += len(chunk)
+            excess = self._sizes[stream] - self._max
+            while excess > 0 and chunks:
+                head = chunks[0]
+                if len(head) <= excess:
+                    chunks.pop(0)
+                    self._sizes[stream] -= len(head)
+                    self._dropped[stream] += len(head)
+                    excess -= len(head)
+                else:
+                    chunks[0] = head[excess:]
+                    self._sizes[stream] -= excess
+                    self._dropped[stream] += excess
+                    excess = 0
+
+    def _content_locked(self, stream: str) -> Any:
+        chunks = self._chunks[stream]
+        if not chunks:
+            return self._empty
+        return _join_chunks(chunks)
+
+    def content(self, stream: str) -> Any:
+        """The full retained content of one stream."""
+        with self._lock:
+            return self._content_locked(stream)
+
+    def snapshot(self, stream: str) -> tuple[Any, int]:
+        """One stream's content and its absolute end cursor, atomically.
+
+        The two values belong together: reading the content and the
+        total in separate calls lets output written in between appear
+        in the content while its cursor stays behind, so a later
+        delta read would deliver that output a second time.
+        """
+        with self._lock:
+            full = self._content_locked(stream)
+            return full, self._dropped[stream] + len(full)
+
+    def total(self, stream: str) -> int:
+        """Absolute length ever appended to one stream (incl. dropped)."""
+        with self._lock:
+            return self._dropped[stream] + self._sizes[stream]
+
+    def dropped(self, stream: str) -> int:
+        with self._lock:
+            return self._dropped[stream]
+
+    def delta(self, stream: str, cursor: int) -> tuple[Any, int, bool]:
+        """Content past the absolute ``cursor``, the new cursor, and a
+        flag telling whether the cursor pointed into dropped content."""
+        with self._lock:
+            full = self._content_locked(stream)
+            total = self._dropped[stream] + len(full)
+            start = int(cursor) - self._dropped[stream]
+            truncated = start < 0
+            if truncated:
+                start = 0
+            return full[start:], total, truncated
+
+
+def _join_chunks(chunks: list[Any]) -> Any:
+    first = chunks[0]
+    if isinstance(first, (bytes, bytearray)):
+        return b"".join(bytes(chunk) for chunk in chunks)
+    return "".join(str(chunk) for chunk in chunks)
+
+
+def with_dropped_notice(content: Any, dropped: int) -> Any:
+    """Prepend an omission notice when capture dropped earlier output.
+
+    The buffer cap drops the oldest content of an over-long stream;
+    presenting the retained suffix as if it were the complete output
+    would silently mislead the caller, so any result built from the
+    buffer (a foreground ``CompletedProcess``, a timeout/interrupt
+    partial, an auto-slice snapshot) carries this explicit notice
+    instead.  The notice is plain ASCII so it survives decoding with
+    whatever encoding the stream itself uses.  Background polls do
+    not need it: they report their own ``*_truncated`` flags.
+    """
+    if not dropped or int(dropped) <= 0:
+        return content
+    notice = f"[output truncated: {int(dropped)} earlier characters omitted]\n"
+    if isinstance(content, (bytes, bytearray)):
+        return notice.encode("ascii") + bytes(content)
+    if isinstance(content, str):
+        return notice + content
+    return notice + str(content or "")
+
+
+def _translate_newlines(text: str, held_cr: bool, *, final: bool) -> tuple[str, bool]:
+    """Universal-newline translation, safe across chunk boundaries.
+
+    Mirrors what ``io.TextIOWrapper`` with ``newline=None`` does: CRLF
+    and lone CR both become LF.  A CR at the very end of a chunk is
+    held back until the next chunk shows whether an LF follows.
+    """
+    if held_cr:
+        text = "\r" + text
+        held_cr = False
+    if not final and text.endswith("\r"):
+        held_cr = True
+        text = text[:-1]
+    return text.replace("\r\n", "\n").replace("\r", "\n"), held_cr
+
+
+def _pump_stream(
+    stream: Any,
+    buffer: ExecOutputBuffer,
+    stream_name: str,
+    text_spec: Optional[tuple[str, str]],
+    errors_sink: list[BaseException],
+) -> None:
+    """Drain one child stream into ``buffer`` until EOF (reader thread).
+
+    The pipe is always read in binary with ``read1``, so each OS-level
+    read is delivered as soon as it lands (a text wrapper's ``read(n)``
+    would block until ``n`` characters arrive or EOF, which hides
+    progress until exit).  In text mode the bytes are decoded here
+    with an incremental decoder plus universal-newline translation,
+    reproducing exactly what ``subprocess.run(text=True)`` returns.
+    A decode failure is recorded in ``errors_sink`` for the waiter to
+    re-raise, mirroring how ``communicate()`` surfaces it.
+    """
+    try:
+        decoder: Optional[Any] = None
+        held_cr = False
+        if text_spec is not None:
+            encoding, errors = text_spec
+            decoder = codecs.getincrementaldecoder(encoding)(errors)
+        read = getattr(stream, "read1", None) or stream.read
+        while True:
+            chunk = read(8192)
+            if not chunk:
+                break
+            if decoder is None:
+                buffer.append(stream_name, chunk)
+                continue
+            text, held_cr = _translate_newlines(
+                decoder.decode(chunk), held_cr, final=False
+            )
+            if text:
+                buffer.append(stream_name, text)
+        if decoder is not None:
+            tail, held_cr = _translate_newlines(
+                decoder.decode(b"", True), held_cr, final=True
+            )
+            if tail:
+                buffer.append(stream_name, tail)
+    except (OSError, ValueError):
+        pass
+    except Exception as exc:  # decode errors surface via the waiter
+        errors_sink.append(exc)
+
+
+class StreamedProcess:
+    """A Popen child whose output is captured incrementally.
+
+    Reader threads drain stdout/stderr into an :class:`ExecOutputBuffer`
+    as the child produces it, so a waiter can observe progress, and a
+    still-running process can be handed to the background registry
+    without losing anything it has printed so far.
+    """
+
+    def __init__(
+        self,
+        proc: subprocess.Popen,
+        buffer: ExecOutputBuffer,
+        text_spec: Optional[tuple[str, str]] = None,
+    ) -> None:
+        self.proc = proc
+        self.buffer = buffer
+        self._errors: list[BaseException] = []
+        self._readers: list[threading.Thread] = []
+        for stream_name in ("stdout", "stderr"):
+            stream = getattr(proc, stream_name, None)
+            if stream is None:
+                continue
+            thread = threading.Thread(
+                target=_pump_stream,
+                args=(stream, buffer, stream_name, text_spec, self._errors),
+                name=f"uagent-exec-{stream_name}-{proc.pid}",
+                daemon=True,
+            )
+            thread.start()
+            self._readers.append(thread)
+
+    @property
+    def error(self) -> Optional[BaseException]:
+        """The first reader failure (e.g. a decode error), if any."""
+        return self._errors[0] if self._errors else None
+
+    @property
+    def args(self) -> Any:
+        return self.proc.args
+
+    @property
+    def pid(self) -> int:
+        return self.proc.pid
+
+    @property
+    def returncode(self) -> Optional[int]:
+        return self.proc.poll()
+
+    def poll(self) -> Optional[int]:
+        return self.proc.poll()
+
+    def output(self) -> tuple[Any, Any]:
+        """The (stdout, stderr) captured so far, in stream-native type.
+
+        A stream whose captured content exceeded the buffer cap
+        carries the dropped-output notice (see
+        :func:`with_dropped_notice`), so a caller receiving this as
+        a final result never mistakes the retained suffix for the
+        complete output.
+        """
+        return (
+            with_dropped_notice(
+                self.buffer.content("stdout"), self.buffer.dropped("stdout")
+            ),
+            with_dropped_notice(
+                self.buffer.content("stderr"), self.buffer.dropped("stderr")
+            ),
+        )
+
+    def snapshot(self) -> tuple[tuple[Any, int], tuple[Any, int]]:
+        """Both streams' (content, end cursor) pairs.
+
+        Each pair is taken atomically per stream (see
+        :meth:`ExecOutputBuffer.snapshot`), so content and cursor
+        always describe the same bytes.
+        """
+        return self.buffer.snapshot("stdout"), self.buffer.snapshot("stderr")
+
+    def wait_slice(self, seconds: float) -> bool:
+        """Wait up to ``seconds`` for exit; True once the child has
+        exited and its remaining output has been drained.
+
+        Process exit alone is not completion: a descendant can keep
+        the child's stdout/stderr pipes open after the child exits,
+        and the reader threads are still draining that output.  Only
+        the time left in this slice is spent waiting for the readers,
+        so the foreground loop keeps checking its deadline, interrupt
+        flag and slice limit while the drain continues instead of
+        reporting a premature, incomplete result.
+        """
+        deadline = time.monotonic() + max(0.0, float(seconds))
+        try:
+            self.proc.wait(timeout=max(0.0, deadline - time.monotonic()))
+        except subprocess.TimeoutExpired:
+            return False
+        return self._join_readers_until(deadline)
+
+    def wait_until_finished(self) -> Optional[int]:
+        self.proc.wait()
+        # No timeout here: completion means the readers have drained
+        # the pipes to EOF (see wait_slice).  A descendant holding a
+        # pipe open keeps this waiting -- as subprocess.run()'s
+        # communicate() would -- until its output arrives or the tree
+        # is terminated, which closes the pipes.
+        for thread in self._readers:
+            thread.join()
+        return self.proc.returncode
+
+    def _join_readers(self, timeout: float = 5.0) -> bool:
+        for thread in self._readers:
+            thread.join(timeout=timeout)
+        return not any(thread.is_alive() for thread in self._readers)
+
+    def _join_readers_until(self, deadline: float) -> bool:
+        for thread in self._readers:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            thread.join(timeout=remaining)
+        return not any(thread.is_alive() for thread in self._readers)
+
+    def terminate_tree(self) -> None:
+        """Kill the whole process tree and drain whatever it printed."""
+        _terminate_process_tree(self.proc)
+        self._join_readers()
+
+
+def _prepare_popen_kwargs(
+    run_kwargs: dict[str, Any],
+) -> tuple[dict[str, Any], Optional[tuple[str, str]]]:
+    """Split ``subprocess.run()``-style kwargs for a streamed start.
+
+    Returns the Popen kwargs plus the text spec: the child is always
+    spawned with binary pipes so the reader threads can deliver
+    output incrementally, and the spec's (encoding, errors) tells
+    them how to decode — or None in binary mode.
+    """
+    kwargs = dict(run_kwargs)
+    text_mode = bool(
+        kwargs.pop("text", False) or kwargs.pop("universal_newlines", False)
+    )
+    text_spec: Optional[tuple[str, str]] = None
+    if text_mode:
+        encoding = kwargs.pop("encoding", None) or locale.getpreferredencoding(False)
+        errors = kwargs.pop("errors", None) or "strict"
+        text_spec = (str(encoding), str(errors))
+    if kwargs.pop("capture_output", False):
+        # capture_output is a subprocess.run() convenience; Popen wants
+        # the explicit pipes (same translation run() performs).
+        if "stdout" in kwargs or "stderr" in kwargs:
+            raise ValueError
+        kwargs["stdout"] = subprocess.PIPE
+        kwargs["stderr"] = subprocess.PIPE
+    if os.name != "nt":
+        # Own session => own process group, so _terminate_process_tree
+        # can kill the whole command tree with killpg without ever
+        # endangering this process.  (Windows callers already pass
+        # CREATE_NEW_PROCESS_GROUP.)
+        kwargs.setdefault("start_new_session", True)
+    return kwargs, text_spec
+
+
+def start_streamed(**run_kwargs: Any) -> StreamedProcess:
+    """Start a child with incrementally captured output; do not wait.
+
+    Accepts the same keyword arguments as ``subprocess.run()`` minus
+    ``timeout``/``check`` (waiting is the caller's job here).
+    """
+    kwargs, text_spec = _prepare_popen_kwargs(run_kwargs)
+    buffer = ExecOutputBuffer(empty="" if text_spec is not None else b"")
+    proc = subprocess.Popen(**kwargs)
+    return StreamedProcess(proc, buffer, text_spec=text_spec)
+
+
+def run_streamed_foreground(
+    streamed: StreamedProcess,
+    *,
+    timeout: Optional[float] = None,
+    on_progress: Optional[Callable[[str, Any], None]] = None,
+) -> subprocess.CompletedProcess:
+    """Foreground-wait a started process (see :func:`run_interruptible`).
+
+    Used directly by callers resuming a wait after an auto-slice they
+    could not hand to the background registry.
+    """
+    return _wait_foreground(
+        streamed, timeout=timeout, check=False, on_progress=on_progress
+    )
+
+
+def _wait_foreground(
+    streamed: StreamedProcess,
+    *,
+    timeout: Optional[float],
+    check: bool,
+    on_progress: Optional[Callable[[str, Any], None]],
+    slice_ms: Optional[float] = None,
+) -> subprocess.CompletedProcess:
+    deadline = None if timeout is None else time.monotonic() + float(timeout)
+    slice_deadline = None
+    if slice_ms is not None and float(slice_ms) > 0:
+        slice_deadline = time.monotonic() + float(slice_ms) / 1000.0
+    cursors = {"stdout": 0, "stderr": 0}
+
+    def _deliver_progress() -> None:
+        if on_progress is None:
+            return
+        for stream_name in ("stdout", "stderr"):
+            chunk, cursor, _dropped = streamed.buffer.delta(
+                stream_name, cursors[stream_name]
+            )
+            cursors[stream_name] = cursor
+            if chunk:
+                try:
+                    on_progress(stream_name, chunk)
+                except Exception:
+                    # Display must never disturb execution.
+                    pass
+
+    while True:
+        slice_timeout = 0.2
+        if deadline is not None:
+            slice_timeout = min(slice_timeout, max(0.0, deadline - time.monotonic()))
+        if streamed.wait_slice(slice_timeout):
+            break
+        if streamed.error is not None:
+            streamed.terminate_tree()
+            raise streamed.error
+        _deliver_progress()
+        if _interrupt_requested():
+            streamed.terminate_tree()
+            out, err = streamed.output()
+            raise SubprocessInterrupted(output=out, stderr=err)
+        now = time.monotonic()
+        if deadline is not None and now >= deadline:
+            streamed.terminate_tree()
+            out, err = streamed.output()
+            raise subprocess.TimeoutExpired(
+                streamed.args, float(timeout or 0.0), output=out, stderr=err
+            ) from None
+        if slice_deadline is not None and now >= slice_deadline:
+            _deliver_progress()
+            raise ExecSliced(streamed, deadline=deadline)
+    if streamed.error is not None:
+        raise streamed.error
+    _deliver_progress()
+    out, err = streamed.output()
+    result = subprocess.CompletedProcess(
+        streamed.args, streamed.proc.returncode, out, err
+    )
+    if check:
+        result.check_returncode()
+    return result
+
+
 def run_interruptible(**run_kwargs: Any) -> subprocess.CompletedProcess:
     """``subprocess.run()`` that also honours the user interrupt flag.
 
@@ -98,47 +565,29 @@ def run_interruptible(**run_kwargs: Any) -> subprocess.CompletedProcess:
     return its interrupted result.  Timeout handling matches
     subprocess.run(): the tree is terminated and TimeoutExpired is
     raised with the output collected.
+
+    Output is captured incrementally by reader threads (see
+    :class:`StreamedProcess`).  Two extra keyword arguments steer
+    that, and are consumed here rather than passed to Popen:
+
+    - ``on_progress(stream, chunk)``: called with each new piece of
+      output while waiting.  Exceptions from the callback are ignored.
+    - ``slice_ms``: when the process is still running after this many
+      milliseconds, raise :class:`ExecSliced` instead of waiting on,
+      leaving the process alive for the background registry.
     """
     timeout = run_kwargs.pop("timeout", None)
     check = bool(run_kwargs.pop("check", False))
-    if run_kwargs.pop("capture_output", False):
-        # capture_output is a subprocess.run() convenience; Popen wants
-        # the explicit pipes (same translation run() performs).
-        if "stdout" in run_kwargs or "stderr" in run_kwargs:
-            raise ValueError
-        run_kwargs["stdout"] = subprocess.PIPE
-        run_kwargs["stderr"] = subprocess.PIPE
-    if os.name != "nt":
-        # Own session => own process group, so _terminate_process_tree
-        # can kill the whole command tree with killpg without ever
-        # endangering this process.  (Windows callers already pass
-        # CREATE_NEW_PROCESS_GROUP.)
-        run_kwargs.setdefault("start_new_session", True)
-    proc = subprocess.Popen(**run_kwargs)
-    deadline = None if timeout is None else time.monotonic() + float(timeout)
-    out: Any = None
-    err: Any = None
-    while True:
-        slice_timeout = 0.2
-        if deadline is not None:
-            slice_timeout = min(slice_timeout, max(0.0, deadline - time.monotonic()))
-        try:
-            out, err = proc.communicate(timeout=slice_timeout)
-            break
-        except subprocess.TimeoutExpired:
-            if _interrupt_requested():
-                _terminate_process_tree(proc)
-                raise SubprocessInterrupted() from None
-            if deadline is not None and time.monotonic() >= deadline:
-                _terminate_process_tree(proc)
-                out, err = proc.communicate()
-                raise subprocess.TimeoutExpired(
-                    proc.args, float(timeout or 0.0), output=out, stderr=err
-                ) from None
-    result = subprocess.CompletedProcess(proc.args, proc.returncode, out, err)
-    if check:
-        result.check_returncode()
-    return result
+    on_progress = run_kwargs.pop("on_progress", None)
+    slice_ms = run_kwargs.pop("slice_ms", None)
+    streamed = start_streamed(**run_kwargs)
+    return _wait_foreground(
+        streamed,
+        timeout=timeout,
+        check=check,
+        on_progress=on_progress,
+        slice_ms=slice_ms,
+    )
 
 
 @dataclass(frozen=True)

@@ -84,6 +84,10 @@ class ToolCallbacks:
     cmd_encoding: str = "utf-8"
     cmd_exec_timeout_ms: int = 60_000
     python_exec_timeout_ms: int = 60_000
+    # Exec progress: streaming display + auto-slice to background.
+    # exec_progress_enabled=False restores wait-for-completion only.
+    exec_progress_enabled: bool = True
+    exec_slice_ms: int = 15_000
     url_fetch_timeout_ms: int = 60_000
     url_fetch_max_bytes: int = 1_000_000
     read_file_max_bytes: int = 1_000_000
