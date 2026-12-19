@@ -909,10 +909,12 @@ def _is_cache_point_rejection(exc: BaseException) -> bool:
     # Converse cachePoint field: the error names cache_control (often
     # its ttl member) and reports it as an extra input, e.g.
     # "system.0.cache_control.ttl: Extra inputs are not permitted".
-    # The caller only consults this predicate for requests that carry
-    # cache points, and the final no-cache retry still surfaces the
-    # error, so recognising these shapes cannot mask a real failure.
-    return "cache_control" in msg or "extra inputs are not permitted" in msg
+    # A bare "Extra inputs are not permitted" without any cache
+    # reference is not enough: that wording also reports unrelated
+    # invalid fields, and treating it as a cache rejection would
+    # retry (and, on a successful unrelated fallback, remember) a
+    # downgrade the model never asked for.
+    return "cache_control" in msg
 
 
 def build_converse_request(
@@ -1347,9 +1349,11 @@ def bedrock_converse_chat_with_tools(
         if _request_has_long_ttl(request):
             # The one-hour TTL is supported by only some models. Retry
             # at the default (five-minute) TTL before giving up on
-            # prompt caching entirely, and remember the rejection so
-            # later rounds start at the default TTL.
-            _MODELS_WITHOUT_LONG_CACHE_TTL.add(model_name)
+            # prompt caching entirely. Remember the rejection only
+            # once that retry succeeds: if every fallback fails, the
+            # error may not have been about the TTL at all, and a
+            # remembered downgrade would silently disable the
+            # one-hour TTL for the rest of the process.
             request = build_converse_request(
                 model_name,
                 messages,
@@ -1359,7 +1363,7 @@ def bedrock_converse_chat_with_tools(
                 prompt_cache_ttl="5m",
             )
             try:
-                return _run_converse_round(
+                result = _run_converse_round(
                     client,
                     request,
                     core=core,
@@ -1368,12 +1372,15 @@ def bedrock_converse_chat_with_tools(
             except Exception as retry_exc:
                 if not _is_cache_point_rejection(retry_exc):
                     raise
+            else:
+                _MODELS_WITHOUT_LONG_CACHE_TTL.add(model_name)
+                return result
         # The model does not accept cachePoint blocks (prompt caching
         # support varies by model). Drop them and retry once, the same
         # fallback the Messages route applies to a rejected
-        # cache_control, and remember the rejection so later rounds
-        # skip cache points from the start.
-        _MODELS_WITHOUT_CACHE_POINTS.add(model_name)
+        # cache_control. As with the TTL downgrade above, remember the
+        # rejection only once the no-cache retry succeeds, so a round
+        # where every fallback fails leaves no memory behind.
         try:
             notice = "[Bedrock Converse] " + _(
                 "cachePoint rejected; retrying without prompt caching"
@@ -1392,12 +1399,14 @@ def bedrock_converse_chat_with_tools(
             core=core,
             prompt_cache=False,
         )
-        return _run_converse_round(
+        result = _run_converse_round(
             client,
             request,
             core=core,
             on_output_config_fallback=on_output_config_fallback,
         )
+        _MODELS_WITHOUT_CACHE_POINTS.add(model_name)
+        return result
 
 
 def _run_converse_round(
