@@ -47,6 +47,17 @@ from uagent.providers.bedrock_api_mode import normalize_gateway_base_url
             "https://bedrock-mantle.us-east-1.api.aws/openai/v1/",
             "https://bedrock-mantle.us-east-1.api.aws/openai/v1",
         ),
+        # Mantle's /v1 base is valid for most models (only some use
+        # /openai/v1): an explicitly configured /v1 base is preserved,
+        # not rewritten to /v1/openai/v1.
+        (
+            "https://bedrock-mantle.us-east-1.api.aws/v1",
+            "https://bedrock-mantle.us-east-1.api.aws/v1",
+        ),
+        (
+            "https://bedrock-mantle.us-east-1.api.aws/v1/",
+            "https://bedrock-mantle.us-east-1.api.aws/v1",
+        ),
         # A full request URL copied from the docs reduces to the base form.
         (
             "https://bedrock-runtime.us-east-1.amazonaws.com/openai/v1/responses",
@@ -55,6 +66,14 @@ from uagent.providers.bedrock_api_mode import normalize_gateway_base_url
         (
             "https://bedrock-mantle.us-east-1.api.aws/openai/v1/chat/completions",
             "https://bedrock-mantle.us-east-1.api.aws/openai/v1",
+        ),
+        (
+            "https://bedrock-mantle.us-east-1.api.aws/v1/responses",
+            "https://bedrock-mantle.us-east-1.api.aws/v1",
+        ),
+        (
+            "https://bedrock-mantle.us-east-1.api.aws/v1/chat/completions",
+            "https://bedrock-mantle.us-east-1.api.aws/v1",
         ),
         # Non-official hosts are never rewritten.
         (

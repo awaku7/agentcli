@@ -157,10 +157,15 @@ def normalize_gateway_base_url(base_url: str | None) -> str:
     a host whose OpenAI-compatible surface lives under ``/openai/v1``;
     nothing usable comes back and the run degrades to empty assistant
     messages. When the host is one of AWS's official Bedrock hosts,
-    complete the ``/openai/v1`` suffix, reducing a full request URL
-    copied from the docs to the base form first (the mirror of what the
-    Converse route strips). Any other host (a proxy or a third-party
-    gateway) is returned unchanged.
+    complete the ``/openai/v1`` suffix on a bare host only, reducing a
+    full request URL copied from the docs to the base form first (the
+    mirror of what the Converse route strips). A base URL that already
+    carries an explicit valid path is preserved: on bedrock-mantle the
+    prefix varies by model, with most models served under ``/v1`` and
+    some under ``/openai/v1``, so appending ``/openai/v1`` to a
+    configured ``/v1`` base would break a working configuration. Any
+    other host (a proxy or a third-party gateway) is returned
+    unchanged.
     """
     url = (base_url or "").strip().rstrip("/")
     if not url:
@@ -168,12 +173,18 @@ def normalize_gateway_base_url(base_url: str | None) -> str:
     host = urlparse(url).hostname or ""
     if not _OFFICIAL_RESPONSES_HOST_RE.match(host.strip().lower()):
         return url
-    for suffix in ("/openai/v1/responses", "/openai/v1/chat/completions"):
+    for suffix, base in (
+        ("/openai/v1/responses", "/openai/v1"),
+        ("/openai/v1/chat/completions", "/openai/v1"),
+        ("/v1/responses", "/v1"),
+        ("/v1/chat/completions", "/v1"),
+    ):
         if url.endswith(suffix):
-            url = url[: -len(suffix)] + "/openai/v1"
+            url = url[: -len(suffix)] + base
             break
-    if not url.endswith("/openai/v1"):
-        url += "/openai/v1"
+    if url.endswith("/openai/v1") or url.endswith("/v1"):
+        return url
+    url += "/openai/v1"
     return url
 
 
