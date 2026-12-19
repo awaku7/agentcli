@@ -88,6 +88,32 @@ def test_result_notification_carries_attachments(monkeypatch, tmp_path) -> None:
     assert attachments[0]["path"] == str(image)
 
 
+def test_result_notification_carries_top_level_attachments(monkeypatch) -> None:
+    # Sandboxed tools return their result unwrapped: the sandbox worker
+    # puts "attachments" at the top level, with no "data"/"d" payload,
+    # and MxcSessionManager returns that result as-is.
+    result = json.dumps(
+        {
+            "ok": True,
+            "output_path": "diagram.png",
+            "attachments": [
+                {
+                    "type": "image",
+                    "mime": "image/png",
+                    "name": "diagram.png",
+                    "path": "diagram.png",
+                    "data_base64": base64.b64encode(_PNG_BYTES).decode("ascii"),
+                }
+            ],
+        }
+    )
+    results = _run_with_sink(monkeypatch, result=result)
+    assert len(results) == 1
+    attachments = results[0].get("attachments")
+    assert isinstance(attachments, list) and len(attachments) == 1
+    assert attachments[0]["name"] == "diagram.png"
+
+
 def test_result_notification_omits_plain_results(monkeypatch) -> None:
     plain = make_std_response(True, "[OK] done", {"value": 1})
     results = _run_with_sink(monkeypatch, result=plain)

@@ -430,14 +430,20 @@ def _tool_result_attachments(parsed_tool_result: Any) -> list[Any] | None:
 
     Media-producing tools (generate_image, img2img, ...) return their
     output files in the payload's "attachments" list; host UIs render
-    those inline from the tool message itself.
+    those inline from the tool message itself. Sandboxed tools (e.g.
+    mermaid_render via MxcSessionManager) return the result unwrapped,
+    with "attachments" at the top level instead of inside a payload,
+    so fall back to the top level when the payload carries none --
+    the same fallback the tool-message extraction already applies.
     """
     if not isinstance(parsed_tool_result, dict):
         return None
     payload = _result_payload(parsed_tool_result)
-    if payload is None:
-        return None
-    attachments = payload.get("attachments")
+    if payload is not None:
+        attachments = payload.get("attachments")
+        if isinstance(attachments, list) and len(attachments) > 0:
+            return attachments
+    attachments = parsed_tool_result.get("attachments")
     if isinstance(attachments, list) and len(attachments) > 0:
         return attachments
     return None
