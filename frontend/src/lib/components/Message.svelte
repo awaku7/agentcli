@@ -16,6 +16,12 @@
 
   function openPreview() { if (artifactHtml) setArtifactHtml(artifactHtml); }
 
+  // Attachment images open in an in-page overlay. The enriched src is
+  // usually a data: URL, and browsers block window.open() navigation to
+  // data: URLs, so the previous new-tab click silently did nothing.
+  let enlarged = $state(null);
+  function closeEnlargedOnKey(e) { if (e.key === 'Escape') enlarged = null; }
+
   function localFileUrl(path) {
     const params = new URLSearchParams({ path });
     if (roomId) params.set('room_id', roomId);
@@ -61,7 +67,7 @@
                 type="button"
                 class="p-0 border-0 bg-transparent cursor-pointer"
                 aria-label={att.name || 'Open image'}
-                onclick={() => window.open(src, '_blank')}
+                onclick={() => (enlarged = { src, name: att.name || 'image' })}
               >
                 <img
                   src={src}
@@ -89,4 +95,27 @@
       {/if}
     {/if}
   </div>
+  {#if enlarged}
+    <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
+    <div
+      class="fixed inset-0 z-50 flex items-center justify-center"
+      style="background:rgba(0,0,0,0.85);"
+      role="button"
+      tabindex="-1"
+      aria-label="Close enlarged image"
+      onclick={() => (enlarged = null)}
+    >
+      <img src={enlarged.src} alt={enlarged.name} class="max-w-[95vw] max-h-[95vh] object-contain rounded-lg" />
+      <span class="absolute top-3 right-4 text-white text-2xl font-bold leading-none select-none">×</span>
+      <a
+        href={enlarged.src}
+        download={enlarged.name}
+        class="absolute bottom-4 right-4 px-3 py-1.5 rounded-lg text-xs font-bold text-white shadow-sm transition hover:brightness-110"
+        style="background:var(--accent);"
+        onclick={(e) => e.stopPropagation()}
+      >{t('download', 'Download')}</a>
+    </div>
+  {/if}
 {/if}
+
+<svelte:window onkeydown={closeEnlargedOnKey} />
