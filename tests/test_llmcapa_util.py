@@ -774,3 +774,87 @@ class TestAudioInputHelpers:
 
     def test_empty_model_allows(self) -> None:
         assert check_audio_input_support("", "openai") is None
+
+
+class TestBedrockPromptCacheRecord:
+    """bedrock_prompt_cache_record: the bedrock-runtime record merge."""
+
+    def _record(self, monkeypatch, prompt_cache):
+        import uagent.llmcapa_util as util
+        from types import SimpleNamespace
+
+        cap = SimpleNamespace(prompt_cache=prompt_cache)
+        monkeypatch.setattr(util, "get_capability", lambda *_a, **_k: cap)
+        return util.bedrock_prompt_cache_record("some-model", "bedrock")
+
+    def test_unknown_model_returns_none(self, monkeypatch) -> None:
+        import uagent.llmcapa_util as util
+
+        monkeypatch.setattr(util, "get_capability", lambda *_a, **_k: None)
+        assert util.bedrock_prompt_cache_record("nope", "bedrock") is None
+
+    def test_capability_without_record_returns_none(self, monkeypatch) -> None:
+        assert self._record(monkeypatch, None) is None
+
+    def test_top_level_record_passes_through(self, monkeypatch) -> None:
+        from types import SimpleNamespace
+
+        record = self._record(
+            monkeypatch,
+            SimpleNamespace(
+                explicit=True,
+                implicit=False,
+                ttls=("5m", "1h"),
+                fields=("system", "messages", "tools"),
+                explicit_apis=None,
+                endpoints=None,
+            ),
+        )
+        assert record == {
+            "explicit": True,
+            "implicit": False,
+            "ttls": ("5m", "1h"),
+            "fields": ("system", "messages", "tools"),
+            "explicit_apis": None,
+        }
+
+    def test_runtime_endpoint_overrides_top_level(self, monkeypatch) -> None:
+        from types import SimpleNamespace
+
+        # The openai.gpt-6-cyber shape: explicit on the model itself,
+        # denied on the bedrock-runtime endpoint.
+        record = self._record(
+            monkeypatch,
+            SimpleNamespace(
+                explicit=True,
+                implicit=True,
+                ttls=None,
+                fields=None,
+                explicit_apis=("chat_completions", "responses"),
+                endpoints={"bedrock-runtime": {"explicit": False}},
+            ),
+        )
+        assert record is not None
+        assert record["explicit"] is False
+        assert record["explicit_apis"] == ("chat_completions", "responses")
+
+    def test_runtime_partial_entry_keeps_top_level_values(self, monkeypatch) -> None:
+        from types import SimpleNamespace
+
+        # The Claude shape: the bedrock-runtime entry restates only
+        # some fields (as plain JSON values); the rest keep their
+        # top-level values and are normalized to tuples.
+        record = self._record(
+            monkeypatch,
+            SimpleNamespace(
+                explicit=True,
+                implicit=False,
+                ttls=["5m", "1h"],
+                fields=["system", "messages", "tools"],
+                explicit_apis=None,
+                endpoints={"bedrock-runtime": {"explicit": True, "implicit": False}},
+            ),
+        )
+        assert record is not None
+        assert record["ttls"] == ("5m", "1h")
+        assert record["fields"] == ("system", "messages", "tools")

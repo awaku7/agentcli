@@ -25,7 +25,7 @@ from .runtime.startup_timing import measure_detail
 # llmcapa_version_spec); alone it applies when that metadata is missing (a
 # source checkout on PYTHONPATH).  Keep it in step with pyproject.toml
 # (tests/test_llmcapa_version_ensure.py checks it).
-LLMCAPA_VERSION_SPEC = ">=0.6.22"
+LLMCAPA_VERSION_SPEC = ">=0.6.23"
 
 
 def llmcapa_version_spec() -> str:
@@ -622,6 +622,71 @@ def long_context_threshold_tokens(
     except (TypeError, ValueError):
         return None
     return tokens if tokens > 0 else None
+
+
+def bedrock_prompt_cache_record(
+    model_id: str | None, provider: str | None
+) -> dict[str, Any] | None:
+    """The llmcapa prompt-cache record for a Bedrock model, or None.
+
+    The record is the catalog's ``prompt_cache`` entry, resolved with a
+    scoped lookup (like ``server_compaction_forms``), so a model missing
+    from the Bedrock catalog never borrows another provider's row. The
+    per-endpoint detail for ``bedrock-runtime`` (the endpoint the
+    Converse route calls) is merged over the top-level record field by
+    field: the source states some values only per endpoint, and an
+    endpoint statement (for example explicit support denied on
+    bedrock-runtime while the model offers it on another endpoint)
+    governs requests sent to that endpoint, while fields the endpoint
+    entry does not restate keep their top-level values.
+
+    Returns None when the model is unknown, the catalog carries no
+    prompt-cache record for it, or the installed llmcapa predates the
+    record, so callers keep their own default behavior. The returned
+    dict carries the members request builders consume: ``explicit``
+    and ``implicit`` (bool or None), ``ttls``, ``fields`` and
+    ``explicit_apis`` (tuple of str or None), where a None member
+    means the source does not state that point.
+    """
+    cap = get_capability(model_id, provider, scoped_only=True)
+    if cap is None:
+        return None
+    record = getattr(cap, "prompt_cache", None)
+    if record is None:
+        return None
+
+    def _field(source: Any, name: str) -> Any:
+        if isinstance(source, dict):
+            return source.get(name)
+        return getattr(source, name, None)
+
+    names = ("explicit", "implicit", "ttls", "fields", "explicit_apis")
+    merged: dict[str, Any] = {name: _field(record, name) for name in names}
+    endpoints = _field(record, "endpoints")
+    if isinstance(endpoints, dict):
+        runtime = endpoints.get("bedrock-runtime")
+        if isinstance(runtime, dict):
+            for name in names:
+                value = runtime.get(name)
+                if value is not None:
+                    merged[name] = value
+
+    def _tuple(value: Any) -> tuple[str, ...] | None:
+        if not value or isinstance(value, (str, bytes)):
+            return None
+        try:
+            items = tuple(str(item) for item in value if str(item))
+        except TypeError:
+            return None
+        return items or None
+
+    return {
+        "explicit": merged["explicit"],
+        "implicit": merged["implicit"],
+        "ttls": _tuple(merged["ttls"]),
+        "fields": _tuple(merged["fields"]),
+        "explicit_apis": _tuple(merged["explicit_apis"]),
+    }
 
 
 def supports_vision(

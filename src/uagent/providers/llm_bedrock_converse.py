@@ -21,8 +21,13 @@ the tool definitions, plus a moving breakpoint at the end of the
 conversation so the growing history is read from cache. The stable
 breakpoints carry a one-hour TTL by default, like the Messages route
 (``UAGENT_BEDROCK_CACHE_TTL=5m`` selects the five-minute default);
-the moving breakpoint keeps the default TTL. A model that rejects the
-one-hour TTL is retried at the default TTL, and a model that rejects
+the moving breakpoint keeps the default TTL. When llmcapa's
+prompt-cache record covers the model, placement follows the record
+instead: a model recorded as not supporting explicit cache points on
+this route gets none, and the TTL and the checkpoint fields are
+clamped to the recorded values (see ``_converse_cache_plan``). A
+model with no record keeps the retry-based behavior: one that rejects
+the one-hour TTL is retried at the default TTL, and one that rejects
 cache points entirely is retried without them.
 """
 
@@ -797,6 +802,76 @@ def _stable_cache_ttl(override: str | None = None) -> str | None:
     return "1h"
 
 
+def _converse_cache_plan(model_name: str, provider: str) -> dict[str, Any] | None:
+    """Interpret llmcapa's prompt-cache record for the Converse route.
+
+    Returns None when llmcapa has no record for the model, or the
+    record does not state whether explicit caching applies: the caller
+    then keeps the historical behavior (place the standard layout and
+    let the rejection ladder adapt). Otherwise the plan says whether
+    cache points may be placed at all (``place``) and, when they may,
+    which request fields accept them (``fields``) and which TTL values
+    the record allows (``ttls``); a None member means the record does
+    not state that point and the standard behavior applies to it.
+
+    Explicit support is judged for this route specifically. A record
+    that scopes explicit support to other APIs (``explicit_apis``
+    without "converse"), or whose bedrock-runtime endpoint entry
+    denies it, means the model only caches automatically on Converse,
+    so no cachePoint blocks are sent. A record whose allowed TTLs
+    cannot be expressed in Converse either (the CacheTTL enum knows
+    only "5m" and "1h") likewise places no points: the model's
+    automatic caching still applies, while sending an unlisted TTL
+    (or the one-hour default the record does not allow) would be
+    rejected on every round.
+    """
+    try:
+        from ..llmcapa_util import bedrock_prompt_cache_record
+
+        record = bedrock_prompt_cache_record(model_name, provider or "bedrock")
+    except Exception:
+        return None
+    if record is None:
+        return None
+    explicit = record.get("explicit")
+    if explicit is None:
+        return None
+    if explicit is False:
+        return {"place": False, "fields": None, "ttls": None}
+    explicit_apis = record.get("explicit_apis")
+    if explicit_apis and "converse" not in explicit_apis:
+        return {"place": False, "fields": None, "ttls": None}
+    ttls = record.get("ttls")
+    if ttls is not None and not any(ttl in ttls for ttl in ("5m", "1h")):
+        return {"place": False, "fields": None, "ttls": None}
+    return {"place": True, "fields": record.get("fields"), "ttls": ttls}
+
+
+def _record_clamped_ttls(
+    stable_ttl: str | None, ttls: tuple[str, ...] | None
+) -> tuple[str | None, str | None]:
+    """Clamp the desired breakpoint TTLs to a record's allowed values.
+
+    Returns (stable TTL, moving-breakpoint TTL), where None sends no
+    ``ttl`` field (Bedrock's five-minute default). Without a record
+    TTL list the desired values pass through and the moving
+    breakpoint keeps the default TTL. With one, the stable TTL becomes
+    the allowed expressible value closest to the desired one, and the
+    moving breakpoint uses the default TTL only when "5m" is allowed,
+    else the same clamped value: a checkpoint carrying a longer TTL
+    must never follow one with a shorter TTL, and no unlisted TTL is
+    sent.
+    """
+    if ttls is None:
+        return stable_ttl, None
+    if stable_ttl == "1h":
+        clamped = "1h" if "1h" in ttls else None
+    else:
+        clamped = None if "5m" in ttls else "1h"
+    moving = None if "5m" in ttls else clamped
+    return clamped, moving
+
+
 def _is_nova_model(model_name: str) -> bool:
     """Whether the model is an Amazon Nova model.
 
@@ -815,6 +890,7 @@ def _apply_cache_points(
     send_tools: bool,
     model_name: str = "",
     stable_ttl: str | None = None,
+    cache_plan: dict[str, Any] | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any] | None, list[dict[str, Any]]]:
     """Insert cachePoint blocks, mirroring the Messages route's layout.
 
@@ -843,10 +919,24 @@ def _apply_cache_points(
     block for this model", seen on a real run), so the moving
     checkpoint is omitted when the last message ends with another
     block kind (a tool continuation ends with ``toolResult`` blocks).
+
+    When llmcapa's prompt-cache record covers the model, ``cache_plan``
+    (see ``_converse_cache_plan``) further restricts the layout:
+    checkpoints go only into the recorded fields (the Nova tools
+    exclusion above is the name-based fallback for models without a
+    record), and both TTLs are clamped to the recorded values.
     """
-    if system_blocks:
+    fields = cache_plan.get("fields") if cache_plan else None
+    stable_ttl, moving_ttl = _record_clamped_ttls(
+        stable_ttl, cache_plan.get("ttls") if cache_plan else None
+    )
+    if system_blocks and (fields is None or "system" in fields):
         system_blocks = [*system_blocks, _cache_point(stable_ttl)]
-    if tool_config is not None and not _is_nova_model(model_name):
+    if (
+        tool_config is not None
+        and not _is_nova_model(model_name)
+        and (fields is None or "tools" in fields)
+    ):
         tool_config = {
             **tool_config,
             "tools": [*tool_config["tools"], _cache_point(stable_ttl)],
@@ -859,10 +949,14 @@ def _apply_cache_points(
         # docstring); after any other trailing block some models
         # reject the whole request, so it is omitted there instead
         # (the stable checkpoints are kept).
-        if isinstance(last_block, dict) and "text" in last_block:
+        if (
+            isinstance(last_block, dict)
+            and "text" in last_block
+            and (fields is None or "messages" in fields)
+        ):
             converse_messages = [
                 *converse_messages[:-1],
-                {**last, "content": [*last_content, _cache_point()]},
+                {**last, "content": [*last_content, _cache_point(moving_ttl)]},
             ]
     return system_blocks, tool_config, converse_messages
 
@@ -942,14 +1036,17 @@ def build_converse_request(
         messages, send_tools=tool_config is not None
     )
     if prompt_cache and _prompt_cache_enabled():
-        system_blocks, tool_config, converse_messages = _apply_cache_points(
-            system_blocks=system_blocks,
-            tool_config=tool_config,
-            converse_messages=converse_messages,
-            send_tools=send_tools,
-            model_name=model_name,
-            stable_ttl=_stable_cache_ttl(prompt_cache_ttl),
-        )
+        cache_plan = _converse_cache_plan(model_name, provider)
+        if cache_plan is None or cache_plan["place"]:
+            system_blocks, tool_config, converse_messages = _apply_cache_points(
+                system_blocks=system_blocks,
+                tool_config=tool_config,
+                converse_messages=converse_messages,
+                send_tools=send_tools,
+                model_name=model_name,
+                stable_ttl=_stable_cache_ttl(prompt_cache_ttl),
+                cache_plan=cache_plan,
+            )
     inference_config: dict[str, Any] = {
         "maxTokens": (
             int(max_tokens) if max_tokens else _resolve_max_tokens(model_name, provider)
