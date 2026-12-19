@@ -304,10 +304,11 @@ def test_startup_banner_shows_provider_auth_method(
         (None, {"UAGENT_BEDROCK_API_KEY": "k"}, "API key (Bearer)"),
         ("converse", {"AWS_BEARER_TOKEN_BEDROCK": "k"}, "API key (Bearer)"),
         ("converse", {}, "AWS credential chain (SigV4)"),
-        # Messages: the AnthropicBedrock client always uses the AWS
-        # credential chain; the configured Bedrock API key is ignored
-        # on this route.
-        ("messages", {"UAGENT_BEDROCK_API_KEY": "k"}, "AWS credential chain (SigV4)"),
+        # Messages: the configured key reaches the AnthropicBedrock
+        # client, and the SDK itself reads AWS_BEARER_TOKEN_BEDROCK,
+        # so this route reports the same methods as Converse.
+        ("messages", {"UAGENT_BEDROCK_API_KEY": "k"}, "API key (Bearer)"),
+        ("messages", {"AWS_BEARER_TOKEN_BEDROCK": "k"}, "API key (Bearer)"),
         ("messages", {}, "AWS credential chain (SigV4)"),
         # Gateway: the OpenAI client sends the configured key; a lone
         # AWS_BEARER_TOKEN_BEDROCK is never read on this route, and

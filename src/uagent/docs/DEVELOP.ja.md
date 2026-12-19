@@ -272,7 +272,7 @@ workdir は次の優先順位で決定されます。
 
 LLM API mode の表示は、Gemini Developer API / Vertex AI では選択中モデルと設定に応じて `Interactions API` または `GenerateContent API`、Claude では `Anthropic Messages API` を示します。Bedrock では経路に応じて `Bedrock Converse` または `Bedrock Messages API (InvokeModel)` を示します（gateway 経路は従来どおりの表示です）。OpenAI互換プロバイダーの `Responses` / `ChatCompletions` 表示も従来どおりです。
 
-クラウドプロバイダーでは、設定された認証方式も `auth = ...` として表示します（方式のみで、キー自体は出しません）。Bedrock は経路ごとに判定し、Converse は API キーが設定されていれば `API key (Bearer)`、なければ `AWS credential chain (SigV4)`、Messages は常に `AWS credential chain (SigV4)`（設定したキーはこの経路では使いません）、gateway はキーが設定されているときだけ `API key (Bearer)` を示します。Vertex AI は `API key`、`credentials file`、または ADC、Azure は API キーが設定されていれば `API key` を示します。
+クラウドプロバイダーでは、設定された認証方式も `auth = ...` として表示します（方式のみで、キー自体は出しません）。Bedrock は経路ごとに判定し、Converse と Messages は API キーが設定されていれば（Messages では SDK が自分で読む `AWS_BEARER_TOKEN_BEDROCK` も含みます）`API key (Bearer)`、なければ `AWS credential chain (SigV4)`、gateway はキーが設定されているときだけ `API key (Bearer)` を示します。Vertex AI は `API key`、`credentials file`、または ADC、Azure は API キーが設定されていれば `API key` を示します。
 
 ### 4.3 長期記憶/共有メモ
 

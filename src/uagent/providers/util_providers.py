@@ -987,18 +987,26 @@ def _make_anthropic_messages_client(
     return _construct_anthropic_client(Anthropic, **kwargs)
 
 
-def _make_anthropic_bedrock_client(*, region: str) -> Any:
+def _make_anthropic_bedrock_client(*, region: str, core: Any = None) -> Any:
     """Create the AnthropicBedrock client used by Bedrock's Messages route.
 
-    Credentials are left to the SDK's standard AWS chain (environment,
-    shared config/credentials files, instance or task role). Only the
-    region is passed explicitly, and only when one was resolved.
+    A configured Bedrock API key is passed to the SDK, which then sends
+    it as a bearer token instead of signing (the SDK also reads
+    ``AWS_BEARER_TOKEN_BEDROCK`` from the environment itself). Without
+    a key, credentials are left to the SDK's standard AWS chain
+    (environment, shared config/credentials files, instance or task
+    role). Only the region is passed explicitly, and only when one was
+    resolved.
     """
     from anthropic import AnthropicBedrock
 
     kwargs: dict[str, Any] = {}
     if region:
         kwargs["aws_region"] = region
+    if core is not None:
+        api_key = _provider_api_key(core, "BEDROCK")
+        if api_key:
+            kwargs["api_key"] = api_key
     return _construct_anthropic_client(AnthropicBedrock, **kwargs)
 
 
@@ -1149,11 +1157,13 @@ def make_client(core: Any, model_override: str | None = None) -> tuple[str, Any,
         if provider_messages_api_enabled(provider):
             # Opt-in InvokeModel route (UAGENT_BEDROCK_API=messages): the
             # AnthropicBedrock SDK client speaks Anthropic Messages to
-            # Bedrock's Claude models. Credentials come from the standard
-            # AWS chain; the gateway settings below do not apply here.
+            # Bedrock's Claude models. A configured Bedrock API key is
+            # honoured here too; otherwise credentials come from the
+            # standard AWS chain. The gateway settings below do not
+            # apply here.
             from .bedrock_api_mode import bedrock_region
 
-            client = _make_anthropic_bedrock_client(region=bedrock_region())
+            client = _make_anthropic_bedrock_client(region=bedrock_region(), core=core)
             return provider, client, model_name
 
         from openai import OpenAI  # lazy
