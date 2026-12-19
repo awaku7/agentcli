@@ -15,7 +15,10 @@
       "pythonプログラム"
     ],
     "[python_exec error] Provide 'code'.": "",
-    "tool.description": "短いPythonコードを一時スクリプトとして実行し、出力を返します。stdinは閉じられ、タイムアウトが適用されます。専用ツールを優先してください。対話型REPLではなく、エージェントの作業ディレクトリと環境変数を引き継ぎます。使う前にtool_catalogで専用ツールを探してください。実行は毎回独立で、状態は残りません。"
+    "tool.description": "短いPythonコードを一時スクリプトとして実行し、出力を返します。stdinは閉じられ、タイムアウトが適用されます。専用ツールを優先してください。対話型REPLではなく、エージェントの作業ディレクトリと環境変数を引き継ぎます。使う前にtool_catalogで専用ツールを探してください。実行は毎回独立で、状態は残りません。",
+    "tool.description.background": " 長時間のコード: background=true を渡すとバックグラウンドで開始し、exec_id がすぐ返ります。同様に、同期呼び出しでも長くかかると自動でバックグラウンドへ移り、exec_id とそこまでの出力が入った実行中結果を返します。続きの出力は exec_poll で取得し、停止は exec_kill で行います。",
+    "param.background.description": "コードをバックグラウンドで開始し、終了を待たずに exec_id を返します。出力の取得は exec_poll、停止は exec_kill で行います。",
+    "msg.running": "[python_exec] バックグラウンドで実行中です (exec_id=%(exec_id)s)。出力の取得は exec_poll、停止は exec_kill で行います"
   },
   "es": {
     "describe.python": "Ejecutar código Python como script temporal.",

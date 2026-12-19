@@ -8,9 +8,15 @@ import subprocess
 from typing import Any
 from urllib.parse import urlparse
 
+from . import exec_background
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
-from .safe_exec_ops import confirm_if_needed, decide_cmd_exec
+from .safe_exec_ops import (
+    SubprocessInterrupted,
+    confirm_if_needed,
+    decide_cmd_exec,
+    run_interruptible,
+)
 
 _ = make_tool_translator(__file__)
 
@@ -76,6 +82,12 @@ TOOL_SPEC: dict[str, Any] = {
             default=(
                 "As a last resort, execute a bash command. Use only when no other appropriate tool is available."
             ),
+        )
+        + _(
+            "tool.description.background",
+            default=(
+                " Long commands: pass background=true to start the command in the background and get an exec_id back immediately; a synchronous call that runs long is likewise moved to the background and returns a running result with an exec_id and the output so far. Use exec_poll to fetch further output and exec_kill to stop it."
+            ),
         ),
         "x_search_terms": _(
             "x_search_terms",
@@ -103,7 +115,14 @@ TOOL_SPEC: dict[str, Any] = {
                         "param.command.description",
                         default="Command string passed to bash -lc.",
                     ),
-                }
+                },
+                "background": {
+                    "type": "boolean",
+                    "description": _(
+                        "param.background.description",
+                        default="Start the command in the background and return an exec_id immediately instead of waiting for it to finish. Fetch output with exec_poll; stop it with exec_kill.",
+                    ),
+                },
             },
             "required": ["command"],
         },
@@ -418,14 +437,69 @@ def run_tool(args: dict[str, Any]) -> str:
     if confirm_err is not None:
         return make_std_response(False, confirm_err, status="cancelled")
 
-    try:
-        p = subprocess.run(
-            ["bash", "-lc", command],
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-            text=True,
-            timeout=_timeout_seconds(),
+    label = command[:200]
+    run_kwargs: dict[str, Any] = {
+        "args": ["bash", "-lc", command],
+        "stdin": subprocess.DEVNULL,
+        "stdout": subprocess.PIPE,
+        "stderr": subprocess.PIPE,
+        "text": True,
+        "encoding": "utf-8",
+        "errors": "replace",
+        "timeout": _timeout_seconds(),
+    }
+
+    def _running_response(entry: exec_background.BackgroundExec) -> str:
+        out_str, err_str = entry.streamed.output()
+        return make_std_response(
+            True,
+            _(
+                "msg.running",
+                default="[bash_exec] running in background (exec_id=%(exec_id)s); fetch output with exec_poll, stop with exec_kill",
+            )
+            % {"exec_id": entry.exec_id},
+            {
+                "running": True,
+                "exec_id": entry.exec_id,
+                "returncode": None,
+                "stdout": str(out_str or ""),
+                "stderr": str(err_str or ""),
+            },
         )
+
+    if bool(args.get("background", False)):
+        bg_kwargs = dict(run_kwargs)
+        bg_kwargs.pop("timeout", None)
+        try:
+            entry = exec_background.start_background(
+                bg_kwargs, tool="bash_exec", label=label
+            )
+        except exec_background.ExecCapacityError as e:
+            return make_std_response(False, str(e))
+        except Exception as e:
+            return make_std_response(
+                False,
+                _(
+                    "err.exception",
+                    default="[bash_exec error] %(type)s: %(message)s",
+                )
+                % {"type": type(e).__name__, "message": str(e)},
+            )
+        return _running_response(entry)
+
+    progress_enabled, slice_ms = exec_background.progress_settings()
+    sink = exec_background.make_progress_sink("bash_exec") if progress_enabled else None
+    try:
+        p = exec_background.run_foreground(
+            run_kwargs,
+            tool="bash_exec",
+            label=label,
+            on_progress=sink,
+            slice_ms=slice_ms,
+            runner=run_interruptible,
+        )
+        if isinstance(p, exec_background.BackgroundExec):
+            return _running_response(p)
     except subprocess.TimeoutExpired:
         return make_std_response(
             False,
@@ -434,6 +508,21 @@ def run_tool(args: dict[str, Any]) -> str:
                 default="[bash_exec timeout] command exceeded the configured timeout: {seconds}s",
             ).format(seconds=_timeout_seconds()),
             status="timeout",
+        )
+    except (KeyboardInterrupt, SubprocessInterrupted) as e:
+        # The output produced before the interrupt is kept
+        # (SubprocessInterrupted carries it, like TimeoutExpired does).
+        return make_std_response(
+            False,
+            _(
+                "err.interrupted",
+                default="[bash_exec interrupted] command was interrupted",
+            ),
+            {
+                "stdout": str(getattr(e, "output", None) or ""),
+                "stderr": str(getattr(e, "stderr", None) or ""),
+            },
+            status="cancelled",
         )
     except Exception as e:
         return make_std_response(

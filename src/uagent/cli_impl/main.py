@@ -58,6 +58,7 @@ from .startup import (
     _cli_workdir,
     _env_workdir,
 )
+from .exec_notices import display_exec_notice
 from .state import _CLI_SHUTDOWN
 from .stdin_loop import stdin_loop
 from .sub_agent_receipt_review import dispatch_cli_receipt_command_event
@@ -1600,6 +1601,11 @@ def main() -> int:
                                 job_id=notice.get("job_id"),
                                 already_received=receipt["already_received"],
                             )
+                continue
+
+            if kind == "exec_job_notice":
+                notice = ev.get("notice") or {}
+                display_exec_notice(core, notice)
                 continue
 
             if kind == "schedule_notice":

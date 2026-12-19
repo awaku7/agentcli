@@ -1259,8 +1259,8 @@ def test_python_exec_truncation_bounds_the_payload(monkeypatch) -> None:
     )
     monkeypatch.setattr(python_exec_tool, "get_callbacks", lambda: cb)
     monkeypatch.setattr(
-        python_exec_tool.subprocess,
-        "run",
+        python_exec_tool,
+        "run_interruptible",
         lambda *a, **k: SimpleNamespace(
             returncode=0, stdout="x" * 400_100, stderr="y" * 400_100
         ),
@@ -1273,8 +1273,8 @@ def test_python_exec_truncation_bounds_the_payload(monkeypatch) -> None:
     assert len(payload["d"]["stderr"]) < 400_100
 
     monkeypatch.setattr(
-        python_exec_tool.subprocess,
-        "run",
+        python_exec_tool,
+        "run_interruptible",
         lambda *a, **k: SimpleNamespace(
             returncode=2, stdout="x" * 400_100, stderr="error"
         ),

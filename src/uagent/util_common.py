@@ -219,6 +219,8 @@ def init_tools_callbacks(
         cmd_encoding=getattr(core, "CMD_ENCODING", "utf-8"),
         cmd_exec_timeout_ms=getattr(core, "CMD_EXEC_TIMEOUT_MS", 60_000),
         python_exec_timeout_ms=getattr(core, "PYTHON_EXEC_TIMEOUT_MS", 60_000),
+        exec_progress_enabled=getattr(core, "EXEC_PROGRESS_ENABLED", True),
+        exec_slice_ms=getattr(core, "EXEC_SLICE_MS", 15_000),
         url_fetch_timeout_ms=getattr(core, "URL_FETCH_TIMEOUT_MS", 60_000),
         url_fetch_max_bytes=getattr(core, "URL_FETCH_MAX_BYTES", 1_000_000),
         read_file_max_bytes=getattr(core, "READ_FILE_MAX_BYTES", 1_000_000),

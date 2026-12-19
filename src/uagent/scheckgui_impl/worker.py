@@ -206,6 +206,8 @@ class ScheckWorker(QtCore.QObject):
             cmd_encoding=core.CMD_ENCODING,
             cmd_exec_timeout_ms=core.CMD_EXEC_TIMEOUT_MS,
             python_exec_timeout_ms=core.PYTHON_EXEC_TIMEOUT_MS,
+            exec_progress_enabled=getattr(core, "EXEC_PROGRESS_ENABLED", True),
+            exec_slice_ms=getattr(core, "EXEC_SLICE_MS", 15_000),
             url_fetch_timeout_ms=core.URL_FETCH_TIMEOUT_MS,
             url_fetch_max_bytes=core.URL_FETCH_MAX_BYTES,
             read_file_max_bytes=core.READ_FILE_MAX_BYTES,

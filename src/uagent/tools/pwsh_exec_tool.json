@@ -22,7 +22,10 @@
     "err.returncode": "[pwsh_exec エラー] returncode=%(code)s\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[pwsh_exec エラー] returncode=%(code)s",
     "err.shell_not_found": "[pwsh_exec エラー] PowerShell 実行可能ファイルが見つかりません: %(shell)s",
-    "err.interrupted": "[pwsh_exec interrupted] コマンドの実行が中断されました"
+    "err.interrupted": "[pwsh_exec interrupted] コマンドの実行が中断されました",
+    "tool.description.background": " 長時間のコマンド: background=true を渡すとコマンドをバックグラウンドで開始し、exec_id がすぐ返ります。同様に、同期呼び出しでも長くかかると自動でバックグラウンドへ移り、exec_id とそこまでの出力が入った実行中結果を返します。続きの出力は exec_poll で取得し、停止は exec_kill で行います。",
+    "param.background.description": "コマンドをバックグラウンドで開始し、終了を待たずに exec_id を返します。出力の取得は exec_poll、停止は exec_kill で行います。",
+    "msg.running": "[pwsh_exec] バックグラウンドで実行中です (exec_id=%(exec_id)s)。出力の取得は exec_poll、停止は exec_kill で行います"
   },
   "es": {
     "err.timeout": "[tiempo de espera de pwsh_exec] no finalizó en %(seconds)s segundos",

@@ -7,6 +7,7 @@ import shlex
 import subprocess
 from typing import Any, Optional
 
+from . import exec_background
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
 from .safe_exec_ops import (
@@ -33,6 +34,10 @@ TOOL_SPEC: dict[str, Any] = {
         "description": _(
             "tool.description",
             default="As a last resort, execute a shell command and return a JSON result. Use only when no safer or more specific tool is available (e.",
+        )
+        + _(
+            "tool.description.background",
+            default=" Long commands: pass background=true to start the command in the background and get an exec_id back immediately; a synchronous call that runs long is likewise moved to the background and returns a running result with an exec_id and the output so far. Use exec_poll to fetch further output and exec_kill to stop it.",
         ),
         "x_search_terms": _(
             "x_search_terms",
@@ -69,6 +74,15 @@ TOOL_SPEC: dict[str, Any] = {
                         "param.cwd.description",
                         default=(
                             "Working directory. Only relative paths under workdir are allowed. If null, uses the current directory."
+                        ),
+                    ),
+                },
+                "background": {
+                    "type": "boolean",
+                    "description": _(
+                        "param.background.description",
+                        default=(
+                            "Start the command in the background and return an exec_id immediately instead of waiting for it to finish. Fetch output with exec_poll; stop it with exec_kill."
                         ),
                     ),
                 },
@@ -136,8 +150,58 @@ def _command_output_encoding(
     return str(configured_encoding or "utf-8")
 
 
+def _build_run_kwargs(
+    command: str, cwd: Optional[str], timeout_sec: Optional[float]
+) -> dict[str, Any]:
+    run_kwargs: dict[str, Any] = {
+        "stdin": subprocess.DEVNULL,
+        # Capture bytes, then decode explicitly. TextIOWrapper can otherwise
+        # raise in subprocess' reader thread when child output is UTF-8 but
+        # the Windows locale encoding is CP932.
+        "capture_output": True,
+        "cwd": cwd,
+    }
+    if timeout_sec is not None:
+        run_kwargs["timeout"] = timeout_sec
+
+    if os.name == "nt":
+        create_new_process_group = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+        create_no_window = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        creationflags = create_new_process_group | create_no_window
+        if creationflags:
+            run_kwargs["creationflags"] = creationflags
+
+        if command.startswith(("python -c ", "python3 -c ")):
+            run_kwargs["args"] = shlex.split(command)
+            run_kwargs["shell"] = False
+        else:
+            run_kwargs["args"] = f"chcp 65001 >nul & {command}"
+            run_kwargs["shell"] = True
+    else:
+        run_kwargs["args"] = ["sh", "-lc", command]
+    return run_kwargs
+
+
+def _running_result(
+    entry: exec_background.BackgroundExec, encoding: str
+) -> dict[str, Any]:
+    stdout_raw, stderr_raw = entry.streamed.output()
+    return {
+        "ok": True,
+        "running": True,
+        "exec_id": entry.exec_id,
+        "returncode": None,
+        "stdout": _decode_process_output(stdout_raw, encoding),
+        "stderr": _decode_process_output(stderr_raw, encoding),
+    }
+
+
 def _run(
-    command: str, cwd: Optional[str], timeout_ms: Optional[int] = None
+    command: str,
+    cwd: Optional[str],
+    timeout_ms: Optional[int] = None,
+    *,
+    background: bool = False,
 ) -> dict[str, Any]:
     encoding = "utf-8"
     try:
@@ -149,39 +213,42 @@ def _run(
             str(getattr(cb, "cmd_encoding", "utf-8") or "utf-8"),
             is_windows=os.name == "nt",
         )
+        progress_enabled, slice_ms = exec_background.progress_settings()
+
+        if background:
+            run_kwargs = _build_run_kwargs(command, cwd, None)
+            try:
+                entry = exec_background.start_background(
+                    run_kwargs, tool="cmd_exec_json", label=command[:200]
+                )
+            except exec_background.ExecCapacityError as e:
+                return {
+                    "ok": False,
+                    "returncode": 1,
+                    "stdout": "",
+                    "stderr": "",
+                    "error": str(e),
+                }
+            return _running_result(entry, encoding)
+
         timeout_ms = timeout_ms or getattr(cb, "cmd_exec_timeout_ms", 60_000)
         timeout_sec = max(0.001, float(timeout_ms) / 1000.0)
-        run_kwargs: dict[str, Any] = {
-            "stdin": subprocess.DEVNULL,
-            # Capture bytes, then decode explicitly. TextIOWrapper can otherwise
-            # raise in subprocess' reader thread when child output is UTF-8 but
-            # the Windows locale encoding is CP932.
-            "capture_output": True,
-            "cwd": cwd,
-            "timeout": timeout_sec,
-        }
-
-        if os.name == "nt":
-            create_new_process_group = getattr(
-                subprocess, "CREATE_NEW_PROCESS_GROUP", 0
-            )
-            create_no_window = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-            creationflags = create_new_process_group | create_no_window
-            if creationflags:
-                run_kwargs["creationflags"] = creationflags
-
-            if command.startswith(("python -c ", "python3 -c ")):
-                parts = shlex.split(command)
-                run_kwargs["args"] = parts
-                run_kwargs["shell"] = False
-                p = run_interruptible(**run_kwargs)
-            else:
-                run_kwargs["args"] = f"chcp 65001 >nul & {command}"
-                run_kwargs["shell"] = True
-                p = run_interruptible(**run_kwargs)
-        else:
-            run_kwargs["args"] = ["sh", "-lc", command]
-            p = run_interruptible(**run_kwargs)
+        run_kwargs = _build_run_kwargs(command, cwd, timeout_sec)
+        sink = (
+            exec_background.make_progress_sink("cmd_exec_json")
+            if progress_enabled
+            else None
+        )
+        p = exec_background.run_foreground(
+            run_kwargs,
+            tool="cmd_exec_json",
+            label=command[:200],
+            on_progress=sink,
+            slice_ms=slice_ms,
+            runner=run_interruptible,
+        )
+        if isinstance(p, exec_background.BackgroundExec):
+            return _running_result(p, encoding)
 
         stdout = _decode_process_output(p.stdout, encoding)
         stderr = _decode_process_output(p.stderr, encoding)
@@ -211,13 +278,18 @@ def _run(
             )
             % {"seconds": e.timeout},
         }
-    except (KeyboardInterrupt, SubprocessInterrupted):
+    except (KeyboardInterrupt, SubprocessInterrupted) as e:
+        # An interrupted command keeps the output it produced so far
+        # (SubprocessInterrupted carries it, like TimeoutExpired does);
+        # a bare KeyboardInterrupt has none to keep.
+        stdout = _decode_process_output(getattr(e, "output", None), encoding)
+        stderr = _decode_process_output(getattr(e, "stderr", None), encoding)
         return {
             "ok": False,
             "interrupted": True,
             "returncode": 130,
-            "stdout": "",
-            "stderr": "",
+            "stdout": stdout,
+            "stderr": stderr,
             "error": _(
                 "error.interrupted",
                 default="command execution was interrupted",
@@ -278,7 +350,12 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             timeout_override = max(1, int(timeout_override))
         except (TypeError, ValueError):
             raise ValueError("_timeout_ms must be an integer")
-    out = _run(command, cwd, timeout_ms=timeout_override)
+    out = _run(
+        command,
+        cwd,
+        timeout_ms=timeout_override,
+        background=bool(args.get("background", False)),
+    )
     return json.dumps(out, ensure_ascii=False)
 
 
@@ -299,6 +376,16 @@ def run_tool(args: dict[str, Any]) -> str:
         return raw
     data = {k: v for k, v in payload.items() if k not in ("ok", "error")}
     error = payload.get("error")
+    if payload.get("running"):
+        return make_std_response(
+            True,
+            _(
+                "msg.running",
+                default="running in background (exec_id=%(exec_id)s); fetch output with exec_poll, stop with exec_kill",
+            )
+            % {"exec_id": payload.get("exec_id")},
+            data,
+        )
     if payload.get("blocked"):
         return make_std_response(
             False,

@@ -27,7 +27,10 @@
     "error.os_error": "コマンドの実行に失敗しました (OS エラー): %(error)s",
     "error.exec_failed": "コマンドの実行に失敗しました: %(error)s",
     "error.timeout": "コマンドは %(seconds)s 秒以内に完了しませんでした",
-    "error.interrupted": "コマンドの実行が中断されました"
+    "error.interrupted": "コマンドの実行が中断されました",
+    "tool.description.background": " 長時間のコマンド: background=true を渡すとコマンドをバックグラウンドで開始し、exec_id がすぐ返ります。同様に、同期呼び出しでも長くかかると自動でバックグラウンドへ移り、exec_id とそこまでの出力が入った実行中結果を返します。続きの出力は exec_poll で取得し、停止は exec_kill で行います。",
+    "param.background.description": "コマンドをバックグラウンドで開始し、終了を待たずに exec_id を返します。出力の取得は exec_poll、停止は exec_kill で行います。",
+    "msg.running": "バックグラウンドで実行中です (exec_id=%(exec_id)s)。出力の取得は exec_poll、停止は exec_kill で行います"
   },
   "es": {
     "describe.read": "Leyendo %(path)s",

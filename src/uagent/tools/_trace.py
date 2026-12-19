@@ -9,10 +9,12 @@ from __future__ import annotations
 import json
 import re
 import time
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import datetime
 from pathlib import Path
 from threading import Lock
-from typing import Any
+from typing import Any, Iterator
 
 from ..runtime.spinner import stop_quietly as _spinner_stop_quietly
 from ..utils.secret_mask import mask_args as _mask_args
@@ -33,6 +35,32 @@ _TRACE_LOCK = Lock()
 # arguments). Batched traces are marked non-nestable and their results
 # print flat, naming the tool.
 _PENDING_TRACES: list[dict[str, Any]] = []
+
+# The (tool name, display_call_id) of the call currently executing in
+# this context, bound by tools.run_tool() so a tool's own progress
+# reporting (exec output streaming) can find its pending trace without
+# the dispatcher passing ids through every tool signature.  Parallel
+# batches submit each call with its own copied context, so bindings
+# never leak across calls.
+_CURRENT_DISPLAY_CALL: ContextVar[tuple[str, str | None] | None] = ContextVar(
+    "uagent_current_display_call", default=None
+)
+
+
+@contextmanager
+def bind_display_call(name: str, call_id: str | None) -> Iterator[None]:
+    token = _CURRENT_DISPLAY_CALL.set((name, call_id))
+    try:
+        yield
+    finally:
+        _CURRENT_DISPLAY_CALL.reset(token)
+
+
+def current_display_call_id(name: str) -> str | None:
+    bound = _CURRENT_DISPLAY_CALL.get()
+    if bound is not None and bound[0] == name:
+        return bound[1]
+    return None
 
 
 def _localized_tool_action(name: str, args: dict[str, Any]) -> str:
@@ -837,6 +865,118 @@ def emit_tool_result_tree_line(
                 _emit_trace_line(f"└ {name}: {text}", kind)
     except Exception:
         return
+
+
+_ANSI_ESCAPE_RE = re.compile(
+    r"\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b."
+)
+
+# A progress flush shows at most this many newest lines; the full
+# output still arrives with the tool result.
+_PROGRESS_MAX_LINES = 4
+
+
+def emit_tool_progress_lines(name: str, call_id: str | None, lines: list[str]) -> None:
+    """Show live output lines under the running call's trace.
+
+    Display-only and fail-safe: with the console view active the lines
+    are inserted into the output document at the call's bookmark (and
+    the bookmark advances past them, so the result line still lands
+    after the progress), otherwise they print as nested continuation
+    lines.  The pending trace is never consumed — the result line
+    still nests under the call afterwards.
+    """
+    try:
+        from ..runtime.tool_result_display import bound_display_text
+
+        cleaned = [bound_display_text(line) for line in lines]
+        cleaned = [line for line in cleaned if line]
+        if not cleaned:
+            return
+        with _TRACE_LOCK:
+            _spinner_stop_quietly()
+            matched: dict[str, Any] | None = None
+            if call_id:
+                for pending in _PENDING_TRACES:
+                    if pending.get("call_id") == call_id:
+                        matched = pending
+                        break
+            if matched is None:
+                # No correlation id (or the trace is gone): fall back
+                # to the newest pending trace of the same tool.
+                for pending in reversed(_PENDING_TRACES):
+                    if pending["name"] == name:
+                        matched = pending
+                        break
+            doc_end = matched.get("doc_end") if matched else None
+            doc_epoch = matched.get("doc_epoch") if matched else None
+            if matched is not None and doc_end is not None and doc_epoch is not None:
+                text = "".join(f"  │ {line}\n" for line in cleaned)
+                outcome = None
+                try:
+                    from ..runtime import display_channel
+
+                    outcome = display_channel.default_document().insert_line_at(
+                        doc_end, "tool", text, epoch=doc_epoch
+                    )
+                except Exception:
+                    outcome = None
+                if outcome is not None:
+                    new_epoch, inserted_chars = outcome
+                    for other in _PENDING_TRACES:
+                        if (
+                            other.get("doc_epoch") == doc_epoch
+                            and other.get("doc_end") is not None
+                        ):
+                            other["doc_epoch"] = new_epoch
+                            if other["doc_end"] > doc_end:
+                                other["doc_end"] += inserted_chars
+                    matched["doc_epoch"] = new_epoch
+                    matched["doc_end"] = doc_end + inserted_chars
+                    return
+            for line in cleaned:
+                _emit_trace_line(f"  │ {line}")
+    except Exception:
+        return
+
+
+class _ExecProgressSink:
+    """An ``on_progress`` callable rendering exec output as it arrives.
+
+    Accumulates raw chunks (bytes are decoded as UTF-8 with
+    replacement — display only), strips ANSI escapes, and forwards
+    the newest few completed lines to :func:`emit_tool_progress_lines`
+    each time new lines arrive.  Older un-shown lines are dropped
+    rather than accumulated: the display shows the tail, the full
+    output still arrives with the tool result.
+    """
+
+    def __init__(self, name: str) -> None:
+        self._name = name
+        self._call_id = current_display_call_id(name)
+        self._partial = ""
+        self._pending_lines: list[str] = []
+
+    def __call__(self, stream: str, chunk: Any) -> None:
+        try:
+            if isinstance(chunk, (bytes, bytearray)):
+                text = bytes(chunk).decode("utf-8", errors="replace")
+            else:
+                text = str(chunk)
+            self._partial += _ANSI_ESCAPE_RE.sub("", text)
+            while "\n" in self._partial:
+                line, self._partial = self._partial.split("\n", 1)
+                self._pending_lines.append(line.rstrip("\r"))
+            if self._pending_lines:
+                lines = self._pending_lines[-_PROGRESS_MAX_LINES:]
+                self._pending_lines = []
+                emit_tool_progress_lines(self._name, self._call_id, lines)
+        except Exception:
+            pass
+
+
+def make_exec_progress_sink(name: str) -> _ExecProgressSink:
+    return _ExecProgressSink(name)
 
 
 def _emit_tool_trace(

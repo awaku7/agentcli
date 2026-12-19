@@ -257,7 +257,9 @@ from ._trace import (  # noqa: E402,F401
     _localized_tool_action,
     _should_emit_tool_trace,
     _tool_trace_body,
+    bind_display_call,
     emit_tool_result_tree_line,
+    make_exec_progress_sink,
     note_tool_finished,
     tool_action_sentence,
 )
@@ -2125,6 +2127,11 @@ def run_tool(
     (parallel batches, prefetched results).
     """
     try:
+        if display_call_id:
+            # Bind the correlation id for the call's own progress
+            # reporting (exec output streaming) in this context.
+            with bind_display_call(name, display_call_id):
+                return _run_tool_impl(name, args, display_call_id=display_call_id)
         return _run_tool_impl(name, args, display_call_id=display_call_id)
     finally:
         if display_call_id:

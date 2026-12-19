@@ -19,7 +19,11 @@
     "err.exception": "[bash_exec エラー] %(type)s: %(message)s",
     "err.returncode": "[bash_exec]\n(returncode=%(code)s)\nSTDOUT:\n%(stdout)s\nSTDERR:\n%(stderr)s",
     "err.returncode_summary": "[bash_exec] (returncode=%(code)s)",
-    "err.timeout": "[bash_exec timeout] コマンドは {seconds} 秒以内に完了しませんでした"
+    "err.timeout": "[bash_exec timeout] コマンドは {seconds} 秒以内に完了しませんでした",
+    "tool.description.background": " 長時間のコマンド: background=true を渡すとコマンドをバックグラウンドで開始し、exec_id がすぐ返ります。同様に、同期呼び出しでも長くかかると自動でバックグラウンドへ移り、exec_id とそこまでの出力が入った実行中結果を返します。続きの出力は exec_poll で取得し、停止は exec_kill で行います。",
+    "param.background.description": "コマンドをバックグラウンドで開始し、終了を待たずに exec_id を返します。出力の取得は exec_poll、停止は exec_kill で行います。",
+    "msg.running": "[bash_exec] バックグラウンドで実行中です (exec_id=%(exec_id)s)。出力の取得は exec_poll、停止は exec_kill で行います",
+    "err.interrupted": "[bash_exec interrupted] コマンドの実行が中断されました"
   },
   "es": {
     "err.unavailable": "Esta herramienta está disponible en sistemas tipo Unix con bash instalado.",

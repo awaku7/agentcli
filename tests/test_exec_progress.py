@@ -1,0 +1,298 @@
+"""Exec progress: streaming reads, background registry, auto-slice."""
+
+from __future__ import annotations
+
+import json
+import queue
+import subprocess
+import sys
+import threading
+import time
+from types import SimpleNamespace
+
+import pytest
+
+from uagent.tools import exec_background
+from uagent.tools.context import ToolCallbacks, init_callbacks
+from uagent.tools.safe_exec_ops import (
+    ExecOutputBuffer,
+    SubprocessInterrupted,
+    run_interruptible,
+)
+
+
+@pytest.fixture(autouse=True)
+def _isolate_registry():
+    yield
+    exec_background.kill_all_background()
+    with exec_background._REGISTRY_LOCK:
+        exec_background._REGISTRY.clear()
+
+
+def _py(code: str) -> list[str]:
+    return [sys.executable, "-c", code]
+
+
+def _start(code: str, *, tool: str = "cmd_exec_json"):
+    return exec_background.start_background(
+        {
+            "args": _py(code),
+            "stdin": subprocess.DEVNULL,
+            "stdout": subprocess.PIPE,
+            "stderr": subprocess.PIPE,
+            "text": True,
+            "encoding": "utf-8",
+            "errors": "replace",
+        },
+        tool=tool,
+        label=code,
+    )
+
+
+def test_streaming_fragments_arrive_before_exit_and_final_bytes_match():
+    fragments: list[tuple[float, str, str]] = []
+    started = time.monotonic()
+
+    def on_progress(stream: str, chunk: str) -> None:
+        fragments.append((time.monotonic() - started, stream, chunk))
+
+    result = run_interruptible(
+        args=_py(
+            "import time; print('first', flush=True);"
+            " time.sleep(0.6); print('second', flush=True)"
+        ),
+        timeout=10,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        on_progress=on_progress,
+    )
+
+    assert result.returncode == 0
+    assert result.stdout == "first\nsecond\n"
+    early = [f for f in fragments if f[1] == "stdout" and "first" in f[2]]
+    assert early, "no stdout fragment was delivered before exit"
+    assert early[0][0] < 0.5, "first fragment arrived only at process exit"
+
+
+def test_interrupt_returns_partial_output(monkeypatch):
+    import uagent.core as core
+
+    monkeypatch.setattr(core, "interrupt_requested", False, raising=False)
+    timer = threading.Timer(0.35, lambda: setattr(core, "interrupt_requested", True))
+    timer.start()
+    try:
+        with pytest.raises(SubprocessInterrupted) as excinfo:
+            run_interruptible(
+                args=_py(
+                    "import time; print('partial', flush=True);" " time.sleep(30)"
+                ),
+                timeout=60,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+            )
+    finally:
+        timer.cancel()
+        monkeypatch.setattr(core, "interrupt_requested", False, raising=False)
+    assert "partial" in (excinfo.value.output or "")
+
+
+def test_output_buffer_delta_and_truncation_flag():
+    buf = ExecOutputBuffer()
+    buf.append("stdout", "hello")
+    text, cursor, truncated = buf.delta("stdout", 0)
+    assert (text, truncated) == ("hello", False)
+    again, _, _ = buf.delta("stdout", cursor)
+    assert again == ""
+
+    big = ExecOutputBuffer()
+    big.append("stdout", "x" * (1024 * 1024 + 100))
+    text, _, truncated = big.delta("stdout", 0)
+    assert truncated is True
+    assert len(text) <= 1024 * 1024
+
+
+def test_background_poll_returns_deltas_then_final_status():
+    entry = _start(
+        "import time; print('one', flush=True);"
+        " time.sleep(0.4); print('two', flush=True)"
+    )
+    first = exec_background.poll_exec(entry.exec_id, wait_ms=0)
+    assert first is not None and first["running"] is True
+
+    done = exec_background.poll_exec(entry.exec_id, wait_ms=5000)
+    assert done is not None
+    assert done["status"] == "finished"
+    assert done["returncode"] == 0
+    # Deltas across polls concatenate to the full output, with no repeats.
+    assert first["stdout"] + done["stdout"] == "one\ntwo\n"
+
+    drained = exec_background.poll_exec(entry.exec_id, wait_ms=0)
+    assert drained is not None and drained["stdout"] == ""
+
+
+def test_exec_kill_stops_the_whole_tree(tmp_path):
+    marker = tmp_path / "grandchild-alive.txt"
+    grandchild = "import time; time.sleep(2); open(%r, 'w').write('x')" % str(marker)
+    code = (
+        "import subprocess, sys, time;"
+        " subprocess.Popen([sys.executable, '-c', %r]); time.sleep(30)" % grandchild
+    )
+    entry = _start(code)
+    killed = exec_background.kill_exec(entry.exec_id)
+    assert killed is not None
+
+    status = exec_background.poll_exec(entry.exec_id, wait_ms=0)
+    assert status is not None and status["status"] == "killed"
+    time.sleep(2.5)
+    assert not marker.exists(), "grandchild survived the tree kill"
+
+
+def test_concurrency_cap_refuses_the_fifth_start():
+    entries = [_start("import time; time.sleep(30)") for _ in range(4)]
+    assert len(entries) == 4
+    with pytest.raises(exec_background.ExecCapacityError):
+        _start("import time; time.sleep(30)")
+    for entry in entries:
+        exec_background.kill_exec(entry.exec_id)
+
+
+def test_completion_notice_enqueued_exactly_once():
+    notices: queue.Queue = queue.Queue()
+    init_callbacks(ToolCallbacks(event_queue=notices))
+    entry = _start("print('notice-me', flush=True)")
+
+    deadline = time.monotonic() + 5
+    while entry.status == "running" and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert entry.status == "finished"
+
+    first = notices.get(timeout=5)
+    assert first["kind"] == "exec_job_notice"
+    notice = first["notice"]
+    assert notice["exec_id"] == entry.exec_id
+    assert notice["returncode"] == 0
+    # Nothing was ever polled, so the output is still unread.
+    assert notice["unread_output"] is True
+    time.sleep(0.3)
+    assert notices.empty(), "completion notice was enqueued more than once"
+
+
+def test_exec_poll_and_kill_tools():
+    from uagent.tools import exec_kill_tool, exec_poll_tool
+
+    entry = _start("import time; time.sleep(30)")
+    out = json.loads(exec_poll_tool.run_tool({"exec_id": entry.exec_id, "wait_ms": 0}))
+    assert out["ok"] is True
+    assert out["d"]["status"] == "running"
+
+    out = json.loads(exec_kill_tool.run_tool({"exec_id": entry.exec_id}))
+    assert out["ok"] is True
+    assert out["d"]["status"] == "killed"
+
+    missing = json.loads(exec_poll_tool.run_tool({"exec_id": "exec-999999"}))
+    assert missing["ok"] is False
+
+
+def _allow_exec(monkeypatch, mod) -> None:
+    monkeypatch.setattr(
+        mod,
+        "decide_cmd_exec",
+        lambda *a, **k: SimpleNamespace(allowed=True, require_confirm=False),
+    )
+    monkeypatch.setattr(mod, "confirm_if_needed", lambda d: None)
+
+
+def test_cmd_exec_auto_slice_moves_long_call_to_background(monkeypatch):
+    from uagent.tools import cmd_exec_json_tool as mod
+    from uagent.tools import exec_kill_tool
+
+    init_callbacks(
+        ToolCallbacks(
+            cmd_encoding="utf-8",
+            cmd_exec_timeout_ms=30_000,
+            exec_progress_enabled=True,
+            exec_slice_ms=250,
+            truncate_output=None,
+        )
+    )
+    _allow_exec(monkeypatch, mod)
+    command = (
+        f'{sys.executable} -c "import time;'
+        " print('tick', flush=True); time.sleep(5)\""
+    )
+    result = json.loads(mod.run_tool({"command": command, "timeout_ms": 30_000}))
+    assert result["d"]["running"] is True
+    assert result["d"]["exec_id"]
+    assert "tick" in result["d"]["stdout"]
+    killed = json.loads(exec_kill_tool.run_tool({"exec_id": result["d"]["exec_id"]}))
+    assert killed["ok"] is True
+
+
+def test_cmd_exec_auto_slice_opt_out_keeps_synchronous_result(monkeypatch):
+    from uagent.tools import cmd_exec_json_tool as mod
+
+    init_callbacks(
+        ToolCallbacks(
+            cmd_encoding="utf-8",
+            cmd_exec_timeout_ms=30_000,
+            exec_progress_enabled=False,
+            exec_slice_ms=250,
+            truncate_output=None,
+        )
+    )
+    _allow_exec(monkeypatch, mod)
+    command = (
+        f'{sys.executable} -c "import time;'
+        " time.sleep(0.8); print('done', flush=True)\""
+    )
+    result = json.loads(mod.run_tool({"command": command, "timeout_ms": 30_000}))
+    assert result["d"]["returncode"] == 0
+    assert "running" not in result["d"]
+    assert "done" in result["d"]["stdout"]
+
+
+def test_bash_exec_background_roundtrip(monkeypatch):
+    from uagent.tools import bash_exec_tool as mod
+    from uagent.tools import exec_poll_tool
+
+    monkeypatch.setenv("UAGENT_ALLOW_BASH_EXEC", "1")
+    monkeypatch.setenv("UAGENT_BASH_EXEC_ALLOWLIST", "echo")
+    monkeypatch.delenv("UAGENT_BASH_EXEC_POLICY", raising=False)
+    _allow_exec(monkeypatch, mod)
+
+    out = json.loads(mod.run_tool({"command": "echo bg-bash", "background": True}))
+    assert out["d"]["running"] is True
+    done = json.loads(
+        exec_poll_tool.run_tool({"exec_id": out["d"]["exec_id"], "wait_ms": 5000})
+    )
+    assert done["d"]["status"] == "finished"
+    assert "bg-bash" in done["d"]["stdout"]
+
+
+def test_python_exec_background_roundtrip():
+    from uagent.tools import exec_poll_tool, python_exec_tool
+
+    init_callbacks(
+        ToolCallbacks(
+            cmd_encoding="utf-8",
+            python_exec_timeout_ms=30_000,
+            truncate_output=None,
+        )
+    )
+    out = json.loads(
+        python_exec_tool.run_tool({"code": "print('bg-py')", "background": True})
+    )
+    assert out["d"]["running"] is True
+    done = json.loads(
+        exec_poll_tool.run_tool({"exec_id": out["d"]["exec_id"], "wait_ms": 5000})
+    )
+    assert done["d"]["status"] == "finished"
+    assert "bg-py" in done["d"]["stdout"]

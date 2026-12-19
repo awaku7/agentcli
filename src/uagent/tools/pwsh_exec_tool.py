@@ -72,6 +72,17 @@ TOOL_SPEC: dict[str, Any] = {
                 "appropriate tool (MCP, etc.) is available."
             ),
         )
+        + _(
+            "tool.description.background",
+            default=(
+                " Long commands: pass background=true to start the command in "
+                "the background and get an exec_id back immediately; a "
+                "synchronous call that runs long is likewise moved to the "
+                "background and returns a running result with an exec_id and "
+                "the output so far. Use exec_poll to fetch further output "
+                "and exec_kill to stop it."
+            ),
+        )
         + _DESC_SUFFIX,
         "x_search_terms": _(
             "x_search_terms",
@@ -102,6 +113,13 @@ TOOL_SPEC: dict[str, Any] = {
                     ),
                     "enum": ["pwsh", "powershell"],
                 },
+                "background": {
+                    "type": "boolean",
+                    "description": _(
+                        "param.background.description",
+                        default="Start the command in the background and return an exec_id immediately instead of waiting for it to finish. Fetch output with exec_poll; stop it with exec_kill.",
+                    ),
+                },
             },
             "required": ["command"],
         },
@@ -122,6 +140,7 @@ def _choose_shell(requested: str = "") -> str:
 
 
 try:
+    from . import exec_background
     from .safe_exec_ops import (
         SubprocessInterrupted,
         confirm_if_needed,
@@ -133,6 +152,7 @@ except Exception:
     confirm_if_needed = None  # type: ignore[assignment]
     run_interruptible = None  # type: ignore[assignment]
     SubprocessInterrupted = ()  # type: ignore[assignment]
+    exec_background = None  # type: ignore[assignment]
 
 
 def run_tool(args: dict[str, Any]) -> str:
@@ -216,12 +236,74 @@ def run_tool(args: dict[str, Any]) -> str:
         if creationflags:
             run_kwargs["creationflags"] = creationflags
 
+    label = str(args.get("command", "") or "")[:200]
+
+    def _running_response(entry: Any) -> str:
+        out_str, err_str = entry.streamed.output()
+        out_str = str(out_str or "")
+        err_str = str(err_str or "")
+        if cb.truncate_output is not None:
+            out_str = cb.truncate_output("pwsh_exec", out_str, 400_000)
+            err_str = cb.truncate_output("pwsh_exec", err_str, 400_000)
+        return make_std_response(
+            True,
+            _(
+                "msg.running",
+                default="[pwsh_exec] running in background (exec_id=%(exec_id)s); fetch output with exec_poll, stop with exec_kill",
+            )
+            % {"exec_id": entry.exec_id},
+            {
+                "running": True,
+                "exec_id": entry.exec_id,
+                "returncode": None,
+                "stdout": out_str,
+                "stderr": err_str,
+            },
+        )
+
+    if bool(args.get("background", False)) and exec_background is not None:
+        bg_kwargs = dict(run_kwargs)
+        bg_kwargs.pop("timeout", None)
+        try:
+            entry = exec_background.start_background(
+                bg_kwargs, tool="pwsh_exec", label=label
+            )
+        except exec_background.ExecCapacityError as e:
+            return make_std_response(False, str(e))
+        except Exception as e:
+            return make_std_response(
+                False,
+                _(
+                    "err.exception",
+                    default="[pwsh_exec error] %(type)s: %(message)s",
+                )
+                % {"type": type(e).__name__, "message": str(e)},
+            )
+        return _running_response(entry)
+
     try:
-        if run_interruptible is not None:
+        if run_interruptible is not None and exec_background is not None:
+            progress_enabled, slice_ms = exec_background.progress_settings()
+            sink = (
+                exec_background.make_progress_sink("pwsh_exec")
+                if progress_enabled
+                else None
+            )
+            proc = exec_background.run_foreground(
+                run_kwargs,
+                tool="pwsh_exec",
+                label=label,
+                on_progress=sink,
+                slice_ms=slice_ms,
+                runner=run_interruptible,
+            )
+            if isinstance(proc, exec_background.BackgroundExec):
+                return _running_response(proc)
+        elif run_interruptible is not None:
             proc = run_interruptible(**run_kwargs)
         else:
             proc = subprocess.run(**run_kwargs)
-    except subprocess.TimeoutExpired:
+    except subprocess.TimeoutExpired as e:
         return make_std_response(
             False,
             _(
@@ -229,19 +311,29 @@ def run_tool(args: dict[str, Any]) -> str:
                 default="[pwsh_exec timeout] did not finish within %(seconds)s seconds",
             )
             % {"seconds": cb.cmd_exec_timeout_ms / 1000.0},
+            {
+                "stdout": str(getattr(e, "output", None) or ""),
+                "stderr": str(getattr(e, "stderr", None) or ""),
+            },
             status="timeout",
         )
-    except (KeyboardInterrupt, SubprocessInterrupted):
+    except (KeyboardInterrupt, SubprocessInterrupted) as e:
         # The wait was interrupted (console interrupt on the main thread,
         # or the interrupt flag via run_interruptible on a worker
         # thread). A tool must return a result, not terminate the agent
-        # process, so convert it to an explicit response.
+        # process, so convert it to an explicit response. The output
+        # produced before the interrupt is kept (SubprocessInterrupted
+        # carries it, like TimeoutExpired does).
         return make_std_response(
             False,
             _(
                 "err.interrupted",
                 default="[pwsh_exec interrupted] PowerShell command was interrupted",
             ),
+            {
+                "stdout": str(getattr(e, "output", None) or ""),
+                "stderr": str(getattr(e, "stderr", None) or ""),
+            },
             status="cancelled",
         )
     except Exception as e:
