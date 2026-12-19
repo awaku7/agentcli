@@ -1,9 +1,22 @@
 ## [Unreleased]
 
+### Added
+
+- Route Bedrock through the Converse API by default, with `global.openai.gpt-6-luna` as the default model.
+- Stream `exec` tool output, add background execs with auto-slicing, and deliver exec completion notices to the LLM.
+
 ### Changed
 
 - Raise the minimum `llmcapa` version to `0.6.23` and align the startup version check.
 - Bedrock Converse prompt caching now follows llmcapa's per-model prompt-cache records: a model recorded as not supporting explicit cache points on the Converse route is sent none, and the TTL and checkpoint fields are clamped to the recorded values. Models without a record keep the previous retry-based behavior.
+
+### Fixed
+
+- Show the resolved Bedrock route and configured auth method in the startup banner; scope the Bedrock API key to its client and honor it on the Messages route.
+- Make `bash_exec` and `pwsh_exec` dynamically loadable.
+- Adapt Modbus client calls to pymodbus 3.16 and OPC UA scan reads to asyncua 2.x.
+- Check `at` daemon prerequisites for OS schedules, and warn about pending timers at shutdown.
+- Align the UCP client with the 2026-04-08 specification (payments, fulfillment, checkout line IDs, Idempotency-Key).
 
 ## [0.8.28] - 2026-12-17
 
