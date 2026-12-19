@@ -21,6 +21,7 @@ A background exec stops only via ``exec_kill`` or at process exit.
 from __future__ import annotations
 
 import atexit
+import codecs
 import itertools
 import threading
 import time
@@ -91,6 +92,12 @@ class BackgroundExec:
     # output matches what the foreground path would have returned,
     # instead of str(bytes) byte-repr text.
     output_decode: Optional[Callable[[Any], str]] = None
+    # Selected encoding for binary-mode streams.  When set, poll
+    # deltas are decoded with a per-stream incremental decoder (see
+    # decode_stream), so a multibyte character split across two polls
+    # survives instead of becoming two replacement characters.
+    output_encoding: Optional[str] = None
+    _decoders: dict[str, Any] = field(default_factory=dict, repr=False, compare=False)
     finished_event: threading.Event = field(default_factory=threading.Event)
     lock: threading.Lock = field(default_factory=threading.Lock)
 
@@ -103,6 +110,58 @@ class BackgroundExec:
                 return self.output_decode(value)
             return bytes(value).decode("utf-8", errors="replace")
         return str(value or "")
+
+    def decode_stream(
+        self,
+        stream: str,
+        value: Any,
+        *,
+        final: bool = False,
+        truncated: bool = False,
+    ) -> str:
+        """Decode one poll delta of ``stream``, preserving split chars.
+
+        Binary deltas must not be decoded independently: a multibyte
+        character can be split across two polls, and decoding each
+        half on its own turns a valid character into replacement
+        characters.  A per-stream incremental decoder retains the
+        incomplete trailing bytes until the next delta and flushes
+        them (as a replacement for genuinely incomplete output) when
+        ``final`` is set at completion.  Text-mode values are already
+        str and pass through.  Callers must hold ``self.lock`` (or
+        otherwise guarantee no concurrent poll of this entry).
+
+        With no selected encoding, a caller-supplied stateless
+        ``output_decode`` cannot preserve split sequences and is used
+        as-is; without either, UTF-8 is assumed, matching
+        :meth:`decode_output`'s fallback.
+        """
+        if isinstance(value, str):
+            return value
+        if not isinstance(value, (bytes, bytearray)):
+            return str(value or "")
+        if truncated:
+            # Bytes were dropped, so the retained decoder state no
+            # longer lines up with the stream; start that stream over.
+            self._decoders.pop(stream, None)
+        encoding = self.output_encoding
+        if encoding is None and self.output_decode is None:
+            encoding = "utf-8"
+        if encoding is None:
+            return self.decode_output(value)
+        decoder = self._decoders.get(stream)
+        if decoder is None:
+            try:
+                decoder = codecs.getincrementaldecoder(encoding)(errors="replace")
+            except (LookupError, ValueError):
+                return self.decode_output(value)
+            self._decoders[stream] = decoder
+        text = decoder.decode(bytes(value), final)
+        if final:
+            # The stream is finished; a later poll must not reuse a
+            # decoder that has already been flushed.
+            self._decoders.pop(stream, None)
+        return text
 
     @property
     def running(self) -> bool:
@@ -192,6 +251,7 @@ def register(
     stdout_cursor: int = 0,
     stderr_cursor: int = 0,
     output_decode: Optional[Callable[[Any], str]] = None,
+    output_encoding: Optional[str] = None,
     _reserved: bool = False,
 ) -> BackgroundExec:
     """Take ownership of a running process and monitor it to the end.
@@ -221,6 +281,7 @@ def register(
             stdout_cursor=int(stdout_cursor),
             stderr_cursor=int(stderr_cursor),
             output_decode=output_decode,
+            output_encoding=output_encoding,
         )
         if _reserved:
             # Consume the reservation at the moment the entry takes
@@ -252,6 +313,7 @@ def start_background(
     label: str,
     on_finish: Optional[Callable[[], None]] = None,
     output_decode: Optional[Callable[[Any], str]] = None,
+    output_encoding: Optional[str] = None,
 ) -> BackgroundExec:
     """Start a process straight into the background registry.
 
@@ -275,6 +337,7 @@ def start_background(
             label=label,
             on_finish=on_finish,
             output_decode=output_decode,
+            output_encoding=output_encoding,
             _reserved=True,
         )
     except BaseException:
@@ -293,6 +356,7 @@ def run_foreground(
     on_finish: Optional[Callable[[], None]] = None,
     runner: Optional[Callable[..., Any]] = None,
     output_decode: Optional[Callable[[Any], str]] = None,
+    output_encoding: Optional[str] = None,
 ) -> Any:
     """Run a command in the foreground, with auto-slice to background.
 
@@ -322,6 +386,7 @@ def run_foreground(
                 stdout_cursor=streamed.buffer.total("stdout"),
                 stderr_cursor=streamed.buffer.total("stderr"),
                 output_decode=output_decode,
+                output_encoding=output_encoding,
             )
         except ExecCapacityError:
             remaining = None
@@ -363,8 +428,21 @@ def poll_exec(exec_id: str, wait_ms: int = 0) -> Optional[dict[str, Any]]:
             "returncode": entry.returncode,
             # Binary-mode captures are decoded with the entry's
             # selected encoding here, so callers always get text.
-            "stdout": entry.decode_output(out),
-            "stderr": entry.decode_output(err),
+            # Per-stream incremental decoding keeps a multibyte
+            # character split across two polls intact; the terminal
+            # snapshot flushes any incomplete trailing sequence.
+            "stdout": entry.decode_stream(
+                "stdout",
+                out,
+                final=entry.status != "running",
+                truncated=out_truncated,
+            ),
+            "stderr": entry.decode_stream(
+                "stderr",
+                err,
+                final=entry.status != "running",
+                truncated=err_truncated,
+            ),
             "stdout_truncated": out_truncated,
             "stderr_truncated": err_truncated,
             "elapsed_sec": round(entry.elapsed_sec(), 3),

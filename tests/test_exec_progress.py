@@ -176,6 +176,66 @@ def test_background_poll_decodes_binary_output_with_entry_decoder():
     assert out["d"]["stdout"] == "wörld\n"
 
 
+def test_background_poll_preserves_split_multibyte_characters(tmp_path):
+    # A poll between the two bytes of a UTF-8 character must not turn
+    # it into two replacement characters: the per-stream incremental
+    # decoder holds the incomplete first byte until the rest arrives.
+    marker = tmp_path / "continue.txt"
+    code = (
+        "import os, time\n"
+        "os.write(1, b'\\xc3')\n"
+        f"while not os.path.exists({str(marker)!r}):\n"
+        "    time.sleep(0.02)\n"
+        "os.write(1, b'\\xa9\\n')\n"
+        "os.write(2, b'\\xc3\\xa9\\n')\n"
+    )
+    entry = exec_background.start_background(
+        {
+            "args": _py(code),
+            "stdin": subprocess.DEVNULL,
+            "stdout": subprocess.PIPE,
+            "stderr": subprocess.PIPE,
+        },
+        tool="cmd_exec_json",
+        label="split-multibyte",
+        output_encoding="utf-8",
+    )
+    deadline = time.monotonic() + 5
+    while entry.streamed.buffer.total("stdout") < 1:
+        assert time.monotonic() < deadline, "first byte never arrived"
+        time.sleep(0.02)
+    first = exec_background.poll_exec(entry.exec_id, wait_ms=0)
+    assert first is not None and first["running"] is True
+    assert first["stdout"] == "", "incomplete byte was decoded early"
+
+    marker.write_text("go")
+    done = exec_background.poll_exec(entry.exec_id, wait_ms=5000)
+    assert done is not None and done["status"] == "finished"
+    assert first["stdout"] + done["stdout"] == "é\n"
+    assert done["stderr"] == "é\n"
+
+
+def test_background_poll_flushes_incomplete_trailing_bytes():
+    # Output that genuinely ends mid-character surfaces as one
+    # replacement character in the terminal snapshot, not silence.
+    entry = exec_background.start_background(
+        {
+            "args": _py("import os; os.write(1, b'\\xc3')"),
+            "stdin": subprocess.DEVNULL,
+            "stdout": subprocess.PIPE,
+            "stderr": subprocess.PIPE,
+        },
+        tool="cmd_exec_json",
+        label="incomplete-trailing",
+        output_encoding="utf-8",
+    )
+    done = exec_background.poll_exec(entry.exec_id, wait_ms=5000)
+    assert done is not None and done["status"] == "finished"
+    assert done["stdout"] == "�"
+    drained = exec_background.poll_exec(entry.exec_id, wait_ms=0)
+    assert drained is not None and drained["stdout"] == ""
+
+
 def test_capacity_rejection_never_starts_the_command(tmp_path):
     entries = [_start("import time; time.sleep(30)") for _ in range(4)]
     marker = tmp_path / "fifth-ran.txt"

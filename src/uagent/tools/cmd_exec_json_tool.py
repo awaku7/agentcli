@@ -186,13 +186,30 @@ def _running_result(
     entry: exec_background.BackgroundExec, encoding: str
 ) -> dict[str, Any]:
     stdout_raw, stderr_raw = entry.streamed.output()
+    if entry.stdout_cursor or entry.stderr_cursor:
+        # Auto-sliced entry: its cursors already sit past this output,
+        # so this snapshot is the one delivery of these bytes (later
+        # polls start after them).  Decode through the entry's
+        # per-stream incremental decoders so a multibyte character
+        # split at the slice boundary is held there and completed by
+        # the next poll, instead of being replaced here and again
+        # there.  A background-started entry (cursors still 0) is only
+        # peeked at here — exec_poll will deliver the same bytes — so
+        # it keeps the stateless decode and leaves the decoders
+        # untouched for the polls.
+        with entry.lock:
+            stdout = entry.decode_stream("stdout", stdout_raw)
+            stderr = entry.decode_stream("stderr", stderr_raw)
+    else:
+        stdout = _decode_process_output(stdout_raw, encoding)
+        stderr = _decode_process_output(stderr_raw, encoding)
     return {
         "ok": True,
         "running": True,
         "exec_id": entry.exec_id,
         "returncode": None,
-        "stdout": _decode_process_output(stdout_raw, encoding),
-        "stderr": _decode_process_output(stderr_raw, encoding),
+        "stdout": stdout,
+        "stderr": stderr,
     }
 
 
@@ -223,6 +240,7 @@ def _run(
                     tool="cmd_exec_json",
                     label=command[:200],
                     output_decode=lambda value: _decode_process_output(value, encoding),
+                    output_encoding=encoding,
                 )
             except exec_background.ExecCapacityError as e:
                 return {
@@ -250,6 +268,7 @@ def _run(
             slice_ms=slice_ms,
             runner=run_interruptible,
             output_decode=lambda value: _decode_process_output(value, encoding),
+            output_encoding=encoding,
         )
         if isinstance(p, exec_background.BackgroundExec):
             return _running_result(p, encoding)
