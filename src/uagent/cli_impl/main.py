@@ -58,7 +58,8 @@ from .startup import (
     _cli_workdir,
     _env_workdir,
 )
-from .exec_notices import display_exec_notice
+from .exec_notices import display_exec_notice, format_exec_notice_prompt
+from ..tools.exec_background import claim_notice_llm_delivery
 from .state import _CLI_SHUTDOWN
 from .stdin_loop import stdin_loop
 from .sub_agent_receipt_review import dispatch_cli_receipt_command_event
@@ -1606,7 +1607,20 @@ def main() -> int:
             if kind == "exec_job_notice":
                 notice = ev.get("notice") or {}
                 display_exec_notice(core, notice)
-                continue
+                llm_notice = claim_notice_llm_delivery(notice)
+                if llm_notice is None:
+                    continue
+                # Hand the notice to the LLM the way a fired timer is
+                # handed over: relabel the event and let it flow into
+                # the user/timer round below, so the model learns the
+                # exec finished even if it never polls for the result.
+                # The claim above suppresses this when exec_poll
+                # already delivered the terminal state in full.
+                ev = {
+                    "kind": "timer",
+                    "text": format_exec_notice_prompt(llm_notice),
+                }
+                kind = "timer"
 
             if kind == "schedule_notice":
                 notice = (ev.get("text", "") or "").strip()

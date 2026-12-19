@@ -185,6 +185,59 @@ def test_completion_notice_enqueued_exactly_once():
     assert notices.empty(), "completion notice was enqueued more than once"
 
 
+def test_notice_llm_delivery_claimed_once_when_output_unread():
+    notices: queue.Queue = queue.Queue()
+    init_callbacks(ToolCallbacks(event_queue=notices))
+    entry = _start("print('llm-notice', flush=True)")
+    notice = notices.get(timeout=5)["notice"]
+    assert notice["exec_id"] == entry.exec_id
+
+    claimed = exec_background.claim_notice_llm_delivery(notice)
+    assert claimed is not None
+    assert claimed["exec_id"] == entry.exec_id
+    # Nothing was polled, so the output is still unread at claim time.
+    assert claimed["unread_output"] is True
+    # Exactly once: a second claim for the same exec is refused.
+    assert exec_background.claim_notice_llm_delivery(notice) is None
+
+
+def test_notice_llm_delivery_suppressed_after_poll_delivered_final():
+    notices: queue.Queue = queue.Queue()
+    init_callbacks(ToolCallbacks(event_queue=notices))
+    entry = _start("print('already-read', flush=True)")
+    notice = notices.get(timeout=5)["notice"]
+    assert notice["exec_id"] == entry.exec_id
+
+    done = exec_background.poll_exec(entry.exec_id, wait_ms=5000)
+    assert done is not None and done["status"] == "finished"
+    assert "already-read" in done["stdout"]
+
+    # exec_poll delivered the terminal state with all output read, so
+    # the completion notice must not be handed to the LLM a second time.
+    assert exec_background.claim_notice_llm_delivery(notice) is None
+
+
+def test_exec_notice_prompt_text_is_bounded_and_actionable():
+    from uagent.cli_impl.exec_notices import format_exec_notice_prompt
+
+    notice = {
+        "exec_id": "exec-7",
+        "tool": "cmd_exec_json",
+        "label": "pytest -q",
+        "state": "failed",
+        "returncode": 1,
+        "elapsed_sec": 3.25,
+        "unread_output": True,
+    }
+    text = format_exec_notice_prompt(notice)
+    assert "exec-7" in text
+    assert "returncode=1" in text
+    assert "exec_poll" in text
+
+    read = format_exec_notice_prompt({**notice, "unread_output": False})
+    assert "already been read" in read
+
+
 def test_exec_poll_and_kill_tools():
     from uagent.tools import exec_kill_tool, exec_poll_tool
 

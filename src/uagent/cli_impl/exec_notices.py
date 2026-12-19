@@ -40,6 +40,39 @@ def format_exec_notice(notice: dict[str, Any]) -> str:
     return f"[EXEC {exec_id} {tool}] {detail}"
 
 
+def format_exec_notice_prompt(notice: dict[str, Any]) -> str:
+    """LLM-facing text for a completion notice.
+
+    The CLI feeds this to the model as a timer-style event at the next
+    round boundary, so a background exec the model stopped watching
+    still reports back.  Bounded on purpose: the output itself is
+    never inlined — the model fetches it with ``exec_poll``.
+    """
+    exec_id = _safe_terminal_text(notice.get("exec_id") or "unknown", 64)
+    tool = _safe_terminal_text(notice.get("tool") or "exec", 64)
+    label = _safe_terminal_text(notice.get("label") or "", 200)
+    state = _safe_terminal_text(notice.get("state") or "finished", 32)
+    facts = state
+    returncode = notice.get("returncode")
+    if returncode is not None:
+        facts += f", returncode={returncode}"
+    elapsed = notice.get("elapsed_sec")
+    if isinstance(elapsed, (int, float)):
+        facts += f", elapsed {float(elapsed):.1f}s"
+    head = f"[Background exec {exec_id} finished] {tool}"
+    if label:
+        head += f": {label}"
+    text = f"{head} — {facts}."
+    if notice.get("unread_output"):
+        text += (
+            f' Output not yet read; call exec_poll with exec_id "{exec_id}"'
+            " to fetch it."
+        )
+    else:
+        text += " All output has already been read with exec_poll."
+    return text
+
+
 def display_exec_notice(core: Any, notice: dict[str, Any]) -> str:
     """Print a short lifecycle notice without changing foreground BUSY state."""
     text = format_exec_notice(notice)

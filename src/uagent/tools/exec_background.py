@@ -5,9 +5,12 @@ A foreground exec that outlives its slice — or one started with
 the process to finish, keeps its captured output for ``exec_poll``
 deltas, and posts exactly one completion notice to the host event
 queue (the ``exec_job_notice`` kind, mirroring how sub-agent jobs
-post ``sub_agent_job_notice``).  Entries live for the process
-lifetime only: anything still running at exit is killed, and nothing
-is persisted.
+post ``sub_agent_job_notice``).  The host hands that notice to the
+LLM at the next round boundary — see
+:func:`claim_notice_llm_delivery` — unless ``exec_poll`` already
+delivered the terminal state.  Entries live for the process lifetime
+only: anything still running at exit is killed, and nothing is
+persisted.
 
 The generation-cancel (Esc) path never touches this registry: the
 foreground wait in :mod:`safe_exec_ops` is the only place the user
@@ -56,6 +59,13 @@ class BackgroundExec:
     stdout_cursor: int = 0
     stderr_cursor: int = 0
     notice_sent: bool = False
+    # Set when an exec_poll snapshot delivers the terminal state
+    # (status/returncode); combined with "no unread output" it makes
+    # the completion notice a duplicate for the LLM.
+    terminal_delivered: bool = False
+    # Set when the host claims the completion notice for LLM delivery,
+    # so the notice reaches the model exactly once.
+    llm_notice_claimed: bool = False
     on_finish: Optional[Callable[[], None]] = None
     finished_event: threading.Event = field(default_factory=threading.Event)
     lock: threading.Lock = field(default_factory=threading.Lock)
@@ -256,6 +266,8 @@ def poll_exec(exec_id: str, wait_ms: int = 0) -> Optional[dict[str, Any]]:
         )
         entry.stdout_cursor = out_cursor
         entry.stderr_cursor = err_cursor
+        if entry.status != "running":
+            entry.terminal_delivered = True
         return {
             "exec_id": entry.exec_id,
             "tool": entry.tool,
@@ -367,3 +379,31 @@ def _send_completion_notice(entry: BackgroundExec) -> None:
             queue.put({"kind": "exec_job_notice", "notice": notice})
     except Exception:
         pass
+
+
+def claim_notice_llm_delivery(notice: dict[str, Any]) -> Optional[dict[str, Any]]:
+    """Decide whether a completion notice also goes to the LLM.
+
+    The host calls this when it consumes an ``exec_job_notice`` event.
+    Returns a refreshed copy of the notice when the model has not yet
+    seen this exec's terminal state, or None when the notice would
+    only duplicate what ``exec_poll`` already delivered (the terminal
+    state with all output read) — or when the delivery was already
+    claimed, so the LLM delivery happens exactly once.
+
+    An unknown exec_id (the finished entry was already pruned) cannot
+    be proven a duplicate, so the notice is delivered as-is.
+    """
+    exec_id = str(notice.get("exec_id") or "")
+    entry = get_exec(exec_id) if exec_id else None
+    if entry is None:
+        return dict(notice)
+    with entry.lock:
+        if entry.llm_notice_claimed:
+            return None
+        if entry.terminal_delivered and not entry.unread_output():
+            return None
+        entry.llm_notice_claimed = True
+        refreshed = dict(notice)
+        refreshed["unread_output"] = entry.unread_output()
+        return refreshed

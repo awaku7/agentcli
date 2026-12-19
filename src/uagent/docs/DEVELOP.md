@@ -1125,7 +1125,14 @@ background execs keyed by `exec_id`:
   `{"kind": "exec_job_notice", ...}` event is queued on the host
   event queue (the same shape as `sub_agent_job_notice`), carrying
   the exit code and whether unpolled output remains. The CLI renders
-  it as a one-line notice. Notice failures never affect execution.
+  it as a one-line notice and also hands it to the LLM at the next
+  round boundary, relabeled as a timer event carrying a bounded
+  notice text (never the output itself; the model fetches that with
+  `exec_poll`). The LLM hand-off is suppressed when `exec_poll`
+  already delivered the terminal state with all output read, and is
+  claimed exactly once
+  (`exec_background.claim_notice_llm_delivery`). Notice failures
+  never affect execution.
 
 While a foreground exec runs, new output lines are also shown under
 the tool trace (tail lines only, ANSI-stripped) via
