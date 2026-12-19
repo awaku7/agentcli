@@ -496,3 +496,107 @@ def test_python_exec_background_roundtrip():
     )
     assert done["d"]["status"] == "finished"
     assert "bg-py" in done["d"]["stdout"]
+
+
+def test_sliced_snapshot_is_not_redelivered_by_poll():
+    # The running response must be built from the snapshot taken
+    # atomically with the poll cursors at handoff: output written
+    # after the handoff belongs to exec_poll alone, even though a
+    # later live read of the buffer already contains it.
+    from uagent.tools.safe_exec_ops import ExecSliced, start_streamed
+
+    def slicing_runner(**kwargs):
+        kwargs.pop("on_progress", None)
+        kwargs.pop("slice_ms", None)
+        kwargs.pop("timeout", None)
+        streamed = start_streamed(**kwargs)
+        deadline = time.monotonic() + 5
+        while streamed.buffer.total("stdout") < 2:
+            assert time.monotonic() < deadline, "first line never arrived"
+            time.sleep(0.02)
+        raise ExecSliced(streamed)
+
+    entry = exec_background.run_foreground(
+        {
+            "args": _py(
+                "import time; print('A', flush=True);"
+                " time.sleep(0.6); print('B', flush=True)"
+            ),
+            "stdin": subprocess.DEVNULL,
+            "stdout": subprocess.PIPE,
+            "stderr": subprocess.PIPE,
+            "text": True,
+            "encoding": "utf-8",
+            "errors": "replace",
+        },
+        tool="cmd_exec_json",
+        label="sliced-snapshot",
+        runner=slicing_runner,
+    )
+    assert isinstance(entry, exec_background.BackgroundExec)
+    done = exec_background.poll_exec(entry.exec_id, wait_ms=5000)
+    assert done is not None and done["status"] == "finished"
+    # The snapshot still shows only what the cursors had passed when
+    # the entry was registered, and the poll delivers the rest once.
+    assert entry.running_output()[0] == "A\n"
+    assert done["stdout"] == "B\n"
+
+
+def test_foreground_timeout_applies_while_descendant_holds_pipe():
+    # The child exits at once, but its descendant keeps the stdout
+    # pipe open for 3s.  Draining that pipe must not bypass the
+    # foreground timeout: the wait times out at 1s (killing the tree)
+    # instead of reporting success when the descendant finishes.
+    grandchild = "import time; time.sleep(3); print('descendant', flush=True)"
+    code = (
+        "import subprocess, sys;"
+        f" subprocess.Popen([sys.executable, '-c', {grandchild!r}])"
+    )
+    started = time.monotonic()
+    with pytest.raises(subprocess.TimeoutExpired):
+        run_interruptible(
+            args=_py(code),
+            timeout=1,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+    assert time.monotonic() - started < 2.5
+
+
+def test_background_completion_waits_for_descendant_output():
+    # Same held-pipe setup, in the background: completion means the
+    # readers drained to EOF, not just that the child exited.  The
+    # descendant outlives the old 5s reader-join timeout, and its
+    # output must still arrive before the entry reports finished.
+    grandchild = "import time; time.sleep(6); print('descendant', flush=True)"
+    code = (
+        "import subprocess, sys;"
+        f" subprocess.Popen([sys.executable, '-c', {grandchild!r}])"
+    )
+    entry = _start(code)
+    done = exec_background.poll_exec(entry.exec_id, wait_ms=15000)
+    assert done is not None and done["status"] == "finished"
+    assert "descendant" in done["stdout"]
+
+
+def test_progress_settings_disables_auto_slice_without_notice_consumer():
+    # Web and A2A have no loop consuming exec_job_notice, so a
+    # command auto-sliced there would finish unnoticed.  They keep
+    # streaming display (enabled) but get no slice; CLI keeps its
+    # slice because its loop delivers the notice.
+    init_callbacks(
+        ToolCallbacks(frontend="web", exec_progress_enabled=True, exec_slice_ms=250)
+    )
+    assert exec_background.progress_settings() == (True, None)
+    init_callbacks(
+        ToolCallbacks(frontend="a2a", exec_progress_enabled=True, exec_slice_ms=250)
+    )
+    assert exec_background.progress_settings() == (True, None)
+    init_callbacks(
+        ToolCallbacks(frontend="cli", exec_progress_enabled=True, exec_slice_ms=250)
+    )
+    assert exec_background.progress_settings() == (True, 250)

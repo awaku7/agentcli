@@ -97,6 +97,16 @@ class BackgroundExec:
     # decode_stream), so a multibyte character split across two polls
     # survives instead of becoming two replacement characters.
     output_encoding: Optional[str] = None
+    # For an auto-sliced entry only: the (stdout, stderr) snapshot
+    # taken atomically with the poll cursors above at handoff time.
+    # The initial running response is built from this snapshot, not
+    # from a later live read — output written between the handoff and
+    # that response belongs to the cursors, so exec_poll delivers it
+    # exactly once instead of the response and the poll both showing
+    # it.  Explicitly background-started entries have no snapshot;
+    # their initial response is a live peek and exec_poll remains
+    # the delivery of those bytes.
+    sliced_output: Optional[tuple[Any, Any]] = None
     _decoders: dict[str, Any] = field(default_factory=dict, repr=False, compare=False)
     finished_event: threading.Event = field(default_factory=threading.Event)
     lock: threading.Lock = field(default_factory=threading.Lock)
@@ -163,6 +173,17 @@ class BackgroundExec:
             self._decoders.pop(stream, None)
         return text
 
+    def running_output(self) -> tuple[Any, Any]:
+        """Output for the initial running response of this entry.
+
+        An auto-sliced entry returns its handoff snapshot (the bytes
+        its poll cursors have already passed); any other entry returns
+        the live captured output as a peek.
+        """
+        if self.sliced_output is not None:
+            return self.sliced_output
+        return self.streamed.output()
+
     @property
     def running(self) -> bool:
         return self.status == "running"
@@ -189,6 +210,20 @@ def progress_settings() -> tuple[bool, Optional[int]]:
         cb = get_callbacks()
         enabled = bool(getattr(cb, "exec_progress_enabled", True))
         slice_ms = int(getattr(cb, "exec_slice_ms", 15_000)) if enabled else None
+        if slice_ms is not None and str(getattr(cb, "frontend", "") or "") in (
+            "web",
+            "a2a",
+        ):
+            # Those hosts have no loop consuming exec_job_notice from
+            # the event queue (only the CLI and GUI loops do), so an
+            # auto-sliced command there would finish with nobody —
+            # neither the user nor the model — ever notified.  Keep
+            # streaming display, but wait in the foreground until the
+            # command finishes or its own timeout applies, until
+            # notice delivery is supported there.  An explicit
+            # background start is unaffected: the caller asked for it
+            # and holds the exec_id to poll.
+            slice_ms = None
         return enabled, slice_ms
     except Exception:
         return True, 15_000
@@ -252,6 +287,7 @@ def register(
     stderr_cursor: int = 0,
     output_decode: Optional[Callable[[Any], str]] = None,
     output_encoding: Optional[str] = None,
+    sliced_output: Optional[tuple[Any, Any]] = None,
     _reserved: bool = False,
 ) -> BackgroundExec:
     """Take ownership of a running process and monitor it to the end.
@@ -282,6 +318,7 @@ def register(
             stderr_cursor=int(stderr_cursor),
             output_decode=output_decode,
             output_encoding=output_encoding,
+            sliced_output=sliced_output,
         )
         if _reserved:
             # Consume the reservation at the moment the entry takes
@@ -378,15 +415,21 @@ def run_foreground(
     except ExecSliced as sliced:
         streamed = sliced.process
         try:
+            # Snapshot each stream's content together with its
+            # cursor, atomically: output written after this point is
+            # beyond the cursors and belongs to the next exec_poll,
+            # while the snapshot is what the running response shows.
+            (out_snapshot, out_cursor), (err_snapshot, err_cursor) = streamed.snapshot()
             return register(
                 streamed,
                 tool=tool,
                 label=label,
                 on_finish=on_finish,
-                stdout_cursor=streamed.buffer.total("stdout"),
-                stderr_cursor=streamed.buffer.total("stderr"),
+                stdout_cursor=out_cursor,
+                stderr_cursor=err_cursor,
                 output_decode=output_decode,
                 output_encoding=output_encoding,
+                sliced_output=(out_snapshot, err_snapshot),
             )
         except ExecCapacityError:
             remaining = None

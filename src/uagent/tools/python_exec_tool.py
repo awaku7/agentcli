@@ -106,7 +106,7 @@ def _run_python_code(args: dict[str, Any], cb: Any) -> str:
             pass
 
     def _running_response(entry: exec_background.BackgroundExec) -> str:
-        out_str, err_str = entry.streamed.output()
+        out_str, err_str = entry.running_output()
         out_str = str(out_str or "")
         err_str = str(err_str or "")
         if cb.truncate_output is not None:

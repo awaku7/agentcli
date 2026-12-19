@@ -239,7 +239,10 @@ def run_tool(args: dict[str, Any]) -> str:
     label = str(args.get("command", "") or "")[:200]
 
     def _running_response(entry: Any) -> str:
-        out_str, err_str = entry.streamed.output()
+        _running_output = getattr(entry, "running_output", None)
+        out_str, err_str = (
+            _running_output() if callable(_running_output) else entry.streamed.output()
+        )
         out_str = str(out_str or "")
         err_str = str(err_str or "")
         if cb.truncate_output is not None:

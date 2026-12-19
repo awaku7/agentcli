@@ -450,7 +450,7 @@ def run_tool(args: dict[str, Any]) -> str:
     }
 
     def _running_response(entry: exec_background.BackgroundExec) -> str:
-        out_str, err_str = entry.streamed.output()
+        out_str, err_str = entry.running_output()
         return make_std_response(
             True,
             _(

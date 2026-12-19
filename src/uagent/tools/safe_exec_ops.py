@@ -168,6 +168,18 @@ class ExecOutputBuffer:
         with self._lock:
             return self._content_locked(stream)
 
+    def snapshot(self, stream: str) -> tuple[Any, int]:
+        """One stream's content and its absolute end cursor, atomically.
+
+        The two values belong together: reading the content and the
+        total in separate calls lets output written in between appear
+        in the content while its cursor stays behind, so a later
+        delta read would deliver that output a second time.
+        """
+        with self._lock:
+            full = self._content_locked(stream)
+            return full, self._dropped[stream] + len(full)
+
     def total(self, stream: str) -> int:
         """Absolute length ever appended to one stream (incl. dropped)."""
         with self._lock:
@@ -318,24 +330,57 @@ class StreamedProcess:
         """The (stdout, stderr) captured so far, in stream-native type."""
         return self.buffer.content("stdout"), self.buffer.content("stderr")
 
+    def snapshot(self) -> tuple[tuple[Any, int], tuple[Any, int]]:
+        """Both streams' (content, end cursor) pairs.
+
+        Each pair is taken atomically per stream (see
+        :meth:`ExecOutputBuffer.snapshot`), so content and cursor
+        always describe the same bytes.
+        """
+        return self.buffer.snapshot("stdout"), self.buffer.snapshot("stderr")
+
     def wait_slice(self, seconds: float) -> bool:
         """Wait up to ``seconds`` for exit; True once the child has
-        exited and its remaining output has been drained."""
+        exited and its remaining output has been drained.
+
+        Process exit alone is not completion: a descendant can keep
+        the child's stdout/stderr pipes open after the child exits,
+        and the reader threads are still draining that output.  Only
+        the time left in this slice is spent waiting for the readers,
+        so the foreground loop keeps checking its deadline, interrupt
+        flag and slice limit while the drain continues instead of
+        reporting a premature, incomplete result.
+        """
+        deadline = time.monotonic() + max(0.0, float(seconds))
         try:
-            self.proc.wait(timeout=max(0.0, float(seconds)))
+            self.proc.wait(timeout=max(0.0, deadline - time.monotonic()))
         except subprocess.TimeoutExpired:
             return False
-        self._join_readers()
-        return True
+        return self._join_readers_until(deadline)
 
     def wait_until_finished(self) -> Optional[int]:
         self.proc.wait()
-        self._join_readers()
+        # No timeout here: completion means the readers have drained
+        # the pipes to EOF (see wait_slice).  A descendant holding a
+        # pipe open keeps this waiting — as subprocess.run()'s
+        # communicate() would — until its output arrives or the tree
+        # is terminated, which closes the pipes.
+        for thread in self._readers:
+            thread.join()
         return self.proc.returncode
 
-    def _join_readers(self, timeout: float = 5.0) -> None:
+    def _join_readers(self, timeout: float = 5.0) -> bool:
         for thread in self._readers:
             thread.join(timeout=timeout)
+        return not any(thread.is_alive() for thread in self._readers)
+
+    def _join_readers_until(self, deadline: float) -> bool:
+        for thread in self._readers:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            thread.join(timeout=remaining)
+        return not any(thread.is_alive() for thread in self._readers)
 
     def terminate_tree(self) -> None:
         """Kill the whole process tree and drain whatever it printed."""

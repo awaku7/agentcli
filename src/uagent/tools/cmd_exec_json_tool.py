@@ -185,8 +185,8 @@ def _build_run_kwargs(
 def _running_result(
     entry: exec_background.BackgroundExec, encoding: str
 ) -> dict[str, Any]:
-    stdout_raw, stderr_raw = entry.streamed.output()
-    if entry.stdout_cursor or entry.stderr_cursor:
+    stdout_raw, stderr_raw = entry.running_output()
+    if entry.sliced_output is not None:
         # Auto-sliced entry: its cursors already sit past this output,
         # so this snapshot is the one delivery of these bytes (later
         # polls start after them).  Decode through the entry's
