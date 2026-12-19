@@ -425,6 +425,22 @@ def _result_payload(parsed_tool_result: dict[str, Any]) -> dict[str, Any] | None
     return data if isinstance(data, dict) else None
 
 
+def _tool_result_has_attachments(parsed_tool_result: Any) -> bool:
+    """Return whether a parsed tool result carries UI attachments.
+
+    Media-producing tools (generate_image, img2img, ...) return their
+    output files in the payload's "attachments" list; host UIs render
+    those inline from the tool message itself.
+    """
+    if not isinstance(parsed_tool_result, dict):
+        return False
+    payload = _result_payload(parsed_tool_result)
+    if payload is None:
+        return False
+    attachments = payload.get("attachments")
+    return isinstance(attachments, list) and len(attachments) > 0
+
+
 def _build_auto_user_message_from_next_action(
     *,
     parsed_tool_result: dict[str, Any] | None,
@@ -1513,6 +1529,14 @@ def _execute_tool_calls(
                 }
             )
         elif not host_ui_active:
+            core.log_message(tool_msg)
+        if host_ui_active and _tool_result_has_attachments(parsed_tool_result):
+            # Host UIs render media results (generated images, audio)
+            # inline from the tool message's attachments. The bounded
+            # display line above cannot carry them, and in the default
+            # localized display mode no tool message is logged at all,
+            # so without this the Web room never sees the attachments
+            # and a generated image never appears inline.
             core.log_message(tool_msg)
 
         if session_resume_control_transfer:

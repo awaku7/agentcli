@@ -993,6 +993,12 @@ otherwise as a standalone line naming the tool (the parallel-batch shape).
 Mode `0` restores the classic `[TOOL] 2025-... name=<tool> args=<masked-json>`
 trace; mode `1` adds a bounded result summary after execution.
 
+In the GUI/Web hosts, the bounded result line replaces the tool message in
+the host's message feed. A result whose payload carries `attachments` (a
+generated image, for example) is the exception: the tool message itself is
+logged as well, because the host renders those attachments inline and the
+bounded line cannot carry them.
+
 With the console view active, a parallel batch's result lines are instead
 inserted into the output document at the end of their own call's block, so
 every result nests under its call: the trace records a document bookmark
