@@ -2142,6 +2142,10 @@ def test_converse_round_retries_on_cache_point_placement_error(monkeypatch) -> N
     from uagent.providers.llm_bedrock_converse import bedrock_converse_chat_with_tools
 
     _clear_bedrock_env(monkeypatch)
+    # Pin the no-record plan: this test exercises the rejection ladder,
+    # and gpt-6-luna's real llmcapa record disables checkpoints, which
+    # would leave the request with no cache points to reject.
+    _stub_prompt_cache_record(monkeypatch, None)
     # The exact wording a real gpt-6-luna run returned for a cache
     # point placed after a toolResult block: "cache point" with a
     # space matches none of "cachepoint" / "cache_point", so the
