@@ -1568,6 +1568,19 @@ def _cache_points(request) -> list:
     return [block for block in _request_blocks(request) if "cachePoint" in block]
 
 
+def _stub_prompt_cache_record(monkeypatch, record) -> None:
+    """Pin the llmcapa prompt-cache record the Converse route consults.
+
+    ``record`` is what ``bedrock_prompt_cache_record`` returns: a dict
+    for a recorded model, or None to exercise the no-record behavior
+    regardless of the installed catalog.
+    """
+    monkeypatch.setattr(
+        "uagent.llmcapa_util.bedrock_prompt_cache_record",
+        lambda model_id, provider=None: record,
+    )
+
+
 def test_build_converse_request_prompt_cache_layout(monkeypatch) -> None:
     from uagent.providers.llm_bedrock_converse import build_converse_request
 
@@ -1617,6 +1630,9 @@ def test_build_converse_request_nova_skips_tool_cache_point(monkeypatch) -> None
     from uagent.providers.llm_bedrock_converse import build_converse_request
 
     _clear_bedrock_env(monkeypatch)
+    # No llmcapa record: the name-based Nova fallback is what this
+    # test covers (record-driven Nova placement has its own test).
+    _stub_prompt_cache_record(monkeypatch, None)
     for model_name in ("amazon.nova-pro-v1:0", "us.amazon.nova-lite-v1:0"):
         request = build_converse_request(
             model_name,
@@ -1643,6 +1659,9 @@ def test_build_converse_request_tool_result_skips_moving_cache_point(
     from uagent.providers.llm_bedrock_converse import build_converse_request
 
     _clear_bedrock_env(monkeypatch)
+    # Placement after toolResult blocks, independent of any llmcapa
+    # prompt-cache record.
+    _stub_prompt_cache_record(monkeypatch, None)
     messages = [{"role": "system", "content": "sys"}, *_tool_history()]
 
     # The tool continuation ends the last message with toolResult
@@ -1722,6 +1741,196 @@ def test_build_converse_request_tools_off_caches_system_only(monkeypatch) -> Non
         block for message in request["messages"] for block in message["content"]
     ]
     assert all("cachePoint" not in block for block in message_blocks)
+
+
+def test_build_converse_request_record_without_explicit_places_no_points(
+    monkeypatch,
+) -> None:
+    from uagent.providers.llm_bedrock_converse import build_converse_request
+
+    _clear_bedrock_env(monkeypatch)
+    # The llmcapa 0.6.23 record for models such as openai.gpt-5.4:
+    # explicit caching is not offered, only automatic caching.
+    _stub_prompt_cache_record(
+        monkeypatch,
+        {
+            "explicit": False,
+            "implicit": True,
+            "ttls": None,
+            "fields": None,
+            "explicit_apis": None,
+        },
+    )
+    request = build_converse_request(
+        "openai.gpt-5.4",
+        [
+            {"role": "system", "content": "sys"},
+            {"role": "user", "content": "hi"},
+        ],
+        tool_specs=[_spec("read_file")],
+    )
+    assert _cache_points(request) == []
+
+
+def test_build_converse_request_record_scoped_to_other_apis_places_no_points(
+    monkeypatch,
+) -> None:
+    from uagent.providers.llm_bedrock_converse import build_converse_request
+
+    _clear_bedrock_env(monkeypatch)
+    # The default model's record (openai.gpt-6-luna): explicit support
+    # is scoped to the Chat Completions and Responses APIs; on
+    # Converse only the automatic caching applies, so no cachePoint
+    # blocks are sent (previously every round paid a rejected 1h
+    # request first).
+    _stub_prompt_cache_record(
+        monkeypatch,
+        {
+            "explicit": True,
+            "implicit": True,
+            "ttls": ("30m",),
+            "fields": None,
+            "explicit_apis": ("chat_completions", "responses"),
+        },
+    )
+    request = build_converse_request(
+        "global.openai.gpt-6-luna",
+        [
+            {"role": "system", "content": "sys"},
+            {"role": "user", "content": "hi"},
+        ],
+        tool_specs=[_spec("read_file")],
+    )
+    assert _cache_points(request) == []
+
+
+def test_build_converse_request_record_unexpressible_ttl_places_no_points(
+    monkeypatch,
+) -> None:
+    from uagent.providers.llm_bedrock_converse import build_converse_request
+
+    _clear_bedrock_env(monkeypatch)
+    # Explicit support is not API-scoped, but the only recorded TTL
+    # ("30m", e.g. openai.gpt-5.6-luna) cannot be expressed in
+    # Converse, whose CacheTTL enum knows only "5m" and "1h". No
+    # points are placed; the model's automatic caching still applies.
+    _stub_prompt_cache_record(
+        monkeypatch,
+        {
+            "explicit": True,
+            "implicit": True,
+            "ttls": ("30m",),
+            "fields": None,
+            "explicit_apis": None,
+        },
+    )
+    request = build_converse_request(
+        "openai.gpt-5.6-luna",
+        [
+            {"role": "system", "content": "sys"},
+            {"role": "user", "content": "hi"},
+        ],
+        tool_specs=[_spec("read_file")],
+    )
+    assert _cache_points(request) == []
+
+
+def test_build_converse_request_record_clamps_ttl_and_fields(monkeypatch) -> None:
+    from uagent.providers.llm_bedrock_converse import build_converse_request
+
+    _clear_bedrock_env(monkeypatch)
+    # The Nova-shaped record: only the five-minute TTL, and no tools
+    # field. A neutral model name proves the restriction comes from
+    # the record, not the name-based Nova fallback.
+    _stub_prompt_cache_record(
+        monkeypatch,
+        {
+            "explicit": True,
+            "implicit": True,
+            "ttls": ("5m",),
+            "fields": ("system", "messages"),
+            "explicit_apis": None,
+        },
+    )
+    request = build_converse_request(
+        "acme.model-v1",
+        [
+            {"role": "system", "content": "sys"},
+            {"role": "user", "content": "hi"},
+        ],
+        tool_specs=[_spec("read_file")],
+    )
+
+    # The 1h default is clamped to the recorded 5m (no ttl field), the
+    # tools checkpoint is skipped, and the system/moving checkpoints
+    # are kept.
+    assert request["system"] == [{"text": "sys"}, _CACHE_POINT]
+    assert all("cachePoint" not in tool for tool in request["toolConfig"]["tools"])
+    assert request["messages"][-1]["content"][-1] == _CACHE_POINT
+    assert len(_cache_points(request)) == 2
+
+
+def test_build_converse_request_record_full_support_keeps_layout(
+    monkeypatch,
+) -> None:
+    from uagent.providers.llm_bedrock_converse import build_converse_request
+
+    _clear_bedrock_env(monkeypatch)
+    # The Claude-shaped record: both TTLs and every field, so the
+    # standard layout is unchanged.
+    _stub_prompt_cache_record(
+        monkeypatch,
+        {
+            "explicit": True,
+            "implicit": False,
+            "ttls": ("5m", "1h"),
+            "fields": ("system", "messages", "tools"),
+            "explicit_apis": None,
+        },
+    )
+    request = build_converse_request(
+        "anthropic.claude-sonnet-4-6",
+        [
+            {"role": "system", "content": "sys"},
+            {"role": "user", "content": "hi"},
+        ],
+        tool_specs=[_spec("read_file")],
+    )
+    assert request["system"] == [{"text": "sys"}, _CACHE_POINT_1H]
+    assert request["toolConfig"]["tools"][-1] == _CACHE_POINT_1H
+    assert request["messages"][-1]["content"][-1] == _CACHE_POINT
+    assert len(_cache_points(request)) == 3
+
+
+def test_build_converse_request_record_silent_on_explicit_keeps_layout(
+    monkeypatch,
+) -> None:
+    from uagent.providers.llm_bedrock_converse import build_converse_request
+
+    _clear_bedrock_env(monkeypatch)
+    # A record that states only automatic caching (explicit unstated)
+    # gives no guidance: the standard layout and the rejection ladder
+    # apply, exactly as for a model with no record.
+    _stub_prompt_cache_record(
+        monkeypatch,
+        {
+            "explicit": None,
+            "implicit": True,
+            "ttls": None,
+            "fields": None,
+            "explicit_apis": None,
+        },
+    )
+    request = build_converse_request(
+        "xai.grok-4.6",
+        [
+            {"role": "system", "content": "sys"},
+            {"role": "user", "content": "hi"},
+        ],
+        tool_specs=[_spec("read_file")],
+    )
+    assert request["system"] == [{"text": "sys"}, _CACHE_POINT_1H]
+    assert len(_cache_points(request)) == 3
 
 
 def test_usage_from_converse_maps_cache_tokens() -> None:
