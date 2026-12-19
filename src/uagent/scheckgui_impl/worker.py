@@ -527,9 +527,20 @@ class ScheckWorker(QtCore.QObject):
                             )
                             from ..tools.exec_background import (
                                 claim_notice_llm_delivery,
+                                notice_targets_other_session,
+                                stash_pending_notice,
                             )
 
                             print(format_exec_notice(notice))
+                            if notice_targets_other_session(
+                                notice, getattr(core, "session_id", None)
+                            ):
+                                # Started by another session (switched
+                                # away from while it ran): hold it for
+                                # that session's next turn instead of
+                                # delivering it to the wrong conversation.
+                                stash_pending_notice(core, notice)
+                                continue
                             llm_notice = claim_notice_llm_delivery(notice)
                         except Exception:
                             llm_notice = None
@@ -625,6 +636,31 @@ class ScheckWorker(QtCore.QObject):
                             and is_chat_mode() == "on"
                         ):
                             continue
+                        # Completion notices held for this session join
+                        # its next turn, ahead of its text (see the CLI
+                        # loop's exec_job_notice handling).
+                        try:
+                            from ..cli_impl.exec_notices import (
+                                format_exec_notice_prompt,
+                            )
+                            from ..tools.exec_background import (
+                                drain_pending_notices,
+                            )
+
+                            held_notices = drain_pending_notices(
+                                core, getattr(core, "session_id", None)
+                            )
+                        except Exception:
+                            held_notices = []
+                        if held_notices:
+                            text = (
+                                "\n\n".join(
+                                    format_exec_notice_prompt(held)
+                                    for held in held_notices
+                                )
+                                + "\n\n"
+                                + text
+                            )
                         files = list(ev.get("files", []) or [])
                         attachment_derived = bool(
                             files or ev.get("images") or ev.get("videos")

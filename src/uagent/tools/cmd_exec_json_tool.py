@@ -219,6 +219,7 @@ def _run(
     timeout_ms: Optional[int] = None,
     *,
     background: bool = False,
+    sync: bool = False,
 ) -> dict[str, Any]:
     encoding = "utf-8"
     try:
@@ -231,6 +232,14 @@ def _run(
             is_windows=os.name == "nt",
         )
         progress_enabled, slice_ms = exec_background.progress_settings()
+        if sync:
+            # Internal callers (run_tests, lint_format) read the exit
+            # status from this call's result; an auto-sliced "running"
+            # result has no returncode yet and they would mistake the
+            # still-running command for a finished, successful one.
+            # Progress streaming stays on; only the move to the
+            # background is disabled for this call.
+            slice_ms = None
 
         if background:
             run_kwargs = _build_run_kwargs(command, cwd, None)
@@ -378,6 +387,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
         cwd,
         timeout_ms=timeout_override,
         background=bool(args.get("background", False)),
+        sync=bool(args.get("_sync", False)),
     )
     return json.dumps(out, ensure_ascii=False)
 

@@ -73,6 +73,14 @@ class BackgroundExec:
     label: str
     streamed: StreamedProcess
     started_monotonic: float
+    # Session that started the command, captured at registration time
+    # from the injected callbacks (room-bound turns swap the callback
+    # session id, so this is the owning session, not whichever session
+    # happens to be active when the command finishes).  The host uses
+    # it to route the completion notice back to that session instead
+    # of delivering it to a different conversation.  None when the
+    # host never bound a session (tests, embedded use).
+    session_id: Optional[str] = None
     status: str = "running"  # running | finished | killed
     returncode: Optional[int] = None
     stdout_cursor: int = 0
@@ -278,6 +286,23 @@ def get_exec(exec_id: str) -> Optional[BackgroundExec]:
         return _REGISTRY.get(str(exec_id or ""))
 
 
+def _current_session_id() -> Optional[str]:
+    """Session id bound to the calling turn, if the host injected one.
+
+    Room-bound turns swap the callback session id for the room's, so
+    this names the session that actually started a command.
+    """
+    try:
+        from .context import get_callbacks
+
+        session_id = getattr(get_callbacks(), "session_id", None)
+    except Exception:
+        return None
+    if isinstance(session_id, str) and session_id:
+        return session_id
+    return None
+
+
 def register(
     streamed: StreamedProcess,
     *,
@@ -314,6 +339,7 @@ def register(
             label=label,
             streamed=streamed,
             started_monotonic=time.monotonic(),
+            session_id=_current_session_id(),
             on_finish=on_finish,
             stdout_cursor=int(stdout_cursor),
             stderr_cursor=int(stderr_cursor),
@@ -582,6 +608,7 @@ def _send_completion_notice(entry: BackgroundExec) -> None:
             "returncode": entry.returncode,
             "elapsed_sec": round(entry.elapsed_sec(), 3),
             "unread_output": entry.unread_output(),
+            "session_id": entry.session_id,
         }
         queue = None
         try:
@@ -629,3 +656,66 @@ def claim_notice_llm_delivery(notice: dict[str, Any]) -> Optional[dict[str, Any]
         refreshed = dict(notice)
         refreshed["unread_output"] = entry.unread_output()
         return refreshed
+
+
+def notice_targets_other_session(
+    notice: dict[str, Any], current_session_id: Any
+) -> bool:
+    """Whether a notice belongs to a session other than the active one.
+
+    Only a proven mismatch counts: when either side has no session id
+    (older notices, hosts that never bound one), the caller keeps the
+    historical deliver-to-the-active-session behaviour.
+    """
+    notice_session = notice.get("session_id")
+    return (
+        isinstance(notice_session, str)
+        and bool(notice_session)
+        and isinstance(current_session_id, str)
+        and bool(current_session_id)
+        and notice_session != current_session_id
+    )
+
+
+def stash_pending_notice(host: Any, notice: dict[str, Any]) -> bool:
+    """Hold a completion notice on the host for its owning session.
+
+    Used when the notice arrives while a different session is active
+    (a room turn ended, or another saved session was loaded, while the
+    command ran): handing it to the active session's model would put
+    the result in the wrong conversation, so it waits here until a
+    turn runs in the session that started the command.  Returns False
+    when the notice names no session and cannot be held.
+    """
+    session_id = notice.get("session_id")
+    if not isinstance(session_id, str) or not session_id:
+        return False
+    pending = getattr(host, "_exec_notice_pending", None)
+    if not isinstance(pending, dict):
+        pending = {}
+        host._exec_notice_pending = pending
+    pending.setdefault(session_id, []).append(dict(notice))
+    return True
+
+
+def drain_pending_notices(host: Any, session_id: Any) -> list[dict[str, Any]]:
+    """Take held notices for ``session_id``, claimed for LLM delivery.
+
+    The host calls this when a turn starts in that session, so each
+    held notice reaches its own session's model exactly once (the
+    claim inside :func:`claim_notice_llm_delivery` still applies, so
+    a notice whose terminal state ``exec_poll`` already delivered in
+    full is dropped instead of duplicated).
+    """
+    if not isinstance(session_id, str) or not session_id:
+        return []
+    pending = getattr(host, "_exec_notice_pending", None)
+    if not isinstance(pending, dict):
+        return []
+    held = pending.pop(session_id, [])
+    delivered: list[dict[str, Any]] = []
+    for notice in held:
+        claimed = claim_notice_llm_delivery(notice)
+        if claimed is not None:
+            delivered.append(claimed)
+    return delivered

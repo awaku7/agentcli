@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import pytest
 
 from uagent.tools import exec_background
-from uagent.tools.context import ToolCallbacks, init_callbacks
+from uagent.tools.context import ToolCallbacks, get_callbacks, init_callbacks
 from uagent.tools.safe_exec_ops import (
     ExecOutputBuffer,
     SubprocessInterrupted,
@@ -27,6 +27,19 @@ def _isolate_registry():
     exec_background.kill_all_background()
     with exec_background._REGISTRY_LOCK:
         exec_background._REGISTRY.clear()
+
+
+@pytest.fixture(autouse=True)
+def _restore_callbacks():
+    # init_callbacks() replaces a process-global: a test here that
+    # installs a 250 ms slice (or progress opt-out) must not leak it
+    # into later test files sharing the process -- in CI file order
+    # the pwsh tool tests run after this file, and their commands
+    # would auto-slice to the background at 250 ms and return empty
+    # "running" results instead of their output.
+    saved = get_callbacks()
+    yield
+    init_callbacks(saved)
 
 
 def _py(code: str) -> list[str]:
@@ -679,3 +692,65 @@ def test_progress_settings_disables_auto_slice_without_notice_consumer():
         ToolCallbacks(frontend="cli", exec_progress_enabled=True, exec_slice_ms=250)
     )
     assert exec_background.progress_settings() == (True, 250)
+
+
+def test_notice_carries_originating_session_and_waits_for_it():
+    notices: queue.Queue = queue.Queue()
+    init_callbacks(ToolCallbacks(event_queue=notices, session_id="session-a"))
+    entry = _start("print('routed', flush=True)")
+    notice = notices.get(timeout=5)["notice"]
+    assert entry.session_id == "session-a"
+    assert notice["session_id"] == "session-a"
+
+    # A proven mismatch holds the notice; no/unknown session ids keep
+    # the deliver-to-active-session behaviour.
+    assert exec_background.notice_targets_other_session(notice, "session-b")
+    assert not exec_background.notice_targets_other_session(notice, "session-a")
+    assert not exec_background.notice_targets_other_session(notice, None)
+    assert not exec_background.notice_targets_other_session({}, "session-b")
+
+    host = SimpleNamespace()
+    assert exec_background.stash_pending_notice(host, notice)
+    # The wrong session cannot drain it, and the owning session gets
+    # it exactly once (claimed for LLM delivery on the way out).
+    assert exec_background.drain_pending_notices(host, "session-b") == []
+    drained = exec_background.drain_pending_notices(host, "session-a")
+    assert len(drained) == 1
+    assert drained[0]["exec_id"] == entry.exec_id
+    assert exec_background.drain_pending_notices(host, "session-a") == []
+
+
+def test_internal_cmd_exec_callers_stay_synchronous(monkeypatch):
+    # run_tests / lint_format read the returncode out of their
+    # cmd_exec_json helper: with a 250 ms slice installed, a command
+    # slower than the slice must still finish inside the helper call
+    # (the helpers pass _sync) instead of returning a "running" result
+    # whose missing returncode reads as success.
+    from uagent.tools import cmd_exec_json_tool as cmd_mod
+    from uagent.tools import lint_format_tool, run_tests_tool
+
+    init_callbacks(
+        ToolCallbacks(
+            cmd_encoding="utf-8",
+            cmd_exec_timeout_ms=30_000,
+            exec_progress_enabled=True,
+            exec_slice_ms=250,
+            truncate_output=None,
+        )
+    )
+    _allow_exec(monkeypatch, cmd_mod)
+    command = (
+        f'{sys.executable} -c "import time;'
+        " time.sleep(0.8); print('sync-done', flush=True)\""
+    )
+    stdout, _stderr, code, err_tag = run_tests_tool._cmd_exec_json(
+        command, cwd=None, timeout_sec=30
+    )
+    assert err_tag is None
+    assert code == 0
+    assert "sync-done" in stdout
+
+    stdout, _stderr, code, err_tag = lint_format_tool._cmd_exec_json(command, cwd=None)
+    assert err_tag is None
+    assert code == 0
+    assert "sync-done" in stdout

@@ -163,7 +163,7 @@ def _cmd_exec_json(
     try:
         from .cmd_exec_json_tool import run_tool as cmd_exec_json
 
-        out = cmd_exec_json({"command": command, "cwd": cwd})
+        out = cmd_exec_json({"command": command, "cwd": cwd, "_sync": True})
         obj = json.loads(out)
         if isinstance(obj, dict) and isinstance(obj.get("d"), dict):
             # Standard envelope: command fields live in d.
@@ -172,6 +172,17 @@ def _cmd_exec_json(
             return "", "", 1, str(obj.get("reason") or "blocked")
         if obj.get("timeout"):
             return "", "", 124, str(obj.get("message") or "timeout")
+        if obj.get("running"):
+            # Never report a still-running command as success: its
+            # returncode is not known yet. (_sync above disables the
+            # auto-slice for this helper's calls; this guards any
+            # other path that could still hand back a running result.)
+            return (
+                str(obj.get("stdout") or ""),
+                str(obj.get("stderr") or ""),
+                1,
+                "still-running",
+            )
         stdout = str(obj.get("stdout") or "")
         stderr = str(obj.get("stderr") or "")
         code = int(obj.get("returncode") or 0)
