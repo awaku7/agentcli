@@ -46,6 +46,19 @@ def _clear_bedrock_env(monkeypatch) -> None:
         monkeypatch.delenv(name, raising=False)
 
 
+@pytest.fixture(autouse=True)
+def _reset_bedrock_cache_memory():
+    # The provider remembers cache-point rejections per model for the
+    # process; keep that memory from leaking between tests.
+    from uagent.providers import llm_bedrock_converse
+
+    llm_bedrock_converse._MODELS_WITHOUT_LONG_CACHE_TTL.clear()
+    llm_bedrock_converse._MODELS_WITHOUT_CACHE_POINTS.clear()
+    yield
+    llm_bedrock_converse._MODELS_WITHOUT_LONG_CACHE_TTL.clear()
+    llm_bedrock_converse._MODELS_WITHOUT_CACHE_POINTS.clear()
+
+
 def _spec(name: str) -> dict:
     return {
         "type": "function",
@@ -1769,6 +1782,21 @@ class _RejectingConverseClient:
         return self.response
 
 
+class _SequenceRejectingConverseClient:
+    """Raises each error in ``errors`` in order, then responds."""
+
+    def __init__(self, response, errors) -> None:
+        self.response = response
+        self.errors = list(errors)
+        self.requests = []
+
+    def converse(self, **request):
+        self.requests.append(request)
+        if self.errors:
+            raise Exception(self.errors.pop(0))
+        return self.response
+
+
 class _RejectingStreamClient:
     def __init__(self, events, error=_CACHE_REJECTION) -> None:
         self.events = events
@@ -1937,6 +1965,198 @@ def test_converse_round_retries_on_cache_point_placement_error(monkeypatch) -> N
     assert len(client.requests) == 3
     assert _cache_points(client.requests[2]) == []
     assert notices and "cachePoint rejected" in notices[0]
+
+
+def test_converse_round_remembers_long_ttl_rejection(monkeypatch) -> None:
+    from uagent.providers.llm_bedrock_converse import bedrock_converse_chat_with_tools
+
+    _clear_bedrock_env(monkeypatch)
+    core = SimpleNamespace(
+        context_tool_specs=[_spec("read_file")], _last_responses_usage=None
+    )
+    model = "test.model-ttl-memory"
+
+    # First round: the one-hour TTL is rejected and the default-TTL
+    # retry succeeds (two requests).
+    client = _RejectingConverseClient(_TEXT_RESPONSE, failures=1)
+    text, _ = bedrock_converse_chat_with_tools(
+        client,
+        model,
+        _round_messages(),
+        core=core,
+        on_output_config_fallback=lambda _: None,
+    )
+    assert text == "done"
+    assert len(client.requests) == 2
+
+    # Second round: built at the default TTL from the start, so one
+    # request suffices and it still carries cache points.
+    client = _RejectingConverseClient(_TEXT_RESPONSE, failures=0)
+    text, _ = bedrock_converse_chat_with_tools(
+        client,
+        model,
+        _round_messages(),
+        core=core,
+        on_output_config_fallback=lambda _: None,
+    )
+    assert text == "done"
+    assert len(client.requests) == 1
+    assert _cache_points(client.requests[0])
+    assert _points_with_ttl(client.requests[0]) == []
+
+    # Another model is unaffected: its first request still uses 1h.
+    client = _RejectingConverseClient(_TEXT_RESPONSE, failures=0)
+    bedrock_converse_chat_with_tools(
+        client,
+        "test.model-ttl-other",
+        _round_messages(),
+        core=core,
+        on_output_config_fallback=lambda _: None,
+    )
+    assert _points_with_ttl(client.requests[0])
+
+
+def test_converse_round_remembers_cache_point_rejection(monkeypatch) -> None:
+    from uagent.providers.llm_bedrock_converse import bedrock_converse_chat_with_tools
+
+    _clear_bedrock_env(monkeypatch)
+    core = SimpleNamespace(
+        context_tool_specs=[_spec("read_file")], _last_responses_usage=None
+    )
+    model = "test.model-nocache-memory"
+
+    # First round: both TTL variants are rejected and the no-cache
+    # retry succeeds (three requests).
+    client = _RejectingConverseClient(_TEXT_RESPONSE, failures=2)
+    text, _ = bedrock_converse_chat_with_tools(
+        client,
+        model,
+        _round_messages(),
+        core=core,
+        on_output_config_fallback=lambda _: None,
+    )
+    assert text == "done"
+    assert len(client.requests) == 3
+
+    # Second round: built without cache points from the start.
+    client = _RejectingConverseClient(_TEXT_RESPONSE, failures=0)
+    text, _ = bedrock_converse_chat_with_tools(
+        client,
+        model,
+        _round_messages(),
+        core=core,
+        on_output_config_fallback=lambda _: None,
+    )
+    assert text == "done"
+    assert len(client.requests) == 1
+    assert _cache_points(client.requests[0]) == []
+
+
+def test_converse_round_does_not_remember_rejection_when_fallbacks_fail(
+    monkeypatch,
+) -> None:
+    from uagent.providers import llm_bedrock_converse
+    from uagent.providers.llm_bedrock_converse import bedrock_converse_chat_with_tools
+
+    _clear_bedrock_env(monkeypatch)
+    core = SimpleNamespace(
+        context_tool_specs=[_spec("read_file")], _last_responses_usage=None
+    )
+    model = "test.model-failed-fallback-memory"
+
+    # Every attempt fails with the cache rejection: the round raises
+    # and nothing may be remembered, because no fallback ever proved
+    # that dropping cache points fixes the request.
+    client = _RejectingConverseClient(_TEXT_RESPONSE, failures=99)
+    with pytest.raises(Exception, match="cachePoint"):
+        bedrock_converse_chat_with_tools(
+            client,
+            model,
+            _round_messages(),
+            core=core,
+            on_output_config_fallback=lambda _: None,
+        )
+    assert len(client.requests) == 3
+    assert model not in llm_bedrock_converse._MODELS_WITHOUT_LONG_CACHE_TTL
+    assert model not in llm_bedrock_converse._MODELS_WITHOUT_CACHE_POINTS
+
+    # The next round therefore still starts from the one-hour TTL.
+    client = _RejectingConverseClient(_TEXT_RESPONSE, failures=0)
+    text, _ = bedrock_converse_chat_with_tools(
+        client,
+        model,
+        _round_messages(),
+        core=core,
+        on_output_config_fallback=lambda _: None,
+    )
+    assert text == "done"
+    assert len(client.requests) == 1
+    assert _points_with_ttl(client.requests[0])
+
+
+def test_converse_round_does_not_remember_ttl_downgrade_when_retry_fails(
+    monkeypatch,
+) -> None:
+    from uagent.providers import llm_bedrock_converse
+    from uagent.providers.llm_bedrock_converse import bedrock_converse_chat_with_tools
+
+    _clear_bedrock_env(monkeypatch)
+    core = SimpleNamespace(
+        context_tool_specs=[_spec("read_file")], _last_responses_usage=None
+    )
+    model = "test.model-failed-ttl-retry-memory"
+
+    # The one-hour TTL is rejected, but the default-TTL retry fails
+    # with an unrelated error: that error surfaces and the TTL
+    # downgrade is not remembered.
+    client = _SequenceRejectingConverseClient(
+        _TEXT_RESPONSE, errors=[_CACHE_REJECTION, "boom: unrelated"]
+    )
+    with pytest.raises(Exception, match="unrelated"):
+        bedrock_converse_chat_with_tools(
+            client,
+            model,
+            _round_messages(),
+            core=core,
+            on_output_config_fallback=lambda _: None,
+        )
+    assert len(client.requests) == 2
+    assert model not in llm_bedrock_converse._MODELS_WITHOUT_LONG_CACHE_TTL
+    assert model not in llm_bedrock_converse._MODELS_WITHOUT_CACHE_POINTS
+
+
+def test_converse_round_unrelated_extra_input_error_does_not_retry(
+    monkeypatch,
+) -> None:
+    from uagent.providers import llm_bedrock_converse
+    from uagent.providers.llm_bedrock_converse import bedrock_converse_chat_with_tools
+
+    _clear_bedrock_env(monkeypatch)
+    # "Extra inputs are not permitted" naming an unrelated field,
+    # with no cache reference, is not a cache-point rejection.
+    client = _RejectingConverseClient(
+        _TEXT_RESPONSE,
+        error=(
+            "ValidationException: toolConfig.tools.0.toolSpec.name: "
+            "Extra inputs are not permitted"
+        ),
+    )
+    core = SimpleNamespace(
+        context_tool_specs=[_spec("read_file")], _last_responses_usage=None
+    )
+    model = "test.model-extra-input-memory"
+
+    with pytest.raises(Exception, match="Extra inputs"):
+        bedrock_converse_chat_with_tools(
+            client,
+            model,
+            _round_messages(),
+            core=core,
+            on_output_config_fallback=lambda _: None,
+        )
+    assert len(client.requests) == 1
+    assert model not in llm_bedrock_converse._MODELS_WITHOUT_LONG_CACHE_TTL
+    assert model not in llm_bedrock_converse._MODELS_WITHOUT_CACHE_POINTS
 
 
 def test_converse_round_stream_retries_with_default_ttl(monkeypatch) -> None:
