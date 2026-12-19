@@ -88,10 +88,19 @@ def _attachment_mime(item: dict[str, Any], path: Any) -> str:
     return "application/octet-stream"
 
 
-def _file_data_url(path: str, mime: str) -> str | None:
-    """A local file's bytes as a data URL, or None when not readable."""
+def _file_data_url(path: str, mime: str, base_dir: str | None = None) -> str | None:
+    """A local file's bytes as a data URL, or None when not readable.
+
+    A relative path resolves against ``base_dir`` (the room's base
+    directory -- the same base /local-file uses), not the server
+    process's working directory: a room can live elsewhere, and a
+    same-named file in the server directory must never be read in
+    its place.
+    """
     try:
         file_path = Path(path)
+        if not file_path.is_absolute() and base_dir:
+            file_path = Path(base_dir) / file_path
         if not file_path.is_file():
             return None
         if file_path.stat().st_size > _ATTACHMENT_DATA_URL_MAX_BYTES:
@@ -102,7 +111,9 @@ def _file_data_url(path: str, mime: str) -> str | None:
     return f"data:{mime};base64," + base64.b64encode(data).decode("ascii")
 
 
-def _enrich_attachment_entry(att: dict[str, Any]) -> dict[str, Any]:
+def _enrich_attachment_entry(
+    att: dict[str, Any], base_dir: str | None = None
+) -> dict[str, Any]:
     """One attachment as the Web client receives it: bytes, not a path.
 
     The client gets a ``data_url`` (the entry's inline base64, or the
@@ -124,7 +135,7 @@ def _enrich_attachment_entry(att: dict[str, Any]) -> dict[str, Any]:
     if isinstance(b64, str) and b64 and not item.get("data_url"):
         item["data_url"] = f"data:{mime};base64,{b64}"
     if path and not item.get("data_url"):
-        data_url = _file_data_url(str(path), mime)
+        data_url = _file_data_url(str(path), mime, base_dir)
         if data_url:
             item["data_url"] = data_url
     for key in _ATTACHMENT_PATH_KEYS:
@@ -132,7 +143,9 @@ def _enrich_attachment_entry(att: dict[str, Any]) -> dict[str, Any]:
     return item
 
 
-def _enrich_message_attachments(msg: dict[str, Any]) -> dict[str, Any]:
+def _enrich_message_attachments(
+    msg: dict[str, Any], base_dir: str | None = None
+) -> dict[str, Any]:
     display_msg = dict(msg or {})
 
     # Try to extract attachments from tool result JSON content
@@ -167,7 +180,7 @@ def _enrich_message_attachments(msg: dict[str, Any]) -> dict[str, Any]:
             if not isinstance(att, dict):
                 enriched.append(att)
                 continue
-            enriched.append(_enrich_attachment_entry(att))
+            enriched.append(_enrich_attachment_entry(att, base_dir))
         display_msg["attachments"] = enriched
         # Simplify content for tool messages with image attachments
         role = display_msg.get("role")

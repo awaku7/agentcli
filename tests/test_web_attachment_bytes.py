@@ -103,3 +103,44 @@ def test_oversize_file_keeps_no_path(tmp_path) -> None:
     (entry,) = _enrich([{"type": "file", "name": "big.bin", "path": str(big)}])
     assert "data_url" not in entry
     assert "path" not in entry
+
+
+def _enrich_with_base(attachments: list, base_dir: str) -> list:
+    msg = {"role": "tool", "content": "done", "attachments": attachments}
+    return _enrich_message_attachments(msg, base_dir)["attachments"]
+
+
+def test_relative_path_resolves_against_room_base_dir(tmp_path) -> None:
+    room_dir = tmp_path / "room"
+    out_dir = room_dir / "out"
+    out_dir.mkdir(parents=True)
+    (out_dir / "report.pdf").write_bytes(_PDF_BYTES)
+    (entry,) = _enrich_with_base(
+        [{"type": "file", "mime": "application/pdf", "path": "out/report.pdf"}],
+        str(room_dir),
+    )
+    assert entry["data_url"] == "data:application/pdf;base64," + base64.b64encode(
+        _PDF_BYTES
+    ).decode("ascii")
+    assert entry["name"] == "report.pdf"
+
+
+def test_relative_path_never_reads_the_server_dirs_namesake(
+    tmp_path, monkeypatch
+) -> None:
+    # A same-named file in the server process's working directory must
+    # not be read in place of the room's file.
+    server_dir = tmp_path / "server"
+    server_dir.mkdir()
+    (server_dir / "report.pdf").write_bytes(b"%PDF-1.4 server-namesake")
+    room_dir = tmp_path / "room"
+    room_dir.mkdir()
+    (room_dir / "report.pdf").write_bytes(_PDF_BYTES)
+    monkeypatch.chdir(server_dir)
+    (entry,) = _enrich_with_base(
+        [{"type": "file", "mime": "application/pdf", "path": "report.pdf"}],
+        str(room_dir),
+    )
+    assert entry["data_url"] == "data:application/pdf;base64," + base64.b64encode(
+        _PDF_BYTES
+    ).decode("ascii")

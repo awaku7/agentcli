@@ -1005,8 +1005,11 @@ turns every attachment entry it sends out — images, audio and other files
 alike — into a `data_url` (inline base64 carried by the entry, or the
 file's bytes read under the same 10 MB cap as image data URLs) and drops
 the entry's `path` / `saved_path` / `file_path` keys, filling a missing
-`name` from the file name first. An entry whose bytes cannot be obtained
-keeps no path either; the client renders its name only.
+`name` from the file name first. A relative path resolves against the
+room's base directory (the base `/local-file` uses), never the server
+process's working directory, so a room living elsewhere still reads its
+own files. An entry whose bytes cannot be obtained keeps no path either;
+the client renders its name only.
 
 With the console view active, a parallel batch's result lines are instead
 inserted into the output document at the end of their own call's block, so

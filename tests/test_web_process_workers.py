@@ -710,7 +710,7 @@ def test_reconnect_buffers_worker_messages_during_history_conversion(monkeypatch
     original_enrich = rooms_module._enrich_message_attachments
     injected = False
 
-    def inject_worker_message(message):
+    def inject_worker_message(message, *args, **kwargs):
         nonlocal injected
         if not injected and message.get("content") == "previous":
             injected = True
@@ -723,7 +723,7 @@ def test_reconnect_buffers_worker_messages_during_history_conversion(monkeypatch
                     "message": {"role": "user", "content": "new turn input"},
                 },
             )
-        return original_enrich(message)
+        return original_enrich(message, *args, **kwargs)
 
     monkeypatch.setattr(
         rooms_module, "_enrich_message_attachments", inject_worker_message
