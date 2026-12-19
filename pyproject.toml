@@ -67,7 +67,7 @@ tools = [
     "beautifulsoup4",
     "bac0",
     "bleak",
-    "boto3",
+    "boto3>=1.45,<2",
     "catboost",
     "charset-normalizer>=3.0.0",
     "deepl",
