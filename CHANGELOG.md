@@ -7,7 +7,7 @@
 
 ### Changed
 
-- Raise the minimum `llmcapa` version to `0.6.23` and align the startup version check.
+- Raise the minimum `llmcapa` version to `0.6.24` and align the startup version check.
 - Bedrock Converse prompt caching now follows llmcapa's per-model prompt-cache records: a model recorded as not supporting explicit cache points on the Converse route is sent none, and the TTL and checkpoint fields are clamped to the recorded values. Models without a record keep the previous retry-based behavior.
 
 ### Fixed

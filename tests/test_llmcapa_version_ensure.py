@@ -36,7 +36,7 @@ def _stub_version(monkeypatch, version_text):
 
 def test_current_version_skips_install(monkeypatch) -> None:
     calls = _stub_install(monkeypatch)
-    _stub_version(monkeypatch, "0.6.23")
+    _stub_version(monkeypatch, "0.6.24")
 
     assert llmcapa_util.ensure_llmcapa_version()
     assert calls == []
@@ -212,8 +212,8 @@ def test_the_declared_requirement_is_installed(monkeypatch) -> None:
     monkeypatch.setattr(
         _pip_auto,
         "declared_version_spec",
-        lambda name: ">=0.6.23" if name == "llmcapa" else None,
+        lambda name: ">=0.6.24" if name == "llmcapa" else None,
     )
 
     assert llmcapa_util.ensure_llmcapa_version()
-    assert calls == [("llmcapa", {"version_spec": ">=0.6.23", "confirm_install": None})]
+    assert calls == [("llmcapa", {"version_spec": ">=0.6.24", "confirm_install": None})]
