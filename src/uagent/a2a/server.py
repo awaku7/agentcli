@@ -50,10 +50,16 @@ from ..i18n import (
     set_contextvar_locale,
 )
 from ..runtime.runtime_init import reload_dotenv_custom
+from ..runtime.runtime_workdir import (
+    apply_workdir,
+    capture_startup_workdir,
+    decide_workdir,
+)
 from ..runtime.runtime_env import validate_or_exit_startup_env
 from ..runtime.logging_setup import bind_event_context, log_event, reset_event_context
 from ..runtime.observability.bootstrap import get_observability_backend
 from .auth import require_bearer_auth
+from .agui_me_memories import register_agui_me_memories_routes
 from .agui_memories import register_agui_memories_routes
 from .agui_ops import register_agui_ops_routes
 from .agui_settings import register_agui_settings_routes
@@ -475,6 +481,12 @@ def build_app(
     script instead of the model (see ``a2a/tck_scenarios.py``); test use
     only.
     """
+    # Capture the workspace before any route resolves it: the Memory
+    # V3 endpoints fall back to the server workspace project, which
+    # reads the captured startup workdir, and main() may never have
+    # run (embedded builds). Capturing here, at app-build time, keeps
+    # that fallback off the request-time mutable CWD.
+    capture_startup_workdir()
     shutdown_callback: Any = None
     local_messaging_host: Any = None
 
@@ -3471,6 +3483,14 @@ def build_app(
         # a2a/agui_memories.py).
         register_agui_memories_routes(app, bearer_auth=require_bearer_auth)
 
+        # Personal (Memory V3) memory endpoints for SDK clients:
+        # the semantics mirror /api/me/memories and its neighbours,
+        # acting as the principal named by
+        # UAGENT_A2A_MEMORY_PRINCIPAL; the routes are registered
+        # only when that setting names one (see
+        # a2a/agui_me_memories.py).
+        register_agui_me_memories_routes(app, bearer_auth=require_bearer_auth)
+
     shutdown_callback = _shutdown_job_manager
     return app
 
@@ -3856,6 +3876,11 @@ def main(argv: Optional[list[str]] = None) -> None:
         os.environ["UAGENT_SESSION_STORE"] = "0"
         os.environ["UAGENT_EMBEDDED"] = "1"
 
+    # Decide and capture the workdir before the first .env load, as
+    # the other entry points do: the .env files are the workdir's,
+    # and the Memory V3 workspace-project fallback reads the captured
+    # startup workdir, which stays empty until apply_workdir runs.
+    apply_workdir(decide_workdir(env_workdir=env_get("UAGENT_WORKDIR")))
     reload_dotenv_custom()
     if args.prune_tasks:
         # One-shot maintenance: no provider settings are needed, and the
