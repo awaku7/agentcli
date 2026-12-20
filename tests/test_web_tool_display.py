@@ -68,6 +68,15 @@ def test_long_tool_content_expands_behind_details() -> None:
     assert "{toolFullDisplay}" in branch
 
 
+def test_short_json_tool_content_is_expandable() -> None:
+    source = _read(MESSAGE_SVELTE)
+
+    # A short JSON result can be shorter than its generated summary
+    # ({"error":"x"} vs "cmd_exec_json: result"); the summary-length
+    # requirement must not apply to parsed JSON, or the body is lost.
+    assert "!!toolParsed || toolFullText.length > toolSummary.length" in source
+
+
 def test_json_tool_content_is_pretty_printed() -> None:
     source = _read(MESSAGE_SVELTE)
 

@@ -43,7 +43,10 @@
     role === 'tool' &&
       !toolShowFull &&
       toolFullText !== toolSummary &&
-      toolFullText.length > toolSummary.length
+      // Parsed JSON always expands: a short JSON body can be shorter
+      // than its generated summary (e.g. {"error":"x"} vs
+      // "cmd_exec_json: result") and would otherwise be inaccessible.
+      (!!toolParsed || toolFullText.length > toolSummary.length)
   );
   let formattedHtml = $derived(role === 'assistant' ? formatMessageBody(displayContent) : escapeHtml(displayContent));
   let artifactHtml = $derived(role === 'assistant' ? extractHtmlFromText(displayContent) : '');
