@@ -16,6 +16,8 @@ const _state = $state({
   pendingAttachments: [],
   currentArtifactHtml: '',
   currentToolHtml: '',
+  logLines: [],
+  logOpen: false,
   _pendingStreamMsg: false,
   humanAskState: { visible: false, message: '', isPassword: false, resolve: null },
 });
@@ -36,6 +38,8 @@ export function getInputHistory() { return _state.inputHistory; }
 export function getPendingAttachments() { return _state.pendingAttachments; }
 export function getCurrentArtifactHtml() { return _state.currentArtifactHtml; }
 export function getCurrentToolHtml() { return _state.currentToolHtml; }
+export function getLogLines() { return _state.logLines; }
+export function getLogOpen() { return _state.logOpen; }
 export function getHumanAskState() { return _state.humanAskState; }
 
 // Setters (mutate properties rather than reassign)
@@ -54,6 +58,19 @@ export function setHumanAskState(v) { _state.humanAskState = v; }
 
 // Convenience functions
 export function setArtifactHtml(html) { _state.currentArtifactHtml = html; }
+
+// Live execution log (worker stdout/stderr lines broadcast by the server).
+// Bounded so a long, chatty run cannot grow the page without limit.
+const LOG_LINE_LIMIT = 500;
+export function appendLogLine(line) {
+  if (!line) return;
+  const next = [..._state.logLines, line];
+  if (next.length > LOG_LINE_LIMIT) next.splice(0, next.length - LOG_LINE_LIMIT);
+  _state.logLines = next;
+}
+export function clearLogLines() { _state.logLines = []; }
+export function setLogOpen(v) { _state.logOpen = !!v; }
+export function toggleLogPanel() { _state.logOpen = !_state.logOpen; }
 export function pushAssistantMessage(text, reasoning) {
   _state._pendingStreamMsg = true;
   _state.messages = [..._state.messages, { role: 'assistant', content: text, reasoning_content: reasoning || '' }];
@@ -257,6 +274,7 @@ function handleWsMessage(data) {
       };
       break;
     case 'log':
+      appendLogLine(data.content || '');
       if (_state.webVerbose) {
         _state.currentToolHtml = data.content_html || data.content || '';
       }
