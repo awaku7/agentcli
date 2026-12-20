@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime
 import json
 import threading
 
@@ -31,7 +30,7 @@ from ..uagent_llm import _bound_auto_unload_state
 from .process_workers import bind_room_auto_pilot
 from .connection_identity import resolve_web_connection
 from .app import app
-from .helpers import _enrich_message_attachments, _load_input_history
+from .helpers import _load_input_history
 from .history import (
     _bootstrap_room_on_connect,
     _restore_private_room_session,
@@ -40,6 +39,7 @@ from .io import _web_server_log
 from .rooms import (
     _broadcast_modes_all,
     _handle_mode_command,
+    _rebuild_history_display_message,
     web_manager,
 )
 
@@ -319,18 +319,8 @@ async def websocket_endpoint(websocket: WebSocket):
                             if not isinstance(_message, dict):
                                 continue
                             loaded_display.append(
-                                _enrich_message_attachments(
-                                    {
-                                        "role": _message.get("role"),
-                                        "content": _message.get("content", ""),
-                                        "name": _message.get("name"),
-                                        "tool_calls": _message.get("tool_calls"),
-                                        "attachments": _message.get("attachments"),
-                                        "saved_path": _message.get("saved_path"),
-                                        "saved_files": _message.get("saved_files"),
-                                        "timestamp": datetime.now().isoformat(),
-                                    },
-                                    room.base_dir,
+                                _rebuild_history_display_message(
+                                    _message, room.base_dir
                                 )
                             )
                         room.messages = loaded_display

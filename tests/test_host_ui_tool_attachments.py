@@ -1,12 +1,15 @@
-"""Host-UI tool messages: media attachments must reach the host.
+"""Host-UI tool messages: tool results must reach the host.
 
 In Web/GUI mode the bounded tool-result display replaces the tool
 message in the log feed (and in the default localized display mode no
 tool message is logged at all). That feed is what the Web room renders
 from, so a generate_image result's attachments never reached the room
-and the generated image never appeared inline. Results whose payload
-carries attachments are therefore logged as the real tool message as
-well; results without attachments keep the existing behavior.
+and the generated image never appeared inline. Host-UI runs therefore
+log the real tool message as well -- originally only for results
+whose payload carries attachments, and now for plain results too:
+the room derives its outcome/elapsed display fields from the tool
+message, so a plain result that is never logged can never be colored
+or timed in the Web UI.
 """
 
 from __future__ import annotations
@@ -108,11 +111,18 @@ def test_web_default_mode_logs_top_level_attachment_results(monkeypatch) -> None
     assert tool_msgs[0]["attachments"][0]["name"] == "diagram.png"
 
 
-def test_web_default_mode_keeps_plain_results_unlogged(monkeypatch) -> None:
+def test_web_default_mode_logs_plain_results(monkeypatch) -> None:
+    # Plain (attachment-less) results are logged for host UIs too, not
+    # just attachment-carrying ones: the Web room derives the result's
+    # outcome/elapsed display fields from the tool message, so leaving
+    # plain results unlogged (the previous behavior) left them
+    # uncolored and untimed in the default Web configuration.
     monkeypatch.delenv("UAGENT_SHOW_TOOL_RESULTS", raising=False)
     plain = make_std_response(True, "[OK] done", {"value": 1})
     logged = _run(monkeypatch, core=_web_core(), result=plain)
-    assert [m for m in logged if m.get("role") == "tool"] == []
+    tool_msgs = [m for m in logged if m.get("role") == "tool"]
+    assert len(tool_msgs) == 1
+    assert json.loads(tool_msgs[0]["content"])["ok"] is True
 
 
 def test_web_bounded_display_mode_logs_both_messages(monkeypatch) -> None:

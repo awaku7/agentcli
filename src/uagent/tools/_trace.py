@@ -36,6 +36,45 @@ _TRACE_LOCK = Lock()
 # print flat, naming the tool.
 _PENDING_TRACES: list[dict[str, Any]] = []
 
+# Completion timings for display consumers that receive a result
+# through a message channel rather than the tree result line (the Web
+# room): keyed by display_call_id, started at trace emission and
+# finished by note_tool_finished(), so a result's elapsed time
+# measures the call itself even when its message is delivered after a
+# parallel batch completes. Bounded; the consumer pops its entry.
+_TOOL_CALL_TIMINGS: dict[str, list] = {}
+_TOOL_CALL_TIMINGS_MAX = 256
+
+
+def _record_tool_call_start(call_id: str | None) -> None:
+    if not call_id:
+        return
+    with _TRACE_LOCK:
+        _TOOL_CALL_TIMINGS[call_id] = [time.monotonic(), None]
+        while len(_TOOL_CALL_TIMINGS) > _TOOL_CALL_TIMINGS_MAX:
+            _TOOL_CALL_TIMINGS.pop(next(iter(_TOOL_CALL_TIMINGS)), None)
+
+
+def pop_tool_call_elapsed(call_id: str | None) -> float | None:
+    """Pop one call's measured duration (finish minus trace start).
+
+    Returns None when the call has no recorded timing or its finish
+    was never noted (e.g. the executor was a test double that does
+    not go through ``tools.run_tool``), so callers can fall back to
+    their own start records.
+    """
+    if not call_id:
+        return None
+    with _TRACE_LOCK:
+        entry = _TOOL_CALL_TIMINGS.pop(call_id, None)
+    if entry is None:
+        return None
+    started, finished = entry
+    if not isinstance(started, (int, float)) or not isinstance(finished, (int, float)):
+        return None
+    return max(0.0, finished - started)
+
+
 # The (tool name, display_call_id) of the call currently executing in
 # this context, bound by tools.run_tool() so a tool's own progress
 # reporting (exec output streaming) can find its pending trace without
@@ -769,10 +808,14 @@ def note_tool_finished(call_id: str | None) -> None:
     """
     if not call_id:
         return
+    finished_at = time.monotonic()
     with _TRACE_LOCK:
+        timing = _TOOL_CALL_TIMINGS.get(call_id)
+        if timing is not None and timing[1] is None:
+            timing[1] = finished_at
         for entry in reversed(_PENDING_TRACES):
             if entry.get("call_id") == call_id:
-                entry["finished"] = time.monotonic()
+                entry["finished"] = finished_at
                 return
 
 
@@ -997,6 +1040,10 @@ def _emit_tool_trace(
     name: str, args: dict[str, Any], *, call_id: str | None = None
 ) -> None:
     """Print the pre-execution tool trace, localized in mode 2."""
+    # Record the start for message-channel consumers (Web rooms) even
+    # though the Web branch below returns before a pending tree trace
+    # is created: their elapsed time is keyed by this call id.
+    _record_tool_call_start(call_id)
     try:
         localized = _localized_tool_action(name, args)
         body = _tool_trace_body(name, args)

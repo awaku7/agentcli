@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import asyncio
+import collections
 from contextvars import ContextVar
 from datetime import datetime
+import json
 import os
+import re
 import threading
 import time
 from typing import Any, Callable, Optional
@@ -47,7 +50,153 @@ def _prepare_display_message(
     display_msg["saved_files"] = msg.get("saved_files")
     if msg.get("reasoning_content"):
         display_msg["reasoning_content"] = msg.get("reasoning_content")
+    _apply_tool_result_outcome(display_msg, msg)
     display_msg["timestamp"] = datetime.now().isoformat()
+    return display_msg
+
+
+def _tool_result_ok(content: Any) -> bool | None:
+    """Best-effort outcome of a tool result, from its envelope JSON.
+
+    Standard tools return ``{"ok": bool, ...}`` (optionally behind an
+    ``[INFO]`` line, the same defensive parse as
+    ``util_image.present_cli_tool_result``). Oversized results arrive
+    in the ContextResultManager projection form instead; their outcome
+    is recovered from the preview (see ``_projected_result_ok``).
+    Returns None when the content carries no envelope, so
+    non-standard results stay uncolored.
+    """
+    if not isinstance(content, str):
+        return None
+    text = content.strip()
+    # External-data tools (search_web, fetch_url, ...) have their
+    # result wrapped in external-content isolation markers by
+    # llm_flow_helpers before it is logged, so the envelope sits
+    # inside the wrapper. Unwrap on this display-only path before
+    # inspecting it; the stored/LLM-facing content is untouched.
+    try:
+        from ..llm_flow_helpers import _unwrap_external_content
+
+        text = _unwrap_external_content(text).strip()
+    except Exception:
+        pass
+    parsed: Any = None
+    try:
+        parsed = json.loads(text)
+    except (TypeError, ValueError):
+        head, separator, tail = text.partition("\n")
+        if separator and head.lstrip().startswith("[INFO]"):
+            try:
+                parsed = json.loads(tail)
+            except (TypeError, ValueError):
+                parsed = None
+    if isinstance(parsed, dict) and isinstance(parsed.get("ok"), bool):
+        return bool(parsed["ok"])
+    # Oversized results are stored in the ContextResultManager
+    # projection form instead of the raw envelope; recover the outcome
+    # from the projection's preview when it demonstrably carries it.
+    if _PROJECTED_RESULT_HEADER in text:
+        return _projected_result_ok(text)
+    return None
+
+
+_PROJECTED_RESULT_HEADER = "[tool result projected by ContextResultManager]"
+
+# A standard envelope re-serialized with sorted keys ends with its own
+# outcome: the payload ("d") sorts first, so the final keys are "msg",
+# then "ok", then the optional short "st" wire code, then the closing
+# brace. Anchoring on that tail keeps the match structural -- a nested
+# "ok" inside the payload can never sit in this position.
+_PROJECTED_OK_TAIL = re.compile(r', "ok": (true|false)(?:, "st": "[a-z]+")?\}\s*$')
+
+
+def _projected_result_ok(text: str) -> bool | None:
+    """Recover the envelope outcome from a ContextResultManager projection.
+
+    Oversized results are recorded as a header block plus a ``preview:``
+    section holding the original value (see
+    ``runtime.tool_result_manager._llm_projection``). The preview is
+    either the complete re-serialized value (small results projected
+    for their artifact reference), which parses as JSON outright, or a
+    head/tail-bounded form whose tail still ends with the envelope's
+    own ``ok`` -- every truncation layer between the manager and the
+    stored message preserves the end of the text. Anything that does
+    not demonstrably end with the envelope tail stays unknown.
+    """
+    lines = text.splitlines()
+    try:
+        header_index = lines.index(_PROJECTED_RESULT_HEADER)
+    except ValueError:
+        return None
+    preview_index: int | None = None
+    for index in range(header_index + 1, len(lines)):
+        if lines[index] == "preview:":
+            preview_index = index
+            break
+    if preview_index is None:
+        return None
+    preview = "\n".join(lines[preview_index + 1 :]).strip()
+    if not preview:
+        return None
+    try:
+        parsed = json.loads(preview)
+    except (TypeError, ValueError):
+        parsed = None
+    if isinstance(parsed, dict) and isinstance(parsed.get("ok"), bool):
+        return bool(parsed["ok"])
+    match = _PROJECTED_OK_TAIL.search(preview)
+    if match:
+        return match.group(1) == "true"
+    return None
+
+
+def _apply_tool_result_outcome(
+    display_msg: dict[str, Any], msg: dict[str, Any]
+) -> None:
+    """Copy the tool-result marker and outcome onto a display copy.
+
+    Only role="tool" messages carrying a tool_call_id are results;
+    the masked pre-execution trace messages have none and stay
+    untouched. Applied wherever a display copy is built -- live
+    delivery and history rebuilds alike -- so the outcome survives
+    reconnect replay and :load, where the display fields are derived
+    again from the stored history message. Elapsed time cannot be
+    recovered from history; it stays live-only and is attached
+    separately by ``WebRoom._enrich_tool_result_display``.
+    """
+    if msg.get("role") != "tool" or not msg.get("tool_call_id"):
+        return
+    display_msg["tool_call_id"] = msg.get("tool_call_id")
+    display_msg["tool_result"] = True
+    ok = _tool_result_ok(msg.get("content"))
+    if ok is not None:
+        display_msg["tool_ok"] = ok
+
+
+def _rebuild_history_display_message(
+    message: dict[str, Any], base_dir: str | None = None
+) -> dict[str, Any]:
+    """Build the display copy for a stored history message.
+
+    Used when the browser is (re)shown a conversation from history
+    (the reconnect snapshot and :load): only display fields are
+    carried over, and a tool result's outcome is re-derived from its
+    content so its color survives the rebuild.
+    """
+    display_msg = _enrich_message_attachments(
+        {
+            "role": message.get("role"),
+            "content": message.get("content", ""),
+            "name": message.get("name"),
+            "tool_calls": message.get("tool_calls"),
+            "attachments": message.get("attachments"),
+            "saved_path": message.get("saved_path"),
+            "saved_files": message.get("saved_files"),
+            "timestamp": datetime.now().isoformat(),
+        },
+        base_dir,
+    )
+    _apply_tool_result_outcome(display_msg, message)
     return display_msg
 
 
@@ -110,6 +259,11 @@ class WebRoom:
         self.status: dict[str, Any] = {"busy": False, "label": "IDLE", "workdir": ""}
         self.current_tool: str = ""
         self._active_tool_calls: dict[str, str] = {}
+        # Monotonic start times of traced tool calls, per tool name.
+        # web_tool_trace records one entry per call; the matching result
+        # pops the oldest (FIFO) so its display copy can carry the
+        # elapsed time.
+        self._tool_call_starts: dict[str, collections.deque] = {}
 
         # history for LLM
         self.history: list[dict[str, Any]] = []
@@ -351,19 +505,7 @@ class WebRoom:
             if use_history:
                 try:
                     msgs = [
-                        _enrich_message_attachments(
-                            {
-                                "role": message.get("role"),
-                                "content": message.get("content", ""),
-                                "name": message.get("name"),
-                                "tool_calls": message.get("tool_calls"),
-                                "attachments": message.get("attachments"),
-                                "saved_path": message.get("saved_path"),
-                                "saved_files": message.get("saved_files"),
-                                "timestamp": datetime.now().isoformat(),
-                            },
-                            self.base_dir,
-                        )
+                        _rebuild_history_display_message(message, self.base_dir)
                         for message in message_snapshot
                     ]
                 except Exception:
@@ -564,9 +706,74 @@ class WebRoom:
                 self.broadcast({"type": "status", "status": self.status}), self.loop
             )
 
+    def note_tool_call_start(self, name: str) -> None:
+        """Record a tool call's start so its result can show elapsed time.
+
+        Called from the pre-execution trace hook (``web_tool_trace``).
+        Starts are queued per tool name and consumed FIFO by results;
+        at most 64 stay pending per name, the oldest dropped beyond that.
+        """
+        try:
+            key = str(name or "")
+            with self._lifecycle_lock:
+                starts = self._tool_call_starts.get(key)
+                if starts is None:
+                    starts = collections.deque(maxlen=64)
+                    self._tool_call_starts[key] = starts
+                starts.append(time.monotonic())
+        except Exception:
+            pass
+
+    def _enrich_tool_result_display(
+        self, msg: dict[str, Any], display_msg: dict[str, Any]
+    ) -> None:
+        """Attach outcome/elapsed display fields to a real tool result.
+
+        Only role="tool" messages carrying a tool_call_id are results;
+        the masked pre-execution trace messages have none and stay
+        untouched. Fields land on the display copy only, never on the
+        caller's dict. Display-only: any failure here is swallowed so
+        message delivery can never break.
+        """
+        try:
+            if msg.get("role") != "tool" or not msg.get("tool_call_id"):
+                return
+            _apply_tool_result_outcome(display_msg, msg)
+            name = str(msg.get("name") or "")
+            started: float | None = None
+            with self._lifecycle_lock:
+                starts = self._tool_call_starts.get(name)
+                if starts:
+                    started = starts.popleft()
+            # Prefer the duration measured at the call's own
+            # completion (recorded by tools.run_tool via
+            # note_tool_finished): a result message is only delivered
+            # after its whole parallel batch finishes and after any
+            # later serial processing, so timing until add_message
+            # would charge a call for other calls' execution time.
+            # The name-keyed start above is still consumed to keep
+            # that queue in step, and remains the fallback when the
+            # executor recorded no timing for this call id.
+            elapsed: float | None = None
+            try:
+                from ..tools._trace import pop_tool_call_elapsed
+
+                elapsed = pop_tool_call_elapsed(str(msg.get("tool_call_id") or ""))
+            except Exception:
+                elapsed = None
+            if elapsed is not None:
+                display_msg["tool_elapsed_seconds"] = elapsed
+            elif started is not None:
+                display_msg["tool_elapsed_seconds"] = max(
+                    0.0, time.monotonic() - started
+                )
+        except Exception:
+            pass
+
     def add_message(self, msg: dict[str, Any]):
         self.touch()
         display_msg = _prepare_display_message(msg, self.base_dir)
+        self._enrich_tool_result_display(msg, display_msg)
         with self._lifecycle_lock:
             self.messages.append(display_msg)
             event = {"type": "message", "message": display_msg}
