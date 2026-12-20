@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [0.8.30] - 2026-12-20
+
 ### Added
 
 - Route Bedrock through the Converse API by default, with `global.openai.gpt-6-luna` as the default model.
