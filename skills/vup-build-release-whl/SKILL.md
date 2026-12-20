@@ -34,6 +34,7 @@ metadata:
 - `python -m build`
 - `python -m ruff`
 - `python -m black`
+- `mdformat`（Markdown ファイルの必須再整形）
 - GitHub配布の場合は `gh`（GitHub CLI）
 
 ## GitLab へ配布する場合
@@ -112,6 +113,12 @@ git remote origin の URL から配布先を自動判定する（「入力」欄
 ## 0-C) CHANGELOGの自動作成/更新
 
 - 最新のコミット履歴（`git log`）および今回の追加機能（差分）に基づき、`CHANGELOG.md`（英語）および `CHANGELOG.ja.md`（日本語）の双方に変更内容（バージョンアップに含む全変更点）を自動で作成または追記する。
+
+## 0-D) Markdown ファイルの必須再整形
+
+- この実行で変更または作成した Markdown ファイル（CHANGELOG、SKILL、その他を含む）は、コミット前に必ず `mdformat_check` ツールを `fix=true` で実行して再整形する。
+- 再整形後、同じ対象を `fix=false` で再検査し、すべて成功することを確認する。`git diff --check` も実行する。
+- 再整形後の差分を確認し、意図しない変更があれば内容をレビューする。mdformat が失敗または利用できない場合は、失敗を無視してコミット／pushせず停止する。
 
 ## 1) patch version +1
 
