@@ -20,6 +20,7 @@ from fastapi.testclient import TestClient
 from uagent.a2a import server
 from uagent.a2a.task_store import InMemoryTaskStore
 from uagent.auth.credential_store import InMemoryCredentialStore
+from uagent.runtime import runtime_workdir
 from uagent.runtime.memory_access import MemoryAccessContext, ScopedMemoryStore
 from uagent.runtime.memory_store import open_memory_store
 from uagent.runtime.project_access import ProjectAccessPolicy
@@ -367,6 +368,33 @@ def test_projects_with_a_configured_binding(monkeypatch, tmp_path) -> None:
         "projects": [PROJECT],
         "bound_project": PROJECT,
     }
+
+
+def test_workspace_project_fallback_uses_the_captured_startup_workdir(
+    monkeypatch, tmp_path
+) -> None:
+    # No UAGENT_MEMORY_PROJECT: the bound project is the server
+    # workspace project, i.e. the project named by the workdir
+    # captured when the app was built (here a directory named like
+    # PROJECT). The membership is seeded for that project, exactly
+    # as in the configured-binding tests.
+    workspace = tmp_path / PROJECT
+    workspace.mkdir()
+    _grant_membership(tmp_path)
+    monkeypatch.delenv("UAGENT_MEMORY_PROJECT", raising=False)
+    monkeypatch.setattr(runtime_workdir, "_STARTUP_WORKDIR", None)
+    monkeypatch.chdir(workspace)
+    client = _serve(monkeypatch)
+
+    # Moving the process CWD after startup changes nothing: the
+    # fallback reads the captured workdir, not the request-time CWD.
+    monkeypatch.chdir(tmp_path)
+    assert client.get("/agui/me/memories").status_code == 200
+    created = _add(client, "workspace-bound note")
+    assert created["project"] == PROJECT
+    projects = client.get("/agui/me/projects")
+    assert projects.status_code == 200
+    assert projects.json()["bound_project"] == PROJECT
 
 
 def test_projects_reflect_a_missing_membership(monkeypatch, tmp_path) -> None:

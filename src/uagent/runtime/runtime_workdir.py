@@ -26,6 +26,22 @@ def get_captured_startup_workdir() -> str:
     return _STARTUP_WORKDIR or ""
 
 
+def capture_startup_workdir() -> str:
+    """Capture the current directory as the startup workdir, once.
+
+    Entry points that never run the full workdir decision (an
+    embedded app build, say) still need a stable workspace snapshot:
+    later request-time CWD changes must not move the workspace a
+    server resolved at startup. An already-captured workdir (from
+    ``apply_workdir``) always wins.
+    """
+    global _STARTUP_WORKDIR
+
+    if _STARTUP_WORKDIR is None:
+        _STARTUP_WORKDIR = os.path.realpath(os.getcwd())
+    return _STARTUP_WORKDIR
+
+
 def decide_workdir(
     *, cli_workdir: Optional[str] = None, env_workdir: Optional[str] = None
 ) -> WorkdirDecision:
