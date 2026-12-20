@@ -471,3 +471,21 @@ def test_cycle_still_detected_around_exec_poll_rounds() -> None:
             )
             blocked = blocked or round_blocked
     assert blocked
+
+
+def test_mgmt_load_unload_cycle_still_detected() -> None:
+    # Management tools are exempt from the general guard but must stay in
+    # the cycle signature: alternating tool_load/unload_tool on the same
+    # name is a cycle only this guard can catch (the mgmt guard resets
+    # its load counter on unload).
+    history: deque = deque(maxlen=12)
+    load = _tc("tool_load", name="read_file")
+    unload = _tc("unload_tool", name="read_file")
+    blocked = False
+    for _ in range(3):
+        for round_calls in ([load], [unload]):
+            round_blocked, _cycle, _period = check_repeating_tool_round_cycle(
+                round_calls, history=history
+            )
+            blocked = blocked or round_blocked
+    assert blocked

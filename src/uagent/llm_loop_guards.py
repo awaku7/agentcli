@@ -250,6 +250,13 @@ _GENERAL_LOOP_EXEMPT_TOOLS = frozenset(
     }
 )
 
+# The round-cycle guard exempts only polling. Management tools stay in the
+# cycle signature on purpose: an alternating tool_load/unload_tool cycle is
+# exactly what this guard exists to catch — the mgmt guard resets its load
+# counter on unload and the general guard exempts both tools, so excluding
+# them here too would leave that cycle unguarded.
+_CYCLE_LOOP_EXEMPT_TOOLS = frozenset({"exec_poll"})
+
 
 def _parse_mgmt_tool_args(args_raw: Any) -> Any:
     try:
@@ -577,10 +584,11 @@ def check_repeating_tool_round_cycle(
     rounds after three repetitions; one-round repetition remains the job of the
     exact-argument loop guard.
 
-    Tools in ``_GENERAL_LOOP_EXEMPT_TOOLS`` are left out of the signature:
-    legitimate repetition such as exec_poll waiting on a background command
-    is not cycle evidence. A round made only of exempt calls is ignored
-    entirely — it neither forms a cycle nor clears the recorded history.
+    Tools in ``_CYCLE_LOOP_EXEMPT_TOOLS`` (polling only) are left out of the
+    signature: exec_poll waiting on a background command is not cycle
+    evidence. A round made only of exempt calls is ignored entirely — it
+    neither forms a cycle nor clears the recorded history. Management tools
+    are NOT exempt here; see ``_CYCLE_LOOP_EXEMPT_TOOLS``.
     """
     signature_items: list[tuple[str, str]] = []
     saw_tool_call = False
@@ -594,7 +602,7 @@ def check_repeating_tool_round_cycle(
         if not name:
             continue
         saw_tool_call = True
-        if name in _GENERAL_LOOP_EXEMPT_TOOLS:
+        if name in _CYCLE_LOOP_EXEMPT_TOOLS:
             continue
         args = _parse_mgmt_tool_args(function.get("arguments", "{}"))
         fingerprint = _general_tool_fingerprint(name, args)
