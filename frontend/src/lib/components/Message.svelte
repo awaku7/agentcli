@@ -11,6 +11,40 @@
 
   let reasoningContent = $derived(msg.reasoning_content ? String(msg.reasoning_content) : '');
   let displayContent = $derived(role === 'tool' ? normalizeToolMessage(msg) : content);
+
+  // Tool messages carry the masked trace text (action line, warnings,
+  // argument tier) and the full result text in content. Show short plain
+  // text in full; put longer or JSON content behind a <details> summary
+  // instead of crushing it to one line. Never render the raw call
+  // arguments attached to assistant messages here: they are unmasked.
+  function parseToolJson(text) {
+    if (!text.startsWith('{') && !text.startsWith('[')) return null;
+    try {
+      const parsed = JSON.parse(text);
+      return parsed && typeof parsed === 'object' ? parsed : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  let toolSummary = $derived(role === 'tool' ? displayContent : '');
+  let toolFullText = $derived(content.trim());
+  let toolParsed = $derived(role === 'tool' ? parseToolJson(toolFullText) : null);
+  let toolFullDisplay = $derived(
+    toolParsed ? JSON.stringify(toolParsed, null, 2) : toolFullText
+  );
+  let toolShowFull = $derived(
+    role === 'tool' &&
+      !toolParsed &&
+      toolFullText.length <= 1200 &&
+      toolFullText.split('\n').length <= 12
+  );
+  let toolExpandable = $derived(
+    role === 'tool' &&
+      !toolShowFull &&
+      toolFullText !== toolSummary &&
+      toolFullText.length > toolSummary.length
+  );
   let formattedHtml = $derived(role === 'assistant' ? formatMessageBody(displayContent) : escapeHtml(displayContent));
   let artifactHtml = $derived(role === 'assistant' ? extractHtmlFromText(displayContent) : '');
 
@@ -50,7 +84,16 @@
         >✨ Preview</button>
       {/if}
     {:else if role === 'tool'}
-      <pre class="whitespace-pre-wrap font-mono" style="font-size:11.5px;">{displayContent}</pre>
+      {#if toolShowFull}
+        <pre class="whitespace-pre-wrap font-mono" style="font-size:11.5px;">{toolFullText}</pre>
+      {:else if toolExpandable}
+        <details>
+          <summary class="whitespace-pre-wrap font-mono cursor-pointer" style="font-size:11.5px;">{toolSummary}</summary>
+          <pre class="whitespace-pre-wrap font-mono mt-1" style="font-size:11.5px;">{toolFullDisplay}</pre>
+        </details>
+      {:else}
+        <pre class="whitespace-pre-wrap font-mono" style="font-size:11.5px;">{displayContent}</pre>
+      {/if}
       {#if msg.attachments?.length}
         <div class="mt-2 flex flex-wrap gap-2">
           {#each msg.attachments as att}
