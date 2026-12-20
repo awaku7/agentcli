@@ -74,13 +74,20 @@ _NUMBER_SUFFIXES = (
     "_MAX_AGE_DAYS",
 )
 
+# Python numeric literals may carry "_" digit separators (100_000)
+# and an exponent; capture the complete literal, not just the prefix
+# before the first separator, and normalize the separators away when
+# the default is stored (see _normalize_numeric_literal).
+_NUMERIC_LITERAL = r"\d(?:_?\d)*(?:\.\d(?:_?\d)*)?(?:[eE][+-]?\d(?:_?\d)*)?"
 _DEFAULT_RE = re.compile(
     r"""(?:environ\.get|getenv|env_get|_get_env|_env)\(\s*["']"""
-    r"""(UAGENT_[A-Z0-9_]+)["']\s*,\s*(?:["']([^"']*)["']|(\d+(?:\.\d+)?))"""
+    r"""(UAGENT_[A-Z0-9_]+)["']\s*,\s*(?:["']([^"']*)["']|("""
+    + _NUMERIC_LITERAL
+    + r"""))"""
 )
 _TYPED_HELPER_RE = re.compile(
     r"""_env_(bool|int|float)\(\s*["'](UAGENT_[A-Z0-9_]+)["']"""
-    r"""\s*(?:,\s*(True|False|\d+(?:\.\d+)?))?"""
+    r"""\s*(?:,\s*(True|False|""" + _NUMERIC_LITERAL + r"""))?"""
 )
 # Direct parses of an env read: int(env_get("UAGENT_X", ...)) and the
 # float(...) twin. A setting with an int() consumer breaks on values
@@ -245,6 +252,17 @@ def is_secret_key(name: str) -> bool:
     return bool(SECRET_RE.search(name))
 
 
+def _normalize_numeric_literal(value: str) -> str:
+    """Strip Python digit separators from a numeric literal default.
+
+    ``100_000`` in source is the integer 100000; reporting the raw
+    literal (or, worse, only the ``100`` prefix the pattern used to
+    capture) would misstate the runtime default, so catalog defaults
+    are stored in plain digits.
+    """
+    return value.replace("_", "")
+
+
 @lru_cache(maxsize=1)
 def _scan_setting_hints() -> dict[str, dict[str, Any]]:
     """Mine literal defaults and typed-helper kinds from call sites."""
@@ -262,10 +280,14 @@ def _scan_setting_hints() -> dict[str, dict[str, Any]]:
             hint = hints.setdefault(name, {})
             hint.setdefault("kind", kind)
             if default is not None:
-                hint.setdefault("default", default)
+                hint.setdefault("default", _normalize_numeric_literal(default))
         for match in _DEFAULT_RE.finditer(text):
             name = match.group(1)
-            default = match.group(2) if match.group(2) is not None else match.group(3)
+            default = (
+                match.group(2)
+                if match.group(2) is not None
+                else _normalize_numeric_literal(match.group(3))
+            )
             # An empty or "(not set)" literal is a display fallback in
             # the reading code, not a usable default value.
             if default and default != "(not set)":

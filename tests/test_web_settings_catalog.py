@@ -28,6 +28,8 @@ from uagent.runtime.identity_context import IdentityContext
 from uagent.web_impl import routes_api
 from uagent.web_impl.app import app
 from uagent.web_impl.settings_catalog import (
+    _DEFAULT_RE,
+    _TYPED_HELPER_RE,
     SettingValidationError,
     apply_setting,
     build_catalog,
@@ -81,6 +83,37 @@ def test_catalog_detects_typed_kinds() -> None:
     retries = next(e for e in catalog if e["name"] == "UAGENT_429_MAX_RETRIES")
     assert retries["kind"] == "number"
     assert retries["value"] == "20"
+
+
+def test_catalog_default_parses_underscore_numeric_literals() -> None:
+    # runtime/context_policy.py reads the setting with
+    # _env_int("UAGENT_CONTEXT_BUDGET_CHARS", 100_000, 1); the catalog
+    # must report the complete default, not the "100" prefix before
+    # the first digit separator.
+    catalog = build_catalog({})
+    entry = next(e for e in catalog if e["name"] == "UAGENT_CONTEXT_BUDGET_CHARS")
+
+    assert entry["kind"] == "number"
+    assert entry["integer"] is True
+    assert entry["default"] == "100000"
+
+
+def test_numeric_literal_patterns_capture_complete_literals() -> None:
+    # Both default-deriving patterns share the numeric-literal rule:
+    # digit separators in the integer and fractional parts (and an
+    # exponent) are part of the literal, not terminators.
+    match = _DEFAULT_RE.search('env_get("UAGENT_X_TEST", 1_000_000)')
+    assert match is not None
+    assert match.group(3) == "1_000_000"
+    match = _DEFAULT_RE.search('env_get("UAGENT_X_TEST", 1_000.5)')
+    assert match is not None
+    assert match.group(3) == "1_000.5"
+    match = _TYPED_HELPER_RE.search('_env_int("UAGENT_X_TEST", 100_000, 1)')
+    assert match is not None
+    assert match.group(3) == "100_000"
+    match = _TYPED_HELPER_RE.search('_env_float("UAGENT_X_TEST", 1_000.25)')
+    assert match is not None
+    assert match.group(3) == "1_000.25"
 
 
 def test_secret_values_are_never_in_the_catalog(monkeypatch) -> None:
