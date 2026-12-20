@@ -11,9 +11,7 @@ from __future__ import annotations
 from .web_impl.app import (
     BASE_DIR,
     STATIC_DIR,
-    TEMPLATE_DIR,
     app,
-    templates,
 )
 from .web_impl.helpers import (
     ANSI_ESCAPE,
@@ -98,7 +96,6 @@ __all__ = [
     "ANSI_ESCAPE",
     "BASE_DIR",
     "STATIC_DIR",
-    "TEMPLATE_DIR",
     "WebManager",
     "WebRoom",
     "WebStderr",
@@ -144,7 +141,6 @@ __all__ = [
     "profile_from_logs",
     "run_agent_worker",
     "set_tools_enabled",
-    "templates",
     "update_memory",
     "update_profile",
     "upload_files",
