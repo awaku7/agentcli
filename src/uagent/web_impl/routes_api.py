@@ -330,6 +330,49 @@ async def set_tools_enabled(req: Request):
     }
 
 
+@app.get("/api/settings/catalog")
+async def get_settings_catalog():
+    """Return the UAGENT_* settings catalog for the settings tab.
+
+    Metadata is derived from the code (see settings_catalog); secret
+    values are never included, only whether a secret is set.
+    """
+    from .settings_catalog import build_catalog
+
+    return {"ok": True, "settings": build_catalog()}
+
+
+@app.post("/api/settings/catalog")
+async def set_setting(req: Request):
+    """Validate and store one UAGENT_* setting in .env.sec.
+
+    The value is applied to the process environment and persisted via
+    the same save path as the CLI ``:env set`` / ``:env save``
+    commands; settings are consumed at startup, so the change takes
+    effect on the next start. A ``null`` value unsets the setting.
+    """
+    from .settings_catalog import SettingValidationError, apply_setting
+
+    try:
+        body = await req.json()
+    except Exception:
+        return JSONResponse(status_code=400, content={"error": "Invalid JSON body."})
+    if not isinstance(body, dict) or not isinstance(body.get("name"), str):
+        return JSONResponse(
+            status_code=400, content={"error": "A setting name is required."}
+        )
+    try:
+        entry = apply_setting(body["name"], body.get("value"))
+    except SettingValidationError as exc:
+        return JSONResponse(status_code=400, content={"error": str(exc)})
+    except Exception as exc:
+        return JSONResponse(
+            status_code=500,
+            content={"error": f"Failed to save setting: {exc}"},
+        )
+    return {"ok": True, "setting": entry}
+
+
 def _private_room_project(store, identity, room_id: str) -> str:
     room_id = str(room_id or "").strip()
     room_policy = RoomAccessPolicy(store)

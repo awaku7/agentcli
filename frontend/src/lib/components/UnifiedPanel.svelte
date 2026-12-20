@@ -1,6 +1,6 @@
 <script>
   import { t } from '../../lib/i18n.svelte.js';
-  import { getModes, getStatus, sendSetModes, sendCommand, sendDisplayReasoningToggle, fetchToolsEnabled, setToolsEnabled, fetchMemories, addMemory, updateMemory, deleteMemory, fetchLogs, fetchProfile, clearProfile, profileFromLogs, updateProfile } from '../../lib/stores.svelte.js';
+  import { getModes, getStatus, sendSetModes, sendCommand, sendDisplayReasoningToggle, fetchToolsEnabled, setToolsEnabled, fetchSettingsCatalog, setSetting, fetchMemories, addMemory, updateMemory, deleteMemory, fetchLogs, fetchProfile, clearProfile, profileFromLogs, updateProfile } from '../../lib/stores.svelte.js';
 
   let { onClose, initialTab = 'settings' } = $props();
   let tab = $state('settings');
@@ -53,6 +53,115 @@
     settingsError = result.error;
     const current = await fetchToolsEnabled();
     if (current !== undefined) toolsEnabled = current;
+  }
+
+  // --- Settings catalog (all UAGENT_* settings, saved to .env.sec) ---
+  let catalog = $state(null);
+  let catalogLoading = $state(false);
+  let catalogError = $state('');
+  let catalogQuery = $state('');
+  let secretDrafts = $state({});
+  let catalogDrafts = $state({});
+  let catalogRequested = false;
+
+  async function loadCatalog(opts = {}) {
+    // A snap-back refresh after a refused edit must keep the write
+    // error visible; only an explicit reload or a successful write
+    // clears it.
+    const preserveError = opts?.preserveError === true;
+    catalogLoading = true;
+    const settings = await fetchSettingsCatalog();
+    if (settings === undefined) {
+      if (!preserveError) catalogError = t('error');
+    } else {
+      catalog = settings;
+      if (!preserveError) catalogError = '';
+    }
+    catalogLoading = false;
+  }
+
+  $effect(() => {
+    if (!catalogRequested) {
+      catalogRequested = true;
+      loadCatalog();
+    }
+  });
+
+  let catalogGroups = $derived.by(() => {
+    if (!catalog) return [];
+    const q = catalogQuery.trim().toLowerCase();
+    const filtered = q
+      ? catalog.filter(e => e.name.toLowerCase().includes(q))
+      : catalog;
+    const groups = new Map();
+    for (const e of filtered) {
+      if (!groups.has(e.group)) groups.set(e.group, []);
+      groups.get(e.group).push(e);
+    }
+    return [...groups.entries()].map(([name, entries]) => ({ name, entries }));
+  });
+
+  function boolIsOn(entry) {
+    const v = (entry.value ?? entry.default ?? '').toString().trim().toLowerCase();
+    return ['1', 'true', 'yes', 'on'].includes(v);
+  }
+
+  function dropCatalogDraft(entry) {
+    if (entry.kind === 'secret') {
+      if (!(entry.name in secretDrafts)) return;
+      const drafts = { ...secretDrafts };
+      delete drafts[entry.name];
+      secretDrafts = drafts;
+      return;
+    }
+    if (!(entry.name in catalogDrafts)) return;
+    const drafts = { ...catalogDrafts };
+    delete drafts[entry.name];
+    catalogDrafts = drafts;
+  }
+
+  async function applySetting(entry, value) {
+    const result = await setSetting(entry.name, value);
+    if (result.ok) {
+      catalogError = '';
+      if (catalog) {
+        catalog = catalog.map(e => (e.name === entry.name ? result.setting : e));
+      }
+      dropCatalogDraft(entry);
+      return result;
+    }
+    catalogError = result.error;
+    // A refused edit must not stay on screen: dropping the draft makes
+    // the rendered value the server's value again (a catalog refresh
+    // alone cannot do that — Svelte's set_value caches the last
+    // rendered value, and the server value is unchanged, so it would
+    // skip updating the input and leave the refused text visible).
+    dropCatalogDraft(entry);
+    // Snap back to the server's actual state after a refused edit,
+    // without clearing the error that explains the refusal.
+    loadCatalog({ preserveError: true });
+    return result;
+  }
+
+  async function onCatalogTextChange(entry, e) {
+    const v = e.target.value;
+    catalogDrafts = { ...catalogDrafts, [entry.name]: v };
+    const result = await applySetting(entry, v === '' ? null : v);
+    // Reset the element explicitly as well, in case the change was
+    // not tracked as a draft (e.g. no input event preceded it).
+    if (!result.ok) e.target.value = entry.value ?? '';
+  }
+
+  async function onCatalogEnumChange(entry, e) {
+    const v = e.target.value;
+    catalogDrafts = { ...catalogDrafts, [entry.name]: v };
+    const result = await applySetting(entry, v === '' ? null : v);
+    if (!result.ok) e.target.value = entry.value ?? '';
+  }
+
+  function onSecretChange(entry) {
+    const v = secretDrafts[entry.name];
+    if (v) applySetting(entry, v);
   }
 
   // --- Auto tab ---
@@ -298,6 +407,91 @@
           <button aria-label={t('toolSending')} onclick={doToolsToggle} class="relative w-12 h-6 rounded-full transition cursor-pointer"
             style="background:{toolsEnabled ? 'var(--accent)' : 'var(--border-color)'};border:1px solid {toolsEnabled ? 'var(--accent)' : 'var(--text-tertiary)'};"
           ><span class="absolute top-0.5 w-5 h-5 rounded-full shadow transition" style="background:{toolsEnabled ? '#fff' : 'var(--text-primary)'};left:{toolsEnabled ? 'calc(100% - 22px)' : '2px'};outline:1px solid var(--border-color);outline-offset:-1px;"></span></button>
+        </div>
+
+        <!-- All settings catalog (UAGENT_* in .env.sec) -->
+        <div class="pt-3 border-t" style="border-color:var(--border-color);">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-sm font-bold" style="color:var(--text-primary);">{t('allSettings')}</span>
+            <button onclick={loadCatalog} disabled={catalogLoading}
+              class="text-xs px-3 py-1.5 rounded-lg font-medium transition cursor-pointer disabled:opacity-50"
+              style="background:var(--bg-surface-alt);color:var(--text-secondary);border:1px solid var(--border-color);"
+            >⟳ {t('refresh')}</button>
+          </div>
+          <div class="text-xs mb-2" style="color:var(--text-tertiary);">{t('settingsRestartNote')}</div>
+          <input bind:value={catalogQuery}
+            class="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 transition mb-1"
+            style="background:var(--bg-surface-alt);color:var(--text-primary);border:1px solid var(--border-color);--tw-ring-color:var(--accent);"
+            placeholder={t('searchSettings')}
+          />
+          {#if catalogError}
+            <div class="text-sm font-medium py-1" style="color:#ef4444;">{t('error')}: {catalogError}</div>
+          {/if}
+          {#if catalogLoading && !catalog}
+            <div class="text-xs py-6 text-center" style="color:var(--text-tertiary);">{t('loading')}</div>
+          {:else if catalog}
+            {#each catalogGroups as group}
+              <div class="text-xs font-bold mt-3 mb-1" style="color:var(--text-secondary);">{group.name}</div>
+              {#each group.entries as entry (entry.name)}
+                <div class="flex items-center gap-3 py-1.5 border-b" style="border-color:var(--border-color);">
+                  <div class="flex-1 min-w-0">
+                    <div class="text-xs font-mono truncate" style="color:var(--text-primary);" title={entry.name}>{entry.name}</div>
+                    {#if entry.default != null}
+                      <div class="text-[11px] truncate" style="color:var(--text-tertiary);">{t('defaultValue').replace('{value}', entry.default)}</div>
+                    {/if}
+                  </div>
+                  {#if entry.runtime_only}
+                    <span class="text-xs truncate" style="color:var(--text-tertiary);">
+                      {entry.secret ? (entry.is_set ? '••••••••' : t('notSet')) : (entry.value ?? t('notSet'))}
+                    </span>
+                    <span class="text-[11px] px-2 py-0.5 rounded-full shrink-0" style="background:var(--bg-surface-alt);color:var(--text-tertiary);border:1px solid var(--border-color);">{t('runtimeOnly')}</span>
+                  {:else if entry.kind === 'bool'}
+                    <button aria-label={entry.name} onclick={() => applySetting(entry, !boolIsOn(entry))} class="relative w-12 h-6 rounded-full transition cursor-pointer shrink-0"
+                      style="background:{boolIsOn(entry) ? 'var(--accent)' : 'var(--border-color)'};border:1px solid {boolIsOn(entry) ? 'var(--accent)' : 'var(--text-tertiary)'};"
+                    ><span class="absolute top-0.5 w-5 h-5 rounded-full shadow transition" style="background:{boolIsOn(entry) ? '#fff' : 'var(--text-primary)'};left:{boolIsOn(entry) ? 'calc(100% - 22px)' : '2px'};outline:1px solid var(--border-color);outline-offset:-1px;"></span></button>
+                  {:else if entry.kind === 'enum'}
+                    <select value={catalogDrafts[entry.name] ?? entry.value ?? ''} onchange={(e) => onCatalogEnumChange(entry, e)}
+                      class="w-44 border rounded-lg px-2 py-1.5 text-xs font-medium focus:outline-none focus:ring-2 transition"
+                      style="border-color:var(--border-color);color:var(--text-primary);background:var(--bg-surface-alt);--tw-ring-color:var(--accent);"
+                    >
+                      <option value="">{t('notSet')}</option>
+                      {#each entry.choices as choice}
+                        <option value={choice}>{choice}</option>
+                      {/each}
+                    </select>
+                  {:else if entry.kind === 'secret'}
+                    <input type="password" value={secretDrafts[entry.name] ?? ''}
+                      oninput={(e) => { secretDrafts = { ...secretDrafts, [entry.name]: e.target.value }; }}
+                      onchange={() => onSecretChange(entry)}
+                      class="w-44 px-2 py-1.5 rounded-lg text-xs focus:outline-none focus:ring-2 transition"
+                      style="background:var(--bg-surface-alt);color:var(--text-primary);border:1px solid var(--border-color);--tw-ring-color:var(--accent);"
+                      placeholder={entry.is_set ? '••••••••' : t('notSet')}
+                      autocomplete="new-password"
+                    />
+                  {:else if entry.kind === 'number'}
+                    <input type="number" step={entry.integer ? '1' : 'any'} value={catalogDrafts[entry.name] ?? entry.value ?? ''}
+                      oninput={(e) => { catalogDrafts = { ...catalogDrafts, [entry.name]: e.target.value }; }}
+                      onchange={(e) => onCatalogTextChange(entry, e)}
+                      class="w-32 px-2 py-1.5 rounded-lg text-xs focus:outline-none focus:ring-2 transition"
+                      style="background:var(--bg-surface-alt);color:var(--text-primary);border:1px solid var(--border-color);--tw-ring-color:var(--accent);"
+                      placeholder={entry.default ?? t('notSet')}
+                    />
+                  {:else}
+                    <input type="text" value={catalogDrafts[entry.name] ?? entry.value ?? ''}
+                      oninput={(e) => { catalogDrafts = { ...catalogDrafts, [entry.name]: e.target.value }; }}
+                      onchange={(e) => onCatalogTextChange(entry, e)}
+                      class="w-44 px-2 py-1.5 rounded-lg text-xs focus:outline-none focus:ring-2 transition"
+                      style="background:var(--bg-surface-alt);color:var(--text-primary);border:1px solid var(--border-color);--tw-ring-color:var(--accent);"
+                      placeholder={entry.default ?? t('notSet')}
+                    />
+                  {/if}
+                </div>
+              {/each}
+            {/each}
+            {#if catalogGroups.length === 0}
+              <div class="text-xs py-6 text-center" style="color:var(--text-tertiary);">{t('noSettingsFound')}</div>
+            {/if}
+          {/if}
         </div>
       </div>
 

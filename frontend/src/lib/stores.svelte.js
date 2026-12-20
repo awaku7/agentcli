@@ -421,6 +421,32 @@ export async function setToolsEnabled(enabled) {
   }
 }
 
+export async function fetchSettingsCatalog() {
+  try {
+    const resp = await fetch('/api/settings/catalog');
+    const data = await resp.json();
+    if (!resp.ok) return undefined;
+    return data.settings;
+  } catch (_) { return undefined; }
+}
+
+export async function setSetting(name, value) {
+  try {
+    const resp = await fetch('/api/settings/catalog', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, value }),
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      return { ok: false, error: data.error || `Request failed (${resp.status}).` };
+    }
+    return { ok: true, setting: data.setting };
+  } catch (err) {
+    return { ok: false, error: String(err) };
+  }
+}
+
 function privateMemoryContext() {
   return {
     project_id: _state.projectId,
