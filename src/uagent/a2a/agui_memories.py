@@ -28,8 +28,11 @@ Two deliberate differences from the Web endpoint, both following
 the design memo for this phase:
 
 - Entries are addressed by ``memory_id``, not by the Web list
-  index. Every record already carries a stable ``memory_id``, and
-  the by-id helpers used here are the same ones the agent's own
+  index. Records carry a stable ``memory_id`` -- a pre-migration
+  JSONL row that has none yet is assigned its deterministic legacy
+  id by the shared layer when it is listed here (and that id is
+  persisted, so the by-id helpers below resolve it) -- and the
+  by-id helpers used here are the same ones the agent's own
   memory tools call; an index would shift under the client
   whenever any entry is added or forgotten. The list items keep
   the Web shape (``idx`` / ``ts`` / ``datetime`` / ``note``) and
@@ -97,7 +100,10 @@ def _memory_item(index: int, record: dict[str, Any]) -> dict[str, Any]:
 
 def _list_memories() -> list[dict[str, Any]]:
     try:
-        records = _long_memory.load_long_memory_records()
+        # The with-ids load resolves (and persists) a stable id for
+        # legacy JSONL rows that have none, so every listed entry is
+        # addressable through the PUT/DELETE routes below.
+        records = _long_memory.load_long_memory_records_with_ids()
     except _long_memory.MemoryLoadError as exc:
         # The Web endpoint reports an unreadable store as 503 with
         # this message and the error type alongside; the AIP-193

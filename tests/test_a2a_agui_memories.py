@@ -289,6 +289,80 @@ def test_memories_round_trip_on_the_jsonl_backend(monkeypatch, tmp_path) -> None
     assert client.get("/agui/memories").json()["memories"] == []
 
 
+def _seed_legacy_jsonl(monkeypatch, tmp_path, rows) -> None:
+    """Point the JSONL backend at a file of pre-migration rows."""
+    import json
+
+    monkeypatch.setenv("UAGENT_MEMORY_BACKEND", "jsonl")
+    memory_file = tmp_path / "memory.jsonl"
+    monkeypatch.setenv("UAGENT_MEMORY_FILE", str(memory_file))
+    memory_file.write_text(
+        "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
+        encoding="utf-8",
+    )
+
+
+def test_legacy_jsonl_memories_get_stable_ids_and_stay_editable(
+    monkeypatch, tmp_path
+) -> None:
+    # Pre-migration rows carry only ts and note (no memory_id), and a
+    # tombstoned row sits between the two active ones: the assigned
+    # ids must follow the full-file position, not the active index.
+    _seed_legacy_jsonl(
+        monkeypatch,
+        tmp_path,
+        [
+            {"ts": 1700000000.0, "note": "legacy one"},
+            {"ts": 1700000050.0, "note": "already forgotten", "status": "deleted"},
+            {"ts": 1700000100.0, "note": "legacy two"},
+        ],
+    )
+    client = _serve(monkeypatch)
+
+    items = client.get("/agui/memories").json()["memories"]
+    assert [item["note"] for item in items] == ["legacy one", "legacy two"]
+    first_id, second_id = items[0]["memory_id"], items[1]["memory_id"]
+    assert first_id.startswith("legacy-jsonl-")
+    assert second_id.startswith("legacy-jsonl-")
+    assert first_id != second_id
+
+    # The ids are stable across listings and persisted in the store,
+    # so the by-id routes (and the shared layer) resolve them.
+    again = client.get("/agui/memories").json()["memories"]
+    assert [item["memory_id"] for item in again] == [first_id, second_id]
+    assert [
+        record.get("memory_id") for record in long_memory.load_long_memory_records()
+    ] == [
+        first_id,
+        second_id,
+    ]
+
+    updated = client.put(f"/agui/memories/{second_id}", json={"note": "legacy edited"})
+    assert updated.status_code == 200
+    assert client.delete(f"/agui/memories/{first_id}").status_code == 200
+    remaining = client.get("/agui/memories").json()["memories"]
+    assert [(item["memory_id"], item["note"]) for item in remaining] == [
+        (second_id, "legacy edited")
+    ]
+
+
+def test_legacy_jsonl_memory_resolves_by_id_without_a_prior_listing(
+    monkeypatch, tmp_path
+) -> None:
+    row = {"ts": 1700000000.0, "note": "legacy only"}
+    _seed_legacy_jsonl(monkeypatch, tmp_path, [row])
+    client = _serve(monkeypatch)
+
+    # The deterministic legacy id resolves in the mutation helpers
+    # even when no listing assigned (persisted) it first.
+    legacy_id = long_memory._legacy_jsonl_memory_id(row, 0)
+    updated = client.put(f"/agui/memories/{legacy_id}", json={"note": "edited by id"})
+    assert updated.status_code == 200
+    assert long_memory.find_long_memory_by_id(legacy_id)["note"] == "edited by id"
+    assert client.delete(f"/agui/memories/{legacy_id}").status_code == 200
+    assert client.get("/agui/memories").json()["memories"] == []
+
+
 # --- gate and auth -------------------------------------------------------------
 
 

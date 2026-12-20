@@ -878,6 +878,27 @@ def load_long_memory_records() -> list[dict[str, Any]]:
     return _load_jsonl_records(include_deleted=False)
 
 
+def load_long_memory_records_with_ids() -> list[dict[str, Any]]:
+    """Load active records, resolving a stable memory_id for each.
+
+    Pre-migration JSONL rows may carry no ``memory_id``; each such row
+    is resolved through :func:`_entry_memory_id`, which persists the
+    deterministic legacy id in place, so an id handed out from this
+    listing is the same id the by-id find/update/delete helpers
+    resolve afterwards. SQLite rows always carry an id (the store
+    assigns one on migration), so for that backend this is a plain
+    load and a row that still has no id keeps none.
+    """
+    records = load_long_memory_records()
+    for index, record in enumerate(records):
+        if str(record.get("memory_id") or ""):
+            continue
+        memory_id = _entry_memory_id(records, index)
+        if memory_id:
+            record["memory_id"] = memory_id
+    return records
+
+
 def _load_jsonl_records(*, include_deleted: bool) -> list[dict[str, Any]]:
     """Read JSONL memory rows, hiding tombstoned rows unless requested."""
     memory_file = get_memory_file_path()
@@ -1008,7 +1029,15 @@ def _read_forgotten_note_keys() -> set[str]:
 
 
 def find_long_memory_by_id(memory_id: str) -> dict[str, Any] | None:
-    """Return the active record for ``memory_id``, or None."""
+    """Return the active record for ``memory_id``, or None.
+
+    A legacy JSONL row whose deterministic id has not been persisted
+    yet also resolves: each id-less row is assigned its stable id
+    through :func:`_entry_memory_id` (the same resolution the index
+    helpers and :func:`load_long_memory_records_with_ids` use) and
+    compared, so a by-id caller holding that id finds the row even
+    without a prior listing or index-based edit.
+    """
     target = str(memory_id or "").strip()
     if not target:
         return None
@@ -1019,6 +1048,14 @@ def find_long_memory_by_id(memory_id: str) -> dict[str, Any] | None:
     for record in records:
         if str(record.get("memory_id") or "") == target:
             return record
+    if _use_sqlite():
+        return None
+    for index, record in enumerate(records):
+        if str(record.get("memory_id") or ""):
+            continue
+        resolved = _entry_memory_id(records, index)
+        if resolved is not None and resolved == target:
+            return {**record, "memory_id": resolved}
     return None
 
 
