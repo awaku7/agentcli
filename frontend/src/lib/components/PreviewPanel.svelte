@@ -35,7 +35,7 @@
           title="Artifact Preview"
           sandbox="allow-scripts"
           class="w-full h-full border-none"
-          srcdoc={artifactHtml.includes('tailwindcss') ? artifactHtml : artifactHtml.replace('</head>', '<script src="https://cdn.tailwindcss.com"><\/script></head>')}
+          srcdoc={artifactHtml.includes('tailwindcss') ? artifactHtml : artifactHtml.replace('</head>', '<script src="/static/tailwind-play.js"><\/script></head>')}
           style="background:var(--bg-surface);"
         ></iframe>
       {:else}
