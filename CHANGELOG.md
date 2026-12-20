@@ -1,8 +1,11 @@
 ## [Unreleased]
 
+## [0.8.31] - 2026-12-20
+
 ### Changed
 
-- Raise the minimum `llmcapa` version to the latest published release, `0.6.25`.
+- Raise the minimum `llmcapa` version to `0.6.25`.
+- Update the release skill to handle user-approved pre-existing changes safely before continuing the release workflow.
 
 ## [0.8.30] - 2026-12-20
 
