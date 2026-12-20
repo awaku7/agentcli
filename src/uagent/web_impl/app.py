@@ -101,6 +101,7 @@ _memory_store_tracking_lock = threading.Lock()
 _PROCESS_AUTH_READ_PATHS = frozenset(
     {
         "/api/tools-enabled",
+        "/api/settings/catalog",
     }
 )
 _PROCESS_ADMIN_PATHS = frozenset(
@@ -113,6 +114,7 @@ _PROCESS_ADMIN_PATHS = frozenset(
 _PROCESS_ADMIN_WRITE_PATHS = frozenset(
     {
         "/api/tools-enabled",
+        "/api/settings/catalog",
     }
 )
 
