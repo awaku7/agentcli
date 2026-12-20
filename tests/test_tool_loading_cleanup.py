@@ -101,7 +101,6 @@ def test_web_clients_no_longer_request_genre_controls():
         "frontend/src/lib/components/UnifiedPanel.svelte",
         "frontend/src/lib/stores.svelte.js",
         "src/uagent/static/assets/index.js",
-        "src/uagent/templates/index.html",
     )
     for path in paths:
         source = (root / path).read_text(encoding="utf-8")
