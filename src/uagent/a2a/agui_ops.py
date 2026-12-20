@@ -17,7 +17,16 @@ here, mirroring their Web endpoints:
   room skill-catalog refresh has no counterpart here: AG-UI turns
   rebuild their initial messages on every run and history replay
   carries only user/assistant messages, so no stored catalog can go
-  stale; the new flag value simply applies from the next run.
+  stale; the new flag value simply applies from the next run. One
+  A2A-only precondition: a Remote turn's tools run only through
+  the MXC sandbox backend, which the lifespan initializes only
+  when the server starts with tools enabled. Enabling tools while
+  no compliant backend is installed (the server was started with
+  ``--no-use-tool`` / ``UAGENT_USE_TOOL=0``) is therefore rejected
+  with 409 instead of reporting a success whose sandbox tools
+  would all be denied; the error says a restart with tools
+  enabled is required. Disabling tools never needs the backend
+  and always goes through (subject to the busy check).
 - ``GET /agui/logs`` mirrors ``/api/logs``: the paginated session
   listing (``page`` / ``per_page`` / ``q``) with the same envelope
   and item shape, from the same sources -- the SQLite session store
@@ -26,8 +35,14 @@ here, mirroring their Web endpoints:
   JSONL log files. The Web endpoint filters by principal; this
   server has a single-token model, so the bearer token is the
   credential and the listing is the local-equivalent unfiltered
-  one, with no current session to exclude. Log *content* preview
-  endpoints and live log streaming are not part of this surface.
+  one. One difference from the Web file branch: the Web endpoint
+  excludes its live session's log file, but this server does not
+  rotate ``core.LOG_FILE`` between tasks -- in JSONL mode (or with
+  the session store disabled) every A2A turn appends to that one
+  file, so excluding it would hide all of the server's activity;
+  the file listing therefore includes the current file. Log
+  *content* preview endpoints and live log streaming are not part
+  of this surface.
 
 The routes sit inside the AG-UI gate and the existing bearer auth.
 """
@@ -64,6 +79,47 @@ _ACTIVE_TASK_STATUSES = (
 _BUSY_MESSAGE = (
     "Cannot change tools-enabled while busy. " "Wait for the current task to complete."
 )
+
+_SANDBOX_UNAVAILABLE_MESSAGE = (
+    "Cannot enable tools: the sandbox backend was not initialized "
+    "at startup (this server was started with tools disabled). "
+    "Restart the server with tools enabled "
+    "(--use-tool or UAGENT_USE_TOOL=1) to enable tools."
+)
+
+
+def _sandbox_backend_ready() -> bool:
+    """Whether a compliant MXC sandbox backend is installed.
+
+    Mirrors the lifespan's validation in ``a2a/server.py``: a
+    session manager must be installed and its capabilities must
+    satisfy the Remote profile's minimum (including the VM
+    acceptance evidence when a VM minimum is configured). A server
+    started with tools disabled never initializes a manager, so
+    this is False there until a restart.
+    """
+    try:
+        from ..runtime.execution_broker import (
+            IsolationLevel,
+            SecurityProfile,
+            required_sandbox_capabilities,
+        )
+        from ..runtime.mxc_backend import current_session_manager
+
+        manager = current_session_manager()
+        if manager is None:
+            return False
+        capabilities = getattr(manager, "capabilities", None)
+        if capabilities is None:
+            return False
+        minimum, required = required_sandbox_capabilities(SecurityProfile.REMOTE)
+        if not capabilities.satisfies(minimum_isolation=minimum, required=required):
+            return False
+        if minimum >= IsolationLevel.VM and not capabilities.remote_acceptance_passed:
+            return False
+        return True
+    except Exception:
+        return False
 
 
 def _any_turn_active(store: Any) -> bool:
@@ -199,7 +255,11 @@ def _file_items(search_term: str) -> list[dict[str, Any]]:
     from .. import core
 
     items: list[dict[str, Any]] = []
-    for path in core.find_log_files(exclude_current=True):
+    # Include the current log file (unlike the Web endpoint): this
+    # server never rotates core.LOG_FILE between tasks, so in JSONL
+    # mode it holds every A2A turn this process has run -- excluding
+    # it would return an empty listing until the server restarts.
+    for path in core.find_log_files(exclude_current=False):
         try:
             st = os.stat(path)
             item: dict[str, Any] = {
@@ -301,6 +361,16 @@ def register_agui_ops_routes(
                 message="Invalid JSON body.",
             )
         enabled = bool(body.get("enabled", True))
+        if enabled and not _sandbox_backend_ready():
+            # The flag alone would advertise tools whose sandbox
+            # execution is then denied on every call (no backend was
+            # initialized at startup); fail closed with the restart
+            # the operator actually needs, and leave the flag off.
+            raise A2AHttpError(
+                status_code=409,
+                code="FAILED_PRECONDITION",
+                message=_SANDBOX_UNAVAILABLE_MESSAGE,
+            )
         core.tools_enabled = enabled
         state = "ON" if enabled else "OFF"
         return {

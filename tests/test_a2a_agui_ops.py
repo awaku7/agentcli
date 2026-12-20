@@ -21,6 +21,12 @@ from uagent.a2a import agui as agui_module
 from uagent.a2a import server
 from uagent.a2a.task_store import InMemoryTaskStore, TaskRecord
 from uagent.auth.credential_store import InMemoryCredentialStore
+from uagent.runtime import mxc_backend
+from uagent.runtime.execution_broker import (
+    IsolationLevel,
+    SandboxCapabilities,
+    SandboxCapability,
+)
 from uagent.runtime.session_store import SessionStore
 
 TOKEN = "agui-" + "ops-test-token"
@@ -30,6 +36,18 @@ async def _allow_auth():
     return {"subject": "test"}
 
 
+class _FakeSandboxManager:
+    """A session manager whose capabilities satisfy the Remote minimum."""
+
+    capabilities = SandboxCapabilities(
+        isolation_level=IsolationLevel.CONTAINER,
+        available=frozenset(SandboxCapability),
+    )
+
+    def close_all(self):  # pragma: no cover - never installed globally
+        pass
+
+
 def _serve(
     monkeypatch: pytest.MonkeyPatch,
     *,
@@ -37,7 +55,14 @@ def _serve(
     task_store: InMemoryTaskStore | None = None,
 ) -> TestClient:
     monkeypatch.setenv("UAGENT_A2A_AGUI_ENABLED", "1" if gate else "0")
+    monkeypatch.delenv("UAGENT_REMOTE_SANDBOX_MIN_ISOLATION", raising=False)
     monkeypatch.setattr(server, "require_bearer_auth", _allow_auth)
+    # Simulate a server started with tools enabled: its lifespan
+    # installed a compliant sandbox backend. Tests for the
+    # started-tool-less case re-patch current_session_manager.
+    monkeypatch.setattr(
+        mxc_backend, "current_session_manager", lambda: _FakeSandboxManager()
+    )
     if task_store is not None:
         monkeypatch.setattr(server, "_build_task_store", lambda: task_store)
     else:
@@ -152,6 +177,50 @@ def test_post_tools_enabled_is_rejected_while_an_a2a_task_is_active(
     assert core.tools_enabled is True
 
 
+def test_post_tools_enabled_on_is_rejected_without_a_sandbox_backend(
+    monkeypatch,
+) -> None:
+    # A server started with --no-use-tool / UAGENT_USE_TOOL=0 never
+    # initializes the MXC session manager; enabling must not report
+    # a success whose sandbox tools would all be denied.
+    client = _serve(monkeypatch)
+    monkeypatch.setattr(mxc_backend, "current_session_manager", lambda: None)
+    monkeypatch.setattr(core, "tools_enabled", False)
+
+    response = client.post("/agui/tools-enabled", json={"enabled": True})
+
+    assert response.status_code == 409
+    error = response.json()["error"]
+    assert error["status"] == "FAILED_PRECONDITION"
+    assert "Restart the server with tools enabled" in error["message"]
+    assert core.tools_enabled is False
+
+    # Disabling never needs the backend and still goes through.
+    off = client.post("/agui/tools-enabled", json={"enabled": False})
+    assert off.status_code == 200
+    assert core.tools_enabled is False
+
+
+def test_post_tools_enabled_on_is_rejected_with_an_insufficient_backend(
+    monkeypatch,
+) -> None:
+    class _WeakManager:
+        capabilities = SandboxCapabilities()
+
+        def close_all(self):
+            pass
+
+    client = _serve(monkeypatch)
+    monkeypatch.setattr(mxc_backend, "current_session_manager", lambda: _WeakManager())
+    monkeypatch.setattr(core, "tools_enabled", False)
+
+    response = client.post("/agui/tools-enabled", json={"enabled": True})
+
+    assert response.status_code == 409
+    assert response.json()["error"]["status"] == "FAILED_PRECONDITION"
+    assert core.tools_enabled is False
+
+
 # --- GET /agui/logs ----------------------------------------------------------
 
 
@@ -232,6 +301,31 @@ def test_get_logs_lists_jsonl_files_with_the_web_item_shape(
     assert older_item["response_count"] == 0
     assert older_item["response_status"] == "none"
     assert older_item["latest_response_id"] == ""
+
+
+def test_get_logs_includes_the_current_log_file(monkeypatch, tmp_path) -> None:
+    # The A2A server does not rotate core.LOG_FILE between tasks:
+    # in JSONL mode every turn of this process appends to that one
+    # file, so the listing must include it (the Web endpoint's
+    # exclude-current rule would hide all of the server's activity).
+    _isolate_log_files(monkeypatch, tmp_path)
+    current = _write_log(
+        tmp_path,
+        "scheck_log_current.jsonl",
+        [
+            {"role": "user", "content": "current file question"},
+            {"role": "assistant", "content": "current file answer"},
+        ],
+        mtime=1_700_200_000,
+    )
+    client = _serve(monkeypatch)
+
+    payload = client.get("/agui/logs").json()
+
+    assert payload["total"] == 1
+    assert payload["logs"][0]["path"] == current
+    assert payload["logs"][0]["name"] == "scheck_log_current.jsonl"
+    assert payload["logs"][0]["summary"] == "current file question"
 
 
 def test_get_logs_paginates_and_searches(monkeypatch, tmp_path) -> None:
