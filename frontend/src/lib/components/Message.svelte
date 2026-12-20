@@ -1,5 +1,5 @@
 <script>
-  import { extractHtmlFromText, formatMessageBody, normalizeToolMessage, escapeHtml } from '../../lib/utils.js';
+  import { extractHtmlFromText, formatMessageBody, normalizeToolMessage, unwrapExternalContent, isToolResultEnvelope, toolEnvelopeBodyText, escapeHtml } from '../../lib/utils.js';
   import { setArtifactHtml } from '../../lib/stores.svelte.js';
   import { t } from '../../lib/i18n.svelte.js';
 
@@ -36,11 +36,16 @@
   }
 
   let toolSummary = $derived(role === 'tool' ? displayContent : '');
-  let toolFullText = $derived(content.trim());
+  // External-data results arrive fenced between external-content
+  // markers; unwrap before any display decision so neither the fence
+  // nor the raw result envelope is what the user reads.
+  let toolFullText = $derived(unwrapExternalContent(content).trim());
   let toolParsed = $derived(role === 'tool' ? parseToolJson(toolFullText) : null);
-  let toolFullDisplay = $derived(
-    toolParsed ? JSON.stringify(toolParsed, null, 2) : toolFullText
-  );
+  let toolFullDisplay = $derived.by(() => {
+    if (!toolParsed) return toolFullText;
+    if (isToolResultEnvelope(toolParsed)) return toolEnvelopeBodyText(toolParsed);
+    return JSON.stringify(toolParsed, null, 2);
+  });
   let toolShowFull = $derived(
     role === 'tool' &&
       !toolParsed &&

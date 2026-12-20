@@ -142,13 +142,52 @@ export function formatMessageBody(body) {
   return result;
 }
 
+export const EXTERNAL_CONTENT_BEGIN = '---BEGIN_UAGENT_EXTERNAL_CONTENT---';
+export const EXTERNAL_CONTENT_END = '---END_UAGENT_EXTERNAL_CONTENT---';
+
+// External-data tools (search_web, fetch_url, ...) have their results
+// fenced server-side between the BEGIN/END markers above so the model
+// treats the payload as data, not instructions. The CLI display unwraps
+// the fence before summarizing; do the same here so the fence itself
+// never becomes the visible summary or body.
+export function unwrapExternalContent(text) {
+  const trimmed = String(text || '').trim();
+  const prefix = `${EXTERNAL_CONTENT_BEGIN}\n`;
+  const suffix = `\n${EXTERNAL_CONTENT_END}`;
+  if (trimmed.startsWith(prefix) && trimmed.endsWith(suffix)) {
+    return trimmed.slice(prefix.length, trimmed.length - suffix.length);
+  }
+  return trimmed;
+}
+
+// Standard tool-result envelope: {"ok":..., "st":..., "msg":...,
+// "d":...}. The summary reads "msg"; the expanded body shows the
+// payload "d" instead of the raw envelope mechanics.
+export function isToolResultEnvelope(value) {
+  return (
+    !!value &&
+    typeof value === 'object' &&
+    !Array.isArray(value) &&
+    'ok' in value &&
+    ('msg' in value || 'd' in value)
+  );
+}
+
+export function toolEnvelopeBodyText(parsed) {
+  if (typeof parsed.d === 'string') return parsed.d;
+  if (parsed.d !== undefined && parsed.d !== null) {
+    return JSON.stringify(parsed.d, null, 2);
+  }
+  return typeof parsed.msg === 'string' ? parsed.msg : '';
+}
+
 export function normalizeToolMessage(msg) {
   const role = String(msg.role || '').toLowerCase();
   const name = String(msg.name || '').toLowerCase();
   const toolLabel = name || 'tool';
   let body = String(msg.content || '');
   if (role !== 'tool') return body;
-  const trimmed = body.trim();
+  const trimmed = unwrapExternalContent(body).trim();
   if (!trimmed) return '';
   let parsed = null;
   if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
@@ -160,6 +199,7 @@ export function normalizeToolMessage(msg) {
     }
     if (parsed.saved_path) return `${toolLabel}: ${basename(parsed.saved_path)}`;
     if (typeof parsed.message === 'string' && parsed.message.trim()) return `${toolLabel}: ${parsed.message.trim()}`;
+    if (typeof parsed.msg === 'string' && parsed.msg.trim()) return `${toolLabel}: ${parsed.msg.trim()}`;
     if (parsed.ok === true) return `${toolLabel}: done`;
     return `${toolLabel}: result`;
   }

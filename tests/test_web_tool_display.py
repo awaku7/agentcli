@@ -98,3 +98,44 @@ def test_shipped_bundle_contains_tool_display() -> None:
     assert "1200" in bundle
     assert ",null,2)" in bundle
     assert "tool_calls" not in bundle
+
+
+def test_external_content_fence_is_unwrapped_for_display() -> None:
+    utils = _read("frontend/src/lib/utils.js")
+
+    # External-data results are fenced server-side; the summary path
+    # must strip the fence before parsing, or the fence line itself
+    # becomes the one-line summary.
+    assert "export function unwrapExternalContent(text)" in utils
+    assert "'---BEGIN_UAGENT_EXTERNAL_CONTENT---'" in utils
+    assert "'---END_UAGENT_EXTERNAL_CONTENT---'" in utils
+    assert "unwrapExternalContent(body)" in utils
+
+
+def test_summary_uses_envelope_msg_field() -> None:
+    utils = _read("frontend/src/lib/utils.js")
+
+    # The standard envelope's human-readable field is "msg"; without
+    # this the summary falls back to "done"/"result" even when the
+    # envelope carries a real message.
+    assert "typeof parsed.msg === 'string' && parsed.msg.trim()" in utils
+    assert "export function isToolResultEnvelope(value)" in utils
+    assert "export function toolEnvelopeBodyText(parsed)" in utils
+
+
+def test_message_unwraps_fence_before_display_decisions() -> None:
+    source = _read(MESSAGE_SVELTE)
+
+    # The full-text / expandable decisions run on the unwrapped text,
+    # and a standard envelope expands to its payload ("d" as text or
+    # pretty JSON, else "msg") instead of the raw envelope.
+    assert "unwrapExternalContent(content)" in source
+    assert "isToolResultEnvelope(toolParsed)" in source
+    assert "toolEnvelopeBodyText(toolParsed)" in source
+
+
+def test_shipped_bundle_contains_external_unwrap() -> None:
+    bundle = _read("src/uagent/static/assets/index.js")
+
+    assert "---BEGIN_UAGENT_EXTERNAL_CONTENT---" in bundle
+    assert "---END_UAGENT_EXTERNAL_CONTENT---" in bundle
