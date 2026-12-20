@@ -1,10 +1,11 @@
 <script>
   import { t } from '../../lib/i18n.svelte.js';
-  import { getStatus, getCurrentTool, getRoomId } from '../../lib/stores.svelte.js';
+  import { getStatus, getCurrentTool, getRoomId, getLogOpen, toggleLogPanel } from '../../lib/stores.svelte.js';
 
   let { onToggleSidebar } = $props();
   let status = $derived(getStatus());
   let currentTool = $derived(getCurrentTool());
+  let logOpen = $derived(getLogOpen());
   let dark = $state(document.documentElement.classList.contains('dark'));
 
   function toggleDark() {
@@ -37,6 +38,7 @@
   </div>
   <div class="flex items-center gap-2 shrink-0">
     <span class="text-xs font-semibold px-2 py-0.5 rounded-full truncate" class:status-idle={!status.busy} class:status-busy={status.busy} style="max-width:clamp(7rem,24vw,18rem);background:{status.busy ? 'rgba(239,68,68,0.1)' : 'rgba(16,185,129,0.1)'};" title={status.busy && status.label !== 'WAIT' && currentTool ? currentTool : status.label}>{status.busy && status.label !== 'WAIT' && currentTool ? `${currentTool} · ${t('toolRunning')}` : status.label}</span>
+    <button onclick={toggleLogPanel} class="h-9 px-2.5 rounded-xl flex items-center justify-center cursor-pointer border font-mono text-sm" style="background:{logOpen ? 'var(--accent-subtle)' : 'transparent'};border-color:var(--border-color);color:{logOpen ? 'var(--accent)' : 'var(--text-secondary)'};" title={t('tabLogs')} aria-label={t('tabLogs')}>&gt;_</button>
     <button onclick={toggleDark} class="w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer border" style="background:transparent;border-color:var(--border-color);color:var(--text-secondary);" title={t('darkMode')}>{dark ? '☀️' : '🌙'}</button>
   </div>
 </div>
