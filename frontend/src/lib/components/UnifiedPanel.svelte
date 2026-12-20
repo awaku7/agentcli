@@ -61,6 +61,7 @@
   let catalogError = $state('');
   let catalogQuery = $state('');
   let secretDrafts = $state({});
+  let catalogDrafts = $state({});
   let catalogRequested = false;
 
   async function loadCatalog(opts = {}) {
@@ -105,6 +106,20 @@
     return ['1', 'true', 'yes', 'on'].includes(v);
   }
 
+  function dropCatalogDraft(entry) {
+    if (entry.kind === 'secret') {
+      if (!(entry.name in secretDrafts)) return;
+      const drafts = { ...secretDrafts };
+      delete drafts[entry.name];
+      secretDrafts = drafts;
+      return;
+    }
+    if (!(entry.name in catalogDrafts)) return;
+    const drafts = { ...catalogDrafts };
+    delete drafts[entry.name];
+    catalogDrafts = drafts;
+  }
+
   async function applySetting(entry, value) {
     const result = await setSetting(entry.name, value);
     if (result.ok) {
@@ -112,27 +127,36 @@
       if (catalog) {
         catalog = catalog.map(e => (e.name === entry.name ? result.setting : e));
       }
-      if (entry.kind === 'secret') {
-        const drafts = { ...secretDrafts };
-        delete drafts[entry.name];
-        secretDrafts = drafts;
-      }
-      return;
+      dropCatalogDraft(entry);
+      return result;
     }
     catalogError = result.error;
+    // A refused edit must not stay on screen: dropping the draft makes
+    // the rendered value the server's value again (a catalog refresh
+    // alone cannot do that — Svelte's set_value caches the last
+    // rendered value, and the server value is unchanged, so it would
+    // skip updating the input and leave the refused text visible).
+    dropCatalogDraft(entry);
     // Snap back to the server's actual state after a refused edit,
     // without clearing the error that explains the refusal.
     loadCatalog({ preserveError: true });
+    return result;
   }
 
-  function onCatalogTextChange(entry, e) {
+  async function onCatalogTextChange(entry, e) {
     const v = e.target.value;
-    applySetting(entry, v === '' ? null : v);
+    catalogDrafts = { ...catalogDrafts, [entry.name]: v };
+    const result = await applySetting(entry, v === '' ? null : v);
+    // Reset the element explicitly as well, in case the change was
+    // not tracked as a draft (e.g. no input event preceded it).
+    if (!result.ok) e.target.value = entry.value ?? '';
   }
 
-  function onCatalogEnumChange(entry, e) {
+  async function onCatalogEnumChange(entry, e) {
     const v = e.target.value;
-    applySetting(entry, v === '' ? null : v);
+    catalogDrafts = { ...catalogDrafts, [entry.name]: v };
+    const result = await applySetting(entry, v === '' ? null : v);
+    if (!result.ok) e.target.value = entry.value ?? '';
   }
 
   function onSecretChange(entry) {
@@ -426,7 +450,7 @@
                       style="background:{boolIsOn(entry) ? 'var(--accent)' : 'var(--border-color)'};border:1px solid {boolIsOn(entry) ? 'var(--accent)' : 'var(--text-tertiary)'};"
                     ><span class="absolute top-0.5 w-5 h-5 rounded-full shadow transition" style="background:{boolIsOn(entry) ? '#fff' : 'var(--text-primary)'};left:{boolIsOn(entry) ? 'calc(100% - 22px)' : '2px'};outline:1px solid var(--border-color);outline-offset:-1px;"></span></button>
                   {:else if entry.kind === 'enum'}
-                    <select value={entry.value ?? ''} onchange={(e) => onCatalogEnumChange(entry, e)}
+                    <select value={catalogDrafts[entry.name] ?? entry.value ?? ''} onchange={(e) => onCatalogEnumChange(entry, e)}
                       class="w-44 border rounded-lg px-2 py-1.5 text-xs font-medium focus:outline-none focus:ring-2 transition"
                       style="border-color:var(--border-color);color:var(--text-primary);background:var(--bg-surface-alt);--tw-ring-color:var(--accent);"
                     >
@@ -445,13 +469,17 @@
                       autocomplete="new-password"
                     />
                   {:else if entry.kind === 'number'}
-                    <input type="number" step={entry.integer ? '1' : 'any'} value={entry.value ?? ''} onchange={(e) => onCatalogTextChange(entry, e)}
+                    <input type="number" step={entry.integer ? '1' : 'any'} value={catalogDrafts[entry.name] ?? entry.value ?? ''}
+                      oninput={(e) => { catalogDrafts = { ...catalogDrafts, [entry.name]: e.target.value }; }}
+                      onchange={(e) => onCatalogTextChange(entry, e)}
                       class="w-32 px-2 py-1.5 rounded-lg text-xs focus:outline-none focus:ring-2 transition"
                       style="background:var(--bg-surface-alt);color:var(--text-primary);border:1px solid var(--border-color);--tw-ring-color:var(--accent);"
                       placeholder={entry.default ?? t('notSet')}
                     />
                   {:else}
-                    <input type="text" value={entry.value ?? ''} onchange={(e) => onCatalogTextChange(entry, e)}
+                    <input type="text" value={catalogDrafts[entry.name] ?? entry.value ?? ''}
+                      oninput={(e) => { catalogDrafts = { ...catalogDrafts, [entry.name]: e.target.value }; }}
+                      onchange={(e) => onCatalogTextChange(entry, e)}
                       class="w-44 px-2 py-1.5 rounded-lg text-xs focus:outline-none focus:ring-2 transition"
                       style="background:var(--bg-surface-alt);color:var(--text-primary);border:1px solid var(--border-color);--tw-ring-color:var(--accent);"
                       placeholder={entry.default ?? t('notSet')}

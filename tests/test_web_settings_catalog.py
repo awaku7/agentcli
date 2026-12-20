@@ -399,6 +399,20 @@ def test_snap_back_refresh_preserves_the_write_error() -> None:
     assert "step={entry.integer ? '1' : 'any'}" in source
 
 
+def test_refused_edits_drop_the_draft_so_inputs_snap_back() -> None:
+    source = _read("frontend/src/lib/components/UnifiedPanel.svelte")
+
+    # Text, number and enum editors render the in-progress draft when
+    # one exists, so a refused edit can be rolled back by dropping it:
+    # Svelte caches the last rendered input value, and a catalog refresh
+    # alone would leave the refused text on screen.
+    assert "let catalogDrafts = $state({});" in source
+    assert "function dropCatalogDraft(entry)" in source
+    assert "value={catalogDrafts[entry.name] ?? entry.value ?? ''}" in source
+    # The draft is dropped on a successful write and on a refusal alike.
+    assert source.count("dropCatalogDraft(entry);") >= 2
+
+
 def test_built_bundle_carries_the_catalog_endpoint() -> None:
     bundle = _read("src/uagent/static/assets/index.js")
 
