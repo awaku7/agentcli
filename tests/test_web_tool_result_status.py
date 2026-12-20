@@ -13,13 +13,23 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from types import SimpleNamespace
 import time
 
 import pytest
 
+from uagent.llm_flow_helpers import _execute_tool_calls
+from uagent.runtime.context_manager import ContextManager
+from uagent.runtime.tool_result_manager import ContextResultManager
 from uagent.tools._trace import _TOOL_CALL_TIMINGS
+from uagent.tools.response_util import make_std_response
 from uagent.web_impl import io, rooms
-from uagent.web_impl.rooms import WebRoom
+from uagent.web_impl.rooms import (
+    WebRoom,
+    _prepare_display_message,
+    _rebuild_history_display_message,
+    _tool_result_ok,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -218,3 +228,203 @@ def test_shipped_bundle_contains_tool_result_status() -> None:
     assert "tool_elapsed_seconds" in bundle
     assert "#22c55e" in bundle
     assert "#ef4444" in bundle
+
+
+class _Cache:
+    def record_file_access(self, filename):
+        pass
+
+
+def _run_web_tool(monkeypatch: pytest.MonkeyPatch, *, result: str) -> list[dict]:
+    """Execute one tool call against a Web (host-UI) core, capturing logs."""
+    monkeypatch.setattr(
+        "uagent.llm_flow_helpers.tools.is_parallel_safe", lambda *args: False
+    )
+    monkeypatch.setattr(
+        "uagent.llm_flow_helpers.tools.run_tool",
+        lambda name, args, **_kwargs: result,
+    )
+    logged: list[dict] = []
+    core = SimpleNamespace(
+        _is_web=True,
+        set_status=lambda *args: None,
+        show_tool_output=False,
+        log_message=logged.append,
+    )
+    _execute_tool_calls(
+        tool_calls_list=[
+            {
+                "id": "call-1",
+                "type": "function",
+                "function": {"name": "calculator", "arguments": "{}"},
+            }
+        ],
+        messages=[],
+        core=core,
+        cache_mgr=_Cache(),
+    )
+    return logged
+
+
+def test_default_mode_plain_result_reaches_room_with_outcome(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # In the default display mode the executor logs the plain tool
+    # message for host UIs, and the Web worker's patched log_message
+    # routes role="tool" messages to the room -- so a plain result is
+    # delivered live and carries its outcome, not just attachments.
+    monkeypatch.delenv("UAGENT_SHOW_TOOL_RESULTS", raising=False)
+    logged = _run_web_tool(
+        monkeypatch,
+        result=make_std_response(False, "[ERR] boom", {"value": 1}),
+    )
+    tool_msgs = [m for m in logged if m.get("role") == "tool"]
+    assert len(tool_msgs) == 1
+
+    room = WebRoom("room-live-plain")
+    room.add_message(dict(tool_msgs[0]))
+
+    display = room.messages[-1]
+    assert display["tool_result"] is True
+    assert display["tool_ok"] is False
+
+
+def test_prepare_display_message_derives_outcome_from_history() -> None:
+    history_msg = {
+        "role": "tool",
+        "name": "cmd_exec_json",
+        "content": json.dumps({"ok": False, "msg": "boom"}),
+        "tool_call_id": "call-9",
+    }
+
+    display = _prepare_display_message(history_msg)
+
+    assert display["tool_call_id"] == "call-9"
+    assert display["tool_result"] is True
+    assert display["tool_ok"] is False
+    # Elapsed time cannot be recovered from history.
+    assert "tool_elapsed_seconds" not in display
+
+
+def test_prepare_display_message_leaves_trace_without_outcome() -> None:
+    trace_msg = {"role": "tool", "name": "read_file", "content": "Running read_file"}
+
+    display = _prepare_display_message(trace_msg)
+
+    assert "tool_result" not in display
+    assert "tool_ok" not in display
+
+
+def test_rebuild_history_display_message_restores_outcome() -> None:
+    # The reconnect snapshot and :load rebuild display copies from the
+    # stored history through this path; the outcome must be re-derived
+    # there or the color is lost on rebuild.
+    history_msg = {
+        "role": "tool",
+        "name": "read_file",
+        "content": json.dumps({"ok": True, "d": {}}),
+        "tool_call_id": "call-3",
+    }
+
+    display = _rebuild_history_display_message(history_msg)
+
+    assert display["tool_call_id"] == "call-3"
+    assert display["tool_result"] is True
+    assert display["tool_ok"] is True
+    assert "tool_elapsed_seconds" not in display
+
+
+def _projected_content(
+    monkeypatch: pytest.MonkeyPatch, result: str, *, artifact_threshold: str = "100000"
+) -> str:
+    """Run one tool call and return the stored content (projected if large)."""
+    monkeypatch.setenv("UAGENT_TOOL_RESULT_MAX_CHARS", "12000")
+    monkeypatch.setenv(
+        "UAGENT_TOOL_RESULT_ARTIFACT_THRESHOLD_CHARS", artifact_threshold
+    )
+    monkeypatch.setattr(
+        "uagent.llm_flow_helpers.tools.is_parallel_safe", lambda *args: False
+    )
+    monkeypatch.setattr(
+        "uagent.llm_flow_helpers.tools.run_tool",
+        lambda name, args, **_kwargs: result,
+    )
+    core = SimpleNamespace(
+        show_tool_output=False,
+        set_status=lambda *args: None,
+        log_message=lambda message: None,
+        record_tool_result=lambda record, history: None,
+        context_manager=ContextManager(
+            result_manager=ContextResultManager(max_preview_rows=500)
+        ),
+    )
+    messages: list[dict] = []
+    _execute_tool_calls(
+        tool_calls_list=[
+            {
+                "id": "call-1",
+                "type": "function",
+                "function": {"name": "calculator", "arguments": "{}"},
+            }
+        ],
+        messages=messages,
+        core=core,
+        cache_mgr=_Cache(),
+    )
+    return str(messages[0]["content"])
+
+
+def test_projected_envelope_outcome_recovered(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    failed = _projected_content(
+        monkeypatch,
+        make_std_response(False, "[ERR] boom", {"log": "x" * 30000}),
+    )
+    assert "[tool result projected by ContextResultManager]" in failed
+    assert _tool_result_ok(failed) is False
+
+    succeeded = _projected_content(
+        monkeypatch,
+        make_std_response(
+            True,
+            "[OK] done",
+            {"rows": [{"i": i, "v": "y" * 80} for i in range(400)]},
+        ),
+    )
+    assert "[tool result projected by ContextResultManager]" in succeeded
+    assert _tool_result_ok(succeeded) is True
+
+
+def test_projected_artifact_preview_outcome_recovered(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    # Small envelopes projected only for their artifact reference keep
+    # the complete envelope in the preview, which parses outright.
+    monkeypatch.setenv("UAGENT_WORKDIR", str(tmp_path))
+    monkeypatch.setenv("UAGENT_STATE_DIR", str(tmp_path / "state"))
+
+    content = _projected_content(
+        monkeypatch,
+        json.dumps({"ok": False, "message": "saved safely"}),
+        artifact_threshold="10",
+    )
+
+    assert "[tool result projected by ContextResultManager]" in content
+    assert _tool_result_ok(content) is False
+
+
+def test_projected_non_envelope_stays_unknown(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # A nested "ok" inside the payload is not the envelope's outcome:
+    # the preview does not end with the envelope tail, so no color.
+    nested = _projected_content(
+        monkeypatch, json.dumps({"a": "x" * 20000, "z": {"ok": True}})
+    )
+    assert "[tool result projected by ContextResultManager]" in nested
+    assert _tool_result_ok(nested) is None
+
+    plain = _projected_content(monkeypatch, "header\n" + "x" * 30000)
+    assert "[tool result projected by ContextResultManager]" in plain
+    assert _tool_result_ok(plain) is None

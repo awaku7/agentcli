@@ -450,11 +450,6 @@ def _tool_result_attachments(parsed_tool_result: Any) -> list[Any] | None:
     return None
 
 
-def _tool_result_has_attachments(parsed_tool_result: Any) -> bool:
-    """Return whether a parsed tool result carries UI attachments."""
-    return _tool_result_attachments(parsed_tool_result) is not None
-
-
 _ATTACHMENT_PATH_KEYS = ("path", "saved_path", "file_path")
 
 
@@ -1605,13 +1600,15 @@ def _execute_tool_calls(
             )
         elif not host_ui_active:
             core.log_message(tool_msg)
-        if host_ui_active and _tool_result_has_attachments(parsed_tool_result):
-            # Host UIs render media results (generated images, audio)
-            # inline from the tool message's attachments. The bounded
-            # display line above cannot carry them, and in the default
-            # localized display mode no tool message is logged at all,
-            # so without this the Web room never sees the attachments
-            # and a generated image never appears inline.
+        if host_ui_active:
+            # Host UIs render results from the tool message itself:
+            # media results (generated images, audio) inline from its
+            # attachments, and the Web room derives its outcome /
+            # elapsed display fields from it. The bounded display line
+            # above cannot carry either, and in the default localized
+            # display mode no tool message is logged at all, so without
+            # this the room never sees a result live -- plain results
+            # included, not just ones with attachments.
             core.log_message(tool_msg)
 
         if session_resume_control_transfer:
