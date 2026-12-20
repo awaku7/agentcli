@@ -56,6 +56,29 @@
       // "cmd_exec_json: result") and would otherwise be inaccessible.
       (!!toolParsed || toolFullText.length > toolSummary.length)
   );
+  // Result messages (msg.tool_result) color their summary line by the
+  // envelope outcome and append the elapsed time for calls >= 1s,
+  // mirroring the CLI. Trace messages carry neither field and render
+  // exactly as before.
+  let toolResultColor = $derived(
+    role === 'tool' && msg.tool_result === true
+      ? msg.tool_ok === true
+        ? '#22c55e'
+        : msg.tool_ok === false
+          ? '#ef4444'
+          : ''
+      : ''
+  );
+  let toolElapsedSuffix = $derived(
+    role === 'tool' &&
+      typeof msg.tool_elapsed_seconds === 'number' &&
+      msg.tool_elapsed_seconds >= 1
+      ? ` · ${msg.tool_elapsed_seconds.toFixed(1)}s`
+      : ''
+  );
+  let toolLineStyle = $derived(
+    `font-size:11.5px;${toolResultColor ? `color:${toolResultColor};` : ''}`
+  );
   let formattedHtml = $derived(role === 'assistant' ? formatMessageBody(displayContent) : escapeHtml(displayContent));
   let artifactHtml = $derived(role === 'assistant' ? extractHtmlFromText(displayContent) : '');
 
@@ -99,14 +122,14 @@
       {/if}
     {:else if role === 'tool'}
       {#if toolShowFull}
-        <pre class="whitespace-pre-wrap font-mono" style="font-size:11.5px;">{toolFullText}</pre>
+        <pre class="whitespace-pre-wrap font-mono" style={toolLineStyle}>{toolFullText}{toolElapsedSuffix}</pre>
       {:else if toolExpandable}
         <details>
-          <summary class="whitespace-pre-wrap font-mono cursor-pointer" style="font-size:11.5px;">{toolSummary}</summary>
+          <summary class="whitespace-pre-wrap font-mono cursor-pointer" style={toolLineStyle}>{toolSummary}{toolElapsedSuffix}</summary>
           <pre class="whitespace-pre-wrap font-mono mt-1" style="font-size:11.5px;">{toolFullDisplay}</pre>
         </details>
       {:else}
-        <pre class="whitespace-pre-wrap font-mono" style="font-size:11.5px;">{displayContent}</pre>
+        <pre class="whitespace-pre-wrap font-mono" style={toolLineStyle}>{displayContent}{toolElapsedSuffix}</pre>
       {/if}
       {#if msg.attachments?.length}
         <div class="mt-2 flex flex-wrap gap-2">

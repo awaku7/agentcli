@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+import collections
 from contextvars import ContextVar
 from datetime import datetime
+import json
 import os
 import threading
 import time
@@ -49,6 +51,33 @@ def _prepare_display_message(
         display_msg["reasoning_content"] = msg.get("reasoning_content")
     display_msg["timestamp"] = datetime.now().isoformat()
     return display_msg
+
+
+def _tool_result_ok(content: Any) -> bool | None:
+    """Best-effort outcome of a tool result, from its envelope JSON.
+
+    Standard tools return ``{"ok": bool, ...}`` (optionally behind an
+    ``[INFO]`` line, the same defensive parse as
+    ``util_image.present_cli_tool_result``). Returns None when the
+    content carries no envelope, so non-standard results stay uncolored.
+    """
+    if not isinstance(content, str):
+        return None
+    text = content.strip()
+    parsed: Any = None
+    try:
+        parsed = json.loads(text)
+    except (TypeError, ValueError):
+        head, separator, tail = text.partition("\n")
+        if not separator or not head.lstrip().startswith("[INFO]"):
+            return None
+        try:
+            parsed = json.loads(tail)
+        except (TypeError, ValueError):
+            return None
+    if isinstance(parsed, dict) and isinstance(parsed.get("ok"), bool):
+        return bool(parsed["ok"])
+    return None
 
 
 def _stop_room_local_messaging(room: Any) -> None:
@@ -110,6 +139,11 @@ class WebRoom:
         self.status: dict[str, Any] = {"busy": False, "label": "IDLE", "workdir": ""}
         self.current_tool: str = ""
         self._active_tool_calls: dict[str, str] = {}
+        # Monotonic start times of traced tool calls, per tool name.
+        # web_tool_trace records one entry per call; the matching result
+        # pops the oldest (FIFO) so its display copy can carry the
+        # elapsed time.
+        self._tool_call_starts: dict[str, collections.deque] = {}
 
         # history for LLM
         self.history: list[dict[str, Any]] = []
@@ -564,9 +598,59 @@ class WebRoom:
                 self.broadcast({"type": "status", "status": self.status}), self.loop
             )
 
+    def note_tool_call_start(self, name: str) -> None:
+        """Record a tool call's start so its result can show elapsed time.
+
+        Called from the pre-execution trace hook (``web_tool_trace``).
+        Starts are queued per tool name and consumed FIFO by results;
+        at most 64 stay pending per name, the oldest dropped beyond that.
+        """
+        try:
+            key = str(name or "")
+            with self._lifecycle_lock:
+                starts = self._tool_call_starts.get(key)
+                if starts is None:
+                    starts = collections.deque(maxlen=64)
+                    self._tool_call_starts[key] = starts
+                starts.append(time.monotonic())
+        except Exception:
+            pass
+
+    def _enrich_tool_result_display(
+        self, msg: dict[str, Any], display_msg: dict[str, Any]
+    ) -> None:
+        """Attach outcome/elapsed display fields to a real tool result.
+
+        Only role="tool" messages carrying a tool_call_id are results;
+        the masked pre-execution trace messages have none and stay
+        untouched. Fields land on the display copy only, never on the
+        caller's dict. Display-only: any failure here is swallowed so
+        message delivery can never break.
+        """
+        try:
+            if msg.get("role") != "tool" or not msg.get("tool_call_id"):
+                return
+            display_msg["tool_result"] = True
+            ok = _tool_result_ok(msg.get("content"))
+            if ok is not None:
+                display_msg["tool_ok"] = ok
+            name = str(msg.get("name") or "")
+            started: float | None = None
+            with self._lifecycle_lock:
+                starts = self._tool_call_starts.get(name)
+                if starts:
+                    started = starts.popleft()
+            if started is not None:
+                display_msg["tool_elapsed_seconds"] = max(
+                    0.0, time.monotonic() - started
+                )
+        except Exception:
+            pass
+
     def add_message(self, msg: dict[str, Any]):
         self.touch()
         display_msg = _prepare_display_message(msg, self.base_dir)
+        self._enrich_tool_result_display(msg, display_msg)
         with self._lifecycle_lock:
             self.messages.append(display_msg)
             event = {"type": "message", "message": display_msg}
