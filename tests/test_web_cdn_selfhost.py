@@ -83,6 +83,33 @@ def test_fonts_are_vendored_and_referenced_locally() -> None:
     assert "url('/static/fonts/jetbrains-mono-latin.woff2')" in html
 
 
+def test_generative_ui_prompt_does_not_reference_the_cdn() -> None:
+    worker = _read("src/uagent/web_impl/agent_worker.py")
+
+    # The Generative UI prompt used to tell the LLM to load Tailwind
+    # from cdn.tailwindcss.com.  Artifact previews run through the
+    # vendored Play runtime (see the preview test below), so the prompt
+    # now tells the model to leave the script tag out entirely.
+    assert "cdn.tailwindcss.com" not in worker
+    assert "Do not include a Tailwind <script> tag" in worker
+    assert "the preview environment supplies the Tailwind runtime" in worker
+
+
+def test_locale_catalogs_do_not_carry_the_cdn_instruction() -> None:
+    # The prompt is localized through gettext; no active catalog entry
+    # (obsolete ``#~`` history lines excluded) may keep pointing the
+    # model at the CDN host in any language.
+    locales = ROOT / "src/uagent/locales"
+    catalogs = [locales / "uagent.pot"]
+    catalogs += sorted(locales.glob("*/LC_MESSAGES/uag.po"))
+    assert len(catalogs) > 1
+    for path in catalogs:
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line.startswith("#~"):
+                continue
+            assert "cdn.tailwindcss.com" not in line, f"{path}: {line}"
+
+
 def test_artifact_preview_uses_the_vendored_tailwind_runtime() -> None:
     preview = _read("frontend/src/lib/components/PreviewPanel.svelte")
     bundle = _read("src/uagent/static/assets/index.js")
