@@ -47,7 +47,12 @@ administration, exactly as for the #798 endpoints. (The private
 room is the one record this creates: it is the principal's own
 session room, created by the same trusted call the Web makes for
 that principal, and ``create_private_room`` itself re-checks the
-project membership before binding anything.)
+project membership before binding anything. The call passes
+``preserve_project_membership=True``: the method's default path
+grants editor access to a principal literally named ``local`` as a
+single-user convenience, which for a configuration-derived identity
+would silently widen an operator's viewer grant -- or materialize
+a membership row for a global admin who has none.)
 
 The documented switch, stated plainly: with a principal configured,
 A2A runs see ONLY that person's V3 personal shelf. The legacy local
@@ -154,6 +159,7 @@ def _prepare_scoped_turn(session_id: str) -> tuple[IdentityContext, TurnContext]
                         room_id,
                         project_id=project_id,
                         session_id=session_id or uuid4().hex,
+                        preserve_project_membership=True,
                     )
                 elif owner != principal:
                     raise MemoryAccessError(

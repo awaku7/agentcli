@@ -288,6 +288,81 @@ def test_run_memory_flow_unconfigured_uses_the_legacy_shelf(
     assert "deployment uses v3 shelf" not in evidence
 
 
+# --- room creation never creates or widens project memberships --------------
+
+
+def _membership_row(tmp_path, principal):
+    """(role, revision, granted_by) of one project membership, or None."""
+    store = open_memory_store(str(tmp_path / "memory.sqlite3"))
+    try:
+        row = store.db.execute(
+            "SELECT role, revision, granted_by FROM project_memberships "
+            "WHERE project_id = ? AND principal_id = ? AND status = 'active'",
+            (PROJECT, principal),
+        ).fetchone()
+        return tuple(row) if row is not None else None
+    finally:
+        store.close()
+
+
+def test_configured_local_principal_keeps_its_project_role(
+    monkeypatch, tmp_path
+) -> None:
+    _configure(monkeypatch, "local")
+    _grant_membership(tmp_path, "local", role="viewer")
+    before = _membership_row(tmp_path, "local")
+    assert before is not None and before[0] == "viewer"
+
+    with a2a_run_turn_context(session_id="s1") as turn:
+        assert turn.principal_id == "local"
+        assert turn.authn_kind == RUN_PRINCIPAL_AUTHN_KIND
+        room_id = turn.room_id
+
+    # create_private_room's single-user path would upsert an editor
+    # membership for the literal "local" principal; a configured run
+    # must leave the operator's viewer grant exactly as granted, so
+    # editor-only writes stay refused for this principal.
+    assert _membership_row(tmp_path, "local") == before
+    store = open_memory_store(str(tmp_path / "memory.sqlite3"))
+    try:
+        policy = ProjectAccessPolicy(store)
+        assert not policy.can_access("local", PROJECT, "editor")
+        assert RoomAccessPolicy(store).private_room_owner(room_id) == "local"
+    finally:
+        store.close()
+
+
+def test_configured_principal_keeps_a_viewer_grant(monkeypatch, tmp_path) -> None:
+    _configure(monkeypatch)
+    _grant_membership(tmp_path, role="viewer")
+    before = _membership_row(tmp_path, PRINCIPAL)
+
+    with a2a_run_turn_context():
+        pass
+
+    assert _membership_row(tmp_path, PRINCIPAL) == before
+
+
+def test_configured_admin_without_membership_gets_no_membership_row(
+    monkeypatch, tmp_path
+) -> None:
+    monkeypatch.setenv("UAGENT_ADMIN_PRINCIPALS", "local")
+    _configure(monkeypatch, "local")
+    assert _membership_row(tmp_path, "local") is None
+
+    # A global admin passes the membership check without a row; room
+    # creation must not materialize one behind the operator's back.
+    with a2a_run_turn_context(session_id="s1") as turn:
+        room_id = turn.room_id
+
+    assert _membership_row(tmp_path, "local") is None
+    store = open_memory_store(str(tmp_path / "memory.sqlite3"))
+    try:
+        assert RoomAccessPolicy(store).private_room_owner(room_id) == "local"
+    finally:
+        store.close()
+
+
 # --- directory-policy memberships survive a configured run -------------------
 
 OTHER_PROJECT = "other-project"
