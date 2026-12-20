@@ -22,9 +22,11 @@ from .runtime.startup_timing import measure_detail
 
 # The required llmcapa comes from pyproject.toml (uag's installed metadata,
 # see _pip_auto.declared_version_spec) and this constant together (see
-# llmcapa_version_spec); alone it applies when that metadata is missing (a
-# source checkout on PYTHONPATH).  Keep it in step with pyproject.toml
-# (tests/test_llmcapa_version_ensure.py checks it).
+# llmcapa_version_spec).  This constant is a standalone safety floor for
+# when the declared requirement cannot be read (a source checkout on
+# PYTHONPATH); it intentionally does not track pyproject.toml.  Keep it
+# at or below the declared floor, and bump llmcapa in pyproject.toml
+# only.
 LLMCAPA_VERSION_SPEC = ">=0.6.24"
 
 
@@ -35,8 +37,9 @@ def llmcapa_version_spec() -> str:
     uag's metadata, which an editable install (``pip install -e .``)
     writes once: after a ``git pull`` raises the floor in pyproject.toml
     it still names the old one until uag is reinstalled.  The constant is
-    kept in step with pyproject.toml, so requiring it too applies a new
-    floor right after the pull.
+    an independent safety floor: it applies alone when that metadata
+    cannot be read, and intersecting the two keeps a stale declared
+    floor from dropping the requirement below it.
     """
     try:
         from ._pip_auto import declared_version_spec

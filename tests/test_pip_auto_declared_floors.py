@@ -13,6 +13,8 @@ from uagent import _pip_auto
 
 pytest.importorskip("packaging")
 
+# Illustrative declared metadata for the parser tests; these values are
+# fixtures and intentionally do not track pyproject.toml.
 REQUIRES = [
     "uag-envsec>=0.1.2",
     'llmcapa>=0.6.24; extra == "core"',
