@@ -54,6 +54,7 @@ from ..runtime.runtime_env import validate_or_exit_startup_env
 from ..runtime.logging_setup import bind_event_context, log_event, reset_event_context
 from ..runtime.observability.bootstrap import get_observability_backend
 from .auth import require_bearer_auth
+from .agui_settings import register_agui_settings_routes
 from .agui import (
     AguiRun,
     HumanAskWatcher,
@@ -3451,6 +3452,11 @@ def build_app(
             await asyncio.to_thread(_sweep_agui_uploads, store)
             await asyncio.to_thread(_sweep_parked_workspaces, store)
             return Response(status_code=204)
+
+        # Settings catalog for SDK clients (Web-parity phase 1): the
+        # derivation and save path are shared with the Web UI (see
+        # a2a/agui_settings.py).
+        register_agui_settings_routes(app, bearer_auth=require_bearer_auth)
 
     shutdown_callback = _shutdown_job_manager
     return app
