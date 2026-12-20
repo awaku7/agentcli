@@ -1,3 +1,5 @@
+import { t } from './i18n.svelte.js';
+
 const _state = $state({
   ws: null,
   connected: false,
@@ -131,7 +133,7 @@ function openRoomSocket(roomId) {
     _state.connected = false;
     _state.ws = null;
     if (event.code === 1008) {
-      appendConnectionError('This room is not available to the signed-in identity.');
+      appendConnectionError(t('roomUnavailable'));
       return;
     }
     if (reconnectTimer) clearTimeout(reconnectTimer);
@@ -145,22 +147,22 @@ async function chooseProjectContext() {
   const projectsResponse = await fetch('/api/me/projects');
   const projectData = await projectsResponse.json().catch(() => ({}));
   if (!projectsResponse.ok || projectData.ok !== true) {
-    throw new Error(projectData.error || 'Could not load your accessible projects.');
+    throw new Error(projectData.error || t('projectsLoadError'));
   }
   const projects = projectData.projects || [];
   if (!projects.length) {
-    throw new Error('No project access is configured for this account.');
+    throw new Error(t('noProjectAccess'));
   }
   let projectId = projectData.bound_project || '';
   if (!projectId && projects.length === 1) projectId = projects[0];
   if (!projectId) {
     projectId = window.prompt(
-      `Select a project for this private session (${projects.join(', ')}):`,
+      t('selectProjectPrompt').replace('{projects}', projects.join(', ')),
       projects[0],
     ) || '';
   }
   if (!projectId || !projects.includes(projectId)) {
-    throw new Error('A listed project must be selected to start a private session.');
+    throw new Error(t('projectSelectionRequired'));
   }
   // The private-room API validates this selection against server-side
   // membership and binds it to the opaque room; never treat the browser value
@@ -192,7 +194,7 @@ async function createPrivateRoom(projectId = '') {
     data = await response.json().catch(() => ({}));
   }
   if (!response.ok || data.ok !== true || !data.room_id) {
-    throw new Error(data.error || `Could not create a private room (${response.status}).`);
+    throw new Error(data.error || t('privateRoomCreateError').replace('{status}', response.status));
   }
   openRoomSocket(data.room_id);
 }
@@ -208,7 +210,7 @@ export function connect() {
   if (privateRoomRequest) return;
   privateRoomRequest = createPrivateRoom()
     .catch((error) => {
-      appendConnectionError(`Unable to start a private session: ${error.message || error}`);
+      appendConnectionError(t('privateSessionStartError').replace('{error}', error.message || error));
     })
     .finally(() => { privateRoomRequest = null; });
 }

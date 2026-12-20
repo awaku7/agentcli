@@ -2,6 +2,7 @@
   import Message from './Message.svelte';
   import { onMessage, getMessages, getRoomId } from '../../lib/stores.svelte.js';
   import { extractHtmlFromText } from '../../lib/utils.js';
+  import { t } from '../../lib/i18n.svelte.js';
   import { setArtifactHtml } from '../../lib/stores.svelte.js';
 
   let messages = $state([]);
@@ -131,7 +132,7 @@
   {/each}
   {#if (streamState.active || streamState.done) && (streamState.text || streamState.reasoning)}
     <div class="p-3 rounded-lg max-w-[85%] role-assistant shadow-sm msg-anim" class:opacity-60={streamState.done}>
-      <strong>ASSISTANT:</strong>
+      <strong>{t('assistant')}:</strong>
       {#if streamState.reasoning}
         <pre class="mt-1 whitespace-pre-wrap font-mono text-xs" style="opacity:0.55;">{streamReasoningTail}</pre>
       {/if}
@@ -142,7 +143,7 @@
   {/if}
   {#if imageStreamState.visible}
     <div class="p-3 rounded-lg max-w-[85%] role-assistant shadow-sm image-stream-bubble" class:opacity-60={imageStreamState.partial}>
-      <strong>{imageStreamState.partial ? 'IMAGE PREVIEW:' : 'IMAGE:'}</strong>
+      <strong>{imageStreamState.partial ? `${t('image')} ${t('preview')}:` : `${t('image')}:`}</strong>
       <img src={imageStreamState.src} alt="Generated preview" class="image-stream-preview" />
     </div>
   {/if}

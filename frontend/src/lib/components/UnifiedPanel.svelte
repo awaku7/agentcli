@@ -248,10 +248,10 @@
       >⚙ {t('settings')}</button>
       <button onclick={() => tab = 'auto'} class="px-5 py-3 text-sm font-bold transition cursor-pointer whitespace-nowrap"
         style="background:{tab === 'auto' ? 'var(--accent-subtle)' : 'transparent'};color:{tab === 'auto' ? 'var(--accent)' : 'var(--text-secondary)'};border-bottom:{tab === 'auto' ? '2px solid var(--accent)' : '2px solid transparent'};"
-      >🤖 Auto</button>
+      >🤖 {t('tabAuto')}</button>
       <button onclick={() => { tab = 'logs'; loadLogs(); }} class="px-5 py-3 text-sm font-bold transition cursor-pointer whitespace-nowrap"
         style="background:{tab === 'logs' ? 'var(--accent-subtle)' : 'transparent'};color:{tab === 'logs' ? 'var(--accent)' : 'var(--text-secondary)'};border-bottom:{tab === 'logs' ? '2px solid var(--accent)' : '2px solid transparent'};"
-      >📋 Logs</button>
+      >📋 {t('tabLogs')}</button>
       <button onclick={() => { tab = 'mem'; loadMemories(); }} class="px-5 py-3 text-sm font-bold transition cursor-pointer whitespace-nowrap"
         style="background:{tab === 'mem' ? 'var(--accent-subtle)' : 'transparent'};color:{tab === 'mem' ? 'var(--accent)' : 'var(--text-secondary)'};border-bottom:{tab === 'mem' ? '2px solid var(--accent)' : '2px solid transparent'};"
       >🧠 {t('tabMemory')}</button>

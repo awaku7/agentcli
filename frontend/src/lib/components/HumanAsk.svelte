@@ -72,7 +72,7 @@
         onclick={skip}
         class="px-4 py-2.5 rounded-xl text-sm font-bold shadow-sm transition hover:brightness-110 active:scale-[0.97]"
         style="background:var(--bg-surface-alt);color:var(--text-secondary);border:1px solid var(--border-color);"
-      >Skip</button>
+      >{t('skip')}</button>
       <button
         onclick={submit}
         class="px-6 py-2.5 rounded-xl text-sm font-bold text-white shadow-sm transition hover:brightness-110 active:scale-[0.97]"
