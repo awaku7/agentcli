@@ -6266,3 +6266,7 @@ msgstr ""
 msgid "[Command Error] %(err)s"
 msgstr ""
 
+
+#: src/uagent/web_impl/routes_ws.py:183
+msgid "Startup initialization is still in progress. Please wait before sending a message."
+msgstr ""

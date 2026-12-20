@@ -6598,3 +6598,7 @@ msgstr "[timer] - %(at)s: %(label)s"
 
 msgid "cachePoint rejected; retrying without prompt caching"
 msgstr "cachePoint rejected; retrying without prompt caching"
+
+#: src/uagent/web_impl/routes_ws.py:183
+msgid "Startup initialization is still in progress. Please wait before sending a message."
+msgstr "L'inizializzazione all'avvio è ancora in corso. Attendere prima di inviare un messaggio."

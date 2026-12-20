@@ -3881,3 +3881,777 @@ with open(outpath, "w", encoding="utf-8") as f:
     f.write(output)
 print(f"Written to {outpath}")
 print(f"Languages: {list(locales.keys())}")
+
+# ---------------------------------------------------------------------------
+# Standalone static modules (frontend/public/command-picker.mjs and
+# frontend/public/sandbox-status.mjs). They are served outside the Vite
+# bundle, so they cannot import the catalog above; the generator emits a
+# small shared data module for them (frontend/public/static-locales.mjs)
+# from the same translation sources. Keys whose wording is shared with
+# the main catalog (the picker's "close" / "loading") are copied from
+# `locales` at generation time, so that wording cannot drift.
+PICKER_KEYS = [
+    "button",
+    "search",
+    "args",
+    "run",
+    "close",
+    "loading",
+    "empty",
+    "select",
+    "sub",
+    "failed",
+    "sent",
+    "room",
+]
+PICKER_SHARED_KEYS = {"close", "loading"}
+PICKER_OWN_KEYS = [k for k in PICKER_KEYS if k not in PICKER_SHARED_KEYS]
+PICKER_EN = {
+    "button": "Command",
+    "search": "Search commands",
+    "args": "Arguments (optional)",
+    "run": "Run",
+    "empty": "No available commands",
+    "select": "Select a command",
+    "sub": "Subcommand",
+    "failed": "Command failed",
+    "sent": "Command executed",
+    "room": "Connect to a room first",
+}
+PICKER_JA = {
+    "button": "コマンド",
+    "search": "コマンドを検索",
+    "args": "引数（必要な場合）",
+    "run": "実行",
+    "empty": "利用できるコマンドがありません",
+    "select": "コマンドを選択",
+    "sub": "サブコマンド",
+    "failed": "コマンドを実行できませんでした",
+    "sent": "実行しました",
+    "room": "ルームの接続を確認してください",
+}
+PICKER_AR = {
+    "button": "الأوامر",
+    "search": "ابحث عن أمر",
+    "args": "المعاملات (اختياري)",
+    "run": "تنفيذ",
+    "empty": "لا توجد أوامر متاحة",
+    "select": "اختر أمراً",
+    "sub": "الأمر الفرعي",
+    "failed": "فشل تنفيذ الأمر",
+    "sent": "تم التنفيذ",
+    "room": "اتصل بالغرفة أولاً",
+}
+# Order matches PICKER_OWN_KEYS.
+PICKER_TRANSLATIONS = {
+    "bn": [
+        "কমান্ড",
+        "কমান্ড খুঁজুন",
+        "আর্গুমেন্ট (ঐচ্ছিক)",
+        "চালান",
+        "কোনো কমান্ড উপলব্ধ নেই",
+        "একটি কমান্ড নির্বাচন করুন",
+        "সাবকমান্ড",
+        "কমান্ড ব্যর্থ হয়েছে",
+        "কমান্ড সম্পাদিত হয়েছে",
+        "আগে একটি রুমে সংযুক্ত হন",
+    ],
+    "cs": [
+        "Příkaz",
+        "Hledat příkazy",
+        "Argumenty (volitelné)",
+        "Spustit",
+        "Žádné dostupné příkazy",
+        "Vyberte příkaz",
+        "Podpříkaz",
+        "Příkaz se nezdařil",
+        "Příkaz proveden",
+        "Nejprve se připojte k místnosti",
+    ],
+    "da": [
+        "Kommando",
+        "Søg kommandoer",
+        "Argumenter (valgfrit)",
+        "Kør",
+        "Ingen tilgængelige kommandoer",
+        "Vælg en kommando",
+        "Underkommando",
+        "Kommando mislykkedes",
+        "Kommando udført",
+        "Opret forbindelse til et rum først",
+    ],
+    "de": [
+        "Befehl",
+        "Befehle suchen",
+        "Argumente (optional)",
+        "Ausführen",
+        "Keine verfügbaren Befehle",
+        "Befehl auswählen",
+        "Unterbefehl",
+        "Befehl fehlgeschlagen",
+        "Befehl ausgeführt",
+        "Zuerst mit einem Raum verbinden",
+    ],
+    "el": [
+        "Εντολή",
+        "Αναζήτηση εντολών",
+        "Ορίσματα (προαιρετικά)",
+        "Εκτέλεση",
+        "Δεν υπάρχουν διαθέσιμες εντολές",
+        "Επιλέξτε μια εντολή",
+        "Υποεντολή",
+        "Η εντολή απέτυχε",
+        "Η εντολή εκτελέστηκε",
+        "Συνδεθείτε πρώτα σε ένα δωμάτιο",
+    ],
+    "es": [
+        "Comando",
+        "Buscar comandos",
+        "Argumentos (opcional)",
+        "Ejecutar",
+        "No hay comandos disponibles",
+        "Seleccionar un comando",
+        "Subcomando",
+        "El comando falló",
+        "Comando ejecutado",
+        "Conéctate primero a una sala",
+    ],
+    "fa": [
+        "دستور",
+        "جستجوی دستورات",
+        "آرگومان‌ها (اختیاری)",
+        "اجرا",
+        "دستوری در دسترس نیست",
+        "یک دستور انتخاب کنید",
+        "زیردستور",
+        "دستور ناموفق بود",
+        "دستور اجرا شد",
+        "ابتدا به یک اتاق متصل شوید",
+    ],
+    "fi": [
+        "Komento",
+        "Hae komentoja",
+        "Argumentit (valinnainen)",
+        "Suorita",
+        "Ei käytettävissä olevia komentoja",
+        "Valitse komento",
+        "Alikomento",
+        "Komento epäonnistui",
+        "Komento suoritettu",
+        "Yhdistä ensin huoneeseen",
+    ],
+    "fil": [
+        "Utos",
+        "Maghanap ng mga utos",
+        "Mga argumento (opsyonal)",
+        "Patakbuhin",
+        "Walang available na utos",
+        "Pumili ng utos",
+        "Subcommand",
+        "Nabigo ang utos",
+        "Naipatupad ang utos",
+        "Kumonekta muna sa isang room",
+    ],
+    "fr": [
+        "Commande",
+        "Rechercher des commandes",
+        "Arguments (facultatif)",
+        "Exécuter",
+        "Aucune commande disponible",
+        "Sélectionner une commande",
+        "Sous-commande",
+        "Échec de la commande",
+        "Commande exécutée",
+        "Connectez-vous d'abord à une salle",
+    ],
+    "he": [
+        "פקודה",
+        "חיפוש פקודות",
+        "ארגומנטים (אופציונלי)",
+        "הרץ",
+        "אין פקודות זמינות",
+        "בחר פקודה",
+        "פקודת משנה",
+        "הפקודה נכשלה",
+        "הפקודה בוצעה",
+        "התחבר קודם לחדר",
+    ],
+    "hi": [
+        "कमांड",
+        "कमांड खोजें",
+        "तर्क (वैकल्पिक)",
+        "चलाएँ",
+        "कोई कमांड उपलब्ध नहीं",
+        "एक कमांड चुनें",
+        "उप-कमांड",
+        "कमांड विफल",
+        "कमांड निष्पादित",
+        "पहले किसी रूम से जुड़ें",
+    ],
+    "hu": [
+        "Parancs",
+        "Parancsok keresése",
+        "Argumentumok (opcionális)",
+        "Futtatás",
+        "Nincsenek elérhető parancsok",
+        "Válasszon parancsot",
+        "Alparancs",
+        "A parancs sikertelen",
+        "Parancs végrehajtva",
+        "Előbb csatlakozzon egy szobához",
+    ],
+    "id": [
+        "Perintah",
+        "Cari perintah",
+        "Argumen (opsional)",
+        "Jalankan",
+        "Tidak ada perintah yang tersedia",
+        "Pilih perintah",
+        "Subperintah",
+        "Perintah gagal",
+        "Perintah dijalankan",
+        "Hubungkan ke ruangan terlebih dahulu",
+    ],
+    "it": [
+        "Comando",
+        "Cerca comandi",
+        "Argomenti (facoltativo)",
+        "Esegui",
+        "Nessun comando disponibile",
+        "Seleziona un comando",
+        "Sottocomando",
+        "Comando non riuscito",
+        "Comando eseguito",
+        "Connettiti prima a una stanza",
+    ],
+    "ko": [
+        "명령",
+        "명령 검색",
+        "인수(선택 사항)",
+        "실행",
+        "사용 가능한 명령이 없습니다",
+        "명령 선택",
+        "하위 명령",
+        "명령 실행 실패",
+        "명령이 실행되었습니다",
+        "먼저 룸에 연결하세요",
+    ],
+    "mn": [
+        "Команд",
+        "Команд хайх",
+        "Аргумент (заавал биш)",
+        "Ажиллуулах",
+        "Боломжтой команд байхгүй",
+        "Команд сонгох",
+        "Дэд команд",
+        "Команд амжилтгүй боллоо",
+        "Команд биеллээ",
+        "Эхлээд өрөөнд холбогдоно уу",
+    ],
+    "mr": [
+        "आदेश",
+        "आदेश शोधा",
+        "वितर्क (पर्यायी)",
+        "चालवा",
+        "कोणतेही आदेश उपलब्ध नाहीत",
+        "आदेश निवडा",
+        "उप-आदेश",
+        "आदेश अयशस्वी",
+        "आदेश कार्यान्वित",
+        "आधी रूमशी कनेक्ट करा",
+    ],
+    "ms": [
+        "Arahan",
+        "Cari arahan",
+        "Argumen (pilihan)",
+        "Jalankan",
+        "Tiada arahan tersedia",
+        "Pilih arahan",
+        "Subarahan",
+        "Arahan gagal",
+        "Arahan dilaksanakan",
+        "Sambung ke bilik dahulu",
+    ],
+    "nb": [
+        "Kommando",
+        "Søk i kommandoer",
+        "Argumenter (valgfritt)",
+        "Kjør",
+        "Ingen tilgjengelige kommandoer",
+        "Velg en kommando",
+        "Underkommando",
+        "Kommandoen mislyktes",
+        "Kommando utført",
+        "Koble til et rom først",
+    ],
+    "nl": [
+        "Opdracht",
+        "Opdrachten zoeken",
+        "Argumenten (optioneel)",
+        "Uitvoeren",
+        "Geen beschikbare opdrachten",
+        "Selecteer een opdracht",
+        "Subopdracht",
+        "Opdracht mislukt",
+        "Opdracht uitgevoerd",
+        "Verbind eerst met een ruimte",
+    ],
+    "nn": [
+        "Kommando",
+        "Søk i kommandoar",
+        "Argument (valfrie)",
+        "Køyr",
+        "Ingen tilgjengelege kommandoar",
+        "Vel ein kommando",
+        "Underkommando",
+        "Kommandoen mislukkast",
+        "Kommando utført",
+        "Kople til eit rom først",
+    ],
+    "pl": [
+        "Polecenie",
+        "Szukaj poleceń",
+        "Argumenty (opcjonalne)",
+        "Uruchom",
+        "Brak dostępnych poleceń",
+        "Wybierz polecenie",
+        "Podpolecenie",
+        "Polecenie nie powiodło się",
+        "Polecenie wykonane",
+        "Najpierw połącz się z pokojem",
+    ],
+    "pt": [
+        "Comando",
+        "Pesquisar comandos",
+        "Argumentos (opcional)",
+        "Executar",
+        "Nenhum comando disponível",
+        "Selecione um comando",
+        "Subcomando",
+        "Falha no comando",
+        "Comando executado",
+        "Conecte-se primeiro a uma sala",
+    ],
+    "pt_BR": [
+        "Comando",
+        "Pesquisar comandos",
+        "Argumentos (opcional)",
+        "Executar",
+        "Nenhum comando disponível",
+        "Selecione um comando",
+        "Subcomando",
+        "Falha no comando",
+        "Comando executado",
+        "Conecte-se primeiro a uma sala",
+    ],
+    "ro": [
+        "Comandă",
+        "Caută comenzi",
+        "Argumente (opțional)",
+        "Rulează",
+        "Nicio comandă disponibilă",
+        "Selectați o comandă",
+        "Subcomandă",
+        "Comanda a eșuat",
+        "Comandă executată",
+        "Conectați-vă mai întâi la o cameră",
+    ],
+    "ru": [
+        "Команда",
+        "Поиск команд",
+        "Аргументы (необязательно)",
+        "Выполнить",
+        "Нет доступных команд",
+        "Выберите команду",
+        "Подкоманда",
+        "Не удалось выполнить команду",
+        "Команда выполнена",
+        "Сначала подключитесь к комнате",
+    ],
+    "sv": [
+        "Kommando",
+        "Sök kommandon",
+        "Argument (valfritt)",
+        "Kör",
+        "Inga tillgängliga kommandon",
+        "Välj ett kommando",
+        "Underkommando",
+        "Kommandot misslyckades",
+        "Kommando utfört",
+        "Anslut till ett rum först",
+    ],
+    "sw": [
+        "Amri",
+        "Tafuta amri",
+        "Hoja (hiari)",
+        "Endesha",
+        "Hakuna amri zinazopatikana",
+        "Chagua amri",
+        "Amri ndogo",
+        "Amri imeshindwa",
+        "Amri imetekelezwa",
+        "Unganisha kwenye chumba kwanza",
+    ],
+    "th": [
+        "คำสั่ง",
+        "ค้นหาคำสั่ง",
+        "อาร์กิวเมนต์ (ไม่บังคับ)",
+        "เรียกใช้",
+        "ไม่มีคำสั่งที่ใช้งานได้",
+        "เลือกคำสั่ง",
+        "คำสั่งย่อย",
+        "คำสั่งล้มเหลว",
+        "ดำเนินการคำสั่งแล้ว",
+        "เชื่อมต่อกับห้องก่อน",
+    ],
+    "tr": [
+        "Komut",
+        "Komut ara",
+        "Bağımsız değişkenler (isteğe bağlı)",
+        "Çalıştır",
+        "Kullanılabilir komut yok",
+        "Bir komut seçin",
+        "Alt komut",
+        "Komut başarısız oldu",
+        "Komut çalıştırıldı",
+        "Önce bir odaya bağlanın",
+    ],
+    "uk": [
+        "Команда",
+        "Пошук команд",
+        "Аргументи (необов'язково)",
+        "Виконати",
+        "Немає доступних команд",
+        "Виберіть команду",
+        "Підкоманда",
+        "Не вдалося виконати команду",
+        "Команду виконано",
+        "Спочатку підключіться до кімнати",
+    ],
+    "vi": [
+        "Lệnh",
+        "Tìm kiếm lệnh",
+        "Đối số (tùy chọn)",
+        "Chạy",
+        "Không có lệnh khả dụng",
+        "Chọn một lệnh",
+        "Lệnh con",
+        "Lệnh thất bại",
+        "Đã thực thi lệnh",
+        "Kết nối với phòng trước",
+    ],
+    "zh_CN": [
+        "命令",
+        "搜索命令",
+        "参数（可选）",
+        "运行",
+        "没有可用的命令",
+        "选择命令",
+        "子命令",
+        "命令执行失败",
+        "命令已执行",
+        "请先连接到房间",
+    ],
+    "zh_TW": [
+        "指令",
+        "搜尋指令",
+        "參數（可選）",
+        "執行",
+        "沒有可用的指令",
+        "選擇指令",
+        "子指令",
+        "指令執行失敗",
+        "指令已執行",
+        "請先連接到房間",
+    ],
+}
+SANDBOX_KEYS = ["ON", "OFF", "UNKNOWN"]
+SANDBOX_EN = {
+    "ON": "MXC Sandbox initialized for this Web server (page-load snapshot)",
+    "OFF": "Sandbox disabled for this Web server (page-load snapshot)",
+    "UNKNOWN": "Sandbox startup status unavailable",
+}
+SANDBOX_JA = {
+    "ON": "WebサーバーでMXC Sandboxは初期化済み（ページ表示時点）",
+    "OFF": "WebサーバーでSandboxは無効（ページ表示時点）",
+    "UNKNOWN": "Sandboxの起動状態を確認できません",
+}
+SANDBOX_AR = {
+    "ON": "تمت تهيئة MXC Sandbox لخادم الويب (حالة وقت التحميل)",
+    "OFF": "Sandbox معطّل لخادم الويب (حالة وقت التحميل)",
+    "UNKNOWN": "تعذّر معرفة حالة تشغيل Sandbox",
+}
+# Order matches SANDBOX_KEYS.
+SANDBOX_TRANSLATIONS = {
+    "bn": [
+        "এই ওয়েব সার্ভারের জন্য MXC Sandbox চালু হয়েছে (পেজ লোডের সময়ের অবস্থা)",
+        "এই ওয়েব সার্ভারের জন্য Sandbox নিষ্ক্রিয় (পেজ লোডের সময়ের অবস্থা)",
+        "Sandbox চালুর অবস্থা পাওয়া যাচ্ছে না",
+    ],
+    "cs": [
+        "MXC Sandbox inicializován pro tento webový server (stav při načtení stránky)",
+        "Sandbox zakázán pro tento webový server (stav při načtení stránky)",
+        "Stav spuštění Sandboxu není k dispozici",
+    ],
+    "da": [
+        "MXC Sandbox initialiseret for denne webserver (øjebliksbillede ved sideindlæsning)",
+        "Sandbox deaktiveret for denne webserver (øjebliksbillede ved sideindlæsning)",
+        "Startstatus for Sandbox er ikke tilgængelig",
+    ],
+    "de": [
+        "MXC Sandbox für diesen Webserver initialisiert (Stand beim Laden der Seite)",
+        "Sandbox für diesen Webserver deaktiviert (Stand beim Laden der Seite)",
+        "Startstatus der Sandbox nicht verfügbar",
+    ],
+    "el": [
+        "Το MXC Sandbox αρχικοποιήθηκε για αυτόν τον διακομιστή Web (κατάσταση κατά τη φόρτωση της σελίδας)",
+        "Το Sandbox είναι απενεργοποιημένο για αυτόν τον διακομιστή Web (κατάσταση κατά τη φόρτωση της σελίδας)",
+        "Η κατάσταση εκκίνησης του Sandbox δεν είναι διαθέσιμη",
+    ],
+    "es": [
+        "MXC Sandbox inicializado para este servidor web (estado al cargar la página)",
+        "Sandbox desactivado para este servidor web (estado al cargar la página)",
+        "Estado de inicio de Sandbox no disponible",
+    ],
+    "fa": [
+        "MXC Sandbox برای این سرور وب مقداردهی اولیه شده است (وضعیت هنگام بارگیری صفحه)",
+        "Sandbox برای این سرور وب غیرفعال است (وضعیت هنگام بارگیری صفحه)",
+        "وضعیت راه‌اندازی Sandbox در دسترس نیست",
+    ],
+    "fi": [
+        "MXC Sandbox alustettu tälle verkkopalvelimelle (tilanne sivun lataushetkellä)",
+        "Sandbox poistettu käytöstä tällä verkkopalvelimella (tilanne sivun lataushetkellä)",
+        "Sandboxin käynnistystila ei ole saatavilla",
+    ],
+    "fil": [
+        "Nainisyalisa ang MXC Sandbox para sa Web server na ito (estado sa pag-load ng page)",
+        "Naka-disable ang Sandbox para sa Web server na ito (estado sa pag-load ng page)",
+        "Hindi available ang status ng pagsisimula ng Sandbox",
+    ],
+    "fr": [
+        "MXC Sandbox initialisé pour ce serveur Web (état au chargement de la page)",
+        "Sandbox désactivé pour ce serveur Web (état au chargement de la page)",
+        "État de démarrage de Sandbox indisponible",
+    ],
+    "he": [
+        "MXC Sandbox אותחל עבור שרת Web זה (מצב בעת טעינת הדף)",
+        "Sandbox מושבת עבור שרת Web זה (מצב בעת טעינת הדף)",
+        "מצב ההפעלה של Sandbox אינו זמין",
+    ],
+    "hi": [
+        "इस वेब सर्वर के लिए MXC Sandbox प्रारंभ किया गया (पेज लोड के समय की स्थिति)",
+        "इस वेब सर्वर के लिए Sandbox अक्षम है (पेज लोड के समय की स्थिति)",
+        "Sandbox प्रारंभ स्थिति उपलब्ध नहीं",
+    ],
+    "hu": [
+        "Az MXC Sandbox inicializálva van ehhez a webszerverhez (az oldalbetöltéskori állapot)",
+        "A Sandbox le van tiltva ehhez a webszerverhez (az oldalbetöltéskori állapot)",
+        "A Sandbox indítási állapota nem érhető el",
+    ],
+    "id": [
+        "MXC Sandbox diinisialisasi untuk server Web ini (status saat halaman dimuat)",
+        "Sandbox dinonaktifkan untuk server Web ini (status saat halaman dimuat)",
+        "Status startup Sandbox tidak tersedia",
+    ],
+    "it": [
+        "MXC Sandbox inizializzato per questo server Web (stato al caricamento della pagina)",
+        "Sandbox disabilitato per questo server Web (stato al caricamento della pagina)",
+        "Stato di avvio di Sandbox non disponibile",
+    ],
+    "ko": [
+        "이 웹 서버에 대해 MXC Sandbox가 초기화됨(페이지 로드 시점 상태)",
+        "이 웹 서버에 대해 Sandbox가 비활성화됨(페이지 로드 시점 상태)",
+        "Sandbox 시작 상태를 확인할 수 없습니다",
+    ],
+    "mn": [
+        "Энэ вэб серверт MXC Sandbox эхлүүлсэн (хуудас ачаалах үеийн төлөв)",
+        "Энэ вэб серверт Sandbox идэвхгүй (хуудас ачаалах үеийн төлөв)",
+        "Sandbox эхлэх төлөв тодорхойгүй",
+    ],
+    "mr": [
+        "या वेब सर्व्हरसाठी MXC Sandbox सुरू केला आहे (पेज लोड वेळची स्थिती)",
+        "या वेब सर्व्हरसाठी Sandbox अक्षम आहे (पेज लोड वेळची स्थिती)",
+        "Sandbox सुरू होण्याची स्थिती उपलब्ध नाही",
+    ],
+    "ms": [
+        "MXC Sandbox dimulakan untuk pelayan Web ini (keadaan semasa halaman dimuatkan)",
+        "Sandbox dilumpuhkan untuk pelayan Web ini (keadaan semasa halaman dimuatkan)",
+        "Status permulaan Sandbox tidak tersedia",
+    ],
+    "nb": [
+        "MXC Sandbox initialisert for denne webserveren (øyeblikksbilde ved sideinnlasting)",
+        "Sandbox deaktivert for denne webserveren (øyeblikksbilde ved sideinnlasting)",
+        "Oppstartsstatus for Sandbox er utilgjengelig",
+    ],
+    "nl": [
+        "MXC Sandbox geïnitialiseerd voor deze webserver (momentopname bij laden van de pagina)",
+        "Sandbox uitgeschakeld voor deze webserver (momentopname bij laden van de pagina)",
+        "Opstartstatus van Sandbox niet beschikbaar",
+    ],
+    "nn": [
+        "MXC Sandbox initialisert for denne webserveren (augeblikksbilete ved sideinnlasting)",
+        "Sandbox deaktivert for denne webserveren (augeblikksbilete ved sideinnlasting)",
+        "Oppstartsstatus for Sandbox er utilgjengeleg",
+    ],
+    "pl": [
+        "MXC Sandbox zainicjowany dla tego serwera WWW (stan przy ładowaniu strony)",
+        "Sandbox wyłączony dla tego serwera WWW (stan przy ładowaniu strony)",
+        "Stan uruchomienia Sandbox jest niedostępny",
+    ],
+    "pt": [
+        "MXC Sandbox inicializado para este servidor Web (estado no carregamento da página)",
+        "Sandbox desativado para este servidor Web (estado no carregamento da página)",
+        "Estado de inicialização do Sandbox indisponível",
+    ],
+    "pt_BR": [
+        "MXC Sandbox inicializado para este servidor Web (estado no carregamento da página)",
+        "Sandbox desativado para este servidor Web (estado no carregamento da página)",
+        "Estado de inicialização do Sandbox indisponível",
+    ],
+    "ro": [
+        "MXC Sandbox inițializat pentru acest server web (stare la încărcarea paginii)",
+        "Sandbox dezactivat pentru acest server web (stare la încărcarea paginii)",
+        "Starea de pornire Sandbox nu este disponibilă",
+    ],
+    "ru": [
+        "MXC Sandbox инициализирован для этого веб-сервера (состояние на момент загрузки страницы)",
+        "Sandbox отключён для этого веб-сервера (состояние на момент загрузки страницы)",
+        "Состояние запуска Sandbox недоступно",
+    ],
+    "sv": [
+        "MXC Sandbox initierad för den här webbservern (ögonblicksbild vid sidladdning)",
+        "Sandbox inaktiverad för den här webbservern (ögonblicksbild vid sidladdning)",
+        "Startstatus för Sandbox är inte tillgänglig",
+    ],
+    "sw": [
+        "MXC Sandbox imeanzishwa kwa seva hii ya Wavuti (hali wakati wa kupakia ukurasa)",
+        "Sandbox imezimwa kwa seva hii ya Wavuti (hali wakati wa kupakia ukurasa)",
+        "Hali ya kuanza kwa Sandbox haipatikani",
+    ],
+    "th": [
+        "MXC Sandbox เริ่มต้นแล้วสำหรับเว็บเซิร์ฟเวอร์นี้ (สถานะขณะโหลดหน้า)",
+        "Sandbox ถูกปิดใช้งานสำหรับเว็บเซิร์ฟเวอร์นี้ (สถานะขณะโหลดหน้า)",
+        "ไม่ทราบสถานะการเริ่มต้นของ Sandbox",
+    ],
+    "tr": [
+        "MXC Sandbox bu Web sunucusu için başlatıldı (sayfa yükleme anındaki durum)",
+        "Sandbox bu Web sunucusu için devre dışı (sayfa yükleme anındaki durum)",
+        "Sandbox başlatma durumu kullanılamıyor",
+    ],
+    "uk": [
+        "MXC Sandbox ініціалізовано для цього веб-сервера (стан на момент завантаження сторінки)",
+        "Sandbox вимкнено для цього веб-сервера (стан на момент завантаження сторінки)",
+        "Стан запуску Sandbox недоступний",
+    ],
+    "vi": [
+        "MXC Sandbox đã được khởi tạo cho máy chủ Web này (trạng thái khi tải trang)",
+        "Sandbox đã bị tắt cho máy chủ Web này (trạng thái khi tải trang)",
+        "Không có trạng thái khởi động của Sandbox",
+    ],
+    "zh_CN": [
+        "已为此 Web 服务器初始化 MXC Sandbox（页面加载时快照）",
+        "此 Web 服务器已禁用 Sandbox（页面加载时快照）",
+        "无法获取 Sandbox 启动状态",
+    ],
+    "zh_TW": [
+        "已為此 Web 伺服器初始化 MXC Sandbox（頁面載入時快照）",
+        "此 Web 伺服器已停用 Sandbox（頁面載入時快照）",
+        "無法取得 Sandbox 啟動狀態",
+    ],
+}
+
+
+def _escape_static_js(value):
+    # Same escaping as the main catalog emission above.
+    return value.replace("\\", "\\\\").replace("'", "\\'").replace("`", "\\`")
+
+
+def _static_entry(code, own, keys, shared_keys):
+    entry = {}
+    for key in keys:
+        if key in shared_keys:
+            entry[key] = locales[code][key]
+        else:
+            entry[key] = own[key]
+    return entry
+
+
+static_picker = {}
+static_sandbox = {}
+for code in ["ja", "en"] + list(ALL_TRANSLATIONS.keys()):
+    if code == "ja":
+        picker_own, sandbox_own = PICKER_JA, SANDBOX_JA
+    elif code == "en":
+        picker_own, sandbox_own = PICKER_EN, SANDBOX_EN
+    elif code == "ar":
+        picker_own, sandbox_own = PICKER_AR, SANDBOX_AR
+    else:
+        assert len(PICKER_TRANSLATIONS[code]) == len(PICKER_OWN_KEYS), code
+        assert len(SANDBOX_TRANSLATIONS[code]) == len(SANDBOX_KEYS), code
+        picker_own = dict(zip(PICKER_OWN_KEYS, PICKER_TRANSLATIONS[code]))
+        sandbox_own = dict(zip(SANDBOX_KEYS, SANDBOX_TRANSLATIONS[code]))
+    static_picker[code] = _static_entry(
+        code, picker_own, PICKER_KEYS, PICKER_SHARED_KEYS
+    )
+    static_sandbox[code] = _static_entry(code, sandbox_own, SANDBOX_KEYS, set())
+
+static_lines = []
+static_lines.append("// Auto-generated by scripts/build_i18n.py. Do not edit manually.")
+static_lines.append(
+    "// Locale strings for the standalone static modules (command-picker.mjs,"
+)
+static_lines.append(
+    "// sandbox-status.mjs). They are served outside the Vite bundle and cannot"
+)
+static_lines.append(
+    "// import the main catalog, so their strings are generated here from the"
+)
+static_lines.append(
+    "// same translation sources; wording shared with the main catalog (the"
+)
+static_lines.append(
+    "// picker's close / loading) is copied from it at generation time."
+)
+for export_name, table, keys in (
+    ("commandPickerMessages", static_picker, PICKER_KEYS),
+    ("sandboxStatusMessages", static_sandbox, SANDBOX_KEYS),
+):
+    static_lines.append(f"export const {export_name} = {{")
+    for code, entry in table.items():
+        static_lines.append(f"  {code}: {{")
+        for key in keys:
+            static_lines.append(f"    {key}: '{_escape_static_js(entry[key])}',")
+        static_lines.append("  },")
+    static_lines.append("};")
+    static_lines.append("")
+static_lines.append(
+    """// Resolve a language tag to a catalog key, mirroring detectLang() in the
+// main bundle: exact match, zh -> zh_CN, pt -> pt_BR, base-language prefix
+// match, then English.
+export function resolveStaticLocale(lang, table) {
+  const raw = String(lang || 'en').replace('-', '_');
+  if (table && table[raw]) return raw;
+  const lower = raw.toLowerCase();
+  if (table && table[lower]) return lower;
+  const prefix = lower.split('_')[0];
+  if (prefix === 'zh') return 'zh_CN';
+  if (prefix === 'pt') return 'pt_BR';
+  if (table) {
+    for (const key of Object.keys(table)) {
+      if (key.startsWith(prefix)) return key;
+    }
+  }
+  return 'en';
+}
+"""
+)
+
+static_outpath = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "frontend",
+    "public",
+    "static-locales.mjs",
+)
+with open(static_outpath, "w", encoding="utf-8") as f:
+    f.write("\n".join(static_lines))
+print(f"Written to {static_outpath}")
