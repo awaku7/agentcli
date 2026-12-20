@@ -26,7 +26,16 @@ from uagent.a2a.run_identity import (
     a2a_run_turn_context,
     call_with_a2a_run_turn,
 )
-from uagent.runtime.identity_context import get_current_turn_context
+from uagent.runtime.enterprise_identity import (
+    GroupPolicyAssignments,
+    register_directory_group_policy_adapter,
+)
+from uagent.runtime.identity_context import (
+    IdentityContext,
+    TurnContext,
+    bind_turn_context,
+    get_current_turn_context,
+)
 from uagent.runtime.memory_access import MemoryAccessContext, ScopedMemoryStore
 from uagent.runtime.memory_marker import save_memory_marker
 from uagent.runtime.memory_projection import prepare_memory_projection
@@ -277,3 +286,119 @@ def test_run_memory_flow_unconfigured_uses_the_legacy_shelf(
     evidence = snapshot.evidence_content
     assert "deployment marker note" in evidence
     assert "deployment uses v3 shelf" not in evidence
+
+
+# --- directory-policy memberships survive a configured run -------------------
+
+OTHER_PROJECT = "other-project"
+SHARED_ROOM = "shared-room"
+
+
+class _DirectoryPolicy:
+    """Map the engineering group to both projects and the shared room."""
+
+    def map_groups(self, identity, groups):
+        assert groups == ("engineering",)
+        return GroupPolicyAssignments(
+            project_ids=(PROJECT, OTHER_PROJECT),
+            room_roles=((SHARED_ROOM, "editor"),),
+        )
+
+
+def _seed_directory_memberships(tmp_path) -> None:
+    """Give the principal directory-policy memberships, as a sync would."""
+    store = open_memory_store(str(tmp_path / "memory.sqlite3"))
+    try:
+        policy = ProjectAccessPolicy(store, admin_principals=frozenset({"root"}))
+        policy.set_membership("root", PROJECT, "root", "admin")
+        policy.set_membership("root", OTHER_PROJECT, "root", "admin")
+        policy.bind_room("root", PROJECT, SHARED_ROOM)
+        policy.sync_directory_policy(
+            IdentityContext(PRINCIPAL, True, "windows_ad", groups=("engineering",))
+        )
+        assert policy.membership(PRINCIPAL, PROJECT) is not None
+        assert policy.membership(PRINCIPAL, OTHER_PROJECT) is not None
+    finally:
+        store.close()
+
+
+def _directory_memberships(tmp_path):
+    """(project rows, room rows) still active for the principal."""
+    store = open_memory_store(str(tmp_path / "memory.sqlite3"))
+    try:
+        projects = {
+            str(row["project_id"])
+            for row in store.db.execute(
+                "SELECT project_id FROM project_memberships "
+                "WHERE principal_id = ? AND status = 'active' "
+                "AND granted_by = 'directory-policy'",
+                (PRINCIPAL,),
+            ).fetchall()
+        }
+        rooms = {
+            str(row["room_id"])
+            for row in store.db.execute(
+                "SELECT room_id FROM room_memberships "
+                "WHERE principal_id = ? AND status = 'active' "
+                "AND granted_by = 'directory-policy'",
+                (PRINCIPAL,),
+            ).fetchall()
+        }
+        return projects, rooms
+    finally:
+        store.close()
+
+
+def test_configured_run_projection_keeps_directory_memberships(
+    monkeypatch, tmp_path
+) -> None:
+    _configure(monkeypatch)
+    register_directory_group_policy_adapter(_DirectoryPolicy())
+    try:
+        _seed_directory_memberships(tmp_path)
+        scoped = _scoped(tmp_path)
+        try:
+            scoped.append("deployment uses v3 shelf")
+        finally:
+            scoped._store.close()
+
+        with a2a_run_turn_context():
+            snapshot = prepare_memory_projection(
+                [{"role": "user", "content": "what do we know about deployment?"}],
+                SimpleNamespace(),
+            )
+    finally:
+        register_directory_group_policy_adapter(None)
+
+    # The configured identity carries no verified directory groups, so
+    # the run's projection must not reconcile (and thereby revoke) the
+    # principal's directory-policy memberships in any project or room.
+    projects, rooms = _directory_memberships(tmp_path)
+    assert projects == {PROJECT, OTHER_PROJECT}
+    assert rooms == {SHARED_ROOM}
+    assert snapshot is not None
+    assert "deployment uses v3 shelf" in snapshot.evidence_content
+
+
+def test_verified_identity_projection_still_reconciles_directory_policy(
+    monkeypatch, tmp_path
+) -> None:
+    register_directory_group_policy_adapter(_DirectoryPolicy())
+    try:
+        _seed_directory_memberships(tmp_path)
+        # A directory-verified identity that now reports no groups has
+        # genuinely left every group: reconciliation still applies.
+        identity = IdentityContext(PRINCIPAL, True, "windows_ad", groups=())
+        turn = TurnContext.from_identity(
+            identity, project_id=PROJECT, session_id="s1", entry_point="web"
+        )
+        with bind_turn_context(turn, identity_context=identity):
+            prepare_memory_projection(
+                [{"role": "user", "content": "deployment?"}], SimpleNamespace()
+            )
+    finally:
+        register_directory_group_policy_adapter(None)
+
+    projects, rooms = _directory_memberships(tmp_path)
+    assert projects == set()
+    assert rooms == set()

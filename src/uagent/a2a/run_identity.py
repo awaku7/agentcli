@@ -65,9 +65,14 @@ guidance and profile rebuilds), telemetry identifies the actor as
 the principal instead of the server's OS account, memory
 consolidation passes and the past-session search stay fenced off
 (they are local-only), and tool-save notices queue under the
-principal's scope key. The projection's directory-policy sync runs
-with the turn's (empty) group set, as it does for any scoped turn;
-manual memberships are not directory-policy rows and survive it.
+principal's scope key. The projection's directory-policy sync does
+not run for this identity: it reconciles memberships from verified
+directory groups, which a configuration-derived identity does not
+carry, and syncing its empty group set would read as removal from
+every group and revoke the principal's directory-policy memberships
+(the personal-memory endpoints skip it for the same reason). The
+projection therefore only checks the principal's existing
+membership, exactly as prepared above.
 """
 
 from __future__ import annotations

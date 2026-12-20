@@ -307,6 +307,17 @@ def _items_from_scoped_result(
     return items
 
 
+#: Authn kinds whose resolver populates ``groups`` from a verified
+#: credential (the OIDC verifier and the enterprise adapter resolvers).
+#: Only these identities may reconcile directory policy: syncing an
+#: identity that carries no verified group information -- the local
+#: and browser principals, token / trusted-proxy identities, and the
+#: configuration-derived A2A run principal (``a2a_configured``) --
+#: would read its empty group set as "removed from every group" and
+#: revoke all of the principal's directory-policy memberships.
+_DIRECTORY_SYNC_AUTHN_KINDS = frozenset({"oidc", "oauth", "windows_ad", "external"})
+
+
 def _prepare_scoped_records(core: Any, turn: Any) -> tuple[list[dict[str, Any]], int]:
     """Load only records authorized for this principal by the V3 store boundary."""
     from ..tools import long_memory
@@ -325,14 +336,15 @@ def _prepare_scoped_records(core: Any, turn: Any) -> tuple[list[dict[str, Any]],
         from .project_access import ProjectAccessPolicy
 
         project_policy = ProjectAccessPolicy(store)
-        project_policy.sync_directory_policy(
-            IdentityContext(
-                principal_id=turn.principal_id,
-                authenticated=turn.authenticated,
-                authn_kind=turn.authn_kind,
-                groups=turn.groups,
+        if turn.authn_kind in _DIRECTORY_SYNC_AUTHN_KINDS:
+            project_policy.sync_directory_policy(
+                IdentityContext(
+                    principal_id=turn.principal_id,
+                    authenticated=turn.authenticated,
+                    authn_kind=turn.authn_kind,
+                    groups=turn.groups,
+                )
             )
-        )
         project_policy.require_access(turn.principal_id, turn.project_id, "viewer")
         if private_session and not turn.room_id:
             raise MemoryAccessError(
