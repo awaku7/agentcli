@@ -12,6 +12,8 @@ requirement. Every test runs against a throwaway store under
 
 from __future__ import annotations
 
+import threading
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -361,6 +363,56 @@ def test_legacy_jsonl_memory_resolves_by_id_without_a_prior_listing(
     assert long_memory.find_long_memory_by_id(legacy_id)["note"] == "edited by id"
     assert client.delete(f"/agui/memories/{legacy_id}").status_code == 200
     assert client.get("/agui/memories").json()["memories"] == []
+
+
+def test_legacy_jsonl_listing_does_not_discard_a_concurrent_append(
+    monkeypatch, tmp_path
+) -> None:
+    # Regression: resolving a legacy id rewrites the whole JSONL file
+    # from a snapshot. An append that lands between the snapshot read
+    # and the rewrite must not be erased by that rewrite -- the AG-UI
+    # routes run the listing (GET) and the append (POST) in separate
+    # worker threads, so this interleaving is a real one.
+    _seed_legacy_jsonl(
+        monkeypatch, tmp_path, [{"ts": 1700000000.0, "note": "legacy one"}]
+    )
+    original_rewrite = long_memory._rewrite_jsonl_records
+    append_results: list[bool] = []
+    append_thread: list[threading.Thread] = []
+    interleaved = False
+
+    def interleaving_rewrite(records):
+        nonlocal interleaved
+        if not interleaved:
+            interleaved = True
+            thread = threading.Thread(
+                target=lambda: append_results.append(
+                    long_memory.append_long_memory("concurrent note")
+                )
+            )
+            append_thread.append(thread)
+            thread.start()
+            # Without synchronization the append completes here and
+            # the rewrite below then erases it. With the shared JSONL
+            # lock the append blocks until the rewrite is done, so
+            # this join simply times out and the append lands after.
+            thread.join(timeout=1.0)
+        return original_rewrite(records)
+
+    monkeypatch.setattr(long_memory, "_rewrite_jsonl_records", interleaving_rewrite)
+
+    records = long_memory.load_long_memory_records_with_ids()
+    assert [record["note"] for record in records] == ["legacy one"]
+    assert records[0]["memory_id"].startswith("legacy-jsonl-")
+
+    assert append_thread, "the legacy-id rewrite never ran"
+    append_thread[0].join(timeout=5.0)
+    assert not append_thread[0].is_alive()
+    assert append_results == [True]
+    assert [record["note"] for record in long_memory.load_long_memory_records()] == [
+        "legacy one",
+        "concurrent note",
+    ]
 
 
 # --- gate and auth -------------------------------------------------------------

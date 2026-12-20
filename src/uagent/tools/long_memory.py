@@ -259,6 +259,18 @@ _pending_tool_save_notices: list[tuple[tuple[str, str, str], str]] = []
 # bounded: notices for a room that never takes another turn would
 # otherwise stay queued for the life of the process.
 _pending_tool_save_notices_lock = threading.Lock()
+#: Serializes every JSONL memory-file access in this process. The
+#: JSONL writers are read-modify-rewrite (or append) sequences over a
+#: snapshot, so holding this lock across a whole sequence -- not just
+#: the final write -- is what keeps a concurrent writer's rows from
+#: being erased by a stale snapshot (and a reader from seeing a
+#: half-rewritten file). It is an RLock because the public helpers
+#: call each other (a listing resolves legacy ids, an index update
+#: resolves to a by-id update, and both go through the locked load
+#: and rewrite primitives). The AG-UI routes run these helpers in
+#: worker threads, which is exactly the concurrency this covers;
+#: the SQLite backend has its own store locking and does not use it.
+_jsonl_file_lock = threading.RLock()
 _MAX_PENDING_TOOL_SAVE_NOTICES = 200
 
 
@@ -491,138 +503,139 @@ def _save_long_memory_checked(
                 store.close()
         except Exception:
             return {"saved": False, "reason": "error", "memory_id": ""}
-    memory_file = get_memory_file_path()
-    try:
-        existing = _load_jsonl_records(include_deleted=True)
-        if source_id:
-            for record in existing:
-                if str(record.get("source_id") or "") == source_id and _same_scope(
-                    record, owner, project
-                ):
-                    if _is_active(record):
+    with _jsonl_file_lock:
+        memory_file = get_memory_file_path()
+        try:
+            existing = _load_jsonl_records(include_deleted=True)
+            if source_id:
+                for record in existing:
+                    if str(record.get("source_id") or "") == source_id and _same_scope(
+                        record, owner, project
+                    ):
+                        if _is_active(record):
+                            return {
+                                "saved": False,
+                                "reason": "duplicate",
+                                "memory_id": str(record.get("memory_id") or ""),
+                            }
                         return {
                             "saved": False,
-                            "reason": "duplicate",
+                            "reason": "deleted",
                             "memory_id": str(record.get("memory_id") or ""),
                         }
-                    return {
-                        "saved": False,
-                        "reason": "deleted",
-                        "memory_id": str(record.get("memory_id") or ""),
-                    }
-        if source in _BACKGROUND_SOURCES or replay:
+            if source in _BACKGROUND_SOURCES or replay:
+                for record in existing:
+                    if (
+                        not _is_active(record)
+                        and _same_scope(record, owner, project)
+                        and _note_key(str(record.get("note") or "")) == key
+                    ):
+                        return {
+                            "saved": False,
+                            "reason": "deleted",
+                            "memory_id": str(record.get("memory_id") or ""),
+                        }
             for record in existing:
                 if (
-                    not _is_active(record)
-                    and _same_scope(record, owner, project)
+                    _is_active(record)
                     and _note_key(str(record.get("note") or "")) == key
+                    and _same_scope(record, owner, project)
                 ):
+                    changed = False
+                    if source_id and not str(record.get("source_id") or ""):
+                        # Same provenance binding as the SQLite path: record
+                        # where this content also came from so a later
+                        # tombstone still blocks replays of that source.
+                        record["source_id"] = source_id
+                        if source and not str(record.get("source") or ""):
+                            record["source"] = source
+                        changed = True
+                    # Same duplicate-save supersede as the SQLite path.
+                    superseded_id = ""
+                    target_id = _resolve_supersede_target(
+                        existing,
+                        supersedes_id,
+                        owner=owner,
+                        project=project,
+                        exclude_id=str(record.get("memory_id") or ""),
+                    )
+                    if target_id:
+                        for candidate in existing:
+                            if str(candidate.get("memory_id") or "") == target_id:
+                                candidate["status"] = "superseded"
+                                candidate["updated_at"] = time.time()
+                                candidate["revision"] = (
+                                    int(candidate.get("revision") or 1) + 1
+                                )
+                                superseded_id = target_id
+                                changed = True
+                                break
+                    if changed and not _rewrite_jsonl_records(existing):
+                        superseded_id = ""
+                    elif superseded_id:
+                        _propagate_memory_forget()
                     return {
                         "saved": False,
-                        "reason": "deleted",
+                        "reason": "duplicate",
                         "memory_id": str(record.get("memory_id") or ""),
+                        "superseded_id": superseded_id,
                     }
-        for record in existing:
-            if (
-                _is_active(record)
-                and _note_key(str(record.get("note") or "")) == key
-                and _same_scope(record, owner, project)
-            ):
-                changed = False
-                if source_id and not str(record.get("source_id") or ""):
-                    # Same provenance binding as the SQLite path: record
-                    # where this content also came from so a later
-                    # tombstone still blocks replays of that source.
-                    record["source_id"] = source_id
-                    if source and not str(record.get("source") or ""):
-                        record["source"] = source
-                    changed = True
-                # Same duplicate-save supersede as the SQLite path.
-                superseded_id = ""
-                target_id = _resolve_supersede_target(
-                    existing,
-                    supersedes_id,
-                    owner=owner,
-                    project=project,
-                    exclude_id=str(record.get("memory_id") or ""),
-                )
-                if target_id:
-                    for candidate in existing:
-                        if str(candidate.get("memory_id") or "") == target_id:
-                            candidate["status"] = "superseded"
-                            candidate["updated_at"] = time.time()
-                            candidate["revision"] = (
-                                int(candidate.get("revision") or 1) + 1
-                            )
-                            superseded_id = target_id
-                            changed = True
-                            break
-                if changed and not _rewrite_jsonl_records(existing):
-                    superseded_id = ""
-                elif superseded_id:
-                    _propagate_memory_forget()
-                return {
-                    "saved": False,
-                    "reason": "duplicate",
-                    "memory_id": str(record.get("memory_id") or ""),
-                    "superseded_id": superseded_id,
-                }
-        dirpath = os.path.dirname(memory_file)
-        if dirpath:
-            os.makedirs(dirpath, exist_ok=True)
-        supersede_target = _resolve_supersede_target(
-            existing,
-            supersedes_id,
-            owner=owner,
-            project=project,
-        )
-        supersede_record: dict[str, Any] | None = None
-        if supersede_target:
-            for existing_record in existing:
-                if str(existing_record.get("memory_id") or "") == supersede_target:
-                    supersede_record = existing_record
-                    break
-        now = time.time()
-        record = {
-            "schema_version": JSONL_SCHEMA_VERSION,
-            "memory_id": uuid.uuid4().hex,
-            "created_at": now,
-            "updated_at": now,
-            "ts": now,
-            "note": text,
-            "owner": owner,
-            "project": project,
-            "kind": "note",
-            "source": source,
-            "source_id": source_id,
-            "revision": 1,
-            "status": "active",
-            "supersedes_id": supersede_target,
-            "aliases": cleaned_aliases,
-        }
-        with open(memory_file, "a", encoding="utf-8") as f:
-            f.write(json.dumps(record, ensure_ascii=False) + "\n")
-        if supersede_record is not None:
-            supersede_record["status"] = "superseded"
-            supersede_record["updated_at"] = time.time()
-            supersede_record["revision"] = (
-                int(supersede_record.get("revision") or 1) + 1
+            dirpath = os.path.dirname(memory_file)
+            if dirpath:
+                os.makedirs(dirpath, exist_ok=True)
+            supersede_target = _resolve_supersede_target(
+                existing,
+                supersedes_id,
+                owner=owner,
+                project=project,
             )
-            existing.append(record)
-            if not _rewrite_jsonl_records(existing):
-                # The new note is saved either way; a failed rewrite
-                # leaves the old record active, which is recoverable.
-                supersede_target = ""
-            else:
-                _propagate_memory_forget()
-        return {
-            "saved": True,
-            "reason": "saved",
-            "memory_id": record["memory_id"],
-            "superseded_id": supersede_target,
-        }
-    except Exception:
-        return {"saved": False, "reason": "error", "memory_id": ""}
+            supersede_record: dict[str, Any] | None = None
+            if supersede_target:
+                for existing_record in existing:
+                    if str(existing_record.get("memory_id") or "") == supersede_target:
+                        supersede_record = existing_record
+                        break
+            now = time.time()
+            record = {
+                "schema_version": JSONL_SCHEMA_VERSION,
+                "memory_id": uuid.uuid4().hex,
+                "created_at": now,
+                "updated_at": now,
+                "ts": now,
+                "note": text,
+                "owner": owner,
+                "project": project,
+                "kind": "note",
+                "source": source,
+                "source_id": source_id,
+                "revision": 1,
+                "status": "active",
+                "supersedes_id": supersede_target,
+                "aliases": cleaned_aliases,
+            }
+            with open(memory_file, "a", encoding="utf-8") as f:
+                f.write(json.dumps(record, ensure_ascii=False) + "\n")
+            if supersede_record is not None:
+                supersede_record["status"] = "superseded"
+                supersede_record["updated_at"] = time.time()
+                supersede_record["revision"] = (
+                    int(supersede_record.get("revision") or 1) + 1
+                )
+                existing.append(record)
+                if not _rewrite_jsonl_records(existing):
+                    # The new note is saved either way; a failed rewrite
+                    # leaves the old record active, which is recoverable.
+                    supersede_target = ""
+                else:
+                    _propagate_memory_forget()
+            return {
+                "saved": True,
+                "reason": "saved",
+                "memory_id": record["memory_id"],
+                "superseded_id": supersede_target,
+            }
+        except Exception:
+            return {"saved": False, "reason": "error", "memory_id": ""}
 
 
 def append_long_memory(
@@ -649,32 +662,33 @@ def append_long_memory(
             return True
         except Exception:
             return False
-    memory_file = get_memory_file_path()
-    try:
-        dirpath = os.path.dirname(memory_file)
-        if dirpath:
-            os.makedirs(dirpath, exist_ok=True)
-        now = time.time()
-        record = {
-            "schema_version": JSONL_SCHEMA_VERSION,
-            "memory_id": uuid.uuid4().hex,
-            "created_at": now,
-            "updated_at": now,
-            "ts": now,
-            "note": note,
-            "owner": owner,
-            "project": project,
-            "kind": "note",
-            "source": source,
-            "source_id": "",
-            "revision": 1,
-            "status": "active",
-        }
-        with open(memory_file, "a", encoding="utf-8") as f:
-            f.write(json.dumps(record, ensure_ascii=False) + "\n")
-        return True
-    except Exception:
-        return False
+    with _jsonl_file_lock:
+        memory_file = get_memory_file_path()
+        try:
+            dirpath = os.path.dirname(memory_file)
+            if dirpath:
+                os.makedirs(dirpath, exist_ok=True)
+            now = time.time()
+            record = {
+                "schema_version": JSONL_SCHEMA_VERSION,
+                "memory_id": uuid.uuid4().hex,
+                "created_at": now,
+                "updated_at": now,
+                "ts": now,
+                "note": note,
+                "owner": owner,
+                "project": project,
+                "kind": "note",
+                "source": source,
+                "source_id": "",
+                "revision": 1,
+                "status": "active",
+            }
+            with open(memory_file, "a", encoding="utf-8") as f:
+                f.write(json.dumps(record, ensure_ascii=False) + "\n")
+            return True
+        except Exception:
+            return False
 
 
 def _legacy_jsonl_memory_id(record: dict[str, Any], index: int) -> str:
@@ -735,81 +749,82 @@ def migrate_long_memory_jsonl(
     The operation is explicit: normal reads never rewrite the memory file.
     Invalid non-empty lines abort before the original file is modified.
     """
-    memory_path = Path(path or get_memory_file_path()).expanduser()
-    if not memory_path.exists():
-        return {
-            "path": str(memory_path),
-            "changed": False,
-            "record_count": 0,
-            "backup_path": None,
-        }
+    with _jsonl_file_lock:
+        memory_path = Path(path or get_memory_file_path()).expanduser()
+        if not memory_path.exists():
+            return {
+                "path": str(memory_path),
+                "changed": False,
+                "record_count": 0,
+                "backup_path": None,
+            }
 
-    raw_lines = memory_path.read_text(encoding="utf-8").splitlines()
-    normalized_records: list[dict[str, Any]] = []
-    changed = False
-    for index, raw_line in enumerate(raw_lines):
-        if not raw_line.strip():
-            continue
+        raw_lines = memory_path.read_text(encoding="utf-8").splitlines()
+        normalized_records: list[dict[str, Any]] = []
+        changed = False
+        for index, raw_line in enumerate(raw_lines):
+            if not raw_line.strip():
+                continue
+            try:
+                record = json.loads(raw_line)
+            except (TypeError, ValueError) as exc:
+                raise MemoryMigrationError(
+                    _MIGRATION_INVALID_JSON, index=index + 1
+                ) from exc
+            if not isinstance(record, dict):
+                raise MemoryMigrationError(_MIGRATION_NOT_OBJECT, index=index)
+            normalized = _normalize_jsonl_record(record, index)
+            normalized_records.append(normalized)
+            if json.dumps(normalized, ensure_ascii=False, sort_keys=True) != json.dumps(
+                record, ensure_ascii=False, sort_keys=True
+            ):
+                changed = True
+
+        if not changed:
+            return {
+                "path": str(memory_path),
+                "changed": False,
+                "record_count": len(normalized_records),
+                "backup_path": None,
+            }
+
+        backup_path: str | None = None
+        if backup:
+            candidate = memory_path.with_name(memory_path.name + ".bak")
+            if candidate.exists():
+                candidate = memory_path.with_name(
+                    memory_path.name + f".bak.{int(time.time())}"
+                )
+            shutil.copy2(memory_path, candidate)
+            backup_path = str(candidate)
+
+        temporary_path: str | None = None
         try:
-            record = json.loads(raw_line)
-        except (TypeError, ValueError) as exc:
-            raise MemoryMigrationError(
-                _MIGRATION_INVALID_JSON, index=index + 1
-            ) from exc
-        if not isinstance(record, dict):
-            raise MemoryMigrationError(_MIGRATION_NOT_OBJECT, index=index)
-        normalized = _normalize_jsonl_record(record, index)
-        normalized_records.append(normalized)
-        if json.dumps(normalized, ensure_ascii=False, sort_keys=True) != json.dumps(
-            record, ensure_ascii=False, sort_keys=True
-        ):
-            changed = True
+            with tempfile.NamedTemporaryFile(
+                "w",
+                encoding="utf-8",
+                newline="\n",
+                dir=memory_path.parent,
+                prefix=memory_path.name + ".",
+                suffix=".tmp",
+                delete=False,
+            ) as stream:
+                temporary_path = stream.name
+                for record in normalized_records:
+                    stream.write(json.dumps(record, ensure_ascii=False) + "\n")
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temporary_path, memory_path)
+        finally:
+            if temporary_path and os.path.exists(temporary_path):
+                os.remove(temporary_path)
 
-    if not changed:
         return {
             "path": str(memory_path),
-            "changed": False,
+            "changed": True,
             "record_count": len(normalized_records),
-            "backup_path": None,
+            "backup_path": backup_path,
         }
-
-    backup_path: str | None = None
-    if backup:
-        candidate = memory_path.with_name(memory_path.name + ".bak")
-        if candidate.exists():
-            candidate = memory_path.with_name(
-                memory_path.name + f".bak.{int(time.time())}"
-            )
-        shutil.copy2(memory_path, candidate)
-        backup_path = str(candidate)
-
-    temporary_path: str | None = None
-    try:
-        with tempfile.NamedTemporaryFile(
-            "w",
-            encoding="utf-8",
-            newline="\n",
-            dir=memory_path.parent,
-            prefix=memory_path.name + ".",
-            suffix=".tmp",
-            delete=False,
-        ) as stream:
-            temporary_path = stream.name
-            for record in normalized_records:
-                stream.write(json.dumps(record, ensure_ascii=False) + "\n")
-            stream.flush()
-            os.fsync(stream.fileno())
-        os.replace(temporary_path, memory_path)
-    finally:
-        if temporary_path and os.path.exists(temporary_path):
-            os.remove(temporary_path)
-
-    return {
-        "path": str(memory_path),
-        "changed": True,
-        "record_count": len(normalized_records),
-        "backup_path": backup_path,
-    }
 
 
 def load_long_memory_raw() -> str:
@@ -889,55 +904,58 @@ def load_long_memory_records_with_ids() -> list[dict[str, Any]]:
     assigns one on migration), so for that backend this is a plain
     load and a row that still has no id keeps none.
     """
-    records = load_long_memory_records()
-    for index, record in enumerate(records):
-        if str(record.get("memory_id") or ""):
-            continue
-        memory_id = _entry_memory_id(records, index)
-        if memory_id:
-            record["memory_id"] = memory_id
-    return records
+    with _jsonl_file_lock:
+        records = load_long_memory_records()
+        for index, record in enumerate(records):
+            if str(record.get("memory_id") or ""):
+                continue
+            memory_id = _entry_memory_id(records, index)
+            if memory_id:
+                record["memory_id"] = memory_id
+        return records
 
 
 def _load_jsonl_records(*, include_deleted: bool) -> list[dict[str, Any]]:
     """Read JSONL memory rows, hiding tombstoned rows unless requested."""
-    memory_file = get_memory_file_path()
-    records: list[dict[str, Any]] = []
-    try:
-        with open(memory_file, encoding="utf-8") as f:
-            for line in f:
-                line = line.strip()
-                if not line:
-                    continue
-                try:
-                    obj = json.loads(line)
-                except Exception as exc:
-                    raise MemoryLoadError(type(exc).__name__) from None
-                if isinstance(obj, dict) and "note" in obj:
-                    if include_deleted or _is_active(obj):
-                        records.append(obj)
-    except FileNotFoundError:
-        pass
-    except MemoryLoadError:
-        raise
-    except Exception as exc:
-        raise MemoryLoadError(type(exc).__name__) from None
-    return records
+    with _jsonl_file_lock:
+        memory_file = get_memory_file_path()
+        records: list[dict[str, Any]] = []
+        try:
+            with open(memory_file, encoding="utf-8") as f:
+                for line in f:
+                    line = line.strip()
+                    if not line:
+                        continue
+                    try:
+                        obj = json.loads(line)
+                    except Exception as exc:
+                        raise MemoryLoadError(type(exc).__name__) from None
+                    if isinstance(obj, dict) and "note" in obj:
+                        if include_deleted or _is_active(obj):
+                            records.append(obj)
+        except FileNotFoundError:
+            pass
+        except MemoryLoadError:
+            raise
+        except Exception as exc:
+            raise MemoryLoadError(type(exc).__name__) from None
+        return records
 
 
 def _rewrite_jsonl_records(records: list[dict[str, Any]]) -> bool:
     """Rewrite the JSONL memory file with the full row set (incl. tombstones)."""
-    memory_file = get_memory_file_path()
-    try:
-        dirpath = os.path.dirname(memory_file)
-        if dirpath:
-            os.makedirs(dirpath, exist_ok=True)
-        with open(memory_file, "w", encoding="utf-8") as f:
-            for rec in records:
-                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
-    except Exception:
-        return False
-    return True
+    with _jsonl_file_lock:
+        memory_file = get_memory_file_path()
+        try:
+            dirpath = os.path.dirname(memory_file)
+            if dirpath:
+                os.makedirs(dirpath, exist_ok=True)
+            with open(memory_file, "w", encoding="utf-8") as f:
+                for rec in records:
+                    f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        except Exception:
+            return False
+        return True
 
 
 def list_deleted_long_memory_records() -> list[dict[str, Any]]:
@@ -1038,25 +1056,26 @@ def find_long_memory_by_id(memory_id: str) -> dict[str, Any] | None:
     compared, so a by-id caller holding that id finds the row even
     without a prior listing or index-based edit.
     """
-    target = str(memory_id or "").strip()
-    if not target:
+    with _jsonl_file_lock:
+        target = str(memory_id or "").strip()
+        if not target:
+            return None
+        try:
+            records = load_long_memory_records()
+        except MemoryLoadError:
+            return None
+        for record in records:
+            if str(record.get("memory_id") or "") == target:
+                return record
+        if _use_sqlite():
+            return None
+        for index, record in enumerate(records):
+            if str(record.get("memory_id") or ""):
+                continue
+            resolved = _entry_memory_id(records, index)
+            if resolved is not None and resolved == target:
+                return {**record, "memory_id": resolved}
         return None
-    try:
-        records = load_long_memory_records()
-    except MemoryLoadError:
-        return None
-    for record in records:
-        if str(record.get("memory_id") or "") == target:
-            return record
-    if _use_sqlite():
-        return None
-    for index, record in enumerate(records):
-        if str(record.get("memory_id") or ""):
-            continue
-        resolved = _entry_memory_id(records, index)
-        if resolved is not None and resolved == target:
-            return {**record, "memory_id": resolved}
-    return None
 
 
 def _jsonl_assign_legacy_id(index: int) -> str | None:
@@ -1071,26 +1090,27 @@ def _jsonl_assign_legacy_id(index: int) -> str | None:
     disagree once a row has been touched here. Returns None when the
     index does not resolve to a record.
     """
-    try:
-        records = _load_jsonl_records(include_deleted=True)
-    except MemoryLoadError:
-        return None
-    active_seen = -1
-    for position, record in enumerate(records):
-        if not _is_active(record):
-            continue
-        active_seen += 1
-        if active_seen != index:
-            continue
-        memory_id = str(record.get("memory_id") or "")
-        if memory_id:
-            return memory_id
-        memory_id = _legacy_jsonl_memory_id(record, position)
-        record["memory_id"] = memory_id
-        if not _rewrite_jsonl_records(records):
+    with _jsonl_file_lock:
+        try:
+            records = _load_jsonl_records(include_deleted=True)
+        except MemoryLoadError:
             return None
-        return memory_id
-    return None
+        active_seen = -1
+        for position, record in enumerate(records):
+            if not _is_active(record):
+                continue
+            active_seen += 1
+            if active_seen != index:
+                continue
+            memory_id = str(record.get("memory_id") or "")
+            if memory_id:
+                return memory_id
+            memory_id = _legacy_jsonl_memory_id(record, position)
+            record["memory_id"] = memory_id
+            if not _rewrite_jsonl_records(records):
+                return None
+            return memory_id
+        return None
 
 
 def _entry_memory_id(records: list[dict[str, Any]], index: int) -> str | None:
@@ -1105,16 +1125,17 @@ def _entry_memory_id(records: list[dict[str, Any]], index: int) -> str | None:
 
 def update_long_memory_entry(index: int, note: str) -> bool:
     """Update one record by active-list index. Returns True on success."""
-    try:
-        records = load_long_memory_records()
-    except MemoryLoadError:
-        return False
-    if index < 0 or index >= len(records):
-        return False
-    memory_id = _entry_memory_id(records, index)
-    if not memory_id:
-        return False
-    return bool(update_long_memory_by_id(memory_id, note)["saved"])
+    with _jsonl_file_lock:
+        try:
+            records = load_long_memory_records()
+        except MemoryLoadError:
+            return False
+        if index < 0 or index >= len(records):
+            return False
+        memory_id = _entry_memory_id(records, index)
+        if not memory_id:
+            return False
+        return bool(update_long_memory_by_id(memory_id, note)["saved"])
 
 
 def update_long_memory_by_id(memory_id: str, note: str) -> dict[str, Any]:
@@ -1153,17 +1174,18 @@ def update_long_memory_by_id(memory_id: str, note: str) -> dict[str, Any]:
             return {"saved": True, "reason": "saved", "memory_id": target_id}
         except Exception:
             return {"saved": False, "reason": "error", "memory_id": ""}
-    records = _load_jsonl_records(include_deleted=True)
-    for record in records:
-        if str(record.get("memory_id") or "") == target_id and _is_active(record):
-            record["note"] = text
-            record["updated_at"] = time.time()
-            record["ts"] = record["updated_at"]
-            record["revision"] = int(record.get("revision") or 1) + 1
-            if not _rewrite_jsonl_records(records):
-                return {"saved": False, "reason": "error", "memory_id": ""}
-            return {"saved": True, "reason": "saved", "memory_id": target_id}
-    return {"saved": False, "reason": "not_found", "memory_id": ""}
+    with _jsonl_file_lock:
+        records = _load_jsonl_records(include_deleted=True)
+        for record in records:
+            if str(record.get("memory_id") or "") == target_id and _is_active(record):
+                record["note"] = text
+                record["updated_at"] = time.time()
+                record["ts"] = record["updated_at"]
+                record["revision"] = int(record.get("revision") or 1) + 1
+                if not _rewrite_jsonl_records(records):
+                    return {"saved": False, "reason": "error", "memory_id": ""}
+                return {"saved": True, "reason": "saved", "memory_id": target_id}
+        return {"saved": False, "reason": "not_found", "memory_id": ""}
 
 
 def delete_long_memory_by_id(memory_id: str, *, core: Any | None = None) -> bool:
@@ -1195,17 +1217,18 @@ def delete_long_memory_by_id(memory_id: str, *, core: Any | None = None) -> bool
         if deleted:
             _propagate_memory_forget(core)
         return deleted
-    records = _load_jsonl_records(include_deleted=True)
-    for record in records:
-        if str(record.get("memory_id") or "") == target_id and _is_active(record):
-            record["status"] = "deleted"
-            record["updated_at"] = time.time()
-            record["revision"] = int(record.get("revision") or 1) + 1
-            if not _rewrite_jsonl_records(records):
-                return False
-            _propagate_memory_forget(core)
-            return True
-    return False
+    with _jsonl_file_lock:
+        records = _load_jsonl_records(include_deleted=True)
+        for record in records:
+            if str(record.get("memory_id") or "") == target_id and _is_active(record):
+                record["status"] = "deleted"
+                record["updated_at"] = time.time()
+                record["revision"] = int(record.get("revision") or 1) + 1
+                if not _rewrite_jsonl_records(records):
+                    return False
+                _propagate_memory_forget(core)
+                return True
+        return False
 
 
 def restore_long_memory_by_id(memory_id: str) -> bool:
@@ -1224,14 +1247,17 @@ def restore_long_memory_by_id(memory_id: str) -> bool:
                 store.close()
         except Exception:
             return False
-    records = _load_jsonl_records(include_deleted=True)
-    for record in records:
-        if str(record.get("memory_id") or "") == target_id and not _is_active(record):
-            record["status"] = "active"
-            record["updated_at"] = time.time()
-            record["revision"] = int(record.get("revision") or 1) + 1
-            return _rewrite_jsonl_records(records)
-    return False
+    with _jsonl_file_lock:
+        records = _load_jsonl_records(include_deleted=True)
+        for record in records:
+            if str(record.get("memory_id") or "") == target_id and not _is_active(
+                record
+            ):
+                record["status"] = "active"
+                record["updated_at"] = time.time()
+                record["revision"] = int(record.get("revision") or 1) + 1
+                return _rewrite_jsonl_records(records)
+        return False
 
 
 def _propagate_memory_forget(core: Any | None = None) -> None:
@@ -1251,16 +1277,17 @@ def delete_long_memory_entry(index: int, *, core: Any | None = None) -> bool:
     physical removal, so it can be undone and re-learning paths can still
     see that the content was deliberately forgotten.
     """
-    try:
-        records = load_long_memory_records()
-    except MemoryLoadError:
-        return False
-    if index < 0 or index >= len(records):
-        return False
-    memory_id = _entry_memory_id(records, index)
-    if not memory_id:
-        return False
-    return delete_long_memory_by_id(memory_id, core=core)
+    with _jsonl_file_lock:
+        try:
+            records = load_long_memory_records()
+        except MemoryLoadError:
+            return False
+        if index < 0 or index >= len(records):
+            return False
+        memory_id = _entry_memory_id(records, index)
+        if not memory_id:
+            return False
+        return delete_long_memory_by_id(memory_id, core=core)
 
 
 def vacuum_long_memory() -> bool:
