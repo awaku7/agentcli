@@ -82,7 +82,10 @@ metadata:
 
 ## 0) 作業ツリー確認
 
-- `git status` が clean であること。
+- `git status` と `git diff` を確認し、変更の内容と対象を把握する。
+- clean なら次へ進む。
+- dirty の場合、今回のリリースに含めることをユーザーが明示的に承認した変更だけを対象にできる。ユーザーがそれらを先にコミットして続行するよう指示した場合は、差分をレビューし、`git add -- <承認済みの相対パス...>` で承認範囲内の変更のみをステージして、英語のコミットメッセージで専用のコミットにする。その後 `git status` が clean であることを確認してから次へ進む。
+- 無関係・未追跡・内容が曖昧な変更は含めず、上書き・破棄・退避もしない。承認範囲を特定できない場合は停止してユーザーに確認する。
 
 ## 0-A) 配布先の自動判定
 
@@ -117,7 +120,7 @@ git remote origin の URL から配布先を自動判定する（「入力」欄
 
 ## 2) commit
 
-- `git add -- pyproject.toml CHANGELOG.md CHANGELOG.ja.md src tests`（Ruff/Blackの修正を含む）
+- `git add -- pyproject.toml CHANGELOG.md CHANGELOG.ja.md src tests`（Ruff/Blackの修正を含む）。この実行でスキルファイルも変更した場合は、そのファイルも追加する。
 - `git commit -m "Bump version to X.Y.Z and update CHANGELOG"`
 
 ## 3) push
