@@ -1072,7 +1072,7 @@ def run_agent_worker(
     ## Generative UI (Artifacts) Instructions
     When the user asks for a UI, dashboard, interactive tool, or visualization:
     1. Write a complete, self-contained HTML page inside a single ```html code block.
-    2. Use Tailwind CSS (via CDN: <script src="https://cdn.tailwindcss.com"></script>) for styling and Lucide Icons or FontAwesome for icons.
+    2. Use Tailwind CSS utility classes for styling and Lucide Icons or FontAwesome for icons. Do not include a Tailwind <script> tag or any CDN link; the preview environment supplies the Tailwind runtime automatically.
     3. Include interactive JavaScript (e.g., Chart.js for charts, or simple state management).
     4. Do not split the code into multiple blocks; keep it in one unified ```html block.
     """)

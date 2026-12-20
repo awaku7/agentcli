@@ -19,7 +19,6 @@ try:
     from fastapi import FastAPI, Request
     from fastapi.responses import JSONResponse
     from fastapi.staticfiles import StaticFiles
-    from fastapi.templating import Jinja2Templates
 except ImportError:
     from .._pip_auto import install_with_status as _install
 
@@ -28,7 +27,6 @@ except ImportError:
     from fastapi import FastAPI, Request
     from fastapi.responses import JSONResponse
     from fastapi.staticfiles import StaticFiles
-    from fastapi.templating import Jinja2Templates
 
 from ..fastapi_compat import telemetry_off_kwargs
 
@@ -86,10 +84,8 @@ mimetypes.add_type("text/javascript", ".mjs")
 # web.py used to live directly under src/uagent; this module is one level
 # deeper (src/uagent/web_impl/), so step up one extra directory.
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TEMPLATE_DIR = os.path.join(BASE_DIR, "templates")
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 
-templates = Jinja2Templates(directory=TEMPLATE_DIR)
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 

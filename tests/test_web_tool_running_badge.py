@@ -23,13 +23,3 @@ def test_svelte_and_bundled_tool_running_badges_do_not_blink() -> None:
     assert "animation:uag-pulse" not in bundle
     assert "@keyframes uag-pulse" not in source_html
     assert "@keyframes uag-pulse" not in built_html
-
-
-def test_legacy_web_tool_running_badge_does_not_blink() -> None:
-    legacy = (_REPO_ROOT / "src/uagent/templates/index.html").read_text(
-        encoding="utf-8"
-    )
-
-    assert 'id="busy-indicator"' in legacy
-    assert 'class="hidden text-[10px] font-mono text-red-500 bg-red-50' in legacy
-    assert "animation: blink" not in legacy

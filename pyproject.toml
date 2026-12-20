@@ -199,7 +199,6 @@ uagent = [
     "data/**/*",
     "tools_rust/*_tool.py",
     "static/**/*",
-    "templates/**/*",
     "locales/**/*",
     "docs/**/*"
 ]
