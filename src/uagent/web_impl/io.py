@@ -77,12 +77,15 @@ def _web_human_ask_unlocked(room: WebRoom, args: dict[str, Any]) -> str:
     room.human_ask_sync_event = sync_event
     room.human_ask_is_password = is_password
     choices = clean_choices(args, is_password=bool(is_password))
+    # The dialog renders choices as buttons from the structured list, so
+    # its message (and the copy kept for reconnect restore) is the plain
+    # question. The numbered list stays only in the chat transcript copy
+    # below, where there are no buttons.
+    dialog_message = str(message or "")
     ask_message = (
-        str(message or "") + "\n" + format_choices(choices)
-        if choices
-        else str(message or "")
+        dialog_message + "\n" + format_choices(choices) if choices else dialog_message
     )
-    room.human_ask_message = ask_message
+    room.human_ask_message = dialog_message
     room.human_ask_choices = choices
     room.human_ask_job_id = job_id
     room.human_ask_result = None  # None = no answer yet
@@ -104,7 +107,7 @@ def _web_human_ask_unlocked(room: WebRoom, args: dict[str, Any]) -> str:
     if room.loop:
         payload = {
             "type": "human_ask",
-            "message": ask_message,
+            "message": dialog_message,
             "is_password": is_password,
             "choices": choices,
         }

@@ -10,6 +10,14 @@
   let name = $derived(String(msg.name || ''));
 
   let reasoningContent = $derived(msg.reasoning_content ? String(msg.reasoning_content) : '');
+  // Reasoning stays folded behind a one-line summary (label + line
+  // count), mirroring the CLI; a click expands the full text.
+  let reasoningLineCount = $derived.by(() => {
+    if (!reasoningContent) return 0;
+    const lines = reasoningContent.split('\n');
+    if (lines.length && lines[lines.length - 1] === '') lines.pop();
+    return lines.length;
+  });
   let displayContent = $derived(role === 'tool' ? normalizeToolMessage(msg) : content);
 
   // Tool messages carry the masked trace text (action line, warnings,
@@ -76,7 +84,10 @@
         {t('uagent')}
       </div>
       {#if reasoningContent}
-        <pre class="whitespace-pre-wrap font-mono text-xs mb-2" style="opacity:0.55;">{reasoningContent}</pre>
+        <details class="mb-2">
+          <summary class="font-mono text-xs cursor-pointer" style="opacity:0.55;">{t('reasoning')} ({reasoningLineCount})</summary>
+          <pre class="whitespace-pre-wrap font-mono text-xs mt-1" style="opacity:0.55;">{reasoningContent}</pre>
+        </details>
       {/if}
       <div class="text-sm leading-relaxed whitespace-pre-wrap font-mono">{@html formattedHtml}</div>
       {#if artifactHtml}

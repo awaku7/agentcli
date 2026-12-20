@@ -99,6 +99,7 @@
     <HumanAsk
       message={humanAskState.message}
       isPassword={humanAskState.isPassword}
+      choices={humanAskState.choices}
       onSubmit={handleHumanAsk}
     />
   {/if}
