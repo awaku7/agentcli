@@ -4,10 +4,12 @@
   let { message = '', isPassword = false, choices = [], onSubmit } = $props();
   let reply = $state('');
 
-  function choose(label) {
-    // A choice button answers immediately with the exact label; the
-    // server resolves it back to that choice.
-    if (onSubmit) onSubmit(label);
+  function choose(index) {
+    // A choice button answers immediately with its 1-based position;
+    // the server resolves a numeric reply by position. Submitting the
+    // label instead would be ambiguous when a label is itself numeric
+    // (e.g. choices ["2", "4", "8"]: the label "2" reads as position 2).
+    if (onSubmit) onSubmit(String(index + 1));
     reply = '';
   }
   function submit() {
@@ -48,9 +50,9 @@
     <div class="mb-4 text-sm whitespace-pre-wrap" style="color:var(--text-secondary);">{message}</div>
     {#if choices.length}
       <div class="flex flex-wrap gap-2 mb-4">
-        {#each choices as choice}
+        {#each choices as choice, index}
           <button
-            onclick={() => choose(choice)}
+            onclick={() => choose(index)}
             class="px-4 py-2.5 rounded-xl text-sm font-bold shadow-sm transition hover:brightness-110 active:scale-[0.97]"
             style="background:var(--bg-surface-alt);color:var(--text-primary);border:1px solid var(--border-color);"
           >{choice}</button>

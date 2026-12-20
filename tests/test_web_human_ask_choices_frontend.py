@@ -1,10 +1,11 @@
 """Regression checks for the Web human_ask choice buttons.
 
 The server broadcasts ``choices`` (plain label strings) with every
-human_ask payload, and resolves a reply equal to a label back to that
-choice, but the frontend used to drop the field, so the user could
-only answer by typing the label or its number. These checks pin the
-wiring from the WS handler through the store to the modal buttons.
+human_ask payload, and resolves a numeric reply by 1-based position
+(and an exact label back to that choice), but the frontend used to
+drop the field, so the user could only answer by typing the label
+or its number. These checks pin the wiring from the WS handler
+through the store to the modal buttons.
 """
 
 from pathlib import Path
@@ -39,10 +40,12 @@ def test_human_ask_renders_choice_buttons() -> None:
 
     assert "choices = []" in source
     assert "{#if choices.length}" in source
-    assert "{#each choices as choice}" in source
-    # Clicking a button submits the exact label immediately.
-    assert "onclick={() => choose(choice)}" in source
-    assert "if (onSubmit) onSubmit(label);" in source
+    assert "{#each choices as choice, index}" in source
+    # Clicking a button submits its 1-based position immediately, not
+    # the label: a numeric label (e.g. "2" in ["2", "4", "8"]) would
+    # otherwise be read by the server as a different position.
+    assert "onclick={() => choose(index)}" in source
+    assert "if (onSubmit) onSubmit(String(index + 1));" in source
     # Free text, Enter-to-submit and Skip stay available.
     assert "bind:value={reply}" in source
     assert "onclick={skip}" in source
