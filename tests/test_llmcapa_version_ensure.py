@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.metadata
+import re
 from pathlib import Path
 
 import pytest
@@ -34,9 +35,16 @@ def _stub_version(monkeypatch, version_text):
     monkeypatch.setattr(importlib.metadata, "version", fake_version)
 
 
+def _fallback_floor_version() -> str:
+    # The version LLMCAPA_VERSION_SPEC names as its minimum, so this
+    # file never hardcodes the current floor value.
+    (version,) = re.findall(r">=([0-9][^,\"]*)", llmcapa_util.LLMCAPA_VERSION_SPEC)
+    return version
+
+
 def test_current_version_skips_install(monkeypatch) -> None:
     calls = _stub_install(monkeypatch)
-    _stub_version(monkeypatch, "0.6.25")
+    _stub_version(monkeypatch, _fallback_floor_version())
 
     assert llmcapa_util.ensure_llmcapa_version()
     assert calls == []
@@ -107,10 +115,17 @@ def test_install_error_never_raises(monkeypatch) -> None:
     assert not llmcapa_util.ensure_llmcapa_version()
 
 
-def test_version_spec_matches_pyproject() -> None:
+def test_fallback_floor_never_exceeds_pyproject() -> None:
+    # The constant is an independent safety floor: it must never demand
+    # more than pyproject declares, or the intersection would outrun
+    # the declared requirement after a pyproject-only bump.  So the
+    # floor version pyproject names must satisfy the constant.
     pyproject = Path(__file__).resolve().parents[1] / "pyproject.toml"
-    text = pyproject.read_text(encoding="utf-8")
-    assert f'"llmcapa{llmcapa_util.LLMCAPA_VERSION_SPEC}"' in text
+    (declared,) = re.findall(r'"llmcapa(>=[^"]+)"', pyproject.read_text("utf-8"))
+    (declared_floor,) = re.findall(r">=([0-9][^,\"]*)", declared)
+    assert _pip_auto._version_satisfies(
+        declared_floor, llmcapa_util.LLMCAPA_VERSION_SPEC
+    )
 
 
 def test_every_entry_point_ensures_after_env_validation() -> None:
@@ -163,8 +178,8 @@ def test_gui_ensure_uses_dialog_confirmation() -> None:
 
 
 def test_the_constant_applies_over_stale_metadata(monkeypatch) -> None:
-    # An editable install keeps the floor it was installed with; after a
-    # pull raises it, the constant (kept in step) applies at once.
+    # An editable install keeps the floor it was installed with; the
+    # independent fallback constant still applies over stale metadata.
     calls = _stub_install(monkeypatch)
     _stub_version(monkeypatch, "0.6.17")
     monkeypatch.setattr(llmcapa_util, "LLMCAPA_VERSION_SPEC", ">=0.6.22")
@@ -196,24 +211,14 @@ def test_a_declared_upper_bound_is_kept(monkeypatch) -> None:
     assert not _pip_auto._version_satisfies("0.8.0", spec)
 
 
-def test_the_constant_matches_pyproject() -> None:
-    import re
-    from pathlib import Path
-
-    pyproject = Path(__file__).resolve().parents[1] / "pyproject.toml"
-    (declared,) = re.findall(r'"llmcapa(>=[^"]+)"', pyproject.read_text("utf-8"))
-
-    assert llmcapa_util.LLMCAPA_VERSION_SPEC == declared
-
-
 def test_the_declared_requirement_is_installed(monkeypatch) -> None:
     calls = _stub_install(monkeypatch)
     _stub_version(monkeypatch, "0.6.16")
     monkeypatch.setattr(
         _pip_auto,
         "declared_version_spec",
-        lambda name: ">=0.6.25" if name == "llmcapa" else None,
+        lambda name: ">=0.6.24" if name == "llmcapa" else None,
     )
 
     assert llmcapa_util.ensure_llmcapa_version()
-    assert calls == [("llmcapa", {"version_spec": ">=0.6.25", "confirm_install": None})]
+    assert calls == [("llmcapa", {"version_spec": ">=0.6.24", "confirm_install": None})]

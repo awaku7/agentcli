@@ -13,9 +13,11 @@ from uagent import _pip_auto
 
 pytest.importorskip("packaging")
 
+# Illustrative declared metadata for the parser tests; these values are
+# fixtures and intentionally do not track pyproject.toml.
 REQUIRES = [
     "uag-envsec>=0.1.2",
-    'llmcapa>=0.6.25; extra == "core"',
+    'llmcapa>=0.6.24; extra == "core"',
     'google-genai[httpx]<4,>=3.9.0; extra == "providers"',
     'openai>=3.66.0; extra == "providers"',
     'openai>=3.60.0; extra == "test"',
@@ -42,7 +44,7 @@ def declared(monkeypatch):
 def test_declared_specs_follow_the_metadata(declared, monkeypatch):
     spec = _pip_auto.declared_version_spec
 
-    assert spec("llmcapa") == ">=0.6.25"
+    assert spec("llmcapa") == ">=0.6.24"
     assert spec("google-genai[httpx]") == "<4,>=3.9.0"
     assert spec("Google_GenAI") == "<4,>=3.9.0"
     # Two extras: both clauses apply.

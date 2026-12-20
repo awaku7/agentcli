@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Changed
+
+- The built-in fallback llmcapa floor (`LLMCAPA_VERSION_SPEC`) is now an independent safety net that no longer tracks `pyproject.toml`; llmcapa version bumps only edit `pyproject.toml`.
+
 ## [0.8.31] - 2026-12-20
 
 ### Changed
