@@ -80,6 +80,10 @@ def register_agui_settings_routes(
                 message="A setting name is required.",
             )
         try:
+            # apply_setting serializes the whole mutation / save /
+            # rollback sequence in the shared catalog layer, so
+            # overlapping requests dispatched to worker threads here
+            # cannot race each other (or a concurrent catalog read).
             entry = await asyncio.to_thread(
                 apply_setting, body["name"], body.get("value")
             )
