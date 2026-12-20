@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import os
 import re
+import threading
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Mapping
@@ -49,6 +50,23 @@ SECRET_RE = re.compile(
     r"(API_KEY|AUTH_KEY|ACCESS_KEY|ACCESS_TOKEN|_TOKEN$|SECRET|PASSWORD"
     r"|PASSWD|PRIVATE_KEY|CREDENTIAL)"
 )
+
+# Serializes catalog reads against setting mutations and mutations
+# against each other. The shared state is not thread-safe on its own:
+# a mutation rewrites the global ``os.environ``, persists it through
+# ``save_uagent_envsec`` (whose atomic write reuses one ``.tmp``
+# path), and rolls the environment back on failure, while a catalog
+# build iterates ``os.environ``. The Web handlers call these
+# functions synchronously on the event loop, so they never overlapped
+# there, but the A2A settings endpoints dispatch them to worker
+# threads (``asyncio.to_thread``), where overlapping calls could
+# corrupt the saved file, lose each other's changes, roll back a
+# concurrent change, or fail iterating a mutating environment. The
+# lock therefore lives in this shared layer, not in either server,
+# so every caller is serialized the same way. It is re-entrant
+# because the public functions below share helpers that may later be
+# composed.
+_SETTINGS_LOCK = threading.RLock()
 
 _BOOL_WORDS = {"0", "1", "true", "false", "yes", "no", "on", "off"}
 _BOOL_PREFIXES = ("ENABLE_", "DISABLE_", "ALLOW_", "USE_", "REQUIRE_")
@@ -428,6 +446,15 @@ def _entry_for(
 
 def build_catalog(env: Mapping[str, str] | None = None) -> list[dict[str, Any]]:
     """Return the settings catalog entries for the Web UI."""
+    # See _SETTINGS_LOCK: a build that reads the live environment
+    # must not overlap a mutation of it.
+    with _SETTINGS_LOCK:
+        return _build_catalog_unlocked(env)
+
+
+def _build_catalog_unlocked(
+    env: Mapping[str, str] | None = None,
+) -> list[dict[str, Any]]:
     source = os.environ if env is None else env
     hints = _scan_setting_hints()
     names = _catalog_names(source)
@@ -519,6 +546,14 @@ def apply_setting(name: str, value: Any) -> dict[str, Any]:
     ``value`` of ``None`` unsets the setting. Returns the updated
     catalog entry (secret values are never included).
     """
+    # See _SETTINGS_LOCK: the whole validate / mutate / save /
+    # rollback sequence is one serialized operation, not just the
+    # final file write.
+    with _SETTINGS_LOCK:
+        return _apply_setting_unlocked(name, value)
+
+
+def _apply_setting_unlocked(name: str, value: Any) -> dict[str, Any]:
     if not isinstance(name, str) or name not in _catalog_names(os.environ):
         raise SettingValidationError(f"Unknown setting: {name}")
     if name in _RUNTIME_ONLY_UAGENT_KEYS:

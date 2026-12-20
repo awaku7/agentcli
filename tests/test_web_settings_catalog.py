@@ -246,6 +246,89 @@ def test_apply_setting_restores_env_when_save_fails(monkeypatch) -> None:
     assert "UAGENT_MODEL" not in os.environ
 
 
+def test_apply_setting_serializes_concurrent_calls(monkeypatch) -> None:
+    # The A2A settings endpoints dispatch apply_setting to worker
+    # threads, so overlapping mutations must not run at once: the
+    # shared save reuses one .tmp path and the rollback rewrites
+    # os.environ, so concurrent saves corrupt each other. The stub
+    # save records how many calls were active at the same time.
+    import threading
+    import time
+
+    active = 0
+    max_active = 0
+    counter_lock = threading.Lock()
+    completed: list[bool] = []
+
+    def _slow_save():
+        nonlocal active, max_active
+        with counter_lock:
+            active += 1
+            max_active = max(max_active, active)
+        time.sleep(0.05)
+        with counter_lock:
+            active -= 1
+        completed.append(True)
+        return Path(".env.sec")
+
+    monkeypatch.setattr(runtime_env, "save_uagent_envsec", _slow_save)
+    monkeypatch.delenv("UAGENT_DEPNAME", raising=False)
+    monkeypatch.delenv("UAGENT_MODEL", raising=False)
+
+    threads = [
+        threading.Thread(target=apply_setting, args=("UAGENT_DEPNAME", "a")),
+        threading.Thread(target=apply_setting, args=("UAGENT_MODEL", "b")),
+    ]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+
+    assert max_active == 1
+    assert completed == [True, True]
+    assert os.environ["UAGENT_DEPNAME"] == "a"
+    assert os.environ["UAGENT_MODEL"] == "b"
+
+
+def test_catalog_build_does_not_overlap_a_mutation(monkeypatch) -> None:
+    # A catalog build iterates os.environ; running it concurrently
+    # with a mutation (the A2A GET and POST both use worker threads)
+    # can fail with a mutating-dict error or report a torn state, so
+    # builds are serialized with mutations through the same lock.
+    import threading
+    import time
+
+    save_started = threading.Event()
+    release_save = threading.Event()
+
+    def _blocking_save():
+        save_started.set()
+        release_save.wait(timeout=5)
+        return Path(".env.sec")
+
+    monkeypatch.setattr(runtime_env, "save_uagent_envsec", _blocking_save)
+    monkeypatch.delenv("UAGENT_DEPNAME", raising=False)
+
+    mutation = threading.Thread(
+        target=apply_setting, args=("UAGENT_DEPNAME", "gpt-example")
+    )
+    mutation.start()
+    assert save_started.wait(timeout=5)
+
+    built: list[list] = []
+    build = threading.Thread(target=lambda: built.append(build_catalog()))
+    build.start()
+    # The build cannot finish while the mutation holds the lock.
+    time.sleep(0.1)
+    assert built == []
+    release_save.set()
+    mutation.join(timeout=5)
+    build.join(timeout=5)
+    assert len(built) == 1
+    entry = next(e for e in built[0] if e["name"] == "UAGENT_DEPNAME")
+    assert entry["value"] == "gpt-example"
+
+
 def test_apply_setting_bool_keeps_the_existing_spelling(
     monkeypatch, _stub_envsec_save
 ) -> None:
