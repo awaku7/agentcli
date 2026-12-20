@@ -7,7 +7,7 @@ import json
 import threading
 
 from fastapi import WebSocket, WebSocketDisconnect
-from ..i18n import _
+from ..i18n import _, reset_contextvar_locale, set_contextvar_locale
 from .. import core
 from ..providers import util_providers as providers
 from ..runtime.identity_context import (
@@ -170,10 +170,24 @@ async def websocket_endpoint(websocket: WebSocket):
 
             if payload.get("type") == "user_input":
                 if getattr(room, "_bootstrap_started", False):
+                    # Localize with the UI language the frontend passed on
+                    # connect (the `lang` query parameter), through the
+                    # server display catalog — same pattern as /api/commands
+                    # in routes_api.py. room.lang is clamped to ja/en/ar for
+                    # the worker, so read the raw parameter here.
+                    locale_token = set_contextvar_locale(
+                        websocket.query_params.get("lang")
+                    )
+                    try:
+                        startup_message = _(
+                            "Startup initialization is still in progress. Please wait before sending a message."
+                        )
+                    finally:
+                        reset_contextvar_locale(locale_token)
                     room.add_message(
                         {
                             "role": "assistant",
-                            "content": "Startup initialization is still in progress. Please wait before sending a message.",
+                            "content": startup_message,
                         }
                     )
                     continue
