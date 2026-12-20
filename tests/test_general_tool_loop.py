@@ -440,3 +440,34 @@ def test_exec_poll_same_args_is_not_a_loop() -> None:
         assert not blocked
         assert name == ""
         assert count == 0
+
+
+def test_exec_poll_rounds_do_not_form_a_cycle() -> None:
+    # The cycle guard must not treat repeated exec_poll rounds as a
+    # two-round cycle either: six or more identical polls are a long
+    # background wait, not a loop.
+    history: deque = deque(maxlen=12)
+    poll = _tc("exec_poll", exec_id="exec-123", wait_ms=30000)
+    for _ in range(8):
+        blocked, _cycle, _period = check_repeating_tool_round_cycle(
+            [poll], history=history
+        )
+        assert not blocked
+    assert len(history) == 0
+
+
+def test_cycle_still_detected_around_exec_poll_rounds() -> None:
+    # Exempt rounds are ignored, not history-clearing: a genuine cycle
+    # interleaved with polls is still detected.
+    history: deque = deque(maxlen=12)
+    poll = _tc("exec_poll", exec_id="exec-123", wait_ms=30000)
+    round_a = _tc("read_file", path="a.txt")
+    round_b = _tc("read_file", path="b.txt")
+    blocked = False
+    for _ in range(3):
+        for round_calls in ([round_a], [poll], [round_b], [poll]):
+            round_blocked, _cycle, _period = check_repeating_tool_round_cycle(
+                round_calls, history=history
+            )
+            blocked = blocked or round_blocked
+    assert blocked

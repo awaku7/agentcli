@@ -576,8 +576,14 @@ def check_repeating_tool_round_cycle(
     emitted in diagnostics. The bounded history detects repeated cycles of 2-4
     rounds after three repetitions; one-round repetition remains the job of the
     exact-argument loop guard.
+
+    Tools in ``_GENERAL_LOOP_EXEMPT_TOOLS`` are left out of the signature:
+    legitimate repetition such as exec_poll waiting on a background command
+    is not cycle evidence. A round made only of exempt calls is ignored
+    entirely — it neither forms a cycle nor clears the recorded history.
     """
     signature_items: list[tuple[str, str]] = []
+    saw_tool_call = False
     for tool_call in tool_calls_list or []:
         if not isinstance(tool_call, dict):
             continue
@@ -587,6 +593,9 @@ def check_repeating_tool_round_cycle(
         name = str(function.get("name") or "").strip()
         if not name:
             continue
+        saw_tool_call = True
+        if name in _GENERAL_LOOP_EXEMPT_TOOLS:
+            continue
         args = _parse_mgmt_tool_args(function.get("arguments", "{}"))
         fingerprint = _general_tool_fingerprint(name, args)
         digest = hashlib.sha256(
@@ -595,7 +604,7 @@ def check_repeating_tool_round_cycle(
         signature_items.append((name, digest))
 
     if not signature_items:
-        if record:
+        if record and not saw_tool_call:
             history.clear()
         return False, (), 0
 
