@@ -54,6 +54,7 @@ from ..runtime.runtime_env import validate_or_exit_startup_env
 from ..runtime.logging_setup import bind_event_context, log_event, reset_event_context
 from ..runtime.observability.bootstrap import get_observability_backend
 from .auth import require_bearer_auth
+from .agui_memories import register_agui_memories_routes
 from .agui_ops import register_agui_ops_routes
 from .agui_settings import register_agui_settings_routes
 from .agui import (
@@ -3463,6 +3464,12 @@ def build_app(
         # clients (Web-parity phase 2): the semantics mirror
         # /api/tools-enabled and /api/logs (see a2a/agui_ops.py).
         register_agui_ops_routes(app, bearer_auth=require_bearer_auth, store=store)
+
+        # Long-term memory CRUD for SDK clients (Web-parity
+        # phase 3): the semantics mirror the local-mode
+        # /api/memories, addressed by memory_id (see
+        # a2a/agui_memories.py).
+        register_agui_memories_routes(app, bearer_auth=require_bearer_auth)
 
     shutdown_callback = _shutdown_job_manager
     return app
