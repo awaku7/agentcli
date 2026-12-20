@@ -243,6 +243,10 @@ _GENERAL_LOOP_EXEMPT_TOOLS = frozenset(
         "tool_catalog",
         "tool_load",
         "unload_tool",
+        # Waiting on a background command is exec_poll's whole job: it is
+        # called with the same exec_id until the command finishes. The
+        # consecutive-calls guard (default 50 rounds) remains the backstop.
+        "exec_poll",
     }
 )
 

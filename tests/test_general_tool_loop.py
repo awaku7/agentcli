@@ -428,3 +428,15 @@ def test_loop_guard_break_returns_round_outcome(monkeypatch) -> None:
     assert isinstance(outcome, llm._RoundOutcome)
     assert outcome.status == llm._RS_BREAK
     assert core._last_round_reason == "loop_guard"
+
+
+def test_exec_poll_same_args_is_not_a_loop() -> None:
+    # exec_poll waits on a background command: repeating it with the same
+    # exec_id is the designed flow, not a loop. It must never trip the
+    # same-arguments guard no matter how long the command runs.
+    poll = _tc("exec_poll", exec_id="exec-123", wait_ms=30000)
+    for _ in range(_GENERAL_TOOL_LOOP_THRESHOLD + 3):
+        blocked, name, count = check_general_tool_loop([poll])
+        assert not blocked
+        assert name == ""
+        assert count == 0
