@@ -12,9 +12,10 @@ from ..runtime.input_request import current_slot as _current_input_slot
 from ..runtime.input_request import input_requested as _input_requested
 from ..env_utils import env_get
 from ..i18n import _
-from ..runtime.turn_context_runtime import (
-    call_with_resolved_turn_context,
-    resolved_turn_context,
+from .run_identity import (
+    A2ARunIdentityError,
+    a2a_run_turn_context,
+    call_with_a2a_run_turn,
 )
 
 # Attaching the session store rewires process-wide core state (the
@@ -481,11 +482,9 @@ def run_once_uag(
         tools_util.init_tools_callbacks(core, frontend="a2a")
 
         def _run_a2a_turn(fn, *args, **kwargs):
-            return call_with_resolved_turn_context(
+            return call_with_a2a_run_turn(
                 fn,
                 *args,
-                entry_point="a2a",
-                project_path=os.getcwd(),
                 session_id=str(_session_id or ""),
                 **kwargs,
             )
@@ -939,63 +938,96 @@ def run_once(
     attachments: list[Any] | None = None,
     workspace_files: list[tuple[str, str]] | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any] | None]:
-    with resolved_turn_context(
-        entry_point="a2a",
-        project_path=os.getcwd(),
-    ):
-        mode = _engine_mode()
-
-        if mode == "echo":
-            result = (
-                {
-                    "role": "assistant",
-                    "content": _("ECHO: %(text)s", default=f"ECHO: {user_text}")
-                    % {"text": user_text},
-                },
-                None,
+    # The run's turn identity: the local principal, or -- when
+    # UAGENT_A2A_MEMORY_PRINCIPAL names one -- that principal's scoped
+    # turn (see run_identity). A preparation refusal on the configured
+    # path fails the run as FAILED_PRECONDITION instead of escaping
+    # as an exception, like an initialization failure below.
+    try:
+        with a2a_run_turn_context():
+            return _run_once_in_turn(
+                user_text=user_text,
+                task_id=task_id,
+                history=history,
+                attachments=attachments,
+                workspace_files=workspace_files,
             )
-        elif mode in ("uag", "uagent"):
-            try:
-                result = run_once_uag(
-                    user_text=user_text,
-                    task_id=task_id,
-                    history=history,
-                    attachments=attachments,
-                    workspace_files=workspace_files,
+    except A2ARunIdentityError as e:
+        result = (
+            {"role": "assistant", "content": ""},
+            {
+                "code": "FAILED_PRECONDITION",
+                "message": _(
+                    "uagent initialization failed: %(err)s",
+                    default=f"uagent initialization failed: {e}",
                 )
-            except (SystemExit, ValueError, RuntimeError) as e:
-                result = (
-                    {"role": "assistant", "content": ""},
-                    {
-                        "code": "FAILED_PRECONDITION",
-                        "message": _(
-                            "uagent initialization failed: %(err)s",
-                            default=f"uagent initialization failed: {e}",
-                        )
-                        % {"err": e},
-                    },
-                )
-            except Exception as e:
-                result = (
-                    {"role": "assistant", "content": ""},
-                    {
-                        "code": "INTERNAL",
-                        "message": _(
-                            "uagent execution failed: %(etype)s: %(err)s",
-                            default=f"uagent execution failed: {type(e).__name__}: {e}",
-                        )
-                        % {"etype": type(e).__name__, "err": e},
-                    },
-                )
-        else:
+                % {"err": e},
+            },
+        )
+        _mark_current_lifecycle_failed_if_error(result[1])
+        return result
+
+
+def _run_once_in_turn(
+    *,
+    user_text: str,
+    task_id: str = "",
+    history: list[dict[str, Any]] | None = None,
+    attachments: list[Any] | None = None,
+    workspace_files: list[tuple[str, str]] | None = None,
+) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    mode = _engine_mode()
+
+    if mode == "echo":
+        result = (
+            {
+                "role": "assistant",
+                "content": _("ECHO: %(text)s", default=f"ECHO: {user_text}")
+                % {"text": user_text},
+            },
+            None,
+        )
+    elif mode in ("uag", "uagent"):
+        try:
+            result = run_once_uag(
+                user_text=user_text,
+                task_id=task_id,
+                history=history,
+                attachments=attachments,
+                workspace_files=workspace_files,
+            )
+        except (SystemExit, ValueError, RuntimeError) as e:
             result = (
                 {"role": "assistant", "content": ""},
                 {
                     "code": "FAILED_PRECONDITION",
-                    "message": _("Unknown UAGENT_A2A_ENGINE: %(mode)s")
-                    % {"mode": mode},
+                    "message": _(
+                        "uagent initialization failed: %(err)s",
+                        default=f"uagent initialization failed: {e}",
+                    )
+                    % {"err": e},
                 },
             )
+        except Exception as e:
+            result = (
+                {"role": "assistant", "content": ""},
+                {
+                    "code": "INTERNAL",
+                    "message": _(
+                        "uagent execution failed: %(etype)s: %(err)s",
+                        default=f"uagent execution failed: {type(e).__name__}: {e}",
+                    )
+                    % {"etype": type(e).__name__, "err": e},
+                },
+            )
+    else:
+        result = (
+            {"role": "assistant", "content": ""},
+            {
+                "code": "FAILED_PRECONDITION",
+                "message": _("Unknown UAGENT_A2A_ENGINE: %(mode)s") % {"mode": mode},
+            },
+        )
 
-        _mark_current_lifecycle_failed_if_error(result[1])
-        return result
+    _mark_current_lifecycle_failed_if_error(result[1])
+    return result

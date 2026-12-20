@@ -58,10 +58,11 @@ Web store's own message (Memory V3 has no JSONL form).
 
 Two neighbouring surfaces stay out, as visible follow-ups:
 project-shared memories (``/api/projects/{id}/memories``) and room
-memories. And what A2A agent runs read is unchanged: turns on this
-server still use the local identity and the legacy shelf (the
-``/agui/memories`` surface); these endpoints manage the V3 shelf,
-they do not re-point the agent at it.
+memories. Agent runs are the run-side counterpart in
+``a2a/run_identity.py``: with a principal configured here, runs
+started through this server run under the same principal and use
+this V3 shelf; without one, they keep the local identity and the
+legacy shelf (the ``/agui/memories`` surface).
 
 The routes sit inside the AG-UI gate and the existing bearer auth.
 """
