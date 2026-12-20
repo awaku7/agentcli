@@ -13,9 +13,11 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import time
 
 import pytest
 
+from uagent.tools._trace import _TOOL_CALL_TIMINGS
 from uagent.web_impl import io, rooms
 from uagent.web_impl.rooms import WebRoom
 
@@ -92,6 +94,49 @@ def test_result_info_prefixed_envelope() -> None:
 
     assert display["tool_result"] is True
     assert display["tool_ok"] is False
+
+
+def test_result_external_content_wrapped_envelope() -> None:
+    room = WebRoom("room-wrapped-failure")
+
+    display = _add_result(
+        room,
+        "search_web",
+        "---BEGIN_UAGENT_EXTERNAL_CONTENT---\n"
+        + json.dumps({"ok": False, "msg": "boom"})
+        + "\n---END_UAGENT_EXTERNAL_CONTENT---",
+    )
+
+    assert display["tool_result"] is True
+    assert display["tool_ok"] is False
+
+
+def test_result_external_content_wrapped_info_envelope() -> None:
+    room = WebRoom("room-wrapped-info")
+
+    display = _add_result(
+        room,
+        "fetch_url",
+        "---BEGIN_UAGENT_EXTERNAL_CONTENT---\n[INFO]\n"
+        + json.dumps({"ok": True})
+        + "\n---END_UAGENT_EXTERNAL_CONTENT---",
+    )
+
+    assert display["tool_result"] is True
+    assert display["tool_ok"] is True
+
+
+def test_result_elapsed_uses_completion_time_not_delivery_time() -> None:
+    room = WebRoom("room-completion-elapsed")
+    # The call finished 2s after its trace, but its result message is
+    # only delivered much later (e.g. it waited for a parallel batch).
+    started = time.monotonic() - 30.0
+    _TOOL_CALL_TIMINGS["call-done"] = [started, started + 2.0]
+
+    display = _add_result(room, "search_web", json.dumps({"ok": True}), "call-done")
+
+    assert display["tool_elapsed_seconds"] == pytest.approx(2.0)
+    assert "call-done" not in _TOOL_CALL_TIMINGS
 
 
 def test_result_without_envelope_has_no_tool_ok() -> None:

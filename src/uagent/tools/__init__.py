@@ -261,6 +261,7 @@ from ._trace import (  # noqa: E402,F401
     emit_tool_result_tree_line,
     make_exec_progress_sink,
     note_tool_finished,
+    pop_tool_call_elapsed,
     tool_action_sentence,
 )
 

@@ -64,6 +64,17 @@ def _tool_result_ok(content: Any) -> bool | None:
     if not isinstance(content, str):
         return None
     text = content.strip()
+    # External-data tools (search_web, fetch_url, ...) have their
+    # result wrapped in external-content isolation markers by
+    # llm_flow_helpers before it is logged, so the envelope sits
+    # inside the wrapper. Unwrap on this display-only path before
+    # inspecting it; the stored/LLM-facing content is untouched.
+    try:
+        from ..llm_flow_helpers import _unwrap_external_content
+
+        text = _unwrap_external_content(text).strip()
+    except Exception:
+        pass
     parsed: Any = None
     try:
         parsed = json.loads(text)
@@ -640,7 +651,25 @@ class WebRoom:
                 starts = self._tool_call_starts.get(name)
                 if starts:
                     started = starts.popleft()
-            if started is not None:
+            # Prefer the duration measured at the call's own
+            # completion (recorded by tools.run_tool via
+            # note_tool_finished): a result message is only delivered
+            # after its whole parallel batch finishes and after any
+            # later serial processing, so timing until add_message
+            # would charge a call for other calls' execution time.
+            # The name-keyed start above is still consumed to keep
+            # that queue in step, and remains the fallback when the
+            # executor recorded no timing for this call id.
+            elapsed: float | None = None
+            try:
+                from ..tools._trace import pop_tool_call_elapsed
+
+                elapsed = pop_tool_call_elapsed(str(msg.get("tool_call_id") or ""))
+            except Exception:
+                elapsed = None
+            if elapsed is not None:
+                display_msg["tool_elapsed_seconds"] = elapsed
+            elif started is not None:
                 display_msg["tool_elapsed_seconds"] = max(
                     0.0, time.monotonic() - started
                 )
