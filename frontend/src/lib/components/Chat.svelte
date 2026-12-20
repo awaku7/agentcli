@@ -10,6 +10,11 @@
   $effect(() => { roomId = getRoomId(); });
   let chatBox = $state(null);
   let streamState = $state({ id: null, active: false, done: false, text: '', reasoning: '' });
+  // While streaming, only the last 8 reasoning lines are shown (as on
+  // the CLI); the full text stays in streamState untouched.
+  let streamReasoningTail = $derived(
+    streamState.reasoning ? streamState.reasoning.split('\n').slice(-8).join('\n') : ''
+  );
   let imageStreamState = $state({ src: '', mime: '', partial: false, visible: false });
   let lastMessageCount = 0;
 
@@ -128,7 +133,7 @@
     <div class="p-3 rounded-lg max-w-[85%] role-assistant shadow-sm msg-anim" class:opacity-60={streamState.done}>
       <strong>ASSISTANT:</strong>
       {#if streamState.reasoning}
-        <pre class="mt-1 whitespace-pre-wrap font-mono text-xs" style="opacity:0.55;">{streamState.reasoning}</pre>
+        <pre class="mt-1 whitespace-pre-wrap font-mono text-xs" style="opacity:0.55;">{streamReasoningTail}</pre>
       {/if}
       {#if streamState.text}
         <pre class="mt-1 whitespace-pre-wrap font-mono text-sm">{streamState.text}</pre>

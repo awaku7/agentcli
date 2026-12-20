@@ -19,7 +19,7 @@ const _state = $state({
   logLines: [],
   logOpen: false,
   _pendingStreamMsg: false,
-  humanAskState: { visible: false, message: '', isPassword: false, resolve: null },
+  humanAskState: { visible: false, message: '', isPassword: false, choices: [], resolve: null },
 });
 
 // Reactive getters
@@ -270,6 +270,7 @@ function handleWsMessage(data) {
         visible: true,
         message: data.message || data.text || '',
         isPassword: !!(data.isPassword ?? data.is_password),
+        choices: Array.isArray(data.choices) ? data.choices : [],
         resolve: null,
       };
       break;
@@ -378,7 +379,7 @@ export function sendHumanAskResponse(text, isPassword) {
   const ws = _state.ws;
   if (!ws || ws.readyState !== WebSocket.OPEN) return;
   ws.send(JSON.stringify({ type: 'human_ask_response', text, is_password: isPassword }));
-  _state.humanAskState = { visible: false, message: '', isPassword: false, resolve: null };
+  _state.humanAskState = { visible: false, message: '', isPassword: false, choices: [], resolve: null };
 }
 
 export async function uploadFiles(fileList) {

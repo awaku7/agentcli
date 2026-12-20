@@ -1,9 +1,17 @@
 <script>
   import { t } from '../../lib/i18n.svelte.js';
 
-  let { message = '', isPassword = false, onSubmit } = $props();
+  let { message = '', isPassword = false, choices = [], onSubmit } = $props();
   let reply = $state('');
 
+  function choose(index) {
+    // A choice button answers immediately with its 1-based position;
+    // the server resolves a numeric reply by position. Submitting the
+    // label instead would be ambiguous when a label is itself numeric
+    // (e.g. choices ["2", "4", "8"]: the label "2" reads as position 2).
+    if (onSubmit) onSubmit(String(index + 1));
+    reply = '';
+  }
   function submit() {
     const v = (reply || '').trim();
     // Empty submit is ignored (server also ignores). Use explicit skip via "n".
@@ -40,6 +48,17 @@
       {t('humanAskTitle')}
     </h2>
     <div class="mb-4 text-sm whitespace-pre-wrap" style="color:var(--text-secondary);">{message}</div>
+    {#if choices.length}
+      <div class="flex flex-wrap gap-2 mb-4">
+        {#each choices as choice, index}
+          <button
+            onclick={() => choose(index)}
+            class="px-4 py-2.5 rounded-xl text-sm font-bold shadow-sm transition hover:brightness-110 active:scale-[0.97]"
+            style="background:var(--bg-surface-alt);color:var(--text-primary);border:1px solid var(--border-color);"
+          >{choice}</button>
+        {/each}
+      </div>
+    {/if}
     <input
       type={isPassword ? 'password' : 'text'}
       bind:value={reply}

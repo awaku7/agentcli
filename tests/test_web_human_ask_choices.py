@@ -8,10 +8,11 @@ from uagent.web_impl import io
 from uagent.web_impl.rooms import WebRoom
 
 
-def test_web_human_ask_broadcast_message_includes_choices():
-    """The confirmation dialog shows only the event's message, so the
-    broadcast message (and the copy kept for reconnect restore) must
-    carry the formatted choices, not just the raw question."""
+def test_web_human_ask_broadcast_message_is_plain_question():
+    """The dialog renders choices as buttons from the structured list,
+    so the broadcast message (and the copy kept for reconnect restore)
+    is the plain question; the numbered list must not be duplicated
+    above the buttons. It stays only in the chat transcript copy."""
     room = WebRoom("room-choices")
     loop = asyncio.new_event_loop()
     loop_thread = threading.Thread(target=loop.run_forever, daemon=True)
@@ -41,11 +42,12 @@ def test_web_human_ask_broadcast_message_includes_choices():
     assert json.loads(reply)["user_reply"] == "yes"
     ask_payloads = [p for p in payloads if p.get("type") == "human_ask"]
     assert ask_payloads, "no human_ask event was broadcast"
-    message = ask_payloads[0]["message"]
-    assert "Proceed?" in message
-    assert "1. yes" in message
-    assert "2. no" in message
-    # The reconnect restore re-sends human_ask_message, so it must carry
-    # the choices too.
-    assert "1. yes" in room.human_ask_message
-    assert "2. no" in room.human_ask_message
+    assert ask_payloads[0]["message"] == "Proceed?"
+    assert ask_payloads[0]["choices"] == ["yes", "no"]
+    # The reconnect restore re-sends human_ask_message with the choices
+    # list alongside, so it is the plain question too.
+    assert room.human_ask_message == "Proceed?"
+    assert room.human_ask_choices == ["yes", "no"]
+    # The chat transcript copy keeps the numbered list (no buttons there).
+    transcript = [m["content"] for m in room.messages]
+    assert any("1. yes" in c and "2. no" in c for c in transcript)
