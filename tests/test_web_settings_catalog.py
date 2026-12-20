@@ -96,6 +96,26 @@ def test_secret_values_are_never_in_the_catalog(monkeypatch) -> None:
     assert SECRET_SENTINEL not in repr(catalog)
 
 
+def test_auth_key_and_access_key_values_are_never_in_the_catalog(
+    monkeypatch,
+) -> None:
+    # UAGENT_DEEPL_AUTH_KEY is the credential passed to deepl.Translator
+    # and UAGENT_AWS_ACCESS_KEY_ID is the AWS credential id; neither
+    # matches the original API_KEY-style pattern, so both regressed
+    # through the secret classification once.
+    monkeypatch.setenv("UAGENT_DEEPL_AUTH_KEY", SECRET_SENTINEL)
+    monkeypatch.setenv("UAGENT_AWS_ACCESS_KEY_ID", SECRET_SENTINEL)
+
+    catalog = build_catalog()
+    for name in ("UAGENT_DEEPL_AUTH_KEY", "UAGENT_AWS_ACCESS_KEY_ID"):
+        entry = next(e for e in catalog if e["name"] == name)
+        assert entry["kind"] == "secret"
+        assert entry["secret"] is True
+        assert entry["is_set"] is True
+        assert "value" not in entry
+    assert SECRET_SENTINEL not in repr(catalog)
+
+
 def test_runtime_only_keys_are_flagged() -> None:
     catalog = build_catalog({})
 
@@ -149,6 +169,48 @@ def test_apply_setting_validates_number_and_enum(
 
     assert apply_setting("UAGENT_429_MAX_RETRIES", "25")["value"] == "25"
     assert apply_setting("UAGENT_PROVIDER", "openai")["value"] == "openai"
+
+
+def test_integer_settings_reject_non_integer_values(
+    monkeypatch, _stub_envsec_save
+) -> None:
+    # UAGENT_429_MAX_RETRIES is read with int(env_get(...)); spellings
+    # int() cannot parse must be refused instead of persisted.
+    catalog = build_catalog({})
+    retries = next(e for e in catalog if e["name"] == "UAGENT_429_MAX_RETRIES")
+    assert retries["kind"] == "number"
+    assert retries["integer"] is True
+    timeout = next(e for e in catalog if e["name"] == "UAGENT_LLM_TIMEOUT_READ_SEC")
+    assert timeout["kind"] == "number"
+    assert timeout["integer"] is False
+
+    for bad in ("1.5", "1e3", "2.0"):
+        with pytest.raises(SettingValidationError):
+            apply_setting("UAGENT_429_MAX_RETRIES", bad)
+    assert apply_setting("UAGENT_429_MAX_RETRIES", "25")["value"] == "25"
+    # A float-parsed setting still accepts fractional values.
+    assert apply_setting("UAGENT_LLM_TIMEOUT_READ_SEC", "1.5")["value"] == "1.5"
+
+
+def test_apply_setting_restores_env_when_save_fails(monkeypatch) -> None:
+    def _failing_save():
+        raise RuntimeError("read-only directory")
+
+    monkeypatch.setattr(runtime_env, "save_uagent_envsec", _failing_save)
+    monkeypatch.setenv("UAGENT_DEPNAME", "before")
+    monkeypatch.delenv("UAGENT_MODEL", raising=False)
+
+    with pytest.raises(RuntimeError):
+        apply_setting("UAGENT_DEPNAME", "after")
+    assert os.environ["UAGENT_DEPNAME"] == "before"
+
+    with pytest.raises(RuntimeError):
+        apply_setting("UAGENT_DEPNAME", None)
+    assert os.environ["UAGENT_DEPNAME"] == "before"
+
+    with pytest.raises(RuntimeError):
+        apply_setting("UAGENT_MODEL", "gpt-example")
+    assert "UAGENT_MODEL" not in os.environ
 
 
 def test_apply_setting_bool_keeps_the_existing_spelling(
@@ -290,6 +352,18 @@ def test_settings_tab_renders_the_catalog_section() -> None:
     # A refused edit is surfaced and the catalog is reloaded (snap back).
     assert "catalogError = result.error;" in source
     assert "loadCatalog();" in source
+
+
+def test_snap_back_refresh_preserves_the_write_error() -> None:
+    source = _read("frontend/src/lib/components/UnifiedPanel.svelte")
+
+    # The refresh after a refused edit keeps the error that explains
+    # the refusal; a plain reload is what clears it.
+    assert "loadCatalog({ preserveError: true });" in source
+    assert "const preserveError = opts?.preserveError === true;" in source
+    assert "if (!preserveError) catalogError = '';" in source
+    # Integer settings get a step=1 editor.
+    assert "step={entry.integer ? '1' : 'any'}" in source
 
 
 def test_built_bundle_carries_the_catalog_endpoint() -> None:

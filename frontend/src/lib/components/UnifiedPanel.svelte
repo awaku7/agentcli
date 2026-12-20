@@ -63,14 +63,18 @@
   let secretDrafts = $state({});
   let catalogRequested = false;
 
-  async function loadCatalog() {
+  async function loadCatalog(opts = {}) {
+    // A snap-back refresh after a refused edit must keep the write
+    // error visible; only an explicit reload or a successful write
+    // clears it.
+    const preserveError = opts?.preserveError === true;
     catalogLoading = true;
     const settings = await fetchSettingsCatalog();
     if (settings === undefined) {
-      catalogError = t('error');
+      if (!preserveError) catalogError = t('error');
     } else {
       catalog = settings;
-      catalogError = '';
+      if (!preserveError) catalogError = '';
     }
     catalogLoading = false;
   }
@@ -116,8 +120,9 @@
       return;
     }
     catalogError = result.error;
-    // Snap back to the server's actual state after a refused edit.
-    loadCatalog();
+    // Snap back to the server's actual state after a refused edit,
+    // without clearing the error that explains the refusal.
+    loadCatalog({ preserveError: true });
   }
 
   function onCatalogTextChange(entry, e) {
@@ -440,7 +445,7 @@
                       autocomplete="new-password"
                     />
                   {:else if entry.kind === 'number'}
-                    <input type="number" value={entry.value ?? ''} onchange={(e) => onCatalogTextChange(entry, e)}
+                    <input type="number" step={entry.integer ? '1' : 'any'} value={entry.value ?? ''} onchange={(e) => onCatalogTextChange(entry, e)}
                       class="w-32 px-2 py-1.5 rounded-lg text-xs focus:outline-none focus:ring-2 transition"
                       style="background:var(--bg-surface-alt);color:var(--text-primary);border:1px solid var(--border-color);--tw-ring-color:var(--accent);"
                       placeholder={entry.default ?? t('notSet')}

@@ -15,9 +15,11 @@ same class of metadata at runtime from the same sources of truth:
   ``ALL_PROVIDERS``, the list startup validation checks against;
 - runtime-only keys: ``runtime.runtime_env``'s set of launch flags
   that must never be newly written to ``.env.sec``;
-- secret keys: the ``SECRET_RE`` convention the uag-settings UI uses.
-  A secret value is never returned to the browser; the catalog only
-  reports whether one is set, and writes are write-only.
+- secret keys: the ``SECRET_RE`` convention the uag-settings UI uses,
+  extended with ``AUTH_KEY`` / ``ACCESS_KEY`` so existing credentials
+  in that naming shape are covered too. A secret value is never
+  returned to the browser; the catalog only reports whether one is
+  set, and writes are write-only.
 
 Writes go through the CLI ``:env set`` + ``:env save`` path: update
 ``os.environ`` and persist with ``save_uagent_envsec()``. Environment
@@ -38,9 +40,14 @@ from ..runtime.runtime_env import _RUNTIME_ONLY_UAGENT_KEYS
 from ..uagent_env_keys import _is_placeholder_uagent_key, get_known_uagent_env_keys
 
 # Names that carry secrets; values are masked and never shown back.
-# Same convention as the uag-settings UI (its SECRET_RE).
+# Same convention as the uag-settings UI (its SECRET_RE), extended with
+# AUTH_KEY / ACCESS_KEY: existing credentials such as
+# UAGENT_DEEPL_AUTH_KEY (the DeepL credential) and
+# UAGENT_AWS_ACCESS_KEY_ID match neither API_KEY nor the other original
+# alternatives, and their plaintext values must never be returned.
 SECRET_RE = re.compile(
-    r"(API_KEY|ACCESS_TOKEN|_TOKEN$|SECRET|PASSWORD|PASSWD|PRIVATE_KEY|CREDENTIAL)"
+    r"(API_KEY|AUTH_KEY|ACCESS_KEY|ACCESS_TOKEN|_TOKEN$|SECRET|PASSWORD"
+    r"|PASSWD|PRIVATE_KEY|CREDENTIAL)"
 )
 
 _BOOL_WORDS = {"0", "1", "true", "false", "yes", "no", "on", "off"}
@@ -74,6 +81,43 @@ _DEFAULT_RE = re.compile(
 _TYPED_HELPER_RE = re.compile(
     r"""_env_(bool|int|float)\(\s*["'](UAGENT_[A-Z0-9_]+)["']"""
     r"""\s*(?:,\s*(True|False|\d+(?:\.\d+)?))?"""
+)
+# Direct parses of an env read: int(env_get("UAGENT_X", ...)) and the
+# float(...) twin. A setting with an int() consumer breaks on values
+# such as "1.5" or "1e3", so the catalog must know which parse applies.
+_INT_PARSE_RE = re.compile(
+    r"""\bint\(\s*(?:[A-Za-z_][A-Za-z_0-9]*\.)?"""
+    r"""(?:environ\.get|getenv|env_get|_get_env|_env|get)\(\s*["']"""
+    r"""(UAGENT_[A-Z0-9_]+)["']"""
+)
+_FLOAT_PARSE_RE = re.compile(
+    r"""\bfloat\(\s*(?:[A-Za-z_][A-Za-z_0-9]*\.)?"""
+    r"""(?:environ\.get|getenv|env_get|_get_env|_env|get)\(\s*["']"""
+    r"""(UAGENT_[A-Z0-9_]+)["']"""
+)
+# Helper calls whose name states the parse: _int / integer /
+# positive_integer_setting / _parse_int_env and the float helpers
+# _float / _env_float / seconds-style timeout readers.
+_INT_HELPER_RE = re.compile(
+    r"""\b(?:[A-Za-z_]*int[A-Za-z_]*|_positive_setting"""
+    r"""|_positive_token_setting)\(\s*["'](UAGENT_[A-Z0-9_]+)["']"""
+)
+_FLOAT_HELPER_RE = re.compile(
+    r"""\b(?:[A-Za-z_]*float[A-Za-z_]*|seconds|_timeout_seconds)"""
+    r"""\(\s*["'](UAGENT_[A-Z0-9_]+)["']"""
+)
+# Suffixes whose values are counts or sizes by name; with an integer
+# literal default and no float evidence, these are integer settings.
+_COUNT_SUFFIXES = (
+    "_COUNT",
+    "_LIMIT",
+    "_RETRIES",
+    "_PORT",
+    "_SIZE",
+    "_BYTES",
+    "_CHARS",
+    "_ROUNDS",
+    "_DAYS",
 )
 
 # Second-token groupings for the frequent topic tokens; provider tokens
@@ -226,6 +270,14 @@ def _scan_setting_hints() -> dict[str, dict[str, Any]]:
             # the reading code, not a usable default value.
             if default and default != "(not set)":
                 hints.setdefault(name, {}).setdefault("default", default)
+        for match in _INT_PARSE_RE.finditer(text):
+            hints.setdefault(match.group(1), {})["parse_int"] = True
+        for match in _INT_HELPER_RE.finditer(text):
+            hints.setdefault(match.group(1), {})["parse_int"] = True
+        for match in _FLOAT_PARSE_RE.finditer(text):
+            hints.setdefault(match.group(1), {})["parse_float"] = True
+        for match in _FLOAT_HELPER_RE.finditer(text):
+            hints.setdefault(match.group(1), {})["parse_float"] = True
     return hints
 
 
@@ -264,6 +316,26 @@ def _is_number_name(name: str) -> bool:
     return name.endswith(_NUMBER_SUFFIXES)
 
 
+def _is_integer_setting(name: str, hint: Mapping[str, Any]) -> bool:
+    """Whether a number setting's consumers parse it as an integer.
+
+    An int() consumer is the strictest evidence and wins over any
+    float parse of the same key; a float consumer or an _env_float
+    hint means fractional values are legitimate. With no parse
+    evidence, count/size suffixes with an integer literal default
+    are integers; duration-style suffixes stay permissive because
+    several timeout readers accept fractional seconds.
+    """
+    if hint.get("parse_int") or hint.get("kind") == "int":
+        return True
+    if hint.get("parse_float") or hint.get("kind") == "float":
+        return False
+    default = hint.get("default")
+    if default is not None and name.endswith(_COUNT_SUFFIXES):
+        return re.fullmatch(r"[+-]?\d+", str(default).strip()) is not None
+    return False
+
+
 def _kind_for(name: str, hint: Mapping[str, Any], current: str | None) -> str:
     if is_secret_key(name):
         return "secret"
@@ -271,6 +343,8 @@ def _kind_for(name: str, hint: Mapping[str, Any], current: str | None) -> str:
     if hinted == "bool":
         return "bool"
     if hinted in ("int", "float"):
+        return "number"
+    if hint.get("parse_int") or hint.get("parse_float"):
         return "number"
     if name == "UAGENT_PROVIDER":
         return "enum"
@@ -322,6 +396,8 @@ def _entry_for(
     }
     if kind == "enum":
         entry["choices"] = sorted(ALL_PROVIDERS)
+    if kind == "number":
+        entry["integer"] = _is_integer_setting(name, hint)
     if kind != "secret":
         # Secret values never leave the server; only is_set is reported.
         entry["value"] = current
@@ -384,6 +460,20 @@ def _validate_value(entry: Mapping[str, Any], value: Any) -> str:
     if kind == "number":
         if isinstance(value, bool) or not isinstance(value, (str, int, float)):
             raise SettingValidationError("Value must be a number.")
+        if entry.get("integer"):
+            # The consumer parses this with int(...), which rejects
+            # float spellings such as "1.5" and "1e3"; reject them
+            # here instead of persisting a value that breaks it.
+            if isinstance(value, float):
+                if not value.is_integer():
+                    raise SettingValidationError("Value must be an integer.")
+                return str(int(value))
+            if isinstance(value, int):
+                return str(value)
+            try:
+                return str(int(value.strip()))
+            except (TypeError, ValueError):
+                raise SettingValidationError("Value must be an integer.") from None
         try:
             number = float(value)
         except (TypeError, ValueError):
@@ -415,11 +505,25 @@ def apply_setting(name: str, value: Any) -> dict[str, Any]:
         )
     hints = _scan_setting_hints()
     entry = _entry_for(name, hints.get(name, {}), os.environ, _group_for(name))
-    if value is None:
+    validated = None if value is None else _validate_value(entry, value)
+    was_set = name in os.environ
+    previous = os.environ.get(name)
+    if validated is None:
         os.environ.pop(name, None)
     else:
-        os.environ[name] = _validate_value(entry, value)
+        os.environ[name] = validated
     from ..runtime.runtime_env import save_uagent_envsec
 
-    save_uagent_envsec()
+    try:
+        save_uagent_envsec()
+    except Exception:
+        # A refused save must not leave an unpersisted runtime change:
+        # settings read dynamically would otherwise take effect even
+        # though the edit was rejected, and the catalog would report
+        # the rejected value as current.
+        if was_set:
+            os.environ[name] = previous  # type: ignore[assignment]
+        else:
+            os.environ.pop(name, None)
+        raise
     return _entry_for(name, hints.get(name, {}), os.environ, _group_for(name))
