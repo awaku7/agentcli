@@ -428,3 +428,64 @@ def test_loop_guard_break_returns_round_outcome(monkeypatch) -> None:
     assert isinstance(outcome, llm._RoundOutcome)
     assert outcome.status == llm._RS_BREAK
     assert core._last_round_reason == "loop_guard"
+
+
+def test_exec_poll_same_args_is_not_a_loop() -> None:
+    # exec_poll waits on a background command: repeating it with the same
+    # exec_id is the designed flow, not a loop. It must never trip the
+    # same-arguments guard no matter how long the command runs.
+    poll = _tc("exec_poll", exec_id="exec-123", wait_ms=30000)
+    for _ in range(_GENERAL_TOOL_LOOP_THRESHOLD + 3):
+        blocked, name, count = check_general_tool_loop([poll])
+        assert not blocked
+        assert name == ""
+        assert count == 0
+
+
+def test_exec_poll_rounds_do_not_form_a_cycle() -> None:
+    # The cycle guard must not treat repeated exec_poll rounds as a
+    # two-round cycle either: six or more identical polls are a long
+    # background wait, not a loop.
+    history: deque = deque(maxlen=12)
+    poll = _tc("exec_poll", exec_id="exec-123", wait_ms=30000)
+    for _ in range(8):
+        blocked, _cycle, _period = check_repeating_tool_round_cycle(
+            [poll], history=history
+        )
+        assert not blocked
+    assert len(history) == 0
+
+
+def test_cycle_still_detected_around_exec_poll_rounds() -> None:
+    # Exempt rounds are ignored, not history-clearing: a genuine cycle
+    # interleaved with polls is still detected.
+    history: deque = deque(maxlen=12)
+    poll = _tc("exec_poll", exec_id="exec-123", wait_ms=30000)
+    round_a = _tc("read_file", path="a.txt")
+    round_b = _tc("read_file", path="b.txt")
+    blocked = False
+    for _ in range(3):
+        for round_calls in ([round_a], [poll], [round_b], [poll]):
+            round_blocked, _cycle, _period = check_repeating_tool_round_cycle(
+                round_calls, history=history
+            )
+            blocked = blocked or round_blocked
+    assert blocked
+
+
+def test_mgmt_load_unload_cycle_still_detected() -> None:
+    # Management tools are exempt from the general guard but must stay in
+    # the cycle signature: alternating tool_load/unload_tool on the same
+    # name is a cycle only this guard can catch (the mgmt guard resets
+    # its load counter on unload).
+    history: deque = deque(maxlen=12)
+    load = _tc("tool_load", name="read_file")
+    unload = _tc("unload_tool", name="read_file")
+    blocked = False
+    for _ in range(3):
+        for round_calls in ([load], [unload]):
+            round_blocked, _cycle, _period = check_repeating_tool_round_cycle(
+                round_calls, history=history
+            )
+            blocked = blocked or round_blocked
+    assert blocked

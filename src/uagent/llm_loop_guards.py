@@ -243,8 +243,19 @@ _GENERAL_LOOP_EXEMPT_TOOLS = frozenset(
         "tool_catalog",
         "tool_load",
         "unload_tool",
+        # Waiting on a background command is exec_poll's whole job: it is
+        # called with the same exec_id until the command finishes. The
+        # consecutive-calls guard (default 50 rounds) remains the backstop.
+        "exec_poll",
     }
 )
+
+# The round-cycle guard exempts only polling. Management tools stay in the
+# cycle signature on purpose: an alternating tool_load/unload_tool cycle is
+# exactly what this guard exists to catch — the mgmt guard resets its load
+# counter on unload and the general guard exempts both tools, so excluding
+# them here too would leave that cycle unguarded.
+_CYCLE_LOOP_EXEMPT_TOOLS = frozenset({"exec_poll"})
 
 
 def _parse_mgmt_tool_args(args_raw: Any) -> Any:
@@ -572,8 +583,15 @@ def check_repeating_tool_round_cycle(
     emitted in diagnostics. The bounded history detects repeated cycles of 2-4
     rounds after three repetitions; one-round repetition remains the job of the
     exact-argument loop guard.
+
+    Tools in ``_CYCLE_LOOP_EXEMPT_TOOLS`` (polling only) are left out of the
+    signature: exec_poll waiting on a background command is not cycle
+    evidence. A round made only of exempt calls is ignored entirely — it
+    neither forms a cycle nor clears the recorded history. Management tools
+    are NOT exempt here; see ``_CYCLE_LOOP_EXEMPT_TOOLS``.
     """
     signature_items: list[tuple[str, str]] = []
+    saw_tool_call = False
     for tool_call in tool_calls_list or []:
         if not isinstance(tool_call, dict):
             continue
@@ -583,6 +601,9 @@ def check_repeating_tool_round_cycle(
         name = str(function.get("name") or "").strip()
         if not name:
             continue
+        saw_tool_call = True
+        if name in _CYCLE_LOOP_EXEMPT_TOOLS:
+            continue
         args = _parse_mgmt_tool_args(function.get("arguments", "{}"))
         fingerprint = _general_tool_fingerprint(name, args)
         digest = hashlib.sha256(
@@ -591,7 +612,7 @@ def check_repeating_tool_round_cycle(
         signature_items.append((name, digest))
 
     if not signature_items:
-        if record:
+        if record and not saw_tool_call:
             history.clear()
         return False, (), 0
 
