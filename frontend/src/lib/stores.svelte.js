@@ -354,7 +354,7 @@ export function sendCommand(text) {
 }
 
 export function sendDisplayReasoningToggle() {
-  sendCommand(':r');
+  return sendCommand(':r');
 }
 
 export function sendInterrupt() {
@@ -365,8 +365,13 @@ export function sendInterrupt() {
 
 export function sendSetModes(reasoning, verbosity) {
   const ws = _state.ws;
-  if (!ws || ws.readyState !== WebSocket.OPEN) return;
-  ws.send(JSON.stringify({ type: 'set_modes', reasoning, verbosity }));
+  if (!ws || ws.readyState !== WebSocket.OPEN) return false;
+  try {
+    ws.send(JSON.stringify({ type: 'set_modes', reasoning, verbosity }));
+  } catch (_) {
+    return false;
+  }
+  return true;
 }
 
 export function sendHumanAskResponse(text, isPassword) {
@@ -393,17 +398,24 @@ export async function fetchToolsEnabled() {
     const resp = await fetch('/api/tools-enabled');
     const data = await resp.json();
     return data.enabled;
-  } catch (_) { return true; }
+  } catch (_) { return undefined; }
 }
 
 export async function setToolsEnabled(enabled) {
   try {
-    await fetch('/api/tools-enabled', {
+    const resp = await fetch('/api/tools-enabled', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ enabled }),
     });
-  } catch (_) {}
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      return { ok: false, error: data.error || `Request failed (${resp.status}).` };
+    }
+    return { ok: true, enabled: data.enabled };
+  } catch (err) {
+    return { ok: false, error: String(err) };
+  }
 }
 
 function privateMemoryContext() {

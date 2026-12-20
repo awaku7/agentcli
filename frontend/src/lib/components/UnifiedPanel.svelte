@@ -12,19 +12,47 @@
   // --- Settings tab ---
   let modes = $derived(getModes());
   let toolsEnabled = $state(true);
+  let settingsError = $state('');
 
-  function onReasoningChange(e) { sendSetModes(e.target.value, modes.verbosity); }
-  function onVerbosityChange(e) { sendSetModes(modes.reasoning, e.target.value); }
+  function onReasoningChange(e) {
+    if (!sendSetModes(e.target.value, modes.verbosity)) {
+      e.target.value = modes.reasoning;
+      settingsError = t('error');
+      return;
+    }
+    settingsError = '';
+  }
+  function onVerbosityChange(e) {
+    if (!sendSetModes(modes.reasoning, e.target.value)) {
+      e.target.value = modes.verbosity;
+      settingsError = t('error');
+      return;
+    }
+    settingsError = '';
+  }
+
+  function onDisplayReasoningToggle() {
+    if (!sendDisplayReasoningToggle()) {
+      settingsError = t('error');
+      return;
+    }
+    settingsError = '';
+  }
 
   $effect(() => {
     fetchToolsEnabled().then(v => { if (v !== undefined) toolsEnabled = v; });
   });
 
   async function doToolsToggle() {
-    const newVal = !toolsEnabled;
-    await setToolsEnabled(newVal);
-    toolsEnabled = newVal;
-    sendCommand(newVal ? ':tools on' : ':tools off');
+    const result = await setToolsEnabled(!toolsEnabled);
+    if (result.ok) {
+      toolsEnabled = result.enabled;
+      settingsError = '';
+      return;
+    }
+    settingsError = result.error;
+    const current = await fetchToolsEnabled();
+    if (current !== undefined) toolsEnabled = current;
   }
 
   // --- Auto tab ---
@@ -235,6 +263,9 @@
     <!-- ⚙ Settings Tab -->
     {#if tab === 'settings'}
       <div class="p-5 space-y-4 overflow-y-auto">
+        {#if settingsError}
+          <div class="text-sm font-medium" style="color:#ef4444;">{t('error')}: {settingsError}</div>
+        {/if}
         <div class="flex items-center gap-3">
           <span class="text-sm font-medium min-w-[80px]" style="color:var(--text-secondary);">{t('reasoning')}:</span>
           <select value={modes.reasoning} onchange={onReasoningChange}
@@ -258,7 +289,7 @@
         </div>
         <div class="flex items-center justify-between pt-2 border-t" style="border-color:var(--border-color);">
           <span class="text-sm font-medium" style="color:var(--text-secondary);">{t('displayReasoning')}</span>
-          <button aria-label={t('displayReasoning')} onclick={sendDisplayReasoningToggle} class="relative w-12 h-6 rounded-full transition cursor-pointer"
+          <button aria-label={t('displayReasoning')} onclick={onDisplayReasoningToggle} class="relative w-12 h-6 rounded-full transition cursor-pointer"
             style="background:{modes.displayReasoning ? 'var(--accent)' : 'var(--border-color)'};border:1px solid {modes.displayReasoning ? 'var(--accent)' : 'var(--text-tertiary)'};"
           ><span class="absolute top-0.5 w-5 h-5 rounded-full shadow transition" style="background:{modes.displayReasoning ? '#fff' : 'var(--text-primary)'};left:{modes.displayReasoning ? 'calc(100% - 22px)' : '2px'};outline:1px solid var(--border-color);outline-offset:-1px;\"></span></button>
         </div>
