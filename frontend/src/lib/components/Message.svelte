@@ -140,7 +140,7 @@
               <button
                 type="button"
                 class="p-0 border-0 bg-transparent cursor-pointer"
-                aria-label={att.name || 'Open image'}
+                aria-label={att.name || t('openImage')}
                 onclick={() => (enlarged = { src, name: att.name || 'image' })}
               >
                 <img
@@ -183,7 +183,7 @@
       style="background:rgba(0,0,0,0.85);"
       role="button"
       tabindex="-1"
-      aria-label="Close enlarged image"
+      aria-label={t('closeEnlargedImage')}
       onclick={() => (enlarged = null)}
     >
       <img src={enlarged.src} alt={enlarged.name} class="max-w-[95vw] max-h-[95vh] object-contain rounded-lg" />

@@ -29,7 +29,7 @@
 </script>
 
 <div class="header rounded-xl px-5 py-3 flex items-center justify-between gap-3 shrink-0" style="background:var(--bg-surface);border:1px solid var(--border-color);box-shadow:var(--shadow-sm);">
-  <button onclick={onToggleSidebar} class="mobile-menu w-9 h-9 rounded-xl items-center justify-center cursor-pointer border" style="background:transparent;border-color:var(--border-color);color:var(--text-secondary);" title="メニュー" aria-label="メニュー">☰</button>
+  <button onclick={onToggleSidebar} class="mobile-menu w-9 h-9 rounded-xl items-center justify-center cursor-pointer border" style="background:transparent;border-color:var(--border-color);color:var(--text-secondary);" title={t('menu')} aria-label={t('menu')}>☰</button>
   <div class="flex items-center gap-3 min-w-0">
     <img src="/static/uag-logo.svg" alt="uag - Universal AI Gateway" class="h-10 w-auto rounded-lg shrink-0" />
     <h1 class="text-lg font-bold tracking-tight shrink-0" style="background:linear-gradient(135deg, var(--accent), #8b5cf6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">{t('title')}</h1>

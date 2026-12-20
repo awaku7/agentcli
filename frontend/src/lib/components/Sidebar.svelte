@@ -30,13 +30,13 @@ async function loadSessions() {
 		const result = await fetchLogs(1, 30, query.trim());
 		if (sequence !== requestSequence) return;
 		if (result.ok === false) {
-			error = "セッション履歴を読み込めませんでした";
+			error = t('sessionsLoadError');
 		} else {
 			sessions = result.logs || [];
 		}
 	} catch {
 		if (sequence === requestSequence) {
-			error = "セッション履歴を読み込めませんでした";
+			error = t('sessionsLoadError');
 		}
 	} finally {
 		if (sequence === requestSequence) loading = false;
@@ -133,7 +133,7 @@ onMount(() => {
 
   <div class="session-list">
     {#if loading && !sessions.length}
-      <div class="empty-state">読み込み中…</div>
+      <div class="empty-state">{t('loading')}</div>
     {:else if error}
       <div class="empty-state error">{error}</div>
     {:else if filteredSessions.length}
@@ -147,7 +147,7 @@ onMount(() => {
         </button>
       {/each}
     {:else}
-      <div class="empty-state">まだセッションがありません</div>
+      <div class="empty-state">{t('noSessions')}</div>
     {/if}
   </div>
 
