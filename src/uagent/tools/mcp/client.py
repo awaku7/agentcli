@@ -208,11 +208,14 @@ class MCPClient:
                     )
                     self._owns_http_client = True
                     self._stack.push_async_callback(self._close_owned_http_client)
-                read, write, get_session_id = await self._stack.enter_async_context(
+                read, write = await self._stack.enter_async_context(
                     streamable_http_client(endpoint, http_client=self._http_client)
                 )
                 self.url = endpoint
-                self._session_id = get_session_id()
+                # mcp 2.x keeps the session id inside the transport and no
+                # longer hands it to the caller. Protocol classification
+                # below keys off initialize_required, not the session id.
+                self._session_id = None
             else:
                 raise MCPTransportError(
                     "MCP_ENDPOINT_MISSING", "connect", {"transport": "unknown"}
