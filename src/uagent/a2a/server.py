@@ -62,6 +62,7 @@ from .auth import require_bearer_auth
 from .agui_me_memories import register_agui_me_memories_routes
 from .agui_memories import register_agui_memories_routes
 from .agui_ops import register_agui_ops_routes
+from .agui_profile import register_agui_profile_routes
 from .agui_settings import register_agui_settings_routes
 from .agui_shared_memories import register_agui_shared_memories_routes
 from .agui import (
@@ -3500,6 +3501,13 @@ def build_app(
         # when that setting names one (see
         # a2a/agui_shared_memories.py).
         register_agui_shared_memories_routes(app, bearer_auth=require_bearer_auth)
+
+        # User profile endpoints for SDK clients (Web-parity
+        # phase 4): the semantics mirror /api/profile (read,
+        # fromlog rebuild, clear) with the /api/me/profile keying --
+        # the configured principal's profile, else the local one
+        # (see a2a/agui_profile.py).
+        register_agui_profile_routes(app, bearer_auth=require_bearer_auth)
 
     shutdown_callback = _shutdown_job_manager
     return app
