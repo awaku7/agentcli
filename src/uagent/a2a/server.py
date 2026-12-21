@@ -63,6 +63,7 @@ from .agui_me_memories import register_agui_me_memories_routes
 from .agui_memories import register_agui_memories_routes
 from .agui_ops import register_agui_ops_routes
 from .agui_settings import register_agui_settings_routes
+from .agui_shared_memories import register_agui_shared_memories_routes
 from .agui import (
     AguiRun,
     HumanAskWatcher,
@@ -3490,6 +3491,15 @@ def build_app(
         # only when that setting names one (see
         # a2a/agui_me_memories.py).
         register_agui_me_memories_routes(app, bearer_auth=require_bearer_auth)
+
+        # Project-shared and room memory endpoints for SDK
+        # clients: the semantics mirror
+        # /api/projects/{project_id}/memories and
+        # /api/rooms/{room_id}/memories, acting as the same
+        # configured principal; the routes are registered only
+        # when that setting names one (see
+        # a2a/agui_shared_memories.py).
+        register_agui_shared_memories_routes(app, bearer_auth=require_bearer_auth)
 
     shutdown_callback = _shutdown_job_manager
     return app
