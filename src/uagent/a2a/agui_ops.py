@@ -18,15 +18,18 @@ here, mirroring their Web endpoints:
   rebuild their initial messages on every run and history replay
   carries only user/assistant messages, so no stored catalog can go
   stale; the new flag value simply applies from the next run. One
-  A2A-only precondition: a Remote turn's tools run only through
-  the MXC sandbox backend, which the lifespan initializes only
-  when the server starts with tools enabled. Enabling tools while
-  no compliant backend is installed (the server was started with
-  ``--no-use-tool`` / ``UAGENT_USE_TOOL=0``) is therefore rejected
-  with 409 instead of reporting a success whose sandbox tools
-  would all be denied; the error says a restart with tools
-  enabled is required. Disabling tools never needs the backend
-  and always goes through (subject to the busy check).
+  A2A-only precondition, tied to the sandbox mode: in the default
+  ``off`` mode a turn's tools run on the Host, so enabling always
+  goes through. In an opted-in sandbox mode (``auto`` / ``mxc``) a
+  Remote turn's tools run only through the MXC sandbox backend,
+  which the lifespan initializes only when the server starts with
+  tools enabled. Enabling tools while no compliant backend is
+  installed (the server was started with ``--no-use-tool`` /
+  ``UAGENT_USE_TOOL=0``) is therefore rejected with 409 instead of
+  reporting a success whose sandbox tools would all be denied; the
+  error says a restart with tools enabled is required. Disabling
+  tools never needs the backend and always goes through (subject
+  to the busy check).
 - ``GET /agui/logs`` mirrors ``/api/logs``: the paginated session
   listing (``page`` / ``per_page`` / ``q``) with the same envelope
   and item shape, from the same sources -- the SQLite session store
@@ -86,6 +89,29 @@ _SANDBOX_UNAVAILABLE_MESSAGE = (
     "Restart the server with tools enabled "
     "(--use-tool or UAGENT_USE_TOOL=1) to enable tools."
 )
+
+
+def _a2a_sandbox_mode() -> str:
+    """The server's resolved sandbox mode (published by build_app)."""
+    try:
+        from .. import core
+
+        return str(getattr(core, "a2a_sandbox_mode", "off") or "off")
+    except Exception:
+        return "off"
+
+
+def _tools_enable_allowed() -> bool:
+    """Whether enabling tools can take effect in the current mode.
+
+    In the default ``off`` mode the tools run on the Host, so
+    enabling always works. In an opted-in sandbox mode the tools
+    run only through the MXC backend the lifespan initialized at
+    startup, so enabling requires that backend to be ready.
+    """
+    if _a2a_sandbox_mode() == "off":
+        return True
+    return _sandbox_backend_ready()
 
 
 def _sandbox_backend_ready() -> bool:
@@ -361,11 +387,12 @@ def register_agui_ops_routes(
                 message="Invalid JSON body.",
             )
         enabled = bool(body.get("enabled", True))
-        if enabled and not _sandbox_backend_ready():
-            # The flag alone would advertise tools whose sandbox
-            # execution is then denied on every call (no backend was
-            # initialized at startup); fail closed with the restart
-            # the operator actually needs, and leave the flag off.
+        if enabled and not _tools_enable_allowed():
+            # In an opted-in sandbox mode, the flag alone would
+            # advertise tools whose sandbox execution is then denied
+            # on every call (no backend was initialized at startup);
+            # fail closed with the restart the operator actually
+            # needs, and leave the flag off.
             raise A2AHttpError(
                 status_code=409,
                 code="FAILED_PRECONDITION",

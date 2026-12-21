@@ -3,11 +3,14 @@
 ## Remote Web / A2A Sandbox defaults
 
 Remote Web defaults to MXC ProcessContainer (`UAGENT_SANDBOX_MODE=auto`); trusted
-local-only Web and CLI/GUI preserve Sandbox-off defaults. Tool-enabled A2A
-initializes an already-installed MXC backend at startup. Remote startup does not
-prompt to install dependencies and fails closed when its backend is unavailable.
-Use `UAGENT_USE_TOOL=off` (or `--no-use-tool` for the A2A server) for tool-less
-A2A startup.
+local-only Web and CLI/GUI preserve Sandbox-off defaults. A2A treats MXC as
+opt-in: with `UAGENT_SANDBOX_MODE` unset (or `--sandbox off`), the A2A server
+starts without MXC and its tools run on the host. Set `UAGENT_SANDBOX_MODE=auto`
+or `mxc` (or pass `--sandbox auto|mxc` to the A2A server) to run A2A tools
+through the MXC backend; an opted-in startup initializes an already-installed
+backend, does not prompt to install dependencies, and fails closed when the
+backend is unavailable. Use `UAGENT_USE_TOOL=off` (or `--no-use-tool` for the
+A2A server) for tool-less A2A startup.
 
 ```env
 # Minimum isolation required by Remote ingress; default: container.

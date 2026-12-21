@@ -176,6 +176,11 @@ def _bound_final_tool_projection(
 
 
 @lru_cache(maxsize=None)
+def _external_data_tool_registered(name: str) -> bool:
+    """Registry lookup only; the external-data registry is process-static."""
+    return name in tools.get_external_data_tools()
+
+
 def _is_external_data_tool(name: str) -> bool:
     """Check if a tool fetches external/third-party content.
 
@@ -183,16 +188,27 @@ def _is_external_data_tool(name: str) -> bool:
     embedded instructions from being interpreted as commands.
     """
     try:
-        from .runtime.execution_broker import SecurityProfile, current_profile
+        from .runtime.execution_broker import (
+            SecurityProfile,
+            current_profile,
+            current_remote_host_execution_allowed,
+        )
 
-        if current_profile() is SecurityProfile.REMOTE:
-            # Remote calls reach only fixed broker operations; consulting the
-            # dynamic external-tool registry here would import plugins after a
-            # deliberately rejected unknown tool call.
+        if current_profile() is SecurityProfile.REMOTE and (
+            not current_remote_host_execution_allowed()
+        ):
+            # Denied Remote calls reach only fixed broker operations;
+            # consulting the dynamic external-tool registry here would import
+            # plugins after a deliberately rejected unknown tool call. A
+            # Remote context that explicitly permits host execution (the A2A
+            # server's default ``--sandbox off`` mode) runs the tool on the
+            # host instead, so its results need the same isolation as local
+            # results. The context check stays outside the cached registry
+            # lookup so one context's answer never leaks into another.
             return False
     except Exception:
         return False
-    return name in tools.get_external_data_tools()
+    return _external_data_tool_registered(name)
 
 
 def _normalize_tool_result_json(text: str) -> str:

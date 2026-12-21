@@ -1,5 +1,17 @@
 # 環境変数と設定
 
+## Remote Web / A2A サンドボックスの既定
+
+Remote Web は MXC ProcessContainer が既定です（`UAGENT_SANDBOX_MODE=auto`）。信頼できるローカル専用 Web と CLI/GUI はサンドボックス off の既定を保ちます。A2A の MXC はオプトインです。`UAGENT_SANDBOX_MODE` 未指定（または `--sandbox off`）では、A2A サーバーは MXC なしで起動し、ツールはホストで実行されます。A2A のツールを MXC バックエンドで実行するには `UAGENT_SANDBOX_MODE=auto` または `mxc` を設定するか、A2A サーバーに `--sandbox auto|mxc` を渡します。オプトインした起動では、インストール済みのバックエンドを初期化し、依存関係のインストールは対話的に求めず、バックエンドが使えない場合は fail-closed で起動に失敗します。ツールなしの A2A 起動には `UAGENT_USE_TOOL=off`（A2A サーバーでは `--no-use-tool`）を使います。
+
+```env
+# Remote ingress が要求する最小の分離レベル。既定: container。
+# vm を設定すると将来の VM バックエンドを要求します。現在の ProcessContainer は fail-closed になります。
+UAGENT_REMOTE_SANDBOX_MIN_ISOLATION=container
+```
+
+既定の ProcessContainer は VM 分離ではなく、それ自体で Enterprise E0 の受け入れ完了を意味しません。詳しくは [Remote Web / A2A MXC default policy](REMOTE_MXC_DEFAULT.md) と [MXC Sandbox platform notes](SANDBOX_MXC.md) を参照してください。
+
 `uag` は環境変数を使用して、LLMプロバイダの認証情報やエージェントの動作を制御します。これらの変数は通常、カレントディレクトリの `.env` ファイルに保存されます。
 
 ## ローカルUAGメッセージ（自然文で利用）

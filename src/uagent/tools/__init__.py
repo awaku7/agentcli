@@ -1727,6 +1727,7 @@ def _run_tool_impl(
         ExecutionClass,
         SecurityProfile,
         current_profile,
+        current_remote_host_execution_allowed,
         current_sandbox_enabled,
         current_scope,
         route_tool,
@@ -1923,6 +1924,7 @@ def _run_tool_impl(
         ),
         backend_capabilities=sandbox_capabilities,
         known_tool=known_tool,
+        remote_host_execution=current_remote_host_execution_allowed(),
     )
     if not routing.allowed:
         _record_policy_audit(
@@ -2076,6 +2078,7 @@ def _run_tool_impl(
         ),
         backend_capabilities=sandbox_capabilities,
         known_tool=known_tool,
+        remote_host_execution=current_remote_host_execution_allowed(),
     )
     if not refreshed_route.allowed or refreshed_route != routing:
         return "[tool policy] execution route changed; execution denied"

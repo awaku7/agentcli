@@ -489,10 +489,22 @@ def build_app(
     credential_store: CredentialStore | None = None,
     recover_tasks: bool = False,
     sandbox_manager: Any | None = None,
-    sandbox_required: bool = True,
+    sandbox_required: bool | None = None,
+    sandbox_mode: str | None = None,
     tck_scenarios_enabled: bool = False,
 ) -> FastAPI:
-    """Build the Remote A2A app; require MXC unless explicitly tool-less.
+    """Build the Remote A2A app.
+
+    MXC sandbox isolation is opt-in: ``sandbox_mode`` (falling back to
+    the ``UAGENT_SANDBOX_MODE`` environment variable) selects ``off``
+    (the default; tools run on the Host), ``auto``, or ``mxc``. The
+    resolved mode is published as ``core.a2a_sandbox_mode`` for the
+    turn engine and the AG-UI operations gate. ``sandbox_required``
+    overrides the lifespan's MXC initialization directly (the
+    historical test seam); when it is None, the lifespan initializes
+    the backend exactly when a sandbox mode is selected and tools are
+    enabled, and an opted-in startup still fails closed when the
+    backend is unavailable.
 
     ``tck_scenarios_enabled`` answers A2A TCK scripted messages from the
     script instead of the model (see ``a2a/tck_scenarios.py``); test use
@@ -515,6 +527,20 @@ def build_app(
 
     if getattr(_core_module, "image_event", None) is None:
         _core_module.image_event = _dispatch_core_image_event
+    # Resolve the sandbox mode once, at app-build time, so the
+    # lifespan, the turn engine, and the AG-UI tools-enabled gate all
+    # read the same value (core.a2a_sandbox_mode, mirroring how
+    # core.tools_enabled is shared).
+    from ..runtime.sandbox_config import resolve_sandbox_mode
+
+    resolved_sandbox_mode = resolve_sandbox_mode(
+        sandbox_mode, env_get("UAGENT_SANDBOX_MODE")
+    )
+    _core_module.a2a_sandbox_mode = resolved_sandbox_mode
+    if sandbox_required is None:
+        sandbox_required = resolved_sandbox_mode != "off" and bool(
+            getattr(_core_module, "tools_enabled", True)
+        )
     shutdown_callback: Any = None
     local_messaging_host: Any = None
 
@@ -3792,6 +3818,16 @@ def main(argv: Optional[list[str]] = None) -> None:
         help=_("Disable tool sending to LLM (overrides UAGENT_USE_TOOL env var)."),
     )
     parser.add_argument(
+        "--sandbox",
+        choices=("off", "auto", "mxc"),
+        default=None,
+        help=_(
+            "Tool execution isolation: off (default; tools run on the host), "
+            "auto, or mxc (MXC sandbox backend). "
+            "Overrides UAGENT_SANDBOX_MODE env var."
+        ),
+    )
+    parser.add_argument(
         "--computer-use",
         dest="computer_use",
         action="store_true",
@@ -4013,8 +4049,19 @@ def main(argv: Optional[list[str]] = None) -> None:
         )
     app = build_app(
         recover_tasks=True,
-        sandbox_required=bool(_core_module.tools_enabled),
+        sandbox_mode=getattr(args, "sandbox", None),
         tck_scenarios_enabled=bool(args.tck_scenarios),
+    )
+    _resolved_sandbox_mode = str(getattr(_core_module, "a2a_sandbox_mode", "off"))
+    _host_execution_note = (
+        "; tools run on the host"
+        if _resolved_sandbox_mode == "off"
+        and bool(getattr(_core_module, "tools_enabled", True))
+        else ""
+    )
+    print(
+        f"[a2a] sandbox mode: {_resolved_sandbox_mode}{_host_execution_note}",
+        file=sys.stderr,
     )
 
     # SSDP advertisement (opt-in): announce this agent on the local

@@ -545,6 +545,28 @@ def _round_outcome(
     )
 
 
+def _send_tools_allowed_for_current_execution() -> bool:
+    """Whether tools may be advertised to the provider in this context.
+
+    A Remote ingress advertises tools only when it is bound to an
+    enabled sandbox, or when it explicitly permits host execution
+    (the A2A server's default ``--sandbox off`` mode, which binds
+    ``remote_host_execution``).  Remote Web binds neither the sandbox
+    nor the permission, so its denial is preserved.  Other profiles
+    always advertise (``core.tools_enabled`` is applied by the caller).
+    """
+    from .runtime.execution_broker import (
+        SecurityProfile,
+        current_profile,
+        current_remote_host_execution_allowed,
+        current_sandbox_enabled,
+    )
+
+    if current_profile() is not SecurityProfile.REMOTE:
+        return True
+    return current_sandbox_enabled() or current_remote_host_execution_allowed()
+
+
 def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
     """Preamble: interrupt / memory checks, message building, planning.
 
@@ -840,15 +862,10 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
         return _round_outcome(ctx, _RS_BREAK, "")
 
     send_tools_this_round = getattr(_core_module, "tools_enabled", True)
-    from .runtime.execution_broker import (
-        SecurityProfile,
-        current_profile,
-        current_sandbox_enabled,
-    )
-
-    if current_profile() is SecurityProfile.REMOTE and not current_sandbox_enabled():
+    if not _send_tools_allowed_for_current_execution():
         # Remote tools are sent only when the ingress is bound to an enabled
-        # sandbox. The common dispatcher still rejects any unsolicited calls.
+        # sandbox or explicitly permits host execution. The common
+        # dispatcher still rejects any unsolicited calls.
         send_tools_this_round = False
     # The isolated LM Studio SDK adapter can reuse the normal uagent tool
     # executor without importing this module at provider-import time.

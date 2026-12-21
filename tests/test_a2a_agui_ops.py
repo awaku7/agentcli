@@ -180,10 +180,12 @@ def test_post_tools_enabled_is_rejected_while_an_a2a_task_is_active(
 def test_post_tools_enabled_on_is_rejected_without_a_sandbox_backend(
     monkeypatch,
 ) -> None:
-    # A server started with --no-use-tool / UAGENT_USE_TOOL=0 never
-    # initializes the MXC session manager; enabling must not report
-    # a success whose sandbox tools would all be denied.
+    # In an opted-in sandbox mode, a server started with
+    # --no-use-tool / UAGENT_USE_TOOL=0 never initializes the MXC
+    # session manager; enabling must not report a success whose
+    # sandbox tools would all be denied.
     client = _serve(monkeypatch)
+    monkeypatch.setattr(core, "a2a_sandbox_mode", "mxc", raising=False)
     monkeypatch.setattr(mxc_backend, "current_session_manager", lambda: None)
     monkeypatch.setattr(core, "tools_enabled", False)
 
@@ -211,6 +213,7 @@ def test_post_tools_enabled_on_is_rejected_with_an_insufficient_backend(
             pass
 
     client = _serve(monkeypatch)
+    monkeypatch.setattr(core, "a2a_sandbox_mode", "mxc", raising=False)
     monkeypatch.setattr(mxc_backend, "current_session_manager", lambda: _WeakManager())
     monkeypatch.setattr(core, "tools_enabled", False)
 
@@ -219,6 +222,23 @@ def test_post_tools_enabled_on_is_rejected_with_an_insufficient_backend(
     assert response.status_code == 409
     assert response.json()["error"]["status"] == "FAILED_PRECONDITION"
     assert core.tools_enabled is False
+
+
+def test_post_tools_enabled_on_is_allowed_without_a_backend_in_off_mode(
+    monkeypatch,
+) -> None:
+    # In the default off mode the tools run on the Host, so enabling
+    # them needs no sandbox backend at all.
+    client = _serve(monkeypatch)
+    monkeypatch.setattr(core, "a2a_sandbox_mode", "off", raising=False)
+    monkeypatch.setattr(mxc_backend, "current_session_manager", lambda: None)
+    monkeypatch.setattr(core, "tools_enabled", False)
+
+    response = client.post("/agui/tools-enabled", json={"enabled": True})
+
+    assert response.status_code == 200
+    assert response.json()["enabled"] is True
+    assert core.tools_enabled is True
 
 
 # --- GET /agui/logs ----------------------------------------------------------

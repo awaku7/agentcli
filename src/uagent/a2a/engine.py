@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import shutil
 import threading
 from pathlib import Path
 
@@ -131,6 +132,41 @@ def _stage_workspace_files(
             [(rel, Path(src)) for rel, src in files],
             replace_existing=False,
         )
+    except Exception as exc:
+        error = f"{type(exc).__name__}: {exc}"
+    if error:
+        try:
+            from ..runtime.logging_setup import log_event
+
+            log_event("a2a.agui.attachments_not_staged", error=str(error)[:200])
+        except Exception:
+            pass
+
+
+def _stage_host_workspace_files(files: list[tuple[str, str]]) -> None:
+    """Copy the thread's saved attachments into the host working directory.
+
+    In host mode (``--sandbox off``) the turn's tools run on the host
+    in the server's working directory, so the workspace-relative
+    paths the message advertises (``attachments/<taskId>/...``) must
+    resolve there.  Best effort, mirroring ``_stage_workspace_files``:
+    existing files are kept (a resumed task may have edited its copy)
+    and a staging failure is logged, not raised.
+    """
+    error: str | None = None
+    try:
+        from ..runtime.mxc_backend import _staging_target
+
+        root = Path(os.getcwd())
+        for rel, src in files:
+            target = _staging_target(root, rel)
+            target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            if target.is_symlink():
+                error = "[host staging] staging target is a symbolic link"
+                break
+            if target.exists():
+                continue
+            shutil.copyfile(Path(src), target, follow_symlinks=False)
     except Exception as exc:
         error = f"{type(exc).__name__}: {exc}"
     if error:
@@ -641,13 +677,21 @@ def run_once_uag(
 
         start_idx = len(messages)
 
-        # A2A is always a Remote ingress. Tool-enabled Tasks receive an isolated
-        # ProcessContainer scope; no path falls back to the Host runner.
+        # A2A is always a Remote ingress. MXC isolation is opt-in
+        # (--sandbox / UAGENT_SANDBOX_MODE, resolved by build_app into
+        # core.a2a_sandbox_mode): an opted-in turn runs its tools in
+        # the isolated per-task ProcessContainer scope, while the
+        # default off mode runs them on the Host under the same Remote
+        # profile, with the host-execution permission bound explicitly
+        # in the execution profile below.
         from ..runtime.execution_broker import SecurityProfile, execution_profile
         from ..runtime.mxc_backend import current_session_manager
 
         scope = _trusted_a2a_task_scope(task_id, os.getcwd())
-        sandbox_enabled = bool(getattr(core, "tools_enabled", True))
+        tools_enabled = bool(getattr(core, "tools_enabled", True))
+        sandbox_mode = str(getattr(core, "a2a_sandbox_mode", "off") or "off")
+        sandbox_enabled = tools_enabled and sandbox_mode != "off"
+        host_execution = tools_enabled and sandbox_mode == "off"
         sandbox_manager = current_session_manager() if sandbox_enabled else None
         scope_activated = False
     except BaseException:
@@ -665,11 +709,14 @@ def run_once_uag(
             scope_activated = True
             if workspace_files:
                 _stage_workspace_files(sandbox_manager, scope, workspace_files)
+        elif host_execution and workspace_files:
+            _stage_host_workspace_files(workspace_files)
         with execution_profile(
             SecurityProfile.REMOTE,
             sandbox_enabled=sandbox_enabled,
             scope=scope,
             authorization_check=lambda: _a2a_task_authorization_is_current(scope),
+            remote_host_execution=host_execution,
         ):
             if _a2a_task_cancelled_while_waiting():
                 # Cancelled after the lock check above (for example

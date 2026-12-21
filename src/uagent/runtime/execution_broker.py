@@ -212,6 +212,9 @@ def current_profile() -> SecurityProfile:
 
 
 _sandbox_enabled: ContextVar[bool] = ContextVar("uagent_sandbox_enabled", default=False)
+_remote_host_execution: ContextVar[bool] = ContextVar(
+    "uagent_remote_host_execution", default=False
+)
 _scope: ContextVar[TrustedSandboxScope | None] = ContextVar(
     "uagent_sandbox_scope", default=None
 )
@@ -223,6 +226,17 @@ _UNSET_AUTHORIZATION_CHECK = object()
 
 def current_scope() -> TrustedSandboxScope | None:
     return _scope.get()
+
+
+def current_remote_host_execution_allowed() -> bool:
+    """Whether this Remote context explicitly permits Host tool execution.
+
+    Only an ingress that opted out of sandbox isolation on purpose
+    (the A2A server's default ``--sandbox off`` mode) binds this; the
+    Remote profile's other guards (trusted scope, registered tools,
+    authorization revalidation, no Computer Use) stay in force.
+    """
+    return _remote_host_execution.get()
 
 
 def current_authorization_valid(*, require_check: bool = False) -> bool:
@@ -281,6 +295,7 @@ def execution_profile(
     authorization_check: (
         Callable[[], bool] | None | object
     ) = _UNSET_AUTHORIZATION_CHECK,
+    remote_host_execution: bool = False,
 ):
     """Bind trusted ingress security settings for the current dispatch context.
 
@@ -294,9 +309,11 @@ def execution_profile(
         authorization_token = _authorization_check.set(_authorization_check.get())
     else:
         authorization_token = _authorization_check.set(authorization_check)
+    host_token = _remote_host_execution.set(bool(remote_host_execution))
     try:
         yield
     finally:
+        _remote_host_execution.reset(host_token)
         _authorization_check.reset(authorization_token)
         _scope.reset(scope_token)
         _sandbox_enabled.reset(sandbox_token)
@@ -388,6 +405,7 @@ def route_tool(
     backend_available: bool = False,
     backend_capabilities: SandboxCapabilities | None = None,
     known_tool: bool = False,
+    remote_host_execution: bool = False,
 ) -> RoutingDecision:
     """Select a route without treating missing capabilities as permission."""
     execution_class = classify_tool(tool_name, args)
@@ -410,6 +428,12 @@ def route_tool(
     if profile is SecurityProfile.LOCAL_TRUSTED and not sandbox_enabled:
         return RoutingDecision(execution_class, True)
     if profile is SecurityProfile.REMOTE and not sandbox_enabled:
+        if remote_host_execution:
+            # The ingress explicitly opted out of sandbox isolation
+            # (A2A --sandbox off): the tool runs on the Host, while
+            # the scope, registration, and broker checks above and
+            # the dispatch-side authorization revalidation still apply.
+            return RoutingDecision(execution_class, True)
         return RoutingDecision(execution_class, False, "remote sandbox is disabled")
     if not backend_available or backend_capabilities is None:
         return RoutingDecision(execution_class, False, "no compliant sandbox backend")
