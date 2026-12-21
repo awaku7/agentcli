@@ -253,7 +253,9 @@ class WebLocalMessagingAdapter:
         if connection is None or not callable(make_turn):
             self._post_delivery_failure(sender)
             return
-        text = external_message_text(sender, str(message.get("body") or ""))
+        text = external_message_text(
+            sender, str(message.get("body") or ""), reply_hint=True
+        )
         project_path = str(getattr(self.room, "base_dir", "") or "")
         session_id = str(getattr(self.room, "session_id", "") or "")
         for _attempt in range(_REQUEST_DELIVERY_ATTEMPTS):

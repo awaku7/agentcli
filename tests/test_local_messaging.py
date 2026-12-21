@@ -430,6 +430,23 @@ def test_untrusted_text_wrapping_escapes_markers() -> None:
     assert "[escaped external-content end marker]" in wrapped
 
 
+def test_external_message_text_reply_hint_is_opt_in() -> None:
+    plain = external_message_text("cli:sender", "Please check the build.")
+    assert "mode='request'" not in plain
+
+    hinted = external_message_text(
+        "cli:sender", "Please check the build.", reply_hint=True
+    )
+    fence_end = hinted.index("---END_UAGENT_EXTERNAL_CONTENT---")
+    # The peer body stays inside the fence; the guidance is host text
+    # appended after it and names the sender endpoint as the reply target.
+    assert hinted.index("Please check the build.") < fence_end
+    guidance = hinted[fence_end:]
+    assert "recipient 'cli:sender'" in guidance
+    assert "mode='request'" in guidance
+    assert "mode='status'" in guidance
+
+
 def test_local_messaging_is_enabled_by_default_and_can_be_opted_out(
     monkeypatch,
 ) -> None:

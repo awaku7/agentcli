@@ -235,7 +235,9 @@ def test_web_request_delivery_runs_worker_turn(monkeypatch, tmp_path):
 
     adapter._handle_event(_REQUEST_EVENT)
 
-    expected_text = external_message_text("cli:sender", "Please check the build.")
+    expected_text = external_message_text(
+        "cli:sender", "Please check the build.", reply_hint=True
+    )
     assert "---BEGIN_UAGENT_EXTERNAL_CONTENT---" in expected_text
     assert len(calls) == 1
     called_room, user_input, _args, kwargs = calls[0]
@@ -295,7 +297,9 @@ def test_web_request_delivery_retries_after_busy_refusal(monkeypatch, tmp_path):
     adapter._handle_event(_REQUEST_EVENT)
 
     assert len(calls) == 2
-    expected_text = external_message_text("cli:sender", "Please check the build.")
+    expected_text = external_message_text(
+        "cli:sender", "Please check the build.", reply_hint=True
+    )
     assert {"role": "user", "content": expected_text} in room.messages
     assert _failure_notices(room) == []
 
