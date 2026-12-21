@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import http.client
 import json
+import time
 import uuid
 from typing import Any
 from urllib.error import HTTPError, URLError
@@ -208,6 +209,20 @@ def _raise_rpc_error(error: Any) -> None:
 # ---------------------------------------------------------------------------
 
 
+def _decode_sse_event(event_data: list[str]) -> dict[str, Any] | None:
+    """Decode one SSE event's ``data:`` lines as a JSON-RPC message."""
+    if not event_data:
+        return None
+    chunk = "\n".join(event_data)
+    if not chunk.strip():
+        return None
+    try:
+        parsed = json.loads(chunk)
+    except json.JSONDecodeError:
+        return None
+    return parsed if isinstance(parsed, dict) else None
+
+
 def _parse_rpc_message(raw: bytes, request_id: int) -> dict[str, Any] | None:
     """Parse one JSON-RPC message out of a response body.
 
@@ -233,17 +248,9 @@ def _parse_rpc_message(raw: bytes, request_id: int) -> dict[str, Any] | None:
     event_data: list[str] = []
 
     def _flush_event() -> dict[str, Any] | None:
-        if not event_data:
-            return None
-        chunk = "\n".join(event_data)
+        parsed = _decode_sse_event(event_data)
         event_data.clear()
-        if not chunk.strip():
-            return None
-        try:
-            parsed = json.loads(chunk)
-        except json.JSONDecodeError:
-            return None
-        return parsed if isinstance(parsed, dict) else None
+        return parsed
 
     for line in text.splitlines():
         if not line:
@@ -263,6 +270,58 @@ def _parse_rpc_message(raw: bytes, request_id: int) -> dict[str, Any] | None:
                 data = data[1:]
             event_data.append(data)
     parsed = _flush_event()
+    if parsed is not None:
+        if parsed.get("id") == request_id:
+            return parsed
+        if "result" in parsed or "error" in parsed:
+            fallback = parsed
+    return fallback
+
+
+def _read_sse_message(
+    resp: Any, request_id: int, timeout: int
+) -> dict[str, Any] | None:
+    """Read SSE events incrementally until the matching reply arrives.
+
+    The MCP transport spec recommends, but does not require, closing
+    the stream after the response, so waiting for EOF (``resp.read()``)
+    can block until the socket timeout — or indefinitely behind
+    heartbeats — even though the answer already arrived. Consume
+    complete events one at a time and close the response as soon as
+    the message answering this request is found.
+    """
+    fallback: dict[str, Any] | None = None
+    event_data: list[str] = []
+    deadline = time.monotonic() + timeout
+    while True:
+        if time.monotonic() > deadline:
+            raise TimeoutError("timed out waiting for the MCP SSE response")
+        raw_line = resp.readline()
+        if not raw_line:
+            break
+        line = raw_line.decode("utf-8", "replace").rstrip("\r\n")
+        if line:
+            if line.startswith(":"):
+                continue
+            if line.startswith("data:"):
+                data = line[len("data:") :]
+                if data.startswith(" "):
+                    data = data[1:]
+                event_data.append(data)
+            continue
+        parsed = _decode_sse_event(event_data)
+        event_data.clear()
+        if parsed is None:
+            continue
+        if parsed.get("id") == request_id:
+            try:
+                resp.close()
+            except Exception:
+                pass
+            return parsed
+        if "result" in parsed or "error" in parsed:
+            fallback = parsed
+    parsed = _decode_sse_event(event_data)
     if parsed is not None:
         if parsed.get("id") == request_id:
             return parsed
@@ -306,6 +365,14 @@ class _McpSession:
             resp = urlopen(req, timeout=self.timeout)
             status = resp.status
             session_id = resp.headers.get("Mcp-Session-Id")
+            content_type = resp.headers.get("Content-Type") or ""
+            request_id = payload.get("id")
+            if "text/event-stream" in content_type and isinstance(request_id, int):
+                if session_id:
+                    self.session_id = session_id
+                if status == 202:
+                    return None
+                return _read_sse_message(resp, request_id, self.timeout)
             raw = resp.read()
         except HTTPError as e:
             # HTTPError subclasses URLError, so it must be caught

@@ -1884,6 +1884,53 @@ def test_mcp_sse_event_split_across_data_lines():
     assert parsed == {"jsonrpc": "2.0", "id": 2, "result": {"ok": True}}
 
 
+def test_mcp_sse_response_returned_before_stream_closes():
+    # An MCP endpoint may keep its SSE stream open after sending
+    # the matching result (the spec only recommends closing it).
+    # The client must deliver that result as soon as its event is
+    # complete instead of waiting for EOF / the socket timeout.
+    import http.server
+
+    from uagent.tools import ucp_mcp
+
+    release = threading.Event()
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            length = int(self.headers.get("Content-Length") or 0)
+            body = json.loads(self.rfile.read(length) or b"{}")
+            request_id = body.get("id")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.end_headers()
+            if request_id is not None:
+                payload = json.dumps(
+                    {"jsonrpc": "2.0", "id": request_id, "result": {"ok": True}}
+                )
+                self.wfile.write(f"data: {payload}\n\n".encode())
+                self.wfile.flush()
+                # Keep the stream open well past the client call.
+                release.wait(timeout=10)
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        endpoint = f"http://127.0.0.1:{server.server_address[1]}/mcp"
+        session = ucp_mcp._McpSession(endpoint, timeout=10)
+        started = time.monotonic()
+        result = session.rpc("tools/call", {"name": "search_catalog"})
+        assert result == {"ok": True}
+        assert time.monotonic() - started < 5
+    finally:
+        release.set()
+        server.shutdown()
+        server.server_close()
+
+
 def test_mcp_error_structured_content_requires_buyer_input():
     # An error result whose structuredContent carries UCP messages
     # must be classified from that payload (preserved as the error
