@@ -2,7 +2,8 @@
 
 ### Changed
 
-- The built-in fallback llmcapa floor (`LLMCAPA_VERSION_SPEC`) is now an independent safety net that no longer tracks `pyproject.toml`; llmcapa version bumps only edit `pyproject.toml`.
+- Raise the minimum `llmcapa` version to `0.6.26`.
+- Keep the built-in fallback llmcapa floor (`LLMCAPA_VERSION_SPEC`) synchronized with `pyproject.toml` so source checkouts require the same minimum version.
 
 ## [0.8.31] - 2026-12-20
 

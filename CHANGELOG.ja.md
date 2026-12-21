@@ -2,7 +2,8 @@
 
 ### 変更
 
-- 起動時チェックの予備の llmcapa 最低バージョン（`LLMCAPA_VERSION_SPEC`）を `pyproject.toml` から独立させました。今後の llmcapa のバージョン引き上げは `pyproject.toml` だけを変更します。
+- `llmcapa` の最低バージョンを `0.6.26` に上げました。
+- ソースチェックアウトでも同じ最低バージョンを要求するため、起動時チェックの予備の llmcapa 下限（`LLMCAPA_VERSION_SPEC`）を `pyproject.toml` と同期するようにしました。
 
 ## [0.8.31] - 2026-12-20
 

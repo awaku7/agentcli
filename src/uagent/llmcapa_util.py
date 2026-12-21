@@ -20,26 +20,22 @@ from .i18n import _
 from .providers.provider_caps import canonical_provider_name
 from .runtime.startup_timing import measure_detail
 
-# The required llmcapa comes from pyproject.toml (uag's installed metadata,
-# see _pip_auto.declared_version_spec) and this constant together (see
-# llmcapa_version_spec).  This constant is a standalone safety floor for
-# when the declared requirement cannot be read (a source checkout on
-# PYTHONPATH); it intentionally does not track pyproject.toml.  Keep it
-# at or below the declared floor, and bump llmcapa in pyproject.toml
-# only.
-LLMCAPA_VERSION_SPEC = ">=0.6.24"
+# The required llmcapa floor is defined in two places: pyproject.toml (read
+# from installed uag metadata by _pip_auto.declared_version_spec) and this
+# fallback constant (used when metadata is missing, and intersected with
+# stale metadata). Keep them synchronized whenever the minimum is raised.
+LLMCAPA_VERSION_SPEC = ">=0.6.26"
 
 
 def llmcapa_version_spec() -> str:
     """The llmcapa requirement: what uag declares, and the constant above.
 
-    Both must hold.  The declared requirement comes from the installed
-    uag's metadata, which an editable install (``pip install -e .``)
-    writes once: after a ``git pull`` raises the floor in pyproject.toml
-    it still names the old one until uag is reinstalled.  The constant is
-    an independent safety floor: it applies alone when that metadata
-    cannot be read, and intersecting the two keeps a stale declared
-    floor from dropping the requirement below it.
+    Both must hold when installed metadata is available. An editable install
+    (``pip install -e .``) writes that metadata once, so after a ``git pull``
+    raises the floor in pyproject.toml it still names the old one until uag
+    is reinstalled. The constant also applies alone when metadata cannot be
+    read. Keep both floors synchronized when raising the minimum; intersecting
+    them ensures stale metadata cannot lower the requirement.
     """
     try:
         from ._pip_auto import declared_version_spec

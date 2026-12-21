@@ -115,17 +115,13 @@ def test_install_error_never_raises(monkeypatch) -> None:
     assert not llmcapa_util.ensure_llmcapa_version()
 
 
-def test_fallback_floor_never_exceeds_pyproject() -> None:
-    # The constant is an independent safety floor: it must never demand
-    # more than pyproject declares, or the intersection would outrun
-    # the declared requirement after a pyproject-only bump.  So the
-    # floor version pyproject names must satisfy the constant.
+def test_fallback_floor_matches_pyproject() -> None:
+    # Keep the source-checkout safety floor synchronized with the
+    # declared minimum, so either installation path requires the same version.
     pyproject = Path(__file__).resolve().parents[1] / "pyproject.toml"
     (declared,) = re.findall(r'"llmcapa(>=[^"]+)"', pyproject.read_text("utf-8"))
     (declared_floor,) = re.findall(r">=([0-9][^,\"]*)", declared)
-    assert _pip_auto._version_satisfies(
-        declared_floor, llmcapa_util.LLMCAPA_VERSION_SPEC
-    )
+    assert declared_floor == _fallback_floor_version()
 
 
 def test_every_entry_point_ensures_after_env_validation() -> None:
@@ -217,8 +213,8 @@ def test_the_declared_requirement_is_installed(monkeypatch) -> None:
     monkeypatch.setattr(
         _pip_auto,
         "declared_version_spec",
-        lambda name: ">=0.6.24" if name == "llmcapa" else None,
+        lambda name: ">=0.6.26" if name == "llmcapa" else None,
     )
 
     assert llmcapa_util.ensure_llmcapa_version()
-    assert calls == [("llmcapa", {"version_spec": ">=0.6.24", "confirm_install": None})]
+    assert calls == [("llmcapa", {"version_spec": ">=0.6.26", "confirm_install": None})]
