@@ -43,6 +43,20 @@ binding, no project membership) surface as FAILED_PRECONDITION, the
 run side's own refusal shape. A built profile is returned like the
 Web route's success; when there is nothing to build from, the Web
 route's failure message is carried in this server's AIP-193 body.
+
+``profile_from_logs`` reads the persisted sessions through
+``core.session_store`` under the default SQLite session backend,
+but this server attaches that store only for the duration of an
+agent run (``a2a/engine.py``) and detaches it afterward, so a
+rebuild requested between runs would find no store: a configured
+principal's rebuild would fail outright and a local rebuild would
+silently fall back to the legacy JSONL logs. The rebuild therefore
+opens a dedicated session-store connection of its own -- the same
+ad-hoc opening the AG-UI log listing and the task-artifact
+endpoints use -- whenever no store is currently attached, and
+closes it again afterward. An already-attached store (a run in
+flight, or one a test injected) is used as-is and left open: it is
+not this endpoint's connection to close.
 """
 
 from __future__ import annotations
@@ -97,12 +111,51 @@ def _clear_profile() -> dict[str, Any]:
     return {"ok": True}
 
 
+#: Sentinel for "core had no session_store attribute at all", so a
+#: dedicated store opened for one rebuild restores the exact prior
+#: state (attach sets the attribute, detach deletes it).
+_NO_STORE = object()
+
+
+def _call_profile_from_logs(core: Any) -> dict[str, Any] | None:
+    return call_with_a2a_run_turn(
+        _profile_mod.profile_from_logs, core, max_log_files=100
+    )
+
+
 def _rebuild_profile() -> dict[str, Any]:
     from .. import core as _core_mod
 
-    result = call_with_a2a_run_turn(
-        _profile_mod.profile_from_logs, _core_mod, max_log_files=100
-    )
+    if (
+        getattr(_core_mod, "session_store", None) is not None
+        or os.environ.get("UAGENT_SESSION_BACKEND", "sqlite").strip().lower()
+        != "sqlite"
+    ):
+        # A store is already attached (or the JSONL backend is in
+        # use, which never reads one): rebuild exactly as before.
+        result = _call_profile_from_logs(_core_mod)
+    else:
+        from ..runtime.session_store import SessionStore
+
+        store = SessionStore.from_environment()
+        if store is None:
+            # The session store is disabled by configuration; the
+            # rebuild keeps its store-less (JSONL / no-source) shape.
+            result = _call_profile_from_logs(_core_mod)
+        else:
+            previous = getattr(_core_mod, "session_store", _NO_STORE)
+            _core_mod.session_store = store
+            try:
+                result = _call_profile_from_logs(_core_mod)
+            finally:
+                if previous is _NO_STORE:
+                    try:
+                        delattr(_core_mod, "session_store")
+                    except AttributeError:
+                        pass
+                else:
+                    _core_mod.session_store = previous
+                store.close()
     if result:
         return {"ok": True, "profile": result}
     raise A2AHttpError(

@@ -29,6 +29,7 @@ from uagent.auth.credential_store import InMemoryCredentialStore
 from uagent.providers import util_providers
 from uagent.runtime.memory_store import open_memory_store
 from uagent.runtime.project_access import ProjectAccessPolicy
+from uagent.runtime.session_store import SessionStore
 
 # Assembled dynamically: a credential-shaped literal in this file
 # would be redacted on write (same reason as test_a2a_agui_ops.py).
@@ -294,6 +295,73 @@ def test_rebuild_uses_the_configured_principal_sessions(monkeypatch, tmp_path) -
     assert store.requested_principal == PRINCIPAL
     assert profile_manager.load_profile(PRINCIPAL) == SEEDED_PROFILE
     assert not os.path.exists(profile_manager.get_profile_file_path())
+
+
+def _seed_real_session_store(monkeypatch, tmp_path, *, principal=None) -> None:
+    """Persist one session in a real on-disk session store.
+
+    No store is attached to ``core``: the rebuild has to open its
+    own dedicated connection to this file, exactly as it must on
+    the live server between agent runs.
+    """
+    store_path = tmp_path / "sessions.sqlite3"
+    store = SessionStore(store_path)
+    try:
+        session = store.create_session(project="profile-test", entry_point="a2a")
+        if principal is not None:
+            store.bind_identity_context(
+                session.session_id, principal_id=principal, room_id=""
+            )
+        user_payload = {"role": "user", "content": "keep answers short"}
+        if principal is not None:
+            user_payload["actor_id"] = principal
+        store.append_message(
+            session.session_id, "user", "keep answers short", payload=user_payload
+        )
+        store.append_message(session.session_id, "assistant", "understood")
+    finally:
+        store.close()
+    monkeypatch.setenv("UAGENT_SESSION_BACKEND", "sqlite")
+    monkeypatch.setenv("UAGENT_SESSION_STORE", "1")
+    monkeypatch.setenv("UAGENT_SESSION_STORE_PATH", str(store_path))
+    monkeypatch.delattr(_core_mod, "session_store", raising=False)
+
+
+def test_rebuild_opens_a_dedicated_store_for_the_principal(
+    monkeypatch, tmp_path
+) -> None:
+    _principal_env(monkeypatch, tmp_path)
+    _grant_membership(tmp_path)
+    _seed_real_session_store(monkeypatch, tmp_path, principal=PRINCIPAL)
+    _fake_llm(monkeypatch)
+    client = _serve(monkeypatch, principal=PRINCIPAL)
+
+    response = client.post("/agui/profile/rebuild")
+
+    assert response.status_code == 200
+    assert response.json() == {"ok": True, "profile": SEEDED_PROFILE}
+    assert profile_manager.load_profile(PRINCIPAL) == SEEDED_PROFILE
+    # The dedicated connection was closed and detached again: no
+    # store leaks onto core for later requests or runs to trip over.
+    assert getattr(_core_mod, "session_store", None) is None
+
+
+def test_rebuild_opens_a_dedicated_store_for_local_sessions(
+    monkeypatch, tmp_path
+) -> None:
+    # Under the default sqlite backend there are no JSONL logs to
+    # fall back to in the throwaway log directory, so a successful
+    # rebuild can only have read the persisted store sessions.
+    _seed_real_session_store(monkeypatch, tmp_path)
+    _fake_llm(monkeypatch)
+    client = _serve(monkeypatch)
+
+    response = client.post("/agui/profile/rebuild")
+
+    assert response.status_code == 200
+    assert response.json() == {"ok": True, "profile": SEEDED_PROFILE}
+    assert profile_manager.load_profile() == SEEDED_PROFILE
+    assert getattr(_core_mod, "session_store", None) is None
 
 
 def test_rebuild_with_a_principal_without_membership_is_refused(
