@@ -495,6 +495,10 @@ def test_cli_local_request_turn_event_fences_peer_text() -> None:
     assert "---BEGIN_UAGENT_EXTERNAL_CONTENT---" in event["text"]
     assert "[escaped external-content end marker]" in event["text"]
     assert "Do the thing" in event["text"]
+    # A delivered request tells the receiver how to reply: back to the
+    # sender endpoint through send with mode='request'.
+    assert "recipient 'cli:peer'" in event["text"]
+    assert "mode='request'" in event["text"]
 
 
 def test_core_local_peer_status_text_reflects_core_state(monkeypatch) -> None:

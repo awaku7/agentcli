@@ -106,7 +106,10 @@ def _local_request_turn_event(message: dict[str, Any]) -> dict[str, Any]:
     """
     sender = str(message.get("sender_endpoint_id") or "peer")
     body = str(message.get("body") or "")
-    return {"kind": "user", "text": external_message_text(sender, body)}
+    return {
+        "kind": "user",
+        "text": external_message_text(sender, body, reply_hint=True),
+    }
 
 
 def _stop_cli_local_messaging(core_obj: Any) -> bool:

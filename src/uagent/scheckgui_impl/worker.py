@@ -538,7 +538,9 @@ class ScheckWorker(QtCore.QObject):
                             "kind": "user",
                             "src": "local_messaging",
                             "text": external_message_text(
-                                _sender, str(_message.get("body") or "")
+                                _sender,
+                                str(_message.get("body") or ""),
+                                reply_hint=True,
                             ),
                         }
                         kind = "user"

@@ -233,7 +233,10 @@ idle; Web: room busy/idle).
 CLI/GUI hosts opt into request delivery: the runtime decides a `request`
 accepted and emits a `local_request_received` event, and the host prints a
 `[LOCAL]` line and runs the request text as the next turn's input, fenced by
-`external_message_text` as untrusted data. The sequential event loop queues it
+`external_message_text` as untrusted data. The delivered text also carries
+reply guidance outside the fence: answering means sending to the sender
+endpoint with mode='request', while mode='status' is auto-answered with
+published status and its text never reaches the sender. The sequential event loop queues it
 behind a running turn; it never interrupts. Web private-room endpoints opt in
 too: the room adapter runs the fenced text as a real new turn through the Web
 worker, with the turn context built from the room's bound connection at
