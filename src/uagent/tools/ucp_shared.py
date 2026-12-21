@@ -358,12 +358,16 @@ def _get_agent_profile_url() -> str | None:
     return os.getenv("UCP_AGENT_PROFILE_URL") or None
 
 
-def ucp_agent_header() -> str:
-    """Build the UCP-Agent header value required by the specification.
+def require_agent_profile_url() -> str:
+    """Return the configured platform profile URL, failing closed.
+
+    Both bindings advertise this URL to the business (the REST
+    ``UCP-Agent`` header, the MCP request metadata) and businesses
+    must be able to fetch and validate it, so an unconfigured URL is
+    a configuration error, never a fallback.
 
     Raises:
-        UCPUnrecoverableError: If ``UCP_AGENT_PROFILE_URL`` is not set,
-            so no request is sent advertising an unresolvable profile.
+        UCPUnrecoverableError: If ``UCP_AGENT_PROFILE_URL`` is not set.
     """
     url = _get_agent_profile_url()
     if not url:
@@ -379,7 +383,17 @@ def ucp_agent_header() -> str:
                 ),
             )
         )
-    return 'profile="{url}"'.format(url=url)
+    return url
+
+
+def ucp_agent_header() -> str:
+    """Build the UCP-Agent header value required by the specification.
+
+    Raises:
+        UCPUnrecoverableError: If ``UCP_AGENT_PROFILE_URL`` is not set,
+            so no request is sent advertising an unresolvable profile.
+    """
+    return 'profile="{url}"'.format(url=require_agent_profile_url())
 
 
 def _get_payment_credential_token() -> str | None:
@@ -724,7 +738,7 @@ def discover_business(business_url: str) -> dict[str, Any]:
 
     profile_url = business_url.rstrip("/") + "/.well-known/ucp"
     try:
-        status, body, _ = _request("GET", profile_url, timeout=10)
+        status, body, _resp_headers = _request("GET", profile_url, timeout=10)
     except UCPError:
         raise
     except Exception as exc:
@@ -806,7 +820,7 @@ def _fetch_profile_document(profile_url: str) -> dict[str, Any]:
     if cached is not None:
         return cached
     try:
-        status, body, _ = _request("GET", profile_url, timeout=10)
+        status, body, _resp_headers = _request("GET", profile_url, timeout=10)
     except UCPError as exc:
         raise _as_unrecoverable(exc) from exc
     except Exception as exc:
@@ -1153,12 +1167,35 @@ def get_payment_handlers(business_profile: dict[str, Any]) -> list[dict[str, Any
 
 
 # ---------------------------------------------------------------------------
-# UCP REST API caller
+# UCP API caller (REST, with MCP binding fallback)
 # ---------------------------------------------------------------------------
 
 
 def _make_idempotency_key() -> str:
     return str(uuid.uuid4())
+
+
+def _credential_headers(business_url: str) -> dict[str, str]:
+    """Build the credential headers for a business call, if configured.
+
+    Shared by both bindings: OAuth 2.0 Client Credentials when a
+    client id and secret are configured, an API key header when only
+    the id is.
+    """
+    headers: dict[str, str] = {}
+    client_id = _get_client_id()
+    client_secret = _get_client_secret()
+
+    if client_id and client_secret:
+        # OAuth 2.0 Client Credentials
+        token = _get_oauth_token(business_url, client_id, client_secret)
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+
+    if client_id and not client_secret:
+        headers["x-api-key"] = client_id
+
+    return headers
 
 
 def ucp_request(
@@ -1182,6 +1219,12 @@ def ucp_request(
     root's. Passing an already-resolved profile is fine: resolution
     is idempotent for a single-version profile.
 
+    Transport selection: REST is used whenever the selected profile
+    advertises a REST endpoint (the historical behaviour). When it
+    does not but an MCP endpoint is advertised, the operation runs
+    over the MCP binding instead (see ucp_mcp); a business offering
+    neither transport fails as before.
+
     Args:
         business_url: Base URL of the business.
         path: API path (e.g. '/checkout-sessions').
@@ -1201,10 +1244,22 @@ def ucp_request(
 
     endpoint = resolve_endpoint(profile)
     if not endpoint:
+        mcp_endpoint = resolve_mcp_endpoint(profile)
+        if mcp_endpoint:
+            from .ucp_mcp import ucp_mcp_request
+
+            return ucp_mcp_request(
+                mcp_endpoint,
+                method,
+                path,
+                body=body,
+                idempotent=idempotent,
+                headers=_credential_headers(business_url),
+            )
         raise UCPUnrecoverableError(
             _(
                 "ucp.no_endpoint",
-                default=f"Business at {business_url} has no REST endpoint for shopping service",
+                default=f"Business at {business_url} has no REST or MCP endpoint for shopping service",
             )
         )
 
@@ -1216,17 +1271,7 @@ def ucp_request(
     # the request. Businesses reject requests without them (HTTP 422).
     headers["UCP-Agent"] = ucp_agent_header()
     headers["Request-Id"] = str(uuid.uuid4())
-    client_id = _get_client_id()
-    client_secret = _get_client_secret()
-
-    if client_id and client_secret:
-        # OAuth 2.0 Client Credentials
-        token = _get_oauth_token(business_url, client_id, client_secret)
-        if token:
-            headers["Authorization"] = f"Bearer {token}"
-
-    if client_id and not client_secret:
-        headers["x-api-key"] = client_id
+    headers.update(_credential_headers(business_url))
 
     if idempotent:
         headers["Idempotency-Key"] = _make_idempotency_key()
@@ -1255,7 +1300,9 @@ def _get_oauth_token(token_url: str, client_id: str, client_secret: str) -> str 
     # Try RFC 8414 discovery first
     oauth_config_url = token_url.rstrip("/") + "/.well-known/oauth-authorization-server"
     try:
-        status, oauth_config, _ = _request("GET", oauth_config_url, timeout=10)
+        status, oauth_config, _resp_headers = _request(
+            "GET", oauth_config_url, timeout=10
+        )
         if status == 200 and isinstance(oauth_config, dict):
             token_endpoint = oauth_config.get("token_endpoint")
         else:
@@ -1273,7 +1320,7 @@ def _get_oauth_token(token_url: str, client_id: str, client_secret: str) -> str 
             "client_id": client_id,
             "client_secret": client_secret,
         }
-        status, resp, _ = _request(
+        status, resp, _resp_headers = _request(
             "POST",
             token_endpoint,
             headers={"Content-Type": "application/json"},

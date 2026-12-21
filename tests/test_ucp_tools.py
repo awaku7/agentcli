@@ -65,6 +65,18 @@ The 2026-08-25 follow-up (dual-version support) additionally pins:
   returns are never resent on an update; the Aug mock rejects
   either in a PUT body with 422, so the flow tests cannot pass
   vacuously.
+
+The MCP binding follow-up additionally pins:
+
+- a business advertising only the MCP transport is served end to
+  end over MCP (discover -> catalog -> cart -> checkout -> order):
+  operations map to the binding's tool names, the agent profile
+  rides in ``arguments.meta``, payloads are wrapped in the
+  capability container, and resource ids travel as top-level
+  arguments — the MCP mock requires the profile and rejects a
+  wrapped object repeating the id, so the flow cannot pass
+  vacuously;
+- REST keeps priority: the REST-backed flows above run unchanged.
 """
 
 from __future__ import annotations
@@ -181,6 +193,20 @@ def aug_business_url(business_url):
     # Depends on business_url for the UCP_AGENT_PROFILE_URL setup.
     base, server, thread = _start_mock(mock_server.aug_app)
     mock_server.AUG_PROFILE["ucp"]["services"]["dev.ucp.shopping"][0]["endpoint"] = base
+    yield base
+    server.should_exit = True
+    thread.join(timeout=5)
+
+
+@pytest.fixture(scope="module")
+def mcp_business_url(business_url):
+    # Depends on business_url for the UCP_AGENT_PROFILE_URL setup.
+    # The MCP mock advertises only the MCP transport, so every call
+    # below exercises the MCP binding fallback in ucp_request.
+    base, server, thread = _start_mock(mock_server.mcp_app)
+    mock_server.MCP_PROFILE["ucp"]["services"]["dev.ucp.shopping"][0]["endpoint"] = (
+        base + "/mcp"
+    )
     yield base
     server.should_exit = True
     thread.join(timeout=5)
@@ -1766,3 +1792,196 @@ def test_requests_use_version_selected_leaf_endpoint(dual_business_url, business
     )["result"]
     assert cart["id"] == created["cart_id"]
     assert [li["item"]["id"] for li in cart["line_items"]] == ["item_001"]
+
+
+def test_mcp_operation_mapping():
+    # Pure mapping checks for the MCP binding: REST operations map
+    # to the spec's tool names, payloads are wrapped in the
+    # capability container, and resource ids move to a top-level
+    # argument (never repeated inside the wrapped object).
+    from uagent.tools import ucp_mcp
+
+    assert ucp_mcp.map_mcp_operation("POST", "catalog/search", {"query": "x"}) == (
+        "search_catalog",
+        {"catalog": {"query": "x"}},
+    )
+    assert ucp_mcp.map_mcp_operation("POST", "catalog/lookup", {"ids": ["a"]}) == (
+        "lookup_catalog",
+        {"catalog": {"ids": ["a"]}},
+    )
+    assert ucp_mcp.map_mcp_operation("POST", "carts", {"line_items": []}) == (
+        "create_cart",
+        {"cart": {"line_items": []}},
+    )
+    assert ucp_mcp.map_mcp_operation("GET", "carts/cart_1") == (
+        "get_cart",
+        {"id": "cart_1"},
+    )
+    assert ucp_mcp.map_mcp_operation(
+        "PUT", "carts/cart_1", {"id": "cart_1", "line_items": []}
+    ) == ("update_cart", {"id": "cart_1", "cart": {"line_items": []}})
+    assert ucp_mcp.map_mcp_operation("POST", "checkout-sessions", {"cart_id": "c"}) == (
+        "create_checkout",
+        {"checkout": {"cart_id": "c"}},
+    )
+    assert ucp_mcp.map_mcp_operation("GET", "checkout-sessions/chk_1") == (
+        "get_checkout",
+        {"id": "chk_1"},
+    )
+    assert ucp_mcp.map_mcp_operation(
+        "PUT", "checkout-sessions/chk_1", {"id": "chk_1", "line_items": []}
+    ) == ("update_checkout", {"id": "chk_1", "checkout": {"line_items": []}})
+    assert ucp_mcp.map_mcp_operation(
+        "POST",
+        "checkout-sessions/chk_1/complete",
+        {"payment": {"instruments": []}},
+    ) == (
+        "complete_checkout",
+        {"id": "chk_1", "checkout": {"payment": {"instruments": []}}},
+    )
+    assert ucp_mcp.map_mcp_operation("GET", "orders/ord_1") == (
+        "get_order",
+        {"id": "ord_1"},
+    )
+    # Resource ids containing slashes (Shopify gid:// identifiers)
+    # stay intact: everything after the collection segment is the id.
+    assert ucp_mcp.map_mcp_operation("GET", "orders/gid://shopify/Order/1") == (
+        "get_order",
+        {"id": "gid://shopify/Order/1"},
+    )
+    assert ucp_mcp.map_mcp_operation("GET", "carts/gid://shopify/Cart/abc") == (
+        "get_cart",
+        {"id": "gid://shopify/Cart/abc"},
+    )
+    assert ucp_mcp.map_mcp_operation(
+        "POST",
+        "checkout-sessions/gid://shopify/Checkout/xyz/complete",
+        {"payment": {"instruments": []}},
+    ) == (
+        "complete_checkout",
+        {
+            "id": "gid://shopify/Checkout/xyz",
+            "checkout": {"payment": {"instruments": []}},
+        },
+    )
+    # Operations outside the shopping binding have no mapping.
+    assert ucp_mcp.map_mcp_operation("POST", "identity-link", {}) is None
+
+
+def test_mcp_full_flow(mcp_business_url):
+    # The MCP mock advertises no REST endpoint, so the whole flow
+    # below runs over the MCP binding. Its dispatcher requires the
+    # agent profile in arguments.meta and rejects a wrapped cart /
+    # checkout object that repeats the resource id, so the flow only
+    # passes if the client follows the binding's identifier pattern.
+    discovered = _run_ok(ucp_discover_tool, {"business_url": mcp_business_url})
+    assert discovered["ucp_version"] == "2026-08-25"
+    assert discovered["rest_endpoint"] is None
+    assert discovered["mcp_endpoint"] == mcp_business_url + "/mcp"
+    assert "dev.ucp.shopping.checkout" in discovered["negotiated_capabilities"]
+
+    data = _run_ok(
+        ucp_catalog_tool,
+        {"mode": "search", "business_url": mcp_business_url, "query": "coffee"},
+    )
+    assert "item_010" in [r["id"] for r in data["results"]["results"]]
+
+    lookup = _run_ok(
+        ucp_catalog_tool,
+        {
+            "mode": "lookup",
+            "business_url": mcp_business_url,
+            "item_ids": ["item_001"],
+        },
+    )
+    assert [r["id"] for r in lookup["results"]["results"]] == ["item_001"]
+
+    # Cart: create, update (the tool reads the cart back first, so
+    # both calls cross the MCP transport), then read the result.
+    created = _run_ok(
+        ucp_cart_tool,
+        {
+            "mode": "create",
+            "business_url": mcp_business_url,
+            "line_items": [{"item_id": "item_001", "quantity": 1}],
+        },
+    )
+    cart_id = created["cart_id"]
+    assert cart_id
+    _run_ok(
+        ucp_cart_tool,
+        {
+            "mode": "update",
+            "business_url": mcp_business_url,
+            "cart_id": cart_id,
+            "line_items": [{"item_id": "item_002", "quantity": 2}],
+        },
+    )
+    cart = _run_ok(
+        ucp_cart_tool,
+        {"mode": "get", "business_url": mcp_business_url, "cart_id": cart_id},
+    )["result"]
+    assert [li["item"]["id"] for li in cart["line_items"]] == ["item_002"]
+    assert cart["line_items"][0]["quantity"] == 2
+
+    # Checkout: create from the cart, update it, complete with the
+    # mock handler, then fetch the order — all over MCP.
+    checkout = _run_ok(
+        ucp_checkout_tool,
+        {"mode": "create", "business_url": mcp_business_url, "cart_id": cart_id},
+    )
+    checkout_id = checkout["checkout_id"]
+    updated = _run_ok(
+        ucp_checkout_tool,
+        {
+            "mode": "update",
+            "business_url": mcp_business_url,
+            "checkout_id": checkout_id,
+            "line_items": [{"item_id": "item_001", "quantity": 1}],
+        },
+    )
+    assert updated["result"]["id"] == checkout_id
+    completed = _run_ok(
+        ucp_checkout_tool,
+        {
+            "mode": "complete",
+            "business_url": mcp_business_url,
+            "checkout_id": checkout_id,
+            "payment_handler_id": "gpay",
+            "payment_token": "success_token",
+        },
+    )
+    assert completed["status"] == "completed"
+    order_id = completed["result"]["order"]["id"]
+    order = _run_ok(
+        ucp_order_tool,
+        {"business_url": mcp_business_url, "order_id": order_id},
+    )
+    assert order["result"]["id"] == order_id
+    assert order["result"]["checkout_id"] == checkout_id
+
+
+def test_mcp_complete_with_declined_token_errors(mcp_business_url):
+    # A declined payment over MCP surfaces as a tool error, not a
+    # completed order (the mock reports it as an MCP error result).
+    checkout = _run_ok(
+        ucp_checkout_tool,
+        {
+            "mode": "create",
+            "business_url": mcp_business_url,
+            "line_items": [{"item_id": "item_001", "quantity": 1}],
+        },
+    )
+    payload = json.loads(
+        ucp_checkout_tool.run_tool(
+            {
+                "mode": "complete",
+                "business_url": mcp_business_url,
+                "checkout_id": checkout["checkout_id"],
+                "payment_handler_id": "gpay",
+                "payment_token": "fail_token",
+            }
+        )
+    )
+    assert payload["ok"] is False
+    assert "declined" in payload["d"]["error"]["message"]
