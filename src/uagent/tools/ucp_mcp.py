@@ -334,7 +334,12 @@ def _read_sse_message(
     deadline = time.monotonic() + timeout
     while True:
         if time.monotonic() > deadline:
-            raise TimeoutError("timed out waiting for the MCP SSE response")
+            raise TimeoutError(
+                _(
+                    "ucp.mcp_sse_timeout",
+                    default="timed out waiting for the MCP SSE response",
+                )
+            )
         raw_line = resp.readline()
         if not raw_line:
             break
