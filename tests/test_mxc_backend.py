@@ -2424,3 +2424,53 @@ def test_manager_parks_an_a2a_task_workspace_for_its_next_turn(monkeypatch, tmp_
     manager.close_scope(scope)
     assert cleaned_dormant == [scope]
     manager.close_all()
+
+
+def test_mxc_helper_required_files_are_all_in_package_data():
+    import ast
+    import fnmatch
+    import tomllib
+
+    repo_root = Path(__file__).resolve().parents[1]
+    backend_source = (
+        repo_root / "src" / "uagent" / "runtime" / "mxc_backend.py"
+    ).read_text(encoding="utf-8")
+    required = None
+    for node in ast.walk(ast.parse(backend_source)):
+        if not (
+            isinstance(node, ast.FunctionDef) and node.name == "prepare_mxc_runtime"
+        ):
+            continue
+        for sub in ast.walk(node):
+            if (
+                isinstance(sub, ast.Tuple)
+                and sub.elts
+                and all(
+                    isinstance(elt, ast.Constant) and isinstance(elt.value, str)
+                    for elt in sub.elts
+                )
+            ):
+                values = [elt.value for elt in sub.elts]
+                if "mxc_adapter.mjs" in values:
+                    required = values
+                    break
+        if required is not None:
+            break
+    assert required, "required-file list not found in prepare_mxc_runtime"
+
+    pyproject = tomllib.loads(
+        (repo_root / "pyproject.toml").read_text(encoding="utf-8")
+    )
+    patterns = pyproject["tool"]["setuptools"]["package-data"]["uagent"]
+    missing = [
+        name
+        for name in required
+        if not any(
+            fnmatch.fnmatchcase(f"runtime/mxc_node_helper/{name}", pattern)
+            for pattern in patterns
+        )
+    ]
+    assert not missing, (
+        "prepare_mxc_runtime requires these MXC helper files but the "
+        "pyproject.toml package-data does not ship them: " + ", ".join(missing)
+    )
