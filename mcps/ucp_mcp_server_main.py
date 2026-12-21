@@ -27,13 +27,23 @@ from uagent.tools.ucp_shared import (  # noqa: E402
     build_payment_instrument,
     convert_line_items,
     discover_business,
+    resolve_business_profile,
     ucp_request,
 )
 
 
 def _discover_and_get_profile(business_url: str) -> dict[str, Any]:
-    """Discover business profile."""
-    return discover_business(business_url)
+    """Discover the business profile at the selected protocol version.
+
+    Applies the same version selection as the native tools: when the
+    business's current version is not mutually supported but an older
+    ``supported_versions`` leaf is, the leaf profile is used, so the
+    tools are built from a single-version snapshot this platform can
+    actually negotiate.
+    """
+    root_profile = discover_business(business_url)
+    profile, _version = resolve_business_profile(business_url, root_profile)
+    return profile
 
 
 def _build_mcp_tools(profile: dict[str, Any]) -> list[dict[str, Any]]:
