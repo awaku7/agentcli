@@ -225,8 +225,12 @@ and embeddings are plain OpenAI-compatible HTTP calls to
 
 The realtime voice path uses Amazon Nova Sonic through the optional
 `aws_sdk_bedrock_runtime` package (install it separately; UAG reports
-a clear error when it is missing). Credentials come from the AWS
-credential chain.
+a clear error when it is missing). Unlike the other routes, realtime
+voice does not use the AWS credential chain: it reads credentials
+from environment variables only, so a shared profile, an SSO session,
+or an instance/task role set up for the quick start above does not
+carry over. Set `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` (and
+`AWS_SESSION_TOKEN` as well when the credentials are temporary).
 
 - `UAGENT_BEDROCK_REALTIME_DEPNAME` (optional, default:
   `amazon.nova-sonic-v1:0`)
