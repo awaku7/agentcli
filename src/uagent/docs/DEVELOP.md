@@ -249,6 +249,13 @@ a runtime cannot deliver (no event queue, or the host did not opt in), a
 The A2A `inbox`
 action collects `status` replies, auto-answers `status_request`, and leaves
 `request` messages undecided in the mailbox instead of swallowing them.
+Endpoints publish whether they accept work requests: an endpoint that never
+polls its inbox (the A2A endpoint) publishes that it does not, and
+`send_message` rejects a `request` addressed to such an endpoint at send
+time with an explanatory error — pointing A2A-bound requests at the
+`a2a_send` tool — instead of letting the message sit pending until it
+expires. Endpoint records written before this was published carry no value
+and count as accepting.
 Received status replies are displayed as UI-only notices. Use natural-language
 requests to list peers, ask for status, or send a work request; there are no
 messaging colon commands.

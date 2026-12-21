@@ -209,6 +209,11 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
                         {
                             "endpoint_id": str(peer["endpoint_id"]),
                             "entrypoint": str(peer["entrypoint"]),
+                            # False only when the endpoint explicitly
+                            # published that it never receives work
+                            # requests (e.g. the A2A endpoint); records
+                            # without the value count as accepting.
+                            "accepts_requests": peer.get("accepts_requests") != 0,
                             "pid": int(peer["pid"]),
                             "started_at": float(peer["create_time"]),
                             "workdir": external_message_text(

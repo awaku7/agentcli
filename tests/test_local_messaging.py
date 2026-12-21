@@ -646,3 +646,145 @@ def test_store_accepts_status_request_kind_and_rejects_unknown_kinds(
         store.send_message(
             "sender", "recipient", "hello", message_kind="status-request"
         )
+
+
+def _register_status_only(
+    store: LocalMessageStore, endpoint_id: str, *, entrypoint: str = "a2a"
+) -> None:
+    process = psutil.Process(os.getpid())
+    store.register_endpoint(
+        endpoint_id,
+        entrypoint=entrypoint,
+        pid=process.pid,
+        create_time=process.create_time(),
+        accepts_requests=False,
+    )
+
+
+def test_send_request_to_status_only_endpoint_fails_at_send_time(
+    tmp_path,
+) -> None:
+    store = LocalMessageStore(tmp_path / "messages.sqlite3")
+    _register(store, "sender")
+    _register_status_only(store, "a2a-peer")
+    with pytest.raises(ValueError, match="does not accept work requests") as excinfo:
+        store.send_message(
+            "sender",
+            "a2a-peer",
+            "Please do some work.",
+            message_kind=MESSAGE_KIND_REQUEST,
+        )
+    # The A2A guidance names the tool that can actually reach the server.
+    assert "a2a_send" in str(excinfo.value)
+    # Nothing was queued for the recipient.
+    with store._connect() as connection:
+        count = connection.execute(
+            "SELECT COUNT(*) AS n FROM messages WHERE recipient_endpoint_id='a2a-peer'"
+        ).fetchone()["n"]
+    assert count == 0
+    # Status traffic to the same endpoint still goes through.
+    inquiry_id = store.send_message(
+        "sender",
+        "a2a-peer",
+        "status please",
+        message_kind=MESSAGE_KIND_STATUS_REQUEST,
+    )
+    status_id = store.send_message(
+        "sender",
+        "a2a-peer",
+        "Peer task summary",
+        message_kind=MESSAGE_KIND_STATUS,
+    )
+    claimed = store.claim_messages("a2a-peer")
+    assert {row["message_id"] for row in claimed} == {inquiry_id, status_id}
+
+
+def test_send_request_to_status_only_non_a2a_endpoint_omits_a2a_guidance(
+    tmp_path,
+) -> None:
+    store = LocalMessageStore(tmp_path / "messages.sqlite3")
+    _register(store, "sender")
+    _register_status_only(store, "quiet-peer", entrypoint="cli")
+    with pytest.raises(ValueError, match="does not accept work requests") as excinfo:
+        store.send_message(
+            "sender",
+            "quiet-peer",
+            "Please do some work.",
+            message_kind=MESSAGE_KIND_REQUEST,
+        )
+    assert "a2a_send" not in str(excinfo.value)
+    assert "mode='status'" in str(excinfo.value)
+
+
+def test_send_request_allowed_when_acceptance_unknown_or_opted_in(
+    tmp_path,
+) -> None:
+    store = LocalMessageStore(tmp_path / "messages.sqlite3")
+    _register(store, "sender")
+    # Registered without the capability value (pre-existing record shape):
+    # NULL counts as accepting for backward compatibility.
+    _register(store, "legacy-peer")
+    legacy_id = store.send_message(
+        "sender",
+        "legacy-peer",
+        "Please do some work.",
+        message_kind=MESSAGE_KIND_REQUEST,
+    )
+    assert store.claim_messages("legacy-peer")[0]["message_id"] == legacy_id
+    # An explicit opt-in accepts as before.
+    process = psutil.Process(os.getpid())
+    store.register_endpoint(
+        "open-peer",
+        entrypoint="cli",
+        pid=process.pid,
+        create_time=process.create_time(),
+        accepts_requests=True,
+    )
+    open_id = store.send_message(
+        "sender",
+        "open-peer",
+        "Please do some work.",
+        message_kind=MESSAGE_KIND_REQUEST,
+    )
+    assert store.claim_messages("open-peer")[0]["message_id"] == open_id
+
+
+def test_runtime_publishes_request_acceptance_from_receive_flag(
+    tmp_path,
+) -> None:
+    store = LocalMessageStore(tmp_path / "messages.sqlite3")
+    receiving = LocalMessageRuntime(
+        queue.Queue(),
+        store=store,
+        poll_interval=0.05,
+    )
+    receiving.start()
+    try:
+        row = store.active_endpoint(receiving.endpoint_id)
+        assert row is not None
+        assert row["accepts_requests"] == 1
+    finally:
+        receiving.stop()
+    silent = LocalMessageRuntime(
+        None,
+        store=store,
+        receive_messages=False,
+        announce_peers=False,
+    )
+    silent.start()
+    try:
+        row = store.active_endpoint(silent.endpoint_id)
+        assert row is not None
+        assert row["accepts_requests"] == 0
+        # A request addressed to the non-receiving runtime is rejected at
+        # send time instead of expiring unread in its mailbox.
+        _register(store, "sender")
+        with pytest.raises(ValueError, match="does not accept work requests"):
+            store.send_message(
+                "sender",
+                silent.endpoint_id,
+                "Please do some work.",
+                message_kind=MESSAGE_KIND_REQUEST,
+            )
+    finally:
+        silent.stop()
