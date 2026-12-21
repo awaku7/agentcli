@@ -291,6 +291,83 @@ def test_a2a_default_mode_runs_tools_on_the_host(monkeypatch, tmp_path):
     assert manager.active == set()
 
 
+def test_a2a_default_mode_stages_attachments_into_the_working_directory(
+    monkeypatch, tmp_path
+):
+    from pathlib import Path
+
+    from uagent import core
+    import uagent.uagent_llm as uagent_llm
+    import uagent.providers.util_providers as util_providers
+    import uagent.util_tools as util_tools
+    from uagent.runtime import mxc_backend, session_store
+    from uagent.runtime.execution import lifecycle_execution
+
+    monkeypatch.setenv("UAGENT_POLICY_FILE", str(tmp_path / "policy.json"))
+    (tmp_path / "policy.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(core, "tools_enabled", True, raising=False)
+    monkeypatch.setattr(core, "a2a_sandbox_mode", "off", raising=False)
+    monkeypatch.setattr(mxc_backend, "current_session_manager", lambda: None)
+    monkeypatch.setattr(
+        util_providers, "make_client", lambda _core: ("openai", object(), "model")
+    )
+    monkeypatch.setattr(
+        session_store,
+        "attach_opt_in_session_store",
+        lambda *_args, **_kwargs: (None, "a2a-host-attach-session"),
+    )
+    monkeypatch.setattr(
+        session_store, "detach_opt_in_session_store", lambda *_args: None
+    )
+    monkeypatch.setattr(util_tools, "build_initial_messages", lambda **_kwargs: [])
+    monkeypatch.setattr(core, "log_message", lambda _message: None)
+    monkeypatch.setattr(core, "session_store", None, raising=False)
+    monkeypatch.chdir(tmp_path)
+
+    source = tmp_path / "uploads" / "01_data.txt"
+    source.parent.mkdir()
+    source.write_text("attachment-bytes", encoding="utf-8")
+
+    def run_rounds(_provider, _client, _model, messages, **_kwargs):
+        # Host tools resolve the advertised workspace-relative path
+        # against the working directory.
+        text = Path("attachments/task-host/01_data.txt").read_text(encoding="utf-8")
+        messages.append({"role": "assistant", "content": text})
+
+    monkeypatch.setattr(uagent_llm, "run_llm_rounds", run_rounds)
+    with lifecycle_execution():
+        message, error = run_once_uag(
+            user_text="read the attachment",
+            task_id="task-host",
+            workspace_files=[("attachments/task-host/01_data.txt", str(source))],
+        )
+
+    assert error is None
+    assert message["content"] == "attachment-bytes"
+    staged = tmp_path / "attachments" / "task-host" / "01_data.txt"
+    assert staged.read_text(encoding="utf-8") == "attachment-bytes"
+
+
+def test_remote_tools_advertised_only_with_sandbox_or_host_permission():
+    from uagent.uagent_llm import _send_tools_allowed_for_current_execution
+
+    # Remote Web shape: no sandbox and no host permission, so tools
+    # are not advertised even though the dispatcher would deny calls.
+    with execution_profile(SecurityProfile.REMOTE, scope=_remote_scope()):
+        assert not _send_tools_allowed_for_current_execution()
+    with execution_profile(
+        SecurityProfile.REMOTE, scope=_remote_scope(), sandbox_enabled=True
+    ):
+        assert _send_tools_allowed_for_current_execution()
+    # The A2A default (--sandbox off) binds the host permission.
+    with execution_profile(
+        SecurityProfile.REMOTE, scope=_remote_scope(), remote_host_execution=True
+    ):
+        assert _send_tools_allowed_for_current_execution()
+    with execution_profile(SecurityProfile.LOCAL_TRUSTED):
+        assert _send_tools_allowed_for_current_execution()
+
+
 def test_a2a_requires_server_task_id_before_starting_run():
     with pytest.raises(ValueError, match="task_id is required"):
         run_once_uag(user_text="hello", task_id="")

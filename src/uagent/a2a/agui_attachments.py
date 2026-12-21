@@ -10,12 +10,15 @@ declaration, then turns it into what the engine consumes:
   it already does for Web uploads;
 - every attachment is also saved under the server's working
   directory (``.uagent_agui_uploads/<store namespace>/<taskId>/``), and each turn of the
-  thread copies the thread's saved files into its isolated tool
-  workspace (``attachments/<taskId>/…``, see
-  ``MxcSessionManager.stage_files``).  The message gives that
-  workspace-relative path, so the model can process the file with the
-  sandbox tools (``read_file``, ``archive_ops``, ``python_exec`` …) —
-  native file input per model is a later step (#680);
+  thread copies the thread's saved files into its tool workspace
+  under the same relative path (``attachments/<taskId>/…``): the
+  isolated MXC workspace when the sandbox is opted in (see
+  ``MxcSessionManager.stage_files``), or the server's working
+  directory in the A2A host mode (``--sandbox off``).  The message
+  gives that workspace-relative path, so the model can process the
+  file with the tools (``read_file``, ``archive_ops``,
+  ``python_exec`` …) — native file input per model is a later step
+  (#680);
 - text files (``text/*`` and the common structured text types that
   decode as UTF-8) are also inlined into the message text.
 
