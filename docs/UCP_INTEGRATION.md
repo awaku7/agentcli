@@ -4,14 +4,14 @@
 
 uag に UCP (Universal Commerce Protocol) を統合し、LLM エージェントが商品検索・カート構築・決済・注文管理を実行できるようにする。
 
-uag は **UCP Platform (Agent)** として動作し、ビジネス（加盟店）の `/.well-known/ucp` を発見して能力ネゴシエーションを行い、REST API 経由で商取引を実行する。
+uag は **UCP Platform (Agent)** として動作し、ビジネス（加盟店）の `/.well-known/ucp` を発見して能力ネゴシエーションを行い、REST API 経由で商取引を実行する。事業者が REST エンドポイントを広告しない場合は MCP バインディングを使う（「MCP バインディング（クライアント側）」参照）。
 
 対応する仕様バージョンは 2026-04-08 と 2026-08-25 の二版で、交渉もリクエストも相手が広告する版に合わせて行う（版の選択と交渉の詳細は「仕様バージョンの選択と交渉」を参照）。
 
 ```
 uag (UCP Platform)
   │
-  ├── LLM → ucp_* tools → UCP REST API → Business (Merchant)
+  ├── LLM → ucp_* tools → UCP REST / MCP API → Business (Merchant)
   │
   └── 秘密鍵・クライアント認証で保護
 ```
@@ -35,6 +35,7 @@ uag (UCP Platform)
 ```
 src/uagent/tools/
   ucp_shared.py               # UCP クライアント（共通処理）
+  ucp_mcp.py                  # MCP バインディング（クライアント側トランスポート）
   ucp_discover_tool.py        # ビジネス探索・能力ネゴシエーション
   ucp_catalog_tool.py         # 商品検索・照会
   ucp_cart_tool.py            # カート操作
@@ -53,6 +54,7 @@ src/uagent/tools/
 - 仕様バージョンの選択（相手の版に合わせたプロファイル解決。リーフプロファイルの取得・検証を含む）
 - Capability ネゴシエーション（版の完全一致で交差し、不一致のエントリは却下）
 - リクエストは版選択済みプロファイルのエンドポイントへ送信
+- トランスポート選択（REST 優先。REST エンドポイントが無い場合は MCP バインディングへ委譲）
 - HTTP Message Signatures (RFC 9421) の生成・検証
 - API Key / OAuth 2.0 Client Credentials 認証
 - JWKS 公開鍵の取得・キャッシュ
@@ -65,7 +67,7 @@ UCP_DEFAULT_CLIENT_ID=       # OAuth Client ID
 UCP_DEFAULT_CLIENT_SECRET=   # OAuth Client Secret
 UCP_CACHE_TTL=300            # Profile/JWKS キャッシュTTL（秒）
 UCP_AP2_KEY_FILE=            # AP2用追加秘密鍵（PEM形式、別鍵推奨）
-UCP_AGENT_PROFILE_URL=       # UCP-Agent ヘッダーで送る Platform Profile URL（必須。未設定時はリクエストを送らず設定エラー。事業者が取得・検証できる公開URLを指定する）
+UCP_AGENT_PROFILE_URL=       # UCP-Agent ヘッダーで送る Platform Profile URL（必須。未設定時はリクエストを送らず設定エラー。事業者が取得・検証できる公開URLを指定する。MCP バインディングでは各呼び出しの meta にも載せる）
 UCP_PAYMENT_CREDENTIAL_TOKEN= # checkout complete で送る支払い credential のトークン（必須。.env.sec に置き、LLM の文脈には載せない。秘密でないトークンはツール引数 payment_token でも渡せる）
 ```
 
@@ -77,6 +79,15 @@ UCP_PAYMENT_CREDENTIAL_TOKEN= # checkout complete で送る支払い credential 
 - リーフプロファイル: 選択した版が事業者の現行版より古い場合は、`supported_versions` の URI からその版のプロファイル（リーフ）を取得し、リーフの `ucp.version` が選択した版と一致することを検証する。不一致・取得失敗はエラーで止める（フェイルクローズ）。
 - 交渉: 自プロファイルの `ucp.version` と版が違う `dev.ucp.*` エントリを先に却下し、名前＋版の完全一致で交差する。`extends` の親が交差に無い拡張は剪定する。第三者 capability（`com.*` 等）は `ucp.version` とは独立に版管理される。
 - リクエスト経路: `ucp_request` は送信前に版選択済みプロファイルへ解決するため、各ツールのリクエストは選択した版のエンドポイントへ行く。
+
+### MCP バインディング（クライアント側）
+
+- 選択: `ucp_request` は版選択済みプロファイルで REST エンドポイントを先に探し、広告が無い場合に限り MCP エンドポイントを使う。どちらも無ければ従来どおりエラーで止める。Shopify の実店舗のように MCP のみを広告する事業者へ届くのはこの経路。
+- クライアント: `ucp_mcp.py` は同期の最小 streamable-HTTP JSON-RPC クライアント。既存の MCP クライアント（`tools/mcp/client.py`）は非同期専用で、呼び出しごとに UCP のメタ情報を差し込めないため流用していない。initialize ハンドシェイク（未対応の事業者では tools/call を直接試す）、セッション ID と交渉済みプロトコル版ヘッダーの転送、JSON / SSE 応答（SSE は応答が揃った時点で返す）に対応する。
+- 操作マッピング: REST のメソッド＋パスを仕様の MCP ツール名へ写す（`search_catalog` / `lookup_catalog` / `create_cart` / `get_cart` / `update_cart` / `create_checkout` / `get_checkout` / `update_checkout` / `complete_checkout` / `get_order`）。identity-link 系にはマッピングが無く、MCP のみの事業者に対しては明示エラーで止める。
+- メタ情報: すべての tools/call で、引数の `meta` に `ucp-agent.profile`（`UCP_AGENT_PROFILE_URL`。未設定時は送信せず設定エラー）を載せる。REST で `Idempotency-Key` を送る操作には、対応物として `idempotency-key` も載せる。認証ヘッダー（OAuth 2.0 / API Key）は REST と共通のものを送る。
+- ペイロード: 操作の引数は capability のコンテナ（`catalog` / `cart` / `checkout`）に包み、リソースの id はトップレベルの引数に分離する（包んだ側には id を含めない）。`gid://shopify/...` のようにスラッシュを含む id もそのまま扱える。
+- 応答: `structuredContent` を優先し、無ければ text コンテンツの JSON を読む。エラーは `messages` の severity で REST と同じ型付きエラーに分類する。MCP の `isError` が無くても、`ucp.status` が `"error"` の封筒は成功ではなくエラーとして扱う。
 
 ### インターフェース
 
@@ -407,7 +418,7 @@ UCPのインタラクティブデモ。フロントエンド中心だが、API�
 
 ### モックサーバー（uag内蔵）
 
-`tests/ucp_mock_server.py` にモックサーバーを含む。事業者は3種類ある。
+`tests/ucp_mock_server.py` にモックサーバーを含む。事業者は4種類ある。
 
 ```
 python tests/ucp_mock_server.py
@@ -417,21 +428,23 @@ python tests/ucp_mock_server.py
 - `app`（2026-04-08）: カタログ・カート・チェックアウト（continue_url + 支払い）・注文・ID連携・AP2マンデート認証を模擬。単体起動時はこれが立ち上がる
 - `aug_app`（2026-08-25）: カタログ・カート・チェックアウト・注文を模擬。cart 更新の形の違い（`id` を送ると 422、`policies` / `links` の再送も 422）を検証する
 - `dual_app`: 版フォールバックの検証用。ルートは未対応の新版を広告し、`supported_versions` で 2026-04-08 のリーフを指す
+- `mcp_app`（2026-08-25、MCP のみ）: プロファイルは MCP トランスポートだけを広告し、買い物操作を `/mcp` の MCP ツールとして受ける。各呼び出しの `meta` にある `ucp-agent.profile` を必須とし、包んだオブジェクトに `id` が含まれていたらエラーにする。ストア（カート・チェックアウト・注文）は REST 側と共有する
 
 ### 結合確認の状況
 
 - 2026-04-08: 公式サンプル（GitHub Samples の Python 実装）との相互運用を確認済み（#758。discover → catalog → cart → checkout の complete → order 取得）。
 - 2026-08-25: モックサーバー（`aug_app` / `dual_app`）に対するテストで担保している。実在の Aug 実装（第三者の Java サンプルストアフロント等）との相互運用は未確認。
+- MCP バインディング: モックサーバー（`mcp_app`）に対する全フローのテストで担保している。実在の MCP のみの事業者（Shopify の実店舗）に対しては、匿名での発見とカタログ検索を実地で確認した。ただし購入フロー全体の成功応答の読み切りは未確認（開発 VM のネットワーク制限で、実装側の接続が実店舗まで完走しなかったため）。
 
 ## その他考慮事項
 
 ### Transport の選択
 
-Business の Profile に複数 Transport が定義されている場合、uag は以下の優先順位で選択する。
+Business の Profile に複数 Transport が定義されている場合、uag は REST を優先し、REST エンドポイントが無いサービスでは MCP バインディングを使う。
 
 1. REST（最もシンプル、優先）
-1. MCP（既存のMCP統合基盤を活用）
-1. A2A（uagはA2Aサーバにもなれる）
+1. MCP（REST が無い場合のみ。専用クライアント `ucp_mcp.py` 経由）
+1. A2A（未対応）
 1. Embedded（埋め込みUI、エージェントには非対応）
 
 ### エラーハンドリング
