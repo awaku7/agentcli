@@ -6323,3 +6323,7 @@ msgstr "等待用户输入"
 #: src/uagent/cli_impl/main.py (local request delivery)
 msgid "[LOCAL] Request from %(sender)s: %(text)s"
 msgstr "[LOCAL] 来自 %(sender)s 的请求：%(text)s"
+
+#: src/uagent/web_impl/local_messaging.py (local request delivery)
+msgid "[LOCAL] The work request from %(sender)s could not be delivered."
+msgstr "[LOCAL] 无法送达来自 %(sender)s 的工作请求。"

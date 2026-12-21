@@ -6616,3 +6616,7 @@ msgstr "Ожидание ввода пользователя"
 #: src/uagent/cli_impl/main.py (local request delivery)
 msgid "[LOCAL] Request from %(sender)s: %(text)s"
 msgstr "[LOCAL] Запрос от %(sender)s: %(text)s"
+
+#: src/uagent/web_impl/local_messaging.py (local request delivery)
+msgid "[LOCAL] The work request from %(sender)s could not be delivered."
+msgstr "[LOCAL] Запрос на работу от %(sender)s не удалось доставить."

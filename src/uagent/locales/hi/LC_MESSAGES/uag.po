@@ -6527,3 +6527,7 @@ msgstr "उपयोगकर्ता इनपुट की प्रतीक
 #: src/uagent/cli_impl/main.py (local request delivery)
 msgid "[LOCAL] Request from %(sender)s: %(text)s"
 msgstr "[LOCAL] %(sender)s से अनुरोध: %(text)s"
+
+#: src/uagent/web_impl/local_messaging.py (local request delivery)
+msgid "[LOCAL] The work request from %(sender)s could not be delivered."
+msgstr "[LOCAL] %(sender)s का कार्य अनुरोध वितरित नहीं किया जा सका।"

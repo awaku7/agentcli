@@ -6330,3 +6330,7 @@ msgstr "Naghihintay ng input ng user"
 #: src/uagent/cli_impl/main.py (local request delivery)
 msgid "[LOCAL] Request from %(sender)s: %(text)s"
 msgstr "[LOCAL] Kahilingan mula kay %(sender)s: %(text)s"
+
+#: src/uagent/web_impl/local_messaging.py (local request delivery)
+msgid "[LOCAL] The work request from %(sender)s could not be delivered."
+msgstr "[LOCAL] Hindi maihatid ang kahilingan sa trabaho mula kay %(sender)s."

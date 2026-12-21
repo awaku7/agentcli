@@ -6577,3 +6577,7 @@ msgstr "A aguardar entrada do utilizador"
 #: src/uagent/cli_impl/main.py (local request delivery)
 msgid "[LOCAL] Request from %(sender)s: %(text)s"
 msgstr "[LOCAL] Pedido de %(sender)s: %(text)s"
+
+#: src/uagent/web_impl/local_messaging.py (local request delivery)
+msgid "[LOCAL] The work request from %(sender)s could not be delivered."
+msgstr "[LOCAL] O pedido de trabalho de %(sender)s não pôde ser entregue."

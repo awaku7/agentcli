@@ -6569,3 +6569,7 @@ msgstr "Kullanıcı girdisi bekleniyor"
 #: src/uagent/cli_impl/main.py (local request delivery)
 msgid "[LOCAL] Request from %(sender)s: %(text)s"
 msgstr "[LOCAL] %(sender)s tarafından istek: %(text)s"
+
+#: src/uagent/web_impl/local_messaging.py (local request delivery)
+msgid "[LOCAL] The work request from %(sender)s could not be delivered."
+msgstr "[LOCAL] %(sender)s tarafından gönderilen çalışma isteği iletilemedi."
