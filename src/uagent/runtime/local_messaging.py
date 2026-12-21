@@ -13,7 +13,7 @@ from pathlib import Path
 import sqlite3
 import threading
 import time
-from typing import Any
+from typing import Any, Callable
 import unicodedata
 from uuid import uuid4
 
@@ -29,7 +29,8 @@ MESSAGE_TTL = 3600.0
 MESSAGE_RETENTION = 7 * 24 * 3600.0
 MESSAGE_KIND_REQUEST = "request"
 MESSAGE_KIND_STATUS = "status"
-MESSAGE_KINDS = {MESSAGE_KIND_REQUEST, MESSAGE_KIND_STATUS}
+MESSAGE_KIND_STATUS_REQUEST = "status_request"
+MESSAGE_KINDS = {MESSAGE_KIND_REQUEST, MESSAGE_KIND_STATUS, MESSAGE_KIND_STATUS_REQUEST}
 MAX_MESSAGE_CHARS = 4000
 MAX_WORKDIR_CHARS = 2048
 MAX_PURPOSE_CHARS = 500
@@ -621,6 +622,8 @@ class LocalMessageRuntime:
         poll_interval: float = DEFAULT_POLL_INTERVAL,
         receive_messages: bool = True,
         announce_peers: bool = True,
+        status_provider: Callable[[], str] | None = None,
+        deliver_requests: bool = False,
     ) -> None:
         self.store = store or LocalMessageStore()
         self.event_queue = event_queue
@@ -638,6 +641,14 @@ class LocalMessageRuntime:
         self.poll_interval = max(0.1, float(poll_interval))
         self.receive_messages = bool(receive_messages)
         self.announce_peers = bool(announce_peers)
+        # Optional host hook returning a short mechanical activity string
+        # (idle / busy / waiting). It is published only while no explicit
+        # purpose is set; an explicit purpose always wins.
+        self.status_provider = status_provider
+        # Hosts that turn delivered requests into real work (CLI/GUI) opt in
+        # here. Without delivery, a work request falls back to the status
+        # auto-answer so it is never silently dropped.
+        self.deliver_requests = bool(deliver_requests)
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self._inflight: set[str] = set()
@@ -651,11 +662,34 @@ class LocalMessageRuntime:
             project_id=self.project_id,
         )
 
+    def current_status(self) -> str:
+        """Effective published status for this endpoint.
+
+        An explicitly set purpose (``publish_status`` / ``UAGENT_WORK_PURPOSE``)
+        always wins. While none is set, the host's status provider supplies a
+        short mechanical activity string, so peers can see what this process
+        is doing without its agent publishing anything by hand.
+        """
+        if self.purpose:
+            return self.purpose
+        if self.status_provider is not None:
+            try:
+                provided = str(self.status_provider() or "").strip()
+            except Exception:
+                # Status sharing is best-effort; a broken provider must not
+                # break the heartbeat loop.
+                provided = ""
+            if provided:
+                return provided[:MAX_PURPOSE_CHARS]
+        return ""
+
     def publish_status(self, purpose: str | None = None) -> dict[str, str]:
         """Publish current workdir and short purpose as endpoint metadata.
 
         Purpose is supplied explicitly by the caller or configured through
-        UAGENT_WORK_PURPOSE; arbitrary conversation content is not harvested.
+        UAGENT_WORK_PURPOSE; with neither set, the host status provider's
+        current activity string is published instead. Arbitrary conversation
+        content is not harvested.
         """
         if purpose is not None:
             self.purpose = _normalize_purpose(purpose)
@@ -664,11 +698,12 @@ class LocalMessageRuntime:
             if self.host is not None
             else self.workdir
         )
+        status = self.current_status()
         if not self.store.update_endpoint_status(
-            self.endpoint_id, workdir=self.workdir, purpose=self.purpose
+            self.endpoint_id, workdir=self.workdir, purpose=status
         ):
             raise ValueError("local messaging endpoint is not active")
-        return {"workdir": self.workdir, "purpose": self.purpose}
+        return {"workdir": self.workdir, "purpose": status}
 
     def is_peer_active(self, endpoint_id: str) -> bool:
         """Recheck peer liveness before displaying a queued online notice."""
@@ -693,7 +728,7 @@ class LocalMessageRuntime:
             room_id=self.room_id,
             project_id=self.project_id,
             workdir=self.workdir,
-            purpose=self.purpose,
+            purpose=self.current_status(),
         )
 
     def start(self) -> list[dict[str, Any]]:
@@ -734,7 +769,7 @@ class LocalMessageRuntime:
             answer_status_request(
                 self.store,
                 self.endpoint_id,
-                self.purpose,
+                self.current_status(),
                 message,
             )
         finally:
@@ -760,7 +795,7 @@ class LocalMessageRuntime:
                     self.store.update_endpoint_status(
                         self.endpoint_id,
                         workdir=self.workdir,
-                        purpose=self.purpose,
+                        purpose=self.current_status(),
                     )
                     last_heartbeat = now
 
@@ -782,7 +817,8 @@ class LocalMessageRuntime:
                         if message_id in self._inflight:
                             continue
                         self._inflight.add(message_id)
-                        if message.get("message_kind") == MESSAGE_KIND_STATUS:
+                        message_kind = message.get("message_kind")
+                        if message_kind == MESSAGE_KIND_STATUS:
                             if self.decide_message(message_id, accepted=True):
                                 if self.event_queue is not None:
                                     self.event_queue.put(
@@ -791,7 +827,25 @@ class LocalMessageRuntime:
                                             "message": message,
                                         }
                                     )
+                        elif (
+                            message_kind == MESSAGE_KIND_REQUEST
+                            and self.deliver_requests
+                            and self.event_queue is not None
+                        ):
+                            # A genuine work request for a host that runs
+                            # delivered requests as new turns. The host
+                            # fences the text as untrusted external content.
+                            if self.decide_message(message_id, accepted=True):
+                                self.event_queue.put(
+                                    {
+                                        "kind": "local_request_received",
+                                        "message": message,
+                                    }
+                                )
                         else:
+                            # Status inquiries (and work requests for hosts
+                            # without a delivery path) are answered with the
+                            # published status, never silently dropped.
                             self._answer_status_request(message)
                     self.store.renew_claims(self.endpoint_id, self._inflight)
             except Exception:
@@ -813,6 +867,8 @@ def start_host_local_messaging(
     store: LocalMessageStore | None = None,
     receive_messages: bool = True,
     announce_peers: bool = True,
+    status_provider: Callable[[], str] | None = None,
+    deliver_requests: bool = False,
 ) -> tuple[LocalMessageRuntime, list[dict[str, Any]]]:
     current = getattr(host, "_local_messaging_runtime", None)
     if current is not None:
@@ -829,6 +885,8 @@ def start_host_local_messaging(
         store=store,
         receive_messages=receive_messages,
         announce_peers=announce_peers,
+        status_provider=status_provider,
+        deliver_requests=deliver_requests,
     )
     try:
         peers = runtime.start()
@@ -924,6 +982,7 @@ __all__ = [
     "MAX_MESSAGE_CHARS",
     "MESSAGE_KIND_REQUEST",
     "MESSAGE_KIND_STATUS",
+    "MESSAGE_KIND_STATUS_REQUEST",
     "MESSAGE_TTL",
     "MESSAGE_RETENTION",
     "answer_status_request",
