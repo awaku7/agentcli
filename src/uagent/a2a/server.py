@@ -469,6 +469,21 @@ def _sweep_task_store(
     return result
 
 
+def _dispatch_core_image_event(event: dict[str, Any]) -> None:
+    """Route a core image-generation progress event to the bound run.
+
+    Installed as the core ``image_event`` callback at app-build time
+    (see build_app): the image tools report streamed partial and
+    final images through that callback, and record_image_event hands
+    each one to the run scope bound for the turn -- for an AG-UI run,
+    the run republishes it as an ``image_progress`` CUSTOM event.
+    Without a bound scope callback this is a no-op.
+    """
+    from ..runtime.identity_context import record_image_event
+
+    record_image_event(event)
+
+
 def build_app(
     *,
     credential_store: CredentialStore | None = None,
@@ -489,6 +504,17 @@ def build_app(
     # run (embedded builds). Capturing here, at app-build time, keeps
     # that fallback off the request-time mutable CWD.
     capture_startup_workdir()
+    # Route image-generation progress into AG-UI runs: the image
+    # tools report through the core ``image_event`` callback (the
+    # engine snapshots it into the tool callbacks every turn), so
+    # point it at the run-scope dispatcher -- the same host-init
+    # move the Web UI makes with its room broadcast.  An image_event
+    # a host already installed is left alone: that host owns image
+    # presentation in its process.
+    from .. import core as _core_module
+
+    if getattr(_core_module, "image_event", None) is None:
+        _core_module.image_event = _dispatch_core_image_event
     shutdown_callback: Any = None
     local_messaging_host: Any = None
 

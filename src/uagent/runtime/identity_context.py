@@ -541,6 +541,10 @@ class RunScope:
     # hosting frontend sets to publish it as soon as it is known.
     attachment_delivery: list[dict[str, Any]] = field(default_factory=list)
     on_attachment_delivery: Any = None
+    # Optional callback the hosting frontend sets to receive image
+    # generation progress (partial and final images) as it happens;
+    # see record_image_event.
+    on_image_event: Any = None
 
 
 _RUN_SCOPE: ContextVar[RunScope | None] = ContextVar("uagent_run_scope", default=None)
@@ -594,6 +598,29 @@ def record_attachment_delivery(report: list[dict[str, Any]]) -> None:
     if callable(callback):
         try:
             callback(list(scope.attachment_delivery))
+        except Exception:
+            # Reporting never fails the turn.
+            pass
+
+
+def record_image_event(event: dict[str, Any]) -> None:
+    """Pass one image-generation progress event to the bound run scope.
+
+    The image tools report streamed partial and final images through
+    the core ``image_event`` callback; the A2A server points that
+    callback here, and the hosting frontend's scope callback (the
+    AG-UI run) publishes each event as it happens.  Unlike the
+    attachment delivery report nothing is stored on the scope: the
+    events carry image bytes and the stream itself is the record.
+    No-op when no scope is bound or the scope has no callback.
+    """
+    scope = _RUN_SCOPE.get()
+    if scope is None or not isinstance(event, dict):
+        return
+    callback = scope.on_image_event
+    if callable(callback):
+        try:
+            callback(dict(event))
         except Exception:
             # Reporting never fails the turn.
             pass
