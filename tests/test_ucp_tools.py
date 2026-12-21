@@ -48,6 +48,23 @@ Pins the 2026-04-08 alignment (Issue #758):
   description and the execute result's ``usage_tip`` state that the
   proprietary signed token is not accepted by ``ucp_checkout``
   (there is no ``ap2_token`` argument on complete anymore).
+
+The 2026-08-25 follow-up (dual-version support) additionally pins:
+
+- requests are sent to the endpoint of the version-selected
+  profile: a business whose root advertises an unsupported version
+  and an April ``supported_versions`` leaf with a different endpoint
+  receives its catalog/cart traffic at the leaf endpoint (the
+  fallback app itself has no commerce routes, so root-endpoint
+  traffic would 404);
+- the Aug mock serves a full discover -> catalog -> cart ->
+  checkout -> order flow at 2026-08-25;
+- the cart update body carries the cart ``id`` only when
+  negotiating 2026-04-08 (required there, omit in 2026-08-25), and
+  the response-only ``policies`` / ``links`` fields a cart GET
+  returns are never resent on an update; the Aug mock rejects
+  either in a PUT body with 422, so the flow tests cannot pass
+  vacuously.
 """
 
 from __future__ import annotations
@@ -69,6 +86,8 @@ from uagent.tools import (
     ucp_cart_tool,
     ucp_catalog_tool,
     ucp_checkout_tool,
+    ucp_discover_tool,
+    ucp_order_tool,
     ucp_shared,
 )
 
@@ -135,6 +154,54 @@ def business_url():
         os.environ["UCP_AGENT_PROFILE_URL"] = previous_profile_url
 
 
+def _start_mock(app):
+    """Start one of the mock's FastAPI apps on a free port."""
+    port = _free_port()
+    base = "http://127.0.0.1:{port}".format(port=port)
+    server = uvicorn.Server(
+        uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error")
+    )
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline:
+        try:
+            with urllib.request.urlopen(base + "/.well-known/ucp", timeout=2) as resp:
+                if resp.status == 200:
+                    break
+        except Exception:
+            time.sleep(0.1)
+    else:
+        raise RuntimeError("mock UCP server did not start")
+    return base, server, thread
+
+
+@pytest.fixture(scope="module")
+def aug_business_url(business_url):
+    # Depends on business_url for the UCP_AGENT_PROFILE_URL setup.
+    base, server, thread = _start_mock(mock_server.aug_app)
+    mock_server.AUG_PROFILE["ucp"]["services"]["dev.ucp.shopping"][0]["endpoint"] = base
+    yield base
+    server.should_exit = True
+    thread.join(timeout=5)
+
+
+@pytest.fixture(scope="module")
+def dual_business_url(business_url):
+    # The fallback business's root endpoint is its own app (no
+    # commerce routes); its April leaf points at the April mock.
+    base, server, thread = _start_mock(mock_server.dual_app)
+    mock_server.DUAL_PROFILE["ucp"]["services"]["dev.ucp.shopping"][0][
+        "endpoint"
+    ] = base
+    mock_server.DUAL_LEAF_PROFILE["ucp"]["services"]["dev.ucp.shopping"][0][
+        "endpoint"
+    ] = business_url
+    yield base
+    server.should_exit = True
+    thread.join(timeout=5)
+
+
 def _run_ok(tool, args) -> dict:
     payload = json.loads(tool.run_tool(args))
     assert payload["ok"] is True, payload
@@ -179,6 +246,11 @@ def test_catalog_preflight_rejects_underscore_only_profile(monkeypatch):
         }
     }
     monkeypatch.setattr(ucp_catalog_tool, "discover_business", lambda url: profile)
+    monkeypatch.setattr(
+        ucp_catalog_tool,
+        "resolve_business_profile",
+        lambda url, root=None: (root, "2026-04-08"),
+    )
     payload = json.loads(
         ucp_catalog_tool.run_tool(
             {
@@ -296,7 +368,7 @@ def test_checkout_update_preserves_buyer_and_fulfillment(business_url):
     assert [li["item"]["id"] for li in checkout["line_items"]] == ["item_003"]
 
 
-def _stub_update(monkeypatch, tool_module, current):
+def _stub_update(monkeypatch, tool_module, current, version="2026-04-08"):
     """Stub discovery + transport; return a dict holding the PUT body."""
     sent = {}
 
@@ -309,6 +381,14 @@ def _stub_update(monkeypatch, tool_module, current):
         return {"id": current["id"]}
 
     monkeypatch.setattr(tool_module, "discover_business", lambda url: {})
+    # Tools that resolve the protocol version after discovery get the
+    # stubbed version; modules without that import ignore the stub.
+    monkeypatch.setattr(
+        tool_module,
+        "resolve_business_profile",
+        lambda url, profile=None: (profile, version),
+        raising=False,
+    )
     monkeypatch.setattr(tool_module, "ucp_request", fake_request)
     return sent
 
@@ -1496,3 +1576,193 @@ def test_ap2_execute_handoff_does_not_point_at_checkout_complete(monkeypatch):
     assert "Pass the signed_token as ap2_token" not in tip
     assert "NOT accepted by ucp_checkout" in tip
     assert "payment_handler_id" in tip
+
+
+def test_cart_update_body_id_depends_on_negotiated_version(monkeypatch):
+    # The cart id in an update body is required by the 2026-04-08
+    # CartUpdateRequest and marked omit by 2026-08-25, so the tool
+    # sends it only at April. The response-only policies / links a
+    # cart GET returns are never resent at either version.
+    current = {
+        "id": "cart_1",
+        "line_items": [{"item": {"id": "item_001"}, "quantity": 1}],
+        "currency": "USD",
+        "totals": [{"type": "total", "amount": 26550}],
+        "policies": [{"type": "return_window_days", "value": 30}],
+        "links": [{"type": "terms_of_service", "href": "https://mock.example/terms"}],
+    }
+    args = {
+        "mode": "update",
+        "business_url": "http://business.example",
+        "cart_id": "cart_1",
+        "line_items": [{"item_id": "item_002", "quantity": 1}],
+    }
+
+    sent = _stub_update(monkeypatch, ucp_cart_tool, current, version="2026-04-08")
+    payload = json.loads(ucp_cart_tool.run_tool(args))
+    assert payload["ok"] is True, payload
+    assert sent["body"]["id"] == "cart_1"
+    assert "policies" not in sent["body"]
+    assert "links" not in sent["body"]
+
+    sent = _stub_update(monkeypatch, ucp_cart_tool, current, version="2026-08-25")
+    payload = json.loads(ucp_cart_tool.run_tool(args))
+    assert payload["ok"] is True, payload
+    assert "id" not in sent["body"]
+    assert "policies" not in sent["body"]
+    assert "links" not in sent["body"]
+    assert sent["body"]["line_items"] == [{"item": {"id": "item_002"}, "quantity": 1}]
+
+
+def test_aug_mock_rejects_cart_update_with_id_or_response_fields(aug_business_url):
+    # The Aug mock enforces the 2026-08-25 request shape, so the Aug
+    # flow test below cannot pass with an April-shaped update body.
+    created = _raw(
+        aug_business_url,
+        "POST",
+        "/carts",
+        {"line_items": [{"item": {"id": "item_001"}, "quantity": 1}]},
+    )
+    cart_id = created["id"]
+    line_items = [{"item": {"id": "item_002"}, "quantity": 1}]
+    assert (
+        _raw_status(
+            aug_business_url,
+            "PUT",
+            "/carts/{id}".format(id=cart_id),
+            {"id": cart_id, "line_items": line_items},
+        )
+        == 422
+    )
+    assert (
+        _raw_status(
+            aug_business_url,
+            "PUT",
+            "/carts/{id}".format(id=cart_id),
+            {"line_items": line_items, "policies": []},
+        )
+        == 422
+    )
+    assert (
+        _raw_status(
+            aug_business_url,
+            "PUT",
+            "/carts/{id}".format(id=cart_id),
+            {"line_items": line_items},
+        )
+        == 200
+    )
+
+
+def test_aug_full_flow(aug_business_url):
+    # Discovery negotiates 2026-08-25 against the Aug mock.
+    discovered = _run_ok(ucp_discover_tool, {"business_url": aug_business_url})
+    assert discovered["ucp_version"] == "2026-08-25"
+    assert discovered["rest_endpoint"] == aug_business_url
+    assert "dev.ucp.shopping.checkout" in discovered["negotiated_capabilities"]
+
+    data = _run_ok(
+        ucp_catalog_tool,
+        {"mode": "search", "business_url": aug_business_url, "query": "coffee"},
+    )
+    assert "item_010" in [r["id"] for r in data["results"]["results"]]
+
+    # Cart: created raw with context/buyer, then updated through the
+    # tool. The Aug update only succeeds if the tool omits the cart
+    # id and does not resend the policies / links the GET returns
+    # (the mock rejects both with 422), and the writable fields the
+    # update does not mention survive the full replacement.
+    created = _raw(
+        aug_business_url,
+        "POST",
+        "/carts",
+        {
+            "line_items": [{"item": {"id": "item_001"}, "quantity": 1}],
+            "currency": "USD",
+            "context": {"address_country": "US"},
+            "buyer": {"email": "buyer@example.com", "first_name": "Test"},
+        },
+    )
+    cart_id = created["id"]
+    _run_ok(
+        ucp_cart_tool,
+        {
+            "mode": "update",
+            "business_url": aug_business_url,
+            "cart_id": cart_id,
+            "line_items": [{"item_id": "item_002", "quantity": 2}],
+        },
+    )
+    cart = _run_ok(
+        ucp_cart_tool,
+        {"mode": "get", "business_url": aug_business_url, "cart_id": cart_id},
+    )["result"]
+    assert cart["context"] == {"address_country": "US"}
+    assert cart["buyer"]["email"] == "buyer@example.com"
+    assert [li["item"]["id"] for li in cart["line_items"]] == ["item_002"]
+    # The Aug cart representation carries the response-only fields.
+    assert cart["policies"] and cart["links"]
+
+    # Checkout: create, complete with the mock handler, fetch order.
+    checkout = _run_ok(
+        ucp_checkout_tool,
+        {
+            "mode": "create",
+            "business_url": aug_business_url,
+            "line_items": [{"item_id": "item_001", "quantity": 1}],
+        },
+    )
+    checkout_id = checkout["checkout_id"]
+    completed = _run_ok(
+        ucp_checkout_tool,
+        {
+            "mode": "complete",
+            "business_url": aug_business_url,
+            "checkout_id": checkout_id,
+            "payment_handler_id": "gpay",
+            "payment_token": "success_token",
+        },
+    )
+    assert completed["status"] == "completed"
+    order_id = completed["result"]["order"]["id"]
+    order = _run_ok(
+        ucp_order_tool,
+        {"business_url": aug_business_url, "order_id": order_id},
+    )
+    assert order["result"]["id"] == order_id
+    assert order["result"]["checkout_id"] == checkout_id
+
+
+def test_requests_use_version_selected_leaf_endpoint(dual_business_url, business_url):
+    # The fallback business's root advertises an unsupported version;
+    # negotiation selects the April leaf, whose endpoint is the April
+    # mock. The root's own app has no commerce routes, so these calls
+    # only succeed if requests go to the leaf endpoint.
+    discovered = _run_ok(ucp_discover_tool, {"business_url": dual_business_url})
+    assert discovered["ucp_version"] == "2026-04-08"
+    assert discovered["rest_endpoint"] == business_url
+
+    data = _run_ok(
+        ucp_catalog_tool,
+        {"mode": "search", "business_url": dual_business_url, "query": "coffee"},
+    )
+    assert "item_010" in [r["id"] for r in data["results"]["results"]]
+
+    created = _run_ok(
+        ucp_cart_tool,
+        {
+            "mode": "create",
+            "business_url": dual_business_url,
+            "line_items": [{"item_id": "item_001", "quantity": 1}],
+        },
+    )
+    cart = _run_ok(
+        ucp_cart_tool,
+        {
+            "mode": "get",
+            "business_url": dual_business_url,
+            "cart_id": created["cart_id"],
+        },
+    )["result"]
+    assert cart["id"] == created["cart_id"]
+    assert [li["item"]["id"] for li in cart["line_items"]] == ["item_001"]

@@ -16,6 +16,7 @@ from typing import Any
 from .ucp_shared import (
     discover_business,
     has_capability,
+    resolve_business_profile,
     ucp_request,
     UCPError,
 )
@@ -132,7 +133,12 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
         )
 
     try:
-        profile = discover_business(business_url)
+        root_profile = discover_business(business_url)
+        # The pre-flight check and the request both use the
+        # version-selected profile: when the selected version is an
+        # older supported_versions leaf, its capabilities and endpoint
+        # are the ones that apply, not the root profile's.
+        profile, _version = resolve_business_profile(business_url, root_profile)
     except Exception as exc:
         return json.dumps(
             {

@@ -16,6 +16,7 @@ from .response_util import make_std_response
 from .ucp_shared import (
     convert_line_items,
     discover_business,
+    resolve_business_profile,
     ucp_request,
     UCPError,
 )
@@ -24,12 +25,27 @@ BUSY_LABEL = True
 STATUS_LABEL = "tool:ucp_cart"
 
 # Fields a business sets on a cart. Read back from a GET but not resent
-# on the full-replacement PUT; the server regenerates them. The remaining
-# GET fields (id, line_items, context, signals, attribution, buyer,
-# currency, discounts) are writable CartUpdateRequest fields and are
-# resent so they survive the replacement.
+# on the full-replacement PUT; the server regenerates them. The cart
+# schemas mark them "ucp_request": "omit" in both supported versions;
+# "links" is already omit in 2026-04-08 and "policies" joins it in
+# 2026-08-25. The remaining GET fields (line_items, context, signals,
+# attribution, buyer, currency, discounts) are writable
+# CartUpdateRequest fields and are resent so they survive the
+# replacement. "id" is handled separately in the update path: the
+# 2026-04-08 CartUpdateRequest requires it in the body, while
+# 2026-08-25 marks it omit.
 _CART_SERVER_GENERATED_FIELDS = frozenset(
-    {"totals", "messages", "actions", "ucp", "status", "continue_url", "expires_at"}
+    {
+        "totals",
+        "messages",
+        "actions",
+        "ucp",
+        "status",
+        "continue_url",
+        "expires_at",
+        "policies",
+        "links",
+    }
 )
 
 TOOL_SPEC: dict[str, Any] = {
@@ -153,7 +169,10 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
         )
 
     try:
-        profile = discover_business(business_url)
+        root_profile = discover_business(business_url)
+        # Requests go to the version-selected profile's endpoint, and
+        # the update body shape depends on the selected version.
+        profile, version = resolve_business_profile(business_url, root_profile)
     except Exception as exc:
         return json.dumps(
             {
@@ -190,20 +209,23 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             # from the request are cleared on the server. Retrieve the
             # current cart first and resend its writable fields so data
             # this call does not mention (e.g. currency) survives.
-            # The 2026-04-08 CartUpdateRequest also requires the cart id
-            # in the body as well as in the path.
+            # The cart id in the body is version-dependent: the
+            # 2026-04-08 CartUpdateRequest requires it in the body as
+            # well as in the path, while 2026-08-25 marks it omit, so
+            # it is sent only when negotiating 2026-04-08.
             current = ucp_request(
                 business_url,
                 "carts/{id}".format(id=cart_id),
                 method="GET",
                 profile=profile,
             )
-            body: dict[str, Any] = {"id": cart_id}
+            body: dict[str, Any] = {}
             if isinstance(current, dict):
                 for key, value in current.items():
-                    if key not in _CART_SERVER_GENERATED_FIELDS:
+                    if key != "id" and key not in _CART_SERVER_GENERATED_FIELDS:
                         body[key] = value
-            body["id"] = cart_id
+            if version == "2026-04-08":
+                body["id"] = cart_id
             body["line_items"] = convert_line_items(line_items)
             if currency:
                 body["currency"] = currency
