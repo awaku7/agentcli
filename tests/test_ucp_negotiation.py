@@ -27,7 +27,11 @@ import json
 import pytest
 
 from uagent.tools import ucp_discover_tool, ucp_shared
-from uagent.tools.ucp_shared import UCPUnrecoverableError
+from uagent.tools.ucp_shared import (
+    UCPError,
+    UCPRecoverableError,
+    UCPUnrecoverableError,
+)
 
 APRIL = "2026-04-08"
 AUG = "2026-08-25"
@@ -231,6 +235,43 @@ def test_resolve_business_profile_without_mutual_version_raises():
         ucp_shared.resolve_business_profile("https://biz.example", root)
 
 
+def test_fetch_profile_document_normalizes_http_errors(monkeypatch):
+    # _request raises typed API errors for HTTP failures (429 ->
+    # UCPRecoverableError, other statuses -> UCPError); a profile
+    # document fetch is discovery, so both must surface as the
+    # resolver's documented UCPUnrecoverableError.
+    def raise_recoverable(*args, **kwargs):
+        raise UCPRecoverableError("Rate limited", status_code=429)
+
+    monkeypatch.setattr(ucp_shared, "_request", raise_recoverable)
+    with pytest.raises(UCPUnrecoverableError):
+        ucp_shared._fetch_profile_document(
+            "https://biz.example/.well-known/ucp/leaf-429"
+        )
+
+    def raise_plain(*args, **kwargs):
+        raise UCPError("HTTP 404", status_code=404)
+
+    monkeypatch.setattr(ucp_shared, "_request", raise_plain)
+    with pytest.raises(UCPUnrecoverableError):
+        ucp_shared._fetch_profile_document(
+            "https://biz.example/.well-known/ucp/leaf-404"
+        )
+
+
+def test_resolve_business_profile_normalizes_leaf_fetch_errors(monkeypatch):
+    def fail_fetch(url):
+        raise UCPRecoverableError("Rate limited", status_code=429)
+
+    monkeypatch.setattr(ucp_shared, "_fetch_profile_document", fail_fetch)
+    root = _business_profile(
+        "2027-01-01",
+        supported_versions={AUG: "https://biz.example/.well-known/ucp/2026-08-25"},
+    )
+    with pytest.raises(UCPUnrecoverableError):
+        ucp_shared.resolve_business_profile("https://biz.example", root)
+
+
 def test_platform_profiles_are_consistent_snapshots():
     for version in ucp_shared.SUPPORTED_PROTOCOL_VERSIONS:
         profile = ucp_shared.build_platform_profile(version=version)
@@ -299,3 +340,24 @@ def test_discover_tool_follows_leaf_for_older_mutual_version(monkeypatch):
     assert data["ucp_version"] == APRIL
     assert data["supported_versions"] == [APRIL, "2027-01-01"]
     assert data["negotiated_count"] == len(SHOPPING_CAPS)
+
+
+def test_discover_tool_reports_leaf_fetch_http_error(monkeypatch):
+    # A leaf fetch that fails with an HTTP error (here a 429, which
+    # _request surfaces as UCPRecoverableError) must come back as the
+    # tool's structured version_unsupported error, not raise.
+    root = _business_profile(
+        "2027-01-01",
+        supported_versions={APRIL: "https://biz.example/.well-known/ucp/april"},
+    )
+
+    def fail_fetch(url):
+        raise UCPRecoverableError("Rate limited", status_code=429)
+
+    monkeypatch.setattr(ucp_discover_tool, "discover_business", lambda url: root)
+    monkeypatch.setattr(ucp_shared, "_fetch_profile_document", fail_fetch)
+    payload = json.loads(
+        ucp_discover_tool.run_tool({"business_url": "https://biz.example"})
+    )
+    assert payload["ok"] is False, payload
+    assert payload["d"]["error"]["code"] == "version_unsupported"

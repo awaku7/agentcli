@@ -781,16 +781,34 @@ def select_protocol_version(
     return max(mutual)
 
 
+def _as_unrecoverable(exc: UCPError) -> UCPUnrecoverableError:
+    """Normalize a typed UCP error to the discovery failure type.
+
+    Profile fetching is part of discovery / version resolution, whose
+    contract is fail-closed with ``UCPUnrecoverableError`` only: an
+    HTTP error from ``_request`` (404, 429, 500, a recoverable or
+    buyer-input severity, ...) must not leak its API-call error type
+    to callers that handle discovery failures.
+    """
+    if isinstance(exc, UCPUnrecoverableError):
+        return exc
+    return UCPUnrecoverableError(str(exc), status_code=exc.status_code, body=exc.body)
+
+
 def _fetch_profile_document(profile_url: str) -> dict[str, Any]:
-    """Fetch a complete UCP profile document (e.g. a version leaf)."""
+    """Fetch a complete UCP profile document (e.g. a version leaf).
+
+    Raises:
+        UCPUnrecoverableError: If the document cannot be fetched.
+    """
     cache_key = f"profile-doc:{profile_url}"
     cached = _cache_get(cache_key)
     if cached is not None:
         return cached
     try:
         status, body, _ = _request("GET", profile_url, timeout=10)
-    except UCPError:
-        raise
+    except UCPError as exc:
+        raise _as_unrecoverable(exc) from exc
     except Exception as exc:
         raise UCPUnrecoverableError(
             _(
@@ -835,11 +853,13 @@ def resolve_business_profile(
             supported, or the leaf profile cannot be fetched or does
             not declare the selected version.
     """
-    root = (
-        business_profile
-        if business_profile is not None
-        else discover_business(business_url)
-    )
+    if business_profile is not None:
+        root = business_profile
+    else:
+        try:
+            root = discover_business(business_url)
+        except UCPError as exc:
+            raise _as_unrecoverable(exc) from exc
     version = select_protocol_version(root)
     if version is None:
         ucp = root.get("ucp", {}) if isinstance(root, dict) else {}
@@ -878,7 +898,10 @@ def resolve_business_profile(
             )
         )
     leaf_url = urljoin(business_url.rstrip("/") + "/", leaf_uri)
-    leaf = _fetch_profile_document(leaf_url)
+    try:
+        leaf = _fetch_profile_document(leaf_url)
+    except UCPError as exc:
+        raise _as_unrecoverable(exc) from exc
     leaf_version = leaf.get("ucp", {}).get("version")
     if leaf_version != version:
         raise UCPUnrecoverableError(
