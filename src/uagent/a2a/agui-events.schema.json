@@ -1,5 +1,5 @@
 {
-  "$comment": "The AG-UI event stream as emitted by UAG's A2A server (src/uagent/a2a/agui.py, PRs #629/#630), restricted to the events UAG actually sends, with UAG's extensions (protocolVersion on RUN_STARTED, metadata.seq on every event, the human_ask CUSTOM value). This file is the schema's home of record (design memo section 13); the uag-sdk repository pins a copy for its type generation. tests/test_a2a_agui_schema.py validates the recorded fixtures and live endpoint output against it, so a server-side shape change fails there first. human_ask value.kind is optional because servers before PR #630 did not send it; consumers treat a missing kind as a question. The $defs RunAttachment, AttachmentMetadata, SessionListItem and AguiCapabilities describe request/response bodies of the run and session routes; they are not part of the event union (anyOf).",
+  "$comment": "The AG-UI event stream as emitted by UAG's A2A server (src/uagent/a2a/agui.py, PRs #629/#630), restricted to the events UAG actually sends, with UAG's extensions (protocolVersion on RUN_STARTED, metadata.seq on every event, the human_ask and image_progress CUSTOM values). This file is the schema's home of record (design memo section 13); the uag-sdk repository pins a copy for its type generation. tests/test_a2a_agui_schema.py validates the recorded fixtures and live endpoint output against it, so a server-side shape change fails there first. human_ask value.kind is optional because servers before PR #630 did not send it; consumers treat a missing kind as a question. The $defs RunAttachment, AttachmentMetadata, SessionListItem and AguiCapabilities describe request/response bodies of the run and session routes; they are not part of the event union (anyOf).",
   "$defs": {
     "EventMetadata": {
       "additionalProperties": false,
@@ -281,6 +281,66 @@
       "required": [
         "kind",
         "attachments"
+      ],
+      "type": "object"
+    },
+    "ImageProgressCustomEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "metadata": {
+          "additionalProperties": true,
+          "properties": {
+            "seq": {
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
+        "name": {
+          "const": "image_progress"
+        },
+        "timestamp": {
+          "type": "integer"
+        },
+        "type": {
+          "const": "CUSTOM"
+        },
+        "value": {
+          "$ref": "#/$defs/ImageProgressValue"
+        }
+      },
+      "required": [
+        "type",
+        "name",
+        "value",
+        "timestamp",
+        "metadata"
+      ],
+      "type": "object"
+    },
+    "ImageProgressValue": {
+      "$comment": "One streamed image from an image tool, published as it is produced: partial=true for an in-progress preview, false for the completed image. index is the image's 1-based position in the tool's stream. image is the RunAttachment shape ({name, mediaType, data}); data is base64 bytes, never a local path. The completed image also arrives as the tool result's attachment; this event is the live preview, as in the Web UI.",
+      "additionalProperties": false,
+      "properties": {
+        "image": {
+          "$ref": "#/$defs/RunAttachment"
+        },
+        "index": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "kind": {
+          "const": "image_progress"
+        },
+        "partial": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "kind",
+        "partial",
+        "index",
+        "image"
       ],
       "type": "object"
     },
@@ -1092,6 +1152,9 @@
     },
     {
       "$ref": "#/$defs/AttachmentDeliveryCustomEvent"
+    },
+    {
+      "$ref": "#/$defs/ImageProgressCustomEvent"
     }
   ],
   "title": "UAG AG-UI event stream"

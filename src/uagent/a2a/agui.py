@@ -51,6 +51,16 @@ SubagentStop, PreCompact, Notification, the tool events, ...) are
 mirrored as CUSTOM events named ``hook_event``.  They are
 observations only -- the engine's plugin hooks and the AG-UI
 PreToolUse decision round trip are separate mechanisms.
+
+Image generation progress rides the same scope-callback pattern as
+the attachment delivery report: the image tools report streamed
+partial and final images through the core ``image_event`` callback,
+which the A2A server routes into the bound run scope, and the run
+publishes each one as a CUSTOM event named ``image_progress``
+carrying the partial / final flag and the image bytes (base64, the
+``{name, mediaType, data}`` shape).  The final image also reaches
+the client as the tool result's attachment; the progress events are
+the live preview, as in the Web UI.
 """
 
 from __future__ import annotations
@@ -274,6 +284,10 @@ class AguiRun:
             # The engine reports how each attachment reached the model
             # once it has built the user message.
             run_scope.on_attachment_delivery = self.emit_attachment_delivery
+        if run_scope is not None and hasattr(run_scope, "on_image_event"):
+            # The core image-event callback reports streamed partial
+            # and final images while an image tool runs.
+            run_scope.on_image_event = self.emit_image_progress
         self.buffer = AguiEventBuffer()
         self.pending_ask: dict[str, Any] | None = None
         self._pending_queue: Any = None
@@ -375,6 +389,55 @@ class AguiRun:
                 "value": {
                     "kind": "attachment_delivery",
                     "attachments": [dict(item) for item in report],
+                },
+            }
+        )
+
+    def emit_image_progress(self, event: dict[str, Any]) -> None:
+        """Publish one streamed image (partial or final) to the client.
+
+        ``event`` is the core image-event dict the image tools pass
+        to the ``image_event`` callback: ``data_base64`` (a ``data:``
+        URL is unwrapped, as the GUI consumer does), ``mime``,
+        ``index`` and ``is_final``.  The bytes ride as a
+        ``{name, mediaType, data}`` attachment -- bytes only, never a
+        local path.  An event without image bytes publishes nothing.
+        """
+        if not isinstance(event, dict):
+            return
+        data = str(event.get("data_base64") or "")
+        if not data:
+            return
+        mime = str(event.get("mime") or "")
+        if data.startswith("data:") and "," in data:
+            header, data = data.split(",", 1)
+            mime = header[5:].split(";", 1)[0] or mime
+        if not data:
+            return
+        mime = mime or "image/png"
+        index = event.get("index")
+        if not isinstance(index, int) or isinstance(index, bool) or index < 1:
+            index = 1
+        is_final = event.get("is_final")
+        if not isinstance(is_final, bool):
+            is_final = "partial" not in str(event.get("event") or "")
+        ext = {"image/jpeg": "jpg", "image/webp": "webp"}.get(mime)
+        if ext is None:
+            subtype = mime.split("/", 1)[-1].strip()
+            ext = subtype if subtype.isalnum() else "png"
+        self._emit(
+            {
+                "type": "CUSTOM",
+                "name": "image_progress",
+                "value": {
+                    "kind": "image_progress",
+                    "partial": not is_final,
+                    "index": index,
+                    "image": {
+                        "name": f"image-{index}.{ext}",
+                        "mediaType": mime,
+                        "data": data,
+                    },
                 },
             }
         )
