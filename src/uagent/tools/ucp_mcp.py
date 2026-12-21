@@ -44,6 +44,11 @@ _ = make_tool_translator(__file__)
 # running the UCP MCP binding accept the standard MCP handshake; the
 # version mirrors what mainstream UCP MCP servers advertise.
 _MCP_PROTOCOL_VERSION = "2025-03-26"
+# From MCP 2025-06-18 on, the streamable-HTTP transport requires the
+# client to send the negotiated version in the MCP-Protocol-Version
+# header of every subsequent request. Negotiated versions are ISO
+# dates, so the threshold compares correctly as a string.
+_MCP_PROTOCOL_HEADER_MIN_VERSION = "2025-06-18"
 _MCP_CLIENT_INFO = {"name": "uag-ucp", "version": "0.6.0"}
 
 
@@ -348,6 +353,7 @@ class _McpSession:
         self.headers = dict(headers or {})
         self.timeout = timeout
         self.session_id: str | None = None
+        self.protocol_version: str | None = None
         self._next_id = 0
 
     def _post(self, payload: dict[str, Any]) -> dict[str, Any] | None:
@@ -359,6 +365,14 @@ class _McpSession:
         headers.update(self.headers)
         if self.session_id:
             headers["Mcp-Session-Id"] = self.session_id
+        if (
+            self.protocol_version
+            and self.protocol_version >= _MCP_PROTOCOL_HEADER_MIN_VERSION
+        ):
+            # The negotiated version wins over any caller-supplied
+            # header: servers enforcing the transport spec compare it
+            # against the handshake they answered.
+            headers["MCP-Protocol-Version"] = self.protocol_version
         data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         req = Request(self.endpoint, data=data, headers=headers, method="POST")
         try:
@@ -443,7 +457,7 @@ class _McpSession:
         is tolerated and the tool call is attempted directly.
         """
         try:
-            self.rpc(
+            result = self.rpc(
                 "initialize",
                 {
                     "protocolVersion": _MCP_PROTOCOL_VERSION,
@@ -455,6 +469,14 @@ class _McpSession:
             if isinstance(exc.body, dict) and exc.body.get("code") == -32601:
                 return
             raise
+        # Retain the version the server actually negotiated (it may
+        # be newer than the offered one); _post sends it as the
+        # MCP-Protocol-Version header on the requests that follow,
+        # starting with the initialized notification below.
+        if isinstance(result, dict):
+            negotiated = result.get("protocolVersion")
+            if isinstance(negotiated, str) and negotiated.strip():
+                self.protocol_version = negotiated.strip()
         self.notify("notifications/initialized", {})
 
 

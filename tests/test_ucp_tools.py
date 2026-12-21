@@ -1931,6 +1931,76 @@ def test_mcp_sse_response_returned_before_stream_closes():
         server.server_close()
 
 
+def test_mcp_negotiated_protocol_version_sent_as_header():
+    # When initialize negotiates MCP 2025-06-18 or newer, the
+    # transport spec requires the negotiated version in the
+    # MCP-Protocol-Version header of every subsequent request (the
+    # initialized notification and the tool call). A version older
+    # than that predates the header and must not gain one.
+    import http.server
+
+    from uagent.tools import ucp_mcp
+
+    for negotiated, expect_header in (("2025-06-18", True), ("2025-03-26", False)):
+        seen: dict[str, str | None] = {}
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                length = int(self.headers.get("Content-Length") or 0)
+                body = json.loads(self.rfile.read(length) or b"{}")
+                method = body.get("method", "")
+                seen[method] = self.headers.get("MCP-Protocol-Version")
+                if method == "initialize":
+                    payload = {
+                        "jsonrpc": "2.0",
+                        "id": body.get("id"),
+                        "result": {"protocolVersion": negotiated},
+                    }
+                    raw = json.dumps(payload).encode()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(raw)))
+                    self.end_headers()
+                    self.wfile.write(raw)
+                    return
+                if "id" not in body:
+                    self.send_response(202)
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+                payload = {
+                    "jsonrpc": "2.0",
+                    "id": body.get("id"),
+                    "result": {"ok": True},
+                }
+                raw = json.dumps(payload).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+
+            def log_message(self, *args):
+                pass
+
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            endpoint = f"http://127.0.0.1:{server.server_address[1]}/mcp"
+            session = ucp_mcp._McpSession(endpoint, timeout=10)
+            session.initialize()
+            assert session.protocol_version == negotiated
+            assert session.rpc("tools/call", {"name": "search_catalog"}) == {"ok": True}
+        finally:
+            server.shutdown()
+            server.server_close()
+        expected = negotiated if expect_header else None
+        assert seen["initialize"] is None
+        assert seen["notifications/initialized"] == expected
+        assert seen["tools/call"] == expected
+
+
 def test_mcp_error_structured_content_requires_buyer_input():
     # An error result whose structuredContent carries UCP messages
     # must be classified from that payload (preserved as the error
