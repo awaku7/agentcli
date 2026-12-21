@@ -16,6 +16,7 @@ from typing import Any
 from .ucp_shared import (
     discover_business,
     negotiate_capabilities,
+    resolve_business_profile,
     resolve_endpoint,
     resolve_mcp_endpoint,
     get_payment_handlers,
@@ -76,7 +77,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
         return json.dumps(payload, ensure_ascii=False)
 
     try:
-        profile = discover_business(business_url)
+        root_profile = discover_business(business_url)
     except UCPUnrecoverableError as exc:
         payload = {
             "ok": False,
@@ -96,14 +97,39 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
         }
         return json.dumps(payload, ensure_ascii=False)
 
+    # Select the most recent mutually supported protocol version; when
+    # it is older than the business's current version, this follows the
+    # supported_versions leaf profile for that version.
+    try:
+        profile, version = resolve_business_profile(business_url, root_profile)
+    except UCPUnrecoverableError as exc:
+        payload = {
+            "ok": False,
+            "error": {
+                "code": "version_unsupported",
+                "message": str(exc),
+            },
+        }
+        return json.dumps(payload, ensure_ascii=False)
+
+    root_ucp = root_profile.get("ucp", root_profile)
+    advertised_versions = {version}
+    root_version = root_ucp.get("version")
+    if isinstance(root_version, str):
+        advertised_versions.add(root_version)
+    root_supported = root_ucp.get("supported_versions")
+    if isinstance(root_supported, dict):
+        advertised_versions.update(
+            key for key in root_supported if isinstance(key, str)
+        )
+
     ucp = profile.get("ucp", profile)
     capabilities = ucp.get("capabilities", {})
     services = ucp.get("services", {})
-    version = ucp.get("version", "unknown")
     payment_handlers = get_payment_handlers(profile)
     endpoint = resolve_endpoint(profile)
 
-    # Negotiate with default platform profile
+    # Negotiate with the platform profile for the selected version
     negotiated = negotiate_capabilities(profile)
 
     cap_list = []
@@ -146,6 +172,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
         "ok": True,
         "business_url": business_url,
         "ucp_version": version,
+        "supported_versions": sorted(advertised_versions),
         "capabilities": cap_list,
         "transports": transport_list,
         "rest_endpoint": endpoint,

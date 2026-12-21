@@ -7,12 +7,14 @@ REST API communication, and AP2 (Agent Payments Protocol) integration.
 
 from __future__ import annotations
 
+import copy
 import json
 import os
 import time
 import uuid
 from typing import Any
 from urllib.error import HTTPError
+from urllib.parse import urljoin
 from urllib.request import Request, urlopen
 
 from .i18n_helper import make_tool_translator
@@ -594,6 +596,16 @@ def _format_messages(messages: list[dict[str, Any]]) -> str:
 # UCP Profile discovery
 # ---------------------------------------------------------------------------
 
+# Protocol versions this platform can negotiate, oldest first. The
+# platform keeps one single-version profile per supported version: a
+# profile whose ``ucp.version`` is ``D`` must declare version ``D`` on
+# every ``dev.ucp.*`` entry (the release-snapshot rule), so versions
+# are never mixed inside one profile document. Dual-version support
+# means selecting the profile that matches the business's version,
+# not merging versions into a single profile.
+SUPPORTED_PROTOCOL_VERSIONS: tuple[str, ...] = ("2026-04-08", "2026-08-25")
+LATEST_PROTOCOL_VERSION = SUPPORTED_PROTOCOL_VERSIONS[-1]
+
 _DEFAULT_PLATFORM_PROFILE: dict[str, Any] = {
     "ucp": {
         "version": "2026-04-08",
@@ -636,6 +648,60 @@ _DEFAULT_PLATFORM_PROFILE: dict[str, Any] = {
         },
         "payment_handlers": {},
     }
+}
+
+# The 2026-08-25 snapshot of the same platform capabilities. Spec and
+# schema URLs follow the 2026-08-25 layout (``/specification/shopping/``
+# and ``/schemas/shopping/``), as in the specification's own profile
+# examples for that release.
+_PLATFORM_PROFILE_2026_08_25: dict[str, Any] = {
+    "ucp": {
+        "version": "2026-08-25",
+        "capabilities": {
+            "dev.ucp.shopping.checkout": [
+                {
+                    "version": "2026-08-25",
+                    "spec": "https://ucp.dev/2026-08-25/specification/shopping/checkout",
+                    "schema": "https://ucp.dev/2026-08-25/schemas/shopping/checkout.json",
+                }
+            ],
+            "dev.ucp.shopping.cart": [
+                {
+                    "version": "2026-08-25",
+                    "spec": "https://ucp.dev/2026-08-25/specification/shopping/cart",
+                    "schema": "https://ucp.dev/2026-08-25/schemas/shopping/cart.json",
+                }
+            ],
+            "dev.ucp.shopping.catalog.search": [
+                {
+                    "version": "2026-08-25",
+                    "spec": "https://ucp.dev/2026-08-25/specification/shopping/catalog",
+                    "schema": "https://ucp.dev/2026-08-25/schemas/shopping/catalog.json",
+                }
+            ],
+            "dev.ucp.shopping.catalog.lookup": [
+                {
+                    "version": "2026-08-25",
+                    "spec": "https://ucp.dev/2026-08-25/specification/shopping/catalog",
+                    "schema": "https://ucp.dev/2026-08-25/schemas/shopping/catalog.json",
+                }
+            ],
+            "dev.ucp.shopping.order": [
+                {
+                    "version": "2026-08-25",
+                    "spec": "https://ucp.dev/2026-08-25/specification/shopping/order",
+                    "schema": "https://ucp.dev/2026-08-25/schemas/shopping/order.json",
+                }
+            ],
+        },
+        "payment_handlers": {},
+    }
+}
+
+# Single-version platform profile per supported protocol version.
+_PLATFORM_PROFILES: dict[str, dict[str, Any]] = {
+    "2026-04-08": _DEFAULT_PLATFORM_PROFILE,
+    "2026-08-25": _PLATFORM_PROFILE_2026_08_25,
 }
 
 
@@ -681,33 +747,289 @@ def discover_business(business_url: str) -> dict[str, Any]:
     return body
 
 
+def select_protocol_version(
+    business_profile: dict[str, Any],
+    platform_versions: tuple[str, ...] = SUPPORTED_PROTOCOL_VERSIONS,
+) -> str | None:
+    """Select the protocol version to negotiate with a business.
+
+    Implements the specification's version selection: the candidates
+    are the business's current ``ucp.version`` plus the keys of its
+    ``supported_versions`` map, and the platform picks the most recent
+    candidate it also supports.
+
+    Args:
+        business_profile: Business root profile from discover_business().
+        platform_versions: Protocol versions the platform supports.
+
+    Returns:
+        The selected version string, or None when no version is
+        mutually supported.
+    """
+    ucp = business_profile.get("ucp", {}) if isinstance(business_profile, dict) else {}
+    candidates: list[str] = []
+    root_version = ucp.get("version")
+    if isinstance(root_version, str):
+        candidates.append(root_version)
+    supported = ucp.get("supported_versions")
+    if isinstance(supported, dict):
+        candidates.extend(key for key in supported if isinstance(key, str))
+    mutual = [version for version in candidates if version in platform_versions]
+    if not mutual:
+        return None
+    # Versions are YYYY-MM-DD dates, so the latest date sorts last.
+    return max(mutual)
+
+
+def _fetch_profile_document(profile_url: str) -> dict[str, Any]:
+    """Fetch a complete UCP profile document (e.g. a version leaf)."""
+    cache_key = f"profile-doc:{profile_url}"
+    cached = _cache_get(cache_key)
+    if cached is not None:
+        return cached
+    try:
+        status, body, _ = _request("GET", profile_url, timeout=10)
+    except UCPError:
+        raise
+    except Exception as exc:
+        raise UCPUnrecoverableError(
+            _(
+                "ucp.fetch_failed",
+                default=f"Failed to fetch UCP profile from {profile_url}: {exc}",
+            )
+        )
+    if status != 200 or not isinstance(body, dict):
+        raise UCPUnrecoverableError(
+            _(
+                "ucp.not_supported",
+                default=f"Business at {profile_url} does not support UCP (HTTP {status})",
+            )
+        )
+    _cache_set(cache_key, body)
+    return body
+
+
+def resolve_business_profile(
+    business_url: str,
+    business_profile: dict[str, Any] | None = None,
+) -> tuple[dict[str, Any], str]:
+    """Resolve the business profile to negotiate against, by version.
+
+    Selects the most recent mutually supported protocol version (see
+    select_protocol_version). When the selected version is the
+    business's current version the root profile is used directly;
+    otherwise the version's leaf profile is fetched from the URI in
+    ``supported_versions`` and verified to declare the selected
+    version, as the specification requires.
+
+    Args:
+        business_url: Base URL of the business.
+        business_profile: Root profile, if already fetched.
+
+    Returns:
+        ``(profile, version)``: the selected profile document and the
+        protocol version it represents.
+
+    Raises:
+        UCPUnrecoverableError: If no protocol version is mutually
+            supported, or the leaf profile cannot be fetched or does
+            not declare the selected version.
+    """
+    root = (
+        business_profile
+        if business_profile is not None
+        else discover_business(business_url)
+    )
+    version = select_protocol_version(root)
+    if version is None:
+        ucp = root.get("ucp", {}) if isinstance(root, dict) else {}
+        advertised = [ucp.get("version")]
+        supported = ucp.get("supported_versions")
+        if isinstance(supported, dict):
+            advertised.extend(supported.keys())
+        raise UCPUnrecoverableError(
+            _(
+                "ucp.version_unsupported",
+                default=(
+                    "Business at {business_url} does not support any UCP "
+                    "protocol version this platform supports "
+                    "({supported}); the business advertises: {advertised}."
+                ),
+                business_url=business_url,
+                supported=", ".join(SUPPORTED_PROTOCOL_VERSIONS),
+                advertised=", ".join(str(v) for v in advertised if v),
+            )
+        )
+    ucp = root.get("ucp", {})
+    if version == ucp.get("version"):
+        return root, version
+    leaf_uri = str((ucp.get("supported_versions") or {}).get(version) or "")
+    if not leaf_uri:
+        raise UCPUnrecoverableError(
+            _(
+                "ucp.version_leaf_missing",
+                default=(
+                    "Business at {business_url} lists UCP version "
+                    "{version} in supported_versions but gives no "
+                    "profile URI for it."
+                ),
+                business_url=business_url,
+                version=version,
+            )
+        )
+    leaf_url = urljoin(business_url.rstrip("/") + "/", leaf_uri)
+    leaf = _fetch_profile_document(leaf_url)
+    leaf_version = leaf.get("ucp", {}).get("version")
+    if leaf_version != version:
+        raise UCPUnrecoverableError(
+            _(
+                "ucp.version_leaf_mismatch",
+                default=(
+                    "The UCP profile for version {version} fetched from "
+                    "{leaf_url} declares version {actual} instead; it "
+                    "must not be used."
+                ),
+                leaf_url=leaf_url,
+                version=version,
+                actual=leaf_version,
+            )
+        )
+    return leaf, version
+
+
+def _capability_entries(raw: Any) -> list[dict[str, Any]]:
+    """Normalize a capability registry value to a list of entries."""
+    if isinstance(raw, dict):
+        return [raw]
+    if isinstance(raw, list):
+        return [entry for entry in raw if isinstance(entry, dict)]
+    return []
+
+
+def _version_matched_entries(
+    cap_name: str,
+    entries: list[dict[str, Any]],
+    profile_version: Any,
+) -> list[dict[str, Any]]:
+    """Apply the release-snapshot version-match rule to one capability.
+
+    A profile whose ``ucp.version`` is ``D`` declares version ``D`` on
+    every ``dev.ucp.*`` entry; an entry whose version differs must be
+    rejected (treated as not present). Third-party capabilities
+    version independently of ``ucp.version`` and pass through.
+    """
+    if not cap_name.startswith("dev.ucp.") or not isinstance(profile_version, str):
+        return entries
+    return [entry for entry in entries if entry.get("version") == profile_version]
+
+
+def _declared_parents(*entry_groups: list[dict[str, Any]]) -> list[str]:
+    """Collect the ``extends`` parents declared by capability entries."""
+    for entries in entry_groups:
+        for entry in entries:
+            extends = entry.get("extends")
+            if isinstance(extends, str) and extends:
+                return [extends]
+            if isinstance(extends, list):
+                parents = [p for p in extends if isinstance(p, str) and p]
+                if parents:
+                    return parents
+    return []
+
+
 def negotiate_capabilities(
     business_profile: dict[str, Any],
     platform_profile: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Negotiate capabilities between platform and business.
 
-    Implements the server-selects intersection algorithm:
-    the business (server) determines active capabilities from
-    the intersection of both parties' declared capabilities.
+    Implements the specification's intersection algorithm:
+
+    1. ``dev.ucp.*`` entries whose version differs from their own
+       profile's ``ucp.version`` are rejected first (the
+       release-snapshot version-match rule).
+    2. A capability is included when both parties declare its name,
+       and the selected version is the latest version string present
+       in both parties' entry arrays; with no shared version the
+       capability is excluded (exact-version intersection).
+    3. Extensions whose ``extends`` parents are all absent from the
+       intersection are pruned, repeatedly, until none remain.
 
     Args:
-        business_profile: Business UCP profile from discover_business().
-        platform_profile: Platform capability declaration (defaults to _DEFAULT).
+        business_profile: Business UCP profile (a single-version
+            profile, e.g. from resolve_business_profile()).
+        platform_profile: Platform capability declaration for the same
+            protocol version. Defaults to this platform's profile for
+            the business profile's ``ucp.version``.
 
     Returns:
-        Negotiated capabilities dictionary (server-selects result).
+        Negotiated capabilities dictionary mapping each active
+        capability name to the business's entries at the selected
+        version.
     """
+    business_ucp = (
+        business_profile.get("ucp", {}) if isinstance(business_profile, dict) else {}
+    )
     if platform_profile is None:
-        platform_profile = _DEFAULT_PLATFORM_PROFILE
+        platform_profile = (
+            _PLATFORM_PROFILES.get(business_ucp.get("version"))
+            or _PLATFORM_PROFILES[LATEST_PROTOCOL_VERSION]
+        )
+    platform_ucp = (
+        platform_profile.get("ucp", {}) if isinstance(platform_profile, dict) else {}
+    )
 
-    business_caps = business_profile.get("ucp", {}).get("capabilities", {})
-    platform_caps = platform_profile.get("ucp", {}).get("capabilities", {})
+    business_caps = business_ucp.get("capabilities", {}) or {}
+    platform_caps = platform_ucp.get("capabilities", {}) or {}
+    business_version = business_ucp.get("version")
+    platform_version = platform_ucp.get("version")
 
-    negotiated = {}
-    for cap_name, cap_def in business_caps.items():
-        if cap_name in platform_caps:
-            negotiated[cap_name] = cap_def
+    negotiated: dict[str, list[dict[str, Any]]] = {}
+    platform_selected: dict[str, list[dict[str, Any]]] = {}
+    for cap_name, business_raw in business_caps.items():
+        if cap_name not in platform_caps:
+            continue
+        business_entries = _version_matched_entries(
+            cap_name, _capability_entries(business_raw), business_version
+        )
+        platform_entries = _version_matched_entries(
+            cap_name, _capability_entries(platform_caps[cap_name]), platform_version
+        )
+        business_versions = {
+            entry.get("version")
+            for entry in business_entries
+            if isinstance(entry.get("version"), str)
+        }
+        platform_versions = {
+            entry.get("version")
+            for entry in platform_entries
+            if isinstance(entry.get("version"), str)
+        }
+        shared = business_versions & platform_versions
+        if not shared:
+            continue
+        # Versions are YYYY-MM-DD dates, so the latest date sorts last.
+        selected = max(shared)
+        negotiated[cap_name] = [
+            entry for entry in business_entries if entry.get("version") == selected
+        ]
+        platform_selected[cap_name] = [
+            entry for entry in platform_entries if entry.get("version") == selected
+        ]
+
+    # Prune orphaned extensions until the set is stable: an extension
+    # is active only while at least one of its parents is negotiated.
+    changed = True
+    while changed:
+        changed = False
+        for cap_name in list(negotiated):
+            parents = _declared_parents(
+                negotiated[cap_name], platform_selected.get(cap_name, [])
+            )
+            if parents and not any(parent in negotiated for parent in parents):
+                del negotiated[cap_name]
+                platform_selected.pop(cap_name, None)
+                changed = True
 
     return negotiated
 
@@ -948,29 +1270,58 @@ def _get_oauth_token(token_url: str, client_id: str, client_secret: str) -> str 
 
 def build_platform_profile(
     capabilities: list[str] | None = None,
+    version: str | None = None,
 ) -> dict[str, Any]:
     """Build a platform profile for capability negotiation.
+
+    The returned profile is a single-version document: every
+    ``dev.ucp.*`` entry declares the profile's ``ucp.version``, as
+    the release-snapshot rule requires. To negotiate at another
+    supported version, build that version's profile instead of
+    mixing versions into one document.
 
     Args:
         capabilities: List of capability names to include.
                       If None, includes all default capabilities.
+        version: Protocol version for the profile. Defaults to the
+                 latest supported version.
 
     Returns:
         Platform profile dict.
+
+    Raises:
+        UCPUnrecoverableError: If the requested version is not one
+            this platform supports.
     """
+    if version is None:
+        version = LATEST_PROTOCOL_VERSION
+    base = _PLATFORM_PROFILES.get(version)
+    if base is None:
+        raise UCPUnrecoverableError(
+            _(
+                "ucp.platform_version_unsupported",
+                default=(
+                    "UCP protocol version {version} is not supported by "
+                    "this platform (supported: {supported})."
+                ),
+                version=version,
+                supported=", ".join(SUPPORTED_PROTOCOL_VERSIONS),
+            )
+        )
     if capabilities is None:
-        return _DEFAULT_PLATFORM_PROFILE
+        # Return a copy: the stored profiles are shared snapshots and
+        # callers must not be able to mutate them.
+        return copy.deepcopy(base)
 
     profile = {
         "ucp": {
-            "version": "2026-04-08",
+            "version": version,
             "capabilities": {},
             "payment_handlers": {},
         }
     }
+    base_capabilities = base.get("ucp", {}).get("capabilities", {})
     for cap in capabilities:
-        if cap in _DEFAULT_PLATFORM_PROFILE.get("ucp", {}).get("capabilities", {}):
-            profile["ucp"]["capabilities"][cap] = _DEFAULT_PLATFORM_PROFILE["ucp"][
-                "capabilities"
-            ][cap]
+        if cap in base_capabilities:
+            profile["ucp"]["capabilities"][cap] = base_capabilities[cap]
     return profile
