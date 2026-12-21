@@ -1868,6 +1868,55 @@ def test_mcp_operation_mapping():
     assert ucp_mcp.map_mcp_operation("POST", "identity-link", {}) is None
 
 
+def test_mcp_sse_event_split_across_data_lines():
+    # An SSE event may split its JSON payload across several data:
+    # lines; the parser must join the event's lines before decoding,
+    # not discard each fragment as invalid JSON.
+    from uagent.tools import ucp_mcp
+
+    raw = (
+        b"event: message\n"
+        b'data: {"jsonrpc":"2.0",\n'
+        b'data: "id":2,"result":{"ok":true}}\n'
+        b"\n"
+    )
+    parsed = ucp_mcp._parse_rpc_message(raw, 2)
+    assert parsed == {"jsonrpc": "2.0", "id": 2, "result": {"ok": True}}
+
+
+def test_mcp_error_structured_content_requires_buyer_input():
+    # An error result whose structuredContent carries UCP messages
+    # must be classified from that payload (preserved as the error
+    # body), even when the text content is only a description, so a
+    # requires_buyer_input response reaches the escalation path with
+    # its continue_url intact.
+    from uagent.tools import ucp_mcp
+    from uagent.tools.ucp_shared import UCPBuyerInputError
+
+    structured = {
+        "ucp": {"version": "2026-08-25"},
+        "id": "chk_1",
+        "status": "requires_escalation",
+        "continue_url": "http://business.example/pay/chk_1",
+        "messages": [
+            {
+                "severity": "requires_buyer_input",
+                "code": "requires_3ds",
+                "detail": "Buyer must complete verification",
+            }
+        ],
+    }
+    result = {
+        "isError": True,
+        "content": [{"type": "text", "text": "verification required"}],
+        "structuredContent": structured,
+    }
+    with pytest.raises(UCPBuyerInputError) as excinfo:
+        ucp_mcp._unwrap_tool_result(result)
+    assert excinfo.value.body == structured
+    assert excinfo.value.body["continue_url"] == structured["continue_url"]
+
+
 def test_mcp_full_flow(mcp_business_url):
     # The MCP mock advertises no REST endpoint, so the whole flow
     # below runs over the MCP binding. Its dispatcher requires the

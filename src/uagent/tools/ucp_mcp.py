@@ -225,18 +225,45 @@ def _parse_rpc_message(raw: bytes, request_id: int) -> dict[str, Any] | None:
             return None
         return parsed if isinstance(parsed, dict) else None
     fallback: dict[str, Any] | None = None
-    for line in text.splitlines():
-        if not line.startswith("data:"):
-            continue
-        chunk = line[len("data:") :].strip()
-        if not chunk:
-            continue
+    # SSE events are separated by a blank line, and one event may
+    # carry its JSON payload split across several ``data:`` lines.
+    # The lines of an event must be joined (with newlines, per the
+    # SSE spec) and decoded as a whole; parsing each line on its own
+    # discards a valid message whose JSON spans lines.
+    event_data: list[str] = []
+
+    def _flush_event() -> dict[str, Any] | None:
+        if not event_data:
+            return None
+        chunk = "\n".join(event_data)
+        event_data.clear()
+        if not chunk.strip():
+            return None
         try:
             parsed = json.loads(chunk)
         except json.JSONDecodeError:
+            return None
+        return parsed if isinstance(parsed, dict) else None
+
+    for line in text.splitlines():
+        if not line:
+            parsed = _flush_event()
+            if parsed is None:
+                continue
+            if parsed.get("id") == request_id:
+                return parsed
+            if "result" in parsed or "error" in parsed:
+                fallback = parsed
             continue
-        if not isinstance(parsed, dict):
+        if line.startswith(":"):
             continue
+        if line.startswith("data:"):
+            data = line[len("data:") :]
+            if data.startswith(" "):
+                data = data[1:]
+            event_data.append(data)
+    parsed = _flush_event()
+    if parsed is not None:
         if parsed.get("id") == request_id:
             return parsed
         if "result" in parsed or "error" in parsed:
@@ -380,6 +407,21 @@ def _unwrap_tool_result(result: Any) -> Any:
         return result
     content = result.get("content")
     if result.get("isError"):
+        # The structured payload carries the UCP classification
+        # (messages / continue_url) even on error results, where the
+        # text content is often only a human-readable description.
+        # Classify from it first so a requires_buyer_input response
+        # still reaches the buyer-input escalation path.
+        structured_error = result.get("structuredContent")
+        if isinstance(structured_error, dict):
+            candidates: list[Any] = [structured_error]
+            candidates.extend(
+                value for value in structured_error.values() if isinstance(value, dict)
+            )
+            for candidate in candidates:
+                messages = _messages_of(candidate)
+                if messages:
+                    _raise_for_messages(messages, candidate)
         text = ""
         if isinstance(content, list):
             for item in content:
