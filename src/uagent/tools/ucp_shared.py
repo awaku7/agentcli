@@ -1171,8 +1171,16 @@ def ucp_request(
 ) -> Any:
     """Make a UCP API call to a business endpoint.
 
-    Resolves the endpoint from the business profile, applies
-    authentication, and returns the parsed response.
+    Resolves the endpoint from the business profile at the selected
+    protocol version, applies authentication, and returns the parsed
+    response.
+
+    The endpoint always comes from the version-selected profile (see
+    resolve_business_profile): a caller may pass the business's root
+    profile, and when the selected version is an older
+    ``supported_versions`` leaf, the leaf's endpoint is used, not the
+    root's. Passing an already-resolved profile is fine: resolution
+    is idempotent for a single-version profile.
 
     Args:
         business_url: Base URL of the business.
@@ -1180,7 +1188,8 @@ def ucp_request(
         method: HTTP method.
         body: Request body (dict, will be JSON-serialized).
         idempotent: If True, include Idempotency-Key header.
-        profile: Cached business profile. If None, fetches fresh.
+        profile: Business profile (root or version-resolved).
+            If None, fetches fresh.
 
     Returns:
         Parsed JSON response body.
@@ -1188,8 +1197,7 @@ def ucp_request(
     Raises:
         UCPError subclasses for typed error handling.
     """
-    if profile is None:
-        profile = discover_business(business_url)
+    profile, _version = resolve_business_profile(business_url, profile)
 
     endpoint = resolve_endpoint(profile)
     if not endpoint:
