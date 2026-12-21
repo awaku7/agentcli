@@ -601,7 +601,9 @@ def _format_messages(messages: list[dict[str, Any]]) -> str:
     for m in messages:
         sev = m.get("severity", "unknown")
         code = m.get("code", "")
-        detail = m.get("detail", m.get("message", ""))
+        # The specification's message shape carries the human-readable
+        # text in ``content``; older payloads use ``detail``/``message``.
+        detail = m.get("detail") or m.get("content") or m.get("message") or ""
         parts.append(f"[{sev}] {code}: {detail}")
     return " | ".join(parts)
 

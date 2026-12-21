@@ -190,6 +190,40 @@ def _raise_for_messages(messages: list[dict[str, Any]], body: Any) -> None:
     raise UCPError(_format_messages(messages), body=body)
 
 
+def _raise_for_error_envelope(payload: Any) -> None:
+    """Raise for a UCP error envelope carried in a successful result.
+
+    The MCP binding returns business errors as a normal result whose
+    payload is an error response instead of the requested resource:
+    ``ucp.status`` is the shape discriminator, and ``"error"`` means
+    the payload carries error information (its ``messages``), not the
+    resource. This happens without any MCP ``isError`` flag — e.g. the
+    order binding's documented not-found / not-authorized responses —
+    so it must be checked before the payload is treated as a success.
+    Ordinary responses are untouched: a ``"success"`` (or absent)
+    status keeps its payload even when it carries warning or
+    informational messages, as checkout responses legitimately do.
+    """
+    if not isinstance(payload, dict):
+        return
+    candidates: list[Any] = [payload]
+    candidates.extend(value for value in payload.values() if isinstance(value, dict))
+    for candidate in candidates:
+        ucp = candidate.get("ucp")
+        if not isinstance(ucp, dict) or ucp.get("status") != "error":
+            continue
+        messages = _messages_of(candidate)
+        if messages:
+            _raise_for_messages(messages, candidate)
+        raise UCPError(
+            _(
+                "ucp.mcp_ucp_error_response",
+                default="MCP tool call returned a UCP error response",
+            ),
+            body=candidate,
+        )
+
+
 def _raise_rpc_error(error: Any) -> None:
     """Raise a typed UCP error for a JSON-RPC error object."""
     if isinstance(error, dict):
@@ -532,14 +566,17 @@ def _unwrap_tool_result(result: Any) -> Any:
         )
     structured = result.get("structuredContent")
     if isinstance(structured, dict):
+        _raise_for_error_envelope(structured)
         return structured
     if isinstance(content, list):
         for item in content:
             if isinstance(item, dict) and item.get("type") == "text":
                 try:
-                    return json.loads(str(item.get("text") or ""))
+                    parsed = json.loads(str(item.get("text") or ""))
                 except json.JSONDecodeError:
                     continue
+                _raise_for_error_envelope(parsed)
+                return parsed
     return result
 
 

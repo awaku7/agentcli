@@ -2034,6 +2034,83 @@ def test_mcp_error_structured_content_requires_buyer_input():
     assert excinfo.value.body["continue_url"] == structured["continue_url"]
 
 
+def test_mcp_error_envelope_without_is_error():
+    # The order binding documents not-found / not-authorized as a
+    # normal result (no MCP isError) whose structuredContent is an
+    # error response: ucp.status == "error" with messages at the top
+    # level (their text in ``content``). It must be classified as the
+    # typed error its severity implies, not returned as a successful
+    # order. The same envelope in a text-decoded payload, and a
+    # checkout creation failure, classify the same way, while an
+    # ordinary response carrying warning messages stays a success.
+    from uagent.tools import ucp_mcp
+    from uagent.tools.ucp_shared import (
+        UCPRecoverableError,
+        UCPUnrecoverableError,
+    )
+
+    structured = {
+        "ucp": {
+            "version": "2026-08-25",
+            "status": "error",
+            "capabilities": {"dev.ucp.shopping.order": [{"version": "2026-08-25"}]},
+        },
+        "messages": [
+            {
+                "type": "error",
+                "code": "not_found",
+                "severity": "unrecoverable",
+                "content": "Order not found.",
+            }
+        ],
+    }
+    result = {
+        "content": [{"type": "text", "text": "Order not found."}],
+        "structuredContent": structured,
+    }
+    with pytest.raises(UCPUnrecoverableError) as excinfo:
+        ucp_mcp._unwrap_tool_result(result)
+    assert excinfo.value.body == structured
+    assert "Order not found." in str(excinfo.value)
+
+    text_only = {
+        "content": [{"type": "text", "text": json.dumps(structured)}],
+    }
+    with pytest.raises(UCPUnrecoverableError):
+        ucp_mcp._unwrap_tool_result(text_only)
+
+    checkout_error = {
+        "ucp": {"version": "2026-08-25", "status": "error"},
+        "messages": [
+            {
+                "type": "error",
+                "code": "out_of_stock",
+                "severity": "recoverable",
+                "content": "All items are unavailable.",
+            }
+        ],
+    }
+    with pytest.raises(UCPRecoverableError):
+        ucp_mcp._unwrap_tool_result({"structuredContent": checkout_error})
+
+    warning_payload = {
+        "ucp": {"version": "2026-08-25", "status": "success"},
+        "id": "ord_1",
+        "messages": [
+            {
+                "type": "warning",
+                "code": "partial_fulfillment",
+                "severity": "recoverable",
+                "content": "One item ships later.",
+            }
+        ],
+    }
+    assert (
+        ucp_mcp._unwrap_tool_result({"structuredContent": warning_payload})
+        == warning_payload
+    )
+
+
 def test_mcp_full_flow(mcp_business_url):
     # The MCP mock advertises no REST endpoint, so the whole flow
     # below runs over the MCP binding. Its dispatcher requires the
