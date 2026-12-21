@@ -156,6 +156,27 @@ def test_cli_queues_free_form_reply_as_first_user_turn(monkeypatch, workdir):
     assert ri.wait_for_resolved_contents() == []
 
 
+def test_cli_dispatches_command_line_instead_of_first_task(monkeypatch, workdir):
+    import queue
+
+    from uagent import core
+    from uagent.cli_impl import stdin_loop
+
+    monkeypatch.setattr(sys, "stdin", _Tty())
+    ri.load_project_instruction_files(workdir=str(workdir), defer_prompt=True)
+    events: queue.Queue = queue.Queue()
+    monkeypatch.setattr(core, "event_queue", events)
+    monkeypatch.setattr(stdin_loop, "_get_console_view", lambda: None)
+    monkeypatch.setattr("builtins.input", lambda _prompt: ":help")
+
+    stdin_loop._resolve_deferred_instruction_prompt()
+
+    event = events.get_nowait()
+    assert event == {"kind": "command", "text": ":help"}
+    assert ri.wait_for_resolved_contents() == []
+    assert ri.consume_pending_initial_prompt() == ""
+
+
 def test_plain_language_answers_and_free_text_prompt(monkeypatch, workdir):
     monkeypatch.setattr(sys, "stdin", _Tty())
     ri.load_project_instruction_files(workdir=str(workdir), defer_prompt=True)
