@@ -6596,3 +6596,27 @@ msgstr "cachePoint rejected; retrying without prompt caching"
 #: src/uagent/web_impl/routes_ws.py:183
 msgid "Startup initialization is still in progress. Please wait before sending a message."
 msgstr "Инициализация при запуске всё ещё выполняется. Подождите перед отправкой сообщения."
+
+#: src/uagent/core_impl/status.py (local peer status)
+msgid "Idle"
+msgstr "Простаивает"
+
+#: src/uagent/core_impl/status.py (local peer status)
+msgid "Busy"
+msgstr "Занят"
+
+#: src/uagent/core_impl/status.py (local peer status)
+msgid "Busy: %(label)s"
+msgstr "Занят: %(label)s"
+
+#: src/uagent/core_impl/status.py (local peer status)
+msgid "Waiting for user input"
+msgstr "Ожидание ввода пользователя"
+
+#: src/uagent/cli_impl/main.py (local request delivery)
+msgid "[LOCAL] Request from %(sender)s: %(text)s"
+msgstr "[LOCAL] Запрос от %(sender)s: %(text)s"
+
+#: src/uagent/web_impl/local_messaging.py (local request delivery)
+msgid "[LOCAL] The work request from %(sender)s could not be delivered."
+msgstr "[LOCAL] Запрос на работу от %(sender)s не удалось доставить."

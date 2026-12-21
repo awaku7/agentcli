@@ -2,13 +2,20 @@ from __future__ import annotations
 
 import queue
 import threading
+import time
 from types import SimpleNamespace
 
 import psutil
 import pytest
 
-from uagent.runtime.local_messaging import LocalMessageRuntime, LocalMessageStore
+from uagent.runtime.identity_context import IdentityResolutionError
+from uagent.runtime.local_messaging import (
+    LocalMessageRuntime,
+    LocalMessageStore,
+    external_message_text,
+)
 from uagent.web_impl.local_messaging import (
+    _REQUEST_DELIVERY_ATTEMPTS,
     WebLocalMessagingAdapter,
     start_web_local_messaging,
     stop_web_local_messaging,
@@ -101,6 +108,280 @@ def test_web_endpoint_is_scoped_to_authenticated_private_room(monkeypatch, tmp_p
         for endpoint_id in ("same-scope", "other-principal", "other-project"):
             store.unregister_endpoint(endpoint_id)
         store.close()
+
+
+class _FakeRoom:
+    """Room double whose add_message keeps every message, like WebRoom."""
+
+    def __init__(self, base_dir: str) -> None:
+        self.room_id = "private-room"
+        self.private_session = True
+        self.project_id = "project-a"
+        self.base_dir = base_dir
+        self.session_id = "session-a"
+        self.worker_lock = threading.Lock()
+        self.messages: list[dict] = []
+
+    def add_message(self, msg) -> None:
+        self.messages.append(dict(msg))
+
+
+class _FakeConnection:
+    room_id = "private-room"
+    project_id = "project-a"
+
+    def __init__(self) -> None:
+        self.identity = SimpleNamespace(
+            principal_id="alice", authenticated=True, authn_kind="local"
+        )
+        self.turn_context = SimpleNamespace(
+            principal_id="alice", authenticated=True, authn_kind="local"
+        )
+        self.make_turn_calls: list[dict] = []
+        self.make_turn_error: Exception | None = None
+
+    def validate_authentication_configuration(self) -> None:
+        return None
+
+    def validate_room_access(self, *, touch_activity: bool = True) -> None:
+        del touch_activity
+        return None
+
+    def make_turn(self, *, project_path: str, session_id: str):
+        self.make_turn_calls.append(
+            {"project_path": project_path, "session_id": session_id}
+        )
+        if self.make_turn_error is not None:
+            raise self.make_turn_error
+        return self.turn_context
+
+
+def _recording_worker(calls: list, *, drops: int = 0):
+    """Stub run_agent_worker.
+
+    The first ``drops`` calls mimic the worker's busy refusal (only the
+    [WARN] notice reaches the room); later calls record the started turn's
+    user message in the room, like the real worker does.
+    """
+
+    def _worker(room, user_input, *args, **kwargs):
+        calls.append((room, user_input, args, kwargs))
+        if len(calls) <= drops:
+            room.add_message(
+                {
+                    "role": "assistant",
+                    "content": (
+                        "[WARN] Another task is already running in this room. "
+                        "Please retry after it completes."
+                    ),
+                }
+            )
+            return
+        room.add_message({"role": "user", "content": user_input})
+
+    return _worker
+
+
+_REQUEST_EVENT = {
+    "kind": "local_request_received",
+    "message": {
+        "sender_endpoint_id": "cli:sender",
+        "body": "Please check the build.",
+    },
+}
+
+_FAILURE_NOTICE = "[LOCAL] The work request from cli:sender could not be delivered."
+
+
+def _failure_notices(room: _FakeRoom) -> list[dict]:
+    return [
+        message
+        for message in room.messages
+        if message.get("role") == "assistant"
+        and message.get("content") == _FAILURE_NOTICE
+    ]
+
+
+def test_web_adapter_opts_into_request_delivery(monkeypatch, tmp_path):
+    monkeypatch.setenv("UAGENT_STATE_DIR", str(tmp_path))
+    monkeypatch.delenv("UAGENT_LOCAL_MESSAGING", raising=False)
+    room = SimpleNamespace(
+        room_id="private-room",
+        private_session=True,
+        project_id="project-a",
+    )
+    connection = _Connection()
+    adapter, peers = start_web_local_messaging(room, connection)
+    assert peers == []
+    try:
+        assert adapter.runtime is not None
+        assert adapter.runtime.deliver_requests is True
+        assert adapter.connection is connection
+    finally:
+        stop_web_local_messaging(room)
+
+
+def test_web_request_delivery_runs_worker_turn(monkeypatch, tmp_path):
+    room = _FakeRoom(str(tmp_path))
+    connection = _FakeConnection()
+    adapter = WebLocalMessagingAdapter(
+        room, "alice", "project-a", connection=connection
+    )
+    calls: list = []
+    monkeypatch.setattr(
+        "uagent.web_impl.agent_worker.run_agent_worker",
+        _recording_worker(calls),
+    )
+
+    adapter._handle_event(_REQUEST_EVENT)
+
+    expected_text = external_message_text("cli:sender", "Please check the build.")
+    assert "---BEGIN_UAGENT_EXTERNAL_CONTENT---" in expected_text
+    assert len(calls) == 1
+    called_room, user_input, _args, kwargs = calls[0]
+    assert called_room is room
+    assert user_input == expected_text
+    assert kwargs["project_path"] == room.base_dir
+    assert kwargs["turn_context"] is connection.turn_context
+    assert kwargs["identity_context"] is connection.identity
+    assert connection.make_turn_calls == [
+        {"project_path": room.base_dir, "session_id": "session-a"}
+    ]
+    assert {"role": "user", "content": expected_text} in room.messages
+    assert _failure_notices(room) == []
+
+
+def test_web_request_delivery_waits_for_busy_room(monkeypatch, tmp_path):
+    room = _FakeRoom(str(tmp_path))
+    connection = _FakeConnection()
+    adapter = WebLocalMessagingAdapter(
+        room, "alice", "project-a", connection=connection
+    )
+    calls: list = []
+    worker_called = threading.Event()
+
+    def _worker(room, user_input, *args, **kwargs):
+        calls.append((room, user_input, args, kwargs))
+        room.add_message({"role": "user", "content": user_input})
+        worker_called.set()
+
+    monkeypatch.setattr("uagent.web_impl.agent_worker.run_agent_worker", _worker)
+    room.worker_lock.acquire()
+    thread = threading.Thread(target=adapter._handle_event, args=(_REQUEST_EVENT,))
+    thread.start()
+    try:
+        assert not worker_called.wait(timeout=0.3)
+        assert calls == []
+    finally:
+        room.worker_lock.release()
+    thread.join(timeout=5)
+    assert not thread.is_alive()
+    assert len(calls) == 1
+    assert _failure_notices(room) == []
+
+
+def test_web_request_delivery_retries_after_busy_refusal(monkeypatch, tmp_path):
+    room = _FakeRoom(str(tmp_path))
+    connection = _FakeConnection()
+    adapter = WebLocalMessagingAdapter(
+        room, "alice", "project-a", connection=connection
+    )
+    calls: list = []
+    monkeypatch.setattr(
+        "uagent.web_impl.agent_worker.run_agent_worker",
+        _recording_worker(calls, drops=1),
+    )
+
+    adapter._handle_event(_REQUEST_EVENT)
+
+    assert len(calls) == 2
+    expected_text = external_message_text("cli:sender", "Please check the build.")
+    assert {"role": "user", "content": expected_text} in room.messages
+    assert _failure_notices(room) == []
+
+
+def test_web_request_delivery_failure_notice_after_bounded_retries(
+    monkeypatch, tmp_path
+):
+    room = _FakeRoom(str(tmp_path))
+    connection = _FakeConnection()
+    adapter = WebLocalMessagingAdapter(
+        room, "alice", "project-a", connection=connection
+    )
+    calls: list = []
+    monkeypatch.setattr(
+        "uagent.web_impl.agent_worker.run_agent_worker",
+        _recording_worker(calls, drops=_REQUEST_DELIVERY_ATTEMPTS + 1),
+    )
+
+    adapter._handle_event(_REQUEST_EVENT)
+
+    assert len(calls) == _REQUEST_DELIVERY_ATTEMPTS
+    assert len(_failure_notices(room)) == 1
+
+
+def test_web_request_delivery_revalidation_failure_posts_notice(monkeypatch, tmp_path):
+    room = _FakeRoom(str(tmp_path))
+    connection = _FakeConnection()
+    connection.make_turn_error = IdentityResolutionError(
+        "OIDC session is invalid or expired"
+    )
+    adapter = WebLocalMessagingAdapter(
+        room, "alice", "project-a", connection=connection
+    )
+    calls: list = []
+    monkeypatch.setattr(
+        "uagent.web_impl.agent_worker.run_agent_worker",
+        _recording_worker(calls),
+    )
+
+    adapter._handle_event(_REQUEST_EVENT)
+
+    assert calls == []
+    assert len(connection.make_turn_calls) == 1
+    assert len(_failure_notices(room)) == 1
+
+
+def test_web_request_delivery_without_connection_posts_notice(monkeypatch, tmp_path):
+    room = _FakeRoom(str(tmp_path))
+    adapter = WebLocalMessagingAdapter(room, "alice", "project-a")
+    calls: list = []
+    monkeypatch.setattr(
+        "uagent.web_impl.agent_worker.run_agent_worker",
+        _recording_worker(calls),
+    )
+
+    adapter._handle_event(_REQUEST_EVENT)
+
+    assert calls == []
+    assert len(_failure_notices(room)) == 1
+
+
+def test_web_request_delivery_aborts_when_stopped_during_busy_wait(
+    monkeypatch, tmp_path
+):
+    room = _FakeRoom(str(tmp_path))
+    connection = _FakeConnection()
+    adapter = WebLocalMessagingAdapter(
+        room, "alice", "project-a", connection=connection
+    )
+    calls: list = []
+    monkeypatch.setattr(
+        "uagent.web_impl.agent_worker.run_agent_worker",
+        _recording_worker(calls),
+    )
+    room.worker_lock.acquire()
+    thread = threading.Thread(target=adapter._handle_event, args=(_REQUEST_EVENT,))
+    thread.start()
+    try:
+        time.sleep(0.3)
+        adapter.stop()
+        thread.join(timeout=5)
+        assert not thread.is_alive()
+    finally:
+        room.worker_lock.release()
+    assert calls == []
+    assert _failure_notices(room) == []
 
 
 def test_web_peer_status_is_displayed_without_starting_agent_turn(

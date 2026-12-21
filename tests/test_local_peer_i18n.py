@@ -31,6 +31,13 @@ def test_other_cli_local_peer_notices_have_japanese_translations() -> None:
             _("[LOCAL] Local messaging shutdown failed: %(error)s"),
             _("[LOCAL] Web messaging event failed: %(error_type)s."),
             _("[LOCAL] Another UAG peer is online: %(entrypoint)s (PID %(pid)s)."),
+            _("[LOCAL] Request from %(sender)s: %(text)s")
+            % {"sender": "peer", "text": "本文"},
+            _("[LOCAL] The work request from %(sender)s could not be delivered.")
+            % {"sender": "peer"},
+            _("Idle"),
+            _("Busy: %(label)s") % {"label": "LLM"},
+            _("Waiting for user input"),
         ]
     finally:
         reset_contextvar_locale(token)
@@ -43,6 +50,11 @@ def test_other_cli_local_peer_notices_have_japanese_translations() -> None:
         "[LOCAL] ローカルメッセージングの停止に失敗しました: %(error)s",
         "[LOCAL] Webメッセージングのイベントでエラーが発生しました: %(error_type)s。",
         "[LOCAL] 別のUAGピアがオンラインです: %(entrypoint)s (PID %(pid)s)。",
+        "[LOCAL] peer からの依頼: 本文",
+        "[LOCAL] peer からの作業依頼を届けられませんでした。",
+        "待機中",
+        "処理中: LLM",
+        "ユーザーの入力待ち",
     ]
 
 
@@ -56,6 +68,12 @@ def test_local_peer_notices_are_translated_in_all_shipped_locales() -> None:
         "[LOCAL] Local messaging shutdown failed: %(error)s",
         "[LOCAL] Web messaging event failed: %(error_type)s.",
         "[LOCAL] Another UAG peer is online: %(entrypoint)s (PID %(pid)s).",
+        "Idle",
+        "Busy",
+        "Busy: %(label)s",
+        "Waiting for user input",
+        "[LOCAL] Request from %(sender)s: %(text)s",
+        "[LOCAL] The work request from %(sender)s could not be delivered.",
     ]
 
     for locale_dir in locales_dir.iterdir():

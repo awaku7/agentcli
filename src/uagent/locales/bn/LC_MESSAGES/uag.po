@@ -6508,3 +6508,27 @@ msgstr "cachePoint rejected; retrying without prompt caching"
 #: src/uagent/web_impl/routes_ws.py:183
 msgid "Startup initialization is still in progress. Please wait before sending a message."
 msgstr "স্টার্টআপ চালু হওয়ার প্রক্রিয়া এখনও চলছে। বার্তা পাঠানোর আগে অনুগ্রহ করে অপেক্ষা করুন।"
+
+#: src/uagent/core_impl/status.py (local peer status)
+msgid "Idle"
+msgstr "নিষ্ক্রিয়"
+
+#: src/uagent/core_impl/status.py (local peer status)
+msgid "Busy"
+msgstr "ব্যস্ত"
+
+#: src/uagent/core_impl/status.py (local peer status)
+msgid "Busy: %(label)s"
+msgstr "ব্যস্ত: %(label)s"
+
+#: src/uagent/core_impl/status.py (local peer status)
+msgid "Waiting for user input"
+msgstr "ব্যবহারকারীর ইনপুটের অপেক্ষায়"
+
+#: src/uagent/cli_impl/main.py (local request delivery)
+msgid "[LOCAL] Request from %(sender)s: %(text)s"
+msgstr "[LOCAL] %(sender)s থেকে অনুরোধ: %(text)s"
+
+#: src/uagent/web_impl/local_messaging.py (local request delivery)
+msgid "[LOCAL] The work request from %(sender)s could not be delivered."
+msgstr "[LOCAL] %(sender)s-এর কাজের অনুরোধটি পৌঁছে দেওয়া যায়নি।"

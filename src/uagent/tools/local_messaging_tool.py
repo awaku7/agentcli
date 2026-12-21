@@ -6,6 +6,7 @@ from typing import Any
 from ..runtime.local_messaging import (
     MESSAGE_KIND_REQUEST,
     MESSAGE_KIND_STATUS,
+    MESSAGE_KIND_STATUS_REQUEST,
     answer_status_request,
     external_message_text,
     local_endpoint_is_active,
@@ -60,9 +61,11 @@ TOOL_SPEC: dict[str, Any] = {
             default=(
                 "List participating local UAG peers and their published status, "
                 "optionally publishing this endpoint's short current task purpose "
-                "(max 500 characters), or ask a peer for its status. Incoming request "
-                "text is never added to the conversation; the peer replies only with "
-                "its explicitly published purpose. The current endpoint must be "
+                "(max 500 characters), or send a message to a peer. With "
+                "action='send', mode='status' (default) only asks for the peer's "
+                "published status; mode='request' delivers the message to the "
+                "peer as a new input, fenced as untrusted data, and the peer "
+                "runs it as a new turn. The current endpoint must be "
                 "participating. A2A tasks may explicitly retrieve status replies."
             ),
         )
@@ -80,6 +83,7 @@ TOOL_SPEC: dict[str, Any] = {
                 "local UAG peers",
                 "local agent messaging",
                 "send message to another UAG",
+                "send a work request to another UAG",
                 "list local agents",
             ],
         ),
@@ -87,6 +91,7 @@ TOOL_SPEC: dict[str, Any] = {
             "local UAG peers",
             "local agent messaging",
             "send message to another UAG",
+            "send a work request to another UAG",
             "list local agents",
         ],
         "parameters": {
@@ -99,7 +104,7 @@ TOOL_SPEC: dict[str, Any] = {
                         "param.action.description",
                         default=(
                             "Action: %(action_list)s participating peers, %(action_send)s "
-                            "a peer for its published status, or (A2A only) %(action_inbox)s "
+                            "a message to a peer (see mode), or (A2A only) %(action_inbox)s "
                             "to explicitly retrieve status replies."
                         ),
                         action_list="list",
@@ -135,11 +140,26 @@ TOOL_SPEC: dict[str, Any] = {
                     "description": _(
                         "param.message.description",
                         default=(
-                            "Optional brief question sent to the selected peer. Its text "
-                            "is not injected into the peer's conversation; the peer "
-                            "returns only its published task purpose."
+                            "Text sent to the selected peer. With mode='status' it is "
+                            "only an inquiry: the peer replies with its published "
+                            "status and the text is not added to its conversation. "
+                            "With mode='request' the text is delivered to the peer "
+                            "as a new input, fenced as untrusted data, and run as "
+                            "a new turn."
                         ),
-                        action_send="send",
+                    ),
+                },
+                "mode": {
+                    "type": "string",
+                    "enum": ["status", "request"],
+                    "description": _(
+                        "param.mode.description",
+                        default=(
+                            "Send mode for action='send': 'status' (default) asks "
+                            "the peer for its published status; 'request' delivers "
+                            "the message to the peer as a work request that runs "
+                            "as a new turn on the peer."
+                        ),
                     ),
                 },
             },
@@ -205,10 +225,6 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
                 )
             if action == "send":
                 recipient = get_str(args, "recipient", "").strip()
-                message = (
-                    get_str(args, "message", "").strip()
-                    or "Please share your current task status."
-                )
                 if not recipient:
                     return _json_error(
                         "MISSING_RECIPIENT",
@@ -217,7 +233,48 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
                             default="Select a peer endpoint_id from the list.",
                         ),
                     )
-                message_id = store.send_message(endpoint_id, recipient, message)
+                mode = get_str(args, "mode", "").strip().lower() or "status"
+                if mode not in ("status", "request"):
+                    return _json_error(
+                        "INVALID_MODE",
+                        _(
+                            "err.invalid_mode",
+                            default="Mode must be 'status' or 'request'.",
+                        ),
+                    )
+                if mode == "request":
+                    request_text = get_str(args, "message", "").strip()
+                    if not request_text:
+                        return _json_error(
+                            "MISSING_MESSAGE",
+                            _(
+                                "err.missing_message",
+                                default=(
+                                    "A message is required when mode is 'request'."
+                                ),
+                            ),
+                        )
+                    message_id = store.send_message(
+                        endpoint_id,
+                        recipient,
+                        request_text,
+                        message_kind=MESSAGE_KIND_REQUEST,
+                    )
+                    return _json_ok(
+                        status="request_sent",
+                        message_id=message_id,
+                        recipient=recipient,
+                    )
+                message = (
+                    get_str(args, "message", "").strip()
+                    or "Please share your current task status."
+                )
+                message_id = store.send_message(
+                    endpoint_id,
+                    recipient,
+                    message,
+                    message_kind=MESSAGE_KIND_STATUS_REQUEST,
+                )
                 return _json_ok(
                     status="status_request_pending",
                     message_id=message_id,
@@ -247,7 +304,16 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
                             ),
                         ),
                     )
-                messages = store.claim_messages(endpoint_id)
+                # A genuine work request is not consumed here: the A2A
+                # host has no conversation delivery path, so work requests
+                # are excluded from the claim itself and stay pending in
+                # the mailbox instead of being swallowed or answered with
+                # a status they never asked for. Excluding them before the
+                # claim limit also keeps queued requests from blocking
+                # status replies behind them.
+                messages = store.claim_messages(
+                    endpoint_id, exclude_message_kinds={MESSAGE_KIND_REQUEST}
+                )
                 items = []
                 for message in messages:
                     message_id = str(message.get("message_id") or "")
@@ -256,11 +322,19 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
                     message_kind = str(
                         message.get("message_kind") or MESSAGE_KIND_REQUEST
                     )
+                    if message_kind == MESSAGE_KIND_REQUEST:
+                        continue
                     if message_kind != MESSAGE_KIND_STATUS:
+                        current_status = getattr(runtime, "current_status", None)
+                        status_text = (
+                            str(current_status() or "")
+                            if callable(current_status)
+                            else str(getattr(runtime, "purpose", "") or "")
+                        )
                         answer_status_request(
                             store,
                             endpoint_id,
-                            str(getattr(runtime, "purpose", "") or ""),
+                            status_text,
                             message,
                         )
                         continue

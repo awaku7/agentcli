@@ -6301,3 +6301,27 @@ msgstr "cachePoint rejected; retrying without prompt caching"
 #: src/uagent/web_impl/routes_ws.py:183
 msgid "Startup initialization is still in progress. Please wait before sending a message."
 msgstr "啟動初始化仍在進行中。請稍候再傳送訊息。"
+
+#: src/uagent/core_impl/status.py (local peer status)
+msgid "Idle"
+msgstr "閒置"
+
+#: src/uagent/core_impl/status.py (local peer status)
+msgid "Busy"
+msgstr "忙碌"
+
+#: src/uagent/core_impl/status.py (local peer status)
+msgid "Busy: %(label)s"
+msgstr "忙碌：%(label)s"
+
+#: src/uagent/core_impl/status.py (local peer status)
+msgid "Waiting for user input"
+msgstr "等待使用者輸入"
+
+#: src/uagent/cli_impl/main.py (local request delivery)
+msgid "[LOCAL] Request from %(sender)s: %(text)s"
+msgstr "[LOCAL] 來自 %(sender)s 的請求：%(text)s"
+
+#: src/uagent/web_impl/local_messaging.py (local request delivery)
+msgid "[LOCAL] The work request from %(sender)s could not be delivered."
+msgstr "[LOCAL] 無法送達來自 %(sender)s 的工作請求。"
