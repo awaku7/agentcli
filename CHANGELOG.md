@@ -1,3 +1,18 @@
+## [0.8.33] - 2026-12-21
+
+### Added
+
+- Make the A2A MXC sandbox opt-in.
+
+### Changed
+
+- Include `seatbelt_smoke.mjs` in the MXC helper package data.
+
+### Fixed
+
+- Isolate external content in A2A host-execution mode, and advertise tools and stage attachments when running in host mode.
+- Clarify how receivers can reply to delivered local-messaging requests.
+
 ## [0.8.32] - 2026-12-21
 
 ### Added
