@@ -193,6 +193,7 @@ class LocalMessageStore:
                     project_id TEXT NOT NULL DEFAULT '',
                     workdir TEXT NOT NULL DEFAULT '',
                     purpose TEXT NOT NULL DEFAULT '',
+                    accepts_requests INTEGER,
                     enabled_at REAL NOT NULL,
                     heartbeat_at REAL NOT NULL
                 );
@@ -229,6 +230,13 @@ class LocalMessageStore:
                     connection.execute(
                         f"ALTER TABLE endpoints ADD COLUMN {column} TEXT NOT NULL DEFAULT ''"
                     )
+            # Nullable on purpose: rows written before this column existed
+            # carry NULL, which senders read as "accepts requests" so only an
+            # explicit 0 marks an endpoint as status-only.
+            if "accepts_requests" not in existing_columns:
+                connection.execute(
+                    "ALTER TABLE endpoints ADD COLUMN accepts_requests INTEGER"
+                )
             message_columns = {
                 str(row["name"])
                 for row in connection.execute("PRAGMA table_info(messages)")
@@ -259,6 +267,7 @@ class LocalMessageStore:
         project_id: str = "",
         workdir: str = "",
         purpose: str = "",
+        accepts_requests: bool | None = None,
     ) -> None:
         process = psutil.Process(os.getpid() if pid is None else int(pid))
         resolved_pid = int(process.pid)
@@ -269,14 +278,19 @@ class LocalMessageStore:
         resolved_process_key = process_key or (
             f"{resolved_pid}:{int(resolved_create_time * 1_000_000)}"
         )
+        # None leaves the stored value untouched (NULL on a fresh row):
+        # only an explicit False marks the endpoint as status-only.
+        resolved_accepts_requests = (
+            None if accepts_requests is None else (1 if accepts_requests else 0)
+        )
         with self._connect() as connection:
             connection.execute(
                 """
                 INSERT INTO endpoints(
                     endpoint_id, process_key, entrypoint, pid, create_time,
                     principal_id, room_id, project_id, workdir, purpose,
-                    enabled_at, heartbeat_at
-                ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    accepts_requests, enabled_at, heartbeat_at
+                ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(endpoint_id) DO UPDATE SET
                     process_key=excluded.process_key,
                     entrypoint=excluded.entrypoint,
@@ -287,6 +301,9 @@ class LocalMessageStore:
                     project_id=excluded.project_id,
                     workdir=excluded.workdir,
                     purpose=excluded.purpose,
+                    accepts_requests=COALESCE(
+                        excluded.accepts_requests, endpoints.accepts_requests
+                    ),
                     heartbeat_at=excluded.heartbeat_at
                 """,
                 (
@@ -300,6 +317,7 @@ class LocalMessageStore:
                     str(project_id or ""),
                     str(workdir or ""),
                     str(purpose or ""),
+                    resolved_accepts_requests,
                     now,
                     now,
                 ),
@@ -378,7 +396,7 @@ class LocalMessageStore:
             row = connection.execute(
                 "SELECT endpoint_id, process_key, entrypoint, pid, create_time, "
                 "principal_id, room_id, project_id, workdir, purpose, "
-                "enabled_at, heartbeat_at "
+                "accepts_requests, enabled_at, heartbeat_at "
                 "FROM endpoints WHERE endpoint_id=?",
                 (endpoint_id,),
             ).fetchone()
@@ -443,7 +461,7 @@ class LocalMessageStore:
             rows = connection.execute(
                 "SELECT endpoint_id, process_key, entrypoint, pid, create_time, "
                 "principal_id, room_id, project_id, workdir, purpose, "
-                "enabled_at, heartbeat_at "
+                "accepts_requests, enabled_at, heartbeat_at "
                 "FROM endpoints WHERE " + " AND ".join(filters) + " "
                 "ORDER BY enabled_at, endpoint_id",
                 params,
@@ -498,7 +516,8 @@ class LocalMessageStore:
             connection.execute("BEGIN IMMEDIATE")
             for endpoint_id in (sender_endpoint_id, recipient_endpoint_id):
                 row = connection.execute(
-                    "SELECT pid, create_time, heartbeat_at, principal_id, room_id, project_id "
+                    "SELECT pid, create_time, heartbeat_at, principal_id, room_id, project_id, "
+                    "entrypoint, accepts_requests "
                     "FROM endpoints "
                     "WHERE endpoint_id=?",
                     (endpoint_id,),
@@ -522,9 +541,41 @@ class LocalMessageStore:
                         str(row["room_id"] or ""),
                         str(row["project_id"] or ""),
                     )
+                    recipient_entrypoint = str(row["entrypoint"] or "")
+                    recipient_accepts_requests = row["accepts_requests"]
             if sender_scope != recipient_scope:
                 connection.rollback()
                 raise ValueError("sender and recipient identity scopes do not match")
+            if (
+                message_kind == MESSAGE_KIND_REQUEST
+                and recipient_accepts_requests is not None
+                and int(recipient_accepts_requests) == 0
+            ):
+                # The recipient explicitly does not receive messages (the
+                # A2A host never polls, and its pull-based inbox leaves
+                # work requests out), so the request would sit pending
+                # until it expires without reaching anyone. Fail at send
+                # time with the reason instead. Records written before
+                # the accepts_requests column existed carry NULL and are
+                # treated as accepting; only an explicit 0 is rejected.
+                connection.rollback()
+                if recipient_entrypoint == "a2a":
+                    guidance = (
+                        "The A2A endpoint is status-only: its inbox "
+                        "collects status replies and never receives local "
+                        "work requests. Send the request to the A2A server "
+                        "with the a2a_send tool instead, or use "
+                        "mode='status' to ask for its published status."
+                    )
+                else:
+                    guidance = (
+                        "It never receives local work requests; use "
+                        "mode='status' to ask for its published status."
+                    )
+                raise ValueError(
+                    "endpoint does not accept work requests: "
+                    f"{recipient_endpoint_id}. {guidance}"
+                )
             connection.execute(
                 "INSERT INTO messages(message_id, sender_endpoint_id, recipient_endpoint_id, "
                 "body, message_kind, created_at, expires_at, status) "
@@ -660,6 +711,15 @@ class LocalMessageRuntime:
         self.host: Any | None = None
         self.poll_interval = max(0.1, float(poll_interval))
         self.receive_messages = bool(receive_messages)
+        # Published in the endpoint directory so senders can fail fast.
+        # An endpoint that never polls its inbox has no path that consumes
+        # a work request -- the A2A host's pull-based inbox deliberately
+        # leaves requests out -- so a request addressed to it would sit
+        # pending until it expires. A receiving endpoint always consumes
+        # requests (delivered as work, or answered with its published
+        # status when the host did not opt into delivery), so receiving
+        # is the single source for the published capability.
+        self.accepts_requests = bool(receive_messages)
         self.announce_peers = bool(announce_peers)
         # Optional host hook returning a short mechanical activity string
         # (idle / busy / waiting). It is published only while no explicit
@@ -749,6 +809,7 @@ class LocalMessageRuntime:
             project_id=self.project_id,
             workdir=self.workdir,
             purpose=self.current_status(),
+            accepts_requests=self.accepts_requests,
         )
 
     def start(self) -> list[dict[str, Any]]:

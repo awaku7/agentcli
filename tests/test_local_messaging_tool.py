@@ -158,6 +158,66 @@ def test_local_messaging_tool_rejects_unknown_peer(tmp_path, monkeypatch) -> Non
     assert result["error"]["code"] == "INVALID_REQUEST"
 
 
+def test_local_messaging_tool_send_request_to_a2a_endpoint_fails_with_guidance(
+    tmp_path, monkeypatch
+) -> None:
+    store = LocalMessageStore(tmp_path / "messages.sqlite3")
+    _register(store, "sender")
+    process = psutil.Process()
+    store.register_endpoint(
+        "a2a",
+        entrypoint="a2a",
+        pid=process.pid,
+        create_time=process.create_time(),
+        accepts_requests=False,
+    )
+    monkeypatch.setattr(
+        local_messaging_tool,
+        "_store_for_active_endpoint",
+        lambda: (
+            SimpleNamespace(
+                list_peers=lambda: store.list_peers(exclude_endpoint_id="sender")
+            ),
+            store,
+            "sender",
+        ),
+    )
+
+    # The peer list marks the A2A endpoint as not accepting work requests.
+    listed = _payload(local_messaging_tool.run_tool({"action": "list"}))
+    assert listed["ok"] is True, listed
+    peers = {peer["endpoint_id"]: peer for peer in listed["peers"]}
+    assert peers["a2a"]["accepts_requests"] is False
+
+    # A work request fails at send time with the reason and the A2A
+    # guidance, instead of being queued to expire unread.
+    result = _payload(
+        local_messaging_tool.run_tool(
+            {
+                "action": "send",
+                "recipient": "a2a",
+                "message": "Please do some work.",
+                "mode": "request",
+            }
+        )
+    )
+    assert result["ok"] is False
+    assert result["error"]["code"] == "INVALID_REQUEST"
+    assert "does not accept work requests" in result["error"]["message"]
+    assert "a2a_send" in result["error"]["message"]
+    assert store.claim_messages("a2a") == []
+
+    # Asking the same endpoint for its status still works.
+    sent = _payload(
+        local_messaging_tool.run_tool(
+            {"action": "send", "recipient": "a2a", "message": "status please"}
+        )
+    )
+    assert sent["ok"] is True
+    claimed = store.claim_messages("a2a")
+    assert claimed[0]["message_kind"] == "status_request"
+
+
 def test_a2a_inbox_is_explicit_and_returns_untrusted_messages(
     tmp_path, monkeypatch
 ) -> None:
