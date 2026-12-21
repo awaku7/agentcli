@@ -186,15 +186,20 @@ do not pay for the rejected request again; a restart relearns.
   `off` (also `0`, `false`, `no`, `legacy`, `old`) disables native
   tool search. When the variable is unset, the shared
   `UAGENT_GPT54_TOOL_SEARCH` switch is the fallback.
-- **Gateway route**: the Responses surface offers server-side tool
-  search, and UAG enables it only with positive evidence on every
-  side: the search mode is native (same switches as the Messages
-  route), the model's record documents tool search on the Responses
-  API, and the base URL is Bedrock's official endpoint
-  (`bedrock-runtime.<region>.amazonaws.com` or
-  `bedrock-mantle.<region>.api.aws`). When a proxy hides the official
-  host, set `UAGENT_BEDROCK_OFFICIAL_ENDPOINT=1` to state that the
-  endpoint is the official one. Anything unproven stays off.
+- **Gateway route**: tool search on the Responses surface is
+  client-executed, not server-side: UAG declares the search tool
+  with `execution="client"` and fulfills each search locally.
+  Bedrock's Responses endpoints do not offer hosted (server-side)
+  search; use the Messages route if you need it. UAG enables
+  client-executed search only with positive evidence on every side:
+  the search mode is native (same switches as the Messages route),
+  the model's record documents tool search on the Responses API
+  with client execution, and the base URL is Bedrock's official
+  endpoint (`bedrock-runtime.<region>.amazonaws.com` or
+  `bedrock-mantle.<region>.api.aws`). When a proxy hides the
+  official host, set `UAGENT_BEDROCK_OFFICIAL_ENDPOINT=1` to state
+  that the endpoint is the official one. Anything unproven stays
+  off.
 
 ## IAM permissions
 

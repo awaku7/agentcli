@@ -116,7 +116,7 @@ Converse 経路ではプロンプトキャッシュが既定で有効です。UA
 
 - **Converse 経路**: Converse API にはサーバー側のツール検索が無いので、ツールは選ばれたスキーマの組で送ります。これを変える設定はありません。サーバー側のツール検索が要るときは Messages 経路を使ってください。
 - **Messages 経路**: モデルの llmcapa の記録に Messages API での対応が書かれている場合に、サーバー側のツール検索を使います。`UAGENT_BEDROCK_TOOL_SEARCH` で検索の種類を選べます。`bm25` か `regex` です（未設定なら記録側の既定が優先され、bm25 が先に選ばれます）。`off`（`0`、`false`、`no`、`legacy`、`old` でも可）で無効になります。未設定の場合は、共通の `UAGENT_GPT54_TOOL_SEARCH` が代わりに効きます。
-- **ゲートウェイ経路**: Responses の面にサーバー側のツール検索があり、UAG はすべての面で確かな根拠があるときだけ有効にします。検索モードが native であること（Messages 経路と同じスイッチ）、モデルの記録に Responses API でのツール検索の対応が書かれていること、ベース URL が Bedrock の公式エンドポイント（`bedrock-runtime.<region>.amazonaws.com` か `bedrock-mantle.<region>.api.aws`）であることです。プロキシの後ろに公式ホストが隠れる場合は、`UAGENT_BEDROCK_OFFICIAL_ENDPOINT=1` で公式エンドポイントであることを示してください。確かめられないものは有効になりません。
+- **ゲートウェイ経路**: Responses の面のツール検索はサーバー側ではなく、クライアント側で実行します。UAG は検索ツールを `execution="client"` で宣言し、検索を自分の側で処理します。Bedrock の Responses エンドポイントにホスト型（サーバー側）の検索はありません。要るときは Messages 経路を使ってください。UAG はすべての面で確かな根拠があるときだけ、このクライアント実行の検索を有効にします。検索モードが native であること（Messages 経路と同じスイッチ）、モデルの記録に Responses API でのツール検索の対応とクライアント実行であることが書かれていること、ベース URL が Bedrock の公式エンドポイント（`bedrock-runtime.<region>.amazonaws.com` か `bedrock-mantle.<region>.api.aws`）であることです。プロキシの後ろに公式ホストが隠れる場合は、`UAGENT_BEDROCK_OFFICIAL_ENDPOINT=1` で公式エンドポイントであることを示してください。確かめられないものは有効になりません。
 
 ## IAM の権限
 
