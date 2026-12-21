@@ -253,6 +253,10 @@ class _FakeSessionStore:
     def __init__(self, sessions: dict[str, list[dict]]) -> None:
         self._sessions = sessions
         self.requested_principal: str | None = None
+        self.closed = False
+
+    def close(self) -> None:
+        self.closed = True
 
     def list_sessions(self, principal_id: str = "") -> list[dict]:
         self.requested_principal = principal_id
@@ -281,7 +285,10 @@ def test_rebuild_uses_the_configured_principal_sessions(monkeypatch, tmp_path) -
             ]
         }
     )
-    monkeypatch.setattr(_core_mod, "session_store", store, raising=False)
+    # The rebuild opens its own dedicated store through
+    # from_environment; it never borrows one attached to core.
+    monkeypatch.setattr(SessionStore, "from_environment", lambda: store)
+    monkeypatch.delattr(_core_mod, "session_store", raising=False)
     _fake_llm(monkeypatch)
     client = _serve(monkeypatch, principal=PRINCIPAL)
 
@@ -295,6 +302,10 @@ def test_rebuild_uses_the_configured_principal_sessions(monkeypatch, tmp_path) -
     assert store.requested_principal == PRINCIPAL
     assert profile_manager.load_profile(PRINCIPAL) == SEEDED_PROFILE
     assert not os.path.exists(profile_manager.get_profile_file_path())
+    # The dedicated connection was closed afterward, and nothing was
+    # attached to the shared core module in its place.
+    assert store.closed
+    assert getattr(_core_mod, "session_store", None) is None
 
 
 def _seed_real_session_store(monkeypatch, tmp_path, *, principal=None) -> None:
@@ -362,6 +373,27 @@ def test_rebuild_opens_a_dedicated_store_for_local_sessions(
     assert response.json() == {"ok": True, "profile": SEEDED_PROFILE}
     assert profile_manager.load_profile() == SEEDED_PROFILE
     assert getattr(_core_mod, "session_store", None) is None
+
+
+def test_rebuild_never_borrows_an_attached_run_store(monkeypatch, tmp_path) -> None:
+    # A store attached to core belongs to a run in flight: the
+    # rebuild must read its own dedicated connection instead, and
+    # must neither close the run's store nor detach/overwrite it.
+    _seed_real_session_store(monkeypatch, tmp_path)
+    run_store = _FakeSessionStore({})
+    monkeypatch.setattr(_core_mod, "session_store", run_store, raising=False)
+    _fake_llm(monkeypatch)
+    client = _serve(monkeypatch)
+
+    response = client.post("/agui/profile/rebuild")
+
+    # The run store holds no sessions, so success can only have
+    # come from the dedicated connection to the seeded store.
+    assert response.status_code == 200
+    assert response.json() == {"ok": True, "profile": SEEDED_PROFILE}
+    assert run_store.requested_principal is None
+    assert not run_store.closed
+    assert getattr(_core_mod, "session_store", None) is run_store
 
 
 def test_rebuild_with_a_principal_without_membership_is_refused(

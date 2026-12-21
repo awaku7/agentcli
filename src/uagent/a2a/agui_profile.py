@@ -53,10 +53,18 @@ principal's rebuild would fail outright and a local rebuild would
 silently fall back to the legacy JSONL logs. The rebuild therefore
 opens a dedicated session-store connection of its own -- the same
 ad-hoc opening the AG-UI log listing and the task-artifact
-endpoints use -- whenever no store is currently attached, and
-closes it again afterward. An already-attached store (a run in
-flight, or one a test injected) is used as-is and left open: it is
-not this endpoint's connection to close.
+endpoints use -- and closes it again afterward. The dedicated
+connection is never attached to the shared ``core`` module and a
+run-owned store is never borrowed: both would race the engine's
+attach/detach of ``core.session_store`` (a run starting mid-rebuild
+could have its store deleted or overwritten by the rebuild's
+cleanup, and a borrowed store could be closed by its run while
+the rebuild still reads it). Instead the connection reaches
+``profile_from_logs`` through an operation-local proxy of
+``core`` whose ``session_store`` is the dedicated connection (or
+``None`` when the store is disabled by configuration), so
+concurrent runs and concurrent rebuilds each keep their own
+connection and lifetime.
 """
 
 from __future__ import annotations
@@ -111,10 +119,31 @@ def _clear_profile() -> dict[str, Any]:
     return {"ok": True}
 
 
-#: Sentinel for "core had no session_store attribute at all", so a
-#: dedicated store opened for one rebuild restores the exact prior
-#: state (attach sets the attribute, detach deletes it).
-_NO_STORE = object()
+class _CoreWithSessionStore:
+    """An operation-local view of ``core`` carrying one session store.
+
+    Reads and writes of every attribute other than ``session_store``
+    delegate to the real ``core`` module, so client construction and
+    the rest of ``profile_from_logs`` behave exactly as with the
+    module itself; only the store lookup is shadowed, with the
+    rebuild's own connection (or ``None``). The shared module is
+    never mutated, so an agent run attaching or detaching its own
+    store -- or another rebuild opening its own connection -- cannot
+    disturb this rebuild, and this rebuild cannot disturb them.
+    """
+
+    def __init__(self, real_core: Any, session_store: Any) -> None:
+        object.__setattr__(self, "_real_core", real_core)
+        object.__setattr__(self, "session_store", session_store)
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(object.__getattribute__(self, "_real_core"), name)
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        if name in ("_real_core", "session_store"):
+            object.__setattr__(self, name, value)
+        else:
+            setattr(object.__getattribute__(self, "_real_core"), name, value)
 
 
 def _call_profile_from_logs(core: Any) -> dict[str, Any] | None:
@@ -126,13 +155,9 @@ def _call_profile_from_logs(core: Any) -> dict[str, Any] | None:
 def _rebuild_profile() -> dict[str, Any]:
     from .. import core as _core_mod
 
-    if (
-        getattr(_core_mod, "session_store", None) is not None
-        or os.environ.get("UAGENT_SESSION_BACKEND", "sqlite").strip().lower()
-        != "sqlite"
-    ):
-        # A store is already attached (or the JSONL backend is in
-        # use, which never reads one): rebuild exactly as before.
+    if os.environ.get("UAGENT_SESSION_BACKEND", "sqlite").strip().lower() != "sqlite":
+        # The JSONL backend never reads a session store: rebuild
+        # exactly as before, on the real core.
         result = _call_profile_from_logs(_core_mod)
     else:
         from ..runtime.session_store import SessionStore
@@ -141,20 +166,15 @@ def _rebuild_profile() -> dict[str, Any]:
         if store is None:
             # The session store is disabled by configuration; the
             # rebuild keeps its store-less (JSONL / no-source) shape.
-            result = _call_profile_from_logs(_core_mod)
+            # The proxy still shadows any store attached to the
+            # shared module, so nothing is borrowed from a run.
+            result = _call_profile_from_logs(_CoreWithSessionStore(_core_mod, None))
         else:
-            previous = getattr(_core_mod, "session_store", _NO_STORE)
-            _core_mod.session_store = store
             try:
-                result = _call_profile_from_logs(_core_mod)
+                result = _call_profile_from_logs(
+                    _CoreWithSessionStore(_core_mod, store)
+                )
             finally:
-                if previous is _NO_STORE:
-                    try:
-                        delattr(_core_mod, "session_store")
-                    except AttributeError:
-                        pass
-                else:
-                    _core_mod.session_store = previous
                 store.close()
     if result:
         return {"ok": True, "profile": result}
