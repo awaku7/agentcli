@@ -1,4 +1,4 @@
-"""UCP モックサーバー — 仕様 2026-04-08 準拠（Phase 3 AP2 対応）。
+"""UCP モックサーバー — 仕様 2026-04-08 / 2026-08-25 準拠（Phase 3 AP2 対応）。
 
 UCP Business + Credential Provider シミュレーション。
 
@@ -12,6 +12,16 @@ UCP Business + Credential Provider シミュレーション。
 - catalog の capability 名は dev.ucp.shopping.catalog.search / .lookup（ドット形）
 - complete は payment.instruments が必須で、mock ハンドラーは credential の
   token で成否を決める（success_token は成功、fail_token は 402、それ以外は 422）
+
+版ごとの違い (cart 更新):
+- 2026-04-08 (app): CartUpdateRequest は body の id が必須（パスと一致すること）
+- 2026-08-25 (aug_app): id は omit（body にあれば 422）。cart の GET 応答は
+  応答専用フィールド policies / links を含み、それらを PUT で再送しても 422
+
+dual_app は版フォールバックの検証用: ルートプロファイルは未対応の新版を
+広告し、supported_versions で 2026-04-08 リーフ（宛先は app 側）を指す。
+dual_app 自身に commerce ルートは無いので、ルート宛先へのリクエストは 404 に
+なり、リーフ宛先が使われたことの証拠になる。
 """
 
 import uuid
@@ -212,6 +222,62 @@ async def well_known():
     return PROFILE
 
 
+def _profile_for(version: str, endpoint: str) -> dict:
+    """Build a single-version business profile in the mock's shape."""
+    return {
+        "ucp": {
+            "version": version,
+            "services": {
+                "dev.ucp.shopping": [
+                    {
+                        "version": version,
+                        "transport": "rest",
+                        "endpoint": endpoint,
+                        "spec": "",
+                        "schema": "",
+                    }
+                ]
+            },
+            "capabilities": {
+                name: [{"version": version, "spec": "", "schema": ""}]
+                for name in (
+                    "dev.ucp.shopping.catalog.search",
+                    "dev.ucp.shopping.catalog.lookup",
+                    "dev.ucp.shopping.cart",
+                    "dev.ucp.shopping.checkout",
+                    "dev.ucp.shopping.order",
+                )
+            },
+            "payment_handlers": {
+                "com.google.pay": [
+                    {
+                        "id": "gpay",
+                        "version": "2026-01-11",
+                        "spec": "",
+                        "config_schema": "",
+                        "instrument_schemas": [],
+                    }
+                ]
+            },
+        }
+    }
+
+
+# 2026-08-25 business, served by aug_app below. The endpoint is a
+# placeholder until the test fixture points it at the running server.
+AUG_PROFILE = _profile_for("2026-08-25", "http://localhost:8080")
+
+# Version-fallback business, served by dual_app below: the root
+# advertises a protocol version the platform does not support and
+# offers the 2026-04-08 leaf through supported_versions. The leaf's
+# endpoint (rewritten by the fixture) points at the April app, a
+# different destination from the root's endpoint (this app itself,
+# which has no commerce routes).
+DUAL_PROFILE = _profile_for("2026-11-01", "http://localhost:8080")
+DUAL_PROFILE["ucp"]["supported_versions"] = {"2026-04-08": "profiles/2026-04-08"}
+DUAL_LEAF_PROFILE = _profile_for("2026-04-08", "http://localhost:8080")
+
+
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
@@ -359,6 +425,26 @@ async def get_cart(
     return cart
 
 
+def _apply_cart_replacement(cart: dict, body: dict) -> dict:
+    """Rebuild the stored cart from a PUT body (full replacement).
+
+    Writable fields omitted from the body (context, buyer, discounts,
+    ...) are cleared, not kept. Totals and status are server-generated
+    and regenerated here.
+    """
+    enriched, total = _enrich_line_items(body["line_items"])
+    replaced = {
+        "id": cart["id"],
+        "line_items": enriched,
+        "currency": body.get("currency", "USD"),
+        "totals": _totals(total),
+        "status": cart.get("status", "active"),
+    }
+    replaced.update(_copy_present(body, _CART_WRITABLE_FIELDS))
+    _carts[cart["id"]] = replaced
+    return replaced
+
+
 @app.put("/carts/{cart_id}")
 async def update_cart(
     cart_id: str,
@@ -383,21 +469,7 @@ async def update_cart(
             content={"detail": "line_items is required"},
             status_code=422,
         )
-    # PUT is a full replacement (2026-04-08): the stored cart is rebuilt
-    # from the request body, so writable fields omitted from the body
-    # (context, buyer, discounts, ...) are cleared, not kept. Totals and
-    # status are server-generated and regenerated here.
-    enriched, total = _enrich_line_items(body["line_items"])
-    replaced = {
-        "id": cart_id,
-        "line_items": enriched,
-        "currency": body.get("currency", "USD"),
-        "totals": _totals(total),
-        "status": cart.get("status", "active"),
-    }
-    replaced.update(_copy_present(body, _CART_WRITABLE_FIELDS))
-    _carts[cart_id] = replaced
-    return replaced
+    return _apply_cart_replacement(cart, body)
 
 
 # ---------------------------------------------------------------------------
@@ -774,6 +846,113 @@ async def ap2_register_mandate(request: Request):
     return JSONResponse(
         content={"id": mandate_id, "status": "pending"}, status_code=201
     )
+
+
+# ---------------------------------------------------------------------------
+# 2026-08-25 business (aug_app)
+#
+# Same commerce behaviour as the April app, except for the cart wire
+# shape: cart responses carry the response-only "policies" and "links"
+# fields, and CartUpdateRequest marks "id" (and those response-only
+# fields) omit, so a PUT body containing them is rejected with 422.
+# ---------------------------------------------------------------------------
+aug_app = FastAPI(title="UCP Mock Merchant (2026-08-25)", version="0.7.0")
+
+
+@aug_app.get("/.well-known/ucp")
+async def aug_well_known():
+    return AUG_PROFILE
+
+
+async def get_cart_aug(
+    cart_id: str,
+    ucp_agent: str = Header(..., alias="UCP-Agent"),
+    request_id: str = Header(..., alias="Request-Id"),
+):
+    cart = _carts.get(cart_id)
+    if not cart:
+        return JSONResponse(content={"error": "cart not found"}, status_code=404)
+    result = dict(cart)
+    result["links"] = [
+        {"type": "terms_of_service", "href": "https://mock.example/terms"},
+        {"type": "privacy_policy", "href": "https://mock.example/privacy"},
+    ]
+    result["policies"] = [
+        {"type": "return_window_days", "value": 30},
+    ]
+    return result
+
+
+async def update_cart_aug(
+    cart_id: str,
+    request: Request,
+    ucp_agent: str = Header(..., alias="UCP-Agent"),
+    request_id: str = Header(..., alias="Request-Id"),
+    idempotency_key: str = Header(..., alias="Idempotency-Key"),
+):
+    cart = _carts.get(cart_id)
+    if not cart:
+        return JSONResponse(content={"error": "cart not found"}, status_code=404)
+    body = await request.json()
+    # 2026-08-25 marks the cart id "ucp_request": "omit" — the id is in
+    # the path only, never in the update body.
+    if "id" in body:
+        return JSONResponse(
+            content={"detail": "id must be omitted from the update body"},
+            status_code=422,
+        )
+    # policies / links are response-only fields ("ucp_request": "omit");
+    # resending them on an update is a request-shape error.
+    for field in ("policies", "links"):
+        if field in body:
+            return JSONResponse(
+                content={"detail": f"{field} is a response-only field"},
+                status_code=422,
+            )
+    if "line_items" not in body:
+        return JSONResponse(
+            content={"detail": "line_items is required"},
+            status_code=422,
+        )
+    return _apply_cart_replacement(cart, body)
+
+
+aug_app.add_api_route("/catalog/search", search_catalog, methods=["POST"])
+aug_app.add_api_route("/catalog/lookup", lookup_catalog, methods=["POST"])
+aug_app.add_api_route("/carts", create_cart, methods=["POST"])
+aug_app.add_api_route("/carts/{cart_id}", get_cart_aug, methods=["GET"])
+aug_app.add_api_route("/carts/{cart_id}", update_cart_aug, methods=["PUT"])
+aug_app.add_api_route("/checkout-sessions", create_checkout, methods=["POST"])
+aug_app.add_api_route("/checkout-sessions/{checkout_id}", get_checkout, methods=["GET"])
+aug_app.add_api_route(
+    "/checkout-sessions/{checkout_id}", update_checkout, methods=["PUT"]
+)
+aug_app.add_api_route(
+    "/checkout-sessions/{checkout_id}/complete", complete_checkout, methods=["POST"]
+)
+aug_app.add_api_route("/orders/{order_id}", get_order, methods=["GET"])
+
+
+# ---------------------------------------------------------------------------
+# Version-fallback business (dual_app)
+#
+# Discovery only: the root profile advertises an unsupported version
+# plus a supported_versions leaf (see DUAL_PROFILE). There are no
+# commerce routes here, so a request sent to the root endpoint fails
+# with 404 — proof that the version-selected leaf endpoint was used
+# is a request succeeding at all.
+# ---------------------------------------------------------------------------
+dual_app = FastAPI(title="UCP Mock Merchant (version fallback)", version="0.7.0")
+
+
+@dual_app.get("/.well-known/ucp")
+async def dual_well_known():
+    return DUAL_PROFILE
+
+
+@dual_app.get("/profiles/2026-04-08")
+async def dual_leaf_profile():
+    return DUAL_LEAF_PROFILE
 
 
 # ---------------------------------------------------------------------------
