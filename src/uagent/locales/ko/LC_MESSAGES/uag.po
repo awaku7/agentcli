@@ -6321,3 +6321,23 @@ msgstr "cachePoint rejected; retrying without prompt caching"
 #: src/uagent/web_impl/routes_ws.py:183
 msgid "Startup initialization is still in progress. Please wait before sending a message."
 msgstr "시작 초기화가 아직 진행 중입니다. 메시지를 보내기 전에 잠시 기다려 주세요."
+
+#: src/uagent/core_impl/status.py (local peer status)
+msgid "Idle"
+msgstr "대기 중"
+
+#: src/uagent/core_impl/status.py (local peer status)
+msgid "Busy"
+msgstr "처리 중"
+
+#: src/uagent/core_impl/status.py (local peer status)
+msgid "Busy: %(label)s"
+msgstr "처리 중: %(label)s"
+
+#: src/uagent/core_impl/status.py (local peer status)
+msgid "Waiting for user input"
+msgstr "사용자 입력 대기 중"
+
+#: src/uagent/cli_impl/main.py (local request delivery)
+msgid "[LOCAL] Request from %(sender)s: %(text)s"
+msgstr "[LOCAL] %(sender)s의 요청: %(text)s"

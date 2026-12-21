@@ -6378,3 +6378,23 @@ msgstr "cachePoint rejected; retrying without prompt caching"
 #: src/uagent/web_impl/routes_ws.py:183
 msgid "Startup initialization is still in progress. Please wait before sending a message."
 msgstr "Inisialisasi startup masih berlangsung. Harap tunggu sebelum mengirim pesan."
+
+#: src/uagent/core_impl/status.py (local peer status)
+msgid "Idle"
+msgstr "Menganggur"
+
+#: src/uagent/core_impl/status.py (local peer status)
+msgid "Busy"
+msgstr "Sibuk"
+
+#: src/uagent/core_impl/status.py (local peer status)
+msgid "Busy: %(label)s"
+msgstr "Sibuk: %(label)s"
+
+#: src/uagent/core_impl/status.py (local peer status)
+msgid "Waiting for user input"
+msgstr "Menunggu masukan pengguna"
+
+#: src/uagent/cli_impl/main.py (local request delivery)
+msgid "[LOCAL] Request from %(sender)s: %(text)s"
+msgstr "[LOCAL] Permintaan dari %(sender)s: %(text)s"

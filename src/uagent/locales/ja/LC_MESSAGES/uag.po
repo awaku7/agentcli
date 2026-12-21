@@ -6854,3 +6854,23 @@ msgstr "cachePoint が拒否されました。プロンプトキャッシュな�
 #: src/uagent/web_impl/routes_ws.py:183
 msgid "Startup initialization is still in progress. Please wait before sending a message."
 msgstr "起動時の初期化がまだ進行中です。メッセージを送る前にしばらくお待ちください。"
+
+#: src/uagent/core_impl/status.py (local peer status)
+msgid "Idle"
+msgstr "待機中"
+
+#: src/uagent/core_impl/status.py (local peer status)
+msgid "Busy"
+msgstr "処理中"
+
+#: src/uagent/core_impl/status.py (local peer status)
+msgid "Busy: %(label)s"
+msgstr "処理中: %(label)s"
+
+#: src/uagent/core_impl/status.py (local peer status)
+msgid "Waiting for user input"
+msgstr "ユーザーの入力待ち"
+
+#: src/uagent/cli_impl/main.py (local request delivery)
+msgid "[LOCAL] Request from %(sender)s: %(text)s"
+msgstr "[LOCAL] %(sender)s からの依頼: %(text)s"
