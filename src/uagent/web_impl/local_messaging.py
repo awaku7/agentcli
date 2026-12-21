@@ -19,6 +19,14 @@ from ..runtime.local_messaging import (
     stop_host_local_messaging,
 )
 
+# Bounded wait/start cycles for one delivered work request. The Web worker
+# refuses a turn when the room lock is already taken, so a request that
+# loses the race between the adapter's idle wait and the worker's lock
+# acquisition is retried instead of dropped; after this many attempts the
+# room gets a visible failure notice (the sender was already told the
+# request was accepted, so it must never vanish silently).
+_REQUEST_DELIVERY_ATTEMPTS = 3
+
 
 def _room_project_scope(room: Any, connection: Any) -> str:
     make_turn = getattr(connection, "make_turn", None)
@@ -43,10 +51,21 @@ def _room_project_scope(room: Any, connection: Any) -> str:
 class WebLocalMessagingAdapter:
     """Deliver confirmed messages only to this authenticated private room."""
 
-    def __init__(self, room: Any, principal_id: str, project_id: str) -> None:
+    def __init__(
+        self,
+        room: Any,
+        principal_id: str,
+        project_id: str,
+        connection: Any = None,
+    ) -> None:
         self.room = room
         self.principal_id = str(principal_id)
         self.project_id = str(project_id or "")
+        # The room's bound connection, kept so a delivered work request can
+        # revalidate the identity at delivery time via connection.make_turn
+        # (which re-resolves the OIDC session and room access and raises
+        # when the binding is no longer valid).
+        self.connection = connection
         self.events: queue.Queue[dict[str, Any]] = queue.Queue()
         self._stop = threading.Event()
         self._ask_cancel = threading.Event()
@@ -70,6 +89,7 @@ class WebLocalMessagingAdapter:
             receive_messages=True,
             announce_peers=True,
             status_provider=self._room_status,
+            deliver_requests=True,
         )
         self._thread = threading.Thread(
             target=self._run,
@@ -97,9 +117,7 @@ class WebLocalMessagingAdapter:
     def _room_status(self) -> str:
         """Cheap busy/idle report from the room's worker lock.
 
-        A held worker lock means a run is in progress in this room. Work
-        requests are not delivered into Web rooms (no delivery opt-in), so
-        the runtime keeps answering them with this published status.
+        A held worker lock means a run is in progress in this room.
         """
         lock = getattr(self.room, "worker_lock", None)
         try:
@@ -155,14 +173,17 @@ class WebLocalMessagingAdapter:
                 }
             )
             return
+        if kind == "local_request_received":
+            message = event.get("message")
+            if isinstance(message, dict):
+                self._deliver_request(message)
+            return
         if kind != "local_status_received":
             return
         message = event.get("message")
         if not isinstance(message, dict):
             return
-        while not self._stop.is_set() and self.room.worker_lock.locked():
-            self._stop.wait(0.1)
-        if self._stop.is_set():
+        if not self._wait_for_room_idle():
             return
         self.room.add_message(
             {
@@ -173,6 +194,141 @@ class WebLocalMessagingAdapter:
                 ),
             }
         )
+
+    def _wait_for_room_idle(self) -> bool:
+        """Wait until no turn is running in the room; False when stopping."""
+        lock = getattr(self.room, "worker_lock", None)
+        if lock is None:
+            return not self._stop.is_set()
+        while not self._stop.is_set() and lock.locked():
+            self._stop.wait(0.1)
+        return not self._stop.is_set()
+
+    def _delivered_turn_count(self, text: str) -> int:
+        """Count room messages that are a delivered turn's user input.
+
+        run_agent_worker records a started turn's user message in the room
+        with the exact input text, while a turn refused because the room
+        was busy leaves only its [WARN] notice. Comparing the count across
+        a start attempt tells the adapter whether its request actually ran.
+        """
+        messages = getattr(self.room, "messages", None)
+        if not isinstance(messages, list):
+            return 0
+        return sum(
+            1
+            for item in messages
+            if isinstance(item, dict)
+            and item.get("role") == "user"
+            and item.get("content") == text
+        )
+
+    def _post_delivery_failure(self, sender: str) -> None:
+        try:
+            self.room.add_message(
+                {
+                    "role": "assistant",
+                    "content": _(
+                        "[LOCAL] The work request from %(sender)s could not be delivered."
+                    )
+                    % {"sender": safe_message_preview(sender)},
+                }
+            )
+        except Exception:
+            pass
+
+    def _deliver_request(self, message: dict[str, Any]) -> None:
+        """Run a peer work request as a new turn in this room.
+
+        The runtime already decided the request accepted, so delivery must
+        not lose it silently: the room's bound identity is revalidated at
+        delivery time, a busy room is awaited instead of refused, a turn
+        lost to the worker's busy race is retried a bounded number of
+        times, and any final failure is posted to the room as a visible
+        [LOCAL] notice.
+        """
+        sender = str(message.get("sender_endpoint_id") or "peer")
+        connection = self.connection
+        make_turn = getattr(connection, "make_turn", None)
+        if connection is None or not callable(make_turn):
+            self._post_delivery_failure(sender)
+            return
+        text = external_message_text(sender, str(message.get("body") or ""))
+        project_path = str(getattr(self.room, "base_dir", "") or "")
+        session_id = str(getattr(self.room, "session_id", "") or "")
+        for _attempt in range(_REQUEST_DELIVERY_ATTEMPTS):
+            if self._stop.is_set():
+                return
+            if not self._wait_for_room_idle():
+                return
+            # Revalidate at the moment of delivery, not when the message
+            # arrived: make_turn re-resolves the OIDC session and room
+            # access and raises when the binding is no longer valid, so a
+            # stale connection fails closed here instead of running a turn.
+            try:
+                turn_context = make_turn(
+                    project_path=project_path, session_id=session_id
+                )
+            except Exception:
+                self._post_delivery_failure(sender)
+                return
+            before = self._delivered_turn_count(text)
+            self._start_request_turn(
+                text,
+                project_path=project_path,
+                turn_context=turn_context,
+                identity_context=getattr(connection, "identity", None),
+            )
+            if self._delivered_turn_count(text) > before:
+                return
+        if not self._stop.is_set():
+            self._post_delivery_failure(sender)
+
+    def _start_request_turn(
+        self,
+        text: str,
+        *,
+        project_path: str,
+        turn_context: Any,
+        identity_context: Any,
+    ) -> None:
+        """Start one worker turn for a delivered request and wait for it.
+
+        Mirrors the routes_ws user-message path: a fresh thread running
+        run_agent_worker under call_with_trusted_ingress. A local peer
+        message has no inbound HTTP request, so the carrier is empty (no
+        trace context is inherited), the same result
+        trusted_ingress_carrier_for_request gives for an untrusted peer.
+        Worker exceptions are swallowed here; the caller decides whether
+        delivery happened by watching the room's messages.
+        """
+        from ..runtime.observability.trusted_ingress import (
+            SingleUseTrustedIngressCarrier,
+            call_with_trusted_ingress,
+        )
+        from .agent_worker import run_agent_worker
+
+        def _target() -> None:
+            try:
+                call_with_trusted_ingress(
+                    SingleUseTrustedIngressCarrier(),
+                    run_agent_worker,
+                    self.room,
+                    text,
+                    project_path=project_path,
+                    turn_context=turn_context,
+                    identity_context=identity_context,
+                )
+            except Exception:
+                pass
+
+        thread = threading.Thread(
+            target=_target,
+            name=f"uag-web-local-request-{str(self.room.room_id)[:8]}",
+            daemon=True,
+        )
+        thread.start()
+        thread.join()
 
 
 def start_web_local_messaging(
@@ -189,6 +345,9 @@ def start_web_local_messaging(
                 "This room has an endpoint bound to another identity/project; "
                 "turn messaging off before re-enabling it"
             )
+        # Same principal/project: keep the freshest connection handle so
+        # request delivery revalidates through the live session.
+        current.connection = connection
         return current, current.list_peers()
     if not bool(getattr(room, "private_session", False)):
         raise RuntimeError("Local messaging requires a private Web room")
@@ -198,6 +357,7 @@ def start_web_local_messaging(
         room,
         str(connection.identity.principal_id),
         project_scope,
+        connection=connection,
     )
     peers = adapter.start()
     room._local_messaging_adapter = adapter
