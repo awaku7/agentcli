@@ -433,6 +433,8 @@ def _resolve_deferred_instruction_prompt() -> None:
     the console view asks whether to load them before reading the
     first regular line. A non yes/no response becomes the first user
     task, and the main loop waits for this resolution before running it.
+    A command line (starting with ":") is not a response: nothing is
+    loaded and the line is dispatched as a command instead.
     """
     from ..runtime import runtime_instructions as _instructions
 
@@ -440,6 +442,7 @@ def _resolve_deferred_instruction_prompt() -> None:
         return
     answer: str | None = None
     initial_prompt = None
+    command_line: str | None = None
     try:
         question = _instructions.pending_question_text()
         view = _get_console_view()
@@ -459,8 +462,24 @@ def _resolve_deferred_instruction_prompt() -> None:
     except Exception:
         answer = None
     finally:
-        initial_prompt = _instructions.resolve_pending_instructions(answer)
-    if initial_prompt:
+        if answer is not None and answer.strip().startswith(":"):
+            # A command line is not a selection answer: resolve the
+            # selection as "load none" (the same outcome as entering a
+            # first task) and dispatch the line as a command, exactly
+            # like the normal input loop does. Without this, a command
+            # typed at this prompt is sent to the LLM as a task text.
+            command_line = answer.strip()
+            _instructions.resolve_pending_instructions(None)
+        else:
+            initial_prompt = _instructions.resolve_pending_instructions(answer)
+    if command_line is not None:
+        if not command_line.startswith(":load"):
+            _append_prompt_history_entry(command_line)
+        core.set_status(True, "command_pending")
+        if command_line.split(maxsplit=1)[0] in {":load", ":cont", ":nostr"}:
+            _stop_spinner_quietly()
+        core.event_queue.put({"kind": "command", "text": command_line})
+    elif initial_prompt:
         core.event_queue.put({"kind": "user", "text": initial_prompt})
 
 
