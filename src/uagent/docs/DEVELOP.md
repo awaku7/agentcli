@@ -234,10 +234,16 @@ CLI/GUI hosts opt into request delivery: the runtime decides a `request`
 accepted and emits a `local_request_received` event, and the host prints a
 `[LOCAL]` line and runs the request text as the next turn's input, fenced by
 `external_message_text` as untrusted data. The sequential event loop queues it
-behind a running turn; it never interrupts. When a runtime cannot deliver (no
-event queue, or the host did not opt in), a `request` falls back to the status
-auto-answer so nothing is silently dropped. Web endpoints do not opt into
-delivery yet, so requests addressed to them get that fallback. The A2A `inbox`
+behind a running turn; it never interrupts. Web private-room endpoints opt in
+too: the room adapter runs the fenced text as a real new turn through the Web
+worker, with the turn context built from the room's bound connection at
+delivery time (`make_turn` revalidates the OIDC session and room access and
+fails closed). A busy room is awaited rather than refused, a turn lost to the
+worker's busy race is retried a bounded number of times, and a request that
+still cannot start posts a visible `[LOCAL]` failure notice to the room. When
+a runtime cannot deliver (no event queue, or the host did not opt in), a
+`request` falls back to the status auto-answer so nothing is silently dropped.
+The A2A `inbox`
 action collects `status` replies, auto-answers `status_request`, and leaves
 `request` messages undecided in the mailbox instead of swallowing them.
 Received status replies are displayed as UI-only notices. Use natural-language

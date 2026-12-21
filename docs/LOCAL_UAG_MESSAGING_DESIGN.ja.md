@@ -1,6 +1,6 @@
 # 同一ユーザー内 UAG プロセス間プレゼンス・メッセージング設計
 
-Status: **CLI/GUI/Web/A2A の初期対応を実装済み。** Web は認証 principal・private room・project 単位、A2A は管理者 opt-in と明示的 inbox pull に限定する。`status_request` には公開済み status（明示 purpose が無ければホストの自動 status）で自動返信する。`request`（作業依頼）は CLI/GUI では未信頼データとして囲んで新しい turn として届け、Web では当面 status 自動返信に落とし、A2A inbox では飲み込まずメールボックスに残す。複数プロセス間の手動 UI smoke test は未実施。
+Status: **CLI/GUI/Web/A2A の初期対応を実装済み。** Web は認証 principal・private room・project 単位、A2A は管理者 opt-in と明示的 inbox pull に限定する。`status_request` には公開済み status（明示 purpose が無ければホストの自動 status）で自動返信する。`request`（作業依頼）は CLI/GUI/Web では未信頼データとして囲んで新しい turn として届け（Web は private room のワーカーへ、配送時点の connection 再検証付き）、A2A inbox では飲み込まずメールボックスに残す。複数プロセス間の手動 UI smoke test は未実施。
 
 ## 1. 目的
 
@@ -45,7 +45,7 @@ Status: **CLI/GUI/Web/A2A の初期対応を実装済み。** Web は認証 prin
 
 - 同じ OS ユーザー、同じローカル UAG state directory を使うプロセス間の存在確認とテキストメッセージ。
 - Web の場合は、OS ユーザー境界に加えて既存の Web principal/room/project 認可を維持する。
-- CLI/GUI は `request` 本文を未信頼データとして囲んで新しい turn として届ける。Web は当面 `request` に status 自動返信で応じる。A2A は status 返信の明示的取得に限る。
+- CLI/GUI/Web は `request` 本文を未信頼データとして囲んで新しい turn として届ける。A2A は status 返信の明示的取得に限る。
 - ユーザーの明示的な指示に応じた送信 Tool。
 
 ### 既定参加 / オプトアウト方針
@@ -147,7 +147,7 @@ Web 対応時は `principal_id` / `room_id` 等の認証・配送スコープを
 
 1. 参加中 endpoint の各ホストはバックグラウンド poller を起動し、`endpoints` の heartbeat と自分宛て inbox を確認する。heartbeat では、明示 purpose があればそれを、無ければホストの status provider の自動 status を公開する。
 1. `status_request` を受信した場合、endpoint が公開している作業状況（明示 purpose、無ければ自動 status）だけを `status` メッセージとして送信元へ返し、受理済みにする。本文は会話・LLM・UIイベントへ渡さない。
-1. `request` を受信した場合、配送を受け付けたホスト（CLI/GUI）では受理済みにし、`local_request_received` イベントでホストへ渡す。ホストは送信元を示す `[LOCAL]` 行を表示し、本文を `external_message_text` で未信頼データとして囲んで次の turn の入力にする。イベントループは直列なので、実行中の turn には割り込まず後ろに並ぶ。配送できないランタイム（イベントキューが無い、ホスト未対応）では `status_request` と同じ自動返信に落とし、黙って捨てない。Web endpoint はまだ配送を受け付けていないため、この自動返信になる。
+1. `request` を受信した場合、配送を受け付けたホスト（CLI/GUI/Web）では受理済みにし、`local_request_received` イベントでホストへ渡す。CLI/GUI ホストは送信元を示す `[LOCAL]` 行を表示し、本文を `external_message_text` で未信頼データとして囲んで次の turn の入力にする。イベントループは直列なので、実行中の turn には割り込まず後ろに並ぶ。Web では room アダプタが、囲んだ本文を Web ワーカー経由で本物の新しい turn として実行する。turn の文脈は配送時点（到着時点ではない）で room に束縛された connection の `make_turn` から作り直し、OIDC セッションと room 権限を再検証する（無効なら turn を実行せず、room へ `[LOCAL]` の配送失敗通知を表示する）。room が処理中なら拒否せず空きを待ち、ワーカーの空き競合で落ちた turn は回数を区切って再試行し、それでも始められない場合は同じ失敗通知を表示する。配送できないランタイム（イベントキューが無い、ホスト未対応）では `status_request` と同じ自動返信に落とし、黙って捨てない。
 1. `status` を受信した場合、`local_status_received` イベントとして UI に表示する。user turn や Tool 呼び出しにはせず、受信側のエージェント処理を開始しない。
 1. `purpose` も自動 status も無い場合は、その旨（未公開）を返す。会話本文からタスク概要を推測して公開しない。
 1. A2A は引き続き明示的な inbox Tool 呼び出しでのみ受信する。`status` 返信だけを task へ返し、`status_request` には自動返信し、`request` は決定せずメールボックスに残す（claim の期限が切れれば再び見える）。
@@ -158,17 +158,17 @@ Web 対応時は `principal_id` / `room_id` 等の認証・配送スコープを
 |---|---|---|
 | CLI | `status_request` は公開 status を自動返信する。`request` は `[LOCAL]` 行を表示し、未信頼データとして囲んで次の turn として実行する（実行中なら後ろに並ぶ）。`status` はUI通知として表示する。 | process key。 |
 | GUI | CLI と同じ。ワーカーが `request` を通常の user turn と同じ経路で実行する。 | process key。 |
-| Web | status reply を対象 private room のUIに表示する。自動 status は room の処理中/待機中。`request` の room への配送は未対応で、当面は status 自動返信で応じる。 | 認証 principal・room・project の完全一致が必要。OIDC/AD等の既存 connection identity を再検証する。公開roomとWebプロセス全体へのbroadcastは禁止。 |
+| Web | status reply を対象 private room のUIに表示する。自動 status は room の処理中/待機中。`request` は未信頼データとして囲んで、room の Web ワーカーで新しい turn として実行する（処理中なら空き待ち、競合で落ちたら回数を区切って再試行、最終失敗は room へ `[LOCAL]` 通知）。 | 認証 principal・room・project の完全一致が必要。配送時点で connection の `make_turn` により OIDC/AD等の identity と room 権限を再検証し、無効なら実行しない。公開roomとWebプロセス全体へのbroadcastは禁止。 |
 | A2A | 自動 inbox listener は持たず、認証済みtaskの明示的な `local_messaging(action=inbox)` のみ。`status` 返信だけを未信頼データとして返し、`status_request` は自動返信し、`request` は決定せずメールボックスに残す。 | 管理者の `UAGENT_LOCAL_MESSAGING=on` と `UAGENT_LOCAL_MESSAGING_A2A=on` の両方が必要。さらにA2A Bearer認証、task context、ToolPolicyを維持する。 |
 
 ## 10. 送信 API / Tool 案
 
 - `local_messaging(action=list, purpose=...)`: 到達可能な参加 endpoint と共有済みの workdir/purpose を一覧表示する。`purpose` を指定した場合は現在のendpoint情報として共有する（自動 status より優先される）。Webではprincipal/room/projectの範囲内に限定する。会話本文や秘密情報は返さない。
 - `local_messaging(action=send, mode=status)`: 既定モード。一覧の `endpoint_id` を指定して `status_request` を送る。受信側は公開済みの作業状況のみを status reply として返す。
-- `local_messaging(action=send, mode=request, message=...)`: 一覧の `endpoint_id` を指定して作業依頼（`request`）を送る。CLI/GUI の受信側は本文を未信頼データとして囲んで新しい turn として実行する。配送できない受信側（Webなど）は status 自動返信で応じる。どちらのモードも message ID と配送受付状態を返す。
+- `local_messaging(action=send, mode=request, message=...)`: 一覧の `endpoint_id` を指定して作業依頼（`request`）を送る。CLI/GUI/Web の受信側は本文を未信頼データとして囲んで新しい turn として実行する。配送できない受信側は status 自動返信で応じる。どちらのモードも message ID と配送受付状態を返す。
 - `local_messaging(action=inbox)`: A2A専用。管理者opt-in済みA2A endpointに対し、現在の認証済みtaskが明示的に status reply のみを取得する。`status_request` は受信側の公開済み status で自動返信し、`request` 本文は返さず、決定もせずメールボックスに残す。
 
-Tool は送信依頼を SQLite へ記録するだけで、宛先選定を曖昧にして broadcast しない。`status_request` / `request` / `status` を型で区別し、status reply が新しい reply を誘発しないようにする。`request` 本文は、囲み付きの新しい turn（CLI/GUI）としてだけ会話に入り、それ以外はUI通知またはA2Aの明示的なstatus結果として扱う。旧版の受信側は未知の種類を従来どおり自動返信で処理し、新版の受信側は旧版が送る `request`（旧 status 照会）を配送可能な場合は turn として届ける（混在環境ではこの非対称が残る）。
+Tool は送信依頼を SQLite へ記録するだけで、宛先選定を曖昧にして broadcast しない。`status_request` / `request` / `status` を型で区別し、status reply が新しい reply を誘発しないようにする。`request` 本文は、囲み付きの新しい turn（CLI/GUI/Web）としてだけ会話に入り、それ以外はUI通知またはA2Aの明示的なstatus結果として扱う。旧版の受信側は未知の種類を従来どおり自動返信で処理し、新版の受信側は旧版が送る `request`（旧 status 照会）を配送可能な場合は turn として届ける（混在環境ではこの非対称が残る）。
 
 ## 11. セキュリティ・プライバシー
 
@@ -176,7 +176,7 @@ Tool は送信依頼を SQLite へ記録するだけで、宛先選定を曖昧�
 - デフォルト state directory の ACL/permissions を維持し、別 OS ユーザーからの読み取り/書き込みを許さない。手動で異なる OS ユーザー間に `UAGENT_STATE_DIR` を共有する構成は非対応とする。
 - process registry は発見情報であり、認証・認可トークンではない。PID、`instance_id`、ファイル名を秘密として扱わない。
 - Web はローカル DB にアクセスできることを Web user の認可根拠にしない。送受信は `principal_id`、room、project membership と session validity に束縛する。
-- 受信 request 本文は信頼しない。会話へ入るのは CLI/GUI で `external_message_text` により未信頼データとして囲まれた形だけであり、通常の user 発言としては扱わない。status の自動返信には会話内容を推測せず、明示的に公開された `purpose` かホストの機械的な自動 status（活動ラベルだけ）を使う。受信 status もUI上の情報として扱い、指示として実行しない。
+- 受信 request 本文は信頼しない。会話へ入るのは CLI/GUI/Web で `external_message_text` により未信頼データとして囲まれた形だけであり、通常の user 発言としては扱わない。status の自動返信には会話内容を推測せず、明示的に公開された `purpose` かホストの機械的な自動 status（活動ラベルだけ）を使う。受信 status もUI上の情報として扱い、指示として実行しない。
 - ログに本文を不用意に残さず、監査には message ID、送受信 endpoint、判定、時刻などの最小メタデータを使う。
 - DB が壊れている/権限が不正/書き込み不能な場合、メッセージ機能を停止し、UAG 本体の対話は継続する。
 
@@ -192,7 +192,7 @@ Tool は送信依頼を SQLite へ記録するだけで、宛先選定を曖昧�
 ## 13. 実装フェーズ案
 
 1. **CLI/GUI**: 対話起動時に自動参加。`UAGENT_LOCAL_MESSAGING=off` で opt-out。`status_request` には公開済みstatus（明示 purpose、無ければ自動 status）を返信する。`request` は未信頼データとして囲んで新しい turn として届ける。受信statusはUI通知として表示する。
-1. **Web**: 初回接続時にprivate room endpointを自動作成。principal/room/project scoped routing、OIDC/room再検証を利用する。自動 status は room の処理中/待機中。`request` の room worker への配送は未対応で、status 自動返信で応じる。status replyは対象roomにだけ表示する。共通設定が `off` なら参加しない。
+1. **Web**: 初回接続時にprivate room endpointを自動作成。principal/room/project scoped routing、OIDC/room再検証を利用する。自動 status は room の処理中/待機中。`request` は room worker へ配送し、未信頼データとして囲んだ新しい turn として実行する。配送時点の再検証に失敗した場合と、空き待ち・再試行でも始められない場合は、turn を実行せず room へ `[LOCAL]` の配送失敗通知を表示する。status replyは対象roomにだけ表示する。共通設定が `off` なら参加しない。
 1. **A2A**: `UAGENT_LOCAL_MESSAGING_A2A=on` の明示的な管理者設定が必要（共通設定 `off` も尊重）。自動受信せず、認証済みtaskからの明示的な `inbox` pull ではstatus replyだけを返す。`request` は決定せずメールボックスに残す。
 
 全フェーズで同じ mailbox schema と message state machine を使い、frontend 間で別の配送実装を複製しない。
@@ -203,7 +203,7 @@ Tool は送信依頼を SQLite へ記録するだけで、宛先選定を曖昧�
 - 新規起動/正常終了を既存プロセスが検知し、PID 再利用や stale record を誤認しない。
 - 送信先以外にメッセージが漏れず、並行 poller による重複 response が抑止される。
 - `status_request` には公開済み status だけが返信され、本文が受信側の会話に入らない。明示 purpose が無い場合はホストの自動 status が返る。
-- `request` は CLI/GUI でのみ、未信頼データとして囲まれた新しい turn として受信側の会話に入る。Web/A2A の会話には入らない。
+- `request` は CLI/GUI/Web で、未信頼データとして囲まれた新しい turn として受信側の会話に入る。A2A の会話には入らない。Web では配送時点の再検証に失敗した request は会話に入らず、失敗通知だけが room に表示される。
 - `status` reply はUI通知として表示され、request/status の往復が無限に続かない。
 - `request`/`status` の到着が実行中のラウンドを中断しない。`request` は現在の turn の後ろに並ぶ。
 - status 未設定（purpose も自動 status も無い）時は未設定と明示し、会話本文からタスク内容を推定しない。
