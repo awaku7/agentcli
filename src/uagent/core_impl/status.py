@@ -139,6 +139,27 @@ def set_status(busy: bool, label: str = "") -> None:
                 pass
 
 
+def local_peer_status_text() -> str:
+    """Short mechanical activity string shared with same-user local peers.
+
+    Published through the local messaging mailbox while no explicit work
+    purpose is set, so another UAG process can tell whether this one is
+    idle, running (and on what), or waiting for the user to answer.
+    """
+    with _core.human_ask_lock:
+        ask_active = bool(_core.human_ask_active)
+    if ask_active:
+        return _("Waiting for user input")
+    with _core.status_lock:
+        busy = bool(_core.status_busy)
+        label = str(_core.status_label or "")
+    if not busy:
+        return _("Idle")
+    if label:
+        return _("Busy: %(label)s") % {"label": label}
+    return _("Busy")
+
+
 def get_prompt() -> str:
     """
     Return the prompt string for standard input based on the current status.

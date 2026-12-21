@@ -16,6 +16,7 @@ from .. import tools
 from ..runtime import runtime_init as _runtime_init
 from ..runtime.execution import lifecycle_execution
 from ..runtime.local_messaging import (
+    external_message_text,
     local_messaging_enabled,
     safe_message_preview,
     start_host_local_messaging,
@@ -237,7 +238,11 @@ class ScheckWorker(QtCore.QObject):
             if local_messaging_enabled():
                 try:
                     _local_runtime, _local_peers = start_host_local_messaging(
-                        core, core.event_queue, entrypoint="gui"
+                        core,
+                        core.event_queue,
+                        entrypoint="gui",
+                        status_provider=core.local_peer_status_text,
+                        deliver_requests=True,
                     )
                     if _local_peers:
                         print(_("[LOCAL] Available UAG peers:"))
@@ -509,6 +514,33 @@ class ScheckWorker(QtCore.QObject):
                             }
                         )
                         continue
+
+                    if kind == "local_request_received":
+                        _message = (
+                            ev.get("message")
+                            if isinstance(ev.get("message"), dict)
+                            else {}
+                        )
+                        _sender = str(_message.get("sender_endpoint_id") or "peer")
+                        print(
+                            _("[LOCAL] Request from %(sender)s: %(text)s")
+                            % {
+                                "sender": safe_message_preview(_sender),
+                                "text": safe_message_preview(
+                                    str(_message.get("body") or "")
+                                )[:200],
+                            }
+                        )
+                        # Mirror the CLI loop: deliver the request as the
+                        # next turn's input, fenced as untrusted external
+                        # content, through the user-turn path below.
+                        ev = {
+                            "kind": "user",
+                            "text": external_message_text(
+                                _sender, str(_message.get("body") or "")
+                            ),
+                        }
+                        kind = "user"
 
                     if kind == "exec_job_notice":
                         # Mirror the CLI loop: show the lifecycle line,

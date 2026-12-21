@@ -69,6 +69,7 @@ class WebLocalMessagingAdapter:
             project_id=self.project_id,
             receive_messages=True,
             announce_peers=True,
+            status_provider=self._room_status,
         )
         self._thread = threading.Thread(
             target=self._run,
@@ -92,6 +93,21 @@ class WebLocalMessagingAdapter:
 
     def list_peers(self) -> list[dict[str, Any]]:
         return self.runtime.list_peers() if self.runtime is not None else []
+
+    def _room_status(self) -> str:
+        """Cheap busy/idle report from the room's worker lock.
+
+        A held worker lock means a run is in progress in this room. Work
+        requests are not delivered into Web rooms (no delivery opt-in), so
+        the runtime keeps answering them with this published status.
+        """
+        lock = getattr(self.room, "worker_lock", None)
+        try:
+            if lock is not None and lock.locked():
+                return _("Busy")
+        except Exception:
+            pass
+        return _("Idle")
 
     def _run(self) -> None:
         while not self._stop.is_set():

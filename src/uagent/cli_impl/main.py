@@ -20,6 +20,7 @@ from ..runtime.execution import lifecycle_execution
 from ..runtime.turn_context_runtime import call_with_resolved_turn_context
 from ..runtime.logging_setup import configure_event_logging, log_event
 from ..runtime.local_messaging import (
+    external_message_text,
     local_messaging_enabled,
     safe_message_preview,
     start_host_local_messaging,
@@ -85,7 +86,27 @@ from ..runtime.sub_agent_jobs import SubAgentJobManager, SubAgentJobOwner
 
 
 def _start_cli_local_messaging(core_obj: Any) -> tuple[Any, list[dict[str, Any]]]:
-    return start_host_local_messaging(core_obj, core_obj.event_queue, entrypoint="cli")
+    provider = getattr(core_obj, "local_peer_status_text", None)
+    return start_host_local_messaging(
+        core_obj,
+        core_obj.event_queue,
+        entrypoint="cli",
+        status_provider=provider if callable(provider) else None,
+        deliver_requests=True,
+    )
+
+
+def _local_request_turn_event(message: dict[str, Any]) -> dict[str, Any]:
+    """Build the user-turn event for a work request from a local peer.
+
+    The peer text enters the conversation through the normal user-turn
+    path, fenced as untrusted external content; because the CLI loop
+    handles one event at a time, a request that arrives mid-turn simply
+    queues and runs after the current turn finishes.
+    """
+    sender = str(message.get("sender_endpoint_id") or "peer")
+    body = str(message.get("body") or "")
+    return {"kind": "user", "text": external_message_text(sender, body)}
 
 
 def _stop_cli_local_messaging(core_obj: Any) -> bool:
@@ -1212,6 +1233,27 @@ def main() -> int:
                     }
                 )
                 continue
+
+            if kind == "local_request_received":
+                message = (
+                    ev.get("message") if isinstance(ev.get("message"), dict) else {}
+                )
+                print(
+                    _("[LOCAL] Request from %(sender)s: %(text)s")
+                    % {
+                        "sender": safe_message_preview(
+                            str(message.get("sender_endpoint_id") or "peer")
+                        ),
+                        "text": safe_message_preview(str(message.get("body") or ""))[
+                            :200
+                        ],
+                    }
+                )
+                # Deliver the request as the next turn's input, fenced as
+                # untrusted external content, through the same user-turn
+                # path below (the exec_job_notice relabel does the same).
+                ev = _local_request_turn_event(message)
+                kind = "user"
 
             if kind == "nostr_remote_request":
                 # Revalidate durable inbox ownership, message identity, current
