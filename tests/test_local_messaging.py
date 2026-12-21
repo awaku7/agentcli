@@ -12,6 +12,7 @@ import pytest
 from uagent.runtime.local_messaging import (
     ENDPOINT_TTL,
     MESSAGE_KIND_REQUEST,
+    MESSAGE_KIND_STATUS,
     MESSAGE_KIND_STATUS_REQUEST,
     LocalMessageRuntime,
     LocalMessageStore,
@@ -91,6 +92,38 @@ def test_local_message_send_claim_and_decide(tmp_path) -> None:
             "SELECT status FROM messages WHERE message_id=?", (message_id,)
         ).fetchone()
     assert row["status"] == "accepted"
+
+
+def test_claim_messages_excluded_kinds_stay_pending_and_do_not_block(tmp_path) -> None:
+    store = LocalMessageStore(tmp_path / "messages.sqlite3")
+    _register(store, "sender")
+    _register(store, "recipient")
+
+    request_ids = [
+        store.send_message("sender", "recipient", f"work {index}") for index in range(8)
+    ]
+    status_id = store.send_message(
+        "sender", "recipient", "peer status", message_kind=MESSAGE_KIND_STATUS
+    )
+
+    # The excluded requests do not consume claim slots: the status reply
+    # behind a full page of them is claimed in the same call.
+    claimed = store.claim_messages(
+        "recipient", exclude_message_kinds={MESSAGE_KIND_REQUEST}
+    )
+    assert [message["message_id"] for message in claimed] == [status_id]
+
+    # The requests were never claimed, so they stay pending and a later
+    # unfiltered claim still returns them in order.
+    with store._connect() as connection:
+        rows = connection.execute(
+            "SELECT status FROM messages WHERE message_id IN (%s)"
+            % ",".join("?" for _ in request_ids),
+            request_ids,
+        ).fetchall()
+    assert {row["status"] for row in rows} == {"pending"}
+    claimed_requests = store.claim_messages("recipient")
+    assert [message["message_id"] for message in claimed_requests] == request_ids
 
 
 def test_message_requires_active_target_and_bounded_text(tmp_path) -> None:

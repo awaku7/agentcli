@@ -304,7 +304,16 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
                             ),
                         ),
                     )
-                messages = store.claim_messages(endpoint_id)
+                # A genuine work request is not consumed here: the A2A
+                # host has no conversation delivery path, so work requests
+                # are excluded from the claim itself and stay pending in
+                # the mailbox instead of being swallowed or answered with
+                # a status they never asked for. Excluding them before the
+                # claim limit also keeps queued requests from blocking
+                # status replies behind them.
+                messages = store.claim_messages(
+                    endpoint_id, exclude_message_kinds={MESSAGE_KIND_REQUEST}
+                )
                 items = []
                 for message in messages:
                     message_id = str(message.get("message_id") or "")
@@ -314,11 +323,6 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
                         message.get("message_kind") or MESSAGE_KIND_REQUEST
                     )
                     if message_kind == MESSAGE_KIND_REQUEST:
-                        # A genuine work request is not consumed here: the
-                        # A2A host has no conversation delivery path, so the
-                        # message is left undecided (its claim expires and
-                        # it stays in the mailbox) instead of being swallowed
-                        # or answered with a status it never asked for.
                         continue
                     if message_kind != MESSAGE_KIND_STATUS:
                         current_status = getattr(runtime, "current_status", None)

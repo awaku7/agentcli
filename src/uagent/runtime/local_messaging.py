@@ -543,9 +543,15 @@ class LocalMessageStore:
         return message_id
 
     def claim_messages(
-        self, endpoint_id: str, *, limit: int = 8, now: float | None = None
+        self,
+        endpoint_id: str,
+        *,
+        limit: int = 8,
+        now: float | None = None,
+        exclude_message_kinds: set[str] | frozenset[str] | None = None,
     ) -> list[dict[str, Any]]:
         current = time.time() if now is None else float(now)
+        excluded = sorted(exclude_message_kinds or ())
         with self._connect() as connection:
             connection.execute("BEGIN IMMEDIATE")
             connection.execute(
@@ -559,12 +565,26 @@ class LocalMessageStore:
                 "WHERE recipient_endpoint_id=? AND status='claimed' AND claim_until <= ?",
                 (endpoint_id, current),
             )
+            # Excluded kinds are filtered before the limit so messages a
+            # caller deliberately leaves in the mailbox (e.g. work requests
+            # an A2A inbox poll does not consume) stay pending without
+            # occupying claim slots or blocking later messages behind them.
+            exclude_clause = ""
+            params: list[Any] = [endpoint_id, current]
+            if excluded:
+                exclude_clause = (
+                    " AND message_kind NOT IN ("
+                    + ", ".join("?" for _ in excluded)
+                    + ")"
+                )
+                params.extend(excluded)
+            params.append(max(1, min(32, int(limit))))
             rows = connection.execute(
                 "SELECT message_id, sender_endpoint_id, body, message_kind, "
                 "created_at, expires_at "
                 "FROM messages WHERE recipient_endpoint_id=? AND status='pending' "
-                "AND expires_at > ? ORDER BY created_at LIMIT ?",
-                (endpoint_id, current, max(1, min(32, int(limit)))),
+                "AND expires_at > ?" + exclude_clause + " ORDER BY created_at LIMIT ?",
+                params,
             ).fetchall()
             for row in rows:
                 connection.execute(

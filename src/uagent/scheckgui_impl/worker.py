@@ -536,6 +536,7 @@ class ScheckWorker(QtCore.QObject):
                         # content, through the user-turn path below.
                         ev = {
                             "kind": "user",
+                            "src": "local_messaging",
                             "text": external_message_text(
                                 _sender, str(_message.get("body") or "")
                             ),
