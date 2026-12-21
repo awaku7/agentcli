@@ -297,12 +297,13 @@ set UAGENT_RESPONSES=0
 
 #### Bedrock
 
-Required if `UAGENT_PROVIDER=bedrock`:
+Used if `UAGENT_PROVIDER=bedrock`. Bedrock has three routes selected by `UAGENT_BEDROCK_API`; the default is the AWS-native Converse API. See the [Bedrock guide](BEDROCK.md) for setup steps, authentication details, and troubleshooting.
 
-- `UAGENT_BEDROCK_DEPNAME` (required, e.g. `us.anthropic.claude-sonnet-4-20250514`)
-- `UAGENT_BEDROCK_ACCESS_KEY` (required)
-- `UAGENT_BEDROCK_SECRET_KEY` (required)
-- `UAGENT_BEDROCK_REGION` (optional, default: `us-west-2`)
+- `UAGENT_BEDROCK_API` (optional, default: `converse`): `converse` for the Converse API, `messages` for the InvokeModel Messages route (aliases: `anthropic`, `anthropic_messages`), or `gateway` for the OpenAI-compatible gateway route (aliases: `responses`, `openai`, `chat`, `chat_completions`). Unknown values fall back to `converse` with a startup warning.
+- `UAGENT_BEDROCK_DEPNAME` (optional, default: `global.openai.gpt-6-luna`): model ID, e.g. `us.anthropic.claude-sonnet-4-20250514`.
+- `UAGENT_BEDROCK_API_KEY` (optional on the Converse and Messages routes; required on the gateway route): Bedrock API key, sent as a bearer token. On the AWS-native routes it is used instead of AWS credentials; there is no need to set `AWS_BEARER_TOKEN_BEDROCK` manually.
+- `UAGENT_BEDROCK_REGION` (required on the Converse and Messages routes unless a region resolves elsewhere): falls back to `AWS_REGION`, `AWS_DEFAULT_REGION`, then the active AWS profile's region. Without an API key, credentials come from the standard AWS credential chain.
+- `UAGENT_BEDROCK_BASE_URL` (optional; required on the gateway route): endpoint override. On the Converse route it becomes the bedrock-runtime endpoint (VPC endpoints, proxies); it is not used on the Messages route.
 
 #### OpenRouter
 
@@ -491,8 +492,6 @@ Required if `UAGENT_PROVIDER=lmstudio`:
 - `sdk`: LM Studio Python SDK (`lmstudio`, chat/prediction path only). The package is installed automatically only when this option is selected.
 
 The LM Studio SDK transport does not use `UAGENT_RESPONSES` or `previous_response_id`; use `chat` or `responses` when those OpenAI-compatible features are required. LM Studio does not require an API key.
-
-> \* **Note on AWS Bedrock**: The current `uag` implementation expects an OpenAI-compatible endpoint for Bedrock.
 
 #### DeepL translation
 

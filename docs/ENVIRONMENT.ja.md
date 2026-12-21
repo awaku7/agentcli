@@ -248,12 +248,13 @@ set UAGENT_RESPONSES=0
 
 #### Bedrock
 
-`UAGENT_PROVIDER=bedrock` の場合に必要：
+`UAGENT_PROVIDER=bedrock` の場合に使います。Bedrock には `UAGENT_BEDROCK_API` で選ぶ3つの経路があり、既定は AWS ネイティブの Converse API です。設定の手順、認証の詳しい話、困ったときの確認先は [Bedrock ガイド](BEDROCK.ja.md) を見てください。
 
-- `UAGENT_BEDROCK_DEPNAME`（必須、例: `us.anthropic.claude-sonnet-4-20250514`）
-- `UAGENT_BEDROCK_ACCESS_KEY`（必須）
-- `UAGENT_BEDROCK_SECRET_KEY`（必須）
-- `UAGENT_BEDROCK_REGION`（省略可、既定: `us-west-2`）
+- `UAGENT_BEDROCK_API`（省略可、既定: `converse`）: Converse API なら `converse`、InvokeModel の Messages 経路なら `messages`（別名: `anthropic`、`anthropic_messages`）、OpenAI 互換ゲートウェイ経路なら `gateway`（別名: `responses`、`openai`、`chat`、`chat_completions`）。知らない値は警告つきで `converse` になります。
+- `UAGENT_BEDROCK_DEPNAME`（省略可、既定: `global.openai.gpt-6-luna`）: モデル ID。例: `us.anthropic.claude-sonnet-4-20250514`。
+- `UAGENT_BEDROCK_API_KEY`（Converse 経路と Messages 経路では省略可、ゲートウェイ経路では必須）: Bedrock API キー。Bearer トークンとして送ります。AWS ネイティブの経路では AWS の資格情報の代わりに使われます。`AWS_BEARER_TOKEN_BEDROCK` を自分で設定する必要はありません。
+- `UAGENT_BEDROCK_REGION`（Converse 経路と Messages 経路では、リージョンがどこかで決まる場合を除いて必須）: 無ければ `AWS_REGION`、`AWS_DEFAULT_REGION`、有効な AWS プロファイルのリージョンの順に見ます。API キーが無ければ、資格情報は AWS の標準の資格情報チェーンから取ります。
+- `UAGENT_BEDROCK_BASE_URL`（省略可、ゲートウェイ経路では必須）: エンドポイントの上書き。Converse 経路では bedrock-runtime のエンドポイントになります（VPC エンドポイントやプロキシ向け）。Messages 経路では使いません。
 
 #### OpenRouter
 
@@ -429,8 +430,6 @@ Interactions APIが`requires_continuation`を返した場合、返却された�
 - `sdk`: LM Studio Python SDK（`lmstudio`。チャット／推論専用）。この値を選択した場合のみパッケージを自動インストールします。
 
 SDK transportでは `UAGENT_RESPONSES` と `previous_response_id` は使用しません。これらのOpenAI互換機能が必要な場合は `chat` または `responses` を使用してください。LM StudioにAPIキーは不要です。
-
-> \* **AWS Bedrock について**: 現在の `uag` 実装では、Bedrock の OpenAI 互換エンドポイントを使用することを想定しています。
 
 #### DeepL 翻訳
 
