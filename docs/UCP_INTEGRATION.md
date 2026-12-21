@@ -6,6 +6,8 @@ uag に UCP (Universal Commerce Protocol) を統合し、LLM エージェント�
 
 uag は **UCP Platform (Agent)** として動作し、ビジネス（加盟店）の `/.well-known/ucp` を発見して能力ネゴシエーションを行い、REST API 経由で商取引を実行する。
 
+対応する仕様バージョンは 2026-04-08 と 2026-08-25 の二版で、交渉もリクエストも相手が広告する版に合わせて行う（版の選択と交渉の詳細は「仕様バージョンの選択と交渉」を参照）。
+
 ```
 uag (UCP Platform)
   │
@@ -48,7 +50,9 @@ src/uagent/tools/
 
 - HTTP クライアント (署名・認証・Idempotency-Key 付与)
 - UCP Profile (`/.well-known/ucp`) の取得・キャッシュ
-- Capability ネゴシエーション（Platform Profile 送信 → Business 応答）
+- 仕様バージョンの選択（相手の版に合わせたプロファイル解決。リーフプロファイルの取得・検証を含む）
+- Capability ネゴシエーション（版の完全一致で交差し、不一致のエントリは却下）
+- リクエストは版選択済みプロファイルのエンドポイントへ送信
 - HTTP Message Signatures (RFC 9421) の生成・検証
 - API Key / OAuth 2.0 Client Credentials 認証
 - JWKS 公開鍵の取得・キャッシュ
@@ -64,6 +68,15 @@ UCP_AP2_KEY_FILE=            # AP2用追加秘密鍵（PEM形式、別鍵推奨�
 UCP_AGENT_PROFILE_URL=       # UCP-Agent ヘッダーで送る Platform Profile URL（必須。未設定時はリクエストを送らず設定エラー。事業者が取得・検証できる公開URLを指定する）
 UCP_PAYMENT_CREDENTIAL_TOKEN= # checkout complete で送る支払い credential のトークン（必須。.env.sec に置き、LLM の文脈には載せない。秘密でないトークンはツール引数 payment_token でも渡せる）
 ```
+
+### 仕様バージョンの選択と交渉
+
+対応版は `SUPPORTED_PROTOCOL_VERSIONS = ("2026-04-08", "2026-08-25")` の二版。プラットフォームは版ごとに単版のプロファイルを保持する。仕様のリリーススナップショット規則により、`ucp.version` が `D` のプロファイルではすべての `dev.ucp.*` エントリが版 `D` でなければならないため、版を1つのプロファイルに混ぜることはしない。
+
+- 版の選択: 候補は事業者の `ucp.version` と `supported_versions` のキーで、双方が対応する最新の版を選ぶ。相互に対応する版が無ければ `ucp_discover` は `version_unsupported` エラーで失敗する。
+- リーフプロファイル: 選択した版が事業者の現行版より古い場合は、`supported_versions` の URI からその版のプロファイル（リーフ）を取得し、リーフの `ucp.version` が選択した版と一致することを検証する。不一致・取得失敗はエラーで止める（フェイルクローズ）。
+- 交渉: 自プロファイルの `ucp.version` と版が違う `dev.ucp.*` エントリを先に却下し、名前＋版の完全一致で交差する。`extends` の親が交差に無い拡張は剪定する。第三者 capability（`com.*` 等）は `ucp.version` とは独立に版管理される。
+- リクエスト経路: `ucp_request` は送信前に版選択済みプロファイルへ解決するため、各ツールのリクエストは選択した版のエンドポイントへ行く。
 
 ### インターフェース
 
@@ -90,9 +103,10 @@ class AP2Client(UCPClient):
 |------|-----|
 | tool_name | `ucp_discover` |
 | 入力 | `business_url` (str) |
-| 出力 | 対応トランスポート一覧、サポートケイパビリティ一覧、バージョン、認証方式 |
+| 出力 | 対応トランスポート一覧、サポートケイパビリティ一覧、選択された仕様バージョン（`ucp_version`）と事業者が広告する版一覧（`supported_versions`）、交渉結果、認証方式 |
 | 内部動作 | `GET {business_url}/.well-known/ucp` → Profile解析 |
 | 対応UCP | Discovery, Governance, and Negotiation |
+| 備考 | 相互に対応する仕様バージョンが無い場合は `version_unsupported` エラーで失敗する |
 
 ### ucp_search_catalog
 
@@ -151,6 +165,7 @@ class AP2Client(UCPClient):
 | 入力 | `business_url`, `cart_id`, `line_items` |
 | 出力 | 更新後のカート |
 | 内部動作 | `PUT {endpoint}/carts/{id}` |
+| 備考 | 更新 body の形は交渉した版で異なる。2026-04-08 では body の `id` が必須（パスと併せて送る）。2026-08-25 では `id` を送らない。また GET 応答のサーバー生成フィールド（`policies` / `links` を含む）は両版とも PUT で再送しない |
 
 ### ucp_create_checkout
 
@@ -197,11 +212,11 @@ class AP2Client(UCPClient):
 | 入力 | `business_url`, `checkout_id`, `payment_handler_id`, `payment_token`(opt), `payment_type`(opt, 既定 'card') |
 | 出力 | 注文ID、ステータス（completed / requires_escalation）、continue_url |
 | 内部動作 | `POST {endpoint}/checkout-sessions/{id}/complete` |
-| 備考 | 仕様 (2026-04-08) どおり body は `payment: {instruments: [...]}` を必須とする。instrument の `id` はプラットフォームが採番し、`handler_id` は事業者プロフィールの payment_handlers から引数で選ぶ。credential のトークンは引数 `payment_token`（秘密でないトークン専用）か環境変数 `UCP_PAYMENT_CREDENTIAL_TOKEN` から読む。handler かトークンが欠ける場合はリクエストを送らず設定エラーで止める。旧来の独自フィールド `ap2_token` は廃止した（仕様の AP2 checkout_mandate 対応は別件で未対応）。事業者が buyer input を要求した場合は continue_url でユーザー誘導になる |
+| 備考 | 仕様どおり body は `payment: {instruments: [...]}` を必須とする（両版共通）。instrument の `id` はプラットフォームが採番し、`handler_id` は事業者プロフィールの payment_handlers から引数で選ぶ。credential のトークンは引数 `payment_token`（秘密でないトークン専用）か環境変数 `UCP_PAYMENT_CREDENTIAL_TOKEN` から読む。handler かトークンが欠ける場合はリクエストを送らず設定エラーで止める。旧来の独自フィールド `ap2_token` は廃止した（仕様の AP2 checkout_mandate 対応は別件で未対応）。事業者が buyer input を要求した場合は continue_url でユーザー誘導になる |
 
 ### ucp_get_order
 
-注文詳細を取得する。仕様 (2026-04-08) に注文一覧の操作は無いため、
+注文詳細を取得する。仕様（両版とも）に注文一覧の操作は無いため、
 ucp_order は取得専用。
 
 | 項目 | 値 |
@@ -222,7 +237,8 @@ ucp_order は取得専用。
 | 入力 | `business_url`, `redirect_uri` |
 | 出力 | authorization_url（ブラウザで開くURL） |
 | 内部動作 | OAuth 2.0 Authorization Code flow |
-| 対応UCP | `dev.ucp.common.identity_linking` |
+| 対応UCP | 仕様の `dev.ucp.common.identity_linking` には未対応（備考参照） |
+| 備考 | 本ツールは事業者の `identity-link` エンドポイントを呼ぶ簡易実装で、能力ネゴシエーションの対象には含まれない。仕様どおりの identity_linking は、検証できる連携先が現れた時点で別件として対応する |
 
 ### ucp_identity_status
 
@@ -312,8 +328,9 @@ status: "requires_escalation" と continue_url が返るので、その URL を
 
 ### ケースB: AP2 自律決済
 
-仕様 (2026-04-08) の AP2（`dev.ucp.shopping.ap2_mandate` 拡張、SD-JWT+kb の
-`ap2.checkout_mandate`）には未対応。旧来 ucp_ap2 の独自トークンを
+仕様の AP2（現行仕様での capability 名は `dev.ucp.common.payment.ap2_mandate`）
+には未対応で、能力ネゴシエーションの対象にも含まれない。必要になったら
+作る扱いとする。旧来 ucp_ap2 の独自トークンを
 checkout complete の `ap2_token` フィールドで送る連携は廃止した。
 ucp_ap2 ツール自体は UAG 独自の mandate 管理として残るが、
 complete の支払いには使わない。
@@ -390,14 +407,21 @@ UCPのインタラクティブデモ。フロントエンド中心だが、API�
 
 ### モックサーバー（uag内蔵）
 
-`tests/ucp_mock_server.py` に全Phase対応のモックサーバーを含む。
+`tests/ucp_mock_server.py` にモックサーバーを含む。事業者は3種類ある。
 
 ```
 python tests/ucp_mock_server.py
 # http://localhost:8080/.well-known/ucp
 ```
 
-カタログ・カート・チェックアウト（continue_url + AP2）・注文・ID連携・AP2マンデート認証をすべて模擬。
+- `app`（2026-04-08）: カタログ・カート・チェックアウト（continue_url + 支払い）・注文・ID連携・AP2マンデート認証を模擬。単体起動時はこれが立ち上がる
+- `aug_app`（2026-08-25）: カタログ・カート・チェックアウト・注文を模擬。cart 更新の形の違い（`id` を送ると 422、`policies` / `links` の再送も 422）を検証する
+- `dual_app`: 版フォールバックの検証用。ルートは未対応の新版を広告し、`supported_versions` で 2026-04-08 のリーフを指す
+
+### 結合確認の状況
+
+- 2026-04-08: 公式サンプル（GitHub Samples の Python 実装）との相互運用を確認済み（#758。discover → catalog → cart → checkout の complete → order 取得）。
+- 2026-08-25: モックサーバー（`aug_app` / `dual_app`）に対するテストで担保している。実在の Aug 実装（第三者の Java サンプルストアフロント等）との相互運用は未確認。
 
 ## その他考慮事項
 
@@ -460,12 +484,12 @@ Business 側のレート制限（429 Too Many Requests）が発生した場合�
 
 | # | 問題 | 備考 |
 |---|------|------|
-| 6 | **capability version パースがリスト構造依存**：`capabilities[cap_name][0].get("version")` がハードコード | BusinessのProfile構造次第でエラー。低優先度 |
+| 6 | **capability version の表示がリスト先頭依存**：交渉（`negotiate_capabilities`）は版一致で正規化済みだが、`ucp_discover` の表示用バージョン取得は `capabilities[cap_name][0]` のまま | 表示のみに影響。低優先度 |
 | 9 | **fmt パラメータ未対応**：既存ツール（echonet\_\*）には `fmt=json|text` があるがUCPツールはJSON固定 | LLM用ならJSON固定で十分 |
 
 ### 現時点での制約・リスク
 
-- UCP は 2026年4月公開の新しいプロトコル。対応Business（加盟店）がまだ少ない
+- UCP は 2026年公開の新しいプロトコル。批准済み仕様は 2026-04-08 と 2026-08-25 の二版あり、事業者ごとに採用版が分かれている。対応Business（加盟店）がまだ少ない
 - AP2 対応決済プロバイダも限定的。当面は continue_url 経由が主フローになる
 - サンプルサーバー（GitHub）は開発初期。すべてのケイパビリティをカバーしていない可能性がある
 - 仕様が確定したものの、バージョン更新に伴う破壊的変更のリスクがある
