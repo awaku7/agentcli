@@ -1,8 +1,8 @@
 # MXC Sandbox Platform Notes
 
-The MXC backend is the default baseline for Remote Web and tool-enabled A2A;
-trusted local CLI/GUI and local-only Web remain opt-in or off as documented
-below. Windows x64 uses MXC ProcessContainer; Linux x86_64 uses MXC's Bubblewrap
+The MXC backend is the default baseline for Remote Web; for A2A it is opt-in
+(its default mode is off and its tools run on the Host). Trusted local CLI/GUI
+and local-only Web remain opt-in or off as documented below. Windows x64 uses MXC ProcessContainer; Linux x86_64 uses MXC's Bubblewrap
 backend plus a host-enforced systemd/cgroup-v2 scope. macOS 15+ Apple Silicon
 ARM64 uses MXC Seatbelt with a monitored POSIX process group. All four entry
 points (CLI, GUI, Web, A2A) share the same tool execution manager. None of
@@ -60,12 +60,15 @@ Real Windows MXC/private Git server acceptance is still pending.
   unless explicitly enabled; when off, they do not probe MXC or install
   dependencies. The browser cookie separates history but is not authentication.
   Other Web binds use the Remote policy even with browser guest identity.
-- Remote Web defaults to `--sandbox auto`; tool-enabled A2A initializes MXC at
-  startup. Both use only an already-installed supported backend and fail closed
-  if Node, the SDK, the host capability probe, or resource controls are
-  unavailable. Remote startup never prompts to install dependencies and never
-  falls back to Host tool execution. Remote Web is determined from trusted
-  startup bind/identity configuration, not request headers or the client's IP.
+- Remote Web defaults to `--sandbox auto`; A2A initializes MXC at startup only
+  when a sandbox mode is opted into (`--sandbox auto|mxc` or
+  `UAGENT_SANDBOX_MODE=auto|mxc`). Both use only an already-installed supported
+  backend and fail closed if Node, the SDK, the host capability probe, or
+  resource controls are unavailable. Remote startup never prompts to install
+  dependencies and never falls back to Host tool execution. Remote Web is
+  determined from trusted startup bind/identity configuration, not request
+  headers or the client's IP. The default A2A mode is off: no MXC
+  initialization, and the tools run on the Host.
 - `uag --sandbox auto`, `uagg --sandbox auto`, and explicit trusted local Web
   `--sandbox auto` also use an already-installed supported backend. The
   `--sandbox mxc` option on CLI/GUI or trusted local Web opts into the native
@@ -77,7 +80,8 @@ Real Windows MXC/private Git server acceptance is still pending.
   runtime already available to the user and does not request elevation. If
   a supported Node.js 24.21+ or 26.8+ runtime is unavailable, startup
   stops; UAG does not install Node at machine scope.
-- `--sandbox off` on Remote Web does not enable Host tools. `--no-use-tool` /
+- `--sandbox off` on Remote Web does not enable Host tools. On A2A it is the
+  default and does enable Host tools. `--no-use-tool` /
   `UAGENT_USE_TOOL=off` is the explicit tool-less mode for A2A and avoids MXC
   initialization.
 - `UAGENT_SANDBOX_MODE=off|auto|mxc` is the environment equivalent (including
@@ -113,10 +117,11 @@ under `~/Library/Application Support/uagent/mxc_runtime`. Untrusted
 project dotenv overrides cannot choose the Node executable or helper.
 
 `uag --sandbox mxc`, `uagg --sandbox mxc`, local Web with explicit
-Sandbox opt-in, Remote Web, and tool-enabled A2A use the **same Seatbelt
-runtime** on Apple Silicon. Remote startup never silently installs the SDK
-and never falls back to Host execution; the prerequisite must be provisioned
-before starting Remote services. No entry-point allowlist is artificially
+Sandbox opt-in, Remote Web, and opted-in A2A use the **same Seatbelt
+runtime** on Apple Silicon. Remote Web and opted-in A2A startup never silently
+installs the SDK and never falls back to Host execution; the prerequisite must
+be provisioned before starting those services. (A2A in its default off mode
+does not use MXC at all.) No entry-point allowlist is artificially
 limited just because it runs on macOS.
 
 The runtime performs a real Seatbelt probe before enabling tools. It proves
@@ -470,16 +475,18 @@ are **not** automatically passed into a session. For Git pushes to private
 remotes, session-scoped credential provisioning still needs its own design.
 This feature does not change those identity or privilege boundaries.
 
-Web and A2A use the same static MXC tool allowlist. Web Room scopes are bound
+Web and opted-in A2A use the same static MXC tool allowlist. Web Room scopes
+are bound
 to authenticated server-created Room/Principal context. Spawned per-turn workers
 send fixed-schema Sandbox tool requests over a size-bounded private JSON pipe;
 the parent revalidates the active Room scope and authorization for each request
 before dispatching to its MXC session. A2A receives a server-created per-task
 scope and closes it at task completion. The MXC manager caps active sessions.
 Sandbox mode also blocks Host plugin imports, Host hooks, tool loading changes,
-general Web commands, and non-allowlisted tools.
+general Web commands, and non-allowlisted tools. (A2A in its default off mode
+runs the local tool surface on the Host instead of this allowlist.)
 
-Remote Web and tool-enabled A2A now use the same supported MXC backend as
+Remote Web and opted-in A2A now use the same supported MXC backend as
 local opt-in sessions (Windows ProcessContainer, Linux Bubblewrap, or macOS
 ARM64 Seatbelt). This is a process/container boundary, **not** VM isolation and not a claim of completed
 Enterprise E0 acceptance. The high-assurance VM tier remains deferred; setting

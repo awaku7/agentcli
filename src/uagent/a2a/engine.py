@@ -641,13 +641,21 @@ def run_once_uag(
 
         start_idx = len(messages)
 
-        # A2A is always a Remote ingress. Tool-enabled Tasks receive an isolated
-        # ProcessContainer scope; no path falls back to the Host runner.
+        # A2A is always a Remote ingress. MXC isolation is opt-in
+        # (--sandbox / UAGENT_SANDBOX_MODE, resolved by build_app into
+        # core.a2a_sandbox_mode): an opted-in turn runs its tools in
+        # the isolated per-task ProcessContainer scope, while the
+        # default off mode runs them on the Host under the same Remote
+        # profile, with the host-execution permission bound explicitly
+        # in the execution profile below.
         from ..runtime.execution_broker import SecurityProfile, execution_profile
         from ..runtime.mxc_backend import current_session_manager
 
         scope = _trusted_a2a_task_scope(task_id, os.getcwd())
-        sandbox_enabled = bool(getattr(core, "tools_enabled", True))
+        tools_enabled = bool(getattr(core, "tools_enabled", True))
+        sandbox_mode = str(getattr(core, "a2a_sandbox_mode", "off") or "off")
+        sandbox_enabled = tools_enabled and sandbox_mode != "off"
+        host_execution = tools_enabled and sandbox_mode == "off"
         sandbox_manager = current_session_manager() if sandbox_enabled else None
         scope_activated = False
     except BaseException:
@@ -670,6 +678,7 @@ def run_once_uag(
             sandbox_enabled=sandbox_enabled,
             scope=scope,
             authorization_check=lambda: _a2a_task_authorization_is_current(scope),
+            remote_host_execution=host_execution,
         ):
             if _a2a_task_cancelled_while_waiting():
                 # Cancelled after the lock check above (for example

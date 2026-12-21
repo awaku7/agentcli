@@ -17,6 +17,7 @@ from uagent.runtime.execution_broker import (
     SecurityProfile,
     cancel_execution_safely,
     computer_use_allowed,
+    current_remote_host_execution_allowed,
     is_computer_use_tool_spec,
     TrustedSandboxScope,
     classify_tool,
@@ -166,6 +167,8 @@ def test_a2a_sandbox_tools_use_and_revoke_the_task_scoped_manager(
     monkeypatch.setenv("UAGENT_POLICY_FILE", str(tmp_path / "policy.json"))
     (tmp_path / "policy.json").write_text("{}", encoding="utf-8")
     monkeypatch.setattr(core, "tools_enabled", True, raising=False)
+    # MXC is opt-in for A2A: sandbox routing now requires the mode.
+    monkeypatch.setattr(core, "a2a_sandbox_mode", "mxc", raising=False)
     monkeypatch.setattr(mxc_backend, "current_session_manager", lambda: manager)
     monkeypatch.setattr(
         util_providers, "make_client", lambda _core: ("openai", object(), "model")
@@ -209,6 +212,85 @@ def test_a2a_sandbox_tools_use_and_revoke_the_task_scoped_manager(
     assert manager.active == set()
 
 
+def test_a2a_default_mode_runs_tools_on_the_host(monkeypatch, tmp_path):
+    from uagent import core
+    import uagent.uagent_llm as uagent_llm
+    import uagent.providers.util_providers as util_providers
+    import uagent.util_tools as util_tools
+    from uagent.runtime import mxc_backend, session_store
+    from uagent.runtime.execution import lifecycle_execution
+
+    class FakeManager:
+        capabilities = SandboxCapabilities(
+            isolation_level=IsolationLevel.CONTAINER,
+            available=frozenset(SandboxCapability),
+        )
+
+        def __init__(self):
+            self.active = set()
+            self.calls = []
+
+        def activate_scope(self, scope):
+            self.active.add(scope)
+
+        def run_tool(self, scope, name, args):
+            self.calls.append((scope, name, args))
+            return "a2a-sandboxed-result"
+
+        def close_scope(self, scope):
+            self.active.discard(scope)
+
+    manager = FakeManager()
+    monkeypatch.setenv("UAGENT_POLICY_FILE", str(tmp_path / "policy.json"))
+    (tmp_path / "policy.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(core, "tools_enabled", True, raising=False)
+    # The default A2A mode is off: tools run on the Host even though
+    # a sandbox manager exists in the process.
+    monkeypatch.setattr(core, "a2a_sandbox_mode", "off", raising=False)
+    monkeypatch.setattr(mxc_backend, "current_session_manager", lambda: manager)
+    monkeypatch.setattr(
+        util_providers, "make_client", lambda _core: ("openai", object(), "model")
+    )
+    monkeypatch.setattr(
+        session_store,
+        "attach_opt_in_session_store",
+        lambda *_args, **_kwargs: (None, "a2a-host-test-session"),
+    )
+    monkeypatch.setattr(
+        session_store, "detach_opt_in_session_store", lambda *_args: None
+    )
+    monkeypatch.setattr(util_tools, "build_initial_messages", lambda **_kwargs: [])
+    monkeypatch.setattr(core, "log_message", lambda _message: None)
+    monkeypatch.setattr(core, "session_store", None, raising=False)
+    # Register the tool so the dispatch sees it as known, and
+    # intercept at the host-runner boundary: plugin loading replaces
+    # any _RUNNERS entry for python_exec with the real runner, so the
+    # marker has to sit in _call_tool_runner itself.
+    monkeypatch.setitem(tools._RUNNERS, "python_exec", lambda _args: "unused")
+    host_calls = []
+
+    def _fake_call_tool_runner(name, runner, args, *, tool_call_id):
+        host_calls.append((name, args))
+        return "host-runner-result"
+
+    monkeypatch.setattr(tools, "_call_tool_runner", _fake_call_tool_runner)
+    monkeypatch.setitem(tools._TOOL_TRACE_FLAGS, "python_exec", False)
+
+    def run_rounds(_provider, _client, _model, messages, **_kwargs):
+        result = tools.run_tool("python_exec", {"code": "print('on host')"})
+        messages.append({"role": "assistant", "content": result})
+
+    monkeypatch.setattr(uagent_llm, "run_llm_rounds", run_rounds)
+    with lifecycle_execution():
+        message, error = run_once_uag(user_text="run on host", task_id="task-host")
+
+    assert error is None
+    assert message["content"] == "host-runner-result"
+    assert host_calls == [("python_exec", {"code": "print('on host')"})]
+    assert manager.calls == []
+    assert manager.active == set()
+
+
 def test_a2a_requires_server_task_id_before_starting_run():
     with pytest.raises(ValueError, match="task_id is required"):
         run_once_uag(user_text="hello", task_id="")
@@ -240,6 +322,58 @@ def test_remote_general_tools_fail_closed_without_backend():
         assert decision.execution_class is ExecutionClass.SANDBOX
         assert not decision.allowed
         assert "sandbox" in decision.reason
+
+
+def test_remote_host_execution_permission_allows_registered_tools():
+    assert not current_remote_host_execution_allowed()
+    with execution_profile(
+        SecurityProfile.REMOTE, scope=_remote_scope(), remote_host_execution=True
+    ):
+        assert current_remote_host_execution_allowed()
+        decision = route_tool(
+            "read_file",
+            {},
+            profile=SecurityProfile.REMOTE,
+            known_tool=True,
+            remote_host_execution=current_remote_host_execution_allowed(),
+        )
+    assert decision.execution_class is ExecutionClass.SANDBOX
+    assert decision.allowed
+    # The permission is scoped to the bound context.
+    assert not current_remote_host_execution_allowed()
+
+
+def test_remote_host_execution_keeps_scope_and_registration_guards():
+    # Without the permission, REMOTE + sandbox off is still denied.
+    with execution_profile(SecurityProfile.REMOTE, scope=_remote_scope()):
+        denied = route_tool(
+            "read_file", {}, profile=SecurityProfile.REMOTE, known_tool=True
+        )
+    assert not denied.allowed
+    assert denied.reason == "remote sandbox is disabled"
+    # The permission does not waive the trusted-scope requirement.
+    scopeless = route_tool(
+        "read_file",
+        {},
+        profile=SecurityProfile.REMOTE,
+        known_tool=True,
+        remote_host_execution=True,
+    )
+    assert not scopeless.allowed
+    assert scopeless.reason == "trusted remote scope is required"
+    # Nor the registered-tool requirement.
+    with execution_profile(
+        SecurityProfile.REMOTE, scope=_remote_scope(), remote_host_execution=True
+    ):
+        unregistered = route_tool(
+            "some_dynamic_tool",
+            {},
+            profile=SecurityProfile.REMOTE,
+            known_tool=False,
+            remote_host_execution=True,
+        )
+    assert not unregistered.allowed
+    assert "unknown" in unregistered.reason
 
 
 def test_unregistered_remote_tool_is_denied_even_if_backend_exists():

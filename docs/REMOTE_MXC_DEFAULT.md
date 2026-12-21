@@ -1,8 +1,11 @@
 # Remote Web / A2A MXC default policy
 
-- Decision: Remote Web and tool-enabled A2A use MXC ProcessContainer by default.
+- Decision: Remote Web uses MXC ProcessContainer by default. A2A treats MXC
+  as opt-in: its default mode is off and its tools run on the Host.
 - Scope: current implementation baseline; this is **not** a claim that ProcessContainer is VM isolation or that Enterprise E0 acceptance is complete.
 - Date: 2026-10-24
+- Update: 2026-12-21 — the A2A part of this policy was reversed (A2A MXC is
+  now opt-in, see the A2A bullets below). The Remote Web parts are unchanged.
 
 ## Defaults
 
@@ -17,15 +20,21 @@
   the Sandbox default, never the trust profile. The browser cookie separates
   local browser histories, but is not human authentication or a multi-user
   authorization boundary.
-- The A2A server is always Remote. With tool sending enabled (the default), it
-  initializes the already-installed MXC backend at server startup. It does not
-  interactively install dependencies. `--no-use-tool` / `UAGENT_USE_TOOL=off`
-  disables model tool calls and therefore does not require a backend.
-- If MXC, its runtime prerequisites, or the required capabilities are missing,
-  startup or tool dispatch fails closed. There is no fallback to a Host tool
-  runner. Local/remote ambiguity never opts into trusted-local behavior.
-- Remote `--sandbox off` is not an escape hatch to Host execution: tools remain
-  disabled or denied.
+- The A2A server is always Remote, but MXC is opt-in for A2A. With no sandbox
+  mode selected (the default), the server starts without MXC and its tools run
+  on the Host with the full local tool surface. Selecting a mode
+  (`--sandbox auto|mxc` or `UAGENT_SANDBOX_MODE=auto|mxc`) makes the server
+  initialize the already-installed MXC backend at startup when tools are
+  enabled; it does not interactively install dependencies. `--no-use-tool` /
+  `UAGENT_USE_TOOL=off` disables model tool calls and therefore does not
+  require a backend.
+- On Remote Web, and on an A2A server that opted into a sandbox mode, missing
+  MXC prerequisites or capabilities fail closed at startup or tool dispatch;
+  there is no fallback to a Host tool runner. Local/remote ambiguity never
+  opts into trusted-local behavior.
+- Remote Web `--sandbox off` is not an escape hatch to Host execution: tools
+  remain disabled or denied. On A2A, `--sandbox off` is the default and does
+  select Host execution.
 
 ## Browser-cookie guest identity is not login
 
@@ -49,7 +58,8 @@ sharing browser sessions across processes must configure the same
 The Windows MXC backend uses `base-container` / ProcessContainer. Linux x86_64
 uses MXC Bubblewrap behind a host-enforced cgroup-v2 systemd scope. These provide
 bounded process/container execution boundaries, not a Hyper-V, Windows Sandbox,
-or Linux VM. This is the selected default baseline for Remote Web and A2A; the
+or Linux VM. This is the selected default baseline for Remote Web (and for A2A
+when a sandbox mode is opted into); the
 user decision is to defer VM setup until a deployment explicitly requires it.
 Windows 11 Home can use the ProcessContainer path when its runtime prerequisites
 are installed; this does **not** mean Windows Sandbox VM is available on Home.
@@ -73,7 +83,8 @@ have passed real-host acceptance.
 
 ## What Remote tool calls can do
 
-Remote turns expose only the static MXC tool catalog: `create_file`,
+Remote turns with the Sandbox on expose only the static MXC tool catalog:
+`create_file`,
 `file_exists`, `read_file`, and `python_exec`. The first three operate in a
 per-scope MXC workspace; Python runs in the isolated session with bounded output
 and execution time. A2A receives a server-created per-task scope and closes it
@@ -82,6 +93,12 @@ and are reauthorized at the parent-side RPC boundary. A fixed `get_current_time`
 operation is handled by the narrow broker and does not invoke a generic Host
 runner. Other tools, plugins, hooks, general Web commands, Computer Use, and
 unapproved host operations are not implicitly enabled by turning Sandbox on.
+
+A2A in its default off mode is the exception by design: its turns run the full
+local tool surface on the Host. The per-task scope still binds authorization
+and cancellation, and the other Remote guards still apply (unregistered tools
+are denied, Computer Use stays unavailable), but the scope is not an isolation
+boundary in that mode.
 
 The normal Web frontend continues to be served at `/`; `--no-frontend` removes
 that UI route intentionally. `/docs` is the API documentation and `/api/*` are

@@ -127,6 +127,8 @@ def test_sandbox_cleanup_failure_still_detaches_and_releases_lock(monkeypatch):
 
     detached = []
     monkeypatch.setattr(core, "tools_enabled", True, raising=False)
+    # Sandbox staging is opt-in for A2A; select it explicitly.
+    monkeypatch.setattr(core, "a2a_sandbox_mode", "mxc", raising=False)
     monkeypatch.setattr(
         util_providers, "make_client", lambda _core: ("openai", object(), "model")
     )
@@ -252,6 +254,8 @@ def test_task_cancelled_after_attach_never_starts_turn(monkeypatch):
     detached = []
     closed = []
     monkeypatch.setattr(core, "tools_enabled", True, raising=False)
+    # Sandbox staging is opt-in for A2A; select it explicitly.
+    monkeypatch.setattr(core, "a2a_sandbox_mode", "mxc", raising=False)
     monkeypatch.setattr(
         util_providers, "make_client", lambda _core: ("openai", object(), "model")
     )

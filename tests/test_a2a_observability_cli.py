@@ -58,9 +58,9 @@ def test_a2a_main_accepts_explicit_otel_argv(
     app = object()
     build_app_calls = []
 
-    def fake_build_app(*, recover_tasks, sandbox_required, tck_scenarios_enabled):
+    def fake_build_app(*, recover_tasks, sandbox_mode, tck_scenarios_enabled):
         assert tck_scenarios_enabled is False
-        build_app_calls.append((recover_tasks, sandbox_required))
+        build_app_calls.append((recover_tasks, sandbox_mode))
         return app
 
     monkeypatch.setattr(server, "build_app", fake_build_app)
@@ -84,5 +84,7 @@ def test_a2a_main_accepts_explicit_otel_argv(
         )
     assert settings.enabled_source == "explicit"
     assert uvicorn_calls == [(app, "127.0.0.1", 9876, False)]
-    assert build_app_calls == [(True, True)]
+    # No --sandbox flag: main forwards the mode as unspecified (None),
+    # which build_app resolves to the default off mode.
+    assert build_app_calls == [(True, None)]
     _reset_observability_settings_for_tests()
