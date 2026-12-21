@@ -453,6 +453,35 @@ def test_remote_host_execution_keeps_scope_and_registration_guards():
     assert "unknown" in unregistered.reason
 
 
+def test_external_data_classification_follows_host_execution_permission(
+    monkeypatch,
+):
+    from uagent import llm_flow_helpers
+
+    # Pin the registry so the test checks the context decision, not which
+    # tool modules this environment happened to load.
+    monkeypatch.setattr(
+        tools, "get_external_data_tools", lambda: frozenset({"fetch_url"})
+    )
+    llm_flow_helpers._external_data_tool_registered.cache_clear()
+    try:
+        # A denied Remote turn never consults the external-data registry.
+        with execution_profile(SecurityProfile.REMOTE, scope=_remote_scope()):
+            assert not llm_flow_helpers._is_external_data_tool("fetch_url")
+        # A host-permitted Remote turn runs the tool on the host, so its
+        # results get the same external-content isolation as local results;
+        # the denied answer above must not leak into this context.
+        with execution_profile(
+            SecurityProfile.REMOTE, scope=_remote_scope(), remote_host_execution=True
+        ):
+            assert llm_flow_helpers._is_external_data_tool("fetch_url")
+            assert not llm_flow_helpers._is_external_data_tool("read_file")
+        with execution_profile(SecurityProfile.LOCAL_TRUSTED):
+            assert llm_flow_helpers._is_external_data_tool("fetch_url")
+    finally:
+        llm_flow_helpers._external_data_tool_registered.cache_clear()
+
+
 def test_unregistered_remote_tool_is_denied_even_if_backend_exists():
     with execution_profile(SecurityProfile.REMOTE, scope=_remote_scope()):
         decision = route_tool(
